@@ -17,6 +17,8 @@
 #include <memory>
 #include <optional>
 #include <sstream>
+#include <cstdlib>
+#include <fstream>
 #include <string>
 #include <string_view>
 #include <utility>
@@ -282,7 +284,7 @@ inline std::vector<std::pair<std::string, brapi::EventFilter>> filter_list(const
         f.region = r;
         out.emplace_back("region " + num(r) + " full", f);
     }
-    for (std::uint8_t g = 0; g <= 11; ++g) {  // the twelve groups (factions = 11, FA-03 11.1); (artifacts = 10, P5-11 11.1; gods = 9, P5-08 11.1): monsters (5), peoples (6, P5-03 ruling 4), alliances (7, P5-04 11.2), figures (8, P5-06 11.3)
+    for (std::uint8_t g = 0; g <= 12; ++g) {  // the thirteen groups (roads = 12, P6-02 11.1; factions = 11, FA-03 11.1); (artifacts = 10, P5-11 11.1; gods = 9, P5-08 11.1): monsters (5), peoples (6, P5-03 ruling 4), alliances (7, P5-04 11.2), figures (8, P5-06 11.3)
         brapi::EventFilter f = full_filter();
         f.groups = 1U << g;
         out.emplace_back("group " + std::string(brapi::event_group_word(static_cast<brapi::EventGroup>(g))) + " full",
@@ -457,6 +459,11 @@ inline void check_dumps(const std::string& name, const Opened& o) {
         const auto it = g.dumps.find(d);
         REQUIRE_MESSAGE(it != g.dumps.end(), "no golden " << d << " line for " << name);
         const std::string text = dump(o, d);
+        if (sha(text) != it->second) {   // diagnosis only: UNMAPPED_BROWSER_DUMP_DIR keeps the whole C++ dump
+            if (const char* dir = std::getenv("UNMAPPED_BROWSER_DUMP_DIR")) {
+                std::ofstream(std::string(dir) + "/" + name + "." + d + ".txt", std::ios::binary) << text;
+            }
+        }
         CHECK_MESSAGE(sha(text) == it->second, d << " dump of " << name << ":\n" << text.substr(0, 4000));
     }
 }

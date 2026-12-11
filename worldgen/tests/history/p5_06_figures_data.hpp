@@ -804,7 +804,7 @@ age_name_form = "The Age of {plural}"
     f["history/conflict.toml"] = std::string(R"p506([history.conflict]
 camp = { good_good = 400, good_neutral = -150, good_evil = -700, neutral_neutral = 100, neutral_evil = -250, evil_evil = 300 }
 enmity_max = -500
-border_friction = 520
+border_friction = 440
 want_weight = 500
 hunger_full = 300
 fear_share = 400

@@ -178,10 +178,25 @@ TEST_CASE("FA-01 15.2 V1 to V3: the vassal rows") {
         // L-V1 (spec r3 15.2 V3): both rows fail and the error names the first of them in key order (b_id before
         // since). FA-03a integration part 2: at 0.38.0 the later bond's overlord has the smaller id in this world.
         const bool reopened_first = o < later_o || (o == later_o && b.open_since < later);
+        std::string want = (reopened_first ? rel(b.open_v, o, b.open_since) : rel(b.open_v, later_o, later)) +
+                           "vassal rows overlap for c" + n(b.open_v) + " in " + n(later);
+        // P6-02 round two: in the 0.44.0 world the reopened bond's overlord o itself submits later (one level, V3),
+        // and that row comes first in key order (a_id o < open_v), so the first error names it. The first such row
+        // of o in key order (b_id, since) is expected then.
+        std::int64_t ov_b = 0, ov_since = 0;
+        for (const auto* r : w.vassal) {
+            if (I(*r, 1) != o || I(*r, 5) <= b.open_since) continue;
+            if (ov_since == 0 || I(*r, 3) < ov_b || (I(*r, 3) == ov_b && I(*r, 5) < ov_since)) {
+                ov_b = I(*r, 3);
+                ov_since = I(*r, 5);
+            }
+        }
+        if (ov_since != 0 && o < b.open_v) {
+            want = rel(o, ov_b, ov_since) + "vassal rows overlap for c" + n(o) + " in " + n(ov_since);
+        }
         refused("V3", "UPDATE relation SET until = NULL, until_event = 0 WHERE kind = 'vassal' AND a_id = " + n(b.open_v) +
                           " AND since = " + n(b.open_since) + ";",
-                (reopened_first ? rel(b.open_v, o, b.open_since) : rel(b.open_v, later_o, later)) +
-                    "vassal rows overlap for c" + n(b.open_v) + " in " + n(later));
+                want);
     }
 }
 

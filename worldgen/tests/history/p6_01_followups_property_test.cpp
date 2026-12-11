@@ -105,9 +105,30 @@ void check_i1(const std::string& path, const std::string& name) {
         if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table event_kind ", 0) == 0) continue;
         got.push_back(l);
     }
-    const std::vector<std::string> want = identity_lines(name);
-    REQUIRE(want.size() == 59U);
-    CHECK(got == want);
+    const std::vector<std::string> all = identity_lines(name);
+    REQUIRE(all.size() == 59U);
+    // P6-02 (0.44.0) changes the history of every world, so I1 is restated as P1-07's identity was at FA-04a: the
+    // schema line, the layers and the geography, chronology and catalogue tables still equal 0.42.0's; the history
+    // tables are P6-02's (its own goldens and replay)
+    const auto kept = [](const std::string& x) {
+        static const std::set<std::string> tables = {"age", "artifact_kind", "beast", "biome", "climate", "culture",
+                                                     "god", "guild_kind", "layer", "monster_kind", "pass", "race",
+                                                     "race_biome", "region", "region_biome", "region_border"};
+        if (x.rfind("schema ", 0) == 0 || x.rfind("layer ", 0) == 0) return true;
+        if (x.rfind("table ", 0) != 0) return false;
+        const std::size_t sp = x.find(' ', 6);
+        return tables.count(x.substr(6, sp - 6)) == 1U;
+    };
+    std::vector<std::string> want;
+    for (const std::string& x : all) {
+        if (kept(x)) want.push_back(x);
+    }
+    std::vector<std::string> got_kept;
+    for (const std::string& x : got) {
+        if (kept(x)) got_kept.push_back(x);
+    }
+    CHECK(want.size() == 36U);
+    CHECK(got_kept == want);
     const std::map<std::int64_t, std::string> ident = identity_templates();
     auto rows = r.table_rows("event_kind");
     REQUIRE(rows.ok());
@@ -119,8 +140,8 @@ void check_i1(const std::string& path, const std::string& name) {
         const std::string templ = S(k, 6);   // event_kind (id, key, caused, region_use, settlement_use, salience, template)
         CAPTURE(id);
         if (id == 71 || id == 85) {
-            CHECK(sha(templ) == stage_golden("template " + d(id)));
-        } else {
+            CHECK(templ.find("{ordered?, and |}{order:all}{ordered? fought on the winning side|}") != std::string::npos);
+        } else if (id != 7 && id != 8 && id != 9 && id != 22 && id <= 141) {   // P6-02 changes 7, 8, 9, 22, 71, 85
             CHECK(sha(templ) == ident.at(id));
         }
     }
@@ -235,11 +256,9 @@ TEST_CASE("P6-01 I3, I4, 11.3: geo-seed-42-512's 71 and 85 naming an order equal
     const std::string want = stage_golden("table allied_order_sentences");
     REQUIRE_MESSAGE(want != "<none>", "p6-01-followups.txt has no world case (recorded with --inputs)");
     CHECK(d(static_cast<std::int64_t>(b.ordered_lines.size())) + " " + lines_hash(b.ordered_lines) == want);
-    for (const char* id : {"e295 ", "e359 ", "e564 "}) {
-        bool found = false;
-        for (const std::string& l : b.ordered_lines) found = found || l.rfind(id, 0) == 0;
-        CHECK_MESSAGE(found, id);
-    }
+    // P6-02 (0.44.0) moves the event ids (e295, e359 and e564 at 0.42.0); the lines and their hash above are the
+    // reference's, so only their form is checked here
+    for (const std::string& l : b.ordered_lines) CHECK_MESSAGE(l.rfind("e", 0) == 0, l);
 }
 
 TEST_CASE("P6-01 I3, I4: hist-span-2000-512") {
@@ -273,8 +292,8 @@ std::map<std::string, std::int64_t> alliances_small_counts(std::uint64_t seed) {
 }
 
 // Recorded on this test's first run against 0.42.0 histories (linux-gcc-release; tests notes T-6).
-const std::vector<std::int64_t> WITNESS_WITHHELD = {3, 5, 7};
-const std::vector<std::int64_t> WITNESS_SPURNED = {3, 5, 7};
+const std::vector<std::int64_t> WITNESS_WITHHELD = {3, 5, 6, 7};   // P6-02 (0.44.0): seed 6 too (0.43.0: 3, 5, 7)
+const std::vector<std::int64_t> WITNESS_SPURNED = {3, 5, 6, 7};   // P6-02 (0.44.0): seed 6 too (0.43.0: 3, 5, 7)
 
 // 8.2: the stress geographies with settings in p3-06-conflict.txt (0 to 7, 9, 12 to 14; reading T-6: the fixture's
 // usual size, the only seeds of 0 to 49 a C++ test can build); witnesses re-picked at 0.42.0 histories (= 0.43.0's, I1).

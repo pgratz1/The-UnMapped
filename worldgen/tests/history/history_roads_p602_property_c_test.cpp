@@ -29,8 +29,9 @@ TEST_CASE("P6-02 19.1 (slow): shipped at 1024, seeds 0 to 19") {
     std::set<std::string> seen;
     std::int64_t with_road = 0;
     for (std::uint64_t seed = 0; seed <= 19; ++seed) {
-        const auto W = p602_prop::check_world(p602api::generated(seed, 1024, p602api::shipped(), "shipped"), p602api::shipped(),
-                                              "shipped", "shipped 1024 seed " + std::to_string(seed), false);
+        const std::string path = p602api::generated(seed, 1024, p602api::shipped(), "shipped");
+        const auto W = p602_prop::check_world(path, p602api::shipped(), "shipped", "shipped 1024 seed " + std::to_string(seed), false);
+        if (seed <= 1) p602_prop::golden_case("shipped-" + std::to_string(seed) + "-1024", path, W);   // 20
         const auto w = p602_prop::witnesses(W);
         with_road += w.count("142") != 0U ? 1 : 0;
         for (const std::string& x : w) seen.insert(x);

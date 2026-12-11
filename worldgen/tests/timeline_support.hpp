@@ -349,7 +349,8 @@ inline std::string list_text(std::span<const std::int64_t> ids) {
 // <met> <disposition> <band>` per pair a < b, then `mix <s> <race> <share> <standing>` per settlement standing at Y
 // with more than one race, ascending.
 inline std::string year_dump(const wh::YearState& st, const wh::Timeline* t = nullptr,
-                             const std::vector<std::int64_t>* races = nullptr) {
+                             const std::vector<std::int64_t>* races = nullptr,
+                             const std::vector<std::array<std::int64_t, 2>>* built = nullptr) {
     std::string out = "year " + num(st.year) + " phase " + num(st.phase) + " age " + num(st.age) + "\n";
     for (const wh::RegionHolding& r : st.regions) {
         out += "hold " + num(r.region) + " " + num(r.civ) + " " + num(r.since) + " " + num(r.event) + "\n";
@@ -459,6 +460,18 @@ inline std::string year_dump(const wh::YearState& st, const wh::Timeline* t = nu
         for (const auto& x : ochapters) {
             out += "ochapter " + num(x[0]) + " " + num(x[1]) + " " + num(x[2]) + "\n";
         }
+        // P6-02 14.2 (after every earlier line of D(Y)): `road <opened> <way> <from> <to> <regions...>` per link in
+        // force, by opening id, then `built <a> <b>` per built border, ascending; none before 0.44.0
+        for (const wh::RoadLink& l : t->roads_at(st.year)) {
+            out += "road " + num(l.opened) + " " + num(l.way) + " " + num(l.from) + " " + num(l.to);
+            for (const std::int64_t g : l.regions) out += " " + num(g);
+            out += "\n";
+        }
+        if (built != nullptr) {
+            for (const auto& x : *built) {
+                if (t->border_built_at(x[0], x[1], st.year)) out += "built " + num(x[0]) + " " + num(x[1]) + "\n";
+            }
+        }
     }
     return out;
 }
@@ -539,13 +552,34 @@ inline std::vector<std::int64_t> golden_years(const wh::LoadedHistory& h) {
     return v;
 }
 
+// P6-02 14.2: the borders any 142 (consecutive path regions) or 143 (its two regions) names, ascending (a < b), the
+// candidates of D(Y)'s `built` lines, which border_built_at then decides year by year.
+inline std::vector<std::array<std::int64_t, 2>> built_candidates(const wh::LoadedHistory& h) {
+    std::vector<std::array<std::int64_t, 2>> pairs;
+    for (const auto& e : h.view.events()) {
+        const auto* k = h.view.catalogue().find_id(e.row.kind);
+        if (k == nullptr || (k->key != "road_built" && k->key != "pass_improved")) continue;
+        std::vector<std::int64_t> regs;
+        for (const db::EventParticipantRow& p : e.participants) {
+            if (p.entity_type == 5) regs.push_back(p.entity_id);
+        }
+        for (std::size_t i = 1; i < regs.size(); ++i) {
+            pairs.push_back({std::min(regs[i - 1], regs[i]), std::max(regs[i - 1], regs[i])});
+        }
+    }
+    std::sort(pairs.begin(), pairs.end());
+    pairs.erase(std::unique(pairs.begin(), pairs.end()), pairs.end());
+    return pairs;
+}
+
 // SHA-256 of D(0) ... D(E), through the reusing overload of year_state.
-inline std::string years_hash(const wh::Timeline& t, const std::vector<std::int64_t>& races) {
+inline std::string years_hash(const wh::Timeline& t, const std::vector<std::int64_t>& races,
+                              const std::vector<std::array<std::int64_t, 2>>* built = nullptr) {
     worldgen::Sha256 m;
     wh::YearState st;
     for (std::int64_t y = 0; y <= t.end_year(); ++y) {
         t.year_state(y, st);
-        m.update(std::string_view(year_dump(st, &t, &races)));
+        m.update(std::string_view(year_dump(st, &t, &races, built)));
     }
     return worldgen::to_hex(m.final());
 }
@@ -666,10 +700,11 @@ inline void check_dumps(const std::string& name, const wh::LoadedHistory& h) {
     const GoldenCase& g = golden_case(name);
     const std::string s = static_dump(h);
     const std::vector<std::int64_t> races = race_ids(h);
+    const std::vector<std::array<std::int64_t, 2>> built = built_candidates(h);
     CHECK_MESSAGE(sha(s) == g.static_hash, "S of " << name << ":\n" << s.substr(0, 4000));
     std::vector<std::pair<std::int64_t, std::string>> got;
     for (const std::int64_t y : golden_years(h)) {
-        const std::string d = year_dump(h.timeline.year_state(y), &h.timeline, &races);
+        const std::string d = year_dump(h.timeline.year_state(y), &h.timeline, &races, &built);
         got.emplace_back(y, sha(d));
         const auto it = std::find_if(g.years.begin(), g.years.end(), [&](const auto& p) { return p.first == y; });
         if (it != g.years.end() && it->second != got.back().second) {
@@ -677,7 +712,7 @@ inline void check_dumps(const std::string& name, const wh::LoadedHistory& h) {
         }
     }
     CHECK(got == g.years);
-    CHECK(years_hash(h.timeline, races) == g.years_hash);
+    CHECK(years_hash(h.timeline, races, &built) == g.years_hash);
 }
 
 }  // namespace tltest

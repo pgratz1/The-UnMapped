@@ -706,6 +706,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
                 } else if (x.kind(c) == 136 || x.kind(c) == 139) {
                     // FA-04a 1.5, 11: a battle also cites the service events (order_founded, order_bereft) of the
                     // orders that fought beside its winner (checked by FA-04a's O14)
+                } else if (x.kind(c) == 142 || x.kind(c) == 143 || x.kind(c) == 145 || x.kind(c) == 147) {
+                    // P6-02 9.4, 9.7: a battle also cites the built way its host came over (road_built,
+                    // pass_improved, harbour_built, sea_route_opened; checked by P6-02's R11)
                 } else {
                     cs.push_back(c);
                 }

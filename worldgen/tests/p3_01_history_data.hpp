@@ -690,7 +690,7 @@ events = [
   { kind = "order_master", salience = 25, template = "{vacancy?After the death of |After the fall of |After the exile of |When the mastery passed from }{former}, {figure}, {fit?a hero|a champion} of {civilization}, {telling?took up the mastery of|was raised to the mastery of|swore the oath as master of} {order}." },
   { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|found welcome in|came to} {settlement} of {civilization}, where {god} was worshipped." },
   # P6-02 12 (generator 0.44.0): kinds 142 to 148 (mirrors game/data; the engineer's fixture update).
-  { kind = "road_built", salience = 30, template = "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master the pass, }{builder}{partner:with} {telling?built a road|laid a road|raised a road} from {from} to {to}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}." },
+  { kind = "road_built", salience = 30, template = "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master the pass, }{builder} {telling?built a road|laid a road|raised a road} from {from} to {to}{partner:with}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}." },
   { kind = "pass_improved", salience = 35, template = "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between {region}{capped?, high among the peaks|}." },
   { kind = "harbour_built", salience = 30, template = "{motive?|alone on its shores, |for its trade across the water, |looking to the sea, }{civilization} {telling?built|raised|founded} {site} at {settlement}." },
   { kind = "voyage", salience = 40, template = "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and found an empty shore}{met:all}." },
@@ -1282,7 +1282,7 @@ inline constexpr std::string_view CONFLICT_TOML = R"([history.conflict]
 camp = { good_good = 400, good_neutral = -150, good_evil = -700, neutral_neutral = 100, neutral_evil = -250, evil_evil = 300 }
 enmity_max = -500
 # P5-03a calibration (generator 0.25.0): 200 -> 300, restoring the wars that peace between neighbours removed.
-border_friction = 520
+border_friction = 440
 want_weight = 500
 hunger_full = 300
 fear_share = 400
@@ -2484,19 +2484,19 @@ inline constexpr std::string_view ROADS_TOML = R"(# Roads, passes and the sea (s
 enabled = 1
 road_cost = 1
 bridge_build = 3
-pass_build = 4
-cut_build = 8
+pass_build = 2
+cut_build = 12
 cut_max_height = 12500
 cuts_max = 2
-road_max_borders = 6
+road_max_borders = 4
 road_max_cost = 24
 road_min_disposition = -100
 road_full_disposition = 150
 road_after_war_years = 50
-trade_road_permille = 30
-opening_permille = 10
+trade_road_permille = 20
+opening_permille = 6
 realm_road_permille = 4
-pass_road_permille = 10
+pass_road_permille = 25
 realm_road_hops = 3
 realm_roads_max = 2
 roads_max = 6
@@ -2505,16 +2505,16 @@ road_memory = 20
 rich_permille = 150
 rich_max_permille = 300
 coast_min_cells = 32
-sail_cells = 160
+sail_cells = 320
 sea_cost = 3
-harbour_permille = 8
+harbour_permille = 120
 harbour_alone_permille = 3000
-harbour_trade_permille = 2000
+harbour_trade_permille = 3000
 harbour_kind_min = 2
 harbours_max = 2
 voyages_first = 2
-voyage_permille = 20
-landing_defense = 600
+voyage_permille = 60
+landing_defense = 700
 gate_floor_permille = 200
 harbour_forms = ["{settlement} Harbour", "The Quays of {settlement}", "{settlement} Haven"]
 )";

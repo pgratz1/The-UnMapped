@@ -12,13 +12,14 @@
 
 TEST_SUITE("history") {
 
-TEST_CASE("P6-02 16, 19.2 item 13: roads-small on seeds 0 to 4 at 512") {
+TEST_CASE("P6-02 16, 19.2 item 13, 20: roads-small on seeds 0 to 4 at 512, with the golden world cases") {
     P602_REQUIRE_INTEGRATED();
     std::set<std::string> seen;
     for (std::uint64_t seed = 0; seed <= 4; ++seed) {
-        const auto W = p602_prop::check_world(p602api::generated(seed, 512, p602api::small_content(), "small"),
-                                              p602api::small_content(), "roads-small", "roads-small seed " + std::to_string(seed),
-                                              seed < 2);
+        const std::string path = p602api::generated(seed, 512, p602api::small_content(), "small");
+        const auto W = p602_prop::check_world(path, p602api::small_content(), "roads-small",
+                                              "roads-small seed " + std::to_string(seed), seed < 2);
+        p602_prop::golden_case("roads-small-" + std::to_string(seed) + "-512", path, W);   // 20
         for (const std::string& x : p602_prop::witnesses(W)) seen.insert(x);
     }
     MESSAGE("witnesses:" << p602_prop::joined(seen));

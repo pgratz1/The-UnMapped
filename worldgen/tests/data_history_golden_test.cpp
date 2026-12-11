@@ -29,10 +29,11 @@ TEST_CASE("P3-01 8.3 test 9: the golden file names the three roots") {
         REQUIRE(g.count(root) == 1U);
         CHECK(g.at(root).size() == 64U);
     }
-    // geo is a copy of game/data; geo-small differs in its elevation tuning
-    // (P1-00 6.4) and so in its hash.
-    CHECK(g.at("worldgen/tests/data/geo") == g.at("game/data"));
+    // geo is a copy of game/data but for the three race fields of P6-02 10.2 ("fixture roots without them"),
+    // so since 0.44.0 its hash differs too; geo-small also differs in its elevation tuning (P1-00 6.4).
+    CHECK(g.at("worldgen/tests/data/geo") != g.at("game/data"));
     CHECK(g.at("worldgen/tests/data/geo-small") != g.at("game/data"));
+    CHECK(g.at("worldgen/tests/data/geo-small") != g.at("worldgen/tests/data/geo"));
 }
 
 TEST_CASE("P3-01 8.3 test 9: content_hash of each data root equals the reference's") {

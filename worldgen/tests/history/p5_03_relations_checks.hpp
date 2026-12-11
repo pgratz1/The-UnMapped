@@ -457,15 +457,37 @@ inline std::vector<std::string> violations(const World& w, const Options& o = {}
             // every road and sea_route row in force at y stands in; a world with a voyage by y is not judged
             // (its lanes need the harbours' lane lists).
             std::map<std::int64_t, std::vector<std::int64_t>> nb2 = x.nb;
+            // a border a road's path took (or a pass it improved) is in B from that year (P6-02 5.1 item 1, 6.4 step
+            // 3), an edge of the open graph even when it was closed before: the region participants of every 142 in
+            // seq order, and the two regions of every 143, up to y
+            for (const std::string kk : {"road_built", "pass_improved"}) {
+                for (const std::int64_t v : x.events_of(kk)) {
+                    if (at(*x.ev.at(v), 1) > y) continue;
+                    std::vector<std::int64_t> path;
+                    const auto pit = x.parts.find(v);
+                    if (pit == x.parts.end()) continue;
+                    for (const Row* p : pit->second) {
+                        if (at(*p, 3) == 5) path.push_back(at(*p, 4));   // entity type 5 region, in seq order
+                    }
+                    for (std::size_t i = 1; i < path.size(); ++i) {
+                        nb2[path[i - 1]].push_back(path[i]);
+                        nb2[path[i]].push_back(path[i - 1]);
+                    }
+                }
+            }
             bool voyage = false;
             for (const std::int64_t v : x.events_of("voyage")) voyage = voyage || at(*x.ev.at(v), 1) <= y;
+            // a road joins its two towns' regions; a sea route (a and b harbour sites, type 9) its two harbours'
+            // regions (P6-02 5.1 item 3: site.region)
+            std::map<std::int64_t, std::int64_t> site_region;
+            for (const Row& s : t.site) site_region[at(s, 0)] = at(s, 3);
             for (const Row& r : t.relation) {
-                if ((r[4].bytes != "road" && r[4].bytes != "sea_route") || at(r, 5) > y ||
-                    (!is_null(r.at(6)) && r.at(6).integer < y) || x.stl.count(at(r, 1)) == 0U ||
-                    x.stl.count(at(r, 3)) == 0U) {
-                    continue;
-                }
-                const std::int64_t ra = at(*x.stl.at(at(r, 1)), 4), rb = at(*x.stl.at(at(r, 3)), 4);
+                const bool road = r[4].bytes == "road", sea = r[4].bytes == "sea_route";
+                if ((!road && !sea) || at(r, 5) > y || (!is_null(r.at(6)) && r.at(6).integer < y)) continue;
+                if (road && (x.stl.count(at(r, 1)) == 0U || x.stl.count(at(r, 3)) == 0U)) continue;
+                if (sea && (site_region.count(at(r, 1)) == 0U || site_region.count(at(r, 3)) == 0U)) continue;
+                const std::int64_t ra = road ? at(*x.stl.at(at(r, 1)), 4) : site_region.at(at(r, 1));
+                const std::int64_t rb = road ? at(*x.stl.at(at(r, 3)), 4) : site_region.at(at(r, 3));
                 nb2[ra].push_back(rb);
                 nb2[rb].push_back(ra);
             }

@@ -513,7 +513,7 @@ TEST_CASE("cli P3-01 8.3 test 10: --until none worlds differ from 0.11.0 only in
             if (key == "content_hash") {
                 value = golden.at(root);
             } else if (key == "generator_version") {
-                value = "0.43.0";
+                value = "0.44.0";
             }
         }
         const ProcessResult d = sb.cli({"hash", "--db", u8(world), "--detail"});

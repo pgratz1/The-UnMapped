@@ -79,7 +79,8 @@ inline const std::vector<std::string>& fixture_names() {
                                                "h28-v19",         // FA-03a 7.2 item 10 (format v19, schema 18)
                                                "h29-v20",         // FA-04 19.2 item 13 (format v20, schema 19)
                                                "h30-v21",         // FA-04a 14.2 item 13 (format v21, schema 20)
-                                               "h31-v22"};        // FA-05 16.2 item 5 (format v22, schema 20)
+                                               "h31-v22",         // FA-05 16.2 item 5 (format v22, schema 20)
+                                               "h32-v23"};        // P6-02 19.2 item 11 (format v23, schema 21)
     return v;
 }
 
@@ -93,6 +94,8 @@ struct Fixture {
     std::vector<std::string> races;
     std::vector<db::BiomeRow> biomes;
     std::vector<db::RegionRow> regions;
+    std::vector<db::RegionBorderRow> region_borders;  // P6-02 (H32): as given, 11 columns
+    std::vector<db::PassRow> passes;                  // P6-02 (H32): as given, 8 columns, the path one cell 0
     std::vector<db::RaceRow> race_rows;
     std::vector<db::CultureRow> cultures;
     std::vector<db::GodRow> gods;
@@ -214,8 +217,26 @@ inline Fixture load_fixture(const std::string& name) {
         row.cells = i64(*r->get(3));
         row.lake_cells = i64(*r->get(4));
         row.walk_cells = i64(*r->get(5));
+        if (r->size() > 6) row.landmass = i64(*r->get(6));  // P6-02 (H32): an optional seventh column
         fx.regions.push_back(row);
     }
+    for (const toml::array* r : detail::rows(doc, "region_border")) {   // P6-02 (H32)
+        db::RegionBorderRow b;
+        std::int64_t* f[11] = {&b.a, &b.b, &b.length_m, &b.low_dm, &b.low_x, &b.low_y, &b.walk_pairs,
+                               &b.river_pairs, &b.river_class_max, &b.pass_id, &b.passes};
+        for (std::size_t i = 0; i < 11; ++i) *f[i] = i64(*r->get(i));
+        fx.region_borders.push_back(b);
+    }
+    for (const toml::array* r : detail::rows(doc, "pass")) {   // P6-02 (H32)
+        db::PassRow p;
+        std::int64_t* f[8] = {&p.id, &p.range_id, &p.kind, &p.capped, &p.col_x, &p.col_y, &p.saddle_dm, &p.col_dm};
+        for (std::size_t i = 0; i < 8; ++i) *f[i] = i64(*r->get(i));
+        p.path = {0, 0, 0, 0};   // one cell, 0 (the pass reader refuses an empty path; nothing reads its cells)
+        fx.passes.push_back(p);
+    }
+    std::sort(fx.region_borders.begin(), fx.region_borders.end(), [](const db::RegionBorderRow& x, const db::RegionBorderRow& y) {
+        return x.a != y.a ? x.a < y.a : x.b < y.b;
+    });
     for (const toml::array* r : detail::rows(doc, "race")) {
         fx.race_rows.push_back({i64(*r->get(0)), str(*r->get(1)), str(*r->get(2)), str(*r->get(3)), str(*r->get(4)),
                                 i64(*r->get(5)), i64(*r->get(6)), i64(*r->get(7)), i64(*r->get(8)), i64(*r->get(9)),
@@ -420,6 +441,7 @@ inline Fixture load_fixture(const std::string& name) {
         std::int64_t id;
         std::int64_t salience;
         std::map<std::string, std::pair<std::int64_t, std::int64_t>> roles;  // role -> (seq, entity type)
+        std::vector<std::string> values;                                     // value keys in seq order
     };
     std::map<std::string, KindInfo> by_key;
     if (const toml::array* ks = doc["kind"].as_array()) {
@@ -434,7 +456,7 @@ inline Fixture load_fixture(const std::string& name) {
                                  i64(*k.get("settlement_use")),
                                  i64(*k.get("salience")),
                                  str(*k.get("template"))};
-            KindInfo info{id, row.salience, {}};
+            KindInfo info{id, row.salience, {}, {}};
             if (const toml::array* rs = k.get_as<toml::array>("roles")) {
                 std::int64_t seq = 0;
                 for (const toml::node& rn : *rs) {
@@ -448,6 +470,7 @@ inline Fixture load_fixture(const std::string& name) {
                 std::int64_t seq = 0;
                 for (const toml::node& vn : *vs) {
                     fx.values.push_back({id, ++seq, str(vn)});
+                    info.values.push_back(str(vn));
                 }
             }
             by_key[row.key] = info;
@@ -470,7 +493,14 @@ inline Fixture load_fixture(const std::string& name) {
         }
         seq = 0;
         for (const std::int64_t v : vs) {
-            fx.event_values.push_back({id, ++seq, v});
+            ++seq;
+            // P6-02 L-R8: a zero `landing` or `gate` has no row (the sparse values)
+            const std::size_t i = static_cast<std::size_t>(seq - 1);
+            if (v == 0 && i < it->second.values.size() &&
+                (it->second.values[i] == "landing" || it->second.values[i] == "gate")) {
+                continue;
+            }
+            fx.event_values.push_back({id, seq, v});
         }
         std::sort(cs.begin(), cs.end());
         for (const std::int64_t c : cs) {
@@ -612,6 +642,8 @@ inline void stage_biomes(worldgen::stages::StageContext& ctx) {
 }
 inline void stage_regions(worldgen::stages::StageContext& ctx) {
     for (const auto& r : current()->regions) ctx.write_region(r);
+    for (const auto& r : current()->region_borders) ctx.write_region_border(r);   // P6-02 (H32)
+    for (const auto& r : current()->passes) ctx.write_pass(r);   // P6-02 (H32)
 }
 inline void stage_chronology(worldgen::stages::StageContext& ctx) {
     const Fixture& f = *current();

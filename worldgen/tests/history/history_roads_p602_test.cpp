@@ -13,6 +13,7 @@
 #include <map>
 #include <set>
 #include <sstream>
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -419,10 +420,22 @@ TEST_CASE("P6-02 13.2: corrupt copies of roads-small seed 0 are refused by both 
     if (!battles.empty()) {
         const I64 b = battles.front();
         refused("r11-landing", set_value(b, "landing", 1 - W.val(b, "landing").value_or(0)), "battle e" + d(b));
-        // Integration (L-R8): a zero gate is an absent row, so R13 cannot see a gate taken away; corrupt by adding
-        // one (5 needs a road among the causes) or by flipping the parity of 1 to 4.
+    }
+    // Integration (L-R8): a zero gate is an absent row, so R13 cannot see a gate taken away; corrupt by flipping the
+    // parity of a gate of 1 to 4, else by giving gate 5 to a battle with no road_built among its causes (round two:
+    // the battle is found by its kind and causes, not by its id, which moves with the history).
+    std::optional<I64> gb, plain;
+    for (const I64 b : battles) {
         const I64 g = W.val(b, "gate").value_or(0);
-        refused("r13-gate", set_value(b, "gate", g == 0 ? 5 : (g <= 4 ? (g % 2 == 1 ? g + 1 : g - 1) : 1)), "battle e" + d(b));
+        if (!gb && g >= 1 && g <= 4) gb = b;
+        const auto cs = W.causes(b);
+        if (!plain && g == 0 && std::none_of(cs.begin(), cs.end(), [&](I64 c) { return W.key(c) == "road_built"; })) plain = b;
+    }
+    if (gb) {
+        const I64 g = W.val(*gb, "gate").value_or(0);
+        refused("r13-gate", set_value(*gb, "gate", g % 2 == 1 ? g + 1 : g - 1), "battle e" + d(*gb));
+    } else if (plain) {
+        refused("r13-gate", set_value(*plain, "gate", 5), "battle e" + d(*plain));
     }
 }
 
@@ -438,6 +451,50 @@ TEST_CASE("P6-02 14.1: report v23 header and the new stats keys on roads-small s
     for (const std::string& k : p602api::stats_keys()) {
         CHECK_MESSAGE(std::any_of(full.begin(), full.end(), [&](const std::string& l) { return l.rfind(k + " =", 0) == 0; }), k);
     }
+}
+
+// --- 19.2 item 11: report v23 on H32 ---------------------------------------------------------------------------------
+
+TEST_CASE("P6-02 14.1, 19.2 item 11: H32 passes both readers and the port's checks") {
+    P602_REQUIRE_INTEGRATED();
+    const std::string path = hrtest::fixture_world("h32-v23");
+    const db::WorldReader r = chrono_test::open_world(path);
+    CHECK_FALSE(eng::view_error(r).has_value());
+    CHECK(wh::read_history_tables(r).ok());
+    CHECK(p602_check::reader_problems(p602_check::rows_of(path)) == std::vector<std::string>{});
+}
+
+TEST_CASE("P6-02 14.1, 19.2 item 11: H32's v23 report holds the reference's lines at both levels") {
+    P602_REQUIRE_INTEGRATED();
+    const std::string path = hrtest::fixture_world("h32-v23");
+    const auto full = hrtest::lines_of(hrtest::report_of(path, hrtest::HistoryLevel::full));
+    const auto summary = hrtest::lines_of(hrtest::report_of(path, hrtest::HistoryLevel::summary));
+    REQUIRE_FALSE(full.empty());
+    const auto has_part = [](const std::vector<std::string>& ls, const std::string& p) {
+        return std::any_of(ls.begin(), ls.end(), [&](const std::string& l) { return l.find(p) != std::string::npos; });
+    };
+    std::ifstream in(fs::path(UNMAPPED_P3_07_FIXTURE_DIR) / "h32-v23.expected.txt", std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing h32-v23.expected.txt");
+    const auto shown = hrtest::shown_ids(hrtest::report_of(path, hrtest::HistoryLevel::summary));
+    std::string line;
+    I64 n = 0;
+    while (std::getline(in, line)) {
+        if (line.empty() || line[0] == '#') continue;
+        const std::size_t sp = line.find(' ');
+        const std::string head = line.substr(0, sp), rest = line.substr(sp + 1);
+        CAPTURE(line);
+        ++n;
+        if (head == "full" || head == "summary") {
+            const auto& ls = head == "full" ? full : summary;
+            CHECK(std::find(ls.begin(), ls.end(), rest) != ls.end());
+        } else if (head == "contains") {
+            const std::size_t s2 = rest.find(' ');
+            CHECK(has_part(rest.substr(0, s2) == "full" ? full : summary, rest.substr(s2 + 1)));
+        } else if (head == "pinned") {
+            CHECK(shown.count(std::stoll(rest)) == 1U);
+        }
+    }
+    CHECK(n > 30);
 }
 
 }  // TEST_SUITE

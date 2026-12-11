@@ -340,7 +340,7 @@ TEST_CASE("P5-04 4: the 0.26.0 listing hashes to the reference's game/data value
     const Load l = load(p504data::files_026());
     REQUIRE_MESSAGE(l.ok(), dump(l));
     CHECK(worldgen::data::content_hash_hex(*l.content) ==
-          "c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492");   // p3-01-data.txt game/data at 0.43.0 (P6-01 1: the templates of 71 and 85; 0.42.0 (FA-05: two orders fields, the templates of 2.2 and 5; 0.41.0: be93286a...); at 0.41.0 after the FA-04a calibration (starting values: ad9d2a55...; FA-04a 7.1's four fields and 7.3's templates; 0.39.0: d399006a...); at 0.39.0 after the FA-04 calibration (0.38.0: cdc4517b...); at 0.38.0 after the FA-03a calibration, option B (before option B: ca21caa6...; 0.37.0: 59c090f1...; 0.36.0: 45dc378e...) (p3_data_reference.py golden)
+          "8d070897091d8396006b01d5f92e87ee0913d7e6f05497050da4d6b564c64114");   // p3-01-data.txt game/data at 0.44.0 after the P6-02 calibration (P6-02 10.2, 10.3; 0.43.0: c72ba69c...); at 0.43.0 (P6-01 1: the templates of 71 and 85; 0.42.0 (FA-05: two orders fields, the templates of 2.2 and 5; 0.41.0: be93286a...); at 0.41.0 after the FA-04a calibration (starting values: ad9d2a55...; FA-04a 7.1's four fields and 7.3's templates; 0.39.0: d399006a...); at 0.39.0 after the FA-04 calibration (0.38.0: cdc4517b...); at 0.38.0 after the FA-03a calibration, option B (before option B: ca21caa6...; 0.37.0: 59c090f1...; 0.36.0: 45dc378e...) (p3_data_reference.py golden)
     CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.44.0");   // P5-06
     CHECK(worldgen::db::SCHEMA_VERSION == 21);
 }

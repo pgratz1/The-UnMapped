@@ -5,13 +5,16 @@
 // invariants of 16 hold (items 1, 3, 5, 7a in its property form, 8 on shipped worlds, I0 on zero), and every
 // invariant of P5-02 to FA-05 holds as amended (16 item 10: FA-05's property check with its earlier stages).
 
+#include <algorithm>
 #include <cstdint>
+#include <fstream>
 #include <map>
 #include <set>
 #include <sstream>
 #include <string>
 #include <vector>
 
+#include "../history_report_checks.hpp"
 #include "fa_05_checks.hpp"
 #include "p3_04_engine_api.hpp"
 #include "p6_02_checks.hpp"
@@ -107,6 +110,55 @@ inline p602_check::World check_world(const std::string& path, const worldgen::da
     CHECK(p602_check::violations(W, t, tuning == "shipped", gate_races(W, content)) == std::vector<std::string>{});
     MESSAGE(label << ":" << joined(witnesses(W)));
     return W;
+}
+
+// 20: the lines the reference's whole-world replay recorded for golden case `name` in golden/p6-02-roads.txt against
+// the C++ world: every `stat` line against the full report's [stats] line of that key, and `table gates` (battles
+// with a landing or a gate: id, landing, gate) against the rows; the other table hashes and `table history` are
+// compared by the reference itself (p6_02_roads_reference.py check-world DB --tuning NAME --replay).
+inline void golden_case(const std::string& name, const std::string& path, const p602_check::World& W) {
+    CAPTURE(name);
+    std::ifstream in(history_test::source_root() / "worldgen" / "tests" / "golden" / "p6-02-roads.txt", std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing golden/p6-02-roads.txt");
+    std::vector<std::pair<std::string, std::string>> want_stat;
+    std::string want_gates;
+    bool found = false, pending = false;
+    std::string line, cur;
+    while (std::getline(in, line)) {
+        std::istringstream l(line);
+        std::string tag, a, b;
+        l >> tag >> a >> b;
+        if (tag == "case") {
+            cur = a;
+            if (a == name) {
+                found = true;
+                pending = b == "PENDING";
+            }
+            continue;
+        }
+        if (cur != name) continue;
+        if (tag == "stat") want_stat.emplace_back(a, b);
+        if (tag == "table" && a == "gates") want_gates = line;
+    }
+    REQUIRE_MESSAGE(found, "golden/p6-02-roads.txt has no case " << name);
+    REQUIRE_FALSE_MESSAGE(pending, "golden case " << name << " is PENDING");
+    const auto full = hrtest::lines_of(hrtest::report_of(path, hrtest::HistoryLevel::full));
+    CHECK(want_stat.size() == p602api::stats_keys().size());
+    for (const auto& [k, v] : want_stat) {
+        CAPTURE(k);
+        CHECK(std::count(full.begin(), full.end(), k + " = " + v) == 1);
+    }
+    std::vector<std::string> gates;
+    std::vector<int64_t> battles;
+    for (const char* k : {"battle", "battle_at_pass", "allied_battle", "battle_led"}) {
+        for (const int64_t e : W.of(k)) battles.push_back(e);
+    }
+    std::sort(battles.begin(), battles.end());
+    for (const int64_t e : battles) {
+        const int64_t ld = W.val(e, "landing").value_or(0), g = W.val(e, "gate").value_or(0);
+        if (ld != 0 || g != 0) gates.push_back(fa05_prop::py_ints({e, ld, g}));
+    }
+    CHECK(want_gates == "table gates " + std::to_string(gates.size()) + " " + fa05_prop::py_hash(gates));
 }
 
 }  // namespace p602_prop

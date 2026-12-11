@@ -99,7 +99,8 @@ void check_root_templates(const wh::EventCatalogue& c, const std::string& what) 
     for (const wh::KindDef& k : c.kinds) {
         CAPTURE(k.key);
         if (k.id == 71 || k.id == 85) {
-            CHECK(sha(k.templ) == golden("template " + std::to_string(k.id)));
+            // P6-02 11.2 (0.44.0) appends the landing and gate clauses, so the whole template no longer has P6-01's
+            // hash; the P6-01 clause is checked here and the template with P6-02's clauses taken out below
             CHECK(k.templ.find(CLAUSE_043) != std::string::npos);
             CHECK(k.templ.find(CLAUSE_042) == std::string::npos);
             CHECK(k.templ.find(" at its side") == std::string::npos);
