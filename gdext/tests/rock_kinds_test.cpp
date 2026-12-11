@@ -456,7 +456,7 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     REQUIRE(pn.missing.empty());
     CHECK(count(pn.code, "const float unm_fis_end = 0.0;") == 1);
     CHECK(count(pn.code, "const float unm_fis_end = unm_fis_far.y;") == 0);
-    CHECK(std::string(ROCK_SHADING_NO_FISSURES_STATUS) == "rock shading: seams, joints, cracks");
+    CHECK(std::string(ROCK_SHADING_NO_FISSURES_STATUS) == "rock shading: seams, joints");
     CHECK(rock_fissures_refusal("x") == "--rock-fissures x: on or off");
     // The noise texture: size, tileable (the value at the left and right edge
     // continue each other), values about +-1 and .w in 0..1.
@@ -480,7 +480,10 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(wmin >= 0.0f);
     CHECK(wmax <= 1.0f);
     CHECK(seam <= 1.5f * step);  // no jump at the wrap
-    CHECK(std::string(ROCK_SHADING_ON_STATUS) == "rock shading: seams, joints, cracks, fissures");
+    CHECK(std::string(ROCK_SHADING_ON_STATUS) == "rock shading: seams, joints, fissures");
+    // r19: the procedural cracks (the swirls up close) are gone.
+    CHECK(count(patch.code, "unm_cracks(") == 0);
+    CHECK(count(patch.code, "unm_crack_fade") == 0);
     // r7: the kinds' sharpness replaces three lines, each once, and keeps the rest.
     RockShaderParams sharp = params;
     sharp.kind_sharpness = 0.1f;

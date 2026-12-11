@@ -55,7 +55,6 @@ inline constexpr std::string_view ROCK_SHARP_MARK = "// UNMAPPED V3D-13 r7 kind 
 // Fades (m, from the camera; spec 4.8).
 inline constexpr float SEAM_FADE[2] = {60.0f, 180.0f};
 inline constexpr float JOINT_FADE[2] = {50.0f, 150.0f};
-inline constexpr float CRACK_FADE[2] = {12.0f, 35.0f};
 // Fissures (4.8). r18 (round 7, after Paul's headset verdict on round 6:
 // "less frequent and more random"; reference: a granite face with two or
 // three long joints): every fissure is a finite joint, a disc of rock
@@ -170,8 +169,8 @@ struct RockShaderPatch {
 [[nodiscard]] RockShaderPatch patch_rock_shader(std::string_view generated, const RockShaderParams& p);
 
 // The status of 4.8.
-inline constexpr const char* ROCK_SHADING_ON_STATUS = "rock shading: seams, joints, cracks, fissures";
-inline constexpr const char* ROCK_SHADING_NO_FISSURES_STATUS = "rock shading: seams, joints, cracks";
+inline constexpr const char* ROCK_SHADING_ON_STATUS = "rock shading: seams, joints, fissures";  // r19: no cracks
+inline constexpr const char* ROCK_SHADING_NO_FISSURES_STATUS = "rock shading: seams, joints";
 inline constexpr const char* ROCK_SHADING_OFF_STATUS = "rock shading: off";
 [[nodiscard]] std::string rock_shading_missing_status(std::string_view anchor);
 [[nodiscard]] std::string rock_shading_refusal(std::string_view v);

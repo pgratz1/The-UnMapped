@@ -118,9 +118,6 @@ vec2 unm_line(float d, float w, float px) {
 }
 // r7 (4.7): the bilinear share of the rock kinds' textures (11, 15, 16, 17)
 // over a pixel's four control words; continuous across cell edges.
-// Ridged gradient-noise cracks on one plane; px: metres per pixel.
-// r7 (4.7): the bilinear share of the rock kinds' textures (11, 15, 16, 17)
-// over a pixel's four control words; continuous across cell edges.
 bool unm_kind_id(uint id) {
 	return id == 11u || id == 15u || id == 16u || id == 17u;
 }
@@ -244,14 +241,6 @@ void unm_fis_edge(float ds, float hw, float side, float st, float ra0, vec3 ua, 
 	lip = max(lip, unm_fis_core(ds * side + ra0, ra0, pxa, UNM_FLIP.y, UNM_FLIP.z) * on);
 	cv = max(cv, unm_fis_core(ds, hw, pxa, minpx, far) * step(1e-4, hw) * on);
 }
-float unm_cracks(vec2 uv, float px) {
-	float n1 = unm_gnoise(uv * (1.0 / 1.6) + UNM_OFF);
-	float n2 = unm_gnoise(uv * (1.0 / 0.5) + UNM_OFF.yx + vec2(7.3, 2.1));
-	float m = smoothstep(-0.25, 0.05, unm_gnoise(uv * (1.0 / 6.0) + UNM_OFF * 0.5));
-	float c1 = unm_line(n1, 0.022, px * 0.9 / 1.6).x;
-	float c2 = unm_line(n2, 0.05, px * 0.9 / 0.5).x * 0.6;
-	return max(c1, c2) * m;
-}
 )";
     return s;
 }
@@ -262,11 +251,10 @@ std::string rock_shader_pixel_code(bool fissures) {
     char fades[640];
     std::snprintf(fades, sizeof fades,
                   "\tconst vec2 unm_seam_fade = vec2(%.1f, %.1f);\n\tconst vec2 unm_joint_fade = vec2(%.1f, %.1f);\n"
-                  "\tconst vec2 unm_crack_fade = vec2(%.1f, %.1f);\n\tconst vec2 unm_fis_near = vec2(%.1f, %.1f);\n"
+                  "\tconst vec2 unm_fis_near = vec2(%.1f, %.1f);\n"
                   "\tconst vec2 unm_fis_far = vec2(%.1f, %.1f);\n",
                   static_cast<double>(SEAM_FADE[0]), static_cast<double>(SEAM_FADE[1]), static_cast<double>(JOINT_FADE[0]),
-                  static_cast<double>(JOINT_FADE[1]), static_cast<double>(CRACK_FADE[0]), static_cast<double>(CRACK_FADE[1]),
-                  static_cast<double>(FISSURE_NEAR_FADE[0]), static_cast<double>(FISSURE_NEAR_FADE[1]),
+                  static_cast<double>(JOINT_FADE[1]), static_cast<double>(FISSURE_NEAR_FADE[0]), static_cast<double>(FISSURE_NEAR_FADE[1]),
                   static_cast<double>(FISSURE_FAR_FADE[0]), static_cast<double>(FISSURE_FAR_FADE[1]));
     s += fades;
     s += fissures ? "\tconst float unm_fis_end = unm_fis_far.y;\n" : "\tconst float unm_fis_end = 0.0;\n";
@@ -289,7 +277,6 @@ std::string rock_shader_pixel_code(bool fissures) {
 	if (unm_rock > 0.01 && unm_dist < max(unm_seam_fade.y, unm_fis_end)) {
 		float f_seam = 1.0 - smoothstep(unm_seam_fade.x, unm_seam_fade.y, unm_dist);
 		float f_joint = 1.0 - smoothstep(unm_joint_fade.x, unm_joint_fade.y, unm_dist);
-		float f_crack = 1.0 - smoothstep(unm_crack_fade.x, unm_crack_fade.y, unm_dist);
 		// r19: every fissure line (seams, joints) is for distance viewing only:
 		// none within UNM_FVIEW.x of the camera, full from UNM_FVIEW.y; and only
 		// on ground too steep to walk on.
@@ -317,16 +304,9 @@ std::string rock_shader_pixel_code(bool fissures) {
 		float jkeep = step(0.5, unm_h21(vec2(floor(s6) * 7.0 + 3.0, jcell)));
 		// r11: with the fissures on, their joints replace these.
 		vec2 joint = unm_line(d_joint, 0.04, unm_px) * (jkeep * f_joint * (unm_fis_end > 0.0 ? 0.0 : 1.0));
-		// Cracks: triplanar on the drawn normal.
-		float crack = 0.0;
-		if (f_crack > 0.0) {
-			vec3 tw = pow(abs(w_normal), vec3(4.0));
-			tw /= max(tw.x + tw.y + tw.z, 1e-5);
-			if (tw.y > 0.05) { crack += tw.y * unm_cracks(v_vertex.xz, unm_px); }
-			if (tw.x > 0.05) { crack += tw.x * unm_cracks(v_vertex.zy + vec2(31.0, 0.0), unm_px); }
-			if (tw.z > 0.05) { crack += tw.z * unm_cracks(v_vertex.xy + vec2(0.0, 57.0), unm_px); }
-			crack *= f_crack;
-		}
+		// r19: no procedural cracks (the triplanar ridged noise of r5, to 35 m):
+		// their zero lines drew the thin curved loops over the rock up close
+		// (Paul's "light swirls"); the textures carry their own cracks.
 		// Fissures (r18, round 7): joint discs, the nearest only. J, the joints,
 		// to unm_fis_far: a slab edge (height step, tone) with a dark core where
 		// the gap opens. r19: from UNM_FVIEW on steep solid rock only; the minor
@@ -388,7 +368,7 @@ std::string rock_shader_pixel_code(bool fissures) {
 			float uf_gl = length(fis_grad);
 			fis_grad *= uf_gl > 3.0 ? 3.0 / uf_gl : 1.0;
 		}
-		float dark = clamp(0.55 * seam.x + 0.45 * joint.x + 0.35 * crack, 0.0, 0.8) * unm_rock;
+		float dark = clamp(0.55 * seam.x + 0.45 * joint.x, 0.0, 0.8) * unm_rock;
 		mat.albedo_height.rgb *= (1.0 - dark) * fis_mul;
 		mat.ao *= (1.0 - 0.5 * dark) * fis_ao;
 		// r18: the core darkens the rock's own colour by its coverage of the
