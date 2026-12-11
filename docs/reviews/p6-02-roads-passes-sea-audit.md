@@ -108,3 +108,66 @@ history report v23, 161 streams.
 ## Blocking findings
 
 None.
+
+## Delta audit (c65ac0c1 to ed489ca6)
+
+Scope: `git diff 1a2af9e9..ed489ca6 -- worldgen/src worldgen/include tools/worldgen-cli/src game/data` (engineer
+commits c65ac0c1 and 7ae65bd1, lead commits 61eb4f68 and 626fa537), read against the impl notes' sections "Report
+defects after tests round two" and "Fix round after the world critic (L-R10 to L-R16)". No build run (read-only
+audit; the validation agent holds the build trees).
+
+**Verdict: pass.** No blocking finding.
+
+What was checked:
+
+1. **`opener` on 142 (L-R12).** `road_opener` (`roads.cpp:502`) is a pure integer function of the motive (1 to 4),
+   `telling` = (from + y) mod 3 (both non-negative, so `telling % 2` has no sign issue) and `hewn`; no draw, no new
+   stream. `hewn` comes from `race_hewn_`, a `std::map` keyed by race id filled in `prepare` from the race record's
+   `gate_defense_permille` (absent = false), which the data content hash covers. Catalogue: `opener` appended as seq 8,
+   always written, so the value rows stay in seq order. The template indexes eleven words per choice by value; ranges
+   0 to 10 are reached exactly.
+2. **Summary pins (L-R13).** `road_pinned` (`digest.cpp:1926`) walks `events_` in ascending id twice; part 2 keys on
+   a `std::set<Id>` of builders. No sort, no comparator, no unordered container; caps 8 and 4 applied in id order, so
+   the selection is a function of the event table alone. Pins are `add`ed after P_O and P_F in that vector's order.
+3. **`roads_by_race` (D-2).** Fixed loop over race ids 1 to 6 with `std::map::find`; report text only.
+4. **`[sites]` harbour head (D-1).** Kind 10 now excluded from the origin-event branch; the head goes through
+   `named`/`block_line_report_text`, the same path as `[roads]`. Report text only, deterministic.
+5. **R5 and `RLog::value` (audit A2).** R5 now requires the pass row; `RLog::value` returns 0 for a missing row only
+   when `value_omitted_when_zero` holds, reached only with `seq >= 1`, so `k` is never null there. Closes A2.
+6. **`harbour_min_years` (L-R14).** Integer field, range 0 to 100000, in the schema and all three TOML roots; the
+   filter `ctx.year() - t.founded_year >= harbour_min_years` (`roads_sea.cpp:264`) is integer, draws nothing and
+   comes before the quay, motive and draw, so it changes only which towns are candidates, not stream consumption
+   order within a candidate.
+7. **Reason-2 `trade_broken` cites a 148 (L-R15).** `read_log` (`alliances.cpp:699`) runs before `trade_breaks` in
+   both `t2` and `q4`, and reads every event id from the cursor in ascending order, so `road_ends_` is ascending and
+   holds the same 148s whether the step is quiet or full. The watermark `reach_seen` is `ctx.last_event_id()` at the
+   pass in which the pair passed both tests; `trade_breaks` iterates a snapshot of `trades_` keys (`std::map<Pair,
+   Trade>`, ascending), so events appended earlier in the same loop raise the watermark identically on every
+   platform. A break that waits for quiet budget keeps its old watermark, as ruled. Causes `{opened_event, r}` are
+   ascending and unique (`opened_event <= reach_seen < r`), and `r` is an event already in the log, so every cause id
+   is smaller than its event's id. The only `Trade{...}` construction (`alliances.cpp:1387`) sets `reach_seen` to the
+   opening event. Resume restarts from geography, so no history state needs restoring.
+8. **Harbour glyph (L-R16).** `site_glyph_offset` returns `{0, SITE_GLYPH_OFFSET}` for kind 10; integer constant.
+9. **`gate_floored` removed (audit A1).** Declaration and definition gone, no remaining caller. Closes A1.
+10. **General scan of the diff.** No floating point, no `<cmath>` or `<random>`, no sequential generator, no
+    unordered container, no pointer-keyed ordering, no reference held across a container's growth (the `it` into
+    `trades_` in `trade_breaks` is not held across `append_pair_event`/`close_trade`, which erase only the current
+    key after its last use, as before).
+11. **Lint.** `determinism_lint.py --self-test`: 26 snippet files, 0 failures. Plain run: 223 C++ files and 16 CMake
+    files, 0 findings. No new rule: nothing in the delta is a pattern the lint could catch that it does not already.
+
+### Advisories (delta)
+
+- **A5** `worldgen/src/history/alliances.cpp:1297-1307`. The watermark advances only in a pass where the pair passes
+  both tests. A pass where the disposition test fails (reason 1) but the break waits for quiet budget, followed by a
+  recovery of disposition and then a loss of reach, cites the newest touching 148 above the older watermark, which may
+  predate the dip. This is exactly L-R15's wording and is deterministic; noted so the Python reference keeps the same
+  rule (watermark not advanced on reason 1) rather than "last pass in reach".
+- **A6** `worldgen/include/worldgen/history/alliances.hpp:289`. `road_ends_` keeps every 148 of the history and is
+  never pruned; `road_end_cause` stops at the watermark, so the cost per call is bounded by the 148s since then. Cost
+  and memory only (tens of entries in a default world); prune entries below the smallest live watermark if a 12,000-year
+  or 2048 case ever shows it.
+
+### Blocking findings (delta)
+
+None.
