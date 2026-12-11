@@ -418,8 +418,11 @@ class History:
             for k in conn2.execute("SELECT id, key FROM event_kind ORDER BY id"):
                 self.kind_key[k[0]] = k[1]
                 self.kind_ids[k[1]] = k[0]
+            # P6-02 14.2: role seqs by (kind, name), for the road lines of D(Y)
+            self.role_seq = {(r[0], r[2]): r[1] for r in conn2.execute("SELECT kind, seq, role FROM event_kind_role")}
         finally:
             conn2.close()
+        self.events_by_id = {e[0]: e for e in self.events}
 
     # --- section 4, at year Y ---------------------------------------------------------------------
 
@@ -822,6 +825,42 @@ def year_dump(h, y):
     for r in sorted((r for r in h.relations if r[4] == "chapter" and r[1] in os_ and r[5] <= y and
                      (r[6] is None or y < r[6])), key=lambda r: (r[1], r[3], r[5])):
         out.append("ochapter %d %d %d" % (r[1], r[3], r[5]))
+    # P6-02 14.2 (after every earlier line of D(Y)): `road <opened> <way> <from> <to> <regions...>` per road or sea
+    # route row in force (since <= Y < until), by opening id (a sea route has no regions), then `built <a> <b>` per
+    # border built by a 142 or 143 of year <= Y, ascending (a < b); none before 0.44.0
+    def role_ids(e, name):
+        k = h.events_by_id[e][3]
+        seq = h.role_seq.get((k, name))
+        return [p[4] for p in h.parts.get(e, []) if p[2] == seq]
+    links = []
+    for r in h.relations:
+        if r[4] not in ("road", "sea_route") or not (r[5] <= y and (r[6] is None or y < r[6])):
+            continue
+        o = r[7]
+        if o not in h.events_by_id:
+            continue
+        fr, to = (role_ids(o, "from") or [0])[0], (role_ids(o, "to") or [0])[0]
+        regs = role_ids(o, "region") if r[4] == "road" else []
+        links.append((o, 1 if r[4] == "road" else 2, fr, to, regs))
+    for o, way, fr, to, regs in sorted(links, key=lambda x: x[0]):
+        out.append(" ".join(["road %d %d %d %d" % (o, way, fr, to)] + ["%d" % g for g in regs]))
+    built = {}
+    for e in h.events:
+        if e[1] > y:
+            continue
+        key = h.kind_key.get(e[3])
+        if key == "road_built":
+            path = role_ids(e[0], "region")
+            pairs = [(path[i - 1], path[i]) for i in range(1, len(path))]
+        elif key == "pass_improved":
+            regs = role_ids(e[0], "region")
+            pairs = [(regs[0], regs[1])] if len(regs) == 2 else []
+        else:
+            continue
+        for a, b in pairs:
+            built.setdefault((min(a, b), max(a, b)), e[1])
+    for a, b in sorted(built):
+        out.append("built %d %d" % (a, b))
     return ("\n".join(out) + "\n").encode("ascii")
 
 
@@ -2156,6 +2195,8 @@ def main(argv):
             prr.use_version("0.24.0")
         elif RULES == "p5-03a":
             prr.use_version("0.25.0")
+    else:
+        prr.use_version("0.44.0")   # P6-02 round two: the current rules (meta and fixtures at 0.44.0, schema 21)
     cmd, rest = argv[0], argv[1:]
     if cmd == "distances":
         return cmd_distances(rest)

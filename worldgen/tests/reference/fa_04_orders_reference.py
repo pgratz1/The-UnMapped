@@ -3717,7 +3717,29 @@ GOLDEN_042_HEADER = """\
 """
 
 
+def _prr_v23():
+    """P6-02 round two: the header constant follows the served report version (v23 at 0.44.0)."""
+    import p3_report_reference as prr
+    rm = sys.modules.get("p6_02_roads_model")
+    # use_042 below the serve resets the model's ON, not the serve's (run as a script, the serve is __main__)
+    served = any(getattr(m, "ON", False) and hasattr(m, "use_044") for m in
+                 (sys.modules.get("p6_02_serve"), sys.modules.get("__main__")) if m is not None)
+    return bool(getattr(prr, "V23", False)) or bool(rm is not None and getattr(rm, "ON", False)) or served
+
+
 def golden_text_042(inputs=None, root=None):
+    # P6-02 round two: the world cases run first; vectors_042 leaves module state behind (its fixture worlds) that
+    # changed the replayed worlds (orders-small-0-512 founded 5 orders against the C++ world's and the replay's 4)
+    cases = []
+    for name, tname, seed, size in GOLDEN_CASES_042:
+        db = os.path.join(inputs, name + ".db") if inputs else None
+        if db is None or not os.path.exists(db):
+            cases.append("case %s PENDING" % name)
+            continue
+        res = run_named(db, tname, root)
+        res["race"] = rows_of_db(db).get("race", [])
+        cases.append("case %s %s %d %d" % (name, tname, seed, size))
+        cases += world_case_lines_042(name, res)
     out = [GOLDEN_042_HEADER.rstrip("\n")]
     for name, lines in sorted(vectors_042().items()):
         out.append("vector %s %d %s" % (name, len(lines), vec_hash(lines)))
@@ -3736,16 +3758,8 @@ def golden_text_042(inputs=None, root=None):
     for k in sorted(tpl):
         out.append("template %d %s" % (k, hashlib.sha256(tpl[k].encode()).hexdigest()))
     out += ["constant OCCASION_LATE_YEARS %d" % OCCASION_LATE_YEARS, "constant SUMMARY_FAITH_PINNED %d" %
-            SUMMARY_FAITH_PINNED, "constant SUMMARY_ORDER_PINNED 12", "constant header # worldgen history v22"]
-    for name, tname, seed, size in GOLDEN_CASES_042:
-        db = os.path.join(inputs, name + ".db") if inputs else None
-        if db is None or not os.path.exists(db):
-            out.append("case %s PENDING" % name)
-            continue
-        res = run_named(db, tname, root)
-        res["race"] = rows_of_db(db).get("race", [])
-        out.append("case %s %s %d %d" % (name, tname, seed, size))
-        out += world_case_lines_042(name, res)
+            SUMMARY_FAITH_PINNED, "constant SUMMARY_ORDER_PINNED 12", "constant header # worldgen history " + ("v23" if _prr_v23() else "v22")]
+    out += cases
     return "\n".join(out) + "\n"
 
 

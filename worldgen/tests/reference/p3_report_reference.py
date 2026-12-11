@@ -134,7 +134,10 @@ V19 = False  # FA-03a 4 (format v19, generator 0.38.0, schema 18); V19 implies V
 V20 = False  # FA-04 14.1 (format v20, generator 0.39.0, schema 19); V20 implies V19 (use_version("0.39.0"))
 V21 = False  # FA-04a 8 (format v21, generator 0.41.0, schema 20); V21 implies V20 (use_version("0.41.0"))
 V22 = False  # FA-05 6 (format v22, generator 0.42.0, schema 20); V22 implies V21 (use_version("0.42.0"))
+V23 = False  # P6-02 14.1 (format v23, generator 0.44.0, schema 21); V23 implies V22 (use_version("0.44.0"))
 SUMMARY_FAITH_PINNED = 4   # FA-05 6 item 4 (digest.hpp)
+DEFAULT_INPUTS_044 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-02", "tests-r2",
+                                  "report-inputs")   # 0.44.0 histories (P6-02 round two: build-inputs)
 DEFAULT_INPUTS_042 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-05", "int",
                                   "report-inputs")   # 0.42.0 histories (FA-05 integration: build-inputs)
 DEFAULT_INPUTS_041 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04a", "int",
@@ -299,7 +302,22 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22
+    global V16, V17, V18, V19, V20, V21, V22, V23
+    if v == "0.44.0":
+        # P6-02: the 0.42.0 rules with the roads subsystem (p6_02_serve: the 0.44.0 catalogue of 11.1, the roads
+        # model, the sparse landing and gate values of L-R8) and v23 (14.1)
+        import p6_02_serve as s6
+        use_version("0.42.0")
+        s6.use_044()
+        DEFAULT_INPUTS = DEFAULT_INPUTS_044
+        V23 = True
+        return
+    V23 = False
+    try:
+        import p6_02_roads_model as _rm
+        _rm.ON = False
+    except ImportError:
+        pass
     if v == "0.43.0":   # P6-01 (L-M1): the 0.42.0 rules and text, stamped 0.43.0 (STAMP_043); the templates of 71 and
         v = "0.42.0"    # 85 come from the data root (docs/specs/p6-01-carried-followups.md 1, 11.1)
     if v == "0.42.0":
@@ -457,12 +475,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return "0.44.0" if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return "21" if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -1278,6 +1296,8 @@ def summary24(w, fr, candidates_only=False, budget=None):
         floor |= set(f04().summary_pins(f04_rows(w)))
     if V22:   # FA-05 6 item 4: the pinned faith events P_F after P_O, no units
         floor |= set(faith_pins(w))
+    if V23:   # P6-02 11.2: the pinned road events P_R after P_F, no units
+        floor |= set(p602r().pins(w))
     for a in w.t["age"]:
         y0, y1 = a[2], a[3]
         in_age = sorted((e for e in cands if y0 <= e[1] <= y1), key=lambda e: (-involves(a, e[0]), -e[7], e[0]))
@@ -1708,6 +1728,16 @@ def own_role_seqs(w, kind, eid=None):
         extra = ("civilization",)
     if V20 and w.kind_key[kind] == "order_bereft" and eid is not None and f04_rows(w).val(eid, "outcome") == 1:
         extra = ("host",)   # FA-04 12.1: an exile is its host's
+    if V23 and eid is not None:   # P6-02 11.1: 146 and a realm's first 145 for its civilization; 142 with cuts or
+        k = w.kind_key[kind]       # passes for its builder
+        if k == "landfall":
+            extra = ("civilization",)
+        elif k == "voyage":
+            c = first_role(w, eid, "civilization")
+            first = min(x for x in w.civ_events.get(c, []) if w.ev[x][3] == kind and first_role(w, x, "civilization") == c)
+            extra = ("civilization",) if first == eid else ()
+        elif k == "road_built" and ((_val(w, eid, "cuts") or 0) > 0 or (_val(w, eid, "passes") or 0) > 0):
+            extra = ("builder",)
     return {r[1] for r in w.roles.get(kind, []) if r[2] in OWN_ROLES or r[2] in extra}
 
 
@@ -1830,7 +1860,7 @@ def report(w, level):
 def outside_lines(w, d, level):
     """The report's lines before [chronicle] and from [civilizations] on (12.9's O at level summary)."""
     t = w.t
-    o = ["# worldgen history v22" if V22 else "# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
+    o = ["# worldgen history v23" if V23 else "# worldgen history v22" if V22 else "# worldgen history v21" if V21 else "# worldgen history v20" if V20 else "# worldgen history v19" if V19 else "# worldgen history v18" if V18 else "# worldgen history v17" if V17 else "# worldgen history v16" if V16 else "# worldgen history v15" if V15 else "# worldgen history v14" if V14 else "# worldgen history v13" if V13 else "# worldgen history v12" if V12 else "# worldgen history v11" if V11 else "# worldgen history v10" if V10 else "# worldgen history v9" if V9 else "# worldgen history v8" if V8 else "# worldgen history v7" if V7 else "# worldgen history v6" if V6 else "# worldgen history v5" if V5 else "# worldgen history v4" if V4 else "# worldgen history v3" if V3 else
          "# worldgen history v2" if V2 else "# worldgen history v1", "level = %s" % level]
     m = w.meta
     o.append("[settings]")
@@ -1891,6 +1921,8 @@ def outside_lines(w, d, level):
         post += f03().guilds_block(f03_rows(w), level)
     if V20:   # FA-04 14.1 item 2: [orders] directly after [guilds]
         post += f04().orders_block(f04_rows(w), level)
+    if V23:   # P6-02 14.1 item 2: [roads] directly after [orders]
+        post += p602r().roads_block(w, level)
     if V12:   # P5-11 10 item 2: [artifacts] after [cults]
         post += ["[artifacts]"] + (p511b() if V14 else p511a() if V13 else p511()).artifacts_block(artifact_rows(w), level)
     post.append("[stats]")
@@ -2079,7 +2111,11 @@ def event_line(w, e):
     for p in sorted(w.parts.get(e[0], [])):
         refs.append("%s=%s%d" % (roles[p[2]], PREFIX[p[3]], p[4]))
     vkeys = {v[1]: v[2] for v in w.values.get(e[3], [])}
-    for v in sorted(w.vals.get(e[0], [])):
+    vs = sorted(w.vals.get(e[0], []))
+    if V23:   # P6-02 L-R8: a sparse zero (landing, gate) is read as 0 and listed
+        have = {v[1] for v in vs}
+        vs = sorted(vs + [(e[0], sq, 0) for k, sq in pe.SPARSE_ZERO if k == e[3] and sq in vkeys and sq not in have])
+    for v in vs:
         refs.append("%s=%d" % (vkeys[v[1]], v[2]))
     line = "%s e%d %s/%d: %s {%s}" % (span(e), e[0], w.kind_key[e[3]], e[7], with_note(w.sentence(e[0]), note(w, e[0])),
                                       " ".join(refs))
@@ -2195,6 +2231,9 @@ def civ_block(w, d, c, level):
         o += [ln] if ln is not None else []
     if V20:   # FA-04 14.1 item 3: after `guilds:`, only when not empty
         ln = f04().realm_orders_line(f04_rows(w), cid)
+        o += [ln] if ln is not None else []
+    if V23:   # P6-02 14.1 item 3: after `orders:`, only when not empty
+        ln = p602r().realm_line(w, cid)
         o += [ln] if ln is not None else []
     if V11 and (level == "full" or len(w.t["civilization"]) <= SUMMARY_LINES_CIVS):
         # P5-08 10 item 4 and 12.1 item 2 (reading P-R26 of the integration, the engine's: after the allies lines,
@@ -2781,6 +2820,16 @@ def site_lines(w, level):
             line += "; open" if x[13] == 0 else "; ended %d e%d %s" % (x[11], x[12], SITE_ENDING_WORD[x[13]])
             o.append(line)
             continue
+        if V23 and x[2] == 10:   # P6-02 14.1 item 4 (reading T-R9): the head, then the block's usual tail
+            line = "  " + p602r().harbour_site_head(w, x)
+            line += " in %s at %d %d, since %d e%d" % (w.ref(REGION, x[3]), x[4], x[5], x[9], x[10])
+            if x[7]:
+                line += ", of %s" % w.ref(CIV, x[7])
+            if x[6]:
+                line += ", at %s" % w.ref(SETTLEMENT, x[6])
+            line += "; open" if x[13] == 0 else "; ended %d e%d %s" % (x[11], x[12], SITE_ENDING_WORD[x[13]])
+            o.append(line)
+            continue
         if (V18 and x[2] == 8) or (V20 and x[2] == 9):   # FA-03 13.1 item 4 (FA-04 14.1 item 4: a seat): the head,
             # then the block's usual tail
             line = "  " + (f03().house_site_head(f03_rows(w), x[0]) if x[2] == 8 else
@@ -3140,7 +3189,14 @@ def stats(w, d):
         o += f04().stats_of_tables(f04_rows(w))
     if V22:   # FA-05 6 item 8, appended after order_seats_lost_by_ruin (full only)
         o += [("faith_summary_pinned", str(len(faith_pins(w))))]
+    if V23:   # P6-02 14.1 item 6, appended after FA-05's (full only)
+        o += p602r().stats(w)
     return o
+
+
+def p602r():
+    import p6_02_report as m
+    return m
 
 
 def faith_pins(w):
@@ -3210,10 +3266,11 @@ FIXTURE_NAMES_V19 = FIXTURE_NAMES_V17 + ("h27-v19", "h28-v19")   # FA-03a 7.2 it
 FIXTURE_NAMES_V20 = FIXTURE_NAMES_V19 + ("h29-v20",)   # FA-04 19.2 item 13
 FIXTURE_NAMES_V21 = FIXTURE_NAMES_V20 + ("h30-v21",)   # FA-04a 14.2 item 13
 FIXTURE_NAMES_V22 = FIXTURE_NAMES_V21 + ("h31-v22",)   # FA-05 16.2 item 5
+FIXTURE_NAMES_V23 = FIXTURE_NAMES_V22 + ("h32-v23",)   # P6-02 19.2 item 12
 
 
 def fixture_names():
-    return FIXTURE_NAMES_V22 if V22 else FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
+    return FIXTURE_NAMES_V23 if V23 else FIXTURE_NAMES_V22 if V22 else FIXTURE_NAMES_V21 if V21 else FIXTURE_NAMES_V20 if V20 else FIXTURE_NAMES_V19 if V19 else FIXTURE_NAMES_V18 if V18 else FIXTURE_NAMES_V17 if V17 else FIXTURE_NAMES_V16 if V16 else FIXTURE_NAMES_V15 if V15 else FIXTURE_NAMES_V14 if V14 else FIXTURE_NAMES_V13 if V13 else FIXTURE_NAMES_V12 if V12 else FIXTURE_NAMES_V11 if V11 else FIXTURE_NAMES_V10 if V10 else FIXTURE_NAMES_V9 if V9 else FIXTURE_NAMES_V8 if V8 else FIXTURE_NAMES_V7 if V7 else FIXTURE_NAMES_V6 if V6 else FIXTURE_NAMES_V5 if V5 else FIXTURE_NAMES_V4 if V4 else FIXTURE_NAMES_V3 if V3 else FIXTURE_NAMES_V2 if V2 else FIXTURE_NAMES
 NULLABLE = {"race": 10, "civilization": 8, "settlement": 12, "region_control": 2, "relation": 6}
 PK_LEN = {"biome": 1, "region": 1, "race": 1, "culture": 1, "god": 1, "age": 1, "phase": 1, "civilization": 1,
           "settlement": 1, "settlement_census": 2, "region_control": 2, "relation": 6}
@@ -3250,9 +3307,15 @@ def expand_fixture(fx):
     regs = []
     for r in tb.get("region", []):
         full = [0] * len(REGION_COLS)
-        full[0], full[1], full[2], full[RC["cells"]], full[RC["lake_cells"]], full[RC["walk_cells"]] = r
+        full[0], full[1], full[2], full[RC["cells"]], full[RC["lake_cells"]], full[RC["walk_cells"]] = r[:6]
+        if len(r) > 6:   # P6-02 (H32): an optional seventh column, the landmass
+            full[RC["landmass"]] = r[6]
         regs.append(tuple(full))
     rows["region"] = _sorted_rows("region", regs)
+    if tb.get("region_border"):   # P6-02 (H32): region_border rows as given (11 columns, key order)
+        rows["region_border"] = sorted(tuple(r) for r in tb["region_border"])
+    if tb.get("pass"):   # P6-02 (H32): pass rows as given (8 columns), with an empty path
+        rows["pass"] = sorted(tuple(r) + (b"\x00\x00\x00\x00",) for r in tb["pass"])   # path: one cell, 0
     if V3:   # schema 8: [region, from_year, name, culture, event] (P5-12 7.2)
         rows["region_name"] = sorted(tuple(r) for r in tb.get("region_name", []))
     if V4:   # schema 9 (P5-02 11.2): the five tables as given ([] when absent; -1 is NULL in monster.died and
@@ -3305,6 +3368,7 @@ def expand_fixture(fx):
             kvalues.append((kid, j + 1, key))
         by_key[k["key"]] = (kid, roles, k["salience"], len(k.get("values", [])))
     events, parts, vals, causes = [], [], [], []
+    vkey_of = {(kv[0], kv[1]): kv[2] for kv in kvalues}   # P6-02 L-R8: the sparse values by key
 
     def add(eid, year, end, key, phase, region, settlement, sal, ps, vs, cs):
         kid, roles, base, nvals = by_key[key]
@@ -3317,7 +3381,8 @@ def expand_fixture(fx):
         for j, (role, x) in enumerate(ps):
             parts.append((eid, j + 1, roles[role][0], roles[role][1], x))
         for j, v in enumerate(vs):
-            vals.append((eid, j + 1, v))
+            if not (v == 0 and vkey_of.get((kid, j + 1)) in ("landing", "gate")):   # P6-02 L-R8: no row
+                vals.append((eid, j + 1, v))
         for c in sorted(cs):
             causes.append((eid, c))
 
@@ -4047,7 +4112,8 @@ def build_input(src, dst):
         # (P5-04 phase 1: a 0.25.0 source of the C++ stores the region names of 0.26.0)
         # P5-03 integration: a source written by the C++ of this version already stores the current region names
         p1r.rename_db(src, tmp)
-    use_version(GENERATOR_VERSION)   # rename_db serves p1_regions_reference's version of the data (0.22.0)
+    use_version("0.44.0" if V23 else GENERATOR_VERSION)   # rename_db serves p1_regions_reference's version of the
+    # data (0.22.0); P6-02: GENERATOR_VERSION stays "0.42.0" under use_version("0.44.0"), which V23 restores
     conn = pchr.open_world(tmp)
     meta = dict(conn.execute("SELECT key, value FROM meta").fetchall())
     p = pchr.params_from_meta(meta)

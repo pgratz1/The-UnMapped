@@ -100,23 +100,23 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
@@ -127,13 +127,25 @@ SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
 def v039():
     """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
     own cell), drawn between the guild houses and the artifacts."""
-    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0")
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
+
+
+def v044():
+    """P6-02 14.4: glyph 27 (harbours, site kind 10, at the quay cell, just above the mines) and the road and sea-route
+    links of roads_at(Y), drawn under every glyph."""
+    return GENERATOR_VERSION == "0.44.0"
+
+
+HARBOUR_GLYPH = 27
+HARBOUR_FILL = (40, 90, 160)   # MARKER_HARBOUR (P6-02 14.4)
+ROAD_LINK = (120, 80, 40)      # MARKER_ROAD
+SEA_LINK = (60, 110, 190)      # MARKER_SEA_ROUTE
 
 
 def site_kinds():
     """The site kinds that are marker entries: none before 0.26.0, mines at 0.26.0, mines and towers at 0.27.0."""
-    return (3, 4, 5, 6, 7, 8, 9) if v039() else (3, 4, 5, 6, 7, 8) if v037() else (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
+    return (3, 4, 5, 6, 7, 8, 9, 10) if v044() else (3, 4, 5, 6, 7, 8, 9) if v039() else (3, 4, 5, 6, 7, 8) if v037() else (3, 4, 5, 6, 7) if v030() else (3, 4) if v027() else (3,) if GENERATOR_VERSION == "0.26.0" else ()
 # Glyph and colour rules: "p4-05" (default) is P4-05 r1 12.1 F3 (ruin radius 4, a thick X; faded radius 3 with a
 # halo around its fill) and F5 (plague ring (0, 190, 120)); "p4-04" is P4-04 r2 5.3 and 3.4 as first recorded
 # (`--rules p4-04 golden -` reproduces the 0.23.0 file of P5-02 byte for byte).
@@ -198,6 +210,9 @@ def use_version(v):
     elif v == "0.41.0":   # FA-04a 8: no marker change, report v21 (p3_report_reference serves 0.41.0)
         GENERATOR_VERSION = "0.41.0"
         prr.use_version("0.41.0")
+    elif v == "0.44.0":   # P6-02 14.4: glyph 27 and the links, report v23
+        GENERATOR_VERSION = "0.44.0"
+        prr.use_version("0.44.0")
     elif v in ("0.42.0", "0.43.0"):   # FA-05 6: no marker change, report v22 (FA-05 integration); P6-01: 0.43.0
         GENERATOR_VERSION = "0.42.0"     # is the 0.42.0 rules stamped 0.43.0 (prr.STAMP_043, L-M1)
         prr.use_version("0.42.0")
@@ -212,7 +227,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.43.0")
+        raise SystemExit("--version: 0.22.0 to 0.44.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -296,7 +311,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -442,6 +457,33 @@ class World:
                 out.append([cell[0], cell[1], sym, [eid]])
         return [tuple(p) for p in out]
 
+    def links(self, y):
+        """P6-02 14.4: each road or sea_route row in force at y (since <= y < until), by opening id: (opened, way,
+        cells); a land road the from town's cell, the seed cell of each interior path region, the to town's cell; a
+        sea route the two quay cells."""
+        h = self.h
+        out = []
+        site_cell = {x[0]: (x[4], x[5]) for x in h.sites}
+        for r in h.relations:
+            if r[4] not in ("road", "sea_route") or not (r[5] <= y and (r[6] is None or y < r[6])):
+                continue
+            o = r[7]
+            if o not in self.ev:
+                continue
+            k = self.ev[o][3]
+
+            def ids(name):
+                seq = h.role_seq.get((k, name))
+                return [p[4] for p in h.parts.get(o, []) if p[2] == seq]
+            if r[4] == "road":
+                fr, to, regs = ids("from")[0], ids("to")[0], ids("region")
+                cells = [(self.srow[fr][2], self.srow[fr][3])] + [self.seed[g] for g in regs[1:-1] if g in self.seed] + \
+                    [(self.srow[to][2], self.srow[to][3])]
+                out.append((o, 1, cells))
+            else:
+                out.append((o, 2, [site_cell[r[1]], site_cell[r[3]]]))
+        return sorted(out, key=lambda x: x[0])
+
     def markers(self, y, faded=True, events=True, passes=True):
         if not 0 <= y <= self.E:
             raise ValueError("year %d outside 0 to %d" % (y, self.E))
@@ -451,6 +493,8 @@ class World:
             m["sites"] = [dict(site=x[0], x=x[4], y=x[5], kind=x[2], glyph=16 + x[2], founder=x[7], since=x[9],
                                settlement=x[6])
                           for x in self.h.sites if x[2] in site_kinds() and x[9] <= y and (x[11] is None or y < x[11])]
+        if v044():   # P6-02 14.4: the links of roads_at(y)
+            m["links"] = self.links(y)
         if v031():   # P5-11 11.1: the artifacts of artifacts_placed(y), ascending id
             m["artifacts"] = []
             for a in self.h.artifacts_placed(y):
@@ -471,6 +515,8 @@ def marker_dump(m):
         out.append("pass %d %d %d %d" % (pid, x, y, kind))
     for x in m.get("sites", ()):   # P5-04 11.3 (reading K2: after the passes)
         out.append("site %d %d %d %d %d" % (x["site"], x["x"], x["y"], x["kind"], x["glyph"]))
+    for o, way, cells in m.get("links", ()):   # P6-02 14.4 (reading K-R2: after the sites; the spec gives no line)
+        out.append("link %d %d %s" % (o, way, " ".join("%d %d" % c for c in cells)))
     return ("\n".join(out) + "\n").encode("ascii")
 
 
@@ -614,6 +660,15 @@ def glyph(base, declining=False, capital=False):
             for dx, c in ((0, 2), (1, 2), (2, 3)):
                 cells[(dy + radius) * n + dx + radius] = c
         return radius, halo(radius, cells)
+    if base == HARBOUR_GLYPH and v044() and not declining and not capital:
+        # P6-02 14.4 (reading K-R1: "an anchor on a 3-cell grid" with no cells given; the viewer engineer's grid): fill
+        # on the shank (0, -2..2), the stock (+-1, -1) and the flukes (+-2, 1), (+-1, 2); then the halo rule of 5.2
+        # (halo around ink: the anchor has none, so it has no halo); radius 3
+        radius, n = 3, 7
+        cells = [0] * (n * n)
+        for dx, dy in [(0, d) for d in range(-2, 3)] + [(-1, -1), (1, -1), (-2, 1), (2, 1), (-1, 2), (1, 2)]:
+            cells[(dy + radius) * n + dx + radius] = 2
+        return radius, halo(radius, cells)
     if base == SEAT_GLYPH and v039() and not declining and not capital:
         # FA-04 14.4 (reading I-10): a shield, fill dx -1..1 by dy -2..1 and the point (0, 2); ink at every other cell
         # at Chebyshev distance 1 from the shield; then the halo rule; radius 3
@@ -685,7 +740,7 @@ def site_offset(x):
         return (SITE_OFFSET, SITE_OFFSET) if x["settlement"] else (0, 0)
     if x["kind"] == 6:
         return (-SITE_OFFSET, SITE_OFFSET)
-    if x["kind"] == 7:
+    if x["kind"] in (7, 10):   # P6-02 14.4: a harbour at its quay cell
         return (0, 0)
     if x["kind"] == 9:   # FA-04 14.4: a town seat at the free corner (+7, +7), a wild seat on its own cell
         return (SITE_OFFSET, SITE_OFFSET) if x["settlement"] else (0, 0)
@@ -764,7 +819,8 @@ def draw_list(m, colours):
                         6: ((TEMPLE_GLYPH, False, False), TEMPLE_FILL),
                         7: ((SANCTUM_GLYPH, False, False), SANCTUM_FILL),
                         8: ((HOUSE_GLYPH, False, False), HOUSE_FILL),
-                        9: ((SEAT_GLYPH, False, False), SEAT_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
+                        9: ((SEAT_GLYPH, False, False), SEAT_FILL),
+                        10: ((HARBOUR_GLYPH, False, False), HARBOUR_FILL)}.get(x["kind"], ((MINE_GLYPH, False, False),
                                                                                       MINE_FILL))
             o.append((x["x"] + dx, x["y"] + dy, key, col))
         return o
@@ -772,6 +828,8 @@ def draw_list(m, colours):
     # keep their place between ruins and standing settlements), then shrines and temples, guild houses, artifacts and
     # the towers on top; before 0.37.0 every site there and the artifacts last
     out += sites((3, 7) if v037() else None)
+    if v044():
+        out += sites((10,))   # P6-02 14.4: harbours just above mines
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and not s["capital"]]
     out += [(s["x"], s["y"], glyph_of(s), fill(s)) for s in ss if s["type"] == "standing" and s["capital"]]
     if v037():
@@ -816,6 +874,40 @@ def draw(buf, w, h, k, m, colours):
     return buf
 
 
+def draw_links(buf, w, h, k, links):
+    """P6-02 14.4: each segment by integer Bresenham (step along the major axis, the error term doubled, a tie toward
+    +y; reading K-R3: on a line whose major axis is y a tie steps x toward +x), one cell wide, under every glyph; roads
+    in MARKER_ROAD, sea routes every other cell (k even, from the segment's start) in MARKER_SEA_ROUTE."""
+    W = w * k
+    for _o, way, cells in links:
+        col = SEA_LINK if way == 2 else ROAD_LINK
+        for i in range(1, len(cells)):
+            (x0, y0), (x1, y1) = cells[i - 1], cells[i]
+            dx, dy = abs(x1 - x0), abs(y1 - y0)
+            sx, sy = (1 if x1 >= x0 else -1), (1 if y1 >= y0 else -1)
+            xm = dx >= dy
+            major, minor = (dx, dy) if xm else (dy, dx)
+            x, y, err = x0, y0, 2 * minor - major
+            for j in range(major + 1):
+                if (way != 2 or j % 2 == 0) and 0 <= x < w and 0 <= y < h:
+                    px = bytes(col) * k
+                    for r in range(k):
+                        o = 3 * ((y * k + r) * W + x * k)
+                        buf[o:o + 3 * k] = px
+                if err > 0 or (err == 0 and (sy > 0 if xm else sx > 0)):
+                    if xm:
+                        y += sy
+                    else:
+                        x += sx
+                    err -= 2 * major
+                if xm:
+                    x += sx
+                else:
+                    y += sy
+                err += 2 * minor
+    return buf
+
+
 def upscale(img, w, h, k):
     out = bytearray()
     for y in range(h):
@@ -828,7 +920,10 @@ def upscale(img, w, h, k):
 def overlay(w, base, colours, y, k=1, faded=True):
     img = bytearray(base.render(tl.territory_fill(w.h, colours, y), tl.territory_holders(w.h, y), scale=k,
                                 overlords=tl.territory_overlords(w.h, y)))  # FA-01 16.4
-    draw(img, base.w, base.h, k, w.markers(y, faded=faded), colours)
+    m = w.markers(y, faded=faded)
+    if m.get("links"):
+        draw_links(img, base.w, base.h, k, m["links"])   # P6-02 14.4: under every glyph
+    draw(img, base.w, base.h, k, m, colours)
     return bytes(img)
 
 

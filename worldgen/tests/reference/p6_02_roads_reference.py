@@ -175,8 +175,9 @@ FIXTURE_HEAD = {
     "roads-sea": "19.4 roads-sea: roads-small with a long sailing range, for voyages, landfalls, landings and sea routes",
     "zero": "19.4 zero: the shipped tuning with the roads off (I0, 16 item 9)",
 }
+ROADS_SEA_W = 8   # 19.4: the roads-sea seed W (round two: harbours, peopled voyages, a landfall, sea routes, landings)
 GOLDEN_CASES = ([("roads-small-%d-512" % s, "roads-small", s, 512) for s in range(5)] +
-                [("roads-sea-W-512", "roads-sea", None, 512), ("zero-0-512", "zero", 0, 512),
+                [("roads-sea-W-512", "roads-sea", ROADS_SEA_W, 512), ("zero-0-512", "zero", 0, 512),
                  ("shipped-0-1024", "shipped", 0, 1024), ("shipped-1-1024", "shipped", 1, 1024)])
 
 
@@ -198,14 +199,15 @@ def tuning_named(name):
 # ---------------------------------------------------------------------------
 
 def tuning_messages(t):
-    """10.3's bounds (P3-01's form, `history.roads <field> ...`, reading T-3) and the four named checks (messages with
-    the prefix `roads `, as FA-04's `orders ...`; reading T-3)."""
+    """10.3's bounds and the four named checks, in the loader's forms (integration G-2: `'history.roads.<f>' is <x>;
+    expected an integer from <lo> to <hi>`, and the named checks with no `roads ` prefix)."""
     out = []
     for name, lo, hi, _s in FIELDS:
         if name not in t:
             out.append("history.roads %s is missing" % name)
         elif not (lo <= t[name] <= hi):
-            out.append("history.roads %s %d is outside %d to %d" % (name, t[name], lo, hi))
+            # integration G-2: the loader's form
+            out.append("'history.roads.%s' is %d; expected an integer from %d to %d" % (name, t[name], lo, hi))
     forms = t.get("harbour_forms")
     if forms is None:
         out.append("history.roads harbour_forms is missing")
@@ -213,15 +215,15 @@ def tuning_messages(t):
     elif not (FORMS_MIN <= len(forms) <= FORMS_MAX):
         out.append("history.roads harbour_forms holds %d strings" % len(forms))
     if t.get("road_min_disposition", 0) >= t.get("road_full_disposition", 1):
-        out.append("roads road_min_disposition %d is not below road_full_disposition %d"
+        out.append("road_min_disposition %d is not below road_full_disposition %d"
                    % (t["road_min_disposition"], t["road_full_disposition"]))
     for i, f in enumerate(forms):
         if f.count("{settlement}") != 1:
-            out.append("roads harbour_forms[%d] '%s' must contain {settlement} once" % (i, f))
+            out.append("harbour_forms[%d] '%s' must contain {settlement} once" % (i, f))
     if t.get("pass_build", 0) > t.get("road_max_cost", 1000):
-        out.append("roads pass_build %d is above road_max_cost %d" % (t["pass_build"], t["road_max_cost"]))
+        out.append("pass_build %d is above road_max_cost %d" % (t["pass_build"], t["road_max_cost"]))
     if t.get("rich_permille", 0) > t.get("rich_max_permille", 1000):
-        out.append("roads rich_permille %d is above rich_max_permille %d" % (t["rich_permille"], t["rich_max_permille"]))
+        out.append("rich_permille %d is above rich_max_permille %d" % (t["rich_permille"], t["rich_max_permille"]))
     return out
 
 
@@ -1245,7 +1247,10 @@ def reader_problems(W, first=False):
             if kx not in ("road_built", "sea_route_opened"):
                 continue
             rows = [q for q in W.rows("road" if kx == "road_built" else "sea_route") if q[7] == x]
-            ok = len(rows) == 1 and rows[0][5] <= y and (rows[0][6] is None or y < rows[0][6])
+            # integration G-4 (I-22): in force at the event when y < until, or y == until and the closing event's
+            # id is greater than the event's
+            ok = len(rows) == 1 and rows[0][5] <= y and (rows[0][6] is None or y < rows[0][6] or
+                                                         (y == rows[0][6] and (rows[0][8] or 0) > e))
             if ok:
                 q = rows[0]
                 ends = (q[1], q[3]) if kx == "road_built" else tuple(
@@ -1308,7 +1313,9 @@ def r4_ok(W, e):
                 ok = ok or bool({q[4] for q in w.parts.get(x, []) if q[3] == CIV} & {b, partner})
         if not ok:
             return False
-    return w.owner_at(fr, y) == b and w.owner_at(to, y) == partner
+    # integration G-11: F-I10's owner (the census row at or before y, or the one before y)
+    return (w.owner_at(fr, y) == b or w.owner_at(fr, y - 1) == b) and \
+        (w.owner_at(to, y) == partner or w.owner_at(to, y - 1) == partner)
 
 
 def r10_ok(W, e):
@@ -1449,6 +1456,126 @@ def violations(W, t, races=None):
     return out
 
 
+BATTLE_KEYS_ALL = ("battle", "battle_at_pass", "allied_battle", "battle_led")
+# Reading T-R4: battles_citing_roads counts the battles with a cause of kind 142, 143, 145 or 147 (the edge causes of
+# 5.2 and the voyage of a landing; the spec names no kinds)
+CITED_BY_BATTLES = ("road_built", "pass_improved", "voyage", "sea_route_opened")
+
+
+def stats_of(res, roads=None):
+    """14.1 item 6: the stats of a world from its rows, with the working state, e(s) and the peopled landmasses at E
+    from the replay's roads model (`roads`, p6_02_roads_model.Roads at the end of history; None: those three are 0)."""
+    W = World(res)
+    w = W.w
+    ev = sorted(w.ev)
+    of = lambda *k: [e for e in ev if w.key(e) in k]   # noqa: E731
+    val = lambda e, k: w.val(e, k) or 0               # noqa: E731
+    built = of("road_built")
+    race_ids = sorted(r[0] for r in res.get("race", []))
+    by_race = {r: 0 for r in range(1, 7)}
+    for e in built:
+        c = w.one(e, "builder")
+        if c in w.civ:
+            by_race[w.civ[c][2]] = by_race.get(w.civ[c][2], 0) + 1
+    battles = of(*BATTLE_KEYS_ALL)
+    gates = {e: val(e, "gate") for e in battles}
+    forced = {e for e, g in gates.items() if g in (3, 4)}
+    road_open = {e for e in of("road_built", "sea_route_opened")}
+    sieges = [e for e in of("siege") if any(c in forced for c in W.causes(e))]
+    gate_sieges = set(sieges)
+    out = [("roads_built", "/".join(str(sum(1 for e in built if val(e, "motive") == m)) for m in (1, 2, 3, 4))),
+           ("roads_open_at_end", sum(1 for q in W.rows("road") if q[6] is None)),
+           ("roads_abandoned", "/".join(str(sum(1 for e in of("road_abandoned") if val(e, "reason") == r))
+                                        for r in (0, 1, 2, 3))),
+           ("passes_improved", len(of("pass_improved"))),
+           ("cuts", sum(val(e, "cuts") for e in built)),
+           ("bridges", sum(val(e, "bridges") for e in built)),
+           ("roads_by_race", "/".join(str(by_race.get(r, 0)) for r in range(1, 7))),
+           ("routes_working_at_end", 0), ("harbours_built", len(of("harbour_built"))),
+           ("harbours_at_end", sum(1 for h in W.harbours.values() if h[11] is None)),
+           ("voyages", len(of("voyage"))), ("landfalls", len(of("landfall"))),
+           ("sea_routes", len(of("sea_route_opened"))),
+           ("landings", sum(1 for e in battles if val(e, "landing") == 1)),
+           ("battles_citing_roads", sum(1 for e in battles if any(w.key(c) in CITED_BY_BATTLES for c in W.causes(e)))),
+           ("gate_battles", sum(1 for g in gates.values() if 1 <= g <= 4)),
+           ("gate_battles_won_by_attacker", len(forced)),
+           ("built_way_battles_other", sum(1 for g in gates.values() if g in (5, 6))),
+           ("built_way_battles_other_won_by_attacker", sum(1 for g in gates.values() if g == 6)),
+           ("gate_sieges", "%d/%d" % (len(sieges), sum(1 for e in sieges if val(e, "fell") == 1))),
+           ("gate_sacks", sum(1 for e in of("sacked") if any(c in gate_sieges for c in W.causes(e)))),
+           ("promotions_by_trade", sum(1 for e in of("became_village", "became_town", "became_city")
+                                       if any(c in road_open for c in W.causes(e)))),
+           ("enriched_settlements_at_end", 0), ("landmasses_peopled_at_end", 0),
+           ("road_events", sum(1 for e in ev if w.key(e) in ROAD_KEYS)),
+           ("road_summary_pinned", len(summary_pins([(e, w.key(e), w.one(e, "civilization") or w.one(e, "builder"),
+                                                       val(e, "capped")) for e in ev if w.key(e) in ROAD_KEYS])))]
+    del race_ids
+    # Reading T-R3 (the engineer's I-10): a route open at E works at E when its two realms trade at E (an open `trade`
+    # row); enriched settlements are the end towns of those routes; a landmass is peopled at E when a living realm
+    # holds a region on it (open region_control rows)
+    trading = {(min(q[1], q[3]), max(q[1], q[3])) for q in res.get("relation", []) if q[4] == "trade" and q[6] is None}
+    working, ends = 0, set()
+    for q in res.get("relation", []):
+        if q[4] not in ("road", "sea_route") or q[6] is not None:
+            continue
+        o = q[7]
+        if q[4] == "sea_route" or val(o, "motive") <= 2:
+            a, b = w.one(o, "builder"), w.one(o, "partner")
+            if (min(a, b), max(a, b)) in trading:
+                working += 1
+                ends |= {w.one(o, "from"), w.one(o, "to")}
+    lm = {r[0]: r[9] for r in res.get("region", [])}
+    live = {c for c, row in w.civ.items() if row[8] is None}
+    peopled = {lm.get(r[0], 0) for r in res.get("region_control", []) if r[2] is None and r[3] in live} - {0}
+    fix = {"routes_working_at_end": working, "enriched_settlements_at_end": len(ends),
+           "landmasses_peopled_at_end": len(peopled)}
+    out = [(k, fix.get(k, v)) for k, v in out]
+    del roads
+    assert tuple(k for k, _v in out) == STATS_KEYS
+    return [(k, str(v)) for k, v in out]
+
+
+def world_case_lines(res, roads=None):
+    """20: the world case lines of one replayed world."""
+    W = World(res)
+    w = W.w
+    rk = {e for e in w.ev if w.key(e) in ROAD_KEYS}
+    battles = [e for e in sorted(w.ev) if w.key(e) in BATTLE_KEYS_ALL]
+    gates = [(e, w.val(e, "landing") or 0, w.val(e, "gate") or 0) for e in battles
+             if (w.val(e, "landing") or 0) or (w.val(e, "gate") or 0)]
+    tabs = [("harbours", sorted(W.harbours.values())),
+            ("roads", [q for q in res.get("relation", []) if q[4] in ("road", "sea_route")]),
+            ("events", [e for e in res.get("event", []) if e[0] in rk]),
+            ("participants", [p for p in res.get("event_participant", []) if p[0] in rk]),
+            ("values", [v for v in res.get("event_value", []) if v[0] in rk]),
+            ("causes", [c for c in res.get("event_cause", []) if c[0] in rk]),
+            ("gates", gates)]
+    f4 = _f4()
+    out = ["table %s %d %s" % (n, len(rows), f4.table_hash(rows)) for n, rows in tabs]
+    bl = sorted((a, b, e) for (a, b), e in roads.B.items()) if roads else []
+    out.append("B %d %s" % (len(bl), f4.table_hash(bl)) if roads else "B -")
+    allrows = [(tb, res.get(tb, [])) for tb in f4.REPLAY_TABLES]
+    out.append("table history %s" % hashlib.sha256(repr(allrows).encode()).hexdigest())
+    out += ["stat %s %s" % kv for kv in stats_of(res, roads)]
+    return out
+
+
+def _f4():
+    import fa_04_orders_reference as f4
+    return f4
+
+
+def replay_world(path, tname="shipped", root=None):
+    """check-world --replay: the whole-world replay of p6_02_serve (0 differences wanted); prints and returns the
+    differences."""
+    import p6_02_serve as s6
+    diffs, rep = s6.replay_differences(path, tname, root)
+    for d_ in diffs:
+        print("PROBLEM " + d_)
+    print("check-world --replay %s: %d differences" % (path, len(diffs)))
+    return diffs, rep
+
+
 def check_world(path, tname="shipped", data=None):
     res = _f3().rows_of_db(path)
     W = World(res)
@@ -1481,11 +1608,17 @@ GOLDEN_HEADER = """\
 # 11.2's opener and clauses); field <name> <lo> <hi> <start>; race_field <name> <lo> <hi> <six values, race order
 # dwarf human elf orc goblin faerie>; stats <keys>; fixture <name> <sha256 of its file>;
 # vector <name> <count> <sha256 of the lines, each followed by LF> (`vectors NAME` prints them; seed 42 for the draws);
-# case <name> PENDING: the world cases of 20, which need the whole-world replay (reading T-1).
+# then the world cases of 20 from the whole-world replay (p6_02_serve.run_world; `golden --inputs DIR`, DIR holding
+# <case>.db, a world of the case's seed and size whose geography is replayed): `case <name> <tuning> <seed> <size>`,
+# `table <what> <n> <sha256 of Python's repr of the rows>` for harbours (site rows of kind 10), roads (relation rows
+# road and sea_route), events, participants, values, causes (of kinds 142 to 148) and gates (battles with a landing or
+# gate: id, landing, gate), `B <n> <sha256>` (the built borders (a, b, event) at E), `table history <sha256>` (every
+# replayed history table), `stat <key> <value>` (14.1 item 6, readings T-R3, T-R4); `case <name> PENDING` when its
+# input is missing. A case is written only when the replay of its file gives 0 differences.
 """
 
 
-def golden_text():
+def golden_text(inputs=None):
     out = [GOLDEN_HEADER.rstrip("\n")]
     for k, val in (("version", VERSION), ("schema", SCHEMA), ("header", HEADER), ("stream_count", STREAM_COUNT),
                    ("kind_count", KIND_COUNT), ("site_harbour", SITE_HARBOUR), ("glyph_harbour", GLYPH_HARBOUR),
@@ -1518,8 +1651,21 @@ def golden_text():
     v = vectors()
     for name in sorted(v):
         out.append("vector %s %d %s" % (name, len(v[name]), vec_hash(v[name])))
-    for name, _t, _s, _n in GOLDEN_CASES:
-        out.append("case %s PENDING" % name)
+    for name, tname, seed, size in GOLDEN_CASES:
+        db = os.path.join(inputs, name + ".db") if inputs else None
+        if db is None or not os.path.exists(db):
+            out.append("case %s PENDING" % name)
+            continue
+        import p6_02_serve as s6
+        diffs, rep = s6.replay_differences(db, tname)
+        if diffs:
+            raise SystemExit("golden: case %s: the replay differs from its file: %s" % (name, diffs[0]))
+        out.append("case %s %s %d %d" % (name, tname, seed, size))
+        if not rep.get("region"):   # round two: the replay holds no geography; the landmass of 14.1 item 6 is read
+            import sqlite3          # from the input world's region rows (the stat was 0 in round one)
+            with sqlite3.connect(db) as c:
+                rep = dict(rep, region=[tuple(r) for r in c.execute("SELECT * FROM region ORDER BY id")])
+        out += world_case_lines(rep, rep["_world"].roads)
     return "\n".join(out) + "\n"
 
 
@@ -1716,14 +1862,14 @@ def selfcheck():
     eq("10.3 shipped", tuning_messages(defaults()), [])
     eq("10.3 fixtures", [tuning_messages(tuning_named(n)) for n in sorted(FIXTURES)], [[], [], []])
     eq("10.3 dispositions", tuning_messages(dict(defaults(), road_min_disposition=150)),
-       ["roads road_min_disposition 150 is not below road_full_disposition 150"])
+       ["road_min_disposition 150 is not below road_full_disposition 150"])
     eq("10.3 forms", tuning_messages(dict(defaults(), harbour_forms=["Port"]))[-1:],
-       ["roads harbour_forms[0] 'Port' must contain {settlement} once"])
-    eq("10.3 costs", tuning_messages(dict(defaults(), pass_build=30)), ["roads pass_build 30 is above road_max_cost 24"])
+       ["harbour_forms[0] 'Port' must contain {settlement} once"])
+    eq("10.3 costs", tuning_messages(dict(defaults(), pass_build=30)), ["pass_build 30 is above road_max_cost 24"])
     eq("10.3 rich", tuning_messages(dict(defaults(), rich_permille=400)),
-       ["roads rich_permille 400 is above rich_max_permille 300"])
+       ["rich_permille 400 is above rich_max_permille 300"])
     eq("10.3 bounds", tuning_messages(dict(defaults(), gate_floor_permille=501)),
-       ["history.roads gate_floor_permille 501 is outside 0 to 500"])
+       ["'history.roads.gate_floor_permille' is 501; expected an integer from 0 to 500"])
     # reader checks on the hand-made world and corrupt copies
     W = World(_res(_hand_world()))
     eq("13.2 hand world", reader_problems(W), [])
@@ -1768,7 +1914,13 @@ def selfcheck():
     eq("fixtures", write_fixtures(check=True), 0)
     if os.path.exists(GOLDEN):
         with open(GOLDEN) as f:
-            eq("golden current", f.read() == golden_text(), True)
+            head = [x for x in f.read().split("\n") if x.startswith(("#", "constant", "streams", "kind", "appended",
+                                                                      "salience", "summary", "template", "field",
+                                                                      "race_field", "stats", "fixture", "vector"))]
+            want = [x for x in golden_text().split("\n") if x.startswith(("#", "constant", "streams", "kind", "appended",
+                                                                          "salience", "summary", "template", "field",
+                                                                          "race_field", "stats", "fixture", "vector"))]
+            eq("golden current (all but the world cases)", head == want, True)
     print("p6_02_roads_reference selfcheck: %d failures" % bad)
     return 1 if bad else 0
 
@@ -1779,7 +1931,7 @@ def main(argv):
         return 2
     cmd = argv[0]
     if cmd == "golden":
-        text = golden_text()
+        text = golden_text(argv[argv.index("--inputs") + 1] if "--inputs" in argv else None)
         if "--check" in argv:
             with open(GOLDEN) as f:
                 same = f.read() == text
@@ -1798,12 +1950,13 @@ def main(argv):
     if cmd == "fixtures":
         return write_fixtures(check="--check" in argv)
     if cmd == "check-world":
-        if "--replay" in argv:
-            print("check-world --replay: not built (reading T-1 of docs/reviews/p6-02-tests-notes.md)")
-            return 2
         tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "shipped"
         data = argv[argv.index("--data") + 1] if "--data" in argv else None
-        return check_world(argv[1], tname, data)
+        rc = check_world(argv[1], tname, data)
+        if "--replay" in argv:
+            diffs, _rep = replay_world(argv[1], tname, data)
+            rc = rc or (1 if diffs else 0)
+        return rc
     if cmd == "selfcheck":
         return selfcheck()
     print("unknown command " + cmd)

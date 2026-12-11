@@ -197,12 +197,24 @@ GROUP_KEYS_037[11] = ("guild_founded", "chapter_opened", "guild_driven_out", "gu
 GROUP_KEYS_039 = dict(GROUP_KEYS_037)
 GROUP_KEYS_039[11] = GROUP_KEYS_037[11] + ("order_founded", "order_fought", "order_seat_lost", "order_bereft",
                                            "order_master", "order_chapter")
+# P6-02 11.1, 14.3 (0.44.0): kinds 142 to 148 in the thirteenth group `roads` = 12; ALL_GROUPS 0x1FFF
+GROUP_KEYS_044 = dict(GROUP_KEYS_039)
+GROUP_KEYS_044[12] = ("road_built", "pass_improved", "harbour_built", "voyage", "landfall", "sea_route_opened",
+                      "road_abandoned")
 GROUP_VERSION = "0.27.0"
 
 
 def use_groups(v):
     global GROUP_KEYS, GROUP_OF, ALL_GROUPS, GROUP_VERSION, GROUP_WORDS
     GROUP_VERSION = v
+    if v == "0.44.0":
+        GROUP_KEYS = GROUP_KEYS_044
+        GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
+                       "figures", "gods", "artifacts", "factions", "roads")
+        GROUP_OF = {k: g for g, ks in GROUP_KEYS.items() for k in ks}
+        ALL_GROUPS = 0x1FFF
+        assert sum(len(x) for x in GROUP_KEYS.values()) == 148 and len(GROUP_OF) == 148
+        return
     if v in ("0.37.0", "0.39.0"):
         GROUP_KEYS = GROUP_KEYS_039 if v == "0.39.0" else GROUP_KEYS_037
         GROUP_WORDS = ("realms", "settlements", "war", "calamity", "other", "monsters", "peoples", "alliances",
@@ -440,6 +452,13 @@ class Browser:
         parts = [(self.roles[(e[3], p[2])], p[3], p[4], self.participant_name(eid, p[3], p[4]))
                  for p in sorted(w.parts.get(eid, []))]
         vals = [(self.vkeys[(e[3], v[1])], v[2]) for v in sorted(w.vals.get(eid, []))]
+        # P6-02 L-R8 as built: HistoryView::load reads a missing landing or gate row as 0 and lists it
+        have = {v[1] for v in w.vals.get(eid, [])}
+        sparse = [(q, k) for (kd, q), k in self.vkeys.items() if kd == e[3] and k in ("landing", "gate") and q not in have]
+        if sparse:
+            seqs = sorted([(v[1], (self.vkeys[(e[3], v[1])], v[2])) for v in w.vals.get(eid, [])] +
+                          [(q, (k, 0)) for q, k in sparse])
+            vals = [x for _, x in seqs]
         return dict(id=eid, year=e[1], end_year=e[2], kind=e[3], salience=e[7], region=e[5], settlement=e[6],
                     group=self.group(eid), summary=eid in self.summary, kind_key=self.kind_key[e[3]],
                     sentence=self.linked(eid), note=self.note(eid), participants=parts, values=vals,
@@ -516,6 +535,10 @@ class Browser:
             for k in sorted(w.t.get("faction", ())):
                 if k[2] == 3 and fq in fold(k[1]):
                     out.append((7, k[0], k[1]))
+        if prr.V23:   # P6-02 14.3: harbours (sites of kind 10) by name after the orders, ascending id
+            for x in sorted(w.t.get("site", ())):
+                if x[2] == 10 and fq in fold(x[1]):
+                    out.append((9, x[0], x[1]))
         return out[:limit]
 
     # --- 4.2 block lines ----------------------------------------------------------------------------------
@@ -683,6 +706,24 @@ class Browser:
                     segs += [lit((" sworn to it: " if not serving else "; sworn to it: ") if n_ == 0 else ", "),
                              ("tg", "fa%d %s" % (oid, r4.orders[oid][1]), FACTION, oid),
                              lit(" (%s)" % m4.STATE_WORDS[r4.orders[oid][12]])]
+                o.append(segs)
+        if prr.V23:   # P6-02 14.1 item 3, 14.3: `roads:` after `orders:`, each harbour a tagged segment
+            ln = prr.p602r().realm_line(w, cid)
+            if ln is not None:
+                lf = ""
+                if "; landfalls on " in ln:
+                    ln, lf = ln.split("; landfalls on ", 1)
+                    lf = "; landfalls on " + lf
+                hs = []
+                if "; harbours " in ln:
+                    ln, h_ = ln.split("; harbours ", 1)
+                    hs = ("si" + x if i else x for i, x in enumerate(h_.split(", si")))
+                segs = [lit(ln)]
+                for i_, x in enumerate(hs):
+                    sid = int(x[2:].split(" ", 1)[0])
+                    segs += [lit("; harbours " if i_ == 0 else ", "), ("tg", x, 9, sid)]
+                if lf:
+                    segs.append(lit(lf))
                 o.append(segs)
         if prr.V11 and (level == "full" or len(w.t["civilization"]) <= prr.SUMMARY_LINES_CIVS):
             # P5-08 10 item 4 and 12.1 item 2: the gods, faith and deep lines, after the allies and before the rulers;
@@ -1477,6 +1518,10 @@ def main(argv):
             prr.use_version("0.35.0")
             use_groups("0.34.0")
             GENERATOR_VERSION = "0.35.0"
+        elif v == "0.44.0":   # P6-02 14.3: group 12 `roads`, harbours in the search, report v23
+            prr.use_version("0.44.0")
+            use_groups("0.44.0")
+            GENERATOR_VERSION = "0.44.0"
         elif v in ("0.42.0", "0.43.0"):   # FA-05 6: no browser change (a battle's orders in the generic detail), v22;
             # P6-01: 0.43.0 is the 0.42.0 rules stamped 0.43.0 (prr.STAMP_043, L-M1)
             prr.use_version("0.42.0")

@@ -219,6 +219,9 @@ def spec_report():
 # 8.2 the compiled catalogue
 # ---------------------------------------------------------------------------
 
+# P6-02 L-R8: (kind, value seq) whose zero is not written (set by p6_02_roads_model.install); while set, the
+# renderer reads an absent value as 0 (every reader reads a sparse zero as 0)
+SPARSE_ZERO = set()
 RACE, GOD, CIV, SETTLEMENT, REGION = 1, 2, 3, 4, 5      # 6.1 EntityType / 9.2 codes
 MONSTER, SITE = 8, 9      # P5-02 11.2: entity type codes 8 monster and 9 site come into use
 OPENING, QUIET, FLARE, FINAL = 1, 2, 3, 4                # 6.1 PhaseKind
@@ -803,13 +806,13 @@ def clause_digits(kind, templ, ev):
             v, rest = body.split("?", 1)
             ws = rest.split("|")
             if len(ws) in (3, 4) or (RENDER_R28 and 3 <= len(ws) <= 8):
-                x = ev["values"][val_seq[v]]
+                x = ev["values"].get(val_seq[v], 0)
                 w = ws[min(x, len(ws) - 1)] if 0 <= x else ws[-1]
                 nums[k] += [x] * w.count("#")
             continue
         if ":" in body or body in roles:
             continue
-        nums[k].append(ev["values"][val_seq[body]])
+        nums[k].append(ev["values"].get(val_seq[body], 0))
     return {k: any(not (1 <= x <= 9) for x in xs) for k, xs in nums.items()}
 
 
@@ -1106,7 +1109,7 @@ def render(view, eid, links=None):
         elif "?" in body:
             v, rest = body.split("?", 1)
             ws = rest.split("|")
-            x = ev["values"][val_seq[v]]
+            x = ev["values"].get(val_seq[v], 0)
             if RENDER_R28:   # P5-04a 8.5: 2 to 8 words
                 out.append(choice_word(ws, x).replace("#", fmt_value(x, dg)))
             elif len(ws) == 4:   # P5-03 8.2: w0 for 0, w1 for 1, w2 for 2, w3 otherwise
@@ -1122,7 +1125,7 @@ def render(view, eid, links=None):
                 if body in role_seq:
                     form = "name"
                 else:
-                    out.append(fmt_value(ev["values"][val_seq[body]], dg))
+                    out.append(fmt_value(ev["values"].get(val_seq[body], 0), dg))
                     continue
             ps = of_role(role)
             if form == "under":   # P5-06 7.9: " under " + all for a figure role; the recorded ruler for a civ role
@@ -1858,7 +1861,8 @@ def history_stage(dat, inp, tension=None, stage_entry=True, eng=None, report=Non
                 e["salience"]) for e in w.events],
         event_participant=[(e["id"],) + p for e in w.events for p in e["participants"]],
         event_cause=[(e["id"], c) for e in w.events for c in e["causes"]],
-        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())],
+        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())
+                     if not (v == 0 and (e["kind"], s) in SPARSE_ZERO)],   # P6-02 L-R8
         civilization=[(c["id"], c["name"], c["race"], c["culture"], c["home_region"], c["capital"],
                        c["founded_year"], c["founding_event"], c["ended_year"], c["ending_event"]) for c in w.civs],
         settlement=[(s["id"], s["name"], s["x"], s["y"], s["region"], s["founder_civ"], s["founded_year"],

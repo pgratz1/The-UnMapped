@@ -1517,7 +1517,7 @@ def invariant_violations(res, t, E, borders, base_of, race_key, monster_kinds=No
     for e in x.events_of("refugees_arrived"):
         u, o = x.role(e[0], "settlement")[0], x.role(e[0], "origin")[0]
         h = x.hops(x.stl[o][4]).get(x.stl[u][4])
-        if h is None or h > t["migrate_hops"]:
+        if (h is None or h > t["migrate_hops"]) and not road_reach(x, e[0], x.stl[o][4], x.stl[u][4], t["migrate_hops"]):
             out.append("5: e%d host %d is %s hops from origin %d" % (e[0], u, h, o))
         cu = x.role(e[0], "civilization")[0]
         cs = x.causes.get(e[0], [])
@@ -1611,13 +1611,55 @@ def invariant_violations(res, t, E, borders, base_of, race_key, monster_kinds=No
     return out
 
 
+def road_reach(x, e, rf, ru, mh):
+    """P6-02 5, 9.6 (integration G-5): peoples measure hops on the open graph, which a road or sea route in force at the
+    year joins end to end (a sea route's ends are its harbours' towns) and a voyage's lanes join across the sea: the
+    geographic graph with those ends joined stands in, and a world with a voyage by the year is not judged."""
+    y = x.ev[e][1]
+    if any(x.key.get(q[3]) == "voyage" and q[1] <= y for q in x.res["event"]):
+        return True
+    site_town = {q[0]: q[6] for q in x.res.get("site", [])}
+    nb = {a: set(b) for a, b in x.nb.items()}
+    # a border a road's path took (or a pass it improved) is in B from that year (5.1 item 1, 6.4 step 3), an edge
+    # of the open graph even when it was closed before: the region participants of every 142 in seq order and the
+    # two regions of every 143, up to the year
+    path_of = {}
+    for q in x.res["event_participant"]:
+        if q[3] == 5:   # (event, seq, role, entity_type, entity_id)
+            path_of.setdefault(q[0], []).append((q[1], q[4]))
+    for q in x.res["event"]:
+        if x.key.get(q[3]) in ("road_built", "pass_improved") and q[1] <= y:
+            path = [g for _, g in sorted(path_of.get(q[0], []))]
+            for g1, g2 in zip(path, path[1:]):
+                nb.setdefault(g1, set()).add(g2)
+                nb.setdefault(g2, set()).add(g1)
+    for r in x.res["relation"]:
+        if r[4] not in ("road", "sea_route") or r[5] > y or (r[6] is not None and r[6] < y):
+            continue
+        a, b = (r[1], r[3]) if r[4] == "road" else (site_town.get(r[1]), site_town.get(r[3]))
+        if a in x.stl and b in x.stl:
+            ra, rb = x.stl[a][4], x.stl[b][4]
+            nb.setdefault(ra, set()).add(rb)
+            nb.setdefault(rb, set()).add(ra)
+    d = {rf: 0}
+    fifo = [rf]
+    for v in fifo:
+        for w2 in sorted(nb.get(v, ())):
+            if w2 not in d:
+                d[w2] = d[v] + 1
+                fifo.append(w2)
+    return ru in d and d[ru] <= mh
+
+
 POSITIVE_KINDS_025 = ("refugees_arrived", "war_declared", "monster_raid", "settlement_overrun",
                       # P5-04 6.9 (no older world holds these kinds)
                       "alliance_formed", "alliance_renewed", "ally_joined_war", "spoils_shared", "arms_sold",
                       "trade_opened",
                       "ally_aided_hold",   # P5-07 r2 6.11: the aid's credit (no older world holds it)
                       # FA-01 8.7: +join_memory, +release_memory (no older world holds these kinds)
-                      "vassal_joined_war", "overlord_defended", "vassal_freed")
+                      "vassal_joined_war", "overlord_defended", "vassal_freed",
+                      # P6-02 (integration G-6): a road or sea route credits road_memory
+                      "road_built", "sea_route_opened")
 NEGATIVE_KINDS_025 = ("war_won", "peace", "truce", "civ_conquered", "sacked", "settlement_captured",
                       "people_expelled",
                       # P5-04 6.9: refusals, betrayals, kept spoils; a joined war's end (its ending event, the

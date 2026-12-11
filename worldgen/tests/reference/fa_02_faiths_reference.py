@@ -1162,6 +1162,9 @@ def violations(w, t):
             for y in sorted({lo} | {c[1] for c in w.census.get(u, []) if lo <= c[1] < hi}):
                 if q[6] is not None and y >= w.year(q[8]):
                     continue   # integration L-F3: closed by its event in that step, dated at the step's bookkeeping
+                if q[6] is not None and q[6] == y + 1 and w.owner_at(u, y - 1) != r[3]:
+                    continue   # P6-02 round two (reading T-R13): taken by r's realm in y after T4 ran; the next
+                    #            step closes the row, by rule 1 when the town fell that year (7.1 "first that applies")
                 if w.owner_at(u, y) == r[3]:
                     out.append("1: fa%d hidden in s%d while c%d holds it openly (%s) in %d" % (k, u, r[3], r[4], y))
                     break
