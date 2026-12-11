@@ -2012,3 +2012,195 @@ TEST_CASE("U196 V3D-12 r10: a slow stream sinks 0.3 to 0.6 m into its bed by wid
         last = sink_depth_m(w);
     }
 }
+
+// --- r19 (V3D-13 water round): pools on the drawn ground, canyon ends ------------------
+
+namespace {
+
+// An 8 x 8 grid: a pool of four members (3..4, 3..4) at `level` over
+// ground `floor`, its ring (the 8-neighbours) on ground 1000 mm, the rest
+// on 1000 mm; `drawn` may be changed per vertex (a carved trench).
+struct PoolGrid {
+    static constexpr int V = 8;
+    std::vector<std::int64_t> ground = std::vector<std::int64_t>(static_cast<std::size_t>(V * V), 1000);
+    std::vector<PoolPoint> pool;
+    PoolGrid(std::int32_t level, std::int64_t floor) {
+        for (int y = 2; y <= 5; ++y) {
+            for (int x = 2; x <= 5; ++x) {
+                const bool member = x >= 3 && x <= 4 && y >= 3 && y <= 4;
+                if (member) {
+                    ground[static_cast<std::size_t>(y * V + x)] = floor;
+                }
+                pool.push_back({static_cast<std::uint32_t>(y * V + x), level, false});
+            }
+        }
+    }
+    std::int64_t& at(int x, int y) { return ground[static_cast<std::size_t>(y * V + x)]; }
+    PoolGround ground_fn() const {
+        PoolGround g;
+        g.drawn = [this](int x, int y) { return ground[static_cast<std::size_t>(y * V + x)]; };
+        return g;
+    }
+    std::int32_t level_of(int x, int y) const {
+        for (const PoolPoint& p : pool) {
+            if (p.vertex == static_cast<std::uint32_t>(y * V + x)) {
+                return p.level;
+            }
+        }
+        return NO_LEVEL;
+    }
+};
+
+}  // namespace
+
+TEST_CASE("U290 V3D-12 r19: a pool stands no higher than its rim on the drawn ground") {
+    // A pool in its bowl: unchanged.
+    {
+        PoolGrid pg(800, 0);
+        const std::vector<PoolPoint> before = pg.pool;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(rv.dried == 0);
+        CHECK(rv.shore == 0);
+        REQUIRE(pg.pool.size() == before.size());
+        CHECK(pg.level_of(3, 3) == 800);
+    }
+    // r18's slab: a trench carved through the ring at (5, 3) to (6, 3) after
+    // the flood. The pool drains to the trench's ground beyond its ring.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 1);
+        CHECK(rv.drop_mm == 600);
+        CHECK(pg.level_of(3, 3) == 200);
+        CHECK(pg.level_of(5, 3) == 200);
+        // Every vertex of the pool at its edge now stands at most on its ground.
+        for (const PoolPoint& p : pg.pool) {
+            const int x = static_cast<int>(p.vertex % PoolGrid::V);
+            const int y = static_cast<int>(p.vertex / PoolGrid::V);
+            const bool edge = x == 2 || x == 5 || y == 2 || y == 5;
+            if (edge && !(x == 5 && y == 3)) {
+                CHECK(pg.at(x, y) >= p.level);
+            }
+        }
+    }
+    // Too little water left: the pool is removed.
+    {
+        PoolGrid pg(800, 100);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.dried == 1);
+        CHECK(pg.pool.empty());
+    }
+    // An outlet (the water leaves there on the flooded ground) does not lower it.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 600;
+        pg.at(6, 3) = 200;
+        for (PoolPoint& p : pg.pool) {
+            p.outlet = p.vertex == static_cast<std::uint32_t>(3 * PoolGrid::V + 5);
+        }
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(pg.level_of(3, 3) == 800);
+    }
+    // A carved ring vertex with high ground beyond: the shore moves out one
+    // vertex, the level stays.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(rv.shore == 3);  // (6, 2), (6, 3), (6, 4): ground at or over the level
+        CHECK(pg.level_of(6, 3) == 800);
+        CHECK(std::is_sorted(pg.pool.begin(), pg.pool.end(), [](const PoolPoint& a, const PoolPoint& b) { return a.vertex < b.vertex; }));
+    }
+    // Other water beyond the ring (a stream at 500 mm) is the rim: the pool
+    // meets it at its level, with no step.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        PoolGround g = pg.ground_fn();
+        g.other = [](int x, int y) -> std::optional<std::int64_t> {
+            return x == 6 && y == 3 ? std::optional<std::int64_t>(500) : std::nullopt;
+        };
+        (void)pools_on_ground(pg.pool, PoolGrid::V, g);
+        CHECK(pg.level_of(3, 3) == 500);
+    }
+}
+
+TEST_CASE("U293 V3D-12 r19: toward its own outflow, cut through the ring, a pool keeps its level and fades out") {
+    PoolGrid pg(800, 0);
+    pg.at(5, 3) = 300;
+    pg.at(6, 3) = 200;
+    PoolGround g = pg.ground_fn();
+    g.stream = [](int x, int y) -> std::optional<std::int64_t> { return x >= 6 && y == 3 ? std::optional<std::int64_t>(450) : std::nullopt; };
+    const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, g);
+    CHECK(rv.rimmed == 0);
+    CHECK(rv.outlets == 1);
+    CHECK(pg.level_of(3, 3) == 800);
+    for (const PoolPoint& p : pg.pool) {
+        CHECK(p.outlet == (p.vertex == static_cast<std::uint32_t>(3 * PoolGrid::V + 5)));
+    }
+    // A stream at or over the level beside the ring (one that runs in) is the rim: no change.
+    PoolGrid in(800, 0);
+    in.at(5, 3) = 300;
+    in.at(6, 3) = 200;
+    PoolGround gi = in.ground_fn();
+    gi.stream = [](int x, int y) -> std::optional<std::int64_t> { return x >= 6 && y == 3 ? std::optional<std::int64_t>(900) : std::nullopt; };
+    const PoolRelevel ri = pools_on_ground(in.pool, PoolGrid::V, gi);
+    CHECK(ri.rimmed == 0);
+    CHECK(ri.outlets == 0);
+}
+
+TEST_CASE("U291 V3D-12 r19: a stream held lower through a pool in a carved bed drains it") {
+    PoolGrid pg(800, 0);
+    PoolGround g = pg.ground_fn();
+    g.drain = [](int x, int y) -> std::optional<std::int64_t> { return x == 4 && y == 4 ? std::optional<std::int64_t>(400) : std::nullopt; };
+    const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, g);
+    CHECK(rv.rimmed == 1);
+    CHECK(pg.level_of(3, 3) == 400);
+    // Within POOL_DRAIN_TOL_MM it is the pool's own level (rounding): kept.
+    PoolGrid near(800, 0);
+    PoolGround gn = near.ground_fn();
+    gn.drain = [](int, int) -> std::optional<std::int64_t> { return 800 - POOL_DRAIN_TOL_MM + 1; };
+    CHECK(pools_on_ground(near.pool, PoolGrid::V, gn).rimmed == 0);
+}
+
+TEST_CASE("U292 V3D-12 r19: a canyon's floor narrows to its stream at the ends of the run") {
+    WaterModel m;
+    m.grid.s_mm = 4000;
+    Piece p;
+    p.kind = PieceKind::ribbon;
+    p.w_in = 2000;
+    p.w_out = 2000;
+    for (int j = 0; j < 5; ++j) {
+        p.p[static_cast<std::size_t>(j)] = {8000 * j, 0};
+    }
+    m.net.pieces.push_back(p);
+    m.rl_first = {0, 3};
+    m.rl_u = {0.0f, 2.0f, 4.0f};
+    m.rl_canyon_mm = {100, 100, 100};
+    m.piece_canyon = {1};
+    m.rl_canyon_end_m = {0.0f, CANYON_TAPER_M / 2.0f, 2.0f * CANYON_TAPER_M};
+    auto hit = [](int j) {
+        PieceHit h;
+        h.j = std::min(j, 3);
+        h.b = 1;
+        h.a = j >= 4 ? 1 : 0;
+        return h;
+    };
+    const std::int64_t hw = 1000;
+    CHECK(m.canyon_half_mm(0, hit(0)) == hw + CANYON_FLOOR_MM);                 // the end: a funnel
+    CHECK(m.canyon_half_mm(0, hit(4)) == hw + 3 * m.grid.s_mm / 2);             // inside: r14's floor
+    const std::int64_t mid = m.canyon_half_mm(0, hit(2));
+    CHECK(mid > hw + CANYON_FLOOR_MM);
+    CHECK(mid < hw + 3 * m.grid.s_mm / 2);
+    // Without the distances (r18): the full floor everywhere.
+    m.rl_canyon_end_m.clear();
+    CHECK(m.canyon_half_mm(0, hit(0)) == hw + 3 * m.grid.s_mm / 2);
+}
