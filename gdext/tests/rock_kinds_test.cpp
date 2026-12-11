@@ -428,9 +428,9 @@ TEST_CASE("U215 the rock shader patch on Terrain3D's main.glsl") {
     CHECK(none.code.empty());
     CHECK(none.missing == std::string(ROCK_SHADER_ANCHOR));
     CHECK(patch_rock_shader(patch.code, params).missing == "already patched");
-    // r18 (round 7): two sets of joint discs (U227 has the pattern), the nearest of each drawn.
+    // r18 (round 7): joint discs (U227 has the pattern), the nearest drawn; r19: the minor set not drawn.
     CHECK(count(patch.code, "vec4 unm_fis_disc(ivec3 c, vec4 st, uint salt, out vec3 ctr, out vec3 nrm)") == 1);
-    CHECK(count(patch.code, "unm_fis_nearest(") == 3);
+    CHECK(count(patch.code, "unm_fis_nearest(") == 2);
     CHECK(count(patch.code, "unm_crack(") == 0);
     CHECK(count(patch.code, "const vec4 UNM_FJ = vec4(40.000000, 0.750000, 12.000000, 29.000000);") == 1);
     CHECK(count(patch.code, "normalize(mat3(INV_VIEW_MATRIX) * VIEW)") == 0);  // r14: no parallax

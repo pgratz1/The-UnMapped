@@ -114,6 +114,23 @@ inline constexpr float FISSURE_LIP_SHADE[3] = {0.55f, 1.5f, 0.85f};
 inline constexpr float FISSURE_FAR_DARK = 0.70f;
 inline constexpr float FISSURE_NEAR_FADE[2] = {20.0f, 45.0f};
 inline constexpr float FISSURE_FAR_FADE[2] = {250.0f, 420.0f};
+// r19 (Paul's headset run of 2026-12-10 evening: "the joints and cracks are
+// fine from a distance and seem to either get invisible or look unnatural up
+// close ... leave it for just distance viewing"): every fissure line (the
+// joints' slab edge, lip shade, tone and core, and the bedding seams) is for
+// distance viewing only. It fades in with the distance from the camera, none
+// within FISSURE_VIEW_NEAR[0] m and full from FISSURE_VIEW_NEAR[1] m, so the
+// minor joints (drawn to FISSURE_NEAR_FADE only) are no longer drawn at all;
+// and it is drawn only on ground too steep to walk on: P1-05's walk limit,
+// a slope of 0.7002 in the relief reading (35 degrees), is 0.28 on the true
+// surface drawn at --relief 1 (spec 16: k 0.4), 15.6 degrees; none where the
+// drawn normal's y is at least FISSURE_STEEP_NY[1] (14 degrees), full from
+// FISSURE_STEEP_NY[0] (18 degrees). (At 32 to 38 degrees the far views lost
+// a third of their joints.) Joints belong on solid rock: none where the rock kinds' share of
+// the pixel is under FISSURE_ROCK_SHARE[0], full from FISSURE_ROCK_SHARE[1].
+inline constexpr float FISSURE_VIEW_NEAR[2] = {40.0f, 80.0f};
+inline constexpr float FISSURE_STEEP_NY[2] = {0.951f, 0.970f};
+inline constexpr float FISSURE_ROCK_SHARE[2] = {0.25f, 0.8f};
 // The core's least width on screen (pixels across the trace) for the joints
 // and the minor cracks; and the pixel across the trace (m) over which every
 // set fades out (grazing views).
