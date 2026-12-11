@@ -2206,3 +2206,24 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Proposal: spec `docs/specs/p6-02-roads-passes-sea.md` r2 (generator 0.44.0, schema 21 with no DDL, history report v23), with the readings of its section 23 and the lead's rulings L-R1 to L-R6. Paul's answers of 2026-12-09: roads belong in the history, dwarves build roads for their trade routes with friendly or neutral neighbours, and a road, path or sea route enriches the peoples at both ends while they trade; no sea battles for now. Q-P6-02-1: built crossings stay ("agreed, keep it"). Q-P6-02-2: roads carry armies ("agreed, and exactly what I want. Dwarves should still retain some advantages since their homes are in the ground, so it should be tough but not impossible for an invader to attack them via a road"), which gives the gate rule of spec 9.7 (dwarves 350 per mille, attacker floor 20%). Q-P6-02-3: sea lanes run both ways. Q-P6-02-4: only trade over a built route enriches (15% more room per working route, at most 30%).
 - Interim choice: built as specified; calibration may tune the gate bonus but not the attacker's floor.
 - Status: accepted (Paul, 2026-12-09)
+
+### P6-03 road geometry: no road over water, roads bend with the land
+
+- Date: 2026-12-11
+- Raised by: Paul (on the P6-02 viewer, where a road is drawn as a straight link between its towns and one crosses open sea)
+- Design doc section: 4, 7, 13
+- Problem: the design says roads are built in history and drawn in derivation, but not how a road runs over the ground.
+- Proposal: Paul, 2026-12-11: a road never crosses the sea ("can't take a carriage on the water"); where the straight line would, it runs along the land just behind the beach. Roads are organic rather than straight: they bend around a big hill or a substantial lake. P6-03 (road network) derives each road's route cell by cell as a least-cost land path over slope and water, within the regions of the path that P6-02 recorded, and the viewers draw that route in place of the straight link.
+- Interim choice: P6-02 merges with straight links in the viewer (its history is a land path region by region and never crosses water); P6-03 replaces the drawing.
+- Status: accepted (Paul, 2026-12-11)
+
+### P6-02 targets restated
+
+- Date: 2026-12-10
+- Raised by: lead, after calibration and the engineer's diagnosis
+- Design doc section: 4, 5
+- Problem: three targets of spec P6-02 could not be met by data: harbours and voyages in 60% and 40% of all worlds (a world whose second landmass is a single islet can have none), improved passes in 40% of all worlds (about half of worlds have no pass without a walkable crossing), and a gap of 80 per mille between the attacker's wins at a dwarven gate and in the open (69 measured, with the gate at the bottom of its band).
+- Proposal: count the harbour and voyage targets over worlds with a second non-islet peopled coastal landmass and the improved-pass target over worlds with a pass border that has no walkable crossing; accept the gate as built (attackers win about 250 per mille at a gate against about 320 in the open; gap restated to 50).
+- Interim choice: as proposed (spec r3).
+- Status: accepted (Paul, 2026-12-10: "I'm good with both rulings")
+
