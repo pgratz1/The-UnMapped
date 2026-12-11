@@ -48,6 +48,7 @@ inline std::set<std::string> witnesses(const p602_check::World& W) {
         s.insert("142");
         s.insert("142 motive " + std::to_string(W.val(e, "motive").value_or(0)));
         s.insert("142 works " + std::to_string(W.val(e, "works").value_or(0)));
+        s.insert("142 opener " + std::to_string(W.val(e, "opener").value_or(-1)));   // L-R12
     }
     for (const int64_t e : W.of("pass_improved")) {
         s.insert("143");
@@ -66,6 +67,12 @@ inline std::set<std::string> witnesses(const p602_check::World& W) {
     for (const int64_t e : W.of("road_abandoned")) {
         s.insert("148 reason " + std::to_string(W.val(e, "reason").value_or(-1)) + " way " +
                  std::to_string(W.val(e, "way").value_or(-1)));
+    }
+    for (const int64_t e : W.of("trade_broken")) {   // L-R15
+        if (W.val(e, "reason") != 2) continue;
+        bool road = false;
+        for (const int64_t c : W.causes(e)) road = road || W.key(c) == "road_abandoned";
+        s.insert(road ? "73 reason 2 citing a road ending" : "73 reason 2 citing none");
     }
     std::set<int64_t> forced;
     for (const char* k : {"battle", "allied_battle", "battle_led"}) {
@@ -96,6 +103,35 @@ inline std::string joined(const std::set<std::string>& s) {
     return out;
 }
 
+// Round four, L-R10 and L-R11 on the rendered text: no report line at either level holds a doubled or dangling comma
+// (",,", ",." or " ,"), and every pass_improved names both its regions, in participant order, as they were called at
+// the event ("the pass between A and B").
+inline void lr_text_checks(const std::string& path, const worldgen::db::WorldReader& r, const p602_check::World& W) {
+    for (const auto level : {worldgen::inspect::HistoryLevel::summary, worldgen::inspect::HistoryLevel::full}) {
+        const std::string text = hrtest::report_of(path, level);
+        std::istringstream in(text);
+        std::string line;
+        int bad = 0;
+        while (std::getline(in, line)) {
+            if (line.find(",,") != std::string::npos || line.find(",.") != std::string::npos ||
+                line.find(" ,") != std::string::npos) {
+                if (++bad <= 3) MESSAGE("L-R10: " << line);
+            }
+        }
+        CHECK_MESSAGE(bad == 0, "L-R10: " << bad << " report lines with a doubled or dangling comma");
+    }
+    const worldgen::history::HistoryView v = eng::load_view_or_fail(r);
+    for (const int64_t e : W.of("pass_improved")) {
+        const auto rs = W.role(e, "region");
+        REQUIRE(rs.size() == 2U);
+        const std::string* a = v.region_name_at_event(rs[0], e);
+        const std::string* b = v.region_name_at_event(rs[1], e);
+        REQUIRE((a != nullptr && b != nullptr));
+        const std::string text = worldgen::history::render_event(v, e);
+        CHECK_MESSAGE(text.find("the pass between " + *a + " and " + *b) != std::string::npos, "L-R11: e" << e << ": " << text);
+    }
+}
+
 inline p602_check::World check_world(const std::string& path, const worldgen::data::ContentSet& content,
                                      const std::string& tuning, const std::string& label, bool earlier = true) {
     CAPTURE(label);
@@ -108,6 +144,8 @@ inline p602_check::World check_world(const std::string& path, const worldgen::da
     CHECK(p602_check::reader_problems(W) == std::vector<std::string>{});
     const auto t = p602api::tuning_of(content);
     CHECK(p602_check::violations(W, t, tuning == "shipped", gate_races(W, content)) == std::vector<std::string>{});
+    CHECK(p602_check::lr_violations(W, t, gate_races(W, content)) == std::vector<std::string>{});   // round four
+    lr_text_checks(path, r, W);
     MESSAGE(label << ":" << joined(witnesses(W)));
     return W;
 }

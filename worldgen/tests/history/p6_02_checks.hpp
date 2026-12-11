@@ -347,30 +347,36 @@ inline std::set<I64> reach_within(const std::map<I64, std::vector<I64>>& adj, co
 struct PinEv {
     I64 e = 0;
     std::string key;
-    I64 civ = 0, capped = 0;
+    I64 civ = 0, cuts = 0;   // civ: a 142's builder (the civilization otherwise); cuts: a 142's `cuts`, else 0
 };
-inline std::vector<I64> summary_pins(std::vector<PinEv> evs) {   // 11.2 P_R
+// 11.2 P_R as amended by L-R13: part 1, every 146, 147, 143 and 142 with cuts > 0 in ascending id while fewer than
+// SUMMARY_ROADS_PINNED are taken; part 2, each builder's earliest 142 in ascending id, skipped when taken in part 1,
+// while fewer than SUMMARY_FIRST_ROADS_PINNED are added by part 2.
+inline std::vector<I64> summary_pins(std::vector<PinEv> evs) {
     std::sort(evs.begin(), evs.end(), [](const PinEv& a, const PinEv& b) { return a.e < b.e; });
     std::vector<I64> out;
-    const auto add = [&](I64 e) {
-        if (static_cast<I64>(out.size()) < p602api::SUMMARY_ROADS_PINNED && std::find(out.begin(), out.end(), e) == out.end()) {
-            out.push_back(e);
-        }
-    };
     for (const PinEv& x : evs) {
-        if (x.key == "landfall") add(x.e);
+        if (static_cast<I64>(out.size()) >= p602api::SUMMARY_ROADS_PINNED) break;
+        if (x.key == "landfall" || x.key == "sea_route_opened" || x.key == "pass_improved" ||
+            (x.key == "road_built" && x.cuts > 0)) {
+            out.push_back(x.e);
+        }
     }
     std::set<I64> seen;
-    std::vector<I64> firsts;
+    I64 added = 0;
     for (const PinEv& x : evs) {
-        if (x.key == "voyage" && seen.insert(x.civ).second) firsts.push_back(x.e);
-    }
-    std::sort(firsts.begin(), firsts.end());
-    for (const I64 e : firsts) add(e);
-    for (const PinEv& x : evs) {
-        if (x.key == "pass_improved" && x.capped == 1) add(x.e);
+        if (x.key != "road_built" || !seen.insert(x.civ).second) continue;
+        if (std::find(out.begin(), out.end(), x.e) != out.end()) continue;
+        if (added >= p602api::SUMMARY_FIRST_ROADS_PINNED) break;
+        out.push_back(x.e);
+        ++added;
     }
     return out;
+}
+// L-R12: the 142's `opener` (hewn: the builder's race has gate_defense_permille > 0).
+inline I64 road_opener(I64 motive, I64 tell, bool hewn) {
+    if (motive == 1) return hewn ? 3 + tell % 2 : tell;
+    return 2 * motive + 1 + (hewn ? 1 : 0);
 }
 inline I64 choice_words(const std::string& t, const std::string& key) {
     const std::size_t a = t.find("{" + key + "?");
@@ -766,13 +772,21 @@ inline std::map<std::string, std::vector<std::string>> vectors() {
         }
     }
     {
-        const std::vector<std::string> keys = {"road_built", "pass_improved", "voyage", "landfall", "harbour_built",
-                                               "pass_improved", "voyage"};
+        const std::vector<std::string> keys = {"road_built",   "pass_improved",    "voyage",     "landfall",
+                                               "harbour_built", "sea_route_opened", "road_built", "road_abandoned"};
         for (const I64 n : {0, 3, 7, 12, 30}) {
             std::vector<PinEv> evs;
-            for (I64 e = 1; e <= n; ++e) evs.push_back(PinEv{e, keys[static_cast<std::size_t>((e * 3 + n) % 7)], 1 + (e + n) % 3, (e + n) % 2});
+            for (I64 e = 1; e <= n; ++e) {
+                const std::string& k = keys[static_cast<std::size_t>((e * 3 + n) % 8)];
+                evs.push_back(PinEv{e, k, 1 + (e + n) % 7, k == "road_built" ? (e + n) % 3 : 0});
+            }
             const auto p = summary_pins(evs);
             v["pins"].push_back(d(n) + " -> " + (p.empty() ? std::string("-") : ji(p)));
+        }
+    }
+    for (const I64 m : {1, 2, 3, 4}) {
+        for (const I64 tl : {0, 1, 2}) {
+            for (const I64 h : {0, 1}) v["opener"].push_back(d(m) + " " + d(tl) + " " + d(h) + " -> " + d(road_opener(m, tl, h != 0)));
         }
     }
     for (const I64 a : {0, 1, 7, 123}) {
@@ -1208,6 +1222,56 @@ inline std::vector<std::string> reader_problems(const World& W, bool first = fal
 }
 
 // 16: the row invariants (the reference's `violations`). races: race id -> gate_defense_permille, empty to skip 7a.
+// Round four (port of the reference's lr_violations): L-R12 the 142's `opener` (0 to 10; road_opener of its motive,
+// telling and the builder race's gate when races is not empty), L-R14 every harbour's town at least harbour_min_years
+// old at the 144, L-R15 a trade_broken cites a road_abandoned only with reason 2, at most one, after its trade_opened,
+// touching the pair, with no later 148 touching the pair before the break.
+inline std::vector<std::string> lr_violations(const World& W, const std::map<std::string, I64>& t,
+                                              const std::map<I64, I64>& races) {
+    std::vector<std::string> out;
+    for (const I64 e : W.of("road_built")) {
+        const auto ov = W.val(e, "opener");
+        if (!ov || *ov < 0 || *ov > 10) {
+            out.push_back("L-R12: road_built e" + d(e) + " opener " + (ov ? d(*ov) : std::string("None")));
+            continue;
+        }
+        const Row* b = W.civ(W.one(e, "builder"));
+        if (!races.empty() && b != nullptr) {
+            const auto it = races.find(I(*b, 2));
+            const bool hewn = it != races.end() && it->second > 0;
+            const I64 want = p602_f::road_opener(W.val(e, "motive").value_or(0), W.val(e, "telling").value_or(0), hewn);
+            if (*ov != want) out.push_back("L-R12: road_built e" + d(e) + " opener " + d(*ov) + ", want " + d(want));
+        }
+    }
+    const I64 my = t.count("harbour_min_years") != 0U ? t.at("harbour_min_years") : 0;
+    for (const I64 e : W.of("harbour_built")) {
+        const Row* st = W.stl(W.one(e, "settlement"));
+        if (st != nullptr && W.year(e).value_or(0) - I(*st, 6) < my) {
+            out.push_back("L-R14: harbour_built e" + d(e) + " on s" + d(I(*st, 0)) + " founded " + d(I(*st, 6)));
+        }
+    }
+    const std::vector<I64> ends = W.of("road_abandoned");
+    const auto touches = [&](I64 x, const std::set<I64>& pair) {
+        return pair.count(W.one(x, "builder")) != 0U || (W.one(x, "partner") != 0 && pair.count(W.one(x, "partner")) != 0U);
+    };
+    for (const I64 e : W.of("trade_broken")) {
+        std::set<I64> pair;
+        for (const I64 x : W.role(e, "partner_a")) pair.insert(x);
+        for (const I64 x : W.role(e, "partner_b")) pair.insert(x);
+        std::vector<I64> cited, opened;
+        for (const I64 x : W.causes(e)) {
+            if (W.key(x) == "road_abandoned") cited.push_back(x);
+            if (W.key(x) == "trade_opened") opened.push_back(x);
+        }
+        if (cited.empty()) continue;
+        const I64 c = cited.back();
+        bool bad = W.val(e, "reason") != 2 || cited.size() > 1 || !touches(c, pair) || (!opened.empty() && c < opened.front());
+        for (const I64 x : ends) bad = bad || (x > c && x < e && touches(x, pair));
+        if (bad) out.push_back("L-R15: trade_broken e" + d(e) + " cites road_abandoned e" + d(c));
+    }
+    return out;
+}
+
 inline std::vector<std::string> violations(const World& W, const std::map<std::string, I64>& t, bool shipped,
                                            const std::map<I64, I64>& races) {
     std::vector<std::string> out;

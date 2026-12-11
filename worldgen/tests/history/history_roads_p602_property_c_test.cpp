@@ -37,6 +37,13 @@ TEST_CASE("P6-02 19.1 (slow): shipped at 1024, seeds 0 to 19") {
         for (const std::string& x : w) seen.insert(x);
     }
     MESSAGE("RD1 (validation's target, reported): worlds with a road " << with_road << " of 20; witnesses:" << p602_prop::joined(seen));
+    // L-R15 (round four): both paths of a trade lost with the reach, citing a road ending and citing none (seen on
+    // seeds 10 to 29 at 1024 in round four's replay worlds, both in most of them)
+    CHECK(seen.count("73 reason 2 citing a road ending") != 0U);
+    CHECK(seen.count("73 reason 2 citing none") != 0U);
+    // L-R12: a trade road by a builder that does not delve and one by a dwarven builder (openers 5 to 10 are rare:
+    // 16 of 341 roads on 22 worlds at 1024, so they are witnessed only by the unit cases)
+    for (const char* x : {"142 opener 0", "142 opener 3"}) CHECK_MESSAGE(seen.count(x) != 0U, x);
 }
 
 }  // TEST_SUITE

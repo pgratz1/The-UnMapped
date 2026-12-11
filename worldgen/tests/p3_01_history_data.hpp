@@ -690,8 +690,8 @@ events = [
   { kind = "order_master", salience = 25, template = "{vacancy?After the death of |After the fall of |After the exile of |When the mastery passed from }{former}, {figure}, {fit?a hero|a champion} of {civilization}, {telling?took up the mastery of|was raised to the mastery of|swore the oath as master of} {order}." },
   { kind = "order_chapter", salience = 20, template = "{order} {telling?opened a chapter house in|found welcome in|came to} {settlement} of {civilization}, where {god} was worshipped." },
   # P6-02 12 (generator 0.44.0): kinds 142 to 148 (mirrors game/data; the engineer's fixture update).
-  { kind = "road_built", salience = 30, template = "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master the pass, }{builder} {telling?built a road|laid a road|raised a road} from {from} to {to}{partner:with}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}." },
-  { kind = "pass_improved", salience = 35, template = "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between {region}{capped?, high among the peaks|}." },
+  { kind = "road_built", salience = 30, template = "{opener?for the trade between them, |as goods began to pass between them, |that its merchants might travel in safety, |for the trade between them, |to carry the wares of its forges to market, |seeking trade beyond the heights, |to open its hold to the world beyond, |to bind its realm together, |to join its halls beneath the mountains, |to master the pass, |to hold the high pass, }{builder}{partner:with} {opener?built a road|laid a road|raised a road|hewed a road of cut stone|laid a way of fitted stone|built a road|delved a way|built a road|cut a road of stone|raised a road|hewed a road of cut stone} from {from} to {to}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}." },
+  { kind = "pass_improved", salience = 35, template = "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between {region:all}{capped?, high among the peaks|}." },
   { kind = "harbour_built", salience = 30, template = "{motive?|alone on its shores, |for its trade across the water, |looking to the sea, }{civilization} {telling?built|raised|founded} {site} at {settlement}." },
   { kind = "voyage", salience = 40, template = "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and found an empty shore}{met:all}." },
   { kind = "landfall", salience = 55, template = "{telling?landing from |coming ashore from |crossing the sea from }{site}, {civilization} founded {settlement}{peopled? on a shore where others dwelt|, the first of its people in those lands}." },
@@ -2511,6 +2511,7 @@ harbour_permille = 120
 harbour_alone_permille = 3000
 harbour_trade_permille = 3000
 harbour_kind_min = 2
+harbour_min_years = 100
 harbours_max = 2
 voyages_first = 2
 voyage_permille = 60

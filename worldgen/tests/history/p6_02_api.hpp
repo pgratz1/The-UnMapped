@@ -50,7 +50,8 @@ inline constexpr std::int64_t SCHEMA_SPEC = 21;                              // 
 inline constexpr std::int64_t STREAMS_SPEC = 161;                            // 10.1
 inline constexpr std::int64_t KINDS_SPEC = 148;                              // 11.1
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 14.1 item 1
-inline constexpr std::int64_t SUMMARY_ROADS_PINNED = 6;                      // 11.2
+inline constexpr std::int64_t SUMMARY_ROADS_PINNED = 8;                      // 11.2 (L-R13: was 6)
+inline constexpr std::int64_t SUMMARY_FIRST_ROADS_PINNED = 4;                // L-R13
 inline constexpr std::int64_t SUMMARY_ROADS_MAX = 8;                         // 14.1 item 2
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 800;                       // 14.1 item 7
 inline constexpr std::int64_t ROAD_EVENTS_MAX = 250;                         // 16 item 8
@@ -95,7 +96,7 @@ inline const std::vector<KindDef>& kind_defs() {
          {{"builder", CIV, 1, 1}, {"partner", CIV, 0, 1}, {"from", SETTLEMENT, 1, 1}, {"to", SETTLEMENT, 1, 1},
           {"region", REGION, 2, 16}},
          {{"motive", 1, 4}, {"borders", 1, 15}, {"bridges", 0, 15}, {"passes", 0, 15}, {"cuts", 0, 15}, {"works", 0, 3},
-          {"telling", 0, 2}}},
+          {"telling", 0, 2}, {"opener", 0, 10}}},   // L-R12: opener seq 8
         {143, "pass_improved", 1, 0, {{"builder", CIV, 1, 1}, {"region", REGION, 2, 2}},
          {{"pass", 1, P31}, {"capped", 0, 1}, {"telling", 0, 2}}},
         {144, "harbour_built", 1, 1, {{"civilization", CIV, 1, 1}, {"settlement", SETTLEMENT, 1, 1}, {"site", SITE, 1, 1}},
@@ -142,11 +143,16 @@ inline const std::map<std::int64_t, bool>& summary_flag() {
 // changes this table and the golden's template lines together, never the structure)
 inline const std::map<std::int64_t, std::string>& templates() {
     static const std::map<std::int64_t, std::string> m = {
-        {142, "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master "
-              "the pass, }{builder} {telling?built a road|laid a road|raised a road} from {from} to {to}{partner:with}"
-              "{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}."},
+        // L-R10 (the partner clause after the builder), L-R11 (both regions), L-R12 (two eleven-word choices by opener)
+        {142, "{opener?for the trade between them, |as goods began to pass between them, |that its merchants might travel "
+              "in safety, |for the trade between them, |to carry the wares of its forges to market, |seeking trade beyond "
+              "the heights, |to open its hold to the world beyond, |to bind its realm together, |to join its halls beneath "
+              "the mountains, |to master the pass, |to hold the high pass, }{builder}{partner:with} {opener?built a road|"
+              "laid a road|raised a road|hewed a road of cut stone|laid a way of fitted stone|built a road|delved a way|"
+              "built a road|cut a road of stone|raised a road|hewed a road of cut stone} from {from} to {to}{works?|, "
+              "bridging the rivers on its way|, over the pass|, cutting a way through the heights}."},
         {143, "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between "
-              "{region}{capped?, high among the peaks|}."},
+              "{region:all}{capped?, high among the peaks|}."},
         {144, "{motive?|alone on its shores, |for its trade across the water, |looking to the sea, }{civilization} "
               "{telling?built|raised|founded} {site} at {settlement}."},
         {145, "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and "
@@ -178,7 +184,7 @@ struct Choice {
     std::int64_t words = 0;
 };
 inline const std::vector<Choice>& structure() {
-    static const std::vector<Choice> v = {{142, "motive", 5}, {142, "telling", 3}, {142, "works", 4},  {143, "telling", 3},
+    static const std::vector<Choice> v = {{142, "opener", 11}, {142, "works", 4},  {143, "telling", 3},
                                           {143, "capped", 2}, {144, "motive", 4},  {144, "telling", 3}, {145, "telling", 3},
                                           {145, "peopled", 2}, {146, "telling", 3}, {146, "peopled", 2}, {147, "telling", 3},
                                           {148, "way", 2},    {148, "reason", 4}};
@@ -204,6 +210,7 @@ inline const std::vector<Field>& fields() {
         {"coast_min_cells", 1, 100000000, 32},                           {"sail_cells", 1, 4096, 160},
         {"sea_cost", 1, 100, 3},       {"harbour_permille", 0, 1000, 8}, {"harbour_alone_permille", 0, 10000, 3000},
         {"harbour_trade_permille", 0, 10000, 2000},                      {"harbour_kind_min", 1, 5, 2},
+        {"harbour_min_years", 0, 100000, 100},   // L-R14
         {"harbours_max", 0, 8, 2},     {"voyages_first", 0, 8, 2},       {"voyage_permille", 0, 1000, 20},
         {"landing_defense", 0, 10000, 600},                              {"gate_floor_permille", 0, 500, 200}};
     return v;

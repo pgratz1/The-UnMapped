@@ -12,6 +12,7 @@
 
 #include "fa_04_api_impl.hpp"
 #include "worldgen/history/conflict.hpp"
+#include "worldgen/history/digest.hpp"
 #include "worldgen/history/roads.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/history_browser.hpp"
@@ -136,6 +137,12 @@ inline std::map<std::int64_t, std::vector<Edge>> engine_merge(const std::vector<
 inline std::int64_t engine_gate_battle(std::int64_t A, std::int64_t D, std::int64_t def, std::int64_t G, std::int64_t mx,
                                        std::int64_t my, std::int64_t floor) {
     return wh::gate_battle_permille(A, D, def, G, mx, my, floor);   // 9.7, F
+}
+inline std::int64_t engine_road_opener(std::int64_t motive, std::int64_t telling, bool hewn) {
+    return wh::road_opener(motive, telling, hewn);   // L-R12
+}
+inline std::pair<std::int64_t, std::int64_t> engine_summary_road_caps() {   // L-R13: (SUMMARY_ROADS_PINNED, FIRST)
+    return {static_cast<std::int64_t>(wh::SUMMARY_ROADS_PINNED), static_cast<std::int64_t>(wh::SUMMARY_FIRST_ROADS_PINNED)};
 }
 inline std::int64_t engine_gate_siege(std::int64_t left, std::int64_t garrison, std::int64_t G, std::int64_t floor) {
     return wh::gate_siege_permille(left, garrison, G, floor);   // 9.7, ps

@@ -91,6 +91,57 @@ TEST_CASE("P6-02 6.4: hand-checked paths (ties, refusals, works)") {
     CHECK(p602_f::works_of(0, 0, 2) == 1);
 }
 
+TEST_CASE("P6-02 L-R13: the summary pins, hand-checked (part 1 by id to 8, then each realm's first road to 4)") {
+    using p602_f::PinEv;
+    // part 1 takes 143, 146, 147 and a 142 with cuts in id order; a voyage, a harbour or an ending is never pinned
+    CHECK(p602_f::summary_pins({{5, "landfall", 1, 0}, {2, "voyage", 1, 0}, {3, "road_built", 1, 0}, {4, "road_built", 2, 1},
+                                {1, "pass_improved", 1, 0}, {6, "road_built", 2, 0}, {7, "sea_route_opened", 3, 0},
+                                {8, "road_built", 1, 2}, {9, "harbour_built", 4, 0}, {10, "road_abandoned", 4, 0}}) ==
+          std::vector<I64>{1, 4, 5, 7, 8, 3});
+    // part 1's cap: 8; part 2's cap counts only what it adds: 4; together at most 12
+    std::vector<PinEv> many, firsts, both;
+    for (I64 i = 1; i <= 19; ++i) many.push_back({i, "landfall", 1, 0});
+    for (I64 i = 1; i <= 19; ++i) firsts.push_back({i, "road_built", i, 0});
+    for (I64 i = 1; i <= 9; ++i) both.push_back({i, "sea_route_opened", 1, 0});
+    for (I64 i = 10; i <= 19; ++i) both.push_back({i, "road_built", i, 0});
+    CHECK(p602_f::summary_pins(many) == std::vector<I64>{1, 2, 3, 4, 5, 6, 7, 8});
+    CHECK(p602_f::summary_pins(firsts) == std::vector<I64>{1, 2, 3, 4});
+    CHECK(p602_f::summary_pins(both) == std::vector<I64>{1, 2, 3, 4, 5, 6, 7, 8, 10, 11, 12, 13});
+    // a builder's later road is never a candidate of part 2, even when its first was taken by part 1
+    CHECK(p602_f::summary_pins({{1, "road_built", 1, 1}, {2, "road_built", 1, 0}, {3, "road_built", 2, 0}}) == std::vector<I64>{1, 3});
+    // input order does not matter (ascending id)
+    CHECK(p602_f::summary_pins({{3, "road_built", 2, 0}, {1, "pass_improved", 1, 0}}) == std::vector<I64>{1, 3});
+    CHECK(p602api::SUMMARY_ROADS_PINNED == 8);
+    CHECK(p602api::SUMMARY_FIRST_ROADS_PINNED == 4);
+}
+
+TEST_CASE("P6-02 L-R12: the opener by motive, telling and the dwarven builder, hand-checked; always 0 to 10") {
+    // motive 1: the telling (hewn: 3 + telling mod 2); motive m of 2 to 4: 2m + 1, plus 1 when hewn
+    const std::vector<std::pair<std::vector<I64>, I64>> cases = {
+        {{1, 0, 0}, 0}, {{1, 1, 0}, 1}, {{1, 2, 0}, 2}, {{1, 0, 1}, 3}, {{1, 1, 1}, 4}, {{1, 2, 1}, 3},
+        {{2, 0, 0}, 5}, {{2, 2, 1}, 6}, {{3, 1, 0}, 7}, {{3, 0, 1}, 8}, {{4, 2, 0}, 9}, {{4, 1, 1}, 10}};
+    for (const auto& [in, want] : cases) {
+        const std::string args = p602_f::ji(in);
+        CAPTURE(args);
+        CHECK(p602_f::road_opener(in[0], in[1], in[2] != 0) == want);
+    }
+    for (I64 m = 1; m <= 4; ++m) {
+        for (I64 tl = 0; tl <= 2; ++tl) {
+            for (const bool h : {false, true}) {
+                const I64 o = p602_f::road_opener(m, tl, h);
+                CHECK(o >= 0);
+                CHECK(o <= 10);
+            }
+        }
+    }
+    // the catalogue row: opener is the 142's eighth value, 0 to 10
+    const auto& k142 = p602api::kind_defs().front();
+    REQUIRE(k142.values.size() == 8U);
+    CHECK(k142.values.back().key == "opener");
+    CHECK(k142.values.back().lo == 0);
+    CHECK(k142.values.back().hi == 10);
+}
+
 TEST_CASE("P6-02 9.7: the gate's floor never lets the gate lower the attacker below min(p0, floor)") {
     for (const std::string& l : port().at("gate_grid")) {
         std::istringstream s(l.substr(l.find("-> ") + 3));
@@ -102,6 +153,23 @@ TEST_CASE("P6-02 9.7: the gate's floor never lets the gate lower the attacker be
 }
 
 // --- integrated: the engine's functions against the port -----------------------------------------------------------
+
+TEST_CASE("P6-02 L-R12, L-R13: the engine's road_opener and summary caps equal the port") {
+    P602_REQUIRE_INTEGRATED();
+    for (I64 m = 1; m <= 4; ++m) {
+        for (I64 tl = 0; tl <= 2; ++tl) {
+            for (const bool h : {false, true}) {
+                CAPTURE(m);
+                CAPTURE(tl);
+                CAPTURE(h);
+                CHECK(p602api::engine_road_opener(m, tl, h) == p602_f::road_opener(m, tl, h));
+            }
+        }
+    }
+    CHECK(p602api::engine_summary_road_caps() ==
+          std::pair<std::int64_t, std::int64_t>{p602api::SUMMARY_ROADS_PINNED, p602api::SUMMARY_FIRST_ROADS_PINNED});
+}
+
 
 TEST_CASE("P6-02 6.4: the engine's search equals the port on every search case (adapter guess)") {
     P602_REQUIRE_INTEGRATED();

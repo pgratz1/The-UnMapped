@@ -204,6 +204,7 @@ TEST_CASE("P6-02 20: the golden's constants, streams, kinds and appended values 
     CHECK(c.at("group_roads") == d(p602api::GROUP_ROADS));
     CHECK(c.at("all_groups") == d(p602api::ALL_GROUPS));
     CHECK(c.at("SUMMARY_ROADS_PINNED") == d(p602api::SUMMARY_ROADS_PINNED));
+    CHECK(c.at("SUMMARY_FIRST_ROADS_PINNED") == d(p602api::SUMMARY_FIRST_ROADS_PINNED));   // L-R13
     CHECK(c.at("SUMMARY_ROADS_MAX") == d(p602api::SUMMARY_ROADS_MAX));
     CHECK(c.at("SUMMARY_LINES_MAX") == d(p602api::SUMMARY_LINES_MAX));
     CHECK(c.at("ROAD_EVENTS_MAX") == d(p602api::ROAD_EVENTS_MAX));
