@@ -442,7 +442,8 @@ class Roads:
             if sum(1 for h in self.harbours.values() if h["civ"] == c) >= t["harbours_max"]:
                 continue
             towns = [s for s in self.svis(c) if s["kind"] >= t["harbour_kind_min"] and s["id"] not in self.had_harbour
-                     and w.owner[s["region"]][0] == c and self.near_sea(s)]
+                     and w.owner[s["region"]][0] == c and self.near_sea(s)
+                     and w.year - s["founded_year"] >= t.get("harbour_min_years", 0)]   # L-R14: last of the filter
             towns.sort(key=lambda s: (-s["population"], s["id"]))
             Hc = self.home(c)
             alone = not any(self.holds_on(o, Hc) for o in w.avc() if o != c)
@@ -579,7 +580,8 @@ class Roads:
         parts = (("builder", CIV, b),) + ((("partner", CIV, p),) if p else ()) + \
             (("from", SETTLEMENT, frm), ("to", SETTLEMENT, to)) + tuple(("region", REGION, g) for g in path)
         e = w.append("road_built", region=fs["region"], settlement=frm, participants=parts,
-                     values=(motive, len(pairs), bridges, passes, cuts, rr.works_of(cuts, passes, bridges), (frm + Y) % 3),
+                     values=(motive, len(pairs), bridges, passes, cuts, rr.works_of(cuts, passes, bridges), (frm + Y) % 3,
+                             rr.road_opener(motive, (frm + Y) % 3, self.rp(b, "gate_defense_permille") > 0)),
                      causes=tuple(sorted({cause} | {x for _k, x in p143})))
         pe143 = dict(p143)
         for u, v in pairs:
@@ -999,6 +1001,18 @@ def install():
             cls.meetings_025 = meetings_025
             cls._p602 = True
 
+    # L-R15: a reason-2 trade_broken cites the latest road_abandoned touching the pair above the pair's watermark
+    p504 = _p504()
+    if not getattr(p504.Alliances, "_p602_trade", False):
+        p504.Alliances._p602_trade = True
+        orig_tb = p504.Alliances.trade_breaks
+
+        def trade_breaks(self):
+            if not ON:
+                return orig_tb(self)
+            return trade_breaks_044(self)
+        p504.Alliances.trade_breaks = trade_breaks
+
     # sparse rows (L-R8): the zero values of landing and gate are not written
     pe = _pe()
     pe.SPARSE_ZERO = {(22, 4), (22, 5), (71, 5), (71, 6), (85, 5), (85, 6)}
@@ -1011,6 +1025,48 @@ def install():
             inp.road_extra = road_extra(conn)
         return inp, chron
     pcr.inputs_for = inputs_for
+
+
+def trade_breaks_044(self):
+    """P5-04 6.8 with L-R15: the watermark of a trade is the last event id at the latest trade_breaks pass that found
+    the pair with no reason to break (its trade_opened at the opening); a reason-2 break adds the road_abandoned of
+    largest id above it whose builder or partner is either side, when there is one. A break that waits for the quiet
+    budget keeps the old watermark."""
+    p504 = _p504()
+    w, t = self.w, self.t
+    for k in sorted(self.trades):
+        if k not in self.trades or self.inert(k):
+            continue
+        tr = self.trades[k]
+        if self.d(k[0], k[1]) < t["trade_min_disposition"] - t["trade_break_margin"]:
+            reason = 1
+        elif p504.trade_out_of_reach(self.hops(k[0], k[1]), t["trade_hops"]):
+            reason = 2
+        else:
+            tr["seen"] = len(w.events)
+            continue
+        if not self.budget(k[0]):
+            continue
+        causes = [tr["event"]]
+        if reason == 2:
+            r = road_end_cause(w, k, tr.get("seen", tr["event"]))
+            if r:
+                causes.append(r)
+        e = w.append("trade_broken", participants=(("partner_a", CIV, k[0]), ("partner_b", CIV, k[1])),
+                     values=(reason,), causes=tuple(sorted(set(causes))))
+        self.close_trade(k, e)
+
+
+def road_end_cause(w, k, after):
+    """L-R15: the road_abandoned of largest id above `after` with builder or partner in the pair k; 0 none."""
+    for e in range(len(w.events), after, -1):
+        ev = w.events[e - 1]
+        if ev["key"] != "road_abandoned":
+            continue
+        who = {x for (_i, rs, _t, x) in ev["participants"] if rs in (1, 2)}
+        if who & set(k):
+            return e
+    return 0
 
 
 def _relations_classes(mod):

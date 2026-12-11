@@ -51,15 +51,14 @@ hist-races-elf-orc-1024 rename 9 5946 slaughter culture 6 e274 cause e273 The Ro
 hist-races-elf-orc-1024 rename 14 5868 ravage culture 2 e223 cause e220 The Forsaken Wood
 hist-races-elf-orc-1024 rename_stats candidates 3 taken 2 dropped gap:1
 world hist-dense-1024 11 1024 6000 all dense auto normal
-hist-dense-1024 region_name 7 694a1167e73686693417d099e4e23b197534501da4fa9de7368038134e8adfad
+hist-dense-1024 region_name 6 483527e15633fd95d6cfcb1aa96dc9617b2c84f9c24607f4582ddca3b893b062
 hist-dense-1024 rename 8 5162 ravage culture 3 e597 cause e594 The Forsaken Wood
-hist-dense-1024 rename 14 5768 slaughter culture 1 e904 cause e898 The Weeping Downs
+hist-dense-1024 rename 10 5750 great_sack culture 6 e866 cause e863 The Burnt Wood
 hist-dense-1024 rename 26 4353 ravage culture 4 e292 cause e290 The Haunt of Drub
 hist-dense-1024 rename 34 4374 ravage culture 4 e301 cause e300 The Forsaken Steppe
 hist-dense-1024 rename 35 5256 heartland culture 5 e633 cause e631 The Heart of Wurdrom
-hist-dense-1024 rename 39 5966 capital_sack culture 4 e1208 cause e1206 Zogak's Fall
-hist-dense-1024 rename 44 5912 slaughter culture 2 e1099 cause e1094 The Red Wood
-hist-dense-1024 rename_stats candidates 10 taken 7 dropped gap:2,weight:1
+hist-dense-1024 rename 35 5823 great_sack culture 1 e978 cause e976 The Burnt Downs
+hist-dense-1024 rename_stats candidates 10 taken 6 dropped name:1,region_max:2,weight:1
 world hist-conflict-42-1024 42 1024 6000 all normal auto normal
 hist-conflict-42-1024 region_name 6 a5ee0e1a72501118aae367f46eb530b44e885fe264ecc54cc857dd8d166491d2
 hist-conflict-42-1024 rename 10 5272 capital_sack culture 4 e1391 cause e1385 The Ruin of Stalham

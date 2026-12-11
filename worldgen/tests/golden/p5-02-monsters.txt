@@ -319,7 +319,7 @@ hist-span-2000-512 si22 outpost rg11 134 308 s0 c2 m0 1978 e332 - 0 | The Star-T
 world hist-races-elf-orc-1024 3 1024 6000 elf,orc normal auto normal normal
 hist-races-elf-orc-1024 table beast_population 331 c1a84e3d314f9ddfda31159d928b38b3a3512c3cfd0d6b6d1955c66bb45d21fa
 hist-races-elf-orc-1024 table monster 5 35c32d83a3981baa2552425fa4a139820419f6e353c991448b790dd10f7b32c7
-hist-races-elf-orc-1024 table site 19 b96404d95548def13d3f6d90792bf04b5f1fb1602a70d3672e90d4876cccc85f
+hist-races-elf-orc-1024 table site 19 8594fff4cb6a7ee7487951e7da8ad94f996d61ae80c03cd09edfde613dbb8d49
 hist-races-elf-orc-1024 ending 8a407397239e1cedcf8edf0c7954615dcb4cdd3cf15deafc9c0088bfd2efbd35
 hist-races-elf-orc-1024 M monsters 5 alive 5 slain 0 died 0 raids 26 killed 2573 overruns 2 risen 3 lair_settlement_open 2
 hist-races-elf-orc-1024 G ghost 2 endings 0:44,1:1,2:2,3:2,6:1 standing 44 population 81174 shunned 2
@@ -329,8 +329,8 @@ hist-races-elf-orc-1024 m2 troll 2 born 5577 e110 died - hoard 0 | Skrubbot Ston
 hist-races-elf-orc-1024 m3 undead 1 born 5851 e211 died - hoard 0 | The Host of Pitchthorn Forest | lair The Barrows of Pitchthorn Forest
 hist-races-elf-orc-1024 m4 undead 2 born 5870 e226 died - hoard 0 | The Dead of Central Wood | lair The Howes of Central Wood
 hist-races-elf-orc-1024 m5 undead 1 born 5947 e278 died - hoard 0 | The Dead of the Rout of Vefal | lair The Barrows of the Rout of Vefal
-hist-races-elf-orc-1024 si1 outpost rg4 514 248 s1 c1 m0 20 e8 - 0 | Ellfill Harbour
-hist-races-elf-orc-1024 si2 outpost rg7 428 324 s3 c1 m0 1352 e22 - 0 | The Quays of Aevond
+hist-races-elf-orc-1024 si1 outpost rg4 514 248 s1 c1 m0 100 e10 - 0 | Ellfill Harbour
+hist-races-elf-orc-1024 si2 outpost rg7 428 324 s3 c1 m0 1427 e23 - 0 | The Quays of Aevond
 hist-races-elf-orc-1024 si3 outpost rg5 838 289 s2 c2 m0 3802 e69 - 0 | The Wolf's Head Hall
 hist-races-elf-orc-1024 si4 outpost rg4 514 248 s1 c1 m0 4102 e78 - 0 | The Sly Fox Cellar
 hist-races-elf-orc-1024 si5 outpost rg4 514 248 s1 c1 m0 4252 e85 - 0 | The Shuttered House of the Nightshade
@@ -349,16 +349,16 @@ hist-races-elf-orc-1024 si17 lair rg9 742 335 s0 c0 m5 5947 e278 5958 3 | The Ho
 hist-races-elf-orc-1024 si18 outpost rg9 666 323 s0 c3 m0 5951 e281 - 0 | Urogh Stockade
 hist-races-elf-orc-1024 si19 lair rg6 636 309 s29 c0 m5 5958 e290 - 0 | The Barrows of the Rout of Vefal
 world hist-dense-1024 11 1024 6000 all dense auto normal normal
-hist-dense-1024 table beast_population 714 7619a48628ed0bec04bac07880eb0cc00f4961586dce1c97661b5ec12ab67315
-hist-dense-1024 table monster 14 6973525f6184b42c710b37ce818cc5e1f71590c1e54b8b69275ce0bfe29a89e0
-hist-dense-1024 table site 68 6b72939f7e2494b134d1c0ae7f8583bc08300fc81060ce90ae4e64ee8a27b4cd
-hist-dense-1024 ending c8754285918df27582e402138dfb82003e45672b591fd8e4cdd6758cfe4c91d9
-hist-dense-1024 M monsters 14 alive 1 slain 12 died 1 raids 77 killed 5277 overruns 6 risen 3 lair_settlement_open 0
-hist-dense-1024 G ghost 3 endings 0:96,1:6,2:6,3:1,4:2,6:7 standing 96 population 257714 shunned 0
-hist-dense-1024 S outposts 9 ended 3 bold 1 monster_flares 0
+hist-dense-1024 table beast_population 733 451d8ad76f4c0eb73c7a0abc06a1c6e9451ab6be8e32c38e189e60e2355c5617
+hist-dense-1024 table monster 13 bb1521aae158838168576486b8518be7fb673f1dc9536d669c090b16f2190ee1
+hist-dense-1024 table site 66 367ac769500b9ba0a5fed73359bbb1c7c54cdcd479a9b5b37e8baa4f32e7bd5f
+hist-dense-1024 ending 098df627938b2183d5597dea37d0edbbfb1eaf83c8872b7c402e658f8d8a9ce1
+hist-dense-1024 M monsters 13 alive 1 slain 11 died 1 raids 70 killed 4556 overruns 5 risen 2 lair_settlement_open 0
+hist-dense-1024 G ghost 7 endings 0:94,1:8,2:5,3:3,4:4,6:5 standing 94 population 245099 shunned 0
+hist-dense-1024 S outposts 11 ended 5 bold 2 monster_flares 0
 hist-dense-1024 m1 troll 3 born 975 e8 died 4366 hoard 0 | Drub | lair Drub's Hollow
 hist-dense-1024 m2 troll 3 born 1200 e9 died 4223 hoard 10 | Mossback Snag | lair The Den of Snag
-hist-dense-1024 m3 ogre 3 born 1475 e15 died 2111 hoard 12 | Gruukazug the Glutton | lair Gruukazug's Larder
+hist-dense-1024 m3 ogre 3 born 1475 e13 died 2111 hoard 12 | Gruukazug the Glutton | lair The Pit of Gruukazug
 hist-dense-1024 m4 ogre 4 born 2420 e78 died 4416 hoard 0 | Uug'dom | lair The Pit of Uug'dom
 hist-dense-1024 m5 wyvern 3 born 2870 e93 died 3335 hoard 0 | The Brood of Keeb | lair Keeb's Crag
 hist-dense-1024 m6 troll 3 born 3070 e102 died 5103 hoard 87 | Skruzz-Gruz of the Fells | lair Skruzz-Gruz's Hollow
@@ -368,13 +368,12 @@ hist-dense-1024 m9 ysgarth 2 born 4991 e462 died - hoard 0 | The Swarm Beneath G
 hist-dense-1024 m10 undead 3 born 5027 e492 died 5176 hoard 0 | The Restless of the Haunt of Drub | lair The Howes of the Haunt of Drub
 hist-dense-1024 m11 troll 3 born 5157 e589 died 5182 hoard 9 | Nonk | lair The Den of Nonk
 hist-dense-1024 m12 ogre 3 born 5481 e673 died 5636 hoard 23 | Kom | lair Kom's Larder
-hist-dense-1024 m13 undead 3 born 5772 e912 died 5997 hoard 0 | The Restless of the Weeping Downs | lair The Howes of the Weeping Downs
-hist-dense-1024 m14 undead 3 born 5917 e1123 died 5936 hoard 0 | The Restless of the Red Wood | lair The Barrows of the Red Wood
+hist-dense-1024 m13 undead 3 born 5920 e1171 died 5974 hoard 0 | The Restless of Muntwick | lair The Howes of Muntwick
 hist-dense-1024 si1 lair rg17 625 360 s0 c0 m1 975 e8 4353 3 | The Den of Drub
 hist-dense-1024 si2 lair rg2 579 94 s0 c0 m2 1200 e9 4223 1 | The Den of Snag
-hist-dense-1024 si3 outpost rg15 235 398 s3 c1 m0 1475 e13 - 0 | Sitholie Haven
-hist-dense-1024 si4 lair rg19 343 449 s0 c0 m3 1475 e15 2111 1 | Gruukazug's Larder
-hist-dense-1024 si5 outpost rg11 161 313 s5 c1 m0 1800 e19 - 0 | The Quays of Villmo
+hist-dense-1024 si3 lair rg19 343 449 s0 c0 m3 1475 e13 2111 1 | The Pit of Gruukazug
+hist-dense-1024 si4 outpost rg15 235 398 s3 c1 m0 1550 e14 - 0 | Sitholie Harbour
+hist-dense-1024 si5 outpost rg11 161 313 s5 c1 m0 1800 e19 5855 4 | The Quays of Villmo
 hist-dense-1024 si6 outpost rg15 219 352 s1 c1 m0 2111 e48 - 0 | The Hall of the Broken Spear
 hist-dense-1024 si7 outpost rg15 219 352 s1 c1 m0 2111 e49 - 0 | The Bower of the Iron Snare
 hist-dense-1024 si8 outpost rg39 671 715 s0 c2 m0 2317 e68 2520 7 | The Smoke-Tower of Sleetsnagg
@@ -384,7 +383,7 @@ hist-dense-1024 si11 lair rg46 666 719 s0 c0 m5 2870 e93 3335 1 | Keeb's Crag
 hist-dense-1024 si12 lair rg12 624 359 s0 c0 m6 3070 e102 5103 1 | Skruzz-Gruz's Hollow
 hist-dense-1024 si13 outpost rg4 525 162 s23 c3 m0 3297 e109 - 0 | The Mines of Tukmur Deep
 hist-dense-1024 si14 outpost rg39 768 682 s10 c2 m0 3335 e126 - 0 | The Burning Eye Pit
-hist-dense-1024 si15 outpost rg39 768 682 s10 c2 m0 3335 e127 5966 9 | The Black Arrow Redoubt
+hist-dense-1024 si15 outpost rg39 768 682 s10 c2 m0 3335 e127 5858 9 | The Black Arrow Redoubt
 hist-dense-1024 si16 outpost rg15 292 382 s0 c1 m0 3426 e134 3970 7 | Mievall's White Tower
 hist-dense-1024 si17 outpost rg15 219 352 s1 c1 m0 3426 e135 - 0 | The Iron Astrolabe Lyceum
 hist-dense-1024 si18 outpost rg15 291 385 s0 c1 m0 3534 e149 - 0 | The Blessed Grove of Elinni
@@ -409,39 +408,37 @@ hist-dense-1024 si36 lair rg8 469 280 s0 c0 m11 5157 e589 5162 3 | Nonk's Hollow
 hist-dense-1024 si37 lair rg8 343 275 s49 c0 m11 5162 e594 5182 1 | The Den of Nonk
 hist-dense-1024 si38 outpost rg8 366 239 s33 c5 m0 5182 e607 - 0 | The Hollow of the Red Spear
 hist-dense-1024 si39 lair rg22 648 424 s0 c0 m12 5481 e673 5636 1 | Kom's Larder
-hist-dense-1024 si40 outpost rg31 323 592 s99 c7 m0 5700 e808 - 0 | Minheamwick Harbour
-hist-dense-1024 si41 outpost rg14 497 310 s0 c8 m0 5714 e816 5768 4 | Uurk'grork's War-Spire
-hist-dense-1024 si42 outpost rg14 496 310 s0 c8 m0 5727 e831 5768 4 | Aak'borz Stockade
-hist-dense-1024 si43 outpost rg14 377 341 s90 c3 m0 5772 e910 - 0 | The Mines of Um'zug
-hist-dense-1024 si44 lair rg14 497 310 s0 c0 m13 5772 e912 5774 3 | The Barrows of the Weeping Downs
-hist-dense-1024 si45 lair rg18 390 421 s91 c0 m13 5774 e915 5997 1 | The Howes of the Weeping Downs
-hist-dense-1024 si46 outpost rg27 667 712 s0 c6 m0 5784 e937 - 0 | Grozz Lookout
-hist-dense-1024 si47 outpost rg40 527 691 s0 c7 m0 5785 e939 - 0 | Meardbin Watch
-hist-dense-1024 si48 outpost rg20 677 421 s0 c6 m0 5791 e950 5994 6 | Snox Stockade
-hist-dense-1024 si49 outpost rg32 467 565 s80 c7 m0 5803 e971 - 0 | The Cursed Ground of Ceardruck
-hist-dense-1024 si50 outpost rg8 469 280 s0 c5 m0 5822 e989 - 0 | The Thorn-Tower of Maewheeth
-hist-dense-1024 si51 outpost rg45 806 728 s0 c10 m0 5863 e1020 - 0 | Kreerk's Bone-Tower
-hist-dense-1024 si52 outpost rg8 366 239 s33 c5 m0 5865 e1021 - 0 | The Bower of Elinni
-hist-dense-1024 si53 outpost rg15 262 413 s0 c1 m0 5874 e1028 - 0 | Rothglie's White Tower
-hist-dense-1024 si54 outpost rg42 414 741 s0 c4 m0 5876 e1031 - 0 | Whiewo's Moonspire
-hist-dense-1024 si55 outpost rg42 431 694 s32 c4 m0 5877 e1035 - 0 | The Moon-Glade of Elinni
-hist-dense-1024 si56 outpost rg35 532 685 s0 c7 m0 5887 e1051 - 0 | The Holy Ground of Lafoll
-hist-dense-1024 si57 outpost rg35 550 648 s62 c7 m0 5888 e1053 - 0 | The Temple of Lafoll
-hist-dense-1024 si58 outpost rg14 497 310 s0 c3 m0 5912 e1100 - 0 | The Tower of Bodbai
-hist-dense-1024 si59 outpost rg19 286 400 s0 c7 m0 5914 e1108 - 0 | Breanstan Watch
-hist-dense-1024 si60 lair rg44 665 718 s0 c0 m14 5917 e1123 5928 3 | The Howes of the Red Wood
-hist-dense-1024 si61 outpost rg46 666 719 s0 c10 m0 5925 e1143 - 0 | Skreet Stockade
-hist-dense-1024 si62 lair rg44 560 693 s117 c0 m14 5928 e1147 5936 1 | The Barrows of the Red Wood
-hist-dense-1024 si63 outpost rg26 621 490 s0 c9 m0 5930 e1152 - 0 | Zeex Lookout
-hist-dense-1024 si64 outpost rg21 252 522 s27 c7 m0 5945 e1177 - 0 | Rimaedell Harbour
-hist-dense-1024 si65 outpost rg11 205 286 s24 c1 m0 5955 e1185 - 0 | The White Fane of Skibeek
-hist-dense-1024 si66 outpost rg39 767 650 s15 c2 m0 5966 e1203 5967 9 | The Den of the Black Arrow
-hist-dense-1024 si67 outpost rg39 719 671 s12 c2 m0 5967 e1209 5970 9 | The Den of the Black Arrow at Dreeb
-hist-dense-1024 si68 outpost rg39 797 696 s16 c2 m0 5970 e1219 5972 7 | The Den of the Black Arrow at Drigork
+hist-dense-1024 si40 outpost rg14 497 310 s0 c8 m0 5714 e814 5929 7 | The Skull-Tower of Uurk'grork
+hist-dense-1024 si41 outpost rg10 307 348 s0 c1 m0 5724 e826 5750 4 | The Spire of Vielind
+hist-dense-1024 si42 outpost rg14 496 310 s0 c8 m0 5727 e828 - 0 | Aak'borz Stockade
+hist-dense-1024 si43 outpost rg46 666 719 s0 c6 m0 5753 e879 5856 4 | Beex Stockade
+hist-dense-1024 si44 outpost rg26 621 490 s0 c9 m0 5762 e898 5965 6 | Gnagink Stockade
+hist-dense-1024 si45 outpost rg21 252 522 s27 c8 m0 5763 e899 - 0 | Rimaedell Haven
+hist-dense-1024 si46 outpost rg10 307 348 s0 c1 m0 5775 e929 5855 4 | The Spire of Maelor
+hist-dense-1024 si47 outpost rg32 467 565 s80 c7 m0 5803 e950 - 0 | The Cursed Ground of Ceardruck
+hist-dense-1024 si48 outpost rg31 323 592 s99 c7 m0 5805 e951 5825 4 | Minheamwick Haven
+hist-dense-1024 si49 outpost rg8 469 280 s0 c5 m0 5822 e971 - 0 | The Thorn-Tower of Wyn
+hist-dense-1024 si50 outpost rg15 292 382 s0 c1 m0 5853 e1033 - 0 | Anienn Watch
+hist-dense-1024 si51 outpost rg39 719 671 s12 c2 m0 5858 e1065 - 0 | The Den of the Black Arrow
+hist-dense-1024 si52 outpost rg11 204 284 s24 c8 m0 5860 e1071 5912 4 | Lelelo Harbour
+hist-dense-1024 si53 outpost rg46 666 719 s0 c10 m0 5863 e1074 - 0 | The Smoke-Tower of Nukreex
+hist-dense-1024 si54 outpost rg8 366 239 s33 c5 m0 5865 e1078 - 0 | The Bower of Elinni
+hist-dense-1024 si55 outpost rg39 671 715 s0 c2 m0 5873 e1090 - 0 | Nuzz Stockade
+hist-dense-1024 si56 outpost rg15 262 413 s0 c1 m0 5874 e1091 - 0 | The Star-Tower of Iesithiend
+hist-dense-1024 si57 outpost rg42 414 741 s0 c4 m0 5876 e1096 - 0 | The Thorn-Tower of Ath
+hist-dense-1024 si58 outpost rg42 431 694 s32 c4 m0 5877 e1098 - 0 | The Moon-Glade of Elinni
+hist-dense-1024 si59 outpost rg34 781 571 s0 c6 m0 5879 e1101 - 0 | Gnug Lookout
+hist-dense-1024 si60 outpost rg28 73 543 s36 c1 m0 5884 e1107 5931 4 | Thaglos Haven
+hist-dense-1024 si61 outpost rg19 286 400 s0 c8 m0 5905 e1141 - 0 | Orz'gho Stockade
+hist-dense-1024 si62 outpost rg32 535 557 s0 c7 m0 5908 e1144 - 0 | Edold Tower
+hist-dense-1024 si63 lair rg35 550 648 s62 c0 m13 5920 e1171 5927 3 | The Barrows of Muntwick
+hist-dense-1024 si64 lair rg36 382 588 s78 c0 m13 5927 e1176 5974 1 | The Howes of Muntwick
+hist-dense-1024 si65 outpost rg28 134 498 s37 c1 m0 5967 e1227 - 0 | The Quays of Elinn
+hist-dense-1024 si66 outpost rg33 139 586 s92 c8 m0 5978 e1246 - 0 | Mieoll Haven
 world hist-conflict-42-1024 42 1024 6000 all normal auto normal normal
 hist-conflict-42-1024 table beast_population 1113 1caacf72407d866d84ed9be19b97eec623e5b202a0e363d134c9616425d55efa
 hist-conflict-42-1024 table monster 10 6dcf0ddb42fbb8ff717d655e14e8f0f9497a26351bdeb1b967f3546c932f8a1e
-hist-conflict-42-1024 table site 81 3a13da6ef3368f7c09bc0acfa5335c43a80866283617a1222cbb2f083467f66c
+hist-conflict-42-1024 table site 81 9223a5dc15abe5e7f01ac01659d48f6791258a080a961c8f19b0fe1a8b842419
 hist-conflict-42-1024 ending 9e674e956baae727adc7ab0d17845b9b28fb238eb55776a832c7a015fac0cc2c
 hist-conflict-42-1024 M monsters 10 alive 3 slain 4 died 3 raids 70 killed 3795 overruns 4 risen 2 lair_settlement_open 1
 hist-conflict-42-1024 G ghost 5 endings 0:88,1:26,2:4,3:2,4:3,6:9 standing 88 population 249555 shunned 1
@@ -456,7 +453,7 @@ hist-conflict-42-1024 m7 wyvern 4 born 3259 e316 died 5244 hoard 0 | The Screame
 hist-conflict-42-1024 m8 undead 3 born 5065 e1269 died 5301 hoard 0 | The Host of the Rout of Grork | lair The Howes of the Rout of Grork
 hist-conflict-42-1024 m9 undead 2 born 5620 e1684 died - hoard 0 | The Restless of the Rout of Grork | lair The Barrows of the Rout of Grork II
 hist-conflict-42-1024 m10 troll 3 born 5961 e2025 died 5973 hoard 24 | Zeeg of the Fells | lair Zeeg's Hollow
-hist-conflict-42-1024 si1 outpost rg50 737 866 s2 c2 m0 1 e8 - 0 | Mofaesi Harbour
+hist-conflict-42-1024 si1 outpost rg50 737 866 s2 c2 m0 115 e9 - 0 | Mofaesi Harbour
 hist-conflict-42-1024 si2 lair rg38 407 816 s0 c0 m1 325 e13 - 0 | The Lair of Vifae
 hist-conflict-42-1024 si3 lair rg15 328 358 s0 c0 m2 750 e18 2074 3 | The Den of Neezz
 hist-conflict-42-1024 si4 lair rg19 243 382 s0 c0 m3 875 e22 2100 1 | Sneenkzat's Crag

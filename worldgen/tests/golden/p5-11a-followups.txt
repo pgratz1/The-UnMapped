@@ -271,19 +271,19 @@ stat spoils_by_corrupted 0
 stat betrayals_by_corrupted 9
 stat battles_by_butchers 16
 case artifacts-small-a-8-512 8 512 artifacts-small-a
-table event_119 5ea1ef67b6ec40de1297b9cd83040b9889f964a0d5a030beb74b014b8dc7f632
-table event_cause_119 a4cf1133c79b22d5b8050b18548fa2c99b1ad752317c08f853790c05a69c0819
-stat artifacts_cast_out 95
-stat cast_out_by_rulers 91
-stat cast_out_by_generals 0
-stat cast_out_by_heroes 4
-stat cast_out_after_corruption 38
-stat corruption_chain_max 21
-stat corruptions_cited 19
-stat sacks_by_corrupted_rulers 11
+table event_119 db27bf4fa22189577d9a54a229783eb4b1cff73af475588848acc65637853ff8
+table event_cause_119 4be4ad347bf771143a46957d39110bcf8f0b55814e27ac8704aca2c87c21e54e
+stat artifacts_cast_out 111
+stat cast_out_by_rulers 101
+stat cast_out_by_generals 7
+stat cast_out_by_heroes 3
+stat cast_out_after_corruption 45
+stat corruption_chain_max 112
+stat corruptions_cited 36
+stat sacks_by_corrupted_rulers 3
 stat spoils_by_corrupted 0
-stat betrayals_by_corrupted 3
-stat battles_by_butchers 3
+stat betrayals_by_corrupted 13
+stat battles_by_butchers 8
 case artifacts-small-a-9-512 9 512 artifacts-small-a
 table event_119 04a4ecc62bced8a60dfb75cab7f07078687cd93be46c5f8eba0a36016a500ada
 table event_cause_119 4acd145fffb4c6649b53edd011eaa2515993eb5b15afde6919d80d44b11c21e5

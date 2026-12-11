@@ -25,14 +25,15 @@ constant all_groups 8191
 constant next_site_kind 11
 constant next_glyph 28
 constant next_group 13
-constant SUMMARY_ROADS_PINNED 6
+constant SUMMARY_ROADS_PINNED 8
+constant SUMMARY_FIRST_ROADS_PINNED 4
 constant SUMMARY_ROADS_MAX 8
 constant SUMMARY_LINES_MAX 800
 constant ROAD_EVENTS_MAX 250
 constant EMPTY_WORLD_PAGES 55
 constant gate_floor_permille 200
 streams hist.roads.build hist.roads.harbour hist.roads.voyage
-kind 142 road_built 1 1 roles builder:3:1-1,partner:3:0-1,from:4:1-1,to:4:1-1,region:5:2-16 values motive:1-4,borders:1-15,bridges:0-15,passes:0-15,cuts:0-15,works:0-3,telling:0-2
+kind 142 road_built 1 1 roles builder:3:1-1,partner:3:0-1,from:4:1-1,to:4:1-1,region:5:2-16 values motive:1-4,borders:1-15,bridges:0-15,passes:0-15,cuts:0-15,works:0-3,telling:0-2,opener:0-10
 kind 143 pass_improved 1 0 roles builder:3:1-1,region:5:2-2 values pass:1-2147483648,capped:0-1,telling:0-2
 kind 144 harbour_built 1 1 roles civilization:3:1-1,settlement:4:1-1,site:9:1-1 values motive:1-3,telling:0-2
 kind 145 voyage 1 0 roles civilization:3:1-1,site:9:1-1,settlement:4:1-1,met:3:0-4 values landmass:1-2147483648,distance:1-4096,peopled:0-1,telling:0-2
@@ -65,8 +66,8 @@ template 9 8ec2e5ff156adef9372f7f7677ec8d61c194ff048dc4888fb5801be7cce9c807
 template 22 59cad7f351d0218f23be2d26d1f829e49bb658206000291804a6ba08481000d2
 template 71 c0ddd27cb2c920800b6e5eeb23e6ec7f9da299a4f80086e516d3bce8f66d8704
 template 85 abc64e78dbee258a05e97503c82c64d3cba9ab2f8fb0d0a7841f674c27eac411
-template 142 133116ad65767fd94893b6d7e0639095d306aafb9e863daec4a17e6d2c531e00
-template 143 95676ec16419096a6c229c7e4a47d8ba2127873b26386b40dea77bd94b93da29
+template 142 add231ee48d4be1a8f83ed4f9ae1c02920f3d0bf6e51801ffd8c716e187f108a
+template 143 f199cc6f5c00a564e69e5bab86306f846632a4391aac182cd2c6d092ceb4922e
 template 144 426adaf63803c60bdb1971971f9e928d6d57858f42f2d00c3aeda1f1fa83b99f
 template 145 5cd3fe952eea886323f51c95502677e9c2665ea14a62182790ac4cc61a63e905
 template 146 7f9ee89f10cc0d9b4dade23c92ed47b841af39a3d506dc7f306398617641b1e8
@@ -102,6 +103,7 @@ field harbour_permille 0 1000 8
 field harbour_alone_permille 0 10000 3000
 field harbour_trade_permille 0 10000 2000
 field harbour_kind_min 1 5 2
+field harbour_min_years 0 100000 100
 field harbours_max 0 8 2
 field voyages_first 0 8 2
 field voyage_permille 0 1000 20
@@ -130,12 +132,13 @@ vector harbour_motive 8 b969ac8ec69143df42519545de10b481c2b3eb8f856d6173661f4ba2
 vector idle 81 da3e7794d526601b65953a4d8d009cda25b82042f247939bc7e52e5729111782
 vector lanes 113 d918958a3fae271ee175f5b8c2d3a067f5948f30ffd1806b588c415f32e6f076
 vector merge 48 2cd0a3a6bfb811ce624fe9a81d98ebd27122fc7f80096479c0f4333c19c41b7a
-vector pins 5 442bc26f3877b4a8d2ddd6e4239510e4681d44469090b629eabc213795940aa5
+vector opener 24 8a3660d2d66acb3406b2c176ec11ff05e75a857bf30d306532d86a9b7e83afb5
+vector pins 5 6b4ae1e213dc5f98567b79dce581bcc9e71b00ac67f1a2c46753a0a5d78435fe
 vector reach 20 9abc5cd33f72ba705d3aa3a53407f86102e0a0222671672a4ab9bd9943443c62
 vector sack 96 807bb0794dffa1f929345982b5ba8ef00255fe456f314b9bebb68470cae8e6d0
 vector search 288 6f13f0b89cca2cfd5db1546156b881924342f7aa62b217e47ab05f9950f6d32b
 vector siege 300 b78321d2d6a8f2f7066cec7c7268e94ff8fc97f9595b8a1b25bddc3a27f9b82e
-vector structure 16 3becd4f0aafada4b0dc7c885c275299591e4f1b1bf87448f085143c0f0b971dc
+vector structure 15 2fc73c0045a48dca1a403e97e444c4497b64ec8fc9def87f79614ec028eb862e
 vector telling 16 9f1591c22fdf12039de3922be4ef3f8f0dbfa027e1e1ce0bf0da716b945c3e80
 vector ties 6 373abab0680a4bfdfb59b21bb2edb58dcdadce8c1e639ade1c2c0f57b4ad07c4
 vector voyages 12 077474839a8881965cafb1bc082c24063ba538a4887236c42f836e1648bfeb5d
@@ -145,11 +148,11 @@ table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b94
 table roads 10 48fda5800c406d04897d17fca40ce6e07b5dedef057afe476c50da8c99b18da5
 table events 16 e8c46fb8a2866fc2effecf649363d9473602f9dd8bb33edd130abb9fa1670d53
 table participants 90 df371aaf4bd69627a45b52659cf581e2e78ec655f6487416de38cd8e8c6add05
-table values 94 8676819ab86e7addaf4428be93aaf3ca43f23d1032c526710f31979100d1e1fd
+table values 104 1b5100282c5875aa95f3e874cd038dacedcaba187fa19a35044e548daba0e357
 table causes 22 c0a2319fcafb2fcc96bf225652ed11c13a05ad4660c79c3b83d075ddb9db26a0
 table gates 9 171eef7b9dfa010640f324f1048782b116ae8dfd0bf392b2ccd479d456040d37
 B 13 85b30ebd45b961d7b8386fd805eb964f9d01526055fa5808e9de83b008497b47
-table history a4c82cfdfe266677e2acb882fa3aa3bd88673f83d6a7637911ef4cfe66979525
+table history 8eae1bcbbb0557a8162eda49e3bd391a4ab70b2dcb3c87450a2b829bd96a4315
 stat roads_built 8/1/1/0
 stat roads_open_at_end 4
 stat roads_abandoned 2/4/0/0
@@ -175,17 +178,17 @@ stat promotions_by_trade 4
 stat enriched_settlements_at_end 5
 stat landmasses_peopled_at_end 1
 stat road_events 16
-stat road_summary_pinned 0
+stat road_summary_pinned 5
 case roads-small-1-512 roads-small 1 512
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 5 6bac5671d5bd881baff31b1396d1d6f21e1617b9ed71988cab092eb84962a146
 table events 8 0ed8e309795f5d92cf89951fc687cef8795cfe248f305525bc12541fddd5534f
 table participants 45 e4e35eb91558072b52b4ec8c8bdda3efeb282ed8165b58d46798d26eac3c20a7
-table values 47 6967eb9d706f533884c7044f28d944d0bacd9f1e55418c9f3351c17d9c403fa8
+table values 52 eab4d627f5afe9b9016c5d0579236601919d773c5b2dca8d54cad6104736e972
 table causes 11 6f49747bbeabd152e2b90f796689d4195e1ce4e66cea504f833e25d3f91008db
 table gates 1 04fd1ce1ed653bdbdbec7446d9fcbcde68db938c5d3d2a8ae5c7864271d11373
 B 5 aef622df29eedd1c9dd1f9e55f71f6f4a29947ade5d13a710cf7133781859762
-table history 3bf093728057f4f1590180d35d5fd479c7c9825ab53f654c8f27aaae2f411819
+table history e030378bd5385652f9e0c4f0a69e7bfaa57dbe460c17d3936db40f97a45a62bb
 stat roads_built 4/0/1/0
 stat roads_open_at_end 2
 stat roads_abandoned 1/1/0/1
@@ -211,17 +214,17 @@ stat promotions_by_trade 3
 stat enriched_settlements_at_end 2
 stat landmasses_peopled_at_end 1
 stat road_events 8
-stat road_summary_pinned 0
+stat road_summary_pinned 3
 case roads-small-2-512 roads-small 2 512
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 7 2a7533acd4d74e6e3f9c0f205e8f7e62c4f25730a4418ffb2a54beffe646de66
 table events 10 6721621ad3f082f9d9c9c355eb45c0aad3fa437c345902a3ec23d921522b88c2
 table participants 56 05eb15cd0b1c2aeb917b8edb5d3f9bfc089c15108d6384e86deff6e92556653e
-table values 61 88e041d14199cc04b9a8a649e96be224eced401926be3183a09d667c4ebee940
+table values 68 f69cbee40bfe769307a0af20c632ffdc81d44054dfbb846b1beeeabc4f42ca6b
 table causes 12 0969db95bbd354c90233c3e37886451b7a85ef22bc7de3fe45d3b1c656707985
 table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 B 7 63e7496ad35ce4f92205cb84d6c02f43caf20c465f3e76361698b9f8f94a62ee
-table history c4c17a5938eac7fc20a43b96525ab587767ff07de599e1526eadea90d4be902c
+table history e5e07286db909e4abc761be61a1a2c54df15d254abf15046d0f30fe3b026089d
 stat roads_built 5/2/0/0
 stat roads_open_at_end 4
 stat roads_abandoned 0/2/0/1
@@ -247,17 +250,17 @@ stat promotions_by_trade 1
 stat enriched_settlements_at_end 6
 stat landmasses_peopled_at_end 1
 stat road_events 10
-stat road_summary_pinned 0
+stat road_summary_pinned 5
 case roads-small-3-512 roads-small 3 512
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 18 e4484bac465e40da95a39175c7831bf4121d7362ec7d128c3a8b51ba543b92a1
 table events 31 08a477e272c8a187f3e96866fe5191175cd2acb9506a3cdf31ed670ff5e43c93
 table participants 168 b0db6e022bfcadc09ee2532b73e468d4f45c18d2fafb27994642f5064540a883
-table values 178 ba087f48d35478d74e922272f1bcf52a5b84359f439d312d0d8725ccca63d8ce
+table values 196 addc60932f9c44e92266098bd84b95e083217fc6d762cd4e1f1aa5ed4e68f011
 table causes 42 5648ba792a5aecc85377ae4428328600f5de00001c55a68a5302a588ea5fce00
 table gates 4 070a491aef3851c984af9efb5e23b973fb6251b389fca4d76fb692190ada658a
 B 15 28c3da3fe367966b5dc66a6672449ed86c53da7b39ab8223f175bbc1c71e0900
-table history 721225ca8b4b78a10a48598cf5b26b0f4a2722168a185027b0fa34117e58e12a
+table history 2c616f7011350933ac20afd51486f8b0bf37992efda808417afdf12f1039a75a
 stat roads_built 15/2/1/0
 stat roads_open_at_end 5
 stat roads_abandoned 8/2/0/3
@@ -283,17 +286,17 @@ stat promotions_by_trade 6
 stat enriched_settlements_at_end 7
 stat landmasses_peopled_at_end 1
 stat road_events 31
-stat road_summary_pinned 0
+stat road_summary_pinned 8
 case roads-small-4-512 roads-small 4 512
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 10 ce5196ab9b9c052afe28ec8c53681716d186eb38795db58c34f132fc7b74355e
 table events 16 4245e220488680c5954a1694c03e74e3fd82457cdaa7cf0f254c33105b7d88e4
 table participants 91 63c51a7f5cde771b9830bd50a661c2403f97178276cb427ccef84839c906fc55
-table values 94 c593bfc54b1f53fe340f5e53d32acac8289acebab6894035fbb067c1690c857e
+table values 104 67aa14230ae9f85436797b885f97e679b4d538dd535b734a1c3ea11ee1a2a468
 table causes 22 5358732abf1587c979beff7d78e3f0753b4cb5ffb3c68022853a046fffb58ed3
 table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 B 12 4d4500d3c53cb88ae040a77363b171c01dd98c34d821c9f9637a8de6809a3684
-table history fa1469a6a82e197d678c1823dc0ee98f503b9ce1078219c843f37de0ecc2c061
+table history 26fcd3b2fee08a428a5c6a16db2b0e4b722aa331d190b3a7f7424261de3550ec
 stat roads_built 7/1/2/0
 stat roads_open_at_end 4
 stat roads_abandoned 0/5/1/0
@@ -319,43 +322,43 @@ stat promotions_by_trade 4
 stat enriched_settlements_at_end 4
 stat landmasses_peopled_at_end 1
 stat road_events 16
-stat road_summary_pinned 0
+stat road_summary_pinned 4
 case roads-sea-W-512 roads-sea 8 512
-table harbours 15 ff12e52124001f7ce3d107685819f8012753f2d6ae142519c394f8564132b315
-table roads 21 30c2a5f9ca831b7c1d1b3424bbe895877110d90cbc110eb3ff8073228f02a809
-table events 60 17ffc043fc861937f06ae55c31d0ff6b8078e5fc3aeefb4d3197aa1377be5d69
-table participants 278 29bf3ceeac142e623955c7138ef2fa0a7f265daa23db41e7d2a14271c873b97d
-table values 262 7ce6a2bacfb1e5c8bc6ea74a15ab0ddd6797a75e75d3bd784e05cfcd5a221e2c
-table causes 82 806455e1823c666c48a7f2ee03a195939145344d791d9d14f82ac0dd2aba8208
-table gates 16 5c619d757bb30b7d12a80b2fbb5c0648d28eeb3651e1cc0d94b3699232b9bc46
-B 17 53f13d229c82e026278a3db57478cb38c6238553de9a0c84fdb1a04c27271a0b
-table history 4f0daca3efce9ed0f4ef0957e73e16ab9ada1cd099d263dbd720d730b077875d
-stat roads_built 17/1/1/0
-stat roads_open_at_end 4
-stat roads_abandoned 5/9/2/1
+table harbours 17 0539c0e131867be37cc18c812dfd6035eef8f1bc48e43b4d291cc57a4150710e
+table roads 22 5d92b798665b5acce0018989735e40b013fdec5103340c9db2cd9391fa389076
+table events 63 cf98adf83d3ba020f344cf626df78c534fc7225fc9d34c76d4b5f92bc98c7c11
+table participants 297 de10ad79c733a037a46b8554b3ac4edb6e9afe25baf1f06d55b6ff8048216a4d
+table values 293 5f80680510c5826f397f8162fecdbca6a9d20ee1eb37de1b929aea56806fa76d
+table causes 82 78811baf15878a589c578d594c0ea556cced7acd05988725001f5e2cbd357e5a
+table gates 21 f195d7e3555e4f913e1106876f9c9595034590730d051b903419a84e7527d416
+B 16 54e51f9662736b0ae50ea8375ab2558ba9885205ca6b7e2e02df3b65f9b1d4c6
+table history 8e2d764f139dc32a80b1c9bbe85580e71959922c014d15f15e1fd01009057be8
+stat roads_built 19/0/1/0
+stat roads_open_at_end 8
+stat roads_abandoned 8/4/0/2
 stat passes_improved 0
-stat cuts 4
+stat cuts 3
 stat bridges 0
-stat roads_by_race 1/3/7/0/5/3
-stat routes_working_at_end 3
-stat harbours_built 15
-stat harbours_at_end 6
-stat voyages 6
+stat roads_by_race 2/6/9/0/2/1
+stat routes_working_at_end 7
+stat harbours_built 17
+stat harbours_at_end 7
+stat voyages 9
 stat landfalls 1
 stat sea_routes 2
-stat landings 7
-stat battles_citing_roads 58
-stat gate_battles 0
-stat gate_battles_won_by_attacker 0
-stat built_way_battles_other 9
-stat built_way_battles_other_won_by_attacker 6
-stat gate_sieges 0/0
+stat landings 14
+stat battles_citing_roads 71
+stat gate_battles 1
+stat gate_battles_won_by_attacker 1
+stat built_way_battles_other 6
+stat built_way_battles_other_won_by_attacker 1
+stat gate_sieges 1/0
 stat gate_sacks 0
-stat promotions_by_trade 6
-stat enriched_settlements_at_end 5
-stat landmasses_peopled_at_end 1
-stat road_events 60
-stat road_summary_pinned 6
+stat promotions_by_trade 7
+stat enriched_settlements_at_end 6
+stat landmasses_peopled_at_end 2
+stat road_events 63
+stat road_summary_pinned 10
 case zero-0-512 zero 0 512
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
@@ -393,15 +396,15 @@ stat landmasses_peopled_at_end 1
 stat road_events 0
 stat road_summary_pinned 0
 case shipped-0-1024 shipped 0 1024
-table harbours 4 1c0a555c1d961ad7a37bb8fb07fc08e646a8064377554fcd64906d3c510bbb64
+table harbours 4 adc76a2020f0dfebd49f3465351928727a0ec7810caac2e6ffda06e60dde3aab
 table roads 8 c3bed175f482c1a078c52bab990933fb7c794316b5520b7899ea1004eba5b1b8
-table events 17 b281804d613f4077e135ea0c1f7425cac66c8fc71c60193c813281dc298fc69f
-table participants 98 40bed9f7b18864f06e8f6336ba9c0f9d23ebc0771b5bd418b7701235636e280b
-table values 83 7e31d740032b2994c845037e7507710495da774e4efd533e56b79d0bedcab35f
-table causes 20 d71bb15ec861c054358cf0fee8d9d9cf124074c0122bb9378c5d94bbb529d38b
+table events 17 559c0ef89ab9d55e83204e7f1d8d6c696d25605bf61c3a84648079413a882976
+table participants 98 03046f103d04cbec8c645b14d671d517df8a051f38b59ecd0ad2a8e1658babf9
+table values 91 4649d65daf031887297e9147c09842336e04d5be099f8fd81577d7464168edb3
+table causes 20 e58ea8775c5d4a78ac0e33de9af854bdcddf3eda813394437b67b6f3032f08ce
 table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 B 15 edccf3e56598839d4bd4813fb7c81d7fa91cd28d71f2382bc41c7124ddfd9b93
-table history adc7b64483a8204d81ae4b7a8fbb170ea77e7270fd98c8af658c3138c23f4256
+table history 65ea3de3f333ad72ba95a15c489565d7f285e05a76dc2f5341deb93f65eb1e6e
 stat roads_built 5/3/0/0
 stat roads_open_at_end 6
 stat roads_abandoned 1/1/0/0
@@ -427,17 +430,17 @@ stat promotions_by_trade 3
 stat enriched_settlements_at_end 6
 stat landmasses_peopled_at_end 2
 stat road_events 17
-stat road_summary_pinned 2
+stat road_summary_pinned 5
 case shipped-1-1024 shipped 1 1024
 table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table roads 21 3091b2773b15b9515178be3ece0a53511a6e0eb27f517c62c3e31275ca3ab255
 table events 34 ba2ccb0ec11de7eb16db61333e1017bb604515c06961680f8f01855b9a89d8bd
 table participants 189 87bd5ad79e27c0ad3b2d17ebf1f7a81e10f941f0a2bc5c99cbe4faa643d0fb21
-table values 199 e1da71a89bc546dadf2b3e3077f56d99a43bdd97965617bdbd38324907aff1e6
+table values 220 15b2514baa67939ddcce7cd813c5dba95ca2619e98b59d6fce6de5a583dc5bca
 table causes 47 4d758a9365c28f793abc2ca1f6f93ac05eaa5ae2571b3b732f2e69f71ed550df
 table gates 5 5f0e53a4f9841f2b6fd228c1b5918aec9f90c569fdfd71c5d0c7a6e5c960297e
 B 21 2ca1ce16dee6a565b55cbde3be0f891eea5eaa53ba239e5e64240eb1c3a00e97
-table history cdef0ccc7bae7b6977cc82540db321bafaabeec2f45b2aeb50d5b1ba247b3fe8
+table history c78c3c044e8de52a9e14c5a4cdbffc8e2e436929c0cc2b42b9b15a9b7c1a463a
 stat roads_built 21/0/0/0
 stat roads_open_at_end 8
 stat roads_abandoned 4/9/0/0
@@ -463,4 +466,4 @@ stat promotions_by_trade 2
 stat enriched_settlements_at_end 10
 stat landmasses_peopled_at_end 1
 stat road_events 34
-stat road_summary_pinned 0
+stat road_summary_pinned 4

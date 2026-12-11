@@ -56,7 +56,8 @@ GLYPH_HARBOUR = 28 - 1              # 14.4: glyph 27; the next free is 28
 GROUP_ROADS = 12
 ALL_GROUPS = 0x1FFF
 NEXT = dict(site_kind=11, glyph=28, group=13)
-SUMMARY_ROADS_PINNED = 6            # 11.2
+SUMMARY_ROADS_PINNED = 8            # 11.2 (L-R13: was 6)
+SUMMARY_FIRST_ROADS_PINNED = 4      # L-R13: each realm's first road, after the sea and rare works
 SUMMARY_ROADS_MAX = 8               # 14.1 item 2
 SUMMARY_LINES_MAX = 800             # 14.1 item 7
 ROAD_EVENTS_MAX = 250               # 16 item 8
@@ -74,7 +75,7 @@ KINDS = (
      (("builder", CIV, 1, 1), ("partner", CIV, 0, 1), ("from", SETTLEMENT, 1, 1), ("to", SETTLEMENT, 1, 1),
       ("region", REGION, 2, 16)),
      (("motive", 1, 4), ("borders", 1, 15), ("bridges", 0, 15), ("passes", 0, 15), ("cuts", 0, 15), ("works", 0, 3),
-      ("telling", 0, 2))),
+      ("telling", 0, 2), ("opener", 0, 10))),   # L-R12: opener seq 8
     (143, "pass_improved", 1, 0, (("builder", CIV, 1, 1), ("region", REGION, 2, 2)),
      (("pass", 1, P31), ("capped", 0, 1), ("telling", 0, 2))),
     (144, "harbour_built", 1, 1, (("civilization", CIV, 1, 1), ("settlement", SETTLEMENT, 1, 1), ("site", SITE, 1, 1)),
@@ -105,12 +106,21 @@ PROMOTION_KEYS = ("became_village", "became_town", "became_city")           # 7,
 
 SALIENCE = {142: 30, 143: 35, 144: 30, 145: 40, 146: 55, 147: 30, 148: 15}
 SUMMARY = {142: True, 143: True, 144: True, 145: True, 146: True, 147: True, 148: False}
+# L-R12: the two eleven-word choices of 142, word i for value `opener` i
+OPENER_WORDS = ("for the trade between them, ", "as goods began to pass between them, ",
+                "that its merchants might travel in safety, ", "for the trade between them, ",
+                "to carry the wares of its forges to market, ", "seeking trade beyond the heights, ",
+                "to open its hold to the world beyond, ", "to bind its realm together, ",
+                "to join its halls beneath the mountains, ", "to master the pass, ", "to hold the high pass, ")
+OPENER_VERBS = ("built a road", "laid a road", "raised a road", "hewed a road of cut stone", "laid a way of fitted stone",
+                "built a road", "delved a way", "built a road", "cut a road of stone", "raised a road",
+                "hewed a road of cut stone")
 TEMPLATES = {
-    142: "{motive?|for the trade between them, |seeking trade beyond the heights, |to bind its realm together, |to master "
-         "the pass, }{builder} {telling?built a road|laid a road|raised a road} from {from} to {to}{partner:with}"
-         "{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the heights}.",
+    142: "{opener?" + "|".join(OPENER_WORDS) + "}{builder}{partner:with} {opener?" + "|".join(OPENER_VERBS) +
+         "} from {from} to {to}{works?|, bridging the rivers on its way|, over the pass|, cutting a way through the "
+         "heights}.",   # L-R10, L-R12
     143: "{builder} {telling?made a road over|widened the way over|paved the way over} the pass between "
-         "{region}{capped?, high among the peaks|}.",
+         "{region:all}{capped?, high among the peaks|}.",
     144: "{motive?|alone on its shores, |for its trade across the water, |looking to the sea, }{civilization} "
          "{telling?built|raised|founded} {site} at {settlement}.",
     145: "{telling?ships|sailors|a fleet} of {civilization} sailed from {site} to {@region}{peopled?, and met |, and "
@@ -127,7 +137,7 @@ GATE_CLAUSE = ("{gate?|, holding the gates of the hold|, and the delved gates st
                "and the delved gates were broken||}")
 PROMO_OPENER = "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }"
 # 11.2: (choice key, words) of each template; a choice of two words renders word 1 for value 1, word 2 otherwise
-STRUCTURE = {142: (("motive", 5), ("telling", 3), ("works", 4)), 143: (("telling", 3), ("capped", 2)),
+STRUCTURE = {142: (("opener", 11), ("works", 4)), 143: (("telling", 3), ("capped", 2)),
              144: (("motive", 4), ("telling", 3)), 145: (("telling", 3), ("peopled", 2)),
              146: (("telling", 3), ("peopled", 2)), 147: (("telling", 3),), 148: (("way", 2), ("reason", 4))}
 
@@ -150,7 +160,7 @@ FIELDS = (
     ("rich_permille", 0, 1000, 150), ("rich_max_permille", 0, 1000, 300), ("coast_min_cells", 1, 100000000, 32),
     ("sail_cells", 1, 4096, 160), ("sea_cost", 1, 100, 3), ("harbour_permille", 0, 1000, 8),
     ("harbour_alone_permille", 0, 10000, 3000), ("harbour_trade_permille", 0, 10000, 2000),
-    ("harbour_kind_min", 1, 5, 2), ("harbours_max", 0, 8, 2), ("voyages_first", 0, 8, 2),
+    ("harbour_kind_min", 1, 5, 2), ("harbour_min_years", 0, 100000, 100), ("harbours_max", 0, 8, 2), ("voyages_first", 0, 8, 2),
     ("voyage_permille", 0, 1000, 20), ("landing_defense", 0, 10000, 600), ("gate_floor_permille", 0, 500, 200),
 )
 FIELD_NAMES = tuple(f[0] for f in FIELDS) + ("harbour_forms",)
@@ -323,6 +333,14 @@ def voyage_p(t, sea_pm, L=None):
 
 def telling(a, Y, n=3):
     return (a + Y) % n
+
+
+def road_opener(motive, tell, hewn):
+    """L-R12: the 142's `opener` from its motive, its telling and whether the builder's race delves (hewn: the race's
+    gate_defense_permille > 0). Motive 1: telling (hewn: 3 + telling mod 2); motive m of 2 to 4: 2m + 1 (+1 hewn)."""
+    if motive == 1:
+        return 3 + tell % 2 if hewn else tell
+    return 2 * motive + 1 + (1 if hewn else 0)
 
 
 # ---------------------------------------------------------------------------
@@ -648,28 +666,30 @@ def reach_within(adj, presence, h):
 # ---------------------------------------------------------------------------
 
 def summary_pins(evs):
-    """11.2 P_R: evs [(id, key, civ, capped)]; every 146 ascending; then each realm's first 145 ascending; then every
-    143 with capped 1 ascending; each while |P_R| < 6."""
+    """11.2 P_R as amended by L-R13. evs [(id, key, civ, cuts)], civ the builder of a 142 (the civilization or builder
+    otherwise), cuts the 142's `cuts` (0 for other kinds). Part 1: every 146, 147, 143 and 142 with cuts > 0 in
+    ascending id while fewer than SUMMARY_ROADS_PINNED are taken; part 2: in ascending id each realm's earliest 142 (a
+    builder's later 142 is never a candidate), skipped when taken in part 1, while fewer than
+    SUMMARY_FIRST_ROADS_PINNED are added by part 2."""
     out = []
-
-    def add(e):
-        if len(out) < SUMMARY_ROADS_PINNED and e not in out:
-            out.append(e)
     evs = sorted(evs)
-    for e, k, _c, _p in evs:
-        if k == "landfall":
-            add(e)
+    for e, k, _c, cuts in evs:
+        if len(out) >= SUMMARY_ROADS_PINNED:
+            break
+        if k in ("landfall", "sea_route_opened", "pass_improved") or (k == "road_built" and (cuts or 0) > 0):
+            out.append(e)
     seen = set()
-    firsts = []
-    for e, k, c, _p in evs:
-        if k == "voyage" and c not in seen:
-            seen.add(c)
-            firsts.append(e)
-    for e in sorted(firsts):
-        add(e)
-    for e, k, _c, p in evs:
-        if k == "pass_improved" and p == 1:
-            add(e)
+    added = 0
+    for e, k, c, _cuts in evs:
+        if k != "road_built" or c in seen:
+            continue
+        seen.add(c)
+        if e in out:
+            continue
+        if added >= SUMMARY_FIRST_ROADS_PINNED:
+            break
+        out.append(e)
+        added += 1
     return out
 
 
@@ -994,10 +1014,14 @@ def vectors():
         for h in (0, 1, 2, 3, 5):
             v["reach"].append("%s %d -> %s" % (_j(pres), h, _j(sorted(reach_within(adj, pres, h)))))
     v["pins"] = []
-    keys = ("road_built", "pass_improved", "voyage", "landfall", "harbour_built", "pass_improved", "voyage")
-    for n in (0, 3, 7, 12, 30):
-        evs = [(e, keys[(e * 3 + n) % len(keys)], 1 + (e + n) % 3, (e + n) % 2) for e in range(1, n + 1)]
+    keys = ("road_built", "pass_improved", "voyage", "landfall", "harbour_built", "sea_route_opened", "road_built",
+            "road_abandoned")
+    for n in (0, 3, 7, 12, 30):   # L-R13: civ 1 + (e + n) mod 7, cuts (e + n) mod 3 (0 for kinds other than 142)
+        evs = [(e, keys[(e * 3 + n) % len(keys)], 1 + (e + n) % 7,
+                (e + n) % 3 if keys[(e * 3 + n) % len(keys)] == "road_built" else 0) for e in range(1, n + 1)]
         v["pins"].append("%d -> %s" % (n, _j(summary_pins(evs)) or "-"))
+    v["opener"] = ["%d %d %d -> %d" % (m, tl, h, road_opener(m, tl, h)) for m in (1, 2, 3, 4) for tl in (0, 1, 2)
+                   for h in (0, 1)]   # L-R12
     v["telling"] = ["%d %d -> %d %d" % (a, Y, telling(a, Y), telling(a, Y, 2)) for a in (0, 1, 7, 123) for Y in (0, 1, 2, 4999)]
     v["structure"] = ["%d %s %d" % (kid, key, choice_words(TEMPLATES[kid], key)) for kid in sorted(STRUCTURE)
                       for key, _n in STRUCTURE[kid]]
@@ -1086,6 +1110,13 @@ def _built_before(W, e):
         for u, v in zip(rs, rs[1:]):
             B.setdefault((min(u, v), max(u, v)), x)
     return B
+
+
+def _cat_has(W, kid, name):
+    """The catalogue (event_kind_value rows) lists value `name` on kind kid."""
+    if not hasattr(W, "_catv"):
+        W._catv = {(r[0], r[2]) for r in W.res.get("event_kind_value", []) if len(r) > 2}
+    return (kid, name) in W._catv
 
 
 def reader_problems(W, first=False):
@@ -1218,6 +1249,8 @@ def reader_problems(W, first=False):
                 ok = ok and not sea
             else:
                 lv = w.val(e, "landing")
+                if lv is None and _cat_has(W, W.kind_of(e), "landing"):
+                    lv = 0          # audit A2: a missing `landing` row reads 0 (value_omitted_when_zero)
                 if lv is not None:
                     ok = ok and (lv == 1) == sea
             if not ok:
@@ -1350,6 +1383,46 @@ def r10_ok(W, e):
 # ---------------------------------------------------------------------------
 # 16: the row invariants
 # ---------------------------------------------------------------------------
+
+def lr_violations(W, t, races=None):
+    """The fix round's rules in row form (round four): L-R12 the 142's `opener` (in 0 to 10; equal to road_opener of
+    its motive, telling and the builder race's gate when races is given), L-R14 every harbour's town at least
+    harbour_min_years old at the 144, L-R15 a trade_broken cites a road_abandoned only with reason 2, at most one, after
+    its trade_opened, touching the pair, with no later 148 touching the pair before the break."""
+    w = W.w
+    out = []
+    for e in w.of("road_built"):
+        ov = w.val(e, "opener")
+        if ov is None or not 0 <= ov <= 10:
+            out.append("L-R12: road_built e%d opener %s" % (e, ov))
+            continue
+        b = w.one(e, "builder")
+        if races is not None and b in w.civ:
+            hewn = races.get(w.civ[b][2], 0) > 0
+            want = road_opener(w.val(e, "motive"), w.val(e, "telling"), hewn)
+            if ov != want:
+                out.append("L-R12: road_built e%d opener %d, want %d" % (e, ov, want))
+    my = t.get("harbour_min_years", 0)
+    for e in w.of("harbour_built"):
+        st = w.stl.get(w.one(e, "settlement"))
+        if st is not None and w.year(e) - st[6] < my:
+            out.append("L-R14: harbour_built e%d on s%d founded %d" % (e, st[0], st[6]))
+    ends = w.of("road_abandoned")
+
+    def touches(x, pair):
+        return bool({w.one(x, "builder"), w.one(x, "partner")} & pair)
+    for e in w.of("trade_broken"):
+        pair = set(w.role(e, "partner_a") + w.role(e, "partner_b"))
+        cited = [x for x in W.causes(e) if w.key(x) == "road_abandoned"]
+        if not cited:
+            continue
+        opened = [x for x in W.causes(e) if w.key(x) == "trade_opened"]
+        c = cited[-1]
+        if w.val(e, "reason") != 2 or len(cited) > 1 or not touches(c, pair) or (opened and c < opened[0]) or \
+                any(c < x < e and touches(x, pair) for x in ends):
+            out.append("L-R15: trade_broken e%d cites road_abandoned e%d" % (e, c))
+    return out
+
 
 def violations(W, t, races=None):
     """16 items 1, 3, 4, 5, 7a (property form), 8 and I0's rows. t: the tuning; races: {race id: G} or None."""
@@ -1508,7 +1581,8 @@ def stats_of(res, roads=None):
            ("enriched_settlements_at_end", 0), ("landmasses_peopled_at_end", 0),
            ("road_events", sum(1 for e in ev if w.key(e) in ROAD_KEYS)),
            ("road_summary_pinned", len(summary_pins([(e, w.key(e), w.one(e, "civilization") or w.one(e, "builder"),
-                                                       val(e, "capped")) for e in ev if w.key(e) in ROAD_KEYS])))]
+                                                       (val(e, "cuts") or 0) if w.key(e) == "road_built" else 0)
+                                                      for e in ev if w.key(e) in ROAD_KEYS])))]
     del race_ids
     # Reading T-R3 (the engineer's I-10): a route open at E works at E when its two realms trade at E (an open `trade`
     # row); enriched settlements are the end towns of those routes; a landmass is peopled at E when a living realm
@@ -1586,7 +1660,7 @@ def check_world(path, tname="shipped", data=None):
         _t, rf = data_tuning(data)
         keys = {r[1]: r[0] for r in res.get("race", [])}
         races = {keys[k]: v["gate_defense_permille"] for k, v in rf.items() if k in keys}
-    probs = reader_problems(W) + violations(W, t, races)
+    probs = reader_problems(W) + violations(W, t, races) + lr_violations(W, t, races)
     for p in probs:
         print("PROBLEM " + p)
     print("check-world %s: %d problems; road events %d, roads %d, sea routes %d, harbours %d" % (
@@ -1624,7 +1698,8 @@ def golden_text(inputs=None):
                    ("kind_count", KIND_COUNT), ("site_harbour", SITE_HARBOUR), ("glyph_harbour", GLYPH_HARBOUR),
                    ("group_roads", GROUP_ROADS), ("all_groups", ALL_GROUPS), ("next_site_kind", NEXT["site_kind"]),
                    ("next_glyph", NEXT["glyph"]), ("next_group", NEXT["group"]),
-                   ("SUMMARY_ROADS_PINNED", SUMMARY_ROADS_PINNED), ("SUMMARY_ROADS_MAX", SUMMARY_ROADS_MAX),
+                   ("SUMMARY_ROADS_PINNED", SUMMARY_ROADS_PINNED),
+                   ("SUMMARY_FIRST_ROADS_PINNED", SUMMARY_FIRST_ROADS_PINNED), ("SUMMARY_ROADS_MAX", SUMMARY_ROADS_MAX),
                    ("SUMMARY_LINES_MAX", SUMMARY_LINES_MAX), ("ROAD_EVENTS_MAX", ROAD_EVENTS_MAX),
                    ("EMPTY_WORLD_PAGES", EMPTY_WORLD_PAGES), ("gate_floor_permille", GATE_FLOOR_FIXED)):
         out.append("constant %s %s" % (k, val))
@@ -1743,7 +1818,7 @@ def _hand_world():
     add(11, 20, 143, 2, 0, ((1, CIV, 1), (2, REGION, 2), (2, REGION, 3)), ((1, 1), (2, 1), (3, 0)), (10,))
     add(12, 20, 142, 1, 1, ((1, CIV, 1), (2, CIV, 2), (3, SETTLEMENT, 1), (4, SETTLEMENT, 2), (5, REGION, 1),
                            (5, REGION, 2), (5, REGION, 3), (5, REGION, 4)),
-        ((1, 1), (2, 3), (3, 1), (4, 1), (5, 0), (6, 2), (7, 0)), (10, 11))
+        ((1, 1), (2, 3), (3, 1), (4, 1), (5, 0), (6, 2), (7, 0), (8, 0)), (10, 11))
     add(13, 30, 8, 1, 1, ((1, SETTLEMENT, 1),), (), (12,))
     add(14, 40, 144, 1, 1, ((1, CIV, 1), (2, SETTLEMENT, 1), (3, SITE, 100)), ((1, 3), (2, 0)), (1,))
     add(15, 40, 145, 9, 0, ((1, CIV, 1), (2, SITE, 100), (3, SETTLEMENT, 1), (4, CIV, 3)),
@@ -1758,7 +1833,7 @@ def _hand_world():
     # a road through the cut 6-7 to b2 (region 8), then a gate battle there forced by c1: gate 3 + (8 + 90) mod 2 = 3
     add(22, 85, 142, 4, 2, ((1, CIV, 2), (3, SETTLEMENT, 2), (4, SETTLEMENT, 6), (5, REGION, 4), (5, REGION, 5),
                            (5, REGION, 6), (5, REGION, 7), (5, REGION, 8)),
-        ((1, 3), (2, 4), (3, 0), (4, 0), (5, 1), (6, 3), (7, 1)), (2,))
+        ((1, 3), (2, 4), (3, 0), (4, 0), (5, 1), (6, 3), (7, 1), (8, 8)), (2,))
     add(23, 90, 22, 8, 0, ((1, CIV, 1), (2, CIV, 2)), ((1, 10), (2, 5), (3, 0), (4, 0), (5, 3)), (22,))
     add(24, 400, 148, 4, 2, ((1, CIV, 2), (3, SETTLEMENT, 2), (4, SETTLEMENT, 6)), ((1, 3), (2, 1), (3, 315), (4, 0)),
         (22,))
@@ -1851,8 +1926,18 @@ def selfcheck():
     eq("8 order", [ending_reason(1, 1, 1, 1), ending_reason(0, 1, 1, 1), ending_reason(0, 0, 1, 1),
                    ending_reason(0, 0, 0, 1)], [2, 0, 1, 3])
     eq("9.2", (enrich(3, 150, 300), enriched_share(1000, 300)), (300, 1300))
-    eq("11.2 pins", summary_pins([(5, "landfall", 1, 0), (2, "voyage", 1, 0), (3, "voyage", 1, 0), (4, "voyage", 2, 0),
-                                  (1, "pass_improved", 1, 1), (6, "pass_improved", 2, 0)]), [5, 2, 4, 1])
+    # L-R13: part 1 (146, 147, 143, 142 with cuts) by id, then each builder's first 142 not yet taken
+    eq("11.2 pins", summary_pins([(5, "landfall", 1, 0), (2, "voyage", 1, 0), (3, "road_built", 1, 0),
+                                  (4, "road_built", 2, 1), (1, "pass_improved", 1, 0), (6, "road_built", 2, 0),
+                                  (7, "sea_route_opened", 3, 0), (8, "road_built", 1, 2)]), [1, 4, 5, 7, 8, 3])
+    eq("L-R13 cap 1", len(summary_pins([(i, "landfall", 1, 0) for i in range(1, 20)])), 8)
+    eq("L-R13 cap 2", summary_pins([(i, "road_built", i, 0) for i in range(1, 20)]), [1, 2, 3, 4])
+    eq("L-R13 12", len(summary_pins([(i, "landfall", 1, 0) for i in range(1, 10)] +
+                                    [(i, "road_built", i, 0) for i in range(10, 20)])), 12)
+    eq("L-R13 later 142", summary_pins([(1, "road_built", 1, 1), (2, "road_built", 1, 0)]), [1])
+    eq("L-R12 opener", [road_opener(m, tl, h) for m, tl, h in ((1, 0, 0), (1, 2, 0), (1, 0, 1), (1, 2, 1), (1, 1, 1),
+                                                               (2, 0, 0), (2, 1, 1), (3, 2, 0), (3, 0, 1), (4, 0, 0),
+                                                               (4, 1, 1))], [0, 2, 3, 3, 4, 5, 6, 7, 8, 9, 10])
     eq("11.2 structure", [choice_words(TEMPLATES[k], key) == n for k in STRUCTURE for key, n in STRUCTURE[k]],
        [True] * sum(len(x) for x in STRUCTURE.values()))
     eq("11.2 gate words", choice_words(GATE_CLAUSE, "gate"), 7)
@@ -1910,6 +1995,13 @@ def selfcheck():
     eq("7a defender race", violations(World(_res(_hand_world())), defaults(), {1: 350, 2: 0, 3: 0}),
        ["16.7a: battle e23 gate 3, defender c2 of a race with no gate"])
     eq("I0", violations(World(_res(_hand_world())), tuning_named("zero"), None)[0], "I0: rows with the roads off")
+    # round four: L-R12 and L-R14 on the hand world (harbours at 40 and 60 years; openers 0 and 8)
+    eq("L-R hand world", lr_violations(World(_res(_hand_world())), dict(defaults(), harbour_min_years=40),
+                                       {1: 0, 2: 350, 3: 0}), [])
+    eq("L-R14 41", lr_violations(World(_res(_hand_world())), dict(defaults(), harbour_min_years=41), None),
+       ["L-R14: harbour_built e14 on s1 founded 0"])
+    eq("L-R12 no gate", lr_violations(World(_res(_hand_world())), dict(defaults(), harbour_min_years=0),
+                                      {1: 0, 2: 0, 3: 0}), ["L-R12: road_built e22 opener 8, want 7"])
     # golden and fixtures are current
     eq("fixtures", write_fixtures(check=True), 0)
     if os.path.exists(GOLDEN):

@@ -58,17 +58,20 @@ full promotions_by_trade = 1
 full enriched_settlements_at_end = 3
 full landmasses_peopled_at_end = 3
 full road_events = 17
-full road_summary_pinned = 3
-pinned 2071
-pinned 2068
+full road_summary_pinned = 6
 pinned 2058
-contains full The Slatch Horde made a road over the pass between the Forsaken Downs, high among the peaks.
-contains full For the trade between them, the Slatch Horde laid a road from Zig-Sleet Pit to Reamcarstead, with the Kingdom of Edod,, over the pass.
-contains full Seeking trade beyond the heights, the Shuugh Horde raised a road from Gridreeg to Reamcarstead, with the Kingdom of Edod,, cutting a way through the heights.
+pinned 2060
+pinned 2062
+pinned 2071
+pinned 2072
+pinned 2059
+contains full The Slatch Horde made a road over the pass between the Forsaken Downs and Synthetic bh, high among the peaks.
+contains full As goods began to pass between them, the Slatch Horde, with the Kingdom of Edod, laid a road from Zig-Sleet Pit to Reamcarstead, over the pass.
+contains full Seeking trade beyond the heights, the Shuugh Horde, with the Kingdom of Edod, built a road from Gridreeg to Reamcarstead, cutting a way through the heights.
 contains full To bind its realm together, the Slatch Horde built a road from Gnaz-Kax Pit to Zig-Sleet Pit, bridging the rivers on its way.
-contains full The Slatch Horde widened the way over the pass between Synthetic f.
+contains full The Slatch Horde widened the way over the pass between Synthetic f and Synthetic be.
 contains full To master the pass, the Slatch Horde raised a road from Beesnox to Zig-Sleet Pit, over the pass.
-contains full For the trade between them, the Slatch Horde built a road from Gnaz-Kax Pit to Reamcarstead, with the Kingdom of Edod,.
+contains full For the trade between them, the Slatch Horde, with the Kingdom of Edod, built a road from Gnaz-Kax Pit to Reamcarstead.
 contains full Alone on its shores, the Shuugh Horde raised Gridreeg Haven at Gridreeg.
 contains full For its trade across the water, the Kingdom of Edod founded Reamcarstead Harbour at Reamcarstead.
 contains full Looking to the sea, the Slatch Horde built the Quays of Zig-Sleet Pit at Zig-Sleet Pit.

@@ -309,21 +309,21 @@ stat corruptions_beyond_deed 57
 stat deed_wars_fought 5
 stat deed_claims_pursued 10
 case artifacts-small-8-512 8 512 artifacts-small
-table event_deed 5634154b8053d60de381ffeffbc46bb2ffa1ad1be01fcc63865e744ccabca0aa
-table event_value_deed 40977f7c4ed1f2440e98c29b95be4ae113516f33ffaf24ffa09fe3cdc8ca17ff
-table event_cause_deed 568f0a0fdb1dfc7e67b85c26147b7e524b5b32aca90a9df9571328ed558032f6
-stat dark_deeds 189
-stat deeds_war 4
+table event_deed d974cf9095d4388f26abf2d1f75c8db988a558ca5f1d3661d9741683c6cffadb
+table event_value_deed 82eb3ddec880c997b7b726d7b36f2d041efb39681ac5e528ed7a63e543a24f9c
+table event_cause_deed 281b95d9c01d19680ef6acc1a733b91d6576d721ba3d4190dda8c1ab294f94a3
+stat dark_deeds 376
+stat deeds_war 5
 stat deeds_claim 8
-stat deeds_betray 6
-stat deeds_expel 2
-stat deeds_suppress 12
-stat deeds_exile 8
-stat deeds_tyranny 149
-stat corruptions_aftermath 195
-stat corruptions_beyond_deed 27
-stat deed_wars_fought 3
-stat deed_claims_pursued 3
+stat deeds_betray 11
+stat deeds_expel 0
+stat deeds_suppress 25
+stat deeds_exile 10
+stat deeds_tyranny 317
+stat corruptions_aftermath 381
+stat corruptions_beyond_deed 36
+stat deed_wars_fought 5
+stat deed_claims_pursued 2
 case artifacts-small-9-512 9 512 artifacts-small
 table event_deed 685e8ef1599dd19985d822f25add581fe3d55d6311532cbf3a5501c245e1d893
 table event_value_deed 2be0b13778f882d22962cbd381c2555a7e29b358a8cf2ba00d58542791dad9ee

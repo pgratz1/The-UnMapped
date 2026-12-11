@@ -54,7 +54,7 @@ table battles 4 050f04a4b8e8381a288035a1e2b0b8944776dffe9215c661da8ea91f2f3a1459
 table battle_orders 4 314e64054285dc39d1f4168f04b97de951fbc322f7e1b242f6329d55cd024dc1
 table fought_years 2 fab880d48f36d6c59be0ad729cfa4909973449a09a8dda6e3018e1ac16855578
 betrayals 0 0
-table history 2d4160551760f68ae5906d1c32d7f5e6ab2b75f0be7babd20487d1e11a8f149e
+table history c279fb7d18445074a70205d9e93b5f7b9ca7e26e25a8ee1dff884d064010dd75
 stat orders_founded 4
 stat orders_by_charge 2/0/0/0/1/1
 stat orders_by_fit 3/1/0
@@ -86,7 +86,7 @@ table battles 22 65698bfe0868eaa511e602b47a5ab87e6ec850c9b41222f4be04ee73573add0
 table battle_orders 22 cba627e02c497d7b35672c66b7d1d817d7f0d3c19da79eac50398391f5d41848
 table fought_years 15 f489b05506c44a324a335846b54862346a954fff76ea571a3e1b6b428a765a26
 betrayals 1 4
-table history 6f24277d211ae162a6662098bc50def27ddb2ceb81214a58da271b6abba3a748
+table history a50e75923d726dc747fd2b7c8d881b06bc8147755337546e6bc73d8ffa72c1d2
 stat orders_founded 10
 stat orders_by_charge 8/0/1/0/0/1
 stat orders_by_fit 9/0/1
@@ -118,7 +118,7 @@ table battles 5 9ac0b9e914db065e3d9b9969c4369f4b4ad8df987562bbdb261ba64b91333a3a
 table battle_orders 5 55352d618186463f2b6172ec7e53d80b35cc6cc069785825ad0763a4e258d1f6
 table fought_years 2 29e782c59471b4b7ce2c0f751e8c938a0ddef4129cd2fd6768c43e7122010b33
 betrayals 0 0
-table history eb05eb44ffc9fc4b064bf8333a4f8eaf0536f737548f64beb3eb5c92d5c81c9f
+table history d81a1cf13beb0050b5aeab193243192c0e7b56be7b35f115a33a37d554080cf7
 stat orders_founded 3
 stat orders_by_charge 3/0/0/0/0/0
 stat orders_by_fit 3/0/0
@@ -150,7 +150,7 @@ table battles 54 24d554e5b2b616d98c8beec8f2ae537d09f06e40b3040e8857f863cac2fa057
 table battle_orders 54 ed2f433b6cdd59a62f43a7a4812c0fb2bad778503278bc219879c34ffe9701be
 table fought_years 27 7ed66e48a1e320c0c5cd5df25aa1bed6d2d8d6054dbf642692501ded39587e76
 betrayals 1 4
-table history 6b8de7ef3ca74316983701ffd14dcc9a74180b70907dcfc083ecef62197a7996
+table history 938a86cf25a7246b339cc91964663d62c06ecdaf00330d6eea1a2f41c07b15d6
 stat orders_founded 4
 stat orders_by_charge 3/0/0/0/1/0
 stat orders_by_fit 3/0/1
@@ -182,7 +182,7 @@ table battles 93 c87d197034e636b65474e413a2fad0b6525c1baadf0226c30ab360451981830
 table battle_orders 93 ccf6b54cc4dbf08c7c659f0ac2509bab4ad9a4fa6a5e8c11369fbc389c30e27f
 table fought_years 40 b0df32a6ee8106092db1aa915e72cb309bd8fb34cf6dc6749a69393eb4dba911
 betrayals 1 9
-table history 1f2842f81d596c6e1ac0223e8e50470cf56cf48e028951ad3c817bf25544b4cb
+table history 79e430569725987a88e93328ed2e43b473893a071f008d20940bceaaa6627736
 stat orders_founded 10
 stat orders_by_charge 10/0/0/0/0/0
 stat orders_by_fit 10/0/0
@@ -214,7 +214,7 @@ table battles 9 757c5566a0a13caa33d06355064d762b535a56b2a070c6a29614025d1f792be4
 table battle_orders 9 6a4a3b207dff468d577aeac7605947f257b6635ccaa564d8151fbd7a47c83490
 table fought_years 8 bf98822e89ad718a3e584093a0f7a3a0e37815f8ef992a8b4559e1f6103611c0
 betrayals 0 0
-table history 40346a6ddcadbc584cb5a89ed1b9d2305693bd39ecaf236f547bf96fa112e055
+table history dd2cbb52a68dc9eca54ad437dec5c6d57c90ab45d5c551788b43d7766e866f1d
 stat orders_founded 7
 stat orders_by_charge 4/0/1/1/0/1
 stat orders_by_fit 6/1/0
@@ -246,7 +246,7 @@ table battles 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table battle_orders 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 table fought_years 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
 betrayals 0 2
-table history 9a86917c8bd697ed254938ea73babec3591699014f8f28e8ccae4919d6d6e13e
+table history 1c1d89cba4352fc8f1e6f8b19268b8b20dd8dc6bf91bf5c94309651f6ad4a75c
 stat orders_founded 0
 stat orders_by_charge 0/0/0/0/0/0
 stat orders_by_fit 0/0/0
@@ -278,7 +278,7 @@ table battles 8 658806f5e632a5ec9e6f5960118fb0b809842cd43821bfe05541d0212045b128
 table battle_orders 8 9e40a0d3c3c7af936e7f2095630bde3d0829117d13586db0044b2953d26f1872
 table fought_years 1 8b771209ee0cb97880cbf72b5d69e5f892cac8aa06e776f4fc4000130f86f9ad
 betrayals 0 0
-table history adc7b64483a8204d81ae4b7a8fbb170ea77e7270fd98c8af658c3138c23f4256
+table history 65ea3de3f333ad72ba95a15c489565d7f285e05a76dc2f5341deb93f65eb1e6e
 stat orders_founded 3
 stat orders_by_charge 1/0/0/0/0/2
 stat orders_by_fit 1/2/0
@@ -310,7 +310,7 @@ table battles 35 85afc517c0bd1616ca2d8794274c15da45cfb60e1df3915df6bd19962babc94
 table battle_orders 35 3ec950df78775335b4a01178c8f8f6421e2023f592fa9d726b9790725f009dbb
 table fought_years 10 179d72bad46c0aefa5e4b63d3a3ae333eeb8b4f2b0f400372ab76d29fbde4844
 betrayals 1 15
-table history cdef0ccc7bae7b6977cc82540db321bafaabeec2f45b2aeb50d5b1ba247b3fe8
+table history c78c3c044e8de52a9e14c5a4cdbffc8e2e436929c0cc2b42b9b15a9b7c1a463a
 stat orders_founded 3
 stat orders_by_charge 2/0/0/0/1/0
 stat orders_by_fit 3/0/0

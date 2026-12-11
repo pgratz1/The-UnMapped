@@ -1093,35 +1093,35 @@ hist-races-elf-orc-1024 stat ruins_oldest_year 5768
 hist-races-elf-orc-1024 stat peoples_met_by_word 0
 hist-races-elf-orc-1024 stat dispositions_warmed 0
 case hist-dense-1024 11 1024 6000 all --history-detail dense --civs-per-race auto --event-intensity normal
-hist-dense-1024 table race_relation 88b58edefb78debd53edf44430a9bfd8ca1b2b19bbf516633c952fa49c3b5cf2
-hist-dense-1024 table settlement_race 1f2f56fa8d25d8287f67b6976e07dbd3e79abf69a857ef93586c376803272226
-hist-dense-1024 events_settlement_fled 7
+hist-dense-1024 table race_relation 58bcb7a00b0394292836dbdb4c860775bb573992afe166f18c73be22544047c0
+hist-dense-1024 table settlement_race ececcf8f15496e01bc574326a506c4b7e6cdcbecbbfea265e349f1b4ed10d5ba
+hist-dense-1024 events_settlement_fled 5
 hist-dense-1024 events_peoples_met 15
-hist-dense-1024 events_disposition_turned 7
+hist-dense-1024 events_disposition_turned 5
 hist-dense-1024 events_refugees_arrived 4
-hist-dense-1024 events_settlement_mixed 16
+hist-dense-1024 events_settlement_mixed 17
 hist-dense-1024 events_standing_changed 0
 hist-dense-1024 events_people_expelled 0
 hist-dense-1024 stat race_relations 79
-hist-dense-1024 stat settlement_races 168
+hist-dense-1024 stat settlement_races 178
 hist-dense-1024 stat race_pairs 15
 hist-dense-1024 stat race_pairs_met 15
-hist-dense-1024 stat dispositions_turned 7
+hist-dense-1024 stat dispositions_turned 5
 hist-dense-1024 stat pairs_hatred 4
 hist-dense-1024 stat pairs_friendship 7
 hist-dense-1024 stat refugees_arrived 4
-hist-dense-1024 stat refugees_people 2300
+hist-dense-1024 stat refugees_people 5402
 hist-dense-1024 stat people_expelled 0
 hist-dense-1024 stat expelled_people 0
-hist-dense-1024 stat settlements_mixed 11
-hist-dense-1024 stat settlements_mixed_ever 14
-hist-dense-1024 stat settlements_fled 7
-hist-dense-1024 stat abandoned_without_destination 2
-hist-dense-1024 stat abandonment_lost 833
+hist-dense-1024 stat settlements_mixed 15
+hist-dense-1024 stat settlements_mixed_ever 17
+hist-dense-1024 stat settlements_fled 5
+hist-dense-1024 stat abandoned_without_destination 0
+hist-dense-1024 stat abandonment_lost 1044
 hist-dense-1024 stat monster_stories 3
 hist-dense-1024 stat ruins_oldest_year 2098
 hist-dense-1024 stat peoples_met_by_word 0
-hist-dense-1024 stat dispositions_warmed 6
+hist-dense-1024 stat dispositions_warmed 5
 case hist-conflict-42-1024 42 1024 6000 all --history-detail normal --civs-per-race auto --event-intensity normal
 hist-conflict-42-1024 table race_relation 445b34c373ef20ee121f20a058c250e00cbd932bab0aa4e1858abb44e69e3d04
 hist-conflict-42-1024 table settlement_race 7ff59aaf24bc6abdd6f0c7498e56770b93d63669051224f3e3acd1ed2d075d02

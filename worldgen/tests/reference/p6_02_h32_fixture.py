@@ -81,6 +81,12 @@ class Era32:
     def ev(self, i):
         return next(q for q in self.d["event"] if q["id"] == i)
 
+    def hewn(self, c):
+        """L-R12: the builder's race has gate_defense_permille > 0 in the shipped data (round four)."""
+        race = next(r[2] for r in self.t["civilization"] if r[0] == c)
+        key = next(r[1] for r in self.t["race"] if r[0] == race)
+        return rr.data_tuning(os.path.join(rr.REPO, "game", "data"))[1].get(key, {}).get("gate_defense_permille", 0) > 0
+
     def town(self, u):
         s = self.stl[u]
         return s[4], s[2], s[3]
@@ -95,8 +101,9 @@ class Era32:
         works = rr.works_of(cuts, len(passes), bridges)
         ps = [("builder", b)] + ([("partner", p)] if p else []) + [("from", fr), ("to", to)] + \
             [("region", r) for r in path]
-        e = self.b.add("road_built", Y, ps, (motive, len(path) - 1, bridges, len(passes), cuts, works,
-                                             rr.telling(len(self.d["event"]) + 1, Y)), tuple(causes) + tuple(imp),
+        tl = rr.telling(len(self.d["event"]) + 1, Y)
+        e = self.b.add("road_built", Y, ps, (motive, len(path) - 1, bridges, len(passes), cuts, works, tl,
+                                             rr.road_opener(motive, tl, self.hewn(b))), tuple(causes) + tuple(imp),
                        region=self.stl[fr][4], settlement=fr)
         for q in imp:   # a 143 cites the trade or founding its road cites (it is built for that road)
             self.ev(q)["causes"] = sorted(set(causes)) if causes else []

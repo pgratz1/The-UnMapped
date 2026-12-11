@@ -213,8 +213,9 @@ def pins(w):
     R = rows(w)
     ww = R.w
     keys = set(rr.ROAD_KEYS)
-    evs = [(e, ww.key(e), ww.one(e, "civilization"), ww.val(e, "capped") or 0) for e in sorted(ww.ev)
-           if ww.key(e) in keys]
+    # L-R13: (id, key, builder or civilization, cuts of a 142)
+    evs = [(e, ww.key(e), ww.one(e, "civilization") or ww.one(e, "builder"),
+            (ww.val(e, "cuts") or 0) if ww.key(e) == "road_built" else 0) for e in sorted(ww.ev) if ww.key(e) in keys]
     return rr.summary_pins(evs)
 
 
