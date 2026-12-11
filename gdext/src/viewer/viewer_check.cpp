@@ -6272,7 +6272,7 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
 // <realm>), since <year>' in that year, and its sentence links the harbour
 // and the town. R2 (--expect-pass-improved): the first pass_improved
 // (143): its sentence links both regions. M25: at E a harbour's entry
-// (glyph 'harbour', its fill, offset (0, 0)) after every mine entry and
+// (glyph 'harbour', its fill, offset (0, +7)) after every mine entry and
 // before every standing settlement, its glyph's pixels against
 // markers-<E>.png, and the Harbours box (removes the entries and the key
 // row, follows Sites, all come back). B22: the browser lists the group
@@ -6653,7 +6653,7 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         } else {
             const godot::Dictionary m = markers[harbour];
             const int64_t fill = rgb_word(worldgen::inspect::MARKER_HARBOUR);
-            const bool entry = int64_t(m["fill"]) == fill && int64_t(m["offset_x"]) == 0 && int64_t(m["offset_y"]) == 0 &&
+            const bool entry = int64_t(m["fill"]) == fill && int64_t(m["offset_x"]) == 0 && int64_t(m["offset_y"]) == 7 &&
                                int64_t(m.get("site_kind", int64_t{0})) == 10;
             const bool order = harbour > last_mine && (first_standing < 0 || harbour < first_standing);
             godot::String pixels = "not compared (no reference image)";
@@ -6694,7 +6694,7 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             }
             check.expect(entry && order && layers && (pixels == "equal" || pixels.begins_with("not compared")),
                          "M25 harbour si" + num(int64_t(m["id"])) + " in " + num(end) +
-                             ": glyph 'harbour', its fill, offset (0, 0), listed after the mines (entry " + num(harbour) +
+                             ": glyph 'harbour', its fill, offset (0, +7), listed after the mines (entry " + num(harbour) +
                              ", last mine " + num(last_mine) + ") and before the standing settlements (" +
                              num(first_standing) + "), drawn in layer " + num(LayerMapView::draw_layer("harbour")) +
                              ", pixels against markers-" + num(end) + ".png: " + pixels +
