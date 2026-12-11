@@ -518,6 +518,12 @@ struct BranchProfile;
 inline constexpr float BRANCH_TOUCH_M = 0.12f;
 inline constexpr int BRANCH_QUICK_DIRS = 8;
 [[nodiscard]] float branch_burial(const GroundField& field, const float* f, float y, const BranchProfile& profile, bool quick = true) noexcept;
+// V3D-13 r19: how far the highest stem foot point (stem_feet, model space) of
+// an instance standing at Y = y stands above ground_drawn at its own place
+// (m; at most 0 when every stem is at or under the ground; -inf with no
+// points). A tree is placed when the result is at most STEM_FLOAT_M.
+inline constexpr float STEM_FLOAT_M = 0.05f;
+[[nodiscard]] float stem_float(const GroundField& field, const float* f, float y, std::span<const std::array<float, 3>> stems) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.

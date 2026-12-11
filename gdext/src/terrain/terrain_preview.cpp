@@ -1810,7 +1810,10 @@ void TerrainPreview::add_vegetation() {
         godot::UtilityFunctions::print(godot::String("branch check: ") + (models_.branch_check ? "on" : "off") + ", " +
                                        godot::String::num_int64(static_cast<int64_t>(branch_counts_.trees)) + " trees, " +
                                        godot::String::num_int64(static_cast<int64_t>(branch_counts_.changed)) + " drawn with another model, " +
-                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.dropped)) + " dropped (low branches under the ground)");
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.dropped)) + " dropped (low branches under the ground, stems above it); " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.floating)) + " with a stem's foot more than " +
+                                       godot::String::num(terrain::STEM_FLOAT_M, 2) + " m above the ground (highest " +
+                                       godot::String::num(static_cast<double>(branch_counts_.worst_float), 2) + " m)");
         instancer->call("update_mmis", -1, godot::Vector2i(0, 0), true);
         timings_.transfer = now_usec() - t0;
         return;

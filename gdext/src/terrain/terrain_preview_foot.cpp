@@ -93,11 +93,14 @@ FootStats TerrainPreview::foot_stats(float cx, float cz, float radius) const {
         if (!p.drawn) {
             continue;
         }
-        const VariantModel* vm = models_.variant(p.slot, p.variant);
+        terrain::instance_floats(c.instance, p.slot, 0, 1.0f, f);
+        // V3D-13 r19: the model as drawn (clear_branches: another variant, or
+        // none, where a low branch or a stem's foot would not stand), settled.
+        int outcome = 0;
+        const VariantModel* vm = models_.clear_branches(veg_inputs_, scene_.caps, c.instance, p.slot, p.variant, f, outcome);
         if (vm == nullptr || vm->foot[0].empty()) {
             continue;
         }
-        terrain::instance_floats(c.instance, p.slot, 0, 1.0f, f);
         f[7] = terrain::settle_foot(field, f, vm->foot[0], vm->foot[1], vm->foot_radius, c.instance.drawn, vm->ring, vm->lift);
         const float drawn = terrain::ground_drawn(field, X, Z);
         const float y_old = terrain::ground_height(field, X, Z);

@@ -731,6 +731,116 @@ BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std
     return out;
 }
 
+std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, int* stems) {
+    std::vector<P3> out;
+    if (stems != nullptr) {
+        *stems = 0;
+    }
+    const std::size_t n = vertices.size();
+    if (n == 0) {
+        return out;
+    }
+    // Weld by position (1 mm), in a fixed order: sort the vertex ids by
+    // their quantised position, equal runs share one representative.
+    const auto q = [&](std::size_t i, std::size_t a) { return static_cast<std::int64_t>(std::llround(static_cast<double>(vertices[i][a]) * 1000.0)); };
+    std::vector<std::size_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        order[i] = i;
+    }
+    const auto key_less = [&](std::size_t a, std::size_t b) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            if (q(a, c) != q(b, c)) {
+                return q(a, c) < q(b, c);
+            }
+        }
+        return a < b;
+    };
+    std::sort(order.begin(), order.end(), key_less);
+    std::vector<std::size_t> parent(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        parent[i] = i;
+    }
+    const auto find = [&parent](std::size_t x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    };
+    const auto join = [&](std::size_t a, std::size_t b) {
+        a = find(a);
+        b = find(b);
+        if (a != b) {
+            parent[std::max(a, b)] = std::min(a, b);
+        }
+    };
+    for (std::size_t k = 1; k < n; ++k) {
+        const std::size_t a = order[k - 1], b = order[k];
+        if (q(a, 0) == q(b, 0) && q(a, 1) == q(b, 1) && q(a, 2) == q(b, 2)) {
+            join(a, b);
+        }
+    }
+    const std::size_t count = indices.empty() ? n : indices.size();
+    for (std::size_t t = 0; t + 3 <= count; t += 3) {
+        std::size_t v[3];
+        bool ok = true;
+        for (std::size_t e = 0; e < 3; ++e) {
+            const std::size_t k = indices.empty() ? t + e : static_cast<std::size_t>(indices[t + e]);
+            ok = ok && k < n;
+            v[e] = k;
+        }
+        if (ok) {
+            join(v[0], v[1]);
+            join(v[1], v[2]);
+        }
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : vertices) {
+        lo = std::min(lo, p[1]);
+    }
+    // Each piece's lowest point; the stems' points, piece by piece (pieces in
+    // the order of their representative, the least vertex id).
+    std::vector<float> piece_lo(n, std::numeric_limits<float>::max());
+    for (std::size_t i = 0; i < n; ++i) {
+        float& l = piece_lo[find(i)];
+        l = std::min(l, vertices[i][1]);
+    }
+    for (std::size_t r = 0; r < n; ++r) {
+        if (find(r) != r || piece_lo[r] > lo + STEM_BASE_M) {
+            continue;
+        }
+        if (stems != nullptr) {
+            ++*stems;
+        }
+        // model_foot about the stem's own axis (the centre of its lowest band),
+        // so a stem away from the origin keeps every direction of its cut.
+        std::vector<P3> pts;
+        double cx = 0.0, cz = 0.0;
+        int band = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (find(i) == r) {
+                pts.push_back(vertices[i]);
+                if (vertices[i][1] <= piece_lo[r] + FOOT_BAND_M) {
+                    cx += static_cast<double>(vertices[i][0]);
+                    cz += static_cast<double>(vertices[i][2]);
+                    ++band;
+                }
+            }
+        }
+        const auto ox = static_cast<float>(cx / std::max(band, 1)), oz = static_cast<float>(cz / std::max(band, 1));
+        for (P3& p : pts) {
+            p[0] -= ox;
+            p[2] -= oz;
+        }
+        for (P3 p : model_foot(pts)) {
+            p[0] += ox;
+            p[2] += oz;
+            out.push_back(p);
+        }
+    }
+    return out;
+}
+
 GroundLine ground_line_at(std::span<const std::array<float, 3>> points, float lift) {
     GroundLine g;
     if (points.empty() || !(lift > 0.0f)) {
