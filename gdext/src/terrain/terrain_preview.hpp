@@ -661,6 +661,10 @@ public:
     [[nodiscard]] bool ground_relief_on() const noexcept { return ground_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
     [[nodiscard]] bool rock_shader_rock_on() const noexcept { return rock_shading_ && rock_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
     [[nodiscard]] const std::string& ground_relief_status() const noexcept { return ground_relief_status_; }
+    // V3D-13 r20 (20): the steep path patched in; crest rounding drawn (its texture set).
+    [[nodiscard]] bool steep_projection_on() const noexcept { return steep_on_; }
+    [[nodiscard]] bool crest_rounding_on() const noexcept { return crest_tex_.is_valid() && steep_on_crest_; }
+    [[nodiscard]] const terrain::CrestStats& crest_stats() const noexcept { return crest_stats_; }
     [[nodiscard]] bool ground_kinds_wanted() const noexcept { return ground_kinds_; }
     // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
     [[nodiscard]] std::uint64_t water_bytes_hash() const;
@@ -1032,6 +1036,11 @@ private:
     godot::Ref<godot::ImageTexture> fissure_noise_;
     bool ground_relief_ = true;  // V3D-13 r13 4.9: --ground-relief
     godot::Ref<godot::ImageTexture> ground_relief_tex_;
+    // V3D-13 r20 (20): the steep path in the override, and the crest texture (made at load).
+    bool steep_on_ = false;
+    bool steep_on_crest_ = false;
+    godot::Ref<godot::ImageTexture> crest_tex_;
+    terrain::CrestStats crest_stats_;
     std::string ground_relief_status_ = "ground relief: off";
     bool ground_kinds_ = true;
     // V3D-13 4.10: --tree-line on|off (trees up the mountains, the lowered snow line).

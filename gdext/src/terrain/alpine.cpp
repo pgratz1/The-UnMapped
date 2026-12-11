@@ -543,4 +543,113 @@ std::string alpine_quarters_text(const AlpineQuarters& q) {
            ", " + std::to_string(q.trees[2]) + ", " + std::to_string(q.trees[3]) + " (mountain cells " + std::to_string(q.cells) + ")";
 }
 
+// --- Rounder summits (spec 20.2, r20) ---------------------------------------------------
+
+std::vector<std::uint8_t> crest_texels(const AlpineFrame& f, const CrestInputs& in, CrestStats* stats) {
+    const int n = in.n;
+    const std::size_t total = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    std::vector<std::uint8_t> out;
+    if (n <= 2 || !f.on() || f.n != n || in.elevation.size() != total) {
+        return out;
+    }
+    auto ok = [total](std::span<const std::uint8_t> s) { return s.size() == total; };
+    std::vector<float> h(total);
+    std::vector<std::uint8_t> wet(total, 0);
+    for (std::size_t k = 0; k < total; ++k) {
+        const std::int64_t e = in.elevation[k];
+        h[k] = e > 0 ? static_cast<float>(relief_mm(e)) * 0.001f * in.k : 0.0f;
+        const bool w = e <= 0 || (ok(in.water) && in.water[k] != 0) || (ok(in.river) && in.river[k] != 0) ||
+                       (ok(in.type) && (in.type[k] == 13 || in.type[k] == 14));
+        wet[k] = static_cast<std::uint8_t>(w ? 1 : 0);
+    }
+    // Dry: no wet cell within CREST_DRY_CELLS (a box, separable).
+    std::vector<std::uint8_t> near_row(total, 0);
+    std::vector<std::uint8_t> near(total, 0);
+    const int r = CREST_DRY_CELLS;
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            std::uint8_t v = 0;
+            for (int d = std::max(0, x - r); d <= std::min(n - 1, x + r) && v == 0; ++d) {
+                v = wet[idx(n, d, y)];
+            }
+            near_row[idx(n, x, y)] = v;
+        }
+    }
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            std::uint8_t v = 0;
+            for (int d = std::max(0, y - r); d <= std::min(n - 1, y + r) && v == 0; ++d) {
+                v = near_row[idx(n, x, d)];
+            }
+            near[idx(n, x, y)] = v;
+        }
+    }
+    auto H = [&h, n](int x, int y) { return h[idx(n, std::clamp(x, 0, n - 1), std::clamp(y, 0, n - 1))]; };
+    std::vector<float> mean(total);
+    std::vector<float> weight(total, 0.0f);
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            float sum = 0.0f;
+            float lo = H(x, y);
+            float hi = lo;
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const float v = H(x + dx, y + dy);
+                    sum += v;
+                    lo = std::min(lo, v);
+                    hi = std::max(hi, v);
+                }
+            }
+            const std::size_t k = idx(n, x, y);
+            mean[k] = sum / 9.0f;
+            const float range = hi - lo;
+            if (near[k] != 0 || f.m_pm[k] <= 0 || range <= CREST_RANGE_M[0]) {
+                continue;
+            }
+            const float c = h[k] - (sum - h[k]) / 8.0f;
+            const float q = std::clamp((c / range - CREST_Q[0]) / (CREST_Q[1] - CREST_Q[0]), 0.0f, 1.0f);
+            const float hr = std::clamp((range - CREST_RANGE_M[0]) / (CREST_RANGE_M[1] - CREST_RANGE_M[0]), 0.0f, 1.0f);
+            const float tw = static_cast<float>(ramp(f.t_pm[k], CREST_T[0], CREST_T[1])) / 1000.0f;
+            weight[k] = q * hr * tw * static_cast<float>(f.m_pm[k]) / 1000.0f;
+        }
+    }
+    out.assign(total * 4, 0);
+    const float span = 2.0f * 16.0f;
+    auto M = [&mean, n](int x, int y) { return mean[idx(n, std::clamp(x, 0, n - 1), std::clamp(y, 0, n - 1))]; };
+    CrestStats st;
+    for (int y = 0; y < n; ++y) {
+        for (int x = 0; x < n; ++x) {
+            const std::size_t k = idx(n, x, y);
+            const float gx = (M(x + 1, y) - M(x - 1, y)) / span;
+            const float gz = (M(x, y + 1) - M(x, y - 1)) / span;
+            const float l = std::sqrt(gx * gx + 1.0f + gz * gz);
+            float w = weight[k];
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int xx = x + dx;
+                    const int yy = y + dy;
+                    if ((dx != 0 || dy != 0) && xx >= 0 && yy >= 0 && xx < n && yy < n && near[k] == 0) {
+                        w = std::max(w, 0.5f * weight[idx(n, xx, yy)]);
+                    }
+                }
+            }
+            const auto enc = [](float v) { return static_cast<std::uint8_t>(std::clamp(std::lround((v + 1.0f) * 127.5f), 0L, 255L)); };
+            out[4 * k + 0] = enc(-gx / l);
+            out[4 * k + 1] = enc(-gz / l);
+            out[4 * k + 2] = static_cast<std::uint8_t>(std::clamp(std::lround(w * 255.0f), 0L, 255L));
+            out[4 * k + 3] = 255;
+            st.cells += out[4 * k + 2] > 0 ? 1u : 0u;
+            st.full += out[4 * k + 2] == 255 ? 1u : 0u;
+        }
+    }
+    if (stats != nullptr) {
+        *stats = st;
+    }
+    return out;
+}
+
+std::string crest_status_text(const CrestStats& s) {
+    return "crest rounding: " + std::to_string(s.cells) + " cells, " + std::to_string(s.full) + " full";
+}
+
 }  // namespace unmapped::terrain

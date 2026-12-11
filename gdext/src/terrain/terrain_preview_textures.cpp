@@ -26,6 +26,7 @@
 #include "terrain/rock_relief.hpp"
 #include "terrain/ground_relief.hpp"
 #include "terrain/rock_shader.hpp"
+#include "terrain/steep_shader.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "terrain/texture_set.hpp"
 
@@ -378,6 +379,8 @@ void TerrainPreview::install_rock_shader() {
     // shader override; re-made after every feature change.
     rock_shading_status_ = terrain::ROCK_SHADING_OFF_STATUS;
     ground_relief_status_ = terrain::GROUND_RELIEF_OFF_STATUS;
+    steep_on_ = false;
+    steep_on_crest_ = false;
     const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
     godot::Object* m = material;
     if (m == nullptr) {
@@ -412,7 +415,29 @@ void TerrainPreview::install_rock_shader() {
         godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: " + rock_shading_status_));
         return;
     }
-    shader->set_code(to_godot(patch.code));
+    // V3D-13 r20 (20): the steep path (with Terrain3D's projection on) and the crest rounding.
+    std::string code = patch.code;
+    terrain::SteepShaderParams steep;
+    steep.steep = look7().projection;
+    steep.crest = crest_tex_.is_valid();
+    if (steep.steep || steep.crest) {
+        terrain::RockShaderPatch sp = terrain::patch_steep_shader(code, steep);
+        if (sp.missing.empty()) {
+            code = std::move(sp.code);
+            steep_on_ = steep.steep;
+            steep_on_crest_ = steep.crest;
+        } else {
+            godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: steep faces: not patched (anchor missing: " + sp.missing + ")"));
+        }
+    }
+    shader->set_code(to_godot(code));
+    if (steep_on_crest_) {
+        const float n = static_cast<float>(alpine_.n);
+        // Cell (i, j) lies at world (16 (i - n/2), 16 (j - n/2)); texel centres at (i + 0.5) / n.
+        m->call("set_shader_param", godot::StringName(terrain::CREST_PARAM.data()), crest_tex_);
+        m->call("set_shader_param", godot::StringName(terrain::CREST_MAP_PARAM.data()),
+                godot::Vector3(1.0f / (16.0f * n), 0.5f + 0.5f / n, terrain::CREST_STRENGTH));
+    }
     if (relief) {
         // r13 (4.9): the relief field (gradient, cavity, height), made once, mipmapped.
         if (ground_relief_tex_.is_null()) {

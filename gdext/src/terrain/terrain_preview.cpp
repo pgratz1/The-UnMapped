@@ -1158,6 +1158,27 @@ bool TerrainPreview::open_world(const godot::String& path) {
         // V3D-13 4.10: the mountain frame, and the snow line lowered on it.
         alpine_ = tree_line_ && !look_v3d12_mountains_ ? terrain::build_alpine_frame(n, scene_.elevation) : terrain::AlpineFrame{};
         terrain::lower_snow_line(alpine_, n, scene_.elevation, scene_.temperature, scene_.ground);
+        // V3D-13 r20 (20.2): the crest texture, on the frame.
+        crest_tex_.unref();
+        crest_stats_ = {};
+        if (alpine_.on()) {
+            terrain::CrestInputs ci;
+            ci.n = n;
+            ci.elevation = scene_.elevation;
+            ci.water = scene_.water;
+            ci.river = scene_.river;
+            ci.type = scene_.ground.type;
+            ci.k = relief_.k;
+            const std::vector<std::uint8_t> texels = terrain::crest_texels(alpine_, ci, &crest_stats_);
+            if (!texels.empty()) {
+                godot::PackedByteArray bytes;
+                bytes.resize(static_cast<int64_t>(texels.size()));
+                std::memcpy(bytes.ptrw(), texels.data(), texels.size());
+                const godot::Ref<godot::Image> image = godot::Image::create_from_data(n, n, false, godot::Image::FORMAT_RGBA8, bytes);
+                crest_tex_ = godot::ImageTexture::create_from_image(image);
+                godot::UtilityFunctions::print(godot::String("TerrainPreview: ") + terrain::crest_status_text(crest_stats_).c_str());
+            }
+        }
         if (water_new_ && ground_detail_ != 0) {
             // V3D-12 4.1: no river paint over whole cells; the bed band replaces it.
             std::fill(scene_.ground.painted.begin(), scene_.ground.painted.end(), std::uint8_t{0});
