@@ -233,3 +233,48 @@ below list the entries that fail only for want of them.
     1024 seed 19, no longer occurs at 0.44.0. A new witness seed needs a sweep, which is validation's work.
 - `linux-clang-debug` was not run on this tree. The sixth round configured a tree from the wrong checkout; the tree
   was deleted, and the round cap was reached.
+
+## Round three
+
+After the engineer's c65ac0c1 (D-1, D-2 and R5 fixed). Tests and references only. Every value comes from the Python
+references, never from C++ output.
+
+- `history_report_v3_test.cpp` (claim note on H12): the 0.44.0 report hashes come from
+  `p6_02_serve.py p3_report_reference --version 0.44.0`. The fixture is written at 0.44.0, then the test's statements
+  are applied. Summary `aeeaccc6...`, full `f6a40a05...`.
+- `history_report_worlds_test.cpp` (slow, r17 24.11 item 8; the case is `seed-0-1024`): the milestones are restated
+  from the reference's full report of the round-two 0.44.0 input. c1 holds `2116 e64 guild_founded` and
+  `2116 e65 order_founded`. c2 keeps two declarations, e109 and e177.
+- P5-11b invariant 3 (lead ruling): a `general_appointed` that cites a `divine_champion` is a champion taking command of
+  the open war (P5-08). It is not an answer to the declaration, so it is skipped. The change is in
+  `p5_11b_dark_deed_reference.py` and its C++ port `p5_11b_checks.hpp`. The golden writer's stderr `PROBLEM` exemption
+  for stress seed 14 is removed, and it asserts again. The re-recorded `p5-11b-dark-deed.txt` is byte-identical.
+- F-T9 (lead ruling, FA-02 13.1 item 8 "at its year" stands): `faiths_adopted_overlord` reads the vassal and
+  `faith_of` rows in force at the 107's year (since <= Y < until). The change is in `fa_02_faiths_reference.py` and
+  its port `fa_02_checks.hpp`. One line of `fa-02-faiths.txt` changed, in case `faiths-small-9-512`:
+  `stat faiths_adopted_overlord 2` became `1`. The 107 shares its year with the closing of a bond or a faith row.
+- P3-06 r13 20.27 item 7 witness: this round swept turbulent 1024 seeds 0 to 59 with the CLI, scanning for a
+  `colony_founded` in the ceded region, in the cession's year, with a smaller id.
+  - Eight seeds have such a colony: 3, 9, 18, 24, 38, 45, 51 and 58.
+  - In five of them the cession falls in a quiet phase: 3, 18, 38, 51 and 58.
+  - The new witness is seed 3: region_ceded e749 of region 2 in 4407, a quiet phase, colony e746 (s88), c2 to c3.
+  - Both cases move to it: `conflict_engineer_test.cpp` and `history_balance_golden_test.cpp`.
+
+### Results (one round)
+
+- `linux-gcc-release` default: 130 of 132 pass. The slow suite: 39 of 39 pass.
+- `linux-clang-debug` default: 130 of 132 pass.
+- On both presets the only failures are `worldgen-tests-other` and `worldgen-cli-tests-other`. They wait for
+  validation's world hashes: the P0 empty and pattern worlds, the `db_determinism` golden worlds and the two
+  `stages_pipeline` whole-file hashes.
+- `linux-clang-debug` entries above 500 s:
+
+  | Entry | Time |
+  | --- | --- |
+  | `-orders-fa04a-property-a` | 725 s |
+  | `-close-property-a` | 664 s |
+  | `-guilds-fa03a-property-a` | 569 s |
+  | `-artifacts-property-b` | 526 s |
+  | `-faiths-golden` | 521 s |
+  | `-vassalage-fa01a-property-b` | 509 s |
+  | `-vassalage-golden` | 504 s |

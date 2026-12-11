@@ -235,7 +235,7 @@ table events_105_108_129_131 1b2e9d0831c04af0b7a4f5fe0c2a72c8972299a0cdda1b5f2b1
 table events_117_by_faith e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 stat faiths_changed 27
 stat faiths_changed_overlord 0
-stat faiths_adopted_overlord 2
+stat faiths_adopted_overlord 1
 stat spreads_by_vassal_link 7
 stat spreads_max_per_faith 19
 stat cults_gone_under 17

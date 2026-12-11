@@ -355,6 +355,11 @@ inline std::vector<std::string> violations(const World& w, const Tuning& t) {
                 continue;
             }
             if (k == "general_appointed" && w.year(z) != y) continue;
+            if (k == "general_appointed") {   // lead ruling (P6-02 tests round three): a champion raised later takes
+                bool champion = false;        // command of the open war (P5-08), not an answer to the declaration
+                for (const std::int64_t c : w.causes(z)) champion = champion || w.key(c) == "divine_champion";
+                if (champion) continue;
+            }
             cnt[k] += 1;
             if (w.year(z) != y || (nx != stops.end() && z > *nx)) {
                 out.push_back("3: e" + n(z) + " (" + k + ") answers deed war e" + n(x) + " outside its pass");

@@ -251,8 +251,13 @@ TEST_CASE("P3-07 r17 24.11 item 8: the seed 0 pair (c1, c2) has different milest
     // same year, its hero's hunt order e62 (the Long Bow Wardens), a second order e178 of 3239 and the sack e423 of
     // 5018 (no battle led any more); the Baskeeb Mob (c2) its declarations e108 of 2522 and e169 of 3222 (the full
     // report text of p3_report_reference.py on the 0.39.0 input seed-0-1024, equal to the engine's).
-    CHECK(std::find(a.begin(), a.end(), "    2116 e62 order_founded") != a.end());
-    CHECK(std::find(a.begin(), a.end(), "    2116 e61 guild_founded") != a.end());
+    // P6-02 (generator 0.44.0, tests round three): the roads move the ids. The House of Nife (c1) holds its landfall
+    // e29 of 1950, the founding e64 of 2116 and its hero's hunt order e65 of the same year, the college e73 of 2162,
+    // the order e198 of 3295 and its submission e813 of 5816; the Baskeeb Mob (c2) its declarations e109 of 2421 and
+    // e177 of 3271 (the full report text of p6_02_serve.py p3_report_reference --version 0.44.0 on the 0.44.0 input
+    // seed-0-1024 of tests round two, build-inputs).
+    CHECK(std::find(a.begin(), a.end(), "    2116 e65 order_founded") != a.end());
+    CHECK(std::find(a.begin(), a.end(), "    2116 e64 guild_founded") != a.end());
     std::int64_t declarations = 0;
     for (const std::string& x : b) declarations += x.find(" war_declared") != std::string::npos ? 1 : 0;
     CHECK(declarations == 2);
