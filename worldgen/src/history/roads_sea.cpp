@@ -253,12 +253,15 @@ void RoadsSubsystem::harbours(StepContext& ctx) {
             continue;
         }
         // t: the harbour town of largest population, then the smaller id, among the
-        // towns whose quay gives a motive (reading R-H2), in a region c holds (reading R-H1).
+        // towns whose quay gives a motive (reading R-H2), in a region c holds (reading R-H1),
+        // that have stood at least harbour_min_years (lead ruling L-R14; tested last, before
+        // the quay, the motive and the draw).
         std::vector<std::int64_t> cands;
         for (const std::int64_t s : towns_of(ctx, c)) {
             const Settlement& t = state.settlement(s);
             if (static_cast<std::int64_t>(t.kind) >= tuning_.harbour_kind_min && g.near_sea(t.x, t.y) &&
-                harbour_towns_.count(s) == 0 && state.region(t.region).owner == c) {
+                harbour_towns_.count(s) == 0 && state.region(t.region).owner == c &&
+                ctx.year() - t.founded_year >= tuning_.harbour_min_years) {
                 cands.push_back(s);
             }
         }

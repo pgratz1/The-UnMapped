@@ -1919,26 +1919,30 @@ private:
         return out;
     }
 
-    // P6-02 11.2: P_R, the pinned road events: every 146, then each realm's first 145, then every 143 with
-    // capped 1 (each ascending id), each added while |P_R| < SUMMARY_ROADS_PINNED. No units.
+    // P6-02 11.2 as amended by lead ruling L-R13: P_R, the pinned road events. First the sea and the rare
+    // works: every 146, 147, 143 and 142 with cuts > 0, in ascending id (year order), while fewer than
+    // SUMMARY_ROADS_PINNED are taken; then each realm's earliest 142 (smallest id per builder), in ascending
+    // id, skipping one already taken, until SUMMARY_FIRST_ROADS_PINNED of them are added. No units.
     [[nodiscard]] std::vector<Id> road_pinned() const {
         std::vector<Id> out;
-        const auto take = [&out](Id e) {
-            if (out.size() < SUMMARY_ROADS_PINNED && std::find(out.begin(), out.end(), e) == out.end()) {
-                out.push_back(e);
-            }
-        };
         for (const HistoryView::Event& e : events_) {
-            if (e.row.kind == kinds_.landfall) {
-                take(e.row.id);
+            const Id k = e.row.kind;
+            const bool rare = k == kinds_.landfall || k == kinds_.sea_route_opened || k == kinds_.pass_improved ||
+                              (k == kinds_.road_built && value_of(e, "cuts") > 0);
+            if (k != 0 && rare && out.size() < SUMMARY_ROADS_PINNED) {
+                out.push_back(e.row.id);
             }
         }
-        for (const Id e : first_voyages_) {
-            take(e);
-        }
+        std::set<Id> builders;
+        std::size_t firsts = 0;
         for (const HistoryView::Event& e : events_) {
-            if (e.row.kind == kinds_.pass_improved && value_of(e, "capped") == 1) {
-                take(e.row.id);
+            if (e.row.kind != kinds_.road_built || kinds_.road_built == 0 ||
+                !builders.insert(role_of(e.row.id, "builder")).second) {
+                continue;
+            }
+            if (firsts < SUMMARY_FIRST_ROADS_PINNED && std::find(out.begin(), out.end(), e.row.id) == out.end()) {
+                out.push_back(e.row.id);
+                ++firsts;
             }
         }
         return out;

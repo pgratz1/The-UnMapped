@@ -259,6 +259,7 @@ RoadsTuning roads_tuning_from(const data::ContentSet& content) {
     t.harbour_alone_permille = r.get_int("harbour_alone_permille");
     t.harbour_trade_permille = r.get_int("harbour_trade_permille");
     t.harbour_kind_min = r.get_int("harbour_kind_min");
+    t.harbour_min_years = r.get_int("harbour_min_years");  // L-R14
     t.harbours_max = r.get_int("harbours_max");
     t.voyages_first = r.get_int("voyages_first");
     t.voyage_permille = r.get_int("voyage_permille");
@@ -379,6 +380,9 @@ void RoadsSubsystem::prepare(const StepContext& ctx) {
         const data::Value* road = d->record.find("road_permille");
         const data::Value* sea = d->record.find("sea_permille");
         race_fields_[row.id] = {road != nullptr ? road->as_int() : 0, sea != nullptr ? sea->as_int() : 0};
+        // L-R12: a people whose homes are in the ground (9.7's G > 0) builds dwarven roads in the chronicle.
+        const data::Value* gate = d->record.find("gate_defense_permille");
+        race_hewn_[row.id] = gate != nullptr && gate->as_int() > 0;
     }
     const std::int64_t nr = static_cast<std::int64_t>(in.regions.size());
     landmass_.assign(static_cast<std::size_t>(nr), 0);
@@ -485,6 +489,21 @@ std::int64_t RoadsSubsystem::race_road(const StepContext& ctx, std::int64_t civ)
 std::int64_t RoadsSubsystem::race_sea(const StepContext& ctx, std::int64_t civ) const {
     const auto it = race_fields_.find(ctx.state().civ(civ).race);
     return it == race_fields_.end() ? 0 : it->second.second;
+}
+
+bool RoadsSubsystem::race_hewn(const StepContext& ctx, std::int64_t civ) const {
+    const auto it = race_hewn_.find(ctx.state().civ(civ).race);
+    return it != race_hewn_.end() && it->second;
+}
+
+// Lead ruling L-R12: the 142's value `opener` (0 to 10), which picks the sentence's opener and verb. Motive 1
+// (trade): telling 0, 1, 2, or 3 + telling mod 2 for a hewn builder; motive 2: 5, hewn 6; motive 3: 7, hewn 8;
+// motive 4: 9, hewn 10.
+std::int64_t road_opener(std::int64_t motive, std::int64_t telling, bool hewn) noexcept {
+    if (motive == 1) {
+        return hewn ? 3 + telling % 2 : telling;
+    }
+    return 2 * motive + 1 + (hewn ? 1 : 0);
 }
 
 std::int64_t RoadsSubsystem::landmass(std::int64_t region) const {
@@ -815,8 +834,9 @@ bool RoadsSubsystem::build(StepContext& ctx, const Candidate& c, const RoadPath&
         e.participants.push_back(Participant{"region", EntityType::region, r});
     }
     const std::int64_t works = path.cuts > 0 ? 3 : path.passes > 0 ? 2 : path.bridges > 0 ? 1 : 0;
+    const std::int64_t telling = (from + y) % 3;
     e.values = {c.motive, static_cast<std::int64_t>(path.borders.size()), path.bridges, path.passes, path.cuts, works,
-                (from + y) % 3};
+                telling, road_opener(c.motive, telling, race_hewn(ctx, c.builder))};
     std::vector<std::int64_t> causes = passes;
     causes.push_back(c.cause);
     std::stable_sort(causes.begin(), causes.end());

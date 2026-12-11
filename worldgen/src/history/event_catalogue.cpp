@@ -514,7 +514,8 @@ EventCatalogue build_compiled() {
     c.kinds.push_back(KindDef{141, "order_chapter", true, 1, 1,
                               {order(1), civ(2, "civilization"), town(3), role(4, "god", EntityType::god, 1, 1)},
                               {"telling"}, 0, {}});
-    // P6-02 11.1 (generator 0.44.0): kinds 142 to 148, roads, passes and the sea.
+    // P6-02 11.1 (generator 0.44.0): kinds 142 to 148, roads, passes and the sea. Lead ruling L-R12: the
+    // value `opener` (seq 8, 0 to 10) on 142, a catalogue row only (FA-03a R-g7).
     const auto reg = [](std::int64_t seq, std::int64_t lo, std::int64_t hi) {
         return role(seq, "region", EntityType::region, lo, hi);
     };
@@ -523,7 +524,7 @@ EventCatalogue build_compiled() {
     };
     c.kinds.push_back(KindDef{142, "road_built", true, 1, 1,
                               {civ(1, "builder"), civ(2, "partner", 0, 1), stl(3, "from"), stl(4, "to"), reg(5, 2, 16)},
-                              {"motive", "borders", "bridges", "passes", "cuts", "works", "telling"}, 0, {}});
+                              {"motive", "borders", "bridges", "passes", "cuts", "works", "telling", "opener"}, 0, {}});
     c.kinds.push_back(KindDef{143, "pass_improved", true, 1, 0, {civ(1, "builder"), reg(2, 2, 2)},
                               {"pass", "capped", "telling"}, 0, {}});
     c.kinds.push_back(KindDef{144, "harbour_built", true, 1, 1,

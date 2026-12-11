@@ -774,8 +774,6 @@ private:
     // the region lies outside x's reach in the base graph (condition 3).
     [[nodiscard]] bool over_built_way(const StepContext& context, std::int64_t x, std::int64_t y,
                                       const FrontEntry& e) const;
-    // P6-02 9.7: max(p_g, min(p_0, gate_floor)), p_0 when g is 0.
-    [[nodiscard]] std::int64_t gate_floored(std::int64_t p_gate, std::int64_t p_plain, std::int64_t g) const;
     void flee(StepContext& context, std::size_t war, std::int64_t x, std::int64_t y, std::int64_t settlement,
               std::int64_t siege_event, const Flight& plan);
     // `move_region` false: r17 22.5 item 3's foothold cession (the winner

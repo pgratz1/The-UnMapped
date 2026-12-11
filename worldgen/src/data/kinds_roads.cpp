@@ -66,6 +66,7 @@ Schema history_roads_schema() {
         i("harbour_alone_permille", 0, 10000),
         i("harbour_trade_permille", 0, 10000),
         i("harbour_kind_min", 1, 5),
+        i("harbour_min_years", 0, 100000),  // L-R14: a negative value is refused
         i("harbours_max", 0, 8),
         i("voyages_first", 0, 8),
         i("voyage_permille", 0, 1000),

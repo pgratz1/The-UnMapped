@@ -76,8 +76,11 @@ inline constexpr std::size_t SUMMARY_GUILD_PINNED = 12;
 inline constexpr std::size_t SUMMARY_ORDER_PINNED = 12;  // FA-04a 3.2 (was 6)
 // FA-05 6 item 4: at most this many faith events (130, then 131) pinned to the summary floor.
 inline constexpr std::size_t SUMMARY_FAITH_PINNED = 4;
-// P6-02 11.2: |P_R|, the pinned road events; 14.1: the routes of [roads] at summary.
-inline constexpr std::size_t SUMMARY_ROADS_PINNED = 6;
+// P6-02 11.2 with lead ruling L-R13: at most this many of the sea and the rare works (every 146, 147, 143 and
+// 142 with cuts > 0, in id order) pinned to the summary floor; then at most SUMMARY_FIRST_ROADS_PINNED more,
+// each realm's earliest 142. 14.1: the routes of [roads] at summary.
+inline constexpr std::size_t SUMMARY_ROADS_PINNED = 8;
+inline constexpr std::size_t SUMMARY_FIRST_ROADS_PINNED = 4;
 inline constexpr std::int64_t SUMMARY_ROADS_MAX = 8;
 // FA-01 10 F7 (b): a battle that cites a bearer_corrupted is a summary
 // candidate ranked at max(its salience, this).

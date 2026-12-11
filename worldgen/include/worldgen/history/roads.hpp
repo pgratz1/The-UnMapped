@@ -74,7 +74,7 @@ struct RoadsTuning {
     std::int64_t rich_permille = 0, rich_max_permille = 0;
     std::int64_t coast_min_cells = 1, sail_cells = 1, sea_cost = 1;
     std::int64_t harbour_permille = 0, harbour_alone_permille = 0, harbour_trade_permille = 0;
-    std::int64_t harbour_kind_min = 2, harbours_max = 0, voyages_first = 0, voyage_permille = 0;
+    std::int64_t harbour_kind_min = 2, harbour_min_years = 0, harbours_max = 0, voyages_first = 0, voyage_permille = 0;
     std::int64_t landing_defense = 0, gate_floor_permille = 0;
     std::vector<std::string> harbour_forms{"{settlement} Harbour"};
 
@@ -84,6 +84,11 @@ struct RoadsTuning {
 // The loaded tuning. FatalError "history: tuning: the content has no
 // definition history.roads" when absent.
 [[nodiscard]] RoadsTuning roads_tuning_from(const data::ContentSet& content);
+
+// Lead ruling L-R12: the value `opener` of a 142 from its motive (1 to 4), its
+// telling (0 to 2) and whether the builder's race has gate_defense_permille > 0
+// (hewn). A pure function (test seam).
+[[nodiscard]] std::int64_t road_opener(std::int64_t motive, std::int64_t telling, bool hewn) noexcept;
 
 // 7.1: the lane list of a quay (q_x, q_y) on an N x N map with the given
 // region and water layers (index y N + x) and the coastal flag per region
@@ -217,6 +222,7 @@ private:
     [[nodiscard]] std::int64_t over_step(const StepContext& context, std::int64_t p) const;
     [[nodiscard]] std::int64_t race_road(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::int64_t race_sea(const StepContext& context, std::int64_t civ) const;
+    [[nodiscard]] bool race_hewn(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::int64_t landmass(std::int64_t region) const;
     [[nodiscard]] std::int64_t home_landmass(const StepContext& context, std::int64_t civ) const;
     [[nodiscard]] std::vector<std::int64_t> realms_on(const StepContext& context, std::int64_t mass,
@@ -285,6 +291,7 @@ private:
     std::int64_t trade_hops_ = -1;  // history.alliances.trade_hops
     PeoplesTuning peoples_tuning_;
     std::map<std::int64_t, std::pair<std::int64_t, std::int64_t>> race_fields_;  // race -> (road, sea)
+    std::map<std::int64_t, bool> race_hewn_;  // race -> gate_defense_permille > 0 (L-R12)
     std::vector<std::int64_t> landmass_;    // index region - 1
     std::vector<std::uint8_t> coastal_;     // index region - 1
     std::vector<std::uint16_t> region_layer_;

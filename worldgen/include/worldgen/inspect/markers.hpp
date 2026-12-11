@@ -140,7 +140,8 @@ inline constexpr std::int64_t SITE_GLYPH_OFFSET = 7;
 inline constexpr std::int64_t OLD_RUIN_YEARS = 1500;
 
 // The offset (dx, dy; y southward) of a site's glyph centre from its cell:
-// a mine (+7, -7), a library (-7, -7), a tower in the wild (0, 0).
+// a mine (+7, -7), a library (-7, -7), a tower in the wild (0, 0), (P6-02
+// L-R16) a harbour (-7, +7) from its quay cell.
 [[nodiscard]] std::array<std::int64_t, 2> site_glyph_offset(const SiteMarker& site) noexcept;
 // The glyph key of a site entry: GLYPH_MINE for kind 3, GLYPH_TOWER for kind
 // 4, (P5-08) GLYPH_SHRINE, GLYPH_TEMPLE, GLYPH_SANCTUM for kinds 5 to 7,

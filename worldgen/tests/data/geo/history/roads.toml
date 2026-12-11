@@ -33,6 +33,7 @@ harbour_permille = 120
 harbour_alone_permille = 3000
 harbour_trade_permille = 3000
 harbour_kind_min = 2
+harbour_min_years = 100
 harbours_max = 2
 voyages_first = 2
 voyage_permille = 60

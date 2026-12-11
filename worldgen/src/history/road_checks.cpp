@@ -107,7 +107,8 @@ public:
         const std::vector<std::int64_t> cs = causes(e);
         return std::find(cs.begin(), cs.end(), c) != cs.end();
     }
-    // The value of key `name`, -1 none (also when the catalogue lacks it).
+    // The value of key `name`, -1 none (also when the catalogue lacks it). Audit A2: a value the
+    // writer omits when 0 (value_omitted_when_zero: `landing` and `gate`) reads 0 when its row is missing.
     [[nodiscard]] std::int64_t value(std::int64_t e, std::string_view name) const noexcept {
         const db::EventRow* er = row(e);
         const KindDef* k = er != nullptr ? t_.catalogue->find_id(er->kind) : nullptr;
@@ -121,7 +122,7 @@ public:
                 return t_.values[i].value;
             }
         }
-        return -1;
+        return value_omitted_when_zero(k->key, name) ? 0 : -1;
     }
 
 private:

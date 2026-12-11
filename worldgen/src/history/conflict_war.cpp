@@ -422,14 +422,6 @@ ConflictSubsystem::Fought ConflictSubsystem::battle(StepContext& ctx, std::size_
     return Fought::battle;
 }
 
-// P6-02 9.7: the gate never takes a chance below gate_floor_permille, and never raises one.
-std::int64_t ConflictSubsystem::gate_floored(std::int64_t p_gate, std::int64_t p_plain, std::int64_t g) const {
-    if (g <= 0 || roads_ == nullptr) {
-        return p_plain;
-    }
-    return std::max(p_gate, std::min(p_plain, roads_->gate_floor()));
-}
-
 // P6-02 9.7 conditions 1 to 3, tested in that order (3 only when 2 holds).
 bool ConflictSubsystem::over_built_way(const StepContext& ctx, std::int64_t x, std::int64_t y,
                                        const FrontEntry& e) const {
