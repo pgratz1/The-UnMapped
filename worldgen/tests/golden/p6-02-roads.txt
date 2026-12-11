@@ -6,7 +6,13 @@
 # 11.2's opener and clauses); field <name> <lo> <hi> <start>; race_field <name> <lo> <hi> <six values, race order
 # dwarf human elf orc goblin faerie>; stats <keys>; fixture <name> <sha256 of its file>;
 # vector <name> <count> <sha256 of the lines, each followed by LF> (`vectors NAME` prints them; seed 42 for the draws);
-# case <name> PENDING: the world cases of 20, which need the whole-world replay (reading T-1).
+# then the world cases of 20 from the whole-world replay (p6_02_serve.run_world; `golden --inputs DIR`, DIR holding
+# <case>.db, a world of the case's seed and size whose geography is replayed): `case <name> <tuning> <seed> <size>`,
+# `table <what> <n> <sha256 of Python's repr of the rows>` for harbours (site rows of kind 10), roads (relation rows
+# road and sea_route), events, participants, values, causes (of kinds 142 to 148) and gates (battles with a landing or
+# gate: id, landing, gate), `B <n> <sha256>` (the built borders (a, b, event) at E), `table history <sha256>` (every
+# replayed history table), `stat <key> <value>` (14.1 item 6, readings T-R3, T-R4); `case <name> PENDING` when its
+# input is missing. A case is written only when the replay of its file gives 0 differences.
 constant version 0.44.0
 constant schema 21
 constant header # worldgen history v23
@@ -134,12 +140,327 @@ vector telling 16 9f1591c22fdf12039de3922be4ef3f8f0dbfa027e1e1ce0bf0da716b945c3e
 vector ties 6 373abab0680a4bfdfb59b21bb2edb58dcdadce8c1e639ade1c2c0f57b4ad07c4
 vector voyages 12 077474839a8881965cafb1bc082c24063ba538a4887236c42f836e1648bfeb5d
 vector warmth 39 24b7fbece788eea8d8725a5290eeec793a746897805e3e92e32dc412c38a25b1
-case roads-small-0-512 PENDING
-case roads-small-1-512 PENDING
-case roads-small-2-512 PENDING
-case roads-small-3-512 PENDING
-case roads-small-4-512 PENDING
-case roads-sea-W-512 PENDING
-case zero-0-512 PENDING
-case shipped-0-1024 PENDING
-case shipped-1-1024 PENDING
+case roads-small-0-512 roads-small 0 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 10 48fda5800c406d04897d17fca40ce6e07b5dedef057afe476c50da8c99b18da5
+table events 16 e8c46fb8a2866fc2effecf649363d9473602f9dd8bb33edd130abb9fa1670d53
+table participants 90 df371aaf4bd69627a45b52659cf581e2e78ec655f6487416de38cd8e8c6add05
+table values 94 8676819ab86e7addaf4428be93aaf3ca43f23d1032c526710f31979100d1e1fd
+table causes 22 c0a2319fcafb2fcc96bf225652ed11c13a05ad4660c79c3b83d075ddb9db26a0
+table gates 9 171eef7b9dfa010640f324f1048782b116ae8dfd0bf392b2ccd479d456040d37
+B 13 85b30ebd45b961d7b8386fd805eb964f9d01526055fa5808e9de83b008497b47
+table history a4c82cfdfe266677e2acb882fa3aa3bd88673f83d6a7637911ef4cfe66979525
+stat roads_built 8/1/1/0
+stat roads_open_at_end 4
+stat roads_abandoned 2/4/0/0
+stat passes_improved 0
+stat cuts 4
+stat bridges 0
+stat roads_by_race 0/0/7/0/2/1
+stat routes_working_at_end 3
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 21
+stat gate_battles 2
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 7
+stat built_way_battles_other_won_by_attacker 3
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 4
+stat enriched_settlements_at_end 5
+stat landmasses_peopled_at_end 1
+stat road_events 16
+stat road_summary_pinned 0
+case roads-small-1-512 roads-small 1 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 5 6bac5671d5bd881baff31b1396d1d6f21e1617b9ed71988cab092eb84962a146
+table events 8 0ed8e309795f5d92cf89951fc687cef8795cfe248f305525bc12541fddd5534f
+table participants 45 e4e35eb91558072b52b4ec8c8bdda3efeb282ed8165b58d46798d26eac3c20a7
+table values 47 6967eb9d706f533884c7044f28d944d0bacd9f1e55418c9f3351c17d9c403fa8
+table causes 11 6f49747bbeabd152e2b90f796689d4195e1ce4e66cea504f833e25d3f91008db
+table gates 1 04fd1ce1ed653bdbdbec7446d9fcbcde68db938c5d3d2a8ae5c7864271d11373
+B 5 aef622df29eedd1c9dd1f9e55f71f6f4a29947ade5d13a710cf7133781859762
+table history 3bf093728057f4f1590180d35d5fd479c7c9825ab53f654c8f27aaae2f411819
+stat roads_built 4/0/1/0
+stat roads_open_at_end 2
+stat roads_abandoned 1/1/0/1
+stat passes_improved 0
+stat cuts 0
+stat bridges 0
+stat roads_by_race 0/4/1/0/0/0
+stat routes_working_at_end 1
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 27
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 1
+stat built_way_battles_other_won_by_attacker 1
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 3
+stat enriched_settlements_at_end 2
+stat landmasses_peopled_at_end 1
+stat road_events 8
+stat road_summary_pinned 0
+case roads-small-2-512 roads-small 2 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 7 2a7533acd4d74e6e3f9c0f205e8f7e62c4f25730a4418ffb2a54beffe646de66
+table events 10 6721621ad3f082f9d9c9c355eb45c0aad3fa437c345902a3ec23d921522b88c2
+table participants 56 05eb15cd0b1c2aeb917b8edb5d3f9bfc089c15108d6384e86deff6e92556653e
+table values 61 88e041d14199cc04b9a8a649e96be224eced401926be3183a09d667c4ebee940
+table causes 12 0969db95bbd354c90233c3e37886451b7a85ef22bc7de3fe45d3b1c656707985
+table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+B 7 63e7496ad35ce4f92205cb84d6c02f43caf20c465f3e76361698b9f8f94a62ee
+table history c4c17a5938eac7fc20a43b96525ab587767ff07de599e1526eadea90d4be902c
+stat roads_built 5/2/0/0
+stat roads_open_at_end 4
+stat roads_abandoned 0/2/0/1
+stat passes_improved 0
+stat cuts 3
+stat bridges 0
+stat roads_by_race 1/1/2/0/1/2
+stat routes_working_at_end 4
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 4
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 0
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 1
+stat enriched_settlements_at_end 6
+stat landmasses_peopled_at_end 1
+stat road_events 10
+stat road_summary_pinned 0
+case roads-small-3-512 roads-small 3 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 18 e4484bac465e40da95a39175c7831bf4121d7362ec7d128c3a8b51ba543b92a1
+table events 31 08a477e272c8a187f3e96866fe5191175cd2acb9506a3cdf31ed670ff5e43c93
+table participants 168 b0db6e022bfcadc09ee2532b73e468d4f45c18d2fafb27994642f5064540a883
+table values 178 ba087f48d35478d74e922272f1bcf52a5b84359f439d312d0d8725ccca63d8ce
+table causes 42 5648ba792a5aecc85377ae4428328600f5de00001c55a68a5302a588ea5fce00
+table gates 4 070a491aef3851c984af9efb5e23b973fb6251b389fca4d76fb692190ada658a
+B 15 28c3da3fe367966b5dc66a6672449ed86c53da7b39ab8223f175bbc1c71e0900
+table history 721225ca8b4b78a10a48598cf5b26b0f4a2722168a185027b0fa34117e58e12a
+stat roads_built 15/2/1/0
+stat roads_open_at_end 5
+stat roads_abandoned 8/2/0/3
+stat passes_improved 0
+stat cuts 4
+stat bridges 0
+stat roads_by_race 6/2/7/0/2/1
+stat routes_working_at_end 5
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 47
+stat gate_battles 3
+stat gate_battles_won_by_attacker 1
+stat built_way_battles_other 1
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 1/0
+stat gate_sacks 0
+stat promotions_by_trade 6
+stat enriched_settlements_at_end 7
+stat landmasses_peopled_at_end 1
+stat road_events 31
+stat road_summary_pinned 0
+case roads-small-4-512 roads-small 4 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 10 ce5196ab9b9c052afe28ec8c53681716d186eb38795db58c34f132fc7b74355e
+table events 16 4245e220488680c5954a1694c03e74e3fd82457cdaa7cf0f254c33105b7d88e4
+table participants 91 63c51a7f5cde771b9830bd50a661c2403f97178276cb427ccef84839c906fc55
+table values 94 c593bfc54b1f53fe340f5e53d32acac8289acebab6894035fbb067c1690c857e
+table causes 22 5358732abf1587c979beff7d78e3f0753b4cb5ffb3c68022853a046fffb58ed3
+table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+B 12 4d4500d3c53cb88ae040a77363b171c01dd98c34d821c9f9637a8de6809a3684
+table history fa1469a6a82e197d678c1823dc0ee98f503b9ce1078219c843f37de0ecc2c061
+stat roads_built 7/1/2/0
+stat roads_open_at_end 4
+stat roads_abandoned 0/5/1/0
+stat passes_improved 0
+stat cuts 1
+stat bridges 0
+stat roads_by_race 1/6/3/0/0/0
+stat routes_working_at_end 2
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 21
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 0
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 4
+stat enriched_settlements_at_end 4
+stat landmasses_peopled_at_end 1
+stat road_events 16
+stat road_summary_pinned 0
+case roads-sea-W-512 roads-sea 8 512
+table harbours 15 ff12e52124001f7ce3d107685819f8012753f2d6ae142519c394f8564132b315
+table roads 21 30c2a5f9ca831b7c1d1b3424bbe895877110d90cbc110eb3ff8073228f02a809
+table events 60 17ffc043fc861937f06ae55c31d0ff6b8078e5fc3aeefb4d3197aa1377be5d69
+table participants 278 29bf3ceeac142e623955c7138ef2fa0a7f265daa23db41e7d2a14271c873b97d
+table values 262 7ce6a2bacfb1e5c8bc6ea74a15ab0ddd6797a75e75d3bd784e05cfcd5a221e2c
+table causes 82 806455e1823c666c48a7f2ee03a195939145344d791d9d14f82ac0dd2aba8208
+table gates 16 5c619d757bb30b7d12a80b2fbb5c0648d28eeb3651e1cc0d94b3699232b9bc46
+B 17 53f13d229c82e026278a3db57478cb38c6238553de9a0c84fdb1a04c27271a0b
+table history 4f0daca3efce9ed0f4ef0957e73e16ab9ada1cd099d263dbd720d730b077875d
+stat roads_built 17/1/1/0
+stat roads_open_at_end 4
+stat roads_abandoned 5/9/2/1
+stat passes_improved 0
+stat cuts 4
+stat bridges 0
+stat roads_by_race 1/3/7/0/5/3
+stat routes_working_at_end 3
+stat harbours_built 15
+stat harbours_at_end 6
+stat voyages 6
+stat landfalls 1
+stat sea_routes 2
+stat landings 7
+stat battles_citing_roads 58
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 9
+stat built_way_battles_other_won_by_attacker 6
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 6
+stat enriched_settlements_at_end 5
+stat landmasses_peopled_at_end 1
+stat road_events 60
+stat road_summary_pinned 6
+case zero-0-512 zero 0 512
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table events 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table participants 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table values 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table causes 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+B 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table history 2e49b011b8c14d21c53f8083cb84ca805d7f696e15ec145bc8779438617fc5d6
+stat roads_built 0/0/0/0
+stat roads_open_at_end 0
+stat roads_abandoned 0/0/0/0
+stat passes_improved 0
+stat cuts 0
+stat bridges 0
+stat roads_by_race 0/0/0/0/0/0
+stat routes_working_at_end 0
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 0
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 0
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 0
+stat enriched_settlements_at_end 0
+stat landmasses_peopled_at_end 1
+stat road_events 0
+stat road_summary_pinned 0
+case shipped-0-1024 shipped 0 1024
+table harbours 4 1c0a555c1d961ad7a37bb8fb07fc08e646a8064377554fcd64906d3c510bbb64
+table roads 8 c3bed175f482c1a078c52bab990933fb7c794316b5520b7899ea1004eba5b1b8
+table events 17 b281804d613f4077e135ea0c1f7425cac66c8fc71c60193c813281dc298fc69f
+table participants 98 40bed9f7b18864f06e8f6336ba9c0f9d23ebc0771b5bd418b7701235636e280b
+table values 83 7e31d740032b2994c845037e7507710495da774e4efd533e56b79d0bedcab35f
+table causes 20 d71bb15ec861c054358cf0fee8d9d9cf124074c0122bb9378c5d94bbb529d38b
+table gates 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+B 15 edccf3e56598839d4bd4813fb7c81d7fa91cd28d71f2382bc41c7124ddfd9b93
+table history adc7b64483a8204d81ae4b7a8fbb170ea77e7270fd98c8af658c3138c23f4256
+stat roads_built 5/3/0/0
+stat roads_open_at_end 6
+stat roads_abandoned 1/1/0/0
+stat passes_improved 0
+stat cuts 0
+stat bridges 0
+stat roads_by_race 0/0/6/0/1/1
+stat routes_working_at_end 6
+stat harbours_built 4
+stat harbours_at_end 2
+stat voyages 2
+stat landfalls 1
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 1
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 0
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 3
+stat enriched_settlements_at_end 6
+stat landmasses_peopled_at_end 2
+stat road_events 17
+stat road_summary_pinned 2
+case shipped-1-1024 shipped 1 1024
+table harbours 0 4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945
+table roads 21 3091b2773b15b9515178be3ece0a53511a6e0eb27f517c62c3e31275ca3ab255
+table events 34 ba2ccb0ec11de7eb16db61333e1017bb604515c06961680f8f01855b9a89d8bd
+table participants 189 87bd5ad79e27c0ad3b2d17ebf1f7a81e10f941f0a2bc5c99cbe4faa643d0fb21
+table values 199 e1da71a89bc546dadf2b3e3077f56d99a43bdd97965617bdbd38324907aff1e6
+table causes 47 4d758a9365c28f793abc2ca1f6f93ac05eaa5ae2571b3b732f2e69f71ed550df
+table gates 5 5f0e53a4f9841f2b6fd228c1b5918aec9f90c569fdfd71c5d0c7a6e5c960297e
+B 21 2ca1ce16dee6a565b55cbde3be0f891eea5eaa53ba239e5e64240eb1c3a00e97
+table history cdef0ccc7bae7b6977cc82540db321bafaabeec2f45b2aeb50d5b1ba247b3fe8
+stat roads_built 21/0/0/0
+stat roads_open_at_end 8
+stat roads_abandoned 4/9/0/0
+stat passes_improved 0
+stat cuts 0
+stat bridges 2
+stat roads_by_race 2/14/2/0/3/0
+stat routes_working_at_end 6
+stat harbours_built 0
+stat harbours_at_end 0
+stat voyages 0
+stat landfalls 0
+stat sea_routes 0
+stat landings 0
+stat battles_citing_roads 37
+stat gate_battles 0
+stat gate_battles_won_by_attacker 0
+stat built_way_battles_other 5
+stat built_way_battles_other_won_by_attacker 0
+stat gate_sieges 0/0
+stat gate_sacks 0
+stat promotions_by_trade 2
+stat enriched_settlements_at_end 10
+stat landmasses_peopled_at_end 1
+stat road_events 34
+stat road_summary_pinned 0

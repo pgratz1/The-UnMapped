@@ -3,7 +3,7 @@
 # does; `pinned <id>`: an event the summary shows (6 items 3, 4). Written by
 # worldgen/tests/reference/fa_05_h31_fixture.py from p3_report_reference.py at 0.42.0 and
 # fa_04_orders_reference.py (use_042) on the fixture (never C++ output).
-full # worldgen history v22
+full # worldgen history v23
 full [orders]
 full orders: 13 (by rulers 11, heroes 1, champions 1; at the close of the age 1); at E serving 7, in exile 1, keeping watch 2, disbanded 3; seats lost 3; masters 4; chapters at E 1
 full   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 3, decisive 1
@@ -40,7 +40,7 @@ full   orders: fa26 The Knights of Gnugnank (holy, master f253 Cusdeas), fa34 Th
 full   orders: sworn to it: fa29 The Sworn of the Last Stand (in exile), fa32 The Sworn of the Black Arrow (keeping watch)
 full   orders: sworn to it: fa30 The Sworn Band of the Watchfire (keeping watch)
 full   orders: fa25 The Sworn Band of the Cold Col (pass, master f247 Ugum'thugh), fa28 The Chief's Blades of the Kept Flame (relic, master f247 Ugum'thugh), fa35 The Chief's Blades of the Broken Lance (border, master f254 Azul)
-summary # worldgen history v22
+summary # worldgen history v23
 summary [orders]
 summary orders: 13 (by rulers 11, heroes 1, champions 1; at the close of the age 1); at E serving 7, in exile 1, keeping watch 2, disbanded 3; seats lost 3; masters 4; chapters at E 1
 summary   fa24 The Sworn Band of the Iron Gate (border): founded 9999 e2014 by f252 Grark (a ruler) for c3 The Slatch Horde; sworn to c3 The Slatch Horde; seat si101 The Iron Gate Den in s9 Gnaz-Kax Pit; serving c3 The Slatch Horde; fought 3, decisive 1

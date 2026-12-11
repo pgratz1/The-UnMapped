@@ -1,0 +1,90 @@
+# P6-02 19.2 item 11: lines the v23 report of H32 (h32-v23.toml) must contain, `<level> <line>`;
+# `contains <level> <text>`: a line of that level contains the text; `pinned <id>`: an event the
+# summary shows (P_R). Written by worldgen/tests/reference/p6_02_h32_fixture.py from
+# p3_report_reference.py at 0.44.0 and p6_02_report.py on the fixture (never C++ output).
+full # worldgen history v23
+full [roads]
+full roads: 5 (trade 2, opening 1, realm 1, pass 1); open at E 3; abandoned 2; passes improved 2; cuts 1; bridges 1
+full sea: harbours 3 (open at E 2); voyages 2; landfalls 1; sea routes 1 (open at E 0)
+full   e2059 9999 road s3 Zig-Sleet Pit (c3) - s21 Reamcarstead (c5): trade, 2 borders, 1 passes; open; ends grew 1728/1100 to 1728/1100
+full   e2060 9999 road s12 Gridreeg (c9) - s21 Reamcarstead (c5): opening, 1 borders, 1 cuts; open; ends grew 2831/1100 to 2831/1100
+full   e2061 9999 road s9 Gnaz-Kax Pit (c3) - s3 Zig-Sleet Pit (c3): realm, 1 borders, 1 bridges; abandoned 9999 e2082 (idle)
+full   e2063 9999 road s10 Beesnox (c3) - s3 Zig-Sleet Pit (c3): pass, 2 borders, 1 passes; abandoned 9999 e2083 (lost)
+full   e2064 9999 road s9 Gnaz-Kax Pit (c3) - s21 Reamcarstead (c5): trade, 1 borders; open; ends grew 391/1100 to 391/1100
+full   e2072 9999 sea route s3 Zig-Sleet Pit (c3) - s21 Reamcarstead (c5) by si109 - si108; abandoned 9999 e2084 (idle); ends grew 1728/1100 to 1728/1100
+full   si107 Gridreeg Haven: harbour of c9 The Shuugh Horde at s12 Gridreeg, 9999-9999 (lost)
+full   si108 Reamcarstead Harbour: harbour of c5 The Kingdom of Edod at s21 Reamcarstead, 9999-E (open)
+full   si109 The Quays of Zig-Sleet Pit: harbour of c3 The Slatch Horde at s3 Zig-Sleet Pit, 9999-E (open); voyages L2 9999 e2068, L3 9999 e2069; landfalls s26 Sleet Landing 9999
+full   roads: 4 built (2 open); harbours si109 The Quays of Zig-Sleet Pit; landfalls on L3 9999
+full   roads: 0 built (0 open); harbours si108 Reamcarstead Harbour
+full   roads: 1 built (1 open); harbours si107 Gridreeg Haven
+full   si107 Gridreeg Haven: harbour of c9 The Shuugh Horde in Synthetic c (rg2) at 128 6, since 9999 e2065, of The Shuugh Horde (c9), at Gridreeg (s12); ended 9999 e2080 lost
+full   si108 Reamcarstead Harbour: harbour of c5 The Kingdom of Edod in Synthetic bg (rg16) at 60 165, since 9999 e2066, of The Kingdom of Edod (c5), at Reamcarstead (s21); open
+full   si109 The Quays of Zig-Sleet Pit: harbour of c3 The Slatch Horde in The Forsaken Downs (rg15) at 134 131, since 9999 e2067, of The Slatch Horde (c3), at Zig-Sleet Pit (s3); open
+summary # worldgen history v23
+summary [roads]
+summary roads: 5 (trade 2, opening 1, realm 1, pass 1); open at E 3; abandoned 2; passes improved 2; cuts 1; bridges 1
+summary sea: harbours 3 (open at E 2); voyages 2; landfalls 1; sea routes 1 (open at E 0)
+summary   e2059 9999 road s3 Zig-Sleet Pit (c3) - s21 Reamcarstead (c5): trade, 2 borders, 1 passes; open; ends grew 1728/1100 to 1728/1100
+summary   e2060 9999 road s12 Gridreeg (c9) - s21 Reamcarstead (c5): opening, 1 borders, 1 cuts; open; ends grew 2831/1100 to 2831/1100
+summary   e2064 9999 road s9 Gnaz-Kax Pit (c3) - s21 Reamcarstead (c5): trade, 1 borders; open; ends grew 391/1100 to 391/1100
+summary   e2072 9999 sea route s3 Zig-Sleet Pit (c3) - s21 Reamcarstead (c5) by si109 - si108; abandoned 9999 e2084 (idle); ends grew 1728/1100 to 1728/1100
+summary   si109 The Quays of Zig-Sleet Pit: harbour of c3 The Slatch Horde at s3 Zig-Sleet Pit, 9999-E (open); voyages L2 9999 e2068, L3 9999 e2069; landfalls s26 Sleet Landing 9999
+summary   roads: 4 built (2 open); harbours si109 The Quays of Zig-Sleet Pit; landfalls on L3 9999
+summary   roads: 0 built (0 open); harbours si108 Reamcarstead Harbour
+summary   roads: 1 built (1 open); harbours si107 Gridreeg Haven
+full roads_built = 2/1/1/1
+full roads_open_at_end = 3
+full roads_abandoned = 0/1/0/2
+full passes_improved = 2
+full cuts = 1
+full bridges = 1
+full roads_by_race = 0/4/0/0/0/1
+full routes_working_at_end = 2
+full harbours_built = 3
+full harbours_at_end = 2
+full voyages = 2
+full landfalls = 1
+full sea_routes = 1
+full landings = 1
+full battles_citing_roads = 7
+full gate_battles = 4
+full gate_battles_won_by_attacker = 2
+full built_way_battles_other = 2
+full built_way_battles_other_won_by_attacker = 1
+full gate_sieges = 1/0
+full gate_sacks = 0
+full promotions_by_trade = 1
+full enriched_settlements_at_end = 3
+full landmasses_peopled_at_end = 3
+full road_events = 17
+full road_summary_pinned = 3
+pinned 2071
+pinned 2068
+pinned 2058
+contains full The Slatch Horde made a road over the pass between the Forsaken Downs, high among the peaks.
+contains full For the trade between them, the Slatch Horde laid a road from Zig-Sleet Pit to Reamcarstead, with the Kingdom of Edod,, over the pass.
+contains full Seeking trade beyond the heights, the Shuugh Horde raised a road from Gridreeg to Reamcarstead, with the Kingdom of Edod,, cutting a way through the heights.
+contains full To bind its realm together, the Slatch Horde built a road from Gnaz-Kax Pit to Zig-Sleet Pit, bridging the rivers on its way.
+contains full The Slatch Horde widened the way over the pass between Synthetic f.
+contains full To master the pass, the Slatch Horde raised a road from Beesnox to Zig-Sleet Pit, over the pass.
+contains full For the trade between them, the Slatch Horde built a road from Gnaz-Kax Pit to Reamcarstead, with the Kingdom of Edod,.
+contains full Alone on its shores, the Shuugh Horde raised Gridreeg Haven at Gridreeg.
+contains full For its trade across the water, the Kingdom of Edod founded Reamcarstead Harbour at Reamcarstead.
+contains full Looking to the sea, the Slatch Horde built the Quays of Zig-Sleet Pit at Zig-Sleet Pit.
+contains full Sailors of the Slatch Horde sailed from the Quays of Zig-Sleet Pit to Synthetic bi, and met the Kark Horde.
+contains full A fleet of the Slatch Horde sailed from the Quays of Zig-Sleet Pit to Synthetic bd, and found an empty shore.
+contains full Coming ashore from the Quays of Zig-Sleet Pit, the Slatch Horde founded Sleet Landing, the first of its people in those lands.
+contains full The Slatch Horde and the Kingdom of Edod opened a sea route between Zig-Sleet Pit and Reamcarstead.
+contains full The Slatch Horde defeated the Kingdom of Edod in Synthetic bi; 45 of the defeated and 20 of the victors fell, having crossed the sea.
+contains full The Slatch Horde defeated the Kingdom of Edod in the Forsaken Downs; 31 of the defeated and 11 of the victors fell, holding the gates of the hold.
+contains full The Kingdom of Edod defeated the Slatch Horde in Synthetic bg; 32 of the defeated and 12 of the victors fell, and the delved gates stood.
+contains full The Kingdom of Edod defeated the Slatch Horde in the Forsaken Downs; 33 of the defeated and 13 of the victors fell, forcing the gates of the hold.
+contains full The Slatch Horde defeated the Kingdom of Edod in Synthetic bg; 34 of the defeated and 14 of the victors fell, and the delved gates were broken.
+contains full The Slatch Horde defeated the Kingdom of Edod in the Forsaken Downs; 35 of the defeated and 15 of the victors fell.
+contains full The Slatch Horde defeated the Kingdom of Edod in Synthetic bg; 36 of the defeated and 16 of the victors fell.
+contains full The Kingdom of Edod besieged Zig-Sleet Pit of the Slatch Horde; it held.
+contains full With trade on its road, Reamcarstead grew into a town of 1,100.
+contains full The road between Gnaz-Kax Pit and Zig-Sleet Pit fell into disuse.
+contains full The road between Beesnox and Zig-Sleet Pit was given up when its town was lost.
+contains full The sea route between Zig-Sleet Pit and Reamcarstead fell into disuse.

@@ -6,99 +6,35 @@
 # 1024) are added at integration with --inputs.
 case pantheon-activity-7 7 0 pantheon-activity
 table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
-table faction 732e548da13e4b1d916109ea1ad47e4c59d9c95ccdf1ca7e586330680668be6a
-table site b35d0caafe90249b1fb31de5b7586f05578f4283363153aab2ee579e7457db13
-table figure 9e6312b94d490148273d8ec0a5dd0ac80fc3269647be182127e6fbcfff059140
-table event b088baae7ebc6f43043e879468181806cf0e4be4554c77904e945be3777d20bf
-table event_value 42260973fe841e8098368dda4afb7f07d03a263a90c3c88a4114556f6f02c66f
-stat divine_acts 68
-stat divine_bless 27
-stat divine_curse 24
-stat divine_champion 6
-stat divine_monster 4
-stat divine_mark 7
-stat divine_good 12
-stat divine_neutral 34
-stat divine_evil 22
-stat divine_creators 18
-stat divine_flares 2
-stat divine_dead 1352
-stat cults_founded 15
-stat cults_spread 65
-stat cults_adopted 9
-stat cults_suppressed 9
-stat cults_hidden 2
-stat cults_present 8
-stat cult_founders_prophets 8
-stat shrines_sacred 4
-stat shrines_profane 3
-stat temples 19
-stat towers_taken_up 0
-stat towers_abandoned 4
-stat renewals_capped 1
-stat deep_stirred 0
-path bless
-path caster founder
-path certain act
-path champion
-path champion fought
-path cult_adopted
-path cult_spread
-path cult_suppressed
-path curse
-path defeat
-path ended fell
-path ended suppressed
-path faith without temple
-path flare
-path founded
-path hidden
-path mark
-path mark at a settlement
-path monster
-path pestilence
-path plenty
-path profane mark
-path prophet founder
-path renewal capped
-path ruler founder
-path sacred mark
-path temple lost
-path temple suppressed
-path tower_abandoned
-path valour
-path withering
-case pantheon-activity-7 7 0 pantheon-activity
-table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
-table faction 1299ff903ef6ec2f1de2b67c8ee7e804230d70082848dd4dc44e6b9e530e29dc
-table site 2c08a921eddd8230af87083c35189efe67f6f6826ea814359ea76554eef8e7eb
-table figure 7f6ecb5529d02f6952fc96410adf64c40ecdcc72da70b26a0ce7f4883ab34959
-table event 32abd5a6fde69e4f2dd683b8a9567b47b26e7bb9d6203f50c7228c9cf06b66ee
-table event_value ad74af957af5e3ec37e65aa26009d8d5bbf5e9e216e24bf91cb600bf451deb44
-stat divine_acts 118
-stat divine_bless 48
-stat divine_curse 40
-stat divine_champion 13
+table faction b079d6edc810e43b5d9c78fef52c44f31819d1ed4513d092970f560f2ca95672
+table site e48c10ea5bf7e1d8bffb64964c77ff5a0cbd0d57ae76a30892586be153c65075
+table figure 6176959723274cb2053c5d147e41a84bac1dd20d83b9034acefe0a6597c1a645
+table event 27ad1447477609e17c042881f68a9407e7157d7808a510f343a8aca6fb794d38
+table event_value ee164528a30982b4b8655bf3d3d95a31f1560e5a81461d4ac9fb37b531e05f45
+stat divine_acts 70
+stat divine_bless 29
+stat divine_curse 22
+stat divine_champion 7
 stat divine_monster 2
-stat divine_mark 15
-stat divine_good 30
-stat divine_neutral 46
-stat divine_evil 42
-stat divine_creators 30
-stat divine_flares 3
-stat divine_dead 1535
-stat cults_founded 15
-stat cults_spread 78
-stat cults_adopted 8
-stat cults_suppressed 10
-stat cults_hidden 0
-stat cults_present 12
+stat divine_mark 10
+stat divine_good 16
+stat divine_neutral 33
+stat divine_evil 21
+stat divine_creators 19
+stat divine_flares 2
+stat divine_dead 1291
+stat cults_founded 17
+stat cults_spread 41
+stat cults_adopted 10
+stat cults_suppressed 6
+stat cults_hidden 2
+stat cults_present 10
 stat cult_founders_prophets 8
-stat shrines_sacred 8
-stat shrines_profane 7
-stat temples 17
+stat shrines_sacred 5
+stat shrines_profane 5
+stat temples 20
 stat towers_taken_up 0
-stat towers_abandoned 7
+stat towers_abandoned 3
 stat renewals_capped 5
 stat deep_stirred 0
 path bless
@@ -106,71 +42,6 @@ path caster founder
 path certain act
 path champion
 path champion fought
-path champion founder
-path cult_adopted
-path cult_spread
-path cult_suppressed
-path curse
-path defeat
-path ended fell
-path ended suppressed
-path faith without temple
-path flare
-path founded
-path mark
-path mark at a settlement
-path monster
-path pestilence
-path plenty
-path profane mark
-path prophet founder
-path renewal capped
-path ruler founder
-path sacred mark
-path temple lost
-path temple suppressed
-path tower_abandoned
-path valour
-path withering
-case pantheon-activity-7 7 0 pantheon-activity
-table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
-table faction 40c4124930c6fb86fcb6f6e7463df075d872edfb255855f1fdb1326a1d1f1710
-table site 1e0d364657d6d25f53b525b5113450a64d6227f78337f70d5cf4187911c4bce4
-table figure b6c283a204e007efffc53b466c0b92b4054d9ad295e5df7053076959bf565074
-table event 25049fdb16ac42b4752054b6acf9765bbdcc0191ed8c33466d9b85118414a404
-table event_value d7d1aabcf5b170479453529b45449220ed62bf793464cde5b340989b9b32120c
-stat divine_acts 166
-stat divine_bless 63
-stat divine_curse 58
-stat divine_champion 16
-stat divine_monster 13
-stat divine_mark 16
-stat divine_good 40
-stat divine_neutral 63
-stat divine_evil 63
-stat divine_creators 40
-stat divine_flares 1
-stat divine_dead 1953
-stat cults_founded 15
-stat cults_spread 42
-stat cults_adopted 10
-stat cults_suppressed 10
-stat cults_hidden 2
-stat cults_present 10
-stat cult_founders_prophets 10
-stat shrines_sacred 8
-stat shrines_profane 8
-stat temples 16
-stat towers_taken_up 0
-stat towers_abandoned 5
-stat renewals_capped 0
-stat deep_stirred 0
-path bless
-path caster founder
-path certain act
-path champion
-path champion fought
-path champion founder
 path cult_adopted
 path cult_spread
 path cult_suppressed
@@ -189,6 +60,7 @@ path pestilence
 path plenty
 path profane mark
 path prophet founder
+path renewal capped
 path ruler founder
 path sacred mark
 path temple lost
@@ -196,25 +68,150 @@ path temple suppressed
 path tower_abandoned
 path valour
 path withering
+case pantheon-activity-7 7 0 pantheon-activity
+table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
+table faction 5ac532857e1c75ad6a80e7bdb4312bbaf96a9618db34dfce353c68b1da833580
+table site 835106a810adeda8e604e229cc2f8e90d7d88a05c399001b8c208f92ac2ff3b2
+table figure ebb3929bada59dc24ba53d6a6019075ed1f8ca57da86274e5446d07f8aee5d83
+table event 9be0dbc368d64b68c18834ff1d2e69bdd24c897b707ac3c6387b28d70396e04b
+table event_value 7f530006d6c681ee546358f2f846d7af0f61fb2f28bae448d96755267cc7939a
+stat divine_acts 104
+stat divine_bless 44
+stat divine_curse 29
+stat divine_champion 12
+stat divine_monster 3
+stat divine_mark 16
+stat divine_good 31
+stat divine_neutral 46
+stat divine_evil 27
+stat divine_creators 19
+stat divine_flares 3
+stat divine_dead 1120
+stat cults_founded 12
+stat cults_spread 66
+stat cults_adopted 8
+stat cults_suppressed 0
+stat cults_hidden 0
+stat cults_present 12
+stat cult_founders_prophets 4
+stat shrines_sacred 8
+stat shrines_profane 8
+stat temples 15
+stat towers_taken_up 0
+stat towers_abandoned 6
+stat renewals_capped 4
+stat deep_stirred 0
+path bless
+path caster founder
+path certain act
+path champion
+path champion fought
+path champion founder
+path cult_adopted
+path cult_spread
+path curse
+path defeat
+path faith without temple
+path flare
+path founded
+path mark
+path mark at a settlement
+path monster
+path pestilence
+path plenty
+path profane mark
+path prophet founder
+path renewal capped
+path ruler founder
+path sacred mark
+path temple lost
+path tower_abandoned
+path valour
+path withering
+case pantheon-activity-7 7 0 pantheon-activity
+table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
+table faction dd167bcb0c4d307c2d2231a23006b62754c5f67d8cf736a957288e596e2df8cb
+table site d3a389c46b99f8c0038adc086ec0a3397e97949b44c8f066a19d4d24a420cd10
+table figure 26bf7e5414a4705ed9d5d17bc929ccd2a4d4888ecae5c8340c084fa661ddf6bd
+table event 165b8fba959670fe8808591820877661d7bc5571981e852298693fe48b964da4
+table event_value 6dfcef638602b49f3a681c76d4b6d595b4571866950f9d3c2df158de14546a6e
+stat divine_acts 154
+stat divine_bless 61
+stat divine_curse 48
+stat divine_champion 19
+stat divine_monster 8
+stat divine_mark 18
+stat divine_good 46
+stat divine_neutral 49
+stat divine_evil 59
+stat divine_creators 42
+stat divine_flares 2
+stat divine_dead 1658
+stat cults_founded 15
+stat cults_spread 90
+stat cults_adopted 7
+stat cults_suppressed 23
+stat cults_hidden 1
+stat cults_present 13
+stat cult_founders_prophets 7
+stat shrines_sacred 12
+stat shrines_profane 6
+stat temples 15
+stat towers_taken_up 1
+stat towers_abandoned 5
+stat renewals_capped 2
+stat deep_stirred 1
+path bless
+path caster founder
+path certain act
+path champion
+path champion fought
+path cult_adopted
+path cult_spread
+path cult_suppressed
+path curse
+path defeat
+path ended suppressed
+path faith without temple
+path flare
+path founded
+path hidden
+path mark
+path mark at a settlement
+path monster
+path pestilence
+path plenty
+path profane mark
+path prophet founder
+path renewal capped
+path ruler founder
+path sacred mark
+path stir
+path temple lost
+path temple suppressed
+path tower_abandoned
+path tower_taken_up
+path valour
+path withering
 case pantheon-acts-0 0 0 pantheon-acts
 table god 6d056d1ad33ea0f360780c9e3851008ca3b7aac3dd591c506540d7543089d160
-table faction b43e337d8f04f610fb43bcbb4681205c05d3ff5296e12fc9861eb38d2d64c619
-table site d8c3270786cce5d12e34fd8afaab0b0b9898493673e800aaae4f93e8e66cf4a9
-table figure a4b66c8d8ebe44c41230bbcd6e38f63a5b170e44c7140b1225656b3e33e66a68
-table event f08765a0adc9eaa4ced4d4654481e1ee2dd1f019570d4501b2b4da95e54e937f
-table event_value b4ab402f47bce94cd03b144f50f4a32a7decf1cfd3712ff2ac0d170e533b4d15
-stat divine_acts 73
-stat divine_bless 49
-stat divine_curse 5
-stat divine_champion 12
-stat divine_monster 0
+table faction 5ba7a3821d19ff80f8a926b746847583817d15867d8be870c0d9edb70fd4f78b
+table site 56d7c0892387e9d95ffcdcb1fb2a03cd19df8b0caed92ccee62af149a7b1ea40
+table figure fdb8924f5065b6b3dd53c0e2171144f20e5cc798e43cbf7fa40a80e3a19e66e1
+table event 6fc0a34338d4baaa0927e73c14b8c5b22276f97515ab4f4516c15a18ebc4a86c
+table event_value 15fc8bdb2659cac320668d360947707ef8309810b4988740eacba235a0f780d6
+stat divine_acts 80
+stat divine_bless 50
+stat divine_curse 9
+stat divine_champion 13
+stat divine_monster 1
 stat divine_mark 7
-stat divine_good 25
-stat divine_neutral 34
-stat divine_evil 14
-stat divine_creators 16
+stat divine_good 20
+stat divine_neutral 43
+stat divine_evil 17
+stat divine_creators 10
 stat divine_flares 0
-stat divine_dead 173
+stat divine_dead 149
 stat cults_founded 0
 stat cults_spread 0
 stat cults_adopted 0
@@ -233,8 +230,10 @@ path bless
 path champion
 path champion fought
 path curse
+path defeat
 path mark
 path mark at a settlement
+path monster
 path pestilence
 path plenty
 path profane mark
@@ -293,23 +292,23 @@ path tower_abandoned
 path valour
 case pantheon-acts-5 5 0 pantheon-acts
 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
-table faction 8c063ccf4de75c69dc0fa2e384d2bb69273d66e783536cf877b35096e4b1a982
-table site bc7330762c81dbe03ffc9edf96a1b1de5ea86b68de0f3c34a34079c8a4eeb3b0
-table figure aeac062805e9468baa0878053eae3818e1476ed4629b58a4bf5b1c19849b51fd
-table event 9b15a005f2a1bd7cbd5baf636b98662599ea9215373f6762bcf1b6213f3ddbbf
-table event_value 752f5a641d09306781f7d28f5f793916ddab1a5a2f3812323304257eb873af46
-stat divine_acts 189
-stat divine_bless 89
-stat divine_curse 40
-stat divine_champion 34
-stat divine_monster 5
+table faction aa41d2054cd72ae133d20ad8d65a9025de7f2def13c10f53dd24bea74bebb815
+table site 073089bb1fbecbe9b3f0a90180d1a2d0b85b622041529eb86b4bd2de902197db
+table figure 36b8c7672041661521914904daec42258f0fdbe13174b88c146570a5d73444a7
+table event 4c366298edb277e75febbd0fec48a9477674df6b2486779a892f9aaa81709152
+table event_value 5ba058b1372c14e2a66139ad03fb6a9bd5d41959e682b1cf5500a1f9e94659fb
+stat divine_acts 256
+stat divine_bless 112
+stat divine_curse 69
+stat divine_champion 53
+stat divine_monster 1
 stat divine_mark 21
-stat divine_good 31
-stat divine_neutral 97
-stat divine_evil 61
-stat divine_creators 44
+stat divine_good 38
+stat divine_neutral 132
+stat divine_evil 86
+stat divine_creators 41
 stat divine_flares 0
-stat divine_dead 1983
+stat divine_dead 2908
 stat cults_founded 0
 stat cults_spread 0
 stat cults_adopted 0
@@ -317,13 +316,13 @@ stat cults_suppressed 0
 stat cults_hidden 0
 stat cults_present 0
 stat cult_founders_prophets 0
-stat shrines_sacred 17
-stat shrines_profane 4
+stat shrines_sacred 13
+stat shrines_profane 8
 stat temples 0
-stat towers_taken_up 0
-stat towers_abandoned 1
-stat renewals_capped 1
-stat deep_stirred 0
+stat towers_taken_up 1
+stat towers_abandoned 4
+stat renewals_capped 9
+stat deep_stirred 1
 path bless
 path champion
 path champion fought
@@ -337,45 +336,48 @@ path plenty
 path profane mark
 path renewal capped
 path sacred mark
+path stir
 path tower_abandoned
+path tower_taken_up
 path valour
 path withering
 case pantheon-creators-0 0 0 pantheon-creators
 table god 3df12066d8c0bcb23e89ae7b5fc93fc84757f8ac99c5f825e2e7dd6c97248e4f
-table faction dcb1d1864a5631ea453ac66bc4a6610c53c0980197c9b4fe37c82cdad7426c76
-table site a61de27f4edf011b340f3930462a8948bdb3487eb08bed238ddb6814250fdd03
-table figure 89aa82cdd172d0270e5db821436279be5d8cf2dc48759ee7e66ea42016517b07
-table event cd396837665e5716b4a400e94a6ad2f19369e0a6ca3fa5c101b703174b87aa4b
-table event_value 98a9260febcc47f1b4e501ccbc1402bbac069a99f06af4f8c583a1154079c676
-stat divine_acts 25
-stat divine_bless 9
-stat divine_curse 9
-stat divine_champion 3
+table faction 8b9b358dde47330762486331541e0f65efad551370b631e5852532d150c013e5
+table site 0ce8d8818be1cfdbdcd31d1d898ab1d3b70179b53da80fd059a5e8708cfdb3c2
+table figure 42186ffdb49a02380608c359d9cb7c1db082827754d885689aeff66ca1ebdc18
+table event 5adfde9ae4976b9ce8f011318591e606a480bea5bdc73083e5c3b9112bc5e104
+table event_value daceb47d9470dc806389507db0edcd71d55d12b5ac6efcd2a9ba29171bb543a3
+stat divine_acts 27
+stat divine_bless 10
+stat divine_curse 10
+stat divine_champion 2
 stat divine_monster 0
-stat divine_mark 4
+stat divine_mark 5
 stat divine_good 12
 stat divine_neutral 6
-stat divine_evil 7
-stat divine_creators 25
+stat divine_evil 9
+stat divine_creators 27
 stat divine_flares 0
-stat divine_dead 505
+stat divine_dead 433
 stat cults_founded 5
-stat cults_spread 21
+stat cults_spread 19
 stat cults_adopted 5
 stat cults_suppressed 2
 stat cults_hidden 0
 stat cults_present 5
-stat cult_founders_prophets 4
-stat shrines_sacred 2
-stat shrines_profane 2
-stat temples 5
+stat cult_founders_prophets 3
+stat shrines_sacred 1
+stat shrines_profane 4
+stat temples 6
 stat towers_taken_up 0
 stat towers_abandoned 0
-stat renewals_capped 1
+stat renewals_capped 0
 stat deep_stirred 0
 path bless
 path champion
 path champion fought
+path champion founder
 path cult_adopted
 path cult_spread
 path cult_suppressed
@@ -388,38 +390,38 @@ path pestilence
 path plenty
 path profane mark
 path prophet founder
-path renewal capped
 path ruler founder
 path sacred mark
+path temple lost
 case pantheon-cults-3 3 0 pantheon-cults
 table god 7380ae73da416820e09250208ce9c57cfb51e49c41bd4f82e649f73e86f660d4
-table faction 5ffb8e3973a76c808a320ca49cbe766ee018caf11fe15d0b2beaf780a82504b6
-table site 7bcd63b39ca94813657444f8020d9bf5d2ebb56438d5cc427ed8be8e2f4d45f5
-table figure 244759c9c608928331aa2972b4cb17b01e29b3dd0ac1dd93e2c0abed1de5f37d
-table event 5953473d5c6198ad791ca73340308caf94578701b74ffefbbd1a7250690cbdfa
-table event_value 05d867e1448a36386298f0aca188f09434c327e5e2f4ad95c7e308f8136c5603
-stat divine_acts 119
-stat divine_bless 51
-stat divine_curse 39
-stat divine_champion 17
+table faction 542ee301e79e0849006c228cbb75b621198c9421fd3f0439969810cf171f60c0
+table site 9ec79371a2d25c2a660702ca88dd191b150f07bcc7ca64220f3d60e551fee5d9
+table figure b8ed001d3ada2a63f248d1a1977da4ad6636e2d30a77944315e2632b0d05201b
+table event 05b3a281ed2899e12f17047f73861a23e2132f5d1f9b3b292619c78975b0e07c
+table event_value 5970faa968d83ab1f8b85255a5ca5a7d29ab85fa315c74ff390e71323fb24f83
+stat divine_acts 137
+stat divine_bless 52
+stat divine_curse 48
+stat divine_champion 18
 stat divine_monster 2
-stat divine_mark 10
-stat divine_good 34
+stat divine_mark 17
+stat divine_good 43
 stat divine_neutral 50
-stat divine_evil 35
-stat divine_creators 37
+stat divine_evil 44
+stat divine_creators 40
 stat divine_flares 0
-stat divine_dead 801
-stat cults_founded 9
-stat cults_spread 27
-stat cults_adopted 5
-stat cults_suppressed 11
+stat divine_dead 766
+stat cults_founded 12
+stat cults_spread 35
+stat cults_adopted 6
+stat cults_suppressed 14
 stat cults_hidden 0
-stat cults_present 9
-stat cult_founders_prophets 3
-stat shrines_sacred 3
-stat shrines_profane 7
-stat temples 9
+stat cults_present 12
+stat cult_founders_prophets 2
+stat shrines_sacred 4
+stat shrines_profane 13
+stat temples 14
 stat towers_taken_up 0
 stat towers_abandoned 2
 stat renewals_capped 0
@@ -450,32 +452,32 @@ path valour
 path withering
 case pantheon-cults-6 6 0 pantheon-cults
 table god 02ba764b0e045aed61003b3834555c1ff8e8b052ccc6b910642fab5484abd93f
-table faction b69195c2a91553cf47435025c8707f2a9202d2e0c8fd9e4a0aef3719192f434c
-table site aef6f79aff963e8722ca4e3355e563543b95adeb1b79aa724a19f1e78449fc43
-table figure 91aae0077b77c70ec43062507120a4790a30ab526496bef5e9faa49db5942770
-table event c1f08078dec0dd297e9d22191cbe3c6c98b6dd332a8f948b9e59e8f61b976a34
-table event_value 7da24c49a0c0eb933f9a15c06ef88f3662b0dbe61a6cf65c9542fa2393678a45
-stat divine_acts 45
-stat divine_bless 18
-stat divine_curse 15
-stat divine_champion 6
+table faction b237e5a36600a5e34b84db6d35219a63059f3b4dd5737842916ef15fbf8f269c
+table site eb333c0922a263607418d955231f8916fff7c480df709a87d956c7171f9dba35
+table figure 593ef3f651a4cdea518af676ee1faea9e6bf81104adc66799cb7080e15d0afcd
+table event 88e0feafa3d1a8ae7a2f8e295a703e66bf19ca52c56d06d17cc315213c3a8763
+table event_value 7311d86ec44897e62c90fcb3e53675f03401d54039bad5523da54671f0802e2e
+stat divine_acts 59
+stat divine_bless 24
+stat divine_curse 22
+stat divine_champion 5
 stat divine_monster 0
-stat divine_mark 6
-stat divine_good 9
-stat divine_neutral 22
-stat divine_evil 14
-stat divine_creators 10
+stat divine_mark 8
+stat divine_good 15
+stat divine_neutral 24
+stat divine_evil 20
+stat divine_creators 12
 stat divine_flares 0
-stat divine_dead 516
+stat divine_dead 875
 stat cults_founded 6
 stat cults_spread 2
 stat cults_adopted 5
 stat cults_suppressed 0
 stat cults_hidden 0
 stat cults_present 5
-stat cult_founders_prophets 1
-stat shrines_sacred 5
-stat shrines_profane 1
+stat cult_founders_prophets 2
+stat shrines_sacred 6
+stat shrines_profane 2
 stat temples 6
 stat towers_taken_up 0
 stat towers_abandoned 0
@@ -484,7 +486,6 @@ stat deep_stirred 0
 path bless
 path champion
 path champion fought
-path champion founder
 path cult_adopted
 path cult_spread
 path curse
@@ -505,21 +506,21 @@ path valour
 path withering
 case pantheon-cults-9 9 0 pantheon-cults
 table god 93b85f19693c2470fd1e235428e831770ba7973c5e76ac086f11807f718db4cc
-table faction 32cc34eb135fb222673c78fb6db4dffb4bad2e04093765a9f6be01211b29c733
-table site 6062691cf5a674be3dcc1424506a6a4bcd23411fe5fdea6e37c0ebe1c2867652
-table figure 64c1f8f9c2cf7a3c8c33fc8b6dac8b9de7f077cde9790dd231f472093d14ff4c
-table event 008afb57f47e8b426374e2f3809975fc02bee69c66cc343cc6fe6d5edfd7212f
-table event_value 60e9e0d8b4024cbf0e33deb770fe337c7d9b65dc2167d4bcea393cc95aadfd0b
-stat divine_acts 70
-stat divine_bless 31
-stat divine_curse 21
-stat divine_champion 10
+table faction 9fa410eabdf050589d0e1b04d353cd27f9806cf5b3e5b26e8bd9c15afb3ff7c3
+table site 87af67e90d95563523442ac51c50f6e6f389bcf7311ac101f410a910a8f622c5
+table figure dbdee4fa2f70ea0657c43d4ab9919ea1e08d36c83732ad4024207bbc9e6d108d
+table event ce40a792af7a2feeb5e9bd3dd5548bd77e106244ccc7270eb52627358460b34b
+table event_value 329cb0fa1d1f17f7d6bacc3c849d6687b6de937e2328a356b3edd23786d19b6b
+stat divine_acts 90
+stat divine_bless 49
+stat divine_curse 18
+stat divine_champion 14
 stat divine_monster 3
-stat divine_mark 5
-stat divine_good 21
-stat divine_neutral 31
-stat divine_evil 18
-stat divine_creators 11
+stat divine_mark 6
+stat divine_good 19
+stat divine_neutral 49
+stat divine_evil 22
+stat divine_creators 17
 stat divine_flares 0
 stat divine_dead 147
 stat cults_founded 7
@@ -528,8 +529,8 @@ stat cults_adopted 5
 stat cults_suppressed 2
 stat cults_hidden 0
 stat cults_present 7
-stat cult_founders_prophets 1
-stat shrines_sacred 2
+stat cult_founders_prophets 2
+stat shrines_sacred 3
 stat shrines_profane 3
 stat temples 7
 stat towers_taken_up 0
@@ -563,39 +564,38 @@ path valour
 path withering
 case pantheon-cults-0 0 0 pantheon-cults
 table god 6d056d1ad33ea0f360780c9e3851008ca3b7aac3dd591c506540d7543089d160
-table faction e1a579acc5c8ffdca6d83362a07feb7bbe49b3d0e6babdeebbc99a71a44d409e
-table site 76b8d34039c1570fb76c33b90b0ea540e8b2d1490a314f0241f4af013f67c9e6
-table figure 2f99a924608d818a746b7b0b6ba75122d5f41a965064aed90ce709f3a69c4205
-table event 4cd0de405a73485ccc2869c242ac75c0d3638581f1a0396fca38c0b37b72db92
-table event_value 0fe00bc25ec6e38c50b149cb7b833f9afc75eb9a01bbdd0154cbe137404ceae9
-stat divine_acts 214
-stat divine_bless 61
-stat divine_curse 88
-stat divine_champion 38
-stat divine_monster 5
-stat divine_mark 22
+table faction f7250dd8284d56de6a15a38fcd5caa54b07a91123cb46aba157ebb16704e0259
+table site 9724665cce32000dcd3b9171a302ff9cae3987b3ebe0b2bc9cbea47314567615
+table figure 21a2896d03fae008e1baa5edafa1e3ccaaf483054d991ec954f48cea391c66b6
+table event 29045dc117fa14cecaf4512003529fc3c7dd0a3b796ae9854af46c4740dae491
+table event_value 32158e7041764a73a0c05291ce3e5837eae8137c0ecad841d9bbc25f9f01f14a
+stat divine_acts 225
+stat divine_bless 67
+stat divine_curse 91
+stat divine_champion 43
+stat divine_monster 6
+stat divine_mark 18
 stat divine_good 59
-stat divine_neutral 76
-stat divine_evil 79
-stat divine_creators 38
-stat divine_flares 1
-stat divine_dead 3595
-stat cults_founded 22
-stat cults_spread 98
-stat cults_adopted 10
-stat cults_suppressed 40
+stat divine_neutral 80
+stat divine_evil 86
+stat divine_creators 44
+stat divine_flares 0
+stat divine_dead 3921
+stat cults_founded 17
+stat cults_spread 126
+stat cults_adopted 12
+stat cults_suppressed 29
 stat cults_hidden 4
 stat cults_present 10
-stat cult_founders_prophets 13
-stat shrines_sacred 11
-stat shrines_profane 11
-stat temples 27
+stat cult_founders_prophets 9
+stat shrines_sacred 9
+stat shrines_profane 9
+stat temples 24
 stat towers_taken_up 0
-stat towers_abandoned 1
-stat renewals_capped 1
+stat towers_abandoned 0
+stat renewals_capped 2
 stat deep_stirred 0
 path bless
-path certain act
 path champion
 path champion fought
 path champion founder
@@ -604,7 +604,6 @@ path cult_spread
 path cult_suppressed
 path curse
 path defeat
-path ended fell
 path ended suppressed
 path faith without temple
 path flare
@@ -622,103 +621,43 @@ path ruler founder
 path sacred mark
 path temple lost
 path temple suppressed
-path tower_abandoned
 path valour
 path withering
 case pantheon-flare-2 2 0 pantheon-flare
 table god 1faad83f5bf2c2961ca087c61da3d7186d1603bd081b37cb5522d578ba21cdd4
-table faction 179e26cea5fe9eb0455ed526ed7e3804974ff9d54317a45b399717a755d62776
-table site 6fcd2e95db283c59bfee94ffc3b49b3ac6ea5ed82d0452cf347f760e1c2c55f4
-table figure 7e22119d5f355800dd83bde12b40bbafa73ffe406de97a99da42adce26b5e069
-table event 952d09ddd902a8c22c30e399894e627a381445cf760ede180fe2ae820507e8b1
-table event_value 5b6e00f02da3ee5d381cf884ae114c04843e4067336d97982c4319abcdc65623
-stat divine_acts 29
+table faction c9d13c48f0fd4dfdd26abb8c19fc37c4ad7001c5064e9ae4c5bb6e4e67b5ce2e
+table site c826f21edeec17caa05526b03b45eadc703e9834763f6b013f137256b81f9855
+table figure 2bfc0eb948e7c128d476c2eea40e59e74f319acfa0bf1943825f3186d4f7ebd1
+table event 2f218fa2b9da38decdbeeb19aefe13d3b82e0b93779a1eaa9757b2136541bb64
+table event_value 7dd154d58afacd10a0d7a6c48a7e4a0d2df3010c8a3dcf0b30b3854dce6d1404
+stat divine_acts 30
 stat divine_bless 14
-stat divine_curse 7
-stat divine_champion 1
-stat divine_monster 3
-stat divine_mark 4
-stat divine_good 13
-stat divine_neutral 9
+stat divine_curse 5
+stat divine_champion 4
+stat divine_monster 4
+stat divine_mark 3
+stat divine_good 19
+stat divine_neutral 4
 stat divine_evil 7
-stat divine_creators 7
-stat divine_flares 29
-stat divine_dead 642
-stat cults_founded 8
-stat cults_spread 10
+stat divine_creators 2
+stat divine_flares 30
+stat divine_dead 403
+stat cults_founded 3
+stat cults_spread 5
 stat cults_adopted 4
-stat cults_suppressed 3
+stat cults_suppressed 1
 stat cults_hidden 1
-stat cults_present 5
-stat cult_founders_prophets 7
+stat cults_present 2
+stat cult_founders_prophets 1
 stat shrines_sacred 3
-stat shrines_profane 1
-stat temples 9
+stat shrines_profane 0
+stat temples 5
 stat towers_taken_up 0
-stat towers_abandoned 4
-stat renewals_capped 0
-stat deep_stirred 0
+stat towers_abandoned 8
+stat renewals_capped 9
+stat deep_stirred 1
 path bless
 path caster founder
-path certain act
-path champion
-path cult_adopted
-path cult_spread
-path cult_suppressed
-path curse
-path ended fell
-path ended suppressed
-path faith without temple
-path flare
-path founded
-path hidden
-path mark
-path mark at a settlement
-path monster
-path pestilence
-path plenty
-path profane mark
-path prophet founder
-path sacred mark
-path temple lost
-path temple suppressed
-path tower_abandoned
-path valour
-path withering
-case pantheon-flare-12 12 0 pantheon-flare
-table god 4f9369c309f1237bb1bf0f31a390ce01f0e4ffb59e859464b0dc35756687c878
-table faction 79fe8defa9ca2400da27a669aa1a01363c7fe5b6cccf15138b006e80e14ba9e4
-table site 2ea430ef70bd80255156c0effddcb0ef5ca24f3869715b88716d88ad4b8ec888
-table figure 3287222f6f16ce13221da3a3e2ae0f0c7b95323fe55c1c2b8cdf74dbb7953116
-table event d7c22c829d68c7bb5c997700fc71e05b5dc62fa3fca50cc867e06f15289e8a1a
-table event_value 44abe91462b840469b8f7e48bd6357095b11add94b582c7e5f05d8fa5af11056
-stat divine_acts 24
-stat divine_bless 5
-stat divine_curse 9
-stat divine_champion 3
-stat divine_monster 2
-stat divine_mark 5
-stat divine_good 7
-stat divine_neutral 8
-stat divine_evil 9
-stat divine_creators 4
-stat divine_flares 24
-stat divine_dead 387
-stat cults_founded 9
-stat cults_spread 26
-stat cults_adopted 5
-stat cults_suppressed 12
-stat cults_hidden 1
-stat cults_present 5
-stat cult_founders_prophets 7
-stat shrines_sacred 3
-stat shrines_profane 2
-stat temples 11
-stat towers_taken_up 0
-stat towers_abandoned 6
-stat renewals_capped 0
-stat deep_stirred 0
-path bless
 path certain act
 path champion
 path champion fought
@@ -727,7 +666,7 @@ path cult_adopted
 path cult_spread
 path cult_suppressed
 path curse
-path ended suppressed
+path defeat
 path faith without temple
 path flare
 path founded
@@ -737,8 +676,67 @@ path mark at a settlement
 path monster
 path pestilence
 path plenty
+path prophet founder
+path renewal capped
+path sacred mark
+path stir
+path temple lost
+path temple suppressed
+path tower_abandoned
+path valour
+case pantheon-flare-12 12 0 pantheon-flare
+table god 4f9369c309f1237bb1bf0f31a390ce01f0e4ffb59e859464b0dc35756687c878
+table faction 441175e618ed9dd3d6615e415dc87ba0d39c994a9af0b33262a33cf38a23780f
+table site a1c32e9ec92aa786f4bd11590a9fe36f7dd217354be9142e7c15439fde9fe705
+table figure 09428d500e6f504e344e2289e34ec50e3424c647d0bc1a16da0557312ca13d6f
+table event b565e8186acdcbdb7dad7a748e08383d534988cf7fd213204d3d51a9416ca289
+table event_value d83056eff4c894412078b32ae8fa02bf61aaf326de685e97bbba15f5c88f21fd
+stat divine_acts 25
+stat divine_bless 9
+stat divine_curse 9
+stat divine_champion 2
+stat divine_monster 0
+stat divine_mark 5
+stat divine_good 5
+stat divine_neutral 10
+stat divine_evil 10
+stat divine_creators 8
+stat divine_flares 25
+stat divine_dead 543
+stat cults_founded 9
+stat cults_spread 26
+stat cults_adopted 3
+stat cults_suppressed 13
+stat cults_hidden 3
+stat cults_present 5
+stat cult_founders_prophets 7
+stat shrines_sacred 1
+stat shrines_profane 4
+stat temples 9
+stat towers_taken_up 0
+stat towers_abandoned 6
+stat renewals_capped 0
+stat deep_stirred 0
+path bless
+path certain act
+path champion
+path champion fought
+path cult_adopted
+path cult_spread
+path cult_suppressed
+path curse
+path ended suppressed
+path faith without temple
+path flare
+path founded
+path hidden
+path mark
+path mark at a settlement
+path pestilence
+path plenty
 path profane mark
 path prophet founder
+path ruler founder
 path sacred mark
 path temple lost
 path temple suppressed
@@ -809,36 +807,36 @@ path valour
 path withering
 case pantheon-followups-13 13 0 pantheon-followups
 table god 15878d3e2d4c03b2bd8479bf332ab0912aa7734011593d5dee8836c38fa8d7e1
-table faction 3a18ee61df96163aa7f503b091a6db1c3734b3d1ad9e589f0a62c4ddd1a4d906
-table site c89097c5a9fedc519fba5b9a37489eff35fae5247e11c951f25076514ca17e39
-table figure 793a0d9abf6822675ab48d03717137193a964fd8989f918e68226a37a6194402
-table event 54eff53ac6506aab4b18e48d15d8e589bd7899c37081d63979b057f774613eb7
-table event_value 7c71f663ce8f36cd8ef4ecb66564a24acacce12396a1664f54213919f56c5b37
-stat divine_acts 181
-stat divine_bless 69
-stat divine_curse 60
-stat divine_champion 23
+table faction ff314fc4f6474fd09142fa695a3a4f77ca320415f00d426905769c8f382dbbfa
+table site 0bc304d3fe1a8302e47489b9d53e53a027a22b67dd3225f52d821d9f065399ca
+table figure ef89873d4d2466b1fb9c83d59fdbbe5dfa6172f49b2c256f41244161959482d4
+table event 70c30a532af33e162c7179555da8e69a7c393d20093921ce8fa6df9af26511a2
+table event_value 6e0518d8ee1dd203d0d04f43319ffe5a586e9169a8fb7ac9bd551b3f11dc17e1
+stat divine_acts 172
+stat divine_bless 71
+stat divine_curse 51
+stat divine_champion 24
 stat divine_monster 11
-stat divine_mark 18
-stat divine_good 48
-stat divine_neutral 68
-stat divine_evil 65
-stat divine_creators 40
+stat divine_mark 15
+stat divine_good 43
+stat divine_neutral 69
+stat divine_evil 60
+stat divine_creators 34
 stat divine_flares 0
-stat divine_dead 1692
-stat cults_founded 22
-stat cults_spread 10
-stat cults_adopted 13
-stat cults_suppressed 6
+stat divine_dead 1273
+stat cults_founded 20
+stat cults_spread 17
+stat cults_adopted 12
+stat cults_suppressed 8
 stat cults_hidden 4
-stat cults_present 10
-stat cult_founders_prophets 11
+stat cults_present 8
+stat cult_founders_prophets 10
 stat shrines_sacred 3
-stat shrines_profane 15
-stat temples 23
+stat shrines_profane 12
+stat temples 21
 stat towers_taken_up 0
-stat towers_abandoned 5
-stat renewals_capped 1
+stat towers_abandoned 6
+stat renewals_capped 0
 stat deep_stirred 3
 path bless
 path caster founder
@@ -862,7 +860,6 @@ path pestilence
 path plenty
 path profane mark
 path prophet founder
-path renewal capped
 path ruler founder
 path sacred mark
 path stir
@@ -873,39 +870,40 @@ path valour
 path withering
 case pantheon-report-19 19 0 pantheon-report
 table god bcbe2240d63acdcfb72c3012065dec4c796da98162424e0012a022363d5868cc
-table faction 5c4e63a93e0aa0cf3fccfd74ef4dcfeb72d5b0ad48c118acf6b0e8702bc5a3e6
-table site 1da5612973c415267f7e92382b3bb8ad318821505e819f373a61c26e995eaa4a
-table figure 31e95a7dbd35ef313d3e619cb7f2c830289aeffbc4cd4c2349c6cc50cb7fa23c
-table event a45034562f1d161445c1793dd0a443ad6f53afcc37a6469c897386980e11c045
-table event_value ebbb2db5de1240e5af9957d1d74768affb69bc27e167ad926aeaade33257eed0
-stat divine_acts 176
-stat divine_bless 60
-stat divine_curse 75
-stat divine_champion 22
-stat divine_monster 4
-stat divine_mark 15
-stat divine_good 46
-stat divine_neutral 59
-stat divine_evil 71
-stat divine_creators 30
-stat divine_flares 0
-stat divine_dead 2717
-stat cults_founded 18
-stat cults_spread 42
-stat cults_adopted 9
-stat cults_suppressed 17
-stat cults_hidden 1
-stat cults_present 9
-stat cult_founders_prophets 9
-stat shrines_sacred 6
-stat shrines_profane 9
-stat temples 20
-stat towers_taken_up 8
-stat towers_abandoned 3
+table faction 15b4034e42c378c1b001865ec97f402cc1c97c4cf1c4194ed0429d04a4505e3f
+table site 073d4796546a4aafa48122cc234971addabf932680e9bc309ef5d56e7f99ce71
+table figure 90437fd1e5462cd2d63a3b95ad5b8542201ee16c8638ee382a7b6a5893eec573
+table event 07baa34835ec7555ee281a87fec3559ca0336a56294ebda757093244c9540b25
+table event_value 4f1ddfb17d99dc38d90f9307a084c020ccb644b88f2939f91878c446f87c72d2
+stat divine_acts 232
+stat divine_bless 82
+stat divine_curse 95
+stat divine_champion 36
+stat divine_monster 0
+stat divine_mark 19
+stat divine_good 58
+stat divine_neutral 74
+stat divine_evil 100
+stat divine_creators 46
+stat divine_flares 1
+stat divine_dead 4071
+stat cults_founded 21
+stat cults_spread 71
+stat cults_adopted 12
+stat cults_suppressed 10
+stat cults_hidden 2
+stat cults_present 10
+stat cult_founders_prophets 5
+stat shrines_sacred 7
+stat shrines_profane 12
+stat temples 25
+stat towers_taken_up 5
+stat towers_abandoned 5
 stat renewals_capped 0
 stat deep_stirred 1
 path bless
 path caster founder
+path certain act
 path champion
 path champion fought
 path champion founder
@@ -917,11 +915,11 @@ path defeat
 path ended fell
 path ended suppressed
 path faith without temple
+path flare
 path founded
 path hidden
 path mark
 path mark at a settlement
-path monster
 path pestilence
 path plenty
 path profane mark
@@ -937,364 +935,364 @@ path valour
 path withering
 case pantheon-small-0-512 0 512 pantheon-small
 table god 6d056d1ad33ea0f360780c9e3851008ca3b7aac3dd591c506540d7543089d160
-table faction e800fef2b372aa72abf59271f1f60e9fafebc3550301386231c3e88c6da3e5ee
-table site 951048bb9c498addf446d6b614e8c698f8e7bebce51c5ad4c3518a8a0d5d0329
-table figure 8d8de9fc4f3c35a2438bdee57bf69d0236fd3962bd37602b5cc4df4e5288743b
-table event 8669e5ea103cbc4c36176bf45446b6b96e8554571279d73f10562c98a9ac11d8
-table event_value 380544bf9555871d37b8111016e122a4c3094b57ee4bfbbe75f054c7759ca866
-stat divine_acts 206
-stat divine_bless 82
-stat divine_curse 68
+table faction 30a044d6b4036324b5f51eb48d78dc9fa30610909c406e0d06ba1b19694b3a91
+table site 132eb6b8884c27dddce3fa303c087fa8041ae34f61dcb0e02a1b3d4455d57d37
+table figure ac3a184c5e773b8edf31dadcf405d99a3624a1ad1f95c7d91f2440c6eb6f76cd
+table event 7e46ab3ef3afbbcec8c7030273c40d42da5c878da27ad9ba643e4b71ca61d021
+table event_value ca2a4ac147e1a75081bfe08768c72b8547d5f0f07ffe4c9b1822c1864e93e4ac
+stat divine_acts 257
+stat divine_bless 93
+stat divine_curse 94
 stat divine_champion 21
-stat divine_monster 14
-stat divine_mark 21
-stat divine_good 45
-stat divine_neutral 82
-stat divine_evil 79
-stat divine_creators 55
+stat divine_monster 25
+stat divine_mark 24
+stat divine_good 58
+stat divine_neutral 108
+stat divine_evil 91
+stat divine_creators 77
 stat divine_flares 1
-stat divine_dead 10221
-stat cults_founded 22
-stat cults_spread 32
+stat divine_dead 19367
+stat cults_founded 20
+stat cults_spread 61
 stat cults_adopted 6
-stat cults_suppressed 13
-stat cults_hidden 6
-stat cults_present 9
-stat cult_founders_prophets 5
-stat shrines_sacred 9
-stat shrines_profane 12
-stat temples 23
+stat cults_suppressed 21
+stat cults_hidden 5
+stat cults_present 10
+stat cult_founders_prophets 4
+stat shrines_sacred 7
+stat shrines_profane 17
+stat temples 22
 stat towers_taken_up 0
-stat towers_abandoned 5
+stat towers_abandoned 4
 stat renewals_capped 0
 stat deep_stirred 0
 case pantheon-small-1-512 1 512 pantheon-small
 table god 1de51e6c2ed49be242390b9e4683a3b4f73c4b41aa540786d60846a731db9ec1
-table faction 8ccf55e1f3a17c9e9d7e86e98e4ffa56916230f1898e6b3bb2e78a6bfa6a74c2
-table site bf70beb53e5abbcc5ca24d224422ded2b1691502823718407f8c8a51acf07851
-table figure 826fedc0ad1922b9257b79e9891cd9bc11a3c0b254d18edfdb45917fadd634bd
-table event fd60cc54db66cc3c37ae7dbd32ca900c5c3951d70433455856130c1f64e3fee3
-table event_value ac5e9b16988d67db46a5d702b8d240d6e254ae902089d48426ba19ddd22a4c59
-stat divine_acts 387
-stat divine_bless 151
-stat divine_curse 137
-stat divine_champion 54
-stat divine_monster 15
-stat divine_mark 30
-stat divine_good 97
-stat divine_neutral 119
-stat divine_evil 171
-stat divine_creators 96
-stat divine_flares 0
-stat divine_dead 27421
-stat cults_founded 24
-stat cults_spread 59
-stat cults_adopted 13
-stat cults_suppressed 16
-stat cults_hidden 3
+table faction a47afc5a8fb7cac473621c984debc3ebc27461caab62b566353258a54380fabd
+table site e81d8d9da61760ea21ffe131fac7ca09eaa8d497d75cd63c4a25ff3a8333a374
+table figure 2eb1443f72f50f0d934c08fcfe6e319cb6a4d7a3c6b46d92092d9f27568054b4
+table event 7b23998a89c845063e7b3e33cec3999fd83faf306d0b4defc86443abdd963514
+table event_value 6032ae6b416ff592ee3356aafd9f9252380f2bd8c4ae1b1ca282097f891336f5
+stat divine_acts 471
+stat divine_bless 210
+stat divine_curse 147
+stat divine_champion 56
+stat divine_monster 20
+stat divine_mark 38
+stat divine_good 108
+stat divine_neutral 153
+stat divine_evil 210
+stat divine_creators 122
+stat divine_flares 2
+stat divine_dead 31561
+stat cults_founded 25
+stat cults_spread 79
+stat cults_adopted 9
+stat cults_suppressed 21
+stat cults_hidden 4
 stat cults_present 11
-stat cult_founders_prophets 8
-stat shrines_sacred 10
-stat shrines_profane 20
-stat temples 28
-stat towers_taken_up 0
-stat towers_abandoned 6
-stat renewals_capped 1
+stat cult_founders_prophets 11
+stat shrines_sacred 13
+stat shrines_profane 25
+stat temples 29
+stat towers_taken_up 1
+stat towers_abandoned 3
+stat renewals_capped 4
 stat deep_stirred 0
 case pantheon-small-2-512 2 512 pantheon-small
 table god 1faad83f5bf2c2961ca087c61da3d7186d1603bd081b37cb5522d578ba21cdd4
-table faction 93a604581edde8d04245751f109194ea120b41baef4ae063a72ba88ad470b09f
-table site 0024cd313cfdba30d3a1f50013127bfff5a43d96dba694019f1efd7403090100
-table figure 1e27b2fbb052a6f02c63be98e594c93ce34b78b94939f0e32ba714579220c3c7
-table event 63c43210e0b11b0348354191658748367f89e12ccea139116c5316cd7fc50b5e
-table event_value f3fd32c4890c2a75adef1cd964aeae50053415f06d9afe42617637044b5137d4
-stat divine_acts 183
-stat divine_bless 63
-stat divine_curse 68
-stat divine_champion 21
-stat divine_monster 15
-stat divine_mark 16
-stat divine_good 49
-stat divine_neutral 60
-stat divine_evil 74
-stat divine_creators 50
+table faction ac6ff11097fce64789f815d3fa7f20d9b908abc9b8f14f68d143ff72bb9fd2d3
+table site dd43643397bca3a9cb24d0c55c1a822e629c780de6bffc9d95d7412ae1b39c6f
+table figure b1c7427835ee56631b8a0de740f9534f3d1fd7058d38e155bac8f7c55aba1f6f
+table event fe9d4f92d0892a277a726bbab5b56f3ee78a0eb39797c5fa9b2612907c77b182
+table event_value 8d6aa7c8a19d478c96b041234d42bbf905717866f37c182e06471d9ecf71a14f
+stat divine_acts 174
+stat divine_bless 68
+stat divine_curse 58
+stat divine_champion 17
+stat divine_monster 14
+stat divine_mark 17
+stat divine_good 54
+stat divine_neutral 67
+stat divine_evil 53
+stat divine_creators 49
 stat divine_flares 1
-stat divine_dead 5645
-stat cults_founded 17
-stat cults_spread 12
-stat cults_adopted 5
-stat cults_suppressed 7
+stat divine_dead 3292
+stat cults_founded 18
+stat cults_spread 49
+stat cults_adopted 6
+stat cults_suppressed 14
 stat cults_hidden 3
-stat cults_present 11
-stat cult_founders_prophets 10
-stat shrines_sacred 6
-stat shrines_profane 10
-stat temples 17
+stat cults_present 12
+stat cult_founders_prophets 9
+stat shrines_sacred 5
+stat shrines_profane 12
+stat temples 19
 stat towers_taken_up 0
 stat towers_abandoned 2
 stat renewals_capped 0
 stat deep_stirred 0
 case pantheon-small-3-512 3 512 pantheon-small
 table god 7380ae73da416820e09250208ce9c57cfb51e49c41bd4f82e649f73e86f660d4
-table faction 13d570aecdff47cd8385df9db62f36355df9fec2b88fdde6fa822d41e97d765e
-table site bd67146951daa8d9755e0373650db06f74a05d8d544e8e60b4d22e83ba508402
-table figure 0e4f16ec302f032a7a09897460ad202161628113c9deb2dc6899b4ee3bc2bec2
-table event 157e80d60117a821440373e9eac61a1f8c6916cdb17af5f2965dfe4b49b3edd6
-table event_value be07a3ed761f1e31a78bc09033e07807c95b0a3a2459010fb55f4fb68a6b73ae
-stat divine_acts 400
-stat divine_bless 168
-stat divine_curse 126
-stat divine_champion 60
-stat divine_monster 10
-stat divine_mark 36
-stat divine_good 106
-stat divine_neutral 142
-stat divine_evil 152
-stat divine_creators 87
-stat divine_flares 1
-stat divine_dead 15379
-stat cults_founded 23
-stat cults_spread 87
-stat cults_adopted 13
-stat cults_suppressed 15
-stat cults_hidden 1
-stat cults_present 13
-stat cult_founders_prophets 13
-stat shrines_sacred 8
-stat shrines_profane 28
-stat temples 30
-stat towers_taken_up 1
+table faction 7ec034d8d88276c0453c85b4decf49e41e25fe6635277845c4f024232d6acdb5
+table site 6b5362d7f56f4accbe1f05a0710f916bbdbfb17211ca773da0e42bd3d333e4f2
+table figure 0984074ea820833ba681b7e500307d9304c58ef51276fb31edaeafc1faed75d6
+table event 6abc9108713ef1bcd2e034e3cebdb4347034019ae5d2fac6a219f42d1a0f0bcd
+table event_value 0a3f108e70ee49de963bdecf8b3a875ed0eccd9ef5d8324bbd67df46db0bae12
+stat divine_acts 255
+stat divine_bless 99
+stat divine_curse 89
+stat divine_champion 28
+stat divine_monster 11
+stat divine_mark 28
+stat divine_good 94
+stat divine_neutral 76
+stat divine_evil 85
+stat divine_creators 76
+stat divine_flares 0
+stat divine_dead 6585
+stat cults_founded 16
+stat cults_spread 31
+stat cults_adopted 6
+stat cults_suppressed 8
+stat cults_hidden 4
+stat cults_present 9
+stat cult_founders_prophets 6
+stat shrines_sacred 6
+stat shrines_profane 22
+stat temples 18
+stat towers_taken_up 0
 stat towers_abandoned 2
-stat renewals_capped 12
+stat renewals_capped 16
 stat deep_stirred 0
 case pantheon-small-4-512 4 512 pantheon-small
 table god 3b48a8352207c67e7bf1dd2297eafb83e1be0cc2e1734d28f7e91634ee7256a9
-table faction 97f6851e529ce19fa3cf18606ba28a22f7098b22a8548762ad5f36d43550d2b7
-table site 01d7721f147f2db82ae069efdbbfbf46f062fcf805da53e7b8869242621c2bf8
-table figure 009182299532f65098ebe66a1a315385144c47ef427f0d7f610eed1830fb7ddf
-table event 5147b2fda0b2b07ea25577afd3d2a79aaaa1181ba2071a0a8a6b625c1e7e54bf
-table event_value 54635a75ac4a4ebf46567091ebbc44aa9212570292e7be79e7035b5e8d957d2d
-stat divine_acts 441
-stat divine_bless 163
-stat divine_curse 164
-stat divine_champion 58
-stat divine_monster 21
-stat divine_mark 35
-stat divine_good 104
-stat divine_neutral 150
-stat divine_evil 187
-stat divine_creators 86
-stat divine_flares 2
-stat divine_dead 23916
-stat cults_founded 18
-stat cults_spread 135
-stat cults_adopted 8
-stat cults_suppressed 30
+table faction e6f3150213c05639294b536d8bb8071d316bf4cb6db09b3f0cb9357ecaa462c0
+table site 0b6c394e16edc2e82215f6d2a16cc58d50cc4f5660ecd7af6d6fcb312c492baf
+table figure 40e5467ccfe1c70a6481e835560b72f6e284928a0f34ff33b816e027e932c75f
+table event 4b1a9ccde8a1f9ac63394f7da333ba32a6dfc48cab8ae45100580dc3bb14fad6
+table event_value d52366bcdde53ee9aa5332515e9d849d9752f221e72202954e3fef2503eebc45
+stat divine_acts 290
+stat divine_bless 109
+stat divine_curse 116
+stat divine_champion 31
+stat divine_monster 11
+stat divine_mark 23
+stat divine_good 98
+stat divine_neutral 96
+stat divine_evil 96
+stat divine_creators 92
+stat divine_flares 0
+stat divine_dead 12533
+stat cults_founded 19
+stat cults_spread 84
+stat cults_adopted 7
+stat cults_suppressed 36
 stat cults_hidden 2
 stat cults_present 13
-stat cult_founders_prophets 7
-stat shrines_sacred 11
-stat shrines_profane 24
-stat temples 20
+stat cult_founders_prophets 5
+stat shrines_sacred 0
+stat shrines_profane 23
+stat temples 22
 stat towers_taken_up 0
-stat towers_abandoned 5
-stat renewals_capped 33
+stat towers_abandoned 3
+stat renewals_capped 15
 stat deep_stirred 0
 case pantheon-small-5-512 5 512 pantheon-small
 table god c0ce893a3ab569077f965209ab651ecff981d0b361ff8bd9b1afb13a17cc61fa
-table faction 44d8e25df890c0b3099fa4c2f64fb21dbb8412a1831e85416d238c7066eaa998
-table site aa2f0b77cb6b20d38c27141ca63203adde0ca22f326ba41bed20cd36fa727937
-table figure b2709be24b81951a7e0fb5f27550f27f1d43d2b4d2dbe95fcc130acf95e40ce9
-table event eb7f89e4d52b6bc7bd66df8032e82028f6657e1faab5209b223ba3497966689f
-table event_value 5bc35da88f98bc0d998d2ae6da19eacdf2eadc4bdb5db71790fd95623b58a2ff
-stat divine_acts 302
-stat divine_bless 111
-stat divine_curse 124
-stat divine_champion 32
-stat divine_monster 10
-stat divine_mark 25
-stat divine_good 96
-stat divine_neutral 112
+table faction fb2df0a530bb4f886a1020666b765c3fee6bd81f46ecec2c0ad2d4a2648ac385
+table site 05606073ff5116a8b6e6e7c5a0a5b407e25f762a6179eea2c1e1ad3b1ce7073d
+table figure 28bb580bafa228376b06d5cef08a89a554b8e923a966d6cff483c918af69473b
+table event ed27044c9f2529576d86115e3f9b51d003967107eabe80a33e666d00581e4c02
+table event_value ae4e3ca582eb4b24cfa2cf55ddf983e5868109b146d07ca92a0ccd5a60f70b32
+stat divine_acts 272
+stat divine_bless 91
+stat divine_curse 106
+stat divine_champion 33
+stat divine_monster 15
+stat divine_mark 27
+stat divine_good 80
+stat divine_neutral 98
 stat divine_evil 94
-stat divine_creators 73
-stat divine_flares 1
-stat divine_dead 18608
-stat cults_founded 20
-stat cults_spread 109
+stat divine_creators 60
+stat divine_flares 0
+stat divine_dead 10992
+stat cults_founded 15
+stat cults_spread 103
 stat cults_adopted 7
-stat cults_suppressed 28
-stat cults_hidden 3
-stat cults_present 12
-stat cult_founders_prophets 6
-stat shrines_sacred 8
-stat shrines_profane 17
-stat temples 22
-stat towers_taken_up 1
-stat towers_abandoned 3
-stat renewals_capped 13
+stat cults_suppressed 21
+stat cults_hidden 2
+stat cults_present 13
+stat cult_founders_prophets 5
+stat shrines_sacred 5
+stat shrines_profane 22
+stat temples 18
+stat towers_taken_up 0
+stat towers_abandoned 4
+stat renewals_capped 28
 stat deep_stirred 0
 case pantheon-small-6-512 6 512 pantheon-small
 table god 02ba764b0e045aed61003b3834555c1ff8e8b052ccc6b910642fab5484abd93f
-table faction 48c934f8421186f81f371efb97e8149bc87efea104935e592db581ac0570472d
-table site e467b8fc5e43dbb4c9ab699930cff9aa26dc624927eebda873a0d70a7a97c6fe
-table figure 5055d4723d9bfc665e276f6fd9453dfcf44158ea09ebb0c5da9880b6f014d193
-table event a05f59eddf9f6a0022aa4a7fba148b85ec2b0e7786eec586b49a7a1017b700ba
-table event_value 4a8317c7b25ff0eae354e992fdbad1f8b7bd050a5dc8c9aec4000514f43e9fa3
-stat divine_acts 209
-stat divine_bless 74
-stat divine_curse 77
-stat divine_champion 26
-stat divine_monster 9
-stat divine_mark 23
-stat divine_good 57
-stat divine_neutral 73
-stat divine_evil 79
-stat divine_creators 54
-stat divine_flares 1
-stat divine_dead 10239
-stat cults_founded 18
-stat cults_spread 43
-stat cults_adopted 6
-stat cults_suppressed 12
-stat cults_hidden 6
+table faction f365b9d6c72c33e4acd88e389d08e7f60fadeffd2ed87f353a7a0b4744512c0e
+table site 3048b20e2335993006519a0af3cba2d3e33b6f978c418eca0243628d10b68ce5
+table figure 1bd5f8e5d1fe3f4a7aac866f61058ca64d17cc05ae55417297c3218d635b8299
+table event 7a3ded1de23db23c9a95a715c1b37ec2440204b7f1faf50a7e890f0bada0e663
+table event_value 9bdee2972c1d2628c7d384beae82deddc62c950109a7272ef01c46111adf0f82
+stat divine_acts 288
+stat divine_bless 99
+stat divine_curse 105
+stat divine_champion 46
+stat divine_monster 16
+stat divine_mark 22
+stat divine_good 65
+stat divine_neutral 111
+stat divine_evil 112
+stat divine_creators 71
+stat divine_flares 0
+stat divine_dead 18366
+stat cults_founded 17
+stat cults_spread 46
+stat cults_adopted 8
+stat cults_suppressed 9
+stat cults_hidden 5
 stat cults_present 9
-stat cult_founders_prophets 5
-stat shrines_sacred 6
-stat shrines_profane 17
-stat temples 20
+stat cult_founders_prophets 3
+stat shrines_sacred 9
+stat shrines_profane 13
+stat temples 21
 stat towers_taken_up 0
-stat towers_abandoned 0
-stat renewals_capped 4
+stat towers_abandoned 1
+stat renewals_capped 14
 stat deep_stirred 0
 case pantheon-small-7-512 7 512 pantheon-small
 table god 4c486bef8aed24201d38810c09c01363dda5a44651c8d7aa538882c529cde634
-table faction 70039af4b1fe0b45ceb59b3c42f9471c59ea9cd09c1dbc0249b71ca35828cba4
-table site 258159157144b7ad14eec9f4a31c98da8da30474a9c192c9d0587bf60efc6fa4
-table figure 4ba77a9876e6b9a9363903c6162b21c0988991757d418ed9329ff636141a39ae
-table event 4758999975ed6ce41a832a5efc08f6729732fc7e6f1caa408ec4cd89d43c6c74
-table event_value 395088b4d63a7c14c18c7e24ffc3ae44859d67bbd99939564a70486dce530aeb
-stat divine_acts 367
-stat divine_bless 128
-stat divine_curse 141
-stat divine_champion 46
-stat divine_monster 22
-stat divine_mark 30
-stat divine_good 99
-stat divine_neutral 148
-stat divine_evil 120
-stat divine_creators 91
-stat divine_flares 1
-stat divine_dead 13470
-stat cults_founded 25
-stat cults_spread 111
-stat cults_adopted 9
-stat cults_suppressed 45
+table faction f0da1972ad21564b27fb5ed15f0dffdf2c3fedec8d944627e165550f431faa48
+table site 7d4a39e4097a2569afb50660419ed390023401a7357264fc5d04e6e391e4ef21
+table figure 032b609b56ee7d1863758caa8f07b636757ca5c35819b2a434bcf9394d937978
+table event d5c128779ad3a19c6c4305e658a57be0ba3a0b9ae1565b4c1eca4553d92aa29a
+table event_value e5cb9d19ba4df3c6d54652c9bb6693eba5a36a8d75100a31deb7c67f2325b64e
+stat divine_acts 363
+stat divine_bless 117
+stat divine_curse 149
+stat divine_champion 51
+stat divine_monster 17
+stat divine_mark 29
+stat divine_good 120
+stat divine_neutral 119
+stat divine_evil 124
+stat divine_creators 84
+stat divine_flares 2
+stat divine_dead 14206
+stat cults_founded 16
+stat cults_spread 105
+stat cults_adopted 8
+stat cults_suppressed 39
 stat cults_hidden 2
-stat cults_present 11
-stat cult_founders_prophets 10
+stat cults_present 12
+stat cult_founders_prophets 4
 stat shrines_sacred 6
-stat shrines_profane 24
-stat temples 29
-stat towers_taken_up 2
+stat shrines_profane 23
+stat temples 18
+stat towers_taken_up 1
 stat towers_abandoned 6
-stat renewals_capped 17
+stat renewals_capped 40
 stat deep_stirred 0
 case pantheon-small-8-512 8 512 pantheon-small
 table god 8356d596f68dc418fb83bbaa664468bae04fd3a37b6bd259331b2dd9606e26cb
-table faction d2ebbd67150cb23e6d09b435000e3f30d7965787f982adbedcbc4c88da54bbe0
-table site 2567b735e1c224e7aed307cba3903728f5ebd58b6ca228e0afff61bbc5d47e5d
-table figure 14499f3bddeb60f866bfa2c6cf745b91fd5cfb6100201d05c25d0c2ec2e5937e
-table event ed7df623b4bb8e0df1035681d297667a156ed64917052e592a6b14832e960ca7
-table event_value 7c4ea27dd80b0605ddc036efd10ae1fe6202c2ddc7c360ebd703e91c14bf1c59
-stat divine_acts 346
-stat divine_bless 140
-stat divine_curse 120
-stat divine_champion 42
-stat divine_monster 13
-stat divine_mark 31
-stat divine_good 84
-stat divine_neutral 143
-stat divine_evil 119
-stat divine_creators 87
+table faction 55398ba9b4e2805561a7b7d655720ad45af658ac1ceae24022dc9816ebbb1510
+table site 6adf43401cf87438efca778b71bfaeb7608c98a6cd5e43f297fc3c5adfc9b6d3
+table figure e9e9e0c64b703d7ca937e507b56cd00ed5551d96bc0a2d6052cd33d666d7bc83
+table event 7034b6315ce4424a470da29a03ad9a450034c84b5739ab819d475ab92b365fbd
+table event_value ba3527f4f8e21952e5fb28b343b44b53b7b8b60c1066220c4566ab937632fb6d
+stat divine_acts 376
+stat divine_bless 151
+stat divine_curse 133
+stat divine_champion 40
+stat divine_monster 14
+stat divine_mark 38
+stat divine_good 89
+stat divine_neutral 152
+stat divine_evil 135
+stat divine_creators 89
 stat divine_flares 0
-stat divine_dead 12236
-stat cults_founded 27
-stat cults_spread 65
-stat cults_adopted 8
-stat cults_suppressed 15
-stat cults_hidden 5
-stat cults_present 10
-stat cult_founders_prophets 11
-stat shrines_sacred 10
-stat shrines_profane 21
-stat temples 29
+stat divine_dead 12606
+stat cults_founded 19
+stat cults_spread 115
+stat cults_adopted 7
+stat cults_suppressed 19
+stat cults_hidden 6
+stat cults_present 9
+stat cult_founders_prophets 4
+stat shrines_sacred 14
+stat shrines_profane 24
+stat temples 23
 stat towers_taken_up 0
-stat towers_abandoned 4
-stat renewals_capped 1
+stat towers_abandoned 3
+stat renewals_capped 14
 stat deep_stirred 0
 case pantheon-small-9-512 9 512 pantheon-small
 table god 93b85f19693c2470fd1e235428e831770ba7973c5e76ac086f11807f718db4cc
-table faction 7973dc2bfc7d9bf876ebce48e3eb4451e07e1de0d128bd0aca1c3cf4df292cf8
-table site cfef2317105e1ada95c3224f06f3d515aa473e5bfe3b459004b692453008dd46
-table figure 8e42e1ce6c0de173d5a6594c8fc526e25d82415395858c4d8420fcbc7b2034ef
-table event a596f6741aa6b76995c2420dc75fc145eaa447c260307da050846d1a4d604686
-table event_value 471761cbb94727105bb888b0223cfae57cb91e75f017e8c77821f85e35f13f92
-stat divine_acts 297
-stat divine_bless 123
-stat divine_curse 99
-stat divine_champion 33
-stat divine_monster 11
-stat divine_mark 31
-stat divine_good 84
-stat divine_neutral 104
-stat divine_evil 109
-stat divine_creators 85
-stat divine_flares 0
-stat divine_dead 13070
-stat cults_founded 16
-stat cults_spread 96
-stat cults_adopted 7
-stat cults_suppressed 16
+table faction a4fa2f6a0e9386d9102b7a618fc7edfed687d2d293e16decacf0413ab5a83d25
+table site 2f31b82353c954eb0d47a7723733c08c47f65bd0288007bc4f54ce13cd19d5d9
+table figure bcb5f77e76e05b9b5ded86199ce5eca9be69a3f28afb0784f405b0317a9ec836
+table event 768970b80ebc9b1f53abba57948ff66b291f8081f9ac9b5e041f2892feb7edbe
+table event_value 2c1f9c9bd9f1ccc9b49a390a68b2d06e456cd23ebd384d6577ccc84ac478f221
+stat divine_acts 387
+stat divine_bless 147
+stat divine_curse 155
+stat divine_champion 38
+stat divine_monster 10
+stat divine_mark 37
+stat divine_good 137
+stat divine_neutral 128
+stat divine_evil 122
+stat divine_creators 104
+stat divine_flares 1
+stat divine_dead 13897
+stat cults_founded 17
+stat cults_spread 117
+stat cults_adopted 9
+stat cults_suppressed 41
 stat cults_hidden 2
 stat cults_present 13
-stat cult_founders_prophets 6
-stat shrines_sacred 7
-stat shrines_profane 24
-stat temples 18
+stat cult_founders_prophets 8
+stat shrines_sacred 14
+stat shrines_profane 23
+stat temples 22
 stat towers_taken_up 0
-stat towers_abandoned 5
-stat renewals_capped 3
+stat towers_abandoned 4
+stat renewals_capped 34
 stat deep_stirred 0
 case shipped-42-1024 42 1024 shipped
 table god e8b017e33cefe49e72f59aaa747d8a43a592a504633f8327254bcac6095b337e
-table faction 4a63ee15504288e034cc5dfdbe4f7c18929c9f71af5c06fba9501d2939c32fb1
-table site 483f01787cba6027e8bbab0d476201ceb03cb3535c3b1976d10d36046b1cd6cf
-table figure 202a0411f927c71d42dd9e5ccd753d44c58fad7447eb4bf2113feb28fada6145
-table event f05813bf3e27891a05058d2feb9934c70a574414011935326b3df5c731152401
-table event_value 35a9db24d844c3878ba14f5d4e492a563420c232b9d123c5a11616f78d6c8d55
-stat divine_acts 15
-stat divine_bless 4
-stat divine_curse 4
-stat divine_champion 0
+table faction 95d83b4749c4d7aa85886b6e72a43b30d56115a920654b3e02b62d1f97854613
+table site 3a13da6ef3368f7c09bc0acfa5335c43a80866283617a1222cbb2f083467f66c
+table figure 361dd8bcb3792e17ea73c1ed109c3791e012703bda966ae38da1e2aa9dc975f5
+table event 8107736ebb8010054c66452d3f8e25103a24732f8f1c5164c394bbeb8d433edd
+table event_value e4a0b626313f0fca1442b7361dbdd62671d78c1f8c7cd3b1e82fe0ad92184813
+stat divine_acts 24
+stat divine_bless 9
+stat divine_curse 7
+stat divine_champion 1
 stat divine_monster 3
 stat divine_mark 4
-stat divine_good 6
-stat divine_neutral 7
-stat divine_evil 2
-stat divine_creators 2
+stat divine_good 4
+stat divine_neutral 12
+stat divine_evil 8
+stat divine_creators 6
 stat divine_flares 2
-stat divine_dead 1246
+stat divine_dead 1320
 stat cults_founded 5
-stat cults_spread 31
-stat cults_adopted 6
-stat cults_suppressed 1
+stat cults_spread 45
+stat cults_adopted 4
+stat cults_suppressed 3
 stat cults_hidden 0
 stat cults_present 5
 stat cult_founders_prophets 3
-stat shrines_sacred 2
-stat shrines_profane 2
-stat temples 9
+stat shrines_sacred 1
+stat shrines_profane 3
+stat temples 8
 stat towers_taken_up 0
-stat towers_abandoned 7
-stat renewals_capped 8
+stat towers_abandoned 1
+stat renewals_capped 51
 stat deep_stirred 0
