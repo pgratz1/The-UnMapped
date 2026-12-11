@@ -124,6 +124,22 @@ button_pressed = true
 tooltip_text = "The seats of the knightly orders, in a town or in the wild (with Sites on)"
 text = "Order seats"
 
+[node name="MarkHarbours" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Harbours at their quays (with Sites on)"
+text = "Harbours"
+
+[node name="MarkRoads" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Roads and sea routes in use at the year shown, as straight links between their towns (sea routes dashed)"
+text = "Roads"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

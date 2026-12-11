@@ -183,7 +183,8 @@ public:
     // "temples" (temples and hidden sanctums), drawn only with "sites" on,
     // and (P5-11 11.2) "artifacts" (the artifacts in states 3 to 6 at their
     // place), and (FA-03 13.4) "guild_houses" and (FA-04 14.4) "order_seats"
-    // (drawn only with "sites" on);
+    // and (P6-02 14.4) "harbours" (drawn only with "sites" on), and (P6-02
+    // 14.4) "roads" (the road and sea-route links);
     // false for any other name or when not available.
     [[nodiscard]] bool get_marker_option(const godot::String& name) const;
     bool set_marker_option(const godot::String& name, bool on);
@@ -193,6 +194,12 @@ public:
     // (artifacts, P5-11: 3 to 6)}. Empty when disabled or not available.
     // Type "artifact" entries (P5-11 11.1) come last.
     [[nodiscard]] godot::Array get_markers() const;
+    // P6-02 14.4: the links of the current marker set (YearMarkers::roads, by
+    // opening event id), drawn under every glyph: Array of Dictionary
+    // {opened, way (1 road, 2 sea route), colour (0xRRGGBB: MARKER_ROAD or
+    // MARKER_SEA_ROUTE), cells (PackedInt64Array x0, y0, x1, y1, ...)}.
+    // Empty when the markers or the Roads box are off.
+    [[nodiscard]] godot::Array get_road_links() const;
     // {radius, cells (PackedByteArray of P4-04 5)}; empty for an unknown name.
     [[nodiscard]] godot::Dictionary get_marker_glyph(const godot::String& name);
     // The hover text of entry index of get_markers() (8.5); empty out of range.
@@ -509,6 +516,7 @@ private:
     YearChangeSteps year_steps_;
     std::vector<MarkerRef> marker_order_;  // the current set in draw order
     godot::Array markers_array_;           // get_markers(), rebuilt on change
+    godot::Array road_links_array_;        // get_road_links(), rebuilt with it (P6-02 14.4)
     std::map<std::string, worldgen::inspect::Glyph> glyphs_;  // by glyph name
     std::vector<godot::Ref<WorldLayer>> layers_;   // per layer
     std::vector<godot::Ref<godot::Image>> images_;  // per view

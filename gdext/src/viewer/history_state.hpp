@@ -248,6 +248,23 @@ public:
     // The name of faction `id`, "<fallback> <id>" when it has none.
     [[nodiscard]] std::string faction_name(std::int64_t id, const char* fallback) const;
 
+    // --- Roads, harbours and sea routes (spec P6-02 14.4) ----------------------
+    // The hover text of a harbour (site kind 10): "<name> (harbour of <realm
+    // name>), since <year>", the realm the site's founder. Empty for a site
+    // of another kind or an id the world lacks.
+    [[nodiscard]] std::string harbour_text(std::int64_t site) const;
+    // The text a standing settlement's hover gains at Y: ", roads: <n>", n the
+    // links in force at Y (Timeline::roads_at, roads and sea routes) with the
+    // settlement at an end; empty when none.
+    [[nodiscard]] std::string roads_text(std::int64_t settlement) const;
+    // The text the cell hover gains at Y for the links of the current marker
+    // set that pass within one cell of (x, y) (the segments between the
+    // link's cells, as drawn): "road from <A> to <B> (<motive word>), built by
+    // <realm>[ with <realm>], since <year>" or "sea route from <A> to <B> by
+    // <harbour> and <harbour>, since <year>", joined by "; "; empty when none
+    // or when the Roads box is off.
+    [[nodiscard]] std::string road_links_text(std::int64_t x, std::int64_t y) const;
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster

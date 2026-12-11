@@ -217,7 +217,14 @@ endfunction()
 # battle naming an order (O6) and an ended tower (M24). No seed of 0 to 399
 # at 512 holds every feature (247 the only one with the scan's MAIN, but no
 # library or order keeping watch).
-set(_real_seed 81)
+# P6-02 (0.44.0): history bytes changed; the scan of seeds 0 to 199 at 512
+# (gdext/scripts/scan_check_worlds.sh) finds seed 90 the only one with every
+# requirement above, and it also holds a sealed horror and a delved warren
+# (M13 to M15), the pantheon's sites and a hidden cult at the present (M16
+# to M18, B16, G0), a cast-out artifact (B18), an order's chapter (O4), a
+# land road open at the present (R0) and a pass_improved (R2); 81 has no
+# order keeping watch.
+set(_real_seed 90)
 set(_real_dir "${WORK_DIR}/real")
 set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
@@ -266,6 +273,19 @@ require_line("^  si[0-9]+ .*: library in " "library line in [sites] (M12)")
 require_line("^[0-9]+(-[0-9]+)? e[0-9]+ (battle|battle_at_pass|allied_battle|battle_led)/.*[{ ]order=fa[0-9]"
     "battle with an order participant (O6)")
 require_line("^  si[0-9]+ [^:]*: (tower|library) in .*; ended " "ended tower in [sites] (M24)")
+# P6-02: the checks that moved here from the depths and pantheon worlds, and
+# the roads' R0 and R2.
+require_line("^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
+require_line("^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
+foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
+    require_line("^  si[0-9]+ [^:]*: ${_what} " "'${_what}' line in [sites] (M16 to M18)")
+endforeach()
+require_line("^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)" "temple abandoned or suppressed (M18)")
+require_line("^hidden_presences_at_end = [1-9][0-9]*$" "hidden cult at the present (G0)")
+require_line("cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
+require_line("^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
+require_line("^  e[0-9]+ [0-9]+ road s[0-9]+ .*; open(;|$)" "land road open at the present in [roads] (R0)")
+require_line("^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" "pass_improved (R2)")
 file(STRINGS "${_history_report}" _library_lines REGEX "^  si[0-9]+ .*: library in ")
 list(GET _library_lines 0 _library_line)
 string(REGEX MATCH "^  si([0-9]+) " _m "${_library_line}")
@@ -406,29 +426,21 @@ render_world("geography-only world" "${_geo_world}" "${_geo_dir}" _geo)
 # --- 2c. Library world (P5-04a 21.7 item 4) -------------------------------------
 # Since 0.38.0 (FA-03a) the real world holds the library (seed 61 until 0.37.0),
 # but for FA-04 (0.39.0 and 0.40.0: seed 402, 2f); again since FA-04a (0.41.0).
-# --- 2d. Depths and vassal world -----------------------------------------------
-# FA-04 (generator 0.39.0) re-picks the check worlds with
-# fa-04-viewer's scan script (seeds 42 to 420 at 512; gdext/README.md): seed
-# 368 has a sealed horror and a delved warren (M13 to M15), a vassal bond at
-# the present (V0, V1), a refuge (G2), an order keeping watch (O2) and an
-# order's chapter (O4). FA-04a (0.41.0): seed 368 has no vassal bond at
-# the present; seed 85 has the sealed horror, the warren, a bond at the
-# present and an order's chapter (O4); the order keeping watch (O2) moved to
-# the real world. FA-05 (0.42.0): seed 85 has no sealed horror, warren or
-# bond at the present; seed 20 is the smallest of five seeds of 0 to 399 at
-# 512 with the sealed horror, the warren, a bond at the present and an
-# order's chapter (20, 80, 208, 259, 395), and its vassal and overlord share a
-# border (V0 needs dimmed pixels; 208 and 259 fail it). Until 0.38.0 the
-# depths world was seed 90 (also the pantheon world) and the vassal world
-# seed 59 (seed 90 has no sanctum or hidden cult at 0.39.0, 59 no faith
-# change or order case).
-set(_depths_seed 20)
+# --- 2d. Vassal and sea world ---------------------------------------------------
+# P6-02 (0.44.0): seed 128, the smallest of the scan of seeds 0 to 199 at 512
+# with a vassal bond at the present (V0, V1), a faith_changed (G1), a
+# landfall (R1) and a harbour open at the present (M25; its markers-<E>.png
+# is rendered here). The depths checks (M13 to M15) and the order's chapter
+# (O4) moved to the real world (2). Until 0.42.0 the depths and vassal world
+# was seed 20 (85 at 0.41.0, 368 at 0.39.0; the depths world seed 90 and the
+# vassal world seed 59 at 0.38.0).
+set(_depths_seed 128)
 set(_depths_dir "${WORK_DIR}/depths")
 file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
 run_step("generate seed ${_depths_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_depths_seed} --map-size 512
     --data "${DATA_DIR}" --out "${_depths_world}")
-run_step("report --history, depths and vassal world" "${WORLDGEN_CLI}" report --db "${_depths_world}" --history
+run_step("report --history, vassal and sea world" "${WORLDGEN_CLI}" report --db "${_depths_world}" --history
     --level full --out "${_depths_dir}/history.txt" QUIET)
 function(require_in file seed regex what)
     file(STRINGS "${file}" _lines REGEX "${regex}")
@@ -437,40 +449,34 @@ function(require_in file seed regex what)
             "script of gdext/README.md) and record it here and in gdext/README.md")
     endif()
 endfunction()
-require_in("${_depths_dir}/history.txt" ${_depths_seed} "^deep_sealed = [1-9][0-9]*$" "sealed horror (M14)")
-require_in("${_depths_dir}/history.txt" ${_depths_seed} "^warrens_delved = [1-9][0-9]*$" "delved warren (M15)")
 require_in("${_depths_dir}/history.txt" ${_depths_seed} "^vassal_bonds_at_end = [1-9][0-9]*$" "vassal bond at the present (V0)")
-require_in("${_depths_dir}/history.txt" ${_depths_seed} "^order_chapters_opened = [1-9][0-9]*$" "order_chapter (O4)")
-run_step("render composite territory, depths and vassal world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
+require_in("${_depths_dir}/history.txt" ${_depths_seed} "^faiths_changed = [1-9][0-9]*$" "faith_changed (G1)")
+require_in("${_depths_dir}/history.txt" ${_depths_seed} "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* landfall/" "landfall (R1)")
+require_in("${_depths_dir}/history.txt" ${_depths_seed} "^  si[0-9]+ [^:]*: harbour of c[0-9]+ .*\\(open\\)"
+    "harbour open at the present in [roads] (M25)")
+file(STRINGS "${_depths_dir}/history.txt" _sea_end REGEX "^end_year = [0-9]+$")
+string(REGEX REPLACE "^end_year = " "" _sea_end "${_sea_end}")
+run_step("render composite territory, vassal and sea world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
     --composite territory --out "${_depths_dir}/composite.territory.png")
+run_step("render markers ${_sea_end}, vassal and sea world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
+    --composite territory --year ${_sea_end} --markers --out "${_depths_dir}/markers-${_sea_end}.png")
 
-# --- 2e. Pantheon and faith world -----------------------------------------------
-# FA-04 (0.39.0): seed 282 has a shrine, a temple, a hidden sanctum, a temple
-# abandoned or suppressed and a hidden cult at the present (M16 to M18, B16,
-# G0), a faith_changed (G1), a refuge (G2) and an order gone into exile (O1).
-set(_pantheon_seed 282)
+# --- 2e. Refuge and exile world -------------------------------------------------
+# P6-02 (0.44.0): seed 55, the smallest of the scan with a refuge (G2) and an
+# order gone into exile (O1); the pantheon checks (M16 to M18, B16, G0) and
+# the cast-out artifact (B18) moved to the real world (2). Seed 282 from
+# FA-04 to FA-05 (the pantheon world).
+set(_pantheon_seed 55)
 set(_pantheon_dir "${WORK_DIR}/pantheon")
 file(MAKE_DIRECTORY "${_pantheon_dir}")
 set(_pantheon_world "${_pantheon_dir}/world.db")
 run_step("generate seed ${_pantheon_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_pantheon_seed} --map-size 512
     --data "${DATA_DIR}" --out "${_pantheon_world}")
-run_step("report --history, pantheon world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" --history
+run_step("report --history, refuge and exile world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" --history
     --level full --out "${_pantheon_dir}/history.txt" QUIET)
-# FA-02 13.1 item 4: [sites] reads "shrine in", "temple of <following>" and
-# "sanctum of the hidden cult <following>".
-foreach(_what "shrine in" "temple of" "sanctum of the hidden cult")
-    require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^  si[0-9]+ [^:]*: ${_what} " "'${_what}' line in [sites]")
-endforeach()
-require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^  si[0-9]+ [^:]*: temple of .*(abandoned|suppressed)"
-    "temple abandoned or suppressed")
-require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^hidden_presences_at_end = [1-9][0-9]*$"
-    "hidden cult at the present (G0)")
-require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^faiths_changed = [1-9][0-9]*$" "faith_changed (G1)")
 require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^  si[0-9]+ [^:]*: refuge of the faithful of " "refuge (G2)")
 require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^order_fates = [0-9]+/[1-9][0-9]*/[0-9]+$"
     "order gone into exile (O1)")
-# FA-05 (0.42.0): the cast-out artifact (B18) moved here from the real world.
-require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "cast out by f[0-9]+ " "cast-out artifact in [artifacts] (B18)")
 
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
@@ -500,12 +506,13 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-marker-years ${_marker_years_arg} --expect-passes ${_passes} --expect-mines ${_mines_opened}
     --expect-artifacts --expect-deed --expect-guilds --expect-guild-driven-out
     --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost --expect-order-watch
-    --expect-order-battle --expect-battle-order --expect-ended-tower --expect-library ${_library_site})
-viewer_check("depths and vassal world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
-    --expect-depths --expect-vassal --expect-order-chapter)
-viewer_check("pantheon world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
-    --expect-pantheon --expect-hidden-cult --expect-faith-change --expect-refuge --expect-order-exile
-    --expect-cast-out)
+    --expect-order-battle --expect-battle-order --expect-ended-tower --expect-library ${_library_site}
+    --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
+    --expect-roads --expect-pass-improved)
+viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
+    --expect-vassal --expect-faith-change --expect-landfall)
+viewer_check("refuge and exile world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
+    --expect-refuge --expect-order-exile)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

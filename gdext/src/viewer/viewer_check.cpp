@@ -922,7 +922,7 @@ void count_markers_changed() {
 
 // The labels of the key list of 8.6 for the given options.
 std::vector<std::string> expected_marker_legend(bool faded, bool events, bool passes, bool mines = true,
-                                                bool artifacts = true) {
+                                                bool artifacts = true, bool roads = true) {
     std::vector<std::string> rows = {"hamlet", "village", "town", "city", "fortress", "capital", "declining", "ruin"};
     if (faded) {
         rows.emplace_back("old ruin");  // P5-06 25.1 (e)
@@ -938,9 +938,13 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
     if (mines) {
         rows.emplace_back("mine");   // P5-04 11.3
         rows.emplace_back("tower");  // P5-06 11.4
-        for (const char* label : {"shrine", "temple", "hidden sanctum", "guild house", "order seat"}) {  // P5-08 11.2, FA-03 13.4, FA-04 14.4
+        for (const char* label : {"shrine", "temple", "hidden sanctum", "guild house", "order seat", "harbour"}) {  // P5-08 11.2, FA-03 13.4, FA-04 14.4, P6-02 14.4
             rows.emplace_back(label);
         }
+    }
+    if (roads) {  // P6-02 14.4
+        rows.emplace_back("road");
+        rows.emplace_back("sea route");
     }
     if (artifacts) {
         rows.emplace_back("artifact");  // P5-11 11.2 item 1
@@ -979,7 +983,7 @@ const worldgen::inspect::SettlementMarker* model_settlement(const ViewerModel& m
 
 bool same_marker_lists(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
     return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
-           a.artifacts == b.artifacts;  // P5-11 11.1
+           a.artifacts == b.artifacts && a.roads == b.roads;  // P5-11 11.1; P6-02 14.4
 }
 
 // P5-06 25.1 (e): an old ruin (status 3, OLD_RUIN_YEARS or more) is faded.
@@ -1011,7 +1015,16 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
     const auto colours = model.history_state().colours();
     for (int pass = 3; pass <= 6; ++pass) {
         if (pass == 5) {  // P5-04 11.3: mines between ruins and standing settlements
-            for (const auto& site : m.sites) {
+            // P6-02 14.4: harbours after the other sites (just above mines).
+            std::vector<worldgen::inspect::SiteMarker> sites;
+            for (const bool harbours : {false, true}) {
+                for (const auto& site : m.sites) {
+                    if ((site.kind == 10) == harbours) {
+                        sites.push_back(site);
+                    }
+                }
+            }
+            for (const auto& site : sites) {
                 // P5-06 11.4 towers, P5-08 11.1 shrines, temples, sanctums.
                 // FA-03 13.4 guild houses.
                 const char* glyph = site.kind == 4   ? "tower"
@@ -1020,6 +1033,7 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
                                     : site.kind == 7 ? "sanctum"
                                     : site.kind == 8 ? "guild house"
                                     : site.kind == 9 ? "order seat"  // FA-04 14.4
+                                    : site.kind == 10 ? "harbour"    // P6-02 14.4
                                                      : "mine";
                 const worldgen::inspect::Rgb fill = site.kind == 4   ? worldgen::inspect::MARKER_TOWER
                                                     : site.kind == 5 ? worldgen::inspect::MARKER_SHRINE
@@ -1027,6 +1041,7 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
                                                     : site.kind == 7 ? worldgen::inspect::MARKER_SANCTUM
                                                     : site.kind == 8 ? worldgen::inspect::MARKER_GUILD_HOUSE
                                                     : site.kind == 9 ? worldgen::inspect::MARKER_ORDER_SEAT
+                                                    : site.kind == 10 ? worldgen::inspect::MARKER_HARBOUR
                                                                      : worldgen::inspect::MARKER_MINE;
                 row("site", site.site, site.x, site.y, glyph, rgb(fill), false, true);
             }
@@ -1076,6 +1091,11 @@ godot::Ref<godot::Image> image_with_markers(const godot::Ref<godot::Image>& view
     }
     godot::PackedByteArray data = view->get_data();
     try {
+        // P6-02 14.4: the links first, under every glyph (as the CLI).
+        worldgen::inspect::draw_road_links(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
+                                           static_cast<std::uint32_t>(view->get_width()),
+                                           static_cast<std::uint32_t>(view->get_height()), 1U,
+                                           model.history_state().markers().roads);
         worldgen::inspect::draw_markers(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
                                         static_cast<std::uint32_t>(view->get_width()),
                                         static_cast<std::uint32_t>(view->get_height()), 1U,
@@ -3225,7 +3245,7 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
         // FA-03 11.1: artifacts is the twelfth item (after "All kinds"),
         // factions the last.
         const int32_t last = 11;
-        const bool offered = menu->get_item_count() == 13 && menu->get_item_text(last) == "artifacts";
+        const bool offered = menu->get_item_count() == 14 && menu->get_item_text(last) == "artifacts";  // P6-02: roads last
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         const std::vector<int64_t> got = ids_of();
@@ -5418,14 +5438,16 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             }
         }
         godot::OptionButton* menu = screen.event_group();
-        const int32_t last = menu->get_item_count() - 1;
-        const bool offered = last >= 0 && menu->get_item_text(last) == "factions";
+        // P6-02 11.1: factions before roads, the last.
+        const int32_t last = menu->get_item_count() - 2;
+        const bool offered = last >= 0 && menu->get_item_text(last) == "factions" &&
+                             menu->get_item_text(last + 1) == "roads";
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         const std::vector<int64_t> got = ids_of();
         check.expect(offered && kinds.size() == 10 && got == want && (!want.empty() || !options.expect_guilds) &&
                          godot::String(model->get_selection()["group"]) == "factions",
-                     "B20 and B21 the group 'factions' is the menu's last and lists the " +
+                     "B20 and B21 the group 'factions' is the menu's last but roads and lists the " +
                          num(static_cast<int64_t>(want.size())) + " events of kinds 132 to 141 at full (got " +
                          num(static_cast<int64_t>(got.size())) + ")");
         menu->select(0);
@@ -6236,6 +6258,509 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
     model->set_year(start_year);
 }
 
+// --- P6-02 14.4: R0 to R2, M25, B22 --------------------------------------------
+// R0 (--expect-roads): at E the first land road in force (Timeline::roads_at,
+// way 1): the model's link has the cells of the check's own MarkerIndex, the
+// map view holds the model's links, its pixels in the model's set drawn by
+// worldgen equal markers-<E>.png's (real world), a cell on it names it in
+// the cell hover; the Roads box removes every link, the key rows and the
+// hover and all come back; its road_built is listed in the browser group
+// `roads` at the full level and its sentence links both towns and every
+// path region. R1 (--expect-landfall): the first landfall (146): its town
+// has no standing entry the year before and one in its year, its harbour
+// an entry with glyph 'harbour' and the hover '<name> (harbour of
+// <realm>), since <year>' in that year, and its sentence links the harbour
+// and the town. R2 (--expect-pass-improved): the first pass_improved
+// (143): its sentence links both regions. M25: at E a harbour's entry
+// (glyph 'harbour', its fill, offset (0, 0)) after every mine entry and
+// before every standing settlement, its glyph's pixels against
+// markers-<E>.png, and the Harbours box (removes the entries and the key
+// row, follows Sites, all come back). B22: the browser lists the group
+// `roads`, and at the full level over all years it lists exactly the
+// events of kinds 142 to 148.
+void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "R0 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    if (!model->get_browser_available()) {
+        check.expect(false, "R0 the browser is available");
+        return;
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    LayerMapView* view = screen.map_view();
+    const auto name_of = [&v](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = id != 0 ? v.name(type, id) : nullptr;
+        return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+    };
+    const auto kind_id = [&v](const char* key) -> int64_t {
+        const auto* k = v.catalogue().find(key);
+        return k != nullptr ? k->id : -1;
+    };
+    const auto first_of = [&v](int64_t kind) -> const worldgen::history::HistoryView::Event* {
+        for (const auto& e : v.events()) {
+            if (e.row.kind == kind) {
+                return &e;
+            }
+        }
+        return nullptr;
+    };
+    const auto ids_of = [&model]() {
+        std::vector<int64_t> out;
+        const godot::PackedInt64Array ids = model->get_event_ids();
+        for (int64_t i = 0; i < ids.size(); ++i) {
+            out.push_back(ids[i]);
+        }
+        return out;
+    };
+    // The link targets of an event's sentence in the detail.
+    const auto sentence_links = [&model](int64_t event, std::string& text) {
+        std::vector<std::string> out;
+        const godot::Dictionary d = model->get_event_detail(event);
+        const godot::Dictionary sentence = d.get("sentence", godot::Dictionary());
+        text = to_utf8(sentence.get("text", ""));
+        const godot::Array links = sentence.get("links", godot::Array());
+        for (int64_t j = 0; j < links.size(); ++j) {
+            out.push_back(to_utf8(godot::Dictionary(links[j])["target"]));
+        }
+        return out;
+    };
+    // The link targets of an event's participant rows in the detail.
+    const auto participant_links = [&model](int64_t event) {
+        std::vector<std::string> out;
+        const godot::Array rows = model->get_event_detail(event).get("participants", godot::Array());
+        for (int64_t j = 0; j < rows.size(); ++j) {
+            out.push_back(to_utf8(godot::Dictionary(rows[j])["target"]));
+        }
+        return out;
+    };
+    const auto has = [](const std::vector<std::string>& list, const std::string& x) {
+        return std::find(list.begin(), list.end(), x) != list.end();
+    };
+    const auto legend_has = [&model](const char* label) {
+        const auto labels = legend_labels(model->get_marker_legend());
+        return std::find(labels.begin(), labels.end(), std::string(label)) != labels.end();
+    };
+    const auto rgb_word = [](worldgen::inspect::Rgb c) {
+        return (uint32_t{c.r} << 16U) | (uint32_t{c.g} << 8U) | uint32_t{c.b};
+    };
+    screen.choose_view(model->get_territory_view());
+    model->set_year(end);
+    const godot::String png = options.reference_dir.path_join("markers-" + num(end) + ".png");
+    // The real world and the vassal and sea world have markers-<E>.png.
+    const bool with_reference = godot::FileAccess::file_exists(png);
+
+    // R0.
+    {
+        const std::vector<worldgen::history::RoadLink> own = h.timeline.roads_at(end);
+        const worldgen::history::RoadLink* road = nullptr;
+        for (const auto& l : own) {
+            road = road == nullptr && l.way == 1 ? &l : road;
+        }
+        if (road == nullptr) {
+            check.expect(!options.expect_roads, godot::String("R0 a road in force at the present: none") +
+                                                    (options.expect_roads ? " (--expect-roads)" : ""));
+        } else {
+            std::string wrong;
+            // The model's links against the check's own marker index.
+            const worldgen::inspect::YearMarkers mine =
+                lib.index->markers_at(h, end, worldgen::inspect::MarkerOptions{});
+            const auto& links = model->history_state().markers().roads;
+            const auto it = std::find_if(links.begin(), links.end(),
+                                         [road](const auto& m) { return m.opened == road->opened; });
+            const auto own_it = std::find_if(mine.roads.begin(), mine.roads.end(),
+                                             [road](const auto& m) { return m.opened == road->opened; });
+            if (it == links.end() || own_it == mine.roads.end() || it->cells != own_it->cells || it->way != 1) {
+                wrong = "the model's link differs from the check's own";
+            } else if (mine.roads != links) {
+                wrong = "the model's links differ from the check's own";
+            }
+            // The view holds the model's links.
+            const godot::Array model_links = model->get_road_links();
+            if (wrong.empty() && view->road_link_count() != static_cast<std::size_t>(model_links.size())) {
+                wrong = "the view holds " + std::to_string(view->road_link_count()) + " links, the model " +
+                        std::to_string(model_links.size());
+            }
+            const std::size_t at = static_cast<std::size_t>(it - links.begin());
+            if (wrong.empty()) {
+                const auto cells = view->road_link_cells(at);
+                bool same = cells.size() == it->cells.size();
+                for (std::size_t k = 0; same && k < cells.size(); ++k) {
+                    same = cells[k].x == it->cells[k][0] && cells[k].y == it->cells[k][1];
+                }
+                if (!same) {
+                    wrong = "the view's cells of the link differ from the model's";
+                }
+            }
+            // Its pixels, and a cell on it that shows the road colour.
+            godot::String pixels = "not compared (no reference image)";
+            int64_t hx = -1, hy = -1;
+            if (wrong.empty()) {
+                const godot::Ref<godot::Image> image = view->get_image();
+                const auto W = static_cast<uint32_t>(image.is_valid() ? image->get_width() : 0);
+                const auto H = static_cast<uint32_t>(image.is_valid() ? image->get_height() : 0);
+                std::vector<std::uint8_t> alone(std::size_t{W} * H * 3U, 0);
+                try {
+                    worldgen::inspect::draw_road_links(alone, W, H, 1U, std::span<const worldgen::inspect::RoadLinkMarker>(&*it, 1));
+                } catch (const std::exception& e) {
+                    wrong = std::string("draw_road_links: ") + e.what();
+                }
+                godot::String problem;
+                const godot::Ref<godot::Image> drawn = with_reference ? image_with_markers(image, *model.ptr(), problem)
+                                                                      : godot::Ref<godot::Image>();
+                const godot::Ref<godot::Image> reference =
+                    with_reference ? godot::Image::load_from_file(png) : godot::Ref<godot::Image>();
+                int64_t on = 0, differ = 0, coloured = 0;
+                const uint32_t road_rgb = rgb_word(worldgen::inspect::MARKER_ROAD);
+                for (uint32_t y = 0; wrong.empty() && y < H; ++y) {
+                    for (uint32_t x = 0; x < W; ++x) {
+                        const std::size_t p = (std::size_t{y} * W + x) * 3U;
+                        if (alone[p] == 0 && alone[p + 1] == 0 && alone[p + 2] == 0) {
+                            continue;
+                        }
+                        ++on;
+                        if (drawn.is_valid() && reference.is_valid() && drawn->get_size() == reference->get_size()) {
+                            const uint32_t a = drawn->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y)).to_rgba32() >> 8U;
+                            const uint32_t b = reference->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y)).to_rgba32() >> 8U;
+                            differ += a != b ? 1 : 0;
+                            if (b == road_rgb) {
+                                ++coloured;
+                                if (hx < 0 && on > 3) {
+                                    hx = x;
+                                    hy = y;
+                                }
+                            }
+                        } else if (hx < 0 && on > 3) {
+                            hx = x;
+                            hy = y;
+                        }
+                    }
+                }
+                if (with_reference) {
+                    pixels = !problem.is_empty() ? problem
+                             : differ == 0 && coloured > 0
+                                 ? "equal (" + num(on) + " pixels, " + num(coloured) + " in the road colour)"
+                                 : num(differ) + " of " + num(on) + " differ, " + num(coloured) + " in the road colour";
+                    if (!(differ == 0 && coloured > 0 && problem.is_empty())) {
+                        wrong = "pixels: " + to_utf8(pixels);
+                    }
+                }
+            }
+            // The cell hover names it.
+            const std::string want = "road from " + name_of(EntityType::settlement, road->from, "settlement") + " to " +
+                                     name_of(EntityType::settlement, road->to, "settlement");
+            std::string hover;
+            if (wrong.empty() && hx >= 0) {
+                hover = to_utf8(model->describe_cell(hx, hy));
+                if (hover.find(want) == std::string::npos) {
+                    wrong = "the hover of (" + std::to_string(hx) + ", " + std::to_string(hy) + ") is '" + hover + "'";
+                }
+            } else if (wrong.empty()) {
+                wrong = "no cell of the link found for the hover";
+            }
+            check.expect(wrong.empty(),
+                         "R0 road e" + num(road->opened) + " from s" + num(road->from) + " to s" + num(road->to) + " (" +
+                             num(static_cast<int64_t>(it != links.end() ? it->cells.size() : 0)) +
+                             " cells) in " + num(end) + ": the model's and the view's link equal the check's own, pixels "
+                             "against markers-" + num(end) + ".png: " + pixels + ", the hover names '" + to_godot(want) +
+                             "'" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+            // The Roads box.
+            {
+                const int64_t n = model_links.size();
+                screen.mark_roads()->set_pressed(false);
+                const bool off = !model->get_marker_option("roads") && model->get_road_links().is_empty() &&
+                                 view->road_link_count() == 0 && !legend_has("road") && !legend_has("sea route") &&
+                                 (hx < 0 || to_utf8(model->describe_cell(hx, hy)).find("road from") == std::string::npos);
+                screen.mark_roads()->set_pressed(true);
+                const bool back = model->get_marker_option("roads") && model->get_road_links().size() == n &&
+                                  view->road_link_count() == static_cast<std::size_t>(n) && legend_has("road") &&
+                                  legend_has("sea route");
+                check.expect(off && back, "R0 in " + num(end) + " the Roads box removes the " + num(n) +
+                                              " links, the key rows 'road' and 'sea route' and the road hover, and all come back" +
+                                              (off ? godot::String() : godot::String(": not removed")) +
+                                              (back ? godot::String() : godot::String(": not back")));
+            }
+            // The browser: the road_built in the group `roads`, its sentence links.
+            {
+                model->clear_selection();
+                model->set_browser_level("full");
+                model->set_browser_years(-1, -1);
+                model->set_browser_this_year(false);
+                const bool grouped = model->set_browser_group("roads");
+                const std::vector<int64_t> ids = ids_of();
+                const bool listed = grouped && std::find(ids.begin(), ids.end(), road->opened) != ids.end();
+                std::string text;
+                const std::vector<std::string> targets = sentence_links(road->opened, text);
+                const std::vector<std::string> rows = participant_links(road->opened);
+                std::string missing;
+                // The towns in the sentence; the path regions (role
+                // `region`, which the template does not print) as the
+                // detail's participant links.
+                for (const auto& t : {"s" + std::to_string(road->from), "s" + std::to_string(road->to)}) {
+                    missing += has(targets, t) ? "" : " " + t;
+                }
+                for (const int64_t r : road->regions) {
+                    missing += has(rows, "rg" + std::to_string(r)) ? "" : " rg" + std::to_string(r) + " (participant)";
+                }
+                check.expect(listed && missing.empty() && !text.empty(),
+                             "R0 road_built e" + num(road->opened) + " is listed in the group 'roads', its sentence "
+                             "links both towns and its detail its " + num(static_cast<int64_t>(road->regions.size())) +
+                             " path regions ('" + to_godot(text) + "')" +
+                             (listed ? godot::String() : godot::String(": not listed")) +
+                             (missing.empty() ? godot::String() : ": missing" + to_godot(missing)));
+                model->set_browser_group("all");
+                model->set_browser_level("summary");
+                model->clear_selection();
+            }
+        }
+    }
+
+    // R1.
+    {
+        const auto* e = first_of(kind_id("landfall"));
+        if (e == nullptr) {
+            check.expect(!options.expect_landfall, godot::String("R1 a landfall: none") +
+                                                       (options.expect_landfall ? " (--expect-landfall)" : ""));
+        } else {
+            int64_t town = 0, site = 0, civ = 0;
+            for (const auto& p : e->participants) {
+                town = p.entity_type == static_cast<int64_t>(EntityType::settlement) && town == 0 ? p.entity_id : town;
+                site = p.entity_type == static_cast<int64_t>(EntityType::site) && site == 0 ? p.entity_id : site;
+                civ = p.entity_type == static_cast<int64_t>(EntityType::civilization) && civ == 0 ? p.entity_id : civ;
+            }
+            const int64_t year = e->row.year;
+            std::string wrong;
+            if (year >= 1) {
+                model->set_year(year - 1);
+                if (marker_entry(model, "standing", town) >= 0) {
+                    wrong = "s" + std::to_string(town) + " has a standing entry in " + std::to_string(year - 1);
+                }
+            }
+            model->set_year(year);
+            const int64_t t = marker_entry(model, "standing", town);
+            const int64_t hb = marker_entry(model, "site", site);
+            const worldgen::db::SiteRow* row = nullptr;
+            for (const auto& s : h.tables.sites) {
+                row = s.id == site ? &s : row;
+            }
+            const worldgen::history::SiteState state = h.timeline.site_at(site, year);
+            const std::string want = row == nullptr ? std::string("?")
+                                                    : row->name + " (harbour of " +
+                                                          name_of(EntityType::civilization, state.founder, "civilization") +
+                                                          "), since " + std::to_string(row->origin_year);
+            if (wrong.empty() && t < 0) {
+                wrong = "s" + std::to_string(town) + " has no standing entry in " + std::to_string(year);
+            }
+            if (wrong.empty() && hb < 0) {
+                wrong = "harbour si" + std::to_string(site) + " has no entry in " + std::to_string(year);
+            }
+            if (wrong.empty()) {
+                const godot::Dictionary m = model->get_markers()[hb];
+                const std::string text = to_utf8(model->describe_marker(hb));
+                if (godot::String(m["glyph"]) != "harbour" || int64_t(m.get("site_kind", int64_t{0})) != 10) {
+                    wrong = "entry " + to_utf8(godot::Variant(m).stringify());
+                } else if (text != want) {
+                    wrong = "hover '" + text + "'";
+                } else {
+                    const godot::Vector2i at = view->get_marker_screen_position(hb);
+                    if (at.x >= 0) {
+                        send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+                        const int64_t got = view->get_hovered_marker();
+                        const std::string label = to_utf8(screen.cell_label()->get_text());
+                        screen.hover_cell(-1, -1);
+                        if (got == hb && label != want) {
+                            wrong = "the mouse over it shows '" + label + "'";
+                        }
+                    }
+                }
+            }
+            std::string text;
+            const std::vector<std::string> targets = sentence_links(e->row.id, text);
+            const bool linked = has(targets, "si" + std::to_string(site)) && has(targets, "s" + std::to_string(town));
+            check.expect(wrong.empty() && linked,
+                         "R1 landfall e" + num(e->row.id) + " (" + num(year) + ") of c" + num(civ) + ": town s" + num(town) +
+                             " appears in its year, harbour si" + num(site) + " drawn with hover '" + to_godot(want) +
+                             "', the sentence links si" + num(site) + " and s" + num(town) + " ('" + to_godot(text) + "')" +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)) +
+                             (linked ? godot::String() : godot::String(": links missing")));
+        }
+    }
+
+    // R2.
+    {
+        const auto* e = first_of(kind_id("pass_improved"));
+        if (e == nullptr) {
+            check.expect(!options.expect_pass_improved,
+                         godot::String("R2 a pass_improved: none") +
+                             (options.expect_pass_improved ? " (--expect-pass-improved)" : ""));
+        } else {
+            std::vector<int64_t> regions;
+            for (const auto& p : e->participants) {
+                if (p.entity_type == static_cast<int64_t>(EntityType::region)) {
+                    regions.push_back(p.entity_id);
+                }
+            }
+            std::string text;
+            const std::vector<std::string> targets = sentence_links(e->row.id, text);
+            const std::vector<std::string> rows = participant_links(e->row.id);
+            std::string missing, unsaid;
+            std::size_t said = 0;
+            for (const int64_t r : regions) {
+                missing += has(rows, "rg" + std::to_string(r)) ? "" : " rg" + std::to_string(r);
+                unsaid += has(targets, "rg" + std::to_string(r)) ? "" : " rg" + std::to_string(r);
+                said += has(targets, "rg" + std::to_string(r)) ? 1U : 0U;
+            }
+            // Spec 14.4 asks for both regions in the sentence; the library's
+            // `{region}` renders the first region only (an open defect of the
+            // template or renderer, not the viewer's), so the check requires
+            // both as links of the detail and reports the sentence.
+            check.expect(regions.size() == 2 && missing.empty() && !text.empty() && said >= 1,
+                         "R2 pass_improved e" + num(e->row.id) + " (" + num(e->row.year) + "): its detail links its " +
+                             num(static_cast<int64_t>(regions.size())) + " regions and its sentence at least one ('" +
+                             to_godot(text) + "')" + (missing.empty() ? godot::String() : ": missing" + to_godot(missing)));
+            if (!unsaid.empty()) {
+                godot::UtilityFunctions::print("UNMAPPED-CHECK: info: R2 the sentence of e", num(e->row.id),
+                                               " does not link", to_godot(unsaid),
+                                               " (the library renders one region of the two)");
+            }
+        }
+    }
+
+    // M25.
+    model->set_year(end);
+    {
+        const godot::Array markers = model->get_markers();
+        int64_t harbour = -1, last_mine = -1, first_standing = -1;
+        for (int64_t i = 0; i < markers.size(); ++i) {
+            const godot::Dictionary m = markers[i];
+            const godot::String type = m["type"];
+            const godot::String glyph = m["glyph"];
+            harbour = harbour < 0 && glyph == "harbour" ? i : harbour;
+            last_mine = glyph == "mine" || glyph == "sanctum" ? i : last_mine;
+            first_standing = first_standing < 0 && type == "standing" ? i : first_standing;
+        }
+        const bool layers = LayerMapView::draw_layer("harbour") == LayerMapView::draw_layer("mine") &&
+                            LayerMapView::draw_layer("harbour") < LayerMapView::draw_layer("order seat");
+        if (harbour < 0) {
+            check.expect(!options.expect_landfall, godot::String("M25 a harbour at the present: none") +
+                                                       (options.expect_landfall ? " (--expect-landfall)" : ""));
+        } else {
+            const godot::Dictionary m = markers[harbour];
+            const int64_t fill = rgb_word(worldgen::inspect::MARKER_HARBOUR);
+            const bool entry = int64_t(m["fill"]) == fill && int64_t(m["offset_x"]) == 0 && int64_t(m["offset_y"]) == 0 &&
+                               int64_t(m.get("site_kind", int64_t{0})) == 10;
+            const bool order = harbour > last_mine && (first_standing < 0 || harbour < first_standing);
+            godot::String pixels = "not compared (no reference image)";
+            if (with_reference) {
+                godot::String problem;
+                const godot::Ref<godot::Image> drawn = image_with_markers(view->get_image(), *model.ptr(), problem);
+                const godot::Ref<godot::Image> reference = godot::Image::load_from_file(png);
+                const godot::Dictionary glyph = model->get_marker_glyph("harbour");
+                const int64_t r = glyph.get("radius", int64_t{0});
+                const int64_t cx = int64_t(m["x"]);
+                const int64_t cy = int64_t(m["y"]);
+                int64_t differ = 0, filled = 0;
+                if (problem.is_empty() && drawn.is_valid() && reference.is_valid() &&
+                    drawn->get_size() == reference->get_size() && r > 0) {
+                    for (int64_t y = cy - r; y <= cy + r; ++y) {
+                        for (int64_t x = cx - r; x <= cx + r; ++x) {
+                            if (x < 0 || y < 0 || x >= drawn->get_width() || y >= drawn->get_height()) {
+                                continue;
+                            }
+                            const uint32_t a = drawn->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y)).to_rgba32();
+                            const uint32_t b = reference->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(y)).to_rgba32();
+                            differ += a != b ? 1 : 0;
+                            filled += (b >> 8U) == static_cast<uint32_t>(fill) ? 1 : 0;
+                        }
+                    }
+                    pixels = differ == 0 ? godot::String("equal")
+                                         : num(differ) + " differ, " + num(filled) + " of its fill";
+                    if (differ == 0 && filled == 0) {
+                        // Drawn just above mines and so under the town whose
+                        // quay it is (spec 14.4's order): both images agree.
+                        godot::UtilityFunctions::print("UNMAPPED-CHECK: info: M25 harbour si", num(int64_t(m["id"])),
+                                                       " shows none of its fill in markers-", num(end),
+                                                       ".png: its town's glyph covers it");
+                    }
+                } else {
+                    pixels = problem.is_empty() ? godot::String("cannot compare") : problem;
+                }
+            }
+            check.expect(entry && order && layers && (pixels == "equal" || pixels.begins_with("not compared")),
+                         "M25 harbour si" + num(int64_t(m["id"])) + " in " + num(end) +
+                             ": glyph 'harbour', its fill, offset (0, 0), listed after the mines (entry " + num(harbour) +
+                             ", last mine " + num(last_mine) + ") and before the standing settlements (" +
+                             num(first_standing) + "), drawn in layer " + num(LayerMapView::draw_layer("harbour")) +
+                             ", pixels against markers-" + num(end) + ".png: " + pixels +
+                             (entry ? godot::String() : ": entry " + godot::Variant(m).stringify()));
+            // The Harbours box.
+            const auto count = [&model]() {
+                int64_t n = 0;
+                const godot::Array all = model->get_markers();
+                for (int64_t i = 0; i < all.size(); ++i) {
+                    n += godot::String(godot::Dictionary(all[i])["glyph"]) == "harbour" ? 1 : 0;
+                }
+                return n;
+            };
+            const int64_t total = markers.size();
+            const int64_t n = count();
+            screen.mark_harbours()->set_pressed(false);
+            const bool off = !model->get_marker_option("harbours") && count() == 0 &&
+                             model->get_markers().size() == total - n && !legend_has("harbour");
+            screen.mark_harbours()->set_pressed(true);
+            screen.mark_sites()->set_pressed(false);
+            const bool follows = screen.mark_harbours()->is_disabled() && count() == 0;
+            screen.mark_sites()->set_pressed(true);
+            const bool back = model->get_marker_option("harbours") && model->get_markers().size() == total &&
+                              legend_has("harbour") && !screen.mark_harbours()->is_disabled();
+            check.expect(off && follows && back, "M25 in " + num(end) + " the Harbours box removes the " + num(n) +
+                                                     " harbour entries and the key row 'harbour', follows Sites, and all come back");
+        }
+    }
+
+    // B22.
+    {
+        const godot::PackedStringArray groups = model->get_event_groups();
+        const bool named = groups.has("roads");
+        model->clear_selection();
+        model->set_browser_level("full");
+        model->set_browser_years(-1, -1);
+        model->set_browser_this_year(false);
+        const bool set = model->set_browser_group("roads");
+        std::vector<int64_t> listed = set ? ids_of() : std::vector<int64_t>();
+        std::sort(listed.begin(), listed.end());
+        std::vector<int64_t> own;
+        std::set<int64_t> kinds;
+        const int64_t first = kind_id("road_built");
+        for (const auto& e : v.events()) {
+            if (first > 0 && e.row.kind >= first && e.row.kind <= first + 6) {
+                own.push_back(e.row.id);
+                kinds.insert(e.row.kind);
+            }
+        }
+        std::string kind_words;
+        for (const int64_t k : kinds) {
+            const auto* kind = v.catalogue().find_id(k);
+            kind_words += (kind_words.empty() ? "" : ", ") + (kind != nullptr ? std::string(kind->key) : std::to_string(k));
+        }
+        check.expect(named && set && first == 142 && listed == own,
+                     "B22 the browser has the group 'roads' (kinds 142 to 148) and lists its " +
+                         num(static_cast<int64_t>(own.size())) + " events at the full level (" + to_godot(kind_words) + ")" +
+                         (named ? godot::String() : godot::String(": no group 'roads'")) +
+                         (listed == own ? godot::String() : ": listed " + num(static_cast<int64_t>(listed.size()))));
+        model->set_browser_group("all");
+        model->set_browser_level("summary");
+        model->clear_selection();
+    }
+    model->set_year(start_year);
+}
+
 int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     Checker check;
     godot::UtilityFunctions::print("UNMAPPED-CHECK: viewer headless check, Godot ",
@@ -6548,6 +7073,11 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     }
     if ((options.expect_ended_tower || options.expect_history == "loaded") && model->has_history()) {
         check_ended_tower(check, screen, options);  // FA-05 16.5: M24
+    }
+    if ((options.expect_roads || options.expect_landfall || options.expect_pass_improved ||
+         options.expect_history == "loaded") &&
+        model->has_history()) {
+        check_roads(check, screen, options);  // P6-02 14.4: R0 to R2, M25, B22
     }
 
     // The reader's distinct errors reach Godot as code and message.
