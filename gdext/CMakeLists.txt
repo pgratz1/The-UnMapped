@@ -28,6 +28,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/alpine.cpp
     src/terrain/rock_shader.cpp
     src/terrain/ground_relief.cpp
+    src/terrain/steep_shader.cpp
     src/terrain/crags.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
@@ -305,6 +306,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/rock_kinds_test.cpp
         tests/alpine_test.cpp
         tests/ground_relief_test.cpp
+        tests/steep_shader_test.cpp
         tests/rock_fissures_test.cpp
         tests/crags_test.cpp
         tests/frame_trace_test.cpp

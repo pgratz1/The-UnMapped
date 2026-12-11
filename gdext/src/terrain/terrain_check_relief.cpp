@@ -24,6 +24,7 @@
 #include "terrain/rock_relief.hpp"
 #include "terrain/ground_relief.hpp"
 #include "terrain/rock_shader.hpp"
+#include "terrain/steep_shader.hpp"
 #include "terrain/water.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
@@ -324,6 +325,35 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                     godot::String(preview.rock_shading_status().c_str()) + ", " + godot::String(preview.ground_relief_status().c_str()) + ", " +
                     godot::String::num_int64(static_cast<int64_t>(marks)) + " + " + godot::String::num_int64(static_cast<int64_t>(relief_marks)) +
                     " marks)");
+        // T175 (r20, 20): the steep path in the override wherever Terrain3D's
+        // projection is on (each projection decided per pixel from the drawn
+        // face), and the crest rounding with its texture on the mountain frame.
+        std::size_t steep_marks = 0;
+        std::size_t crest_marks = 0;
+        bool on = false;
+        if (m != nullptr) {
+            on = static_cast<bool>(m->get("shader_override_enabled"));
+            const godot::Ref<godot::Shader> sh = m->get("shader_override");
+            if (on && sh.is_valid()) {
+                const godot::String code = sh->get_code();
+                const godot::String smark = godot::String(std::string(terrain::STEEP_MARK).c_str());
+                for (int64_t at = code.find(smark); at >= 0; at = code.find(smark, at + 1)) {
+                    ++steep_marks;
+                }
+                const godot::String cmark = godot::String(std::string(terrain::CREST_MARK).c_str());
+                for (int64_t at = code.find(cmark); at >= 0; at = code.find(cmark, at + 1)) {
+                    ++crest_marks;
+                }
+            }
+        }
+        const bool want_steep = on && preview.look7().projection;
+        const bool want_crest = on && preview.alpine_frame() != nullptr;
+        c.check(preview.steep_projection_on() == want_steep && steep_marks == (want_steep ? 9u : 0u) &&
+                    preview.crest_rounding_on() == want_crest && crest_marks == (want_crest ? 2u : 0u),
+                godot::String("T175 steep faces per pixel ") + (want_steep ? "on" : "off") + ", crest rounding " + (want_crest ? "on" : "off") +
+                    " (" + godot::String::num_int64(static_cast<int64_t>(steep_marks)) + " + " +
+                    godot::String::num_int64(static_cast<int64_t>(crest_marks)) + " marks, " +
+                    terrain::crest_status_text(preview.crest_stats()).c_str() + ")");
     }
 
     // T138: 288 vertices, at least 96 with R != 0, against the check's own

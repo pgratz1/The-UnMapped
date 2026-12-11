@@ -336,6 +336,40 @@ inline constexpr std::int32_t SNOW_DRAWN_NONE = 1192;  // 50 degrees
 [[nodiscard]] std::int64_t fine_snow_blend(std::int64_t blend, std::uint64_t seed, std::int64_t xm, std::int64_t zm,
                                            std::int64_t curv_mm, std::int32_t drawn_slope_pm) noexcept;
 
+// --- Rounder summits (spec 20.2, r20) ---------------------------------------------------
+
+// A coarse RGBA8 texture, n x n, texel (i, j) for cell (i, j): R, G the
+// ground's normal x and z (encoded (v + 1) 127.5) smoothed over the cell's
+// 3 x 3 mean of drawn heights and their central differences (about 50 m);
+// B the crest weight 0 to 255; A 255. The weight is
+//   sharp(q) x high(range) x m / 1000 x ramp(t, CREST_T) x dry,
+// q = (centre less the mean of the 8 neighbours) / (the 3 x 3 range), from
+// CREST_Q[0] (none) to CREST_Q[1] (full): 1 on a lone peak, 0.75 on a
+// ridge, 0 on an even slope, below 0 in a hollow; high: the 3 x 3 range of
+// drawn heights from CREST_RANGE_M[0] to [1] (no rounding of low swells);
+// dry: 0 within CREST_DRY_CELLS cells of water, a river or a sea or lake
+// cell (the water gap of 4.2 stays untouched). The weight then spreads to
+// the eight neighbours at half (a crest band about 16 m either side). Float,
+// rendering only.
+inline constexpr float CREST_Q[2] = {0.10f, 0.35f};
+inline constexpr float CREST_RANGE_M[2] = {3.0f, 8.0f};
+inline constexpr std::int32_t CREST_T[2] = {150, 400};
+inline constexpr int CREST_DRY_CELLS = 3;
+struct CrestInputs {
+    int n = 0;
+    std::span<const std::int16_t> elevation;  // dm, the world's
+    std::span<const std::uint8_t> water;      // empty: none
+    std::span<const std::uint8_t> river;      // empty: none
+    std::span<const std::uint8_t> type;       // ground types (13 sea, 14 lake); empty: none
+    float k = 1.0f;                           // drawn metres per relief metre (Relief::k)
+};
+struct CrestStats {
+    std::uint64_t cells = 0;   // cells with a weight > 0
+    std::uint64_t full = 0;    // cells at 255
+};
+[[nodiscard]] std::vector<std::uint8_t> crest_texels(const AlpineFrame& f, const CrestInputs& in, CrestStats* stats = nullptr);
+[[nodiscard]] std::string crest_status_text(const CrestStats& s);
+
 // --- Counting (status) -------------------------------------------------------------------
 
 // Trees per quarter of relative height on mountain cells (m >= 500).
