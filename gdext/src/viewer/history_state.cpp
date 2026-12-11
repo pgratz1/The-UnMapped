@@ -1,5 +1,6 @@
 #include "viewer/history_state.hpp"
 
+#include <array>
 #include <algorithm>
 #include <chrono>
 #include <exception>
@@ -8,6 +9,7 @@
 #include <string>
 #include <string_view>
 #include <utility>
+#include <vector>
 
 #include "worldgen/db/result.hpp"
 #include "worldgen/history/digest.hpp"
@@ -66,6 +68,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("guild house");
         case worldgen::inspect::GLYPH_ORDER_SEAT:  // FA-04 14.4
             return key.declining || key.capital ? std::string() : std::string("order seat");
+        case worldgen::inspect::GLYPH_HARBOUR:  // P6-02 14.4
+            return key.declining || key.capital ? std::string() : std::string("harbour");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -94,7 +98,7 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
                                     worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
                                     worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE,
-                                    worldgen::inspect::GLYPH_ORDER_SEAT}) {
+                                    worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -476,6 +480,113 @@ std::string HistoryState::orders_text(std::int64_t settlement) const {
     return text;
 }
 
+std::string HistoryState::harbour_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const worldgen::db::SiteRow* row = find_row(history_->tables.sites, site);
+    if (row == nullptr || row->kind != 10) {
+        return {};
+    }
+    const worldgen::history::SiteState s = history_->timeline.site_at(site, year_);
+    const std::string* realm = s.founder != 0 ? history_->view.name(EntityType::civilization, s.founder) : nullptr;
+    return (row->name.empty() ? "site " + std::to_string(row->id) : row->name) + " (harbour of " +
+           (realm != nullptr && !realm->empty() ? *realm : "civilization " + std::to_string(s.founder)) +
+           "), since " + std::to_string(row->origin_year);
+}
+
+std::string HistoryState::roads_text(std::int64_t settlement) const {
+    if (!loaded() || settlement == 0) {
+        return {};
+    }
+    std::int64_t n = 0;
+    for (const worldgen::history::RoadLink& l : history_->timeline.roads_at(year_)) {
+        n += l.from == settlement || l.to == settlement ? 1 : 0;
+    }
+    return n > 0 ? ", roads: " + std::to_string(n) : std::string();
+}
+
+namespace {
+
+// Whether cell (x, y) lies within one cell of the segment a-b (squared
+// distance from the cell to the segment at most 2, so the diagonal
+// neighbours of a drawn pixel count).
+bool near_segment(std::int64_t x, std::int64_t y, const std::array<std::int64_t, 2>& a,
+                  const std::array<std::int64_t, 2>& b) {
+    const double dx = static_cast<double>(b[0] - a[0]);
+    const double dy = static_cast<double>(b[1] - a[1]);
+    const double px = static_cast<double>(x - a[0]);
+    const double py = static_cast<double>(y - a[1]);
+    const double len2 = dx * dx + dy * dy;
+    double t = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
+    t = std::clamp(t, 0.0, 1.0);
+    const double ex = px - t * dx;
+    const double ey = py - t * dy;
+    return ex * ex + ey * ey <= 2.0;
+}
+
+const char* road_motive_word(int motive) {
+    switch (motive) {
+        case 1: return "trade";
+        case 2: return "opening";
+        case 3: return "realm";
+        case 4: return "pass";
+        default: return "road";
+    }
+}
+
+}  // namespace
+
+std::string HistoryState::road_links_text(std::int64_t x, std::int64_t y) const {
+    using worldgen::history::EntityType;
+    if (!loaded() || markers_current_.roads.empty()) {
+        return {};
+    }
+    const auto& view = history_->view;
+    const auto name_of = [&view](EntityType type, std::int64_t id, const char* fallback) {
+        const std::string* name = id != 0 ? view.name(type, id) : nullptr;
+        return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+    };
+    std::vector<worldgen::history::RoadLink> links;  // read only when a link is near
+    std::string text;
+    for (const worldgen::inspect::RoadLinkMarker& m : markers_current_.roads) {
+        bool near = false;
+        for (std::size_t i = 0; i + 1 < m.cells.size() && !near; ++i) {
+            near = near_segment(x, y, m.cells[i], m.cells[i + 1]);
+        }
+        if (!near) {
+            continue;
+        }
+        if (links.empty()) {
+            links = history_->timeline.roads_at(year_);
+        }
+        const auto it = std::find_if(links.begin(), links.end(),
+                                     [&m](const worldgen::history::RoadLink& l) { return l.opened == m.opened; });
+        if (it == links.end()) {
+            continue;
+        }
+        const auto* opened = view.event(it->opened);
+        const std::string since = opened != nullptr ? ", since " + std::to_string(opened->row.year) : std::string();
+        std::string line;
+        if (it->way == 2) {
+            line = "sea route from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
+                   name_of(EntityType::settlement, it->to, "settlement") + " by " +
+                   name_of(EntityType::site, it->from_site, "site") + " and " +
+                   name_of(EntityType::site, it->to_site, "site") + since;
+        } else {
+            line = "road from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
+                   name_of(EntityType::settlement, it->to, "settlement") + " (" + road_motive_word(it->motive) +
+                   "), built by " + name_of(EntityType::civilization, it->builder, "civilization") +
+                   (it->partner != 0 ? " with " + name_of(EntityType::civilization, it->partner, "civilization")
+                                     : std::string()) +
+                   since;
+        }
+        text += (text.empty() ? "" : "; ") + line;
+    }
+    return text;
+}
+
 std::string HistoryState::artifact_name(std::int64_t id) const {
     const std::string* name = loaded() ? history_->view.name(worldgen::history::EntityType::artifact, id) : nullptr;
     return name != nullptr && !name->empty() ? *name : "artifact " + std::to_string(id);
@@ -514,7 +625,7 @@ namespace {
 // year itself is no difference, P4-04 8.1).
 bool same_markers(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
     return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
-           a.artifacts == b.artifacts;
+           a.artifacts == b.artifacts && a.roads == b.roads;  // P6-02 14.4: the links
 }
 
 }  // namespace
@@ -530,6 +641,7 @@ bool HistoryState::update_markers() {
         markers_scratch_.places.clear();
         markers_scratch_.passes.clear();
         markers_scratch_.artifacts.clear();
+        markers_scratch_.roads.clear();
     }
     const bool changed = !same_markers(markers_scratch_, markers_current_);
     if (changed) {
