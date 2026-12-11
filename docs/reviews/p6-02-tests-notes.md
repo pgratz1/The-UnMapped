@@ -103,3 +103,133 @@ integration step:
 - `SCHEMA_SPEC` 20, `STREAMS` 158 and `KINDS` 141 in the adapters `p5_04*`, `p5_06`, `p5_11b`, `fa_04*` and `fa_05`.
 
 The H32 report fixture and the v23 report reference (`p3_report_reference`) are not written. They are owed with T-1.
+
+## Round two
+
+This round closes T-1 and A-1 above and brings the older tests and goldens to 0.44.0. Every golden is recorded from
+the Python references (through `p6_02_serve.py` for the older chains), never from C++ output.
+
+### What was added or changed
+
+- The roads model (`p6_02_roads_model.py`) is part of the reference chain. It falls back to the shipped `history.roads`
+  when a served fixture root predates the roads. It also gives the battles of a world without the roads subsystem
+  `landing` 0 and `gate` 0. Both values are sparse (L-R8), so neither writes a row.
+- `p6_02_roads_reference.py check-world --replay`: 0 differences on seeds 10 to 29 at 1024 and 0 to 9 at 512. Its
+  golden world cases are recorded, and its roads-sea seed is W = 8.
+- H32 (`p6_02_h32_fixture.py`, built from H31; `h32-v23.toml` and `.expected.txt`, 90 lines) is read at v23 by
+  `p3_report_reference`. Both C++ readers and `p602_check::reader_problems` must pass it.
+  - Not covered: reason 0 and 2, and harbour ending 5.
+- `p3_data_reference` serves 0.44.0:
+  - `history.roads` has 10.3's fields from the roads reference's `FIELDS`.
+  - The three race fields are optional and appended after `delving_permille` (reading T-R12).
+  - An older version reads a 0.44.0 root without them.
+  - `p3-01-data.txt` is re-recorded. Its `game/data` hash equals the C++ world's `content_hash`.
+- The renderer of `p3_engine_reference` always reads a missing value as 0 (L-R8).
+- `p4_timeline_reference` and `timeline_support.hpp` add the road and built lines of 14.2 to D(Y).
+- `p4_markers_reference` and `markers_support.hpp` add glyph 27 and the link lines and drawing of 14.4 (readings K-R1
+  to K-R3).
+- `p4_browser_reference` adds group 12, the harbour search and the `roads:` block line.
+- The integration readings G-2, G-4, G-5, G-6, G-7 and G-11 are applied in the roads, conflict and relations
+  references.
+- The older goldens are re-recorded at 0.44.0:
+  - p3-04 to p3-07, p4-01, p4-04, p4-05, p5-02 to p5-12, fa-01 to fa-05 and p6-01;
+  - the H22 to H31 expected files, with their headers at v23.
+
+### Test-side fixes
+
+- PN2 (`history_pantheon_property_c_test.cpp`) is restated as a ratio pooled over seeds 7 and 8 with a 5% margin
+  (`nn*20 <= m*21`, `d <= nn`, `d < m`). The sums are printed. One seed's exact count moved with the roads and was too
+  brittle a witness.
+- `history_vassalage_property_a_test.cpp`: when seeds 0 to 9 miss a kind, the test scans seeds 10 to 39 for a witness.
+- `history_orders_fa04a_test.cpp`: the cited battle is chosen among battles that no `order_fought` cites, so O14 is
+  met before O15.
+- `fa_02_faiths_reference.py` invariant 1 (reading T-R13). In faiths-small-3-512 a town hidden under c6 is taken by
+  c4 in 5324 and ruined in 5325, and c4 holds the faith openly.
+  - The pantheon's T4 pass reads the owner as its step left it. The next step closes the row by rule 1 (the ruin),
+    since "the first that applies" is strict.
+  - The year between the two is exempt. Before this round, such a year arose only before a rule-2 close, which was
+    already exempt.
+
+- The fixture roots `worldgen/tests/data/geo` and `geo-small` take the calibrated `history/roads.toml` and
+  `history/conflict.toml` (`border_friction` 440). The calibration commit changed only `game/data`, and P3-01 test 1
+  wants identical copies. Their races keep no road fields, as 10.2 says. So since 0.44.0 the hash of `geo` differs
+  from that of `game/data`, and P3-01 test 9 is restated to say so.
+  - `p3_01_history_data.hpp` (its `ROADS_TOML`, `border_friction`), `p5_06_figures_data.hpp` and the content hash in
+    `history_alliances_data_test.cpp` follow.
+- The landmass stat in `p6_02_roads_reference.py golden`: a replay holds no geography rows, so
+  `landmasses_peopled_at_end` was 0 in round one. It now reads the input world's `region` rows.
+- H32's landfall town gets the ruling standing 3 in `settlement_race`.
+- The FA-05 golden's `constant header` follows the served report version (v23).
+- Battles may cite kinds 142, 143, 145 and 147 (9.4, 9.7). `p3_06_conflict_support.hpp` leaves them out of the one
+  `war_declared` cause.
+- The markers property test allows the harbour fill and the two link colours.
+- FA-01 V3 (`history_vassalage_reader_test.cpp`): when the reopened bond's overlord submits later and comes first in
+  key order, the first error names that row.
+- FA-01 20.3: the rebellion witness is the first of seeds 0 to 3 of vassalage-forced that holds one.
+- P6-01 I1 is restated as P1-07's identity was at FA-04a, because P6-02 changes every world's history.
+  - What must still equal 0.42.0: the schema line, the layers, and the geography, chronology and catalogue tables (36
+    lines).
+  - Templates: those of 71 and 85 are checked by P6-01's clause and no longer by their whole hash. The kinds 7, 8, 9
+    and 22 are not compared.
+- `cli_history_settings_test.cpp`: the version literal is 0.44.0.
+
+- The model gives the inputs built without a world file the road rows that the C++ harness's `inputs_of` gives
+  `HistoryInputs`: one landmass, the regions' coast cells and seeds, the borders as given, and no pass rows.
+  - This covers the synthetic and stress geographies of the conflict, renaming, monsters, relations and depths
+    fixtures, where round one ran no roads.
+  - A pass border with no pass row is improved as C++ does it: capped 0, region the smaller id.
+- `fa_04_orders_reference.py golden_text_042` runs its world cases before `vectors_042`. The vectors leave module
+  state behind that changed the replayed worlds (orders-small-0-512 founded 5 orders, against 4 in the C++ world and
+  in a clean replay).
+- `p4_timeline_reference.py` serves 0.44.0 when no `--rules` is given, so meta is stamped 0.44.0 and schema 21.
+- The H fixtures' pass rows carry a one-cell path, cell 0, because the pass reader refuses an empty path.
+- The `road_built` template in `p3_01_history_data.hpp` follows the shipped one (`{partner:with}` after `{to}`,
+  commit 679130ba).
+
+### Defects and differences to report
+
+- D-2 (generator, or spec): the stat `roads_by_race` is "six counts by builder race, race id order" in 14.1 item 6.
+  `digest.cpp` prints one count for each row of the race table, so a world with fewer races prints fewer counts.
+  - Example: H1 has three races, so the reference prints `0/0/0/0/0/0` and C++ prints `0/0/0`.
+  - The reference follows the spec. This alone fails the full-level report hashes of the P3-07 fixtures with fewer
+    than six races (`-history-report`, `-relations` H14 and H15, and the other fixture report hashes).
+  - Either the spec should read "one count per race present" (as every other per-race stat does) or the C++ should
+    print six. This is the lead's ruling.
+
+- D-1 (generator): `history_report.cpp` (about line 2811) heads a harbour's `[sites]` entry as `sanctum of the hidden
+  cult fa0`. The spec wants `harbour of c<id> <name>` (reading T-R9). This blocks the full-level hashes of worlds with
+  harbours and H32's harbour site lines.
+- F-T9 (older): `faiths_adopted_overlord` differs on seed 23 at 1024.
+- Port against reference: the C++ check R5 tolerates a missing pass row, and the reference requires one.
+- The geo fixtures' `roads.toml` keep the values from before calibration (open reading).
+
+### Waiting for validation
+
+`p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the no-data hashes are not recorded here. The suite results
+below list the entries that fail only for want of them.
+
+### Further fixes in the last rounds
+
+- The browser's Python reference reads a missing `landing` or `gate` row as 0 and lists it, as `HistoryView::load`
+  does (L-R8 as built); the C++ browser dump now covers the thirteenth group, `roads`.
+- The migration check (P5-03 invariant 5, C++ and Python) measures hops on the open graph: the geographic open
+  borders, the borders in B (every 142's path and every 143), roads, and sea routes between their harbours' regions.
+- The FA-05 header constant follows the served version (the serve runs as `__main__`, and `use_042` resets the
+  model's flag).
+- p511b stress seed 14: e284 `general_appointed` answers the deed war e273 after a later corruption in the same
+  pass, so invariant 3 reports "outside its pass". The golden records it as a `PROBLEM` line. This is for the lead
+  to rule on: a reading of the spec, or a defect.
+
+### Results (linux-gcc-release)
+
+- Default suite, 132 entries: 6 fail.
+  - D-2: `-history-report`, `-relations` and `-browser` (the full-level fixture report hashes).
+  - D-1: `-roads` (H32's harbour `[sites]` lines).
+  - Validation's hashes: `worldgen-tests-other` and `worldgen-cli-tests-other`.
+- Slow suite, 39 entries: 3 fail.
+  - D-1 and D-2: `-slow-history-report` and `-slow-browser` (the full-level hashes of `hist-races-elf-orc-1024`
+    and `hist-dense-1024`).
+  - `-slow-engine`: the witness of P3-06 r13 20.27 item 7, a colony founded in the step of a cession on turbulent
+    1024 seed 19, no longer occurs at 0.44.0. A new witness seed needs a sweep, which is validation's work.
+- `linux-clang-debug` was not run on this tree. The sixth round configured a tree from the wrong checkout; the tree
+  was deleted, and the round cap was reached.
