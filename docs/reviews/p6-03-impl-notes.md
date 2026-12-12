@@ -107,3 +107,52 @@ The three largest detours after the change:
 Maximum detour stays above 4 (10.9) and comes from the recorded-regions constraint: in each case the straight line crosses a border history found closed (no walk link, no pass), so history's region path goes round it and the road follows that path. Seed 19 road 4 (4.24) is the same pattern (23-18 closed, chain 23-25-18). Whether a road may cut such a border (it is closed by P1-05's walk rule, not by the slope limit alone) is the lead's ruling; the constraint is unchanged here.
 
 History identity: seeds 0 to 4 at 1024, every line of `hash --detail` but `file`, `schema`, `table meta` and `table road` equals the 0.44.0 build's. Lint: 0 findings.
+
+## Untraced roads (tier 4)
+
+Generator engineer, 2026-12-12, after calibration's RN1 list (`p6-03-calibration.md`). Generator stays 0.45.0, schema 22; no tuning value or field added.
+
+### Diagnosis: every tier-0 row has an end town on a lake island
+
+A land body is a component of land cells (`water` <= 1) under the land trace's own steps (8 neighbours, the corner rule). In every listed case the two towns lie on different land bodies, the smaller one bounded only by lake cells (`water` 2), so no path exists at any tier and none can without entering a lake.
+
+| Seed / size | Roads | Island town | Island (cells, bbox, regions) | Narrowest lake gap (4-steps over lake) |
+| --- | --- | --- | --- | --- |
+| 57 / 1024 | 7, 12, 20, 23 | 82 Git (781,593) | 6,474 cells, (717,542)-(818,723), regions 23, 34, 38, 43 | 1 cell, at (783,610) |
+| 103 / 1024 | 15 | 108 Twiathlie (818,625) | 2,545 cells, (779,590)-(829,670), regions 33, 35 | 5 cells, at (773,632) |
+| 3 / 2048 | 54, 63 | 322 and 325 | 1,709 cells, (1444,894)-(1498,941), regions 49, 59, 66 | 1 cell, at (1483,902) |
+
+(The other ends, 59, 75, 78, 118, 2 and 308, are on the mainland body.) So the defect is not in the trace and not a missing fallback: P6-02 records a road between region chains whose regions hold land on both sides of a lake, to a town that stands on an island in it. Under Paul's rule (no road on lake or sea) these rows stay tier 0. Remedies are the lead's: P6-02 refusing a road to a town whose land body differs (changes history bytes), or a ruling that a road may bridge a lake gap of one cell (seeds 57 and 3; seed 103 needs five).
+
+### The rule as built (for the test writer's reference)
+
+For a road or pass road (6.1) from town cell a to town cell b:
+
+1. **Land bodies.** Before any search, label the land bodies: scan cells in ascending index; each unlabelled land cell starts a breadth-first fill over 8-neighbour steps onto land cells, a diagonal step refused when both of its corner cells (u.x + dx, u.y) and (u.x, u.y + dy) have `water` != 0 (the search's corner rule; it is symmetric). Lake and sea cells have body 0. If body(a) != body(b) or body(a) = 0, the row is **tier 0** (`trace` 0, `cells` 0, no points) and no search runs. This changes no row: every tier fails between two bodies.
+2. **Tiers 1, 2, 3** exactly as 6.3 and L-N1 (unchanged; tier 3 boxed by the regions of P grown by `tier3_margin`).
+3. **Tier 4 (whole map).** When tier 3 fails: the cells allowed are all land cells of the map (no box, no region rule, no order); the move rule is land, the corner rule and `max_settled`; a step's weight is tier 3's (4.2's cost, times `steep_factor` when the step is not sound by 6.2: v a works or end cell, or `walk_area`(v) > 0 and g_raw <= `grade_max_permille`), then **times `steep_factor` again when region(v) is not in P** (so a steep step outside P costs `steep_factor`^2 times). Works and end cells as for tiers 1 to 3. Shared discount as for every road (9). Search and tie-break as 5.
+4. **Stored `trace`.** A path found at tier 4 is stored as **`trace` 3** (the open tier), so 10's range 0 to 3, W1 and report v4's `roads_by_trace` are unchanged. A trace-3 row whose cells leave the tier-3 box was found at tier 4. `RoutesStats::roads_whole_map` counts them (not stored).
+5. **End cells.** No wider search for an enterable end cell was built: W7 requires a road to begin and end on its towns' own cells, every town cell in the listed cases is land, and a town whose own cell is enclosed by water is an island under rule 1.
+
+Trails and sea routes are unchanged.
+
+### Measurements (`linux-gcc-release`; before = 1d5b8b27, after = this change)
+
+| Item | Before | After |
+| --- | --- | --- |
+| seeds 0 to 39 at 1024: roads by tier 0/1/2/3 | 0/536/63/2 | 0/536/63/2 |
+| rows changed (all kinds, 6,612 rows) | | 0 |
+| detour p50 / p90 (per mille, roads) | 1158 / 2160 | 1158 / 2160 |
+| world files byte-identical (seeds 0 to 39, 57, 103 at 1024, 3 at 2048) | | 43 of 43 |
+| processor time, median of seeds 0 to 39 | 27.45 s | 27.47 s |
+| tier-0 rows (seeds 57, 103 at 1024; 3 at 2048) | 7 | 7 (all island ends) |
+
+`hash --detail` on seeds 0 to 4: identical to the build before. Tier 4 was exercised with a temporary build that started at tier 4 (reverted): seed 0 traced all 8 roads (stored trace 3) and seed 57 all but its 4 island rows, and `report` (which runs `road_table_problem`) passed on both. No world in the samples needs tier 4. Lint: 0 findings.
+
+### Longest detour (seed 148, road 7, ratio 17.7, tier 2)
+
+Towns at (487,315) in region 5 and (485,347) in region 11; the border 5-11 has `walk_pairs` 0 and no pass, and the straight line runs through region 10, which is not on the recorded chain 5-7-12-13-11 (borders 13, 113, 110 and 27 walk pairs) that loops west to x = 244. It is the recorded-regions constraint, accepted under L-N4; nothing else is wrong with the trace.
+
+### Seen in passing
+
+`RoutesTuning{}` still holds `grade_max_permille` 280 while the shipped file holds 360 since calibration; the engineer smoke test's "shipped tuning equals `RoutesTuning{}`" case will fail unless the default follows (not changed here).

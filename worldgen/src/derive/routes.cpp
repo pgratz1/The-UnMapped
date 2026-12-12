@@ -128,7 +128,10 @@ public:
             max_region = std::max(max_region, r.id);
         }
         region_slots_ = static_cast<std::size_t>(max_region) + 1U;
+        label_land_bodies();
     }
+
+    [[nodiscard]] std::int64_t whole_map_roads() const noexcept { return whole_map_; }
 
     [[nodiscard]] std::int32_t cell(std::int64_t x, std::int64_t y) const {
         if (x < 0 || y < 0 || x >= w_.n || y >= w_.n) {
@@ -179,8 +182,19 @@ public:
         add_ends(rule.ends, b);
         normalise(rule.ends);
         const derive::SharedCells shared{&shared_, derive::SHARED_ROAD};
-        for (int tier = 1; tier <= 3; ++tier) {
+        // Untraced roads (impl notes): two towns on different land bodies
+        // (a town on a lake island) have no path at any tier; the row is
+        // tier 0 without a search. Every tier would fail there too, so this
+        // changes no row.
+        if (land_body_[static_cast<std::size_t>(a)] != land_body_[static_cast<std::size_t>(b)] ||
+            land_body_[static_cast<std::size_t>(a)] == 0) {
+            return TraceResult{};
+        }
+        for (int tier = 1; tier <= 4; ++tier) {
             rule.tier = tier;
+            if (tier == 4) {
+                rule.boxed = false;  // the whole map; lakes and the sea are still never entered
+            }
             if (tier == 3) {
                 rule.boxed = true;
                 std::int64_t x0 = w_.n, y0 = w_.n, x1 = -1, y1 = -1;
@@ -198,6 +212,10 @@ public:
             }
             TraceResult r = derive::trace_land(grid_, rule, a, b, shared, t_, &scratch_);
             if (r.tier != 0) {
+                if (r.tier == 4) {
+                    r.tier = 3;  // stored as trace 3, the open tier (10 keeps 0 to 3)
+                    ++whole_map_;
+                }
                 return r;
             }
         }
@@ -240,6 +258,55 @@ public:
     [[nodiscard]] std::int32_t n() const noexcept { return w_.n; }
 
 private:
+    // The land bodies: the components of land cells (water <= 1) under the
+    // steps a land trace may take (8 neighbours with the corner rule, which
+    // is symmetric), numbered from 1 in ascending order of their smallest
+    // cell; 0 for lake and sea cells. A breadth-first fill from each
+    // unlabelled land cell in ascending cell order.
+    void label_land_bodies() {
+        static constexpr std::int32_t DX[8] = {1, 1, 0, -1, -1, -1, 0, 1};
+        static constexpr std::int32_t DY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+        const std::int32_t n = w_.n;
+        const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+        land_body_.assign(cells, 0U);
+        std::vector<std::int32_t> queue;
+        std::uint32_t next = 0;
+        for (std::size_t start = 0; start < cells; ++start) {
+            const std::int32_t sc = static_cast<std::int32_t>(start);
+            if (land_body_[start] != 0U || !grid_.land(sc)) {
+                continue;
+            }
+            ++next;
+            land_body_[start] = next;
+            queue.clear();
+            queue.push_back(sc);
+            for (std::size_t head = 0; head < queue.size(); ++head) {
+                const std::int32_t u = queue[head];
+                const std::int32_t ux = u % n, uy = u / n;
+                for (int code = 0; code < 8; ++code) {
+                    const std::int32_t vx = ux + DX[code], vy = uy + DY[code];
+                    if (vx < 0 || vy < 0 || vx >= n || vy >= n) {
+                        continue;
+                    }
+                    const std::int32_t v = vy * n + vx;
+                    const std::size_t vi = static_cast<std::size_t>(v);
+                    if (land_body_[vi] != 0U || !grid_.land(v)) {
+                        continue;
+                    }
+                    if ((code & 1) == 1) {
+                        const std::size_t c1 = static_cast<std::size_t>(uy * n + vx);
+                        const std::size_t c2 = static_cast<std::size_t>(vy * n + ux);
+                        if (grid_.water[c1] != 0U && grid_.water[c2] != 0U) {
+                            continue;
+                        }
+                    }
+                    land_body_[vi] = next;
+                    queue.push_back(v);
+                }
+            }
+        }
+    }
+
     // 6.2: the works cells of the border between regions p and q.
     void add_works(std::vector<std::int32_t>& out, std::int64_t p, std::int64_t q) const {
         const std::pair<std::int64_t, std::int64_t> key{std::min(p, q), std::max(p, q)};
@@ -279,6 +346,8 @@ private:
     std::vector<std::uint8_t> shared_;
     std::size_t region_slots_ = 1;
     derive::SearchScratch scratch_;
+    std::vector<std::uint32_t> land_body_;  // by cell: land body from 1, 0 on lake or sea
+    std::int64_t whole_map_ = 0;             // roads found only at tier 4
 };
 
 }  // namespace
@@ -377,6 +446,7 @@ std::vector<db::RoadTableRow> derive_routes(const RoutesWorld& w, const RoutesTu
         }
         rows.push_back(std::move(row));
     }
+    st.roads_whole_map = tracer.whole_map_roads();
     // 9 item 2: the trails of 8.
     derive::RouteInputs in;
     in.end_year = w.end_year;

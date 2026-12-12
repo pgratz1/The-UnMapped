@@ -145,7 +145,9 @@ struct SharedCells {
 
 // The move rule of a land trace (6.2, 6.3, 8.2).
 struct LandRule {
-    int tier = 1;  // 1 strict, 2 relaxed, 3 open
+    // 1 strict, 2 relaxed, 3 open (boxed), 4 open over the whole map with
+    // cells outside P at steep_factor times the cost (stored as trace 3).
+    int tier = 1;
     // Tiers 1 and 2: the position of each region in the path P, indexed by
     // region id; -1 when the region is not in P.
     std::vector<std::int32_t> idx;

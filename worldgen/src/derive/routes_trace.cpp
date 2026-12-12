@@ -368,8 +368,9 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
         const std::int32_t x = c % n, y = c / n;
         return !rule.boxed || (x >= rule.x0 && x <= rule.x1 && y >= rule.y0 && y <= rule.y1);
     };
+    const bool open = rule.tier >= 3;
     const auto cell_ok = [&](std::int32_t c) {
-        return grid.land(c) && in_box(c) && (rule.tier == 3 || idx_of(c) >= 0);
+        return grid.land(c) && in_box(c) && (open || idx_of(c) >= 0);
     };
     if (!cell_ok(from) || !cell_ok(to)) {
         return TraceResult{};
@@ -389,7 +390,7 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
                 return false;
             }
         }
-        if (rule.tier != 3) {
+        if (!open) {
             const std::int32_t iu = idx_of(u), iv = idx_of(v);
             if (iv != iu && iv != iu + 1) {
                 return false;
@@ -409,6 +410,12 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
         const bool sound = rule.special(v) || (grid.walk[static_cast<std::size_t>(v)] > 0U &&
                                                step_grade(grid, u, v) <= t.grade_max_permille);
         w = step_cost(grid, u, v, shared.at(v), !sound, t);
+        // Tier 4 (impl notes, "Untraced roads"): a cell outside the recorded
+        // regions costs steep_factor times as much, so the road keeps to
+        // history's regions where it can.
+        if (rule.tier == 4 && idx_of(v) < 0) {
+            w = checked_mul(w, t.steep_factor);
+        }
         return true;
     };
     return search(grid, from, to, t, rule.tier, s, allowed);

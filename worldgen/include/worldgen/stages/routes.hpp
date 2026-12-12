@@ -43,6 +43,7 @@ struct RoutesWorld {
 struct RoutesStats {
     std::int64_t roads = 0, sea_routes = 0, trails = 0, trails_untraced = 0;
     std::int64_t by_tier[4] = {0, 0, 0, 0};  // road rows (kinds 1, 2) by trace
+    std::int64_t roads_whole_map = 0;        // of by_tier[3]: found only at tier 4 (whole map)
 };
 
 // Sections 6 to 10: the rows of table road in id order. FatalError on a
