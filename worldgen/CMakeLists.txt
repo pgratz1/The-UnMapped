@@ -136,6 +136,7 @@ add_library(worldgen STATIC
     src/derive/route_checks.cpp
     src/inspect/route_index.cpp
     src/inspect/routes_report.cpp
+    src/inspect/routes_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

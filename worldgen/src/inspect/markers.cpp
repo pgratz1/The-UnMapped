@@ -510,36 +510,6 @@ void MarkerIndex::markers_at(const history::LoadedHistory& history, const histor
         }
     }
 
-    // P6-02 14.4: the road and sea-route links in force at Y.
-    out.roads.clear();
-    if (options.roads) {
-        for (const history::RoadLink& l : history.timeline.roads_at(year)) {
-            RoadLinkMarker m;
-            m.opened = l.opened;
-            m.way = l.way;
-            const auto town = [&](std::int64_t t) -> std::array<std::int64_t, 2> {
-                const std::size_t i = settlement_index(t);
-                return {settlement_x_[i], settlement_y_[i]};
-            };
-            if (l.way == 1) {
-                m.cells.push_back(town(l.from));
-                for (std::size_t i = 1; i + 1 < l.regions.size(); ++i) {
-                    const std::optional<std::size_t> r = index_of(l.regions[i], region_seeds_.size());
-                    if (r) {
-                        m.cells.push_back(region_seeds_[*r]);
-                    }
-                }
-                m.cells.push_back(town(l.to));
-            } else {
-                const history::SiteState a = history.timeline.site_at(l.from_site, year);
-                const history::SiteState b = history.timeline.site_at(l.to_site, year);
-                m.cells.push_back({a.x, a.y});
-                m.cells.push_back({b.x, b.y});
-            }
-            out.roads.push_back(std::move(m));
-        }
-    }
-
     // 3.5: passes, ascending id.
     out.passes.clear();
     if (options.passes) {
@@ -1271,69 +1241,6 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
         canvas.draw(glyphs.get(GlyphKey{GLYPH_ARTIFACT, false, false}), a.x + d[0], a.y + d[1], MARKER_ARTIFACT);
     }
     draw_sites({4});
-}
-
-void draw_road_links(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
-                     std::span<const RoadLinkMarker> links) {
-    if (scale < MIN_RENDER_SCALE || scale > MAX_RENDER_SCALE) {
-        draw_fatal("scale " + num(scale) + " outside 1 to 16");
-    }
-    const std::uint64_t w = std::uint64_t{width} * scale;
-    const std::uint64_t h = std::uint64_t{height} * scale;
-    const bool overflow = w != 0 && h > (std::uint64_t{0xFFFFFFFFFFFFFFFFULL} / 3U) / w;
-    if (overflow || w * h * 3U != static_cast<std::uint64_t>(rgb.size())) {
-        draw_fatal("buffer of " + db::format_u64(rgb.size()) + " bytes, expected 3 x " + db::format_u64(w) + " x " +
-                   db::format_u64(h));
-    }
-    const auto plot = [&](std::int64_t x, std::int64_t y, Rgb c) {
-        if (x < 0 || y < 0 || x >= std::int64_t{width} || y >= std::int64_t{height}) {
-            return;
-        }
-        for (std::uint64_t dy = 0; dy < scale; ++dy) {
-            for (std::uint64_t dx = 0; dx < scale; ++dx) {
-                const std::uint64_t px = static_cast<std::uint64_t>(x) * scale + dx;
-                const std::uint64_t py = static_cast<std::uint64_t>(y) * scale + dy;
-                const std::size_t at = static_cast<std::size_t>((py * w + px) * 3U);
-                rgb[at] = c.r;
-                rgb[at + 1] = c.g;
-                rgb[at + 2] = c.b;
-            }
-        }
-    };
-    for (const RoadLinkMarker& l : links) {
-        const bool sea = l.way == 2;
-        const Rgb colour = sea ? MARKER_SEA_ROUTE : MARKER_ROAD;
-        for (std::size_t i = 1; i < l.cells.size(); ++i) {
-            const std::int64_t x0 = l.cells[i - 1][0], y0 = l.cells[i - 1][1];
-            const std::int64_t x1 = l.cells[i][0], y1 = l.cells[i][1];
-            const std::int64_t dx = x1 >= x0 ? x1 - x0 : x0 - x1, dy = y1 >= y0 ? y1 - y0 : y0 - y1;
-            const std::int64_t sx = x1 >= x0 ? 1 : -1, sy = y1 >= y0 ? 1 : -1;
-            const bool x_major = dx >= dy;
-            const std::int64_t major = x_major ? dx : dy, minor = x_major ? dy : dx;
-            std::int64_t x = x0, y = y0;
-            // Error doubled: err = 2 minor - major; a tie (err == 0) steps the minor axis, toward +y when y is minor.
-            std::int64_t err = 2 * minor - major;
-            for (std::int64_t k = 0; k <= major; ++k) {
-                if (!sea || k % 2 == 0) {
-                    plot(x, y, colour);
-                }
-                if (err > 0 || (err == 0 && (x_major ? sy > 0 : sx > 0))) {
-                    if (x_major) {
-                        y += sy;
-                    } else {
-                        x += sx;
-                    }
-                    err -= 2 * major;
-                }
-                if (x_major) {
-                    x += sx;
-                } else {
-                    y += sy;
-                }
-                err += 2 * minor;
-            }
-        }
-    }
 }
 
 }  // namespace worldgen::inspect
