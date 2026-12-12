@@ -259,7 +259,7 @@ TEST_CASE("U141 relief mapping and --relief") {
     CHECK(relief_option_label(relief_of_option(2.5f)) == "2.5");
     CHECK(relief_of_option(2.5f).identity());  // the relief reading itself
     CHECK(relief_kq(true_relief().k) == TRUE_KQ);
-    for (const std::int64_t e : {-3005LL, -1LL, 0LL, 1LL, 7LL, 1234LL, 29990LL}) {
+    for (const std::int32_t e : {-3005, -1, 0, 1, 7, 1234, 29990}) {
         CHECK(relief_mm(e) == 100 * e);
         const float drawn = true_relief().map(static_cast<float>(relief_mm(e)) / 1000.0f);
         const float truth = static_cast<float>(worldgen::height_mm(e)) / 1000.0f;

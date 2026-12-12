@@ -104,7 +104,9 @@ struct CellHit {
 // is derived from it here and nowhere else: relief_mm(e) = height_mm(e) x
 // HEIGHT_SEA_MM / HEIGHT_LAND_MM above sea level, height_mm(e) below.
 [[nodiscard]] constexpr std::int64_t relief_mm(std::int64_t e) noexcept {
-    return e > 0 ? worldgen::height_mm(e) / worldgen::HEIGHT_LAND_MM * worldgen::HEIGHT_SEA_MM : worldgen::height_mm(e);
+    // height_mm takes 32-bit heights only (P6-01 9.2) and is linear on each side of the sea, so the unit steps
+    // carry the conversion and sums of heights (64-bit) stay exact.
+    return e > 0 ? e * (worldgen::height_mm(1) / worldgen::HEIGHT_LAND_MM * worldgen::HEIGHT_SEA_MM) : e * -worldgen::height_mm(-1);
 }
 // The true height of a relief height above sea level, per unit: 0.4.
 inline constexpr float TRUE_K = static_cast<float>(worldgen::HEIGHT_LAND_MM) / static_cast<float>(worldgen::HEIGHT_SEA_MM);
