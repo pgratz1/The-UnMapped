@@ -318,6 +318,10 @@ void StageContext::write_road(const db::RoadTableRow& row) {
     state_->stage.write_road(row);
 }
 
+void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
+    state_->pipeline.writer().set_stage_meta_integer(key, value);
+}
+
 // --- Pipeline ------------------------------------------------------------------------
 
 namespace detail {

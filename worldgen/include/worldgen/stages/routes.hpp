@@ -5,8 +5,8 @@
 // elevation, water, river, walk_area and region and the rows of tables
 // region, region_border, pass, settlement, site, relation, event,
 // event_participant and event_value exactly as written, and writes only the
-// table road (and its meta.stages entry). One thread; rows traced in the
-// fixed order of 9.
+// table road, its meta.stages entry and meta.routes.trails_untraced (lead
+// ruling L-N2). One thread; rows traced in the fixed order of 9.
 
 #include <cstdint>
 #include <span>

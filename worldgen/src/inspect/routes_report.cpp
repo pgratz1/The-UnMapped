@@ -5,6 +5,7 @@
 #include <cstdint>
 #include <map>
 #include <new>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -142,8 +143,6 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
         const std::int64_t E = h.tables.end_year;
         std::int64_t unjoined = 0;
         std::vector<std::int64_t> per_settlement;
-        derive::RouteInputs in;
-        in.end_year = E;
         for (const db::SettlementRow& s : h.tables.settlements) {
             const bool ever = s.founded_year <= E && (!s.ruined_year || s.founded_year < *s.ruined_year);
             if (ever) {
@@ -151,43 +150,19 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
                 const auto it = trails_of.find(s.id);
                 per_settlement.push_back(it == trails_of.end() ? 0 : it->second);
             }
-            in.settlements.push_back(
-                derive::RouteSettlement{s.id, s.x, s.y, s.region, s.founded_year, s.ruined_year, s.ruin_event});
         }
-        // trails_untraced (reading I-3): 8.1's candidates with the interim
-        // trail_max_cells and trails_max, the stored trails counted in order.
+        // trails_untraced (lead ruling L-N2): the count the stage stored in
+        // meta, never recomputed from the tuning present now.
         std::int64_t untraced = 0;
         {
-            db::Result<std::vector<db::RegionBorderRow>> borders = db::read_region_border_rows(world);
-            if (!borders.ok()) {
-                return borders.error();
+            const std::optional<std::string> text = world.meta(derive::META_TRAILS_UNTRACED);
+            const std::optional<std::uint64_t> v = text ? db::parse_canonical_u64(*text) : std::nullopt;
+            if (!v || *v > static_cast<std::uint64_t>(INT64_MAX)) {
+                return db::Error{db::ErrorCode::meta_value_invalid,
+                                 "world file has no valid meta key '" + std::string(derive::META_TRAILS_UNTRACED) +
+                                     "' (stage routes)"};
             }
-            for (const db::RegionBorderRow& b : borders.value()) {
-                if (b.walk_pairs > 0) {
-                    in.walk_borders.emplace_back(b.a, b.b);
-                }
-            }
-            std::stable_sort(in.walk_borders.begin(), in.walk_borders.end());
-            for (const RoadRow& r : ix.rows()) {
-                if (is_road(r)) {
-                    in.road_ends.emplace_back(std::min(r.from_settlement, r.to_settlement),
-                                              std::max(r.from_settlement, r.to_settlement));
-                }
-            }
-            std::stable_sort(in.road_ends.begin(), in.road_ends.end());
-            const derive::RoutesTuning t;
-            std::map<std::int64_t, std::int64_t> count;
-            for (const derive::TrailPair& p : derive::trail_candidates(in, t)) {
-                if (count[p.s] >= t.trails_max || count[p.t] >= t.trails_max) {
-                    continue;
-                }
-                if (trail_pairs.count({p.s, p.t}) != 0) {
-                    ++count[p.s];
-                    ++count[p.t];
-                } else {
-                    ++untraced;
-                }
-            }
+            untraced = static_cast<std::int64_t>(*v);
         }
         std::int64_t open_roads = 0, open_trails = 0, open_sea = 0;
         for (const std::int64_t id : ix.in_force(E)) {

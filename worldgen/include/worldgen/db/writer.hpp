@@ -800,6 +800,16 @@ public:
     // before finalize().
     void set_param_text(std::string_view name, std::string_view value);
 
+    // meta.<key> = value in canonical decimal: a count a stage records about
+    // its own output, so that a reader never recomputes it from the tuning
+    // present when it runs (P6-03 lead ruling L-N2: routes.trails_untraced).
+    // FatalError if key is not a valid meta key, has no '.', starts with
+    // "param.", or is a key the writer sets itself (format, generator_version,
+    // schema_version, seed, seed_phrase, content_hash, stages,
+    // history_end_year). The last value set wins; meta is written in
+    // ascending key order with every other key.
+    void set_stage_meta_integer(std::string_view key, std::int64_t value);
+
     // The seed set so far, or 0 if none (stages derive their streams from it).
     [[nodiscard]] std::uint64_t seed() const noexcept;
 

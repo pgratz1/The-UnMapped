@@ -63,3 +63,47 @@ Look at the images: `~/.cache/the-unmapped/out/p6-03/impl/s42.territory.markers.
 4. **`markers.txt` and the markers support** after the link API was removed.
 
 No failure points at a changed history byte; the identity sweep above confirms it.
+
+## Follow-up: L-N1 to L-N3
+
+Generator engineer, 2026-12-11, after the lead's rulings on this branch.
+
+### L-N1: tier 1 without `walk_area`
+
+The rule as built (`trace_land`, `worldgen/src/derive/routes_trace.cpp`): at **tier 1** a step u -> v is allowed when v is land (`water` <= 1: not lake, not sea), v satisfies the tier's region rule (idx(v) defined and idx(v) in {idx(u), idx(u) + 1}), the corner rule holds, and **either v is a works or end cell (6.2) or g_raw(u, v) <= `grade_max_permille`** (the existing tuning value, 280, with g_raw of 4.2: |h(v) - h(u)| * 1000 div R on the stored elevation units, exactly as before). `walk_area` is not read at tier 1. The step's cost is 4.2's with no steep factor. Spec 6.3 already names `grade_max_permille` as tier 1's slope limit, so no new tuning value was needed.
+
+**Tiers 2 and 3 are unchanged**: a step there is steep (cost times `steep_factor`) unless v is a works or end cell or (`walk_area`(v) > 0 and g_raw <= `grade_max_permille`), as 6.2 says. So 6.2's "sound" now describes tiers 2 and 3 only; the spec text should say so (for the spec writer).
+
+**Trails** use tier 1 only (8.2), so the new rule applies to them too: a trail now enters gentle ground outside any walk area. Over seeds 0 to 19 the trails rose from 2,839 to 3,008 and the untraced candidate pairs fell from 697 to 251 in all. If the lead wants trails kept to walk areas, that is a separate rule.
+
+### L-N2: `trails_untraced` in `meta`
+
+The stage writes `meta.routes.trails_untraced` (canonical decimal) with the count of 8.1's candidate pairs whose trace failed, from the run's own tuning; it is written with every other meta key in ascending key order at finalize. New writer API `WorldWriter::set_stage_meta_integer(key, value)` (refuses an invalid key, a key without '.', a `param.` key and the keys the writer owns) and `StageContext::set_meta_integer`; the key constant is `derive::META_TRAILS_UNTRACED`. The report reads it (`meta_value_invalid` when a world that ran `routes` lacks it or holds a non-canonical value) and no longer builds `trail_candidates` or reads `region_border` for it. The other `[routes]` values were checked: each is computed from the stored `road` rows, the `water` and `river` layers and the history tables; the only compiled constant read is `BRIDGE_CLASS` 3 (not tuning). Spec 13 (meta) and 16 should name the key.
+
+### L-N3
+
+No change: the kind `derive` stays required.
+
+### Measurements (seeds 0 to 19 at 1024, `linux-gcc-release`, 5 parallel; before = 44d252b3, after = this change, time against 0.44.0 in the same run)
+
+| Item | Before | After |
+| --- | --- | --- |
+| roads by tier 0/1/2/3 | 0/172/104/1 | 0/216/60/1 |
+| detour, all roads: median / p90 / max (per mille) | 1150 / 2365 / 10887 | 1150 / 2266 / 10887 |
+| detour median by tier 1 / 2 / 3 | 1038 / 1759 / 4018 | 1069 / 1895 / 4352 |
+| road cells shared, median per mille | 309.5 | 298.5 |
+| cells on lake or sea | 0 (W7 passes, 40 reports without error) | 0 |
+| trails / untraced pairs, 20 worlds | 2,839 / 697 | 3,008 / 251 |
+| processor time added over 0.44.0, median / max | 0.60 / 0.83 s | 0.55 / 0.69 s |
+
+The three largest detours after the change:
+
+| Seed, road | Straight (o/5 cells) | Length (len/5) | Tier | Why |
+| --- | --- | --- | --- | --- |
+| 0, road 2 | 42.6 | 463.8 (ratio 10.9) | 2 | The towns' regions 36 (The Lonely Heaths) and 45 (South Heath) share a border with `walk_pairs` 0 and no pass; history recorded the walk chain 36-47-49-50-45, which loops about 100 cells south. |
+| 9, road 10 | 104.2 | 539.4 (5.2) | 2 | Regions 20 (Northeast Peaks) and 29 share a closed border; the recorded chain 20-12-24-26-29 goes round by the east (x to 848). |
+| 18, road 5 | 137.2 | 597.2 (4.35) | 3 | First border of the chain (27-17) is closed with no pass; tier 3 is needed and its box covers the recorded regions' wide bounds. |
+
+Maximum detour stays above 4 (10.9) and comes from the recorded-regions constraint: in each case the straight line crosses a border history found closed (no walk link, no pass), so history's region path goes round it and the road follows that path. Seed 19 road 4 (4.24) is the same pattern (23-18 closed, chain 23-25-18). Whether a road may cut such a border (it is closed by P1-05's walk rule, not by the slope limit alone) is the lead's ruling; the constraint is unchanged here.
+
+History identity: seeds 0 to 4 at 1024, every line of `hash --detail` but `file`, `schema`, `table meta` and `table road` equals the 0.44.0 build's. Lint: 0 findings.

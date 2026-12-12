@@ -478,9 +478,11 @@ void run_routes(StageContext& context) {
     w.events = context.events();
     w.event_participants = context.event_participants();
     w.event_values = context.event_values();
-    for (const db::RoadTableRow& row : derive_routes(w, t)) {
+    RoutesStats stats;
+    for (const db::RoadTableRow& row : derive_routes(w, t, &stats)) {
         context.write_road(row);
     }
+    context.set_meta_integer(derive::META_TRAILS_UNTRACED, stats.trails_untraced);
 }
 
 }  // namespace worldgen::stages

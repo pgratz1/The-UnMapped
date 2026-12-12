@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "worldgen/data/content.hpp"
@@ -26,6 +27,11 @@ namespace worldgen::derive {
 // this, else a ford. A constant, not tuning, so that a reader can classify
 // crossings without the tuning.
 inline constexpr std::int64_t BRIDGE_CLASS = 3;
+
+// The meta key the stage writes with the count of 8.1's candidate pairs
+// whose trace failed; report v4 reads trails_untraced from it (lead ruling
+// L-N2), never from the tuning present when report runs.
+inline constexpr std::string_view META_TRAILS_UNTRACED = "routes.trails_untraced";
 
 // The row kinds of 10 and their width classes.
 inline constexpr std::int64_t ROAD_KIND_ROAD = 1;

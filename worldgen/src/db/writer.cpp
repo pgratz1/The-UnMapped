@@ -146,6 +146,9 @@ std::string join_stages(const std::vector<std::string>& stages) {
 // ordered by byte order (std::string compares as unsigned char).
 std::map<std::string, std::string> build_meta(const WriterState& s) {
     std::map<std::string, std::string> meta = s.params;
+    for (const auto& [key, value] : s.stage_meta) {
+        meta[key] = value;
+    }
     meta[std::string(META_CONTENT_HASH)] = *s.content_hash;
     meta[std::string(META_FORMAT)] = std::string(WORLD_FORMAT);
     meta[std::string(META_GENERATOR_VERSION)] = std::string(GENERATOR_VERSION);
@@ -1394,6 +1397,19 @@ void WorldWriter::set_param_text(std::string_view name, std::string_view value) 
     }
     require_canonical_history_value(key, value, "set_param_text");
     s.params[key] = std::string(value);
+}
+
+void WorldWriter::set_stage_meta_integer(std::string_view key, std::int64_t value) {
+    WriterState& s = detail::live_state(state_.get(), "set_stage_meta_integer");
+    const std::string k(key);
+    const bool owned = key == META_CONTENT_HASH || key == META_FORMAT || key == META_GENERATOR_VERSION ||
+                       key == META_HISTORY_END_YEAR || key == META_SCHEMA_VERSION || key == META_SEED ||
+                       key == META_SEED_PHRASE || key == META_STAGES;
+    if (!is_valid_meta_key(key) || key.find('.') == std::string_view::npos ||
+        key.substr(0, META_PARAM_PREFIX.size()) == META_PARAM_PREFIX || owned) {
+        fatal_text("WorldWriter::set_stage_meta_integer: '" + k + "' is not a stage meta key");
+    }
+    s.stage_meta[k] = format_i64(value);
 }
 
 std::uint64_t WorldWriter::seed() const noexcept {

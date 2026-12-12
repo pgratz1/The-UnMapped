@@ -162,6 +162,8 @@ public:
     void write_artifact_holding(const db::ArtifactHoldingRow& row);
     void write_guild_kind(const db::GuildKindRow& row);  // schema 18 (FA-03)
     void write_road(const db::RoadTableRow& row);        // schema 22 (P6-03)
+    // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
+    void set_meta_integer(std::string_view key, std::int64_t value);
 
     // P6-03 3: the rows of tables event, event_participant, event_value,
     // settlement, relation and site written by earlier stages of this run

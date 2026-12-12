@@ -395,11 +395,19 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
                 return false;
             }
         }
+        // Lead ruling L-N1: tier 1 enters a land cell whose step has a grade
+        // of at most grade_max_permille, or a works or end cell; it does not
+        // read walk_area. Tiers 2 and 3 keep 6.2's soundness (walk_area > 0
+        // and the grade) for the steep factor.
+        if (rule.tier == 1) {
+            if (!rule.special(v) && step_grade(grid, u, v) > t.grade_max_permille) {
+                return false;
+            }
+            w = step_cost(grid, u, v, shared.at(v), false, t);
+            return true;
+        }
         const bool sound = rule.special(v) || (grid.walk[static_cast<std::size_t>(v)] > 0U &&
                                                step_grade(grid, u, v) <= t.grade_max_permille);
-        if (!sound && rule.tier == 1) {
-            return false;
-        }
         w = step_cost(grid, u, v, shared.at(v), !sound, t);
         return true;
     };
