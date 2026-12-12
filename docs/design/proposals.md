@@ -22,6 +22,15 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-03 roads: Paul's answers (colour, trails, old roads, realm land, winding, long bridges)
+
+- Date: 2026-12-12
+- Raised by: the lead (questions Q-P6-03-1 to 6), decided by Paul
+- Design doc section: 7 (derived content: roads), 13 (P6)
+- Problem: six choices of the road network stage were built on the lead's recommendation and waited for Paul.
+- Decision (Paul, 2026-12-12): (1) the road colour, a light core in a dark brown case, stays; (2) trails are shown by default; (3) abandoned roads stay on the map as old roads, and the 3D view should show them "as broken down and maybe with their bridges in ruins" (for the 3D track); (4) a road may cut across regions "if both regions belong to the same or allied realms, otherwise it should stay in its region": lead ruling L-N7, a road's allowed ground is its recorded regions and every region held, in the year it was built, by its builder or by a realm allied with the builder; (5) the typical road 1.1 to 1.3 times the straight line is right; (6) "a bridge's viability should be based on distance it crosses", the longest bridge of the era "on the order of 2.5km", so "a sea island less than that distance from the shore could have a bridge but a lake island further than that would require a harbor and sea lane": lead ruling L-N8, a bridge may cross at most 156 cells (2.5 km) of lake or sea in a straight run, still only where the two ends have no land route; a town further out keeps its recorded road undrawn and counted, since the history is closed and can no longer give it a harbour.
+- Status: decided; built in P6-03. Open for the design conversation: islands further than 2.5 km whose recorded road cannot be drawn (a harbour and sea lane would have to come from history).
+
 ### License decided: MIT
 
 - Date: 2026-11-15
