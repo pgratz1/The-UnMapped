@@ -6,9 +6,9 @@ A single-player, first-person, open-world RPG whose world and history are genera
 
 **This is an early-stage project.** There is no game yet. What exists today is a world generator that writes reproducible world files and proves they are identical on every compiler, plus viewers for them. See [Status](#status).
 
-![The world viewer playing the history of one human realm of a generated world: territory by year, settlements and ruins, wars and plagues, and the events as sentences](docs/images/viewer-history-movie.gif)
+![The world viewer playing the history of one orc realm of a generated world: territory by year, settlements and ruins, wars and plagues, and the events as sentences](docs/images/viewer-history-movie.gif)
 
-*The world viewer playing the four centuries of one realm's generated history (the Ghuughzuz Horde, seed 42, generator 0.43.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
+*The world viewer playing the four centuries of one realm's generated history (the Kogh'muuz Horde, seed 42, generator 0.44.0): territory by year, settlements and ruins as markers, and each event as a sentence. Every name, border and war comes from the seed.*
 
 ![The 3D terrain preview flying over a generated world](docs/images/v3d-fly-over.gif) ![The 3D terrain preview walking through a forest of the same world](docs/images/v3d-forest-walk.gif)
 
@@ -50,12 +50,12 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.43.0, schema 20, history report format v22. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.44.0, schema 21, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
 - **Geography.** Elevation, rivers, climate, biomes, resources and regions, on a 512, 1024 or 2048 cell map.
-- **History.** Six races awaken in turn and found civilizations that grow, split, claim land and fight wars. Monsters, alliances and trade, named rulers, generals, heroes and casters, fifteen gods with cults, and named artifacts are all part of the record. A default world has about 1,000 events.
+- **History.** Six races awaken in turn and found civilizations that grow, split, claim land and fight wars. Monsters, alliances and trade, named rulers, generals, heroes and casters, fifteen gods with cults, named artifacts, and the roads, harbours and sea routes that peoples build are all part of the record. A default world has about 1,000 events.
 - **A history report** (`worldgen-cli report --history`) that reads the history as text.
 - **A 2D viewer** in Godot: layers, territory by year, markers, a browser of civilizations and events, and a history movie.
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
@@ -77,7 +77,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-12 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07). Next: V3D-13 mountains, now that the generator stage P1-07 (mountains at 40% of their height, generator 0.40.0) is merged. Open: one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -92,9 +92,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v3
 [meta]
-content_hash = c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492
+content_hash = 4ed095621032ff6a66d878bee2f772b1fb4aeedda928303e4d8d5542d7d1eccc
 format = the-unmapped-world
-generator_version = 0.43.0
+generator_version = 0.44.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -109,7 +109,7 @@ stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-3a6d1a57b1b3335c05c9669652f9c7ff425aee655b8fd880b136a5d78c1fb54c
+8c2384b26f497caff2107f2e0b346598e056e8ee7a98012ae744fad3b5afd16c
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -119,26 +119,26 @@ Full report and the rest of the output: [`docs/sample-world.md`](docs/sample-wor
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v22
+# worldgen history v23
 level = summary
 ...
 [ages]
 a1 The Age of Elves: 0-2093, 2094 years; Elves (ra1) made by Esis (g1, good); 1 civilization founded: 1 at the awakening, 0 by secession
 a2 The Age of Goblins: 2094-3326, 1233 years; Goblins (ra2) made by Slatbeex (g2, evil); 2 civilizations founded: 2 at the awakening, 0 by secession
 [chronicle]
-threshold = 31
-events = 1023
-shown = 247
+threshold = 41
+events = 1110
+shown = 246
 == a1 The Age of Elves: 0-2093
 -- p1 opening: 0-149, 150 years; trigger e1; 8 events
 ...
 [civilizations]
 c1 The Realm of Lecier
   race: Elf (ra1)
-  settlements: 8 founded, 4 held at the end, 3 ruined
-  wars: 0 declared, 5 defended; won 1, lost 3, drawn 1, open 0
-  fate: alive in 6000: 1 region, 4 settlements, population 5645
-  milestones: 4
+  settlements: 8 founded, 5 held at the end, 3 ruined
+  wars: 1 declared, 6 defended; won 0, lost 3, drawn 4, open 0
+  fate: alive in 6000: 2 regions, 5 settlements, population 8370
+  milestones: 5
 ...
 [present]
 year: 6000
@@ -147,7 +147,7 @@ civilizations alive: 11 of 11
 ...
 ```
 
-The summary of this world is 709 lines: the ages, a chronicle of the 247 most notable of its 1,023 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 714 lines: the ages, a chronicle of the 246 most notable of its 1,110 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 Full excerpt: [`docs/sample-world.md`](docs/sample-world.md).
 

@@ -2227,3 +2227,13 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Interim choice: as proposed (spec r3).
 - Status: accepted (Paul, 2026-12-10: "I'm good with both rulings")
 
+### P6-02 as built: lead rulings L-R7 to L-R16
+
+- Date: 2026-12-11
+- Raised by: lead, from integration, calibration, the tests, the world critic and the viewer engineer
+- Design doc section: 4, 5, 13
+- Problem: points the spec P6-02 r2 left open or that the first worlds showed to read badly.
+- Proposal: spec r3 records them. L-R7: an abandoned road is charged to its builder's budget, reader check R11 applies to battles only, roads wait for conflict's first step, and R12 counts a road in force at the event. L-R8: the battle values `landing` and `gate` are written only where they apply; a missing row reads as 0. L-R9: R8 accepts a founding year at or before the landfall. R-H1 and R-H2: a harbour opens only in a region its realm holds, at the largest coastal town that has a motive. L-R10 and L-R11: the road sentence's punctuation, and a pass sentence names both regions. L-R12: road sentences differ by motive, and a dwarven road reads as dwarven work (value `opener`). L-R13: landfalls, sea routes, improved passes, cuts (at most 8) and four realms' first roads are pinned to the summary. L-R14: a harbour needs a town that has stood 100 years (`harbour_min_years`). L-R15: a trade closing "lost with the roads" cites the road ending. L-R16: the harbour glyph is drawn at (0, +7) from its quay cell. `roads_by_race` prints six counts. Readings in other specs: P5-11b invariant 3 skips a general's appointment that cites a divine champion (the champion takes command by P5-08's rule); FA-02's `faiths_adopted_overlord` counts at its year.
+- Interim choice: built as ruled in generator 0.44.0 (schema 21, no DDL change).
+- Status: accepted (lead rulings; the harbour age of 100 years was reported to Paul on 2026-12-11 and can be changed only with a new generator version)
+

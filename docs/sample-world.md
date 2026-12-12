@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.43.0 (schema 20, world report format v3, history report format v22). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.44.0 (schema 21, world report format v3, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -11,9 +11,9 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
 # worldgen report v3
 [meta]
-content_hash = c72ba69c2f3806ae4c023fbc3a3e7ca70f8706da3a8842c715a075d68579e492
+content_hash = 4ed095621032ff6a66d878bee2f772b1fb4aeedda928303e4d8d5542d7d1eccc
 format = the-unmapped-world
-generator_version = 0.43.0
+generator_version = 0.44.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -24,52 +24,52 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-schema_version = 20
+schema_version = 21
 seed = 15629206466951235176
 seed_phrase = the unmapped
 stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
 [tables]
 age = 6
-artifact = 9
-artifact_holding = 16
+artifact = 7
+artifact_holding = 13
 artifact_kind = 15
 beast = 5
-beast_population = 633
+beast_population = 617
 biome = 12
-book = 3
+book = 6
 civilization = 11
 climate = 1
 culture = 6
-event = 1023
-event_cause = 869
-event_kind = 141
-event_kind_role = 396
-event_kind_value = 205
-event_participant = 2429
-event_value = 1827
-faction = 11
-figure = 65
+event = 1110
+event_cause = 972
+event_kind = 148
+event_kind_role = 422
+event_kind_value = 237
+event_participant = 2725
+event_value = 2097
+faction = 13
+figure = 91
 god = 15
 guild_kind = 6
 layer = 19
 meta = 17
-monster = 15
+monster = 13
 monster_kind = 9
 pass = 3
-phase = 26
+phase = 22
 race = 6
 race_biome = 48
-race_relation = 52
+race_relation = 57
 region = 51
 region_biome = 255
 region_border = 126
-region_control = 40
-region_name = 5
-relation = 219
-settlement = 98
-settlement_census = 1402
-settlement_race = 146
-site = 55
+region_control = 41
+region_name = 3
+relation = 294
+settlement = 95
+settlement_census = 1268
+settlement_race = 103
+site = 47
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
 water u8 1024x1024 codec=1 bytes=34948 min=0 max=3
@@ -158,131 +158,131 @@ gods = 15
 [history]
 end_year = 6000
 phases_opening = 6
-phases_quiet = 12
-phases_flare = 7
+phases_quiet = 10
+phases_flare = 5
 phases_final = 1
-simulated_years = 1462
-simulated_permille = 243
-events = 1023
+simulated_years = 1362
+simulated_permille = 227
+events = 1110
 events_awakening = 6
 events_civ_founded = 8
 events_settlement_founded = 8
 events_quiet_era = 0
-events_flare_up = 7
-events_colony_founded = 89
-events_became_village = 16
-events_became_town = 60
-events_became_city = 3
-events_settlement_dwindled = 4
-events_famine = 47
+events_flare_up = 5
+events_colony_founded = 87
+events_became_village = 17
+events_became_town = 56
+events_became_city = 4
+events_settlement_dwindled = 6
+events_famine = 49
 events_plague = 0
-events_plague_spread = 73
-events_succession_crisis = 13
+events_plague_spread = 76
+events_succession_crisis = 18
 events_civ_seceded = 3
 events_settlement_abandoned = 0
-events_capital_moved = 7
+events_capital_moved = 4
 events_civ_ended = 0
 events_ruin_faded = 0
-events_claim = 28
-events_war_declared = 11
-events_battle = 28
+events_claim = 33
+events_war_declared = 17
+events_battle = 23
 events_battle_at_pass = 0
-events_siege = 26
-events_sacked = 6
-events_settlement_captured = 8
+events_siege = 24
+events_sacked = 5
+events_settlement_captured = 11
 events_peace = 3
-events_truce = 3
-events_region_ceded = 4
+events_truce = 6
+events_region_ceded = 2
 events_civ_conquered = 0
-events_settlement_abandoned_to = 2
-events_refugees_settled = 1
-events_tribute = 1
-events_war_won = 4
+events_settlement_abandoned_to = 1
+events_refugees_settled = 0
+events_tribute = 6
+events_war_won = 6
 events_search_abandoned = 1
 events_refuge_held = 0
-events_plague_outbreak = 87
-events_quiet_stretch = 11
-events_claim_settlements = 2
+events_plague_outbreak = 84
+events_quiet_stretch = 9
+events_claim_settlements = 1
 events_settlements_ceded = 0
-events_claim_dropped = 0
-events_refuge_hidden = 1
-events_region_renamed = 5
+events_claim_dropped = 1
+events_refuge_hidden = 0
+events_region_renamed = 3
 events_monster_appeared = 8
 events_undead_rose = 2
-events_monster_woke = 6
-events_monster_slept = 11
-events_monster_raid = 70
-events_settlement_overrun = 3
-events_monster_slain = 7
+events_monster_woke = 5
+events_monster_slept = 12
+events_monster_raid = 44
+events_settlement_overrun = 2
+events_monster_slain = 3
 events_monster_driven_off = 2
-events_monster_died = 4
+events_monster_died = 5
 events_beasts_bold = 1
-events_outpost_built = 10
-events_outpost_abandoned = 5
+events_outpost_built = 6
+events_outpost_abandoned = 6
 events_settlement_fled = 0
-events_peoples_met = 14
-events_disposition_turned = 3
+events_peoples_met = 15
+events_disposition_turned = 4
 events_refugees_arrived = 2
-events_settlement_mixed = 3
-events_standing_changed = 1
+events_settlement_mixed = 2
+events_standing_changed = 0
 events_people_expelled = 0
-events_alliance_formed = 16
-events_alliance_renewed = 7
+events_alliance_formed = 18
+events_alliance_renewed = 10
 events_alliance_lapsed = 1
-events_alliance_broken = 0
+events_alliance_broken = 1
 events_alliance_betrayed = 1
-events_ally_joined_war = 1
-events_ally_refused = 0
+events_ally_joined_war = 4
+events_ally_refused = 4
 events_ally_withdrew = 0
-events_allied_battle = 0
-events_trade_opened = 15
-events_trade_broken = 3
+events_allied_battle = 5
+events_trade_opened = 20
+events_trade_broken = 5
 events_spoils_shared = 0
 events_spoils_withheld = 1
 events_alliance_spurned = 1
 events_mine_opened = 2
 events_arms_sold = 2
 events_came_to_rule = 8
-events_figure_died = 52
-events_succession_disputed = 5
-events_exiled = 2
-events_reigned_at_end = 10
-events_general_appointed = 3
-events_battle_led = 12
-events_fell_in_battle = 0
+events_figure_died = 73
+events_succession_disputed = 9
+events_exiled = 6
+events_reigned_at_end = 9
+events_general_appointed = 11
+events_battle_led = 21
+events_fell_in_battle = 2
 events_hero_rose = 2
 events_monster_slain_by_hero = 1
-events_hero_slain = 0
-events_tower_founded = 4
-events_book_written = 3
-events_blight = 0
-events_delving_deepened = 4
+events_hero_slain = 1
+events_tower_founded = 6
+events_book_written = 6
+events_blight = 2
+events_delving_deepened = 3
 events_deep_woken = 1
 events_deep_sealed = 0
-events_hold_lost = 3
+events_hold_lost = 1
 events_ally_aided_hold = 0
 events_warren_delved = 3
 events_warren_sealed = 0
-events_divine_bless = 2
-events_divine_curse = 4
+events_divine_bless = 4
+events_divine_curse = 3
 events_divine_champion = 0
-events_divine_monster = 4
-events_divine_mark = 4
-events_cult_founded = 2
-events_cult_spread = 8
+events_divine_monster = 2
+events_divine_mark = 3
+events_cult_founded = 3
+events_cult_spread = 10
 events_cult_adopted = 1
-events_cult_suppressed = 1
+events_cult_suppressed = 0
 events_tower_taken_up = 0
-events_tower_abandoned = 3
-events_artifact_made = 9
-events_artifact_taken = 0
+events_tower_abandoned = 5
+events_artifact_made = 7
+events_artifact_taken = 1
 events_artifact_lost = 0
 events_artifact_hoarded = 1
 events_artifact_recovered = 0
-events_artifact_buried = 1
-events_artifact_corrupted = 1
+events_artifact_buried = 0
+events_artifact_corrupted = 0
 events_bearer_corrupted = 0
-events_artifact_cast_out = 1
+events_artifact_cast_out = 0
 events_tyranny = 0
 events_vassal_submitted = 0
 events_vassal_tribute = 0
@@ -292,58 +292,65 @@ events_vassal_rebelled = 0
 events_vassal_freed = 0
 events_vassal_absorbed = 0
 events_overlord_defended = 0
-events_cult_hidden = 2
+events_cult_hidden = 0
 events_faith_changed = 0
-events_cult_uncovered = 2
+events_cult_uncovered = 0
 events_guild_founded = 6
-events_chapter_opened = 70
+events_chapter_opened = 85
 events_guild_driven_out = 0
-events_guild_house_moved = 5
-events_order_founded = 3
-events_order_fought = 2
-events_order_seat_lost = 0
+events_guild_house_moved = 1
+events_order_founded = 4
+events_order_fought = 8
+events_order_seat_lost = 1
 events_order_bereft = 0
 events_order_master = 0
 events_order_chapter = 0
+events_road_built = 13
+events_pass_improved = 0
+events_harbour_built = 0
+events_voyage = 0
+events_landfall = 0
+events_sea_route_opened = 0
+events_road_abandoned = 10
 civilizations = 11
 civilizations_alive = 11
-settlements = 98
-settlements_standing = 84
-regions_held = 29
-census_rows = 1402
-relations = 219
-region_names = 5
+settlements = 95
+settlements_standing = 86
+regions_held = 27
+census_rows = 1268
+relations = 294
+region_names = 3
 beasts = 5
 monster_kinds = 9
-beast_populations = 633
-monsters = 15
-sites = 55
-race_relations = 52
-settlement_races = 146
-figures = 65
-books = 3
-population = 204277
-population_elf = 5645
-population_goblin = 121363
-population_dwarf = 6000
-population_faerie = 6022
-population_human = 61710
-population_orc = 3537
-settlements_standing_elf = 4
+beast_populations = 617
+monsters = 13
+sites = 47
+race_relations = 57
+settlement_races = 103
+figures = 91
+books = 6
+population = 202445
+population_elf = 8370
+population_goblin = 114206
+population_dwarf = 8548
+population_faerie = 6559
+population_human = 61361
+population_orc = 3401
+settlements_standing_elf = 5
 settlements_standing_goblin = 53
-settlements_standing_dwarf = 1
-settlements_standing_faerie = 11
+settlements_standing_dwarf = 3
+settlements_standing_faerie = 10
 settlements_standing_human = 12
 settlements_standing_orc = 3
-regions_held_elf = 1
-regions_held_goblin = 18
+regions_held_elf = 2
+regions_held_goblin = 15
 regions_held_dwarf = 1
-regions_held_faerie = 5
-regions_held_human = 3
+regions_held_faerie = 4
+regions_held_human = 4
 regions_held_orc = 1
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-3a6d1a57b1b3335c05c9669652f9c7ff425aee655b8fd880b136a5d78c1fb54c
+8c2384b26f497caff2107f2e0b346598e056e8ee7a98012ae744fad3b5afd16c
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
@@ -355,7 +362,7 @@ The history of the same world, as a readable report (`--level full` lists every 
 
 ```
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --history
-# worldgen history v22
+# worldgen history v23
 level = summary
 ...
 [ages]
@@ -363,162 +370,162 @@ a1 The Age of Elves: 0-2093, 2094 years; Elves (ra1) made by Esis (g1, good); 1 
 a2 The Age of Goblins: 2094-3326, 1233 years; Goblins (ra2) made by Slatbeex (g2, evil); 2 civilizations founded: 2 at the awakening, 0 by secession
 a3 The Age of Dwarves: 3327-4225, 899 years; Dwarves (ra3) made by Nukgarin (g3, neutral); 1 civilization founded: 1 at the awakening, 0 by secession
 a4 The Age of Faeries: 4226-5035, 810 years; Faeries (ra4) made by Sofosh (g4, good); 2 civilizations founded: 2 at the awakening, 0 by secession
-a5 The Age of Humans: 5036-5637, 602 years; Humans (ra5) made by Birdsten (g5, neutral); 1 civilization founded: 1 at the awakening, 0 by secession
-a6 The Age of Orcs: 5638-5999, 362 years; Orcs (ra6) made by Uul'duk (g6, evil); 4 civilizations founded: 1 at the awakening, 3 by secession
+a5 The Age of Humans: 5036-5637, 602 years; Humans (ra5) made by Birdsten (g5, neutral); 2 civilizations founded: 1 at the awakening, 1 by secession
+a6 The Age of Orcs: 5638-5999, 362 years; Orcs (ra6) made by Uul'duk (g6, evil); 3 civilizations founded: 1 at the awakening, 2 by secession
 [chronicle]
-threshold = 31
-events = 1023
-shown = 247
+threshold = 41
+events = 1110
+shown = 246
 == a1 The Age of Elves: 0-2093
 -- p1 opening: 0-149, 150 years; trigger e1; 8 events
 ...
 [civilizations]
 c1 The Realm of Lecier
   race: Elf (ra1)
-  home: The Ashes of Vaenies (rg34), temperate_forest
+  home: Stagbarrow Tangle (rg34), temperate_forest
   founded: 0 in The Age of Elves (a1), e2
-  capital: Aethsor (s4)
-  peak regions: 2, 1675-2497
-  peak population: 7422 in 2493
-  settlements: 8 founded, 4 held at the end, 3 ruined
-  wars: 0 declared, 5 defended; won 1, lost 3, drawn 1, open 0
-  adversaries: 8
-    The Warrens of Skruz-Snugg (c2): 3 wars, won 0, lost 2, drawn 1, open 0, 2498-3344; now at peace
-    The Gnokkirk Horde (c3): 2 wars, won 1, lost 1, drawn 0, open 0, 2494-3017; now at peace
-  events: 130
-  fate: alive in 6000: 1 region, 4 settlements, population 5645
-  milestones: 4
+  capital: Vaenies (s1)
+  peak regions: 2, 1675-2545
+  peak population: 9525 in 5637
+  settlements: 8 founded, 5 held at the end, 3 ruined
+  wars: 1 declared, 6 defended; won 0, lost 3, drawn 4, open 0
+  adversaries: 10
+    The Warrens of Skruz-Snugg (c2): 4 wars, won 0, lost 1, drawn 3, open 0, 2548-5963; now at peace
+    The Gnokkirk Horde (c3): 3 wars, won 0, lost 2, drawn 1, open 0, 2544-3423; now at peace
+  events: 166
+  fate: alive in 6000: 2 regions, 5 settlements, population 8370
+  milestones: 5
 ...
 [present]
 year: 6000
 civilizations alive: 11 of 11
 ...
-c10 The Warrens of Beenkgnazz: 3 regions, 6 settlements, population 11759
-c11 The Bink-Zark Mob: 1 region, 1 settlement, population 2365
-regions: 51; held 29, free 22
-settlements: 98; thriving 75, declining 9, ruined 14
-settlement kinds: hamlet 2, village 24, town 63, city 1, fortress 8
-largest settlement: Stal (s68), population 12493
-ruins: 14
-  s1 Vaenies in The Ashes of Vaenies (rg34): ruined 3005, e155 sacked by The Warrens of Skruz-Snugg (c2); last held by The Realm of Lecier (c1)
-  s2 Simi in The Ashes of Vaenies (rg34): ruined 3006, e162 sacked by The Warrens of Skruz-Snugg (c2); last held by The Realm of Lecier (c1)
-  s3 Naendnae in The Ashes of Vaenies (rg34): ruined 3343, e261 sacked by The Warrens of Skruz-Snugg (c2); last held by The Realm of Lecier (c1)
-  s36 Skrob-Skax in The Steppes of Bones (rg7): ruined 2995, e140 overrun by Old Gagg (m6); last held by The Warrens of Skruz-Snugg (c2)
-  s37 Guggsnag Hole in The Bloody Steppe (rg30), then called The Mute Steppe: ruined 4474, e481 sacked by The Gnokkirk Horde (c3); last held by The Warrens of Skruz-Snugg (c2)
-  s40 Slibuk Pit in The Bloody Steppe (rg30): ruined 4475, e485 sacked by The Gnokkirk Horde (c3); last held by The Warrens of Skruz-Snugg (c2)
-  s48 Nog in Hailreach (rg37): ruined 3214, e222 overrun by Skragbazz (m7); last held by The Gnokkirk Horde (c3)
-  s53 Molithouk Hold in The Sunken Peaks (rg22), then called The Stunted Needles: ruined 4451, e456 lost to The Swarm Beneath Thrurnmom (m11); last held by The Hold of Girinnam (c4)
-  s58 Brindtair Hold in The Sunken Peaks (rg22): ruined 4466, e466 lost to The Swarm Beneath Thrurnmom (m11); last held by The Hold of Girinnam (c4)
-  s60 Grailimarn Deep in The Sunken Peaks (rg22): ruined 5118, e613 lost to The Swarm Beneath Thrurnmom (m11); last held by The Hold of Girinnam (c4)
-  s62 Tisiask in Knight's Weir (rg41): ruined 5147, e633 abandoned after plague, survivors to Glotwyss (s66); last held by The Miaflie Court (c6)
-  s65 Favaewhae Glade in Briarbrake (rg13): ruined 5714, e785 abandoned after plague, survivors to Glaeth Hollow (s61); last held by The Liemouvie Ring (c5)
-  s83 Uga'ghuul in Gauntbank Plains (rg26): ruined 5756, e815 sacked by The Duchy of Rudgor (c7); last held by The Warband of Uuld'thu (c8)
-  s85 Liasaglo Hollow in A'azaak's Shadow (rg12): ruined 5859, e882 overrun by A'azaak the Gaunt (m15); last held by The Liemouvie Ring (c5)
-hidden refuges: 0 of 1 founded by flight
-open wars: 0
-standing claims: 11
-  e237 3319 The Gnokkirk Horde (c3) on The Realm of Lecier (c1): The Ashes of Vaenies (rg34)
-  e339 3777 The Realm of Lecier (c1) on The Warrens of Skruz-Snugg (c2): Yewholt (rg39)
-  e515 4601 The Realm of Lecier (c1) on The Gnokkirk Horde (c3): The Reaped Barrows (rg32)
-  e569 5069 The Gnokkirk Horde (c3) on The Duchy of Rudgor (c7): Whinfurrow Leas (rg40)
-  e608 5112 The Duchy of Rudgor (c7) on The Warrens of Skruz-Snugg (c2): Yewholt (rg39)
-  e694 5511 The Warrens of Skruz-Snugg (c2) on The Duchy of Rudgor (c7): Waneshaw (rg47)
-  e706 5638 The Warband of Uuld'thu (c8) on The Gnokkirk Horde (c3): The Steppe of the Slain (rg18)
-  e914 5889 The Gnokkirk Horde (c3) on The Skradreeg Horde (c9): The Heath of Nettles (rg15)
-  e939 5933 The Skradreeg Horde (c9) on The Gnokkirk Horde (c3): Wayfarer's Steppes (rg24)
-  e986 5978 The Duchy of Rudgor (c7) on The Gnokkirk Horde (c3): The Reaped Barrows (rg32)
-  e997 5988 The Skradreeg Horde (c9) on The Bink-Zark Mob (c11): The Weald of Candles (rg4)
-renamed regions: 5
-  rg12: A'azaak's Shadow since 5859, e884 after e882 settlement_overrun; formerly Northeast Wood (ravage)
-  rg18: The Steppe of the Slain since 5989, e1000 after e999 battle; formerly Brandgap Plains (slaughter)
-  rg22: The Sunken Peaks since 4466, e467 after e466 hold_lost; formerly The Stunted Needles (deep)
-  rg30: The Bloody Steppe since 4475, e488 after e483 battle; formerly The Mute Steppe (slaughter)
-  rg34: The Ashes of Vaenies since 3005, e157 after e155 sacked; formerly Stagbarrow Tangle (capital_sack)
+c10 The Warrens of Beenkgnazz: 1 region, 3 settlements, population 4908
+c11 The Bink-Zark Mob: 3 regions, 6 settlements, population 11469
+regions: 51; held 27, free 24
+settlements: 95; thriving 80, declining 6, ruined 9
+settlement kinds: hamlet 1, village 29, town 55, city 2, fortress 8
+largest settlement: Meam (s78), population 17043
+ruins: 9
+  s5 Arvies in Yewholt (rg39): ruined 2546, e80 sacked by The Gnokkirk Horde (c3); last held by The Realm of Lecier (c1)
+  s32 Solsiedell in Yewholt (rg39): ruined 3010, e166 sacked by The Gnokkirk Horde (c3); last held by The Realm of Lecier (c1)
+  s41 Slark in The Grim Steppe (rg30): ruined 5180, e559 overrun by The Host of the Grim Steppe (m8); last held by The Warrens of Skruz-Snugg (c2)
+  s51 Annglisdell in Yewholt (rg39): ruined 3340, e224 sacked by The Warrens of Skruz-Snugg (c2); last held by The Realm of Lecier (c1)
+  s55 Kundhourin in The Lost Peaks (rg22): ruined 5973, e1053 lost to Tarinkhou (m13); last held by The Hold of Girinnam (c4)
+  s62 Tisiask in Knight's Weir (rg41): ruined 5147, e540 abandoned after plague, survivors to Favaewhae Glade (s65); last held by The Miaflie Court (c6)
+  s83 Faeshtwi Hollow in Glesae's Waste (rg43): ruined 5707, e762 overrun by Glesae the Red (m11); last held by The Miaflie Court (c6)
+  s84 Azosh Fort in Gauntbank Plains (rg26): ruined 5998, e1089 sacked by The Duchy of Rudgor (c7); last held by The Warband of Kal (c9)
+  s85 Daazazam in Drover's Fall (rg35): ruined 5774, e829 sacked by The Duchy of Rudgor (c7); last held by The Warband of Kal (c9)
+hidden refuges: 0 of 0 founded by flight
+open wars: 1
+  e1078 The Warband of Kal (c9) against The Duchy of Rudgor (c7) over The Leas of Smoke (rg31), since 5993
+standing claims: 7
+  e284 3752 The Realm of Lecier (c1) on The Gnokkirk Horde (c3): The Reaped Barrows (rg32)
+  e657 5486 The Gnokkirk Horde (c3) on The Skrab Mob (c8): The Leas of Smoke (rg31)
+  e662 5536 The Skrab Mob (c8) on The Gnokkirk Horde (c3): Gnarlmark (rg33)
+  e672 5586 The Gnokkirk Horde (c3) on The Duchy of Rudgor (c7): The Sleeping Weald (rg48)
+  e678 5638 The Warband of Kal (c9) on The Gnokkirk Horde (c3): Wayfarer's Steppes (rg24)
+  e953 5939 The Skrab Mob (c8) on The Warrens of Beenkgnazz (c10): The Grim Steppe (rg30)
+  e986 5950 The Skrab Mob (c8) on The Duchy of Rudgor (c7): The Leas of Smoke (rg31)
+renamed regions: 3
+  rg22: The Lost Peaks since 5973, e1058 after e1053 hold_lost; formerly The Stunted Needles (deep)
+  rg30: The Grim Steppe since 5054, e479 after e478 battle_led; formerly The Mute Steppe (slaughter)
+  rg43: Glesae's Waste since 5707, e766 after e762 settlement_overrun; formerly Hoarscar Weald (ravage)
 [monsters]
-monsters: 15; awake 0, asleep 3, slain 8, died 4
-  m11 The Swarm Beneath Thrurnmom: Ysgarth, asleep, lair The Warrens of Thrurnmom (si30) in The Sunken Peaks (rg22), since 4451 e455, raids 9, killed 542, hoard 18, hoard ar4
-  m5 Ithaenelae the Pale: Dragon, asleep, lair Ithaenelae's Deep (si5) in North Peaks (rg14), since 2538 e92, raids 0, killed 0, hoard 0
-  m13 The Restless of Brandgap Plains: Undead, asleep, lair The Howes of Brandgap Plains (si42) in The Steppe of the Slain (rg18), since 5131 e628, raids 4, killed 579, hoard 0
-  m9 Kagnox: Troll, slain by The Gnokkirk Horde (c3), lair Kagnox's Hollow (si21) in South Downs (rg44), since 3436 e309, raids 18, killed 1492, hoard 233, ended 4091 e369
-  and 11 more
+monsters: 13; awake 0, asleep 4, slain 4, died 5
+  m5 Zeerk-Kreex: Troll, asleep, lair The Den of Zeerk-Kreex (si8) in Mason's Steppes (rg8), since 2994 e151, raids 11, killed 837, hoard 152
+  m11 Glesae the Red: Dragon, asleep, lair Glesae's Deep (si38) in Glesae's Waste (rg43), since 5672 e730, raids 4, killed 179, hoard 63
+  m13 Tarinkhou: Ymrach, asleep, lair The Coils of Tarinkhou (si45) in The Lost Peaks (rg22), since 5973 e1052, raids 1, killed 95, hoard 9, hoard ar7
+  m10 The Screamers of Snag: Wyvern, asleep, lair Snag's Crag (si35) in Whinfurrow Leas (rg40), since 5669 e727, raids 3, killed 163, hoard 0
+  and 9 more
 [sites]
-sites: 55; open 25; lairs 18, outposts 10, mines 2, towers 4, shrines 4, temples 2, sanctums 1
+sites: 47; open 22; lairs 15, outposts 6, mines 2, towers 6, shrines 3, temples 3, sanctums 0
 [peoples]
-pairs: 15; met 14; hatred 3, wariness 7, friendship 4
-  Elves and Goblins: wariness -363, met 2094 e31, turned 4202 e377 from hatred
-  Goblins and Humans: friendship 247, met 5036 e552, turned 5561 e698 from wariness
-  Dwarves and Faeries: friendship 344, met 4226 e391, turned 4976 e543 from wariness
-  never met: Elves and Dwarves
-mixed: 1 settlement at E; refugees: 2 arrivals, 1413 people; expelled: 0 times, 0 people
+pairs: 15; met 15; hatred 3, wariness 7, friendship 5
+  Elves and Goblins: wariness -480, met 2094 e31, turned 4626 e420 from hatred
+  Elves and Humans: friendship 348, met 5036 e449, turned 5561 e665 from wariness
+  Goblins and Humans: friendship 249, met 5036 e450, turned 5896 e909 from wariness
+  Dwarves and Faeries: friendship 344, met 4226 e348, turned 5026 e444 from wariness
+mixed: 2 settlements at E; refugees: 2 arrivals, 840 people; expelled: 0 times, 0 people
 [alliances]
-alliances: 16 formed, 13 standing at E; ended: 1 lapsed, 0 broken, 1 spurned, 1 betrayed, 0 with a realm
-  c2 The Warrens of Skruz-Snugg and c3 The Gnokkirk Horde: 2512-3412, against c1 The Realm of Lecier, e85; renewed 5; joined 1, refused 0; spoils 0 granted, 1 withheld; soured e269; spurned e296
-  c2 The Warrens of Skruz-Snugg and c3 The Gnokkirk Horde: 3422-4468, against c1 The Realm of Lecier, e301; renewed 6; betrayed e469
-  c1 The Realm of Lecier and c5 The Liemouvie Ring: 4226-E, by origin, e386; renewed 11
-  c1 The Realm of Lecier and c6 The Miaflie Court: 4226-E, by origin, e387; renewed 11
-  c5 The Liemouvie Ring and c6 The Miaflie Court: 4235-E, in friendship, e393; renewed 11
-  c4 The Hold of Girinnam and c6 The Miaflie Court: 4566-E, after trade, e511; renewed 9
-  c4 The Hold of Girinnam and c5 The Liemouvie Ring: 5071-E, after trade, e571; renewed 6
-  c3 The Gnokkirk Horde and c7 The Duchy of Rudgor: 5172-E, against c2 The Warrens of Skruz-Snugg, e643; renewed 5
-  c2 The Warrens of Skruz-Snugg and c8 The Warband of Uuld'thu: 5639-E, in friendship, e713; renewed 2
-  c1 The Realm of Lecier and c7 The Duchy of Rudgor: 5648-E, after trade, e721; renewed 2
-  and 5 more
-calls to arms: 1 joined (0 in defence, 1 in attack), 0 refused, 0 withdrew; wars with an ally: 1 of 11
-spoils: 1 owed, 0 granted, 1 withheld; 289 people owed, 0 granted
-largest bloc: 351 permille, c7 with c1, c2, c3 in 5656
-trade: 15 opened, 12 standing at E; broken 3 (war 3, cooled 0, out of reach 0); arms sold 2
+alliances: 18 formed, 14 standing at E; ended: 1 lapsed, 1 broken, 1 spurned, 1 betrayed, 0 with a realm
+  c2 The Warrens of Skruz-Snugg and c3 The Gnokkirk Horde: 2567-3017, against c1 The Realm of Lecier, e99; renewed 2; joined 1, refused 0; spoils 0 granted, 1 withheld; soured e170; spurned e178
+  c2 The Warrens of Skruz-Snugg and c3 The Gnokkirk Horde: 3035-5041, against c1 The Realm of Lecier, e183; renewed 13; betrayed e455
+  c1 The Realm of Lecier and c5 The Liemouvie Ring: 4226-E, by origin, e342; renewed 11
+  c1 The Realm of Lecier and c6 The Miaflie Court: 4226-E, by origin, e343; renewed 11
+  c5 The Liemouvie Ring and c6 The Miaflie Court: 4235-E, in friendship, e353; renewed 11
+  c4 The Hold of Girinnam and c6 The Miaflie Court: 5056-E, after trade, e482; renewed 6
+  c4 The Hold of Girinnam and c5 The Liemouvie Ring: 5071-E, after trade, e496; renewed 6
+  c2 The Warrens of Skruz-Snugg and c8 The Skrab Mob: 5226-E, in friendship, e600; renewed 5; joined 1, refused 1
+  c3 The Gnokkirk Horde and c7 The Duchy of Rudgor: 5645-E, against c2 The Warrens of Skruz-Snugg, e701; renewed 2
+  c3 The Gnokkirk Horde and c9 The Warband of Kal: 5646-E, in friendship, e708; renewed 2
+  and 6 more
+calls to arms: 4 joined (3 in defence, 1 in attack), 4 refused, 0 withdrew; wars with an ally: 4 of 17
+spoils: 1 owed, 0 granted, 1 withheld; 229 people owed, 0 granted
+largest bloc: 351 permille, c7 with c1, c2, c3 in 5727
+trade: 20 opened, 15 standing at E; broken 5 (war 5, cooled 0, out of reach 0); arms sold 2
 [vassalage]
 vassalage: none
 [figures]
-figures: 65; rulers 43, claimants 2, generals 3, heroes 2, casters 4, champions 0, prophets 2, smiths 5, founders 4; alive at the end 13
-  f9 Innres: general of The Realm of Lecier (c1), Elven, 2648-3459; 5 battles led, 0 won; died 3459 e320
-  f42 Wuldalim the Unbeaten: general of The Duchy of Rudgor (c7), Human, 5715-5775; 4 battles led, 4 won; died 5775 e835
-  f43 Miatwofia the Learned: caster of The Liemouvie Ring (c5), Faerie, 5587-E; 3 books; alive
-  f47 Snagg-Skox the Steadfast: hero of The Gnokkirk Horde (c3), Goblin, 5879-5920; slew The Druz Brood (m14), cast out ar6 The Black Hammer of Zizzdrork; died 5920 e935
-  f17 Grork: ruler of The Warrens of Skruz-Snugg (c2), Goblin, 3388-3416, reigned 3398-3416 (warlike); founded fa4 The Sworn Band of the Golden Key; died 3416 e299
-  f19 Grub: founder of The Gnokkirk Horde (c3), Goblin, 3855-3902; died 3902 e342
-  and 59 more
-books: 3
+figures: 91; rulers 53, claimants 6, generals 11, heroes 2, casters 6, champions 0, prophets 3, smiths 5, founders 5; alive at the end 15
+  f17 Nesmae the Accursed: caster of The Realm of Lecier (c1), Elven, 3668-4232; 3 books, a blight; died 4232 e352
+  f27 Geenk: general of The Warrens of Skruz-Snugg (c2), Goblin, 5021-5063; 6 battles led, 3 won; died 5063 e489
+  f6 Eleinn: caster of The Realm of Lecier (c1), Elven, 2083-2719; 2 books; died 2719 e123
+  f58 Veesa Ogrebane: hero of The Liemouvie Ring (c5), Faerie, 5740-5990; slew Ug'murk (m12); slain by Tarinkhou (m13) 5990 e1076
+  f25 Droskonk the Faithless: ruler of The Gnokkirk Horde (c3), Goblin, 5007-5042, reigned 5023-5042 (grasping); 1 war declared; died 5042 e459
+  f14 Thoglae: founder of The Realm of Lecier (c1), Elven, 3327-3827; died 3827 e285
+  and 85 more
+books: 6
 [pantheon]
-gods: 15; acts: 14 (bless 2, curse 4, champion 0, monster 4, mark 4); flares: 4
-  g15 Gededus the Hunter in the Green (neutral, wild): acts 5 (monster 4, mark 1); cult fa5 The Teeth of Gededus
-  g1 Esis the Maker of Elves (good, creation): acts 3 (curse 2, mark 1); cult fa3 The Grovellers of Esis
-  g12 Iere the Keeper of Oaths (good, oaths): acts 2 (bless 1, mark 1)
-  g2 Slatbeex the Maker of Goblins (evil, creation): acts 1 (curse 1)
-  g6 Uul'duk the Maker of Orcs (evil, creation): acts 1 (curse 1)
-  g11 Naenmi the Lamp of the Wise (good, lore): acts 1 (mark 1)
-  g14 Teackhear the Shield of Battles (neutral, war): acts 1 (bless 1)
+gods: 15; acts: 12 (bless 4, curse 3, champion 0, monster 2, mark 3); flares: 1
+  g15 Gededus the Hunter in the Green (neutral, wild): acts 4 (curse 1, monster 2, mark 1)
+  g11 Naenmi the Lamp of the Wise (good, lore): acts 2 (bless 1, mark 1)
+  g12 Iere the Keeper of Oaths (good, oaths): acts 2 (bless 1, curse 1); cult fa10 The Order of Iere
+  g14 Teackhear the Shield of Battles (neutral, war): acts 2 (bless 2); cult fa12 The Order of Teackhear
+  g6 Uul'duk the Maker of Orcs (evil, creation): acts 1 (mark 1)
+  g10 Twywae the Giver of Harvests (good, harvest): acts 1 (curse 1); cult fa13 The Silver Ring of Twywae
 [faiths]
-faiths: 2 (religions 1, cults 0, hidden 1, ended 0); realms with a faith at E 1; hidden in 0 settlements at E; faiths changed 0; uncovered 2
-  fa5 The Teeth of Gededus, of g15 Gededus: religion; founded 3437 e310 by f18 Slogg at si22 The Pit of Gededus in s7 Gnix; religion of c3 The Gnokkirk Horde since 3477; cult in c2 The Warrens of Skruz-Snugg, c7 The Duchy of Rudgor, c1 The Realm of Lecier, c5 The Liemouvie Ring, c4 The Hold of Girinnam, c6 The Miaflie Court, c8 The Warband of Uuld'thu, c10 The Warrens of Beenkgnazz; spread 8: c2 The Warrens of Skruz-Snugg 3577, c7 The Duchy of Rudgor 5129, c1 The Realm of Lecier 5311, c5 The Liemouvie Ring 5411 and 4 more; present
-  fa3 The Grovellers of Esis, of g1 Esis: hidden cult; founded 3406 e290 by f16 Zokink at si18 The Bone-House of Esis in s6 Skozz Hole; hidden at si20 The Secret Pit of Esis since 3408 e293
+faiths: 3 (religions 1, cults 2, hidden 0, ended 0); realms with a faith at E 1; hidden in 0 settlements at E; faiths changed 0; uncovered 0
+  fa10 The Order of Iere, of g12 Iere: religion; founded 5691 e748 by f45 Tant at si37 The Temple of Iere in s67 Wildalodbury; religion of c7 The Duchy of Rudgor since 5759; cult in c1 The Realm of Lecier, c6 The Miaflie Court, c5 The Liemouvie Ring, c4 The Hold of Girinnam, c3 The Gnokkirk Horde; spread 5: c1 The Realm of Lecier 5701, c6 The Miaflie Court 5717, c5 The Liemouvie Ring 5731, c4 The Hold of Girinnam 5820 and 1 more; present
+  fa12 The Order of Teackhear, of g14 Teackhear: cult; founded 5869 e889 by f59 Stuledol at si43 The Temple of Teackhear in s78 Meam; cult in c7 The Duchy of Rudgor, c10 The Warrens of Beenkgnazz, c2 The Warrens of Skruz-Snugg; spread 2: c10 The Warrens of Beenkgnazz 5914, c2 The Warrens of Skruz-Snugg 5966; present
+  fa13 The Silver Ring of Twywae, of g10 Twywae: cult; founded 5909 e923 by f64 Viaskta at si44 The Moon-Glade of Twywae in s61 Glaeth Hollow; cult in c5 The Liemouvie Ring, c1 The Realm of Lecier, c6 The Miaflie Court, c7 The Duchy of Rudgor; spread 3: c1 The Realm of Lecier 5949, c6 The Miaflie Court 5979, c7 The Duchy of Rudgor 5997; present
 [guilds]
-guilds: 6 (by a figure of the chronicle 2, 0 of them exiles or outlaws; by a founder of record 4); chapters at E 65 in 11 realms; opened 70 (by link 36, by word 4, at the end 5, returned 0); driven out 0; houses moved 5
-  fa1 The Company of the Stone Tower, Company of arms: founded 3004 e149 by f9 Innres (a general) in s1 Vaenies of c1 The Realm of Lecier; house si17 The Mustering Yard of the Stone Tower in s4 Aethsor; chapters at E 7 in 5 realms: c7 The Duchy of Rudgor 3, c1 The Realm of Lecier 1, c4 The Hold of Girinnam 1, c5 The Liemouvie Ring 1 and 1 more; houses moved 3
-  fa6 The Reavers of the Cracked Shield, War band: founded 3877 e341 by f19 Grub (a founder of record) in s7 Gnix of c3 The Gnokkirk Horde; house si23 The Fighting Ring of the Cracked Shield in s7 Gnix; chapters at E 10 in 6 realms: c2 The Warrens of Skruz-Snugg 3, c3 The Gnokkirk Horde 3, c8 The Warband of Uuld'thu 1, c9 The Skradreeg Horde 1 and 2 more
-  fa7 The Coven of the Weeping Eye, Dark college: founded 4270 e406 by f23 Sleetch (a founder of record) in s7 Gnix of c3 The Gnokkirk Horde; house si26 The Den of the Weeping Eye in s7 Gnix; chapters at E 8 in 6 realms: c3 The Gnokkirk Horde 3, c2 The Warrens of Skruz-Snugg 1, c8 The Warband of Uuld'thu 1, c9 The Skradreeg Horde 1 and 2 more
-  fa8 The Endless Scroll College, College of mages: founded 4285 e410 by f24 Thrammdar (a caster of a tower) in s53 Molithouk Hold of c4 The Hold of Girinnam; house si43 The Endless Scroll Lyceum in s59 Karnthraid; chapters at E 7 in 5 realms: c7 The Duchy of Rudgor 3, c1 The Realm of Lecier 1, c4 The Hold of Girinnam 1, c5 The Liemouvie Ring 1 and 1 more; houses moved 2
-  fa9 The Loaded Dice of Skozz Hole, Thieves' guild, hidden: founded 4307 e424 by f25 Droskonk (a founder of record) in s6 Skozz Hole of c2 The Warrens of Skruz-Snugg; house si29 The Back Room of the Loaded Dice in s6 Skozz Hole; chapters at E 19 in 11 realms: c2 The Warrens of Skruz-Snugg 3, c3 The Gnokkirk Horde 3, c7 The Duchy of Rudgor 3, c9 The Skradreeg Horde 3 and 7 more
-  fa10 The Brethren of the Hidden Thorn, Assassins' guild, hidden: founded 4601 e516 by f30 Keenk (a founder of record) in s7 Gnix of c3 The Gnokkirk Horde; house si35 The Hidden Thorn Garden in s7 Gnix; chapters at E 14 in 11 realms: c3 The Gnokkirk Horde 3, c7 The Duchy of Rudgor 2, c1 The Realm of Lecier 1, c2 The Warrens of Skruz-Snugg 1 and 7 more
+guilds: 6 (by a figure of the chronicle 1, 0 of them exiles or outlaws; by a founder of record 5); chapters at E 79 in 11 realms; opened 85 (by link 33, by word 6, at the end 9, returned 0); driven out 0; houses moved 1
+  fa1 The Open Eye Conclave, College of mages: founded 2549 e88 by f6 Eleinn (a caster of a tower) in s1 Vaenies of c1 The Realm of Lecier; house si6 The Open Eye Schola in s1 Vaenies; chapters at E 8 in 5 realms: c7 The Duchy of Rudgor 3, c4 The Hold of Girinnam 2, c1 The Realm of Lecier 1, c5 The Liemouvie Ring 1 and 1 more
+  fa3 The Morning Star Company, Company of arms: founded 3577 e279 by f14 Thoglae (a founder of record) in s1 Vaenies of c1 The Realm of Lecier; house si14 The Morning Star Barracks in s1 Vaenies; chapters at E 9 in 5 realms: c7 The Duchy of Rudgor 3, c1 The Realm of Lecier 2, c4 The Hold of Girinnam 2, c5 The Liemouvie Ring 1 and 1 more
+  fa4 The Reavers of the Cracked Shield, War band: founded 3877 e287 by f15 Kuskonk (a founder of record) in s6 Skozz Hole of c2 The Warrens of Skruz-Snugg; house si15 The Fighting Ring of the Cracked Shield in s6 Skozz Hole; chapters at E 15 in 6 realms: c3 The Gnokkirk Horde 5, c2 The Warrens of Skruz-Snugg 3, c8 The Skrab Mob 3, c11 The Bink-Zark Mob 2 and 2 more
+  fa5 The Coven of the Weeping Eye, Dark college: founded 4270 e365 by f20 Slokbib (a founder of record) in s7 Gnix of c3 The Gnokkirk Horde; house si18 The Den of the Weeping Eye in s7 Gnix; chapters at E 8 in 6 realms: c3 The Gnokkirk Horde 3, c2 The Warrens of Skruz-Snugg 1, c8 The Skrab Mob 1, c9 The Warband of Kal 1 and 2 more
+  fa6 The Loaded Dice of Kundhourin, Thieves' guild, hidden: founded 4307 e382 by f22 Gurdkoun (a founder of record) in s55 Kundhourin of c4 The Hold of Girinnam; house si46 The Loaded Dice Cellar in s67 Wildalodbury; chapters at E 22 in 11 realms: c3 The Gnokkirk Horde 5, c7 The Duchy of Rudgor 4, c1 The Realm of Lecier 2, c2 The Warrens of Skruz-Snugg 2 and 7 more; houses moved 1
+  fa7 The Brethren of the Hidden Thorn, Assassins' guild, hidden: founded 4601 e419 by f23 Sleetch (a founder of record) in s6 Skozz Hole of c2 The Warrens of Skruz-Snugg; house si21 The Shuttered House of the Hidden Thorn in s6 Skozz Hole; chapters at E 17 in 11 realms: c3 The Gnokkirk Horde 4, c7 The Duchy of Rudgor 3, c4 The Hold of Girinnam 2, c1 The Realm of Lecier 1 and 7 more
 [orders]
-orders: 3 (by rulers 3, heroes 0, champions 0); at E serving 3, in exile 0, keeping watch 0, disbanded 0; seats lost 0; masters 0; chapters at E 0
-  fa2 The Grey Tower Sworn (border): founded 3021 e189 by f10 Skrag (a ruler) for c2 The Warrens of Skruz-Snugg; sworn to c2 The Warrens of Skruz-Snugg; seat si11 The Den of the Grey Tower in s6 Skozz Hole; serving c2 The Warrens of Skruz-Snugg; fought 1
-  fa4 The Sworn Band of the Golden Key (relic): founded 3407 e292 by f17 Grork (a ruler) for c2 The Warrens of Skruz-Snugg; sworn to ar3 Sleet-Snuzz; seat si19 The Den of the Golden Key in s8 Slinkbat Hole; serving c2 The Warrens of Skruz-Snugg; fought 1
-  fa11 The Sworn Band of the Silver Bastion (border): founded 5758 e820 by f44 Uum'mosh (a ruler) for c8 The Warband of Uuld'thu; sworn to c8 The Warband of Uuld'thu; seat si48 The Silver Bastion Stockade in s86 Shok Camp; serving c8 The Warband of Uuld'thu
+orders: 4 (by rulers 4, heroes 0, champions 0); at E serving 4, in exile 0, keeping watch 0, disbanded 0; seats lost 1; masters 0; chapters at E 0
+  fa2 The Wardens of the Shield Wall (border): founded 2557 e95 by f7 Glellse (a ruler) for c1 The Realm of Lecier; sworn to c1 The Realm of Lecier; seat si7 The Shield Wall Watch in s1 Vaenies; serving c1 The Realm of Lecier; fought 3
+  fa8 The Sworn Band of the Broken Lance (border): founded 5056 e483 by f31 Skrograt the Old (a ruler) for c3 The Gnokkirk Horde; sworn to c3 The Gnokkirk Horde; seat si25 The Broken Lance Redoubt in s35 Bab Pit; serving c3 The Gnokkirk Horde; fought 2
+  fa9 The Iron Gate Sworn (border): founded 5056 e484 by f32 Krub (a ruler) for c2 The Warrens of Skruz-Snugg; sworn to c2 The Warrens of Skruz-Snugg; seat si32 The Iron Gate Redoubt in s6 Skozz Hole; serving c2 The Warrens of Skruz-Snugg; fought 2
+  fa11 The Knights of Iere (holy): founded 5759 e809 by f52 Alantmid (a ruler) for c7 The Duchy of Rudgor; sworn to g12 Iere; seat si40 The Commandery of the Open Hand in s67 Wildalodbury; serving c7 The Duchy of Rudgor; fought 1
+[roads]
+roads: 13 (trade 13, opening 0, realm 0, pass 0); open at E 3; abandoned 10; passes improved 0; cuts 0; bridges 2
+sea: none
+  e135 2844 road s15 Kunk-Slitch Hole (c2) - s18 Grutch (c3): trade, 2 borders; abandoned 5050 e474 (lost); ends grew 4640/4467 to 2293/2617
+  e430 4801 road s55 Kundhourin (c4) - s61 Glaeth Hollow (c5): trade, 2 borders; abandoned 5974 e1059 (ruined); ends grew 5026/401 to 0/1277
+  e432 4876 road s55 Kundhourin (c4) - s62 Tisiask (c6): trade, 3 borders; abandoned 5148 e542 (ruined); ends grew 5026/467 to 6000/0
+  e568 5186 road s55 Kundhourin (c4) - s65 Favaewhae Glade (c6): trade, 3 borders; abandoned 5974 e1060 (ruined); ends grew 6000/1281 to 0/1229
+  e633 5336 road s61 Glaeth Hollow (c5) - s65 Favaewhae Glade (c6): trade, 4 borders; open; ends grew 1384/1431 to 1141/1390
+  e637 5386 road s67 Wildalodbury (c7) - s56 Ithoithirdell (c1): trade, 1 borders; open; ends grew 10142/2902 to 15518/3281
+  e647 5436 road s19 Snunkskink Hole (c2) - s71 Gnuskirk (c8): trade, 1 borders; abandoned 5728 e788 (lost); ends grew 2900/1933 to 3367/4608
+  e810 5760 road s84 Azosh Fort (c9) - s15 Kunk-Slitch Hole (c2): trade, 3 borders, 1 bridges; abandoned 5945 e971 (lost); ends grew 3487/1994 to 3728/1766
 [artifacts]
-artifacts: 9 (kept 4, borne 0, hoarded 1, lost 1, buried 1, enshrined 2); made by smiths 5 (for other realms 0), casters 1, gods 3; of deep iron 0; changed hands 1; evil 2, rulers corrupted 1, bearers corrupted 0, cast out 1, dark deeds 1
-  ar6 The Black Hammer of Zizzdrork, a hammer: made 4543 e507 by g2 Slatbeex for c3 The Gnokkirk Horde; cast out by f47 Snagg-Skox the Steadfast of c3 The Gnokkirk Horde into rg44 South Downs since 5898 e921; evil
-  ar8 The Hammer of Sturster, a hammer: made 5758 e822 by g6 Uul'duk for c7 The Duchy of Rudgor; kept by c7 The Duchy of Rudgor at s68 Stal since 5758 e822; evil, corrupted 1
-  ar4 Khoukna's Rune-Axe, an axe: made 4451 e459 by f27 Mindthrard of c4 The Hold of Girinnam at si16 The Delvings of Molithouk Hold for c4 The Hold of Girinnam; in the hoard of m11 The Swarm Beneath Thrurnmom since 4451 e460
-  ar1 Glosthi, a hammer: made 2494 e69 by f5 Thievaerae of c1 The Realm of Lecier for c1 The Realm of Lecier; buried with f9 Innres in rg34 The Ashes of Vaenies since 3459 e321
-  ar3 Sleet-Snuzz, an idol: made 3406 e291 by g1 Esis at si18 The Bone-House of Esis for c2 The Warrens of Skruz-Snugg; at si20 The Secret Pit of Esis since 3408 e293
-  ar7 Wynflie, an orb: made 5042 e556 by f32 Ialltee of c5 The Liemouvie Ring at si36 The Thorn-Tower of Ialltee for c5 The Liemouvie Ring; at si36 The Thorn-Tower of Ialltee since 5261 e664
-  ar2 The Silver Axe of Onntha, an axe: made 3343 e263 by f14 Thoglae of c1 The Realm of Lecier for c1 The Realm of Lecier; kept by c1 The Realm of Lecier at s4 Aethsor since 3343 e263
-  ar5 Kok, a hauberk: made 4468 e471 by f29 Skeedrazz of c2 The Warrens of Skruz-Snugg for c2 The Warrens of Skruz-Snugg; kept by c2 The Warrens of Skruz-Snugg at s6 Skozz Hole since 4468 e471
-  and 1 more
+artifacts: 7 (kept 3, borne 2, hoarded 1, lost 0, buried 0, enshrined 1); made by smiths 5 (for other realms 1), casters 0, gods 2; of deep iron 1; changed hands 2; evil 1, rulers corrupted 0, bearers corrupted 0, cast out 0, dark deeds 0
+  ar4 Ashil's Helm, a helm: made 5837 e865 by g6 Uul'duk for c7 The Duchy of Rudgor; borne by f82 Gudreack of c7 The Duchy of Rudgor since 5993 e1080; evil
+  ar7 The Axe of Braimdrad, an axe of deep iron: made 5973 e1056 by f80 Dounbur of c4 The Hold of Girinnam at si11 The Mines of Kundhourin for c4 The Hold of Girinnam; in the hoard of m13 Tarinkhou since 5973 e1057
+  ar5 Brean's Reliquary, a reliquary: made 5869 e890 by g14 Teackhear at si43 The Temple of Teackhear for c7 The Duchy of Rudgor; at si43 The Temple of Teackhear since 5869 e890
+  ar1 Glosthi, a spear: made 3000 e155 by f9 Innres of c1 The Realm of Lecier for c1 The Realm of Lecier; borne by f74 Meithor of c1 The Realm of Lecier since 5957 e1006
+  ar2 Goggsnuk, a hammer: made 5180 e561 by f37 Gnaslaz of c2 The Warrens of Skruz-Snugg for c2 The Warrens of Skruz-Snugg; kept by c2 The Warrens of Skruz-Snugg at s6 Skozz Hole since 5992 e1077
+  ar6 The Black Sword of Zizzdrork, a sword: made 5963 e1024 by f78 Skeeg of c10 The Warrens of Beenkgnazz for c10 The Warrens of Beenkgnazz; kept by c3 The Gnokkirk Horde at s7 Gnix since 5965 e1043
+  ar3 Tair, a sword: made 5707 e765 by f47 Ganthu of c4 The Hold of Girinnam at si11 The Mines of Kundhourin for c6 The Miaflie Court; kept by c6 The Miaflie Court at s65 Favaewhae Glade since 5707 e765
 ```
 
-The summary of this world is 709 lines: the ages, a chronicle of the 247 most notable of its 1,023 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
+The summary of this world is 714 lines: the ages, a chronicle of the 246 most notable of its 1,110 events with every war's declaration, deciding battle and ending, a block per civilization with its wars and adversaries, and the present day with its ruins, refuges, open wars and standing claims.
 
 ## About the hash and the maps
 
