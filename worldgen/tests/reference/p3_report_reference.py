@@ -3431,6 +3431,9 @@ def ddl_statements():
     import re
     block = re.split(r"## 1\. DDL at version \d+", text, maxsplit=1)[1].split("```", 2)[1]
     out = [s for s in block.splitlines() if s.startswith("CREATE TABLE")]
+    if STAMP_045 and not any(s.startswith("CREATE TABLE road ") for s in out):
+        # P6-03 (schema 22): schema.md gives the road table's DDL in its own block after the section's main one
+        out += [s for s in text.splitlines() if s.startswith("CREATE TABLE road (")][:1]
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9

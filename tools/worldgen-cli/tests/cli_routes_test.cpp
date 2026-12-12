@@ -111,14 +111,19 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);
-    // every v3 line unchanged: the full report is the history report plus the block (and the table list's `road` line)
+    // every v3 line unchanged: the full report is the history report plus the block; before it only the meta lines of
+    // the stage differ (`stages`, the two keys of L-N2 and L-N5, the table list's `meta` and `road` counts)
     std::set<std::string> lh;
     for (const std::string& l : lines_of(rh)) lh.insert(l);
     std::size_t extra = 0;
     for (const std::string& l : lines_of(rf.substr(0, at + 1))) {
-        if (lh.count(l) == 0U) ++extra;
+        if (lh.count(l) != 0U) continue;
+        ++extra;
+        const bool known = starts_with(l, "routes.lake_bridge_cells = ") || starts_with(l, "routes.trails_untraced = ") ||
+                           starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "road = ");
+        CHECK_MESSAGE(known, "a line before [routes] that the --until history report lacks: " << l);
     }
-    CHECK_MESSAGE(extra <= 4U, "lines before [routes] that the --until history report lacks: " << extra);
+    CHECK_MESSAGE(extra <= 5U, "lines before [routes] that the --until history report lacks: " << extra);
     for (const std::string& k : p603_f::routes_keys()) CHECK_MESSAGE(rf.find("\n" + k + " = ", at) != std::string::npos, k);
     // 21 invariant 9: every table but road and meta, and every layer, as --until history
     CHECK(detail_of(sb, hist) == detail_of(sb, full));
