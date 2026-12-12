@@ -1,0 +1,21 @@
+# P6-03 11: the interim values of derive.routes (the spec's table).
+# Written by worldgen/tests/reference/p6_03_routes_reference.py (never from C++ output).
+[derive.routes]
+grade_ref_permille = 100
+grade_cap_permille = 2000
+grade_max_permille = 280
+shore_permille = 1500
+ford_cost = 4000
+bridge_cost = 12000
+wander_cells = 8
+wander_permille = 300
+shared_permille = 650
+steep_factor = 8
+cut_radius = 6
+end_radius = 2
+tier3_margin = 64
+sea_shore_permille = 500
+trail_max_cells = 160
+trails_max = 3
+trail_margin = 32
+max_settled = 4194304
