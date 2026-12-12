@@ -85,6 +85,10 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.trail_margin = r.get_int("trail_margin");
     t.max_settled = r.get_int("max_settled");
     t.lake_bridge_cells = r.get_int("lake_bridge_cells");
+    t.smooth_cells = r.get_int("smooth_cells");
+    t.smooth_pull_cells = r.get_int("smooth_pull_cells");
+    t.smooth_pull_permille = r.get_int("smooth_pull_permille");
+    t.smooth_offset_permille = r.get_int("smooth_offset_permille");
     return t;
 }
 

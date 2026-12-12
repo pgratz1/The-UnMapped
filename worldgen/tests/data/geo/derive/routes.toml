@@ -21,3 +21,13 @@ trails_max = 3
 trail_margin = 32
 max_settled = 4194304
 lake_bridge_cells = 8
+# Lead ruling L-N6: smoothing between the search and the stored row (roads
+# and trails). smooth_cells is the spacing of the side points (0 = off: the
+# traced chains are stored as found); a straight pull may span at most
+# smooth_pull_cells and cost at most smooth_pull_permille more than the
+# traced cells; side points move to either side by half to all of
+# smooth_offset_permille of the spacing.
+smooth_cells = 0
+smooth_pull_cells = 256
+smooth_pull_permille = 50
+smooth_offset_permille = 250

@@ -4,7 +4,9 @@
 // overloads that take them, so that a world's few hundred traces do not each
 // allocate and clear n * n cells (only the cells a search touched are reset).
 
+#include <cstddef>
 #include <cstdint>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -23,6 +25,22 @@ struct SearchScratch {
     // Restores every touched cell to unreached and empties the heap.
     void reset();
 };
+
+// L-N6: per-cell buffers of smooth_land, reset by the cells it touched.
+struct SmoothScratch {
+    std::vector<std::int32_t> orig;  // position in the traced chain, -1 off it
+    std::vector<std::uint8_t> occ;   // 1 while the cell is on the chain being built
+    std::vector<std::int32_t> pos;   // position in the piece being rasterised, -1 off it
+    std::vector<std::int32_t> touched;
+    std::vector<std::int32_t> pos_touched;
+    void prepare(std::size_t cells);
+    void reset();
+};
+
+[[nodiscard]] std::vector<std::int32_t> smooth_land(const CostGrid& grid, const LandRule& rule,
+                                                    std::span<const std::int32_t> cells, const SharedCells& shared,
+                                                    const RoutesTuning& t, std::uint64_t key, SmoothScratch* scratch,
+                                                    SmoothStats* stats);
 
 [[nodiscard]] TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t from, std::int32_t to,
                                      const SharedCells& shared, const RoutesTuning& t, SearchScratch* scratch);

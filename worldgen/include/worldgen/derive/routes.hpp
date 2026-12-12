@@ -61,8 +61,8 @@ struct RoutesTuning {
     std::int64_t shore_permille = 1500;
     std::int64_t ford_cost = 4000;
     std::int64_t bridge_cost = 12000;
-    std::int64_t wander_cells = 8;
-    std::int64_t wander_permille = 300;
+    std::int64_t wander_cells = 16;
+    std::int64_t wander_permille = 900;
     std::int64_t shared_permille = 650;
     std::int64_t steep_factor = 8;
     std::int64_t cut_radius = 6;
@@ -76,6 +76,14 @@ struct RoutesTuning {
     // L-N5: the longest straight run of lake cells a road between two land
     // bodies may bridge; 0 = off.
     std::int64_t lake_bridge_cells = 8;
+    // L-N6 smoothing (impl notes, "Smoothing (L-N6)"): the spacing of the
+    // side points in cells (0 = off: the traced chains are stored as found),
+    // the longest straight pull in cells, the extra cost a pull may add in
+    // per mille, and the largest side offset in per mille of the spacing.
+    std::int64_t smooth_cells = 24;
+    std::int64_t smooth_pull_cells = 256;
+    std::int64_t smooth_pull_permille = 50;
+    std::int64_t smooth_offset_permille = 250;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -188,6 +196,28 @@ struct TraceResult {
 // the one cell.
 [[nodiscard]] TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to,
                                     const SharedCells& shared, const RoutesTuning& t);
+
+// --- L-N6 smoothing ---------------------------------------------------------------
+
+// Counts of smooth_land (not stored).
+struct SmoothStats {
+    std::int64_t rows_changed = 0;     // chains whose cells changed
+    std::int64_t spans = 0;            // free spans of two or more steps
+    std::int64_t chunks = 0;           // pieces between key positions
+    std::int64_t chunks_full = 0;      // smoothed with the full offset (either side)
+    std::int64_t chunks_half = 0;      // with half the offset (either side)
+    std::int64_t chunks_flat = 0;      // with no offset
+    std::int64_t chunks_reverted = 0;  // kept their traced cells
+};
+
+// L-N6: the chain `cells` found by trace_land under `rule` (the tier that
+// found it, before tier 4 is stored as 3) smoothed between its fixed cells;
+// key = stream_key(seed, "derive.routes.wander"). The chain as given when
+// t.smooth_cells is 0 or it has fewer than three cells.
+[[nodiscard]] std::vector<std::int32_t> smooth_land(const CostGrid& grid, const LandRule& rule,
+                                                    std::span<const std::int32_t> cells, const SharedCells& shared,
+                                                    const RoutesTuning& t, std::uint64_t key,
+                                                    SmoothStats* stats = nullptr);
 
 // --- 8.1 trail pairs -----------------------------------------------------------------
 

@@ -46,6 +46,7 @@ struct RoutesStats {
     std::int64_t roads_whole_map = 0;        // of by_tier[3]: found only at tier 4 (whole map)
     std::int64_t roads_lake_bridged = 0;     // L-N5: road rows with at least one lake bridge cell
     std::int64_t lake_bridge_cells = 0;      // L-N5: lake cells over all road rows
+    derive::SmoothStats smooth;              // L-N6: smoothing of roads and trails
 };
 
 // Sections 6 to 10: the rows of table road in id order. FatalError on a

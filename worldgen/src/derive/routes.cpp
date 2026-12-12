@@ -119,9 +119,8 @@ std::vector<std::int32_t> pass_cells(const db::PassRow& p) {
 class Tracer {
 public:
     Tracer(const RoutesWorld& w, const RoutesTuning& t)
-        : w_(w), t_(t),
-          grid_(derive::build_cost_grid(w.n, w.elevation, w.water, w.river, w.walk_area, w.region,
-                                        stream_key(w.seed, streams::derive_routes_wander), t)) {
+        : w_(w), t_(t), wander_key_(stream_key(w.seed, streams::derive_routes_wander)),
+          grid_(derive::build_cost_grid(w.n, w.elevation, w.water, w.river, w.walk_area, w.region, wander_key_, t)) {
         shared_.assign(static_cast<std::size_t>(w.n) * static_cast<std::size_t>(w.n), 0U);
         std::int64_t max_region = 0;
         for (const db::RegionRow& r : w.regions) {
@@ -132,6 +131,7 @@ public:
     }
 
     [[nodiscard]] std::int64_t whole_map_roads() const noexcept { return whole_map_; }
+    [[nodiscard]] const derive::SmoothStats& smooth_stats() const noexcept { return smooth_; }
 
     [[nodiscard]] std::int32_t cell(std::int64_t x, std::int64_t y) const {
         if (x < 0 || y < 0 || x >= w_.n || y >= w_.n) {
@@ -221,6 +221,8 @@ public:
             }
             TraceResult r = derive::trace_land(grid_, rule, a, b, shared, t_, &scratch_);
             if (r.tier != 0) {
+                // L-N6: smoothed before the row is marked as shared ground.
+                r.cells = derive::smooth_land(grid_, rule, r.cells, shared, t_, wander_key_, &smooth_scratch_, &smooth_);
                 if (r.tier == 4) {
                     r.tier = 3;  // stored as trace 3, the open tier (10 keeps 0 to 3)
                     ++whole_map_;
@@ -250,7 +252,11 @@ public:
         rule.x1 = static_cast<std::int32_t>(std::min<std::int64_t>(w_.n - 1, std::max(ax, bx) + t_.trail_margin));
         rule.y1 = static_cast<std::int32_t>(std::min<std::int64_t>(w_.n - 1, std::max(ay, by) + t_.trail_margin));
         const derive::SharedCells shared{&shared_, static_cast<std::uint8_t>(derive::SHARED_ROAD | derive::SHARED_TRAIL)};
-        return derive::trace_land(grid_, rule, a, b, shared, t_, &scratch_);
+        TraceResult r = derive::trace_land(grid_, rule, a, b, shared, t_, &scratch_);
+        if (r.tier != 0) {
+            r.cells = derive::smooth_land(grid_, rule, r.cells, shared, t_, wander_key_, &smooth_scratch_, &smooth_);
+        }
+        return r;
     }
 
     TraceResult sea(std::int32_t a, std::int32_t b) {
@@ -352,10 +358,13 @@ private:
 
     const RoutesWorld& w_;
     const RoutesTuning& t_;
+    std::uint64_t wander_key_;
     derive::CostGrid grid_;
     std::vector<std::uint8_t> shared_;
     std::size_t region_slots_ = 1;
     derive::SearchScratch scratch_;
+    derive::SmoothScratch smooth_scratch_;
+    derive::SmoothStats smooth_;
     std::vector<std::uint32_t> land_body_;  // by cell: land body from 1, 0 on lake or sea
     std::int64_t whole_map_ = 0;             // roads found only at tier 4
 };
@@ -513,6 +522,7 @@ std::vector<db::RoadTableRow> derive_routes(const RoutesWorld& w, const RoutesTu
         ++st.trails;
         rows.push_back(std::move(row));
     }
+    st.smooth = tracer.smooth_stats();
     return rows;
 }
 

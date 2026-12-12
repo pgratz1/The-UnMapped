@@ -131,6 +131,7 @@ add_library(worldgen STATIC
     # P6-03: the road network (stage routes), its reader, report and drawing.
     src/derive/routes.cpp
     src/derive/routes_trace.cpp
+    src/derive/routes_smooth.cpp
     src/derive/routes_trails.cpp
     src/derive/routes_points.cpp
     src/derive/route_checks.cpp

@@ -191,3 +191,96 @@ For a road or pass road (6.1) from town cell a to town cell b, with the land bod
 | lint | 0 findings |
 
 World files of seeds 0 to 39 differ from the build before only in `meta` (the content hash of the data root and the new key `routes.lake_bridge_cells`). Picture: `~/.cache/the-unmapped/out/p6-03/eng-r4/seed57-bridge.png` (territory with markers at scale 4, cells (725,550) to (805,625)); both bridges of town 82 are old roads at the present and draw as continuous lines over the lake. The golden file's world cases already failed before this change (L-N1, integration notes); the hand grids' "tier 0 on a lake-split landmass" case through the test API now gets `lake_bridge_cells` 8 from `RoutesTuning{}` and may bridge, which is the test writer's to amend, with `p6_03_checks.hpp`'s and the Python reference's field lists (new field) and grade default.
+
+## Smoothing (L-N6)
+
+Generator engineer, 2026-12-12, from lead ruling L-N6 (Paul: roads "a little more organic than straight lines"). Generator stays 0.45.0, schema 22. Code: `worldgen/src/derive/routes_smooth.cpp` (`derive::smooth_land`, public in `worldgen/derive/routes.hpp`; scratch `SmoothScratch` in `routes_internal.hpp`), called from `Tracer::road` and `Tracer::trail` in `routes.cpp`. Sea routes are not smoothed.
+
+### Tuning (`derive.routes`, appended after `lake_bridge_cells`)
+
+| Field | Type | Shipped | Test roots `geo`, `geo-small`, `routes` | Meaning |
+| --- | --- | --- | --- | --- |
+| `smooth_cells` | int(0, 64) | 24 | **0** | N, spacing of the side points in cells; **0 = off**: every chain is stored exactly as the search found it |
+| `smooth_pull_cells` | int(0, 1024) | 256 | 256 | P, the longest straight pull in traced positions |
+| `smooth_pull_permille` | int(0, 1000) | 50 | 50 | the extra cost a straight pull may add |
+| `smooth_offset_permille` | int(0, 500) | 250 | 250 | A, the largest side offset in per mille of N |
+
+The test roots are switched off so that the existing fixture goldens stay valid (the test writer adds an "on" root). `RoutesTuning{}` equals the shipped file again (it also had `wander_cells` 8 and `wander_permille` 300 against the shipped 16 and 900; now 16 and 900). No data check beyond the bounds. No meta key: no reader needs the values (every check of 15 holds for a smoothed chain).
+
+### Where it runs (rule 0)
+
+For a road (6.3, every tier including 4) the chain that `trace_land` returns at the first tier that finds one is smoothed with the `LandRule` of that tier (before tier 4 is stored as 3), the same `SharedCells` the search used, and K_w = `stream_key(seed, "derive.routes.wander")`; the smoothed chain is the row's `cells` and `points` and is what `mark` adds to the shared cells, so later roads and trails share the smoothed cells (9). For a trail (8.2) the same with the trail's rule. Tier 0 rows and sea routes are untouched. `trace` is the tier the search found (smoothing never changes it). If N = 0 or the chain has fewer than 3 cells the chain is returned unchanged.
+
+Notation: c[0..m-1] the traced chain; orig(x) = the position of cell x in c, or -1; idx, cell_ok (land, inside the rule's box if boxed, idx >= 0 unless tier >= 3), special(v) (works or end cell) as in the search; water, beach (land with an ocean 8-neighbour), shared(v) = `SharedCells::at(v)`. Cell (x, y) as a point is (256 x, 256 y) (fixed point FP = 256). floor_div is floor division; `octile5(dx, dy)` = 5 max(|dx|,|dy|) + 2 min(|dx|,|dy|). Chebyshev distance cheb.
+
+### Rule 1: fixed positions
+
+Position i is fixed when any holds: i = 0 or i = m - 1; water(c[i]) != 0, or water(c[i-1]) != 0, or water(c[i+1]) != 0 (river fords and bridges, lake-bridge runs, and the cell either side); c[i] is a works cell (`rule.works`: pass path cells and cut cells); shared(c[i]) (a cell of an earlier eligible row: shared stretches and junctions stay cell for cell). End cells (`rule.ends`) are not fixed.
+
+### Rule 2: spans
+
+Walk b = 1..m-1; at each fixed b with previous fixed a (a = 0 at the start): if b - a >= 2 the span (a, b) is smoothed (rules 3 to 7) and appends its cells after c[a] up to and including c[b]; else c[b] is appended. Spans run in ascending order. The occupancy set occ starts as every cell of c.
+
+### Rule 6: validity of a piece (used by rules 3 and 7)
+
+A piece is a cell sequence q[0..L] that replaces traced positions i..j (q[0] = c[i], q[L] = c[j], i < j, each step an 8-neighbour step). It is valid when, for every p = 1..L:
+- cell_ok(q[p]);
+- if p < L: let o = orig(q[p]); refuse when occ holds q[p] and not (i < o < j); refuse when o = -1 and (water(q[p]) != 0 or beach(q[p]) or shared(q[p])) (no new ford, lake, beach or shared cell);
+- the step u = q[p-1] -> v = q[p]: refused by the corner rule (diagonal and both corner cells (ux+dx, uy), (ux, uy+dy) have water != 0); at tiers 1 and 2 refused unless idx(v) is idx(u) or idx(u) + 1; then accepted when orig(u) >= 0 and orig(v) = orig(u) + 1 (a traced step); otherwise accepted only when special(v) or g_raw(u, v) <= `grade_max_permille` (at every tier: walk_area is not read; a new step is never steep).
+
+### Rule 3: key positions of a span (a, b)
+
+W[k] = the sum of w(c[t-1], c[t]) for t = a+1..k (W[a] = 0), w the search's weight at the row's tier: tier 1 `step_cost(u, v, shared(v), false)`; tiers 2 to 4 `step_cost(u, v, shared(v), !sound)` with sound = special(v) or (walk(v) > 0 and g_raw <= `grade_max_permille`), times `steep_factor` at tier 4 when idx(v) < 0.
+
+line(x, y) for cells x != y: D = cheb(x, y), dx, dy the offsets; for k = 0..D the cell (x.x + floor_div(2 k dx + D, 2 D), x.y + floor_div(2 k dy + D, 2 D)); D + 1 cells.
+
+keys = [a]; i = a; while i < b: candidates in this order: b if b - i <= P; then i + k N for k = floor(P / N) down to 1, each only if i + k N < b. The first candidate j whose line(c[i], c[j]) is valid (rule 6 with i, j) and whose cost (sum of w over its steps) satisfies cost * 1000 <= (W[j] - W[i]) * (1000 + `smooth_pull_permille`) is the next key; if none passes, the next key is min(b, i + N). Append it and continue from it.
+
+### Rule 4: control polygon for a factor f in {2, -2, 1, -1, 0}
+
+amax = N * 256 * A div 1000 (integer division, all positive); lo = amax div 2. For each consecutive key pair (K, K') (cells (px, py), (qx, qy), dx = qx - px, dy = qy - py in cells): append the key point (256 px, 256 py); parts = max(1, (octile5(dx, dy) + (5 N) div 2) div (5 N)); len = max(1, isqrt(dx^2 + dy^2)) (`isqrt_u64`, floor); for r = 1..parts-1:
+- bx = 256 px + floor_div(r * 256 dx, parts), by likewise;
+- the anchor cell (X, Y) = (floor_div(bx + 128, 256), floor_div(by + 128, 256));
+- o = lo + pick(draw(K_w, 1, X, Y, 0), amax - lo + 1); if pick(draw(K_w, 1, X, Y, 1), 2) = 1 then o = -o (`history::draw` and `history::pick`; w0 = 1 keeps these draws apart from the wander lattice's w0 = 0);
+- o = floor_div(o * f, 2);
+- the point (clamp(bx + floor_div(-dy * o, len), 0, 256 (n-1)), clamp(by + floor_div(dx * o, len), 0, 256 (n-1))).
+After the last pair append the last key point. key_at[k] = the polygon index of key k.
+
+### Rule 5: the curve of polygon pieces j0..j1 (from key_at[k] to key_at[k+1])
+
+For each piece j (V_j -> V_{j+1}): chord(j) = max(1, octile5 of V_{j+1} - V_j in fixed point). Tangents (fixed point): m0 = V_{j+1} - V_j if j = 0, else floor_div((V_{j+1} - V_{j-1}) * chord(j), chord(j-1) + chord(j)) per coordinate; m1 = V_{j+1} - V_j if j + 1 is the polygon's last index, else floor_div((V_{j+2} - V_j) * chord(j), chord(j) + chord(j+1)). S = 4 (max(|dX|, |dY|) div 256 + 1) with dX, dY = V_{j+1} - V_j (integer division of a non-negative value). For s = 0..S (s = 1..S for every piece after the first of the run): h00 = 2s^3 - 3s^2 S + S^3, h10 = s^3 - 2s^2 S + s S^2, h01 = -2s^3 + 3s^2 S, h11 = s^3 - s^2 S; per coordinate num = h00 V_j + h10 m0 + h01 V_{j+1} + h11 m1, cell = clamp(floor_div(num + 128 S^3, 256 S^3), 0, n - 1); push the cell (x, y).
+
+push(c): if the list is not empty and cheb(last, c) > 1, first push_one each interior cell of line(last, c) in order; then push_one(c). push_one(c): if c equals the last cell, nothing; else if c is already in the list at position p, truncate the list to positions 0..p (loop removal); else, while the list has at least 2 cells and cheb(second-to-last, c) <= 1, remove the last cell (corner thinning); append c.
+
+### Rule 7: pieces between keys
+
+For k = 0..(keys - 2), i = keys[k], j = keys[k+1]: for f = 2, -2, 1, -1, 0 in that order, build the polygon of f (rule 4, over the whole key list of this call) and the curve of its pieces key_at[k]..key_at[k+1] (rule 5); the first curve that starts at c[i], ends at c[j] and is valid (rule 6 with i, j) is accepted: occ drops c[i+1..j-1] and gains the curve's cells, and the curve's cells after c[i] are appended. If none is accepted: at the top level (the keys of rule 3) and when j - i > N, the piece is split with the keys i, i+N, i+2N, ... (< j), j and rule 7 runs on that key list (not split further); otherwise c[i+1..j] are appended unchanged (reverted).
+
+### What it guarantees
+
+Every stored chain still meets W2 (simple: occ and loop removal), W7 (land, corner rule; lake bridges are fixed), W8 (region order at tiers 1 and 2 by rule 6), 21.3 and 21.4 (no new steep step; a tier-3 chain keeps its box). Invariant 7 (optimality) no longer holds as written: the reference replays the search and then this rule. Invariants 5 and 6 are unchanged (the tier and the trail pairs come from the search).
+
+### Measurements (seeds 42, 13, 7 at 1024, `linux-gcc-release`; before = smoothing off)
+
+| Item | Seed 42 | Seed 13 | Seed 7 |
+| --- | --- | --- | --- |
+| rows (all kinds) / rows whose stored cells differ from smoothing off | 204 / 190 | 160 / 142 | 134 / 117 |
+| chains changed by their own smoothing (the rest move because shared ground moved) | 146 | 113 | 98 |
+| pieces: smoothed with offset / half / none / reverted | 422 / 0 / 1 / 138 | 298 / 1 / 0 / 100 | 371 / 1 / 2 / 136 |
+| road detour p50 / p90 per mille, off -> on | 1335/1837 -> 1280/1832 | 1100/1548 -> 1127/1469 | 1544/1726 -> 1299/1587 |
+| road cells shared, per mille, off -> on | 518 -> 506 | 298 -> 290 | 438 -> 419 |
+| cells on water outside the L-N5 lake bridges | 0 (`report`, which runs W1 to W8, passes) | 0 | 0 |
+| processor time of `generate`, off -> on | 27.10 -> 27.17 s | 27.41 -> 27.41 s | 26.94 -> 26.96 s |
+
+The stage's whole time is about 0.7 s a 1024 world (seed 42: `--until history` 26.41 s against 27.17 s); smoothing adds under 0.1 s. Most reverted pieces are short pieces near towns and fords (a failing piece longer than N is split first); the first failing rule of a full-offset attempt, seed 42: grade 55, new river cell 36, region or box 26, beach 24, shared 19, occupied 2, region order 1.
+
+**Switch off.** Seeds 0 to 9 at 1024, the build before this change (7c37650c, its shipped data) against this build with `smooth_cells = 0`: every `road` row identical (136 to 216 rows a world) and every `hash --detail` line but `file` and `table meta` identical. `--threads 1` against the default (seed 42 at 512, smoothing on): identical files. Lint: 0 findings.
+
+**Pictures** (`docs/reviews/images/p6-03/smooth-off-s42-{flat,hill,coast}.png` before, `smooth-s42-{flat,hill,coast}.png` after; territory with markers, 128 cells at 4x). The ruler runs and hard 45-degree kinks are gone from the long roads of all three crops: the flat crop's north-south road and its trails bend gently, the hill crop's long diagonal winds in soft bends of a few hundred metres, the coast road curves with the shore and still keeps inland of the beach. Still visible: (1) a kink where a road meets a fixed cell (a junction with an earlier road, a ford, a pass) since the curve's tangent is not carried across fixed cells; (2) short straight stretches where a piece reverted (often beside a river it may not cross elsewhere) or where the road runs along a region border it may not leave at tiers 1 and 2; (3) a single-cell stair step now and then where the rasteriser's thinning leaves an orthogonal step between diagonals; (4) roads that share an earlier road keep that road's cells exactly, so a shared trunk is as smooth as its first road and no smoother. Parameter rounds: 16/150 (too small an offset, still ruled), 24/250 and 32/200 with uniform offsets (straight pulls showed, offsets too often near zero), then offsets of half to all of A with a keyed side, and the opposite side tried second (chosen: 24/250).
+
+### For the spec writer, the test writer and the auditor
+
+- Spec 21 invariant 7 (optimality) must read "the chain of 5 under its tier's rule, then smoothed by L-N6"; the Python reference's replay must add rules 1 to 7. The existing `worldgen-tests-routes`, `-routes-golden`, `-routes-property-a` and `-b` fail on worlds generated with the shipped tuning for exactly this reason (the replay of the unsmoothed search differs from the stored row; fixture roots have smoothing off and their cases pass). Not edited (no golden or reference edits).
+- Spec 12 says stream 162 has one draw; L-N6 adds `draw(K_w, 1, X, Y, k)` for k = 0, 1 on the same key (no new stream; w0 = 1 separates it from the lattice).
+- Spec 11 gains four fields; the fixture roots carry them with `smooth_cells = 0`.
+- Auditor: the Hermite sums are checked products (the largest term is about 2^47 at n = 1024); every division is `floor_div`; `pick` turns draws into indices; the per-cell scratch is reset from touched lists, and the result depends on nothing but the chain, the grid, the rule, the shared mask and the key.
