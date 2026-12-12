@@ -1,0 +1,213 @@
+#pragma once
+
+// Stage P6-03 the road network (spec docs/specs/p6-03-road-network.md): the
+// pure functions of 13.3, the tuning of 11 and the helper types they share.
+// Everything here is integer arithmetic; every product of two variable
+// terms goes through checked_mul and every path sum through checked_add.
+// Nothing here reads a clock, a thread count or an unordered container.
+
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "worldgen/data/content.hpp"
+#include "worldgen/db/result.hpp"
+#include "worldgen/db/writer.hpp"
+
+namespace worldgen::history {
+struct LoadedHistory;
+}
+
+namespace worldgen::derive {
+
+// 2: a road cell with water 1 is a bridge when its river class is at least
+// this, else a ford. A constant, not tuning, so that a reader can classify
+// crossings without the tuning.
+inline constexpr std::int64_t BRIDGE_CLASS = 3;
+
+// The meta key the stage writes with the count of 8.1's candidate pairs
+// whose trace failed; report v4 reads trails_untraced from it (lead ruling
+// L-N2), never from the tuning present when report runs.
+inline constexpr std::string_view META_TRAILS_UNTRACED = "routes.trails_untraced";
+
+// The row kinds of 10 and their width classes.
+inline constexpr std::int64_t ROAD_KIND_ROAD = 1;
+inline constexpr std::int64_t ROAD_KIND_PASS_ROAD = 2;
+inline constexpr std::int64_t ROAD_KIND_TRAIL = 3;
+inline constexpr std::int64_t ROAD_KIND_SEA_ROUTE = 4;
+[[nodiscard]] constexpr std::int64_t road_width_of(std::int64_t kind) noexcept {
+    return kind == ROAD_KIND_ROAD || kind == ROAD_KIND_PASS_ROAD ? 2 : (kind == ROAD_KIND_TRAIL ? 1 : 0);
+}
+
+// The motive of a 142 that makes a pass road (6.1).
+inline constexpr std::int64_t PASS_ROAD_MOTIVE = 4;
+
+// Definition derive.routes (11), field for field; the defaults are the
+// interim values of the spec (equal to the shipped file).
+struct RoutesTuning {
+    std::int64_t grade_ref_permille = 100;
+    std::int64_t grade_cap_permille = 2000;
+    std::int64_t grade_max_permille = 280;
+    std::int64_t shore_permille = 1500;
+    std::int64_t ford_cost = 4000;
+    std::int64_t bridge_cost = 12000;
+    std::int64_t wander_cells = 8;
+    std::int64_t wander_permille = 300;
+    std::int64_t shared_permille = 650;
+    std::int64_t steep_factor = 8;
+    std::int64_t cut_radius = 6;
+    std::int64_t end_radius = 2;
+    std::int64_t tier3_margin = 64;
+    std::int64_t sea_shore_permille = 500;
+    std::int64_t trail_max_cells = 160;
+    std::int64_t trails_max = 3;
+    std::int64_t trail_margin = 32;
+    std::int64_t max_settled = 4194304;
+    friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
+};
+
+// The definition derive.routes of the content; FatalError "routes: tuning:
+// the content has no definition derive.routes" when absent.
+[[nodiscard]] RoutesTuning routes_tuning_from(const data::ContentSet& content);
+
+// --- 13.2 points ---------------------------------------------------------------
+
+// The chain code of cells (indices y * n_map + x, each step to an
+// 8-neighbour). FatalError when a step is not to an 8-neighbour or a cell is
+// outside the map.
+[[nodiscard]] std::vector<std::uint8_t> encode_points(std::span<const std::int32_t> cells, std::int32_t n_map);
+// The cells of a chain code; corrupt_layer ("bad points: <why>") on a
+// non-minimal varint, a cell or step outside the map, a non-zero padding
+// nibble or trailing bytes.
+[[nodiscard]] db::Result<std::vector<std::int32_t>> decode_points(std::span<const std::uint8_t> blob,
+                                                                  std::int32_t n_map);
+
+// --- 2, 4 the cost grid ---------------------------------------------------------
+
+// The layers of 2 as integers, cell index i = y * n + x, and the per-cell
+// flags and wander the search reads.
+struct CostGrid {
+    std::int32_t n = 0;
+    std::vector<std::int64_t> h;      // height_mm(elevation)
+    std::vector<std::uint8_t> water;  // 0 dry, 1 river, 2 lake, 3 ocean
+    std::vector<std::uint8_t> river;  // class 0 to 15
+    std::vector<std::uint16_t> walk;  // walk_area
+    std::vector<std::uint16_t> region;
+    std::vector<std::uint8_t> beach;      // land with an ocean 8-neighbour
+    std::vector<std::uint8_t> sea_coast;  // ocean with a non-ocean 8-neighbour
+    std::vector<std::int64_t> wander;     // 4.1 wander(i)
+
+    [[nodiscard]] bool land(std::int32_t i) const noexcept {
+        return water[static_cast<std::size_t>(i)] <= 1U;
+    }
+};
+
+// 4.1: n(x, y) * wander_permille div 1000 with K_w = key; lattice draws
+// draw(key, 0, X, Y, 0) mod 1001.
+[[nodiscard]] std::int64_t wander_at(std::uint64_t key, std::int32_t x, std::int32_t y, const RoutesTuning& t);
+
+// Builds the grid from the layers (each n * n cells; FatalError on a size
+// mismatch) and the wander key stream_key(seed, "derive.routes.wander").
+[[nodiscard]] CostGrid build_cost_grid(std::int32_t n, std::span<const std::int64_t> elevation,
+                                       std::span<const std::int64_t> water, std::span<const std::int64_t> river,
+                                       std::span<const std::int64_t> walk_area, std::span<const std::int64_t> region,
+                                       std::uint64_t wander_key, const RoutesTuning& t);
+
+// 4.2: the weight of the step u -> v of a land trace (roads and trails).
+// shared: v is a shared cell (9); steep: the step is steep and the tier
+// allows it (6.3, tiers 2 and 3).
+[[nodiscard]] std::int64_t step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, bool shared, bool steep,
+                                     const RoutesTuning& t);
+// 4.2: the weight of the step u -> v of a sea trace.
+[[nodiscard]] std::int64_t sea_step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, bool shared,
+                                         const RoutesTuning& t);
+// 4.2: the grade of u -> v in per mille, before the cap.
+[[nodiscard]] std::int64_t step_grade(const CostGrid& grid, std::int32_t u, std::int32_t v);
+
+// --- 5 to 8 the search ------------------------------------------------------------
+
+// The shared cells of 9: a mask per cell (bit 1 a cell of a road or pass
+// road, bit 2 a trail, bit 4 a sea route) and the bits that count for the
+// trace at hand.
+inline constexpr std::uint8_t SHARED_ROAD = 1;
+inline constexpr std::uint8_t SHARED_TRAIL = 2;
+inline constexpr std::uint8_t SHARED_SEA = 4;
+struct SharedCells {
+    const std::vector<std::uint8_t>* mask = nullptr;  // nullptr: no shared cell
+    std::uint8_t bits = 0;
+    [[nodiscard]] bool at(std::int32_t i) const noexcept {
+        return mask != nullptr && ((*mask)[static_cast<std::size_t>(i)] & bits) != 0;
+    }
+};
+
+// The move rule of a land trace (6.2, 6.3, 8.2).
+struct LandRule {
+    int tier = 1;  // 1 strict, 2 relaxed, 3 open
+    // Tiers 1 and 2: the position of each region in the path P, indexed by
+    // region id; -1 when the region is not in P.
+    std::vector<std::int32_t> idx;
+    // Tier 3 and trails: the box the cells must lie in, inclusive.
+    bool boxed = false;
+    std::int32_t x0 = 0, y0 = 0, x1 = 0, y1 = 0;
+    // Works and end cells (6.2), ascending cell index, no repeats.
+    std::vector<std::int32_t> works;
+    std::vector<std::int32_t> ends;
+
+    [[nodiscard]] bool special(std::int32_t v) const;
+};
+
+struct TraceResult {
+    int tier = 0;                     // 0 when no path was found
+    std::vector<std::int32_t> cells;  // source to target
+    std::int64_t cost = 0;
+};
+
+// 5 with the land move rule; the result's tier is rule.tier, or 0 on failure.
+[[nodiscard]] TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t from, std::int32_t to,
+                                     const SharedCells& shared, const RoutesTuning& t);
+// 5 with the sea move rule of 7; tier 1, or 0 on failure. Equal quays give
+// the one cell.
+[[nodiscard]] TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to,
+                                    const SharedCells& shared, const RoutesTuning& t);
+
+// --- 8.1 trail pairs -----------------------------------------------------------------
+
+struct RouteSettlement {
+    std::int64_t id = 0, x = 0, y = 0, region = 0, founded = 0;
+    std::optional<std::int64_t> ruined;
+    std::int64_t ruin_event = 0;
+};
+struct RouteInputs {
+    std::int64_t end_year = 0;                       // E
+    std::vector<RouteSettlement> settlements;        // ascending id
+    std::vector<std::pair<std::int64_t, std::int64_t>> walk_borders;  // (a, b), a < b, walk_pairs > 0, ascending
+    std::vector<std::pair<std::int64_t, std::int64_t>> road_ends;     // {from, to} of kinds 1 and 2, min first, ascending
+};
+struct TrailPair {
+    std::int64_t o = 0, s = 0, t = 0;
+    friend bool operator==(const TrailPair&, const TrailPair&) = default;
+};
+// 8.1 items 1 to 4, ascending (o, s, t).
+[[nodiscard]] std::vector<TrailPair> trail_candidates(const RouteInputs& inputs, const RoutesTuning& t);
+
+// 8.1 item 3: o = 5 max(|dx|, |dy|) + 2 min(|dx|, |dy|).
+[[nodiscard]] std::int64_t octile5(std::int64_t dx, std::int64_t dy) noexcept;
+
+// --- 15 reader checks ------------------------------------------------------------------
+
+// The layers the checks read (n * n each).
+struct RoadCheckLayers {
+    std::int32_t n = 0;
+    std::span<const std::int64_t> water;
+    std::span<const std::int64_t> region;
+};
+// W1 to W8 of 15 on the rows in id order, the first failure as "road: <message>".
+// history may be null only when rows is empty.
+[[nodiscard]] std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> rows,
+                                                            const RoadCheckLayers& layers,
+                                                            const history::LoadedHistory* history);
+
+}  // namespace worldgen::derive

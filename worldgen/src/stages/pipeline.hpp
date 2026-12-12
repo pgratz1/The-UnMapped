@@ -53,6 +53,14 @@ public:
         std::vector<db::CultureRow> cultures;
         std::vector<db::GodRow> gods;
         std::vector<db::AgeRow> ages;
+        // P6-03 3: the history rows the derivation stage routes reads, as
+        // written (key order).
+        std::vector<db::EventRow> events;
+        std::vector<db::EventParticipantRow> event_participants;
+        std::vector<db::EventValueRow> event_values;
+        std::vector<db::SettlementRow> settlements;
+        std::vector<db::RelationRow> relations;
+        std::vector<db::SiteRow> sites;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

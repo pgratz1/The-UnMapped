@@ -549,6 +549,24 @@ struct GuildKindRow {
     friend bool operator==(const GuildKindRow&, const GuildKindRow&) = default;
 };
 
+// One row of table road (P6-03 13.1, schema 22): ended_year NULL while open;
+// points the chain code of 13.2.
+struct RoadTableRow {
+    std::int64_t id = 0;
+    std::int64_t kind = 0;   // 1 road, 2 pass road, 3 trail, 4 sea route
+    std::int64_t width = 0;  // 0 none, 1 trail, 2 road
+    std::int64_t from_settlement = 0, to_settlement = 0, from_site = 0, to_site = 0;
+    std::int64_t builder = 0, partner = 0;
+    std::int64_t built_year = 0, built_event = 0;
+    std::optional<std::int64_t> ended_year;
+    std::int64_t ending_event = 0;
+    std::int64_t trace = 0;  // 0 none, 1 to 3 the tier
+    std::int64_t cells = 0;
+    std::vector<std::uint8_t> points;
+
+    friend bool operator==(const RoadTableRow&, const RoadTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -712,6 +730,8 @@ public:
     void write_artifact_holding(const ArtifactHoldingRow& row);
     // Table guild_kind (FA-03, schema 18): rows in ascending id.
     void write_guild_kind(const GuildKindRow& row);
+    // Schema 22 (P6-03 13.1): ascending id, 1, 2, ...
+    void write_road(const RoadTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.
@@ -779,6 +799,16 @@ public:
     // produce. Every key of REQUIRED_META_KEYS under "param." is required
     // before finalize().
     void set_param_text(std::string_view name, std::string_view value);
+
+    // meta.<key> = value in canonical decimal: a count a stage records about
+    // its own output, so that a reader never recomputes it from the tuning
+    // present when it runs (P6-03 lead ruling L-N2: routes.trails_untraced).
+    // FatalError if key is not a valid meta key, has no '.', starts with
+    // "param.", or is a key the writer sets itself (format, generator_version,
+    // schema_version, seed, seed_phrase, content_hash, stages,
+    // history_end_year). The last value set wins; meta is written in
+    // ascending key order with every other key.
+    void set_stage_meta_integer(std::string_view key, std::int64_t value);
 
     // The seed set so far, or 0 if none (stages derive their streams from it).
     [[nodiscard]] std::uint64_t seed() const noexcept;

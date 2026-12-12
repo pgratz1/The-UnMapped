@@ -53,6 +53,7 @@
 #include "worldgen/inspect/history_report.hpp"
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/markers.hpp"
+#include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 #include "worldgen/stages/stage.hpp"
 #include "worldgen/version.hpp"
@@ -157,7 +158,7 @@ constexpr std::string_view GENERATE_USAGE =
     "  --settings FILE     world settings file; flags override it key by key\n"
     "  --data DIR          data root (default UNMAPPED_DATA_DIR, else the source tree's game/data)\n"
     "  --until STAGE       run the stages up to and including STAGE (elevation ...\n"
-    "                      regions, chronology, history); 'none' runs no stage\n"
+    "                      regions, chronology, history, routes); 'none' runs no stage\n"
     "                      (default: every implemented stage)\n"
     "  --test-pattern      run only the P0 test-pattern stage, no geography\n"
     "  --threads N         threads for parallel steps, 1 to 256 (default: hardware threads);\n"
@@ -974,6 +975,7 @@ Exit run_render(const Options& options) {
     // the marker index, then the year range.
     std::optional<worldgen::history::LoadedHistory> loaded;
     std::optional<inspect::MarkerIndex> marker_index;
+    std::optional<inspect::RoadIndex> road_index;
     std::int64_t year = 0;
     if (territory || markers) {
         progress.note("reading the history");
@@ -989,6 +991,13 @@ Exit run_render(const Options& options) {
                 fail_with(m.error());
             }
             marker_index.emplace(std::move(m).value());
+            // P6-03 17.2: the routes, through the one reader of table road.
+            progress.note("reading the routes");
+            db::Result<inspect::RoadIndex> r = inspect::RoadIndex::load(world, &*loaded);
+            if (!r.ok()) {
+                fail_with(r.error());
+            }
+            road_index.emplace(std::move(r).value());
         }
         const std::int64_t end = loaded->timeline.end_year();
         if (year_value) {
@@ -1070,7 +1079,19 @@ Exit run_render(const Options& options) {
                       format_u64(year_markers.places.size()) + " event places and " +
                       format_u64(year_markers.passes.size()) + " passes of year " + db::format_i64(year));
         const std::vector<inspect::Rgb> civ_colours = inspect::civilization_colours(loaded->tables);
-        inspect::draw_road_links(rgb, grid.width, grid.height, scale, year_markers.roads);  // P6-02 14.4
+        // P6-03 17.2: the routes under every glyph, with the water layer for the casing.
+        if (!road_index->rows().empty()) {
+            std::optional<db::LayerGrid> route_water = water;
+            if (!route_water) {
+                route_water = read_optional_layer(world, "water", progress);
+            }
+            const std::vector<std::uint8_t>* w = route_water ? route_water->get_if<std::uint8_t>() : nullptr;
+            if (w == nullptr) {
+                throw Failure(Exit::input, "cannot draw the routes: the world has no u8 layer 'water'; " +
+                                               layer_name_list(world));
+            }
+            inspect::draw_routes(rgb, grid.width, grid.height, scale, *road_index, *w, year, marker_options);
+        }
         inspect::draw_markers(rgb, grid.width, grid.height, scale, year_markers, civ_colours);
     }
 

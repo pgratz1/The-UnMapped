@@ -67,16 +67,4 @@ TEST_CASE("p6-02 engineer: a 512 world with roads, both readers and the timeline
     }
 }
 
-TEST_CASE("p6-02 engineer: draw_road_links") {
-    std::vector<std::uint8_t> rgb(3U * 8U * 8U, 0);
-    const std::vector<wi::RoadLinkMarker> links = {wi::RoadLinkMarker{1, 1, {{0, 0}, {4, 2}}},
-                                                   wi::RoadLinkMarker{2, 2, {{0, 7}, {7, 7}}}};
-    wi::draw_road_links(rgb, 8, 8, 1, links);
-    const auto at = [&](std::size_t x, std::size_t y) { return rgb[(y * 8U + x) * 3U]; };
-    CHECK(at(0, 0) == wi::MARKER_ROAD.r);
-    CHECK(at(4, 2) == wi::MARKER_ROAD.r);
-    CHECK(at(1, 1) == wi::MARKER_ROAD.r);  // the tie at x = 1 steps toward +y
-    CHECK(at(0, 7) == wi::MARKER_SEA_ROUTE.r);
-    CHECK(at(1, 7) == 0);  // every other pixel
-    CHECK(at(2, 7) == wi::MARKER_SEA_ROUTE.r);
-}
+// P6-03 17.1: draw_road_links is removed with the P6-02 links (its test case with it).

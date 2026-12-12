@@ -23,6 +23,8 @@
 
 namespace worldgen::inspect {
 
+class RoadIndex;
+
 enum class MarkerType : std::uint8_t {
     pass = 1,
     place = 2,
@@ -48,7 +50,10 @@ struct MarkerOptions {
     bool guild_houses = true;  // FA-03 13.4: guild houses (kind 8)
     bool order_seats = true;   // FA-04 14.4: order seats (kind 9)
     bool harbours = true;      // P6-02 14.4: harbours (kind 10)
-    bool roads = true;         // P6-02 14.4: road and sea-route links
+    bool roads = true;         // P6-03 17.2: the drawn roads and pass roads (P6-02: the links)
+    bool trails = true;        // P6-03 17.2 (Q-P6-03-2, meanwhile: shown)
+    bool sea_routes = true;    // P6-03 17.2
+    bool old_roads = true;     // P6-03 17.2 (Q-P6-03-3, meanwhile: shown)
 };
 
 struct SettlementMarker {
@@ -112,17 +117,15 @@ inline constexpr Rgb MARKER_ORDER_SEAT{80, 110, 170};
 // P6-02 14.4: a harbour, an anchor, drawn at its quay cell just above mines.
 inline constexpr std::uint8_t GLYPH_HARBOUR = 27;
 inline constexpr Rgb MARKER_HARBOUR{40, 90, 160};
-// P6-02 14.4: a road or sea route in force at Y as a chain of cells (a road:
-// the from town, the seed cells of the interior path regions, the to town;
-// a sea route: the two quay cells); way 1 road, 2 sea route.
-struct RoadLinkMarker {
-    std::int64_t opened = 0;
-    int way = 1;
-    std::vector<std::array<std::int64_t, 2>> cells;
-    friend bool operator==(const RoadLinkMarker&, const RoadLinkMarker&) = default;
-};
-inline constexpr Rgb MARKER_ROAD{120, 80, 40};
-inline constexpr Rgb MARKER_SEA_ROUTE{60, 110, 190};
+// P6-03 17.3: the colours of the drawn routes (P6-02's straight links and
+// their colours MARKER_ROAD and MARKER_SEA_ROUTE are removed, 17.1). A warm
+// light core in a dark brown case, away from the rivers' blue and the
+// borders' black (Q-P6-03-1, meanwhile as recommended).
+inline constexpr Rgb ROUTE_ROAD_CORE{240, 204, 128};
+inline constexpr Rgb ROUTE_ROAD_EDGE{96, 58, 26};
+inline constexpr Rgb ROUTE_TRAIL{122, 84, 46};
+inline constexpr Rgb ROUTE_SEA{238, 242, 246};
+inline constexpr Rgb ROUTE_OLD_ROAD{168, 152, 128};
 // P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
 // cell when the place has a settlement, so that the settlement or ruin
 // glyph stays visible, else at its cell.
@@ -158,7 +161,6 @@ struct YearMarkers {
     std::vector<PlaceMarker> places;            // ascending smallest event id (3.4)
     std::vector<PassMarker> passes;             // ascending pass id (3.5)
     std::vector<ArtifactMarker> artifacts;      // ascending artifact id (P5-11 11.1)
-    std::vector<RoadLinkMarker> roads;          // by opening event id (P6-02 14.4)
     friend bool operator==(const YearMarkers&, const YearMarkers&) = default;
 };
 
@@ -289,13 +291,15 @@ inline constexpr Rgb MARKER_NO_OWNER{128, 128, 128};
 // a colour.
 void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                   const YearMarkers& markers, std::span<const Rgb> colours);
-// P6-02 14.4: the links of markers.roads, each segment by integer Bresenham
-// (major axis steps; error doubled; ties toward +y), one pixel wide at scale
-// 1 (a k x k block at scale k): roads MARKER_ROAD, sea routes every other
-// pixel of a segment MARKER_SEA_ROUTE. Drawn before draw_markers (under every
-// glyph); cells outside the image are skipped. FatalError "draw_markers:
-// ..." for a bad buffer or scale.
-void draw_road_links(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
-                     std::span<const RoadLinkMarker> links);
+// P6-03 17.2, 17.4: the routes of year Y drawn in cells (cell (x, y) covers
+// pixels [x k, (x + 1) k) x [y k, (y + 1) k) at scale k), in the passes of
+// 17.4: old roads, sea-route dashes, trail dots, the road casing (never on a
+// water cell), the road core. Called before draw_markers, so every glyph lies
+// above every route. FatalError "draw_markers: ..." for a scale outside 1 to
+// 16, a buffer that is not 3 (width k) (height k) bytes, or a water span
+// that is not width x height cells (when the index has rows).
+void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                 const RoadIndex& index, std::span<const std::uint8_t> water, std::int64_t year,
+                 const MarkerOptions& options);
 
 }  // namespace worldgen::inspect

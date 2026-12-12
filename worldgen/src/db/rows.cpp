@@ -56,6 +56,18 @@ public:
         return v.bytes;
     }
 
+    std::vector<std::uint8_t> blob() {
+        const ColumnValue& v = next();
+        if (v.type != ValueType::blob) {
+            throw RowProblem{"column " + format_u64(index_) + " is not a blob"};
+        }
+        std::vector<std::uint8_t> out(v.bytes.size());
+        for (std::size_t i = 0; i < v.bytes.size(); ++i) {
+            out[i] = static_cast<std::uint8_t>(v.bytes[i]);
+        }
+        return out;
+    }
+
     // Call after the last column: the row must have no more.
     void end() const {
         if (index_ != row_.size()) {
@@ -598,6 +610,30 @@ Result<std::vector<FactionRow>> read_faction_rows(const WorldReader& world) {
         r.ending = c.integer();
         r.status = c.integer();
         r.subkind = c.integer();  // schema 18 (FA-03 12.1)
+        return r;
+    });
+}
+
+// Schema 22 (P6-03 13.1).
+Result<std::vector<RoadTableRow>> read_road_rows(const WorldReader& world) {
+    return read_rows<RoadTableRow>(world, ROAD_TABLE, [](Columns& c) {
+        RoadTableRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.width = c.integer();
+        r.from_settlement = c.integer();
+        r.to_settlement = c.integer();
+        r.from_site = c.integer();
+        r.to_site = c.integer();
+        r.builder = c.integer();
+        r.partner = c.integer();
+        r.built_year = c.integer();
+        r.built_event = c.integer();
+        r.ended_year = c.nullable_integer();
+        r.ending_event = c.integer();
+        r.trace = c.integer();
+        r.cells = c.integer();
+        r.points = c.blob();
         return r;
     });
 }

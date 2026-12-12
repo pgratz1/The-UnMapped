@@ -51,6 +51,7 @@ struct HistoryKeys {
     std::int64_t artifact = 0;
     Pair artifact_holding{0, 0};
     std::int64_t guild_kind = 0;  // schema 18 (FA-03)
+    std::int64_t road = 0;        // schema 22 (P6-03)
 };
 
 struct WriterState {
@@ -96,6 +97,7 @@ struct WriterState {
     std::string seed_phrase;                      // empty for a numeric seed
     std::optional<std::string> content_hash;      // 64 lowercase hex digits
     std::map<std::string, std::string> params;    // full key "param.<name>" -> canonical value
+    std::map<std::string, std::string> stage_meta;  // set_stage_meta_integer: full key -> canonical value
 
     // Test hooks (worldgen/db/testing.hpp).
     testing::FailurePoint failure_point = testing::FailurePoint::none;

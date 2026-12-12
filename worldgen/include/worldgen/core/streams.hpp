@@ -249,8 +249,10 @@ inline constexpr std::string_view hist_orders_chapter = "hist.orders.chapter";
 inline constexpr std::string_view hist_roads_build = "hist.roads.build";
 inline constexpr std::string_view hist_roads_harbour = "hist.roads.harbour";
 inline constexpr std::string_view hist_roads_voyage = "hist.roads.voyage";
+// P6-03 12 (stream 162): the wander field of the road network.
+inline constexpr std::string_view derive_routes_wander = "derive.routes.wander";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 161> all_stream_names = {
+inline constexpr std::array<std::string_view, 162> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -412,6 +414,7 @@ inline constexpr std::array<std::string_view, 161> all_stream_names = {
     hist_roads_build,
     hist_roads_harbour,
     hist_roads_voyage,
+    derive_routes_wander,
 };
 
 }  // namespace worldgen::streams
