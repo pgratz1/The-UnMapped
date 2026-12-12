@@ -349,7 +349,12 @@ message("---- T139 the water's meshes, sea texture and stones are byte-identical
 # floors) change it again (was 848e7b135edf26fa 121e71c4d00ed1db b5b395484c12717d).
 # V3D-12 r21: wide fast streams lie in a carved bed, which changes the carved
 # field and with it control and colour (was 75fe7274d8ff7ab1 248c18b882ace287 d6e6bd9c0a3c7e2e).
-set(_v3d12_fields "4a2190be05783a29 ed71a08ca9a74ac7 0f7105fa2a6604e5")
+# Generator 0.44.0 (P6-02): every layer of the check world is byte-identical
+# to 0.42.0's, but its history places settlements and sites elsewhere, which
+# moves the terraced pads and so the carved field, control and colour (was
+# 4a2190be05783a29 ed71a08ca9a74ac7 0f7105fa2a6604e5; with --no-markers, no
+# pads, both worlds give ad400be1797cbe2e 3fd913a72244716a 4582e385a9900ff2).
+set(_v3d12_fields "c9e9fe7441b56092 ed607f02ca3d1ca8 53691a8b72529a59")
 if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields}\n")
     string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: field hashes [^\n]*" _m "${STEP_OUTPUT}")
     message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")
