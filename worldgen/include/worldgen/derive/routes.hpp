@@ -83,7 +83,14 @@ struct RoutesTuning {
     std::int64_t smooth_cells = 24;
     std::int64_t smooth_pull_cells = 256;
     std::int64_t smooth_pull_permille = 50;
-    std::int64_t smooth_offset_permille = 250;
+    std::int64_t smooth_offset_permille = 350;
+    // Look round two (impl notes): a trail's side offsets in per mille of a
+    // road's; the most a smoothed piece may cost above its traced cells in
+    // per mille; how far (Chebyshev, cells) a road's smoothing keeps its new
+    // cells from earlier road cells (0 = off).
+    std::int64_t smooth_trail_permille = 800;
+    std::int64_t smooth_cost_permille = 200;
+    std::int64_t near_cells = 2;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -156,6 +163,10 @@ inline constexpr std::uint8_t SHARED_SEA = 4;
 struct SharedCells {
     const std::vector<std::uint8_t>* mask = nullptr;  // nullptr: no shared cell
     std::uint8_t bits = 0;
+    // Look round two: by cell, the Chebyshev distance to the nearest road
+    // cell, capped at near_cells + 1 (roads only; nullptr for trails and sea
+    // routes). Read by smoothing only.
+    const std::vector<std::uint8_t>* near = nullptr;
     [[nodiscard]] bool at(std::int32_t i) const noexcept {
         return mask != nullptr && ((*mask)[static_cast<std::size_t>(i)] & bits) != 0;
     }
@@ -179,6 +190,9 @@ struct LandRule {
     // lake_bridge lake cells (water 2) from a land cell to a land cell in one
     // of its eight step directions (roads between two land bodies only).
     std::int64_t lake_bridge = 0;
+    // Look round two: a trail (its side offsets are smooth_trail_permille
+    // of a road's).
+    bool trail = false;
 
     [[nodiscard]] bool special(std::int32_t v) const;
 };
@@ -205,9 +219,10 @@ struct SmoothStats {
     std::int64_t spans = 0;            // free spans of two or more steps
     std::int64_t chunks = 0;           // pieces between key positions
     std::int64_t chunks_full = 0;      // smoothed with the full offset (either side)
-    std::int64_t chunks_half = 0;      // with half the offset (either side)
+    std::int64_t chunks_half = 0;      // with the offsets clamped point by point
     std::int64_t chunks_flat = 0;      // with no offset
     std::int64_t chunks_reverted = 0;  // kept their traced cells
+    std::int64_t loops_removed = 0;    // rule 8 cuts
 };
 
 // L-N6: the chain `cells` found by trace_land under `rule` (the tier that

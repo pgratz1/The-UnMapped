@@ -122,6 +122,7 @@ public:
         : w_(w), t_(t), wander_key_(stream_key(w.seed, streams::derive_routes_wander)),
           grid_(derive::build_cost_grid(w.n, w.elevation, w.water, w.river, w.walk_area, w.region, wander_key_, t)) {
         shared_.assign(static_cast<std::size_t>(w.n) * static_cast<std::size_t>(w.n), 0U);
+        near_.assign(static_cast<std::size_t>(w.n) * static_cast<std::size_t>(w.n), NEAR_FAR);
         std::int64_t max_region = 0;
         for (const db::RegionRow& r : w.regions) {
             max_region = std::max(max_region, r.id);
@@ -181,7 +182,7 @@ public:
         add_ends(rule.ends, a);
         add_ends(rule.ends, b);
         normalise(rule.ends);
-        const derive::SharedCells shared{&shared_, derive::SHARED_ROAD};
+        const derive::SharedCells shared{&shared_, derive::SHARED_ROAD, &near_};
         // Untraced roads (impl notes): two towns on different land bodies
         // (a town on a lake island) have no path over land at any tier.
         // Lead ruling L-N5: such a road alone may bridge narrow lake
@@ -240,6 +241,7 @@ public:
     TraceResult trail(std::int32_t a, std::int64_t ra, std::int32_t b, std::int64_t rb) {
         LandRule rule;
         rule.tier = 1;
+        rule.trail = true;
         for (const std::int64_t r : {ra, rb}) {
             if (r < 1 || static_cast<std::size_t>(r) >= region_slots_) {
                 fail("a trail end names region " + num(r) + ", which does not exist");
@@ -276,12 +278,37 @@ public:
         for (const std::int32_t c : cells) {
             shared_[static_cast<std::size_t>(c)] = static_cast<std::uint8_t>(shared_[static_cast<std::size_t>(c)] | bit);
         }
+        if (bit == derive::SHARED_ROAD && t_.near_cells > 0) {
+            stamp_near(cells);
+        }
     }
 
     [[nodiscard]] std::int32_t n() const noexcept { return w_.n; }
     [[nodiscard]] bool lake(std::int32_t c) const noexcept { return grid_.water[static_cast<std::size_t>(c)] == 2U; }
 
 private:
+    static constexpr std::uint8_t NEAR_FAR = 255U;
+
+    // Look round two: near(v) = min(near(v), Chebyshev distance to c) for
+    // every road cell c and every v within near_cells of it (the order of
+    // the stamps does not matter: a minimum).
+    void stamp_near(const std::vector<std::int32_t>& cells) {
+        const std::int64_t r = t_.near_cells, n = w_.n;
+        for (const std::int32_t c : cells) {
+            const std::int64_t cx = c % n, cy = c / n;
+            for (std::int64_t y = std::max<std::int64_t>(0, cy - r); y <= std::min<std::int64_t>(n - 1, cy + r); ++y) {
+                for (std::int64_t x = std::max<std::int64_t>(0, cx - r); x <= std::min<std::int64_t>(n - 1, cx + r);
+                     ++x) {
+                    const std::int64_t d = std::max(x > cx ? x - cx : cx - x, y > cy ? y - cy : cy - y);
+                    std::uint8_t& v = near_[static_cast<std::size_t>(y * n + x)];
+                    if (static_cast<std::int64_t>(v) > d) {
+                        v = static_cast<std::uint8_t>(d);
+                    }
+                }
+            }
+        }
+    }
+
     // The land bodies: the components of land cells (water <= 1) under the
     // steps a land trace may take (8 neighbours with the corner rule, which
     // is symmetric), numbered from 1 in ascending order of their smallest
@@ -369,6 +396,7 @@ private:
     std::uint64_t wander_key_;
     derive::CostGrid grid_;
     std::vector<std::uint8_t> shared_;
+    std::vector<std::uint8_t> near_;  // Look round two: distance to the nearest road cell, NEAR_FAR beyond
     std::size_t region_slots_ = 1;
     derive::SearchScratch scratch_;
     derive::SmoothScratch smooth_scratch_;

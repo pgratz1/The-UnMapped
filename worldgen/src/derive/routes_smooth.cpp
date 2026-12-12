@@ -2,21 +2,26 @@
 // search and the stored row (impl notes, "Smoothing (L-N6)", which holds the
 // exact rule for the reference).
 //
-// In short: the search decides the corridor; the cells that must not move
-// (the ends, river and lake cells and their chain neighbours, works cells and
-// cells of earlier rows) stay; between them the chain is pulled straight
-// where a straight line is valid and costs at most smooth_pull_permille more,
-// the straight pieces get side points every smooth_cells cells moved by a
-// keyed offset, and a Hermite curve through those points is rasterised back
-// to an 8-connected chain. Every new piece is checked against the move rule
-// of the row's tier; a piece that fails is tried with the offsets turned to
-// the other side, then halved (both sides), then with none, then split into
-// parts of smooth_cells traced cells tried the same way; a part that still
-// fails keeps its traced cells.
+// In short (as changed by "Look round two" in the impl notes): the search
+// decides the corridor; the cells that must not move (the ends, lake-bridge
+// cells and their chain neighbours, and cells of earlier rows) stay; between
+// them the chain is pulled straight where a straight line is valid and costs
+// at most smooth_pull_permille more, the straight pieces get side points
+// every smooth_cells cells moved by a keyed offset whose side turns at three
+// points in four, and a Hermite curve through those points, whose end
+// tangents run through the chain before and after, is rasterised back to an
+// 8-connected chain. Every new piece is checked against the move rule of the
+// row's tier, may cross no more river cells than the traced piece, keeps off
+// earlier roads by near_cells and costs at most smooth_cost_permille more; a
+// piece that fails is tried with the offsets turned to the other side, then
+// clamped toward the allowed side point by point, then split into parts of
+// smooth_cells and smooth_cells / 4 traced cells; a part that still fails
+// keeps its traced cells. Finally loops that come back beside the chain are
+// cut.
 //
 // Determinism (23): integers only (fixed point 1/256 of a cell, floor
 // division, checked products); every loop runs in chain order; the one draw
-// is stream 162's key with w0 = 1; per-cell scratch is a vector by cell.
+// is stream 162's key with w0 = 1 (words 0 and 1); per-cell scratch is a vector by cell.
 
 #include <algorithm>
 #include <cstddef>
@@ -92,7 +97,7 @@ public:
         fixed[m - 1U] = 1U;
         for (std::size_t i = 0; i < m; ++i) {
             const std::size_t ci = static_cast<std::size_t>(c_[i]);
-            if (g_.water[ci] != 0U) {
+            if (g_.water[ci] >= 2U) {  // a lake bridge (rivers are not fixed: rule 6's crossing counts)
                 fixed[i] = 1U;
                 if (i > 0U) {
                     fixed[i - 1U] = 1U;
@@ -101,7 +106,7 @@ public:
                     fixed[i + 1U] = 1U;
                 }
             }
-            if (sh_.at(c_[i]) || std::binary_search(r_.works.begin(), r_.works.end(), c_[i])) {
+            if (sh_.at(c_[i])) {  // works cells are not fixed (look round two)
                 fixed[i] = 1U;
             }
         }
@@ -121,6 +126,7 @@ public:
             }
             a = b;
         }
+        result = unloop(result);
         s_.reset();
         if (result != out) {
             ++st_.rows_changed;
@@ -181,27 +187,54 @@ private:
     // Rule 6: seq replaces the traced positions i .. j (seq.front() = c[i],
     // seq.back() = c[j], 8-connected, no repeat).
     [[nodiscard]] bool piece_ok(const std::vector<std::int32_t>& seq, std::size_t i, std::size_t j) const {
+        std::int64_t wet = 0, wet_bridge = 0, cost = 0;
         for (std::size_t p = 1; p < seq.size(); ++p) {
             const std::int32_t v = seq[p];
             if (!cell_ok(v)) {
                 return false;
             }
+            const std::size_t vi = static_cast<std::size_t>(v);
             if (p + 1U < seq.size()) {
-                const std::size_t vi = static_cast<std::size_t>(v);
                 const std::int32_t o = s_.orig[vi];
                 const bool inside = o > static_cast<std::int32_t>(i) && o < static_cast<std::int32_t>(j);
                 if (s_.occ[vi] != 0U && !inside) {
                     return false;
                 }
-                if (o < 0 && (g_.water[vi] != 0U || g_.beach[vi] != 0U || sh_.at(v))) {
+                if (o < 0 && (g_.water[vi] >= 2U || g_.beach[vi] != 0U || sh_.at(v) || near_road(v))) {
                     return false;
                 }
+            }
+            if (g_.water[vi] == 1U) {
+                ++wet;
+                wet_bridge += std::int64_t{g_.river[vi]} >= BRIDGE_CLASS ? 1 : 0;
             }
             if (!step_ok(seq[p - 1U], v)) {
                 return false;
             }
+            cost = path_add(cost, weight(seq[p - 1U], v));
         }
-        return true;
+        // Look round two: no more river cells, nor bridge cells, than the
+        // traced positions i + 1 .. j hold, and a cost of at most
+        // (1000 + smooth_cost_permille) / 1000 of theirs.
+        std::int64_t twet = 0, twet_bridge = 0;
+        for (std::size_t p = i + 1U; p <= j; ++p) {
+            const std::size_t ci = static_cast<std::size_t>(c_[p]);
+            if (g_.water[ci] == 1U) {
+                ++twet;
+                twet_bridge += std::int64_t{g_.river[ci]} >= BRIDGE_CLASS ? 1 : 0;
+            }
+        }
+        if (wet > twet || wet_bridge > twet_bridge) {
+            return false;
+        }
+        return cost_ok(cost, W_[j - wa_] - W_[i - wa_], t_.smooth_cost_permille);
+    }
+    // Look round two: a new cell of a road may not lie within near_cells
+    // (Chebyshev) of an earlier road cell, so that smoothing never lays a
+    // road beside another.
+    [[nodiscard]] bool near_road(std::int32_t v) const {
+        return sh_.near != nullptr && t_.near_cells > 0 &&
+               std::int64_t{(*sh_.near)[static_cast<std::size_t>(v)]} <= t_.near_cells;
     }
     // Rule 3: the straight line from cell a to cell b, D + 1 cells.
     [[nodiscard]] std::vector<std::int32_t> line(std::int32_t a, std::int32_t b) const {
@@ -261,38 +294,111 @@ private:
         return Pt{std::int64_t{c_[i] % n_} * FP, std::int64_t{c_[i] / n_} * FP};
     }
 
-    // Rule 4: the control points of the span for the key positions, the
-    // offsets times half / 2 (half one of 2, -2, 1, -1, 0); key_at[k] is the
-    // index in the result of key k.
-    std::vector<Pt> polygon(const std::vector<std::size_t>& keys, std::int64_t half, std::vector<std::size_t>& key_at) {
+    [[nodiscard]] std::int32_t cell_at(std::int64_t x, std::int64_t y) const {
+        return static_cast<std::int32_t>(floor_div(y + FP / 2, FP) * n_ + floor_div(x + FP / 2, FP));
+    }
+    // Rule 4c: whether a clamped side point's cell may follow the previous
+    // control cell `from`: every cell of line(from, to) after `from` is
+    // cell_ok, a traced cell or a dry, non-beach, non-shared one, and at
+    // tiers 1 and 2 its region position does not fall below `last` nor rise
+    // above `end_idx`; `last` becomes the position of `to`.
+    [[nodiscard]] bool side_ok(std::int32_t from, std::int32_t to, std::int32_t& last, std::int32_t end_idx) const {
+        const std::vector<std::int32_t> ln = from == to ? std::vector<std::int32_t>{to} : line(from, to);
+        std::int32_t cur = last;
+        for (std::size_t p = (from == to ? 0U : 1U); p < ln.size(); ++p) {
+            const std::int32_t v = ln[p];
+            const std::size_t vi = static_cast<std::size_t>(v);
+            if (!cell_ok(v)) {
+                return false;
+            }
+            if (s_.orig[vi] < 0 && (g_.water[vi] != 0U || g_.beach[vi] != 0U || sh_.at(v))) {
+                return false;
+            }
+            if (!open_) {
+                const std::int32_t iv = idx_of(v);
+                if (iv < cur || iv > end_idx) {
+                    return false;
+                }
+                cur = iv;
+            }
+        }
+        last = cur;
+        return true;
+    }
+
+    // Rule 4: the control points for the key positions; mode 2 or -2 the
+    // offsets times mode / 2, 0 none, MODE_CLAMP each offset clamped toward
+    // the allowed side (rule 4c); key_at[k] is the index in the result of
+    // key k.
+    static constexpr int MODE_CLAMP = 3;
+    std::vector<Pt> polygon(const std::vector<std::size_t>& keys, int mode, std::vector<std::size_t>& key_at) {
         std::vector<Pt> v;
         key_at.clear();
         const std::int64_t N = t_.smooth_cells;
-        const std::int64_t amax = N * FP * t_.smooth_offset_permille / 1000;
+        std::int64_t amax0 = N * FP * t_.smooth_offset_permille / 1000;
+        if (r_.trail) {
+            amax0 = amax0 * t_.smooth_trail_permille / 1000;
+        }
         const std::int64_t hi = std::int64_t{n_ - 1} * FP;
+        std::int64_t count = 0;  // side points so far in this polygon
+        bool negative = false;
         for (std::size_t k = 0; k + 1U < keys.size(); ++k) {
             const Pt p = at(keys[k]), q = at(keys[k + 1U]);
             key_at.push_back(v.size());
             v.push_back(p);
             const std::int64_t dx = (q.x - p.x) / FP, dy = (q.y - p.y) / FP;
-            const std::int64_t parts = std::max<std::int64_t>(1, (octile5(dx, dy) + (5 * N) / 2) / (5 * N));
+            const std::int64_t oct = octile5(dx, dy);
+            std::int64_t parts = std::max<std::int64_t>(1, (oct + (5 * N) / 2) / (5 * N));
+            if (parts == 1 && 2 * oct >= 5 * N) {
+                parts = 2;  // a short pair still gets one side point
+            }
+            const std::int64_t seg = std::min(oct / parts, 5 * N);
+            const std::int64_t amax = amax0 * seg / (5 * N);
+            const std::int64_t lo = amax / 2;
             const std::int64_t len = std::max<std::int64_t>(
                 1, static_cast<std::int64_t>(isqrt_u64(static_cast<std::uint64_t>(dx * dx + dy * dy))));
+            std::int32_t from = c_[keys[k]];
+            std::int32_t last = open_ ? 0 : idx_of(from);
+            const std::int32_t end_idx = open_ ? 0 : idx_of(c_[keys[k + 1U]]);
             for (std::int64_t r = 1; r < parts; ++r) {
                 const std::int64_t bx = p.x + floor_div(checked_mul(r, q.x - p.x), parts);
                 const std::int64_t by = p.y + floor_div(checked_mul(r, q.y - p.y), parts);
                 const std::uint64_t ax = static_cast<std::uint64_t>(floor_div(bx + FP / 2, FP));
                 const std::uint64_t ay = static_cast<std::uint64_t>(floor_div(by + FP / 2, FP));
-                const std::int64_t lo = amax / 2;
-                std::int64_t o = lo + static_cast<std::int64_t>(history::pick(history::draw(key_, 1U, ax, ay, 0U),
-                                                                              static_cast<std::uint64_t>(amax - lo + 1)));
-                if (history::pick(history::draw(key_, 1U, ax, ay, 1U), 2U) == 1U) {
-                    o = -o;
+                const std::int64_t mag = lo + static_cast<std::int64_t>(history::pick(
+                                                  history::draw(key_, 1U, ax, ay, 0U), static_cast<std::uint64_t>(amax - lo + 1)));
+                const std::uint64_t d1 = history::draw(key_, 1U, ax, ay, 1U);
+                if (count == 0) {
+                    negative = history::pick(d1, 2U) == 1U;
+                } else if (history::pick(d1, 4U) != 0U) {
+                    negative = !negative;  // the side turns at three points in four
                 }
-                o = floor_div(o * half, 2);
-                const std::int64_t x = std::clamp<std::int64_t>(bx + floor_div(-dy * o, len), 0, hi);
-                const std::int64_t y = std::clamp<std::int64_t>(by + floor_div(dx * o, len), 0, hi);
-                v.push_back(Pt{x, y});
+                ++count;
+                const std::int64_t o = negative ? -mag : mag;
+                const auto place = [&](std::int64_t off) {
+                    return Pt{std::clamp<std::int64_t>(bx + floor_div(-dy * off, len), 0, hi),
+                              std::clamp<std::int64_t>(by + floor_div(dx * off, len), 0, hi)};
+                };
+                if (mode != MODE_CLAMP) {
+                    v.push_back(place(floor_div(o * mode, 2)));
+                    continue;
+                }
+                const std::int64_t cands[5] = {o, -o, floor_div(o, 2), floor_div(-o, 2), 0};
+                Pt chosen = place(0);
+                for (const std::int64_t off : cands) {
+                    const Pt pt = place(off);
+                    const std::int32_t cell = cell_at(pt.x, pt.y);
+                    std::int32_t l = last;
+                    if (off == 0 || side_ok(from, cell, l, end_idx)) {
+                        chosen = pt;
+                        if (off != 0) {
+                            last = l;  // the chord point (offset 0) leaves `last` as it was
+                        }
+                        from = cell;
+                        break;
+                    }
+                }
+                v.push_back(chosen);
             }
         }
         key_at.push_back(v.size());
@@ -301,7 +407,8 @@ private:
     }
 
     // Rule 5: the cells of the Hermite pieces from control point j0 to j1.
-    std::vector<std::int32_t> curve(const std::vector<Pt>& v, std::size_t j0, std::size_t j1) {
+    std::vector<std::int32_t> curve(const std::vector<Pt>& v, std::size_t j0, std::size_t j1, const Pt* before,
+                                    const Pt* after) {
         std::vector<std::int32_t> out;
         const auto chord = [&](std::size_t j) {
             return std::max<std::int64_t>(1, octile5(v[j + 1U].x - v[j].x, v[j + 1U].y - v[j].y));
@@ -312,15 +419,15 @@ private:
             Pt m0{p1.x - p0.x, p1.y - p0.y};
             Pt m1 = m0;
             const std::int64_t dj = chord(j);
-            if (j > 0U) {
-                const std::int64_t dp = chord(j - 1U);
-                m0 = Pt{floor_div(checked_mul(v[j + 1U].x - v[j - 1U].x, dj), dp + dj),
-                        floor_div(checked_mul(v[j + 1U].y - v[j - 1U].y, dj), dp + dj)};
+            const Pt* pv = j > 0U ? &v[j - 1U] : before;
+            const Pt* nx = j + 1U < last ? &v[j + 2U] : after;
+            if (pv != nullptr) {
+                const std::int64_t dp = std::max<std::int64_t>(1, octile5(p0.x - pv->x, p0.y - pv->y));
+                m0 = Pt{floor_div(checked_mul(p1.x - pv->x, dj), dp + dj), floor_div(checked_mul(p1.y - pv->y, dj), dp + dj)};
             }
-            if (j + 1U < last) {
-                const std::int64_t dn = chord(j + 1U);
-                m1 = Pt{floor_div(checked_mul(v[j + 2U].x - v[j].x, dj), dj + dn),
-                        floor_div(checked_mul(v[j + 2U].y - v[j].y, dj), dj + dn)};
+            if (nx != nullptr) {
+                const std::int64_t dn = std::max<std::int64_t>(1, octile5(nx->x - p1.x, nx->y - p1.y));
+                m1 = Pt{floor_div(checked_mul(nx->x - p0.x, dj), dj + dn), floor_div(checked_mul(nx->y - p0.y, dj), dj + dn)};
             }
             const std::int64_t S = 4 * (std::max(abs64(p1.x - p0.x), abs64(p1.y - p0.y)) / FP + 1);
             if (S > S_MAX) {
@@ -352,7 +459,9 @@ private:
 
     // Rule 3: the key positions of the span a .. b.
     std::vector<std::size_t> keys_of(std::size_t a, std::size_t b) {
-        std::vector<std::int64_t> W(b - a + 1U, 0);  // W[k]: traced cost from a to a + k
+        W_.assign(b - a + 1U, 0);  // W[k]: traced cost from a to a + k
+        wa_ = a;
+        std::vector<std::int64_t>& W = W_;
         for (std::size_t k = a + 1U; k <= b; ++k) {
             W[k - a] = path_add(W[k - a - 1U], weight(c_[k - 1U], c_[k]));
         }
@@ -380,7 +489,7 @@ private:
                 for (std::size_t p = 1; p < ln.size(); ++p) {
                     cost = path_add(cost, weight(ln[p - 1U], ln[p]));
                 }
-                if (pull_ok(cost, W[j - a] - W[i - a])) {
+                if (cost_ok(cost, W[j - a] - W[i - a], t_.smooth_pull_permille)) {
                     pick_j = j;
                     break;
                 }
@@ -394,60 +503,111 @@ private:
     // Audit A1: cost * 1000 <= traced * (1000 + smooth_pull_permille),
     // compared exactly in 128 bits, so no product can overflow (tier 4
     // applies steep_factor twice and w reaches about 2.1e14 at the bounds).
-    [[nodiscard]] bool pull_ok(std::int64_t cost, std::int64_t traced) const {
+    [[nodiscard]] bool cost_ok(std::int64_t cost, std::int64_t traced, std::int64_t extra_permille) const {
         if (cost < 0 || traced < 0) {
             fatal("routes: smoothing with a negative path cost");
         }
         const U128 lhs = mul_u64_wide(static_cast<std::uint64_t>(cost), 1000U);
         const U128 rhs = mul_u64_wide(static_cast<std::uint64_t>(traced),
-                                      static_cast<std::uint64_t>(1000 + t_.smooth_pull_permille));
+                                      static_cast<std::uint64_t>(1000 + extra_permille));
         return lhs <= rhs;
     }
 
     void span(std::size_t a, std::size_t b, std::vector<std::int32_t>& result) {
-        chunks(keys_of(a, b), true, result);
+        chunks(keys_of(a, b), 0, result);
     }
 
-    // Rule 7: the pieces between consecutive key positions, each tried with
-    // the polygons of the factors 2, -2, 1, -1, 0 (offset times f / 2); a
-    // piece that fails all five is split at every smooth_cells positions of
-    // the traced chain (top level only) and its parts tried the same way; a
-    // part that fails keeps its cells.
-    void chunks(const std::vector<std::size_t>& keys, bool top, std::vector<std::int32_t>& result) {
-        static constexpr std::int64_t FACTORS[5] = {2, -2, 1, -1, 0};  // offset times f / 2
-        std::vector<std::vector<Pt>> polys(5);
-        std::vector<std::vector<std::size_t>> key_at(5);
+    // Rule 7: the pieces between consecutive key positions. Each piece is
+    // tried with the tangent modes "joined" (the ends' tangents through the
+    // chain before and after this key list) then "chord", and in each with
+    // the polygons of mode 2, -2 and clamped; a piece that fails them all is
+    // split at every smooth_cells traced positions (top level, longer than
+    // smooth_cells), else tried straight (mode 0, at most smooth_cells
+    // positions), else keeps its traced cells.
+    // level 0: the keys of rule 3; 1: a level-0 piece split every
+    // smooth_cells positions; 2: a level-1 piece split every
+    // max(2, smooth_cells / 4) positions, tried straight only (mode 0).
+    void chunks(const std::vector<std::size_t>& keys, int level, std::vector<std::int32_t>& result) {
+        static constexpr int MODES[3] = {2, -2, MODE_CLAMP};
+        std::vector<std::vector<Pt>> polys(4);  // modes 2, -2, clamp, 0
+        std::vector<std::vector<std::size_t>> key_at(4);
         const std::size_t N = static_cast<std::size_t>(t_.smooth_cells);
+        const std::size_t T = std::max<std::size_t>(1U, N / 2U);
+        const std::size_t m = c_.size();
+        // The joined tangents' outer points: the built chain T cells back
+        // from its end when this call starts, and the traced cell T
+        // positions after the last key.
+        bool has_before = false, has_after = false;
+        Pt before, after;
+        if (result.size() >= 2U) {
+            const std::size_t bi = result.size() > T + 1U ? result.size() - 1U - T : 0U;
+            before = Pt{std::int64_t{result[bi] % n_} * FP, std::int64_t{result[bi] / n_} * FP};
+            has_before = true;
+        }
+        if (keys.back() + 1U < m) {
+            after = at(std::min(m - 1U, keys.back() + T));
+            has_after = true;
+        }
+        const auto attempt = [&](std::size_t slot, int mode, std::size_t k, bool joined) {
+            if (polys[slot].empty()) {
+                polys[slot] = polygon(keys, mode, key_at[slot]);
+            }
+            const std::vector<std::int32_t> seq =
+                curve(polys[slot], key_at[slot][k], key_at[slot][k + 1U], joined && has_before ? &before : nullptr,
+                      joined && has_after ? &after : nullptr);
+            const std::size_t i = keys[k], j = keys[k + 1U];
+            if (seq.front() != c_[i] || seq.back() != c_[j] || !piece_ok(seq, i, j)) {
+                return false;
+            }
+            accept(seq, i, j, result);
+            return true;
+        };
         for (std::size_t k = 0; k + 1U < keys.size(); ++k) {
             const std::size_t i = keys[k], j = keys[k + 1U];
+            const bool outer = k == 0U || k + 2U == keys.size();
             bool done = false;
-            for (std::size_t h = 0; h < 5U && !done; ++h) {
-                const std::int64_t half = FACTORS[h];
-                if (polys[h].empty()) {
-                    polys[h] = polygon(keys, half, key_at[h]);
+            for (int tm = 0; tm < 2 && !done && level < 2; ++tm) {
+                if (tm == 1 && !outer) {
+                    break;  // an inner piece has the same curve in both modes
                 }
-                const std::vector<std::int32_t> seq = curve(polys[h], key_at[h][k], key_at[h][k + 1U]);
-                if (seq.front() != c_[i] || seq.back() != c_[j]) {
-                    continue;
+                for (std::size_t h = 0; h < 3U && !done; ++h) {
+                    if (attempt(h, MODES[h], k, tm == 0)) {
+                        ++(h < 2U ? st_.chunks_full : st_.chunks_half);
+                        ++st_.chunks;
+                        done = true;
+                    }
                 }
-                if (!piece_ok(seq, i, j)) {
-                    continue;
-                }
-                accept(seq, i, j, result);
-                ++(h < 2U ? st_.chunks_full : (h < 4U ? st_.chunks_half : st_.chunks_flat));
-                ++st_.chunks;
-                done = true;
             }
             if (done) {
                 continue;
             }
-            if (top && j - i > N) {
+            const auto split = [&](std::size_t step, int to_level) {
                 std::vector<std::size_t> sub;
-                for (std::size_t p = i; p < j; p += N) {
+                for (std::size_t p = i; p < j; p += step) {
                     sub.push_back(p);
                 }
                 sub.push_back(j);
-                chunks(sub, false, result);
+                chunks(sub, to_level, result);
+            };
+            if (level == 0 && j - i > N) {
+                split(N, 1);
+                continue;
+            }
+            if (j - i <= N) {
+                for (int tm = 0; tm < 2 && !done; ++tm) {
+                    if (attempt(3U, 0, k, tm == 0)) {
+                        ++st_.chunks_flat;
+                        ++st_.chunks;
+                        done = true;
+                    }
+                }
+                if (done) {
+                    continue;
+                }
+            }
+            const std::size_t F = std::max<std::size_t>(2U, N / 4U);
+            if (level < 2 && j - i > F) {
+                split(F, 2);
                 continue;
             }
             ++st_.chunks;
@@ -456,6 +616,63 @@ private:
                 result.push_back(c_[p]);
             }
         }
+    }
+
+    // Rule 8: loops. Walking the built chain in order, each cell v is joined
+    // to the earliest kept cell u adjacent to it (Chebyshev 1) that lies at
+    // least three cells before the last kept cell, when the step u -> v is
+    // a dry step (neither cell water), passes the corner rule, the region
+    // order and the grade (or v is special); the cells after u are dropped.
+    [[nodiscard]] bool loop_step_ok(std::int32_t u, std::int32_t v) const {
+        const std::size_t ui = static_cast<std::size_t>(u), vi = static_cast<std::size_t>(v);
+        if (g_.water[ui] != 0U || g_.water[vi] != 0U) {
+            return false;
+        }
+        const std::int32_t dx = v % n_ - u % n_, dy = v / n_ - u / n_;
+        if (dx != 0 && dy != 0 && g_.water[static_cast<std::size_t>(u + dx)] != 0U &&
+            g_.water[static_cast<std::size_t>(u + dy * n_)] != 0U) {
+            return false;
+        }
+        if (!open_) {
+            const std::int32_t iu = idx_of(u), iv = idx_of(v);
+            if (iv != iu && iv != iu + 1) {
+                return false;
+            }
+        }
+        return sound(u, v);
+    }
+    std::vector<std::int32_t> unloop(const std::vector<std::int32_t>& chain) {
+        static constexpr std::int32_t DX[8] = {1, 1, 0, -1, -1, -1, 0, 1};
+        static constexpr std::int32_t DY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+        std::vector<std::int32_t> out;
+        for (const std::int32_t v : chain) {
+            const std::int32_t vx = v % n_, vy = v / n_;
+            std::int32_t best = -1;
+            for (int d = 0; d < 8; ++d) {
+                const std::int32_t x = vx + DX[d], y = vy + DY[d];
+                if (x < 0 || y < 0 || x >= n_ || y >= n_) {
+                    continue;
+                }
+                const std::int32_t q = s_.pos[static_cast<std::size_t>(y * n_ + x)];
+                if (q >= 0 && static_cast<std::size_t>(q) + 4U <= out.size() && (best < 0 || q < best) &&
+                    loop_step_ok(out[static_cast<std::size_t>(q)], v)) {
+                    best = q;
+                }
+            }
+            if (best >= 0) {
+                for (std::size_t k = static_cast<std::size_t>(best) + 1U; k < out.size(); ++k) {
+                    s_.pos[static_cast<std::size_t>(out[k])] = -1;
+                }
+                out.resize(static_cast<std::size_t>(best) + 1U);
+                ++st_.loops_removed;
+            }
+            s_.pos[static_cast<std::size_t>(v)] = static_cast<std::int32_t>(out.size());
+            out.push_back(v);
+        }
+        for (const std::int32_t c : out) {
+            s_.pos[static_cast<std::size_t>(c)] = -1;
+        }
+        return out;
     }
 
     void accept(const std::vector<std::int32_t>& seq, std::size_t i, std::size_t j, std::vector<std::int32_t>& result) {
@@ -482,6 +699,8 @@ private:
     SmoothStats& st_;
     std::int32_t n_;
     bool open_;
+    std::vector<std::int64_t> W_;  // rule 3's W of the span being smoothed
+    std::size_t wa_ = 0;           // its first position
 };
 
 }  // namespace

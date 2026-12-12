@@ -152,6 +152,9 @@ Schema derive_routes_schema() {
         i("smooth_pull_cells", 0, 1024),
         i("smooth_pull_permille", 0, 1000),
         i("smooth_offset_permille", 0, 500),
+        i("smooth_trail_permille", 0, 1000),
+        i("smooth_cost_permille", 0, 1000),
+        i("near_cells", 0, 16),
     };
     std::vector<Check> checks{
         Check{"routes_costs",

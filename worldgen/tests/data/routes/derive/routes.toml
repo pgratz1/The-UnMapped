@@ -30,3 +30,10 @@ smooth_cells = 0
 smooth_pull_cells = 256
 smooth_pull_permille = 50
 smooth_offset_permille = 250
+# Look round two (impl notes): a trail's side offsets in per mille of a
+# road's; the most a smoothed piece may cost above its traced cells, in per
+# mille; how far (Chebyshev, cells) a road's smoothing keeps its new cells
+# from earlier road cells (0 = off).
+smooth_trail_permille = 800
+smooth_cost_permille = 200
+near_cells = 0

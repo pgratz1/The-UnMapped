@@ -194,6 +194,8 @@ World files of seeds 0 to 39 differ from the build before only in `meta` (the co
 
 ## Smoothing (L-N6)
 
+> **Superseded in part by "Look round two" below:** rule 1 is replaced, rule 4 is replaced, rule 5's end tangents are amended, rule 6 gains three refusals, rule 7 is replaced and a rule 8 is added; rules 0, 2 and 3 stand. The tuning gains three fields and `smooth_offset_permille` ships at 350. The measurements and pictures of this section describe the earlier rule.
+
 Generator engineer, 2026-12-12, from lead ruling L-N6 (Paul: roads "a little more organic than straight lines"). Generator stays 0.45.0, schema 22. Code: `worldgen/src/derive/routes_smooth.cpp` (`derive::smooth_land`, public in `worldgen/derive/routes.hpp`; scratch `SmoothScratch` in `routes_internal.hpp`), called from `Tracer::road` and `Tracer::trail` in `routes.cpp`. Sea routes are not smoothed.
 
 ### Tuning (`derive.routes`, appended after `lake_bridge_cells`)
@@ -284,6 +286,102 @@ The stage's whole time is about 0.7 s a 1024 world (seed 42: `--until history` 2
 - Spec 12 says stream 162 has one draw; L-N6 adds `draw(K_w, 1, X, Y, k)` for k = 0, 1 on the same key (no new stream; w0 = 1 separates it from the lattice).
 - Spec 11 gains four fields; the fixture roots carry them with `smooth_cells = 0`.
 - Auditor: the Hermite sums are checked products (the largest term is about 2^47 at n = 1024); every division is `floor_div`; `pick` turns draws into indices; the per-cell scratch is reset from touched lists, and the result depends on nothing but the chain, the grid, the rule, the shared mask and the key.
+
+## Look round two (world critic F1 to F7)
+
+Generator engineer, 2026-12-12, from `p6-03-road-network-world-critic.md`. Generator stays 0.45.0, schema 22; no history byte changes (only table `road`, `meta`'s content hash and the drawing). Code: `routes_smooth.cpp` (rules below), `routes.cpp` (near field, `LandRule::trail`), `routes_draw.cpp` and the colours in `inspect/markers.hpp`.
+
+### Why the runs were not smoothed (diagnosis)
+
+- **Seed 13's ruler road and the straight trails were smoothed, but too little to see:** the road's offsets were 3 to 6 cells on a side-point spacing of 24 with a side drawn independently per point, so runs of same-side points gave a 6-cell bow over 100 cells (the road moved from x 864 to 858 and back over 124 cells). Trails got the same small bow on 30 to 50 cells.
+- **Seed 7's 45-degree diagonal:** every river cell and its two chain neighbours were fixed; that road crosses a stream every 10 to 25 cells, so it was cut into short spans between collinear fords and each span came out straight.
+- **Kinks at passes and junctions:** works cells (a cut's 13 by 13 square, a pass path) were fixed with the search's stair steps, and every curve started and ended with its chord as tangent, so a piece entered a fixed cell at an angle.
+- **Jitter on hill roads (seed 7 orange):** pieces whose curves failed the grade rule were kept as traced (8-connected search steps).
+- **F2 parallels:** not a smoothing effect in the main. In seed 148 (480,640) road 14 (path regions 33, 36) runs 1 to 7 cells beside roads 6 and 12 (paths 33, 42, 43): the region order of tiers 1 and 2 (W8) forbids it the other road's cells in region 42. Smoothing added some side-by-side runs where a new cell came next to an earlier road; the rule below stops that. No road in the eight critic worlds comes back within 3 cells of itself after 15 or more cells; seed 7's "loop" is road 4's detour round the head of a river (two bridges at `bridge_cost` 12000 avoided), shared by roads 5 and 8.
+
+### Tuning (`derive.routes`, appended after `smooth_offset_permille`, in this order)
+
+| Field | Type | Shipped | Test roots `geo`, `geo-small`, `routes` | Meaning |
+| --- | --- | --- | --- | --- |
+| `smooth_offset_permille` | (existing) | **350** (was 250) | 250 | A |
+| `smooth_trail_permille` | int(0, 1000) | 800 | 800 | a trail's amax in per mille of a road's |
+| `smooth_cost_permille` | int(0, 1000) | 200 | 200 | X, the most a smoothed piece may cost above its traced cells |
+| `near_cells` | int(0, 16) | 2 | **0** | R, how far a road's new cells keep from earlier road cells; 0 = off |
+
+`RoutesTuning{}` equals the shipped file. The test roots keep `smooth_cells = 0`, so their rows are unchanged; with `smooth_cells = 0` (any other value of the new fields) every chain is stored as the search found it, exactly as before (the search is untouched; rule 8 runs only inside smoothing). No new data check; no new meta key.
+
+### The near field (roads only)
+
+near(v), per cell, starts at 255. When a road or pass-road row (kinds 1 and 2) is marked as shared ground (rows in the order of 9, after its own smoothing) and R > 0: for every cell c of the row and every cell v with cheb(v, c) <= R, near(v) = min(near(v), cheb(v, c)). The search does not read it. A road's smoothing reads it through `SharedCells::near`; a trail's has none. (A search discount near roads was tried and dropped: it lowered the shared share by 60 to 110 per mille and did not reduce parallels.)
+
+### Rule 1 (replaces L-N6 rule 1): fixed positions
+
+Position i is fixed when i = 0 or i = m - 1; or water(c[i]) >= 2 (a lake-bridge cell; a land chain never holds an ocean cell), and then also i - 1 and i + 1; or shared(c[i]). River cells and works cells are no longer fixed.
+
+### Rule 6 (amends L-N6 rule 6): validity of a piece q[0..L] for positions i..j
+
+As before, with these changes, in this order of evaluation (only the result matters):
+- the refusal of a new cell (p < L, orig(q[p]) = -1) is now: water(q[p]) >= 2, or beach, or shared, or (the row is a road, R > 0 and near(q[p]) <= R). A new river cell (water 1) is allowed here;
+- after the steps: wet = the number of p in 1..L with water(q[p]) = 1, wet_b = those of them with river class >= `BRIDGE_CLASS` (3); twet, twet_b the same over the traced cells c[i+1..j]; refuse when wet > twet or wet_b > twet_b;
+- cost = the sum over p = 1..L of w(q[p-1], q[p]) (rule 3's w); refuse unless cost * 1000 <= (W[j] - W[i]) * (1000 + X), compared exactly (128 bits), W the prefix sums of rule 3 of the span being smoothed (every piece of rules 3 and 7 lies inside one span).
+Rule 3's pull test uses this rule 6, then its own `smooth_pull_permille` test, unchanged.
+
+### Rule 4 (replaces L-N6 rule 4): control polygon for mode in {2, -2, 0, CLAMP}
+
+amax0 = N * 256 * A div 1000; for a trail amax0 = amax0 * `smooth_trail_permille` div 1000. Per polygon: count = 0, negative = false. For each consecutive key pair (K, K') (cells (px, py), (qx, qy), dx = qx - px, dy = qy - py): append the key point (256 px, 256 py); oct = octile5(dx, dy); parts = max(1, (oct + (5 N) div 2) div (5 N)); if parts = 1 and 2 oct >= 5 N then parts = 2; seg = min(oct div parts, 5 N); amax = amax0 * seg div (5 N); lo = amax div 2; len = max(1, isqrt(dx^2 + dy^2)); from = c[K]; last = idx(c[K]) and end = idx(c[K']) (tiers 1 and 2 only). For r = 1..parts-1:
+- bx = 256 px + floor_div(r * 256 dx, parts), by likewise; (X, Y) = (floor_div(bx + 128, 256), floor_div(by + 128, 256));
+- mag = lo + pick(draw(K_w, 1, X, Y, 0), amax - lo + 1); d1 = draw(K_w, 1, X, Y, 1); if count = 0 then negative = (pick(d1, 2) = 1), else if pick(d1, 4) != 0 then negative = not negative (the side turns at three side points in four); count = count + 1; o = -mag if negative else mag. (The draws are made in every mode, so the side sequence is the same in all modes.)
+- place(off) = (clamp(bx + floor_div(-dy * off, len), 0, 256 (n-1)), clamp(by + floor_div(dx * off, len), 0, 256 (n-1)));
+- mode 2, -2 or 0: the point place(floor_div(o * mode, 2));
+- CLAMP: for off in o, -o, floor_div(o, 2), floor_div(-o, 2), 0 in order: pt = place(off), cell = (floor_div(pt.x + 128, 256), floor_div(pt.y + 128, 256)); off = 0 is accepted outright; another off is accepted when every cell x of line(from, cell) after its first cell (just cell when from = cell) has cell_ok(x), has orig(x) >= 0 or (water(x) = 0, not beach, not shared), and at tiers 1 and 2 idx(x) >= cur and idx(x) <= end, where cur starts at last and becomes idx(x) after each cell; on acceptance with off != 0, last = cur; on any acceptance from = cell; the point is pt.
+After the last pair append the last key point; key_at[k] = the polygon index of key k. (Stream 162, key words w0 = 1 with k = 0 and 1, unchanged; no new stream.)
+
+### Rule 5 (amends L-N6 rule 5): end tangents
+
+The curve takes two optional points B (before) and A (after). For piece j: pv = V[j-1] if j > 0, else B if given, else none; nx = V[j+2] if j + 1 is not the polygon's last index, else A if given, else none. m0 = V[j+1] - V[j] when pv is none, else floor_div((V[j+1] - pv) * chord(j), dp + chord(j)) with dp = max(1, octile5(V[j] - pv)); m1 = V[j+1] - V[j] when nx is none, else floor_div((nx - V[j]) * chord(j), chord(j) + dn) with dn = max(1, octile5(nx - V[j+1])), per coordinate. (With B and A absent this is L-N6's rule 5.) Steps, rasterisation and push as before.
+
+### Rule 7 (replaces L-N6 rule 7): pieces, levels 0 to 2
+
+chunks(keys, level): T = max(1, N div 2), F = max(2, N div 4). At entry: B = the point of the built chain's cell at index |result| - 1 - T if |result| > T + 1, else index 0, given only when |result| >= 2; A = the point of c[min(m - 1, keys.back() + T)], given only when keys.back() < m - 1. Polygons are built when first needed, per mode, over this call's whole key list. For k = 0..|keys| - 2, i = keys[k], j = keys[k+1], outer = (k = 0 or k = |keys| - 2), the first of these that accepts or splits ends the piece:
+1. level < 2: for the tangent modes joined (B and A as above) then chord (neither; only when outer), and in each for mode 2, -2, CLAMP: the curve of polygon pieces key_at[k]..key_at[k+1]; accepted when it starts at c[i], ends at c[j] and is valid (rule 6 with i, j). Acceptance as before (occ drops c[i+1..j-1] and gains the curve; the curve after c[i] is appended).
+2. level = 0 and j - i > N: split with the keys i, i + N, i + 2N, ... (< j), j and run chunks(sub, 1).
+3. j - i <= N: mode 0, joined then chord (both tried whatever outer is); accepted as in 1.
+4. level < 2 and j - i > F: split with the keys i, i + F, i + 2F, ... (< j), j and run chunks(sub, 2).
+5. revert: append c[i+1..j].
+Rule 2 calls chunks(keys of rule 3, 0) for each span.
+
+### Rule 8 (new): loops
+
+After rule 2 has built the whole chain (only when smoothing runs: N > 0 and m >= 3): out = empty. For each cell v of the chain in order: best = the smallest q among the positions in out of v's eight neighbours with q + 4 <= |out| and loop_step_ok(out[q], v); when there is one, out keeps positions 0..best only; then v is appended. loop_step_ok(u, v): water(u) = 0 and water(v) = 0; the corner rule (not both (ux + dx, uy) and (ux, uy + dy) water); at tiers 1 and 2 idx(v) is idx(u) or idx(u) + 1; and special(v) or g_raw(u, v) <= `grade_max_permille`. out is the stored chain.
+
+### Drawing (`draw_routes`, 17.4 as changed)
+
+Colours: road core (250, 236, 196), road case (58, 34, 16), bridge case (24, 20, 18), trail (140, 88, 38), sea (238, 242, 246) unchanged, old road (178, 164, 142) with case (92, 84, 74). A cased line of a cell list: a mask of the listed cells; for each listed cell (list order) and each of its 8 neighbours (order E, SE, S, SW, W, NW, N, NE) inside the image and not listed: on a dry neighbour the case colour; on a water neighbour of a listed water cell the bridge case; nothing on a water neighbour of a dry cell; then the core on every listed cell. Passes: (1) old roads of the year (rows in `old_roads` order): the cells at chain positions p with p mod 6 < 4 on land and every cell on water, one cased line (case and bridge case both the old-road case); (2) sea routes in force: dashes as before, and at each end cell e, e + (0, k) for k = 1..`SITE_GLYPH_OFFSET` - 1 (rows below n only) in the sea colour, reaching the harbour glyph; (3) trails as before in the new colour; (4, 5) roads and pass roads in force, each cell once, one cased line (road case, bridge case). Signature and order of calls unchanged, so the CLI and the viewer agree; the extension needs no rebuild beyond its usual one (no signature change). Tests that compare drawn pixels with the old colours or with an uncased old road need the new values.
+
+### Measurements (seeds at 1024, `linux-gcc-release`; before = the critic's worlds at 58f9ce5f, after = this change)
+
+| Seed | detour p50 / p90, before -> after | shared per mille | parallel-run cells | pieces (accepted with offset / clamped / straight / reverted) after |
+| --- | --- | --- | --- | --- |
+| 13 | 1127/1469 -> 1143/1492 | 290 -> 282 | 10 -> 66 | 238 / 8 / 240 / 165 |
+| 7 | 1299/1587 -> 1450/1698 | 419 -> 428 | 120 -> 161 | 215 / 4 / 254 / 373 |
+| 148 | 1122/4393 -> 1189/4403 | 499 -> 494 | 156 -> 119 | 220 / 4 / 225 / 186 |
+| 57 | 1236/1845 -> 1288/1875 | 367 -> 366 | 249 -> 252 | 346 / 5 / 342 / 216 |
+| 63 | 1170/1901 -> 1188/1921 | 453 -> 463 | 233 -> 219 | 371 / 3 / 399 / 436 |
+| 42 | 1280/1832 -> 1312/1830 | 506 -> 502 | 229 -> 243 | 315 / 8 / 304 / 269 |
+
+Parallel-run cells (my measure of F2): over roads and pass roads in row order, the cells not on an earlier road whose Chebyshev distance to the nearest earlier road cell is 3 to 10, counted in runs of at least 10 consecutive such cells. Piece counts now include level-1 and level-2 pieces (L-N6 counted fewer, larger pieces; before: 138 / 100 / 136 reverted on seeds 42 / 13 / 7). Cells on water outside the L-N5 bridges: 0 in every world (`report` runs W1 to W8 and exits 0; lake cells only on seed 57's two bridges, 22 cells); `road_beach_permille` 0 or 1 as before; loops cut by rule 8: 1 to 27 a world. Stage time, seed 42: `generate` 27.14 s against `--until history` 26.53 s of processor time, so the whole stage takes about 0.6 s. Seed 42 at 512: `--threads 1`, the default and a `linux-clang-release` build give the same file. Lint: 0 findings.
+
+Detour: seed 7's median is 1.45, above the 1.40 aim (the search alone gives 1.54 there; L-N6 had 1.30 by pulling straight between fixed fords, which is what made the ruler diagonals). Raising `smooth_pull_permille` to 100 or lowering A to 300 does not bring it down; the other five worlds are 1.14 to 1.31.
+
+### Pictures (`docs/reviews/images/p6-03/r2-*.png`, same windows as the critic's, plus `r2-s63-harbour.png`)
+
+- `r2-s13-ruler`: the long road now winds gently over its whole length; the jog at the border crossing is softened to a bend but still visible; the trails are curved dotted lines, no ruler left.
+- `r2-s7-diagonal`: the 45-degree road is a winding road crossing the streams where it likes; the pass at the bottom still shows a stair of a few cells (the cut corridor's steep ground refuses every curve, so the traced cells stay).
+- `r2-s148-parallel`: unchanged in substance: between the X and the square two roads still run 1 to 3 cells apart (road 14, regions 33 and 36, beside roads 6 and 12, regions 33, 42 and 43, which W8 forbids it to join); south of the square the trunk is single. Fixing this needs a spec decision (for example: a tier-1 or tier-2 road may step onto shared road cells of a region outside its path).
+- `r2-s57-lake`: the lake bridge north of the lake town is a cased road with a black case over the water: reads as a bridge.
+- `r2-s42-oldroad`, `r2-s63-sea`: old roads are broken grey-brown cased lines, distinct from the dotted brown trails and the thin black borders; some old roads still show straight 45-degree legs with corners (reverted or straight pieces).
+- `r2-s7-orange`: the roads read on orange (cream core, near-black case); the hill road on the left keeps cell-scale notches where the grade rule refuses every curve.
+- `r2-s63-harbour`: the sea route now runs from the anchor glyph.
 
 ## Audit advisories A1 to A5
 

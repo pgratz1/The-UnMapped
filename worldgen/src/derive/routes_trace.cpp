@@ -89,6 +89,9 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.smooth_pull_cells = r.get_int("smooth_pull_cells");
     t.smooth_pull_permille = r.get_int("smooth_pull_permille");
     t.smooth_offset_permille = r.get_int("smooth_offset_permille");
+    t.smooth_trail_permille = r.get_int("smooth_trail_permille");
+    t.smooth_cost_permille = r.get_int("smooth_cost_permille");
+    t.near_cells = r.get_int("near_cells");
     return t;
 }
 
