@@ -246,10 +246,43 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
             if (cells.back() != last) {
                 return ground(cells.back());
             }
+            // Lead ruling L-N5: a lake cell (water 2) of a road or pass road
+            // lies on a lake bridge: the maximal run of consecutive lake
+            // cells holding it has at most layers.lake_bridge_cells cells,
+            // a cell before and a cell after it in the chain, both land
+            // (water 0 or 1), and every step from the cell before the run
+            // to the cell after it is the same (dx, dy).
+            std::vector<std::uint8_t> bridged(cells.size(), 0U);
+            if (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) {
+                for (std::size_t i0 = 0; i0 < cells.size(); ++i0) {
+                    if (water(cells[i0]) != 2 || (i0 > 0 && water(cells[i0 - 1U]) == 2)) {
+                        continue;
+                    }
+                    std::size_t i1 = i0;
+                    while (i1 + 1U < cells.size() && water(cells[i1 + 1U]) == 2) {
+                        ++i1;
+                    }
+                    const std::int64_t run = static_cast<std::int64_t>(i1 - i0) + 1;
+                    bool ok = i0 >= 1U && i1 + 1U < cells.size() && run <= layers.lake_bridge_cells &&
+                              water(cells[i0 - 1U]) <= 1 && water(cells[i1 + 1U]) <= 1;
+                    if (ok) {
+                        const std::int32_t sdx = cells[i0] % n - cells[i0 - 1U] % n;
+                        const std::int32_t sdy = cells[i0] / n - cells[i0 - 1U] / n;
+                        for (std::size_t m = i0; m <= i1 + 1U && ok; ++m) {
+                            ok = cells[m] % n - cells[m - 1U] % n == sdx && cells[m] / n - cells[m - 1U] / n == sdy;
+                        }
+                    }
+                    if (ok) {
+                        std::fill(bridged.begin() + static_cast<std::ptrdiff_t>(i0),
+                                  bridged.begin() + static_cast<std::ptrdiff_t>(i1) + 1, std::uint8_t{1});
+                    }
+                }
+            }
             for (std::size_t i = 0; i < cells.size(); ++i) {
                 const std::int32_t c = cells[i];
                 const bool end_cell = i == 0 || i + 1U == cells.size();
-                if (r.kind == ROAD_KIND_SEA_ROUTE ? (!end_cell && water(c) != 3) : water(c) > 1) {
+                if (r.kind == ROAD_KIND_SEA_ROUTE ? (!end_cell && water(c) != 3)
+                                                  : (water(c) > 1 && bridged[i] == 0U)) {
                     return ground(c);
                 }
                 if (i == 0) {
@@ -261,8 +294,10 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
                     continue;
                 }
                 const std::int32_t c1 = u + dx, c2 = u + dy * n;
-                const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE;
-                const bool sea_step = !land_step && i >= 2U && i + 1U < cells.size();
+                // L-N5: the steps onto, along and off a lake bridge keep no
+                // corner rule.
+                const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE && bridged[i] == 0U && bridged[i - 1U] == 0U;
+                const bool sea_step = r.kind == ROAD_KIND_SEA_ROUTE && i >= 2U && i + 1U < cells.size();
                 if ((land_step && water(c1) != 0 && water(c2) != 0) ||
                     (sea_step && water(c1) != 3 && water(c2) != 3)) {
                     return ground(c);

@@ -66,7 +66,18 @@ db::Result<RoadIndex> RoadIndex::load(const db::WorldReader& world, const histor
         if (!region.ok()) {
             return region.error();
         }
-        const derive::RoadCheckLayers layers{n, water.value(), region.value()};
+        // L-N5: the lake bridge limit the stage recorded (absent: 0).
+        std::int64_t lake_bridge_cells = 0;
+        if (const std::optional<std::string> text = world.meta(derive::META_LAKE_BRIDGE_CELLS)) {
+            const std::optional<std::uint64_t> v = db::parse_canonical_u64(*text);
+            if (!v || *v > 32U) {
+                return db::Error{db::ErrorCode::meta_value_invalid,
+                                 "world file has no valid meta key '" + std::string(derive::META_LAKE_BRIDGE_CELLS) +
+                                     "' (stage routes)"};
+            }
+            lake_bridge_cells = static_cast<std::int64_t>(*v);
+        }
+        const derive::RoadCheckLayers layers{n, water.value(), region.value(), lake_bridge_cells};
         if (const std::optional<std::string> bad = derive::road_table_problem(rows, layers, history)) {
             return db::Error{db::ErrorCode::corrupt_layer, *bad};
         }
@@ -176,8 +187,14 @@ Crossing RoadIndex::crossing(std::int32_t cell) const {
     for (const std::int64_t id : at_cell(cell)) {
         land_row = land_row || rows_[static_cast<std::size_t>(id - 1)].kind <= 3;
     }
-    if (!land_row || cell < 0 || static_cast<std::size_t>(cell) >= water_.size() ||
-        water_[static_cast<std::size_t>(cell)] != 1U) {
+    if (!land_row || cell < 0 || static_cast<std::size_t>(cell) >= water_.size()) {
+        return Crossing::none;
+    }
+    // L-N5: a lake cell of a land row is a lake bridge (W7 allows it on roads only).
+    if (water_[static_cast<std::size_t>(cell)] == 2U) {
+        return Crossing::bridge;
+    }
+    if (water_[static_cast<std::size_t>(cell)] != 1U) {
         return Crossing::none;
     }
     return std::int64_t{river_[static_cast<std::size_t>(cell)]} >= derive::BRIDGE_CLASS ? Crossing::bridge

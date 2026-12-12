@@ -156,3 +156,38 @@ Towns at (487,315) in region 5 and (485,347) in region 11; the border 5-11 has `
 ### Seen in passing
 
 `RoutesTuning{}` still holds `grade_max_permille` 280 while the shipped file holds 360 since calibration; the engineer smoke test's "shipped tuning equals `RoutesTuning{}`" case will fail unless the default follows (not changed here).
+
+## Lake strait bridges (L-N5)
+
+Generator engineer, 2026-12-12, from lead ruling L-N5 (put to Paul as Q-P6-03-6). Generator stays 0.45.0, schema 22. New field `lake_bridge_cells` (8; 0 to 32, 0 = off) of `derive.routes`, in the shipped file and the three test data roots (`routes`, `geo`, `geo-small`); new meta key `routes.lake_bridge_cells`. Also: `RoutesTuning{}`'s `grade_max_permille` is now 360, equal to the shipped file (the struct's convention is that its defaults equal the shipped file; the test data roots keep 280).
+
+### The rule as built (for the test writer's reference)
+
+For a road or pass road (6.1) from town cell a to town cell b, with the land bodies of "Untraced roads" rule 1:
+
+1. **When.** If body(a) = 0 or body(b) = 0: tier 0, no search. If body(a) = body(b): exactly as before (no lake bridge at any tier; such rows keep their bytes). If body(a) != body(b): tier 0 when `lake_bridge_cells` = 0; otherwise the tiers 1 to 4 run as before with lake bridges allowed (B = `lake_bridge_cells`). Trails and sea routes never bridge a lake.
+2. **The bridge move.** From a settled land cell u, for each step direction code d = 0..7 in ascending order (P1-00 2.3: DX = 1,1,0,-1,-1,-1,0,1, DY = 0,1,1,1,0,-1,-1,-1), walk c_j = u + j (DX[d], DY[d]) for j = 1, 2, ..., B + 1, with prev = u at the start; stop at the map's edge. At each c_j: at tiers 1 and 2, if idx(c_j) is neither idx(prev) nor idx(prev) + 1, stop (idx = position in P, -1 outside). If water(c_j) = 2: stop when j > B, or c_j is outside the tier's box (tier 3), or (tiers 1, 2) idx(c_j) < 0; else add the lake cell's weight, prev = c_j and go on. Otherwise (c_j not lake): if j >= 2 and c_j is an allowed land cell of the tier (land, in the box, idx >= 0 at tiers 1 and 2) and the ordinary entry rule of the tier admits the step prev -> c_j (tier 1: special cell or grade <= `grade_max_permille`; region order), offer c_j with the run's lake weights plus that entry's weight; stop. So a bridge is 1 to B lake cells in a straight line between two land cells; a run that meets the ocean, river (water 1) at j = 1, or a 9th lake cell offers nothing.
+3. **Weights.** A lake cell c reached by a step of length L (5 straight, 7 diagonal): w = L * 1000 + `bridge_cost`; then w = w * `shared_permille` div 1000 if c is a shared road cell (9); then w = w * `steep_factor` at tier 4 when region(c) is not in P. The landing cell v (from the last lake cell p): exactly the ordinary step weight of the tier for p -> v (4.2's `step_cost` with the grade from p's height to v's, the steep factor of 6.2 at tiers 2 to 4, tier 4's outside-P factor), with **no corner rule** on any step of the run (entry, along, landing). The move's weight is the sum; the search offers it to v with predecessor u, exactly as an ordinary step (5: the offer is taken when (d, pred) is lexicographically smaller; ordinary steps of u are offered before its bridge moves, directions ascending; the order of offers cannot change the result, since (cost, pred) is a strict total order and an ordinary step and a bridge from one u never reach the same cell).
+4. **Chain.** Read back from b through the predecessors; between a cell and a predecessor that is not an 8-neighbour, the straight run's cells are inserted. If the chain then holds a cell twice (two bridges crossing one lake cell), that tier fails and the next tier runs. Bounds: `max_settled` as for every search; a bridge scan reads at most 8 (B + 1) cells per settled cell.
+5. **Stored.** The lake cells are in `points` and `cells` like any cell; `trace` as for a land road (tier 4 stored as 3). `RoutesStats::roads_lake_bridged` and `lake_bridge_cells` count them (not stored).
+
+### Reader (W7, ground) and the other readers
+
+- The limit B_r is meta `routes.lake_bridge_cells` (canonical decimal, at most 32; absent = 0, so a world without the key allows no lake cell; any other text is `meta_value_invalid`), never the data present when the reader runs (L-N2).
+- For a row of kind 1 or 2: for each maximal run of consecutive chain positions i0..i1 whose cells all have water 2, the run is a **lake bridge** when i0 >= 1, i1 + 1 < cells, i1 - i0 + 1 <= B_r, water(cells[i0 - 1]) <= 1, water(cells[i1 + 1]) <= 1, and every step cells[m - 1] -> cells[m] for m = i0 .. i1 + 1 has the same (dx, dy). Then: a cell with water > 1 fails W7 unless it lies on a lake bridge (so trails, any ocean cell and any lake cell off a valid run fail as before); the corner rule is not applied to a diagonal step whose either end lies on a lake bridge. The sea-route corner rule applies only to rows of kind 4 (unchanged).
+- `RoadIndex::crossing` gives `bridge` for a lake cell of a land row; report v4's `bridges` counts lake bridge cells with the river bridges (no new line). `draw_routes` needs no change: the core is drawn on the cell and the casing never on water, so a lake bridge looks like a river bridge.
+
+### Measurements (`linux-gcc-release`; before = 7523acdf, i.e. the eng-r3 "after" worlds of the same binary)
+
+| Item | Result |
+| --- | --- |
+| seeds 0 to 39 at 1024: road rows changed (all kinds, 6,612 rows) | 0 |
+| roads by tier 0/1/2/3, seeds 0 to 39 | 0/536/63/2 (unchanged) |
+| processor time, median of seeds 0 to 39 (and seed 3 at 2048) | 27.04 s (27.47 s before) |
+| seed 57 / 1024, roads 7, 12, 20, 23 (to island town 82) | all tier 1: 465, 392, 316 and 88 cells; lake cells 3, 3, 8, 8 (runs of 3 at (740,568), diagonal; 8 at (789,572); 8 at (782,579)) |
+| seed 103 / 1024, road 15 (to town 108) | tier 1, 255 cells, two runs: 7 lake cells at (776,661) to the island and 1 at (697,754), a same-body inlet the cheapest chain also bridges (the rule allows any lake bridge on a road whose ends differ in body) |
+| seed 3 / 2048, roads 54, 63 (to towns 322, 325) | still tier 0: the island (body of 1,709 cells) reaches only two islets of 2 and 8 cells by a 1-cell run; its shortest straight lake run to the mainland is 13 cells (from (1484,935)), above 8. The diagnosis's "gap 1 cell" was to those islets |
+| `report` (reader checks) | passes on seeds 57, 103, 3 at 2048 and 0 to 4 |
+| lint | 0 findings |
+
+World files of seeds 0 to 39 differ from the build before only in `meta` (the content hash of the data root and the new key `routes.lake_bridge_cells`). Picture: `~/.cache/the-unmapped/out/p6-03/eng-r4/seed57-bridge.png` (territory with markers at scale 4, cells (725,550) to (805,625)); both bridges of town 82 are old roads at the present and draw as continuous lines over the lake. The golden file's world cases already failed before this change (L-N1, integration notes); the hand grids' "tier 0 on a lake-split landmass" case through the test API now gets `lake_bridge_cells` 8 from `RoutesTuning{}` and may bridge, which is the test writer's to amend, with `p6_03_checks.hpp`'s and the Python reference's field lists (new field) and grade default.

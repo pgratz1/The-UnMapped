@@ -62,7 +62,8 @@ public:
     // The largest width of any row ever through the cell; 0 if none.
     [[nodiscard]] int width_at(std::int32_t cell) const;
     // For a cell of a row of kind 1 to 3: water 1 and the river class decide
-    // ford or bridge (BRIDGE_CLASS); none otherwise.
+    // ford or bridge (BRIDGE_CLASS); water 2 (a lake bridge, lead ruling
+    // L-N5) is a bridge; none otherwise.
     [[nodiscard]] Crossing crossing(std::int32_t cell) const;
     // The map side of the layers read (0 when the table is empty).
     [[nodiscard]] std::int32_t map_size() const noexcept { return n_; }

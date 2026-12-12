@@ -147,6 +147,7 @@ Schema derive_routes_schema() {
         i("trails_max", 0, 8),
         i("trail_margin", 0, 1024),
         i("max_settled", 1024, 67108864),
+        i("lake_bridge_cells", 0, 32),
     };
     std::vector<Check> checks{
         Check{"routes_costs",

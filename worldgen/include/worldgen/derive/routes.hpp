@@ -33,6 +33,13 @@ inline constexpr std::int64_t BRIDGE_CLASS = 3;
 // L-N2), never from the tuning present when report runs.
 inline constexpr std::string_view META_TRAILS_UNTRACED = "routes.trails_untraced";
 
+// Lead ruling L-N5 (impl notes, "Lake strait bridges"): the meta key the
+// stage writes with the tuning's lake_bridge_cells, the longest straight run
+// of lake cells a road may bridge; the reader's ground check (W7) reads the
+// limit from it, never from the data present when it runs (L-N2). Absent
+// means 0: no lake cell is allowed.
+inline constexpr std::string_view META_LAKE_BRIDGE_CELLS = "routes.lake_bridge_cells";
+
 // The row kinds of 10 and their width classes.
 inline constexpr std::int64_t ROAD_KIND_ROAD = 1;
 inline constexpr std::int64_t ROAD_KIND_PASS_ROAD = 2;
@@ -45,12 +52,12 @@ inline constexpr std::int64_t ROAD_KIND_SEA_ROUTE = 4;
 // The motive of a 142 that makes a pass road (6.1).
 inline constexpr std::int64_t PASS_ROAD_MOTIVE = 4;
 
-// Definition derive.routes (11), field for field; the defaults are the
-// interim values of the spec (equal to the shipped file).
+// Definition derive.routes (11), field for field; the defaults equal the
+// shipped file (game/data/derive/routes.toml) after calibration.
 struct RoutesTuning {
     std::int64_t grade_ref_permille = 100;
     std::int64_t grade_cap_permille = 2000;
-    std::int64_t grade_max_permille = 280;
+    std::int64_t grade_max_permille = 360;
     std::int64_t shore_permille = 1500;
     std::int64_t ford_cost = 4000;
     std::int64_t bridge_cost = 12000;
@@ -66,6 +73,9 @@ struct RoutesTuning {
     std::int64_t trails_max = 3;
     std::int64_t trail_margin = 32;
     std::int64_t max_settled = 4194304;
+    // L-N5: the longest straight run of lake cells a road between two land
+    // bodies may bridge; 0 = off.
+    std::int64_t lake_bridge_cells = 8;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -157,6 +167,10 @@ struct LandRule {
     // Works and end cells (6.2), ascending cell index, no repeats.
     std::vector<std::int32_t> works;
     std::vector<std::int32_t> ends;
+    // L-N5: when above 0, the search may also cross a straight run of 1 to
+    // lake_bridge lake cells (water 2) from a land cell to a land cell in one
+    // of its eight step directions (roads between two land bodies only).
+    std::int64_t lake_bridge = 0;
 
     [[nodiscard]] bool special(std::int32_t v) const;
 };
@@ -205,6 +219,8 @@ struct RoadCheckLayers {
     std::int32_t n = 0;
     std::span<const std::int64_t> water;
     std::span<const std::int64_t> region;
+    // L-N5: meta routes.lake_bridge_cells of the world (0 when absent).
+    std::int64_t lake_bridge_cells = 0;
 };
 // W1 to W8 of 15 on the rows in id order, the first failure as "road: <message>".
 // history may be null only when rows is empty.

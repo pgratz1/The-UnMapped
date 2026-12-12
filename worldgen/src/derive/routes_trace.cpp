@@ -84,6 +84,7 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.trails_max = r.get_int("trails_max");
     t.trail_margin = r.get_int("trail_margin");
     t.max_settled = r.get_int("max_settled");
+    t.lake_bridge_cells = r.get_int("lake_bridge_cells");
     return t;
 }
 
@@ -281,10 +282,14 @@ Entry heap_pop(std::vector<Entry>& h) {
 }
 
 // The generic search of 5. allowed(u, v, code, w) returns false when the
-// step does not exist and sets w to its weight otherwise.
-template <class Allowed>
+// step does not exist and sets w to its weight otherwise. extra(u, offer)
+// may offer further moves from the settled cell u to cells that are not its
+// 8-neighbours (L-N5's lake bridges: a straight run, whose cells between u
+// and the target are filled in when the chain is read back); it calls
+// offer(v, w) with the move's whole weight.
+template <class Allowed, class Extra>
 TraceResult search(const CostGrid& grid, std::int32_t from, std::int32_t to, const RoutesTuning& t, int tier,
-                   SearchScratch& s, const Allowed& allowed) {
+                   SearchScratch& s, const Allowed& allowed, const Extra& extra) {
     TraceResult out;
     const std::size_t cells = static_cast<std::size_t>(grid.n) * static_cast<std::size_t>(grid.n);
     if (from < 0 || to < 0 || static_cast<std::size_t>(from) >= cells || static_cast<std::size_t>(to) >= cells) {
@@ -340,6 +345,11 @@ TraceResult search(const CostGrid& grid, std::int32_t from, std::int32_t to, con
             }
             offer(v, checked_add(e.first, w), e.second);
         }
+        extra(e.second, [&](std::int32_t v, std::int64_t w) {
+            if (s.settled[static_cast<std::size_t>(v)] == 0U) {
+                offer(v, checked_add(e.first, w), e.second);
+            }
+        });
     }
     if (!found) {
         return out;
@@ -348,6 +358,16 @@ TraceResult search(const CostGrid& grid, std::int32_t from, std::int32_t to, con
     out.cost = s.d[static_cast<std::size_t>(to)];
     for (std::int32_t c = to; c != -1; c = s.pred[static_cast<std::size_t>(c)]) {
         out.cells.push_back(c);
+        const std::int32_t p = s.pred[static_cast<std::size_t>(c)];
+        if (p < 0) {
+            continue;
+        }
+        // A move of extra: the straight run's cells between c and p.
+        const std::int32_t dx = p % grid.n - c % grid.n, dy = p / grid.n - c / grid.n;
+        const std::int32_t k = std::max(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
+        for (std::int32_t j = 1; j < k; ++j) {
+            out.cells.push_back(c + j * (dy / k) * grid.n + j * (dx / k));
+        }
     }
     std::reverse(out.cells.begin(), out.cells.end());
     return out;
@@ -378,18 +398,10 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
     if (from == to) {
         return TraceResult{rule.tier, {from}, 0};
     }
-    const auto allowed = [&](std::int32_t u, std::int32_t v, int code, std::int64_t& w) {
-        if (!cell_ok(v)) {
-            return false;
-        }
-        if (is_diagonal(code)) {
-            const std::int32_t ux = u % n, uy = u / n;
-            const std::size_t c1 = static_cast<std::size_t>(uy * n + ux + DX[code]);
-            const std::size_t c2 = static_cast<std::size_t>((uy + DY[code]) * n + ux);
-            if (grid.water[c1] != 0U && grid.water[c2] != 0U) {
-                return false;
-            }
-        }
+    // The weight of entering land cell v from u (a land cell, or the last
+    // lake cell of a bridge), without the corner rule; false when the
+    // region rule or tier 1's grade refuses it.
+    const auto enter = [&](std::int32_t u, std::int32_t v, std::int64_t& w) {
         if (!open) {
             const std::int32_t iu = idx_of(u), iv = idx_of(v);
             if (iv != iu && iv != iu + 1) {
@@ -418,7 +430,80 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
         }
         return true;
     };
-    return search(grid, from, to, t, rule.tier, s, allowed);
+    const auto allowed = [&](std::int32_t u, std::int32_t v, int code, std::int64_t& w) {
+        if (!cell_ok(v)) {
+            return false;
+        }
+        if (is_diagonal(code)) {
+            const std::int32_t ux = u % n, uy = u / n;
+            const std::size_t c1 = static_cast<std::size_t>(uy * n + ux + DX[code]);
+            const std::size_t c2 = static_cast<std::size_t>((uy + DY[code]) * n + ux);
+            if (grid.water[c1] != 0U && grid.water[c2] != 0U) {
+                return false;
+            }
+        }
+        return enter(u, v, w);
+    };
+    // L-N5 lake bridges: from land cell u, in each step direction, a run of
+    // 1 to lake_bridge lake cells (water 2) followed by a land cell v. Each
+    // lake cell must keep the box and, at tiers 1 and 2, the region order
+    // as a land cell would; it weighs L * 1000 + bridge_cost (L 5 straight,
+    // 7 diagonal), times shared_permille / 1000 on a shared cell, times
+    // steep_factor at tier 4 outside P. The landing on v weighs as an
+    // ordinary step from the last lake cell. No corner rule on the run.
+    const auto lake_bridges = [&](std::int32_t u, const auto& offer_move) {
+        if (rule.lake_bridge <= 0) {
+            return;
+        }
+        const std::int32_t ux = u % n, uy = u / n;
+        for (int code = 0; code < 8; ++code) {
+            const std::int64_t L = is_diagonal(code) ? 7 : 5;
+            std::int64_t sum = 0;
+            std::int32_t prev = u;
+            for (std::int64_t j = 1; j <= rule.lake_bridge + 1; ++j) {
+                const std::int64_t cx = ux + j * DX[code], cy = uy + j * DY[code];
+                if (cx < 0 || cy < 0 || cx >= n || cy >= n) {
+                    break;
+                }
+                const std::int32_t c = static_cast<std::int32_t>(cy * n + cx);
+                const std::int32_t ic = idx_of(c);
+                if (!open && ic != idx_of(prev) && ic != idx_of(prev) + 1) {
+                    break;
+                }
+                if (grid.water[static_cast<std::size_t>(c)] == 2U) {
+                    if (j > rule.lake_bridge || !in_box(c) || (!open && ic < 0)) {
+                        break;
+                    }
+                    std::int64_t w = checked_add(checked_mul(L, 1000), t.bridge_cost);
+                    if (shared.at(c)) {
+                        w = checked_mul(w, t.shared_permille) / 1000;
+                    }
+                    if (rule.tier == 4 && ic < 0) {
+                        w = checked_mul(w, t.steep_factor);
+                    }
+                    sum = checked_add(sum, w);
+                    prev = c;
+                    continue;
+                }
+                std::int64_t w = 0;
+                if (j >= 2 && cell_ok(c) && enter(prev, c, w)) {
+                    offer_move(c, checked_add(sum, w));
+                }
+                break;
+            }
+        }
+    };
+    TraceResult r = search(grid, from, to, t, rule.tier, s, allowed, lake_bridges);
+    if (rule.lake_bridge > 0 && r.tier != 0) {
+        // Two bridges of one chain could share a lake cell; such a chain
+        // fails this tier (W2 refuses a repeated cell).
+        std::vector<std::int32_t> sorted = r.cells;
+        std::stable_sort(sorted.begin(), sorted.end());
+        if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
+            return TraceResult{};
+        }
+    }
+    return r;
 }
 
 TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to, const SharedCells& shared,
@@ -449,7 +534,8 @@ TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to, 
         w = sea_step_cost(grid, u, v, shared.at(v), t);
         return true;
     };
-    return search(grid, from, to, t, 1, s, allowed);
+    const auto none = [](std::int32_t, const auto&) {};
+    return search(grid, from, to, t, 1, s, allowed, none);
 }
 
 TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t from, std::int32_t to,
