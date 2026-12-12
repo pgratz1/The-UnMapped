@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 389, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 395, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -40,6 +40,12 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### V3D-13 mountains (settled by Paul's headset review, 2026-12-12)
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-V3D-13-1 to 6 | Mountains in the 3D viewer: how blocky the rock is (1); walking onto low rock and being stopped by tall rock (2); snow on ledges and rock tops (3); rock meshes generated in code, with four CC0 rock materials as the one downloaded exception (4); rock forms keeping their drawn size at any relief (5); rock on steep ground outside the mountains at 30% (6). | As built in the spec. | `docs/specs/v3d-13-mountains.md` 12 | Decided 2026-12-12: Paul flew the build in the headset at 2048 and 1024 and approved it ("good to go, no changes needed"). 5 was settled earlier by the height decision (P1-07). |
 
 ### FA-03 guilds (answered by Paul on 2026-12-04; the test question on 2026-12-05)
 
