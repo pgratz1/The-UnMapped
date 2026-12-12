@@ -14,6 +14,7 @@
 //   T121 (spec T120) --at-water places
 //   T122 (spec T121) headwater ribbons: widths and heights
 //   T123 (spec T122) entry nodes: ribbon and channel meet
+//   T176 (r20) streams on their valley's low line
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -539,6 +540,27 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(m.canyon_runs == 0 || (ends > 0 && wide == 0), "T174 canyons " + num(m.canyon_runs) + " (" + num(m.canyon_sections) + " sections): run ends " + num(ends) +
                                                                    ", with a floor wider than the stream's half width + " +
                                                                    num(terrain::CANYON_FLOOR_MM) + " mm " + num(wide) + " (bound 0)");
+    }
+
+    // T176 (r20, V3D-13 stream round: Paul's gully at 2048, a stream on the
+    // side wall a metre over the gully's floor): a stream runs on its
+    // valley's low line. Of the ribbon sections not under other water, those
+    // whose drawn valley low (across the flow, within VALLEY_SEEK_MM, the
+    // ground rising past it) lies outside the strip with the centre more
+    // than STREAM_LOW_TOL_M over it are at most T176_BOUND_PM per mille
+    // at --relief 1.
+    {
+        const terrain::StreamLowStats ls = terrain::stream_low_stats(m, preview.scene().field);
+        // Bound at the true surface (--relief 1): 4.2 per mille there before
+        // r20, 2.0 with it. At another relief the measure is shown, not
+        // bounded (an exaggerated ground reads its small dips as lows).
+        constexpr std::int64_t T176_BOUND_PM = 3;
+        const bool bounded = std::abs(terrain::relief_option(m.relief) - 1.0f) < 0.01f;
+        c.check(!bounded || (ls.sections > 0 && ls.off_low * 1000 <= T176_BOUND_PM * ls.sections),
+                "T176 ribbon sections " + num(ls.sections) + ": off the valley's low line by more than " + m3(static_cast<double>(terrain::STREAM_LOW_TOL_M)) + " m " +
+                    num(ls.off_low) + " (1 m or wider " + num(ls.off_low_wide) + "), by more than 0.5 m " + num(ls.over_50) + (bounded ? " (bound " + num(T176_BOUND_PM) + " per mille" : godot::String(" (not bounded at this relief")) +
+                    "; worst " + m3(static_cast<double>(ls.worst_m)) + " m at " + m3(static_cast<double>(ls.worst_x)) + " " + m3(static_cast<double>(ls.worst_z)) +
+                    "); centres moved " + num(m.valley_moved) + ", sections on a valley floor " + num(m.floor_sections) + " (capped " + num(m.floor_capped) + ")");
     }
 
     // T128 (r5, finding 2; r6 everywhere, not only next to other water): a

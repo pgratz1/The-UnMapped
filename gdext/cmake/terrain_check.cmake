@@ -345,7 +345,9 @@ endif()
 message("---- T139 the water's meshes, sea texture and stones are byte-identical with the rock relief on and off (${_rock_water})")
 # V3D-12 r19: the canyon floors narrow to their stream at the ends of a run,
 # which changes the carved field (was e6dbc445e5d72a83 2d80c5bbe40af829 a7bee2455000baf5).
-set(_v3d12_fields "848e7b135edf26fa 121e71c4d00ed1db b5b395484c12717d")
+# V3D-12 r20: streams on the drawn valley's low line (moved centres, valley
+# floors) change it again (was 848e7b135edf26fa 121e71c4d00ed1db b5b395484c12717d).
+set(_v3d12_fields "75fe7274d8ff7ab1 248c18b882ace287 d6e6bd9c0a3c7e2e")
 if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields}\n")
     string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: field hashes [^\n]*" _m "${STEP_OUTPUT}")
     message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")
