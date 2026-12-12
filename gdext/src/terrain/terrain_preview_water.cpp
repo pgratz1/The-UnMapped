@@ -283,6 +283,8 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
     b.shore_r19 = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R18") != "1";
     // Engineer's aid (r20): UNMAPPED_WATER_R19=1 builds the water without r20's streams on the valley's low line.
     b.valley_r20 = b.shore_r19 && godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R19") != "1";
+    // Engineer's aid (r21): UNMAPPED_WATER_R20=1 builds the water without r21's wide beds (and the sheet's clip).
+    b.bed_r21 = b.valley_r20 && godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R20") != "1";
     std::vector<std::int64_t> measured;
     if (s != 0) {
         b.grid.v = n * (16 / s);
@@ -332,6 +334,14 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
                                    static_cast<int64_t>(water_.lakes.lakes.size()), ", wind ",
                                    scene_.wind_toward ? godot::String::num_int64(*scene_.wind_toward) : godot::String("assumed"),
                                    "; model ", godot::String::num(static_cast<double>(water_usec_) / 1000.0, 1), " ms");
+    {
+        // Engineer's aid (r21): the model's phases.
+        godot::String ph = "TerrainPreview: water: model phases";
+        for (const auto& [name, us] : water_.phase_us) {
+            ph += godot::String(" ") + name + " " + godot::String::num(static_cast<double>(us) / 1000.0, 1);
+        }
+        godot::UtilityFunctions::print(ph);
+    }
     {
         // r3 C: the pools of the ribbons, and where the deepest is (cell).
         std::string line = "water: pools " + std::to_string(water_.pools) + " (" + std::to_string(water_.pool_vertices) +
@@ -608,6 +618,18 @@ void TerrainPreview::water_surface_open() {
         }
     }
     if (detail) {
+        // r21 (r18 B's measure): ribbon sides over the drawn ground.
+        terrain::RibbonSideStats rss;
+        for (const TileWork& w : work) {
+            for (int band = 0; band < 3; ++band) {
+                terrain::ribbon_side_stats(w.ribbon[band], scene_.field, rss);
+            }
+        }
+        godot::UtilityFunctions::print("TerrainPreview: water: r21 ribbon sides with the soft edge 2 m out or more ", rss.sides, ", the +-hw vertex over the drawn ground by more than 0.2 m ", rss.over20,
+                                       ", 0.4 m ", rss.over40, "; over the land past the soft edge by more than 0.2 m ", rss.stand20, ", 0.4 m ", rss.stand40,
+                                       "; wide white sections in a carved bed ", water_.wide_beds, " (shallower on a steep fall ", water_.wide_beds_shallow, ")");
+    }
+    if (detail) {
         // r6.4: every stone along water (the ribbons' and channels' from the
         // tiles, the pools', the springs'), under the cap, then drawn.
         std::vector<terrain::WaterStone> stones = terrain::spring_stones(water_, scene_.field, scene_.seed);
@@ -659,7 +681,7 @@ void TerrainPreview::water_surface_open() {
                                                    godot::String::num(S.x, 1), " ", godot::String::num(S.z, 1), " hw ", godot::String::num(S.hl, 2), " ",
                                                    godot::String::num(S.hr, 2), " q ", godot::String::num(S.q, 2), " w ", godot::String::num(S.w, 2), " lv ",
                                                    godot::String::num(S.lv, 2), " ground ", godot::String::num(terrain::ground_drawn(scene_.field, S.x, S.z), 2),
-                                                   " other ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " vis ", godot::String::num(wc.vis, 2));
+                                                   " other ", wc.level ? godot::String::num(*wc.level, 2) : godot::String("-"), " vis ", godot::String::num(wc.vis, 2), " sunk ", godot::String::num(S.sunk, 2), " surf ", godot::String::num(S.surf, 2));
                 }
             }
         }
@@ -938,11 +960,36 @@ void TerrainPreview::water_surface_open() {
         for (const terrain::WhiteSec& S : white_secs_) {
             hang += std::max(S.hgl, S.hgr) > 0.30f ? 1 : 0;
         }
+        const terrain::RibbonSideStats sst = terrain::sheet_stand_stats(scene_.field, white_secs_);
+        const std::int64_t sheet_sides = sst.sides;
+        const std::int64_t sheet_stand20 = sst.stand20;
+        const std::int64_t sheet_stand40 = sst.stand40;
+        godot::UtilityFunctions::print("TerrainPreview: water: r21 white sheet sides ", sheet_sides, ", the level over the land past the soft edge by more than 0.2 m ", sheet_stand20,
+                                       ", 0.4 m ", sheet_stand40);
         godot::UtilityFunctions::print("TerrainPreview: water: r20 low line: centres moved ", water_.valley_moved, ", sections on a valley floor ", water_.floor_sections, " (capped ", water_.floor_capped, "), ribbon sections ", ls.sections,
                                        ", off the low line by more than ", godot::String::num(terrain::STREAM_LOW_TOL_M, 2), " m ", ls.off_low, " (1 m or wider ",
                                        ls.off_low_wide, "), 0.5 m ", ls.over_50, "; worst ", godot::String::num(ls.worst_m, 2), " m at X ",
                                        godot::String::num(ls.worst_x, 1), " Z ", godot::String::num(ls.worst_z, 1), "; white sheet sections hanging more than 0.30 m over a bank ",
                                        hang, " of ", static_cast<int64_t>(white_secs_.size()));
+        // Engineer's aid (r21): UNMAPPED_WIDE_LIST=N lists every N-th white section in a wide bed (X, Z, q, sink weight, width).
+        if (const int64_t every = godot::OS::get_singleton()->get_environment("UNMAPPED_WIDE_LIST").to_int(); every > 0) {
+            int64_t k = 0;
+            for (std::size_t pi = 0; pi + 1 < water_.rl_first.size(); ++pi) {
+                const terrain::Piece& p = water_.net.pieces[pi];
+                for (std::uint32_t i = water_.rl_first[pi]; i < water_.rl_first[pi + 1]; ++i) {
+                    if (water_.rl_white[i] < terrain::DRAPE_FULL_Q || water_.rl_sink[i] <= 0.0f || (k++ % every) != 0) {
+                        continue;
+                    }
+                    const float pu = water_.rl_u[i];
+                    const auto pj = static_cast<std::size_t>(std::clamp(static_cast<int>(pu), 0, static_cast<int>(p.p.size()) - 2));
+                    const float pf = std::clamp(pu - static_cast<float>(pj), 0.0f, 1.0f);
+                    const float PX = (static_cast<float>(p.p[pj].x) + pf * static_cast<float>(p.p[pj + 1].x - p.p[pj].x)) / 1000.0f;
+                    const float PZ = (static_cast<float>(p.p[pj].z) + pf * static_cast<float>(p.p[pj + 1].z - p.p[pj].z)) / 1000.0f;
+                    godot::UtilityFunctions::print("WIDE ", godot::String::num(PX, 1), " ", godot::String::num(PZ, 1), " q ", godot::String::num(water_.rl_white[i], 2), " sigma ",
+                                                   godot::String::num(water_.rl_sink[i], 2), " w ", p.w_out);
+                }
+            }
+        }
         // Engineer's aid (r20): UNMAPPED_LOW_LIST=N lists every N-th section off the low line.
         if (const int64_t every = godot::OS::get_singleton()->get_environment("UNMAPPED_LOW_LIST").to_int(); every > 0) {
             for (std::size_t k = 0; k < ls.off.size(); k += static_cast<std::size_t>(every)) {

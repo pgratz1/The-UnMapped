@@ -347,7 +347,9 @@ message("---- T139 the water's meshes, sea texture and stones are byte-identical
 # which changes the carved field (was e6dbc445e5d72a83 2d80c5bbe40af829 a7bee2455000baf5).
 # V3D-12 r20: streams on the drawn valley's low line (moved centres, valley
 # floors) change it again (was 848e7b135edf26fa 121e71c4d00ed1db b5b395484c12717d).
-set(_v3d12_fields "75fe7274d8ff7ab1 248c18b882ace287 d6e6bd9c0a3c7e2e")
+# V3D-12 r21: wide fast streams lie in a carved bed, which changes the carved
+# field and with it control and colour (was 75fe7274d8ff7ab1 248c18b882ace287 d6e6bd9c0a3c7e2e).
+set(_v3d12_fields "4a2190be05783a29 ed71a08ca9a74ac7 0f7105fa2a6604e5")
 if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: field hashes ${_v3d12_fields}\n")
     string(REGEX MATCH "UNMAPPED-TERRAIN-CHECK: field hashes [^\n]*" _m "${STEP_OUTPUT}")
     message(FATAL_ERROR "terrain check: T143 --look-v3d12 mountains did not give V3D-12's field, control and colour ('${_m}', want '${_v3d12_fields}')")

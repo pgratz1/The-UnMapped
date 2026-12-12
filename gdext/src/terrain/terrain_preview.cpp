@@ -3080,6 +3080,11 @@ void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     if (saved) {
         godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
         print_caster_report();  // headset feedback 2 (K)
+        // Engineer's aid (r21): UNMAPPED_WATER_HASH=1 prints the water's bytes and the drawn field's hash.
+        if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_HASH") == "1") {
+            godot::UtilityFunctions::print("TerrainPreview: water hash ", godot::String::num_int64(static_cast<int64_t>(water_bytes_hash() >> 1), 16), " field ",
+                                           godot::String::num_int64(static_cast<int64_t>(terrain::fnv1a64(scene_.field.heights.data(), scene_.field.heights.size() * sizeof(float)) >> 1), 16));
+        }
     } else {
         godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
     }

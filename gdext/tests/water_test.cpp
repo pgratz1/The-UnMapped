@@ -2275,3 +2275,131 @@ TEST_CASE("U296 V3D-12 r20: the deepest pool is reported as drawn") {
     const std::int64_t drawn = pit.m.carve_mm(pit.m.vertex_mm(xf, yf), pit.f.field(xf, yf));
     CHECK(pit.m.level_at_vertex(xf, yf) - drawn == pit.m.deepest_pool_mm);
 }
+
+// --- r21 (r18 B decided by Paul, 2026-12-12: carve a bed) ------------------------------
+
+TEST_CASE("U302 V3D-12 r21: the wide bed's weight by width and fall; the draped share of a sunk section") {
+    CHECK(wide_bed_weight(1000, 0.0f) == 0.0f);
+    CHECK(wide_bed_weight(WIDE_BED_FROM_MM, 0.0f) == 0.0f);
+    CHECK(wide_bed_weight(1750, 0.0f) == doctest::Approx(0.5f));
+    CHECK(wide_bed_weight(WIDE_BED_MM, 0.0f) == 1.0f);
+    CHECK(wide_bed_weight(8000, BED_FALL_FROM) == 1.0f);
+    CHECK(wide_bed_weight(8000, BED_FALL_TO) == 0.0f);
+    CHECK(wide_bed_weight(8000, 2.0f) == 0.0f);
+    float prev = 2.0f;
+    for (float g = 0.0f; g <= 1.0f; g += 0.01f) {
+        const float w = wide_bed_weight(4000, g);
+        CHECK(w <= prev);  // shallower with the fall, never deeper
+        prev = w;
+    }
+    CHECK(drape_form(1.0f, 0.0f) == 1.0f);
+    CHECK(drape_form(1.0f, 1.0f) == 0.0f);
+    CHECK(drape_form(1.0f, 0.25f) == doctest::Approx(0.75f));
+    CHECK(drape_form(0.1f, 0.0f) == 0.0f);
+}
+
+TEST_CASE("U303 V3D-12 r21: a wide white stream on flat banks lies in a carved bed under them; a cascade keeps its drape") {
+    // A stream 4 m wide along row 8 east into the sea, on ground flat across
+    // the flow: falling 1 in 7 (white water, q >= 0.5, under BED_FALL_FROM)
+    // and 1 in 1 (a cascade, past BED_FALL_TO).
+    Grid g = straight(2, 11, static_cast<std::uint32_t>(128 * T), 1);
+    g.riv(11, 2, 0, 1, static_cast<std::uint32_t>(T));  // a class 1 cell elsewhere gives T
+    const WaterInputs in = g.inputs();
+    for (const int run : {7, 1}) {
+        const Fine f = fine(16, 4000, [run](std::int64_t x, std::int64_t) { return 200000 - x / run; });
+        WaterBuild b;
+        b.in = &in;
+        b.grid = f.grid;
+        b.field = f.field;
+        WaterBuild old = b;
+        old.bed_r21 = false;
+        const WaterModel m = build_water_model(b);
+        const WaterModel m0 = build_water_model(old);
+        REQUIRE(m.rl_white.size() == m0.rl_white.size());
+        std::int64_t white = 0, sunk = 0, sunk0 = 0, under = 0, over0 = 0;
+        for (std::size_t pi = 0; pi + 1 < m.rl_first.size(); ++pi) {
+            const Piece& p = m.net.pieces[pi];
+            if (p.kind != PieceKind::ribbon) {
+                continue;
+            }
+            const auto secs = ribbon_sections(p, m.grid);
+            for (std::uint32_t i = m.rl_first[pi]; i < m.rl_first[pi + 1]; ++i) {
+                if (m.rl_white[i] < DRAPE_FULL_Q || i - m.rl_first[pi] >= secs.size()) {
+                    continue;
+                }
+                const PointMm q = secs[i - m.rl_first[pi]];
+                if (q.x > 40000 || width_at(p, piece_hit(p, q)) < WIDE_BED_MM) {
+                    continue;  // not the last cell: a stream into the sea rises out of its bed there
+                }
+                ++white;
+                sunk += m.rl_sink[i] > 0.999f ? 1 : 0;
+                sunk0 += m0.rl_sink[i] > 0.0f ? 1 : 0;
+                // The land beside the stream (flat across): its uncarved height here.
+                const float land_x = static_cast<float>(200000 - q.x / run) / 1000.0f;
+                under += m.rl_surf[i] <= land_x - SINK_FREEBOARD_M + 0.02f ? 1 : 0;
+                over0 += m0.rl_surf[i] > land_x + 0.05f ? 1 : 0;
+            }
+            // The drawn surface never rises along the piece.
+            for (std::uint32_t i = m.rl_first[pi] + 1; i < m.rl_first[pi + 1]; ++i) {
+                CHECK(m.rl_surf[i] <= m.rl_surf[i - 1] + 0.01f);
+            }
+        }
+        REQUIRE(white > 0);
+        CHECK(sunk0 == 0);  // r20: a white stream was never sunk
+        if (run == 7) {
+            CHECK(sunk == white);
+            CHECK(under == white);  // its surface at or under its banks
+            CHECK(over0 > white / 2);  // before: over the land
+            CHECK(m.wide_beds > 0);
+        } else {
+            CHECK(sunk == 0);  // a cascade keeps r6's drape on its own rock
+            CHECK(m.wide_beds == 0);
+        }
+    }
+}
+
+TEST_CASE("U304 V3D-12 r21: sunk, the drape lies level on its surface to the banks; the sheet is clipped at its soft edge") {
+    // A carved bed: its floor at 0 out to 3 m, banks rising 1:1.
+    const PointMm c{0, 0};
+    const std::array<float, 2> left = {0.0f, 1.0f};
+    const GroundFn ground = [](float, float Z) { return std::max(0.0f, std::fabs(Z) - 3.0f); };
+    const std::int64_t hw = 2500;
+    const float surface = 0.5f;
+    const RibbonSection lv = ribbon_across(c, left, hw, 1.0f, ground, 0, surface - ribbon_depth_m(2 * hw), false, 1.0f, 1.5f);
+    const RibbonSection d0 = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 1.0f, 1.0f, surface);
+    const RibbonSection d1 = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 1.0f, 1.0f, surface, 0.0f, 1.0f);
+    for (const int v : {1, 3}) {
+        const auto k = static_cast<std::size_t>(v);
+        CHECK(d0.pos[k][1] < surface - 0.3f);  // r6: on its ground (the bed)
+        CHECK(d1.pos[k][1] == doctest::Approx(surface).epsilon(1e-4));  // r21: level on the sunk surface
+    }
+    for (const int v : {0, 4}) {
+        const auto k = static_cast<std::size_t>(v);
+        CHECK(std::fabs(d1.off[k]) >= 3.4f);  // out to the bank, where the ground reaches the surface
+        CHECK(std::fabs(d1.off[k]) > std::fabs(d0.off[k]));
+        CHECK(d1.pos[k][1] <= ground(0.0f, d1.off[k]) - RIBBON_EDGE_UNDER_M + 1e-4f);
+    }
+    // The sheet past its soft edge: with a level hanging 1 m over flat
+    // ground, r12 let it come down over 1.5 m (a ring cell standing in the
+    // open); clipped, it lies under the ground there.
+    const Fine f = fine(4, 4000, [](std::int64_t, std::int64_t) { return 0; });
+    SheetSample sm;
+    sm.hit = true;
+    sm.lv = 1.0f;
+    sm.hang = 1.0f;
+    sm.h = 2.0f;
+    sm.e = 0.2f;
+    sm.a = 2.3f;  // past h + e, still on r12's fall (0.15 m over the ground)
+    sm.cov = 0.0f;
+    sm.edge = 1.0f;
+    const SheetVertex open = sheet_vertex(f.drawn, sm, 0.0f, 0.0f);
+    CHECK(open.y > 0.0f);
+    sm.clip = true;
+    const SheetVertex cl = sheet_vertex(f.drawn, sm, 0.0f, 0.0f);
+    CHECK(cl.y <= -SHEET_DIVE_M + 1e-5f);
+    sm.a = 1.5f;  // inside the width: unchanged
+    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y == doctest::Approx(1.0f + SHEET_LIFT_M));
+    // Past a run's end by more than the soft edge: clipped too.
+    sm.past = 1.0f;
+    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y <= -SHEET_DIVE_M + 1e-5f);
+}
