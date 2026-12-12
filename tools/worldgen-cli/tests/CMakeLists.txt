@@ -162,6 +162,9 @@ target_sources(worldgen-cli-tests PRIVATE cli_markers_test.cpp)
 # P1-07 10.2 T1 (mountain height, mechanism (b)): two world-hashes.sh cases
 # generated at 0.40.0 equal the 0.39.0 golden but for meta.
 target_sources(worldgen-cli-tests PRIVATE cli_p1_07_identity_test.cpp)
+# P6-03 road network (docs/specs/p6-03-road-network.md r1): --until history and routes, report v4, render --markers
+# with routes; every case returns with a MESSAGE before integration (UNMAPPED_P603_API, generator 0.45.0).
+target_sources(worldgen-cli-tests PRIVATE cli_routes_test.cpp)
 target_compile_definitions(worldgen-cli-tests PRIVATE
     UNMAPPED_P1_07_IDENTITY_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/worldgen/tests/golden/p1-07-identity.txt"
 )
@@ -178,6 +181,7 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD engine 15 "*cli_history_test.cpp"
     SHARD conflict 27 "*cli_history_conflict_test.cpp"
     SHARD territory 20 "*cli_territory_test.cpp,*cli_markers_test.cpp"
+    SHARD routes 20 "*cli_routes_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.
