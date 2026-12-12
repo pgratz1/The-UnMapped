@@ -233,7 +233,11 @@ public:
             for (const std::int64_t c : e.causes) {
                 out.event_causes.push_back(db::EventCauseRow{e.row.id, c});
             }
+            const KindDef& kind = *config_.catalogue->find_id(e.row.kind);
             for (std::size_t i = 0; i < e.values.size(); ++i) {
+                if (e.values[i] == 0 && value_omitted_when_zero(kind.key, kind.values[i])) {
+                    continue;  // P6-02 L-R8: stored only where it applies
+                }
                 out.event_values.push_back(db::EventValueRow{e.row.id, static_cast<std::int64_t>(i) + 1, e.values[i]});
             }
         }

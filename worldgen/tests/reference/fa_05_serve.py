@@ -145,7 +145,7 @@ def self_test():
     with open(os.path.join(root, "history", "report.toml"), "rb") as f:
         ev = {x["kind"]: x["template"] for x in tomllib.load(f)["history"]["report"]["events"]}
     for kid, key in f4.BATTLE_IDS_042:
-        eq("root-042 %s" % key, ev[key], f4.BATTLE_TEMPLATES_042[kid])
+        eq("root-042 %s" % key, ev[key], f4.battle_templates_current()[kid])   # P6-01 1: 71, 85 at 0.43.0
     for kid in (137, 138, 139):
         eq("root-042 %d" % kid, ev[f4.KEY[kid]], f4.TEMPLATES_042[kid])
     for kid in (132, 133, 135):

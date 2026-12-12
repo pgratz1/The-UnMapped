@@ -351,6 +351,8 @@ KIND_ID = {k["key"]: k["id"] for k in COMPILED}
 
 
 def catalogue_kinds():
+    if len(pe.COMPILED) == 148:   # P6-02 11.1 (0.44.0, served by p6_02_serve.use_044): kinds 142 to 148
+        return pe.COMPILED_044
     if len(pe.COMPILED) == 141:   # FA-04 12.1 (0.39.0, served by fa_04_serve.use_039): kinds 136 to 141
         return pe.COMPILED_039
     if len(pe.COMPILED) == 135:   # FA-03 11.1 (0.37.0, served by fa_03_serve.use_037): kinds 132 to 135
@@ -2045,7 +2047,8 @@ def rows_of_022(w, cat, phases):
                 e["salience"]) for e in w.events],
         event_participant=[(e["id"],) + p for e in w.events for p in e["participants"]],
         event_cause=[(e["id"], c) for e in w.events for c in e["causes"]],
-        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())],
+        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())
+                     if not (v == 0 and (e["kind"], s) in pe.SPARSE_ZERO)],   # P6-02 L-R8
         civilization=[(c["id"], c["name"], c["race"], c["culture"], c["home_region"], c["capital"],
                        c["founded_year"], c["founding_event"], c["ended_year"], c["ending_event"]) for c in w.civs],
         settlement=[(s["id"], s["name"], s["x"], s["y"], s["region"], s["founder_civ"], s["founded_year"],

@@ -26,6 +26,7 @@
 #include "worldgen/data/schema.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/history/draw.hpp"
+#include "worldgen/history/roads.hpp"
 
 namespace worldgen::history {
 
@@ -1515,11 +1516,19 @@ void RelationsSubsystem::meetings(StepContext& ctx) {
         const bool x_younger = cx.founded_year != cy.founded_year ? cx.founded_year > cy.founded_year : x > y;
         const std::int64_t region = x_younger ? rx : ry;
         const std::int64_t cause = x_younger ? cx.founding_event : cy.founding_event;
+        // P6-02 9.5: a meeting by open hops across water cites the voyage that bridged it.
+        std::int64_t voyage = 0;
+        if (roads_ != nullptr && !sealed) {
+            const std::vector<db::RegionRow>& rows = ctx.inputs().regions;
+            if (rows[static_cast<std::size_t>(rx - 1)].landmass != rows[static_cast<std::size_t>(ry - 1)].landmass) {
+                voyage = roads_->crossing_voyage(rx, ry);
+            }
+        }
         const Band b0 = plain_band(pairs_[i].base);
         EventSpec ev = point_event(ctx, "peoples_met", region, 0);
         ev.participants = {Participant{"race_a", EntityType::race, a}, Participant{"race_b", EntityType::race, b}};
         ev.values = {pairs_[i].base, static_cast<std::int64_t>(b0), sealed ? 1 : 0};
-        ev.causes = causes_of({cause});
+        ev.causes = causes_of({cause, voyage});
         const std::int64_t at = ctx.append(ev);
         Pair& w = pairs_[i];
         w.met = true;

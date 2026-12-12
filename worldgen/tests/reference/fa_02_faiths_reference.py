@@ -145,8 +145,8 @@ F-T7 (12.2) The reader runs the relation checks F1, F2, F5, F6 over the relation
      four in turn), then the event checks F3, F4, F7, F8 over the events in id order; the first failure is the error.
 F-T8 (12.2 F8) "As P5-11's text": a 117 by faith exposure that does not cite the event opening the realm's faith in
      force gives P5-11's cause message `artifact_corrupted: ar<a> does not cite its holding and making`.
-F-T9 (13.1 item 8) faiths_adopted_overlord reads the overlord and its faith in force at the 107 by event ids (rows
-     opened before it and not closed before it).
+F-T9 (13.1 item 8) faiths_adopted_overlord reads the overlord and its faith in force at the 107's year (rows with
+     since <= Y < until; lead ruling, P6-02 tests round three: the spec's "at its year" stands; before it, by event ids).
 F-T10 (17.3) faiths-forced is faiths-small with the three new chances at 1000 (convert_permille, hidden_permille,
      uncover_permille), convert_regard and convert_margin 0, convert_min_years 1 and uncover_min_years 1, suppress_permille
      600: the world has no script; "scripted" is read as certain once eligible.
@@ -1162,6 +1162,9 @@ def violations(w, t):
             for y in sorted({lo} | {c[1] for c in w.census.get(u, []) if lo <= c[1] < hi}):
                 if q[6] is not None and y >= w.year(q[8]):
                     continue   # integration L-F3: closed by its event in that step, dated at the step's bookkeeping
+                if q[6] is not None and q[6] == y + 1 and w.owner_at(u, y - 1) != r[3]:
+                    continue   # P6-02 round two (reading T-R13): taken by r's realm in y after T4 ran; the next
+                    #            step closes the row, by rule 1 when the town fell that year (7.1 "first that applies")
                 if w.owner_at(u, y) == r[3]:
                     out.append("1: fa%d hidden in s%d while c%d holds it openly (%s) in %d" % (k, u, r[3], r[4], y))
                     break
@@ -1307,10 +1310,14 @@ def stats_of_tables(w):
     out = [("faiths_changed", len(w.of("faith_changed"))),
            ("faiths_changed_overlord", sum(1 for e in w.of("faith_changed") if w.val(e, "overlord") == 1))]
     n = 0
+
+    def in_year(q, y):   # F-T9 (lead ruling, P6-02 tests round three): rows in force at the 107's year
+        return q[5] <= y and (q[6] is None or q[6] > y)
     for e in w.of("cult_adopted"):
         c, k = w.one(e, "civilization"), w.one(e, "faction")
-        ov = w.ov_at_event(e).get(c)
-        if ov and any(q[1] == k and q[3] == ov and in_force_event(q, e) for q in fo):
+        y = w.year(e)
+        ovs = {q[3] for q in w.rows("vassal") if q[1] == c and in_year(q, y)}
+        if any(q[1] == k and q[3] in ovs and in_year(q, y) for q in fo):
             n += 1
     out.append(("faiths_adopted_overlord", n))
     out.append(("spreads_by_vassal_link", sum(1 for e in w.of("cult_spread")

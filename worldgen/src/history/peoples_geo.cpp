@@ -646,6 +646,7 @@ PeoplesGeo::PeoplesGeo(const HistoryInputs& in, const data::ContentSet& content,
         std::stable_sort(list.begin(), list.end(),
                          [](const PeoplesNeighbour& a, const PeoplesNeighbour& b) { return a.region < b.region; });
     }
+    base_ = neighbours_;  // P6-02 2: the base graph
     hops_.assign(nr, {});
     candidates_.assign(races_.size() * nr, {});
     candidates_ready_.assign(races_.size() * nr, 0);
@@ -719,6 +720,19 @@ const std::vector<std::int64_t>& PeoplesGeo::hops(std::int64_t from) const {
         }
     }
     return d;
+}
+
+void PeoplesGeo::replace_graph(std::vector<std::vector<PeoplesNeighbour>> graph) {
+    if (graph.size() != regions_.size()) {
+        fail("history: peoples: replace_graph: " + int_text(static_cast<std::int64_t>(graph.size())) +
+             " lists for " + int_text(region_count()) + " regions");
+    }
+    neighbours_ = std::move(graph);
+    // The outer vector keeps its size (hops() rows stay where they are); each row is recomputed on use.
+    for (std::vector<std::int64_t>& row : hops_) {
+        row.clear();
+    }
+    ++graph_version_;
 }
 
 std::size_t PeoplesGeo::cell(std::int64_t x, std::int64_t y) const {

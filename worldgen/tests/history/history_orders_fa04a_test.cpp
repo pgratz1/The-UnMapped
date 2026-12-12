@@ -172,7 +172,14 @@ const Base& base() {
             }
             const auto f140 = x.w.of("order_master");
             x.f140 = f140.empty() ? 0 : f140.front();
+            // P6-02 integration: a battle with an order_fought of its own is passed over, so that swapping its
+            // winner and loser meets O14 before O15 (FA-05's check of the 137's side)
+            std::set<std::int64_t> fought;
+            for (const std::int64_t f : x.w.of("order_fought")) {
+                for (const std::int64_t c : x.w.causes(f)) fought.insert(c);
+            }
             for (const std::int64_t bt : fa04a_check::battles(x.w)) {
+                if (fought.count(bt) != 0U) continue;
                 for (const std::int64_t c : x.w.causes(bt)) {
                     if (x.cited_battle == 0 && (x.w.key(c) == "order_founded" || x.w.key(c) == "order_bereft")) {
                         x.cited_battle = bt;

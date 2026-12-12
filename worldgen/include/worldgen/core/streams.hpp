@@ -245,8 +245,12 @@ inline constexpr std::string_view hist_orders_seat_name = "hist.orders.seat_name
 inline constexpr std::string_view hist_orders_fate = "hist.orders.fate";
 inline constexpr std::string_view hist_orders_master = "hist.orders.master";
 inline constexpr std::string_view hist_orders_chapter = "hist.orders.chapter";
+// P6-02 10.1 (streams 159 to 161): roads, harbours and voyages.
+inline constexpr std::string_view hist_roads_build = "hist.roads.build";
+inline constexpr std::string_view hist_roads_harbour = "hist.roads.harbour";
+inline constexpr std::string_view hist_roads_voyage = "hist.roads.voyage";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 158> all_stream_names = {
+inline constexpr std::array<std::string_view, 161> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -405,6 +409,9 @@ inline constexpr std::array<std::string_view, 158> all_stream_names = {
     hist_orders_fate,
     hist_orders_master,
     hist_orders_chapter,
+    hist_roads_build,
+    hist_roads_harbour,
+    hist_roads_voyage,
 };
 
 }  // namespace worldgen::streams

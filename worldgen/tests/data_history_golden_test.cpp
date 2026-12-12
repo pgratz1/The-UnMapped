@@ -29,10 +29,11 @@ TEST_CASE("P3-01 8.3 test 9: the golden file names the three roots") {
         REQUIRE(g.count(root) == 1U);
         CHECK(g.at(root).size() == 64U);
     }
-    // geo is a copy of game/data; geo-small differs in its elevation tuning
-    // (P1-00 6.4) and so in its hash.
-    CHECK(g.at("worldgen/tests/data/geo") == g.at("game/data"));
+    // geo is a copy of game/data but for the three race fields of P6-02 10.2 ("fixture roots without them"),
+    // so since 0.44.0 its hash differs too; geo-small also differs in its elevation tuning (P1-00 6.4).
+    CHECK(g.at("worldgen/tests/data/geo") != g.at("game/data"));
     CHECK(g.at("worldgen/tests/data/geo-small") != g.at("game/data"));
+    CHECK(g.at("worldgen/tests/data/geo-small") != g.at("worldgen/tests/data/geo"));
 }
 
 TEST_CASE("P3-01 8.3 test 9: content_hash of each data root equals the reference's") {
@@ -53,7 +54,7 @@ TEST_CASE("P3-01 8.3 test 9: the spec listings with the shipped geography data h
 }
 
 TEST_CASE("P3-01 2, 6.3, 7: generator version and schema version (0.23.0 since P5-02; schema 9 since P5-02)") {
-    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.42.0");  // P5-03; P5-03a; P5-04
-    CHECK(std::string(worldgen::generator_version()) == "0.42.0");  // P5-03; P5-03a; P5-04
-    CHECK(worldgen::db::SCHEMA_VERSION == 20);  // P5-02 11.1 (8 at P5-12: table region_name)
+    CHECK(std::string(worldgen::GENERATOR_VERSION) == "0.44.0");  // P5-03; P5-03a; P5-04
+    CHECK(std::string(worldgen::generator_version()) == "0.44.0");  // P5-03; P5-03a; P5-04
+    CHECK(worldgen::db::SCHEMA_VERSION == 21);  // P5-02 11.1 (8 at P5-12: table region_name)
 }

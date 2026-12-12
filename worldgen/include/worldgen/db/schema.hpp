@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 20;  // P1-07 6.1: height units of elevation and water_depth, no DDL change
+inline constexpr std::int64_t SCHEMA_VERSION = 21;  // P6-02 13.1: site kind 10, relation kinds road and sea_route, no DDL change
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).

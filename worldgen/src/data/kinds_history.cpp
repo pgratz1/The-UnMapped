@@ -1068,6 +1068,12 @@ Schema race_schema() {
         // P5-07 r2 4.5 (generator 0.29.0): the pace of deep warren delving;
         // absent counts 0.
         Field::optional("delving_permille", Type::integer(0, 1000), Value::integer(0)),
+        // P6-02 10.2 (generator 0.44.0): readiness to build roads and harbours
+        // and the gate defence of a people whose homes are in the ground;
+        // absent counts 0.
+        Field::optional("road_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("sea_permille", Type::integer(0, 1000), Value::integer(0)),
+        Field::optional("gate_defense_permille", Type::integer(0, 1000), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"race_delves_one_way",  // P5-07 r2 4.5

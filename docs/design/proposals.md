@@ -2167,6 +2167,76 @@ Status: built in the viewer (`gdext/README.md`, "Headset feedback 3"); two point
 - Open: evil gods act in exactly 80.0% of default worlds (89% at 0.33.0, 83.5% at 0.36.0), so the new floor has no margin; a slow drift no single stage caused, to be traced at P6 or the next change to the pantheon.
 - Status: decided and built
 
+### Factions stage approved
+
+- Date: 2026-12-09
+- Raised by: Paul
+- Design doc section: 5, 9 and 13
+- Problem: none; a record of the phase review.
+- Proposal: Paul reviewed the factions stage (vassalage, faiths, the six guilds, knightly orders; generator 0.42.0) in the viewer on seed 107 at 1024 and read the world critic's reviews: "The viewer worked great, I also read the world critics files. I think this looks great. Please carry on to the next step". The interim choices of the stage's questions stand as built. The open items of FA-05 (spec section 22) are follow-ups for P6, not blockers.
+- Status: accepted
+
+### P6 overview
+
+- Date: 2026-12-09
+- Raised by: spec writer (P6-00 r1), lead
+- Design doc section: 4, 5, 6, 7, 9, 13
+- Problem: the design leaves several points of P6 open or in tension. (1) Section 13 calls P6 "derivation", while sections 4 and 5 have civilizations build roads and improve passes during history. (2) Section 6 has `event.site_id` joined "in phase P6", which would change a history table. (3) `spellbook.spell_id` needs spells, which are deferred. (4) `quest_hook.giver_id` needs townspeople, which are runtime. (5) Section 6 says coordinates are whole cells, while section 7 stores plans with walls and gates. (6) Section 7's land mark "extent" has no form. (7) A buried artifact has no place in history. (8) The P6 row of section 13 names P4 and P5 as dependencies, not the factions stage.
+- Proposal: (1) roads, improved passes and sea contact are a history stage (P6-02, the last that changes history bytes) and the polylines are derived after (P6-03). (2) A join table `event_site` written by derivation. (3) `spellbook` holds the `book` id until spells exist. (4) A hook's giver is an entity of the world file (realm, settlement, faction or living figure); the runtime picks the person. (5) Plan tables use integer plan units (interim one metre) from an anchor cell, an explicit exception for plans. (6) A land mark's extent is a centre cell and a radius in cells, or a whole region. (7) A derived grave site gives a buried artifact its place. (8) P6 also depends on the factions stage. Budget: P6 adds at most 14 s of processor time to a default 1024 world (40.4 s in all), under 2 minutes wall (interim).
+- Decided (Paul, 2026-12-09): Q-P6-00-1, roads are built in history: "I agree, they do and should be integrated into the history. In particular I think this should have some impact on the dwarves who otherwise are pretty unreachable. They should build roads for their trade routes with friendly/neutral neighbors. Roads/paths/sea routes should also enrich the peoples on either side of them when engaged in trade." Q-P6-00-2, sea reach as recommended: "no sea battles, at least not now, maybe if it feels like a miss we can add it later." Q-P6-00-3, plans for every settlement that ever stood and every built site, without house plots: "Sounds good." Q-P6-00-4, spellbooks placed before spells exist: "Agreed." Q-P6-00-5, hooks given by an entity of the world file and resting on recorded facts: "Yes for now, lets see if that provides enough (it probably will)." Q-P6-00-6, a short look after P6-02 and the review after P6-10: "Sounds good."
+- For the design doc: dwarves build roads for their trade routes with friendly and neutral neighbours, which makes them reachable; a road, path or sea route enriches the peoples at both ends while they trade over it; sea battles are left out for now and may be added if their absence is felt.
+- Status: accepted (readings 2 to 8 stand as the specs' readings)
+
+### P6-01 carried follow-ups
+
+- Date: 2026-12-10
+- Raised by: lead (spec P6-01 r2)
+- Design doc section: 13
+- Problem: the spec left four points to the lead. (L-1) Whether a rebellion ended by a truce should print the note "came to nothing". (L-2) Whether fixture H25's citation of wariness stays. (L-3) Whether battle kinds 22 and 23 take the new order clause. (L-4) What `HistoryView::load` does with a hand-made file the view used to accept and the digest reader refuses.
+- Proposal: (L-1) keep the truce row without the note; only an abandoned search gives it. (L-2) Keep the citation. (L-3) Kinds 22 and 23 are unchanged; only the allied battle kinds 71 and 85 change their order clause. (L-4) The view returns the digest reader's first error for every file; tests that fed such files were corrected on the test side.
+- Interim choice: built as proposed in generator 0.43.0. No schema change and no new rule of history.
+- Status: accepted (lead rulings; no question for Paul)
+
+### P6-02 roads, passes and the sea
+
+- Date: 2026-12-10
+- Raised by: spec writer (P6-02 r2), lead, Paul
+- Design doc section: 4, 5, 13
+- Problem: the design has civilizations build roads, improve passes and meet by sea during history, but gives no rules: whether built crossings decay, whether roads carry armies, whether sea lanes run both ways, what trade over a route gives, and how the dwarves, who are otherwise hard to reach, stay defensible once a road leads to their gate.
+- Proposal: spec `docs/specs/p6-02-roads-passes-sea.md` r2 (generator 0.44.0, schema 21 with no DDL, history report v23), with the readings of its section 23 and the lead's rulings L-R1 to L-R6. Paul's answers of 2026-12-09: roads belong in the history, dwarves build roads for their trade routes with friendly or neutral neighbours, and a road, path or sea route enriches the peoples at both ends while they trade; no sea battles for now. Q-P6-02-1: built crossings stay ("agreed, keep it"). Q-P6-02-2: roads carry armies ("agreed, and exactly what I want. Dwarves should still retain some advantages since their homes are in the ground, so it should be tough but not impossible for an invader to attack them via a road"), which gives the gate rule of spec 9.7 (dwarves 350 per mille, attacker floor 20%). Q-P6-02-3: sea lanes run both ways. Q-P6-02-4: only trade over a built route enriches (15% more room per working route, at most 30%).
+- Interim choice: built as specified; calibration may tune the gate bonus but not the attacker's floor.
+- Status: accepted (Paul, 2026-12-09)
+
+### P6-03 road geometry: no road over water, roads bend with the land
+
+- Date: 2026-12-11
+- Raised by: Paul (on the P6-02 viewer, where a road is drawn as a straight link between its towns and one crosses open sea)
+- Design doc section: 4, 7, 13
+- Problem: the design says roads are built in history and drawn in derivation, but not how a road runs over the ground.
+- Proposal: Paul, 2026-12-11: a road never crosses the sea ("can't take a carriage on the water"); where the straight line would, it runs along the land just behind the beach. Roads are organic rather than straight: they bend around a big hill or a substantial lake. P6-03 (road network) derives each road's route cell by cell as a least-cost land path over slope and water, within the regions of the path that P6-02 recorded, and the viewers draw that route in place of the straight link.
+- Interim choice: P6-02 merges with straight links in the viewer (its history is a land path region by region and never crosses water); P6-03 replaces the drawing.
+- Status: accepted (Paul, 2026-12-11)
+
+### P6-02 targets restated
+
+- Date: 2026-12-10
+- Raised by: lead, after calibration and the engineer's diagnosis
+- Design doc section: 4, 5
+- Problem: three targets of spec P6-02 could not be met by data: harbours and voyages in 60% and 40% of all worlds (a world whose second landmass is a single islet can have none), improved passes in 40% of all worlds (about half of worlds have no pass without a walkable crossing), and a gap of 80 per mille between the attacker's wins at a dwarven gate and in the open (69 measured, with the gate at the bottom of its band).
+- Proposal: count the harbour and voyage targets over worlds with a second non-islet peopled coastal landmass and the improved-pass target over worlds with a pass border that has no walkable crossing; accept the gate as built (attackers win about 250 per mille at a gate against about 320 in the open; gap restated to 50).
+- Interim choice: as proposed (spec r3).
+- Status: accepted (Paul, 2026-12-10: "I'm good with both rulings")
+
+### P6-02 as built: lead rulings L-R7 to L-R16
+
+- Date: 2026-12-11
+- Raised by: lead, from integration, calibration, the tests, the world critic and the viewer engineer
+- Design doc section: 4, 5, 13
+- Problem: points the spec P6-02 r2 left open or that the first worlds showed to read badly.
+- Proposal: spec r3 records them. L-R7: an abandoned road is charged to its builder's budget, reader check R11 applies to battles only, roads wait for conflict's first step, and R12 counts a road in force at the event. L-R8: the battle values `landing` and `gate` are written only where they apply; a missing row reads as 0. L-R9: R8 accepts a founding year at or before the landfall. R-H1 and R-H2: a harbour opens only in a region its realm holds, at the largest coastal town that has a motive. L-R10 and L-R11: the road sentence's punctuation, and a pass sentence names both regions. L-R12: road sentences differ by motive, and a dwarven road reads as dwarven work (value `opener`). L-R13: landfalls, sea routes, improved passes, cuts (at most 8) and four realms' first roads are pinned to the summary. L-R14: a harbour needs a town that has stood 100 years (`harbour_min_years`). L-R15: a trade closing "lost with the roads" cites the road ending. L-R16: the harbour glyph is drawn at (0, +7) from its quay cell. `roads_by_race` prints six counts. Readings in other specs: P5-11b invariant 3 skips a general's appointment that cites a divine champion (the champion takes command by P5-08's rule); FA-02's `faiths_adopted_overlord` counts at its year.
+- Interim choice: built as ruled in generator 0.44.0 (schema 21, no DDL change).
+- Status: accepted (lead rulings; the harbour age of 100 years was reported to Paul on 2026-12-11 and can be changed only with a new generator version)
+
 ### Mountain height: Paul's decision, 40 % (3D track lead, 2026-12-07)
 
 Status: decided by Paul; a generator change for the lead session to schedule. Follows "Mountain height: Paul's verdict from the headset, relief 0.6" (2026-12-01).
@@ -2362,4 +2432,3 @@ Status: open, for the lead and Paul.
 - **What changed** (spec `v3d-13-mountains.md` 20.4): r20's screen dither between top-down and side projection is gone. Near the camera (to 20 m, fading by 35 m) the projections are sampled and blended by slope, and the two side directions either side of Terrain3D's 45 degree snap are blended by the face's angle; farther away the choice is a switch against a world-anchored noise. The speckle and fans of streaks had a second cause: the face normal came from the screen derivatives of the world position, whose float steps (half a millimetre at 4 km from the origin) made it noisy per pixel within a few metres of the camera; it now comes from the view-space position. Measured sparkle (residual after removing parallax, band against plain rock): 3.0, 3.4 and 2.1 times before, 1.3, 1.65 and 0.8 after.
 - **For Paul.** The cost is 0.3 ms GPU in stereo at both bench poses (aim 0.2) and 0.5 to 0.7 ms at the two close poses. Most of it is structure, not the second sample: with the near blend switched off (the world-anchored switch everywhere) the cost measured the same, and the loop around Terrain3D's reads alone is about 0.1 ms; getting under 0.2 likely means patching the projection into Terrain3D's function body instead of looping around its calls. The straight-edged panel of the headset shot could not be framed in a flat view at its pose; the direction blend is continuous across the snap, so it should soften, but it needs a headset look.
 - **C++ friction.** (1) A Godot spatial shader's world position (`v_vertex` in Terrain3D, `MODEL_MATRIX * VERTEX` in general) is single precision, so any screen derivative of it near the camera is noise at world sizes over a kilometre or two; derivatives must be taken of `VERTEX` (view space) and turned with `INV_VIEW_MATRIX`. Nothing warns. (2) Godot gives no way to see a shader's register count or occupancy; the cost of a structure (a loop around Terrain3D's texture reads costs about 0.1 ms in stereo even with one iteration; duplicating the reads for a fast path costs more) can only be found by benchmarking variants, each a rebuild or a text substitution and a ten-minute bench. (3) Measuring sparkle needs the camera nudged by centimetres; `--at` takes whole cells, so the viewer now prints its start (`TerrainPreview: start X Y Z heading pitch`) for `--at-m` and `--alt`, and at one pose the walking floor jumps 2 m within 2 cm (a model's top), so that pose is nudged upward instead.
-

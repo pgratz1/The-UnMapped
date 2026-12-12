@@ -577,6 +577,9 @@ inline std::vector<std::string> violations(const World& w, const Limits& t) {
                 // integration L-F3: a row closed in the step of its closing event is dated at that step's bookkeeping
                 // (P3-04); from the closing event's year on it is read as ended (in force by event ids, as F-T13).
                 if (!open(*q) && y >= w.year(I(*q, 8))) continue;
+                // P6-02 round two (reading T-R13 of fa_02_faiths_reference.py): taken by r's realm in y after the
+                // pantheon's pass; the next step closes the row (by rule 1 when the town fell that year)
+                if (!open(*q) && I(*q, 6) == y + 1 && w.owner_at(u, y - 1) != I(*r, 3)) continue;
                 if (w.owner_at(u, y) == I(*r, 3)) {
                     out.push_back("1: fa" + n(k) + " hidden in s" + n(u) + " while c" + n(I(*r, 3)) + " holds it openly (" +
                                   S(*r, 4) + ") in " + n(y));
@@ -747,11 +750,13 @@ inline std::vector<std::pair<std::string, std::int64_t>> stats(const World& w) {
     out.emplace_back("faiths_changed_overlord", ov);
     std::int64_t adopted_ov = 0;
     for (const std::int64_t e : w.of("cult_adopted")) {
-        const std::int64_t c = w.one(e, "civilization"), k = w.one(e, "faction");
+        // F-T9 (lead ruling, P6-02 tests round three): FA-02 13.1 item 8's "at its year": rows in force at the
+        // 107's year (since <= Y < until), as the reference
+        const std::int64_t c = w.one(e, "civilization"), k = w.one(e, "faction"), y = w.year(e);
         for (const Row* q : w.rows("vassal")) {
-            if (I(*q, 1) != c || !in_force_event(*q, e)) continue;
+            if (I(*q, 1) != c || !in_force_year(*q, y)) continue;
             bool f = false;
-            for (const Row* r : fo) f = f || (I(*r, 1) == k && I(*r, 3) == I(*q, 3) && in_force_event(*r, e));
+            for (const Row* r : fo) f = f || (I(*r, 1) == k && I(*r, 3) == I(*q, 3) && in_force_year(*r, y));
             if (f) {
                 ++adopted_ov;
                 break;

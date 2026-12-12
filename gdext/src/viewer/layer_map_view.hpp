@@ -92,6 +92,15 @@ public:
     void set_markers(const godot::Array& markers, const godot::Dictionary& glyphs);
     // No markers, and the texture cache dropped (the world closed).
     void clear_markers();
+    // P6-02 14.4: the road and sea-route links (the model's get_road_links():
+    // {way, colour, cells}), drawn after the image and the dimming mask and
+    // under every glyph, from cell centre to cell centre: a road a solid line
+    // of one cell's width (at least 1 px) in its colour, a sea route a line of
+    // dashes one cell long (at least 2 px). Emptied by clear_markers.
+    void set_road_links(const godot::Array& links);
+    [[nodiscard]] std::size_t road_link_count() const noexcept { return links_.size(); }
+    // The cells of link `index` (empty out of range), for the check.
+    [[nodiscard]] std::vector<godot::Vector2i> road_link_cells(std::size_t index) const;
     // The centre (cx, cy) of entry index on screen, (-1, -1) when not drawn.
     [[nodiscard]] godot::Vector2i get_marker_screen_position(int64_t index) const;
     [[nodiscard]] int64_t get_hovered_marker() const { return hovered_marker_; }
@@ -176,6 +185,12 @@ private:
 
     std::map<std::string, GlyphCells> glyphs_;
     std::vector<Marker> markers_;
+    struct Link {
+        int64_t way = 1;
+        godot::Color colour;
+        std::vector<godot::Vector2i> cells;
+    };
+    std::vector<Link> links_;  // P6-02 14.4
     std::map<std::tuple<std::string, int64_t, int32_t>, godot::Ref<godot::ImageTexture>> textures_;
     int64_t hovered_marker_ = -1;
     godot::Vector2 mouse_position_;

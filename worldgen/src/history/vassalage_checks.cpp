@@ -432,8 +432,8 @@ std::optional<std::string> vassal_tables_problem(const VassalTables& t) {
         const std::int64_t rv = race_of(v), ro = race_of(o);
         // Integration ruling L-C3 (proposed): the tightened form only with 0.42.0's catalogue (battle holds `ordered`),
         // as FA-04a I-9 for new checks, so that a world or fixture of an older catalogue keeps FA-01a's V14.
-        const KindDef* battle_kind = t.catalogue->find("battle");
-        const bool tight = battle_kind != nullptr && battle_kind->value_seq("ordered") > 0;
+        // P6-01 6: through the named gate.
+        const bool tight = catalogue_from_042(*t.catalogue);
         bool ok = false;
         for (const std::int64_t c : causes) {
             const std::string_view ck = log.key(c);

@@ -210,6 +210,9 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
         {EventGroup::gods, {"cult_hidden", "faith_changed", "cult_uncovered"}},
         // FA-03 11.1: 132 to 135 in the twelfth group factions (code 11)
         {EventGroup::factions, {"guild_founded", "chapter_opened", "guild_driven_out", "guild_house_moved"}},
+        // P6-02 14.3: 142 to 148 in the thirteenth group roads (code 12)
+        {EventGroup::roads,
+         {"road_built", "pass_improved", "harbour_built", "sea_route_opened", "voyage", "landfall", "road_abandoned"}},
         // FA-04 12.1: 136 to 141 in factions
         {EventGroup::factions,
          {"order_founded", "order_fought", "order_seat_lost", "order_bereft", "order_master", "order_chapter"}},
@@ -222,10 +225,10 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
             ++n;
         }
     }
-    CHECK(n == 141U);   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
+    CHECK(n == 148U);   // P5-04 8.1; P5-06 11.3: fourteen more; P5-07 8.1: seven more; P5-08 11.1: eleven more
     // every compiled kind has a row: none falls to other (10.2 item 2), P5-02's kinds 44 to 55 in monsters
     const auto& kinds = worldgen::history::compiled_event_catalogue().kinds;
-    REQUIRE(kinds.size() == 141U);
+    REQUIRE(kinds.size() == 148U);
     for (const auto& k : kinds) {
         CAPTURE(k.key);
         CHECK(brapi::event_group(k.key) != EventGroup::other);
@@ -243,7 +246,7 @@ TEST_CASE("P4-05 10.2 item 2: event_group for every key of 4.4, every compiled k
     CHECK(static_cast<int>(EventGroup::other) == 4);
     CHECK(static_cast<int>(EventGroup::monsters) == 5);
     CHECK(static_cast<int>(EventGroup::peoples) == 6);   // P5-03 lead ruling 4: kinds 57 to 62
-    CHECK(static_cast<int>(brapi::ALL_GROUPS) == 0xFFF);   // P5-06 (figures = 8); P5-08 (gods = 9)
+    CHECK(static_cast<int>(brapi::ALL_GROUPS) == 0x1FFF);   // P5-06 (figures = 8); P5-08 (gods = 9)
     CHECK(brapi::event_group_word(static_cast<EventGroup>(7)) == "alliances");
     CHECK(brapi::event_group_word(EventGroup::peoples) == "peoples");
     CHECK(brapi::event_group_word(EventGroup::realms) == "realms");

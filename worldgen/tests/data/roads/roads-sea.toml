@@ -1,0 +1,15 @@
+# P6-02 19.4 roads-sea: roads-small with a long sailing range, for voyages, landfalls, landings and sea routes.
+# Edits over game/data/history/roads.toml (history.roads); written by
+# worldgen/tests/reference/p6_02_roads_reference.py fixtures (never from C++ output).
+trade_road_permille = 300
+opening_permille = 200
+realm_road_permille = 150
+pass_road_permille = 300
+realm_road_hops = 2
+idle_years = 100
+coast_min_cells = 8
+sail_cells = 600
+harbour_permille = 200
+harbour_alone_permille = 10000
+voyages_first = 4
+voyage_permille = 200

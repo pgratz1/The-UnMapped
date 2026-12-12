@@ -592,6 +592,86 @@ Timeline Timeline::build(const HistoryView& view, const HistoryTables& tables) {
             }
         }
     }
+    {  // P6-02 14.2: roads, built borders and voyages.
+        const EventCatalogue& catalogue = view.catalogue();
+        const KindDef* built = catalogue.find("road_built");
+        const KindDef* improved = catalogue.find("pass_improved");
+        const KindDef* sea = catalogue.find("sea_route_opened");
+        const KindDef* voyage = catalogue.find("voyage");
+        const auto roles_in = [](const HistoryView::Event& e, const KindDef* k, std::string_view role) {
+            std::vector<std::int64_t> out;
+            const RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+            for (const db::EventParticipantRow& p : e.participants) {
+                if (r != nullptr && p.role == r->seq) {
+                    out.push_back(p.entity_id);
+                }
+            }
+            return out;
+        };
+        const auto first = [&roles_in](const HistoryView::Event& e, const KindDef* k, std::string_view role) {
+            const std::vector<std::int64_t> v = roles_in(e, k, role);
+            return v.empty() ? std::int64_t{0} : v.front();
+        };
+        const auto value_in = [](const HistoryView::Event& e, const KindDef* k, std::string_view key) {
+            const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+            return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                                : std::int64_t{0};
+        };
+        const auto mark = [&t](std::int64_t a, std::int64_t b, std::int64_t year) {
+            const auto key = std::make_pair(std::min(a, b), std::max(a, b));
+            if (t.built_borders_.count(key) == 0) {
+                t.built_borders_.emplace(key, year);
+            }
+        };
+        for (const HistoryView::Event& e : view.events()) {
+            if (built != nullptr && e.row.kind == built->id) {
+                const std::vector<std::int64_t> path = roles_in(e, built, "region");
+                for (std::size_t i = 1; i < path.size(); ++i) {
+                    mark(path[i - 1], path[i], e.row.year);
+                }
+            } else if (improved != nullptr && e.row.kind == improved->id) {
+                const std::vector<std::int64_t> regs = roles_in(e, improved, "region");
+                if (regs.size() == 2) {
+                    mark(regs[0], regs[1], e.row.year);
+                }
+            } else if (voyage != nullptr && e.row.kind == voyage->id) {
+                const auto key = std::make_pair(first(e, voyage, "civilization"), value_in(e, voyage, "landmass"));
+                if (t.voyaged_.count(key) == 0) {
+                    t.voyaged_.emplace(key, e.row.year);
+                }
+            }
+        }
+        for (const db::RelationRow& r : t.relations_) {
+            if (r.kind != "road" && r.kind != "sea_route") {
+                continue;
+            }
+            const HistoryView::Event* o = view.event(r.since_event);
+            if (o == nullptr) {
+                continue;
+            }
+            const bool road = r.kind == "road";
+            const KindDef* k = road ? built : sea;
+            RoadRow row;
+            row.link.opened = r.since_event;
+            row.link.way = road ? 1 : 2;
+            row.link.motive = road ? static_cast<int>(value_in(*o, k, "motive")) : 0;
+            row.link.builder = first(*o, k, "builder");
+            row.link.partner = first(*o, k, "partner");
+            row.link.from = first(*o, k, "from");
+            row.link.to = first(*o, k, "to");
+            if (road) {
+                row.link.regions = roles_in(*o, k, "region");
+            } else {
+                row.link.from_site = r.a_id;
+                row.link.to_site = r.b_id;
+            }
+            row.since = r.since;
+            row.until = r.until;
+            t.roads_.push_back(std::move(row));
+        }
+        std::stable_sort(t.roads_.begin(), t.roads_.end(),
+                         [](const RoadRow& a, const RoadRow& b) { return a.link.opened < b.link.opened; });
+    }
     t.divine_effects_.assign(t.civ_founded_.size(), {});
     {
         const EventCatalogue& catalogue = view.catalogue();
@@ -1506,6 +1586,34 @@ std::vector<std::pair<std::int64_t, std::int64_t>> Timeline::trades_at(std::int6
         }
     }
     std::stable_sort(out.begin(), out.end());
+    return out;
+}
+
+std::vector<RoadLink> Timeline::roads_at(std::int64_t year) const {
+    require_year(year);
+    std::vector<RoadLink> out;
+    for (const RoadRow& r : roads_) {
+        if (r.since <= year && (!r.until || year < *r.until)) {
+            out.push_back(r.link);
+        }
+    }
+    return out;
+}
+
+bool Timeline::border_built_at(std::int64_t a, std::int64_t b, std::int64_t year) const {
+    require_year(year);
+    const auto it = built_borders_.find({std::min(a, b), std::max(a, b)});
+    return it != built_borders_.end() && it->second <= year;
+}
+
+std::vector<std::int64_t> Timeline::landmasses_voyaged(std::int64_t civ, std::int64_t year) const {
+    require_year(year);
+    std::vector<std::int64_t> out;
+    for (const auto& [key, y] : voyaged_) {
+        if (key.first == civ && y <= year) {
+            out.push_back(key.second);
+        }
+    }
     return out;
 }
 

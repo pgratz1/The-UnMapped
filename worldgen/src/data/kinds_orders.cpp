@@ -184,7 +184,7 @@ Schema history_orders_schema() {
         Field::required("found_permille", Type::record(charge_record(Type::integer(0, 1000)))),
         Field::required("founders", Type::record(charge_record(Type::array(Type::string(16), 1, 3)))),
         i("realm_orders_max", 1, 8),
-        i("world_orders_max", 1, 64),
+        i("world_orders_max", 1, 12),   // P6-01 4: at most the `order` role's 12
         i("seat_spacing", 0, 200),
         Field::required("fate", Type::record(Schema(std::vector<Field>{i("watch", 0, 1000), i("exile", 0, 1000),
                                                                        i("end", 0, 1000)}))),

@@ -124,6 +124,12 @@ inline std::string marker_dump(const wi::YearMarkers& m) {
     for (const wi::SiteMarker& x : m.sites) {
         out += "site " + num(x.site) + " " + num(x.x) + " " + num(x.y) + " " + num(x.kind) + " " + num(16 + x.kind) + "\n";
     }
+    // P6-02 14.4 (reading K-R2 of the reference: after the sites): `link <opened> <way> <x y ...>` per road link
+    for (const wi::RoadLinkMarker& l : m.roads) {
+        out += "link " + num(l.opened) + " " + num(l.way);
+        for (const auto& c : l.cells) out += " " + num(c[0]) + " " + num(c[1]);
+        out += "\n";
+    }
     return out;
 }
 
@@ -273,7 +279,9 @@ inline std::vector<std::uint8_t> overlay(const wi::TerritoryBase& base, const wh
                                          const wi::MarkerOptions& opt = ALL) {
     const std::vector<wi::Rgb> colours = wi::civilization_colours(h.tables);
     std::vector<std::uint8_t> rgb = wi::render_territory(base, h.timeline, colours, y, k);
-    wi::draw_markers(rgb, base.width(), base.height(), k, ix.markers_at(h, y, opt), colours);
+    const wi::YearMarkers m = ix.markers_at(h, y, opt);
+    wi::draw_road_links(rgb, base.width(), base.height(), k, m.roads);  // P6-02 14.4: under every glyph
+    wi::draw_markers(rgb, base.width(), base.height(), k, m, colours);
     return rgb;
 }
 

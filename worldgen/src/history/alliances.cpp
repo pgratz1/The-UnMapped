@@ -703,6 +703,9 @@ void AlliancesSubsystem::read_log(StepContext& ctx) {
         if (ctx.event_kind(e) == "war_declared") {
             fresh.push_back(Declaration{e, ctx.event_year(e), ctx.event_participant(e, "attacker"),
                                         ctx.event_participant(e, "defender")});
+        } else if (ctx.event_kind(e) == "road_abandoned") {  // L-R15
+            road_ends_.push_back(
+                RoadEnd{e, ctx.event_participant(e, "builder"), ctx.event_participant(e, "partner")});
         }
     }
     cursor_ = last + 1;
@@ -1295,13 +1298,35 @@ void AlliancesSubsystem::trade_breaks(StepContext& ctx) {
             reason = 1;
         } else if (!in_reach(p.first, p.second, tuning_.trade_hops + 1)) {
             reason = 2;
+        } else {
+            it->second.reach_seen = ctx.last_event_id();  // L-R15
         }
         if (reason < 0 || !quiet_ok(ctx, p.first)) {
             continue;
         }
-        const std::int64_t ev = append_pair_event(ctx, "trade_broken", p, reason, {it->second.opened_event});
+        std::vector<std::int64_t> causes{it->second.opened_event};
+        if (reason == 2) {
+            // L-R15: lost "with the roads": the road or sea-route ending that cut the reach.
+            if (const std::int64_t r = road_end_cause(p, it->second.reach_seen); r != 0) {
+                causes.push_back(r);
+            }
+        }
+        const std::int64_t ev = append_pair_event(ctx, "trade_broken", p, reason, std::move(causes));
         close_trade(ctx, p, ev);
     }
+}
+
+// L-R15: the road_abandoned of largest id above `after` (the pair's last event id in reach) whose builder or
+// partner is one of the pair; 0 when none (the reach was lost by other means, such as a conquest).
+std::int64_t AlliancesSubsystem::road_end_cause(const Pair& p, std::int64_t after) const {
+    for (auto r = road_ends_.rbegin(); r != road_ends_.rend() && r->event > after; ++r) {
+        const bool touches = r->builder == p.first || r->builder == p.second ||
+                             (r->partner != 0 && (r->partner == p.first || r->partner == p.second));
+        if (touches) {
+            return r->event;
+        }
+    }
+    return 0;
 }
 
 void AlliancesSubsystem::trade_openings(StepContext& ctx) {
@@ -1359,7 +1384,7 @@ void AlliancesSubsystem::trade_openings(StepContext& ctx) {
             e.causes = {cause};
             const std::int64_t ev = ctx.append(e);
             ctx.state().open_relation(trade_key(x, y), ev);
-            trades_[Pair{x, y}] = Trade{ctx.year(), ev, checked_add(ctx.year(), tuning_.trade_credit_years)};
+            trades_[Pair{x, y}] = Trade{ctx.year(), ev, checked_add(ctx.year(), tuning_.trade_credit_years), ev};
             ++stats_.trades;
         }
     }

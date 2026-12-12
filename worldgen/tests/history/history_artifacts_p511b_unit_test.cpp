@@ -331,7 +331,7 @@ TEST_CASE("P5-11b 5.1, 5.2, 6.2: the report entries (structure, not words)") {
         last = r.get_string("kind");
     }
     REQUIRE(ent.count("tyranny") == 1U);
-    CHECK(last == "order_chapter");   // FA-04 12.1: then 136 to 141; FA-03 11.1: then 132 to 135;   // FA-01 14.1: kinds 121 to 128 follow 120; FA-02 11.1: then 129 to 131
+    CHECK(last == "road_abandoned");   // P6-02 11.1: then 142 to 148; FA-04 12.1: then 136 to 141; FA-03 11.1: then 132 to 135;   // FA-01 14.1: kinds 121 to 128 follow 120; FA-02 11.1: then 129 to 131
     const std::pair<const char*, std::int64_t> sal[] = {{"tyranny", 45},         {"war_declared", 70}, {"claim", 35},
                                                         {"people_expelled", 40}, {"cult_suppressed", 50},
                                                         {"exiled", 25},          {"artifact_cast_out", 50}};

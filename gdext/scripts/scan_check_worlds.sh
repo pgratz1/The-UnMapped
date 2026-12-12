@@ -17,6 +17,11 @@
 #   battle_order                    O6 (FA-05: a battle with an `order` participant: a
 #                                   battle line whose refs hold order=fa<id>)
 #   tower_ended                     M24 (FA-05: a kind 4 site with an ending in [sites])
+#   road                            R0 (P6-02: a land road open at the present, a route
+#                                   line of [roads] ending "; open")
+#   landfall pass_improved          R1, R2 (P6-02: a landfall or pass_improved chronicle line)
+#   sea_route                       a sea route line in [roads] (P6-02)
+#   harbour                         M25 (P6-02: a harbour line of [roads] still open at E)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -59,6 +64,11 @@ one() {
   has "^orders_fought_decisive = [1-9]" && f="$f decisive"
   has "^[0-9]+(-[0-9]+)? e[0-9]+ (battle|battle_at_pass|allied_battle|battle_led)/.*[{ ]order=fa[0-9]" && f="$f battle_order"
   has "^  si[0-9]+ [^:]*: (tower|library) in .*; ended " && f="$f tower_ended"
+  has "^  e[0-9]+ [0-9]+ road s[0-9]+ .*; open(;|$)" && f="$f road"
+  has "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* landfall/" && f="$f landfall"
+  has "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" && f="$f pass_improved"
+  has "^  e[0-9]+ [0-9]+ sea route s[0-9]+ " && f="$f sea_route"
+  has "^  si[0-9]+ [^:]*: harbour of c[0-9]+ .*\(open\)" && f="$f harbour"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

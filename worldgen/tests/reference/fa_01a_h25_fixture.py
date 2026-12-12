@@ -28,6 +28,11 @@ The expected files hold, one per line, `<level> <line>`: lines the v16 report mu
 (never C++ output): fa_01_vassalage_reference.py's header, [vassalage] block, realm lines and [stats] keys (as H24's),
 and, for H25, p3_report_reference.py's v16 report of the fixture: every chronicle and milestone line of a vassal kind,
 of kind 40 and of a peace, war_won or truce in the era, at both levels.
+
+P6-01 8.1 (docs/specs/p6-01-carried-followups.md r1, lead ruling L-2): the motive-3 rebellion of 6650 cites a
+disposition_turned that is a turn to wariness, not to hatred. It stays: FA-05's tightened V14 (a turn into hatred)
+applies only to a 0.42.0 catalogue or later (L-C3), and H25 stores its v16 catalogue. Changing it would rebuild H25 to
+H31 (each fixture script builds on the one before), which P6-01 does not do.
 """
 import os
 import re

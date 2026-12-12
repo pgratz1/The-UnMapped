@@ -201,7 +201,9 @@ inline constexpr std::int64_t SLOPE_LOWLAND_DM = 1000;
 
 // The true tangent sqrt(S2) / 800 of report v3 (P1-07 7): r = isqrt_u64(S2
 // 10^8), T = (r + 400) div 800, printed as tan4 prints T, e.g. S2 = 9216
-// gives "0.1200". FatalError if S2 < 0 or S2 >= 2^34.
+// gives "0.1200". FatalError if S2 < 0 or S2 >= 2^34. The guard accepts
+// 0 <= S2 < 2^34, so 10^8 S2 < 2^61 and the product cannot overflow; the
+// producers (cell_slope_s2) give S2 < 2^33 (P6-01 9.1).
 [[nodiscard]] std::string true_tan4(std::int64_t s2);
 
 // The counts behind the three slope keys of [geography] (P1-00 10.3), from

@@ -2,6 +2,7 @@
 // keys, caused, region and settlement columns, roles with entity types and counts, values), the 62 kinds before
 // them unchanged in id; 3: the five streams' names. Written from the spec before the implementation.
 
+#include <algorithm>
 #include <doctest/doctest.h>
 
 #include <cstdint>
@@ -57,7 +58,7 @@ TEST_SUITE("history") {
 
 TEST_CASE("P5-04 8.1: the compiled catalogue holds kinds 63 to 78 as the table states, after the 62 of 0.25.0") {
     const h::EventCatalogue& cat = h::compiled_event_catalogue();
-    REQUIRE(cat.kinds.size() == 141U);
+    REQUIRE(cat.kinds.size() == 148U);
     for (std::size_t i = 0; i < cat.kinds.size(); ++i) CHECK(cat.kinds[i].id == static_cast<std::int64_t>(i) + 1);
     CHECK(cat.kinds[61].key == "people_expelled");
     for (const K& k : spec_kinds()) {
@@ -70,7 +71,8 @@ TEST_CASE("P5-04 8.1: the compiled catalogue holds kinds 63 to 78 as the table s
         CHECK(d->settlement_use == k.settlement);
         // FA-05 12 (generator 0.42.0): kind 71 may hold the appended role `order` and value `ordered`
         const bool fa05 = k.id == 71 && d->roles.size() == k.roles.size() + 1U && d->roles.back().role == "order" &&
-                          !d->values.empty() && d->values.back() == "ordered";
+                          !d->values.empty() &&
+                          std::find(d->values.begin(), d->values.end(), "ordered") != d->values.end();   // P6-02: landing, gate after it
         REQUIRE(d->roles.size() == k.roles.size() + (fa05 ? 1U : 0U));
         for (std::size_t j = 0; j < k.roles.size(); ++j) {
             CAPTURE(j);
@@ -81,6 +83,7 @@ TEST_CASE("P5-04 8.1: the compiled catalogue holds kinds 63 to 78 as the table s
             CHECK(d->roles[j].max_count == k.roles[j].hi);
         }
         std::vector<std::string> vs(d->values.begin(), d->values.end());
+        if (k.id == 71 && vs.size() >= 2U && vs.back() == "gate") vs.resize(vs.size() - 2U);   // P6-02 11.1: landing, gate
         if (fa05) vs.pop_back();
         CHECK(vs == std::vector<std::string>(k.values.begin(), k.values.end()));
     }

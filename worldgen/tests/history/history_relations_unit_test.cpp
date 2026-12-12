@@ -184,6 +184,8 @@ TEST_CASE("P5-03 6.2.3: turns' causes are the pair's contributions (kinds of 6.2
                                                  "spoils_shared", "arms_sold", "trade_opened", "ally_refused",
                                                  "alliance_betrayed", "spoils_withheld", "ally_withdrew",
                                                  "search_abandoned", "civ_ended",
+                                                 // P6-02 6.4, 7.4 (0.44.0): the credit of a road or sea route
+                                                 "road_built", "sea_route_opened",
                                                  // FA-01 8.7 (0.34.0): the credits of vassalage
                                                  "vassal_submitted", "vassal_joined_war", "vassal_refused",
                                                  "vassal_rebelled", "vassal_freed", "overlord_defended"};

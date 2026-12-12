@@ -1070,6 +1070,7 @@ Exit run_render(const Options& options) {
                       format_u64(year_markers.places.size()) + " event places and " +
                       format_u64(year_markers.passes.size()) + " passes of year " + db::format_i64(year));
         const std::vector<inspect::Rgb> civ_colours = inspect::civilization_colours(loaded->tables);
+        inspect::draw_road_links(rgb, grid.width, grid.height, scale, year_markers.roads);  // P6-02 14.4
         inspect::draw_markers(rgb, grid.width, grid.height, scale, year_markers, civ_colours);
     }
 

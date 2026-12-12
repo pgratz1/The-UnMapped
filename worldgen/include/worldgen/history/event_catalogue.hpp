@@ -91,6 +91,22 @@ struct EventCatalogue {
     friend bool operator==(const EventCatalogue&, const EventCatalogue&) = default;
 };
 
+// P6-01 6 (FA-05 audit A4): named catalogue-version gates. A check that is
+// tightened from a given version reads the catalogue through one of these, so
+// a world or fixture of an older catalogue keeps the older check.
+// True when the catalogue's kind `kind` holds the value key `value` (or role `role`).
+// An absent kind gives false.
+[[nodiscard]] bool catalogue_holds_value(const EventCatalogue& c, std::string_view kind, std::string_view value) noexcept;
+// P6-02 10.2, lead ruling L-R8: the values `landing` and `gate` of the battle
+// kinds 22, 71 and 85 are stored only where they apply. A value for which
+// this holds is not written as an `event_value` row when it is 0, and a
+// reader takes a missing row of such a value as 0, so a world without roads
+// keeps the value rows of 0.43.0.
+[[nodiscard]] bool value_omitted_when_zero(std::string_view kind, std::string_view value) noexcept;
+[[nodiscard]] bool catalogue_holds_role(const EventCatalogue& c, std::string_view kind, std::string_view role) noexcept;
+// L-C3: the catalogue of 0.42.0 or later (kind 22 `battle` holds `ordered`).
+[[nodiscard]] bool catalogue_from_042(const EventCatalogue& c) noexcept;
+
 // The compiled catalogue of P3-04 8.2 (structure only: salience 0, empty
 // templates). Its role and value keys are checked once, at first use
 // (distinct within a kind, [a-z][a-z0-9_]*).
@@ -528,6 +544,31 @@ struct OrderTables {
     const EventCatalogue* catalogue = nullptr;
 };
 [[nodiscard]] std::optional<std::string> order_tables_problem(const OrderTables& t);
+
+// P6-02 13.2 (schema 21): the reader checks R1 to R13 of the roads, one
+// function for both history readers, called after order_tables_problem, so
+// both give the same first error.
+struct RoadTables {
+    std::span<const db::EventRow> events;
+    std::span<const db::EventParticipantRow> participants;
+    std::span<const db::EventValueRow> values;
+    std::span<const db::EventCauseRow> causes;
+    std::span<const db::RelationRow> relations;
+    std::span<const db::SiteRow> sites;
+    std::span<const db::SettlementRow> settlements;
+    std::span<const db::SettlementCensusRow> census;
+    std::span<const db::CivilizationRow> civilizations;
+    std::span<const db::RegionRow> regions;        // table region, id order (landmass)
+    std::span<const db::RegionBorderRow> borders;  // table region_border, (a, b) order
+    std::span<const db::PassRow> passes;           // table pass, id order (capped)
+    std::int64_t end_year = 0;
+    const EventCatalogue* catalogue = nullptr;
+};
+[[nodiscard]] std::optional<std::string> road_tables_problem(const RoadTables& t);
+// The rows of table `pass` (P1-01 9.1) for the checks above; an error text
+// when a row is malformed.
+[[nodiscard]] std::optional<std::string> read_road_pass_rows(const db::WorldReader& world,
+                                                             std::vector<db::PassRow>& out);
 
 // FA-03a 1.1 (generator 0.38.0): the kinds of the eight occasion classes,
 // with the roles (one or two) that must name the founding realm; role_b

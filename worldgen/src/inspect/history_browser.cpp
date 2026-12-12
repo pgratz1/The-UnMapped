@@ -39,7 +39,7 @@ struct GroupRow {
 };
 
 // 4.4, by key; P5-02's kinds 44 to 55 in group monsters (section 9).
-constexpr std::array<GroupRow, 141> GROUPS = {{
+constexpr std::array<GroupRow, 148> GROUPS = {{
     {"awakening", EventGroup::realms},
     {"civ_founded", EventGroup::realms},
     {"civ_seceded", EventGroup::realms},
@@ -199,6 +199,14 @@ constexpr std::array<GroupRow, 141> GROUPS = {{
     {"order_bereft", EventGroup::factions},
     {"order_master", EventGroup::factions},
     {"order_chapter", EventGroup::factions},
+    // P6-02 11.1: kinds 142 to 148 in the new group roads (code 12).
+    {"road_built", EventGroup::roads},
+    {"pass_improved", EventGroup::roads},
+    {"harbour_built", EventGroup::roads},
+    {"voyage", EventGroup::roads},
+    {"landfall", EventGroup::roads},
+    {"sea_route_opened", EventGroup::roads},
+    {"road_abandoned", EventGroup::roads},
 }};
 
 std::string span_text(std::int64_t year, std::int64_t end_year) {
@@ -258,6 +266,7 @@ std::string_view event_group_word(EventGroup group) noexcept {
         case EventGroup::gods: return "gods";
         case EventGroup::artifacts: return "artifacts";
         case EventGroup::factions: return "factions";
+        case EventGroup::roads: return "roads";  // P6-02 11.1
     }
     return "other";
 }
@@ -628,6 +637,12 @@ std::vector<NameMatch> BrowserIndex::search(const LoadedHistory& history, std::s
     // FA-04 14.3: orders by name, after the guilds.
     for (const db::FactionRow& f : view.faction_rows()) {
         if (f.kind == 3 && matches(f.name, q) && add(EntityType::faction, f.id, f.name)) {
+            return out;
+        }
+    }
+    // P6-02 14.3: harbours by name, after the orders.
+    for (const db::SiteRow& x : view.site_rows()) {
+        if (x.kind == 10 && matches(x.name, q) && add(EntityType::site, x.id, x.name)) {
             return out;
         }
     }

@@ -172,7 +172,7 @@ inline std::map<std::string, std::vector<std::string>> vectors() {
     for (const std::int64_t n : {1, 2, 11}) {
         for (const std::int64_t p : {0, 1, 40}) v["tribute"].push_back(tribute_part(n, p));
     }
-    for (const auto& [k, t] : fa05api::battle_templates_042()) v["battle_template"].push_back(d(k) + " " + t);
+    for (const auto& [k, t] : fa05api::battle_templates_043()) v["battle_template"].push_back(d(k) + " " + t);
     for (const std::map<std::string, std::int64_t>& edit :
          std::vector<std::map<std::string, std::int64_t>>{{},
                                                          {{"late_window", 2}},

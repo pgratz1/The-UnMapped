@@ -45,6 +45,7 @@ struct HistoryInputs {
     db::LayerGrid elevation_layer;                   // layer `elevation` (P3-05 r6 3.2, generator 0.17.0)
     db::LayerGrid ore_layer;                         // layer `ore` (r6)
     db::LayerGrid walk_area_layer;                   // layer `walk_area` (r6)
+    std::vector<db::PassRow> passes;                 // table `pass`, id order (P6-02 6.4: the 143's col and capped)
 
     friend bool operator==(const HistoryInputs&, const HistoryInputs&) = default;
 };

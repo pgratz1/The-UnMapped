@@ -265,49 +265,31 @@ TEST_CASE("P3-07 r14 23 items 3, 5 and r15 item 4a: the declaration's note names
     const NoteWorld w = note_world("decl.db", evs);
     const db::WorldReader r = open_world(w.path);
     const auto view = worldgen::history::HistoryView::load(r);
-    REQUIRE(view.ok());
-    // n counts the declarations between the pair before each one in the whole log
-    const Tables t = tables_of_world(r);
-    const Index x(t);
-    auto nth = [&](std::int64_t id) {
-        std::int64_t n = 1;
-        for (const Row& e : t.event) {
-            if (at(e, 3) != k_war_declared || at(e, 0) >= id) continue;
-            std::vector<std::int64_t> a = {x.role1(at(e, 0), 1), x.role1(at(e, 0), 2)}, b = {1, 2};
-            std::sort(a.begin(), a.end());
-            n += a == b ? 1 : 0;
-        }
-        return n;
-    };
-    auto tail = [&](std::int64_t id) {
-        const std::int64_t n = nth(id);
-        return n >= 2 ? " The " + worldgen::history::history_ordinal(n) + " war between them." : std::string();
-    };
-    // P3-07 r15 23 item 4a: after a kind 39 claim the note names its settlements in the claim's region
-    const std::string* town = view.value().name(worldgen::history::EntityType::settlement, 2);
-    REQUIRE(town != nullptr);
-    const std::string town_mid = town->rfind("The ", 0) == 0 ? "the " + town->substr(4) : *town;
-    CHECK(worldgen::history::history_note(view.value(), w.ids[1]) ==
-          "The claim, since 5990, was to " + town_mid + " in Woodward's Shaw." + tail(w.ids[1]));
-    CHECK(worldgen::history::history_note(view.value(), w.ids[3]) ==
-          "The claim, made the same year, was to Woodward's Shaw." + tail(w.ids[3]));
-    CHECK(worldgen::history::history_note(view.value(), w.ids[4]) == "Claimed since 5996." + tail(w.ids[4]));
-    CHECK(nth(w.ids[4]) >= 3);  // the pair's third (or later) war: the ordinal follows the new form too
+    // P6-01 5 (0.43.0), lead ruling L-4: HistoryView::load runs the digest reader first, which refuses events
+    // appended in 5990 to 5997 after the world's events of 5999. The notes need the earlier years (the claim's year
+    // against the declaration's), so this case now checks the refusal: the view gives the digest's first error.
+    REQUIRE_FALSE(view.ok());
+    const auto digest = worldgen::history::read_history_tables(r);
+    REQUIRE_FALSE(digest.ok());
+    CHECK(view.error().message == digest.error().message);
+    CHECK(view.error().message.find("below the previous event's") != std::string::npos);
 }
 
 TEST_CASE("P3-07 r14 23 items 4, 5: the flare-up note of a kind 39 claim, with one and three settlements") {
     using P = std::tuple<std::int64_t, std::int64_t, std::int64_t>;
     const std::int64_t CV = 3, ST = 4;
+    // P6-01 5 (0.43.0), lead ruling L-4: dated 5999 (were 5990 to 5993), since HistoryView::load runs the digest
+    // reader first, which refuses events dated before the world's events of 5999; the notes hold no year.
     const std::vector<NEv> evs = {
-        {"claim_settlements", 5990, 2, {P{1, CV, 1}, P{2, CV, 2}, P{3, ST, 1}}, {-1}, {}},
-        {"flare_up", 5991, 0, {}, {0}, {10}},
-        {"claim_settlements", 5992, 2, {P{1, CV, 2}, P{2, CV, 1}, P{3, ST, 1}, P{3, ST, 2}, P{3, ST, 3}}, {-1}, {}},
-        {"flare_up", 5993, 0, {}, {2}, {10}},
+        {"claim_settlements", 5999, 2, {P{1, CV, 1}, P{2, CV, 2}, P{3, ST, 1}}, {-1}, {}},
+        {"flare_up", 5999, 0, {}, {0}, {10}},
+        {"claim_settlements", 5999, 2, {P{1, CV, 2}, P{2, CV, 1}, P{3, ST, 1}, P{3, ST, 2}, P{3, ST, 3}}, {-1}, {}},
+        {"flare_up", 5999, 0, {}, {2}, {10}},
     };
     const NoteWorld w = note_world("flare.db", evs);
     const db::WorldReader r = open_world(w.path);
     const auto view = worldgen::history::HistoryView::load(r);
-    REQUIRE(view.ok());
+    REQUIRE_MESSAGE(view.ok(), (view.ok() ? std::string() : view.error().message));
     CHECK(worldgen::history::history_note(view.value(), w.ids[1]) ==
           "The claim of Clan A'thuukh to Drutnot Hole of the Kingdom of Sunt in Woodward's Shaw came to a head.");
     CHECK(worldgen::history::history_note(view.value(), w.ids[3]) ==

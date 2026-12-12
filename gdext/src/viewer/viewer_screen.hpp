@@ -176,6 +176,8 @@ public:
     [[nodiscard]] godot::Tree* faction_list() const noexcept { return faction_list_; }    // FA-03 13.4
     [[nodiscard]] godot::CheckBox* mark_guild_houses() const noexcept { return mark_guild_houses_; }  // FA-03 13.4
     [[nodiscard]] godot::CheckBox* mark_order_seats() const noexcept { return mark_order_seats_; }  // FA-04 14.4
+    [[nodiscard]] godot::CheckBox* mark_harbours() const noexcept { return mark_harbours_; }  // P6-02 14.4
+    [[nodiscard]] godot::CheckBox* mark_roads() const noexcept { return mark_roads_; }        // P6-02 14.4
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -359,6 +361,8 @@ private:
     godot::CheckBox* mark_artifacts_ = nullptr;  // P5-11 11.2: artifacts at their place
     godot::CheckBox* mark_guild_houses_ = nullptr;  // FA-03 13.4: guild houses (with Sites on)
     godot::CheckBox* mark_order_seats_ = nullptr;   // FA-04 14.4: order seats (with Sites on)
+    godot::CheckBox* mark_harbours_ = nullptr;      // P6-02 14.4: harbours (with Sites on)
+    godot::CheckBox* mark_roads_ = nullptr;         // P6-02 14.4: road and sea-route links
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -466,6 +470,9 @@ private:
     bool check_expect_order_battle_ = false;       // FA-04a: check O5 must find a battle citing an order
     bool check_expect_battle_order_ = false;       // FA-05: check O6 must find a battle naming an order
     bool check_expect_ended_tower_ = false;        // FA-05: check M24 must find an ended tower
+    bool check_expect_roads_ = false;            // P6-02 14.4
+    bool check_expect_landfall_ = false;
+    bool check_expect_pass_improved_ = false;
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
     int64_t start_centre_x_ = -1;

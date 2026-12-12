@@ -2973,7 +2973,8 @@ def history_stage(dat, inp, extra_draw=False, conflict=True):
                 e["salience"]) for e in w.events],
         event_participant=[(e["id"],) + p for e in w.events for p in e["participants"]],
         event_cause=[(e["id"], c) for e in w.events for c in e["causes"]],
-        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())],
+        event_value=[(e["id"], s, v) for e in w.events for s, v in sorted(e["values"].items())
+                     if not (v == 0 and (e["kind"], s) in pe.SPARSE_ZERO)],   # P6-02 L-R8
         civilization=[(c["id"], c["name"], c["race"], c["culture"], c["home_region"], c["capital"],
                        c["founded_year"], c["founding_event"], c["ended_year"], c["ending_event"]) for c in w.civs],
         settlement=[(s["id"], s["name"], s["x"], s["y"], s["region"], s["founder_civ"], s["founded_year"],
@@ -3748,6 +3749,8 @@ def check_invariants(c, res, inp, w, label, last_refuge=True, threshold=None):
             continue   # P5-06 9.2: ruled, served, rival, parent (checked by p5_06_figures_reference's 9.4 and 13)
         if FLAGS["pantheon"] and r[0] == 7:
             continue   # P5-08 9: cult_in, faith_of (checked by p5_08_pantheon_reference's 13 items 6 and 7)
+        if r[4] in ("road", "sea_route"):
+            continue   # P6-02 (integration G-7): the roads subsystem's rows (checked by p6_02_roads_reference)
         lab = "%s inv 1 relation %s" % (label, r)
         c.true(lab + " types", r[0] == CIV and r[2] == CIV)
         al = FLAGS["alliances"]

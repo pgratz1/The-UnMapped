@@ -761,6 +761,9 @@ def violations(res, t):
                 continue
             if k == "general_appointed" and r.year(z) != y:
                 continue   # reading T11b-12: a later vacancy's appointment
+            if k == "general_appointed" and any(r.key(c) == "divine_champion" for c in r.cause_list(z)):
+                continue   # lead ruling (P6-02 tests round three): a champion raised later in the year takes command
+                #            of the open war by P5-08's rule; not an answer to the declaration
             cnt[k] = cnt.get(k, 0) + 1
             if r.year(z) != y or (nxt is not None and z > nxt):
                 out.append("3: e%d (%s) answers deed war e%d outside its pass" % (z, k, x))
@@ -1430,6 +1433,8 @@ def golden_text(inputs=None):
     for seed in FIXTURE_SEEDS:
         res, inp = p511.run_case(seed, dat)
         bad = run_problems(res, inp, dat)
+        # P6-02: the stress maps run the roads (as the C++ harness does). Seed 14's e284 is a champion's appointment
+        # to the deed war e273 (lead ruling, tests round three), which invariant 3 skips
         assert not bad, (seed, bad[:5])
         o += case_lines("artifacts-small-b-stress-%d" % seed, seed, 0, "artifacts-small-b", res)
     if inputs:

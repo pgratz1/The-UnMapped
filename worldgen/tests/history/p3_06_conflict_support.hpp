@@ -18,6 +18,7 @@
 #include "worldgen/history/monsters.hpp"
 #include "worldgen/history/pantheon.hpp"
 #include "worldgen/history/renaming.hpp"
+#include "worldgen/history/roads.hpp"
 #include "worldgen/history/relations.hpp"
 #include "p3_05_peoples_support.hpp"
 #include "p3_06_conflict_api.hpp"
@@ -606,6 +607,7 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
         const std::string& k = r[4].bytes;
         if (at(r, 0) == 6) continue;   // P5-06 9.2: ruled, served, rival, parent (the figures' checks)
         if (at(r, 0) == 7) continue;   // P5-08 9: cult_in, faith_of (the pantheon's checks)
+        if (k == "road" || k == "sea_route") continue;   // P6-02 13.1: settlement pairs, a = from (P6-02's checks)
         CHECK(at(r, 0) == 3);
         CHECK(at(r, 2) == 3);
         // P5-04 9.1 (0.26.0): the alliance and trade rows are checked by P5-04's invariants
@@ -704,6 +706,9 @@ inline void check_invariants_06(const Tables& t, const eng::HistoryInputs& in, s
                 } else if (x.kind(c) == 136 || x.kind(c) == 139) {
                     // FA-04a 1.5, 11: a battle also cites the service events (order_founded, order_bereft) of the
                     // orders that fought beside its winner (checked by FA-04a's O14)
+                } else if (x.kind(c) == 142 || x.kind(c) == 143 || x.kind(c) == 145 || x.kind(c) == 147) {
+                    // P6-02 9.4, 9.7: a battle also cites the built way its host came over (road_built,
+                    // pass_improved, harbour_built, sea_route_opened; checked by P6-02's R11)
                 } else {
                     cs.push_back(c);
                 }
@@ -1990,6 +1995,9 @@ struct ConflictConfig {
     // FA-04 3.1, 3.4 (0.39.0): the knightly orders after the guilds and before the artifacts, in the full
     // configuration only, as the history stage installs them
     std::unique_ptr<worldgen::history::OrdersSubsystem> orders;
+    // P6-02 3.1, 3.3 (0.44.0): the roads after peoples and before conflict, in the full configuration only, as the
+    // history stage installs them (the views of peoples, conflict and relations)
+    std::unique_ptr<worldgen::history::RoadsSubsystem> roads;
     bool default_interventions = true;
 
     // with_relations defaults to with_monsters: the full configuration of the history stage (0.24.0), or P5-02's
@@ -2066,6 +2074,13 @@ struct ConflictConfig {
                 artifacts->set_relations(relations.get());
                 artifacts->set_pantheon(pantheon.get());
                 orders->set_artifacts(artifacts.get());   // FA-04 3.4: the relic occasion
+                roads = std::make_unique<worldgen::history::RoadsSubsystem>(*pair->peoples.sub, c);   // P6-02 3.3
+                roads->set_conflict(pair->sub.get());
+                roads->set_relations(relations.get());
+                roads->set_sites(monsters.get());
+                pair->peoples.sub->set_roads(roads.get());
+                pair->sub->set_roads(roads.get());
+                relations->set_roads(roads.get());
             }
         }
     }
@@ -2083,6 +2098,7 @@ struct ConflictConfig {
         c.awakening = pair->peoples.awakening.get();
         for (const auto& s : before) c.subsystems.push_back(s.get());
         c.subsystems.push_back(pair->peoples.sub.get());
+        if (roads) c.subsystems.push_back(roads.get());   // P6-02 3.1
         for (const auto& s : between) c.subsystems.push_back(s.get());
         c.subsystems.push_back(pair->subsystem());
         c.subsystems.push_back(renaming.get());

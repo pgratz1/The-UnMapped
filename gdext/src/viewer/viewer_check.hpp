@@ -126,6 +126,13 @@ struct ViewerCheckOptions {
     // order; --expect-ended-tower: M24 must find a tower with an ending.
     bool expect_battle_order = false;
     bool expect_ended_tower = false;
+    // P6-02 14.4: --expect-roads: R0 must find a land road in force at the
+    // present (and M25 a harbour); --expect-landfall: R1 a landfall (146);
+    // --expect-pass-improved: R2 a pass_improved (143). Without them the
+    // checks run on what the world has.
+    bool expect_roads = false;
+    bool expect_landfall = false;
+    bool expect_pass_improved = false;
     bool wired = false;
 };
 

@@ -2,7 +2,7 @@
 # `sitetail <text>`: a [sites] line contains it (the kind phrase, L-F2); `sentence <level> <text>`: a chronicle line contains
 # it. Written by worldgen/tests/reference/fa_02_h26_fixture.py from fa_02_faiths_reference.py and
 # p3_report_reference.py's renderer on the fixture (never C++ output).
-full # worldgen history v22
+full # worldgen history v23
 full [faiths]
 full faiths: 17 (religions 2, cults 5, hidden 5, ended 5); realms with a faith at E 4; hidden in 1 settlements at E; faiths changed 3; uncovered 3
 full   fa1 The Grovellers of Sisstus, of g14 Sisstus: religion; founded 66 e75 by f7 Kizz Chosen of Sisstus at si10 The Pit of Sisstus in s3 Zig-Sleet Pit; religion of c3 The Slatch Horde since 8700; spread 2: c1 The Skizz Horde 5352, c7 The Burz'bokh Horde 5758; present
@@ -29,7 +29,7 @@ full   faith: fa2 The Teeth of Zok-Krurk since 85 e115
 full   faith: fa9 The Grovellers of Gnugnank since 8170 e1975
 full   faith: fa12 The Grovellers of Zok-Krurk since 5351 e680
 full   faith: fa15 The Teeth of Buukbaakh since 8060 e1969, then fa9 The Grovellers of Gnugnank since 8300 e1976
-summary # worldgen history v22
+summary # worldgen history v23
 summary [faiths]
 summary faiths: 17 (religions 2, cults 5, hidden 5, ended 5); realms with a faith at E 4; hidden in 1 settlements at E; faiths changed 3; uncovered 3
 summary   fa1 The Grovellers of Sisstus, of g14 Sisstus: religion; founded 66 e75 by f7 Kizz Chosen of Sisstus at si10 The Pit of Sisstus in s3 Zig-Sleet Pit; religion of c3 The Slatch Horde since 8700; spread 2: c1 The Skizz Horde 5352, c7 The Burz'bokh Horde 5758; present

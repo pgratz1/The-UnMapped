@@ -209,7 +209,7 @@ void check_shipped_values(const wd::ContentSet& c) {
     }
     const wd::KindContent* history = c.find_kind("history");
     REQUIRE(history != nullptr);
-    REQUIRE(history->definitions.size() == 15U);   // orders (FA-04 11.3);   // guilds (FA-03 10.4);   // vassalage (FA-01 13.2);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
+    REQUIRE(history->definitions.size() == 16U);   // roads (P6-02 10.3)   // orders (FA-04 11.3);   // guilds (FA-03 10.4);   // vassalage (FA-01 13.2);   // pantheon (P5-08 4.2); figures (P5-06);   // alliances (P5-04 4.2);  // relations (P5-03 4.2); chronology, conflict (P3-06 12.1), engine, monsters (P5-02 4.3), peoples (P3-05 12.1), renaming (P5-12 4), report (P3-04 4)
     CHECK(history->definitions[0].id == "alliances");   // P5-04 4.2: ids in byte order
     CHECK(history->definitions[1].id == "artifacts");   // P5-11 4.3
     const wd::Definition& chrono = history->definitions[2];
@@ -272,7 +272,7 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.directory == "history");
     CHECK(history.required);
     REQUIRE(history.has_fixed_ids());
-    REQUIRE(history.id_schemas.size() == 15U);   // FA-04 11.3: orders   // FA-03 10.4: guilds   // FA-01 13.2: vassalage   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
+    REQUIRE(history.id_schemas.size() == 16U);   // P6-02 10.3: roads   // FA-04 11.3: orders   // FA-03 10.4: guilds   // FA-01 13.2: vassalage   // P5-11 4.3: artifacts   // P5-08: pantheon;   // P5-06: figures;   // P5-04 4.2: alliances  // P3-01 5: chronology; engine and report from P3-04; peoples P3-05; conflict P3-06;
                                                // renaming P5-12 (r16 5.4); monsters P5-02 4.3; relations P5-03 4.2
     CHECK(history.id_schemas[0].id == "alliances");   // P5-04 4.2
     CHECK(history.id_schemas[1].id == "artifacts");   // P5-11 4.3
@@ -288,7 +288,8 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.id_schemas[11].id == "relations");   // P5-03 4.2
     CHECK(history.id_schemas[12].id == "renaming");
     CHECK(history.id_schemas[13].id == "report");
-    CHECK(history.id_schemas[14].id == "vassalage");   // FA-01 13.2
+    CHECK(history.id_schemas[14].id == "roads");   // P6-02 10.3
+    CHECK(history.id_schemas[15].id == "vassalage");   // FA-01 13.2
     const wd::Schema* chrono = history.schema_for("chronology");
     REQUIRE(chrono != nullptr);
     REQUIRE(chrono->checks().size() == 1U);
@@ -318,7 +319,10 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     for (std::size_t i = 0; i < race.schema.fields().size(); ++i) {
         CHECK(race.schema.fields()[i].name == history_data::race_fields()[i]);
         // "all required" (P3-01 3); P5-07 4.1: delving_permille, the last field, is optional (absent = 0)
-        CHECK(race.schema.fields()[i].is_required() == (race.schema.fields()[i].name != "delving_permille"));
+        // P6-02 10.2: road_permille, sea_permille and gate_defense_permille are optional too
+        const std::string_view fn = race.schema.fields()[i].name;
+        CHECK(race.schema.fields()[i].is_required() ==
+              (fn != "delving_permille" && fn != "road_permille" && fn != "sea_permille" && fn != "gate_defense_permille"));
     }
     // Per-definition checks and kind-level checks, in the order of P3-01 3.
     REQUIRE(race.schema.checks().size() == 6U);
@@ -349,21 +353,43 @@ TEST_CASE("P3-01 8.1 test 1: the spec listings load and every value equals the l
     check_shipped_values(*l.content);
 }
 
+// P6-02 10.2 (0.44.0): the fixture roots keep their race files without the three road fields ("fixture roots
+// without them build nothing, so the older fixture goldens keep their rows"), so their races are the shipped ones
+// with those lines taken out, and every other byte equal.
+std::string without_road_fields(std::string t) {
+    for (const char* k : {"road_permille = ", "sea_permille = ", "gate_defense_permille = "}) {
+        const std::size_t a = t.find(std::string("\n") + k);
+        if (a != std::string::npos) t.erase(a + 1, t.find('\n', a + 1) - a);
+    }
+    const std::string c = "# P6-02 10.2: readiness to build roads and harbours, and the gate defence of a people\n"
+                          "# whose homes are in the ground (against a host that came over a built way).\n";
+    const std::size_t a = t.find(c);
+    if (a != std::string::npos) t.erase(a, c.size());
+    return t;
+}
+
 TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listings, as identical copies") {
     const Load want = load(history_data::shipped_files());
     REQUIRE(want.ok());
+    Files fixture_files = history_data::shipped_files();
+    for (auto& [path, text] : fixture_files) {
+        if (path.rfind("races/", 0) == 0) text = without_road_fields(text);
+    }
+    const Load want_fixture = load(fixture_files);
+    REQUIRE(want_fixture.ok());
     for (const char* base : {"game/data", "worldgen/tests/data/geo", "worldgen/tests/data/geo-small"}) {
         CAPTURE(std::string_view(base));
         const Load got = load_disk(source_root() / base);
         INFO(dump(got));
         REQUIRE(got.ok());
         check_shipped_values(*got.content);
+        const bool fixture = std::string_view(base) != "game/data";
         // Every validated value of the new kinds, the naming blocks of
         // P3-02 5 included, equals the transcription.
         for (const char* kind : {"race", "culture", "history"}) {
             CAPTURE(std::string_view(kind));
             const wd::KindContent* a = got.content->find_kind(kind);
-            const wd::KindContent* b = want.content->find_kind(kind);
+            const wd::KindContent* b = (fixture ? want_fixture : want).content->find_kind(kind);
             REQUIRE(a != nullptr);
             REQUIRE(b != nullptr);
             CHECK(*a == *b);
@@ -380,7 +406,13 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
             for (std::size_t i = 0; i < copy.entries.size(); ++i) {
                 CAPTURE(copy.entries[i].name);
                 CHECK(copy.entries[i].name == shipped.entries[i].name);
-                CHECK(copy.entries[i].bytes == shipped.entries[i].bytes);
+                if (fixture && std::string_view(d) == "races") {
+                    const std::string sb(shipped.entries[i].bytes.begin(), shipped.entries[i].bytes.end());
+                    const std::string cb(copy.entries[i].bytes.begin(), copy.entries[i].bytes.end());
+                    CHECK(cb == without_road_fields(sb));
+                } else {
+                    CHECK(copy.entries[i].bytes == shipped.entries[i].bytes);
+                }
             }
         }
     }
@@ -407,7 +439,7 @@ TEST_CASE("P3-01 8.1 test 1: game/data and the two fixture roots hold the listin
         CHECK(std::filesystem::is_regular_file(data / f));
     }
     // P3-01 5: "a file for a future id must not be committed early".
-    CHECK(directory_from_disk(data, "history").entries.size() == 15U);  // orders.toml from 0.39.0 (FA-04 11.3); guilds.toml from 0.37.0 (FA-03 10.4);  // vassalage.toml from 0.34.0 (FA-01 13.2); pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
+    CHECK(directory_from_disk(data, "history").entries.size() == 16U);  // roads.toml from 0.44.0 (P6-02 10.3);  // orders.toml from 0.39.0 (FA-04 11.3); guilds.toml from 0.37.0 (FA-03 10.4);  // vassalage.toml from 0.34.0 (FA-01 13.2); pantheon.toml from 0.30.0 (P5-08 4.2); figures.toml from 0.27.0 (P5-06); alliances.toml from 0.26.0 (P5-04 4.2),
                                                                          // relations.toml from 0.24.0 (P5-03 4.2),
                                                                          // conflict.toml from 0.16.0 (P3-06 12.1),
                                                                          // renaming.toml from 0.22.0 (P5-12 4),
@@ -743,7 +775,7 @@ TEST_CASE("P3-01 5: a history file for an unregistered id is an error at its hea
     // P3-01 5 (revised): the registered ids, each in single quotes.
     CHECK(e.message ==
           "unknown id 'deities' for kind 'history'; expected one of 'alliances', 'artifacts', 'chronology', 'conflict', 'engine', 'figures', 'guilds', 'monsters', 'orders', 'pantheon', "
-          "'peoples', 'relations', 'renaming', 'report', 'vassalage'");   // guilds: FA-03 10.4   // relations: P5-03 4.2; vassalage: FA-01
+          "'peoples', 'relations', 'renaming', 'report', 'roads', 'vassalage'");   // roads: P6-02 10.3   // guilds: FA-03 10.4   // relations: P5-03 4.2; vassalage: FA-01
 }
 
 TEST_CASE("P3-01 5: history/ without chronology.toml is a missing definition against the directory") {
@@ -1000,7 +1032,8 @@ TEST_CASE("P3-01 3: array lengths of biomes (0 to 16) and settlement_kinds (1 to
 TEST_CASE("P3-01 3: every race field is required and no other key is accepted") {
     for (const std::string_view field : history_data::race_fields()) {
         CAPTURE(std::string(field));
-        if (field == "delving_permille") continue;   // P5-07 4.1: the one optional field (absent = 0)
+        if (field == "delving_permille") continue;   // P5-07 4.1: an optional field (absent = 0)
+        if (field == "road_permille" || field == "sea_permille" || field == "gate_defense_permille") continue;   // P6-02 10.2
         // Remove the line (or the block) that starts with "<field> = ".
         std::string text(history_data::ORC_TOML);  // order 6: see the range test
         const std::size_t at = text.find("\n" + std::string(field) + " = ") + 1;
@@ -1225,7 +1258,8 @@ TEST_CASE("P3-01 r15 3.8, P3-04 r19 22.3: flare_min_years int(1, 1000) after qui
 TEST_CASE("P3-02 r17 15.2, P3-05 r18 24, P3-06 r22 24.6: the dwarven forbidden list, became_city, kinds 41 and 42") {
     REQUIRE(contains(history_data::DWARVEN_NAMING, "\"ndb\", \"rnk\", \"didin\", \"ririn\"]"));
     REQUIRE(contains(history_data::REPORT_TOML,
-                     "{ kind = \"became_city\", salience = 45, template = \"{settlement} in {@region} grew into a city.\" }"));
+                     "{ kind = \"became_city\", salience = 45, template = \"{@causes:road_built=trade on its road,sea_route_opened=trade by "
+                     "sea|With |, }{settlement} in {@region} grew into a city.\" }"));
     REQUIRE(contains(history_data::REPORT_TOML,
                      "||, }{from} gave up {settlement:all} in {@region} to {to}.\" },\n"
                      "  { kind = \"claim_dropped\", salience = 15, template = \"{claimant} let the claim against {holder} "

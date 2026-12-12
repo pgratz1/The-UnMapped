@@ -617,9 +617,10 @@ bool MonstersSubsystem::holds_site(std::int64_t settlement) const {
 void MonstersSubsystem::open_site(const SiteSpec& spec) {
     // P5-06 7.8; P5-08 9: shrines, temples and sanctums (kinds 5 to 7).
     // FA-03 3.2: guild houses (kind 8). FA-04 3.4: order seats (kind 9).
-    if (spec.id != next_site_id() || spec.kind < 3 || spec.kind > 9) {
+    // P6-02 7.1: harbours (kind 10).
+    if (spec.id != next_site_id() || spec.kind < 3 || spec.kind > 10) {
         fail("history: monsters: open_site: site " + int_text(spec.id) + " of kind " + int_text(spec.kind) +
-             " is not the next site of kind 3 to 9");
+             " is not the next site of kind 3 to 10");
     }
     Site t;
     t.id = spec.id;
@@ -641,10 +642,11 @@ void MonstersSubsystem::end_site_seam(std::int64_t id, std::int64_t year, std::i
     // FA-03 3.2: a guild house (kind 8) ends with code 7 only.
     // FA-04 3.4: an order seat (kind 9) ends with code 7 (abandoned) or 9 (taken).
     const std::int64_t k = site(id).kind;
-    if ((k != 3 && k != 4 && k != 6 && k != 7 && k != 8 && k != 9) || site(id).ended_year || (k == 8 && ending != 7) ||
-        (k == 9 && ending != 7 && ending != 9)) {
+    // P6-02 7.5: a harbour (kind 10) ends with code 4 or 5.
+    if ((k != 3 && k != 4 && k != 6 && k != 7 && k != 8 && k != 9 && k != 10) || site(id).ended_year ||
+        (k == 8 && ending != 7) || (k == 9 && ending != 7 && ending != 9) || (k == 10 && ending != 4 && ending != 5)) {
         fail("history: monsters: end_site: site " + int_text(id) + " is not an open mine, tower, temple, refuge, "
-             "guild house or order seat");
+             "guild house, order seat or harbour");
     }
     end_site(id, year, event, ending);
 }

@@ -101,6 +101,7 @@ std::vector<std::uint8_t> with_markers(const fs::path& path, std::vector<std::ui
     auto ix = wi::MarkerIndex::load(o.reader, o.h);
     REQUIRE(ix.ok());
     const wi::YearMarkers m = ix.value().markers_at(o.h, y, wi::MarkerOptions{faded, true, true});
+    wi::draw_road_links(under, width, height, k, m.roads);   // P6-02 14.4: the links under every glyph, as the CLI
     wi::draw_markers(under, width, height, k, m, wi::civilization_colours(o.h.tables));
     return under;
 }

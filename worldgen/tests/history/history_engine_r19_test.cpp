@@ -176,8 +176,10 @@ TEST_CASE("P3-04 r19 22.1: the seven rows of 22.1's table with the shipped templ
     using P = std::tuple<std::int64_t, std::int64_t, std::int64_t>;
     const std::int64_t CIV = 3, STL = 4;
     Ev quiet{"quiet_stretch", "", {{"years", 683}, {"realms", 4}}, {P{1, CIV, 1}, P{1, CIV, 2}, P{1, CIV, 3}}};
-    quiet.year = 5000;
-    quiet.end_year = 5682;
+    // P6-01 5 (0.43.0), lead ruling L-4: HistoryView::load runs the digest reader first, which refuses an event dated
+    // before the world's last events (5999), so the row is dated 5999 (was 5000 to 5682); the template is the point.
+    quiet.year = 5999;
+    quiet.end_year = 5999;
     const std::vector<Ev> evs = {
         {"battle", "", {{"winner_dead", 7}, {"loser_dead", 24}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
         {"battle", "", {{"winner_dead", 3}, {"loser_dead", 8}, {"ordered", 0}}, {P{1, CIV, 1}, P{2, CIV, 2}}},
@@ -195,7 +197,7 @@ TEST_CASE("P3-04 r19 22.1: the seven rows of 22.1's table with the shipped templ
     CHECK(ends_with(got[2], "; 24 of the defeated and one of the victors fell."));
     CHECK(ends_with(got[3], "; 8 died and 19 fled."));
     CHECK(got[4] == "Plague broke out in Drutnot Hole and spread to two other settlements; 1,084 died in all.");
-    CHECK(got[5] == "For 683 years, from 5000 to 5682, the land was quiet, and four realms kept the peace.");
+    CHECK(got[5] == "For 683 years, from 5999 to 5999, the land was quiet, and four realms kept the peace.");
     CHECK(ends_with(got[6], " 12 survivors went to Nutskrank, and 3 were lost."));
 }
 
@@ -238,7 +240,7 @@ TEST_CASE("P3-04 r19 22.1, 22.4 item 1: one number per clause as 21.1; the claus
 
 TEST_CASE("P3-04 r19 22.2: kinds 41 claim_dropped and 42 refuge_hidden in the compiled catalogue") {
     const auto& c = eng::compiled();
-    REQUIRE(c.kinds.size() == 141U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
+    REQUIRE(c.kinds.size() == 148U)  /* P5-04 8.1 (0.26.0): kinds 63 to 78 */;  // P3-04 r21 23.2 (0.22.0): kind 43 appended; P5-02 10.1: 44 to 55
     const auto& k41 = c.kinds[40];
     CHECK(k41.id == 41);
     CHECK(k41.key == "claim_dropped");
@@ -274,13 +276,13 @@ TEST_CASE("P3-04 r19 22.2, 22.4 item 2: the shipped entries of kinds 41 and 42, 
           std::optional<std::string>("{@settlement} needs a kind with a settlement at byte 11"));
     CHECK_FALSE(eng::template_problem(*k42, "{settlement} of {founder} in {@region}.").has_value());
     Ev rh{"refuge_hidden", "", {}, {P{1, 4, 1}, P{2, 3, 1}}};
-    rh.year = 5891;
-    rh.end_year = 5990;
+    rh.year = 5999;   // P6-01 5, L-4: was 5891 to 5990, before the world's last events (see 22.1's case)
+    rh.end_year = 5999;
     const std::vector<std::string> got =
         render_all("k41.db", {Ev{"claim_dropped", "", {}, {P{1, 3, 1}, P{2, 3, 2}}}, rh}, "Bellringer's Forest");
     REQUIRE(got.size() == 2U);
     CHECK(got[0] == "The Snat Horde let the claim against the Stinrild League over Bellringer's Forest lapse.");
-    CHECK(got[1] == "Drutnot Hole lay hidden from 5891 to 5990.");
+    CHECK(got[1] == "Drutnot Hole lay hidden from 5999 to 5999.");
 }
 
 TEST_CASE("P3-05 r18 24: became_city names its region without the figure; The lower-cased mid-sentence") {
@@ -289,7 +291,7 @@ TEST_CASE("P3-05 r18 24: became_city names its region without the figure; The lo
     const auto* k9 = c.find("became_city");
     REQUIRE(k9 != nullptr);
     CHECK(k9->salience == 45);
-    CHECK(k9->templ == "{settlement} in {@region} grew into a city.");
+    CHECK(k9->templ == "{@causes:road_built=trade on its road,sea_route_opened=trade by sea|With |, }{settlement} in {@region} grew into a city.");   // P6-02 11.2: the opener
     CHECK_FALSE(eng::template_problem(*k9, k9->templ).has_value());
     const std::vector<std::string> got =
         // roles settlement and civilization (both 1 to 1): the view refuses an event without its civilization

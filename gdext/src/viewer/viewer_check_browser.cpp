@@ -1206,14 +1206,14 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
         godot::OptionButton* menu = screen.event_group();
         // P5-06 11.3: alliances (7) before figures; P5-08 11.1: gods after
         // figures; P5-11 11.1: artifacts after gods; FA-03 11.1: twelve
-        // groups, factions the last.
+        // groups, factions the last; P6-02 11.1: thirteen, roads after factions.
         const int32_t last = 8;
-        const bool listed = got_groups == want_groups && got_groups.size() == 12 && got_groups[7] == "alliances" &&
+        const bool listed = got_groups == want_groups && got_groups.size() == 13 && got_groups[7] == "alliances" &&
                             got_groups[8] == "figures" && got_groups[9] == "gods" && got_groups[10] == "artifacts" &&
-                            got_groups.back() == "factions" && menu->get_item_count() == groups.size() + 1 &&
+                            got_groups[11] == "factions" && got_groups.back() == "roads" && menu->get_item_count() == groups.size() + 1 &&
                             menu->get_item_text(last) == "alliances" && menu->get_item_text(9) == "figures" &&
                             menu->get_item_text(10) == "gods" && menu->get_item_text(11) == "artifacts" &&
-                            menu->get_item_text(12) == "factions";
+                            menu->get_item_text(12) == "factions" && menu->get_item_text(13) == "roads";
         menu->select(last);
         menu->emit_signal("item_selected", last);  // as a pick in the menu
         std::vector<int64_t> want;

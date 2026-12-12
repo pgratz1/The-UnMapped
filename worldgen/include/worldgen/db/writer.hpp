@@ -68,6 +68,8 @@ struct PassRow {
     std::int64_t saddle_dm = 0;
     std::int64_t col_dm = 0;
     std::vector<std::uint8_t> path;
+
+    friend bool operator==(const PassRow&, const PassRow&) = default;  // P6-02: HistoryInputs::passes
 };
 
 // One row of table `biome` (P1-04 3, B6; schema 3): a loaded biome

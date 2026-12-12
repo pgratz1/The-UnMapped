@@ -46,3 +46,8 @@ temper_weights = { steady = 400, warlike = 50, peaceable = 350, grasping = 50, j
 general_permille = 150
 hero_permille = 60
 magic_permille = 900
+# P6-02 10.2: readiness to build roads and harbours, and the gate defence of a people
+# whose homes are in the ground (against a host that came over a built way).
+road_permille = 50
+sea_permille = 100
+gate_defense_permille = 0

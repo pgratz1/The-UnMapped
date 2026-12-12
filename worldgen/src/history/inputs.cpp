@@ -45,6 +45,38 @@ std::string expected_stages() {
     return out;
 }
 
+// P6-02 6.4: the rows of table `pass` (P1-01 9.1), column for column.
+std::vector<db::PassRow> read_passes(const db::WorldReader& world) {
+    std::vector<std::vector<db::ColumnValue>> rows = take(world.table_rows(db::PASS_TABLE), "table 'pass'");
+    std::vector<db::PassRow> out;
+    out.reserve(rows.size());
+    for (const std::vector<db::ColumnValue>& row : rows) {
+        if (row.size() != 9) {
+            fail("history: resume: table 'pass': a row has " + db::format_u64(row.size()) + " columns, expected 9");
+        }
+        for (std::size_t k = 0; k < 8; ++k) {
+            if (row[k].type != db::ValueType::integer) {
+                fail("history: resume: table 'pass': column " + db::format_u64(k + 1) + " is not an integer");
+            }
+        }
+        if (row[8].type != db::ValueType::blob) {
+            fail("history: resume: table 'pass': path is not a blob");
+        }
+        db::PassRow p;
+        p.id = row[0].integer;
+        p.range_id = row[1].integer;
+        p.kind = row[2].integer;
+        p.capped = row[3].integer;
+        p.col_x = row[4].integer;
+        p.col_y = row[5].integer;
+        p.saddle_dm = row[6].integer;
+        p.col_dm = row[7].integer;
+        p.path.assign(row[8].bytes.begin(), row[8].bytes.end());
+        out.push_back(std::move(p));
+    }
+    return out;
+}
+
 }  // namespace
 
 HistoryInputs history_inputs_from(const stages::StageContext& context) {
@@ -69,6 +101,7 @@ HistoryInputs history_inputs_from(const stages::StageContext& context) {
     in.elevation_layer = context.layer("elevation");
     in.ore_layer = context.layer("ore");
     in.walk_area_layer = context.layer("walk_area");
+    in.passes = copy_rows(context.passes());
     return in;
 }
 
@@ -109,6 +142,7 @@ HistoryInputs history_inputs_from_world(const db::WorldReader& world, const data
     in.elevation_layer = take(world.read_layer("elevation"), "layer 'elevation'").grid;
     in.ore_layer = take(world.read_layer("ore"), "layer 'ore'").grid;
     in.walk_area_layer = take(world.read_layer("walk_area"), "layer 'walk_area'").grid;
+    in.passes = read_passes(world);
     return in;
 }
 

@@ -525,13 +525,17 @@ TEST_SUITE("history-slow" * doctest::skip()) {
 // FA-03 (generator 0.37.0, integration part 3: guilds on): seed 6 has none any more; of the 1024 turbulent seeds 0 to
 // 39, seeds 12, 19 and 23 have one or two (CLI worlds on game/data, found by scanning the history tables by this rule);
 // seed 19's is region_ceded e146 of region 14 in 2448, colony e144.
-TEST_CASE("P3-06 r13 engineer: invariant (13) on 1024 turbulent seed 19 and a same-step colony cession (20.27 item 7)") {
-    static dbtest::TempDir dir("conflict-engineer-1024-turbulent-19");
+// P6-02 (generator 0.44.0, tests round three): seed 19 has none any more; of the 1024 turbulent seeds 0 to 59, seeds 3,
+// 9, 18, 24, 38, 45, 51 and 58 have one each (CLI worlds on game/data, found by scanning the history tables by this
+// rule: a colony_founded in the ceded region in the cession's year with a smaller id; those of seeds 3, 18, 38, 51 and
+// 58 in a quiet phase); seed 3's is region_ceded e749 of region 2 in 4407, a quiet phase, colony e746 (s88).
+TEST_CASE("P3-06 r13 engineer: invariant (13) on 1024 turbulent seed 3 and a same-step colony cession (20.27 item 7)") {
+    static dbtest::TempDir dir("conflict-engineer-1024-turbulent-3");
     std::vector<worldgen::stages::StageInfo> stages = worldgen::stages::stages_until(std::string("chronology"));
     chrono_api::Params hp;
     hp.intensity = "turbulent";
-    const worldgen::WorldParams wp = chrono_test::world_params(19, 1024, hp, ct::shipped());
-    const std::string path = dir.file("turbulent-19-1024.db");
+    const worldgen::WorldParams wp = chrono_test::world_params(3, 1024, hp, ct::shipped());
+    const std::string path = dir.file("turbulent-3-1024.db");
     REQUIRE(worldgen::stages::testing::generate_world_with_stages(wp, ct::shipped(), stages, path).ok());
     const eng::HistoryInputs in = h::history_inputs_from_world(chrono_test::open_world(path), ct::shipped());
     const Watched w = watched_run(ct::shipped(), in);

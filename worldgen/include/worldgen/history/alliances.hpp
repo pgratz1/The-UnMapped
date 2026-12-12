@@ -163,6 +163,12 @@ private:
     };
     struct Trade {
         std::int64_t opened_year = 0, opened_event = 0, next_credit = 0;
+        // L-R15: the last event id when a trade pass last found the pair in reach (the opening first).
+        std::int64_t reach_seen = 0;
+    };
+    // L-R15: a road_abandoned read from the log, with its builder and partner (0 none).
+    struct RoadEnd {
+        std::int64_t event = 0, builder = 0, partner = 0;
     };
     struct Joined {
         std::int64_t war = 0, ally = 0, partner = 0, enemy = 0, event = 0;
@@ -245,6 +251,8 @@ private:
     void origin_alliances(StepContext& context);
     void formations(StepContext& context);
     void trade_breaks(StepContext& context);
+    // L-R15: the road_abandoned a trade lost "with the roads" cites, 0 none.
+    [[nodiscard]] std::int64_t road_end_cause(const Pair& p, std::int64_t after) const;
     void trade_openings(StepContext& context);
     void trade_credits(StepContext& context);
     void joined_ends(StepContext& context);
@@ -278,6 +286,7 @@ private:
     std::vector<Declaration> declarations_;              // every war_declared read, ascending id
     std::set<std::int64_t> answered_;                    // P5-11b 4.2: deed wars answered, not read again
     std::int64_t cursor_ = 1;
+    std::vector<RoadEnd> road_ends_;  // L-R15: every road_abandoned read, ascending id
     std::map<std::int64_t, std::vector<std::int64_t>> allies_of_;  // ascending, rebuilt at each change
 
     // The step's cache (6.2).
