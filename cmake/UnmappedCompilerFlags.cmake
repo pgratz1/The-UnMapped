@@ -54,9 +54,11 @@ if(CMAKE_CXX_COMPILER_ID MATCHES "GNU|Clang")
     endif()
 endif()
 
+# /bigobj: large test translation units pass the COFF section limit in Debug (C1128); it changes the object
+# file format only, no generated code and no output byte.
 if(MSVC)
     # Source files are UTF-8; report the real __cplusplus value.
-    add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus> $<$<COMPILE_LANGUAGE:CXX>:/permissive->)
+    add_compile_options(/utf-8 $<$<COMPILE_LANGUAGE:CXX>:/Zc:__cplusplus> $<$<COMPILE_LANGUAGE:CXX>:/permissive-> $<$<COMPILE_LANGUAGE:CXX>:/bigobj>)
 endif()
 
 # --------------------------------------------------------------------------
