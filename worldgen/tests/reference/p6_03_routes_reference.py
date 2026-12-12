@@ -28,7 +28,9 @@ Never regenerate the golden file to make a C++ test pass.
 """
 import hashlib
 import heapq
+import math
 import os
+from collections import deque
 import sqlite3
 import subprocess
 import sys
@@ -87,6 +89,13 @@ FIELDS = (
     ("trails_max", 0, 8, 3),
     ("trail_margin", 0, 1024, 32),
     ("max_settled", 1024, 67108864, 4194304),
+    # lead rulings L-N5 and L-N6 (impl notes, "Lake strait bridges" and "Smoothing"): appended in file order; the
+    # fixture value of smooth_cells is 0 (off), the shipped file's 24
+    ("lake_bridge_cells", 0, 32, 8),
+    ("smooth_cells", 0, 64, 0),
+    ("smooth_pull_cells", 0, 1024, 256),
+    ("smooth_pull_permille", 0, 1000, 50),
+    ("smooth_offset_permille", 0, 500, 250),
 )
 FIELD_NAMES = tuple(f[0] for f in FIELDS)
 
@@ -271,6 +280,12 @@ def draw(key, w0, a, b, k):
     return cr.hash_words(TAG_HIST, [cr.u64(key), cr.u64(w0), cr.u64(a), cr.u64(b), cr.u64(k)])
 
 
+def pick(u, n):
+    """P3-02's pick (p3_names_reference.pick): an index below n from a draw."""
+    assert 1 <= n <= (1 << 32)
+    return ((u >> 32) * n) >> 32
+
+
 def wander_key(seed):
     return cr.stream_key(seed, STREAM)
 
@@ -346,6 +361,39 @@ class Grid:
 
     def h(self, i):
         return height_mm(self.elev[i])
+
+    def bodies(self):
+        """Impl notes "Untraced roads" rule 1: the land bodies, components of land cells under 8-neighbour steps with
+        the land corner rule; numbered from 1 in ascending order of their first cell; water 2 and 3 are 0."""
+        b = getattr(self, "_bodies", None)
+        if b is not None:
+            return b
+        N = self.N
+        water = self.water
+        body = [0] * (N * N)
+        nxt = 0
+        for s0 in range(N * N):
+            if body[s0] or water[s0] > 1:
+                continue
+            nxt += 1
+            body[s0] = nxt
+            q = deque([s0])
+            while q:
+                u = q.popleft()
+                x, y = u % N, u // N
+                for dx, dy in D8:
+                    nx, ny = x + dx, y + dy
+                    if not (0 <= nx < N and 0 <= ny < N):
+                        continue
+                    v = ny * N + nx
+                    if body[v] or water[v] > 1:
+                        continue
+                    if dx and dy and water[y * N + nx] != 0 and water[ny * N + x] != 0:
+                        continue
+                    body[v] = nxt
+                    q.append(v)
+        self._bodies = body
+        return body
 
 
 def is_diag(N, u, v):
@@ -424,11 +472,14 @@ def sea_corner_ok(g, u, v):
 # 5: the search
 # ---------------------------------------------------------------------------
 
-def search(g, src, dst, allowed, step, max_settled):
+def search(g, src, dst, allowed, step, max_settled, extra=None):
     """Single-source single-target Dijkstra: cells settled in ascending (d, cell index); a neighbour v (8-neighbour
     order) takes (d_u + w, u) when it is lexicographically below (d_v, pred_v). `allowed(v)` is the cell set,
-    `step(u, v)` the move rule returning the weight or None. Fails when the queue empties or when max_settled cells
-    have been settled without the target (T-3: the target counts as settled). Returns (cells, cost) or None."""
+    `step(u, v)` the move rule returning the weight or None. `extra(u)`, when given, yields the further moves (v, w) of
+    a settled u after its 8 neighbours (L-N5's lake bridges; v is then no 8-neighbour of u). Fails when the queue
+    empties or when max_settled cells have been settled without the target (T-3: the target counts as settled).
+    Returns (cells, cost) or None; between a cell and a predecessor that is not an 8-neighbour the straight run's
+    cells are inserted, and a chain that then holds a cell twice fails (L-N5 rule 4)."""
     N = g.N
     dist = {src: 0}
     pred = {src: -1}
@@ -444,8 +495,19 @@ def search(g, src, dst, allowed, step, max_settled):
         if u == dst:
             cells = [u]
             while pred[cells[-1]] != -1:
-                cells.append(pred[cells[-1]])
+                v = cells[-1]
+                p = pred[v]
+                if cheb(p, v, N) > 1:
+                    dx = (p % N > v % N) - (p % N < v % N)
+                    dy = (p // N > v // N) - (p // N < v // N)
+                    c = v + dy * N + dx
+                    while c != p:
+                        cells.append(c)
+                        c += dy * N + dx
+                cells.append(p)
             cells.reverse()
+            if len(set(cells)) != len(cells):
+                return None
             return cells, d
         if count >= max_settled:
             return None
@@ -465,25 +527,47 @@ def search(g, src, dst, allowed, step, max_settled):
                 dist[v] = nd
                 pred[v] = u
                 heapq.heappush(heap, (nd, v))
+        if extra is not None:
+            for v, w in extra(u):
+                if v in settled:
+                    continue
+                nd = d + w
+                if v not in dist or (nd, u) < (dist[v], pred[v]):
+                    dist[v] = nd
+                    pred[v] = u
+                    heapq.heappush(heap, (nd, v))
     return None
 
 
 class LandRule:
-    """The move rule of 6.3 (and 8.2): tier 1 to 3, idx by region (tiers 1, 2), the box (tier 3 and trails), works
-    and end cells."""
+    """The move rule of 6.3 (and 8.2): tier 1 to 3, and tier 4 (impl notes, "Untraced roads": the whole map, cells
+    outside P at steep_factor times the cost; stored as trace 3); idx by region (tiers 1, 2), the box (tier 3 and
+    trails), works and end cells, and `bridge` (L-N5: the longest straight lake run a move may cross; 0 = none)."""
 
-    def __init__(self, tier, P, works, ends, box=None):
+    def __init__(self, tier, P, works, ends, box=None, bridge=0):
         self.tier, self.P, self.works, self.ends, self.box = tier, list(P), set(works), set(ends), box
         self.idx = {r: k for k, r in enumerate(P)}
+        self.bridge = bridge
+
+    def special(self, v):
+        return v in self.works or v in self.ends
 
 
-def trace_land(g, rule, src, dst, shared):
+def rule_fns(g, rule, shared):
+    """The pieces of a land rule shared by the search (5, 6.3, L-N1, tier 4, L-N5) and the smoothing (L-N6):
+    idx_of, in_box, allowed (cell_ok), sound and the weight of an ordinary step u -> v without the corner rule
+    (None when the tier refuses it)."""
     t = g.t
     N = g.N
     gmax = t["grade_max_permille"]
+    steepf = t["steep_factor"]
     idx = rule.idx
     box = rule.box
     region = g.region
+    tier = rule.tier
+
+    def idx_of(c):
+        return idx.get(region[c], -1)
 
     def in_box(v):
         if box is None:
@@ -494,20 +578,78 @@ def trace_land(g, rule, src, dst, shared):
     def allowed(v):
         if not g.land(v) or not in_box(v):
             return False
-        return rule.tier == 3 or region[v] in idx
+        return tier >= 3 or region[v] in idx
+
+    def sound(u, v):
+        """6.2 (tiers 2 to 4)."""
+        return rule.special(v) or (g.walk[v] > 0 and grade_raw(g, u, v) <= gmax)
+
+    def weight(u, v):
+        """The search's weight of u -> v at the rule's tier (L-N6 rule 3's w)."""
+        if tier == 1:
+            return land_cost(g, u, v, shared[v] != 0, False)
+        c = land_cost(g, u, v, shared[v] != 0, not sound(u, v))
+        if tier == 4 and region[v] not in idx:
+            c *= steepf
+        return c
+
+    def entry(u, v):
+        """An ordinary step u -> v without the corner rule: the tier's region order and (tier 1, L-N1) a special cell
+        or a raw grade of at most grade_max_permille."""
+        if tier <= 2 and idx_of(v) - idx_of(u) not in (0, 1):
+            return None
+        if tier == 1 and not (rule.special(v) or grade_raw(g, u, v) <= gmax):
+            return None
+        return weight(u, v)
+    return idx_of, in_box, allowed, weight, entry
+
+
+def trace_land(g, rule, src, dst, shared):
+    """6.3 with L-N1 (tier 1 reads no walk_area), tier 4 and L-N5's lake bridges when rule.bridge > 0."""
+    t = g.t
+    N = g.N
+    tier = rule.tier
+    B = rule.bridge
+    idx_of, in_box, allowed, _weight, entry = rule_fns(g, rule, shared)
+    region = g.region
+    idx = rule.idx
+    steepf = t["steep_factor"]
 
     def step(u, v):
         if not land_corner_ok(g, u, v):
             return None
-        if rule.tier != 3:
-            if idx[region[v]] - idx[region[u]] not in (0, 1):
-                return None
-        sound = v in rule.works or v in rule.ends or (g.walk[v] > 0 and grade_raw(g, u, v) <= gmax)
-        if not sound and rule.tier == 1:
-            return None
-        return land_cost(g, u, v, shared[v] != 0, not sound)
-    r = search(g, src, dst, allowed, step, t["max_settled"])
-    return (rule.tier, r[0], r[1]) if r else (0, [], 0)
+        return entry(u, v)
+
+    def bridges(u):
+        x, y = u % N, u // N
+        for dx, dy in D8:
+            L = 7 if dx and dy else 5
+            prev, acc = u, 0
+            for j in range(1, B + 2):
+                cx, cy = x + j * dx, y + j * dy
+                if not (0 <= cx < N and 0 <= cy < N):
+                    break
+                c = cy * N + cx
+                if tier <= 2 and idx_of(c) - idx_of(prev) not in (0, 1):
+                    break
+                if g.water[c] == LAKE:
+                    if j > B or not in_box(c) or (tier <= 2 and idx_of(c) < 0):
+                        break
+                    w = L * 1000 + t["bridge_cost"]
+                    if shared[c] != 0:
+                        w = w * t["shared_permille"] // 1000
+                    if tier == 4 and region[c] not in idx:
+                        w *= steepf
+                    acc += w
+                    prev = c
+                    continue
+                if j >= 2 and allowed(c):
+                    e = entry(prev, c)
+                    if e is not None:
+                        yield c, acc + e
+                break
+    r = search(g, src, dst, allowed, step, t["max_settled"], bridges if B > 0 else None)
+    return (tier, r[0], r[1]) if r else (0, [], 0)
 
 
 def trace_sea(g, src, dst, shared):
@@ -530,6 +672,220 @@ def trace_sea(g, src, dst, shared):
         return sea_cost(g, u, v, shared[v] != 0)
     r = search(g, src, dst, allowed, step, g.t["max_settled"])
     return (1, r[0], r[1]) if r else (0, [], 0)
+
+
+# ---------------------------------------------------------------------------
+# L-N6: smoothing (impl notes, "Smoothing (L-N6)", rules 0 to 7)
+# ---------------------------------------------------------------------------
+
+FACTORS = (2, -2, 1, -1, 0)
+
+
+def octile5(dx, dy):
+    dx, dy = abs(dx), abs(dy)
+    return 5 * max(dx, dy) + 2 * min(dx, dy)
+
+
+def line_cells(N, a, b):
+    """Rule 3's line(x, y): D + 1 cells, D the Chebyshev distance."""
+    ax, ay, bx, by = a % N, a // N, b % N, b // N
+    dx, dy = bx - ax, by - ay
+    D = max(abs(dx), abs(dy))
+    return [(ay + (2 * k * dy + D) // (2 * D)) * N + ax + (2 * k * dx + D) // (2 * D) for k in range(D + 1)]
+
+
+def smooth(g, rule, c, shared, key, stats=None):
+    """The chain c found under `rule` (the tier that found it, tier 4 as 4) smoothed between its fixed cells. c as
+    given when smooth_cells is 0 or c has fewer than three cells."""
+    t = g.t
+    Ns = t["smooth_cells"]
+    m = len(c)
+    if Ns == 0 or m < 3:
+        return list(c)
+    N = g.N
+    tier = rule.tier
+    water = g.water
+    gmax = t["grade_max_permille"]
+    Pp = t["smooth_pull_cells"]
+    pull = t["smooth_pull_permille"]
+    A = t["smooth_offset_permille"]
+    idx_of, _in_box, cell_ok, wt, _entry = rule_fns(g, rule, shared)
+    orig = {cell: i for i, cell in enumerate(c)}
+    occ = set(c)
+    out = [c[0]]
+
+    def sh(v):
+        return shared[v] != 0
+
+    # rule 1
+    fixed = [i == 0 or i == m - 1 or water[c[i]] != 0 or water[c[i - 1]] != 0 or water[c[i + 1]] != 0 or
+             c[i] in rule.works or sh(c[i]) for i in range(m)]
+
+    # rule 6
+    def valid(q, i, j):
+        L = len(q) - 1
+        for p in range(1, L + 1):
+            v = q[p]
+            if not cell_ok(v):
+                return False
+            if p < L:
+                o = orig.get(v, -1)
+                if v in occ and not (i < o < j):
+                    return False
+                if o == -1 and (water[v] != 0 or g.beach(v) or sh(v)):
+                    return False
+            u = q[p - 1]
+            if not land_corner_ok(g, u, v):
+                return False
+            if tier <= 2 and idx_of(v) - idx_of(u) not in (0, 1):
+                return False
+            ou = orig.get(u, -1)
+            if ou >= 0 and orig.get(v, -1) == ou + 1:
+                continue
+            if not (rule.special(v) or grade_raw(g, u, v) <= gmax):
+                return False
+        return True
+
+    # rule 3
+    def keys_of(a, b):
+        W = {a: 0}
+        for k in range(a + 1, b + 1):
+            W[k] = W[k - 1] + wt(c[k - 1], c[k])
+        keys = [a]
+        i = a
+        while i < b:
+            cands = [b] if b - i <= Pp else []
+            cands += [i + k * Ns for k in range(Pp // Ns, 0, -1) if i + k * Ns < b]
+            nxt = None
+            for j in cands:
+                q = line_cells(N, c[i], c[j])
+                if valid(q, i, j):
+                    cost = sum(wt(q[p - 1], q[p]) for p in range(1, len(q)))
+                    if cost * 1000 <= (W[j] - W[i]) * (1000 + pull):
+                        nxt = j
+                        break
+            if nxt is None:
+                nxt = min(b, i + Ns)
+            keys.append(nxt)
+            i = nxt
+        return keys
+
+    # rule 4
+    amax = Ns * 256 * A // 1000
+    lo = amax // 2
+    top = 256 * (N - 1)
+
+    def polygon(keys, f):
+        V, key_at = [], []
+        for k in range(len(keys) - 1):
+            K, K2 = c[keys[k]], c[keys[k + 1]]
+            px, py, qx, qy = K % N, K // N, K2 % N, K2 // N
+            dx, dy = qx - px, qy - py
+            key_at.append(len(V))
+            V.append((256 * px, 256 * py))
+            parts = max(1, (octile5(dx, dy) + (5 * Ns) // 2) // (5 * Ns))
+            ln = max(1, math.isqrt(dx * dx + dy * dy))
+            for r in range(1, parts):
+                bx = 256 * px + (r * 256 * dx) // parts
+                by = 256 * py + (r * 256 * dy) // parts
+                X, Y = (bx + 128) // 256, (by + 128) // 256
+                o = lo + pick(draw(key, 1, X, Y, 0), amax - lo + 1)
+                if pick(draw(key, 1, X, Y, 1), 2) == 1:
+                    o = -o
+                o = (o * f) // 2
+                V.append((min(max(bx + (-dy * o) // ln, 0), top), min(max(by + (dx * o) // ln, 0), top)))
+        K = c[keys[-1]]
+        key_at.append(len(V))
+        V.append((256 * (K % N), 256 * (K // N)))
+        return V, key_at
+
+    # rule 5
+    def curve(V, j0, j1):
+        last = len(V) - 1
+
+        def chord(j):
+            return max(1, octile5(V[j + 1][0] - V[j][0], V[j + 1][1] - V[j][1]))
+        lst = []
+
+        def push_one(cc):
+            if lst and lst[-1] == cc:
+                return
+            if cc in lst:
+                del lst[lst.index(cc) + 1:]
+                return
+            while len(lst) >= 2 and cheb(lst[-2], cc, N) <= 1:
+                lst.pop()
+            lst.append(cc)
+
+        def push(cc):
+            if lst and cheb(lst[-1], cc, N) > 1:
+                for x in line_cells(N, lst[-1], cc)[1:-1]:
+                    push_one(x)
+            push_one(cc)
+        for j in range(j0, j1):
+            Vj, Vk = V[j], V[j + 1]
+            if j == 0:
+                m0 = (Vk[0] - Vj[0], Vk[1] - Vj[1])
+            else:
+                a, b = chord(j - 1), chord(j)
+                m0 = tuple(((V[j + 1][q] - V[j - 1][q]) * b) // (a + b) for q in (0, 1))
+            if j + 1 == last:
+                m1 = (Vk[0] - Vj[0], Vk[1] - Vj[1])
+            else:
+                a, b = chord(j), chord(j + 1)
+                m1 = tuple(((V[j + 2][q] - V[j][q]) * a) // (a + b) for q in (0, 1))
+            S = 4 * (max(abs(Vk[0] - Vj[0]), abs(Vk[1] - Vj[1])) // 256 + 1)
+            S3 = S * S * S
+            for sv in range(0 if j == j0 else 1, S + 1):
+                s2, s3 = sv * sv, sv * sv * sv
+                h00 = 2 * s3 - 3 * s2 * S + S3
+                h10 = s3 - 2 * s2 * S + sv * S * S
+                h01 = -2 * s3 + 3 * s2 * S
+                h11 = s3 - s2 * S
+                xy = [min(max((h00 * Vj[q] + h10 * m0[q] + h01 * Vk[q] + h11 * m1[q] + 128 * S3) // (256 * S3), 0), N - 1)
+                      for q in (0, 1)]
+                push(xy[1] * N + xy[0])
+        return lst
+
+    # rule 7
+    def pieces(keys, top_level):
+        polys = {}
+        for k in range(len(keys) - 1):
+            i, j = keys[k], keys[k + 1]
+            acc = None
+            for f in FACTORS:
+                if f not in polys:
+                    polys[f] = polygon(keys, f)
+                V, key_at = polys[f]
+                q = curve(V, key_at[k], key_at[k + 1])
+                if q and q[0] == c[i] and q[-1] == c[j] and valid(q, i, j):
+                    acc = q
+                    if stats is not None:
+                        stats[abs(f)] = stats.get(abs(f), 0) + 1
+                    break
+            if acc is not None:
+                for p in range(i + 1, j):
+                    occ.discard(c[p])
+                occ.update(acc)
+                out.extend(acc[1:])
+            elif top_level and j - i > Ns:
+                pieces(list(range(i, j, Ns)) + [j], False)
+            else:
+                if stats is not None:
+                    stats["reverted"] = stats.get("reverted", 0) + 1
+                out.extend(c[i + 1:j + 1])
+
+    # rule 2
+    a = 0
+    for b in range(1, m):
+        if not fixed[b]:
+            continue
+        if b - a >= 2:
+            pieces(keys_of(a, b), True)
+        else:
+            out.append(c[b])
+        a = b
+    return out
 
 
 def cheb(a, b, N):
@@ -578,6 +934,8 @@ class Inputs:
         self.relations = {}       # opening event -> (until, until_event)
         self.stages = []
         self.stored = None        # stored road rows (a 0.45.0 world) or None
+        self.meta = {}
+        self.bridge_limit = 0     # B_r of W7 (L-N5): meta routes.lake_bridge_cells of a world that ran `routes`
 
     def cell(self, s):
         st = self.settlements[s]
@@ -656,6 +1014,13 @@ def load_world(path, t):
             w.stored = [r[:15] + (bytes(r[15]),) for r in w.stored]
     finally:
         conn.close()
+    # L-N5: the reader's limit is meta routes.lake_bridge_cells (absent = 0) of a world that ran `routes`; for an input
+    # world of 0.44.0 the reference stands in for the stage and takes the value the stage would write (the tuning's)
+    if "routes" in w.stages:
+        v = meta.get("routes.lake_bridge_cells")
+        w.bridge_limit = int(v) if v is not None else 0
+    else:
+        w.bridge_limit = t["lake_bridge_cells"]
     return w
 
 
@@ -788,6 +1153,7 @@ def grid_inputs(gd, base=None):
                              regions=[], sites=s["sites"], motive=0, **{"from": s["frm"], "to": s["to"]}))
         w.relations[("sea_route", s["id"])] = (None, 0)
     w.events.sort(key=lambda e: e["id"])
+    w.bridge_limit = t["lake_bridge_cells"]
     return w
 
 
@@ -824,18 +1190,25 @@ def tier3_box(w, P):
 
 
 def trace_road(w, ev, shared):
-    """6.3: the first tier that finds a path; tier 0 with no cells."""
+    """6.3 with the land bodies, tier 4 and L-N5 (impl notes): (tier found 0 to 4, cells, cost, rule). Tier 0 with no
+    search when an end lies on no land body, or the ends lie on different bodies and lake_bridge_cells is 0."""
     g = w.grid
     src, dst = w.cell(ev["from"]), w.cell(ev["to"])
     P = ev["regions"]
+    body = g.bodies()
+    if body[src] == 0 or body[dst] == 0:
+        return 0, [], 0, None
+    B = 0 if body[src] == body[dst] else g.t["lake_bridge_cells"]
+    if body[src] != body[dst] and B == 0:
+        return 0, [], 0, None
     works = works_cells(w, P)
     ends = end_cells(g, (src, dst))
-    for tier in (1, 2, 3):
-        rule = LandRule(tier, P, works, ends, tier3_box(w, P) if tier == 3 else None)
+    for tier in (1, 2, 3, 4):
+        rule = LandRule(tier, P, works, ends, tier3_box(w, P) if tier == 3 else None, B)
         r = trace_land(g, rule, src, dst, shared)
         if r[0]:
-            return r
-    return 0, [], 0
+            return r + (rule,)
+    return 0, [], 0, None
 
 
 def stands_interval(s):
@@ -884,7 +1257,7 @@ def trace_trail(w, s, tt, shared):
     box = (max(0, min(S["x"], T["x"]) - m), max(0, min(S["y"], T["y"]) - m),
            min(w.N - 1, max(S["x"], T["x"]) + m), min(w.N - 1, max(S["y"], T["y"]) + m))
     rule = LandRule(1, P, (), end_cells(g, (src, dst)), box)
-    return trace_land(g, rule, src, dst, shared)
+    return trace_land(g, rule, src, dst, shared) + (rule,)
 
 
 def trail_years(w, s, tt):
@@ -899,10 +1272,13 @@ def trail_years(w, s, tt):
     return built, ended, w.settlements[who]["ruin_event"]
 
 
-def network(w):
-    """9: rows (16 columns, points as bytes) in id order, and the count of untraced trail candidates."""
+def network(w, smoothing=True):
+    """9: rows (16 columns, points as bytes) in id order, and the count of untraced trail candidates. Every road and
+    trail chain is smoothed by L-N6 (rule 0) before it is stored and marked as shared ground; a road found at tier 4
+    is stored as trace 3. smoothing=False gives the chains as the search found them (for the property of L-N6)."""
     g = w.grid
     NN = w.N * w.N
+    key = wander_key(w.seed)
     road_flag = bytearray(NN)
     sea_flag = bytearray(NN)
     trail_flag = bytearray(NN)
@@ -911,12 +1287,14 @@ def network(w):
     for ev in w.events:
         if ev["kind"] == EV_ROAD:
             kind = KIND_PASS_ROAD if ev["motive"] == 4 else KIND_ROAD
-            tier, cells, _c = trace_road(w, ev, road_flag)
+            tier, cells, _c, rule = trace_road(w, ev, road_flag)
+            if tier and smoothing:
+                cells = smooth(g, rule, cells, road_flag, key)
             for c in cells:
                 road_flag[c] = 1
             until, ue = w.relations.get(("road", ev["id"]), (None, 0))
             rows.append([len(rows) + 1, kind, WIDTH[kind], ev["from"], ev["to"], 0, 0, ev["builder"], ev["partner"],
-                         ev["year"], ev["id"], until, ue, tier, len(cells), encode_points(cells, w.N)])
+                         ev["year"], ev["id"], until, ue, min(tier, 3), len(cells), encode_points(cells, w.N)])
             road_pairs.add((min(ev["from"], ev["to"]), max(ev["from"], ev["to"])))
         else:
             s1, s2 = ev["sites"][0], ev["sites"][1]
@@ -935,10 +1313,12 @@ def network(w):
     for o, s, tt in trail_candidates(w, road_pairs):
         if count.get(s, 0) >= tm or count.get(tt, 0) >= tm:
             continue
-        tier, cells, _c = trace_trail(w, s, tt, shared)
+        tier, cells, _c, rule = trace_trail(w, s, tt, shared)
         if not tier:
             untraced += 1
             continue
+        if smoothing:
+            cells = smooth(g, rule, cells, shared, key)
         count[s] = count.get(s, 0) + 1
         count[tt] = count.get(tt, 0) + 1
         for c in cells:
@@ -1027,8 +1407,11 @@ def road_table_problem(w, rows):
                 ok = (by, ey, ee) == trail_years(w, fs, ts)
             if not ok:
                 return err("W5", rid)
-        # W6
+        # W6 (lead ruling R-1, impl reading I-2: a 142 or 147 with no row is reported at the first trail row, or at
+        # r<rows + 1> when the table has no trail)
         if kind == 3:
+            if not seen_trail and k_next < len(order):
+                return err("W6", rid)
             seen_trail = True
         else:
             if seen_trail or k_next >= len(order) or order[k_next] != be:
@@ -1043,15 +1426,19 @@ def road_table_problem(w, rows):
                 a, z = w.cell(fs), w.cell(ts)
             if cells[0] != a:
                 return err("W7", rid, cells[0] % N, cells[0] // N)
+            on_bridge = lake_bridges(g, cells, w.bridge_limit) if kind in (1, 2) else set()
             for p, c in enumerate(cells):
                 if kind != 4:
-                    bad = not g.land(c)
+                    bad = not g.land(c) and p not in on_bridge
                 else:
                     bad = 0 < p < len(cells) - 1 and g.water[c] != OCEAN
                 if not bad and p > 0:
                     u = cells[p - 1]
-                    if kind != 4 or (g.water[u] == OCEAN and g.water[c] == OCEAN):
-                        bad = not (sea_corner_ok(g, u, c) if kind == 4 else land_corner_ok(g, u, c))
+                    if kind == 4:
+                        if g.water[u] == OCEAN and g.water[c] == OCEAN:
+                            bad = not sea_corner_ok(g, u, c)
+                    elif p - 1 not in on_bridge and p not in on_bridge:
+                        bad = not land_corner_ok(g, u, c)
                 if bad:
                     return err("W7", rid, c % N, c // N)
             if cells[-1] != z:
@@ -1068,6 +1455,33 @@ def road_table_problem(w, rows):
     if k_next < len(order):
         return err("W6", len(rows) + 1)
     return None
+
+
+def lake_bridges(g, cells, B):
+    """L-N5's reader rule: the chain positions on a lake bridge, a maximal run i0..i1 of lake cells (water 2) with
+    i0 >= 1, i1 + 1 < len, at most B cells, land (water <= 1) either side and one step direction from cells[i0 - 1]
+    to cells[i1 + 1]."""
+    N = g.N
+    out = set()
+    n = len(cells)
+    i = 0
+    while i < n:
+        if g.water[cells[i]] != LAKE:
+            i += 1
+            continue
+        i0 = i
+        while i + 1 < n and g.water[cells[i + 1]] == LAKE:
+            i += 1
+        i1 = i
+        i += 1
+        if i0 < 1 or i1 + 1 >= n or i1 - i0 + 1 > B:
+            continue
+        if g.water[cells[i0 - 1]] > 1 or g.water[cells[i1 + 1]] > 1:
+            continue
+        steps = {(cells[m] % N - cells[m - 1] % N, cells[m] // N - cells[m - 1] // N) for m in range(i0, i1 + 2)}
+        if len(steps) == 1:
+            out.update(range(i0, i1 + 1))
+    return out
 
 
 def regions_follow(g, cells, P):
@@ -1122,7 +1536,10 @@ def routes_lines(w, rows, untraced):
         if r[1] in (1, 2, 3):
             crossing.update(c for c in cells[r[0]] if g.water[c] == RIVER)
     fords = sum(1 for c in crossing if g.river[c] < BRIDGE_CLASS)
-    bridges = len(crossing) - fords
+    lake = set()
+    for r in roads:
+        lake.update(c for c in cells[r[0]] if g.water[c] == LAKE)
+    bridges = len(crossing) - fords + len(lake)   # L-N5: lake bridge cells count with the river bridges
     tcells = set()
     for r in trails:
         tcells.update(cells[r[0]])
@@ -1253,21 +1670,25 @@ def invariants(w, rows, untraced=None):
         for a, b in zip(cs, cs[1:]):
             if cheb(a, b, N) != 1:
                 out.append("2: r%d not 8-connected" % r[0])
-        if r[1] in (1, 2, 3) and any(g.water[c] in (2, 3) for c in cs):
-            out.append("3: r%d on a lake or the ocean" % r[0])
+        if r[1] in (1, 2, 3) and any(g.water[c] == OCEAN for c in cs):
+            out.append("3: r%d on the ocean" % r[0])
+        if any(g.water[c] == LAKE for c in cs) and (r[1] == 3 or (r[1] in (1, 2) and (
+                g.bodies()[w.cell(r[3])] == g.bodies()[w.cell(r[4])]))):
+            out.append("3: r%d on a lake without a lake bridge between two land bodies (L-N5)" % r[0])
         if r[1] in (1, 2) and r[13] == 1:
             e = evs[r[10]]
             src, dst = w.cell(e["from"]), w.cell(e["to"])
             works = works_cells(w, e["regions"])
             ends = end_cells(g, (src, dst))
             for a, b in zip(cs, cs[1:]):
-                if not (b in works or b in ends or (g.walk[b] > 0 and grade_raw(g, a, b) <= t["grade_max_permille"])):
+                # L-N1: a tier-1 step onto land is a works or end cell or within the raw grade (no walk_area); L-N5's
+                # steps onto lake cells have no grade rule; L-N6 adds no other step
+                if g.water[b] != LAKE and not (b in works or b in ends or
+                                               grade_raw(g, a, b) <= t["grade_max_permille"]):
                     out.append("4: r%d tier 1 with a steep step at %d" % (r[0], b))
                     break
-        if r[1] in (1, 2) and r[13] == 3:
-            box = tier3_box(w, evs[r[10]]["regions"])
-            if any(not (box[0] <= c % N <= box[2] and box[1] <= c // N <= box[3]) for c in cs):
-                out.append("4: r%d outside its tier-3 box" % r[0])
+        # a trace-3 row may leave its tier-3 box when tier 4 found it (impl notes, "Untraced roads"); the replay of 7
+        # decides
         if r[1] == 3:
             for s in (r[3], r[4]):
                 pairs[s] = pairs.get(s, 0) + 1
@@ -1486,10 +1907,14 @@ def corruptions(w, rows):
         rs[a], rs[b] = rs[b], rs[a]
         rs[a][0], rs[b][0] = rows[a][0], rows[b][0]
         out.append(("W6-swap", [tuple(x) for x in rs], "road: rows out of order at r%d" % rows[a][0]))
-    # W6: the last non-trail row dropped (trails renumbered), coverage at the end
-    if nt and not tr:
-        rs = [x for i, x in enumerate(rows) if i != nt[-1]]
-        out.append(("W6-missing", rs, "road: rows out of order at r%d" % (len(rows))))
+    # W6: the last non-trail row dropped and the later ids moved down; R-1: reported at the first trail row, or at
+    # r<rows + 1> when there is no trail
+    if nt:
+        rs = [list(x) for i, x in enumerate(rows) if i != nt[-1]]
+        for k, x in enumerate(rs):
+            x[0] = k + 1
+        at = next((x[0] for x in rs if x[1] == 3), len(rs) + 1)
+        out.append(("W6-missing", [tuple(x) for x in rs], "road: rows out of order at r%d" % at))
     # W7: the road reversed (first cell is the to town)
     cs = decode_points(r[15], N)
     rv = list(reversed(cs))
@@ -1527,6 +1952,10 @@ def tuning_for(name):
     (every fixture root of 11 holds the shipped file, so the interim values until calibration)."""
     if os.path.isdir(name):
         return tuning_of_root(name)
+    if name in ("shipped", "roads-small", "roads-sea"):
+        # the P6-02 fixture roots are game/data with history.roads edits only, so their derive.routes is the shipped
+        # file (the C++ tests' small_content() and sea_content() likewise)
+        return tuning_of_root(root_of("shipped"))
     return tuning_of_root(root_of(name))
 
 
@@ -1665,6 +2094,12 @@ def check_world(path, tname, cli=None):
     p = road_table_problem(w, stored)
     if p:
         bad.append("reader: " + p)
+    # L-N2, L-N5: the meta keys the stage writes
+    if w.meta.get("routes.trails_untraced") != str(untraced):
+        bad.append("meta routes.trails_untraced %r, the reference %d" % (w.meta.get("routes.trails_untraced"), untraced))
+    if w.meta.get("routes.lake_bridge_cells") != str(t["lake_bridge_cells"]):
+        bad.append("meta routes.lake_bridge_cells %r, the tuning %d" % (w.meta.get("routes.lake_bridge_cells"),
+                                                                         t["lake_bridge_cells"]))
     bad += invariants(w, stored)
     yc = years_changes(w, stored)
     if yc:
@@ -1674,7 +2109,9 @@ def check_world(path, tname, cli=None):
         txt = r.stdout.splitlines()
         if not txt or txt[0] != REPORT_HEADER:
             bad.append("report header %r" % (txt[0] if txt else ""))
-        want = routes_lines(w, rows, untraced)
+        # L-N2: the report reads trails_untraced from meta
+        mu = w.meta.get("routes.trails_untraced")
+        want = routes_lines(w, stored, int(mu) if mu is not None and mu.isdigit() else -1)
         if "[routes]" not in txt:
             bad.append("report has no [routes]")
         else:
@@ -1753,8 +2190,9 @@ def selfcheck(inputs=INPUTS):
     ok(probes[("seacorner", "gap")][0] == "1", "sea: through a gap")
     # road scenarios (24.2 items 5, 7, 8)
     for gname, expect in (("coast", {1: "1"}), ("lake", {1: "1"}), ("hill", {1: "1"}), ("pass", {1: "1"}),
-                          ("cut", {1: "1"}), ("steep", {1: "2"}), ("split", {1: "3"}), ("lakesplit", {1: "0"}),
-                          ("river", {1: "1"})):
+                          ("cut", {1: "1"}), ("steep", {1: "2"}), ("split", {1: "3"}), ("lakesplit", {1: "1"}),
+                          ("river", {1: "1"}), ("lakeoff", {1: "0"}), ("lakewide", {1: "0"}), ("lakesame", {1: "1"}),
+                          ("tier4", {1: "3"})):
         rws = rows_of[gname]
         for rid, tier in expect.items():
             ok(rws[rid - 1][13] == tier, "%s r%d tier %s, got %s" % (gname, rid, tier, rws[rid - 1][13]))

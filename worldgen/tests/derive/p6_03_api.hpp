@@ -58,6 +58,26 @@ inline bool engine_is_045() { return worldgen::GENERATOR_VERSION == std::string_
 inline const wd::ContentSet& shipped() { return p602api::shipped(); }
 inline const wd::ContentSet& small_content() { return p602api::small_content(); }
 inline const wd::ContentSet& sea_content() { return p602api::sea_content(); }
+// A content set with derive.routes fields replaced (every edited field must exist in the data).
+inline wd::ContentSet with_routes(const wd::ContentSet& base, const std::map<std::string, std::int64_t>& edits) {
+    wd::ContentSet c = base;
+    std::size_t used = 0;
+    for (wd::KindContent& k : c.kinds) {
+        if (k.kind != "derive") continue;
+        for (wd::Definition& def : k.definitions) {
+            if (def.id != "routes") continue;
+            wd::Record r;
+            for (std::size_t i = 0; i < def.record.size(); ++i) {
+                const auto it = edits.find(def.record.name_at(i));
+                used += it != edits.end() ? 1U : 0U;
+                r.add(def.record.name_at(i), it != edits.end() ? wd::Value::integer(it->second) : def.record.value_at(i));
+            }
+            def.record = std::move(r);
+        }
+    }
+    REQUIRE_MESSAGE(used == edits.size(), "derive.routes: an edited field is not in the data");
+    return c;
+}
 inline std::string generated(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content, const std::string& tag,
                              std::uint32_t threads = 1) {
     return p602api::generated(seed, size, content, "p603-" + tag, threads);
@@ -83,6 +103,7 @@ inline std::string generated_span(std::uint64_t seed, std::int64_t size, std::in
 // engine_draw_rows: draw_routes on a canvas of hand-made rows (24.2 item 11), through a RoadIndex built from rows.
 // timeline_roads_at: Timeline::roads_at(Y) as opening event ids (invariant 10; P6-02's adapter).
 inline p603_f::Tuning routes_tuning(const wd::ContentSet& content);
+inline p603_f::Tuning engine_default_tuning();   // RoutesTuning{}
 inline std::vector<std::string> data_messages(const std::string& root);
 inline std::vector<std::uint8_t> engine_encode_points(const std::vector<std::int32_t>& cells, std::int32_t n);
 inline std::optional<std::vector<std::int32_t>> engine_decode_points(const std::vector<std::uint8_t>& blob, std::int32_t n);
@@ -91,6 +112,9 @@ inline I64 engine_step_cost(const p603_f::Grid& g, std::int32_t u, std::int32_t 
 inline p603_f::Trace engine_trace_land(const p603_f::Grid& g, const p603_f::LandRule& rule, std::int32_t from, std::int32_t to,
                                        const std::vector<std::uint8_t>& shared);
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid& g, std::int32_t from, std::int32_t to, const std::vector<std::uint8_t>& shared);
+// L-N6: the library's smooth_land on a chain found under the port's rule (key: the grid's wander key).
+inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid& g, const p603_f::LandRule& rule, const std::vector<std::int32_t>& cells,
+                                               const std::vector<std::uint8_t>& shared);
 inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inputs& w, const std::vector<p603_f::Row>& road_rows);
 inline std::string index_problem(const std::string& path);
 inline std::vector<p603_f::Row> index_rows(const std::string& path);
@@ -115,6 +139,7 @@ inline std::vector<I64> timeline_roads_at(const std::string& path, I64 year) { r
 namespace p603api {
 // Stubs until integration (never called: every caller starts with P603_REQUIRE_INTEGRATED()).
 inline p603_f::Tuning routes_tuning(const wd::ContentSet&) { return p603_f::interim(); }
+inline p603_f::Tuning engine_default_tuning() { return {}; }
 inline std::vector<std::string> data_messages(const std::string&) { return {}; }
 inline std::vector<std::uint8_t> engine_encode_points(const std::vector<std::int32_t>&, std::int32_t) { return {}; }
 inline std::optional<std::vector<std::int32_t>> engine_decode_points(const std::vector<std::uint8_t>&, std::int32_t) { return std::nullopt; }
@@ -125,6 +150,10 @@ inline p603_f::Trace engine_trace_land(const p603_f::Grid&, const p603_f::LandRu
     return {};
 }
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid&, std::int32_t, std::int32_t, const std::vector<std::uint8_t>&) { return {}; }
+inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid&, const p603_f::LandRule&, const std::vector<std::int32_t>&,
+                                               const std::vector<std::uint8_t>&) {
+    return {};
+}
 inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inputs&, const std::vector<p603_f::Row>&) { return {}; }
 inline std::string index_problem(const std::string&) { return "not integrated"; }
 inline std::vector<p603_f::Row> index_rows(const std::string&) { return {}; }

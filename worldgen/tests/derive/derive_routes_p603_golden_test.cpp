@@ -139,10 +139,8 @@ std::vector<std::pair<std::string, std::vector<Row>>> corruptions(const Inputs& 
         mut("W4-partner", i, [](Row& x) { x.partner += 1; });
         break;
     }
-    bool any_trail = false;
     for (std::size_t i = 0; i < rows.size(); ++i) {
         if (rows[i].kind != 3) continue;
-        any_trail = true;
         mut("W5-built", i, [](Row& x) { x.built_year += 1; });
         mut("W5-event", i, [](Row& x) { x.built_event = 1; });
         break;
@@ -158,11 +156,12 @@ std::vector<std::pair<std::string, std::vector<Row>>> corruptions(const Inputs& 
         rs[nt[1]].id = rows[nt[1]].id;
         out.push_back({"W6-swap", rs});
     }
-    if (!nt.empty() && !any_trail) {
+    if (!nt.empty()) {   // the last non-trail row dropped and the later ids moved down (lead ruling R-1)
         std::vector<Row> rs;
         for (std::size_t i = 0; i < rows.size(); ++i) {
             if (i != nt.back()) rs.push_back(rows[i]);
         }
+        for (std::size_t i = 0; i < rs.size(); ++i) rs[i].id = static_cast<I64>(i) + 1;
         out.push_back({"W6-missing", rs});
     }
     std::vector<I32> rv = cells_of(r, w.N);

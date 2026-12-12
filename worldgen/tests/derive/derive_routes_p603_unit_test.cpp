@@ -2,6 +2,7 @@
 // hand-checked inputs. The values here are worked by hand from the spec, not taken from the reference; the port
 // (p6_03_checks.hpp) is checked against them now, and the library's functions of 13.3 after integration.
 
+#include <algorithm>
 #include <string>
 #include <vector>
 
@@ -133,7 +134,7 @@ TEST_CASE("P6-03 7: a sea route needs two ocean corners free of land on a diagon
 }
 
 TEST_CASE("P6-03 6: the tiers: strict, relaxed with the steep factor, the box, none") {
-    for (const char* name : {"steep", "split", "lakesplit"}) {
+    for (const char* name : {"steep", "split", "lakeoff", "lakewide"}) {
         CAPTURE(name);
         Inputs w = grid_inputs(grid_def(name));
         const Network net = network(w);
@@ -144,11 +145,151 @@ TEST_CASE("P6-03 6: the tiers: strict, relaxed with the steep factor, the box, n
         } else if (std::string(name) == "split") {
             CHECK(r.trace == 3);   // the regions alone do not connect the towns: the box does
         } else {
-            CHECK(r.trace == 0);   // a lake splits the land in the box too: untraced, no cells
+            // two land bodies and no bridge (lake_bridge_cells 0, or a strait of 9 cells against 8): untraced
+            CHECK(r.trace == 0);
             CHECK(r.cells == 0);
             CHECK(hex(r.points) == "00");
         }
         CHECK(invariants(w, net.rows).empty());
+    }
+}
+
+TEST_CASE("P6-03 impl notes \"Untraced roads\" 1: land bodies under the corner rule") {
+    {
+        const Inputs w = grid_inputs(grid_def("lakesplit"));   // a lake two columns wide from edge to edge
+        const auto& b = w.grid.bodies();
+        CHECK(b[sz(8 * w.N + 2)] == 1);
+        CHECK(b[sz(8 * w.N + 13)] == 2);
+        CHECK(b[sz(8 * w.N + 7)] == 0);   // a lake cell
+    }
+    {
+        const Inputs w = grid_inputs(grid_def("lakesame"));   // the inlet ends at row 12: one body
+        const auto& b = w.grid.bodies();
+        CHECK(b[sz(2 * w.N + 2)] == b[sz(2 * w.N + 13)]);
+    }
+    {
+        // a diagonal land step whose two corner cells are both water is no link: (0,0) is a body of its own
+        GridDef gd = grid_def("ties");
+        gd.maps["water"] = {".o...", "o....", ".....", ".....", "....."};
+        const Inputs w = grid_inputs(gd);
+        const auto& b = w.grid.bodies();
+        CHECK(b[sz(0)] == 1);
+        CHECK(b[sz(1 * w.N + 1)] == 2);
+        CHECK(b[sz(1)] == 0);
+    }
+}
+
+TEST_CASE("P6-03 L-N5: lake strait bridges only between two land bodies, at most lake_bridge_cells") {
+    {
+        Inputs w = grid_inputs(grid_def("lakesplit"));
+        const Network net = network(w);
+        const Row& r = net.rows.front();
+        CHECK(r.trace == 1);   // the two-cell strait is bridged at the strict tier
+        const auto cs = cells_of(r, w.N);
+        I64 lake = 0;
+        for (const I32 c : cs) lake += w.grid.water[sz(c)] == LAKE ? 1 : 0;
+        CHECK(lake == 2);
+        CHECK(lake_bridges(w.grid, cs, 8).size() == 2U);
+        CHECK(road_table_problem(w, net.rows).empty());
+        CHECK(invariants(w, net.rows).empty());
+        // the reader's limit is the world's (meta), not the data: a limit of 1 refuses the second lake cell
+        w.bridge_limit = 1;
+        I32 first_lake = -1;
+        for (const I32 c : cs) {
+            if (w.grid.water[sz(c)] == LAKE && first_lake < 0) first_lake = c;
+        }
+        CHECK(road_table_problem(w, net.rows) == "road: row r1 leaves its ground at cell " + d(first_lake % w.N) + "," + d(first_lake / w.N));
+        w.bridge_limit = 0;   // absent key: no lake cell
+        CHECK(road_table_problem(w, net.rows).rfind("road: row r1 leaves its ground at cell", 0) == 0);
+        w.bridge_limit = 8;
+        const auto routes = routes_lines(w, net.rows, net.untraced);
+        CHECK(std::find(routes.begin(), routes.end(), "bridges = 2") != routes.end());   // lake bridge cells count as bridges
+    }
+    {
+        // a run that bends on the lake is no bridge (one step direction from the land cell before to the one after)
+        Inputs w = grid_inputs(grid_def("lakesplit"));
+        const I64 N = w.N;
+        std::vector<I32> cs;
+        for (I64 x = 2; x <= 6; ++x) cs.push_back(static_cast<I32>(8 * N + x));
+        cs.push_back(static_cast<I32>(8 * N + 7));
+        cs.push_back(static_cast<I32>(9 * N + 8));   // diagonal on the lake
+        for (I64 x = 9; x <= 13; ++x) cs.push_back(static_cast<I32>(9 * N + x));
+        CHECK(lake_bridges(w.grid, cs, 8).empty());
+        std::vector<I32> straight;
+        for (I64 x = 2; x <= 13; ++x) straight.push_back(static_cast<I32>(8 * N + x));
+        CHECK(lake_bridges(w.grid, straight, 8).size() == 2U);
+        CHECK(lake_bridges(w.grid, straight, 1).empty());   // a run longer than the limit
+        const std::vector<I32> ends_on_lake(straight.begin(), straight.begin() + 7);   // the chain ends on the lake
+        CHECK(lake_bridges(w.grid, ends_on_lake, 8).empty());
+    }
+    {
+        Inputs w = grid_inputs(grid_def("lakesame"));   // one body: the road bends round, never over the inlet
+        const Network net = network(w);
+        const Row& r = net.rows.front();
+        CHECK(r.trace == 1);
+        for (const I32 c : cells_of(r, w.N)) CHECK(w.grid.water[sz(c)] != LAKE);
+        CHECK(invariants(w, net.rows).empty());
+    }
+    {
+        // trails never bridge: two towns of the lakesplit grid with no road between them get no trail
+        GridDef gd = grid_def("lakesplit");
+        gd.roads.clear();
+        Inputs w = grid_inputs(gd);
+        const Network net = network(w);
+        CHECK(net.rows.empty());
+        CHECK(net.untraced == 1);
+    }
+}
+
+TEST_CASE("P6-03 impl notes \"Untraced roads\" 3, 4: tier 4 over the whole map, stored as trace 3, outside its box") {
+    Inputs w = grid_inputs(grid_def("tier4"));
+    const Network net = network(w);
+    const Row& r = net.rows.front();
+    CHECK(r.trace == 3);
+    const auto box = tier3_box(w, w.events.front().regions);
+    bool outside = false;
+    for (const I32 c : cells_of(r, w.N)) {
+        outside = outside || c % w.N < box[0] || c % w.N > box[2] || c / w.N < box[1] || c / w.N > box[3];
+        CHECK(w.grid.water[sz(c)] != LAKE);
+    }
+    CHECK(outside);
+    // tiers 1 to 3 fail on the same shared cells; tier 4 finds the path
+    const std::vector<U8> shared(sz(w.N * w.N), 0);
+    const Event& e = w.events.front();
+    const I64 src = w.cell(e.from), dst = w.cell(e.to);
+    for (I64 tier = 1; tier <= 4; ++tier) {
+        LandRule rule{tier, e.regions, works_cells(w, e.regions), end_cells(w.grid, {src, dst}), std::nullopt};
+        if (tier == 3) rule.box = box;
+        CHECK(trace_land(w.grid, rule, src, dst, shared).tier == (tier == 4 ? 4 : 0));
+    }
+    CHECK(invariants(w, net.rows).empty());
+}
+
+TEST_CASE("P6-03 L-N6: smoothing off is the search's chain; on, fixed cells stay and the invariants hold") {
+    {
+        // smooth_cells 0 (the fixture value): every row is the found chain
+        Inputs w = grid_inputs(grid_def("smooth"));
+        w.grid.t["smooth_cells"] = 0;
+        const Network off = network(w), raw = network(w, false);
+        REQUIRE(off.rows.size() == raw.rows.size());
+        for (std::size_t k = 0; k < off.rows.size(); ++k) CHECK(off.rows[k] == raw.rows[k]);
+        CHECK(smoothing_per_row(w, off.rows).problems.empty());
+        CHECK(smoothing_per_row(w, off.rows).changed == 0);
+    }
+    for (const char* name : {"smooth", "network", "river", "trails", "pass"}) {
+        CAPTURE(name);
+        Inputs w = grid_inputs(grid_def(name));
+        if (w.grid.t.at("smooth_cells") == 0) w.grid.t["smooth_cells"] = 6;
+        const Network net = network(w);
+        CHECK(road_table_problem(w, net.rows).empty());
+        CHECK(invariants(w, net.rows).empty());
+        const RowSmoothing sm = smoothing_per_row(w, net.rows);
+        CHECK_MESSAGE(sm.problems.empty(), (sm.problems.empty() ? "" : sm.problems.front()));
+        if (std::string(name) == "smooth") CHECK(sm.changed > 0);
+        // a chain of fewer than three cells is returned as given
+        const LandRule rule{1, {1}, {}, {}, std::nullopt};
+        const std::vector<U8> none(sz(w.N * w.N), 0);
+        CHECK(smooth(w.grid, rule, {0, 1}, none, 1).size() == 2U);
     }
 }
 
@@ -222,7 +363,8 @@ TEST_CASE("P6-03 9: the network grid: order, shared discount, trails after roads
 
 TEST_CASE("P6-03 13.3: the library's trace_land is the port's for every tier on the tier grids") {
     P603_REQUIRE_INTEGRATED();
-    for (const char* name : {"ties", "corners", "hill", "pass", "cut", "steep", "split", "lakesplit", "river", "coast", "lake"}) {
+    for (const char* name : {"ties", "corners", "hill", "pass", "cut", "steep", "split", "lakesplit", "river", "coast", "lake", "lakeoff",
+                             "lakewide", "lakesame", "tier4", "smooth"}) {
         CAPTURE(name);
         Inputs w = grid_inputs(grid_def(name));
         const std::vector<U8> shared(sz(w.N * w.N), 0);
@@ -231,8 +373,10 @@ TEST_CASE("P6-03 13.3: the library's trace_land is the port's for every tier on 
             const I64 src = w.cell(e.from), dst = w.cell(e.to);
             const auto works = works_cells(w, e.regions);
             const auto ends = end_cells(w.grid, {src, dst});
-            for (I64 tier = 1; tier <= 3; ++tier) {
-                LandRule rule{tier, e.regions, works, ends, std::nullopt};
+            const auto& body = w.grid.bodies();
+            const I64 B = body[sz(src)] != body[sz(dst)] ? w.grid.t.at("lake_bridge_cells") : 0;
+            for (I64 tier = 1; tier <= 4; ++tier) {
+                LandRule rule{tier, e.regions, works, ends, std::nullopt, B};
                 if (tier == 3) rule.box = tier3_box(w, e.regions);
                 const Trace want = trace_land(w.grid, rule, src, dst, shared);
                 const Trace got = p603api::engine_trace_land(w.grid, rule, static_cast<std::int32_t>(src), static_cast<std::int32_t>(dst), shared);
@@ -240,6 +384,23 @@ TEST_CASE("P6-03 13.3: the library's trace_land is the port's for every tier on 
                 CHECK(got.cost == want.cost);
                 CHECK(got.cells == want.cells);
             }
+        }
+    }
+}
+
+TEST_CASE("P6-03 L-N6: the library's smooth_land is the port's on every road and trail chain of the hand grids") {
+    P603_REQUIRE_INTEGRATED();
+    for (const char* name : {"smooth", "network", "river", "trails", "pass", "cut", "tier4", "lakesplit", "coast", "hill"}) {
+        CAPTURE(name);
+        Inputs w = grid_inputs(grid_def(name));
+        for (const I64 n : {I64{6}, I64{24}}) {
+            CAPTURE(n);
+            w.grid.t["smooth_cells"] = n;
+            const Network net = network(w);
+            const RowSmoothing sm = smoothing_per_row(w, net.rows, [&](const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& mask) {
+                return p603api::engine_smooth(w.grid, rule, c, mask);
+            });
+            CHECK_MESSAGE(sm.problems.empty(), (sm.problems.empty() ? "" : sm.problems.front()));
         }
     }
 }

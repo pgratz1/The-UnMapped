@@ -186,6 +186,39 @@ TEST_CASE("P6-03 11: the shipped and fixture roots carry derive/routes.toml (the
     }
 }
 
+TEST_CASE("P6-03 11 (impl notes L-N5, L-N6): RoutesTuning{} equals the shipped derive/routes.toml, field for field") {
+    P603_REQUIRE_INTEGRATED();
+    const Tuning shipped = p603api::routes_tuning(p603api::shipped());
+    const Tuning defaults = p603api::engine_default_tuning();
+    REQUIRE(defaults.size() == fields().size());
+    for (const Field& f : fields()) {
+        CAPTURE(f.name);
+        CHECK(defaults.at(f.name) == shipped.at(f.name));
+    }
+    // the fixture roots switch smoothing off (the hand grids and the fixture goldens are unsmoothed)
+    CHECK(interim().at("smooth_cells") == 0);
+    CHECK(shipped.at("smooth_cells") > 0);
+}
+
+TEST_CASE("P6-03 L-N2, L-N5: the stage's meta keys, and the report reads trails_untraced from meta") {
+    P603_REQUIRE_INTEGRATED();
+    const Network net = network(base());
+    REQUIRE(base().meta.count("routes.trails_untraced") == 1U);
+    CHECK(base().meta.at("routes.trails_untraced") == d(net.untraced));
+    CHECK(base().meta.at("routes.lake_bridge_cells") == d(base().grid.t.at("lake_bridge_cells")));
+    const auto report_of = [](const std::string& path) {
+        const worldgen::db::WorldReader r = chrono_test::open_world(path);
+        return worldgen::inspect::build_report(r);
+    };
+    {
+        const auto rep = report_of(corrupt_of("meta-untraced", "UPDATE meta SET value = '987' WHERE key = 'routes.trails_untraced'"));
+        REQUIRE(rep.ok());
+        CHECK(rep.value().find("\ntrails_untraced = 987\n") != std::string::npos);
+    }
+    CHECK_FALSE(report_of(corrupt_of("meta-untraced-gone", "DELETE FROM meta WHERE key = 'routes.trails_untraced'")).ok());
+    CHECK_FALSE(report_of(corrupt_of("meta-untraced-bad", "UPDATE meta SET value = '07' WHERE key = 'routes.trails_untraced'")).ok());
+}
+
 // --- 13.2: codec refusals in the library (the port's are in the golden and unit tests) ------------------------------------
 
 TEST_CASE("P6-03 13.2: the library's codec round-trips every row of a world and refuses broken blobs") {
@@ -269,24 +302,30 @@ TEST_CASE("P6-03 15: W1 to W8 each refused by a corrupt copy with its exact firs
         CHECK(want.rfind("road: rows out of order at r", 0) == 0);
         refused("W6-missing", "DELETE FROM road WHERE id = " + lid + "; UPDATE road SET id = id - 1 WHERE id > " + lid, want);
     }
-    // W8: a traced road whose 142 names, as its last path region, a region its cells never reach
+    // W8: a traced road whose 142 names, in place of an interior path region, another region that borders both of its
+    // neighbours on the path (so the history reader's path check of P6-02 still holds), while the cells still cross the
+    // region taken out: the cells stray from the regions
+    bool done = false;
     for (const Row& x : rows) {
-        if ((x.kind != 1 && x.kind != 2) || x.trace != 1) continue;
+        if (done) break;
+        if ((x.kind != 1 && x.kind != 2) || x.trace == 0) continue;
         const Event* e = base().event(x.built_event);
-        if (e == nullptr || e->regions.size() < 2U) continue;
-        I64 other = 0;
-        for (const auto& [reg, box] : base().bounds) {
-            if (std::find(e->regions.begin(), e->regions.end(), reg) == e->regions.end()) {
-                other = reg;
+        if (e == nullptr || e->regions.size() < 3U || !works_cells(base(), e->regions).empty()) continue;
+        for (std::size_t k = 1; k + 1 < e->regions.size() && !done; ++k) {
+            const I64 a = e->regions[k - 1], b = e->regions[k + 1], was = e->regions[k];
+            if (std::count(e->regions.begin(), e->regions.end(), was) != 1) continue;
+            for (const auto& [reg, box] : base().bounds) {
+                if (std::find(e->regions.begin(), e->regions.end(), reg) != e->regions.end()) continue;
+                if (base().border(reg, a) == nullptr || base().border(reg, b) == nullptr) continue;
+                refused("W8-path", "UPDATE event_participant SET entity_id = " + d(reg) + " WHERE event = " + d(e->id) +
+                                       " AND role = 5 AND entity_id = " + d(was),
+                        "road: row r" + d(x.id) + " strays from its regions");
+                done = true;
                 break;
             }
         }
-        REQUIRE(other > 0);
-        refused("W8-path", "UPDATE event_participant SET entity_id = " + d(other) + " WHERE event = " + d(e->id) + " AND role = 5 AND entity_id = " +
-                               d(e->regions.back()),
-                "road: row r" + d(x.id) + " strays from its regions");
-        break;
     }
+    CHECK_MESSAGE(done, "no road with an interior path region that another region could replace");
 }
 
 TEST_CASE("P6-03 15, 24.2 item 9: a schema-21 copy is refused") {

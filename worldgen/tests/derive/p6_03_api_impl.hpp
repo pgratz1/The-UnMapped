@@ -41,7 +41,26 @@ inline wr::RoutesTuning to_tuning(const p603_f::Tuning& t) {
     r.trails_max = t.at("trails_max");
     r.trail_margin = t.at("trail_margin");
     r.max_settled = t.at("max_settled");
+    r.lake_bridge_cells = t.at("lake_bridge_cells");
+    r.smooth_cells = t.at("smooth_cells");
+    r.smooth_pull_cells = t.at("smooth_pull_cells");
+    r.smooth_pull_permille = t.at("smooth_pull_permille");
+    r.smooth_offset_permille = t.at("smooth_offset_permille");
     return r;
+}
+
+// RoutesTuning{} (the library's defaults) as the port's tuning.
+inline p603_f::Tuning engine_default_tuning() {
+    const wr::RoutesTuning r{};
+    return {{"grade_ref_permille", r.grade_ref_permille}, {"grade_cap_permille", r.grade_cap_permille},
+            {"grade_max_permille", r.grade_max_permille}, {"shore_permille", r.shore_permille}, {"ford_cost", r.ford_cost},
+            {"bridge_cost", r.bridge_cost}, {"wander_cells", r.wander_cells}, {"wander_permille", r.wander_permille},
+            {"shared_permille", r.shared_permille}, {"steep_factor", r.steep_factor}, {"cut_radius", r.cut_radius},
+            {"end_radius", r.end_radius}, {"tier3_margin", r.tier3_margin}, {"sea_shore_permille", r.sea_shore_permille},
+            {"trail_max_cells", r.trail_max_cells}, {"trails_max", r.trails_max}, {"trail_margin", r.trail_margin},
+            {"max_settled", r.max_settled}, {"lake_bridge_cells", r.lake_bridge_cells}, {"smooth_cells", r.smooth_cells},
+            {"smooth_pull_cells", r.smooth_pull_cells}, {"smooth_pull_permille", r.smooth_pull_permille},
+            {"smooth_offset_permille", r.smooth_offset_permille}};
 }
 
 inline p603_f::Tuning routes_tuning(const wd::ContentSet& content) {
@@ -105,6 +124,7 @@ inline wr::LandRule land_rule(const p603_f::LandRule& r) {
         out.x1 = static_cast<std::int32_t>((*r.box)[2]);
         out.y1 = static_cast<std::int32_t>((*r.box)[3]);
     }
+    out.lake_bridge = r.bridge;
     return out;
 }
 // The port's shared vector holds 0 or 1 per cell; every bit counts.
@@ -119,6 +139,10 @@ inline p603_f::Trace from_trace(const wr::TraceResult& r) {
 inline p603_f::Trace engine_trace_land(const p603_f::Grid& g, const p603_f::LandRule& rule, std::int32_t from, std::int32_t to,
                                        const std::vector<std::uint8_t>& shared) {
     return from_trace(wr::trace_land(cost_grid(g), land_rule(rule), from, to, shared_cells(shared), to_tuning(g.t)));
+}
+inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid& g, const p603_f::LandRule& rule, const std::vector<std::int32_t>& cells,
+                                               const std::vector<std::uint8_t>& shared) {
+    return wr::smooth_land(cost_grid(g), land_rule(rule), cells, shared_cells(shared), to_tuning(g.t), g.key);
 }
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid& g, std::int32_t from, std::int32_t to, const std::vector<std::uint8_t>& shared) {
     return from_trace(wr::trace_sea(cost_grid(g), from, to, shared_cells(shared), to_tuning(g.t)));
