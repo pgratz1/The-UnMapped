@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 389, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 6, decided 389, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,11 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-P6-03-1 | Road colour on the maps: a warm light core in a dark brown case, three pixels wide, so a road cannot be taken for a river (blue) or a border (black)? Alternatives: a red-brown core with a white case (as on printed road maps), or a plain dark line. | The light core in a dark case; the build does this meanwhile. | `docs/specs/p6-03-road-network.md` 30 | |
+| Q-P6-03-2 | Show trails by default? Trails are many (one to three per town), drawn as thin dotted lines; they show how villages connect but add clutter at small scales. | Shown by default, with a `Trails` box to hide them. | `docs/specs/p6-03-road-network.md` 30 | |
+| Q-P6-03-3 | Abandoned roads: should a road given up in history vanish from the map, or stay as a faint "old road" in the years after? | Old roads shown by default, faint, with an `Old roads` box (design 7 lists the roads that once served ruined places as marks on the land). | `docs/specs/p6-03-road-network.md` 30 | |
+| Q-P6-03-4 | Keep a drawn road inside the regions history recorded for it, even when a shorter way runs through a neighbour's land the chronicle does not mention? | Keep it inside the recorded regions, leaving them only when they hold no land route (rare). | `docs/specs/p6-03-road-network.md` 30 | |
+| Q-P6-03-5 | How winding should roads be? They bend round hills and lakes by cost; a gentle wander adds bends on flat ground. | Gentle: the median road 1.1 to 1.3 times the straight distance between its towns. | `docs/specs/p6-03-road-network.md` 30 | |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
