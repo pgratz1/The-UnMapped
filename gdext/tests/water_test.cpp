@@ -2204,3 +2204,74 @@ TEST_CASE("U292 V3D-12 r19: a canyon's floor narrows to its stream at the ends o
     m.rl_canyon_end_m.clear();
     CHECK(m.canyon_half_mm(0, hit(0)) == hw + 3 * m.grid.s_mm / 2);
 }
+
+TEST_CASE("U294 V3D-12 r20: the valley's low across the flow, and none on a side slope or a plain") {
+    const Fine v = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 10000 + 3 * std::llabs(x - 4000) / 2; });
+    const std::array<float, 2> east = {0.0f, 1.0f};  // flow +Z; the left normal is +X
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{0, 0}, east) == 4000);
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{8000, 0}, east) == -4000);
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{4000, 0}, east) == 0);  // on the low already
+    // The low past the search: a side slope here.
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{-8000, 0}, east) == 0);
+    const Fine slope = fine(16, 4000, [](std::int64_t x, std::int64_t z) { return 10000 + x / 2 - z / 10; });
+    CHECK(valley_low_offset_mm(slope.grid, slope.field, PointMm{0, 0}, east) == 0);
+    const Fine plain = fine(16, 4000, [](std::int64_t, std::int64_t) { return 10000; });
+    CHECK(valley_low_offset_mm(plain.grid, plain.field, PointMm{0, 0}, east) == 0);
+    // A dip shallower than VALLEY_GAIN_MM is not worth a move.
+    const Fine dip = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 10000 + 2 * VALLEY_GAIN_MM / 3 * std::min<std::int64_t>(std::llabs(x - 4000), 4000) / 4000; });
+    CHECK(valley_low_offset_mm(dip.grid, dip.field, PointMm{0, 0}, east) == 0);
+}
+
+TEST_CASE("U295 V3D-12 r20: a stream's pieces follow the drawn valley's low line and still join") {
+    // A small stream along row 8 (centres at Z = 0) east into the sea at
+    // x >= 12, in a valley whose low runs along Z = 4 m, 4 m off the centres.
+    const Grid g = straight(2, 11, static_cast<std::uint32_t>(T), 1);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 4000, [](std::int64_t x, std::int64_t z) { return 20000 - x / 50 + 3 * std::llabs(z - 4000) / 2; });
+    WaterBuild b;
+    b.in = &in;
+    b.grid = f.grid;
+    b.field = f.field;
+    WaterBuild old = b;
+    old.valley_r20 = false;
+    const WaterModel m = build_water_model(b);
+    const WaterModel m0 = build_water_model(old);
+    REQUIRE(m.net.pieces.size() == m0.net.pieces.size());
+    CHECK(m0.valley_moved == 0);
+    CHECK(m.valley_moved == 9);  // cells 2 to 10; cell 11 runs into the sea
+    for (int x = 2; x <= 11; ++x) {
+        const Piece& p = piece_of(m.net, g.at(x, 8));
+        const Piece& p0 = piece_of(m0.net, g.at(x, 8));
+        REQUIRE(p.kind == PieceKind::ribbon);
+        CHECK(p0.p[2].z == 0);
+        CHECK(p.p[2].x == p0.p[2].x);
+        CHECK(p.p[2].z == (x <= 9 ? 4000 : (x == 10 ? 3500 : 500)));  // P2 = (I + 2 C + O) / 4
+        if (x < 11) {
+            CHECK(p.p[4] == piece_of(m.net, g.at(x + 1, 8)).p[0]);  // the pieces still join
+        }
+    }
+    // T176's measure: off the low line before, on it after.
+    const StreamLowStats a = stream_low_stats(m0, f.drawn);
+    const StreamLowStats c = stream_low_stats(m, f.drawn);
+    CHECK(a.sections > 0);
+    CHECK(a.off_low > a.sections / 2);
+    CHECK(c.off_low < a.off_low / 4);
+    // The levels still never rise downstream.
+    for (std::size_t pi = 0; pi + 1 < m.rl_first.size(); ++pi) {
+        for (std::uint32_t i = m.rl_first[pi] + 1; i < m.rl_first[pi + 1]; ++i) {
+            CHECK(m.rl_level[i] <= m.rl_level[i - 1]);
+        }
+    }
+}
+
+TEST_CASE("U296 V3D-12 r20: the deepest pool is reported as drawn") {
+    PitStream pit(2000, 10000);
+    REQUIRE(pit.m.deepest_pool);
+    CHECK(pit.m.deepest_flood_mm > POOL_MIN_DEPTH_MM);
+    CHECK(pit.m.deepest_pool_mm <= pit.m.deepest_flood_mm);
+    const int xf = static_cast<int>((pit.m.deepest_pool->x - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    const int yf = static_cast<int>((pit.m.deepest_pool->z - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    CHECK(pit.m.pool_at_vertex(xf, yf));
+    const std::int64_t drawn = pit.m.carve_mm(pit.m.vertex_mm(xf, yf), pit.f.field(xf, yf));
+    CHECK(pit.m.level_at_vertex(xf, yf) - drawn == pit.m.deepest_pool_mm);
+}

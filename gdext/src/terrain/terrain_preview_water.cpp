@@ -281,6 +281,8 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
     b.seed = scene_.seed;  // r6.4: the stones
     // Engineer's aid (r19): UNMAPPED_WATER_R18=1 builds the water without r19's pools on the drawn ground and canyon ends.
     b.shore_r19 = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R18") != "1";
+    // Engineer's aid (r20): UNMAPPED_WATER_R19=1 builds the water without r20's streams on the valley's low line.
+    b.valley_r20 = b.shore_r19 && godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_R19") != "1";
     std::vector<std::int64_t> measured;
     if (s != 0) {
         b.grid.v = n * (16 / s);
@@ -340,10 +342,12 @@ void TerrainPreview::water_build(const terrain::Layout& layout, int s) {
         if (water_.deepest_pool) {
             const int cx = static_cast<int>(terrain::fdiv(water_.deepest_pool->x + 8000 * static_cast<std::int64_t>(n), 16000));
             const int cy = static_cast<int>(terrain::fdiv(water_.deepest_pool->z + 8000 * static_cast<std::int64_t>(n), 16000));
-            line += "; deepest pool " + terrain::one_decimal(static_cast<double>(water_.deepest_pool_mm) / 1000.0) + " m at cell (" +
+            // r20: the deepest pool as drawn (after r19's re-levelling), and the deepest flood before carving.
+            line += "; deepest pool as drawn " + terrain::one_decimal(static_cast<double>(water_.deepest_pool_mm) / 1000.0) + " m at cell (" +
                     std::to_string(cx) + ", " + std::to_string(cy) + "), X " +
                     terrain::one_decimal(static_cast<double>(water_.deepest_pool->x) / 1000.0) + " Z " +
-                    terrain::one_decimal(static_cast<double>(water_.deepest_pool->z) / 1000.0);
+                    terrain::one_decimal(static_cast<double>(water_.deepest_pool->z) / 1000.0) + " (deepest flood before carving " +
+                    terrain::one_decimal(static_cast<double>(water_.deepest_flood_mm) / 1000.0) + " m)";
         }
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
     }
@@ -927,6 +931,34 @@ void TerrainPreview::water_surface_open() {
         const terrain::DetailPlan* pplan = scene_.plan.get();
         const terrain::WaterModel::PoolEdgeStats pe = water_.pool_edge_stats([pplan](int x, int y) { return terrain::field_mm(*pplan, x, y); });
         godot::UtilityFunctions::print("TerrainPreview: water: r19 pool edges ", pe.edge, ", over the drawn ground by more than 0.10 m ", pe.over10, ", 0.30 m ", pe.over30, " in ", pe.pools_over30, " pools; deepest ", godot::String::num(pe.worst_m, 2), " m at X ", godot::String::num(pe.worst_x, 1), " Z ", godot::String::num(pe.worst_z, 1), " (pools ", water_.pools, ")");
+        // r20: streams off the drawn valley's low line, and the white sheet
+        // hanging over the ground on a cross slope.
+        const terrain::StreamLowStats ls = terrain::stream_low_stats(water_, scene_.field);
+        std::int64_t hang = 0;
+        for (const terrain::WhiteSec& S : white_secs_) {
+            hang += std::max(S.hgl, S.hgr) > 0.30f ? 1 : 0;
+        }
+        godot::UtilityFunctions::print("TerrainPreview: water: r20 low line: centres moved ", water_.valley_moved, ", sections on a valley floor ", water_.floor_sections, " (capped ", water_.floor_capped, "), ribbon sections ", ls.sections,
+                                       ", off the low line by more than ", godot::String::num(terrain::STREAM_LOW_TOL_M, 2), " m ", ls.off_low, " (1 m or wider ",
+                                       ls.off_low_wide, "), 0.5 m ", ls.over_50, "; worst ", godot::String::num(ls.worst_m, 2), " m at X ",
+                                       godot::String::num(ls.worst_x, 1), " Z ", godot::String::num(ls.worst_z, 1), "; white sheet sections hanging more than 0.30 m over a bank ",
+                                       hang, " of ", static_cast<int64_t>(white_secs_.size()));
+        // Engineer's aid (r20): UNMAPPED_LOW_LIST=N lists every N-th section off the low line.
+        if (const int64_t every = godot::OS::get_singleton()->get_environment("UNMAPPED_LOW_LIST").to_int(); every > 0) {
+            for (std::size_t k = 0; k < ls.off.size(); k += static_cast<std::size_t>(every)) {
+                const auto& o = ls.off[k];
+                const auto pi = static_cast<std::size_t>(o[4]);
+                const terrain::Piece& lp = water_.net.pieces[pi];
+                const terrain::PointMm q{std::llround(static_cast<double>(o[0]) * 1000.0), std::llround(static_cast<double>(o[1]) * 1000.0)};
+                const terrain::PieceHit lh = terrain::piece_hit(lp, q);
+                godot::UtilityFunctions::print("LOWOFF ", godot::String::num(o[0], 1), " ", godot::String::num(o[1], 1), " over ", godot::String::num(o[2], 2), " at ",
+                                               godot::String::num(o[3], 2), " piece ", static_cast<int64_t>(pi), " w ", terrain::width_at(lp, lh), " u ",
+                                               godot::String::num(static_cast<double>(lh.j) + static_cast<double>(lh.a) / static_cast<double>(lh.b), 2), " canyon ",
+                                               water_.canyon_floor_mm(static_cast<std::uint32_t>(pi), lh) != terrain::NO_LEVEL ? 1 : 0, " floor ",
+                                               water_.valley_floor_mm(static_cast<std::uint32_t>(pi), lh) != terrain::NO_LEVEL ? 1 : 0, " q ",
+                                               godot::String::num(water_.ribbon_white(static_cast<std::uint32_t>(pi), lh), 2));
+            }
+        }
     }
 }
 

@@ -256,6 +256,51 @@ struct FieldGrid {
 // The nodes whose S_meas pass 1 reads, in a fixed order; the scene may
 // measure them in parallel (each a pure function) and hand the results to
 // compute_levels.
+// r20 (V3D-13 stream round, Paul's gully on seed 42 at 2048): a stream on
+// the drawn valley's low line. The pieces run through the 16 m cells'
+// centres, while the drawn ground (a field of s = 2 to 4 m) puts a valley's
+// low line anywhere in the cell: a stream ran on a gully's side wall, a
+// metre over its floor, 4 m off it. The centre C of a cell whose pieces are
+// all ribbons (and whose cell below has no channel, so a channel's level
+// nodes stay where they are measured) moves across its flow (from the main
+// in-node's cell to the cell below) to the lowest point of the uncarved
+// field within VALLEY_SEEK_MM, when that low lies at least VALLEY_RISE_MM
+// inside the search with a wall past it (the ground beyond it rises at least
+// VALLEY_WALL_MM: a valley, not a side slope or a wobble on a slope crossed
+// at a slant) and at least VALLEY_GAIN_MM under the centre's ground; a cost of
+// VALLEY_COST_PER_M a metre off the line prefers the nearer of equal lows.
+// Every piece's I, C and O (and so P0 to P4) are made from the moved
+// centres, so the pieces still join.
+inline constexpr std::int64_t VALLEY_SEEK_MM = 6000;
+inline constexpr std::int64_t VALLEY_STEP_MM = 250;
+inline constexpr std::int64_t VALLEY_RISE_MM = 1000;
+inline constexpr std::int64_t VALLEY_GAIN_MM = 100;
+inline constexpr float VALLEY_COST_PER_M = 10.0f;  // field mm per metre off the line
+inline constexpr std::int64_t VALLEY_WALL_MM = 250;  // the ground past the low rises at least this over it
+// The offset (mm, along the left normal (t.z, -t.x) of the unit flow t) of
+// the valley's low from c; 0 when there is none to move to.
+[[nodiscard]] std::int64_t valley_low_offset_mm(const FieldGrid& grid, const std::function<std::int64_t(int, int)>& field, PointMm c,
+                                                std::array<float, 2> t);
+// The terrain check's and the status line's measure (T176): of the ribbon
+// sections (rl_section_points, not under other water), those where the
+// drawn ground across the flow (VALLEY_SEEK_MM each way) has a valley low
+// (VALLEY_RISE_MM inside the search, the ground past it rising at least
+// STREAM_LOW_TOL_M) outside the strip's half width with
+// the centre's drawn ground more than STREAM_LOW_TOL_M over it.
+inline constexpr float STREAM_LOW_TOL_M = 0.25f;
+// What the move leaves (the curve between two centres, a cell beside a
+// channel, a low the move could not reach): where a ribbon section's
+// centre stands more than VALLEY_FLOOR_TOL_MM over its valley's low (found
+// as above on the uncarved field across the section's own direction), the
+// carve lowers every vertex of a triangle the strip crosses (r <= hw + s)
+// to the low less RIBBON_CUT_BED_MM, at most VALLEY_FLOOR_MAX_MM, with
+// r5's sides (the removal falling 1:CUT_SIDE_RUN past hw + s). The levels
+// are measured on that ground, so they still never rise.
+inline constexpr std::int64_t VALLEY_FLOOR_TOL_MM = 100;
+inline constexpr std::int64_t VALLEY_FLOOR_MAX_MM = 2000;
+// Moves the centres and rebuilds the pieces' points; returns the cells moved.
+std::int64_t valley_centres(RiverNet& net, const WaterInputs& in, const FieldGrid& grid, const std::function<std::int64_t(int, int)>& field);
+
 struct LevelNode {
     PointMm p;
     std::int64_t hc = 0;
@@ -463,6 +508,8 @@ struct WaterModel {
     std::int64_t cut_depth_max_mm = 0;
     std::optional<PointMm> deepest_pool;  // the centre of the deepest pool's hollow
     std::int64_t deepest_pool_mm = 0;
+    std::int64_t deepest_flood_mm = 0;    // r20: the deepest flood before carving (deepest_pool_mm is the deepest pool as drawn)
+    std::int64_t valley_moved = 0;        // r20: cells whose centre moved to the valley's low line
     // D: per cell, the distance along the net from O_k to the river's mouth
     // into the sea (mm); -1 none.
     std::vector<std::int64_t> to_mouth_mm;
@@ -491,6 +538,15 @@ struct WaterModel {
     // it is lowered to that stream (rl_pool: 1 at a section in a drawn pool's
     // hollow).
     std::vector<std::int32_t> rl_canyon_mm;
+    // r20: the valley floor under a ribbon off its drawn valley's low line
+    // (valley_floors): per piece (vf_first, np + 1) its sections' u and the
+    // floor (world mm, NO_LEVEL none) the carve lowers the strip's ground to.
+    std::vector<std::uint32_t> vf_first;
+    std::vector<float> vf_u;
+    std::vector<std::int32_t> vf_mm;
+    std::int64_t floor_sections = 0;       // r20: sections with a valley floor
+    std::int64_t floor_capped = 0;         // r20: of those, held at VALLEY_FLOOR_MAX_MM
+    [[nodiscard]] std::int32_t valley_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r14 (item 3): the muddy share of each rl section: 1 where a stained or
     // muddy ribbon lies sunk (its sink weight), smoothed along the stream
     // both ways over MUD_SMOOTH_M (into the successor and back), so the
@@ -644,6 +700,7 @@ struct WaterBuild {
     const std::vector<std::int64_t>* measured = nullptr;
     std::uint64_t seed = 0;        // r6: the world seed (stones are keyed by it)
     bool shore_r19 = true;         // r19: pools on the drawn ground, canyon ends tapered (off: r18, an engineer's aid)
+    bool valley_r20 = true;        // r20: streams on the drawn valley's low line (off: r19, an engineer's aid)
 };
 [[nodiscard]] WaterModel build_water_model(const WaterBuild& b);
 // The net with T and widths and kinds only (for level_nodes before the build).
@@ -1422,6 +1479,19 @@ struct WaterQuality {
 [[nodiscard]] WaterQuality water_quality(int fade_end_m, bool glint_soft) noexcept;
 // The wind (toward) as a unit XZ vector of a D8 code (x east, z south).
 [[nodiscard]] std::array<float, 2> wind_vector(std::uint32_t code) noexcept;
+// r20: stream_low_stats (T176, the status line's `r20 low line`).
+struct StreamLowStats {
+    std::int64_t sections = 0;      // ribbon sections measured
+    std::int64_t off_low = 0;       // off the valley's low line (STREAM_LOW_TOL_M)
+    std::int64_t off_low_wide = 0;  // of those, strips 1 m or wider
+    std::int64_t over_50 = 0;       // off it by more than 0.5 m
+    float worst_m = 0.0f;
+    float worst_x = 0.0f;
+    float worst_z = 0.0f;
+    std::vector<std::array<float, 5>> off;  // each section off the low line: X, Z, over (m), the low's offset (m), the piece
+};
+[[nodiscard]] StreamLowStats stream_low_stats(const WaterModel& m, const GroundField& field);
+
 // The HUD's "<sea|lake|river class c>" at (X, Z) and the depth there, and
 // the width of a ribbon within hw of (X, Z) (8.3).
 struct WaterHere {
