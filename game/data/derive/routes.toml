@@ -4,7 +4,7 @@
 [derive.routes]
 grade_ref_permille = 100
 grade_cap_permille = 2000
-grade_max_permille = 280
+grade_max_permille = 360
 shore_permille = 1500
 ford_cost = 4000
 bridge_cost = 12000
