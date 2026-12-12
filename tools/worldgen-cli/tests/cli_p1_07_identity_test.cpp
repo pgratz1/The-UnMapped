@@ -83,7 +83,11 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
                                          u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data")};
         full.insert(full.end(), args.begin(), args.end());
         const fs::path db = sb.generate(full);
-        const std::vector<std::string> got = detail_without_meta(sb, db);
+        // P6-03 (0.45.0, schema 22): the derived table road is new (not in the 0.39.0 file), so it is left out here.
+        std::vector<std::string> got;
+        for (const std::string& l : detail_without_meta(sb, db)) {
+            if (!starts_with(l, "table road ")) got.push_back(l);
+        }
         REQUIRE(want.count(name) == 1U);
         const std::vector<std::string>& w = want.at(name);
         CHECK(got.size() == w.size());   // 1 schema + 40 tables (meta left out) + 19 layers
@@ -102,11 +106,16 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
                     continue;
                 }
             }
+            // P6-03: the schema line moves with table road (schema 22); every layer and kept table must not.
+            if (starts_with(w[i], "schema ")) {
+                CHECK(starts_with(got[i], "schema "));
+                continue;
+            }
             CHECK(got[i] == w[i]);
         }
         // meta (5): the two new values; content_hash and every other key as at 0.39.0.
-        CHECK(meta_of(db, "generator_version") == "0.44.0");
-        CHECK(meta_of(db, "schema_version") == "21");
+        CHECK(meta_of(db, "generator_version") == "0.45.0");
+        CHECK(meta_of(db, "schema_version") == "22");
         CHECK(meta_of(db, "content_hash") == shipped_content_hash());
     }
 }

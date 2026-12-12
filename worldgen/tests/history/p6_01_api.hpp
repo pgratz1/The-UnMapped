@@ -24,7 +24,7 @@
 
 namespace p601api {
 
-inline constexpr const char* GENERATOR_SPEC = "0.44.0";
+inline constexpr const char* GENERATOR_SPEC = "0.45.0";  // P6-03 (no history change)
 
 #if defined(UNMAPPED_P601_API)
 inline constexpr bool INTEGRATED = true;

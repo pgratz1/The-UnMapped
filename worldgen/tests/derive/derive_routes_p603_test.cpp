@@ -224,7 +224,7 @@ TEST_CASE("P6-03 15: W1 to W8 each refused by a corrupt copy with its exact firs
     refused("W1-width", "UPDATE road SET width = 1" + where, "road: row r" + id + " has a bad code");
     refused("W1-trace", "UPDATE road SET trace = 4" + where, "road: row r" + id + " has a bad code");
     refused("W2-cells", "UPDATE road SET cells = cells + 1" + where, "road: row r" + id + " has bad points");
-    refused("W2-blob", "UPDATE road SET points = points || x'00'" + where, "road: row r" + id + " has bad points");
+    refused("W2-blob", "UPDATE road SET points = unhex(hex(points) || '00')" + where, "road: row r" + id + " has bad points");
     refused("W2-trace0", "UPDATE road SET trace = 0" + where, "road: row r" + id + " has bad points");
     refused("W3-year", "UPDATE road SET built_year = built_year + 1" + where, "road: row r" + id + " does not fit e" + ev);
     refused("W3-builder", "UPDATE road SET builder = builder + 1" + where, "road: row r" + id + " does not fit e" + ev);
@@ -399,7 +399,9 @@ TEST_CASE("P6-03 3, 16: --until history writes no road table and the report has 
     const worldgen::db::WorldReader r = chrono_test::open_world(path);
     const auto st = r.stages();
     CHECK(std::find(st.begin(), st.end(), "routes") == st.end());
-    CHECK_FALSE(read_road_table(r).has_value());
+    // Spec 3: the schema-22 table exists in every world; a world stopped before routes leaves it empty.
+    const auto table = read_road_table(r);
+    CHECK((!table.has_value() || table->empty()));
     const auto rep = worldgen::inspect::build_report(r);
     REQUIRE(rep.ok());
     CHECK(rep.value().find("[routes]") == std::string::npos);

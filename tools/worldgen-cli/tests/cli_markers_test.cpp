@@ -26,6 +26,7 @@
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #ifndef UNMAPPED_TEST_SOURCE_ROOT
@@ -101,7 +102,16 @@ std::vector<std::uint8_t> with_markers(const fs::path& path, std::vector<std::ui
     auto ix = wi::MarkerIndex::load(o.reader, o.h);
     REQUIRE(ix.ok());
     const wi::YearMarkers m = ix.value().markers_at(o.h, y, wi::MarkerOptions{faded, true, true});
-    // P6-03 17.1: the P6-02 links are removed; the routes (draw_routes) are the test writer's to add here.
+    // P6-03 17.2: the routes of year y first (RoadIndex::load, draw_routes with the water layer), then the glyphs.
+    auto roads = wi::RoadIndex::load(o.reader, &o.h);
+    REQUIRE(roads.ok());
+    if (!roads.value().rows().empty()) {
+        const auto water = wi::read_layer_values(o.reader, "water");
+        REQUIRE(water.ok());
+        std::vector<std::uint8_t> w8;
+        for (const std::int64_t v : water.value()) w8.push_back(static_cast<std::uint8_t>(v));
+        wi::draw_routes(under, width, height, k, roads.value(), w8, y, wi::MarkerOptions{faded, true, true});
+    }
     wi::draw_markers(under, width, height, k, m, wi::civilization_colours(o.h.tables));
     return under;
 }

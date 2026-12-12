@@ -397,8 +397,13 @@ inline Trace trace_land(const Grid& g, const LandRule& rule, I64 src, I64 dst, c
             const I64 dk = idx.at(g.region[sz(v)]) - idx.at(g.region[sz(u)]);
             if (dk != 0 && dk != 1) return -1;
         }
-        const bool sound = rule.works.count(v) != 0U || rule.ends.count(v) != 0U || (g.walk[sz(v)] > 0 && g.grade_raw(u, v) <= gmax);
-        if (!sound && rule.tier == 1) return -1;
+        const bool special = rule.works.count(v) != 0U || rule.ends.count(v) != 0U;
+        // Lead ruling L-N1 (integration, 2026-12-11): tier 1 (roads and trails) does not read walk_area; a step is
+        // allowed when v is a works or end cell or the raw grade is at most grade_max_permille. Tiers 2 and 3 keep
+        // 6.2's soundness (walk_area > 0 and the grade) for the steep factor.
+        if (rule.tier == 1 && !(special || g.grade_raw(u, v) <= gmax)) return -1;
+        const bool sound = special || (g.walk[sz(v)] > 0 && g.grade_raw(u, v) <= gmax);
+        if (rule.tier == 1) return g.land_cost(u, v, shared[sz(v)] != 0, false);
         return g.land_cost(u, v, shared[sz(v)] != 0, !sound);
     };
     const auto r = search(g, src, dst, allowed, step, g.t.at("max_settled"));
@@ -1181,7 +1186,7 @@ inline std::vector<std::string> invariants(const Inputs& w, const std::vector<Ro
             for (std::size_t k = 1; k < cs.size(); ++k) {
                 const I64 a = cs[k - 1], b = cs[k];
                 if (!(works.count(b) != 0U || ends.count(b) != 0U ||
-                      (g.walk[sz(b)] > 0 && g.grade_raw(a, b) <= g.t.at("grade_max_permille")))) {
+                      g.grade_raw(a, b) <= g.t.at("grade_max_permille"))) {   // L-N1: no walk_area at tier 1
                     out.push_back("4: r" + d(r.id) + " tier 1 with a steep step");
                     break;
                 }

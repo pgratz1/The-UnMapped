@@ -44,6 +44,10 @@ public:
     // when the table is empty; the layers are read only when it has rows.
     [[nodiscard]] static db::Result<RoadIndex> load(const db::WorldReader& world,
                                                     const history::LoadedHistory* history);
+    // A test seam (P6-03 24.2 item 11, drawing on a hand-made canvas): an
+    // index of rows already checked, in id order, on a map n cells wide. No
+    // water or river layer is held, so crossing() gives none everywhere.
+    [[nodiscard]] static RoadIndex from_rows(std::vector<RoadRow> rows, std::int32_t n);
 
     [[nodiscard]] const std::vector<RoadRow>& rows() const noexcept { return rows_; }
     [[nodiscard]] const RoadRow* row(std::int64_t id) const noexcept;

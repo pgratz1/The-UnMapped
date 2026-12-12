@@ -49,7 +49,7 @@ namespace h = worldgen::history;
 namespace db = worldgen::db;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.44.0";                     // header
+inline constexpr const char* GENERATOR_SPEC = "0.45.0";  // P6-03 (no history change)                     // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                             // 9
 inline constexpr std::int64_t STREAMS_SPEC = 120;                           // 3: thirteen after hist.deep.warren_kind
 inline constexpr std::int64_t KINDS_SPEC = 110;                             // 8.1: 100 to 110

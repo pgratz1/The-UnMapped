@@ -350,7 +350,7 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
                                             "event_kind", "event_kind_role", "event_kind_value", "event_participant",
                                             "event_value", "faction", "figure", "god", "guild_kind", "layer", "meta", "monster", "monster_kind", "pass", "phase", "race",
                                             "race_biome", "race_relation", "region", "region_biome", "region_border",
-                                            "region_control", "region_name", "relation", "settlement",
+                                            "region_control", "region_name", "relation", "road", "settlement",
                                             "settlement_census", "settlement_race", "site"};
     REQUIRE(tables.value().size() == names.size());
     for (std::size_t k = 0; k < names.size(); ++k) {
@@ -369,7 +369,7 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
     // and two key indexes, 18 pages (P3-03 5.1); schema version 7 the
     // thirteen history tables, 34 pages (P3-04 9.6); schema version 8 the
     // root of region_name, 35 pages (P5-12 12).
-    CHECK(fs::file_size(out) == 225280U);   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
+    CHECK(fs::file_size(out) == 229376U)  /* P6-03: 56 pages */;   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
 }
 
 TEST_CASE("cli 12.2: test pattern") {

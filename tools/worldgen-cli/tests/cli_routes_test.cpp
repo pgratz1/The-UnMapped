@@ -22,7 +22,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P603_API 1   (the same switch as worldgen/tests/derive/p6_03_api.hpp)
+#define UNMAPPED_P603_API 1   // (the same switch as worldgen/tests/derive/p6_03_api.hpp)
 
 namespace {
 

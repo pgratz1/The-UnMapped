@@ -50,9 +50,9 @@ namespace fa04aapi {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.44.0";
-inline constexpr std::int64_t SCHEMA_SPEC = 21;                              // no schema change
-inline constexpr std::int64_t STREAMS_SPEC = 161;                            // no new stream
+inline constexpr const char* GENERATOR_SPEC = "0.45.0";  // P6-03 (no history change)
+inline constexpr std::int64_t SCHEMA_SPEC = 22;  // P6-03 13.1                              // no schema change
+inline constexpr std::int64_t STREAMS_SPEC = 162;  // P6-03 12                            // no new stream
 inline constexpr std::int64_t KINDS_SPEC = 148;                              // no kind added
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 8 item 1
 inline constexpr std::int64_t SUMMARY_ORDER_PINNED = 12;                     // 3.2

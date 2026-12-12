@@ -1,26 +1,27 @@
 #pragma once
 
 // P6-03 integration (docs/specs/p6-03-road-network.md r1): the only file of the P6-03 tests that calls the new library
-// API. Compiled only with UNMAPPED_P603_API (p6_03_api.hpp). Every library name below is the test writer's guess from
-// the spec (13.3, 14, 17.2), marked GUESS; the integrator maps them to the real names. The spec fixes the functions'
-// parameters; the helper types (CostGrid, LandRule, SharedCells, RouteInputs, TrailPair) are "the engineer's".
+// API. Compiled only with UNMAPPED_P603_API (p6_03_api.hpp). Mapped to the real API at integration
+// (docs/reviews/p6-03-integration-notes.md): worldgen/derive/routes.hpp, worldgen/inspect/route_index.hpp and
+// draw_routes of worldgen/inspect/markers.hpp; RoadIndex::from_rows is the canvas seam of 24.2 item 11.
 
+#include <algorithm>
 #include <filesystem>
 #include <string>
 #include <vector>
 
 #include "../p3_01_history_support.hpp"
-#include "worldgen/derive/routes.hpp"            // GUESS (spec 3, 13.3)
+#include "worldgen/derive/routes.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"      // spec 14
 
 namespace p603api {
 
-namespace wr = worldgen::derive;                 // GUESS
+namespace wr = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-inline wr::RoutesTuning to_tuning(const p603_f::Tuning& t) {   // GUESS: one member per field of 11, same names
+inline wr::RoutesTuning to_tuning(const p603_f::Tuning& t) {
     wr::RoutesTuning r;
     r.grade_ref_permille = t.at("grade_ref_permille");
     r.grade_cap_permille = t.at("grade_cap_permille");
@@ -64,7 +65,7 @@ inline std::vector<std::string> data_messages(const std::string& root) {
         for (const auto& e : l.errors) out.push_back(e.message);
         return out;
     }
-    for (const auto& e : wr::check_routes_data(*l.content)) out.push_back(e.message);   // GUESS: the `routes_costs` check
+    // The `routes_costs` check is a named check of the kind's schema (kinds_roads.cpp), so the loader reports it.
     return out;
 }
 
@@ -80,31 +81,34 @@ inline I64 engine_wander_at(std::uint64_t key, std::int32_t x, std::int32_t y, c
     return wr::wander_at(key, x, y, to_tuning(t));
 }
 
-// GUESS: a CostGrid built from the layers, the seed's wander key and the tuning.
+// The library's CostGrid from the port's layers (stored units), the port's wander key and tuning.
 inline wr::CostGrid cost_grid(const p603_f::Grid& g) {
-    const auto as = [](const std::vector<I64>& v, auto zero) {
-        std::vector<decltype(zero)> out;
-        for (const I64 x : v) out.push_back(static_cast<decltype(zero)>(x));
-        return out;
-    };
-    return wr::CostGrid::build(static_cast<std::int32_t>(g.N), as(g.elev, std::int16_t{0}), as(g.water, std::uint8_t{0}),
-                               as(g.river, std::uint8_t{0}), as(g.walk, std::uint16_t{0}), as(g.region, std::uint16_t{0}), g.key,
-                               to_tuning(g.t));
+    return wr::build_cost_grid(static_cast<std::int32_t>(g.N), g.elev, g.water, g.river, g.walk, g.region, g.key, to_tuning(g.t));
 }
 inline I64 engine_step_cost(const p603_f::Grid& g, std::int32_t u, std::int32_t v, bool shared, bool steep) {
     return wr::step_cost(cost_grid(g), u, v, shared, steep, to_tuning(g.t));
 }
-// GUESS: LandRule{tier, path regions in order, works and end cells as sorted cell lists, the box or none}.
+// LandRule: idx[region] = position in P (-1 elsewhere), the box, works and end cells ascending.
 inline wr::LandRule land_rule(const p603_f::LandRule& r) {
     wr::LandRule out;
     out.tier = static_cast<int>(r.tier);
-    for (const I64 x : r.P) out.regions.push_back(static_cast<std::int32_t>(x));
+    I64 top = -1;
+    for (const I64 x : r.P) top = std::max(top, x);
+    out.idx.assign(static_cast<std::size_t>(top + 1), -1);
+    for (std::size_t k = 0; k < r.P.size(); ++k) out.idx[static_cast<std::size_t>(r.P[k])] = static_cast<std::int32_t>(k);
     for (const I64 c : r.works) out.works.push_back(static_cast<std::int32_t>(c));
     for (const I64 c : r.ends) out.ends.push_back(static_cast<std::int32_t>(c));
-    if (r.box) out.box = wr::Box{(*r.box)[0], (*r.box)[1], (*r.box)[2], (*r.box)[3]};
+    if (r.box) {
+        out.boxed = true;
+        out.x0 = static_cast<std::int32_t>((*r.box)[0]);
+        out.y0 = static_cast<std::int32_t>((*r.box)[1]);
+        out.x1 = static_cast<std::int32_t>((*r.box)[2]);
+        out.y1 = static_cast<std::int32_t>((*r.box)[3]);
+    }
     return out;
 }
-inline wr::SharedCells shared_cells(const std::vector<std::uint8_t>& s) { return wr::SharedCells{s}; }   // GUESS
+// The port's shared vector holds 0 or 1 per cell; every bit counts.
+inline wr::SharedCells shared_cells(const std::vector<std::uint8_t>& s) { return wr::SharedCells{&s, 0xFF}; }
 inline p603_f::Trace from_trace(const wr::TraceResult& r) {
     p603_f::Trace t;
     t.tier = r.tier;
@@ -119,14 +123,23 @@ inline p603_f::Trace engine_trace_land(const p603_f::Grid& g, const p603_f::Land
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid& g, std::int32_t from, std::int32_t to, const std::vector<std::uint8_t>& shared) {
     return from_trace(wr::trace_sea(cost_grid(g), from, to, shared_cells(shared), to_tuning(g.t)));
 }
-// GUESS: RouteInputs from the port's Inputs (settlements, region borders, the road rows' ends, E).
+// RouteInputs from the port's Inputs: the settlements, the borders with walk_pairs > 0 and the ends of the rows of
+// kinds 1 and 2 (min first, ascending, as the library wants them).
 inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inputs& w, const std::vector<p603_f::Row>& road_rows) {
     wr::RouteInputs in;
-    in.map_size = static_cast<std::int32_t>(w.N);
     in.end_year = w.E;
     for (const auto& [id, s] : w.settlements) in.settlements.push_back({id, s.x, s.y, s.region, s.founded, s.ruined, s.ruin_event});
-    for (const auto& [k, b] : w.borders) in.borders.push_back({k.first, k.second, b.walk_pairs});
-    for (const p603_f::Row& r : road_rows) in.road_ends.push_back({r.from_settlement, r.to_settlement});
+    for (const auto& [k, b] : w.borders) {
+        if (b.walk_pairs > 0) in.walk_borders.emplace_back(std::min(k.first, k.second), std::max(k.first, k.second));
+    }
+    std::sort(in.walk_borders.begin(), in.walk_borders.end());
+    in.walk_borders.erase(std::unique(in.walk_borders.begin(), in.walk_borders.end()), in.walk_borders.end());
+    for (const p603_f::Row& r : road_rows) {
+        if (r.kind != 1 && r.kind != 2) continue;
+        in.road_ends.emplace_back(std::min(r.from_settlement, r.to_settlement), std::max(r.from_settlement, r.to_settlement));
+    }
+    std::sort(in.road_ends.begin(), in.road_ends.end());
+    in.road_ends.erase(std::unique(in.road_ends.begin(), in.road_ends.end()), in.road_ends.end());
     std::vector<p603_f::Candidate> out;
     for (const wr::TrailPair& p : wr::trail_candidates(in, to_tuning(w.grid.t))) out.push_back({p.o, p.s, p.t});
     return out;
@@ -139,7 +152,7 @@ struct Loaded {
 };
 inline Loaded load_index(const std::string& path) {
     const worldgen::db::WorldReader r = chrono_test::open_world(path);
-    auto h = worldgen::history::load_history(r);   // GUESS: the LoadedHistory of P4-01's timeline
+    auto h = worldgen::history::load_history(r);
     if (!h.ok()) return {"history: " + h.error().message, std::nullopt};
     auto idx = wi::RoadIndex::load(r, &h.value());
     if (!idx.ok()) return {idx.error().message, std::nullopt};
@@ -225,7 +238,7 @@ inline bool engine_draw_rows(std::vector<std::uint8_t>& rgb, std::uint32_t width
         y.cells = p603_f::decode_points(x.points, static_cast<I64>(width)).value_or(std::vector<std::int32_t>{});
         rs.push_back(y);
     }
-    const wi::RoadIndex index = wi::RoadIndex::from_rows(std::move(rs), width);   // GUESS: a test seam
+    const wi::RoadIndex index = wi::RoadIndex::from_rows(std::move(rs), static_cast<std::int32_t>(width));
     try {
         wi::draw_routes(rgb, width, height, scale, index, water, year, marker_options(o));
     } catch (const worldgen::FatalError&) {

@@ -32,7 +32,7 @@
 #include "p6_03_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P603_API 1
+#define UNMAPPED_P603_API 1
 
 namespace p603api {
 

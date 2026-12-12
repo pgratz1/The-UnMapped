@@ -70,13 +70,8 @@ db::Result<RoadIndex> RoadIndex::load(const db::WorldReader& world, const histor
         if (const std::optional<std::string> bad = derive::road_table_problem(rows, layers, history)) {
             return db::Error{db::ErrorCode::corrupt_layer, *bad};
         }
-        ix.n_ = n;
-        ix.water_.resize(water.value().size());
-        ix.river_.resize(river.value().size());
-        for (std::size_t i = 0; i < ix.water_.size(); ++i) {
-            ix.water_[i] = static_cast<std::uint8_t>(water.value()[i]);
-            ix.river_[i] = static_cast<std::uint8_t>(river.value()[i]);
-        }
+        std::vector<RoadRow> decoded;
+        decoded.reserve(rows.size());
         for (const db::RoadTableRow& r : rows) {
             RoadRow out;
             out.id = r.id;
@@ -94,16 +89,32 @@ db::Result<RoadIndex> RoadIndex::load(const db::WorldReader& world, const histor
             out.ending_event = r.ending_event;
             out.trace = static_cast<int>(r.trace);
             out.cells = derive::decode_points(r.points, n).value();  // checked by W2
-            for (const std::int32_t c : out.cells) {
-                ix.by_cell_.emplace_back(c, r.id);
-            }
-            ix.rows_.push_back(std::move(out));
+            decoded.push_back(std::move(out));
         }
-        std::stable_sort(ix.by_cell_.begin(), ix.by_cell_.end());
-        return ix;
+        RoadIndex built = from_rows(std::move(decoded), n);
+        built.water_.resize(water.value().size());
+        built.river_.resize(river.value().size());
+        for (std::size_t i = 0; i < built.water_.size(); ++i) {
+            built.water_[i] = static_cast<std::uint8_t>(water.value()[i]);
+            built.river_[i] = static_cast<std::uint8_t>(river.value()[i]);
+        }
+        return built;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while reading table 'road'"};
     }
+}
+
+RoadIndex RoadIndex::from_rows(std::vector<RoadRow> rows, std::int32_t n) {
+    RoadIndex ix;
+    ix.n_ = n;
+    for (const RoadRow& r : rows) {
+        for (const std::int32_t c : r.cells) {
+            ix.by_cell_.emplace_back(c, r.id);
+        }
+    }
+    std::stable_sort(ix.by_cell_.begin(), ix.by_cell_.end());
+    ix.rows_ = std::move(rows);
+    return ix;
 }
 
 const RoadRow* RoadIndex::row(std::int64_t id) const noexcept {

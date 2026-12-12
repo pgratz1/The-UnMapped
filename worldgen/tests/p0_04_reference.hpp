@@ -200,6 +200,13 @@ inline constexpr std::string_view DDL_ARTIFACT_HOLDING =
 inline constexpr std::string_view DDL_GUILD_KIND =
     "CREATE TABLE guild_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, noun TEXT NOT "
     "NULL, side INTEGER NOT NULL, hidden INTEGER NOT NULL, min_kind INTEGER NOT NULL, work TEXT NOT NULL) STRICT";
+// The table of P6-03 13.1 (schema 22), byte for byte (spec text on one line).
+inline constexpr std::string_view DDL_ROAD =
+    "CREATE TABLE road (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, width INTEGER NOT NULL, from_settlement "
+    "INTEGER NOT NULL, to_settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, to_site INTEGER NOT NULL, builder "
+    "INTEGER NOT NULL, partner INTEGER NOT NULL, built_year INTEGER NOT NULL, built_event INTEGER NOT NULL, "
+    "ended_year INTEGER, ending_event INTEGER NOT NULL, trace INTEGER NOT NULL, cells INTEGER NOT NULL, points BLOB "
+    "NOT NULL) STRICT";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -313,7 +320,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.44.0"},
+        {"generator_version", "0.45.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -324,7 +331,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "21"},   // P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "22"},   // P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -509,6 +516,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("region_control", DDL_REGION_CONTROL);
     table("region_name", DDL_REGION_NAME);
     table("relation", DDL_RELATION);
+    table("road", DDL_ROAD);   // P6-03 13.1 (schema 22)
     table("settlement", DDL_SETTLEMENT);
     table("settlement_census", DDL_SETTLEMENT_CENSUS);
     table("settlement_race", DDL_SETTLEMENT_RACE);   // P5-03 16.1
@@ -558,6 +566,7 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"region_control", empty_region_control_table_hash()},
         {"region_name", empty_region_name_table_hash()},
         {"relation", empty_relation_table_hash()},
+        {"road", empty_table_hash(16)},   // P6-03 13.1
         {"settlement", empty_settlement_table_hash()},
         {"settlement_census", empty_settlement_census_table_hash()},
         {"settlement_race", empty_settlement_race_table_hash()},   // P5-03 16.1
@@ -591,14 +600,14 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // --- Section 7 report -------------------------------------------------------------
 
 // The exact report of section 7 for generate --seed 0, in format v3 (P0-04
-// amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v3"; the
+// amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v3\n"
+    "# worldgen report v4\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.44.0\n"
+    "generator_version = 0.45.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -609,7 +618,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 21\n"
+    "schema_version = 22\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -646,6 +655,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "region_control = 0\n"
     "region_name = 0\n"
     "relation = 0\n"
+    "road = 0\n"
     "settlement = 0\n"
     "settlement_census = 0\n"
     "settlement_race = 0\n"
