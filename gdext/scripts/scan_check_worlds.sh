@@ -22,6 +22,12 @@
 #   landfall pass_improved          R1, R2 (P6-02: a landfall or pass_improved chronicle line)
 #   sea_route                       a sea route line in [roads] (P6-02)
 #   harbour                         M25 (P6-02: a harbour line of [roads] still open at E)
+#   trail                           R3 (P6-03: a trail that ends; world report [routes]:
+#                                   trails above the trails of open_at_end)
+#   sea_route_drawn                 R4 (P6-03: sea_routes above 0, a row of kind 4)
+#   old_road                        R5 (P6-03: roads above the roads of open_at_end)
+#   bridge tier2                    P6-03: bridges above 0; a road of trace 2 (the third
+#                                   count of roads_by_trace)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -31,7 +37,8 @@ one() {
   s=$1; d=$OUT/s$s; mkdir -p "$d"
   "$CLI" generate --seed "$s" --map-size 512 --data "$DATA" --out "$d/world.db" --force >/dev/null 2>&1 || { echo "$s generate-failed"; return; }
   "$CLI" report --db "$d/world.db" --history --level full --out "$d/h.txt" --force >/dev/null 2>&1
-  passes=$("$CLI" report --db "$d/world.db" | sed -n 's/^passes = //p' | head -1)
+  "$CLI" report --db "$d/world.db" --out "$d/w.txt" --force >/dev/null 2>&1
+  passes=$(sed -n 's/^passes = //p' "$d/w.txt" | head -1)
   rm -f "$d/world.db"
   r=$d/h.txt; f=""
   has() { grep -qE "$1" "$r"; }
@@ -69,6 +76,14 @@ one() {
   has "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" && f="$f pass_improved"
   has "^  e[0-9]+ [0-9]+ sea route s[0-9]+ " && f="$f sea_route"
   has "^  si[0-9]+ [^:]*: harbour of c[0-9]+ .*\(open\)" && f="$f harbour"
+  wv() { sed -n "s/^$1 = //p" "$d/w.txt" | head -1; }
+  open=$(wv open_at_end); open=${open:-0/0/0}
+  roads=$(wv roads); trails=$(wv trails); seas=$(wv sea_routes); bridges=$(wv bridges); by=$(wv roads_by_trace)
+  [ "${trails:-0}" -gt "$(echo "$open" | cut -d/ -f2)" ] 2>/dev/null && f="$f trail"
+  [ "${seas:-0}" -gt 0 ] 2>/dev/null && f="$f sea_route_drawn"
+  [ "${roads:-0}" -gt "$(echo "$open" | cut -d/ -f1)" ] 2>/dev/null && f="$f old_road"
+  [ "${bridges:-0}" -gt 0 ] 2>/dev/null && f="$f bridge"
+  [ "$(echo "${by:-0/0/0/0}" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tier2"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

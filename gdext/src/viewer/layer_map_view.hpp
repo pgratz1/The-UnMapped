@@ -92,15 +92,18 @@ public:
     void set_markers(const godot::Array& markers, const godot::Dictionary& glyphs);
     // No markers, and the texture cache dropped (the world closed).
     void clear_markers();
-    // P6-02 14.4: the road and sea-route links (the model's get_road_links():
-    // {way, colour, cells}), drawn after the image and the dimming mask and
-    // under every glyph, from cell centre to cell centre: a road a solid line
-    // of one cell's width (at least 1 px) in its colour, a sea route a line of
-    // dashes one cell long (at least 2 px). Emptied by clear_markers.
-    void set_road_links(const godot::Array& links);
-    [[nodiscard]] std::size_t road_link_count() const noexcept { return links_.size(); }
-    // The cells of link `index` (empty out of range), for the check.
-    [[nodiscard]] std::vector<godot::Vector2i> road_link_cells(std::size_t index) const;
+    // P6-03 18: the route overlay, drawn into the map's cells: the cells
+    // worldgen's draw_routes paints at scale 1 (ascending cell index of a
+    // map `side` cells wide) and their colours, 3 bytes each. The tiles show
+    // the image with these cells replaced, so the routes scale with the zoom
+    // like the map, lie under the dimming mask and every glyph, and a change
+    // uploads only the tiles it touches. Kept across set_image (every view of
+    // the world); ignored while the image is not side x side. C++ only.
+    void set_route_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& rgb, uint32_t side);
+    [[nodiscard]] std::size_t route_overlay_cells() const noexcept { return route_cells_.size(); }
+    // The image as the tiles show it (the image with the route overlay),
+    // RGB8; null without an image.
+    [[nodiscard]] godot::Ref<godot::Image> get_shown_image() const;
     // The centre (cx, cy) of entry index on screen, (-1, -1) when not drawn.
     [[nodiscard]] godot::Vector2i get_marker_screen_position(int64_t index) const;
     [[nodiscard]] int64_t get_hovered_marker() const { return hovered_marker_; }
@@ -185,12 +188,10 @@ private:
 
     std::map<std::string, GlyphCells> glyphs_;
     std::vector<Marker> markers_;
-    struct Link {
-        int64_t way = 1;
-        godot::Color colour;
-        std::vector<godot::Vector2i> cells;
-    };
-    std::vector<Link> links_;  // P6-02 14.4
+    std::vector<uint32_t> route_cells_;  // P6-03 18
+    std::vector<uint8_t> route_rgb_;
+    uint32_t route_side_ = 0;
+    std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff
     std::map<std::tuple<std::string, int64_t, int32_t>, godot::Ref<godot::ImageTexture>> textures_;
     int64_t hovered_marker_ = -1;
     godot::Vector2 mouse_position_;

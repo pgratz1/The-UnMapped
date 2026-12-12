@@ -82,7 +82,6 @@ void ViewerModel::reset_views() {
     marker_timings_ = {};
     marker_order_.clear();
     markers_array_ = godot::Array();
-    road_links_array_ = godot::Array();
     browser_.reset();
     browser_timings_ = {};
     playback_.reset();  // P4-06 4.4: a world closed or opened stops playback
@@ -416,10 +415,10 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
             text += history_.holding_text(region);  // P4-03 6.1; empty without history
         }
     }
-    // P6-02 14.4: the roads and sea routes drawn through or beside the cell.
-    const std::string links = history_.road_links_text(x, y);
-    if (!links.empty()) {
-        text += "   |   " + links;
+    // P6-03 18: the road, trail, sea route or old road drawn at the cell.
+    const std::string route = history_.route_text(x, y);
+    if (!route.empty()) {
+        text += "   |   " + route;
     }
     error_code_ = saved_code;
     error_message_ = saved_message;
@@ -925,8 +924,14 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.order_seats;
     } else if (name == "harbours") {  // P6-02 14.4 (drawn only with "sites" on)
         out = &options.harbours;
-    } else if (name == "roads") {  // P6-02 14.4: road and sea-route links
+    } else if (name == "roads") {  // P6-03 18: the drawn roads and pass roads
         out = &options.roads;
+    } else if (name == "trails") {  // P6-03 18 (Q-P6-03-2, meanwhile: shown)
+        out = &options.trails;
+    } else if (name == "sea_routes") {
+        out = &options.sea_routes;
+    } else if (name == "old_roads") {  // Q-P6-03-3, meanwhile: shown
+        out = &options.old_roads;
     } else {
         return false;
     }
@@ -996,6 +1001,17 @@ void ViewerModel::update_markers() {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot compute the markers: ") + e.what());
         return;
     }
+    // P6-03 18: the route overlay of the year and options (its own signal,
+    // so a year whose glyphs stay the same does not emit markers_changed).
+    bool routes_changed = false;
+    try {
+        routes_changed = history_.update_routes();
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot draw the routes: ") + e.what());
+    }
+    if (routes_changed) {
+        emit_signal("routes_changed");
+    }
     const int64_t took = history_.last_marker_step_nsec();
     ++marker_timings_.steps;
     marker_timings_.total_nsec += took;
@@ -1053,21 +1069,6 @@ void ViewerModel::rebuild_marker_order() {
     markers_array_ = godot::Array();
     for (const MarkerRef& ref : marker_order_) {
         markers_array_.push_back(marker_dictionary(ref));
-    }
-    // P6-02 14.4: the links, by opening id.
-    road_links_array_ = godot::Array();
-    for (const worldgen::inspect::RoadLinkMarker& link : m.roads) {
-        godot::Dictionary d;
-        d["opened"] = link.opened;
-        d["way"] = int64_t{link.way};
-        d["colour"] = rgb_of(link.way == 2 ? worldgen::inspect::MARKER_SEA_ROUTE : worldgen::inspect::MARKER_ROAD);
-        godot::PackedInt64Array cells;
-        for (const auto& c : link.cells) {
-            cells.push_back(c[0]);
-            cells.push_back(c[1]);
-        }
-        d["cells"] = cells;
-        road_links_array_.push_back(d);
     }
 }
 
@@ -1159,24 +1160,28 @@ godot::Array ViewerModel::get_markers() const {
     return markers_array_;
 }
 
-godot::Array ViewerModel::get_road_links() const {
-    return road_links_array_;
-}
-
 godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
     godot::Dictionary out;
     const std::string key_name = to_utf8(name);
     auto it = glyphs_.find(key_name);
-    if (it == glyphs_.end() && (key_name == "road" || key_name == "sea route")) {
-        // P6-02 14.4: the key list's icons of a link (no marker glyph): a
-        // level line through the middle of a radius 3 grid, every other
-        // cell for a sea route, as drawn on the map.
+    if (it == glyphs_.end() && (key_name == "road" || key_name == "trail" || key_name == "sea route" ||
+                                key_name == "old road")) {
+        // P6-03 18: the key list's icons of a route (no marker glyph): a level
+        // line across a radius 3 grid, as the route is drawn on the map: a
+        // road a fill line between two ink lines (the key list draws ink in
+        // the row's second colour, the casing), a trail every other cell, a
+        // sea route dashes of four cells and gaps of two, an old road a plain
+        // line.
         worldgen::inspect::Glyph line;
         line.radius = 3;
         line.cells.assign(49, worldgen::inspect::GLYPH_NONE);
         for (std::size_t x = 0; x < 7; ++x) {
-            line.cells[21 + x] = key_name == "road" || x % 2 == 0 ? worldgen::inspect::GLYPH_FILL
-                                                                  : worldgen::inspect::GLYPH_NONE;
+            const bool on = key_name == "trail" ? x % 2 == 0 : key_name == "sea route" ? x % 6 < 4 : true;
+            line.cells[21 + x] = on ? worldgen::inspect::GLYPH_FILL : worldgen::inspect::GLYPH_NONE;
+            if (key_name == "road") {
+                line.cells[14 + x] = worldgen::inspect::GLYPH_INK;
+                line.cells[28 + x] = worldgen::inspect::GLYPH_INK;
+            }
         }
         it = glyphs_.emplace(key_name, std::move(line)).first;
     }
@@ -1335,9 +1340,23 @@ godot::Array ViewerModel::get_marker_legend() const {
             row("harbour", "harbour", rgb_of(worldgen::inspect::MARKER_HARBOUR));
         }
     }
-    if (options.roads) {  // P6-02 14.4
-        row("road", "road", rgb_of(worldgen::inspect::MARKER_ROAD));
-        row("sea route", "sea route", rgb_of(worldgen::inspect::MARKER_SEA_ROUTE));
+    // P6-03 18: one row per route class whose box is on (a road's second
+    // colour is its casing, drawn as the icon's ink).
+    if (options.roads) {
+        row("road", "road", rgb_of(worldgen::inspect::ROUTE_ROAD_CORE));
+        godot::Dictionary last = out[out.size() - 1];
+        godot::PackedInt32Array colours = last["colours"];
+        colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_ROAD_EDGE)));
+        last["colours"] = colours;
+    }
+    if (options.trails) {
+        row("trail", "trail", rgb_of(worldgen::inspect::ROUTE_TRAIL));
+    }
+    if (options.sea_routes) {
+        row("sea route", "sea route", rgb_of(worldgen::inspect::ROUTE_SEA));
+    }
+    if (options.old_roads) {
+        row("old road", "old road", rgb_of(worldgen::inspect::ROUTE_OLD_ROAD));
     }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
@@ -1404,7 +1423,6 @@ void ViewerModel::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_marker_option", "name"), &ViewerModel::get_marker_option);
     ClassDB::bind_method(D_METHOD("set_marker_option", "name", "on"), &ViewerModel::set_marker_option);
     ClassDB::bind_method(D_METHOD("get_markers"), &ViewerModel::get_markers);
-    ClassDB::bind_method(D_METHOD("get_road_links"), &ViewerModel::get_road_links);
     ClassDB::bind_method(D_METHOD("get_marker_glyph", "name"), &ViewerModel::get_marker_glyph);
     ClassDB::bind_method(D_METHOD("describe_marker", "index"), &ViewerModel::describe_marker);
     ClassDB::bind_method(D_METHOD("get_marker_legend"), &ViewerModel::get_marker_legend);
@@ -1419,6 +1437,7 @@ void ViewerModel::_bind_methods() {
     ADD_SIGNAL(MethodInfo("year_changed", PropertyInfo(Variant::INT, "year")));
     ADD_SIGNAL(MethodInfo("view_image_changed", PropertyInfo(Variant::INT, "index")));
     ADD_SIGNAL(MethodInfo("markers_changed"));
+    ADD_SIGNAL(MethodInfo("routes_changed"));  // P6-03 18: history_state().route_cells() changed
     bind_browser_methods();
     bind_playback_methods();
 }

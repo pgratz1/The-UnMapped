@@ -103,7 +103,7 @@ constexpr int32_t MARKER_ICON = 23;
 constexpr int64_t MARKER_ICON_G = 2;
 constexpr int64_t MARKER_ICON_RING_G = 1;
 
-godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g) {
+godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g, int64_t ink = 0) {
     const int64_t radius = glyph.get("radius", int64_t{-1});
     const godot::PackedByteArray cells = glyph.get("cells", godot::PackedByteArray());
     const int64_t side = 2 * radius + 1;
@@ -124,7 +124,7 @@ godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int6
             } else if (cls == 2) {
                 rgb = fill;
             } else if (cls == 3) {
-                rgb = 0x000000;
+                rgb = ink;
             }
             if (rgb < 0) {
                 continue;
@@ -209,7 +209,10 @@ void ViewerScreen::_ready() {
     mark_guild_houses_ = require<godot::CheckBox>("MarkGuildHouses");  // FA-03 13.4
     mark_order_seats_ = require<godot::CheckBox>("MarkOrderSeats");    // FA-04 14.4
     mark_harbours_ = require<godot::CheckBox>("MarkHarbours");         // P6-02 14.4
-    mark_roads_ = require<godot::CheckBox>("MarkRoads");               // P6-02 14.4
+    mark_roads_ = require<godot::CheckBox>("MarkRoads");               // P6-03 18
+    mark_trails_ = require<godot::CheckBox>("MarkTrails");
+    mark_sea_routes_ = require<godot::CheckBox>("MarkSeaRoutes");
+    mark_old_roads_ = require<godot::CheckBox>("MarkOldRoads");
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -246,7 +249,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -270,6 +273,7 @@ void ViewerScreen::_ready() {
         model_->connect("year_changed", callable_mp(this, &ViewerScreen::on_year_changed));
         model_->connect("view_image_changed", callable_mp(this, &ViewerScreen::on_view_image_changed));
         model_->connect("markers_changed", callable_mp(this, &ViewerScreen::on_markers_changed));
+        model_->connect("routes_changed", callable_mp(this, &ViewerScreen::push_routes));  // P6-03 18
         map_view_->connect("marker_hovered", callable_mp(this, &ViewerScreen::on_marker_hovered));
         markers_toggle_->connect("toggled", callable_mp(this, &ViewerScreen::on_markers_toggled));
         mark_faded_->connect("toggled",
@@ -294,6 +298,12 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("harbours")));
         mark_roads_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("roads")));
+        mark_trails_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("trails")));
+        mark_sea_routes_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("sea_routes")));
+        mark_old_roads_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("old_roads")));
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -410,6 +420,12 @@ void ViewerScreen::_ready() {
             check_expect_roads_ = true;
         } else if (arg == "--expect-landfall") {
             check_expect_landfall_ = true;
+        } else if (arg == "--expect-trail") {  // P6-03 18
+            check_expect_trail_ = true;
+        } else if (arg == "--expect-sea-route") {
+            check_expect_sea_route_ = true;
+        } else if (arg == "--expect-old-road") {
+            check_expect_old_road_ = true;
         } else if (arg == "--expect-pass-improved") {
             check_expect_pass_improved_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
@@ -594,6 +610,9 @@ void ViewerScreen::run_check_deferred() {
     options.expect_ended_tower = check_expect_ended_tower_;
     options.expect_roads = check_expect_roads_;  // P6-02 14.4
     options.expect_landfall = check_expect_landfall_;
+    options.expect_trail = check_expect_trail_;  // P6-03 18
+    options.expect_sea_route = check_expect_sea_route_;
+    options.expect_old_road = check_expect_old_road_;
     options.expect_pass_improved = check_expect_pass_improved_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
@@ -696,7 +715,12 @@ void ViewerScreen::push_markers() {
         }
     }
     map_view_->set_markers(markers, marker_glyphs_);
-    map_view_->set_road_links(model_->get_road_links());  // P6-02 14.4
+}
+
+void ViewerScreen::push_routes() {
+    // P6-03 18: the routes drawn into the map's cells, under the glyphs.
+    const HistoryState& h = model_->history_state();
+    map_view_->set_route_overlay(h.route_cells(), h.route_rgb(), h.route_map_size());
 }
 
 void ViewerScreen::on_markers_changed() {
@@ -726,7 +750,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 11> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 14> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -737,7 +761,10 @@ void ViewerScreen::update_marker_controls() {
          {mark_guild_houses_, "guild_houses"},
          {mark_order_seats_, "order_seats"},
          {mark_harbours_, "harbours"},  // P6-02 14.4
-         {mark_roads_, "roads"}}};
+         {mark_roads_, "roads"},  // P6-03 18: roads, trails, sea routes and old roads
+         {mark_trails_, "trails"},
+         {mark_sea_routes_, "sea_routes"},
+         {mark_old_roads_, "old_roads"}}};
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
@@ -762,9 +789,11 @@ void ViewerScreen::update_marker_controls() {
         const godot::Dictionary row = legend[i];
         const godot::PackedInt32Array colours = row["colours"];
         const int64_t fill = colours.is_empty() ? ViewerModel::marker_legend_grey() : int64_t{colours[0]} & 0xFFFFFF;
+        // P6-03 18: a second colour is the ink's (a road's casing).
+        const int64_t ink = colours.size() > 1 ? int64_t{colours[1]} & 0xFFFFFF : int64_t{0};
         const godot::String glyph = row["glyph"];
         const godot::Ref<godot::Texture2D> icon = marker_icon(model_->get_marker_glyph(glyph), fill,
-                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G);
+                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink);
         const int32_t item = marker_legend_->add_item(row["label"], icon, false);
         marker_legend_->set_item_tooltip_enabled(item, false);
     }
@@ -780,6 +809,11 @@ void ViewerScreen::on_world_opened(const godot::String& path) {
     if (model_->has_history() && !model_->get_markers_available()) {
         file_text += godot::String("\nmarkers: ") + model_->get_markers_error_code() + godot::String(": ") +
                      model_->get_markers_error_message();
+    }
+    // P6-03 18: a road table that could not be read likewise.
+    if (model_->has_history() && !model_->history_state().routes_error_code().empty()) {
+        file_text += godot::String("\nroutes: ") + godot::String::utf8(model_->history_state().routes_error_code().c_str()) +
+                     godot::String(": ") + godot::String::utf8(model_->history_state().routes_error_message().c_str());
     }
     // P4-05 5.1: a browser that could not be built likewise.
     if (model_->get_markers_available() && !model_->get_browser_available()) {
@@ -902,6 +936,7 @@ void ViewerScreen::on_view_selected(int64_t index) {
     if (item >= 0) {
         layer_list_->set_item_tooltip(item, view_tooltip(info));  // palette now known
     }
+    push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
     map_view_->set_image(model_->get_view_image(index));
     push_markers();  // P4-04 8.4: over every view
     show_status(view_tooltip(info).replace("\n", "   "), false);

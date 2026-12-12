@@ -137,8 +137,32 @@ unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 button_pressed = true
-tooltip_text = "Roads and sea routes in use at the year shown, as straight links between their towns (sea routes dashed)"
+tooltip_text = "Roads and pass roads in use at the year shown: a light line in a dark case"
 text = "Roads"
+
+[node name="MarkTrails" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Trails between neighbouring settlements while both stand: a thin dotted line"
+text = "Trails"
+
+[node name="MarkSeaRoutes" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Sea routes in use at the year shown, between their harbours: a dashed light line"
+text = "Sea routes"
+
+[node name="MarkOldRoads" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Roads given up by the year shown: a faint line without a case"
+text = "Old roads"
 
 [node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true

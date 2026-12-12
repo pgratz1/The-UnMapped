@@ -73,6 +73,20 @@ void LayerMapView::upload_tiles(bool changed_only) {
     const auto width = static_cast<std::size_t>(image_size_.x);
     const auto height = static_cast<std::size_t>(image_size_.y);
     const uint8_t* bytes = source->ptr();
+    // P6-03 18: the route overlay replaces its cells' bytes.
+    if (!route_cells_.empty() && route_side_ == width && route_side_ == height &&
+        route_rgb_.size() == route_cells_.size() * 3U) {
+        composed_.assign(bytes, bytes + width * height * 3U);
+        for (std::size_t i = 0; i < route_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(route_cells_[i]) * 3U;
+            if (at + 3U <= composed_.size()) {
+                composed_[at] = route_rgb_[i * 3U];
+                composed_[at + 1U] = route_rgb_[i * 3U + 1U];
+                composed_[at + 2U] = route_rgb_[i * 3U + 2U];
+            }
+        }
+        bytes = composed_.data();
+    }
     if (!changed_only || shown_.size() != width * height * 3U) {
         tiles_.clear();
         shown_.assign(bytes, bytes + width * height * 3U);
@@ -134,6 +148,30 @@ godot::Ref<godot::Image> LayerMapView::tile_image(const godot::Rect2i& rect) con
 
 godot::Ref<godot::Image> LayerMapView::get_image() const {
     return image_;
+}
+
+godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
+    if (image_.is_null() || shown_.size() != static_cast<std::size_t>(image_size_.x) * static_cast<std::size_t>(image_size_.y) * 3U) {
+        return {};
+    }
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(shown_.size()));
+    std::memcpy(data.ptrw(), shown_.data(), shown_.size());
+    return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
+}
+
+void LayerMapView::set_route_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& rgb,
+                                     uint32_t side) {
+    if (cells == route_cells_ && rgb == route_rgb_ && side == route_side_) {
+        return;
+    }
+    route_cells_ = cells;
+    route_rgb_ = rgb;
+    route_side_ = side;
+    if (image_.is_valid() && !tiles_.empty()) {
+        upload_tiles(true);
+        queue_redraw();
+    }
 }
 
 void LayerMapView::clear_image() {
@@ -259,25 +297,6 @@ void LayerMapView::_draw() {
             const godot::Vector2 from = offset_ + godot::Vector2(tile.rect.position) * z;
             const godot::Vector2 to = offset_ + godot::Vector2(tile.rect.position + tile.rect.size) * z;
             draw_texture_rect(tile.texture, godot::Rect2(from, to - from), false);
-        }
-    }
-    // P6-02 14.4: the road and sea-route links, under every glyph.
-    if (!links_.empty()) {
-        const float width = std::max(1.0F, z);
-        const float dash = std::max(2.0F, z);
-        const auto centre = [this, z](godot::Vector2i c) {
-            return offset_ + (godot::Vector2(c) + godot::Vector2(0.5F, 0.5F)) * z;
-        };
-        for (const Link& link : links_) {
-            for (std::size_t i = 0; i + 1 < link.cells.size(); ++i) {
-                const godot::Vector2 a = centre(link.cells[i]);
-                const godot::Vector2 b = centre(link.cells[i + 1]);
-                if (link.way == 2) {
-                    draw_dashed_line(a, b, link.colour, width, dash, false);
-                } else {
-                    draw_line(a, b, link.colour, width);
-                }
-            }
         }
     }
     const int32_t g = glyph_cell_size();
@@ -510,32 +529,12 @@ void LayerMapView::set_markers(const godot::Array& markers, const godot::Diction
     update_marker_hover();
 }
 
-void LayerMapView::set_road_links(const godot::Array& links) {
-    links_.clear();
-    links_.reserve(static_cast<std::size_t>(links.size()));
-    for (int64_t i = 0; i < links.size(); ++i) {
-        const godot::Dictionary entry = links[i];
-        Link link;
-        link.way = entry.get("way", int64_t{1});
-        const int64_t rgb = entry.get("colour", int64_t{0});
-        link.colour = godot::Color(static_cast<float>((rgb >> 16) & 0xFF) / 255.0F,
-                                   static_cast<float>((rgb >> 8) & 0xFF) / 255.0F,
-                                   static_cast<float>(rgb & 0xFF) / 255.0F);
-        const godot::PackedInt64Array cells = entry.get("cells", godot::PackedInt64Array());
-        for (int64_t k = 0; k + 1 < cells.size(); k += 2) {
-            link.cells.emplace_back(static_cast<int32_t>(cells[k]), static_cast<int32_t>(cells[k + 1]));
-        }
-        links_.push_back(std::move(link));
-    }
-    queue_redraw();
-}
-
-std::vector<godot::Vector2i> LayerMapView::road_link_cells(std::size_t index) const {
-    return index < links_.size() ? links_[index].cells : std::vector<godot::Vector2i>();
-}
-
 void LayerMapView::clear_markers() {
-    links_.clear();
+    // P6-03 18: the route overlay goes with the world's markers.
+    route_cells_.clear();
+    route_rgb_.clear();
+    route_side_ = 0;
+    composed_.clear();
     markers_.clear();
     textures_.clear();
     glyphs_.clear();

@@ -27,6 +27,7 @@
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/markers.hpp"
+#include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 namespace unmapped {
@@ -257,13 +258,40 @@ public:
     // links in force at Y (Timeline::roads_at, roads and sea routes) with the
     // settlement at an end; empty when none.
     [[nodiscard]] std::string roads_text(std::int64_t settlement) const;
-    // The text the cell hover gains at Y for the links of the current marker
-    // set that pass within one cell of (x, y) (the segments between the
-    // link's cells, as drawn): "road from <A> to <B> (<motive word>), built by
-    // <realm>[ with <realm>], since <year>" or "sea route from <A> to <B> by
-    // <harbour> and <harbour>, since <year>", joined by "; "; empty when none
-    // or when the Roads box is off.
-    [[nodiscard]] std::string road_links_text(std::int64_t x, std::int64_t y) const;
+
+    // --- Drawn routes (spec P6-03 18) ------------------------------------------
+    // The road table, read with the history through worldgen's one reader
+    // (RoadIndex::load, P6-03 14), and the water layer the casing needs. A
+    // failure leaves the history and the markers loaded and the routes
+    // unavailable, with worldgen's code and message.
+    [[nodiscard]] const worldgen::inspect::RoadIndex* road_index() const noexcept {
+        return roads_ ? &*roads_ : nullptr;
+    }
+    [[nodiscard]] std::span<const std::uint8_t> route_water() const noexcept { return route_water_; }
+    [[nodiscard]] const std::string& routes_error_code() const noexcept { return routes_error_code_; }
+    [[nodiscard]] const std::string& routes_error_message() const noexcept { return routes_error_message_; }
+    // Whether routes are drawn at all: markers available and on, and a road
+    // table with rows.
+    [[nodiscard]] bool routes_drawn() const noexcept;
+    // worldgen's draw_routes (P6-03 17) for Y with the current marker options
+    // into rgb (3 width height bytes, scale 1); nothing when routes_drawn() is
+    // false. The one path from the model to the route pixels: the map's
+    // overlay and the check's marker images both come from it (M26).
+    void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // Recomputes the overlay of Y: the cells draw_routes paints and their
+    // colours, ascending cell, and the rows in force and the old roads of Y
+    // for the hover. True when the overlay differs from the one before.
+    bool update_routes();
+    [[nodiscard]] const std::vector<std::uint32_t>& route_cells() const noexcept { return route_cells_; }
+    [[nodiscard]] const std::vector<std::uint8_t>& route_rgb() const noexcept { return route_rgb_; }
+    // The map side the overlay is for (0 when there is none).
+    [[nodiscard]] std::uint32_t route_map_size() const noexcept { return route_n_; }
+    // The text the cell hover gains at Y for the routes drawn at (x, y)
+    // (18, "Hover"): the first of a road (core or casing: the in-force road
+    // of smallest id with a cell at or 8-next to (x, y)), a trail dot, a sea
+    // route dash, an old road; " (and <n> more)" when more rows of that
+    // class meet there. Only classes whose box is on; empty when none.
+    [[nodiscard]] std::string route_text(std::int64_t x, std::int64_t y) const;
 
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
@@ -304,6 +332,18 @@ private:
     worldgen::inspect::YearMarkers markers_current_;
     worldgen::inspect::YearMarkers markers_scratch_;
     std::int64_t last_marker_step_nsec_ = 0;
+
+    // P6-03 18: the routes.
+    std::optional<worldgen::inspect::RoadIndex> roads_;
+    std::vector<std::uint8_t> route_water_;
+    std::string routes_error_code_;
+    std::string routes_error_message_;
+    std::uint32_t route_n_ = 0;
+    std::vector<std::uint8_t> route_scratch_;    // draw_routes over the sentinel
+    std::vector<std::uint32_t> route_cells_;     // the overlay: cells, ascending
+    std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
+    std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
+    std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
 
     // P5-07: the monster woken at a mine (site id, monster) and in a warren
     // (settlement id, monster), from the deep_woken events, ascending key.

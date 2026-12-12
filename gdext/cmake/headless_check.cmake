@@ -464,12 +464,15 @@ run_step("render composite territory, vassal and sea world" "${WORLDGEN_CLI}" re
 run_step("render markers ${_sea_end}, vassal and sea world" "${WORLDGEN_CLI}" render --db "${_depths_world}"
     --composite territory --year ${_sea_end} --markers --out "${_depths_dir}/markers-${_sea_end}.png")
 
-# --- 2e. Refuge and exile world -------------------------------------------------
+# --- 2e. Refuge, exile and sea-route world --------------------------------------
+# P6-03 (0.45.0): seed 161, the smallest of the scan of seeds 0 to 299 at 512
+# with a refuge (G2), an order gone into exile (O1) and a sea route (R4,
+# --expect-sea-route: [routes] sea_routes above 0); seed 55 has no sea route.
 # P6-02 (0.44.0): seed 55, the smallest of the scan with a refuge (G2) and an
 # order gone into exile (O1); the pantheon checks (M16 to M18, B16, G0) and
 # the cast-out artifact (B18) moved to the real world (2). Seed 282 from
 # FA-04 to FA-05 (the pantheon world).
-set(_pantheon_seed 55)
+set(_pantheon_seed 161)
 set(_pantheon_dir "${WORK_DIR}/pantheon")
 file(MAKE_DIRECTORY "${_pantheon_dir}")
 set(_pantheon_world "${_pantheon_dir}/world.db")
@@ -511,11 +514,11 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-house-move --expect-guild-return --expect-orders --expect-seat-lost --expect-order-watch
     --expect-order-battle --expect-battle-order --expect-ended-tower --expect-library ${_library_site}
     --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
-    --expect-roads --expect-pass-improved)
+    --expect-roads --expect-pass-improved --expect-trail --expect-old-road)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall)
-viewer_check("refuge and exile world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
-    --expect-refuge --expect-order-exile)
+viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
+    --expect-refuge --expect-order-exile --expect-sea-route)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines
