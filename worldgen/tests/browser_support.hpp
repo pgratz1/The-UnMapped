@@ -459,11 +459,6 @@ inline void check_dumps(const std::string& name, const Opened& o) {
         const auto it = g.dumps.find(d);
         REQUIRE_MESSAGE(it != g.dumps.end(), "no golden " << d << " line for " << name);
         const std::string text = dump(o, d);
-        if (sha(text) != it->second) {   // diagnosis only: UNMAPPED_BROWSER_DUMP_DIR keeps the whole C++ dump
-            if (const char* dir = std::getenv("UNMAPPED_BROWSER_DUMP_DIR")) {
-                std::ofstream(std::string(dir) + "/" + name + "." + d + ".txt", std::ios::binary) << text;
-            }
-        }
         CHECK_MESSAGE(sha(text) == it->second, d << " dump of " << name << ":\n" << text.substr(0, 4000));
     }
 }
