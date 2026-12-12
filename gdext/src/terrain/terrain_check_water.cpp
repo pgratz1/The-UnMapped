@@ -15,6 +15,7 @@
 //   T122 (spec T121) headwater ribbons: widths and heights
 //   T123 (spec T122) entry nodes: ribbon and channel meet
 //   T176 (r20) streams on their valley's low line
+//   T178 (r21) wide streams in a carved bed: the white sheet under the land at its banks
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -875,6 +876,24 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     m3(static_cast<double>(jr.worst_step)) + " at X " + m3(static_cast<double>(jr.step_x)) + " Z " + m3(static_cast<double>(jr.step_z)) +
                     "); middle-half points " + num(jr.mid_points) + " with the ground above the surface " + num(jr.bare) + " (worst " +
                     m3(static_cast<double>(jr.worst_bare)) + " m at X " + m3(static_cast<double>(jr.bare_x)) + " Z " + m3(static_cast<double>(jr.bare_z)) + ")");
+        // T178 (r21, r18 B decided: carve a bed): a wide white stream lies in
+        // a carved bed, so its water stands at or under the land at its
+        // banks: wide beds under white water exist, and the white sheet's
+        // level stands more than 0.2 m over the land just past its soft edge
+        // (0.5 m out) on at most T178_BOUND_PM per mille of its sides. The
+        // ribbon strips' measure (r18 B's and the same past the soft edge)
+        // is reported.
+        {
+            constexpr std::int64_t T178_BOUND_PM = 80;
+            const terrain::RibbonSideStats st = terrain::sheet_stand_stats(scene.field, d.white_secs);
+            terrain::RibbonSideStats rs;
+            terrain::ribbon_side_stats(d, scene.field, rs);
+            c.check(m.wide_beds > 0 && st.sides > 0 && st.stand20 * 1000 <= T178_BOUND_PM * st.sides,
+                    "T178 white sections in a wide carved bed " + num(m.wide_beds) + " (shallower on a steep fall " + num(m.wide_beds_shallow) + "); white sheet sides " +
+                        num(st.sides) + ": the level over the land past the soft edge by more than 0.2 m " + num(st.stand20) + " (bound " + num(T178_BOUND_PM) +
+                        " per mille), 0.4 m " + num(st.stand40) + "; (reported) ribbon sides with the soft edge 2 m out " + num(rs.sides) + ": the +-hw vertex over its ground by more than 0.2 m " +
+                        num(rs.over20) + ", 0.4 m " + num(rs.over40) + "; over the land past the soft edge by more than 0.2 m " + num(rs.stand20) + ", 0.4 m " + num(rs.stand40));
+        }
         // Engineer's aid (r12): UNMAPPED_SHEET_RANK=N prints the N white
         // places with the steepest fall times the roughest ground across the
         // width (at least 150 m apart), with a side view at eye height.
