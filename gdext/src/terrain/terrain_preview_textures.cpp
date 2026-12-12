@@ -17,6 +17,7 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
@@ -421,7 +422,7 @@ void TerrainPreview::install_rock_shader() {
     terrain::SteepShaderParams steep;
     steep.steep = look7().projection;
     steep.crest = crest_tex_.is_valid();
-    steep.debug = std::getenv("UNMAPPED_STEEP_DEBUG") != nullptr;  // r21: the band painted, for measuring
+    steep.debug = godot::OS::get_singleton()->has_environment("UNMAPPED_STEEP_DEBUG");  // r21: the band painted, for measuring
     if (steep.steep || steep.crest) {
         terrain::RockShaderPatch sp = terrain::patch_steep_shader(code, steep);
         if (sp.missing.empty()) {
