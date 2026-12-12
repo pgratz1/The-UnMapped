@@ -2302,6 +2302,8 @@ void TerrainPreview::place_start() {
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
+    // V3D-13 r21: the start in metres, so a picture can be repeated from a nudged camera (--at-m, --alt).
+    godot::UtilityFunctions::print("TerrainPreview: start X ", fly_.x, " Y ", fly_.y, " Z ", fly_.z, " heading ", fly_.heading_deg, " pitch ", fly_.pitch_deg);
 }
 
 void TerrainPreview::apply_camera() {

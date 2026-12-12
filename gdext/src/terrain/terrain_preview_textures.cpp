@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <span>
@@ -420,6 +421,7 @@ void TerrainPreview::install_rock_shader() {
     terrain::SteepShaderParams steep;
     steep.steep = look7().projection;
     steep.crest = crest_tex_.is_valid();
+    steep.debug = std::getenv("UNMAPPED_STEEP_DEBUG") != nullptr;  // r21: the band painted, for measuring
     if (steep.steep || steep.crest) {
         terrain::RockShaderPatch sp = terrain::patch_steep_shader(code, steep);
         if (sp.missing.empty()) {
