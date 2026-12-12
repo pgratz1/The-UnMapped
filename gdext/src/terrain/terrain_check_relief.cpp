@@ -331,6 +331,8 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
         std::size_t steep_marks = 0;
         std::size_t crest_marks = 0;
         bool on = false;
+        bool screen_free = true;  // T177 (r21, 20.4)
+        bool blend_loop = false;
         if (m != nullptr) {
             on = static_cast<bool>(m->get("shader_override_enabled"));
             const godot::Ref<godot::Shader> sh = m->get("shader_override");
@@ -340,6 +342,11 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
                 for (int64_t at = code.find(smark); at >= 0; at = code.find(smark, at + 1)) {
                     ++steep_marks;
                 }
+                // T177: the steep path reads nothing of the screen (r20's dither
+                // read FRAGCOORD and sparkled as the head moved) and blends the
+                // pixel's projections in one loop.
+                screen_free = code.find("FRAGCOORD") < 0 && code.find("unm_dither") < 0;
+                blend_loop = code.find("for (int unm_k = int(unm_p.z); unm_k <= int(unm_p.w); unm_k++)") >= 0;
                 const godot::String cmark = godot::String(std::string(terrain::CREST_MARK).c_str());
                 for (int64_t at = code.find(cmark); at >= 0; at = code.find(cmark, at + 1)) {
                     ++crest_marks;
@@ -348,12 +355,15 @@ void run_rock_checks(TerrainPreview& preview, const TerrainCheckOptions& options
         }
         const bool want_steep = on && preview.look7().projection;
         const bool want_crest = on && preview.alpine_frame() != nullptr;
-        c.check(preview.steep_projection_on() == want_steep && steep_marks == (want_steep ? 9u : 0u) &&
+        c.check(preview.steep_projection_on() == want_steep && steep_marks == (want_steep ? static_cast<std::size_t>(terrain::STEEP_MARK_COUNT) : 0u) &&
                     preview.crest_rounding_on() == want_crest && crest_marks == (want_crest ? 2u : 0u),
                 godot::String("T175 steep faces per pixel ") + (want_steep ? "on" : "off") + ", crest rounding " + (want_crest ? "on" : "off") +
                     " (" + godot::String::num_int64(static_cast<int64_t>(steep_marks)) + " + " +
                     godot::String::num_int64(static_cast<int64_t>(crest_marks)) + " marks, " +
                     terrain::crest_status_text(preview.crest_stats()).c_str() + ")");
+        c.check(!want_steep || (screen_free && blend_loop),
+                godot::String("T177 steep faces blended without the screen: ") + (want_steep ? (screen_free ? "no screen read" : "reads the screen") : "off") +
+                    (want_steep ? (blend_loop ? ", blend loop" : ", no blend loop") : ""));
     }
 
     // T138: 288 vertices, at least 96 with R != 0, against the check's own
