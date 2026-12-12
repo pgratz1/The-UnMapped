@@ -175,6 +175,8 @@ public:
     [[nodiscard]] std::span<const db::SettlementRow> settlements() const noexcept;
     [[nodiscard]] std::span<const db::RelationRow> relations() const noexcept;
     [[nodiscard]] std::span<const db::SiteRow> sites() const noexcept;
+    // P6-03 L-N7: the rows of table region_control, as written.
+    [[nodiscard]] std::span<const db::RegionControlRow> region_controls() const noexcept;
 
 private:
     friend class detail::Pipeline;

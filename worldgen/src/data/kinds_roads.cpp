@@ -147,7 +147,7 @@ Schema derive_routes_schema() {
         i("trails_max", 0, 8),
         i("trail_margin", 0, 1024),
         i("max_settled", 1024, 67108864),
-        i("lake_bridge_cells", 0, 32),
+        i("bridge_cells", 0, 160),
         i("smooth_cells", 0, 64),
         i("smooth_pull_cells", 0, 1024),
         i("smooth_pull_permille", 0, 1000),

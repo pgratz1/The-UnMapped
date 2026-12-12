@@ -129,8 +129,8 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
                 for (const std::int32_t c : r.cells) {
                     if (water[static_cast<std::size_t>(c)] == 1) {
                         (river[static_cast<std::size_t>(c)] >= derive::BRIDGE_CLASS ? bridges : fords).insert(c);
-                    } else if (water[static_cast<std::size_t>(c)] == 2) {
-                        bridges.insert(c);  // L-N5: a lake bridge cell
+                    } else if (water[static_cast<std::size_t>(c)] >= 2) {
+                        bridges.insert(c);  // L-N5, L-N8: a lake or sea bridge cell
                     }
                 }
             }

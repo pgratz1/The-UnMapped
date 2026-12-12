@@ -62,27 +62,47 @@ const Row* by_id(const std::vector<Row>& rows, std::int64_t id) {
     return it != rows.end() && it->id == id ? &*it : nullptr;
 }
 
-// W8: the cells' regions mapped through path, from its first to its last
-// position, never outside it and rising by 0 or 1 at each step.
+// W8: the first cell's region is path's first, the last cell's its last;
+// every land cell (water 0 or 1; the water cells of a bridge are skipped)
+// lies in a region of path or of realm (ascending; L-N7), and between two
+// consecutive land cells whose regions are both outside realm the position
+// in path rises by 0 or 1. With realm empty this is the rule of 15 as
+// first written.
 bool keeps_regions(const std::vector<std::int32_t>& cells, const std::vector<std::int64_t>& path,
-                   std::span<const std::int64_t> region) {
+                   const std::vector<std::int64_t>& realm, std::span<const std::int64_t> region,
+                   std::span<const std::int64_t> water) {
     if (cells.empty() || path.empty()) {
         return false;
     }
-    std::int64_t prev = -1;
-    for (std::size_t k = 0; k < cells.size(); ++k) {
-        const std::int64_t r = region[static_cast<std::size_t>(cells[k])];
+    const auto at_of = [&](std::int64_t r) -> std::int64_t {
         const auto it = std::find(path.begin(), path.end(), r);
-        if (it == path.end()) {
-            return false;
-        }
-        const std::int64_t at = it - path.begin();
-        if (k == 0 ? at != 0 : (at != prev && at != prev + 1)) {
-            return false;
-        }
-        prev = at;
+        return it == path.end() ? -1 : it - path.begin();
+    };
+    const auto in_realm = [&](std::int64_t r) { return std::binary_search(realm.begin(), realm.end(), r); };
+    if (region[static_cast<std::size_t>(cells.front())] != path.front() ||
+        region[static_cast<std::size_t>(cells.back())] != path.back()) {
+        return false;
     }
-    return prev == static_cast<std::int64_t>(path.size()) - 1;
+    std::int64_t prev_region = -1;
+    for (std::size_t k = 0; k < cells.size(); ++k) {
+        const std::size_t c = static_cast<std::size_t>(cells[k]);
+        if (water[c] > 1) {
+            continue;
+        }
+        const std::int64_t r = region[c];
+        const std::int64_t at = at_of(r);
+        if (at < 0 && !in_realm(r)) {
+            return false;
+        }
+        if (prev_region >= 0 && !in_realm(r) && !in_realm(prev_region)) {
+            const std::int64_t prev = at_of(prev_region);
+            if (at != prev && at != prev + 1) {
+                return false;
+            }
+        }
+        prev_region = r;
+    }
+    return true;
 }
 
 }  // namespace
@@ -246,24 +266,25 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
             if (cells.back() != last) {
                 return ground(cells.back());
             }
-            // Lead ruling L-N5: a lake cell (water 2) of a road or pass road
-            // lies on a lake bridge: the maximal run of consecutive lake
-            // cells holding it has at most layers.lake_bridge_cells cells,
-            // a cell before and a cell after it in the chain, both land
-            // (water 0 or 1), and every step from the cell before the run
-            // to the cell after it is the same (dx, dy).
+            // Lead rulings L-N5 and L-N8: a water cell (water 2 or 3) of a
+            // road or pass road lies on a bridge: the maximal run of
+            // consecutive water cells holding it has at most
+            // layers.bridge_cells cells, a cell before and a cell after it
+            // in the chain, both land (water 0 or 1), and every step from
+            // the cell before the run to the cell after it is the same
+            // (dx, dy).
             std::vector<std::uint8_t> bridged(cells.size(), 0U);
             if (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) {
                 for (std::size_t i0 = 0; i0 < cells.size(); ++i0) {
-                    if (water(cells[i0]) != 2 || (i0 > 0 && water(cells[i0 - 1U]) == 2)) {
+                    if (water(cells[i0]) < 2 || (i0 > 0 && water(cells[i0 - 1U]) >= 2)) {
                         continue;
                     }
                     std::size_t i1 = i0;
-                    while (i1 + 1U < cells.size() && water(cells[i1 + 1U]) == 2) {
+                    while (i1 + 1U < cells.size() && water(cells[i1 + 1U]) >= 2) {
                         ++i1;
                     }
                     const std::int64_t run = static_cast<std::int64_t>(i1 - i0) + 1;
-                    bool ok = i0 >= 1U && i1 + 1U < cells.size() && run <= layers.lake_bridge_cells &&
+                    bool ok = i0 >= 1U && i1 + 1U < cells.size() && run <= layers.bridge_cells &&
                               water(cells[i0 - 1U]) <= 1 && water(cells[i1 + 1U]) <= 1;
                     if (ok) {
                         const std::int32_t sdx = cells[i0] % n - cells[i0 - 1U] % n;
@@ -294,7 +315,7 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
                     continue;
                 }
                 const std::int32_t c1 = u + dx, c2 = u + dy * n;
-                // L-N5: the steps onto, along and off a lake bridge keep no
+                // L-N5, L-N8: the steps onto, along and off a bridge keep no
                 // corner rule.
                 const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE && bridged[i] == 0U && bridged[i - 1U] == 0U;
                 const bool sea_step = r.kind == ROAD_KIND_SEA_ROUTE && i >= 2U && i + 1U < cells.size();
@@ -306,7 +327,9 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
         }
         // W8
         if ((r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) && (r.trace == 1 || r.trace == 2)) {
-            if (!keeps_regions(cells, role_all(*e, *built, "region"), layers.region)) {
+            const std::vector<std::int64_t> realm =
+                realm_regions(history->tables.region_control, history->tables.relations, r.builder, r.built_year);
+            if (!keeps_regions(cells, role_all(*e, *built, "region"), realm, layers.region, layers.water)) {
                 return problem("row " + tag + " strays from its regions");
             }
         } else if (r.kind == ROAD_KIND_TRAIL) {
@@ -316,7 +339,7 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
             if (t->region != s->region) {
                 path.push_back(t->region);
             }
-            if (!keeps_regions(cells, path, layers.region)) {
+            if (!keeps_regions(cells, path, {}, layers.region, layers.water)) {
                 return problem("row " + tag + " strays from its regions");
             }
         }

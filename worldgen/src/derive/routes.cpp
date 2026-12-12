@@ -165,10 +165,20 @@ public:
         v.erase(std::unique(v.begin(), v.end()), v.end());
     }
 
-    // 6: a road along the path P from town cell a to town cell b; tiers 1 to 3.
-    TraceResult road(const std::vector<std::int64_t>& path, std::int32_t a, std::int32_t b) {
+    // 6: a road along the path P from town cell a to town cell b, built by
+    // `builder` in `year`; tiers 1 to 4.
+    TraceResult road(const std::vector<std::int64_t>& path, std::int32_t a, std::int32_t b, std::int64_t builder,
+                     std::int64_t year) {
         LandRule rule;
         rule.idx.assign(region_slots_, -1);
+        // Lead ruling L-N7: the realm land of the builder and its allies in
+        // the building year joins P as allowed ground of tiers 1 to 3.
+        rule.realm.assign(region_slots_, 0U);
+        for (const std::int64_t r : derive::realm_regions(w_.region_control, w_.relations, builder, year)) {
+            if (r >= 1 && static_cast<std::size_t>(r) < region_slots_) {
+                rule.realm[static_cast<std::size_t>(r)] = 1U;
+            }
+        }
         for (std::size_t k = 0; k < path.size(); ++k) {
             if (path[k] < 1 || static_cast<std::size_t>(path[k]) >= region_slots_) {
                 fail("a road path names region " + num(path[k]) + ", which does not exist");
@@ -184,21 +194,24 @@ public:
         normalise(rule.ends);
         const derive::SharedCells shared{&shared_, derive::SHARED_ROAD, &near_};
         // Untraced roads (impl notes): two towns on different land bodies
-        // (a town on a lake island) have no path over land at any tier.
-        // Lead ruling L-N5: such a road alone may bridge narrow lake
-        // straits (LandRule::lake_bridge); with lake_bridge_cells 0, or a
-        // town on no land body, the row is tier 0 without a search. A road
-        // whose ends share a land body never bridges a lake.
+        // (a town on an island) have no path over land at any tier. Lead
+        // rulings L-N5 and L-N8: such a road alone may bridge a straight
+        // run of at most bridge_cells water cells, lake or sea, from one
+        // land body to another (LandRule::bridge, LandRule::body); with
+        // bridge_cells 0, or a town on no land body, the row is tier 0
+        // without a search. A road whose ends share a land body never
+        // bridges.
         const std::uint32_t body_a = land_body_[static_cast<std::size_t>(a)];
         const std::uint32_t body_b = land_body_[static_cast<std::size_t>(b)];
         if (body_a == 0U || body_b == 0U) {
             return TraceResult{};
         }
         if (body_a != body_b) {
-            if (t_.lake_bridge_cells <= 0) {
+            if (t_.bridge_cells <= 0) {
                 return TraceResult{};
             }
-            rule.lake_bridge = t_.lake_bridge_cells;
+            rule.bridge = t_.bridge_cells;
+            rule.body = &land_body_;
         }
         for (int tier = 1; tier <= 4; ++tier) {
             rule.tier = tier;
@@ -284,7 +297,7 @@ public:
     }
 
     [[nodiscard]] std::int32_t n() const noexcept { return w_.n; }
-    [[nodiscard]] bool lake(std::int32_t c) const noexcept { return grid_.water[static_cast<std::size_t>(c)] == 2U; }
+    [[nodiscard]] bool wet(std::int32_t c) const noexcept { return grid_.water[static_cast<std::size_t>(c)] >= 2U; }
 
 private:
     static constexpr std::uint8_t NEAR_FAR = 255U;
@@ -471,15 +484,16 @@ std::vector<db::RoadTableRow> derive_routes(const RoutesWorld& w, const RoutesTu
             close(row, "road");
             const db::SettlementRow& a = settlement(row.from_settlement);
             const db::SettlementRow& b = settlement(row.to_settlement);
-            const TraceResult r = tracer.road(path, tracer.cell(a.x, a.y), tracer.cell(b.x, b.y));
+            const TraceResult r =
+                tracer.road(path, tracer.cell(a.x, a.y), tracer.cell(b.x, b.y), row.builder, row.built_year);
             finish(row, r);
             tracer.mark(r.cells, derive::SHARED_ROAD);
             ++st.roads;
             ++st.by_tier[r.tier];
-            const std::int64_t lake_cells = static_cast<std::int64_t>(
-                std::count_if(r.cells.begin(), r.cells.end(), [&tracer](std::int32_t c) { return tracer.lake(c); }));
-            st.lake_bridge_cells += lake_cells;
-            st.roads_lake_bridged += lake_cells > 0 ? 1 : 0;
+            const std::int64_t wet_cells = static_cast<std::int64_t>(
+                std::count_if(r.cells.begin(), r.cells.end(), [&tracer](std::int32_t c) { return tracer.wet(c); }));
+            st.bridge_cells += wet_cells;
+            st.roads_bridged += wet_cells > 0 ? 1 : 0;
         } else {
             row.kind = derive::ROAD_KIND_SEA_ROUTE;
             row.builder = role_first(f, *opened, "builder");
@@ -605,6 +619,7 @@ void run_routes(StageContext& context) {
     w.settlements = context.settlements();
     w.sites = context.sites();
     w.relations = context.relations();
+    w.region_control = context.region_controls();
     w.events = context.events();
     w.event_participants = context.event_participants();
     w.event_values = context.event_values();
@@ -613,7 +628,7 @@ void run_routes(StageContext& context) {
         context.write_road(row);
     }
     context.set_meta_integer(derive::META_TRAILS_UNTRACED, stats.trails_untraced);
-    context.set_meta_integer(derive::META_LAKE_BRIDGE_CELLS, t.lake_bridge_cells);
+    context.set_meta_integer(derive::META_BRIDGE_CELLS, t.bridge_cells);
 }
 
 }  // namespace worldgen::stages

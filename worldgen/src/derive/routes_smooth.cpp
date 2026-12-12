@@ -72,7 +72,7 @@ public:
     Smoother(const CostGrid& grid, const LandRule& rule, std::span<const std::int32_t> cells,
              const SharedCells& shared, const RoutesTuning& t, std::uint64_t key, SmoothScratch& s, SmoothStats& st)
         : g_(grid), r_(rule), c_(cells), sh_(shared), t_(t), key_(key), s_(s), st_(st), n_(grid.n),
-          open_(rule.tier >= 3) {}
+          open_(rule.tier >= 3), whole_(rule.tier >= 4) {}
 
     std::vector<std::int32_t> run() {
         std::vector<std::int32_t> out(c_.begin(), c_.end());
@@ -135,14 +135,13 @@ public:
     }
 
 private:
-    [[nodiscard]] std::int32_t idx_of(std::int32_t c) const {
-        const std::size_t r = g_.region[static_cast<std::size_t>(c)];
-        return r < r_.idx.size() ? r_.idx[r] : -1;
-    }
+    [[nodiscard]] std::size_t reg(std::int32_t c) const { return g_.region[static_cast<std::size_t>(c)]; }
+    [[nodiscard]] std::int32_t idx_of(std::int32_t c) const { return r_.idx_at(reg(c)); }
+    // L-N7: tiers 1 to 3 keep to P and the realm land, tier 4 to any land.
     [[nodiscard]] bool cell_ok(std::int32_t c) const {
         const std::int32_t x = c % n_, y = c / n_;
         const bool in_box = !r_.boxed || (x >= r_.x0 && x <= r_.x1 && y >= r_.y0 && y <= r_.y1);
-        return g_.land(c) && in_box && (open_ || idx_of(c) >= 0);
+        return g_.land(c) && in_box && (whole_ || r_.region_allowed(reg(c)));
     }
     [[nodiscard]] bool sound(std::int32_t u, std::int32_t v) const {
         if (r_.special(v)) {
@@ -159,11 +158,8 @@ private:
                 return false;
             }
         }
-        if (!open_) {
-            const std::int32_t iu = idx_of(u), iv = idx_of(v);
-            if (iv != iu && iv != iu + 1) {
-                return false;
-            }
+        if (!open_ && !r_.in_order(reg(u), reg(v))) {
+            return false;
         }
         const std::int32_t ou = s_.orig[static_cast<std::size_t>(u)];
         if (ou >= 0 && s_.orig[static_cast<std::size_t>(v)] == ou + 1) {
@@ -179,7 +175,7 @@ private:
         const bool ok = r_.special(v) || (g_.walk[static_cast<std::size_t>(v)] > 0U &&
                                           step_grade(g_, u, v) <= t_.grade_max_permille);
         std::int64_t w = step_cost(g_, u, v, sh_.at(v), !ok, t_);
-        if (r_.tier == 4 && idx_of(v) < 0) {
+        if (whole_ && !r_.region_allowed(reg(v))) {
             w = checked_mul(w, t_.steep_factor);
         }
         return w;
@@ -314,9 +310,11 @@ private:
             if (s_.orig[vi] < 0 && (g_.water[vi] != 0U || g_.beach[vi] != 0U || sh_.at(v))) {
                 return false;
             }
-            if (!open_) {
+            // L-N7: a cell of realm land is free of the order; another
+            // keeps it (an end key on realm land outside P bounds nothing).
+            if (!open_ && !r_.realm_at(reg(v))) {
                 const std::int32_t iv = idx_of(v);
-                if (iv < cur || iv > end_idx) {
+                if (iv < cur || (end_idx >= 0 && iv > end_idx)) {
                     return false;
                 }
                 cur = iv;
@@ -633,11 +631,8 @@ private:
             g_.water[static_cast<std::size_t>(u + dy * n_)] != 0U) {
             return false;
         }
-        if (!open_) {
-            const std::int32_t iu = idx_of(u), iv = idx_of(v);
-            if (iv != iu && iv != iu + 1) {
-                return false;
-            }
+        if (!open_ && !r_.in_order(reg(u), reg(v))) {
+            return false;
         }
         return sound(u, v);
     }
@@ -699,6 +694,7 @@ private:
     SmoothStats& st_;
     std::int32_t n_;
     bool open_;
+    bool whole_;  // tier 4: any land (L-N7)
     std::vector<std::int64_t> W_;  // rule 3's W of the span being smoothed
     std::size_t wa_ = 0;           // its first position
 };

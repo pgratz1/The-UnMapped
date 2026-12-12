@@ -61,6 +61,7 @@ public:
         std::vector<db::SettlementRow> settlements;
         std::vector<db::RelationRow> relations;
         std::vector<db::SiteRow> sites;
+        std::vector<db::RegionControlRow> region_control;  // P6-03 L-N7
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);
