@@ -28,6 +28,7 @@
 #include "worldgen/core/checked.hpp"
 #include "worldgen/core/error.hpp"
 #include "worldgen/core/math.hpp"
+#include "worldgen/core/wide.hpp"
 #include "worldgen/derive/routes.hpp"
 #include "worldgen/history/draw.hpp"
 
@@ -36,6 +37,18 @@ namespace worldgen::derive {
 namespace {
 
 constexpr std::int64_t FP = 256;  // fixed point: 1/256 of a cell
+
+// Audit A2: the bound behind the plain products below. Control points are
+// clamped to the map, so a cell difference is below n and a piece's step
+// count S = 4 (d + 1) is at most 4 n; the Smoother refuses n above
+// N_MAX = 2^13, so S <= 2^15. Then s, S <= 2^15, S^3 <= 2^45, every Hermite
+// weight (2 s^3, 3 s^2 S, s S^2, ...) is below 2^47 and their sums below
+// 2^48; dx^2 + dy^2 < 2^27; an offset |o| <= 64 * 256 * 500 / 1000 = 8192
+// (smooth_cells and smooth_offset_permille at their bounds), so o * half
+// <= 2^14 and dy * o < 2^26. The products with the control coordinates
+// (up to 2^21) go through checked_mul.
+constexpr std::int64_t N_MAX = std::int64_t{1} << 13;
+constexpr std::int64_t S_MAX = std::int64_t{1} << 15;
 
 std::int64_t abs64(std::int64_t v) noexcept {
     return v < 0 ? -v : v;
@@ -61,6 +74,9 @@ public:
         const std::size_t m = c_.size();
         if (t_.smooth_cells <= 0 || m < 3U) {
             return out;
+        }
+        if (n_ < 1 || n_ > N_MAX) {
+            fatal("routes: smoothing on a map wider than 8192 cells");
         }
         const std::size_t cells = static_cast<std::size_t>(n_) * static_cast<std::size_t>(n_);
         s_.prepare(cells);
@@ -307,6 +323,9 @@ private:
                         floor_div(checked_mul(v[j + 2U].y - v[j].y, dj), dj + dn)};
             }
             const std::int64_t S = 4 * (std::max(abs64(p1.x - p0.x), abs64(p1.y - p0.y)) / FP + 1);
+            if (S > S_MAX) {
+                fatal("routes: smoothing piece of more than 2^15 steps");  // A2: cannot happen for n <= N_MAX
+            }
             const std::int64_t S2 = S * S, S3 = S2 * S;
             for (std::int64_t s = (j == j0 ? 0 : 1); s <= S; ++s) {
                 const std::int64_t s2 = s * s, s3 = s2 * s;
@@ -335,7 +354,7 @@ private:
     std::vector<std::size_t> keys_of(std::size_t a, std::size_t b) {
         std::vector<std::int64_t> W(b - a + 1U, 0);  // W[k]: traced cost from a to a + k
         for (std::size_t k = a + 1U; k <= b; ++k) {
-            W[k - a] = checked_add(W[k - a - 1U], weight(c_[k - 1U], c_[k]));
+            W[k - a] = path_add(W[k - a - 1U], weight(c_[k - 1U], c_[k]));
         }
         const std::size_t N = static_cast<std::size_t>(t_.smooth_cells);
         const std::size_t P = static_cast<std::size_t>(t_.smooth_pull_cells);
@@ -359,9 +378,9 @@ private:
                 }
                 std::int64_t cost = 0;
                 for (std::size_t p = 1; p < ln.size(); ++p) {
-                    cost = checked_add(cost, weight(ln[p - 1U], ln[p]));
+                    cost = path_add(cost, weight(ln[p - 1U], ln[p]));
                 }
-                if (checked_mul(cost, 1000) <= checked_mul(W[j - a] - W[i - a], 1000 + t_.smooth_pull_permille)) {
+                if (pull_ok(cost, W[j - a] - W[i - a])) {
                     pick_j = j;
                     break;
                 }
@@ -370,6 +389,19 @@ private:
             i = pick_j;
         }
         return keys;
+    }
+
+    // Audit A1: cost * 1000 <= traced * (1000 + smooth_pull_permille),
+    // compared exactly in 128 bits, so no product can overflow (tier 4
+    // applies steep_factor twice and w reaches about 2.1e14 at the bounds).
+    [[nodiscard]] bool pull_ok(std::int64_t cost, std::int64_t traced) const {
+        if (cost < 0 || traced < 0) {
+            fatal("routes: smoothing with a negative path cost");
+        }
+        const U128 lhs = mul_u64_wide(static_cast<std::uint64_t>(cost), 1000U);
+        const U128 rhs = mul_u64_wide(static_cast<std::uint64_t>(traced),
+                                      static_cast<std::uint64_t>(1000 + t_.smooth_pull_permille));
+        return lhs <= rhs;
     }
 
     void span(std::size_t a, std::size_t b, std::vector<std::int32_t>& result) {

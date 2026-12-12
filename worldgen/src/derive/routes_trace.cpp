@@ -180,6 +180,13 @@ std::int64_t step_grade(const CostGrid& grid, std::int32_t u, std::int32_t v) {
     return checked_mul(dh, 1000) / R;
 }
 
+std::int64_t path_add(std::int64_t a, std::int64_t b) {
+    if (b > 0 && a > std::numeric_limits<std::int64_t>::max() - b) {
+        fatal("routes: path cost overflow");
+    }
+    return checked_add(a, b);
+}
+
 std::int64_t step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, bool shared, bool steep,
                        const RoutesTuning& t) {
     const std::int32_t dx = v % grid.n - u % grid.n;
@@ -347,11 +354,11 @@ TraceResult search(const CostGrid& grid, std::int32_t from, std::int32_t to, con
             if (!allowed(e.second, v, code, w)) {
                 continue;
             }
-            offer(v, checked_add(e.first, w), e.second);
+            offer(v, path_add(e.first, w), e.second);
         }
         extra(e.second, [&](std::int32_t v, std::int64_t w) {
             if (s.settled[static_cast<std::size_t>(v)] == 0U) {
-                offer(v, checked_add(e.first, w), e.second);
+                offer(v, path_add(e.first, w), e.second);
             }
         });
     }
@@ -485,13 +492,13 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
                     if (rule.tier == 4 && ic < 0) {
                         w = checked_mul(w, t.steep_factor);
                     }
-                    sum = checked_add(sum, w);
+                    sum = path_add(sum, w);
                     prev = c;
                     continue;
                 }
                 std::int64_t w = 0;
                 if (j >= 2 && cell_ok(c) && enter(prev, c, w)) {
-                    offer_move(c, checked_add(sum, w));
+                    offer_move(c, path_add(sum, w));
                 }
                 break;
             }

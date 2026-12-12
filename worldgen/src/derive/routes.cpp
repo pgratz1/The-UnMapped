@@ -209,6 +209,9 @@ public:
                 std::int64_t x0 = w_.n, y0 = w_.n, x1 = -1, y1 = -1;
                 for (const std::int64_t r : path) {
                     const db::RegionRow* row = by_id(w_.regions, r);
+                    if (row == nullptr) {
+                        fail("a road path names region " + num(r) + ", which has no row");
+                    }
                     x0 = std::min(x0, row->x_min);
                     y0 = std::min(y0, row->y_min);
                     x1 = std::max(x1, row->x_max);
@@ -237,6 +240,11 @@ public:
     TraceResult trail(std::int32_t a, std::int64_t ra, std::int32_t b, std::int64_t rb) {
         LandRule rule;
         rule.tier = 1;
+        for (const std::int64_t r : {ra, rb}) {
+            if (r < 1 || static_cast<std::size_t>(r) >= region_slots_) {
+                fail("a trail end names region " + num(r) + ", which does not exist");
+            }
+        }
         rule.idx.assign(region_slots_, -1);
         rule.idx[static_cast<std::size_t>(ra)] = 0;
         if (rb != ra) {

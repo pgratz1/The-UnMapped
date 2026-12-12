@@ -163,6 +163,18 @@ Schema derive_routes_schema() {
                   }
                   return "ford_cost " + detail::int_text(a) + " is above bridge_cost " + detail::int_text(b);
               }},
+        // Audit A3: bounds the smoothing work (at most 16 straight lines of
+        // at most smooth_pull_cells cells tried per smooth_cells positions).
+        Check{"routes_smoothing",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t n = r.get_int("smooth_cells");
+                  const std::int64_t p = r.get_int("smooth_pull_cells");
+                  if (n == 0 || p <= 16 * n) {
+                      return std::nullopt;
+                  }
+                  return "smooth_pull_cells " + detail::int_text(p) + " is above 16 times smooth_cells " +
+                         detail::int_text(n);
+              }},
     };
     return Schema(std::move(fields), std::move(checks));
 }

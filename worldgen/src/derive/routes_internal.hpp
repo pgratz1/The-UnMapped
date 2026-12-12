@@ -37,6 +37,10 @@ struct SmoothScratch {
     void reset();
 };
 
+// a + b for path and piece costs (spec 11): a FatalError
+// "routes: path cost overflow" instead of the generic checked_add message.
+[[nodiscard]] std::int64_t path_add(std::int64_t a, std::int64_t b);
+
 [[nodiscard]] std::vector<std::int32_t> smooth_land(const CostGrid& grid, const LandRule& rule,
                                                     std::span<const std::int32_t> cells, const SharedCells& shared,
                                                     const RoutesTuning& t, std::uint64_t key, SmoothScratch* scratch,
