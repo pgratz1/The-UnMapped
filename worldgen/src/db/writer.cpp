@@ -1272,6 +1272,32 @@ void StageWriter::write_guild_kind(const GuildKindRow& row) {
     state_->history_keys.guild_kind = row.id;
 }
 
+// Schema 22 (P6-03 13.1).
+void StageWriter::write_road(const RoadTableRow& row) {
+    require_open(state_, "write_road");
+    require_next_id("write_road", "road", row.id, state_->history_keys.road);
+    const std::int64_t ints[10] = {row.kind,    row.width,         row.from_settlement, row.to_settlement,
+                                   row.from_site, row.to_site,     row.builder,         row.partner,
+                                   row.built_year, row.built_event};
+    const std::int64_t tail[3] = {row.ending_event, row.trace, row.cells};
+    insert_row(state_->db.get(),
+               "INSERT INTO road (id, kind, width, from_settlement, to_settlement, from_site, to_site, builder, "
+               "partner, built_year, built_event, ended_year, ending_event, trace, cells, points) VALUES (?1, ?2, "
+               "?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+               2, ints,
+               [&row, &tail](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = bind_optional(stmt, 12, row.ended_year);
+                   for (int i = 0; rc == SQLITE_OK && i < 3; ++i) {
+                       rc = stmt.bind_int64(13 + i, tail[static_cast<std::size_t>(i)]);
+                   }
+                   if (rc == SQLITE_OK) rc = stmt.bind_blob(16, row.points);
+                   return rc;
+               },
+               "road row " + format_i64(row.id));
+    state_->history_keys.road = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

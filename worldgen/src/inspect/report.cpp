@@ -3,6 +3,8 @@
 
 #include "worldgen/inspect/report.hpp"
 
+#include <algorithm>
+
 #include <cstddef>
 #include <cstdint>
 #include <new>
@@ -52,7 +54,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V3;
+        out += REPORT_HEADER_V4;
         out += '\n';
 
         out += "[meta]\n";
@@ -329,6 +331,15 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
         }
         out += chronology.section;
         out += history.value().section;
+        // P6-03 16: [routes] after the last v3 section.
+        const std::vector<std::string> stages = world.stages();
+        if (std::find(stages.begin(), stages.end(), "routes") != stages.end()) {
+            db::Result<std::string> routes = routes_section(world);
+            if (!routes.ok()) {
+                return routes.error();
+            }
+            out += routes.value();
+        }
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the report"};

@@ -20,9 +20,13 @@ inline constexpr std::string_view REPORT_HEADER_V1 = "# worldgen report v1";
 inline constexpr std::string_view REPORT_HEADER_V2 = "# worldgen report v2";
 
 // First line of format v3, without its line feed (P1-07 7): v2 with the
-// heights of [geography] in true metres. This is the format build_report
-// emits.
+// heights of [geography] in true metres. No longer emitted.
 inline constexpr std::string_view REPORT_HEADER_V3 = "# worldgen report v3";
+
+// First line of format v4, without its line feed (P6-03 16): v3 with the
+// section [routes] appended when meta.stages holds routes. This is the
+// format build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V4 = "# worldgen report v4";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
@@ -51,6 +55,15 @@ inline constexpr std::string_view REPORT_HEADER_V3 = "# worldgen report v3";
 // not lead to the ocean; geography_layers_problem) is also reported as
 // corrupt_layer, with a message naming the layer (reading chosen: an input
 // error, exit 3 in the CLI).
+//
+// v4 (P6-03 16): the header REPORT_HEADER_V4, and after the last v3 section
+// the section [routes] (routes_section) when meta.stages holds routes.
 [[nodiscard]] db::Result<std::string> build_report(const db::WorldReader& world);
+
+// P6-03 16: the section [routes] of a world whose meta.stages holds routes,
+// with its header line and a line feed after every line; the history is
+// loaded (load_history) and the table read through RoadIndex::load, whose
+// first error is returned.
+[[nodiscard]] db::Result<std::string> routes_section(const db::WorldReader& world);
 
 }  // namespace worldgen::inspect

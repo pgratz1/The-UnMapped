@@ -89,7 +89,7 @@ namespace worldgen {
 // schema 20 unchanged); 0.42.0 until P6-01 (carried follow-ups: the order
 // clause of kinds 71 and 85, schema 20 unchanged, history rows unchanged);
 // 0.43.0 until P6-02 (roads, passes and the sea, schema 21); now 0.44.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.44.0";
+inline constexpr std::string_view GENERATOR_VERSION = "0.45.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

@@ -1,0 +1,295 @@
+// P6-03 15: the reader checks of table road, W1 to W8, rows in id order and
+// checks in this order per row, the first failure returned as "road: ...".
+
+#include <algorithm>
+#include <cstddef>
+#include <cstdint>
+#include <map>
+#include <optional>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "worldgen/db/schema.hpp"
+#include "worldgen/derive/routes.hpp"
+#include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/timeline.hpp"
+
+namespace worldgen::derive {
+
+namespace {
+
+std::string num(std::int64_t v) {
+    return db::format_i64(v);
+}
+
+std::string row_tag(const db::RoadTableRow& r) {
+    return "r" + num(r.id);
+}
+
+std::int64_t role_first(const history::HistoryView::Event& e, const history::KindDef& k, std::string_view role) {
+    const history::RoleDef* r = k.find_role(role);
+    for (const db::EventParticipantRow& p : e.participants) {
+        if (r != nullptr && p.role == r->seq) {
+            return p.entity_id;
+        }
+    }
+    return 0;
+}
+
+std::vector<std::int64_t> role_all(const history::HistoryView::Event& e, const history::KindDef& k,
+                                   std::string_view role) {
+    std::vector<std::int64_t> out;
+    const history::RoleDef* r = k.find_role(role);
+    for (const db::EventParticipantRow& p : e.participants) {
+        if (r != nullptr && p.role == r->seq) {
+            out.push_back(p.entity_id);
+        }
+    }
+    return out;
+}
+
+std::int64_t value_of(const history::HistoryView::Event& e, const history::KindDef& k, std::string_view key) {
+    const std::int64_t seq = k.value_seq(key);
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                        : 0;
+}
+
+template <class Row>
+const Row* by_id(const std::vector<Row>& rows, std::int64_t id) {
+    const auto it =
+        std::lower_bound(rows.begin(), rows.end(), id, [](const Row& r, std::int64_t key) { return r.id < key; });
+    return it != rows.end() && it->id == id ? &*it : nullptr;
+}
+
+// W8: the cells' regions mapped through path, from its first to its last
+// position, never outside it and rising by 0 or 1 at each step.
+bool keeps_regions(const std::vector<std::int32_t>& cells, const std::vector<std::int64_t>& path,
+                   std::span<const std::int64_t> region) {
+    if (cells.empty() || path.empty()) {
+        return false;
+    }
+    std::int64_t prev = -1;
+    for (std::size_t k = 0; k < cells.size(); ++k) {
+        const std::int64_t r = region[static_cast<std::size_t>(cells[k])];
+        const auto it = std::find(path.begin(), path.end(), r);
+        if (it == path.end()) {
+            return false;
+        }
+        const std::int64_t at = it - path.begin();
+        if (k == 0 ? at != 0 : (at != prev && at != prev + 1)) {
+            return false;
+        }
+        prev = at;
+    }
+    return prev == static_cast<std::int64_t>(path.size()) - 1;
+}
+
+}  // namespace
+
+std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> rows, const RoadCheckLayers& layers,
+                                              const history::LoadedHistory* history) {
+    if (rows.empty()) {
+        return std::nullopt;
+    }
+    const auto problem = [](const std::string& m) { return std::optional<std::string>("road: " + m); };
+    if (history == nullptr) {
+        return problem("the table has rows but the world has no history");
+    }
+    const std::int32_t n = layers.n;
+    const std::size_t cells_n = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    if (n < 1 || layers.water.size() != cells_n || layers.region.size() != cells_n) {
+        return problem("the layers water and region do not cover the map");
+    }
+    const history::HistoryView& view = history->view;
+    const history::EventCatalogue& cat = view.catalogue();
+    const history::KindDef* built = cat.find("road_built");
+    const history::KindDef* opened = cat.find("sea_route_opened");
+    std::map<std::pair<std::string, std::int64_t>, const db::RelationRow*> relation_of;  // (kind, since_event)
+    for (const db::RelationRow& r : history->tables.relations) {
+        if (r.kind == "road" || r.kind == "sea_route") {
+            relation_of.emplace(std::make_pair(r.kind, r.since_event), &r);
+        }
+    }
+    // W6: the 142s and 147s in ascending id.
+    std::vector<std::int64_t> openings;
+    for (const history::HistoryView::Event& e : view.events()) {
+        if ((built != nullptr && e.row.kind == built->id) || (opened != nullptr && e.row.kind == opened->id)) {
+            openings.push_back(e.row.id);
+        }
+    }
+    const std::vector<db::SettlementRow>& settlements = history->tables.settlements;
+    const std::vector<db::SiteRow>& sites = history->tables.sites;
+    const std::int64_t E = history->tables.end_year;
+    const auto water = [&](std::int32_t c) { return layers.water[static_cast<std::size_t>(c)]; };
+    std::size_t next_opening = 0;
+    bool trail_seen = false;
+    for (std::size_t k = 0; k < rows.size(); ++k) {
+        const db::RoadTableRow& r = rows[k];
+        const std::string tag = row_tag(r);
+        // W1
+        const bool trace_ok = r.kind == ROAD_KIND_TRAIL     ? r.trace == 1
+                              : r.kind == ROAD_KIND_SEA_ROUTE ? (r.trace == 0 || r.trace == 1)
+                                                              : (r.trace >= 0 && r.trace <= 3);
+        if (r.id != static_cast<std::int64_t>(k) + 1 || r.kind < 1 || r.kind > 4 || r.width != road_width_of(r.kind) ||
+            !trace_ok) {
+            return problem("row " + tag + " has a bad code");
+        }
+        // W2
+        const db::Result<std::vector<std::int32_t>> decoded = decode_points(r.points, n);
+        if (!decoded.ok() || static_cast<std::int64_t>(decoded.value().size()) != r.cells ||
+            (r.cells == 0) != (r.trace == 0)) {
+            return problem("row " + tag + " has bad points");
+        }
+        const std::vector<std::int32_t>& cells = decoded.value();
+        {
+            std::vector<std::int32_t> sorted = cells;
+            std::stable_sort(sorted.begin(), sorted.end());
+            if (std::adjacent_find(sorted.begin(), sorted.end()) != sorted.end()) {
+                return problem("row " + tag + " has bad points");
+            }
+        }
+        const history::HistoryView::Event* e = r.built_event > 0 ? view.event(r.built_event) : nullptr;
+        const auto ending_fits = [&](std::string_view kind) {
+            const auto it = relation_of.find(std::make_pair(std::string(kind), r.built_event));
+            if (it == relation_of.end()) {
+                return false;
+            }
+            const db::RelationRow& rel = *it->second;
+            return rel.until == r.ended_year && (rel.until ? rel.until_event : 0) == r.ending_event;
+        };
+        // W3, W4
+        if (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) {
+            const bool fits = e != nullptr && built != nullptr && e->row.kind == built->id &&
+                              e->row.year == r.built_year && role_first(*e, *built, "from") == r.from_settlement &&
+                              role_first(*e, *built, "to") == r.to_settlement &&
+                              role_first(*e, *built, "builder") == r.builder &&
+                              role_first(*e, *built, "partner") == r.partner &&
+                              ((r.kind == ROAD_KIND_PASS_ROAD) == (value_of(*e, *built, "motive") == PASS_ROAD_MOTIVE)) &&
+                              ending_fits("road") && r.from_site == 0 && r.to_site == 0;
+            if (!fits) {
+                return problem("row " + tag + " does not fit e" + num(r.built_event));
+            }
+        } else if (r.kind == ROAD_KIND_SEA_ROUTE) {
+            bool fits = e != nullptr && opened != nullptr && e->row.kind == opened->id && e->row.year == r.built_year &&
+                        role_first(*e, *opened, "from") == r.from_settlement &&
+                        role_first(*e, *opened, "to") == r.to_settlement &&
+                        role_first(*e, *opened, "builder") == r.builder &&
+                        role_first(*e, *opened, "partner") == r.partner && ending_fits("sea_route");
+            if (fits) {
+                const std::vector<std::int64_t> s = role_all(*e, *opened, "site");
+                fits = s.size() == 2U && s[0] == r.from_site && s[1] == r.to_site;
+            }
+            if (!fits) {
+                return problem("row " + tag + " does not fit e" + num(r.built_event));
+            }
+        } else {
+            // W5
+            const db::SettlementRow* s = by_id(settlements, r.from_settlement);
+            const db::SettlementRow* t = by_id(settlements, r.to_settlement);
+            bool fits = r.built_event == 0 && r.builder == 0 && r.partner == 0 && r.from_site == 0 && r.to_site == 0 &&
+                        s != nullptr && t != nullptr && r.from_settlement < r.to_settlement;
+            if (fits) {
+                std::optional<std::int64_t> end;
+                std::int64_t ending = 0;
+                if (s->ruined_year && (!t->ruined_year || *s->ruined_year <= *t->ruined_year)) {
+                    end = s->ruined_year;
+                    ending = s->ruin_event;
+                } else if (t->ruined_year) {
+                    end = t->ruined_year;
+                    ending = t->ruin_event;
+                }
+                const std::int64_t us = s->ruined_year ? *s->ruined_year : E + 1;
+                const std::int64_t ut = t->ruined_year ? *t->ruined_year : E + 1;
+                fits = r.built_year == std::max(s->founded_year, t->founded_year) && r.built_year < std::min(us, ut) &&
+                       r.ended_year == end && r.ending_event == ending;
+            }
+            if (!fits) {
+                return problem("trail " + tag + " does not fit its settlements");
+            }
+        }
+        // W6
+        if (r.kind == ROAD_KIND_TRAIL) {
+            trail_seen = true;
+        } else if (trail_seen || next_opening >= openings.size() || openings[next_opening] != r.built_event) {
+            return problem("rows out of order at " + tag);
+        } else {
+            ++next_opening;
+        }
+        if (r.kind == ROAD_KIND_TRAIL && next_opening < openings.size()) {
+            return problem("rows out of order at " + tag);
+        }
+        // W7
+        if (!cells.empty()) {
+            const auto ground = [&](std::int32_t c) {
+                return problem("row " + tag + " leaves its ground at cell " + num(c % n) + "," + num(c / n));
+            };
+            std::int32_t first = -1, last = -1;
+            if (r.kind == ROAD_KIND_SEA_ROUTE) {
+                const db::SiteRow* a = by_id(sites, r.from_site);
+                const db::SiteRow* b = by_id(sites, r.to_site);
+                if (a != nullptr && b != nullptr) {
+                    first = static_cast<std::int32_t>(a->y * n + a->x);
+                    last = static_cast<std::int32_t>(b->y * n + b->x);
+                }
+            } else {
+                const db::SettlementRow* a = by_id(settlements, r.from_settlement);
+                const db::SettlementRow* b = by_id(settlements, r.to_settlement);
+                if (a != nullptr && b != nullptr) {
+                    first = static_cast<std::int32_t>(a->y * n + a->x);
+                    last = static_cast<std::int32_t>(b->y * n + b->x);
+                }
+            }
+            if (cells.front() != first) {
+                return ground(cells.front());
+            }
+            if (cells.back() != last) {
+                return ground(cells.back());
+            }
+            for (std::size_t i = 0; i < cells.size(); ++i) {
+                const std::int32_t c = cells[i];
+                const bool end_cell = i == 0 || i + 1U == cells.size();
+                if (r.kind == ROAD_KIND_SEA_ROUTE ? (!end_cell && water(c) != 3) : water(c) > 1) {
+                    return ground(c);
+                }
+                if (i == 0) {
+                    continue;
+                }
+                const std::int32_t u = cells[i - 1];
+                const std::int32_t dx = c % n - u % n, dy = c / n - u / n;
+                if (dx == 0 || dy == 0) {
+                    continue;
+                }
+                const std::int32_t c1 = u + dx, c2 = u + dy * n;
+                const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE;
+                const bool sea_step = !land_step && i >= 2U && i + 1U < cells.size();
+                if ((land_step && water(c1) != 0 && water(c2) != 0) ||
+                    (sea_step && water(c1) != 3 && water(c2) != 3)) {
+                    return ground(c);
+                }
+            }
+        }
+        // W8
+        if ((r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) && (r.trace == 1 || r.trace == 2)) {
+            if (!keeps_regions(cells, role_all(*e, *built, "region"), layers.region)) {
+                return problem("row " + tag + " strays from its regions");
+            }
+        } else if (r.kind == ROAD_KIND_TRAIL) {
+            const db::SettlementRow* s = by_id(settlements, r.from_settlement);
+            const db::SettlementRow* t = by_id(settlements, r.to_settlement);
+            std::vector<std::int64_t> path{s->region};
+            if (t->region != s->region) {
+                path.push_back(t->region);
+            }
+            if (!keeps_regions(cells, path, layers.region)) {
+                return problem("row " + tag + " strays from its regions");
+            }
+        }
+    }
+    if (next_opening < openings.size()) {
+        return problem("rows out of order at r" + num(static_cast<std::int64_t>(rows.size()) + 1));
+    }
+    return std::nullopt;
+}
+
+}  // namespace worldgen::derive

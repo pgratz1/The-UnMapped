@@ -260,5 +260,7 @@ private:
 [[nodiscard]] Result<std::vector<ArtifactHoldingRow>> read_artifact_holding_rows(const WorldReader& world);
 // Schema 18 (FA-03 12.1): table guild_kind, in primary-key order.
 [[nodiscard]] Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world);
+// Schema 22 (P6-03 13.1): table road, ascending id.
+[[nodiscard]] Result<std::vector<RoadTableRow>> read_road_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

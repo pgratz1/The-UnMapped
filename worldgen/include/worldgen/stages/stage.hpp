@@ -161,6 +161,18 @@ public:
     void write_artifact(const db::ArtifactRow& row);
     void write_artifact_holding(const db::ArtifactHoldingRow& row);
     void write_guild_kind(const db::GuildKindRow& row);  // schema 18 (FA-03)
+    void write_road(const db::RoadTableRow& row);        // schema 22 (P6-03)
+
+    // P6-03 3: the rows of tables event, event_participant, event_value,
+    // settlement, relation and site written by earlier stages of this run
+    // (the history stage), in key order, exactly as written. Rows this stage
+    // has written itself are not returned.
+    [[nodiscard]] std::span<const db::EventRow> events() const noexcept;
+    [[nodiscard]] std::span<const db::EventParticipantRow> event_participants() const noexcept;
+    [[nodiscard]] std::span<const db::EventValueRow> event_values() const noexcept;
+    [[nodiscard]] std::span<const db::SettlementRow> settlements() const noexcept;
+    [[nodiscard]] std::span<const db::RelationRow> relations() const noexcept;
+    [[nodiscard]] std::span<const db::SiteRow> sites() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -183,8 +195,8 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 8> STAGE_NAMES = {
-    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history",
+inline constexpr std::array<std::string_view, 9> STAGE_NAMES = {
+    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

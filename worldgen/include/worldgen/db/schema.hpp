@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 21;  // P6-02 13.1: site kind 10, relation kinds road and sea_route, no DDL change
+inline constexpr std::int64_t SCHEMA_VERSION = 22;  // P6-03 13.1: table road (P6-02 at 21: site kind 10, relation kinds road and sea_route)
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -318,6 +318,17 @@ inline constexpr std::string_view DDL_GUILD_KIND =
     "NULL, side INTEGER NOT NULL, hidden INTEGER NOT NULL, min_kind INTEGER NOT NULL, work TEXT NOT NULL) STRICT";
 inline constexpr std::string_view GUILD_KIND_TABLE = "guild_kind";
 
+// DDL of table road (P6-03 13.1, schema version 22), executed after
+// guild_kind: the derived road network (roads, pass roads, trails and sea
+// routes as cell chains), written by the stage routes in id order.
+inline constexpr std::string_view DDL_ROAD =
+    "CREATE TABLE road (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, width INTEGER NOT NULL, from_settlement "
+    "INTEGER NOT NULL, to_settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, to_site INTEGER NOT NULL, builder "
+    "INTEGER NOT NULL, partner INTEGER NOT NULL, built_year INTEGER NOT NULL, built_event INTEGER NOT NULL, "
+    "ended_year INTEGER, ending_event INTEGER NOT NULL, trace INTEGER NOT NULL, cells INTEGER NOT NULL, points BLOB "
+    "NOT NULL) STRICT";
+inline constexpr std::string_view ROAD_TABLE = "road";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -325,8 +336,8 @@ inline constexpr std::string_view GUILD_KIND_TABLE = "guild_kind";
 // beast, monster_kind, beast_population, monster, site; schema 10: then
 // race_relation, settlement_race; schema 12: then figure, book; schema 14:
 // then faction; schema 15: then artifact_kind, artifact, artifact_holding;
-// schema 18: then guild_kind).
-inline constexpr std::array<std::string_view, 41> DDL_STATEMENTS = {
+// schema 18: then guild_kind; schema 22: then road).
+inline constexpr std::array<std::string_view, 42> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -340,7 +351,7 @@ inline constexpr std::array<std::string_view, 41> DDL_STATEMENTS = {
     DDL_MONSTER,        DDL_SITE,            DDL_RACE_RELATION,
     DDL_SETTLEMENT_RACE, DDL_FIGURE,         DDL_BOOK,
     DDL_FACTION,        DDL_ARTIFACT_KIND,   DDL_ARTIFACT,
-    DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND};
+    DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND, DDL_ROAD};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

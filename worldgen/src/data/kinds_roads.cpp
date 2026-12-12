@@ -119,3 +119,47 @@ Schema history_roads_schema() {
 }
 
 }  // namespace worldgen::data
+
+namespace worldgen::data {
+
+// P6-03 11: definition derive.routes, every field required, in the table's
+// order, with the check routes_costs.
+Schema derive_routes_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields{
+        i("grade_ref_permille", 10, 1000),
+        i("grade_cap_permille", 100, 5000),
+        i("grade_max_permille", 10, 2000),
+        i("shore_permille", 0, 10000),
+        i("ford_cost", 0, 1000000),
+        i("bridge_cost", 0, 1000000),
+        i("wander_cells", 2, 64),
+        i("wander_permille", 0, 1000),
+        i("shared_permille", 100, 1000),
+        i("steep_factor", 1, 100),
+        i("cut_radius", 0, 32),
+        i("end_radius", 0, 8),
+        i("tier3_margin", 0, 1024),
+        i("sea_shore_permille", 0, 10000),
+        i("trail_max_cells", 1, 4096),
+        i("trails_max", 0, 8),
+        i("trail_margin", 0, 1024),
+        i("max_settled", 1024, 67108864),
+    };
+    std::vector<Check> checks{
+        Check{"routes_costs",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("ford_cost");
+                  const std::int64_t b = r.get_int("bridge_cost");
+                  if (a <= b) {
+                      return std::nullopt;
+                  }
+                  return "ford_cost " + detail::int_text(a) + " is above bridge_cost " + detail::int_text(b);
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+}  // namespace worldgen::data

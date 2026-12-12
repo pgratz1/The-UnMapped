@@ -1,0 +1,22 @@
+# The road network (spec P6-03 11). Generator 0.45.0. The interim values of
+# the spec; calibration (P6-03 22.3) may move them. Every field is read by the
+# derivation stage `routes` only and changes nothing but the table `road`.
+[derive.routes]
+grade_ref_permille = 100
+grade_cap_permille = 2000
+grade_max_permille = 280
+shore_permille = 1500
+ford_cost = 4000
+bridge_cost = 12000
+wander_cells = 8
+wander_permille = 300
+shared_permille = 650
+steep_factor = 8
+cut_radius = 6
+end_radius = 2
+tier3_margin = 64
+sea_shore_permille = 500
+trail_max_cells = 160
+trails_max = 3
+trail_margin = 32
+max_settled = 4194304

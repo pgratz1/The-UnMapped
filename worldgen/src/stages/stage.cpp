@@ -13,6 +13,7 @@
 #include "worldgen/stages/hydrology.hpp"
 #include "worldgen/stages/regions.hpp"
 #include "worldgen/stages/resources.hpp"
+#include "worldgen/stages/routes.hpp"
 
 namespace worldgen::stages {
 
@@ -189,10 +190,20 @@ void StageContext::write_phase(const db::PhaseRow& row) {
 
 void StageContext::write_event(const db::EventRow& row) {
     state_->stage.write_event(row);
+    state_->written_rows.events.push_back(row);
+}
+
+std::span<const db::EventRow> StageContext::events() const noexcept {
+    return state_->pipeline.rows().events;
 }
 
 void StageContext::write_event_participant(const db::EventParticipantRow& row) {
     state_->stage.write_event_participant(row);
+    state_->written_rows.event_participants.push_back(row);
+}
+
+std::span<const db::EventParticipantRow> StageContext::event_participants() const noexcept {
+    return state_->pipeline.rows().event_participants;
 }
 
 void StageContext::write_event_cause(const db::EventCauseRow& row) {
@@ -201,6 +212,11 @@ void StageContext::write_event_cause(const db::EventCauseRow& row) {
 
 void StageContext::write_event_value(const db::EventValueRow& row) {
     state_->stage.write_event_value(row);
+    state_->written_rows.event_values.push_back(row);
+}
+
+std::span<const db::EventValueRow> StageContext::event_values() const noexcept {
+    return state_->pipeline.rows().event_values;
 }
 
 void StageContext::write_civilization(const db::CivilizationRow& row) {
@@ -209,6 +225,11 @@ void StageContext::write_civilization(const db::CivilizationRow& row) {
 
 void StageContext::write_settlement(const db::SettlementRow& row) {
     state_->stage.write_settlement(row);
+    state_->written_rows.settlements.push_back(row);
+}
+
+std::span<const db::SettlementRow> StageContext::settlements() const noexcept {
+    return state_->pipeline.rows().settlements;
 }
 
 void StageContext::write_settlement_census(const db::SettlementCensusRow& row) {
@@ -221,6 +242,11 @@ void StageContext::write_region_control(const db::RegionControlRow& row) {
 
 void StageContext::write_relation(const db::RelationRow& row) {
     state_->stage.write_relation(row);
+    state_->written_rows.relations.push_back(row);
+}
+
+std::span<const db::RelationRow> StageContext::relations() const noexcept {
+    return state_->pipeline.rows().relations;
 }
 
 void StageContext::write_region_name(const db::RegionNameRow& row) {
@@ -245,6 +271,11 @@ void StageContext::write_monster(const db::MonsterRow& row) {
 
 void StageContext::write_site(const db::SiteRow& row) {
     state_->stage.write_site(row);
+    state_->written_rows.sites.push_back(row);
+}
+
+std::span<const db::SiteRow> StageContext::sites() const noexcept {
+    return state_->pipeline.rows().sites;
 }
 
 void StageContext::write_race_relation(const db::RaceRelationRow& row) {
@@ -281,6 +312,10 @@ void StageContext::write_artifact_holding(const db::ArtifactHoldingRow& row) {
 
 void StageContext::write_guild_kind(const db::GuildKindRow& row) {
     state_->stage.write_guild_kind(row);
+}
+
+void StageContext::write_road(const db::RoadTableRow& row) {
+    state_->stage.write_road(row);
 }
 
 // --- Pipeline ------------------------------------------------------------------------
@@ -333,6 +368,12 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(cultures, more.cultures);
     move_all(gods, more.gods);
     move_all(ages, more.ages);
+    move_all(events, more.events);
+    move_all(event_participants, more.event_participants);
+    move_all(event_values, more.event_values);
+    move_all(settlements, more.settlements);
+    move_all(relations, more.relations);
+    move_all(sites, more.sites);
 }
 
 }  // namespace detail
@@ -342,7 +383,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 8> STAGES = {
+    static constexpr std::array<StageInfo, 9> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -351,6 +392,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{REGIONS_STAGE, &run_regions},        // P1-06
         StageInfo{CHRONOLOGY_STAGE, &run_chronology},  // P3-03
         StageInfo{HISTORY_STAGE, &run_history},        // P3-04
+        StageInfo{ROUTES_STAGE, &run_routes},          // P6-03
     };
     return STAGES;
 }
