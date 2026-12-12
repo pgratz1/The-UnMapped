@@ -177,7 +177,10 @@ public:
     [[nodiscard]] godot::CheckBox* mark_guild_houses() const noexcept { return mark_guild_houses_; }  // FA-03 13.4
     [[nodiscard]] godot::CheckBox* mark_order_seats() const noexcept { return mark_order_seats_; }  // FA-04 14.4
     [[nodiscard]] godot::CheckBox* mark_harbours() const noexcept { return mark_harbours_; }  // P6-02 14.4
-    [[nodiscard]] godot::CheckBox* mark_roads() const noexcept { return mark_roads_; }        // P6-02 14.4
+    [[nodiscard]] godot::CheckBox* mark_roads() const noexcept { return mark_roads_; }        // P6-03 18
+    [[nodiscard]] godot::CheckBox* mark_trails() const noexcept { return mark_trails_; }      // P6-03 18
+    [[nodiscard]] godot::CheckBox* mark_sea_routes() const noexcept { return mark_sea_routes_; }
+    [[nodiscard]] godot::CheckBox* mark_old_roads() const noexcept { return mark_old_roads_; }
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -249,6 +252,7 @@ private:
     void on_markers_toggled(bool on);
     void on_marker_option_toggled(bool on, const godot::String& name);
     void push_markers();
+    void push_routes();  // P6-03 18: the model's route overlay to the map view
     void update_marker_controls();
     void show_hover_text();
     void apply_view_options();
@@ -362,7 +366,10 @@ private:
     godot::CheckBox* mark_guild_houses_ = nullptr;  // FA-03 13.4: guild houses (with Sites on)
     godot::CheckBox* mark_order_seats_ = nullptr;   // FA-04 14.4: order seats (with Sites on)
     godot::CheckBox* mark_harbours_ = nullptr;      // P6-02 14.4: harbours (with Sites on)
-    godot::CheckBox* mark_roads_ = nullptr;         // P6-02 14.4: road and sea-route links
+    godot::CheckBox* mark_roads_ = nullptr;         // P6-03 18: the drawn roads and pass roads
+    godot::CheckBox* mark_trails_ = nullptr;        // P6-03 18
+    godot::CheckBox* mark_sea_routes_ = nullptr;    // P6-03 18
+    godot::CheckBox* mark_old_roads_ = nullptr;     // P6-03 18
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -472,6 +479,9 @@ private:
     bool check_expect_ended_tower_ = false;        // FA-05: check M24 must find an ended tower
     bool check_expect_roads_ = false;            // P6-02 14.4
     bool check_expect_landfall_ = false;
+    bool check_expect_trail_ = false;       // P6-03 18
+    bool check_expect_sea_route_ = false;
+    bool check_expect_old_road_ = false;
     bool check_expect_pass_improved_ = false;
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;

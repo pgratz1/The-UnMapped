@@ -138,6 +138,16 @@ void HistoryState::reset() {
     markers_current_ = {};
     markers_scratch_ = {};
     last_marker_step_nsec_ = 0;
+    roads_.reset();
+    route_water_.clear();
+    routes_error_code_.clear();
+    routes_error_message_.clear();
+    route_n_ = 0;
+    route_scratch_.clear();
+    route_cells_.clear();
+    route_rgb_.clear();
+    routes_in_force_.clear();
+    routes_old_.clear();
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -239,6 +249,41 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         markers_current_ = {};
         markers_error_code_ = "corrupt_layer";
         markers_error_message_ = e.what();
+    }
+    // P6-03 18: the routes, through worldgen's one reader of the road table;
+    // a failure leaves the history and the markers as they are.
+    try {
+        auto index = worldgen::inspect::RoadIndex::load(reader, &*history_);
+        if (!index.ok()) {
+            routes_error_code_ = worldgen::db::error_code_name(index.error().code);
+            routes_error_message_ = index.error().message;
+        } else if (!index.value().rows().empty()) {
+            auto water = worldgen::inspect::read_layer_values(reader, "water");
+            if (!water.ok()) {
+                routes_error_code_ = worldgen::db::error_code_name(water.error().code);
+                routes_error_message_ = water.error().message;
+            } else {
+                route_water_.reserve(water.value().size());
+                for (const std::int64_t w : water.value()) {
+                    route_water_.push_back(static_cast<std::uint8_t>(w));
+                }
+                route_n_ = static_cast<std::uint32_t>(reader.map_size());
+                roads_.emplace(std::move(index).value());
+            }
+        }
+        update_routes();
+    } catch (const std::bad_alloc&) {
+        roads_.reset();
+        route_cells_.clear();
+        route_rgb_.clear();
+        routes_error_code_ = "out_of_memory";
+        routes_error_message_ = "out of memory while reading the routes";
+    } catch (const std::exception& e) {
+        roads_.reset();
+        route_cells_.clear();
+        route_rgb_.clear();
+        routes_error_code_ = "corrupt_layer";
+        routes_error_message_ = e.what();
     }
 }
 
@@ -509,38 +554,73 @@ std::string HistoryState::roads_text(std::int64_t settlement) const {
 
 namespace {
 
-// Whether cell (x, y) lies within one cell of the segment a-b (squared
-// distance from the cell to the segment at most 2, so the diagonal
-// neighbours of a drawn pixel count).
-bool near_segment(std::int64_t x, std::int64_t y, const std::array<std::int64_t, 2>& a,
-                  const std::array<std::int64_t, 2>& b) {
-    const double dx = static_cast<double>(b[0] - a[0]);
-    const double dy = static_cast<double>(b[1] - a[1]);
-    const double px = static_cast<double>(x - a[0]);
-    const double py = static_cast<double>(y - a[1]);
-    const double len2 = dx * dx + dy * dy;
-    double t = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
-    t = std::clamp(t, 0.0, 1.0);
-    const double ex = px - t * dx;
-    const double ey = py - t * dy;
-    return ex * ex + ey * ey <= 2.0;
+// A colour no route is drawn in (17.3): the overlay is what draw_routes
+// paints over it.
+constexpr std::array<std::uint8_t, 3> ROUTE_SENTINEL{1, 2, 3};
+constexpr bool is_sentinel(worldgen::inspect::Rgb c) {
+    return c.r == ROUTE_SENTINEL[0] && c.g == ROUTE_SENTINEL[1] && c.b == ROUTE_SENTINEL[2];
+}
+static_assert(!is_sentinel(worldgen::inspect::ROUTE_ROAD_CORE) && !is_sentinel(worldgen::inspect::ROUTE_ROAD_EDGE) &&
+              !is_sentinel(worldgen::inspect::ROUTE_TRAIL) && !is_sentinel(worldgen::inspect::ROUTE_SEA) &&
+              !is_sentinel(worldgen::inspect::ROUTE_OLD_ROAD));
+
+bool contains_sorted(const std::vector<std::int64_t>& ids, std::int64_t id) {
+    return std::binary_search(ids.begin(), ids.end(), id);
 }
 
-const char* road_motive_word(int motive) {
-    switch (motive) {
-        case 1: return "trade";
-        case 2: return "opening";
-        case 3: return "realm";
-        case 4: return "pass";
-        default: return "road";
-    }
+// The position of cell in a row's cells, -1 when absent.
+std::int64_t position_of(const worldgen::inspect::RoadRow& row, std::int32_t cell) {
+    const auto it = std::find(row.cells.begin(), row.cells.end(), cell);
+    return it == row.cells.end() ? -1 : static_cast<std::int64_t>(it - row.cells.begin());
 }
 
 }  // namespace
 
-std::string HistoryState::road_links_text(std::int64_t x, std::int64_t y) const {
+bool HistoryState::routes_drawn() const noexcept {
+    return markers_available() && markers_enabled_ && roads_.has_value() && !roads_->rows().empty() &&
+           route_n_ > 0 && route_water_.size() == std::size_t{route_n_} * route_n_;
+}
+
+void HistoryState::draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!routes_drawn()) {
+        return;
+    }
+    worldgen::inspect::draw_routes(rgb, width, height, 1U, *roads_, route_water_, year_, marker_options_);
+}
+
+bool HistoryState::update_routes() {
+    std::vector<std::uint32_t> cells;
+    std::vector<std::uint8_t> colours;
+    routes_in_force_.clear();
+    routes_old_.clear();
+    if (routes_drawn()) {
+        routes_in_force_ = roads_->in_force(year_);
+        routes_old_ = roads_->old_roads(year_);
+        const std::size_t count = std::size_t{route_n_} * route_n_;
+        route_scratch_.resize(count * 3U);
+        for (std::size_t i = 0; i < count; ++i) {
+            route_scratch_[i * 3U] = ROUTE_SENTINEL[0];
+            route_scratch_[i * 3U + 1U] = ROUTE_SENTINEL[1];
+            route_scratch_[i * 3U + 2U] = ROUTE_SENTINEL[2];
+        }
+        draw_routes(route_scratch_, route_n_, route_n_);
+        for (std::size_t i = 0; i < count; ++i) {
+            const std::uint8_t* p = route_scratch_.data() + i * 3U;
+            if (p[0] != ROUTE_SENTINEL[0] || p[1] != ROUTE_SENTINEL[1] || p[2] != ROUTE_SENTINEL[2]) {
+                cells.push_back(static_cast<std::uint32_t>(i));
+                colours.insert(colours.end(), p, p + 3);
+            }
+        }
+    }
+    const bool changed = cells != route_cells_ || colours != route_rgb_;
+    route_cells_ = std::move(cells);
+    route_rgb_ = std::move(colours);
+    return changed;
+}
+
+std::string HistoryState::route_text(std::int64_t x, std::int64_t y) const {
     using worldgen::history::EntityType;
-    if (!loaded() || markers_current_.roads.empty()) {
+    if (!routes_drawn() || x < 0 || y < 0 || x >= std::int64_t{route_n_} || y >= std::int64_t{route_n_}) {
         return {};
     }
     const auto& view = history_->view;
@@ -548,43 +628,87 @@ std::string HistoryState::road_links_text(std::int64_t x, std::int64_t y) const 
         const std::string* name = id != 0 ? view.name(type, id) : nullptr;
         return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
     };
-    std::vector<worldgen::history::RoadLink> links;  // read only when a link is near
-    std::string text;
-    for (const worldgen::inspect::RoadLinkMarker& m : markers_current_.roads) {
-        bool near = false;
-        for (std::size_t i = 0; i + 1 < m.cells.size() && !near; ++i) {
-            near = near_segment(x, y, m.cells[i], m.cells[i + 1]);
+    const auto town = [&name_of](std::int64_t s) { return name_of(EntityType::settlement, s, "settlement"); };
+    const auto realm = [&name_of](std::int64_t c) { return name_of(EntityType::civilization, c, "civilization"); };
+    const auto more = [](std::size_t n) {
+        return n > 1 ? " (and " + std::to_string(n - 1) + " more)" : std::string();
+    };
+    const auto n = static_cast<std::int64_t>(route_n_);
+    const auto cell = static_cast<std::int32_t>(y * n + x);
+    const worldgen::inspect::MarkerOptions& o = marker_options_;
+    // 1. A road: the in-force rows of kinds 1 and 2 with a cell at or
+    // 8-next to (x, y) (a core or a casing cell).
+    if (o.roads) {
+        std::vector<std::int64_t> near;
+        for (std::int64_t dy = -1; dy <= 1; ++dy) {
+            for (std::int64_t dx = -1; dx <= 1; ++dx) {
+                const std::int64_t nx = x + dx;
+                const std::int64_t ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
+                    continue;
+                }
+                for (const std::int64_t id : roads_->at_cell(static_cast<std::int32_t>(ny * n + nx))) {
+                    const worldgen::inspect::RoadRow* r = roads_->row(id);
+                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id)) {
+                        near.push_back(id);
+                    }
+                }
+            }
         }
-        if (!near) {
-            continue;
+        std::sort(near.begin(), near.end());
+        near.erase(std::unique(near.begin(), near.end()), near.end());
+        if (!near.empty()) {
+            const worldgen::inspect::RoadRow& r = *roads_->row(near.front());
+            return "road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
+                   realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
+                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") + more(near.size());
         }
-        if (links.empty()) {
-            links = history_->timeline.roads_at(year_);
-        }
-        const auto it = std::find_if(links.begin(), links.end(),
-                                     [&m](const worldgen::history::RoadLink& l) { return l.opened == m.opened; });
-        if (it == links.end()) {
-            continue;
-        }
-        const auto* opened = view.event(it->opened);
-        const std::string since = opened != nullptr ? ", since " + std::to_string(opened->row.year) : std::string();
-        std::string line;
-        if (it->way == 2) {
-            line = "sea route from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
-                   name_of(EntityType::settlement, it->to, "settlement") + " by " +
-                   name_of(EntityType::site, it->from_site, "site") + " and " +
-                   name_of(EntityType::site, it->to_site, "site") + since;
-        } else {
-            line = "road from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
-                   name_of(EntityType::settlement, it->to, "settlement") + " (" + road_motive_word(it->motive) +
-                   "), built by " + name_of(EntityType::civilization, it->builder, "civilization") +
-                   (it->partner != 0 ? " with " + name_of(EntityType::civilization, it->partner, "civilization")
-                                     : std::string()) +
-                   since;
-        }
-        text += (text.empty() ? "" : "; ") + line;
     }
-    return text;
+    const std::vector<std::int64_t> here = roads_->at_cell(cell);
+    // 2. A trail dot (even positions), 3. a sea-route dash (p mod 6 < 4).
+    for (const int kind : {3, 4}) {
+        if ((kind == 3 && !o.trails) || (kind == 4 && !o.sea_routes)) {
+            continue;
+        }
+        std::vector<const worldgen::inspect::RoadRow*> drawn;
+        for (const std::int64_t id : here) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || r->kind != kind || !contains_sorted(routes_in_force_, id)) {
+                continue;
+            }
+            const std::int64_t p = position_of(*r, cell);
+            if (p >= 0 && (kind == 3 ? p % 2 == 0 : p % 6 < 4)) {
+                drawn.push_back(r);
+            }
+        }
+        if (drawn.empty()) {
+            continue;
+        }
+        const worldgen::inspect::RoadRow& r = *drawn.front();
+        if (kind == 3) {
+            return "trail between " + town(r.from_settlement) + " and " + town(r.to_settlement) + ", since " +
+                   std::to_string(r.built_year) + more(drawn.size());
+        }
+        return "sea route from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", opened by " +
+               realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
+               std::to_string(r.built_year) + more(drawn.size());
+    }
+    // 4. An old road.
+    if (o.old_roads) {
+        std::vector<const worldgen::inspect::RoadRow*> old;
+        for (const std::int64_t id : here) {
+            if (contains_sorted(routes_old_, id)) {
+                old.push_back(roads_->row(id));
+            }
+        }
+        if (!old.empty() && old.front() != nullptr) {
+            const worldgen::inspect::RoadRow& r = *old.front();
+            return "old road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
+                   realm(r.builder) + " in " + std::to_string(r.built_year) + ", abandoned in " +
+                   std::to_string(r.ended_year.value_or(0)) + more(old.size());
+        }
+    }
+    return {};
 }
 
 std::string HistoryState::artifact_name(std::int64_t id) const {
@@ -625,7 +749,7 @@ namespace {
 // year itself is no difference, P4-04 8.1).
 bool same_markers(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
     return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
-           a.artifacts == b.artifacts && a.roads == b.roads;  // P6-02 14.4: the links
+           a.artifacts == b.artifacts;
 }
 
 }  // namespace
@@ -641,7 +765,6 @@ bool HistoryState::update_markers() {
         markers_scratch_.places.clear();
         markers_scratch_.passes.clear();
         markers_scratch_.artifacts.clear();
-        markers_scratch_.roads.clear();
     }
     const bool changed = !same_markers(markers_scratch_, markers_current_);
     if (changed) {

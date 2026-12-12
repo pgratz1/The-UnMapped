@@ -133,6 +133,13 @@ struct ViewerCheckOptions {
     bool expect_roads = false;
     bool expect_landfall = false;
     bool expect_pass_improved = false;
+    // P6-03 18: --expect-trail: R3 must find a trail that ends (a year both
+    // towns stand and the year one falls); --expect-sea-route: R4 a sea
+    // route; --expect-old-road: R5 an abandoned road. --expect-roads now
+    // asks R0 for a drawn road in force at the present.
+    bool expect_trail = false;
+    bool expect_sea_route = false;
+    bool expect_old_road = false;
     bool wired = false;
 };
 
