@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-sea-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -146,6 +146,12 @@ run_generate() {
         # together with an exile (it exists only in a world with no other
         # order) and a wild seat (172 has one but no human or orc order).
         fa-orders-exile-1024) "$cli" generate --out "$2" --data "$data_dir" --seed 138 --map-size 1024 ;;
+        # P6-02 20 (the twentieth case): a default world whose history holds a
+        # landfall (146), an improved pass (143), a road with a cut (142 with
+        # cuts above 0), a sea route (147), a road abandoned (148), a battle
+        # with landing 1 and a battle with gate 1 to 4. Seed 63, the lowest of
+        # the 3 seeds of 0 to 299 that hold all seven (63, 68, 150).
+        p6-sea-1024)             "$cli" generate --out "$2" --data "$data_dir" --seed 63 --map-size 1024 ;;
         *) echo "world-hashes: internal error: unknown case $1" >&2; return 1 ;;
     esac
 }

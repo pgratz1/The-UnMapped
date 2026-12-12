@@ -30,7 +30,7 @@ import sqlite3
 import sys
 import tempfile
 
-SCHEMA = "20"
+SCHEMA = "21"
 RETIRED = {4, 12, 19}
 BACKGROUND = {135, 138}
 CIV, SETTLEMENT, MONSTER, SITE, FACTION, ARTIFACT = 3, 4, 8, 9, 7, 10
@@ -79,6 +79,10 @@ DERIVED = [
     ("order_god_across_realms", "FA-04", (5, 40), False, 141, "order chapter in another realm"),
     ("order_disbanded", "FA-04", (2, 40), False, None, "order disbanded"),
     ("order_relic", "FA-04", (2, 30), False, None, "order's relic left its realm"),
+    ("landfall", "P6-02", None, False, 146, "landfall (a people reaches a new landmass)"),
+    ("pass_improved_capped", "P6-02", None, False, None, "improved pass of a capped pass row (143 with capped 1)"),
+    ("harbour_lost", "P6-02", None, False, None, "harbour lost (site kind 10 ended 4 or 5)"),
+    ("cut", "P6-02", None, False, None, "road with a cut (142 with cuts above 0)"),
 ]
 DERIVED_BY_KEY = {d[0]: d for d in DERIVED}
 TARGETS = (("fewest items in a world", ">=", 5), ("worlds with fewer than 8 items (%)", "<=", 5.0),
@@ -258,6 +262,13 @@ def derived(w):
                 if not any(h[1] == 1 and h[2] == CIV and h[3] == o[2] for h in open_h):
                     relic = True
     out["order_relic"] = relic
+    out["landfall"] = has("landfall")
+    out["pass_improved_capped"] = has("pass_improved", lambda e: w.val(e, "capped") == 1)
+    out["cut"] = has("road_built", lambda e: (w.val(e, "cuts") or 0) > 0)
+    try:
+        out["harbour_lost"] = w.c.execute("SELECT count(*) FROM site WHERE kind = 10 AND ending IN (4, 5)").fetchone()[0] > 0
+    except sqlite3.OperationalError:  # the self-test fixture has a reduced site table
+        out["harbour_lost"] = False
     return out
 
 

@@ -427,14 +427,17 @@ render_world("geography-only world" "${_geo_world}" "${_geo_dir}" _geo)
 # Since 0.38.0 (FA-03a) the real world holds the library (seed 61 until 0.37.0),
 # but for FA-04 (0.39.0 and 0.40.0: seed 402, 2f); again since FA-04a (0.41.0).
 # --- 2d. Vassal and sea world ---------------------------------------------------
-# P6-02 (0.44.0): seed 128, the smallest of the scan of seeds 0 to 199 at 512
+# P6-02 validation (0.44.0 after the engineer rounds): seed 272, the only one of the scan of seeds
+# 0 to 499 at 512 with all four of the following and a landfall whose harbour is open in the landfall's year
+# (R1 needs that; spec 7.3 allows a landfall citing a harbour closed long before: seed 110). Seed 128, picked
+# before the rounds, lost its faith_changed. It was the smallest of the scan at the first 0.44.0 head
 # with a vassal bond at the present (V0, V1), a faith_changed (G1), a
 # landfall (R1) and a harbour open at the present (M25; its markers-<E>.png
 # is rendered here). The depths checks (M13 to M15) and the order's chapter
 # (O4) moved to the real world (2). Until 0.42.0 the depths and vassal world
 # was seed 20 (85 at 0.41.0, 368 at 0.39.0; the depths world seed 90 and the
 # vassal world seed 59 at 0.38.0).
-set(_depths_seed 128)
+set(_depths_seed 272)
 set(_depths_dir "${WORK_DIR}/depths")
 file(MAKE_DIRECTORY "${_depths_dir}")
 set(_depths_world "${_depths_dir}/world.db")
