@@ -28,3 +28,34 @@ Eight worlds at 1024: seeds 42, 13, 7, 57, 63, 148, 101 (generated; only the rep
 - Roads bend round hills and lakes and follow valleys (`critic-s42-good.png`, seed 148 long road: a reasoned arc, detour p90 4393 but visible only as a gentle curve).
 - Fords and bridges show where a traveller expects, over rivers.
 - Roads are distinct from rivers at every crop; trails, roads and old roads form three clear weights.
+
+## Second look (2026-12-13, head 91bc06dc)
+
+Eight worlds at 1024 (seeds 13, 7, 148, 57, 27, 23, 37, 233), territory composite with `--markers --faded`, 32 crops of 128 by 128 cells at 4x. Work files are in `~/.cache/the-unmapped/out/p6-03/critic2/` (`q<seed>.png` are the four-crop sheets). The sea route of seed 13 was not found in two crops of the island, so F7 is not re-judged.
+
+| Finding | Status | Evidence |
+| --- | --- | --- |
+| F1 ruler runs and 45-degree stairs | Improved. Live roads on open ground are smooth and wander (`critic2-13-junction.png`); old roads are smoothed too. Right-angle jogs remain in mountain ground (see N1). | `critic2-13-junction.png` |
+| F2 parallel duplicates | Improved for live roads (merged; seed 148 (480,640), (700,400) show one road). Doubled old roads remain (N2). | `critic2-23-doubled-old.png`, `critic2-37-doubled-old.png` |
+| F3 faint on whole map | Still there, less so: cream core with brown casing shows on yellow and orange at 1x in seeds 13, 27, 23; old roads and trails vanish at 1x. | whole maps `r<seed>.png` |
+| F4 pass and junction kinks | Improved: junctions are clean in seeds 148, 13 and 233. Kinks remain only in the N1 mountain cases. | `critic2-13-junction.png` |
+| F5 old roads like trails or borders | Fixed: a grey cased line, clearly heavier than a trail and unlike a border. | `critic2-57-bridge.png` |
+| F6 bridge unclear | Fixed: the lake crossing in seed 57 (720,550) is cased over the water and reads as a causeway. | `critic2-57-bridge.png` |
+| F7 sea routes | Not re-judged (not found). | n/a |
+
+(F8, trails: unchanged, light and dotted, no clutter.)
+
+### New findings, most visible first
+
+- **N1. Square corners and a hook loop on roads in rough ground.** Seed 27 window (330,340): a road in the orange mountain region zigzags with 90-degree corners and a small closed hook beside a town (`critic2-27-knot.png`). Seed 7 (760,300) and seed 23 (850,440) show the same square jogs on mountain roads (`critic2-7-mountain-steps.png`). The smoothing is not applied (or is undone) where the route follows steep ground. Seen in 3 of 8 worlds.
+- **N2. Old roads are doubled or braided.** Seed 23 (380,380): two grey old roads 3 to 5 cells apart for about 60 cells round a lake (`critic2-23-doubled-old.png`). Seed 37 (580,180): two near-parallel grey lines (`critic2-37-doubled-old.png`). Seed 57 (700,350): a web of six or more old roads crossing and running side by side (`critic2-57-oldweb.png`). The live-road merge was not applied to old roads or to old against live. 4 of 8 worlds.
+- **N3. Roads hug region borders for long stretches.** Seed 37 (140,320) runs about 80 cells along a border (`critic2-37-border-hug.png`); seeds 27 (380,170) and 13 (330,240) do the same for 30 to 50 cells. The cream and black lines read as one double line. 3 of 8 worlds.
+- **N4. Road beside a river for 100 cells** (seed 23 (720,250)): distinct by colour, but tight; minor.
+
+Good: seed 233 and seed 148 are clean; bridges and fords read as crossings; roads avoid water and bend round lakes.
+
+### Verdict
+
+Good enough to merge, with N1 to N4 as known flaws. First fixes, most visible first: (1) the merge of old roads, and of old on live, so doubled and braided greys go (N2); (2) smoothing of square corners and hooks on mountain routes (N1); (3) a one-cell offset or a penalty for running along a region border (N3).
+
+Crops copied: `docs/reviews/images/p6-03/critic2-57-bridge.png`, `critic2-57-oldweb.png`, `critic2-27-knot.png`, `critic2-23-doubled-old.png`, `critic2-37-doubled-old.png`, `critic2-7-mountain-steps.png`, `critic2-13-junction.png`, `critic2-37-border-hug.png`.
