@@ -61,8 +61,9 @@ GPU figures on the shared laptop GPU are noisy (proposals, "V3D-13 frame cost in
 | --- | --- | --- |
 | M1 own median, 2048 | 6.4 ms | **≤ 5.4 ms** |
 | M1 own p99, 2048 | 11.1 ms | **≤ 9.6 ms** |
+| M1 as counted | with the tour's frames | without the frames in the 1 s after a tour step (r2); part 0 first restates the "now" column on that count from the trace of 2026-12-12 (`20261212-110305.trace`) |
 | M4 GPU | 12.8 ms | ≤ 9.0 ms |
-| M5 after each tour step | bursts | own p95 ≤ 11.1 ms; no frame over 33.3 ms other than the step's own frame |
+| M5 after each tour step | 10 to 29 frames over 16.7 ms | reported, no gate; aim at most 5 frames over 16.7 ms if lever 3's cheap change is built |
 | V3D-10 V1 to V4 at `vr`, 2048 | | still met |
 
 The caps of parts 1 to 4 sum to 1.5 ms (11). The p99 headroom won (1.5 ms) equals that sum; the median headroom (1.0 ms) is less, so after the stage M1 is at most 6.9 / 11.1 ms: the median up to 0.5 ms above today's, p99 at today's.
@@ -71,7 +72,7 @@ The caps of parts 1 to 4 sum to 1.5 ms (11). The p99 headroom won (1.5 ms) equal
 
 1. **The bank pose**: r18 B is decided and built (V3D-12 r21: wide fast streams lie in a carved bed; Paul, 2026-12-12), and the 12.8 ms was measured on that build. Find what the pose costs now (the white sheet grew from about 197,000 to 244,000 vertices at 2048 with r21; overdraw of sheet, ribbon and bank stones looking down the stream) and cut it without changing r21's look.
 2. **Steep shader near the camera**: patch the projection into Terrain3D's function body instead of looping around its four calls (V3D-13 20.4 cost note: the loop alone is about 0.1 to 0.15 ms); aim +0.2 ms.
-3. **Tour jump**: prefill the near cells, cover and placed rock at the destination before the cut (stream ahead, keeping the current view drawn), then cut; cap attaches per frame for 3 s after a cut as during walking; prewarm any pipeline first seen at the destination. If bursts remain, a 0.25 s fade to black around the cut (Q-V3D-14-4; a brief view fade is the usual VR teleport practice and is the one head-locked overlay this stage allows).
+3. **Tour jump** (low priority; Paul, 2026-12-12): a teleport is rare outside testing, and a short stutter of a couple of frames is acceptable and better than a black pause. No fade to black. The bursts are measured (M5) and kept out of M1's targets (frames in the 1 s after a tour step are not counted). Today's bursts run 10 to 29 late frames over about 0.5 s: only if a cheap change (capping attaches per frame after a cut as during walking) brings that to a few frames is it built in this stage; prefilling the destination is not.
 4. Quality `vr` settings of V3D-10 8.2 (shadow distance 400 → 300 m, `--lod-scale` 500 → 450), only if 1 to 3 do not reach the target, each shown to Paul.
 
 Result of part 0: a revision note with M1 to M5 before and after, and which levers were built.
@@ -349,7 +350,6 @@ Rain and snow are world objects seen by both eyes at their true depth; the emitt
 | `--precip` | `on`, `off` | on |
 | `--lightning` | `on`, `off` | on |
 | `--stars`, `--clouds` | `on`, `off` | on |
-| `--jump-fade` | `on`, `off` (4.4 item 3, if built) | per Q-V3D-14-4 |
 
 Environment: `UNMAPPED_ATMOSPHERE=off` = `--look-v3d13 all`. Refusals follow V3D-07's pattern (`--<option> <v>: <allowed values>`, exit 1); `--look-v3d13 <v>: all, or a comma list of sky, time, moods, wind, weather`. Every option is accepted with `--vr` (V3D-11 6.1) and with `--perf` (the paths' camera is fixed, the atmosphere is not).
 
@@ -477,20 +477,20 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 | W97 | which uniforms of V3D-12's water shader carry the sky and sun |
 | W98 | the left Touch controller's X and trigger arrive as `ax_button` and `trigger` in Godot's default action map under SteamVR |
 
-## 16. Open questions for Paul (interim reading = the recommendation)
+## 16. Questions for Paul: decided 2026-12-12
 
-| Id | Question | Recommendation |
+| Id | Question | Decision |
 | --- | --- | --- |
-| Q-V3D-14-1 | The sun's path: a fixed northern day (latitude 52°, a spring day, sunrise 05:37, noon sun 42.5°), no seasons. Enough for now? | Yes; seasons and a calendar come with the game's clock |
-| Q-V3D-14-2 | Start at `afternoon` (today's light), or at another preset? | `afternoon`, so every earlier picture still compares |
-| Q-V3D-14-3 | Sway only within 30 m of you (its own radius, much smaller than the near tier's 1.5 km), fading over the last 9 m; `--wind-radius` to tune | Yes, 30 m |
-| Q-V3D-14-4 | If prefilling cannot stop the stutter after a tour jump, may the view fade to black for 0.25 s around the jump? | Yes, with `--jump-fade off` |
-| Q-V3D-14-5 | The stage ends with own p99 at the 11.1 ms budget at 2048 if every part uses its cap. Roads, props and buildings come later and need room too. Win back more in part 0 (p99 ≤ 9.0 ms), or accept the caps as ceilings and review at each gate? | Review at each gate: a part that uses more than half its cap is shown to Paul with its cost |
-| Q-V3D-14-6 | The fairy stand-in: a pale warm haze with a glow toward the sun and a little more colour, read from faerie-held land and settlements; motes and sparkles later, with a real enchantment layer | Yes |
-| Q-V3D-14-7 | Lightning in storms: at most one soft flash every 45 to 120 s, no thunder; or none in VR | On, soft, as specified; `--lightning off` |
-| Q-V3D-14-8 | Weather at start: `auto` (from the world's rainfall and temperature where you start) or always clear unless asked | `auto` |
-| Q-V3D-14-9 | Night: moonlit and walkable (mean picture brightness about a quarter of day), or truly dark until torches exist | Moonlit and walkable |
-| Q-V3D-14-10 | Controls: left X steps the time of day, left trigger steps the weather (the right trigger kept for casting later) | Yes |
+| Q-V3D-14-1 | The sun's path: a fixed northern day (latitude 52°, a spring day, sunrise 05:37, noon sun 42.5°), no seasons. Enough for now? | As recommended: Yes; seasons and a calendar come with the game's clock |
+| Q-V3D-14-2 | Start at `afternoon` (today's light), or at another preset? | As recommended: `afternoon`, so every earlier picture still compares |
+| Q-V3D-14-3 | Sway only within 30 m of you (its own radius, much smaller than the near tier's 1.5 km), fading over the last 9 m; `--wind-radius` to tune | As recommended: Yes, 30 m |
+| Q-V3D-14-4 | If prefilling cannot stop the stutter after a tour jump, may the view fade to black for 0.25 s around the jump? | **No fade.** A transient stutter of a couple of frames on a jump is fine; teleports are rare outside testing (4.4 lever 3) |
+| Q-V3D-14-5 | The stage ends with own p99 at the 11.1 ms budget at 2048 if every part uses its cap. Roads, props and buildings come later and need room too. Win back more in part 0 (p99 ≤ 9.0 ms), or accept the caps as ceilings and review at each gate? | As recommended: Review at each gate: a part that uses more than half its cap is shown to Paul with its cost |
+| Q-V3D-14-6 | The fairy stand-in: a pale warm haze with a glow toward the sun and a little more colour, read from faerie-held land and settlements; motes and sparkles later, with a real enchantment layer | As recommended: Yes |
+| Q-V3D-14-7 | Lightning in storms: at most one soft flash every 45 to 120 s, no thunder; or none in VR | As recommended: On, soft, as specified; `--lightning off` |
+| Q-V3D-14-8 | Weather at start: `auto` (from the world's rainfall and temperature where you start) or always clear unless asked | As recommended: `auto` |
+| Q-V3D-14-9 | Night: moonlit and walkable (mean picture brightness about a quarter of day), or truly dark until torches exist | As recommended: Moonlit and walkable |
+| Q-V3D-14-10 | Controls: left X steps the time of day, left trigger steps the weather (the right trigger kept for casting later) | As recommended: Yes |
 
 ## 17. Open items
 
@@ -501,3 +501,4 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 ## Revision notes
 
 - r1 (2026-12-12): first draft for Paul.
+- r2 (2026-12-12): Paul's decisions on Q-V3D-14-1 to 10 (all as recommended, except Q4: no fade to black on a tour jump; the bursts are reported, not gated, and kept out of M1); the bank pose restated after V3D-12 r21.
