@@ -7,6 +7,7 @@
 
 #include <algorithm>
 #include <filesystem>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -41,11 +42,17 @@ inline wr::RoutesTuning to_tuning(const p603_f::Tuning& t) {
     r.trails_max = t.at("trails_max");
     r.trail_margin = t.at("trail_margin");
     r.max_settled = t.at("max_settled");
-    r.lake_bridge_cells = t.at("lake_bridge_cells");
+    r.bridge_cells = t.at("bridge_cells");
     r.smooth_cells = t.at("smooth_cells");
     r.smooth_pull_cells = t.at("smooth_pull_cells");
     r.smooth_pull_permille = t.at("smooth_pull_permille");
     r.smooth_offset_permille = t.at("smooth_offset_permille");
+    r.smooth_trail_permille = t.at("smooth_trail_permille");
+    r.smooth_cost_permille = t.at("smooth_cost_permille");
+    r.near_cells = t.at("near_cells");
+    r.shared_wander_permille = t.at("shared_wander_permille");
+    r.shared_walk = t.at("shared_walk");
+    r.shared_ground = t.at("shared_ground");
     return r;
 }
 
@@ -58,9 +65,11 @@ inline p603_f::Tuning engine_default_tuning() {
             {"shared_permille", r.shared_permille}, {"steep_factor", r.steep_factor}, {"cut_radius", r.cut_radius},
             {"end_radius", r.end_radius}, {"tier3_margin", r.tier3_margin}, {"sea_shore_permille", r.sea_shore_permille},
             {"trail_max_cells", r.trail_max_cells}, {"trails_max", r.trails_max}, {"trail_margin", r.trail_margin},
-            {"max_settled", r.max_settled}, {"lake_bridge_cells", r.lake_bridge_cells}, {"smooth_cells", r.smooth_cells},
+            {"max_settled", r.max_settled}, {"bridge_cells", r.bridge_cells}, {"smooth_cells", r.smooth_cells},
             {"smooth_pull_cells", r.smooth_pull_cells}, {"smooth_pull_permille", r.smooth_pull_permille},
-            {"smooth_offset_permille", r.smooth_offset_permille}};
+            {"smooth_offset_permille", r.smooth_offset_permille}, {"smooth_trail_permille", r.smooth_trail_permille},
+            {"smooth_cost_permille", r.smooth_cost_permille}, {"near_cells", r.near_cells},
+            {"shared_wander_permille", r.shared_wander_permille}, {"shared_walk", r.shared_walk}, {"shared_ground", r.shared_ground}};
 }
 
 inline p603_f::Tuning routes_tuning(const wd::ContentSet& content) {
@@ -70,6 +79,9 @@ inline p603_f::Tuning routes_tuning(const wd::ContentSet& content) {
         for (const wd::Definition& def : k.definitions) {
             if (def.id != "routes") continue;
             for (const p603_f::Field& f : p603_f::fields()) {
+                if (const wd::Value* v = def.record.find(f.name); v != nullptr) t[f.name] = v->as_int();
+            }
+            for (const p603_f::Field& f : p603_f::optional_fields()) {
                 if (const wd::Value* v = def.record.find(f.name); v != nullptr) t[f.name] = v->as_int();
             }
         }
@@ -107,9 +119,19 @@ inline wr::CostGrid cost_grid(const p603_f::Grid& g) {
 inline I64 engine_step_cost(const p603_f::Grid& g, std::int32_t u, std::int32_t v, bool shared, bool steep) {
     return wr::step_cost(cost_grid(g), u, v, shared, steep, to_tuning(g.t));
 }
-// LandRule: idx[region] = position in P (-1 elsewhere), the box, works and end cells ascending.
-inline wr::LandRule land_rule(const p603_f::LandRule& r) {
+// The port's land bodies as the library wants them (kept alive per grid).
+inline const std::vector<std::uint32_t>& bodies_u32(const p603_f::Grid& g) {
+    static std::map<const p603_f::Grid*, std::vector<std::uint32_t>> cache;
+    std::vector<std::uint32_t>& v = cache[&g];
+    const auto& b = g.bodies();
+    v.assign(b.begin(), b.end());
+    return v;
+}
+// LandRule: idx[region] = position in P (-1 elsewhere), the box, works and end cells ascending, the bridge with the
+// bodies, the realm land by region id and the ground mask (the port's 0/1 vector; SHARED_ROAD is bit 1).
+inline wr::LandRule land_rule(const p603_f::LandRule& r, const p603_f::Grid* g = nullptr, bool trail = false) {
     wr::LandRule out;
+    out.trail = trail;
     out.tier = static_cast<int>(r.tier);
     I64 top = -1;
     for (const I64 x : r.P) top = std::max(top, x);
@@ -124,7 +146,13 @@ inline wr::LandRule land_rule(const p603_f::LandRule& r) {
         out.x1 = static_cast<std::int32_t>((*r.box)[2]);
         out.y1 = static_cast<std::int32_t>((*r.box)[3]);
     }
-    out.lake_bridge = r.bridge;
+    out.bridge = r.bridge;
+    if (g != nullptr && r.bridge > 0) out.body = &bodies_u32(*g);
+    if (!r.realm.empty()) {
+        out.realm.assign(static_cast<std::size_t>(*r.realm.rbegin() + 1), 0);
+        for (const I64 x : r.realm) out.realm[static_cast<std::size_t>(x)] = 1;
+    }
+    out.ground = r.ground;
     return out;
 }
 // The port's shared vector holds 0 or 1 per cell; every bit counts.
@@ -138,11 +166,16 @@ inline p603_f::Trace from_trace(const wr::TraceResult& r) {
 }
 inline p603_f::Trace engine_trace_land(const p603_f::Grid& g, const p603_f::LandRule& rule, std::int32_t from, std::int32_t to,
                                        const std::vector<std::uint8_t>& shared) {
-    return from_trace(wr::trace_land(cost_grid(g), land_rule(rule), from, to, shared_cells(shared), to_tuning(g.t)));
+    return from_trace(wr::trace_land(cost_grid(g), land_rule(rule, &g), from, to, shared_cells(shared), to_tuning(g.t)));
 }
+// `near` the port's near field (roads; capped by the library at near_cells + 1, which reads the same for <= R), `trail`
+// the trail flag of look round two.
 inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid& g, const p603_f::LandRule& rule, const std::vector<std::int32_t>& cells,
-                                               const std::vector<std::uint8_t>& shared) {
-    return wr::smooth_land(cost_grid(g), land_rule(rule), cells, shared_cells(shared), to_tuning(g.t), g.key);
+                                               const std::vector<std::uint8_t>& shared, const std::vector<std::uint8_t>* near,
+                                               bool trail) {
+    wr::SharedCells sc = shared_cells(shared);
+    sc.near = trail ? nullptr : near;
+    return wr::smooth_land(cost_grid(g), land_rule(rule, &g, trail), cells, sc, to_tuning(g.t), g.key);
 }
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid& g, std::int32_t from, std::int32_t to, const std::vector<std::uint8_t>& shared) {
     return from_trace(wr::trace_sea(cost_grid(g), from, to, shared_cells(shared), to_tuning(g.t)));
@@ -167,6 +200,36 @@ inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inpu
     std::vector<p603_f::Candidate> out;
     for (const wr::TrailPair& p : wr::trail_candidates(in, to_tuning(w.grid.t))) out.push_back({p.o, p.s, p.t});
     return out;
+}
+
+// --- L-N7: realm land -----------------------------------------------------------------------------------------------
+inline std::vector<I64> engine_realm_rows(const p603_f::Inputs& w, I64 builder, I64 year) {
+    std::vector<worldgen::db::RegionControlRow> control;
+    for (const auto& c : w.control) {
+        worldgen::db::RegionControlRow x;
+        x.region = c.region;
+        x.from_year = c.from;
+        x.to_year = c.to;
+        x.civ = c.civ;
+        control.push_back(x);
+    }
+    std::vector<worldgen::db::RelationRow> rels;
+    for (const auto& r : w.rels) {
+        worldgen::db::RelationRow x;
+        x.a_type = 3;
+        x.a_id = r.a;
+        x.b_type = 3;
+        x.b_id = r.b;
+        x.kind = r.kind;
+        x.since = r.since;
+        x.until = r.until;
+        rels.push_back(x);
+    }
+    return wr::realm_regions(control, rels, builder, year);
+}
+inline std::vector<I64> engine_realm(const std::string& path, I64 builder, I64 year) {
+    const p603_f::Inputs w = p603_f::load_world(path, p603_f::interim());
+    return engine_realm_rows(w, builder, year);
 }
 
 // --- RoadIndex (14) ------------------------------------------------------------------------------------------------

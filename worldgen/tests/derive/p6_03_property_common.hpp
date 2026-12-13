@@ -83,12 +83,15 @@ inline void check_world(const std::string& name, const std::string& path, const 
     // L-N2, L-N5: the meta keys the stage writes (the port's untraced count, the tuning's bridge limit)
     CHECK(w.meta.count("routes.trails_untraced") == 1U);
     CHECK((w.meta.count("routes.trails_untraced") != 0U && w.meta.at("routes.trails_untraced") == d(net.untraced)));
-    CHECK((w.meta.count("routes.lake_bridge_cells") != 0U && w.meta.at("routes.lake_bridge_cells") == d(t.at("lake_bridge_cells"))));
+    CHECK((w.meta.count("routes.bridge_cells") != 0U && w.meta.at("routes.bridge_cells") == d(t.at("bridge_cells"))));
+    CHECK((w.meta.count("routes.shared_ground") != 0U && w.meta.at("routes.shared_ground") == d(t.at("shared_ground"))));
+    CHECK(w.meta.count("routes.lake_bridge_cells") == 0U);
     // L-N6 per row: the search replayed on the stored rows before each row; fixed cells (fords, bridges, works, shared
     // ground) unmoved and in order; the port's and the library's smoothing give the stored chain
-    const RowSmoothing sm = smoothing_per_row(w, rows, [&](const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& mask) {
-        return p603api::engine_smooth(w.grid, rule, c, mask);
-    });
+    const RowSmoothing sm = smoothing_per_row(
+        w, rows, [&](const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& mask, const std::vector<U8>* near, bool trail) {
+            return p603api::engine_smooth(w.grid, rule, c, mask, near, trail);
+        });
     CHECK_MESSAGE(sm.problems.empty(), name << ": " << (sm.problems.empty() ? "" : sm.problems.front()) << " (" << sm.problems.size() << ")");
     if (t.at("smooth_cells") == 0) CHECK(sm.changed == 0);
     // 10

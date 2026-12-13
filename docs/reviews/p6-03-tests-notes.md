@@ -101,3 +101,67 @@ Spec `docs/specs/p6-03-road-network.md` r1. Written from the spec alone, without
 3. Re-run `p6_03_routes_reference.py golden --check` on the new tuning if calibration moved it (re-record from the
    reference only), and `check-world` on shipped 10 to 29 at 1024 and 0 to 9 at 512.
 4. Make the older literals and goldens above 0.45.0.
+
+## Round three (implementation at 3f045060: look rounds two to four, L-N7 to L-N9, audit fixes)
+
+Branch `p6/03-tests` merged `p6/03-road-network` at 3f045060 (merge dd38debc, no conflicts). The rules were written
+from the impl notes' sections "Look round two" to "Look round four" and the lead rulings there (the spec r1 is behind
+them); no implementation source was read for a rule (only the public headers and the data kind's field list).
+
+**Reference** (`p6_03_routes_reference.py`): `bridge_cells` (0 to 160) replaces `lake_bridge_cells`; the smoothing
+fields `smooth_trail_permille`, `smooth_cost_permille`, `near_cells`; the optional switches `shared_wander_permille`,
+`shared_walk`, `shared_ground` (absent = 1000, 0, 0, the earlier rule); the data check `routes_smoothing`; J1 to J3;
+the smoothing of look round two (rules 1 and 4 to 8, the near field of roads, trail offsets scaled); L-N7 realm land
+(builder and allies in the 142's year, `region_control`, never a vassal row; tier 4's steep factor outside P and the
+realm land); L-N8 long bridges over lake or sea (water 2 or 3, landing on another land body, never on a trail); L-N9
+ground (earlier road rows' cells; W8 accepts a foreign land cell on an earlier kind 1 or 2 row when
+`routes.shared_ground` is 1); the drawing of look round two (seven colours, cased lines, cased broken old roads, sea
+route ends run to the harbour glyph). Grid syntax gains `control` and `alliance|vassal` lines. `p3_data_reference.py`
+fills the three optional fields for the kind `derive`.
+
+**Reference against the implementation:** `check-world --tuning shipped --cli` on seeds 0 to 9, 23, 27 and 148 at
+1024 and seed 3 at 2048 (built CLI at 3f045060 plus the merge): every `road` row cell for cell, the meta keys
+`routes.bridge_cells`, `routes.shared_ground`, `routes.trails_untraced` and the report's `[routes]` lines: 0
+differences in all 14 worlds. Also 0 differences on geo-phrase-512.
+
+**Goldens re-recorded from the references only:** `p6-03-routes.txt` (grid `smooth`, canvas and world cases moved);
+`p3-01-data.txt` (the three data roots; the CLI's `content_hash` of game/data agrees); `p4-04-markers.txt` (overlays
+with the new drawing; `t2-markers table road`); `p3-07-report.txt`, `p4-01-timeline.txt`, `p4-05-browser.txt` (only
+the fixtures' `table road` lines, from round two's road DDL in `p3_report_reference.py` that had not been recorded).
+The generator version is still 0.45.0, so no version-stamp golden moved.
+
+**C++ tests:** the port (`p6_03_checks.hpp`, `p6_03_api*.hpp`) follows the reference; new or changed cases: optional
+fields' ranges and absence, `routes_smoothing` (161 against 10 refused, 160 accepted, any value with smoothing off),
+the old name refused, shipped switches and `bridge_cells` 156, `RoutesTuning{}` equal to the shipped file including
+the switches, meta keys `routes.bridge_cells` and `routes.shared_ground` (bad values refused by `RoadIndex::load`);
+W8 amended on a world (a trail on foreign ground that is an earlier road passes with the key 1, strays with 0 or
+absent; port and reader agree); `realm_regions` against the port on every road row and on hand rows (alliance either
+end, its years, region years, vassal not counted); unit cases on the hand grids: sea bridge, a strait of nine bridged
+at `bridge_cells` 9 and refused by a reader limit of 8, `water_bridges` at the 156 limit, no trail over water,
+realm land (builder, ally, vassal, alliance years, region years) changing tier 3 into tier 1, joining (a later road
+rides the earlier road's cells across a foreign region at tier 1 with `shared_ground` 1 and only by the box with 0;
+library `trace_land` with the same ground equals the port), J1 (`shared_wander_permille` scales only shared cells);
+the per-row smoothing check passes the near field and the trail flag to the port and the library. The C++ markers
+overlay (`markers_support.hpp`) now draws `draw_routes` under the glyphs, as the golden does. The engineer's
+`p6_03_engineer_test.cpp` step cost: 6500 at `RoutesTuning{}` (J1), 7475 at `shared_wander_permille` 1000. The
+CLI routes test reads `ROUTE_ROAD_CORE` from the port and knows the new meta keys.
+
+**Readings (round three):**
+- R3-1: rule 8 (loop removal) can cut a fixed bridge neighbour or shared cell out with a loop, so the per-row check
+  requires only the ends and the bridge water cells to remain in order (seen on shipped seeds 5 and 9 at 512).
+- R3-2: W8-path (an event region swapped on a world) usually finds no row now, since interior path regions are
+  realm land; the case reports a MESSAGE then, and W8 is covered by the L-N9 case on the world and by the grids.
+
+**Defects found in the implementation:** none.
+
+**Rule text insufficient:** none (the smoothing rules of look round two are long but complete; the reference matches
+on 14 worlds without reading the C++).
+
+**Not covered:** J2 (`shared_walk`) on its own (only through the world comparisons); tier 4's steep factor with
+realm land on a hand grid; L-N9's smoothing `side_ok` refusal on its own; seed 3 at 2048 is in the comparison but
+not in a test.
+
+**Entries still failing on `linux-gcc-release`, only for the hashes validation records** (the shipped data's content
+hash moved with the engineer's `routes.toml`): `worldgen-tests-other` (`db_determinism_test.cpp` golden world hashes,
+`stages_pipeline_test.cpp` no-data hashes) and `worldgen-cli-tests-other` (`cli_golden_test.cpp` and
+`cli_p1_generate_test.cpp` against `p0-worlds.txt`).

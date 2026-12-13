@@ -91,7 +91,7 @@ TEST_CASE("P6-03 5: the search's tie-break settles on the smaller predecessor") 
     // smaller predecessor cell index is kept, and the cell at the turn decides: (1,0) = 1 < (1,1) = 6.
     Inputs w = grid_inputs(grid_def("ties"));
     const std::vector<U8> shared(sz(w.N * w.N), 0);
-    LandRule rule{1, {1}, {}, {}, std::nullopt};
+    LandRule rule{1, {1}, {}, {}, std::nullopt, 0, {}, nullptr};
     const Trace a = trace_land(w.grid, rule, 0, 1 * w.N + 2, shared);
     CHECK(a.tier == 1);
     CHECK(a.cost == 12000);
@@ -145,7 +145,7 @@ TEST_CASE("P6-03 6: the tiers: strict, relaxed with the steep factor, the box, n
         } else if (std::string(name) == "split") {
             CHECK(r.trace == 3);   // the regions alone do not connect the towns: the box does
         } else {
-            // two land bodies and no bridge (lake_bridge_cells 0, or a strait of 9 cells against 8): untraced
+            // two land bodies and no bridge (bridge_cells 0, or a strait of 9 cells against 8): untraced
             CHECK(r.trace == 0);
             CHECK(r.cells == 0);
             CHECK(hex(r.points) == "00");
@@ -179,7 +179,7 @@ TEST_CASE("P6-03 impl notes \"Untraced roads\" 1: land bodies under the corner r
     }
 }
 
-TEST_CASE("P6-03 L-N5: lake strait bridges only between two land bodies, at most lake_bridge_cells") {
+TEST_CASE("P6-03 L-N5, L-N8: lake strait bridges only between two land bodies, at most bridge_cells") {
     {
         Inputs w = grid_inputs(grid_def("lakesplit"));
         const Network net = network(w);
@@ -189,7 +189,7 @@ TEST_CASE("P6-03 L-N5: lake strait bridges only between two land bodies, at most
         I64 lake = 0;
         for (const I32 c : cs) lake += w.grid.water[sz(c)] == LAKE ? 1 : 0;
         CHECK(lake == 2);
-        CHECK(lake_bridges(w.grid, cs, 8).size() == 2U);
+        CHECK(water_bridges(w.grid, cs, 8).size() == 2U);
         CHECK(road_table_problem(w, net.rows).empty());
         CHECK(invariants(w, net.rows).empty());
         // the reader's limit is the world's (meta), not the data: a limit of 1 refuses the second lake cell
@@ -214,13 +214,13 @@ TEST_CASE("P6-03 L-N5: lake strait bridges only between two land bodies, at most
         cs.push_back(static_cast<I32>(8 * N + 7));
         cs.push_back(static_cast<I32>(9 * N + 8));   // diagonal on the lake
         for (I64 x = 9; x <= 13; ++x) cs.push_back(static_cast<I32>(9 * N + x));
-        CHECK(lake_bridges(w.grid, cs, 8).empty());
+        CHECK(water_bridges(w.grid, cs, 8).empty());
         std::vector<I32> straight;
         for (I64 x = 2; x <= 13; ++x) straight.push_back(static_cast<I32>(8 * N + x));
-        CHECK(lake_bridges(w.grid, straight, 8).size() == 2U);
-        CHECK(lake_bridges(w.grid, straight, 1).empty());   // a run longer than the limit
+        CHECK(water_bridges(w.grid, straight, 8).size() == 2U);
+        CHECK(water_bridges(w.grid, straight, 1).empty());   // a run longer than the limit
         const std::vector<I32> ends_on_lake(straight.begin(), straight.begin() + 7);   // the chain ends on the lake
-        CHECK(lake_bridges(w.grid, ends_on_lake, 8).empty());
+        CHECK(water_bridges(w.grid, ends_on_lake, 8).empty());
     }
     {
         Inputs w = grid_inputs(grid_def("lakesame"));   // one body: the road bends round, never over the inlet
@@ -241,6 +241,181 @@ TEST_CASE("P6-03 L-N5: lake strait bridges only between two land bodies, at most
     }
 }
 
+TEST_CASE("P6-03 L-N8: long bridges over the sea too, up to bridge_cells, only between two land bodies, never on a trail") {
+    {
+        // the lakesplit strait as sea: the road bridges it at the strict tier, the two sea cells are a W7 bridge
+        GridDef gd = grid_def("lakesplit");
+        for (std::string& l : gd.maps["water"]) std::replace(l.begin(), l.end(), 'o', '~');
+        Inputs w = grid_inputs(gd);
+        const Network net = network(w);
+        REQUIRE(net.rows.size() == 1U);
+        const Row& r = net.rows.front();
+        CHECK(r.trace == 1);
+        const auto cs = cells_of(r, w.N);
+        I64 sea = 0;
+        for (const I32 c : cs) sea += w.grid.water[sz(c)] == OCEAN ? 1 : 0;
+        CHECK(sea == 2);
+        CHECK(water_bridges(w.grid, cs, 156).size() == 2U);
+        CHECK(road_table_problem(w, net.rows).empty());
+        CHECK(invariants(w, net.rows).empty());
+        const auto routes = routes_lines(w, net.rows, net.untraced);
+        CHECK(std::find(routes.begin(), routes.end(), "bridges = 2") != routes.end());   // sea bridge cells count as bridges
+        // and no trail crosses it
+        gd.roads.clear();
+        const Network none = network(grid_inputs(gd));
+        CHECK(none.rows.empty());
+        CHECK(none.untraced == 1);
+    }
+    {
+        // the strait of nine: refused at bridge_cells 8 (the lakewide grid), bridged at 9
+        GridDef gd = grid_def("lakewide");
+        gd.set["bridge_cells"] = 9;
+        Inputs w = grid_inputs(gd);
+        CHECK(w.bridge_limit == 9);
+        const Network net = network(w);
+        REQUIRE(net.rows.size() == 1U);
+        const Row& r = net.rows.front();
+        CHECK(r.trace != 0);
+        I64 wet = 0;
+        for (const I32 c : cells_of(r, w.N)) wet += w.grid.water[sz(c)] >= LAKE ? 1 : 0;
+        CHECK(wet >= 1);
+        CHECK(wet <= 9);
+        CHECK(road_table_problem(w, net.rows).empty());
+        CHECK(invariants(w, net.rows).empty());
+        w.bridge_limit = 8;   // the reader's limit is the world's meta: 8 refuses the run
+        CHECK(road_table_problem(w, net.rows).rfind("road: row r1 leaves its ground at cell", 0) == 0);
+    }
+    {
+        // the limit of the shipped value: a straight run of 156 water cells is a bridge at 156, not at 155
+        const std::vector<I32> straight = [] {
+            std::vector<I32> v;
+            for (I32 x = 0; x < 160; ++x) v.push_back(x);
+            return v;
+        }();
+        Grid g;
+        g.N = 200;
+        g.water.assign(sz(200 * 200), 0);
+        for (I64 x = 2; x < 158; ++x) g.water[sz(x)] = OCEAN;
+        CHECK(water_bridges(g, straight, 156).size() == 156U);
+        CHECK(water_bridges(g, straight, 155).empty());
+        CHECK(water_bridges(g, straight, 160).size() == 156U);
+    }
+}
+
+TEST_CASE("P6-03 L-N7: realm land lets the strict tier leave the path's regions; an ally counts, a vassal does not") {
+    // grid split: the lake cuts region A, so town 1's road to B must cross region D; without realm land only the box
+    // (tier 3) finds it
+    const auto trace_with = [](const std::vector<Inputs::Control>& control, const std::vector<Inputs::Rel>& rels) {
+        GridDef gd = grid_def("split");
+        gd.control = control;
+        gd.rels = rels;
+        Inputs w = grid_inputs(gd);
+        const Network net = network(w);
+        REQUIRE(net.rows.size() >= 1U);
+        CHECK(road_table_problem(w, net.rows).empty());
+        CHECK(invariants(w, net.rows).empty());
+        return net.rows.front().trace;
+    };
+    CHECK(trace_with({}, {}) == 3);
+    CHECK(trace_with({{4, 0, std::nullopt, 1}}, {}) == 1);                                  // the builder holds D
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"alliance", 2, 1, 0, std::nullopt}}) == 1);   // an ally holds D
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"alliance", 1, 2, 0, std::nullopt}}) == 1);   // either end of the row
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"vassal", 2, 1, 0, std::nullopt}}) == 3);     // a vassal bond does not count
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"vassal", 1, 2, 0, std::nullopt}}) == 3);
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"alliance", 2, 1, 11, std::nullopt}}) == 3);  // allied only after the year
+    CHECK(trace_with({{4, 0, std::nullopt, 2}}, {{"alliance", 2, 1, 0, I64{10}}}) == 3);        // the alliance ended that year
+    CHECK(trace_with({{4, 0, I64{10}, 1}}, {}) == 3);                                         // D lost in the year built
+    CHECK(trace_with({{4, 10, std::nullopt, 1}}, {}) == 1);                                   // D won in the year built
+    // W8: the road through D strays without the realm (the control rows taken away from the reader's inputs)
+    GridDef gd = grid_def("split");
+    gd.control = {{4, 0, std::nullopt, 1}};
+    Inputs w = grid_inputs(gd);
+    const Network net = network(w);
+    CHECK(road_table_problem(w, net.rows).empty());
+    Inputs bare = grid_inputs(grid_def("split"));
+    CHECK(road_table_problem(bare, net.rows) == "road: row r1 strays from its regions");
+}
+
+TEST_CASE("P6-03 L-N9, look round three: a later road rides an earlier road's cells outside its own regions") {
+    // grid split with road 1 built through D (path A, D, B) and road 2 from town 1 to a third town in B on the path A, B
+    // ten years later: with shared_ground 1 road 2 rides road 1 across D at the strict tier; with 0 only the box finds it
+    const auto make = [](I64 ground) {
+        GridDef gd = grid_def("split");
+        gd.set["shared_ground"] = ground;
+        gd.towns.push_back({3, 13, 1});
+        gd.roads.front().regions = {1, 4, 2};
+        GridDef::RoadLine r2 = gd.roads.front();
+        r2.id = 2;
+        r2.to = 3;
+        r2.regions = {1, 2};
+        r2.year = 20;
+        gd.roads.push_back(r2);
+        return grid_inputs(gd);
+    };
+    Inputs on = make(1);
+    const Network net = network(on);
+    REQUIRE(net.rows.size() >= 2U);
+    const Row& r1 = net.rows[0];
+    const Row& r2 = net.rows[1];
+    CHECK(r1.trace == 1);
+    CHECK(r2.trace == 1);
+    const auto c1 = cells_of(r1, on.N), c2 = cells_of(r2, on.N);
+    const std::set<I32> s1(c1.begin(), c1.end());
+    bool crossed = false;
+    for (const I32 c : c2) {
+        if (on.grid.region[sz(c)] != 4) continue;
+        crossed = true;
+        CHECK_MESSAGE(s1.count(c) != 0U, "road 2 leaves road 1 inside D at " << c);
+    }
+    CHECK(crossed);
+    CHECK(road_table_problem(on, net.rows).empty());
+    CHECK(invariants(on, net.rows).empty());
+    // the reader without routes.shared_ground (or 0): road 2's cells in D stray
+    on.shared_ground = 0;
+    CHECK(road_table_problem(on, net.rows) == "road: row r2 strays from its regions");
+    // shared_ground 0: the second road is found only by the box
+    Inputs off = make(0);
+    const Network noff = network(off);
+    REQUIRE(noff.rows.size() >= 2U);
+    CHECK(noff.rows[1].trace == 3);
+    CHECK(road_table_problem(off, noff.rows).empty());
+    // the library's trace_land at the strict tier with the same ground is the port's
+    if (p603api::INTEGRATED && p603api::engine_is_045()) {
+        std::vector<U8> ground(sz(on.N * on.N), 0);
+        for (const I32 c : c1) ground[sz(c)] = 1;
+        const Event& e = on.events[1];
+        const I64 src = on.cell(e.from), dst = on.cell(e.to);
+        const LandRule rule{1, e.regions, works_cells(on, e.regions), end_cells(on.grid, {src, dst}), std::nullopt, 0, {}, &ground};
+        const Trace want = trace_land(on.grid, rule, src, dst, ground);
+        CHECK(want.tier == 1);
+        const Trace got = p603api::engine_trace_land(on.grid, rule, static_cast<std::int32_t>(src), static_cast<std::int32_t>(dst), ground);
+        CHECK(got.cells == want.cells);
+        CHECK(got.cost == want.cost);
+    }
+}
+
+TEST_CASE("P6-03 look round three J1: shared_wander_permille scales the wander term on shared cells only") {
+    const auto grid_with = [](I64 wander, I64 swp) {
+        GridDef gd = grid_def("network");
+        if (wander >= 0) gd.set["wander_permille"] = wander;
+        gd.set["shared_wander_permille"] = swp;
+        return grid_inputs(gd);
+    };
+    const Inputs base = grid_with(-1, 1000), zero = grid_with(-1, 0), nowander = grid_with(0, 1000);
+    REQUIRE(base.grid.t.at("wander_permille") > 0);
+    I64 differ = 0;
+    for (I64 v = 1; v < base.N * base.N; ++v) {
+        if (v % base.N == 0 || !base.grid.land(v) || !base.grid.land(v - 1)) continue;
+        CAPTURE(v);
+        // off a shared cell nothing changes
+        CHECK(zero.grid.land_cost(v - 1, v, false, false) == base.grid.land_cost(v - 1, v, false, false));
+        // on a shared cell at 0 the wander is gone: the cost of a world without wander
+        CHECK(zero.grid.land_cost(v - 1, v, true, false) == nowander.grid.land_cost(v - 1, v, true, false));
+        differ += zero.grid.land_cost(v - 1, v, true, false) != base.grid.land_cost(v - 1, v, true, false) ? 1 : 0;
+    }
+    CHECK(differ > 0);
+}
+
 TEST_CASE("P6-03 impl notes \"Untraced roads\" 3, 4: tier 4 over the whole map, stored as trace 3, outside its box") {
     Inputs w = grid_inputs(grid_def("tier4"));
     const Network net = network(w);
@@ -258,7 +433,7 @@ TEST_CASE("P6-03 impl notes \"Untraced roads\" 3, 4: tier 4 over the whole map, 
     const Event& e = w.events.front();
     const I64 src = w.cell(e.from), dst = w.cell(e.to);
     for (I64 tier = 1; tier <= 4; ++tier) {
-        LandRule rule{tier, e.regions, works_cells(w, e.regions), end_cells(w.grid, {src, dst}), std::nullopt};
+        LandRule rule{tier, e.regions, works_cells(w, e.regions), end_cells(w.grid, {src, dst}), std::nullopt, 0, {}, nullptr};
         if (tier == 3) rule.box = box;
         CHECK(trace_land(w.grid, rule, src, dst, shared).tier == (tier == 4 ? 4 : 0));
     }
@@ -287,7 +462,7 @@ TEST_CASE("P6-03 L-N6: smoothing off is the search's chain; on, fixed cells stay
         CHECK_MESSAGE(sm.problems.empty(), (sm.problems.empty() ? "" : sm.problems.front()));
         if (std::string(name) == "smooth") CHECK(sm.changed > 0);
         // a chain of fewer than three cells is returned as given
-        const LandRule rule{1, {1}, {}, {}, std::nullopt};
+        const LandRule rule{1, {1}, {}, {}, std::nullopt, 0, {}, nullptr};
         const std::vector<U8> none(sz(w.N * w.N), 0);
         CHECK(smooth(w.grid, rule, {0, 1}, none, 1).size() == 2U);
     }
@@ -374,9 +549,9 @@ TEST_CASE("P6-03 13.3: the library's trace_land is the port's for every tier on 
             const auto works = works_cells(w, e.regions);
             const auto ends = end_cells(w.grid, {src, dst});
             const auto& body = w.grid.bodies();
-            const I64 B = body[sz(src)] != body[sz(dst)] ? w.grid.t.at("lake_bridge_cells") : 0;
+            const I64 B = body[sz(src)] != body[sz(dst)] ? w.grid.t.at("bridge_cells") : 0;
             for (I64 tier = 1; tier <= 4; ++tier) {
-                LandRule rule{tier, e.regions, works, ends, std::nullopt, B};
+                LandRule rule{tier, e.regions, works, ends, std::nullopt, B, w.realm(e.builder, e.year), nullptr};
                 if (tier == 3) rule.box = tier3_box(w, e.regions);
                 const Trace want = trace_land(w.grid, rule, src, dst, shared);
                 const Trace got = p603api::engine_trace_land(w.grid, rule, static_cast<std::int32_t>(src), static_cast<std::int32_t>(dst), shared);
@@ -397,9 +572,10 @@ TEST_CASE("P6-03 L-N6: the library's smooth_land is the port's on every road and
             CAPTURE(n);
             w.grid.t["smooth_cells"] = n;
             const Network net = network(w);
-            const RowSmoothing sm = smoothing_per_row(w, net.rows, [&](const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& mask) {
-                return p603api::engine_smooth(w.grid, rule, c, mask);
-            });
+            const RowSmoothing sm = smoothing_per_row(
+                w, net.rows, [&](const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& mask, const std::vector<U8>* near, bool trail) {
+                    return p603api::engine_smooth(w.grid, rule, c, mask, near, trail);
+                });
             CHECK_MESSAGE(sm.problems.empty(), (sm.problems.empty() ? "" : sm.problems.front()));
         }
     }

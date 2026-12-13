@@ -75,15 +75,24 @@ inline const std::vector<Field>& fields() {   // 11, in file order
         {"steep_factor", 1, 100, 8},           {"cut_radius", 0, 32, 6},                {"end_radius", 0, 8, 2},
         {"tier3_margin", 0, 1024, 64},         {"sea_shore_permille", 0, 10000, 500},   {"trail_max_cells", 1, 4096, 160},
         {"trails_max", 0, 8, 3},               {"trail_margin", 0, 1024, 32},           {"max_settled", 1024, 67108864, 4194304},
-        // lead rulings L-N5 and L-N6 (impl notes "Lake strait bridges", "Smoothing"); the fixture's smooth_cells is 0
-        {"lake_bridge_cells", 0, 32, 8},       {"smooth_cells", 0, 64, 0},              {"smooth_pull_cells", 0, 1024, 256},
-        {"smooth_pull_permille", 0, 1000, 50}, {"smooth_offset_permille", 0, 500, 250},
+        // lead rulings L-N5, L-N6 and L-N8 (bridge_cells, renamed from lake_bridge_cells), look round two; the
+        // fixture's smooth_cells and near_cells are 0
+        {"bridge_cells", 0, 160, 8},           {"smooth_cells", 0, 64, 0},              {"smooth_pull_cells", 0, 1024, 256},
+        {"smooth_pull_permille", 0, 1000, 50}, {"smooth_offset_permille", 0, 500, 250}, {"smooth_trail_permille", 0, 1000, 800},
+        {"smooth_cost_permille", 0, 1000, 200}, {"near_cells", 0, 16, 0},
     };
+    return v;
+}
+// Optional fields after near_cells (look round three J1, J2; look round four L-N9): (name, lo, hi, absent value).
+inline const std::vector<Field>& optional_fields() {
+    static const std::vector<Field> v = {
+        {"shared_wander_permille", 0, 1000, 1000}, {"shared_walk", 0, 1, 0}, {"shared_ground", 0, 1, 0}};
     return v;
 }
 inline Tuning interim() {
     Tuning t;
     for (const Field& f : fields()) t[f.name] = f.value;
+    for (const Field& f : optional_fields()) t[f.name] = f.value;
     return t;
 }
 
@@ -321,8 +330,10 @@ struct Grid {
     [[nodiscard]] I64 h(I64 i) const { return height_mm(elev[sz(i)]); }
     [[nodiscard]] bool diag(I64 u, I64 v) const { return u % N != v % N && u / N != v / N; }
     [[nodiscard]] I64 grade_raw(I64 u, I64 v) const { return std::abs(h(v) - h(u)) * 1000 / (diag(u, v) ? 22627 : 16000); }
+    // 4.2 with J1 (look round three): a shared cell keeps shared_wander_permille of the wander term
     [[nodiscard]] I64 land_cost(I64 u, I64 v, bool shared, bool steep) const {
-        return cost_formula(t, diag(u, v), elev[sz(u)], elev[sz(v)], beach(v), wander(v), water[sz(v)], river[sz(v)], shared, steep);
+        const I64 wd = shared ? wander(v) * t.at("shared_wander_permille") / 1000 : wander(v);
+        return cost_formula(t, diag(u, v), elev[sz(u)], elev[sz(v)], beach(v), wd, water[sz(v)], river[sz(v)], shared, steep);
     }
     [[nodiscard]] I64 sea_cost(I64 u, I64 v, bool shared) const {
         const I64 base = (diag(u, v) ? 7 : 5) * 1000;
@@ -344,13 +355,17 @@ struct Grid {
 // --- 5: the search ---------------------------------------------------------------------------------------------------
 
 // The move rule of 6.3 and 8.2: tiers 1 to 3 and tier 4 (impl notes "Untraced roads": the whole map, a cell outside P
-// at steep_factor times the cost; stored as trace 3), and `bridge` (L-N5: the longest straight lake run of a move).
+// and the realm land at steep_factor times the cost; stored as trace 3), `bridge` (L-N5, L-N8: the longest straight
+// water run of a move), `realm` (L-N7: the realm land; empty for trails) and `ground` (L-N9: the mask of the earlier
+// road rows' cells when shared_ground is 1, else null).
 struct LandRule {
     I64 tier = 1;
     std::vector<I64> P;
     std::set<I64> works, ends;
     std::optional<std::array<I64, 4>> box;   // x0, y0, x1, y1 inclusive
     I64 bridge = 0;
+    std::set<I64> realm;
+    const std::vector<U8>* ground = nullptr;
     [[nodiscard]] bool special(I64 v) const { return works.count(v) != 0U || ends.count(v) != 0U; }
 };
 
@@ -440,17 +455,18 @@ std::optional<std::pair<std::vector<I32>, I64>> search(const Grid& g, I64 src, I
     return search(g, src, dst, allowed, step, max_settled, [](I64, const auto&) {});
 }
 
-// The pieces of a land rule shared by the search and the smoothing (the reference's rule_fns).
+// The pieces of a land rule shared by the search and the smoothing (the reference's Fns).
 struct RuleFns {
     const Grid& g;
     const LandRule& rule;
     const std::vector<U8>& shared;
     std::map<I64, I64> idx;
-    I64 gmax = 0, steepf = 1;
+    I64 gmax = 0, steepf = 1, shared_walk = 0;
     RuleFns(const Grid& g_, const LandRule& r_, const std::vector<U8>& s_) : g(g_), rule(r_), shared(s_) {
         for (std::size_t k = 0; k < rule.P.size(); ++k) idx.emplace(rule.P[k], static_cast<I64>(k));
         gmax = g.t.at("grade_max_permille");
         steepf = g.t.at("steep_factor");
+        shared_walk = g.t.at("shared_walk");
     }
     [[nodiscard]] I64 idx_of(I64 c) const {
         const auto it = idx.find(g.region[sz(c)]);
@@ -462,27 +478,41 @@ struct RuleFns {
         const I64 x = v % g.N, y = v / g.N;
         return x >= b[0] && x <= b[2] && y >= b[1] && y <= b[3];
     }
-    [[nodiscard]] bool allowed(I64 v) const { return g.land(v) && in_box(v) && (rule.tier >= 3 || idx_of(v) >= 0); }
-    [[nodiscard]] bool sound(I64 u, I64 v) const { return rule.special(v) || (g.walk[sz(v)] > 0 && g.grade_raw(u, v) <= gmax); }
+    [[nodiscard]] bool is_realm(I64 v) const { return rule.realm.count(g.region[sz(v)]) != 0U; }
+    [[nodiscard]] bool home(I64 v) const { return idx_of(v) >= 0 || is_realm(v); }
+    [[nodiscard]] bool is_ground(I64 v) const { return rule.ground != nullptr && (*rule.ground)[sz(v)] != 0; }
+    // L-N9 2: land, the box, and at tiers 1 to 3 P, the realm land or a ground cell
+    [[nodiscard]] bool allowed(I64 v) const {
+        if (!g.land(v) || !in_box(v)) return false;
+        if (rule.tier >= 4) return true;
+        return home(v) || is_ground(v);
+    }
+    [[nodiscard]] bool foreign(I64 v) const { return rule.tier <= 3 && !home(v); }
+    // L-N7 3, L-N9 4 (tiers 1, 2)
+    [[nodiscard]] bool in_order(I64 u, I64 v) const {
+        if (foreign(u) || foreign(v)) return true;
+        if (is_realm(u) || is_realm(v)) return true;
+        const I64 dk = idx_of(v) - idx_of(u);
+        return dk == 0 || dk == 1;
+    }
+    [[nodiscard]] bool walkable(I64 v) const { return g.walk[sz(v)] > 0 || (shared_walk == 1 && shared[sz(v)] != 0); }   // J2
+    [[nodiscard]] bool sound(I64 u, I64 v) const { return rule.special(v) || (walkable(v) && g.grade_raw(u, v) <= gmax); }
     // the search's weight of u -> v at the rule's tier (L-N6 rule 3's w)
     [[nodiscard]] I64 weight(I64 u, I64 v) const {
         if (rule.tier == 1) return g.land_cost(u, v, shared[sz(v)] != 0, false);
         I64 c = g.land_cost(u, v, shared[sz(v)] != 0, !sound(u, v));
-        if (rule.tier == 4 && idx_of(v) < 0) c *= steepf;
+        if (rule.tier == 4 && !home(v)) c *= steepf;
         return c;
     }
     // an ordinary step without the corner rule: the region order (tiers 1, 2) and L-N1 at tier 1; -1 when refused
     [[nodiscard]] I64 entry(I64 u, I64 v) const {
-        if (rule.tier <= 2) {
-            const I64 dk = idx_of(v) - idx_of(u);
-            if (dk != 0 && dk != 1) return -1;
-        }
+        if (rule.tier <= 2 && !in_order(u, v)) return -1;
         if (rule.tier == 1 && !(rule.special(v) || g.grade_raw(u, v) <= gmax)) return -1;
         return weight(u, v);
     }
 };
 
-// 6.3 with L-N1 (tier 1 reads no walk_area), tier 4, and L-N5's lake bridges when rule.bridge > 0.
+// 6.3 with L-N1 (tier 1 reads no walk_area), tier 4, L-N7, L-N9, and L-N8's bridges when rule.bridge > 0.
 inline Trace trace_land(const Grid& g, const LandRule& rule, I64 src, I64 dst, const std::vector<U8>& shared) {
     const RuleFns f(g, rule, shared);
     const I64 N = g.N, B = rule.bridge;
@@ -493,6 +523,7 @@ inline Trace trace_land(const Grid& g, const LandRule& rule, I64 src, I64 dst, c
     };
     const auto bridges = [&](I64 u, const auto& offer) {
         if (B <= 0) return;
+        const auto& body = g.bodies();
         const I64 x = u % N, y = u / N;
         for (const auto& [dx, dy] : D8) {
             const I64 L = dx != 0 && dy != 0 ? 7 : 5;
@@ -501,22 +532,19 @@ inline Trace trace_land(const Grid& g, const LandRule& rule, I64 src, I64 dst, c
                 const I64 cx = x + j * dx, cy = y + j * dy;
                 if (cx < 0 || cx >= N || cy < 0 || cy >= N) break;
                 const I64 c = cy * N + cx;
-                if (rule.tier <= 2) {
-                    const I64 dk = f.idx_of(c) - f.idx_of(prev);
-                    if (dk != 0 && dk != 1) break;
-                }
-                if (g.water[sz(c)] == LAKE) {
-                    if (j > B || !f.in_box(c) || (rule.tier <= 2 && f.idx_of(c) < 0)) break;
+                if (g.water[sz(c)] >= LAKE) {
+                    if (j > B || !f.in_box(c)) break;
                     I64 w = L * 1000 + g.t.at("bridge_cost");
                     if (shared[sz(c)] != 0) w = w * g.t.at("shared_permille") / 1000;
-                    if (rule.tier == 4 && f.idx_of(c) < 0) w *= f.steepf;
+                    if (rule.tier == 4 && !f.home(c)) w *= f.steepf;
                     acc += w;
                     prev = c;
                     continue;
                 }
-                if (j >= 2 && f.allowed(c)) {
-                    const I64 e = f.entry(prev, c);
-                    if (e >= 0) offer(c, acc + e);
+                if (j >= 2 && f.allowed(c) && body[sz(c)] != body[sz(u)]) {
+                    if (rule.tier <= 2 && !f.in_order(u, c)) break;
+                    if (rule.tier == 1 && !(rule.special(c) || g.grade_raw(prev, c) <= f.gmax)) break;
+                    offer(c, acc + f.weight(prev, c));
                 }
                 break;
             }
@@ -527,7 +555,7 @@ inline Trace trace_land(const Grid& g, const LandRule& rule, I64 src, I64 dst, c
     return {rule.tier, r->first, r->second, rule};
 }
 
-// --- L-N6: smoothing (impl notes "Smoothing (L-N6)", rules 0 to 7; the reference's smooth) ---------------------------
+// --- smoothing: L-N6 rules 0, 2, 3 and look round two's rules 1, 4 to 8 (the reference's smooth) ----------------------
 
 inline I64 octile5(I64 dx, I64 dy) {
     dx = std::abs(dx);
@@ -537,6 +565,7 @@ inline I64 octile5(I64 dx, I64 dy) {
 inline I64 cheb_of(I64 N, I64 a, I64 b) { return std::max(std::abs(a % N - b % N), std::abs(a / N - b / N)); }
 inline std::vector<I64> line_cells(I64 N, I64 a, I64 b) {
     const I64 ax = a % N, ay = a / N, dx = b % N - ax, dy = b / N - ay, D = std::max(std::abs(dx), std::abs(dy));
+    if (D == 0) return {a};
     std::vector<I64> out;
     for (I64 k = 0; k <= D; ++k) out.push_back((ay + fdiv(2 * k * dy + D, 2 * D)) * N + ax + fdiv(2 * k * dx + D, 2 * D));
     return out;
@@ -547,15 +576,32 @@ inline I64 isqrt_floor(I64 n) {
     while ((r + 1) * (r + 1) <= n) ++r;
     return r;
 }
+// Look round two, the near field: near(v) = min(near(v), cheb(v, c)) for every cell c of a road row and cheb <= R.
+inline void update_near(std::vector<U8>& near, const std::vector<I32>& cells, I64 R, I64 N) {
+    for (const I32 c : cells) {
+        const I64 cx = c % N, cy = c / N;
+        for (I64 y = std::max<I64>(0, cy - R); y <= std::min(N - 1, cy + R); ++y) {
+            for (I64 x = std::max<I64>(0, cx - R); x <= std::min(N - 1, cx + R); ++x) {
+                const I64 dd = std::max(std::abs(x - cx), std::abs(y - cy));
+                U8& n = near[sz(y * N + x)];
+                if (dd < n) n = static_cast<U8>(dd);
+            }
+        }
+    }
+}
 
+inline constexpr I64 CLAMP = 99;   // rule 4's clamped mode
+
+// `near` is the near field of the roads (null for a trail); `trail` scales the offsets by smooth_trail_permille.
 inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::vector<I32>& c, const std::vector<U8>& shared,
-                               std::uint64_t key) {
+                               std::uint64_t key, const std::vector<U8>* near = nullptr, bool trail = false) {
     const Tuning& t = g.t;
     const I64 Ns = t.at("smooth_cells");
     const I64 m = static_cast<I64>(c.size());
     if (Ns == 0 || m < 3) return c;
     const I64 N = g.N, tier = rule.tier, gmax = t.at("grade_max_permille"), Pp = t.at("smooth_pull_cells"),
-              pull = t.at("smooth_pull_permille"), A = t.at("smooth_offset_permille");
+              pull = t.at("smooth_pull_permille"), A = t.at("smooth_offset_permille"), X = t.at("smooth_cost_permille");
+    const I64 R = (near != nullptr && !trail) ? t.at("near_cells") : 0;
     const RuleFns f(g, rule, shared);
     std::map<I64, I64> orig;
     for (I64 i = 0; i < m; ++i) orig[c[sz(i)]] = i;
@@ -565,40 +611,57 @@ inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::v
     };
     std::set<I64> occ(c.begin(), c.end());
     std::vector<I32> out = {c[0]};
+    std::map<I64, I64> W;   // the span's prefix sums of rule 3
     const auto sh = [&](I64 v) { return shared[sz(v)] != 0; };
     const auto C = [&](I64 i) -> I64 { return c[sz(i)]; };
-    // rule 1
+    const auto cell_ok = [&](I64 v) { return f.allowed(v) && (!f.foreign(v) || orig.count(v) != 0U); };   // L-N9 6
+    // rule 1 (look round two)
     std::vector<bool> fixed(sz(m));
     for (I64 i = 0; i < m; ++i) {
-        fixed[sz(i)] = i == 0 || i == m - 1 || g.water[sz(C(i))] != 0 || g.water[sz(C(i - 1))] != 0 || g.water[sz(C(i + 1))] != 0 ||
-                       rule.works.count(C(i)) != 0U || sh(C(i));
+        if (i == 0 || i == m - 1 || sh(C(i))) fixed[sz(i)] = true;
+        if (g.water[sz(C(i))] >= LAKE) {
+            fixed[sz(i)] = true;
+            if (i > 0) fixed[sz(i - 1)] = true;
+            if (i + 1 < m) fixed[sz(i + 1)] = true;
+        }
     }
-    // rule 6
+    const auto wet = [&](I64 v) { return g.water[sz(v)] == RIVER; };
+    const auto wet_b = [&](I64 v) { return g.water[sz(v)] == RIVER && g.river[sz(v)] >= BRIDGE_CLASS; };
+    // rule 6 (look round two)
     const auto valid = [&](const std::vector<I64>& q, I64 i, I64 j) {
         const std::size_t L = q.size() - 1;
         for (std::size_t p = 1; p <= L; ++p) {
             const I64 v = q[p];
-            if (!f.allowed(v)) return false;
+            if (!cell_ok(v)) return false;
             if (p < L) {
                 const I64 o = orig_of(v);
                 if (occ.count(v) != 0U && !(i < o && o < j)) return false;
-                if (o == -1 && (g.water[sz(v)] != 0 || g.beach(v) || sh(v))) return false;
+                if (o == -1 && (g.water[sz(v)] >= LAKE || g.beach(v) || sh(v) || (R > 0 && (*near)[sz(v)] <= R))) return false;
             }
             const I64 u = q[p - 1];
             if (!g.land_corner_ok(u, v)) return false;
-            if (tier <= 2) {
-                const I64 dk = f.idx_of(v) - f.idx_of(u);
-                if (dk != 0 && dk != 1) return false;
-            }
+            if (tier <= 2 && !f.in_order(u, v)) return false;
             const I64 ou = orig_of(u);
             if (ou >= 0 && orig_of(v) == ou + 1) continue;
             if (!(rule.special(v) || g.grade_raw(u, v) <= gmax)) return false;
         }
-        return true;
+        I64 w1 = 0, w1b = 0, t1 = 0, t1b = 0;
+        for (std::size_t p = 1; p <= L; ++p) {
+            w1 += wet(q[p]) ? 1 : 0;
+            w1b += wet_b(q[p]) ? 1 : 0;
+        }
+        for (I64 p = i + 1; p <= j; ++p) {
+            t1 += wet(C(p)) ? 1 : 0;
+            t1b += wet_b(C(p)) ? 1 : 0;
+        }
+        if (w1 > t1 || w1b > t1b) return false;
+        I64 cost = 0;
+        for (std::size_t p = 1; p <= L; ++p) cost += f.weight(q[p - 1], q[p]);
+        return cost * 1000 <= (W.at(j) - W.at(i)) * (1000 + X);
     };
     // rule 3
     const auto keys_of = [&](I64 a, I64 b) {
-        std::map<I64, I64> W;
+        W.clear();
         W[a] = 0;
         for (I64 k = a + 1; k <= b; ++k) W[k] = W[k - 1] + f.weight(C(k - 1), C(k));
         std::vector<I64> keys = {a};
@@ -626,35 +689,101 @@ inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::v
         }
         return keys;
     };
-    // rule 4
-    const I64 amax = Ns * 256 * A / 1000, lo = amax / 2, top = 256 * (N - 1);
+    // rule 4 (look round two, with L-N7 5 and L-N9 6)
+    I64 amax0 = Ns * 256 * A / 1000;
+    if (trail) amax0 = amax0 * t.at("smooth_trail_permille") / 1000;
+    const I64 top = 256 * (N - 1);
     using Pt = std::pair<I64, I64>;
     const auto pick = [](std::uint64_t u, I64 n) { return static_cast<I64>(((u >> 32U) * static_cast<std::uint64_t>(n)) >> 32U); };
-    const auto polygon = [&](const std::vector<I64>& keys, I64 fac, std::vector<Pt>& V, std::vector<std::size_t>& key_at) {
+    const auto polygon = [&](const std::vector<I64>& keys, I64 mode, std::vector<Pt>& V, std::vector<std::size_t>& key_at) {
         V.clear();
         key_at.clear();
+        I64 count = 0;
+        bool negative = false;
         for (std::size_t k = 0; k + 1 < keys.size(); ++k) {
             const I64 K = C(keys[k]), K2 = C(keys[k + 1]);
             const I64 px = K % N, py = K / N, dx = K2 % N - px, dy = K2 / N - py;
             key_at.push_back(V.size());
             V.push_back({256 * px, 256 * py});
-            const I64 parts = std::max<I64>(1, (octile5(dx, dy) + (5 * Ns) / 2) / (5 * Ns));
+            const I64 oc = octile5(dx, dy);
+            I64 parts = std::max<I64>(1, (oc + (5 * Ns) / 2) / (5 * Ns));
+            if (parts == 1 && 2 * oc >= 5 * Ns) parts = 2;
+            const I64 seg = std::min(oc / parts, 5 * Ns);
+            const I64 amax = amax0 * seg / (5 * Ns), lo = amax / 2;
             const I64 ln = std::max<I64>(1, isqrt_floor(dx * dx + dy * dy));
+            I64 from = K, last = f.idx_of(K);
+            const I64 end = f.idx_of(K2);
             for (I64 r = 1; r < parts; ++r) {
                 const I64 bx = 256 * px + fdiv(r * 256 * dx, parts), by = 256 * py + fdiv(r * 256 * dy, parts);
-                const I64 X = fdiv(bx + 128, 256), Y = fdiv(by + 128, 256);
-                I64 o = lo + pick(worldgen::history::draw(key, 1, static_cast<std::uint64_t>(X), static_cast<std::uint64_t>(Y), 0), amax - lo + 1);
-                if (pick(worldgen::history::draw(key, 1, static_cast<std::uint64_t>(X), static_cast<std::uint64_t>(Y), 1), 2) == 1) o = -o;
-                o = fdiv(o * fac, 2);
-                V.push_back({std::clamp<I64>(bx + fdiv(-dy * o, ln), 0, top), std::clamp<I64>(by + fdiv(dx * o, ln), 0, top)});
+                const auto Xa = static_cast<std::uint64_t>(fdiv(bx + 128, 256)), Ya = static_cast<std::uint64_t>(fdiv(by + 128, 256));
+                const I64 mag = lo + pick(worldgen::history::draw(key, 1, Xa, Ya, 0), amax - lo + 1);
+                const std::uint64_t d1 = worldgen::history::draw(key, 1, Xa, Ya, 1);
+                if (count == 0) {
+                    negative = pick(d1, 2) == 1;
+                } else if (pick(d1, 4) != 0) {
+                    negative = !negative;
+                }
+                ++count;
+                const I64 o = negative ? -mag : mag;
+                const auto place = [&](I64 off) -> Pt {
+                    return {std::clamp<I64>(bx + fdiv(-dy * off, ln), 0, top), std::clamp<I64>(by + fdiv(dx * off, ln), 0, top)};
+                };
+                if (mode != CLAMP) {
+                    V.push_back(place(fdiv(o * mode, 2)));
+                    continue;
+                }
+                for (const I64 off : {o, -o, fdiv(o, 2), fdiv(-o, 2), I64{0}}) {
+                    const Pt pt = place(off);
+                    const I64 cell = fdiv(pt.second + 128, 256) * N + fdiv(pt.first + 128, 256);
+                    if (off == 0) {
+                        from = cell;
+                        V.push_back(pt);
+                        break;
+                    }
+                    std::vector<I64> xs;
+                    if (from == cell) {
+                        xs = {cell};
+                    } else {
+                        const auto ln2 = line_cells(N, from, cell);
+                        xs.assign(ln2.begin() + 1, ln2.end());
+                    }
+                    I64 cur = last;
+                    bool good = true;
+                    for (const I64 x : xs) {
+                        if (!cell_ok(x) || f.foreign(x)) {
+                            good = false;
+                            break;
+                        }
+                        if (!(orig.count(x) != 0U || (g.water[sz(x)] == 0 && !g.beach(x) && !sh(x)))) {
+                            good = false;
+                            break;
+                        }
+                        if (tier <= 2) {
+                            if (f.is_realm(x)) continue;
+                            const I64 ix = f.idx_of(x);
+                            if (ix < cur || (end >= 0 && ix > end)) {
+                                good = false;
+                                break;
+                            }
+                            cur = ix;
+                        }
+                    }
+                    if (good) {
+                        last = cur;
+                        from = cell;
+                        V.push_back(pt);
+                        break;
+                    }
+                }
             }
         }
         const I64 K = C(keys.back());
         key_at.push_back(V.size());
         V.push_back({256 * (K % N), 256 * (K / N)});
     };
-    // rule 5
-    const auto curve = [&](const std::vector<Pt>& V, std::size_t j0, std::size_t j1) {
+    // rule 5 (amended: end tangents B and A)
+    const auto curve = [&](const std::vector<Pt>& V, std::size_t j0, std::size_t j1, const std::optional<Pt>& Bp,
+                           const std::optional<Pt>& Ap) {
         const std::size_t last = V.size() - 1;
         const auto chord = [&](std::size_t j) { return std::max<I64>(1, octile5(V[j + 1].first - V[j].first, V[j + 1].second - V[j].second)); };
         std::vector<I64> lst;
@@ -677,18 +806,21 @@ inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::v
         };
         for (std::size_t j = j0; j < j1; ++j) {
             const Pt Vj = V[j], Vk = V[j + 1];
+            const I64 ch = chord(j);
+            const std::optional<Pt> pv = j > 0 ? std::optional<Pt>(V[j - 1]) : Bp;
+            const std::optional<Pt> nx = j + 1 != last ? std::optional<Pt>(V[j + 2]) : Ap;
             Pt m0, m1;
-            if (j == 0) {
+            if (!pv) {
                 m0 = {Vk.first - Vj.first, Vk.second - Vj.second};
             } else {
-                const I64 a = chord(j - 1), b = chord(j);
-                m0 = {fdiv((V[j + 1].first - V[j - 1].first) * b, a + b), fdiv((V[j + 1].second - V[j - 1].second) * b, a + b)};
+                const I64 dp = std::max<I64>(1, octile5(Vj.first - pv->first, Vj.second - pv->second));
+                m0 = {fdiv((Vk.first - pv->first) * ch, dp + ch), fdiv((Vk.second - pv->second) * ch, dp + ch)};
             }
-            if (j + 1 == last) {
+            if (!nx) {
                 m1 = {Vk.first - Vj.first, Vk.second - Vj.second};
             } else {
-                const I64 a = chord(j), b = chord(j + 1);
-                m1 = {fdiv((V[j + 2].first - V[j].first) * a, a + b), fdiv((V[j + 2].second - V[j].second) * a, a + b)};
+                const I64 dn = std::max<I64>(1, octile5(nx->first - Vk.first, nx->second - Vk.second));
+                m1 = {fdiv((nx->first - Vj.first) * ch, ch + dn), fdiv((nx->second - Vj.second) * ch, ch + dn)};
             }
             const I64 S = 4 * (std::max(std::abs(Vk.first - Vj.first), std::abs(Vk.second - Vj.second)) / 256 + 1), S3 = S * S * S;
             for (I64 sv = j == j0 ? 0 : 1; sv <= S; ++sv) {
@@ -701,34 +833,62 @@ inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::v
         }
         return lst;
     };
-    // rule 7
-    const std::array<I64, 5> FACTORS = {2, -2, 1, -1, 0};
-    std::function<void(const std::vector<I64>&, bool)> pieces = [&](const std::vector<I64>& keys, bool top_level) {
+    const auto pt_of = [&](I64 cell) { return Pt{256 * (cell % N), 256 * (cell / N)}; };
+    const auto accept = [&](const std::vector<I64>& q, I64 i, I64 j) {
+        for (I64 p = i + 1; p < j; ++p) occ.erase(C(p));
+        occ.insert(q.begin(), q.end());
+        for (std::size_t p = 1; p < q.size(); ++p) out.push_back(static_cast<I32>(q[p]));
+    };
+    // rule 7 (look round two, J3)
+    const I64 T = std::max<I64>(1, Ns / 2), F = std::max<I64>(2, Ns / 4);
+    const std::array<I64, 5> MODES = {2, -2, 1, -1, CLAMP};
+    std::function<void(const std::vector<I64>&, I64)> chunks = [&](const std::vector<I64>& keys, I64 level) {
+        std::optional<Pt> Bp, Ap;
+        const I64 osz = static_cast<I64>(out.size());
+        if (osz >= 2) Bp = pt_of(out[sz(osz > T + 1 ? osz - 1 - T : 0)]);
+        if (keys.back() < m - 1) Ap = pt_of(C(std::min(m - 1, keys.back() + T)));
         std::map<I64, std::pair<std::vector<Pt>, std::vector<std::size_t>>> polys;
-        for (std::size_t k = 0; k + 1 < keys.size(); ++k) {
-            const I64 i = keys[k], j = keys[k + 1];
-            std::optional<std::vector<I64>> acc;
-            for (const I64 fac : FACTORS) {
-                if (polys.count(fac) == 0U) polygon(keys, fac, polys[fac].first, polys[fac].second);
-                const auto& [V, key_at] = polys.at(fac);
-                auto q = curve(V, key_at[k], key_at[k + 1]);
-                if (!q.empty() && q.front() == C(i) && q.back() == C(j) && valid(q, i, j)) {
-                    acc = std::move(q);
-                    break;
+        const auto attempt = [&](std::size_t k, I64 i, I64 j, bool chord_too, const std::vector<I64>& modes) -> std::optional<std::vector<I64>> {
+            for (int tg = 0; tg < (chord_too ? 2 : 1); ++tg) {
+                for (const I64 mode : modes) {
+                    if (polys.count(mode) == 0U) polygon(keys, mode, polys[mode].first, polys[mode].second);
+                    const auto& [V, key_at] = polys.at(mode);
+                    auto q = tg == 0 ? curve(V, key_at[k], key_at[k + 1], Bp, Ap) : curve(V, key_at[k], key_at[k + 1], std::nullopt, std::nullopt);
+                    if (!q.empty() && q.front() == C(i) && q.back() == C(j) && valid(q, i, j)) return q;
                 }
             }
-            if (acc) {
-                for (I64 p = i + 1; p < j; ++p) occ.erase(C(p));
-                occ.insert(acc->begin(), acc->end());
-                for (std::size_t p = 1; p < acc->size(); ++p) out.push_back(static_cast<I32>((*acc)[p]));
-            } else if (top_level && j - i > Ns) {
+            return std::nullopt;
+        };
+        for (std::size_t k = 0; k + 1 < keys.size(); ++k) {
+            const I64 i = keys[k], j = keys[k + 1];
+            const bool outer = k == 0 || k + 2 == keys.size();
+            if (level < 2) {
+                if (auto q = attempt(k, i, j, outer, std::vector<I64>(MODES.begin(), MODES.end()))) {
+                    accept(*q, i, j);
+                    continue;
+                }
+            }
+            if (level == 0 && j - i > Ns) {
                 std::vector<I64> sub;
                 for (I64 x = i; x < j; x += Ns) sub.push_back(x);
                 sub.push_back(j);
-                pieces(sub, false);
-            } else {
-                for (I64 p = i + 1; p <= j; ++p) out.push_back(static_cast<I32>(C(p)));
+                chunks(sub, 1);
+                continue;
             }
+            if (j - i <= Ns) {
+                if (auto q = attempt(k, i, j, true, {0})) {
+                    accept(*q, i, j);
+                    continue;
+                }
+            }
+            if (level < 2 && j - i > F) {
+                std::vector<I64> sub;
+                for (I64 x = i; x < j; x += F) sub.push_back(x);
+                sub.push_back(j);
+                chunks(sub, 2);
+                continue;
+            }
+            for (I64 p = i + 1; p <= j; ++p) out.push_back(static_cast<I32>(C(p)));
         }
     };
     // rule 2
@@ -736,13 +896,40 @@ inline std::vector<I32> smooth(const Grid& g, const LandRule& rule, const std::v
     for (I64 b = 1; b < m; ++b) {
         if (!fixed[sz(b)]) continue;
         if (b - a >= 2) {
-            pieces(keys_of(a, b), true);
+            chunks(keys_of(a, b), 0);
         } else {
             out.push_back(static_cast<I32>(C(b)));
         }
         a = b;
     }
-    return out;
+    // rule 8: loops
+    const auto loop_step_ok = [&](I64 u, I64 v) {
+        if (g.water[sz(u)] != 0 || g.water[sz(v)] != 0) return false;
+        if (!g.land_corner_ok(u, v)) return false;
+        if (tier <= 2 && !f.in_order(u, v)) return false;
+        return rule.special(v) || g.grade_raw(u, v) <= gmax;
+    };
+    std::vector<I32> res;
+    std::map<I64, I64> pos;
+    for (const I32 v : out) {
+        I64 best = -1;
+        const I64 vx = v % N, vy = v / N;
+        for (const auto& [dx, dy] : D8) {
+            const I64 nx = vx + dx, ny = vy + dy;
+            if (nx < 0 || nx >= N || ny < 0 || ny >= N) continue;
+            const auto it = pos.find(ny * N + nx);
+            if (it == pos.end()) continue;
+            const I64 q = it->second;
+            if (q + 4 <= static_cast<I64>(res.size()) && loop_step_ok(res[sz(q)], v) && (best < 0 || q < best)) best = q;
+        }
+        if (best >= 0) {
+            for (std::size_t p = sz(best + 1); p < res.size(); ++p) pos.erase(res[p]);
+            res.resize(sz(best + 1));
+        }
+        pos[v] = static_cast<I64>(res.size());
+        res.push_back(v);
+    }
+    return res;
 }
 
 inline Trace trace_sea(const Grid& g, I64 src, I64 dst, const std::vector<U8>& shared) {
@@ -819,7 +1006,36 @@ struct Inputs {
     std::vector<std::string> stages;
     std::optional<std::vector<Row>> stored;   // the `road` table when the world has one
     std::map<std::string, std::string> meta;   // the meta keys routes.* of a world file
-    I64 bridge_limit = 0;   // B_r of W7 (L-N5): meta routes.lake_bridge_cells of a world that ran `routes`
+    I64 bridge_limit = 0;    // B_r of W7 (L-N5, L-N8): meta routes.bridge_cells of a world that ran `routes`
+    I64 shared_ground = 0;   // W8 as amended (L-N9): meta routes.shared_ground of a world that ran `routes`
+    struct Control {
+        I64 region = 0, from = 0;
+        std::optional<I64> to;
+        I64 civ = 0;
+    };
+    struct Rel {
+        std::string kind;
+        I64 a = 0, b = 0, since = 0;
+        std::optional<I64> until;
+    };
+    std::vector<Control> control;   // region_control rows
+    std::vector<Rel> rels;          // alliance and vassal rows of civilizations
+
+    // L-N7 1: the realm land of a road row built by `builder` in `year` (vassal rows never count; empty when builder < 1)
+    [[nodiscard]] std::set<I64> realm(I64 builder, I64 year) const {
+        std::set<I64> out;
+        if (builder < 1) return out;
+        std::set<I64> C = {builder};
+        for (const Rel& r : rels) {
+            if (r.kind != "alliance" || r.since > year || (r.until && year >= *r.until)) continue;
+            if (r.a == builder) C.insert(r.b);
+            if (r.b == builder) C.insert(r.a);
+        }
+        for (const Control& c : control) {
+            if (C.count(c.civ) != 0U && c.from <= year && (!c.to || year < *c.to)) out.insert(c.region);
+        }
+        return out;
+    }
 
     [[nodiscard]] I64 cell(I64 s) const { return settlements.at(s).y * N + settlements.at(s).x; }
     [[nodiscard]] const Border* border(I64 a, I64 b) const {
@@ -980,16 +1196,26 @@ inline Inputs load_world(const std::string& path, const Tuning& t) {
             if (c[4].bytes == "road" || c[4].bytes == "sea_route") w.relations[{c[4].bytes, I(c, 7)}] = {detail::On(c, 6), I(c, 8)};
         }
     }
+    if (detail::has_table(r, "relation")) {
+        for (const auto& c : detail::rows(r, "relation")) {
+            if (c[4].bytes == "alliance" || c[4].bytes == "vassal") w.rels.push_back({c[4].bytes, I(c, 1), I(c, 3), I(c, 5), detail::On(c, 6)});
+        }
+    }
+    if (detail::has_table(r, "region_control")) {   // region, from_year, to_year, civ, event
+        for (const auto& c : detail::rows(r, "region_control")) w.control.push_back({I(c, 0), I(c, 1), detail::On(c, 2), I(c, 3)});
+    }
     w.stored = read_road_table(r);
-    for (const char* k : {"routes.trails_untraced", "routes.lake_bridge_cells"}) {
+    for (const char* k : {"routes.trails_untraced", "routes.bridge_cells", "routes.shared_ground", "routes.lake_bridge_cells"}) {
         if (const auto v = r.meta(k)) w.meta[k] = *v;
     }
-    // L-N5: a world that ran `routes` gives the reader's limit in meta (absent = 0); a world that did not (an input of
-    // the port's replay) takes the tuning's, the value the stage writes
+    // L-N5, L-N8, L-N9: a world that ran `routes` gives the reader's limits in meta (absent = 0); a world that did not
+    // (an input of the port's replay) takes the tuning's, the values the stage writes
     if (std::find(w.stages.begin(), w.stages.end(), "routes") != w.stages.end()) {
-        w.bridge_limit = w.meta.count("routes.lake_bridge_cells") != 0U ? std::stoll(w.meta.at("routes.lake_bridge_cells")) : 0;
+        w.bridge_limit = w.meta.count("routes.bridge_cells") != 0U ? std::stoll(w.meta.at("routes.bridge_cells")) : 0;
+        w.shared_ground = w.meta.count("routes.shared_ground") != 0U ? std::stoll(w.meta.at("routes.shared_ground")) : 0;
     } else {
-        w.bridge_limit = t.at("lake_bridge_cells");
+        w.bridge_limit = t.at("bridge_cells");
+        w.shared_ground = t.at("shared_ground");
     }
     return w;
 }
@@ -1032,18 +1258,19 @@ inline std::array<I64, 4> tier3_box(const Inputs& w, const std::vector<I64>& P) 
     return {std::max<I64>(0, b[0] - m), std::max<I64>(0, b[1] - m), std::min(w.N - 1, b[2] + m), std::min(w.N - 1, b[3] + m)};
 }
 // 6.3 with the land bodies, tier 4 and L-N5 (impl notes): tier 0 with no search when an end lies on no land body, or
-// the ends lie on two bodies and lake_bridge_cells is 0; bridges only between two bodies.
+// the ends lie on two bodies and bridge_cells is 0; bridges only between two bodies; L-N7 realm land, L-N9 ground.
 inline Trace trace_road(const Inputs& w, const Event& ev, const std::vector<U8>& shared) {
     const I64 src = w.cell(ev.from), dst = w.cell(ev.to);
     const auto& body = w.grid.bodies();
     const I32 ba = body[sz(src)], bb = body[sz(dst)];
     if (ba == 0 || bb == 0) return {};
-    const I64 B = ba == bb ? 0 : w.grid.t.at("lake_bridge_cells");
+    const I64 B = ba == bb ? 0 : w.grid.t.at("bridge_cells");
     if (ba != bb && B == 0) return {};
     const std::set<I64> works = works_cells(w, ev.regions);
     const std::set<I64> ends = end_cells(w.grid, {src, dst});
+    const std::set<I64> realm = w.realm(ev.builder, ev.year);
     for (I64 tier = 1; tier <= 4; ++tier) {
-        LandRule rule{tier, ev.regions, works, ends, std::nullopt, B};
+        LandRule rule{tier, ev.regions, works, ends, std::nullopt, B, realm, w.grid.t.at("shared_ground") == 1 ? &shared : nullptr};
         if (tier == 3) rule.box = tier3_box(w, ev.regions);
         Trace r = trace_land(w.grid, rule, src, dst, shared);
         if (r.tier != 0) return r;
@@ -1080,7 +1307,7 @@ inline std::vector<Candidate> trail_candidates(const Inputs& w, const std::set<s
     std::sort(out.begin(), out.end());
     return out;
 }
-inline Trace trace_trail(const Inputs& w, I64 s, I64 t, const std::vector<U8>& shared) {
+inline Trace trace_trail(const Inputs& w, I64 s, I64 t, const std::vector<U8>& shared, const std::vector<U8>* road_flag = nullptr) {
     const Settlement& S = w.settlements.at(s);
     const Settlement& T = w.settlements.at(t);
     LandRule rule;
@@ -1090,6 +1317,7 @@ inline Trace trace_trail(const Inputs& w, I64 s, I64 t, const std::vector<U8>& s
     rule.ends = end_cells(w.grid, {src, dst});
     rule.box = std::array<I64, 4>{std::max<I64>(0, std::min(S.x, T.x) - m), std::max<I64>(0, std::min(S.y, T.y) - m),
                                   std::min(w.N - 1, std::max(S.x, T.x) + m), std::min(w.N - 1, std::max(S.y, T.y) + m)};
+    if (w.grid.t.at("shared_ground") == 1) rule.ground = road_flag;   // L-N9 1: road rows only
     return trace_land(w.grid, rule, src, dst, shared);
 }
 struct Years {
@@ -1119,7 +1347,8 @@ struct Network {
 inline Network network(const Inputs& w, bool smoothing = true) {
     const std::size_t nn = sz(w.N * w.N);
     const std::uint64_t key = wander_key(w.seed);
-    std::vector<U8> road_flag(nn, 0), sea_flag(nn, 0), shared_trail(nn, 0);
+    std::vector<U8> road_flag(nn, 0), sea_flag(nn, 0), shared_trail(nn, 0), near(nn, 255);
+    const I64 R = w.grid.t.at("near_cells");
     Network out;
     std::set<std::pair<I64, I64>> road_pairs;
     for (const Event& ev : w.events) {
@@ -1135,8 +1364,9 @@ inline Network network(const Inputs& w, bool smoothing = true) {
         if (ev.kind == EV_ROAD) {
             r.kind = ev.motive == 4 ? KIND_PASS_ROAD : KIND_ROAD;
             tr = trace_road(w, ev, road_flag);
-            if (tr.tier != 0 && smoothing) tr.cells = smooth(w.grid, tr.rule, tr.cells, road_flag, key);
+            if (tr.tier != 0 && smoothing) tr.cells = smooth(w.grid, tr.rule, tr.cells, road_flag, key, &near);
             for (const I32 c : tr.cells) road_flag[sz(c)] = 1;
+            if (R > 0) update_near(near, tr.cells, R, w.N);
             const auto it = w.relations.find({"road", ev.id});
             if (it != w.relations.end()) std::tie(r.ended_year, r.ending_event) = it->second;
             road_pairs.insert({std::min(ev.from, ev.to), std::max(ev.from, ev.to)});
@@ -1162,12 +1392,12 @@ inline Network network(const Inputs& w, bool smoothing = true) {
     std::map<I64, I64> count;
     for (const Candidate& c : trail_candidates(w, road_pairs)) {
         if (count[c.s] >= tm || count[c.t] >= tm) continue;
-        Trace tr = trace_trail(w, c.s, c.t, shared_trail);
+        Trace tr = trace_trail(w, c.s, c.t, shared_trail, &road_flag);
         if (tr.tier == 0) {
             ++out.untraced;
             continue;
         }
-        if (smoothing) tr.cells = smooth(w.grid, tr.rule, tr.cells, shared_trail, key);
+        if (smoothing) tr.cells = smooth(w.grid, tr.rule, tr.cells, shared_trail, key, nullptr, true);
         ++count[c.s];
         ++count[c.t];
         for (const I32 x : tr.cells) shared_trail[sz(x)] = 1;
@@ -1208,36 +1438,46 @@ inline std::vector<I32> cells_of(const Row& r, I64 N) { return decode_points(r.p
 
 // --- 15: the reader checks ---------------------------------------------------------------------------------------------
 
-inline bool regions_follow(const Grid& g, const std::vector<I32>& cells, const std::vector<I64>& P) {
+// W8 (L-N7 6, L-N9 7): the first cell's region is P_0 and the last's P_m; every land cell's region is in P or the
+// realm land, or (earlier given: meta routes.shared_ground 1) the cell is in `earlier`; between consecutive land cells
+// (water cells skipped) whose regions are both in P and neither realm land, idx rises by 0 or 1.
+inline bool regions_follow(const Grid& g, const std::vector<I32>& cells, const std::vector<I64>& P, const std::set<I64>& realm = {},
+                           const std::set<I64>* earlier = nullptr) {
     std::map<I64, I64> idx;
     for (std::size_t k = 0; k < P.size(); ++k) idx.emplace(P[k], static_cast<I64>(k));
-    std::vector<I64> ks;
+    if (cells.empty() || P.empty() || g.region[sz(cells.front())] != P.front() || g.region[sz(cells.back())] != P.back()) return false;
+    I64 prev = -1;
     for (const I32 c : cells) {
-        const auto it = idx.find(g.region[sz(c)]);
-        if (it == idx.end()) return false;
-        ks.push_back(it->second);
-    }
-    if (ks.empty() || ks.front() != 0 || ks.back() != static_cast<I64>(P.size()) - 1) return false;
-    for (std::size_t k = 1; k < ks.size(); ++k) {
-        if (ks[k] - ks[k - 1] != 0 && ks[k] - ks[k - 1] != 1) return false;
+        if (g.water[sz(c)] >= LAKE) continue;
+        const I64 r = g.region[sz(c)];
+        const bool inP = idx.count(r) != 0U, inR = realm.count(r) != 0U;
+        if (!inP && !inR && !(earlier != nullptr && earlier->count(c) != 0U)) return false;
+        if (prev >= 0) {
+            const I64 rp = g.region[sz(prev)];
+            if (idx.count(rp) != 0U && inP && realm.count(rp) == 0U && !inR) {
+                const I64 dk = idx.at(r) - idx.at(rp);
+                if (dk != 0 && dk != 1) return false;
+            }
+        }
+        prev = c;
     }
     return true;
 }
 
-// L-N5's reader rule: the chain positions on a lake bridge (a maximal run of lake cells, not at an end, at most B, land
-// either side, one step direction from the cell before it to the cell after it).
-inline std::set<std::size_t> lake_bridges(const Grid& g, const std::vector<I32>& cs, I64 B) {
+// L-N8 5 (W7): the chain positions on a bridge (a maximal run of water cells of water 2 or 3, not at an end, at most B,
+// land either side, one step direction from the cell before it to the cell after it).
+inline std::set<std::size_t> water_bridges(const Grid& g, const std::vector<I32>& cs, I64 B) {
     const I64 N = g.N;
     std::set<std::size_t> out;
     const std::size_t n = cs.size();
     std::size_t i = 0;
     while (i < n) {
-        if (g.water[sz(cs[i])] != LAKE) {
+        if (g.water[sz(cs[i])] < LAKE) {
             ++i;
             continue;
         }
         const std::size_t i0 = i;
-        while (i + 1 < n && g.water[sz(cs[i + 1])] == LAKE) ++i;
+        while (i + 1 < n && g.water[sz(cs[i + 1])] >= LAKE) ++i;
         const std::size_t i1 = i;
         ++i;
         if (i0 < 1 || i1 + 1 >= n || static_cast<I64>(i1 - i0 + 1) > B) continue;
@@ -1257,6 +1497,7 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
     const Grid& g = w.grid;
     std::size_t k_next = 0;
     bool seen_trail = false;
+    std::set<I64> earlier;   // L-N9 W8: the cells of the rows of kind 1 and 2 read so far
     const auto P = [](const std::string& s) { return "road: " + s; };
     for (std::size_t pos = 0; pos < rows.size(); ++pos) {
         const Row& r = rows[pos];
@@ -1321,7 +1562,7 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
             }
             const auto at = [&](I64 c) { return P("row r" + rid + " leaves its ground at cell " + d(c % N) + "," + d(c / N)); };
             if (cs.front() != a) return at(cs.front());
-            const std::set<std::size_t> on_bridge = r.kind == 1 || r.kind == 2 ? lake_bridges(g, cs, w.bridge_limit) : std::set<std::size_t>{};
+            const std::set<std::size_t> on_bridge = r.kind == 1 || r.kind == 2 ? water_bridges(g, cs, w.bridge_limit) : std::set<std::size_t>{};
             for (std::size_t p = 0; p < cs.size(); ++p) {
                 const I64 c = cs[p];
                 bool bad = r.kind != 4 ? !g.land(c) && on_bridge.count(p) == 0U : (p > 0 && p + 1 < cs.size() && g.water[sz(c)] != OCEAN);
@@ -1338,14 +1579,16 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
             if (cs.back() != z) return at(cs.back());
         }
         // W8
+        const std::set<I64>* ear = w.shared_ground == 1 ? &earlier : nullptr;
         if ((r.kind == 1 || r.kind == 2) && (r.trace == 1 || r.trace == 2)) {
-            if (!regions_follow(g, *cells, e->regions)) return P("row r" + rid + " strays from its regions");
+            if (!regions_follow(g, *cells, e->regions, w.realm(r.builder, r.built_year), ear)) return P("row r" + rid + " strays from its regions");
         } else if (r.kind == 3 && !cells->empty()) {
             const I64 ra = w.settlements.at(r.from_settlement).region, rb = w.settlements.at(r.to_settlement).region;
-            if (!regions_follow(g, *cells, ra == rb ? std::vector<I64>{ra} : std::vector<I64>{ra, rb})) {
+            if (!regions_follow(g, *cells, ra == rb ? std::vector<I64>{ra} : std::vector<I64>{ra, rb}, {}, ear)) {
                 return P("row r" + rid + " strays from its regions");
             }
         }
+        if (r.kind == 1 || r.kind == 2) earlier.insert(cells->begin(), cells->end());
     }
     if (k_next < w.events.size()) return P("rows out of order at r" + d(static_cast<I64>(rows.size()) + 1));
     return {};
@@ -1420,9 +1663,9 @@ inline std::vector<std::string> routes_lines(const Inputs& w, const std::vector<
         beach += g.beach(c) ? 1 : 0;
     }
     for (const I64 c : crossing) fords += g.river[sz(c)] < BRIDGE_CLASS ? 1 : 0;
-    std::set<I64> lake;   // L-N5: lake bridge cells count with the river bridges
+    std::set<I64> lake;   // L-N5, L-N8: lake and sea bridge cells count with the river bridges
     for (const auto& [c, n] : on) {
-        if (g.water[sz(c)] == LAKE) lake.insert(c);
+        if (g.water[sz(c)] >= LAKE) lake.insert(c);
     }
     std::vector<I64> per;
     I64 unjoined = 0;
@@ -1461,13 +1704,15 @@ inline std::vector<std::string> routes_lines(const Inputs& w, const std::vector<
 struct Rgb {
     U8 r = 0, g = 0, b = 0;
 };
-inline constexpr Rgb ROUTE_ROAD_CORE{240, 204, 128}, ROUTE_ROAD_EDGE{96, 58, 26}, ROUTE_TRAIL{122, 84, 46}, ROUTE_SEA{238, 242, 246},
-    ROUTE_OLD_ROAD{168, 152, 128};
+// 17.3 as changed by look round two (impl notes, "Drawing")
+inline constexpr Rgb ROUTE_ROAD_CORE{250, 236, 196}, ROUTE_ROAD_EDGE{58, 34, 16}, ROUTE_BRIDGE_EDGE{24, 20, 18}, ROUTE_TRAIL{140, 88, 38},
+    ROUTE_SEA{238, 242, 246}, ROUTE_OLD_ROAD{178, 164, 142}, ROUTE_OLD_ROAD_EDGE{92, 84, 74};
+inline constexpr I64 SITE_GLYPH_OFFSET = 7;   // P6-02: the harbour glyph at (0, +7) from its quay cell
 struct DrawOptions {
     bool roads = true, trails = true, sea_routes = true, old_roads = true;
 };
-// 17.4 on a width x height cell canvas at scale k; rows' cells are y * width + x. Returns false (draws nothing) for a bad
-// scale or size (the library's FatalError).
+// 17.4 as changed by look round two on a width x height cell canvas at scale k; rows' cells are y * width + x. Returns
+// false (draws nothing) for a bad scale or size (the library's FatalError).
 inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, const std::vector<Row>& rows, const std::vector<I64>& water,
                         I64 year, const DrawOptions& o = {}) {
     if (k < 1 || k > 16 || static_cast<I64>(rgb.size()) != 3 * width * k * height * k || static_cast<I64>(water.size()) != width * height) {
@@ -1484,11 +1729,36 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
             }
         }
     };
+    // a cased line: the case on dry neighbours, the bridge case on a water neighbour of a listed water cell, nothing on a
+    // water neighbour of a dry cell, then the core on every listed cell
+    const auto cased = [&](const std::vector<I64>& lst, Rgb core, Rgb cs, Rgb bcs) {
+        const std::set<I64> mask(lst.begin(), lst.end());
+        for (const I64 c : lst) {
+            const I64 x = c % width, y = c / width;
+            for (const auto& [dx, dy] : D8) {
+                const I64 nx = x + dx, ny = y + dy;
+                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                const I64 n = ny * width + nx;
+                if (mask.count(n) != 0U) continue;
+                if (water[sz(n)] == 0) {
+                    put(n, cs);
+                } else if (water[sz(c)] != 0) {
+                    put(n, bcs);
+                }
+            }
+        }
+        for (const I64 c : lst) put(c, core);
+    };
     if (o.old_roads) {
+        std::vector<I64> lst;
         for (const Row& r : rows) {
             if (!old_road(r, year)) continue;
-            for (const I32 c : cells_of(r, width)) put(c, ROUTE_OLD_ROAD);
+            const auto cs = cells_of(r, width);
+            for (std::size_t p = 0; p < cs.size(); ++p) {
+                if (water[sz(cs[p])] != 0 || p % 6U < 4U) lst.push_back(cs[p]);
+            }
         }
+        cased(lst, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE);
     }
     if (o.sea_routes) {
         for (const Row& r : rows) {
@@ -1496,6 +1766,12 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
             const auto cs = cells_of(r, width);
             for (std::size_t p = 0; p < cs.size(); ++p) {
                 if (p % 6U < 4U) put(cs[p], ROUTE_SEA);
+            }
+            if (cs.empty()) continue;
+            for (const I64 e : {static_cast<I64>(cs.front()), static_cast<I64>(cs.back())}) {
+                for (I64 kk = 1; kk < SITE_GLYPH_OFFSET; ++kk) {
+                    if (e / width + kk < height) put(e + kk * width, ROUTE_SEA);
+                }
             }
         }
     }
@@ -1507,23 +1783,17 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
         }
     }
     if (o.roads) {
-        std::set<I64> C, casing;
-        for (const Row& r : rows) {
-            if ((r.kind == 1 || r.kind == 2) && in_force(r, year)) {
-                for (const I32 c : cells_of(r, width)) C.insert(c);
+        std::vector<I64> lst;
+        std::set<I64> seen;
+        for (const I64 kind : {I64{1}, I64{2}}) {
+            for (const Row& r : rows) {
+                if (r.kind != kind || !in_force(r, year)) continue;
+                for (const I32 c : cells_of(r, width)) {
+                    if (seen.insert(c).second) lst.push_back(c);
+                }
             }
         }
-        for (const I64 c : C) {
-            const I64 x = c % width, y = c / width;
-            for (const auto& [dx, dy] : D8) {
-                const I64 nx = x + dx, ny = y + dy;
-                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
-                const I64 n = ny * width + nx;
-                if (C.count(n) == 0U && water[sz(n)] == 0) casing.insert(n);
-            }
-        }
-        for (const I64 c : casing) put(c, ROUTE_ROAD_EDGE);
-        for (const I64 c : C) put(c, ROUTE_ROAD_CORE);
+        cased(lst, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE);
     }
     return true;
 }
@@ -1563,15 +1833,11 @@ inline std::vector<std::string> invariants(const Inputs& w, const std::vector<Ro
             if (std::max(std::abs(cs[k] % N - cs[k - 1] % N), std::abs(cs[k] / N - cs[k - 1] / N)) != 1) out.push_back("2: r" + d(r.id));
         }
         if (r.kind != 4) {
-            bool ocean = false, lake = false;
-            for (const I32 c : cs) {
-                ocean = ocean || g.water[sz(c)] == OCEAN;
-                lake = lake || g.water[sz(c)] == LAKE;
-            }
-            if (ocean) out.push_back("3: r" + d(r.id) + " on the ocean");
-            // L-N5: lake cells only on a road between two land bodies (their runs are W7's lake bridges)
-            if (lake && (r.kind == 3 || g.bodies()[sz(w.cell(r.from_settlement))] == g.bodies()[sz(w.cell(r.to_settlement))])) {
-                out.push_back("3: r" + d(r.id) + " on a lake without a lake bridge between two land bodies");
+            bool wet = false;
+            for (const I32 c : cs) wet = wet || g.water[sz(c)] >= LAKE;
+            // L-N5, L-N8: lake or sea cells only on a road between two land bodies (their runs are W7's bridges)
+            if (wet && (r.kind == 3 || g.bodies()[sz(w.cell(r.from_settlement))] == g.bodies()[sz(w.cell(r.to_settlement))])) {
+                out.push_back("3: r" + d(r.id) + " on water without a bridge between two land bodies");
             }
         }
         if ((r.kind == 1 || r.kind == 2) && r.trace == 1) {
@@ -1580,7 +1846,7 @@ inline std::vector<std::string> invariants(const Inputs& w, const std::vector<Ro
             const auto ends = end_cells(g, {w.cell(e->from), w.cell(e->to)});
             for (std::size_t k = 1; k < cs.size(); ++k) {
                 const I64 a = cs[k - 1], b = cs[k];
-                if (g.water[sz(b)] != LAKE && !(works.count(b) != 0U || ends.count(b) != 0U ||
+                if (g.water[sz(b)] < LAKE && !(works.count(b) != 0U || ends.count(b) != 0U ||
                       g.grade_raw(a, b) <= g.t.at("grade_max_permille"))) {   // L-N1: no walk_area at tier 1; no grade onto a lake bridge
                     out.push_back("4: r" + d(r.id) + " tier 1 with a steep step");
                     break;
@@ -1618,23 +1884,26 @@ inline std::vector<std::string> invariants(const Inputs& w, const std::vector<Ro
 // --- L-N6 per row: each stored road and trail against the search replayed on the stored rows before it ----------------
 //
 // For every row of kinds 1 to 3 in id order, the search of 6.3 (or 8.2) is run with the shared cells of the stored rows
-// before it (kinds 1, 2 for a road; 1 to 3 for a trail). Then: the tier found is the row's (tier 4 stored as 3); every
-// fixed position of the found chain (rule 1: the ends, water cells and their neighbours, works cells, shared cells) is a
-// cell of the stored chain, in the same order (so fords, bridges, passes, cuts and shared ground stay cell for cell);
-// and the port's smoothing of the found chain is the stored chain. `smoother`, when given, is a second smoothing (the
-// library's) that must also give the stored chain. A list of problems.
+// before it (kinds 1, 2 for a road; 1 to 3 for a trail; L-N9's ground: the road rows before it). Then: the tier found
+// is the row's (tier 4 stored as 3); the ends and every bridge water cell of the found chain are cells of the stored
+// chain, in the same order (rule 1 also fixes a bridge's land neighbours and shared cells, but rule 8's loop removal
+// may cut those out with a loop); and the port's smoothing of the found chain (with the near field of the stored
+// roads before it) is the stored chain. `smoother`, when given, is a second smoothing (the library's: rule, chain,
+// mask, near field or null, trail) that must also give the stored chain. A list of problems.
 struct RowSmoothing {
     std::vector<std::string> problems;
     I64 rows = 0, changed = 0;   // rows checked; rows whose stored chain differs from the found chain
 };
 inline RowSmoothing smoothing_per_row(
     const Inputs& w, const std::vector<Row>& rows,
-    const std::function<std::vector<I32>(const LandRule&, const std::vector<I32>&, const std::vector<U8>&)>& smoother = {}) {
+    const std::function<std::vector<I32>(const LandRule&, const std::vector<I32>&, const std::vector<U8>&, const std::vector<U8>*, bool)>&
+        smoother = {}) {
     RowSmoothing out;
     const I64 N = w.N;
     const Grid& g = w.grid;
     const std::size_t nn = sz(N * N);
-    std::vector<U8> road(nn, 0), road_trail(nn, 0);
+    std::vector<U8> road(nn, 0), road_trail(nn, 0), near(nn, 255);
+    const I64 R = g.t.at("near_cells");
     const std::uint64_t key = wander_key(w.seed);
     for (const Row& r : rows) {
         const std::vector<I32> stored = cells_of(r, N);
@@ -1642,7 +1911,7 @@ inline RowSmoothing smoothing_per_row(
         const std::vector<U8>& mask = r.kind == 3 ? road_trail : road;
         Trace tr;
         if (r.kind == 3) {
-            tr = trace_trail(w, r.from_settlement, r.to_settlement, mask);
+            tr = trace_trail(w, r.from_settlement, r.to_settlement, mask, &road);
         } else {
             const Event* e = w.event(r.built_event);
             if (e == nullptr) {
@@ -1658,8 +1927,9 @@ inline RowSmoothing smoothing_per_row(
             const I64 m = static_cast<I64>(c.size());
             std::size_t at = 0;
             for (I64 i = 0; i < m; ++i) {
-                const bool fixed = i == 0 || i == m - 1 || g.water[sz(c[sz(i)])] != 0 || g.water[sz(c[sz(i - 1)])] != 0 ||
-                                   g.water[sz(c[sz(i + 1)])] != 0 || tr.rule.works.count(c[sz(i)]) != 0U || mask[sz(c[sz(i)])] != 0;
+                // rule 1's fixed cells stay put, but rule 8 (loop removal) may cut a fixed neighbour or shared cell out with
+                // a loop; the ends and the bridge water cells themselves always remain, in order
+                const bool fixed = i == 0 || i == m - 1 || g.water[sz(c[sz(i)])] >= LAKE;
                 if (!fixed) continue;
                 while (at < stored.size() && stored[at] != c[sz(i)]) ++at;
                 if (at == stored.size()) {
@@ -1668,13 +1938,18 @@ inline RowSmoothing smoothing_per_row(
                 }
             }
             if (stored != c) ++out.changed;
-            if (smooth(g, tr.rule, c, mask, key) != stored) out.problems.push_back("r" + d(r.id) + ": the port's smoothing differs");
-            if (smoother && smoother(tr.rule, c, mask) != stored) out.problems.push_back("r" + d(r.id) + ": the second smoothing differs");
+            const bool trail = r.kind == 3;
+            const std::vector<U8>* nr = trail ? nullptr : &near;
+            if (smooth(g, tr.rule, c, mask, key, nr, trail) != stored) out.problems.push_back("r" + d(r.id) + ": the port's smoothing differs");
+            if (smoother && smoother(tr.rule, c, mask, nr, trail) != stored) {
+                out.problems.push_back("r" + d(r.id) + ": the second smoothing differs");
+            }
         }
         for (const I32 x : stored) {
             if (r.kind != 3) road[sz(x)] = 1;
             road_trail[sz(x)] = 1;
         }
+        if (r.kind != 3 && R > 0) update_near(near, stored, R, N);
     }
     return out;
 }
@@ -1703,6 +1978,8 @@ struct GridDef {
     };
     std::vector<RoadLine> roads;
     std::vector<Probe> probes;
+    std::vector<Inputs::Control> control;   // control REGION FROM TO|- CIV (L-N7)
+    std::vector<Inputs::Rel> rels;          // alliance|vassal A B SINCE [UNTIL]
 };
 inline std::vector<std::string> split(const std::string& s, char c) {
     std::vector<std::string> out;
@@ -1761,6 +2038,12 @@ inline std::vector<GridDef> parse_grids(const std::string& path = grids_path()) 
             cur.borders.push_back(ints(1));
         } else if (w0 == "site") {
             cur.sites.push_back(ints(1));
+        } else if (w0 == "control") {
+            cur.control.push_back({p[1][0] - 64, std::stoll(p[2]), p[3] == "-" ? std::nullopt : std::optional<I64>(std::stoll(p[3])),
+                                   std::stoll(p[4])});
+        } else if (w0 == "alliance" || w0 == "vassal") {
+            cur.rels.push_back({w0, std::stoll(p[1]), std::stoll(p[2]), std::stoll(p[3]),
+                                p.size() > 4 ? std::optional<I64>(std::stoll(p[4])) : std::nullopt});
         } else if (w0 == "sea") {
             cur.seas.push_back(ints(1));
         } else if (w0 == "pass") {
@@ -1891,7 +2174,13 @@ inline Inputs grid_inputs(const GridDef& gd) {
         w.relations[{"sea_route", s[0]}] = {std::nullopt, 0};
     }
     std::sort(w.events.begin(), w.events.end(), [](const Event& a, const Event& b) { return a.id < b.id; });
-    w.bridge_limit = g.t.at("lake_bridge_cells");
+    w.bridge_limit = g.t.at("bridge_cells");
+    w.shared_ground = g.t.at("shared_ground");
+    w.rels = gd.rels;
+    w.control = gd.control;
+    std::sort(w.control.begin(), w.control.end(), [](const Inputs::Control& a, const Inputs::Control& b) {
+        return std::tie(a.region, a.from) < std::tie(b.region, b.from);
+    });
     return w;
 }
 inline Trace run_probe(Inputs& w, const Probe& pr) {
@@ -1903,7 +2192,7 @@ inline Trace run_probe(Inputs& w, const Probe& pr) {
     if (pr.sea) {
         r = trace_sea(w.grid, src, dst, shared);
     } else {
-        LandRule rule{pr.tier, pr.regions, {}, end_cells(w.grid, {src, dst}), std::nullopt};
+        LandRule rule{pr.tier, pr.regions, {}, end_cells(w.grid, {src, dst}), std::nullopt, 0, {}, nullptr};
         r = trace_land(w.grid, rule, src, dst, shared);
     }
     w.grid.t = saved;

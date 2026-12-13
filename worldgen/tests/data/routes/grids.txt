@@ -970,10 +970,10 @@ sea 2 1 2 1 2 1 2 20
 sea 3 3 4 3 4 2 1 30
 end
 
-# L-N5: lakesplit with lake_bridge_cells 0: the ends lie on two land bodies and no bridge is allowed, so tier 0
+# L-N5: lakesplit with bridge_cells 0: the ends lie on two land bodies and no bridge is allowed, so tier 0
 # with no search.
 grid lakeoff 16 seed 0 E 100
-set wander_permille=0 lake_bridge_cells=0
+set wander_permille=0 bridge_cells=0
 elev
 0000000000000000
 0000000000000000
@@ -1031,7 +1031,7 @@ border 1 2 1 0 7 8
 road 1 1 2 A,B 1 1 0 10
 end
 
-# L-N5: a strait of 9 lake cells, one more than lake_bridge_cells 8 (straight or diagonal): tier 0 (no trail: a
+# L-N5: a strait of 9 lake cells, one more than bridge_cells 8 (straight or diagonal): tier 0 (no trail: a
 # road row joins the pair, 8.1 item 4).
 grid lakewide 16 seed 0 E 100
 set wander_permille=0

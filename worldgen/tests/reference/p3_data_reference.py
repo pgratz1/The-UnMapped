@@ -4639,7 +4639,8 @@ def kinds_045():
     if KINDS_045 is None:
         import p6_03_routes_reference as rt
         KINDS_045 = dict(kinds_044())
-        KINDS_045["derive"] = ("derive", {"routes": tuple((f[0], INT) for f in rt.FIELDS)})
+        KINDS_045["derive"] = ("derive", {"routes": tuple((f[0], INT) for f in rt.FIELDS) +
+                                       tuple((f[0], INT) for f in rt.OPTIONAL)})
     return KINDS_045
 _STRIPPED_042 = {}
 
@@ -5549,6 +5550,11 @@ def load_root(root, kinds=None, from_spec=False):
                 nm = defs[did].get("naming")
                 if isinstance(nm, dict):
                     defs[did] = dict(defs[did], naming=dict(nm, guild_forms=guild_forms_default_037(nm)))
+        if DATA_VERSION == "0.45.0" and kind == "derive" and isinstance(defs.get("routes"), dict):
+            # P6-03 look rounds three and four: shared_wander_permille, shared_walk and shared_ground are optional,
+            # absent = 1000, 0, 0 (the earlier rule; the loader writes the default into the record)
+            import p6_03_routes_reference as rt
+            defs["routes"] = dict(defs["routes"], **{f[0]: defs["routes"].get(f[0], f[3]) for f in rt.OPTIONAL})
         for did, table in defs.items():
             if isinstance(schema, dict):
                 if did not in schema:

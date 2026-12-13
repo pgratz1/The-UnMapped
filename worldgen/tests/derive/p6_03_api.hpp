@@ -112,9 +112,14 @@ inline I64 engine_step_cost(const p603_f::Grid& g, std::int32_t u, std::int32_t 
 inline p603_f::Trace engine_trace_land(const p603_f::Grid& g, const p603_f::LandRule& rule, std::int32_t from, std::int32_t to,
                                        const std::vector<std::uint8_t>& shared);
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid& g, std::int32_t from, std::int32_t to, const std::vector<std::uint8_t>& shared);
-// L-N6: the library's smooth_land on a chain found under the port's rule (key: the grid's wander key).
+// L-N6: the library's smooth_land on a chain found under the port's rule (key: the grid's wander key), with the near
+// field of look round two (roads) and the trail flag.
 inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid& g, const p603_f::LandRule& rule, const std::vector<std::int32_t>& cells,
-                                               const std::vector<std::uint8_t>& shared);
+                                               const std::vector<std::uint8_t>& shared, const std::vector<std::uint8_t>* near,
+                                               bool trail);
+// L-N7: the library's realm_regions on a world's rows, and on the port's hand rows.
+inline std::vector<I64> engine_realm(const std::string& path, I64 builder, I64 year);
+inline std::vector<I64> engine_realm_rows(const p603_f::Inputs& w, I64 builder, I64 year);
 inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inputs& w, const std::vector<p603_f::Row>& road_rows);
 inline std::string index_problem(const std::string& path);
 inline std::vector<p603_f::Row> index_rows(const std::string& path);
@@ -151,9 +156,11 @@ inline p603_f::Trace engine_trace_land(const p603_f::Grid&, const p603_f::LandRu
 }
 inline p603_f::Trace engine_trace_sea(const p603_f::Grid&, std::int32_t, std::int32_t, const std::vector<std::uint8_t>&) { return {}; }
 inline std::vector<std::int32_t> engine_smooth(const p603_f::Grid&, const p603_f::LandRule&, const std::vector<std::int32_t>&,
-                                               const std::vector<std::uint8_t>&) {
+                                               const std::vector<std::uint8_t>&, const std::vector<std::uint8_t>*, bool) {
     return {};
 }
+inline std::vector<I64> engine_realm(const std::string&, I64, I64) { return {}; }
+inline std::vector<I64> engine_realm_rows(const p603_f::Inputs&, I64, I64) { return {}; }
 inline std::vector<p603_f::Candidate> engine_trail_candidates(const p603_f::Inputs&, const std::vector<p603_f::Row>&) { return {}; }
 inline std::string index_problem(const std::string&) { return "not integrated"; }
 inline std::vector<p603_f::Row> index_rows(const std::string&) { return {}; }
