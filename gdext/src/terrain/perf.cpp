@@ -786,4 +786,19 @@ std::string vr_end_line(const char* what) {
     return std::string("TerrainPreview: vr: the OpenXR runtime reports ") + what + "; quitting";
 }
 
+std::size_t node_ops_make(bool streaming, bool after_jump, std::size_t backlog, std::size_t per_frame, std::size_t max) noexcept {
+    const std::size_t share = std::max(per_frame, (backlog + 7) / 8);
+    if (!streaming) {
+        return share;
+    }
+    return std::min(after_jump ? per_frame : max, share);
+}
+
+int jump_cap_frames(int left, double moved_m, bool on) noexcept {
+    if (on && moved_m > JUMP_CUT_M) {
+        return JUMP_CAP_FRAMES;
+    }
+    return left > 0 ? left - 1 : 0;
+}
+
 }  // namespace unmapped::terrain

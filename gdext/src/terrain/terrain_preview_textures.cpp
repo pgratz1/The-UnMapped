@@ -420,7 +420,8 @@ void TerrainPreview::install_rock_shader() {
     // V3D-13 r20 (20): the steep path (with Terrain3D's projection on) and the crest rounding.
     std::string code = patch.code;
     terrain::SteepShaderParams steep;
-    steep.steep = look7().projection;
+    // Engineer's aid (V3D-14 4): UNMAPPED_STEEP=off leaves Terrain3D's own projection (for measuring the steep path's cost).
+    steep.steep = look7().projection && godot::OS::get_singleton()->get_environment("UNMAPPED_STEEP") != "off";
     steep.crest = crest_tex_.is_valid();
     steep.debug = godot::OS::get_singleton()->has_environment("UNMAPPED_STEEP_DEBUG");  // r21: the band painted, for measuring
     if (steep.steep || steep.crest) {
@@ -433,7 +434,27 @@ void TerrainPreview::install_rock_shader() {
             godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: steep faces: not patched (anchor missing: " + sp.missing + ")"));
         }
     }
+    // Engineer's aid (V3D-14 4): UNMAPPED_TERRAIN_SUB=<file> of lines
+    // "old=>new" (backslash n and t for a line end and a tab) substitutes text in
+    // the override (for measuring a part's cost).
+    if (const godot::String file = godot::OS::get_singleton()->get_environment("UNMAPPED_TERRAIN_SUB"); !file.is_empty()) {
+        godot::String c = to_godot(code);
+        for (const godot::String& pair : godot::FileAccess::get_file_as_string(file).split("\n", false)) {
+            const godot::PackedStringArray kv = pair.replace("\\n", "\n").replace("\\t", "\t").split("=>");
+            if (kv.size() == 2) {
+                godot::UtilityFunctions::print("TerrainPreview: terrain shader substitution (", c.count(kv[0]), " found)");
+                c = c.replace(kv[0], kv[1]);
+            }
+        }
+        code = to_utf8(c);
+    }
     shader->set_code(to_godot(code));
+    // Engineer's aid (V3D-14 4): UNMAPPED_SHADER_DUMP=<file> writes the override's code.
+    if (const godot::String dump = godot::OS::get_singleton()->get_environment("UNMAPPED_SHADER_DUMP"); !dump.is_empty()) {
+        if (const godot::Ref<godot::FileAccess> f = godot::FileAccess::open(dump, godot::FileAccess::WRITE); f.is_valid()) {
+            f->store_string(to_godot(code));
+        }
+    }
     if (steep_on_crest_) {
         const float n = static_cast<float>(alpine_.n);
         // Cell (i, j) lies at world (16 (i - n/2), 16 (j - n/2)); texel centres at (i + 0.5) / n.

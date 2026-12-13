@@ -11,6 +11,7 @@
 // later world.
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -898,8 +899,13 @@ void TerrainPreview::node_ops_frame() {
     if (!node_ops_streaming_ && node_ops_.empty() && near_settled() && cover_settled()) {
         node_ops_streaming_ = true;
     }
-    const std::size_t cap = node_ops_streaming_ ? NODE_OPS_MAX : SIZE_MAX;
-    const std::size_t make = std::min(cap, std::max(NODE_OPS_PER_FRAME, (node_ops_.size() + 7) / 8));
+    // V3D-14 4.4 lever 3: after a jump (a tour step) at most NODE_OPS_PER_FRAME
+    // a frame, as walking makes, for terrain::JUMP_CAP_FRAMES (UNMAPPED_JUMP_CAP=off: as before).
+    jump_cap_left_ = terrain::jump_cap_frames(jump_cap_left_, std::hypot(static_cast<double>(fly_.x - ops_last_x_), static_cast<double>(fly_.z - ops_last_z_)),
+                                              jump_cap_on_);
+    ops_last_x_ = fly_.x;
+    ops_last_z_ = fly_.z;
+    const std::size_t make = terrain::node_ops_make(node_ops_streaming_, jump_cap_left_ > 0, node_ops_.size(), NODE_OPS_PER_FRAME, NODE_OPS_MAX);
     std::size_t done = 0;
     while (!node_ops_.empty() && done < make) {
         NodeOp op = std::move(node_ops_.front());

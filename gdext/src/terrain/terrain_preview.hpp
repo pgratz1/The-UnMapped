@@ -98,6 +98,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -1132,6 +1133,11 @@ private:
     };
     static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
     static constexpr std::size_t NODE_OPS_MAX = 384;
+    // V3D-14 4.4 lever 3: the cap on node making after a jump.
+    bool jump_cap_on_ = true;  // UNMAPPED_JUMP_CAP=off: false
+    int jump_cap_left_ = 0;
+    float ops_last_x_ = std::numeric_limits<float>::quiet_NaN();  // no jump on the first frame
+    float ops_last_z_ = std::numeric_limits<float>::quiet_NaN();
     static constexpr std::size_t NODE_OPS_MIN_FREE = 16;
     static constexpr std::size_t NODE_OPS_FREE_STREAM = 64;  // round 2: frees a frame once settled
     static constexpr std::uint64_t NODE_OPS_STREAM_USEC = 2500;
@@ -1430,6 +1436,8 @@ private:
     std::vector<double> gpu_ms_;
     std::uint64_t gpu_tris_ = 0;
     std::uint64_t gpu_calls_ = 0;
+    bool gpu_passes_on_ = false;                              // UNMAPPED_GPU_PASSES=1 (V3D-14 4)
+    std::map<std::string, std::vector<double>> gpu_passes_;  // timestamp name: GPU ms to the next
     std::array<std::array<float, 3>, 17> rock_tints_{};
     terrain::BoulderTone boulder_tone_;  // V3D-13 13x (compute_open_tints)
     std::unique_ptr<terrain::NearCells> cover_;

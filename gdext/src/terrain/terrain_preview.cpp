@@ -27,6 +27,7 @@
 #include <godot_cpp/classes/sky.hpp>
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/classes/plane_mesh.hpp>
+#include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/scene_tree_timer.hpp>
@@ -219,6 +220,7 @@ void TerrainPreview::_exit_tree() {
 }
 
 void TerrainPreview::_ready() {
+    jump_cap_on_ = godot::OS::get_singleton()->get_environment("UNMAPPED_JUMP_CAP") != "off";  // V3D-14 4.4 lever 3
     if (godot::Engine::get_singleton()->is_editor_hint()) {
         set_process(false);
         set_process_unhandled_input(false);
@@ -2996,6 +2998,7 @@ void TerrainPreview::take_screenshot() {
         rs->viewport_set_measure_render_time(get_viewport()->get_viewport_rid(), true);
         gpu_frames_ = 0;
         gpu_ms_.clear();
+        gpu_passes_on_ = godot::OS::get_singleton()->get_environment("UNMAPPED_GPU_PASSES") == "1";
         rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
         return;
     }
@@ -3109,6 +3112,15 @@ void TerrainPreview::gpu_view_frame() {
         return;
     }
     gpu_ms_.push_back(rs->viewport_get_measured_render_time_gpu(get_viewport()->get_viewport_rid()));
+    // Engineer's aid (V3D-14 4): UNMAPPED_GPU_PASSES=1 adds the renderer's own
+    // timestamps (per pass, GPU ms between a stamp and the next), as a median.
+    if (godot::RenderingDevice* rd = rs->get_rendering_device(); rd != nullptr && gpu_passes_on_) {
+        const uint32_t n = rd->get_captured_timestamps_count();
+        for (uint32_t i = 0; i + 1 < n; ++i) {
+            const double ms = static_cast<double>(rd->get_captured_timestamp_gpu_time(i + 1) - rd->get_captured_timestamp_gpu_time(i)) * 1.0e-6;
+            gpu_passes_[to_utf8(rd->get_captured_timestamp_name(i))].push_back(ms);
+        }
+    }
     gpu_tris_ = std::max<std::uint64_t>(gpu_tris_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME));
     gpu_calls_ = std::max<std::uint64_t>(gpu_calls_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME));
     if (gpu_ms_.size() < 300) {
@@ -3122,6 +3134,20 @@ void TerrainPreview::gpu_view_frame() {
         mx = std::max(mx, v);
     }
     const godot::Vector2i size = get_viewport()->get_visible_rect().size;
+    // V3D-14 4.2: the 10th percentile of the run (the shared GPU's noise lies above it).
+    std::vector<double> sorted = gpu_ms_;
+    std::sort(sorted.begin(), sorted.end());
+    const double p10 = sorted[sorted.size() / 10];
+    if (gpu_passes_on_) {
+        for (auto& [name, v] : gpu_passes_) {
+            std::sort(v.begin(), v.end());
+            const double med = v[v.size() / 2];
+            if (med >= 0.02) {
+                godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view gpu pass: ", gpu_label_, ": ", to_godot(name), " median ",
+                                               godot::String::num(med, 3), " ms");
+            }
+        }
+    }
     std::uint64_t drawn = 0;
     if (cover_) {
         const double end = cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT + 16.0;
@@ -3133,7 +3159,7 @@ void TerrainPreview::gpu_view_frame() {
     }
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view gpu: ", gpu_label_, " ", size.x, "x", size.y, ": gpu mean ",
                                    to_godot(terrain::one_decimal(sum / static_cast<double>(gpu_ms_.size()) * 100.0 / 100.0)),
-                                   " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
+                                   " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, p10 ", godot::String::num(p10, 2), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
                                    ", draw calls ", static_cast<int64_t>(gpu_calls_), ", cover drawn ", static_cast<int64_t>(drawn),
                                    " (300 frames)");
     if (cover_) {

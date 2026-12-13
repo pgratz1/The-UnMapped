@@ -446,4 +446,23 @@ private:
 // "instance exiting" or "session stopping".
 [[nodiscard]] std::string vr_end_line(const char* what);
 
+// --- V3D-14 4.4 lever 3: node making after a jump -------------------------------------
+
+// A tour step (or any move of the head farther than JUMP_CUT_M in one frame)
+// leaves the near tier, the cover and the stones a backlog of nodes to make.
+// Once the tiers have settled the backlog drained an eighth a frame up to
+// max (384): the main thread and the renderer then took about 6 ms between
+// them a frame for half a second. For JUMP_CAP_FRAMES after a jump the
+// frame makes at most per_frame (128), as walking does; elsewhere unchanged.
+inline constexpr double JUMP_CUT_M = 100.0;
+inline constexpr int JUMP_CAP_FRAMES = 270;  // 3 s at 90 Hz
+// The nodes to make this frame from a backlog: unlimited before the tiers
+// first settle (the open), else an eighth of the backlog, at least per_frame,
+// at most max, or at most per_frame within the frames after a jump.
+[[nodiscard]] std::size_t node_ops_make(bool streaming, bool after_jump, std::size_t backlog, std::size_t per_frame, std::size_t max) noexcept;
+// The frames left of the cap after this frame: JUMP_CAP_FRAMES when the head
+// moved farther than JUMP_CUT_M since the last frame (and the cap is on),
+// else one fewer, never below 0.
+[[nodiscard]] int jump_cap_frames(int left, double moved_m, bool on) noexcept;
+
 }  // namespace unmapped::terrain

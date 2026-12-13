@@ -2462,3 +2462,13 @@ Status: open, for the lead and Paul.
 - Proposal: (1) a world clock with a fixed latitude per world (or one for all), a day of about 24 game hours at a time scale to choose, seasons later; (2) runtime weather as a pure function of world seed, place and game time (keyed draws on the climate layers), so a revisit at the same time shows the same weather; (3) an atmosphere share of the VR frame budget of about 1.5 ms, with volumetric fog off by default; (4) the comfort rules of V3D-14 3 (R5, R6) adopted as project rules.
 - Interim choice: V3D-14 fixes latitude 52° and a season-less day (sunrise 05:37), time set by option or button only, weather chosen once per run from the start cell's climate, a 1.5 ms total cap won back first by its part 0.
 - Status: open
+
+### V3D-14 part 0: the bank's cost is three water layers (viewer engineer, 2026-12-13)
+
+- Date: 2026-12-13
+- Raised by: viewer engineer (V3D-14 part 0)
+- Design doc section: 8 (VR budget); spec V3D-14 4.5
+- Problem: (1) Gate G0 (own median ≤ 5.4, p99 ≤ 9.6 ms at 2048, M4 GPU ≤ 9.0) cannot be reached without changing the approved look. The 2026-12-12 route is GPU-bound, mostly at the stream bank and the gully. At the bank's incident pose the inland water is 3.35 ms of the proxy's 8.7: the pool, the white sheet and the ribbons each cover the stream and each is partly visible, so every pixel there runs the full water shader and Godot's lighting three times (lighting 1.25 ms of it, the sun's shadow 0.6, the foam 1.0). r21's steep blend adds 0.93 ms close up, almost all of it the second and third projections' texture reads within 10 m; restructuring Terrain3D's loop made it slower. (2) C++-only friction: from a GDExtension, `RenderingDevice::get_captured_timestamp_*` returns only the viewport's own timestamp in 4.7.2, so per-pass GPU times need the engine's `--gpu-profile` command-line flag and parsing its printout; and GLSL in a Godot shader cannot be measured in parts other than by text substitution of the generated code, which is how this round measured (engineer's aids `UNMAPPED_WATER_SUB`, `UNMAPPED_TERRAIN_SUB`).
+- Proposal: for Paul, in the headset: (a) one water surface per pixel on wide white streams: draw the white sheet's foam in the ribbon (and pool) shader where they overlap instead of as a layer under them (about -1 ms at the bank in the proxy; a look change to review); (b) the steep blend only within 5 m of the camera (about -0.3 to -0.5 ms close up; 0.6 % of pixels change visibly at the close pose); (c) or accept the caps of parts 1 to 4 as ceilings on today's figures (Q-V3D-14-5's review at each gate).
+- Interim choice: nothing of the look changed; only the cap on node making after a jump is built (V3D-14 4.5).
+- Status: open

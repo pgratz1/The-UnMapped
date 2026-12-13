@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/classes/mesh.hpp>
@@ -414,7 +415,22 @@ void TerrainPreview::water_make_materials() {
     }
     godot::Ref<godot::Shader> shader;
     shader.instantiate();
-    shader->set_code(to_godot(terrain::water_shader_code()));
+    {
+        // Engineer's aid (V3D-14 4): UNMAPPED_WATER_SUB=<file> of lines
+        // "old=>new" substitutes text in the water shader (for measuring a part's cost).
+        godot::String code = to_godot(terrain::water_shader_code());
+        if (const godot::String file = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_SUB"); !file.is_empty()) {
+            const godot::String sub = godot::FileAccess::get_file_as_string(file);
+            for (const godot::String& pair : sub.split("\n", false)) {
+                const godot::PackedStringArray kv = pair.split("=>");
+                if (kv.size() == 2) {
+                    godot::UtilityFunctions::print("TerrainPreview: water shader substitution ", kv[0], " (", code.count(kv[0]), " found)");
+                    code = code.replace(kv[0], kv[1]);
+                }
+            }
+        }
+        shader->set_code(code);
+    }
     if (!water_normal_.is_valid()) {
         const std::vector<std::uint8_t> bytes = terrain::water_normal_texture();
         godot::PackedByteArray data;
