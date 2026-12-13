@@ -631,7 +631,7 @@ Not covered on its own (tests notes): J2, tier 4's factor with realm land on a h
 5. **"The tuning kind `derive`."** Adopted with its first id, `routes`; it enters `content_hash`.
 6. **"World report v4."** The first derived section, `[routes]`.
 7. **"Bridges of up to 2.5 km and islands beyond."** Already recorded in "P6-03 roads: Paul's answers"; the open design note there (a harbour and sea lane for an island further out would have to come from history) stays open.
-8. **"Earlier roads are shared ground (L-N9)."** The lead's ruling after Paul's "they should be merged into one road"; open to Paul's objection.
+8. **"Earlier roads are shared ground (L-N9)."** The lead's ruling after Paul's "they should be merged into one road"; accepted by Paul on 2026-12-13.
 
 ## 30. Questions for Paul (decided 2026-12-12; proposals "P6-03 roads: Paul's answers")
 
