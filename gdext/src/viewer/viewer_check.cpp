@@ -6770,6 +6770,11 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 if (covered) {
                     continue;
                 }
+                // An old road is dashed: four cells drawn, two left out
+                // (solid over water, which is not judged here).
+                if (p % 6 >= 4) {
+                    continue;
+                }
                 ++free;
                 not_old += px(se.shown, static_cast<std::size_t>(c)) != OLD ? 1 : 0;
                 if (hover_cell < 0) {
