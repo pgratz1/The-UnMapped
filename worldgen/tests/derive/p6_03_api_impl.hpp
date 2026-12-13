@@ -246,6 +246,24 @@ inline Loaded load_index(const std::string& path) {
     return {"", std::move(idx.value())};
 }
 inline std::string index_problem(const std::string& path) { return load_index(path).error; }
+// The queries below load the index once per file state (path, size, write time): loading it for every call made
+// one test case take 90 s in a release build and pass the 3600 s timeout on windows-msvc-debug (CI run 49149150790).
+inline const Loaded& cached_index(const std::string& path) {
+    struct Entry {
+        std::string path;
+        std::uintmax_t size = 0;
+        std::filesystem::file_time_type time{};
+        Loaded loaded;
+    };
+    static Entry entry;
+    const std::uintmax_t size = std::filesystem::file_size(path);
+    const std::filesystem::file_time_type time = std::filesystem::last_write_time(path);
+    if (entry.path != path || entry.size != size || entry.time != time || !entry.loaded.index) {
+        entry = Entry{path, size, time, load_index(path)};
+    }
+    return entry.loaded;
+}
+
 inline std::vector<p603_f::Row> index_rows(const std::string& path) {
     const Loaded l = load_index(path);
     REQUIRE_MESSAGE(l.index.has_value(), l.error);
@@ -274,13 +292,13 @@ inline std::vector<p603_f::Row> index_rows(const std::string& path) {
     }
     return out;
 }
-inline std::vector<I64> index_in_force(const std::string& path, I64 year) { return load_index(path).index->in_force(year); }
-inline std::vector<I64> index_old_roads(const std::string& path, I64 year) { return load_index(path).index->old_roads(year); }
-inline std::vector<I64> index_at_cell(const std::string& path, std::int32_t cell) { return load_index(path).index->at_cell(cell); }
-inline std::vector<I64> index_of_settlement(const std::string& path, I64 s) { return load_index(path).index->of_settlement(s); }
-inline int index_width_at(const std::string& path, std::int32_t cell) { return load_index(path).index->width_at(cell); }
+inline std::vector<I64> index_in_force(const std::string& path, I64 year) { return cached_index(path).index->in_force(year); }
+inline std::vector<I64> index_old_roads(const std::string& path, I64 year) { return cached_index(path).index->old_roads(year); }
+inline std::vector<I64> index_at_cell(const std::string& path, std::int32_t cell) { return cached_index(path).index->at_cell(cell); }
+inline std::vector<I64> index_of_settlement(const std::string& path, I64 s) { return cached_index(path).index->of_settlement(s); }
+inline int index_width_at(const std::string& path, std::int32_t cell) { return cached_index(path).index->width_at(cell); }
 inline int index_crossing(const std::string& path, std::int32_t cell) {
-    return static_cast<int>(load_index(path).index->crossing(cell));
+    return static_cast<int>(cached_index(path).index->crossing(cell));
 }
 
 inline wi::MarkerOptions marker_options(const p603_f::DrawOptions& o) {

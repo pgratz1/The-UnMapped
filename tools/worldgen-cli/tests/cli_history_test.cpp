@@ -4,7 +4,7 @@
 // [history] section and hash --detail's thirteen table lines of golden
 // worlds against worldgen/tests/golden/p3-04-engine.txt (11.1, 11.2,
 // 16.4), the corrupt cases of 11.1 as exit 3 with nothing on stdout, an
-// unknown stage still exits 2, and world-hashes.sh with its twenty cases
+// unknown stage still exits 2, and world-hashes.sh with its twenty-one cases
 // including hist-dense-1024 (15).
 //
 // Written from the spec only. Slow checks (the 1024 worlds) are in the
@@ -133,7 +133,7 @@ TEST_CASE("cli P3-04 9.5: an unknown stage still exits 2") {
     CHECK(r.out.empty());
 }
 
-TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty cases, hist-dense-1024 with --seed 11 --history-detail dense") {
+TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty-one cases, hist-dense-1024 with --seed 11 --history-detail dense") {
     const std::string script = read_text(source_root() / "tools" / "ci" / "world-hashes.sh");
     CHECK(contains(script, "hist-dense-1024"));
     CHECK(contains(script, "--seed 11 --history-detail dense"));
@@ -158,7 +158,7 @@ TEST_CASE("cli P3-04 15: world-hashes.sh lists twenty cases, hist-dense-1024 wit
             i = sp + 1;
         }
     }
-    CHECK(cases.size() == 20U);
+    CHECK(cases.size() == 21U);
     CHECK(std::find(cases.begin(), cases.end(), "hist-dense-1024") != cases.end());
 }
 
