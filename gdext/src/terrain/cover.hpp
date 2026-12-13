@@ -227,7 +227,9 @@ inline constexpr float SILVER_PATCH_M = 40.0f;
 [[nodiscard]] int reed_patch_factor(int patch) noexcept;
 [[nodiscard]] int silver_patch_factor(int patch) noexcept;
 // Bracken grows under broadleaf and mixed woods: 1000 up to 400 m, falling
-// to 0 at 900 m (where the conifers take over, species_draw_at).
+// to 0 at 900 m (where the conifers take over, species_draw_at); metres of
+// the relief reading (elevation_dm is the stored unit; 160 m and 360 m true
+// since P1-07, terrain_data.hpp).
 [[nodiscard]] int bracken_altitude_factor(int elevation_dm) noexcept;
 
 // The nearest fresh water (river 1 or lake 2; never the sea, 3) within

@@ -138,12 +138,16 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 #include <godot_cpp/variant/string.hpp>
 
+#include "terrain/alpine.hpp"
 #include "terrain/boulders.hpp"
 #include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/cover.hpp"
 #include "terrain/species.hpp"
 #include "terrain/detail.hpp"
+#include "terrain/rock_relief.hpp"
+#include "terrain/rock_shader.hpp"
+#include "terrain/crags.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
@@ -181,9 +185,10 @@ struct TerrainScene {
     std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
     std::uint64_t seed = 0;                  // meta seed, 0 when absent
     bool seed_known = false;
-    std::vector<float> heights;              // as drawn: with --relief applied
-    // --relief other than 1: the world's own heights, read by the rules that
-    // classify by slope (vegetation); empty at 1, where heights are them.
+    std::vector<float> heights;              // as drawn: with the relief applied
+    // The relief reading (terrain_data.hpp), read by the rules that classify
+    // by slope (vegetation); empty at relief k 1 (--relief 2.5), where
+    // heights are them.
     std::vector<float> world_heights;
     [[nodiscard]] std::span<const float> class_heights() const noexcept {
         return world_heights.empty() ? std::span<const float>(heights) : std::span<const float>(world_heights);
@@ -209,6 +214,11 @@ struct TerrainScene {
     int detail_spacing = 0;   // 0: off
     bool detail_limited = false;  // --ground-detail 2 on a 2048 map
     std::unique_ptr<terrain::DetailPlan> plan;
+    // V3D-13 (part 13a): the rock relief layer's plan (null when off), its
+    // statistics and coverage.
+    std::unique_ptr<terrain::RockPlan> rock;
+    terrain::RockReliefStats rock_stats;
+    terrain::RockCover rock_cover;
     int detail_threads = 0;   // as run
     std::uint64_t far_instancer_cells = 0;  // instancer cells holding far instances
     // V3D-07: the real textures drawn (textured, --textures real and the set loaded).
@@ -231,6 +241,18 @@ struct TerrainScene {
 // V3D-09: the far classes of 8.1 and, as built, a fifth for the near tier's
 // shrub impostors.
 inline constexpr int IMPOSTOR_CLASSES = 5;
+// V3D-13 r17 (the 2048 headset run): each class card's brightness against
+// its models under the same light (the class shader's crown_shade). A card
+// is lit whole, its normals bent up (up_bend), while a model's crown and
+// branches face every way and shade each other; measured on the switching
+// trees of one view rendered with every tree as a model and as a card
+// (stereo proxy light, quality vr, seed 42 at 2048 and 1024), the cards
+// drew 1.34 (conifers) and 1.43 (dead trees, after their tint fix) times
+// as bright at the old 0.94, broadleaf 0.99 (kept); after a first step
+// (0.70, 0.66) 1.02 and 1.11, so dead trees take 0.60. Snags follow the dead
+// trees (bark only, not measured apart). Classes: broadleaf, conifer, dead
+// tree, snag, shrub (CLASS_SLOT in terrain_preview_species.cpp).
+inline constexpr std::array<float, IMPOSTOR_CLASSES> IMPOSTOR_CLASS_SHADE = {0.94f, 0.70f, 0.60f, 0.60f, 0.94f};
 inline constexpr int IMPOSTOR_ATLAS_COLS = 8;
 inline constexpr int IMPOSTOR_ATLAS_ROWS = 4;
 inline constexpr int IMPOSTOR_CELL_PX = 512;
@@ -300,6 +322,13 @@ struct VariantModel {
     // Headset feedback 3 (N, O): a rock's sample points (rock_samples of
     // LOD 0) for the boulder footprints.
     std::vector<std::array<float, 3>> rock_samples;
+    // V3D-13 13x: the low branches of a tree, snag or dead tree (branch_profile
+    // of LOD 0's bark; empty for shrubs, stumps and rocks).
+    terrain::BranchProfile branches;
+    // V3D-13 r19: the feet of every stem of a tree, snag or dead tree
+    // (stem_feet of LOD 0's bark; also in foot[0]); empty for shrubs and rocks.
+    std::vector<std::array<float, 3>> stems;
+    int stem_count = 0;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -399,6 +428,9 @@ struct NearSlot {
     bool real = false;
     std::uint32_t mask = 0;
     const std::array<std::array<float, 3>, 17>* rock_tints = nullptr;
+    const terrain::BoulderTone* boulder_tone = nullptr;  // V3D-13 13x: the rock models' tone on any ground
+    // The drawn ground: boulders on rock ground take its tone (boulder_drawn_tone).
+    std::shared_ptr<const terrain::DrawnGroundMaps> ground;
     std::array<std::vector<float>, terrain::DRAW_SETS> buffers;
     std::array<std::uint32_t, terrain::DRAW_SETS> counts{};
     std::uint64_t usec = 0;
@@ -452,7 +484,7 @@ enum class Part { declarations, vertex, fragment };
 [[nodiscard]] std::string lod_fade_glsl(Part part);
 // Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
 // trees' mirrored instances): no culling, the normal turned to the viewer.
-[[nodiscard]] std::string model_shader_code(bool two_sided = false);
+[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false);
 // V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
 // atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
 [[nodiscard]] std::string impostor_class_shader_code();
@@ -504,6 +536,20 @@ struct RealModelSet {
     std::array<ImpostorClass, IMPOSTOR_CLASSES> classes;
     int packs = 0;
     std::string v9_problem;  // why the V3D-09 set cannot be drawn (empty: it can)
+    // V3D-13 13x (Paul, 2026-12-10: a branch through the slope): the model an
+    // instance of (slot, variant) is drawn with, f its 16 floats from
+    // instance_floats; sets f[7] (settle_foot) and returns the model. When
+    // its low branches would pass into the ground (branch_burial above
+    // BRANCH_TOUCH_M), the slot's other variants that the instance's 64 m
+    // tile already draws (caps.holds: the tile cap of V3D-09 8.2 D3 stays
+    // met) are tried in turn from the next one up, and the first that clears
+    // is drawn; none: nullptr (the
+    // tree is not drawn; a conifer in its place was tried and cleared almost
+    // none: their lowest whorls are as low). outcome: 0 as drawn, 1 another variant, 2 dropped.
+    // With branch_check off, or without a ground, the pick as it is.
+    bool branch_check = true;
+    [[nodiscard]] const VariantModel* clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
+                                                     int slot, int variant, float* f, int& outcome) const noexcept;
     [[nodiscard]] const VariantModel* variant(int slot, int v) const noexcept {
         if (slot < 0 || slot >= terrain::SPECIES_SLOTS || v < 0 || v >= terrain::MAX_VARIANTS) {
             return nullptr;
@@ -526,6 +572,12 @@ struct RealModelSet {
 // V3D-07 5.4 step 2: one texture file decoded to S x S bytes of 1 or 3
 // channels (Godot's decoder, Lanczos resize where the size differs).
 bool decode_texture_map(const godot::String& path, int S, int channels, std::vector<std::uint8_t>& out);
+
+// V3D-13 part 13b: placed rock's scene state (terrain_preview_crags.cpp).
+struct CragScene;
+struct CragSceneDeleter {
+    void operator()(CragScene* s) const noexcept;
+};
 
 class TerrainPreview : public godot::Node3D {
     GDCLASS(TerrainPreview, godot::Node3D)
@@ -550,6 +602,8 @@ public:
     [[nodiscard]] godot::Ref<godot::Image> height_image() const { return height_image_; }
     [[nodiscard]] godot::Ref<godot::Image> control_image() const { return control_image_; }
     [[nodiscard]] godot::Ref<godot::Image> colour_image() const { return colour_image_; }
+    // V3D-13 4.10.6: the mountain trees the floor was drawn from (the terrain check redraws it, T142).
+    [[nodiscard]] const std::vector<terrain::LitterTree>& litter_trees() const { return litter_trees_; }
     // V3D-09: the colour map Terrain3D imported (with corruption, else colour_image).
     [[nodiscard]] godot::Ref<godot::Image> imported_colour_image() const { return colour_corrupted_.is_valid() ? colour_corrupted_ : colour_image_; }
     // The Terrain3D node, or null.
@@ -561,7 +615,7 @@ public:
     [[nodiscard]] const terrain::FlyState& fly_state() const noexcept { return fly_; }
     // The first HUD line for a camera at (X, Y, Z), at the current speed and
     // the given frame rate.
-    // ", relief 0.6" when --relief is not 1, else empty (the HUD's first line).
+    // ", relief 1.5" when --relief is not 1, else empty (the HUD's first line).
     [[nodiscard]] godot::String relief_hud() const;
     [[nodiscard]] std::string hud_at(float X, float Y, float Z, int fps) const;
     [[nodiscard]] bool terrain3d_wanted() const noexcept { return !no_terrain3d_; }
@@ -597,13 +651,30 @@ public:
     [[nodiscard]] godot::Ref<godot::Material> water_material() const { return water_mat_; }
     [[nodiscard]] godot::Ref<godot::Material> sea_water_material() const { return sea_mat_; }
     [[nodiscard]] bool look_v3d11_water() const noexcept { return look_v3d11_water_; }
+    // V3D-13: the rock relief is drawn (on, not --look-v3d12 mountains, ground detail on).
+    [[nodiscard]] bool rock_relief_on() const noexcept { return scene_.rock != nullptr; }
+    [[nodiscard]] bool look_v3d12_mountains() const noexcept { return look_v3d12_mountains_; }
+    [[nodiscard]] const std::string& rock_shading_status() const noexcept { return rock_shading_status_; }
+    [[nodiscard]] bool rock_shading_wanted() const noexcept { return rock_shading_; }
+    [[nodiscard]] bool rock_fissures_wanted() const noexcept { return rock_fissures_; }
+    // V3D-13 r13 4.9: --ground-relief, and whether the run draws it (real textures, not --look-v3d12 mountains).
+    [[nodiscard]] bool ground_relief_on() const noexcept { return ground_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
+    [[nodiscard]] bool rock_shader_rock_on() const noexcept { return rock_shading_ && rock_relief_ && !look_v3d12_mountains_ && scene_.real_textures; }
+    [[nodiscard]] const std::string& ground_relief_status() const noexcept { return ground_relief_status_; }
+    // V3D-13 r20 (20): the steep path patched in; crest rounding drawn (its texture set).
+    [[nodiscard]] bool steep_projection_on() const noexcept { return steep_on_; }
+    [[nodiscard]] bool crest_rounding_on() const noexcept { return crest_tex_.is_valid() && steep_on_crest_; }
+    [[nodiscard]] const terrain::CrestStats& crest_stats() const noexcept { return crest_stats_; }
+    [[nodiscard]] bool ground_kinds_wanted() const noexcept { return ground_kinds_; }
+    // T139: FNV-1a 64 over the water's meshes (inland, ribbons, sheet, sea), stones and sea texture.
+    [[nodiscard]] std::uint64_t water_bytes_hash() const;
     [[nodiscard]] const terrain::WaterInputs& water_inputs() const noexcept { return water_inputs_; }
     // Inland tiles (LOD 0 and 1) and ribbon tiles drawn; vertices and triangles.
     struct WaterCounts {
         std::uint64_t inland_nodes = 0, ribbon_nodes = 0, vertices = 0, triangles = 0, ribbon_vertices = 0;
         std::uint64_t sea_triangles = 0, spring_stones = 0, spring_nodes = 0, atlas_tiles = 0;
         // r6.4: the stones along water (placed, before the cap, their nodes) and per kind.
-        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0;
+        std::uint64_t stones = 0, stones_wanted = 0, stone_nodes = 0, stone_cap = 0;
         std::array<std::uint64_t, 5> stone_kinds{};  // r9: bank, stream, pool, spring, scatter
         std::uint64_t stones_tinted = 0;  // r9: stones given the ground's colour
         double stone_tint_mean = 0.0;
@@ -674,14 +745,43 @@ public:
     // V3D-06.
     [[nodiscard]] int ground_detail_option() const noexcept { return ground_detail_; }
     [[nodiscard]] const terrain::Relief& relief_option() const noexcept { return relief_; }
+    // V3D-13 4.10: the mountain frame when the tree line is on, else null.
+    [[nodiscard]] const terrain::AlpineFrame* alpine_frame() const noexcept { return alpine_.on() ? &alpine_ : nullptr; }
     [[nodiscard]] bool no_boulders_option() const noexcept { return no_boulders_; }
+    [[nodiscard]] std::array<std::uint64_t, 3> branch_counts() const noexcept {
+        return {branch_counts_.trees, branch_counts_.changed, branch_counts_.dropped};
+    }
     [[nodiscard]] int detail_threads_option() const noexcept { return detail_threads_; }
     [[nodiscard]] bool boulders_on() const noexcept { return boulders_on_; }
     [[nodiscard]] godot::Node3D* boulders_root() const noexcept { return boulders_root_; }
     [[nodiscard]] const terrain::BoulderInputs& boulder_inputs() const noexcept { return boulder_inputs_; }
+    [[nodiscard]] const std::shared_ptr<const terrain::DrawnGroundMaps>& ground_maps() const noexcept { return ground_maps_; }
     [[nodiscard]] godot::Ref<godot::ArrayMesh> boulder_mesh(int shape, int lod) const;
+    // V3D-13 part 13b: placed rock (terrain_preview_crags.cpp).
+    [[nodiscard]] const CragScene* crag_scene() const noexcept { return crags_.get(); }
+    [[nodiscard]] bool no_crags_option() const noexcept { return no_crags_; }
+    void crags_build();
+    void crags_open();
+    void crags_close();
+    void crags_frame();
+    bool crags_option(const godot::String& arg, const godot::PackedStringArray& args, int64_t& i, bool has_one);
+    void crags_status(std::vector<godot::String>& lines) const;
+    void crags_bench() const;
+    [[nodiscard]] const terrain::CragSet* crag_set() const noexcept;
+    [[nodiscard]] const terrain::CragInputs* crag_inputs() const noexcept;
+    // T140: every live node against the list (counts, LOD settings); false with a problem.
+    [[nodiscard]] bool crags_nodes_check(std::string& problem, std::uint64_t& nodes) const;
+    godot::MultiMeshInstance3D* crags_node(std::vector<float>& instances, std::uint32_t n, const godot::Ref<godot::ArrayMesh>& mesh,
+                                           int lod, float far_end, bool cast, std::vector<float>* reaches);
+    // Every requested chunk back from the worker and its nodes made (near_settled reads it).
+    [[nodiscard]] bool crags_settled() const;
+    // Copies the imported colour map and the fine control map for the rock's tone (before they are released).
+    void crags_keep_maps();
+    // The drawn control and colour maps after the import (placed rock and boulders).
+    void keep_ground_maps();
     // The bench's detail lines (without the prefix); empty when off.
     [[nodiscard]] std::string detail_bench_line() const;
+    void build_rock_plan(const terrain::Layout& layout, int s);
     [[nodiscard]] std::string detail_stats_line() const;
     // Key J: ground detail on or off, reopening the world as key G does.
     bool toggle_detail();
@@ -798,6 +898,9 @@ public:
     static void drop_stereo_interface(const godot::Ref<StereoProxyInterface>& iface);
     static constexpr const char* LOD_SCALE_GLOBAL = "unmapped_lod_scale";
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
+    static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
+    static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
+    [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
     // reopen the world with the other ground, keeping the camera. Both do
@@ -918,6 +1021,38 @@ private:
     std::optional<terrain::PlaceClass> at_wood_;
     bool at_corruption_ = false;
     terrain::SpeciesWorld species_world_;
+    // V3D-13: --rock-relief, --look-v3d12 mountains (rock relief off).
+    bool rock_relief_ = true;
+    // V3D-13 part 13b.
+    bool no_crags_ = false;
+    int crag_density_pm_ = -1;  // -1: the quality's default
+    int crag_far_end_m_ = 0;    // 0: the quality's default
+    std::unique_ptr<CragScene, CragSceneDeleter> crags_;
+    std::shared_ptr<const terrain::DrawnGroundMaps> ground_maps_;
+    bool look_v3d12_mountains_ = false;
+    // V3D-13 r5: --rock-shading, --ground-kinds (4.7, 4.8).
+    bool rock_shading_ = true;
+    bool rock_fissures_ = true;  // V3D-13 r11 4.8: --rock-fissures
+    godot::Ref<godot::ImageTexture> fissure_noise_;
+    bool ground_relief_ = true;  // V3D-13 r13 4.9: --ground-relief
+    godot::Ref<godot::ImageTexture> ground_relief_tex_;
+    // V3D-13 r20 (20): the steep path in the override, and the crest texture (made at load).
+    bool steep_on_ = false;
+    bool steep_on_crest_ = false;
+    godot::Ref<godot::ImageTexture> crest_tex_;
+    terrain::CrestStats crest_stats_;
+    std::string ground_relief_status_ = "ground relief: off";
+    bool ground_kinds_ = true;
+    // V3D-13 4.10: --tree-line on|off (trees up the mountains, the lowered snow line).
+    bool tree_line_ = true;
+    terrain::AlpineFrame alpine_;
+    godot::PackedByteArray veg_control_;  // the fine control the placement reads (shared with control_image_)
+    std::string alpine_status_;
+    void mountain_litter(std::span<const terrain::LitterTree> trees);  // V3D-13 4.10.3 r15
+    std::vector<terrain::LitterTree> litter_trees_;
+    std::string rock_shading_status_ = "rock shading: off";
+    std::array<std::uint64_t, terrain::GROUND_KIND_COUNT> kind_counts_{};
+    void install_rock_shader();
     // V3D-12 (terrain_preview_water.cpp).
     bool look_v3d11_water_ = false;
     std::optional<terrain::AtWater> at_water_;
@@ -1254,7 +1389,9 @@ private:
     bool no_trees_ = false;
     std::uint64_t instance_cap_ = terrain::DEFAULT_INSTANCE_CAP;
     std::optional<float> opt_above_;
-    terrain::Relief relief_;  // --relief (viewer-only preview, V3D-11 feedback)
+    // --relief (V3D-11 feedback; P1-07): k = 0.4 x the option, so the default
+    // --relief 1 draws the true surface (terrain_data.hpp).
+    terrain::Relief relief_ = terrain::true_relief();
     bool instance_cap_given_ = false;
     bool veg_whole_map_ = false;
     bool veg_radius_given_ = false;
@@ -1294,6 +1431,7 @@ private:
     std::uint64_t gpu_tris_ = 0;
     std::uint64_t gpu_calls_ = 0;
     std::array<std::array<float, 3>, 17> rock_tints_{};
+    terrain::BoulderTone boulder_tone_;  // V3D-13 13x (compute_open_tints)
     std::unique_ptr<terrain::NearCells> cover_;
     godot::Node3D* cover_root_ = nullptr;
     bool cover_visible_ = true;
@@ -1429,6 +1567,17 @@ private:
     int ground_detail_ = terrain::DETAIL_DEFAULT_SPACING;  // 0: off
     int detail_off_saved_ = terrain::DETAIL_DEFAULT_SPACING;  // key J's spacing to return to
     bool no_boulders_ = false;
+    // V3D-13 13x: the whole map's trees through RealModelSet::clear_branches
+    // (the far pass; the near cells draw the same).
+    struct BranchCounts {
+        std::uint64_t trees = 0;
+        std::uint64_t changed = 0;
+        std::uint64_t dropped = 0;
+        std::uint64_t floating = 0;  // V3D-13 r19: drawn with a stem's foot above the ground
+        float worst_float = 0.0f;
+    };
+    BranchCounts branch_counts_;
+    bool branch_check_opt_ = true;  // --branch-check
     int detail_threads_ = terrain::DETAIL_DEFAULT_THREADS;
     bool boulders_on_ = false;
     terrain::BoulderInputs boulder_inputs_;

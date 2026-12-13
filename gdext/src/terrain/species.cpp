@@ -1,4 +1,5 @@
 #include "terrain/species.hpp"
+#include "terrain/alpine.hpp"
 
 #include <algorithm>
 #include <cctype>
@@ -7,6 +8,7 @@
 #include <cstddef>
 #include <fstream>
 #include <iterator>
+#include <limits>
 #include <set>
 #include <system_error>
 #include <utility>
@@ -756,8 +758,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                 }
                 if (t->get("ground_line_cm") != nullptr) {
                     std::int64_t g = -1;
-                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 200) {
-                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 200");
+                    if (!r.integer(*t, "ground_line_cm", g, where) || g < 0 || g > 400) {
+                        r.fail(where + ": ground_line_cm must be a whole number from 0 to 400");
                         return std::nullopt;
                     }
                     a.ground_line_cm = static_cast<int>(g);
@@ -1485,6 +1487,16 @@ PlaceClass place_class(const Instance& in, int coast) noexcept {
     if (in.river > 0 || g == 3 || g == 4 || g == 5) {
         return PlaceClass::W;
     }
+    if (in.alpine > 0) {
+        // V3D-13 4.10: on a mountain the relative height decides.
+        const int te = in.alpine - 1;
+        if (te >= ALP_ALPINE_T) {
+            return PlaceClass::A;
+        }
+        if (te >= ALP_MONTANE_T) {
+            return PlaceClass::M;
+        }
+    }
     if (e >= PLACE_ALPINE_DM || g == 9) {
         return PlaceClass::A;
     }
@@ -1578,6 +1590,10 @@ constexpr std::array<std::uint16_t, SPECIES_SLOTS> row(std::initializer_list<std
 // the WOODLAND juniper, whose leaf atlas is one nearly opaque blob on a few
 // large cards; its weight goes to the dwarf pine (slot 6 stays for
 // --look-v3d08 species).
+// V3D-13 4.10: the trees of the belt below the tree line: small pine, young
+// spruce, and the dead pine, fir and standing dead tree.
+const std::array<std::uint16_t, SPECIES_SLOTS> ALP_STUNTED_ROW = row({{13, 430}, {4, 300}, {27, 130}, {28, 60}, {19, 80}});
+
 const Community COMMUNITY = {
     {{
         row({{0, 50}, {17, 550}, {1, 300}, {2, 100}}),
@@ -1753,8 +1769,10 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
         p.drawn = false;
         return p;
     }
+    // V3D-13 4.10: near the tree line, small, stunted and dead conifers.
+    const bool stunted = kind != 2 && in.alpine - 1 >= ALP_STUNTED_T;
     const std::array<std::uint16_t, SPECIES_SLOTS>& com =
-        (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(cls)];
+        stunted ? ALP_STUNTED_ROW : (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(cls)];
     std::array<std::uint64_t, SPECIES_SLOTS> w{};
     std::uint64_t total = 0;
     for (std::size_t s = 0; s < w.size(); ++s) {
@@ -1793,7 +1811,8 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
     }
     const int slot_kind = SPECIES[static_cast<std::size_t>(p.slot)].kind;
     if (slot_kind != 0 && slot_kind != 1) {
-        return p;  // class X: dead trees and stumps of its own weights
+        p.natural_dead = stunted;
+        return p;  // class X: dead trees and stumps of its own weights; the stunted row's dead
     }
     // 5.2: natural dead in L, W, M and H.
     if (cls == PlaceClass::L || cls == PlaceClass::W || cls == PlaceClass::M || cls == PlaceClass::H) {
@@ -1940,6 +1959,52 @@ float settle_foot(const GroundField& field, const float* f, std::span<const std:
     return drawn - std::min(need, max_sink);
 }
 
+float branch_burial(const GroundField& field, const float* f, float y, const BranchProfile& profile, bool quick) noexcept {
+    if (profile.points.empty()) {
+        return -std::numeric_limits<float>::infinity();
+    }
+    const float sv = std::sqrt(f[1] * f[1] + f[5] * f[5] + f[9] * f[9]);
+    const float sh = std::hypot(f[0], f[8]);
+    if (quick) {
+        // The lowest branch's height above the instance's origin (the model's
+        // lowest point is at y less its base, scaled).
+        const float low_y = y + sv * (profile.base + profile.low);
+        const float reach = sh * profile.reach;
+        float top = -std::numeric_limits<float>::infinity();
+        for (int d = 0; d < BRANCH_QUICK_DIRS; ++d) {
+            // Directions from a fixed table (no trigonometry): the 8 compass points.
+            static constexpr float DX[BRANCH_QUICK_DIRS] = {1.0f, 0.70710678f, 0.0f, -0.70710678f, -1.0f, -0.70710678f, 0.0f, 0.70710678f};
+            static constexpr float DZ[BRANCH_QUICK_DIRS] = {0.0f, 0.70710678f, 1.0f, 0.70710678f, 0.0f, -0.70710678f, -1.0f, -0.70710678f};
+            for (const float r : {0.5f * reach, reach}) {
+                top = std::max(top, ground_drawn(field, f[3] + r * DX[d], f[11] + r * DZ[d]));
+            }
+        }
+        // Between the samples the ground may bend up: half a metre of slack.
+        if (top + 0.5f < low_y - BRANCH_TOUCH_M) {
+            return top + 0.5f - low_y;
+        }
+    }
+    float worst = -std::numeric_limits<float>::infinity();
+    for (const auto& q : profile.points) {
+        const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
+        const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2] + y;
+        const float pz = f[8] * q[0] + f[9] * q[1] + f[10] * q[2] + f[11];
+        worst = std::max(worst, ground_drawn(field, px, pz) - py);
+    }
+    return worst;
+}
+
+float stem_float(const GroundField& field, const float* f, float y, std::span<const std::array<float, 3>> stems) noexcept {
+    float worst = -std::numeric_limits<float>::infinity();
+    for (const auto& q : stems) {
+        const float px = f[0] * q[0] + f[1] * q[1] + f[2] * q[2] + f[3];
+        const float py = f[4] * q[0] + f[5] * q[1] + f[6] * q[2] + y;
+        const float pz = f[8] * q[0] + f[9] * q[1] + f[10] * q[2] + f[11];
+        worst = std::max(worst, py - ground_drawn(field, px, pz));
+    }
+    return worst;
+}
+
 int cap_group(int slot) noexcept {
     if (slot < 0 || slot >= SPECIES_SLOTS) {
         return -1;
@@ -2065,6 +2130,19 @@ SpeciesPick species_pick(const SpeciesWorld& world, const Candidate& c) {
     return species_draw_v9(c.kind, c.instance, place_class(c.instance, coast), region, world.ctx, c_eff);
 }
 
+bool TileCapTable::holds(int tx, int ty, int slot, int variant) const noexcept {
+    if (tx < 0 || ty < 0 || tx >= tiles || ty >= tiles || kept_offsets.empty()) {
+        return false;
+    }
+    const std::size_t t = static_cast<std::size_t>(ty) * static_cast<std::size_t>(tiles) + static_cast<std::size_t>(tx);
+    for (std::uint32_t k = kept_offsets[t]; k < kept_offsets[t + 1]; ++k) {
+        if (kept[k][0] == slot && kept[k][1] == variant) {
+            return true;
+        }
+    }
+    return false;
+}
+
 SpeciesPick TileCapTable::apply(int tx, int ty, SpeciesPick p) const noexcept {
     if (tx < 0 || ty < 0 || tx >= tiles || ty >= tiles || !p.drawn || cap_group(p.slot) < 0) {
         return p;
@@ -2088,6 +2166,7 @@ TileCapTable build_tile_caps(const SpeciesWorld& world) {
     out.tiles = (n + TILE_CELLS - 1) / TILE_CELLS;
     const std::size_t tiles = static_cast<std::size_t>(out.tiles);
     out.offsets.assign(tiles * tiles + 1, 0);
+    out.kept_offsets.assign(tiles * tiles + 1, 0);
     std::vector<std::vector<SpeciesPick>> row(tiles);
     for (int ty = 0; ty < out.tiles; ++ty) {
         for (auto& r : row) {
@@ -2128,6 +2207,17 @@ TileCapTable build_tile_caps(const SpeciesWorld& world) {
                 }
             }
             out.offsets[t + 1] = static_cast<std::uint32_t>(out.remaps.size());
+            const std::size_t k0 = out.kept.size();
+            for (const SpeciesPick& pk : picks) {
+                if (!pk.drawn || cap_group(pk.slot) < 0) {
+                    continue;
+                }
+                const std::array<std::uint8_t, 2> e{static_cast<std::uint8_t>(pk.slot), static_cast<std::uint8_t>(pk.variant)};
+                if (std::find(out.kept.begin() + static_cast<std::ptrdiff_t>(k0), out.kept.end(), e) == out.kept.end()) {
+                    out.kept.push_back(e);
+                }
+            }
+            out.kept_offsets[t + 1] = static_cast<std::uint32_t>(out.kept.size());
         }
     }
     return out;

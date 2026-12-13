@@ -10,9 +10,11 @@
 
 #include <array>
 #include <cstdint>
+#include <limits>
 #include <span>
 #include <vector>
 
+#include "terrain/alpine.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/water.hpp"
@@ -48,7 +50,8 @@ struct VegetationDensity {
 extern const std::array<VegetationDensity, 11> VEGETATION_DENSITY;
 
 // 6.3: the expected counts (Q8 per cell) of the five kinds on a land type
-// with timber t at elevation E (decimetres).
+// with timber t at elevation E (relief decimetres: the stored unit,
+// terrain_data.hpp).
 [[nodiscard]] std::array<std::uint32_t, VEGETATION_KINDS> expected_counts(std::uint8_t type, int timber,
                                                                           std::int64_t elevation_dm);
 
@@ -95,6 +98,10 @@ struct Instance {
     std::uint8_t river = 0;
     std::uint8_t poor = 0;
     std::uint32_t stand = 0;
+    // V3D-13 4.10: 1 + the instance's wandering relative height t_eff on its
+    // mountain (alpine.hpp) where the mountain rule placed it (gate at least
+    // ALP_CLASS_GATE); 0 elsewhere. Read by the place class and the species.
+    std::int16_t alpine = 0;
 };
 
 // The place fields above for terrain cell (x, y). The stand's sites: one per
@@ -168,7 +175,23 @@ struct VegetationInputs {
     // (the filter keeps them out of the water).
     const WaterFilter* water_filter = nullptr;
     bool river_cells = false;
+    // V3D-13 4.10: when set, trees, snags and shrubs on mountain cells follow
+    // the mountain rule (alpine.hpp): more of them up the slopes, thinning
+    // with height and slope to the tree line; null: V3D-11's rule. control:
+    // the drawn fine control (control_v vertices per side at control_s m);
+    // when set, a mountain candidate on bare ground (control_bare_pm at its
+    // nearest vertex at least ALP_BARE_PM, its rock discounted by
+    // alpine_soil_pm at the candidate, r15) is left out. alpine_kq: the
+    // relief per mille (the soil's slope factor).
+    const AlpineFrame* alpine = nullptr;
+    std::span<const std::uint32_t> control;
+    int control_v = 0;
+    int control_s = 0;
+    std::int32_t alpine_kq = 1000;
 };
+// The gate at which a mountain instance takes its class and species from
+// its relative height (4.10).
+inline constexpr std::int32_t ALP_CLASS_GATE = 300;
 
 // 6.4's candidates of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped to
 // the map), in placement order (y, x, kind, k): the whole map's list
@@ -189,6 +212,11 @@ struct FarTier {
     std::uint64_t far_candidates = 0;
     std::uint64_t budget = 0;
     Placement placement;
+    // V3D-13 4.10.3 (r15): with the mountain rule, every tree candidate
+    // (kinds 0 and 1, before the thinning) that took the mountain class
+    // (Instance::alpine > 0), for the leaf litter under groups of trees:
+    // radius LIT_RADIUS_M x its scale.
+    std::vector<LitterTree> litter_trees;
 };
 [[nodiscard]] FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget);
 
@@ -281,5 +309,46 @@ inline constexpr float ROOT_SAMPLE_STEP_M = 0.03f;
                                                                      std::span<const std::int32_t> indices,
                                                                      float height = ROOT_SAMPLE_HEIGHT_M,
                                                                      float step = ROOT_SAMPLE_STEP_M);
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: a broadleaf's low branch
+// passing into the slope and out again): a tree model's low-branch profile,
+// read from LOD 0's bark (model space, Y up, the instance's scale not yet
+// applied). Every vertex, and points at most BRANCH_STEP_M apart along the
+// edges of each triangle that reaches below BRANCH_MAX_H_M, that lies at
+// least BRANCH_MIN_R_M (and 2.5 trunk radii) from the vertical axis through
+// the model's origin and from BRANCH_MIN_H_M above the ground line (the
+// lowest point plus lift; roots stay out) to BRANCH_MAX_H_M is binned by
+// direction (BRANCH_DIRS about the axis) and by ring (BRANCH_RING_M wide);
+// each bin keeps its lowest point. `low` is the least height of the points
+// above the lowest point of the model, `reach` their largest distance from
+// the axis; no points (a narrow trunk, a stump): low +inf, reach 0.
+inline constexpr int BRANCH_DIRS = 16;
+inline constexpr float BRANCH_RING_M = 0.5f;
+inline constexpr float BRANCH_STEP_M = 0.25f;
+inline constexpr float BRANCH_MIN_R_M = 0.6f;
+inline constexpr float BRANCH_MIN_H_M = 0.4f;
+inline constexpr float BRANCH_MAX_H_M = 8.0f;
+struct BranchProfile {
+    std::vector<std::array<float, 3>> points;
+    float low = std::numeric_limits<float>::infinity();
+    float reach = 0.0f;
+    float base = 0.0f;  // the lowest point of the model (model Y)
+};
+[[nodiscard]] BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices,
+                                           float trunk_r, float lift);
+
+// V3D-13 r19 (Paul's headset run of 2026-12-10 evening: thick leaning birch
+// trunks ending in an open cut a metre above a stream bank): a model with
+// several stems from the ground (the LOLIPOP birches 3 and 4: two stems whose
+// bases lie 1.1 to 1.9 m apart, the second 0.03 to 0.14 m above the lowest
+// point) stood on the foot of its lowest stem only (model_foot's band is
+// FOOT_BAND_M), so on a slope the other stem's cut floated. stem_feet splits
+// the bark (triangles, `indices` in threes or empty: the vertices in threes)
+// into pieces joined by shared positions; a piece whose lowest point is
+// within STEM_BASE_M of the model's lowest is a stem, and each stem gives the
+// model_foot of its own points. Branches start higher and are left out.
+inline constexpr float STEM_BASE_M = 0.5f;
+[[nodiscard]] std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices,
+                                                          std::span<const std::int32_t> indices, int* stems = nullptr);
 
 }  // namespace unmapped::terrain

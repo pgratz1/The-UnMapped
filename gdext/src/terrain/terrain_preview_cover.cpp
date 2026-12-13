@@ -213,7 +213,7 @@ void TerrainPreview::cover_open() {
     // V3D-10 reduction round 2: reeds on open wet ground only.
     cover_inputs_.reeds_open = !look_v3d09_ && !look_v3d09_reeds_;
     cover_inputs_.trees = scene_.vegetation && veg_inputs_.layout != nullptr ? &veg_inputs_ : nullptr;
-    cover_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
+    cover_inputs_.rocks = rock_exclusion_.on() ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
     cover_inputs_.water_filter = water_new_ ? &water_filter_ : nullptr;  // V3D-12 4.3
     cover_inputs_.river_cells = water_new_ && scene_.detail_spacing != 0;
     cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'

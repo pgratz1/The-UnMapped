@@ -32,6 +32,7 @@
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 
+#include "terrain/boulders.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_check.hpp"
@@ -175,13 +176,15 @@ void check_v9_near(TerrainPreview& preview, TerrainChecker& c, const char* label
             if (vm == nullptr) {
                 continue;
             }
+            terrain::instance_floats(cand.instance, p.slot, 0, 1.0f, f);
+            int outcome = 0;
+            vm = models.clear_branches(in, preview.scene().caps, cand.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
+            if (vm == nullptr) {
+                continue;
+            }
             if (terrain::cap_group(p.slot) >= 0) {
                 const std::array<int, 2> t = terrain::instance_tile(*in.layout, cand.instance);
-                tile_sets[{t[0], t[1]}].insert({p.slot, p.variant});
-            }
-            terrain::instance_floats(cand.instance, p.slot, 0, 1.0f, f);
-            if (in.ground != nullptr) {
-                f[7] = terrain::settle_foot(*in.ground, f, vm->foot[0], vm->foot[1], vm->foot_radius, cand.instance.drawn, vm->ring, vm->lift);
+                tile_sets[{t[0], t[1]}].insert({vm->slot, vm->variant});
             }
             for (std::size_t ch = 0; ch < 3; ++ch) {
                 f[12 + ch] *= vm->tint[ch];
@@ -322,6 +325,198 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 "T86 (" + num(static_cast<std::uint64_t>(bad)) + " differ) " + num(models.variants.size()) + " (slot, variant) mesh sets of " + num(slot_assets) +
                     " slot assets; triangles per LOD equal the manifest; at most " + num(most) + " materials at LOD 0 per pack");
     }
+    // T170 (V3D-13 r17, the 2048 headset run: far dead trees drew as white
+    // cut-outs behind dark grey models): a standing dead tree's card takes
+    // its model's bark colour, the bark material's albedo colour (sRGB,
+    // clamped at 1) in linear, with nothing of its own (the manifest tint
+    // reaches both through the instance colour); its trunk tint is the same.
+    {
+        int dead = 0;
+        int bad = 0;
+        std::string worst;
+        for (const VariantModel& vm : models.variants) {
+            if (terrain::SPECIES[static_cast<std::size_t>(vm.slot)].kind != terrain::DEAD_KIND || vm.cls < 0 || vm.lods.empty()) {
+                continue;
+            }
+            ++dead;
+            bool found = false;
+            float err = 0.0f;
+            for (int32_t si = 0; si < vm.lods[0]->get_surface_count(); ++si) {
+                const godot::Ref<godot::ShaderMaterial> m = vm.lods[0]->surface_get_material(si);
+                if (m.is_null() || !static_cast<bool>(m->get_shader_parameter("use_albedo"))) {
+                    continue;
+                }
+                const godot::Color lin = static_cast<godot::Color>(m->get_shader_parameter("albedo_colour")).srgb_to_linear();
+                found = true;
+                for (std::size_t k = 0; k < 3; ++k) {
+                    err = std::max({err, std::fabs(lin[static_cast<int32_t>(k)] - vm.impostor_tint[k]), std::fabs(vm.impostor_bark[k] - vm.impostor_tint[k])});
+                }
+            }
+            if (!found || err > 0.01f) {
+                ++bad;
+                worst = models.manifest.assets[vm.asset].name;
+            }
+        }
+        c.check(dead > 0 && bad == 0, "T170 far dead trees: the card's tint is the near model's bark colour, " + num(static_cast<std::uint64_t>(dead)) +
+                                          " dead variants (" + num(static_cast<std::uint64_t>(bad)) + " differ" + gs(worst.empty() ? std::string() : ", " + worst) + ")");
+    }
+    // T171 (V3D-13 13x, Paul's headset run of 2026-12-10: a branch into the
+    // slope and out again): no tree of the whole map stands with a low branch
+    // under the ground. Every tree the far pass draws (the near cells draw
+    // the same models) whose quick test does not clear it by 2 m is read in
+    // full (every profile point); none may be buried deeper than
+    // BRANCH_TOUCH_M. Also the counts: trees drawn with another model and
+    // trees dropped.
+    {
+        const terrain::VegetationInputs& vin = preview.vegetation_inputs();
+        std::uint64_t trees = 0, read = 0, buried = 0, changed = 0, dropped = 0;
+        float worst = -1e9f;
+        if (vin.ground != nullptr && models.branch_check) {
+            const terrain::Placement& p = scene.placement;
+            for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+                for (const terrain::Instance& in : p.kinds[static_cast<std::size_t>(kind)]) {
+                    terrain::Candidate cand;
+                    cand.instance = in;
+                    cand.kind = static_cast<std::uint8_t>(kind);
+                    const terrain::SpeciesPick pk = preview.v9_pick(cand);
+                    const VariantModel* vm = pk.drawn ? models.variant(pk.slot, pk.variant) : nullptr;
+                    if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
+                        continue;
+                    }
+                    ++trees;
+                    float f[16];
+                    terrain::instance_floats(in, pk.slot, 0, 0.0f, f);
+                    int outcome = 0;
+                    vm = models.clear_branches(vin, scene.caps, in, pk.slot, pk.variant, f, outcome);
+                    changed += outcome == 1 ? 1u : 0u;
+                    dropped += outcome == 2 ? 1u : 0u;
+                    if (vm == nullptr || vm->branches.points.empty() || terrain::branch_burial(*vin.ground, f, f[7], vm->branches) < -2.0f) {
+                        continue;
+                    }
+                    ++read;
+                    const float d = terrain::branch_burial(*vin.ground, f, f[7], vm->branches, false);
+                    worst = std::max(worst, d);
+                    buried += d > terrain::BRANCH_TOUCH_M ? 1u : 0u;
+                }
+            }
+        }
+        const std::array<std::uint64_t, 3> live = preview.branch_counts();
+        c.check(trees > 0 && buried == 0 && live[0] == trees && live[1] == changed && live[2] == dropped,
+                "T171 low branches: of " + num(trees) + " trees " + num(read) + " on slopes read in full, " + num(buried) +
+                    " with a branch more than " + godot::String::num(terrain::BRANCH_TOUCH_M, 2) + " m under the ground (deepest " +
+                    godot::String::num(static_cast<double>(worst), 2) + " m); " + num(changed) + " drawn with another model, " + num(dropped) +
+                    " dropped (the far pass's count: " + num(live[0]) + ", " + num(live[1]) + ", " + num(live[2]) + ")");
+    }
+    // T173 (V3D-13 r19, Paul's headset run of 2026-12-10 evening: leaning
+    // birch trunks ending in an open cut a metre above a stream bank): every
+    // tree of the whole map, at its placed transform, has the foot of each of
+    // its stems (stem_feet: the lowest point in each direction about the
+    // stem's own axis) at or under the drawn ground beneath that point, within
+    // STEM_FLOAT_M. Also: models with more than one stem.
+    {
+        const terrain::VegetationInputs& vin = preview.vegetation_inputs();
+        std::uint64_t trees = 0, floating = 0, multi = 0;
+        float worst = -1e9f;
+        std::string worst_name;
+        if (vin.ground != nullptr && models.branch_check) {
+            for (const VariantModel& vm : models.variants) {
+                multi += vm.stem_count > 1 ? 1u : 0u;
+            }
+            const terrain::Placement& p = scene.placement;
+            for (int kind = 0; kind < terrain::VEGETATION_KINDS; ++kind) {
+                for (const terrain::Instance& in : p.kinds[static_cast<std::size_t>(kind)]) {
+                    terrain::Candidate cand;
+                    cand.instance = in;
+                    cand.kind = static_cast<std::uint8_t>(kind);
+                    const terrain::SpeciesPick pk = preview.v9_pick(cand);
+                    const VariantModel* vm = pk.drawn ? models.variant(pk.slot, pk.variant) : nullptr;
+                    if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
+                        continue;
+                    }
+                    float f[16];
+                    terrain::instance_floats(in, pk.slot, 0, 0.0f, f);
+                    int outcome = 0;
+                    vm = models.clear_branches(vin, scene.caps, in, pk.slot, pk.variant, f, outcome);
+                    if (vm == nullptr || vm->stems.empty()) {
+                        continue;
+                    }
+                    ++trees;
+                    const float d = terrain::stem_float(*vin.ground, f, f[7], vm->stems);
+                    if (d > worst) {
+                        worst = d;
+                        worst_name = models.manifest.assets[vm->asset].name;
+                    }
+                    floating += d > terrain::STEM_FLOAT_M ? 1u : 0u;
+                }
+            }
+        }
+        c.check(trees > 0 && floating == 0,
+                "T173 stems on the ground: of " + num(trees) + " trees " + num(floating) + " with a stem's foot more than " +
+                    godot::String::num(terrain::STEM_FLOAT_M, 2) + " m above the ground (highest " + godot::String::num(static_cast<double>(worst), 2) + " m" +
+                    gs(worst_name.empty() ? std::string() : ", " + worst_name) + "); " + num(multi) + " models with more than one stem's foot");
+    }
+    // T172 (V3D-13 13x: pink pieces on snow, pale stones on dark ground): the
+    // rock models of the 32 filled near cells nearest the camera, each toned by
+    // boulder_ground_tone: the piece's hue within BOULDER_OWN_HUE of the
+    // model's own distance from the drawn rock's, its luminance within the
+    // boulder's own spread (0.88 to 1.12) of the point BOULDER_GROUND_PULL of
+    // the way from the rock's to the ground's.
+    if (const terrain::NearCells* near = preview.near_cells(); near != nullptr && preview.ground_maps() && preview.boulder_tone().ok) {
+        const terrain::DrawnGroundMaps& gm = *preview.ground_maps();
+        const terrain::BoulderTone& tone = preview.boulder_tone();
+        std::vector<std::pair<double, int>> order;
+        for (const int q : near->active()) {
+            if (near->state(q) == terrain::NearState::filled) {
+                order.emplace_back(near->distance(q), q);
+            }
+        }
+        std::sort(order.begin(), order.end());
+        if (order.size() > 32) {
+            order.resize(32);
+        }
+        const auto lum = [](const std::array<float, 3>& v) { return 0.2126f * v[0] + 0.7152f * v[1] + 0.0722f * v[2]; };
+        const auto dist = [&lum](const std::array<float, 3>& a, const std::array<float, 3>& b) {
+            const float la = std::max(lum(a), 1e-6f), lb = std::max(lum(b), 1e-6f);
+            float s = 0.0f;
+            for (std::size_t k = 0; k < 3; ++k) {
+                s += (a[k] / la - b[k] / lb) * (a[k] / la - b[k] / lb);
+            }
+            return std::sqrt(s);
+        };
+        std::uint64_t rocks = 0, bad = 0, snowy = 0;
+        std::string first_bad;
+        double ratio_sum = 0.0;
+        const std::uint32_t mask = preview.species_mask();
+        for (const auto& [dq, q] : order) {
+            const int m = near->grid().m;
+            const auto split = terrain::near_boulders(preview.boulder_inputs(), q % m, q / m);
+            for (const auto& set : split) {
+                for (const terrain::Boulder& b : set) {
+                    const int d = terrain::species_draw(terrain::ROCK_KIND, b.ground, b.hash, mask);
+                    if (d < 10 || d > 12) {
+                        continue;
+                    }
+                    ++rocks;
+                    const terrain::BoulderGroundTone t = terrain::boulder_ground_tone(b, d - 10, gm, tone);
+                    const float own = dist(tone.model_mean[static_cast<std::size_t>(d - 10)], t.rock);
+                    const float lr = lum(t.rock), lg = lum(t.ground), lp = lum(t.piece);
+                    const float mid = lr + terrain::BOULDER_GROUND_PULL * (lg - lr);
+                    const bool ok = dist(t.piece, t.rock) <= terrain::BOULDER_OWN_HUE * own + 1e-3f && lp >= 0.88f * mid - 1e-5f && lp <= 1.12f * mid + 1e-5f;
+                    if (!ok && first_bad.empty()) {
+                        first_bad = " first: model " + std::to_string(d - 10) + " hue " + std::to_string(dist(t.piece, t.rock)) + " of own " + std::to_string(own) +
+                                    ", piece " + std::to_string(lp) + " mid " + std::to_string(mid) + ", colour " + std::to_string(t.colour[0]) + " " +
+                                    std::to_string(t.colour[1]) + " " + std::to_string(t.colour[2]);
+                    }
+                    bad += ok ? 0u : 1u;
+                    snowy += t.snow > 0.5f ? 1u : 0u;
+                    ratio_sum += static_cast<double>(lp / std::max(lg, 1e-6f));
+                }
+            }
+        }
+        c.check(rocks > 0 && bad == 0, "T172 rock models toned by their ground: " + num(rocks) + " in the 32 nearest cells (" + num(bad) + " outside the bounds, " +
+                                           num(snowy) + " on snow), mean piece over ground luminance " +
+                                           godot::String::num(rocks > 0 ? ratio_sum / static_cast<double>(rocks) : 0.0, 2) + gs(first_bad));
+    }
     // T87 (spec T78): four far ids; per id the count and the atlas cells of
     // Terrain3D's instances equal the check's own picks.
     {
@@ -334,6 +529,13 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 cand.kind = static_cast<std::uint8_t>(kind);
                 const terrain::SpeciesPick pk = preview.v9_pick(cand);
                 const VariantModel* vm = pk.drawn ? models.variant(pk.slot, pk.variant) : nullptr;
+                if (vm == nullptr || vm->cls < 0 || vm->cls >= 4) {
+                    continue;
+                }
+                float f[16];
+                terrain::instance_floats(in, pk.slot, 0, 0.0f, f);
+                int outcome = 0;
+                vm = models.clear_branches(preview.vegetation_inputs(), scene.caps, in, pk.slot, pk.variant, f, outcome);  // V3D-13 13x
                 if (vm == nullptr || vm->cls < 0 || vm->cls >= 4) {
                     continue;
                 }

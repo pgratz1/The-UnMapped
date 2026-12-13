@@ -1281,3 +1281,57 @@ TEST_CASE("U152 impostor cards by view angle: weights and a covered union") {
     }
     CHECK(IMPOSTOR_TOP_FULL_DEG <= IMPOSTOR_SIDE_FULL_DEG);
 }
+
+TEST_CASE("U249 (V3D-13 4.10.5) the stilted dead trees stand on their ground line, their trunks in the ground") {
+    // In cm at the slot's size (the model scaled to its slot's height): the
+    // Quadra3D trees' roots reach 0.30 to 0.32 model units (1.4 to 2.3 m drawn)
+    // under their trunk, yg_dead_oak_1's trunk ends 1.85 units (1.6 m) above its
+    // root tips; without a line they stood on the tips and floated.
+    const std::string text = read_text(assets_root() / MODEL_MANIFEST_FILE);
+    std::string error;
+    const auto shipped = parse_model_manifest(text, &error);
+    REQUIRE_MESSAGE(shipped.has_value(), error);
+    const std::map<std::string, std::pair<int, int>> want = {{"qd_dead_natural_1", {150, 200}},  {"qd_dead_natural_2", {130, 170}},
+                                                             {"qd_dead_blighted_1", {240, 300}}, {"qd_dead_blighted_2", {260, 320}},
+                                                             {"yg_dead_oak_1", {195, 240}}};
+    int found = 0;
+    for (const ModelAsset& a : shipped->assets) {
+        const auto it = want.find(a.name);
+        if (it != want.end()) {
+            ++found;
+            CHECK_MESSAGE(a.ground_line_cm >= it->second.first, a.name);
+            CHECK_MESSAGE(a.ground_line_cm <= it->second.second, a.name);
+        }
+    }
+    CHECK(found == 5);
+    // The parser takes lines up to 400 cm and refuses more.
+    const std::string row = "name = \"yg_dead_oak_1\"\n";
+    const std::size_t at = text.find(row);
+    REQUIRE(at != std::string::npos);
+    const std::size_t line = text.find("ground_line_cm = ", at);
+    REQUIRE(line != std::string::npos);
+    const std::size_t end = text.find('\n', line);
+    std::string bad = text;
+    bad.replace(line, end - line, "ground_line_cm = 401");
+    CHECK(!parse_model_manifest(bad, &error).has_value());
+    std::string good = text;
+    good.replace(line, end - line, "ground_line_cm = 400");
+    CHECK(parse_model_manifest(good, &error).has_value());
+    // The line's ring is the outline at that height: stilts of radius 1.5 under a
+    // trunk of radius 0.6 from 1.85 m, line at 2.15 m: the ring is the trunk's.
+    std::vector<std::array<float, 3>> pts;
+    for (int k = 0; k < 64; ++k) {
+        const float t = static_cast<float>(k) * 6.2831853f / 64.0f;
+        for (float y = 0.0f; y <= 4.0f; y += 0.02f) {
+            const float r = y < 1.85f ? 1.5f : 0.6f;
+            pts.push_back({r * std::cos(t), y, r * std::sin(t)});
+        }
+    }
+    const GroundLine g = ground_line_at(pts, 2.15f);
+    CHECK(g.lift == doctest::Approx(2.15f));
+    REQUIRE(!g.ring.empty());
+    for (const auto& q : g.ring) {
+        CHECK(std::abs(q[1] - 2.15f) <= ROOT_SLICE_M + 1e-4f);
+        CHECK(std::hypot(q[0], q[2]) == doctest::Approx(0.6f).epsilon(0.05));
+    }
+}

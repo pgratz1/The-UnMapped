@@ -72,12 +72,19 @@ struct TraceHeader {
     int version = TRACE_VERSION;
     std::string world;
     int map = 0;
+    // Relief k: the drawn scale of the relief reading (terrain_data.hpp), 0.4
+    // at --relief 1 since P1-07, so traces recorded at --relief 0.4 before it
+    // replay on the same heights at the new default.
     double relief = 1.0;
     std::string quality;
     std::string view;  // "vr", "vr proxy" or "flat" (", stereo proxy")
     int refresh = 0;
     std::string options;  // the viewer's arguments, space separated
 };
+// The header's relief k as the user's --relief value ("1" at k 0.4, the
+// true surface; "0.4" for a trace recorded at k 0.16), as every line
+// printed for people shows it (V3D-13 r17).
+[[nodiscard]] std::string trace_relief_label(double k);
 // "UNMAPPED-TRACE 1\n", one "<key> <value>" line per field, "record 80\n",
 // "end\n"; newlines in values become spaces.
 [[nodiscard]] std::string trace_header_text(const TraceHeader& h);

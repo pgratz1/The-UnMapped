@@ -34,6 +34,7 @@
 #include <godot_cpp/classes/mesh.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/standard_material3d.hpp>
@@ -102,10 +103,6 @@ constexpr double C6_CELL_LUMA_SHARE = 0.9;
 constexpr std::array<double, 3> FERN_GREEN_LIN = {0.0976, 0.1559, 0.0296};
 constexpr std::array<double, 4> SCAN_COVER_LIFT = {1.1, 1.1, 1.0, 1.05};
 constexpr double C6_CELL_GAIN_MAX = 3.0;
-// Far dead trees: weathered grey wood instead of the dark trunk colour, so a
-// blighted wood reads grey from the air (Paul, tune 2).
-constexpr std::uint32_t MAP_DEAD_FAR = 0x8C877F;
-constexpr double TINT_K_DEAD_FAR = 0.6;
 // As tuned (V3D-08 tuning round): leaves and impostors take the map
 // colour's hue at 0.6, so spruce (an olive-grey atlas) reads dark green and
 // a forest seen from kilometres away is green, not olive-black; bark keeps
@@ -232,7 +229,7 @@ void fragment() {
     return code;
 }
 
-std::string model_shader_code(bool two_sided) {
+std::string model_shader_code(bool two_sided, bool snow) {
     // Bark, rocks and the plain hulls (as StandardMaterial3D before the
     // second tuning round: albedo map times the sRGB albedo colour times the
     // instance colour, normal map, roughness from the red channel), with the
@@ -259,13 +256,22 @@ void fragment() {
 	if (use_albedo) {
 		c *= texture(albedo_tex, UV).rgb;
 	}
-	ALBEDO = c;
+SNOW	ALBEDO = c;
 TWO_SIDED	if (use_normal_map) {
 		NORMAL_MAP = texture(normal_tex, UV).rgb;
 	}
 	ROUGHNESS = use_rough ? texture(rough_tex, UV).r : roughness;
 }
 )";
+    // V3D-13 13x: rocks carry their ground's snow share as 1 - COLOR.a
+    // (boulder_buffer_ground) and take the snow's colour on up-facing parts.
+    code.replace(code.find("SNOW"), 4,
+                 snow ? "\t{\n\t\tfloat sn = 1.0 - COLOR.a;\n\t\tif (sn > 0.01) {\n\t\t\tvec3 wn = (INV_VIEW_MATRIX * vec4(NORMAL, 0.0)).xyz;\n"
+                        "\t\t\tc = mix(c, unmapped_snow_colour, sn * smoothstep(0.45, 0.8, wn.y));\n\t\t}\n\t}\n"
+                      : "");
+    if (snow) {
+        code.insert(code.find("uniform vec4 albedo_colour"), "global uniform vec3 unmapped_snow_colour;\n");
+    }
     code.replace(code.find("TWO_SIDED"), 9, two_sided ? "\tif (dot(NORMAL, VIEW) < 0.0) {\n\t\tNORMAL = -NORMAL;\n\t}\n" : "");
     return code;
 }
@@ -295,6 +301,11 @@ uniform vec4 ref_top = vec4(0.5, 0.0, 0.5, 0.5);
 uniform vec3 backlight_colour : source_color = vec3(0.0);
 uniform float up_bend = 0.45;
 uniform float crown_shade = 0.94;
+// V3D-13 13x: a card seen against the sun is dimmed by up to backlit_dim
+// (IMPOSTOR_BACKLIT_DIM): the models' visible side is then their shaded
+// side, the card's bent normal stays lit from above.
+global uniform vec3 unmapped_sun_toward;
+uniform float backlit_dim = )" + std::to_string(terrain::IMPOSTOR_BACKLIT_DIM) + R"(;
 uniform float jitter = 0.10;
 uniform vec3 down_tint = vec3(1.06, 0.84, 1.12);
 uniform float card_top_hide = )" + std::to_string(terrain::IMPOSTOR_TOP_HIDE_DEG) + R"(;
@@ -305,8 +316,14 @@ varying vec3 vary;
 varying vec3 ctint;
 varying vec3 cbark;
 varying flat vec2 card_band;
+varying flat float backlit;
 void vertex() {
 	int cell = clamp(int(COLOR.a * 31.0 + 0.5), 0, 31);
+	{
+		vec2 tc = MODEL_MATRIX[3].xz - unmapped_camera.xz;
+		vec2 st = unmapped_sun_toward.xz;
+		backlit = length(tc) > 0.01 && length(st) > 0.01 ? max(0.0, dot(normalize(tc), normalize(st))) : 0.0;
+	}
 	vec4 d = cell_dims[cell];
 	// Headset feedback 3 (P): the cards by view angle (species.hpp,
 	// impostor_card_weights), per instance from the head centre to the
@@ -366,7 +383,7 @@ void fragment() {
 	// takes the bark's tint, as the model's bark does.
 	float leafy = smoothstep(1.04, 1.25, a.g / max(max(a.r, a.b), 0.002));
 	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
-	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade * mix(vec3(1.0), down_tint, clamp(dot(VIEW, up), 0.0, 1.0));
+	ALBEDO = a.rgb * mix(cbark, ctint, leafy) * COLOR.rgb * vary * crown_shade * (1.0 - backlit_dim * backlit) * mix(vec3(1.0), down_tint, clamp(dot(VIEW, up), 0.0, 1.0));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
@@ -452,6 +469,7 @@ bool TerrainPreview::build_real_models() {
     }
     models_ = RealModelSet{};
     models_.tried = true;
+    models_.branch_check = branch_check_opt_;  // V3D-13 13x: --branch-check
     ++model_builds_;
     const std::uint64_t t_start = now_usec();
     const godot::String root = model_root_.is_empty() ? godot::String(terrain::MODEL_ROOT) : model_root_;
@@ -660,6 +678,9 @@ bool TerrainPreview::build_real_models() {
     godot::Ref<godot::Shader> model_shader;
     model_shader.instantiate();
     model_shader->set_code(to_godot(model_shader_code()));
+    godot::Ref<godot::Shader> rock_shader;  // V3D-13 13x: with snow
+    rock_shader.instantiate();
+    rock_shader->set_code(to_godot(model_shader_code(false, true)));
     // Second tuning round: bark and rocks in the model shader (the LOD dither).
     auto opaque = [&model_shader](const godot::Ref<godot::Texture2D>& albedo, const godot::Ref<godot::Texture2D>& normal,
                                   const godot::Ref<godot::Texture2D>& rough, const std::array<float, 3>& tint) {
@@ -827,6 +848,10 @@ bool TerrainPreview::build_real_models() {
             // The instance colour carries the patch tint (6.4), so the material stays white.
             m.rock = is_cover ? godot::Ref<godot::Material>(material(rt, rn, rr, {1.0f, 1.0f, 1.0f}, false))
                               : godot::Ref<godot::Material>(opaque(rt, rn, rr, {1.0f, 1.0f, 1.0f}));
+            if (!is_cover) {
+                godot::Ref<godot::ShaderMaterial> rm = m.rock;
+                rm->set_shader(rock_shader);  // V3D-13 13x: snow by the instance's alpha
+            }
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = rt;
                 models_.cover_normal[static_cast<std::size_t>(a.cover)] = rn;
@@ -917,17 +942,28 @@ bool TerrainPreview::build_real_models() {
             const std::uint64_t ta = now_usec();
             const std::array<double, 3> mean = m.leaf_mean;
             // A standing dead tree's impostor is bark only: it takes the near
-            // model's bark tint (its materials' asset's bark colour), not
-            // the leaves' (the derived dead trees share a leafy pack) nor
-            // the crown colour pulled to the map's dark trunk colour, which
-            // drew far dead trees near black (V3D-09 tuning round).
-            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, MAP_DEAD_FAR, TINT_K_DEAD_FAR)
+            // model's bark tint (its materials' asset's bark colour, the
+            // same model_tint the bark material gets), not the leaves' (the
+            // derived dead trees share a leafy pack). V3D-09 tune 2 gave it
+            // a light weathered grey of its own (0x8C877F at k 0.6), which
+            // made the far dead wood up to 3.8 times as bright as the near
+            // model (V3D-13 r17, the 2048 headset run: white cut-outs behind
+            // dark grey trees); the bake's colour is the bark texture's
+            // (within 5 %), so the bark tint alone matches them.
+            impostor_tint = kind == terrain::DEAD_KIND ? terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K)
                                                        : terrain::model_tint(mean, m.leafy ? leaf_map : bark_map, m.leafy ? TINT_K_FOLIAGE : TINT_K);
             // The trunk in the impostor takes the near model's bark tint.
             impostor_bark = kind == terrain::DEAD_KIND ? impostor_tint : terrain::model_tint(manifest->assets[owner].bark_rgb, bark_map, TINT_K);
+            // The manifest's tint (a.tint) is not taken here: it reaches the
+            // card through the instance colour, as it reaches the model
+            // (V3D-13 r17: it was applied twice to the far dead trees). The
+            // bark material's albedo colour is sRGB-encoded and so clamped at
+            // 1; the card's bark tint is clamped the same way.
             for (std::size_t k = 0; k < 3; ++k) {
-                impostor_tint[k] *= static_cast<float>(a.tint[k]);
-                impostor_bark[k] *= static_cast<float>(a.tint[k]);
+                impostor_bark[k] = std::min(impostor_bark[k], 1.0f);
+                if (kind == terrain::DEAD_KIND) {
+                    impostor_tint[k] = impostor_bark[k];
+                }
             }
             godot::Ref<godot::Image> ic = decode_image(B(terrain::ModelRole::impostor_colour), file_of(a, terrain::ModelRole::impostor_colour));
             godot::Ref<godot::Image> io = decode_image(B(terrain::ModelRole::impostor_opacity), file_of(a, terrain::ModelRole::impostor_opacity));
@@ -1126,6 +1162,15 @@ bool TerrainPreview::build_real_models() {
                                                                      : terrain::model_ground_line(pts, bark0_v);
                 vm.lift = gl.lift;
                 vm.ring = gl.ring;
+                if (sp.kind != terrain::STUMP_KIND) {
+                    vm.branches = terrain::branch_profile(bark0_v, bark0_i, gl.trunk_r, gl.lift);  // V3D-13 13x
+                }
+                // V3D-13 r19: every stem stands on the ground, not only the lowest.
+                vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count);
+                vm.foot[0].insert(vm.foot[0].end(), vm.stems.begin(), vm.stems.end());
+                for (const auto& q : vm.stems) {
+                    vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));
+                }
                 vm.root_base_r = gl.base_r;
                 vm.trunk_r = gl.trunk_r;
             }
@@ -1352,6 +1397,35 @@ void TerrainPreview::compute_open_tints() {
             const double m = rocks > 0 ? rock_model[k] / rocks : 0.2;
             rock_tints_[static_cast<std::size_t>(id)][k] = static_cast<float>(std::clamp(g[k] / std::max(m, 1e-4), 0.25, 4.0));
         }
+    }
+    // V3D-13 13x: every texture slot's tinted mean (17, scree, takes rock 11's
+    // map colour and tint over its own texture mean) and each rock model
+    // set's own mean, for boulder_ground_tone; the snow's for the rock
+    // material's snow.
+    for (int id = 0; id < terrain::TEXTURE_SLOT_COUNT; ++id) {
+        std::array<double, 3> g = ground_lin(std::min(id, terrain::GROUND_TYPE_COUNT - 1));
+        if (id >= terrain::GROUND_TYPE_COUNT && scene_.real_textures && real_.ok && static_cast<std::size_t>(id) < real_.mean_lin.size()) {
+            const std::uint32_t rgb = terrain::ground_type_colour(terrain::GroundType::rock, records);
+            const std::array<float, 3> c = terrain::tint_colour(real_.mean_lin[static_cast<std::size_t>(id)], rgb, 11, look7().macro);
+            for (std::size_t k = 0; k < 3; ++k) {
+                g[k] = real_.mean_lin[static_cast<std::size_t>(id)][k] * static_cast<double>(c[k]);
+            }
+        } else if (id >= terrain::GROUND_TYPE_COUNT) {
+            g = ground_lin(11);
+        }
+        for (std::size_t k = 0; k < 3; ++k) {
+            boulder_tone_.slot_lin[static_cast<std::size_t>(id)][k] = static_cast<float>(g[k]);
+        }
+    }
+    for (std::size_t m = 0; m < 3; ++m) {
+        for (std::size_t k = 0; k < 3; ++k) {
+            boulder_tone_.model_mean[m][k] = static_cast<float>(models_.rock_mean[10 + m][k]);
+        }
+    }
+    boulder_tone_.ok = true;
+    {
+        const auto& sn = boulder_tone_.slot_lin[12];
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SNOW_GLOBAL, godot::Vector3(sn[0], sn[1], sn[2]));
     }
     for (int c = 0; c < terrain::COVER_KIND_COUNT_V9; ++c) {
         const std::array<double, 3> mean = models_.cover_mean[static_cast<std::size_t>(c)];

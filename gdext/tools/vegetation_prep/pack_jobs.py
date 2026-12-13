@@ -16,6 +16,10 @@ PACKS, OUT = sys.argv[1], sys.argv[2]
 os.makedirs(OUT, exist_ok=True)
 TREE = [24000, 6000, 6, 6]
 DEAD = [8000, 1500, 6, 6]
+# V3D-13 part 2 (Paul, 2026-12-08: a dead tree "heavily distorted in the midfield"): a dead tree's
+# LOD 1 decimated from a dense source first drops its smallest loose bark parts down to this many
+# times its budget, then collapses; collapsing twig tubes straight to 1,500 triangles made sheets.
+TWIGS_FIRST = 14.0
 SHRUB = [4000, 800, 6]
 STUMP = [1500, 1500, 6, 6]
 VARIANTS = []
@@ -128,11 +132,11 @@ P = "dead_trees_demo"
 DT = {"bark": {"colour": tex(P, "DT_Material_1_baseColor.png"), "normal": tex(P, "DT_Material_1_normal.png"),
                "rough": tex(P, "DT_Material_1_metallicRoughness.png"), "rough_channel": 1}}
 job("qd_dead_natural", P, "dead", DEAD, {"bark": ["DT_Material_1"]}, DT,
-    [("qd_dead_natural_1", "twin stem", 500, ["Object_10"], None, {"base_frac": 0.15, "group": "natural"}),
-     ("qd_dead_natural_2", "twisted stem", 500, ["Object_19"], None, {"base_frac": 0.2, "group": "natural"})], 19)
+    [("qd_dead_natural_1", "twin stem", 500, ["Object_10"], None, {"base_frac": 0.15, "group": "natural", "lod1_twigs_first": TWIGS_FIRST}),
+     ("qd_dead_natural_2", "twisted stem", 500, ["Object_19"], None, {"base_frac": 0.2, "group": "natural", "lod1_twigs_first": TWIGS_FIRST})], 19)
 job("qd_dead_blighted", P, "dead", DEAD, {"bark": ["DT_Material_1"]}, DT,
-    [("qd_dead_blighted_1", "gnarled crown", 500, ["Object_13"], None, {"base_frac": 0.22, "group": "blighted"}),
-     ("qd_dead_blighted_2", "bent arch", 500, ["Object_16"], None, {"base_frac": 0.2, "group": "blighted"})], 20)
+    [("qd_dead_blighted_1", "gnarled crown", 500, ["Object_13"], None, {"base_frac": 0.22, "group": "blighted", "lod1_twigs_first": TWIGS_FIRST}),
+     ("qd_dead_blighted_2", "bent arch", 500, ["Object_16"], None, {"base_frac": 0.2, "group": "blighted", "lod1_twigs_first": TWIGS_FIRST})], 20)
 
 # Slot 21, Yag1z "3 English Oak Set": the two bare trunks Object_4 and Object_5. Object_3 is the same
 # trunk as Object_4 with a crown of bare twig cards (Object_2), which baked to a black blob (the twig
@@ -171,11 +175,14 @@ def dead_job(name, pack, slot, bark_mat, bark_maps, variants):
     vs = []
     for k, (src0, src1, cut, tint) in enumerate(variants):
         derive = {"prune": 0.45, "small": 0.12, "seed": 9 + k}
+        ex = {}
+        if src1 is None:  # LOD 1 from LOD 0's source, twigs dropped first (V3D-13 part 2)
+            ex["lod1_twigs_first"] = TWIGS_FIRST
         if cut:
             derive["break_top"] = cut
         top = ", top broken at %d %% of the height" % round(cut * 100) if cut else ""
         vs.append(("%s_%d" % (name, k + 1), "dead %d" % (k + 1), 500, [src0], [src1] if src1 else None,
-                   {"derive": derive, "drop_below_ground": False, "tint": tint, "changes": DERIVED.format(top=top)}))
+                   dict({"derive": derive, "drop_below_ground": False, "tint": tint, "changes": DERIVED.format(top=top)}, **ex)))
     job(name, pack, "dead", DEAD, {"bark": [bark_mat]}, {"bark": bark_maps}, vs, slot, bark_max=[1024, 1024])
 
 
@@ -199,14 +206,14 @@ dead_job("lp_dead_maple", P, 25, "Bark_Mat", lp_bark(P, "Bark_Mat"),
 P = "five_birch_trees_pack_lowpoly_lods"
 dead_job("lp_dead_birch", P, 26, "Birch_bark", lp_bark(P, "Birch_bark", None),
          [("Birch_2_Birch_", "Birch_2_LOD2_", None, [0.86, 0.85, 0.86]),
-          ("Birch_4_Birch_", "Birch_4_LOD2_", 0.62, [0.72, 0.71, 0.72])])
+          ("Birch_4_Birch_", None, 0.62, [0.72, 0.71, 0.72])])  # V3D-13 part 2: the pack's LOD 2 lost a stem
 P = "pine_trees_pack_lowpoly_game_ready_lods"
 dead_job("lp_dead_pine", P, 27, "Bark_Mat", lp_bark(P, "Bark_Mat"),
          [("Pine_big_1_LOD0_", "Pine_big_1_LOD1_", None, GREY),
           ("Pine_medium_1_LOD0_", "Pine_medium_1_LOD1_", 0.6, DARK)])
 P = "realistic_fir_trees_pack_lods_gameready"
 dead_job("lp_dead_fir", P, 28, "Bark_Mat", lp_bark(P, "Bark_Mat", 0),
-         [("Christmas tree_3_LOD0_", "Christmas tree_3_LOD2_", None, GREY),
+         [("Christmas tree_3_LOD0_", None, None, GREY),  # V3D-13 part 2: the pack's LOD 2 bark is a bare pole
           ("Christmas tree_6_LOD0_", "Christmas tree_6_LOD1_", 0.62, DARK)])
 
 # Slot 5, broadleaf bush (hazel and hawthorn stand-in): two big, two medium, two small.

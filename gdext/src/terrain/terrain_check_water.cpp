@@ -14,6 +14,8 @@
 //   T121 (spec T120) --at-water places
 //   T122 (spec T121) headwater ribbons: widths and heights
 //   T123 (spec T122) entry nodes: ribbon and channel meet
+//   T176 (r20) streams on their valley's low line
+//   T178 (r21) wide streams in a carved bed: the white sheet under the land at its banks
 
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -235,7 +237,7 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
             ++lakes;
             const terrain::Vec2 w = terrain::cell_to_world(*scene.layout, static_cast<int>(deepest % static_cast<std::size_t>(m.n)),
                                                            static_cast<int>(deepest / static_cast<std::size_t>(m.n)));
-            const float bed = rel.map(static_cast<float>(in.elevation[deepest]) / 10.0f);
+            const float bed = rel.map(static_cast<float>(terrain::relief_mm(in.elevation[deepest])) / 1000.0f);
             const float g = data != nullptr ? t3d_height(data, w.x, w.z) : terrain::ground_drawn(scene.field, w.x, w.z);
             const std::optional<float> level = preview.water_level_at(w.x, w.z);
             const float want = rel.map(static_cast<float>(m.lakes.lakes[li].level_mm) / 1000.0f);
@@ -492,6 +494,74 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         c.check(m.pools == 0 || (pool_tris > 0 && tilted == 0),
                 "T127 " + num(m.pools) + " pools, " + num(pool_tris) + " pool triangles: every one flat (" + num(tilted) + " not; worst " +
                     m3(static_cast<double>(worst)) + " m)");
+        // T174 (r19, V3D-13 water round: Paul's 2048 run, slabs with straight
+        // edges and a step): a pool's drawn surface ends where its level
+        // meets the drawn ground. Every pool vertex with a neighbour outside
+        // its level (not beside one of its outlets) stands at most 0.10 m
+        // over its drawn (carved) ground, but for at most 6 % of them (a
+        // pool against a lake, channel or other pool, which r5 fades out
+        // over its last triangle). r18 left pools flooded before the
+        // canyons and cuts: this world 74 of 629 edges (11.8 %), seed 42
+        // at 2048 1,249 of 4,708 (26.5 %); r19 28 of 668 and 83 of 3,796.
+        const terrain::WaterModel::PoolEdgeStats pe = m.pool_edge_stats(uncarved);
+        c.check(pe.over10 * 100 <= 6 * pe.edge, "T174 pool edges " + num(pe.edge) + ": over the drawn ground by more than 0.10 m " + num(pe.over10) + ", by more than 0.30 m " +
+                                    num(pe.over30) + " in " + num(pe.pools_over30) + " pools (bound: over 0.10 m at most 6 % of the edges; deepest " + m3(static_cast<double>(pe.worst_m)) + " m at " +
+                                    m3(static_cast<double>(pe.worst_x)) + " " + m3(static_cast<double>(pe.worst_z)) + "); pools lowered to their rim " +
+                                    num(m.pools_rimmed) + ", dried " + num(m.pools_dried) + ", shore vertices added " + num(m.pool_shore_added));
+    }
+
+    // T174 (r19, second part): a canyon ends in a funnel. At every canyon
+    // section that is the first or last of its run, the floor's half width
+    // is the stream's half width + CANYON_FLOOR_MM (r18: + 1.5 s, a square
+    // cross wall where the floor ended).
+    {
+        std::int64_t ends = 0;
+        std::int64_t wide = 0;
+        for (std::size_t pi = 0; pi + 1 < m.rl_first.size() && pi < m.net.pieces.size(); ++pi) {
+            const terrain::Piece& p = m.net.pieces[pi];
+            if (p.kind != terrain::PieceKind::ribbon || m.rl_canyon_mm.size() != m.rl_u.size()) {
+                continue;
+            }
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            for (std::size_t i = a; i < e; ++i) {
+                if (m.rl_canyon_mm[i] == terrain::NO_LEVEL || i >= m.rl_canyon_end_m.size() || m.rl_canyon_end_m[i] > 0.01f) {
+                    continue;
+                }
+                ++ends;
+                // The section's place on the piece (rl_u = j + a / b).
+                terrain::PieceHit h;
+                h.j = std::clamp(static_cast<int>(m.rl_u[i]), 0, 3);
+                h.b = 10000;
+                h.a = std::clamp<std::int64_t>(std::llround(static_cast<double>(m.rl_u[i] - static_cast<float>(h.j)) * 10000.0), 0, 10000);
+                const std::int64_t half = m.canyon_half_mm(static_cast<std::uint32_t>(pi), h);
+                wide += half > terrain::width_at(p, h) / 2 + terrain::CANYON_FLOOR_MM + 1 ? 1 : 0;
+            }
+        }
+        c.check(m.canyon_runs == 0 || (ends > 0 && wide == 0), "T174 canyons " + num(m.canyon_runs) + " (" + num(m.canyon_sections) + " sections): run ends " + num(ends) +
+                                                                   ", with a floor wider than the stream's half width + " +
+                                                                   num(terrain::CANYON_FLOOR_MM) + " mm " + num(wide) + " (bound 0)");
+    }
+
+    // T176 (r20, V3D-13 stream round: Paul's gully at 2048, a stream on the
+    // side wall a metre over the gully's floor): a stream runs on its
+    // valley's low line. Of the ribbon sections not under other water, those
+    // whose drawn valley low (across the flow, within VALLEY_SEEK_MM, the
+    // ground rising past it) lies outside the strip with the centre more
+    // than STREAM_LOW_TOL_M over it are at most T176_BOUND_PM per mille
+    // at --relief 1.
+    {
+        const terrain::StreamLowStats ls = terrain::stream_low_stats(m, preview.scene().field);
+        // Bound at the true surface (--relief 1): 4.2 per mille there before
+        // r20, 2.0 with it. At another relief the measure is shown, not
+        // bounded (an exaggerated ground reads its small dips as lows).
+        constexpr std::int64_t T176_BOUND_PM = 3;
+        const bool bounded = std::abs(terrain::relief_option(m.relief) - 1.0f) < 0.01f;
+        c.check(!bounded || (ls.sections > 0 && ls.off_low * 1000 <= T176_BOUND_PM * ls.sections),
+                "T176 ribbon sections " + num(ls.sections) + ": off the valley's low line by more than " + m3(static_cast<double>(terrain::STREAM_LOW_TOL_M)) + " m " +
+                    num(ls.off_low) + " (1 m or wider " + num(ls.off_low_wide) + "), by more than 0.5 m " + num(ls.over_50) + (bounded ? " (bound " + num(T176_BOUND_PM) + " per mille" : godot::String(" (not bounded at this relief")) +
+                    "; worst " + m3(static_cast<double>(ls.worst_m)) + " m at " + m3(static_cast<double>(ls.worst_x)) + " " + m3(static_cast<double>(ls.worst_z)) +
+                    "); centres moved " + num(m.valley_moved) + ", sections on a valley floor " + num(m.floor_sections) + " (capped " + num(m.floor_capped) + ")");
     }
 
     // T128 (r5, finding 2; r6 everywhere, not only next to other water): a
@@ -806,6 +876,28 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                     m3(static_cast<double>(jr.worst_step)) + " at X " + m3(static_cast<double>(jr.step_x)) + " Z " + m3(static_cast<double>(jr.step_z)) +
                     "); middle-half points " + num(jr.mid_points) + " with the ground above the surface " + num(jr.bare) + " (worst " +
                     m3(static_cast<double>(jr.worst_bare)) + " m at X " + m3(static_cast<double>(jr.bare_x)) + " Z " + m3(static_cast<double>(jr.bare_z)) + ")");
+        // T178 (r21, r18 B decided: carve a bed): a wide white stream lies in
+        // a carved bed, so its water stands at or under the land at its
+        // banks: wide beds under white water exist, and the white sheet's
+        // level stands more than 0.2 m over the land just past its soft edge
+        // (0.5 m out) on at most T178_BOUND_PM per mille of its sides. The
+        // ribbon strips' measure (r18 B's and the same past the soft edge)
+        // is reported. The bound is a guard against water standing over its
+        // land, not what tells r21 from r20 (that is wide beds > 0): on the
+        // check world r21 measured 65 to 82 per mille (pads on and off,
+        // --relief 1 and 1.5, generator 0.42.0 and 0.44.0), r20 73 to 103;
+        // 100 leaves about a fifth over the worst r21 measure.
+        {
+            constexpr std::int64_t T178_BOUND_PM = 100;
+            const terrain::RibbonSideStats st = terrain::sheet_stand_stats(scene.field, d.white_secs);
+            terrain::RibbonSideStats rs;
+            terrain::ribbon_side_stats(d, scene.field, rs);
+            c.check(m.wide_beds > 0 && st.sides > 0 && st.stand20 * 1000 <= T178_BOUND_PM * st.sides,
+                    "T178 white sections in a wide carved bed " + num(m.wide_beds) + " (shallower on a steep fall " + num(m.wide_beds_shallow) + "); white sheet sides " +
+                        num(st.sides) + ": the level over the land past the soft edge by more than 0.2 m " + num(st.stand20) + " (bound " + num(T178_BOUND_PM) +
+                        " per mille), 0.4 m " + num(st.stand40) + "; (reported) ribbon sides with the soft edge 2 m out " + num(rs.sides) + ": the +-hw vertex over its ground by more than 0.2 m " +
+                        num(rs.over20) + ", 0.4 m " + num(rs.over40) + "; over the land past the soft edge by more than 0.2 m " + num(rs.stand20) + ", 0.4 m " + num(rs.stand40));
+        }
         // Engineer's aid (r12): UNMAPPED_SHEET_RANK=N prints the N white
         // places with the steepest fall times the roughest ground across the
         // width (at least 150 m apart), with a side view at eye height.
@@ -1057,9 +1149,11 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
         }
         c.check(!st.empty() && floating == 0, "T131 " + num(static_cast<std::int64_t>(st.size())) + " stones: lowest point above the drawn ground under it: " +
                                                   num(floating) + " (worst " + m3(static_cast<double>(worst)) + " m" + worst_at + ")");
-        c.check(st.size() <= terrain::STONE_CAP && st.size() == wc.stones && (wc.stones_wanted <= terrain::STONE_CAP) == (preview.water_stone_scale() >= 1.0f),
+        // V3D-12 r18: the cap is per area (stone_cap_for the map).
+        const std::size_t cap = terrain::stone_cap_for(scene.layout ? scene.layout->n : 0);
+        c.check(st.size() <= cap && wc.stone_cap == cap && st.size() == wc.stones && (wc.stones_wanted <= cap) == (preview.water_stone_scale() >= 1.0f),
                 "T132 stones " + num(static_cast<std::int64_t>(st.size())) + " of " + num(static_cast<std::int64_t>(wc.stones_wanted)) + " wanted, cap " +
-                    num(static_cast<std::int64_t>(terrain::STONE_CAP)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
+                    num(static_cast<std::int64_t>(cap)) + " (bank " + num(static_cast<std::int64_t>(wc.stone_kinds[0])) + ", stream " +
                     num(static_cast<std::int64_t>(wc.stone_kinds[1])) + ", pool " + num(static_cast<std::int64_t>(wc.stone_kinds[2])) + ", spring " +
                     num(static_cast<std::int64_t>(wc.stone_kinds[3])) + ", scatter " + num(static_cast<std::int64_t>(wc.stone_kinds[4])) + ")");
         const terrain::PoolShore shore = terrain::pool_shore(m, scene.field);

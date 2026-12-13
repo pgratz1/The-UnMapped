@@ -4,6 +4,15 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-12: V3D-13 Mountains (3D terrain track)
+
+- V3D-13 merged on 2026-12-12 (branch `v3d/13-mountains`, head b78e975e; viewer only, no world change: nothing under `worldgen/`, no schema or golden change; spec `docs/specs/v3d-13-mountains.md` r21, sections 18 to 20.4 as built). Paul flew the build in the headset at 2048 and 1024 on 2026-12-12 and approved it ("good to go, no changes needed").
+- Mountains in the 3D viewer: rock relief on the ground, placed rock with districts and forms (meshes generated in code, four CC0 Poly Haven rock materials in `game/assets/rock/`), joints and fissures drawn only at a distance, snow, crest lighting, mountain trees with a tree line, and litter textures. The viewer reads heights through `height_mm` and the default `--relief` is back to 1 (spec P1-07 section 14).
+- Water r19 to r21 (`docs/specs/v3d-12-water.md`): pools lie on the drawn ground, streams follow the valley's low line, fast streams 2 m or wider get a carved bed (Paul, 2026-12-12), and the water model loads in 2.7 s on a 2048 map (8.1 s before).
+- `gdext/src/terrain/terrain_data.hpp`: `relief_mm` takes its factor from `height_mm(1)` and `height_mm(-1)`, since the height helpers refuse 64-bit arguments since P6-01; the value is the same for every input. Check T143's pinned field hashes are re-recorded at 0.44.0 (the new history moves settlement pads; with markers off the ground is identical to 0.42.0).
+- Terrain checks T173 to T178 and unit tests up to U304. CI run 49000420038 on b78e975e is green on every job; `ctest -R gdext` passes 5 of 5 on `linux-gcc-release` and `linux-gcc-debug` (the 3D track's report).
+- Open after it: frame time at 2048 is near the budget (median 6.4 ms, p99 11.1 ms of 11.1), the first item of V3D-14; T178's bound of 100 per mille does not by itself separate water r21 from r20 (the wide-bed count does); the T70 cover-hash difference on seed 42 is still untraced; Paul's question whether 2048 becomes the default world size.
+
 ## 0.44.0 (2026-12-11): P6-02 Roads, passes and the sea
 
 - P6-02 merged on 2026-12-11 (generator 0.44.0, schema 21 with no DDL change, history report format v23; spec `docs/specs/p6-02-roads-passes-sea.md` r3, as built, with lead rulings L-R1 to L-R16; Paul's Q-P6-00-1 to 6 and Q-P6-02-1 to 6). The last stage that changes history bytes.

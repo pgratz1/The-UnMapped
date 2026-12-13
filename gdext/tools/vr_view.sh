@@ -30,7 +30,8 @@
 # Viewer options after the world: --vr-move head|hand, --vr-lift <m>,
 # --vr-eye <m>, --at x y, --at-forest, --at-peak, --at-marker <v>,
 # --heading <deg>, --above <m>, --alt <m>, --quality, --lod-scale, ...
-# Without --relief the script adds --relief 0.4 (the owner's choice).
+# The viewer's default --relief 1 draws the true heights (P1-07); a --relief
+# given is passed on as any other option.
 # (gdext/README.md, "V3D-11 VR viewer").
 
 set -eu
@@ -79,13 +80,8 @@ vr_check_runtime
 # 4, 5: the GPU, Steam's environment, the run (vr_common.sh).
 # Headset feedback 4 (Q): the left controller's Y button saves a picture into
 # <root>/out/vr/shots/ (made on the first press).
-# Headset feedback 3 (V3D-12, finding 9): the relief preview at 0.4 unless
-# the caller gives --relief.
-has_relief=0
-for a in "$@"; do
-    [ "$a" = --relief ] && has_relief=1
-done
-[ "$has_relief" -eq 1 ] || set -- "$@" --relief 0.4
+# Headset feedback 3 (V3D-12, finding 9) added --relief 0.4 here; since
+# P1-07 the worlds carry the lower heights and the viewer's default is them.
 # The run's log and trace share a stem (vr_launch writes the log under vr_stamp).
 vr_stamp=$(date +%Y%m%d-%H%M%S)
 if [ "$trace" -eq 1 ]; then

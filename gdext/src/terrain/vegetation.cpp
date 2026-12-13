@@ -90,6 +90,36 @@ void check_inputs(const VegetationInputs& in) {
     require(in.timber, total, "timber", true);
     require(in.water, total, "water", true);
     require(std::span<const std::uint8_t>(in.cells->type), total, "ground type", false);
+    if (!in.control.empty() && in.control.size() != static_cast<std::size_t>(in.control_v) * static_cast<std::size_t>(in.control_v)) {
+        throw std::invalid_argument("place_vegetation: control is not control_v squared");
+    }
+}
+
+// V3D-13 4.10: the drawn slope a tree stands on (rise per metre x 1000): the
+// steeper of its own triangle and the central differences 3 m each way, so a
+// riser beside a ledge counts. Without the field, the world's slope of the
+// 16 m heights.
+std::int32_t candidate_slope_pm(const VegetationInputs& in, float X, float Z) {
+    if (in.ground != nullptr) {
+        const GroundField& f = *in.ground;
+        const float sx = (ground_drawn(f, X + 3.0f, Z) - ground_drawn(f, X - 3.0f, Z)) / 6.0f;
+        const float sz = (ground_drawn(f, X, Z + 3.0f) - ground_drawn(f, X, Z - 3.0f)) / 6.0f;
+        const float s = std::max(ground_drawn_slope(f, X, Z), std::sqrt(sx * sx + sz * sz));
+        return static_cast<std::int32_t>(std::min(s, 100.0f) * 1000.0f);
+    }
+    const float sx = (ground_low(*in.layout, in.heights, X + 16.0f, Z) - ground_low(*in.layout, in.heights, X - 16.0f, Z)) / 32.0f;
+    const float sz = (ground_low(*in.layout, in.heights, X, Z + 16.0f) - ground_low(*in.layout, in.heights, X, Z - 16.0f)) / 32.0f;
+    return static_cast<std::int32_t>(std::min(std::sqrt(sx * sx + sz * sz), 100.0f) * 1000.0f);
+}
+
+// The drawn control at the fine vertex nearest (X, Z).
+std::uint32_t control_near(const VegetationInputs& in, float X, float Z) {
+    const int v = in.control_v;
+    const float s = static_cast<float>(in.control_s);
+    const float half = 8.0f * static_cast<float>(in.layout->n);
+    const int xf = std::clamp(static_cast<int>(std::lround((X + half) / s)), 0, v - 1);
+    const int yf = std::clamp(static_cast<int>(std::lround((Z + half) / s)), 0, v - 1);
+    return in.control[static_cast<std::size_t>(yf) * static_cast<std::size_t>(v) + static_cast<std::size_t>(xf)];
 }
 
 // Appends the candidates of terrain cells [x0, x1) x [y0, y1) (already
@@ -106,6 +136,7 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
     // to x1), one index per row, rolled as y advances and made only for a
     // row with a candidate.
     const bool rocks = in.rocks != nullptr && in.rocks->on();
+    const bool alpine = in.alpine != nullptr && in.alpine->on() && in.alpine->n == n;
     std::array<RockIndex, 3> rows;
     int rows_y = -2;
     auto rock_rows = [&](int row) {
@@ -127,12 +158,27 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
         for (int x = x0; x < x1; ++x) {
             const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
             const std::uint8_t type = cells.type[c];
-            if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.rock[c] >= 128 || cells.snow[c] >= 128 ||
+            if (type < 1 || type > 10 || cells.painted[c] > 0 || cells.snow[c] >= 128 ||
                 (!in.water.empty() && in.water[c] != 0 && !(in.river_cells && in.water[c] == 1)) || in.elevation[c] <= 0) {
                 continue;
             }
+            // V3D-13 4.10: the mountain gate of the cell; V3D-11's rock rule
+            // holds off the mountains (and in part where the gate is partial).
+            const std::int32_t gate = alpine ? alpine_at(*in.alpine, 16 * static_cast<std::int64_t>(x), 16 * static_cast<std::int64_t>(y)).m : 0;
+            const bool old_ok = cells.rock[c] < 128;
+            if (!old_ok && gate <= 0) {
+                continue;
+            }
             const int t = in.timber.empty() ? VEGETATION_DENSITY[type].fallback_timber : in.timber[c];
-            const auto e = expected_counts(type, t, in.elevation[c]);
+            auto e = expected_counts(type, t, in.elevation[c]);
+            if (gate > 0) {
+                const std::int64_t g = static_cast<std::int64_t>(gate) * ALP_TYPE_PM[type] / 1000;
+                const std::uint32_t trees = static_cast<std::uint32_t>(static_cast<std::int64_t>(ALP_TREE_Q8) * g / 1000);
+                if (trees > e[0] + e[1]) {
+                    e[1] = trees - e[0];
+                }
+                e[2] = std::max(e[2], static_cast<std::uint32_t>(static_cast<std::int64_t>(ALP_SHRUB_Q8) * g / 1000));
+            }
             const std::uint64_t hb = mix64(key0 ^ ((static_cast<std::uint64_t>(static_cast<std::uint32_t>(x)) << 32) |
                                                    static_cast<std::uint64_t>(static_cast<std::uint32_t>(y))));
             InstancePlace place;
@@ -154,10 +200,41 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     if (X < lo || X > hi || Z < lo || Z > hi) {
                         continue;
                     }
+                    std::int32_t te = 0;
+                    std::int32_t alp_scale = 1000;
+                    if (gate > 0 && j != 3) {
+                        // V3D-13 4.10: kept by height and slope on the mountain, blended
+                        // with V3D-11's rule by the gate.
+                        const std::int64_t xm = static_cast<std::int64_t>(std::floor(X)) + 8 * static_cast<std::int64_t>(n);
+                        const std::int64_t zm = static_cast<std::int64_t>(std::floor(Z)) + 8 * static_cast<std::int64_t>(n);
+                        const AlpineAt a = alpine_at(*in.alpine, xm, zm);
+                        te = alpine_t_eff(a, in.seed, xm, zm);
+                        const bool shrub = j == 2;
+                        const std::int64_t keep_new = static_cast<std::int64_t>(alpine_height_pm(te, a.shelter, shrub)) *
+                                                      alpine_slope_pm(candidate_slope_pm(in, X, Z), shrub) / 1000;
+                        const std::int64_t keep = old_ok ? ((1000 - a.m) * 1000 + a.m * keep_new) / 1000 : keep_new;
+                        if (static_cast<std::int64_t>(mix64(h ^ ALP_KEEP_KEY) % 1000) >= keep) {
+                            continue;
+                        }
+                        if (!in.control.empty() && in.control_v > 0 && in.control_s > 0) {
+                            // r15: the rock the forest floor of r14 took is discounted, not drawn.
+                            const std::int32_t vs = in.ground != nullptr
+                                                        ? static_cast<std::int32_t>(std::min(ground_drawn_slope(*in.ground, X, Z), 100.0f) * 1000.0f)
+                                                        : 0;
+                            const std::int32_t soil = alpine_soil_pm(*in.alpine, in.seed, xm, zm, in.alpine_kq, vs);
+                            if (control_bare_pm(control_near(in, X, Z), soil) >= ALP_BARE_PM) {
+                                continue;
+                            }
+                        }
+                        if (j != 2) {
+                            alp_scale = static_cast<std::int32_t>(1000 - static_cast<std::int64_t>(a.m) * (1000 - alpine_scale_pm(te)) / 1000);
+                        }
+                    }
                     if (rocks && TREE_ROCK_MARGIN_M[j] >= 0.0f) {
                         rock_rows(y);
                         const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
-                        const auto scale_pm = static_cast<float>(static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        const auto scale_pm = static_cast<float>((static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023) *
+                                                                 static_cast<std::uint64_t>(alp_scale) / 1000);
                         const float margin = TREE_ROCK_MARGIN_M[j] * scale_pm / 1000.0f;
                         if (rows[0].covers(X, Z, margin) || rows[1].covers(X, Z, margin) || rows[2].covers(X, Z, margin)) {
                             continue;
@@ -174,7 +251,11 @@ void for_each_candidate(const VegetationInputs& in, int x0, int y0, int x1, int 
                     cand.instance.yaw1024 = static_cast<std::uint16_t>((h >> 20) & 0x3FF);
                     const std::uint64_t range = static_cast<std::uint64_t>(info.scale_max_pm - info.scale_min_pm);
                     cand.instance.scale_pm = static_cast<std::uint16_t>(
-                        static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023);
+                        (static_cast<std::uint64_t>(info.scale_min_pm) + (range * ((h >> 30) & 0x3FF) + 511) / 1023) *
+                        static_cast<std::uint64_t>(alp_scale) / 1000);
+                    if (gate >= ALP_CLASS_GATE && j != 3) {
+                        cand.instance.alpine = static_cast<std::int16_t>(std::clamp(te, 0, 2000) + 1);
+                    }
                     cand.instance.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
                     cand.instance.ground = type;
                     cand.instance.hash = h;
@@ -337,6 +418,10 @@ FarTier place_far_tier(const VegetationInputs& in, std::uint64_t budget) {
         ++all;
         if (FAR_KIND[c.kind]) {
             far.push_back({c.instance, c.thin, c.kind});
+        }
+        if (c.kind <= 1 && c.instance.alpine > 0) {
+            tier.litter_trees.push_back(
+                {c.instance.x, c.instance.z, LIT_RADIUS_M * static_cast<float>(c.instance.scale_pm) / 1000.0f, static_cast<std::uint8_t>(c.kind)});
         }
     });
     tier.placement.candidates = all;
@@ -573,6 +658,184 @@ std::vector<std::array<float, 3>> lower_surface_points(std::span<const std::arra
                 const float w = static_cast<float>(k) / static_cast<float>(pieces);
                 out.push_back({a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1]), a[2] + w * (b[2] - a[2])});
             }
+        }
+    }
+    return out;
+}
+
+BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, float trunk_r,
+                             float lift) {
+    BranchProfile out;
+    if (vertices.empty()) {
+        return out;
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : vertices) {
+        lo = std::min(lo, p[1]);
+    }
+    out.base = lo;
+    const float r_min = std::max(BRANCH_MIN_R_M, 2.5f * trunk_r);
+    const float y_min = lo + std::max(0.0f, lift) + BRANCH_MIN_H_M;
+    const float y_max = lo + BRANCH_MAX_H_M;
+    constexpr int RINGS = 64;
+    std::vector<P3> bin(static_cast<std::size_t>(BRANCH_DIRS * RINGS), P3{0.0f, std::numeric_limits<float>::max(), 0.0f});
+    auto add = [&](const P3& p) {
+        if (p[1] < y_min || p[1] > y_max) {
+            return;
+        }
+        const float r = std::hypot(p[0], p[2]);
+        if (r < r_min) {
+            return;
+        }
+        constexpr float PI = 3.14159265358979323846f;
+        int d = static_cast<int>(std::floor((std::atan2(p[2], p[0]) + PI) / (2.0f * PI) * static_cast<float>(BRANCH_DIRS)));
+        d = std::clamp(d, 0, BRANCH_DIRS - 1);
+        const int ring = std::min(RINGS - 1, static_cast<int>(r / BRANCH_RING_M));
+        P3& b = bin[static_cast<std::size_t>(d * RINGS + ring)];
+        if (p[1] < b[1]) {
+            b = p;
+        }
+    };
+    for (const P3& p : vertices) {
+        add(p);
+    }
+    const std::size_t count = indices.empty() ? vertices.size() : indices.size();
+    auto vertex = [&](std::size_t i) -> const P3* {
+        const std::size_t k = indices.empty() ? i : static_cast<std::size_t>(indices[i]);
+        return k < vertices.size() ? &vertices[k] : nullptr;
+    };
+    for (std::size_t t = 0; t + 3 <= count; t += 3) {
+        const P3* v[3] = {vertex(t), vertex(t + 1), vertex(t + 2)};
+        if (v[0] == nullptr || v[1] == nullptr || v[2] == nullptr || std::min({(*v[0])[1], (*v[1])[1], (*v[2])[1]}) > y_max) {
+            continue;
+        }
+        for (int e = 0; e < 3; ++e) {
+            const P3& a = *v[e];
+            const P3& b = *v[(e + 1) % 3];
+            const float len = std::sqrt((b[0] - a[0]) * (b[0] - a[0]) + (b[1] - a[1]) * (b[1] - a[1]) + (b[2] - a[2]) * (b[2] - a[2]));
+            const int pieces = std::min(200, static_cast<int>(std::ceil(len / BRANCH_STEP_M)));
+            for (int k = 1; k < pieces; ++k) {
+                const float w = static_cast<float>(k) / static_cast<float>(pieces);
+                add({a[0] + w * (b[0] - a[0]), a[1] + w * (b[1] - a[1]), a[2] + w * (b[2] - a[2])});
+            }
+        }
+    }
+    for (const P3& b : bin) {
+        if (b[1] == std::numeric_limits<float>::max()) {
+            continue;
+        }
+        out.points.push_back(b);
+        out.low = std::min(out.low, b[1] - lo);
+        out.reach = std::max(out.reach, std::hypot(b[0], b[2]));
+    }
+    return out;
+}
+
+std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, int* stems) {
+    std::vector<P3> out;
+    if (stems != nullptr) {
+        *stems = 0;
+    }
+    const std::size_t n = vertices.size();
+    if (n == 0) {
+        return out;
+    }
+    // Weld by position (1 mm), in a fixed order: sort the vertex ids by
+    // their quantised position, equal runs share one representative.
+    const auto q = [&](std::size_t i, std::size_t a) { return static_cast<std::int64_t>(std::llround(static_cast<double>(vertices[i][a]) * 1000.0)); };
+    std::vector<std::size_t> order(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        order[i] = i;
+    }
+    const auto key_less = [&](std::size_t a, std::size_t b) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            if (q(a, c) != q(b, c)) {
+                return q(a, c) < q(b, c);
+            }
+        }
+        return a < b;
+    };
+    std::sort(order.begin(), order.end(), key_less);
+    std::vector<std::size_t> parent(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        parent[i] = i;
+    }
+    const auto find = [&parent](std::size_t x) {
+        while (parent[x] != x) {
+            parent[x] = parent[parent[x]];
+            x = parent[x];
+        }
+        return x;
+    };
+    const auto join = [&](std::size_t a, std::size_t b) {
+        a = find(a);
+        b = find(b);
+        if (a != b) {
+            parent[std::max(a, b)] = std::min(a, b);
+        }
+    };
+    for (std::size_t k = 1; k < n; ++k) {
+        const std::size_t a = order[k - 1], b = order[k];
+        if (q(a, 0) == q(b, 0) && q(a, 1) == q(b, 1) && q(a, 2) == q(b, 2)) {
+            join(a, b);
+        }
+    }
+    const std::size_t count = indices.empty() ? n : indices.size();
+    for (std::size_t t = 0; t + 3 <= count; t += 3) {
+        std::size_t v[3];
+        bool ok = true;
+        for (std::size_t e = 0; e < 3; ++e) {
+            const std::size_t k = indices.empty() ? t + e : static_cast<std::size_t>(indices[t + e]);
+            ok = ok && k < n;
+            v[e] = k;
+        }
+        if (ok) {
+            join(v[0], v[1]);
+            join(v[1], v[2]);
+        }
+    }
+    float lo = std::numeric_limits<float>::max();
+    for (const P3& p : vertices) {
+        lo = std::min(lo, p[1]);
+    }
+    // Each piece's lowest point; the stems' points, piece by piece (pieces in
+    // the order of their representative, the least vertex id).
+    std::vector<float> piece_lo(n, std::numeric_limits<float>::max());
+    for (std::size_t i = 0; i < n; ++i) {
+        float& l = piece_lo[find(i)];
+        l = std::min(l, vertices[i][1]);
+    }
+    for (std::size_t r = 0; r < n; ++r) {
+        if (find(r) != r || piece_lo[r] > lo + STEM_BASE_M) {
+            continue;
+        }
+        if (stems != nullptr) {
+            ++*stems;
+        }
+        // model_foot about the stem's own axis (the centre of its lowest band),
+        // so a stem away from the origin keeps every direction of its cut.
+        std::vector<P3> pts;
+        double cx = 0.0, cz = 0.0;
+        int band = 0;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (find(i) == r) {
+                pts.push_back(vertices[i]);
+                if (vertices[i][1] <= piece_lo[r] + FOOT_BAND_M) {
+                    cx += static_cast<double>(vertices[i][0]);
+                    cz += static_cast<double>(vertices[i][2]);
+                    ++band;
+                }
+            }
+        }
+        const auto ox = static_cast<float>(cx / std::max(band, 1)), oz = static_cast<float>(cz / std::max(band, 1));
+        for (P3& p : pts) {
+            p[0] -= ox;
+            p[2] -= oz;
+        }
+        for (P3 p : model_foot(pts)) {
+            p[0] += ox;
+            p[2] += oz;
+            out.push_back(p);
         }
     }
     return out;

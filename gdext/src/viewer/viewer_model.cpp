@@ -383,10 +383,22 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
     if (worldgen::inspect::cell_value(*value_grid, cx, cy, value)) {
         // P1-07 4.3: water_depth is in 4 cm units in a lake and 10 cm at sea,
         // so its text takes the cell's water code (spec 8.2, context form).
-        std::int64_t water = 0;
-        const worldgen::db::LayerGrid* water_grid = value_layer == "water_depth" ? layer_grid("water") : nullptr;
-        if (water_grid != nullptr && worldgen::inspect::cell_value(*water_grid, cx, cy, water) && water >= 0 &&
-            water <= 255) {
+        // Without a water layer the code is read from the elevation (a depth
+        // on land is a lake's, 2; else the sea's, 3), so no water_depth text
+        // is unitless (P1-07 audit A3).
+        std::int64_t water = -1;
+        std::int64_t elevation = 0;
+        const bool depth = value_layer == "water_depth";
+        const worldgen::db::LayerGrid* water_grid = depth ? layer_grid("water") : nullptr;
+        if (water_grid != nullptr) {
+            if (!worldgen::inspect::cell_value(*water_grid, cx, cy, water)) {
+                water = -1;
+            }
+        } else if (const worldgen::db::LayerGrid* e_grid = depth ? layer_grid("elevation") : nullptr;
+                   e_grid != nullptr && worldgen::inspect::cell_value(*e_grid, cx, cy, elevation)) {
+            water = elevation > 0 ? 2 : 3;
+        }
+        if (water >= 0 && water <= 255) {
             text += worldgen::inspect::format_layer_value(value_layer, value, static_cast<std::uint8_t>(water));
         } else {
             text += worldgen::inspect::format_layer_value(value_layer, value);
