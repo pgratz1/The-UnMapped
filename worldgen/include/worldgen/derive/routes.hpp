@@ -6,6 +6,7 @@
 // terms goes through checked_mul and every path sum through checked_add.
 // Nothing here reads a clock, a thread count or an unordered container.
 
+#include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
@@ -33,12 +34,19 @@ inline constexpr std::int64_t BRIDGE_CLASS = 3;
 // L-N2), never from the tuning present when report runs.
 inline constexpr std::string_view META_TRAILS_UNTRACED = "routes.trails_untraced";
 
-// Lead ruling L-N5 (impl notes, "Lake strait bridges"): the meta key the
-// stage writes with the tuning's lake_bridge_cells, the longest straight run
-// of lake cells a road may bridge; the reader's ground check (W7) reads the
-// limit from it, never from the data present when it runs (L-N2). Absent
-// means 0: no lake cell is allowed.
-inline constexpr std::string_view META_LAKE_BRIDGE_CELLS = "routes.lake_bridge_cells";
+// Lead rulings L-N5 and L-N8 (impl notes, "Lake strait bridges", "Realm
+// land (L-N7) and long bridges (L-N8)"): the meta key the stage writes with
+// the tuning's bridge_cells, the longest straight run of water cells (lake
+// or sea) a road may bridge; the reader's ground check (W7) reads the limit
+// from it, never from the data present when it runs (L-N2). Absent means 0:
+// no water cell is allowed.
+inline constexpr std::string_view META_BRIDGE_CELLS = "routes.bridge_cells";
+// The largest value of bridge_cells (data check range and reader bound).
+inline constexpr std::int64_t BRIDGE_CELLS_MAX = 160;
+// Lead ruling L-N9 (impl notes, "Look round four"): the meta key the stage
+// writes with the tuning's shared_ground (0 or 1); the reader's region check
+// (W8) reads it, never the data present when it runs (L-N2). Absent means 0.
+inline constexpr std::string_view META_SHARED_GROUND = "routes.shared_ground";
 
 // The row kinds of 10 and their width classes.
 inline constexpr std::int64_t ROAD_KIND_ROAD = 1;
@@ -73,9 +81,10 @@ struct RoutesTuning {
     std::int64_t trails_max = 3;
     std::int64_t trail_margin = 32;
     std::int64_t max_settled = 4194304;
-    // L-N5: the longest straight run of lake cells a road between two land
-    // bodies may bridge; 0 = off.
-    std::int64_t lake_bridge_cells = 8;
+    // L-N5, L-N8: the longest straight run of water cells (lake or sea) a
+    // road between two land bodies may bridge; 0 = off. 156 cells = 2.5 km
+    // at 16 m.
+    std::int64_t bridge_cells = 156;
     // L-N6 smoothing (impl notes, "Smoothing (L-N6)"): the spacing of the
     // side points in cells (0 = off: the traced chains are stored as found),
     // the longest straight pull in cells, the extra cost a pull may add in
@@ -83,7 +92,28 @@ struct RoutesTuning {
     std::int64_t smooth_cells = 24;
     std::int64_t smooth_pull_cells = 256;
     std::int64_t smooth_pull_permille = 50;
-    std::int64_t smooth_offset_permille = 250;
+    std::int64_t smooth_offset_permille = 350;
+    // Look round two (impl notes): a trail's side offsets in per mille of a
+    // road's; the most a smoothed piece may cost above its traced cells in
+    // per mille; how far (Chebyshev, cells) a road's smoothing keeps its new
+    // cells from earlier road cells (0 = off).
+    std::int64_t smooth_trail_permille = 800;
+    std::int64_t smooth_cost_permille = 200;
+    std::int64_t near_cells = 2;
+    // Look round three (impl notes, "Joining roads"): the share, in per
+    // mille, of the wander term kept on a cell of an earlier row (1000 = the
+    // whole term, as before; 0 = none), so that a later road is drawn onto
+    // an earlier road's cells instead of a cheap line a few cells beside
+    // them; and whether (1) or not (0) a cell of an earlier road counts as
+    // walkable ground for the soundness of tiers 2 to 4. Both optional in
+    // the data, absent = 1000 and 0 (the earlier rule).
+    std::int64_t shared_wander_permille = 0;
+    std::int64_t shared_walk = 1;
+    // Lead ruling L-N9 (impl notes, "Look round four"): whether (1) or not
+    // (0) a cell of an earlier road row (kinds 1 and 2) is allowed ground at
+    // tiers 1 to 3 for a later road or trail, whatever its region. Optional
+    // in the data, absent = 0 (the earlier rule).
+    std::int64_t shared_ground = 1;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -156,6 +186,10 @@ inline constexpr std::uint8_t SHARED_SEA = 4;
 struct SharedCells {
     const std::vector<std::uint8_t>* mask = nullptr;  // nullptr: no shared cell
     std::uint8_t bits = 0;
+    // Look round two: by cell, the Chebyshev distance to the nearest road
+    // cell, capped at near_cells + 1 (roads only; nullptr for trails and sea
+    // routes). Read by smoothing only.
+    const std::vector<std::uint8_t>* near = nullptr;
     [[nodiscard]] bool at(std::int32_t i) const noexcept {
         return mask != nullptr && ((*mask)[static_cast<std::size_t>(i)] & bits) != 0;
     }
@@ -175,12 +209,57 @@ struct LandRule {
     // Works and end cells (6.2), ascending cell index, no repeats.
     std::vector<std::int32_t> works;
     std::vector<std::int32_t> ends;
-    // L-N5: when above 0, the search may also cross a straight run of 1 to
-    // lake_bridge lake cells (water 2) from a land cell to a land cell in one
-    // of its eight step directions (roads between two land bodies only).
-    std::int64_t lake_bridge = 0;
+    // L-N5, L-N8: when above 0, the search may also cross a straight run of
+    // 1 to `bridge` water cells (water 2 or 3) from a land cell to a land
+    // cell in one of its eight step directions (roads between two land
+    // bodies only). When `body` is given (land body by cell, 0 on water), a
+    // bridge must land on another body than the one it leaves.
+    std::int64_t bridge = 0;
+    const std::vector<std::uint32_t>* body = nullptr;
+    // Look round two: a trail (its side offsets are smooth_trail_permille
+    // of a road's).
+    bool trail = false;
+    // Lead ruling L-N7: by region id, 1 for the road's realm land (regions
+    // held, in the year the road was built, by its builder or by a
+    // civilization allied with the builder that year). Tiers 1 to 3 allow
+    // a land cell whose region is in P or realm land; at tiers 1 and 2 the
+    // order rule binds only a step between two regions that are both not
+    // realm land; tier 4 weighs a cell outside both by steep_factor. Empty
+    // (trails, the test API): no realm land, the rules of 6.3 as before.
+    std::vector<std::uint8_t> realm;
+    // Lead ruling L-N9: by cell, the shared mask of the trace (bit
+    // SHARED_ROAD set on every cell of an earlier road or pass road row);
+    // nullptr when shared_ground is off. At tiers 1 to 3 a land cell with
+    // the bit is allowed whatever its region, and a step from or to a cell
+    // whose region is not allowed (foreign ground) is free of the order.
+    const std::vector<std::uint8_t>* ground = nullptr;
 
     [[nodiscard]] bool special(std::int32_t v) const;
+    [[nodiscard]] bool on_ground(std::int32_t c) const noexcept {
+        return ground != nullptr && ((*ground)[static_cast<std::size_t>(c)] & SHARED_ROAD) != 0U;
+    }
+    [[nodiscard]] std::int32_t idx_at(std::size_t region) const noexcept {
+        return region < idx.size() ? idx[region] : -1;
+    }
+    [[nodiscard]] bool realm_at(std::size_t region) const noexcept {
+        return region < realm.size() && realm[region] != 0U;
+    }
+    // L-N7: a region the road may enter at tiers 1 to 3.
+    [[nodiscard]] bool region_allowed(std::size_t region) const noexcept {
+        return idx_at(region) >= 0 || realm_at(region);
+    }
+    // L-N7: the region order of tiers 1 and 2 for a step from region ru to
+    // region rv (both allowed).
+    [[nodiscard]] bool in_order(std::size_t ru, std::size_t rv) const noexcept {
+        if (ground != nullptr && (!region_allowed(ru) || !region_allowed(rv))) {
+            return true;  // L-N9: a step from or onto foreign ground (an earlier road's cell)
+        }
+        if (realm_at(ru) || realm_at(rv)) {
+            return true;
+        }
+        const std::int32_t iu = idx_at(ru), iv = idx_at(rv);
+        return iv == iu || iv == iu + 1;
+    }
 };
 
 struct TraceResult {
@@ -205,9 +284,10 @@ struct SmoothStats {
     std::int64_t spans = 0;            // free spans of two or more steps
     std::int64_t chunks = 0;           // pieces between key positions
     std::int64_t chunks_full = 0;      // smoothed with the full offset (either side)
-    std::int64_t chunks_half = 0;      // with half the offset (either side)
+    std::int64_t chunks_half = 0;      // with the offsets clamped point by point
     std::int64_t chunks_flat = 0;      // with no offset
     std::int64_t chunks_reverted = 0;  // kept their traced cells
+    std::int64_t loops_removed = 0;    // rule 8 cuts
 };
 
 // L-N6: the chain `cells` found by trace_land under `rule` (the tier that
@@ -249,9 +329,22 @@ struct RoadCheckLayers {
     std::int32_t n = 0;
     std::span<const std::int64_t> water;
     std::span<const std::int64_t> region;
-    // L-N5: meta routes.lake_bridge_cells of the world (0 when absent).
-    std::int64_t lake_bridge_cells = 0;
+    // L-N5, L-N8: meta routes.bridge_cells of the world (0 when absent).
+    std::int64_t bridge_cells = 0;
+    // L-N9: meta routes.shared_ground of the world (0 when absent).
+    std::int64_t shared_ground = 0;
 };
+
+// Lead ruling L-N7: the realm land of a road built in `year` by `builder`:
+// the regions held in that year (a region_control row with from_year <= year
+// and to_year NULL or year < to_year) by the builder or by a civilization
+// allied with it in that year (a relation row of kind alliance with since <=
+// year and until NULL or year < until, the builder at either end; vassal
+// bonds do not count). Ascending region ids, each once; empty when builder
+// is below 1.
+[[nodiscard]] std::vector<std::int64_t> realm_regions(std::span<const db::RegionControlRow> control,
+                                                      std::span<const db::RelationRow> relations,
+                                                      std::int64_t builder, std::int64_t year);
 // W1 to W8 of 15 on the rows in id order, the first failure as "road: <message>".
 // history may be null only when rows is empty.
 [[nodiscard]] std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> rows,

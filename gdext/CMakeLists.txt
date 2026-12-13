@@ -24,6 +24,12 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/look.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
+    src/terrain/rock_relief.cpp
+    src/terrain/alpine.cpp
+    src/terrain/rock_shader.cpp
+    src/terrain/ground_relief.cpp
+    src/terrain/steep_shader.cpp
+    src/terrain/crags.cpp
     src/terrain/boulders.cpp
     src/terrain/rock_footprint.cpp
     src/terrain/water.cpp
@@ -57,6 +63,8 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview.cpp
     src/terrain/terrain_check.cpp
     src/terrain/terrain_check_ground.cpp
+    src/terrain/terrain_check_crags.cpp
+    src/terrain/terrain_check_alpine.cpp
     src/terrain/terrain_check_near.cpp
     src/terrain/terrain_preview_near.cpp
     src/terrain/terrain_preview_markers.cpp
@@ -75,6 +83,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_vr.cpp
     src/terrain/terrain_preview_trace.cpp
     src/terrain/terrain_preview_water.cpp
+    src/terrain/terrain_preview_crags.cpp
     src/terrain/terrain_preview_foot.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
@@ -286,12 +295,20 @@ if(UNMAPPED_BUILD_TESTS)
         tests/species_test.cpp
         tests/pick_test.cpp
         tests/species_v9_test.cpp
+        tests/vegetation_lods_test.cpp
         tests/corruption_test.cpp
         tests/credits_test.cpp
         tests/perf_test.cpp
         tests/vr_move_test.cpp
         tests/prop_room_test.cpp
         tests/water_test.cpp
+        tests/rock_relief_test.cpp
+        tests/rock_kinds_test.cpp
+        tests/alpine_test.cpp
+        tests/ground_relief_test.cpp
+        tests/steep_shader_test.cpp
+        tests/rock_fissures_test.cpp
+        tests/crags_test.cpp
         tests/frame_trace_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)

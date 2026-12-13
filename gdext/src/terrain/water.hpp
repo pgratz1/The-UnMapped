@@ -256,6 +256,51 @@ struct FieldGrid {
 // The nodes whose S_meas pass 1 reads, in a fixed order; the scene may
 // measure them in parallel (each a pure function) and hand the results to
 // compute_levels.
+// r20 (V3D-13 stream round, Paul's gully on seed 42 at 2048): a stream on
+// the drawn valley's low line. The pieces run through the 16 m cells'
+// centres, while the drawn ground (a field of s = 2 to 4 m) puts a valley's
+// low line anywhere in the cell: a stream ran on a gully's side wall, a
+// metre over its floor, 4 m off it. The centre C of a cell whose pieces are
+// all ribbons (and whose cell below has no channel, so a channel's level
+// nodes stay where they are measured) moves across its flow (from the main
+// in-node's cell to the cell below) to the lowest point of the uncarved
+// field within VALLEY_SEEK_MM, when that low lies at least VALLEY_RISE_MM
+// inside the search with a wall past it (the ground beyond it rises at least
+// VALLEY_WALL_MM: a valley, not a side slope or a wobble on a slope crossed
+// at a slant) and at least VALLEY_GAIN_MM under the centre's ground; a cost of
+// VALLEY_COST_PER_M a metre off the line prefers the nearer of equal lows.
+// Every piece's I, C and O (and so P0 to P4) are made from the moved
+// centres, so the pieces still join.
+inline constexpr std::int64_t VALLEY_SEEK_MM = 6000;
+inline constexpr std::int64_t VALLEY_STEP_MM = 250;
+inline constexpr std::int64_t VALLEY_RISE_MM = 1000;
+inline constexpr std::int64_t VALLEY_GAIN_MM = 100;
+inline constexpr float VALLEY_COST_PER_M = 10.0f;  // field mm per metre off the line
+inline constexpr std::int64_t VALLEY_WALL_MM = 250;  // the ground past the low rises at least this over it
+// The offset (mm, along the left normal (t.z, -t.x) of the unit flow t) of
+// the valley's low from c; 0 when there is none to move to.
+[[nodiscard]] std::int64_t valley_low_offset_mm(const FieldGrid& grid, const std::function<std::int64_t(int, int)>& field, PointMm c,
+                                                std::array<float, 2> t);
+// The terrain check's and the status line's measure (T176): of the ribbon
+// sections (rl_section_points, not under other water), those where the
+// drawn ground across the flow (VALLEY_SEEK_MM each way) has a valley low
+// (VALLEY_RISE_MM inside the search, the ground past it rising at least
+// STREAM_LOW_TOL_M) outside the strip's half width with
+// the centre's drawn ground more than STREAM_LOW_TOL_M over it.
+inline constexpr float STREAM_LOW_TOL_M = 0.25f;
+// What the move leaves (the curve between two centres, a cell beside a
+// channel, a low the move could not reach): where a ribbon section's
+// centre stands more than VALLEY_FLOOR_TOL_MM over its valley's low (found
+// as above on the uncarved field across the section's own direction), the
+// carve lowers every vertex of a triangle the strip crosses (r <= hw + s)
+// to the low less RIBBON_CUT_BED_MM, at most VALLEY_FLOOR_MAX_MM, with
+// r5's sides (the removal falling 1:CUT_SIDE_RUN past hw + s). The levels
+// are measured on that ground, so they still never rise.
+inline constexpr std::int64_t VALLEY_FLOOR_TOL_MM = 100;
+inline constexpr std::int64_t VALLEY_FLOOR_MAX_MM = 2000;
+// Moves the centres and rebuilds the pieces' points; returns the cells moved.
+std::int64_t valley_centres(RiverNet& net, const WaterInputs& in, const FieldGrid& grid, const std::function<std::int64_t(int, int)>& field);
+
 struct LevelNode {
     PointMm p;
     std::int64_t hc = 0;
@@ -290,6 +335,9 @@ inline constexpr std::int64_t RIBBON_CUT_FALL_MM = 2000;
 // the floor.
 inline constexpr std::int64_t CANYON_FLOOR_MM = 600;
 inline constexpr std::int64_t CANYON_REACH_MM = 9000;
+inline constexpr float CANYON_TAPER_M = 12.0f;  // r19: the floor narrows to its stream over this at each end of a canyon
+inline constexpr std::int64_t POOL_DRAIN_TOL_MM = 50;
+inline constexpr std::int64_t POOL_OVER_STREAM_MM = 20;  // r19: a drained pool stands this far over the stream through it  // r19: a stream this far under a pool, in a carved bed, drains it
 // r15 (headset feedback 11, item 1): a section hangs when its surface stands
 // more than its depth, its sink and this over its drawn ground.
 inline constexpr float DROP_HANG_M = 0.10f;
@@ -337,6 +385,47 @@ inline constexpr std::int64_t NO_SEED = INT64_MAX;
                                                      std::span<const std::uint8_t> cap, std::span<const std::int64_t> seed,
                                                      std::optional<std::int64_t> carry_in, std::vector<std::int64_t>& level,
                                                      std::vector<std::uint8_t>& cut);
+
+// r19 (V3D-13 water round): pools on the drawn ground. A pool's level was
+// found by its flood on the ground before the canyons, sunk beds and cuts
+// were carved; on the drawn (carved) ground each pool (8-connected vertices
+// of one level that are drawn as the pool) stands no higher than what its
+// water would spill into: at every vertex of the pool whose drawn ground
+// lies under the level and that is not an outlet, each neighbour outside
+// the pool limits the level to the larger of its drawn ground and any other
+// water there (another pool, `other`, a stream at or over the level); where
+// a stream whose bed reaches that neighbour runs lower (`stream`: the pool's
+// outflow, its bed cut through the ring) the vertex becomes an outlet (r5:
+// the pool fades out toward it) and the level stays; a stream held lower
+// through it in a
+// carved bed (`drain`, more than POOL_DRAIN_TOL_MM under) drains it to that
+// stream. A neighbour whose drawn ground stands at or above the rim joins
+// the pool's ring at the new level (the shore lies where the level meets
+// the ground); a pool left with less than POOL_MIN_DEPTH_MM of water over
+// its ground is removed. `pool` is ascending by vertex (y * v + x) and so
+// is the result.
+struct PoolPoint {
+    std::uint32_t vertex = 0;
+    std::int32_t level = 0;  // world mm
+    bool outlet = false;     // r5: a ring vertex whose ground lies under the level (the water leaves there)
+};
+struct PoolGround {
+    std::function<std::int64_t(int, int)> drawn;                  // drawn (carved) ground, world mm
+    std::function<std::optional<std::int64_t>(int, int)> other;   // standing or channel water at a vertex (channel, lake), world mm
+    std::function<std::optional<std::int64_t>(int, int)> stream;  // a ribbon whose bed reaches the vertex: its surface there, world mm
+    std::function<std::optional<std::int64_t>(int, int)> drain;   // a stream held in a carved bed at a vertex, world mm
+    std::function<bool(int, int)> excluded;                       // a vertex not drawn as a pool (a lake's, a channel's)
+};
+struct PoolRelevel {
+    std::int64_t rimmed = 0;   // pools lowered
+    std::int64_t dried = 0;    // pools removed
+    std::int64_t shore = 0;    // shore vertices added
+    std::int64_t drop_mm = 0;  // the largest lowering
+    std::int64_t by_drain = 0;  // of the pools lowered, by a stream held lower through them
+    std::int64_t outlets = 0;   // ring vertices made outlets toward a stream that leaves lower
+    std::array<std::int64_t, 4> drops{};  // lowered by under 0.10 m, 0.30 m, 1 m, more
+};
+PoolRelevel pools_on_ground(std::vector<PoolPoint>& pool, int v, const PoolGround& g);
 
 // --- The model (3.7) ----------------------------------------------------------------
 
@@ -409,6 +498,9 @@ struct WaterModel {
     std::vector<std::uint8_t> rocky;
     std::uint64_t seed = 0;
     bool white_sheet = true;  // r9: LOD 0 draws white strips 1 m or wider as the sheet (white_sheet_tile)
+    bool bed_r21 = true;      // r21: wide strips in a carved bed (WaterBuild::bed_r21)
+    std::int64_t wide_beds = 0;        // r21: rl sections with q >= 0.5 sunk in a wide bed
+    std::int64_t wide_beds_shallow = 0;  // r21: of those, with a weight under 1 (a steep fall)
     std::int64_t drape_sections = 0;  // rl sections with q >= 0.5
     std::int64_t drape_cut = 0;       // of those, cut because the ground rose along the path
     std::int64_t pools = 0;               // pools drawn
@@ -419,6 +511,8 @@ struct WaterModel {
     std::int64_t cut_depth_max_mm = 0;
     std::optional<PointMm> deepest_pool;  // the centre of the deepest pool's hollow
     std::int64_t deepest_pool_mm = 0;
+    std::int64_t deepest_flood_mm = 0;    // r20: the deepest flood before carving (deepest_pool_mm is the deepest pool as drawn)
+    std::int64_t valley_moved = 0;        // r20: cells whose centre moved to the valley's low line
     // D: per cell, the distance along the net from O_k to the river's mouth
     // into the sea (mm); -1 none.
     std::vector<std::int64_t> to_mouth_mm;
@@ -447,6 +541,15 @@ struct WaterModel {
     // it is lowered to that stream (rl_pool: 1 at a section in a drawn pool's
     // hollow).
     std::vector<std::int32_t> rl_canyon_mm;
+    // r20: the valley floor under a ribbon off its drawn valley's low line
+    // (valley_floors): per piece (vf_first, np + 1) its sections' u and the
+    // floor (world mm, NO_LEVEL none) the carve lowers the strip's ground to.
+    std::vector<std::uint32_t> vf_first;
+    std::vector<float> vf_u;
+    std::vector<std::int32_t> vf_mm;
+    std::int64_t floor_sections = 0;       // r20: sections with a valley floor
+    std::int64_t floor_capped = 0;         // r20: of those, held at VALLEY_FLOOR_MAX_MM
+    [[nodiscard]] std::int32_t valley_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r14 (item 3): the muddy share of each rl section: 1 where a stained or
     // muddy ribbon lies sunk (its sink weight), smoothed along the stream
     // both ways over MUD_SMOOTH_M (into the successor and back), so the
@@ -489,6 +592,44 @@ struct WaterModel {
     std::int64_t rises_kept = 0;     // r14: rises left (into an entry, a channel or a lake)
     // r14: the canyon floor (world mm) of a ribbon piece at h; NO_LEVEL none.
     [[nodiscard]] std::int32_t canyon_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r19 (V3D-13 water round): the path distance (m) from each rl section
+    // with a canyon to the nearest section of its run without one, along the
+    // stream both ways (1e9 where none is known), and the floor's half width
+    // there: hw + max(CANYON_FLOOR_MM, 1.5 s) narrowing to hw +
+    // CANYON_FLOOR_MM over the last CANYON_TAPER_M of each end of the run,
+    // so a canyon ends in a funnel, not a square cross wall.
+    std::vector<float> rl_canyon_end_m;
+    [[nodiscard]] std::int64_t canyon_half_mm(std::uint32_t piece, const PieceHit& h) const noexcept;
+    // r19: pools on the drawn ground (pools_on_drawn_ground): pools lowered
+    // to the rim, the stream or the other water they would spill into on the
+    // carved ground, pools left dry, and shore vertices added to a pool
+    // whose water reached past its ring.
+    std::int64_t pools_rimmed = 0;
+    std::int64_t pools_dried = 0;
+    std::int64_t pool_shore_added = 0;
+    std::int64_t pool_rim_drop_mm = 0;  // the largest lowering (world mm)
+    PoolRelevel pool_relevel;  // r19: the whole tally
+    // r19 (T140): the depth of water at the edge of a pool's drawn surface:
+    // pool vertices (level grid) with a neighbour without their level, and
+    // of those how many stand more than 0.10 m and 0.30 m over their drawn
+    // ground (water ending in the air: a slab's edge), the deepest and where.
+    struct PoolEdgeStats {
+        std::int64_t edge = 0;
+        std::int64_t over10 = 0;
+        std::int64_t over30 = 0;
+        std::int64_t pools_over30 = 0;
+        float worst_m = 0.0f;
+        float worst_x = 0.0f;
+        float worst_z = 0.0f;
+    };
+    [[nodiscard]] PoolEdgeStats pool_edge_stats(const FieldMm& uncarved) const;
+    // r19: the pools' outlet vertices (y * v + x, ascending): where a pool's
+    // water leaves over falling ground (r5: not drawn; the pool fades out
+    // over its last triangle there). pool_edge_stats does not count an edge
+    // vertex beside one.
+    std::vector<std::uint32_t> pool_outlets;
+    // Engineer's aid (r21): the build's phases and their wall time (us).
+    std::vector<std::pair<const char*, std::int64_t>> phase_us;
 
     [[nodiscard]] PointMm vertex_mm(int xf, int yf) const noexcept {
         return {grid.origin_mm + xf * grid.s_mm, grid.origin_mm + yf * grid.s_mm};
@@ -531,6 +672,11 @@ struct WaterModel {
         std::int64_t surf_mm = 0;    // the water's surface (world mm)
         std::int64_t floor_mm = 0;   // the floor reaches this far from the centre line
         float run = 1.0f;
+        // r21: the share of the carve made (1 - drape_weight(q) (1 - sigma)):
+        // 1 for a slow stream and a white one at full weight; on a steep fall
+        // each vertex is lowered by this share of its full cut, so the rock's
+        // own relief stays in a shallow bed (no flat-floored trench).
+        float scale = 1.0f;
     };
     [[nodiscard]] SunkBed sunk_bed(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6: q of a channel piece at h (in-node to out-node along the piece).
@@ -563,6 +709,9 @@ struct WaterBuild {
     bool detail = true;            // ground detail on
     const std::vector<std::int64_t>* measured = nullptr;
     std::uint64_t seed = 0;        // r6: the world seed (stones are keyed by it)
+    bool shore_r19 = true;         // r19: pools on the drawn ground, canyon ends tapered (off: r18, an engineer's aid)
+    bool valley_r20 = true;        // r20: streams on the drawn valley's low line (off: r19, an engineer's aid)
+    bool bed_r21 = true;           // r21: wide strips in a carved bed whatever their q (off: r20, an engineer's aid)
 };
 [[nodiscard]] WaterModel build_water_model(const WaterBuild& b);
 // The net with T and widths and kinds only (for level_nodes before the build).
@@ -665,6 +814,11 @@ struct WhiteSec {
     // r15 (headset feedback 11, item 4): the surface of the other water this
     // cross line lies over (a lake, the sea, a pool), 1e30 none.
     float top = 1.0e30f;
+    // r21: the sink weight of a white section in its carved bed and its sunk
+    // surface (drawn m); the sheet's level moves to it by the weight.
+    float sunk = 0.0f;
+    float surf = 0.0f;
+    bool clip = false;  // r21: the sheet is clipped at its soft edge
 };
 
 struct WaterMeshData {
@@ -886,7 +1040,9 @@ struct RibbonSection {
 [[nodiscard]] RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
                                           const GroundFn& ground, int lod, std::optional<float> level = std::nullopt,
                                           bool narrow = false, float depth_factor = 1.0f, float reach_min_m = 0.0f,
-                                          std::optional<float> top_m = std::nullopt);
+                                          std::optional<float> top_m = std::nullopt, bool cap_low_bank = false);
+// r21 (cap_low_bank): a side whose soft edge finds no bank within its reach
+// keeps its +-hw vertex at most the depth over its own ground.
 // --- r10 (headset feedback 6) -------------------------------------------------------------
 //
 // Item 3: a slow stream (q < DRAPE_FULL_Q, sink weight 1 - drape_weight(q))
@@ -949,6 +1105,33 @@ inline constexpr float DRAPE_LIFT_M = 0.06f;
 inline constexpr float DRAPE_FROM_Q = 0.2f;
 inline constexpr float DRAPE_FULL_Q = 0.5f;
 [[nodiscard]] float drape_weight(float q) noexcept;
+// --- r21 (r18 B decided by Paul, 2026-12-12: carve a bed) -------------------------------
+//
+// A strip WIDE_BED_MM or wider lies in a carved bed whatever its q (r10's
+// sinking, which before held for slow streams only): its surface
+// SINK_FREEBOARD_M under the lower of its never-rising level and its banks,
+// its bed under that by r10's depth, so its water stands at or under the
+// ground at its banks and its edge is where water meets ground. The weight
+// rises from WIDE_BED_FROM_MM to WIDE_BED_MM of width and falls with the
+// stream's drawn fall per metre (over BED_FALL_RUN_M of path) from
+// BED_FALL_FROM to BED_FALL_TO: on a steep fall the bed is shallow (r10's
+// depth and the surface's lowering scaled by the weight), its floor wider
+// and its banks gentler (1:1 at weight 1 to 1:CUT_SIDE_RUN at 0), and a
+// cascade steeper than BED_FALL_TO keeps r6's drape on its own rock. A
+// sunk white section keeps its foam and its sheet; the sheet lies level on
+// the sunk surface out to the bed's banks (its half width the wet half) and
+// is clipped at its soft edge (no vertex past it stands over the ground, so
+// no ring cell past it is drawn).
+inline constexpr std::int64_t WIDE_BED_MM = 2000;
+inline constexpr std::int64_t WIDE_BED_FROM_MM = 1500;
+inline constexpr float BED_FALL_FROM = 0.15f;
+inline constexpr float BED_FALL_TO = 0.35f;
+inline constexpr float BED_FALL_RUN_M = 16.0f;
+// The bed weight of a strip w mm wide falling `fall` (drawn m per m).
+[[nodiscard]] float wide_bed_weight(std::int64_t w_mm, float fall) noexcept;
+// The draped share of a section's form: drape_weight(q) less its sink
+// weight (a sunk section lies level on its sunk surface).
+[[nodiscard]] float drape_form(float q, float sigma) noexcept;
 // 6.3: the soft edge widens by this much times q.
 inline constexpr std::int64_t WHITE_EDGE_MM = 350;
 // 6.2: the draped form of a section, blended by wd into the level form
@@ -958,7 +1141,11 @@ inline constexpr std::int64_t WHITE_EDGE_MM = 350;
 // hw + 150 + 350 q mm with alpha 0. The centre lies at `surface` when wd > 0.
 [[nodiscard]] RibbonSection ribbon_drape(const RibbonSection& level, PointMm c, std::array<float, 2> normal, std::int64_t hw,
                                          float opacity, const GroundFn& ground, int lod, bool narrow, float q, float wd, float surface,
-                                         float s_along = 0.0f);
+                                         float s_along = 0.0f, float sunk = 0.0f);
+// r21: with sunk > 0 (a white section in its carved bed) each side vertex
+// rises toward `surface` by the sink weight (never under its own ground +
+// lift) and the soft edges move out toward the level form's (the bed's
+// banks), so the strip lies level on its sunk surface out to its banks.
 // r8: a draped side's half width varies along the stream (s, m) by up to
 // DRAPE_WIDTH_VARY times the drape weight, each side on its own, so white
 // water has no straight edge (side -1 left, +1 right).
@@ -972,6 +1159,13 @@ inline constexpr int WATER_FOAM_SIZE = 256;
 
 // 6.4: stones along water.
 inline constexpr std::size_t STONE_CAP = 60000;
+// V3D-12 r18 (2048 headset run: 60000 of 138871 kept): the cap is per area,
+// STONE_CAP for a map of 1024 cells a side and in proportion to the map's
+// area otherwise (240000 at 2048), so the density along water is a world's
+// own and not thinned by its size. The cost per frame stays bounded by the
+// stone nodes' visibility range, not by the count.
+inline constexpr int STONE_CAP_REF_MAP = 1024;
+[[nodiscard]] std::size_t stone_cap_for(int map_n) noexcept;
 // r9 (headset feedback 5, item 5): wider and lower, bedded boulders: drawn
 // 0.5 to 0.6 of their width high (r8: 0.9, read as spikes up close), sunk
 // by a third of their height on banks and in scatter, 0.4 in the stream and
@@ -1151,6 +1345,8 @@ struct SheetSample {
     float past = 0.0f;
     float end_d = 0.0f;
     float top = 1.0e30f;  // r15: the other water's surface (the lower of the segment's two)
+    bool clip = false;    // r21: no vertex past the soft edge (or past a run's end by more than it) stands over its ground
+    float sunk = 0.0f;    // r21: the sink weight (interpolated)
 };
 [[nodiscard]] SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float X, float Z);
 // r12 (headset feedback 8; r11 item 2 filled each cross line level on its
@@ -1262,7 +1458,18 @@ struct FilterPoint {
     bool on_sea = false;
     std::optional<std::array<std::int64_t, 2>> channel;  // r, hc
     std::optional<std::array<std::int64_t, 2>> ribbon;   // r, hw
+    // r18: the nearest ribbon's drawn surface (rl_surf at the hit) less the
+    // drawn ground at the point (m); nullopt where the piece has no levels.
+    std::optional<float> ribbon_rise;
 };
+// r18 (V3D-13 r17, the 2048 headset run: a birch in a stream): a ribbon's
+// surface runs level past +-hw until the ground reaches it, up to
+// RIBBON_REACH_MM out (r6 A), so a tree hw + 600 mm out on a low bank stood
+// in drawn water. Within hw + RIBBON_REACH_MM + this margin a tree is also
+// dropped when the strip's surface stands within 0.5 m under its ground or
+// above it (the depth rule of inland water), and cover (not reeds) when the
+// surface stands above its ground.
+inline constexpr std::int64_t RIBBON_REACH_CLEAR_MM = 600;
 [[nodiscard]] bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept;
 
 // --- Cameras (7) ------------------------------------------------------------------
@@ -1323,6 +1530,39 @@ struct WaterQuality {
 [[nodiscard]] WaterQuality water_quality(int fade_end_m, bool glint_soft) noexcept;
 // The wind (toward) as a unit XZ vector of a D8 code (x east, z south).
 [[nodiscard]] std::array<float, 2> wind_vector(std::uint32_t code) noexcept;
+// r20: stream_low_stats (T176, the status line's `r20 low line`).
+struct StreamLowStats {
+    std::int64_t sections = 0;      // ribbon sections measured
+    std::int64_t off_low = 0;       // off the valley's low line (STREAM_LOW_TOL_M)
+    std::int64_t off_low_wide = 0;  // of those, strips 1 m or wider
+    std::int64_t over_50 = 0;       // off it by more than 0.5 m
+    float worst_m = 0.0f;
+    float worst_x = 0.0f;
+    float worst_z = 0.0f;
+    std::vector<std::array<float, 5>> off;  // each section off the low line: X, Z, over (m), the low's offset (m), the piece
+};
+[[nodiscard]] StreamLowStats stream_low_stats(const WaterModel& m, const GroundField& field);
+// r21 (r18 B's measure): the LOD 0 ribbon section sides (five vertices
+// across) whose soft edge lies at least 2 m from the centre line, and of
+// those how many have their +-hw vertex more than 0.2 m and 0.4 m over the
+// drawn ground there. Added to `out`.
+struct RibbonSideStats {
+    std::int64_t sides = 0;
+    std::int64_t over20 = 0;
+    std::int64_t over40 = 0;
+    // The fault itself: the +-hw vertex more than 0.2 m and 0.4 m over the
+    // land just past the soft edge (0.5 m further out): water standing over
+    // its surroundings. A stream in its bed stands under its banks.
+    std::int64_t stand20 = 0;
+    std::int64_t stand40 = 0;
+};
+void ribbon_side_stats(const WaterMeshData& d, const GroundField& field, RibbonSideStats& out);
+// r21 (T178): the white sheet's sections (with a level, weight over 0.5,
+// not over other water), each side's level against the land just past its
+// soft edge (0.5 m further out): `sides` measured, `stand20` and `stand40`
+// standing more than 0.2 m and 0.4 m over it (water over its surroundings).
+[[nodiscard]] RibbonSideStats sheet_stand_stats(const GroundField& field, std::span<const WhiteSec> secs);
+
 // The HUD's "<sea|lake|river class c>" at (X, Z) and the depth there, and
 // the width of a ribbon within hw of (X, Z) (8.3).
 struct WaterHere {

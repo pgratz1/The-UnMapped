@@ -147,11 +147,21 @@ Schema derive_routes_schema() {
         i("trails_max", 0, 8),
         i("trail_margin", 0, 1024),
         i("max_settled", 1024, 67108864),
-        i("lake_bridge_cells", 0, 32),
+        i("bridge_cells", 0, 160),
         i("smooth_cells", 0, 64),
         i("smooth_pull_cells", 0, 1024),
         i("smooth_pull_permille", 0, 1000),
         i("smooth_offset_permille", 0, 500),
+        i("smooth_trail_permille", 0, 1000),
+        i("smooth_cost_permille", 0, 1000),
+        i("near_cells", 0, 16),
+        // Look round three (impl notes, "Joining roads"): optional, absent =
+        // the earlier rule.
+        Field::optional("shared_wander_permille", Type::integer(0, 1000), Value::integer(1000)),
+        Field::optional("shared_walk", Type::integer(0, 1), Value::integer(0)),
+        // Lead ruling L-N9 (impl notes, "Look round four"): optional, absent =
+        // 0, the earlier rule; the range 0 to 1 is its data check.
+        Field::optional("shared_ground", Type::integer(0, 1), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"routes_costs",
@@ -162,6 +172,18 @@ Schema derive_routes_schema() {
                       return std::nullopt;
                   }
                   return "ford_cost " + detail::int_text(a) + " is above bridge_cost " + detail::int_text(b);
+              }},
+        // Audit A3: bounds the smoothing work (at most 16 straight lines of
+        // at most smooth_pull_cells cells tried per smooth_cells positions).
+        Check{"routes_smoothing",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t n = r.get_int("smooth_cells");
+                  const std::int64_t p = r.get_int("smooth_pull_cells");
+                  if (n == 0 || p <= 16 * n) {
+                      return std::nullopt;
+                  }
+                  return "smooth_pull_cells " + detail::int_text(p) + " is above 16 times smooth_cells " +
+                         detail::int_text(n);
               }},
     };
     return Schema(std::move(fields), std::move(checks));

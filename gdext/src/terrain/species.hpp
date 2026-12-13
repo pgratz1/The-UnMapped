@@ -412,6 +412,8 @@ inline constexpr const char* AT_WOOD_REFUSAL = ": one of W, A, C, M, H, L, X";  
 // "north-facing", "steep" and "poor timber" flags are these bytes at or
 // above 128, i.e. an uphill gradient towards +Z of 0.2, a gradient of 0.4,
 // timber below 128).
+// The *_DM heights are relief decimetres, the stored height unit (true 0.4 x
+// above sea level since P1-07; terrain_data.hpp, relief_mm).
 inline constexpr std::int32_t PLACE_ALPINE_DM = 10000;
 inline constexpr std::int32_t PLACE_MONTANE_DM = 5000;
 inline constexpr std::int32_t PLACE_MONTANE_NORTH_DM = 3000;
@@ -502,6 +504,26 @@ inline constexpr float FOOT_CURVE_M = 0.25f;
 [[nodiscard]] float settle_foot(const GroundField& field, const float* f, std::span<const std::array<float, 3>> foot0,
                                 std::span<const std::array<float, 3>> foot1, float foot_radius, float drawn,
                                 std::span<const std::array<float, 3>> ring = {}, float lift = 0.0f) noexcept;
+
+// V3D-13 13x: how deep the ground rises over a tree's low branches (m, at
+// most 0 when no branch is under the ground) for the 16 floats f of an
+// instance standing at Y = y (settle_foot's): every profile point under the
+// instance's transform against ground_drawn at its own place, less its
+// position. With `quick`, BRANCH_QUICK_DIRS points at the profile's reach and
+// half of it are read first, and when the ground there stays more than
+// BRANCH_TOUCH_M under the lowest branch the result is that margin (negative)
+// without reading the profile. A tree is placed when the result is at most
+// BRANCH_TOUCH_M: a branch may touch the ground, not pass into it.
+struct BranchProfile;
+inline constexpr float BRANCH_TOUCH_M = 0.12f;
+inline constexpr int BRANCH_QUICK_DIRS = 8;
+[[nodiscard]] float branch_burial(const GroundField& field, const float* f, float y, const BranchProfile& profile, bool quick = true) noexcept;
+// V3D-13 r19: how far the highest stem foot point (stem_feet, model space) of
+// an instance standing at Y = y stands above ground_drawn at its own place
+// (m; at most 0 when every stem is at or under the ground; -inf with no
+// points). A tree is placed when the result is at most STEM_FLOAT_M.
+inline constexpr float STEM_FLOAT_M = 0.05f;
+[[nodiscard]] float stem_float(const GroundField& field, const float* f, float y, std::span<const std::array<float, 3>> stems) noexcept;
 
 // One weighted draw of 5.3: the first entry whose running sum exceeds
 // (r x total) >> 32, entries in the given order; -1 when the total is 0.
@@ -598,6 +620,12 @@ struct TileCapTable {
     std::uint32_t sets_max = 0;
     // The pick after the cap of tile (tx, ty).
     [[nodiscard]] SpeciesPick apply(int tx, int ty, SpeciesPick p) const noexcept;
+    // V3D-13 13x: the (slot, variant) sets each tile draws after the cap, for
+    // a tree that changes variant (RealModelSet::clear_branches) to stay
+    // within them.
+    std::vector<std::uint32_t> kept_offsets;  // tiles^2 + 1
+    std::vector<std::array<std::uint8_t, 2>> kept;
+    [[nodiscard]] bool holds(int tx, int ty, int slot, int variant) const noexcept;
 };
 [[nodiscard]] TileCapTable build_tile_caps(const SpeciesWorld& world);
 // The tile of an instance.

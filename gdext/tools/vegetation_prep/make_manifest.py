@@ -91,6 +91,8 @@ def main():
                     out.append(k + " = " + q(a[k]))
             if "tint" in a:  # V3D-09: a dead derivative's bark tint (linear, per channel)
                 out.append("tint = [%.3f, %.3f, %.3f]" % tuple(a["tint"]))
+            if "ground_line_cm" in a:  # V3D-13 4.10.5: the model's ground line, cm above its lowest bark point
+                out.append("ground_line_cm = %d" % a["ground_line_cm"])
         else:
             out.append("cover = " + q(a["cover"]))
             if "cells" in a:

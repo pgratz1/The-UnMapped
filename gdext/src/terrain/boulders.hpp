@@ -95,4 +95,67 @@ struct Boulder {
 [[nodiscard]] std::vector<float> boulder_buffer_tinted(std::span<const Boulder> boulders,
                                                        const std::array<std::array<float, 3>, 17>& tints);
 
+// V3D-13 (after 13b round 3): the ground as Terrain3D draws it, copied after
+// the import (the control map's bits and the colour map, RGBA8 sRGB, both
+// v x v at `spacing` metres from `origin`). Shared, read-only once filled, by
+// placed rock (crags) and the near task's boulders.
+struct DrawnGroundMaps {
+    std::vector<std::uint32_t> control;
+    int cv = 0;
+    std::vector<std::uint8_t> colour;
+    int cw = 0;
+    float spacing = 8.0f;
+    float origin = 0.0f;
+};
+// The rock texture weights drawn around (x, z) at nine points r apart: ids 11
+// (and scree 17, tinted to the rock around it), 15 and 16 by the control's
+// base and overlay blend; w[3] is the total over every id (9 x 255).
+[[nodiscard]] std::array<float, 4> drawn_rock_weights(const DrawnGroundMaps& g, float x, float z, float r) noexcept;
+// The colour map at (x, z), linear (1, 1, 1 without a colour map).
+[[nodiscard]] std::array<float, 3> drawn_colour_linear(const DrawnGroundMaps& g, float x, float z) noexcept;
+// A boulder's tone from the drawn ground: on rock ground (rock ids at least
+// half of the drawn weight around it) the rock tints by the drawn ids times
+// the colour map, times the boulder's own brightness; nothing elsewhere.
+[[nodiscard]] bool boulder_drawn_tone(const Boulder& b, const DrawnGroundMaps& g, const std::array<std::array<float, 3>, 17>& tints,
+                                      std::array<float, 3>& out) noexcept;
+// boulder_buffer_tinted, with boulder_drawn_tone where it applies.
+[[nodiscard]] std::vector<float> boulder_buffer_toned(std::span<const Boulder> boulders, const std::array<std::array<float, 3>, 17>& tints,
+                                                      const DrawnGroundMaps& g);
+
+// V3D-13 13x (Paul's headset run of 2026-12-10: pink and pale pieces "too
+// far from the texture of the underlying rock to read well"; "ok if the
+// rocks are not exactly the same texture"): the rock models' tone from the
+// drawn ground around them, on any ground. Read over the nine points of
+// drawn_rock_weights (every texture slot by the control's base and overlay
+// blend) and the colour map at the centre:
+//   R  the rock tone: the rock slots' (11, 15, 16, scree 17) tinted means by
+//      weight, or slot 11's where none is drawn, times the colour map;
+//   G  the ground's tone: every slot but snow (12) and water (13) by weight,
+//      or R where they hold under a tenth of the weight, times the colour map;
+//   s  the snow share: slot 12's weight over the total.
+// The piece's mean albedo is R's hue with BOULDER_OWN_HUE of the model's own
+// (luminance-normalised), at a luminance BOULDER_GROUND_PULL of the way from
+// R's to G's, times the boulder's own brightness 0.88 to 1.12 (its tint
+// byte); the instance colour is that over the model's texture mean (linear,
+// clamped 0.02 to 10). The snow share rides in the colour's alpha as 1 - s:
+// the rock material lays snow on up-facing parts by it (alpha 1: none).
+inline constexpr float BOULDER_OWN_HUE = 0.25f;
+inline constexpr float BOULDER_GROUND_PULL = 0.6f;
+struct BoulderTone {
+    std::array<std::array<float, 3>, 18> slot_lin{};   // each texture slot's tinted mean, linear
+    std::array<std::array<float, 3>, 3> model_mean{};  // the rock model sets' (slots 10 to 12) texture means, linear
+    bool ok = false;
+};
+struct BoulderGroundTone {
+    std::array<float, 3> rock{};    // R
+    std::array<float, 3> ground{};  // G
+    std::array<float, 3> piece{};   // the piece's mean albedo (instance colour times the model mean)
+    std::array<float, 3> colour{};  // the instance colour
+    float snow = 0.0f;              // s
+};
+[[nodiscard]] BoulderGroundTone boulder_ground_tone(const Boulder& b, int model, const DrawnGroundMaps& g, const BoulderTone& t) noexcept;
+// boulder_buffer with boulder_ground_tone for model set `model` (0 to 2).
+[[nodiscard]] std::vector<float> boulder_buffer_ground(std::span<const Boulder> boulders, int model, const DrawnGroundMaps& g,
+                                                       const BoulderTone& t);
+
 }  // namespace unmapped::terrain

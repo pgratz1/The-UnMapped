@@ -20,9 +20,10 @@ trail_max_cells = 160
 trails_max = 3
 trail_margin = 32
 max_settled = 4194304
-# Lead ruling L-N5: a road between two land bodies (a town on a lake island)
-# may bridge a straight run of at most this many lake cells; 0 = off.
-lake_bridge_cells = 8
+# Lead rulings L-N5 and L-N8: a road between two land bodies (a town on an
+# island) may bridge a straight run of at most this many water cells, lake or
+# sea, landing on another land body; 0 = off. 156 cells = 2.5 km at 16 m.
+bridge_cells = 156
 # Lead ruling L-N6: smoothing between the search and the stored row (roads
 # and trails). smooth_cells is the spacing of the side points (0 = off: the
 # traced chains are stored as found); a straight pull may span at most
@@ -32,4 +33,26 @@ lake_bridge_cells = 8
 smooth_cells = 24
 smooth_pull_cells = 256
 smooth_pull_permille = 50
-smooth_offset_permille = 250
+smooth_offset_permille = 350
+# Look round two (impl notes): a trail's side offsets in per mille of a
+# road's; the most a smoothed piece may cost above its traced cells, in per
+# mille; how far (Chebyshev, cells) a road's smoothing keeps its new cells
+# from earlier road cells (0 = off).
+smooth_trail_permille = 800
+smooth_cost_permille = 200
+near_cells = 2
+# Look round three (impl notes, "Joining roads"): the share in per mille of
+# the wander term kept on a cell of an earlier road (1000 = all, as before;
+# 0 = none), which draws a later road onto an earlier road's cells instead of
+# a cheap line a few cells beside them; and whether (1) or not (0) a cell of
+# an earlier road counts as walkable ground at tiers 2 to 4 (a tier-1 road
+# may run over cells of walk_area 0). Both optional: absent = 1000 and 0.
+shared_wander_permille = 0
+shared_walk = 1
+# Lead ruling L-N9 (impl notes, "Look round four"): whether (1) or not (0) a
+# cell of an earlier road or pass road row is allowed ground for a later road
+# or trail at tiers 1 to 3 whatever region it lies in (travellers use a road
+# that is already there); the later road may leave its own regions only on
+# such cells. Optional: absent = 0. Data check: 0 or 1. The stage records it
+# in meta as routes.shared_ground for the reader's region check (W8).
+shared_ground = 1

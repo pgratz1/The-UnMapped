@@ -238,6 +238,11 @@ void StageContext::write_settlement_census(const db::SettlementCensusRow& row) {
 
 void StageContext::write_region_control(const db::RegionControlRow& row) {
     state_->stage.write_region_control(row);
+    state_->written_rows.region_control.push_back(row);
+}
+
+std::span<const db::RegionControlRow> StageContext::region_controls() const noexcept {
+    return state_->pipeline.rows().region_control;
 }
 
 void StageContext::write_relation(const db::RelationRow& row) {
@@ -378,6 +383,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(settlements, more.settlements);
     move_all(relations, more.relations);
     move_all(sites, more.sites);
+    move_all(region_control, more.region_control);
 }
 
 }  // namespace detail

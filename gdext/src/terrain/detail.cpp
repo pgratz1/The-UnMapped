@@ -10,6 +10,8 @@
 #include <stdexcept>
 #include <utility>
 
+#include "terrain/rock_relief.hpp"
+#include "terrain/alpine.hpp"
 #include "terrain/vegetation.hpp"
 
 namespace unmapped::terrain {
@@ -588,10 +590,10 @@ std::vector<Pad> build_pads(std::span<const PadPlace> places, int n, std::span<c
             }
         }
         pad.rel_dm = hi - lo;
-        pad.p_mm = fdiv(100 * sum + count / 2, count);
-        const std::int64_t cut =
-            std::max(abs64(100 * static_cast<std::int64_t>(hi) - terrace_mm(pad, 100 * static_cast<std::int64_t>(hi))),
-                     abs64(100 * static_cast<std::int64_t>(lo) - terrace_mm(pad, 100 * static_cast<std::int64_t>(lo))));
+        // Relief mm (terrain_data.hpp; relief_mm is linear, 100 per unit).
+        pad.p_mm = fdiv(relief_mm(sum) + count / 2, count);
+        const std::int64_t cut = std::max(abs64(relief_mm(hi) - terrace_mm(pad, relief_mm(hi))),
+                                          abs64(relief_mm(lo) - terrace_mm(pad, relief_mm(lo))));
         pad.fall = static_cast<std::int32_t>(std::clamp<std::int64_t>(3 * ((cut + 999) / 1000) + 8, PAD_FALL, PAD_FALL_MAX));
         out.push_back(pad);
     }
@@ -838,7 +840,7 @@ std::uint32_t control_at(const DetailPlan& p, const Corners& c, int xf, int yf, 
             w2 = acc[static_cast<std::size_t>(k)];
         }
     }
-    const std::uint32_t base = static_cast<std::uint32_t>(k1);
+    std::uint32_t base = static_cast<std::uint32_t>(k1);
     std::uint32_t overlay = w2 == 0 ? base : static_cast<std::uint32_t>(k2);
     std::int64_t blend = w2 == 0 ? 0 : (255 * w2 + (w1 + w2) / 2) / (w1 + w2);
     if (base <= 10) {
@@ -846,17 +848,28 @@ std::uint32_t control_at(const DetailPlan& p, const Corners& c, int xf, int yf, 
         const std::int64_t dz = hd_ - hu;
         const std::int64_t g_f = isqrt64(dx * dx + dz * dz);
         const std::int64_t rock = fine_rock(g_f, p.s);
+        const std::int64_t xm = static_cast<std::int64_t>(xf) * p.s;
+        const std::int64_t zm = static_cast<std::int64_t>(yf) * p.s;
+        // 4.10: the drawn slope (rise per metre x 1000) of the world-equivalent one.
+        const std::int32_t drawn_pm = p.alpine != nullptr
+                                          ? static_cast<std::int32_t>(std::min<std::int64_t>(g_f * p.alpine_kq / (2 * static_cast<std::int64_t>(p.s)) / 1000, 100000))
+                                          : 0;
         if (overlay == 12) {
             const std::int64_t g = g_f * 320 / (2000 * static_cast<std::int64_t>(p.s));
             constexpr std::int64_t span = SNOW_HOLD_NONE_G - SNOW_HOLD_FULL_G;
             const std::int64_t hold =
                 g <= SNOW_HOLD_FULL_G ? 255 : g >= SNOW_HOLD_NONE_G ? 0 : ((SNOW_HOLD_NONE_G - g) * 255 + span / 2) / span;
+            if (p.alpine != nullptr) {
+                // 4.10: the line's edge into hollows and in patches; none on drawn faces past 50 degrees.
+                const std::int64_t curv = (hl + hr + hu + hd_) / 4 - h;
+                blend = fine_snow_blend(blend, p.seed, xm, zm, curv, drawn_pm);
+            }
             blend = blend * hold / 255;
         }
         if (rock > blend && !(overlay == 12 && blend >= 128)) {
             overlay = !p.look.rock ? 11u
                       : p.rock_patches
-                          ? rock_patch(p.seed, static_cast<std::int64_t>(xf) * p.s, static_cast<std::int64_t>(yf) * p.s)
+                          ? rock_patch(p.seed, xm, zm)
                           : rock_variant(xf, yf, static_cast<std::int32_t>(fdiv(h, 100)));
             blend = rock;
         }
@@ -890,8 +903,102 @@ std::array<std::uint8_t, 4> fine_colour(const DetailPlan& p, int xf, int yf) noe
     return colour_at(p, warped_corners(p, xf, yf));
 }
 
+LitterStats apply_mountain_litter(const DetailPlan& p, std::span<const LitterTree> trees, std::span<const float> heights,
+                                  std::span<std::uint32_t> control, std::span<std::uint8_t> colour) {
+    LitterStats st;
+    const int v = p.v;
+    const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+    if (p.alpine == nullptr || !p.alpine->on() || v <= 0 || heights.size() != total || control.size() != total) {
+        return st;
+    }
+    st.trees = trees.size();
+    const float half = 8.0f * static_cast<float>(p.n);
+    // r17: the near sum S of every tree and of the broadleaves, and the wide sum W.
+    const std::vector<std::uint16_t> sums = litter_sums(v, p.s, half, trees);
+    std::vector<LitterTree> wide(trees.begin(), trees.end());
+    std::vector<LitterTree> broad;
+    for (LitterTree& t : wide) {
+        if (t.kind == 0) {
+            broad.push_back(t);
+        }
+        t.r *= FLOOR_RADIUS_M / LIT_RADIUS_M;
+    }
+    const std::vector<std::uint16_t> wsums = litter_sums(v, p.s, half, wide);
+    const std::vector<std::uint16_t> bsums = litter_sums(v, p.s, half, broad);
+    const int reach = std::max(1, static_cast<int>(std::lround(LIT_HOLLOW_M / static_cast<float>(p.s))));
+    const float inv2s = 1000.0f / (2.0f * static_cast<float>(p.s));
+    auto h = [&](int x, int y) { return heights[at(v, std::clamp(x, 0, v - 1), std::clamp(y, 0, v - 1))]; };
+    for (int y = 0; y < v; ++y) {
+        for (int x = 0; x < v; ++x) {
+            const std::size_t k = at(v, x, y);
+            const std::int64_t xm = static_cast<std::int64_t>(x) * p.s;
+            const std::int64_t zm = static_cast<std::int64_t>(y) * p.s;
+            if (wsums[k] == 0) {
+                continue;
+            }
+            const AlpineAt a = alpine_at(*p.alpine, xm, zm);
+            if (a.m <= 0) {
+                continue;
+            }
+            ++st.mountain;
+            const float hc = h(x, y);
+            const float gx = (h(x + 1, y) - h(x - 1, y)) * inv2s;
+            const float gz = (h(x, y + 1) - h(x, y - 1)) * inv2s;
+            const auto slope = static_cast<std::int32_t>(std::min(100000.0f, std::sqrt(gx * gx + gz * gz)));
+            const float mean = (h(x - reach, y) + h(x + reach, y) + h(x, y - reach) + h(x, y + reach)) / 4.0f;
+            const auto hollow = static_cast<std::int32_t>(std::clamp((mean - hc) * 1000.0f, -100000.0f, 100000.0f));
+            const std::int32_t cover = floor_cover_pm(wsums[k], p.seed, xm, zm, a.m, slope, hollow);
+            if (cover <= 0) {
+                continue;
+            }
+            const std::int32_t rich = floor_richness(sums[k], cover, p.seed, xm, zm);
+            const std::int32_t leaf = sums[k] > 0 ? static_cast<std::int32_t>(std::int64_t{bsums[k]} * 1000 / sums[k]) : 0;
+            const FloorMix mix = floor_mix(rich, leaf, p.seed, xm, zm);
+            const std::uint32_t before = control[k];
+            const std::uint32_t after = insert_floor(before, cover, mix);
+            if (after == before) {
+                continue;
+            }
+            control[k] = after;
+            ++st.vertices;
+            if (cover >= 500) {
+                ++st.full;
+                const int kind = floor_kind(mix);
+                ++st.kinds[static_cast<std::size_t>(kind)];
+                st.leaves += kind >= 2 && mix.b == FLOOR_LEAF_ID ? 1u : 0u;
+                if (a.m >= 500 && sums[k] > st.densest_sum) {
+                    st.densest_sum = sums[k];
+                    st.densest_x = x;
+                    st.densest_y = y;
+                }
+                if (a.m >= 500 && sums[k] == 0 && cover >= 900 && a.t <= ALP_SPARSE_T && a.t > st.highest_t) {
+                    st.highest_t = a.t;
+                    st.highest_x = x;
+                    st.highest_y = y;
+                }
+            }
+            if (colour.size() == 4 * total) {
+                // r17: the drawn pair's colour scale (floor_colour_scale), the old one divided out.
+                const Corners c = warped_corners(p, x, y);
+                std::size_t nearest = 0;
+                for (std::size_t q = 1; q < 4; ++q) {
+                    nearest = c.w[q] > c.w[nearest] ? q : nearest;
+                }
+                const std::uint32_t own = (p.control[c.k[nearest]] >> 27) & 0x1Fu;
+                for (std::size_t ch = 0; ch < 3; ++ch) {
+                    const std::int64_t old_scale = std::max<std::int64_t>(1, floor_colour_scale(before, ch, own));
+                    const std::int64_t new_scale = floor_colour_scale(after, ch, own);
+                    const std::int64_t byte = (std::int64_t{colour[4 * k + ch]} * new_scale + old_scale / 2) / old_scale;
+                    colour[4 * k + ch] = static_cast<std::uint8_t>(std::clamp<std::int64_t>(byte, 0, 255));
+                }
+            }
+        }
+    }
+    return st;
+}
+
 void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> heights, std::span<std::uint32_t> control,
-                       std::span<std::uint8_t> colour) {
+                       std::span<std::uint8_t> colour, RockBandOut* rock_out) {
     const int v = p.v;
     y0 = std::clamp(y0, 0, v);
     y1 = std::clamp(y1, y0, v);
@@ -925,27 +1032,108 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
             p.carve_usec->fetch_add(static_cast<std::uint64_t>(us), std::memory_order_relaxed);
         }
     }
+    // V3D-13 4.5 step 2: R on the band's rows and its extra rows; the
+    // darkening of 4.6 on its own rows.
+    std::vector<std::int32_t> rr;
+    std::vector<std::uint8_t> dk;
+    std::vector<RockParts> kp;  // r5 (4.7): the band's own rows, for the ground kinds
+    std::vector<KindOut> kd;  // r6: the kinds of each of the band's vertices (the colour map's scale)
+    if (p.rock != nullptr) {
+        if (p.ground_kinds && !control.empty()) {
+            kp.resize(static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(v));
+            kd.assign(kp.size(), KindOut{});
+        }
+        const auto t0 = std::chrono::steady_clock::now();
+        rr.assign(rows.size(), 0);
+        if (!colour.empty()) {
+            dk.assign(static_cast<std::size_t>(y1 - y0) * static_cast<std::size_t>(v), 0);
+        }
+        for (int y = r0; y < r1; ++y) {
+            for (int x = 0; x < v; ++x) {
+                const RockParts parts = rock_at(*p.rock, p, x, y, rows[at(v, x, y - r0)]);
+                rr[at(v, x, y - r0)] = parts.r;
+                if (!dk.empty() && y >= y0 && y < y1) {
+                    dk[at(v, x, y - y0)] = static_cast<std::uint8_t>(rock_dark(parts));
+                }
+                if (!kp.empty() && y >= y0 && y < y1) {
+                    kp[at(v, x, y - y0)] = parts;
+                }
+            }
+        }
+        if (rock_out != nullptr) {
+            const int per = std::max(1, 64 / p.s);
+            const int tiles = (v + per - 1) / per;
+            const int ty0 = y0 / per;
+            const int ty1 = (y1 - 1) / per;
+            std::vector<std::int32_t> local(static_cast<std::size_t>(ty1 - ty0 + 1) * static_cast<std::size_t>(tiles), -1);
+            const std::size_t pp = static_cast<std::size_t>(per) * static_cast<std::size_t>(per);
+            for (int y = y0; y < y1; ++y) {
+                for (int x = 0; x < v; ++x) {
+                    const std::int32_t r = rr[at(v, x, y - r0)];
+                    if (r == 0) {
+                        continue;
+                    }
+                    ++rock_out->nonzero;
+                    const double rm = static_cast<double>(r) / 1000.0;
+                    rock_out->sum_sq_m += rm * rm;
+                    const std::size_t li = static_cast<std::size_t>(y / per - ty0) * static_cast<std::size_t>(tiles) + static_cast<std::size_t>(x / per);
+                    if (local[li] < 0) {
+                        local[li] = static_cast<std::int32_t>(rock_out->tile_ids.size());
+                        rock_out->tile_ids.push_back(static_cast<std::uint32_t>((y / per) * tiles + x / per));
+                        rock_out->values.resize(rock_out->values.size() + pp, 0);
+                    }
+                    rock_out->values[static_cast<std::size_t>(local[li]) * pp + static_cast<std::size_t>(y % per) * static_cast<std::size_t>(per) +
+                                     static_cast<std::size_t>(x % per)] = r;
+                }
+            }
+            rock_out->usec += static_cast<std::uint64_t>(
+                std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
+        }
+    }
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < v; ++x) {
-            heights[at(v, x, y)] = static_cast<float>(rows[at(v, x, y - r0)]) / 1000.0f;
+            heights[at(v, x, y)] = p.rock != nullptr ? rock_drawn(p.rock->relief, rows[at(v, x, y - r0)], rr[at(v, x, y - r0)])
+                                                     : static_cast<float>(rows[at(v, x, y - r0)]) / 1000.0f;
         }
     }
     if (!maps) {
         return;
     }
+    // Control and colour read Hc (4.4, 4.6): B where R = 0.
     auto H = [&](int x, int y) -> std::int64_t {
-        return rows[at(v, clampi(x, 0, v - 1), clampi(y, r0, r1 - 1) - r0)];
+        const std::size_t k = at(v, clampi(x, 0, v - 1), clampi(y, r0, r1 - 1) - r0);
+        return p.rock != nullptr ? rock_hc(rows[k], rr[k], p.rock->kq) : rows[k];
     };
     for (int y = y0; y < y1; ++y) {
         for (int x = 0; x < v; ++x) {
             const std::size_t k = at(v, x, y);
             const Corners c = warped_corners(p, x, y);
+            std::uint32_t r4_base = 0;
             if (!control.empty()) {
                 control[k] = control_at(p, c, x, y, H(x, y), H(x - 1, y), H(x + 1, y), H(x, y - 1), H(x, y + 1));
+                r4_base = control[k] >> 27;
+                if (!kp.empty()) {
+                    const RockParts& parts = kp[at(v, x, y - y0)];
+                    if (parts.wk >= KIND_W_MIN) {
+                        // r6 (4.7): the bilinear share of the coarse corners with the snow overlay.
+                        std::int64_t sw = 0;
+                        for (std::size_t q = 0; q < 4; ++q) {
+                            sw += ((p.control[c.k[q]] >> 22) & 0x1Fu) == 12u ? c.w[q] : 0;
+                        }
+                        const KindOut ko = ground_kind(*p.rock, parts, static_cast<std::int64_t>(x) * p.s, static_cast<std::int64_t>(y) * p.s,
+                                                       control[k], sw * 1000 / 65536);
+                        control[k] = ko.control;
+                        kd[at(v, x, y - y0)] = ko;
+                        if (rock_out != nullptr) {
+                            ++rock_out->kinds[static_cast<std::size_t>(ko.kind)];
+                        }
+                    }
+                }
             }
             if (!colour.empty()) {
                 auto rgba = colour_at(p, c);
-                if (p.macro && !control.empty() && macro_base(control[k] >> 27)) {
+                // r6: the macro colour and the darkening go by r4's base (the ground kinds may write a kind as base).
+                if (p.macro && !control.empty() && macro_base(r4_base)) {
                     MacroPoint mp;
                     mp.xm = static_cast<std::int64_t>(x) * p.s;
                     mp.zm = static_cast<std::int64_t>(y) * p.s;
@@ -955,6 +1143,25 @@ void build_detail_band(const DetailPlan& p, int y0, int y1, std::span<float> hei
                     const auto mb = macro_rgb(p.seed, mp);
                     for (std::size_t ch = 0; ch < 3; ++ch) {
                         rgba[ch] = macro_scale(rgba[ch], mb[ch]);
+                    }
+                }
+                if (!dk.empty() && !control.empty()) {
+                    // 4.6: gully floors and risers darkened, land bases only, never under snow.
+                    const std::int64_t d = dk[at(v, x, y - y0)];
+                    const std::uint32_t cc = control[k];
+                    const bool snow = ((cc >> 22) & 0x1Fu) == 12 && ((cc >> 14) & 0xFFu) >= 128;
+                    if (d > 0 && r4_base <= 10 && !snow) {
+                        for (std::size_t ch = 0; ch < 3; ++ch) {
+                            rgba[ch] = rock_dark_byte(rgba[ch], d);
+                        }
+                    }
+                }
+                if (!kd.empty()) {
+                    const KindOut& ko = kd[at(v, x, y - y0)];
+                    if (ko.dim_rgb[0] < 1000 || ko.dim_rgb[1] < 1000 || ko.dim_rgb[2] < 1000) {
+                        for (std::size_t ch = 0; ch < 3; ++ch) {
+                            rgba[ch] = kind_dim_byte(rgba[ch], kind_colour_scale(ko, ch));
+                        }
                     }
                 }
                 for (std::size_t ch = 0; ch < 4; ++ch) {
@@ -979,8 +1186,14 @@ DetailBuffers build_detail_buffers(const DetailPlan& plan, int bands, bool with_
     }
     bands = std::max(1, bands);
     const int rows = (plan.v + bands - 1) / bands;
+    std::vector<RockBandOut> rock(plan.rock != nullptr ? static_cast<std::size_t>(bands) : 0);
     for (int b = 0; b < bands; ++b) {
-        build_detail_band(plan, b * rows, (b + 1) * rows, out.heights, out.control, out.colour);
+        build_detail_band(plan, b * rows, (b + 1) * rows, out.heights, out.control, out.colour,
+                          rock.empty() ? nullptr : &rock[static_cast<std::size_t>(b)]);
+    }
+    if (plan.rock != nullptr) {
+        out.rock = rock_tiles_for(plan.v, plan.s);
+        merge_rock_bands(rock, out.rock);
     }
     return out;
 }
@@ -994,7 +1207,12 @@ GroundField build_ground_field(const DetailPlan& plan) {
     GroundField field;
     field.layout = fine_layout(*coarse, plan.s);
     field.f = plan.f;
-    field.heights = build_detail_buffers(plan, 1, false).heights;
+    DetailBuffers b = build_detail_buffers(plan, 1, false);
+    field.heights = std::move(b.heights);
+    if (plan.rock != nullptr) {
+        field.rock = std::move(b.rock);
+        field.relief = plan.rock->relief;
+    }
     return field;
 }
 

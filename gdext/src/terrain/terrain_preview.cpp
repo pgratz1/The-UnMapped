@@ -1,7 +1,9 @@
+#include "terrain/ground_relief.hpp"
 #include "terrain/terrain_preview.hpp"
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <cstring>
 #include <fstream>
 #include <span>
@@ -213,6 +215,7 @@ void TerrainPreview::_exit_tree() {
     vr_session_.drop();
     cover_close();
     near_close();
+    crags_close();
 }
 
 void TerrainPreview::_ready() {
@@ -234,6 +237,10 @@ void TerrainPreview::_ready() {
             // Headset feedback 3 (M): the model-to-impostor switch's own scale.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(IMPOSTOR_SCALE_GLOBAL,
                                                                                 godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT, 1.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(SUN_TOWARD_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
+                                                                                godot::Vector3());
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
+                                                                                godot::Vector3(0.8f, 0.8f, 0.8f));
             camera_global_added = true;
         }
     }
@@ -563,11 +570,62 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--instance-cap " + text + ": not a whole number from 0 to 4000000");
             }
+        } else if (crags_option(arg, args, i, has_one)) {
+            // V3D-13 part 13b: --no-crags, --crag-density, --crag-far-end
+        } else if (arg == "--rock-relief" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_rock_relief(v)) {
+                rock_relief_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_relief_refusal(v)));
+            }
+        } else if (arg == "--rock-shading" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                rock_shading_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_shading_refusal(v)));
+            }
+        } else if (arg == "--rock-fissures" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                rock_fissures_ = *on;
+            } else {
+                refuse(to_godot(terrain::rock_fissures_refusal(v)));
+            }
+        } else if (arg == "--ground-relief" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                ground_relief_ = *on;
+            } else {
+                refuse(to_godot(terrain::ground_relief_refusal(v)));
+            }
+        } else if (arg == "--tree-line" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                tree_line_ = *on;
+            } else {
+                refuse(to_godot("--tree-line " + v + ": on or off"));
+            }
+        } else if (arg == "--ground-kinds" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (const std::optional<bool> on = terrain::parse_on_off(v)) {
+                ground_kinds_ = *on;
+            } else {
+                refuse(to_godot(terrain::ground_kinds_refusal(v)));
+            }
+        } else if (arg == "--look-v3d12" && has_one) {
+            const std::string v = to_utf8(args[++i]);
+            if (terrain::parse_look_v3d12(v)) {
+                look_v3d12_mountains_ = true;
+            } else {
+                refuse(to_godot(terrain::look_v3d12_refusal(v)));
+            }
         } else if (arg == "--relief" && has_one) {
             const godot::String text = args[++i];
             std::string problem;
             if (const std::optional<float> k = terrain::parse_relief(to_utf8(text), problem)) {
-                relief_.k = *k;
+                relief_ = terrain::relief_of_option(*k);
             } else {
                 refuse(to_godot(problem));
             }
@@ -670,6 +728,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--no-boulders") {
             no_boulders_ = true;
+        } else if (arg == "--branch-check") {
+            // V3D-13 13x: on (default) or off (trees drawn as picked, the look before).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                branch_check_opt_ = text == "on";
+            } else {
+                refuse("--branch-check takes on or off");
+            }
         } else if (arg == "--detail-threads") {
             const godot::String text = has_one ? args[++i] : godot::String();
             const std::optional<int> v = terrain::parse_detail_threads(to_utf8(text));
@@ -900,6 +966,7 @@ void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
     cover_close();
     near_close();
+    crags_close();
     markers_close();
     water_surface_close();  // V3D-12
     water_ = terrain::WaterModel{};
@@ -1058,9 +1125,9 @@ bool TerrainPreview::open_world(const godot::String& path) {
         scene_.world_heights = scene_.heights;
         terrain::apply_relief(relief_, scene_.heights);
     }
-    if (!relief_.identity()) {
-        const godot::String line = to_godot("relief " + terrain::relief_label(relief_.k) +
-                                            ": land above sea level drawn at that share of its height (preview only; the world is unchanged)");
+    if (terrain::relief_option(relief_) != 1.0f) {
+        const godot::String line = to_godot("relief " + terrain::relief_option_label(relief_) +
+                                            ": land above sea level drawn at that multiple of its true height (preview only; the world is unchanged)");
         godot::UtilityFunctions::print("TerrainPreview: ", line);
         notes.push_back(line);
     }
@@ -1088,6 +1155,30 @@ bool TerrainPreview::open_world(const godot::String& path) {
         in.temperature = scene_.temperature;
         in.records = records;
         scene_.ground = terrain::build_ground_cells(in);
+        // V3D-13 4.10: the mountain frame, and the snow line lowered on it.
+        alpine_ = tree_line_ && !look_v3d12_mountains_ ? terrain::build_alpine_frame(n, scene_.elevation) : terrain::AlpineFrame{};
+        terrain::lower_snow_line(alpine_, n, scene_.elevation, scene_.temperature, scene_.ground);
+        // V3D-13 r20 (20.2): the crest texture, on the frame.
+        crest_tex_.unref();
+        crest_stats_ = {};
+        if (alpine_.on()) {
+            terrain::CrestInputs ci;
+            ci.n = n;
+            ci.elevation = scene_.elevation;
+            ci.water = scene_.water;
+            ci.river = scene_.river;
+            ci.type = scene_.ground.type;
+            ci.k = relief_.k;
+            const std::vector<std::uint8_t> texels = terrain::crest_texels(alpine_, ci, &crest_stats_);
+            if (!texels.empty()) {
+                godot::PackedByteArray bytes;
+                bytes.resize(static_cast<int64_t>(texels.size()));
+                std::memcpy(bytes.ptrw(), texels.data(), texels.size());
+                const godot::Ref<godot::Image> image = godot::Image::create_from_data(n, n, false, godot::Image::FORMAT_RGBA8, bytes);
+                crest_tex_ = godot::ImageTexture::create_from_image(image);
+                godot::UtilityFunctions::print(godot::String("TerrainPreview: ") + terrain::crest_status_text(crest_stats_).c_str());
+            }
+        }
         if (water_new_ && ground_detail_ != 0) {
             // V3D-12 4.1: no river paint over whole cells; the bed band replaces it.
             std::fill(scene_.ground.painted.begin(), scene_.ground.painted.end(), std::uint8_t{0});
@@ -1166,9 +1257,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     if (boulders_on_) {
         rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};
     }
+    crags_build();  // V3D-13 part 13b: placed rock; the vegetation gives way to it (5.3)
     veg_inputs_ = terrain::VegetationInputs{};
     veg_inputs_.layout = &*scene_.layout;
-    veg_inputs_.rocks = boulders_on_ ? &rock_exclusion_ : nullptr;
+    veg_inputs_.rocks = rock_exclusion_.on() ? &rock_exclusion_ : nullptr;
     veg_inputs_.heights = scene_.class_heights();  // slopes of the world (Y from the field)
     veg_inputs_.elevation = scene_.elevation;
     veg_inputs_.timber = scene_.timber;
@@ -1180,15 +1272,52 @@ bool TerrainPreview::open_world(const godot::String& path) {
         veg_inputs_.water_filter = &water_filter_;  // V3D-12 4.3
         veg_inputs_.river_cells = scene_.detail_spacing != 0;
     }
+    veg_control_ = godot::PackedByteArray();
+    if (alpine_.on()) {
+        // V3D-13 4.10: the mountain rule, reading the drawn fine control (bare ground).
+        veg_inputs_.alpine = &alpine_;
+        veg_inputs_.alpine_kq = terrain::relief_kq(relief_.k);
+        if (scene_.detail_spacing != 0 && control_image_.is_valid()) {
+            veg_control_ = control_image_->get_data();
+            const int fv = scene_.field.layout.n;
+            const std::size_t count = static_cast<std::size_t>(fv) * static_cast<std::size_t>(fv);
+            if (static_cast<std::size_t>(veg_control_.size()) == count * sizeof(std::uint32_t)) {
+                veg_inputs_.control = std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(veg_control_.ptr()), count);
+                veg_inputs_.control_v = fv;
+                veg_inputs_.control_s = scene_.detail_spacing;
+            }
+        }
+    }
     if (scene_.tiers) {
         // V3D-03 7.1: the far tier; the near tier follows the camera.
         terrain::FarTier far = terrain::place_far_tier(veg_inputs_, instance_cap_);
         scene_.far_threshold = far.threshold;
         scene_.far_candidates = far.far_candidates;
         scene_.placement = std::move(far.placement);
+        mountain_litter(far.litter_trees);  // V3D-13 4.10.3 r15: after the trees, before the import
     } else if (scene_.vegetation) {
         scene_.placement = terrain::place_vegetation(layout, scene_.class_heights(), scene_.elevation, scene_.timber, scene_.water,
                                                      scene_.ground, scene_.seed, instance_cap_, &scene_.field);
+    }
+    {
+        // V3D-13 4.10: the status's trees per quarter of the mountains' height (with --tree-line off the same frame, for comparison).
+        const terrain::AlpineFrame frame = alpine_.on() ? terrain::AlpineFrame{} : terrain::build_alpine_frame(n, scene_.elevation);
+        const terrain::AlpineFrame& af = alpine_.on() ? alpine_ : frame;
+        terrain::AlpineQuarters q;
+        for (const std::int16_t m : af.m_pm) {
+            q.cells += m >= 500 ? 1u : 0u;
+        }
+        for (int kind = 0; kind < 2; ++kind) {
+            for (const terrain::Instance& it : scene_.placement.kinds[static_cast<std::size_t>(kind)]) {
+                const terrain::AlpineAt a = terrain::alpine_at(af, static_cast<std::int64_t>(std::floor(it.x)) + 8 * static_cast<std::int64_t>(n),
+                                                               static_cast<std::int64_t>(std::floor(it.z)) + 8 * static_cast<std::int64_t>(n));
+                if (a.m >= 500) {
+                    ++q.trees[static_cast<std::size_t>(std::clamp(a.t / 250, 0, 3))];
+                }
+            }
+        }
+        alpine_status_ = terrain::alpine_quarters_text(q) + (alpine_.on() ? "" : "; tree line off");
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(alpine_status_));
     }
     species_open();  // V3D-09 5, 8.2: the coast distance and the tile caps
     scene_.forest_column = have_biome ? terrain::forest_column(layout, scene_.ground) : n / 2;
@@ -1232,6 +1361,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
     near_open();
+    crags_open();  // V3D-13 part 13b
     cover_open();  // V3D-08 5
     prewarm_open();  // V3D-10 round 2
 
@@ -1260,6 +1390,20 @@ bool TerrainPreview::open_world(const godot::String& path) {
     } else {
         status_lines_.push_back(terrain::DETAIL_OFF_STATUS);
     }
+    // V3D-13 6.
+    if (scene_.rock) {
+        status_lines_.push_back(to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
+        status_lines_.push_back(to_godot(terrain::rock_cover_status_text(scene_.rock_cover)));
+        if (scene_.plan && scene_.plan->ground_kinds) {
+            status_lines_.push_back(to_godot(terrain::ground_kinds_status_text(kind_counts_)));
+        }
+    } else {
+        status_lines_.push_back(terrain::ROCK_RELIEF_OFF_STATUS);
+    }
+    status_lines_.push_back(to_godot(alpine_status_));  // V3D-13 4.10
+    status_lines_.push_back(to_godot(rock_shading_status_));
+    status_lines_.push_back(to_godot(ground_relief_status_));  // V3D-13 r13 4.9
+    crags_status(status_lines_);
     if (boulders_on_) {
         std::uint32_t qmax = 0;
         const int bn = layout.n;
@@ -1448,6 +1592,7 @@ void TerrainPreview::build_ground_assets() {
 }
 
 bool TerrainPreview::make_terrain() {
+    ground_maps_.reset();  // kept again after this import (keep_ground_maps)
     godot::ClassDBSingleton* classes = godot::ClassDBSingleton::get_singleton();
     godot::Object* object = classes->instantiate("Terrain3D");
     godot::Node3D* node = godot::Object::cast_to<godot::Node3D>(object);
@@ -1645,6 +1790,7 @@ bool TerrainPreview::make_terrain() {
     data->call("import_images", images, godot::Vector3(origin, 0.0f, origin), 0.0f, 1.0f);  // V3, V4
     import_end_usec_ = now_usec();
     timings_.import = import_end_usec_ - t0;
+    crags_keep_maps();  // V3D-13 13b: placed rock reads the colour and control maps after the import
     if (scene_.detail_spacing != 0 && check_dir_.is_empty()) {
         // V3D-06 13.1 step 5: the images are not needed after the import (the
         // check keeps them to compare). V3D-08 4.2: the ground cover reads
@@ -1680,7 +1826,15 @@ void TerrainPreview::add_vegetation() {
     }
     const std::uint64_t t0 = now_usec();
     if (scene_.v9) {
+        branch_counts_ = {};
         add_vegetation_v9(instancer);  // V3D-09 8.1
+        godot::UtilityFunctions::print(godot::String("branch check: ") + (models_.branch_check ? "on" : "off") + ", " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.trees)) + " trees, " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.changed)) + " drawn with another model, " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.dropped)) + " dropped (low branches under the ground, stems above it); " +
+                                       godot::String::num_int64(static_cast<int64_t>(branch_counts_.floating)) + " with a stem's foot more than " +
+                                       godot::String::num(terrain::STEM_FLOAT_M, 2) + " m above the ground (highest " +
+                                       godot::String::num(static_cast<double>(branch_counts_.worst_float), 2) + " m)");
         instancer->call("update_mmis", -1, godot::Vector2i(0, 0), true);
         timings_.transfer = now_usec() - t0;
         return;
@@ -1907,6 +2061,7 @@ void TerrainPreview::apply_light() {
                               : terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN_ELEVATION_DEG);
     if (sun_ != nullptr) {
         sun_->set_basis(godot::Basis::looking_at(godot::Vector3(d[0], d[1], d[2]), godot::Vector3(0.0f, 1.0f, 0.0f)));
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, -godot::Vector3(d[0], d[1], d[2]).normalized());
         sun_->set_param(godot::Light3D::PARAM_ENERGY,
                         !v4 ? terrain::V3D03_SUN_ENERGY : l7.light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY);
         sun_->set_shadow(l7.shadows);
@@ -2147,6 +2302,8 @@ void TerrainPreview::place_start() {
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
+    // V3D-13 r21: the start in metres, so a picture can be repeated from a nudged camera (--at-m, --alt).
+    godot::UtilityFunctions::print("TerrainPreview: start X ", fly_.x, " Y ", fly_.y, " Z ", fly_.z, " heading ", fly_.heading_deg, " pitch ", fly_.pitch_deg);
 }
 
 void TerrainPreview::apply_camera() {
@@ -2205,7 +2362,7 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
 }
 
 godot::String TerrainPreview::relief_hud() const {
-    return relief_.identity() ? godot::String() : to_godot(", relief " + terrain::relief_label(relief_.k));
+    return terrain::relief_option(relief_) == 1.0f ? godot::String() : to_godot(", relief " + terrain::relief_option_label(relief_));
 }
 
 void TerrainPreview::update_hud() {
@@ -2334,6 +2491,14 @@ void TerrainPreview::bench_first_frame() {
     if (const std::string line = water_bench_line(); !line.empty()) {
         godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(line));  // V3D-12 8.3
     }
+    if (scene_.rock) {
+        // V3D-13 6 (13a: the relief layer's figures; placed rock comes with 13b).
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: rock: relief +", to_godot(terrain::one_decimal(scene_.rock_stats.build_ms)),
+                                       " ms, tiles ", to_godot(terrain::one_decimal(static_cast<double>(scene_.field.rock.bytes()) / (1024.0 * 1024.0))),
+                                       " MB; ", to_godot(terrain::rock_relief_status_text(scene_.rock_stats)));
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)));
+    }
+    crags_bench();  // V3D-13 part 13b
     // V3D-02 12: the view at the centre cell, 150 m above the ground,
     // heading 0, pitch -10, vsync off: 60 warm-up frames, then 300. V3D-03
     // 12.2: the near tier's settling is timed from here.
@@ -2915,6 +3080,11 @@ void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     if (saved) {
         godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
         print_caster_report();  // headset feedback 2 (K)
+        // Engineer's aid (r21): UNMAPPED_WATER_HASH=1 prints the water's bytes and the drawn field's hash.
+        if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_HASH") == "1") {
+            godot::UtilityFunctions::print("TerrainPreview: water hash ", godot::String::num_int64(static_cast<int64_t>(water_bytes_hash() >> 1), 16), " field ",
+                                           godot::String::num_int64(static_cast<int64_t>(terrain::fnv1a64(scene_.field.heights.data(), scene_.field.heights.size() * sizeof(float)) >> 1), 16));
+        }
     } else {
         godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
     }
@@ -3002,6 +3172,7 @@ struct BandJob {
     int rows = 0;
     int v = 0;                // vertices per side
     terrain::Relief relief;   // --relief, applied to the band's own rows
+    std::vector<terrain::RockBandOut>* rock = nullptr;  // V3D-13: per band (null without rock relief)
 };
 
 void band_task(void* user, uint32_t index) {
@@ -3009,8 +3180,10 @@ void band_task(void* user, uint32_t index) {
     const int y0 = static_cast<int>(index) * job->rows;
     terrain::build_detail_band(*job->plan, y0, y0 + job->rows, std::span<float>(job->heights, job->total),
                                std::span<std::uint32_t>(job->control, job->total),
-                               std::span<std::uint8_t>(job->colour, 4 * job->total));
-    if (!job->relief.identity()) {
+                               std::span<std::uint8_t>(job->colour, 4 * job->total),
+                               job->rock != nullptr ? &(*job->rock)[index] : nullptr);
+    // V3D-13 4.5: with the rock relief the band writes drawn heights itself.
+    if (!job->relief.identity() && job->plan->rock == nullptr) {
         // After the band's control and colour, which classify on the
         // world's heights (the band computes its own rows and halo).
         const std::size_t v = static_cast<std::size_t>(job->v);
@@ -3058,8 +3231,11 @@ void TerrainPreview::build_detail() {
     // V3D-07 7.3 and 8.
     scene_.plan->rock_patches = scene_.real_textures;
     scene_.plan->macro = scene_.real_textures && look7().macro;
+    scene_.plan->alpine = alpine_.on() ? &alpine_ : nullptr;  // V3D-13 4.10
+    scene_.plan->alpine_kq = terrain::relief_kq(relief_.k);
     timings_.factors = now_usec() - t0;
     water_build(layout, s);  // V3D-12: levels before the bands; plan->water set with detail
+    build_rock_plan(layout, s);  // V3D-13 4.1, 4.2: after the water model, before the bands
     if (s == 0) {
         scene_.field = terrain::coarse_field(layout, scene_.heights);
         scene_.field.relief = relief_;
@@ -3095,6 +3271,10 @@ void TerrainPreview::build_detail() {
     job.v = v;
     job.relief = relief_;
     const int bands = (v + job.rows - 1) / job.rows;
+    std::vector<terrain::RockBandOut> rock_bands(scene_.rock ? static_cast<std::size_t>(bands) : 0);
+    if (scene_.rock) {
+        job.rock = &rock_bands;
+    }
     scene_.detail_threads = detail_threads_;
     if (detail_threads_ == 0) {
         for (int b = 0; b < bands; ++b) {
@@ -3106,6 +3286,26 @@ void TerrainPreview::build_detail() {
         pool->wait_for_group_task_completion(id);
     }
     timings_.field = now_usec() - t0;
+    scene_.field.rock = {};
+    if (scene_.rock) {
+        // V3D-13 4.4: R per vertex in 64 m tiles, and the status's figures.
+        scene_.field.rock = terrain::rock_tiles_for(v, s);
+        terrain::merge_rock_bands(rock_bands, scene_.field.rock);
+        double sum_sq = 0.0;
+        std::uint64_t usec = 0;
+        kind_counts_ = {};
+        for (const terrain::RockBandOut& b : rock_bands) {
+            for (std::size_t q = 0; q < kind_counts_.size(); ++q) {
+                kind_counts_[q] += b.kinds[q];
+            }
+            scene_.rock_stats.vertices += b.nonzero;
+            sum_sq += b.sum_sq_m;
+            usec += b.usec;
+        }
+        scene_.rock_stats.total = total;
+        scene_.rock_stats.rms_m = scene_.rock_stats.vertices > 0 ? std::sqrt(sum_sq / static_cast<double>(scene_.rock_stats.vertices)) : 0.0;
+        scene_.rock_stats.build_ms += static_cast<double>(usec) / 1000.0;
+    }
     if (bench_) {
         count_rock_overlays(std::span<const std::uint32_t>(reinterpret_cast<const std::uint32_t*>(control.ptr()), total));
     }
@@ -3117,6 +3317,41 @@ void TerrainPreview::build_detail() {
     control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
     colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
     timings_.images = now_usec() - t0;
+}
+
+void TerrainPreview::mountain_litter(std::span<const terrain::LitterTree> trees) {
+    // V3D-13 4.10.3 (r15): leaf litter only under and around groups of the
+    // placed mountain trees, written into the fine control and colour maps
+    // (the trees read their own copy, veg_control_, without it).
+    if (!alpine_.on() || scene_.plan == nullptr || scene_.detail_spacing == 0 || !control_image_.is_valid() || !colour_image_.is_valid()) {
+        return;
+    }
+    litter_trees_.assign(trees.begin(), trees.end());
+    const std::uint64_t t0 = now_usec();
+    const int v = scene_.field.layout.n;
+    const std::size_t total = static_cast<std::size_t>(v) * static_cast<std::size_t>(v);
+    godot::PackedByteArray control = control_image_->get_data();
+    godot::PackedByteArray colour = colour_image_->get_data();
+    if (static_cast<std::size_t>(control.size()) != total * 4u || static_cast<std::size_t>(colour.size()) != total * 4u ||
+        scene_.field.heights.size() != total || scene_.plan->v != v) {
+        return;
+    }
+    const terrain::LitterStats st = terrain::apply_mountain_litter(
+        *scene_.plan, trees, scene_.field.heights, std::span<std::uint32_t>(reinterpret_cast<std::uint32_t*>(control.ptrw()), total),
+        std::span<std::uint8_t>(colour.ptrw(), total * 4u));
+    control_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RF, control);
+    colour_image_ = godot::Image::create_from_data(v, v, false, godot::Image::FORMAT_RGBA8, colour);
+    char b[420];
+    const int s = scene_.detail_spacing;
+    std::snprintf(b, sizeof b, "mountain litter: %llu trees, %llu of %llu vertices near them (%llu at least half: thin moss %llu, mossy gravel %llu, moss and litter %llu, litter %llu, of litter leaves %llu), densest at cell %.1f %.1f, highest stand at cell %.1f %.1f, %.0f ms",
+                  static_cast<unsigned long long>(st.trees), static_cast<unsigned long long>(st.vertices),
+                  static_cast<unsigned long long>(st.mountain), static_cast<unsigned long long>(st.full),
+                  static_cast<unsigned long long>(st.kinds[0]), static_cast<unsigned long long>(st.kinds[1]),
+                  static_cast<unsigned long long>(st.kinds[2]), static_cast<unsigned long long>(st.kinds[3]),
+                  static_cast<unsigned long long>(st.leaves), static_cast<double>(st.densest_x * s) / 16.0,
+                  static_cast<double>(st.densest_y * s) / 16.0, static_cast<double>(st.highest_x * s) / 16.0,
+                  static_cast<double>(st.highest_y * s) / 16.0, static_cast<double>(now_usec() - t0) / 1000.0);
+    godot::UtilityFunctions::print("TerrainPreview: ", b);
 }
 
 void TerrainPreview::build_boulder_meshes() {
@@ -3164,6 +3399,33 @@ godot::Ref<godot::ArrayMesh> TerrainPreview::boulder_mesh(int shape, int lod) co
         return {};
     }
     return boulder_meshes_[static_cast<std::size_t>(shape)][static_cast<std::size_t>(lod)];
+}
+
+void TerrainPreview::build_rock_plan(const terrain::Layout& layout, int s) {
+    scene_.rock.reset();
+    scene_.rock_stats = {};
+    scene_.rock_cover = {};
+    if (s == 0 || !rock_relief_ || look_v3d12_mountains_ || !scene_.plan) {
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    terrain::RockCellInputs in;
+    in.n = layout.n;
+    in.elevation = scene_.elevation;
+    in.hd = scene_.plan->hd;
+    in.cells = &scene_.ground;
+    in.water = scene_.water;
+    in.mw = scene_.plan->factors.mw;
+    in.kq = terrain::relief_kq(relief_.k);
+    in.cal_pm = terrain::height_cal_pm_for({});
+    scene_.rock = std::make_unique<terrain::RockPlan>(
+        terrain::make_rock_plan(terrain::build_rock_cells(in), scene_.plan->water, scene_.seed, relief_));
+    scene_.rock_cover = terrain::rock_cover(*scene_.rock, scene_.ground);
+    scene_.plan->rock = scene_.rock.get();
+    scene_.plan->ground_kinds = ground_kinds_ && scene_.real_textures;  // V3D-13 r5 4.7
+    godot::UtilityFunctions::print("TerrainPreview: ", to_godot(terrain::rock_cover_text(scene_.rock_cover)), " (relief ",
+                                   to_godot(terrain::relief_option_label(relief_)), ")");
+    scene_.rock_stats.build_ms = static_cast<double>(now_usec() - t0) / 1000.0;
 }
 
 std::string TerrainPreview::detail_bench_line() const {

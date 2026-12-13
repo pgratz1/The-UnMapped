@@ -320,6 +320,7 @@ private:
             const godot::String impostor_code(foliage_shader_code(true).c_str());
             const godot::String model_code(model_shader_code().c_str());
             const godot::String model_code2(model_shader_code(true).c_str());
+            const godot::String model_code3(model_shader_code(false, true).c_str());  // V3D-13 13x: rocks with snow
             for (std::size_t slot = 0; slot < models.slot_lods.size(); ++slot) {
                 const auto& lods = models.slot_lods[slot];
                 for (std::size_t l = 0; l < lods.size(); ++l) {
@@ -332,7 +333,7 @@ private:
                             continue;
                         }
                         const godot::String code = mat->get_shader()->get_code();
-                        if (code == model_code || code == model_code2) {
+                        if (code == model_code || code == model_code2 || code == model_code3) {
                             ++opaque;
                             leaf_bad += code.contains("cull_back") || code == model_code2 ? 0 : 1;
                         } else {

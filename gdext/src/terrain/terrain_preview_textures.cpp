@@ -6,6 +6,7 @@
 
 #include <algorithm>
 #include <array>
+#include <cstdlib>
 #include <cstring>
 #include <fstream>
 #include <span>
@@ -16,12 +17,18 @@
 #include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/ground.hpp"
+#include "terrain/rock_relief.hpp"
+#include "terrain/ground_relief.hpp"
+#include "terrain/rock_shader.hpp"
+#include "terrain/steep_shader.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "terrain/texture_set.hpp"
 
@@ -32,6 +39,11 @@ namespace {
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
 godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
+
+std::string to_utf8(const godot::String& text) {
+    const godot::CharString c = text.utf8();
+    return std::string(c.get_data(), static_cast<std::size_t>(c.length()));
+}
 
 std::string ms1(std::uint64_t usec) { return terrain::one_decimal(static_cast<double>(usec) / 1000.0); }
 
@@ -189,7 +201,7 @@ bool TerrainPreview::build_real_textures() {
     }
 
     // Step 2: read and decode on the main thread.
-    std::vector<PackSlot> slots(terrain::GROUND_TYPE_COUNT);
+    std::vector<PackSlot> slots(terrain::TEXTURE_SLOT_COUNT);
     for (const terrain::TextureSlot& ts : terrain::TEXTURE_SLOTS) {
         PackSlot& slot = slots[static_cast<std::size_t>(ts.id)];
         slot.id = ts.id;
@@ -311,7 +323,7 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         if (a == nullptr) {
             continue;
         }
-        const auto type = static_cast<terrain::GroundType>(id);
+        const auto type = static_cast<terrain::GroundType>(terrain::slot_ground_id(id));
         std::array<float, 3> c{};
         if (ts.asset == nullptr) {
             terrain::GroundTexture mean;
@@ -319,8 +331,8 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
             c = terrain::albedo_colour(type, mean, records);  // V3D-02 3.3's tint
         } else {
             const std::uint32_t rgb = terrain::ground_type_colour(type, records);
-            c = terrain::tint_colour(real_.mean_lin[k], rgb, id, macro);
-            if (terrain::tint_clamped(real_.mean_lin[k], rgb, id)) {
+            c = terrain::tint_colour(real_.mean_lin[k], rgb, terrain::slot_ground_id(id), macro);
+            if (terrain::tint_clamped(real_.mean_lin[k], rgb, terrain::slot_ground_id(id))) {
                 real_.clamped.push_back(id);
             }
         }
@@ -342,9 +354,10 @@ void TerrainPreview::set_real_texture_assets(godot::Object* assets_object) {
         a->set("uv_scale", terrain::slot_uv_scale(terrain::TEXTURE_SLOTS[src]));
         a->set("detiling_rotation", ts.detile_rot);
         a->set("detiling_shift", ts.detile_shift);
-        a->set("normal_depth", 1.0f);
+        a->set("normal_depth", ground_relief_on() ? terrain::ground_normal_depth(id) : 1.0f);  // V3D-13 r13 4.9
         a->set("ao_strength", 0.5f);
-        a->set("roughness", 0.0f);
+        // V3D-13 r6 (4.7): rock_08 is too smooth for bare rock patches.
+        a->set("roughness", ground_kinds_ && id == 15 ? terrain::PALE_ROUGHNESS_MOD : 0.0f);
         assets_object->call("set_texture_asset", id, asset);
     }
 }
@@ -360,6 +373,106 @@ void TerrainPreview::apply_material_features() {
         m->set("macro_variation_enabled", false);
         m->set("dual_scaling_enabled", false);
     }
+    install_rock_shader();  // V3D-13 r7 4.7: the kinds' blend sharpness is in the rock shader patch
+}
+
+void TerrainPreview::install_rock_shader() {
+    // V3D-13 r5 4.8: Terrain3D's generated shader with one insertion, as its
+    // shader override; re-made after every feature change.
+    rock_shading_status_ = terrain::ROCK_SHADING_OFF_STATUS;
+    ground_relief_status_ = terrain::GROUND_RELIEF_OFF_STATUS;
+    steep_on_ = false;
+    steep_on_crest_ = false;
+    const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
+    godot::Object* m = material;
+    if (m == nullptr) {
+        return;
+    }
+    m->set("shader_override_enabled", false);
+    // r13 (4.9): the ground relief rides in the same override, also without the rock's insertion.
+    const bool rock = rock_shader_rock_on();
+    const bool relief = ground_relief_on();
+    if (!rock && !relief) {
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    m->set("shader_override", shader);
+    m->set("shader_override_enabled", true);  // Terrain3D fills the empty override with its generated code
+    const std::string generated = to_utf8(shader->get_code());
+    terrain::RockShaderParams params;
+    params.seed = scene_.seed;
+    params.rock = rock;
+    params.relief = relief;
+    params.kind_sharpness = ground_kinds_ ? terrain::KIND_BLEND_SHARPNESS : -1.0f;  // V3D-13 r7 4.7
+    params.fissures = rock_fissures_;  // V3D-13 r11 4.8
+    params.dip_pm = terrain::strata_dip_pm(scene_.seed);
+    const auto& dir = terrain::DIR16[static_cast<std::size_t>(terrain::strata_dip(scene_.seed))];
+    params.dx = dir[0];
+    params.dz = dir[1];
+    const terrain::RockShaderPatch patch = terrain::patch_rock_shader(generated, params);
+    if (!patch.missing.empty()) {
+        m->set("shader_override_enabled", false);
+        rock_shading_status_ = terrain::rock_shading_missing_status(patch.missing);
+        godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: " + rock_shading_status_));
+        return;
+    }
+    // V3D-13 r20 (20): the steep path (with Terrain3D's projection on) and the crest rounding.
+    std::string code = patch.code;
+    terrain::SteepShaderParams steep;
+    steep.steep = look7().projection;
+    steep.crest = crest_tex_.is_valid();
+    steep.debug = godot::OS::get_singleton()->has_environment("UNMAPPED_STEEP_DEBUG");  // r21: the band painted, for measuring
+    if (steep.steep || steep.crest) {
+        terrain::RockShaderPatch sp = terrain::patch_steep_shader(code, steep);
+        if (sp.missing.empty()) {
+            code = std::move(sp.code);
+            steep_on_ = steep.steep;
+            steep_on_crest_ = steep.crest;
+        } else {
+            godot::UtilityFunctions::push_warning(to_godot("TerrainPreview: steep faces: not patched (anchor missing: " + sp.missing + ")"));
+        }
+    }
+    shader->set_code(to_godot(code));
+    if (steep_on_crest_) {
+        const float n = static_cast<float>(alpine_.n);
+        // Cell (i, j) lies at world (16 (i - n/2), 16 (j - n/2)); texel centres at (i + 0.5) / n.
+        m->call("set_shader_param", godot::StringName(terrain::CREST_PARAM.data()), crest_tex_);
+        m->call("set_shader_param", godot::StringName(terrain::CREST_MAP_PARAM.data()),
+                godot::Vector3(1.0f / (16.0f * n), 0.5f + 0.5f / n, terrain::CREST_STRENGTH));
+    }
+    if (relief) {
+        // r13 (4.9): the relief field (gradient, cavity, height), made once, mipmapped.
+        if (ground_relief_tex_.is_null()) {
+            const std::vector<std::uint8_t> texels = terrain::ground_relief_texels();
+            godot::PackedByteArray bytes;
+            bytes.resize(static_cast<int64_t>(texels.size()));
+            std::memcpy(bytes.ptrw(), texels.data(), texels.size());
+            const godot::Ref<godot::Image> image =
+                godot::Image::create_from_data(terrain::GROUND_RELIEF_SIZE, terrain::GROUND_RELIEF_SIZE, false, godot::Image::FORMAT_RGBA8, bytes);
+            image->generate_mipmaps();
+            ground_relief_tex_ = godot::ImageTexture::create_from_image(image);
+        }
+        m->call("set_shader_param", godot::StringName(terrain::GROUND_RELIEF_PARAM.data()), ground_relief_tex_);
+        ground_relief_status_ = terrain::GROUND_RELIEF_ON_STATUS;
+    }
+    if (!rock) {
+        return;
+    }
+    if (rock_fissures_) {
+        // r11: the fissures' noise texture (value, derivatives, a second value), made once.
+        if (fissure_noise_.is_null()) {
+            const std::vector<float> texels = terrain::fissure_noise_texels();
+            godot::PackedByteArray bytes;
+            bytes.resize(static_cast<int64_t>(texels.size() * sizeof(float)));
+            std::memcpy(bytes.ptrw(), texels.data(), texels.size() * sizeof(float));
+            const godot::Ref<godot::Image> image = godot::Image::create_from_data(terrain::FISSURE_NOISE_SIZE, terrain::FISSURE_NOISE_SIZE, false,
+                                                                                  godot::Image::FORMAT_RGBAF, bytes);
+            fissure_noise_ = godot::ImageTexture::create_from_image(image);
+        }
+        m->call("set_shader_param", godot::StringName(terrain::FISSURE_NOISE_PARAM.data()), fissure_noise_);
+    }
+    rock_shading_status_ = rock_fissures_ ? terrain::ROCK_SHADING_ON_STATUS : terrain::ROCK_SHADING_NO_FISSURES_STATUS;
 }
 
 void TerrainPreview::count_rock_overlays(std::span<const std::uint32_t> control) {

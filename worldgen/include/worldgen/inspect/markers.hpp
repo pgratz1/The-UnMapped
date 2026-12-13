@@ -121,11 +121,18 @@ inline constexpr Rgb MARKER_HARBOUR{40, 90, 160};
 // their colours MARKER_ROAD and MARKER_SEA_ROUTE are removed, 17.1). A warm
 // light core in a dark brown case, away from the rivers' blue and the
 // borders' black (Q-P6-03-1, meanwhile as recommended).
-inline constexpr Rgb ROUTE_ROAD_CORE{240, 204, 128};
-inline constexpr Rgb ROUTE_ROAD_EDGE{96, 58, 26};
-inline constexpr Rgb ROUTE_TRAIL{122, 84, 46};
+// Look round two (impl notes): a paler core in a near-black case, so that a
+// road reads on yellow and orange realms at whole-map scale; the case of a
+// road cell on water (a bridge or ford) is drawn over the water beside it in
+// ROUTE_BRIDGE_EDGE; old roads are a broken, cased grey-brown line, solid
+// over water; trails a warm dotted line.
+inline constexpr Rgb ROUTE_ROAD_CORE{250, 236, 196};
+inline constexpr Rgb ROUTE_ROAD_EDGE{58, 34, 16};
+inline constexpr Rgb ROUTE_BRIDGE_EDGE{24, 20, 18};
+inline constexpr Rgb ROUTE_TRAIL{140, 88, 38};
 inline constexpr Rgb ROUTE_SEA{238, 242, 246};
-inline constexpr Rgb ROUTE_OLD_ROAD{168, 152, 128};
+inline constexpr Rgb ROUTE_OLD_ROAD{178, 164, 142};
+inline constexpr Rgb ROUTE_OLD_ROAD_EDGE{92, 84, 74};
 // P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
 // cell when the place has a settlement, so that the settlement or ruin
 // glyph stays visible, else at its cell.
@@ -293,8 +300,10 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
                   const YearMarkers& markers, std::span<const Rgb> colours);
 // P6-03 17.2, 17.4: the routes of year Y drawn in cells (cell (x, y) covers
 // pixels [x k, (x + 1) k) x [y k, (y + 1) k) at scale k), in the passes of
-// 17.4: old roads, sea-route dashes, trail dots, the road casing (never on a
-// water cell), the road core. Called before draw_markers, so every glyph lies
+// 17.4 as changed by look round two (impl notes): old roads (broken and
+// cased, solid on water), sea-route dashes reaching the harbour glyphs, trail
+// dots, the road casing (on water only beside a road cell on water, in
+// ROUTE_BRIDGE_EDGE), the road core. Called before draw_markers, so every glyph lies
 // above every route. FatalError "draw_markers: ..." for a scale outside 1 to
 // 16, a buffer that is not 3 (width k) (height k) bytes, or a water span
 // that is not width x height cells (when the index has rows).

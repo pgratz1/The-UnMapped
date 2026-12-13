@@ -243,6 +243,7 @@ void TerrainPreview::build_impostor_classes(const std::vector<std::array<godot::
                                                                    0.15f * srgb_encode(static_cast<float>(mean[1])),
                                                                    0.15f * srgb_encode(static_cast<float>(mean[2]))));
         mat->set_shader_parameter("up_bend", 0.45f);
+        mat->set_shader_parameter("crown_shade", IMPOSTOR_CLASS_SHADE[static_cast<std::size_t>(c)]);  // V3D-13 r17
         const float R = std::max(maxd[0], maxd[3]);
         const godot::AABB box(godot::Vector3(-R, 0.0f, -R), godot::Vector3(2.0f * R, std::max(maxd[1], maxd[2]) + 1.0f, 2.0f * R));
         auto make = [&](float in_m, float out_m, bool in_imp, bool out_imp) {
@@ -313,6 +314,48 @@ void TerrainPreview::species_open() {
     scene_.caps_usec = now_usec() - t0;
 }
 
+const VariantModel* RealModelSet::clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
+                                                 int slot, int variant, float* f, int& outcome) const noexcept {
+    const terrain::GroundField* ground = veg.ground;
+    outcome = 0;
+    const VariantModel* vm = this->variant(slot, variant);
+    if (vm == nullptr) {
+        return nullptr;
+    }
+    if (ground == nullptr) {
+        return vm;
+    }
+    auto settle = [&](const VariantModel* m) {
+        f[7] = terrain::settle_foot(*ground, f, m->foot[0], m->foot[1], m->foot_radius, in.drawn, m->ring, m->lift);
+        return f[7];
+    };
+    // A model stands when no low branch passes into the ground (13x) and no
+    // stem's foot stands above it (r19: a leaning second stem on a bank).
+    auto clear = [&](const VariantModel* m, float y) {
+        return (m->branches.points.empty() || terrain::branch_burial(*ground, f, y, m->branches) <= terrain::BRANCH_TOUCH_M) &&
+               terrain::stem_float(*ground, f, y, m->stems) <= terrain::STEM_FLOAT_M;
+    };
+    const float y0 = settle(vm);
+    if (!branch_check || clear(vm, y0)) {
+        return vm;
+    }
+    const std::array<int, 2> tile = terrain::instance_tile(*veg.layout, in);
+    for (int k = 1; k < terrain::MAX_VARIANTS; ++k) {
+        const int v = (variant + k) % terrain::MAX_VARIANTS;
+        const VariantModel* alt = this->variant(slot, v);
+        if (alt == nullptr || alt == vm || !caps.holds(tile[0], tile[1], slot, v)) {
+            continue;
+        }
+        const float y = settle(alt);
+        if (clear(alt, y)) {
+            outcome = 1;
+            return alt;
+        }
+    }
+    outcome = 2;
+    return nullptr;
+}
+
 terrain::SpeciesPick TerrainPreview::v9_pick(const terrain::Candidate& c) const {
     return terrain::species_pick_capped(species_world_, scene_.caps, c);
 }
@@ -343,10 +386,21 @@ void TerrainPreview::add_vegetation_v9(godot::Object* instancer) {
                 continue;
             }
             Item it;
-            terrain::instance_floats(in, p.slot, 0, static_cast<float>(vm->cell) / 31.0f, it.f.data());
-            if (veg_inputs_.ground != nullptr) {
-                it.f[7] = terrain::settle_foot(*veg_inputs_.ground, it.f.data(), vm->foot[0], vm->foot[1], vm->foot_radius, in.drawn, vm->ring, vm->lift);
+            terrain::instance_floats(in, p.slot, 0, 0.0f, it.f.data());
+            int outcome = 0;
+            vm = models_.clear_branches(veg_inputs_, scene_.caps, in, p.slot, p.variant, it.f.data(), outcome);  // V3D-13 13x
+            ++branch_counts_.trees;
+            branch_counts_.changed += outcome == 1 ? 1u : 0u;
+            branch_counts_.dropped += outcome == 2 ? 1u : 0u;
+            if (vm != nullptr && veg_inputs_.ground != nullptr) {
+                const float fl = terrain::stem_float(*veg_inputs_.ground, it.f.data(), it.f[7], vm->stems);
+                branch_counts_.floating += fl > terrain::STEM_FLOAT_M ? 1u : 0u;
+                branch_counts_.worst_float = std::max(branch_counts_.worst_float, fl);
             }
+            if (vm == nullptr || vm->cls < 0 || vm->cls >= terrain::FAR_CLASSES || vm->cell < 0) {
+                continue;
+            }
+            it.f[15] = static_cast<float>(vm->cell) / 31.0f;
             for (std::size_t k = 0; k < 3; ++k) {
                 it.f[12 + k] *= vm->tint[k];
             }

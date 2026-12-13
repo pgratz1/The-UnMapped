@@ -2,10 +2,12 @@
 
 #include <algorithm>
 #include <charconv>
+#include <chrono>
 #include <cmath>
 #include <iterator>
 #include <limits>
 #include <map>
+#include <memory>
 #include <queue>
 #include <unordered_map>
 #include <stdexcept>
@@ -133,7 +135,7 @@ Lakes build_lakes(const WaterInputs& in) {
     }
     auto level = [&in](std::size_t k) {
         const std::int64_t d = in.water_depth.empty() ? 0 : in.water_depth[k];
-        return 100 * (static_cast<std::int64_t>(in.elevation[k]) + d);
+        return relief_mm(static_cast<std::int64_t>(in.elevation[k]) + d);  // e and d in one unit (lake: land, sea: sea)
     };
     if (!in.lake.empty()) {
         std::map<std::uint32_t, std::size_t> first;
@@ -368,6 +370,134 @@ RiverNet water_net_only(const WaterInputs& in, const Lakes& lakes, std::int64_t 
     }
     (void)lakes;
     return net;
+}
+
+std::int64_t valley_low_offset_mm(const FieldGrid& grid, const FieldMm& field, PointMm c, std::array<float, 2> t) {
+    if (grid.v < 2 || grid.s_mm <= 0) {
+        return 0;
+    }
+    const double s = static_cast<double>(grid.s_mm);
+    const double lim = static_cast<double>(grid.v - 1);
+    // The field between its vertices as the mesher draws it (two triangles a cell).
+    auto h = [&](double X, double Z) {
+        const double u = std::clamp((X - static_cast<double>(grid.origin_mm)) / s, 0.0, lim - 1e-6);
+        const double w = std::clamp((Z - static_cast<double>(grid.origin_mm)) / s, 0.0, lim - 1e-6);
+        const int i = static_cast<int>(u);
+        const int j = static_cast<int>(w);
+        const double fu = u - i;
+        const double fw = w - j;
+        const auto f = [&](int a, int b2) { return static_cast<double>(field(a, b2)); };
+        if (fu >= fw) {
+            return f(i, j) + (f(i + 1, j) - f(i, j)) * fu + (f(i + 1, j + 1) - f(i + 1, j)) * fw;
+        }
+        return f(i, j) + (f(i + 1, j + 1) - f(i, j + 1)) * fu + (f(i, j + 1) - f(i, j)) * fw;
+    };
+    const double nx = static_cast<double>(t[1]);
+    const double nz = -static_cast<double>(t[0]);
+    constexpr int STEPS = static_cast<int>(VALLEY_SEEK_MM / VALLEY_STEP_MM);
+    std::array<double, 2 * STEPS + 1> prof{};
+    for (int k = -STEPS; k <= STEPS; ++k) {
+        const double o = static_cast<double>(k) * static_cast<double>(VALLEY_STEP_MM);
+        prof[static_cast<std::size_t>(k + STEPS)] = h(static_cast<double>(c.x) + nx * o, static_cast<double>(c.z) + nz * o);
+    }
+    int best = STEPS;
+    double bh = prof[STEPS];
+    for (int k = 0; k <= 2 * STEPS; ++k) {
+        // A small cost per metre off the line: of equal lows, the nearer.
+        const double off_m = static_cast<double>(std::abs(k - STEPS)) * static_cast<double>(VALLEY_STEP_MM) / 1000.0;
+        const double val = prof[static_cast<std::size_t>(k)] + static_cast<double>(VALLEY_COST_PER_M) * off_m;
+        if (val < bh) {
+            bh = val;
+            best = k;
+        }
+    }
+    // A valley, not a side slope: the low lies at least VALLEY_RISE_MM
+    // inside the search (the ground rises past it), and it is worth moving to.
+    constexpr int edge = static_cast<int>(VALLEY_RISE_MM / VALLEY_STEP_MM);
+    if (best < edge || best > 2 * STEPS - edge ||
+        prof[STEPS] - prof[static_cast<std::size_t>(best)] < static_cast<double>(VALLEY_GAIN_MM)) {
+        return 0;
+    }
+    // And a wall past it: the ground beyond the low rises at least
+    // VALLEY_WALL_MM over it (a wobble on a slope crossed at a slant is no valley).
+    double far = prof[static_cast<std::size_t>(best)];
+    for (int k = best; k >= 0 && k <= 2 * STEPS; k += best < STEPS ? -1 : 1) {
+        far = std::max(far, prof[static_cast<std::size_t>(k)]);
+    }
+    if (far - prof[static_cast<std::size_t>(best)] < static_cast<double>(VALLEY_WALL_MM)) {
+        return 0;
+    }
+    return static_cast<std::int64_t>(best - STEPS) * VALLEY_STEP_MM;
+}
+
+std::int64_t valley_centres(RiverNet& net, const WaterInputs& in, const FieldGrid& grid, const FieldMm& field) {
+    const int n = net.n;
+    const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    if (net.pieces.empty() || net.first.size() != cells + 1 || in.water.size() != cells) {
+        return 0;
+    }
+    auto centre = [n](std::size_t k) {
+        return cell_centre_mm(n, static_cast<int>(k % static_cast<std::size_t>(n)), static_cast<int>(k / static_cast<std::size_t>(n)));
+    };
+    std::vector<PointMm> moved(cells);
+    for (std::size_t k = 0; k < cells; ++k) {
+        moved[k] = centre(k);
+    }
+    std::int64_t count = 0;
+    for (std::size_t k = 0; k < cells; ++k) {
+        if (net.first[k] == net.first[k + 1] || net.down[k] < 0 || net.has_channel[k] != 0) {
+            continue;
+        }
+        const auto d = static_cast<std::size_t>(net.down[k]);
+        // A channel's level nodes (its O, an entry's I) stay where they are
+        // measured: no cell above a channel moves; nor one into a lake or the sea.
+        if (net.has_channel[d] != 0 || in.water[d] != 1) {
+            continue;
+        }
+        // The flow through the cell: from the main in-node's cell (the
+        // largest w_in, ties the lowest index), or the cell at a source, to the cell below.
+        PointMm from = centre(k);
+        std::int64_t wbest = -1;
+        for (std::uint32_t i = net.first[k]; i < net.first[k + 1]; ++i) {
+            const Piece& p = net.pieces[i];
+            if (p.w_in > wbest) {
+                wbest = p.w_in;
+                from = p.from >= 0 ? centre(static_cast<std::size_t>(p.from)) : centre(k);
+            }
+        }
+        const PointMm to = centre(d);
+        const std::array<float, 2> t = unit(to.x - from.x, to.z - from.z);
+        const std::int64_t o = valley_low_offset_mm(grid, field, centre(k), t);
+        if (o != 0) {
+            const PointMm c = centre(k);
+            moved[k] = {c.x + std::llround(static_cast<double>(t[1]) * static_cast<double>(o)),
+                        c.z - std::llround(static_cast<double>(t[0]) * static_cast<double>(o))};
+            ++count;
+        }
+    }
+    if (count == 0) {
+        return 0;
+    }
+    for (std::size_t k = 0; k < cells; ++k) {
+        for (std::uint32_t i = net.first[k]; i < net.first[k + 1]; ++i) {
+            Piece& p = net.pieces[i];
+            const PointMm C = moved[k];
+            const PointMm Cd = moved[static_cast<std::size_t>(p.down)];
+            const PointMm O{(C.x + Cd.x) / 2, (C.z + Cd.z) / 2};
+            PointMm I = C;
+            if (p.from >= 0) {
+                const PointMm Cu = moved[static_cast<std::size_t>(p.from)];
+                I = {(Cu.x + C.x) / 2, (Cu.z + C.z) / 2};
+            }
+            for (int j = 0; j <= 4; ++j) {
+                const std::int64_t a = sq(4 - j);
+                const std::int64_t b2 = 2 * j * (4 - j);
+                const std::int64_t c = sq(j);
+                p.p[static_cast<std::size_t>(j)] = {(a * I.x + b2 * C.x + c * O.x) / 16, (a * I.z + b2 * C.z + c * O.z) / 16};
+            }
+        }
+    }
+    return count;
 }
 
 RiverNet trace_rivers(const WaterInputs& in, const Lakes& lakes, std::int64_t s_mm) {
@@ -791,6 +921,18 @@ std::int64_t WaterModel::carve_mm(PointMm v, std::int64_t up) const noexcept {
     for (const std::uint32_t i : pieces_near(v)) {
         const Piece& p = net.pieces[i];
         out = std::min(out, carve_piece_mm(p, v, up));
+        if (i + 1 < vf_first.size() && vf_first[i] != vf_first[i + 1]) {
+            // r20: the valley floor under a ribbon off its low line.
+            const PieceHit h = piece_hit(p, v);
+            const std::int64_t full = width_at(p, h) / 2 + grid.s_mm;
+            if (h.r < full + CUT_SIDE_RUN * VALLEY_FLOOR_MAX_MM) {
+                const std::int32_t F = valley_floor_mm(i, h);
+                if (F != NO_LEVEL && up > F) {
+                    const std::int64_t beyond = std::max<std::int64_t>(0, h.r - full) / CUT_SIDE_RUN;
+                    out = std::min(out, up - std::min(up - F, std::max<std::int64_t>(0, VALLEY_FLOOR_MAX_MM - beyond)));
+                }
+            }
+        }
         if (i < piece_canyon.size() && piece_canyon[i] != 0) {
             // r14 (item 1): a canyon where the ground stood over the surface
             // above it: the floor to the half width + CANYON_FLOOR_MM, walls
@@ -801,8 +943,9 @@ std::int64_t WaterModel::carve_mm(PointMm v, std::int64_t up) const noexcept {
             if (T != NO_LEVEL) {
                 // Every vertex of a ground triangle the stream crosses lies on
                 // the floor (as r3 C's cut: hw + 1.5 s), so the drawn ground
-                // under the strip is the floor's, not a wall's.
-                const std::int64_t f = width_at(p, h) / 2 + std::max(CANYON_FLOOR_MM, 3 * grid.s_mm / 2);
+                // under the strip is the floor's, not a wall's. r19: the floor
+                // narrows to the stream at each end of the canyon.
+                const std::int64_t f = canyon_half_mm(i, h);
                 const double kr = relief.identity() ? 1.0 : static_cast<double>(relief.k);
                 if (h.r <= f) {
                     out = std::min<std::int64_t>(out, T);
@@ -837,12 +980,16 @@ std::int64_t WaterModel::carve_mm(PointMm v, std::int64_t up) const noexcept {
                 // piece index (CARVE_REACH_MM): walls of 60 to 70 degrees
                 // whose ground texture Terrain3D's projection streaked.
                 const std::int64_t wet = sb.floor_mm + static_cast<std::int64_t>(std::lround(sb.run * static_cast<float>(sb.surf_mm - sb.bed_mm)));
+                // r21: on a steep fall only the bed's share of the cut (sb.scale).
+                auto part = [&sb](std::int64_t cut) {
+                    return sb.scale >= 1.0f ? cut : static_cast<std::int64_t>(std::llround(static_cast<double>(sb.scale) * static_cast<double>(cut)));
+                };
                 if (h.r <= wet) {
-                    out = std::min(out, target);  // the wet bed is always cut to its profile
+                    out = std::min(out, up - part(std::max<std::int64_t>(0, up - target)));  // the wet bed is always cut to its profile
                     continue;
                 }
                 const std::int64_t allow = cut_allowance_mm(target, sb.surf_mm, h.r - wet);
-                out = std::min(out, up - std::min(std::max<std::int64_t>(0, up - target), allow));
+                out = std::min(out, up - part(std::min(std::max<std::int64_t>(0, up - target), allow)));
                 continue;
             }
             // r5 (finding 4): the floor to hw + s, then sides of 1:CUT_SIDE_RUN
@@ -880,6 +1027,54 @@ std::int32_t WaterModel::canyon_floor_mm(std::uint32_t piece, const PieceHit& h)
     }
     const float f = std::clamp((u - rl_u[i]) / (rl_u[i + 1] - rl_u[i]), 0.0f, 1.0f);
     return c0 + static_cast<std::int32_t>(std::lround(static_cast<double>(f) * static_cast<double>(c1 - c0)));
+}
+
+std::int32_t WaterModel::valley_floor_mm(std::uint32_t piece, const PieceHit& h) const noexcept {
+    if (piece + 1 >= vf_first.size() || vf_first[piece] == vf_first[piece + 1]) {
+        return NO_LEVEL;
+    }
+    const std::size_t a = vf_first[piece];
+    const std::size_t b = vf_first[piece + 1];
+    const float u = static_cast<float>(h.j) + static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
+    std::size_t i = a;
+    while (i + 1 < b && vf_u[i + 1] <= u) {
+        ++i;
+    }
+    const std::int32_t c0 = vf_mm[i];
+    if (i + 1 >= b || vf_u[i + 1] <= vf_u[i]) {
+        return c0;
+    }
+    const std::int32_t c1 = vf_mm[i + 1];
+    if (c0 == NO_LEVEL || c1 == NO_LEVEL) {
+        return c0 == NO_LEVEL ? c1 : c0;
+    }
+    const float f = std::clamp((u - vf_u[i]) / (vf_u[i + 1] - vf_u[i]), 0.0f, 1.0f);
+    return c0 + static_cast<std::int32_t>(std::lround(static_cast<double>(f) * static_cast<double>(c1 - c0)));
+}
+
+std::int64_t WaterModel::canyon_half_mm(std::uint32_t piece, const PieceHit& h) const noexcept {
+    const std::int64_t hw = width_at(net.pieces[piece], h) / 2;
+    const std::int64_t full = std::max(CANYON_FLOOR_MM, 3 * grid.s_mm / 2);
+    if (piece + 1 >= rl_first.size() || rl_canyon_end_m.size() != rl_u.size()) {
+        return hw + full;
+    }
+    const std::size_t a = rl_first[piece];
+    const std::size_t b = rl_first[piece + 1];
+    if (a == b) {
+        return hw + full;
+    }
+    const float u = static_cast<float>(h.j) + static_cast<float>(static_cast<double>(h.a) / static_cast<double>(h.b));
+    std::size_t i = a;
+    while (i + 1 < b && rl_u[i + 1] <= u) {
+        ++i;
+    }
+    float e = rl_canyon_end_m[i];
+    if (i + 1 < b && rl_u[i + 1] > rl_u[i]) {
+        const float f = std::clamp((u - rl_u[i]) / (rl_u[i + 1] - rl_u[i]), 0.0f, 1.0f);
+        e += f * (rl_canyon_end_m[i + 1] - e);
+    }
+    const float t = smoothstep01(0.0f, CANYON_TAPER_M, e);
+    return hw + CANYON_FLOOR_MM + static_cast<std::int64_t>(std::lround(static_cast<double>(t) * static_cast<double>(full - CANYON_FLOOR_MM)));
 }
 
 std::int64_t WaterModel::ribbon_level_mm(std::uint32_t piece, const PieceHit& h, bool* cut) const noexcept {
@@ -1050,6 +1245,9 @@ WaterModel::SunkBed WaterModel::sunk_bed(std::uint32_t piece, const PieceHit& h)
     const std::int64_t wide_floor = hw + grid.s_mm;
     out.floor_mm = narrow_floor + static_cast<std::int64_t>(std::lround((1.0f - out.sigma) * static_cast<float>(wide_floor - narrow_floor)));
     out.run = static_cast<float>(CUT_SIDE_RUN) + out.sigma * (1.0f - static_cast<float>(CUT_SIDE_RUN));
+    if (bed_r21) {
+        out.scale = 1.0f - drape_weight(ribbon_white(piece, h)) * (1.0f - out.sigma);
+    }
     return out;
 }
 
@@ -1140,6 +1338,227 @@ bool WaterModel::pool_outlet_at_vertex(int xf, int yf) const noexcept {
                         static_cast<std::size_t>((yf - ty * levels.per) * levels.per + (xf - tx * levels.per))] & 2u) != 0;
 }
 
+WaterModel::PoolEdgeStats WaterModel::pool_edge_stats(const FieldMm& uncarved) const {
+    PoolEdgeStats st;
+    if (levels.tiles == 0 || levels.flag.empty() || !uncarved) {
+        return st;
+    }
+    const int per = levels.per;
+    std::vector<std::int32_t> deep_levels;  // the levels of pools with an edge over 0.30 m (a pool is one level)
+    for (int ty = 0; ty < levels.tiles; ++ty) {
+        for (int tx = 0; tx < levels.tiles; ++tx) {
+            if (levels.slot[static_cast<std::size_t>(ty) * static_cast<std::size_t>(levels.tiles) + static_cast<std::size_t>(tx)] < 0) {
+                continue;
+            }
+            for (int ly = 0; ly < per; ++ly) {
+                for (int lx = 0; lx < per; ++lx) {
+                    const int x = tx * per + lx;
+                    const int y = ty * per + ly;
+                    if (!pool_at_vertex(x, y)) {
+                        continue;
+                    }
+                    const std::int32_t W = level_at_vertex(x, y);
+                    bool edge = false;
+                    for (int dy = -1; dy <= 1 && !edge; ++dy) {
+                        for (int dx = -1; dx <= 1 && !edge; ++dx) {
+                            edge = level_at_vertex(x + dx, y + dy) != W;
+                        }
+                    }
+                    bool by_outlet = false;
+                    for (int dy = -1; dy <= 1 && !by_outlet; ++dy) {
+                        for (int dx = -1; dx <= 1 && !by_outlet; ++dx) {
+                            const auto key = static_cast<std::uint32_t>((y + dy) * grid.v + (x + dx));
+                            by_outlet = std::binary_search(pool_outlets.begin(), pool_outlets.end(), key);
+                        }
+                    }
+                    if (!edge || by_outlet) {
+                        continue;
+                    }
+                    ++st.edge;
+                    const float d = relief.map(static_cast<float>(W) / 1000.0f) - relief.map(static_cast<float>(carve_mm(vertex_mm(x, y), uncarved(x, y))) / 1000.0f);
+                    st.over10 += d > 0.10f ? 1 : 0;
+                    if (d > 0.30f) {
+                        ++st.over30;
+                        if (std::find(deep_levels.begin(), deep_levels.end(), W) == deep_levels.end()) {
+                            deep_levels.push_back(W);
+                        }
+                    }
+                    if (d > st.worst_m) {
+                        st.worst_m = d;
+                        st.worst_x = static_cast<float>(vertex_mm(x, y).x) / 1000.0f;
+                        st.worst_z = static_cast<float>(vertex_mm(x, y).z) / 1000.0f;
+                    }
+                }
+            }
+        }
+    }
+    st.pools_over30 = static_cast<std::int64_t>(deep_levels.size());
+    return st;
+}
+
+PoolRelevel pools_on_ground(std::vector<PoolPoint>& pool_v, int v, const PoolGround& g) {
+    PoolRelevel rv;
+    if (pool_v.empty() || v < 2 || !g.drawn) {
+        return rv;
+    }
+    auto find = [&](int x, int y) -> std::ptrdiff_t {
+        if (x < 0 || y < 0 || x >= v || y >= v) {
+            return -1;
+        }
+        const auto key = static_cast<std::uint32_t>(y * v + x);
+        const auto it = std::lower_bound(pool_v.begin(), pool_v.end(), key, [](const PoolPoint& pv, std::uint32_t kk) { return pv.vertex < kk; });
+        return it != pool_v.end() && it->vertex == key ? it - pool_v.begin() : -1;
+    };
+    auto excluded = [&](int x, int y) { return g.excluded && g.excluded(x, y); };
+    auto other = [&](int x, int y) -> std::optional<std::int64_t> { return g.other ? g.other(x, y) : std::nullopt; };
+    std::vector<std::int32_t> comp(pool_v.size(), -1);
+    std::vector<std::uint8_t> remove(pool_v.size(), 0);
+    std::vector<PoolPoint> added;
+    std::int32_t next = 0;
+    auto xy = [v](std::uint32_t key) { return std::array<int, 2>{static_cast<int>(key % static_cast<std::uint32_t>(v)), static_cast<int>(key / static_cast<std::uint32_t>(v))}; };
+    for (std::size_t c0 = 0; c0 < pool_v.size(); ++c0) {
+        const auto p0 = xy(pool_v[c0].vertex);
+        if (comp[c0] >= 0 || excluded(p0[0], p0[1])) {
+            continue;
+        }
+        // The pool: 8-connected vertices of one level that are drawn as the
+        // pool (not a lake's or a channel's).
+        const std::int32_t W = pool_v[c0].level;
+        std::vector<std::size_t> mem{c0};
+        comp[c0] = next;
+        for (std::size_t h = 0; h < mem.size(); ++h) {
+            const auto p = xy(pool_v[mem[h]].vertex);
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const std::ptrdiff_t nb = find(p[0] + dx, p[1] + dy);
+                    if (nb >= 0 && comp[static_cast<std::size_t>(nb)] < 0 && pool_v[static_cast<std::size_t>(nb)].level == W && !excluded(p[0] + dx, p[1] + dy)) {
+                        comp[static_cast<std::size_t>(nb)] = next;
+                        mem.push_back(static_cast<std::size_t>(nb));
+                    }
+                }
+            }
+        }
+        std::sort(mem.begin(), mem.end());
+        ++next;
+        std::int64_t low = W;
+        bool drained = false;
+        std::vector<std::uint32_t> shore;
+        std::vector<std::size_t> make_outlet;
+        for (const std::size_t c : mem) {
+            if (pool_v[c].outlet) {
+                continue;
+            }
+            const auto p = xy(pool_v[c].vertex);
+            const std::int64_t gu = g.drawn(p[0], p[1]);
+            if (g.drain) {
+                if (const std::optional<std::int64_t> d = g.drain(p[0], p[1]); d && *d < low - POOL_DRAIN_TOL_MM) {
+                    low = *d;
+                    drained = true;
+                }
+            }
+            if (gu >= W) {
+                continue;  // the ground meets the level here: a shore
+            }
+            // Water over the ground at the pool's edge: it reaches as far as
+            // the neighbour outside the pool lets it (its ground, or other
+            // water there), or that neighbour is the shore; toward a stream
+            // that leaves lower the vertex is an outlet.
+            bool to_outflow = false;
+            for (int dy = -1; dy <= 1; ++dy) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const int nx = p[0] + dx;
+                    const int ny = p[1] + dy;
+                    if ((dx == 0 && dy == 0) || nx < 0 || ny < 0 || nx >= v || ny >= v) {
+                        continue;
+                    }
+                    const std::ptrdiff_t nb = find(nx, ny);
+                    if (nb >= 0 && comp[static_cast<std::size_t>(nb)] == comp[c]) {
+                        continue;  // the pool itself or one of its outlets
+                    }
+                    const std::int64_t gn = g.drawn(nx, ny);
+                    std::int64_t rim = gn;
+                    if (nb >= 0 && pool_v[static_cast<std::size_t>(nb)].level != W) {
+                        rim = std::max<std::int64_t>(rim, pool_v[static_cast<std::size_t>(nb)].level);  // another pool
+                    }
+                    if (const std::optional<std::int64_t> o = other(nx, ny)) {
+                        rim = std::max(rim, *o);
+                    }
+                    if (g.stream && nb < 0) {
+                        if (const std::optional<std::int64_t> st = g.stream(nx, ny)) {
+                            if (*st < W && rim < W) {
+                                to_outflow = true;  // the pool's own outflow: it leaves here
+                                continue;
+                            }
+                            rim = std::max(rim, *st);
+                        }
+                    }
+                    low = std::min(low, rim);
+                    if (nb < 0 && gn >= W && !excluded(nx, ny)) {
+                        shore.push_back(static_cast<std::uint32_t>(ny * v + nx));
+                    }
+                }
+            }
+            if (to_outflow) {
+                make_outlet.push_back(c);
+            }
+        }
+        const auto L = static_cast<std::int32_t>(std::min<std::int64_t>(low, W));
+        for (const std::size_t c : make_outlet) {
+            rv.outlets += pool_v[c].outlet ? 0 : 1;
+            pool_v[c].outlet = true;
+        }
+        if (L < W) {
+            ++rv.rimmed;
+            rv.drop_mm = std::max<std::int64_t>(rv.drop_mm, W - L);
+            rv.by_drain += drained ? 1 : 0;
+            const std::int64_t dd = W - L;
+            ++rv.drops[dd < 100 ? 0 : (dd < 300 ? 1 : (dd < 1000 ? 2 : 3))];
+        }
+        std::int64_t deepest = 0;
+        for (const std::size_t c : mem) {
+            const auto p = xy(pool_v[c].vertex);
+            const std::int64_t gu = g.drawn(p[0], p[1]);
+            pool_v[c].level = L;
+            pool_v[c].outlet = pool_v[c].outlet && gu < L;
+            if (!pool_v[c].outlet) {
+                deepest = std::max<std::int64_t>(deepest, L - gu);
+            }
+        }
+        if (deepest < POOL_MIN_DEPTH_MM) {
+            ++rv.dried;  // too little water left: no pool
+            for (const std::size_t c : mem) {
+                remove[c] = 1;
+            }
+            continue;
+        }
+        for (const std::uint32_t key : shore) {
+            const auto p = xy(key);
+            if (g.drawn(p[0], p[1]) >= L) {
+                added.push_back({key, L, false});
+            }
+        }
+    }
+    std::vector<PoolPoint> out;
+    out.reserve(pool_v.size() + added.size());
+    for (std::size_t c = 0; c < pool_v.size(); ++c) {
+        if (remove[c] == 0) {
+            out.push_back(pool_v[c]);
+        }
+    }
+    // A shore vertex two pools add keeps the higher level (as r5's rings).
+    std::sort(added.begin(), added.end(), [](const PoolPoint& x, const PoolPoint& y) { return x.vertex != y.vertex ? x.vertex < y.vertex : x.level > y.level; });
+    for (std::size_t i = 0; i < added.size(); ++i) {
+        if (i > 0 && added[i].vertex == added[i - 1].vertex) {
+            continue;
+        }
+        out.push_back(added[i]);
+        ++rv.shore;
+    }
+    std::sort(out.begin(), out.end(), [](const PoolPoint& x, const PoolPoint& y) { return x.vertex < y.vertex; });
+    pool_v = std::move(out);
+    return rv;
+}
+
 namespace {
 
 struct LevelHit {
@@ -1206,11 +1625,7 @@ PieceHit hit_on(const Piece& p, int j, PointMm q);
 std::int32_t successor(const RiverNet& net, const Piece& p);
 std::int32_t main_piece(const RiverNet& net, std::size_t k);
 
-struct PoolVertex {
-    std::uint32_t vertex = 0;
-    std::int32_t level = 0;  // mm
-    bool outlet = false;     // r5
-};
+using PoolVertex = PoolPoint;
 using PoolVertices = std::vector<PoolVertex>;  // ascending vertex
 
 // r3 C and D, after the levels and the index: the distance of each river cell
@@ -1391,6 +1806,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                             m.deepest_pool_mm = fl.level - fl.bottom;
                             m.deepest_pool = q;
                         }
+                        m.deepest_flood_mm = std::max(m.deepest_flood_mm, fl.level - fl.bottom);
                         // The flooded vertices and the ring round them (under
                         // the ground that rises above the level: the shore).
                         // r5: a member keeps its own pool's level over any
@@ -1578,6 +1994,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
     std::vector<std::vector<std::int32_t>> sink_mm(np);
     {
         const float kr = m.relief.identity() ? 1.0f : m.relief.k;
+        const std::vector<std::vector<std::uint8_t>> cut_pre = b.bed_r21 ? cut : std::vector<std::vector<std::uint8_t>>{};
         for (std::size_t pi = 0; pi < np; ++pi) {
             const Piece& p = net.pieces[pi];
             const std::size_t ns = level[pi].size();
@@ -1608,11 +2025,37 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                     to_pool[i] = next - along_[pi][i];
                 }
             }
+            // r21: the drawn fall per metre over BED_FALL_RUN_M of path (the
+            // level's, as the white share's), for the wide bed's weight.
+            std::vector<float> fall(ns, 0.0f);
+            if (b.bed_r21 && along_[pi].size() == ns) {
+                const std::vector<float>& d = along_[pi];
+                auto W = [&](std::size_t i) { return m.relief.map(static_cast<float>(level[pi][i]) / 1000.0f); };
+                for (std::size_t i = 0; i < ns; ++i) {
+                    std::size_t e = i;
+                    while (e + 1 < ns && d[e + 1] - d[i] <= 0.5f * BED_FALL_RUN_M) {
+                        ++e;
+                    }
+                    std::size_t a = i;
+                    while (a > 0 && d[i] - d[a - 1] <= 0.5f * BED_FALL_RUN_M) {
+                        --a;
+                    }
+                    const float run = d[e] - d[a];
+                    fall[i] = run > 0.5f ? std::max(0.0f, (W(a) - W(e)) / run) : 0.0f;
+                }
+            }
             for (std::size_t i = 0; i < ns; ++i) {
-                if (kept[pi][i] != 0 || white[pi][i] >= DRAPE_FULL_Q || g[pi][i] - level[pi][i] > CUT_MAX_MM / 2) {
+                if (kept[pi][i] != 0 || g[pi][i] - level[pi][i] > CUT_MAX_MM / 2) {
                     continue;
                 }
-                float sg = 1.0f - drape_weight(white[pi][i]);
+                const std::int64_t wsec = width_at(p, piece_hit(p, pts[pi][i]));
+                // r21: a strip WIDE_BED_MM or wider lies in a carved bed
+                // whatever its q, shallower with the fall.
+                const float wide = b.bed_r21 ? wide_bed_weight(wsec, fall[i]) : 0.0f;
+                if (white[pi][i] >= DRAPE_FULL_Q && !(wide > 0.0f)) {
+                    continue;
+                }
+                float sg = std::max(white[pi][i] < DRAPE_FULL_Q ? 1.0f - drape_weight(white[pi][i]) : 0.0f, wide);
                 if (open_end && along_[pi].size() == ns) {
                     sg *= std::clamp((along_[pi][ns - 1] - along_[pi][i]) / SINK_END_M, 0.0f, 1.0f);
                 }
@@ -1624,7 +2067,7 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                 const PointMm qa = pts[pi][i > 0 ? i - 1 : i];
                 const PointMm qb = pts[pi][i + 1 < ns ? i + 1 : i];
                 const auto tn = unit(qb.x - qa.x, qb.z - qa.z);
-                const std::int64_t w = width_at(p, piece_hit(p, q));
+                const std::int64_t w = wsec;
                 const double d = static_cast<double>(w / 2 + SINK_BANK_MM);
                 const PointMm b1{q.x + static_cast<std::int64_t>(std::llround(static_cast<double>(tn[1]) * d)),
                                  q.z - static_cast<std::int64_t>(std::llround(static_cast<double>(tn[0]) * d))};
@@ -1642,6 +2085,46 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                 sink_mm[pi][i] = static_cast<std::int32_t>(plain - surf);
                 sink[pi][i] = sg;
                 cut[pi][i] = 3;
+            }
+        }
+        // r21: a bed never ends in a step where a stream runs on into a
+        // ribbon that is not sunk as deep (a white cascade below a wide
+        // reach): the sink weight comes down to the successor's first one
+        // over the last SINK_END_M, so the carved bed and the sunk sheet run
+        // out along the path instead of ending in a wall across it.
+        if (b.bed_r21) {
+            for (std::size_t pi = 0; pi < np; ++pi) {
+                const Piece& p = net.pieces[pi];
+                const std::size_t ns = level[pi].size();
+                const std::int32_t sp = successor(net, p);
+                if (p.kind != PieceKind::ribbon || ns < 2 || along_[pi].size() != ns || sp < 0 ||
+                    net.pieces[static_cast<std::size_t>(sp)].kind != PieceKind::ribbon || sink[static_cast<std::size_t>(sp)].empty()) {
+                    continue;
+                }
+                const float s0 = sink[static_cast<std::size_t>(sp)].front();
+                for (std::size_t i = 0; i < ns; ++i) {
+                    const float lim = s0 + (along_[pi][ns - 1] - along_[pi][i]) / SINK_END_M;
+                    const float sg = sink[pi][i];
+                    if (!(sg > lim)) {
+                        continue;
+                    }
+                    const float k = std::max(lim, 0.0f) / sg;
+                    sink_mm[pi][i] = static_cast<std::int32_t>(std::lround(k * static_cast<float>(sink_mm[pi][i])));
+                    sink[pi][i] = std::max(lim, 0.0f);
+                    if (!(sink[pi][i] > 0.0f) || sink_mm[pi][i] == 0) {
+                        sink[pi][i] = 0.0f;
+                        sink_mm[pi][i] = 0;
+                        cut[pi][i] = cut_pre[pi][i];
+                    }
+                }
+            }
+            for (std::size_t pi = 0; pi < np; ++pi) {
+                for (std::size_t i = 0; i < sink[pi].size(); ++i) {
+                    if (sink[pi][i] > 0.0f && white[pi][i] >= DRAPE_FULL_Q) {
+                        ++m.wide_beds;
+                        m.wide_beds_shallow += sink[pi][i] < 0.999f ? 1 : 0;
+                    }
+                }
             }
         }
         // r11 (headset feedback 7, item 4): a sunk surface never rises
@@ -1668,11 +2151,13 @@ void stream_levels(WaterModel& m, const WaterBuild& b, PoolVertices& pool_out) {
                 for (std::size_t i = 0; i < ns; ++i) {
                     // The last section of a piece that ends in a channel or a
                     // lake keeps its own level (T123: it meets the channel).
-                    if (kept[pi][i] != 0 || white[pi][i] >= DRAPE_FULL_Q || (!into_ribbon && i + 1 == ns)) {
+                    const std::int64_t w = width_at(p, piece_hit(p, pts[pi][i]));
+                    // r21: a wide white section takes part (its bed is carved whatever its q).
+                    const bool wide_white = b.bed_r21 && w > WIDE_BED_FROM_MM && sink[pi][i] > 0.0f;
+                    if (kept[pi][i] != 0 || (white[pi][i] >= DRAPE_FULL_Q && !wide_white) || (!into_ribbon && i + 1 == ns)) {
                         run.reset();
                         continue;
                     }
-                    const std::int64_t w = width_at(p, piece_hit(p, pts[pi][i]));
                     const auto depth_w = static_cast<std::int64_t>(std::lround(ribbon_depth_m(w) / kr * 1000.0f));
                     const std::int64_t plain = level[pi][i] + depth_w;
                     const std::int64_t own = plain - sink_mm[pi][i];
@@ -1976,7 +2461,9 @@ void stream_surfaces(WaterModel& m, const WaterBuild& b, PoolVertices& pool_v) {
                 // r10: a sunk stream's surface lies rl_sink_mm under its level.
                 const std::int32_t sunk = a + i < m.rl_sink_mm.size() ? m.rl_sink_mm[a + i] : 0;
                 const float level_form = std::max(m.relief.map(static_cast<float>(m.rl_level[a + i] - sunk) / 1000.0f), gm) + ribbon_depth_m(w);
-                const float wd = a + i < m.rl_white.size() ? drape_weight(m.rl_white[a + i]) : 0.0f;
+                // r21: a sunk white section lies level on its sunk surface.
+                const float sgi = a + i < m.rl_sink.size() ? m.rl_sink[a + i] : 0.0f;
+                const float wd = a + i < m.rl_white.size() ? (m.bed_r21 ? drape_form(m.rl_white[a + i], sgi) : drape_weight(m.rl_white[a + i])) : 0.0f;
                 float val = level_form + wd * (gm + DRAPE_LIFT_M - level_form);
                 // r13: a clear section whose own surface stands over its banks
                 // (its level above ground that a neighbour's bed or a cross
@@ -2011,7 +2498,7 @@ void stream_surfaces(WaterModel& m, const WaterBuild& b, PoolVertices& pool_v) {
                 // the same way. r14: the sections below are then held at or
                 // under it, canyons cut where the ground stands over them
                 // (hold_surfaces): no sill.
-                if (run && *run > val + 0.01f && p.kind == PieceKind::ribbon && a + i < m.rl_white.size() && m.rl_white[a + i] < DRAPE_FULL_Q) {
+                if (run && *run > val + 0.01f && p.kind == PieceKind::ribbon && a + i < m.rl_white.size() && (m.rl_white[a + i] < DRAPE_FULL_Q || (m.bed_r21 && sgi > 0.0f))) {
                     const float cap = bank_cap(i, w, h);
                     if (*run > cap) {
                         run = std::max(val, cap);
@@ -2171,7 +2658,7 @@ void hold_surfaces(WaterModel& m, const WaterBuild& b, PoolVertices& pool_v) {
             auto cut_to = [&](std::size_t i, float sf, bool prev) -> bool {
                 const PieceHit& hh = pts[i].second;
                 const std::int64_t w = tributary ? p.w_in : width_at(p, hh);
-                const float wd = drape_weight(m.rl_white[a + i]);
+                const float wd = (m.bed_r21 ? drape_form(m.rl_white[a + i], m.rl_sink[a + i]) : drape_weight(m.rl_white[a + i]));
                 // The strip's own depth, also for a sunk stream: a floor at
                 // the sink's depth under a held surface leaves the strip's
                 // soft edges hanging down the canyon (T134 at relief 1).
@@ -2496,7 +2983,7 @@ void drop_tributaries(WaterModel& m, const WaterBuild& b) {
             for (std::size_t k = e - a; k-- > 0;) {
                 const std::size_t i = a + k;
                 const std::int64_t wmm = trib ? p.w_in : width_at(p, pts[k].second);
-                const float wd = drape_weight(m.rl_white[i]);
+                const float wd = m.bed_r21 ? drape_form(m.rl_white[i], m.rl_sink[i]) : drape_weight(m.rl_white[i]);
                 const float dep = wd * DRAPE_LIFT_M + (1.0f - wd) * ribbon_depth_m(wmm);
                 const float g = ground_m(pts[k].first);
                 const float sink = static_cast<float>(m.rl_sink_mm[i]) * kr / 1000.0f;
@@ -2591,7 +3078,7 @@ void surfaces_settle(WaterModel& m, const WaterBuild& b) {
                         // does: the stream runs through the rim.
                         const float g = carved_ground_m(m, b, pts[i - a].first);
                         const std::int64_t wmm = width_at(p, pts[i - a].second);
-                        const float wd = drape_weight(m.rl_white[i]);
+                        const float wd = m.bed_r21 ? drape_form(m.rl_white[i], m.rl_sink[i]) : drape_weight(m.rl_white[i]);
                         const float dep = wd * DRAPE_LIFT_M + (1.0f - wd) * ribbon_depth_m(wmm);
                         if (g > *run - dep + 0.01f) {
                             const auto T = static_cast<std::int32_t>(std::lround(m.relief.unmap(*run - dep) * 1000.0f));
@@ -2608,6 +3095,215 @@ void surfaces_settle(WaterModel& m, const WaterBuild& b) {
                 run = run ? std::min(*run, val) : val;
             }
             end_surf[pi] = skip ? std::nullopt : run;
+        }
+    }
+}
+
+// r19 (V3D-13 water round): the distance of each canyon section to the end
+// of its canyon run, along the stream both ways (through the main pieces
+// above and the successor below), for canyon_half_mm's taper.
+void canyon_ends(WaterModel& m, const WaterBuild& b) {
+    const RiverNet& net = m.net;
+    const std::size_t np = net.pieces.size();
+    m.rl_canyon_end_m.assign(m.rl_u.size(), 1.0e9f);
+    if (np == 0 || m.rl_first.size() != np + 1 || m.rl_canyon_mm.size() != m.rl_u.size() ||
+        std::none_of(m.piece_canyon.begin(), m.piece_canyon.end(), [](std::uint8_t c) { return c != 0; })) {
+        return;
+    }
+    std::vector<std::vector<std::pair<PointMm, PieceHit>>> pts(np);
+    auto points = [&](std::size_t pi) -> const std::vector<std::pair<PointMm, PieceHit>>& {
+        if (pts[pi].empty()) {
+            pts[pi] = rl_section_points(net.pieces[pi], b.grid);
+        }
+        return pts[pi];
+    };
+    auto step_m = [](PointMm a, PointMm c) {
+        return static_cast<float>(std::hypot(static_cast<double>(a.x - c.x), static_cast<double>(a.z - c.z)) / 1000.0);
+    };
+    std::vector<float> fwd(m.rl_u.size(), 0.0f);
+    std::vector<float> end_fwd(np, 0.0f);
+    std::vector<std::optional<PointMm>> end_pt(np);
+    for (const std::uint32_t k : net.order) {
+        for (std::uint32_t pi = net.first[k]; pi < net.first[k + 1]; ++pi) {
+            const Piece& p = net.pieces[pi];
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            if (a == e || p.kind == PieceKind::channel) {
+                continue;
+            }
+            const auto& q = points(pi);
+            if (q.size() != e - a) {
+                continue;
+            }
+            float d = 0.0f;
+            std::optional<PointMm> prev;
+            if (p.in == InKind::river && p.from >= 0) {
+                const std::int32_t up = main_piece(net, static_cast<std::size_t>(p.from));
+                if (up >= 0) {
+                    d = end_fwd[static_cast<std::size_t>(up)];
+                    prev = end_pt[static_cast<std::size_t>(up)];
+                }
+            }
+            for (std::size_t i = a; i < e; ++i) {
+                const PointMm c = q[i - a].first;
+                if (m.rl_canyon_mm[i] == NO_LEVEL) {
+                    d = 0.0f;
+                } else if (prev) {
+                    d += step_m(*prev, c);
+                }
+                fwd[i] = d;
+                prev = c;
+            }
+            end_fwd[pi] = d;
+            end_pt[pi] = prev;
+        }
+    }
+    std::vector<float> start_bwd(np, 0.0f);
+    std::vector<std::optional<PointMm>> start_pt(np);
+    for (auto it = net.order.rbegin(); it != net.order.rend(); ++it) {
+        const std::uint32_t k = *it;
+        const std::int32_t mp = main_piece(net, k);
+        for (std::uint32_t pi = net.first[k + 1]; pi-- > net.first[k];) {
+            const Piece& p = net.pieces[pi];
+            const std::size_t a = m.rl_first[pi];
+            const std::size_t e = m.rl_first[pi + 1];
+            if (a == e || p.kind == PieceKind::channel) {
+                continue;
+            }
+            const auto& q = points(pi);
+            if (q.size() != e - a) {
+                continue;
+            }
+            float d = 0.0f;
+            std::optional<PointMm> prev;
+            const std::int32_t sp = successor(net, p);
+            if (mp == static_cast<std::int32_t>(pi) && sp >= 0 && net.pieces[static_cast<std::size_t>(sp)].kind != PieceKind::channel) {
+                d = start_bwd[static_cast<std::size_t>(sp)];
+                prev = start_pt[static_cast<std::size_t>(sp)];
+            }
+            for (std::size_t i = e; i-- > a;) {
+                const PointMm c = q[i - a].first;
+                if (m.rl_canyon_mm[i] == NO_LEVEL) {
+                    d = 0.0f;
+                } else if (prev) {
+                    d += step_m(*prev, c);
+                }
+                m.rl_canyon_end_m[i] = m.rl_canyon_mm[i] == NO_LEVEL ? 0.0f : std::min(fwd[i], d);
+                prev = c;
+            }
+            start_bwd[pi] = d;
+            start_pt[pi] = prev;
+        }
+    }
+}
+
+// r19 (V3D-13 water round; Paul's 2048 run, "plastic sheets laid on the
+// ground"): a pool's level was found by its flood on the ground before the
+// canyons, sunk beds and cuts were carved, so a carved ring vertex, or a
+// stream held lower through the pool, left its flat surface standing over
+// the drawn ground where the mesh ends: a slab with straight edges and a
+// step down to the stream. On the drawn (carved) ground each pool now stands
+// no higher than what its water would spill into: at every vertex of the
+// pool whose drawn ground lies under its level and that has a neighbour
+// outside the pool (not one of its outlets), the larger of that
+// neighbour's drawn ground and any other water there (a channel, a ribbon
+// within its half width, another pool); and no higher than a ribbon held
+// lower through it. A neighbour whose drawn ground stands at or above the
+// (new) level joins the pool's ring, so the shore lies where the level
+// meets the ground. A pool left with less than POOL_MIN_DEPTH_MM of water
+// is removed.
+void pools_on_drawn_ground(WaterModel& m, const WaterBuild& b, PoolVertices& pool_v) {
+    m.pools_rimmed = 0;
+    m.pools_dried = 0;
+    m.pool_shore_added = 0;
+    m.pool_rim_drop_mm = 0;
+    if (pool_v.empty() || !b.field || b.grid.v < 2) {
+        return;
+    }
+    const int v = b.grid.v;
+    const std::int64_t s = b.grid.s_mm;
+    PoolGround pg;
+    pg.drawn = [&](int x, int y) {
+        x = std::clamp(x, 0, v - 1);
+        y = std::clamp(y, 0, v - 1);
+        return m.carve_mm(m.vertex_mm(x, y), b.field(x, y));
+    };
+    // Running water at a vertex (world mm): a channel claims it as the level
+    // grid does (r <= half + s), a ribbon within its half width.
+    auto channel_at = [&](int x, int y) -> std::optional<std::int64_t> {
+        const NearPiece c = m.nearest(m.vertex_mm(x, y), true, false);
+        if (c.piece >= 0 && c.hit.r <= c.half + s) {
+            return level_at(m.net.pieces[static_cast<std::size_t>(c.piece)], c.hit);
+        }
+        return std::nullopt;
+    };
+    auto ribbon_at = [&](int x, int y) -> std::optional<std::int64_t> {
+        const NearPiece r = m.nearest(m.vertex_mm(x, y), false, true);
+        if (r.piece >= 0 && r.hit.r <= r.half) {
+            if (const std::optional<float> sf = m.ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+                return static_cast<std::int64_t>(std::lround(m.relief.unmap(*sf) * 1000.0f));
+            }
+        }
+        return std::nullopt;
+    };
+    pg.excluded = [&](int x, int y) { return m.lake_of_vertex(x, y) >= 0 || channel_at(x, y).has_value(); };
+    pg.stream = [&](int x, int y) -> std::optional<std::int64_t> {
+        // A ribbon whose bed or cut reaches the vertex (r3 C: the floor to
+        // hw + s, sides of 1:CUT_SIDE_RUN up to CUT_MAX_MM; a canyon's floor).
+        const NearPiece r = m.nearest(m.vertex_mm(x, y), false, true);
+        if (r.piece < 0 || r.hit.r > r.half + s + CUT_SIDE_RUN * CUT_MAX_MM) {
+            return std::nullopt;
+        }
+        if (const std::optional<float> sf = m.ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+            return static_cast<std::int64_t>(std::lround(m.relief.unmap(*sf) * 1000.0f));
+        }
+        return std::nullopt;
+    };
+    pg.other = [&](int x, int y) -> std::optional<std::int64_t> {
+        std::optional<std::int64_t> w = channel_at(x, y);
+        if (const std::int32_t li = m.lake_of_vertex(x, y); li >= 0) {
+            const std::int64_t l = m.lakes.lakes[static_cast<std::size_t>(li)].level_mm;
+            w = w ? std::max(*w, l) : l;
+        }
+        return w;
+    };
+    // A ribbon held lower through the pool in a bed carved for it (a canyon,
+    // a cut), not the stream that leaves over the outlet on the flooded ground.
+    pg.drain = [&](int x, int y) -> std::optional<std::int64_t> {
+        // Only a canyon: a slow stream's own sunk bed (r10) lies under its
+        // pool's level by design and drains nothing.
+        const NearPiece rp = m.nearest(m.vertex_mm(x, y), false, true);
+        if (rp.piece < 0 || rp.hit.r > rp.half || m.canyon_floor_mm(static_cast<std::uint32_t>(rp.piece), rp.hit) == NO_LEVEL) {
+            return std::nullopt;
+        }
+        const std::optional<std::int64_t> r = ribbon_at(x, y);
+        const std::int64_t g = pg.drawn(x, y);
+        if (r && g <= *r && g < b.field(x, y) - POOL_DRAIN_TOL_MM) {
+            return *r + POOL_OVER_STREAM_MM;  // the pool still covers the stream through it
+        }
+        return std::nullopt;
+    };
+    const PoolRelevel rv = pools_on_ground(pool_v, v, pg);
+    m.pools_rimmed = rv.rimmed;
+    m.pools_dried = rv.dried;
+    m.pool_shore_added = rv.shore;
+    m.pool_rim_drop_mm = rv.drop_mm;
+    m.pool_relevel = rv;
+    // r20: the status line's deepest pool is the deepest as drawn: the most
+    // water over the drawn ground at a pool vertex (not an outlet) after
+    // the re-levelling (the flood's depth before carving stays in deepest_flood_mm).
+    m.deepest_pool_mm = 0;
+    m.deepest_pool.reset();
+    for (const PoolVertex& pv : pool_v) {
+        if (pv.outlet) {
+            continue;
+        }
+        const int x = static_cast<int>(pv.vertex % static_cast<std::uint32_t>(v));
+        const int y = static_cast<int>(pv.vertex / static_cast<std::uint32_t>(v));
+        const std::int64_t d = static_cast<std::int64_t>(pv.level) - pg.drawn(x, y);
+        if (d > m.deepest_pool_mm) {
+            m.deepest_pool_mm = d;
+            m.deepest_pool = m.vertex_mm(x, y);
         }
     }
 }
@@ -2710,15 +3406,72 @@ void find_white_joints(WaterModel& m) {
 
 }  // namespace
 
-WaterModel build_water_model(const WaterBuild& b) {
+void valley_floors(WaterModel& m, const WaterBuild& b);
+
+namespace {
+
+// r21 (the model's load time): the uncarved field read through a lazy cache
+// of 16 x 16 vertex tiles. field_mm computes a vertex from the detail plan
+// on every call (about half a microsecond); r20's valley search reads 49
+// points of a profile at every section, so the same vertices were computed
+// again and again (24 s of 32 s at 2048). The values are the field's own:
+// the model's bytes do not change.
+struct FieldCache {
+    static constexpr int T = 16;
+    FieldMm src;
+    int v = 0;
+    int tiles = 0;
+    std::vector<std::unique_ptr<std::int32_t[]>> tile;
+    std::int64_t get(int x, int y) {
+        if (x < 0 || y < 0 || x >= v || y >= v) {
+            return src(x, y);
+        }
+        const auto k = static_cast<std::size_t>(y / T) * static_cast<std::size_t>(tiles) + static_cast<std::size_t>(x / T);
+        std::unique_ptr<std::int32_t[]>& t = tile[k];
+        if (!t) {
+            t = std::make_unique<std::int32_t[]>(static_cast<std::size_t>(T * T));
+            const int x0 = (x / T) * T;
+            const int y0 = (y / T) * T;
+            for (int j = 0; j < T; ++j) {
+                for (int i = 0; i < T; ++i) {
+                    const int xi = std::min(x0 + i, v - 1);
+                    const int yj = std::min(y0 + j, v - 1);
+                    t[static_cast<std::size_t>(j * T + i)] = static_cast<std::int32_t>(src(xi, yj));
+                }
+            }
+        }
+        return t[static_cast<std::size_t>((y % T) * T + (x % T))];
+    }
+};
+
+}  // namespace
+
+WaterModel build_water_model(const WaterBuild& b_in) {
+    WaterBuild b_own = b_in;
+    if (b_in.field && b_in.grid.v > 0 && b_in.grid.s_mm < 16000) {
+        auto cache = std::make_shared<FieldCache>();
+        cache->src = b_in.field;
+        cache->v = b_in.grid.v;
+        cache->tiles = (b_in.grid.v + FieldCache::T - 1) / FieldCache::T;
+        cache->tile.resize(static_cast<std::size_t>(cache->tiles) * static_cast<std::size_t>(cache->tiles));
+        b_own.field = [cache](int x, int y) { return cache->get(x, y); };
+    }
+    const WaterBuild& b = b_own;
     const WaterInputs& in = *b.in;
     WaterModel m;
+    auto t_last = std::chrono::steady_clock::now();
+    auto phase = [&](const char* name) {
+        const auto t = std::chrono::steady_clock::now();
+        m.phase_us.emplace_back(name, std::chrono::duration_cast<std::chrono::microseconds>(t - t_last).count());
+        t_last = t;
+    };
     m.n = in.n;
     m.grid = b.grid;
     m.relief = b.relief;
     m.lakes = build_lakes(in);
     m.carve = b.detail;
     m.seed = b.seed;
+    m.bed_r21 = b.bed_r21;
     {
         // r6.4: rock, scree (alpine), snow and the rock bands.
         const std::size_t c = static_cast<std::size_t>(in.n) * static_cast<std::size_t>(in.n);
@@ -2734,7 +3487,13 @@ WaterModel build_water_model(const WaterBuild& b) {
         m.wind = static_cast<std::uint32_t>(*in.wind_toward);
         m.wind_assumed = false;
     }
+    phase("lakes");
     m.net = water_net_only(in, m.lakes, b.grid.s_mm, b.detail);
+    phase("net");
+    if (b.detail && b.valley_r20 && b.field && b.grid.s_mm < 16000) {
+        m.valley_moved = valley_centres(m.net, in, b.grid, b.field);  // r20: streams on the drawn valley's low line
+    }
+    phase("valley_centres");
     const std::size_t cells = static_cast<std::size_t>(in.n) * static_cast<std::size_t>(in.n);
     if (!m.net.pieces.empty()) {
         if (b.measured != nullptr) {
@@ -2793,21 +3552,37 @@ WaterModel build_water_model(const WaterBuild& b) {
         }
     };
     build_index();
+    phase("levels+index");
     // r3 C, D: ribbon levels, pools and cuts, the distance to the mouth.
     PoolVertices pool_v;
     if (b.detail) {
+        if (b.valley_r20) {
+            valley_floors(m, b);  // r20: the strip's ground no higher than its valley's low
+        }
+        phase("valley_floors");
         stream_levels(m, b, pool_v);
+        phase("stream_levels");
         stream_surfaces(m, b, pool_v);
+        phase("stream_surfaces");
         if (std::any_of(m.piece_canyon.begin(), m.piece_canyon.end(), [](std::uint8_t c) { return c != 0; })) {
             build_index();
         }
         drop_tributaries(m, b);  // r15 (headset feedback 11, item 1)
+        phase("drop_tributaries");
         surfaces_settle(m, b);      // r15: no rise left by the pools kept up or the backwater
+        phase("surfaces_settle");
         if (m.settle_canyons > 0) {
             build_index();  // r15: the canyons cut by the settling reach past their floors
         }
+        if (b.shore_r19) {
+            canyon_ends(m, b);                  // r19: each canyon's floor narrows to its stream at its ends
+            phase("canyon_ends");
+            pools_on_drawn_ground(m, b, pool_v);  // r19: no pool stands over the drawn ground at its edge
+            phase("pools_on_drawn_ground");
+        }
         find_white_joints(m);
     }
+    phase("white_joints");
     // r6 (6.1): a channel's white share from the fall of its level along
     // the piece, smoothed 1, 2, 1 twice with the pieces above and below;
     // at a node the mean of the two pieces.
@@ -2892,6 +3667,7 @@ WaterModel build_water_model(const WaterBuild& b) {
             }
         }
     }
+    phase("channel_white+flow_s");
     // The level grid (3.7): per 64 m tile.
     LevelTiles& lt = m.levels;
     lt.per = static_cast<int>(LEVEL_TILE_M * 1000 / b.grid.s_mm);
@@ -2977,6 +3753,11 @@ WaterModel build_water_model(const WaterBuild& b) {
             }
         }
     }
+    for (const PoolVertex& pv : pool_v) {
+        if (pv.outlet) {
+            m.pool_outlets.push_back(pv.vertex);  // r19 (ascending, as pool_v)
+        }
+    }
     // r5 (finding 4): a pool vertex whose ground lies under its level and
     // that has a neighbour without that level (an outlet, another pool, a
     // channel) is drawn with alpha 0: the pool fades out over its last
@@ -3010,6 +3791,7 @@ WaterModel build_water_model(const WaterBuild& b) {
             lt.flag[i] |= 2u;
         }
     }
+    phase("level_tiles");
     return m;
 }
 
@@ -3688,7 +4470,7 @@ float trickle_width_factor(float s) noexcept {
 
 RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity, const GroundFn& ground,
                             int lod, std::optional<float> level, bool narrow, float depth_factor, float reach_min_m,
-                            std::optional<float> top_m) {
+                            std::optional<float> top_m, bool cap_low_bank) {
     RibbonSection s;
     const float cx = static_cast<float>(c.x) / 1000.0f;
     const float cz = static_cast<float>(c.z) / 1000.0f;
@@ -3731,9 +4513,29 @@ RibbonSection ribbon_across(PointMm c, std::array<float, 2> normal, std::int64_t
     const float reach = std::max(reach_min_m, std::clamp(RIBBON_EDGE_RUN * depth, static_cast<float>(RIBBON_EDGE_MM) / 1000.0f,
                                                          static_cast<float>(RIBBON_REACH_MM) / 1000.0f));
     const float hwm = static_cast<float>(hw) / 1000.0f;
+    // r21: on a side whose soft edge finds no bank within the reach (a low
+    // bank), the +-hw vertex stands no more than the stream's depth over its
+    // own ground: the side falls to the ground from +-hw instead of running
+    // level out over the bank (r18 B's level side).
+    std::array<bool, 2> low_bank{false, false};
+    if (cap_low_bank && lod == 0 && reach_min_m <= 0.0f) {
+        for (int sd = 0; sd < 2; ++sd) {
+            const float sg = sd == 0 ? -1.0f : 1.0f;
+            bool found = false;
+            const float step = reach / static_cast<float>(RIBBON_EDGE_STEPS);
+            for (int k = 1; k <= RIBBON_EDGE_STEPS && !found; ++k) {
+                const float ok = hwm + step * static_cast<float>(k);
+                found = ground(cx + normal[0] * sg * ok, cz + normal[1] * sg * ok) >= L;
+            }
+            low_bank[static_cast<std::size_t>(sd)] = !found;
+        }
+    }
     for (int i = 0; i < s.count; ++i) {
         float o = static_cast<float>(offs[static_cast<std::size_t>(i)]) / 1000.0f;
         float y = L;
+        if (o != 0.0f && taper[static_cast<std::size_t>(i)] > 0.0f && low_bank[o < 0.0f ? 0 : 1]) {
+            y = std::min(L, ground(cx + normal[0] * o, cz + normal[1] * o) + depth);
+        }
         float al = a[static_cast<std::size_t>(i)];
         if (taper[static_cast<std::size_t>(i)] < 0.0f) {
             const float sg = o < 0.0f ? -1.0f : 1.0f;
@@ -3773,7 +4575,7 @@ float drape_width_factor(float s_along, int side) noexcept {
 }
 
 RibbonSection ribbon_drape(const RibbonSection& lv, PointMm c, std::array<float, 2> normal, std::int64_t hw, float opacity,
-                           const GroundFn& ground, int lod, bool narrow, float q, float wd, float surface, float s_along) {
+                           const GroundFn& ground, int lod, bool narrow, float q, float wd, float surface, float s_along, float sunk) {
     RibbonSection s = lv;
     s.q = q;
     s.drape = std::clamp(wd, 0.0f, 1.0f);
@@ -3806,11 +4608,26 @@ RibbonSection ribbon_drape(const RibbonSection& lv, PointMm c, std::array<float,
         offs = {-(hl + extra), 0, hr + extra, 0, 0};
         a = {0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
     }
+    const float sk = std::clamp(sunk, 0.0f, 1.0f);
     for (int i = 0; i < s.count; ++i) {
         const auto k = static_cast<std::size_t>(i);
-        const float od = static_cast<float>(offs[k]) / 1000.0f;
+        float od = static_cast<float>(offs[k]) / 1000.0f;
+        if (sk > 0.0f && a[k] == 0.0f && std::fabs(lv.off[k]) > std::fabs(od)) {
+            // r21: a sunk section's soft edge moves out to the bed's banks.
+            od += sk * (lv.off[k] - od);
+        }
         // 3.8 rule 3: on its own ground, at most 1:2 above the centre.
-        const float yd = od == 0.0f ? surface : drape_side_y(ground, cx, cz, normal, od, surface, lift, fill);
+        float yd = od == 0.0f ? surface : drape_side_y(ground, cx, cz, normal, od, surface, lift, fill);
+        if (sk > 0.0f && od != 0.0f) {
+            if (a[k] == 0.0f) {
+                // r21: the soft edge at the surface where it meets the bank
+                // (the level form's), under the ground.
+                const float ge = ground(cx + normal[0] * od, cz + normal[1] * od) - RIBBON_EDGE_UNDER_M;
+                yd += sk * (std::min(surface, ge) - yd);
+            } else {
+                yd += sk * std::max(0.0f, surface - yd);  // r21: level on the sunk surface
+            }
+        }
         const float o = lv.off[k] + w * (od - lv.off[k]);
         const float x = cx + normal[0] * o;
         const float z = cz + normal[1] * o;
@@ -4149,6 +4966,8 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
         std::vector<std::array<float, 2>> tang(ns);
         std::vector<std::array<float, 5>> centre(ns);  // r6.4: x, z, left x, left z, half width (m)
         std::vector<float> sinkv(ns, 0.0f);            // r10: each section's sink weight
+        std::vector<float> wetv(ns, 0.0f);             // r21: a sunk section's wet half width (m)
+        std::vector<float> scalev(ns, 1.0f);           // r21: the share of its bed carved
         // r10 (item 1): a section under other water keeps its centre and q
         // for the white sheet, which runs on under that surface.
         std::vector<char> under(ns, 0);
@@ -4237,6 +5056,9 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
             const WaterModel::SunkBed sb = m.sunk_bed(pi, h);
             if (sb.sigma > 0.0f && !narrow) {
                 sinkv[i] = sb.sigma;
+                scalev[i] = sb.scale;
+                // r21: a bed carved in part (sb.scale) is wet only that share of its depth up its walls.
+                wetv[i] = (static_cast<float>(sb.floor_mm) + sb.run * sb.scale * static_cast<float>(sb.surf_mm - sb.bed_mm)) / 1000.0f;
                 const float kr = m.relief.identity() ? 1.0f : m.relief.k;
                 const float up_mm = static_cast<float>(sb.surf_mm - sb.bed_mm) + SINK_FREEBOARD_M / kr * 1000.0f;
                 reach_min = (static_cast<float>(sb.floor_mm - hw) + sb.run * up_mm) / 1000.0f + 0.5f;
@@ -4247,14 +5069,15 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 // (hw + max(CANYON_FLOOR_MM, 1.5 s)), so the water fills the
                 // floor to its walls (1:1, drawn): the soft edge reaches the
                 // wall, not thinning down to the floor half way (T134).
-                const std::int64_t f = width_at(p, h) / 2 + std::max(CANYON_FLOOR_MM, 3 * m.grid.s_mm / 2);
+                // r19: the floor's own half width there (narrowing at the ends).
+                const std::int64_t f = m.canyon_half_mm(pi, h);
                 reach_min = std::max(reach_min, static_cast<float>(f - hw) / 1000.0f + 2.0f * ribbon_depth_m(2 * hw) + 0.5f);
             }
             std::optional<float> top;
             if (cover[i] <= 0.0f && shift[i] == 0.0f && lod == 0) {
                 top = m.ribbon_surface_m(pi, h);
             }
-            rs[i] = ribbon_across(c, left, hw, op, ground, lod, level, narrow, depth_factor, reach_min, top);
+            rs[i] = ribbon_across(c, left, hw, op, ground, lod, level, narrow, depth_factor, reach_min, top, m.bed_r21);
             // r6 (6.1, 6.2): the white share and, from q 0.2 to 0.5, the
             // draped form: on the ground, not level (none over other water).
             const float q = m.ribbon_white(pi, h);
@@ -4275,7 +5098,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                     // rather than standing over the surface (T129).
                     yc = std::min(yc, std::max(*top, gc + RIBBON_TOP_MIN_M));
                 }
-                rs[i] = ribbon_drape(rs[i], c, left, hw, op, ground, lod, narrow, q, wd, yc, s_at[i]);
+                rs[i] = ribbon_drape(rs[i], c, left, hw, op, ground, lod, narrow, q, wd, yc, s_at[i], m.bed_r21 ? sinkv[i] : 0.0f);
             }
 
             // r14 (headset feedback 10, item 2): the foam the strip shows
@@ -4343,6 +5166,10 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 sp.z = centre[i][1];
                 sp.left = {centre[i][2], centre[i][3]};
                 sp.half = centre[i][4];
+                if (m.bed_r21 && sinkv[i] > 0.0f && rs[i].q >= DRAPE_FROM_Q) {
+                    // r21: a white stream's bank stones at its bed's wet edge.
+                    sp.half += sinkv[i] * std::max(0.0f, wetv[i] - sp.half);
+                }
                 sp.q = rs[i].q;
                 sp.s = dist[i];
                 line.push_back(sp);
@@ -4455,6 +5282,15 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 const float wd = under[i] != 0 ? 0.0f : rs[i].drape;
                 w.hl = hwm * (1.0f + wd * (drape_width_factor(s_at[i], -1) - 1.0f));
                 w.hr = hwm * (1.0f + wd * (drape_width_factor(s_at[i], 1) - 1.0f));
+                if (m.bed_r21 && under[i] == 0 && sinkv[i] > 0.0f) {
+                    // r21: in its carved bed the white water fills it to its
+                    // banks, level on the sunk surface.
+                    w.sunk = sinkv[i] * scalev[i];  // a bed carved in part holds the sheet that much lower
+                    w.surf = rs[i].surface;
+                    w.hl += sinkv[i] * std::max(0.0f, wetv[i] - w.hl);
+                    w.hr += sinkv[i] * std::max(0.0f, wetv[i] - w.hr);
+                }
+                w.clip = m.bed_r21;
                 w.extra = (static_cast<float>(RIBBON_EDGE_MM) + static_cast<float>(WHITE_EDGE_MM) * std::clamp(qs[i], 0.0f, 1.0f)) / 1000.0f;
                 w.q = qs[i];
                 w.w = ws[i];
@@ -4781,6 +5617,13 @@ float white_decay(std::span<float> q, std::span<const float> dist, float carry) 
 }
 
 float drape_weight(float q) noexcept { return smoothstep01(DRAPE_FROM_Q, DRAPE_FULL_Q, q); }
+
+float wide_bed_weight(std::int64_t w_mm, float fall) noexcept {
+    const float ww = std::clamp(static_cast<float>(w_mm - WIDE_BED_FROM_MM) / static_cast<float>(WIDE_BED_MM - WIDE_BED_FROM_MM), 0.0f, 1.0f);
+    return ww * (1.0f - smoothstep01(BED_FALL_FROM, BED_FALL_TO, fall));
+}
+
+float drape_form(float q, float sigma) noexcept { return drape_weight(q) * (1.0f - std::clamp(sigma, 0.0f, 1.0f)); }
 
 float foam_amount(float q, float f) noexcept {
     q = std::clamp(q, 0.0f, 1.0f);
@@ -5233,6 +6076,15 @@ void joint_stones(const WaterModel& m, const GroundField& field, std::vector<Wat
     }
 }
 
+std::size_t stone_cap_for(int map_n) noexcept {
+    if (map_n <= 0) {
+        return STONE_CAP;
+    }
+    const auto n = static_cast<std::uint64_t>(map_n);
+    const auto r = static_cast<std::uint64_t>(STONE_CAP_REF_MAP);
+    return static_cast<std::size_t>((static_cast<std::uint64_t>(STONE_CAP) * n * n + r * r / 2) / (r * r));
+}
+
 float stone_cap_scale(std::size_t wanted, std::size_t cap) noexcept {
     return wanted <= cap || wanted == 0 ? 1.0f : static_cast<float>(static_cast<double>(cap) / static_cast<double>(wanted));
 }
@@ -5383,6 +6235,8 @@ SheetSample sheet_sample(std::span<const WhiteSec> secs, std::uint32_t k, float 
     o.w = A.w + t * (B.w - A.w);
     o.s = A.s + t * (B.s - A.s);
     o.top = std::min(A.top, B.top);  // r15
+    o.clip = A.clip || B.clip;       // r21
+    o.sunk = A.sunk + t * (B.sunk - A.sunk);
     o.speed = A.speed + t * (B.speed - A.speed);
     o.sec = k;
     o.cx = cx;
@@ -5551,6 +6405,10 @@ void white_sheet_levels(const GroundField& field, std::span<WhiteSec> secs) {
         }
     }
     for (std::size_t k = 0; k < n; ++k) {
+        if (secs[k].sunk > 0.0f) {
+            // r21: a section in its carved bed lies on its sunk surface.
+            lv[k] += std::clamp(secs[k].sunk, 0.0f, 1.0f) * (secs[k].surf - lv[k]);
+        }
         secs[k].lv = lv[k];
         secs[k].hgl = std::max(0.0f, lv[k] - gl[k]);
         secs[k].hgr = std::max(0.0f, lv[k] - gr[k]);
@@ -5575,7 +6433,9 @@ SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float 
     t = std::max(t, floor_t);
     // Down to the ground past the width, further where the level hangs over the bank.
     const float hang = std::clamp(sm.hang, 0.0f, SHEET_HANG_MAX_M + 0.15f);
-    const float a0 = sm.h - SHEET_FALL_IN_M;
+    // r21: in a carved bed the half width is the wet half, where the level
+    // meets the bank: the fall to the ground starts there, not inside it.
+    const float a0 = sm.h - (1.0f - std::clamp(sm.sunk, 0.0f, 1.0f)) * SHEET_FALL_IN_M;
     const float base = SHEET_FALL_IN_M + SHEET_MEET * sm.e;
     const float span = std::max(base, SHEET_FALL_SLOPE * hang);
     if (sm.a > a0) {
@@ -5586,6 +6446,12 @@ SheetVertex sheet_vertex(const GroundField& field, const SheetSample& sm, float 
         const float he = std::clamp(sm.lv - ground_drawn(field, sm.cx, sm.cz), 0.0f, SHEET_HANG_MAX_M + 0.15f);
         const float span_e = std::max(base, SHEET_FALL_SLOPE * he);
         t = std::min(t, std::max(-SHEET_DIVE_M, (SHEET_LIFT_M + he) * (1.0f - sm.past / span_e)));
+    }
+    if (sm.clip && (sm.a > sm.h + sm.e || sm.past > sm.e)) {
+        // r21: clipped at the soft edge: past it (or past a run's end by
+        // more than it) the sheet stands over no ground, so no ring cell
+        // beyond the strip is drawn as a square of water.
+        t = std::min(t, -SHEET_DIVE_M);
     }
     v.y = g + t;
     if (sm.top < 1.0e29f && g < sm.top - SHEET_UNDER_TOP_M) {
@@ -6039,10 +6905,16 @@ bool filter_keeps(FilterKind kind, const FilterPoint& p) noexcept {
         if (p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + 600) {
             return false;
         }
+        if (p.ribbon && p.ribbon_rise && *p.ribbon_rise > -0.5f && (*p.ribbon)[0] < (*p.ribbon)[1] + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM) {
+            return false;  // r18: on a low bank the strip's level surface reaches it
+        }
         return true;
     case FilterKind::cover:
         if (p.depth && *p.depth > 0.0f) {
             return false;
+        }
+        if (p.ribbon && p.ribbon_rise && *p.ribbon_rise > 0.0f && (*p.ribbon)[0] < (*p.ribbon)[1] + RIBBON_REACH_MM) {
+            return false;  // r18
         }
         return !(p.ribbon && (*p.ribbon)[0] < (*p.ribbon)[1] + COVER_RIBBON_CLEAR_MM);
     case FilterKind::reed:
@@ -6084,10 +6956,19 @@ bool WaterFilter::keep(FilterKind kind, float X, float Z) const {
             if (model->canyon_floor_mm(static_cast<std::uint32_t>(r.piece), r.hit) != NO_LEVEL) {
                 // r15 (headset feedback 11, item 1): a held stream fills its
                 // canyon's floor to the walls; no grass stands in that water.
-                const Piece& rp = model->net.pieces[static_cast<std::size_t>(r.piece)];
-                wet = std::max(wet, width_at(rp, r.hit) / 2 + std::max(CANYON_FLOOR_MM, 3 * model->grid.s_mm / 2));
+                wet = std::max(wet, model->canyon_half_mm(static_cast<std::uint32_t>(r.piece), r.hit));  // r19: tapered at the ends
             }
             fp.ribbon = std::array<std::int64_t, 2>{r.hit.r, wet};
+            if (kind != FilterKind::reed && r.hit.r < wet + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM) {
+                if (std::optional<float> surf = model->ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+                    // A sunk stream's water lies at its bed's surface (r10).
+                    const WaterModel::SunkBed sb = model->sunk_bed(static_cast<std::uint32_t>(r.piece), r.hit);
+                    if (sb.sigma > 0.0f) {
+                        *surf = std::min(*surf, model->relief.map(static_cast<float>(sb.surf_mm) / 1000.0f));
+                    }
+                    fp.ribbon_rise = *surf - ground_drawn(*field, X, Z);
+                }
+            }
         }
     }
     return filter_keeps(kind, fp);
@@ -7035,6 +7916,137 @@ std::array<float, 2> wind_vector(std::uint32_t code) noexcept {
     return {dx / l, dz / l};
 }
 
+void valley_floors(WaterModel& m, const WaterBuild& b) {
+    const RiverNet& net = m.net;
+    const std::size_t np = net.pieces.size();
+    m.vf_first.assign(np + 1, 0);
+    m.vf_u.clear();
+    m.vf_mm.clear();
+    m.floor_sections = 0;
+    m.floor_capped = 0;
+    if (!b.field || b.grid.s_mm >= 16000) {
+        m.vf_first.clear();
+        return;
+    }
+    const double s = static_cast<double>(b.grid.s_mm);
+    const double lim = static_cast<double>(b.grid.v - 1);
+    auto h = [&](double X, double Z) {
+        const double u = std::clamp((X - static_cast<double>(b.grid.origin_mm)) / s, 0.0, lim - 1e-6);
+        const double w = std::clamp((Z - static_cast<double>(b.grid.origin_mm)) / s, 0.0, lim - 1e-6);
+        const int i = static_cast<int>(u);
+        const int j = static_cast<int>(w);
+        const double fu = u - i;
+        const double fw = w - j;
+        const auto f = [&](int a2, int b2) { return static_cast<double>(b.field(a2, b2)); };
+        if (fu >= fw) {
+            return f(i, j) + (f(i + 1, j) - f(i, j)) * fu + (f(i + 1, j + 1) - f(i + 1, j)) * fw;
+        }
+        return f(i, j) + (f(i + 1, j + 1) - f(i, j + 1)) * fu + (f(i, j + 1) - f(i, j)) * fw;
+    };
+    for (std::size_t pi = 0; pi < np; ++pi) {
+        m.vf_first[pi] = static_cast<std::uint32_t>(m.vf_u.size());
+        const Piece& p = net.pieces[pi];
+        if (p.kind != PieceKind::ribbon) {
+            continue;
+        }
+        const std::vector<std::pair<PointMm, PieceHit>> pts = rl_section_points(p, b.grid);
+        std::vector<std::int32_t> fl(pts.size(), NO_LEVEL);
+        bool any = false;
+        for (std::size_t i = 0; i < pts.size(); ++i) {
+            const PieceHit& hit = pts[i].second;
+            const std::int64_t o = valley_low_offset_mm(b.grid, b.field, pts[i].first, section_dir(net, p, hit));
+            if (o == 0) {
+                continue;
+            }
+            const std::array<float, 2> t = section_dir(net, p, hit);
+            const double X = static_cast<double>(pts[i].first.x);
+            const double Z = static_cast<double>(pts[i].first.z);
+            const double low = h(X + static_cast<double>(t[1]) * static_cast<double>(o), Z - static_cast<double>(t[0]) * static_cast<double>(o));
+            const double here = h(X, Z);
+            const double hw = static_cast<double>(width_at(p, hit)) / 2.0;
+            if (std::abs(static_cast<double>(o)) <= hw || here - low <= static_cast<double>(VALLEY_FLOOR_TOL_MM)) {
+                continue;  // the low lies inside the strip, or the strip is low enough
+            }
+            double F = low - static_cast<double>(RIBBON_CUT_BED_MM);
+            if (here - F > static_cast<double>(VALLEY_FLOOR_MAX_MM)) {
+                F = here - static_cast<double>(VALLEY_FLOOR_MAX_MM);
+                ++m.floor_capped;
+            }
+            fl[i] = static_cast<std::int32_t>(std::llround(F));
+            ++m.floor_sections;
+            any = true;
+        }
+        if (!any) {
+            continue;
+        }
+        for (std::size_t i = 0; i < pts.size(); ++i) {
+            const PieceHit& hit = pts[i].second;
+            m.vf_u.push_back(static_cast<float>(hit.j) + static_cast<float>(static_cast<double>(hit.a) / static_cast<double>(hit.b)));
+            m.vf_mm.push_back(fl[i]);
+        }
+    }
+    m.vf_first[np] = static_cast<std::uint32_t>(m.vf_u.size());
+}
+
+StreamLowStats stream_low_stats(const WaterModel& m, const GroundField& field) {
+    StreamLowStats st;
+    const RiverNet& net = m.net;
+    const int steps = static_cast<int>(VALLEY_SEEK_MM / VALLEY_STEP_MM);
+    const int edge = static_cast<int>(VALLEY_RISE_MM / VALLEY_STEP_MM);
+    std::vector<float> prof(static_cast<std::size_t>(2 * steps + 1));
+    for (std::size_t pi = 0; pi < net.pieces.size(); ++pi) {
+        const Piece& p = net.pieces[pi];
+        if (p.kind != PieceKind::ribbon) {
+            continue;
+        }
+        for (const auto& [q, h] : rl_section_points(p, m.grid)) {
+            const float X = static_cast<float>(q.x) / 1000.0f;
+            const float Z = static_cast<float>(q.z) / 1000.0f;
+            const WaterModel::Cover wc = m.water_cover(field, X, Z);
+            if (wc.level && wc.vis > 0.0f && *wc.level >= ground_drawn(field, X, Z)) {
+                continue;  // under a pool, a lake or a channel
+            }
+            const std::array<float, 2> t = section_dir(net, p, h);
+            for (int k = -steps; k <= steps; ++k) {
+                const float o = static_cast<float>(k * VALLEY_STEP_MM) / 1000.0f;
+                prof[static_cast<std::size_t>(k + steps)] = ground_drawn(field, X + t[1] * o, Z - t[0] * o);
+            }
+            int best = steps;
+            for (int k = 0; k <= 2 * steps; ++k) {
+                if (prof[static_cast<std::size_t>(k)] < prof[static_cast<std::size_t>(best)]) {
+                    best = k;
+                }
+            }
+            ++st.sections;
+            if (best < edge || best > 2 * steps - edge) {
+                continue;  // no valley here (a side slope)
+            }
+            float far = prof[static_cast<std::size_t>(best)];
+            for (int k = best; k >= 0 && k <= 2 * steps; k += best < steps ? -1 : 1) {
+                far = std::max(far, prof[static_cast<std::size_t>(k)]);
+            }
+            if (far - prof[static_cast<std::size_t>(best)] < STREAM_LOW_TOL_M) {
+                continue;  // no wall past the low: a slope crossed at a slant
+            }
+            const float over = prof[static_cast<std::size_t>(steps)] - prof[static_cast<std::size_t>(best)];
+            const float hw = static_cast<float>(width_at(p, h)) / 2000.0f;
+            const float off = std::fabs(static_cast<float>(best - steps) * static_cast<float>(VALLEY_STEP_MM) / 1000.0f);
+            if (over > STREAM_LOW_TOL_M && off > hw) {
+                ++st.off_low;  // the low line lies outside the strip, the strip's centre over it by more than the tolerance
+                st.off.push_back({X, Z, over, static_cast<float>(best - steps) * static_cast<float>(VALLEY_STEP_MM) / 1000.0f, static_cast<float>(pi)});
+                st.off_low_wide += hw >= 0.5f ? 1 : 0;
+            }
+            st.over_50 += over > 0.5f && off > hw ? 1 : 0;
+            if (over > st.worst_m && off > hw) {
+                st.worst_m = over;
+                st.worst_x = X;
+                st.worst_z = Z;
+            }
+        }
+    }
+    return st;
+}
+
 WaterHere water_here(const WaterModel& m, const GroundField& field, float X, float Z) {
     WaterHere h;
     if (m.grid.v == 0) {
@@ -7072,6 +8084,55 @@ WaterHere water_here(const WaterModel& m, const GroundField& field, float X, flo
         }
     }
     return h;
+}
+
+void ribbon_side_stats(const WaterMeshData& d, const GroundField& field, RibbonSideStats& out) {
+    for (std::size_t k = 0; k < d.section_first.size(); ++k) {
+        if (k >= d.section_count.size() || d.section_count[k] != 5) {
+            continue;
+        }
+        const std::size_t v0 = d.section_first[k];
+        if (3 * (v0 + 5) > d.positions.size() || v0 + 5 > d.custom0.size() / 4) {
+            continue;
+        }
+        for (const auto [edge, side] : {std::pair<std::size_t, std::size_t>{0, 1}, {4, 3}}) {
+            if (std::fabs(d.custom0[4 * (v0 + edge)]) < 2.0f) {
+                continue;
+            }
+            const float X = d.positions[3 * (v0 + side)];
+            const float Y = d.positions[3 * (v0 + side) + 1];
+            const float Z = d.positions[3 * (v0 + side) + 2];
+            const float over = Y - ground_drawn(field, X, Z);
+            ++out.sides;
+            out.over20 += over > 0.2f ? 1 : 0;
+            out.over40 += over > 0.4f ? 1 : 0;
+            const float EX = d.positions[3 * (v0 + edge)];
+            const float EZ = d.positions[3 * (v0 + edge) + 2];
+            const float dl = std::hypot(EX - X, EZ - Z);
+            if (dl > 1e-3f) {
+                const float beyond = Y - ground_drawn(field, EX + 0.5f * (EX - X) / dl, EZ + 0.5f * (EZ - Z) / dl);
+                out.stand20 += beyond > 0.2f ? 1 : 0;
+                out.stand40 += beyond > 0.4f ? 1 : 0;
+            }
+        }
+    }
+}
+
+RibbonSideStats sheet_stand_stats(const GroundField& field, std::span<const WhiteSec> secs) {
+    RibbonSideStats out;
+    for (const WhiteSec& S : secs) {
+        if (!(S.lv > -1.0e29f) || !(S.w > 0.5f) || S.top < 1.0e29f) {
+            continue;
+        }
+        for (const float sg : {-1.0f, 1.0f}) {
+            const float o = sg * ((sg < 0.0f ? S.hl : S.hr) + S.extra + 0.5f);
+            const float beyond = S.lv - ground_drawn(field, S.x + S.lx * o, S.z + S.lz * o);
+            ++out.sides;
+            out.stand20 += beyond > 0.2f ? 1 : 0;
+            out.stand40 += beyond > 0.4f ? 1 : 0;
+        }
+    }
+    return out;
 }
 
 }  // namespace unmapped::terrain

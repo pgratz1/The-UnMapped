@@ -63,15 +63,63 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
         }
     };
     const std::vector<std::int64_t> in_force = index.in_force(year);
-    // 1. old roads.
-    if (options.old_roads) {
-        for (const std::int64_t id : index.old_roads(year)) {
-            for (const std::int32_t c : index.row(id)->cells) {
-                plot(c, ROUTE_OLD_ROAD);
+    const std::int64_t W = width, H = height;
+    // The cell index in water / mask coordinates, -1 outside the image.
+    const auto local = [&](std::int32_t c) -> std::int64_t {
+        const std::int64_t x = c % n, y = c / n;
+        return x < W && y < H ? y * W + x : -1;
+    };
+    // A cased line: the case on the 8-neighbours of each listed cell that
+    // are not themselves listed (on a dry neighbour `edge`; on a water
+    // neighbour of a listed water cell `bridge_edge`, nothing beside a dry
+    // one), then the core on every listed cell.
+    std::vector<std::uint8_t> mask(static_cast<std::size_t>(cells), 0U);
+    const auto cased = [&](const std::vector<std::int32_t>& list, Rgb core, Rgb edge, Rgb bridge_edge) {
+        for (const std::int32_t i : list) {
+            mask[static_cast<std::size_t>(i)] = 1U;
+        }
+        for (const std::int32_t i : list) {
+            const std::int64_t x = i % W, y = i / W;
+            const bool wet = water[static_cast<std::size_t>(i)] != 0U;
+            for (int d = 0; d < 8; ++d) {
+                const std::int64_t nx = x + DX[d], ny = y + DY[d];
+                if (nx < 0 || ny < 0 || nx >= W || ny >= H) {
+                    continue;
+                }
+                const std::size_t j = static_cast<std::size_t>(ny * W + nx);
+                if (mask[j] != 0U) {
+                    continue;
+                }
+                if (water[j] == 0U) {
+                    plot(static_cast<std::int32_t>(ny * n + nx), edge);
+                } else if (wet) {
+                    plot(static_cast<std::int32_t>(ny * n + nx), bridge_edge);
+                }
             }
         }
+        for (const std::int32_t i : list) {
+            plot(static_cast<std::int32_t>((i / W) * n + i % W), core);
+            mask[static_cast<std::size_t>(i)] = 0U;
+        }
+    };
+    // 1. old roads: dashes of four cells and gaps of two on land, solid on
+    // water, each cased.
+    if (options.old_roads) {
+        std::vector<std::int32_t> list;
+        for (const std::int64_t id : index.old_roads(year)) {
+            const std::vector<std::int32_t>& rc = index.row(id)->cells;
+            for (std::size_t p = 0; p < rc.size(); ++p) {
+                const std::int64_t i = local(rc[p]);
+                if (i >= 0 && (p % 6U < 4U || water[static_cast<std::size_t>(i)] != 0U)) {
+                    list.push_back(static_cast<std::int32_t>(i));
+                }
+            }
+        }
+        cased(list, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE);
     }
-    // 2. sea routes: dashes of four cells, gaps of two.
+    // 2. sea routes: dashes of four cells, gaps of two, and at each end a
+    // solid line from the quay cell to its harbour glyph (SITE_GLYPH_OFFSET
+    // cells south).
     if (options.sea_routes) {
         for (const std::int64_t id : in_force) {
             const RoadRow& r = *index.row(id);
@@ -81,6 +129,16 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
             for (std::size_t p = 0; p < r.cells.size(); ++p) {
                 if (p % 6U < 4U) {
                     plot(r.cells[p], ROUTE_SEA);
+                }
+            }
+            if (!r.cells.empty()) {
+                for (const std::int32_t end : {r.cells.front(), r.cells.back()}) {
+                    for (std::int64_t k = 1; k < SITE_GLYPH_OFFSET; ++k) {
+                        const std::int64_t y = end / n + k;
+                        if (y < n) {
+                            plot(static_cast<std::int32_t>(y * n + end % n), ROUTE_SEA);
+                        }
+                    }
                 }
             }
         }
@@ -97,44 +155,25 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
             }
         }
     }
-    // 4, 5. the casing on dry cells next to a road cell, then the core.
+    // 4, 5. roads: the case (ROUTE_ROAD_EDGE on dry cells, ROUTE_BRIDGE_EDGE
+    // on the water beside a road cell on water), then the core.
     if (options.roads) {
-        std::vector<std::uint8_t> core(static_cast<std::size_t>(cells), 0U);
         std::vector<std::int32_t> list;
+        std::vector<std::uint8_t> seen(static_cast<std::size_t>(cells), 0U);
         for (const std::int64_t id : in_force) {
             const RoadRow& r = *index.row(id);
             if (r.kind != 1 && r.kind != 2) {
                 continue;
             }
             for (const std::int32_t c : r.cells) {
-                const std::int64_t x = c % n, y = c / n;
-                if (x >= std::int64_t{width} || y >= std::int64_t{height}) {
-                    continue;
-                }
-                const std::size_t i = static_cast<std::size_t>(y * std::int64_t{width} + x);
-                if (core[i] == 0U) {
-                    core[i] = 1U;
+                const std::int64_t i = local(c);
+                if (i >= 0 && seen[static_cast<std::size_t>(i)] == 0U) {
+                    seen[static_cast<std::size_t>(i)] = 1U;
                     list.push_back(static_cast<std::int32_t>(i));
                 }
             }
         }
-        const std::int64_t W = width, H = height;
-        for (const std::int32_t i : list) {
-            const std::int64_t x = i % W, y = i / W;
-            for (int d = 0; d < 8; ++d) {
-                const std::int64_t nx = x + DX[d], ny = y + DY[d];
-                if (nx < 0 || ny < 0 || nx >= W || ny >= H) {
-                    continue;
-                }
-                const std::size_t j = static_cast<std::size_t>(ny * W + nx);
-                if (core[j] == 0U && water[j] == 0U) {
-                    plot(static_cast<std::int32_t>(ny * n + nx), ROUTE_ROAD_EDGE);
-                }
-            }
-        }
-        for (const std::int32_t i : list) {
-            plot(static_cast<std::int32_t>((i / W) * n + i % W), ROUTE_ROAD_CORE);
-        }
+        cased(list, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE);
     }
 }
 

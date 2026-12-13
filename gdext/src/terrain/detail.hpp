@@ -29,6 +29,10 @@
 namespace unmapped::terrain {
 
 struct WaterModel;  // water.hpp (V3D-12)
+struct RockPlan;
+struct AlpineFrame;    // rock_relief.hpp (V3D-13)
+struct LitterTree;     // alpine.hpp (V3D-13 4.10.3)
+struct RockBandOut;
 
 // --- Constants (5 to 7) ---------------------------------------------------------------
 
@@ -48,6 +52,9 @@ inline constexpr std::int32_t SHORT_LAMBDA = 16;  // m
 //   is rough.
 // M = 1000 + M_GAIN mw / 1000 (r1: 1000 + m_rel + prox / 2, at most 2500).
 inline constexpr std::int32_t PROX_REACH = 384;  // chamfer units (3 per cell): 128 cells, 2,048 m
+// The *_DM values are relief decimetres, the stored height unit (4 cm true
+// above sea level since P1-07; terrain_data.hpp, relief_mm): the numbers are
+// those Paul reviewed and stay.
 inline constexpr std::int32_t REL_LO_DM = 80;
 inline constexpr std::int32_t REL_HI_DM = 1500;
 inline constexpr std::int32_t WIDE_R = 24;
@@ -256,12 +263,26 @@ struct DetailPlan {
     // V3D-07: real textures pick the rock overlay by rock_patch (8) and
     // multiply land and shore colours by macro_byte (7.3).
     bool rock_patches = false;
+    // V3D-13 r5 (4.7): ground kinds on the rock relief's vertices (needs rock).
+    bool ground_kinds = false;
     bool macro = false;
     // V3D-12: when set, the bands carve the channels (3.6) and paint the beds
     // and the wet band (4.1, 4.2); null: V3D-11's ground.
     const WaterModel* water = nullptr;
     // V3D-12 8.3: microseconds spent carving, summed over the band threads (optional).
     std::atomic<std::uint64_t>* carve_usec = nullptr;
+    // V3D-13 4.5: when set, the bands add the rock relief R to the V3D-12
+    // field, read control and colour from Hc and write the drawn heights
+    // (Relief::map(B) + R, the relief applied in the band); null: V3D-12's
+    // ground exactly (heights in world metres, the caller applies relief).
+    const RockPlan* rock = nullptr;
+    // V3D-13 4.10: when set, the fine control lowers the snow line's edge
+    // into hollows and breaks it into patches (alpine.hpp; the litter under
+    // the trees is apply_mountain_litter's, r15); alpine_kq is the relief
+    // (per mille) that turns the world-equivalent slope into the drawn one.
+    // Null: as before.
+    const AlpineFrame* alpine = nullptr;
+    std::int32_t alpine_kq = 1000;
 };
 
 // The plan of a world: factors, pads and keys; spans in `plan` point into
@@ -287,18 +308,46 @@ struct DetailPlan {
 
 // Rows y0 <= y < y1 of the outputs, each v * v long (control and colour
 // may be empty: not built). Writes only those rows.
+// With plan.rock, `rock_out` (optional) receives the band's R tiles.
 void build_detail_band(const DetailPlan& plan, int y0, int y1, std::span<float> heights,
-                       std::span<std::uint32_t> control, std::span<std::uint8_t> colour);
+                       std::span<std::uint32_t> control, std::span<std::uint8_t> colour, RockBandOut* rock_out = nullptr);
 
 // The whole field, control and colour, in `bands` bands in order (U66).
 struct DetailBuffers {
     std::vector<float> heights;
     std::vector<std::uint32_t> control;
     std::vector<std::uint8_t> colour;
+    RockTiles rock;  // V3D-13: R per vertex (empty without plan.rock)
 };
 [[nodiscard]] DetailBuffers build_detail_buffers(const DetailPlan& plan, int bands, bool with_maps);
-// The plain build of the field alone (the check's path).
+// The plain build of the field alone (the check's path); with plan.rock the
+// drawn field with its R tiles and relief.
 [[nodiscard]] GroundField build_ground_field(const DetailPlan& plan);
+
+// V3D-13 4.10.6 (r17; r15's litter of 4.10.3 folded in): the floor of the
+// mountain stands, written into the fine control and colour (v x v,
+// plan.v) once the trees are placed: the wide and near sums (litter_sums
+// with FLOOR_RADIUS_M and LIT_RADIUS_M), floor_cover_pm with plan.alpine's
+// gate and the drawn heights' slope and hollow at the vertex, the kind from
+// floor_richness and floor_mix, inserted by insert_floor; the colour is
+// scaled by floor_colour_scale(after) / floor_colour_scale(before), own
+// base the nearest coarse corner's. Nothing without plan.alpine.
+struct LitterStats {
+    std::uint64_t trees = 0;
+    std::uint64_t vertices = 0;       // vertices with any floor drawn
+    std::uint64_t mountain = 0;       // vertices with a mountain gate within a tree's wide reach
+    std::uint64_t full = 0;           // vertices with cover at least 500
+    std::array<std::uint64_t, 4> kinds{};  // of those, by floor_kind: thin moss, mossy gravel, moss and litter, litter
+    std::uint64_t leaves = 0;         // of kinds 2 and 3, litter of leaves (the rest needles)
+    int densest_x = -1;               // the vertex of the largest near sum with cover at least 500 and m at least 500 (diagnosis)
+    int densest_y = -1;
+    std::int32_t densest_sum = 0;
+    int highest_x = -1;               // the highest vertex (t at most ALP_SPARSE_T, m at least 500) between trees (S 0) with cover at least 900
+    int highest_y = -1;
+    std::int32_t highest_t = -1;
+};
+LitterStats apply_mountain_litter(const DetailPlan& plan, std::span<const LitterTree> trees, std::span<const float> heights,
+                                  std::span<std::uint32_t> control, std::span<std::uint8_t> colour);
 
 // 9's rock_f for a slope g_f (mm over 2 s m) at spacing s.
 [[nodiscard]] std::int64_t fine_rock(std::int64_t g_f, int s) noexcept;

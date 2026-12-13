@@ -84,11 +84,17 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.trails_max = r.get_int("trails_max");
     t.trail_margin = r.get_int("trail_margin");
     t.max_settled = r.get_int("max_settled");
-    t.lake_bridge_cells = r.get_int("lake_bridge_cells");
+    t.bridge_cells = r.get_int("bridge_cells");
     t.smooth_cells = r.get_int("smooth_cells");
     t.smooth_pull_cells = r.get_int("smooth_pull_cells");
     t.smooth_pull_permille = r.get_int("smooth_pull_permille");
     t.smooth_offset_permille = r.get_int("smooth_offset_permille");
+    t.smooth_trail_permille = r.get_int("smooth_trail_permille");
+    t.smooth_cost_permille = r.get_int("smooth_cost_permille");
+    t.near_cells = r.get_int("near_cells");
+    t.shared_wander_permille = r.get_int("shared_wander_permille");
+    t.shared_walk = r.get_int("shared_walk");
+    t.shared_ground = r.get_int("shared_ground");
     return t;
 }
 
@@ -180,6 +186,13 @@ std::int64_t step_grade(const CostGrid& grid, std::int32_t u, std::int32_t v) {
     return checked_mul(dh, 1000) / R;
 }
 
+std::int64_t path_add(std::int64_t a, std::int64_t b) {
+    if (b > 0 && a > std::numeric_limits<std::int64_t>::max() - b) {
+        fatal("routes: path cost overflow");
+    }
+    return checked_add(a, b);
+}
+
 std::int64_t step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, bool shared, bool steep,
                        const RoutesTuning& t) {
     const std::int32_t dx = v % grid.n - u % grid.n;
@@ -190,7 +203,10 @@ std::int64_t step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, boo
     const std::int64_t G2 = checked_mul(t.grade_ref_permille, t.grade_ref_permille);
     const std::int64_t base = checked_mul(L, checked_add(1000, checked_mul(checked_mul(g, g), 1000) / G2));
     const std::size_t vi = static_cast<std::size_t>(v);
-    const std::int64_t F = 1000 + (grid.beach[vi] != 0U ? t.shore_permille : 0) + grid.wander[vi];
+    // Look round three: on a shared cell only shared_wander_permille of the
+    // wander term counts.
+    const std::int64_t wander = shared ? checked_mul(grid.wander[vi], t.shared_wander_permille) / 1000 : grid.wander[vi];
+    const std::int64_t F = 1000 + (grid.beach[vi] != 0U ? t.shore_permille : 0) + wander;
     const std::int64_t river =
         grid.water[vi] == 1U ? (std::int64_t{grid.river[vi]} >= BRIDGE_CLASS ? t.bridge_cost : t.ford_cost) : 0;
     std::int64_t c = checked_add(checked_mul(base, F) / 1000, river);
@@ -219,6 +235,36 @@ std::int64_t sea_step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v,
 
 bool LandRule::special(std::int32_t v) const {
     return std::binary_search(works.begin(), works.end(), v) || std::binary_search(ends.begin(), ends.end(), v);
+}
+
+std::vector<std::int64_t> realm_regions(std::span<const db::RegionControlRow> control,
+                                        std::span<const db::RelationRow> relations, std::int64_t builder,
+                                        std::int64_t year) {
+    std::vector<std::int64_t> out;
+    if (builder < 1) {
+        return out;
+    }
+    std::vector<std::int64_t> civs{builder};
+    for (const db::RelationRow& r : relations) {
+        if (r.kind != "alliance" || r.since > year || (r.until && year >= *r.until)) {
+            continue;
+        }
+        if (r.a_id == builder) {
+            civs.push_back(r.b_id);
+        } else if (r.b_id == builder) {
+            civs.push_back(r.a_id);
+        }
+    }
+    std::stable_sort(civs.begin(), civs.end());
+    for (const db::RegionControlRow& c : control) {
+        if (c.from_year <= year && (!c.to_year || year < *c.to_year) &&
+            std::binary_search(civs.begin(), civs.end(), c.civ)) {
+            out.push_back(c.region);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
 }
 
 // --- The search (5) ---------------------------------------------------------------------
@@ -347,11 +393,11 @@ TraceResult search(const CostGrid& grid, std::int32_t from, std::int32_t to, con
             if (!allowed(e.second, v, code, w)) {
                 continue;
             }
-            offer(v, checked_add(e.first, w), e.second);
+            offer(v, path_add(e.first, w), e.second);
         }
         extra(e.second, [&](std::int32_t v, std::int64_t w) {
             if (s.settled[static_cast<std::size_t>(v)] == 0U) {
-                offer(v, checked_add(e.first, w), e.second);
+                offer(v, path_add(e.first, w), e.second);
             }
         });
     }
@@ -384,17 +430,16 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
     SearchScratch own;
     SearchScratch& s = scratch != nullptr ? *scratch : own;
     const std::int32_t n = grid.n;
-    const auto idx_of = [&](std::int32_t c) -> std::int32_t {
-        const std::size_t r = grid.region[static_cast<std::size_t>(c)];
-        return r < rule.idx.size() ? rule.idx[r] : -1;
-    };
+    const auto reg = [&](std::int32_t c) -> std::size_t { return grid.region[static_cast<std::size_t>(c)]; };
     const auto in_box = [&](std::int32_t c) {
         const std::int32_t x = c % n, y = c / n;
         return !rule.boxed || (x >= rule.x0 && x <= rule.x1 && y >= rule.y0 && y <= rule.y1);
     };
-    const bool open = rule.tier >= 3;
+    // Tiers 1 to 3 keep to P, the realm land (L-N7) and the cells of earlier
+    // roads (L-N9); tier 4 to any land.
+    const bool whole = rule.tier >= 4;
     const auto cell_ok = [&](std::int32_t c) {
-        return grid.land(c) && in_box(c) && (open || idx_of(c) >= 0);
+        return grid.land(c) && in_box(c) && (whole || rule.region_allowed(reg(c)) || rule.on_ground(c));
     };
     if (!cell_ok(from) || !cell_ok(to)) {
         return TraceResult{};
@@ -402,34 +447,35 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
     if (from == to) {
         return TraceResult{rule.tier, {from}, 0};
     }
-    // The weight of entering land cell v from u (a land cell, or the last
-    // lake cell of a bridge), without the corner rule; false when the
-    // region rule or tier 1's grade refuses it.
-    const auto enter = [&](std::int32_t u, std::int32_t v, std::int64_t& w) {
-        if (!open) {
-            const std::int32_t iu = idx_of(u), iv = idx_of(v);
-            if (iv != iu && iv != iu + 1) {
-                return false;
-            }
+    // The weight of entering land cell v from p (a land cell, or the last
+    // water cell of a bridge), without the corner rule; false when the
+    // region order (checked from the land cell o: p itself, or the cell a
+    // bridge leaves) or tier 1's grade refuses it.
+    const auto enter = [&](std::int32_t o, std::int32_t p, std::int32_t v, std::int64_t& w) {
+        if (rule.tier <= 2 && !rule.in_order(reg(o), reg(v))) {
+            return false;
         }
         // Lead ruling L-N1: tier 1 enters a land cell whose step has a grade
         // of at most grade_max_permille, or a works or end cell; it does not
-        // read walk_area. Tiers 2 and 3 keep 6.2's soundness (walk_area > 0
+        // read walk_area. Tiers 2 to 4 keep 6.2's soundness (walk_area > 0
         // and the grade) for the steep factor.
         if (rule.tier == 1) {
-            if (!rule.special(v) && step_grade(grid, u, v) > t.grade_max_permille) {
+            if (!rule.special(v) && step_grade(grid, p, v) > t.grade_max_permille) {
                 return false;
             }
-            w = step_cost(grid, u, v, shared.at(v), false, t);
+            w = step_cost(grid, p, v, shared.at(v), false, t);
             return true;
         }
-        const bool sound = rule.special(v) || (grid.walk[static_cast<std::size_t>(v)] > 0U &&
-                                               step_grade(grid, u, v) <= t.grade_max_permille);
-        w = step_cost(grid, u, v, shared.at(v), !sound, t);
-        // Tier 4 (impl notes, "Untraced roads"): a cell outside the recorded
-        // regions costs steep_factor times as much, so the road keeps to
-        // history's regions where it can.
-        if (rule.tier == 4 && idx_of(v) < 0) {
+        // Look round three: with shared_walk, a cell of an earlier road is
+        // walkable ground (a tier-1 road may cross cells of walk_area 0).
+        const bool on_shared = shared.at(v);
+        const bool walkable = grid.walk[static_cast<std::size_t>(v)] > 0U || (t.shared_walk != 0 && on_shared);
+        const bool sound = rule.special(v) || (walkable && step_grade(grid, p, v) <= t.grade_max_permille);
+        w = step_cost(grid, p, v, on_shared, !sound, t);
+        // Tier 4 (impl notes, "Untraced roads"): a cell outside P and the
+        // realm land costs steep_factor times as much, so the road keeps to
+        // the ground of tiers 1 to 3 where it can.
+        if (whole && !rule.region_allowed(reg(v))) {
             w = checked_mul(w, t.steep_factor);
         }
         return true;
@@ -446,59 +492,62 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
                 return false;
             }
         }
-        return enter(u, v, w);
+        return enter(u, u, v, w);
     };
-    // L-N5 lake bridges: from land cell u, in each step direction, a run of
-    // 1 to lake_bridge lake cells (water 2) followed by a land cell v. Each
-    // lake cell must keep the box and, at tiers 1 and 2, the region order
-    // as a land cell would; it weighs L * 1000 + bridge_cost (L 5 straight,
-    // 7 diagonal), times shared_permille / 1000 on a shared cell, times
-    // steep_factor at tier 4 outside P. The landing on v weighs as an
-    // ordinary step from the last lake cell. No corner rule on the run.
-    const auto lake_bridges = [&](std::int32_t u, const auto& offer_move) {
-        if (rule.lake_bridge <= 0) {
+    // L-N5, L-N8 bridges: from land cell u, in each step direction, a run of
+    // 1 to `bridge` water cells (lake or sea, water 2 or 3) followed by a
+    // land cell v of another land body than u's (when rule.body is given).
+    // A water cell keeps the box (tier 3) and no region rule; it weighs
+    // L * 1000 + bridge_cost (L 5 straight, 7 diagonal), times
+    // shared_permille / 1000 on a shared cell, times steep_factor at tier 4
+    // when its region is outside P and the realm land. The landing on v
+    // weighs as an ordinary step from the last water cell, with the region
+    // order checked from u. No corner rule on the run. A scan reads at most
+    // bridge + 1 cells per direction and stops at once on a land cell, so
+    // only shore cells scan.
+    const auto bridges = [&](std::int32_t u, const auto& offer_move) {
+        if (rule.bridge <= 0) {
             return;
         }
+        const std::uint32_t body_u = rule.body != nullptr ? (*rule.body)[static_cast<std::size_t>(u)] : 0U;
         const std::int32_t ux = u % n, uy = u / n;
         for (int code = 0; code < 8; ++code) {
             const std::int64_t L = is_diagonal(code) ? 7 : 5;
             std::int64_t sum = 0;
             std::int32_t prev = u;
-            for (std::int64_t j = 1; j <= rule.lake_bridge + 1; ++j) {
+            for (std::int64_t j = 1; j <= rule.bridge + 1; ++j) {
                 const std::int64_t cx = ux + j * DX[code], cy = uy + j * DY[code];
                 if (cx < 0 || cy < 0 || cx >= n || cy >= n) {
                     break;
                 }
                 const std::int32_t c = static_cast<std::int32_t>(cy * n + cx);
-                const std::int32_t ic = idx_of(c);
-                if (!open && ic != idx_of(prev) && ic != idx_of(prev) + 1) {
-                    break;
-                }
-                if (grid.water[static_cast<std::size_t>(c)] == 2U) {
-                    if (j > rule.lake_bridge || !in_box(c) || (!open && ic < 0)) {
+                if (grid.water[static_cast<std::size_t>(c)] >= 2U) {
+                    if (j > rule.bridge || !in_box(c)) {
                         break;
                     }
                     std::int64_t w = checked_add(checked_mul(L, 1000), t.bridge_cost);
                     if (shared.at(c)) {
                         w = checked_mul(w, t.shared_permille) / 1000;
                     }
-                    if (rule.tier == 4 && ic < 0) {
+                    if (whole && !rule.region_allowed(reg(c))) {
                         w = checked_mul(w, t.steep_factor);
                     }
-                    sum = checked_add(sum, w);
+                    sum = path_add(sum, w);
                     prev = c;
                     continue;
                 }
                 std::int64_t w = 0;
-                if (j >= 2 && cell_ok(c) && enter(prev, c, w)) {
-                    offer_move(c, checked_add(sum, w));
+                const bool other_body =
+                    rule.body == nullptr || (*rule.body)[static_cast<std::size_t>(c)] != body_u;
+                if (j >= 2 && other_body && cell_ok(c) && enter(u, prev, c, w)) {
+                    offer_move(c, path_add(sum, w));
                 }
                 break;
             }
         }
     };
-    TraceResult r = search(grid, from, to, t, rule.tier, s, allowed, lake_bridges);
-    if (rule.lake_bridge > 0 && r.tier != 0) {
+    TraceResult r = search(grid, from, to, t, rule.tier, s, allowed, bridges);
+    if (rule.bridge > 0 && r.tier != 0) {
         // Two bridges of one chain could share a lake cell; such a chain
         // fails this tier (W2 refuses a repeated cell).
         std::vector<std::int32_t> sorted = r.cells;

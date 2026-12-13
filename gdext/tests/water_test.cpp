@@ -527,6 +527,39 @@ TEST_CASE("U160 (spec U153): what stays out of the water") {
     CHECK(wf.keep(FilterKind::tree, X, Z - 40.0f));
 }
 
+TEST_CASE("U261 V3D-12 r18: trees and cover stay off a ribbon's level surface on a low bank") {
+    FilterPoint rb;
+    const std::int64_t hw = 3600;
+    // 1.2 m past the half width (r9's 600 mm passed it): the strip's surface
+    // 0.24 m over the trunk's ground (the 2048 headset run's tree).
+    rb.ribbon = std::array<std::int64_t, 2>{hw + 1200, hw};
+    rb.ribbon_rise = 0.24f;
+    CHECK_FALSE(filter_keeps(FilterKind::tree, rb));
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
+    CHECK(filter_keeps(FilterKind::reed, rb));  // reeds stand in shallow water
+    // Within 0.5 m above the surface a tree still goes (the depth rule of
+    // inland water); cover only when the surface is over its ground.
+    rb.ribbon_rise = -0.45f;
+    CHECK_FALSE(filter_keeps(FilterKind::tree, rb));
+    CHECK(filter_keeps(FilterKind::cover, rb));
+    rb.ribbon_rise = -0.5f;
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    // A bank that rises above the strip keeps its trees, and past the reach
+    // the level surface has ended (r6 A).
+    rb.ribbon_rise = 0.3f;
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM + RIBBON_REACH_CLEAR_MM, hw};
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM, hw};
+    CHECK(filter_keeps(FilterKind::cover, rb));
+    rb.ribbon = std::array<std::int64_t, 2>{hw + RIBBON_REACH_MM - 1, hw};
+    CHECK_FALSE(filter_keeps(FilterKind::cover, rb));
+    // No level on the piece: the rules of r9 alone.
+    rb.ribbon_rise.reset();
+    rb.ribbon = std::array<std::int64_t, 2>{hw + 1200, hw};
+    CHECK(filter_keeps(FilterKind::tree, rb));
+    CHECK(filter_keeps(FilterKind::cover, rb));
+}
+
 TEST_CASE("U161 (spec U154): camera floors and wading") {
     CHECK(fly_floor_ground(10.0f, std::nullopt, 2.0f) == 10.0f);
     CHECK(fly_floor_ground(10.0f, 12.0f, 2.0f) == doctest::Approx(10.3f));
@@ -1694,6 +1727,17 @@ TEST_CASE("U191 V3D-12 r6.4: stones along a line: repeatable, inside their offse
     CHECK(stone_cap_scale(2 * STONE_CAP, STONE_CAP) == doctest::Approx(0.5f));
 }
 
+TEST_CASE("U260 V3D-12 r18: the stone cap is per area, STONE_CAP at 1024") {
+    CHECK(stone_cap_for(1024) == STONE_CAP);
+    CHECK(stone_cap_for(2048) == 4 * STONE_CAP);
+    CHECK(stone_cap_for(512) == STONE_CAP / 4);
+    CHECK(stone_cap_for(0) == STONE_CAP);
+    // The 2048 headset run wanted 138871: none dropped now; at 1024 the
+    // 53694 wanted were never capped.
+    CHECK(stone_cap_scale(138871, stone_cap_for(2048)) == 1.0f);
+    CHECK(stone_cap_scale(53694, stone_cap_for(1024)) == 1.0f);
+}
+
 TEST_CASE("U192 V3D-12 r6.2: a draped section lies on its ground, at most 1:2 above the centre") {
     const PointMm c{0, 0};
     const std::array<float, 2> left = {0.0f, 1.0f};
@@ -1967,4 +2011,395 @@ TEST_CASE("U196 V3D-12 r10: a slow stream sinks 0.3 to 0.6 m into its bed by wid
         CHECK(sink_depth_m(w) >= last);
         last = sink_depth_m(w);
     }
+}
+
+// --- r19 (V3D-13 water round): pools on the drawn ground, canyon ends ------------------
+
+namespace {
+
+// An 8 x 8 grid: a pool of four members (3..4, 3..4) at `level` over
+// ground `floor`, its ring (the 8-neighbours) on ground 1000 mm, the rest
+// on 1000 mm; `drawn` may be changed per vertex (a carved trench).
+struct PoolGrid {
+    static constexpr int V = 8;
+    std::vector<std::int64_t> ground = std::vector<std::int64_t>(static_cast<std::size_t>(V * V), 1000);
+    std::vector<PoolPoint> pool;
+    PoolGrid(std::int32_t level, std::int64_t floor) {
+        for (int y = 2; y <= 5; ++y) {
+            for (int x = 2; x <= 5; ++x) {
+                const bool member = x >= 3 && x <= 4 && y >= 3 && y <= 4;
+                if (member) {
+                    ground[static_cast<std::size_t>(y * V + x)] = floor;
+                }
+                pool.push_back({static_cast<std::uint32_t>(y * V + x), level, false});
+            }
+        }
+    }
+    std::int64_t& at(int x, int y) { return ground[static_cast<std::size_t>(y * V + x)]; }
+    PoolGround ground_fn() const {
+        PoolGround g;
+        g.drawn = [this](int x, int y) { return ground[static_cast<std::size_t>(y * V + x)]; };
+        return g;
+    }
+    std::int32_t level_of(int x, int y) const {
+        for (const PoolPoint& p : pool) {
+            if (p.vertex == static_cast<std::uint32_t>(y * V + x)) {
+                return p.level;
+            }
+        }
+        return NO_LEVEL;
+    }
+};
+
+}  // namespace
+
+TEST_CASE("U290 V3D-12 r19: a pool stands no higher than its rim on the drawn ground") {
+    // A pool in its bowl: unchanged.
+    {
+        PoolGrid pg(800, 0);
+        const std::vector<PoolPoint> before = pg.pool;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(rv.dried == 0);
+        CHECK(rv.shore == 0);
+        REQUIRE(pg.pool.size() == before.size());
+        CHECK(pg.level_of(3, 3) == 800);
+    }
+    // r18's slab: a trench carved through the ring at (5, 3) to (6, 3) after
+    // the flood. The pool drains to the trench's ground beyond its ring.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 1);
+        CHECK(rv.drop_mm == 600);
+        CHECK(pg.level_of(3, 3) == 200);
+        CHECK(pg.level_of(5, 3) == 200);
+        // Every vertex of the pool at its edge now stands at most on its ground.
+        for (const PoolPoint& p : pg.pool) {
+            const int x = static_cast<int>(p.vertex % PoolGrid::V);
+            const int y = static_cast<int>(p.vertex / PoolGrid::V);
+            const bool edge = x == 2 || x == 5 || y == 2 || y == 5;
+            if (edge && !(x == 5 && y == 3)) {
+                CHECK(pg.at(x, y) >= p.level);
+            }
+        }
+    }
+    // Too little water left: the pool is removed.
+    {
+        PoolGrid pg(800, 100);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.dried == 1);
+        CHECK(pg.pool.empty());
+    }
+    // An outlet (the water leaves there on the flooded ground) does not lower it.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 600;
+        pg.at(6, 3) = 200;
+        for (PoolPoint& p : pg.pool) {
+            p.outlet = p.vertex == static_cast<std::uint32_t>(3 * PoolGrid::V + 5);
+        }
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(pg.level_of(3, 3) == 800);
+    }
+    // A carved ring vertex with high ground beyond: the shore moves out one
+    // vertex, the level stays.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, pg.ground_fn());
+        CHECK(rv.rimmed == 0);
+        CHECK(rv.shore == 3);  // (6, 2), (6, 3), (6, 4): ground at or over the level
+        CHECK(pg.level_of(6, 3) == 800);
+        CHECK(std::is_sorted(pg.pool.begin(), pg.pool.end(), [](const PoolPoint& a, const PoolPoint& b) { return a.vertex < b.vertex; }));
+    }
+    // Other water beyond the ring (a stream at 500 mm) is the rim: the pool
+    // meets it at its level, with no step.
+    {
+        PoolGrid pg(800, 0);
+        pg.at(5, 3) = 300;
+        pg.at(6, 3) = 200;
+        PoolGround g = pg.ground_fn();
+        g.other = [](int x, int y) -> std::optional<std::int64_t> {
+            return x == 6 && y == 3 ? std::optional<std::int64_t>(500) : std::nullopt;
+        };
+        (void)pools_on_ground(pg.pool, PoolGrid::V, g);
+        CHECK(pg.level_of(3, 3) == 500);
+    }
+}
+
+TEST_CASE("U293 V3D-12 r19: toward its own outflow, cut through the ring, a pool keeps its level and fades out") {
+    PoolGrid pg(800, 0);
+    pg.at(5, 3) = 300;
+    pg.at(6, 3) = 200;
+    PoolGround g = pg.ground_fn();
+    g.stream = [](int x, int y) -> std::optional<std::int64_t> { return x >= 6 && y == 3 ? std::optional<std::int64_t>(450) : std::nullopt; };
+    const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, g);
+    CHECK(rv.rimmed == 0);
+    CHECK(rv.outlets == 1);
+    CHECK(pg.level_of(3, 3) == 800);
+    for (const PoolPoint& p : pg.pool) {
+        CHECK(p.outlet == (p.vertex == static_cast<std::uint32_t>(3 * PoolGrid::V + 5)));
+    }
+    // A stream at or over the level beside the ring (one that runs in) is the rim: no change.
+    PoolGrid in(800, 0);
+    in.at(5, 3) = 300;
+    in.at(6, 3) = 200;
+    PoolGround gi = in.ground_fn();
+    gi.stream = [](int x, int y) -> std::optional<std::int64_t> { return x >= 6 && y == 3 ? std::optional<std::int64_t>(900) : std::nullopt; };
+    const PoolRelevel ri = pools_on_ground(in.pool, PoolGrid::V, gi);
+    CHECK(ri.rimmed == 0);
+    CHECK(ri.outlets == 0);
+}
+
+TEST_CASE("U291 V3D-12 r19: a stream held lower through a pool in a carved bed drains it") {
+    PoolGrid pg(800, 0);
+    PoolGround g = pg.ground_fn();
+    g.drain = [](int x, int y) -> std::optional<std::int64_t> { return x == 4 && y == 4 ? std::optional<std::int64_t>(400) : std::nullopt; };
+    const PoolRelevel rv = pools_on_ground(pg.pool, PoolGrid::V, g);
+    CHECK(rv.rimmed == 1);
+    CHECK(pg.level_of(3, 3) == 400);
+    // Within POOL_DRAIN_TOL_MM it is the pool's own level (rounding): kept.
+    PoolGrid near(800, 0);
+    PoolGround gn = near.ground_fn();
+    gn.drain = [](int, int) -> std::optional<std::int64_t> { return 800 - POOL_DRAIN_TOL_MM + 1; };
+    CHECK(pools_on_ground(near.pool, PoolGrid::V, gn).rimmed == 0);
+}
+
+TEST_CASE("U292 V3D-12 r19: a canyon's floor narrows to its stream at the ends of the run") {
+    WaterModel m;
+    m.grid.s_mm = 4000;
+    Piece p;
+    p.kind = PieceKind::ribbon;
+    p.w_in = 2000;
+    p.w_out = 2000;
+    for (int j = 0; j < 5; ++j) {
+        p.p[static_cast<std::size_t>(j)] = {8000 * j, 0};
+    }
+    m.net.pieces.push_back(p);
+    m.rl_first = {0, 3};
+    m.rl_u = {0.0f, 2.0f, 4.0f};
+    m.rl_canyon_mm = {100, 100, 100};
+    m.piece_canyon = {1};
+    m.rl_canyon_end_m = {0.0f, CANYON_TAPER_M / 2.0f, 2.0f * CANYON_TAPER_M};
+    auto hit = [](int j) {
+        PieceHit h;
+        h.j = std::min(j, 3);
+        h.b = 1;
+        h.a = j >= 4 ? 1 : 0;
+        return h;
+    };
+    const std::int64_t hw = 1000;
+    CHECK(m.canyon_half_mm(0, hit(0)) == hw + CANYON_FLOOR_MM);                 // the end: a funnel
+    CHECK(m.canyon_half_mm(0, hit(4)) == hw + 3 * m.grid.s_mm / 2);             // inside: r14's floor
+    const std::int64_t mid = m.canyon_half_mm(0, hit(2));
+    CHECK(mid > hw + CANYON_FLOOR_MM);
+    CHECK(mid < hw + 3 * m.grid.s_mm / 2);
+    // Without the distances (r18): the full floor everywhere.
+    m.rl_canyon_end_m.clear();
+    CHECK(m.canyon_half_mm(0, hit(0)) == hw + 3 * m.grid.s_mm / 2);
+}
+
+TEST_CASE("U294 V3D-12 r20: the valley's low across the flow, and none on a side slope or a plain") {
+    const Fine v = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 10000 + 3 * std::llabs(x - 4000) / 2; });
+    const std::array<float, 2> east = {0.0f, 1.0f};  // flow +Z; the left normal is +X
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{0, 0}, east) == 4000);
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{8000, 0}, east) == -4000);
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{4000, 0}, east) == 0);  // on the low already
+    // The low past the search: a side slope here.
+    CHECK(valley_low_offset_mm(v.grid, v.field, PointMm{-8000, 0}, east) == 0);
+    const Fine slope = fine(16, 4000, [](std::int64_t x, std::int64_t z) { return 10000 + x / 2 - z / 10; });
+    CHECK(valley_low_offset_mm(slope.grid, slope.field, PointMm{0, 0}, east) == 0);
+    const Fine plain = fine(16, 4000, [](std::int64_t, std::int64_t) { return 10000; });
+    CHECK(valley_low_offset_mm(plain.grid, plain.field, PointMm{0, 0}, east) == 0);
+    // A dip shallower than VALLEY_GAIN_MM is not worth a move.
+    const Fine dip = fine(16, 4000, [](std::int64_t x, std::int64_t) { return 10000 + 2 * VALLEY_GAIN_MM / 3 * std::min<std::int64_t>(std::llabs(x - 4000), 4000) / 4000; });
+    CHECK(valley_low_offset_mm(dip.grid, dip.field, PointMm{0, 0}, east) == 0);
+}
+
+TEST_CASE("U295 V3D-12 r20: a stream's pieces follow the drawn valley's low line and still join") {
+    // A small stream along row 8 (centres at Z = 0) east into the sea at
+    // x >= 12, in a valley whose low runs along Z = 4 m, 4 m off the centres.
+    const Grid g = straight(2, 11, static_cast<std::uint32_t>(T), 1);
+    const WaterInputs in = g.inputs();
+    const Fine f = fine(16, 4000, [](std::int64_t x, std::int64_t z) { return 20000 - x / 50 + 3 * std::llabs(z - 4000) / 2; });
+    WaterBuild b;
+    b.in = &in;
+    b.grid = f.grid;
+    b.field = f.field;
+    WaterBuild old = b;
+    old.valley_r20 = false;
+    const WaterModel m = build_water_model(b);
+    const WaterModel m0 = build_water_model(old);
+    REQUIRE(m.net.pieces.size() == m0.net.pieces.size());
+    CHECK(m0.valley_moved == 0);
+    CHECK(m.valley_moved == 9);  // cells 2 to 10; cell 11 runs into the sea
+    for (int x = 2; x <= 11; ++x) {
+        const Piece& p = piece_of(m.net, g.at(x, 8));
+        const Piece& p0 = piece_of(m0.net, g.at(x, 8));
+        REQUIRE(p.kind == PieceKind::ribbon);
+        CHECK(p0.p[2].z == 0);
+        CHECK(p.p[2].x == p0.p[2].x);
+        CHECK(p.p[2].z == (x <= 9 ? 4000 : (x == 10 ? 3500 : 500)));  // P2 = (I + 2 C + O) / 4
+        if (x < 11) {
+            CHECK(p.p[4] == piece_of(m.net, g.at(x + 1, 8)).p[0]);  // the pieces still join
+        }
+    }
+    // T176's measure: off the low line before, on it after.
+    const StreamLowStats a = stream_low_stats(m0, f.drawn);
+    const StreamLowStats c = stream_low_stats(m, f.drawn);
+    CHECK(a.sections > 0);
+    CHECK(a.off_low > a.sections / 2);
+    CHECK(c.off_low < a.off_low / 4);
+    // The levels still never rise downstream.
+    for (std::size_t pi = 0; pi + 1 < m.rl_first.size(); ++pi) {
+        for (std::uint32_t i = m.rl_first[pi] + 1; i < m.rl_first[pi + 1]; ++i) {
+            CHECK(m.rl_level[i] <= m.rl_level[i - 1]);
+        }
+    }
+}
+
+TEST_CASE("U296 V3D-12 r20: the deepest pool is reported as drawn") {
+    PitStream pit(2000, 10000);
+    REQUIRE(pit.m.deepest_pool);
+    CHECK(pit.m.deepest_flood_mm > POOL_MIN_DEPTH_MM);
+    CHECK(pit.m.deepest_pool_mm <= pit.m.deepest_flood_mm);
+    const int xf = static_cast<int>((pit.m.deepest_pool->x - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    const int yf = static_cast<int>((pit.m.deepest_pool->z - pit.m.grid.origin_mm) / pit.m.grid.s_mm);
+    CHECK(pit.m.pool_at_vertex(xf, yf));
+    const std::int64_t drawn = pit.m.carve_mm(pit.m.vertex_mm(xf, yf), pit.f.field(xf, yf));
+    CHECK(pit.m.level_at_vertex(xf, yf) - drawn == pit.m.deepest_pool_mm);
+}
+
+// --- r21 (r18 B decided by Paul, 2026-12-12: carve a bed) ------------------------------
+
+TEST_CASE("U302 V3D-12 r21: the wide bed's weight by width and fall; the draped share of a sunk section") {
+    CHECK(wide_bed_weight(1000, 0.0f) == 0.0f);
+    CHECK(wide_bed_weight(WIDE_BED_FROM_MM, 0.0f) == 0.0f);
+    CHECK(wide_bed_weight(1750, 0.0f) == doctest::Approx(0.5f));
+    CHECK(wide_bed_weight(WIDE_BED_MM, 0.0f) == 1.0f);
+    CHECK(wide_bed_weight(8000, BED_FALL_FROM) == 1.0f);
+    CHECK(wide_bed_weight(8000, BED_FALL_TO) == 0.0f);
+    CHECK(wide_bed_weight(8000, 2.0f) == 0.0f);
+    float prev = 2.0f;
+    for (float g = 0.0f; g <= 1.0f; g += 0.01f) {
+        const float w = wide_bed_weight(4000, g);
+        CHECK(w <= prev);  // shallower with the fall, never deeper
+        prev = w;
+    }
+    CHECK(drape_form(1.0f, 0.0f) == 1.0f);
+    CHECK(drape_form(1.0f, 1.0f) == 0.0f);
+    CHECK(drape_form(1.0f, 0.25f) == doctest::Approx(0.75f));
+    CHECK(drape_form(0.1f, 0.0f) == 0.0f);
+}
+
+TEST_CASE("U303 V3D-12 r21: a wide white stream on flat banks lies in a carved bed under them; a cascade keeps its drape") {
+    // A stream 4 m wide along row 8 east into the sea, on ground flat across
+    // the flow: falling 1 in 7 (white water, q >= 0.5, under BED_FALL_FROM)
+    // and 1 in 1 (a cascade, past BED_FALL_TO).
+    Grid g = straight(2, 11, static_cast<std::uint32_t>(128 * T), 1);
+    g.riv(11, 2, 0, 1, static_cast<std::uint32_t>(T));  // a class 1 cell elsewhere gives T
+    const WaterInputs in = g.inputs();
+    for (const int run : {7, 1}) {
+        const Fine f = fine(16, 4000, [run](std::int64_t x, std::int64_t) { return 200000 - x / run; });
+        WaterBuild b;
+        b.in = &in;
+        b.grid = f.grid;
+        b.field = f.field;
+        WaterBuild old = b;
+        old.bed_r21 = false;
+        const WaterModel m = build_water_model(b);
+        const WaterModel m0 = build_water_model(old);
+        REQUIRE(m.rl_white.size() == m0.rl_white.size());
+        std::int64_t white = 0, sunk = 0, sunk0 = 0, under = 0, over0 = 0;
+        for (std::size_t pi = 0; pi + 1 < m.rl_first.size(); ++pi) {
+            const Piece& p = m.net.pieces[pi];
+            if (p.kind != PieceKind::ribbon) {
+                continue;
+            }
+            const auto secs = ribbon_sections(p, m.grid);
+            for (std::uint32_t i = m.rl_first[pi]; i < m.rl_first[pi + 1]; ++i) {
+                if (m.rl_white[i] < DRAPE_FULL_Q || i - m.rl_first[pi] >= secs.size()) {
+                    continue;
+                }
+                const PointMm q = secs[i - m.rl_first[pi]];
+                if (q.x > 40000 || width_at(p, piece_hit(p, q)) < WIDE_BED_MM) {
+                    continue;  // not the last cell: a stream into the sea rises out of its bed there
+                }
+                ++white;
+                sunk += m.rl_sink[i] > 0.999f ? 1 : 0;
+                sunk0 += m0.rl_sink[i] > 0.0f ? 1 : 0;
+                // The land beside the stream (flat across): its uncarved height here.
+                const float land_x = static_cast<float>(200000 - q.x / run) / 1000.0f;
+                under += m.rl_surf[i] <= land_x - SINK_FREEBOARD_M + 0.02f ? 1 : 0;
+                over0 += m0.rl_surf[i] > land_x + 0.05f ? 1 : 0;
+            }
+            // The drawn surface never rises along the piece.
+            for (std::uint32_t i = m.rl_first[pi] + 1; i < m.rl_first[pi + 1]; ++i) {
+                CHECK(m.rl_surf[i] <= m.rl_surf[i - 1] + 0.01f);
+            }
+        }
+        REQUIRE(white > 0);
+        CHECK(sunk0 == 0);  // r20: a white stream was never sunk
+        if (run == 7) {
+            CHECK(sunk == white);
+            CHECK(under == white);  // its surface at or under its banks
+            CHECK(over0 > white / 2);  // before: over the land
+            CHECK(m.wide_beds > 0);
+        } else {
+            CHECK(sunk == 0);  // a cascade keeps r6's drape on its own rock
+            CHECK(m.wide_beds == 0);
+        }
+    }
+}
+
+TEST_CASE("U304 V3D-12 r21: sunk, the drape lies level on its surface to the banks; the sheet is clipped at its soft edge") {
+    // A carved bed: its floor at 0 out to 3 m, banks rising 1:1.
+    const PointMm c{0, 0};
+    const std::array<float, 2> left = {0.0f, 1.0f};
+    const GroundFn ground = [](float, float Z) { return std::max(0.0f, std::fabs(Z) - 3.0f); };
+    const std::int64_t hw = 2500;
+    const float surface = 0.5f;
+    const RibbonSection lv = ribbon_across(c, left, hw, 1.0f, ground, 0, surface - ribbon_depth_m(2 * hw), false, 1.0f, 1.5f);
+    const RibbonSection d0 = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 1.0f, 1.0f, surface);
+    const RibbonSection d1 = ribbon_drape(lv, c, left, hw, 1.0f, ground, 0, false, 1.0f, 1.0f, surface, 0.0f, 1.0f);
+    for (const int v : {1, 3}) {
+        const auto k = static_cast<std::size_t>(v);
+        CHECK(d0.pos[k][1] < surface - 0.3f);  // r6: on its ground (the bed)
+        CHECK(d1.pos[k][1] == doctest::Approx(surface).epsilon(1e-4));  // r21: level on the sunk surface
+    }
+    for (const int v : {0, 4}) {
+        const auto k = static_cast<std::size_t>(v);
+        CHECK(std::fabs(d1.off[k]) >= 3.4f);  // out to the bank, where the ground reaches the surface
+        CHECK(std::fabs(d1.off[k]) > std::fabs(d0.off[k]));
+        CHECK(d1.pos[k][1] <= ground(0.0f, d1.off[k]) - RIBBON_EDGE_UNDER_M + 1e-4f);
+    }
+    // The sheet past its soft edge: with a level hanging 1 m over flat
+    // ground, r12 let it come down over 1.5 m (a ring cell standing in the
+    // open); clipped, it lies under the ground there.
+    const Fine f = fine(4, 4000, [](std::int64_t, std::int64_t) { return 0; });
+    SheetSample sm;
+    sm.hit = true;
+    sm.lv = 1.0f;
+    sm.hang = 1.0f;
+    sm.h = 2.0f;
+    sm.e = 0.2f;
+    sm.a = 2.3f;  // past h + e, still on r12's fall (0.15 m over the ground)
+    sm.cov = 0.0f;
+    sm.edge = 1.0f;
+    const SheetVertex open = sheet_vertex(f.drawn, sm, 0.0f, 0.0f);
+    CHECK(open.y > 0.0f);
+    sm.clip = true;
+    const SheetVertex cl = sheet_vertex(f.drawn, sm, 0.0f, 0.0f);
+    CHECK(cl.y <= -SHEET_DIVE_M + 1e-5f);
+    sm.a = 1.5f;  // inside the width: unchanged
+    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y == doctest::Approx(1.0f + SHEET_LIFT_M));
+    // Past a run's end by more than the soft edge: clipped too.
+    sm.past = 1.0f;
+    CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y <= -SHEET_DIVE_M + 1e-5f);
 }
