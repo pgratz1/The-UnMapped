@@ -1,0 +1,503 @@
+# V3D-14 Atmosphere
+
+Status: **r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
+
+**No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored, unpatched (Terrain3D's generated shader is text-patched as V3D-13 already does); no new dependency. New texture files, if any, are CC0 or AI-generated (Paul, 2026-12-01) and recorded as V3D-07 4 records assets; none is required by this spec (the sky, stars and clouds are procedural). Owner: viewer engineer.
+
+**Not in this stage:** weather that changes by itself over time; a running clock (time advances only by option, key or button); seasons and a calendar; moon phases; drifting clouds; wet ground, puddles, snow cover that grows; gameplay effects (visibility to creatures, cold, slowing); sound; light motes or other fairy particles; god rays and volumetric light shafts; anything written to the world file; any change to the 2D viewer.
+
+## 1. Purpose
+
+Give the 3D preview a sky that changes with the time of day (a moving sun, dawn and dusk colours, a moon and stars at night, haze), place moods that make corrupted ground, fens, moors, steppe, forest floor, high ground and faerie land feel different, wind that sways the vegetation near the player, and weather (overcast, rain, storm, snow high up) chosen from the world's climate. Each is a pure function of the world file, the options and the camera position, has an off switch, holds a cost cap stated in milliseconds at 2048 in VR, and is comfortable in the headset. Before any of it, part 0 wins back frame time, since the 2048 headset run of 2026-12-12 already reached its p99 budget.
+
+## 2. Parts and order
+
+Each part is built, measured and shown to Paul in the headset before the next starts (gate G0 to G4). A part that misses its cost cap after two reduction rounds is reported with its figures, not looped on.
+
+| Part | Contents | Files (new unless marked) |
+| --- | --- | --- |
+| 0 | frame budget: measure, win back headroom (4) | as the reductions require; `perf.*`, `frame_trace.*` (existing) |
+| 1 | sky state and day/night (5) | core `gdext/src/terrain/atmosphere.hpp`, `.cpp` (plain C++, `unmapped_terrain_core`, no Godot types); scene `terrain_preview_atmosphere.cpp`; `terrain_preview.cpp` (existing: options, `apply_fog`, keys) |
+| 2 | place moods (6) | `atmosphere.*`; `terrain_preview_atmosphere.cpp`; reads `corruption.hpp`'s grid (existing) |
+| 3 | wind (7) | `atmosphere.*`; the cover shader (`COVER_SHADER_HEAD`, `terrain_preview_cover.cpp`) and the leaf shader (`foliage_shader_code(false)`, `terrain_preview_models.cpp`), existing |
+| 4 | weather (8) | `atmosphere.*`; `terrain_preview_atmosphere.cpp` |
+| VR controls | 10.3 | `vr_move.hpp`, `.cpp` and `terrain_preview_vr.cpp` (existing) |
+| tests | 12 | `gdext/tests/atmosphere_test.cpp` (U305 to U318); `gdext/src/terrain/terrain_check_atmosphere.cpp` (T179 to T195) |
+
+## 3. Rules for every part
+
+| Id | Rule |
+| --- | --- |
+| R1 | **Pure function.** What is drawn depends only on the world file, the options (and the keys and buttons pressed, which change option values), the head centre's position and, for moving things, the wind clock of R4. No wall-clock time, no frame-rate dependence, no randomness other than keyed draws on V3D-02's `mix64`. |
+| R2 | **Integers in the core where a test pins a value:** mood indicators, kernel weights and mood weights (per mille), weather choice, wind strength (per mille), lightning schedule. The sun's direction and the light table are doubles in the core (viewer-side, as V3D-11 5.3), tested to 1e-6. Nothing reaches a world file. |
+| R3 | **Off switches.** Every effect has an option (10.1); `--look-v3d13 all` (or the environment variable `UNMAPPED_ATMOSPHERE=off`, for launches through `vr_view.sh` and Steam) draws exactly V3D-13 r21's picture: the fixed sun 210/39 at 0.83, V3D-08's depth fog, the procedural sky, no sway, no weather. |
+| R4 | **Wind clock.** Every moving shader reads the global shader parameter `unmapped_wind_time` (seconds), never Godot's `TIME`. Interactive runs: seconds since open. `--perf` and `--replay`: frame index / 90 (V3D-10 5's nominal step). `--screenshot`, `--shot-sequence`, `--check` and every terrain check run: frozen at `--wind-time <s>` (default 0). No shader of this stage, and no sky shader, contains the token `TIME` (T188). |
+| R5 | **Head centre.** Mood weights, the sway fade and the precipitation anchor read the head centre (V3D-10 7.2: `unmapped_camera`, the same for both eyes), so both eyes see the same state. |
+| R6 | **Comfort.** No fog, particle or overlay is a child of the camera or head: fog is per pixel in world space; particles are world-anchored (8.4). The one exception is the brief jump fade of 4.4 item 3, if Paul allows it (Q-V3D-14-4). No effect flickers faster than 1 Hz in brightness over more than 2 % of the view; lightning follows 8.5. Night stays readable (5.6). Mood transitions are continuous in position (6.3), never a switch on a cell boundary. |
+| R7 | **One shadowed directional light** at a time (the sun, or the moon at night: 5.5), so the shadow cost of V3D-07 9.1 and V3D-10 8.2 does not double. |
+| R8 | **Status.** Every change of time, weather or mood prints one line `TerrainPreview: atmosphere: ...` (10.4), also in `--vr` runs where there is no HUD, and the frame trace's log gets the frame number (10.5). |
+
+## 4. Part 0: frame budget
+
+### 4.1 Where it stands (run of 2026-12-12, seed 42 at 2048, `--vr`, quality `vr`)
+
+Own time (V3D-11 10) median 6.4 ms, p99 11.1 ms of the 11.1 ms budget; at 1024 median 5.2. Slow frames have two sources: (a) **bursts after a tour jump** (V3D-11 tour, right B): the near tier, cover, placed rock and stones refill at the new place; (b) **heavy poses looking down along a stream bank**: GPU 12.8 ms at cell 910 1627 (walking the bank of the wide stream there on the r21 build, from the pose `--at 910 1627 --heading 54`). V3D-13 r21's steep-face shader adds about +0.5 ms close up (+0.3 at the bench poses).
+
+### 4.2 Measurements (normative; each reported before and after every reduction)
+
+| Id | What | How |
+| --- | --- | --- |
+| M1 | headset own time | the `UNMAPPED-VR v1` line (V3D-11 10) and the frame trace summary of a session repeating the 2026-12-12 route (`--tour` with the same file, then free walking and one fly), seed 42 at 2048 |
+| M2 | bench paths | `perf_bench.sh --quality vr` at 2048 (V3D-10 6.4: walk, rough, mountain, far, fly), stereo proxy |
+| M3 | trace poses | the 2026-12-12 trace's worst still poses (its incident list), replayed `--replay <trace> --replay-speed frames --stereo-proxy --quality vr`, GPU ms |
+| M4 | the bank pose | `--at 910 1627 --heading 54` and its pitch of the incident, `--stereo-proxy --quality vr --gpu-view`, GPU ms |
+| M5 | tour bursts | from the trace: per tour step, own time of the frames in the 3 s after the step (`tour step` field of the record): p95, max, count over 22.2 ms |
+
+GPU figures on the shared laptop GPU are noisy (proposals, "V3D-13 frame cost in the headset"): window 640 × 360 with the eyes unchanged, the 10th percentile per run, the median of four alternating rounds. Each figure is printed with its method.
+
+### 4.3 Target (gate G0, before part 1)
+
+| Figure | Now | Target |
+| --- | --- | --- |
+| M1 own median, 2048 | 6.4 ms | **≤ 5.4 ms** |
+| M1 own p99, 2048 | 11.1 ms | **≤ 9.6 ms** |
+| M4 GPU | 12.8 ms | ≤ 9.0 ms |
+| M5 after each tour step | bursts | own p95 ≤ 11.1 ms; no frame over 33.3 ms other than the step's own frame |
+| V3D-10 V1 to V4 at `vr`, 2048 | | still met |
+
+The caps of parts 1 to 4 sum to 1.5 ms (11). The p99 headroom won (1.5 ms) equals that sum; the median headroom (1.0 ms) is less, so after the stage M1 is at most 6.9 / 11.1 ms: the median up to 0.5 ms above today's, p99 at today's.
+
+### 4.4 Levers (candidates, each with an off switch; cheapest in look first)
+
+1. **The bank pose**: r18 B is decided and built (V3D-12 r21: wide fast streams lie in a carved bed; Paul, 2026-12-12), and the 12.8 ms was measured on that build. Find what the pose costs now (the white sheet grew from about 197,000 to 244,000 vertices at 2048 with r21; overdraw of sheet, ribbon and bank stones looking down the stream) and cut it without changing r21's look.
+2. **Steep shader near the camera**: patch the projection into Terrain3D's function body instead of looping around its four calls (V3D-13 20.4 cost note: the loop alone is about 0.1 to 0.15 ms); aim +0.2 ms.
+3. **Tour jump**: prefill the near cells, cover and placed rock at the destination before the cut (stream ahead, keeping the current view drawn), then cut; cap attaches per frame for 3 s after a cut as during walking; prewarm any pipeline first seen at the destination. If bursts remain, a 0.25 s fade to black around the cut (Q-V3D-14-4; a brief view fade is the usual VR teleport practice and is the one head-locked overlay this stage allows).
+4. Quality `vr` settings of V3D-10 8.2 (shadow distance 400 → 300 m, `--lod-scale` 500 → 450), only if 1 to 3 do not reach the target, each shown to Paul.
+
+Result of part 0: a revision note with M1 to M5 before and after, and which levers were built.
+
+## 5. Part 1: sky state and day/night
+
+### 5.1 Time of day
+
+Integer minutes t in [0, 1440) of local solar time. `--time HH:MM` or a preset name; the presets, in cycle order:
+
+| Preset | t | Sun elevation (approx.) | Use |
+| --- | --- | --- | --- |
+| `dawn` | 06:00 | +3.6° | low warm light from the east |
+| `morning` | 09:00 | +29.7° | |
+| `noon` | 12:00 | +42.5° | |
+| `afternoon` (default) | 13:32 | 38.8°, azimuth 210.0° | V3D-07's sun within 0.3° (5.2) |
+| `dusk` | 18:00 | +3.6° | low warm light from the west |
+| `twilight` | 18:50 | −4.1° | blue hour, sun below the horizon |
+| `night` | 23:00 | −32° | moon and stars |
+
+Refusals: `--time <v>: HH:MM (00:00 to 23:59) or dawn, morning, noon, afternoon, dusk, twilight, night`. Key Y (flat) and the VR button of 10.3 step to the next preset in cycle order (from a non-preset time: the next preset later in the day); Shift+Y the previous.
+
+### 5.2 Sun and moon direction (normative)
+
+Constants `SUN_LAT_DEG` 52, `SUN_DECL_DEG` 4.5 (a fixed, season-less day; Q-V3D-14-1). Hour angle H = 15° × (t / 60 − 12). With φ, δ:
+
+- sin e = sin φ sin δ + cos φ cos δ cos H; e the elevation.
+- Azimuth A (0 north, clockwise, as V3D-07) = atan2(−cos δ sin H, sin δ cos φ − cos δ sin φ cos H) in degrees, taken into [0, 360).
+- Sunrise and sunset at H0 = acos(−tan φ tan δ) (05:37 and 18:23).
+- `sun_direction(t)` is the unit vector toward the sun in the viewer's frame (−Z north, +X east, +Y up), as V3D-07's `sun_direction(azimuth, elevation)`.
+- **Moon** = −`sun_direction(t)` (a full moon opposite the sun; no phases, no calendar).
+
+At 13:32 this gives A = 210.0°, e = 38.8° (V3D-07 r2: 210/39). U305 pins the values.
+
+### 5.3 Light table (contract shape normative; values are starting points, tuned on pictures and recorded in the revision note)
+
+Rows by sun elevation e; between rows every value is interpolated linearly in e (doubles); below −18° the −18° row, above 60° the 60° row. Colours are sRGB triples.
+
+| e | Sun energy | Sun colour | Ambient energy | Ambient colour | Sky zenith | Sky horizon (= fog colour) |
+| --- | --- | --- | --- | --- | --- | --- |
+| −18 | 0 | | 0.22 | (0.30, 0.36, 0.52) | (0.010, 0.014, 0.030) | (0.035, 0.045, 0.075) |
+| −8 | 0 | | 0.26 | (0.34, 0.38, 0.55) | (0.030, 0.040, 0.090) | (0.10, 0.10, 0.16) |
+| −3 | 0 | | 0.38 | (0.50, 0.48, 0.60) | (0.10, 0.13, 0.25) | (0.45, 0.33, 0.30) |
+| 0 | 0.15 | (1.00, 0.55, 0.32) | 0.50 | (0.62, 0.58, 0.64) | (0.18, 0.24, 0.40) | (0.78, 0.52, 0.38) |
+| 6 | 0.45 | (1.00, 0.78, 0.58) | 0.65 | (0.68, 0.70, 0.78) | (0.24, 0.36, 0.58) | (0.74, 0.66, 0.60) |
+| 20 | 0.72 | (1.00, 0.93, 0.84) | 0.78 | (0.70, 0.74, 0.82) | (0.30, 0.42, 0.62) | (0.66, 0.66, 0.68) |
+| 39 | **0.83** | (1, 1, 1) | **0.8** | **(0.70, 0.74, 0.82)** | the procedural sky's top colour (W90) | **(0.6463, 0.6558, 0.6708)** |
+| 60 | 0.86 | (1, 1, 1) | 0.8 | (0.70, 0.74, 0.82) | as 39 | as 39 |
+
+The bold values are V3D-07 9.1 and V3D-08's `SKY_HORIZON_RGB`, so the 39° row reproduces today's light. `ambient_light_sky_contribution` stays 0.4. The sun's energy reaches 0 at −3°; the `Sun` node is hidden below −6°.
+
+### 5.4 Sky
+
+A sky shader (`shader_type sky`, a C++ string `atmosphere_sky_shader_code()`) replaces the `ProceduralSkyMaterial` when the sky item is on:
+
+- Gradient zenith → horizon by the view direction's elevation (5.3's two colours), the ground below the horizon as V3D-08 `apply_fog` sets it (sea mixed toward the fog colour), so the sea and fog still meet the sky with no edge (T195).
+- Sun disc (0.55° radius, soft edge) and a warm glow around it scaled by (1 − e/20) for e in [0, 20]; moon disc (0.6°) with a fixed CC0-free procedural mottling (value noise on the disc), visible when the moon's elevation > −2°.
+- **Stars**: a hash of the view direction quantised on a cube of 1024 cells per face (`mix`-style integer hash in GLSL on `ivec3`), one star per cell with probability 6 %, brightness from the hash, a soft disc of radius 0.035° (about 1.4 pixels of the Quest 3 eye at 2368 px over 104°, so no star is sub-pixel and none twinkles under head motion); faded in from e = −6° to −12°. Overcast weather hides them by its cloud cover.
+- **Clouds** (static, R4): two octaves of value noise on a plane 2,000 m above the camera, projected by the view ray; cover per weather (8.2) plus the moor mood (6.4); lit by the sun colour from the sun side, grey beneath. No drift.
+- **Haze**: the depth fog of V3D-08 (`FOG8_*`) stays, its colour now the horizon colour of 5.3 times the weather and mood terms (6.5, 8.2); begin, end and density from 6.5.
+- The sky radiance is updated only when time, weather or mood changes (`Sky.process_mode` automatic with no `TIME` in the shader, W91), never per frame.
+
+### 5.5 Lights
+
+`Sun` (existing) takes 5.2's direction, 5.3's energy and colour × the weather and mood factors. A new `DirectionalLight3D` "Moon": direction 5.2, colour (0.62, 0.70, 0.92), energy 0.10 × (smoothstep from moon elevation 0° to 10°) × weather factor. **Shadows (R7):** the sun casts while e > −2°; below, the moon casts with the sun's shadow settings; the other has `shadow_enabled` false. The global `unmapped_sun_toward` (V3D-13 18.2) follows the light that casts.
+
+### 5.6 Night is readable (acceptance)
+
+At `night`, clear weather, at the check's pose (12.2 T182) the picture's mean luma is in [18, 70] of 255 and the 10th percentile above 6; `twilight` is brighter than `night`, `dusk` brighter than `twilight`. The flat window and the headset use the same values (no exposure adaptation: auto exposure is off).
+
+### 5.7 Stereo
+
+Sky, sun, moon and stars are at infinity: each eye samples its own view direction, with no disparity. Fog is per pixel from each eye's depth. Lights and shadows are shared by both eyes (one shadow pass, V3D-10 7.3).
+
+### 5.8 Cost cap (part 1)
+
+**≤ +0.4 ms own median and ≤ +0.4 ms p99 at 2048 in VR** (M1 and M2 against G0's build). The sky shader draws once per eye per frame at full resolution; if over the cap, Godot's quarter-resolution sky pass (`AT_QUARTER_RES_PASS`, W92) for clouds and stars is the first cut.
+
+## 6. Part 2: place moods
+
+### 6.1 Moods and their sources
+
+The shown year Y is V3D-05's (the year corruption already uses). Biome keys are those of table `biome` (P1-04).
+
+| Mood id | Indicator I(cell), per mille | Source |
+| --- | --- | --- |
+| `corrupt` | max(c, 600 on `blighted_waste`) | c: the corruption grid of V3D-09 7.3 (0 when key X turns corruption off, or with no history) |
+| `mist` | 1000 on `marsh` and `fen`; 700 on `wet_woodland` | layer `biome` |
+| `moor` | 1000 on `highland_moor` | layer `biome` |
+| `steppe` | 1000 on `steppe` | layer `biome` |
+| `canopy` | 1000 on `temperate_forest` and `wet_woodland` | layer `biome` |
+| `high` | 1000 on `alpine` | layer `biome` |
+| `fairy_standin` | max(350 on every cell of a region held at Y by a civilization of race `faerie`; for each settlement standing at Y owned by a faerie civilization or with a faerie share ≥ 500 per mille in `settlement_race`: 1000 × `corruption_fall`(d, 150, 700) / 1000) | tables `region_control`, `settlement`, `settlement_race` through the timeline (`region_holder`, `settlement_races`; the exact reader calls to be confirmed by the engineer, W93) |
+
+**`fairy_standin` is a stand-in.** The world file has no enchantment layer; faerie presence is read from who holds the land and who lives in a settlement. Its status text, option name and code names carry `standin` until the generator writes such a layer (proposals entry "an enchantment or mood layer", 2026-12-12). A world without faeries at Y gives `fairy_standin: none`.
+
+### 6.2 Kernel weight per cell (integer, normative)
+
+R = `--mood-radius` in metres (default 160, 64 to 512). For a cell c and every cell q with centre distance d = isqrt((16 Δx)² + (16 Δy)²) m < R: weight w = R − d. K_m(c) = Σ w I_m(q) / Σ w, int64, truncating; cells outside the map are left out. Visited in row-major order of q.
+
+### 6.3 Mood weight at the head (integer, normative)
+
+Head position (X, Z) in mm; cell centres at 16000 (x − N/2) mm (V3D-12 3.1). i0 = floor((X + 8000 N) / 16000) (integer floor division; the cell whose centre is at or west of X), clamped to [0, N − 2]; likewise j0 from Z; fx = X − centre(i0), fz likewise, each clamped to [0, 16000]. With S = 16000:
+
+W_m = (K(i0, j0)(S − fx)(S − fz) + K(i0+1, j0) fx (S − fz) + K(i0, j0+1)(S − fx) fz + K(i0+1, j0+1) fx fz) / S², int64, truncating.
+
+Altitude terms, with a = the head's height above the drawn ground in mm (`ground_top`):
+
+- ground factor g = 1000 for a ≤ 40 m, 0 for a ≥ 300 m, linear between (integer, truncating); `corrupt`, `mist`, `moor`, `steppe`, `fairy_standin`: W' = W × g / 1000.
+- canopy factor h = 1000 for a ≤ 12 m, 0 for a ≥ 35 m; `canopy`: W' = W × h / 1000.
+- `high`: W' = max(W, 1000 − g) (flying high is clear).
+
+K is cached per cell (at most 16 cells kept) and computed on the main thread only when the head enters a new cell: 4 cells × at most 441 terms. W' is continuous in position (bilinear of fixed values) and changes by at most 1000 × 16 / R per 16 m (R6).
+
+### 6.4 Mood targets (values are starting points, tuned on pictures; shape normative)
+
+| Mood | Fog end V_m | Fog begin | Fog colour | Sun × | Ambient × | Saturation Δ | Other | Wind Δ (per mille) |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `corrupt` | 1,100 m | 40 m | (0.26, 0.28, 0.25) | 0.50 | 0.62 | −0.18 | | −150 |
+| `mist` | 900 m | 20 m | horizon × 1.08 (lighter) | 0.85 | 1.00 | −0.05 | height fog 6.6 | −100 |
+| `moor` | 2,500 m | 150 m | horizon toward grey (0.60, 0.62, 0.64) | 0.75 | 1.00 | −0.06 | cloud cover +0.5 | +100 |
+| `steppe` | extends: × 1.6 | × 1.6 | base | 1.00 | 1.00 | 0 | | +300 |
+| `canopy` | 1,800 m | 60 m | (0.42, 0.50, 0.38) | 0.80 | 0.85, ambient colour toward (0.55, 0.68, 0.50) | −0.03 | | −200 |
+| `high` | extends: × 1.5 | × 1.5 | toward zenith colour by 0.2 | 1.05 | 1.00 | +0.04 | | +200 |
+| `fairy_standin` | 3,000 m | 100 m | (0.80, 0.82, 0.70) | 1.00 | 1.10, ambient colour toward (0.80, 0.86, 0.74) | +0.10 | `fog_sun_scatter` 0.25 | 0 |
+
+### 6.5 Combination (normative)
+
+Base values come from time (5.3) and weather (8.2): fog end V_b, begin B_b, colour C_b, factors 1. With w_m = W'_m / 1000:
+
+- Reducing moods (`corrupt`, `mist`, `moor`, `canopy`, `fairy_standin`): V_r = min(V_b, min_m lerp(V_b, V_m, w_m)); B likewise with B_m. Order-independent.
+- Extending moods (`steppe`, `high`): V = V_r × (1 + max_m w_m (k_m − 1)); B likewise.
+- Sun and ambient factors: products of lerp(1, f_m, w_m) over every mood (order-independent).
+- Colours (fog, ambient tint): lerp in the fixed order corrupt, mist, moor, canopy, fairy_standin, high, each by w_m.
+- Saturation: the grade's `GRADE_SATURATION` + Σ w_m Δ_m, clamped to [0.35, 0.85].
+- **Readability floor**: the ambient energy never falls below the night row of 5.3 (0.22), whatever the moods.
+
+The fog's density stays `FOG8_DENSITY`, its curve `FOG8_CURVE`; only begin, end and colour move, so the far sea and sky ground take the same mix as now (`apply_fog`).
+
+### 6.6 Ground mist (mist mood)
+
+Godot's height fog (expected to apply in depth mode as in exponential, W94): `fog_height` = the drawn ground under the head + 6 m, `fog_height_density` = 0.08 × w_mist (0 when w_mist is 0). It thickens fog on ground below that level wherever it is in view, so low fen ground reads as lying in mist while rises stand out.
+
+### 6.7 Fog techniques compared (the default is the cheap one; the choice stays measurable)
+
+| Technique | What it gives here | Stereo | Cost in VR at 2048 (expected; measured in part 2) |
+| --- | --- | --- | --- |
+| Depth fog (today's, `FOG_MODE_DEPTH`) with mood-driven begin, end and colour | one fog for the whole view, set by where the head is; continuous as you walk | per pixel per eye from depth: correct | ≈ 0 (a few ALU in every material) |
+| Height fog (Godot's `fog_height`, same pass) | ground-hugging mist in hollows and fens | correct | ≈ 0 |
+| Volumetric fog (`volumetric_fog_enabled`, froxel grid) with `FogVolume` boxes over mist and corrupted cells near the head | real local fog banks seen from outside, light shafts | froxels per view (W95): cost about doubles | 1.5 to 4 ms; at quality `vr` likely over the whole stage's headroom |
+
+**Default: depth fog plus height fog** (`--fog-mode depth`). `--fog-mode volumetric` builds the third (FogVolume boxes of 64 m over cells with K_mist or K_corrupt ≥ 500 within 400 m of the head, re-placed on cell change, world-anchored; `volumetric_fog_length` 400 m) so its look and cost can be measured once at G2 and shown to Paul; it is not on at `vr` unless Paul chooses it.
+
+### 6.8 Stereo and comfort
+
+All mood state is from the head centre (R5) and changes the environment's parameters, which every pixel of both eyes reads at its own depth: no fog plane or card is locked to the head. In fly mode the ground factor clears ground moods with altitude, so looking down from 300 m shows no mist over everything.
+
+### 6.9 Cost cap (part 2)
+
+**≤ +0.3 ms own median and ≤ +0.3 ms p99** at 2048 in VR with `--fog-mode depth`. The volumetric mode is measured and reported, not capped.
+
+## 7. Part 3: wind
+
+### 7.1 Direction and strength
+
+- Direction: the unit vector of the `climate` row's `wind_toward` D8 code (P1-03; P1-00 2.3's codes, 0 east to 7 north-east), as V3D-12 5 reads it for waves (`scene_.wind_toward`). No row: toward NE (code 7), and the status says `wind direction assumed`.
+- Strength s, per mille: clamp(weather base (8.2) + Σ_m W'_m × Δ_m / 1000 (6.4's wind column), 0, 1000), integer.
+- Global shader parameters: `unmapped_wind_dir` (vec2, x east, y south: the world XZ), `unmapped_wind_strength` (s / 1000), `unmapped_wind_time` (R4), `unmapped_wind_radius` (D). Declared as `unmapped_camera` is (to be confirmed by the engineer where that is done).
+
+### 7.2 What sways
+
+Only vegetation drawn within D of the head centre; nothing beyond.
+
+| Drawn by | Sways | Amplitude A at s = 1000 | Frequency f |
+| --- | --- | --- | --- |
+| cover shader: grass, flowers, ferns, reeds, small plants (V3D-08, V3D-09 cover kinds) | yes | grass and reeds 0.10 m; flowers, ferns and small plants 0.06 m | 1.3 Hz |
+| leaf shader (`foliage_shader_code(false)`), LOD 0 of trees and shrubs in the near tier | leaves only | shrubs 0.05 m; tree leaves 0.035 m | 1.8 Hz flutter, plus 0.35 Hz bough motion of 0.5 A |
+| bark and rock shaders (`model_shader_code`), placed rock, stones | no | | |
+| LOD 1 and beyond, far tier, impostor cards (`impostor_class_shader_code`) | **no** | | |
+
+The near vegetation tier reaches 1,536 m at `vr` (V3D-10 8.2), far beyond what Paul means by "immediately around the player"; the sway zone is therefore its own radius inside it (interim reading, Q-V3D-14-3).
+
+### 7.3 Sway displacement (vertex shader, normative form)
+
+For a vertex at world position P with relative height h ∈ [0, 1] above its instance's base (cover: the blade's local y over its height; leaves: local y over the model's height; the attribute that gives it per mesh to be confirmed by the engineer, W96):
+
+- fade = 1 − smoothstep(0.7 D, D, |P_xz − camera_xz|) (head centre).
+- phase φ = dot(P_xz, dir) / 6 m + 2π × (instance hash / 2³²) (the instance's existing keyed hash or its stand, as V3D-09 uses).
+- gust = 0.75 + 0.25 sin(2π × 0.11 × t_w + dot(P_xz, dir) / 37 m) (gusts travel downwind).
+- offset = dir × s × A × h² × fade × gust × (0.35 + 0.65 sin(2π f t_w + φ)), plus 0.3 of it along the perpendicular at frequency 1.7 f.
+
+At s = 0 or D = 0 the shaders are unchanged in effect (the offset is 0; T189 compares pictures). The shadow pass runs the same vertex code, so shadows sway with their plants.
+
+### 7.4 Options
+
+`--wind on|off` (default on), `--wind-strength auto|0..1000` (auto: 7.1), `--wind-radius <m>` D (0 to 200, default **30**), `--wind-time <s>` (R4). Key Z switches wind on and off.
+
+### 7.5 Stereo and comfort
+
+The displacement is in world space, so both eyes see the same moved geometry. Amplitudes are centimetres and only near the player, so peripheral motion stays small; nothing moves the ground or the horizon.
+
+### 7.6 Cost cap (part 3)
+
+**≤ +0.3 ms own median and ≤ +0.3 ms p99** at 2048 in VR, at s = 1000 (storm), shadow pass included. First cut: D 30 → 20 m; second: no sway in the shadow pass.
+
+## 8. Part 4: weather
+
+### 8.1 Kinds and the choice
+
+`--weather auto|clear|overcast|rain|storm|snow` (default `auto`). Key U and the VR button of 10.3 step through clear, overcast, rain, storm, snow, then back to clear; Shift+U backward. Stepping leaves `auto`.
+
+**`auto` (normative, integer):** at open, the start cell's kernel means (6.2 with R = 480 m) of `rainfall` r (mm/yr) and `temperature` T (tenths of °C) choose the weather once for the run:
+
+- u = (uint32(mix64(world_seed_hash ^ WEATHER_KEY ^ (start_x << 16 | start_y))) × 1000) >> 32, with `WEATHER_KEY` = 0x7765617468657221 ("weather!") and world_seed_hash the `meta` seed key's hash as V3D-02's other keyed draws use it (to be confirmed by the engineer).
+- Band by r: < 500, 500 to 899, 900 to 1499, ≥ 1500. Shares per mille (clear, overcast, rain, storm): (600, 300, 100, 0), (400, 350, 200, 50), (250, 350, 300, 100), (150, 300, 400, 150). The kind is the first whose cumulative share exceeds u.
+- Rain or storm with T ≤ 0 becomes snow (a storm keeps its wind).
+
+`rainfall` and `temperature` are annual means (P1-03 3); the viewer reads them as the day's tendency (proposals entry (c)). Without either layer, `auto` gives clear and says so.
+
+### 8.2 Weather values (starting points, tuned on pictures)
+
+| Weather | Sun × | Ambient × | Shadow opacity | Cloud cover | Fog end V_b | Fog begin B_b | Wind base | Precipitation |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| clear | 1.00 | 1.00 | 1.0 | 0.15 | 16,000 m (`FOG8_END`) | 400 m | 250 | none |
+| overcast | 0.30 | 1.15 | 0.35 | 0.95 | 9,000 m | 300 m | 400 | none |
+| rain | 0.20 | 1.00 | 0.25 | 1.00 | 5,000 m | 200 m | 600 | rain |
+| storm | 0.12 | 0.85 | 0.20 | 1.00 | 3,000 m | 100 m | 1000 | heavy rain, lightning (8.5) |
+| snow | 0.25 | 1.10 | 0.30 | 1.00 | 2,500 m | 100 m | 350 | snow |
+
+Under full cloud cover the sky shader greys the gradient toward the horizon colour × 0.9 and hides sun disc, moon and stars; the sun's light keeps its direction (shadows soften by the opacity).
+
+### 8.3 Snow high up
+
+With rain or storm, precipitation at the head falls as snow where the local temperature is low: T_h = the `temperature` layer bilinear at the head (6.3's interpolation), less 6.5 °C per km of the head's height above that cell's drawn ground (the layer is at the surface; this term only matters when flying). Snow share σ = clamp((10 − T_h) / 20, 0, 1) in tenths of °C, i.e. full snow at −1.0 °C and below, full rain at +1.0 °C and above, mixed between (both systems at their shares). `--weather snow` sets σ = 1 everywhere.
+
+### 8.4 Precipitation particles (world-anchored)
+
+One `GPUParticles3D` "Precipitation" per kind (rain, snow), **never a child of the camera or head**, `local_coords` false. Its emission box is 80 × 80 m and 4 m deep, centred on the 16 m world grid cell that holds the head (snapped), 14 m above the drawn ground at that cell's centre; it moves only when the head enters another cell, and particles already falling stay where they are. Rain: thin streaks (12 mm × 0.5 m, aligned with velocity), 7 m/s down slanted by the wind (s × 3 m/s along dir), unshaded, alpha 0.25, no depth write; amount 6,000 (rain) or 12,000 (storm) × (1 − σ). Snow: soft discs 15 mm, 0.9 m/s with a drift of s × 1.5 m/s, amount 5,000 × σ. `visibility_aabb` the box plus the fall height. Both are off with `--precip off`.
+
+Particles are not a pure function of the inputs (GPU simulation timing). Every picture the terrain check hashes or measures is taken with `--precip off`; the precipitation checks (T191) read the node's properties and position, never pixels.
+
+### 8.5 Lightning (storm only; rare and soft)
+
+Off with `--lightning off`; on by default in storms (Q-V3D-14-7). Schedule on the wind clock: the k-th flash at t_k = t_{k−1} + 45 + (mix64(world_seed_hash ^ LIGHTNING_KEY ^ k) mod 76) seconds (45 to 120 s; t_0 = 20 s), `LIGHTNING_KEY` 0x6C696768746E696E ("lightnin"). A flash raises the ambient energy by at most +0.35 and the sky's brightness by +0.3: a rise of 0.15 s, a hold of 0.1 s, a fall of 0.6 s (smoothstep), never a white screen; no second flash within 45 s; no thunder (no sound in this stage). With a frozen wind clock (every check run) no flash occurs.
+
+### 8.6 Stereo and comfort
+
+Rain and snow are world objects seen by both eyes at their true depth; the emitter does not follow small head motion, so rain does not "stick" to the view. Lightning lights the whole scene equally in both eyes and fades over 0.85 s.
+
+### 8.7 Cost cap (part 4)
+
+**≤ +0.5 ms own median and ≤ +0.5 ms p99** at 2048 in VR in a storm (heaviest case); clear and overcast ≤ +0.1 ms. First cut: amounts halved at `vr`; second: streak length 0.5 → 0.35 m.
+
+## 9. Interplay with earlier stages
+
+- `apply_fog` (V3D-08) becomes the one place that sets fog, sky ground colour and grade from 5.3, 6.5 and 8.2; key F keeps switching the distance fog (with fog off, moods still change light and colour, and the status says `fog off`).
+- Key L (V3D-07 9.2) still restores V3D-06's light; with L at V3D-06, time of day does not move the sun (status note).
+- Water (V3D-12): the water shader's sky and sun inputs must follow the moving sun and sky colour (to be confirmed by the engineer which uniforms it reads, W97); its waves keep their direction from the same wind row; wave speed does not change with weather in this stage.
+- Far cards' backlight (V3D-13 18.2) reads `unmapped_sun_toward`, which now follows the casting light.
+- Corruption (V3D-09 7) is unchanged; the `corrupt` mood reads its grid and follows key X.
+
+## 10. Options, keys, VR controls, status
+
+### 10.1 Options
+
+| Option | Values | Default |
+| --- | --- | --- |
+| `--look-v3d13 <list>` | `all`, or a comma list of `sky`, `time`, `moods`, `wind`, `weather`: those items as V3D-13 r21 | none |
+| `--time` | 5.1 | `afternoon` |
+| `--weather` | 8.1 | `auto` |
+| `--moods` | `on`, `off`, or a comma list of mood ids to turn off (6.1) | on |
+| `--mood-radius <m>` | 64 to 512 | 160 |
+| `--fog-mode` | `depth`, `volumetric` | `depth` |
+| `--wind`, `--wind-strength`, `--wind-radius`, `--wind-time` | 7.4 | on, auto, 30, interactive clock |
+| `--precip` | `on`, `off` | on |
+| `--lightning` | `on`, `off` | on |
+| `--stars`, `--clouds` | `on`, `off` | on |
+| `--jump-fade` | `on`, `off` (4.4 item 3, if built) | per Q-V3D-14-4 |
+
+Environment: `UNMAPPED_ATMOSPHERE=off` = `--look-v3d13 all`. Refusals follow V3D-07's pattern (`--<option> <v>: <allowed values>`, exit 1); `--look-v3d13 <v>: all, or a comma list of sky, time, moods, wind, weather`. Every option is accepted with `--vr` (V3D-11 6.1) and with `--perf` (the paths' camera is fixed, the atmosphere is not).
+
+### 10.2 Keys (flat window)
+
+Y next time preset, Shift+Y previous; U next weather, Shift+U previous; I moods on and off; Z wind on and off. These letters are unused today (the preview binds W, A, S, D, E, Q, R, T, G, J, K, L, V, X, C, O, F, P, M, N, B, H). `HUD_KEYS` gains `, Y time, U weather, I moods, Z wind`.
+
+### 10.3 VR controls
+
+Existing (unchanged): left stick walk, left grip run, right stick x snap turn, right stick y up and down in fly mode, right A fly toggle, right B the tour's next place, left Y screenshot (V3D-11 5.2 and its feedback rounds).
+
+| Input | Action |
+| --- | --- |
+| **left X** (`ax_button` on the left controller), press edge | next time preset (5.1) |
+| **left trigger** (`trigger` on the left controller) rising above 0.8, re-armed below 0.3 | next weather (8.1) |
+
+The right trigger stays free (the design's point-and-trigger casting). Both new inputs are ignored while the session is not focussed (V3D-11 3.3), and each change prints its status line (R8) so the mirror window and the log show it. That Godot's default action map gives `ax_button` and `trigger` on the left Touch controller under SteamVR is to be confirmed (W98). `VrInput` gains `x_left` and `trigger_left`; `VrEvents` gains `time_step` and `weather_step`.
+
+### 10.4 Status line
+
+`atmosphere: time 13:32 (afternoon, sun 210/39), weather rain (auto: 1130 mm, 6.4 C), wind 0.60 toward NE to 30 m; moods corrupt 0.62, mist 0.00, moor 0.00, steppe 0.00, canopy 0.41, high 0.00, fairy (stand-in) 0.00; fog depth to 1100 m` (weights as two-decimal fractions, truncated, as `corruption_fraction`). Variants: `atmosphere: V3D-13 (--look-v3d13 all)`; `fairy (stand-in) none` with no faerie land; `wind direction assumed`. Printed at open, on every key or button change, and when any mood weight crosses a multiple of 0.25 (not every frame).
+
+### 10.5 Trace and bench
+
+The frame trace record format is unchanged (V3D-12 trace v1); each atmosphere change adds a log line `UNMAPPED-VR-TRACE: atmosphere at frame <n>: <status>`, so a replay can be run with the same options. `--bench` gains one line in V3D-07 10.3's form: `UNMAPPED-TERRAIN-BENCH: atmosphere: base <ms>, +sky <ms>, +moods <ms>, +wind <ms>, +weather <ms> (300 frames each, mean; max <ms>)` with weather storm for the last.
+
+## 11. Budget summary (2048, VR, own time)
+
+| Part | Median cap | p99 cap |
+| --- | --- | --- |
+| 0 | wins ≥ 1.0 ms | wins ≥ 1.5 ms |
+| 1 sky and day/night | +0.4 | +0.4 |
+| 2 moods (depth fog) | +0.3 | +0.3 |
+| 3 wind (storm strength) | +0.3 | +0.3 |
+| 4 weather (storm) | +0.5 | +0.5 |
+| **after the stage** | **≤ 6.9 ms** | **≤ 11.1 ms** |
+
+Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Memory added: ≤ 8 MB static, ≤ 16 MB video.
+
+## 12. Tests
+
+### 12.1 Unit tests (`gdext-terrain-tests`, `gdext/tests/atmosphere_test.cpp`, no Godot)
+
+| Id | Test |
+| --- | --- |
+| U305 | sun: at 12:00 azimuth 180 and e = 90 − 52 + 4.5; at 13:32 within 0.3° of 210/39; sunrise 05:37 and sunset 18:23 to the minute; e rises monotonically from 00:00 to 12:00 and falls after; morning and afternoon symmetric about south; moon = −sun; vectors unit length to 1e-9 |
+| U306 | time: `HH:MM` parsing and every refusal text; presets give their minutes; next and previous cycle (from a non-preset time, the next later preset; wrap at night → dawn) |
+| U307 | light table: exact at every row; continuous between rows; clamped beyond −18 and 60; the 39° row equals V3D-07 9.1's sun and ambient and `SKY_HORIZON_RGB` |
+| U308 | mood indicators: hand grids of biome keys and corruption values give 6.1's indicators; `blighted_waste` 600; X off gives corrupt 0 |
+| U309 | kernel: K on a hand grid against a brute-force sum (cells outside the map left out, R − d weights, truncation); bilinear W exact at cell centres, continuous across cell edges, clamped at the map edge; altitude factors at 0, 40, 170, 300 m and canopy at 12, 23.5, 35 m; `high` at altitude |
+| U310 | fairy stand-in: hand facts (a faerie region, a faerie settlement, a mixed settlement at 499 and 500 per mille, a non-faerie world) give 350, the fall of 150 to 700 m, and none |
+| U311 | combination: min rule order-independent (every permutation of the reducing moods gives the same V); extension; factor products; colour order fixed; saturation clamp; ambient floor 0.22 |
+| U312 | wind: the eight D8 codes give their unit vectors; no row gives NE and the flag; strength per weather plus mood deltas, clamped; the CPU mirror of 7.3's fade (1 at 0.7 D, 0 at D, 0.5 at 0.85 D) and offset bound (|offset| ≤ 1.3 × A × s) |
+| U313 | weather auto: u from the key; the four bands at their edges (499, 500, 899, 900, 1499, 1500 mm); cumulative choice; T ≤ 0 turns rain and storm to snow; no layers gives clear |
+| U314 | snow share σ at T_h −1.0, 0, +1.0 °C and with height above ground |
+| U315 | lightning: gaps within [45, 120] s for k up to 1000, reproducible; envelope peak ≤ +0.35, total length 0.85 s; frozen clock gives none |
+| U316 | precipitation anchor: emitter centre is the head's 16 m cell centre; moving within a cell does not move it; crossing an edge moves it by exactly 16 m |
+| U317 | VR inputs: left X press edge steps time once per press; left trigger hysteresis (0.85, 0.5, 0.85 gives one step; 0.85, 0.2, 0.85 gives two); unfocused ignored; right A, right B and left Y keep their events (V3D-11 U134 to U140 and the feedback tests still pass) |
+| U318 | options and status: every option of 10.1 and its refusal text; `--look-v3d13` lists; `UNMAPPED_ATMOSPHERE=off`; the status line of 10.4 on a hand state, with and without faerie land |
+
+### 12.2 Terrain check (`gdext-terrain-check`; adds ≤ 40 s on `linux-gcc-debug`)
+
+Every existing run gains `--look-v3d13 all`, so earlier checks keep their numbers (T14, T59 and the light and fog checks still hold). New runs use `--wind-time 0 --precip off` unless stated; pictures at the check's usual size.
+
+| Id | Run | Check |
+| --- | --- | --- |
+| T179 | w1024, `--look-v3d13 all` | the environment, sun, sky material and fog equal V3D-13's (V3D-07 T59's values, V3D-08's fog); no `Moon` light; no shader carries `unmapped_wind_` |
+| T180 | w1024, each preset | `Sun` −Z equals `sun_direction(t)` within 1e-5; energy and colour from 5.3; `Moon` opposite; exactly one directional light with shadows on, the right one per 5.5; `unmapped_sun_toward` follows it |
+| T181 | w1024 | the sky shader holds the star, moon and cloud code, no `TIME`; the sky material's parameters at each preset and weather equal the core's values |
+| T182 | w1024 `--time night`, start pose | mean luma in [18, 70], p10 > 6; `twilight` > `night`, `dusk` > `twilight` (means) |
+| T183 | w1024 `dawn`, `noon`, `dusk` | horizon pixels' R/B at dawn and dusk ≥ 1.15 × noon's |
+| T184 | w1024 at `--at-corruption`, a fen cell, an alpine cell, a steppe cell, a forest cell (the check finds each by biome) | the viewer's mood weights equal the check's own computation of 6.2 and 6.3 (its own kernel), exactly |
+| T185 | w1024 `--at-corruption`, noon | luma with moods on over moods off in [0.55, 0.85]; fog end equals 6.5's |
+| T186 | w1024 at the fen cell | fog end ≤ 1,200 m; height fog density 0.08 × w; `--moods mist` (off) restores the base |
+| T187 | a check world with a faerie realm at Y (engineer chooses the seed, named in the check), and w1024 | weight > 0 on faerie land, 0 at a cell 2 km from it; status says `fairy (stand-in)`; on a world without faeries `none` |
+| T188 | w1024 | the cover and leaf shaders hold the sway code; bark, rock, crag, stone and impostor shaders do not; no shader of the preview contains `TIME`; `unmapped_wind_time` is 0 in the run |
+| T189 | w1024 forest start, `--weather storm` at `--wind-time 0` and `0.7` | pixels differ in the lower third (near grass and leaves) in ≥ 0.5 % of pixels; no pixel differs whose depth is beyond D + 2 m (depth read back as V3D-10 9 does, or by a mask render; to be confirmed by the engineer); `--wind-radius 0` gives identical pictures |
+| T190 | w1024 | `unmapped_wind_dir` equals the climate row's D8 vector; strength per 7.1 |
+| T191 | w1024 `--weather rain` and `snow`, `--precip on` | the precipitation node exists, is not under the camera or XR head, `local_coords` false, its position the head cell's snapped centre, amounts per 8.4; at an alpine pose under rain σ > 0; no pixel hash taken |
+| T192 | w1024, each weather | `auto` gives the check's own choice at the start cell; env values of 8.2 |
+| T193 | own process, `--vr` fallback (V3D-11 T106) with `--time night --weather rain` | accepted; status line printed; quality `vr` |
+| T194 | w1024 `--bench` | the atmosphere bench line is printed with five figures |
+| T195 | w1024 each preset, fog on | the sky's ground colour equals the sea mixed toward the fog colour by `FOG8_DENSITY` (no edge at the horizon) |
+
+### 12.3 Pictures (engineer, Xvfb, `--hud off`, `~/.cache/the-unmapped/out/v3d14/`)
+
+Seed 42 at 1024 and 2048: each preset at the forest start; the dead wood (`--at-corruption`) at noon with moods on and off; a fen, a moor, a steppe and an alpine view at afternoon; each weather at the forest start; a faerie view on the T187 world. Side by side with `--look-v3d13 all`.
+
+### 12.4 Headset checklist (Paul, one session per part)
+
+| Id | Part | Check |
+| --- | --- | --- |
+| HA0 | 0 | the 2026-12-12 route feels smoother; tour jumps no longer stutter (or the fade is acceptable) |
+| HA1 | 1 | left X steps the time; dawn and dusk read as such; night is dark but walkable; stars steady, not shimmering |
+| HA2 | 2 | the dead wood feels evil by day (fog, dim light) and still readable; fen mist, moor cloud, forest gloom, steppe distance noticeable but not tiring; the fairy stand-in looks deliberate |
+| HA3 | 3 | grass and leaves sway near you, nothing far moves; no discomfort; the sway distance right (try `--wind-radius 20` and `50`) |
+| HA4 | 4 | left trigger steps the weather; rain does not feel stuck to the face; snow high up; lightning soft enough |
+
+## 13. Invariants
+
+1. With `--look-v3d13 all`, no node, material parameter or global parameter differs from V3D-13 r21's (T179).
+2. Mood weights are in [0, 1000] and equal 6.2 and 6.3 exactly for any head position.
+3. No shader of the preview reads `TIME`; every moving shader reads `unmapped_wind_time`.
+4. Exactly one directional light casts shadows.
+5. No atmosphere node is a descendant of the camera, `VrOrigin`'s head or a controller.
+6. Impostor cards, far-tier instances and LOD 1 or coarser meshes never sway.
+7. The ambient energy is never below 0.22.
+8. Nothing is written to the world file or the source tree.
+
+## 14. Determinism notes
+
+Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5) are exact on every platform; the sun and light table are doubles evaluated in a fixed order and compared with tolerances. Pictures are a function of the inputs because the wind clock is an input (R4), the sky has no `TIME` and its radiance updates on change only, stars and clouds are hashed from directions and positions, and particles are left out of every hashed or measured picture. Lightning depends only on the wind clock and a keyed draw. VR head motion is not repeatable and need not be.
+
+## 15. To verify (engineer, first)
+
+| Id | Assumed |
+| --- | --- |
+| W90 | the preview's sky is `ProceduralSkyMaterial` with Godot 4.7's default top colour; read the value for 5.3's 39° row |
+| W91 | a sky shader without `TIME` in `Sky.PROCESS_MODE_AUTOMATIC` updates its radiance only when a uniform changes; else use `PROCESS_MODE_QUALITY` with updates driven by the viewer |
+| W92 | `AT_QUARTER_RES_PASS` works in the multiview (stereo) path |
+| W93 | the public calls that give a region's holder and its race at Y, and a settlement's races at Y (`Timeline::region_holder`, `settlement_races`, as `corruption_facts` reads camps) |
+| W94 | height fog (`fog_height`, `fog_height_density`) applies with `FOG_MODE_DEPTH` |
+| W95 | volumetric fog works under OpenXR multiview in 4.7.2 and its cost per view |
+| W96 | the per-vertex relative height for cover blades and leaf cards (vertex y over a per-mesh height uniform, or UV) |
+| W97 | which uniforms of V3D-12's water shader carry the sky and sun |
+| W98 | the left Touch controller's X and trigger arrive as `ax_button` and `trigger` in Godot's default action map under SteamVR |
+
+## 16. Open questions for Paul (interim reading = the recommendation)
+
+| Id | Question | Recommendation |
+| --- | --- | --- |
+| Q-V3D-14-1 | The sun's path: a fixed northern day (latitude 52°, a spring day, sunrise 05:37, noon sun 42.5°), no seasons. Enough for now? | Yes; seasons and a calendar come with the game's clock |
+| Q-V3D-14-2 | Start at `afternoon` (today's light), or at another preset? | `afternoon`, so every earlier picture still compares |
+| Q-V3D-14-3 | Sway only within 30 m of you (its own radius, much smaller than the near tier's 1.5 km), fading over the last 9 m; `--wind-radius` to tune | Yes, 30 m |
+| Q-V3D-14-4 | If prefilling cannot stop the stutter after a tour jump, may the view fade to black for 0.25 s around the jump? | Yes, with `--jump-fade off` |
+| Q-V3D-14-5 | The stage ends with own p99 at the 11.1 ms budget at 2048 if every part uses its cap. Roads, props and buildings come later and need room too. Win back more in part 0 (p99 ≤ 9.0 ms), or accept the caps as ceilings and review at each gate? | Review at each gate: a part that uses more than half its cap is shown to Paul with its cost |
+| Q-V3D-14-6 | The fairy stand-in: a pale warm haze with a glow toward the sun and a little more colour, read from faerie-held land and settlements; motes and sparkles later, with a real enchantment layer | Yes |
+| Q-V3D-14-7 | Lightning in storms: at most one soft flash every 45 to 120 s, no thunder; or none in VR | On, soft, as specified; `--lightning off` |
+| Q-V3D-14-8 | Weather at start: `auto` (from the world's rainfall and temperature where you start) or always clear unless asked | `auto` |
+| Q-V3D-14-9 | Night: moonlit and walkable (mean picture brightness about a quarter of day), or truly dark until torches exist | Moonlit and walkable |
+| Q-V3D-14-10 | Controls: left X steps the time of day, left trigger steps the weather (the right trigger kept for casting later) | Yes |
+
+## 17. Open items
+
+1. The enchantment or mood layer, a biome mood field, the dead wood's intent and the clock (proposals entries of 2026-12-12, V3D-14).
+2. Volumetric fog stays measurable but off unless Paul chooses it at G2.
+3. A running clock, moving clouds and changing weather are later work; the wind clock (R4) is the seam they will use.
+
+## Revision notes
+
+- r1 (2026-12-12): first draft for Paul.
