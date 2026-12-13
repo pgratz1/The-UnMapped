@@ -92,6 +92,8 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.smooth_trail_permille = r.get_int("smooth_trail_permille");
     t.smooth_cost_permille = r.get_int("smooth_cost_permille");
     t.near_cells = r.get_int("near_cells");
+    t.shared_wander_permille = r.get_int("shared_wander_permille");
+    t.shared_walk = r.get_int("shared_walk");
     return t;
 }
 
@@ -200,7 +202,10 @@ std::int64_t step_cost(const CostGrid& grid, std::int32_t u, std::int32_t v, boo
     const std::int64_t G2 = checked_mul(t.grade_ref_permille, t.grade_ref_permille);
     const std::int64_t base = checked_mul(L, checked_add(1000, checked_mul(checked_mul(g, g), 1000) / G2));
     const std::size_t vi = static_cast<std::size_t>(v);
-    const std::int64_t F = 1000 + (grid.beach[vi] != 0U ? t.shore_permille : 0) + grid.wander[vi];
+    // Look round three: on a shared cell only shared_wander_permille of the
+    // wander term counts.
+    const std::int64_t wander = shared ? checked_mul(grid.wander[vi], t.shared_wander_permille) / 1000 : grid.wander[vi];
+    const std::int64_t F = 1000 + (grid.beach[vi] != 0U ? t.shore_permille : 0) + wander;
     const std::int64_t river =
         grid.water[vi] == 1U ? (std::int64_t{grid.river[vi]} >= BRIDGE_CLASS ? t.bridge_cost : t.ford_cost) : 0;
     std::int64_t c = checked_add(checked_mul(base, F) / 1000, river);
@@ -459,9 +464,12 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
             w = step_cost(grid, p, v, shared.at(v), false, t);
             return true;
         }
-        const bool sound = rule.special(v) || (grid.walk[static_cast<std::size_t>(v)] > 0U &&
-                                               step_grade(grid, p, v) <= t.grade_max_permille);
-        w = step_cost(grid, p, v, shared.at(v), !sound, t);
+        // Look round three: with shared_walk, a cell of an earlier road is
+        // walkable ground (a tier-1 road may cross cells of walk_area 0).
+        const bool on_shared = shared.at(v);
+        const bool walkable = grid.walk[static_cast<std::size_t>(v)] > 0U || (t.shared_walk != 0 && on_shared);
+        const bool sound = rule.special(v) || (walkable && step_grade(grid, p, v) <= t.grade_max_permille);
+        w = step_cost(grid, p, v, on_shared, !sound, t);
         // Tier 4 (impl notes, "Untraced roads"): a cell outside P and the
         // realm land costs steep_factor times as much, so the road keeps to
         // the ground of tiers 1 to 3 where it can.

@@ -14,7 +14,8 @@
 // row's tier, may cross no more river cells than the traced piece, keeps off
 // earlier roads by near_cells and costs at most smooth_cost_permille more; a
 // piece that fails is tried with the offsets turned to the other side, then
-// clamped toward the allowed side point by point, then split into parts of
+// at half the offset on either side (look round three), then clamped toward
+// the allowed side point by point, then split into parts of
 // smooth_cells and smooth_cells / 4 traced cells; a part that still fails
 // keeps its traced cells. Finally loops that come back beside the chain are
 // cut.
@@ -172,9 +173,10 @@ private:
         if (r_.tier == 1) {
             return step_cost(g_, u, v, sh_.at(v), false, t_);
         }
-        const bool ok = r_.special(v) || (g_.walk[static_cast<std::size_t>(v)] > 0U &&
-                                          step_grade(g_, u, v) <= t_.grade_max_permille);
-        std::int64_t w = step_cost(g_, u, v, sh_.at(v), !ok, t_);
+        const bool on_shared = sh_.at(v);
+        const bool walkable = g_.walk[static_cast<std::size_t>(v)] > 0U || (t_.shared_walk != 0 && on_shared);
+        const bool ok = r_.special(v) || (walkable && step_grade(g_, u, v) <= t_.grade_max_permille);
+        std::int64_t w = step_cost(g_, u, v, on_shared, !ok, t_);
         if (whole_ && !r_.region_allowed(reg(v))) {
             w = checked_mul(w, t_.steep_factor);
         }
@@ -518,7 +520,8 @@ private:
     // Rule 7: the pieces between consecutive key positions. Each piece is
     // tried with the tangent modes "joined" (the ends' tangents through the
     // chain before and after this key list) then "chord", and in each with
-    // the polygons of mode 2, -2 and clamped; a piece that fails them all is
+    // the polygons of mode 2, -2, 1, -1 (half offsets, look round three)
+    // and clamped; a piece that fails them all is
     // split at every smooth_cells traced positions (top level, longer than
     // smooth_cells), else tried straight (mode 0, at most smooth_cells
     // positions), else keeps its traced cells.
@@ -526,9 +529,13 @@ private:
     // smooth_cells positions; 2: a level-1 piece split every
     // max(2, smooth_cells / 4) positions, tried straight only (mode 0).
     void chunks(const std::vector<std::size_t>& keys, int level, std::vector<std::int32_t>& result) {
-        static constexpr int MODES[3] = {2, -2, MODE_CLAMP};
-        std::vector<std::vector<Pt>> polys(4);  // modes 2, -2, clamp, 0
-        std::vector<std::vector<std::size_t>> key_at(4);
+        // Look round three: the half offsets (modes 1 and -1) come before
+        // the clamped polygon, so that a piece whose full bend costs too
+        // much or crosses a river once more still bends a little.
+        static constexpr int MODES[5] = {2, -2, 1, -1, MODE_CLAMP};
+        static constexpr std::size_t FLAT = 5U;  // the slot of mode 0
+        std::vector<std::vector<Pt>> polys(6);   // modes 2, -2, 1, -1, clamp, 0
+        std::vector<std::vector<std::size_t>> key_at(6);
         const std::size_t N = static_cast<std::size_t>(t_.smooth_cells);
         const std::size_t T = std::max<std::size_t>(1U, N / 2U);
         const std::size_t m = c_.size();
@@ -568,7 +575,7 @@ private:
                 if (tm == 1 && !outer) {
                     break;  // an inner piece has the same curve in both modes
                 }
-                for (std::size_t h = 0; h < 3U && !done; ++h) {
+                for (std::size_t h = 0; h < 5U && !done; ++h) {
                     if (attempt(h, MODES[h], k, tm == 0)) {
                         ++(h < 2U ? st_.chunks_full : st_.chunks_half);
                         ++st_.chunks;
@@ -593,7 +600,7 @@ private:
             }
             if (j - i <= N) {
                 for (int tm = 0; tm < 2 && !done; ++tm) {
-                    if (attempt(3U, 0, k, tm == 0)) {
+                    if (attempt(FLAT, 0, k, tm == 0)) {
                         ++st_.chunks_flat;
                         ++st_.chunks;
                         done = true;

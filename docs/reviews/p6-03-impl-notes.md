@@ -433,3 +433,62 @@ Generator engineer, 2026-12-12, from Paul's answers to Q-P6-03-4 and Q-P6-03-6 (
 - `--threads 1` gives the same file on seeds 148 and 57. Stage time, seed 148: 26.81 s full against 26.05 s `--until history`. Lint: 0 findings.
 - Pictures: `docs/reviews/images/p6-03/r3-s148-parallel.png` (same window as r2: one trunk through the allied green region where two roads ran side by side) and `r3-s3-bridge.png` (cells (1416,880) to (1543,1007): the island's road as one straight bridge south to the mainland; drawn as an old road, both rows having ended).
 - For the test writer: the hand grids' tier-3 cases through a region outside P change (tier 3 now keeps to P and the realm land), the data roots' field is `bridge_cells`, and the meta key is `routes.bridge_cells`.
+
+## Look round three: joining roads
+
+Generator engineer, 2026-12-12, from Paul's look at three crops ("two roads that run side by side a few cells apart look strange, they should be merged into one road"). Generator stays 0.45.0, schema 22; no history byte changes (only table `road`, `meta`'s content hash and the drawing). Code: `routes_trace.cpp` (`step_cost`, the soundness of tiers 2 to 4, the loader), `routes_smooth.cpp` (`weight`, the modes of rule 7), `kinds_roads.cpp`, `routes.hpp`, `game/data/derive/routes.toml`. Scratch: `~/.cache/the-unmapped/out/p6-03/eng-r9/`.
+
+### Cause found
+
+A debug dump of every road's chain before and after smoothing showed that the side-by-side runs are already in the **traced** chains; smoothing (and `near_cells`) is not what holds them apart. Two mechanisms:
+
+1. **Tier 2 refuses a tier-1 road's cells.** Tier 1 reads only the grade (L-N1), so a tier-1 road may run over cells of `walk_area` 0; a later road found only at tier 2 counts every such cell as unsound (`steep_factor` 8 times) and traces its own line beside it. Seed 27 (road 7, tier 2, 3 to 4 cells beside road 6 for 57 cells: 44 of road 6's cells there have `walk_area` 0) and seed 37 (road 12, tier 2, beside road 10, which crosses 359 cells of `walk_area` 0).
+2. **The wander field beats the shared discount.** Smoothing moves an earlier road up to 8 cells off the search's cheap line; the wander term (up to 900 per mille on F) can make the earlier road's smoothed cells, even at `shared_permille` 650, dearer than the cheap line beside them, which the later road then follows.
+3. **Not fixed: region order and steep hillsides.** Seed 23 (road 22 beside road 1): road 1 runs through region 29, which road 22 (path 39, 33, 21, builder 7, year 4301) may not enter (W8, L-N7); in region 33 the two run along a steep hillside 5 rows apart (about 125 elevation units a row, `walk_area` 0) and a trace forced through road 1's cell (475, 625) costs 1.7% more than the direct one even with rule J1 (1,946,286 against 1,914,417). Lowering `shared_permille` to 550 did not join them either and raised the detour median to 1240.
+
+### The rule as built (for the test writer's reference)
+
+- **J1 (step weight, every land trace and the smoothing's weight).** In `step_cost(grid, u, v, shared, steep, t)`: wander' = floor(wander(v) * `shared_wander_permille` / 1000) when `shared` is true, else wander(v); F = 1000 + (beach(v) ? `shore_permille` : 0) + wander'. Everything else as before (the shared factor `shared_permille` and the steep factor are applied after, in the same order). `shared` is the trace's own `SharedCells::at(v)`: road bits for roads and pass roads, road and trail bits for trails. Sea routes (`sea_step_cost`) are unchanged.
+- **J2 (soundness, tiers 2 to 4, search and smoothing).** A step u -> v onto land is sound when special(v), or (walkable(v) and grade(u, v) <= `grade_max_permille`), where walkable(v) = `walk_area`(v) > 0, or (`shared_walk` = 1 and `shared.at(v)`). The bridge landing (L-N8) uses the same `enter`. Tier 1 is unchanged (it never read `walk_area`).
+- **J3 (smoothing, rule 7 item 1).** The polygon modes tried, in order, are 2, -2, 1, -1, CLAMP (was 2, -2, CLAMP); mode 1 and -1 are the polygon of rule 4 with the points place(floor_div(o * mode, 2)), that is half the offset to either side. Everything else in rule 7 is unchanged (joined then chord for outer pieces, mode 0 in its own polygon, the splits, the revert). The side draws are the same in every mode, so no draw moves.
+- Order: unchanged (rows in the order of 9; "earlier" means an earlier row in that order, ended or not, so a later road reuses an abandoned road's cells). No new stream, no new key; stream 162 as before.
+
+### Tuning (`derive.routes`, after `near_cells`, both optional)
+
+| Field | Type | Absent | Shipped | Meaning |
+| --- | --- | --- | --- | --- |
+| `shared_wander_permille` | int(0, 1000) | 1000 | 0 | J1: share of the wander term kept on a shared cell |
+| `shared_walk` | int(0, 1) | 0 | 1 | J2: a cell of an earlier row is walkable at tiers 2 to 4 |
+
+Both fields are `Field::optional`, absent giving the earlier rule, so the test roots `geo`, `geo-small` and `routes` load unchanged and trace exactly as before. `RoutesTuning{}` equals the shipped file (0 and 1). No new data check (the integer ranges suffice); no meta key. J3 has no field: with `smooth_cells = 0` smoothing does not run, so the rows of the test roots are unchanged.
+
+### Measurements (seeds 0 to 39 at 1024, `linux-gcc-release`; before = `eng-r8/r1`, after = `eng-r9/s4`)
+
+| Item | Before | After |
+| --- | --- | --- |
+| roads by tier 0/1/2/3 | 0/546/53/2 | 0/546/53/2 |
+| untraced roads | 0 | 0 |
+| detour p50 / p90 (per mille, pooled) | 1190 / 2104 | 1219 / 2106 |
+| road cells shared (per mille, pooled) | 316 | 359 |
+| parallel-run cells (look round two's measure, summed) | 4,768 | 3,258 |
+| runs of at least 40 cells 3 to 8 cells from an earlier road (lead's `par.py`) | 3 (3 worlds) | 1 (seed 23, road 22, 41 cells) |
+| the same, runs of at least 20 / at least 10 cells | 19 / 142 | 12 / 88 |
+| rows changed (by kind 1/2/3/4) | | 3,672 of 6,612 (448 / 1 / 3,223 / 0) |
+| `report` exit 0 | 40 of 40 | 40 of 40 (and 57, 103, 148, and 3 at 2048) |
+| processor time, median | 27.04 s | 27.10 s |
+
+Every `hash --detail` line other than `file`, `table road` and `table meta` is identical to `eng-r8/r1` in all 44 worlds (no history byte moved). `--threads 1` gives the same file on seeds 27 and 148. Lint: 0 findings. Seed 3 at 2048: tiers unchanged, the 19-cell bridge unchanged, parallel cells 663 -> 464. Seed 148: one trunk as before (parallel cells 102 -> 70), but the detour p90 rose 2651 -> 3413: roads 3, 5 and 11 now follow earlier roads further (road 5: 364 -> 449 cells, detour 4.40 -> 5.52).
+
+### Pictures (`docs/reviews/images/p6-03/r4-*.png`, before | after, 128 by 128 cells at 4x)
+
+- `r4-s27-coast` (198, 329): the three abreast lines are one road. It is still a ruler-straight 45-degree leg with a sharp corner into a straight north-south leg (goal 2 not met; see below).
+- `r4-s23-box` (423, 566): unchanged in substance: the two old roads still form the thin box (cause 3 above); a trail at the lower right moved.
+- `r4-s37-tangle` (538, 283): the old-road doubling north of the diamond town is shorter but a knot of old roads remains at the orange region's north-west corner; the mountain road's stair steps are unchanged.
+- `r4-s148-parallel` (480, 640): still one trunk; nearly identical.
+
+### What is not fixed
+
+- **Coast pieces stay straight (seed 27).** Road 6 (tier 1) follows a steep coastal hillside along the contour; smoothing's debug trace shows the 45-degree piece (positions 239 to 263) refused by the grade limit at every offset, full and half, and the north-south piece (287 to 311) refused by the cost cap at every offset. J3 bent one more piece there (215 to 239, at half offset, where the full bend crossed one river cell more). `smooth_cost_permille` 400 gave only small wiggles on the north-south leg and left the diagonal and the corner; not taken. Neither the shore rule nor `near_cells` is involved.
+- **Mountain stair steps (seed 37, road 10).** 49 of its 6-cell level-2 pieces revert because every straight or bent piece fails the grade limit; the steps are switchback legs of 4 to 6 cells, with only 2 true right angles in the chain, so cutting corners (tried: it dropped 3% of right angles over seeds 0 to 39) does not change the picture. Left as it is without loosening the grade.
+- **Seed 23's box** (cause 3) needs a spec decision on region order (a road may step onto an earlier road's cells outside its path and realm land), and W8 would change with it.
+- `near_cells` stays 2: it never caused a parallel in the cases examined.

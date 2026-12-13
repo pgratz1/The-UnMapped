@@ -96,6 +96,15 @@ struct RoutesTuning {
     std::int64_t smooth_trail_permille = 800;
     std::int64_t smooth_cost_permille = 200;
     std::int64_t near_cells = 2;
+    // Look round three (impl notes, "Joining roads"): the share, in per
+    // mille, of the wander term kept on a cell of an earlier row (1000 = the
+    // whole term, as before; 0 = none), so that a later road is drawn onto
+    // an earlier road's cells instead of a cheap line a few cells beside
+    // them; and whether (1) or not (0) a cell of an earlier road counts as
+    // walkable ground for the soundness of tiers 2 to 4. Both optional in
+    // the data, absent = 1000 and 0 (the earlier rule).
+    std::int64_t shared_wander_permille = 0;
+    std::int64_t shared_walk = 1;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 

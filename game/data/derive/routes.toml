@@ -41,3 +41,11 @@ smooth_offset_permille = 350
 smooth_trail_permille = 800
 smooth_cost_permille = 200
 near_cells = 2
+# Look round three (impl notes, "Joining roads"): the share in per mille of
+# the wander term kept on a cell of an earlier road (1000 = all, as before;
+# 0 = none), which draws a later road onto an earlier road's cells instead of
+# a cheap line a few cells beside them; and whether (1) or not (0) a cell of
+# an earlier road counts as walkable ground at tiers 2 to 4 (a tier-1 road
+# may run over cells of walk_area 0). Both optional: absent = 1000 and 0.
+shared_wander_permille = 0
+shared_walk = 1

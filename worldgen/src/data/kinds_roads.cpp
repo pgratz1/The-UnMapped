@@ -155,6 +155,10 @@ Schema derive_routes_schema() {
         i("smooth_trail_permille", 0, 1000),
         i("smooth_cost_permille", 0, 1000),
         i("near_cells", 0, 16),
+        // Look round three (impl notes, "Joining roads"): optional, absent =
+        // the earlier rule.
+        Field::optional("shared_wander_permille", Type::integer(0, 1000), Value::integer(1000)),
+        Field::optional("shared_walk", Type::integer(0, 1), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"routes_costs",
