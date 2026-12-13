@@ -103,6 +103,13 @@ HISTORY_DIRS = ("worldgen/src/history/", "worldgen/include/worldgen/history/",
                 "worldgen/src/stages/chronology", "worldgen/src/stages/history",
                 "worldgen/include/worldgen/stages/chronology", "worldgen/include/worldgen/stages/history")
 
+# Derivation code (P6-00; spec P6-03 12, 23): the derivation stages after
+# history (routes, and the P6 stages to come) draw only keyed draws too.
+# Prefixes; a derivation stage outside worldgen/src/derive/ must be added.
+# Added by the P6-03 delta audit (first audit's advisory A4).
+DERIVE_DIRS = ("worldgen/src/derive/", "worldgen/include/worldgen/derive/",
+               "worldgen/include/worldgen/stages/routes")
+
 MIN_REASON_LEN = 10  # characters; "safe" alone is not a reason
 
 SUPPRESS_RE = re.compile(r"determinism-lint\s*:\s*allow\s*\(([^)]*)\)\s*(?:--\s*(.*))?$")
@@ -890,14 +897,16 @@ RULES: tuple = (
     # History (P3-00 4.5 rule H4, 4.6): every random decision is a keyed draw.
     Rule(
         "history-sequential-rng",
-        "the sequential generator in history code: Rng, splitmix64_next(, #include \"worldgen/core/rng.hpp\"",
-        "sequential generator in history code: a draw taken from a shared stream shifts every later decision "
-        "when one is added or removed; use a keyed draw, history::draw(stream_key, w0, a, b, k) (P3-00 H4, 4.6)",
+        "the sequential generator in history or derivation code: Rng, splitmix64_next(, "
+        "#include \"worldgen/core/rng.hpp\"",
+        "sequential generator in history or derivation code: a draw taken from a shared stream shifts every "
+        "later decision when one is added or removed; use a keyed draw, history::draw(stream_key, w0, a, b, k) "
+        "(P3-00 H4, 4.6; P6-03 12)",
         _rx(r"\bRng\b|\bsplitmix64_next\s*\("),
         includes=("worldgen/core/rng.hpp",),
         areas=frozenset({LIB}),
-        only_dirs=HISTORY_DIRS,
-        where="library: " + ", ".join(HISTORY_DIRS) + " (prefixes)",
+        only_dirs=HISTORY_DIRS + DERIVE_DIRS,
+        where="library: " + ", ".join(HISTORY_DIRS + DERIVE_DIRS) + " (prefixes)",
     ),
     # History state (P3-04 6.1, 6.2). Added by the P3-04 engine audit.
     Rule(

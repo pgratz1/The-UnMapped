@@ -133,3 +133,113 @@ L-N6"; spec 23's "integers only, checked products" should mention A2's bound.
 - The tests and the Python reference (the routes entries fail on shipped tuning until the reference replays L-N6,
   impl notes), the viewer (`gdext/`), the 3D track, and the spec's calibration targets.
 - The correctness of the `[routes]` values against spec 16 beyond their determinism.
+
+## Delta audit at 3f045060
+
+Change: `git diff 6058a67a 3f045060 -- worldgen/src worldgen/include tools/worldgen-cli/src game/data/derive`
+(16 files, +872 -253): the advisory fixes of 76aac698, look round two (smoothing rules 1, 4 to 8, `near_cells`, the
+drawing), L-N7 realm land, L-N8 long bridges and land bodies, look round three (J1 to J3) and look round four (L-N9,
+`shared_ground`, meta key, W8 amended). Read against `docs/reviews/p6-03-impl-notes.md` from "Look round two" to the
+end. Generator 0.45.0, schema 22. Read-only on stage code; no build, no world generated.
+
+**Verdict: pass with advisories.** No blocking finding. Three new advisories (D1 to D3); of the first audit's, A1, A2,
+A3 and A5 are closed by 76aac698 (checked below), A4 is closed by this audit's lint change, and A6 (spec text) stays
+open and grows (D4).
+
+### Blocking findings
+
+None.
+
+### Advisories
+
+**D1. Meta keys changed inside generator 0.45.0.** `routes.lake_bridge_cells` became `routes.bridge_cells` (bound 32
+to 160) and `routes.shared_ground` is new (`route_index.cpp:71-90`, written at `routes.cpp:638-639`), with no version
+change: 0.45.0 has existed only on this branch. A 0.45.0 world made by any build before 3f045060 (the `eng-r*` scratch
+worlds, any hash or golden recorded at an earlier head) reads as `bridge_cells` 0 and `shared_ground` 0, so its first
+lake bridge fails W7 and its first foreign cell W8, with the same error on every platform. Not a cross-platform risk;
+the validation must record every 0.45.0 golden and hash from this head or later, and nothing recorded earlier may be
+compared with it.
+
+**D2. W8's parity rests on the committed rows.** The generator takes realm land (L-N7) from
+`StageContext::region_controls()` and `relations()`, the rows history passed through `StageContext` in the same
+process (`stage.cpp:239-246`, written once each at `history.cpp:219-220`), while W8 recomputes it from the tables
+(`route_checks.cpp:342-343`) through the same `realm_regions` (`routes_trace.cpp:240`), which is order-free (civs and
+regions `stable_sort`ed, `binary_search`, `unique`). Equal today, since `routes` runs only after `history` in one run
+(no resume into `routes`, first audit item 6). Scenario: a later stage that adds a resume path into `routes`, or a
+writer that puts `region_control` rows into the table without `StageContext`, gives an empty realm land in the
+generator and a non-empty one in the reader; the row stays valid (realm land only widens W8), but the traced chain
+differs from a run with history in the same process, which `--until`/resume worlds would then not reproduce. Fix when
+such a path is added: load both spans from the stage's reader, or refuse `routes` without history in the same run.
+
+**D3. Rule 8 shares `pos` with the rasteriser.** `unloop` (`routes_smooth.cpp:651-683`) reads `SmoothScratch::pos`,
+which `curve` leaves at -1 only because `clear_pos` (`:286-294`) runs after every piece; and it assumes the built chain
+holds no cell twice (a truncation clears `pos` of every dropped cell, so a surviving earlier copy of a repeated cell
+would lose its position). Neither can happen as built (`occ` refuses a repeat; every `curve` ends with `clear_pos`),
+and any outcome would be identical on every compiler, so this is fragility only. Fix: assert in `unloop` that `pos[v]
+< 0` before it is set.
+
+**D4. Spec text owed (extends A6).** Spec 11 lacks `bridge_cells` (rename, 0 to 160), `smooth_trail_permille`,
+`smooth_cost_permille`, `near_cells`, `shared_wander_permille`, `shared_walk`, `shared_ground` (the last three optional,
+with absent values that differ from `RoutesTuning{}`), and the data check `routes_smoothing`; spec 13 or 16 lacks the
+meta keys `routes.bridge_cells` and `routes.shared_ground` with their missing-key default 0; spec 15's W7 (water 2 or 3)
+and W8 (realm land, foreign cells on earlier rows, first and last cells) are as in the impl notes; spec 12 should say
+stream 162's side draws are words 0 and 1 with the turn rule of look round two (no new stream). The lead's.
+
+### What was checked
+
+1. **Integer only.** No `float`, `double`, `<cmath>`, `<random>`, clock, locale or environment in the diff. New
+   arithmetic: J1's `wander * shared_wander_permille / 1000` (non-negative, <= 9.0e5); amax0 <= 64 x 256 x 500 / 1000 =
+   8192, times `smooth_trail_permille` <= 8.2e6; `amax0 * seg / (5N)` with seg <= 5N; side offsets `-dy * off`, `dx *
+   off`, `o * mode` below 2^27 (A2's bound, now written at `routes_smooth.cpp:44-57` and enforced by `N_MAX`, `S_MAX`);
+   bridge runs <= 160 cells of at most (7,000 + `bridge_cost`) x `steep_factor` each, summed by `path_add`. Rule 6's
+   cost cap and rule 3's pull compare in 128 bits (`cost_ok`, `:511`, both sides checked non-negative). Every division
+   of a possibly negative value is `floor_div`; `(q.x - p.x) / FP` divides an exact multiple of 256. No shift. Cell
+   indices from clamped fixed-point points stay inside the map (`cell_at` after `clamp` to `[0, 256 (n - 1)]`).
+2. **"Earlier" is row order, one thread.** No thread, task or parallel algorithm under `worldgen/src/derive/` (grep).
+   Rows are traced in the order of 9 by one `Tracer`; `mark` sets `SHARED_ROAD` (and stamps `near_`, a minimum, so its
+   order does not matter) only after a road row's smoothing, so the ground mask a row reads (`rule.ground = &shared_`,
+   `routes.cpp:198`, `:276`) holds exactly the final cells of the road rows before it; sea routes set only `SHARED_SEA`,
+   trails only `SHARED_TRAIL`, and `on_ground` tests `SHARED_ROAD`. The reader rebuilds the same set in id order
+   (`route_checks.cpp:356-362`), after the row's own W8, from rows of kind 1 and 2 only; ids are written in the order
+   of 9 (first audit item 5). `--threads` reaches only history, which has finished.
+3. **Generator and reader agree on W8.** `LandRule::in_order` (`routes.hpp:253`): free when either region is not
+   allowed (with ground on) or either is realm land, else idx rises by 0 or 1; `keeps_regions`
+   (`route_checks.cpp:74`) frees a pair when either cell is foreign or realm land, else the same test, skipping water
+   cells (so a bridge's takeoff and landing pair up, as the generator checks the landing from the takeoff, `enter(u,
+   prev, c)`, `routes_trace.cpp:542`). A foreign cell is admitted by the trace only through `on_ground`; smoothing
+   admits one only as a traced cell (`cell_ok`), never as a new one (rule 6 refuses shared cells; `side_ok` refuses
+   foreign ground), and rule 8 only drops cells. W8 runs on traces 1 and 2 only, as before. Its first error is
+   reached in row order with one message per check, the same on every platform; meta keys are parsed with
+   `parse_canonical_u64`, absent = 0, out of range = `meta_value_invalid`.
+4. **Tie-breaks and orders.** The search is unchanged but for the move rule: ordinary steps in D8 order, then bridges
+   in direction order; a bridge lands at distance >= 2 on another land body, so never on a cell an ordinary step from
+   the same cell reaches; offers keep the (d, pred) rule. Land bodies: equality of labels only. Smoothing: modes
+   tried in a fixed array order (2, -2, 1, -1, clamp; then 0), joined before chord, clamp candidates in the fixed
+   order o, -o, o/2, -o/2, 0; the side sequence of a polygon (`count`, `negative`) restarts in every `polygon` call
+   and uses the same draws in every mode, so the lazy build order of the polygons does not matter. Rule 8 takes the
+   smallest qualifying position over the eight neighbours. Sorts: `stable_sort` of `int64` with `<` only.
+5. **Draws.** Stream 162 only, through `history::draw`/`pick` with key words `(1, X, Y, 0)` and `(1, X, Y, 1)` as
+   before, X and Y non-negative (from clamped points); no new stream, no sequential generator (now enforced by the
+   lint, below).
+6. **Containers and pointers.** No unordered container. `LandRule::ground`, `body` and `SharedCells::near` are
+   pointers to vectors used to read them, never ordered or hashed.
+7. **Data.** The three optional fields default when absent to the earlier rule (1000, 0, 0); the field ranges and
+   `routes_smoothing` (`16 * n` with n <= 64) cannot overflow. The data content hash covers the shipped file.
+8. **Drawing** (`routes_draw.cpp`). Constant colours, passes in a fixed order over rows in id order, a mask set and
+   cleared per cased line, neighbours in a fixed order; deterministic. Not part of `world.db`, but of the territory
+   hashes only through markers, which this stage does not change.
+9. **First-audit advisories.** A1: `path_add` on every path sum (search offers, bridge runs, `W`, line costs) and
+   `cost_ok` in 128 bits; A2: bound written and enforced; A3: data check `routes_smoothing`; A5: `fail` on a missing
+   region row and an out-of-range trail region (`routes.cpp:229-231`, `:261-265`). All closed. A4: closed here.
+10. **Lint.** `history-sequential-rng` now also covers `DERIVE_DIRS` (`worldgen/src/derive/`,
+    `worldgen/include/worldgen/derive/`, `worldgen/include/worldgen/stages/routes`), message "history or derivation
+    code"; self-test snippet `tools/lint/selftest/bad_derive.cpp` (include, `Rng`, `splitmix64_next(` reported; keyed
+    draws of stream 162 and near misses not); `tools/lint/README.md` updated. `--self-test`: passed, 27 snippet files.
+    Scan: 236 C++ files and 16 CMake files, 0 findings.
+
+### Not checked
+
+- Nothing was built or run: the cross-compiler identity of the head's rows rests on the validation's
+  `world-hashes.sh compare`; the impl notes report `--threads 1` against the default on seeds 23, 27, 57 and 148, and
+  `linux-clang-release` against `linux-gcc-release` on seeds 23 and 27, all identical.
+- The tests, the Python reference's replay of look rounds two to four, the viewer and the calibration targets.
