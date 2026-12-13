@@ -124,10 +124,10 @@ double sunset_minutes() noexcept {
 // --- 5.3 ------------------------------------------------------------------------------------
 
 const std::array<LightRow, 8> LIGHT_TABLE = {{
-    {-18.0, 0.0, {1.00, 0.55, 0.32}, 0.75, {0.42, 0.50, 0.70}, {0.015, 0.020, 0.045}, {0.060, 0.075, 0.120}},
-    {-8.0, 0.0, {1.00, 0.55, 0.32}, 0.72, {0.46, 0.52, 0.72}, {0.030, 0.040, 0.090}, {0.11, 0.11, 0.17}},
-    {-3.0, 0.0, {1.00, 0.55, 0.32}, 0.70, {0.55, 0.52, 0.64}, {0.10, 0.13, 0.25}, {0.45, 0.33, 0.30}},
-    {0.0, 0.15, {1.00, 0.55, 0.32}, 0.70, {0.62, 0.58, 0.64}, {0.18, 0.24, 0.40}, {0.78, 0.52, 0.38}},
+    {-18.0, 0.0, {1.00, 0.55, 0.32}, 0.85, {0.44, 0.52, 0.73}, {0.022, 0.030, 0.062}, {0.13, 0.15, 0.22}},
+    {-8.0, 0.0, {1.00, 0.55, 0.32}, 1.05, {0.50, 0.55, 0.76}, {0.035, 0.045, 0.100}, {0.16, 0.16, 0.23}},
+    {-3.0, 0.0, {1.00, 0.55, 0.32}, 1.15, {0.58, 0.55, 0.68}, {0.10, 0.13, 0.25}, {0.45, 0.33, 0.30}},
+    {0.0, 0.15, {1.00, 0.55, 0.32}, 0.95, {0.62, 0.58, 0.64}, {0.18, 0.24, 0.40}, {0.78, 0.52, 0.38}},
     {6.0, 0.45, {1.00, 0.78, 0.58}, 0.72, {0.68, 0.70, 0.78}, {0.24, 0.36, 0.58}, {0.74, 0.66, 0.60}},
     {20.0, 0.72, {1.00, 0.93, 0.84}, 0.78, {0.70, 0.74, 0.82}, {0.30, 0.42, 0.62}, {0.66, 0.66, 0.68}},
     {39.0, 0.83, {1.0, 1.0, 1.0}, 0.8, {0.70, 0.74, 0.82}, PROCEDURAL_SKY_TOP, {0.6463, 0.6558, 0.6708}},
@@ -241,6 +241,9 @@ uniform float atm_moon_radius = 0.0105;
 uniform float atm_stars = 0.0;
 uniform float atm_star_radius = 0.00061;
 uniform float atm_cloud_cover = 0.0;
+uniform vec3 atm_far_sea : source_color = vec3(0.0);
+uniform float atm_fog_density = 0.75;
+uniform float atm_horizon_blend = 0.0;
 uniform vec3 atm_cloud_lit : source_color = vec3(0.9);
 uniform vec3 atm_cloud_shade : source_color = vec3(0.45);
 
@@ -275,9 +278,11 @@ vec3 atm_face_dir(int face, vec2 uv) {
 	return vec3(uv.x, uv.y, -1.0);
 }
 
-// Stars: one per cell of a cube of 1024 cells a face with probability
-// 6 %, brightness from the hash; the 2 x 2 cells nearest the ray, so a disc
-// is never cut at a cell edge.
+// Stars (r4): one per cell of a cube of 1024 cells a face with probability
+// 0.12 % (about 1,300 a face), brightness from the hash with few bright
+// ones; a point of the radius atm_star_radius (about one pixel) anchored to
+// the direction. The 2 x 2 cells nearest the ray, so a point is never cut at
+// a cell edge.
 float atm_star_field(vec3 d) {
 	vec3 a = abs(d);
 	int face;
@@ -299,14 +304,14 @@ float atm_star_field(vec3 d) {
 		for (int i = 0; i < 2; i++) {
 			ivec2 c = clamp(base + ivec2(i, j), ivec2(0), ivec2(1023));
 			uint h = atm_hash(uvec3(uvec2(c), uint(face)));
-			if (h % 1000u < 60u) {
+			if (h % 100000u < 120u) {
 				uint h2 = atm_hash(uvec3(h, 7u, 11u));
 				vec2 jit = vec2(float(h2 & 1023u), float((h2 >> 10u) & 1023u)) / 1023.0;
 				vec2 sc = (vec2(c) + 0.15 + 0.7 * jit) / 1024.0 * 2.0 - 1.0;
 				vec3 sd = normalize(atm_face_dir(face, sc));
 				float k = length(sd - d) / atm_star_radius;
 				float b = float((h2 >> 20u) & 1023u) / 1023.0;
-				sum += (0.012 + 1.3 * b * b * b * b * b * b) * exp(-1.2 * k * k);
+				sum += (0.08 + 0.62 * b * b * b * b) * exp(-k * k);
 			}
 		}
 	}
@@ -384,7 +389,13 @@ void sky() {
 			float lit = 0.5 + 0.5 * dot(normalize(EYEDIR.xz), normalize(atm_sun_dir.xz + vec2(1e-5)));
 			sky = mix(sky, mix(atm_cloud_shade, atm_cloud_lit * atm_sun_color, lit), atm_cloud);
 		}
+		// r4: the lowest 2 degrees of sky lead down to the far sea as the
+		// depth fog draws it (the fog mixes in linear colour, at most
+		// atm_fog_density), so there is no step at the horizontal.
+		vec3 far_sea = mix(atm_far_sea, sky_horizon_color.rgb, atm_fog_density);
+		sky = mix(sky, mix(far_sea, sky, smoothstep(0.0, 0.035, v_angle)), atm_horizon_blend);
 		vec3 ground = mix(ground_bottom_color.rgb, ground_horizon_color.rgb, clamp(pow(1.0 + v_angle, inv_ground_curve), 0.0, 1.0));
+		ground = mix(ground, far_sea, atm_horizon_blend);
 		COLOR = mix(ground, sky, step(0.0, EYEDIR.y)) * exposure;
 	}
 	// The sun and moon discs and the stars, at infinity, in the view only

@@ -2071,6 +2071,7 @@ void TerrainPreview::apply_fog() {
         env->set_fog_depth_curve(1.0f);
     }
     set_sky_ground(ground);
+    set_sky_far_sea(sea);  // V3D-14 r4: the sky's lowest degrees meet the fogged far sea
     env->set_adjustment_enabled(grade_on());
     if (grade_on()) {
         env->set_adjustment_saturation(terrain::GRADE_SATURATION);

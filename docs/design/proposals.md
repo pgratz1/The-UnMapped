@@ -2482,3 +2482,10 @@ Status: open, for the lead and Paul.
 - Proposal: none needed from the design; recorded so that an engine upgrade re-checks the transcribed sky shader, and so that a future picture-based CTest (Xvfb or a GPU runner) is considered when the 3D viewer grows into the game.
 - Interim choice: as built (spec V3D-14 r4, 5.9).
 - Status: information
+
+### V3D-14 part 1: the horizon step of the default sky (viewer engineer, 2026-12-13)
+
+- Finding: the default picture (V3D-13's light, kept byte-identical by Q-V3D-14-2) shows a hard horizontal edge in the sky from a raised camera, about a sixth of the way down at `--at 787 1643 --heading 288 --above 82`. Cause: the procedural sky switches at the horizontal from its horizon colour to its ground colour, while the sea plane runs almost to the horizontal under V3D-08's depth fog, which stops at density 0.75 and mixes in linear colour; the far sea is therefore never the sky's colour, and the edge shows. Two further findings of the same round: the dusk "streak" Paul's lead saw is the sun's highlight on the sea behind the far coast (water shader `SPECULAR = 0.25`), and Godot's fog mixes in linear colour where V3D-08 computes the sky's ground as an sRGB mix.
+- Proposal: at the next stage that may change the default picture, use the r4 horizon blend (the sky's lowest 2 degrees and its ground meet the fogged far sea, computed in linear colour) at every time, the afternoon included. The other presets already have it.
+- Interim choice: the default picture is unchanged; the blend is on at every other preset (spec V3D-14 r4, 5.9).
+- Status: open, for Paul

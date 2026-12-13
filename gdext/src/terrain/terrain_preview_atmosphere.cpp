@@ -113,6 +113,15 @@ void TerrainPreview::set_sky_ground(const godot::Color& c) {
     }
 }
 
+void TerrainPreview::set_sky_far_sea(const godot::Color& sea) {
+    far_sea_ = sea;
+    if (sky_mat_.is_valid()) {
+        sky_mat_->set_shader_parameter("atm_far_sea", sea);
+        sky_mat_->set_shader_parameter("atm_fog_density", terrain::FOG8_DENSITY);
+        sky_mat_->set_shader_parameter("atm_horizon_blend", fog_on() ? 1.0f : 0.0f);
+    }
+}
+
 void TerrainPreview::apply_atmosphere() {
     if (!sky_mat_.is_valid()) {
         return;
@@ -150,18 +159,21 @@ void TerrainPreview::apply_atmosphere() {
     sky_mat_->set_shader_parameter("atm_moon", u.moon);
     sky_mat_->set_shader_parameter("atm_moon_radius", terrain::MOON_DISC_RADIUS_DEG * 3.14159265358979323846 / 180.0);
     sky_mat_->set_shader_parameter("atm_stars", u.stars);
-    // 5.4: a star's disc is 0.035 deg (1.4 pixels of the Quest 3 eye); in a
-    // flat window whose pixel is larger, at least 0.6 of a pixel, so no
+    // 5.4: a star's point is 0.035 deg (1.4 pixels of the Quest 3 eye); in a
+    // flat window whose pixel is larger, at least STAR_MIN_PIXELS, so no
     // star falls between pixels and twinkles.
     double star_r = terrain::STAR_RADIUS_DEG;
     if (!vr_active_ && camera_ != nullptr && get_viewport() != nullptr) {
         const double h = static_cast<double>(get_viewport()->get_visible_rect().size.y);
         if (h > 0.0) {
-            star_r = std::max(star_r, 0.6 * static_cast<double>(camera_->get_fov()) / h);
+            star_r = std::max(star_r, terrain::STAR_MIN_PIXELS * static_cast<double>(camera_->get_fov()) / h);
         }
     }
     sky_mat_->set_shader_parameter("atm_star_radius", star_r * 3.14159265358979323846 / 180.0);
     sky_mat_->set_shader_parameter("atm_cloud_cover", u.cloud_cover);
+    // r4: the far sea under the depth fog, for the sky's lowest degrees
+    // (only on the atmosphere's branch: the default sky is V3D-13's).
+    set_sky_far_sea(far_sea_);
 }
 
 std::string TerrainPreview::atmosphere_status() const {

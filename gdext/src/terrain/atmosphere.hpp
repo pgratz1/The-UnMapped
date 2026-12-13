@@ -103,7 +103,7 @@ inline constexpr double AMBIENT_FLOOR = 0.22;  // 13 invariant 7
 // --- 5.4, 5.5 The sky state ------------------------------------------------------------------
 
 inline constexpr Rgb MOON_COLOUR = {0.62, 0.70, 0.92};
-inline constexpr double MOON_ENERGY = 0.40;  // r4: 0.10 left the night unreadable
+inline constexpr double MOON_ENERGY = 0.45;  // r4: 0.10 left the night unreadable
 inline constexpr double SUN_HIDDEN_BELOW_DEG = -6.0;
 inline constexpr double SUN_CASTS_ABOVE_DEG = -2.0;
 inline constexpr double MOON_SKY_ABOVE_DEG = -2.0;
@@ -164,9 +164,10 @@ struct SkyUniforms {
 };
 inline constexpr double SUN_DISC_RADIUS_DEG = 0.55;
 inline constexpr double MOON_DISC_RADIUS_DEG = 0.6;
-inline constexpr double STAR_RADIUS_DEG = 0.035;
+inline constexpr double STAR_RADIUS_DEG = 0.035;  // VR; a flat window at least STAR_MIN_PIXELS
+inline constexpr double STAR_MIN_PIXELS = 0.7;
 inline constexpr int STAR_CELLS = 1024;          // per cube face
-inline constexpr int STAR_PERMILLE = 60;         // 6 % of the cells hold a star
+inline constexpr int STAR_PER_100K = 120;        // r4: 0.12 % of the cells hold a star (6 % was too dense)
 inline constexpr double SUN_DISC_BRIGHTNESS = 3.0;
 inline constexpr double MOON_DISC_BRIGHTNESS = 0.9;
 inline constexpr double GLOW_STRENGTH = 0.85;

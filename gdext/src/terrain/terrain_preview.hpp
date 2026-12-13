@@ -1464,12 +1464,14 @@ private:
     godot::Ref<godot::ShaderMaterial> sky_mat_;          // the atmosphere's sky shader (5.4)
     godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)
     godot::Color sky_ground_;
+    godot::Color far_sea_;  // V3D-14 r4: the sea as lit, for the sky shader's horizon
     std::vector<std::uint64_t> atmo_means_;               // the bench's atmosphere line
     std::vector<std::uint64_t> atmo_maxes_;
     terrain::LookV3d13 atmo_bench_saved_;
     void atmosphere_ready();
     void apply_atmosphere();  // the sky material and its uniforms; the lights are apply_light's
     void set_sky_ground(const godot::Color& c);
+    void set_sky_far_sea(const godot::Color& sea);
     void print_atmosphere_status();
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap

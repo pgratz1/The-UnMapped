@@ -1,6 +1,6 @@
 # V3D-14 Atmosphere
 
-Status: **r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
+Status: **r4, part 1 as built (2026-12-13); r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored, unpatched (Terrain3D's generated shader is text-patched as V3D-13 already does); no new dependency. New texture files, if any, are CC0 or AI-generated (Paul, 2026-12-01) and recorded as V3D-07 4 records assets; none is required by this spec (the sky, stars and clouds are procedural). Owner: viewer engineer.
 
@@ -173,6 +173,50 @@ Sky, sun, moon and stars are at infinity: each eye samples its own view directio
 ### 5.8 Cost cap (part 1)
 
 **≤ +0.4 ms own median and ≤ +0.4 ms p99 at 2048 in VR** (M1 and M2 against G0's build). The sky shader draws once per eye per frame at full resolution; if over the cap, Godot's quarter-resolution sky pass (`AT_QUARTER_RES_PASS`, W92) for clouds and stars is the first cut.
+
+### 5.9 Part 1 as built (r4, 2026-12-13)
+
+Pictures, logs and scripts: `~/.cache/the-unmapped/out/v3d14/p1/` (`sheet-forest.png`, `sheet-mount.png`, `sheet-pool.png`, `sheet-rock.png`; `round*.txt`; `bench/`).
+
+**Readings.**
+
+- The default sun. The formula of 5.2 gives 210.0/38.8 at 13:32; the viewer draws `afternoon` at exactly V3D-07's 210/39 (`sun_angles_shown`), every other time at the formula's angles, so the default picture is byte-identical to the part-0 build at all four check poses (forest start, mountain, pool, stream bank; `same.py`, 0 pixels differ).
+- The sky shader's first branch (`atm_on` false, the default afternoon) is Godot 4.7.2's `ProceduralSkyMaterial` shader text as the engine generates it, with `render_mode use_debanding`; the scene's procedural material's parameters are copied into it at start. The second branch is 5.4's gradient, glow and (part 4) clouds.
+- The sun disc, the moon disc and the stars are drawn outside the radiance pass (`!AT_CUBEMAP_PASS`): the ambient light and reflections never see them. The moon light is `SKY_MODE_LIGHT_ONLY`, so it never enters the sky shader's light list.
+- **Stars** (as built, changed from 5.4): one star in 0.12 % of the cube's cells (about 1,300 a face, against 6 % in r1, which read as a dense field of large dots); brightness 0.08 + 0.62 b⁴ (few bright stars, none saturating); a point exp(−k²) of radius `STAR_RADIUS_DEG` 0.035° in VR and at least 0.7 pixel in a flat window (`STAR_MIN_PIXELS`); anchored to the view direction (no screen-space term), so they do not crawl when the head turns.
+- **Horizon** (non-default presets only): the sky's lowest 2° (EYEDIR.y 0 to 0.035) blend down to the far sea as the depth fog draws it, mix(sea as lit, horizon colour, `FOG8_DENSITY`) computed in linear colour as Godot's fog does, and the sky's ground below the horizontal takes the same colour (uniforms `atm_far_sea`, `atm_fog_density`, `atm_horizon_blend`, the last 0 with the fog off). The uniforms `ground_*_color` stay the sRGB mix of T195. At night the raised horizon colour of the −18 and −8 rows (below) gives a low glow that the fogged far land shares, so the horizon reads against moonlit ground.
+- **The sky step** of the default picture (a hard horizontal edge about a sixth of the way down at the mountain pose, in V3D-13's picture too): the procedural sky switches at the horizontal (`step(0.0, EYEDIR.y)`) from its horizon colour to the ground colour, while the sea plane below it reaches nearly to the horizontal under the depth fog, which stops at `FOG8_DENSITY` 0.75 and mixes in linear colour; so the far sea is always lighter or darker than the sky just above it, and a raised camera shows the edge. Left as it is in the default picture (no change allowed there); removed at the other presets by the blend above.
+- **The dusk streak** (a bright column below the low sun on the mountain sheet): the sun's GGX highlight on the sea behind the far coast (`SPECULAR = 0.25` in the water shader; with it set to 0 the column goes and nothing else changes). It is on water, so it stays; its lower end is cut by the coastline, which is why it seemed to stand on land.
+- **Night light values** (rows of 5.3 as built; columns e, sun energy, ambient energy, ambient colour, zenith, horizon): −18: 0, 0.85, (0.44, 0.52, 0.73), (0.022, 0.030, 0.062), (0.13, 0.15, 0.22); −8: 0, 1.05, (0.50, 0.55, 0.76), (0.035, 0.045, 0.100), (0.16, 0.16, 0.23); −3: 0, 1.15, (0.58, 0.55, 0.68), (0.10, 0.13, 0.25), (0.45, 0.33, 0.30); 0: 0.15, 0.95, (0.62, 0.58, 0.64), (0.18, 0.24, 0.40), (0.78, 0.52, 0.38). The rows from 6 up are 5.3's. `MOON_ENERGY` 0.45 (5.5's 0.10 left the night unreadable). Ambient energy above 0.8 at twilight is the blue hour's light: without it twilight was darker than night under the moon at the steep-rock pose.
+- **T182, T183 and T194 by hand** (the headless check runs on the dummy renderer and cannot measure brightness), seed 42, 1600 × 900, `--hud off`:
+
+| Pose | dusk | twilight | night | noon |
+| --- | --- | --- | --- | --- |
+| T182 pose (1024, start) | 69.3 | 38.6 | **27.0** (p10 13.9) | 91.9 |
+| forest start (2048) | 50.2 | 32.6 | 28.4 (p10 19.2) | 78.6 |
+| `--at 787 1643 --heading 288 --above 82` | 73.2 | 48.8 | 42.5 (p10 15.2) | 107.9 |
+| `--at 811 1566 --heading 81 --above 1.2` (steep rock) | | 21.1 | 20.2 (p10 10.3) | 50.5 |
+| `--at 901 1713 --heading 150 --above 1.2` (pool) | 28.9 | 22.9 | 19.4 (p10 4.6) | 49.2 |
+
+  T182 passes with margin (27.0 in [18, 70], p10 13.9 > 6; night about 29 % of noon); twilight > night and dusk > twilight at every pose. T183: horizon R/B at dawn and dusk 1.23 × noon's (≥ 1.15). T194: `--bench` on the 1024 world prints `UNMAPPED-TERRAIN-BENCH: atmosphere: base 33.4, +sky 33.5, +moods -, +wind -, +weather - (300 frames each, mean; max 50.7)` (five figures; the parts not yet built print `-`; Xvfb frame times, not a cost measure).
+
+**Cost** (5.8; stereo proxy, quality `vr`, seed 42 at 2048, GPU ms, the 10th percentile of each still run's 300 frames or the GPU median of each `--perf all` path, the median of four alternating rounds; "before" is the part-0 build's run copy, the faithful baseline, not `UNMAPPED_ATMOSPHERE=off`):
+
+| Pose | before | afternoon | dusk | night | worst − before |
+| --- | --- | --- | --- | --- | --- |
+| stream bank `--at 910 1627 --heading 54 --above 1.2` | 5.98 | 5.96 | 6.01 | 5.94 | +0.03 |
+| forest start | 4.48 | 4.47 | 4.43 | 4.50 | +0.02 |
+| `--at 787 1643 --heading 288 --above 82` | 5.04 | 5.03 | 5.04 | 5.12 | +0.08 |
+| `--at 811 1566 --heading 81 --above 1.2` | 5.12 | 5.09 | 5.08 | 5.12 | +0.00 |
+| path walk | 5.70 | 5.70 | 5.70 | 5.70 | +0.00 |
+| path rough | 5.80 | 5.80 | 6.00 | 5.90 | +0.20 |
+| path mountain | 4.80 | 4.80 | 4.80 | 4.90 | +0.10 |
+| path far | 5.40 | 5.40 | 5.50 | 5.40 | +0.10 |
+| path fly | 4.85 | 4.85 | 4.90 | 4.90 | +0.05 |
+
+Every figure is within the cap of +0.4 ms (the paths' medians are printed to 0.1 ms, so their +0.1 and +0.2 are one or two steps of that rounding); part 1 uses at most half its cap, so Q-V3D-14-5's showing to Paul is not triggered. M1 (headset own time) is Paul's to measure.
+
+**W items of part 1.** W90: the procedural sky's top colour is (0.385, 0.454, 0.55), Godot 4.7.2's default, used as the 39 and 60 rows' zenith. W91: the shader has no `TIME` and no `POSITION`, and the sky runs in `PROCESS_MODE_AUTOMATIC`; the radiance is redrawn when a uniform or a light changes (time steps), not per frame. W92: `AT_QUARTER_RES_PASS` was not needed (cost within the cap) and is not used. W97: the water shader reads no sky or sun uniforms; water is lit by Godot's lights and reflects the radiance cubemap, so at dusk the sea shows the sun's highlight (the streak above) and the warm sky, at night the pools turn blue-grey under the moon with small moon glints, and neither stars nor the moon disc appear in water (they are outside the radiance pass). Acceptable for part 1; a reflected moon would need the disc in the radiance pass or the water shader to draw it. W98: the left X is read as `ax_button` on the left controller (`terrain_preview_vr.cpp`); only the headset can confirm it under SteamVR.
 
 ## 6. Part 2: place moods
 
@@ -526,3 +570,4 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 - r1 (2026-12-12): first draft for Paul.
 - r2 (2026-12-12): Paul's decisions on Q-V3D-14-1 to 10 (all as recommended, except Q4: no fade to black on a tour jump; the bursts are reported, not gated, and kept out of M1); the bank pose restated after V3D-12 r21.
 - r3 (2026-12-13), part 0 as measured (viewer engineer): 4.5 with M1 restated from the trace, M2 to M5 before and after as proxy figures, what the bank pose costs, the steep path's parts and the variants tried; lever 3 built (the cap on node making after a jump, U320); levers 1, 2 and 4 not built (no reduction found that keeps the look; the quality settings gain at most 0.1 ms); G0 missed on GPU.
+- r4 (2026-12-13), part 1 as built (viewer engineer): 5.9 with the readings (the default sun drawn at 210/39, the default sky Godot's procedural shader text with debanding, disc, moon and stars outside the radiance pass), the night light values (5.3's rows −18 to 0 and `MOON_ENERGY` 0.45 as built), thinner point stars (0.12 % of cells), the horizon blend to the fogged far sea at the non-default presets, the causes of the default picture's sky step and of the dusk streak (the sea's sun highlight), T182, T183 and T194 measured by hand, the cost against the part-0 build (at most +0.2 ms), and W90, W91, W92, W97 and W98.
