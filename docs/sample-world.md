@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.44.0 (schema 21, world report format v3, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.45.0 (schema 22, world report format v4, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v3
+# worldgen report v4
 [meta]
-content_hash = 4ed095621032ff6a66d878bee2f772b1fb4aeedda928303e4d8d5542d7d1eccc
+content_hash = 6d23695cfdbc141723b747f60bd978a72c59de74e573aa7125324ff33c30cb8a
 format = the-unmapped-world
-generator_version = 0.44.0
+generator_version = 0.45.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -24,10 +24,13 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-schema_version = 21
+routes.bridge_cells = 156
+routes.shared_ground = 1
+routes.trails_untraced = 0
+schema_version = 22
 seed = 15629206466951235176
 seed_phrase = the unmapped
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes
 [tables]
 age = 6
 artifact = 7
@@ -52,7 +55,7 @@ figure = 91
 god = 15
 guild_kind = 6
 layer = 19
-meta = 17
+meta = 20
 monster = 13
 monster_kind = 9
 pass = 3
@@ -66,6 +69,7 @@ region_border = 126
 region_control = 41
 region_name = 3
 relation = 294
+road = 147
 settlement = 95
 settlement_census = 1268
 settlement_race = 103
@@ -348,9 +352,28 @@ regions_held_dwarf = 1
 regions_held_faerie = 4
 regions_held_human = 4
 regions_held_orc = 1
+[routes]
+roads = 13
+roads_by_trace = 0/12/1/0
+pass_roads = 0
+trails = 134
+trails_untraced = 0
+sea_routes = 0
+road_cells = 1898
+road_cells_shared_permille = 475
+road_detour_p50_permille = 1122
+road_detour_p90_permille = 1909
+road_beach_permille = 0
+fords = 54
+bridges = 57
+trail_cells = 4357
+settlements_unjoined = 1
+trails_per_settlement_p50 = 3
+open_at_end = 3/115/0
+points_bytes = 6005
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-8c2384b26f497caff2107f2e0b346598e056e8ee7a98012ae744fad3b5afd16c
+1f2f77afb175c5eee02f4c9c61bb0fdc89542aabb8b31896b07b488ee5b7db79
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

@@ -502,14 +502,14 @@ At scale 1 a road is a line three pixels wide; the case never covers a river bes
 | RN2 | road tiers | tier 1 at least 85% of road rows pooled; tier 3 at most 2% |
 | RN3 | no road or trail cell on a lake or the ocean | hard (invariant 3; bridges of 6.5 excepted) |
 | RN4 | road detour (16) | per-world `road_detour_p50_permille` median 1080 to 1500; pooled p90 at most 2500 |
-| RN5 | shared ground | `road_cells_shared_permille` median 50 to 400 over worlds with at least 2 roads |
+| RN5 | shared ground | `road_cells_shared_permille` median 50 to 500 over worlds with at least 2 roads (restated by the lead on 2026-12-13 from 50 to 400: joining side-by-side roads, look rounds three and four, raised it from 327 to 406, 427 and 449) |
 | RN6 | coast | `road_beach_permille` median at most 50 |
 | RN7 | trails | `trails_per_settlement_p50` median 1 to 3; `settlements_unjoined` at most 15% of the settlements that ever stood, median |
 | RN8 | size | the `road` table (pages × page size) at most 2% of the world file at 1024, median; `points_bytes` reported |
 | RN9 | time | `generate` seed 0 at 1024, release, three runs: at most 0.44.0's processor time + 3 s; at 2048 + 12 s (overview 7.1) |
 | RN10 | bridges | a bridge in at least 80% of the worlds with a road; fords and bridges per road reported |
 
-**Measured values: see `docs/reviews/p6-03-road-network-validation.md`** (validation of the as-built stage; not yet recorded at r2). Paul (Q-P6-03-5): a typical road 1.1 to 1.3 times the straight line is right, with an occasional world above. RN1 reads with L-N8: a road to an island more than 2.5 km out stays tier 0 by rule; validation reports such rows with their seed.
+**Measured values: see `docs/reviews/p6-03-road-network-validation.md`** (validation at code head 91bc06dc: every target met; RN5 406 / 427 / 449 against the restated bound). Paul (Q-P6-03-5): a typical road 1.1 to 1.3 times the straight line is right, with an occasional world above. RN1 reads with L-N8: a road to an island more than 2.5 km out stays tier 0 by rule; validation reports such rows with their seed.
 
 ### 22.2 Reported only
 
@@ -622,7 +622,7 @@ Not covered on its own (tests notes): J2, tier 4's factor with realm land on a h
 - **N-R12** Earlier means earlier in the row order of 9, ended or not.
 - Engineer readings I-1 (rows from the pipeline), I-4 (the sea corner rule spares the first and last steps), I-6 (roles by name); test readings T-3, T-4, T-7 (superseded by R-1), A-2 (a missing `builder` reads 0), A-3 (`crossing` on a cell of a land row and a sea route is the land row's), R3-1, R3-2 (W8-path is now mostly unreachable on a world, since interior path regions are realm land; W8 is covered by the L-N9 case and the grids).
 
-## 29. Proposals entries owed (text for the lead to file)
+## 29. Proposals entries (filed by the lead on 2026-12-13 as one entry, "P6-03 Road network as built")
 
 1. **"Schema 22: the road network (P6-03)."** Table `road` with the columns of 13.1; `points` a D8 chain code (13.2); kinds road, pass road, trail, sea route; the meta keys of 13.4; the empty world is 56 pages.
 2. **"Roads in cells, smoothed in derivation."** The stored polyline is a chain of 16 m cells, smoothed by integer rules (9.5); the runtime may smooth further. A finer stored geometry would need a plan-unit exception like P6-08's.
