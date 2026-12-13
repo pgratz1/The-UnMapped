@@ -77,7 +77,18 @@ db::Result<RoadIndex> RoadIndex::load(const db::WorldReader& world, const histor
             }
             bridge_cells = static_cast<std::int64_t>(*v);
         }
-        const derive::RoadCheckLayers layers{n, water.value(), region.value(), bridge_cells};
+        // L-N9: whether earlier roads' cells are allowed ground (absent: 0).
+        std::int64_t shared_ground = 0;
+        if (const std::optional<std::string> text = world.meta(derive::META_SHARED_GROUND)) {
+            const std::optional<std::uint64_t> v = db::parse_canonical_u64(*text);
+            if (!v || *v > 1U) {
+                return db::Error{db::ErrorCode::meta_value_invalid,
+                                 "world file has no valid meta key '" + std::string(derive::META_SHARED_GROUND) +
+                                     "' (stage routes)"};
+            }
+            shared_ground = static_cast<std::int64_t>(*v);
+        }
+        const derive::RoadCheckLayers layers{n, water.value(), region.value(), bridge_cells, shared_ground};
         if (const std::optional<std::string> bad = derive::road_table_problem(rows, layers, history)) {
             return db::Error{db::ErrorCode::corrupt_layer, *bad};
         }

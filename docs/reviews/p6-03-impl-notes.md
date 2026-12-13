@@ -492,3 +492,51 @@ Every `hash --detail` line other than `file`, `table road` and `table meta` is i
 - **Mountain stair steps (seed 37, road 10).** 49 of its 6-cell level-2 pieces revert because every straight or bent piece fails the grade limit; the steps are switchback legs of 4 to 6 cells, with only 2 true right angles in the chain, so cutting corners (tried: it dropped 3% of right angles over seeds 0 to 39) does not change the picture. Left as it is without loosening the grade.
 - **Seed 23's box** (cause 3) needs a spec decision on region order (a road may step onto an earlier road's cells outside its path and realm land), and W8 would change with it.
 - `near_cells` stays 2: it never caused a parallel in the cases examined.
+
+## Look round four: joining outside the allowed ground (L-N9)
+
+Generator engineer, 2026-12-12, from lead ruling L-N9 (Paul on seed 23's box: the two roads "should be merged into one road"). Generator stays 0.45.0, schema 22; no history byte changes (only table `road` and `meta`: its content hash and the new key `routes.shared_ground`). Code: `routes.hpp` (`LandRule::ground`, `on_ground`, `in_order`, `RoutesTuning::shared_ground`, `META_SHARED_GROUND`, `RoadCheckLayers::shared_ground`), `routes.cpp` (sets the rule, writes the meta key), `routes_trace.cpp` (`cell_ok`, the loader), `routes_smooth.cpp` (`cell_ok`, `side_ok`), `route_checks.cpp` (W8), `route_index.cpp` (reads the meta key), `kinds_roads.cpp`, `game/data/derive/routes.toml`. Scratch: `~/.cache/the-unmapped/out/p6-03/eng-r10/` (`sweep.sh`, `foreign.py`, `parN.py`; worlds in `a1/`).
+
+### The rule as built (for the test writer's reference)
+
+1. **Earlier road cells.** When a road, pass road or trail row is traced, its *ground cells* are every cell (land and bridge water cells) of every row of kind 1 or 2 that comes before it in the row order of 9 (roads and sea routes by opening event id, then trails), ended or not, untraced rows contributing nothing. The cells are the earlier rows' final, smoothed cells, the ones stored. Since every road row precedes every trail, a trail's ground cells are all the road rows' cells; trails and sea routes never contribute ground cells. In the code this is the shared mask's bit `SHARED_ROAD`, set after each row in order (one thread, so independent of `--threads`).
+2. **Allowed cells, tiers 1 to 3.** A land cell is allowed when it is in the box (tier 3 and trails, unchanged) and its region is in P or the realm land (L-N7; a trail: its two towns' regions), **or it is a ground cell**. A *foreign* cell is an allowed land cell whose region is in neither: it can only be a ground cell. Tier 4 is unchanged (any land, a cell outside P and the realm land at `steep_factor` times, ground cell or not).
+3. **On and off steps.** No separate rule: every step u -> v needs v allowed, so a road leaves its regions only by stepping onto a ground cell, moves through foreign land only from ground cell to ground cell, and comes back onto P, the realm land or another ground cell. A bridge landing (L-N8) uses the same test.
+4. **Order, tiers 1 and 2.** A step (or a bridge from takeoff to landing) with u or v foreign is free of the order; otherwise L-N7 3 as before (free when either is realm land, else idx rises by 0 or 1). A ground cell whose region is in P keeps the order like any other cell of P.
+5. **Weights.** Unchanged: a ground cell is a shared cell, so `shared_permille` and J1 apply as before; the soundness of J2 as before.
+6. **Smoothing.** A foreign cell of the traced chain is a ground cell, hence a shared cell, hence fixed by rule 1 (this was already so; nothing new). The smoothing's `cell_ok` admits a foreign cell only when it is a traced cell of this row; rule 4c's `side_ok` refuses any foreign cell (at tiers 1 to 3). So a smoothed piece never puts a new cell on foreign ground, and the order test of rule 6 and `loop_step_ok` uses 4 above.
+7. **W8 as amended** (trace 1 or 2 roads, and trails): with meta `routes.shared_ground` = 1, the reader keeps, in id order, the set of all cells of the rows of kind 1 and 2 read so far. A land cell (water 0 or 1) whose region is in neither P nor the realm land (trails: neither of its two regions) is valid only when it is in that set; for two consecutive land cells (bridge water cells skipped) the order test applies only when both regions are in P and neither is realm land. The first and last cell rules are unchanged. With the key 0 or absent, W8 is the L-N7 rule exactly.
+8. **Switch.** `shared_ground` in `derive.routes`, `Field::optional`, integer 0 to 1 (the range is its data check), absent = 0 (the rule before, so the test roots `geo`, `geo-small` and `routes` trace unchanged); shipped 1; `RoutesTuning{}` has 1. The stage writes meta `routes.shared_ground` (0 or 1) beside `routes.bridge_cells` (L-N2 pattern); the reader accepts 0 or 1 and treats absence as 0, any other text as `meta_value_invalid`.
+
+### Measurements (`linux-gcc-release`; before = `eng-r9/s4`, after = `eng-r10/a1`; seeds 0 to 39 at 1024 unless stated)
+
+| Item | Before | After |
+| --- | --- | --- |
+| roads by tier 0/1/2/3 | 0/546/53/2 | 0/548/51/2 |
+| untraced roads | 0 | 0 |
+| detour p50 / p90 (per mille, pooled) | 1219 / 2106 | 1218 / 2103 |
+| road cells shared (per mille, pooled) | 359 | 416 |
+| parallel-run cells (look round two's measure, summed) | 3,258 | 2,691 |
+| `par.py` runs of at least 40 / 20 / 10 cells | 1 / 12 / 88 | 0 / 9 / 77 |
+| rows with a land cell outside their allowed regions (44 worlds) | 7 of 8,028 (all trace 3) | 214 of 8,033 (126 trails) in 41 worlds |
+| longest run of such cells | 105 (seed 3 at 2048, trace 3) | 534 (seed 3 at 2048, road 44, trace 1); 465 at 1024 (seed 13, road 12) |
+| such cells at trace 1 or 2 not on an earlier road | 0 | 0 |
+| rows changed (by kind 1/2/3/4) | | 944 of 6,618 (98 / 0 / 846 / 0) |
+| `report` exit 0 | 44 of 44 | 44 of 44 (with 57, 103, 148, and 3 at 2048) |
+| processor time, median | 27.10 s | 27.11 s |
+
+Every `hash --detail` line other than `file`, `table road` and `table meta` is identical to `eng-r9/s4` in all 44 worlds. `--threads 1` gives the same file on seeds 23 and 148; `linux-clang-release` gives the same file as `linux-gcc-release` on seeds 23 and 27. Lint: 0 findings. `report` runs W7 and W8, so no water cell lies outside a bridge and every foreign cell is on an earlier road. Seed 3 at 2048: tiers 60/2/4 -> 62/2/2, parallel cells 464 -> 370, detour p90 1949 -> 2354 (roads now follow earlier roads through foreign land rather than tier 3 lines), the 19-cell bridge unchanged. Seed 57: unchanged. Seed 103: detour p50 1548 -> 1476. Seed 148: roads 5 and 11 and five trails changed, the window crop is the same picture, parallel cells 70 -> 70, detour p90 3413 -> 3464. Seed 27: road 21 and three trails changed; the coast window crop is pixel-identical to round three.
+
+- **Seed 23, road 22:** 116 of its 119 cells in the window now lie on road 1 (before: a separate line 3 to 5 cells beside it); `par.py` no longer finds any run of 40 cells.
+
+### Pictures (`docs/reviews/images/p6-03/`, before | after, 128 by 128 cells at 4x)
+
+- `r5-s23-box` (423, 566): the thin box is gone; one line leaves the junction and runs south to the town. A short spur at the corner west of the junction remains where the trace turns.
+- `r5-shared-ground` (seed 35, 380, 700): road 5 used to run its own line east of the old (grey, ended) road, forming a long loop; it now runs on the old road north across the orange region, which is not its ground, and the loop is gone.
+
+### What is not fixed
+
+- The coast pieces of seed 27 and the stair steps of seed 37 (look round three) are untouched.
+- A later road may now ride a long way on another realm's old road (465 cells at 1024, 534 at 2048); that is the ruling's intent, but detour p90 on seed 3 at 2048 rose by a fifth.
+- Tier 4 does not treat ground cells as allowed (the ruling names tiers 1 to 3); an open-tier road still pays `steep_factor` on a foreign ground cell.
+- A later road cannot walk an earlier road's bridge as ordinary steps: bridge water cells are only crossed by the bridge move of L-N8 (a road between land bodies), which has no region rule anyway.

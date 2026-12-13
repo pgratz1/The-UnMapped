@@ -142,7 +142,12 @@ private:
     [[nodiscard]] bool cell_ok(std::int32_t c) const {
         const std::int32_t x = c % n_, y = c / n_;
         const bool in_box = !r_.boxed || (x >= r_.x0 && x <= r_.x1 && y >= r_.y0 && y <= r_.y1);
-        return g_.land(c) && in_box && (whole_ || r_.region_allowed(reg(c)));
+        // L-N9: foreign ground only on a traced cell of this row (such a cell
+        // is an earlier road's, so fixed by rule 1): no new cell leaves P and
+        // the realm land.
+        return g_.land(c) && in_box &&
+               (whole_ || r_.region_allowed(reg(c)) ||
+                (r_.on_ground(c) && s_.orig[static_cast<std::size_t>(c)] >= 0));
     }
     [[nodiscard]] bool sound(std::int32_t u, std::int32_t v) const {
         if (r_.special(v)) {
@@ -306,8 +311,8 @@ private:
         for (std::size_t p = (from == to ? 0U : 1U); p < ln.size(); ++p) {
             const std::int32_t v = ln[p];
             const std::size_t vi = static_cast<std::size_t>(v);
-            if (!cell_ok(v)) {
-                return false;
+            if (!cell_ok(v) || (!whole_ && !r_.region_allowed(reg(v)))) {
+                return false;  // L-N9: a side never runs over foreign ground
             }
             if (s_.orig[vi] < 0 && (g_.water[vi] != 0U || g_.beach[vi] != 0U || sh_.at(v))) {
                 return false;

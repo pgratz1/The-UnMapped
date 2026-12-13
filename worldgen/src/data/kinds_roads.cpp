@@ -159,6 +159,9 @@ Schema derive_routes_schema() {
         // the earlier rule.
         Field::optional("shared_wander_permille", Type::integer(0, 1000), Value::integer(1000)),
         Field::optional("shared_walk", Type::integer(0, 1), Value::integer(0)),
+        // Lead ruling L-N9 (impl notes, "Look round four"): optional, absent =
+        // 0, the earlier rule; the range 0 to 1 is its data check.
+        Field::optional("shared_ground", Type::integer(0, 1), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"routes_costs",

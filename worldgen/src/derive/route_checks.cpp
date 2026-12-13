@@ -67,10 +67,13 @@ const Row* by_id(const std::vector<Row>& rows, std::int64_t id) {
 // lies in a region of path or of realm (ascending; L-N7), and between two
 // consecutive land cells whose regions are both outside realm the position
 // in path rises by 0 or 1. With realm empty this is the rule of 15 as
-// first written.
+// first written. Lead ruling L-N9: when `earlier` is given (by cell, 1 on a
+// cell of an earlier row of kind 1 or 2), a land cell outside path and realm
+// (foreign) is valid when it is such a cell, and a pair of consecutive land
+// cells of which either is foreign is free of the order.
 bool keeps_regions(const std::vector<std::int32_t>& cells, const std::vector<std::int64_t>& path,
                    const std::vector<std::int64_t>& realm, std::span<const std::int64_t> region,
-                   std::span<const std::int64_t> water) {
+                   std::span<const std::int64_t> water, const std::vector<std::uint8_t>* earlier) {
     if (cells.empty() || path.empty()) {
         return false;
     }
@@ -91,10 +94,12 @@ bool keeps_regions(const std::vector<std::int32_t>& cells, const std::vector<std
         }
         const std::int64_t r = region[c];
         const std::int64_t at = at_of(r);
-        if (at < 0 && !in_realm(r)) {
+        const bool foreign = at < 0 && !in_realm(r);
+        if (foreign && (earlier == nullptr || (*earlier)[c] == 0U)) {
             return false;
         }
-        if (prev_region >= 0 && !in_realm(r) && !in_realm(prev_region)) {
+        const bool prev_foreign = prev_region >= 0 && at_of(prev_region) < 0 && !in_realm(prev_region);
+        if (prev_region >= 0 && !foreign && !prev_foreign && !in_realm(r) && !in_realm(prev_region)) {
             const std::int64_t prev = at_of(prev_region);
             if (at != prev && at != prev + 1) {
                 return false;
@@ -144,6 +149,13 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
     const auto water = [&](std::int32_t c) { return layers.water[static_cast<std::size_t>(c)]; };
     std::size_t next_opening = 0;
     bool trail_seen = false;
+    // L-N9: with meta routes.shared_ground 1, every cell of the rows of kind
+    // 1 and 2 read so far (earlier rows, in id order).
+    std::vector<std::uint8_t> earlier_cells;
+    if (layers.shared_ground != 0) {
+        earlier_cells.assign(cells_n, 0U);
+    }
+    const std::vector<std::uint8_t>* earlier = layers.shared_ground != 0 ? &earlier_cells : nullptr;
     for (std::size_t k = 0; k < rows.size(); ++k) {
         const db::RoadTableRow& r = rows[k];
         const std::string tag = row_tag(r);
@@ -329,7 +341,7 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
         if ((r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) && (r.trace == 1 || r.trace == 2)) {
             const std::vector<std::int64_t> realm =
                 realm_regions(history->tables.region_control, history->tables.relations, r.builder, r.built_year);
-            if (!keeps_regions(cells, role_all(*e, *built, "region"), realm, layers.region, layers.water)) {
+            if (!keeps_regions(cells, role_all(*e, *built, "region"), realm, layers.region, layers.water, earlier)) {
                 return problem("row " + tag + " strays from its regions");
             }
         } else if (r.kind == ROAD_KIND_TRAIL) {
@@ -339,8 +351,13 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
             if (t->region != s->region) {
                 path.push_back(t->region);
             }
-            if (!keeps_regions(cells, path, {}, layers.region, layers.water)) {
+            if (!keeps_regions(cells, path, {}, layers.region, layers.water, earlier)) {
                 return problem("row " + tag + " strays from its regions");
+            }
+        }
+        if (earlier != nullptr && (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD)) {
+            for (const std::int32_t c : cells) {
+                earlier_cells[static_cast<std::size_t>(c)] = 1U;
             }
         }
     }

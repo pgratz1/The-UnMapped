@@ -49,3 +49,10 @@ near_cells = 2
 # may run over cells of walk_area 0). Both optional: absent = 1000 and 0.
 shared_wander_permille = 0
 shared_walk = 1
+# Lead ruling L-N9 (impl notes, "Look round four"): whether (1) or not (0) a
+# cell of an earlier road or pass road row is allowed ground for a later road
+# or trail at tiers 1 to 3 whatever region it lies in (travellers use a road
+# that is already there); the later road may leave its own regions only on
+# such cells. Optional: absent = 0. Data check: 0 or 1. The stage records it
+# in meta as routes.shared_ground for the reader's region check (W8).
+shared_ground = 1

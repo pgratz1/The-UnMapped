@@ -94,6 +94,7 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.near_cells = r.get_int("near_cells");
     t.shared_wander_permille = r.get_int("shared_wander_permille");
     t.shared_walk = r.get_int("shared_walk");
+    t.shared_ground = r.get_int("shared_ground");
     return t;
 }
 
@@ -434,10 +435,11 @@ TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t 
         const std::int32_t x = c % n, y = c / n;
         return !rule.boxed || (x >= rule.x0 && x <= rule.x1 && y >= rule.y0 && y <= rule.y1);
     };
-    // Tiers 1 to 3 keep to P and the realm land (L-N7); tier 4 to any land.
+    // Tiers 1 to 3 keep to P, the realm land (L-N7) and the cells of earlier
+    // roads (L-N9); tier 4 to any land.
     const bool whole = rule.tier >= 4;
     const auto cell_ok = [&](std::int32_t c) {
-        return grid.land(c) && in_box(c) && (whole || rule.region_allowed(reg(c)));
+        return grid.land(c) && in_box(c) && (whole || rule.region_allowed(reg(c)) || rule.on_ground(c));
     };
     if (!cell_ok(from) || !cell_ok(to)) {
         return TraceResult{};

@@ -193,6 +193,10 @@ public:
         add_ends(rule.ends, b);
         normalise(rule.ends);
         const derive::SharedCells shared{&shared_, derive::SHARED_ROAD, &near_};
+        // L-N9: the cells of the earlier road rows are allowed ground.
+        if (t_.shared_ground != 0) {
+            rule.ground = &shared_;
+        }
         // Untraced roads (impl notes): two towns on different land bodies
         // (a town on an island) have no path over land at any tier. Lead
         // rulings L-N5 and L-N8: such a road alone may bridge a straight
@@ -268,6 +272,9 @@ public:
         add_ends(rule.ends, a);
         add_ends(rule.ends, b);
         normalise(rule.ends);
+        if (t_.shared_ground != 0) {
+            rule.ground = &shared_;  // L-N9: the cells of every road row (all are earlier than a trail)
+        }
         rule.boxed = true;
         const std::int64_t ax = a % w_.n, ay = a / w_.n, bx = b % w_.n, by = b / w_.n;
         rule.x0 = static_cast<std::int32_t>(std::max<std::int64_t>(0, std::min(ax, bx) - t_.trail_margin));
@@ -629,6 +636,7 @@ void run_routes(StageContext& context) {
     }
     context.set_meta_integer(derive::META_TRAILS_UNTRACED, stats.trails_untraced);
     context.set_meta_integer(derive::META_BRIDGE_CELLS, t.bridge_cells);
+    context.set_meta_integer(derive::META_SHARED_GROUND, t.shared_ground);
 }
 
 }  // namespace worldgen::stages

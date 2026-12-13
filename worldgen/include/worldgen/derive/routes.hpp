@@ -43,6 +43,10 @@ inline constexpr std::string_view META_TRAILS_UNTRACED = "routes.trails_untraced
 inline constexpr std::string_view META_BRIDGE_CELLS = "routes.bridge_cells";
 // The largest value of bridge_cells (data check range and reader bound).
 inline constexpr std::int64_t BRIDGE_CELLS_MAX = 160;
+// Lead ruling L-N9 (impl notes, "Look round four"): the meta key the stage
+// writes with the tuning's shared_ground (0 or 1); the reader's region check
+// (W8) reads it, never the data present when it runs (L-N2). Absent means 0.
+inline constexpr std::string_view META_SHARED_GROUND = "routes.shared_ground";
 
 // The row kinds of 10 and their width classes.
 inline constexpr std::int64_t ROAD_KIND_ROAD = 1;
@@ -105,6 +109,11 @@ struct RoutesTuning {
     // the data, absent = 1000 and 0 (the earlier rule).
     std::int64_t shared_wander_permille = 0;
     std::int64_t shared_walk = 1;
+    // Lead ruling L-N9 (impl notes, "Look round four"): whether (1) or not
+    // (0) a cell of an earlier road row (kinds 1 and 2) is allowed ground at
+    // tiers 1 to 3 for a later road or trail, whatever its region. Optional
+    // in the data, absent = 0 (the earlier rule).
+    std::int64_t shared_ground = 1;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -218,8 +227,17 @@ struct LandRule {
     // realm land; tier 4 weighs a cell outside both by steep_factor. Empty
     // (trails, the test API): no realm land, the rules of 6.3 as before.
     std::vector<std::uint8_t> realm;
+    // Lead ruling L-N9: by cell, the shared mask of the trace (bit
+    // SHARED_ROAD set on every cell of an earlier road or pass road row);
+    // nullptr when shared_ground is off. At tiers 1 to 3 a land cell with
+    // the bit is allowed whatever its region, and a step from or to a cell
+    // whose region is not allowed (foreign ground) is free of the order.
+    const std::vector<std::uint8_t>* ground = nullptr;
 
     [[nodiscard]] bool special(std::int32_t v) const;
+    [[nodiscard]] bool on_ground(std::int32_t c) const noexcept {
+        return ground != nullptr && ((*ground)[static_cast<std::size_t>(c)] & SHARED_ROAD) != 0U;
+    }
     [[nodiscard]] std::int32_t idx_at(std::size_t region) const noexcept {
         return region < idx.size() ? idx[region] : -1;
     }
@@ -233,6 +251,9 @@ struct LandRule {
     // L-N7: the region order of tiers 1 and 2 for a step from region ru to
     // region rv (both allowed).
     [[nodiscard]] bool in_order(std::size_t ru, std::size_t rv) const noexcept {
+        if (ground != nullptr && (!region_allowed(ru) || !region_allowed(rv))) {
+            return true;  // L-N9: a step from or onto foreign ground (an earlier road's cell)
+        }
         if (realm_at(ru) || realm_at(rv)) {
             return true;
         }
@@ -310,6 +331,8 @@ struct RoadCheckLayers {
     std::span<const std::int64_t> region;
     // L-N5, L-N8: meta routes.bridge_cells of the world (0 when absent).
     std::int64_t bridge_cells = 0;
+    // L-N9: meta routes.shared_ground of the world (0 when absent).
+    std::int64_t shared_ground = 0;
 };
 
 // Lead ruling L-N7: the realm land of a road built in `year` by `builder`:
