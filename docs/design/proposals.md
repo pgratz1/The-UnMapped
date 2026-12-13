@@ -2472,3 +2472,13 @@ Status: open, for the lead and Paul.
 - Proposal: for Paul, in the headset: (a) one water surface per pixel on wide white streams: draw the white sheet's foam in the ribbon (and pool) shader where they overlap instead of as a layer under them (about -1 ms at the bank in the proxy; a look change to review); (b) the steep blend only within 5 m of the camera (about -0.3 to -0.5 ms close up; 0.6 % of pixels change visibly at the close pose); (c) or accept the caps of parts 1 to 4 as ceilings on today's figures (Q-V3D-14-5's review at each gate).
 - Interim choice: nothing of the look changed; only the cap on node making after a jump is built (V3D-14 4.5).
 - Status: open
+
+### V3D-14 part 1: writing the sky in C++ only (viewer engineer, 2026-12-13)
+
+- Date: 2026-12-13
+- Raised by: viewer engineer (V3D-14 part 1)
+- Design doc section: 3 (engine and language), 10 (layout); spec V3D-14 r4, 5.9
+- Problem: friction found building the sky and day/night without GDScript. (1) Godot exposes no way to read a built-in material's generated shader (`ProceduralSkyMaterial` has no public shader RID; `RenderingServer` has `shader_get_code` but no `material_get_shader`). To keep the default picture byte-identical, the sky shader's first branch is Godot 4.7.2's procedural sky shader transcribed from the engine's own text; the parameters are copied at run time with `RenderingServer::material_get_param`. An engine upgrade must re-check that copy (the default pictures and the pinned hashes show it at once). (2) A second `DirectionalLight3D` (the moon) joins the procedural sky's light loop unless its `sky_mode` is `SKY_MODE_LIGHT_ONLY`; the procedural formula also mixes the sky toward the light's colour times its energy, so a dim low sun darkens the sky around it: the new branch never darkens. (3) godot-cpp's `String + "literal"` is ambiguous when the left side is a `const String` (two `operator+` overloads), so every concatenation in new code needs `godot::String(...)` on the literal. (4) The terrain check runs headless with the dummy renderer, so checks on picture brightness (T182, T183) cannot be CTest entries; they are measured by hand under Xvfb. (5) Each 2048 picture is a two-minute world load; the engineer's aid `UNMAPPED_SHOT_TIMES` takes several times of day in one run.
+- Proposal: none needed from the design; recorded so that an engine upgrade re-checks the transcribed sky shader, and so that a future picture-based CTest (Xvfb or a GPU runner) is considered when the 3D viewer grows into the game.
+- Interim choice: as built (spec V3D-14 r4, 5.9).
+- Status: information

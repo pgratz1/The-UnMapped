@@ -211,6 +211,11 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
         godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
         return c.all ? 0 : 1;
     }
+    if (atmosphere_run(preview)) {
+        run_atmosphere_checks(preview, c);  // V3D-14 part 1
+        godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
+        return c.all ? 0 : 1;
+    }
     if (markers_only_run(preview)) {
         // V3D-05 12.2: --year and --at-marker runs check the markers only.
         run_marker_checks(preview, options, c);

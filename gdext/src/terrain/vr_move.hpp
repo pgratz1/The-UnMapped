@@ -110,6 +110,7 @@ struct VrInput {
     double grip = 0.0;        // left grip
     bool a = false;           // right A (ax_button) held
     bool b = false;           // right B (by_button) held
+    bool x_left = false;      // V3D-14 10.3: left X (ax_button) held
     bool focused = false;     // movement is ignored otherwise (5.2)
     VrPose head;
     VrPose hand;              // the left controller (--vr-move hand)
@@ -130,6 +131,7 @@ struct VrState {
     bool snap_armed = true;
     bool a_was = false;
     bool b_was = false;
+    bool x_was = false;       // V3D-14 10.3
 };
 
 // What a step did (for the caller's lines and the tests).
@@ -138,6 +140,7 @@ struct VrEvents {
     bool fly_entered = false;
     bool fly_left = false;
     bool back_to_start = false;
+    bool time_step = false;   // V3D-14 10.3: the left X's press edge (next time preset)
 };
 
 using VrGround = std::function<double(double, double)>;

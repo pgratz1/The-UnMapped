@@ -118,6 +118,8 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     dt = std::clamp(dt, 0.0, VR_DT_MAX);
     VrOrigin& o = state.origin;
     if (in.focused) {
+        // V3D-14 10.3: left X steps the time of day on its press edge.
+        ev.time_step = in.x_left && !state.x_was;
         if (in.b && !state.b_was) {
             const bool a_was = state.a_was;
             state = vr_start_state(start, in.head, ground, cfg);
@@ -163,6 +165,7 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     }
     state.a_was = in.a;
     state.b_was = in.b;
+    state.x_was = in.x_left;
     // The height follows the ground under the head (also when the player
     // walks in the room without the sticks).
     const VrVec3 h = origin_point(o, in.head.position);

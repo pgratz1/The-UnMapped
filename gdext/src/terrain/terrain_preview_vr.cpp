@@ -148,6 +148,13 @@ void TerrainPreview::vr_start() {
             vr_test_look_rate_ = std::clamp(look[1].to_float(), 0.0, 1000.0);
             godot::UtilityFunctions::print("TerrainPreview: vr: [test: the view swings +-", vr_test_look_amp_, " deg at ", vr_test_look_rate_, " deg/s]");
         }
+        vr_test_time_frames_.clear();
+        const godot::PackedStringArray times = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_TIME").split(",", false);
+        for (int64_t i = 0; i < times.size(); ++i) {
+            if (times[i].is_valid_int()) {
+                vr_test_time_frames_.push_back(static_cast<int>(times[i].to_int()));
+            }
+        }
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
         for (int64_t i = 0; i < shots.size(); ++i) {
@@ -267,7 +274,11 @@ void TerrainPreview::vr_process(float dt) {
         in.grip = static_cast<double>(vr_session_.left()->get_float("grip"));
         in.a = vr_session_.right()->is_button_pressed("ax_button");
         in.b = vr_session_.right()->is_button_pressed("by_button");
+        in.x_left = vr_session_.left()->is_button_pressed("ax_button");  // V3D-14 10.3: the time of day
     }
+    // Test only: UNMAPPED_VR_TEST_TIME=<n>[,<m>...] holds the left X in those frames.
+    in.x_left = in.x_left || (vr_focused_ && std::find(vr_test_time_frames_.begin(), vr_test_time_frames_.end(), vr_process_seen_) !=
+                                                 vr_test_time_frames_.end());
     // Headset feedback 4 (Q): the left Y button takes a picture.
     {
         bool shot_held = vr_focused_ && vr_session_.left()->is_button_pressed("by_button");
@@ -295,6 +306,9 @@ void TerrainPreview::vr_process(float dt) {
         }
     }
     const terrain::VrEvents ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+    if (ev.time_step) {
+        step_time(1);  // V3D-14 10.3: left X, the next time preset
+    }
     if (tour_step != terrain::TourStep::none) {
         vr_tour_step(tour_step, in.head);
     }

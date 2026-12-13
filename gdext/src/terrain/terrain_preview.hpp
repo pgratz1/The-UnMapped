@@ -140,6 +140,7 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include "terrain/alpine.hpp"
+#include "terrain/atmosphere.hpp"
 #include "terrain/boulders.hpp"
 #include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
@@ -871,6 +872,34 @@ public:
     [[nodiscard]] bool fog_on() const noexcept { return look8_.fog && fog_on_; }
     [[nodiscard]] bool grade_on() const noexcept { return look8_.grade; }
 
+    // V3D-14 part 1 (terrain_preview_atmosphere.cpp): the sky state and day
+    // and night.
+    [[nodiscard]] const terrain::LookV3d13& look_v3d13() const noexcept { return look13_; }
+    [[nodiscard]] int time_minutes() const noexcept { return time_minutes_; }
+    // The state drawn now (V3D-13's afternoon with --look-v3d13 time).
+    [[nodiscard]] terrain::SkyState sky_state_now() const;
+    // The time moves the sun: not with --look-v3d13 time, nor with key L at V3D-06's light.
+    [[nodiscard]] bool time_moves_sun() const;
+    [[nodiscard]] std::string atmosphere_status() const;
+    [[nodiscard]] godot::DirectionalLight3D* moon_light() const noexcept { return moon_; }
+    [[nodiscard]] godot::DirectionalLight3D* sun_light() const noexcept { return sun_; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& atmosphere_sky_material() const noexcept { return sky_mat_; }
+    [[nodiscard]] godot::Color sky_ground_colour() const noexcept { return sky_ground_; }
+    // Key Y / Shift+Y and the left X: the next (dir > 0) or previous preset;
+    // prints the status line (R8).
+    void step_time(int dir);
+    // The check's T180 to T182: set the time at once, as --time does.
+    void set_time_minutes(int minutes);
+    static constexpr const char* MOON_NODE = "Moon";
+    [[nodiscard]] bool option_given(const char* option) const {
+        for (const std::string& o : given_options_) {
+            if (o == option) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // V3D-10 (terrain_preview_perf.cpp).
     [[nodiscard]] terrain::Quality quality_level() const noexcept { return quality_; }
     [[nodiscard]] bool look_v3d09_option() const noexcept { return look_v3d09_; }
@@ -1268,6 +1297,7 @@ private:
     terrain::VrShotGate vr_shot_gate_;
     std::atomic<int> vr_shots_{0};      // saved
     int vr_shot_seq_ = 0;               // asked for (the file's nn)
+    std::vector<int> vr_test_time_frames_;  // UNMAPPED_VR_TEST_TIME (test only): frames the left X is held
     std::vector<int> vr_test_shot_frames_;  // UNMAPPED_VR_TEST_SHOT (test only): frames the button is held
     godot::SubViewport* vr_shot_vp_ = nullptr;
     godot::Camera3D* vr_shot_cam_ = nullptr;
@@ -1386,6 +1416,9 @@ private:
     terrain::FlyState sway_base_{};
     std::optional<std::array<float, 2>> opt_at_m_;  // --at-m X Z (metres)
     int shot_index_ = 0;
+    bool shot_times_read_ = false;          // UNMAPPED_SHOT_TIMES (engineer's aid)
+    godot::PackedStringArray shot_times_;
+    godot::String shot_base_;
     float shot_step_ = 0.0f;
     bool bench_ = false;
     godot::String check_dir_;
@@ -1420,7 +1453,24 @@ private:
     bool ground_cover_opt_ = true;
     bool veg_shadows_ = true;
     bool fog_on_ = true;
+    bool sea_dimmed_ = false;  // V3D-14: the far sea's colour was dimmed for the light
     void apply_fog();
+    // V3D-14 part 1.
+    terrain::LookV3d13 look13_;
+    int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
+    bool stars_opt_ = true;
+    bool clouds_opt_ = true;
+    godot::DirectionalLight3D* moon_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> sky_mat_;          // the atmosphere's sky shader (5.4)
+    godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)
+    godot::Color sky_ground_;
+    std::vector<std::uint64_t> atmo_means_;               // the bench's atmosphere line
+    std::vector<std::uint64_t> atmo_maxes_;
+    terrain::LookV3d13 atmo_bench_saved_;
+    void atmosphere_ready();
+    void apply_atmosphere();  // the sky material and its uniforms; the lights are apply_light's
+    void set_sky_ground(const godot::Color& c);
+    void print_atmosphere_status();
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap
     // by it, and each instance's shader picks its LOD (second tuning round).

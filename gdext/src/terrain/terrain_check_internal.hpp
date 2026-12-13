@@ -80,4 +80,9 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c);
 void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);  // T135
 
+// V3D-14 part 1 (terrain_check_atmosphere.cpp): a run with --time or
+// --look-v3d13 checks T179 (with --look-v3d13 all) or T180, T181 and T195.
+bool atmosphere_run(const TerrainPreview& preview);
+void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c);
+
 }  // namespace unmapped

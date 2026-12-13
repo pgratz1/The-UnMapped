@@ -228,7 +228,41 @@ if(TERRAIN3D)
         message(FATAL_ERROR "terrain check: the bench did not print 'UNMAPPED-TERRAIN-BENCH: ${_look_line}'")
     endif()
     message("---- T30 bench look line equals the check's own: ${_look_line}")
+    # V3D-14 T194 is checked by hand under Xvfb: the headless bench ends
+    # before the view phases, where the atmosphere line is measured.
 endif()
+
+# --- V3D-14 part 1 (12.2): T179, T180, T181, T195 and the refusals of 10.1 ------------------
+# The 1024 world without trees, boulders or ground detail (the light, sky
+# and fog only); T182 and T183 measure pictures (engineer's Xvfb runs).
+detail_check("1024 world, --time night (V3D-14 T180, T181, T195)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --time night)
+foreach(_t "ok    T180 sun, moon" "ok    T181 the sky shader holds" "ok    T181 the sky material's parameters" "ok    T195 " "ok    T180 status: atmosphere: time 23:00")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 no '${_t}'")
+    endif()
+endforeach()
+if(NOT STEP_OUTPUT MATCHES "TerrainPreview: atmosphere: time 23:00 \\(night, sun 342/-32\\); fog depth to 16000 m")
+    message(FATAL_ERROR "terrain check: V3D-14 R8 no atmosphere status line at open")
+endif()
+detail_check("1024 world, --look-v3d13 all (V3D-14 T179)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --look-v3d13 all)
+string(FIND "${STEP_OUTPUT}" "ok    T179 no Moon light" _at)
+if(_at LESS 0)
+    message(FATAL_ERROR "terrain check: V3D-14 T179 did not run")
+endif()
+execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/w512/world.db" --check "${WORK_DIR}/w512" --expect-terrain3d ${_expect} ${_off}
+    --time 24:00 --look-v3d13 sky,trees --stars yes --clouds x
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+foreach(_text "--time 24:00: HH:MM (00:00 to 23:59) or dawn, morning, noon, afternoon, dusk, twilight, night"
+              "--look-v3d13 sky,trees: all, or a comma list of sky, time, moods, wind, weather" "--stars yes: on or off" "--clouds x: on or off")
+    string(FIND "${_err}${_out}" "${_text}" _at)
+    if(_rc EQUAL 0 OR _at LESS 0)
+        message("${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: V3D-14 10.1 no refusal '${_text}' (exit ${_rc})")
+    endif()
+endforeach()
+message("---- V3D-14 10.1 the refusals of --time, --look-v3d13, --stars and --clouds")
 # --- 7. Markers (V3D-05 12.2) ---------------------------------------------------------------
 if(_largest STREQUAL "")
     message(FATAL_ERROR "terrain check: the 512 world's check printed no largest settlement")
@@ -659,6 +693,17 @@ foreach(_text "TerrainPreview: --vr-move needs --vr" "UNMAPPED-TERRAIN-CHECK: PA
     endif()
 endforeach()
 message("---- T107 the refusals and value errors of 6.2")
+# V3D-14 T193 (part 1's options): --vr fallback with --time night is accepted,
+# prints its atmosphere line and keeps quality vr.
+vr_run("V3D-14 T193 --vr --time night" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3 --time night)
+foreach(_text "TerrainPreview: atmosphere: time 23:00 (night, sun 342/-32)" "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T193 no '${_text}'")
+    endif()
+endforeach()
+message("---- T193 --vr with --time night: accepted, its status line, quality vr")
 # T112 (headset feedback 2): the VR watchdog. The stereo proxy stands in for
 # OpenXR (UNMAPPED_VR_PROXY_TEST) and UNMAPPED_VR_TEST_STALL blocks the main
 # thread for good after 20 frames, as SteamVR's crashed compositor did: the
@@ -699,14 +744,19 @@ endforeach()
 # place (its cell and heading as placed), the summary line as before. Then a
 # malformed file is refused at the start with its line number and status 1.
 file(WRITE "${WORK_DIR}/tour.txt" "# T125\n\nFirst: --at 100 100\nSecond place: --at 300 200 --heading 90 --above 50\n")
+# V3D-14 10.3: UNMAPPED_VR_TEST_TIME presses the left X in frames 7 and 12:
+# the time steps afternoon -> dusk -> twilight, the tour's B unchanged.
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,10
+    UNMAPPED_VR_TEST_TIME=7,12
     "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
     --tour "${WORK_DIR}/tour.txt"
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
 foreach(_re "TerrainPreview: tour of 2 places from "
             "TerrainPreview: vr: tour 1/2 First: cell 100 100, heading 0\n"
             "TerrainPreview: vr: tour 2/2 Second place: cell 300 200, heading 90\n"
-            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n")
+            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n"
+            "TerrainPreview: atmosphere: time 18:00 \\(dusk, sun [0-9]+/4\\)"
+            "TerrainPreview: atmosphere: time 18:50 \\(twilight, sun [0-9]+/-4\\)")
     if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
         message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
         message(FATAL_ERROR "terrain check: T125 the tour did not step to both places: no '${_re}'")
