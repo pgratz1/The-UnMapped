@@ -27,11 +27,21 @@ field trail_max_cells 1 4096 160
 field trails_max 0 8 3
 field trail_margin 0 1024 32
 field max_settled 1024 67108864 4194304
-colour ROUTE_ROAD_CORE 240 204 128
-colour ROUTE_ROAD_EDGE 96 58 26
-colour ROUTE_TRAIL 122 84 46
+field bridge_cells 0 160 8
+field smooth_cells 0 64 0
+field smooth_pull_cells 0 1024 256
+field smooth_pull_permille 0 1000 50
+field smooth_offset_permille 0 500 250
+field smooth_trail_permille 0 1000 800
+field smooth_cost_permille 0 1000 200
+field near_cells 0 16 0
+colour ROUTE_ROAD_CORE 250 236 196
+colour ROUTE_ROAD_EDGE 58 34 16
+colour ROUTE_BRIDGE_EDGE 24 20 18
+colour ROUTE_TRAIL 140 88 38
 colour ROUTE_SEA 238 242 246
-colour ROUTE_OLD_ROAD 168 152 128
+colour ROUTE_OLD_ROAD 178 164 142
+colour ROUTE_OLD_ROAD_EDGE 92 84 74
 routes_key roads
 routes_key roads_by_trace
 routes_key pass_roads
@@ -208,8 +218,8 @@ routes coast trails_per_settlement_p50 = 0
 routes coast open_at_end = 1/0/0
 routes coast points_bytes = 10
 draw coast 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw coast 50 8b97dae7a058b52f188b72c4d74414d62304f1ef436abd6233528929b6c7aa16
-draw coast 100 8b97dae7a058b52f188b72c4d74414d62304f1ef436abd6233528929b6c7aa16
+draw coast 50 2ca0cd4ea5bedcb73a39f43ab5303e1c49d57b29c065afe833fabdcb19d00b1b
+draw coast 100 2ca0cd4ea5bedcb73a39f43ab5303e1c49d57b29c065afe833fabdcb19d00b1b
 works lake e1 -
 candidates lake -
 row lake 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e020776770000101201
@@ -234,8 +244,8 @@ routes lake trails_per_settlement_p50 = 0
 routes lake open_at_end = 1/0/0
 routes lake points_bytes = 10
 draw lake 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw lake 50 84f1bf3f883f8c36ce3865707b788e52da7a2887b68d6e01a920d3cb82099a2a
-draw lake 100 84f1bf3f883f8c36ce3865707b788e52da7a2887b68d6e01a920d3cb82099a2a
+draw lake 50 18d403547fae01d072f93620488b51e2843ddbebd970a427e7985065c384a282
+draw lake 100 18d403547fae01d072f93620488b51e2843ddbebd970a427e7985065c384a282
 works hill e1 -
 candidates hill -
 row hill 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 15 0f010877770000001111
@@ -260,8 +270,8 @@ routes hill trails_per_settlement_p50 = 0
 routes hill open_at_end = 1/0/0
 routes hill points_bytes = 10
 draw hill 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw hill 50 6288910ae206a8df6e22aa78c702b3a8fe972b6815edfe6fe94a79f464978764
-draw hill 100 6288910ae206a8df6e22aa78c702b3a8fe972b6815edfe6fe94a79f464978764
+draw hill 50 dbd00abcfb981716b2a3817346c9eb0343f0f81ff10524433f93ba00f01b71be
+draw hill 100 dbd00abcfb981716b2a3817346c9eb0343f0f81ff10524433f93ba00f01b71be
 works pass e1 5,8;6,8;7,8;8,8;9,8;10,8;11,9
 candidates pass -
 row pass 1 2 2 1 2 0 0 1 0 10 1 NULL 0 1 12 0c0208071000707700
@@ -286,8 +296,8 @@ routes pass trails_per_settlement_p50 = 0
 routes pass open_at_end = 1/0/0
 routes pass points_bytes = 9
 draw pass 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw pass 50 1f21ec24ee84419ab29571b62fb9b769cfb8a5bbb9ed3f1d37df02a871282589
-draw pass 100 1f21ec24ee84419ab29571b62fb9b769cfb8a5bbb9ed3f1d37df02a871282589
+draw pass 50 24e8c88d46934740760643941207abc0a786cf2895ee2bdc13efbbaa77d24e34
+draw pass 100 24e8c88d46934740760643941207abc0a786cf2895ee2bdc13efbbaa77d24e34
 works cut e1 1,0;2,0;3,0;4,0;5,0;6,0;7,0;8,0;9,0;10,0;11,0;12,0;13,0;1,1;2,1;3,1;4,1;5,1;6,1;7,1;8,1;9,1;10,1;11,1;12,1;13,1;1,2;2,2;3,2;4,2;5,2;6,2;7,2;8,2;9,2;10,2;11,2;12,2;13,2;1,3;2,3;3,3;4,3;5,3;6,3;7,3;8,3;9,3;10,3;11,3;12,3;13,3;1,4;2,4;3,4;4,4;5,4;6,4;7,4;8,4;9,4;10,4;11,4;12,4;13,4;1,5;2,5;3,5;4,5;5,5;6,5;7,5;8,5;9,5;10,5;11,5;12,5;13,5;1,6;2,6;3,6;4,6;5,6;6,6;7,6;8,6;9,6;10,6;11,6;12,6;13,6;1,7;2,7;3,7;4,7;5,7;6,7;7,7;8,7;9,7;10,7;11,7;12,7;13,7;1,8;2,8;3,8;4,8;5,8;6,8;7,8;8,8;9,8;10,8;11,8;12,8;13,8
 candidates cut -
 row cut 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e020d76770700121101
@@ -312,8 +322,8 @@ routes cut trails_per_settlement_p50 = 0
 routes cut open_at_end = 1/0/0
 routes cut points_bytes = 10
 draw cut 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw cut 50 e95c4c9382122531eb15dd252050ab19e66391c7434fa9bf6024f731ae55c107
-draw cut 100 e95c4c9382122531eb15dd252050ab19e66391c7434fa9bf6024f731ae55c107
+draw cut 50 d0b0034a8c1eaffaaadc6cd75dfd132553eeecefbd6b3aa699f2042d88206a34
+draw cut 100 d0b0034a8c1eaffaaadc6cd75dfd132553eeecefbd6b3aa699f2042d88206a34
 works steep e1 -
 candidates steep -
 row steep 1 1 2 1 2 0 0 1 0 10 1 NULL 0 2 12 0c0208000000000000
@@ -338,8 +348,8 @@ routes steep trails_per_settlement_p50 = 0
 routes steep open_at_end = 1/0/0
 routes steep points_bytes = 9
 draw steep 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw steep 50 9ffe7e8a509ea55447827bcffef8414fa94c47202941ad9a29548bbd404ce1fe
-draw steep 100 9ffe7e8a509ea55447827bcffef8414fa94c47202941ad9a29548bbd404ce1fe
+draw steep 50 ef7596f34106605792f66ed0c03c17fcd0b2b9f5172c50188a9d75b34d0ed4e9
+draw steep 100 ef7596f34106605792f66ed0c03c17fcd0b2b9f5172c50188a9d75b34d0ed4e9
 works split e1 -
 candidates split -
 row split 1 1 2 1 2 0 0 1 0 10 1 NULL 0 3 11 0b020c7777777707
@@ -364,34 +374,34 @@ routes split trails_per_settlement_p50 = 0
 routes split open_at_end = 1/0/0
 routes split points_bytes = 8
 draw split 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw split 50 4b53a17b0d242c7bc25ed811c3002c68723add663be9b4927076a1cdf76099ba
-draw split 100 4b53a17b0d242c7bc25ed811c3002c68723add663be9b4927076a1cdf76099ba
+draw split 50 515b8a8f7d73f00b008103551bb6cf8bc6caf8b8255a368a3255832f9a3fc776
+draw split 100 515b8a8f7d73f00b008103551bb6cf8bc6caf8b8255a368a3255832f9a3fc776
 works lakesplit e1 -
 candidates lakesplit -
-row lakesplit 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
+row lakesplit 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 12 0c0208000000000000
 untraced lakesplit 0
 problem lakesplit none
 routes lakesplit roads = 1
-routes lakesplit roads_by_trace = 1/0/0/0
+routes lakesplit roads_by_trace = 0/1/0/0
 routes lakesplit pass_roads = 0
 routes lakesplit trails = 0
 routes lakesplit trails_untraced = 0
 routes lakesplit sea_routes = 0
-routes lakesplit road_cells = 0
+routes lakesplit road_cells = 12
 routes lakesplit road_cells_shared_permille = 0
-routes lakesplit road_detour_p50_permille = 0
-routes lakesplit road_detour_p90_permille = 0
+routes lakesplit road_detour_p50_permille = 1000
+routes lakesplit road_detour_p90_permille = 1000
 routes lakesplit road_beach_permille = 0
 routes lakesplit fords = 0
-routes lakesplit bridges = 0
+routes lakesplit bridges = 2
 routes lakesplit trail_cells = 0
 routes lakesplit settlements_unjoined = 0
 routes lakesplit trails_per_settlement_p50 = 0
 routes lakesplit open_at_end = 1/0/0
-routes lakesplit points_bytes = 1
+routes lakesplit points_bytes = 9
 draw lakesplit 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw lakesplit 50 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw lakesplit 100 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakesplit 50 85dbc64bc813d4fcf52ef9d1531606ab8c9504f3a005758540c40b788fe42fef
+draw lakesplit 100 85dbc64bc813d4fcf52ef9d1531606ab8c9504f3a005758540c40b788fe42fef
 works river e1 -
 candidates river -
 row river 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e010800000000000000
@@ -416,8 +426,8 @@ routes river trails_per_settlement_p50 = 0
 routes river open_at_end = 1/0/0
 routes river points_bytes = 10
 draw river 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
-draw river 50 1ad72ef3fa404d0141c8bb0165e3e1f2a4d6d1565dd516db90327e3b4df6e2be
-draw river 100 1ad72ef3fa404d0141c8bb0165e3e1f2a4d6d1565dd516db90327e3b4df6e2be
+draw river 50 c85b1492a037bf028e5779004638970860d859f84dc50b54427b61ec9ca5325e
+draw river 100 c85b1492a037bf028e5779004638970860d859f84dc50b54427b61ec9ca5325e
 works network e1 -
 works network e2 -
 works network e4 -
@@ -456,9 +466,9 @@ routes network settlements_unjoined = 0
 routes network trails_per_settlement_p50 = 3
 routes network open_at_end = 2/7/1
 routes network points_bytes = 137
-draw network 0 562013556e2f6a21da84b8f41c62f99290be5ca013ce7ea2ae24b4d682cbb85d
-draw network 50 2fecf1de2c6d110dc8602d6e8dc62cac2b929fb5c1b846d8bf06482303ab129a
-draw network 100 774ba0c81433095e3086d78ed1b77588fd7576c3244187e252bb55256071afcb
+draw network 0 90d10f22d38e638e3c363e9652c172506edd6fc57bd399e8128b546af7a7ad71
+draw network 50 5a4d8ee8d7b244da694b06e7abc5ff7ff9d798c1eb7a940c0301189dbdb5d354
+draw network 100 a6180942bfed71f373edd2e2f83f3aabdb2771931100404966a2abb4e0efea38
 works trails e1 -
 candidates trails 12,13,14;15,1,2;15,16,17;17,2,15;19,1,15;22,12,16;24,3,15;24,4,13;25,4,10;26,3,11;27,5,16;28,12,17;29,2,9;29,11,16;31,4,9;32,9,15;33,3,12;33,4,14;33,5,12;33,6,14;34,6,8;34,6,13;34,7,10;35,1,3;35,11,17;36,5,11;39,8,14;41,2,3;42,5,17;42,11,15;44,1,9;44,2,10;45,4,12;47,4,7;47,10,15;48,4,11;48,8,13;49,7,9;49,10,13;49,12,15;50,3,5;50,3,9;50,4,6;51,4,17;53,4,15;54,2,4;55,2,11;55,3,4;55,3,16;55,9,11;57,4,16;58,9,12;58,10,14;59,1,10
 row trails 1 1 2 9 10 0 0 1 0 10 1 NULL 0 1 4 040b050000
@@ -498,9 +508,9 @@ routes trails settlements_unjoined = 0
 routes trails trails_per_settlement_p50 = 2
 routes trails open_at_end = 1/11/0
 routes trails points_bytes = 100
-draw trails 0 bbff6e78d42c09e64e1b4c7f89225d49acc1be1e45d9f791238a6f3c946b5ecc
-draw trails 50 d18844c6035e3c69e69377ef4b0bd0817ebf5183bb56d539b63de07491372e6e
-draw trails 100 d18844c6035e3c69e69377ef4b0bd0817ebf5183bb56d539b63de07491372e6e
+draw trails 0 a79c7ae48847cbad5cd4a606807639078bda498b45700b96024e1ffc6d83178f
+draw trails 50 e82c4cdcf6500596e18032e01ac46222cbb8bb11b000ab26873e0a60551a9501
+draw trails 100 e82c4cdcf6500596e18032e01ac46222cbb8bb11b000ab26873e0a60551a9501
 candidates sea 5,3,4;65,1,2
 row sea 1 4 0 1 3 1 3 1 2 10 1 NULL 0 1 16 1004051011000000000000
 row sea 2 4 0 1 2 1 2 1 2 20 2 NULL 0 1 24 180405101100001121333333444404
@@ -527,9 +537,144 @@ routes sea settlements_unjoined = 0
 routes sea trails_per_settlement_p50 = 1
 routes sea open_at_end = 0/2/3
 routes sea points_bytes = 43
-draw sea 0 17400bad18e6b8af613618fad26e52b837ae20fdd0bd617b8dab93da76c2535d
-draw sea 50 5c56bb47a3800fd83120f8a0eece15fb5dda52708430ecfb143e9f6575cd7fea
-draw sea 100 5c56bb47a3800fd83120f8a0eece15fb5dda52708430ecfb143e9f6575cd7fea
+draw sea 0 a4f9775f0c25b91a4b5e4b164b747b581c8d24cbf1082186970524086f275d2b
+draw sea 50 c7136b6a9fc412395804403e05920dd4cf54ac0042cd0924c9cb0fe4a1403812
+draw sea 100 c7136b6a9fc412395804403e05920dd4cf54ac0042cd0924c9cb0fe4a1403812
+works lakeoff e1 -
+candidates lakeoff -
+row lakeoff 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
+untraced lakeoff 0
+problem lakeoff none
+routes lakeoff roads = 1
+routes lakeoff roads_by_trace = 1/0/0/0
+routes lakeoff pass_roads = 0
+routes lakeoff trails = 0
+routes lakeoff trails_untraced = 0
+routes lakeoff sea_routes = 0
+routes lakeoff road_cells = 0
+routes lakeoff road_cells_shared_permille = 0
+routes lakeoff road_detour_p50_permille = 0
+routes lakeoff road_detour_p90_permille = 0
+routes lakeoff road_beach_permille = 0
+routes lakeoff fords = 0
+routes lakeoff bridges = 0
+routes lakeoff trail_cells = 0
+routes lakeoff settlements_unjoined = 0
+routes lakeoff trails_per_settlement_p50 = 0
+routes lakeoff open_at_end = 1/0/0
+routes lakeoff points_bytes = 1
+draw lakeoff 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakeoff 50 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakeoff 100 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+works lakewide e1 -
+candidates lakewide -
+row lakewide 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
+untraced lakewide 0
+problem lakewide none
+routes lakewide roads = 1
+routes lakewide roads_by_trace = 1/0/0/0
+routes lakewide pass_roads = 0
+routes lakewide trails = 0
+routes lakewide trails_untraced = 0
+routes lakewide sea_routes = 0
+routes lakewide road_cells = 0
+routes lakewide road_cells_shared_permille = 0
+routes lakewide road_detour_p50_permille = 0
+routes lakewide road_detour_p90_permille = 0
+routes lakewide road_beach_permille = 0
+routes lakewide fords = 0
+routes lakewide bridges = 0
+routes lakewide trail_cells = 0
+routes lakewide settlements_unjoined = 0
+routes lakewide trails_per_settlement_p50 = 0
+routes lakewide open_at_end = 1/0/0
+routes lakewide points_bytes = 1
+draw lakewide 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakewide 50 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakewide 100 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+works lakesame e1 -
+candidates lakesame -
+row lakesame 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 24 180202222222111101676666767707
+untraced lakesame 0
+problem lakesame none
+routes lakesame roads = 1
+routes lakesame roads_by_trace = 0/1/0/0
+routes lakesame pass_roads = 0
+routes lakesame trails = 0
+routes lakesame trails_untraced = 0
+routes lakesame sea_routes = 0
+routes lakesame road_cells = 24
+routes lakesame road_cells_shared_permille = 0
+routes lakesame road_detour_p50_permille = 2454
+routes lakesame road_detour_p90_permille = 2454
+routes lakesame road_beach_permille = 0
+routes lakesame fords = 0
+routes lakesame bridges = 0
+routes lakesame trail_cells = 0
+routes lakesame settlements_unjoined = 0
+routes lakesame trails_per_settlement_p50 = 0
+routes lakesame open_at_end = 1/0/0
+routes lakesame points_bytes = 15
+draw lakesame 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw lakesame 50 fd6dd589a71f4cd11545989a5b7019d9154887ba6e6d39b04355ba6bf72b9671
+draw lakesame 100 fd6dd589a71f4cd11545989a5b7019d9154887ba6e6d39b04355ba6bf72b9671
+works tier4 e1 -
+candidates tier4 -
+row tier4 1 1 2 1 2 0 0 1 0 10 1 NULL 0 3 20 14020222221111007066667707
+untraced tier4 0
+problem tier4 none
+routes tier4 roads = 1
+routes tier4 roads_by_trace = 0/0/0/1
+routes tier4 pass_roads = 0
+routes tier4 trails = 0
+routes tier4 trails_untraced = 0
+routes tier4 sea_routes = 0
+routes tier4 road_cells = 20
+routes tier4 road_cells_shared_permille = 0
+routes tier4 road_detour_p50_permille = 2018
+routes tier4 road_detour_p90_permille = 2018
+routes tier4 road_beach_permille = 0
+routes tier4 fords = 0
+routes tier4 bridges = 0
+routes tier4 trail_cells = 0
+routes tier4 settlements_unjoined = 0
+routes tier4 trails_per_settlement_p50 = 0
+routes tier4 open_at_end = 1/0/0
+routes tier4 points_bytes = 13
+draw tier4 0 ef115a0e0c15cdc41958ca46b5b14b456115f4baec5e3ca68599d2a8f435e3b8
+draw tier4 50 b101343bc1b102eaddd245e7a19d7b596789585e6c0ea1d0a471805a68203728
+draw tier4 100 b101343bc1b102eaddd245e7a19d7b596789585e6c0ea1d0a471805a68203728
+works smooth e1 -
+candidates smooth 121,1,3;121,2,4;122,1,4;122,2,3;152,3,4
+row smooth 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 32 20020312211101011122111101111000111100
+row smooth 2 3 1 1 3 0 0 0 0 0 0 NULL 0 1 24 180203122111111132222223323302
+row smooth 3 3 1 2 4 0 0 0 0 0 0 NULL 0 1 24 181d1b567666666665666666665506
+row smooth 4 3 1 1 4 0 0 0 0 0 0 NULL 0 1 27 1b020312211111110770077777700007
+row smooth 5 3 1 2 3 0 0 0 0 0 0 NULL 0 1 26 1a1d1b54554554544545433344343302
+row smooth 6 3 1 3 4 0 0 0 0 0 0 NULL 0 1 29 1d051a7677666766760777077777700007
+untraced smooth 0
+problem smooth none
+routes smooth roads = 1
+routes smooth roads_by_trace = 0/1/0/0
+routes smooth pass_roads = 0
+routes smooth trails = 5
+routes smooth trails_untraced = 0
+routes smooth sea_routes = 0
+routes smooth road_cells = 32
+routes smooth road_cells_shared_permille = 0
+routes smooth road_detour_p50_permille = 1065
+routes smooth road_detour_p90_permille = 1065
+routes smooth road_beach_permille = 0
+routes smooth fords = 3
+routes smooth bridges = 0
+routes smooth trail_cells = 85
+routes smooth settlements_unjoined = 0
+routes smooth trails_per_settlement_p50 = 2
+routes smooth open_at_end = 1/5/0
+routes smooth points_bytes = 98
+draw smooth 0 ab700fcbb4a5fe77b5f258731d2d1773ec3a7be5ca045ec571a834a9f3fca3a2
+draw smooth 50 738222cef01f0089f85b871a3d32627a71a717144deecc1ae9b67fcee57e87b3
+draw smooth 100 738222cef01f0089f85b871a3d32627a71a717144deecc1ae9b67fcee57e87b3
 reader network W1-kind road: row r1 has a bad code
 reader network W1-width road: row r1 has a bad code
 reader network W1-id road: row r101 has a bad code
@@ -545,214 +690,215 @@ reader network W4-partner road: row r3 does not fit e3
 reader network W5-built road: trail r5 does not fit its settlements
 reader network W5-event road: trail r5 does not fit its settlements
 reader network W6-swap road: rows out of order at r1
+reader network W6-missing road: rows out of order at r4
 reader network W7-reversed road: row r1 leaves its ground at cell 21,12
 canvas 0 all cfc335996cfae29fdf14fd2db7ea853366d350a5d387aa3c322616e81dacd56b
 canvas 0 roads cfc335996cfae29fdf14fd2db7ea853366d350a5d387aa3c322616e81dacd56b
 canvas 0 no-old cfc335996cfae29fdf14fd2db7ea853366d350a5d387aa3c322616e81dacd56b
-canvas 10 all fb5c75decede51e16587e430a70269b410593e6c4fad99dcc66b4a10b48b9266
-canvas 10 roads fb5c75decede51e16587e430a70269b410593e6c4fad99dcc66b4a10b48b9266
-canvas 10 no-old fb5c75decede51e16587e430a70269b410593e6c4fad99dcc66b4a10b48b9266
-canvas 15 all 6971ee25db6553cfcb2f51d2b4f0ef3e28630880facefddf2cb50d456eb4ccb1
-canvas 15 roads fb5c75decede51e16587e430a70269b410593e6c4fad99dcc66b4a10b48b9266
-canvas 15 no-old 6971ee25db6553cfcb2f51d2b4f0ef3e28630880facefddf2cb50d456eb4ccb1
-canvas 29 all 7a0c9bbbfb843f79c22f3bf1b4e6454929893a8119d71e106b8701deaf0c88ad
-canvas 29 roads 1609022f113570c1dd886027d9a6211860c7daa9f13024dadc53d12e04eddb8f
-canvas 29 no-old 7a0c9bbbfb843f79c22f3bf1b4e6454929893a8119d71e106b8701deaf0c88ad
-canvas 30 all 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 30 roads 1609022f113570c1dd886027d9a6211860c7daa9f13024dadc53d12e04eddb8f
-canvas 30 no-old 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 40 all 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 40 roads 1609022f113570c1dd886027d9a6211860c7daa9f13024dadc53d12e04eddb8f
-canvas 40 no-old 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 49 all 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 49 roads 1609022f113570c1dd886027d9a6211860c7daa9f13024dadc53d12e04eddb8f
-canvas 49 no-old 387dae1cdcf2a0a259fa03caf35c184d6897a81e0f6dd5a0d87f791e551d80b7
-canvas 50 all c151d2243bf165384218d93d74650d9a1e23f2a36b4c88dace7cc6aeea48351e
-canvas 50 roads f6827bb20eea3decdc0c75315450162bc66c7697acb376ad4e30f4a5dd520b39
-canvas 50 no-old 43c241383878c39ce9752139a5ce8406dbce58c387d1a109678ab686a05807d4
-canvas 79 all c151d2243bf165384218d93d74650d9a1e23f2a36b4c88dace7cc6aeea48351e
-canvas 79 roads f6827bb20eea3decdc0c75315450162bc66c7697acb376ad4e30f4a5dd520b39
-canvas 79 no-old 43c241383878c39ce9752139a5ce8406dbce58c387d1a109678ab686a05807d4
-canvas 80 all 6e32753ec9e7b4853de7495a6f2d1a86ccb21dd6e1089ec17635086f5b06daff
-canvas 80 roads f6827bb20eea3decdc0c75315450162bc66c7697acb376ad4e30f4a5dd520b39
-canvas 80 no-old cf2a1ccf7f47f9a3a22eb597c3b56dee4fac8b78c53d9acfaa5866f5b1e0826a
-canvas 100 all 6e32753ec9e7b4853de7495a6f2d1a86ccb21dd6e1089ec17635086f5b06daff
-canvas 100 roads f6827bb20eea3decdc0c75315450162bc66c7697acb376ad4e30f4a5dd520b39
-canvas 100 no-old cf2a1ccf7f47f9a3a22eb597c3b56dee4fac8b78c53d9acfaa5866f5b1e0826a
-canvas 40 scale3 a2d6b03df89ebd581c0a241147b5f9ac4af5f66f803cafe4678d7b10e4bb5a23
-case roads-small-0-512 rows 48 c4b7f448f1188a9b916f10d8a281d29c61a3dd74abcdb3710322eaf57ef1c402
+canvas 10 all e48bdc550ca9b2cc941eaddb825ed9076faf29e0c517da1144121e276fdf8767
+canvas 10 roads e48bdc550ca9b2cc941eaddb825ed9076faf29e0c517da1144121e276fdf8767
+canvas 10 no-old e48bdc550ca9b2cc941eaddb825ed9076faf29e0c517da1144121e276fdf8767
+canvas 15 all 95ccc965f4b57cfa0f2bb8ca565df10d2ae9866948d5ddd0be634b1dd9a707d3
+canvas 15 roads e48bdc550ca9b2cc941eaddb825ed9076faf29e0c517da1144121e276fdf8767
+canvas 15 no-old 95ccc965f4b57cfa0f2bb8ca565df10d2ae9866948d5ddd0be634b1dd9a707d3
+canvas 29 all c9509ec2c717e6cf3d8a464ac131959c3822039d75c8bfa3b6e565460c312938
+canvas 29 roads 03c942253b6cfa832bc3b36c18dddf8a3418eb267faf2e043dad27991083e05d
+canvas 29 no-old c9509ec2c717e6cf3d8a464ac131959c3822039d75c8bfa3b6e565460c312938
+canvas 30 all 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 30 roads 03c942253b6cfa832bc3b36c18dddf8a3418eb267faf2e043dad27991083e05d
+canvas 30 no-old 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 40 all 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 40 roads 03c942253b6cfa832bc3b36c18dddf8a3418eb267faf2e043dad27991083e05d
+canvas 40 no-old 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 49 all 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 49 roads 03c942253b6cfa832bc3b36c18dddf8a3418eb267faf2e043dad27991083e05d
+canvas 49 no-old 03093435a84112008317ac1974d3146c65a77864fe9e33aac2afd65c0d801cbf
+canvas 50 all a371ddc1098e131ed630e4e96a594d572d2b8acce391aba4d0022f743dc11ef9
+canvas 50 roads 41e2dd5f064815fa9ca2ecd9846a13bad097522e903491089a81989d92f3bd90
+canvas 50 no-old d668662d334a4b2a786df563b49a486d51ecc4073b2d5033e290f7fa3c927c4d
+canvas 79 all a371ddc1098e131ed630e4e96a594d572d2b8acce391aba4d0022f743dc11ef9
+canvas 79 roads 41e2dd5f064815fa9ca2ecd9846a13bad097522e903491089a81989d92f3bd90
+canvas 79 no-old d668662d334a4b2a786df563b49a486d51ecc4073b2d5033e290f7fa3c927c4d
+canvas 80 all 2e914766b2397d7a8caa2bb3d0d103304e618814820eaef34e07bbedba420d90
+canvas 80 roads 41e2dd5f064815fa9ca2ecd9846a13bad097522e903491089a81989d92f3bd90
+canvas 80 no-old e4dde318af63de9f3e8f6cb11115968ea3340b0a15eddb849c8ad953d4975249
+canvas 100 all 2e914766b2397d7a8caa2bb3d0d103304e618814820eaef34e07bbedba420d90
+canvas 100 roads 41e2dd5f064815fa9ca2ecd9846a13bad097522e903491089a81989d92f3bd90
+canvas 100 no-old e4dde318af63de9f3e8f6cb11115968ea3340b0a15eddb849c8ad953d4975249
+canvas 40 scale3 64f506cf64a4676c4f62d1a5960fbe07e1ca4b6e3aef3f1dcbe7da1e63e3f07c
+case roads-small-0-512 rows 55 ff6c481f21c546cf4d5a7ed4a8c64c25f82e0b265ca650424c13a54862f0e739
 case roads-small-0-512 roads = 10
-case roads-small-0-512 roads_by_trace = 0/3/7/0
+case roads-small-0-512 roads_by_trace = 0/7/3/0
 case roads-small-0-512 pass_roads = 0
-case roads-small-0-512 trails = 38
-case roads-small-0-512 trails_untraced = 18
+case roads-small-0-512 trails = 45
+case roads-small-0-512 trails_untraced = 4
 case roads-small-0-512 sea_routes = 0
-case roads-small-0-512 road_cells = 2075
-case roads-small-0-512 road_cells_shared_permille = 203
-case roads-small-0-512 road_detour_p50_permille = 1898
-case roads-small-0-512 road_detour_p90_permille = 3818
-case roads-small-0-512 road_beach_permille = 26
-case roads-small-0-512 fords = 30
-case roads-small-0-512 bridges = 22
-case roads-small-0-512 trail_cells = 1277
-case roads-small-0-512 settlements_unjoined = 6
+case roads-small-0-512 road_cells = 1636
+case roads-small-0-512 road_cells_shared_permille = 407
+case roads-small-0-512 road_detour_p50_permille = 1684
+case roads-small-0-512 road_detour_p90_permille = 2655
+case roads-small-0-512 road_beach_permille = 13
+case roads-small-0-512 fords = 25
+case roads-small-0-512 bridges = 17
+case roads-small-0-512 trail_cells = 1829
+case roads-small-0-512 settlements_unjoined = 2
 case roads-small-0-512 trails_per_settlement_p50 = 3
-case roads-small-0-512 open_at_end = 4/13/0
-case roads-small-0-512 points_bytes = 2853
-case roads-small-0-512 draw 3000 704fbbddfd29eb7dab737e9b065f893a8b59450208b32f247d0010c016835ddb
-case roads-small-0-512 draw 4500 62b14e5a2cc23ecde66d39657e92750e86ce1a78acf420116f6270dcfae71c53
-case roads-small-0-512 draw 6000 c4a8c1b7dcd49c3c8860ddc61a842a55879987afba93f712786541fe4921a641
-case roads-small-1-512 rows 71 b41cdb11f98ddb8cc9e7ebca92722f7283641d022cfcd7d4affd1d1ff63a75ee
+case roads-small-0-512 open_at_end = 4/18/0
+case roads-small-0-512 points_bytes = 3069
+case roads-small-0-512 draw 3000 39c223b28a1d032650ed318753ecd6595c1113ddbdc20731490d324c42978ff9
+case roads-small-0-512 draw 4500 f9d86400be5bc45d24cfcb089beec50a3c0c8d02ed4413c107e6ca2e7b78088b
+case roads-small-0-512 draw 6000 ef2d188ee2e89c48d3a280e06d0659c37a7a1717787a837cb1b18d2c1ecf7173
+case roads-small-1-512 rows 74 9fb1030b1646b2d99295c7f6be6f6dd689faba41b2e188d0f3356b4bfa2caeec
 case roads-small-1-512 roads = 5
-case roads-small-1-512 roads_by_trace = 0/3/2/0
+case roads-small-1-512 roads_by_trace = 0/4/1/0
 case roads-small-1-512 pass_roads = 0
-case roads-small-1-512 trails = 66
-case roads-small-1-512 trails_untraced = 25
+case roads-small-1-512 trails = 69
+case roads-small-1-512 trails_untraced = 15
 case roads-small-1-512 sea_routes = 0
-case roads-small-1-512 road_cells = 645
-case roads-small-1-512 road_cells_shared_permille = 452
-case roads-small-1-512 road_detour_p50_permille = 1278
-case roads-small-1-512 road_detour_p90_permille = 1376
-case roads-small-1-512 road_beach_permille = 13
-case roads-small-1-512 fords = 30
+case roads-small-1-512 road_cells = 657
+case roads-small-1-512 road_cells_shared_permille = 436
+case roads-small-1-512 road_detour_p50_permille = 1282
+case roads-small-1-512 road_detour_p90_permille = 1368
+case roads-small-1-512 road_beach_permille = 1
+case roads-small-1-512 fords = 34
 case roads-small-1-512 bridges = 16
-case roads-small-1-512 trail_cells = 2361
-case roads-small-1-512 settlements_unjoined = 3
+case roads-small-1-512 trail_cells = 2482
+case roads-small-1-512 settlements_unjoined = 1
 case roads-small-1-512 trails_per_settlement_p50 = 3
-case roads-small-1-512 open_at_end = 2/51/0
-case roads-small-1-512 points_bytes = 2463
-case roads-small-1-512 draw 3000 8310cb437eb2e3f50760780daa917d75eaba7903d29d1b256c41b1760474d8a4
-case roads-small-1-512 draw 4500 a0685f83cbd9087eee976cc99341ac8bcdfec2c7a01040e91fa41f66b92d9689
-case roads-small-1-512 draw 6000 f0d32d20a6bd7383ca68ad8f60b996df56604081a1a572465afba9246329dfda
-case roads-small-2-512 rows 47 81018036bfc878165034454527463fb3d2f8506ea5ff0c4dc183caae089a1e17
+case roads-small-1-512 open_at_end = 2/53/0
+case roads-small-1-512 points_bytes = 2792
+case roads-small-1-512 draw 3000 b192cd8050a176d82ec28a3baab7d62bfb2f7b8f58179080320796abd80c5a45
+case roads-small-1-512 draw 4500 a03b2a1bac56a4742c85a5a488d025b09e43370dbe57991ab2c428948fc3e3f6
+case roads-small-1-512 draw 6000 aecd1bace4e84df2021695045ca3ac797df56acd6b9efa1cc313924e5a120926
+case roads-small-2-512 rows 61 af3b93c174e524e5301b3c89651c2a59d7630a78b103cb901871fd92758258a6
 case roads-small-2-512 roads = 7
-case roads-small-2-512 roads_by_trace = 0/1/6/0
+case roads-small-2-512 roads_by_trace = 0/7/0/0
 case roads-small-2-512 pass_roads = 0
-case roads-small-2-512 trails = 40
-case roads-small-2-512 trails_untraced = 38
+case roads-small-2-512 trails = 54
+case roads-small-2-512 trails_untraced = 8
 case roads-small-2-512 sea_routes = 0
-case roads-small-2-512 road_cells = 1242
-case roads-small-2-512 road_cells_shared_permille = 392
-case roads-small-2-512 road_detour_p50_permille = 1958
-case roads-small-2-512 road_detour_p90_permille = 2193
-case roads-small-2-512 road_beach_permille = 10
-case roads-small-2-512 fords = 20
-case roads-small-2-512 bridges = 11
-case roads-small-2-512 trail_cells = 1467
-case roads-small-2-512 settlements_unjoined = 11
-case roads-small-2-512 trails_per_settlement_p50 = 2
-case roads-small-2-512 open_at_end = 4/18/0
-case roads-small-2-512 points_bytes = 2258
-case roads-small-2-512 draw 3000 ab6d5f782de307bf6fbb7c0de6f4a060f3db6b8be05f98c63bfa0745895026fa
-case roads-small-2-512 draw 4500 a7d03bb6b8dbf3aba89f3601679fa20d22b44853dc43ea6c3feb2a3d5a401bee
-case roads-small-2-512 draw 6000 1f4790cc987146b2df3c79ceae4056152215cca6b75084c4bc4711472924b493
-case roads-small-3-512 rows 86 ff89aaf0dc56ff060999159ff00ca040846200212dfaabab2f9695871a1e0ae4
+case roads-small-2-512 road_cells = 1141
+case roads-small-2-512 road_cells_shared_permille = 421
+case roads-small-2-512 road_detour_p50_permille = 1931
+case roads-small-2-512 road_detour_p90_permille = 2100
+case roads-small-2-512 road_beach_permille = 4
+case roads-small-2-512 fords = 19
+case roads-small-2-512 bridges = 12
+case roads-small-2-512 trail_cells = 2024
+case roads-small-2-512 settlements_unjoined = 2
+case roads-small-2-512 trails_per_settlement_p50 = 3
+case roads-small-2-512 open_at_end = 4/30/0
+case roads-small-2-512 points_bytes = 2906
+case roads-small-2-512 draw 3000 c2ef83e5961403d039108475b31bf26fb6fa1e1e48de25dda0e0bd4ebc4b9d72
+case roads-small-2-512 draw 4500 8ed6c9ff16cc3148da5fa224939bc6805b02f16b97f46288149f62021ef9bebb
+case roads-small-2-512 draw 6000 4895b82c8b724a55a07078e73afb0b3c7968fa277ca65b9ef1cc153def7cbdde
+case roads-small-3-512 rows 92 c64d69866760bfd5e594f5a5afa0caef4e83301c551bb4cfec51d3b74f310412
 case roads-small-3-512 roads = 18
-case roads-small-3-512 roads_by_trace = 0/10/8/0
+case roads-small-3-512 roads_by_trace = 0/17/1/0
 case roads-small-3-512 pass_roads = 0
-case roads-small-3-512 trails = 68
-case roads-small-3-512 trails_untraced = 29
+case roads-small-3-512 trails = 74
+case roads-small-3-512 trails_untraced = 13
 case roads-small-3-512 sea_routes = 0
-case roads-small-3-512 road_cells = 1687
-case roads-small-3-512 road_cells_shared_permille = 592
-case roads-small-3-512 road_detour_p50_permille = 1306
-case roads-small-3-512 road_detour_p90_permille = 1746
-case roads-small-3-512 road_beach_permille = 13
-case roads-small-3-512 fords = 21
-case roads-small-3-512 bridges = 28
-case roads-small-3-512 trail_cells = 2280
-case roads-small-3-512 settlements_unjoined = 9
+case roads-small-3-512 road_cells = 1466
+case roads-small-3-512 road_cells_shared_permille = 717
+case roads-small-3-512 road_detour_p50_permille = 1373
+case roads-small-3-512 road_detour_p90_permille = 1854
+case roads-small-3-512 road_beach_permille = 2
+case roads-small-3-512 fords = 25
+case roads-small-3-512 bridges = 24
+case roads-small-3-512 trail_cells = 2347
+case roads-small-3-512 settlements_unjoined = 3
 case roads-small-3-512 trails_per_settlement_p50 = 3
-case roads-small-3-512 open_at_end = 5/26/0
-case roads-small-3-512 points_bytes = 3898
-case roads-small-3-512 draw 3000 64022d245e361fdde65d90e52822442f7e6e8cc9b3c776d4166812a2f2e17d66
-case roads-small-3-512 draw 4500 90e535d3bc3d4e8eb1e4894d529f43eb729ee89d302e0b8f8225daef558c338b
-case roads-small-3-512 draw 6000 8ecb5311b98e53d3f5ee8ad4acf17cfa65335ca4d834f929d7142827db5e8a2c
-case roads-small-4-512 rows 82 cffb47bd4eae7d4ed160dcf82c3d4a55b31eda77bbee5573569c38325ff89a90
+case roads-small-3-512 open_at_end = 5/29/0
+case roads-small-3-512 points_bytes = 4841
+case roads-small-3-512 draw 3000 99ec334e8bd85af4096c773e6496c604830dcf0bb39af875dc1eddc4f496495f
+case roads-small-3-512 draw 4500 27787be04e9557bed77c3e21da2598958004ad76551d7da42069ef39156386e7
+case roads-small-3-512 draw 6000 334ec68135f269fcb7115a5ba07fd57cbc319553bd11e97cb8a33e19af9a0969
+case roads-small-4-512 rows 90 d7f3237920dce76f4cc69c2fa249634bd43a1fa553502a52b2cdc072570f2e17
 case roads-small-4-512 roads = 10
-case roads-small-4-512 roads_by_trace = 0/7/3/0
+case roads-small-4-512 roads_by_trace = 0/10/0/0
 case roads-small-4-512 pass_roads = 0
-case roads-small-4-512 trails = 72
-case roads-small-4-512 trails_untraced = 20
+case roads-small-4-512 trails = 80
+case roads-small-4-512 trails_untraced = 5
 case roads-small-4-512 sea_routes = 0
-case roads-small-4-512 road_cells = 1532
-case roads-small-4-512 road_cells_shared_permille = 546
-case roads-small-4-512 road_detour_p50_permille = 1061
-case roads-small-4-512 road_detour_p90_permille = 6605
-case roads-small-4-512 road_beach_permille = 22
-case roads-small-4-512 fords = 46
-case roads-small-4-512 bridges = 18
-case roads-small-4-512 trail_cells = 2347
-case roads-small-4-512 settlements_unjoined = 6
+case roads-small-4-512 road_cells = 1530
+case roads-small-4-512 road_cells_shared_permille = 649
+case roads-small-4-512 road_detour_p50_permille = 1182
+case roads-small-4-512 road_detour_p90_permille = 6864
+case roads-small-4-512 road_beach_permille = 21
+case roads-small-4-512 fords = 38
+case roads-small-4-512 bridges = 13
+case roads-small-4-512 trail_cells = 2783
+case roads-small-4-512 settlements_unjoined = 2
 case roads-small-4-512 trails_per_settlement_p50 = 3
-case roads-small-4-512 open_at_end = 4/52/0
-case roads-small-4-512 points_bytes = 3445
-case roads-small-4-512 draw 3000 0a23f2ad899486e9bef2271bd5d170fb9ebbf6e5a58f97fe50ad4fefbf1d9cf4
-case roads-small-4-512 draw 4500 c0ca2e50968d8c63221eaa25199dc257f8eb570ebfdc25fab085c57d4bdc830e
-case roads-small-4-512 draw 6000 1812ec095e4358409be5dbd8c8a8bf4812202de69af4583c6a4081d29f50cedc
-case roads-sea-8-512 rows 81 6afab7102cc87a0b34baa17d18697b0e05b1819f0014050d216303de5f8d9268
+case roads-small-4-512 open_at_end = 4/59/0
+case roads-small-4-512 points_bytes = 4174
+case roads-small-4-512 draw 3000 0a52f1fda16437a452f06e3fb1ac6a00353f1e3ee64b6127a73154a364580ee2
+case roads-small-4-512 draw 4500 f660083c8391598c6f553b101a923a47e472bae509330430ae9b857c21943a82
+case roads-small-4-512 draw 6000 c7ad5d0c3a6125627f8cc6f33ccc56d370b63ab270687f1146c322e367fc5e6d
+case roads-sea-8-512 rows 90 5c729ef6de3033ec49ce0b5e54f215eac09a590e4c6c91492424c718d2de490c
 case roads-sea-8-512 roads = 20
-case roads-sea-8-512 roads_by_trace = 0/9/11/0
+case roads-sea-8-512 roads_by_trace = 0/17/3/0
 case roads-sea-8-512 pass_roads = 0
-case roads-sea-8-512 trails = 59
-case roads-sea-8-512 trails_untraced = 33
+case roads-sea-8-512 trails = 68
+case roads-sea-8-512 trails_untraced = 11
 case roads-sea-8-512 sea_routes = 2
-case roads-sea-8-512 road_cells = 2620
-case roads-sea-8-512 road_cells_shared_permille = 514
-case roads-sea-8-512 road_detour_p50_permille = 1545
-case roads-sea-8-512 road_detour_p90_permille = 3369
-case roads-sea-8-512 road_beach_permille = 3
+case roads-sea-8-512 road_cells = 1798
+case roads-sea-8-512 road_cells_shared_permille = 798
+case roads-sea-8-512 road_detour_p50_permille = 1666
+case roads-sea-8-512 road_detour_p90_permille = 2572
+case roads-sea-8-512 road_beach_permille = 5
 case roads-sea-8-512 fords = 40
-case roads-sea-8-512 bridges = 20
-case roads-sea-8-512 trail_cells = 2194
-case roads-sea-8-512 settlements_unjoined = 8
+case roads-sea-8-512 bridges = 18
+case roads-sea-8-512 trail_cells = 2434
+case roads-sea-8-512 settlements_unjoined = 2
 case roads-sea-8-512 trails_per_settlement_p50 = 3
-case roads-sea-8-512 open_at_end = 8/24/0
-case roads-sea-8-512 points_bytes = 5043
-case roads-sea-8-512 draw 3000 86e88cb58e7f213e0ad4f9d8862f4c1d233247c9ee3d88ce24b9d38e495b3f2b
-case roads-sea-8-512 draw 4500 a61086260d4b0c9a27511db286a4d2df0b703b5d9abac9e408af747c39e74518
-case roads-sea-8-512 draw 6000 0b99f31ed2f8a97bccd3ce161297f08b3f7a4705e101605673a0b4245e7f7ae6
-case shipped-0-1024 rows 113 bea62405feb3f0a0522c5ee5d5b6013c3b25fe0b9bb3ff17d871b3e37f579262
+case roads-sea-8-512 open_at_end = 8/31/0
+case roads-sea-8-512 points_bytes = 5752
+case roads-sea-8-512 draw 3000 bd3313740036428aff59874c3f4ecd7d1f06cbf3b6521e5ed82757e3cabd4155
+case roads-sea-8-512 draw 4500 b66e9086cb8196b59b11f2427723376647dc3c121033c7d196176aa3e12e693e
+case roads-sea-8-512 draw 6000 384bf5282be47880620378a189f11d79fe9dbbf4b936877790d572f7c9b73b18
+case shipped-0-1024 rows 136 59a392223c5d536ddd53ae8bcaef5dceaa7b7266424acf56f3fd795bc3ea4d2b
 case shipped-0-1024 roads = 8
-case shipped-0-1024 roads_by_trace = 0/1/7/0
+case shipped-0-1024 roads_by_trace = 0/8/0/0
 case shipped-0-1024 pass_roads = 0
-case shipped-0-1024 trails = 105
-case shipped-0-1024 trails_untraced = 67
+case shipped-0-1024 trails = 128
+case shipped-0-1024 trails_untraced = 3
 case shipped-0-1024 sea_routes = 0
-case shipped-0-1024 road_cells = 2106
-case shipped-0-1024 road_cells_shared_permille = 281
-case shipped-0-1024 road_detour_p50_permille = 2252
-case shipped-0-1024 road_detour_p90_permille = 3267
+case shipped-0-1024 road_cells = 1179
+case shipped-0-1024 road_cells_shared_permille = 661
+case shipped-0-1024 road_detour_p50_permille = 1752
+case shipped-0-1024 road_detour_p90_permille = 2031
 case shipped-0-1024 road_beach_permille = 0
-case shipped-0-1024 fords = 54
-case shipped-0-1024 bridges = 43
-case shipped-0-1024 trail_cells = 3973
-case shipped-0-1024 settlements_unjoined = 17
+case shipped-0-1024 fords = 48
+case shipped-0-1024 bridges = 38
+case shipped-0-1024 trail_cells = 5051
+case shipped-0-1024 settlements_unjoined = 4
 case shipped-0-1024 trails_per_settlement_p50 = 3
-case shipped-0-1024 open_at_end = 6/78/0
-case shipped-0-1024 points_bytes = 5215
-case shipped-0-1024 draw 3000 46313917f9af34f70b0f6a00ec08697bbdda239922c37ecb03cdeb2cc5b4671e
-case shipped-0-1024 draw 4500 d0a6eef00523990806b9e117bb8324bc77e2979ccdb78f9ae35f5d07da8b24b4
-case shipped-0-1024 draw 6000 6dc9dfa165edef4f50a941910a806931ea6e9052395dc140477238e9d60a048e
-case shipped-1-1024 rows 204 b7e58aa5331742819288bb9ea2ad3a9513d127b2bb07850a2c9370e145cd3f2a
+case shipped-0-1024 open_at_end = 6/101/0
+case shipped-0-1024 points_bytes = 6090
+case shipped-0-1024 draw 3000 92e30f6e9fc52125483ceb9dcb07c676a59ad3c276b6571b0820eb5291ff3cec
+case shipped-0-1024 draw 4500 0e150b9678ec468a380c11e90bc9f2ea002df781219db60cd2cfc2edc4b7b11a
+case shipped-0-1024 draw 6000 4a2ac15b156f94919a5642865034cc729dbda55e922c2d8a5202a0a22f8a26a5
+case shipped-1-1024 rows 216 d4d361e2b0088c3064aff8eb0f01f45d62d0240169d7372fe81d4b1656235320
 case shipped-1-1024 roads = 21
-case shipped-1-1024 roads_by_trace = 0/16/5/0
+case shipped-1-1024 roads_by_trace = 0/21/0/0
 case shipped-1-1024 pass_roads = 0
-case shipped-1-1024 trails = 183
-case shipped-1-1024 trails_untraced = 43
+case shipped-1-1024 trails = 195
+case shipped-1-1024 trails_untraced = 4
 case shipped-1-1024 sea_routes = 0
-case shipped-1-1024 road_cells = 2498
-case shipped-1-1024 road_cells_shared_permille = 406
-case shipped-1-1024 road_detour_p50_permille = 1227
-case shipped-1-1024 road_detour_p90_permille = 1611
+case shipped-1-1024 road_cells = 2173
+case shipped-1-1024 road_cells_shared_permille = 473
+case shipped-1-1024 road_detour_p50_permille = 1243
+case shipped-1-1024 road_detour_p90_permille = 1921
 case shipped-1-1024 road_beach_permille = 1
-case shipped-1-1024 fords = 106
-case shipped-1-1024 bridges = 65
-case shipped-1-1024 trail_cells = 6648
-case shipped-1-1024 settlements_unjoined = 7
+case shipped-1-1024 fords = 105
+case shipped-1-1024 bridges = 67
+case shipped-1-1024 trail_cells = 6533
+case shipped-1-1024 settlements_unjoined = 2
 case shipped-1-1024 trails_per_settlement_p50 = 3
-case shipped-1-1024 open_at_end = 8/103/0
-case shipped-1-1024 points_bytes = 7456
-case shipped-1-1024 draw 3000 f7e72afab022cc1d5b638dbc275c9a566e82f4bf2d20abcfdc206766debde248
-case shipped-1-1024 draw 4500 d2a6dcf619c2a7a895aacf5e8d7bf2e47a68250f3203a45893055dcee200f67f
-case shipped-1-1024 draw 6000 f5f7e503f81b144dc935db91da6815ebb5dabe2525e0e6c58b0b26ea8fdbf00a
+case shipped-1-1024 open_at_end = 8/111/0
+case shipped-1-1024 points_bytes = 8385
+case shipped-1-1024 draw 3000 64b856daa2b65afff6b87c0d49ce3730cd634a72fa8ea74ee0f593e6e3d9a152
+case shipped-1-1024 draw 4500 de6a6b6650c02bdfd6bf08b6bd6b8371a54f13aebfebc99ec8c98f59b5f7eab7
+case shipped-1-1024 draw 6000 4b6eb73eb79c124701bec73bbfc777a5e3bc4c71ba65f0a0e5f6b8b0b1a29110

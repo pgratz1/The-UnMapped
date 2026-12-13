@@ -49,7 +49,12 @@ TEST_CASE("p6-03 engineer: the step cost examples of 4.2") {
     wdr::CostGrid g = wdr::build_cost_grid(n, e, water, river, walk, region, 7U, t);
     std::fill(g.wander.begin(), g.wander.end(), 150);
     CHECK(wdr::step_cost(g, 0, 1, false, false, t) == 11500);
+    // look round three J1: RoutesTuning{} has shared_wander_permille 0, so a shared step loses its wander
+    // (10000 * 650 / 1000); at 1000 (the earlier rule) the wander stays: 11500 * 650 / 1000
+    CHECK(wdr::step_cost(g, 0, 1, true, false, t) == 6500);
+    t.shared_wander_permille = 1000;
     CHECK(wdr::step_cost(g, 0, 1, true, false, t) == 7475);
+    t.shared_wander_permille = 0;
     g.beach[1] = 1U;
     CHECK(wdr::step_cost(g, 0, 1, false, false, t) == 26500);
     std::fill(g.wander.begin(), g.wander.end(), 0);

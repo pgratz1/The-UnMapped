@@ -111,14 +111,20 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);
-    // every v3 line unchanged: the full report is the history report plus the block (and the table list's `road` line)
+    // every v3 line unchanged: the full report is the history report plus the block; before it only the meta lines of
+    // the stage differ (`stages`, the three keys of L-N2, L-N8 and L-N9, the table list's `meta` and `road` counts)
     std::set<std::string> lh;
     for (const std::string& l : lines_of(rh)) lh.insert(l);
     std::size_t extra = 0;
     for (const std::string& l : lines_of(rf.substr(0, at + 1))) {
-        if (lh.count(l) == 0U) ++extra;
+        if (lh.count(l) != 0U) continue;
+        ++extra;
+        const bool known = starts_with(l, "routes.bridge_cells = ") || starts_with(l, "routes.shared_ground = ") ||
+                           starts_with(l, "routes.trails_untraced = ") ||
+                           starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "road = ");
+        CHECK_MESSAGE(known, "a line before [routes] that the --until history report lacks: " << l);
     }
-    CHECK_MESSAGE(extra <= 4U, "lines before [routes] that the --until history report lacks: " << extra);
+    CHECK_MESSAGE(extra <= 6U, "lines before [routes] that the --until history report lacks: " << extra);
     for (const std::string& k : p603_f::routes_keys()) CHECK_MESSAGE(rf.find("\n" + k + " = ", at) != std::string::npos, k);
     // 21 invariant 9: every table but road and meta, and every layer, as --until history
     CHECK(detail_of(sb, hist) == detail_of(sb, full));
@@ -149,7 +155,8 @@ TEST_CASE("cli P6-03 17.2: render --markers draws the routes at E under the mark
     std::size_t hits = 0;
     for (const p603_f::I32 c : core) {
         const std::size_t o = static_cast<std::size_t>(c) * 3U;
-        hits += img.rgb[o] == 240 && img.rgb[o + 1] == 204 && img.rgb[o + 2] == 128 ? 1U : 0U;
+        const p603_f::Rgb k = p603_f::ROUTE_ROAD_CORE;   // look round two: (250, 236, 196)
+        hits += img.rgb[o] == k.r && img.rgb[o + 1] == k.g && img.rgb[o + 2] == k.b ? 1U : 0U;
     }
     // most core cells show ROUTE_ROAD_CORE; the rest lie under a marker glyph
     CHECK(hits * 2U > core.size());

@@ -139,10 +139,8 @@ std::vector<std::pair<std::string, std::vector<Row>>> corruptions(const Inputs& 
         mut("W4-partner", i, [](Row& x) { x.partner += 1; });
         break;
     }
-    bool any_trail = false;
     for (std::size_t i = 0; i < rows.size(); ++i) {
         if (rows[i].kind != 3) continue;
-        any_trail = true;
         mut("W5-built", i, [](Row& x) { x.built_year += 1; });
         mut("W5-event", i, [](Row& x) { x.built_event = 1; });
         break;
@@ -158,11 +156,12 @@ std::vector<std::pair<std::string, std::vector<Row>>> corruptions(const Inputs& 
         rs[nt[1]].id = rows[nt[1]].id;
         out.push_back({"W6-swap", rs});
     }
-    if (!nt.empty() && !any_trail) {
+    if (!nt.empty()) {   // the last non-trail row dropped and the later ids moved down (lead ruling R-1)
         std::vector<Row> rs;
         for (std::size_t i = 0; i < rows.size(); ++i) {
             if (i != nt.back()) rs.push_back(rows[i]);
         }
+        for (std::size_t i = 0; i < rs.size(); ++i) rs[i].id = static_cast<I64>(i) + 1;
         out.push_back({"W6-missing", rs});
     }
     std::vector<I32> rv = cells_of(r, w.N);
@@ -211,9 +210,11 @@ TEST_CASE("P6-03 25: the golden's constants, fields, colours and [routes] keys a
     }
     const std::vector<std::pair<std::string, Rgb>> colours = {{"ROUTE_ROAD_CORE", ROUTE_ROAD_CORE},
                                                               {"ROUTE_ROAD_EDGE", ROUTE_ROAD_EDGE},
+                                                              {"ROUTE_BRIDGE_EDGE", ROUTE_BRIDGE_EDGE},
                                                               {"ROUTE_TRAIL", ROUTE_TRAIL},
                                                               {"ROUTE_SEA", ROUTE_SEA},
-                                                              {"ROUTE_OLD_ROAD", ROUTE_OLD_ROAD}};
+                                                              {"ROUTE_OLD_ROAD", ROUTE_OLD_ROAD},
+                                                              {"ROUTE_OLD_ROAD_EDGE", ROUTE_OLD_ROAD_EDGE}};
     const auto cl = g.of("colour");
     REQUIRE(cl.size() == colours.size());
     for (std::size_t k = 0; k < cl.size(); ++k) {
@@ -333,16 +334,22 @@ TEST_CASE("P6-03 17.4: hand-checked pixels of the canvas (24.2 item 11)") {
     REQUIRE(draw_routes(b, c.W, c.H, 1, c.rows, c.water, 40));
     CHECK(px(b, 2, 5) == col(ROUTE_ROAD_CORE));
     CHECK(px(b, 2, 4) == col(ROUTE_ROAD_EDGE));
-    CHECK(px(b, 9, 4) == black);   // no casing on a river cell
+    CHECK(px(b, 9, 4) == col(ROUTE_BRIDGE_EDGE));   // look round two: the bridge case on the river beside a bridge cell
+    CHECK(px(b, 9, 13) == col(ROUTE_BRIDGE_EDGE));
+    CHECK(px(b, 9, 3) == black);
     CHECK(px(b, 9, 12) == col(ROUTE_ROAD_CORE));
     CHECK(px(b, 3, 18) == col(ROUTE_TRAIL));
-    CHECK(px(b, 4, 18) == black);   // trails dotted: every second cell
+    CHECK(px(b, 4, 18) == black);   // trails dotted: every second cell, uncased
+    CHECK(px(b, 3, 17) == black);
     CHECK(px(b, 25, 2) == col(ROUTE_SEA));
     CHECK(px(b, 26, 2) == black);   // sea: four of every six cells
+    CHECK(px(b, 22, 3) == col(ROUTE_SEA));   // the ends run down to the harbour glyph, k = 1 to 6
+    CHECK(px(b, 30, 8) == col(ROUTE_SEA));
+    CHECK(px(b, 30, 9) == black);
     std::vector<U8> b50(sz(3 * c.W * c.H), 0);
     REQUIRE(draw_routes(b50, c.W, c.H, 1, c.rows, c.water, 50));
-    CHECK(px(b50, 2, 5) == col(ROUTE_OLD_ROAD));   // ended in 50: an old road, no casing
-    CHECK(px(b50, 2, 4) == black);
+    CHECK(px(b50, 2, 5) == col(ROUTE_OLD_ROAD));   // ended in 50: an old road, cased in its own colour
+    CHECK(px(b50, 2, 4) == col(ROUTE_OLD_ROAD_EDGE));
     std::vector<U8> bad(sz(3 * c.W * c.H), 0);
     CHECK_FALSE(draw_routes(bad, c.W, c.H, 0, c.rows, c.water, 40));
     CHECK_FALSE(draw_routes(bad, c.W, c.H, 2, c.rows, c.water, 40));
@@ -395,7 +402,7 @@ TEST_CASE("P6-03 13.3: the library's trace_land, trace_sea and trail_candidates 
             if (pr.sea) {
                 t = p603api::engine_trace_sea(w.grid, src, dst, shared);
             } else {
-                const LandRule rule{pr.tier, pr.regions, {}, end_cells(w.grid, {src, dst}), std::nullopt};
+                const LandRule rule{pr.tier, pr.regions, {}, end_cells(w.grid, {src, dst}), std::nullopt, 0, {}, nullptr};
                 t = p603api::engine_trace_land(w.grid, rule, src, dst, shared);
             }
             w.grid.t = saved;

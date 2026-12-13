@@ -136,6 +136,8 @@ TEST_CASE("P6-03 11: the fixture tuning file holds the spec's interim values in 
         CHECK_MESSAGE(p != std::string::npos, f.name);
         if (p != std::string::npos) at = p;
     }
+    // look rounds three and four: the optional switches are absent from the fixture roots (the earlier rule)
+    for (const Field& f : optional_fields()) CHECK_MESSAGE(text.find(f.name + " =") == std::string::npos, f.name);
 }
 
 TEST_CASE("P6-03 11, 24.2 item 1: every field's bounds and absence, routes_costs, the kind `derive` required") {
@@ -150,16 +152,44 @@ TEST_CASE("P6-03 11, 24.2 item 1: every field's bounds and absence, routes_costs
             CHECK_MESSAGE(any_has(ms, want), all(ms));
         }
         for (const I64 v : {f.lo, f.hi}) {
-            // keep ford_cost <= bridge_cost (routes_costs) while one of them is at a bound
+            // keep ford_cost <= bridge_cost (routes_costs) and smooth_pull_cells <= 16 smooth_cells (routes_smoothing)
+            // while one of them is at a bound
             std::string text = with_line(f.name, f.name + " = " + std::to_string(v));
             if (f.name == "ford_cost") text = replace_line(text, "bridge_cost", "bridge_cost = 1000000");
             if (f.name == "bridge_cost") text = replace_line(text, "ford_cost", "ford_cost = 0");
+            if (f.name == "smooth_pull_cells") text = replace_line(text, "smooth_cells", "smooth_cells = 64");
+            if (f.name == "smooth_cells" && v > 0) text = replace_line(text, "smooth_pull_cells", "smooth_pull_cells = " + std::to_string(16 * v));
             const auto ms = messages_with(text);
             CHECK_MESSAGE(ms.empty(), v << ":" << all(ms));
         }
         const auto ms = messages_with(with_line(f.name, ""));
         CHECK_MESSAGE(any_has(ms, f.name), all(ms));
     }
+    // look rounds three and four: the optional fields' ranges, and absence accepted
+    for (const Field& f : optional_fields()) {
+        CAPTURE(f.name);
+        for (const I64 v : {f.lo - 1, f.hi + 1}) {
+            const auto ms = messages_with(with_line(f.name, f.name + " = " + std::to_string(v)));
+            const std::string want = "'derive.routes." + f.name + "' is " + std::to_string(v) + "; expected an integer from " +
+                                     std::to_string(f.lo) + " to " + std::to_string(f.hi);
+            CHECK_MESSAGE(any_has(ms, want), all(ms));
+        }
+        for (const I64 v : {f.lo, f.hi}) CHECK(messages_with(with_line(f.name, f.name + " = " + std::to_string(v))).empty());
+        CHECK(messages_with(with_line(f.name, "")).empty());
+    }
+    // audit A3: routes_smoothing, smooth_pull_cells at most 16 times smooth_cells unless smoothing is off
+    {
+        const std::string t1 = replace_line(replace_line(base_tuning(), "smooth_cells", "smooth_cells = 10"), "smooth_pull_cells",
+                                            "smooth_pull_cells = 161");
+        const auto ms = messages_with(t1);
+        CHECK_MESSAGE(any_has(ms, "smooth_pull_cells 161 is above 16 times smooth_cells 10"), all(ms));
+        CHECK(messages_with(replace_line(t1, "smooth_pull_cells", "smooth_pull_cells = 160")).empty());
+        CHECK(messages_with(replace_line(replace_line(base_tuning(), "smooth_cells", "smooth_cells = 0"), "smooth_pull_cells",
+                                         "smooth_pull_cells = 1024"))
+                  .empty());
+    }
+    // L-N8: the old name is gone
+    CHECK_FALSE(messages_with(with_line("bridge_cells", "lake_bridge_cells = 8")).empty());
     const auto costs = messages_with(with_line("ford_cost", "ford_cost = 12001"));
     CHECK_MESSAGE(any_has(costs, "ford_cost 12001 is above bridge_cost 12000"), all(costs));
     // equal is allowed
@@ -184,6 +214,53 @@ TEST_CASE("P6-03 11: the shipped and fixture roots carry derive/routes.toml (the
         CHECK(t.at(f.name) >= f.lo);
         CHECK(t.at(f.name) <= f.hi);
     }
+    // the shipped file switches the look-round rules on; L-N8's long bridges reach 2.5 km
+    CHECK(t.at("shared_wander_permille") == 0);
+    CHECK(t.at("shared_walk") == 1);
+    CHECK(t.at("shared_ground") == 1);
+    CHECK(t.at("bridge_cells") == 156);
+    CHECK(t.at("near_cells") > 0);
+}
+
+TEST_CASE("P6-03 11 (impl notes L-N5, L-N6): RoutesTuning{} equals the shipped derive/routes.toml, field for field") {
+    P603_REQUIRE_INTEGRATED();
+    const Tuning shipped = p603api::routes_tuning(p603api::shipped());
+    const Tuning defaults = p603api::engine_default_tuning();
+    REQUIRE(defaults.size() == fields().size() + optional_fields().size());
+    for (const auto& fs_ : {fields(), optional_fields()}) {
+        for (const Field& f : fs_) {
+            CAPTURE(f.name);
+            CHECK(defaults.at(f.name) == shipped.at(f.name));
+        }
+    }
+    // the fixture roots switch smoothing off (the hand grids and the fixture goldens are unsmoothed)
+    CHECK(interim().at("smooth_cells") == 0);
+    CHECK(shipped.at("smooth_cells") > 0);
+}
+
+TEST_CASE("P6-03 L-N2, L-N8, L-N9: the stage's meta keys, and the report reads trails_untraced from meta") {
+    P603_REQUIRE_INTEGRATED();
+    const Network net = network(base());
+    REQUIRE(base().meta.count("routes.trails_untraced") == 1U);
+    CHECK(base().meta.at("routes.trails_untraced") == d(net.untraced));
+    CHECK(base().meta.at("routes.bridge_cells") == d(base().grid.t.at("bridge_cells")));
+    CHECK(base().meta.at("routes.shared_ground") == d(base().grid.t.at("shared_ground")));
+    CHECK(base().meta.count("routes.lake_bridge_cells") == 0U);
+    // the reader's limits: an invalid text is refused; 161 is above the bridge limit's range
+    CHECK_FALSE(p603api::index_problem(corrupt_of("meta-ground-bad", "UPDATE meta SET value = '2' WHERE key = 'routes.shared_ground'")).empty());
+    CHECK_FALSE(p603api::index_problem(corrupt_of("meta-ground-text", "UPDATE meta SET value = 'x' WHERE key = 'routes.shared_ground'")).empty());
+    CHECK_FALSE(p603api::index_problem(corrupt_of("meta-bridge-big", "UPDATE meta SET value = '161' WHERE key = 'routes.bridge_cells'")).empty());
+    const auto report_of = [](const std::string& path) {
+        const worldgen::db::WorldReader r = chrono_test::open_world(path);
+        return worldgen::inspect::build_report(r);
+    };
+    {
+        const auto rep = report_of(corrupt_of("meta-untraced", "UPDATE meta SET value = '987' WHERE key = 'routes.trails_untraced'"));
+        REQUIRE(rep.ok());
+        CHECK(rep.value().find("\ntrails_untraced = 987\n") != std::string::npos);
+    }
+    CHECK_FALSE(report_of(corrupt_of("meta-untraced-gone", "DELETE FROM meta WHERE key = 'routes.trails_untraced'")).ok());
+    CHECK_FALSE(report_of(corrupt_of("meta-untraced-bad", "UPDATE meta SET value = '07' WHERE key = 'routes.trails_untraced'")).ok());
 }
 
 // --- 13.2: codec refusals in the library (the port's are in the golden and unit tests) ------------------------------------
@@ -269,23 +346,126 @@ TEST_CASE("P6-03 15: W1 to W8 each refused by a corrupt copy with its exact firs
         CHECK(want.rfind("road: rows out of order at r", 0) == 0);
         refused("W6-missing", "DELETE FROM road WHERE id = " + lid + "; UPDATE road SET id = id - 1 WHERE id > " + lid, want);
     }
-    // W8: a traced road whose 142 names, as its last path region, a region its cells never reach
+    // W8: a traced road whose 142 names, in place of an interior path region, another region that borders both of its
+    // neighbours on the path (so the history reader's path check of P6-02 still holds), while the cells still cross the
+    // region taken out: the cells stray from the regions
+    // (L-N7, L-N9: the region taken out must not be realm land, and one of the row's cells in it must lie on no earlier
+    // road, or the amended W8 would still accept the cells)
+    bool done = false;
+    std::set<I64> earlier;
     for (const Row& x : rows) {
-        if ((x.kind != 1 && x.kind != 2) || x.trace != 1) continue;
+        if (done) break;
+        const auto xcs = cells_of(x, base().N);
+        const std::set<I64> before = earlier;
+        if (x.kind == 1 || x.kind == 2) earlier.insert(xcs.begin(), xcs.end());
+        if ((x.kind != 1 && x.kind != 2) || x.trace == 0 || x.trace == 3) continue;
         const Event* e = base().event(x.built_event);
-        if (e == nullptr || e->regions.size() < 2U) continue;
-        I64 other = 0;
-        for (const auto& [reg, box] : base().bounds) {
-            if (std::find(e->regions.begin(), e->regions.end(), reg) == e->regions.end()) {
-                other = reg;
+        if (e == nullptr || e->regions.size() < 3U || !works_cells(base(), e->regions).empty()) continue;
+        const std::set<I64> realm = base().realm(x.builder, x.built_year);
+        for (std::size_t k = 1; k + 1 < e->regions.size() && !done; ++k) {
+            const I64 a = e->regions[k - 1], b = e->regions[k + 1], was = e->regions[k];
+            if (std::count(e->regions.begin(), e->regions.end(), was) != 1) continue;
+            if (realm.count(was) != 0U) continue;
+            const bool off_road = std::any_of(xcs.begin(), xcs.end(), [&](I32 c) {
+                return base().grid.region[sz(c)] == was && base().grid.water[sz(c)] < LAKE && before.count(c) == 0U;
+            });
+            if (!off_road) continue;
+            for (const auto& [reg, box] : base().bounds) {
+                if (std::find(e->regions.begin(), e->regions.end(), reg) != e->regions.end()) continue;
+                if (base().border(reg, a) == nullptr || base().border(reg, b) == nullptr) continue;
+                refused("W8-path", "UPDATE event_participant SET entity_id = " + d(reg) + " WHERE event = " + d(e->id) +
+                                       " AND role = 5 AND entity_id = " + d(was),
+                        "road: row r" + d(x.id) + " strays from its regions");
+                done = true;
                 break;
             }
         }
-        REQUIRE(other > 0);
-        refused("W8-path", "UPDATE event_participant SET entity_id = " + d(other) + " WHERE event = " + d(e->id) + " AND role = 5 AND entity_id = " +
-                               d(e->regions.back()),
-                "road: row r" + d(x.id) + " strays from its regions");
-        break;
+    }
+    // L-N7: in the base world every interior path region of a traced road is the builder's or an ally's, so a swapped
+    // region is usually still realm land; when no row qualifies, W8 on this world is covered by the L-N9 case below
+    // (routes.shared_ground off) and on the hand grids by the unit tests
+    if (!done) MESSAGE("W8-path: no road with an interior path region outside its realm land that another region could replace");
+}
+
+// L-N9 7 (W8 as amended): the base world's first row (in id order) with a land cell outside its regions and realm land;
+// that cell lies on an earlier road row. -1 when none.
+namespace {
+I64 first_foreign_row(const Inputs& w, const std::vector<Row>& rows, I64* foreign_cell = nullptr) {
+    std::set<I64> earlier;
+    for (const Row& r : rows) {
+        const auto cs = cells_of(r, w.N);
+        std::vector<I64> P;
+        std::set<I64> realm;
+        if ((r.kind == 1 || r.kind == 2) && (r.trace == 1 || r.trace == 2)) {
+            P = w.event(r.built_event)->regions;
+            realm = w.realm(r.builder, r.built_year);
+        } else if (r.kind == 3 && !cs.empty()) {
+            P = {w.settlements.at(r.from_settlement).region, w.settlements.at(r.to_settlement).region};
+        }
+        for (const I32 c : cs) {
+            if (P.empty() || w.grid.water[sz(c)] >= LAKE) continue;
+            const I64 reg = w.grid.region[sz(c)];
+            if (std::find(P.begin(), P.end(), reg) != P.end() || realm.count(reg) != 0U) continue;
+            CHECK_MESSAGE(earlier.count(c) != 0U, "r" << r.id << ": a foreign cell off every earlier road");
+            if (foreign_cell != nullptr) *foreign_cell = c;
+            return r.id;
+        }
+        if (r.kind == 1 || r.kind == 2) earlier.insert(cs.begin(), cs.end());
+    }
+    return -1;
+}
+}  // namespace
+
+TEST_CASE("P6-03 L-N9 (W8 as amended): a foreign cell on an earlier road passes with routes.shared_ground 1, strays without") {
+    P603_REQUIRE_INTEGRATED();
+    const std::vector<Row>& rows = *base().stored;
+    I64 cell = -1;
+    const I64 id = first_foreign_row(base(), rows, &cell);
+    REQUIRE_MESSAGE(id > 0, "the base world has no row on foreign ground (roads-small seed 0 at 512 had trails 13 and 23)");
+    CAPTURE(id);
+    CAPTURE(cell);
+    // with the key 1 the world loads (it did above); with 0 or absent the same cell strays
+    const std::string want = "road: row r" + d(id) + " strays from its regions";
+    refused("W8-ground-off", "UPDATE meta SET value = '0' WHERE key = 'routes.shared_ground'", want);
+    refused("W8-ground-absent", "DELETE FROM meta WHERE key = 'routes.shared_ground'", want);
+    // the port's W8 alone: the foreign cell taken off the earlier rows' cells fails (the port's set is the reader's)
+    Inputs w = base();
+    w.shared_ground = 1;
+    CHECK(road_table_problem(w, rows).empty());
+    w.shared_ground = 0;
+    CHECK(road_table_problem(w, rows) == want);
+}
+
+TEST_CASE("P6-03 L-N7 (W8): realm land; the builder's and its allies' regions in the built year, never a vassal's") {
+    P603_REQUIRE_INTEGRATED();
+    // the library's realm_regions against the port's on every road row of the base world
+    for (const Row& r : *base().stored) {
+        if (r.kind != 1 && r.kind != 2) continue;
+        CAPTURE(r.id);
+        const std::set<I64> want = base().realm(r.builder, r.built_year);
+        CHECK(p603api::engine_realm(base_path(), r.builder, r.built_year) == std::vector<I64>(want.begin(), want.end()));
+    }
+    // hand rows: civ 1 holds region 3 (100 to 200) and 4 (from 150); civ 2, allied with 1 from 120 to 180, holds 5;
+    // civ 3, a vassal of 1, holds 6; civ 4 allied with 1 only from 300 holds 7
+    Inputs h;
+    h.control = {{3, 100, I64{200}, 1}, {4, 150, std::nullopt, 1}, {5, 0, std::nullopt, 2}, {6, 0, std::nullopt, 3}, {7, 0, std::nullopt, 4}};
+    h.rels = {{"alliance", 2, 1, 120, I64{180}}, {"vassal", 3, 1, 0, std::nullopt}, {"alliance", 1, 4, 300, std::nullopt}};
+    CHECK(h.realm(1, 99) == std::set<I64>{});
+    CHECK(h.realm(1, 100) == std::set<I64>{3});
+    CHECK(h.realm(1, 120) == std::set<I64>{3, 5});
+    CHECK(h.realm(1, 150) == std::set<I64>{3, 4, 5});
+    CHECK(h.realm(1, 180) == std::set<I64>{3, 4});
+    CHECK(h.realm(1, 200) == std::set<I64>{4});
+    CHECK(h.realm(1, 300) == std::set<I64>{4, 7});
+    CHECK(h.realm(2, 150) == std::set<I64>{3, 4, 5});
+    CHECK(h.realm(3, 150) == std::set<I64>{6});
+    CHECK(h.realm(0, 150).empty());
+    for (const auto& [b, y] : std::vector<std::pair<I64, I64>>{{1, 99}, {1, 100}, {1, 120}, {1, 150}, {1, 180}, {1, 200}, {1, 300}, {2, 150},
+                                                                {3, 150}, {0, 150}, {-1, 150}}) {
+        CAPTURE(b);
+        CAPTURE(y);
+        const std::set<I64> want = h.realm(b, y);
+        CHECK(p603api::engine_realm_rows(h, b, y) == std::vector<I64>(want.begin(), want.end()));
     }
 }
 

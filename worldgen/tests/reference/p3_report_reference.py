@@ -136,8 +136,11 @@ V21 = False  # FA-04a 8 (format v21, generator 0.41.0, schema 20); V21 implies V
 V22 = False  # FA-05 6 (format v22, generator 0.42.0, schema 20); V22 implies V21 (use_version("0.42.0"))
 V23 = False  # P6-02 14.1 (format v23, generator 0.44.0, schema 21); V23 implies V22 (use_version("0.44.0"))
 SUMMARY_FAITH_PINNED = 4   # FA-05 6 item 4 (digest.hpp)
+DEFAULT_INPUTS_045 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-03", "tests-r2",
+                                  "report-inputs")   # the 0.44.0 inputs of p6-02/tests-r4 stamped 0.45.0 (stamp-inputs)
+STAMP_045 = False
 DEFAULT_INPUTS_044 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-02", "tests-r2",
-                                  "report-inputs")   # 0.44.0 histories (P6-02 round two: build-inputs)
+                                  "report-inputs")   # 0.44.0 histories (P6-02 round two: build-inputs; the golden at 0.44.0 was recorded from tests-r4)
 DEFAULT_INPUTS_042 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-05", "int",
                                   "report-inputs")   # 0.42.0 histories (FA-05 integration: build-inputs)
 DEFAULT_INPUTS_041 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-04a", "int",
@@ -302,7 +305,15 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045
+    if v == "0.45.0":
+        # P6-03 (L-M1 of P1-07): no history rule, table or report line changes; the 0.44.0 rules and text run and the
+        # version stamped into meta, fixtures and golden headers reads 0.45.0, schema 22 (docs/specs/p6-03-road-network.md)
+        use_version("0.44.0")
+        STAMP_045 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_045
+        return
+    STAMP_045 = False
     if v == "0.44.0":
         # P6-02: the 0.42.0 rules with the roads subsystem (p6_02_serve: the 0.44.0 catalogue of 11.1, the roads
         # model, the sparse landing and gate values of L-R8) and v23 (14.1)
@@ -475,12 +486,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return "0.44.0" if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return "21" if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -3420,6 +3431,9 @@ def ddl_statements():
     import re
     block = re.split(r"## 1\. DDL at version \d+", text, maxsplit=1)[1].split("```", 2)[1]
     out = [s for s in block.splitlines() if s.startswith("CREATE TABLE")]
+    if STAMP_045 and not any(s.startswith("CREATE TABLE road ") for s in out):
+        # P6-03 (schema 22): schema.md gives the road table's DDL in its own block after the section's main one
+        out += [s for s in text.splitlines() if s.startswith("CREATE TABLE road (")][:1]
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9
@@ -4276,6 +4290,19 @@ def main(argv):
         return 0
     if cmd == "compare":
         return cmd_compare(rest)
+    if cmd == "stamp-inputs":   # P6-03 (L-M1): copies of the 0.44.0 inputs with meta stamped as this version
+        import shutil
+        src_dir, dst_dir = rest[0], rest[1]
+        os.makedirs(dst_dir, exist_ok=True)
+        for name in WORLD_CASES:
+            dst = os.path.join(dst_dir, name + ".db")
+            shutil.copyfile(os.path.join(src_dir, name + ".db"), dst)
+            c = sqlite3.connect(dst)
+            c.execute("UPDATE meta SET value = ? WHERE key = 'generator_version'", (stamp_version(),))
+            c.execute("UPDATE meta SET value = ? WHERE key = 'schema_version'", (stamp_schema(),))
+            c.commit()
+            c.close()
+        return 0
     if cmd == "build-inputs":
         return cmd_build_inputs(rest)
     if cmd == "check":
