@@ -12,6 +12,15 @@
 # access; only the runner setup below installs tools, and the Godot editor is
 # checked against the SHA-512 digests in tools/ci/godot-<version>.sha512.
 #
+# Two scopes (Paul, 2026-12-13). `full` is the whole workflow: every preset,
+# the slow suites, gdext on both platforms. `stage` is the per-stage gate:
+# determinism-lint; build on linux-gcc-release, linux-clang-release,
+# linux-clang-asan and windows-msvc-release (no slow suites); compare-hashes
+# over those presets; gdext-linux and its hash comparison. Pushes to main and
+# pull requests run `stage`; start `full` by hand (workflow_dispatch, scope
+# full) at the end of a phase. The `plan` job turns the scope into the build
+# matrix, the gdext matrix and the preset lists the comparisons use.
+#
 # Third-party actions are pinned to full commit SHAs.
 
 name: ci
@@ -21,6 +30,12 @@ on:
     branches: [main]
   pull_request:
   workflow_dispatch:
+    inputs:
+      scope:
+        description: "stage = reduced per-stage gate; full = every preset, slow suites and the Windows extension (end of phase)"
+        type: choice
+        options: [stage, full]
+        default: stage
 
 permissions:
   contents: read
@@ -30,6 +45,39 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    outputs:
+      scope: ${{ steps.p.outputs.scope }}
+      build: ${{ steps.p.outputs.build }}
+      gdext: ${{ steps.p.outputs.gdext }}
+      presets: ${{ steps.p.outputs.presets }}
+      gdext_presets: ${{ steps.p.outputs.gdext_presets }}
+    steps:
+      - id: p
+        shell: bash
+        env:
+          SCOPE: ${{ inputs.scope }}
+        run: |
+          scope="${SCOPE:-stage}"
+          o() { echo "$1=$2" >> "$GITHUB_OUTPUT"; }
+          o scope "$scope"
+          L='{"os":"ubuntu-latest","shard":1,"shards":1,"preset":'
+          W='{"os":"windows-latest","preset":'
+          if [ "$scope" = full ]; then
+            o build "[${L}\"linux-gcc-debug\"},${L}\"linux-gcc-release\"},${L}\"linux-clang-debug\"},${L}\"linux-clang-release\"},${L}\"linux-clang-asan\"},${W}\"windows-msvc-debug\",\"shard\":1,\"shards\":4},${W}\"windows-msvc-debug\",\"shard\":2,\"shards\":4},${W}\"windows-msvc-debug\",\"shard\":3,\"shards\":4},${W}\"windows-msvc-debug\",\"shard\":4,\"shards\":4},${W}\"windows-msvc-release\",\"shard\":1,\"shards\":1}]"
+            o presets "linux-gcc-debug linux-gcc-release linux-clang-debug linux-clang-release linux-clang-asan windows-msvc-debug windows-msvc-release"
+            o gdext '[{"name":"gdext-linux","os":"ubuntu-latest","preset":"linux-gcc-release"},{"name":"gdext-windows","os":"windows-latest","preset":"windows-msvc-release"}]'
+            o gdext_presets "linux-gcc-release windows-msvc-release"
+          else
+            o build "[${L}\"linux-gcc-release\"},${L}\"linux-clang-release\"},${L}\"linux-clang-asan\"},${W}\"windows-msvc-release\",\"shard\":1,\"shards\":1}]"
+            o presets "linux-gcc-release linux-clang-release linux-clang-asan windows-msvc-release"
+            o gdext '[{"name":"gdext-linux","os":"ubuntu-latest","preset":"linux-gcc-release"}]'
+            o gdext_presets "linux-gcc-release"
+          fi
+          cat "$GITHUB_OUTPUT"
+
   # Banned-construct lint (tools/lint/README.md). It scans source text only,
   # so one Linux job covers every platform.
   lint:
@@ -63,20 +111,11 @@ jobs:
     # windows-msvc-debug needs about 220 minutes for ctest in one job, so it is
     # split into three jobs of about 75 minutes of ctest each (limit 180; 270 since FA-05: part 1 passed 180 minutes on a slow runner in run 48271751847, 129 in run 48235837105).
     timeout-minutes: ${{ matrix.shards > 1 && 270 || 300 }}
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { os: ubuntu-latest, preset: linux-gcc-debug, shard: 1, shards: 1 }
-          - { os: ubuntu-latest, preset: linux-gcc-release, shard: 1, shards: 1 }
-          - { os: ubuntu-latest, preset: linux-clang-debug, shard: 1, shards: 1 }
-          - { os: ubuntu-latest, preset: linux-clang-release, shard: 1, shards: 1 }
-          - { os: ubuntu-latest, preset: linux-clang-asan, shard: 1, shards: 1 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 1, shards: 4 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 2, shards: 4 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 3, shards: 4 }
-          - { os: windows-latest, preset: windows-msvc-debug, shard: 4, shards: 4 }
-          - { os: windows-latest, preset: windows-msvc-release, shard: 1, shards: 1 }
+        include: ${{ fromJSON(needs.plan.outputs.build) }}
     defaults:
       run:
         shell: bash
@@ -151,7 +190,7 @@ jobs:
       # step above), on one release preset per platform only (spec P3-10 4
       # item 1). Four entries at a time, from the <preset>-slow test preset.
       - name: Test the slow suites
-        if: matrix.preset == 'linux-gcc-release' || matrix.preset == 'windows-msvc-release'
+        if: needs.plan.outputs.scope == 'full' && (matrix.preset == 'linux-gcc-release' || matrix.preset == 'windows-msvc-release')
         run: ctest --preset "${{ matrix.preset }}-slow" --test-dir "$UNMAPPED_BUILD_ROOT/build/${{ matrix.preset }}"
 
       # P0-04 section 9, P1-00 14 X5, P3-03, P3-04: generate every case of
@@ -204,12 +243,11 @@ jobs:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
     timeout-minutes: 150
+    needs: plan
     strategy:
       fail-fast: false
       matrix:
-        include:
-          - { name: gdext-linux, os: ubuntu-latest, preset: linux-gcc-release }
-          - { name: gdext-windows, os: windows-latest, preset: windows-msvc-release }
+        include: ${{ fromJSON(needs.plan.outputs.gdext) }}
     defaults:
       run:
         shell: bash
@@ -391,7 +429,7 @@ jobs:
   # when the run was cancelled); a preset without an artifact is a failure.
   compare-hashes:
     name: compare-hashes
-    needs: build
+    needs: [plan, build]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     defaults:
@@ -411,12 +449,12 @@ jobs:
           merge-multiple: true
           path: ${{ runner.temp }}/world-hashes
 
-      # Every build preset in CMakePresets.json takes part, so a preset that
-      # is missing from the build matrix fails here too.
+      # Every preset that the plan job put in the build matrix takes part,
+      # so a preset that ran but uploaded nothing fails here.
       - name: Compare across presets
         run: |
           echo "build matrix result: ${{ needs.build.result }}"
-          presets="$(python3 -I -B -c 'import json; print(" ".join(p["name"] for p in json.load(open("CMakePresets.json"))["buildPresets"] if not p.get("hidden")))')"
+          presets="${{ needs.plan.outputs.presets }}"
           echo "presets: $presets"
           mkdir -p "$RUNNER_TEMP/world-hashes"
           ls -l "$RUNNER_TEMP/world-hashes"
@@ -429,7 +467,7 @@ jobs:
   # compare-hashes does not wait for the slow extension builds.
   compare-gdext-hashes:
     name: compare-gdext-hashes
-    needs: [build, gdext]
+    needs: [plan, build, gdext]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     defaults:
@@ -452,7 +490,7 @@ jobs:
           echo "build: ${{ needs.build.result }}, gdext: ${{ needs.gdext.result }}"
           mkdir -p "$RUNNER_TEMP/world-hashes"
           failed=0
-          for preset in linux-gcc-release windows-msvc-release; do
+          for preset in ${{ needs.plan.outputs.gdext_presets }}; do
             bash tools/ci/world-hashes.sh compare "$preset" "$preset-gdext" --out-dir "$RUNNER_TEMP/world-hashes" || failed=1
           done
           exit "$failed"
