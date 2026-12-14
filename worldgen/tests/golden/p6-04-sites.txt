@@ -603,6 +603,39 @@ grid rest-holding report dungeon_inhabitants = 1/0/0/0/0
 grid rest-holding report dungeon_goals = 0/1/0/0/0
 grid rest-holding report dungeon_levels_p50 = 1
 grid rest-holding report event_site_rows = 4
+grid rest-shared site 1 13 1 3 2 1 1 100 10 anchor capital 2 2 level 0
+grid rest-shared site 2 13 1 2 3 1 1 100 10 anchor capital 2 2 level 0
+grid rest-shared site 3 14 1 9 9 0 1 300 31 anchor seed 8 8 level 0
+grid rest-shared fallbacks 0
+grid rest-shared rest 1 1
+grid rest-shared rest 2 2
+grid rest-shared rest 3 3
+grid rest-shared dungeon 1 1 0 0 0 0 2
+grid rest-shared dungeon 2 1 0 0 0 0 2
+grid rest-shared link 10 1 1
+grid rest-shared link 10 2 1
+grid rest-shared link 30 3 2
+grid rest-shared link 31 3 1
+grid rest-shared layout 1 -6876777409517042966
+grid rest-shared layout 2 7019075252941197060
+grid rest-shared layout 3 7335087341547473167
+grid rest-shared report [derived_sites]
+grid rest-shared report battles = 0
+grid rest-shared report battlefields = 0
+grid rest-shared report battlefields_at_pass = 0
+grid rest-shared report battlefields_beside_road_permille = 0
+grid rest-shared report barrows = 0
+grid rest-shared report tombs = 2/2/0
+grid rest-shared report graves = 1
+grid rest-shared report ruins = 0
+grid rest-shared report placement_fallbacks = 0
+grid rest-shared report resting_artifacts = 0/0
+grid rest-shared report dungeons = 2
+grid rest-shared report dungeons_by_origin = 2/0/0/0/0
+grid rest-shared report dungeon_inhabitants = 2/0/0/0/0
+grid rest-shared report dungeon_goals = 2/0/0/0/0
+grid rest-shared report dungeon_levels_p50 = 2
+grid rest-shared report event_site_rows = 4
 reader rest S1-gap derived_site: s10 is out of place
 reader rest S1-kind derived_site: s9 is out of place
 reader rest S1-shared-id derived_site: s8 is out of place

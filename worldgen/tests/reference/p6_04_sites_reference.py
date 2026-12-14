@@ -751,7 +751,13 @@ def grave_spec(w, fid, e116):
             return s["region"], w.cell(s["x"], s["y"]), "lair"
     hs = [h for h in w.holdings if h["event"] == e116 and h["state"] == 5]
     if not hs:
-        raise Fatal("sites: grave of f%d has no holding of e%d" % (fid, e116))   # R-7
+        # L-S4 (integration, 6.3; I-2 over R-7): no burial holding: the death region's seed cell (else the 116's region)
+        de = w.events.get(e116)
+        R = f["death_region"] or (de.region if de is not None else 0)
+        if R not in w.rseed:
+            raise Fatal("sites: the grave of figure f%d has no region" % fid)
+        sx, sy = w.rseed[R]
+        return R, w.cell(sx, sy), "seed"
     h = min(hs, key=lambda h: h["artifact"])
     return h["region"], w.cell(h["x"], h["y"]), "holding"
 
@@ -835,11 +841,13 @@ def finish(w, d, bmd):
 def resting(w, d):
     """7.1 for every figure: tomb (R-4: the tomb whose origin_event is f's death_event), else for status 4 the barrow
     of the battle of its death_event, else its grave; else 0."""
-    tomb_by_event, barrow_by_battle, grave_by_fig = {}, {}, {}
+    # L-S5 (integration, 7.1): the tomb keyed on f first, then the first tomb of f's death event (I-4 over R-4)
+    tomb_by_event, tomb_by_fig, barrow_by_battle, grave_by_fig = {}, {}, {}, {}
     for r in d.rows:
         kind, subj = d.keys[r[0]]
         if kind == SITE_TOMB:
             tomb_by_event.setdefault(r[8], r[0])
+            tomb_by_fig.setdefault(subj, r[0])
         elif kind == SITE_BARROW:
             barrow_by_battle[r[8]] = r[0]
         elif kind == SITE_GRAVE:
@@ -848,7 +856,8 @@ def resting(w, d):
     for fid in sorted(w.figures):
         f = w.figures[fid]
         s = 0
-        if f["death_event"] and f["death_event"] in tomb_by_event:
+        s = tomb_by_fig.get(fid, 0)
+        if not s and f["death_event"] and f["death_event"] in tomb_by_event:
             s = tomb_by_event[f["death_event"]]
         if not s and f["status"] == 4:
             b = battle_of(w, f["death_event"])
@@ -1078,7 +1087,9 @@ def site_tables_problem(w, stored, t):
             fit = e is not None and e.kind in BATTLE_KINDS and oy == e.year and sett == 0 and civ == e.role("winner")
             keys[sid] = (oe, kind, 0, oe)
         elif kind == SITE_TOMB:
-            fs = [f for f in sorted(w.figures) if w.figures[f]["death_event"] == oe and died_at_home(w, f)]
+            # L-S5 (I-3): the tombs of one death event pair with its figures by ascending id
+            used = {k[2] for k in keys.values() if k[0] == oe and k[1] == SITE_TOMB}
+            fs = [f for f in sorted(w.figures) if w.figures[f]["death_event"] == oe and died_at_home(w, f) and f not in used]
             if fs:
                 f = fs[0]
                 how = died_at_home(w, f)

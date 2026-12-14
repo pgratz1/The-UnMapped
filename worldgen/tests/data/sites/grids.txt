@@ -548,3 +548,41 @@ holding artifact=1 seq=1 state=5 type=6 holder=1 region=1 x=6 y=6 event=10
 holding artifact=2 seq=1 state=5 type=6 holder=2 region=1 x=2 y=2 event=21
 holding artifact=3 seq=1 to=400 state=5 type=6 holder=3 region=1 x=7 y=2 event=30
 holding artifact=3 seq=2 state=1 type=3 holder=1 region=1 event=31
+
+# --- integration L-S4 and L-S5: two rulers dying in one event (a tomb each, rest(f) its own); a 116 with no
+# burial holding (the grave at the death region's seed cell) ----
+grid rest-shared
+size 10
+seed 29
+end 1000
+tuning tomb_min_cells=1 tomb_max_cells=3 grave_max_cells=2 settlement_gap_cells=0
+regions
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+water
+..........
+..........
+..........
+..........
+..........
+..........
+..........
+..........
+..........
+..........
+region id=1 seed=8,8
+settlement id=1 x=2 y=2 founded=0 owner=1 kind=4
+figure id=1 role=1 status=3 civ=1 died=100 death_event=10 death_region=1 death_settlement=1
+figure id=2 role=1 status=3 civ=1 died=100 death_event=10 death_region=1 death_settlement=1
+figure id=3 role=3 status=3 civ=1 died=300 death_event=30 death_region=1 death_settlement=0
+event id=10 year=100 kind=80 region=1 r.figure=1 r.civilization=1
+event id=30 year=300 kind=80 region=1 r.figure=3 r.civilization=1
+event id=31 year=300 kind=116 region=1 r.artifact=1 r.figure=3 r.civilization=1

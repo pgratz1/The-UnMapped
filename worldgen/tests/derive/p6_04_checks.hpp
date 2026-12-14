@@ -722,7 +722,14 @@ inline std::tuple<I64, I64, std::string> grave_spec(const World& w, I64 fid, I64
     for (const Holding& x : w.holdings) {
         if (x.event == e116 && x.state == 5 && (h == nullptr || x.artifact < h->artifact)) h = &x;
     }
-    if (h == nullptr) throw Fatal("sites: grave of f" + d(fid) + " has no holding of e" + d(e116));
+    if (h == nullptr) {
+        // L-S4 (integration, 6.3; I-2 over R-7): no burial holding: the death region's seed cell (else the 116's region)
+        const auto ei = w.events.find(e116);
+        const I64 R = f.death_region != 0 ? f.death_region : (ei != w.events.end() ? ei->second.region : 0);
+        const auto rs = w.rseed.find(R);
+        if (rs == w.rseed.end()) throw Fatal("sites: the grave of figure f" + d(fid) + " has no region");
+        return {R, w.cell(rs->second.first, rs->second.second), "seed"};
+    }
     return {h->region, w.cell(h->x, h->y), "holding"};
 }
 
@@ -821,16 +828,19 @@ inline Derived derive(const World& w, const Tuning& t) {
 
 // --- 7: resting places and links ------------------------------------------------------------------------------------
 inline std::map<I64, I64> resting(const World& w, const Derived& dd) {
-    std::map<I64, I64> tomb_by_event, barrow_by_battle, grave_by_fig, out;
+    // L-S5 (integration, 7.1): the tomb keyed on f first, then the first tomb of f's death event (I-4 over R-4)
+    std::map<I64, I64> tomb_by_event, tomb_by_fig, barrow_by_battle, grave_by_fig, out;
     for (const DRow& r : dd.rows) {
         const auto& [kind, subj] = dd.keys.at(r[0]);
         if (kind == SITE_TOMB) tomb_by_event.emplace(r[8], r[0]);
+        if (kind == SITE_TOMB) tomb_by_fig.emplace(subj, r[0]);
         if (kind == SITE_BARROW) barrow_by_battle[r[8]] = r[0];
         if (kind == SITE_GRAVE) grave_by_fig[subj] = r[0];
     }
     for (const auto& [fid, f] : w.figures) {
         I64 s = 0;
-        if (f.death_event != 0 && tomb_by_event.count(f.death_event) != 0U) s = tomb_by_event.at(f.death_event);
+        if (tomb_by_fig.count(fid) != 0U) s = tomb_by_fig.at(fid);
+        if (s == 0 && f.death_event != 0 && tomb_by_event.count(f.death_event) != 0U) s = tomb_by_event.at(f.death_event);
         if (s == 0 && f.status == 4) {
             const I64 b = battle_of(w, f.death_event);
             if (b != 0 && barrow_by_battle.count(b) != 0U) s = barrow_by_battle.at(b);
@@ -1044,8 +1054,13 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
             fit = e != nullptr && is_battle(e->kind) && oy == e->year && sett == 0 && civ == e->role("winner");
             keys[sid] = {oe, kind, 0, oe};
         } else if (kind == SITE_TOMB) {
+            // L-S5 (I-3): the tombs of one death event pair with its figures by ascending id
+            std::set<I64> used;
+            for (const auto& [k2, v2] : keys) {
+                if (v2[0] == oe && v2[1] == SITE_TOMB) used.insert(v2[2]);
+            }
             for (const auto& [fid, f] : w.figures) {
-                if (f.death_event != oe) continue;
+                if (f.death_event != oe || used.count(fid) != 0U) continue;
                 const std::string how = died_at_home(w, fid);
                 if (how.empty()) continue;
                 const I64 s = how == "ruler" ? f.death_settlement : w.sites.at(tower_of(w, fid)).settlement;
