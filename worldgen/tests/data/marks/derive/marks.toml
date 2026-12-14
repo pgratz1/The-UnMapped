@@ -1,0 +1,35 @@
+# P6-05 20.4: the marks-small values of derive.marks (small maxima so that the caps are reached, raid_min_dead 50, others shipped).
+# Written by worldgen/tests/reference/p6_05_land_marks_reference.py (never from C++ output).
+[derive.marks]
+battle_base = 1
+battle_unit = 50
+battle_max = 4
+plague_base = 1
+plague_unit = 20
+plague_max = 3
+famine_base = 1
+famine_unit = 20
+famine_max = 3
+sack_base = 2
+sack_unit = 50
+sack_max = 4
+ruin_base = 2
+ruin_unit = 50
+ruin_max = 5
+raid_min_dead = 50
+ravage_base = 2
+ravage_unit = 100
+ravage_max = 4
+refuge_base = 6
+refuge_unit = 25
+refuge_max = 8
+blight_radius_1 = 10
+blight_radius_2 = 20
+blight_radius_3 = 30
+dark_base = 6
+dark_unit = 50
+dark_max = 9
+horror_base = 4
+horror_unit = 100
+horror_max = 6
+relic_radius = 2
