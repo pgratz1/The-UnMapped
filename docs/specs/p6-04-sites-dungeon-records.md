@@ -1,12 +1,12 @@
 # P6-04 Sites and dungeon records
 
-Status: **r3, 2026-12-14, with the lead's rulings L-S1 to L-S12 (27); r2 is implemented and integrated, and r3 is applied as the delta of section 31.** The second derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` 3.1 row "P6-04 Sites and dungeon records", 5.1 to 5.8, 6 row P6-04, 8 X6, 9 "Buried artifacts' place" and "`event.site_id`"). Baseline: generator **0.45.0** (P6-03), schema 22, world report v4, history report v23, 148 event kinds, 162 streams. This stage is generator **0.46.0**, schema **23** (four new tables, `derived_site`, `site_layout`, `dungeon` and `event_site`; five site kind codes 11 to 15 in `derived_site`), world report **v5**, history report v23 unchanged, 148 event kinds, **164** streams. It changes no history byte and no history code (overview 5.2, ruling L-S1): every table that exists at 0.45.0 but `meta`, `site` and `road` included, is identical to 0.45.0.
+Status: **r4, as built, 2026-12-14**, with the lead's rulings L-S1 to L-S13 and the accepted readings S-R3 to S-R21, A-3 and V-8 written into the sections they govern (27 lists them), and the targets of 21.1 as measured and restated by the lead on 2026-12-14. The stage is implemented, integrated, audited (pass with advisories A1 to A6) and validated; what remains open is section 32. The second derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` 3.1 row "P6-04 Sites and dungeon records", 5.1 to 5.8, 6 row P6-04, 8 X6, 9 "Buried artifacts' place" and "`event.site_id`"). Baseline: generator **0.45.0** (P6-03), schema 22, world report v4, history report v23, 148 event kinds, 162 streams. This stage is generator **0.46.0**, schema **23** (four new tables, `derived_site`, `site_layout`, `dungeon` and `event_site`; five site kind codes 11 to 15 in `derived_site`), world report **v5**, history report v23 unchanged, 148 event kinds, **164** streams. It changes no history byte and no history code (overview 5.2, ruling L-S1): every table that exists at 0.45.0 but `meta`, `site` and `road` included, is identical to 0.45.0.
 
 Read: design 5 ("From history to play": points of interest, dungeons, quest hooks), 6 (`site`, `event.site_id`, "Coordinates are integer world-map cells. Sub-cell placement is derived at runtime from `layout_seed`"), 7 ("Land marked by history": battlefields; "Dungeons": origin type selects kit, inhabitants and loot), 9 (spellbooks in tombs of known casters); P6-00 whole; P6-03 r2 (2, 3, 13, 14, 16 to 20, 23, 24; `RoadIndex`, `octile5`, the stage pattern); P6-02 r3 9.7 (the battle values `landing` and `gate`); P5-02 11.2 (`monster`, `site`); P5-06 6.9 and 9.1 (`figure`, deaths); P5-07 (mines, depth by `delving_deepened`, seals); P5-08 9 (sanctums); P5-11 9 and M2 (`artifact_holding`, burial); FA-04 (the battle, its pass and its war); P4-04 5 and 6 (glyphs and drawing order); P3-02 4.1 (`draw`, `pick`, `weighted`); P1-07 3 (`height_mm`).
 
 ## 0. Contents
 
-Part 1 rules (1 to 9), Part 2 data (10, 11), Part 3 schema, reader and checks (12 to 14), Part 4 report and drawing (15 to 18), Part 5 targets and tests (19 to 24), Part 6 deferred, readings, proposals, questions (25 to 30), the r3 delta (31).
+Part 1 rules (1 to 9), Part 2 data (10, 11), Part 3 schema, reader and checks (12 to 14), Part 4 report and drawing (15 to 18), Part 5 targets and tests (19 to 24), Part 6 deferred, readings, proposals, questions (25 to 30), the r3 change record (31), open after P6-04 (32).
 
 # Part 1. Rules
 
@@ -48,8 +48,8 @@ Paul on roads in rough ground (jogs and switchbacks are wanted character) binds 
 - A mine's **depth** = the largest value `depth` of the events of kind 93 `delving_deepened` whose `site` is the mine, 0 when none (P5-07).
 - A caster's **tower**: the `site` participant of the event of largest id of kind 90 `tower_founded` or 109 `tower_taken_up` that names the figure as `figure` and has year ≤ its `died`; none when there is no such event.
 - (r3) An artifact a is **evil** when `a.god` ≠ 0 and that god's `camp` = 2 (P5-11 6.12: derived from `artifact.god` and `god.camp`, no column).
-- (r3) The **ruler of an event e of kind 117** `artifact_corrupted` (whose participants are `artifact`, `civilization` c and `god`; it names no figure, P5-11 8.4): the `a_id` of the `relation` row with `kind` = `ruled`, `a_type` 6, `b_type` 3, `b_id` = c, `since_event` ≤ e and (`until` NULL or `until_event` > e); the smallest such `a_id` when several (P5-06 13 allows one); none when there is no such row (a world with `name_rulers` false). A reign named by the corruption itself has `since_event` = e and is included.
-- (r3) The **corruptions** of a figure f: the events of kind 118 `bearer_corrupted` whose `figure` participant is f, and the events of kind 117 whose ruler is f (through a kept artifact or through a faith alike). f **walks** when it has a corruption and no event of kind 119 `artifact_cast_out` whose `figure` participant is f has an id greater than its largest corruption (a casting out before a later fall does not save it).
+- (r3) The **ruler of an event e of kind 117** `artifact_corrupted` (whose participants are `artifact`, `civilization` c and `god`; it names no figure, P5-11 8.4): the `a_id` of the `relation` row with `kind` = `ruled`, `a_type` 6, `b_type` 3, `b_id` = c, `since_event` ≤ e and (`until` NULL or `until_event` > e); the smallest such `a_id` when several (P5-06 13 allows one); none when there is no such row (a world with `name_rulers` false). A reign named by the corruption itself has `since_event` = e and is included; a reign whose `until_event` is e is not (reading S-R16).
+- (r3) The **corruptions** of a figure f: the events of kind 118 `bearer_corrupted` whose `figure` participant is f, and the events of kind 117 whose ruler is f (through a kept artifact or through a faith alike). f **walks** when it has a corruption and no event of kind 119 `artifact_cast_out` whose `figure` participant is f has an id greater than its largest corruption (a casting out before a later fall does not save it; reading S-R17).
 - `div` is floor division of non-negative values; every product of two non-constant terms is a `checked_mul`; sums of weights are formed with overflow checks (`weighted`, P3-02 4.1).
 
 ## 3. Place in the pipeline
@@ -95,7 +95,7 @@ The derived rows are the **intents** of 5.1 sorted ascending by (`origin_event`,
 
 ### 6.1 The taken mask and the settlement gap
 
-Before the first intent: **taken** holds the cell of every `site` row (history's sites) and of every `settlement` row (standing or not). **Near** holds every cell within Chebyshev distance `settlement_gap_cells` − 1 of a settlement cell (empty when the field is 0). After each derived row is placed, its cell joins taken. A ruin (kind 15) takes its settlement's cell with no search (the cell is already taken). (r3) A ruler's tomb that is not the first of its burial ground takes the ground's cell with no search (6.5; the cell is already taken).
+Before the first intent: **taken** holds the cell of every `site` row (history's sites) and of every `settlement` row (standing or not). **Near** holds every cell within Chebyshev distance `settlement_gap_cells` − 1 of a settlement cell (empty when the field is 0). After each derived row is placed, its cell joins taken. A ruin (kind 15) takes its settlement's cell with no search (the cell is already taken); one ruin per ruined settlement, at its own cell, even where a lair or another site stands there (reading S-R11). (r3) A ruler's tomb that is not the first of its burial ground takes the ground's cell with no search (6.5; the cell is already taken).
 
 ### 6.2 The search
 
@@ -114,7 +114,7 @@ pick = weighted( draw(K_P, kind, key, 0, 0), [w(c) for c in candidates] )
 
 **Level 3** (none at level 2). No draw: among the dry cells of R, taken or near allowed, the smallest (D(c), index). None: fatal `sites: region <R> has no dry cell`.
 
-A row placed at level 1, 2 or 3 is counted in meta `sites.fallbacks` (12.4). A **searched** row is a derived row placed by this search: every row of kinds 11, 12 and 14, a caster's tomb and the first ruler's tomb of each burial ground (6.5); not a ruin, and not a later tomb of a burial ground, which is never counted as a fallback.
+A row placed at level 1, 2 or 3 is counted in meta `sites.fallbacks` (12.4). A **searched** row is a derived row placed by this search: every row of kinds 11, 12 and 14, a caster's tomb and the first ruler's tomb of each burial ground (6.5); not a ruin, and not a later tomb of a burial ground, which is never counted as a fallback. A relaxed placement (level 1 or more) is still a valid cell; SD2 (21.1) bounds its share. (Reading A-3, accepted at integration: no world of the test writer's sweep placed a row at level 2 or 3, so those levels are tested on the hand grids only, 23.2 item 4.)
 
 **Bound of the weights.** rmax' ≤ 128 × 4 = 512, so W' ≤ 2561, f ≤ 20000: w < 5.2 × 10^7; at most 1025² candidates: Σ w < 5.5 × 10^13 < 2^63.
 
@@ -179,7 +179,7 @@ Rows in ascending (`event`, `site`); (`event`, `site`) is unique (a 116 that is 
 
 ### 8.1 Which sites, and their origin
 
-One row for each site of the table below, ascending `site`. History's sites (ids of `site`) and derived ones (ids of `derived_site`) alike; graves, battlefields and the other history kinds have none (reading S-R8).
+One row for each site of the table below, ascending `site`. History's sites (ids of `site`) and derived ones (ids of `derived_site`) alike; graves, battlefields and the other history kinds have none (reading S-R8). A lair on a ruin is the ruin's dungeon, of origin fallen fortress, and the ruin site then has none; ruins of hamlets and villages are not dungeons (reading S-R7).
 
 | Site | Origin |
 | --- | --- |
@@ -214,7 +214,7 @@ For a tomb or barrow s, let F(s) be the figures f with rest(f) = s (7.1), ascend
 | b | the evil relic: some f in F(s) is the `holder` of an open (`to_year` NULL) `artifact_holding` row of state 5 whose artifact is **evil** (2) | the smallest such f |
 | c | the Butcher's battle: s is a barrow (kind 12) and its battle b (the barrow's `origin_event`) has a cause of kind 118 in `event_cause` | the smallest id of the figures with `status` 4 whose `death_event` is an 86 with battle b (2); 0 when there is none |
 
-Otherwise the site's inhabitant is 0 (type 0). Rule a may hold for a general or hero who fell in battle (its rest is a barrow) and for a ruler corrupted through a kept artifact or a faith (its rest is a tomb); rules a and b need f to rest in s, so a grave (no dungeon) is never inhabited. Type 5 occurs only on kinds 12 and 13; `inhabitant` 0 only by rule c.
+Otherwise the site's inhabitant is 0 (type 0). Each rule is tried over the whole of F(s) before the next. Rule c's figure is the smallest fallen figure of the battle whatever side it fought on and whatever its own rest; the Butcher himself may live (reading S-R18). Rule a may hold for a general or hero who fell in battle (its rest is a barrow) and for a ruler corrupted through a kept artifact or a faith (its rest is a tomb); rules a and b need f to rest in s, so a grave (no dungeon) is never inhabited (reading S-R15). Type 5 occurs only on kinds 12 and 13; `inhabitant` 0 only by rule c.
 
 Joins, exactly: `event_participant` rows by role name through the event catalogue (`figure` of 118 and 119; `civilization` of 117); `relation` rows of `kind` `ruled` for the ruler of a 117 (2); `artifact.god` and `god.camp` for evil; `event_cause` (`event` = b, `cause` of kind 118) for rule c. No draw.
 
@@ -255,7 +255,7 @@ Fields in this order, all required. `SitesTuning{}` equals the shipped file. The
 | `field_max_cells` | int(1, 128) | 24 | its greatest (384 m) |
 | `pass_field_cells` | int(1, 64) | 6 | a pass battle's greatest distance from its col |
 | `road_permille` | int(1000, 20000) | 3000 | weight factor of a battlefield or tomb cell beside a road in force |
-| `barrow_min_dead` | int(1, 1000000) | 400 (interim; 21.3) | the dead of a battle that raise a barrow |
+| `barrow_min_dead` | int(1, 1000000) | 400 (kept: SD3 met with no calibration round, 21.3) | the dead of a battle that raise a barrow |
 | `barrow_max_cells` | int(1, 32) | 4 | a barrow's greatest distance from its battlefield |
 | `tomb_min_cells` | int(0, 64) | 4 | a ruler's tomb's least distance from the capital |
 | `tomb_max_cells` | int(1, 128) | 16 | its greatest (256 m) |
@@ -290,11 +290,11 @@ CREATE TABLE dungeon (site INTEGER PRIMARY KEY, origin INTEGER NOT NULL, inhabit
 CREATE TABLE event_site (event INTEGER NOT NULL, site INTEGER NOT NULL, link INTEGER NOT NULL, PRIMARY KEY (event, site)) STRICT, WITHOUT ROWID
 ```
 
-(`DDL_DERIVED_SITE`, `DDL_SITE_LAYOUT`, `DDL_DUNGEON`, `DDL_EVENT_SITE`.) `derived_site` takes the columns of `site` that a derived row fills, in `site`'s order and types; it drops `name`, `monster`, `ended_year`, `ending_event` and `ending` (always "", 0, NULL, 0, 0 for a derived site, 5.1). Its ids are above every `site.id` (5.2). **Site references:** `site_layout.site`, `dungeon.site` and `event_site.site` each name an id of either `site` or `derived_site`; since the two id ranges are disjoint, an id is in exactly one of them (checks S1, D1, E1). Rows: `derived_site` ascending `id`; `site_layout` ascending `site`, one row for every id of `site` and of `derived_site`; `dungeon` ascending `site`; `event_site` ascending (`event`, `site`). The tables are created in every world, empty unless `sites` ran. The empty world is expected to grow from 56 to 60 pages; validation records the measured count in `schema.md`. `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` are **23**; readers refuse 22 (`world schema version 22, this build reads 23`).
+(`DDL_DERIVED_SITE`, `DDL_SITE_LAYOUT`, `DDL_DUNGEON`, `DDL_EVENT_SITE`.) `derived_site` takes the columns of `site` that a derived row fills, in `site`'s order and types; it drops `name`, `monster`, `ended_year`, `ending_event` and `ending` (always "", 0, NULL, 0, 0 for a derived site, 5.1). Its ids are above every `site.id` (5.2). **Site references:** `site_layout.site`, `dungeon.site` and `event_site.site` each name an id of either `site` or `derived_site`; since the two id ranges are disjoint, an id is in exactly one of them (checks S1, D1, E1). Rows: `derived_site` ascending `id`; `site_layout` ascending `site`, one row for every id of `site` and of `derived_site`; `dungeon` ascending `site`; `event_site` ascending (`event`, `site`). The tables are created in every world, empty unless `sites` ran. The empty world grows from 56 to 60 pages (245,760 bytes; measured at integration). `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` are **23**; readers refuse 22 (`world schema version 22, this build reads 23`).
 
 ### 12.2 Codes
 
-- `derived_site.kind` 11 battlefield, 12 barrow, 13 tomb, 14 grave, 15 ruin, in the one site kind code space shared with `site.kind` 1 to 10 (the overview's "from 10" is 11 since P6-02 took 10; next free 16, for either table). `site.ending` unchanged (next free 10).
+- `derived_site.kind` 11 battlefield, 12 barrow, 13 tomb, 14 grave, 15 ruin, in the one site kind code space shared with `site.kind` 1 to 10 (the overview's "from 10" is 11 since P6-02 took 10, reading S-R14; next free 16, for either table). `site.ending` unchanged (next free 10).
 - `dungeon.origin` 1 tomb, 2 mine, 3 fallen fortress, 4 cult sanctum, 5 lair; `inhabitant_type` 0 to 5 (8.2; 5 restless dead added in r3); `goal_type` 0 to 4 (8.3); `levels` 1 to 4.
 - (r3) No DDL change and no schema bump: schema 23 is not yet on `main`, so the code 5 of `inhabitant_type` lands in schema 23 itself; `schema.md`'s row for 23 names it.
 - `event_site.link` 1 origin, 2 resting, 3 laid.
@@ -405,7 +405,7 @@ Keys with a zero denominator print 0. (r3) `burial_grounds`: the number of settl
 
 ## 16. Drawing (library; `worldgen/inspect/markers.hpp`, `src/inspect/sites_draw.cpp`)
 
-### 16.1 Glyphs (r3, L-S12: a body and a dark outline, no halo; radius 3 unless stated)
+### 16.1 Glyphs (r3, L-S12 and L-S13: a body and a dark outline, no halo; radius 3 unless stated; numbered from 28, since the harbour took 27, reading S-R14)
 
 Derived glyphs have **no white backing plate** (no halo, class 1 never occurs), so a cluster does not merge into one white shape. Each glyph is a **body** of class 2 (fill, in the glyph's colour) and an **outline** of class 3 (ink, `MARKER_INK` (0, 0, 0)), set by the **outline rule** in place of P4-04 5.1's halo rule: after the body is set, every grid cell still 0 that has a **4-neighbour** (dx ± 1 or dy ± 1, not diagonal) of class 2 becomes 3. The grid is (2r + 1)² with r the radius; nothing is drawn outside it.
 
@@ -449,12 +449,12 @@ It draws, at the site's cell with no offset, every site of `index.derived(year)`
   - battlefield: `battlefield of <winner> against <loser>, <year>` (` at <pass word>` for a pass battle as the history report names the pass);
   - barrow: `barrow of the fallen of <year>, <winner> against <loser>` and `, resting: <figure>, …` for figures with rest = this barrow, ascending id;
   - tomb: `tomb of <figure> of <civilization>, died <year>` (a caster's tomb, or a ruler's tomb alone at its cell in the shown year);
-  - (r3, L-S9) **burial ground**: a cell where `tombs_at(cell, year)` holds two or more tombs reads `burial ground of <settlement>, <n> tombs` (n the count), then for each **notable** tomb (one with a dungeon row), ascending id, at most four: `; <figure> of <civilization>, died <year>` followed by that tomb's dungeon line (below); more than four notable tombs end with `; and <k> more`. `<settlement>` is the settlement's name as its own hover gives it;
+  - (r3, L-S9) **burial ground**: a cell where `tombs_at(cell, year)` holds two or more tombs reads `burial ground of <settlement>, <n> tombs` (n the count), then for each **notable** tomb (one with a dungeon row), ascending id, at most four: `; <figure> of <civilization>, died <year>` followed by that tomb's dungeon line (below); more than four notable tombs end with `; and <k> more` (reading S-R19: one line). `<settlement>` is `burial_settlement` of the ground's first ruler tomb, named as its own hover names it. The ground's hover adds no dungeon line of its own after the list: the first tomb's dungeon, when it has one, is listed among the notable tombs (reading V-8);
   - grave: `grave of <figure> of <civilization>, <year>`;
   - every site hover (history's included) that has a dungeon row appends `; dungeon: <origin word>, <levels> levels`, then `, <inhabitant word> <monster, faction or figure name>` when the type is not 0 (r3: type 5 reads `, restless dead <figure>`, or `, restless dead` when `inhabitant` is 0), then `, holds <artifact name | the hoard of <monster> | <book title> | the seal of e<event>>` when not 0;
   - a ruin's dungeon is appended to the ruined settlement's hover.
 - **Browser.** An event's detail gains a line `at: <site word> (<x>, <y>)` for each of its `event_site` rows (a link that centres the map on the cell); a figure's entry gains `rests in <site word> (<x>, <y>)` when rest ≠ 0; an artifact in state 5 gains `in the <site word> of <figure>`.
-- **Headless checks.** S0 (`--expect-sites`): the derived overlay equals `draw_site_markers` from the check's own `SiteIndex`; a battlefield's hover names the battle's winner and loser and year; with both boxes off no derived glyph pixel remains. S1 (`--expect-tomb`; r3): a burial ground of at least two tombs: its hover names the settlement and the count and every notable tomb (up to four), and one of its rulers' `rests in` line gives the ground's cell. S2 (`--expect-grave`): a grave whose holding artifact's entry names it. S3 (`--expect-dungeon`): a dungeon of each origin present in the check worlds, with an inhabitant of type 1 and of type 2 or 3 between them. S4 (`--expect-restless`; r3): a dungeon with inhabitant type 5, whose hover reads `restless dead` and names the figure when `inhabitant` ≠ 0. M27: every `markers-<Y>.png` comparison draws routes, derived sites, then markers. Scan witnesses `battlefield`, `barrow`, `tomb_ruler`, `tomb_caster`, `grave`, `dungeon_<origin>`, `horror_sealed`, `cult_inhabitant`, (r3) `burial_ground` (a ground of two or more tombs) and `restless_dead` from `[derived_sites]` and the reference's dump. The check worlds keep P6-03's unless a witness is missing; the scan script picks replacements at 512.
+- **Headless checks.** S0 (`--expect-sites`): the derived overlay equals `draw_site_markers` from the check's own `SiteIndex`; a battlefield's hover names the battle's winner and loser and year; with both boxes off no derived glyph pixel remains. S1 (`--expect-tomb`; r3): a burial ground of at least two tombs: its hover names the settlement and the count and every notable tomb (up to four), and one of its rulers' `rests in` line gives the ground's cell. S2 (`--expect-grave`): a grave whose holding artifact's entry names it. S3 (`--expect-dungeon`): a dungeon of each origin present in the check worlds, with an inhabitant of type 1 and of type 2 or 3 between them. S4 (`--expect-restless`; r3): a dungeon with inhabitant type 5, whose hover reads `restless dead` and names the figure when `inhabitant` ≠ 0. M27: every `markers-<Y>.png` comparison draws routes, derived sites, then markers. Scan witnesses `battlefield`, `barrow`, `tomb_ruler`, `tomb_caster`, `grave`, `dungeon_<origin>`, `horror_sealed`, `cult_inhabitant`, (r3) `burial_ground` (a ground of two or more tombs) and `restless_dead` from `[derived_sites]` and the reference's dump. The check worlds keep P6-03's unless a witness is missing; the scan script picks replacements at 512. As built they are P6-03's, seeds 90, 272 and 161 at 512, all three run with `--expect-restless`; their `burial_grounds` are 10/16, 17/24 and 13/20 and their restless-dead dungeons 6, 6 and 2, every S4 witness a ruler's tomb (rule a).
 
 ## 18. The 3D track (told, not specified)
 
@@ -495,32 +495,44 @@ Every reader goes through `SiteIndex` and sees one list of sites; none reads `si
 
 ## 21. Targets and calibration
 
-### 21.1 Targets (1024 defaults; A = seeds 0 to 99, B = 100 to 199; also 2048 seeds 0 to 9 and FA-05's variant sets for the invariants)
+### 21.1 Targets (1024 defaults; A = seeds 0 to 99, B = 100 to 199; X = 2048 seeds 0 to 4; FA-05's variant sets for the invariants)
 
-| # | Target | Bound |
-| --- | --- | --- |
-| SD1 | invariants 1 to 3 and (r3) 10 to 13 | hard, every world of every set |
-| SD2 | placement | rows placed at level ≥ 1 at most 3% of derived searched rows (6.2), per-world median; level-3 rows reported with seed and id |
-| SD3 | barrows | 20% to 60% of battles, pooled (calibrated by `barrow_min_dead`) |
-| SD4 | origins (X6) | (r3) fallen fortress and lair dungeons each in at least 90% of default worlds; tomb-origin dungeons (now only with something inside) in at least 75%; cult sanctum and mine each in at least 30% |
-| SD5 | inhabitants | a dungeon with a living monster (types 1 to 3) in at least 90% of default worlds; types 3, 4 and 5 reported |
-| SD11 | (r3) content | `dungeons_with_content` at least 25% of the world's dungeon rows, per-world median (lead ruling, restated from 40%: an empty ruined town or abandoned lair is a fair dungeon, and no content is forced into it) |
-| SD12 | (r3) tomb share | tomb-origin rows (origin 1) at most 50% of the world's dungeon rows, per-world median |
-| SD13 | (r3) restless dead | a dungeon with inhabitant type 5 in at least 30% of default worlds; the count by rule (a, b, c of 8.2a) reported |
-| SD14 | (r3) burial grounds | at most one tomb glyph per settlement (invariant 13), hard; `burial_grounds` and its largest reported per world (median, max) |
-| SD6 | goals | an artifact goal in at least 50% of default worlds; every goal type reported |
-| SD7 | roads | `battlefields_beside_road_permille` reported per world; a tomb beside a road in at least 50% of the worlds with a ruler's tomb and a road |
-| SD8 | size | `derived_site`, `site_layout`, `dungeon` and `event_site` together at most 100 KB at 1024, median (about 1.5% of the 6.78 MB world of 0.45.0) |
-| SD9 | time | `generate` seed 0 at 1024, release, three runs: at most 0.45.0's processor time + 1 s; at 2048 + 4 s (overview 7.1 allows 3 s and 12 s) |
-| SD10 | identity | invariant 8, hard |
+Bounds as restated by the lead on 2026-12-14; measured by validation (`docs/reviews/p6-04-sites-dungeon-records-validation.md`, `linux-gcc-release`, generator 0.46.0; 200 worlds at 1024 and 5 at 2048 generated and reported with no failure). Every target is met as restated where it was measured; SD1 was replayed on seeds 0 to 19 only, and SD9 was not measured at 2048 (32).
+
+| # | Target | Bound | Measured A | Measured B | X |
+| --- | --- | --- | --- | --- | --- |
+| SD1 | invariants 1 to 3 and (r3) 10 to 13 | hard, every world of every set | `check-world` (the reference's replay of every invariant) clean on seeds 0 to 19; the other worlds rely on the property entries of 23.1 | not replayed | not replayed |
+| SD2 | placement | (restated 2026-12-14) rows placed at level ≥ 1 at most **5%** of derived searched rows (6.2), per-world median; level-3 rows reported with seed and id | 4.30% (pooled 4.31%, worst world 12.1%) | 4.43% (pooled 5.07%, worst 22.0%) | 4.39% pooled |
+| SD3 | barrows | 20% to 60% of battles, pooled (calibrated by `barrow_min_dead`) | 58.5% | 58.5% | 70.5% (the bound is for 1024) |
+| SD4 | origins (X6) | fallen fortress and lair dungeons each in at least 90% of default worlds; tomb-origin dungeons (only with something inside) in at least 75%; a mine dungeon in at least 30%; (restated 2026-12-14) a cult-sanctum dungeon in at least **30% pooled over A and B** | fortress 100%, lair 100%, tomb 99%, mine 99%, sanctum 28% | 100%, 100%, 99%, 99%, sanctum 38% | 100%, 100%, 100%, 100%, 40% |
+| SD5 | inhabitants | a dungeon with a living monster (types 1 to 3) in at least 90% of default worlds; types 3, 4 and 5 reported | 99%; worlds with type 3 29%, type 4 28%, type 5 48% | 95%; 19%, 38%, 49% | 100% |
+| SD6 | goals | (restated 2026-12-14) an artifact goal in at least **25%** of default worlds pooled over A and B, and a dungeon with any goal (artifact, hoard, book or seal) in at least **95%**; every goal type reported | artifact 31%; any goal at least 98% (book alone 98%), hoard 82%, seal 29%; goal rows none/artifact/hoard/book/seal 2650/38/168/378/58 | artifact 25%; any goal at least 99% (book alone 99%), hoard 87%, seal 19%; 2540/29/160/347/40 | artifact 40% |
+| SD7 | roads | `battlefields_beside_road_permille` reported per world; a tomb beside a road in at least 50% of the worlds with a ruler's tomb and a road | 73% of worlds; tombs beside a road 5.2% pooled; battlefields median 60.5 per mille | 70%; 4.5%; 53.5 | 80% |
+| SD8 | size | the four tables together at most 100 KB at 1024, median (about 1.5% of the 6.78 MB world of 0.45.0) | 32 KB (page count, an upper bound); seed 0's file +16,384 bytes | 32 KB | 72 KB |
+| SD9 | time | `generate` seed 0 at 1024, release: at most 0.45.0's processor time + 1 s; at 2048 + 4 s (overview 7.1 allows 3 s and 12 s) | +0.05 s (26.83 and 26.80 s against 26.75 and 26.79 s, two runs each) | | not measured (32) |
+| SD10 | identity | invariant 8, hard | seeds 0 to 9: `hash --detail` differs from 0.45.0 only in `file`, `schema`, `table meta` and the four new tables; both history reports only in `generator_version`; threads 1 against default byte-identical on seeds 0 to 2 | | |
+| SD11 | (r3) content | `dungeons_with_content` at least 25% of the world's dungeon rows, per-world median (restated from 40%) | 30.2% | 30.3% | 22.3% |
+| SD12 | (r3) tomb share | tomb-origin rows (origin 1) at most 50% of the world's dungeon rows, per-world median | 15.0% (max 50.0%) | 15.6% (max 45.0%) | 11.7% |
+| SD13 | (r3) restless dead | a dungeon with inhabitant type 5 in at least 30% of default worlds; the count by rule (a, b, c of 8.2a) reported | 48% (139 rows) | 49% (146 rows) | 40% |
+| SD14 | (r3) burial grounds | at most one tomb glyph per settlement (invariant 13), hard; `burial_grounds` and its largest reported per world (median, max) | grounds median 13, max 27; largest median 17, max 34 | 13, 28; 18, 34 | 36, 49 |
+
+**Rulings on the restated bounds (lead, 2026-12-14).**
+
+- **SD2**: the first bound of 3% was a guess; a relaxed placement is still a valid cell (6.2), so 5% is the bound. Validation counts `sites.fallbacks` over the searched rows (derived rows less the later tombs of burial grounds); level 3 cannot be told apart from levels 1 and 2 in the world file, so the list of level-3 rows by seed was not produced (32).
+- **SD4 sanctum**: a cult-sanctum dungeon follows the hidden cults and refuges that history decides; pooled over A and B it is 33%. SD11's restatement from 40% to 25% (an empty ruined town or abandoned lair is a fair dungeon, and no content is forced into it) is of the same kind.
+- **SD6**: an artifact is a goal only where history buried, enshrined or hoarded it at a site that is a dungeon (8.3); no artifact is moved to make a goal. Pooled over A and B the artifact goal is in 28% of worlds; a book goal alone is in 98% and 99%.
+
+The restless dead by rule, in the test writer's reference on shipped seeds 0 to 9 at 1024: rule a 10 rows in 4 worlds, rule b none, rule c 2 rows in 1 world.
 
 ### 21.2 Reported only
 
 Battlefields by anchor (pass, built way, landing, settlement, seed cell); tombs per realm; graves by the holder's status; dungeons per world by origin; levels by origin; derived rows per world (median, max); (r3) tombs and barrows without a dungeon row; hoard goals dropped by L-S10 against r2 (the critic's F5 pairs); restless dead by rule and by the figure's role.
 
+As measured (validation): derived rows per world median 218.5, max 785 (A), 214.5 and 673 (B); dungeons per world median 30 and 29, max 82 and 68; dungeons by origin pooled tomb/mine/fortress/sanctum/lair 520/307/1398/41/1026 (A), 494/347/1259/57/959 (B); mean levels by origin 2.04/2.44/1.19/2.00/1.08 (A); battlefields at a pass 50 of 9,824 (A), 77 of 9,306 (B); tombs all/rulers/casters 6582/6014/568 (A); inhabitants pooled none/monster/horror awake/sealed/cult/restless 2744/283/27/58/41/139 (A). Not measured: battlefields by the other anchors, tombs per realm, graves by the holder's status, hoard goals dropped by L-S10, restless dead by rule over A and B (the reference's figure on seeds 0 to 9 is under 21.1).
+
 ### 21.3 Calibration
 
-At most one round (a Sonnet agent): `barrow_min_dead` for SD3. Any other miss is reported to the lead, not tuned (r3: SD4's tomb floor, SD6, SD11, SD12 and SD13 have no tuning field; a miss goes to the lead with the counts of 21.2). Every move changes only `derived_site` rows from the first barrow on, `site_layout` rows of derived ids, `dungeon`, `event_site` and `meta`; never a table that exists at 0.45.0 but `meta`.
+At most one round (a Sonnet agent): `barrow_min_dead` for SD3. Any other miss is reported to the lead, not tuned (r3: SD4's tomb floor, SD6, SD11, SD12 and SD13 have no tuning field; a miss goes to the lead with the counts of 21.2). As built no round was run: SD3 was met at the shipped 400, and the three soft misses (SD2, SD4 sanctum, SD6) went to the lead, who restated them (21.1). Every move changes only `derived_site` rows from the first barrow on, `site_layout` rows of derived ids, `dungeon`, `event_site` and `meta`; never a table that exists at 0.45.0 but `meta`.
 
 ## 22. Determinism notes (for the auditor)
 
@@ -544,18 +556,18 @@ At most one round (a Sonnet agent): `barrow_min_dead` for SD3. Any other miss is
 | `worldgen-tests-sites` | `derive_sites_p604_test.cpp`: data and `sites_rings`, schema 23 refusal of 22, `layout_seed`, reader S1 to E1 on corrupt copies (exact messages, first error), meta keys, report v5, `draw_site_markers` |
 | `worldgen-tests-sites-unit` | `derive_sites_p604_unit_test.cpp`: anchors, the four levels, weights, gap, taken, rest(f), 8.1 to 8.4 on hand data |
 | `worldgen-tests-sites-golden` | `derive_sites_p604_golden_test.cpp` |
-| `worldgen-tests-sites-property-a`, `-b` | `derive_sites_p604_property_a_test.cpp`, `_b_test.cpp`: `sites-small` seeds 0 to 9 at 512; shipped seeds 0 to 9 at 512 |
-| `worldgen-tests-slow-sites` | suite `sites-slow` (shipped seeds 0 and 1 at 1024, seed 3 at 2048) |
+| `worldgen-tests-sites-property-a` to `-d` | (as built) `derive_sites_p604_property_a_test.cpp` to `_d_test.cpp`: `sites-small` seeds 0 to 9 at 512; shipped seeds 0 to 9 at 512 |
+| `worldgen-tests-slow-sites` | suite `sites-slow` of the property-b and golden files (shipped seeds 0 and 1 at 1024, seed 3 at 2048) |
 | `worldgen-cli-tests-sites` | `cli_sites_test.cpp`: `--until routes` and `--until sites`, report v5 absent and present, `render --markers` |
 
-New entries only (overview 7.4); none goes into an entry near its timeout. Adapter `worldgen/tests/derive/p6_04_api.hpp`; checks `p6_04_checks.hpp` (the C++ port of the reference's rules).
+New entries only (overview 7.4); none goes into an entry near its timeout. Adapter `worldgen/tests/derive/p6_04_api.hpp` (with `p6_04_api_impl.hpp` and, for r3, `p6_04_api_r3_impl.hpp`); checks `p6_04_checks.hpp` (the C++ port of the reference's rules); shared helpers `p6_04_property_common.hpp`. The engineer's smoke test `p6_04_engineer_test.cpp` runs in `worldgen-tests-other`.
 
 ### 23.2 Required tests
 
 1. **Data**: every field's bounds; `sites_rings` both messages; `SitesTuning{}` equal to the shipped file; the id required.
 2. **Layout seed and ids**: known vectors from the reference; the int64 conversion at 2^63 − 1 and 2^63; `site_layout` holds history's ids then the derived ones; first derived id max(`site.id`) + 1, and 1 on a hand-made world with `site` empty; an `--until routes` world has the four tables empty and `site` equal to 0.45.0's.
 3. **Anchors**: pass with the col in R, col outside and path inside, neither; built way (entry, no entry, trace-0 road, no 142 cause); landing with and without beach cells; default with zero, one and two standing settlements (founding ties by id); grave at a lair in and out of the death region.
-4. **Placement**: ring bounds at D = 5 rmin and 5 rmax; walk requirement; gap at 0 and 2; taken from history sites and earlier derived rows; levels 1, 2, 3 each forced; the fatal message; the road factor in and out of force.
+4. **Placement**: ring bounds at D = 5 rmin and 5 rmax; walk requirement; gap at 0 and 2; taken from history sites and earlier derived rows; levels 1, 2, 3 each forced; the fatal message; the road factor in and out of force. Levels 2 and 3 are tested on the hand grids only, since no sampled world reaches them (reading A-3, accepted).
 5. **Resting places**: tomb before barrow before grave; a ruler in exile (no tomb), a caster with no tower; an 86 with no battle cause (grave at the holding cell).
 6. **Dungeons**: each row of 8.1 to 8.4, the lair-on-ruin rule, sealed versus awake versus later broken out (a 96 after a 95), a faction ended, goal priority.
 7. **Links**: 7.2's three kinds and the de-duplication of a grave's origin 116.
@@ -575,14 +587,14 @@ New entries only (overview 7.4); none goes into an entry near its timeout. Adapt
 
 ### 23.4 Fixtures
 
-`sites-small`: the `roads-small` world (P6-02) at 512 with `worldgen/tests/data/sites/derive/sites.toml` (`barrow_min_dead` 50, `field_max_cells` 8, `fallback_factor` 1, others shipped, so that fallbacks occur); hand data `worldgen/tests/data/sites/grids.txt` (small grids with regions, water, walk area, settlements, sites, roads and battle, figure and holding lines) for 23.2 items 3 to 7; (r3) it gains lines for events 117, 118 and 119 with their participants and causes, `ruled` relation rows, `artifact` rows with `god` and `god` rows with `camp`, and monsters with `lair_site`, for items 12 to 15. Since the shipped worlds have few restless dead, the slow suite also checks invariant 12 on any world of the property seeds that has one, and validation names one 1024 seed with each rule a, b and c for the golden file when it exists (23.3's `dump`).
+`sites-small`: the `roads-small` world (P6-02) at 512 with `worldgen/tests/data/sites/derive/sites.toml` (`barrow_min_dead` 50, `field_max_cells` 8, `fallback_factor` 1, others shipped, so that fallbacks occur); hand data `worldgen/tests/data/sites/grids.txt` (small grids with regions, water, walk area, settlements, sites, roads and battle, figure and holding lines) for 23.2 items 3 to 7; (r3) it gains lines for events 117, 118 and 119 with their participants and causes, `ruled` relation rows, `artifact` rows with `god` and `god` rows with `camp`, and monsters with `lair_site`, for items 12 to 15. Since the shipped worlds have few restless dead, the slow suite also checks invariant 12 on any world of the property seeds that has one, and validation names one 1024 seed with each rule a, b and c for the golden file when it exists (23.3's `dump`). As built no such seed list was produced; rule b fires in no sampled world and rule c in no check world (32).
 
 ## 24. Golden values and CI
 
 - **Golden file** `worldgen/tests/golden/p6-04-sites.txt` from the reference: constants, codes, fields, layout-seed vectors, glyph drawings, grid placements, rest and dungeon rows of the grids, reader lines, the `[derived_sites]` lines, and the world cases `sites-small` 0 to 4 at 512 and shipped 0 and 1 at 1024 (table hashes of `derived_site`, `site_layout`, `dungeon`, `event_site`).
 - **Identity golden** `worldgen/tests/golden/p6-04-identity.txt`: every layer, every table that exists at 0.45.0 except `meta`, each whole (`site` and `road` included), and both history reports, of shipped 0 and 1 at 1024 and `roads-sea` 8 at 512, recorded from 0.45.0; it must not move.
-- **Older goldens.** No older golden line moves except (a) by L-M1, version constants only (generator 0.46.0, schema 23, world report header v5): the `table meta` lines, the world-file hashes of `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt`, and whole-report hashes, each re-recorded from its reference with only those constants changed; and (b) the marker goldens where new glyphs are drawn: `p4-04-markers.txt` and every hash case's `markers.txt`. Every `table` line of a table that exists at 0.45.0 other than `meta`, `site` included, stays, in every stage golden; so do `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `p1-07-identity.txt`, `p6-01-identity.txt`, `p6-03-identity.txt` and every history-report line. A whole-report hash of a world that ran `sites` also covers its appended `[derived_sites]` section, which an older reference takes from `p6_04_sites_reference.py` (as with v4's `[routes]`); this is the one place a world-report golden moves by more than its header.
-- **Hash cases**: twenty-one cases at 0.45.0. No new case unless the existing ones lack a witness. Validation reports which of these the cases hold: a pass battlefield, a built-way battlefield, a landing battlefield, a barrow with a fallen figure, a ruler's and a caster's tomb, a grave, each dungeon origin, inhabitant types 1 to 5 and goal types 1 to 4, (r3) a burial ground of two or more tombs; if types 3, 4 or 5 or a grave are missing from every case, it proposes one 1024 case (`p6-sites-1024`, the twenty-second).
+- **Older goldens.** No older golden line moves except (a) by L-M1, version constants only (generator 0.46.0, schema 23, world report header v5): the `table meta` lines, the world-file hashes of `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt`, and whole-report hashes, each re-recorded from its reference with only those constants changed; and (b) the marker goldens where new glyphs are drawn: `p4-04-markers.txt` and every hash case's `markers.txt`. Every `table` line of a table that exists at 0.45.0 other than `meta`, `site` included, stays, in every stage golden; so do `core_vectors.txt`, `p3-02-names.txt`, `p3-03-chronology.txt`, `p1-07-identity.txt`, `p6-01-identity.txt`, `p6-03-identity.txt` and every history-report line. A whole-report hash of a world that ran `sites` also covers its appended `[derived_sites]` section, which an older reference takes from `p6_04_sites_reference.py` (as with v4's `[routes]`); this is the one place a world-report golden moves by more than its header. As built (integration, round 1), each from its reference: also `p3-01-data.txt` (the three content hashes of the data roots, which now hold `derive/sites.toml`), `p3-07-report.txt` (header, report hashes, the fixtures' `meta` and the four empty new tables), `p4-01-timeline.txt` and `p4-05-browser.txt` (the fixtures' `meta` and the four empty tables; the browser's header) and `p6-02-roads.txt` (its four constants); with the reference at `--version 0.45.0` each reproduces its committed file, and no other line moved. Validation recorded `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the pins in `db_determinism_test.cpp` and `stages_pipeline_test.cpp`.
+- **Hash cases**: twenty-one cases at 0.45.0. No new case unless the existing ones lack a witness. Validation reports which of these the cases hold: a pass battlefield, a built-way battlefield, a landing battlefield, a barrow with a fallen figure, a ruler's and a caster's tomb, a grave, each dungeon origin, inhabitant types 1 to 5 and goal types 1 to 4, (r3) a burial ground of two or more tombs; if types 3, 4 or 5 or a grave are missing from every case, it proposes one 1024 case (`p6-sites-1024`, the twenty-second). As built **no case was added**: the twenty-one cases hold, at 1024 as well as 512, a battlefield and a barrow (13 cases), a burial ground of two or more tombs (13), a restless-dead dungeon (6: `fa-orders-exile-1024`, `p5-monsters-high-1024`, `p6-bridge-1024`, `geo-seed-1-1024` and two at 512), a hoard goal (7) and a grave (7); seeds 9, 16, 18, 19, 21 and 22 at 1024 each hold all six, should a later case want one. The files of all twenty-one cases are identical across the five Linux presets.
 - (r3) **What r3 re-records** (generator stays 0.46.0, schema 23 and report v5, since none is on `main`): `p6-04-sites.txt` (reference `golden`: the glyph drawings, the dungeon rows of the grids and world cases, the new grids, the `[derived_sites]` lines, every table hash of `derived_site`, `site_layout`, `dungeon`, `event_site` of the world cases); `p4-04-markers.txt`'s `overlay` and `overlay-scale3` lines and every hash case's `markers.txt` (new glyphs, fewer tomb cells); the world-file hashes of `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt` and whole world-report hashes of worlds that ran `sites`, as at r2. The identity golden and every history line stay.
 
 ### 24.1 Work split
@@ -663,7 +675,18 @@ Readings S-R3 to S-R14 are **accepted by the lead, 2026-12-13**, as written.
 - **L-S11** (8.4): a tomb's levels 1 + [goal] + [inhabitant]; a barrow's 1 + [great battle] + [inhabitant]. Critic F6.
 - **L-S12** (16.1): derived glyphs without a white plate, outlined in black; the tomb a grey headstone; the battlefield crossed blades unlike the ruin's X. Critic F3.
 
-**Readings of r3 (the spec writer's, for the lead):**
+**Lead rulings after the r3 integration and validation (2026-12-14), written into the text:**
+
+- **L-S13** (16.1): the battlefield glyph lightened to |dx| = |dy| ≤ 1 and (0, 2), a small crossed pair with a hilt (counts 0, 6, 13); fourteen of the first r3 glyph near one road read as a rash.
+- **SD11** restated from 40% to 25% (21.1).
+- **SD2** restated from 3% to 5%, **SD4 sanctum** to 30% pooled over A and B, **SD6** to an artifact goal in 25% pooled and any goal in 95% (21.1, with the reasons).
+
+**Readings accepted at integration and in the viewer:**
+
+- **A-3** (the test writer's; 6.2, 23.2 item 4): placement levels 2 and 3 are tested on the grids only.
+- **V-8** (the viewer engineer's; 17): a burial ground's hover adds no dungeon line of its own; the first tomb's dungeon is among the notable tombs.
+
+**Readings of r3 (the spec writer's; built as written, no ruling needed at integration):**
 
 - **S-R15** L-S8's "a tomb or grave-less resting place" is read as a resting place that is a tomb or a barrow (not a grave): graves have no dungeon row (S-R8), so a walking figure whose rest is a grave has nowhere to walk. Rules a and b are tested over F(s), the figures resting in s.
 - **S-R16** Kind 117 names no figure; its ruler is found through the `ruled` rows (2), the same "ruler of c at the event" that P5-11a's reader check 5 and P5-11b's tyranny check use. "Evil" is P5-11 6.12's derived predicate (`artifact.god` of camp 2), not a column.
@@ -672,6 +695,8 @@ Readings S-R3 to S-R14 are **accepted by the lead, 2026-12-13**, as written.
 - **S-R19** The burial-ground hover lists at most four notable tombs then `; and <k> more`, so the text stays one line; a ground of one visible tomb keeps r2's tomb text.
 - **S-R20** The glyph shapes and the colour `MARKER_TOMB` (165, 165, 175) are the spec writer's; the outline is 4-connected so thin diagonals keep a thin edge (an 8-connected outline would turn the battlefield into a dark square).
 - **S-R21** The r3 changes stay inside generator 0.46.0, schema 23 and world report v5, since none of them is on `main` yet; no version, schema or header bump.
+- **V-4, V-5, V-7** (viewer, accepted by the lead at the merge; section 17's wording follows them at the next revision) A dungeon of one level reads `1 level`; a battlefield anchored at a pass adds ` at the pass into <region>`; a tomb with no one resting in it names its origin figure.
+- **I-11** (accepted) The readers refuse derived rows in a world without a history with the message `derived_site: the tables have rows but the world has no history`; section 14 lists it at the next revision.
 
 ## 28. Proposals entries (for the lead to file as one entry, "P6-04 Sites and dungeon records")
 
@@ -691,7 +716,7 @@ Readings S-R3 to S-R14 are **accepted by the lead, 2026-12-13**, as written.
 
 ## 29. Questions for Paul
 
-Each with a recommendation the build follows meanwhile. The lead adds rows Q-P6-04-1 to 7 to `docs/questions-for-paul.md` (r3: 2 restated, 6 and 7 new).
+Each with a recommendation the build follows meanwhile. The lead adds rows Q-P6-04-1 to 7 to `docs/questions-for-paul.md` (r3: 2 restated, 6 and 7 new). As built (r4) all seven are open, and the stage is built as each recommends.
 
 **Q-P6-04-1. Names for battlefields, barrows, tombs and graves?** History names lairs and towers; derived sites have no name. **Recommendation:** store no name; the viewer and the game say "the barrow of the fallen of 3412" or "the tomb of Aldric the Wise" from the records, and the lore pass may name the famous ones later. **Meanwhile:** `name` "".
 
@@ -712,58 +737,68 @@ Each with a recommendation the build follows meanwhile. The lead adds rows Q-P6-
 1. The overview's 6 row names `site.kind` "10 onward" and glyphs "from 27"; both moved with P6-02 (S-R14).
 2. The hash case count at 0.45.0 is **twenty-one** (lead, 2026-12-13; `p6-03-road-network.md` 25's "no new hash case" stands beside a test that counts twenty-one). A case added here would be the twenty-second (24).
 3. Resolved by L-S1: history computes nothing; `site_layout` is written by `sites`, and an `--until routes` world has no layout seeds (`SiteIndex::has_layouts()` false).
-4. The reader recomputes dungeons and links from history (14), so `SiteIndex::load` costs one pass over events, holdings and monsters; validation reports its time at 1024 (budget: under 50 ms). (r3) It now also reads the `ruled` relation rows, `artifact` and `god`.
-5. (r3) SD11 (40% of dungeon rows with content) has no lever in this stage: after L-S7 the empty rows left are mines and fallen fortresses, whose content is history's. If it misses, the choices are to accept, or to extend L-S7 to fallen fortresses (a ruin with nothing inside a place, not a dungeon); the spec does not do that.
-6. (r3) The critic's sample predates r3 and the r2 hoard rule; the r3 world critic should read the burial-ground hover and the restless dead lines.
+4. The reader recomputes dungeons and links from history (14), so `SiteIndex::load` costs one pass over events, holdings and monsters; validation reports its time at 1024 (budget: under 50 ms). (r3) It now also reads the `ruled` relation rows, `artifact` and `god`. (r4) Validation did not report this time (32).
+5. (r3) SD11 (40% of dungeon rows with content) has no lever in this stage: after L-S7 the empty rows left are mines and fallen fortresses, whose content is history's. (r4) Restated by the lead to 25% and met (21.1); L-S7 is not extended to fallen fortresses.
+6. (r3) The critic's sample predates r3 and the r2 hoard rule; the r3 world critic should read the burial-ground hover and the restless dead lines. (r4) The critic's second look: see its review.
 
 ## Revision notes
 
 - r1 (2026-12-13): first text, from P6-00 r1, P6-03 r2, P6-02 r3 9.7, P5-02, P5-06 6.9, P5-07, P5-08, P5-11 9, FA-02, FA-04 2, P4-04 5 and 6, P3-02 4.1, `schema.md` at version 22, design 5, 6, 7 and 9, and the lead's brief of 2026-12-13.
 - r2 (2026-12-13): the lead's ruling L-S1. Derived sites move from `site` to the new table `derived_site` (ids after `site`'s, kinds 11 to 15 in one code space; `name`, `monster`, `ended_year`, `ending_event`, `ending` dropped), `layout_seed` from a `site` column to the new table `site_layout` written by `sites`; `site`, every history table and all history code unchanged; `SiteIndex` merges the two tables; reader checks renumbered S1 to S7 with the id rule (an id in exactly one table); invariants 7 and 8, 12, 13, 21.3, 22, 23.2, 24 (older goldens move only by L-M1 and the marker goldens; `p6-03-identity.txt` stays), 24.1 (no history readers' amendment), 27 (L-S1, S-R3 to S-R14 accepted), 28 item 8, 30 points 2 and 3. Why: r1 moved the hash of `site` in every world and 232 `table site` lines in about fifteen older goldens, whose re-recording is costly, and history is closed since P6-02. No rule of placement, resting places or dungeons changed.
 - r3 (2026-12-14): after the world critic (`docs/reviews/p6-04-sites-dungeon-records-world-critic.md`, F1 to F7) and the integration round (`docs/reviews/p6-04-integration-notes.md`). The integration rulings L-S2 to L-S6 and fix D-1 written into the text as built; the lead's rulings L-S7 to L-S12 specified: dungeons of tombs and barrows only with something inside, the restless dead (`inhabitant_type` 5), burial grounds, one hoard per dungeon, levels by content, glyphs with an outline and no plate. Readings S-R15 to S-R21; reader checks S8, D1a, D1b; invariants 10 to 13; targets SD4 restated, SD11 to SD14; report lines `burial_grounds`, `dungeons_with_content` and a sixth inhabitant count; viewer hover of a burial ground and of type 5, checks S1 restated and S4; questions Q-P6-04-2 restated, 6 and 7. Still generator 0.46.0, schema 23, report v5 (S-R21). The full list is section 31.
+- r4 (2026-12-14), as built, after the r3 integration, the delta audit, validation and the viewer's r3 round; no rule changes. L-S13 and the readings S-R7, S-R11, S-R14 to S-R19, A-3 and V-8 cited in the sections they govern (2, 6.1, 6.2, 8.1, 8.2a, 12.2, 16.1, 17, 23.2); 12.1 the measured empty world (60 pages); 10 `barrow_min_dead` 400 kept; 21.1 measured values on A, B and X with the lead's restated SD2 (5%), SD4 sanctum (30% pooled) and SD6 (artifact 25% pooled, any goal 95%); 21.2 and 21.3 as measured and run; 23.1 the shards as built (property -a to -d); 23.4 and 24 what was produced and re-recorded, no new hash case; 27 the rulings and readings after r3; 29 all questions open and built as recommended; 30 points 4 to 6; 31 shortened to a change record; new 32, open after P6-04.
 
-## 31. r3 delta (for the engineer and the test writer, against the r2 build)
+## 31. r3 delta (change record against the r2 build)
 
-Generator 0.46.0, schema 23 (no DDL change), world report v5, 164 streams, history: all unchanged. Every item changes only `derived_site` cells (from the first later tomb on), `dungeon`, the report's `[derived_sites]` lines, the drawing and the viewer; `site_layout` and `event_site` rows are unchanged in content (the same ids exist), and no history table moves (L-S1 stands).
+The rules are in the body; this is the record of what r3 changed, by item number (cited by the r3 code and tests). Generator 0.46.0, schema 23 (no DDL change), world report v5, 164 streams and history all stayed as at r2 (S-R21). r3 moved only `derived_site` cells (from the first later tomb of a burial ground on), `dungeon`, the `[derived_sites]` lines, the drawing and the viewer; `site_layout` and `event_site` kept their content, and no history table moved (L-S1).
 
-**Rules**
+| # | Section | Change |
+| --- | --- | --- |
+| 1 | 2 | definitions evil, ruler of a 117, corruptions, walks; inputs `artifact`, `god`, `relation` (`ruled`) |
+| 2, 3 | 5.1 | L-S2 graves from an open state-5 holding; L-S6 two tombs of one death event (as built in r2, written in) |
+| 4 | 6.1, 6.2, 6.5 | L-S9 burial grounds; "searched row" |
+| 5 | 6.3 | L-S5 grave fallback anchor and its fatal (as built) |
+| 6 | 7.1, 7.2 | L-S6 rest(f) rule 1; a holding-origin grave has link 1 only |
+| 7 | 8.1 | L-S7 tombs and barrows only with something inside |
+| 8 | 8.2, 8.2a | L-S8 the restless dead, `inhabitant_type` 5 |
+| 9 | 8.3 item 4 | L-S10 one hoard, one dungeon |
+| 10 | 8.4 | L-S11 levels by content; the cap on every origin |
+| 11 | 10 | L-S4 `sites_rings` both messages (as built) |
+| 12 | 11 | D-1 key of kinds 11 and 12 (as built); no draw for a later tomb |
+| 13 to 15 | 12.2, 12.5, 13, 14 | code 5, `INHABITANT_RESTLESS`, `tombs_at`, `burial_settlement`, `inhabitant_word(5)`; checks S8, D1a, D1b, D1 and D2 amended |
+| 16 | 15 | `burial_grounds`, `dungeons_with_content`, sixth inhabitant count |
+| 17, 26 | 16.1 | L-S12 outlined glyphs, `MARKER_TOMB`; L-S13 the lighter battlefield |
+| 18 | 16.2 | one tomb glyph per cell |
+| 19 | 17 | burial-ground hover, type 5, S1 restated, S4, witnesses |
+| 20 | 18, 19 | a burial ground as one necropolis |
+| 21 | 20 | invariants 2, 3, 5 amended; 10 to 13 new |
+| 22, 27 | 21 | SD1, SD4, SD5 amended; SD11 to SD14 new; SD11 restated to 25% |
+| 23 | 23 | tests 11 to 16, `dump`, grid lines |
+| 24 | 24 | the r3 re-recordings |
+| 25 | 25 to 30 | deferred items 9 to 12, L-S2 to L-S12, S-R15 to S-R21, proposals 9 to 13, Q-P6-04-2, 6 and 7, points 5 and 6 |
 
-1. 2: new definitions **evil** artifact, **ruler of a 117** (through `ruled` rows), **corruptions** of a figure and **walks**; new inputs `artifact`, `god`, `relation` (`ruled`).
-2. 5.1 kind 14 (L-S2, as built): a grave also for a holder of an open state-5 holding with no 116; origin g(f) = the holding's event; `founder_civ` = first `civilization` participant of g(f), else 0.
-3. 5.1 (L-S6, as built): two home deaths in one event, two tombs paired by ascending figure id.
-4. 6.1, 6.2, 6.5 (L-S9): burial grounds; the first ruler tomb of a settlement is searched (draw keyed on its figure), later ones take its cell with no search, no draw, no change to taken, not counted in `sites.fallbacks`; "searched row" defined; casters' tombs unchanged.
-5. 6.3 grave (L-S5, as built): fallback anchor at the seed cell of `death_region`, else the 116's region; new fatal `sites: the grave of figure f<id> has no region`.
-6. 7.1 rule 1 (L-S6, as built): the tomb keyed on f, else the first tomb of its death event. 7.2: a holding-origin grave has link 1 only.
-7. 8.1 (L-S7): kinds 12 and 13 get a row only when inhabitant or goal ≠ 0.
-8. 8.2, 8.2a (L-S8): inhabitant type 5 restless dead, rules a (walks), b (open state-5 holding of an evil artifact), c (barrow of a battle citing a 118; smallest fallen figure, or 0), first match.
-9. 8.3 item 4 (L-S10): hoard only on a kind-1 lair that is the monster's `lair_site`; mines lose the hoard goal.
-10. 8.4 (L-S11): tomb 1 + [goal] + [inhabitant]; barrow 1 + [great] + [inhabitant]; every value capped at `LEVELS_MAX`.
-11. 10 (L-S4, as built): `sites_rings` both messages joined by `; `.
-12. 11: stream 163 key of kinds 11 and 12 is `origin_event` (D-1, as built); no draw for a later tomb.
+r4 changes no rule; its edits are listed under the revision notes.
 
-**Codes, API and checks**
+## 32. Open after P6-04
 
-13. 12.2: `inhabitant_type` 0 to 5; 12.5 `INHABITANT_RESTLESS` 5.
-14. 13: `SiteIndex::tombs_at(cell, year)`, `SiteIndex::burial_settlement(site)`; `inhabitant_word(5)` = "restless dead"; `load` reads `relation`, `artifact`, `god`.
-15. 14: S5 text (L-S2, L-S6 pairing); new S8 `derived_site: s<id> is off its burial ground`; D1 with L-S7; new D1a `dungeon: s<site> has a bad restless dead`; new D1b `dungeon: s<site> holds the hoard of m<monster> away from its lair`; D1a and D1b run before D2; D2 with 8.2a.
+**Audit advisories** (`docs/reviews/p6-04-sites-dungeon-records-audit.md`; none moves a byte today):
 
-**Report and drawing**
+- **A1** `SitesInput::end_year` has two sources (the stage: `history_params().span`; the reader path: `history.tables.end_year`); no rule reads it. Take E from the history tables in both paths, or drop the field.
+- **A2** `anchor_for` dereferences the death settlement and the tower without a null test; safe on the stage path, but the public seam `site_anchor` with a hand-made intent would dereference null. Fail as `intents_of` does.
+- **A3** Grave keys assume one `figure` per kind-116 event (`role_first`); if the catalogue ever lets a 116 name another figure than the holding's holder, key 116 graves through `grave_origin` as `intents_of` does.
+- **A4** H is taken as the last `site` row, not computed as the largest id; correct while `site` is read ascending. A `fail` when `sites` is not ascending is cheap.
+- **A5** The largest corruption of a figure and the smallest fallen figure of a battle are taken from input order (last visited, first visited); use `max` and `min`.
+- **A6** `SiteIndex::from_rows` fills `burial_` in input order but `burial_settlement` binary-searches it; sort it as `by_cell_` is.
 
-16. 15: new lines `burial_grounds = <grounds>/<largest>` (after `tombs`) and `dungeons_with_content = <n>` (after `dungeons`); `dungeon_inhabitants` gains a sixth count; header stays v5.
-17. 16.1 (L-S12): glyphs 28 to 31 redrawn: body class 2 plus a 4-connected black outline class 3, no halo; battlefield crossed blades (12, 23; L-S13: a small crossed pair with a hilt, 6, 13), barrow mound (13, 14), tomb headstone (13, 14), grave stone (3, 8); new colour `MARKER_TOMB` (165, 165, 175) for tombs and graves.
-18. 16.2: one tomb glyph per cell (skip a kind-13 site whose cell an earlier visible tomb has).
-19. 17: burial-ground hover; type 5 in the dungeon line; S1 restated; new S4 `--expect-restless`; scan witnesses `burial_ground`, `restless_dead`.
-20. 18, 19: the 3D track and P6-09 may treat a burial ground as one necropolis (`tombs_at`).
+**Coverage and measurement:**
 
-**Invariants, targets, tests, goldens**
+- No check world of the viewer has a pass battlefield or a dungeon with an awake horror (type 2).
+- Viewer cell links (`cell<i>`) centre the map but select nothing; selecting a derived site waits for a site entry in the browser index.
+- Rule b of the restless dead (buried with an evil artifact) fires in no sampled world; rule c (a Butcher's battle) in no check world (every S4 witness is rule a). The 1024 seeds with each rule for the golden file (23.4) were not found.
+- SD1 and invariant 13 are replayed by `check-world` on seeds 0 to 19 only; the other 180 worlds rely on the property entries.
+- No 2048 timing (SD9), no invariants on 2048 worlds or on FA-05's variant sets, and no measured time of `SiteIndex::load` (30 point 4).
+- SD2: the list of level-3 rows by seed and id was not produced (level 3 is not separable from `sites.fallbacks` in the world file).
 
-21. 20: invariant 2 (L-S3: region binds derived sites only), 3 (burial-ground exception), 5 (later tombs), new 10 to 13.
-22. 21.1: SD1 covers invariants 10 to 13; SD4 tomb floor 75% (fallen fortress and lair 90%); SD5 reports type 5; new SD11 (content ≥ 25%, median; restated from 40% by the lead), SD12 (tomb share ≤ 50%, median), SD13 (restless dead in ≥ 30% of worlds), SD14 (one tomb glyph per settlement, hard). 21.2 and 21.3 extended (no new tuning lever).
-23. 23.2: item 11 invariants 1 to 13; new items 12 to 16 (burial grounds, something inside, restless dead, hoard, L-S2 to L-S6 grids); 23.3 `dump` gains ground and rule; 23.4 grids gain 117/118/119, `ruled`, `artifact`, `god`, `lair_site` lines.
-24. 24: re-record `p6-04-sites.txt`, `p4-04-markers.txt` overlay lines and every `markers.txt`, and the world-file and whole-report hashes of worlds that ran `sites`; identity golden and history lines stay; hash-case witnesses add type 5 and a burial ground.
-25. 25 items 9 to 12, 27 (L-S2 to L-S12, S-R15 to S-R21), 28 items 9 to 13, 29 (Q-P6-04-2 restated, Q-P6-04-6 and 7), 30 points 5 and 6.
+**Questions for Paul:** Q-P6-04-1 to 7 (29), all open, built as recommended.
 
-**After integration (lead rulings, 2026-12-14)**
-
-26. 16.1 (L-S13): the battlefield glyph 28 lightened to |dx| = |dy| ≤ 1 and (0, 2), a small crossed pair with a hilt (counts 0, 6, 13); fourteen of the r3 glyph near one road read as a rash. Nothing else of 16 changes.
-27. 21.1 SD11: restated from 40% to 25% (per-world median); an empty ruined town or abandoned lair is a fair dungeon, and no content is forced into it.
+**World critic:** the world critic's second look: see its review.
