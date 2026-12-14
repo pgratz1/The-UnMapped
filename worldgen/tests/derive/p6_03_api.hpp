@@ -39,11 +39,12 @@ namespace p603api {
 namespace wd = worldgen::data;
 using p603_f::I64;
 
-inline constexpr const char* GENERATOR_SPEC = "0.45.0";
+inline constexpr const char* GENERATOR_SPEC = "0.45.0";   // P6-03 (the spec's constant; the engine may be 0.46.0, P6-04)
 inline constexpr I64 SCHEMA_SPEC = 22;                              // 13.1
 inline constexpr I64 STREAMS_SPEC = 162;                            // 12
 inline constexpr const char* STREAM_NAME = "derive.routes.wander";  // 12, stream 162
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v4";
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v5";   // P6-04 15: the current header (v4 at 0.45.0)
 inline constexpr I64 EMPTY_WORLD_PAGES = 56;                        // 13.1
 inline constexpr I64 BRIDGE_CLASS = 3;                              // 2
 
@@ -52,7 +53,9 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_045() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+inline bool engine_is_045() {   // P6-04 (0.46.0) changes no route
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.46.0");
+}
 
 // --- Worlds (P6-02's content sets: the shipped data and the roads-small and roads-sea edits of history.roads) -----
 inline const wd::ContentSet& shipped() { return p602api::shipped(); }
@@ -182,7 +185,7 @@ inline bool engine_draw_rows(std::vector<std::uint8_t>&, std::uint32_t, std::uin
 #define P603_REQUIRE_INTEGRATED()                                                                         \
     do {                                                                                                  \
         if (!p603api::INTEGRATED || !p603api::engine_is_045()) {                                          \
-            MESSAGE("P6-03 not integrated (define UNMAPPED_P603_API, generator 0.45.0): case not run");   \
+            MESSAGE("P6-03 not integrated (define UNMAPPED_P603_API, generator 0.46.0): case not run");   \
             return;                                                                                       \
         }                                                                                                 \
     } while (false)

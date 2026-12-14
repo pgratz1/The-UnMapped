@@ -558,7 +558,7 @@ TEST_CASE("P6-03 16: report v4 holds [routes] with every key as the port compute
     const auto rep = worldgen::inspect::build_report(r);
     REQUIRE(rep.ok());
     const std::string& text = rep.value();
-    CHECK(text.rfind(std::string(p603api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(text.rfind(std::string(p603api::REPORT_HEADER_NOW) + "\n", 0) == 0);
     const Network net = network(base());
     const auto want = routes_lines(base(), *base().stored, net.untraced);
     const std::size_t at = text.find("\n[routes]\n");
@@ -569,6 +569,8 @@ TEST_CASE("P6-03 16: report v4 holds [routes] with every key as the port compute
     CHECK(got == want);
     // appended after the last v3 section: nothing but the block follows
     std::string tail = text.substr(at + 1);
+    // P6-04 15 (report v5): [derived_sites] follows [routes] when the world ran the stage sites
+    if (const std::size_t next = tail.find("\n[derived_sites]\n"); next != std::string::npos) tail = tail.substr(0, next + 1);
     std::size_t lines = static_cast<std::size_t>(std::count(tail.begin(), tail.end(), '\n'));
     CHECK(lines == want.size());
 }
@@ -585,7 +587,7 @@ TEST_CASE("P6-03 3, 16: --until history writes no road table and the report has 
     const auto rep = worldgen::inspect::build_report(r);
     REQUIRE(rep.ok());
     CHECK(rep.value().find("[routes]") == std::string::npos);
-    CHECK(rep.value().rfind(std::string(p603api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(rep.value().rfind(std::string(p603api::REPORT_HEADER_NOW) + "\n", 0) == 0);
 }
 
 // --- 17: drawing on a world -------------------------------------------------------------------------------------------------

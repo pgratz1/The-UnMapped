@@ -34,6 +34,8 @@ inline std::map<std::string, std::string> content_hashes(const std::string& path
     REQUIRE(ts.ok());
     for (const auto& t : ts.value()) {
         if (t.name == "road" || t.name == "meta") continue;
+        // P6-04 (0.46.0): the stage sites after routes fills four tables of its own (empty under --until history)
+        if (t.name == "derived_site" || t.name == "site_layout" || t.name == "dungeon" || t.name == "event_site") continue;
         auto rows = r.table_rows(t.name);
         REQUIRE(rows.ok());
         std::string s;

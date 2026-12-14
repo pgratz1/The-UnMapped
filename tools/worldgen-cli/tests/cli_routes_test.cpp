@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P603_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.45.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0");   // P6-04: no route change
 #else
     return false;
 #endif
@@ -38,7 +38,7 @@ bool integrated() {
 #define P603_CLI_REQUIRE_INTEGRATED()                                                              \
     do {                                                                                           \
         if (!integrated()) {                                                                       \
-            MESSAGE("P6-03 not integrated (UNMAPPED_P603_API, generator 0.45.0): case not run");   \
+            MESSAGE("P6-03 not integrated (UNMAPPED_P603_API, generator 0.46.0): case not run");   \
             return;                                                                                \
         }                                                                                          \
     } while (false)
@@ -65,7 +65,11 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
         // file, schema (its page count moves with the new table), meta and road differ by design
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table road ")) {
+        // P6-04 (0.46.0): the stage sites after routes fills four tables of its own, so --until routes is no longer
+        // the full run; the two runs agree on everything else
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table road ") ||
+            starts_with(line, "table derived_site ") || starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") ||
+            starts_with(line, "table event_site ")) {
             continue;
         }
         out.push_back(line);
@@ -96,7 +100,7 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
     CHECK(std::find(sh.begin(), sh.end(), "routes") == sh.end());
     REQUIRE_FALSE(sf.empty());
     CHECK(sf.back() == "routes");
-    // --until routes is the full run
+    // --until routes is the full run but for the four tables of P6-04
     CHECK(detail_of(sb, full) == detail_of(sb, dflt));
     {
         auto a = worldgen::db::WorldReader::open(u8(full));
@@ -106,8 +110,8 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
         CHECK(p603_f::read_road_table(a.value()) == p603_f::read_road_table(b.value()));
     }
     const std::string rh = report_of(sb, hist), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v4\n"));
-    CHECK(starts_with(rf, "# worldgen report v4\n"));
+    CHECK(starts_with(rh, "# worldgen report v5\n"));
+    CHECK(starts_with(rf, "# worldgen report v5\n"));
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);

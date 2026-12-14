@@ -35,6 +35,7 @@
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
 #include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #ifndef UNMAPPED_P4_04_GOLDEN_PATH
@@ -273,12 +274,14 @@ inline std::string years_hash(const wh::LoadedHistory& h, const wi::MarkerIndex&
 inline std::vector<std::uint8_t> overlay(const wi::TerritoryBase& base, const wh::LoadedHistory& h,
                                          const wi::MarkerIndex& ix, std::int64_t y, std::uint32_t k,
                                          const wi::MarkerOptions& opt = ALL, const wi::RoadIndex* roads = nullptr,
-                                         std::span<const std::uint8_t> water = {}) {
+                                         std::span<const std::uint8_t> water = {}, const wi::SiteIndex* sites = nullptr) {
     const std::vector<wi::Rgb> colours = wi::civilization_colours(h.tables);
     std::vector<std::uint8_t> rgb = wi::render_territory(base, h.timeline, colours, y, k);
     const wi::YearMarkers m = ix.markers_at(h, y, opt);
     // P6-03 17.1: the P6-02 links are removed; the routes lie under every glyph
     if (roads != nullptr) wi::draw_routes(rgb, base.width(), base.height(), k, *roads, water, y, opt);
+    // P6-04 16.2: the derived sites between the routes and the history glyphs
+    if (sites != nullptr) wi::draw_site_markers(rgb, base.width(), base.height(), k, *sites, y, opt);
     wi::draw_markers(rgb, base.width(), base.height(), k, m, colours);
     return rgb;
 }
@@ -395,15 +398,19 @@ inline void check_overlays(const std::string& name, const std::string& path) {
     const auto* wv = layers.water->get_if<std::uint8_t>();
     REQUIRE(wv != nullptr);
     const std::span<const std::uint8_t> water(*wv);
+    // P6-04 16 (integration): the derived sites of the world's stored tables (the golden draws the sites reference's
+    // rows, which the P6-04 replay ties to the stored tables)
+    auto sites = wi::SiteIndex::load(o.reader, &o.h);
+    REQUIRE_MESSAGE(sites.ok(), sites.error().message);
     std::vector<std::pair<std::int64_t, std::string>> got;
     for (const std::int64_t y : overlay_years(o.h, o.index)) {
-        got.emplace_back(y, sha_bytes(overlay(base, o.h, o.index, y, 1, ALL, &roads.value(), water)));
+        got.emplace_back(y, sha_bytes(overlay(base, o.h, o.index, y, 1, ALL, &roads.value(), water, &sites.value())));
     }
     CHECK(got == g.overlay);
     const std::int64_t E = o.h.tables.end_year;
     REQUIRE(g.overlay3.has_value());
     CHECK(g.overlay3->first == E);
-    CHECK(sha_bytes(overlay(base, o.h, o.index, E, 3, ALL, &roads.value(), water)) == g.overlay3->second);
+    CHECK(sha_bytes(overlay(base, o.h, o.index, E, 3, ALL, &roads.value(), water, &sites.value())) == g.overlay3->second);
 }
 
 }  // namespace mktest

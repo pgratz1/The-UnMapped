@@ -53,7 +53,7 @@ namespace fa02api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.45.0";  // P6-03 (no history change)
+inline constexpr const char* GENERATOR_SPEC = "0.46.0";  // P6-04 (no history change; P6-03: 0.45.0)
 inline constexpr std::int64_t SCHEMA_SPEC = 17;                              // 12.1
 inline constexpr std::int64_t STREAMS_SPEC = 142;                            // 10.1
 inline constexpr std::int64_t KINDS_SPEC = 131;                              // 11.1

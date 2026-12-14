@@ -86,7 +86,11 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
         // P6-03 (0.45.0, schema 22): the derived table road is new (not in the 0.39.0 file), so it is left out here.
         std::vector<std::string> got;
         for (const std::string& l : detail_without_meta(sb, db)) {
-            if (!starts_with(l, "table road ")) got.push_back(l);
+            // P6-04 (0.46.0, schema 23): the four derived site tables are new as well
+            if (!starts_with(l, "table road ") && !starts_with(l, "table derived_site ") && !starts_with(l, "table site_layout ") &&
+                !starts_with(l, "table dungeon ") && !starts_with(l, "table event_site ")) {
+                got.push_back(l);
+            }
         }
         REQUIRE(want.count(name) == 1U);
         const std::vector<std::string>& w = want.at(name);
@@ -114,8 +118,8 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
             CHECK(got[i] == w[i]);
         }
         // meta (5): the two new values; content_hash and every other key as at 0.39.0.
-        CHECK(meta_of(db, "generator_version") == "0.45.0");
-        CHECK(meta_of(db, "schema_version") == "22");
+        CHECK(meta_of(db, "generator_version") == "0.46.0");
+        CHECK(meta_of(db, "schema_version") == "23");
         CHECK(meta_of(db, "content_hash") == shipped_content_hash());
     }
 }

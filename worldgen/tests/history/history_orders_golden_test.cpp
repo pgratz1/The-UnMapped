@@ -89,7 +89,7 @@ TEST_CASE("FA-04 20: the streams, kinds, salience and templates lines") {
         CHECK(t.at(std::to_string(id)) == worldgen::sha256_hex(text));
     }
     CHECK(fa04api::streams().size() == 6U);
-    CHECK(fa04api::STREAMS_SPEC == 152 + 6 + 3 + 1);   // P6-03 12: derive.routes.wander   // P6-02 10.1: three road streams
+    CHECK(fa04api::STREAMS_SPEC == 152 + 6 + 3 + 1 + 2);   // P6-04 11: derive.sites.place and .layout;   // P6-03 12: derive.routes.wander   // P6-02 10.1: three road streams
 }
 
 TEST_CASE("FA-04 20: the fixture files are the ones the golden file was written with") {

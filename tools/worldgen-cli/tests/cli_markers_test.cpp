@@ -27,6 +27,7 @@
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
 #include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #ifndef UNMAPPED_TEST_SOURCE_ROOT
@@ -112,6 +113,10 @@ std::vector<std::uint8_t> with_markers(const fs::path& path, std::vector<std::ui
         for (const std::int64_t v : water.value()) w8.push_back(static_cast<std::uint8_t>(v));
         wi::draw_routes(under, width, height, k, roads.value(), w8, y, wi::MarkerOptions{faded, true, true});
     }
+    // P6-04 16.2: then the derived sites of year y (battlefields, barrows, tombs, graves), then the history glyphs.
+    auto sites = wi::SiteIndex::load(o.reader, &o.h);
+    REQUIRE(sites.ok());
+    wi::draw_site_markers(under, width, height, k, sites.value(), y, wi::MarkerOptions{faded, true, true});
     wi::draw_markers(under, width, height, k, m, wi::civilization_colours(o.h.tables));
     return under;
 }
