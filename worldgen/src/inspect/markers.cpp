@@ -940,14 +940,12 @@ Glyph battlefield_glyph() {
     GlyphGrid g(3);
     for (std::int32_t dy = -3; dy <= 3; ++dy) {
         for (std::int32_t dx = -3; dx <= 3; ++dx) {
-            if (iabs(dx) == iabs(dy) && iabs(dx) <= 2) {
+            if (iabs(dx) == iabs(dy) && iabs(dx) <= 1) {  // L-S13: a small crossed pair
                 g.set(dx, dy, GLYPH_FILL);
             }
         }
     }
-    g.set(-2, 0, GLYPH_FILL);
-    g.set(2, 0, GLYPH_FILL);
-    g.set(0, 2, GLYPH_FILL);
+    g.set(0, 2, GLYPH_FILL);  // its hilt
     g.outline();
     return std::move(g).take();
 }

@@ -151,14 +151,14 @@ octile5 3 1 17
 octile5 -4 7 43
 octile5 12 5 70
 weights_bound 53813012500000
-glyph 28 battlefield row 0 .K...K.
-glyph 28 battlefield row 1 KFK.KFK
+glyph 28 battlefield row 0 .......
+glyph 28 battlefield row 1 ..K.K..
 glyph 28 battlefield row 2 .KFKFK.
-glyph 28 battlefield row 3 KFKFKFK
+glyph 28 battlefield row 3 ..KFK..
 glyph 28 battlefield row 4 .KFKFK.
-glyph 28 battlefield row 5 KFKFKFK
-glyph 28 battlefield row 6 .K.K.K.
-glyph 28 counts 0 12 23
+glyph 28 battlefield row 5 ..KFK..
+glyph 28 battlefield row 6 ...K...
+glyph 28 counts 0 6 13
 glyph 29 barrow row 0 .......
 glyph 29 barrow row 1 ..KKK..
 glyph 29 barrow row 2 .KFFFK.
@@ -182,13 +182,13 @@ glyph 31 grave row 3 .KFK.
 glyph 31 grave row 4 ..K..
 glyph 31 counts 0 3 8
 canvas 0 scale 1 1a0295f4bf5986c5f74eca9153a6a4cb10b073a01a76ba4a457fd862c78966a4
-canvas 100 scale 1 5234f9ec13ae4a6a45ae0d2a2258c094ad212d7b0924824d73dd64fe48e487b3
-canvas 200 scale 1 c13097c8d7592c2fde3a8ea02823cddecf56d95ccc3ce4230cde2e2da43c9c32
-canvas 260 scale 1 7bcdd0c5b8e72dfc57c46adad05ff4848546163e86c12d3aa9e0bf345c7a447a
-canvas 1000 scale 1 db7cab0cda3b82f51b0dbacbbe1d0b93f4f794d9606bec905669e9dafc76b03a
-canvas 1000 scale 3 f007932baba34a90977fd79b7344cc5831e41178527bee6808972628b9eef780
+canvas 100 scale 1 2ed204aa9dfff9abdacb9d2d3a4db72e6593375e743471d00e356a76a7f86ac4
+canvas 200 scale 1 e6e94595b7b2fa42c256081f778d2092aea514cf34fb26d425ecab40c38181bc
+canvas 260 scale 1 9cd61b97194d3e78b3a9a5b14cbb94959c9dc5a5755c6097aa4528fe6c24c3f0
+canvas 1000 scale 1 f130781565eb64a49daf854629fcbeb3e1bbd356619f944c302a052b227b76a2
+canvas 1000 scale 3 f66aa36f2890c0782a3861a89bd198372b0d360c71c7bf283c1920ac58b8c036
 canvas 1000 no-battlefields d8e255cf23401c09dc3c8241fb23317ce8102c5a777f9b39282822841e216b70
-canvas 1000 no-tombs 1be481385d5343b405bedfa963f462ffe752fa03cd0d3da8ce361cc851dbe083
+canvas 1000 no-tombs ac938ed0a191884bec210cc7e8dbb17f944bca2a1a6266dc7db6a159876cc5e9
 canvas 1000 none 1a0295f4bf5986c5f74eca9153a6a4cb10b073a01a76ba4a457fd862c78966a4
 grid anchors site 1 11 1 3 3 0 1 200 30 anchor pass:pass-col 4 4 level 0
 grid anchors site 2 11 1 5 10 0 2 200 31 anchor pass:pass-path 6 10 level 0

@@ -1435,7 +1435,7 @@ struct Glyph {
 // of class 2 becomes 3 (ink). No halo.
 inline bool glyph_body(int gid, I64 dx, I64 dy) {
     const I64 ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-    if (gid == 28) return (ax == ay && ax <= 2) || (dx == -2 && dy == 0) || (dx == 2 && dy == 0) || (dx == 0 && dy == 2);
+    if (gid == 28) return (ax == ay && ax <= 1) || (dx == 0 && dy == 2);   // L-S13
     if (gid == 29) return ((dy == 0 || dy == 1) && ax <= 2) || (dy == -1 && ax <= 1);
     if (gid == 30) return (ax <= 1 && dy >= -1 && dy <= 2) || (dx == 0 && dy == -2);
     if (gid == 31) return dx == 0 && ay <= 1;

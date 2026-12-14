@@ -411,7 +411,7 @@ Derived glyphs have **no white backing plate** (no halo, class 1 never occurs), 
 
 | Glyph | Site | Body (class 2) | Fill colour |
 | --- | --- | --- | --- |
-| 28 `battlefield` | kind 11 | \|dx\| = \|dy\| ≤ 2, and (−2, 0), (2, 0), (0, 2): two crossed blades with their guards and a joined hilt (a saltire with three more cells, so its shape differs from the ruin's plain X, P4-04 base 8) | `MARKER_BATTLE` (170, 30, 30) |
+| 28 `battlefield` | kind 11 | (L-S13) \|dx\| = \|dy\| ≤ 1, and (0, 2): a small crossed pair with a hilt (six cells, so a cluster beside a road does not read as a rash; its shape differs from the ruin's plain X with its halo, P4-04 base 8) | `MARKER_BATTLE` (170, 30, 30) |
 | 29 `barrow` | kind 12 | dy ∈ {0, 1} and \|dx\| ≤ 2, or dy = −1 and \|dx\| ≤ 1 (a mound) | `MARKER_BARROW` (112, 132, 82) |
 | 30 `tomb` | kind 13 | \|dx\| ≤ 1 and −1 ≤ dy ≤ 2, or (0, −2) (a headstone, not a cross) | **`MARKER_TOMB` (165, 165, 175)**, new (stone grey; not the shrine's gold (215, 180, 40)) |
 | 31 `grave` | kind 14 (radius 2) | dx = 0 and \|dy\| ≤ 1 (a marker stone) | `MARKER_TOMB` |
@@ -420,16 +420,16 @@ Reference drawings (`F` fill, `K` ink, `·` none; rows dy = −r to r, columns d
 
 ```
 battlefield   barrow      tomb        grave
-·K···K·       ·······     ···K···     ··K··
-KFK·KFK       ··KKK··     ··KFK··     ·KFK·
+·······       ·······     ···K···     ··K··
+··K·K··       ··KKK··     ··KFK··     ·KFK·
 ·KFKFK·       ·KFFFK·     ·KFFFK·     ·KFK·
-KFKFKFK       KFFFFFK     ·KFFFK·     ·KFK·
+··KFK··       KFFFFFK     ·KFFFK·     ·KFK·
 ·KFKFK·       KFFFFFK     ·KFFFK·     ··K··
-KFKFKFK       ·KKKKK·     ·KFFFK·
-·K·K·K·       ·······     ··KKK··
+··KFK··       ·KKKKK·     ·KFFFK·
+···K···       ·······     ··KKK··
 ```
 
-Counts (halo, fill, ink): battlefield 0, 12, 23; barrow 0, 13, 14; tomb 0, 13, 14; grave 0, 3, 8. Burials (tomb, grave, barrow) are one family of stone and turf colours; red is kept for battle only. Ruins (kind 15) have no glyph: the settlement's ruin glyph (P4-04 base 8, a black X with its white halo, unchanged) marks them. Dungeons have no glyph.
+Counts (halo, fill, ink): battlefield 0, 6, 13 (L-S13); barrow 0, 13, 14; tomb 0, 13, 14; grave 0, 3, 8. Burials (tomb, grave, barrow) are one family of stone and turf colours; red is kept for battle only. Ruins (kind 15) have no glyph: the settlement's ruin glyph (P4-04 base 8, a black X with its white halo, unchanged) marks them. Dungeons have no glyph.
 
 ### 16.2 The function
 
@@ -504,7 +504,7 @@ Every reader goes through `SiteIndex` and sees one list of sites; none reads `si
 | SD3 | barrows | 20% to 60% of battles, pooled (calibrated by `barrow_min_dead`) |
 | SD4 | origins (X6) | (r3) fallen fortress and lair dungeons each in at least 90% of default worlds; tomb-origin dungeons (now only with something inside) in at least 75%; cult sanctum and mine each in at least 30% |
 | SD5 | inhabitants | a dungeon with a living monster (types 1 to 3) in at least 90% of default worlds; types 3, 4 and 5 reported |
-| SD11 | (r3) content | `dungeons_with_content` at least 40% of the world's dungeon rows, per-world median |
+| SD11 | (r3) content | `dungeons_with_content` at least 25% of the world's dungeon rows, per-world median (lead ruling, restated from 40%: an empty ruined town or abandoned lair is a fair dungeon, and no content is forced into it) |
 | SD12 | (r3) tomb share | tomb-origin rows (origin 1) at most 50% of the world's dungeon rows, per-world median |
 | SD13 | (r3) restless dead | a dungeon with inhabitant type 5 in at least 30% of default worlds; the count by rule (a, b, c of 8.2a) reported |
 | SD14 | (r3) burial grounds | at most one tomb glyph per settlement (invariant 13), hard; `burial_grounds` and its largest reported per world (median, max) |
@@ -750,7 +750,7 @@ Generator 0.46.0, schema 23 (no DDL change), world report v5, 164 streams, histo
 **Report and drawing**
 
 16. 15: new lines `burial_grounds = <grounds>/<largest>` (after `tombs`) and `dungeons_with_content = <n>` (after `dungeons`); `dungeon_inhabitants` gains a sixth count; header stays v5.
-17. 16.1 (L-S12): glyphs 28 to 31 redrawn: body class 2 plus a 4-connected black outline class 3, no halo; battlefield crossed blades (12, 23), barrow mound (13, 14), tomb headstone (13, 14), grave stone (3, 8); new colour `MARKER_TOMB` (165, 165, 175) for tombs and graves.
+17. 16.1 (L-S12): glyphs 28 to 31 redrawn: body class 2 plus a 4-connected black outline class 3, no halo; battlefield crossed blades (12, 23; L-S13: a small crossed pair with a hilt, 6, 13), barrow mound (13, 14), tomb headstone (13, 14), grave stone (3, 8); new colour `MARKER_TOMB` (165, 165, 175) for tombs and graves.
 18. 16.2: one tomb glyph per cell (skip a kind-13 site whose cell an earlier visible tomb has).
 19. 17: burial-ground hover; type 5 in the dungeon line; S1 restated; new S4 `--expect-restless`; scan witnesses `burial_ground`, `restless_dead`.
 20. 18, 19: the 3D track and P6-09 may treat a burial ground as one necropolis (`tombs_at`).
@@ -758,7 +758,12 @@ Generator 0.46.0, schema 23 (no DDL change), world report v5, 164 streams, histo
 **Invariants, targets, tests, goldens**
 
 21. 20: invariant 2 (L-S3: region binds derived sites only), 3 (burial-ground exception), 5 (later tombs), new 10 to 13.
-22. 21.1: SD1 covers invariants 10 to 13; SD4 tomb floor 75% (fallen fortress and lair 90%); SD5 reports type 5; new SD11 (content ≥ 40%, median), SD12 (tomb share ≤ 50%, median), SD13 (restless dead in ≥ 30% of worlds), SD14 (one tomb glyph per settlement, hard). 21.2 and 21.3 extended (no new tuning lever).
+22. 21.1: SD1 covers invariants 10 to 13; SD4 tomb floor 75% (fallen fortress and lair 90%); SD5 reports type 5; new SD11 (content ≥ 25%, median; restated from 40% by the lead), SD12 (tomb share ≤ 50%, median), SD13 (restless dead in ≥ 30% of worlds), SD14 (one tomb glyph per settlement, hard). 21.2 and 21.3 extended (no new tuning lever).
 23. 23.2: item 11 invariants 1 to 13; new items 12 to 16 (burial grounds, something inside, restless dead, hoard, L-S2 to L-S6 grids); 23.3 `dump` gains ground and rule; 23.4 grids gain 117/118/119, `ruled`, `artifact`, `god`, `lair_site` lines.
 24. 24: re-record `p6-04-sites.txt`, `p4-04-markers.txt` overlay lines and every `markers.txt`, and the world-file and whole-report hashes of worlds that ran `sites`; identity golden and history lines stay; hash-case witnesses add type 5 and a burial ground.
 25. 25 items 9 to 12, 27 (L-S2 to L-S12, S-R15 to S-R21), 28 items 9 to 13, 29 (Q-P6-04-2 restated, Q-P6-04-6 and 7), 30 points 5 and 6.
+
+**After integration (lead rulings, 2026-12-14)**
+
+26. 16.1 (L-S13): the battlefield glyph 28 lightened to |dx| = |dy| ≤ 1 and (0, 2), a small crossed pair with a hilt (counts 0, 6, 13); fourteen of the r3 glyph near one road read as a rash. Nothing else of 16 changes.
+27. 21.1 SD11: restated from 40% to 25% (per-world median); an empty ruined town or abandoned lair is a fair dungeon, and no content is forced into it.

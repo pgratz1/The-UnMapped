@@ -39,7 +39,7 @@ TEST_CASE("p6-04 engineer: a layout seed is a pure function of seed and id") {
 }
 
 TEST_CASE("p6-04 engineer: the glyphs of 16.1 have the class counts of the spec") {
-    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BATTLEFIELD, false, false})) == std::vector<int>{0, 12, 23});
+    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BATTLEFIELD, false, false})) == std::vector<int>{0, 6, 13});
     CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BARROW, false, false})) == std::vector<int>{0, 13, 14});
     CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_TOMB, false, false})) == std::vector<int>{0, 13, 14});
     CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_GRAVE, false, false})) == std::vector<int>{0, 3, 8});

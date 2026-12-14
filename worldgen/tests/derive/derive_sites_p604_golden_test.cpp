@@ -244,7 +244,7 @@ TEST_CASE("P6-04 4, 6.4, 11: layout seeds, the int64 conversion, place draws and
 TEST_CASE("P6-04 16.1, 16.2: glyph drawings and counts, and the canvas hashes") {
     std::vector<std::string> out;
     const std::map<int, std::string> names = {{28, "battlefield"}, {29, "barrow"}, {30, "tomb"}, {31, "grave"}};
-    const std::map<int, std::array<I64, 3>> counts = {{28, {0, 12, 23}}, {29, {0, 13, 14}}, {30, {0, 13, 14}}, {31, {0, 3, 8}}};
+    const std::map<int, std::array<I64, 3>> counts = {{28, {0, 6, 13}}, {29, {0, 13, 14}}, {30, {0, 13, 14}}, {31, {0, 3, 8}}};
     for (const int gid : {28, 29, 30, 31}) {
         const auto rows = glyph_rows(gid);
         for (std::size_t k = 0; k < rows.size(); ++k) out.push_back("glyph " + d(gid) + " " + names.at(gid) + " row " + d(static_cast<I64>(k)) + " " + rows[k]);
@@ -263,7 +263,7 @@ TEST_CASE("P6-04 16.1, 16.2: glyph drawings and counts, and the canvas hashes") 
     for (const auto& l : golden().with("canvas ")) gold.push_back(l);
     same_lines(out, gold, "glyphs and canvas");
     // 16.1's drawings as printed in the spec (r3)
-    CHECK(glyph_rows(28) == std::vector<std::string>{".K...K.", "KFK.KFK", ".KFKFK.", "KFKFKFK", ".KFKFK.", "KFKFKFK", ".K.K.K."});
+    CHECK(glyph_rows(28) == std::vector<std::string>{".......", "..K.K..", ".KFKFK.", "..KFK..", ".KFKFK.", "..KFK..", "...K..."});
     CHECK(glyph_rows(29) == std::vector<std::string>{".......", "..KKK..", ".KFFFK.", "KFFFFFK", "KFFFFFK", ".KKKKK.", "......."});
     CHECK(glyph_rows(30) == std::vector<std::string>{"...K...", "..KFK..", ".KFFFK.", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK.."});
     CHECK(glyph_rows(31) == std::vector<std::string>{"..K..", ".KFK.", ".KFK.", ".KFK.", "..K.."});

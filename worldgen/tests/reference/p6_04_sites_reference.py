@@ -107,9 +107,9 @@ GLYPH_IDS = {11: 28, 12: 29, 13: 30, 14: 31}
 GLYPH_NAMES = {28: "battlefield", 29: "barrow", 30: "tomb", 31: "grave"}
 MARKER_HALO, MARKER_INK = (240, 240, 240), (0, 0, 0)
 MARKER_BATTLE, MARKER_BARROW, MARKER_TOMB = (170, 30, 30), (112, 132, 82), (165, 165, 175)
-GLYPH_COUNTS = {28: (0, 12, 23), 29: (0, 13, 14), 30: (0, 13, 14), 31: (0, 3, 8)}   # (halo, fill, ink), 16.1
+GLYPH_COUNTS = {28: (0, 6, 13), 29: (0, 13, 14), 30: (0, 13, 14), 31: (0, 3, 8)}   # (halo, fill, ink), 16.1
 GLYPH_ART = {   # 16.1's reference drawings, F fill, K ink, . nothing (no halo)
-    28: (".K...K.", "KFK.KFK", ".KFKFK.", "KFKFKFK", ".KFKFK.", "KFKFKFK", ".K.K.K."),
+    28: (".......", "..K.K..", ".KFKFK.", "..KFK..", ".KFKFK.", "..KFK..", "...K..."),
     29: (".......", "..KKK..", ".KFFFK.", "KFFFFFK", "KFFFFFK", ".KKKKK.", "......."),
     30: ("...K...", "..KFK..", ".KFFFK.", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK.."),
     31: ("..K..", ".KFK.", ".KFK.", ".KFK.", "..K.."),
@@ -1392,8 +1392,8 @@ def derived_lines(w, d, fallbacks):
 
 def glyph_body(gid, dx, dy):
     """16.1 (r3, L-S12): the body (class 2) of each derived glyph."""
-    if gid == 28:   # crossed blades: the saltire |dx| = |dy| <= 2 with (-2, 0), (2, 0) and (0, 2)
-        return (abs(dx) == abs(dy) <= 2) or (dx, dy) in ((-2, 0), (2, 0), (0, 2))
+    if gid == 28:   # (L-S13) a small crossed pair with a hilt: |dx| = |dy| <= 1 and (0, 2)
+        return (abs(dx) == abs(dy) <= 1) or (dx, dy) == (0, 2)
     if gid == 29:   # a mound
         return (dy in (0, 1) and abs(dx) <= 2) or (dy == -1 and abs(dx) <= 1)
     if gid == 30:   # a headstone
