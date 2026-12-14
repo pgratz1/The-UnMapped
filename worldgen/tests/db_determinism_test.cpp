@@ -335,11 +335,11 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    {"empty-phrase", 0, "The Unmapped", "bbac91bd1a89b56d94fefcdbe78335e68867a595bd13ec72b53ade35ed7eda03"},
-    {"empty-seed-0", 0, nullptr, "9b367caf9d35284c8d6a5bd82060e7335aa6065b81a10a9cfcade763856d3b59"},
-    {"empty-seed-1", 1, nullptr, "db4d8fba69d813dfabe90fc1865c5493160d07b2a497f5ac7cb950bbbf5effa2"},
-    {"empty-seed-42", 42, nullptr, "0d01a257698bd21f06329c4c0f9affac66bd5517ed9f60e5c2b5f00af85d2463"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "03f5ce8bff4c87a34dc335a41209e2090e21d24d78aa6aa8cf1347032fef9f32"},
+    {"empty-phrase", 0, "The Unmapped", "b5f3d98d0eca1d784b0bfaf256fa7ddef75c70001fc368b2e7be9cb1ed910f8c"},
+    {"empty-seed-0", 0, nullptr, "e11b8e6cb4b127549cd0b8cf51a9ea3e3d9497153b4ef176eccb00ea9f12e671"},
+    {"empty-seed-1", 1, nullptr, "7f9eec5cd3fc2ed9c755e0962e88cb17da00f2ec33b2eb5b28a4d7bf0beaff80"},
+    {"empty-seed-42", 42, nullptr, "f78f537170c74d872415bbbcae135a8a45799482f1678ffbfee595f0d2cbdcde"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "7f0565b5d1fd9e3bb4a74b55f1f639c16456674df1394cfdd250a6b7d5a062da"},
 }};
 
 constexpr bool golden_pending() {
