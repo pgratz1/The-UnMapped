@@ -130,3 +130,75 @@ code reading only).
   CI's `compare-hashes` covers it.
 - The test files, the Python reference and the viewer (`gdext/`), per the brief.
 - 1024 and 2048 worlds; the measurement used 512.
+
+## r3 delta audit (commit 6ca38371)
+
+Scope: `git diff 8f8dadb4 6ca38371 -- worldgen/src worldgen/include tools/worldgen-cli/src` (15 files, +380/-48),
+read against spec sections 2, 6.5, 8.1, 8.2a, 8.4 and 31. Nothing was built or run except the lint.
+
+**Verdict: pass.** No blocking finding. Two new advisories (A5, A6); A1 to A4 unchanged.
+
+### What was checked
+
+- **Arithmetic.** All new code is integer: the restless-dead joins, the burial-ground placement, the
+  `levels` sums (`1 + bit + bit`), the cap `min(levels, LEVELS_MAX)` that now applies to every origin (the mine's
+  value is the same as before, since the cap moved from the mine branch to the end), the outline rule of the
+  derived glyphs (`markers.cpp`, integer cell grid, `iabs`) and the report's `burial_grounds` and
+  `dungeons_with_content` counts. No float, no `<cmath>`, no overflow risk (values are small counts and ids).
+- **Draws.** No new draw and no new stream. A later tomb of a burial ground takes the first tomb's cell with no
+  search and no draw (`sites_place.cpp:491` to `503`), as spec 6.5 and the stream table (163, "only for searched
+  rows") require; the restless dead and the hoard rule draw nothing (8.2a "No draw"). Streams 163 and 164 keep
+  their key parts.
+- **Iteration and row order.** New containers are `std::map`, `std::set` and vectors sorted with
+  `std::stable_sort` over integer keys or pairs (total orders): `evil_artifacts_`, `evil_buried_`
+  (sorted then `unique`), `butcher_battles_` (pushed in event order, which ascends), `resting_` (pairs
+  (rest, figure)), the place-time `grounds` map and the reader's S8 map, the report's `grounds` map, the drawing's
+  `tomb_cells` set. No unordered container, no pointer key or pointer order. `ruler_of_corruption`
+  (`sites.cpp:454`) takes the smallest `a_id` over all matching `ruled` rows, so it does not depend on the order of
+  `relation` rows, which differs between the in-run pipeline rows and the loaded tables.
+- **Order of the "first" in a burial ground.** The generator keys the ground by the first ruler's tomb in intent
+  order; the reader check S8 by the first in `derived_site` row order. Intents are sorted by
+  (origin_event, kind, key) and numbered in that order (`sites.cpp:568` to `574`), S7 enforces that row order, and a
+  ruler tomb's settlement is never 0 (`intents_of` fails otherwise), so both sides pick the same row and no two
+  settlements share a ground key.
+- **Inputs.** The new inputs `artifact`, `god` and `relation` are read from the pipeline's committed rows in the
+  stage (`stage.cpp:340` to `348`, `CommittedRows::append`) and from `LoadedHistory` in the report, index and checks,
+  as the other history rows already are (spec S-R9; no resume path into `sites`). `by_id(in.gods, ...)` is a binary
+  search and needs gods in ascending id; the `god` table is written once by `chronology` in id order and loaded
+  ordered, as for the other `by_id` users.
+- **Reader checks against the generator.** The definition of the ruler of a 117 (`since_event <= e`, `until`
+  NULL or `until_event > e`, smallest `a_id`) matches spec 2 word for word, including a reign opened by the 117
+  itself. `walks` compares the largest 119 against the largest corruption as spec 2 says. D1 still recomputes every
+  dungeon row through `dungeon_for` and compares inhabitant and goal, so D1a (type 5 only on a barrow or tomb;
+  inhabitant 0 only on a barrow; a figure inhabitant has died) and D1b (a hoard only at its monster's `lair_site`,
+  a history site of kind 1) are structural restatements that agree with `sites_dungeon.cpp:191` to `214` and
+  `:258`. The row omission for an empty tomb or barrow (`sites_dungeon.cpp:263` to `266`) is seen by D1's
+  (site, origin) comparison. S8 agrees with the placement rule. S4 still holds for a later tomb (the first tomb's
+  cell passed it). The report's per-type array widened to six with the index guard widened to `<= 5`.
+- **Threads, time, environment, UB.** None introduced. No `char` arithmetic, no shifts, no `size_t` stored.
+- **Lint.** `python3 -B tools/lint/determinism_lint.py`: 247 C++ files, 16 CMake files, 0 findings. No new
+  pattern seen that is worth a rule.
+
+### Advisories
+
+**A5. Two "first" lookups rely on input order instead of computing it (`sites.cpp:141`, `:177`).**
+`last_corruption_[f] = e.id` keeps the last event visited, and `first_fallen_.emplace(b, f.id)` keeps the first
+figure visited; spec 2 and 8.2a want the largest corruption and the smallest fallen figure. Both are correct
+because events and figures arrive in ascending id in both the pipeline and the loaded tables (which `by_id` on
+figures already assumes). Safe as built. Fix if touched: `std::max` for the corruption, `std::min` (or a check)
+for the fallen figure, so the result does not depend on that order.
+
+**A6. `SiteIndex::from_rows` builds `burial_` in input order (`site_index.cpp:165`) but `burial_settlement`
+(`:217`) binary-searches it.** `load` fills it from `derived_site` rows, which are in ascending id, so the load path
+is sound; `from_rows` (tests and the viewer's hand-made indexes) sorts `by_cell_` but not `burial_`, so an
+out-of-order input would give a wrong 0. Inspection only, no world byte or report text. Fix: `std::stable_sort`
+`burial_` after filling it, as for `by_cell_`.
+
+### State of A1 to A4
+
+- **A1** (`SitesInput::end_year` with two sources): unchanged; the r3 rules do not read `end_year`.
+- **A2** (unchecked dereferences in `anchor_for`): unchanged, now at `sites_place.cpp:423` to `436`. A later tomb
+  of a burial ground never reaches `anchor_for`; the first still does, guarded as before by `intents_of`.
+- **A3** (grave keys assume one figure per burial event): unchanged; the new `resting_` list in `DerivedIndex` is
+  keyed by figure id and does not use the grave key.
+- **A4** (H is the last `site` row): unchanged.
