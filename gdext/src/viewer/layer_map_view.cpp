@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 
+#include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -73,10 +74,31 @@ void LayerMapView::upload_tiles(bool changed_only) {
     const auto width = static_cast<std::size_t>(image_size_.x);
     const auto height = static_cast<std::size_t>(image_size_.y);
     const uint8_t* bytes = source->ptr();
-    // P6-03 18: the route overlay replaces its cells' bytes.
-    if (!route_cells_.empty() && route_side_ == width && route_side_ == height &&
-        route_rgb_.size() == route_cells_.size() * 3U) {
+    // P6-05 16: the land marks tint their cells first (draw_land_marks's
+    // order), then (P6-03 18) the route overlay replaces its cells' bytes.
+    const bool marks = !mark_cells_.empty() && mark_side_ == width && mark_side_ == height &&
+                       mark_tints_.size() == mark_cells_.size() * 4U;
+    const bool routes = !route_cells_.empty() && route_side_ == width && route_side_ == height &&
+                        route_rgb_.size() == route_cells_.size() * 3U;
+    if (marks || routes) {
         composed_.assign(bytes, bytes + width * height * 3U);
+    }
+    if (marks) {
+        for (std::size_t i = 0; i < mark_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(mark_cells_[i]) * 3U;
+            if (at + 3U > composed_.size()) {
+                continue;
+            }
+            const uint8_t* t = mark_tints_.data() + i * 4U;
+            const uint32_t a = t[3];
+            for (std::size_t k = 0; k < 3; ++k) {
+                composed_[at + k] =
+                    static_cast<uint8_t>((uint32_t{composed_[at + k]} * (16U - a) + uint32_t{t[k]} * a + 8U) / 16U);
+            }
+        }
+        bytes = composed_.data();
+    }
+    if (routes) {
         for (std::size_t i = 0; i < route_cells_.size(); ++i) {
             const std::size_t at = static_cast<std::size_t>(route_cells_[i]) * 3U;
             if (at + 3U <= composed_.size()) {
@@ -174,6 +196,20 @@ void LayerMapView::set_route_overlay(const std::vector<uint32_t>& cells, const s
     }
 }
 
+void LayerMapView::set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints,
+                                    uint32_t side) {
+    if (cells == mark_cells_ && tints == mark_tints_ && side == mark_side_) {
+        return;
+    }
+    mark_cells_ = cells;
+    mark_tints_ = tints;
+    mark_side_ = side;
+    if (image_.is_valid() && !tiles_.empty()) {
+        upload_tiles(true);
+        queue_redraw();
+    }
+}
+
 void LayerMapView::clear_image() {
     image_.unref();
     tiles_.clear();
@@ -231,6 +267,9 @@ void LayerMapView::zoom_about(godot::Vector2 anchor, double factor) {
     offset_ = anchor - (anchor - offset_) * applied;
     zoom_ = zoom;
     queue_redraw();
+    if (mouse_inside_) {  // P6-05 15.1: the glyph under the mouse may change form
+        update_hover(mouse_position_);
+    }
 }
 
 void LayerMapView::centre_on(godot::Vector2 cell, double zoom) {
@@ -320,6 +359,22 @@ void LayerMapView::_draw() {
             draw_texture(texture, godot::Vector2(static_cast<float>(c.x - r * g - half),
                                                  static_cast<float>(c.y - r * g - half)));
         }
+        }
+        // P6-05 16: the count beside each group glyph drawn.
+        const godot::Ref<godot::Font> font = get_theme_default_font();
+        const int32_t font_size = get_theme_default_font_size();
+        for (const auto& [index, label] : group_labels()) {
+            const Marker& marker = markers_[static_cast<std::size_t>(index)];
+            const godot::Vector2i c = marker_centre(marker);
+            const int32_t r = marker.cells->radius;
+            if (font.is_valid()) {
+                const godot::Vector2 at(static_cast<float>(c.x + r * g + half + 2),
+                                        static_cast<float>(c.y) + static_cast<float>(font_size) * 0.35F);
+                draw_string_outline(font, at, godot::String(label.c_str()), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0F,
+                                    font_size, 4, godot::Color(1, 1, 1));
+                draw_string(font, at, godot::String(label.c_str()), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0F, font_size,
+                            godot::Color(0, 0, 0));
+            }
         }
         last_marker_draw_usec_ = static_cast<int64_t>(godot::Time::get_singleton()->get_ticks_usec()) - start;
         ++marker_draws_;
@@ -517,7 +572,10 @@ void LayerMapView::set_markers(const godot::Array& markers, const godot::Diction
         // P4-05 12.1 F6: small entries and passes are hit one glyph cell
         // beyond their glyph too.
         marker.margin = marker.small || marker.glyph == "pass";
-        marker.derived = godot::String(entry.get("type", godot::String())) == "derived";
+        const godot::String type = entry.get("type", godot::String());
+        marker.derived = type == "derived" || type == "group";  // P6-05 15.1: a group is a derived glyph
+        marker.form = static_cast<int>(int64_t(entry.get("form", int64_t{0})));
+        marker.count = entry.get("count", int64_t{0});
         const int64_t ox = entry.get("offset_x", int64_t{0});
         const int64_t oy = entry.get("offset_y", int64_t{0});
         marker.offset_x = static_cast<int32_t>(std::clamp<int64_t>(ox, -64, 64));
@@ -535,12 +593,26 @@ void LayerMapView::clear_markers() {
     route_cells_.clear();
     route_rgb_.clear();
     route_side_ = 0;
+    mark_cells_.clear();  // P6-05 16
+    mark_tints_.clear();
+    mark_side_ = 0;
     composed_.clear();
     markers_.clear();
     textures_.clear();
     glyphs_.clear();
     queue_redraw();
     update_marker_hover();
+}
+
+std::vector<std::pair<int64_t, std::string>> LayerMapView::group_labels() const {
+    std::vector<std::pair<int64_t, std::string>> out;
+    for (std::size_t i = 0; i < markers_.size(); ++i) {
+        const Marker& marker = markers_[i];
+        if (marker.form == 1 && marker_drawn(marker)) {
+            out.emplace_back(static_cast<int64_t>(i), std::to_string(marker.count));
+        }
+    }
+    return out;
 }
 
 int32_t LayerMapView::glyph_cell_size_at(double zoom) noexcept {
@@ -552,7 +624,8 @@ int32_t LayerMapView::glyph_cell_size() const {
 }
 
 bool LayerMapView::marker_drawn(const Marker& marker) const {
-    return !tiles_.empty() && marker.cells != nullptr && !(marker.small && zoom_ < SMALL_HIDDEN_BELOW);
+    return !tiles_.empty() && marker.cells != nullptr && !(marker.small && zoom_ < SMALL_HIDDEN_BELOW) &&
+           !(marker.form == 1 && zoom_ >= SITE_GROUP_ZOOM) && !(marker.form == 2 && zoom_ < SITE_GROUP_ZOOM);
 }
 
 godot::Vector2i LayerMapView::marker_centre(const Marker& marker) const {

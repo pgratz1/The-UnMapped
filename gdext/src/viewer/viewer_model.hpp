@@ -203,6 +203,9 @@ public:
     [[nodiscard]] godot::Dictionary get_marker_glyph(const godot::String& name);
     // The hover text of entry index of get_markers() (8.5); empty out of range.
     [[nodiscard]] godot::String describe_marker(int64_t index) const;
+    // P6-05 16: the land-mark part of a hover at (x, y) ("; marked: ..."),
+    // which the screen appends to a marker's text; describe_cell has it.
+    [[nodiscard]] godot::String describe_land_marks(int64_t x, int64_t y) const;
     // Array of Dictionary {label, colours, glyph} (8.6).
     [[nodiscard]] godot::Array get_marker_legend() const;
     // The fill of the key list's settlement icons, 0xRRGGBB (8.6).
@@ -453,6 +456,9 @@ private:
         // P6-04 17: a derived site; index into HistoryState::derived_sites()
         // (type is then site and means nothing).
         bool derived = false;
+        // P6-05 15.1: a group of derived sites; index into
+        // HistoryState::site_groups().
+        bool group = false;
     };
     // Recomputes the marker set (HistoryState::update_markers), rebuilds the
     // draw order and emits markers_changed when it differs.

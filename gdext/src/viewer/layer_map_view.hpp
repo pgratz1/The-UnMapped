@@ -38,6 +38,7 @@
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <godot_cpp/classes/control.hpp>
@@ -69,6 +70,10 @@ public:
         return glyph == "tower" ? 5 : glyph == "artifact" ? 4 : glyph == "order seat" ? 3 : glyph == "guild house" ? 2
                : glyph == "shrine" || glyph == "temple" ? 1 : 0;
     }
+    // P6-05 15.1: below this zoom (screen pixels per cell) crowded derived
+    // sites are drawn and hit as their group glyph (entries of form 1, with a
+    // label of their count), at or above it as the members (entries of form 2).
+    static constexpr double SITE_GROUP_ZOOM = 6.0;
     LayerMapView() = default;
 
     void _draw() override;
@@ -101,6 +106,18 @@ public:
     // the world); ignored while the image is not side x side. C++ only.
     void set_route_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& rgb, uint32_t side);
     [[nodiscard]] std::size_t route_overlay_cells() const noexcept { return route_cells_.size(); }
+    // P6-05 16: the land-mark overlay, applied to the image's cells before
+    // the routes: for each cell (ascending, of a map `side` cells wide) 4
+    // bytes, the tint t and weight a, out = (c (16 - a) + t a + 8) div 16 per
+    // channel (draw_land_marks's blend). Kept across set_image like the
+    // routes; a change uploads only the tiles it touches. C++ only.
+    void set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints, uint32_t side);
+    [[nodiscard]] std::size_t mark_overlay_cells() const noexcept { return mark_cells_.size(); }
+    // P6-05 15.1: whether the grouped form is shown at the current zoom.
+    [[nodiscard]] bool site_groups_shown() const noexcept { return zoom_ < SITE_GROUP_ZOOM; }
+    // The group labels _draw draws at the current zoom: (entry index, text),
+    // one for each group entry drawn.
+    [[nodiscard]] std::vector<std::pair<int64_t, std::string>> group_labels() const;
     // The image as the tiles show it (the image with the route overlay),
     // RGB8; null without an image.
     [[nodiscard]] godot::Ref<godot::Image> get_shown_image() const;
@@ -178,6 +195,11 @@ private:
         // P6-04 17: a derived site (type "derived"); of several hit, the
         // smallest id (the first in the list) is the one hit.
         bool derived = false;
+        // P6-05 15.1: 0 always; 1 a group, drawn and hit below SITE_GROUP_ZOOM
+        // only, with a label of its count; 2 a member of a group, drawn and hit
+        // at or above it only.
+        int form = 0;
+        int64_t count = 0;
         // P5-04 11.3: the glyph's centre is this many glyph cells from the
         // cell's (a mine: 7 right, 7 up, so its town does not hide it).
         int32_t offset_x = 0, offset_y = 0;
@@ -194,6 +216,9 @@ private:
     std::vector<uint32_t> route_cells_;  // P6-03 18
     std::vector<uint8_t> route_rgb_;
     uint32_t route_side_ = 0;
+    std::vector<uint32_t> mark_cells_;  // P6-05 16
+    std::vector<uint8_t> mark_tints_;
+    uint32_t mark_side_ = 0;
     std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff
     std::map<std::tuple<std::string, int64_t, int32_t>, godot::Ref<godot::ImageTexture>> textures_;
     int64_t hovered_marker_ = -1;

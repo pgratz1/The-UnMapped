@@ -818,6 +818,24 @@ godot::Dictionary ViewerModel::get_event_detail(int64_t event) const {
             }
         }
         out["sites"] = at;
+        // P6-05 16: one line "marked: <kind word> at (<x>, <y>), <radius>
+        // cells" (or ", the whole region") for each mark of the event, the
+        // place a link that centres the map on the mark's cell.
+        godot::Array marked;
+        if (const worldgen::inspect::LandMarkIndex* marks = history_.land_mark_index()) {
+            for (const std::int64_t id : marks->of_event(event)) {
+                const worldgen::inspect::LandMarkRow* m = marks->row(id);
+                const std::string text = history_.land_mark_place_text(id);
+                const std::size_t comma = text.rfind(", ");
+                godot::Dictionary row;
+                row["mark"] = id;
+                row["text"] = to_godot(text.substr(0, comma));
+                row["rest"] = to_godot(comma == std::string::npos ? std::string() : text.substr(comma));
+                row["target"] = to_godot("cell" + std::to_string(m->y * marks->map_size() + m->x));
+                marked.push_back(row);
+            }
+        }
+        out["marks"] = marked;
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_event_detail: ") + e.what());
         return {};
@@ -1058,7 +1076,10 @@ bool ViewerModel::follow_link(const godot::String& target) {
     }
     if (prefix == "cell") {  // P6-04 17: centre the map on a cell (the screen does)
         const worldgen::inspect::SiteIndex* sites = history_.site_index();
-        const std::int64_t n = sites != nullptr ? sites->map_size() : 0;
+        const worldgen::inspect::LandMarkIndex* marks = history_.land_mark_index();
+        const std::int64_t n = sites != nullptr && sites->map_size() > 0 ? sites->map_size()
+                               : marks != nullptr                       ? marks->map_size()
+                                                                        : 0;  // P6-05 16
         if (n <= 0 || id >= n * n) {
             return false;
         }

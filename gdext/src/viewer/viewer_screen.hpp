@@ -183,6 +183,7 @@ public:
     [[nodiscard]] godot::CheckBox* mark_old_roads() const noexcept { return mark_old_roads_; }
     [[nodiscard]] godot::CheckBox* mark_battlefields() const noexcept { return mark_battlefields_; }
     [[nodiscard]] godot::CheckBox* mark_tombs() const noexcept { return mark_tombs_; }
+    [[nodiscard]] godot::CheckBox* mark_land_marks() const noexcept { return mark_land_marks_; }
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -255,6 +256,7 @@ private:
     void on_marker_option_toggled(bool on, const godot::String& name);
     void push_markers();
     void push_routes();  // P6-03 18: the model's route overlay to the map view
+    void push_land_marks();  // P6-05 16: the model's land-mark overlay to the map view
     void update_marker_controls();
     void show_hover_text();
     void apply_view_options();
@@ -376,6 +378,7 @@ private:
     godot::CheckBox* mark_old_roads_ = nullptr;     // P6-03 18
     godot::CheckBox* mark_battlefields_ = nullptr;  // P6-04 17
     godot::CheckBox* mark_tombs_ = nullptr;         // P6-04 17: tombs, barrows and graves
+    godot::CheckBox* mark_land_marks_ = nullptr;    // P6-05 16
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -493,6 +496,12 @@ private:
     bool check_expect_grave_ = false;
     bool check_expect_dungeon_ = false;
     bool check_expect_restless_ = false;
+    bool check_expect_land_marks_ = false;  // P6-05 16
+    bool check_expect_blight_mark_ = false;
+    bool check_expect_region_mark_ = false;
+    bool check_expect_refuge_mark_ = false;
+    bool check_expect_site_group_ = false;
+    bool check_expect_burial_offset_ = false;
     bool check_expect_pass_improved_ = false;
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;
@@ -526,7 +535,12 @@ private:
     int64_t bench_frame_start_ = -1;
     int64_t bench_frame_year_ = -1;
     int64_t bench_frame_idle_ = 0;  // frames drawn without a year change, timed too
-    std::vector<std::pair<int64_t, int64_t>> bench_frame_times_;  // (year, nsec); year -1: idle frame
+    std::vector<std::pair<int64_t, int64_t>> bench_frame_times_;  // (year, nsec); year -1: idle frame, -2: zoom
+    // P6-05 16: zoom changes across SITE_GROUP_ZOOM still to time in the
+    // windowed pass, about this cell (-1: none).
+    int64_t bench_zoom_left_ = 0;
+    godot::Vector2 bench_zoom_cell_{-1.0F, -1.0F};
+    void bench_zoom_sync();
 };
 
 }  // namespace unmapped
