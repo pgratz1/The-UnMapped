@@ -140,6 +140,14 @@ struct ViewerCheckOptions {
     bool expect_trail = false;
     bool expect_sea_route = false;
     bool expect_old_road = false;
+    // P6-04 17: --expect-sites (S0: a battlefield at the present), --expect-tomb
+    // (S1: a ruler's tomb), --expect-grave (S2: a grave holding an artifact),
+    // --expect-dungeon (S3: a dungeon of every origin and inhabitant type the
+    // world has).
+    bool expect_sites = false;
+    bool expect_tomb = false;
+    bool expect_grave = false;
+    bool expect_dungeon = false;
     bool wired = false;
 };
 

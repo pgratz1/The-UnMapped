@@ -28,6 +28,12 @@
 #   old_road                        R5 (P6-03: roads above the roads of open_at_end)
 #   bridge tier2                    P6-03: bridges above 0; a road of trace 2 (the third
 #                                   count of roads_by_trace)
+#   battlefield barrow grave      P6-04 S0, S2 (world report [derived_sites]: battlefields,
+#                                 barrows, graves above 0)
+#   tomb_ruler tomb_caster        S1 (tombs = <all>/<of rulers>/<of casters>)
+#   dungeon_<origin>              S3 (dungeons_by_origin: tomb, mine, fortress, sanctum, lair)
+#   monster_inhabitant horror_awake horror_sealed cult_inhabitant
+#                                 S3 (dungeon_inhabitants: types 1, 2, 3 and 4 above 0)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -84,6 +90,20 @@ one() {
   [ "${roads:-0}" -gt "$(echo "$open" | cut -d/ -f1)" ] 2>/dev/null && f="$f old_road"
   [ "${bridges:-0}" -gt 0 ] 2>/dev/null && f="$f bridge"
   [ "$(echo "${by:-0/0/0/0}" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tier2"
+  [ "$(wv battlefields)" -gt 0 ] 2>/dev/null && f="$f battlefield"
+  [ "$(wv barrows)" -gt 0 ] 2>/dev/null && f="$f barrow"
+  tombs=$(wv tombs); tombs=${tombs:-0/0/0}
+  [ "$(echo "$tombs" | cut -d/ -f2)" -gt 0 ] 2>/dev/null && f="$f tomb_ruler"
+  [ "$(echo "$tombs" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tomb_caster"
+  [ "$(wv graves)" -gt 0 ] 2>/dev/null && f="$f grave"
+  origins=$(wv dungeons_by_origin); origins=${origins:-0/0/0/0/0}; k=1
+  for o in tomb mine fortress sanctum lair; do
+    [ "$(echo "$origins" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f dungeon_$o"; k=$((k + 1))
+  done
+  inh=$(wv dungeon_inhabitants); inh=${inh:-0/0/0/0/0}; k=2
+  for o in monster_inhabitant horror_awake horror_sealed cult_inhabitant; do
+    [ "$(echo "$inh" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f $o"; k=$((k + 1))
+  done
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT
