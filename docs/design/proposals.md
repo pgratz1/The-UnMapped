@@ -22,6 +22,16 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-04 sites and dungeons: Paul's answers (prizes, world size, markers by zoom)
+
+- Date: 2026-12-14
+- Raised by: the lead (questions Q-P6-04-1 to 8, Q-V3D-13-7), decided by Paul
+- Q-P6-04-1 to 7: as recommended and as built (no stored names; one burial ground per capital; tombs for rulers and casters; which ruins are dungeons; barrows at 400 dead or a named figure; which dead walk; an empty tomb or barrow is no dungeon).
+- Q-P6-04-8, dungeon prizes: changed. Paul: "28% sounds too low, we don't want books to be the primary/only prizes in many cases. I like the idea of a lost or cast-out artifact drawing a monster to it. Also we could have dungeon's prizes be lesser magic items or large caches of gold, jewels etc." The lead's reading: a follow-up stage P6-04a in derivation (history stays closed): an artifact lost or cast out at the end of history draws a derived lair with a dungeon record, and dungeons gain lesser prizes (lesser magic items; caches of gold and jewels). The design doc's dungeon records (section 7) should name these prize kinds.
+- Q-V3D-13-7, 2048 as the default world size: Paul leans to yes "unless this causes a lot of rework"; he tests on 2048 worlds on the 3D track. Open until the history targets are measured at 2048 (P6-05 validation).
+- Map clutter (graves, battlefields and barrows crowding one place): Paul: "show it as you are now but then to allow zooming it to show more detail". The lead's reading: grouped markers when zoomed out, the individual markers when zoomed in; specified in P6-05.
+- Status: decided; P6-04a and the 2048 measurement outstanding.
+
 ### P6-03 roads: Paul's answers (colour, trails, old roads, realm land, winding, long bridges)
 
 - Date: 2026-12-12
