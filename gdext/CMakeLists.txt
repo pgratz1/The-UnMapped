@@ -96,6 +96,7 @@ add_library(unmapped_gdext SHARED
     src/world_file.cpp
     src/world_layer.cpp
     src/viewer/history_state.cpp
+    src/viewer/route_strokes.cpp
     src/viewer/browser_state.cpp
     src/viewer/playback_state.cpp
     src/viewer/viewer_model.cpp
@@ -109,6 +110,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check.cpp
     src/viewer/viewer_check_browser.cpp
     src/viewer/viewer_check_playback.cpp
+    src/viewer/viewer_check_zoom.cpp
 )
 target_include_directories(unmapped_gdext PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
 target_link_libraries(unmapped_gdext PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::godot-cpp)

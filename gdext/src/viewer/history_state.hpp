@@ -17,6 +17,7 @@
 
 #include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
@@ -33,6 +34,8 @@
 #include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
+
+#include "viewer/route_strokes.hpp"
 
 namespace unmapped {
 
@@ -295,7 +298,15 @@ public:
     // of smallest id with a cell at or 8-next to (x, y)), a trail dot, a sea
     // route dash, an old road; " (and <n> more)" when more rows of that
     // class meet there. Only classes whose box is on; empty when none.
-    [[nodiscard]] std::string route_text(std::int64_t x, std::int64_t y) const;
+    // P6-05a: with whole, a trail or sea route is named on any cell of its
+    // chain, not only on its dot or dash cells (the map then draws them in
+    // screen space, where the dashes no longer follow the cells).
+    [[nodiscard]] std::string route_text(std::int64_t x, std::int64_t y, bool whole = false) const;
+    // P6-05a: the routes of Y as strokes (route_strokes.hpp), for the map's
+    // screen-space drawing when zoomed in: the same rows and boxes as
+    // draw_routes, in its order; rebuilt by update_routes, each row's
+    // geometry smoothed once per world.
+    [[nodiscard]] const std::vector<RouteStroke>& route_strokes() const noexcept { return route_strokes_; }
 
     // --- Derived sites and dungeons (spec P6-04 17) ---------------------------
     // The sites of the world through worldgen's one reader (SiteIndex::load,
@@ -449,6 +460,9 @@ private:
     std::vector<std::uint8_t> route_scratch_;    // draw_routes over the sentinel
     std::vector<std::uint32_t> route_cells_;     // the overlay: cells, ascending
     std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
+    void build_route_strokes();                  // P6-05a, from update_routes
+    std::vector<RouteStroke> route_strokes_;     // P6-05a
+    std::vector<std::shared_ptr<const RouteGeometry>> route_geometry_;  // by row position, built on use
     std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
     std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
 

@@ -359,6 +359,10 @@ const worldgen::db::LayerGrid* ViewerModel::layer_grid(std::string_view name) {
 }
 
 godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
+    return describe_cell_with_routes(x, y, false);
+}
+
+godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool whole) {
     if (selected_ < 0 || x < 0 || y < 0 || x >= (int64_t{1} << 32) || y >= (int64_t{1} << 32)) {
         return {};
     }
@@ -428,7 +432,7 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
         }
     }
     // P6-03 18: the road, trail, sea route or old road drawn at the cell.
-    const std::string route = history_.route_text(x, y);
+    const std::string route = history_.route_text(x, y, whole);
     if (!route.empty()) {
         text += "   |   " + route;
     }

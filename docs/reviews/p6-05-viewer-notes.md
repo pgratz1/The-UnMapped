@@ -69,3 +69,87 @@ None of the three worlds holds a blight. In the scan of seeds 0 to 249 at 0.47.0
 
 - No `mark_region_deep` witness in any check world.
 - `SITE_GROUP_ZOOM` is left at 6, waiting for Paul's review.
+
+## P6-05a: lines and markers by zoom
+
+Paul asked that roads and other lines keep their width as the map is zoomed in, and that zooming in spread things apart rather than magnify cell blocks. Viewer only: nothing under `worldgen/` changed, and `worldgen-cli render` keeps the raster form.
+
+### Drawn in screen space
+
+- **Routes.** Roads and pass roads, trails, sea routes (with the stub down to the harbour glyph), old roads, and bridges (a road's case in `ROUTE_BRIDGE_EDGE` over water).
+- **How.** Each row's chain of cell centres is smoothed by two passes of Chaikin's corner cutting, once per world, in floats. This is display code (`gdext/src/viewer/route_strokes.*`, built by `HistoryState::build_route_strokes`). `LayerMapView::route_draw_items()` turns the strokes whose box meets the view into anti-aliased polylines (solid lines) and segment lists (dashes and dots), in `draw_routes`'s order:
+  1. old roads: the case, then the core;
+  2. sea routes, then their stubs;
+  3. trails;
+  4. every road case, then every road core, so roads that meet or run together merge.
+- **Draw order.** They are drawn after the tiles and before the dimming mask and the glyphs, as the overlay was.
+- **Cost.** Panning and zooming transform only the visible strokes. Points closer than 1 px to the last kept point are dropped.
+
+### Cross-over and widths
+
+- **Cross-over.** `VECTOR_ZOOM` = 2 screen pixels per cell. Below it the tiles show the overlay exactly as before. From 2 upward the routes are drawn in screen space at these widths:
+
+| Route | Width | Pattern |
+| --- | --- | --- |
+| Road | 6 px case, 2 px core | solid |
+| Old road | 6 px case, 2 px core | dashes 8 px, gaps 4 px; solid over water |
+| Sea route | 2 px | dashes 8 px, gaps 4 px; stub of `SITE_GLYPH_OFFSET` glyph cells (14 px at g 2, 21 px at g 3) |
+| Trail | 2 px | dots 2 px, every 4 px |
+
+- **No jump.** At zoom 2 these are exactly the overlay's cells: a road is a core cell between two case cells, and dashes are 4 cells on and 2 off. So the cross-over does not jump in width or rhythm. The only change at the cross-over is that the staircase becomes a smooth line.
+
+### Markers
+
+They already kept their size on screen and are unchanged:
+- glyph cells of g = 1, 2 or 3 px (steps at zoom 0.5 and 10, P4-05 F1);
+- textures drawn at integer positions at their own size, never magnified or filtered.
+
+Z2 confirms 27 px for a settlement glyph at both zoom 12 and zoom 24. The grouped derived sites separate at `SITE_GROUP_ZOOM` (6) as built in P6-05.
+
+### Left raster
+
+These stay in the cells, as the brief asked: terrain, territory colours, land-mark tints and hatching.
+
+**Rivers and borders also stay raster. They are still blocky at high zoom.** They are drawn into the composite images by worldgen's `render_map` / `render_territory`. The viewer cannot take them out of those images without a library entry point, and the brief keeps `worldgen/` untouched. To draw them as lines, the viewer needs one of these from the library:
+- a form of the composites without rivers and borders, plus their geometry: the river cells by class, and the holder edges of `territory_holders`; or
+- a flag on the render calls.
+
+This is a request to the lead.
+
+### Readings
+
+1. `get_shown_image()` returns the raster with the overlay at every zoom: the model's pixels, which every pixel check compares with worldgen. `get_tiles_image()` is new and returns what the tiles show.
+2. Above the cross-over, the cell hover names a trail or sea route on any cell of its chain. Its dots and dashes no longer fall on particular cells. `ViewerModel::describe_cell_with_routes`, C++ only; the bound `describe_cell` keeps the cell rule.
+3. S5 now counts map tiles from its lower zoom (4.8). A zoom from the fitted view across `VECTOR_ZOOM` re-uploads the tiles that hold routes. The check's meaning, that crossing `SITE_GROUP_ZOOM` uploads no tile, is kept.
+4. The new option `--raster-lines` keeps the routes in the cells at every zoom. It is for comparison crops.
+
+### Checks and measurements
+
+All on `linux-gcc-release`, at load about 5.
+
+- **Z0 to Z3** are new. They are listed in `gdext/README.md`, "Headless check".
+- **Seed 90 at 512** (the check's main world):
+  - Z0: 4,481 overlay cells; the tiles leave out exactly those; no other cell differs.
+  - Z1: road r7, case 6 px and core 2 px at zoom 4 and 12; the core 0.0 cells from the middle cell's centre.
+  - Z2: 27 px at zoom 12 and 24.
+  - Z3: road and trail hover.
+- **`gdext-headless-check`** passed in 84 s.
+- **Bench, `--bench` on seed 90 at 512.** Windowed under `xvfb-run` on the RTX 2080 Ti (Vulkan):
+  - Draw list for the whole view at zoom 2: 0.15 ms, 59 calls, 16,666 points.
+  - Draw list at zoom 12: 0.06 ms.
+  - `set_year` at zoom 4 including the draw list, 20 years: mean 4.9 ms, max 9.3 ms, 193 tiles uploaded.
+  - Year changes 0 to 6000 and back, at the fitted zoom: slowest 27.4 ms.
+  - `set_year` to the next drawn frame: mean 32.6 ms, max 53.7 ms, 2 over 50 ms. A frame with no change takes 33.6 ms here.
+- **Crops.** Seed 42 at 1024, centred on (514, 688), in `~/.cache/the-unmapped/out/p6-05a/viewer/crops/`:
+  - `p6-05a-before-z12.png` (taken with `--raster-lines`);
+  - `p6-05a-after-z12.png`;
+  - `p6-05a-after-z12-oldroad.png` (centred on (524, 700));
+  - `p6-05a-after-z4.png`;
+  - `p6-05a-after-z1.5.png` (below the cross-over, the raster as before).
+
+### Not done
+
+- Rivers and borders as lines; see "Left raster".
+- A trail's 2 px dots are faint at high zoom on brown ground. Thicker dots would make the cross-over jump.
+- The glyph step from g 2 to g 3 at zoom 10 is still a 1.5 times jump in marker size (P4-05 F1). It is kept, since the P4-05 checks pin it.
+- The hover text is not refreshed when a zoom crosses `VECTOR_ZOOM` with the pointer still. It updates at the next move.

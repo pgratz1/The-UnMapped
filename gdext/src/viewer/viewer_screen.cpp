@@ -361,6 +361,8 @@ void ViewerScreen::_ready() {
             has_start_year = true;
         } else if (arg == "--bench") {
             bench_ = true;
+        } else if (arg == "--raster-lines") {  // P6-05a: routes in the cells at every zoom, as before
+            map_view_->set_screen_space_routes(false);
         } else if (arg == "--hover" && i + 2 < args.size()) {
             start_hover_x_ = args[++i].to_int();
             start_hover_y_ = args[++i].to_int();
@@ -740,7 +742,8 @@ void ViewerScreen::show_hover_text() {
         }
     }
     const godot::String text =
-        hover_x_ < 0 || hover_y_ < 0 ? godot::String() : model_->describe_cell(hover_x_, hover_y_);
+        hover_x_ < 0 || hover_y_ < 0 ? godot::String()
+                                     : model_->describe_cell_with_routes(hover_x_, hover_y_, map_view_->routes_in_screen_space());
     cell_label_->set_text(text.is_empty() ? godot::String("Point at the map to inspect a cell.") : text);
 }
 
@@ -769,6 +772,7 @@ void ViewerScreen::push_land_marks() {
 void ViewerScreen::push_routes() {
     // P6-03 18: the routes drawn into the map's cells, under the glyphs.
     const HistoryState& h = model_->history_state();
+    map_view_->set_route_strokes(h.route_strokes());  // P6-05a: drawn in screen space when zoomed in
     map_view_->set_route_overlay(h.route_cells(), h.route_rgb(), h.route_map_size());
 }
 
@@ -1528,6 +1532,56 @@ void ViewerScreen::bench_zoom_sync() {
                                    godot::String::num(static_cast<double>(total) / 40.0 / 1000000.0, 4), " ms, max ",
                                    godot::String::num(static_cast<double>(max) / 1000000.0, 4), " ms, map tiles uploaded ",
                                    map_view_->tiles_uploaded() - tiles_before);
+    // P6-05a: the routes in screen space. The draw list (what _draw makes
+    // of the strokes) over the whole map at VECTOR_ZOOM and about the same
+    // cell at zoom 12, 10 times each; then year changes at zoom 4 (set_year
+    // with the strokes pushed and the draw list rebuilt), 20 years across
+    // the history.
+    const auto time_items = [&](double zoom, int64_t& items, int64_t& points) {
+        map_view_->centre_on(bench_zoom_cell_, zoom);
+        int64_t worst = 0;
+        for (int k = 0; k < 10; ++k) {
+            const int64_t t0 = now_nsec();
+            const auto list = map_view_->route_draw_items();
+            worst = std::max(worst, now_nsec() - t0);
+            items = static_cast<int64_t>(list.size());
+            points = 0;
+            for (const auto& item : list) {
+                points += static_cast<int64_t>(item.points.size());
+            }
+        }
+        return worst;
+    };
+    int64_t items_lo = 0, points_lo = 0, items_hi = 0, points_hi = 0;
+    const godot::Ref<godot::Image> whole = map_view_->get_image();
+    const godot::Vector2 keep = bench_zoom_cell_;
+    if (whole.is_valid()) {
+        bench_zoom_cell_ = godot::Vector2(static_cast<float>(whole->get_width() / 2), static_cast<float>(whole->get_height() / 2));
+    }
+    const int64_t lo = time_items(LayerMapView::VECTOR_ZOOM, items_lo, points_lo);
+    bench_zoom_cell_ = keep;
+    const int64_t hi = time_items(12.0, items_hi, points_hi);
+    map_view_->centre_on(bench_zoom_cell_, 4.0);
+    const int64_t end = model_->get_end_year();
+    int64_t year_max = 0, year_total = 0, year_tiles = 0;
+    for (int k = 1; k <= 20; ++k) {
+        const int64_t year = end * k / 20;
+        const int64_t tiles0 = map_view_->tiles_uploaded();
+        const int64_t t0 = now_nsec();
+        model_->set_year(year == model_->get_year() ? year - 1 : year);
+        (void)map_view_->route_draw_items();
+        const int64_t took = now_nsec() - t0;
+        year_max = std::max(year_max, took);
+        year_total += took;
+        year_tiles += map_view_->tiles_uploaded() - tiles0;
+    }
+    godot::UtilityFunctions::print(
+        "UNMAPPED-BENCH: routes in screen space: draw list at zoom ", LayerMapView::VECTOR_ZOOM, " (whole view) ",
+        godot::String::num(static_cast<double>(lo) / 1000000.0, 4), " ms, ", items_lo, " calls, ", points_lo,
+        " points; at zoom 12 ", godot::String::num(static_cast<double>(hi) / 1000000.0, 4), " ms, ", items_hi,
+        " calls, ", points_hi, " points; set_year at zoom 4 with the draw list, 20 years: mean ",
+        godot::String::num(static_cast<double>(year_total) / 20.0 / 1000000.0, 4), " ms, max ",
+        godot::String::num(static_cast<double>(year_max) / 1000000.0, 4), " ms, tiles uploaded ", year_tiles);
     bench_zoom_left_ = 20;
 }
 

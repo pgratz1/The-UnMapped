@@ -117,6 +117,10 @@ public:
     // and region id and name (table `region`). Empty outside the map or
     // without a selection. Decodes `biome` and `region` on first use.
     godot::String describe_cell(int64_t x, int64_t y);
+    // P6-05a, C++ only: the same, with whole for HistoryState::route_text
+    // (the map draws the routes in screen space when zoomed in, and the
+    // screen then names a trail or sea route on any cell of it).
+    godot::String describe_cell_with_routes(int64_t x, int64_t y, bool whole);
 
     // The legend of the selected view: an Array of Dictionary {label,
     // colours (PackedInt32Array of 0xRRGGBB: one is a swatch, several a

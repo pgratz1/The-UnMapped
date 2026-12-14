@@ -5,6 +5,7 @@
 #include <chrono>
 #include <climits>
 #include <exception>
+#include <initializer_list>
 #include <new>
 #include <stdexcept>
 #include <string>
@@ -159,6 +160,8 @@ void HistoryState::reset() {
     route_n_ = 0;
     route_scratch_.clear();
     route_cells_.clear();
+    route_strokes_.clear();
+    route_geometry_.clear();
     route_rgb_.clear();
     routes_in_force_.clear();
     routes_old_.clear();
@@ -335,6 +338,7 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
                     route_water_.push_back(static_cast<std::uint8_t>(w));
                 }
                 route_n_ = static_cast<std::uint32_t>(reader.map_size());
+                route_geometry_.clear();
                 roads_.emplace(std::move(index).value());
             }
         }
@@ -343,12 +347,16 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
     } catch (const std::bad_alloc&) {
         roads_.reset();
         route_cells_.clear();
+        route_strokes_.clear();
+        route_geometry_.clear();
         route_rgb_.clear();
         routes_error_code_ = "out_of_memory";
         routes_error_message_ = "out of memory while reading the routes";
     } catch (const std::exception& e) {
         roads_.reset();
         route_cells_.clear();
+        route_strokes_.clear();
+        route_geometry_.clear();
         route_rgb_.clear();
         routes_error_code_ = "corrupt_layer";
         routes_error_message_ = e.what();
@@ -683,10 +691,68 @@ bool HistoryState::update_routes() {
     const bool changed = cells != route_cells_ || colours != route_rgb_;
     route_cells_ = std::move(cells);
     route_rgb_ = std::move(colours);
+    build_route_strokes();
     return changed;
 }
 
-std::string HistoryState::route_text(std::int64_t x, std::int64_t y) const {
+void HistoryState::build_route_strokes() {
+    // P6-05a: the rows draw_routes draws at Y, in its order (17.3): old
+    // roads, sea routes with their two stubs, trails, roads.
+    route_strokes_.clear();
+    if (!routes_drawn()) {
+        return;
+    }
+    const std::vector<worldgen::inspect::RoadRow>& rows = roads_->rows();
+    if (route_geometry_.size() != rows.size()) {
+        route_geometry_.assign(rows.size(), nullptr);
+    }
+    const auto n = static_cast<std::int32_t>(route_n_);
+    const auto geometry = [&](std::int64_t id) -> std::shared_ptr<const RouteGeometry> {
+        const worldgen::inspect::RoadRow* r = roads_->row(id);
+        if (r == nullptr) {
+            return nullptr;
+        }
+        const auto at = static_cast<std::size_t>(r - rows.data());
+        if (route_geometry_[at] == nullptr) {
+            route_geometry_[at] = smooth_route(r->cells, n, route_water_);
+        }
+        return route_geometry_[at];
+    };
+    const worldgen::inspect::MarkerOptions& o = marker_options_;
+    if (o.old_roads) {
+        for (const std::int64_t id : routes_old_) {
+            if (auto g = geometry(id)) {
+                route_strokes_.push_back({RouteStyle::old_road, std::move(g)});
+            }
+        }
+    }
+    const auto of_kind = [&](RouteStyle style, std::initializer_list<int> kinds) {
+        for (const std::int64_t id : routes_in_force_) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || std::find(kinds.begin(), kinds.end(), r->kind) == kinds.end()) {
+                continue;
+            }
+            if (auto g = geometry(id)) {
+                route_strokes_.push_back({style, std::move(g)});
+            }
+            if (style == RouteStyle::sea && !r->cells.empty()) {
+                route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.front(), n)});
+                route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.back(), n)});
+            }
+        }
+    };
+    if (o.sea_routes) {
+        of_kind(RouteStyle::sea, {4});
+    }
+    if (o.trails) {
+        of_kind(RouteStyle::trail, {3});
+    }
+    if (o.roads) {
+        of_kind(RouteStyle::road, {1, 2});
+    }
+}
+
+std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole) const {
     using worldgen::history::EntityType;
     if (!routes_drawn() || x < 0 || y < 0 || x >= std::int64_t{route_n_} || y >= std::int64_t{route_n_}) {
         return {};
@@ -745,7 +811,7 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y) const {
                 continue;
             }
             const std::int64_t p = position_of(*r, cell);
-            if (p >= 0 && (kind == 3 ? p % 2 == 0 : p % 6 < 4)) {
+            if (p >= 0 && (whole || (kind == 3 ? p % 2 == 0 : p % 6 < 4))) {
                 drawn.push_back(r);
             }
         }

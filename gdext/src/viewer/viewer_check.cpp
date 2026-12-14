@@ -49,6 +49,7 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
+#include "viewer/viewer_check_zoom.hpp"
 #include "viewer/viewer_check_playback.hpp"
 #include "viewer/viewer_check_reference.hpp"
 #include "viewer/viewer_screen.hpp"
@@ -8067,8 +8068,11 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
                 return std::string();
             };
             const godot::Vector2 cell(static_cast<float>(g.x), static_cast<float>(g.y));
-            const int64_t tiles_before = view->tiles_uploaded();
+            // P6-05a: the tiles are counted once at the lower zoom, since a
+            // zoom from the fitted view across VECTOR_ZOOM re-uploads the
+            // tiles with routes; the zoom across SITE_GROUP_ZOOM uploads none.
             view->centre_on(cell, LayerMapView::SITE_GROUP_ZOOM * 0.8);
+            const int64_t tiles_before = view->tiles_uploaded();
             const godot::Vector2i at = view->get_marker_screen_position(gi);
             const int64_t hit = at.x >= 0 ? view->marker_at(godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)))
                                           : -1;
@@ -8497,6 +8501,10 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         screen.mark_land_marks()->set_pressed(false);
         check_roads(check, screen, options);  // P6-02 14.4: R0 to R2, M25, B22; P6-03 18: R0, R3 to R5
         screen.mark_land_marks()->set_pressed(true);
+        if (options.expect_roads && options.expect_trail) {
+            // P6-05a: Z0 to Z3, lines and markers by zoom.
+            check_lines_by_zoom(screen, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+        }
     }
     if ((options.expect_sites || options.expect_tomb || options.expect_grave || options.expect_dungeon ||
          options.expect_restless ||
