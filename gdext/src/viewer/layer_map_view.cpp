@@ -517,6 +517,7 @@ void LayerMapView::set_markers(const godot::Array& markers, const godot::Diction
         // P4-05 12.1 F6: small entries and passes are hit one glyph cell
         // beyond their glyph too.
         marker.margin = marker.small || marker.glyph == "pass";
+        marker.derived = godot::String(entry.get("type", godot::String())) == "derived";
         const int64_t ox = entry.get("offset_x", int64_t{0});
         const int64_t oy = entry.get("offset_y", int64_t{0});
         marker.offset_x = static_cast<int32_t>(std::clamp<int64_t>(ox, -64, 64));
@@ -627,7 +628,10 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
     };
     // The topmost first: the towers (drawn last), then the artifacts, the
     // order seats, the guild houses, the shrines and temples, then the rest, each in reverse
-    // list order (draw_layer).
+    // list order (draw_layer). P6-04 17: the derived sites, first in the
+    // list and below every other glyph, are hit last; of several, the one
+    // first in the list (the smallest id).
+    int64_t derived_hit = -1;
     for (std::size_t k = static_cast<std::size_t>(DRAW_LAYERS) * markers_.size(); k-- > 0;) {
         const std::size_t i = k % markers_.size();
         const Marker& marker = markers_[i];
@@ -654,10 +658,13 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
             }
         }
         if (hit) {
-            return static_cast<int64_t>(i);
+            if (!marker.derived) {
+                return derived_hit >= 0 ? derived_hit : static_cast<int64_t>(i);
+            }
+            derived_hit = static_cast<int64_t>(i);
         }
     }
-    return -1;
+    return derived_hit;
 }
 
 void LayerMapView::_gui_input(const godot::Ref<godot::InputEvent>& event) {

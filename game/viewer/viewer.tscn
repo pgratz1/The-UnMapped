@@ -164,6 +164,22 @@ button_pressed = true
 tooltip_text = "Roads given up by the year shown: a faint line without a case"
 text = "Old roads"
 
+[node name="MarkBattlefields" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Battlefields from the year of their battle: crossed blades"
+text = "Battlefields"
+
+[node name="MarkTombs" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Barrows of the fallen, tombs of rulers and casters, and graves, from the year each was made"
+text = "Tombs and graves"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

@@ -922,7 +922,7 @@ void count_markers_changed() {
 
 // The labels of the key list of 8.6 for the given options.
 std::vector<std::string> expected_marker_legend(bool faded, bool events, bool passes, bool mines = true,
-                                                bool artifacts = true, bool roads = true) {
+                                                bool artifacts = true, bool roads = true, bool derived = true) {
     std::vector<std::string> rows = {"hamlet", "village", "town", "city", "fortress", "capital", "declining", "ruin"};
     if (faded) {
         rows.emplace_back("old ruin");  // P5-06 25.1 (e)
@@ -944,6 +944,11 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
     }
     if (roads) {  // P6-03 18: the four route rows (every box on)
         for (const char* label : {"road", "trail", "sea route", "old road"}) {
+            rows.emplace_back(label);
+        }
+    }
+    if (derived) {  // P6-04 17: the derived sites (both boxes on)
+        for (const char* label : {"battlefield", "barrow", "tomb", "grave"}) {
             rows.emplace_back(label);
         }
     }
@@ -1006,6 +1011,21 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
         rows.push_back(type + " " + std::to_string(id) + " " + std::to_string(x) + " " + std::to_string(y) + " " +
                        glyph + " " + std::to_string(fill) + " " + (capital ? "1" : "0") + " " + (small ? "1" : "0"));
     };
+    // P6-04 16.2, 17: the derived sites of Y first, ascending id, by their
+    // boxes (from the model's site index, not from its list).
+    const HistoryState& hs = model.history_state();
+    if (hs.site_index() != nullptr && hs.markers_available() && hs.markers_enabled()) {
+        for (const int64_t id : hs.site_index()->derived(hs.year())) {
+            const worldgen::inspect::SiteRow* r = hs.site_index()->row(id);
+            if (r->kind == 11 ? hs.marker_options().battlefields : hs.marker_options().tombs) {
+                row("derived", id, r->x, r->y, std::string(worldgen::inspect::site_kind_word(r->kind)),
+                    r->kind == 11   ? rgb(worldgen::inspect::MARKER_BATTLE)
+                    : r->kind == 12 ? rgb(worldgen::inspect::MARKER_BARROW)
+                                    : -1,
+                    false, true);
+            }
+        }
+    }
     for (const auto& p : m.passes) {
         row("pass", p.pass, p.x, p.y, "pass", -1, false, false);
     }
@@ -1084,8 +1104,9 @@ std::vector<std::string> actual_marker_rows(const godot::Array& markers) {
 }
 
 // The view image with the model's routes and markers drawn by worldgen at
-// scale 1, through the two calls the CLI's render --markers makes (P6-03 18
-// M26: draw_routes, then draw_markers).
+// scale 1, through the calls the CLI's render --markers makes (P6-03 18
+// M26: draw_routes, then draw_markers; P6-04 17 M27: draw_site_markers
+// between them).
 godot::Ref<godot::Image> image_with_markers(const godot::Ref<godot::Image>& view, const ViewerModel& model,
                                             godot::String& problem) {
     if (view.is_null() || view->get_format() != godot::Image::FORMAT_RGB8) {
@@ -1097,6 +1118,10 @@ godot::Ref<godot::Image> image_with_markers(const godot::Ref<godot::Image>& view
         model.history_state().draw_routes(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
                                           static_cast<std::uint32_t>(view->get_width()),
                                           static_cast<std::uint32_t>(view->get_height()));
+        // P6-04 17 M27: the derived sites between the routes and the markers.
+        model.history_state().draw_site_markers(
+            std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
+            static_cast<std::uint32_t>(view->get_width()), static_cast<std::uint32_t>(view->get_height()));
         worldgen::inspect::draw_markers(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
                                         static_cast<std::uint32_t>(view->get_width()),
                                         static_cast<std::uint32_t>(view->get_height()), 1U,
@@ -1481,7 +1506,8 @@ void check_mines(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const std::string want = (name != nullptr ? *name : std::string("?")) + " (mine of " +
                                  (civ != nullptr ? *civ : std::string("?")) + "), since " +
                                  (row != nullptr ? std::to_string(row->origin_year) : std::string("?")) +
-                                 deep_suffix(read_deep(*lib.history).mines[id], model->get_year(), ", delved ");
+                                 deep_suffix(read_deep(*lib.history).mines[id], model->get_year(), ", delved ") +
+                                 model->history_state().dungeon_text(id);  // P6-04 17 (S3 checks it)
         const godot::String text = model->describe_marker(first_site_entry);
         check.expect(to_utf8(text) == want, "M10 describe_marker of the mine site " + num(id) + ": " + text +
                                                 (to_utf8(text) == want ? godot::String() : ", expected " + to_godot(want)));
@@ -2220,7 +2246,7 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
         std::string wrong;
         for (const int64_t y : {row->origin_year, last}) {
             model->set_year(y);
-            const std::string want = expected_faith_text(h, *row, y);
+            const std::string want = expected_faith_text(h, *row, y) + model->history_state().dungeon_text(row->id);
             const int64_t i = marker_entry(model, "site", row->id);
             if (i < 0) {
                 wrong = "no entry in " + std::to_string(y);
@@ -2350,7 +2376,7 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
         if (wrong.empty() && marker_entry(model, "site", ended->id) >= 0) {
             wrong = "an entry in its end year";
         }
-        const std::string want = expected_faith_text(h, *ended, y);
+        const std::string want = expected_faith_text(h, *ended, y) + model->history_state().dungeon_text(ended->id);
         const bool settlement_shown = standing_at(h, ended->settlement, y);
         if (wrong.empty() && settlement_shown) {
             const int64_t s = marker_entry(model, "standing", ended->settlement);
@@ -2888,7 +2914,7 @@ void check_faiths(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             const int64_t y = refuge->origin_year;
             const int64_t faction = event_role(v, refuge->origin_event, "faction");
             model->set_year(y);
-            const std::string want = expected_faith_text(h, *refuge, y);
+            const std::string want = expected_faith_text(h, *refuge, y) + model->history_state().dungeon_text(refuge->id);
             const int64_t i = marker_entry(model, "site", refuge->id);
             std::string wrong;
             if (i < 0) {
@@ -4423,7 +4449,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             const ReportSettlement& r = *it->second;
             if (r.status == "ruined") {
                 return r.name + ", ruin of a " + r.kind + ", ruined in " + std::to_string(r.ruined) + ": " +
-                       (r.ruin_event != 0 ? sentence(r.ruin_event) : std::string("cause not recorded"));
+                       (r.ruin_event != 0 ? sentence(r.ruin_event) : std::string("cause not recorded")) +
+                       model->history_state().ruin_dungeon_text(id);  // P6-04 17 (S3 checks it)
             }
             const bool is_capital = m->capital;
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
@@ -7052,6 +7079,459 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     model->set_year(start_year);
 }
 
+// --- P6-04 17: S0 to S3 and M27 ----------------------------------------------
+// S0 (--expect-sites): at E the model's derived entries equal the check's
+// own SiteIndex::derived(E) (id, cell, glyph, fill), first in get_markers();
+// the model's draw_site_markers equals worldgen's from the check's own
+// index; the first battlefield is absent the year before its battle and
+// present in its year, its hover names the battle's winner, loser and year
+// and a hit on its glyph never gives a derived entry of a larger id; the
+// first barrow's hover; Battlefields off removes the battlefields and their
+// key row, Tombs and graves off removes every other derived entry, their
+// rows and every derived pixel, and all come back. M27: the map with the
+// model's markers (routes, derived sites, markers) equals markers-<E>.png
+// where it was rendered. S1 (--expect-tomb): a ruler's tomb, its hover and
+// the figure's "rests in" line, whose link centres the map on the tomb.
+// S2 (--expect-grave): a grave with an artifact buried at it, the grave's
+// hover and the artifact's "in the grave of" line. S3 (--expect-dungeon):
+// for every dungeon origin of the world one hover that ends with the
+// dungeon text (the lair's, which has no glyph, from the model's
+// dungeon_text), and for every inhabitant type one dungeon text, each
+// against a text built from the check's own read.
+void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "S0 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    std::optional<worldgen::inspect::SiteIndex> own;
+    {
+        auto loaded = worldgen::inspect::SiteIndex::load(*lib.reader, &*lib.history);
+        if (!loaded.ok()) {
+            check.expect(false, "S0 the check reads the sites: " + to_godot(loaded.error().message));
+            return;
+        }
+        own.emplace(std::move(loaded).value());
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const HistoryState& hs = model->history_state();
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    const int64_t N = own->map_size();
+    LayerMapView* view = screen.map_view();
+    screen.choose_view(model->get_territory_view());
+    model->set_year(end);
+    const auto name_of = [&v](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = id != 0 ? v.name(type, id) : nullptr;
+        return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+    };
+    const auto realm = [&name_of](int64_t c) { return name_of(EntityType::civilization, c, "civilization"); };
+    const auto role_of = [&v](int64_t event, const char* role) -> int64_t {
+        const auto* e = v.event(event);
+        const auto* k = e != nullptr ? v.catalogue().find_id(e->row.kind) : nullptr;
+        const auto* r = k != nullptr ? k->find_role(role) : nullptr;
+        if (r != nullptr) {
+            for (const auto& p : e->participants) {
+                if (p.role == r->seq) {
+                    return p.entity_id;
+                }
+            }
+        }
+        return 0;
+    };
+    const auto entry_of = [&model](int64_t id) { return marker_index_of(model->get_markers(), "derived", id); };
+    const auto hover_of = [&model](int64_t index) {
+        return index >= 0 ? to_utf8(model->describe_marker(index)) : std::string();
+    };
+    const auto starts = [](const std::string& text, const std::string& prefix) { return text.rfind(prefix, 0) == 0; };
+    const auto legend_has = [&model](const char* label) {
+        const auto labels = legend_labels(model->get_marker_legend());
+        return std::find(labels.begin(), labels.end(), std::string(label)) != labels.end();
+    };
+    const auto rgb = [](worldgen::inspect::Rgb c) { return (int64_t{c.r} << 16) | (int64_t{c.g} << 8) | int64_t{c.b}; };
+    // The derived entries of get_markers() as "id x y glyph fill", and
+    // whether they come first.
+    const auto derived_rows = [&model](bool& first) {
+        std::vector<std::string> out;
+        const godot::Array markers = model->get_markers();
+        first = true;
+        bool other = false;
+        for (int64_t i = 0; i < markers.size(); ++i) {
+            const godot::Dictionary m = markers[i];
+            if (godot::String(m["type"]) != "derived") {
+                other = true;
+                continue;
+            }
+            first = first && !other;
+            out.push_back(std::to_string(int64_t(m["id"])) + " " + std::to_string(int64_t(m["x"])) + " " +
+                          std::to_string(int64_t(m["y"])) + " " + to_utf8(m["glyph"]) + " " +
+                          std::to_string(int64_t(m["fill"])));
+        }
+        return out;
+    };
+    const auto own_rows = [&](int64_t year) {
+        std::vector<std::string> out;
+        for (const int64_t id : own->derived(year)) {
+            const auto* r = own->row(id);
+            const int64_t fill = r->kind == 11   ? rgb(worldgen::inspect::MARKER_BATTLE)
+                                 : r->kind == 12 ? rgb(worldgen::inspect::MARKER_BARROW)
+                                                 : -1;
+            out.push_back(std::to_string(id) + " " + std::to_string(r->x) + " " + std::to_string(r->y) + " " +
+                          std::string(worldgen::inspect::site_kind_word(r->kind)) + " " + std::to_string(fill));
+        }
+        return out;
+    };
+    const auto first_of = [&](int kind) -> const worldgen::inspect::SiteRow* {
+        for (const int64_t id : own->derived(end)) {
+            if (own->row(id)->kind == kind) {
+                return own->row(id);
+            }
+        }
+        return nullptr;
+    };
+    const auto resting = [&](int64_t site) {
+        std::vector<int64_t> out;
+        for (const auto& f : v.figure_rows()) {
+            if (own->resting_place(f.id) == site) {
+                out.push_back(f.id);
+            }
+        }
+        return out;
+    };
+    const auto pixels_of_model = [&]() {
+        std::vector<std::uint8_t> buf(static_cast<std::size_t>(N * N * 3), 0);
+        hs.draw_site_markers(buf, static_cast<std::uint32_t>(N), static_cast<std::uint32_t>(N));
+        return buf;
+    };
+    const auto painted = [](const std::vector<std::uint8_t>& b) {
+        return std::count_if(b.begin(), b.end(), [](std::uint8_t c) { return c != 0; });
+    };
+
+    // S0.
+    const worldgen::inspect::SiteRow* field = first_of(11);
+    if (field == nullptr) {
+        check.expect(!options.expect_sites,
+                     godot::String("S0 a battlefield at the present: none") + (options.expect_sites ? " (--expect-sites)" : ""));
+    } else {
+        std::string wrong;
+        bool first = false;
+        const std::vector<std::string> rows = derived_rows(first);
+        const std::vector<std::string> want_rows = own_rows(end);
+        if (rows != want_rows || !first) {
+            wrong = !first ? "the derived entries are not first in get_markers()"
+                           : "get_markers() has " + std::to_string(rows.size()) + " derived entries, the index " +
+                                 std::to_string(want_rows.size());
+        }
+        std::vector<std::uint8_t> expected(static_cast<std::size_t>(N * N * 3), 0);
+        try {
+            worldgen::inspect::draw_site_markers(expected, static_cast<std::uint32_t>(N), static_cast<std::uint32_t>(N),
+                                                 1U, *own, end, worldgen::inspect::MarkerOptions{});
+        } catch (const std::exception& e) {
+            wrong = std::string("draw_site_markers: ") + e.what();
+        }
+        const std::vector<std::uint8_t> drawn = pixels_of_model();
+        if (wrong.empty() && (drawn != expected || painted(drawn) == 0)) {
+            wrong = "the model's derived pixels differ from draw_site_markers";
+        }
+        // Absent the year before its battle, present in its year.
+        if (wrong.empty() && field->origin_year >= 1 && model->set_year(field->origin_year - 1)) {
+            const bool before = entry_of(field->id) < 0;
+            model->set_year(field->origin_year);
+            const bool at = entry_of(field->id) >= 0;
+            if (!before || !at) {
+                wrong = "battlefield si" + std::to_string(field->id) + (before ? " missing in " : " drawn before ") +
+                        std::to_string(field->origin_year);
+            }
+        }
+        model->set_year(end);
+        const int64_t index = entry_of(field->id);
+        const std::string want = "battlefield of " + realm(role_of(field->origin_event, "winner")) + " against " +
+                                 realm(role_of(field->origin_event, "loser")) + ", " + std::to_string(field->origin_year);
+        const std::string hover = hover_of(index);
+        if (wrong.empty() && !starts(hover, want)) {
+            wrong = "hover '" + hover + "', expected '" + want + "...'";
+        }
+        // A hit on its glyph: it, a history glyph above it, or a derived
+        // entry of a smaller id.
+        if (wrong.empty()) {
+            view->centre_on(godot::Vector2(static_cast<float>(field->x), static_cast<float>(field->y)), 4.0);
+            const godot::Vector2i at = view->get_marker_screen_position(index);
+            const int64_t hit = view->marker_at(godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+            const godot::Dictionary m = hit >= 0 ? godot::Dictionary(model->get_markers()[hit]) : godot::Dictionary();
+            const bool fine = hit == index || (hit >= 0 && (godot::String(m["type"]) != "derived" ||
+                                                            int64_t(m["id"]) < field->id));
+            if (!fine) {
+                wrong = "a hit on the glyph gives entry " + std::to_string(hit);
+            }
+        }
+        check.expect(wrong.empty(), "S0 in " + num(end) + " " + num(static_cast<int64_t>(want_rows.size())) +
+                                        " derived entries equal SiteIndex::derived and draw_site_markers; battlefield si" +
+                                        num(field->id) + " at (" + num(field->x) + ", " + num(field->y) +
+                                        ") from its year " + num(field->origin_year) + ": '" + to_godot(hover) + "'" +
+                                        (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        // The first barrow.
+        if (const worldgen::inspect::SiteRow* barrow = first_of(12)) {
+            std::string bwant = "barrow of the fallen of " + std::to_string(barrow->origin_year) + ", " +
+                                realm(role_of(barrow->origin_event, "winner")) + " against " +
+                                realm(role_of(barrow->origin_event, "loser"));
+            const std::vector<int64_t> lying = resting(barrow->id);
+            if (!lying.empty()) {
+                bwant += ", resting: " + figure_display_name(h, lying.front());
+            }
+            const std::string bhover = hover_of(entry_of(barrow->id));
+            check.expect(starts(bhover, bwant), "S0 barrow si" + num(barrow->id) + ": '" + to_godot(bhover) + "'" +
+                                                    (starts(bhover, bwant) ? godot::String()
+                                                                           : ", expected '" + to_godot(bwant) + "...'"));
+        }
+        // The boxes.
+        bool f0 = false;
+        const std::vector<std::string> before = derived_rows(f0);
+        screen.mark_battlefields()->set_pressed(false);
+        bool f1 = false;
+        const std::vector<std::string> no_fields = derived_rows(f1);
+        const bool fields_off = !model->get_marker_option("battlefields") && !legend_has("battlefield") &&
+                                std::none_of(no_fields.begin(), no_fields.end(), [](const std::string& r) {
+                                    return r.find(" battlefield ") != std::string::npos;
+                                }) &&
+                                legend_has("tomb");
+        screen.mark_tombs()->set_pressed(false);
+        bool f2 = false;
+        const bool all_off = derived_rows(f2).empty() && !legend_has("barrow") && !legend_has("tomb") &&
+                             !legend_has("grave") && painted(pixels_of_model()) == 0;
+        screen.mark_battlefields()->set_pressed(true);
+        screen.mark_tombs()->set_pressed(true);
+        bool f3 = false;
+        const bool back = derived_rows(f3) == before && legend_has("battlefield") && legend_has("barrow") &&
+                          legend_has("tomb") && legend_has("grave") && pixels_of_model() == drawn;
+        check.expect(fields_off && all_off && back,
+                     "S0 in " + num(end) + " the box 'Battlefields' removes the battlefields and their key row, 'Tombs and "
+                     "graves' every other derived entry, its rows and every derived pixel, and all come back" +
+                         godot::String(fields_off ? "" : ": battlefields not removed") +
+                         godot::String(all_off ? "" : ": not all removed") + godot::String(back ? "" : ": not back"));
+        // M27: routes, derived sites, then markers, against render --markers.
+        const godot::String png = options.reference_dir.path_join("markers-" + num(end) + ".png");
+        if (godot::FileAccess::file_exists(png)) {
+            godot::String problem;
+            const godot::Ref<godot::Image> image = image_with_markers(view->get_shown_image(), *model.ptr(), problem);
+            const godot::String difference =
+                problem.is_empty() && image.is_valid() ? compare_images(image, png) : godot::String("cannot compare");
+            check.expect(problem.is_empty() && difference.is_empty(),
+                         "M27 in " + num(end) + " the map with routes, derived sites and markers equals markers-" +
+                             num(end) + ".png" + (problem.is_empty() ? godot::String() : ": " + problem) +
+                             (difference.is_empty() ? godot::String() : ": " + difference));
+        }
+    }
+
+    // S1.
+    {
+        const worldgen::inspect::SiteRow* tomb = nullptr;
+        int64_t ruler = 0;
+        for (const int64_t id : own->derived(end)) {
+            const auto* r = own->row(id);
+            if (r->kind != 13 || tomb != nullptr) {
+                continue;
+            }
+            for (const int64_t f : resting(id)) {
+                const auto it = std::find_if(v.figure_rows().begin(), v.figure_rows().end(),
+                                             [f](const worldgen::db::FigureRow& row) { return row.id == f; });
+                if (it != v.figure_rows().end() && it->role == 1) {
+                    tomb = r;
+                    ruler = f;
+                    break;
+                }
+            }
+        }
+        if (tomb == nullptr) {
+            check.expect(!options.expect_tomb,
+                         godot::String("S1 a ruler's tomb: none") + (options.expect_tomb ? " (--expect-tomb)" : ""));
+        } else {
+            std::string wrong;
+            const std::string want = "tomb of " + figure_display_name(h, ruler) + " of " + realm(tomb->founder_civ) +
+                                     ", died " + std::to_string(tomb->origin_year);
+            const std::string hover = hover_of(entry_of(tomb->id));
+            if (!starts(hover, want)) {
+                wrong = "hover '" + hover + "', expected '" + want + "...'";
+            }
+            const std::string target = "cell" + std::to_string(tomb->y * N + tomb->x);
+            const std::string line = "rests in tomb (" + std::to_string(tomb->x) + ", " + std::to_string(tomb->y) + ")";
+            bool found = false;
+            const godot::Array block = model->get_figure_block(ruler);
+            for (int64_t i = 0; i < block.size() && !found; ++i) {
+                const godot::Dictionary l = block[i];
+                const godot::Array links = l.get("links", godot::Array());
+                found = to_utf8(l["text"]) == line && links.size() == 1 &&
+                        to_utf8(godot::Dictionary(links[0])["target"]) == target;
+            }
+            if (wrong.empty() && !found) {
+                wrong = "figure f" + std::to_string(ruler) + "'s block has no line '" + line + "' linked to " + target;
+            }
+            if (wrong.empty()) {
+                const bool followed = model->follow_link(to_godot(target));
+                const godot::Vector2 c = view->cell_centre_position(tomb->x, tomb->y);
+                const godot::Vector2 mid = view->get_size() * 0.5F;
+                if (!followed || std::abs(c.x - mid.x) > 1.0F || std::abs(c.y - mid.y) > 1.0F) {
+                    wrong = "the link does not centre the map on the tomb";
+                }
+            }
+            check.expect(wrong.empty(), "S1 tomb si" + num(tomb->id) + " of ruler f" + num(ruler) + ": '" +
+                                            to_godot(hover) + "', the figure's '" + to_godot(line) + "' centres the map" +
+                                            (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // S2.
+    {
+        const worldgen::inspect::SiteRow* grave = nullptr;
+        int64_t artifact = 0;
+        int64_t figure = 0;
+        for (const auto& hold : h.tables.artifact_holdings) {
+            if (hold.to_year.has_value() || hold.state != 5) {
+                continue;
+            }
+            const int64_t rest = own->resting_place(hold.holder);
+            const auto* r = rest != 0 ? own->row(rest) : nullptr;
+            if (r != nullptr && r->kind == 14) {
+                grave = r;
+                artifact = hold.artifact;
+                figure = hold.holder;
+                break;
+            }
+        }
+        if (grave == nullptr) {
+            check.expect(!options.expect_grave, godot::String("S2 a grave with a buried artifact: none") +
+                                                    (options.expect_grave ? " (--expect-grave)" : ""));
+        } else {
+            std::string wrong;
+            std::string want = "grave of " + figure_display_name(h, figure);
+            if (grave->founder_civ != 0) {
+                want += " of " + realm(grave->founder_civ);
+            }
+            want += ", " + std::to_string(grave->origin_year);
+            const std::string hover = hover_of(entry_of(grave->id));
+            if (!starts(hover, want)) {
+                wrong = "hover '" + hover + "', expected '" + want + "...'";
+            }
+            const std::string line = "in the grave of " + figure_display_name(h, figure);
+            bool found = false;
+            const godot::Array block = model->get_artifact_block(artifact);
+            for (int64_t i = 0; i < block.size() && !found; ++i) {
+                const godot::Dictionary l = block[i];
+                const godot::Array links = l.get("links", godot::Array());
+                found = to_utf8(l["text"]) == line && links.size() == 2 &&
+                        to_utf8(godot::Dictionary(links[0])["target"]) ==
+                            "cell" + std::to_string(grave->y * N + grave->x) &&
+                        to_utf8(godot::Dictionary(links[1])["target"]) == "f" + std::to_string(figure);
+            }
+            if (wrong.empty() && !found) {
+                wrong = "artifact ar" + std::to_string(artifact) + "'s entry has no line '" + line + "'";
+            }
+            check.expect(wrong.empty(), "S2 grave si" + num(grave->id) + " of f" + num(figure) + " holding ar" +
+                                            num(artifact) + ": '" + to_godot(hover) + "', the artifact's '" +
+                                            to_godot(line) + "'" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // S3.
+    {
+        // The dungeon text built from the check's own read.
+        const auto dungeon_want = [&](const worldgen::inspect::DungeonRow& d) {
+            std::string t = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d.origin)) + ", " +
+                            std::to_string(d.levels) + (d.levels == 1 ? " level" : " levels");
+            if (d.inhabitant_type != 0) {
+                t += ", " + std::string(worldgen::inspect::inhabitant_word(d.inhabitant_type)) + " " +
+                     (d.inhabitant_type == 4 ? name_of(EntityType::faction, d.inhabitant, "cult")
+                                             : name_of(EntityType::monster, d.inhabitant, "monster"));
+            }
+            if (d.goal_type == 1) {
+                t += ", holds " + name_of(EntityType::artifact, d.goal, "artifact");
+            } else if (d.goal_type == 2) {
+                t += ", holds the hoard of " + name_of(EntityType::monster, d.goal, "monster");
+            } else if (d.goal_type == 3) {
+                std::string title = "book " + std::to_string(d.goal);
+                for (const auto& b : v.book_rows()) {
+                    if (b.id == d.goal) {
+                        title = b.title;
+                    }
+                }
+                t += ", holds " + title;
+            } else if (d.goal_type == 4) {
+                t += ", holds the seal of e" + std::to_string(d.goal);
+            }
+            return t;
+        };
+        const auto ends_with = [](const std::string& text, const std::string& tail) {
+            return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
+        };
+        const godot::Array markers = model->get_markers();
+        // The hover of the place that shows a dungeon at E, "" when none.
+        const auto place_hover = [&](const worldgen::inspect::SiteRow& r) -> std::string {
+            int64_t index = -1;
+            if (r.kind == 12 || r.kind == 13) {
+                index = entry_of(r.id);
+            } else if (r.kind == 3 || r.kind == 7) {
+                index = marker_index_of(markers, "site", r.id);
+            } else if (r.kind == 15 || (r.kind == 1 && r.settlement != 0)) {
+                index = marker_index_of(markers, "ruin", r.settlement);
+                if (index < 0) {
+                    index = marker_index_of(markers, "faded", r.settlement);
+                }
+            }
+            return hover_of(index);
+        };
+        std::string seen;
+        std::string wrong;
+        for (int origin = 1; origin <= 5; ++origin) {
+            const worldgen::inspect::DungeonRow* pick = nullptr;
+            std::string hover;
+            for (const auto& d : own->dungeons()) {
+                if (d.origin != origin) {
+                    continue;
+                }
+                const auto* r = own->row(d.site);
+                hover = origin == 5 ? hs.dungeon_text(d.site) : place_hover(*r);
+                if (!hover.empty()) {
+                    pick = &d;
+                    break;
+                }
+            }
+            if (pick == nullptr) {
+                continue;
+            }
+            seen += " " + std::string(worldgen::inspect::dungeon_origin_word(origin)) + " si" + std::to_string(pick->site);
+            if (!ends_with(hover, dungeon_want(*pick)) && wrong.empty()) {
+                wrong = "si" + std::to_string(pick->site) + " '" + hover + "' does not end with '" + dungeon_want(*pick) + "'";
+            }
+        }
+        std::string inhabitants;
+        for (int type = 1; type <= 4; ++type) {
+            for (const auto& d : own->dungeons()) {
+                if (d.inhabitant_type != type) {
+                    continue;
+                }
+                inhabitants += " " + std::to_string(type);
+                const std::string text = hs.dungeon_text(d.site);
+                if (text != dungeon_want(d) && wrong.empty()) {
+                    wrong = "si" + std::to_string(d.site) + " '" + text + "', expected '" + dungeon_want(d) + "'";
+                }
+                break;
+            }
+        }
+        if (own->dungeons().empty()) {
+            check.expect(!options.expect_dungeon,
+                         godot::String("S3 a dungeon: none") + (options.expect_dungeon ? " (--expect-dungeon)" : ""));
+        } else {
+            check.expect(wrong.empty() && !seen.empty(),
+                         "S3 " + num(static_cast<int64_t>(own->dungeons().size())) + " dungeons; origins shown:" +
+                             to_godot(seen) + "; inhabitant types:" + to_godot(inhabitants) +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+    model->set_year(start_year);
+}
+
 int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     Checker check;
     godot::UtilityFunctions::print("UNMAPPED-CHECK: viewer headless check, Godot ",
@@ -7369,6 +7849,11 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_sea_route || options.expect_old_road || options.expect_history == "loaded") &&
         model->has_history()) {
         check_roads(check, screen, options);  // P6-02 14.4: R0 to R2, M25, B22; P6-03 18: R0, R3 to R5
+    }
+    if ((options.expect_sites || options.expect_tomb || options.expect_grave || options.expect_dungeon ||
+         options.expect_history == "loaded") &&
+        model->has_history()) {
+        check_sites(check, screen, options);  // P6-04 17: S0 to S3, M27
     }
 
     // The reader's distinct errors reach Godot as code and message.

@@ -70,6 +70,14 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("order seat");
         case worldgen::inspect::GLYPH_HARBOUR:  // P6-02 14.4
             return key.declining || key.capital ? std::string() : std::string("harbour");
+        case worldgen::inspect::GLYPH_BATTLEFIELD:  // P6-04 16.1
+            return key.declining || key.capital ? std::string() : std::string("battlefield");
+        case worldgen::inspect::GLYPH_BARROW:
+            return key.declining || key.capital ? std::string() : std::string("barrow");
+        case worldgen::inspect::GLYPH_TOMB:
+            return key.declining || key.capital ? std::string() : std::string("tomb");
+        case worldgen::inspect::GLYPH_GRAVE:
+            return key.declining || key.capital ? std::string() : std::string("grave");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -98,7 +106,9 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
                                     worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
                                     worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE,
-                                    worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR}) {
+                                    worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR,
+                                    worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
+                                    worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -148,6 +158,11 @@ void HistoryState::reset() {
     route_rgb_.clear();
     routes_in_force_.clear();
     routes_old_.clear();
+    sites_.reset();
+    sites_error_code_.clear();
+    sites_error_message_.clear();
+    derived_current_.clear();
+    derived_scratch_.clear();
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -241,6 +256,25 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         markers_.reset();
         markers_error_code_ = "corrupt_layer";
         markers_error_message_ = e.what();
+    }
+    // P6-04 17: the sites, through worldgen's one reader (SiteIndex::load);
+    // a failure leaves the history and the markers as they are.
+    try {
+        auto index = worldgen::inspect::SiteIndex::load(reader, &*history_);
+        if (!index.ok()) {
+            sites_error_code_ = worldgen::db::error_code_name(index.error().code);
+            sites_error_message_ = index.error().message;
+        } else {
+            sites_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        sites_.reset();
+        sites_error_code_ = "out_of_memory";
+        sites_error_message_ = "out of memory while reading the sites";
+    } catch (const std::exception& e) {
+        sites_.reset();
+        sites_error_code_ = "corrupt_layer";
+        sites_error_message_ = e.what();
     }
     try {
         update_markers();
@@ -766,12 +800,27 @@ bool HistoryState::update_markers() {
         markers_scratch_.passes.clear();
         markers_scratch_.artifacts.clear();
     }
-    const bool changed = !same_markers(markers_scratch_, markers_current_);
-    if (changed) {
+    // P6-04 17: the derived sites drawn at Y.
+    derived_scratch_.clear();
+    if (markers_available() && markers_enabled_ && sites_) {
+        for (const std::int64_t id : sites_->derived(year_)) {
+            const worldgen::inspect::SiteRow* row = sites_->row(id);
+            if (row != nullptr && (row->kind == 11 ? marker_options_.battlefields : marker_options_.tombs)) {
+                derived_scratch_.push_back(id);
+            }
+        }
+    }
+    const bool derived_changed = derived_scratch_ != derived_current_;
+    if (derived_changed) {
+        std::swap(derived_scratch_, derived_current_);
+    }
+    const bool lists_changed = !same_markers(markers_scratch_, markers_current_);
+    if (lists_changed) {
         std::swap(markers_scratch_, markers_current_);
     } else {
         markers_current_.year = markers_scratch_.year;
     }
+    const bool changed = lists_changed || derived_changed;
     last_marker_step_nsec_ = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                  std::chrono::steady_clock::now() - start)
                                  .count();
@@ -1091,6 +1140,193 @@ void HistoryState::draw(std::span<std::uint8_t> out) {
     drawn_holders_ = holders_;
     drawn_overlords_ = overlords_;
     drawn_valid_ = true;
+}
+
+
+// --- P6-04 17: derived sites and dungeons -------------------------------------
+
+namespace {
+
+// The value of key `key` of event e, 0 when the kind has none (a missing row
+// reads as 0, P6-02 L-R8).
+std::int64_t event_value_of(const worldgen::history::HistoryView& view,
+                            const worldgen::history::HistoryView::Event& e, std::string_view key) {
+    const worldgen::history::KindDef* k = view.catalogue().find_id(e.row.kind);
+    const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                        : 0;
+}
+
+// The entity of the first participant of e in role `role`; 0 when none.
+std::int64_t role_entity(const worldgen::history::HistoryView& view, const worldgen::history::HistoryView::Event& e,
+                         std::string_view role) {
+    const worldgen::history::KindDef* k = view.catalogue().find_id(e.row.kind);
+    const worldgen::history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+    if (r == nullptr) {
+        return 0;
+    }
+    for (const auto& p : e.participants) {
+        if (p.role == r->seq) {
+            return p.entity_id;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+std::pair<std::int64_t, std::int64_t> HistoryState::battle_sides(std::int64_t event) const {
+    const worldgen::history::HistoryView::Event* e = loaded() ? history_->view.event(event) : nullptr;
+    if (e == nullptr) {
+        return {0, 0};
+    }
+    return {role_entity(history_->view, *e, "winner"), role_entity(history_->view, *e, "loser")};
+}
+
+void HistoryState::draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!markers_available() || !markers_enabled_ || !sites_) {
+        return;
+    }
+    worldgen::inspect::draw_site_markers(rgb, width, height, 1U, *sites_, year_, marker_options_);
+}
+
+std::vector<std::int64_t> HistoryState::resting_figures(std::int64_t site) const {
+    std::vector<std::int64_t> out;
+    if (!loaded() || !sites_ || site == 0) {
+        return out;
+    }
+    for (const worldgen::db::FigureRow& f : history_->tables.figures) {
+        if (sites_->resting_place(f.id) == site) {
+            out.push_back(f.id);
+        }
+    }
+    return out;
+}
+
+std::int64_t HistoryState::buried_figure(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (!loaded() || row == nullptr) {
+        return 0;
+    }
+    const std::vector<std::int64_t> resting = resting_figures(site);
+    if (!resting.empty()) {
+        return resting.front();
+    }
+    if (row->kind == 13) {  // 5.1: a tomb's origin is its figure's death
+        for (const worldgen::db::FigureRow& f : history_->tables.figures) {
+            if (f.death_event != 0 && f.death_event == row->origin_event) {
+                return f.id;
+            }
+        }
+    }
+    const worldgen::history::HistoryView::Event* e = history_->view.event(row->origin_event);
+    return e != nullptr ? role_entity(history_->view, *e, "figure") : 0;
+}
+
+std::string HistoryState::site_place_text(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (row == nullptr) {
+        return {};
+    }
+    return std::string(worldgen::inspect::site_kind_word(row->kind)) + " (" + std::to_string(row->x) + ", " +
+           std::to_string(row->y) + ")";
+}
+
+std::string HistoryState::derived_site_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind < 11 || row->kind > 14) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const auto realm = [&view](std::int64_t civ) {
+        const std::string* name = civ != 0 ? view.name(EntityType::civilization, civ) : nullptr;
+        return name != nullptr && !name->empty() ? *name : "civilization " + std::to_string(civ);
+    };
+    const std::string year = std::to_string(row->origin_year);
+    std::string text;
+    if (row->kind == 11 || row->kind == 12) {
+        const auto [winner, loser] = battle_sides(row->origin_event);
+        const std::string sides = realm(winner) + " against " + realm(loser);
+        if (row->kind == 11) {
+            text = "battlefield of " + sides + ", " + year;
+            // A pass battle, named as the chronicle names it ("at the pass
+            // into <region>", report.toml's battle_at_pass).
+            const worldgen::history::HistoryView::Event* e = view.event(row->origin_event);
+            if (e != nullptr && event_value_of(view, *e, "pass") > 0) {
+                const std::string* region = view.region_name_at_event(e->row.region, e->row.id);
+                text += " at the pass into " +
+                        (region != nullptr && !region->empty() ? *region : "region " + std::to_string(e->row.region));
+            }
+        } else {
+            text = "barrow of the fallen of " + year + ", " + sides;
+            const std::vector<std::int64_t> resting = resting_figures(site);
+            for (std::size_t i = 0; i < resting.size(); ++i) {
+                text += (i == 0 ? ", resting: " : ", ") + figure_display_name(*history_, resting[i]);
+            }
+        }
+    } else {
+        const std::int64_t f = buried_figure(site);
+        text = std::string(row->kind == 13 ? "tomb of " : "grave of ") +
+               (f != 0 ? figure_display_name(*history_, f) : std::string("an unknown figure"));
+        if (row->founder_civ != 0) {
+            text += " of " + realm(row->founder_civ);
+        }
+        text += row->kind == 13 ? ", died " + year : ", " + year;
+    }
+    return text + dungeon_text(site);
+}
+
+std::string HistoryState::dungeon_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::DungeonRow* d = sites_ && loaded() ? sites_->dungeon(site) : nullptr;
+    if (d == nullptr) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const auto monster = [&view](std::int64_t id) {
+        const std::string* name = view.name(EntityType::monster, id);
+        return name != nullptr && !name->empty() ? *name : "monster " + std::to_string(id);
+    };
+    std::string text = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d->origin)) + ", " +
+                       std::to_string(d->levels) + (d->levels == 1 ? " level" : " levels");
+    if (d->inhabitant_type != 0) {
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
+                (d->inhabitant_type == 4 ? cult_name(d->inhabitant) : monster(d->inhabitant));
+    }
+    switch (d->goal_type) {
+        case 1: text += ", holds " + artifact_name(d->goal); break;
+        case 2: text += ", holds the hoard of " + monster(d->goal); break;
+        case 3: {
+            std::string title = "book " + std::to_string(d->goal);
+            for (const worldgen::db::BookRow& b : view.book_rows()) {
+                if (b.id == d->goal && !b.title.empty()) {
+                    title = b.title;
+                }
+            }
+            text += ", holds " + title;
+            break;
+        }
+        case 4: text += ", holds the seal of e" + std::to_string(d->goal); break;
+        default: break;
+    }
+    return text;
+}
+
+std::string HistoryState::ruin_dungeon_text(std::int64_t settlement) const {
+    if (!sites_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    // 8.1: the derived ruin (kind 15) when the settlement has one, else a
+    // lair on the ruin (kind 1 with this settlement: a fallen fortress).
+    for (const int kind : {15, 1}) {
+        for (const worldgen::inspect::SiteRow& row : sites_->rows()) {
+            if (row.kind == kind && row.settlement == settlement && sites_->dungeon(row.id) != nullptr) {
+                return dungeon_text(row.id);
+            }
+        }
+    }
+    return {};
 }
 
 }  // namespace unmapped

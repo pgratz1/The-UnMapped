@@ -157,6 +157,7 @@ void ViewerScreen::wire_browser() {
     browser_back_->connect("pressed", callable_mp(this, &ViewerScreen::on_browser_back_pressed));
     browser_forward_->connect("pressed", callable_mp(this, &ViewerScreen::on_browser_forward_pressed));
     browser_detail_->connect("meta_clicked", callable_mp(this, &ViewerScreen::on_detail_meta_clicked));
+    model_->connect("centre_requested", callable_mp(this, &ViewerScreen::on_centre_requested));  // P6-04 17
     map_view_->connect("cell_clicked", callable_mp(this, &ViewerScreen::on_cell_clicked));
     model_->connect("browser_selection_changed", callable_mp(this, &ViewerScreen::on_browser_selection_changed));
     model_->connect("event_list_changed", callable_mp(this, &ViewerScreen::on_event_list_changed));
@@ -568,6 +569,14 @@ void ViewerScreen::show_browser_detail() {
             if (!region_target.is_empty()) {
                 add_link(region_target, d["region_name"]);
             }
+            browser_detail_->newline();
+        }
+        // P6-04 17: the derived sites of the event, each a link to its cell.
+        const godot::Array at = d.get("sites", godot::Array());
+        for (int64_t i = 0; i < at.size(); ++i) {
+            const godot::Dictionary r = at[i];
+            browser_detail_->add_text("at: ");
+            add_link(r["target"], r["text"]);
             browser_detail_->newline();
         }
         browser_detail_->add_text("kind " + godot::String(d["kind_key"]) + " (" + godot::String(d["group"]) +
@@ -1041,6 +1050,10 @@ void ViewerScreen::on_browser_back_pressed() {
 
 void ViewerScreen::on_browser_forward_pressed() {
     model_->browser_forward();
+}
+
+void ViewerScreen::on_centre_requested(int64_t x, int64_t y) {
+    map_view_->centre_on(godot::Vector2(static_cast<float>(x), static_cast<float>(y)), map_view_->get_zoom());
 }
 
 void ViewerScreen::on_detail_meta_clicked(const godot::Variant& meta) {
