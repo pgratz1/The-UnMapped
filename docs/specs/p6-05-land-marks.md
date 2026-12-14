@@ -1,6 +1,8 @@
 # P6-05 Land marks
 
-Status: **r1, 2026-12-14, for the lead's approval.** The third derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` 3.1 row "P6-05 Land marks", 3.2, 4 items 38 and 42, 5.1 to 5.8, 6 row P6-05, 8 X7, 9 "Land mark extent", R6). Baseline: generator **0.46.0** (P6-04), schema 23, world report v5, history report v23, 148 event kinds, 164 streams, twenty-one `world-hashes.sh` cases. This stage is generator **0.47.0**, schema **24** (one new table, `land_mark`), world report **v6**, history report v23 unchanged, 148 event kinds, **164** streams (no draw). It changes no history byte and no row of any table that exists at 0.46.0 but `meta` (overview 5.2): `site`, `road`, `derived_site`, `site_layout`, `dungeon` and `event_site` included.
+Status: **r2, as built, 2026-12-14.** Generator **0.47.0**, schema **24**, world report **v6**, history report v23 unchanged. Built as r1 with the lead's rulings L-K1 to L-K7 (29), the as-built facts of 30 and the measured targets of 19; open items in 31. Paul answered Q-P6-05-1 to 4 on 2026-12-14, all as recommended (26). r1 was the text below, approved for the build.
+
+The third derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` 3.1 row "P6-05 Land marks", 3.2, 4 items 38 and 42, 5.1 to 5.8, 6 row P6-05, 8 X7, 9 "Land mark extent", R6). Baseline: generator **0.46.0** (P6-04), schema 23, world report v5, history report v23, 148 event kinds, 164 streams, twenty-one `world-hashes.sh` cases. This stage is generator **0.47.0**, schema **24** (one new table, `land_mark`), world report **v6**, history report v23 unchanged, 148 event kinds, **164** streams (no draw). It changes no history byte and no row of any table that exists at 0.46.0 but `meta` (overview 5.2): `site`, `road`, `derived_site`, `site_layout`, `dungeon` and `event_site` included.
 
 It also carries two drawing follow-ups of P6-04 (crowded battlefields, barrows and graves shown grouped when zoomed out, Paul's ruling of 2026-12-14; the burial-ground headstone hidden under its capital) and closes P6-04's audit advisories A5 and A6.
 
@@ -8,7 +10,7 @@ Read: design 7 ("Land marked by history"), 12 (decided: "Land marks"); P6-00 who
 
 ## 0. Contents
 
-Part 1 rules (1 to 7), Part 2 data (8), Part 3 schema, reader and checks (9 to 12), Part 4 report and drawing (13 to 16), Part 5 targets and tests (17 to 22), Part 6 carried items, readings, proposals, questions (23 to 28).
+Part 1 rules (1 to 7), Part 2 data (8), Part 3 schema, reader and checks (9 to 12), Part 4 report and drawing (13 to 16), Part 5 targets and tests (17 to 22), Part 6 carried items, readings, proposals, questions (22 to 27), Part 7 as built: rulings, facts, open items (29 to 31).
 
 # Part 1. Rules
 
@@ -31,7 +33,7 @@ History records where and when the land was hurt or changed: battles by region (
 
 - N the map size; cell (x, y), index i = y × N + x, y southward. **Cells are 16 m at every map size** (design 4, proposals "cells are 16 m at every size", `CELL_M` in `worldgen/src/geo/grid.hpp`), so every radius and distance in cells below means the same ground at 512, 1024 and 2048; nothing in this stage scales with N. Counts per world grow with the map's area (about 4 times from 1024 to 2048).
 - Layers read: `region` (u16). Tables read (the rows the pipeline committed in the same run, as P6-04 S-R9): `region` (`seed_x`, `seed_y`), `event`, `event_participant`, `event_value`, `event_cause` (roles and values by name through the event catalogue), `settlement`, `settlement_census`, `site`, `monster`, `monster_kind`, `artifact`, `artifact_holding`, `god`; P6-04's battlefields through `SiteIndex` (`battlefield_of`), built in the same run.
-- E the history's end year, taken from the history tables (not from the settings; P6-04 A1's lesson).
+- E the history's end year, taken from the history tables (not from the settings; P6-04 A1's lesson). As built (L-K3): E is the history's end year as meta gives it (`meta.history_end_year`, 6000 by default). The stage reads it from `history_params().span` and the reader from `history.tables.end_year`; the P3-04 reader check makes them equal (audit A1, 31).
 - `isqrt(n)` is floor(√n) of a non-negative int64, exact (an integer routine; the Python reference uses `math.isqrt`). `div` is floor division of non-negative values.
 - A **battle** is an event of kind 22, 23, 71 or 85; its **dead** D_b = `winner_dead` + `loser_dead` (P6-04 2).
 - The **might** of a monster m is `monster_kind.might` of m's kind (shipped 200 ogre to 7000 zhakul).
@@ -89,6 +91,8 @@ Each mark comes from exactly one **source** row of this table. "Every" means eve
 - A kind-7 site's origin event is a 108 `cult_suppressed` (role `sanctum`) or a 131 `cult_uncovered` (role `site`); both name a `god`. A site of kind 7 whose origin event names no god is fatal: `marks: sanctum s<id> has no god`.
 - M2 accepts the retired kind 12 for completeness; no world of schema 24 holds one.
 - A point mark whose centre would come from a participant or site that does not exist is fatal: `marks: e<event> has no place` (it cannot happen in a world the history readers accept).
+- Also fatal (L-K4): a blight (M11) whose `strength` is outside 1 to 3; a ruined settlement (M5) with no ruin event (`ruin_event` 0); a kind-7 site with no god (above); a battle with no battlefield (M1, `e<id> has no place`).
+- As built: the settlement of an event is its `settlement` column, else its first `settlement` participant. The stage finds a battle's battlefield as the kind-11 `derived_site` row with that `origin_event`; the reader through `SiteIndex::battlefield_of` (link 1); P6-04's link checks make them agree (audit A3).
 
 ### 4.3 What is not a mark (readings R-1, R-6)
 
@@ -159,7 +163,7 @@ Every table of schema 23 is unchanged. One table, executed after `event_site`:
 CREATE TABLE land_mark (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, radius INTEGER NOT NULL, year INTEGER NOT NULL, event INTEGER NOT NULL, strength INTEGER NOT NULL) STRICT
 ```
 
-(`DDL_LAND_MARK`.) Rows ascending `id` (= the order of 5). Created in every world, empty unless `marks` ran. Expected empty world: 61 pages (one root page more than 60; measured at integration). `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` are **24**; readers refuse 23 (`world schema version 23, this build reads 24`). `schema.md` gains the DDL, the codes of 9.2 and a changelog row.
+(`DDL_LAND_MARK`.) Rows ascending `id` (= the order of 5). Created in every world, empty unless `marks` ran. Expected empty world: 61 pages (one root page more than 60); as built, 61 pages (249,856 bytes) and 47 tables, `land_mark` listed between `guild_kind` and `layer`. `SCHEMA_VERSION`, `PRAGMA user_version` and `meta.schema_version` are **24**; readers refuse 23 (`world schema version 23, this build reads 24`). `schema.md` gains the DDL, the codes of 9.2 and a changelog row.
 
 ### 9.2 Codes
 
@@ -167,7 +171,7 @@ CREATE TABLE land_mark (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region IN
 
 ### 9.3 Meta keys
 
-Written by `marks` through `StageContext::set_meta_integer`, canonical decimal, in key order with the other keys: **`marks.<field>`** for every field of 8 (29 keys), the run's tuning, so the reader recomputes radii exactly. Missing or not canonical in a world that ran `marks` = `meta_value_invalid`.
+Written by `marks` through `StageContext::set_meta_integer`, canonical decimal, in key order with the other keys: **`marks.<field>`** for every field of 8 (32 keys; r1's "29" was a slip, L-K1), the run's tuning, so the reader recomputes radii exactly. Missing or not canonical in a world that ran `marks` = `meta_value_invalid`.
 
 ### 9.4 Library functions (`worldgen/derive/marks.hpp`, pure)
 
@@ -248,6 +252,8 @@ covered_land_permille = <land cells covered by any mark at E> x 1000 div <land c
 
 Zero denominators print 0. p50 as P6-03 16 (the lower median). The text is part of the cross-platform contract.
 
+As built: the land of `covered_land_permille` is every cell with `region` layer > 0, lakes inside a region included (L-K2). In `at_max_permille` the fixed-radius sources (M11, M15) never count in the numerator but count in the denominator.
+
 ## 14. Drawing
 
 ### 14.1 Land marks (`draw_land_marks`, `src/inspect/marks_draw.cpp`)
@@ -259,7 +265,7 @@ void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
                      const MarkerOptions& options);
 ```
 
-Marks are areas, not glyphs: they are tinted onto the map and never crowd as glyphs do, so the grouping rule of 15.1 does not apply to them (Paul's ruling 1 asked to apply it "if they can crowd"; R-8). For each map cell, the **shown mark** is, among the marks of `in_year(year)` that cover it (10), the first by (kind priority, then smallest id), priority 8 corrupted, 6 ravaged, 1 battlefield, 4 sacked, 2 plague, 3 famine, 5 ruin, 7 refuge; point marks before region marks. A region mark tints only the cells with (x + y) mod 4 = 0 (a hatching), and only where no point mark is shown. Each pixel of a tinted cell: `out = (c × (16 − a) + t × a + 8) div 16` per channel, t the kind's colour, a = 6, or 3 when `year − mark.year ≥ OLD_RUIN_YEARS` (an old mark, P5-06 25.1's age). Colours (constants `MARK_COLOUR_<KIND>`): battlefield (170, 30, 30), plague (120, 160, 40), famine (170, 150, 60), sacked (120, 40, 20), ruin (110, 100, 90), ravaged (200, 90, 20), refuge (20, 110, 60), corrupted (90, 20, 90). Water cells are not tinted. Nothing when `land_marks` is false.
+Marks are areas, not glyphs: they are tinted onto the map and never crowd as glyphs do, so the grouping rule of 15.1 does not apply to them (Paul's ruling 1 asked to apply it "if they can crowd"; R-8). For each map cell, the **shown mark** is, among the marks of `in_year(year)` that cover it (10), the first by (kind priority, then smallest id), priority 8 corrupted, 6 ravaged, 1 battlefield, 4 sacked, 2 plague, 3 famine, 5 ruin, 7 refuge; point marks before region marks. A region mark tints only the cells with (x + y) mod 4 = 0 (a hatching), and only where no point mark is shown. Each pixel of a tinted cell: `out = (c × (16 − a) + t × a + 8) div 16` per channel, t the kind's colour, a = 6, or 3 when `year − mark.year ≥ OLD_RUIN_YEARS` (an old mark, P5-06 25.1's age). Colours (constants `MARK_COLOUR_<KIND>`): battlefield (170, 30, 30), plague (120, 160, 40), famine (170, 150, 60), sacked (120, 40, 20), ruin (110, 100, 90), ravaged (200, 90, 20), refuge (20, 110, 60), corrupted (90, 20, 90). Water cells are not tinted: as built (L-K2), the untinted water is `region` layer 0 (the open sea); a lake inside a region is tinted, and a region mark covers the lakes of its region. Nothing when `land_marks` is false.
 
 **Order of the whole overlay** (CLI `render --markers` and the viewer): `draw_land_marks`, `draw_routes`, `draw_site_markers`, `draw_markers`.
 
@@ -284,12 +290,13 @@ The constants `SITE_GROUP_RADIUS` and `SITE_GROUP_MIN` are in map cells, so a gr
 
 ### 15.2 The burial-ground headstone (critic's second look (b))
 
-A tomb glyph of a burial ground (a kind-13 site with `burial_settlement` ≠ 0) is drawn clear of its settlement's plate. With (dx, dy) = tomb cell − settlement cell, d = max(|dx|, |dy|) and C = `BURIAL_CLEAR` = r_s + 3 + 1, r_s the largest radius `marker_glyph` gives any settlement `GlyphKey` (a constant computed from the glyph table; 8 when r_s is 4): when d ≥ C the glyph is at its cell; when 0 < d < C its centre is the settlement cell + (q(dx), q(dy)) with q(v) = sign(v) × ((|v| × C + d div 2) div d); when d = 0 (a level-3 placement), the settlement cell + (−C, +C). The offset is a function `burial_glyph_offset(tomb, settlement)`, used by the drawing, the viewer's hit test and its hover; the row's cell is unchanged. Both forms of 15.1 apply it.
+A tomb glyph of a burial ground (a kind-13 site with `burial_settlement` ≠ 0) is drawn clear of its settlement's plate. With (dx, dy) = tomb cell − settlement cell, d = max(|dx|, |dy|) and C = `BURIAL_CLEAR` = r_s + 3 + 1, r_s the largest radius `marker_glyph` gives any settlement `GlyphKey` (a constant computed from the glyph table; 8 when r_s is 4): when d ≥ C the glyph is at its cell; when 0 < d < C its centre is the settlement cell + (q(dx), q(dy)) with q(v) = sign(v) × ((|v| × C + d div 2) div d); when d = 0 (a level-3 placement), the settlement cell + (−C, +C). The offset is a function `burial_glyph_offset(tomb, settlement)`, used by the drawing, the viewer's hit test and its hover; the row's cell is unchanged. Both forms of 15.1 apply it. As built, C = 10 cells (`inspect::burial_clear()`, computed once from the glyph table).
 
 ### 15.3 Audit advisories closed (no world byte)
 
 - **A5**: `sites.cpp` takes the largest corruption of a figure with `std::max` and the smallest fallen figure of a battle with `std::min`, so neither depends on input order.
-- **A6**: `SiteIndex::from_rows` stable-sorts `burial_` after filling it, as `by_cell_`.
+- **A6**: `SiteIndex::from_rows` stable-sorts `burial_` after filling it, as `by_cell_`. As built, `SiteIndex::from_rows` requires its rows in id order (as `load` gives them); a caller with another order sorts first.
+- As built: `SiteIndex::settlement_cell` is public API (L-K5). No test of A5 is required (L-K6).
 
 P6-04's A1 to A4 are not taken here (24 item 3).
 
@@ -302,6 +309,16 @@ P6-04's A1 to A4 are not taken here (24 item 3).
 - **Browser.** An event's detail gains `marked: <kind word> at (<x>, <y>), <radius> cells` (or `, the whole region`) for each mark of `of_event`, a link that centres the map on the cell.
 - **Headless checks.** L0 (`--expect-land-marks`): the overlay equals `draw_land_marks` from the check's own index at three years; the hover of a cell inside a battlefield mark names `battlefield (battle, <year>)`; with the box off no tinted pixel remains. L1 (`--expect-blight-mark`): a blight's mark covers the tower and has the radius of its strength; its event detail has the `marked:` line. L2 (`--expect-region-mark`): a region mark hatches its region and its hover names the region. L3 (`--expect-refuge-mark`): a mark of kind 7 from a 42 or a kind-7 site. S5 (`--expect-site-group`): at a zoom below `SITE_GROUP_ZOOM` a group glyph and its label are drawn and equal `site_groups`; at or above it its members' glyphs are drawn. S6 (`--expect-burial-offset`): a burial ground with d < C is drawn at `burial_glyph_offset` and hit there. M28: every `markers-<Y>.png` comparison draws land marks, routes, derived sites (grouped), then markers.
 - **Check worlds.** P6-04's (seeds 90, 272, 161 at 512) where they hold the witnesses; scan witnesses `mark_<kind>` for the eight kinds, `mark_region_ravage`, `mark_region_deep`, `mark_blight`, `mark_dark_sanctum`, `mark_relic`, `site_group`, `burial_offset`. Blights (about one world in three at 1024) and rule-8 renamings are rare at 512: the scan script picks a fourth world at 512 for L1 and L2 if none of the three holds them, and reports a witness it cannot find in seeds 0 to 499 to the lead.
+
+### 16.1 As built (viewer notes, both parts)
+
+- **Load and overlay.** `HistoryState` loads `LandMarkIndex` after `SiteIndex`; a failure shows `land marks: <code>: <message>` and leaves the rest loaded. The tints and the region hatching are drawn into the map tiles over whatever view is shown (every layer, not only the territory composite), with the library's formula, before the routes; overlay order as the CLI (14.1). Only changed tiles are uploaded.
+- **Box and key.** `Land marks`, after `Tombs and graves`, on by default; key rows `<kind word> mark` for the eight kinds and `old mark (1500 years or more)` (a checkered swatch), shown while the box is on and the world has marks.
+- **Hover.** The marks text is added to the cell's hover only, never to a glyph's: `; marked: <kind> (<source>[ of <region name at Y>], <year>)`, at most four, then `; and <k> more`. A group hover uses the singular for a count of 1 and keeps zero counts.
+- **Groups.** `SITE_GROUP_ZOOM` = 6 screen pixels per cell (unchanged). Below it a group glyph 32 with a count label; at or above it the members. Crossing the zoom redraws glyphs only, uploading no tile.
+- **Browser.** `marked: <kind> at (x, y), <r> cells` (or `, the whole region`) per mark of `of_event`, a link that centres the map.
+- **Checks.** L0 to L3, S5, S6 and M28 with the options of 16; amended H6, S0, `expected_marker_rows` and the legend; R0 to R5 run with the box off. Four check worlds at 512: seed 90 (main; L0, S5, S6, M28), 272 (vassal and sea; L0, S5, S6, M28), 161 (refuge, exile and sea route; L0, L2, L3, S5, S6) and 3 (blight; L1, the smallest seed with a blight mark, run alone). `gdext-headless-check`'s viewer step has 240 s and its CTest entry 600 s (was 300).
+- **P6-05a, lines by zoom** (Paul, 2026-12-14; viewer only, `render` keeps the raster form). From `VECTOR_ZOOM` = 2 screen pixels per cell, roads and pass roads, trails, sea routes (with their harbour stubs), old roads and bridges are drawn as screen-space lines of constant width (road and old road a 6 px case and 2 px core; sea route 2 px dashes 8 on 4 off; trail 2 px dots every 4 px), from each chain smoothed by two Chaikin passes once per world (display code, floats, nothing reaches the world). At zoom 2 they equal the overlay's cells, so the cross-over does not jump. Below 2 the tiles show the raster overlay as before. Markers already keep their size on screen. Checks Z0 to Z3; option `--raster-lines` keeps routes in the cells at every zoom. Terrain, territory colours, land-mark tints and hatching stay in the cells, and so do **rivers and borders**, which are drawn into the composite images by the library (31).
 
 # Part 5. Targets and tests
 
@@ -341,6 +358,25 @@ Every target is for 1024. Rows marked "X too" are also measured at 2048 and repo
 Reported only (A, B and X): marks per world by kind and by source (median, max); region marks per world; refuge marks from 42 against kind-7 sites; corrupted marks by source; blights by strength; rows per settlement (most marks at one cell); the file growth of seed 0.
 
 **Calibration**: at most one round (a Sonnet agent) on the radius fields for LM4 and LM5. Any other miss goes to the lead. A move changes only `land_mark` rows and `meta`.
+
+### 19.1 Measured (validation review; no calibration round was needed)
+
+A = 1024 seeds 0 to 99, B = 100 to 199, X = 2048 seeds 0 to 9 and 10 to 19.
+
+| # | A | B | X | Verdict |
+| --- | --- | --- | --- | --- |
+| LM1 | `check-world` clean; battles 9,824 of 9,824, plague villages 6,513 of 6,513, blights 35 of 35, refuges 135 of 135 marked | 9,306/9,306, 6,634/6,634, 19/19, 148/148 | 20 worlds clean; battles 4,726/4,726 and 4,354/4,354, blights 7/7 and 8/8 | pass (invariant 7 by ctest and the drawing check) |
+| LM2 | seeds 0 to 9: only `file`, `schema`, `table meta`, `table land_mark`; history reports only `generator_version` | | seed 0 only | pass |
+| LM3 | battlefield, plague, ruin, ravaged 100%; sacked 99%; refuge 65%; corrupted 73% | 100%; 100%; 65%; 66% | refuge 9 of 20 (45%), corrupted 18 of 20 | pass at 1024; 2048 reported |
+| LM4 | median 76.5 (13 to 191) | 75 (14 to 177) | 56.5 and 60 | pass |
+| LM5 | 38.3 pooled (max 121) | 41.5 (max 265) | 52.2 and 45.0 | pass |
+| LM6 | 16 KB median, max 32 KB | 16 KB, max 28 KB | 52 and 54 KB, max 92 KB | pass (`dbstat` pages, an upper bound) |
+| LM7 | seed 0: +0.13 s user (mean of two runs) | | +0.16 s | pass on `generate`; `LandMarkIndex::load` not measured |
+| LM8 | at most 10 free glyphs in a 13 x 13 box; 64 worlds over 6 | max 10; 60 worlds over 6 | max 10; 18 of 20 | reported, accepted as built (L-K7) |
+
+Reported: marks per world median 388 (max 993) A, 405 (820) B, about 1,700 to 1,800 X; region marks median 2; most marks at one cell median 12 (max 36 at 1024); `radius_p50` median 4, `radius_max` at most 80; seed 0's file grows 12,288 bytes at 1024 (0.18%). Corrupted sources present in A (B): M11 31% (18%), M12 19% (17%), M13 9% (14%), M14 24% (25%), M15 45% (39%); M8 92% (83%).
+
+Hash cases (21): the eight kinds appear in the 13 cases with history (refuge and corrupted in 6); M12 and M13 in none. No 1024 world of seeds 0 to 199 holds all of M8, M11, M12, M13 and M15, so no twenty-second case was added (21); seed 68 at 1024 holds M8, M11, M12 and M13 (31).
 
 ## 20. Tests required
 
@@ -445,7 +481,9 @@ Adapter `worldgen/tests/derive/p6_05_api.hpp` (with `_impl.hpp`), checks `p6_05_
 4. **"Land mark extent."** Overview R6 as built: a radius from the cause's strength by an integer square-root rule with tuning in `derive.marks`, or a whole region for ravage and the deep.
 5. **"Crowded derived sites by zoom (Paul, 2026-12-14)."** Grouped with one glyph and a count when zoomed out, individual when zoomed in; the CLI draws the grouped form.
 
-## 26. Questions for Paul
+## 26. Questions for Paul (decided)
+
+**Decided 2026-12-14: Paul answered Q-P6-05-1 to 4 all as recommended; the build stands as below.**
 
 Each with a recommendation the build follows meanwhile. The lead adds rows Q-P6-05-1 to 4 to `docs/questions-for-paul.md`.
 
@@ -465,6 +503,49 @@ Each with a recommendation the build follows meanwhile. The lead adds rows Q-P6-
 4. If P6-04a is merged first, re-base the identity golden and the version numbers (22).
 5. Paul's ruling 1 is written as decided (15.1), not as a question.
 
+# Part 7. As built (r2)
+
+Sections 29 to 31; 28 is not used.
+
+## 29. Rulings (lead, 2026-12-14)
+
+- **L-K1** There are 32 `marks.*` meta keys, one per field of 8; 9.3's "29" was a slip.
+- **L-K2** Untinted water is `region` layer 0; lakes inside a region are tinted and count as land for `covered_land_permille` (13, 14.1).
+- **L-K3** E is the history's end year from meta (6000 by default) (2).
+- **L-K4** Fatal: a blight strength outside 1 to 3, a ruin with no ruin event, a kind-7 site with no god, a battle with no battlefield (4.2).
+- **L-K5** `SiteIndex::settlement_cell` is public API (15.3).
+- **L-K6** Audit advisory A5 (P6-04) needs no test (15.3).
+- **L-K7** Target LM8 stays "reported": a group needs 7 sites within 6 cells of one seed, so a 13 by 13 box not centred on a site can hold up to 10 single glyphs. Accepted as built (19.1).
+
+## 30. As built
+
+- Code as 3; generator 0.47.0, schema 24, world report v6, history report v23, 164 streams, 148 event kinds. No implementation defect was found in integration.
+- The `land_mark` DDL is as 9.1. **`docs/specs/schema.md` still lacks it** (its DDL section is at version 23; `p3_report_reference.py` takes the DDL from this spec when stamping 0.47.0): open (31).
+- Headstone clearance `BURIAL_CLEAR` = 10 cells (15.2).
+- `SiteIndex::from_rows` requires rows in id order (15.3).
+- Intents are sorted with `std::stable_sort` on (event, kind, key); a duplicate key is fatal.
+- `LandMarkIndex::load` runs the reader checks L0 to L5 and returns the first error; every consumer loads through it.
+- The viewer as 16.1, P6-05a included.
+- Goldens: `p6-05-marks.txt` (from `p6_05_land_marks_reference.py`, `check-world` 0 differences on 200 worlds at 1024 and 20 at 2048), the identity golden `p6-05-identity.txt` (208 lines, recorded from 0.46.0, checked by hand: no C++ reader), and the older goldens re-recorded by L-M1 (integration notes).
+
+## 31. Open after this stage
+
+1. Audit A1: E has two sources (stage `history_params().span`, reader `meta.history_end_year`); safe by the P3-04 meta check; give `StageContext` one accessor (closes P6-04's A1 too).
+2. Audit A2: L5 identifies a stored row of kind 5, 7 or 8 by its cell; two intents of one event and kind on one cell would be rejected. Cannot arise with today's catalogue; fix if it changes.
+3. Audit A3: the battlefield is found by `origin_event` in the stage and by `battlefield_of` in the reader; one helper would do.
+4. Audit A4: `run_marks` does not check that `history`, `routes` and `sites` ran in the same run, as its header says; check or correct the comment.
+5. Cost (audit): `LandMarkIndex::load` runs `derive_marks` twice, and the report path builds a third `MarksInput` (as P6-01's A2).
+6. No hash case holds M12 or M13; seed 68 at 1024 holds both (and M8, M11, not M15).
+7. `LandMarkIndex::load` time (LM7's 50 ms) not measured; LM2 at 2048 ran on seed 0 only.
+8. No sampled world has a deep horror's region mark (`mark_region_deep`); no check world has one.
+9. Rivers and borders as lines in the viewer need a library function (composites without them, plus their geometry, or a render flag); a request to the lead.
+10. Trail dots are faint at high zoom on brown ground; thicker dots would make the cross-over jump. The hover is not refreshed when a zoom crosses `VECTOR_ZOOM` with the pointer still.
+11. 2048 (validation Part B, input to Paul's world-size question): artifacts (cap 40) and orders (cap 12) reach their caps in most worlds; figures median 376, above 320 in 13 of 20 worlds; dungeons with content 22.2% against 33.5% at 1024 (bound 25%); guild events up to 499 (bound 400); cults do not grow with area; refuge marks in 45% of worlds; summary median 1,148.5 lines; 4.2 times the processor time, 3.6 times the memory, 3.9 times the file.
+12. For the 3D track: its preview should switch its fixed blight radius to `land_mark` (18).
+13. `SITE_GROUP_ZOOM` stays 6 until Paul's review (24 item 5).
+
 ## Revision notes
+
+- r2 (2026-12-14): as built. Rulings L-K1 to L-K7 (29) written where they apply; as-built facts (30) from the integration, impl and viewer notes; measured targets (19.1) from the validation review; viewer as built with P6-05a (16.1); Paul's answers to Q-P6-05-1 to 4 (26); open items (31). No rule changed.
 
 - r1 (2026-12-14): first text, from design 7 and 12, P6-00 r1, P6-04 r4, P6-03 r2, FA-01 9.1 and 9.2, `schema.md` at version 23, V3D-09 7.2, the P6-04 audit and critic, the lead's brief and Paul's three rulings of 2026-12-14 (grouping by zoom, P6-04a, 2048 as a likely default).
