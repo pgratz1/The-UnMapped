@@ -56,6 +56,7 @@ What exists today:
 
 - **Geography.** Elevation, rivers, climate, biomes, resources and regions, on a 512, 1024 or 2048 cell map.
 - **History.** Six races awaken in turn and found civilizations that grow, split, claim land and fight wars. Monsters, alliances and trade, named rulers, generals, heroes and casters, fifteen gods with cults, named artifacts, and the roads, harbours and sea routes that peoples build are all part of the record. A default world has about 1,000 events.
+- **Places derived from history.** Roads traced over the ground; battlefields, barrows, tombs and burial grounds where the record puts them; and dungeon records (a fallen fortress, a lair, a deep mine, a tomb with something inside) with the inhabitant and the prize history left there.
 - **A history report** (`worldgen-cli report --history`) that reads the history as text.
 - **A 2D viewer** in Godot: layers, territory by year, markers, a browser of civilizations and events, and a history movie.
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
