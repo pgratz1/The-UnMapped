@@ -228,6 +228,7 @@ struct AtmosphereStatus {
     bool light_v3d06 = false;  // key L at V3D-06's light: time does not move the sun
     bool fog_on = true;
     double fog_end_m = 16000.0;
+    std::string moods;  // part 2: moods.hpp's mood_status_text, before the fog (empty: none)
 };
 // "atmosphere: time 13:32 (afternoon, sun 210/39); fog depth to 16000 m",
 // "atmosphere: V3D-13 (--look-v3d13 all)", and with --look-v3d13 time

@@ -326,30 +326,51 @@ float atm_star_field(vec3 d) {
 
 // r5: static clouds on a plane CLOUD_HEIGHT above the eye, seen by the view
 // direction only (at infinity: no parallax between the eyes, no swimming
-// with the head). Three octaves of value noise; the finest fades out toward
-// the horizon, where the plane's cells shrink, so nothing shimmers. Cover is
-// the share of the sky with n > atm_cloud_threshold. Lit from the light's
-// side: a second sample toward the light finds the cloud thinning there.
-float atm_cloud_noise(vec2 p, float detail) {
-	return 0.50 * atm_value_noise(p) + 0.30 * atm_value_noise(p * 2.13 + vec2(13.1, 7.7))
-		+ 0.20 * mix(0.5, atm_value_noise(p * 4.71 + vec2(3.9, 21.4)), detail);
+// with the head). Cover is the share of the sky with n > atm_cloud_threshold.
+// r6: five octaves, so the edges break up into wisps; an octave fades to its
+// mean where its cells would be finer than about a third of a pixel (by the
+// elevation alone, so the pattern stays fixed to the direction and nothing
+// shimmers), which also thins the cover toward the horizon. Lit from the
+// light's side: a second sample (the three coarse octaves) toward the light
+// finds the cloud thinning there; thin edges on the light's side get a rim,
+// thick cores a darker base.
+float atm_octave_fade(float per_pixel, float freq) {
+	return 1.0 - smoothstep(0.12, 0.30, per_pixel * freq);
+}
+
+float atm_cloud_noise(vec2 p, float per_pixel) {
+	float n = 0.42 * atm_value_noise(p) + 0.25 * atm_value_noise(p * 2.13 + vec2(13.1, 7.7));
+	// the finer octaves stretched along one direction: wisps rather than crumbs
+	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, (p.y * 0.8 - p.x * 0.6) * 2.2);
+	n += 0.17 * mix(0.5, atm_value_noise(q * 4.71 + vec2(3.9, 21.4)), atm_octave_fade(per_pixel, 4.71 * 2.2));
+	n += 0.10 * mix(0.5, atm_value_noise(q * 9.83 + vec2(27.3, 5.2)), atm_octave_fade(per_pixel, 9.83 * 2.2));
+	n += 0.06 * mix(0.5, atm_value_noise(q * 20.3 + vec2(8.6, 31.9)), atm_octave_fade(per_pixel, 20.3 * 2.2));
+	return n;
+}
+
+float atm_cloud_coarse(vec2 p) {
+	return 0.42 * atm_value_noise(p) + 0.25 * atm_value_noise(p * 2.13 + vec2(13.1, 7.7));
 }
 
 vec4 atm_clouds(vec3 d) {
 	vec2 p = d.xz / d.y * 2.0;  // cells of 1,000 m on a plane 2,000 m up
-	float detail = smoothstep(0.087, 0.30, d.y);
-	float n = atm_cloud_noise(p, detail);
+	float per_pixel = 0.0024 / (d.y * d.y);  // plane units per pixel of about 0.07 degrees
+	float n = atm_cloud_noise(p, per_pixel);
 	float t = atm_cloud_threshold;
-	float a = smoothstep(t - 0.02, t + 0.06, n) * smoothstep(0.087, 0.17, d.y);
+	float horizon = smoothstep(0.087, 0.17, d.y);
+	float a = smoothstep(t - 0.04, t + 0.08, n);
+	a *= a * (0.55 + 0.45 * smoothstep(0.10, 0.40, d.y)) * horizon;  // wisps at the edges; thinner toward the horizon
 	if (a <= 0.0) {
 		return vec4(0.0);
 	}
-	float n2 = atm_cloud_noise(p + atm_cloud_light * 0.10, detail);
-	float lit = clamp(0.6 + (n - n2) * 5.0, 0.0, 1.0);
-	float thick = smoothstep(t, t + 0.22, n);
+	float c0 = atm_cloud_coarse(p);
+	float c1 = atm_cloud_coarse(p + atm_cloud_light * 0.12);
+	float lit = clamp(0.55 + (c0 - c1) * 7.0, 0.0, 1.0);
+	float thick = smoothstep(t + 0.03, t + 0.20, n);
 	float side = 0.5 + 0.5 * dot(normalize(d.xz), atm_cloud_light);
-	float shade = clamp(0.5 * thick + 0.4 * (1.0 - lit) + 0.4 * (1.0 - side), 0.0, 1.0);
-	vec3 c = mix(atm_cloud_lit, atm_cloud_shade, shade);
+	float rim = (1.0 - smoothstep(t, t + 0.10, n)) * side * side * lit;
+	float shade = clamp(0.80 * thick + 0.35 * (1.0 - lit) + 0.25 * (1.0 - side) - 0.6 * rim, 0.0, 1.0);
+	vec3 c = mix(atm_cloud_lit * (1.0 + 0.35 * rim), atm_cloud_shade * 0.9, shade);
 	// near the horizon the clouds sink into the haze
 	c = mix(atm_cloud_haze, c, 0.35 + 0.65 * smoothstep(0.087, 0.45, d.y));
 	return vec4(c, a);
@@ -517,19 +538,22 @@ SkyUniforms sky_uniforms(const SkyState& s, bool stars_on, bool clouds_on) {
 }
 
 double cloud_threshold(double cover) noexcept {
-    // (cover, threshold) measured on the shader's noise (r5).
-    static constexpr std::array<std::array<double, 2>, 13> T = {{{0.0, 1.0},
-                                                                {0.014, 0.78},
-                                                                {0.033, 0.74},
-                                                                {0.067, 0.70},
-                                                                {0.119, 0.66},
-                                                                {0.191, 0.62},
-                                                                {0.282, 0.58},
-                                                                {0.386, 0.54},
-                                                                {0.498, 0.50},
-                                                                {0.610, 0.46},
-                                                                {0.715, 0.42},
-                                                                {0.763, 0.40},
+    // (cover, threshold) measured on the shader's noise at full detail (r6:
+    // five octaves; p2/scripts/cover2.py, 2.6 million samples).
+    static constexpr std::array<std::array<double, 2>, 15> T = {{{0.0, 1.0},
+                                                                {0.014, 0.7407},
+                                                                {0.033, 0.7066},
+                                                                {0.067, 0.6719},
+                                                                {0.119, 0.6375},
+                                                                {0.191, 0.6031},
+                                                                {0.282, 0.5685},
+                                                                {0.386, 0.5344},
+                                                                {0.498, 0.5000},
+                                                                {0.610, 0.4659},
+                                                                {0.715, 0.4316},
+                                                                {0.763, 0.4144},
+                                                                {0.850, 0.3779},
+                                                                {0.950, 0.3127},
                                                                 {1.0, 0.0}}};
     if (cover <= 0.0) {
         return 1.0;
@@ -634,6 +658,9 @@ std::string atmosphere_status_line(const AtmosphereStatus& s) {
     }
     if (s.look.sky) {
         out += "; sky as V3D-13";
+    }
+    if (!s.moods.empty()) {
+        out += "; " + s.moods;
     }
     if (s.fog_on) {
         out += "; fog depth to " + std::to_string(std::lround(s.fog_end_m)) + " m";

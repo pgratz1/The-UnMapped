@@ -1,6 +1,8 @@
 // V3D-14 12.1, part 1: U305 (sun), U306 (time), U307 (light table), U317
 // (the left X, as part 1 builds it) and U318 (options and status, part 1's
-// items). U308 to U316 belong to parts 2 to 4.
+// items); part 2: U308 (indicators), U309 (kernel and weight), U310 (fairy
+// stand-in), U311 (combination) and U318's mood options and status. U312 to
+// U316 belong to parts 3 and 4.
 
 #include <doctest/doctest.h>
 
@@ -10,6 +12,8 @@
 
 #include "terrain/atmosphere.hpp"
 #include "terrain/look.hpp"
+#include "terrain/corruption.hpp"
+#include "terrain/moods.hpp"
 #include "terrain/perf.hpp"
 #include "terrain/rock_relief.hpp"
 #include "terrain/vr_move.hpp"
@@ -276,8 +280,8 @@ TEST_CASE("V3D-14 r5: clouds and the shadow filter") {
     CHECK(off.cloud_cover == 0.0);
     CHECK(off.cloud_threshold == 1.0);
     CHECK(cloud_threshold(0.0) == 1.0);
-    CHECK(cloud_threshold(0.282) == doctest::Approx(0.58));
-    CHECK(cloud_threshold(0.498) == doctest::Approx(0.50));
+    CHECK(cloud_threshold(0.282) == doctest::Approx(0.5685));
+    CHECK(cloud_threshold(0.498) == doctest::Approx(0.5000));
     CHECK(cloud_threshold(1.0) == doctest::Approx(0.0));
     double last = 2.0;
     for (int c = 0; c <= 100; ++c) {
@@ -313,4 +317,363 @@ TEST_CASE("V3D-14 r5: clouds and the shadow filter") {
     CHECK_FALSE(shadow_filter_hard(ShadowFilter::automatic, false).has_value());
     CHECK(shadow_filter_hard(ShadowFilter::soft, true) == std::optional<bool>(false));
     CHECK(shadow_filter_hard(ShadowFilter::hard, false) == std::optional<bool>(true));
+}
+
+// --- V3D-14 part 2 ----------------------------------------------------------------------------
+
+namespace {
+
+// A hand field: n x n cells, biome ids 1..12 as table `biome`'s keys.
+struct HandField {
+    std::vector<std::uint8_t> biome;
+    std::vector<std::uint16_t> corruption;
+    std::vector<std::uint16_t> region;
+    MoodField f;
+    explicit HandField(int n) : biome(static_cast<std::size_t>(n * n), 4), corruption(static_cast<std::size_t>(n * n), 0),
+                                region(static_cast<std::size_t>(n * n), 1) {
+        static const char* keys[] = {"", "ocean", "lake", "temperate_forest", "grassland", "marsh", "highland_moor",
+                                     "alpine", "blighted_waste", "heath", "steppe", "wet_woodland", "fen"};
+        f.n = n;
+        for (int id = 1; id <= 12; ++id) {
+            f.set_biome_key(id, keys[id]);
+        }
+        bind();
+    }
+    void bind() {
+        f.biome = biome;
+        f.corruption = corruption;
+        f.region = region;
+    }
+    void set(int x, int y, std::uint8_t b) { biome[static_cast<std::size_t>(y * f.n + x)] = b; }
+};
+
+// 6.2 by brute force over the whole map (cells outside the radius skipped by d).
+MoodValues brute_kernel(const MoodField& f, int x, int y, int r) {
+    std::array<std::int64_t, MOOD_COUNT> sum{};
+    std::int64_t ws = 0;
+    for (int qy = 0; qy < f.n; ++qy) {
+        for (int qx = 0; qx < f.n; ++qx) {
+            const std::int64_t dx = 16 * (qx - x);
+            const std::int64_t dy = 16 * (qy - y);
+            std::int64_t d = static_cast<std::int64_t>(std::sqrt(static_cast<double>(dx * dx + dy * dy)));
+            while (d * d > dx * dx + dy * dy) {
+                --d;
+            }
+            while ((d + 1) * (d + 1) <= dx * dx + dy * dy) {
+                ++d;
+            }
+            if (d >= r) {
+                continue;
+            }
+            const MoodValues i = mood_indicators(f, qx, qy);
+            for (std::size_t m = 0; m < MOOD_COUNT; ++m) {
+                sum[m] += (r - d) * i[m];
+            }
+            ws += r - d;
+        }
+    }
+    MoodValues k{};
+    for (std::size_t m = 0; m < MOOD_COUNT; ++m) {
+        k[m] = static_cast<int>(sum[m] / ws);
+    }
+    return k;
+}
+
+std::int64_t centre_mm(int i, int n) { return 16000 * static_cast<std::int64_t>(i) - 8000 * static_cast<std::int64_t>(n); }
+
+}  // namespace
+
+TEST_CASE("V3D-14 U308: mood indicators") {
+    HandField h(8);
+    h.set(0, 0, 8);   // blighted_waste
+    h.set(1, 0, 5);   // marsh
+    h.set(2, 0, 12);  // fen
+    h.set(3, 0, 11);  // wet_woodland
+    h.set(4, 0, 6);   // highland_moor
+    h.set(5, 0, 10);  // steppe
+    h.set(6, 0, 3);   // temperate_forest
+    h.set(7, 0, 7);   // alpine
+    h.corruption[static_cast<std::size_t>(8 + 0)] = 450;  // (0, 1): grassland, corruption 450
+    h.corruption[0] = 300;                                // blighted_waste and c 300: max is 600
+    h.corruption[static_cast<std::size_t>(8 + 1)] = 900;
+    h.bind();
+    const auto I = [&h](int x, int y, Mood m) { return mood_indicators(h.f, x, y)[mi(m)]; };
+    CHECK(I(0, 0, Mood::corrupt) == 600);
+    CHECK(I(0, 1, Mood::corrupt) == 450);
+    CHECK(I(1, 1, Mood::corrupt) == 900);
+    CHECK(I(1, 0, Mood::mist) == 1000);
+    CHECK(I(2, 0, Mood::mist) == 1000);
+    CHECK(I(3, 0, Mood::mist) == 700);
+    CHECK(I(3, 0, Mood::canopy) == 1000);
+    CHECK(I(4, 0, Mood::moor) == 1000);
+    CHECK(I(5, 0, Mood::steppe) == 1000);
+    CHECK(I(6, 0, Mood::canopy) == 1000);
+    CHECK(I(6, 0, Mood::mist) == 0);
+    CHECK(I(7, 0, Mood::high) == 1000);
+    CHECK(mood_indicators(h.f, 2, 2) == MoodValues{});  // grassland, no corruption
+    CHECK(mood_indicators(h.f, -1, 0) == MoodValues{});
+    CHECK(mood_indicators(h.f, 8, 0) == MoodValues{});
+    // Key X off (no grid): only blighted_waste's 600 is left.
+    h.f.corruption = {};
+    CHECK(I(0, 0, Mood::corrupt) == 600);
+    CHECK(I(0, 1, Mood::corrupt) == 0);
+    CHECK(I(1, 1, Mood::corrupt) == 0);
+    CHECK(biome_mood_indicators("heath") == MoodValues{});
+    CHECK(biome_mood_indicators("") == MoodValues{});
+}
+
+TEST_CASE("V3D-14 U309: kernel, bilinear weight and altitude") {
+    HandField h(24);
+    for (int y = 0; y < 24; ++y) {
+        for (int x = 0; x < 24; ++x) {
+            h.set(x, y, x < 11 ? 12 : (y < 9 ? 3 : 6));  // fen west; forest and moor east
+        }
+    }
+    h.corruption[static_cast<std::size_t>(5 * 24 + 17)] = 1000;
+    h.bind();
+    for (const int r : {64, 100, 160}) {
+        for (const auto& c : {std::array<int, 2>{0, 0}, {11, 11}, {23, 5}, {10, 9}, {17, 5}}) {
+            CHECK(mood_kernel(h.f, c[0], c[1], r) == brute_kernel(h.f, c[0], c[1], r));
+        }
+    }
+    // The cell rule: centres at 16000 (x - N/2) mm; clamped to [0, N - 2].
+    const int n = 24;
+    MoodCell c = mood_cell(centre_mm(5, n), centre_mm(7, n), n);
+    CHECK(c.i0 == 5);
+    CHECK(c.j0 == 7);
+    CHECK(c.fx == 0);
+    CHECK(c.fz == 0);
+    c = mood_cell(centre_mm(5, n) - 1, centre_mm(7, n) + 15999, n);
+    CHECK(c.i0 == 4);
+    CHECK(c.fx == 15999);
+    CHECK(c.j0 == 7);
+    CHECK(c.fz == 15999);
+    c = mood_cell(centre_mm(23, n) + 5000, centre_mm(0, n) - 5000, n);
+    CHECK(c.i0 == 22);
+    CHECK(c.fx == 16000);
+    CHECK(c.j0 == 0);
+    CHECK(c.fz == 0);
+    // W exact at cell centres; continuous across cell edges (at most the
+    // kernel step of 1000 x 16 / R per 16 m, and 1 per mille of rounding per mm).
+    MoodKernelCache cache;
+    for (int y = 0; y < n - 1; ++y) {
+        for (int x = 0; x < n - 1; ++x) {
+            CHECK(mood_weights(h.f, cache, centre_mm(x, n), centre_mm(y, n), 0, 160) ==
+                  mood_altitude(mood_kernel(h.f, x, y, 160), 0));
+        }
+    }
+    CHECK(cache.computed() > 0);
+    int worst = 0;
+    MoodValues last = mood_weights(h.f, cache, centre_mm(2, n), centre_mm(9, n) + 333, 1700, 160);
+    for (std::int64_t X = centre_mm(2, n) + 250; X <= centre_mm(21, n); X += 250) {
+        const MoodValues w = mood_weights(h.f, cache, X, centre_mm(9, n) + 333, 1700, 160);
+        for (std::size_t m = 0; m < MOOD_COUNT; ++m) {
+            worst = std::max(worst, std::abs(w[m] - last[m]));
+        }
+        last = w;
+    }
+    MESSAGE("U309 largest change of a weight per 0.25 m across a fen/moor edge at R 160: ", worst, " per mille");
+    CHECK(worst <= 1000 * 16 / 160 / 64 + 2);  // 100 per 16 m, so at most 2 per 0.25 m (rounding: +1)
+    // Altitude factors.
+    CHECK(mood_ground_factor(0) == 1000);
+    CHECK(mood_ground_factor(40000) == 1000);
+    CHECK(mood_ground_factor(170000) == 500);
+    CHECK(mood_ground_factor(300000) == 0);
+    CHECK(mood_ground_factor(299999) == 0);  // 1000 / 260000 truncates
+    CHECK(mood_canopy_factor(12000) == 1000);
+    CHECK(mood_canopy_factor(23500) == 500);
+    CHECK(mood_canopy_factor(35000) == 0);
+    MoodValues all{};
+    all.fill(800);
+    const MoodValues a170 = mood_altitude(all, 170000);
+    CHECK(a170[mi(Mood::corrupt)] == 400);
+    CHECK(a170[mi(Mood::mist)] == 400);
+    CHECK(a170[mi(Mood::fairy_standin)] == 400);
+    CHECK(a170[mi(Mood::canopy)] == 0);
+    CHECK(a170[mi(Mood::high)] == 800);
+    CHECK(mood_altitude(MoodValues{}, 170000)[mi(Mood::high)] == 500);  // flying high is clear
+    CHECK(mood_altitude(MoodValues{}, 400000)[mi(Mood::high)] == 1000);
+    CHECK(mood_altitude(all, 23500)[mi(Mood::canopy)] == 400);
+    // Off bits.
+    const MoodValues off = mood_weights(h.f, cache, centre_mm(3, n), centre_mm(3, n), 0, 160, 1u << mi(Mood::mist));
+    CHECK(off[mi(Mood::mist)] == 0);
+    CHECK(mood_weights(h.f, cache, centre_mm(1, n), centre_mm(3, n), 0, 160)[mi(Mood::mist)] == 1000);
+    CHECK(mood_weights(h.f, cache, centre_mm(3, n), centre_mm(3, n), 0, 160, MOODS_ALL) == MoodValues{});
+}
+
+TEST_CASE("V3D-14 U310: fairy stand-in") {
+    HandField h(80);
+    for (int y = 0; y < 80; ++y) {
+        for (int x = 40; x < 80; ++x) {
+            h.region[static_cast<std::size_t>(y * 80 + x)] = 7;  // the east is region 7
+        }
+    }
+    h.bind();
+    FairyFacts none;
+    h.f.set_fairy(none);
+    CHECK_FALSE(h.f.faeries);
+    CHECK(mood_indicators(h.f, 60, 10)[mi(Mood::fairy_standin)] == 0);
+    FairyFacts f;
+    f.faeries = true;
+    f.regions = {7};
+    f.settlements = {FairyFacts::Place{10, 40, 3}};
+    h.f.set_fairy(f);
+    CHECK(h.f.faeries);
+    CHECK(mood_indicators(h.f, 60, 10)[mi(Mood::fairy_standin)] == FAIRY_REGION_INDICATOR);
+    CHECK(mood_indicators(h.f, 10, 40)[mi(Mood::fairy_standin)] == 1000);
+    // The fall of 150 to 700 m: full to 150 m, 0 from 700 m.
+    CHECK(mood_indicators(h.f, 10 + 9, 40)[mi(Mood::fairy_standin)] == 1000);  // 144 m
+    const int mid = mood_indicators(h.f, 10 + 27, 40)[mi(Mood::fairy_standin)];  // 432 m
+    CHECK(mid == corruption_fall(432, 150, 700));
+    CHECK(mid > 0);
+    CHECK(mid < 1000);
+    CHECK(mood_indicators(h.f, 10 + 44, 40 + 30)[mi(Mood::fairy_standin)] == 350);  // in region 7, far from the settlement
+    CHECK(mood_indicators(h.f, 10, 40 + 44)[mi(Mood::fairy_standin)] == 0);         // 704 m, region 1
+    // Status text with and without faerie land.
+    MoodStatus st;
+    st.faeries = false;
+    CHECK(mood_status_text(st) == "moods corrupt 0.00, mist 0.00, moor 0.00, steppe 0.00, canopy 0.00, high 0.00, fairy (stand-in) none");
+    st.faeries = true;
+    st.w[mi(Mood::fairy_standin)] = 351;
+    CHECK(mood_status_text(st).find("fairy (stand-in) 0.35") != std::string::npos);
+}
+
+TEST_CASE("V3D-14 U311: combination") {
+    MoodBase b;
+    b.fog = {0.6463, 0.6558, 0.6708};
+    b.zenith = PROCEDURAL_SKY_TOP;
+    b.sun_energy = 0.83;
+    b.ambient_energy = 0.8;
+    b.ambient_colour = {0.70, 0.74, 0.82};
+    b.saturation = static_cast<double>(GRADE_SATURATION);
+    b.cloud_cover = CLOUD_COVER_FAIR;
+    // Every weight 0: the base exactly.
+    const MoodLook zero = mood_combine(b, MoodValues{});
+    CHECK(zero.fog_end == b.fog_end);
+    CHECK(zero.fog_begin == b.fog_begin);
+    CHECK(zero.fog == b.fog);
+    CHECK(zero.sun_energy == b.sun_energy);
+    CHECK(zero.ambient_energy == b.ambient_energy);
+    CHECK(zero.ambient_colour == b.ambient_colour);
+    CHECK(static_cast<float>(zero.saturation) == GRADE_SATURATION);
+    CHECK(zero.height_fog_density == 0.0);
+    CHECK(zero.sun_scatter == 0.0);
+    CHECK(zero.cloud_cover == CLOUD_COVER_FAIR);
+    // The min rule is order-independent: the result depends on the weights only.
+    MoodValues w{};
+    w[mi(Mood::corrupt)] = 300;
+    w[mi(Mood::mist)] = 700;
+    w[mi(Mood::moor)] = 500;
+    w[mi(Mood::canopy)] = 900;
+    w[mi(Mood::fairy_standin)] = 200;
+    const MoodLook r = mood_combine(b, w);
+    double want_end = b.fog_end;
+    double want_begin = b.fog_begin;
+    for (const Mood m : {Mood::fairy_standin, Mood::canopy, Mood::moor, Mood::mist, Mood::corrupt}) {
+        const double k = w[mi(m)] / 1000.0;
+        want_end = std::min(want_end, b.fog_end + (MOOD_TARGETS[mi(m)].fog_end - b.fog_end) * k);
+        want_begin = std::min(want_begin, b.fog_begin + (MOOD_TARGETS[mi(m)].fog_begin - b.fog_begin) * k);
+    }
+    CHECK(r.fog_end == doctest::Approx(want_end));
+    CHECK(r.fog_begin == doctest::Approx(want_begin));
+    // Extension: the largest of steppe and high.
+    MoodValues e{};
+    e[mi(Mood::steppe)] = 500;
+    e[mi(Mood::high)] = 1000;
+    CHECK(mood_combine(b, e).fog_end == doctest::Approx(b.fog_end * 1.5));
+    e[mi(Mood::high)] = 0;
+    CHECK(mood_combine(b, e).fog_end == doctest::Approx(b.fog_end * 1.3));
+    e[mi(Mood::mist)] = 1000;
+    CHECK(mood_combine(b, e).fog_end == doctest::Approx(MOOD_TARGETS[mi(Mood::mist)].fog_end * 1.3));
+    // Factor products.
+    double sun = 1.0;
+    double amb = 1.0;
+    for (std::size_t m = 0; m < MOOD_COUNT; ++m) {
+        sun *= 1.0 + (MOOD_TARGETS[m].sun - 1.0) * w[m] / 1000.0;
+        amb *= 1.0 + (MOOD_TARGETS[m].ambient - 1.0) * w[m] / 1000.0;
+    }
+    CHECK(r.sun_energy == doctest::Approx(b.sun_energy * sun));
+    CHECK(r.ambient_energy == doctest::Approx(b.ambient_energy * amb));
+    // Colour order fixed: corrupt at 1 then canopy at 1 is canopy's colour.
+    MoodValues c{};
+    c[mi(Mood::corrupt)] = 1000;
+    c[mi(Mood::canopy)] = 1000;
+    CHECK(mood_combine(b, c).fog[0] == doctest::Approx(MOOD_CANOPY_FOG[0]));
+    c[mi(Mood::high)] = 1000;
+    CHECK(mood_combine(b, c).fog[0] == doctest::Approx(MOOD_CANOPY_FOG[0] + (b.zenith[0] - MOOD_CANOPY_FOG[0]) * MOOD_HIGH_ZENITH));
+    // Mist lightens the horizon; the night scales the day colours.
+    MoodValues m1{};
+    m1[mi(Mood::mist)] = 1000;
+    CHECK(mood_combine(b, m1).fog[1] == doctest::Approx(b.fog[1] * MOOD_MIST_LIGHTER));
+    CHECK(mood_combine(b, m1).height_fog_density == doctest::Approx(MOOD_MIST_HEIGHT_DENSITY));
+    MoodBase night = b;
+    night.light = 0.25;
+    MoodValues k1{};
+    k1[mi(Mood::corrupt)] = 1000;
+    CHECK(mood_combine(night, k1).fog[0] == doctest::Approx(MOOD_CORRUPT_FOG[0] * 0.25));
+    CHECK(mood_light_level(light_at(39.0)) == 1.0);
+    CHECK(mood_light_level(light_at(-18.0)) < 0.3);
+    // Saturation clamp and the ambient floor.
+    MoodValues s{};
+    s[mi(Mood::corrupt)] = 1000;
+    s[mi(Mood::moor)] = 1000;
+    s[mi(Mood::mist)] = 1000;
+    s[mi(Mood::canopy)] = 1000;
+    MoodBase grey = b;
+    grey.saturation = 0.40;
+    CHECK(mood_combine(grey, s).saturation == SATURATION_MIN);
+    MoodValues f{};
+    f[mi(Mood::fairy_standin)] = 1000;
+    f[mi(Mood::high)] = 1000;
+    MoodBase vivid = b;
+    vivid.saturation = 0.80;
+    CHECK(mood_combine(vivid, f).saturation == SATURATION_MAX);
+    MoodBase dim = b;
+    dim.ambient_energy = 0.3;
+    CHECK(mood_combine(dim, s).ambient_energy == AMBIENT_FLOOR);
+    // The moor's cloud cover; none with --clouds off.
+    MoodValues mo{};
+    mo[mi(Mood::moor)] = 1000;
+    CHECK(mood_combine(b, mo).cloud_cover == doctest::Approx(CLOUD_COVER_FAIR + MOOD_MOOR_CLOUD));
+    MoodBase clear = b;
+    clear.cloud_cover = 0.0;
+    CHECK(mood_combine(clear, mo).cloud_cover == 0.0);
+    CHECK(mood_combine(b, f).sun_scatter == doctest::Approx(MOOD_FAIRY_SCATTER));
+}
+
+TEST_CASE("V3D-14 U318: mood options and status") {
+    CHECK(parse_moods("on") == std::optional<unsigned>(0u));
+    CHECK(parse_moods("off") == std::optional<unsigned>(MOODS_ALL));
+    CHECK(parse_moods("mist") == std::optional<unsigned>(1u << mi(Mood::mist)));
+    CHECK(parse_moods("corrupt,fairy_standin") == std::optional<unsigned>((1u << mi(Mood::corrupt)) | (1u << mi(Mood::fairy_standin))));
+    CHECK_FALSE(parse_moods("").has_value());
+    CHECK_FALSE(parse_moods("mist,").has_value());
+    CHECK_FALSE(parse_moods("fairy").has_value());
+    CHECK(std::string("--moods fog") + MOODS_REFUSAL == "--moods fog: on, off, or a comma list of corrupt, mist, moor, steppe, canopy, high, fairy_standin");
+    CHECK(parse_mood_radius("64") == std::optional<int>(64));
+    CHECK(parse_mood_radius("512") == std::optional<int>(512));
+    CHECK_FALSE(parse_mood_radius("63").has_value());
+    CHECK_FALSE(parse_mood_radius("513").has_value());
+    CHECK_FALSE(parse_mood_radius("1e2").has_value());
+    CHECK(std::string("--mood-radius 600") + MOOD_RADIUS_REFUSAL == "--mood-radius 600: 64 to 512");
+    CHECK(parse_fog_mode("depth") == FogMode::depth);
+    CHECK(parse_fog_mode("volumetric") == FogMode::volumetric);
+    CHECK_FALSE(parse_fog_mode("exp").has_value());
+    CHECK(std::string("--fog-mode exp") + FOG_MODE_REFUSAL == "--fog-mode exp: depth or volumetric");
+    MoodStatus s;
+    s.faeries = true;
+    s.w = {620, 0, 0, 0, 410, 0, 0};
+    CHECK(mood_status_text(s) == "moods corrupt 0.62, mist 0.00, moor 0.00, steppe 0.00, canopy 0.41, high 0.00, fairy (stand-in) 0.00");
+    s.off = true;
+    CHECK(mood_status_text(s) == "moods off");
+    s.as_v3d13 = true;
+    CHECK(mood_status_text(s) == "moods as V3D-13");
+    AtmosphereStatus a;
+    a.minutes = TIME_DEFAULT_MINUTES;
+    a.moods = "moods off";
+    a.fog_end_m = 1100.0;
+    CHECK(atmosphere_status_line(a) == "atmosphere: time 13:32 (afternoon, sun 210/39); moods off; fog depth to 1100 m");
+    CHECK(mood_quarter(249) == 0);
+    CHECK(mood_quarter(250) == 1);
+    CHECK(mood_quarter(1000) == 4);
 }

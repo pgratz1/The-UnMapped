@@ -155,6 +155,7 @@
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
+#include "terrain/moods.hpp"
 #include "terrain/near_cells.hpp"
 #include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
@@ -891,6 +892,32 @@ public:
     // The check's T180 to T182: set the time at once, as --time does.
     void set_time_minutes(int minutes);
     static constexpr const char* MOON_NODE = "Moon";
+    // V3D-14 part 2 (terrain_preview_atmosphere.cpp): place moods.
+    // The moods taken into account: none with --look-v3d13 moods, --moods
+    // off or key I off; else every mood not listed in --moods.
+    [[nodiscard]] unsigned moods_off_mask() const noexcept;
+    [[nodiscard]] bool moods_wanted() const noexcept;
+    [[nodiscard]] const terrain::MoodField& mood_field() const noexcept { return mood_field_; }
+    [[nodiscard]] int mood_radius() const noexcept { return mood_radius_; }
+    [[nodiscard]] terrain::FogMode fog_mode() const noexcept { return fog_mode_; }
+    // W' at the head as last computed, and the weights the environment shows
+    // (applied when any weight moved by MOOD_APPLY_STEP, or reached 0 or 1000).
+    [[nodiscard]] const terrain::MoodValues& mood_weights_head() const noexcept { return mood_w_; }
+    [[nodiscard]] const terrain::MoodValues& mood_weights_applied() const noexcept { return mood_applied_; }
+    [[nodiscard]] const terrain::FairyFacts& fairy_facts() const noexcept { return fairy_; }
+    // The base of 6.5 now (time, light and fog) and its combination with the applied weights.
+    [[nodiscard]] terrain::MoodBase mood_base_now() const;
+    [[nodiscard]] terrain::MoodLook mood_look_now() const;
+    // The head centre (R5) moved: W' there; force applies it at once. The
+    // check calls it with its own positions.
+    void mood_update(const godot::Vector3& head, bool force);
+    // The check's T186: the moods turned off as --moods does.
+    void set_moods_off(unsigned off);
+    // Key I.
+    void toggle_moods();
+    [[nodiscard]] float mood_fog_height() const noexcept { return mood_fog_height_; }
+    [[nodiscard]] std::size_t fog_volume_count() const noexcept { return fog_boxes_.size(); }
+    static constexpr int MOOD_APPLY_STEP = 4;  // per mille
     [[nodiscard]] bool option_given(const char* option) const {
         for (const std::string& o : given_options_) {
             if (o == option) {
@@ -1467,6 +1494,10 @@ private:
     godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)
     godot::Color sky_ground_;
     godot::Color far_sea_;  // V3D-14 r4: the sea as lit, for the sky shader's horizon
+    bool sky_ground_pushed_ = false;  // V3D-14 part 2: sky parameters set only on change
+    bool far_sea_pushed_ = false;
+    godot::Color far_sea_last_;
+    float far_blend_last_ = 0.0f;
     std::vector<std::uint64_t> atmo_means_;               // the bench's atmosphere line
     std::vector<std::uint64_t> atmo_maxes_;
     terrain::LookV3d13 atmo_bench_saved_;
@@ -1475,6 +1506,30 @@ private:
     void set_sky_ground(const godot::Color& c);
     void set_sky_far_sea(const godot::Color& sea);
     void print_atmosphere_status();
+    // V3D-14 part 2.
+    unsigned moods_off_opt_ = 0;  // --moods
+    bool moods_key_on_ = true;    // key I
+    int mood_radius_ = terrain::MOOD_RADIUS_DEFAULT;
+    terrain::FogMode fog_mode_ = terrain::FogMode::depth;
+    terrain::FairyFacts fairy_;
+    terrain::MoodField mood_field_;
+    terrain::MoodKernelCache mood_cache_;
+    terrain::MoodValues mood_w_{};
+    terrain::MoodValues mood_applied_{};
+    std::array<int, terrain::MOOD_COUNT> mood_quarters_{};
+    float mood_ground_ = 0.0f;      // the drawn ground under the head
+    float mood_fog_height_ = 0.0f;  // 6.6: fog_height as set
+    double sky_cloud_cover_ = -1.0; // the cover the sky material holds
+    std::vector<terrain::FogBox> fog_boxes_;
+    std::vector<godot::Node3D*> fog_volumes_;
+    int fog_cell_x_ = -1;
+    int fog_cell_y_ = -1;
+    void moods_open();
+    void mood_probe();
+    void mood_frame();
+    void apply_mood_light();
+    void place_fog_volumes(int cx, int cy);
+    [[nodiscard]] float sun_energy_base() const;
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap
     // by it, and each instance's shader picks its LOD (second tuning round).

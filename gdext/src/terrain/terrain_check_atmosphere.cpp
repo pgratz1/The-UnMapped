@@ -1,13 +1,19 @@
 // V3D-14 12.2, part 1: T179, T180, T181 and T195 of the terrain check (an
-// atmosphere run: --time or --look-v3d13 given). T182 and T183 measure
+// atmosphere run: --time, --look-v3d13 or --moods given); part 2: T184 to
+// T187 (T185's luma ratio is measured on pictures by the engineer). T182 and T183 measure
 // pictures and are the engineer's Xvfb runs (the check runs headless, with
 // no renderer); T193 and T194 are processes of their own in
 // gdext/cmake/terrain_check.cmake.
 
+#include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <string>
+#include <vector>
 
+#include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/directional_light3d.hpp>
+#include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/environment.hpp>
 #include <godot_cpp/classes/procedural_sky_material.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -20,6 +26,8 @@
 
 #include "terrain/atmosphere.hpp"
 #include "terrain/look.hpp"
+#include "terrain/moods.hpp"
+#include "terrain/terrain_data.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -109,9 +117,318 @@ void check_v3d13(TerrainPreview& preview, TerrainChecker& c) {
             "T179 status: " + godot::String::utf8(preview.atmosphere_status().c_str()));
 }
 
+
+// The check's own base of 6.5 for a sky state (5.3's row, V3D-08's fog).
+terrain::MoodBase own_base(const terrain::SkyState& st, bool clouds) {
+    terrain::MoodBase b;
+    b.fog_end = static_cast<double>(terrain::FOG8_END);
+    b.fog_begin = static_cast<double>(terrain::FOG8_BEGIN);
+    b.fog = st.light.horizon;
+    b.zenith = st.light.zenith;
+    b.light = terrain::mood_light_level(st.light);
+    b.sun_energy = st.light.sun_energy;
+    b.ambient_energy = st.light.ambient_energy;
+    b.ambient_colour = st.light.ambient_colour;
+    b.saturation = static_cast<double>(terrain::GRADE_SATURATION);
+    b.cloud_cover = clouds ? terrain::CLOUD_COVER_FAIR : 0.0;
+    return b;
+}
+
+// T184: the check's own 6.1, 6.2 and 6.3, written apart from moods.cpp.
+struct OwnMoods {
+    int n = 0;
+    std::vector<std::uint8_t> biome;
+    std::vector<std::uint16_t> corruption;
+    std::vector<std::uint16_t> region;
+    std::array<int, 256> kind{};  // 1 blighted, 2 marsh/fen, 3 wet woodland, 4 moor, 5 steppe, 6 forest, 7 alpine
+    std::vector<std::int64_t> fae_regions;
+    std::vector<std::array<int, 2>> fae_places;
+
+    std::array<std::int64_t, 7> indicator(int x, int y) const {
+        std::array<std::int64_t, 7> v{};
+        const std::size_t c = static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x);
+        const int k = c < biome.size() ? kind[biome[c]] : 0;
+        v[0] = k == 1 ? 600 : 0;
+        if (c < corruption.size()) {
+            v[0] = std::max<std::int64_t>(v[0], corruption[c]);
+        }
+        v[1] = k == 2 ? 1000 : k == 3 ? 700 : 0;
+        v[2] = k == 4 ? 1000 : 0;
+        v[3] = k == 5 ? 1000 : 0;
+        v[4] = k == 6 || k == 3 ? 1000 : 0;
+        v[5] = k == 7 ? 1000 : 0;
+        std::int64_t f = 0;
+        if (c < region.size() && std::find(fae_regions.begin(), fae_regions.end(), static_cast<std::int64_t>(region[c])) != fae_regions.end()) {
+            f = 350;
+        }
+        for (const auto& p : fae_places) {
+            const std::int64_t sq = 256LL * ((x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1]));
+            auto d = static_cast<std::int64_t>(std::sqrt(static_cast<double>(sq)));
+            while (d * d > sq) {
+                --d;
+            }
+            while ((d + 1) * (d + 1) <= sq) {
+                ++d;
+            }
+            f = std::max<std::int64_t>(f, d <= 150 ? 1000 : d >= 700 ? 0 : (700 - d) * 1000 / 550);
+        }
+        v[6] = f;
+        return v;
+    }
+    std::array<std::int64_t, 7> kernel(int x, int y, int r) const {
+        std::array<std::int64_t, 7> s{};
+        std::int64_t ws = 0;
+        for (int qy = std::max(0, y - 40); qy <= std::min(n - 1, y + 40); ++qy) {
+            for (int qx = std::max(0, x - 40); qx <= std::min(n - 1, x + 40); ++qx) {
+                const std::int64_t sq = 256LL * ((qx - x) * (qx - x) + (qy - y) * (qy - y));
+                auto d = static_cast<std::int64_t>(std::sqrt(static_cast<double>(sq)));
+                while (d * d > sq) {
+                    --d;
+                }
+                while ((d + 1) * (d + 1) <= sq) {
+                    ++d;
+                }
+                if (d >= r) {
+                    continue;
+                }
+                const auto i = indicator(qx, qy);
+                for (std::size_t m = 0; m < 7; ++m) {
+                    s[m] += (r - d) * i[m];
+                }
+                ws += r - d;
+            }
+        }
+        for (auto& v : s) {
+            v /= ws;
+        }
+        return s;
+    }
+    terrain::MoodValues weights(double X, double Z, double above, int r, unsigned off) const {
+        const auto xm = static_cast<std::int64_t>(std::llround(X * 1000.0));
+        const auto zm = static_cast<std::int64_t>(std::llround(Z * 1000.0));
+        const auto am = static_cast<std::int64_t>(std::llround(above * 1000.0));
+        const std::int64_t N = n;
+        const auto fl = [](std::int64_t a) { return a >= 0 ? a / 16000 : -((-a + 15999) / 16000); };
+        const std::int64_t i0 = std::clamp<std::int64_t>(fl(xm + 8000 * N), 0, N - 2);
+        const std::int64_t j0 = std::clamp<std::int64_t>(fl(zm + 8000 * N), 0, N - 2);
+        const std::int64_t fx = std::clamp<std::int64_t>(xm - (16000 * i0 - 8000 * N), 0, 16000);
+        const std::int64_t fz = std::clamp<std::int64_t>(zm - (16000 * j0 - 8000 * N), 0, 16000);
+        const auto a = kernel(static_cast<int>(i0), static_cast<int>(j0), r);
+        const auto b = kernel(static_cast<int>(i0 + 1), static_cast<int>(j0), r);
+        const auto c = kernel(static_cast<int>(i0), static_cast<int>(j0 + 1), r);
+        const auto d = kernel(static_cast<int>(i0 + 1), static_cast<int>(j0 + 1), r);
+        const std::int64_t g = am <= 40000 ? 1000 : am >= 300000 ? 0 : (300000 - am) * 1000 / 260000;
+        const std::int64_t h = am <= 12000 ? 1000 : am >= 35000 ? 0 : (35000 - am) * 1000 / 23000;
+        terrain::MoodValues w{};
+        for (std::size_t m = 0; m < 7; ++m) {
+            const std::int64_t S = 16000;
+            std::int64_t v = (a[m] * (S - fx) * (S - fz) + b[m] * fx * (S - fz) + c[m] * (S - fx) * fz + d[m] * fx * fz) / (S * S);
+            v = m == 4 ? v * h / 1000 : m == 5 ? std::max(v, 1000 - g) : v * g / 1000;
+            w[m] = (off & (1u << m)) != 0 ? 0 : static_cast<int>(v);
+        }
+        return w;
+    }
+};
+
+OwnMoods own_moods(const TerrainPreview& preview) {
+    OwnMoods o;
+    const TerrainScene& sc = preview.scene();
+    o.n = sc.layout ? sc.layout->n : 0;
+    o.biome = sc.biome;
+    if (sc.corruption) {
+        o.corruption = sc.corruption_grid.c;
+    }
+    o.region = sc.region;
+    if (preview.world().is_valid()) {
+        for (const auto& r : preview.world()->biome_records()) {
+            const std::string& k = r.key;
+            const int v = k == "blighted_waste" ? 1 : k == "marsh" || k == "fen" ? 2 : k == "wet_woodland" ? 3 : k == "highland_moor" ? 4
+                        : k == "steppe" ? 5 : k == "temperate_forest" ? 6 : k == "alpine" ? 7 : 0;
+            if (r.id >= 0 && r.id < 256) {
+                o.kind[static_cast<std::size_t>(r.id)] = v;
+            }
+        }
+    }
+    o.fae_regions = preview.fairy_facts().regions;
+    for (const auto& p : preview.fairy_facts().settlements) {
+        o.fae_places.push_back({p.x, p.y});
+    }
+    return o;
+}
+
+// The cell with the most cells of kind k within +-6 (sampled every 4th cell), or -1.
+std::array<int, 2> find_kind(const OwnMoods& o, int k) {
+    std::array<int, 2> best{-1, -1};
+    int most = 0;
+    for (int y = 8; y < o.n - 8; y += 4) {
+        for (int x = 8; x < o.n - 8; x += 4) {
+            int count = 0;
+            for (int dy = -6; dy <= 6; ++dy) {
+                for (int dx = -6; dx <= 6; ++dx) {
+                    count += o.kind[o.biome[static_cast<std::size_t>((y + dy) * o.n + x + dx)]] == k ? 1 : 0;
+                }
+            }
+            if (count > most) {
+                most = count;
+                best = {x, y};
+            }
+        }
+    }
+    return best;
+}
+
+godot::String mood_text(const terrain::MoodValues& w) {
+    godot::String t;
+    for (std::size_t m = 0; m < terrain::MOOD_COUNT; ++m) {
+        t += (m == 0 ? "" : " ") + godot::String(terrain::MOOD_IDS[m]) + " " + godot::String::num_int64(w[m]);
+    }
+    return t;
+}
+
+void check_moods(TerrainPreview& preview, TerrainChecker& c) {
+    const TerrainScene& sc = preview.scene();
+    if (!sc.layout || sc.biome.empty()) {
+        c.check(false, "T184 no layout or biome layer");
+        return;
+    }
+    godot::Environment* env = environment(preview);
+    const OwnMoods own = own_moods(preview);
+    const float origin = sc.layout->origin;
+    const auto centre = [origin](int i) { return static_cast<double>(origin) + 16.0 * i; };
+    const int r = preview.mood_radius();
+    const unsigned off = preview.moods_off_mask();
+    struct Place {
+        const char* what;
+        int x, y;
+    };
+    std::vector<Place> places;
+    for (const auto& [what, k] : {std::pair<const char*, int>{"fen or marsh", 2}, {"alpine", 7}, {"steppe", 5}, {"forest", 6}, {"moor", 4}}) {
+        const auto at = find_kind(own, k);
+        if (at[0] >= 0) {
+            places.push_back(Place{what, at[0], at[1]});
+        }
+    }
+    if (sc.corruption) {
+        if (const auto peak = terrain::corruption_peak(sc.corruption_grid)) {
+            places.push_back(Place{"corruption peak", (*peak)[0], (*peak)[1]});
+        }
+    }
+    if (!own.fae_places.empty()) {
+        places.push_back(Place{"faerie settlement", own.fae_places.front()[0], own.fae_places.front()[1]});
+    }
+    int bad = 0;
+    int tried = 0;
+    godot::String first;
+    godot::String found;
+    for (const Place& p : places) {
+        for (const auto& [ox, oz, above] : {std::array<double, 3>{0.0, 0.0, 1.7}, {5.3, 11.7, 1.7}, {-9.1, 3.3, 30.0}, {2.0, -7.5, 170.0}}) {
+            const double X = centre(p.x) + ox;
+            const double Z = centre(p.y) + oz;
+            const double g = static_cast<double>(terrain::ground_top(sc.field, static_cast<float>(X), static_cast<float>(Z)));
+            const godot::Vector3 head(static_cast<float>(X), static_cast<float>(g + above), static_cast<float>(Z));
+            preview.mood_update(head, true);
+            // The viewer reads the head as floats: the check from the same floats.
+            const double above_f = static_cast<double>(head.y - static_cast<float>(g));
+            const terrain::MoodValues want = own.weights(static_cast<double>(head.x), static_cast<double>(head.z), above_f, r, off);
+            ++tried;
+            if (preview.mood_weights_head() != want || preview.mood_weights_applied() != want) {
+                if (bad++ == 0) {
+                    first = godot::String(p.what) + ": viewer " + mood_text(preview.mood_weights_head()) + ", check " + mood_text(want);
+                }
+            }
+            if (ox == 0.0 && oz == 0.0) {
+                found += godot::String(found.is_empty() ? "" : "; ") + p.what + " (" + godot::String::num_int64(p.x) + " " + godot::String::num_int64(p.y) +
+                         ") " + mood_text(want);
+            }
+        }
+    }
+    c.check(bad == 0 && tried >= 12, "T184 the viewer's mood weights equal the check's own kernel at " + godot::String::num_int64(tried) +
+                                         " head positions (" + found + ")" + (first.is_empty() ? godot::String() : " first: " + first));
+    // T185 (fog end) and T186 at the first place of each kind.
+    const terrain::SkyState st = terrain::sky_state(preview.time_moves_sun() ? preview.time_minutes() : terrain::TIME_DEFAULT_MINUTES);
+    const auto at_head = [&](const Place& p) {
+        const double X = centre(p.x);
+        const double Z = centre(p.y);
+        const float g = terrain::ground_top(sc.field, static_cast<float>(X), static_cast<float>(Z));
+        preview.mood_update(godot::Vector3(static_cast<float>(X), g + 1.7f, static_cast<float>(Z)), true);
+    };
+    for (const Place& p : places) {
+        const std::string what = p.what;
+        if (what == "corruption peak" && env != nullptr && preview.fog_on()) {
+            at_head(p);
+            const terrain::MoodLook ml = terrain::mood_combine(own_base(st, preview.option_given("--clouds") ? false : true), preview.mood_weights_applied());
+            c.check(env->get_fog_depth_end() == static_cast<float>(ml.fog_end) && preview.mood_weights_applied()[0] > 0,
+                    "T185 fog end at the corruption peak " + num(static_cast<double>(env->get_fog_depth_end())) + " m equals 6.5's (corrupt " +
+                        godot::String::num_int64(preview.mood_weights_applied()[0]) + ")");
+        }
+        if (what == "fen or marsh" && env != nullptr && preview.fog_on()) {
+            at_head(p);
+            const int wm = preview.mood_weights_applied()[1];
+            const bool dens = std::abs(static_cast<double>(env->get_fog_height_density()) - terrain::MOOD_MIST_HEIGHT_DENSITY * wm / 1000.0) < 1e-6;
+            const bool level = std::abs(env->get_fog_height() - preview.mood_fog_height()) < 1e-4f;
+            c.check(wm >= 900 && env->get_fog_depth_end() <= 1200.0f && dens && level,
+                    "T186 at the fen cell: mist " + godot::String::num_int64(wm) + ", fog end " + num(static_cast<double>(env->get_fog_depth_end())) +
+                        " m, height fog density " + num(static_cast<double>(env->get_fog_height_density())) + " at " +
+                        num(static_cast<double>(env->get_fog_height())) + " m");
+            const unsigned saved = preview.moods_off_mask() == terrain::MOODS_ALL ? 0u : preview.moods_off_mask();
+            preview.set_moods_off(saved | (1u << terrain::mi(terrain::Mood::mist)));
+            at_head(p);
+            terrain::MoodValues w = preview.mood_weights_applied();
+            const terrain::MoodLook ml = terrain::mood_combine(own_base(st, true), w);
+            c.check(w[1] == 0 && env->get_fog_height_density() == 0.0f && env->get_fog_depth_end() == static_cast<float>(ml.fog_end) &&
+                        (w != terrain::MoodValues{} || env->get_fog_depth_end() == terrain::FOG8_END),
+                    "T186 --moods mist (off) restores the base: fog end " + num(static_cast<double>(env->get_fog_depth_end())) + " m, others " + mood_text(w));
+            preview.set_moods_off(saved);
+        }
+    }
+    // T187: the fairy stand-in.
+    const std::string status = preview.atmosphere_status();
+    if (own.fae_places.empty() && own.fae_regions.empty()) {
+        c.check(status.find("fairy (stand-in) none") != std::string::npos, "T187 no faerie land: status " + godot::String::utf8(status.c_str()));
+    } else {
+        int on_land = 0;
+        if (!own.fae_places.empty()) {
+            at_head(Place{"faerie", own.fae_places.front()[0], own.fae_places.front()[1]});
+            on_land = preview.mood_weights_applied()[6];
+        }
+        // A cell 2 km from every faerie place and not in faerie-held land.
+        int away = -1;
+        for (int y = 20; y < own.n - 20 && away < 0; y += 7) {
+            for (int x = 20; x < own.n - 20 && away < 0; x += 7) {
+                bool far = true;
+                for (const auto& p : own.fae_places) {
+                    far = far && (x - p[0]) * (x - p[0]) + (y - p[1]) * (y - p[1]) >= 125 * 125;
+                }
+                if (!far) {
+                    continue;
+                }
+                bool near_land = false;
+                for (int dy = -12; dy <= 12 && !near_land; ++dy) {
+                    for (int dx = -12; dx <= 12 && !near_land; ++dx) {
+                        near_land = own.indicator(x + dx, y + dy)[6] != 0;
+                    }
+                }
+                if (!near_land) {
+                    at_head(Place{"away", x, y});
+                    away = preview.mood_weights_applied()[6];
+                }
+            }
+        }
+        c.check(on_land > 0 && away == 0 && status.find("fairy (stand-in) ") != std::string::npos && status.find("fairy (stand-in) none") == std::string::npos,
+                "T187 fairy stand-in " + godot::String::num_int64(on_land) + " at a faerie settlement, " + godot::String::num_int64(away) +
+                    " 2 km from faerie land; " + godot::String::num_int64(static_cast<int64_t>(own.fae_regions.size())) + " regions, " +
+                    godot::String::num_int64(static_cast<int64_t>(own.fae_places.size())) + " settlements");
+    }
+    if (godot::Node3D* cam = preview.get_viewport() != nullptr ? preview.get_viewport()->get_camera_3d() : nullptr) {
+        preview.mood_update(cam->get_global_position(), true);
+    }
+}
+
 }  // namespace
 
-bool atmosphere_run(const TerrainPreview& preview) { return preview.option_given("--time") || preview.look_v3d13().any(); }
+bool atmosphere_run(const TerrainPreview& preview) {
+    return preview.option_given("--time") || preview.option_given("--moods") || preview.look_v3d13().any();
+}
 
 void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     if (preview.look_v3d13().all()) {
@@ -157,12 +474,14 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
         if (p.minutes != terrain::TIME_DEFAULT_MINUTES && !near3(travel(sun), terrain::sun_direction(p.minutes), 1e-5)) {
             fail(bad180, at + godot::String("sun direction against sun_direction(t)"));
         }
-        if (std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) - st.light.sun_energy) > 1e-6 ||
+        // Part 2: the moods at the start act on the light (6.5); with every weight 0 the base.
+        const terrain::MoodLook ml = terrain::mood_combine(own_base(st, !preview.option_given("--clouds")), preview.mood_weights_applied());
+        if (std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) - ml.sun_energy) > 1e-6 ||
             !near_colour(sun->get_color(), st.light.sun_colour, 1e-6) || sun->is_visible() != st.sun_visible) {
             fail(bad180, at + godot::String("sun energy, colour or visibility"));
         }
         if (!near3(travel(moon), {-dir[0], -dir[1], -dir[2]}, 1e-5) || moon->is_visible() != st.moon_visible ||
-            std::abs(static_cast<double>(moon->get_param(godot::Light3D::PARAM_ENERGY)) - st.moon_energy) > 1e-6) {
+            std::abs(static_cast<double>(moon->get_param(godot::Light3D::PARAM_ENERGY)) - st.moon_energy * ml.sun_factor) > 1e-6) {
             fail(bad180, at + godot::String("moon direction, energy or visibility"));
         }
         const bool shadows = sun->has_shadow() || moon->has_shadow();
@@ -178,8 +497,8 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
             }
         }
         if (env->get_ambient_light_energy() < static_cast<float>(terrain::AMBIENT_FLOOR) - 1e-6f ||
-            std::abs(static_cast<double>(env->get_ambient_light_energy()) - st.light.ambient_energy) > 1e-6 ||
-            !near_colour(env->get_ambient_light_color(), st.light.ambient_colour, 1e-6)) {
+            std::abs(static_cast<double>(env->get_ambient_light_energy()) - ml.ambient_energy) > 1e-6 ||
+            !near_colour(env->get_ambient_light_color(), ml.ambient_colour, 1e-6)) {
             fail(bad180, at + godot::String("ambient"));
         }
         // T181: the sky material's parameters equal the core's.
@@ -189,7 +508,7 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
         if (static_cast<bool>(mat->get_shader_parameter("atm_on")) != u.atm_on || !near3(sd, u.sun_toward, 1e-6) || !near3(md, u.moon_toward, 1e-6) ||
             std::abs(param_f(mat, "atm_stars") - u.stars) > 1e-6 || std::abs(param_f(mat, "atm_moon") - u.moon) > 1e-6 ||
             std::abs(param_f(mat, "atm_glow") - u.glow) > 1e-6 || std::abs(param_f(mat, "atm_sun_disc") - u.sun_disc) > 1e-6 ||
-            std::abs(param_f(mat, "atm_sun_sky") - u.sun_sky) > 1e-6 || std::abs(param_f(mat, "atm_cloud_cover") - u.cloud_cover) > 1e-6) {
+            std::abs(param_f(mat, "atm_sun_sky") - u.sun_sky) > 1e-6 || std::abs(param_f(mat, "atm_cloud_cover") - ml.cloud_cover) > 1e-6) {
             fail(bad181, at + godot::String("sky uniforms"));
         }
         if (u.atm_on && (!near_colour(mat->get_shader_parameter("sky_top_color"), u.top, 1e-6) ||
@@ -199,8 +518,7 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
         // T195: the sky's ground colour is the sea (as lit) mixed toward the
         // fog colour by FOG8_DENSITY, and the fog's colour is the horizon.
         if (preview.fog_on()) {
-            const godot::Color horizon(static_cast<float>(st.light.horizon[0]), static_cast<float>(st.light.horizon[1]),
-                                       static_cast<float>(st.light.horizon[2]));
+            const godot::Color horizon(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2]));
             const godot::Color sea_rgb = [&preview]() {
                 const std::uint32_t rgb = preview.scene().sea_rgb;
                 return godot::Color(static_cast<float>((rgb >> 16) & 0xFF) / 255.0f, static_cast<float>((rgb >> 8) & 0xFF) / 255.0f,
@@ -222,6 +540,9 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     c.check(bad195 == 0, "T195 the sky's ground is the sea mixed toward the fog colour at each preset (fog " +
                              godot::String(preview.fog_on() ? "on" : "off") + ")");
     preview.set_time_minutes(saved);
+    if (preview.moods_wanted()) {
+        check_moods(preview, c);  // part 2
+    }
     const std::string status = preview.atmosphere_status();
     const std::string want = "atmosphere: time " + terrain::time_text(saved);
     c.check(status.rfind(want, 0) == 0, "T180 status: " + godot::String::utf8(status.c_str()));

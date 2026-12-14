@@ -9,6 +9,8 @@
 
 #include <godot_cpp/classes/directional_light3d.hpp>
 #include <godot_cpp/classes/environment.hpp>
+#include <godot_cpp/classes/fog_material.hpp>
+#include <godot_cpp/classes/fog_volume.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/procedural_sky_material.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -20,6 +22,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/atmosphere.hpp"
+#include "terrain/moods.hpp"
 #include "terrain/terrain_preview.hpp"
 
 namespace unmapped {
@@ -87,6 +90,8 @@ void TerrainPreview::atmosphere_ready() {
     shader->set_code(terrain::atmosphere_sky_shader_code());
     sky_mat_.instantiate();
     sky_mat_->set_shader(shader);
+    sky_ground_pushed_ = false;
+    far_sea_pushed_ = false;
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
     for (const char* name : PROCEDURAL_PARAMS) {
         const godot::Variant v = rs->material_get_param(procedural_sky_->get_rid(), name);
@@ -100,6 +105,11 @@ void TerrainPreview::atmosphere_ready() {
 }
 
 void TerrainPreview::set_sky_ground(const godot::Color& c) {
+    // Each change of a sky parameter redraws the sky's radiance: only when it changes.
+    if (sky_ground_pushed_ && c == sky_ground_) {
+        return;
+    }
+    sky_ground_pushed_ = true;
     sky_ground_ = c;
     const godot::Ref<godot::ProceduralSkyMaterial> proc = procedural_sky_;
     if (proc.is_valid()) {
@@ -115,7 +125,14 @@ void TerrainPreview::set_sky_ground(const godot::Color& c) {
 
 void TerrainPreview::set_sky_far_sea(const godot::Color& sea) {
     far_sea_ = sea;
+    const float blend = fog_on() ? 1.0f : 0.0f;
+    if (far_sea_pushed_ && sea == far_sea_last_ && blend == far_blend_last_) {
+        return;
+    }
     if (sky_mat_.is_valid()) {
+        far_sea_pushed_ = true;
+        far_sea_last_ = sea;
+        far_blend_last_ = blend;
         sky_mat_->set_shader_parameter("atm_far_sea", sea);
         sky_mat_->set_shader_parameter("atm_fog_density", terrain::FOG8_DENSITY);
         sky_mat_->set_shader_parameter("atm_horizon_blend", fog_on() ? 1.0f : 0.0f);
@@ -170,8 +187,10 @@ void TerrainPreview::apply_atmosphere() {
         }
     }
     sky_mat_->set_shader_parameter("atm_star_radius", star_r * 3.14159265358979323846 / 180.0);
-    sky_mat_->set_shader_parameter("atm_cloud_cover", u.cloud_cover);
-    sky_mat_->set_shader_parameter("atm_cloud_threshold", u.cloud_threshold);
+    // V3D-14 6.4: the moor's cloud cover (+0.5 at w 1).
+    sky_cloud_cover_ = mood_look_now().cloud_cover;
+    sky_mat_->set_shader_parameter("atm_cloud_cover", sky_cloud_cover_);
+    sky_mat_->set_shader_parameter("atm_cloud_threshold", terrain::cloud_threshold(sky_cloud_cover_));
     sky_mat_->set_shader_parameter("atm_cloud_lit", srgb(u.cloud_lit));
     sky_mat_->set_shader_parameter("atm_cloud_shade", srgb(u.cloud_shade));
     sky_mat_->set_shader_parameter("atm_cloud_haze", srgb(u.cloud_haze));
@@ -187,7 +206,13 @@ std::string TerrainPreview::atmosphere_status() const {
     s.minutes = time_minutes_;
     s.light_v3d06 = !look13_.time && !(look_.light && look7().light);
     s.fog_on = fog_on();
-    s.fog_end_m = static_cast<double>(terrain::FOG8_END);
+    s.fog_end_m = mood_look_now().fog_end;
+    terrain::MoodStatus ms;
+    ms.as_v3d13 = look13_.moods;
+    ms.off = !look13_.moods && moods_off_mask() == terrain::MOODS_ALL;
+    ms.w = mood_applied_;
+    ms.faeries = fairy_.faeries;
+    s.moods = terrain::mood_status_text(ms);
     return terrain::atmosphere_status_line(s);
 }
 
@@ -217,6 +242,315 @@ void TerrainPreview::step_time(int dir) {
     status_lines_.push_back(gs(line));
     show_status();
     print_atmosphere_status();
+}
+
+// --- V3D-14 part 2: place moods ------------------------------------------------------------
+
+bool TerrainPreview::moods_wanted() const noexcept {
+    return !look13_.moods && (moods_off_opt_ & terrain::MOODS_ALL) != terrain::MOODS_ALL;
+}
+
+unsigned TerrainPreview::moods_off_mask() const noexcept {
+    if (!moods_wanted() || !moods_key_on_) {
+        return terrain::MOODS_ALL;
+    }
+    return moods_off_opt_ & terrain::MOODS_ALL;
+}
+
+float TerrainPreview::sun_energy_base() const {
+    // apply_light's choice before the moods (V3D-04, V3D-07, 5.3).
+    if (!look_.light) {
+        return terrain::V3D03_SUN_ENERGY;
+    }
+    if (time_moves_sun()) {
+        return static_cast<float>(sky_state_now().light.sun_energy);
+    }
+    return look7().light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY;
+}
+
+terrain::MoodBase TerrainPreview::mood_base_now() const {
+    terrain::MoodBase b;
+    const terrain::SkyState st = sky_state_now();
+    const bool moves = time_moves_sun();
+    b.fog_end = static_cast<double>(terrain::FOG8_END);
+    b.fog_begin = static_cast<double>(terrain::FOG8_BEGIN);
+    if (look13_.sky) {
+        b.fog = {terrain::SKY_HORIZON_RGB[0], terrain::SKY_HORIZON_RGB[1], terrain::SKY_HORIZON_RGB[2]};
+        b.zenith = terrain::PROCEDURAL_SKY_TOP;
+    } else {
+        b.fog = st.light.horizon;
+        b.zenith = st.light.zenith;
+    }
+    b.light = moves ? terrain::mood_light_level(st.light) : 1.0;
+    b.sun_energy = static_cast<double>(sun_energy_base());
+    if (moves) {
+        b.ambient_energy = st.light.ambient_energy;
+        b.ambient_colour = st.light.ambient_colour;
+    } else {
+        const auto& rgb = look_.light ? terrain::AMBIENT_RGB : terrain::V3D03_AMBIENT_RGB;
+        b.ambient_energy = static_cast<double>(look_.light ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
+        b.ambient_colour = {rgb[0], rgb[1], rgb[2]};
+    }
+    b.saturation = static_cast<double>(terrain::GRADE_SATURATION);
+    b.cloud_cover = clouds_opt_ ? terrain::CLOUD_COVER_FAIR : 0.0;
+    return b;
+}
+
+terrain::MoodLook TerrainPreview::mood_look_now() const { return terrain::mood_combine(mood_base_now(), mood_applied_); }
+
+void TerrainPreview::moods_open() {
+    mood_field_ = terrain::MoodField{};
+    mood_cache_.clear();
+    mood_w_ = terrain::MoodValues{};
+    mood_applied_ = terrain::MoodValues{};
+    mood_quarters_ = {};
+    fog_cell_x_ = fog_cell_y_ = -1;
+    if (!scene_.layout) {
+        return;
+    }
+    mood_field_.n = scene_.layout->n;
+    mood_field_.biome = scene_.biome;
+    if (world_.is_valid()) {
+        for (const worldgen::inspect::BiomeRecord& r : world_->biome_records()) {
+            mood_field_.set_biome_key(r.id, r.key);
+        }
+    }
+    if (scene_.corruption) {
+        mood_field_.corruption = scene_.corruption_grid.c;  // 0 when key X is off (no grid)
+    }
+    mood_field_.region = scene_.region;
+    mood_field_.set_fairy(fairy_);
+}
+
+void TerrainPreview::apply_mood_light() {
+    // The part of apply_light the moods change: the casting light's energy
+    // and the ambient light (6.5).
+    const terrain::MoodLook ml = mood_look_now();
+    if (sun_ != nullptr) {
+        sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(ml.sun_energy));
+    }
+    if (moon_ != nullptr) {
+        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(sky_state_now().moon_energy * ml.sun_factor));
+    }
+    auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
+    const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
+    if (env.is_valid()) {
+        env->set_ambient_light_color(godot::Color(static_cast<float>(ml.ambient_colour[0]), static_cast<float>(ml.ambient_colour[1]),
+                                                  static_cast<float>(ml.ambient_colour[2])));
+        env->set_ambient_light_energy(static_cast<float>(ml.ambient_energy));
+    }
+}
+
+void TerrainPreview::mood_frame() {
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), false);
+    }
+}
+
+void TerrainPreview::mood_update(const godot::Vector3& head, bool force) {
+    const unsigned off = moods_off_mask();
+    terrain::MoodValues w{};
+    if (scene_.layout) {
+        mood_ground_ = terrain::ground_top(scene_.field, head.x, head.z);
+    }
+    if (off != terrain::MOODS_ALL && scene_.layout) {
+        const auto x_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(head.x) * 1000.0));
+        const auto z_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(head.z) * 1000.0));
+        const auto above_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(head.y - mood_ground_) * 1000.0));
+        w = terrain::mood_weights(mood_field_, mood_cache_, x_mm, z_mm, above_mm, mood_radius_, off);
+        if (fog_mode_ == terrain::FogMode::volumetric) {
+            const terrain::MoodCell c = terrain::mood_cell(x_mm + 8000, z_mm + 8000, mood_field_.n);  // the nearest cell
+            if (c.i0 != fog_cell_x_ || c.j0 != fog_cell_y_) {
+                place_fog_volumes(c.i0, c.j0);
+            }
+        }
+    }
+    mood_w_ = w;
+    bool zero = true;
+    int step = 0;
+    bool end_reached = false;
+    for (std::size_t m = 0; m < terrain::MOOD_COUNT; ++m) {
+        zero = zero && w[m] == 0;
+        step = std::max(step, std::abs(w[m] - mood_applied_[m]));
+        end_reached = end_reached || ((w[m] == 0 || w[m] == 1000) && w[m] != mood_applied_[m]);
+    }
+    const bool apply = force || step >= MOOD_APPLY_STEP || (step > 0 && (zero || end_reached));
+    if (apply) {
+        mood_applied_ = w;
+        apply_mood_light();
+        apply_fog();
+        // The moor's cloud cover: the sky material only when it moved by
+        // 0.01 or more (each change redraws the sky's radiance).
+        const double cover = mood_look_now().cloud_cover;
+        if (sky_mat_.is_valid() && sky_cloud_cover_ >= 0.0 && (std::abs(cover - sky_cloud_cover_) >= 0.01 || (zero && cover != sky_cloud_cover_))) {
+            sky_cloud_cover_ = cover;
+            sky_mat_->set_shader_parameter("atm_cloud_cover", cover);
+            sky_mat_->set_shader_parameter("atm_cloud_threshold", terrain::cloud_threshold(cover));
+        }
+        // R8, 10.4: the status when a weight crosses a multiple of 0.25.
+        bool crossed = false;
+        for (std::size_t m = 0; m < terrain::MOOD_COUNT; ++m) {
+            const int q = terrain::mood_quarter(w[m]);
+            crossed = crossed || q != mood_quarters_[m];
+            mood_quarters_[m] = q;
+        }
+        if (crossed && !force) {
+            print_atmosphere_status();
+        }
+    } else if (w[terrain::mi(terrain::Mood::mist)] > 0 && fog_on()) {
+        // 6.6: the mist's level follows the ground under the head.
+        const float h = mood_ground_ + static_cast<float>(terrain::MOOD_MIST_HEIGHT_M);
+        if (std::abs(h - mood_fog_height_) > 0.05f) {
+            auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
+            if (env_node != nullptr && env_node->get_environment().is_valid()) {
+                mood_fog_height_ = h;
+                env_node->get_environment()->set_fog_height(h);
+            }
+        }
+    }
+}
+
+void TerrainPreview::mood_probe() {
+    // Engineer's aids (V3D-14 part 2): UNMAPPED_MOOD_PROBE="x y;x y;..."
+    // prints W' at those cells (1.7 m above the drawn ground);
+    // UNMAPPED_MOOD_WALK="x0 y0 x1 y1" walks from cell to cell in 0.25 m
+    // steps at 1.7 m and prints the largest change of a weight per metre.
+    if (!scene_.layout) {
+        return;
+    }
+    godot::OS* os = godot::OS::get_singleton();
+    const float origin = scene_.layout->origin;
+    const auto at = [this, origin](double x, double y) {
+        const auto X = static_cast<float>(static_cast<double>(origin) + 16.0 * x);
+        const auto Z = static_cast<float>(static_cast<double>(origin) + 16.0 * y);
+        const auto x_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(X) * 1000.0));
+        const auto z_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(Z) * 1000.0));
+        return terrain::mood_weights(mood_field_, mood_cache_, x_mm, z_mm, 1700, mood_radius_, moods_off_mask());
+    };
+    const godot::String probe = os->get_environment("UNMAPPED_MOOD_PROBE");
+    for (const godot::String& item : probe.split(";", false)) {
+        const godot::PackedStringArray xy = item.strip_edges().split(" ", false);
+        if (xy.size() == 2) {
+            const terrain::MoodValues w = at(xy[0].to_float(), xy[1].to_float());
+            terrain::MoodStatus ms;
+            ms.w = w;
+            ms.faeries = fairy_.faeries;
+            godot::UtilityFunctions::print("UNMAPPED-MOOD-PROBE: ", item.strip_edges(), ": ", gs(terrain::mood_status_text(ms)));
+        }
+    }
+    const godot::PackedStringArray walk = os->get_environment("UNMAPPED_MOOD_WALK").split(" ", false);
+    if (walk.size() == 4) {
+        const double x0 = walk[0].to_float(), y0 = walk[1].to_float(), x1 = walk[2].to_float(), y1 = walk[3].to_float();
+        const double len = 16.0 * std::hypot(x1 - x0, y1 - y0);
+        const int steps = static_cast<int>(len / 0.25);
+        terrain::MoodValues last = at(x0, y0);
+        int worst = 0;
+        double worst_at = 0.0;
+        for (int i = 1; i <= steps; ++i) {
+            const double k = static_cast<double>(i) / steps;
+            const terrain::MoodValues w = at(x0 + (x1 - x0) * k, y0 + (y1 - y0) * k);
+            for (std::size_t m = 0; m < terrain::MOOD_COUNT; ++m) {
+                if (std::abs(w[m] - last[m]) > worst) {
+                    worst = std::abs(w[m] - last[m]);
+                    worst_at = k * len;
+                }
+            }
+            last = w;
+        }
+        terrain::MoodStatus a;
+        a.w = at(x0, y0);
+        a.faeries = fairy_.faeries;
+        terrain::MoodStatus b = a;
+        b.w = at(x1, y1);
+        godot::UtilityFunctions::print("UNMAPPED-MOOD-WALK: ", len, " m in 0.25 m steps: largest change ", worst, " per mille per 0.25 m (", worst * 4,
+                                       " per metre) at ", worst_at, " m; from ", gs(terrain::mood_status_text(a)), " to ", gs(terrain::mood_status_text(b)));
+    }
+}
+
+void TerrainPreview::set_moods_off(unsigned off) {
+    moods_off_opt_ = off & terrain::MOODS_ALL;
+    fog_cell_x_ = fog_cell_y_ = -1;
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), true);
+    }
+}
+
+void TerrainPreview::toggle_moods() {
+    if (!moods_wanted()) {
+        status_lines_.push_back(look13_.moods ? "moods: as V3D-13 (--look-v3d13 moods)" : "moods: off (--moods off)");
+        show_status();
+        return;
+    }
+    moods_key_on_ = !moods_key_on_;
+    fog_cell_x_ = fog_cell_y_ = -1;
+    if (!moods_key_on_) {
+        place_fog_volumes(-1, -1);
+    }
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), true);
+    }
+    const std::string line = atmosphere_status();
+    status_lines_.push_back(gs(line));
+    show_status();
+    print_atmosphere_status();
+}
+
+void TerrainPreview::place_fog_volumes(int cx, int cy) {
+    // 6.7 (--fog-mode volumetric): FogVolume boxes of 64 m over the blocks
+    // with K_mist or K_corrupt >= 500 within 400 m of the head; world
+    // anchored, children of the preview (never of the camera, R6).
+    fog_cell_x_ = cx;
+    fog_cell_y_ = cy;
+    auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
+    const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
+    const bool on = fog_mode_ == terrain::FogMode::volumetric && cx >= 0 && moods_off_mask() != terrain::MOODS_ALL && scene_.layout;
+    fog_boxes_.clear();
+    if (on) {
+        fog_boxes_ = terrain::fog_boxes(mood_field_, cx, cy, mood_radius_, moods_off_mask());
+    }
+    if (env.is_valid()) {
+        env->set_volumetric_fog_enabled(on);
+        if (on) {
+            env->set_volumetric_fog_length(static_cast<float>(terrain::VOLUME_LENGTH_M));
+            env->set_volumetric_fog_density(0.0f);  // only the boxes
+            const terrain::MoodLook ml = mood_look_now();
+            env->set_volumetric_fog_albedo(godot::Color(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2])));
+        }
+    }
+    while (fog_volumes_.size() < fog_boxes_.size()) {
+        auto* v = memnew(godot::FogVolume);
+        v->set_shape(godot::RenderingServer::FOG_VOLUME_SHAPE_BOX);
+        godot::Ref<godot::FogMaterial> m;
+        m.instantiate();
+        v->set_material(m);
+        add_child(v);
+        fog_volumes_.push_back(v);
+    }
+    for (std::size_t i = 0; i < fog_volumes_.size(); ++i) {
+        godot::Node3D* node = fog_volumes_[i];
+        if (i >= fog_boxes_.size() || !scene_.layout) {
+            node->set_visible(false);
+            continue;
+        }
+        const terrain::Layout& layout = *scene_.layout;
+        const terrain::FogBox& b = fog_boxes_[i];
+        const float side = 16.0f * static_cast<float>(terrain::VOLUME_BLOCK_CELLS);
+        const float x0 = layout.origin + 16.0f * static_cast<float>(b.bx * terrain::VOLUME_BLOCK_CELLS) - 8.0f;
+        const float z0 = layout.origin + 16.0f * static_cast<float>(b.by * terrain::VOLUME_BLOCK_CELLS) - 8.0f;
+        const float X = x0 + 0.5f * side;
+        const float Z = z0 + 0.5f * side;
+        const float g = terrain::ground_top(scene_.field, X, Z);
+        auto* v = godot::Object::cast_to<godot::FogVolume>(node);
+        v->set_size(godot::Vector3(side, static_cast<float>(terrain::VOLUME_HEIGHT_M), side));
+        v->set_position(godot::Vector3(X, g + 0.5f * static_cast<float>(terrain::VOLUME_HEIGHT_M) - 4.0f, Z));
+        const godot::Ref<godot::FogMaterial> m = v->get_material();
+        if (m.is_valid()) {
+            const int k = std::max(b.k_mist, b.k_corrupt);
+            m->set_density(0.04f * static_cast<float>(k) / 1000.0f);
+            m->set_edge_fade(0.4f);
+        }
+        v->set_visible(true);
+    }
 }
 
 }  // namespace unmapped

@@ -2497,3 +2497,13 @@ Status: open, for the lead and Paul.
 - Interim choice: (a) built; (b) not built; (c) the fair cover 0.30 at every weather until part 4 (spec V3D-14 r5, 5.10).
 - Status: open, for Paul
 
+
+### V3D-14 part 2: place moods in C++ only (viewer engineer, 2026-12-13)
+
+- Date: 2026-12-13
+- Raised by: viewer engineer (V3D-14 part 2)
+- Design doc section: 3 (engine and language), 7 (biome signatures), 8 (VR budget); spec V3D-14 r6, 6.10
+- Finding: (1) Every change of a sky material parameter, and of a light the procedural sky reads, makes Godot redraw the sky's radiance cubemap; there is no way from C++ to say "this parameter is view-only". A mood that moves the fog's colour every frame would redraw the radiance every frame, so the viewer re-applies moods in steps of 4 per mille of weight and pushes sky parameters only when they change. The engine offers no cheap path for a slowly changing environment; a game clock that moves the sun continuously will meet the same cost. (2) Godot's height fog (`fog_height`, `fog_height_density`) works in `FOG_MODE_DEPTH` but is independent of distance: it fogs the ground at the walker's feet as much as a far hollow, so "mist lying in the fen" needs a low level (2.5 m above the ground under the head) and a light density; a true ground mist that thickens with distance needs volumetric fog or a custom pass. (3) Seed 42 at 2048 has no `blighted_waste` cell; the dead wood Paul saw is corruption from history over temperate forest, which also reaches the moor and forest next to the start (corrupt 0.6 to 0.8), so the evil-wood mood there is V3D-09's derivation, not a biome. (4) The headless terrain check runs on the dummy renderer, so the moods' effect on brightness (T185's ratio) is again measured by hand under Xvfb.
+- Proposal: (a) when the game clock comes, budget for radiance updates (Godot's `Sky.PROCESS_MODE_INCREMENTAL` or a fixed update rate) rather than per-frame sky changes; (b) decide at G2 whether the fen's mist is worth volumetric fog in VR (`--fog-mode volumetric`, built and off, cost in `p2/scripts/bench.sh`); (c) the open proposal "The dead wood: an evil forest by design" stands: if the dead wood should be evil by biome, the generator must place `blighted_waste` there or the biome TOML must carry a mood.
+- Interim choice: as built (spec V3D-14 r6, 6.10).
+- Status: open, for Paul

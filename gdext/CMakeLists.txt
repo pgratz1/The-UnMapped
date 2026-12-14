@@ -23,6 +23,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/near_cells.cpp
     src/terrain/look.cpp
     src/terrain/atmosphere.cpp
+    src/terrain/moods.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp

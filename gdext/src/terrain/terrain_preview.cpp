@@ -897,6 +897,28 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--shadow-filter " + text + terrain::SHADOW_FILTER_REFUSAL);
             }
+        } else if (arg == "--moods") {
+            // V3D-14 10.1: on, off, or the moods to turn off.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<unsigned> v = terrain::parse_moods(to_utf8(text))) {
+                moods_off_opt_ = *v;
+            } else {
+                refuse("--moods " + text + godot::String(terrain::MOODS_REFUSAL));
+            }
+        } else if (arg == "--mood-radius") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> v = terrain::parse_mood_radius(to_utf8(text))) {
+                mood_radius_ = *v;
+            } else {
+                refuse("--mood-radius " + text + godot::String(terrain::MOOD_RADIUS_REFUSAL));
+            }
+        } else if (arg == "--fog-mode") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<terrain::FogMode> v = terrain::parse_fog_mode(to_utf8(text))) {
+                fog_mode_ = *v;
+            } else {
+                refuse("--fog-mode " + text + godot::String(terrain::FOG_MODE_REFUSAL));
+            }
         } else if (arg == "--stars" || arg == "--clouds") {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
@@ -1255,6 +1277,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     timings_.control = now_usec() - t0;
     markers_load();  // V3D-06 13.1 step 2: the records and the pads' places
     corruption_open();  // V3D-09 7.2, 7.3: the sources at the shown year and the grid
+    moods_open();       // V3D-14 6.1: what the mood indicators read
     build_detail();  // steps 3 and 4: the factor fields, the field, control and colour
     t0 = now_usec();
     scene_.vegetation = have_biome && !no_trees_;
@@ -1398,6 +1421,8 @@ bool TerrainPreview::open_world(const godot::String& path) {
     apply_light();
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
+    mood_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 6.3: the moods at the start
+    mood_probe();
     near_open();
     crags_open();  // V3D-13 part 13b
     cover_open();  // V3D-08 5
@@ -2058,20 +2083,29 @@ void TerrainPreview::apply_fog() {
     if (fog_on()) {
         // Depth fog in the sky's horizon colour; the sea far out and the
         // sky below the horizon take the same mix, so no edge shows.
-        const godot::Color horizon = look13_.sky ? godot::Color(terrain::SKY_HORIZON_RGB[0], terrain::SKY_HORIZON_RGB[1], terrain::SKY_HORIZON_RGB[2])
-                                                 : godot::Color(static_cast<float>(st.light.horizon[0]), static_cast<float>(st.light.horizon[1]),
-                                                                static_cast<float>(st.light.horizon[2]));
+        // V3D-14 6.5: the moods move its begin, end and colour (the
+        // horizon colour with every weight 0); 6.6 the ground mist; the
+        // fairy stand-in's glow toward the sun.
+        const terrain::MoodLook ml = mood_look_now();
+        const godot::Color horizon(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2]));
         env->set_fog_enabled(true);
         env->set_fog_mode(godot::Environment::FOG_MODE_DEPTH);
         env->set_fog_light_color(horizon);
         env->set_fog_light_energy(1.0f);
         env->set_fog_density(terrain::FOG8_DENSITY);
         env->set_fog_sky_affect(0.0f);
-        env->set_fog_depth_begin(terrain::FOG8_BEGIN);
-        env->set_fog_depth_end(terrain::FOG8_END);
+        env->set_fog_depth_begin(static_cast<float>(ml.fog_begin));
+        env->set_fog_depth_end(static_cast<float>(ml.fog_end));
         env->set_fog_depth_curve(terrain::FOG8_CURVE);
+        env->set_fog_sun_scatter(static_cast<float>(ml.sun_scatter));
+        mood_fog_height_ = mood_ground_ + static_cast<float>(terrain::MOOD_MIST_HEIGHT_M);
+        env->set_fog_height(ml.height_fog_density > 0.0 ? mood_fog_height_ : 0.0f);
+        env->set_fog_height_density(static_cast<float>(ml.height_fog_density));
         ground = sea.lerp(horizon, terrain::FOG8_DENSITY);
     } else {
+        env->set_fog_sun_scatter(0.0f);
+        env->set_fog_height(0.0f);
+        env->set_fog_height_density(0.0f);
         env->set_fog_light_color(sea);
         env->set_fog_density(1.0f);
         env->set_fog_depth_begin(FOG_BEGIN);
@@ -2082,7 +2116,7 @@ void TerrainPreview::apply_fog() {
     set_sky_far_sea(sea);  // V3D-14 r4: the sky's lowest degrees meet the fogged far sea
     env->set_adjustment_enabled(grade_on());
     if (grade_on()) {
-        env->set_adjustment_saturation(terrain::GRADE_SATURATION);
+        env->set_adjustment_saturation(static_cast<float>(mood_look_now().saturation));  // V3D-14 6.5
         env->set_adjustment_contrast(terrain::GRADE_CONTRAST);
         env->set_adjustment_brightness(terrain::GRADE_BRIGHTNESS);
     }
@@ -2119,7 +2153,7 @@ void TerrainPreview::apply_light() {
         moon_->set_basis(godot::Basis::looking_at(md, std::abs(md.y) > 0.999f ? godot::Vector3(0.0f, 0.0f, 1.0f) : godot::Vector3(0.0f, 1.0f, 0.0f)));
         moon_->set_color(godot::Color(static_cast<float>(terrain::MOON_COLOUR[0]), static_cast<float>(terrain::MOON_COLOUR[1]),
                                       static_cast<float>(terrain::MOON_COLOUR[2])));
-        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy));
+        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor));  // V3D-14 6.5
         moon_->set_shadow(l7.shadows && moon_casts);
         if (l7.shadows && moon_casts) {
             moon_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
@@ -2139,10 +2173,7 @@ void TerrainPreview::apply_light() {
         // V3D-13 18.2: toward the light that casts (the moon at night).
         const godot::Vector3 toward = moon_casts ? godot::Vector3(d[0], d[1], d[2]).normalized() : -godot::Vector3(d[0], d[1], d[2]).normalized();
         godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, toward);
-        sun_->set_param(godot::Light3D::PARAM_ENERGY, !v4      ? terrain::V3D03_SUN_ENERGY
-                                                      : moves  ? static_cast<float>(st.light.sun_energy)
-                                                      : l7.light ? terrain::SUN7_ENERGY
-                                                                 : terrain::SUN_ENERGY);
+        sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(mood_look_now().sun_energy));  // V3D-14 6.5: the base times the moods' factor
         sun_->set_color(moves ? godot::Color(static_cast<float>(st.light.sun_colour[0]), static_cast<float>(st.light.sun_colour[1]),
                                              static_cast<float>(st.light.sun_colour[2]))
                               : godot::Color(1.0f, 1.0f, 1.0f));
@@ -2176,17 +2207,14 @@ void TerrainPreview::apply_light() {
     auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
     const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
     if (env.is_valid()) {
-        const auto& rgb = v4 ? terrain::AMBIENT_RGB : terrain::V3D03_AMBIENT_RGB;
         env->set_ambient_source(godot::Environment::AMBIENT_SOURCE_SKY);
         env->set_ambient_light_sky_contribution(v4 ? terrain::AMBIENT_SKY_CONTRIBUTION : terrain::V3D03_AMBIENT_SKY_CONTRIBUTION);
-        if (moves) {
-            env->set_ambient_light_color(godot::Color(static_cast<float>(st.light.ambient_colour[0]), static_cast<float>(st.light.ambient_colour[1]),
-                                                      static_cast<float>(st.light.ambient_colour[2])));
-            env->set_ambient_light_energy(static_cast<float>(st.light.ambient_energy));
-        } else {
-            env->set_ambient_light_color(godot::Color(rgb[0], rgb[1], rgb[2]));
-            env->set_ambient_light_energy(v4 ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
-        }
+        // V3D-14 6.5: the base (5.3's row, or V3D-07's ambient when the time
+        // does not move the sun) with the moods' factors and tints.
+        const terrain::MoodLook ml = mood_look_now();
+        env->set_ambient_light_color(godot::Color(static_cast<float>(ml.ambient_colour[0]), static_cast<float>(ml.ambient_colour[1]),
+                                                  static_cast<float>(ml.ambient_colour[2])));
+        env->set_ambient_light_energy(static_cast<float>(ml.ambient_energy));
         env->set_ssao_enabled(l7.ao && ssao_q_);
         if (l7.ao && ssao_q_) {
             env->set_ssao_radius(terrain::SSAO_RADIUS);
@@ -2820,6 +2848,7 @@ void TerrainPreview::_process(double delta) {
         return;
     }
     publish_camera();
+    mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
@@ -3034,6 +3063,9 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_Y:
                 step_time(key->is_shift_pressed() ? -1 : 1);  // V3D-14 10.2
+                break;
+            case godot::KEY_I:
+                toggle_moods();  // V3D-14 10.2
                 break;
             case godot::KEY_H:
                 if (hud_ != nullptr) {
