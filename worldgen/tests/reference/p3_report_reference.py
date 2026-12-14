@@ -139,6 +139,9 @@ SUMMARY_FAITH_PINNED = 4   # FA-05 6 item 4 (digest.hpp)
 DEFAULT_INPUTS_045 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-03", "tests-r2",
                                   "report-inputs")   # the 0.44.0 inputs of p6-02/tests-r4 stamped 0.45.0 (stamp-inputs)
 STAMP_045 = False
+DEFAULT_INPUTS_046 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-04", "integ",
+                                  "report-inputs")   # the 0.45.0 inputs of p6-03/tests-r2 stamped 0.46.0 (stamp-inputs)
+STAMP_046 = False
 DEFAULT_INPUTS_044 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-02", "tests-r2",
                                   "report-inputs")   # 0.44.0 histories (P6-02 round two: build-inputs; the golden at 0.44.0 was recorded from tests-r4)
 DEFAULT_INPUTS_042 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "fa-05", "int",
@@ -305,7 +308,15 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046
+    if v == "0.46.0":
+        # P6-04 (L-M1 of P1-07, ruling L-S1): no history rule, table or report line changes; the 0.45.0 text runs and
+        # the version stamped into meta, fixtures and golden headers reads 0.46.0, schema 23 (four derived tables)
+        use_version("0.45.0")
+        STAMP_046 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_046
+        return
+    STAMP_046 = False
     if v == "0.45.0":
         # P6-03 (L-M1 of P1-07): no history rule, table or report line changes; the 0.44.0 rules and text run and the
         # version stamped into meta, fixtures and golden headers reads 0.45.0, schema 22 (docs/specs/p6-03-road-network.md)
@@ -486,12 +497,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return ("22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -3434,6 +3445,10 @@ def ddl_statements():
     if STAMP_045 and not any(s.startswith("CREATE TABLE road ") for s in out):
         # P6-03 (schema 22): schema.md gives the road table's DDL in its own block after the section's main one
         out += [s for s in text.splitlines() if s.startswith("CREATE TABLE road (")][:1]
+    if STAMP_046:   # P6-04 (schema 23): the four derived tables, in schema.md's own block after the road table
+        for t in ("derived_site", "site_layout", "dungeon", "event_site"):
+            if not any(s.startswith("CREATE TABLE %s " % t) for s in out):
+                out += [s for s in text.splitlines() if s.startswith("CREATE TABLE %s (" % t)][:1]
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9

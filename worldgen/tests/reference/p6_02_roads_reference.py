@@ -40,8 +40,9 @@ REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 # P6-03 (L-M1 of P1-07): the golden's constants are stamped with the current generator, which adds the road table
 # (schema 22, one more page in an empty world) and stream 162 (derive.routes.wander); no rule here changes.
 STAMP_045 = True
-VERSION = "0.45.0" if STAMP_045 else "0.44.0"
-SCHEMA = 22 if STAMP_045 else 21
+STAMP_046 = True   # P6-04 (L-M1): schema 23 (four derived tables), streams 163 and 164; no rule here changes
+VERSION = "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0"
+SCHEMA = 23 if STAMP_046 else 22 if STAMP_045 else 21
 HEADER = "# worldgen history v23"
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-02-roads.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "roads")
@@ -51,7 +52,7 @@ CIV, SETTLEMENT, REGION, SITE = 3, 4, 5, 9
 P31 = 1 << 31                       # 11.1's "2^31"
 
 STREAMS = ("hist.roads.build", "hist.roads.harbour", "hist.roads.voyage")   # 10.1: 159 to 161
-STREAM_COUNT = 162 if STAMP_045 else 161
+STREAM_COUNT = 164 if STAMP_046 else 162 if STAMP_045 else 161
 KIND_COUNT = 148
 SITE_HARBOUR = 10
 SITE_ENDING_LOST, SITE_ENDING_FELL = 4, 5
@@ -64,7 +65,7 @@ SUMMARY_FIRST_ROADS_PINNED = 4      # L-R13: each realm's first road, after the 
 SUMMARY_ROADS_MAX = 8               # 14.1 item 2
 SUMMARY_LINES_MAX = 800             # 14.1 item 7
 ROAD_EVENTS_MAX = 250               # 16 item 8
-EMPTY_WORLD_PAGES = 56 if STAMP_045 else 55   # 13.1 (P6-03: the road table)
+EMPTY_WORLD_PAGES = 60 if STAMP_046 else 56 if STAMP_045 else 55   # 13.1 (P6-03: the road table; P6-04: four tables)
 GATE_FLOOR_FIXED = 200              # 10.3: Paul's floor, not a calibration lever
 
 MOTIVE_WORDS = ("trade", "opening", "realm", "pass")          # 6.1 codes 1 to 4

@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.45.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.46.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -332,19 +332,22 @@ t3-browser table book 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813
 t3-browser table civilization ff8eb1296ce42e574d00e6119daea502ce83eb353647e09c7994e65b233322bd
 t3-browser table climate 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 t3-browser table culture fd0816b95065969b2085459e4c60e21f7378d3cd08480bf6c474b7dbde16a16a
+t3-browser table derived_site cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+t3-browser table dungeon aae89fc0f03e2959ae4d701a80cc3915918c950b159f6abb6c92c1433b1a8534
 t3-browser table event c2f8eb28f5c61dae515ffaa245570d6766cfadbc8c89a6a67c6a2bfda2a9a75a
 t3-browser table event_cause f90bd151c5f09c92e5ade12100e7c97dbea500de77f234df83c82e5e1c75215f
 t3-browser table event_kind fa68b7e79cd6b487eb16a442c6811648e9471e666ab31f8dd5c1f65ae5a746d6
 t3-browser table event_kind_role 5a71abd45970b01b65abc35611f9a82e0b57f02f0c623757cb34a2f474542784
 t3-browser table event_kind_value c572985e1dff1ac2a9dfbb3369111c214024ebb566551b708cb80268a3db8d66
 t3-browser table event_participant 96c223d186164734889c0b3df94f1ee669e12eea5df0e0be8886cddcf2a9d12b
+t3-browser table event_site 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
 t3-browser table event_value 034a4935255a1789323539816c4bb48445ddbcba2b29bbcdabd743eb49ec6aac
 t3-browser table faction 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
 t3-browser table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c95b9515f
 t3-browser table god 63d6278e4a2561fd135f983158de2e3d04a4f5ec43a2d576ba86d69317eea09a
 t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta 43578bb0d229ba47fb3570711a0409741c187df9baf45a8be96d7dd3b485cb3a
+t3-browser table meta 4d973cd13942eda4b68cffd591b9cb6f4b74981bfdb79cd19afbcce86414e9b2
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -363,4 +366,5 @@ t3-browser table settlement 97e93d2b4e2b8cf35677444a5a87bbc8f07aa33fc51c5944af73
 t3-browser table settlement_census 4c8ed6ffc1778912cb1d01ce736ca40be5438ea8a80b8a8ff68b0bb16fa706ba
 t3-browser table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 t3-browser table site 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
+t3-browser table site_layout d86e8112f3c4c4442126f8e9f44f16867da487f29052bf91b810457db34209a4
 groups 582fb3e28d12fb4331e0c5d94af3342c6ba3e65c1ea4f231260ed7e501f6fead

@@ -1120,7 +1120,7 @@ def golden_text(inputs):
         lines += case_lines(name, path)
     head = [
         "# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator %s." % (
-            prr.stamp_version() if GENERATOR_VERSION in ("0.42.0", "0.44.0") else GENERATOR_VERSION),   # P6-01 (L-M1): 0.43.0; P6-03: 0.45.0
+            prr.stamp_version() if GENERATOR_VERSION in ("0.42.0", "0.44.0") else GENERATOR_VERSION),   # P6-01 (L-M1): 0.43.0; P6-03: 0.45.0; P6-04: 0.46.0
         "# Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.",
         "# Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate",
         "# --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).",
@@ -1520,6 +1520,10 @@ def main(argv):
             GENERATOR_VERSION = "0.35.0"
         elif v == "0.44.0":   # P6-02 14.3: group 12 `roads`, harbours in the search, report v23
             prr.use_version("0.44.0")
+            use_groups("0.44.0")
+            GENERATOR_VERSION = "0.44.0"
+        elif v == "0.46.0":   # P6-04 (L-M1): no browser change; the 0.44.0 rules stamped 0.46.0, schema 23
+            prr.use_version("0.46.0")
             use_groups("0.44.0")
             GENERATOR_VERSION = "0.44.0"
         elif v == "0.45.0":   # P6-03 (L-M1): no browser change; the 0.44.0 rules stamped 0.45.0, schema 22

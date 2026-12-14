@@ -100,23 +100,23 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
@@ -127,19 +127,25 @@ SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
 def v039():
     """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
     own cell), drawn between the guild houses and the artifacts."""
-    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
 def v044():
     """P6-02 14.4: glyph 27 (harbours, site kind 10, at the quay cell, just above the mines) and the road and sea-route
     links of roads_at(Y), drawn under every glyph. P6-03 (0.45.0) keeps the harbours and drops the links (17.1)."""
-    return GENERATOR_VERSION in ("0.44.0", "0.45.0")
+    return GENERATOR_VERSION in ("0.44.0", "0.45.0", "0.46.0")
 
 
 def v045():
     """P6-03 17.2: the overlay draws the road table's routes (17.4) before every glyph; no links."""
-    return GENERATOR_VERSION == "0.45.0"
+    return GENERATOR_VERSION in ("0.45.0", "0.46.0")
+
+
+def v046():
+    """P6-04 16.2: the overlay draws the derived sites (glyphs 28 to 31, p6_04_sites_reference's rows) after the routes
+    and before the history glyphs."""
+    return GENERATOR_VERSION == "0.46.0"
 
 
 HARBOUR_GLYPH = 27
@@ -218,6 +224,13 @@ def use_version(v):
     elif v == "0.44.0":   # P6-02 14.4: glyph 27 and the links, report v23
         GENERATOR_VERSION = "0.44.0"
         prr.use_version("0.44.0")
+    elif v == "0.46.0":   # P6-04 16.2: the derived sites drawn between the routes and the glyphs; report v23 stamped 0.46.0
+        GENERATOR_VERSION = "0.46.0"
+        prr.use_version("0.46.0")
+        # P6-04 integration: real 0.46.0 worlds written by worldgen-cli as tools/ci/world-hashes.sh does (sample-42-1024:
+        # generate --seed 42 --map-size 1024), since the sites reference reads the world's road table and the stamped
+        # report inputs (prr.DEFAULT_INPUTS_046, 0.45.0 history re-stamped) hold none
+        INPUTS = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-04", "integ", "marker-inputs")
     elif v == "0.45.0":   # P6-03 17: the routes drawn under the glyphs, the links gone; report v23 stamped 0.45.0
         GENERATOR_VERSION = "0.45.0"
         prr.use_version("0.45.0")
@@ -236,7 +249,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.45.0")
+        raise SystemExit("--version: 0.22.0 to 0.46.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -320,7 +333,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -936,6 +949,25 @@ def rr3():
 _ROUTES = {}
 
 
+def rr4():
+    import p6_04_sites_reference as m
+    return m
+
+
+_SITES = {}
+
+
+def site_rows(path):
+    """P6-04: the derived_site rows as p6_04_sites_reference recomputes them from the world's history (5 to 6, the
+    shipped derive tuning), as (id, kind, x, y, origin_year). Never the C++ rows."""
+    if path not in _SITES:
+        m = rr4()
+        w = m.load_world(path)
+        d = m.derive(w, m.tuning_for("shipped"))
+        _SITES[path] = [(r[0], r[1], r[3], r[4], r[7]) for r in d.rows]
+    return _SITES[path]
+
+
 def route_rows(path):
     """P6-03: the road table as p6_03_routes_reference recomputes it from the world's layers and history (5 to 10,
     the shipped derive tuning), and the world's water layer. Never the C++ rows."""
@@ -954,6 +986,8 @@ def overlay(w, base, colours, y, k=1, faded=True):
         rows, water = route_rows(w.path)
         img = bytearray(img)
         rr3().draw_routes(img, base.w, base.h, k, rows, water, y)
+    if v046():   # P6-04 16.2: draw_site_markers (all options on) on the sites reference's rows of the world
+        rr4().draw_site_markers(img, base.w, base.h, k, site_rows(w.path), y)
     if m.get("links"):
         draw_links(img, base.w, base.h, k, m["links"])   # P6-02 14.4: under every glyph
     draw(img, base.w, base.h, k, m, colours)
@@ -1085,6 +1119,9 @@ def golden_text(inputs):
         + (" + ruined years + %d (P5-06 25.1 (e))" % OLD_RUIN_YEARS if v027() else ""),
         "#   <case> markers-years <sha256 of M(0) M(1) ... M(E)>",
         ("#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_routes (P6-03 17.4,"
+         " the routes reference's rows), then draw_site_markers (P6-04 16.2, the sites reference's rows), then draw_markers"
+         if v046() else
+         "#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_routes (P6-03 17.4,"
          " the routes reference's rows), then draw_markers" if v045() else
          "#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_markers"),
         "#                                                    (all options on) at scale 1; Y in {first ruin, E / 2, E}",
