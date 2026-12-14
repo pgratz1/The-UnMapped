@@ -673,6 +673,7 @@ KindRegistry builtin_kinds() {
                                       {
                                           IdSchema{std::string(DERIVE_ROUTES_ID), derive_routes_schema()},
                                           IdSchema{std::string(DERIVE_SITES_ID), derive_sites_schema()},  // P6-04 10
+                                          IdSchema{std::string(DERIVE_MARKS_ID), derive_marks_schema()},  // P6-05 8
                                       }));
     return registry;
 }

@@ -268,5 +268,7 @@ private:
 [[nodiscard]] Result<std::vector<SiteLayoutRow>> read_site_layout_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<DungeonTableRow>> read_dungeon_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<EventSiteTableRow>> read_event_site_rows(const WorldReader& world);
+// Schema 24 (P6-05 9.1): table land_mark, ascending id.
+[[nodiscard]] Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

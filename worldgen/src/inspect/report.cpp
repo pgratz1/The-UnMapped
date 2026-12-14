@@ -2,6 +2,7 @@
 // P1-00 section 10.3).
 
 #include "worldgen/inspect/report.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
 
 #include <algorithm>
@@ -55,7 +56,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V5;
+        out += REPORT_HEADER_V6;
         out += '\n';
 
         out += "[meta]\n";
@@ -348,6 +349,14 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return sites.error();
             }
             out += sites.value();
+        }
+        // P6-05 13: [land_marks] after [derived_sites].
+        if (std::find(stages.begin(), stages.end(), "marks") != stages.end()) {
+            db::Result<std::string> marks = land_marks_section(world);
+            if (!marks.ok()) {
+                return marks.error();
+            }
+            out += marks.value();
         }
         return out;
     } catch (const std::bad_alloc&) {

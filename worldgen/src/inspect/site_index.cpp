@@ -141,6 +141,13 @@ db::Result<SiteIndex> SiteIndex::load(const db::WorldReader& world, const histor
                 ix.burial_.emplace_back(d.id, ruler ? d.settlement : 0);
             }
         }
+        if (history != nullptr) {  // P6-05 15.2
+            std::vector<std::array<std::int64_t, 3>> cells;
+            for (const db::SettlementRow& s : history->tables.settlements) {
+                cells.push_back({s.id, s.x, s.y});
+            }
+            ix.set_settlement_cells(std::move(cells));
+        }
         return ix;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while reading the sites"};
@@ -165,6 +172,7 @@ SiteIndex SiteIndex::from_rows(std::vector<SiteRow> rows, std::vector<DungeonRow
             ix.burial_.emplace_back(r.id, r.settlement);
         }
     }
+    std::stable_sort(ix.burial_.begin(), ix.burial_.end());  // P6-04 audit A6: burial_settlement searches it
     std::stable_sort(links.begin(), links.end(), [](const EventSiteRow& a, const EventSiteRow& b) {
         return std::make_pair(a.event, a.site) < std::make_pair(b.event, b.site);
     });
@@ -252,6 +260,20 @@ std::int64_t SiteIndex::battlefield_of(std::int64_t battle) const {
         }
     }
     return 0;
+}
+
+std::optional<std::array<std::int64_t, 2>> SiteIndex::settlement_cell(std::int64_t settlement) const {
+    const auto it = std::lower_bound(settlement_cells_.begin(), settlement_cells_.end(), settlement,
+                                     [](const std::array<std::int64_t, 3>& c, std::int64_t id) { return c[0] < id; });
+    if (it == settlement_cells_.end() || (*it)[0] != settlement) {
+        return std::nullopt;
+    }
+    return std::array<std::int64_t, 2>{(*it)[1], (*it)[2]};
+}
+
+void SiteIndex::set_settlement_cells(std::vector<std::array<std::int64_t, 3>> cells) {
+    std::stable_sort(cells.begin(), cells.end());
+    settlement_cells_ = std::move(cells);
 }
 
 std::int64_t SiteIndex::resting_place(std::int64_t figure) const {

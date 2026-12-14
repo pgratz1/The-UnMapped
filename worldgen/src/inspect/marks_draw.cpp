@@ -1,0 +1,163 @@
+// P6-05 14.1: the land marks of a year tinted onto the map (draw_land_marks).
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <span>
+#include <string>
+#include <vector>
+
+#include "worldgen/core/error.hpp"
+#include "worldgen/db/schema.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/markers.hpp"
+#include "worldgen/inspect/render.hpp"
+
+namespace worldgen::inspect {
+
+namespace {
+
+[[noreturn]] void draw_fatal(const std::string& what) {
+    throw FatalError("draw_markers: " + what);
+}
+
+// 14.1: the priority rank of a kind (0 first): 8, 6, 1, 4, 2, 3, 5, 7.
+std::int64_t rank_of(int kind) noexcept {
+    switch (kind) {
+        case 8: return 0;
+        case 6: return 1;
+        case 1: return 2;
+        case 4: return 3;
+        case 2: return 4;
+        case 3: return 5;
+        case 5: return 6;
+        case 7: return 7;
+        default: return 8;
+    }
+}
+
+Rgb colour_of(int kind) noexcept {
+    switch (kind) {
+        case 1: return MARK_COLOUR_BATTLEFIELD;
+        case 2: return MARK_COLOUR_PLAGUE;
+        case 3: return MARK_COLOUR_FAMINE;
+        case 4: return MARK_COLOUR_SACKED;
+        case 5: return MARK_COLOUR_RUIN;
+        case 6: return MARK_COLOUR_RAVAGED;
+        case 7: return MARK_COLOUR_REFUGE;
+        default: return MARK_COLOUR_CORRUPTED;
+    }
+}
+
+// The order key of a mark: (rank, id), one integer (ids are below 2^40).
+std::int64_t order_key(const LandMarkRow& m) noexcept {
+    return rank_of(m.kind) * (std::int64_t{1} << 40) + m.id;
+}
+
+std::uint8_t blend(std::uint8_t c, std::uint8_t t, std::uint32_t a) noexcept {
+    return static_cast<std::uint8_t>((std::uint32_t{c} * (16U - a) + std::uint32_t{t} * a + 8U) / 16U);
+}
+
+}  // namespace
+
+void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                     const LandMarkIndex& index, std::span<const std::uint16_t> region_layer, std::int64_t year,
+                     const MarkerOptions& options) {
+    if (scale < MIN_RENDER_SCALE || scale > MAX_RENDER_SCALE) {
+        draw_fatal("scale " + db::format_u64(scale) + " outside 1 to 16");
+    }
+    const std::uint64_t w = std::uint64_t{width} * scale;
+    const std::uint64_t h = std::uint64_t{height} * scale;
+    const bool overflow = w != 0 && h > (std::uint64_t{0xFFFFFFFFFFFFFFFFULL} / 3U) / w;
+    if (overflow || w * h * 3U != static_cast<std::uint64_t>(rgb.size())) {
+        draw_fatal("buffer of " + db::format_u64(rgb.size()) + " bytes, expected 3 x " + db::format_u64(w) + " x " +
+                   db::format_u64(h));
+    }
+    if (!options.land_marks || index.rows().empty()) {
+        return;
+    }
+    const std::size_t cells = std::size_t{width} * std::size_t{height};
+    if (region_layer.size() != cells) {
+        draw_fatal("a region layer of " + db::format_u64(region_layer.size()) + " cells, expected " +
+                   db::format_u64(width) + " x " + db::format_u64(height));
+    }
+    const auto n = static_cast<std::int32_t>(width);
+    constexpr std::int64_t NONE = INT64_MAX;
+    std::vector<std::int64_t> best(cells, NONE);  // the shown point mark's order key, by cell
+    std::vector<std::int64_t> best_id(cells, 0);
+    // The shown region mark of each region (by order key).
+    std::vector<std::pair<std::int64_t, std::int64_t>> region_best;  // (region, id), ascending region
+    for (const std::int64_t id : index.in_year(year)) {
+        const LandMarkRow* m = index.row(id);
+        if (m == nullptr) {
+            continue;
+        }
+        if (m->radius == 0) {
+            region_best.emplace_back(m->region, m->id);
+            continue;
+        }
+        const std::int64_t key = order_key(*m);
+        const std::int64_t y0 = std::max<std::int64_t>(0, m->y - m->radius);
+        const std::int64_t y1 = std::min<std::int64_t>(std::int64_t{height} - 1, m->y + m->radius);
+        const std::int64_t x0 = std::max<std::int64_t>(0, m->x - m->radius);
+        const std::int64_t x1 = std::min<std::int64_t>(std::int64_t{width} - 1, m->x + m->radius);
+        for (std::int64_t y = y0; y <= y1; ++y) {
+            for (std::int64_t x = x0; x <= x1; ++x) {
+                if (!mark_covers(*m, static_cast<std::int32_t>(x), static_cast<std::int32_t>(y), region_layer, n)) {
+                    continue;
+                }
+                const auto c = static_cast<std::size_t>(y * std::int64_t{width} + x);
+                if (key < best[c]) {
+                    best[c] = key;
+                    best_id[c] = m->id;
+                }
+            }
+        }
+    }
+    // Per region, the first region mark by (rank, id).
+    std::stable_sort(region_best.begin(), region_best.end(), [&index](const auto& a, const auto& b) {
+        if (a.first != b.first) {
+            return a.first < b.first;
+        }
+        return order_key(*index.row(a.second)) < order_key(*index.row(b.second));
+    });
+    std::vector<std::pair<std::int64_t, std::int64_t>> regions;  // (region, shown id), ascending region
+    for (const auto& [region, id] : region_best) {
+        if (regions.empty() || regions.back().first != region) {
+            regions.emplace_back(region, id);
+        }
+    }
+    for (std::size_t c = 0; c < cells; ++c) {
+        if (region_layer[c] == 0) {
+            continue;  // water (the ocean) is not tinted
+        }
+        const std::int64_t x = static_cast<std::int64_t>(c % width), y = static_cast<std::int64_t>(c / width);
+        std::int64_t shown = best_id[c];
+        if (shown == 0 && (x + y) % 4 == 0 && !regions.empty()) {
+            const auto it = std::lower_bound(regions.begin(), regions.end(),
+                                             std::make_pair(std::int64_t{region_layer[c]}, std::int64_t{0}));
+            if (it != regions.end() && it->first == region_layer[c]) {
+                shown = it->second;
+            }
+        }
+        if (shown == 0) {
+            continue;
+        }
+        const LandMarkRow* m = index.row(shown);
+        const Rgb t = colour_of(m->kind);
+        const std::uint32_t a = year - m->year >= OLD_RUIN_YEARS ? MARK_TINT_OLD : MARK_TINT;
+        for (std::uint64_t py = static_cast<std::uint64_t>(y) * scale; py < static_cast<std::uint64_t>(y + 1) * scale;
+             ++py) {
+            for (std::uint64_t px = static_cast<std::uint64_t>(x) * scale;
+                 px < static_cast<std::uint64_t>(x + 1) * scale; ++px) {
+                const std::size_t at = static_cast<std::size_t>((py * w + px) * 3U);
+                rgb[at] = blend(rgb[at], t.r, a);
+                rgb[at + 1U] = blend(rgb[at + 1U], t.g, a);
+                rgb[at + 2U] = blend(rgb[at + 2U], t.b, a);
+            }
+        }
+    }
+}
+
+}  // namespace worldgen::inspect

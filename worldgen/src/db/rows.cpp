@@ -688,6 +688,23 @@ Result<std::vector<EventSiteTableRow>> read_event_site_rows(const WorldReader& w
     });
 }
 
+// Schema 24 (P6-05 9.1).
+Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& world) {
+    return read_rows<LandMarkTableRow>(world, LAND_MARK_TABLE, [](Columns& c) {
+        LandMarkTableRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.radius = c.integer();
+        r.year = c.integer();
+        r.event = c.integer();
+        r.strength = c.integer();
+        return r;
+    });
+}
+
 // Schema 18 (FA-03 12.1).
 Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world) {
     return read_rows<GuildKindRow>(world, GUILD_KIND_TABLE, [](Columns& c) {
