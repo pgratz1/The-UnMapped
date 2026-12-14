@@ -11,6 +11,7 @@
 #include "worldgen/stages/elevation.hpp"
 #include "worldgen/stages/history.hpp"
 #include "worldgen/stages/hydrology.hpp"
+#include "worldgen/stages/marks.hpp"
 #include "worldgen/stages/regions.hpp"
 #include "worldgen/stages/resources.hpp"
 #include "worldgen/stages/routes.hpp"
@@ -240,6 +241,11 @@ std::span<const db::SettlementRow> StageContext::settlements() const noexcept {
 
 void StageContext::write_settlement_census(const db::SettlementCensusRow& row) {
     state_->stage.write_settlement_census(row);
+    state_->written_rows.settlement_census.push_back(row);
+}
+
+std::span<const db::SettlementCensusRow> StageContext::settlement_census() const noexcept {
+    return state_->pipeline.rows().settlement_census;
 }
 
 void StageContext::write_region_control(const db::RegionControlRow& row) {
@@ -371,6 +377,11 @@ std::span<const db::RoadTableRow> StageContext::roads() const noexcept {
 
 void StageContext::write_derived_site(const db::DerivedSiteRow& row) {
     state_->stage.write_derived_site(row);
+    state_->written_rows.derived_sites.push_back(row);
+}
+
+std::span<const db::DerivedSiteRow> StageContext::derived_sites() const noexcept {
+    return state_->pipeline.rows().derived_sites;
 }
 
 void StageContext::write_site_layout(const db::SiteLayoutRow& row) {
@@ -383,6 +394,10 @@ void StageContext::write_dungeon(const db::DungeonTableRow& row) {
 
 void StageContext::write_event_site(const db::EventSiteTableRow& row) {
     state_->stage.write_event_site(row);
+}
+
+void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
+    state_->stage.write_land_mark(row);
 }
 
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
@@ -455,6 +470,8 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(factions, more.factions);
     move_all(roads, more.roads);
     move_all(artifacts, more.artifacts);
+    move_all(settlement_census, more.settlement_census);
+    move_all(derived_sites, more.derived_sites);
 }
 
 }  // namespace detail
@@ -464,7 +481,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 10> STAGES = {
+    static constexpr std::array<StageInfo, 11> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -475,6 +492,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{HISTORY_STAGE, &run_history},        // P3-04
         StageInfo{ROUTES_STAGE, &run_routes},          // P6-03
         StageInfo{SITES_STAGE, &run_sites},            // P6-04
+        StageInfo{MARKS_STAGE, &run_marks},            // P6-05
     };
     return STAGES;
 }

@@ -25,6 +25,7 @@ namespace worldgen::inspect {
 
 class RoadIndex;
 class SiteIndex;
+class LandMarkIndex;
 
 enum class MarkerType : std::uint8_t {
     pass = 1,
@@ -57,6 +58,8 @@ struct MarkerOptions {
     bool old_roads = true;     // P6-03 17.2 (Q-P6-03-3, meanwhile: shown)
     bool battlefields = true;  // P6-04 16.2
     bool tombs = true;         // P6-04 16.2: tombs, barrows and graves
+    bool land_marks = true;    // P6-05 14.1
+    bool site_groups = true;   // P6-05 15.1: crowded battlefields, barrows and graves drawn grouped
 };
 
 struct SettlementMarker {
@@ -131,6 +134,25 @@ inline constexpr std::uint8_t GLYPH_GRAVE = 31;
 inline constexpr Rgb MARKER_BATTLE{170, 30, 30};
 inline constexpr Rgb MARKER_BARROW{112, 132, 82};
 inline constexpr Rgb MARKER_TOMB{165, 165, 175};
+// P6-05 15.1: a group of crowded battlefields, barrows and graves, a framed
+// cross of radius 4 (body where max(|dx|, |dy|) = 3 or |dx| = |dy| <= 2,
+// the outline rule of P6-04 16.1), filled MARKER_BATTLE when the group holds
+// a battlefield, else MARKER_BARROW. Distances in map cells.
+inline constexpr std::uint8_t GLYPH_SITE_GROUP = 32;
+inline constexpr std::int64_t SITE_GROUP_RADIUS = 6;
+inline constexpr std::int64_t SITE_GROUP_MIN = 7;
+// P6-05 14.1: the tint of each land mark kind (index kind - 1) and its
+// weight in sixteenths, halved for a mark OLD_RUIN_YEARS or more old.
+inline constexpr Rgb MARK_COLOUR_BATTLEFIELD{170, 30, 30};
+inline constexpr Rgb MARK_COLOUR_PLAGUE{120, 160, 40};
+inline constexpr Rgb MARK_COLOUR_FAMINE{170, 150, 60};
+inline constexpr Rgb MARK_COLOUR_SACKED{120, 40, 20};
+inline constexpr Rgb MARK_COLOUR_RUIN{110, 100, 90};
+inline constexpr Rgb MARK_COLOUR_RAVAGED{200, 90, 20};
+inline constexpr Rgb MARK_COLOUR_REFUGE{20, 110, 60};
+inline constexpr Rgb MARK_COLOUR_CORRUPTED{90, 20, 90};
+inline constexpr std::uint32_t MARK_TINT = 6;
+inline constexpr std::uint32_t MARK_TINT_OLD = 3;
 // P6-03 17.3: the colours of the drawn routes (P6-02's straight links and
 // their colours MARKER_ROAD and MARKER_SEA_ROUTE are removed, 17.1). A warm
 // light core in a dark brown case, away from the rivers' blue and the
@@ -336,5 +358,48 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
 // 3 (width k) (height k) bytes.
 void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                        const SiteIndex& index, std::int64_t year, const MarkerOptions& options);
+
+// P6-05 15.1: a group of crowded derived sites: its seed (the smallest
+// member), its centre (floor of the mean of the members' cells), its members
+// ascending, and whether it holds a battlefield.
+struct SiteGroup {
+    std::int64_t seed = 0, x = 0, y = 0;
+    std::vector<std::int64_t> members;
+    bool battlefield = false;
+    friend bool operator==(const SiteGroup&, const SiteGroup&) = default;
+};
+// 15.1: the groups of year Y, greedily in ascending id over the battlefields
+// (when options.battlefields), barrows and graves (when options.tombs) of
+// index.derived(year): G(s) = the members not yet grouped within Chebyshev
+// distance SITE_GROUP_RADIUS of s, s included, a group when it has at least
+// SITE_GROUP_MIN members. Ascending seed. Empty when options.site_groups is
+// false.
+[[nodiscard]] std::vector<SiteGroup> site_groups(const SiteIndex& index, std::int64_t year,
+                                                 const MarkerOptions& options);
+
+// 15.2: BURIAL_CLEAR = r_s + 3 + 1, r_s the largest radius marker_glyph
+// gives any settlement GlyphKey (computed from the glyph table once).
+[[nodiscard]] std::int64_t burial_clear();
+// 15.2: the cell at which the tomb glyph of a burial ground is drawn, from
+// the tomb's cell and its settlement's cell: the tomb cell when d =
+// max(|dx|, |dy|) >= BURIAL_CLEAR; else the settlement cell + (q(dx), q(dy))
+// with q(v) = sign(v) ((|v| C + d div 2) div d); for d = 0 the settlement
+// cell + (-C, +C). The row's cell is unchanged.
+[[nodiscard]] std::array<std::int64_t, 2> burial_glyph_offset(std::array<std::int64_t, 2> tomb,
+                                                               std::array<std::int64_t, 2> settlement);
+
+// P6-05 14.1: the land marks of in_year(year) tinted onto the map, under
+// every route and glyph: for each land cell (region layer > 0) the shown
+// mark is the first covering point mark by (kind priority 8, 6, 1, 4, 2, 3,
+// 5, 7, then smallest id), else, on cells with (x + y) mod 4 = 0, the first
+// covering region mark in the same order; each pixel out = (c (16 - a) + t a
+// + 8) div 16 with a = MARK_TINT, or MARK_TINT_OLD for a mark
+// OLD_RUIN_YEARS or more before Y. Nothing when options.land_marks is false.
+// FatalError "draw_markers: ..." for a scale outside 1 to 16, a buffer that
+// is not 3 (width k) (height k) bytes, or a region layer that is not width x
+// height cells (when the index has rows).
+void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                     const LandMarkIndex& index, std::span<const std::uint16_t> region_layer, std::int64_t year,
+                     const MarkerOptions& options);
 
 }  // namespace worldgen::inspect

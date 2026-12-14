@@ -8,6 +8,7 @@
 // P6-07) loads it through SiteIndex::load, so every consumer gives the same
 // first error. Indexes are sorted vectors; no unordered container.
 
+#include <array>
 #include <cstdint>
 #include <optional>
 #include <string>
@@ -95,6 +96,12 @@ public:
     [[nodiscard]] std::int64_t resting_place(std::int64_t figure) const;
     // The map side (0 for an index with no rows).
     [[nodiscard]] std::int32_t map_size() const noexcept { return n_; }
+    // P6-05 15.2: the cell of a settlement (the burial ground's town), read
+    // at load from the history's settlements; none for an unknown id or an
+    // index without them (from_rows, until set_settlement_cells).
+    [[nodiscard]] std::optional<std::array<std::int64_t, 2>> settlement_cell(std::int64_t settlement) const;
+    // A test and viewer seam: the (settlement, x, y) cells, any order.
+    void set_settlement_cells(std::vector<std::array<std::int64_t, 3>> cells);
 
 private:
     std::vector<SiteRow> rows_;
@@ -104,6 +111,7 @@ private:
     std::vector<std::pair<std::int32_t, std::int64_t>> by_cell_; // (cell, id), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> resting_; // (figure, site), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> burial_;  // (tomb, settlement), ascending
+    std::vector<std::array<std::int64_t, 3>> settlement_cells_;   // (settlement, x, y), ascending
     std::int32_t n_ = 0;
     bool has_layouts_ = false;
 };

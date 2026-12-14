@@ -74,6 +74,10 @@ public:
         std::vector<db::RoadTableRow> roads;
         // P6-04 r3 (8.2a): the artifact rows (evil artifacts).
         std::vector<db::ArtifactRow> artifacts;
+        // P6-05 2: the census rows (a settlement's peak) and the derived
+        // sites (the battlefields) the derivation stage marks reads.
+        std::vector<db::SettlementCensusRow> settlement_census;
+        std::vector<db::DerivedSiteRow> derived_sites;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);
