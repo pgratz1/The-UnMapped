@@ -1,18 +1,21 @@
 #pragma once
 
 // P6-04 integration (docs/specs/p6-04-sites-dungeon-records.md r2): the only file of the P6-04 tests that calls the new
-// library API. Compiled only with UNMAPPED_P604_API (p6_04_api.hpp). Written before the implementation: every library
-// name below is a GUESS from the spec's 12.5, 13 and 16 and must be mapped to the real API by the lead's integrator
-// (adapt this file only). Keep the per-file-state cache of the index (P6-03: a reload per query cost a CI timeout).
+// library API. Compiled only with UNMAPPED_P604_API (p6_04_api.hpp). Bound to the library at integration
+// (docs/reviews/p6-04-integration-notes.md). Keep the per-file-state cache of the index (P6-03: a reload per query
+// cost a CI timeout).
 
 #include <algorithm>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <string>
 #include <vector>
 
 #include "../p3_01_history_support.hpp"
-#include "worldgen/derive/sites.hpp"          // GUESS: SitesTuning, layout_seed, place_site, battle_anchor, resting_place, dungeon_of
+#include "worldgen/derive/routes.hpp"
+#include "worldgen/derive/sites.hpp"
+#include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/markers.hpp"       // draw_site_markers, MarkerOptions::{battlefields, tombs}
 #include "worldgen/inspect/site_index.hpp"    // spec 13
@@ -22,7 +25,7 @@ namespace p604api {
 namespace ws = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-inline p604_f::Tuning from_tuning(const ws::SitesTuning& r) {   // GUESS: field names as 10
+inline p604_f::Tuning from_tuning(const ws::SitesTuning& r) {
     return {{"field_min_cells", r.field_min_cells}, {"field_max_cells", r.field_max_cells}, {"pass_field_cells", r.pass_field_cells},
             {"road_permille", r.road_permille}, {"barrow_min_dead", r.barrow_min_dead}, {"barrow_max_cells", r.barrow_max_cells},
             {"tomb_min_cells", r.tomb_min_cells}, {"tomb_max_cells", r.tomb_max_cells}, {"caster_tomb_max_cells", r.caster_tomb_max_cells},
@@ -66,27 +69,47 @@ inline std::vector<std::string> data_messages(const std::string& root) {
     if (!l.ok()) {
         for (const auto& e : l.errors) out.push_back(e.message);
     }
-    return out;   // `sites_rings` is a named check of the kind's schema, so the loader reports it (GUESS)
+    return out;   // `sites_rings` is a named check of the kind's schema (kinds_roads.cpp), so the loader reports it
 }
 
 inline I64 engine_layout_seed(std::uint64_t seed, I64 id) { return ws::layout_seed(seed, id); }
 
-// GUESS: the library's in-memory inputs of the stage (ws::SitesInputs) built from the port's World, and a whole-stage
-// pure function ws::derive_sites(inputs, tuning) giving rows, levels, fallbacks, layout, dungeons, links and rest. If the
-// library has only the piecewise functions of 12.5, assemble the same result here from place_site, battle_anchor,
-// resting_place and dungeon_of in the order of 5.2.
-inline ws::SitesInputs to_inputs(const p604_f::World& w);
+// The library's in-memory inputs (ws::SitesInput) built from the port's World; the owner keeps the rows alive.
+struct OwnedInputs {
+    std::vector<std::int64_t> water, walk, region, elev;
+    std::vector<worldgen::db::RegionRow> regions;
+    std::vector<worldgen::db::PassRow> passes;
+    std::vector<worldgen::db::RoadTableRow> roads;
+    std::vector<worldgen::db::EventRow> events;
+    std::vector<worldgen::db::EventParticipantRow> parts;
+    std::vector<worldgen::db::EventValueRow> values;
+    std::vector<worldgen::db::EventCauseRow> causes;
+    std::vector<worldgen::db::SettlementRow> settlements;
+    std::vector<worldgen::db::SiteRow> sites;
+    std::vector<worldgen::db::FigureRow> figures;
+    std::vector<worldgen::db::MonsterRow> monsters;
+    std::vector<worldgen::db::MonsterKindRow> kinds;
+    std::vector<worldgen::db::ArtifactHoldingRow> holdings;
+    std::vector<worldgen::db::BookRow> books;
+    std::vector<worldgen::db::FactionRow> factions;
+    ws::SitesInput in;
+};
+inline std::unique_ptr<OwnedInputs> to_inputs(const p604_f::World& w);
 inline p604_f::Derived engine_derive(const p604_f::World& w, const p604_f::Tuning& t) {
     p604_f::Derived out;
     try {
-        const ws::SitesResult r = ws::derive_sites(to_inputs(w), to_tuning(t));
+        const auto o = to_inputs(w);
+        const ws::SitesResult r = ws::derive_sites(o->in, to_tuning(t));
         for (const auto& x : r.derived) out.rows.push_back({x.id, x.kind, x.region, x.x, x.y, x.settlement, x.founder_civ, x.origin_year, x.origin_event});
-        for (const auto& x : r.layout) out.layout.push_back({x.site, x.layout_seed});
+        for (const auto& x : r.layouts) out.layout.push_back({x.site, x.layout_seed});
         for (const auto& x : r.dungeons) out.dungeons.push_back({x.site, x.origin, x.inhabitant_type, x.inhabitant, x.goal_type, x.goal, x.levels});
         for (const auto& x : r.links) out.links.push_back({x.event, x.site, x.link});
-        for (std::size_t k = 0; k < r.derived.size(); ++k) out.level[r.derived[k].id] = r.levels[k];
+        for (std::size_t k = 0; k < r.derived.size(); ++k) {
+            out.level[r.derived[k].id] = r.levels[k] < 0 ? std::optional<I64>{} : std::optional<I64>{r.levels[k]};
+        }
         out.fallbacks = r.fallbacks;
-        for (const auto& [f, s] : r.rest) out.rest[f] = s;
+        for (const auto& [f, fig] : w.figures) out.rest[f] = 0;
+        for (const auto& [f, s] : ws::resting_places(o->in, r.derived)) out.rest[f] = s;
     } catch (const worldgen::FatalError& e) {
         out = p604_f::Derived{};
         out.fatal = e.what();
@@ -96,19 +119,20 @@ inline p604_f::Derived engine_derive(const p604_f::World& w, const p604_f::Tunin
 inline std::optional<p604_f::Placed> engine_place(const p604_f::World& w, const p604_f::Tuning& t, const p604_f::Search& s, std::string& fatal) {
     try {
         const p604_f::Masks m(w, t);
-        ws::PlaceArgs a;   // GUESS
-        a.kind = static_cast<int>(s.kind);
-        a.key = s.key;
+        const auto o = to_inputs(w);
+        ws::PlaceMask mask{m.taken, m.near};
+        ws::Anchor a;
         a.region = s.R;
-        a.anchor = static_cast<std::int32_t>(s.A);
+        a.x = s.A % w.N;
+        a.y = s.A / w.N;
         a.rmin = s.rmin;
         a.rmax = s.rmax;
         a.walk = s.walk;
         a.beach = s.extra == "beach";
-        a.weight = s.f == "road" ? ws::Weight::road : s.f == "rise" ? ws::Weight::rise : ws::Weight::flat;
-        a.year = s.year;
-        const auto r = ws::place_site(to_inputs(w), m.taken, m.near, a, to_tuning(t));
-        return p604_f::Placed{r.cell, r.level};
+        a.factor = s.f == "road" ? 1 : s.f == "rise" ? 2 : 0;
+        a.road_year = s.year;
+        const ws::Placement r = ws::place_site(o->in, to_tuning(t), mask, s.kind, s.key, a);
+        return p604_f::Placed{r.y * w.N + r.x, r.level};
     } catch (const worldgen::FatalError& e) {
         fatal = e.what();
         return std::nullopt;
@@ -219,13 +243,195 @@ inline std::string word_origin(int origin) { return std::string(wi::dungeon_orig
 inline std::string word_inhabitant(int type) { return std::string(wi::inhabitant_word(type)); }
 inline std::string word_goal(int type) { return std::string(wi::goal_word(type)); }
 
-// GUESS: the library's inputs from the port's World (layers, regions, passes, events with roles, values and causes,
-// settlements, sites, figures, monsters, wake, holdings, books, factions, roads with decoded cells).
-inline ws::SitesInputs to_inputs(const p604_f::World& w) {
-    ws::SitesInputs in;
-    static_cast<void>(w);
-    FAIL("p6_04_api_impl.hpp: to_inputs is to be written at integration against the library's inputs");
-    return in;
+// The library's inputs from the port's World (layers, regions, passes, events with roles, values and causes through
+// the compiled catalogue's role and value seqs, settlements, sites, figures, monsters, wake, holdings, books,
+// factions, roads with encoded cells).
+inline std::unique_ptr<OwnedInputs> to_inputs(const p604_f::World& w) {
+    namespace db = worldgen::db;
+    auto o = std::make_unique<OwnedInputs>();
+    const auto n = static_cast<std::int32_t>(w.N);
+    o->water = w.water;
+    o->walk = w.walk;
+    o->region = w.region;
+    o->elev = w.elev;
+    for (const auto& [id, b] : w.bounds) {
+        db::RegionRow r;
+        r.id = id;
+        r.x_min = b[0];
+        r.y_min = b[1];
+        r.x_max = b[2];
+        r.y_max = b[3];
+        const auto it = w.rseed.find(id);
+        if (it != w.rseed.end()) {
+            r.seed_x = it->second.first;
+            r.seed_y = it->second.second;
+        }
+        o->regions.push_back(r);
+    }
+    for (const auto& [id, p] : w.passes) {
+        db::PassRow r;
+        r.id = id;
+        r.col_x = p.col_x;
+        r.col_y = p.col_y;
+        for (const I64 c : p.path) {
+            const auto u = static_cast<std::uint32_t>(c);
+            for (unsigned k = 0; k < 4U; ++k) r.path.push_back(static_cast<std::uint8_t>((u >> (8U * k)) & 0xFFU));
+        }
+        o->passes.push_back(std::move(r));
+    }
+    for (const p604_f::Road& rd : w.roads) {
+        db::RoadTableRow r;
+        r.id = rd.id;
+        r.kind = rd.kind;
+        r.built_year = rd.built;
+        r.ended_year = rd.ended;
+        r.built_event = rd.event;
+        r.trace = rd.trace;
+        std::vector<std::int32_t> cells;
+        for (const I64 c : rd.cells) cells.push_back(static_cast<std::int32_t>(c));
+        r.cells = static_cast<std::int64_t>(cells.size());
+        r.points = ws::encode_points(cells, n);
+        o->roads.push_back(std::move(r));
+    }
+    std::sort(o->roads.begin(), o->roads.end(), [](const db::RoadTableRow& a, const db::RoadTableRow& b) { return a.id < b.id; });
+    const worldgen::history::EventCatalogue& cat = worldgen::history::compiled_event_catalogue();
+    for (const auto& [id, e] : w.events) {
+        db::EventRow r;
+        r.id = id;
+        r.year = e.year;
+        r.end_year = e.year;
+        r.kind = e.kind;
+        r.region = e.region;
+        o->events.push_back(r);
+        const worldgen::history::KindDef* k = cat.find_id(e.kind);
+        REQUIRE_MESSAGE(k != nullptr, "to_inputs: no catalogue kind " << e.kind);
+        std::vector<std::pair<I64, I64>> parts;   // (role seq, entity) in role-seq order, the role's order kept
+        for (const auto& [name, ids] : e.roles) {
+            const worldgen::history::RoleDef* rd = k->find_role(name);
+            REQUIRE_MESSAGE(rd != nullptr, "to_inputs: kind " << e.kind << " has no role " << name);
+            for (const I64 x : ids) parts.emplace_back(rd->seq, x);
+        }
+        std::stable_sort(parts.begin(), parts.end(), [](const auto& a, const auto& b) { return a.first < b.first; });
+        I64 seq = 0;
+        for (const auto& [role, x] : parts) o->parts.push_back({id, ++seq, role, 0, x});
+        std::vector<std::pair<I64, I64>> vals;
+        for (const auto& [name, v] : e.values) {
+            const I64 vs = k->value_seq(name);
+            REQUIRE_MESSAGE(vs > 0, "to_inputs: kind " << e.kind << " has no value " << name);
+            vals.emplace_back(vs, v);
+        }
+        std::sort(vals.begin(), vals.end());
+        for (const auto& [vs, v] : vals) o->values.push_back({id, vs, v});
+        for (const I64 c : e.causes) o->causes.push_back({id, c});
+    }
+    for (const auto& [id, s] : w.settlements) {
+        db::SettlementRow r;
+        r.id = id;
+        r.x = s.x;
+        r.y = s.y;
+        r.region = s.region;
+        r.founded_year = s.founded;
+        r.ruined_year = s.ruined;
+        r.ruin_event = s.ruin_event;
+        r.owner_civ = s.owner;
+        r.founder_civ = s.owner;
+        r.kind = s.kind;
+        r.status = s.ruined ? 3 : 1;
+        o->settlements.push_back(std::move(r));
+    }
+    for (const auto& [id, s] : w.sites) {
+        db::SiteRow r;
+        r.id = id;
+        r.kind = s.kind;
+        r.region = s.region;
+        r.x = s.x;
+        r.y = s.y;
+        r.settlement = s.settlement;
+        r.founder_civ = s.civ;
+        r.monster = s.monster;
+        r.origin_year = s.origin_year;
+        r.origin_event = s.origin_event;
+        o->sites.push_back(std::move(r));
+    }
+    for (const auto& [id, f] : w.figures) {
+        db::FigureRow r;
+        r.id = id;
+        r.role = f.role;
+        r.status = f.status;
+        r.civ = f.civ;
+        r.died = f.died;
+        r.death_event = f.death_event;
+        r.death_region = f.death_region;
+        r.death_settlement = f.death_settlement;
+        o->figures.push_back(std::move(r));
+    }
+    for (const auto& [id, m] : w.monsters) {
+        db::MonsterRow r;
+        r.id = id;
+        r.kind = m.kind;
+        r.lair_site = m.lair;
+        r.status = m.status;
+        r.hoard = m.hoard;
+        o->monsters.push_back(std::move(r));
+    }
+    for (const auto& [id, wake] : w.wake) {
+        db::MonsterKindRow r;
+        r.id = id;
+        r.wake = wake;
+        o->kinds.push_back(std::move(r));
+    }
+    for (const p604_f::Holding& h : w.holdings) {
+        db::ArtifactHoldingRow r;
+        r.artifact = h.artifact;
+        r.seq = h.seq;
+        r.to_year = h.to;
+        r.state = h.state;
+        r.holder_type = h.type;
+        r.holder = h.holder;
+        r.region = h.region;
+        r.settlement = h.settlement;
+        r.site = h.site;
+        r.x = h.x;
+        r.y = h.y;
+        r.event = h.event;
+        o->holdings.push_back(r);
+    }
+    for (const auto& [id, author] : w.books) {
+        db::BookRow r;
+        r.id = id;
+        r.author = author;
+        o->books.push_back(std::move(r));
+    }
+    for (const auto& [id, status] : w.factions) {
+        db::FactionRow r;
+        r.id = id;
+        r.status = status;
+        o->factions.push_back(std::move(r));
+    }
+    ws::SitesInput& in = o->in;
+    in.seed = w.seed;
+    in.n = n;
+    in.end_year = w.E;
+    in.water = o->water;
+    in.walk_area = o->walk;
+    in.region = o->region;
+    in.elevation = o->elev;
+    in.regions = o->regions;
+    in.passes = o->passes;
+    in.roads = o->roads;
+    in.events = o->events;
+    in.event_participants = o->parts;
+    in.event_values = o->values;
+    in.event_causes = o->causes;
+    in.settlements = o->settlements;
+    in.sites = o->sites;
+    in.figures = o->figures;
+    in.monsters = o->monsters;
+    in.monster_kinds = o->kinds;
+    in.artifact_holdings = o->holdings;
+    in.books = o->books;
+    in.factions = o->factions;
+    return o;
 }
 
 }  // namespace p604api

@@ -86,6 +86,13 @@ public:
     // 5.1: f is not resting in a barrow (7.1 rule 2) and qualifies for a grave
     // unless it has a tomb; the caller tests the tomb.
     [[nodiscard]] bool rests_in_barrow(const db::FigureRow& f) const;
+    // 5.1 with lead ruling L-S2: the origin event of f's grave if f needs one
+    // (tomb and barrow aside): its smallest 116, else the event of the open
+    // state-5 holding of smallest artifact whose holder is f; 0 none.
+    [[nodiscard]] std::int64_t grave_origin(std::int64_t figure) const;
+    // L-S2: the figures with no 116 whose grave origin is the holding event e,
+    // ascending id.
+    [[nodiscard]] std::vector<std::int64_t> holding_graves(std::int64_t event) const;
     // The figures that died at home with death event e, ascending id.
     [[nodiscard]] std::vector<std::int64_t> home_deaths(std::int64_t event) const;
 
@@ -132,6 +139,8 @@ private:
     std::vector<std::pair<std::int64_t, std::int64_t>> home_deaths_;  // (death_event, figure), ascending
     std::vector<const db::ArtifactHoldingRow*> open_holdings_;
     std::map<std::int64_t, const db::ArtifactHoldingRow*> burial_holding_;  // event -> smallest artifact
+    std::map<std::int64_t, std::int64_t> holding_grave_;                    // L-S2: figure -> holding event
+    std::vector<std::pair<std::int64_t, std::int64_t>> holding_graves_;    // L-S2: (event, figure), ascending
     std::map<std::int64_t, std::int64_t> last_book_;
     std::vector<std::int64_t> lair_settlements_;  // ascending, unique
 };

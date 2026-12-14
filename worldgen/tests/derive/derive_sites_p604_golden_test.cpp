@@ -129,7 +129,13 @@ void identity_case(const std::string& name, const std::string& path) {
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {
         const auto rep = worldgen::inspect::build_history_report(opened.value(), level);
         REQUIRE(rep.ok());
-        got.push_back(name + " history " + word + " " + worldgen::sha256_hex(std::string_view(rep.value())));
+        // Integration (L-M1, ruling L-S1): the history report prints the generator version, the one line that moves
+        // with 0.46.0; the identity golden (recorded from 0.45.0) is compared with that line read back as 0.45.0.
+        std::string text_r = rep.value();
+        const std::string now = "generator_version = " + std::string(worldgen::GENERATOR_VERSION) + "\n";
+        const auto at = text_r.find(now);
+        if (at != std::string::npos) text_r.replace(at, now.size(), "generator_version = 0.45.0\n");
+        got.push_back(name + " history " + word + " " + worldgen::sha256_hex(std::string_view(text_r)));
     }
     std::vector<std::string> want;
     for (const auto& l : lines_of_file("p6-04-identity.txt")) {

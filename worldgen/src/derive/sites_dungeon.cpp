@@ -45,6 +45,16 @@ DerivedIndex::DerivedIndex(const Facts& facts, std::span<const db::DerivedSiteRo
             for (std::size_t k = a; k < b && k - a < figures.size(); ++k) {
                 keys_[by_origin_[k].second] = figures[k - a];
             }
+        } else if (by_origin_[a].first.second == SITE_KIND_GRAVE) {
+            // L-S2: the graves of a holding's event (no 116), ascending id, are
+            // its figures with no 116, ascending id.
+            const db::EventRow* e = facts.event(by_origin_[a].first.first);
+            if (e != nullptr && e->kind != k_buried) {
+                const std::vector<std::int64_t> figures = facts.holding_graves(e->id);
+                for (std::size_t k = a; k < b && k - a < figures.size(); ++k) {
+                    keys_[by_origin_[k].second] = figures[k - a];
+                }
+            }
         }
         a = b;
     }
@@ -89,9 +99,9 @@ std::int64_t DerivedIndex::rest(const db::FigureRow& f) const {
         }
     }
     // 3. its grave.
-    const std::vector<std::int64_t> buried = facts_.buried_events(f.id);
-    if (!buried.empty()) {
-        for (const db::DerivedSiteRow* g : of(buried.front(), SITE_KIND_GRAVE)) {
+    const std::int64_t origin = facts_.grave_origin(f.id);  // L-S2: a 116, else a holding's event
+    if (origin != 0) {
+        for (const db::DerivedSiteRow* g : of(origin, SITE_KIND_GRAVE)) {
             if (keys_[static_cast<std::size_t>(g - derived_.data())] == f.id) {
                 return g->id;
             }

@@ -310,6 +310,8 @@ def load_world(path):
             for eid, year, kind, reg in q("SELECT id, year, kind, region FROM event ORDER BY id"):
                 w.events[eid] = Event(eid, year, kind, reg)
             ks = ",".join(str(k) for k in NEEDED_KINDS)
+            if "artifact_holding" in tables:   # L-S2: the events of open state-5 holdings (a grave's origin)
+                ks += ") OR e.id IN (SELECT event FROM artifact_holding WHERE state = 5 AND to_year IS NULL"
             for eid, _seq, r, ent in q("SELECT p.event, p.seq, p.role, p.entity_id FROM event_participant p JOIN event e "
                                        "ON e.id = p.event WHERE e.kind IN (%s) ORDER BY p.event, p.seq" % ks):
                 e = w.events[eid]
@@ -461,6 +463,16 @@ def mine_depth(w, site):
     return d
 
 
+def grave_origins(w):
+    """L-S2 (2026-12-13): f -> the origin event of f's grave if f needs one: its smallest 116, else (a figure buried
+    with an artifact that no 116 names) the event of the open state-5 holding of smallest artifact whose holder is f."""
+    out = {f: evs[0] for f, evs in buried_events(w).items()}
+    for h in w.holdings:   # ascending (artifact, seq): the first open holding of f is its smallest artifact
+        if h["to"] is None and h["state"] == 5 and h["holder"] not in out:
+            out[h["holder"]] = h["event"]
+    return out
+
+
 def buried_events(w):
     """f -> the ascending ids of the 116s naming f as `figure`."""
     out = {}
@@ -507,13 +519,13 @@ def intents(w, barrow_min_dead):
         out.append((f["death_event"], SITE_TOMB, fid, f["died"], s, f["civ"], fid))
         tombs.add(fid)
     barrows = {b for b in bb}
-    for fid, evs in sorted(buried_events(w).items()):
+    for fid, oe in sorted(grave_origins(w).items()):
         if fid in tombs:
             continue
         f = w.figures.get(fid)
         if f is not None and f["status"] == 4 and battle_of(w, f["death_event"]) in barrows:
             continue   # 7.1 rule 2: rests in the barrow of its battle
-        e = w.events[evs[0]]
+        e = w.events[oe]
         out.append((e.id, SITE_GRAVE, fid, e.year, 0, e.role("civilization"), fid))
     for sid in sorted(w.settlements):
         s = w.settlements[sid]
@@ -1053,6 +1065,10 @@ def site_tables_problem(w, stored, t):
             return "derived_site: s%d has a bad place" % sid
     # S5 (and the key of each row, for S6 and S7)
     bf = buried_events(w)
+    go = grave_origins(w)
+    go_by_event = {}
+    for f, oe in sorted(go.items()):
+        go_by_event.setdefault(oe, []).append(f)
     keys = {}
     for r in ds:
         sid, kind, _reg, _x, _y, sett, civ, oy, oe = r
@@ -1075,6 +1091,13 @@ def site_tables_problem(w, stored, t):
                 f = e.role("figure")
                 fit = bf[f][0] == oe and oy == e.year and sett == 0 and civ == e.role("civilization")
                 keys[sid] = (oe, kind, f, f)
+            elif e is not None and go_by_event.get(oe):   # L-S2: a holding's event; its first unused figure
+                used = {k[2] for k in keys.values() if k[0] == oe and k[1] == SITE_GRAVE}
+                fs = [f for f in go_by_event[oe] if f not in used and f not in bf]
+                if fs:
+                    f = fs[0]
+                    fit = oy == e.year and sett == 0 and civ == e.role("civilization")
+                    keys[sid] = (oe, kind, f, f)
         elif kind == SITE_RUIN:
             s = w.settlements.get(sett)
             fit = s is not None and s["ruined"] is not None and oe == s["ruin_event"] and oy == s["ruined"] and civ == s["owner"]
@@ -1093,12 +1116,12 @@ def site_tables_problem(w, stored, t):
             if n != want_n:
                 return "derived_site: battle e%d has %d sites of kind %d" % (b, n, kind)
     tomb_f = {f for f in w.figures if died_at_home(w, f)}
-    for f in sorted(set(w.figures) | set(bf)):
+    for f in sorted(set(w.figures) | set(go)):
         n = count.get((SITE_TOMB, f), 0)
         if n != (1 if f in tomb_f else 0):
             return "derived_site: figure f%d has %d sites of kind %d" % (f, n, SITE_TOMB)
         want_g = 0
-        if f in bf and f not in tomb_f:
+        if f in go and f not in tomb_f:
             fr = w.figures.get(f)
             want_g = 0 if (fr is not None and fr["status"] == 4 and battle_of(w, fr["death_event"]) in bb) else 1
         n = count.get((SITE_GRAVE, f), 0)
@@ -1805,9 +1828,9 @@ def invariants(w, t, d):
     for f in buried_events(w):
         if not d.rest.get(f, 0):
             bad.append("1: figure f%d is named by a 116 and has no resting place" % f)
-    for h in w.holdings:
+    for h in w.holdings:   # L-S2: a hard check
         if h["to"] is None and h["state"] == 5 and not d.rest.get(h["holder"], 0):
-            notes.append("1 (R-6): artifact a%d buried with f%d (holding event e%d, kind %d) has no resting place" % (
+            bad.append("1 (R-6): artifact a%d buried with f%d (holding event e%d, kind %d) has no resting place" % (
                 h["artifact"], h["holder"], h["event"], w.events[h["event"]].kind if h["event"] in w.events else 0))
     cells = {}
     site_cells = {w.cell(s["x"], s["y"]) for s in w.sites.values()} | {w.cell(s["x"], s["y"]) for s in w.settlements.values()}

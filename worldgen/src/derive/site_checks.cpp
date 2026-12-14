@@ -54,11 +54,11 @@ bool fits(const Facts& facts, const db::DerivedSiteRow& d, std::int64_t key) {
             return d.origin_year == *f->died && d.settlement == settlement && d.founder_civ == f->civ;
         }
         case SITE_KIND_GRAVE: {
-            if (e == nullptr || e->kind != facts.kind_id("artifact_buried") || key == 0) {
+            // L-S2: the origin is the figure's smallest 116, else its holding's event.
+            if (e == nullptr || key == 0) {
                 return false;
             }
-            const std::vector<std::int64_t> buried = facts.buried_events(key);
-            return !buried.empty() && buried.front() == e->id && d.origin_year == e->year && d.settlement == 0 &&
+            return facts.grave_origin(key) == e->id && d.origin_year == e->year && d.settlement == 0 &&
                    d.founder_civ == facts.role_first(*e, "civilization");
         }
         case SITE_KIND_RUIN: {
@@ -154,7 +154,7 @@ std::optional<std::string> s1_to_s7(const Facts& facts, const sites_detail::Deri
     for (const db::FigureRow& f : facts.in.figures) {
         const std::string name = "figure f" + num(f.id);
         const bool tomb = facts.died_at_home(f);
-        const bool grave = !tomb && !facts.buried_events(f.id).empty() && !facts.rests_in_barrow(f);
+        const bool grave = !tomb && facts.grave_origin(f.id) != 0 && !facts.rests_in_barrow(f);
         if (auto p = check(1, f.id, SITE_KIND_TOMB, tomb ? 1 : 0, name)) return p;
         if (auto p = check(1, f.id, SITE_KIND_GRAVE, grave ? 1 : 0, name)) return p;
     }

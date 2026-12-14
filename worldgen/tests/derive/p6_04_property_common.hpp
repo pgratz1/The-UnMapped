@@ -9,9 +9,9 @@
 // 0.45.0 but `meta` must equal the --until routes run's (invariant 8), and a run with four threads must give the same
 // bytes (invariant 9).
 //
-// Two readings (docs/reviews/p6-04-tests-notes.md): R-6 (an artifact buried with a figure that no 116 names has no
-// resting place, so `resting_artifacts` can show unequal parts) and A-2 (a history site whose cell lies outside its
-// region row); both are reported with MESSAGE and not checked, the lead to rule.
+// Lead rulings (docs/reviews/p6-04-integration-notes.md): L-S2 (a figure buried with an artifact that no 116 names gets
+// a resting place, so `resting_artifacts` has equal parts: a hard check) and L-S3 (invariant 2's "cell in its region"
+// applies to derived sites only; a history site outside its region row is reported with MESSAGE).
 
 #include <set>
 #include <sstream>
@@ -61,10 +61,10 @@ inline void check_world(const std::string& name, const std::string& path, const 
     REQUIRE_MESSAGE(dd.fatal.empty(), dd.fatal);
     const InvariantReport rep = invariants(w, t, dd);
     for (const auto& b : rep.bad) FAIL_CHECK(b);
-    for (const auto& n : rep.notes) MESSAGE("reading R-6: " << n);
-    // invariant 2, second half, for history sites: reported only (A-2)
+    for (const auto& n : rep.notes) MESSAGE("note: " << n);
+    // invariant 2, second half, for history sites: reported only (L-S3)
     for (const auto& [id, s] : w.sites) {
-        if (w.region[sz(w.cell(s.x, s.y))] != s.region) MESSAGE("reading A-2: history site s" << id << " lies outside its region row " << s.region);
+        if (w.region[sz(w.cell(s.x, s.y))] != s.region) MESSAGE("L-S3: history site s" << id << " lies outside its region row " << s.region);
         if (s.origin_event != 0 && w.events.count(s.origin_event) == 0U) FAIL_CHECK("history site s" << id << " names a missing origin event");
     }
     // invariant 6 and 7 on the port's own rows

@@ -258,7 +258,17 @@ inline World load_world(const std::string& path) {
         }
         w.passes[I(c, 0)] = p;
     }
+    if (dt::has_table(r, "artifact_holding")) {
+        for (const auto& c : dt::rows(r, "artifact_holding")) {
+            w.holdings.push_back(Holding{I(c, 0), I(c, 1), dt::On(c, 3), I(c, 4), I(c, 5), I(c, 6), I(c, 7), I(c, 8), I(c, 9), I(c, 10),
+                                         I(c, 11), I(c, 12)});
+        }
+    }
     if (dt::has_table(r, "event")) {
+        std::set<I64> held;   // L-S2: the events of open state-5 holdings (a grave's origin)
+        for (const Holding& h : w.holdings) {
+            if (!h.to && h.state == 5) held.insert(h.event);
+        }
         std::map<std::pair<I64, I64>, std::string> role, vkey;
         for (const auto& c : dt::rows(r, "event_kind_role")) role[{I(c, 0), I(c, 1)}] = c[2].bytes;
         for (const auto& c : dt::rows(r, "event_kind_value")) vkey[{I(c, 0), I(c, 1)}] = c[2].bytes;
@@ -267,7 +277,7 @@ inline World load_world(const std::string& path) {
             const auto it = w.events.find(eid);
             if (it == w.events.end()) return nullptr;
             const auto& k = needed_kinds();
-            return std::find(k.begin(), k.end(), it->second.kind) != k.end() ? &it->second : nullptr;
+            return std::find(k.begin(), k.end(), it->second.kind) != k.end() || held.count(eid) != 0U ? &it->second : nullptr;
         };
         for (const auto& c : dt::rows(r, "event_participant")) {
             if (Event* e = needed(I(c, 0))) e->roles[role.at({e->kind, I(c, 2)})].push_back(I(c, 4));
@@ -298,12 +308,6 @@ inline World load_world(const std::string& path) {
     if (dt::has_table(r, "monster")) {
         for (const auto& c : dt::rows(r, "monster")) w.monsters[I(c, 0)] = Monster{I(c, 2), I(c, 3), I(c, 9), I(c, 10)};
         for (const auto& c : dt::rows(r, "monster_kind")) w.wake[I(c, 0)] = I(c, 5);
-    }
-    if (dt::has_table(r, "artifact_holding")) {
-        for (const auto& c : dt::rows(r, "artifact_holding")) {
-            w.holdings.push_back(Holding{I(c, 0), I(c, 1), dt::On(c, 3), I(c, 4), I(c, 5), I(c, 6), I(c, 7), I(c, 8), I(c, 9), I(c, 10),
-                                         I(c, 11), I(c, 12)});
-        }
     }
     if (dt::has_table(r, "book")) {
         for (const auto& c : dt::rows(r, "book")) w.books[I(c, 0)] = I(c, 2);
@@ -431,6 +435,17 @@ inline std::map<I64, std::vector<I64>> buried_events(const World& w) {
     return out;
 }
 
+// L-S2 (2026-12-13): f -> the origin event of f's grave if f needs one: its smallest 116, else (a figure buried with an
+// artifact that no 116 names) the event of the open state-5 holding of smallest artifact whose holder is f.
+inline std::map<I64, I64> grave_origins(const World& w) {
+    std::map<I64, I64> out;
+    for (const auto& [f, evs] : buried_events(w)) out[f] = evs.front();
+    for (const Holding& h : w.holdings) {   // ascending (artifact, seq)
+        if (!h.to && h.state == 5 && out.count(h.holder) == 0U) out[h.holder] = h.event;
+    }
+    return out;
+}
+
 // --- 5: intents -----------------------------------------------------------------------------------------------------
 inline std::set<I64> barrow_battles(const World& w, I64 bmd) {
     std::set<I64> of86, out;
@@ -464,11 +479,11 @@ inline std::vector<Intent> intents(const World& w, I64 bmd) {
         out.push_back({f.death_event, SITE_TOMB, fid, *f.died, s, f.civ, fid});
         tombs.insert(fid);
     }
-    for (const auto& [fid, evs] : buried_events(w)) {
+    for (const auto& [fid, oe] : grave_origins(w)) {
         if (tombs.count(fid) != 0U) continue;
         const auto fi = w.figures.find(fid);
         if (fi != w.figures.end() && fi->second.status == 4 && bb.count(battle_of(w, fi->second.death_event)) != 0U) continue;
-        const Event& e = w.events.at(evs.front());
+        const Event& e = w.events.at(oe);
         out.push_back({e.id, SITE_GRAVE, fid, e.year, 0, e.role("civilization"), fid});
     }
     for (const auto& [sid, s] : w.settlements) {
@@ -1016,6 +1031,9 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
         if (!ok) return "derived_site: s" + d(r[0]) + " has a bad place";
     }
     const auto bf = buried_events(w);
+    const auto go = grave_origins(w);
+    std::map<I64, std::vector<I64>> go_by_event;
+    for (const auto& [f, oe] : go) go_by_event[oe].push_back(f);
     std::map<I64, std::array<I64, 4>> keys;   // id -> (origin, kind, key, subject)
     for (const DRow& r : ds) {   // S5
         const I64 sid = r[0], kind = r[1], sett = r[5], civ = r[6], oy = r[7], oe = r[8];
@@ -1040,6 +1058,17 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
                 const I64 f = e->role("figure");
                 fit = bf.at(f).front() == oe && oy == e->year && sett == 0 && civ == e->role("civilization");
                 keys[sid] = {oe, kind, f, f};
+            } else if (e != nullptr && go_by_event.count(oe) != 0U) {   // L-S2: a holding's event; its first unused figure
+                std::set<I64> used;
+                for (const auto& [k, v] : keys) {
+                    if (v[0] == oe && v[1] == SITE_GRAVE) used.insert(v[2]);
+                }
+                for (const I64 f : go_by_event.at(oe)) {
+                    if (used.count(f) != 0U || bf.count(f) != 0U) continue;
+                    fit = oy == e->year && sett == 0 && civ == e->role("civilization");
+                    keys[sid] = {oe, kind, f, f};
+                    break;
+                }
             }
         } else if (kind == SITE_RUIN) {
             const auto s = w.settlements.find(sett);
@@ -1063,12 +1092,12 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
         }
         std::set<I64> figs;
         for (const auto& [f, x] : w.figures) figs.insert(f);
-        for (const auto& [f, x] : bf) figs.insert(f);
+        for (const auto& [f, x] : go) figs.insert(f);
         for (const I64 f : figs) {
             const bool home = w.figures.count(f) != 0U && !died_at_home(w, f).empty();
             if (cnt(SITE_TOMB, f) != (home ? 1 : 0)) return "derived_site: figure f" + d(f) + " has " + d(cnt(SITE_TOMB, f)) + " sites of kind 13";
             I64 want_g = 0;
-            if (bf.count(f) != 0U && !home) {
+            if (go.count(f) != 0U && !home) {
                 const auto fi = w.figures.find(f);
                 want_g = fi != w.figures.end() && fi->second.status == 4 && bb.count(battle_of(w, fi->second.death_event)) != 0U ? 0 : 1;
             }
@@ -1626,7 +1655,7 @@ inline std::vector<std::string> reader_lines(const std::vector<Grid>& grids) {
     return out;
 }
 
-// --- 20: invariants on a derived result (hard failures; the R-6 and history-site notes are returned apart) ---------
+// --- 20: invariants on a derived result (hard failures, L-S2 included; the history-site notes are returned apart) ----
 struct InvariantReport {
     std::vector<std::string> bad, notes;
 };
@@ -1660,7 +1689,7 @@ inline InvariantReport invariants(const World& w, const Tuning& t, const Derived
     for (const Holding& h : w.holdings) {
         if (h.to || h.state != 5) continue;
         const auto it = dd.rest.find(h.holder);
-        if (it == dd.rest.end() || it->second == 0) rep.notes.push_back("1 (R-6): artifact a" + d(h.artifact) + " buried with f" + d(h.holder) + " has no resting place");
+        if (it == dd.rest.end() || it->second == 0) rep.bad.push_back("1 (L-S2): artifact a" + d(h.artifact) + " buried with f" + d(h.holder) + " has no resting place");
     }
     std::set<I64> site_cells, cells;
     for (const auto& [id, s] : w.sites) site_cells.insert(w.cell(s.x, s.y));

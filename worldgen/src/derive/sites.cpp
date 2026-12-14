@@ -163,6 +163,17 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
             burial_holding_.emplace(h.event, &h);  // the first is the smallest artifact
         }
     }
+    // L-S2: a figure buried with an artifact (an open state-5 holding) that no
+    // 116 names; holdings ascend by artifact, so the first is the smallest.
+    for (const db::ArtifactHoldingRow* h : open_holdings_) {
+        if (h->state == 5 && h->holder != 0 && buried_events(h->holder).empty()) {
+            holding_grave_.emplace(h->holder, h->event);
+        }
+    }
+    for (const auto& [f, e] : holding_grave_) {
+        holding_graves_.emplace_back(e, f);
+    }
+    std::stable_sort(holding_graves_.begin(), holding_graves_.end());
     for (const db::BookRow& b : in.books) {  // ascending id: the last write is the largest
         last_book_[b.author] = b.id;
     }
@@ -278,6 +289,26 @@ std::vector<std::int64_t> Facts::buried_events(std::int64_t figure) const {
     const auto lo =
         std::lower_bound(burials_by_figure_.begin(), burials_by_figure_.end(), std::make_pair(figure, std::int64_t{0}));
     for (auto it = lo; it != burials_by_figure_.end() && it->first == figure; ++it) {
+        out.push_back(it->second);
+    }
+    return out;
+}
+
+std::int64_t Facts::grave_origin(std::int64_t figure) const {
+    const auto lo =
+        std::lower_bound(burials_by_figure_.begin(), burials_by_figure_.end(), std::make_pair(figure, std::int64_t{0}));
+    if (lo != burials_by_figure_.end() && lo->first == figure) {
+        return lo->second;
+    }
+    const auto it = holding_grave_.find(figure);
+    return it == holding_grave_.end() ? 0 : it->second;
+}
+
+std::vector<std::int64_t> Facts::holding_graves(std::int64_t event) const {
+    std::vector<std::int64_t> out;
+    const auto lo =
+        std::lower_bound(holding_graves_.begin(), holding_graves_.end(), std::make_pair(event, std::int64_t{0}));
+    for (auto it = lo; it != holding_graves_.end() && it->first == event; ++it) {
         out.push_back(it->second);
     }
     return out;
@@ -433,9 +464,13 @@ std::vector<SiteIntent> sites_detail::intents_of(const Facts& facts, const Sites
             }
             out.push_back(i);
         }
-        const std::vector<std::int64_t> buried = facts.buried_events(f.id);
-        if (!tomb && !buried.empty() && !facts.rests_in_barrow(f)) {
-            const db::EventRow* e = facts.event(buried.front());
+        const std::int64_t origin = facts.grave_origin(f.id);  // L-S2: a 116, else a holding's event
+        if (!tomb && origin != 0 && !facts.rests_in_barrow(f)) {
+            const db::EventRow* e = facts.event(origin);
+            if (e == nullptr) {
+                fail("the grave of figure f" + num(f.id) + " has an origin event e" + num(origin) +
+                     " that does not exist");
+            }
             SiteIntent i{0, SITE_KIND_GRAVE, f.id, 0, 0, facts.role_first(*e, "civilization"), e->year, e->id};
             out.push_back(i);
         }

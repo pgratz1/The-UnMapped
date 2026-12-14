@@ -216,19 +216,25 @@ Schema derive_sites_schema() {
     std::vector<Check> checks{
         Check{"sites_rings",
               [](const Record& r) -> std::optional<std::string> {
+                  // Spec 10: both messages, field rings first, when both fail
+                  // (integration ruling L-S4: one check, the two joined by "; ").
+                  std::string out;
                   const std::int64_t a = r.get_int("field_min_cells");
                   const std::int64_t b = r.get_int("field_max_cells");
                   if (a > b) {
-                      return "field_min_cells " + detail::int_text(a) + " is above field_max_cells " +
-                             detail::int_text(b);
+                      out = "field_min_cells " + detail::int_text(a) + " is above field_max_cells " +
+                            detail::int_text(b);
                   }
                   const std::int64_t c = r.get_int("tomb_min_cells");
                   const std::int64_t d = r.get_int("tomb_max_cells");
                   if (c > d) {
-                      return "tomb_min_cells " + detail::int_text(c) + " is above tomb_max_cells " +
-                             detail::int_text(d);
+                      out += (out.empty() ? "" : "; ") + std::string("tomb_min_cells ") + detail::int_text(c) +
+                             " is above tomb_max_cells " + detail::int_text(d);
                   }
-                  return std::nullopt;
+                  if (out.empty()) {
+                      return std::nullopt;
+                  }
+                  return out;
               }},
     };
     return Schema(std::move(fields), std::move(checks));

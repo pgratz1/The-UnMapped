@@ -496,7 +496,10 @@ Placed place_all(const Facts& facts, const SitesTuning& t, std::span<const SiteI
         } else {
             const Anchor a = anchor_for(facts, t, i, out.rows);
             row.region = a.region;
-            const Placement p = search(in, t, mask, i.kind, i.key, a, roads);
+            // 11, stream 163: the draw key is the battle id for kinds 11 and 12
+            // (the intent's key is 0 there, 5.2) and the figure id for 13 and 14.
+            const bool battle = i.kind == SITE_KIND_BATTLEFIELD || i.kind == SITE_KIND_BARROW;
+            const Placement p = search(in, t, mask, i.kind, battle ? i.origin_event : i.key, a, roads);
             row.x = p.x;
             row.y = p.y;
             out.levels.push_back(p.level);

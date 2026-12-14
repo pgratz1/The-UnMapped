@@ -571,6 +571,38 @@ grid dungeons report dungeon_inhabitants = 7/3/3/2/1
 grid dungeons report dungeon_goals = 8/5/3/0/0
 grid dungeons report dungeon_levels_p50 = 2
 grid dungeons report event_site_rows = 9
+grid rest-holding site 1 14 1 5 1 0 1 100 10 anchor holding 6 6 level 0
+grid rest-holding site 2 11 1 1 1 0 1 200 20 anchor seed 0 0 level 0
+grid rest-holding site 3 12 1 1 2 0 1 200 20 anchor battlefield 1 1 level 0
+grid rest-holding fallbacks 0
+grid rest-holding rest 1 1
+grid rest-holding rest 2 3
+grid rest-holding rest 3 0
+grid rest-holding dungeon 3 1 0 0 1 2 1
+grid rest-holding link 10 1 1
+grid rest-holding link 20 2 1
+grid rest-holding link 20 3 1
+grid rest-holding link 21 3 2
+grid rest-holding layout 1 8829236094824251271
+grid rest-holding layout 2 -8336507708590210754
+grid rest-holding layout 3 -8452045465721697063
+grid rest-holding report [derived_sites]
+grid rest-holding report battles = 1
+grid rest-holding report battlefields = 1
+grid rest-holding report battlefields_at_pass = 0
+grid rest-holding report battlefields_beside_road_permille = 0
+grid rest-holding report barrows = 1
+grid rest-holding report tombs = 0/0/0
+grid rest-holding report graves = 1
+grid rest-holding report ruins = 0
+grid rest-holding report placement_fallbacks = 0
+grid rest-holding report resting_artifacts = 2/2
+grid rest-holding report dungeons = 1
+grid rest-holding report dungeons_by_origin = 1/0/0/0/0
+grid rest-holding report dungeon_inhabitants = 1/0/0/0/0
+grid rest-holding report dungeon_goals = 0/1/0/0/0
+grid rest-holding report dungeon_levels_p50 = 1
+grid rest-holding report event_site_rows = 4
 reader rest S1-gap derived_site: s10 is out of place
 reader rest S1-kind derived_site: s9 is out of place
 reader rest S1-shared-id derived_site: s8 is out of place
