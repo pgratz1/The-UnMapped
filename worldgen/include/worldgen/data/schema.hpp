@@ -541,6 +541,9 @@ inline constexpr std::string_view DERIVE_KIND = "derive";
 inline constexpr std::string_view DERIVE_DIRECTORY = "derive";
 inline constexpr std::string_view DERIVE_ROUTES_ID = "routes";
 [[nodiscard]] Schema derive_routes_schema();
+// P6-04 10: the fixed id `sites` of kind derive, with the check sites_rings.
+inline constexpr std::string_view DERIVE_SITES_ID = "sites";
+[[nodiscard]] Schema derive_sites_schema();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

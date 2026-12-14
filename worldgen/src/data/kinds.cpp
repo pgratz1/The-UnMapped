@@ -672,6 +672,7 @@ KindRegistry builtin_kinds() {
     registry.add(Kind::with_fixed_ids(std::string(DERIVE_KIND), std::string(DERIVE_DIRECTORY), true,
                                       {
                                           IdSchema{std::string(DERIVE_ROUTES_ID), derive_routes_schema()},
+                                          IdSchema{std::string(DERIVE_SITES_ID), derive_sites_schema()},  // P6-04 10
                                       }));
     return registry;
 }

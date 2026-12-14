@@ -638,6 +638,56 @@ Result<std::vector<RoadTableRow>> read_road_rows(const WorldReader& world) {
     });
 }
 
+// Schema 23 (P6-04 12.1).
+Result<std::vector<DerivedSiteRow>> read_derived_site_rows(const WorldReader& world) {
+    return read_rows<DerivedSiteRow>(world, DERIVED_SITE_TABLE, [](Columns& c) {
+        DerivedSiteRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.settlement = c.integer();
+        r.founder_civ = c.integer();
+        r.origin_year = c.integer();
+        r.origin_event = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<SiteLayoutRow>> read_site_layout_rows(const WorldReader& world) {
+    return read_rows<SiteLayoutRow>(world, SITE_LAYOUT_TABLE, [](Columns& c) {
+        SiteLayoutRow r;
+        r.site = c.integer();
+        r.layout_seed = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<DungeonTableRow>> read_dungeon_rows(const WorldReader& world) {
+    return read_rows<DungeonTableRow>(world, DUNGEON_TABLE, [](Columns& c) {
+        DungeonTableRow r;
+        r.site = c.integer();
+        r.origin = c.integer();
+        r.inhabitant_type = c.integer();
+        r.inhabitant = c.integer();
+        r.goal_type = c.integer();
+        r.goal = c.integer();
+        r.levels = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<EventSiteTableRow>> read_event_site_rows(const WorldReader& world) {
+    return read_rows<EventSiteTableRow>(world, EVENT_SITE_TABLE, [](Columns& c) {
+        EventSiteTableRow r;
+        r.event = c.integer();
+        r.site = c.integer();
+        r.link = c.integer();
+        return r;
+    });
+}
+
 // Schema 18 (FA-03 12.1).
 Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world) {
     return read_rows<GuildKindRow>(world, GUILD_KIND_TABLE, [](Columns& c) {

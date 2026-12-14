@@ -190,3 +190,48 @@ Schema derive_routes_schema() {
 }
 
 }  // namespace worldgen::data
+
+namespace worldgen::data {
+
+// P6-04 10: definition derive.sites, every field required, in the table's
+// order, with the check sites_rings (field rings, then tomb rings).
+Schema derive_sites_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields{
+        i("field_min_cells", 0, 64),
+        i("field_max_cells", 1, 128),
+        i("pass_field_cells", 1, 64),
+        i("road_permille", 1000, 20000),
+        i("barrow_min_dead", 1, 1000000),
+        i("barrow_max_cells", 1, 32),
+        i("tomb_min_cells", 0, 64),
+        i("tomb_max_cells", 1, 128),
+        i("caster_tomb_max_cells", 1, 64),
+        i("grave_max_cells", 1, 64),
+        i("settlement_gap_cells", 0, 16),
+        i("fallback_factor", 1, 4),
+    };
+    std::vector<Check> checks{
+        Check{"sites_rings",
+              [](const Record& r) -> std::optional<std::string> {
+                  const std::int64_t a = r.get_int("field_min_cells");
+                  const std::int64_t b = r.get_int("field_max_cells");
+                  if (a > b) {
+                      return "field_min_cells " + detail::int_text(a) + " is above field_max_cells " +
+                             detail::int_text(b);
+                  }
+                  const std::int64_t c = r.get_int("tomb_min_cells");
+                  const std::int64_t d = r.get_int("tomb_max_cells");
+                  if (c > d) {
+                      return "tomb_min_cells " + detail::int_text(c) + " is above tomb_max_cells " +
+                             detail::int_text(d);
+                  }
+                  return std::nullopt;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+}  // namespace worldgen::data

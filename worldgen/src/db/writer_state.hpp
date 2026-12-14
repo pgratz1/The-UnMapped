@@ -52,6 +52,11 @@ struct HistoryKeys {
     Pair artifact_holding{0, 0};
     std::int64_t guild_kind = 0;  // schema 18 (FA-03)
     std::int64_t road = 0;        // schema 22 (P6-03)
+    // schema 23 (P6-04)
+    std::int64_t derived_site = 0;
+    std::int64_t site_layout = 0;
+    std::int64_t dungeon = 0;
+    Pair event_site{0, 0};
 };
 
 struct WriterState {

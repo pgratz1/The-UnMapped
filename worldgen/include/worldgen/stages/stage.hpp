@@ -162,6 +162,11 @@ public:
     void write_artifact_holding(const db::ArtifactHoldingRow& row);
     void write_guild_kind(const db::GuildKindRow& row);  // schema 18 (FA-03)
     void write_road(const db::RoadTableRow& row);        // schema 22 (P6-03)
+    // schema 23 (P6-04): the tables of the stage sites.
+    void write_derived_site(const db::DerivedSiteRow& row);
+    void write_site_layout(const db::SiteLayoutRow& row);
+    void write_dungeon(const db::DungeonTableRow& row);
+    void write_event_site(const db::EventSiteTableRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -177,6 +182,18 @@ public:
     [[nodiscard]] std::span<const db::SiteRow> sites() const noexcept;
     // P6-03 L-N7: the rows of table region_control, as written.
     [[nodiscard]] std::span<const db::RegionControlRow> region_controls() const noexcept;
+    // P6-04 2 (reading S-R9): the rows of tables event_cause, figure,
+    // monster, monster_kind, artifact_holding, book, faction (history) and
+    // road (routes) written by earlier stages of this run, in key order,
+    // exactly as written.
+    [[nodiscard]] std::span<const db::EventCauseRow> event_causes() const noexcept;
+    [[nodiscard]] std::span<const db::FigureRow> figures() const noexcept;
+    [[nodiscard]] std::span<const db::MonsterRow> monsters() const noexcept;
+    [[nodiscard]] std::span<const db::MonsterKindRow> monster_kinds() const noexcept;
+    [[nodiscard]] std::span<const db::ArtifactHoldingRow> artifact_holdings() const noexcept;
+    [[nodiscard]] std::span<const db::BookRow> books() const noexcept;
+    [[nodiscard]] std::span<const db::FactionRow> factions() const noexcept;
+    [[nodiscard]] std::span<const db::RoadTableRow> roads() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -199,8 +216,8 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 9> STAGE_NAMES = {
-    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes",
+inline constexpr std::array<std::string_view, 10> STAGE_NAMES = {
+    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

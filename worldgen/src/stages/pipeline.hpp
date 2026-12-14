@@ -62,6 +62,16 @@ public:
         std::vector<db::RelationRow> relations;
         std::vector<db::SiteRow> sites;
         std::vector<db::RegionControlRow> region_control;  // P6-03 L-N7
+        // P6-04 2 (reading S-R9): the further history rows and the road rows
+        // the derivation stage sites reads, as written (key order).
+        std::vector<db::EventCauseRow> event_causes;
+        std::vector<db::FigureRow> figures;
+        std::vector<db::MonsterRow> monsters;
+        std::vector<db::MonsterKindRow> monster_kinds;
+        std::vector<db::ArtifactHoldingRow> artifact_holdings;
+        std::vector<db::BookRow> books;
+        std::vector<db::FactionRow> factions;
+        std::vector<db::RoadTableRow> roads;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

@@ -1301,6 +1301,50 @@ void StageWriter::write_road(const RoadTableRow& row) {
     state_->history_keys.road = row.id;
 }
 
+// Schema 23 (P6-04 12.1).
+void StageWriter::write_derived_site(const DerivedSiteRow& row) {
+    require_open(state_, "write_derived_site");
+    require_next_id("write_derived_site", "derived_site", row.id, state_->history_keys.derived_site);
+    const std::int64_t ints[9] = {row.id,         row.kind,        row.region,      row.x,           row.y,
+                                  row.settlement, row.founder_civ, row.origin_year, row.origin_event};
+    insert_row(state_->db.get(),
+               "INSERT INTO derived_site (id, kind, region, x, y, settlement, founder_civ, origin_year, origin_event) "
+               "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+               1, ints, NO_TEXT, "derived_site row " + format_i64(row.id));
+    state_->history_keys.derived_site = row.id;
+}
+
+void StageWriter::write_site_layout(const SiteLayoutRow& row) {
+    require_open(state_, "write_site_layout");
+    require_next_id("write_site_layout", "site_layout", row.site, state_->history_keys.site_layout);
+    const std::int64_t ints[2] = {row.site, row.layout_seed};
+    insert_row(state_->db.get(), "INSERT INTO site_layout (site, layout_seed) VALUES (?1, ?2)", 1, ints, NO_TEXT,
+               "site_layout row " + format_i64(row.site));
+    state_->history_keys.site_layout = row.site;
+}
+
+void StageWriter::write_dungeon(const DungeonTableRow& row) {
+    require_open(state_, "write_dungeon");
+    require_next_id("write_dungeon", "dungeon", row.site, state_->history_keys.dungeon);
+    const std::int64_t ints[7] = {row.site,      row.origin, row.inhabitant_type, row.inhabitant,
+                                  row.goal_type, row.goal,   row.levels};
+    insert_row(state_->db.get(),
+               "INSERT INTO dungeon (site, origin, inhabitant_type, inhabitant, goal_type, goal, levels) VALUES (?1, "
+               "?2, ?3, ?4, ?5, ?6, ?7)",
+               1, ints, NO_TEXT, "dungeon row " + format_i64(row.site));
+    state_->history_keys.dungeon = row.site;
+}
+
+void StageWriter::write_event_site(const EventSiteTableRow& row) {
+    require_open(state_, "write_event_site");
+    const std::pair<std::int64_t, std::int64_t> key{row.event, row.site};
+    require_next_pair("write_event_site", key, state_->history_keys.event_site);
+    const std::int64_t ints[3] = {row.event, row.site, row.link};
+    insert_row(state_->db.get(), "INSERT INTO event_site (event, site, link) VALUES (?1, ?2, ?3)", 1, ints, NO_TEXT,
+               "event_site row " + key_text(key));
+    state_->history_keys.event_site = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 22;  // P6-03 13.1: table road (P6-02 at 21: site kind 10, relation kinds road and sea_route)
+inline constexpr std::int64_t SCHEMA_VERSION = 23;  // P6-04 12.1: tables derived_site, site_layout, dungeon, event_site (P6-03 at 22: table road)
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -329,6 +329,27 @@ inline constexpr std::string_view DDL_ROAD =
     "NOT NULL) STRICT";
 inline constexpr std::string_view ROAD_TABLE = "road";
 
+// DDL of the tables of P6-04 12.1 (schema version 23), executed after road,
+// in this order: the derived sites (ids after every site.id, kinds 11 to 15),
+// the layout seed of every site of either table, the dungeon records and the
+// links of events to derived sites. Written by the stage sites only.
+inline constexpr std::string_view DDL_DERIVED_SITE =
+    "CREATE TABLE derived_site (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER "
+    "NOT NULL, y INTEGER NOT NULL, settlement INTEGER NOT NULL, founder_civ INTEGER NOT NULL, origin_year INTEGER NOT "
+    "NULL, origin_event INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SITE_LAYOUT =
+    "CREATE TABLE site_layout (site INTEGER PRIMARY KEY, layout_seed INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_DUNGEON =
+    "CREATE TABLE dungeon (site INTEGER PRIMARY KEY, origin INTEGER NOT NULL, inhabitant_type INTEGER NOT NULL, "
+    "inhabitant INTEGER NOT NULL, goal_type INTEGER NOT NULL, goal INTEGER NOT NULL, levels INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_EVENT_SITE =
+    "CREATE TABLE event_site (event INTEGER NOT NULL, site INTEGER NOT NULL, link INTEGER NOT NULL, PRIMARY KEY "
+    "(event, site)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DERIVED_SITE_TABLE = "derived_site";
+inline constexpr std::string_view SITE_LAYOUT_TABLE = "site_layout";
+inline constexpr std::string_view DUNGEON_TABLE = "dungeon";
+inline constexpr std::string_view EVENT_SITE_TABLE = "event_site";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -336,8 +357,9 @@ inline constexpr std::string_view ROAD_TABLE = "road";
 // beast, monster_kind, beast_population, monster, site; schema 10: then
 // race_relation, settlement_race; schema 12: then figure, book; schema 14:
 // then faction; schema 15: then artifact_kind, artifact, artifact_holding;
-// schema 18: then guild_kind; schema 22: then road).
-inline constexpr std::array<std::string_view, 42> DDL_STATEMENTS = {
+// schema 18: then guild_kind; schema 22: then road; schema 23: then
+// derived_site, site_layout, dungeon, event_site).
+inline constexpr std::array<std::string_view, 46> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -351,7 +373,9 @@ inline constexpr std::array<std::string_view, 42> DDL_STATEMENTS = {
     DDL_MONSTER,        DDL_SITE,            DDL_RACE_RELATION,
     DDL_SETTLEMENT_RACE, DDL_FIGURE,         DDL_BOOK,
     DDL_FACTION,        DDL_ARTIFACT_KIND,   DDL_ARTIFACT,
-    DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND, DDL_ROAD};
+    DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND, DDL_ROAD,
+    DDL_DERIVED_SITE,   DDL_SITE_LAYOUT,     DDL_DUNGEON,
+    DDL_EVENT_SITE};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

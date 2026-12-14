@@ -138,6 +138,14 @@ add_library(worldgen STATIC
     src/inspect/route_index.cpp
     src/inspect/routes_report.cpp
     src/inspect/routes_draw.cpp
+    # P6-04: sites and dungeon records (stage sites), its reader, report and drawing.
+    src/derive/sites.cpp
+    src/derive/sites_place.cpp
+    src/derive/sites_dungeon.cpp
+    src/derive/site_checks.cpp
+    src/inspect/site_index.cpp
+    src/inspect/sites_report.cpp
+    src/inspect/sites_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

@@ -2,6 +2,7 @@
 // P1-00 section 10.3).
 
 #include "worldgen/inspect/report.hpp"
+#include "worldgen/inspect/site_index.hpp"
 
 #include <algorithm>
 
@@ -54,7 +55,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V4;
+        out += REPORT_HEADER_V5;
         out += '\n';
 
         out += "[meta]\n";
@@ -339,6 +340,14 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return routes.error();
             }
             out += routes.value();
+        }
+        // P6-04 15: [derived_sites] after [routes].
+        if (std::find(stages.begin(), stages.end(), "sites") != stages.end()) {
+            db::Result<std::string> sites = derived_sites_section(world);
+            if (!sites.ok()) {
+                return sites.error();
+            }
+            out += sites.value();
         }
         return out;
     } catch (const std::bad_alloc&) {

@@ -1,0 +1,17 @@
+# Sites and dungeon records (spec P6-04 10). Generator 0.46.0. The interim
+# values of the spec; calibration (P6-04 21.3) may move barrow_min_dead. Every
+# field is read by the derivation stage `sites` only and changes nothing but
+# the tables derived_site, site_layout, dungeon and event_site.
+[derive.sites]
+field_min_cells = 3
+field_max_cells = 24
+pass_field_cells = 6
+road_permille = 3000
+barrow_min_dead = 400
+barrow_max_cells = 4
+tomb_min_cells = 4
+tomb_max_cells = 16
+caster_tomb_max_cells = 6
+grave_max_cells = 8
+settlement_gap_cells = 2
+fallback_factor = 2

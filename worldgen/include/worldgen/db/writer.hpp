@@ -567,6 +567,36 @@ struct RoadTableRow {
     friend bool operator==(const RoadTableRow&, const RoadTableRow&) = default;
 };
 
+// The rows of the tables of P6-04 12.1 (schema 23).
+struct DerivedSiteRow {
+    std::int64_t id = 0;
+    std::int64_t kind = 0;  // 11 battlefield, 12 barrow, 13 tomb, 14 grave, 15 ruin
+    std::int64_t region = 0, x = 0, y = 0, settlement = 0, founder_civ = 0;
+    std::int64_t origin_year = 0, origin_event = 0;
+
+    friend bool operator==(const DerivedSiteRow&, const DerivedSiteRow&) = default;
+};
+
+struct SiteLayoutRow {
+    std::int64_t site = 0;
+    std::int64_t layout_seed = 0;
+
+    friend bool operator==(const SiteLayoutRow&, const SiteLayoutRow&) = default;
+};
+
+struct DungeonTableRow {
+    std::int64_t site = 0;
+    std::int64_t origin = 0, inhabitant_type = 0, inhabitant = 0, goal_type = 0, goal = 0, levels = 0;
+
+    friend bool operator==(const DungeonTableRow&, const DungeonTableRow&) = default;
+};
+
+struct EventSiteTableRow {
+    std::int64_t event = 0, site = 0, link = 0;
+
+    friend bool operator==(const EventSiteTableRow&, const EventSiteTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -732,6 +762,13 @@ public:
     void write_guild_kind(const GuildKindRow& row);
     // Schema 22 (P6-03 13.1): ascending id, 1, 2, ...
     void write_road(const RoadTableRow& row);
+    // Schema 23 (P6-04 12.1): derived_site ascending id (any first id >= 1),
+    // site_layout and dungeon ascending site, event_site ascending (event,
+    // site).
+    void write_derived_site(const DerivedSiteRow& row);
+    void write_site_layout(const SiteLayoutRow& row);
+    void write_dungeon(const DungeonTableRow& row);
+    void write_event_site(const EventSiteTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.
