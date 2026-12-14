@@ -175,6 +175,9 @@ private:
         int64_t fill = -1;
         bool small = false;
         bool margin = false;  // hit one glyph cell beyond the glyph (F6)
+        // P6-04 17: a derived site (type "derived"); of several hit, the
+        // smallest id (the first in the list) is the one hit.
+        bool derived = false;
         // P5-04 11.3: the glyph's centre is this many glyph cells from the
         // cell's (a mine: 7 right, 7 up, so its town does not hide it).
         int32_t offset_x = 0, offset_y = 0;

@@ -853,7 +853,8 @@ int settlement_pass(const worldgen::inspect::SettlementMarker& m) {
 std::string site_marker_text(const HistoryState& history, const worldgen::inspect::SiteMarker& m) {
     using worldgen::history::EntityType;
     if (m.kind >= 5 && m.kind <= 7) {  // P5-08 11.2 item 2: shrine, temple, sanctum
-        return history.faith_site_text(m.site);
+        // P6-04 17: every site with a dungeon row (a sanctum's) appends it.
+        return history.faith_site_text(m.site) + history.dungeon_text(m.site);
     }
     if (m.kind == 8) {  // FA-03 13.4: a guild house
         return history.guild_house_text(m.site);
@@ -864,6 +865,7 @@ std::string site_marker_text(const HistoryState& history, const worldgen::inspec
     if (m.kind == 10) {  // P6-02 14.4: a harbour
         return history.harbour_text(m.site);
     }
+
     const worldgen::history::LoadedHistory& loaded = history.history();
     const worldgen::history::HistoryView& view = loaded.view;
     const std::string* name = view.name(EntityType::site, m.site);
@@ -897,7 +899,7 @@ std::string site_marker_text(const HistoryState& history, const worldgen::inspec
     if (m.kind == 3) {
         text += history.mine_depth_text(m.site);  // P5-07 11.2 item 1
     }
-    return text;
+    return text + history.dungeon_text(m.site);  // P6-04 17
 }
 
 // The fill of a site glyph (P5-04 11.3, P5-06 11.4, P5-08 11.1).
@@ -944,6 +946,10 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.sea_routes;
     } else if (name == "old_roads") {  // Q-P6-03-3, meanwhile: shown
         out = &options.old_roads;
+    } else if (name == "battlefields") {  // P6-04 17
+        out = &options.battlefields;
+    } else if (name == "tombs") {  // P6-04 17: tombs, barrows and graves
+        out = &options.tombs;
     } else {
         return false;
     }
@@ -1048,6 +1054,15 @@ void ViewerModel::update_markers() {
 void ViewerModel::rebuild_marker_order() {
     const worldgen::inspect::YearMarkers& m = history_.markers();
     marker_order_.clear();
+    // P6-04 16.2: the derived sites first, ascending id (draw_site_markers
+    // before draw_markers), so every history glyph lies above them and is
+    // hit before them.
+    for (std::size_t i = 0; i < history_.derived_sites().size(); ++i) {
+        MarkerRef ref;
+        ref.derived = true;
+        ref.index = i;
+        marker_order_.push_back(ref);
+    }
     for (std::size_t i = 0; i < m.passes.size(); ++i) {
         marker_order_.push_back(MarkerRef{MarkerType::pass, i});
     }
@@ -1087,6 +1102,22 @@ void ViewerModel::rebuild_marker_order() {
 godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
     const worldgen::inspect::YearMarkers& m = history_.markers();
     godot::Dictionary out;
+    if (ref.derived) {  // P6-04 16.1, 17
+        const int64_t id = history_.derived_sites()[ref.index];
+        const worldgen::inspect::SiteRow* row = history_.site_index()->row(id);
+        out["type"] = "derived";
+        out["id"] = id;
+        out["x"] = row->x;
+        out["y"] = row->y;
+        out["glyph"] = to_godot(std::string(worldgen::inspect::site_kind_word(static_cast<int>(row->kind))));
+        out["fill"] = row->kind == 11   ? rgb_of(worldgen::inspect::MARKER_BATTLE)
+                      : row->kind == 12 ? rgb_of(worldgen::inspect::MARKER_BARROW)
+                                        : int64_t{-1};  // a tomb and a grave have no fill cells
+        out["capital"] = false;
+        out["small"] = true;  // minor marks, hidden with the hamlets when zoomed out (P4-04 8.4)
+        out["site_kind"] = row->kind;
+        return out;
+    }
     out["type"] = marker_type_word(ref.type);
     if (ref.type == MarkerType::pass) {
         const auto& p = m.passes[ref.index];
@@ -1233,6 +1264,9 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
         }
     };
     std::string text;
+    if (ref.derived) {  // P6-04 17
+        return to_godot(history_.derived_site_text(history_.derived_sites()[ref.index]));
+    }
     if (ref.type == MarkerType::pass) {
         const auto& p = m.passes[ref.index];
         const worldgen::inspect::MarkerIndex* index_ptr = history_.marker_index();
@@ -1288,6 +1322,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     ", ruined in " + std::to_string(s.ruined_year);
             // P4-05 12.1 F6: a ruin with no ruin event says so.
             text += ": " + (s.ruin_event != 0 ? sentence(s.ruin_event) : std::string("cause not recorded"));
+            text += history_.ruin_dungeon_text(s.settlement);  // P6-04 17: the ruin's dungeon
         }
     }
     return to_godot(text);
@@ -1369,6 +1404,15 @@ godot::Array ViewerModel::get_marker_legend() const {
     }
     if (options.old_roads) {
         row("old road", "old road", rgb_of(worldgen::inspect::ROUTE_OLD_ROAD));
+    }
+    // P6-04 17: the derived sites, each row while its box is on.
+    if (options.battlefields) {
+        row("battlefield", "battlefield", rgb_of(worldgen::inspect::MARKER_BATTLE));
+    }
+    if (options.tombs) {
+        row("barrow", "barrow", rgb_of(worldgen::inspect::MARKER_BARROW));
+        row("tomb", "tomb", -1);
+        row("grave", "grave", -1);
     }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));

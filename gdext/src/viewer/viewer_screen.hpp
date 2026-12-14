@@ -181,6 +181,8 @@ public:
     [[nodiscard]] godot::CheckBox* mark_trails() const noexcept { return mark_trails_; }      // P6-03 18
     [[nodiscard]] godot::CheckBox* mark_sea_routes() const noexcept { return mark_sea_routes_; }
     [[nodiscard]] godot::CheckBox* mark_old_roads() const noexcept { return mark_old_roads_; }
+    [[nodiscard]] godot::CheckBox* mark_battlefields() const noexcept { return mark_battlefields_; }
+    [[nodiscard]] godot::CheckBox* mark_tombs() const noexcept { return mark_tombs_; }
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -288,6 +290,8 @@ private:
     void on_browser_back_pressed();
     void on_browser_forward_pressed();
     void on_detail_meta_clicked(const godot::Variant& meta);
+    // P6-04 17: a cell link of the browser centres the map on the cell.
+    void on_centre_requested(int64_t x, int64_t y);
     void browser_world_opened();
     void browser_world_closed();
     void update_browser_controls();
@@ -370,6 +374,8 @@ private:
     godot::CheckBox* mark_trails_ = nullptr;        // P6-03 18
     godot::CheckBox* mark_sea_routes_ = nullptr;    // P6-03 18
     godot::CheckBox* mark_old_roads_ = nullptr;     // P6-03 18
+    godot::CheckBox* mark_battlefields_ = nullptr;  // P6-04 17
+    godot::CheckBox* mark_tombs_ = nullptr;         // P6-04 17: tombs, barrows and graves
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -482,6 +488,10 @@ private:
     bool check_expect_trail_ = false;       // P6-03 18
     bool check_expect_sea_route_ = false;
     bool check_expect_old_road_ = false;
+    bool check_expect_sites_ = false;  // P6-04 17
+    bool check_expect_tomb_ = false;
+    bool check_expect_grave_ = false;
+    bool check_expect_dungeon_ = false;
     bool check_expect_pass_improved_ = false;
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;

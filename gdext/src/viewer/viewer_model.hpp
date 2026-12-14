@@ -322,6 +322,9 @@ public:
     bool clear_selection();
     // c<id>, s<id>, rg<id>, e<id>, f<id> (P5-06 11.3); false for any other tag.
     bool follow_link(const godot::String& target);
+    // P6-04 17: the link target "cell<y N + x>" of a site's cell, "" for an
+    // id the site index lacks; follow_link emits centre_requested(x, y) for it.
+    [[nodiscard]] std::string site_cell_target(int64_t site) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();
@@ -447,6 +450,9 @@ private:
     struct MarkerRef {
         worldgen::inspect::MarkerType type = worldgen::inspect::MarkerType::pass;
         std::size_t index = 0;
+        // P6-04 17: a derived site; index into HistoryState::derived_sites()
+        // (type is then site and means nothing).
+        bool derived = false;
     };
     // Recomputes the marker set (HistoryState::update_markers), rebuilds the
     // draw order and emits markers_changed when it differs.

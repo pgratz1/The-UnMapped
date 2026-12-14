@@ -20,6 +20,7 @@
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "worldgen/db/reader.hpp"
@@ -28,6 +29,7 @@
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 namespace unmapped {
@@ -293,6 +295,46 @@ public:
     // class meet there. Only classes whose box is on; empty when none.
     [[nodiscard]] std::string route_text(std::int64_t x, std::int64_t y) const;
 
+    // --- Derived sites and dungeons (spec P6-04 17) ---------------------------
+    // The sites of the world through worldgen's one reader (SiteIndex::load,
+    // P6-04 13), read with the history after the routes. A failure leaves the
+    // history, the markers and the routes as they are and no derived site
+    // drawn, with worldgen's code and message (shown as the routes' error is).
+    [[nodiscard]] const worldgen::inspect::SiteIndex* site_index() const noexcept {
+        return sites_ ? &*sites_ : nullptr;
+    }
+    [[nodiscard]] const std::string& sites_error_code() const noexcept { return sites_error_code_; }
+    [[nodiscard]] const std::string& sites_error_message() const noexcept { return sites_error_message_; }
+    // The derived sites drawn at Y (SiteIndex::derived(Y), battlefields
+    // while the option battlefields is on, barrows, tombs and graves while
+    // tombs is on), ascending id; empty while the markers are off or
+    // unavailable. Recomputed by update_markers, which reports a change of
+    // this list as a change of the markers.
+    [[nodiscard]] const std::vector<std::int64_t>& derived_sites() const noexcept { return derived_current_; }
+    // worldgen's draw_site_markers (P6-04 16.2) for Y with the current
+    // options into rgb (3 width height bytes, scale 1); nothing while the
+    // markers are off or unavailable or there is no index. With draw_routes
+    // before it and draw_markers after it, the one path from the model to
+    // the pixels of the markers (M27).
+    void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // The hover text of a derived site (17, "Hover"): a battlefield, barrow,
+    // tomb or grave, followed by its dungeon_text. Empty for another id.
+    [[nodiscard]] std::string derived_site_text(std::int64_t site) const;
+    // "; dungeon: <origin word>, <levels> levels[, <inhabitant word>
+    // <name>][, holds <goal>]" for a site with a dungeon row, else empty.
+    [[nodiscard]] std::string dungeon_text(std::int64_t site) const;
+    // The dungeon text of the ruin of a settlement: its derived ruin (kind
+    // 15), else a lair on it (a kind 1 site whose settlement it is, the
+    // fallen fortress of 8.1); empty when neither has a dungeon.
+    [[nodiscard]] std::string ruin_dungeon_text(std::int64_t settlement) const;
+    // "<site word> (<x>, <y>)" of a site, empty for an id the index lacks.
+    [[nodiscard]] std::string site_place_text(std::int64_t site) const;
+    // The figures whose resting place (rest(f), 7.1) is the site, ascending id.
+    [[nodiscard]] std::vector<std::int64_t> resting_figures(std::int64_t site) const;
+    // The figure a tomb or grave is for (the one resting there, else the
+    // figure of its origin event); 0 when none.
+    [[nodiscard]] std::int64_t buried_figure(std::int64_t site) const;
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster
@@ -344,6 +386,15 @@ private:
     std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
     std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
     std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
+
+    // P6-04 17: the sites and the derived sites drawn at Y.
+    std::optional<worldgen::inspect::SiteIndex> sites_;
+    std::string sites_error_code_;
+    std::string sites_error_message_;
+    std::vector<std::int64_t> derived_current_;
+    std::vector<std::int64_t> derived_scratch_;
+    // The battle (winner, loser) of an event by its roles; (0, 0) when none.
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 
     // P5-07: the monster woken at a mine (site id, monster) and in a warren
     // (settlement id, monster), from the deep_woken events, ascending key.
