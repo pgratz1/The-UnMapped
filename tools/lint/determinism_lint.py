@@ -109,7 +109,8 @@ HISTORY_DIRS = ("worldgen/src/history/", "worldgen/include/worldgen/history/",
 # Added by the P6-03 delta audit (first audit's advisory A4); the stage
 # header of sites added by the P6-04 audit.
 DERIVE_DIRS = ("worldgen/src/derive/", "worldgen/include/worldgen/derive/",
-               "worldgen/include/worldgen/stages/routes", "worldgen/include/worldgen/stages/sites")
+               "worldgen/include/worldgen/stages/routes", "worldgen/include/worldgen/stages/sites",
+               "worldgen/include/worldgen/stages/marks")
 
 MIN_REASON_LEN = 10  # characters; "safe" alone is not a reason
 
