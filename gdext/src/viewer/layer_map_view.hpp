@@ -32,12 +32,23 @@
 // A left press and release with less than CLICK_SLOP screen pixels of
 // movement between them emits cell_clicked(x, y, marker_index) (marker -1
 // when none); a drag still pans and a double click still fits (P4-05 5.5).
+//
+// P6-05a, lines by zoom: at or above VECTOR_ZOOM screen pixels per cell the
+// routes (set_route_strokes) are no longer drawn into the tiles but drawn
+// over them, under the mask and the glyphs, as smoothed anti-aliased lines
+// of a constant on-screen width (ROUTE_* below: at VECTOR_ZOOM the same
+// widths and dash lengths as the cells of the overlay, so nothing pops),
+// only for strokes whose box meets the view. Below it the tiles show the
+// overlay as before. get_shown_image() always gives the raster with the
+// overlay (the model's pixels, as worldgen draws them); get_tiles_image()
+// gives what the tiles show.
 
 #include <cstdint>
 #include <map>
 #include <string>
 #include <string_view>
 #include <tuple>
+#include <utility>
 #include <vector>
 
 #include <godot_cpp/classes/control.hpp>
@@ -51,6 +62,8 @@
 #include <godot_cpp/variant/rect2i.hpp>
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
+
+#include "viewer/route_strokes.hpp"
 
 namespace unmapped {
 
@@ -69,6 +82,23 @@ public:
         return glyph == "tower" ? 5 : glyph == "artifact" ? 4 : glyph == "order seat" ? 3 : glyph == "guild house" ? 2
                : glyph == "shrine" || glyph == "temple" ? 1 : 0;
     }
+    // P6-05 15.1: below this zoom (screen pixels per cell) crowded derived
+    // sites are drawn and hit as their group glyph (entries of form 1, with a
+    // label of their count), at or above it as the members (entries of form 2).
+    static constexpr double SITE_GROUP_ZOOM = 6.0;
+    // P6-05a: the cross-over zoom and the screen widths (pixels) of the
+    // routes drawn in screen space: a road's case and core, an old road's
+    // likewise, a sea route and a trail; dashes as (on, off) lengths along
+    // the line. At VECTOR_ZOOM = 2 they equal the overlay's cells (a road
+    // is a core cell between two case cells: 2 + 2 + 2 px).
+    static constexpr double VECTOR_ZOOM = 2.0;
+    static constexpr float ROUTE_CASE_PX = 6.0F;
+    static constexpr float ROUTE_CORE_PX = 2.0F;
+    static constexpr float ROUTE_SEA_PX = 2.0F;
+    static constexpr float ROUTE_TRAIL_PX = 2.0F;
+    static constexpr float ROUTE_DASH_ON_PX = 8.0F;   // old roads and sea routes: 4 cells on,
+    static constexpr float ROUTE_DASH_OFF_PX = 4.0F;  // 2 off at VECTOR_ZOOM
+    static constexpr float ROUTE_DOT_PX = 2.0F;       // trails: every other cell
     LayerMapView() = default;
 
     void _draw() override;
@@ -101,6 +131,45 @@ public:
     // the world); ignored while the image is not side x side. C++ only.
     void set_route_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& rgb, uint32_t side);
     [[nodiscard]] std::size_t route_overlay_cells() const noexcept { return route_cells_.size(); }
+    // P6-05a: the routes as strokes, drawn in screen space at or above
+    // VECTOR_ZOOM (in place of the overlay's cells). C++ only.
+    void set_route_strokes(const std::vector<RouteStroke>& strokes);
+    // Whether the routes are drawn in screen space now (zoom at or above
+    // VECTOR_ZOOM and strokes given); the tiles then leave out the overlay.
+    [[nodiscard]] bool routes_in_screen_space() const noexcept {
+        return screen_space_routes_ && zoom_ >= VECTOR_ZOOM && !route_strokes_.empty();
+    }
+    // Off: the routes stay in the cells at every zoom (the viewer option
+    // --raster-lines, for comparison). On by default.
+    void set_screen_space_routes(bool on);
+    // One draw call of the screen-space routes, as _draw makes it: a
+    // polyline (segments false) or pairs of points (segments true), in view
+    // coordinates.
+    struct RouteDrawItem {
+        RouteStyle style = RouteStyle::road;
+        bool casing = false;
+        bool segments = false;
+        float width = 0.0F;
+        godot::Color colour;
+        std::vector<godot::Vector2> points;
+    };
+    // The draw calls of the routes at the current zoom and offset; empty
+    // when they are not drawn in screen space.
+    [[nodiscard]] std::vector<RouteDrawItem> route_draw_items() const;
+    // What the tiles show, RGB8 (without the routes in screen space).
+    [[nodiscard]] godot::Ref<godot::Image> get_tiles_image() const;
+    // P6-05 16: the land-mark overlay, applied to the image's cells before
+    // the routes: for each cell (ascending, of a map `side` cells wide) 4
+    // bytes, the tint t and weight a, out = (c (16 - a) + t a + 8) div 16 per
+    // channel (draw_land_marks's blend). Kept across set_image like the
+    // routes; a change uploads only the tiles it touches. C++ only.
+    void set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints, uint32_t side);
+    [[nodiscard]] std::size_t mark_overlay_cells() const noexcept { return mark_cells_.size(); }
+    // P6-05 15.1: whether the grouped form is shown at the current zoom.
+    [[nodiscard]] bool site_groups_shown() const noexcept { return zoom_ < SITE_GROUP_ZOOM; }
+    // The group labels _draw draws at the current zoom: (entry index, text),
+    // one for each group entry drawn.
+    [[nodiscard]] std::vector<std::pair<int64_t, std::string>> group_labels() const;
     // The image as the tiles show it (the image with the route overlay),
     // RGB8; null without an image.
     [[nodiscard]] godot::Ref<godot::Image> get_shown_image() const;
@@ -178,6 +247,11 @@ private:
         // P6-04 17: a derived site (type "derived"); of several hit, the
         // smallest id (the first in the list) is the one hit.
         bool derived = false;
+        // P6-05 15.1: 0 always; 1 a group, drawn and hit below SITE_GROUP_ZOOM
+        // only, with a label of its count; 2 a member of a group, drawn and hit
+        // at or above it only.
+        int form = 0;
+        int64_t count = 0;
         // P5-04 11.3: the glyph's centre is this many glyph cells from the
         // cell's (a mine: 7 right, 7 up, so its town does not hide it).
         int32_t offset_x = 0, offset_y = 0;
@@ -191,9 +265,16 @@ private:
 
     std::map<std::string, GlyphCells> glyphs_;
     std::vector<Marker> markers_;
+    void sync_route_mode();  // P6-05a: re-uploads the tiles a zoom across VECTOR_ZOOM changes
+    std::vector<RouteStroke> route_strokes_;
+    bool tiles_vector_ = false;
+    bool screen_space_routes_ = true;  // the tiles were last made without the route overlay
     std::vector<uint32_t> route_cells_;  // P6-03 18
     std::vector<uint8_t> route_rgb_;
     uint32_t route_side_ = 0;
+    std::vector<uint32_t> mark_cells_;  // P6-05 16
+    std::vector<uint8_t> mark_tints_;
+    uint32_t mark_side_ = 0;
     std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff
     std::map<std::tuple<std::string, int64_t, int32_t>, godot::Ref<godot::ImageTexture>> textures_;
     int64_t hovered_marker_ = -1;

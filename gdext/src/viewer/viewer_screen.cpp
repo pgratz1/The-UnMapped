@@ -215,6 +215,7 @@ void ViewerScreen::_ready() {
     mark_old_roads_ = require<godot::CheckBox>("MarkOldRoads");
     mark_battlefields_ = require<godot::CheckBox>("MarkBattlefields");  // P6-04 17
     mark_tombs_ = require<godot::CheckBox>("MarkTombs");
+    mark_land_marks_ = require<godot::CheckBox>("MarkLandMarks");
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -251,7 +252,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_land_marks_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -276,6 +277,7 @@ void ViewerScreen::_ready() {
         model_->connect("view_image_changed", callable_mp(this, &ViewerScreen::on_view_image_changed));
         model_->connect("markers_changed", callable_mp(this, &ViewerScreen::on_markers_changed));
         model_->connect("routes_changed", callable_mp(this, &ViewerScreen::push_routes));  // P6-03 18
+        model_->connect("land_marks_changed", callable_mp(this, &ViewerScreen::push_land_marks));  // P6-05 16
         map_view_->connect("marker_hovered", callable_mp(this, &ViewerScreen::on_marker_hovered));
         markers_toggle_->connect("toggled", callable_mp(this, &ViewerScreen::on_markers_toggled));
         mark_faded_->connect("toggled",
@@ -310,6 +312,8 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("battlefields")));
         mark_tombs_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("tombs")));
+        mark_land_marks_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("land_marks")));
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -357,6 +361,8 @@ void ViewerScreen::_ready() {
             has_start_year = true;
         } else if (arg == "--bench") {
             bench_ = true;
+        } else if (arg == "--raster-lines") {  // P6-05a: routes in the cells at every zoom, as before
+            map_view_->set_screen_space_routes(false);
         } else if (arg == "--hover" && i + 2 < args.size()) {
             start_hover_x_ = args[++i].to_int();
             start_hover_y_ = args[++i].to_int();
@@ -442,6 +448,18 @@ void ViewerScreen::_ready() {
             check_expect_dungeon_ = true;
         } else if (arg == "--expect-restless") {
             check_expect_restless_ = true;
+        } else if (arg == "--expect-land-marks") {  // P6-05 16
+            check_expect_land_marks_ = true;
+        } else if (arg == "--expect-blight-mark") {  // P6-05 16
+            check_expect_blight_mark_ = true;
+        } else if (arg == "--expect-region-mark") {  // P6-05 16
+            check_expect_region_mark_ = true;
+        } else if (arg == "--expect-refuge-mark") {  // P6-05 16
+            check_expect_refuge_mark_ = true;
+        } else if (arg == "--expect-site-group") {  // P6-05 16
+            check_expect_site_group_ = true;
+        } else if (arg == "--expect-burial-offset") {  // P6-05 16
+            check_expect_burial_offset_ = true;
         } else if (arg == "--expect-pass-improved") {
             check_expect_pass_improved_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
@@ -634,6 +652,12 @@ void ViewerScreen::run_check_deferred() {
     options.expect_grave = check_expect_grave_;
     options.expect_dungeon = check_expect_dungeon_;
     options.expect_restless = check_expect_restless_;
+    options.expect_land_marks = check_expect_land_marks_;
+    options.expect_blight_mark = check_expect_blight_mark_;
+    options.expect_region_mark = check_expect_region_mark_;
+    options.expect_refuge_mark = check_expect_refuge_mark_;
+    options.expect_site_group = check_expect_site_group_;
+    options.expect_burial_offset = check_expect_burial_offset_;
     options.expect_pass_improved = check_expect_pass_improved_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;
@@ -718,7 +742,8 @@ void ViewerScreen::show_hover_text() {
         }
     }
     const godot::String text =
-        hover_x_ < 0 || hover_y_ < 0 ? godot::String() : model_->describe_cell(hover_x_, hover_y_);
+        hover_x_ < 0 || hover_y_ < 0 ? godot::String()
+                                     : model_->describe_cell_with_routes(hover_x_, hover_y_, map_view_->routes_in_screen_space());
     cell_label_->set_text(text.is_empty() ? godot::String("Point at the map to inspect a cell.") : text);
 }
 
@@ -738,9 +763,16 @@ void ViewerScreen::push_markers() {
     map_view_->set_markers(markers, marker_glyphs_);
 }
 
+void ViewerScreen::push_land_marks() {
+    // P6-05 16: the land marks tinted into the map's cells, under the routes.
+    const HistoryState& h = model_->history_state();
+    map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size());
+}
+
 void ViewerScreen::push_routes() {
     // P6-03 18: the routes drawn into the map's cells, under the glyphs.
     const HistoryState& h = model_->history_state();
+    map_view_->set_route_strokes(h.route_strokes());  // P6-05a: drawn in screen space when zoomed in
     map_view_->set_route_overlay(h.route_cells(), h.route_rgb(), h.route_map_size());
 }
 
@@ -771,7 +803,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 16> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 17> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -787,7 +819,8 @@ void ViewerScreen::update_marker_controls() {
          {mark_sea_routes_, "sea_routes"},
          {mark_old_roads_, "old_roads"},
          {mark_battlefields_, "battlefields"},  // P6-04 17: derived sites, not kinds of history's sites
-         {mark_tombs_, "tombs"}}};
+         {mark_tombs_, "tombs"},
+         {mark_land_marks_, "land_marks"}}};  // P6-05 16
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
@@ -842,6 +875,12 @@ void ViewerScreen::on_world_opened(const godot::String& path) {
     if (model_->has_history() && !model_->history_state().sites_error_code().empty()) {
         file_text += godot::String("\nsites: ") + godot::String::utf8(model_->history_state().sites_error_code().c_str()) +
                      godot::String(": ") + godot::String::utf8(model_->history_state().sites_error_message().c_str());
+    }
+    // P6-05 16: land marks that could not be read likewise.
+    if (model_->has_history() && !model_->history_state().marks_error_code().empty()) {
+        file_text += godot::String("\nland marks: ") +
+                     godot::String::utf8(model_->history_state().marks_error_code().c_str()) + godot::String(": ") +
+                     godot::String::utf8(model_->history_state().marks_error_message().c_str());
     }
     // P4-05 5.1: a browser that could not be built likewise.
     if (model_->get_markers_available() && !model_->get_browser_available()) {
@@ -964,6 +1003,7 @@ void ViewerScreen::on_view_selected(int64_t index) {
     if (item >= 0) {
         layer_list_->set_item_tooltip(item, view_tooltip(info));  // palette now known
     }
+    push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
     map_view_->set_image(model_->get_view_image(index));
     push_markers();  // P4-04 8.4: over every view
@@ -1402,6 +1442,7 @@ void ViewerScreen::run_bench() {
         " ms; markers_changed ", markers.changes - markers_before.changes, " over 0..", end, " and back");
     model_->set_year(end);
     godot::UtilityFunctions::print("UNMAPPED-BENCH: markers at the present: ", model_->get_markers().size());
+    bench_zoom_sync();  // P6-05 16
     if (model_->get_browser_available()) {
         const ViewerModel::BrowserTimings& b = model_->browser_timings();
         godot::UtilityFunctions::print(
@@ -1447,6 +1488,103 @@ void ViewerScreen::run_bench() {
                                                      callable_mp(this, &ViewerScreen::bench_frame_step));
 }
 
+void ViewerScreen::bench_zoom_sync() {
+    // P6-05 16: a zoom across SITE_GROUP_ZOOM about the first group of the
+    // present (or the map's centre), 20 times each way: the time of
+    // set_zoom with the marker hit test that follows it, and the map tiles
+    // uploaded (none: the glyphs are drawn at screen size).
+    const godot::Array markers = model_->get_markers();
+    int64_t groups = 0;
+    bench_zoom_cell_ = godot::Vector2(-1.0F, -1.0F);
+    for (int64_t i = 0; i < markers.size(); ++i) {
+        const godot::Dictionary m = markers[i];
+        if (godot::String(m["type"]) == "group") {
+            if (groups++ == 0) {
+                bench_zoom_cell_ = godot::Vector2(static_cast<float>(int64_t(m["x"])), static_cast<float>(int64_t(m["y"])));
+            }
+        }
+    }
+    if (bench_zoom_cell_.x < 0.0F) {
+        const godot::Ref<godot::Image> image = map_view_->get_image();
+        bench_zoom_cell_ = image.is_valid() ? godot::Vector2(static_cast<float>(image->get_width() / 2),
+                                                             static_cast<float>(image->get_height() / 2))
+                                            : godot::Vector2(0.0F, 0.0F);
+    }
+    constexpr double below = LayerMapView::SITE_GROUP_ZOOM * 0.8;
+    constexpr double above = LayerMapView::SITE_GROUP_ZOOM * 1.25;
+    map_view_->centre_on(bench_zoom_cell_, below);
+    const int64_t tiles_before = map_view_->tiles_uploaded();
+    int64_t max = 0;
+    int64_t total = 0;
+    const godot::Vector2 centre = map_view_->get_size() * 0.5F;
+    for (int k = 0; k < 40; ++k) {
+        const int64_t t0 = now_nsec();
+        map_view_->set_zoom(k % 2 == 0 ? above : below);
+        (void)map_view_->marker_at(centre);
+        (void)map_view_->group_labels();
+        const int64_t took = now_nsec() - t0;
+        max = std::max(max, took);
+        total += took;
+    }
+    godot::UtilityFunctions::print("UNMAPPED-BENCH: zoom across SITE_GROUP_ZOOM (", LayerMapView::SITE_GROUP_ZOOM,
+                                   ") 40 times about (", bench_zoom_cell_.x, ", ", bench_zoom_cell_.y, "), ", groups,
+                                   " groups at the present: mean ",
+                                   godot::String::num(static_cast<double>(total) / 40.0 / 1000000.0, 4), " ms, max ",
+                                   godot::String::num(static_cast<double>(max) / 1000000.0, 4), " ms, map tiles uploaded ",
+                                   map_view_->tiles_uploaded() - tiles_before);
+    // P6-05a: the routes in screen space. The draw list (what _draw makes
+    // of the strokes) over the whole map at VECTOR_ZOOM and about the same
+    // cell at zoom 12, 10 times each; then year changes at zoom 4 (set_year
+    // with the strokes pushed and the draw list rebuilt), 20 years across
+    // the history.
+    const auto time_items = [&](double zoom, int64_t& items, int64_t& points) {
+        map_view_->centre_on(bench_zoom_cell_, zoom);
+        int64_t worst = 0;
+        for (int k = 0; k < 10; ++k) {
+            const int64_t t0 = now_nsec();
+            const auto list = map_view_->route_draw_items();
+            worst = std::max(worst, now_nsec() - t0);
+            items = static_cast<int64_t>(list.size());
+            points = 0;
+            for (const auto& item : list) {
+                points += static_cast<int64_t>(item.points.size());
+            }
+        }
+        return worst;
+    };
+    int64_t items_lo = 0, points_lo = 0, items_hi = 0, points_hi = 0;
+    const godot::Ref<godot::Image> whole = map_view_->get_image();
+    const godot::Vector2 keep = bench_zoom_cell_;
+    if (whole.is_valid()) {
+        bench_zoom_cell_ = godot::Vector2(static_cast<float>(whole->get_width() / 2), static_cast<float>(whole->get_height() / 2));
+    }
+    const int64_t lo = time_items(LayerMapView::VECTOR_ZOOM, items_lo, points_lo);
+    bench_zoom_cell_ = keep;
+    const int64_t hi = time_items(12.0, items_hi, points_hi);
+    map_view_->centre_on(bench_zoom_cell_, 4.0);
+    const int64_t end = model_->get_end_year();
+    int64_t year_max = 0, year_total = 0, year_tiles = 0;
+    for (int k = 1; k <= 20; ++k) {
+        const int64_t year = end * k / 20;
+        const int64_t tiles0 = map_view_->tiles_uploaded();
+        const int64_t t0 = now_nsec();
+        model_->set_year(year == model_->get_year() ? year - 1 : year);
+        (void)map_view_->route_draw_items();
+        const int64_t took = now_nsec() - t0;
+        year_max = std::max(year_max, took);
+        year_total += took;
+        year_tiles += map_view_->tiles_uploaded() - tiles0;
+    }
+    godot::UtilityFunctions::print(
+        "UNMAPPED-BENCH: routes in screen space: draw list at zoom ", LayerMapView::VECTOR_ZOOM, " (whole view) ",
+        godot::String::num(static_cast<double>(lo) / 1000000.0, 4), " ms, ", items_lo, " calls, ", points_lo,
+        " points; at zoom 12 ", godot::String::num(static_cast<double>(hi) / 1000000.0, 4), " ms, ", items_hi,
+        " calls, ", points_hi, " points; set_year at zoom 4 with the draw list, 20 years: mean ",
+        godot::String::num(static_cast<double>(year_total) / 20.0 / 1000000.0, 4), " ms, max ",
+        godot::String::num(static_cast<double>(year_max) / 1000000.0, 4), " ms, tiles uploaded ", year_tiles);
+    bench_zoom_left_ = 20;
+}
+
 void ViewerScreen::bench_frame_step() {
     const int64_t now = now_nsec();
     if (bench_frame_start_ >= 0) {
@@ -1458,6 +1596,18 @@ void ViewerScreen::bench_frame_step() {
         bench_frame_year_ = -1;
         bench_frame_start_ = now_nsec();
         map_view_->queue_redraw();
+        return;
+    }
+    if (bench_frame_next_ >= bench_frame_years_.size() && bench_zoom_left_ > 0) {
+        // P6-05 16: zoom changes across SITE_GROUP_ZOOM, timed to the next frame.
+        if (bench_zoom_left_ == 20) {
+            model_->set_year(model_->get_end_year());
+        }
+        --bench_zoom_left_;
+        bench_frame_year_ = -2;
+        bench_frame_start_ = now_nsec();
+        map_view_->centre_on(bench_zoom_cell_, bench_zoom_left_ % 2 == 0 ? LayerMapView::SITE_GROUP_ZOOM * 0.8
+                                                                         : LayerMapView::SITE_GROUP_ZOOM * 1.25);
         return;
     }
     if (bench_frame_next_ >= bench_frame_years_.size()) {
@@ -1486,7 +1636,16 @@ void ViewerScreen::finish_bench() {
         int64_t n = 0;
         int64_t over = 0;
         bool first_idle = true;
+        int64_t zoom_max = 0;
+        int64_t zoom_total = 0;
+        int64_t zoom_n = 0;
         for (const auto& [year, nsec] : bench_frame_times_) {
+            if (year == -2) {  // P6-05 16: a zoom across SITE_GROUP_ZOOM
+                ++zoom_n;
+                zoom_total += nsec;
+                zoom_max = std::max(zoom_max, nsec);
+                continue;
+            }
             if (year < 0) {
                 // The first frame follows the synchronous pass: left out.
                 if (!first_idle) {
@@ -1514,6 +1673,9 @@ void ViewerScreen::finish_bench() {
         godot::UtilityFunctions::print("UNMAPPED-BENCH: set_year to the next frame_post_draw: ", n,
                                        " year changes, mean ", nms(total / std::max<int64_t>(n, 1)), ", max ",
                                        nms(max), " (to year ", max_year, "), over 50 ms: ", over);
+        godot::UtilityFunctions::print("UNMAPPED-BENCH: zoom across SITE_GROUP_ZOOM to the next frame_post_draw: ",
+                                       zoom_n, " changes, mean ", nms(zoom_total / std::max<int64_t>(zoom_n, 1)),
+                                       ", max ", nms(zoom_max));
     }
     if (map_view_->marker_draws() > 0) {
         godot::UtilityFunctions::print("UNMAPPED-BENCH: marker draw (", model_->get_markers().size(), " markers, ",

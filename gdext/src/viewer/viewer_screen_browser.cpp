@@ -579,6 +579,15 @@ void ViewerScreen::show_browser_detail() {
             add_link(r["target"], r["text"]);
             browser_detail_->newline();
         }
+        // P6-05 16: the land marks of the event, each place a link to its cell.
+        const godot::Array marked = d.get("marks", godot::Array());
+        for (int64_t i = 0; i < marked.size(); ++i) {
+            const godot::Dictionary r = marked[i];
+            browser_detail_->add_text("marked: ");
+            add_link(r["target"], r["text"]);
+            browser_detail_->add_text(r["rest"]);
+            browser_detail_->newline();
+        }
         browser_detail_->add_text("kind " + godot::String(d["kind_key"]) + " (" + godot::String(d["group"]) +
                                   "), salience " + godot::String::num_int64(d["salience"]) +
                                   (bool(d["summary"]) ? ", in the summary" : ""));
