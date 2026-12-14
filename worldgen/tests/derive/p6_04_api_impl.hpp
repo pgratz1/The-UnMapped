@@ -92,6 +92,9 @@ struct OwnedInputs {
     std::vector<worldgen::db::ArtifactHoldingRow> holdings;
     std::vector<worldgen::db::BookRow> books;
     std::vector<worldgen::db::FactionRow> factions;
+    std::vector<worldgen::db::ArtifactRow> artifacts;   // r3 (8.2a)
+    std::vector<worldgen::db::GodRow> gods;
+    std::vector<worldgen::db::RelationRow> relations;   // the `ruled` rows
     ws::SitesInput in;
 };
 inline std::unique_ptr<OwnedInputs> to_inputs(const p604_f::World& w);
@@ -408,6 +411,31 @@ inline std::unique_ptr<OwnedInputs> to_inputs(const p604_f::World& w) {
         r.status = status;
         o->factions.push_back(std::move(r));
     }
+    for (const auto& [id, god] : w.artifact_god) {   // r3: artifact.god, god.camp and the ruled rows (8.2a)
+        db::ArtifactRow r;
+        r.id = id;
+        r.god = god;
+        o->artifacts.push_back(std::move(r));
+    }
+    for (const auto& [id, camp] : w.god_camp) {
+        db::GodRow r;
+        r.id = id;
+        r.camp = camp;
+        o->gods.push_back(std::move(r));
+    }
+    for (const p604_f::Ruled& u : w.ruled) {
+        db::RelationRow r;
+        r.a_type = 6;
+        r.a_id = u.figure;
+        r.b_type = 3;
+        r.b_id = u.civ;
+        r.kind = "ruled";
+        r.since = u.since;
+        r.until = u.until;
+        r.since_event = u.since_event;
+        r.until_event = u.until_event;
+        o->relations.push_back(std::move(r));
+    }
     ws::SitesInput& in = o->in;
     in.seed = w.seed;
     in.n = n;
@@ -431,6 +459,9 @@ inline std::unique_ptr<OwnedInputs> to_inputs(const p604_f::World& w) {
     in.artifact_holdings = o->holdings;
     in.books = o->books;
     in.factions = o->factions;
+    in.artifacts = o->artifacts;
+    in.gods = o->gods;
+    in.relations = o->relations;
     return o;
 }
 

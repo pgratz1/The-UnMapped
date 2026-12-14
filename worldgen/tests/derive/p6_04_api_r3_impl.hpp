@@ -11,9 +11,9 @@ namespace p604api {
 
 inline std::vector<I64> index_tombs_at(const std::string& path, std::int32_t cell, I64 year) {
     std::vector<I64> out;
-    for (const auto id : idx(path).tombs_at(cell, year)) out.push_back(static_cast<I64>(id));   // GUESS: SiteIndex::tombs_at
+    for (const auto id : idx(path).tombs_at(cell, year)) out.push_back(static_cast<I64>(id));   // SiteIndex::tombs_at
     return out;
 }
-inline I64 index_burial_settlement(const std::string& path, I64 site) { return idx(path).burial_settlement(site); }   // GUESS
+inline I64 index_burial_settlement(const std::string& path, I64 site) { return idx(path).burial_settlement(site); }
 
 }  // namespace p604api
