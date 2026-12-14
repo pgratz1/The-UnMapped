@@ -22,6 +22,18 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-05 Land marks: schema 24, table `land_mark`, lead rulings
+
+**Date:** 2026-12-14. **Stage:** P6-05 (generator 0.47.0, schema 24). **Design sections:** 6 (derived features), 7.
+
+The stage adds table `land_mark (id, kind, region, x, y, radius, year, event, strength)` and 32 `marks.*` meta keys; history is byte-identical to 0.46.0. The design doc speaks of history scarring the land in general terms; what was built: eight kinds of mark (battlefield, plague, famine, sacked, ruin, ravaged, refuge, corrupted), each a disc round a cell or a whole region, sized by its dead, never removed (the runtime softens a mark with age). Corrupted woods come from blights, horrors, dark sanctums and evil relics lost in the wild.
+
+Lead rulings: L-K1 32 meta keys; L-K2 lakes inside a region count as land for the covered share; L-K3 the end year is the history's, from meta; L-K4 four inconsistent inputs are fatal rather than skipped; L-K5 `SiteIndex::settlement_cell` is public; L-K6 audit advisory A5 needs no test; L-K7 target LM8 (no crowded box of single glyphs) stays a reported figure.
+
+Markers by zoom (Paul, 2026-12-14): crowded battlefields, barrows and graves are one group glyph with a count when zoomed out and single markers when zoomed in; and from zoom 2 roads and trails are drawn as smooth lines of constant on-screen width. Rivers and borders are to follow.
+
+For the design conversation: (1) the world critic finds that a raid's mark is sized by the monster's might rather than the raid's dead, and that most refuges have one size (a rule question for Paul); (2) 2048 as the default world size: at 2048 the caps on artifacts (40) and orders (12) bind, figures pass the 1024 bound, and dungeons with content fall to 22%; the lead recommends a stage of its own that scales caps and rates with map area.
+
 ### P6-05 land marks and P6-04a dungeon prizes: Paul's answers
 
 - Date: 2026-12-14

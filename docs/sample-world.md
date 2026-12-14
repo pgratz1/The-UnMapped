@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.46.0 (schema 23, world report format v5, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.47.0 (schema 24, world report format v6, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,12 +9,44 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v5
+# worldgen report v6
 [meta]
-content_hash = b136401f66a061e4ec3af8c41102341e61c662172ef5989905068fc2d93713c6
+content_hash = bb202da82dc3b5facb04138e49f12a53de3238631d569e588189e30d960b757f
 format = the-unmapped-world
-generator_version = 0.46.0
+generator_version = 0.47.0
 history_end_year = 6000
+marks.battle_base = 1
+marks.battle_max = 12
+marks.battle_unit = 50
+marks.blight_radius_1 = 30
+marks.blight_radius_2 = 50
+marks.blight_radius_3 = 80
+marks.dark_base = 6
+marks.dark_max = 24
+marks.dark_unit = 50
+marks.famine_base = 1
+marks.famine_max = 8
+marks.famine_unit = 20
+marks.horror_base = 4
+marks.horror_max = 20
+marks.horror_unit = 100
+marks.plague_base = 1
+marks.plague_max = 8
+marks.plague_unit = 20
+marks.raid_min_dead = 1
+marks.ravage_base = 2
+marks.ravage_max = 12
+marks.ravage_unit = 100
+marks.refuge_base = 6
+marks.refuge_max = 20
+marks.refuge_unit = 25
+marks.relic_radius = 4
+marks.ruin_base = 2
+marks.ruin_max = 12
+marks.ruin_unit = 50
+marks.sack_base = 2
+marks.sack_max = 10
+marks.sack_unit = 50
 param.civs_per_race = auto
 param.divine_activity = normal
 param.divine_script =
@@ -27,12 +59,12 @@ param.races = elf,goblin,dwarf,faerie,human,orc
 routes.bridge_cells = 156
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 23
+schema_version = 24
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
 sites.fallbacks = 2
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks
 [tables]
 age = 6
 artifact = 7
@@ -59,8 +91,9 @@ faction = 13
 figure = 91
 god = 15
 guild_kind = 6
+land_mark = 323
 layer = 19
-meta = 22
+meta = 54
 monster = 13
 monster_kind = 9
 pass = 3
@@ -396,9 +429,22 @@ dungeon_inhabitants = 17/3/1/0/0/0
 dungeon_goals = 15/1/2/3/0
 dungeon_levels_p50 = 1
 event_site_rows = 137
+[land_marks]
+marks = 323
+by_kind = 49/160/49/5/9/47/0/4
+region_marks = 2/1/1
+by_source = 49/160/49/5/9/44/2/1/0/0/2/1/0/1/0
+radius_p50 = 4
+radius_max = 80
+at_max_permille = 34
+battles_marked = 49/49
+plague_villages_marked = 57/57
+blights_marked = 2/2
+refuges_marked = 0/0
+covered_land_permille = 102
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-27cb4715a5b7fbb326fcb00e3c2630bd9b40df075ecaa607c4ac7023fdfef5d5
+8d5763499a5442ae080eeb12f265d12cf85589de128bd6966414256f9d741803
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
