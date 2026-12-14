@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 10, decided 414, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 422, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,14 +20,6 @@ None.
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
-| Q-P6-04a-1 | What guards a relic lost or cast out at the end of history? (History is closed, so no new monster can be recorded.) | In order: a living monster (not a horror) with a lair in the same region within about 750 m carries it off to its lair, where it joins the hoard; otherwise a den stands at the relic's cell, held by the dead if the relic is evil, else by the region's dangerous beasts, else by unnamed creatures of a monster kind that has laired in the region. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | |
-| Q-P6-04a-2 | What is a lesser magic item at this stage? | A stored record only: its class, a quality of 1 to 3, the realm and figure it belonged to and the event it comes from; names and powers come at runtime. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | |
-| Q-P6-04a-3 | May caches and lesser items lie in places a living realm still holds? | No: only in ruins, lairs, abandoned mines, tombs and the like; at most two lesser prizes in a dungeon, and only where it has no other prize. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | |
-| Q-P6-04a-4 | Does a relic still enshrined in a fallen temple make that temple a dungeon? | Yes. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | |
-| Q-P6-05-1 | Which causes mark the land? | Battles, plagues and famines that killed, sacks, every ruin, monster raids that killed, overruns, regions renamed for ravage, hidden refuges and sanctums; and as corrupted woods: blights, regions named for a horror, dark sanctums, holds lost to a horror and evil relics lost in the wild. Not captures, sieges or other renamings. | `docs/specs/p6-05-land-marks.md` 26 | |
-| Q-P6-05-2 | Do old marks fade away? | No mark is ever removed; the game softens it with age but a trace stays, as every ruin stays. The 2D viewer shows marks 1,500 years old or more at half strength. | `docs/specs/p6-05-land-marks.md` 26 | |
-| Q-P6-05-3 | How large are the marks? | A battlefield 16 m to about 190 m; plague and famine pits up to about 130 m round their village; a ruin's wild fields up to about 190 m; a monster's ravage about 50 m to 160 m; a hidden refuge's wood about 130 to 320 m; a blight 480 m, 800 m or 1.3 km by strength; a region renamed for ravage or a horror marked whole. The same sizes on every map size. | `docs/specs/p6-05-land-marks.md` 26 | |
-| Q-P6-05-4 | Should every raid leave its own mark? (A town raided twenty times gets twenty marks at one place.) | Yes, each raid that killed, so every raid stays traceable; the game shows the youngest and strongest. Alternative: one mark per monster and town, at its last raid. | `docs/specs/p6-05-land-marks.md` 26 | |
 | Q-V3D-13-7 | Should 2048 become the default world size? (Paul's own question at the V3D-13 review.) | Paul, 2026-12-14: "I lean to yes, unless this causes a lot of rework"; he tests on 2048 worlds on the 3D track. The lead measures the history targets on 2048 worlds at P6-05's validation before deciding. The build keeps 1024 as the default and as the reference size for history; at 2048 the headset frame time is at its budget and history was tuned at 1024. | V3D-13 merge, 2026-12-12 | |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
 
@@ -49,6 +41,19 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### P6-05 land marks and P6-04a dungeon prizes (Paul, 2026-12-14)
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-P6-04a-1 | What guards a relic lost or cast out at the end of history? (History is closed, so no new monster can be recorded.) | In order: a living monster (not a horror) with a lair in the same region within about 750 m carries it off to its lair, where it joins the hoard; otherwise a den stands at the relic's cell, held by the dead if the relic is evil, else by the region's dangerous beasts, else by unnamed creatures of a monster kind that has laired in the region. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-04a-2 | What is a lesser magic item at this stage? | A stored record only: its class, a quality of 1 to 3, the realm and figure it belonged to and the event it comes from; names and powers come at runtime. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-04a-3 | May caches and lesser items lie in places a living realm still holds? | No: only in ruins, lairs, abandoned mines, tombs and the like; at most two lesser prizes in a dungeon, and only where it has no other prize. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-04a-4 | Does a relic still enshrined in a fallen temple make that temple a dungeon? | Yes. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-05-1 | Which causes mark the land? | Battles, plagues and famines that killed, sacks, every ruin, monster raids that killed, overruns, regions renamed for ravage, hidden refuges and sanctums; and as corrupted woods: blights, regions named for a horror, dark sanctums, holds lost to a horror and evil relics lost in the wild. Not captures, sieges or other renamings. | `docs/specs/p6-05-land-marks.md` 26 | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-05-2 | Do old marks fade away? | No mark is ever removed; the game softens it with age but a trace stays, as every ruin stays. The 2D viewer shows marks 1,500 years old or more at half strength. | `docs/specs/p6-05-land-marks.md` 26 | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-05-3 | How large are the marks? | A battlefield 16 m to about 190 m; plague and famine pits up to about 130 m round their village; a ruin's wild fields up to about 190 m; a monster's ravage about 50 m to 160 m; a hidden refuge's wood about 130 to 320 m; a blight 480 m, 800 m or 1.3 km by strength; a region renamed for ravage or a horror marked whole. The same sizes on every map size. | `docs/specs/p6-05-land-marks.md` 26 | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
+| Q-P6-05-4 | Should every raid leave its own mark? (A town raided twenty times gets twenty marks at one place.) | Yes, each raid that killed, so every raid stays traceable; the game shows the youngest and strongest. Alternative: one mark per monster and town, at its last raid. | `docs/specs/p6-05-land-marks.md` 26 | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
 
 ### P6-04 sites and dungeon records (Paul, 2026-12-14)
 

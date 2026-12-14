@@ -22,6 +22,14 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-05 land marks and P6-04a dungeon prizes: Paul's answers
+
+- Date: 2026-12-14
+- Raised by: the specs' questions Q-P6-05-1 to 4 and Q-P6-04a-1 to 4, decided by Paul ("I agree with all the recommendations")
+- Land marks: the causes are battles, plagues and famines that killed, sacks, every ruin, monster raids that killed, overruns, regions renamed for ravage, hidden refuges and sanctums, and as corrupted woods blights, regions named for a horror, dark sanctums, holds lost to a horror and evil relics lost in the wild; no mark is ever removed, the game softens it with age; sizes as shipped in `game/data/derive/marks.toml`, the same on every map size; every raid that killed leaves its own mark.
+- Dungeon prizes: a relic lost or cast out at the end of history is carried off by a living monster with a lair in the same region within about 750 m, and otherwise guarded in a den at its cell (the dead for an evil relic, else the region's dangerous beasts, else creatures of a monster kind that has laired there); a lesser magic item is a stored record only at this stage; caches and lesser items lie only in places no living realm holds; a relic enshrined in a fallen temple makes that temple a dungeon.
+- Status: decided.
+
 ### P6-04 sites and dungeons: Paul's answers (prizes, world size, markers by zoom)
 
 - Date: 2026-12-14
