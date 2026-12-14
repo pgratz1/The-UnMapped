@@ -100,23 +100,23 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
@@ -127,25 +127,31 @@ SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
 def v039():
     """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
     own cell), drawn between the guild houses and the artifacts."""
-    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
 def v044():
     """P6-02 14.4: glyph 27 (harbours, site kind 10, at the quay cell, just above the mines) and the road and sea-route
     links of roads_at(Y), drawn under every glyph. P6-03 (0.45.0) keeps the harbours and drops the links (17.1)."""
-    return GENERATOR_VERSION in ("0.44.0", "0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.44.0", "0.45.0", "0.46.0", "0.47.0")
 
 
 def v045():
     """P6-03 17.2: the overlay draws the road table's routes (17.4) before every glyph; no links."""
-    return GENERATOR_VERSION in ("0.45.0", "0.46.0")
+    return GENERATOR_VERSION in ("0.45.0", "0.46.0", "0.47.0")
 
 
 def v046():
     """P6-04 16.2: the overlay draws the derived sites (glyphs 28 to 31, p6_04_sites_reference's rows) after the routes
     and before the history glyphs."""
-    return GENERATOR_VERSION == "0.46.0"
+    return GENERATOR_VERSION in ("0.46.0", "0.47.0")
+
+
+def v047():
+    """P6-05 14.1 and 15: the overlay draws the land marks first (p6_05_land_marks_reference's rows of the world), and
+    the derived sites in the grouped form with the burial-ground headstone offset."""
+    return GENERATOR_VERSION == "0.47.0"
 
 
 HARBOUR_GLYPH = 27
@@ -234,6 +240,10 @@ def use_version(v):
         # example only. The derived sites are computed by the sites reference from the world's history, `site` and
         # `road`, so 0.45.0 or 0.46.0 worlds serve alike.
         INPUTS = None
+    elif v == "0.47.0":   # P6-05 14.1, 15: land marks under the routes, grouped sites, the headstone; report v23 stamped 0.47.0
+        GENERATOR_VERSION = "0.47.0"
+        prr.use_version("0.47.0")
+        INPUTS = None   # --inputs DIR: real 0.46.0 or 0.47.0 worlds (the marks are recomputed from the history)
     elif v == "0.45.0":   # P6-03 17: the routes drawn under the glyphs, the links gone; report v23 stamped 0.45.0
         GENERATOR_VERSION = "0.45.0"
         prr.use_version("0.45.0")
@@ -252,7 +262,7 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.46.0")
+        raise SystemExit("--version: 0.22.0 to 0.47.0")
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -336,7 +346,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -960,6 +970,112 @@ def rr4():
 _SITES = {}
 
 
+def rr5():
+    import p6_05_land_marks_reference as m
+    return m
+
+
+_MARKS = {}
+
+
+def mark_rows(path):
+    """P6-05: the land_mark rows as p6_05_land_marks_reference recomputes them from the world's history (4.2 to 5,
+    the shipped derive tuning), and the world's region layer. Never the C++ rows."""
+    if path not in _MARKS:
+        m = rr5()
+        w = m.load_world(path)
+        if "marks" not in w.stages:
+            w.stages = list(w.stages) + ["marks"]
+        _MARKS[path] = (m.derive(w, m.tuning_for("shipped"))[1], w.region)
+    return _MARKS[path]
+
+
+def draw_land_marks(rgb, width, height, k, rows, region, year):
+    """P6-05 14.1, written again here from the spec for speed (the marks reference's form visits every mark for every
+    cell): the shown mark of a land cell (region value > 0) is the first covering point mark by (priority 8, 6, 1, 4,
+    2, 3, 5, 7, then id), else on cells with (x + y) mod 4 = 0 the first covering region mark in that order; each pixel
+    becomes (c (16 - a) + t a + 8) div 16, a = 6, or 3 for a mark OLD_RUIN_YEARS or more before the year.
+    check_land_marks compares it with the marks reference's draw_land_marks on its canvas."""
+    m5 = rr5()
+    rank = {kd: i for i, kd in enumerate(m5.PRIORITY)}
+    n = width
+    best = {}
+    regbest = {}
+    for m in rows:
+        if m[6] > year:
+            continue
+        key = (rank[m[1]], m[0])
+        if m[5] == 0:
+            if m[2] not in regbest or key < regbest[m[2]][0]:
+                regbest[m[2]] = (key, m)
+            continue
+        r = m[5]
+        for y in range(max(0, m[4] - r), min(height - 1, m[4] + r) + 1):
+            dy = y - m[4]
+            for x in range(max(0, m[3] - r), min(width - 1, m[3] + r) + 1):
+                dx = x - m[3]
+                if dx * dx + dy * dy > r * r:
+                    continue
+                c = y * n + x
+                if region[c] == 0:
+                    continue
+                b = best.get(c)
+                if b is None or key < b[0]:
+                    best[c] = (key, m)
+    if regbest:
+        for y in range(height):
+            for x in range(y % 4 and 4 - y % 4 or 0, width, 4):   # (x + y) mod 4 = 0
+                c = y * n + x
+                if c in best or region[c] == 0 or region[c] not in regbest:
+                    continue
+                best[c] = regbest[region[c]]
+    W = width * k
+    for c, (_key, m) in best.items():
+        y, x = divmod(c, n)
+        a = 3 if year - m[6] >= OLD_RUIN_YEARS else 6
+        col = m5.MARK_COLOUR[m[1]]
+        for py in range(y * k, y * k + k):
+            for px in range(x * k, x * k + k):
+                o = (py * W + px) * 3
+                for ch in range(3):
+                    rgb[o + ch] = (rgb[o + ch] * (16 - a) + col[ch] * a + 8) // 16
+
+
+def check_land_marks():
+    """This file's draw_land_marks against the marks reference's on its canvas (every year, scales 1 and 2)."""
+    m5 = rr5()
+    for year in m5.LM_YEARS:
+        for k in (1, 2):
+            a = bytearray([m5.LM_BASE]) * (3 * m5.LM_W * k * m5.LM_H * k)
+            b = bytearray(a)
+            m5.draw_land_marks(a, m5.LM_W, m5.LM_H, k, m5.LM_ROWS, m5.LM_REGION, year)
+            draw_land_marks(b, m5.LM_W, m5.LM_H, k, m5.LM_ROWS, m5.LM_REGION, year)
+            if a != b:
+                raise SystemExit("draw_land_marks differs from the marks reference at year %d scale %d" % (year, k))
+
+
+_GSITES = {}
+
+
+def grouped_site_rows(path):
+    """P6-05 15: the sites reference's derived rows as (id, kind, x, y, origin_year, burial settlement cell or None),
+    the burial settlement being a ruler's tomb's settlement (P6-04 r3 6.5, burial_settlement)."""
+    if path not in _GSITES:
+        m = rr4()
+        w = m.load_world(path)
+        d = m.derive(w, m.tuning_for("shipped"))
+        out = []
+        for r in d.rows:
+            burial = None
+            kind, subj = d.keys[r[0]]
+            if r[1] == 13 and w.figures[subj]["role"] == 1 and r[5]:
+                s = w.settlements[r[5]]
+                burial = (s["x"], s["y"])
+            out.append((r[0], r[1], r[3], r[4], r[7], burial))
+        _GSITES[path] = out
+    return _GSITES[path]
+
+
 def site_rows(path):
     """P6-04: the derived_site rows as p6_04_sites_reference recomputes them from the world's history (5 to 6, the
     shipped derive tuning), as (id, kind, x, y, origin_year). Never the C++ rows."""
@@ -985,11 +1101,16 @@ def overlay(w, base, colours, y, k=1, faded=True):
     img = bytearray(base.render(tl.territory_fill(w.h, colours, y), tl.territory_holders(w.h, y), scale=k,
                                 overlords=tl.territory_overlords(w.h, y)))  # FA-01 16.4
     m = w.markers(y, faded=faded)
+    if v047():   # P6-05 14.1: draw_land_marks first, under every route and glyph
+        rows, region = mark_rows(w.path)
+        draw_land_marks(img, base.w, base.h, k, rows, region, y)
     if v045():   # P6-03 17.2: draw_routes before draw_markers, on the routes reference's network of the world
         rows, water = route_rows(w.path)
         img = bytearray(img)
         rr3().draw_routes(img, base.w, base.h, k, rows, water, y)
-    if v046():   # P6-04 16.2: draw_site_markers (all options on) on the sites reference's rows of the world
+    if v047():   # P6-05 15: the grouped form with the headstone offset (all options on)
+        rr5().draw_site_markers_grouped(img, base.w, base.h, k, grouped_site_rows(w.path), y)
+    elif v046():   # P6-04 16.2: draw_site_markers (all options on) on the sites reference's rows of the world
         rr4().draw_site_markers(img, base.w, base.h, k, site_rows(w.path), y)
     if m.get("links"):
         draw_links(img, base.w, base.h, k, m["links"])   # P6-02 14.4: under every glyph
@@ -1121,7 +1242,11 @@ def golden_text(inputs):
         "#   <case> markers <Y> <sha256 of M(Y)>   Y in {0, E / 2, E - 1, E} + age starts + ruined years + ruin_faded years"
         + (" + ruined years + %d (P5-06 25.1 (e))" % OLD_RUIN_YEARS if v027() else ""),
         "#   <case> markers-years <sha256 of M(0) M(1) ... M(E)>",
-        ("#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_routes (P6-03 17.4,"
+        ("#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_land_marks (P6-05"
+         " 14.1, the marks reference's rows), then draw_routes (P6-03 17.4, the routes reference's rows), then"
+         " draw_site_markers grouped (P6-04 16.2, P6-05 15, the sites reference's rows), then draw_markers"
+         if v047() else
+         "#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_routes (P6-03 17.4,"
          " the routes reference's rows), then draw_site_markers (P6-04 16.2, the sites reference's rows), then draw_markers"
          if v046() else
          "#   <case> overlay <Y> <sha256 of the RGB buffer>   world cases: render_territory at Y, then draw_routes (P6-03 17.4,"
@@ -1489,7 +1614,7 @@ def check_present(c, name, w, end, text):
 
 def need_inputs(inputs):
     if inputs is None:
-        raise SystemExit("--version 0.46.0 needs --inputs DIR (for example ~/.cache/the-unmapped/out/p6-04/integ/marker-inputs)")
+        raise SystemExit("--version 0.46.0 and 0.47.0 need --inputs DIR (for example ~/.cache/the-unmapped/out/p6-04/integ/marker-inputs)")
     return inputs
 
 
@@ -1569,6 +1694,8 @@ def main(argv):
         write_t2(rest[1])
         return 0
     if cmd == "golden":
+        if v047():
+            check_land_marks()
         inputs = need_inputs(rest[rest.index("--inputs") + 1] if "--inputs" in rest else INPUTS)
         text = golden_text(inputs)
         path = rest[0] if rest and not rest[0].startswith("--") else GOLDEN

@@ -50,6 +50,7 @@ inline constexpr I64 STREAMS_SPEC = 164;                                  // 11
 inline constexpr const char* STREAM_PLACE = "derive.sites.place";         // 11, stream 163
 inline constexpr const char* STREAM_LAYOUT = "derive.sites.layout";       // 11, stream 164
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v5";  // 15
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v6";   // P6-05 13: the current header
 inline constexpr I64 LEVELS_MAX = 4;                                      // 8.4
 
 #if defined(UNMAPPED_P604_API)
@@ -57,7 +58,9 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_046() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+inline bool engine_is_046() {   // P6-05 (0.47.0) changes no derived site row
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.47.0");
+}
 
 // --- Worlds: the shipped data, P6-02's roads-small (the sites-small fixture's history, 23.4) and roads-sea ----------
 inline const wd::ContentSet& shipped() { return p603api::shipped(); }

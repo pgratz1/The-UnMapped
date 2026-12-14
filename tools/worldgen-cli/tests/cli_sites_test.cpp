@@ -31,7 +31,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P604_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0");
 #else
     return false;
 #endif
@@ -94,17 +94,27 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
     CHECK(std::find(sr.begin(), sr.end(), "sites") == sr.end());
     REQUIRE_FALSE(sf.empty());
     CHECK(sf.back() == "sites");
-    // --until sites is the full run, byte for byte in every table
+    // --until sites is the full run, byte for byte in every table but those the stage marks (P6-05) writes
     {
         const ProcessResult a = sb.cli({"hash", "--db", u8(full), "--detail"});
         const ProcessResult b = sb.cli({"hash", "--db", u8(dflt), "--detail"});
         REQUIRE(a.exit_code == EXIT_OK);
         REQUIRE(b.exit_code == EXIT_OK);
-        CHECK(a.out == b.out);
+        const auto keep = [](const std::string& out) {
+            std::vector<std::string> v;
+            for (const std::string& l : lines_of(out)) {
+                if (!starts_with(l, "file ") && !starts_with(l, "schema ") && !starts_with(l, "table meta ") &&
+                    !starts_with(l, "table land_mark ")) {
+                    v.push_back(l);
+                }
+            }
+            return v;
+        };
+        CHECK(keep(a.out) == keep(b.out));
     }
     const std::string rr = report_of(sb, routes), rf = report_of(sb, full);
-    CHECK(starts_with(rr, "# worldgen report v5\n"));
-    CHECK(starts_with(rf, "# worldgen report v5\n"));
+    CHECK(starts_with(rr, "# worldgen report v6\n"));
+    CHECK(starts_with(rf, "# worldgen report v6\n"));
     CHECK(rr.find("[derived_sites]") == std::string::npos);
     const std::size_t at = rf.find("\n[derived_sites]\n");
     REQUIRE(at != std::string::npos);

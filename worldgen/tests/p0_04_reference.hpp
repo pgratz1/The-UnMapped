@@ -220,6 +220,10 @@ inline constexpr std::string_view DDL_DUNGEON =
 inline constexpr std::string_view DDL_EVENT_SITE =
     "CREATE TABLE event_site (event INTEGER NOT NULL, site INTEGER NOT NULL, link INTEGER NOT NULL, PRIMARY KEY "
     "(event, site)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_LAND_MARK =   // P6-05 9.1 (schema 24)
+    "CREATE TABLE land_mark (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT "
+    "NULL, y INTEGER NOT NULL, radius INTEGER NOT NULL, year INTEGER NOT NULL, event INTEGER NOT NULL, strength INTEGER "
+    "NOT NULL) STRICT";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -333,7 +337,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.46.0"},
+        {"generator_version", "0.47.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -344,7 +348,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "23"},   // P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "24"},   // P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -517,6 +521,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("figure", DDL_FIGURE);   // P5-06 9.1
     table("god", DDL_GOD);
     table("guild_kind", DDL_GUILD_KIND);   // FA-03 12.1
+    table("land_mark", DDL_LAND_MARK);   // P6-05 9.1
     table("layer", DDL_LAYER);
     table("meta", DDL_META);
     table("monster", DDL_MONSTER);
@@ -571,6 +576,7 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"figure", empty_figure_table_hash()},   // P5-06 9.1
         {"god", empty_god_table_hash()},
         {"guild_kind", empty_guild_kind_table_hash()},   // FA-03 12.1
+        {"land_mark", empty_table_hash(9)},   // P6-05 9.1
         {"layer", layer},
         {"meta", meta},
         {"monster", empty_monster_table_hash()},
@@ -624,11 +630,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v5\n"
+    "# worldgen report v6\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.46.0\n"
+    "generator_version = 0.47.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -639,7 +645,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 23\n"
+    "schema_version = 24\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -664,6 +670,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "event_value = 0\nfaction = 0\nfigure = 0\n"
     "god = 0\n"
     "guild_kind = 0\n"
+    "land_mark = 0\n"
     "layer = 0\n"
     "meta = 17\n"
     "monster = 0\n"

@@ -211,6 +211,7 @@ inline bool engine_draw(std::vector<std::uint8_t>& rgb, const std::string& path,
     wi::MarkerOptions o;
     o.battlefields = battlefields;
     o.tombs = tombs;
+    o.site_groups = false;   // P6-05 15.1: the individual form of P6-04 16.2 (the grouped form is P6-05's)
     try {
         wi::draw_site_markers(rgb, n, n, scale, idx(path), year, o);
     } catch (const worldgen::FatalError&) {
@@ -234,6 +235,7 @@ inline bool engine_draw_rows(std::vector<std::uint8_t>& rgb, std::uint32_t width
     wi::MarkerOptions o;
     o.battlefields = battlefields;
     o.tombs = tombs;
+    o.site_groups = false;   // P6-05 15.1: the individual form of P6-04 16.2 (the grouped form is P6-05's)
     try {
         wi::draw_site_markers(rgb, width, height, scale, index, year, o);
     } catch (const worldgen::FatalError&) {

@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P603_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0");   // P6-04: no route change
+    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0");   // P6-04: no route change
 #else
     return false;
 #endif
@@ -69,7 +69,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
         // the full run; the two runs agree on everything else
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table road ") ||
             starts_with(line, "table derived_site ") || starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") ||
-            starts_with(line, "table event_site ")) {
+            starts_with(line, "table event_site ") || starts_with(line, "table land_mark ")) {   // P6-05: the stage marks after sites
             continue;
         }
         out.push_back(line);
@@ -110,8 +110,8 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
         CHECK(p603_f::read_road_table(a.value()) == p603_f::read_road_table(b.value()));
     }
     const std::string rh = report_of(sb, hist), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v5\n"));
-    CHECK(starts_with(rf, "# worldgen report v5\n"));
+    CHECK(starts_with(rh, "# worldgen report v6\n"));
+    CHECK(starts_with(rf, "# worldgen report v6\n"));
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);
