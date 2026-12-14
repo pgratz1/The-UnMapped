@@ -125,10 +125,10 @@ Bounds are from `CLAUDE.md`; they were set for 1024.
 
 - Wars median 104.5; the 1024 bound is median 23 to 28 (ratio 3.94, so same density per area).
 - Standing settlements median 326.5 (bound at least 81 at 1024) and population 884,000 (bound at least 205,000); both above, as area predicts.
-- Figures: median 376, max 748; the bound restated to 320 for most figures in a world is exceeded in 14 of 20 worlds.
+- Figures: median 376, max 748; the bound restated to 320 for most figures in a world is exceeded in 13 of 20 worlds.
 - Artifacts made: median 40, max 40. The stated cap is 40; every world at or near it (median at the cap), so the cap, not the world, decides the count.
 - Orders founded: median 12, max 12; `world_orders_max` is at most 12, so the cap again decides.
-- Guild events: max 499 against the bound of 400 (P6 recorded 389 in one 2048 world); 3 of 20 worlds are above 400 (see the table for the median 295).
+- Guild events: max 499 against the bound of 400 (P6 recorded 389 in one 2048 world); 1 of 20 worlds is above 400 (median 295).
 - Dungeons with content: median 22.2% at 2048 against 33.5% at 1024 (SD11's bound is at least 25% median at 1024); below it.
 - Cults founded do not grow with area (median 4 against 4) and faith changes only slightly (1 against 0); vassal submissions grow 5.5 times; the other families grow about 4 times.
 - Summary report: median 1,148.5 lines against 727.5 (about 1.6 times, since the summary has a size budget); the old `civs4` bound of 1,150 lines is touched by the median.
