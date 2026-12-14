@@ -70,3 +70,25 @@ Crops (4x, nearest, from `worldgen-cli render --composite territory --markers` a
 
 1. No check world has a dungeon inhabited by an awake horror (type 2), and none has a pass battlefield.
 2. Cell links (`cell<i>`) centre the map but select nothing. Selecting a derived site in the browser waits for a site entry in the browser index.
+
+## r3 delta (2026-12-14)
+
+Spec r3 (sections 6.5, 8.2a, 16.1, 17, 31). Still no change under `worldgen/`: `SiteIndex::tombs_at`, `burial_settlement`, `inhabitant_word(5)` and the redrawn glyphs were enough.
+
+- **Glyphs.** The shapes come from `worldgen::inspect::marker_glyph`, so the r3 bodies and outlines (and L-S13's lighter battlefield) needed no viewer code. Tombs and graves now have fill `MARKER_TOMB` (165, 165, 175) in the model's entries and in the key rows `tomb` and `grave` (r2 had no fill for them).
+- **One tomb glyph per cell.** `HistoryState::update_markers` skips a tomb whose cell an earlier visible tomb has (16.2), so a burial ground is one entry, its first tomb visible in Y. The check's expected marker rows and S0's own rows apply the same rule.
+- **Burial-ground hover.** `HistoryState::burial_ground_text`: when `tombs_at(cell, Y)` holds two or more tombs, the hover reads `burial ground of <settlement>, <n> tombs`, then for each notable tomb (with a dungeon row), ascending id, at most four, `; <figure> of <civilization>, died <year>` and its dungeon line, then `; and <k> more`. The settlement is `burial_settlement` of the ground's first ruler tomb, named as the settlement hover names it (`view.name`). A tomb alone at its cell keeps the r2 text.
+- **Restless dead.** The dungeon line reads `, restless dead <figure>` for type 5, or `, restless dead` when `inhabitant` is 0.
+- **Checks.** S1 restated (`--expect-tomb`): the first burial ground of two or more tombs at E; its hover equals the text built from the check's own read, no later tomb of the ground has an entry, and a ruler resting there has `rests in tomb (x, y)` linked to the ground's cell, which centres the map. S3 reads type 5 too, and for a tomb inside a ground accepts its line within the ground's hover. New S4 (`--expect-restless`): every type-5 dungeon text equals the check's own, and one of them appears in the hover of the glyph at its cell (its own entry, or the ground's) with `restless dead <figure>`.
+- **Script.** `headless_check.cmake` reads six counts of `dungeon_inhabitants` and requires `burial_grounds` with a largest ground of two or more in seed 90; all three worlds get `--expect-restless`. Scan witnesses `burial_ground` and `restless_dead`.
+
+Check worlds unchanged (seed 90, 272, 161 at 512). At r3 their `burial_grounds` are 10/16, 17/24, 13/20 and their restless-dead dungeons 6, 6, 2. Seed 90's ground at Fovil (223, 412) has 11 tombs, 4 of them notable, each with a corrupted ruler as the restless dead. Every S4 witness is a ruler's tomb (rule a). No check world's S4 pick is a barrow (rule c).
+
+Results (`linux-gcc-release`, `ctest -R gdext -j 2`): `gdext-headless-check` pass 62 s, `gdext-terrain-check` pass 404 s, `gdext-terrain-tests` pass 100 s, `gdext-prop-room-check` pass 3 s, `gdext-vr-script-check` pass 0.2 s. M27 passes, so the viewer's pixels with the r3 glyphs equal `render --markers`.
+
+Crops (4x nearest, 96 cells, from `worldgen-cli render --composite territory --markers` at E of seed 200 at 1024) in `~/.cache/the-unmapped/out/p6-04/viewer-r3/`:
+
+- `crop-burial-ground-capital-s200.png`: the ground of 35 tombs at (425, 360) by the capital Gnib Hole (s11). At scale 1 the capital's glyph covers most of the headstone, and one column of the stone shows.
+- `crop-restless-dead-s200.png`: the ground at (430, 547) by the capital Zogg (s34), whose tombs si414 and si436 hold restless dead (figures f132 and f139). The headstone shows under the town.
+
+Reading **V-8.** A burial ground's hover does not add the first tomb's own dungeon line after the list. Its dungeon is listed among the notable tombs.

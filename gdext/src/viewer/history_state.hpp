@@ -320,6 +320,13 @@ public:
     // The hover text of a derived site (17, "Hover"): a battlefield, barrow,
     // tomb or grave, followed by its dungeon_text. Empty for another id.
     [[nodiscard]] std::string derived_site_text(std::int64_t site) const;
+    // (r3, L-S9) The hover of a burial ground, for any tomb at its cell:
+    // "burial ground of <settlement>, <n> tombs", then for each notable tomb
+    // (one with a dungeon row) of tombs_at(cell, Y), ascending id, at most
+    // four, "; <figure> of <civilization>, died <year>" and its dungeon_text;
+    // "; and <k> more" past four. derived_site_text gives it for a tomb whose
+    // cell holds two or more tombs at Y.
+    [[nodiscard]] std::string burial_ground_text(std::int64_t site) const;
     // "; dungeon: <origin word>, <levels> levels[, <inhabitant word>
     // <name>][, holds <goal>]" for a site with a dungeon row, else empty.
     [[nodiscard]] std::string dungeon_text(std::int64_t site) const;
