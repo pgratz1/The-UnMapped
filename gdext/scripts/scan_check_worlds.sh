@@ -36,6 +36,16 @@
 #                                 S3 (dungeon_inhabitants: types 1, 2, 3 and 4 above 0)
 #   burial_ground                 S1 (r3: burial_grounds = <grounds>/<largest>, largest >= 2)
 #   restless_dead                 S4 (r3: the sixth count of dungeon_inhabitants above 0)
+#   mark_<kind>                   P6-05 L0 to L3 (world report [land_marks] by_kind above 0 for
+#                                 battlefield plague famine sacked ruin ravaged refuge corrupted)
+#   mark_region_ravage mark_region_deep   L2 (region_marks: of kind 6, of kind 8 above 0)
+#   mark_blight mark_dark_sanctum mark_relic   L1 and the corrupted woods (by_source M11, M13, M15)
+#   site_group                    S5 (a group of SITE_GROUP_MIN (7) or more battlefields, barrows
+#                                 and graves within SITE_GROUP_RADIUS (6) of its seed at E,
+#                                 from table derived_site by the greedy rule of P6-05 15.1;
+#                                 site_group:<largest> gives the largest group)
+#   burial_offset                 S6 (a ruler's tomb within BURIAL_CLEAR (8) cells of its
+#                                 settlement, Chebyshev, from derived_site and settlement)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -47,6 +57,32 @@ one() {
   "$CLI" report --db "$d/world.db" --history --level full --out "$d/h.txt" --force >/dev/null 2>&1
   "$CLI" report --db "$d/world.db" --out "$d/w.txt" --force >/dev/null 2>&1
   passes=$(sed -n 's/^passes = //p' "$d/w.txt" | head -1)
+  # P6-05 15.1, 15.2: groups and burial grounds near their town, from the tables.
+  derived=$(python3 -I - "$d/world.db" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+rows = db.execute("SELECT id, kind, x, y, settlement FROM derived_site ORDER BY id").fetchall()
+S = [r for r in rows if r[1] in (11, 12, 14)]
+free = {r[0] for r in S}
+largest = 0
+for s in S:
+    if s[0] not in free:
+        continue
+    g = [t for t in S if t[0] in free and max(abs(t[2] - s[2]), abs(t[3] - s[3])) <= 6]
+    if len(g) >= 7:
+        largest = max(largest, len(g))
+        for t in g:
+            free.discard(t[0])
+towns = dict((r[0], (r[1], r[2])) for r in db.execute("SELECT id, x, y FROM settlement"))
+near = 0
+for r in rows:
+    if r[1] == 13 and r[4] in towns:
+        tx, ty = towns[r[4]]
+        if max(abs(r[2] - tx), abs(r[3] - ty)) < 8:
+            near += 1
+print(largest, near)
+PY
+)
   rm -f "$d/world.db"
   r=$d/h.txt; f=""
   has() { grep -qE "$1" "$r"; }
@@ -108,6 +144,19 @@ one() {
   for o in monster_inhabitant horror_awake horror_sealed cult_inhabitant restless_dead; do
     [ "$(echo "$inh" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f $o"; k=$((k + 1))
   done
+  lm() { wv "$1" | cut -d/ -f"$2"; }
+  k=1
+  for o in battlefield plague famine sacked ruin ravaged refuge corrupted; do
+    [ "$(lm by_kind $k)" -gt 0 ] 2>/dev/null && f="$f mark_$o"; k=$((k + 1))
+  done
+  [ "$(lm region_marks 2)" -gt 0 ] 2>/dev/null && f="$f mark_region_ravage"
+  [ "$(lm region_marks 3)" -gt 0 ] 2>/dev/null && f="$f mark_region_deep"
+  [ "$(lm by_source 11)" -gt 0 ] 2>/dev/null && f="$f mark_blight"
+  [ "$(lm by_source 13)" -gt 0 ] 2>/dev/null && f="$f mark_dark_sanctum"
+  [ "$(lm by_source 15)" -gt 0 ] 2>/dev/null && f="$f mark_relic"
+  set -- $derived
+  [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
+  [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT
