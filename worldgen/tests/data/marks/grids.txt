@@ -1,0 +1,147 @@
+# P6-05 land marks: hand-made grids (docs/specs/p6-05-land-marks.md r1, 20.2 items 3 to 5, 20.4).
+# Read by worldgen/tests/reference/p6_05_land_marks_reference.py and by the C++ port (p6_05_checks.hpp). Every `expect`
+# row was worked out by hand from the spec before the reference ran.
+#
+# Format: one item per line, `#` starts a comment.
+#   grid <name> N=<n> E=<end year> [tuning=shipped|small]     a new grid (map n x n; every cell region 0 and dry)
+#   set <field>=<v> ...                                        edits of derive.marks for this grid
+#   region <id> rect=x0,y0,x1,y1 seed=x,y                      region layer value over the rectangle (later lines win)
+#   water x0,y0,x1,y1                                          water layer 1 over the rectangle
+#   settlement <id> x= y= pop= [ruined=Y ruin_event=E] [census=p1;p2;...]
+#   site <id> kind= x= y= oy=<origin year> oe=<origin event> [ended=Y]
+#   mkind <id> might=<m>          monster <id> kind=<monster kind>
+#   god <id> camp=<c>             artifact <id> god=<g>
+#   holding a=<artifact> seq= from= to=<year|-> state= x= y= event=
+#   battlefield <battle event> x= y=                           P6-04's derived_site of kind 11 for the battle
+#   event <id> year= kind= [end=] [region=] [settlement=] [v.<key>=<v> ...] [p=<role>:<entity type>:<id> ...]
+#         [causes=c1;c2]                                       participants in seq order
+#   expect <id> <kind> <region> <x> <y> <radius> <year> <event> <strength>
+#   fatal <message>                                            the stage's fatal message for the grid
+
+# --- sources: M1 to M15 with the edges of 20.2 item 3, shipped tuning ---------------------------------------------------
+grid sources N=32 E=6000 tuning=shipped
+region 1 rect=0,0,15,31 seed=2,2
+region 2 rect=16,0,31,31 seed=20,2
+region 3 rect=0,28,31,31 seed=5,30
+water 0,31,31,31
+mkind 1 might=200      # an ogre
+mkind 2 might=7000     # a zhakul
+mkind 3 might=900
+monster 1 kind=1
+monster 2 kind=2
+monster 3 kind=3
+god 1 camp=0
+god 2 camp=1
+god 3 camp=2
+artifact 1 god=3       # evil, lost at a cell: a mark
+artifact 2 god=1       # good: none
+artifact 3 god=0       # no god: none
+artifact 4 god=3       # evil, its lost holding closed: none
+artifact 5 god=3       # evil, lost outside the map: none
+artifact 6 god=3       # evil, lost on the same event as a1: a second mark of e50, keyed by artifact
+settlement 1 x=4 y=4 pop=300 census=500;900
+settlement 2 x=10 y=6 pop=100 ruined=3000 ruin_event=30 census=6000
+settlement 3 x=12 y=10 pop=150 ruined=3000 ruin_event=30     # one ruin event, two settlements; no census: peak 150
+settlement 4 x=20 y=6 pop=80 ruined=3500 ruin_event=35 census=2400   # its ruin event is also a hold_lost
+settlement 5 x=24 y=12 pop=1000
+site 1 kind=4 x=28 y=20 oy=1000 oe=1                   # a tower in region 2 whose blight names region 1
+site 2 kind=7 x=6 y=20 oy=2000 oe=40                   # a sanctum of a good god, open: span 6000 - 2000
+site 3 kind=7 x=8 y=22 oy=2500 oe=41 ended=2600        # a refuge of a neutral god (131): span 100
+site 4 kind=7 x=22 y=22 oy=3000 oe=42 ended=3000       # a dark sanctum: span at least 1
+holding a=1 seq=1 from=4000 to=- state=4 x=9 y=18 event=50
+holding a=2 seq=1 from=4000 to=- state=4 x=10 y=18 event=50
+holding a=3 seq=1 from=4000 to=- state=4 x=11 y=18 event=50
+holding a=4 seq=1 from=4000 to=4100 state=4 x=12 y=18 event=50
+holding a=4 seq=2 from=4100 to=- state=1 x=-1 y=-1 event=51
+holding a=5 seq=1 from=4000 to=- state=4 x=-1 y=-1 event=50
+holding a=6 seq=1 from=4000 to=- state=4 x=30 y=5 event=50
+battlefield 2 x=5 y=8
+battlefield 3 x=14 y=14
+battlefield 4 x=18 y=9
+battlefield 5 x=3 y=26
+event 1 year=1000 kind=90 region=2
+event 2 year=1100 kind=22 region=1 v.winner_dead=380 v.loser_dead=620     # 6's example: D 1000, radius 5
+event 3 year=1150 kind=23 region=1 v.winner_dead=0 v.loser_dead=0         # no dead: radius 1
+event 4 year=1200 kind=71 region=2 v.winner_dead=9000 v.loser_dead=0      # 9000: 1 + 13 capped at 12
+event 5 year=1300 kind=85 region=1 v.winner_dead=0 v.loser_dead=49        # 49 div 50 = 0: radius 1
+event 6 year=1400 kind=37 region=1 settlement=1 v.dead=0 p=settlement:4:1  # dead 0: no mark
+event 7 year=1400 kind=37 region=1 settlement=1 v.dead=1 p=settlement:4:1  # dead 1: radius 1
+event 8 year=1500 kind=13 region=1 settlement=1 v.dead=100 p=settlement:4:1
+event 9 year=1500 kind=12 region=2 settlement=5 v.dead=2000 p=settlement:4:5   # the retired kind 12; capped at 8
+event 10 year=1600 kind=11 region=2 settlement=5 v.dead=0 p=settlement:4:5     # famine, nobody died: none
+event 11 year=1600 kind=11 region=2 settlement=5 v.dead=45 p=settlement:4:5
+event 12 year=1700 kind=25 region=1 settlement=1 v.dead=0 v.survivors=300      # a sack marks even with no dead
+event 13 year=1700 kind=25 region=2 settlement=5 v.dead=5000                   # capped at 10
+event 14 year=1800 kind=48 region=1 settlement=1 v.dead=0 p=monster:8:1        # below raid_min_dead 1: none
+event 15 year=1800 kind=48 region=1 settlement=1 v.dead=1 p=monster:8:1        # an ogre: radius 3
+event 16 year=1900 kind=49 region=2 settlement=5 p=monster:8:3                 # might 900: radius 5
+event 17 year=2000 kind=43 region=1 v.rule=6 p=namer:3:1                       # rule 6: no mark
+event 18 year=2000 kind=43 region=1 v.rule=7 causes=15                         # ravage; monster cause e15: might 200
+event 19 year=2100 kind=43 region=2 v.rule=7 causes=12                         # ravage with no monster cause: 0
+event 20 year=2200 end=2299 kind=42 region=1 settlement=1 p=settlement:4:1     # hidden 100 years: radius 8
+event 21 year=2300 kind=92 region=1 v.dead=10 v.strength=2 p=figure:6:1 p=civilization:3:1 p=site:9:1
+event 30 year=3000 kind=26 region=1 settlement=2                               # ruins t2 and t3
+event 34 year=3400 kind=94 region=2 p=monster:8:2
+event 35 year=3500 kind=96 region=2 settlement=4 v.dead=500 p=monster:8:2 p=civilization:3:2 p=lair:9:1
+event 36 year=3600 kind=43 region=2 v.rule=8 causes=17;34                      # e17 names no monster; e34 the zhakul
+event 37 year=3700 kind=43 region=1 v.rule=8                                   # deep with no cause: 0
+event 40 year=2000 kind=108 region=1 p=faction:7:1 p=god:2:1 p=civilization:3:1 p=sanctum:9:2
+event 41 year=2500 kind=131 region=1 settlement=1 p=faction:7:2 p=god:2:2 p=civilization:3:1 p=settlement:4:1 p=site:9:3
+event 42 year=3000 kind=108 region=2 p=faction:7:3 p=god:2:3 p=civilization:3:2 p=sanctum:9:4
+event 50 year=4000 kind=113 region=1 p=artifact:10:1 p=civilization:3:1
+event 51 year=4100 kind=115 region=1 p=artifact:10:4 p=civilization:3:1
+expect 1 1 1 5 8 5 1100 2 1000
+expect 2 1 1 14 14 1 1150 3 0
+expect 3 1 2 18 9 12 1200 4 9000
+expect 4 1 1 3 26 1 1300 5 49
+expect 5 2 1 4 4 1 1400 7 1
+expect 6 2 1 4 4 3 1500 8 100
+expect 7 2 2 24 12 8 1500 9 2000
+expect 8 3 2 24 12 2 1600 11 45
+expect 9 4 1 4 4 2 1700 12 0
+expect 10 4 2 24 12 10 1700 13 5000
+expect 11 6 1 4 4 3 1800 15 200
+expect 12 6 2 24 12 5 1900 16 900
+expect 13 6 1 2 2 0 2000 18 200
+expect 14 6 2 20 2 0 2100 19 0
+expect 15 7 1 4 4 8 2200 20 100
+expect 16 8 2 28 20 50 2300 21 2
+expect 17 5 1 10 6 12 3000 30 6000
+expect 18 5 1 12 10 3 3000 30 150
+expect 19 5 2 20 6 8 3500 35 2400
+expect 20 8 2 20 6 12 3500 35 7000
+expect 21 8 2 20 2 0 3600 36 7000
+expect 22 8 1 2 2 0 3700 37 0
+expect 23 7 1 6 20 18 2000 40 4000
+expect 24 7 1 8 22 8 2500 41 100
+expect 25 8 2 22 22 6 3000 42 1
+expect 26 8 1 9 18 4 4000 50 0
+expect 27 8 2 30 5 4 4000 50 0
+
+# --- raid-min: raid_min_dead 50 and the small caps (marks-small values) --------------------------------------------------
+grid raid-min N=16 E=1000 tuning=small
+region 1 rect=0,0,15,15 seed=8,8
+mkind 1 might=7000
+monster 1 kind=1
+settlement 1 x=5 y=5 pop=100
+event 1 year=100 kind=48 region=1 settlement=1 v.dead=49 p=monster:8:1    # one below raid_min_dead: none
+event 2 year=200 kind=48 region=1 settlement=1 v.dead=50 p=monster:8:1    # at raid_min_dead: 2 + 8 capped at 4
+event 3 year=300 kind=49 region=1 settlement=1 p=monster:8:1
+event 4 year=400 kind=92 region=1 v.strength=3 p=figure:6:1 p=civilization:3:1 p=site:9:1
+site 1 kind=4 x=15 y=15 oy=50 oe=1
+expect 1 6 1 5 5 4 200 2 7000
+expect 2 6 1 5 5 4 300 3 7000
+expect 3 8 1 15 15 30 400 4 3
+
+# --- fatal: a sanctum whose origin event names no god --------------------------------------------------------------------
+grid no-god N=8 E=100
+region 1 rect=0,0,7,7 seed=1,1
+site 1 kind=7 x=3 y=3 oy=10 oe=1
+event 1 year=10 kind=108 region=1 p=faction:7:1 p=civilization:3:1 p=sanctum:9:1
+fatal marks: sanctum s1 has no god
+
+# --- fatal: a battle without P6-04's battlefield ---------------------------------------------------------------------------
+grid no-place N=8 E=100
+region 1 rect=0,0,7,7 seed=1,1
+event 1 year=10 kind=22 region=1 v.winner_dead=5 v.loser_dead=5
+fatal marks: e1 has no place
