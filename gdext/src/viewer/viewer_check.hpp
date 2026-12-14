@@ -148,6 +148,9 @@ struct ViewerCheckOptions {
     bool expect_tomb = false;
     bool expect_grave = false;
     bool expect_dungeon = false;
+    // (r3) --expect-restless (S4: a dungeon whose inhabitant is the restless
+    // dead, type 5). S1 is restated for a burial ground of two or more tombs.
+    bool expect_restless = false;
     bool wired = false;
 };
 

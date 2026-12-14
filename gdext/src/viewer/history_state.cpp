@@ -803,11 +803,22 @@ bool HistoryState::update_markers() {
     // P6-04 17: the derived sites drawn at Y.
     derived_scratch_.clear();
     if (markers_available() && markers_enabled_ && sites_) {
+        // (r3, L-S9) one tomb glyph per cell: a tomb whose cell an earlier
+        // visible tomb has is skipped (16.2), so a burial ground draws once.
+        std::vector<std::int64_t> tomb_cells;
         for (const std::int64_t id : sites_->derived(year_)) {
             const worldgen::inspect::SiteRow* row = sites_->row(id);
-            if (row != nullptr && (row->kind == 11 ? marker_options_.battlefields : marker_options_.tombs)) {
-                derived_scratch_.push_back(id);
+            if (row == nullptr || !(row->kind == 11 ? marker_options_.battlefields : marker_options_.tombs)) {
+                continue;
             }
+            if (row->kind == 13) {
+                const std::int64_t cell = row->y * sites_->map_size() + row->x;
+                if (std::find(tomb_cells.begin(), tomb_cells.end(), cell) != tomb_cells.end()) {
+                    continue;
+                }
+                tomb_cells.push_back(cell);
+            }
+            derived_scratch_.push_back(id);
         }
     }
     const bool derived_changed = derived_scratch_ != derived_current_;
@@ -1265,6 +1276,10 @@ std::string HistoryState::derived_site_text(std::int64_t site) const {
                 text += (i == 0 ? ", resting: " : ", ") + figure_display_name(*history_, resting[i]);
             }
         }
+    } else if (row->kind == 13 && sites_->tombs_at(static_cast<std::int32_t>(row->y * sites_->map_size() + row->x),
+                                                  year_)
+                                         .size() >= 2) {
+        return burial_ground_text(site);
     } else {
         const std::int64_t f = buried_figure(site);
         text = std::string(row->kind == 13 ? "tomb of " : "grave of ") +
@@ -1275,6 +1290,51 @@ std::string HistoryState::derived_site_text(std::int64_t site) const {
         text += row->kind == 13 ? ", died " + year : ", " + year;
     }
     return text + dungeon_text(site);
+}
+
+std::string HistoryState::burial_ground_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 13) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const std::vector<std::int64_t> tombs =
+        sites_->tombs_at(static_cast<std::int32_t>(row->y * sites_->map_size() + row->x), year_);
+    std::int64_t settlement = 0;
+    for (const std::int64_t t : tombs) {
+        settlement = settlement != 0 ? settlement : sites_->burial_settlement(t);
+    }
+    if (settlement == 0) {
+        settlement = row->settlement;
+    }
+    const std::string* name = settlement != 0 ? view.name(EntityType::settlement, settlement) : nullptr;
+    std::string text = "burial ground of " +
+                       (name != nullptr ? *name : "settlement " + std::to_string(settlement)) + ", " +
+                       std::to_string(tombs.size()) + " tombs";
+    std::size_t notable = 0;
+    for (const std::int64_t t : tombs) {
+        if (sites_->dungeon(t) == nullptr) {
+            continue;
+        }
+        ++notable;
+        if (notable > 4) {
+            continue;
+        }
+        const worldgen::inspect::SiteRow* tr = sites_->row(t);
+        const std::int64_t f = buried_figure(t);
+        text += "; " + (f != 0 ? figure_display_name(*history_, f) : std::string("an unknown figure"));
+        if (tr->founder_civ != 0) {
+            const std::string* civ = view.name(EntityType::civilization, tr->founder_civ);
+            text += " of " + (civ != nullptr && !civ->empty() ? *civ
+                                                              : "civilization " + std::to_string(tr->founder_civ));
+        }
+        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t);
+    }
+    if (notable > 4) {
+        text += "; and " + std::to_string(notable - 4) + " more";
+    }
+    return text;
 }
 
 std::string HistoryState::dungeon_text(std::int64_t site) const {
@@ -1290,7 +1350,10 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
     };
     std::string text = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d->origin)) + ", " +
                        std::to_string(d->levels) + (d->levels == 1 ? " level" : " levels");
-    if (d->inhabitant_type != 0) {
+    if (d->inhabitant_type == 5) {  // (r3, L-S8) the restless dead: a figure, or none named
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(5)) +
+                (d->inhabitant != 0 ? " " + figure_display_name(*history_, d->inhabitant) : std::string());
+    } else if (d->inhabitant_type != 0) {
         text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
                 (d->inhabitant_type == 4 ? cult_name(d->inhabitant) : monster(d->inhabitant));
     }

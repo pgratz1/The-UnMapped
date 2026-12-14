@@ -1015,13 +1015,21 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
     // boxes (from the model's site index, not from its list).
     const HistoryState& hs = model.history_state();
     if (hs.site_index() != nullptr && hs.markers_available() && hs.markers_enabled()) {
+        std::vector<int64_t> tomb_cells;  // (r3, L-S9) one tomb glyph per cell
         for (const int64_t id : hs.site_index()->derived(hs.year())) {
             const worldgen::inspect::SiteRow* r = hs.site_index()->row(id);
+            if (r->kind == 13) {
+                const int64_t cell = r->y * hs.site_index()->map_size() + r->x;
+                if (std::find(tomb_cells.begin(), tomb_cells.end(), cell) != tomb_cells.end()) {
+                    continue;
+                }
+                tomb_cells.push_back(cell);
+            }
             if (r->kind == 11 ? hs.marker_options().battlefields : hs.marker_options().tombs) {
                 row("derived", id, r->x, r->y, std::string(worldgen::inspect::site_kind_word(r->kind)),
                     r->kind == 11   ? rgb(worldgen::inspect::MARKER_BATTLE)
                     : r->kind == 12 ? rgb(worldgen::inspect::MARKER_BARROW)
-                                    : -1,
+                                    : rgb(worldgen::inspect::MARKER_TOMB),
                     false, true);
             }
         }
@@ -7090,14 +7098,17 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 // key row, Tombs and graves off removes every other derived entry, their
 // rows and every derived pixel, and all come back. M27: the map with the
 // model's markers (routes, derived sites, markers) equals markers-<E>.png
-// where it was rendered. S1 (--expect-tomb): a ruler's tomb, its hover and
-// the figure's "rests in" line, whose link centres the map on the tomb.
+// where it was rendered. S1 (--expect-tomb; r3): a burial ground of two or
+// more tombs, drawn once: its hover names the settlement, the count and every
+// notable tomb (up to four) with its dungeon line, and one of its rulers'
+// "rests in" line gives the ground's cell and centres the map on it.
 // S2 (--expect-grave): a grave with an artifact buried at it, the grave's
 // hover and the artifact's "in the grave of" line. S3 (--expect-dungeon):
 // for every dungeon origin of the world one hover that ends with the
 // dungeon text (the lair's, which has no glyph, from the model's
 // dungeon_text), and for every inhabitant type one dungeon text, each
-// against a text built from the check's own read.
+// against a text built from the check's own read. S4 (--expect-restless;
+// r3): a dungeon of the restless dead, its text and the hover that shows it.
 void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     using worldgen::history::EntityType;
     godot::Ref<ViewerModel> model = screen.get_model();
@@ -7174,11 +7185,19 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     };
     const auto own_rows = [&](int64_t year) {
         std::vector<std::string> out;
+        std::vector<int64_t> tomb_cells;  // (r3, L-S9) one tomb glyph per cell
         for (const int64_t id : own->derived(year)) {
             const auto* r = own->row(id);
+            if (r->kind == 13) {
+                const int64_t cell = r->y * N + r->x;
+                if (std::find(tomb_cells.begin(), tomb_cells.end(), cell) != tomb_cells.end()) {
+                    continue;
+                }
+                tomb_cells.push_back(cell);
+            }
             const int64_t fill = r->kind == 11   ? rgb(worldgen::inspect::MARKER_BATTLE)
                                  : r->kind == 12 ? rgb(worldgen::inspect::MARKER_BARROW)
-                                                 : -1;
+                                                 : rgb(worldgen::inspect::MARKER_TOMB);
             out.push_back(std::to_string(id) + " " + std::to_string(r->x) + " " + std::to_string(r->y) + " " +
                           std::string(worldgen::inspect::site_kind_word(r->kind)) + " " + std::to_string(fill));
         }
@@ -7208,6 +7227,38 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     };
     const auto painted = [](const std::vector<std::uint8_t>& b) {
         return std::count_if(b.begin(), b.end(), [](std::uint8_t c) { return c != 0; });
+    };
+
+    // The dungeon text built from the check's own read.
+    const auto dungeon_want = [&](const worldgen::inspect::DungeonRow& d) {
+        std::string t = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d.origin)) + ", " +
+                        std::to_string(d.levels) + (d.levels == 1 ? " level" : " levels");
+        if (d.inhabitant_type == 5) {  // (r3, L-S8)
+            t += ", restless dead" + (d.inhabitant != 0 ? " " + figure_display_name(h, d.inhabitant) : std::string());
+        } else if (d.inhabitant_type != 0) {
+            t += ", " + std::string(worldgen::inspect::inhabitant_word(d.inhabitant_type)) + " " +
+                 (d.inhabitant_type == 4 ? name_of(EntityType::faction, d.inhabitant, "cult")
+                                         : name_of(EntityType::monster, d.inhabitant, "monster"));
+        }
+        if (d.goal_type == 1) {
+            t += ", holds " + name_of(EntityType::artifact, d.goal, "artifact");
+        } else if (d.goal_type == 2) {
+            t += ", holds the hoard of " + name_of(EntityType::monster, d.goal, "monster");
+        } else if (d.goal_type == 3) {
+            std::string title = "book " + std::to_string(d.goal);
+            for (const auto& b : v.book_rows()) {
+                if (b.id == d.goal) {
+                    title = b.title;
+                }
+            }
+            t += ", holds " + title;
+        } else if (d.goal_type == 4) {
+            t += ", holds the seal of e" + std::to_string(d.goal);
+        }
+        return t;
+    };
+    const auto ends_with = [](const std::string& text, const std::string& tail) {
+        return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     };
 
     // S0.
@@ -7325,40 +7376,91 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         }
     }
 
-    // S1.
+    // S1 (r3, L-S9): a burial ground of at least two tombs at E.
     {
-        const worldgen::inspect::SiteRow* tomb = nullptr;
-        int64_t ruler = 0;
-        for (const int64_t id : own->derived(end)) {
-            const auto* r = own->row(id);
-            if (r->kind != 13 || tomb != nullptr) {
-                continue;
+        // The figure a tomb is for: the first resting there, else the
+        // figure whose death is the tomb's origin event.
+        const auto tomb_figure = [&](const worldgen::inspect::SiteRow& r) -> int64_t {
+            const std::vector<int64_t> lying = resting(r.id);
+            if (!lying.empty()) {
+                return lying.front();
             }
-            for (const int64_t f : resting(id)) {
-                const auto it = std::find_if(v.figure_rows().begin(), v.figure_rows().end(),
-                                             [f](const worldgen::db::FigureRow& row) { return row.id == f; });
-                if (it != v.figure_rows().end() && it->role == 1) {
-                    tomb = r;
-                    ruler = f;
-                    break;
+            for (const auto& f : v.figure_rows()) {
+                if (f.death_event != 0 && f.death_event == r.origin_event) {
+                    return f.id;
                 }
             }
+            return 0;
+        };
+        const worldgen::inspect::SiteRow* first = nullptr;
+        std::vector<int64_t> ground;
+        for (const int64_t id : own->derived(end)) {
+            const auto* r = own->row(id);
+            if (r->kind != 13) {
+                continue;
+            }
+            const std::vector<int64_t> tombs = own->tombs_at(static_cast<std::int32_t>(r->y * N + r->x), end);
+            if (tombs.size() >= 2 && tombs.front() == id) {
+                first = r;
+                ground = tombs;
+                break;
+            }
         }
-        if (tomb == nullptr) {
-            check.expect(!options.expect_tomb,
-                         godot::String("S1 a ruler's tomb: none") + (options.expect_tomb ? " (--expect-tomb)" : ""));
+        if (first == nullptr) {
+            check.expect(!options.expect_tomb, godot::String("S1 a burial ground of two or more tombs: none") +
+                                                   (options.expect_tomb ? " (--expect-tomb)" : ""));
         } else {
             std::string wrong;
-            const std::string want = "tomb of " + figure_display_name(h, ruler) + " of " + realm(tomb->founder_civ) +
-                                     ", died " + std::to_string(tomb->origin_year);
-            const std::string hover = hover_of(entry_of(tomb->id));
-            if (!starts(hover, want)) {
-                wrong = "hover '" + hover + "', expected '" + want + "...'";
+            int64_t settlement = 0;
+            for (const int64_t t : ground) {
+                settlement = settlement != 0 ? settlement : own->burial_settlement(t);
             }
-            const std::string target = "cell" + std::to_string(tomb->y * N + tomb->x);
-            const std::string line = "rests in tomb (" + std::to_string(tomb->x) + ", " + std::to_string(tomb->y) + ")";
+            std::string want = "burial ground of " + name_of(EntityType::settlement, settlement, "settlement") + ", " +
+                               std::to_string(ground.size()) + " tombs";
+            int64_t notable = 0;
+            for (const int64_t t : ground) {
+                const auto* d = own->dungeon(t);
+                if (d == nullptr || ++notable > 4) {
+                    continue;
+                }
+                const auto* r = own->row(t);
+                const int64_t f = tomb_figure(*r);
+                want += "; " + (f != 0 ? figure_display_name(h, f) : std::string("an unknown figure"));
+                if (r->founder_civ != 0) {
+                    want += " of " + realm(r->founder_civ);
+                }
+                want += ", died " + std::to_string(r->origin_year) + dungeon_want(*d);
+            }
+            if (notable > 4) {
+                want += "; and " + std::to_string(notable - 4) + " more";
+            }
+            const std::string hover = hover_of(entry_of(first->id));
+            if (hover != want) {
+                wrong = "hover '" + hover + "', expected '" + want + "'";
+            }
+            for (std::size_t i = 1; i < ground.size() && wrong.empty(); ++i) {
+                if (entry_of(ground[i]) >= 0) {
+                    wrong = "tomb si" + std::to_string(ground[i]) + " of the ground has a glyph of its own";
+                }
+            }
+            // One of its rulers rests in the ground's cell.
+            int64_t ruler = 0;
+            for (const int64_t t : ground) {
+                for (const int64_t f : resting(t)) {
+                    const auto it = std::find_if(v.figure_rows().begin(), v.figure_rows().end(),
+                                                 [f](const worldgen::db::FigureRow& row) { return row.id == f; });
+                    if (ruler == 0 && it != v.figure_rows().end() && it->role == 1) {
+                        ruler = f;
+                    }
+                }
+            }
+            const std::string target = "cell" + std::to_string(first->y * N + first->x);
+            const std::string line = "rests in tomb (" + std::to_string(first->x) + ", " + std::to_string(first->y) + ")";
+            if (wrong.empty() && ruler == 0) {
+                wrong = "no ruler rests in the ground";
+            }
             bool found = false;
-            const godot::Array block = model->get_figure_block(ruler);
+            const godot::Array block = ruler != 0 ? model->get_figure_block(ruler) : godot::Array();
             for (int64_t i = 0; i < block.size() && !found; ++i) {
                 const godot::Dictionary l = block[i];
                 const godot::Array links = l.get("links", godot::Array());
@@ -7370,14 +7472,16 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             }
             if (wrong.empty()) {
                 const bool followed = model->follow_link(to_godot(target));
-                const godot::Vector2 c = view->cell_centre_position(tomb->x, tomb->y);
+                const godot::Vector2 c = view->cell_centre_position(first->x, first->y);
                 const godot::Vector2 mid = view->get_size() * 0.5F;
                 if (!followed || std::abs(c.x - mid.x) > 1.0F || std::abs(c.y - mid.y) > 1.0F) {
-                    wrong = "the link does not centre the map on the tomb";
+                    wrong = "the link does not centre the map on the ground";
                 }
             }
-            check.expect(wrong.empty(), "S1 tomb si" + num(tomb->id) + " of ruler f" + num(ruler) + ": '" +
-                                            to_godot(hover) + "', the figure's '" + to_godot(line) + "' centres the map" +
+            check.expect(wrong.empty(), "S1 burial ground at (" + num(first->x) + ", " + num(first->y) + "), " +
+                                            num(static_cast<int64_t>(ground.size())) + " tombs, " + num(notable) +
+                                            " notable: '" + to_godot(hover) + "', ruler f" + num(ruler) + "'s '" +
+                                            to_godot(line) + "' centres the map" +
                                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
     }
@@ -7436,35 +7540,6 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 
     // S3.
     {
-        // The dungeon text built from the check's own read.
-        const auto dungeon_want = [&](const worldgen::inspect::DungeonRow& d) {
-            std::string t = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d.origin)) + ", " +
-                            std::to_string(d.levels) + (d.levels == 1 ? " level" : " levels");
-            if (d.inhabitant_type != 0) {
-                t += ", " + std::string(worldgen::inspect::inhabitant_word(d.inhabitant_type)) + " " +
-                     (d.inhabitant_type == 4 ? name_of(EntityType::faction, d.inhabitant, "cult")
-                                             : name_of(EntityType::monster, d.inhabitant, "monster"));
-            }
-            if (d.goal_type == 1) {
-                t += ", holds " + name_of(EntityType::artifact, d.goal, "artifact");
-            } else if (d.goal_type == 2) {
-                t += ", holds the hoard of " + name_of(EntityType::monster, d.goal, "monster");
-            } else if (d.goal_type == 3) {
-                std::string title = "book " + std::to_string(d.goal);
-                for (const auto& b : v.book_rows()) {
-                    if (b.id == d.goal) {
-                        title = b.title;
-                    }
-                }
-                t += ", holds " + title;
-            } else if (d.goal_type == 4) {
-                t += ", holds the seal of e" + std::to_string(d.goal);
-            }
-            return t;
-        };
-        const auto ends_with = [](const std::string& text, const std::string& tail) {
-            return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
-        };
         const godot::Array markers = model->get_markers();
         // The hover of the place that shows a dungeon at E, "" when none.
         const auto place_hover = [&](const worldgen::inspect::SiteRow& r) -> std::string {
@@ -7492,7 +7567,9 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 }
                 const auto* r = own->row(d.site);
                 hover = origin == 5 ? hs.dungeon_text(d.site) : place_hover(*r);
-                if (!hover.empty()) {
+                // (r3) A tomb of a burial ground shows its line inside the
+                // ground's hover (at most four notable tombs), not at its end.
+                if (!hover.empty() && (r->kind != 13 || hover.find(dungeon_want(d)) != std::string::npos)) {
                     pick = &d;
                     break;
                 }
@@ -7501,12 +7578,14 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 continue;
             }
             seen += " " + std::string(worldgen::inspect::dungeon_origin_word(origin)) + " si" + std::to_string(pick->site);
-            if (!ends_with(hover, dungeon_want(*pick)) && wrong.empty()) {
+            const bool shown = ends_with(hover, dungeon_want(*pick)) ||
+                               (own->row(pick->site)->kind == 13 && hover.find(dungeon_want(*pick)) != std::string::npos);
+            if (!shown && wrong.empty()) {
                 wrong = "si" + std::to_string(pick->site) + " '" + hover + "' does not end with '" + dungeon_want(*pick) + "'";
             }
         }
         std::string inhabitants;
-        for (int type = 1; type <= 4; ++type) {
+        for (int type = 1; type <= 5; ++type) {
             for (const auto& d : own->dungeons()) {
                 if (d.inhabitant_type != type) {
                     continue;
@@ -7526,6 +7605,62 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             check.expect(wrong.empty() && !seen.empty(),
                          "S3 " + num(static_cast<int64_t>(own->dungeons().size())) + " dungeons; origins shown:" +
                              to_godot(seen) + "; inhabitant types:" + to_godot(inhabitants) +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+    // S4 (r3, L-S8): a dungeon whose inhabitant is the restless dead, its
+    // dungeon text and the hover of the glyph at its cell (its own, or the
+    // burial ground's) holding that text.
+    {
+        int64_t restless = 0;
+        const worldgen::inspect::DungeonRow* pick = nullptr;
+        std::string hover;
+        std::string wrong;
+        for (const auto& d : own->dungeons()) {
+            if (d.inhabitant_type != 5) {
+                continue;
+            }
+            ++restless;
+            if (hs.dungeon_text(d.site) != dungeon_want(d)) {
+                if (wrong.empty()) {
+                    wrong = "si" + std::to_string(d.site) + " '" + hs.dungeon_text(d.site) + "', expected '" +
+                            dungeon_want(d) + "'";
+                }
+                continue;
+            }
+            if (pick != nullptr) {
+                continue;
+            }
+            const auto* r = own->row(d.site);
+            int64_t index = entry_of(d.site);
+            if (index < 0 && r->kind == 13) {
+                const std::vector<int64_t> tombs = own->tombs_at(static_cast<std::int32_t>(r->y * N + r->x), end);
+                index = tombs.empty() ? -1 : entry_of(tombs.front());
+            }
+            const std::string text = hover_of(index);
+            if (text.find(dungeon_want(d)) != std::string::npos) {
+                pick = &d;
+                hover = text;
+            }
+        }
+        if (restless == 0) {
+            check.expect(!options.expect_restless, godot::String("S4 a dungeon of the restless dead: none") +
+                                                       (options.expect_restless ? " (--expect-restless)" : ""));
+        } else {
+            if (wrong.empty() && pick == nullptr) {
+                wrong = "no glyph's hover holds a restless dead dungeon line";
+            }
+            const bool named = pick == nullptr || pick->inhabitant == 0 ||
+                               hover.find("restless dead " + figure_display_name(h, pick->inhabitant)) !=
+                                   std::string::npos;
+            if (wrong.empty() && (!named || hover.find("restless dead") == std::string::npos)) {
+                wrong = "the hover does not read 'restless dead' with its figure";
+            }
+            check.expect(wrong.empty(),
+                         "S4 " + num(restless) + " dungeons of the restless dead" +
+                             (pick != nullptr ? "; si" + num(pick->site) + " (inhabitant f" + num(pick->inhabitant) +
+                                                    "): '" + to_godot(hover) + "'"
+                                              : godot::String()) +
                              (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
     }
@@ -7851,6 +7986,7 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_roads(check, screen, options);  // P6-02 14.4: R0 to R2, M25, B22; P6-03 18: R0, R3 to R5
     }
     if ((options.expect_sites || options.expect_tomb || options.expect_grave || options.expect_dungeon ||
+         options.expect_restless ||
          options.expect_history == "loaded") &&
         model->has_history()) {
         check_sites(check, screen, options);  // P6-04 17: S0 to S3, M27

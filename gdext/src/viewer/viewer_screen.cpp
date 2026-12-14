@@ -440,6 +440,8 @@ void ViewerScreen::_ready() {
             check_expect_grave_ = true;
         } else if (arg == "--expect-dungeon") {
             check_expect_dungeon_ = true;
+        } else if (arg == "--expect-restless") {
+            check_expect_restless_ = true;
         } else if (arg == "--expect-pass-improved") {
             check_expect_pass_improved_ = true;
         } else if (arg == "--history-summary" && i + 1 < args.size()) {
@@ -631,6 +633,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_tomb = check_expect_tomb_;
     options.expect_grave = check_expect_grave_;
     options.expect_dungeon = check_expect_dungeon_;
+    options.expect_restless = check_expect_restless_;
     options.expect_pass_improved = check_expect_pass_improved_;
     options.history_summary = check_history_summary_;
     options.wired = wired_;

@@ -492,6 +492,7 @@ private:
     bool check_expect_tomb_ = false;
     bool check_expect_grave_ = false;
     bool check_expect_dungeon_ = false;
+    bool check_expect_restless_ = false;
     bool check_expect_pass_improved_ = false;
     bool check_expect_artifacts_ = false;  // P5-11 11.2: checks M19 to M21 and B17 must find their cases
     double start_zoom_ = 0.0;

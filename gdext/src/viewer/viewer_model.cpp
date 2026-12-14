@@ -1112,7 +1112,7 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["glyph"] = to_godot(std::string(worldgen::inspect::site_kind_word(static_cast<int>(row->kind))));
         out["fill"] = row->kind == 11   ? rgb_of(worldgen::inspect::MARKER_BATTLE)
                       : row->kind == 12 ? rgb_of(worldgen::inspect::MARKER_BARROW)
-                                        : int64_t{-1};  // a tomb and a grave have no fill cells
+                                        : rgb_of(worldgen::inspect::MARKER_TOMB);  // (r3, L-S12) tomb and grave
         out["capital"] = false;
         out["small"] = true;  // minor marks, hidden with the hamlets when zoomed out (P4-04 8.4)
         out["site_kind"] = row->kind;
@@ -1411,8 +1411,8 @@ godot::Array ViewerModel::get_marker_legend() const {
     }
     if (options.tombs) {
         row("barrow", "barrow", rgb_of(worldgen::inspect::MARKER_BARROW));
-        row("tomb", "tomb", -1);
-        row("grave", "grave", -1);
+        row("tomb", "tomb", rgb_of(worldgen::inspect::MARKER_TOMB));
+        row("grave", "grave", rgb_of(worldgen::inspect::MARKER_TOMB));
     }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));

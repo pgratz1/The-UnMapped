@@ -34,6 +34,8 @@
 #   dungeon_<origin>              S3 (dungeons_by_origin: tomb, mine, fortress, sanctum, lair)
 #   monster_inhabitant horror_awake horror_sealed cult_inhabitant
 #                                 S3 (dungeon_inhabitants: types 1, 2, 3 and 4 above 0)
+#   burial_ground                 S1 (r3: burial_grounds = <grounds>/<largest>, largest >= 2)
+#   restless_dead                 S4 (r3: the sixth count of dungeon_inhabitants above 0)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -100,8 +102,10 @@ one() {
   for o in tomb mine fortress sanctum lair; do
     [ "$(echo "$origins" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f dungeon_$o"; k=$((k + 1))
   done
-  inh=$(wv dungeon_inhabitants); inh=${inh:-0/0/0/0/0}; k=2
-  for o in monster_inhabitant horror_awake horror_sealed cult_inhabitant; do
+  grounds=$(wv burial_grounds); grounds=${grounds:-0/0}
+  [ "$(echo "$grounds" | cut -d/ -f2)" -ge 2 ] 2>/dev/null && f="$f burial_ground"
+  inh=$(wv dungeon_inhabitants); inh=${inh:-0/0/0/0/0/0}; k=2
+  for o in monster_inhabitant horror_awake horror_sealed cult_inhabitant restless_dead; do
     [ "$(echo "$inh" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f $o"; k=$((k + 1))
   done
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
