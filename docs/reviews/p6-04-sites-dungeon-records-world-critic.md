@@ -57,3 +57,27 @@ Keep one record per ruler (the data is right and the lore needs it), but present
 - `/home/pgratz/.cache/the-unmapped/out/p6-04/critic/crop-209-tomb.png`
 - `/home/pgratz/.cache/the-unmapped/out/p6-04/critic/crop-205-bf.png` (battlefields and barrows by a lake town)
 - `/home/pgratz/.cache/the-unmapped/out/p6-04/critic/crop-214-bf.png`
+
+## Second look after r3 (commit 79861777)
+
+Method: eight worlds of seeds 100 to 199 (146, 196, 103, 170, 172, 101, 194, 166), tables read from the 200-world set, plus all 100 `dungeon` tables pooled; map crops at 4x of nine places (`/home/pgratz/.cache/the-unmapped/out/p6-04/critic-r3/`).
+
+**Verdict: mergeable with listed follow-ups.** Nothing blocks.
+
+State of F1 to F7:
+
+- F1 (empty dungeons): partly answered. Pooled over seeds 100 to 199: 3,116 dungeons (about 31 a world, down from a median near 140); every tomb or barrow dungeon (494) now has something inside; 146 restless dead (129 in tombs). But 2,187 of 3,116 (70%) still have no inhabitant and no goal: 1,104 of 1,259 fallen fortresses, 755 of 959 lairs, 328 of 347 mines. Artifact goals are 29 in 100 worlds (1 to 2 per world).
+- F2 (tomb clutter): answered. One burial cell per capital (up to 30 tombs on one cell, seed 196); no tomb blob.
+- F3 (glyphs): mostly answered. No white plates; tomb grey, battlefield small red, barrow green. Clusters still merge through their black outlines (see a).
+- F4 (battlefields at passes): unchanged, accepted. 78 of 100 worlds have none.
+- F5 (hoard of two dungeons): answered. Zero duplicate hoards in 100 worlds.
+- F6 (uniform levels): partly. Levels 1 (683), 2 (554), 3 (6 in 100 worlds); the deep tomb is practically never seen.
+- F7: accepted, unchanged.
+
+Judgement on the lead's concerns:
+
+(a) Battlefield clustering: real but moderate. Seeds 146 and 196 have 12 to 19 battlefields and barrows within a 25-cell box round one ruin or capital (best crops `crop-bf146.png` and `crop-bf196.png`). The six-cell red blades stay readable one by one only where isolated. In the cluster they overlap and the black outlines join into a dark mass beside the barrows. The ruin X stays visible. It is no longer the white blob of the first review. Follow-up: when more than about six battlefield or barrow glyphs fall within radius 6, draw one glyph with a count, or hide the barrows first at low zoom.
+
+(b) Burial headstone: valid. In `crop-b146.png` and `crop-b196.png` the grey headstone sits at the capital's lower-left edge, half under its plate, beside the tower, order seat and guild house. It is small and grey on grey, and it is easy to miss. A player will find it only by hovering. Follow-up: offset the burial glyph so that it clears the settlement plate (the draw order puts the plate on top), or give it a one-cell lighter body.
+
+New findings: none that block. Seed 166's crop shows the headstone with a lone barrow and no cluster, so r3 reads cleanly away from capitals.
