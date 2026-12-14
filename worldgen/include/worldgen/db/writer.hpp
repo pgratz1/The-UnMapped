@@ -597,6 +597,14 @@ struct EventSiteTableRow {
     friend bool operator==(const EventSiteTableRow&, const EventSiteTableRow&) = default;
 };
 
+// One row of table land_mark (P6-05 9.1, schema 24), columns in declared
+// order: radius 0 a region mark, 1 to 128 a point mark.
+struct LandMarkTableRow {
+    std::int64_t id = 0, kind = 0, region = 0, x = 0, y = 0, radius = 0, year = 0, event = 0, strength = 0;
+
+    friend bool operator==(const LandMarkTableRow&, const LandMarkTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -769,6 +777,8 @@ public:
     void write_site_layout(const SiteLayoutRow& row);
     void write_dungeon(const DungeonTableRow& row);
     void write_event_site(const EventSiteTableRow& row);
+    // Schema 24 (P6-05 9.1): land_mark ascending id, 1, 2, ...
+    void write_land_mark(const LandMarkTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

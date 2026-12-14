@@ -1345,6 +1345,19 @@ void StageWriter::write_event_site(const EventSiteTableRow& row) {
     state_->history_keys.event_site = key;
 }
 
+// Schema 24 (P6-05 9.1).
+void StageWriter::write_land_mark(const LandMarkTableRow& row) {
+    require_open(state_, "write_land_mark");
+    require_next_id("write_land_mark", "land_mark", row.id, state_->history_keys.land_mark);
+    const std::int64_t ints[9] = {row.id,     row.kind, row.region, row.x,       row.y,
+                                  row.radius, row.year, row.event,  row.strength};
+    insert_row(state_->db.get(),
+               "INSERT INTO land_mark (id, kind, region, x, y, radius, year, event, strength) VALUES (?1, ?2, ?3, "
+               "?4, ?5, ?6, ?7, ?8, ?9)",
+               1, ints, NO_TEXT, "land_mark row " + format_i64(row.id));
+    state_->history_keys.land_mark = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

@@ -241,3 +241,64 @@ Schema derive_sites_schema() {
 }
 
 }  // namespace worldgen::data
+
+namespace worldgen::data {
+
+// P6-05 8: definition derive.marks, every field required, in the table's
+// order, with the check marks_radii (each group's base against its max, in
+// field order, then the blight radii; every failing message joined by "; ").
+Schema derive_marks_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields;
+    const auto group = [&](std::string_view g) {
+        fields.push_back(i(std::string(g) + "_base", 1, 64));
+        fields.push_back(i(std::string(g) + "_unit", 1, 100000));
+        fields.push_back(i(std::string(g) + "_max", 1, 128));
+    };
+    group("battle");
+    group("plague");
+    group("famine");
+    group("sack");
+    group("ruin");
+    fields.push_back(i("raid_min_dead", 0, 1000000));
+    group("ravage");
+    group("refuge");
+    fields.push_back(i("blight_radius_1", 1, 128));
+    fields.push_back(i("blight_radius_2", 1, 128));
+    fields.push_back(i("blight_radius_3", 1, 128));
+    group("dark");
+    group("horror");
+    fields.push_back(i("relic_radius", 1, 64));
+    std::vector<Check> checks{
+        Check{"marks_radii",
+              [](const Record& r) -> std::optional<std::string> {
+                  std::string out;
+                  const auto add = [&out](const std::string& m) { out += (out.empty() ? "" : "; ") + m; };
+                  for (const char* g : {"battle", "plague", "famine", "sack", "ruin", "ravage", "refuge", "dark",
+                                        "horror"}) {
+                      const std::string b = std::string(g) + "_base", m = std::string(g) + "_max";
+                      const std::int64_t a = r.get_int(b), c = r.get_int(m);
+                      if (a > c) {
+                          add(b + " " + detail::int_text(a) + " is above " + m + " " + detail::int_text(c));
+                      }
+                  }
+                  for (int k = 1; k <= 2; ++k) {
+                      const std::string lo = "blight_radius_" + detail::int_text(k);
+                      const std::string hi = "blight_radius_" + detail::int_text(k + 1);
+                      const std::int64_t a = r.get_int(lo), c = r.get_int(hi);
+                      if (a > c) {
+                          add(lo + " " + detail::int_text(a) + " is above " + hi + " " + detail::int_text(c));
+                      }
+                  }
+                  if (out.empty()) {
+                      return std::nullopt;
+                  }
+                  return out;
+              }},
+    };
+    return Schema(std::move(fields), std::move(checks));
+}
+
+}  // namespace worldgen::data
