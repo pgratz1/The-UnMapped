@@ -106,9 +106,10 @@ HISTORY_DIRS = ("worldgen/src/history/", "worldgen/include/worldgen/history/",
 # Derivation code (P6-00; spec P6-03 12, 23): the derivation stages after
 # history (routes, and the P6 stages to come) draw only keyed draws too.
 # Prefixes; a derivation stage outside worldgen/src/derive/ must be added.
-# Added by the P6-03 delta audit (first audit's advisory A4).
+# Added by the P6-03 delta audit (first audit's advisory A4); the stage
+# header of sites added by the P6-04 audit.
 DERIVE_DIRS = ("worldgen/src/derive/", "worldgen/include/worldgen/derive/",
-               "worldgen/include/worldgen/stages/routes")
+               "worldgen/include/worldgen/stages/routes", "worldgen/include/worldgen/stages/sites")
 
 MIN_REASON_LEN = 10  # characters; "safe" alone is not a reason
 
