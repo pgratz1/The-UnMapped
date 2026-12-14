@@ -54,6 +54,7 @@
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 #include "worldgen/stages/stage.hpp"
 #include "worldgen/version.hpp"
@@ -158,7 +159,7 @@ constexpr std::string_view GENERATE_USAGE =
     "  --settings FILE     world settings file; flags override it key by key\n"
     "  --data DIR          data root (default UNMAPPED_DATA_DIR, else the source tree's game/data)\n"
     "  --until STAGE       run the stages up to and including STAGE (elevation ...\n"
-    "                      regions, chronology, history, routes); 'none' runs no stage\n"
+    "                      regions, chronology, history, routes, sites); 'none' runs no stage\n"
     "                      (default: every implemented stage)\n"
     "  --test-pattern      run only the P0 test-pattern stage, no geography\n"
     "  --threads N         threads for parallel steps, 1 to 256 (default: hardware threads);\n"
@@ -976,6 +977,7 @@ Exit run_render(const Options& options) {
     std::optional<worldgen::history::LoadedHistory> loaded;
     std::optional<inspect::MarkerIndex> marker_index;
     std::optional<inspect::RoadIndex> road_index;
+    std::optional<inspect::SiteIndex> site_index;
     std::int64_t year = 0;
     if (territory || markers) {
         progress.note("reading the history");
@@ -998,6 +1000,13 @@ Exit run_render(const Options& options) {
                 fail_with(r.error());
             }
             road_index.emplace(std::move(r).value());
+            // P6-04 16.2: the derived sites, through the one reader of the sites.
+            progress.note("reading the sites");
+            db::Result<inspect::SiteIndex> si = inspect::SiteIndex::load(world, &*loaded);
+            if (!si.ok()) {
+                fail_with(si.error());
+            }
+            site_index.emplace(std::move(si).value());
         }
         const std::int64_t end = loaded->timeline.end_year();
         if (year_value) {
@@ -1092,6 +1101,8 @@ Exit run_render(const Options& options) {
             }
             inspect::draw_routes(rgb, grid.width, grid.height, scale, *road_index, *w, year, marker_options);
         }
+        // P6-04 16.2: the derived sites above the routes, under every history glyph.
+        inspect::draw_site_markers(rgb, grid.width, grid.height, scale, *site_index, year, marker_options);
         inspect::draw_markers(rgb, grid.width, grid.height, scale, year_markers, civ_colours);
     }
 

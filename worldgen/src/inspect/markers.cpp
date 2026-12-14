@@ -909,6 +909,72 @@ Glyph harbour_glyph() {
     return std::move(g).take();
 }
 
+// P6-04 16.1: battlefield, ink where |dx| = |dy| <= 2, fill at (+-1, 0) and
+// (0, +-1); then the halo rule (32 halo, 4 fill, 9 ink).
+Glyph battlefield_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if (iabs(dx) == iabs(dy) && iabs(dx) <= 2) {
+                g.set(dx, dy, GLYPH_INK);
+            } else if (iabs(dx) + iabs(dy) == 1) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
+// P6-04 16.1: barrow, ink where dy = 1 and |dx| <= 2, or dy <= 0 and
+// 3 <= dx^2 + dy^2 <= 6; fill where dy <= 0 and dx^2 + dy^2 <= 2; then the
+// halo rule (22 halo, 6 fill, 12 ink).
+Glyph barrow_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            const std::int32_t r2 = dx * dx + dy * dy;
+            if ((dy == 1 && iabs(dx) <= 2) || (dy <= 0 && r2 >= 3 && r2 <= 6)) {
+                g.set(dx, dy, GLYPH_INK);
+            } else if (dy <= 0 && r2 <= 2) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
+// P6-04 16.1: tomb, ink where dx = 0 and |dy| <= 2, or dy = -1 and
+// |dx| <= 1; then the halo rule (20 halo, 7 ink).
+Glyph tomb_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if ((dx == 0 && iabs(dy) <= 2) || (dy == -1 && iabs(dx) <= 1)) {
+                g.set(dx, dy, GLYPH_INK);
+            }
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
+// P6-04 16.1: grave, radius 2, ink where |dx| + |dy| <= 1; then the halo
+// rule (16 halo, 5 ink).
+Glyph grave_glyph() {
+    GlyphGrid g(2);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        for (std::int32_t dx = -2; dx <= 2; ++dx) {
+            if (iabs(dx) + iabs(dy) <= 1 && dx * dy == 0) {
+                g.set(dx, dy, GLYPH_INK);
+            }
+        }
+    }
+    g.halo();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -945,6 +1011,15 @@ Glyph marker_glyph(GlyphKey key) {
     }
     if (key.base == GLYPH_HARBOUR && !key.declining && !key.capital) {
         return harbour_glyph();  // P6-02 14.4
+    }
+    if (!key.declining && !key.capital) {  // P6-04 16.1
+        switch (key.base) {
+            case GLYPH_BATTLEFIELD: return battlefield_glyph();
+            case GLYPH_BARROW: return barrow_glyph();
+            case GLYPH_TOMB: return tomb_glyph();
+            case GLYPH_GRAVE: return grave_glyph();
+            default: break;
+        }
     }
     if (key.declining || key.capital || (key.base < 8 || key.base > 11)) {
         throw FatalError("marker_glyph: no glyph for " + key_text(key));
