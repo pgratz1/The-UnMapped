@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """The test writer's independent reference for P6-04, sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md
-r2; generator 0.46.0, schema 23, world report v5). Written from the spec alone, never from the engine's code or output.
+r3; generator 0.46.0, schema 23, world report v5). Written from the spec alone, never from the engine's code or output.
 
     python3 -B worldgen/tests/reference/p6_04_sites_reference.py golden [--check] [--inputs DIR]
     python3 -B worldgen/tests/reference/p6_04_sites_reference.py vectors
@@ -15,14 +15,18 @@ What it holds:
   - the tuning `derive.sites` (10) with its bounds and the data check `sites_rings`;
   - the intents and ids of 5, the placement of 6 (taken and near masks, the four levels, anchors and weights by
     kind, streams 163 and 164), resting places and `event_site` (7), dungeons (8), `site_layout` (4), the reader
-    checks S1 to E1 (14), the `[derived_sites]` block of world report v5 (15) and the glyphs and pixels of 16;
+    checks S1 to E1 with r3's S8, D1a and D1b (14), the `[derived_sites]` block of world report v5 (15) and the
+    glyphs and pixels of 16; r3 (section 31): burial grounds (6.5), the restless dead (8.2a), dungeon rows of tombs
+    and barrows only with something inside (8.1, L-S7), one hoard one dungeon (8.3 item 4), levels (8.4), glyphs
+    without plates (16.1) and invariants 10 to 13 (20);
   - the hand-made grids of worldgen/tests/data/sites/grids.txt (23.4) and the vectors of 24 in
     worldgen/tests/golden/p6-04-sites.txt;
   - `check-world DB`: on a 0.45.0 world (no `sites` stage) it computes the four tables, runs its own reader on them
     and the invariants of 20; on a 0.46.0 world it compares every stored row of the four tables (and, with --cli, the
     `[derived_sites]` lines of `report`) with the recomputation. History is never changed by this stage, so a 0.45.0
     world is the stage's exact input (S-R9).
-Readings where the spec is open are R-1 to R-n in docs/reviews/p6-04-tests-notes.md (marked `R-n` below).
+Readings where the spec is open are R-1 to R-n in docs/reviews/p6-04-tests-notes.md (marked `R-n` below); the
+readings of r3 are R3-1 to R3-n there (marked `R3-n`).
 Never regenerate the golden file to make a C++ test pass.
 """
 
@@ -66,12 +70,13 @@ SITE_BATTLEFIELD, SITE_BARROW, SITE_TOMB, SITE_GRAVE, SITE_RUIN = 11, 12, 13, 14
 SITE_WORDS = {11: "battlefield", 12: "barrow", 13: "tomb", 14: "grave", 15: "ruin"}
 ORIGIN_TOMB, ORIGIN_MINE, ORIGIN_FORTRESS, ORIGIN_SANCTUM, ORIGIN_LAIR = 1, 2, 3, 4, 5
 ORIGIN_WORDS = {1: "tomb", 2: "mine", 3: "fallen fortress", 4: "cult sanctum", 5: "lair"}
-INHABITANT_WORDS = {0: "", 1: "monster", 2: "horror awake", 3: "horror sealed", 4: "cult"}
+INHABITANT_WORDS = {0: "", 1: "monster", 2: "horror awake", 3: "horror sealed", 4: "cult", 5: "restless dead"}   # r3: 5
 GOAL_WORDS = {0: "", 1: "artifact", 2: "hoard", 3: "book", 4: "seal"}
 LINK_ORIGIN, LINK_RESTING, LINK_LAID = 1, 2, 3
 BATTLE_KINDS = (22, 23, 71, 85)
 EV_FELL, EV_HERO_SLAIN, EV_TOWER, EV_TOWER_TAKEN, EV_DEEPENED = 86, 89, 90, 109, 93
 EV_WOKEN, EV_SEALED, EV_WARREN_SEALED, EV_BURIED, EV_ROAD = 94, 95, 99, 116, 142
+EV_CORRUPTED, EV_BEARER, EV_CAST_OUT = 117, 118, 119   # r3, 2 and 8.2a
 META_BARROW, META_FALLBACKS = "sites.barrow_min_dead", "sites.fallbacks"
 
 # 10: (field, lo, hi, shipped), in file order
@@ -94,20 +99,20 @@ SMALL_EDITS = {"barrow_min_dead": 50, "field_max_cells": 8, "fallback_factor": 1
 
 # 15: the keys of [derived_sites], in order
 DERIVED_KEYS = ("battles", "battlefields", "battlefields_at_pass", "battlefields_beside_road_permille", "barrows",
-                "tombs", "graves", "ruins", "placement_fallbacks", "resting_artifacts", "dungeons",
-                "dungeons_by_origin", "dungeon_inhabitants", "dungeon_goals", "dungeon_levels_p50", "event_site_rows")
+                "tombs", "burial_grounds", "graves", "ruins", "placement_fallbacks", "resting_artifacts", "dungeons",
+                "dungeons_with_content", "dungeons_by_origin", "dungeon_inhabitants", "dungeon_goals", "dungeon_levels_p50", "event_site_rows")
 
-# 16.1: glyphs and colours
+# 16.1 (r3, L-S12): glyphs and colours; a body of class 2 and a 4-connected outline of class 3, no halo
 GLYPH_IDS = {11: 28, 12: 29, 13: 30, 14: 31}
 GLYPH_NAMES = {28: "battlefield", 29: "barrow", 30: "tomb", 31: "grave"}
 MARKER_HALO, MARKER_INK = (240, 240, 240), (0, 0, 0)
-MARKER_BATTLE, MARKER_BARROW = (170, 30, 30), (112, 132, 82)
-GLYPH_COUNTS = {28: (32, 4, 9), 29: (22, 6, 12), 30: (20, 0, 7), 31: (16, 0, 5)}   # (halo, fill, ink), 16.1
-GLYPH_ART = {   # 16.1's drawing, h halo, F fill, K ink, . nothing
-    28: ("hhh.hhh", "hKhhhKh", "hhKFKhh", ".hFKFh.", "hhKFKhh", "hKhhhKh", "hhh.hhh"),
-    29: (".hhhhh.", "hhKKKhh", "hKFFFKh", "hKFFFKh", "hKKKKKh", "hhhhhhh", "......."),
-    30: ("..hhh..", ".hhKhh.", ".hKKKh.", ".hhKhh.", "..hKh..", "..hKh..", "..hhh.."),
-    31: (".hhh.", "hhKhh", "hKKKh", "hhKhh", ".hhh."),
+MARKER_BATTLE, MARKER_BARROW, MARKER_TOMB = (170, 30, 30), (112, 132, 82), (165, 165, 175)
+GLYPH_COUNTS = {28: (0, 12, 23), 29: (0, 13, 14), 30: (0, 13, 14), 31: (0, 3, 8)}   # (halo, fill, ink), 16.1
+GLYPH_ART = {   # 16.1's reference drawings, F fill, K ink, . nothing (no halo)
+    28: (".K...K.", "KFK.KFK", ".KFKFK.", "KFKFKFK", ".KFKFK.", "KFKFKFK", ".K.K.K."),
+    29: (".......", "..KKK..", ".KFFFK.", "KFFFFFK", "KFFFFFK", ".KKKKK.", "......."),
+    30: ("...K...", "..KFK..", ".KFFFK.", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK.."),
+    31: ("..K..", ".KFK.", ".KFK.", ".KFK.", "..K.."),
 }
 
 # world cases of 24: (name, tuning name, data root of the 0.45.0 input, seed, size)
@@ -268,6 +273,10 @@ class World:
         self.books = {}         # id -> author
         self.factions = {}      # id -> status
         self.roads = []         # (id, kind, built_year, ended_year, built_event, trace, [cells])
+        self.artifact_god = {}  # (r3) artifact -> god
+        self.god_camp = {}      # (r3) god -> camp
+        self.ruled = []         # (r3) `relation` rows of kind `ruled`, a figure (6) over a civilization (3):
+                                #      (figure, civ, since, until or None, since_event, until_event)
         self.stored = None      # dict of the four tables' stored rows (a world with the tables) or None
 
     def cell(self, x, y):
@@ -278,7 +287,7 @@ class World:
 
 
 NEEDED_KINDS = BATTLE_KINDS + (EV_FELL, EV_HERO_SLAIN, EV_TOWER, EV_TOWER_TAKEN, EV_DEEPENED, 94, 95, 96, 97, 98, 99,
-                               108, 131, EV_BURIED, EV_ROAD)
+                               108, 131, EV_BURIED, EV_ROAD, EV_CORRUPTED, EV_BEARER, EV_CAST_OUT)
 
 
 def load_world(path):
@@ -351,6 +360,14 @@ def load_world(path):
             w.books = dict(q("SELECT id, author FROM book ORDER BY id"))
         if "faction" in tables:
             w.factions = dict(q("SELECT id, status FROM faction ORDER BY id"))
+        if "artifact" in tables:   # r3, 2: `artifact.god`
+            w.artifact_god = dict(q("SELECT id, god FROM artifact ORDER BY id"))
+        if "god" in tables:        # r3, 2: `god.camp`
+            w.god_camp = dict(q("SELECT id, camp FROM god ORDER BY id"))
+        if "relation" in tables:   # r3, 2: the `ruled` rows (a figure over a civilization)
+            w.ruled = [tuple(r) for r in q("SELECT a_id, b_id, since, until, since_event, until_event FROM relation "
+                                           "WHERE kind = 'ruled' AND a_type = 6 AND b_type = 3 "
+                                           "ORDER BY b_id, since_event, a_id")]
         if "road" in tables:
             for rid, kind, by, ey, be, tr, blob in q(
                     "SELECT id, kind, built_year, ended_year, built_event, trace, points FROM road ORDER BY id"):
@@ -482,6 +499,68 @@ def buried_events(w):
             for f in e.roles.get("figure", []):
                 out.setdefault(f, []).append(eid)
     return out
+
+
+def is_evil(w, a):
+    """r3, 2: artifact a is evil when its god is not 0 and that god's camp is 2 (P5-11 6.12)."""
+    g = w.artifact_god.get(a, 0)
+    return g != 0 and w.god_camp.get(g) == 2
+
+
+def ruler_of(w, eid):
+    """r3, 2: the ruler of an event of kind 117: the smallest `a_id` of the `ruled` rows over its `civilization` c
+    with since_event <= e and (until NULL or until_event > e); 0 when none."""
+    c = w.events[eid].role("civilization")
+    best = 0
+    for f, civ, _since, until, se, ue in w.ruled:
+        if civ == c and se <= eid and (until is None or ue > eid) and (best == 0 or f < best):
+            best = f
+    return best
+
+
+def walkers(w):
+    """r3, 2: figure -> its largest corruption (a 118 naming it as `figure`, a 117 whose ruler it is), for the
+    figures that walk: no 119 naming it as `figure` has an id greater than that corruption (R3-3: S-R17)."""
+    cache = w.__dict__.get("_walk")
+    if cache is not None:
+        return cache
+    last, cast = {}, {}
+    for eid in sorted(w.events):
+        e = w.events[eid]
+        if e.kind == EV_BEARER:
+            for f in e.roles.get("figure", []):
+                last[f] = eid
+        elif e.kind == EV_CORRUPTED:
+            f = ruler_of(w, eid)
+            if f:
+                last[f] = eid
+        elif e.kind == EV_CAST_OUT:
+            for f in e.roles.get("figure", []):
+                cast[f] = eid
+    w._walk = {f: c for f, c in last.items() if cast.get(f, 0) < c}
+    return w._walk
+
+
+def evil_holders(w):
+    """r3, 8.2a rule b: the holders of an open state-5 holding of an evil artifact (R3-4: any holder type)."""
+    return {h["holder"] for h in w.holdings if h["to"] is None and h["state"] == 5 and is_evil(w, h["artifact"])}
+
+
+def fallen_in(w, b):
+    """r3, 8.2a rule c: the figures of status 4 whose death_event is an 86 whose battle is b, ascending."""
+    out = []
+    for fid in sorted(w.figures):
+        f = w.figures[fid]
+        de = w.events.get(f["death_event"])
+        if f["status"] == 4 and de is not None and de.kind == EV_FELL and battle_of(w, de.id) == b:
+            out.append(fid)
+    return out
+
+
+def butchers_battle(w, b):
+    """r3, 8.2a rule c: battle b has a cause of kind 118."""
+    e = w.events.get(b)
+    return e is not None and any(c in w.events and w.events[c].kind == EV_BEARER for c in e.causes)
 
 
 # ---------------------------------------------------------------------------
@@ -766,7 +845,7 @@ class Derived:
     def __init__(self):
         self.rows = []        # derived_site rows (id, kind, region, x, y, settlement, founder_civ, origin_year, origin_event)
         self.keys = {}        # id -> (kind, key subject)
-        self.level = {}       # id -> placement level (None for a ruin)
+        self.level = {}       # id -> placement level (None for a ruin and for a later tomb of a burial ground)
         self.anchor = {}      # id -> (anchor word, anchor cell)
         self.fallbacks = 0
         self.layout = []
@@ -783,9 +862,19 @@ def derive(w, t, barrow_min_dead=None):
     masks = Masks(w, t)
     kp = place_key(w.seed)
     battlefield_cell = {}
+    ground = {}   # (r3, 6.5) settlement -> (region, cell) of its first ruler's tomb
     for k, (oe, kind, key, oy, sett, civ, subj) in enumerate(intents(w, bmd)):
         sid = H + 1 + k
         d.keys[sid] = (kind, subj)
+        if kind == SITE_TOMB and w.figures[subj]["role"] == 1 and sett in ground:
+            # 6.5: a later tomb of a burial ground takes the first tomb's cell and region: no search, no draw, the
+            # taken mask unchanged, not a fallback
+            R, c = ground[sett]
+            x, y = w.xy(c)
+            d.rows.append((sid, kind, R, x, y, sett, civ, oy, oe))
+            d.level[sid] = None
+            d.anchor[sid] = ("ground", c)
+            continue
         if kind == SITE_RUIN:
             s = w.settlements[subj]
             d.rows.append((sid, kind, s["region"], s["x"], s["y"], sett, civ, oy, oe))
@@ -815,6 +904,8 @@ def derive(w, t, barrow_min_dead=None):
         masks.taken[c] = 1
         if kind == SITE_BATTLEFIELD:
             battlefield_cell[oe] = c
+        if kind == SITE_TOMB and w.figures[subj]["role"] == 1:
+            ground[sett] = (R, c)
         if level >= 1:
             d.fallbacks += 1
         x, y = w.xy(c)
@@ -917,9 +1008,40 @@ def dungeon_origin(w, sites, sid):
     return 0
 
 
-def inhabitant(w, sites, sid):
+def resting_in(d):
+    """r3, 8.2a: site -> F(s), the figures f with rest(f) = s, ascending id."""
+    out = {}
+    for fid in sorted(d.rest):
+        if d.rest[fid]:
+            out.setdefault(d.rest[fid], []).append(fid)
+    return out
+
+
+def restless(w, d, sites, sid, F=None):
+    """r3, 8.2a for a tomb or barrow: (rule word, inhabitant) of the first rule that applies, else (None, 0)."""
+    F = (resting_in(d) if F is None else F).get(sid, [])
+    walk = walkers(w)
+    for f in F:
+        if f in walk:
+            return "a", f
+    evil = evil_holders(w)
+    for f in F:
+        if f in evil:
+            return "b", f
+    if sites[sid]["kind"] == SITE_BARROW:
+        b = d.keys[sid][1]   # the barrow's origin_event, its battle
+        if butchers_battle(w, b):
+            fallen = fallen_in(w, b)
+            return "c", (fallen[0] if fallen else 0)
+    return None, 0
+
+
+def inhabitant(w, d, sites, sid, F=None):
     s = sites[sid]
     k = s["kind"]
+    if k in (SITE_TOMB, SITE_BARROW):   # r3, 8.2a
+        rule, f = restless(w, d, sites, sid, F)
+        return (5, f) if rule else (0, 0)
     if k == 1:
         ms = [m for m in sorted(w.monsters) if w.monsters[m]["lair"] == sid and is_alive(w.monsters[m])]
         if not ms:
@@ -988,45 +1110,59 @@ def goal(w, d, sites, sid, itype, inh):
             bs = [b for b in sorted(w.books) if w.books[b] == fid]
             if bs:
                 return 3, bs[-1]
-    if k in (1, 3):
-        if 1 <= itype <= 3 and w.monsters[inh]["hoard"] > 0:
-            return 2, inh
-        if k == 1 and itype == 0:
+    if k == 1:   # r3, 8.3 item 4 (L-S10): one hoard, one dungeon: a lair that is its monster's `lair_site` only
+        m = 0
+        if 1 <= itype <= 3:
+            m = inh
+        elif itype == 0 and s["monster"] in w.monsters and w.monsters[s["monster"]]["status"] == 4:
             m = s["monster"]
-            if m in w.monsters and w.monsters[m]["status"] == 4 and w.monsters[m]["hoard"] > 0:
-                return 2, m
+        if m and w.monsters[m]["lair"] == sid and w.monsters[m]["hoard"] > 0:
+            return 2, m
     return 0, 0
 
 
-def levels(w, d, sites, sid, origin, itype, bmd):
+def levels(w, d, sites, sid, origin, itype, gtype, bmd):
+    """8.4 (r3, L-S11), capped at LEVELS_MAX."""
     s = sites[sid]
     k = s["kind"]
     if k == SITE_TOMB:
-        return 2
-    if k == SITE_BARROW:
-        return 1 + (1 if dead_of(w.events[d.keys[sid][1]]) >= 2 * bmd else 0)
-    if origin == ORIGIN_MINE:
-        return 1 + mine_depth(w, sid)
-    if origin == ORIGIN_FORTRESS:
-        return 1 + (1 if w.settlements[s["settlement"]]["kind"] >= 4 else 0) + (1 if itype != 0 else 0)
-    if origin == ORIGIN_SANCTUM:
-        return 1 + (1 if itype != 0 else 0)
-    if origin == ORIGIN_LAIR:
-        return 1 + 2 * (1 if itype in (2, 3) else 0)
-    raise AssertionError(origin)
+        v = 1 + (1 if gtype != 0 else 0) + (1 if itype != 0 else 0)
+    elif k == SITE_BARROW:
+        v = 1 + (1 if dead_of(w.events[d.keys[sid][1]]) >= 2 * bmd else 0) + (1 if itype != 0 else 0)
+    elif origin == ORIGIN_MINE:
+        v = 1 + mine_depth(w, sid)
+    elif origin == ORIGIN_FORTRESS:
+        v = 1 + (1 if w.settlements[s["settlement"]]["kind"] >= 4 else 0) + (1 if itype != 0 else 0)
+    elif origin == ORIGIN_SANCTUM:
+        v = 1 + (1 if itype != 0 else 0)
+    elif origin == ORIGIN_LAIR:
+        v = 1 + 2 * (1 if itype in (2, 3) else 0)
+    else:
+        raise AssertionError(origin)
+    return min(v, LEVELS_MAX)
 
 
-def dungeons(w, d, bmd):
+def contents(w, d, bmd):
+    """8.1 to 8.4 for every site with an origin, the tombs and barrows with nothing inside included:
+    [(site, origin, itype, inhabitant, gtype, goal, levels)] ascending site."""
     sites = all_sites(w, d)
+    F = resting_in(d)
     out = []
     for sid in sorted(sites):
         o = dungeon_origin(w, sites, sid)
         if not o:
             continue
-        it, inh = inhabitant(w, sites, sid)
+        it, inh = inhabitant(w, d, sites, sid, F)
         gt, g = goal(w, d, sites, sid, it, inh)
-        out.append((sid, o, it, inh, gt, g, levels(w, d, sites, sid, o, it, bmd)))
+        out.append((sid, o, it, inh, gt, g, levels(w, d, sites, sid, o, it, gt, bmd)))
     return out
+
+
+def dungeons(w, d, bmd):
+    """8.1 (r3, L-S7): a tomb or barrow has a row only when its inhabitant type or goal type is not 0."""
+    sites = all_sites(w, d)
+    return [r for r in contents(w, d, bmd)
+            if not (sites[r[0]]["kind"] in (SITE_TOMB, SITE_BARROW) and r[2] == 0 and r[4] == 0)]
 
 
 # ---------------------------------------------------------------------------
@@ -1149,6 +1285,13 @@ def site_tables_problem(w, stored, t):
         if prev is not None and k <= prev:
             return "derived_site: rows out of order at s%d" % r[0]
         prev = k
+    # S8 (r3, 6.5): every ruler's tomb has the cell and region of its settlement's ruler tomb of smallest id
+    first = {}
+    for r in ds:
+        if r[1] == SITE_TOMB and w.figures[keys[r[0]][3]]["role"] == 1:
+            f0 = first.setdefault(r[5], r)
+            if (f0[2], f0[3], f0[4]) != (r[2], r[3], r[4]):
+                return "derived_site: s%d is off its burial ground" % r[0]
     # recompute 7 and 8 on the stored derived rows
     d = Derived()
     d.rows = list(ds)
@@ -1163,6 +1306,19 @@ def site_tables_problem(w, stored, t):
         b = want_dg[k] if k < len(want_dg) else None
         if a is None or b is None or a[0] != b[0] or a[1] != b[1]:
             return "dungeon: s%d does not fit its site" % min(x[0] for x in (a, b) if x is not None)
+    kind_of = {sid: v["kind"] for sid, v in all_sites(w, d).items()}
+    for r in dg:   # D1a (r3)
+        if r[2] == 5:
+            k = kind_of[r[0]]
+            f = w.figures.get(r[3])
+            if k not in (SITE_BARROW, SITE_TOMB) or not ((r[3] == 0 and k == SITE_BARROW) or
+                                                        (r[3] != 0 and f is not None and f["died"] is not None)):
+                return "dungeon: s%d has a bad restless dead" % r[0]
+    for r in dg:   # D1b (r3, L-S10)
+        if r[4] == 2:
+            m = w.monsters.get(r[5])
+            if kind_of[r[0]] != 1 or m is None or m["lair"] != r[0]:
+                return "dungeon: s%d holds the hoard of m%d away from its lair" % (r[0], r[5])
     for r in dg:
         if r[2:4] != wd[r[0]][2:4]:
             return "dungeon: s%d has a bad inhabitant" % r[0]
@@ -1199,11 +1355,15 @@ def derived_lines(w, d, fallbacks):
     tombs = [r for r in d.rows if r[1] == SITE_TOMB]
     tomb_fig = {r[0]: d.keys[r[0]][1] for r in tombs} if d.keys else {}
     rulers = sum(1 for r in tombs if w.figures[tomb_fig.get(r[0], 0)]["role"] == 1) if tomb_fig else 0
+    grounds = {}   # r3, 15: settlement -> ruler tombs
+    for r in tombs:
+        if tomb_fig and w.figures[tomb_fig[r[0]]]["role"] == 1:
+            grounds[r[5]] = grounds.get(r[5], 0) + 1
     open5 = [h for h in w.holdings if h["to"] is None and h["state"] == 5]
     arts5 = sorted({h["artifact"] for h in open5})
     rest_arts = sorted({h["artifact"] for h in open5 if d.rest.get(h["holder"], 0)})
     o = [sum(1 for r in d.dungeons if r[1] == k) for k in range(1, 6)]
-    i = [sum(1 for r in d.dungeons if r[2] == k) for k in range(0, 5)]
+    i = [sum(1 for r in d.dungeons if r[2] == k) for k in range(0, 6)]
     g = [sum(1 for r in d.dungeons if r[4] == k) for k in range(0, 5)]
     return ["[derived_sites]",
             "battles = %d" % len(battles(w)),
@@ -1212,11 +1372,13 @@ def derived_lines(w, d, fallbacks):
             "battlefields_beside_road_permille = %d" % (beside_n * 1000 // len(bf) if bf else 0),
             "barrows = %d" % kinds.count(SITE_BARROW),
             "tombs = %d/%d/%d" % (len(tombs), rulers, len(tombs) - rulers),
+            "burial_grounds = %d/%d" % (len(grounds), max(grounds.values()) if grounds else 0),
             "graves = %d" % kinds.count(SITE_GRAVE),
             "ruins = %d" % kinds.count(SITE_RUIN),
             "placement_fallbacks = %d" % fallbacks,
             "resting_artifacts = %d/%d" % (len(rest_arts), len(arts5)),
             "dungeons = %d" % len(d.dungeons),
+            "dungeons_with_content = %d" % sum(1 for r in d.dungeons if r[2] != 0 or r[4] != 0),
             "dungeons_by_origin = %s" % "/".join(str(x) for x in o),
             "dungeon_inhabitants = %s" % "/".join(str(x) for x in i),
             "dungeon_goals = %s" % "/".join(str(x) for x in g),
@@ -1228,42 +1390,33 @@ def derived_lines(w, d, fallbacks):
 # 16: glyphs and pixels
 # ---------------------------------------------------------------------------
 
+def glyph_body(gid, dx, dy):
+    """16.1 (r3, L-S12): the body (class 2) of each derived glyph."""
+    if gid == 28:   # crossed blades: the saltire |dx| = |dy| <= 2 with (-2, 0), (2, 0) and (0, 2)
+        return (abs(dx) == abs(dy) <= 2) or (dx, dy) in ((-2, 0), (2, 0), (0, 2))
+    if gid == 29:   # a mound
+        return (dy in (0, 1) and abs(dx) <= 2) or (dy == -1 and abs(dx) <= 1)
+    if gid == 30:   # a headstone
+        return (abs(dx) <= 1 and -1 <= dy <= 2) or (dx, dy) == (0, -2)
+    if gid == 31:   # a marker stone
+        return dx == 0 and abs(dy) <= 1
+    raise AssertionError(gid)
+
+
 def glyph(gid):
-    """16.1: (radius, classes row-major) with 0 nothing, 1 halo, 2 fill, 3 ink; the halo rule of P4-04 5.2 (every
-    class-0 cell with an 8-neighbour of class 3)."""
+    """16.1: (radius, classes row-major) with 0 nothing, 2 fill, 3 ink (class 1, the halo, never occurs): the body,
+    then the outline rule (every class-0 cell with a 4-neighbour of class 2 becomes 3)."""
     r = 2 if gid == 31 else 3
     n = 2 * r + 1
-    cells = [0] * (n * n)
-    for j in range(n):
-        for i in range(n):
-            dx, dy = i - r, j - r
-            c = 0
-            if gid == 28:
-                if abs(dx) == abs(dy) <= 2:
-                    c = 3
-                elif (abs(dx), abs(dy)) in ((1, 0), (0, 1)):
-                    c = 2
-            elif gid == 29:
-                if (dy == 1 and abs(dx) <= 2) or (dy <= 0 and 3 <= dx * dx + dy * dy <= 6):
-                    c = 3
-                elif dy <= 0 and dx * dx + dy * dy <= 2:
-                    c = 2
-            elif gid == 30:
-                if (dx == 0 and abs(dy) <= 2) or (dy == -1 and abs(dx) <= 1):
-                    c = 3
-            elif gid == 31:
-                if abs(dx) + abs(dy) <= 1 and dx * dy == 0:
-                    c = 3
-            cells[j * n + i] = c
+    cells = [2 if glyph_body(gid, i - r, j - r) else 0 for j in range(n) for i in range(n)]
     out = list(cells)
     for j in range(n):
         for i in range(n):
             if cells[j * n + i]:
                 continue
-            for b in (-1, 0, 1):
-                for a in (-1, 0, 1):
-                    if (a or b) and 0 <= i + a < n and 0 <= j + b < n and cells[(j + b) * n + i + a] == 3:
-                        out[j * n + i] = 1
+            for a, b in ((-1, 0), (1, 0), (0, -1), (0, 1)):
+                if 0 <= i + a < n and 0 <= j + b < n and cells[(j + b) * n + i + a] == 2:
+                    out[j * n + i] = 3
     return r, out
 
 
@@ -1279,7 +1432,7 @@ def glyph_counts(gid):
     return cells.count(1), cells.count(2), cells.count(3)
 
 
-FILL = {28: MARKER_BATTLE, 29: MARKER_BARROW}
+FILL = {28: MARKER_BATTLE, 29: MARKER_BARROW, 30: MARKER_TOMB, 31: MARKER_TOMB}
 
 
 class DrawError(Exception):
@@ -1287,15 +1440,21 @@ class DrawError(Exception):
 
 
 def draw_site_markers(rgb, width, height, k, rows, year, battlefields=True, tombs=True):
-    """16.2 on rows (id, kind, x, y, origin_year): kinds 11 to 14 with origin_year <= year, ascending id."""
+    """16.2 on rows (id, kind, x, y, origin_year): kinds 11 to 14 with origin_year <= year, ascending id; (r3, L-S9)
+    a kind-13 row is skipped when a kind-13 row of smaller id with origin_year <= year has the same cell."""
     if not 1 <= k <= 16:
         raise DrawError("scale")
     if len(rgb) != 3 * width * k * height * k:
         raise DrawError("buffer size")
     W = width * k
+    tomb_cells = set()
     for sid, kind, x, y, oy in sorted(rows):
         if kind not in GLYPH_IDS or oy > year:
             continue
+        if kind == SITE_TOMB:
+            if (x, y) in tomb_cells:
+                continue
+            tomb_cells.add((x, y))
         if kind == SITE_BATTLEFIELD and not battlefields:
             continue
         if kind in (12, 13, 14) and not tombs:
@@ -1319,7 +1478,9 @@ def draw_site_markers(rgb, width, height, k, rows, year, battlefields=True, tomb
 
 
 CANVAS_ROWS = ((1, 11, 3, 3, 100), (2, 12, 6, 4, 100), (3, 13, 11, 3, 250), (4, 14, 15, 4, 300), (5, 11, 19, 3, 900),
-               (6, 15, 23, 3, 50), (7, 13, 0, 7, 10), (8, 14, 23, 7, 20), (9, 12, 12, 4, 260))   # 24 x 8 cells
+               (6, 15, 23, 3, 50), (7, 13, 0, 7, 10), (8, 14, 23, 7, 20), (9, 12, 12, 4, 260),
+               (10, 13, 11, 3, 120))   # 24 x 8 cells; (r3) s10 a later tomb on s3's cell, under s4 and s9
+CANVAS_YEARS = (0, 100, 200, 260, 1000)   # (r3) 200: s10 alone visible on the burial ground
 CANVAS_W, CANVAS_H = 24, 8
 
 
@@ -1513,6 +1674,13 @@ def parse_grids(path=GRIDS):
             w.books[int(kv["id"])] = int(kv["author"])
         elif head == "faction":
             w.factions[int(kv["id"])] = int(kv["status"])
+        elif head == "artifact":   # r3
+            w.artifact_god[int(kv["id"])] = int(kv.get("god", 0))
+        elif head == "god":        # r3
+            w.god_camp[int(kv["id"])] = int(kv["camp"])
+        elif head == "ruled":      # r3: a `relation` row of kind `ruled` (a = figure, b = civilization)
+            w.ruled.append((int(kv["figure"]), int(kv["civ"]), int(kv.get("since", 0)), _opt(kv.get("until")),
+                            int(kv.get("since_event", 0)), int(kv.get("until_event", 0))))
         elif head == "probe":
             probes.append(kv)
         else:
@@ -1521,6 +1689,7 @@ def parse_grids(path=GRIDS):
     finish_grid()
     for _n, w, _t, _p in grids:
         w.holdings.sort(key=lambda h: (h["artifact"], h["seq"]))
+        w.ruled.sort(key=lambda r: (r[1], r[4], r[0]))
     return grids
 
 
@@ -1565,6 +1734,7 @@ def grid_result_lines(name, w, t):
         out.append("%s rest %d %d" % (tag, fid, d.rest[fid]))
     for r in d.dungeons:
         out.append("%s dungeon %s" % (tag, " ".join(str(v) for v in r)))
+    out += ["%s %s" % (tag, ln) for ln in content_lines(w, d)]
     for r in d.links:
         out.append("%s link %d %d %d" % (tag, *r))
     for r in d.layout:
@@ -1574,6 +1744,28 @@ def grid_result_lines(name, w, t):
         raise SystemExit("grid %s: the reference's own rows fail its reader: %s" % (name, p))
     out += ["%s report %s" % (tag, ln) for ln in derived_lines(w, d, d.fallbacks)]
     return out, d
+
+
+def content_lines(w, d):
+    """(r3) the tombs and barrows with nothing inside (no dungeon row, L-S7), the burial ground of each later ruler's
+    tomb (6.5) and the rule of each restless dead (8.2a): `empty <site>`, `ground <site> <first tomb>`,
+    `restless <site> <rule> <figure>`."""
+    out = []
+    rows = {r[0]: r for r in d.dungeons}
+    sites = all_sites(w, d)
+    F = resting_in(d)
+    first = {}
+    for r in d.rows:
+        if r[1] == SITE_TOMB and w.figures[d.keys[r[0]][1]]["role"] == 1:
+            f0 = first.setdefault(r[5], r[0])
+            if f0 != r[0]:
+                out.append("ground %d %d" % (r[0], f0))
+        if r[1] in (SITE_TOMB, SITE_BARROW) and r[0] not in rows:
+            out.append("empty %d" % r[0])
+        if r[0] in rows and rows[r[0]][2] == 5:
+            rule, f = restless(w, d, sites, r[0], F)
+            out.append("restless %d %s %d" % (r[0], rule, f))
+    return out
 
 
 def corruptions(w, d):
@@ -1607,7 +1799,8 @@ def corruptions(w, d):
         s6["derived_site"] = s6["derived_site"][:-1]
         s6["site_layout"] = [x for x in s6["site_layout"] if x[0] != last]
         out.append(("S6-drop-last", s6))
-        edit("S7-swap", "derived_site", lambda r: [r[0][:1] + r[1][1:], r[1][:1] + r[0][1:]] + r[2:])
+        if ds[0][1:] != ds[1][1:]:   # (r3) two tombs of one death event on one burial ground are alike: no swap
+            edit("S7-swap", "derived_site", lambda r: [r[0][:1] + r[1][1:], r[1][:1] + r[0][1:]] + r[2:])
     if base["dungeon"]:
         edit("D1-gone", "dungeon", lambda r: r[1:])
         edit("D1-neither", "dungeon", lambda r: r + [(10 ** 6, 1, 0, 0, 0, 0, 1)])
@@ -1619,14 +1812,66 @@ def corruptions(w, d):
         edit("E1-gone", "event_site", lambda r: r[1:])
         edit("E1-link", "event_site", lambda r: [(r[0][0], r[0][1], r[0][2] % 3 + 1)] + r[1:])
         edit("E1-neither", "event_site", lambda r: r + [(r[-1][0], 10 ** 6, 1)])
+    out += r3_corruptions(w, d, base)
     return out
+
+
+def r3_corruptions(w, d, base):
+    """(r3) 14's S8, D1 (L-S7), D1a and D1b, each by one change where the grid has the row it needs."""
+    out = []
+
+    def edit(name, table, fn):
+        s = {k: list(v) for k, v in base.items()}
+        s[table] = fn(s[table])
+        out.append((name, s))
+    ds, dg = base["derived_site"], base["dungeon"]
+    kind_of = {sid: v["kind"] for sid, v in all_sites(w, d).items()}
+    # S8: a later tomb of a burial ground moved to another dry cell of its region, not taken by a site or settlement
+    firsts = {}
+    for k, r in enumerate(ds):
+        if r[1] == SITE_TOMB and w.figures[d.keys[r[0]][1]]["role"] == 1:
+            if r[5] in firsts:
+                busy = {(x[3], x[4]) for x in ds} | {(v["x"], v["y"]) for v in w.sites.values()} | \
+                       {(v["x"], v["y"]) for v in w.settlements.values()}
+                c = next(c for c in range(w.N * w.N) if w.region[c] == r[2] and w.water[c] == 0 and w.xy(c) not in busy)
+                x, y = w.xy(c)
+                edit("S8-off-ground", "derived_site", lambda rr, k=k, x=x, y=y: rr[:k] + [rr[k][:3] + (x, y) + rr[k][5:]] + rr[k + 1:])
+                break
+            firsts[r[5]] = r
+    # D1 (L-S7): a row added for a tomb or barrow with nothing inside
+    rows = {r[0] for r in dg}
+    for r in ds:
+        if r[1] in (SITE_TOMB, SITE_BARROW) and r[0] not in rows:
+            edit("D1-empty-tomb", "dungeon", lambda rr, sid=r[0]: sorted(rr + [(sid, ORIGIN_TOMB, 0, 0, 0, 0, 1)]))
+            break
+    # D1a: type 5 on a lair; inhabitant 0 on a tomb; an unknown figure
+    for k, r in enumerate(dg):
+        if kind_of[r[0]] == 1:
+            edit("D1a-lair", "dungeon", lambda rr, k=k: rr[:k] + [rr[k][:2] + (5, 0) + rr[k][4:]] + rr[k + 1:])
+            break
+    for k, r in enumerate(dg):
+        if kind_of[r[0]] == SITE_TOMB:
+            edit("D1a-tomb-zero", "dungeon", lambda rr, k=k: rr[:k] + [rr[k][:2] + (5, 0) + rr[k][4:]] + rr[k + 1:])
+            edit("D1a-unknown", "dungeon", lambda rr, k=k: rr[:k] + [rr[k][:2] + (5, 10 ** 6) + rr[k][4:]] + rr[k + 1:])
+            break
+    # D1b: the hoard of a lair's monster given to a mine row
+    hoard = next((r for r in dg if r[4] == 2), None)
+    if hoard is not None:
+        for k, r in enumerate(dg):
+            if r[1] == ORIGIN_MINE:
+                edit("D1b-mine", "dungeon", lambda rr, k=k, m=hoard[5]: rr[:k] + [rr[k][:4] + (2, m) + rr[k][6:]] + rr[k + 1:])
+                break
+    return out
+
+
+READER_GRIDS = ("rest", "dungeons", "burial", "restless", "hoard")   # r3: the last three
 
 
 def reader_lines(grids=None):
     grids = grids if grids is not None else parse_grids()
     out = []
     for name, w, t, _p in grids:
-        if name not in ("rest", "dungeons"):
+        if name not in READER_GRIDS:
             continue
         d = derive(w, t)
         for cname, s in corruptions(w, d):
@@ -1706,7 +1951,7 @@ def glyph_lines():
         for k, r in enumerate(rows):
             out.append("glyph %d %s row %d %s" % (gid, GLYPH_NAMES[gid], k, r))
         out.append("glyph %d counts %d %d %d" % (gid, *glyph_counts(gid)))
-    for year in (0, 100, 260, 1000):
+    for year in CANVAS_YEARS:
         out.append("canvas %d scale 1 %s" % (year, canvas_hash(year)))
     out.append("canvas 1000 scale 3 %s" % canvas_hash(1000, 3))
     out.append("canvas 1000 no-battlefields %s" % canvas_hash(1000, 1, False, True))
@@ -1734,7 +1979,7 @@ def world_lines(name, path, tname):
 
 
 def golden_text(inputs=INPUTS):
-    L = ["# P6-04 sites and dungeon records: golden vectors (docs/specs/p6-04-sites-dungeon-records.md r2, 24).",
+    L = ["# P6-04 sites and dungeon records: golden vectors (docs/specs/p6-04-sites-dungeon-records.md r3, 24).",
          "# Written by worldgen/tests/reference/p6_04_sites_reference.py golden from the spec alone; never from C++",
          "# output. World cases from 0.45.0 input worlds (the stage changes no history byte, so a 0.45.0 world is its",
          "# exact input), generated by `p6_04_sites_reference.py inputs`; tuning: the spec's shipped values of 10 and the",
@@ -1821,8 +2066,8 @@ def identity_text(inputs=INPUTS, cli=CLI_045):
 # Invariants of 20 on computed or stored rows
 # ---------------------------------------------------------------------------
 
-def invariants(w, t, d):
-    """20 items 1 to 7 on d (rows, levels where known). Returns (hard failures, notes)."""
+def invariants(w, t, d, bmd=None):
+    """20 items 1 to 7 and (r3) 10 to 13 on d (rows, levels where known). Returns (hard failures, notes)."""
     bad, notes = [], []
     N = w.N
     kinds = {}
@@ -1852,10 +2097,11 @@ def invariants(w, t, d):
         if r[8] not in w.events:
             bad.append("2: s%d origin e%d does not exist" % (r[0], r[8]))
         lv = d.level.get(r[0])
-        if r[1] != 15 and lv is not None and lv < 3:
+        later = r[1] == SITE_TOMB and d.anchor.get(r[0], ("",))[0] == "ground"
+        if r[1] != 15 and not later and lv is not None and lv < 3:
             if c in cells or c in site_cells:
                 bad.append("3: s%d shares cell %d,%d" % (r[0], r[3], r[4]))
-        if r[1] != 15:
+        if r[1] != 15 and not later:
             cells[c] = r[0]
     for sid, s in w.sites.items():
         if s["origin_event"] and s["origin_event"] not in w.events:
@@ -1884,6 +2130,58 @@ def invariants(w, t, d):
                 bad.append("4: s%d at D %d outside its ring %d..%d" % (r[0], D, lo, hi))
             if word.startswith("landing:") and not is_beach(w, w.cell(r[3], r[4])):
                 bad.append("4: landing s%d off the beach" % r[0])
+    # 3 and 5 (r3, 6.5): the ruler tombs of one settlement share their first tomb's cell
+    grounds = {}
+    for r in d.rows:
+        if r[1] == SITE_TOMB and w.figures[d.keys[r[0]][1]]["role"] == 1:
+            grounds.setdefault(r[5], []).append(r)
+    for sett, rs in grounds.items():
+        if any((x[2], x[3], x[4]) != (rs[0][2], rs[0][3], rs[0][4]) for x in rs):
+            bad.append("3/5: the ruler tombs of t%d are not on one cell" % sett)
+    # 10 to 13 (r3)
+    bmd = t["barrow_min_dead"] if bmd is None else bmd
+    sites = all_sites(w, d)
+    rows = {r[0]: r for r in d.dungeons}
+    for r in contents(w, d, bmd):
+        if sites[r[0]]["kind"] in (SITE_TOMB, SITE_BARROW):
+            has = r[2] != 0 or r[4] != 0
+            if has != (r[0] in rows):
+                bad.append("10: s%d (kind %d) content %d/%d and %s row" % (r[0], sites[r[0]]["kind"], r[2], r[4],
+                                                                             "a" if r[0] in rows else "no"))
+    hoards = {}
+    for r in d.dungeons:
+        if r[4] == 2:
+            hoards.setdefault(r[5], []).append(r[0])
+            if sites[r[0]]["kind"] != 1 or w.monsters[r[5]]["lair"] != r[0]:
+                bad.append("11: s%d holds the hoard of m%d away from its lair_site" % (r[0], r[5]))
+    for m, ss in hoards.items():
+        if len(ss) > 1:
+            bad.append("11: the hoard of m%d is the goal of %s" % (m, ss))
+    for r in d.dungeons:
+        if r[2] != 5:
+            continue
+        k = sites[r[0]]["kind"]
+        if k not in (SITE_TOMB, SITE_BARROW):
+            bad.append("12: restless dead on s%d of kind %d" % (r[0], k))
+            continue
+        f = r[3]
+        rests = f != 0 and d.rest.get(f, 0) == r[0]
+        fell = k == SITE_BARROW and butchers_battle(w, d.keys[r[0]][1]) and \
+            (f in fallen_in(w, d.keys[r[0]][1]) if f else not fallen_in(w, d.keys[r[0]][1]))
+        if not (rests or fell):
+            bad.append("12: the restless dead f%d of s%d neither rests there nor fell in its battle" % (f, r[0]))
+        if f == 0 and k != SITE_BARROW:
+            bad.append("12: inhabitant 0 on s%d" % r[0])
+    tomb_rows = [(r[0], r[1], r[3], r[4], r[7]) for r in d.rows if r[1] == SITE_TOMB]
+    for sett, rs in grounds.items():   # 13: one tomb glyph for a settlement's rulers (the drawing's skip rule)
+        if len({(x[3], x[4]) for x in rs}) != 1:
+            bad.append("13: the ruler tombs of t%d lie on %d cells" % (sett, len({(x[3], x[4]) for x in rs})))
+    drawn = {}
+    for sid, _k, x, y, _oy in sorted(tomb_rows):
+        drawn.setdefault((x, y), sid)
+    for sett, rs in grounds.items():
+        if sum(1 for x in rs if drawn.get((x[3], x[4])) == x[0]) > 1:
+            bad.append("13: more than one tomb glyph for t%d" % sett)
     # 7
     H = max(w.sites) if w.sites else 0
     if [r[0] for r in d.rows] != list(range(H + 1, H + 1 + len(d.rows))):
@@ -1969,11 +2267,36 @@ def dump(path, tname):
     for r in d.dungeons:
         print("dungeon %s %s %s %s %s" % (" ".join(str(v) for v in r), ORIGIN_WORDS[r[1]],
                                           INHABITANT_WORDS[r[2]] or "-", GOAL_WORDS[r[4]] or "-", r[6]))
+    for ln in content_lines(w, d):   # r3, 23.3: the burial ground of each later ruler's tomb, the rule of each restless dead
+        print(ln)
     for r in d.links:
         print("link %d %d %d" % r)
     for ln in derived_lines(w, d, d.fallbacks):
         print(ln)
     return 0
+
+
+def r3_stats(w, d):
+    """(r3) per world: dungeon rows, rows with content, tomb-origin rows, restless dead by rule, burial grounds and
+    the largest, hoard goals, tombs and barrows without a row."""
+    rules = {"a": 0, "b": 0, "c": 0}
+    for ln in content_lines(w, d):
+        if ln.startswith("restless "):
+            rules[ln.split()[2]] += 1
+    g = {}
+    for r in d.rows:
+        if r[1] == SITE_TOMB and w.figures[d.keys[r[0]][1]]["role"] == 1:
+            g[r[5]] = g.get(r[5], 0) + 1
+    return dict(dungeons=len(d.dungeons), content=sum(1 for r in d.dungeons if r[2] or r[4]),
+                tomb=sum(1 for r in d.dungeons if r[1] == ORIGIN_TOMB), a=rules["a"], b=rules["b"], c=rules["c"],
+                grounds=len(g), largest=max(g.values()) if g else 0, hoards=sum(1 for r in d.dungeons if r[4] == 2),
+                empty=sum(1 for r in d.rows if r[1] in (12, 13)) - sum(1 for r in d.dungeons if r[1] == ORIGIN_TOMB))
+
+
+def median(xs):
+    xs = sorted(xs)
+    n = len(xs)
+    return 0 if n == 0 else xs[n // 2] if n % 2 else (xs[n // 2 - 1] + xs[n // 2]) / 2
 
 
 # ---------------------------------------------------------------------------
@@ -2038,6 +2361,8 @@ def selfcheck(inputs=INPUTS):
         hb, notes = invariants(w, tt, d)
         ok(not hb, "%s invariants: %s" % (name, hb[:3]))
         stats.append((name, w, d, notes))
+        for cname, s in r3_corruptions(w, d, stored_of(d)):   # (r3) the new checks refuse their corrupt copies
+            ok(site_tables_problem(w, s, tt) is not None, "%s corruption %s refused" % (name, cname))
     for name, w, d, notes in stats:
         lv = [d.level[r[0]] for r in d.rows if d.level[r[0]] is not None]
         kinds = [r[1] for r in d.rows]
@@ -2050,6 +2375,21 @@ def selfcheck(inputs=INPUTS):
                   "/".join(str(sum(1 for r in d.dungeons if r[4] == k)) for k in range(5)), len(d.links), len(notes)))
         for n in notes[:3]:
             print("   note " + n)
+    for size in ("1024", "512"):
+        st = [r3_stats(w, d) for name, w, d, _n in stats if name.startswith("shipped-") and name.endswith("-%s.db" % size)]
+        if not st:
+            continue
+        print("r3 shipped at %s, %d worlds (median, max): dungeons %s %d | with content %s%% | tomb-origin %s%% | "
+              "restless a/b/c %s/%s/%s (worlds with any %d) | burial grounds %s, largest %s (max %d) | hoards %s | "
+              "tombs and barrows without a row %s" % (
+                  size, len(st), median([x["dungeons"] for x in st]), max(x["dungeons"] for x in st),
+                  median([100 * x["content"] // max(1, x["dungeons"]) for x in st]),
+                  median([100 * x["tomb"] // max(1, x["dungeons"]) for x in st]),
+                  median([x["a"] for x in st]), median([x["b"] for x in st]), median([x["c"] for x in st]),
+                  sum(1 for x in st if x["a"] + x["b"] + x["c"]), median([x["grounds"] for x in st]),
+                  median([x["largest"] for x in st]), max(x["largest"] for x in st), median([x["hoards"] for x in st]),
+                  median([x["empty"] for x in st])))
+        print("   per world restless a/b/c: %s" % " ".join("%d/%d/%d" % (x["a"], x["b"], x["c"]) for x in st))
     for f in fails:
         print("FAIL " + f)
     print("selfcheck: %d failures" % len(fails))
