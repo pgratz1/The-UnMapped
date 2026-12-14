@@ -727,6 +727,16 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_routes_p603_golden_test.cpp
     derive/derive_routes_p603_property_a_test.cpp
     derive/derive_routes_p603_property_b_test.cpp
+    # P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2): the test writer's files. Names
+    # and the switch are in derive/p6_04_api.hpp (UNMAPPED_P604_API and generator 0.46.0); before integration the
+    # golden, unit and property cases run the port on this engine's worlds, the rest return with a MESSAGE.
+    derive/derive_sites_p604_test.cpp
+    derive/derive_sites_p604_unit_test.cpp
+    derive/derive_sites_p604_golden_test.cpp
+    derive/derive_sites_p604_property_a_test.cpp
+    derive/derive_sites_p604_property_b_test.cpp
+    derive/derive_sites_p604_property_c_test.cpp
+    derive/derive_sites_p604_property_d_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -978,6 +988,13 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD routes-golden 40 "*derive_routes_p603_golden_test.cpp"
     SHARD routes-property-a 80 "*derive_routes_p603_property_a_test.cpp"
     SHARD routes-property-b 80 "*derive_routes_p603_property_b_test.cpp"
+    SHARD sites 60 "*derive_sites_p604_test.cpp"
+    SHARD sites-unit 20 "*derive_sites_p604_unit_test.cpp"
+    SHARD sites-golden 40 "*derive_sites_p604_golden_test.cpp"
+    SHARD sites-property-a 80 "*derive_sites_p604_property_a_test.cpp"
+    SHARD sites-property-b 80 "*derive_sites_p604_property_b_test.cpp"
+    SHARD sites-property-c 80 "*derive_sites_p604_property_c_test.cpp"
+    SHARD sites-property-d 80 "*derive_sites_p604_property_d_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1019,5 +1036,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-roads 600 "roads-slow" "*history_roads_p602_property_c_test.cpp"
     SLOW slow-roads-b 600 "roads-b-slow" "*history_roads_p602_property_d_test.cpp"
     SLOW slow-routes 1800 "routes-slow" "*derive_routes_p603_property_b_test.cpp,*derive_routes_p603_golden_test.cpp"
+    SLOW slow-sites 1800 "sites-slow" "*derive_sites_p604_property_b_test.cpp,*derive_sites_p604_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

@@ -1,0 +1,15 @@
+# P6-04 23.4: the sites-small values of derive.sites (barrow_min_dead 50, field_max_cells 8, fallback_factor 1, others shipped).
+# Written by worldgen/tests/reference/p6_04_sites_reference.py (never from C++ output).
+[derive.sites]
+field_min_cells = 3
+field_max_cells = 8
+pass_field_cells = 6
+road_permille = 3000
+barrow_min_dead = 50
+barrow_max_cells = 4
+tomb_min_cells = 4
+tomb_max_cells = 16
+caster_tomb_max_cells = 6
+grave_max_cells = 8
+settlement_gap_cells = 2
+fallback_factor = 1
