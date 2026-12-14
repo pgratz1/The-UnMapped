@@ -2049,7 +2049,7 @@ Paul accepted every recommendation of the FA-03 guilds spec (`docs/specs/fa-03-g
 - Q-FA-03-5: a realm may rarely drive a guild out, with a bar of 300 years ("I like it as a quest hook"). Proposal: P6's quest hooks read a realm's barred guilds (a guild driven out and wanting back in, or working there in secret).
 - Q-FA-03-6: guild names are built from emblem lists ("Good").
 - Q-FA-03-7: founding windows from 20% to 35% up to 65% to 80% of history ("OK").
-PLACEHOLDER- Proposal for the design doc (sections 5 and 9): the six guilds are the company of arms and the college of mages (good and neutral races), the war band and the coven (evil races), and the thieves and the assassins (both sides); a capital has its side's two and the last two.
+- Proposal for the design doc (sections 5 and 9): the six guilds are the company of arms and the college of mages (good and neutral races), the war band and the coven (evil races), and the thieves and the assassins (both sides); a capital has its side's two and the last two.
 
 ### Factions: FA-03 the six guilds as built (generator 0.37.0, schema 18)
 
@@ -2459,3 +2459,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - **Paul, 2026-12-13, on L-N9 and the critic's remaining flaws:** "I'm fine with these as they are. The problems flagged seem minor. In fact I think it's expected that roads and trails in rough areas would jog around and try to find the path of least resistance. This should particularly be true for roads going up to the dwarven kingdoms, maybe even switchbacks could be necessary". So jogs and switchbacks in rough and mountain ground are wanted character, not a flaw to smooth away.
 - **After validation (2026-12-13).** Target RN5 (road cells on shared ground) is restated from 50 to 400 per mille to 50 to 500: joining side-by-side roads raised the median from 327 to 406, 427 and 449 (seeds 0 to 99, 100 to 199, 2048), which is the effect Paul asked for. A twenty-first cross-compiler hash case, `p6-bridge-1024` (seed 57), holds lake bridges, which the sea case (seed 63) lacks; no seed of 0 to 199 has both a lake bridge and a sea route. No bridge over the sea occurs in 205 worlds, so the sea half of L-N8 is covered by fixtures only.
 - **Known flaws carried** (spec section 32): straight coast legs where the grade limit and the cost cap forbid a bend; switchback stair steps and square jogs in mountain ground; short braids of old roads near junctions; roads hugging a region border; roads faint on warm-coloured realms.
+
+### Merge gate in two levels (2026-12-13)
+
+- Date: 2026-12-13
+- Problem: a stage's tests took about six and a half hours locally on the five Linux presets and three to four hours of CI. Across about 40 merged stages the debug presets found one generator defect (FA-04's `by_charge` index), the sanitizer none, and Windows debug one compile failure (`/bigobj`, P6-02) and several timeouts.
+- Proposal for the design doc (section 13, "Merge gate" and the validation specialist's step): two levels, as written in `CLAUDE.md`, "Merge gate". Every stage: the full suite on one release preset and the sanitizer preset, the stage's own entries and the golden entries on the other Linux presets, the world hashes across the Linux presets, the CI scope `stage`, the determinism audit, and images or a report. End of each phase: every preset in full, the slow suites, the viewer checks and the CI scope `full`.
+- Status: decided by Paul, 2026-12-13 ("Yes, go ahead starting with P6-04"). The two Linux debug presets build at `-O1 -g` with assertions on; no world byte moves. The lead's choices within it: the slow suites, the Windows viewer job and the sanitizer job are not in the CI scope `stage`.
