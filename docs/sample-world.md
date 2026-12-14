@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.45.0 (schema 22, world report format v4, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.46.0 (schema 23, world report format v5, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v4
+# worldgen report v5
 [meta]
-content_hash = 6d23695cfdbc141723b747f60bd978a72c59de74e573aa7125324ff33c30cb8a
+content_hash = b136401f66a061e4ec3af8c41102341e61c662172ef5989905068fc2d93713c6
 format = the-unmapped-world
-generator_version = 0.45.0
+generator_version = 0.46.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -27,10 +27,12 @@ param.races = elf,goblin,dwarf,faerie,human,orc
 routes.bridge_cells = 156
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 22
+schema_version = 23
 seed = 15629206466951235176
 seed_phrase = the unmapped
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes
+sites.barrow_min_dead = 400
+sites.fallbacks = 2
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites
 [tables]
 age = 6
 artifact = 7
@@ -43,19 +45,22 @@ book = 6
 civilization = 11
 climate = 1
 culture = 6
+derived_site = 135
+dungeon = 21
 event = 1110
 event_cause = 972
 event_kind = 148
 event_kind_role = 422
 event_kind_value = 237
 event_participant = 2725
+event_site = 137
 event_value = 2097
 faction = 13
 figure = 91
 god = 15
 guild_kind = 6
 layer = 19
-meta = 20
+meta = 22
 monster = 13
 monster_kind = 9
 pass = 3
@@ -74,6 +79,7 @@ settlement = 95
 settlement_census = 1268
 settlement_race = 103
 site = 47
+site_layout = 182
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
 water u8 1024x1024 codec=1 bytes=34948 min=0 max=3
@@ -371,9 +377,28 @@ settlements_unjoined = 1
 trails_per_settlement_p50 = 3
 open_at_end = 3/115/0
 points_bytes = 6005
+[derived_sites]
+battles = 49
+battlefields = 49
+battlefields_at_pass = 0
+battlefields_beside_road_permille = 20
+barrows = 29
+tombs = 48/42/6
+burial_grounds = 11/12
+graves = 0
+ruins = 9
+placement_fallbacks = 2
+resting_artifacts = 0/0
+dungeons = 21
+dungeons_with_content = 7
+dungeons_by_origin = 3/2/4/0/12
+dungeon_inhabitants = 17/3/1/0/0/0
+dungeon_goals = 15/1/2/3/0
+dungeon_levels_p50 = 1
+event_site_rows = 137
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-1f2f77afb175c5eee02f4c9c61bb0fdc89542aabb8b31896b07b488ee5b7db79
+27cb4715a5b7fbb326fcb00e3c2630bd9b40df075ecaa607c4ac7023fdfef5d5
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

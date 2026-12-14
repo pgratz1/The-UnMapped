@@ -50,7 +50,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.45.0, schema 22, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.46.0, schema 23, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -77,7 +77,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-13 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07; mountains on 2026-12-12). Next: V3D-14 atmosphere (sky, day and night, wind, weather). Open: frame time near the budget on a 2048 map; one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records merged 2026-12-14 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -90,11 +90,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v4
+# worldgen report v5
 [meta]
-content_hash = 6d23695cfdbc141723b747f60bd978a72c59de74e573aa7125324ff33c30cb8a
+content_hash = b136401f66a061e4ec3af8c41102341e61c662172ef5989905068fc2d93713c6
 format = the-unmapped-world
-generator_version = 0.45.0
+generator_version = 0.46.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -105,11 +105,11 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-1f2f77afb175c5eee02f4c9c61bb0fdc89542aabb8b31896b07b488ee5b7db79
+27cb4715a5b7fbb326fcb00e3c2630bd9b40df075ecaa607c4ac7023fdfef5d5
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
