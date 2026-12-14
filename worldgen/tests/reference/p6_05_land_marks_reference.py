@@ -712,8 +712,8 @@ def land_mark_lines(w, rows, t):
     r_marked += sum(1 for s in sanctums if any((w.sites[s]["origin_event"], w.sites[s]["x"], w.sites[s]["y"], k) in site_rows for k in (7, 8)))
     cov = coverage(w, rows)
     land = covered = 0
-    for c, wv in enumerate(w.water):
-        if wv == 0:   # R-6: land = water layer 0
+    for c, rv in enumerate(w.region):
+        if rv > 0:   # L-K2 (integration, replaces R-6): land = region layer > 0, lakes inside a region included
             land += 1
             covered += cov[c]
     return ["[land_marks]",

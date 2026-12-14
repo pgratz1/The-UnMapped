@@ -736,7 +736,7 @@ inline std::vector<std::string> land_mark_lines(const World& w, const std::vecto
     const std::vector<U8> cov = coverage(w, rows);
     I64 land = 0, covered = 0;
     for (std::size_t c = 0; c < cov.size(); ++c) {
-        if (w.water[c] == 0) {   // R-6
+        if (w.region[c] > 0) {   // L-K2 (integration, replaces R-6): region layer > 0, lakes included
             ++land;
             covered += cov[c];
         }

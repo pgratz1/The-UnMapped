@@ -17,7 +17,7 @@
 #include "worldgen/derive/marks.hpp"               // MarksTuning, mark_radius, isqrt_u64, marks_tuning_from(_meta) (9.4)
 #include "worldgen/history/timeline.hpp"           // load_history
 #include "worldgen/inspect/land_mark_index.hpp"    // LandMarkIndex, LandMarkRow, mark_covers, land_mark_word (10)
-#include "worldgen/inspect/markers.hpp"            // MarkerOptions, draw_site_markers, draw_land_marks (GUESS: header), site_groups
+#include "worldgen/inspect/markers.hpp"            // MarkerOptions, draw_site_markers, draw_land_marks, site_groups
 #include "worldgen/inspect/site_index.hpp"
 
 namespace p605api {
@@ -25,7 +25,7 @@ namespace p605api {
 namespace wm = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-inline p605_f::Tuning from_tuning(const wm::MarksTuning& r) {   // GUESS: one member per field of 8, named as the field
+inline p605_f::Tuning from_tuning(const wm::MarksTuning& r) {   
     return {{"battle_base", r.battle_base},       {"battle_unit", r.battle_unit},       {"battle_max", r.battle_max},
             {"plague_base", r.plague_base},       {"plague_unit", r.plague_unit},       {"plague_max", r.plague_max},
             {"famine_base", r.famine_base},       {"famine_unit", r.famine_unit},       {"famine_max", r.famine_max},
@@ -39,7 +39,7 @@ inline p605_f::Tuning from_tuning(const wm::MarksTuning& r) {   // GUESS: one me
             {"horror_max", r.horror_max},         {"relic_radius", r.relic_radius}};
 }
 inline p605_f::Tuning engine_default_tuning() { return from_tuning(wm::MarksTuning{}); }
-inline p605_f::Tuning marks_tuning(const wd::ContentSet& content) { return from_tuning(wm::marks_tuning_from(content)); }   // GUESS
+inline p605_f::Tuning marks_tuning(const wd::ContentSet& content) { return from_tuning(wm::marks_tuning_from(content)); }
 inline std::vector<std::string> data_messages(const std::string& root) {
     const history_test::Load l = history_test::load_disk(std::filesystem::path(root));
     std::vector<std::string> out;
@@ -48,20 +48,21 @@ inline std::vector<std::string> data_messages(const std::string& root) {
     }
     return out;
 }
-inline I64 engine_isqrt(I64 n) { return static_cast<I64>(wm::isqrt_u64(static_cast<std::uint64_t>(n))); }   // GUESS
+inline I64 engine_isqrt(I64 n) { return static_cast<I64>(wm::isqrt_i64(n)); }
 inline I64 engine_mark_radius(I64 base, I64 unit, I64 mx, I64 s) { return static_cast<I64>(wm::mark_radius(base, unit, mx, s)); }
 inline std::optional<p605_f::Tuning> engine_meta_tuning(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
-    auto t = wm::marks_tuning_from_meta(opened.value());   // GUESS: db::Result<MarksTuning>
-    if (!t.ok()) return std::nullopt;
-    return from_tuning(t.value());
+    const worldgen::db::WorldReader& w = opened.value();
+    const auto t = wm::marks_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });
+    if (t.bad_key) return std::nullopt;
+    return from_tuning(t.tuning);
 }
 inline I64 engine_constant(const std::string& name) {
     if (name == "MARK_RADIUS_MAX") return wm::MARK_RADIUS_MAX;
-    if (name == "SITE_GROUP_RADIUS") return wi::SITE_GROUP_RADIUS;   // GUESS: namespace
+    if (name == "SITE_GROUP_RADIUS") return wi::SITE_GROUP_RADIUS;
     if (name == "SITE_GROUP_MIN") return wi::SITE_GROUP_MIN;
-    if (name == "BURIAL_CLEAR") return wi::BURIAL_CLEAR;
+    if (name == "BURIAL_CLEAR") return wi::burial_clear();
     if (name == "OLD_RUIN_YEARS") return wi::OLD_RUIN_YEARS;
     return -1;
 }
@@ -199,7 +200,7 @@ inline std::vector<p605_f::Group> engine_site_groups(const std::vector<p605_f::G
     o.battlefields = battlefields;
     o.tombs = tombs;
     std::vector<p605_f::Group> out;
-    for (const auto& g : wi::site_groups(site_index(rows, n), year, o)) {   // GUESS: SiteGroup{seed, x, y, members}
+    for (const auto& g : wi::site_groups(site_index(rows, n), year, o)) {   
         out.push_back(p605_f::Group{g.seed, g.x, g.y, std::vector<I64>(g.members.begin(), g.members.end())});
     }
     return out;
@@ -219,8 +220,8 @@ inline bool engine_draw_sites(std::vector<std::uint8_t>& rgb, I64 width, I64 hei
     return true;
 }
 inline std::pair<I64, I64> engine_burial_offset(std::pair<I64, I64> tomb, std::pair<I64, I64> settlement) {
-    const auto r = wi::burial_glyph_offset(tomb, settlement);   // GUESS: (x, y) pairs in and out
-    return {r.first, r.second};
+    const auto r = wi::burial_glyph_offset({tomb.first, tomb.second}, {settlement.first, settlement.second});
+    return {r[0], r[1]};
 }
 inline std::string word_kind(int kind) { return std::string(wi::land_mark_word(kind)); }
 inline std::string word_source(int source) { return std::string(wi::land_mark_source_word(source)); }

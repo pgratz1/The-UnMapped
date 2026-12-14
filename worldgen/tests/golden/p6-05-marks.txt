@@ -601,7 +601,7 @@ case marks-small-2-512 battles_marked = 5/5
 case marks-small-2-512 plague_villages_marked = 20/20
 case marks-small-2-512 blights_marked = 0/0
 case marks-small-2-512 refuges_marked = 1/1
-case marks-small-2-512 covered_land_permille = 103
+case marks-small-2-512 covered_land_permille = 102
 case marks-small-3-512 rows 223
 case marks-small-3-512 table land_mark 6b0dc2f6a2a8979150df0aaae02c54186fd3b257ee33525f861a0ad8130eb496
 case marks-small-3-512 marks = 223
@@ -629,7 +629,7 @@ case marks-small-4-512 battles_marked = 77/77
 case marks-small-4-512 plague_villages_marked = 41/41
 case marks-small-4-512 blights_marked = 0/0
 case marks-small-4-512 refuges_marked = 0/0
-case marks-small-4-512 covered_land_permille = 24
+case marks-small-4-512 covered_land_permille = 25
 case shipped-0-1024 rows 248
 case shipped-0-1024 table land_mark b73d7ed35870ebf8489cde07e50d387c07f6692b3b889cc8b83875e50be7e74e
 case shipped-0-1024 marks = 248
@@ -643,7 +643,7 @@ case shipped-0-1024 battles_marked = 35/35
 case shipped-0-1024 plague_villages_marked = 50/50
 case shipped-0-1024 blights_marked = 0/0
 case shipped-0-1024 refuges_marked = 0/0
-case shipped-0-1024 covered_land_permille = 51
+case shipped-0-1024 covered_land_permille = 50
 case shipped-1-1024 rows 613
 case shipped-1-1024 table land_mark 73f4f40cb20c2fd4bba95aab9e5f1c5ceb42521904f4dcd2bff56af36cf14e94
 case shipped-1-1024 marks = 613
@@ -657,4 +657,4 @@ case shipped-1-1024 battles_marked = 190/190
 case shipped-1-1024 plague_villages_marked = 88/88
 case shipped-1-1024 blights_marked = 2/2
 case shipped-1-1024 refuges_marked = 0/0
-case shipped-1-1024 covered_land_permille = 147
+case shipped-1-1024 covered_land_permille = 151

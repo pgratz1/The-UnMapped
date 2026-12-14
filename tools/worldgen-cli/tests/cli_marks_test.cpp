@@ -22,7 +22,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P605_API 1   // (the same switch as worldgen/tests/derive/p6_05_api.hpp)
+#define UNMAPPED_P605_API 1   // (the same switch as worldgen/tests/derive/p6_05_api.hpp)
 
 namespace {
 
@@ -153,7 +153,7 @@ TEST_CASE("cli P6-05 14.2, 20.2 item 7: render --markers tints land marks first,
     for (const p605_f::I64 year : {w.E / 2, w.E}) {
         CAPTURE(year);
         const std::string y = std::to_string(year);
-        const std::vector<std::uint8_t> plain = png({"--year", y}, "plain.png");
+        const std::vector<std::uint8_t> plain = png({}, "plain.png")  /* integration: render refuses --year on map without --markers (P4-04) */;
         const std::vector<std::uint8_t> off = png({"--year", y, "--markers", "--no-land-marks"}, "off.png");
         const std::vector<std::uint8_t> on = png({"--year", y, "--markers"}, "on.png");
         REQUIRE(plain.size() == on.size());
