@@ -549,7 +549,7 @@ holding artifact=2 seq=1 state=5 type=6 holder=2 region=1 x=2 y=2 event=21
 holding artifact=3 seq=1 to=400 state=5 type=6 holder=3 region=1 x=7 y=2 event=30
 holding artifact=3 seq=2 state=1 type=3 holder=1 region=1 event=31
 
-# --- integration L-S4 and L-S5: two rulers dying in one event (a tomb each, rest(f) its own); a 116 with no
+# --- integration L-S5 and L-S6: two rulers dying in one event (a tomb each, rest(f) its own); a 116 with no
 # burial holding (the grave at the death region's seed cell) ----
 grid rest-shared
 size 10

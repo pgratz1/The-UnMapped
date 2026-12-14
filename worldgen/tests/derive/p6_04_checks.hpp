@@ -723,7 +723,7 @@ inline std::tuple<I64, I64, std::string> grave_spec(const World& w, I64 fid, I64
         if (x.event == e116 && x.state == 5 && (h == nullptr || x.artifact < h->artifact)) h = &x;
     }
     if (h == nullptr) {
-        // L-S4 (integration, 6.3; I-2 over R-7): no burial holding: the death region's seed cell (else the 116's region)
+        // L-S5 (integration, 6.3; I-2 over R-7): no burial holding: the death region's seed cell (else the 116's region)
         const auto ei = w.events.find(e116);
         const I64 R = f.death_region != 0 ? f.death_region : (ei != w.events.end() ? ei->second.region : 0);
         const auto rs = w.rseed.find(R);
@@ -828,7 +828,7 @@ inline Derived derive(const World& w, const Tuning& t) {
 
 // --- 7: resting places and links ------------------------------------------------------------------------------------
 inline std::map<I64, I64> resting(const World& w, const Derived& dd) {
-    // L-S5 (integration, 7.1): the tomb keyed on f first, then the first tomb of f's death event (I-4 over R-4)
+    // L-S6 (integration, 7.1): the tomb keyed on f first, then the first tomb of f's death event (I-4 over R-4)
     std::map<I64, I64> tomb_by_event, tomb_by_fig, barrow_by_battle, grave_by_fig, out;
     for (const DRow& r : dd.rows) {
         const auto& [kind, subj] = dd.keys.at(r[0]);
@@ -1054,7 +1054,7 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
             fit = e != nullptr && is_battle(e->kind) && oy == e->year && sett == 0 && civ == e->role("winner");
             keys[sid] = {oe, kind, 0, oe};
         } else if (kind == SITE_TOMB) {
-            // L-S5 (I-3): the tombs of one death event pair with its figures by ascending id
+            // L-S6 (I-3): the tombs of one death event pair with its figures by ascending id
             std::set<I64> used;
             for (const auto& [k2, v2] : keys) {
                 if (v2[0] == oe && v2[1] == SITE_TOMB) used.insert(v2[2]);
