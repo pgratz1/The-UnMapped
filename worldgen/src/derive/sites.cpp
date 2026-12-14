@@ -55,7 +55,7 @@ constexpr const char* KINDS[] = {
     "battle",          "battle_at_pass", "allied_battle", "battle_led",   "fell_in_battle", "hero_slain",
     "tower_founded",   "tower_taken_up", "delving_deepened", "deep_woken", "deep_sealed",   "hold_lost",
     "ally_aided_hold", "warren_delved",  "warren_sealed", "artifact_buried", "road_built",  "cult_suppressed",
-    "cult_uncovered",
+    "cult_uncovered",  "artifact_corrupted", "bearer_corrupted", "artifact_cast_out",
 };
 
 }  // namespace
@@ -76,6 +76,8 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
     const std::int64_t k_buried = kind_id("artifact_buried");
     const std::int64_t k_delve = kind_id("delving_deepened");
     const std::int64_t k_woken = kind_id("deep_woken"), k_sealed = kind_id("deep_sealed");
+    const std::int64_t k_corrupt = kind_id("artifact_corrupted"), k_bearer = kind_id("bearer_corrupted");
+    const std::int64_t k_cast = kind_id("artifact_cast_out");
     const std::int64_t deep[6] = {kind_id("deep_woken"),      kind_id("deep_sealed"),   kind_id("hold_lost"),
                                   kind_id("ally_aided_hold"), kind_id("warren_delved"), kind_id("warren_sealed")};
     for (const db::EventRow& e : in.events) {
@@ -92,6 +94,13 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
             b.winner = role_first(e, "winner");
             b.loser = role_first(e, "loser");
             battles_.push_back(b);
+            for (const std::int64_t c : causes(e.id)) {  // 8.2a rule c: a cause of kind 118
+                const db::EventRow* ce = event(c);
+                if (ce != nullptr && ce->kind == k_bearer) {
+                    butcher_battles_.push_back(e.id);
+                    break;
+                }
+            }
         } else if (e.kind == k_fell) {
             std::int64_t b = 0;
             for (const std::int64_t c : causes(e.id)) {
@@ -126,6 +135,17 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
                 }
             }
         }
+        if (e.kind == k_corrupt || e.kind == k_bearer) {  // 2: corruptions (events ascend)
+            const std::int64_t f = e.kind == k_bearer ? role_first(e, "figure") : ruler_of_corruption(e);
+            if (f != 0) {
+                last_corruption_[f] = e.id;
+            }
+        } else if (e.kind == k_cast) {
+            const std::int64_t f = role_first(e, "figure");
+            if (f != 0) {
+                last_cast_out_[f] = e.id;
+            }
+        }
         if (std::find(std::begin(deep), std::end(deep), e.kind) != std::end(deep)) {
             const std::int64_t m = role_first(e, "monster");
             if (m != 0) {
@@ -150,6 +170,21 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
         }
     }
     std::stable_sort(home_deaths_.begin(), home_deaths_.end());
+    for (const db::FigureRow& f : in.figures) {  // ascending id: the first is the smallest
+        if (f.status == 4) {
+            const std::int64_t b = battle_of_fell(f.death_event);
+            if (b != 0) {
+                first_fallen_.emplace(b, f.id);
+            }
+        }
+    }
+    for (const db::ArtifactRow& a : in.artifacts) {
+        const db::GodRow* g = a.god != 0 ? by_id(in.gods, a.god) : nullptr;
+        if (g != nullptr && g->camp == 2) {
+            evil_artifacts_.push_back(a.id);
+        }
+    }
+    std::stable_sort(evil_artifacts_.begin(), evil_artifacts_.end());
     for (const db::MonsterRow& m : in.monsters) {  // ascending id: the first is the smallest
         if (m.lair_site != 0 && alive_at_end(m)) {
             lair_dweller_.emplace(m.lair_site, m.id);
@@ -170,6 +205,13 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
             holding_grave_.emplace(h->holder, h->event);
         }
     }
+    for (const db::ArtifactHoldingRow* h : open_holdings_) {
+        if (h->state == 5 && h->holder != 0 && evil(h->artifact)) {
+            evil_buried_.push_back(h->holder);
+        }
+    }
+    std::stable_sort(evil_buried_.begin(), evil_buried_.end());
+    evil_buried_.erase(std::unique(evil_buried_.begin(), evil_buried_.end()), evil_buried_.end());
     for (const auto& [f, e] : holding_grave_) {
         holding_graves_.emplace_back(e, f);
     }
@@ -392,6 +434,46 @@ bool Facts::lair_on(std::int64_t settlement) const {
     return std::binary_search(lair_settlements_.begin(), lair_settlements_.end(), settlement);
 }
 
+bool Facts::evil(std::int64_t artifact) const {
+    return std::binary_search(evil_artifacts_.begin(), evil_artifacts_.end(), artifact);
+}
+
+bool Facts::walks(std::int64_t figure) const {
+    const auto c = last_corruption_.find(figure);
+    if (c == last_corruption_.end()) {
+        return false;
+    }
+    const auto x = last_cast_out_.find(figure);
+    return x == last_cast_out_.end() || x->second < c->second;
+}
+
+bool Facts::buried_with_evil(std::int64_t figure) const {
+    return std::binary_search(evil_buried_.begin(), evil_buried_.end(), figure);
+}
+
+std::int64_t Facts::ruler_of_corruption(const db::EventRow& e) const {
+    constexpr auto fig_type = static_cast<std::int64_t>(history::EntityType::figure);
+    constexpr auto civ_type = static_cast<std::int64_t>(history::EntityType::civilization);
+    const std::int64_t c = role_first(e, "civilization");
+    std::int64_t best = 0;
+    for (const db::RelationRow& r : in.relations) {
+        if (r.kind == "ruled" && r.a_type == fig_type && r.b_type == civ_type && r.b_id == c &&
+            r.since_event <= e.id && (!r.until || r.until_event > e.id) && (best == 0 || r.a_id < best)) {
+            best = r.a_id;
+        }
+    }
+    return best;
+}
+
+bool Facts::butcher_battle(std::int64_t battle) const {
+    return std::binary_search(butcher_battles_.begin(), butcher_battles_.end(), battle);
+}
+
+std::int64_t Facts::first_fallen(std::int64_t battle) const {
+    const auto it = first_fallen_.find(battle);
+    return it == first_fallen_.end() ? 0 : it->second;
+}
+
 }  // namespace sites_detail
 
 using sites_detail::Battle;
@@ -556,6 +638,9 @@ SitesInput sites_input_of(const history::LoadedHistory& history, const SitesHist
     in.artifact_holdings = history.tables.artifact_holdings;
     in.books = history.tables.books;
     in.factions = history.tables.factions;
+    in.artifacts = history.tables.artifacts;
+    in.gods = history.tables.gods;
+    in.relations = history.tables.relations;
     return in;
 }
 
@@ -613,6 +698,9 @@ void run_sites(StageContext& context) {
     in.artifact_holdings = context.artifact_holdings();
     in.books = context.books();
     in.factions = context.factions();
+    in.artifacts = context.artifacts();
+    in.gods = context.gods();
+    in.relations = context.relations();
     const derive::SitesResult r = derive::derive_sites(in, t);
     for (const db::DerivedSiteRow& row : r.derived) {
         context.write_derived_site(row);

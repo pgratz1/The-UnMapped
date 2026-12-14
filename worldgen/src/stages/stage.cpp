@@ -340,6 +340,11 @@ void StageContext::write_artifact_kind(const db::ArtifactKindRow& row) {
 
 void StageContext::write_artifact(const db::ArtifactRow& row) {
     state_->stage.write_artifact(row);
+    state_->written_rows.artifacts.push_back(row);
+}
+
+std::span<const db::ArtifactRow> StageContext::artifacts() const noexcept {
+    return state_->pipeline.rows().artifacts;
 }
 
 void StageContext::write_artifact_holding(const db::ArtifactHoldingRow& row) {
@@ -449,6 +454,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(books, more.books);
     move_all(factions, more.factions);
     move_all(roads, more.roads);
+    move_all(artifacts, more.artifacts);
 }
 
 }  // namespace detail

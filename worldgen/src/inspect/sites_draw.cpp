@@ -3,8 +3,10 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <set>
 #include <span>
 #include <string>
+#include <utility>
 
 #include "worldgen/core/error.hpp"
 #include "worldgen/db/schema.hpp"
@@ -52,6 +54,7 @@ void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::ui
             }
         }
     };
+    std::set<std::pair<std::int64_t, std::int64_t>> tomb_cells;  // (r3) one tomb glyph per cell
     for (const std::int64_t id : index.derived(year)) {
         const SiteRow* s = index.row(id);
         if (s == nullptr) {
@@ -61,8 +64,11 @@ void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::ui
         if ((field && !options.battlefields) || (!field && !options.tombs)) {
             continue;
         }
+        if (s->kind == 13 && !tomb_cells.emplace(s->x, s->y).second) {
+            continue;  // a burial ground draws once, its first visible tomb
+        }
         const Glyph& g = glyphs[static_cast<std::size_t>(s->kind - 11)];
-        const Rgb fill = s->kind == 11 ? MARKER_BATTLE : (s->kind == 12 ? MARKER_BARROW : MARKER_INK);
+        const Rgb fill = s->kind == 11 ? MARKER_BATTLE : (s->kind == 12 ? MARKER_BARROW : MARKER_TOMB);
         const std::int32_t r = g.radius;
         const auto side = static_cast<std::size_t>(2 * r + 1);
         for (std::int32_t dy = -r; dy <= r; ++dy) {

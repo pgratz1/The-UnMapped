@@ -4,6 +4,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <new>
 #include <optional>
 #include <string>
@@ -80,6 +81,7 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
             }
         }
         const derive::sites_detail::DerivedIndex dix(facts, derived);
+        std::map<std::int64_t, std::int64_t> grounds;  // settlement -> ruler tombs
         for (std::size_t k = 0; k < derived.size(); ++k) {
             const db::DerivedSiteRow& d = derived[k];
             if (d.kind == derive::SITE_KIND_BATTLEFIELD) {
@@ -97,6 +99,9 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
                 ++tombs;
                 const db::FigureRow* f = facts.figure(dix.key(k));
                 ruler_tombs += f != nullptr && f->role == 1 ? 1 : 0;
+                if (f != nullptr && f->role == 1) {
+                    ++grounds[d.settlement];  // 6.5: the burial ground of its settlement
+                }
                 caster_tombs += f != nullptr && f->role == 5 ? 1 : 0;
             } else if (d.kind == derive::SITE_KIND_GRAVE) {
                 ++graves;
@@ -111,12 +116,18 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
                 resting += ix.resting_place(hd->holder) != 0 ? 1 : 0;
             }
         }
-        std::array<std::int64_t, 6> origins{};
-        std::array<std::int64_t, 5> inhabitants{}, goals{};
+        std::int64_t largest_ground = 0;
+        for (const auto& [settlement, n] : grounds) {
+            largest_ground = std::max(largest_ground, n);
+        }
+        std::array<std::int64_t, 6> origins{}, inhabitants{};
+        std::array<std::int64_t, 5> goals{};
+        std::int64_t with_content = 0;
         std::vector<std::int64_t> levels;
         for (const DungeonRow& d : ix.dungeons()) {
             if (d.origin >= 1 && d.origin <= 5) ++origins[static_cast<std::size_t>(d.origin)];
-            if (d.inhabitant_type >= 0 && d.inhabitant_type <= 4) ++inhabitants[static_cast<std::size_t>(d.inhabitant_type)];
+            if (d.inhabitant_type >= 0 && d.inhabitant_type <= 5) ++inhabitants[static_cast<std::size_t>(d.inhabitant_type)];
+            with_content += d.inhabitant_type != 0 || d.goal_type != 0 ? 1 : 0;
             if (d.goal_type >= 0 && d.goal_type <= 4) ++goals[static_cast<std::size_t>(d.goal_type)];
             levels.push_back(d.levels);
         }
@@ -144,11 +155,13 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         line("battlefields_beside_road_permille", num(permille(beside_road, fields)));
         line("barrows", num(barrows));
         line("tombs", num(tombs) + "/" + num(ruler_tombs) + "/" + num(caster_tombs));
+        line("burial_grounds", num(static_cast<std::int64_t>(grounds.size())) + "/" + num(largest_ground));
         line("graves", num(graves));
         line("ruins", num(ruins));
         line("placement_fallbacks", num(fallbacks));
         line("resting_artifacts", num(resting) + "/" + num(buried));
         line("dungeons", num(static_cast<std::int64_t>(ix.dungeons().size())));
+        line("dungeons_with_content", num(with_content));
         line("dungeons_by_origin", slash(origins.begin() + 1, origins.end()));
         line("dungeon_inhabitants", slash(inhabitants.begin(), inhabitants.end()));
         line("dungeon_goals", slash(goals.begin(), goals.end()));

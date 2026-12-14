@@ -640,6 +640,29 @@ public:
         cells_ = std::move(next);
     }
 
+    // P6-04 16.1 (r3, L-S12): the outline rule: a 0 cell with a 4-neighbour
+    // of class fill becomes ink (no halo).
+    void outline() {
+        std::vector<std::uint8_t> next = cells_;
+        for (std::int32_t dy = -radius_; dy <= radius_; ++dy) {
+            for (std::int32_t dx = -radius_; dx <= radius_; ++dx) {
+                if (at(dx, dy) != GLYPH_NONE) {
+                    continue;
+                }
+                const std::int32_t nb[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                bool near_fill = false;
+                for (const auto& d : nb) {
+                    const std::int32_t nx = dx + d[0], ny = dy + d[1];
+                    near_fill = near_fill || (iabs(nx) <= radius_ && iabs(ny) <= radius_ && at(nx, ny) == GLYPH_FILL);
+                }
+                if (near_fill) {
+                    next[pos(dx, dy)] = GLYPH_INK;
+                }
+            }
+        }
+        cells_ = std::move(next);
+    }
+
     [[nodiscard]] Glyph take() && { return Glyph{radius_, std::move(cells_)}; }
 
 private:
@@ -909,69 +932,64 @@ Glyph harbour_glyph() {
     return std::move(g).take();
 }
 
-// P6-04 16.1: battlefield, ink where |dx| = |dy| <= 2, fill at (+-1, 0) and
-// (0, +-1); then the halo rule (32 halo, 4 fill, 9 ink).
+// P6-04 16.1 (r3, L-S12): the derived glyphs have a body (fill) and a
+// 4-connected outline (ink), no halo.
+// Battlefield: crossed blades, fill where |dx| = |dy| <= 2 and at (-2, 0),
+// (2, 0), (0, 2) (0 halo, 12 fill, 23 ink).
 Glyph battlefield_glyph() {
     GlyphGrid g(3);
     for (std::int32_t dy = -3; dy <= 3; ++dy) {
         for (std::int32_t dx = -3; dx <= 3; ++dx) {
             if (iabs(dx) == iabs(dy) && iabs(dx) <= 2) {
-                g.set(dx, dy, GLYPH_INK);
-            } else if (iabs(dx) + iabs(dy) == 1) {
                 g.set(dx, dy, GLYPH_FILL);
             }
         }
     }
-    g.halo();
+    g.set(-2, 0, GLYPH_FILL);
+    g.set(2, 0, GLYPH_FILL);
+    g.set(0, 2, GLYPH_FILL);
+    g.outline();
     return std::move(g).take();
 }
 
-// P6-04 16.1: barrow, ink where dy = 1 and |dx| <= 2, or dy <= 0 and
-// 3 <= dx^2 + dy^2 <= 6; fill where dy <= 0 and dx^2 + dy^2 <= 2; then the
-// halo rule (22 halo, 6 fill, 12 ink).
+// Barrow: a mound, fill where dy in {0, 1} and |dx| <= 2, or dy = -1 and
+// |dx| <= 1 (0 halo, 13 fill, 14 ink).
 Glyph barrow_glyph() {
     GlyphGrid g(3);
     for (std::int32_t dy = -3; dy <= 3; ++dy) {
         for (std::int32_t dx = -3; dx <= 3; ++dx) {
-            const std::int32_t r2 = dx * dx + dy * dy;
-            if ((dy == 1 && iabs(dx) <= 2) || (dy <= 0 && r2 >= 3 && r2 <= 6)) {
-                g.set(dx, dy, GLYPH_INK);
-            } else if (dy <= 0 && r2 <= 2) {
+            if (((dy == 0 || dy == 1) && iabs(dx) <= 2) || (dy == -1 && iabs(dx) <= 1)) {
                 g.set(dx, dy, GLYPH_FILL);
             }
         }
     }
-    g.halo();
+    g.outline();
     return std::move(g).take();
 }
 
-// P6-04 16.1: tomb, ink where dx = 0 and |dy| <= 2, or dy = -1 and
-// |dx| <= 1; then the halo rule (20 halo, 7 ink).
+// Tomb: a headstone, fill where |dx| <= 1 and -1 <= dy <= 2, or (0, -2)
+// (0 halo, 13 fill, 14 ink).
 Glyph tomb_glyph() {
     GlyphGrid g(3);
     for (std::int32_t dy = -3; dy <= 3; ++dy) {
         for (std::int32_t dx = -3; dx <= 3; ++dx) {
-            if ((dx == 0 && iabs(dy) <= 2) || (dy == -1 && iabs(dx) <= 1)) {
-                g.set(dx, dy, GLYPH_INK);
+            if ((iabs(dx) <= 1 && dy >= -1 && dy <= 2) || (dx == 0 && dy == -2)) {
+                g.set(dx, dy, GLYPH_FILL);
             }
         }
     }
-    g.halo();
+    g.outline();
     return std::move(g).take();
 }
 
-// P6-04 16.1: grave, radius 2, ink where |dx| + |dy| <= 1; then the halo
-// rule (16 halo, 5 ink).
+// Grave: radius 2, a marker stone, fill where dx = 0 and |dy| <= 1 (0 halo,
+// 3 fill, 8 ink).
 Glyph grave_glyph() {
     GlyphGrid g(2);
-    for (std::int32_t dy = -2; dy <= 2; ++dy) {
-        for (std::int32_t dx = -2; dx <= 2; ++dx) {
-            if (iabs(dx) + iabs(dy) <= 1 && dx * dy == 0) {
-                g.set(dx, dy, GLYPH_INK);
-            }
-        }
+    for (std::int32_t dy = -1; dy <= 1; ++dy) {
+        g.set(0, dy, GLYPH_FILL);
     }
-    g.halo();
+    g.outline();
     return std::move(g).take();
 }
 

@@ -58,6 +58,23 @@ DerivedIndex::DerivedIndex(const Facts& facts, std::span<const db::DerivedSiteRo
         }
         a = b;
     }
+    // 8.2a: F(s) for every site s.
+    for (const db::FigureRow& f : facts.in.figures) {
+        const std::int64_t r = rest(f);
+        if (r != 0) {
+            resting_.emplace_back(r, f.id);
+        }
+    }
+    std::stable_sort(resting_.begin(), resting_.end());
+}
+
+std::vector<std::int64_t> DerivedIndex::resting_in(std::int64_t site) const {
+    std::vector<std::int64_t> out;
+    auto it = std::lower_bound(resting_.begin(), resting_.end(), std::make_pair(site, std::int64_t{0}));
+    for (; it != resting_.end() && it->first == site; ++it) {
+        out.push_back(it->second);
+    }
+    return out;
 }
 
 std::vector<const db::DerivedSiteRow*> DerivedIndex::of(std::int64_t event, std::int64_t kind) const {
@@ -170,6 +187,28 @@ std::optional<db::DungeonTableRow> dungeon_for(const Facts& facts, const Derived
                 }
             }
         }
+    } else if (kind == SITE_KIND_TOMB || kind == SITE_KIND_BARROW) {
+        // 8.2a: the restless dead, rules a, b, c, first match.
+        const std::vector<std::int64_t> resting = index.resting_in(site);
+        const auto first_of = [&resting](const auto& pred) -> std::int64_t {
+            for (const std::int64_t f : resting) {
+                if (pred(f)) {
+                    return f;
+                }
+            }
+            return 0;
+        };
+        const std::int64_t walker = first_of([&facts](std::int64_t f) { return facts.walks(f); });
+        const std::int64_t evil = walker != 0 ? 0 : first_of([&facts](std::int64_t f) {
+            return facts.buried_with_evil(f);
+        });
+        if (walker != 0 || evil != 0) {
+            d.inhabitant_type = INHABITANT_RESTLESS;
+            d.inhabitant = walker != 0 ? walker : evil;
+        } else if (kind == SITE_KIND_BARROW && facts.butcher_battle(origin_event)) {
+            d.inhabitant_type = INHABITANT_RESTLESS;
+            d.inhabitant = facts.first_fallen(origin_event);
+        }
     } else if (kind == 7) {
         const db::EventRow* er = facts.event(origin_event);
         const std::int64_t f = er != nullptr ? facts.role_first(*er, "faction") : 0;
@@ -205,30 +244,36 @@ std::optional<db::DungeonTableRow> dungeon_for(const Facts& facts, const Derived
             d.goal = book;
         }
     }
-    if (d.goal_type == GOAL_NONE && (kind == 1 || kind == 3)) {
+    if (d.goal_type == GOAL_NONE && kind == 1) {
+        // r3, L-S10: one hoard, one dungeon: only at the monster's lair_site.
         const db::MonsterRow* hoarder = nullptr;
         if (monster_inside) {
             hoarder = facts.monster(d.inhabitant);
-        } else if (kind == 1) {
+        } else {
             const db::MonsterRow* m = facts.monster(site_monster);
             if (m != nullptr && m->status == 4) {
                 hoarder = m;
             }
         }
-        if (hoarder != nullptr && hoarder->hoard > 0) {
+        if (hoarder != nullptr && hoarder->lair_site == site && hoarder->hoard > 0) {
             d.goal_type = GOAL_HOARD;
             d.goal = hoarder->id;
         }
     }
-    // 8.4
+    // 8.1 (r3, L-S7): a tomb or barrow has a row only with something inside.
+    const bool inhabited = d.inhabitant_type != INHABITANT_NONE;
+    if ((kind == SITE_KIND_TOMB || kind == SITE_KIND_BARROW) && !inhabited && d.goal_type == GOAL_NONE) {
+        return std::nullopt;
+    }
+    // 8.4 (r3, L-S11), every value capped at LEVELS_MAX.
     const auto bit = [](bool b) -> std::int64_t { return b ? 1 : 0; };
     if (kind == SITE_KIND_TOMB) {
-        d.levels = 2;
+        d.levels = 1 + bit(d.goal_type != GOAL_NONE) + bit(inhabited);
     } else if (kind == SITE_KIND_BARROW) {
         const Battle* b = facts.battle(origin_event);
-        d.levels = 1 + bit(b != nullptr && b->dead >= 2 * barrow_min_dead);
+        d.levels = 1 + bit(b != nullptr && b->dead >= 2 * barrow_min_dead) + bit(inhabited);
     } else if (d.origin == ORIGIN_MINE) {
-        d.levels = std::min<std::int64_t>(1 + facts.mine_depth(site), LEVELS_MAX);
+        d.levels = 1 + facts.mine_depth(site);
     } else if (d.origin == ORIGIN_FALLEN_FORTRESS) {
         d.levels = 1 + bit(town != nullptr && town->kind >= 4) + bit(d.inhabitant_type != INHABITANT_NONE);
     } else if (d.origin == ORIGIN_CULT_SANCTUM) {
@@ -237,6 +282,7 @@ std::optional<db::DungeonTableRow> dungeon_for(const Facts& facts, const Derived
         d.levels = 1 + 2 * bit(d.inhabitant_type == INHABITANT_HORROR_AWAKE ||
                                 d.inhabitant_type == INHABITANT_HORROR_SEALED);
     }
+    d.levels = std::min<std::int64_t>(d.levels, LEVELS_MAX);
     return d;
 }
 

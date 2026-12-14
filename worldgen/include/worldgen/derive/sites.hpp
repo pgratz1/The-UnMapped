@@ -48,6 +48,7 @@ inline constexpr std::int64_t INHABITANT_MONSTER = 1;
 inline constexpr std::int64_t INHABITANT_HORROR_AWAKE = 2;
 inline constexpr std::int64_t INHABITANT_HORROR_SEALED = 3;
 inline constexpr std::int64_t INHABITANT_CULT = 4;
+inline constexpr std::int64_t INHABITANT_RESTLESS = 5;  // r3, L-S8: the restless dead
 // dungeon.goal_type
 inline constexpr std::int64_t GOAL_NONE = 0;
 inline constexpr std::int64_t GOAL_ARTIFACT = 1;
@@ -110,6 +111,11 @@ struct SitesInput {
     std::span<const db::ArtifactHoldingRow> artifact_holdings;
     std::span<const db::BookRow> books;
     std::span<const db::FactionRow> factions;
+    // r3 (8.2a): evil artifacts (artifact.god, god.camp) and the rulers of a
+    // 117 (relation rows of kind ruled).
+    std::span<const db::ArtifactRow> artifacts;
+    std::span<const db::GodRow> gods;
+    std::span<const db::RelationRow> relations;
 };
 
 // The history rows of a loaded world flattened into the row form of
@@ -209,7 +215,8 @@ struct SitesResult {
 };
 [[nodiscard]] SitesResult derive_sites(const SitesInput& input, const SitesTuning& t);
 
-// 14: the reader checks S1 to S7, D1 to D4 and E1, first failure returned.
+// 14: the reader checks S1 to S8, D1, D1a, D1b, D2 to D4 and E1, first
+// failure returned.
 struct SiteTables {
     std::span<const db::SiteRow> sites;
     std::span<const db::DerivedSiteRow> derived;

@@ -119,3 +119,24 @@ Also in the same groups (seen in the `linux-clang-asan` log): `stages_pipeline_t
 (seed 3) generates, reports and renders with `--markers` under the sanitizers with no finding.
 
 `p6_04_engineer_test.cpp` (4 cases) and `p6_03_engineer_test.cpp` pass. Determinism lint: 0 findings.
+
+## r3
+
+Spec r3 (section 31, lead rulings L-S7 to L-S12) applied on the r2 build. Generator, schema, report version and
+stream count unchanged; no history code changes (L-S1).
+
+Readings taken:
+
+- **R3-1** `SitesResult::levels` and `anchors` for a later tomb of a burial ground (6.5) are -1 and 0, as for a ruin:
+  "no search". The placement counts it in no fallback.
+- **R3-2** The pipeline's committed rows gain the `artifact` rows, read through the new `StageContext::artifacts()`
+  (2: `artifact.god`); `god` and `relation` were already there. `SitesInput` gains `artifacts`, `gods`, `relations`.
+- **R3-3** The ruler of a 117 reads the `ruled` row with `since_event` <= e and (`until` NULL or `until_event` > e),
+  as 2 writes it, comparing event ids.
+- **R3-4** Rule c's figure is the smallest fallen figure of the battle whatever its own rest (spec 8.2a; every such
+  figure rests in that barrow by 7.1 rule 2 anyway).
+- **R3-5** `SiteIndex::burial_settlement` of an index made by `from_rows` (no figures) is every tomb's own
+  `settlement`; `load` with a history decides it from the tomb's figure (role 1: the settlement; otherwise 0).
+  `tombs_at` reads the merged rows by cell.
+- **R3-6** D1b also fails when the monster `goal` does not exist, and for a goal on a derived site (not of kind 1).
+- **R3-7** D1a looks the site up in `derived_site` only; a type-5 row on a history site fails it.

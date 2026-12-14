@@ -191,6 +191,8 @@ public:
     [[nodiscard]] std::span<const db::MonsterRow> monsters() const noexcept;
     [[nodiscard]] std::span<const db::MonsterKindRow> monster_kinds() const noexcept;
     [[nodiscard]] std::span<const db::ArtifactHoldingRow> artifact_holdings() const noexcept;
+    // P6-04 r3 (8.2a): the artifact rows, as written.
+    [[nodiscard]] std::span<const db::ArtifactRow> artifacts() const noexcept;
     [[nodiscard]] std::span<const db::BookRow> books() const noexcept;
     [[nodiscard]] std::span<const db::FactionRow> factions() const noexcept;
     [[nodiscard]] std::span<const db::RoadTableRow> roads() const noexcept;

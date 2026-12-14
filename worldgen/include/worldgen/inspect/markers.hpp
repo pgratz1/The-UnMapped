@@ -120,15 +120,17 @@ inline constexpr Rgb MARKER_ORDER_SEAT{80, 110, 170};
 // P6-02 14.4: a harbour, an anchor, drawn at its quay cell just above mines.
 inline constexpr std::uint8_t GLYPH_HARBOUR = 27;
 inline constexpr Rgb MARKER_HARBOUR{40, 90, 160};
-// P6-04 16.1: the glyphs of the derived sites, drawn at their cell with no
-// offset: a battlefield (crossed blades), a barrow (a mound), a tomb (a cross
-// on a plinth) and a grave (a small cross, radius 2).
+// P6-04 16.1 (r3, L-S12): the glyphs of the derived sites, drawn at their
+// cell with no offset, a body and a dark outline with no halo: a battlefield
+// (crossed blades), a barrow (a mound), a tomb (a headstone) and a grave (a
+// marker stone, radius 2). Tombs and graves are filled with MARKER_TOMB.
 inline constexpr std::uint8_t GLYPH_BATTLEFIELD = 28;
 inline constexpr std::uint8_t GLYPH_BARROW = 29;
 inline constexpr std::uint8_t GLYPH_TOMB = 30;
 inline constexpr std::uint8_t GLYPH_GRAVE = 31;
 inline constexpr Rgb MARKER_BATTLE{170, 30, 30};
 inline constexpr Rgb MARKER_BARROW{112, 132, 82};
+inline constexpr Rgb MARKER_TOMB{165, 165, 175};
 // P6-03 17.3: the colours of the drawn routes (P6-02's straight links and
 // their colours MARKER_ROAD and MARKER_SEA_ROUTE are removed, 17.1). A warm
 // light core in a dark brown case, away from the rivers' blue and the
@@ -326,7 +328,9 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
 // P6-04 16.2: the derived sites of index.derived(year) at their cells with no
 // offset, ascending id: battlefields (glyph 28, fill MARKER_BATTLE) when
 // options.battlefields, barrows (29, fill MARKER_BARROW), tombs (30) and
-// graves (31) when options.tombs. Called after draw_routes and before
+// graves (31, both fill MARKER_TOMB) when options.tombs. (r3, L-S9) One tomb
+// glyph per cell: a tomb is skipped when a tomb of smaller id in
+// index.derived(year) has its cell. Called after draw_routes and before
 // draw_markers, so every history glyph lies above a derived one. FatalError
 // "draw_markers: ..." for a scale outside 1 to 16 or a buffer that is not
 // 3 (width k) (height k) bytes.

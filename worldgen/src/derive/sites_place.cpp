@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <map>
 #include <span>
 #include <string>
 #include <utility>
@@ -481,9 +482,25 @@ Placed place_all(const Facts& facts, const SitesTuning& t, std::span<const SiteI
     PlaceMask mask = initial_place_mask(in, t);
     const RoadCells roads(in);
     Placed out;
+    std::map<std::int64_t, std::size_t> grounds;  // 6.5: settlement -> row of its first ruler's tomb
     for (const SiteIntent& i : intents) {
         db::DerivedSiteRow row{i.id, i.kind, i.region, 0, 0, i.settlement, i.founder_civ, i.origin_year,
                                i.origin_event};
+        const db::FigureRow* ruler = i.kind == SITE_KIND_TOMB ? facts.figure(i.key) : nullptr;
+        const bool ruler_tomb = ruler != nullptr && ruler->role == 1;
+        const auto ground = ruler_tomb ? grounds.find(i.settlement) : grounds.end();
+        if (ground != grounds.end()) {
+            // 6.5 (r3, L-S9): a later tomb of a burial ground takes the first
+            // tomb's cell and region: no search, no draw, taken unchanged.
+            const db::DerivedSiteRow& first = out.rows[ground->second];
+            row.region = first.region;
+            row.x = first.x;
+            row.y = first.y;
+            out.levels.push_back(-1);
+            out.anchors.push_back(0);
+            out.rows.push_back(row);
+            continue;
+        }
         if (i.kind == SITE_KIND_RUIN) {
             const db::SettlementRow* s = facts.settlement(i.key);
             if (s == nullptr) {
@@ -509,6 +526,9 @@ Placed place_all(const Facts& facts, const SitesTuning& t, std::span<const SiteI
             }
         }
         mask.taken[static_cast<std::size_t>(cell_of(in, row.x, row.y))] = 1U;
+        if (ruler_tomb) {
+            grounds.emplace(i.settlement, out.rows.size());
+        }
         out.rows.push_back(row);
     }
     return out;

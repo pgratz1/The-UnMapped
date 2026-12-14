@@ -72,6 +72,8 @@ public:
         std::vector<db::BookRow> books;
         std::vector<db::FactionRow> factions;
         std::vector<db::RoadTableRow> roads;
+        // P6-04 r3 (8.2a): the artifact rows (evil artifacts).
+        std::vector<db::ArtifactRow> artifacts;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

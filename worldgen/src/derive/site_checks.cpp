@@ -1,5 +1,5 @@
 // P6-04 14: the reader checks of tables derived_site, site_layout, dungeon and
-// event_site (S1 to S7, D1 to D4, E1), in this order, the first failure
+// event_site (S1 to S8, D1, D1a, D1b, D2 to D4, E1), in this order, the first failure
 // returned. They recompute every value of 5 to 8 but the cell of a searched
 // site.
 
@@ -71,7 +71,7 @@ bool fits(const Facts& facts, const db::DerivedSiteRow& d, std::int64_t key) {
     }
 }
 
-std::optional<std::string> s1_to_s7(const Facts& facts, const sites_detail::DerivedIndex& index,
+std::optional<std::string> s1_to_s8(const Facts& facts, const sites_detail::DerivedIndex& index,
                                     const SiteTables& t, const SiteCheckWorld& w) {
     const std::int64_t h = t.sites.empty() ? 0 : t.sites.back().id;
     // S1
@@ -170,6 +170,52 @@ std::optional<std::string> s1_to_s7(const Facts& facts, const sites_detail::Deri
             return "derived_site: rows out of order at " + sid(b.id);
         }
     }
+    // S8 (r3, L-S9): burial grounds; every ruler's tomb on the cell and region
+    // of its settlement's first ruler's tomb.
+    std::map<std::int64_t, std::size_t> grounds;  // settlement -> first ruler's tomb
+    for (std::size_t k = 0; k < t.derived.size(); ++k) {
+        const db::DerivedSiteRow& d = t.derived[k];
+        const db::FigureRow* f = d.kind == SITE_KIND_TOMB ? facts.figure(index.key(k)) : nullptr;
+        if (f == nullptr || f->role != 1) {
+            continue;
+        }
+        const auto [it, fresh] = grounds.emplace(d.settlement, k);
+        const db::DerivedSiteRow& first = t.derived[it->second];
+        if (!fresh && (d.x != first.x || d.y != first.y || d.region != first.region)) {
+            return "derived_site: " + sid(d.id) + " is off its burial ground";
+        }
+    }
+    return std::nullopt;
+}
+
+// D1a and D1b (r3): structural checks of type 5 and of hoards.
+std::optional<std::string> d1a_d1b(const Facts& facts, const SiteTables& t) {
+    const auto derived_kind = [&t](std::int64_t id) -> std::int64_t {
+        const db::DerivedSiteRow* d = sites_detail::by_id(t.derived, id);
+        return d != nullptr ? d->kind : 0;
+    };
+    for (const db::DungeonTableRow& d : t.dungeons) {
+        if (d.inhabitant_type != INHABITANT_RESTLESS) {
+            continue;
+        }
+        const std::int64_t kind = derived_kind(d.site);
+        const db::FigureRow* f = d.inhabitant != 0 ? facts.figure(d.inhabitant) : nullptr;
+        const bool ok = (kind == SITE_KIND_BARROW || kind == SITE_KIND_TOMB) &&
+                        (d.inhabitant == 0 ? kind == SITE_KIND_BARROW : (f != nullptr && f->died.has_value()));
+        if (!ok) {
+            return "dungeon: " + sid(d.site) + " has a bad restless dead";
+        }
+    }
+    for (const db::DungeonTableRow& d : t.dungeons) {
+        if (d.goal_type != GOAL_HOARD) {
+            continue;
+        }
+        const db::SiteRow* s = sites_detail::by_id(t.sites, d.site);
+        const db::MonsterRow* m = facts.monster(d.goal);
+        if (s == nullptr || s->kind != 1 || m == nullptr || m->lair_site != d.site) {
+            return "dungeon: " + sid(d.site) + " holds the hoard of m" + num(d.goal) + " away from its lair";
+        }
+    }
     return std::nullopt;
 }
 
@@ -214,7 +260,7 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     in.sites = t.sites;
     const Facts facts(in);
     const sites_detail::DerivedIndex index(facts, t.derived);
-    if (std::optional<std::string> p = s1_to_s7(facts, index, t, w)) {
+    if (std::optional<std::string> p = s1_to_s8(facts, index, t, w)) {
         return p;
     }
     // D1 to D4
@@ -222,6 +268,9 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     if (const auto at = first_difference<db::DungeonTableRow>(
             t.dungeons, want, [](const db::DungeonTableRow& r) { return std::make_pair(r.site, r.origin); })) {
         return "dungeon: " + sid(at->first) + " does not fit its site";
+    }
+    if (std::optional<std::string> p = d1a_d1b(facts, t)) {
+        return p;
     }
     for (std::size_t k = 0; k < want.size(); ++k) {
         if (t.dungeons[k].inhabitant_type != want[k].inhabitant_type || t.dungeons[k].inhabitant != want[k].inhabitant) {

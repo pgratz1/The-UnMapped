@@ -122,6 +122,21 @@ public:
     // Whether a site of kind 1 names settlement s.
     [[nodiscard]] bool lair_on(std::int64_t settlement) const;
 
+    // r3, 2 and 8.2a: the restless dead.
+    // An artifact whose god is of camp 2.
+    [[nodiscard]] bool evil(std::int64_t artifact) const;
+    // f has a corruption (a 118 naming it, or a 117 whose ruler it is) and no
+    // 119 naming it with an id above its largest corruption.
+    [[nodiscard]] bool walks(std::int64_t figure) const;
+    // f holds an open state-5 holding of an evil artifact.
+    [[nodiscard]] bool buried_with_evil(std::int64_t figure) const;
+    // The ruler of a 117 (the smallest a_id of the ruled rows in force); 0 none.
+    [[nodiscard]] std::int64_t ruler_of_corruption(const db::EventRow& e) const;
+    // Battle b has a cause of kind 118.
+    [[nodiscard]] bool butcher_battle(std::int64_t battle) const;
+    // The smallest figure of status 4 whose death event is an 86 with battle b; 0 none.
+    [[nodiscard]] std::int64_t first_fallen(std::int64_t battle) const;
+
 private:
     const history::EventCatalogue& catalogue_;
     std::map<std::string, std::int64_t> kind_ids_;
@@ -143,6 +158,12 @@ private:
     std::vector<std::pair<std::int64_t, std::int64_t>> holding_graves_;    // L-S2: (event, figure), ascending
     std::map<std::int64_t, std::int64_t> last_book_;
     std::vector<std::int64_t> lair_settlements_;  // ascending, unique
+    std::vector<std::int64_t> evil_artifacts_;    // ascending
+    std::map<std::int64_t, std::int64_t> last_corruption_;  // figure -> largest 117/118
+    std::map<std::int64_t, std::int64_t> last_cast_out_;    // figure -> largest 119
+    std::vector<std::int64_t> evil_buried_;       // figures, ascending, unique
+    std::vector<std::int64_t> butcher_battles_;   // ascending
+    std::map<std::int64_t, std::int64_t> first_fallen_;  // battle -> smallest fallen figure
 };
 
 // 5.1 and 5.2 over one set of indexes.
@@ -171,12 +192,15 @@ public:
     [[nodiscard]] const db::DerivedSiteRow* row(std::int64_t id) const;
     // The derived rows of kind `kind` with origin e, ascending id.
     [[nodiscard]] std::vector<const db::DerivedSiteRow*> of(std::int64_t event, std::int64_t kind) const;
+    // r3, 8.2a: F(s), the figures with rest(f) = s, ascending id.
+    [[nodiscard]] std::vector<std::int64_t> resting_in(std::int64_t site) const;
 
 private:
     const Facts& facts_;
     std::span<const db::DerivedSiteRow> derived_;
     std::vector<std::int64_t> keys_;
     std::vector<std::pair<std::pair<std::int64_t, std::int64_t>, std::size_t>> by_origin_;  // ((event, kind), k)
+    std::vector<std::pair<std::int64_t, std::int64_t>> resting_;  // (rest, figure), ascending
 };
 
 // 8 for one site of either table.

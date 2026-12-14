@@ -20,6 +20,10 @@ namespace worldgen::inspect {
 
 namespace {
 
+const std::vector<db::FigureRow>& h_figures(const history::LoadedHistory& h) {
+    return h.tables.figures;
+}
+
 db::Error meta_error(std::string_view key) {
     return db::Error{db::ErrorCode::meta_value_invalid,
                      "world file has no valid meta key '" + std::string(key) + "' (stage sites)"};
@@ -121,6 +125,21 @@ db::Result<SiteIndex> SiteIndex::load(const db::WorldReader& world, const histor
             const derive::SitesHistoryRows hrows = derive::sites_history_rows(*history);
             const derive::SitesInput in = derive::sites_input_of(*history, hrows, w.seed, w.n);
             ix.resting_ = derive::resting_places(in, derived.value());
+            // r3: a tomb's burial settlement from its figure (role 1 its
+            // settlement, role 5 none).
+            const std::vector<std::int64_t> keys = derive::derived_site_keys(in, derived.value());
+            ix.burial_.clear();
+            for (std::size_t k = 0; k < derived.value().size(); ++k) {
+                const db::DerivedSiteRow& d = derived.value()[k];
+                if (d.kind != derive::SITE_KIND_TOMB) {
+                    continue;
+                }
+                const auto f = std::lower_bound(
+                    h_figures(*history).begin(), h_figures(*history).end(), keys[k],
+                    [](const db::FigureRow& r, std::int64_t id) { return r.id < id; });
+                const bool ruler = f != h_figures(*history).end() && f->id == keys[k] && f->role == 1;
+                ix.burial_.emplace_back(d.id, ruler ? d.settlement : 0);
+            }
         }
         return ix;
     } catch (const std::bad_alloc&) {
@@ -141,6 +160,11 @@ SiteIndex SiteIndex::from_rows(std::vector<SiteRow> rows, std::vector<DungeonRow
         }
     }
     std::stable_sort(ix.by_cell_.begin(), ix.by_cell_.end());
+    for (const SiteRow& r : rows) {  // ascending id
+        if (r.kind == 13) {
+            ix.burial_.emplace_back(r.id, r.settlement);
+        }
+    }
     std::stable_sort(links.begin(), links.end(), [](const EventSiteRow& a, const EventSiteRow& b) {
         return std::make_pair(a.event, a.site) < std::make_pair(b.event, b.site);
     });
@@ -177,6 +201,22 @@ std::vector<std::int64_t> SiteIndex::at_cell(std::int32_t cell) const {
         out.push_back(it->second);
     }
     return out;
+}
+
+std::vector<std::int64_t> SiteIndex::tombs_at(std::int32_t cell, std::int64_t year) const {
+    std::vector<std::int64_t> out;
+    for (const std::int64_t id : at_cell(cell)) {
+        const SiteRow* r = row(id);
+        if (r != nullptr && r->kind == 13 && r->origin_year <= year) {
+            out.push_back(id);
+        }
+    }
+    return out;
+}
+
+std::int64_t SiteIndex::burial_settlement(std::int64_t site) const {
+    const auto it = std::lower_bound(burial_.begin(), burial_.end(), std::make_pair(site, std::int64_t{0}));
+    return it != burial_.end() && it->first == site ? it->second : 0;
 }
 
 const DungeonRow* SiteIndex::dungeon(std::int64_t site) const noexcept {
@@ -257,6 +297,7 @@ std::string_view inhabitant_word(int type) noexcept {
         case 2: return "horror awake";
         case 3: return "horror sealed";
         case 4: return "cult";
+        case 5: return "restless dead";
         default: return "";
     }
 }

@@ -77,6 +77,13 @@ public:
     [[nodiscard]] std::vector<std::int64_t> derived(std::int64_t year) const;
     // Every site at the cell, ascending id.
     [[nodiscard]] std::vector<std::int64_t> at_cell(std::int32_t cell) const;
+    // (r3, L-S9) The tombs (kind 13) at the cell with origin_year <= year,
+    // ascending id: a burial ground's tombs, or a caster's tomb alone.
+    [[nodiscard]] std::vector<std::int64_t> tombs_at(std::int32_t cell, std::int64_t year) const;
+    // (r3) A ruler's tomb: its settlement (6.5); else 0. Decided at load from
+    // the tomb's figure; an index from from_rows (no figures) reads every
+    // tomb's settlement.
+    [[nodiscard]] std::int64_t burial_settlement(std::int64_t site) const;
     [[nodiscard]] const DungeonRow* dungeon(std::int64_t site) const noexcept;
     [[nodiscard]] const std::vector<DungeonRow>& dungeons() const noexcept { return dungeons_; }
     [[nodiscard]] const std::vector<EventSiteRow>& links() const noexcept { return links_; }
@@ -96,6 +103,7 @@ private:
     std::vector<std::pair<std::int64_t, std::size_t>> by_site_;  // (site, link index), ascending
     std::vector<std::pair<std::int32_t, std::int64_t>> by_cell_; // (cell, id), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> resting_; // (figure, site), ascending
+    std::vector<std::pair<std::int64_t, std::int64_t>> burial_;  // (tomb, settlement), ascending
     std::int32_t n_ = 0;
     bool has_layouts_ = false;
 };

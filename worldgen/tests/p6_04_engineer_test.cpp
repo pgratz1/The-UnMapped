@@ -39,10 +39,10 @@ TEST_CASE("p6-04 engineer: a layout seed is a pure function of seed and id") {
 }
 
 TEST_CASE("p6-04 engineer: the glyphs of 16.1 have the class counts of the spec") {
-    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BATTLEFIELD, false, false})) == std::vector<int>{32, 4, 9});
-    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BARROW, false, false})) == std::vector<int>{22, 6, 12});
-    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_TOMB, false, false})) == std::vector<int>{20, 0, 7});
-    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_GRAVE, false, false})) == std::vector<int>{16, 0, 5});
+    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BATTLEFIELD, false, false})) == std::vector<int>{0, 12, 23});
+    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_BARROW, false, false})) == std::vector<int>{0, 13, 14});
+    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_TOMB, false, false})) == std::vector<int>{0, 13, 14});
+    CHECK(class_counts(wi::marker_glyph(wi::GlyphKey{wi::GLYPH_GRAVE, false, false})) == std::vector<int>{0, 3, 8});
 }
 
 TEST_CASE("p6-04 engineer: draw_site_markers draws nothing for an empty index") {
@@ -50,4 +50,27 @@ TEST_CASE("p6-04 engineer: draw_site_markers draws nothing for an empty index") 
     std::vector<std::uint8_t> rgb(4 * 4 * 3, 7);
     wi::draw_site_markers(rgb, 4, 4, 1, ix, 100, wi::MarkerOptions{});
     CHECK(rgb == std::vector<std::uint8_t>(4 * 4 * 3, 7));
+}
+
+TEST_CASE("p6-04 engineer: a burial ground draws one tomb glyph (r3, L-S9)") {
+    const auto tomb = [](std::int64_t id, std::int64_t year) {
+        wi::SiteRow r;
+        r.id = id;
+        r.kind = 13;
+        r.x = 5;
+        r.y = 5;
+        r.settlement = 3;
+        r.origin_year = year;
+        return r;
+    };
+    const wi::SiteIndex one = wi::SiteIndex::from_rows({tomb(1, 10)}, {}, {}, 12);
+    const wi::SiteIndex two = wi::SiteIndex::from_rows({tomb(1, 10), tomb(2, 20)}, {}, {}, 12);
+    std::vector<std::uint8_t> a(12 * 12 * 3, 7), b(12 * 12 * 3, 7);
+    wi::draw_site_markers(a, 12, 12, 1, one, 100, wi::MarkerOptions{});
+    wi::draw_site_markers(b, 12, 12, 1, two, 100, wi::MarkerOptions{});
+    CHECK(a == b);
+    CHECK(two.tombs_at(5 * 12 + 5, 100) == std::vector<std::int64_t>{1, 2});
+    CHECK(two.tombs_at(5 * 12 + 5, 15) == std::vector<std::int64_t>{1});
+    CHECK(two.burial_settlement(2) == 3);
+    CHECK(wi::inhabitant_word(5) == "restless dead");
 }
