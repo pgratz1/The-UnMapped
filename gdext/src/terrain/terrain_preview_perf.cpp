@@ -168,6 +168,7 @@ void TerrainPreview::stereo_open() {
         return;
     }
     godot::XRServer::get_singleton()->set_primary_interface(stereo_);
+    apply_shadow_filter();  // V3D-14 r5: hard in stereo
     if (camera_ != nullptr) {
         stereo_->set_head(camera_->get_global_transform());
     }

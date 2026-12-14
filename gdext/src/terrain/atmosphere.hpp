@@ -160,7 +160,13 @@ struct SkyUniforms {
     std::array<double, 3> moon_toward{};
     double moon = 0.0;
     double stars = 0.0;
-    double cloud_cover = 0.0;  // part 4 sets it; 0 in part 1
+    // r5: clouds (view only: no shadows, no change to light or ambient).
+    double cloud_cover = 0.0;      // share of the sky; CLOUD_COVER_FAIR, 0 with --clouds off
+    double cloud_threshold = 1.0;  // cloud_threshold(cloud_cover)
+    Rgb cloud_lit{};               // sRGB: the side toward the light
+    Rgb cloud_shade{};             // sRGB: the thick and far side
+    Rgb cloud_haze{};              // sRGB: the horizon colour they fade into
+    std::array<double, 2> cloud_light{0.0, 1.0};  // horizontal unit (x, z) toward the light that lights them
 };
 inline constexpr double SUN_DISC_RADIUS_DEG = 0.55;
 inline constexpr double MOON_DISC_RADIUS_DEG = 0.6;
@@ -172,6 +178,13 @@ inline constexpr double SUN_DISC_BRIGHTNESS = 3.0;
 inline constexpr double MOON_DISC_BRIGHTNESS = 0.9;
 inline constexpr double GLOW_STRENGTH = 0.85;
 inline constexpr Rgb GLOW_COLOUR = {1.00, 0.62, 0.36};
+// r5 (headset review of part 1): fair-weather clouds, a light broken cover.
+// The one value part 4's weather table drives (8.2's cover column).
+inline constexpr double CLOUD_COVER_FAIR = 0.30;
+// The noise threshold whose share of the sky above it is the cover (the
+// shader's three octaves, measured on 2.6 million samples; linear between
+// the measured points); 1 (no cloud) at cover 0.
+[[nodiscard]] double cloud_threshold(double cover) noexcept;
 [[nodiscard]] SkyUniforms sky_uniforms(const SkyState& s, bool stars_on, bool clouds_on);
 
 // --- 10.1 Options ---------------------------------------------------------------------------
@@ -192,6 +205,20 @@ inline constexpr const char* LOOK_V3D13_REFUSAL = ": all, or a comma list of sky
 // --stars and --clouds: rock_relief.hpp's parse_on_off and perf.hpp's ON_OFF_REFUSAL.
 // UNMAPPED_ATMOSPHERE=off is --look-v3d13 all.
 [[nodiscard]] bool atmosphere_env_off(std::string_view value) noexcept;
+
+// --- r5: the directional shadow filter -------------------------------------------------------
+
+// --shadow-filter auto|soft|hard. Godot's soft filter turns its sample disc by
+// a hash of the screen pixel: still with a still camera, but fixed to the
+// screen, so in the headset it slides over the ground with the head and
+// differs between the eyes (sparkle). auto: hard in stereo (headset or
+// stereo proxy), the project's soft filter in a flat window.
+enum class ShadowFilter { automatic, soft, hard };
+[[nodiscard]] std::optional<ShadowFilter> parse_shadow_filter(std::string_view text) noexcept;
+inline constexpr const char* SHADOW_FILTER_REFUSAL = ": auto, soft or hard";
+// The filter to set: true hard, false soft; nullopt leaves the project's
+// setting alone (auto in a flat window).
+[[nodiscard]] std::optional<bool> shadow_filter_hard(ShadowFilter f, bool stereo) noexcept;
 
 // --- 10.4 Status line (part 1's items) ------------------------------------------------------
 

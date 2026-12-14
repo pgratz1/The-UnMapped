@@ -171,6 +171,11 @@ void TerrainPreview::apply_atmosphere() {
     }
     sky_mat_->set_shader_parameter("atm_star_radius", star_r * 3.14159265358979323846 / 180.0);
     sky_mat_->set_shader_parameter("atm_cloud_cover", u.cloud_cover);
+    sky_mat_->set_shader_parameter("atm_cloud_threshold", u.cloud_threshold);
+    sky_mat_->set_shader_parameter("atm_cloud_lit", srgb(u.cloud_lit));
+    sky_mat_->set_shader_parameter("atm_cloud_shade", srgb(u.cloud_shade));
+    sky_mat_->set_shader_parameter("atm_cloud_haze", srgb(u.cloud_haze));
+    sky_mat_->set_shader_parameter("atm_cloud_light", godot::Vector2(static_cast<float>(u.cloud_light[0]), static_cast<float>(u.cloud_light[1])));
     // r4: the far sea under the depth fog, for the sky's lowest degrees
     // (only on the atmosphere's branch: the default sky is V3D-13's).
     set_sky_far_sea(far_sea_);

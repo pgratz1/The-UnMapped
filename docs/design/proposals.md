@@ -2489,3 +2489,11 @@ Status: open, for the lead and Paul.
 - Proposal: at the next stage that may change the default picture, use the r4 horizon blend (the sky's lowest 2 degrees and its ground meet the fogged far sea, computed in linear colour) at every time, the afternoon included. The other presets already have it.
 - Interim choice: the default picture is unchanged; the blend is on at every other preset (spec V3D-14 r4, 5.9).
 - Status: open, for Paul
+
+### V3D-14 part 1 follow-ups: shadow filter in stereo, glints, clouds (viewer engineer, 2026-12-13)
+
+- Finding: (1) Godot 4.7's soft directional shadow filter turns its sample disc per pixel by a hash of `gl_FragCoord` (plus `taa_frame_count`, 0 without TAA). Still with a still camera, but fixed to the screen: in a headset it slides over the ground with the head and differs between the eyes, which Paul saw as sparkle. No engine setting gives a soft filter fixed to the world; the hard filter is the only stable choice short of TAA or an engine change. (2) At low light (moon at twilight, sun at dawn and dusk) shadows reach 100 to 200 m, past the trees' LOD 0, where the vr quality drops the shadow cards, so water and bark glint where far trees should shade them; turning the cards on costs +0.16 to +0.26 ms GPU. (3) Clouds drawn outside the radiance pass leave light and reflections unchanged, so the weather's cloud cover can be a sky-only change; a cover that should dim the light (overcast) must change the light table's factors explicitly (8.2 does).
+- Proposal: (a) keep the hard filter in stereo until TAA or a world-fixed filter is possible; ask Paul in the headset whether the texel steps of the far split are acceptable or whether `--shadow-filter soft` reads better. (b) Decide whether low-light shadows of far trees are worth about 0.2 ms (cards on only while the casting light is below about 12°, which leaves the default picture unchanged). (c) Part 4 restates 8.2's cover column against `CLOUD_COVER_FAIR` 0.30 (clear 0.15 would be thinner than the fair default).
+- Interim choice: (a) built; (b) not built; (c) the fair cover 0.30 at every weather until part 4 (spec V3D-14 r5, 5.10).
+- Status: open, for Paul
+

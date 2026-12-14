@@ -889,6 +889,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d13 " + text + godot::String(terrain::LOOK_V3D13_REFUSAL));
             }
+        } else if (arg == "--shadow-filter") {
+            // V3D-14 r5: auto (hard in stereo, soft flat), soft or hard.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<terrain::ShadowFilter> v = terrain::parse_shadow_filter(to_utf8(text))) {
+                shadow_filter_opt_ = *v;
+            } else {
+                refuse("--shadow-filter " + text + terrain::SHADOW_FILTER_REFUSAL);
+            }
         } else if (arg == "--stars" || arg == "--clouds") {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
@@ -2154,6 +2162,14 @@ void TerrainPreview::apply_light() {
             sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
         }
     }
+    // V3D-14 r5 (headset review of part 1): Godot's soft filter turns its
+    // sample disc by a hash of the screen pixel, a pattern fixed to the
+    // screen; in the headset it slides over the ground with every small head
+    // movement and differs between the eyes, which reads as sparkle. In
+    // stereo the filter is hard (one bilinear comparison, nothing that
+    // depends on the pixel); the flat window keeps the project's soft filter
+    // unless --shadow-filter says otherwise.
+    apply_shadow_filter();
     if (sea_ != nullptr) {
         sea_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
     }
@@ -2184,6 +2200,13 @@ void TerrainPreview::apply_light() {
         env->set_ssil_enabled(false);
     }
     apply_atmosphere();  // V3D-14 5.4: the sky follows the same state
+}
+
+void TerrainPreview::apply_shadow_filter() {
+    if (const std::optional<bool> hard = terrain::shadow_filter_hard(shadow_filter_opt_, vr_active_ || stereo_.is_valid())) {
+        godot::RenderingServer::get_singleton()->directional_soft_shadow_filter_set_quality(
+            *hard ? godot::RenderingServer::SHADOW_QUALITY_HARD : godot::RenderingServer::SHADOW_QUALITY_SOFT_LOW);
+    }
 }
 
 terrain::Look7 TerrainPreview::look7() const noexcept {

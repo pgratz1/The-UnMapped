@@ -115,6 +115,7 @@ void TerrainPreview::vr_start() {
         return;
     }
     vr_active_ = true;
+    apply_shadow_filter();  // V3D-14 r5: hard in stereo
     vr_build_rig();
     // Headset feedback 2: the watchdog. Its thread holds no engine object:
     // the summary's fields are copied here, the frames come from vr_log_.

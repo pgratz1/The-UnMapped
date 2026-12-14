@@ -5,6 +5,7 @@
 #include <doctest/doctest.h>
 
 #include <cmath>
+#include <optional>
 #include <string>
 
 #include "terrain/atmosphere.hpp"
@@ -264,4 +265,52 @@ TEST_CASE("U318 options and status (part 1)") {
     CHECK(sky_uniforms(sky_state(1380), true, true).stars == 1.0);
     CHECK_FALSE(sky_uniforms(sky_state(812), true, true).atm_on);
     CHECK(sky_uniforms(sky_state(812), true, true).glow == 0.0);
+}
+
+TEST_CASE("V3D-14 r5: clouds and the shadow filter") {
+    // Clouds: the fair cover by default, none with --clouds off; the
+    // threshold falls as the cover grows and hits the measured points.
+    const SkyUniforms on = sky_uniforms(sky_state(TIME_DEFAULT_MINUTES), true, true);
+    const SkyUniforms off = sky_uniforms(sky_state(TIME_DEFAULT_MINUTES), true, false);
+    CHECK(on.cloud_cover == CLOUD_COVER_FAIR);
+    CHECK(off.cloud_cover == 0.0);
+    CHECK(off.cloud_threshold == 1.0);
+    CHECK(cloud_threshold(0.0) == 1.0);
+    CHECK(cloud_threshold(0.282) == doctest::Approx(0.58));
+    CHECK(cloud_threshold(0.498) == doctest::Approx(0.50));
+    CHECK(cloud_threshold(1.0) == doctest::Approx(0.0));
+    double last = 2.0;
+    for (int c = 0; c <= 100; ++c) {
+        const double t = cloud_threshold(c / 100.0);
+        CHECK(t < last);
+        last = t;
+    }
+    // Lit warm from the sun at dusk, grey-blue at night, lit from the
+    // moon's side when the moon casts; colours in [0, 1].
+    const SkyUniforms dusk = sky_uniforms(sky_state(18 * 60), true, true);
+    CHECK(dusk.cloud_lit[0] > dusk.cloud_lit[2] + 0.1);
+    const SkyUniforms night = sky_uniforms(sky_state(23 * 60), true, true);
+    CHECK(night.cloud_lit[2] > night.cloud_lit[0]);
+    CHECK(night.cloud_light[0] == doctest::Approx(night.moon_toward[0] / std::hypot(night.moon_toward[0], night.moon_toward[2])));
+    for (const SkyUniforms* u : {&on, &dusk, &night}) {
+        for (int i = 0; i < 3; ++i) {
+            CHECK(u->cloud_lit[static_cast<std::size_t>(i)] >= 0.0);
+            CHECK(u->cloud_lit[static_cast<std::size_t>(i)] <= 1.0);
+        }
+        CHECK(std::hypot(u->cloud_light[0], u->cloud_light[1]) == doctest::Approx(1.0));
+    }
+    // The clouds are drawn in the view only (not in the radiance pass).
+    const std::string code = atmosphere_sky_shader_code();
+    CHECK(code.find("vec4 atm_clouds(vec3 d)") != std::string::npos);
+    CHECK(code.find("if (!AT_CUBEMAP_PASS && EYEDIR.y > -0.02) {\n\t\t// r5") != std::string::npos);
+    // --shadow-filter.
+    CHECK(parse_shadow_filter("auto") == ShadowFilter::automatic);
+    CHECK(parse_shadow_filter("soft") == ShadowFilter::soft);
+    CHECK(parse_shadow_filter("hard") == ShadowFilter::hard);
+    CHECK_FALSE(parse_shadow_filter("Hard").has_value());
+    CHECK_FALSE(parse_shadow_filter("").has_value());
+    CHECK(shadow_filter_hard(ShadowFilter::automatic, true) == std::optional<bool>(true));
+    CHECK_FALSE(shadow_filter_hard(ShadowFilter::automatic, false).has_value());
+    CHECK(shadow_filter_hard(ShadowFilter::soft, true) == std::optional<bool>(false));
+    CHECK(shadow_filter_hard(ShadowFilter::hard, false) == std::optional<bool>(true));
 }

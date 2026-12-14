@@ -970,6 +970,7 @@ private:
     bool make_terrain();
     void add_vegetation();
     void place_sea();
+    void apply_shadow_filter();  // V3D-14 r5
     void apply_light();
     void place_start();
     void apply_camera();
@@ -1460,6 +1461,7 @@ private:
     int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
     bool stars_opt_ = true;
     bool clouds_opt_ = true;
+    terrain::ShadowFilter shadow_filter_opt_ = terrain::ShadowFilter::automatic;  // V3D-14 r5
     godot::DirectionalLight3D* moon_ = nullptr;
     godot::Ref<godot::ShaderMaterial> sky_mat_;          // the atmosphere's sky shader (5.4)
     godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)

@@ -246,6 +246,12 @@ uniform float atm_fog_density = 0.75;
 uniform float atm_horizon_blend = 0.0;
 uniform vec3 atm_cloud_lit : source_color = vec3(0.9);
 uniform vec3 atm_cloud_shade : source_color = vec3(0.45);
+// r5: the clouds' threshold for the cover (the core's cloud_threshold), the
+// haze colour they fade into near the horizon, and the horizontal direction
+// toward the light that lights them (sun by day, moon by night).
+uniform float atm_cloud_threshold = 1.0;
+uniform vec3 atm_cloud_haze : source_color = vec3(0.65);
+uniform vec2 atm_cloud_light = vec2(0.0, 1.0);
 
 uint atm_hash(uvec3 v) {
 	uint h = v.x * 2376512323u ^ v.y * 3625334849u ^ v.z * 3407524639u;
@@ -318,6 +324,37 @@ float atm_star_field(vec3 d) {
 	return sum;
 }
 
+// r5: static clouds on a plane CLOUD_HEIGHT above the eye, seen by the view
+// direction only (at infinity: no parallax between the eyes, no swimming
+// with the head). Three octaves of value noise; the finest fades out toward
+// the horizon, where the plane's cells shrink, so nothing shimmers. Cover is
+// the share of the sky with n > atm_cloud_threshold. Lit from the light's
+// side: a second sample toward the light finds the cloud thinning there.
+float atm_cloud_noise(vec2 p, float detail) {
+	return 0.50 * atm_value_noise(p) + 0.30 * atm_value_noise(p * 2.13 + vec2(13.1, 7.7))
+		+ 0.20 * mix(0.5, atm_value_noise(p * 4.71 + vec2(3.9, 21.4)), detail);
+}
+
+vec4 atm_clouds(vec3 d) {
+	vec2 p = d.xz / d.y * 2.0;  // cells of 1,000 m on a plane 2,000 m up
+	float detail = smoothstep(0.087, 0.30, d.y);
+	float n = atm_cloud_noise(p, detail);
+	float t = atm_cloud_threshold;
+	float a = smoothstep(t - 0.02, t + 0.06, n) * smoothstep(0.087, 0.17, d.y);
+	if (a <= 0.0) {
+		return vec4(0.0);
+	}
+	float n2 = atm_cloud_noise(p + atm_cloud_light * 0.10, detail);
+	float lit = clamp(0.6 + (n - n2) * 5.0, 0.0, 1.0);
+	float thick = smoothstep(t, t + 0.22, n);
+	float side = 0.5 + 0.5 * dot(normalize(d.xz), atm_cloud_light);
+	float shade = clamp(0.5 * thick + 0.4 * (1.0 - lit) + 0.4 * (1.0 - side), 0.0, 1.0);
+	vec3 c = mix(atm_cloud_lit, atm_cloud_shade, shade);
+	// near the horizon the clouds sink into the haze
+	c = mix(atm_cloud_haze, c, 0.35 + 0.65 * smoothstep(0.087, 0.45, d.y));
+	return vec4(c, a);
+}
+
 void sky() {
 	float atm_cloud = 0.0;
 	if (!atm_on) {
@@ -367,8 +404,8 @@ void sky() {
 	COLOR = mix(ground, sky, step(0.0, EYEDIR.y)) * exposure;
 	} else {
 		// 5.4: the gradient of 5.3's zenith and horizon, the procedural glow
-		// toward the sun that never darkens, the warm glow of a low sun, and
-		// the clouds (part 4's cover).
+		// toward the sun that never darkens and the warm glow of a low sun
+		// (the clouds are drawn below, in the view only).
 		float v_angle = clamp(EYEDIR.y, -1.0, 1.0);
 		vec3 sky = mix(sky_top_color.rgb, sky_horizon_color.rgb, clamp(pow(1.0 - v_angle, inv_sky_curve), 0.0, 1.0));
 		float sa = dot(atm_sun_dir, EYEDIR);
@@ -382,13 +419,6 @@ void sky() {
 			float w = atm_glow * low * (0.55 * pow(s, 4.0) + 0.45 * pow(s, 40.0));
 			sky = mix(sky, atm_glow_color, clamp(w, 0.0, 1.0));
 		}
-		if (atm_cloud_cover > 0.0 && EYEDIR.y > 0.01) {
-			vec2 p = EYEDIR.xz / EYEDIR.y * (2000.0 / 3000.0);
-			float n = 0.65 * atm_value_noise(p) + 0.35 * atm_value_noise(p * 2.7 + vec2(13.1, 7.7));
-			atm_cloud = smoothstep(1.0 - atm_cloud_cover, 1.0 - atm_cloud_cover + 0.35, n) * smoothstep(0.01, 0.12, EYEDIR.y);
-			float lit = 0.5 + 0.5 * dot(normalize(EYEDIR.xz), normalize(atm_sun_dir.xz + vec2(1e-5)));
-			sky = mix(sky, mix(atm_cloud_shade, atm_cloud_lit * atm_sun_color, lit), atm_cloud);
-		}
 		// r4: the lowest 2 degrees of sky lead down to the far sea as the
 		// depth fog draws it (the fog mixes in linear colour, at most
 		// atm_fog_density), so there is no step at the horizontal.
@@ -401,6 +431,13 @@ void sky() {
 	// The sun and moon discs and the stars, at infinity, in the view only
 	// (not in the radiance cubemap: the light they add there is negligible).
 	if (!AT_CUBEMAP_PASS && EYEDIR.y > -0.02) {
+		// r5: the clouds, in the view only, so the ambient light and the
+		// reflections (the radiance cubemap) do not change.
+		vec4 cl = vec4(0.0);
+		if (atm_cloud_cover > 0.0 && EYEDIR.y > 0.087) {
+			cl = atm_clouds(EYEDIR);
+			atm_cloud = cl.a;
+		}
 		vec3 add = vec3(0.0);
 		if (atm_sun_disc > 0.0) {
 			vec3 sd = (!atm_on && LIGHT0_ENABLED) ? LIGHT0_DIRECTION : atm_sun_dir;
@@ -427,6 +464,9 @@ void sky() {
 			add += vec3(0.85, 0.9, 1.0) * st;
 		}
 		COLOR += add * exposure;
+		if (atm_cloud > 0.0) {
+			COLOR = mix(COLOR, cl.rgb * exposure, atm_cloud);
+		}
 	}
 }
 )";
@@ -450,9 +490,57 @@ SkyUniforms sky_uniforms(const SkyState& s, bool stars_on, bool clouds_on) {
     u.glow_colour = GLOW_COLOUR;
     u.moon = MOON_DISC_BRIGHTNESS * s.moon_disc;
     u.stars = stars_on ? s.stars : 0.0;
-    (void)clouds_on;
-    u.cloud_cover = 0.0;  // part 4 (weather) gives the cover; --clouds off keeps it 0
+    // r5: the clouds' cover (part 4's weather will drive it) and their light.
+    u.cloud_cover = clouds_on ? CLOUD_COVER_FAIR : 0.0;
+    u.cloud_threshold = cloud_threshold(u.cloud_cover);
+    const double e = s.sun.elevation_deg;
+    const double day = smoothstep01(-4.0, 2.0, e);
+    const double sunlit = std::clamp(s.light.sun_energy / 0.83, 0.0, 1.0);
+    const double moonlit = s.moon_energy / MOON_ENERGY;
+    const Rgb& hz = s.light.horizon;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const double lit_day = s.light.sun_colour[i] * (0.55 + 0.43 * sunlit);
+        const double lit_night = hz[i] * 1.15 + MOON_COLOUR[i] * 0.12 * moonlit;
+        double lit = lit_night + (lit_day - lit_night) * day;
+        lit += (GLOW_COLOUR[i] - lit) * 0.5 * s.glow;
+        u.cloud_lit[i] = std::clamp(lit, 0.0, 1.0);
+        u.cloud_shade[i] = std::clamp(hz[i] * 0.6 + s.light.zenith[i] * 0.3, 0.0, 1.0);
+        u.cloud_haze[i] = hz[i];
+    }
+    // Toward the light that lights them: the sun while it casts, else the moon.
+    const std::array<double, 3> toward = s.sun_casts ? u.sun_toward : u.moon_toward;
+    const double len = std::sqrt(toward[0] * toward[0] + toward[2] * toward[2]);
+    if (len > 1e-9) {
+        u.cloud_light = {toward[0] / len, toward[2] / len};
+    }
     return u;
+}
+
+double cloud_threshold(double cover) noexcept {
+    // (cover, threshold) measured on the shader's noise (r5).
+    static constexpr std::array<std::array<double, 2>, 13> T = {{{0.0, 1.0},
+                                                                {0.014, 0.78},
+                                                                {0.033, 0.74},
+                                                                {0.067, 0.70},
+                                                                {0.119, 0.66},
+                                                                {0.191, 0.62},
+                                                                {0.282, 0.58},
+                                                                {0.386, 0.54},
+                                                                {0.498, 0.50},
+                                                                {0.610, 0.46},
+                                                                {0.715, 0.42},
+                                                                {0.763, 0.40},
+                                                                {1.0, 0.0}}};
+    if (cover <= 0.0) {
+        return 1.0;
+    }
+    for (std::size_t i = 0; i + 1 < T.size(); ++i) {
+        if (cover <= T[i + 1][0]) {
+            const double k = (cover - T[i][0]) / (T[i + 1][0] - T[i][0]);
+            return T[i][1] + (T[i + 1][1] - T[i][1]) * k;
+        }
+    }
+    return 0.0;
 }
 
 // --- 10.1 -----------------------------------------------------------------------------------
@@ -492,6 +580,31 @@ std::optional<LookV3d13> parse_look_v3d13(std::string_view list) {
 }
 
 bool atmosphere_env_off(std::string_view value) noexcept { return value == "off"; }
+
+std::optional<ShadowFilter> parse_shadow_filter(std::string_view text) noexcept {
+    if (text == "auto") {
+        return ShadowFilter::automatic;
+    }
+    if (text == "soft") {
+        return ShadowFilter::soft;
+    }
+    if (text == "hard") {
+        return ShadowFilter::hard;
+    }
+    return std::nullopt;
+}
+
+std::optional<bool> shadow_filter_hard(ShadowFilter f, bool stereo) noexcept {
+    switch (f) {
+        case ShadowFilter::soft:
+            return false;
+        case ShadowFilter::hard:
+            return true;
+        case ShadowFilter::automatic:
+            break;
+    }
+    return stereo ? std::optional<bool>(true) : std::nullopt;
+}
 
 // --- 10.4 -----------------------------------------------------------------------------------
 
