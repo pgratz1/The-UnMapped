@@ -145,6 +145,8 @@ struct SkyState {
 // the sun disc, the moon disc and the stars. No TIME and no POSITION, so the
 // radiance updates only when a uniform or a light changes (W91).
 [[nodiscard]] const char* atmosphere_sky_shader_code() noexcept;
+// V3D-14 r7 (6.11): the low-lying fog and sky haze pass (a spatial shader).
+[[nodiscard]] const char* low_fog_shader_code() noexcept;
 // The sky material's parameters of 5.4 for a state (the check's T181
 // compares them with the material's). Directions toward the body, unit.
 struct SkyUniforms {

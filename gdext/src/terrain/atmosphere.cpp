@@ -340,11 +340,15 @@ float atm_octave_fade(float per_pixel, float freq) {
 
 float atm_cloud_noise(vec2 p, float per_pixel) {
 	float n = 0.42 * atm_value_noise(p) + 0.25 * atm_value_noise(p * 2.13 + vec2(13.1, 7.7));
-	// the finer octaves stretched along one direction: wisps rather than crumbs
-	vec2 q = vec2(p.x * 0.8 + p.y * 0.6, (p.y * 0.8 - p.x * 0.6) * 2.2);
-	n += 0.17 * mix(0.5, atm_value_noise(q * 4.71 + vec2(3.9, 21.4)), atm_octave_fade(per_pixel, 4.71 * 2.2));
-	n += 0.10 * mix(0.5, atm_value_noise(q * 9.83 + vec2(27.3, 5.2)), atm_octave_fade(per_pixel, 9.83 * 2.2));
-	n += 0.06 * mix(0.5, atm_value_noise(q * 20.3 + vec2(8.6, 31.9)), atm_octave_fade(per_pixel, 20.3 * 2.2));
+	// the finer octaves stretched (wisps rather than crumbs); r7: each along
+	// its own direction (37, 98 and 151 degrees) and 1.6 times, so overhead
+	// no single direction reads as a smear
+	vec2 q1 = vec2(p.x * 0.799 + p.y * 0.602, (p.y * 0.799 - p.x * 0.602) * 1.6);
+	vec2 q2 = vec2(p.x * -0.139 + p.y * 0.990, (p.y * -0.139 - p.x * 0.990) * 1.6);
+	vec2 q3 = vec2(p.x * -0.875 + p.y * 0.485, (p.y * -0.875 - p.x * 0.485) * 1.6);
+	n += 0.17 * mix(0.5, atm_value_noise(q1 * 4.71 + vec2(3.9, 21.4)), atm_octave_fade(per_pixel, 4.71 * 1.6));
+	n += 0.10 * mix(0.5, atm_value_noise(q2 * 9.83 + vec2(27.3, 5.2)), atm_octave_fade(per_pixel, 9.83 * 1.6));
+	n += 0.06 * mix(0.5, atm_value_noise(q3 * 20.3 + vec2(8.6, 31.9)), atm_octave_fade(per_pixel, 20.3 * 1.6));
 	return n;
 }
 
@@ -366,10 +370,14 @@ vec4 atm_clouds(vec3 d) {
 	float c0 = atm_cloud_coarse(p);
 	float c1 = atm_cloud_coarse(p + atm_cloud_light * 0.12);
 	float lit = clamp(0.55 + (c0 - c1) * 7.0, 0.0, 1.0);
-	float thick = smoothstep(t + 0.03, t + 0.20, n);
+	// r7: thickness and rim from the coarse field (the fine octaves' mean
+	// 0.165 taken off the threshold), so they follow the cloud's large shape:
+	// a level of the full noise drew thin bright contour rings inside clouds.
+	float tc = t - 0.165;
+	float thick = smoothstep(tc + 0.02, tc + 0.22, c0);
 	float side = 0.5 + 0.5 * dot(normalize(d.xz), atm_cloud_light);
-	float rim = (1.0 - smoothstep(t, t + 0.10, n)) * side * side * lit;
-	float shade = clamp(0.80 * thick + 0.35 * (1.0 - lit) + 0.25 * (1.0 - side) - 0.6 * rim, 0.0, 1.0);
+	float rim = (1.0 - smoothstep(tc - 0.06, tc + 0.14, c0)) * side * side * lit;
+	float shade = clamp(0.60 * thick + 0.35 * (1.0 - lit) + 0.25 * (1.0 - side) - 0.6 * rim, 0.0, 1.0);
 	vec3 c = mix(atm_cloud_lit * (1.0 + 0.35 * rim), atm_cloud_shade * 0.9, shade);
 	// near the horizon the clouds sink into the haze
 	c = mix(atm_cloud_haze, c, 0.35 + 0.65 * smoothstep(0.087, 0.45, d.y));
@@ -492,9 +500,86 @@ void sky() {
 }
 )";
 
+// V3D-14 r7 (6.11): the low-lying fog and the sky's haze, one pass over the
+// whole view after the opaque scene (a transparent full-view triangle pair,
+// not a plane in the world): each pixel's world position from the depth
+// buffer, per eye, and the fog along the eye's ray through a layer whose top
+// is `top` (world y): density `density` per metre below the top, falling by e
+// every `falloff` metres above it, nothing within `clear_near` of the eye and
+// a ramp of `ramp` metres after it. A function of world positions only, so it
+// stays on the ground when the head moves. Sky pixels (depth at the far
+// plane) also take the haze: `sky_haze` at the horizon, SKY_HAZE_TOP of it
+// at the zenith.
+constexpr const char* LOW_FOG_SHADER = R"(shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, depth_test_disabled, cull_disabled, fog_disabled, shadows_disabled;
+
+uniform sampler2D depth_tex : hint_depth_texture, filter_nearest;
+uniform vec3 fog_colour : source_color = vec3(0.6);
+uniform float density = 0.0;
+uniform float top = 0.0;
+uniform float falloff = 5.0;
+uniform float clear_near = 6.0;
+uniform float ramp = 14.0;
+uniform float max_alpha = 0.92;
+uniform float sky_haze = 0.0;
+uniform float sky_haze_top = 0.4;
+
+void vertex() {
+	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
+}
+
+// The integral of min(1, exp(-(y - top) / falloff)) along s in [a, b] of the
+// ray y = c + s k.
+float layer_path(float c, float k, float a, float b) {
+	if (b <= a) {
+		return 0.0;
+	}
+	if (abs(k) < 1e-4) {
+		return (b - a) * exp(-max(c - top, 0.0) / falloff);
+	}
+	float st = (top - c) / k;
+	float lo_a; float lo_b; float hi_a; float hi_b;
+	if (k > 0.0) {
+		lo_a = a; lo_b = clamp(st, a, b); hi_a = lo_b; hi_b = b;
+	} else {
+		hi_a = a; hi_b = clamp(st, a, b); lo_a = hi_b; lo_b = b;
+	}
+	float e1 = exp(-max(c + hi_a * k - top, 0.0) / falloff);
+	float e2 = exp(-max(c + hi_b * k - top, 0.0) / falloff);
+	return (lo_b - lo_a) + falloff / abs(k) * abs(e1 - e2);
+}
+
+void fragment() {
+	float depth = textureLod(depth_tex, SCREEN_UV, 0.0).r;
+	vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, depth, 1.0);
+	vec3 view = v.xyz / v.w;
+	bool sky = depth <= 0.0;
+	vec3 dir = normalize((INV_VIEW_MATRIX * vec4(view, 0.0)).xyz);
+	vec3 eye = INV_VIEW_MATRIX[3].xyz;
+	float dist = sky ? 6000.0 : length(view);
+	float a = 0.0;
+	if (density > 0.0) {
+		// the ramp: full density from clear_near + ramp, linear before it
+		// (the integral of the ramp is half its length at the mean density)
+		float s0 = clear_near;
+		float s1 = clear_near + ramp;
+		float p = 0.5 * layer_path(eye.y, dir.y, s0, min(dist, s1)) * clamp((min(dist, s1) - s0) / ramp, 0.0, 1.0)
+			+ layer_path(eye.y, dir.y, s1, dist);
+		a = 1.0 - exp(-density * p);
+	}
+	if (sky && sky_haze > 0.0) {
+		float h = sky_haze * mix(sky_haze_top, 1.0, exp(-max(dir.y, 0.0) / 0.25));
+		a = 1.0 - (1.0 - a) * (1.0 - h);
+	}
+	ALBEDO = fog_colour;
+	ALPHA = min(a, max_alpha);
+}
+)";
+
 }  // namespace
 
 const char* atmosphere_sky_shader_code() noexcept { return SKY_SHADER; }
+const char* low_fog_shader_code() noexcept { return LOW_FOG_SHADER; }
 
 SkyUniforms sky_uniforms(const SkyState& s, bool stars_on, bool clouds_on) {
     SkyUniforms u;

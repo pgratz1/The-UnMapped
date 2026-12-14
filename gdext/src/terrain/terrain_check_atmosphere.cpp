@@ -360,24 +360,50 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
             c.check(env->get_fog_depth_end() == static_cast<float>(ml.fog_end) && preview.mood_weights_applied()[0] > 0,
                     "T185 fog end at the corruption peak " + num(static_cast<double>(env->get_fog_depth_end())) + " m equals 6.5's (corrupt " +
                         godot::String::num_int64(preview.mood_weights_applied()[0]) + ")");
+            // r7 (6.11): the water under corruption is murky while the corrupt
+            // mood is on, and as before with it off.
+            const godot::Ref<godot::ShaderMaterial> wmat = preview.water_material();
+            if (wmat.is_valid()) {
+                const bool on = preview.water_murk_on() && static_cast<bool>(wmat->get_shader_parameter("murk_on")) &&
+                                wmat->get_shader_parameter("murk_tex").get_type() == godot::Variant::OBJECT;
+                const unsigned saved = preview.moods_off_mask() == terrain::MOODS_ALL ? 0u : preview.moods_off_mask();
+                preview.set_moods_off(saved | 1u);
+                const bool murk_off = !preview.water_murk_on() && !static_cast<bool>(wmat->get_shader_parameter("murk_on"));
+                preview.set_moods_off(saved);
+                at_head(p);
+                c.check(on && murk_off, godot::String("T196 murky water under corruption: ") + (on ? "on" : "not on") + " with the corrupt mood, " +
+                                       (murk_off ? "off" : "still on") + " with --moods corrupt");
+            }
         }
         if (what == "fen or marsh" && env != nullptr && preview.fog_on()) {
             at_head(p);
             const int wm = preview.mood_weights_applied()[1];
-            const bool dens = std::abs(static_cast<double>(env->get_fog_height_density()) - terrain::MOOD_MIST_HEIGHT_DENSITY * wm / 1000.0) < 1e-6;
-            const bool level = std::abs(env->get_fog_height() - preview.mood_fog_height()) < 1e-4f;
-            c.check(wm >= 900 && env->get_fog_depth_end() <= 1200.0f && dens && level,
+            // r7 (6.11): Godot's height fog is off; the low fog pass is drawn
+            // with the mist's density, its top over the low ground, and the
+            // sky's haze follows the combined fog.
+            const bool dens = env->get_fog_height_density() == 0.0f;
+            preview.low_fog_update(godot::Vector3(static_cast<float>(centre(p.x)), 0.0f, static_cast<float>(centre(p.y))));
+            const terrain::MoodLook lm = preview.mood_look_now();
+            const godot::Ref<godot::ShaderMaterial> lf = preview.low_fog_material();
+            const bool pass = preview.low_fog_visible() && lf.is_valid() &&
+                              std::abs(param_f(lf, "density") - terrain::MOOD_LOW_FOG[1] * wm / 1000.0) < 1e-6 &&
+                              std::abs(param_f(lf, "sky_haze") - lm.sky_haze) < 1e-6 && lm.sky_haze > 0.2 &&
+                              std::abs(param_f(lf, "top") - preview.low_fog_top()) < 1e-3;
+            c.check(wm >= 900 && env->get_fog_depth_end() <= 1200.0f && dens && pass,
                     "T186 at the fen cell: mist " + godot::String::num_int64(wm) + ", fog end " + num(static_cast<double>(env->get_fog_depth_end())) +
-                        " m, height fog density " + num(static_cast<double>(env->get_fog_height_density())) + " at " +
-                        num(static_cast<double>(env->get_fog_height())) + " m");
+                        " m, Godot's height fog " + num(static_cast<double>(env->get_fog_height_density())) + ", low fog pass " +
+                        (pass ? "on" : "wrong") + " (density " + num(lf.is_valid() ? param_f(lf, "density") : -1.0) + ", sky haze " +
+                        num(lm.sky_haze) + ", top " + num(preview.low_fog_top()) + " m)");
             const unsigned saved = preview.moods_off_mask() == terrain::MOODS_ALL ? 0u : preview.moods_off_mask();
             preview.set_moods_off(saved | (1u << terrain::mi(terrain::Mood::mist)));
             at_head(p);
             terrain::MoodValues w = preview.mood_weights_applied();
             const terrain::MoodLook ml = terrain::mood_combine(own_base(st, true), w);
+            preview.low_fog_update(godot::Vector3(static_cast<float>(centre(p.x)), 0.0f, static_cast<float>(centre(p.y))));
             c.check(w[1] == 0 && env->get_fog_height_density() == 0.0f && env->get_fog_depth_end() == static_cast<float>(ml.fog_end) &&
-                        (w != terrain::MoodValues{} || env->get_fog_depth_end() == terrain::FOG8_END),
-                    "T186 --moods mist (off) restores the base: fog end " + num(static_cast<double>(env->get_fog_depth_end())) + " m, others " + mood_text(w));
+                        (w != terrain::MoodValues{} || (env->get_fog_depth_end() == terrain::FOG8_END && !preview.low_fog_visible())),
+                    "T186 --moods mist (off) restores the base: fog end " + num(static_cast<double>(env->get_fog_depth_end())) + " m, others " + mood_text(w) +
+                        ", low fog pass " + (preview.low_fog_visible() ? "drawn" : "not drawn"));
             preview.set_moods_off(saved);
         }
     }
@@ -452,6 +478,7 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
                 code.find("atm_cloud_cover") != std::string::npos && !has_time_token(code) && code.find("POSITION") == std::string::npos,
             "T181 the sky shader holds the star, moon and cloud code, no TIME and no POSITION");
     const int saved = preview.time_minutes();
+    const int filter_sets = preview.shadow_filter_sets();
     int bad180 = 0;
     int bad181 = 0;
     int bad195 = 0;
@@ -477,7 +504,8 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
         // Part 2: the moods at the start act on the light (6.5); with every weight 0 the base.
         const terrain::MoodLook ml = terrain::mood_combine(own_base(st, !preview.option_given("--clouds")), preview.mood_weights_applied());
         if (std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) - ml.sun_energy) > 1e-6 ||
-            !near_colour(sun->get_color(), st.light.sun_colour, 1e-6) || sun->is_visible() != st.sun_visible) {
+            !near_colour(sun->get_color(), terrain::Rgb{st.light.sun_colour[0] * ml.sun_tint[0], st.light.sun_colour[1] * ml.sun_tint[1], st.light.sun_colour[2] * ml.sun_tint[2]}, 1e-6) ||
+            sun->is_visible() != st.sun_visible) {
             fail(bad180, at + godot::String("sun energy, colour or visibility"));
         }
         if (!near3(travel(moon), {-dir[0], -dir[1], -dir[2]}, 1e-5) || moon->is_visible() != st.moon_visible ||
@@ -534,6 +562,11 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
             }
         }
     }
+    // r7 (item 5): a time step never gives the renderer the shadow filter
+    // again (Godot re-creates every pipeline on that call: the hitch).
+    c.check(preview.shadow_filter_sets() == filter_sets && filter_sets <= 1,
+            "T197 the 7 time steps set the shadow filter quality " + godot::String::num_int64(preview.shadow_filter_sets() - filter_sets) +
+                " times (" + godot::String::num_int64(filter_sets) + " before)");
     c.check(bad180 == 0, "T180 sun, moon, one casting light, unmapped_sun_toward and ambient at each of the 7 presets" +
                              (first.is_empty() ? godot::String() : " (first: " + first + ")"));
     c.check(bad181 == 0, "T181 the sky material's parameters equal the core's at each preset");

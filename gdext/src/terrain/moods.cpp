@@ -1,11 +1,13 @@
 #include "terrain/moods.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 #include <exception>
 
 #include "terrain/corruption.hpp"
 #include "terrain/ground.hpp"
+#include "terrain/look.hpp"
 #include "worldgen/db/reader.hpp"
 #include "worldgen/db/result.hpp"
 #include "worldgen/history/event_catalogue.hpp"
@@ -294,7 +296,7 @@ MoodValues mood_weights(const MoodField& f, MoodKernelCache& cache, std::int64_t
 // Columns: fog end (m, or factor for steppe and high), fog begin, sun x,
 // ambient x, saturation delta, wind delta. As tuned in r6 (6.10).
 const std::array<MoodTarget, MOOD_COUNT> MOOD_TARGETS = {{
-    {1100.0, 40.0, 0.50, 0.62, -0.18, -150},   // corrupt
+    {700.0, 25.0, 0.50, 0.62, -0.26, -150},    // corrupt (r7: fog end 1,100 -> 700, begin 40 -> 25, saturation -0.18 -> -0.26)
     {900.0, 20.0, 0.85, 1.00, -0.05, -100},    // mist
     {2500.0, 150.0, 0.75, 1.00, -0.06, 100},   // moor
     {1.6, 1.6, 1.00, 1.00, 0.0, 300},          // steppe (extends)
@@ -354,28 +356,57 @@ MoodLook mood_combine(const MoodBase& b, const MoodValues& wpm) {
     out.sun_energy = b.sun_energy * sun;
     out.ambient_energy = std::max(AMBIENT_FLOOR, b.ambient_energy * amb);
     out.saturation = std::clamp(sat, SATURATION_MIN, SATURATION_MAX);
-    // Colours in the fixed order corrupt, mist, moor, canopy, fairy, high.
+    // Colours in the fixed order mist, moor, canopy, fairy, high, corrupt (r7: corrupt last).
     // The absolute colours of 6.4 are day colours: scaled by the light level,
     // so a mood never lightens the night's fog.
     Rgb c = b.fog;
-    c = lerp3(c, scale3(MOOD_CORRUPT_FOG, b.light), w[mi(Mood::corrupt)]);
     c = lerp3(c, scale3(b.fog, MOOD_MIST_LIGHTER), w[mi(Mood::mist)]);
     c = lerp3(c, scale3(MOOD_MOOR_GREY, b.light), w[mi(Mood::moor)]);
     c = lerp3(c, scale3(MOOD_CANOPY_FOG, b.light), w[mi(Mood::canopy)]);
     c = lerp3(c, scale3(MOOD_FAIRY_FOG, b.light), w[mi(Mood::fairy_standin)]);
     c = lerp3(c, lerp3(c, b.zenith, MOOD_HIGH_ZENITH), w[mi(Mood::high)]);
+    // r7: corrupt last, so a canopy over corrupted ground no longer hides it.
+    c = lerp3(c, scale3(MOOD_CORRUPT_FOG, b.light), w[mi(Mood::corrupt)]);
     for (double& ch : c) {
         ch = std::clamp(ch, 0.0, 1.0);
     }
     out.fog = c;
     Rgb a = b.ambient_colour;
+    a = lerp3(a, MOOD_CORRUPT_AMBIENT, w[mi(Mood::corrupt)]);
     a = lerp3(a, MOOD_CANOPY_AMBIENT, w[mi(Mood::canopy)]);
     a = lerp3(a, MOOD_FAIRY_AMBIENT, w[mi(Mood::fairy_standin)]);
     out.ambient_colour = a;
     out.height_fog_density = MOOD_MIST_HEIGHT_DENSITY * w[mi(Mood::mist)];
     out.sun_scatter = MOOD_FAIRY_SCATTER * w[mi(Mood::fairy_standin)];
     out.cloud_cover = b.cloud_cover > 0.0 ? std::min(1.0, b.cloud_cover + MOOD_MOOR_CLOUD * w[mi(Mood::moor)]) : 0.0;
+    // r7 6.11: the corrupt light's colour, the low fog, the sky's haze.
+    out.sun_tint = lerp3(Rgb{1.0, 1.0, 1.0}, MOOD_CORRUPT_SUN_TINT, w[mi(Mood::corrupt)]);
+    double low = 0.0;
+    for (std::size_t m = 0; m < MOOD_COUNT; ++m) {
+        low = std::max(low, w[m] * MOOD_LOW_FOG[m]);
+    }
+    out.low_fog = low;
+    const double base_share = depth_fog_share(SKY_HAZE_REF_M, b.fog_begin, b.fog_end);
+    const double share = depth_fog_share(SKY_HAZE_REF_M, out.fog_begin, out.fog_end);
+    out.sky_haze = share > base_share ? std::clamp(SKY_HAZE_GAIN * (share - base_share) / (1.0 - base_share), 0.0, 1.0) : 0.0;
     return out;
+}
+
+double depth_fog_share(double d, double begin, double end) noexcept {
+    if (end <= begin) {
+        return d >= end ? static_cast<double>(FOG8_DENSITY) : 0.0;
+    }
+    const double t = std::clamp((d - begin) / (end - begin), 0.0, 1.0);
+    return static_cast<double>(FOG8_DENSITY) * std::pow(t, static_cast<double>(FOG8_CURVE));
+}
+
+double low_ground_level(std::vector<float> heights) {
+    if (heights.empty()) {
+        return 0.0;
+    }
+    const std::size_t k = heights.size() * static_cast<std::size_t>(LOW_GROUND_PERMILLE) / 1000u;
+    std::nth_element(heights.begin(), heights.begin() + static_cast<std::ptrdiff_t>(k), heights.end());
+    return static_cast<double>(heights[k]);
 }
 
 // --- 10.1 -----------------------------------------------------------------------------------

@@ -594,11 +594,12 @@ TEST_CASE("V3D-14 U311: combination") {
     }
     CHECK(r.sun_energy == doctest::Approx(b.sun_energy * sun));
     CHECK(r.ambient_energy == doctest::Approx(b.ambient_energy * amb));
-    // Colour order fixed: corrupt at 1 then canopy at 1 is canopy's colour.
+    // Colour order fixed (r7: corrupt last): canopy at 1 then corrupt at 1 is corrupt's colour.
     MoodValues c{};
     c[mi(Mood::corrupt)] = 1000;
     c[mi(Mood::canopy)] = 1000;
-    CHECK(mood_combine(b, c).fog[0] == doctest::Approx(MOOD_CANOPY_FOG[0]));
+    CHECK(mood_combine(b, c).fog[0] == doctest::Approx(MOOD_CORRUPT_FOG[0]));
+    c[mi(Mood::corrupt)] = 0;
     c[mi(Mood::high)] = 1000;
     CHECK(mood_combine(b, c).fog[0] == doctest::Approx(MOOD_CANOPY_FOG[0] + (b.zenith[0] - MOOD_CANOPY_FOG[0]) * MOOD_HIGH_ZENITH));
     // Mist lightens the horizon; the night scales the day colours.
@@ -639,6 +640,76 @@ TEST_CASE("V3D-14 U311: combination") {
     clear.cloud_cover = 0.0;
     CHECK(mood_combine(clear, mo).cloud_cover == 0.0);
     CHECK(mood_combine(b, f).sun_scatter == doctest::Approx(MOOD_FAIRY_SCATTER));
+}
+
+TEST_CASE("V3D-14 r7: low fog, sky haze, the corrupt light") {
+    MoodBase b;
+    b.fog = {0.6463, 0.6558, 0.6708};
+    b.zenith = PROCEDURAL_SKY_TOP;
+    b.sun_energy = 0.83;
+    b.ambient_energy = 0.8;
+    b.ambient_colour = {0.70, 0.74, 0.82};
+    b.fog_end = static_cast<double>(FOG8_END);
+    b.fog_begin = static_cast<double>(FOG8_BEGIN);
+    // Every weight 0: no low fog, no haze, the light's colour untouched.
+    const MoodLook zero = mood_combine(b, MoodValues{});
+    CHECK(zero.low_fog == 0.0);
+    CHECK(zero.sky_haze == 0.0);
+    CHECK(zero.sun_tint == Rgb{1.0, 1.0, 1.0});
+    // The sky's haze follows the combined fog: some for every mood that
+    // brings the fog nearer, more the nearer it comes, none for the
+    // extending moods; the low fog for mist, corrupt and (a little) moor.
+    for (const Mood m : {Mood::corrupt, Mood::mist, Mood::canopy, Mood::moor, Mood::fairy_standin}) {
+        MoodValues w{};
+        w[mi(m)] = 1000;
+        const MoodLook l = mood_combine(b, w);
+        CHECK(l.sky_haze > 0.0);
+        CHECK(l.sky_haze <= 1.0);
+        CHECK(l.low_fog == doctest::Approx(MOOD_LOW_FOG[mi(m)]));
+        MoodValues half{};
+        half[mi(m)] = 500;
+        CHECK(mood_combine(b, half).sky_haze < l.sky_haze);
+    }
+    MoodValues mist{};
+    mist[mi(Mood::mist)] = 1000;
+    MoodValues moor{};
+    moor[mi(Mood::moor)] = 1000;
+    CHECK(mood_combine(b, mist).sky_haze > mood_combine(b, moor).sky_haze);
+    CHECK(mood_combine(b, mist).low_fog > 0.0);
+    CHECK(mood_combine(b, mist).height_fog_density == 0.0);  // r7: the pass replaces Godot's height fog
+    for (const Mood m : {Mood::steppe, Mood::high}) {
+        MoodValues w{};
+        w[mi(m)] = 1000;
+        CHECK(mood_combine(b, w).sky_haze == 0.0);
+        CHECK(mood_combine(b, w).low_fog == 0.0);
+    }
+    // The haze is the extra share of depth fog at SKY_HAZE_REF_M.
+    const MoodLook lm = mood_combine(b, mist);
+    const double base_share = depth_fog_share(SKY_HAZE_REF_M, b.fog_begin, b.fog_end);
+    CHECK(lm.sky_haze == doctest::Approx(SKY_HAZE_GAIN * (depth_fog_share(SKY_HAZE_REF_M, lm.fog_begin, lm.fog_end) - base_share) / (1.0 - base_share)));
+    CHECK(depth_fog_share(100.0, 400.0, 16000.0) == 0.0);
+    CHECK(depth_fog_share(20000.0, 400.0, 16000.0) == doctest::Approx(FOG8_DENSITY));
+    // The corrupt light: a tint toward MOOD_CORRUPT_SUN_TINT and the
+    // greenish ambient, by the weight.
+    MoodValues k{};
+    k[mi(Mood::corrupt)] = 1000;
+    CHECK(mood_combine(b, k).sun_tint == MOOD_CORRUPT_SUN_TINT);
+    CHECK(mood_combine(b, k).ambient_colour[1] == doctest::Approx(MOOD_CORRUPT_AMBIENT[1]));
+    k[mi(Mood::corrupt)] = 500;
+    CHECK(mood_combine(b, k).sun_tint[2] == doctest::Approx(1.0 + (MOOD_CORRUPT_SUN_TINT[2] - 1.0) * 0.5));
+    // The low ground: the quantile of the heights.
+    std::vector<float> h;
+    for (int i = 0; i < 100; ++i) {
+        h.push_back(static_cast<float>(99 - i));
+    }
+    CHECK(low_ground_level(h) == doctest::Approx(25.0));
+    CHECK(low_ground_level({}) == 0.0);
+    CHECK(low_ground_level({7.0f}) == 7.0);
+    // The pass's shader reads the depth buffer and has no time term.
+    const std::string code = low_fog_shader_code();
+    CHECK(code.find("hint_depth_texture") != std::string::npos);
+    CHECK(code.find("TIME") == std::string::npos);
+    CHECK(code.find("fog_disabled") != std::string::npos);
 }
 
 TEST_CASE("V3D-14 U318: mood options and status") {

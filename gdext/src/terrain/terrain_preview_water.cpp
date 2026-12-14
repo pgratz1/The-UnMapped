@@ -512,6 +512,9 @@ void TerrainPreview::water_surface_open() {
     }
     const std::uint64_t t0 = now_usec();
     water_make_materials();
+    murk_tex_.unref();  // V3D-14 r7: the grid of this world
+    murk_on_set_ = -1;
+    water_set_corruption();
     inland_water_ = memnew(godot::Node3D);
     inland_water_->set_name("InlandWater");
     add_child(inland_water_);

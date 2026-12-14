@@ -11,6 +11,10 @@
 #include <godot_cpp/classes/environment.hpp>
 #include <godot_cpp/classes/fog_material.hpp>
 #include <godot_cpp/classes/fog_volume.hpp>
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
+#include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/quad_mesh.hpp>
 #include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/procedural_sky_material.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -22,6 +26,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "terrain/atmosphere.hpp"
+#include "terrain/ground.hpp"
 #include "terrain/moods.hpp"
 #include "terrain/terrain_preview.hpp"
 
@@ -324,8 +329,16 @@ void TerrainPreview::moods_open() {
 
 void TerrainPreview::apply_mood_light() {
     // The part of apply_light the moods change: the casting light's energy
-    // and the ambient light (6.5).
+    // and the ambient light (6.5); r7: the light's tint and the murky water.
     const terrain::MoodLook ml = mood_look_now();
+    water_set_corruption();
+    if (sun_ != nullptr && (ml.sun_tint[0] != 1.0 || ml.sun_tint[1] != 1.0 || ml.sun_tint[2] != 1.0 || sun_tinted_)) {
+        const terrain::SkyState st = sky_state_now();
+        const terrain::Rgb base = time_moves_sun() ? st.light.sun_colour : terrain::Rgb{1.0, 1.0, 1.0};
+        sun_->set_color(godot::Color(static_cast<float>(base[0] * ml.sun_tint[0]), static_cast<float>(base[1] * ml.sun_tint[1]),
+                                     static_cast<float>(base[2] * ml.sun_tint[2])));
+        sun_tinted_ = ml.sun_tint[0] != 1.0 || ml.sun_tint[1] != 1.0 || ml.sun_tint[2] != 1.0;
+    }
     if (sun_ != nullptr) {
         sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(ml.sun_energy));
     }
@@ -344,6 +357,7 @@ void TerrainPreview::apply_mood_light() {
 void TerrainPreview::mood_frame() {
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
         mood_update(view->get_global_position(), false);
+        low_fog_update(view->get_global_position());
     }
 }
 
@@ -550,6 +564,130 @@ void TerrainPreview::place_fog_volumes(int cx, int cy) {
             m->set_edge_fade(0.4f);
         }
         v->set_visible(true);
+    }
+}
+
+// --- V3D-14 r7 (6.11): low-lying fog, sky haze, murky water ------------------------------------
+
+double TerrainPreview::low_ground_at(float x, float z) {
+    // The LOW_GROUND_PERMILLE quantile of the drawn ground at the cell
+    // centres within the mood radius of each of the four cells round the
+    // head, bilinear between them (continuous as the head moves; kept for 16
+    // cells, computed when the head enters a new cell).
+    if (!scene_.layout) {
+        return 0.0;
+    }
+    const int n = scene_.layout->n;
+    const float origin = scene_.layout->origin;
+    const auto x_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(x) * 1000.0));
+    const auto z_mm = static_cast<std::int64_t>(std::llround(static_cast<double>(z) * 1000.0));
+    const terrain::MoodCell c = terrain::mood_cell(x_mm, z_mm, n);
+    const auto level = [&](int cx, int cy) {
+        for (const LowGroundCell& e : low_ground_cache_) {
+            if (e.x == cx && e.y == cy) {
+                return e.level;
+            }
+        }
+        const int r_cells = mood_radius_ / 16;
+        std::vector<float> h;
+        h.reserve(static_cast<std::size_t>((2 * r_cells + 1) * (2 * r_cells + 1)));
+        for (int dy = -r_cells; dy <= r_cells; ++dy) {
+            for (int dx = -r_cells; dx <= r_cells; ++dx) {
+                const int qx = cx + dx;
+                const int qy = cy + dy;
+                if (qx < 0 || qy < 0 || qx >= n || qy >= n || 16 * 16 * (dx * dx + dy * dy) >= mood_radius_ * mood_radius_) {
+                    continue;
+                }
+                h.push_back(terrain::ground_top(scene_.field, origin + 16.0f * static_cast<float>(qx), origin + 16.0f * static_cast<float>(qy)));
+            }
+        }
+        const double v = terrain::low_ground_level(std::move(h));
+        if (low_ground_cache_.size() >= 16) {
+            low_ground_cache_.erase(low_ground_cache_.begin());
+        }
+        low_ground_cache_.push_back(LowGroundCell{cx, cy, v});
+        return v;
+    };
+    const double fx = static_cast<double>(c.fx) / 16000.0;
+    const double fz = static_cast<double>(c.fz) / 16000.0;
+    const double a = level(c.i0, c.j0) * (1.0 - fx) + level(c.i0 + 1, c.j0) * fx;
+    const double b = level(c.i0, c.j0 + 1) * (1.0 - fx) + level(c.i0 + 1, c.j0 + 1) * fx;
+    return a * (1.0 - fz) + b * fz;
+}
+
+bool TerrainPreview::low_fog_visible() const { return low_fog_ != nullptr && low_fog_->is_visible(); }
+
+void TerrainPreview::low_fog_update(const godot::Vector3& head) {
+    // The pass is drawn only while a mood asks for low fog or sky haze, so
+    // with every weight 0 (and with --moods off) nothing changes.
+    const terrain::MoodLook ml = mood_look_now();
+    const bool want = fog_on() && (ml.low_fog > 0.0 || ml.sky_haze > 0.0) && scene_.layout;
+    if (!want) {
+        if (low_fog_ != nullptr && low_fog_->is_visible()) {
+            low_fog_->set_visible(false);
+        }
+        return;
+    }
+    if (low_fog_ == nullptr) {
+        godot::Ref<godot::Shader> shader;
+        shader.instantiate();
+        shader->set_code(terrain::low_fog_shader_code());
+        low_fog_mat_.instantiate();
+        low_fog_mat_->set_shader(shader);
+        low_fog_mat_->set_render_priority(127);  // after every other transparent surface
+        godot::Ref<godot::QuadMesh> quad;
+        quad.instantiate();
+        quad->set_size(godot::Vector2(2.0f, 2.0f));
+        low_fog_ = memnew(godot::MeshInstance3D);
+        low_fog_->set_name("LowFog");
+        low_fog_->set_mesh(quad);
+        low_fog_->set_material_override(low_fog_mat_);
+        low_fog_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        low_fog_->set_custom_aabb(godot::AABB(godot::Vector3(-1.0e6f, -1.0e5f, -1.0e6f), godot::Vector3(2.0e6f, 2.0e5f, 2.0e6f)));
+        add_child(low_fog_);
+    }
+    low_fog_top_ = low_ground_at(head.x, head.z) + terrain::LOW_FOG_TOP_M;
+    low_fog_mat_->set_shader_parameter("fog_colour", godot::Color(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2])));
+    low_fog_mat_->set_shader_parameter("density", static_cast<float>(ml.low_fog));
+    low_fog_mat_->set_shader_parameter("top", static_cast<float>(low_fog_top_));
+    low_fog_mat_->set_shader_parameter("falloff", static_cast<float>(terrain::LOW_FOG_FALLOFF_M));
+    low_fog_mat_->set_shader_parameter("clear_near", static_cast<float>(terrain::LOW_FOG_CLEAR_M));
+    low_fog_mat_->set_shader_parameter("ramp", static_cast<float>(terrain::LOW_FOG_RAMP_M));
+    low_fog_mat_->set_shader_parameter("max_alpha", static_cast<float>(terrain::LOW_FOG_MAX_ALPHA));
+    low_fog_mat_->set_shader_parameter("sky_haze", static_cast<float>(ml.sky_haze));
+    low_fog_mat_->set_shader_parameter("sky_haze_top", static_cast<float>(terrain::SKY_HAZE_TOP));
+    if (!low_fog_->is_visible()) {
+        low_fog_->set_visible(true);
+    }
+}
+
+void TerrainPreview::water_set_corruption() {
+    // Water under corruption is murky and dull (6.11): the corruption grid
+    // as a texture over the map, read by the water shader while the corrupt
+    // mood is on (else the water is as before, to the byte).
+    if (!water_mat_.is_valid()) {
+        return;
+    }
+    const bool on = scene_.corruption && scene_.layout && !scene_.corruption_grid.c.empty() &&
+                    (moods_off_mask() & (1u << terrain::mi(terrain::Mood::corrupt))) == 0;
+    if (on && murk_tex_.is_null()) {
+        const int n = scene_.corruption_grid.n;
+        godot::PackedByteArray bytes;
+        bytes.resize(static_cast<int64_t>(n) * n);
+        std::uint8_t* w = bytes.ptrw();
+        for (std::size_t i = 0; i < scene_.corruption_grid.c.size(); ++i) {
+            const int c = std::min<int>(scene_.corruption_grid.c[i], 1000);
+            w[i] = static_cast<std::uint8_t>((c * 255 + 500) / 1000);
+        }
+        murk_tex_ = godot::ImageTexture::create_from_image(godot::Image::create_from_data(n, n, false, godot::Image::FORMAT_R8, bytes));
+        const float side = 16.0f * static_cast<float>(n);
+        water_mat_->set_shader_parameter("murk_tex", murk_tex_);
+        water_mat_->set_shader_parameter("murk_rect", godot::Vector4(scene_.layout->origin - 8.0f, scene_.layout->origin - 8.0f, 1.0f / side, 1.0f / side));
+    }
+    const int want = on ? 1 : 0;
+    if (want != murk_on_set_) {
+        murk_on_set_ = want;
+        water_mat_->set_shader_parameter("murk_on", on);
     }
 }
 

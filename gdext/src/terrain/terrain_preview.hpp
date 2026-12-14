@@ -998,6 +998,9 @@ private:
     void add_vegetation();
     void place_sea();
     void apply_shadow_filter();  // V3D-14 r5
+    float shadow_split1_now();  // V3D-14 r7 aid
+    bool shadow_fit_read_ = false;
+    float shadow_fit_split1_ = 0.0f;
     void apply_light();
     void place_start();
     void apply_camera();
@@ -1489,6 +1492,7 @@ private:
     bool stars_opt_ = true;
     bool clouds_opt_ = true;
     terrain::ShadowFilter shadow_filter_opt_ = terrain::ShadowFilter::automatic;  // V3D-14 r5
+    int shadow_filter_set_ = -1;  // V3D-14 r7: the quality last given to the server (-1 none; 1 hard, 0 soft)
     godot::DirectionalLight3D* moon_ = nullptr;
     godot::Ref<godot::ShaderMaterial> sky_mat_;          // the atmosphere's sky shader (5.4)
     godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)
@@ -1529,6 +1533,30 @@ private:
     void mood_frame();
     void apply_mood_light();
     void place_fog_volumes(int cx, int cy);
+    // V3D-14 r7 (6.11): the low-lying fog and sky haze pass, the low ground
+    // round the head, the murky water under corruption.
+    [[nodiscard]] double low_ground_at(float x, float z);
+    void water_set_corruption();
+    godot::MeshInstance3D* low_fog_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> low_fog_mat_;
+    struct LowGroundCell {
+        int x = 0, y = 0;
+        double level = 0.0;
+    };
+    std::vector<LowGroundCell> low_ground_cache_;  // at most 16, oldest first
+    godot::Ref<godot::ImageTexture> murk_tex_;
+    int murk_on_set_ = -1;
+    bool sun_tinted_ = false;
+    int shadow_filter_sets_ = 0;
+public:
+    [[nodiscard]] bool low_fog_visible() const;
+    [[nodiscard]] double low_fog_top() const noexcept { return low_fog_top_; }
+    [[nodiscard]] bool water_murk_on() const noexcept { return murk_on_set_ == 1; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& low_fog_material() const noexcept { return low_fog_mat_; }
+    [[nodiscard]] int shadow_filter_sets() const noexcept { return shadow_filter_sets_; }
+    void low_fog_update(const godot::Vector3& head);
+private:
+    double low_fog_top_ = 0.0;
     [[nodiscard]] float sun_energy_base() const;
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap

@@ -143,7 +143,7 @@ struct MoodTarget {
 };
 // 6.4 as tuned (the revision note r6 gives the changes from the draft).
 extern const std::array<MoodTarget, MOOD_COUNT> MOOD_TARGETS;
-inline constexpr Rgb MOOD_CORRUPT_FOG = {0.26, 0.28, 0.25};
+inline constexpr Rgb MOOD_CORRUPT_FOG = {0.36, 0.37, 0.27};  // r7: a sickly olive haze (r6 0.26, 0.28, 0.25)
 inline constexpr double MOOD_MIST_LIGHTER = 1.08;
 inline constexpr Rgb MOOD_MOOR_GREY = {0.60, 0.62, 0.64};
 inline constexpr Rgb MOOD_CANOPY_FOG = {0.44, 0.49, 0.42};  // r6: less green on far hills
@@ -153,8 +153,28 @@ inline constexpr Rgb MOOD_FAIRY_AMBIENT = {0.80, 0.86, 0.74};
 inline constexpr double MOOD_HIGH_ZENITH = 0.2;
 inline constexpr double MOOD_MOOR_CLOUD = 0.5;
 inline constexpr double MOOD_FAIRY_SCATTER = 0.25;
-inline constexpr double MOOD_MIST_HEIGHT_DENSITY = 0.05;  // 6.6: fog_height_density at w_mist 1 (r6: 0.08 washed out the ground at the feet)
+inline constexpr double MOOD_MIST_HEIGHT_DENSITY = 0.0;   // 6.6: r7: 0, the low fog pass (6.11) replaces Godot's height fog (r6 0.05: depth-independent, fog at the feet)
 inline constexpr double MOOD_MIST_HEIGHT_M = 2.5;         // 6.6: above the drawn ground under the head (r6: 6 m put the feet in thick mist)
+// r7 (6.11, Paul's headset review of part 2): the corrupt mood's light
+// quality (a pale sickly sun, a greenish ambient) and its fog colour.
+inline constexpr Rgb MOOD_CORRUPT_SUN_TINT = {0.97, 1.00, 0.74};
+inline constexpr Rgb MOOD_CORRUPT_AMBIENT = {0.60, 0.66, 0.50};
+// r7 6.11: low-lying fog, per metre of path inside the layer at w 1 (the
+// largest w_m x value over the moods), and the layer: its top LOW_FOG_TOP_M
+// over the low ground round the head, the density falling by e every
+// LOW_FOG_FALLOFF_M above it, nothing nearer the eye than LOW_FOG_CLEAR_M.
+inline constexpr std::array<double, MOOD_COUNT> MOOD_LOW_FOG = {0.0110, 0.0120, 0.0030, 0.0, 0.0, 0.0, 0.0};
+inline constexpr double LOW_FOG_TOP_M = 5.0;
+inline constexpr double LOW_FOG_FALLOFF_M = 5.0;
+inline constexpr double LOW_FOG_CLEAR_M = 6.0;
+inline constexpr double LOW_FOG_RAMP_M = 14.0;   // the fog reaches full density over this far past the clear distance
+inline constexpr double LOW_FOG_MAX_ALPHA = 0.92;
+inline constexpr int LOW_GROUND_PERMILLE = 250;  // the low ground: this quantile of the drawn ground within the mood radius
+// r7 6.11: the sky's haze follows the combined fog: the extra share of fog
+// the moods give at SKY_HAZE_REF_M over the base's, times SKY_HAZE_GAIN.
+inline constexpr double SKY_HAZE_REF_M = 1500.0;
+inline constexpr double SKY_HAZE_GAIN = 1.0;
+inline constexpr double SKY_HAZE_TOP = 0.60;     // the share of the horizon's haze left at the zenith
 inline constexpr double SATURATION_MIN = 0.35;
 inline constexpr double SATURATION_MAX = 0.85;
 
@@ -183,9 +203,18 @@ struct MoodLook {
     double height_fog_density = 0.0;  // 6.6
     double sun_scatter = 0.0;
     double cloud_cover = 0.0;
+    Rgb sun_tint = {1.0, 1.0, 1.0};  // r7: times the casting light's colour
+    double low_fog = 0.0;             // r7 6.11: per metre inside the layer
+    double sky_haze = 0.0;            // r7 6.11: 0 to 1
 };
 // 6.5: w per mille (W'). With every weight 0 the look is the base exactly.
 [[nodiscard]] MoodLook mood_combine(const MoodBase& base, const MoodValues& w);
+// r7 6.11: depth fog's share at distance d with begin, end (FOG8_DENSITY,
+// FOG8_CURVE), as Godot's depth fog draws it.
+[[nodiscard]] double depth_fog_share(double d, double begin, double end) noexcept;
+// r7 6.11: the low ground of a set of drawn ground heights: the
+// LOW_GROUND_PERMILLE quantile (sorted copy; 0 for an empty set).
+[[nodiscard]] double low_ground_level(std::vector<float> heights);
 // The light level of a light row: the smaller of the horizon's luma over the 39
 // row's and sea_light_factor (the light on the land), at most 1.
 [[nodiscard]] double mood_light_level(const LightRow& row) noexcept;

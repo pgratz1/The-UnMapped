@@ -2160,7 +2160,7 @@ void TerrainPreview::apply_light() {
                                    : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
                                                          : godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
             moon_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
-            moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, terrain::SHADOW_SPLITS[0]);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, shadow_split1_now());
             moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
             moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             moon_->set_blend_splits(true);
@@ -2174,9 +2174,13 @@ void TerrainPreview::apply_light() {
         const godot::Vector3 toward = moon_casts ? godot::Vector3(d[0], d[1], d[2]).normalized() : -godot::Vector3(d[0], d[1], d[2]).normalized();
         godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, toward);
         sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(mood_look_now().sun_energy));  // V3D-14 6.5: the base times the moods' factor
-        sun_->set_color(moves ? godot::Color(static_cast<float>(st.light.sun_colour[0]), static_cast<float>(st.light.sun_colour[1]),
-                                             static_cast<float>(st.light.sun_colour[2]))
-                              : godot::Color(1.0f, 1.0f, 1.0f));
+        {
+            // V3D-14 r7: the moods' tint (1 with every weight 0: the colour as before).
+            const terrain::Rgb tint = mood_look_now().sun_tint;
+            const terrain::Rgb base = moves ? st.light.sun_colour : terrain::Rgb{1.0, 1.0, 1.0};
+            sun_->set_color(godot::Color(static_cast<float>(base[0] * tint[0]), static_cast<float>(base[1] * tint[1]), static_cast<float>(base[2] * tint[2])));
+            sun_tinted_ = tint[0] != 1.0 || tint[1] != 1.0 || tint[2] != 1.0;
+        }
         sun_->set_visible(!moves || st.sun_visible);
         sun_->set_shadow(l7.shadows && !moon_casts);
         if (l7.shadows && !moon_casts) {
@@ -2185,7 +2189,7 @@ void TerrainPreview::apply_light() {
                                   : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
                                                         : godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
-            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, terrain::SHADOW_SPLITS[0]);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, shadow_split1_now());
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             sun_->set_blend_splits(true);
@@ -2230,10 +2234,34 @@ void TerrainPreview::apply_light() {
     apply_atmosphere();  // V3D-14 5.4: the sky follows the same state
 }
 
+float TerrainPreview::shadow_split1_now() {
+    // Engineer's aid (V3D-14 r7, item 1): UNMAPPED_SHADOW_FIT="<first split
+    // fraction>,<atlas size>" for the shadow crawl measurements.
+    if (!shadow_fit_read_) {
+        shadow_fit_read_ = true;
+        const godot::PackedStringArray f = godot::OS::get_singleton()->get_environment("UNMAPPED_SHADOW_FIT").split(",", false);
+        if (f.size() == 2 && f[0].is_valid_float() && f[1].is_valid_int()) {
+            shadow_fit_split1_ = static_cast<float>(f[0].to_float());
+            godot::RenderingServer::get_singleton()->directional_shadow_atlas_set_size(static_cast<int32_t>(f[1].to_int()), true);
+            godot::UtilityFunctions::print("TerrainPreview: [aid: first shadow split ", shadow_fit_split1_, ", directional atlas ", f[1], "]");
+        }
+    }
+    return shadow_fit_split1_ > 0.0f ? shadow_fit_split1_ : terrain::SHADOW_SPLITS[0];
+}
+
 void TerrainPreview::apply_shadow_filter() {
+    // V3D-14 r7 (item 5): only when the quality changes. Godot's setter
+    // resets the scene shaders' specialization and so re-creates every
+    // pipeline (about 30 ms of render-thread time in the headset), and
+    // apply_light runs on every time step.
     if (const std::optional<bool> hard = terrain::shadow_filter_hard(shadow_filter_opt_, vr_active_ || stereo_.is_valid())) {
-        godot::RenderingServer::get_singleton()->directional_soft_shadow_filter_set_quality(
-            *hard ? godot::RenderingServer::SHADOW_QUALITY_HARD : godot::RenderingServer::SHADOW_QUALITY_SOFT_LOW);
+        const int want = *hard ? 1 : 0;
+        if (want != shadow_filter_set_) {
+            shadow_filter_set_ = want;
+            ++shadow_filter_sets_;
+            godot::RenderingServer::get_singleton()->directional_soft_shadow_filter_set_quality(
+                *hard ? godot::RenderingServer::SHADOW_QUALITY_HARD : godot::RenderingServer::SHADOW_QUALITY_SOFT_LOW);
+        }
     }
 }
 
@@ -3219,13 +3247,17 @@ void TerrainPreview::sway_frame() {
     const float k = static_cast<float>(sway_index_);
     const float tau = 6.2831853f;
     const float h = sway_base_.heading_deg * 0.0174532925f;
-    const float across = 0.04f * std::sin(tau * k / 40.0f);
+    // Engineer's aid (V3D-14 r7): UNMAPPED_SWAY_SCALE scales the sway (0.001:
+    // sub-pixel moves, so a change of the picture is the shadow map's).
+    const godot::String scale_text = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_SCALE");
+    const float sc = scale_text.is_valid_float() ? static_cast<float>(scale_text.to_float()) : 1.0f;
+    const float across = sc * 0.04f * std::sin(tau * k / 40.0f);
     fly_ = sway_base_;
     fly_.x += std::cos(h) * across;
     fly_.z += std::sin(h) * across;
-    fly_.y += 0.02f * std::sin(tau * k / 27.0f);
-    fly_.heading_deg += 1.5f * std::sin(tau * k / 60.0f);
-    fly_.pitch_deg += 0.8f * std::sin(tau * k / 45.0f);
+    fly_.y += sc * 0.02f * std::sin(tau * k / 27.0f);
+    fly_.heading_deg += sc * 1.5f * std::sin(tau * k / 60.0f);
+    fly_.pitch_deg += sc * 0.8f * std::sin(tau * k / 45.0f);
     apply_camera();
     if (water_time_) {
         const float t = *water_time_ + k / 90.0f;

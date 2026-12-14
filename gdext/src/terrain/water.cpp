@@ -7443,6 +7443,12 @@ uniform sampler2D gnd_index : filter_nearest;
 uniform sampler2D gnd_atlas : filter_nearest;
 uniform vec4 gnd_grid = vec4(0.0, 4.0, 16.0, 64.0);  // origin, spacing, per, cols
 uniform float gnd_tiles = 0.0;
+// V3D-14 r7 (6.11): water under corruption, murky and dull.
+uniform bool murk_on = false;
+uniform sampler2D murk_tex : filter_linear, repeat_disable;
+uniform vec4 murk_rect = vec4(0.0, 0.0, 0.0, 0.0);
+uniform vec3 murk_shallow = vec3(0.330, 0.325, 0.220);
+uniform vec3 murk_deep = vec3(0.150, 0.150, 0.095);
 global uniform vec3 unmapped_camera;
 
 varying vec3 w_pos;
@@ -7750,6 +7756,18 @@ void fragment() {
     sh = mix(sh, sea_shallow, ms);
     dp = mix(dp, sea_deep, ms);
     len = mix(len, 3.0, ms);
+    // V3D-14 r7 (6.11): under corruption (the grid's c: none below 0.2, all
+    // from 0.6) the water is murky: dark, olive, opaque, dull.
+    float murk = 0.0;
+    if (murk_on && kind > -0.5) {
+        vec2 muv = (w_pos.xz - murk_rect.xy) * murk_rect.zw;
+        murk = smoothstep(0.2, 0.6, texture(murk_tex, muv).r) * (1.0 - ms);
+        if (murk > 0.0) {
+            sh = mix(sh, murk_shallow, murk);
+            dp = mix(dp, murk_deep, murk);
+            len = mix(len, 0.25, murk);
+        }
+    }
     // r3 A: t is vertical; SLANT (the path at about 50 degrees from the
     // vertical) keeps part 2's depth of colour, the same from every angle.
     float a = 1.0 - exp(-1.6 * max(t, 0.0) / len);
@@ -7820,6 +7838,9 @@ void fragment() {
     float alpha_in = clamp(max(a, 0.30 * smoothstep(0.0, 0.10, t)) + 0.6 * f * shore, 0.0, 1.0);
     float alpha = ribbon ? mix(clamp(0.30 + 0.6 * f, 0.0, 1.0) * smoothstep(0.0, 0.04, t), alpha_in, sink) : alpha_in;
     alpha = max(alpha, mud * 0.55 * smoothstep(0.0, 0.08, t));  // r11: muddy water is not clear
+    if (murk > 0.0) {
+        alpha = max(alpha, murk * 0.75 * smoothstep(0.0, 0.06, t));  // V3D-14 r7: murky water hides its bed
+    }
     // r6 (6.3): white water. Two foam samples along the flow (1.2 m at the
     // speed, 3.1 m at 0.6 of it); foam = smoothstep(1 - q, 1 - 0.6 q, f);
     // colour toward 0xE6ECE8, opacity at least 0.92 foam, rougher; a
@@ -7884,6 +7905,11 @@ void fragment() {
     ROUGHNESS = clamp(sqrt(rough * rough + min(2.0 * dot(sw, sw), 0.12)), max(rough, rough_floor), max(0.5, rough));
     SPECULAR = 0.25;
     METALLIC = 0.0;
+    if (murk > 0.0) {
+        // V3D-14 r7: dull, a scummed surface
+        ROUGHNESS = mix(ROUGHNESS, 0.20, murk);
+        SPECULAR = mix(0.25, 0.18, murk);
+    }
     if (kind < -0.5) {
         // Far sea: 4 to 8 km to V3D-04's unlit deep colour.
         float w = clamp((dist - 4000.0) / 4000.0, 0.0, 1.0);
