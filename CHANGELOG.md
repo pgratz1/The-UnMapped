@@ -4,6 +4,14 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-13: Stage gate and faster debug presets (build; no world change)
+
+- Paul's decision of 2026-12-13, from P6-04 on: a stage is merged on directed tests and a reduced CI run, and the full suite on every preset with the full CI run moves to the end of each phase. The rules are in `CLAUDE.md`, "Merge gate".
+- `linux-gcc-debug` and `linux-clang-debug` build at `-O1 -g` with assertions on (hidden preset `debug-o1` in `CMakePresets.json`), like the sanitizer preset. No world byte moves: the hash cases match between `linux-gcc-release` and the `-O1` debug build and the golden files. `linux-gcc-debug` ran its suite in 2,169 s against 7,731 s at `-O0`.
+- `.github/workflows/ci.yml` has two scopes. `stage` (pushes, pull requests and the default by hand): lint, `linux-gcc-release`, `linux-clang-release` and `windows-msvc-release` without slow suites, their hash comparison, `gdext-linux`. `full` (by hand, `-f scope=full`): the whole former workflow. The sanitizer preset is left out of `stage` because its job took 151 minutes; it runs locally at every stage.
+- Why: across about 40 merged stages the debug presets found one generator defect (FA-04's `by_charge` index), the sanitizer none, and Windows debug one compile failure (`/bigobj`, P6-02) and several timeouts, at six and a half hours of local tests and three to four of CI per stage.
+- Not verified at this entry: the `full` scope on the new workflow (one run is started on `main` with this merge), and `linux-clang-debug`'s full suite at `-O1`.
+
 ## 0.45.0 (2026-12-13): P6-03 Road network
 
 - P6-03 merged on 2026-12-13 (generator 0.45.0, schema 22, world report format v4, history report format v23 unchanged; spec `docs/specs/p6-03-road-network.md` r2, as built, with lead rulings L-N1 to L-N9 and R-1; Paul's Q-P6-03-1 to 6 and his later answers of 2026-12-12 and 2026-12-13). The first derivation stage: it changes no history byte. Every `hash --detail` line of seeds 0 to 9 is identical to 0.44.0 except `file`, `schema`, `table meta` and the new `table road`.

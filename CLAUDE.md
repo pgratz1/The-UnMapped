@@ -68,7 +68,7 @@ A stage moves through the roles in this order:
 1. `spec-writer` writes the stage spec. Paul or the lead approves it.
 2. `generator-engineer` implements the stage and `test-writer` writes its tests, each working from the spec separately.
 3. `determinism-auditor` reviews the change.
-4. `validation-specialist` builds every preset, runs the tests and a seed sweep, and records golden hashes.
+4. `validation-specialist` builds the presets and runs the tests the merge gate below asks for, runs a seed sweep, and records golden hashes.
 5. `world-critic` reviews the output when a stage changes how a world looks or how its history reads.
 6. The lead merges when every check passes. A failed check goes back to the engineer with the defect report.
 
@@ -76,10 +76,17 @@ A stage moves through the roles in this order:
 
 ## Merge gate
 
-- Tests pass on every build preset.
-- Golden-seed hashes are recorded and match across platforms.
+Two gates (Paul, 2026-12-13, from P6-04 on; before that every stage passed the phase gate). The record behind it: across about 40 stages the debug presets found one generator defect, the sanitizer none, and Windows debug one compile failure and many timeouts.
+
+**Every stage:**
+
+- Locally, the full default suite on `linux-gcc-release` and on `linux-clang-asan`; on `linux-clang-release`, `linux-gcc-debug` and `linux-clang-debug` the stage's own CTest entries, the golden entries and the two partition checks.
+- `world-hashes.sh local` over the five Linux presets, and `expect` against the golden files.
+- CI scope `stage` green on the exact commit (lint, the two Linux release presets and `windows-msvc-release` with their hash comparison, `gdext-linux`).
 - The determinism audit passes.
 - Map images or a history report are attached for any stage that changes output.
+
+**End of each phase** (before Paul's review), on the phase's last commit: the full default suite on all five Linux presets, the slow suites, the viewer checks, and CI scope `full` (every preset with Windows debug, the slow suites, `gdext-windows`). A fault found only here is traced through the phase's stages.
 
 One stage per branch, merged when green. Each phase ends with a review by Paul before the next phase starts.
 
@@ -95,9 +102,9 @@ Requirements: CMake 3.25 or newer, Ninja, and GCC, Clang or MSVC (Visual Studio 
 
 | Preset | Compiler | Build type |
 | --- | --- | --- |
-| `linux-gcc-debug` | GCC | Debug |
+| `linux-gcc-debug` | GCC | Debug (`-O1 -g`, assertions on; since 2026-12-13, because whole-world tests at `-O0` took over two hours) |
 | `linux-gcc-release` | GCC | Release |
-| `linux-clang-debug` | Clang | Debug |
+| `linux-clang-debug` | Clang | Debug (`-O1 -g`, assertions on; since 2026-12-13) |
 | `linux-clang-release` | Clang | Release |
 | `linux-clang-asan` | Clang | Debug (`-O1 -g`, assertions on) with AddressSanitizer and UndefinedBehaviorSanitizer; `-O1` keeps the CI job well inside its timeout and changes no world byte |
 | `windows-msvc-debug` | MSVC | Debug |
@@ -157,10 +164,10 @@ Approximate full `ctest` time on a 6-core Linux machine, with the presets' four 
 | Preset | `ctest` |
 | --- | --- |
 | `linux-gcc-release`, `linux-clang-release` | about 55 seconds |
-| `linux-gcc-debug`, `linux-clang-debug` | about four minutes |
+| `linux-gcc-debug`, `linux-clang-debug` | `linux-gcc-debug` 2,169 s (36 minutes) at 0.44.0 with 132 entries, measured 2026-12-13 at `-O1 -g` on a machine under load (load average about 8 on 6 cores; the same suite at `-O0` took 7,731 s on a newer branch with 138 entries); the longest entries were `-orders-fa04a-property-a` 238 s, `-close-property-a` 216 s, `-guilds-fa03a-property-a` 164 s, `-faiths-golden` 156 s and `-artifacts-property-b` 153 s. `linux-clang-debug` not measured in full (stale: the old figure was about four minutes at generator 0.11.0) |
 | `linux-clang-asan` | about 8 minutes in CI (4 vCPUs; `-O1`, see below) |
 
-Measured 2026-11-19 at generator 0.11.0 on an otherwise quiet machine (`linux-gcc-release` 53 s, `linux-gcc-debug` 223 s, `linux-clang-debug` 235 s, `linux-clang-asan` 996 s). Windows times are not measured locally; CI job times vary by up to a factor of two between runs with the hosted runner's speed (`docs/reviews/ci-job-time-variance.md`). With `-j 1` it takes two to three times as long (measured at generator 0.9.0: release about two and a half minutes, `linux-clang-asan` about 44). Under `linux-clang-asan` the longest entries (`worldgen-tests-elevation-golden`, `worldgen-cli-tests-hydrology-elevation`, `worldgen-tests-hydrology`) take 6 to 7 minutes each, which is the floor however many jobs run. For quick iteration use `linux-gcc-release` or `linux-clang-release` (run a single doctest executable with `-tc=` or `-ts=` for narrower checks); run both debug presets and `linux-clang-asan` before handing work on. The `linux-clang-asan` figure predates the history stages and the `-O1` change: the preset was a plain Debug build and its CI job took about 160 minutes (build 7 to 8, `ctest` 126 to 131, `world-hashes.sh generate` 22); with `-O1 -g` (assertions still on) run 45162258612 took 21 minutes (build 11.5, `ctest` 8.1, `world-hashes.sh generate` 1.5). `-O1` changes no world byte: all sixteen cases of `world-hashes.sh expect` match the golden files with this preset.
+Measured 2026-11-19 at generator 0.11.0 on an otherwise quiet machine (`linux-gcc-release` 53 s, `linux-gcc-debug` 223 s, `linux-clang-debug` 235 s, `linux-clang-asan` 996 s). Windows times are not measured locally; CI job times vary by up to a factor of two between runs with the hosted runner's speed (`docs/reviews/ci-job-time-variance.md`). With `-j 1` it takes two to three times as long (measured at generator 0.9.0: release about two and a half minutes, `linux-clang-asan` about 44). Under `linux-clang-asan` the longest entries (`worldgen-tests-elevation-golden`, `worldgen-cli-tests-hydrology-elevation`, `worldgen-tests-hydrology`) take 6 to 7 minutes each, which is the floor however many jobs run. For quick iteration use `linux-gcc-release` or `linux-clang-release` (run a single doctest executable with `-tc=` or `-ts=` for narrower checks); run both debug presets and `linux-clang-asan` before handing work on. The other figures in this section are stale (measured at generator 0.11.0 or earlier). The `linux-clang-asan` figure predates the history stages and the `-O1` change: the preset was a plain Debug build and its CI job took about 160 minutes (build 7 to 8, `ctest` 126 to 131, `world-hashes.sh generate` 22); with `-O1 -g` (assertions still on) run 45162258612 took 21 minutes (build 11.5, `ctest` 8.1, `world-hashes.sh generate` 1.5). `-O1` changes no world byte: all sixteen cases of `world-hashes.sh expect` match the golden files with this preset.
 
 ### Determinism lint
 
@@ -222,6 +229,7 @@ All flags are set in `cmake/UnmappedCompilerFlags.cmake`:
 - Project targets call `unmapped_project_target()`: `-Wall -Wextra -Wpedantic -Wshadow -Wconversion -Wsign-conversion -Wdouble-promotion` and more, or `/W4`, as errors. `-DUNMAPPED_WARNINGS_AS_ERRORS=OFF` turns off the error part for local experiments only.
 - Vendored targets call `unmapped_vendored_target()`: warnings suppressed. Their headers are `SYSTEM` includes.
 - SQLite compile options are set in one place only: the block marked `SQLITE CONFIGURATION` in `extern/CMakeLists.txt`. Runtime settings (page size, pragmas) belong in one place in `worldgen/src/db/`.
+- The two Linux debug presets build at `-O1 -g` like `linux-clang-asan` (hidden preset `debug-o1` in `CMakePresets.json`; assertions and `_GLIBCXX_ASSERTIONS` stay on, no fast-math, contraction off, no world byte moves). The Windows debug preset is still `/Od`.
 - libstdc++ assertions (`-D_GLIBCXX_ASSERTIONS`) are on for every target in Debug and sanitizer builds (`linux-gcc-debug`, `linux-clang-debug`, `linux-clang-asan`) when the standard library is libstdc++, so an out-of-range `std::vector`, `std::array` or `std::span` index aborts; Release and MSVC are unchanged and no world byte moves.
 - MSVC builds use `/bigobj` for C++: large test translation units pass the COFF section limit in Debug (error C1128); it changes the object file format only.
 - ccache is used automatically when installed (`-DUNMAPPED_USE_CCACHE=OFF` to disable).
@@ -277,6 +285,15 @@ GODOT=~/.cache/the-unmapped/tools/godot-4.7.2-stable/Godot_v4.7.2-stable_linux.x
 `"$GODOT" --editor --path "$B/game"` opens the project in the editor. Never open `game/` itself: Godot always runs on the run copy `<build>/game/` (see below).
 
 ### Continuous integration
+
+CI has two scopes (Paul, 2026-12-13). `stage` is the per-stage gate and the default: `determinism-lint`; `build` on `linux-gcc-release`, `linux-clang-release` and `windows-msvc-release` only, without the slow suites; `compare-hashes` over those three presets (the sanitizer preset is not in `stage`, since its job took 151 minutes in run 49138251384; it runs locally at every stage and in `full`); `gdext-linux` and `compare-gdext-hashes` for `linux-gcc-release`. `full` is the whole list below (all seven presets with the four `windows-msvc-debug` shards, the slow suites, `gdext-windows`), for the end of a phase. Pushes to `main` and pull requests run `stage`. Start either by hand:
+
+```
+gh workflow run ci.yml --ref <branch> -f scope=stage     # or scope=full
+gh run watch <run id> --exit-status
+```
+
+A `plan` job turns the scope into the build and extension matrices and the preset lists that `compare-hashes` and `compare-gdext-hashes` use, so a preset that ran and uploaded nothing still fails. The job descriptions below are those of the `full` scope.
 
 `.github/workflows/ci.yml` runs on pushes to `main`, on pull requests and by hand (`workflow_dispatch`):
 
