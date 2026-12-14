@@ -1,7 +1,7 @@
-// worldgen-cli and P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2) 23.1
+// worldgen-cli and P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r3) 23.1
 // `worldgen-cli-tests-sites`: `generate --until routes` and `--until sites` (3), `report` v5 with and without
-// [derived_sites] (15), and `render --markers` drawing the derived sites (16.2: their glyphs' ink at the site's cell
-// where no history glyph covers it).
+// [derived_sites] (15), and `render --markers` drawing the derived sites (16.2, r3: each glyph's centre is its body,
+// in the kind's fill colour, where no history glyph or later derived glyph covers it).
 //
 // Every case needs generator 0.46.0 and the switch UNMAPPED_P604_API (worldgen/tests/derive/p6_04_api.hpp); before
 // integration each returns with a MESSAGE. The rows are read with the test writer's port (p6_04_checks.hpp).
@@ -9,10 +9,12 @@
 #include <doctest/doctest.h>
 
 #include <algorithm>
+#include <array>
 #include <cstdint>
 #include <set>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "../../../worldgen/tests/derive/p6_04_checks.hpp"
@@ -119,8 +121,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
     }
     // the block's keys, in 15's order
     std::size_t from = at;
-    for (const char* key : {"battles", "battlefields", "battlefields_at_pass", "battlefields_beside_road_permille", "barrows", "tombs", "graves",
-                                 "ruins", "placement_fallbacks", "resting_artifacts", "dungeons", "dungeons_by_origin", "dungeon_inhabitants",
+    for (const char* key : {"battles", "battlefields", "battlefields_at_pass", "battlefields_beside_road_permille", "barrows", "tombs", "burial_grounds", "graves",
+                                 "ruins", "placement_fallbacks", "resting_artifacts", "dungeons", "dungeons_with_content", "dungeons_by_origin", "dungeon_inhabitants",
                                  "dungeon_goals", "dungeon_levels_p50", "event_site_rows"}) {
         const std::string k = key;
         const std::size_t p = rf.find("\n" + k + " = ", from);
@@ -137,9 +139,15 @@ TEST_CASE("cli P6-04 16.2: render --markers draws the derived sites' glyphs") {
     const fs::path db = make(sb, "world", "");
     const p604_f::World w = p604_f::load_world(u8(db));
     REQUIRE(w.stored.has_value());
-    std::vector<p604_f::I64> ink;   // the centre of each glyph of kinds 11 to 14 is ink (16.1)
+    // the centre of each glyph of kinds 11 to 14 is its body (16.1, r3), drawn in the kind's fill colour (16.2):
+    // battlefield (170,30,30), barrow (112,132,82), tomb and grave MARKER_TOMB (165,165,175)
+    std::vector<std::pair<p604_f::I64, std::array<std::uint8_t, 3>>> ink;
     for (const p604_f::DRow& r : w.stored->derived) {
-        if (r[1] >= 11 && r[1] <= 14 && r[7] <= w.E) ink.push_back(w.cell(r[3], r[4]));
+        if (r[1] < 11 || r[1] > 14 || r[7] > w.E) continue;
+        const std::array<std::uint8_t, 3> fill = r[1] == 11 ? std::array<std::uint8_t, 3>{170, 30, 30}
+                                                 : r[1] == 12 ? std::array<std::uint8_t, 3>{112, 132, 82}
+                                                              : std::array<std::uint8_t, 3>{165, 165, 175};
+        ink.emplace_back(w.cell(r[3], r[4]), fill);
     }
     REQUIRE_FALSE(ink.empty());
     const auto black = [&](const fs::path& png) {
@@ -147,9 +155,9 @@ TEST_CASE("cli P6-04 16.2: render --markers draws the derived sites' glyphs") {
         const pngtest::Image img = pngtest::decode(bytes);
         REQUIRE(img.ok);
         std::size_t n = 0;
-        for (const p604_f::I64 c : ink) {
+        for (const auto& [c, fill] : ink) {
             const std::size_t o = static_cast<std::size_t>(c) * 3U;
-            n += img.rgb[o] == 0 && img.rgb[o + 1] == 0 && img.rgb[o + 2] == 0 ? 1U : 0U;
+            n += img.rgb[o] == fill[0] && img.rgb[o + 1] == fill[1] && img.rgb[o + 2] == fill[2] ? 1U : 0U;
         }
         return n;
     };
@@ -159,7 +167,7 @@ TEST_CASE("cli P6-04 16.2: render --markers draws the derived sites' glyphs") {
     const std::size_t with = black(sb.file("m.png"));
     // most centres show ink; the rest lie under a history glyph, drawn above (16.2's order)
     CHECK(with * 2U > ink.size());
-    // without markers no derived glyph is drawn: far fewer centres are black
+    // without markers no derived glyph is drawn: far fewer centres show their fill colour
     const ProcessResult r0 = sb.cli({"render", "--db", u8(db), "--composite", "map", "--out", u8(sb.file("plain.png"))});
     REQUIRE(r0.exit_code == EXIT_OK);
     CHECK(black(sb.file("plain.png")) * 4U < with);

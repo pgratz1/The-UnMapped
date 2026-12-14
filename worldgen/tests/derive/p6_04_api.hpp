@@ -34,6 +34,10 @@
 #include "worldgen/version.hpp"
 
 #define UNMAPPED_P604_API 1
+// r3 (spec section 31): SiteIndex::tombs_at and burial_settlement (13), which the r2 library lacks. Define this switch
+// (the commented line below) once the r3 implementation is merged; until then every case that needs them starts with P604_REQUIRE_R3(), and every case that compares the library's rows with
+// r3's (the golden, the grids, the reader) fails for that reason only (docs/reviews/p6-04-tests-notes.md, "r3").
+// #define UNMAPPED_P604_R3 1
 
 namespace p604api {
 
@@ -144,8 +148,26 @@ inline std::string word_site_kind(int kind);
 inline std::string word_origin(int origin);
 inline std::string word_inhabitant(int type);
 inline std::string word_goal(int type);
+// r3, 13: SiteIndex::tombs_at(cell, year) (the kind-13 sites on the cell that exist at the year, ascending id) and
+// burial_settlement(site) (a ruler's tomb's settlement, 0 for any other site).
+#if defined(UNMAPPED_P604_R3)
+inline constexpr bool R3 = true;
+#else
+inline constexpr bool R3 = false;
+#endif
+inline std::vector<I64> index_tombs_at(const std::string& path, std::int32_t cell, I64 year);
+inline I64 index_burial_settlement(const std::string& path, I64 site);
 
 }  // namespace p604api
+
+#if defined(UNMAPPED_P604_R3)
+#include "p6_04_api_r3_impl.hpp"
+#else
+namespace p604api {
+inline std::vector<I64> index_tombs_at(const std::string&, std::int32_t, I64) { return {}; }
+inline I64 index_burial_settlement(const std::string&, I64) { return -1; }
+}  // namespace p604api
+#endif
 
 #if defined(UNMAPPED_P604_API)
 #include "p6_04_api_impl.hpp"
@@ -179,6 +201,15 @@ inline std::string word_inhabitant(int) { return ""; }
 inline std::string word_goal(int) { return ""; }
 }  // namespace p604api
 #endif
+
+// Every case that needs the r3 seams of SiteIndex starts with this (after P604_REQUIRE_INTEGRATED()).
+#define P604_REQUIRE_R3()                                                                                 \
+    do {                                                                                                  \
+        if (!p604api::R3) {                                                                               \
+            MESSAGE("P6-04 r3 seams not integrated (define UNMAPPED_P604_R3): case not run");             \
+            return;                                                                                       \
+        }                                                                                                 \
+    } while (false)
 
 // Every test case that needs the 0.46.0 stage starts with this: before integration it returns (a MESSAGE, no check).
 #define P604_REQUIRE_INTEGRATED()                                                                         \

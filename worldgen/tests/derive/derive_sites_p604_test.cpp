@@ -368,8 +368,14 @@ TEST_CASE("P6-04 14, 23.2 item 8: D1 to D4 and E1 on corrupt copies; the four ta
     refused("D1-gone", "DELETE FROM dungeon WHERE site = " + d(g[0]), "dungeon: s" + d(g[0]) + " does not fit its site");
     refused("D1-neither", "INSERT INTO dungeon VALUES (1000000, 1, 0, 0, 0, 0, 1)", "dungeon: s1000000 does not fit its site");
     refused("D1-origin", "UPDATE dungeon SET origin = " + d(g[1] % 5 + 1) + " WHERE site = " + d(g[0]), "dungeon: s" + d(g[0]) + " does not fit its site");
-    refused("D2", "UPDATE dungeon SET inhabitant_type = inhabitant_type + 1 WHERE site = " + d(g[0]), "dungeon: s" + d(g[0]) + " has a bad inhabitant");
-    refused("D3", "UPDATE dungeon SET goal_type = goal_type + 1 WHERE site = " + d(g[0]), "dungeon: s" + d(g[0]) + " has a bad goal");
+    {   // D2 and D3 (r3): a row whose new type is not one D1a or D1b looks at (inhabitant 0 to 3 + 1; goal 0 to 1)
+        const auto it = std::find_if(w.stored->dungeon.begin(), w.stored->dungeon.end(), [](const GRow& r) { return r[2] <= 3; });
+        REQUIRE(it != w.stored->dungeon.end());
+        refused("D2", "UPDATE dungeon SET inhabitant_type = inhabitant_type + 1 WHERE site = " + d((*it)[0]), "dungeon: s" + d((*it)[0]) + " has a bad inhabitant");
+        const auto jt = std::find_if(w.stored->dungeon.begin(), w.stored->dungeon.end(), [](const GRow& r) { return r[4] == 0; });
+        REQUIRE(jt != w.stored->dungeon.end());
+        refused("D3", "UPDATE dungeon SET goal_type = 1 WHERE site = " + d((*jt)[0]), "dungeon: s" + d((*jt)[0]) + " has a bad goal");
+    }
     refused("D4", "UPDATE dungeon SET levels = levels + 1 WHERE site = " + d(g[0]), "dungeon: s" + d(g[0]) + " has bad levels");
     const ERow e = w.stored->links.front();
     refused("E1-gone", "DELETE FROM event_site WHERE event = " + d(e[0]) + " AND site = " + d(e[1]),
@@ -393,6 +399,94 @@ TEST_CASE("P6-04 14, 23.2 item 8: D1 to D4 and E1 on corrupt copies; the four ta
           "dungeon: rows in a world without sites");
     CHECK(p604api::index_problem(corrupt_of("no-sites-links", drop + "DELETE FROM derived_site; DELETE FROM site_layout; DELETE FROM dungeon;")) ==
           "event_site: rows in a world without sites");
+}
+
+TEST_CASE("P6-04 r3 14: S8, D1 (L-S7), D1a and D1b on corrupt copies, each with its exact first error") {
+    P604_REQUIRE_INTEGRATED();
+    const World& w = base();
+    const Stored& st = *w.stored;
+    std::map<I64, I64> kind_of;
+    for (const auto& [id, x] : w.sites) kind_of[id] = x.kind;
+    for (const DRow& r : st.derived) kind_of[r[0]] = r[1];
+    std::set<I64> rows;
+    for (const GRow& r : st.dungeon) rows.insert(r[0]);
+    {   // S8: a later tomb of a burial ground moved to a free dry cell of its region
+        std::set<I64> firsts;
+        bool done = false;
+        for (const DRow& r : st.derived) {
+            if (done || r[1] != SITE_TOMB) continue;
+            const Derived dd = derive(w, base_tuning());
+            if (w.figures.at(dd.keys.at(r[0]).second).role != 1) continue;
+            if (firsts.insert(r[5]).second) continue;
+            std::set<std::pair<I64, I64>> busy;
+            for (const DRow& x : st.derived) busy.insert({x[3], x[4]});
+            for (const auto& [id, x] : w.sites) busy.insert({x.x, x.y});
+            for (const auto& [id, x] : w.settlements) busy.insert({x.x, x.y});
+            for (I64 c = 0; c < w.N * w.N && !done; ++c) {
+                if (w.region[sz(c)] != r[2] || w.water[sz(c)] != 0 || busy.count({c % w.N, c / w.N}) != 0U) continue;
+                refused("S8", "UPDATE derived_site SET x = " + d(c % w.N) + ", y = " + d(c / w.N) + " WHERE id = " + d(r[0]),
+                        "derived_site: s" + d(r[0]) + " is off its burial ground");
+                done = true;
+            }
+        }
+        if (!done) MESSAGE("the base world has no burial ground of two tombs: S8 not run on a world file");
+    }
+    {   // D1 (L-S7): a row for a tomb or barrow with nothing inside
+        const auto it = std::find_if(st.derived.begin(), st.derived.end(),
+                                     [&](const DRow& r) { return (r[1] == SITE_TOMB || r[1] == SITE_BARROW) && rows.count(r[0]) == 0U; });
+        CHECK_MESSAGE(it != st.derived.end(), "no tomb or barrow without a dungeon row (r2 rows?)");
+        if (it != st.derived.end()) {
+            refused("D1-empty", "INSERT INTO dungeon VALUES (" + d((*it)[0]) + ", 1, 0, 0, 0, 0, 1)", "dungeon: s" + d((*it)[0]) + " does not fit its site");
+        }
+    }
+    {   // D1a: the restless dead on a lair; inhabitant 0 on a tomb; a figure that does not exist
+        const auto lair = std::find_if(st.dungeon.begin(), st.dungeon.end(), [&](const GRow& r) { return kind_of.at(r[0]) == 1; });
+        if (lair != st.dungeon.end()) {
+            refused("D1a-lair", "UPDATE dungeon SET inhabitant_type = 5, inhabitant = 0 WHERE site = " + d((*lair)[0]),
+                    "dungeon: s" + d((*lair)[0]) + " has a bad restless dead");
+        }
+        const auto tomb = std::find_if(st.dungeon.begin(), st.dungeon.end(), [&](const GRow& r) { return kind_of.at(r[0]) == SITE_TOMB; });
+        if (tomb != st.dungeon.end()) {
+            refused("D1a-tomb-zero", "UPDATE dungeon SET inhabitant_type = 5, inhabitant = 0 WHERE site = " + d((*tomb)[0]),
+                    "dungeon: s" + d((*tomb)[0]) + " has a bad restless dead");
+            refused("D1a-unknown", "UPDATE dungeon SET inhabitant_type = 5, inhabitant = 1000000 WHERE site = " + d((*tomb)[0]),
+                    "dungeon: s" + d((*tomb)[0]) + " has a bad restless dead");
+        }
+        CHECK((lair != st.dungeon.end() || tomb != st.dungeon.end()));
+    }
+    {   // D1b: a hoard given to a row that is not its monster's lair_site
+        const auto hoard = std::find_if(st.dungeon.begin(), st.dungeon.end(), [](const GRow& r) { return r[4] == 2; });
+        const auto other = std::find_if(st.dungeon.begin(), st.dungeon.end(), [&](const GRow& r) { return hoard != st.dungeon.end() && r[0] != (*hoard)[0]; });
+        if (hoard != st.dungeon.end() && other != st.dungeon.end()) {
+            refused("D1b", "UPDATE dungeon SET goal_type = 2, goal = " + d((*hoard)[5]) + " WHERE site = " + d((*other)[0]),
+                    "dungeon: s" + d((*other)[0]) + " holds the hoard of m" + d((*hoard)[5]) + " away from its lair");
+        } else {
+            MESSAGE("the base world holds no hoard: D1b not run on a world file (the grids cover it)");
+        }
+    }
+}
+
+TEST_CASE("P6-04 r3 13: SiteIndex::tombs_at and burial_settlement equal the port's") {
+    P604_REQUIRE_INTEGRATED();
+    P604_REQUIRE_R3();
+    const World& w = base();
+    const Derived dd = derive(w, base_tuning());
+    std::map<I64, std::vector<const DRow*>> tombs;
+    for (const DRow& r : dd.rows) {
+        if (r[1] == SITE_TOMB) tombs[w.cell(r[3], r[4])].push_back(&r);
+        const bool ruler = r[1] == SITE_TOMB && w.figures.at(dd.keys.at(r[0]).second).role == 1;
+        CHECK(p604api::index_burial_settlement(base_path(), r[0]) == (ruler ? r[5] : 0));
+    }
+    for (const auto& [id, x] : w.sites) CHECK(p604api::index_burial_settlement(base_path(), id) == 0);
+    for (const auto& [c, rs] : tombs) {
+        for (const I64 year : {I64{0}, w.E / 2, w.E}) {
+            std::vector<I64> want;
+            for (const DRow* r : rs) {
+                if ((*r)[7] <= year) want.push_back((*r)[0]);
+            }
+            CHECK(p604api::index_tombs_at(base_path(), static_cast<std::int32_t>(c), year) == want);
+        }
+    }
 }
 
 // --- 13: SiteIndex -----------------------------------------------------------------------------------------------------------
