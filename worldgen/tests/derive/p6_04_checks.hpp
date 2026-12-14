@@ -1,6 +1,6 @@
 #pragma once
 
-// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2): the C++ port of the test writer's
+// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r3): the C++ port of the test writer's
 // reference worldgen/tests/reference/p6_04_sites_reference.py. Written from the spec and the reference, never from the
 // engine's code. It uses only library API that exists before P6-04 (the world reader, stream_key, history::draw and
 // weighted, sha256) and the P6-03 port's reading helpers and points codec, so it compiles and runs before integration:
@@ -11,11 +11,15 @@
 // and ids (5), placement (6: Masks, candidates, place, default_anchor, battlefield_spec, grave_spec), resting places and
 // links (7), dungeons (8), the reader checks S1 to E1 (14, site_tables_problem), the [derived_sites] lines (15), the
 // glyphs and pixels of 16, the hand-made grids (worldgen/tests/data/sites/grids.txt) and the golden's line makers.
+// r3 (section 31): burial grounds (6.5), the restless dead (8.2a), rows of tombs and barrows only with something inside
+// (8.1), one hoard one dungeon (8.3 item 4), levels (8.4), S8, D1a and D1b (14), the report lines (15), glyphs without
+// plates and one tomb glyph per cell (16), invariants 10 to 13 (20).
 
 #include <algorithm>
 #include <array>
 #include <cstdint>
 #include <fstream>
+#include <functional>
 #include <map>
 #include <optional>
 #include <set>
@@ -186,6 +190,11 @@ struct Pass {
     I64 col_x = 0, col_y = 0;
     std::vector<I64> path;
 };
+struct Ruled {   // (r3) a `relation` row of kind `ruled`: a figure (a_type 6) over a civilization (b_type 3)
+    I64 figure = 0, civ = 0, since = 0;
+    std::optional<I64> until;
+    I64 since_event = 0, until_event = 0;
+};
 using DRow = std::array<I64, 9>;   // id, kind, region, x, y, settlement, founder_civ, origin_year, origin_event
 using LRow = std::array<I64, 2>;   // site, layout_seed
 using GRow = std::array<I64, 7>;   // site, origin, inhabitant_type, inhabitant, goal_type, goal, levels
@@ -216,16 +225,20 @@ struct World {
     std::map<I64, I64> books;        // id -> author
     std::map<I64, I64> factions;     // id -> status
     std::vector<Road> roads;
+    std::map<I64, I64> artifact_god;   // (r3) artifact -> god
+    std::map<I64, I64> god_camp;       // (r3) god -> camp
+    std::vector<Ruled> ruled;          // (r3) ascending (civ, since_event, figure)
     std::optional<Stored> stored;
     // caches
     mutable std::optional<std::map<I64, I64>> deep_last;
+    mutable std::optional<std::map<I64, I64>> walk_cache;   // (r3) walkers: figure -> its largest corruption
     mutable std::optional<std::map<I64, std::vector<std::pair<I64, std::optional<I64>>>>> road_idx;
     [[nodiscard]] I64 cell(I64 x, I64 y) const { return y * N + x; }
     [[nodiscard]] bool has_stage(const std::string& s) const { return std::find(stages.begin(), stages.end(), s) != stages.end(); }
 };
 
 inline const std::vector<I64>& needed_kinds() {
-    static const std::vector<I64> k = {22, 23, 71, 85, 86, 89, 90, 109, 93, 94, 95, 96, 97, 98, 99, 108, 131, 116, 142};
+    static const std::vector<I64> k = {22, 23, 71, 85, 86, 89, 90, 109, 93, 94, 95, 96, 97, 98, 99, 108, 131, 116, 142, 117, 118, 119};
     return k;
 }
 
@@ -314,6 +327,19 @@ inline World load_world(const std::string& path) {
     }
     if (dt::has_table(r, "faction")) {
         for (const auto& c : dt::rows(r, "faction")) w.factions[I(c, 0)] = I(c, 12);
+    }
+    if (dt::has_table(r, "artifact")) {   // r3, 2: artifact.god
+        for (const auto& c : dt::rows(r, "artifact")) w.artifact_god[I(c, 0)] = I(c, 6);
+    }
+    if (dt::has_table(r, "god")) {   // r3, 2: god.camp
+        for (const auto& c : dt::rows(r, "god")) w.god_camp[I(c, 0)] = I(c, 2);
+    }
+    if (dt::has_table(r, "relation")) {   // r3, 2: the `ruled` rows
+        for (const auto& c : dt::rows(r, "relation")) {
+            if (c[4].bytes != "ruled" || I(c, 0) != 6 || I(c, 2) != 3) continue;
+            w.ruled.push_back(Ruled{I(c, 1), I(c, 3), I(c, 5), dt::On(c, 6), I(c, 7), I(c, 8)});
+        }
+        std::sort(w.ruled.begin(), w.ruled.end(), [](const Ruled& a, const Ruled& b) { return std::tie(a.civ, a.since_event, a.figure) < std::tie(b.civ, b.since_event, b.figure); });
     }
     if (dt::has_table(r, "road")) {
         for (const auto& c : dt::rows(r, "road")) {
@@ -444,6 +470,72 @@ inline std::map<I64, I64> grave_origins(const World& w) {
         if (!h.to && h.state == 5 && out.count(h.holder) == 0U) out[h.holder] = h.event;
     }
     return out;
+}
+
+// --- r3, 2 and 8.2a: evil artifacts, the ruler of a 117, corruptions and who walks -----------------------------------
+inline bool is_evil(const World& w, I64 a) {
+    const auto g = w.artifact_god.find(a);
+    if (g == w.artifact_god.end() || g->second == 0) return false;
+    const auto c = w.god_camp.find(g->second);
+    return c != w.god_camp.end() && c->second == 2;
+}
+// The smallest figure of the `ruled` rows over the 117's civilization with since_event <= e and (until NULL or
+// until_event > e); 0 when none.
+inline I64 ruler_of(const World& w, I64 eid) {
+    const I64 c = w.events.at(eid).role("civilization");
+    I64 best = 0;
+    for (const Ruled& r : w.ruled) {
+        if (r.civ == c && r.since_event <= eid && (!r.until || r.until_event > eid) && (best == 0 || r.figure < best)) best = r.figure;
+    }
+    return best;
+}
+// figure -> its largest corruption, for the figures that walk (no 119 of theirs after it; R3-3).
+inline const std::map<I64, I64>& walkers(const World& w) {
+    if (!w.walk_cache) {
+        std::map<I64, I64> last, cast;
+        for (const auto& [id, e] : w.events) {
+            const auto it = e.roles.find("figure");
+            if (e.kind == 118 && it != e.roles.end()) {
+                for (const I64 f : it->second) last[f] = id;
+            } else if (e.kind == 117) {
+                const I64 f = ruler_of(w, id);
+                if (f != 0) last[f] = id;
+            } else if (e.kind == 119 && it != e.roles.end()) {
+                for (const I64 f : it->second) cast[f] = id;
+            }
+        }
+        std::map<I64, I64> out;
+        for (const auto& [f, c] : last) {
+            const auto ci = cast.find(f);
+            if (ci == cast.end() || ci->second < c) out[f] = c;
+        }
+        w.walk_cache = std::move(out);
+    }
+    return *w.walk_cache;
+}
+inline std::set<I64> evil_holders(const World& w) {
+    std::set<I64> out;
+    for (const Holding& h : w.holdings) {
+        if (!h.to && h.state == 5 && is_evil(w, h.artifact)) out.insert(h.holder);
+    }
+    return out;
+}
+inline std::vector<I64> fallen_in(const World& w, I64 b) {
+    std::vector<I64> out;
+    for (const auto& [fid, f] : w.figures) {
+        const auto de = w.events.find(f.death_event);
+        if (f.status == 4 && de != w.events.end() && de->second.kind == 86 && battle_of(w, de->first) == b) out.push_back(fid);
+    }
+    return out;
+}
+inline bool butchers_battle(const World& w, I64 b) {
+    const auto e = w.events.find(b);
+    if (e == w.events.end()) return false;
+    for (const I64 c : e->second.causes) {
+        const auto ce = w.events.find(c);
+        if (ce != w.events.end() && ce->second.kind == 118) return true;
+    }
+    return false;
 }
 
 // --- 5: intents -----------------------------------------------------------------------------------------------------
@@ -736,7 +828,7 @@ inline std::tuple<I64, I64, std::string> grave_spec(const World& w, I64 fid, I64
 struct Derived {
     std::vector<DRow> rows;
     std::map<I64, std::pair<I64, I64>> keys;            // id -> (kind, subject)
-    std::map<I64, std::optional<I64>> level;            // none for a ruin
+    std::map<I64, std::optional<I64>> level;            // none for a ruin and for a later tomb of a burial ground
     std::map<I64, std::pair<std::string, I64>> anchor;  // id -> (word, cell)
     I64 fallbacks = 0;
     std::vector<LRow> layout;
@@ -753,12 +845,21 @@ inline Derived derive(const World& w, const Tuning& t) {
     Masks m(w, t);
     const std::uint64_t kp = place_key(w.seed);
     std::map<I64, I64> battlefield_cell;
+    std::map<I64, std::pair<I64, I64>> ground;   // (r3, 6.5) settlement -> (region, cell) of its first ruler's tomb
     const auto ins = intents(w, bmd);
     try {
         for (std::size_t k = 0; k < ins.size(); ++k) {
             const Intent& in = ins[k];
             const I64 sid = H + 1 + static_cast<I64>(k);
             dd.keys[sid] = {in.kind, in.subject};
+            if (in.kind == SITE_TOMB && w.figures.at(in.subject).role == 1 && ground.count(in.settlement) != 0U) {
+                // 6.5: a later tomb of a burial ground: the first tomb's cell, no search, no draw, not a fallback
+                const auto [R, c] = ground.at(in.settlement);
+                dd.rows.push_back({sid, in.kind, R, c % w.N, c / w.N, in.settlement, in.civ, in.origin_year, in.origin_event});
+                dd.level[sid] = std::nullopt;
+                dd.anchor[sid] = {"ground", c};
+                continue;
+            }
             if (in.kind == SITE_RUIN) {
                 const Settlement& s = w.settlements.at(in.subject);
                 dd.rows.push_back({sid, in.kind, s.region, s.x, s.y, in.settlement, in.civ, in.origin_year, in.origin_event});
@@ -813,6 +914,7 @@ inline Derived derive(const World& w, const Tuning& t) {
             const Placed p = place(w, t, m, kp, s);
             m.taken[sz(p.cell)] = 1;
             if (in.kind == SITE_BATTLEFIELD) battlefield_cell[in.origin_event] = p.cell;
+            if (in.kind == SITE_TOMB && w.figures.at(in.subject).role == 1) ground[in.settlement] = {s.R, p.cell};
             if (p.level >= 1) ++dd.fallbacks;
             dd.rows.push_back({sid, in.kind, s.R, p.cell % w.N, p.cell / w.N, in.settlement, in.civ, in.origin_year, in.origin_event});
             dd.level[sid] = p.level;
@@ -903,7 +1005,41 @@ inline I64 mine_event(const World& w, I64 sid) {
     }
     return best;
 }
-inline std::pair<I64, I64> inhabitant(const World& w, I64 sid, const AnySite& s) {
+// r3, 8.2a: site -> F(s), the figures f with rest(f) = s, ascending id.
+inline std::map<I64, std::vector<I64>> resting_in(const Derived& dd) {
+    std::map<I64, std::vector<I64>> out;
+    for (const auto& [fid, s] : dd.rest) {
+        if (s != 0) out[s].push_back(fid);
+    }
+    return out;
+}
+// r3, 8.2a for a tomb or barrow: (rule letter, inhabitant) of the first rule that applies, else (0, 0).
+inline std::pair<char, I64> restless(const World& w, const Derived& dd, I64 sid, const AnySite& s, const std::map<I64, std::vector<I64>>& FF) {
+    static const std::vector<I64> none;
+    const auto fi = FF.find(sid);
+    const std::vector<I64>& F = fi == FF.end() ? none : fi->second;
+    const auto& walk = walkers(w);
+    for (const I64 f : F) {
+        if (walk.count(f) != 0U) return {'a', f};
+    }
+    const std::set<I64> evil = evil_holders(w);
+    for (const I64 f : F) {
+        if (evil.count(f) != 0U) return {'b', f};
+    }
+    if (s.kind == SITE_BARROW) {
+        const I64 b = dd.keys.at(sid).second;   // the barrow's battle
+        if (butchers_battle(w, b)) {
+            const auto fallen = fallen_in(w, b);
+            return {'c', fallen.empty() ? 0 : fallen.front()};
+        }
+    }
+    return {0, 0};
+}
+inline std::pair<I64, I64> inhabitant(const World& w, const Derived& dd, I64 sid, const AnySite& s, const std::map<I64, std::vector<I64>>& FF) {
+    if (s.kind == SITE_TOMB || s.kind == SITE_BARROW) {   // r3, 8.2a
+        const auto [rule, f] = restless(w, dd, sid, s, FF);
+        return rule != 0 ? std::pair<I64, I64>{5, f} : std::pair<I64, I64>{0, 0};
+    }
     if (s.kind == 1) {
         for (const auto& [mid, m] : w.monsters) {
             if (m.lair != sid || !is_alive(m)) continue;
@@ -960,31 +1096,56 @@ inline std::pair<I64, I64> goal(const World& w, const Derived& dd, I64 sid, cons
             if (b != 0) return {3, b};
         }
     }
-    if (s.kind == 1 || s.kind == 3) {
-        if (itype >= 1 && itype <= 3 && w.monsters.at(inh).hoard > 0) return {2, inh};
-        if (s.kind == 1 && itype == 0) {
+    if (s.kind == 1) {   // r3, 8.3 item 4 (L-S10): one hoard, one dungeon
+        I64 m = 0;
+        if (itype >= 1 && itype <= 3) {
+            m = inh;
+        } else if (itype == 0) {
             const auto mi = w.monsters.find(s.monster);
-            if (mi != w.monsters.end() && mi->second.status == 4 && mi->second.hoard > 0) return {2, s.monster};
+            if (mi != w.monsters.end() && mi->second.status == 4) m = s.monster;
         }
+        if (m != 0 && w.monsters.at(m).lair == sid && w.monsters.at(m).hoard > 0) return {2, m};
     }
     return {0, 0};
 }
-inline I64 levels(const World& w, const Derived& dd, I64 sid, const AnySite& s, I64 origin, I64 itype, I64 bmd) {
-    if (s.kind == SITE_TOMB) return 2;
-    if (s.kind == SITE_BARROW) return 1 + (dead_of(w.events.at(dd.keys.at(sid).second)) >= 2 * bmd ? 1 : 0);
-    if (origin == ORIGIN_MINE) return 1 + mine_depth(w, sid);
-    if (origin == ORIGIN_FORTRESS) return 1 + (w.settlements.at(s.settlement).kind >= 4 ? 1 : 0) + (itype != 0 ? 1 : 0);
-    if (origin == ORIGIN_SANCTUM) return 1 + (itype != 0 ? 1 : 0);
-    return 1 + 2 * (itype == 2 || itype == 3 ? 1 : 0);
+inline I64 levels(const World& w, const Derived& dd, I64 sid, const AnySite& s, I64 origin, I64 itype, I64 gtype, I64 bmd) {
+    I64 v = 0;   // 8.4 (r3, L-S11), capped at LEVELS_MAX
+    if (s.kind == SITE_TOMB) {
+        v = 1 + (gtype != 0 ? 1 : 0) + (itype != 0 ? 1 : 0);
+    } else if (s.kind == SITE_BARROW) {
+        v = 1 + (dead_of(w.events.at(dd.keys.at(sid).second)) >= 2 * bmd ? 1 : 0) + (itype != 0 ? 1 : 0);
+    } else if (origin == ORIGIN_MINE) {
+        v = 1 + mine_depth(w, sid);
+    } else if (origin == ORIGIN_FORTRESS) {
+        v = 1 + (w.settlements.at(s.settlement).kind >= 4 ? 1 : 0) + (itype != 0 ? 1 : 0);
+    } else if (origin == ORIGIN_SANCTUM) {
+        v = 1 + (itype != 0 ? 1 : 0);
+    } else {
+        v = 1 + 2 * (itype == 2 || itype == 3 ? 1 : 0);
+    }
+    return std::min(v, LEVELS_MAX);
 }
-inline std::vector<GRow> dungeons_of(const World& w, const Derived& dd, I64 bmd) {
+// 8.1 to 8.4 for every site with an origin, the tombs and barrows with nothing inside included.
+inline std::vector<GRow> contents(const World& w, const Derived& dd, I64 bmd) {
     std::vector<GRow> out;
+    const auto FF = resting_in(dd);
     for (const auto& [sid, s] : all_sites(w, dd)) {
         const I64 o = dungeon_origin(w, s);
         if (o == 0) continue;
-        const auto [it, inh] = inhabitant(w, sid, s);
+        const auto [it, inh] = inhabitant(w, dd, sid, s, FF);
         const auto [gt, g] = goal(w, dd, sid, s, it, inh);
-        out.push_back({sid, o, it, inh, gt, g, levels(w, dd, sid, s, o, it, bmd)});
+        out.push_back({sid, o, it, inh, gt, g, levels(w, dd, sid, s, o, it, gt, bmd)});
+    }
+    return out;
+}
+// 8.1 (r3, L-S7): a tomb or barrow has a row only when its inhabitant type or goal type is not 0.
+inline std::vector<GRow> dungeons_of(const World& w, const Derived& dd, I64 bmd) {
+    std::vector<GRow> out;
+    const auto sites = all_sites(w, dd);
+    for (const GRow& r : contents(w, dd, bmd)) {
+        const I64 k = sites.at(r[0]).kind;
+        if ((k == SITE_TOMB || k == SITE_BARROW) && r[2] == 0 && r[4] == 0) continue;
+        out.push_back(r);
     }
     return out;
 }
@@ -1131,6 +1292,14 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
             prev = k;
         }
     }
+    {   // S8 (r3, 6.5): every ruler's tomb has the cell and region of its settlement's ruler tomb of smallest id
+        std::map<I64, const DRow*> first;
+        for (const DRow& r : ds) {
+            if (r[1] != SITE_TOMB || w.figures.at(keys.at(r[0])[3]).role != 1) continue;
+            const DRow* f0 = first.emplace(r[5], &r).first->second;
+            if ((*f0)[2] != r[2] || (*f0)[3] != r[3] || (*f0)[4] != r[4]) return "derived_site: s" + d(r[0]) + " is off its burial ground";
+        }
+    }
     Derived dd;
     dd.rows = ds;
     for (const auto& [sid, k] : keys) dd.keys[sid] = {k[1], k[3]};
@@ -1145,6 +1314,22 @@ inline std::string site_tables_problem(const World& w, const Stored& st, const T
         const GRow* b = k < want_dg.size() ? &want_dg[k] : nullptr;
         if (a == nullptr || b == nullptr || (*a)[0] != (*b)[0] || (*a)[1] != (*b)[1]) {
             return "dungeon: s" + d(a == nullptr ? (*b)[0] : b == nullptr ? (*a)[0] : std::min((*a)[0], (*b)[0])) + " does not fit its site";
+        }
+    }
+    const auto kind_of = all_sites(w, dd);
+    for (const GRow& r : dg) {   // D1a (r3)
+        if (r[2] != 5) continue;
+        const I64 k = kind_of.at(r[0]).kind;
+        const auto fi = w.figures.find(r[3]);
+        const bool ok = (k == SITE_BARROW || k == SITE_TOMB) &&
+                        ((r[3] == 0 && k == SITE_BARROW) || (r[3] != 0 && fi != w.figures.end() && fi->second.died.has_value()));
+        if (!ok) return "dungeon: s" + d(r[0]) + " has a bad restless dead";
+    }
+    for (const GRow& r : dg) {   // D1b (r3, L-S10)
+        if (r[4] != 2) continue;
+        const auto mi = w.monsters.find(r[5]);
+        if (kind_of.at(r[0]).kind != 1 || mi == w.monsters.end() || mi->second.lair != r[0]) {
+            return "dungeon: s" + d(r[0]) + " holds the hoard of m" + d(r[5]) + " away from its lair";
         }
     }
     for (const GRow& r : dg) {
@@ -1209,7 +1394,17 @@ inline std::vector<std::string> derived_lines(const World& w, const Derived& dd,
         return s;
     };
     std::vector<I64> lv;
-    for (const GRow& r : dd.dungeons) lv.push_back(r[6]);
+    I64 with_content = 0;
+    for (const GRow& r : dd.dungeons) {
+        lv.push_back(r[6]);
+        with_content += r[2] != 0 || r[4] != 0 ? 1 : 0;
+    }
+    std::map<I64, I64> grounds;   // r3, 15: settlement -> ruler tombs
+    for (const DRow& r : dd.rows) {
+        if (r[1] == SITE_TOMB && w.figures.at(dd.keys.at(r[0]).second).role == 1) ++grounds[r[5]];
+    }
+    I64 largest = 0;
+    for (const auto& [sett, n] : grounds) largest = std::max(largest, n);
     return {"[derived_sites]",
             "battles = " + d(static_cast<I64>(battles(w).size())),
             "battlefields = " + d(bf),
@@ -1217,13 +1412,15 @@ inline std::vector<std::string> derived_lines(const World& w, const Derived& dd,
             "battlefields_beside_road_permille = " + d(bf != 0 ? beside_n * 1000 / bf : 0),
             "barrows = " + d(barrows),
             "tombs = " + d(tombs) + "/" + d(rulers) + "/" + d(tombs - rulers),
+            "burial_grounds = " + d(static_cast<I64>(grounds.size())) + "/" + d(largest),
             "graves = " + d(graves),
             "ruins = " + d(ruins),
             "placement_fallbacks = " + d(fallbacks),
             "resting_artifacts = " + d(static_cast<I64>(rest_arts.size())) + "/" + d(static_cast<I64>(arts5.size())),
             "dungeons = " + d(static_cast<I64>(dd.dungeons.size())),
+            "dungeons_with_content = " + d(with_content),
             "dungeons_by_origin = " + counts(1, 1, 5),
-            "dungeon_inhabitants = " + counts(2, 0, 4),
+            "dungeon_inhabitants = " + counts(2, 0, 5),
             "dungeon_goals = " + counts(4, 0, 4),
             "dungeon_levels_p50 = " + d(pq(lv, 50)),
             "event_site_rows = " + d(static_cast<I64>(dd.links.size()))};
@@ -1234,36 +1431,32 @@ struct Glyph {
     I64 radius = 3;
     std::vector<int> cells;   // row-major, 0 nothing, 1 halo, 2 fill, 3 ink
 };
+// 16.1 (r3, L-S12): the body (class 2) of each derived glyph, then the outline: every class-0 cell with a 4-neighbour
+// of class 2 becomes 3 (ink). No halo.
+inline bool glyph_body(int gid, I64 dx, I64 dy) {
+    const I64 ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    if (gid == 28) return (ax == ay && ax <= 2) || (dx == -2 && dy == 0) || (dx == 2 && dy == 0) || (dx == 0 && dy == 2);
+    if (gid == 29) return ((dy == 0 || dy == 1) && ax <= 2) || (dy == -1 && ax <= 1);
+    if (gid == 30) return (ax <= 1 && dy >= -1 && dy <= 2) || (dx == 0 && dy == -2);
+    if (gid == 31) return dx == 0 && ay <= 1;
+    FAIL("glyph " << gid);
+    return false;
+}
 inline Glyph glyph(int gid) {
     Glyph g;
     g.radius = gid == 31 ? 2 : 3;
     const I64 r = g.radius, n = 2 * r + 1;
     std::vector<int> c(sz(n * n), 0);
     for (I64 j = 0; j < n; ++j) {
-        for (I64 i = 0; i < n; ++i) {
-            const I64 dx = i - r, dy = j - r, ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-            int v = 0;
-            if (gid == 28) {
-                v = ax == ay && ax <= 2 ? 3 : (ax + ay == 1 ? 2 : 0);
-            } else if (gid == 29) {
-                const I64 q = dx * dx + dy * dy;
-                v = (dy == 1 && ax <= 2) || (dy <= 0 && q >= 3 && q <= 6) ? 3 : (dy <= 0 && q <= 2 ? 2 : 0);
-            } else if (gid == 30) {
-                v = (dx == 0 && ay <= 2) || (dy == -1 && ax <= 1) ? 3 : 0;
-            } else if (gid == 31) {
-                v = ax + ay <= 1 && dx * dy == 0 ? 3 : 0;
-            }
-            c[sz(j * n + i)] = v;
-        }
+        for (I64 i = 0; i < n; ++i) c[sz(j * n + i)] = glyph_body(gid, i - r, j - r) ? 2 : 0;
     }
     g.cells = c;
+    static const std::array<std::pair<I64, I64>, 4> nb{{{-1, 0}, {1, 0}, {0, -1}, {0, 1}}};
     for (I64 j = 0; j < n; ++j) {
         for (I64 i = 0; i < n; ++i) {
             if (c[sz(j * n + i)] != 0) continue;
-            for (I64 b = -1; b <= 1; ++b) {
-                for (I64 a = -1; a <= 1; ++a) {
-                    if ((a != 0 || b != 0) && i + a >= 0 && i + a < n && j + b >= 0 && j + b < n && c[sz((j + b) * n + i + a)] == 3) g.cells[sz(j * n + i)] = 1;
-                }
+            for (const auto& [a, b] : nb) {
+                if (i + a >= 0 && i + a < n && j + b >= 0 && j + b < n && c[sz((j + b) * n + i + a)] == 2) g.cells[sz(j * n + i)] = 3;
             }
         }
     }
@@ -1285,7 +1478,12 @@ struct CanvasRow {
 };
 inline const std::vector<CanvasRow>& canvas_rows() {   // the reference's CANVAS_ROWS on a 24 x 8 canvas
     static const std::vector<CanvasRow> v = {{1, 11, 3, 3, 100}, {2, 12, 6, 4, 100}, {3, 13, 11, 3, 250}, {4, 14, 15, 4, 300}, {5, 11, 19, 3, 900},
-                                             {6, 15, 23, 3, 50}, {7, 13, 0, 7, 10},  {8, 14, 23, 7, 20},  {9, 12, 12, 4, 260}};
+                                             {6, 15, 23, 3, 50}, {7, 13, 0, 7, 10},  {8, 14, 23, 7, 20},  {9, 12, 12, 4, 260},
+                                             {10, 13, 11, 3, 120}};   // (r3) s10 a later tomb on s3's cell
+    return v;
+}
+inline const std::vector<I64>& canvas_years() {   // (r3) 200: s10 alone on the burial ground
+    static const std::vector<I64> v = {0, 100, 200, 260, 1000};
     return v;
 }
 inline constexpr std::uint32_t CANVAS_W = 24, CANVAS_H = 8;
@@ -1294,8 +1492,10 @@ inline void draw_site_markers(std::vector<U8>& rgb, std::uint32_t width, std::ui
     REQUIRE(rgb.size() == std::size_t{3} * width * k * height * k);
     std::sort(rows.begin(), rows.end(), [](const CanvasRow& a, const CanvasRow& b) { return a.id < b.id; });
     const std::size_t W = std::size_t{width} * k;
+    std::set<std::pair<I64, I64>> tomb_cells;   // (r3, L-S9) one tomb glyph per cell: the smallest id
     for (const CanvasRow& r : rows) {
         if (r.kind < 11 || r.kind > 14 || r.origin_year > year) continue;
+        if (r.kind == SITE_TOMB && !tomb_cells.insert({r.x, r.y}).second) continue;
         if (r.kind == 11 && !battlefields) continue;
         if (r.kind != 11 && !tombs) continue;
         const int gid = static_cast<int>(r.kind) + 17;
@@ -1309,7 +1509,9 @@ inline void draw_site_markers(std::vector<U8>& rgb, std::uint32_t width, std::ui
                 if (cx < 0 || cy < 0 || cx >= width || cy >= height) continue;
                 std::array<U8, 3> col{240, 240, 240};
                 if (c == 3) col = {0, 0, 0};
-                if (c == 2) col = gid == 28 ? std::array<U8, 3>{170, 30, 30} : std::array<U8, 3>{112, 132, 82};
+                if (c == 2) {   // 16.2 (r3): battlefield, barrow, and MARKER_TOMB for tombs and graves
+                    col = gid == 28 ? std::array<U8, 3>{170, 30, 30} : gid == 29 ? std::array<U8, 3>{112, 132, 82} : std::array<U8, 3>{165, 165, 175};
+                }
                 for (std::size_t py = sz(cy) * k; py < sz(cy + 1) * k; ++py) {
                     for (std::size_t px = sz(cx) * k; px < sz(cx + 1) * k; ++px) {
                         for (std::size_t q = 0; q < 3; ++q) rgb[(py * W + px) * 3 + q] = col[q];
@@ -1430,6 +1632,7 @@ inline std::vector<Grid> parse_grids() {
             if (w.rseed.count(r) == 0U) w.rseed[r] = {x, y};
         }
         std::sort(w.holdings.begin(), w.holdings.end(), [](const Holding& a, const Holding& b) { return std::tie(a.artifact, a.seq) < std::tie(b.artifact, b.seq); });
+        std::sort(w.ruled.begin(), w.ruled.end(), [](const Ruled& a, const Ruled& b) { return std::tie(a.civ, a.since_event, a.figure) < std::tie(b.civ, b.since_event, b.figure); });
     };
     for (const std::string& raw : lines) {
         if (!block.empty()) {
@@ -1511,6 +1714,12 @@ inline std::vector<Grid> parse_grids() {
                 w.books[get(kv, "id")] = get(kv, "author");
             } else if (head == "faction") {
                 w.factions[get(kv, "id")] = get(kv, "status");
+            } else if (head == "artifact") {   // r3
+                w.artifact_god[get(kv, "id")] = get(kv, "god");
+            } else if (head == "god") {   // r3
+                w.god_camp[get(kv, "id")] = get(kv, "camp");
+            } else if (head == "ruled") {   // r3: a `relation` row of kind `ruled`
+                w.ruled.push_back(Ruled{get(kv, "figure"), get(kv, "civ"), get(kv, "since"), opt(kv, "until"), get(kv, "since_event"), get(kv, "until_event")});
             } else if (head == "probe") {
                 g.probes.push_back(Probe{kv});
             } else {
@@ -1562,7 +1771,31 @@ inline std::string join(const std::vector<I64>& v) {
     for (std::size_t i = 0; i < v.size(); ++i) s += (i == 0 ? "" : " ") + d(v[i]);
     return s;
 }
-// The lines of a derived result (the golden's `grid <name> site|fallbacks|rest|dungeon|link|layout|report` lines).
+// (r3) the tombs and barrows with nothing inside, the burial ground of each later ruler's tomb and the rule of each
+// restless dead: `empty <site>`, `ground <site> <first tomb>`, `restless <site> <rule> <figure>` (the reference's
+// `content_lines`).
+inline std::vector<std::string> content_lines(const World& w, const Derived& dd) {
+    std::vector<std::string> out;
+    std::map<I64, const GRow*> rows;
+    for (const GRow& r : dd.dungeons) rows[r[0]] = &r;
+    const auto sites = all_sites(w, dd);
+    const auto FF = resting_in(dd);
+    std::map<I64, I64> first;
+    for (const DRow& r : dd.rows) {
+        if (r[1] == SITE_TOMB && w.figures.at(dd.keys.at(r[0]).second).role == 1) {
+            const I64 f0 = first.emplace(r[5], r[0]).first->second;
+            if (f0 != r[0]) out.push_back("ground " + d(r[0]) + " " + d(f0));
+        }
+        if ((r[1] == SITE_TOMB || r[1] == SITE_BARROW) && rows.count(r[0]) == 0U) out.push_back("empty " + d(r[0]));
+        if (rows.count(r[0]) != 0U && (*rows.at(r[0]))[2] == 5) {
+            const auto [rule, f] = restless(w, dd, r[0], sites.at(r[0]), FF);
+            out.push_back("restless " + d(r[0]) + " " + std::string(1, rule) + " " + d(f));
+        }
+    }
+    return out;
+}
+// The lines of a derived result (the golden's `grid <name> site|fallbacks|rest|dungeon|empty|ground|restless|link|
+// layout|report` lines).
 inline std::vector<std::string> result_lines(const std::string& name, const World& w, const Derived& dd) {
     const std::string tag = "grid " + name;
     if (!dd.fatal.empty()) return {tag + " fatal " + dd.fatal};
@@ -1575,6 +1808,7 @@ inline std::vector<std::string> result_lines(const std::string& name, const Worl
     out.push_back(tag + " fallbacks " + d(dd.fallbacks));
     for (const auto& [f, s] : dd.rest) out.push_back(tag + " rest " + d(f) + " " + d(s));
     for (const GRow& r : dd.dungeons) out.push_back(tag + " dungeon " + join({r.begin(), r.end()}));
+    for (const std::string& l : content_lines(w, dd)) out.push_back(tag + " " + l);
     for (const ERow& r : dd.links) out.push_back(tag + " link " + join({r.begin(), r.end()}));
     for (const LRow& r : dd.layout) out.push_back(tag + " layout " + join({r.begin(), r.end()}));
     for (const std::string& l : derived_lines(w, dd, dd.fallbacks)) out.push_back(tag + " report " + l);
@@ -1626,12 +1860,14 @@ inline std::vector<std::pair<std::string, Stored>> corruptions(const World& w, c
             s.derived.pop_back();
             std::erase_if(s.layout, [last](const LRow& r) { return r[0] == last; });
         });
-        edit("S7-swap", [](Stored& s) {
-            DRow a = s.derived[0], b = s.derived[1];
-            std::swap(a[0], b[0]);
-            s.derived[0] = b;
-            s.derived[1] = a;
-        });
+        if (!std::equal(ds[0].begin() + 1, ds[0].end(), ds[1].begin() + 1)) {   // (r3) two alike tombs of one burial ground: no swap
+            edit("S7-swap", [](Stored& s) {
+                DRow a = s.derived[0], b = s.derived[1];
+                std::swap(a[0], b[0]);
+                s.derived[0] = b;
+                s.derived[1] = a;
+            });
+        }
     }
     if (!base.dungeon.empty()) {
         edit("D1-gone", [](Stored& s) { s.dungeon.erase(s.dungeon.begin()); });
@@ -1646,12 +1882,87 @@ inline std::vector<std::pair<std::string, Stored>> corruptions(const World& w, c
         edit("E1-link", [](Stored& s) { s.links[0][2] = s.links[0][2] % 3 + 1; });
         edit("E1-neither", [](Stored& s) { s.links.push_back({s.links.back()[0], 1000000, 1}); });
     }
+    // (r3) 14's S8, D1 (L-S7), D1a and D1b (the reference's `r3_corruptions`)
+    const auto& dg = base.dungeon;
+    const auto kind_of = all_sites(w, dd);
+    {
+        std::set<I64> firsts;
+        for (std::size_t k = 0; k < ds.size(); ++k) {
+            const DRow& r = ds[k];
+            if (r[1] != SITE_TOMB || w.figures.at(dd.keys.at(r[0]).second).role != 1) continue;
+            if (firsts.count(r[5]) == 0U) {
+                firsts.insert(r[5]);
+                continue;
+            }
+            std::set<std::pair<I64, I64>> busy;
+            for (const DRow& x : ds) busy.insert({x[3], x[4]});
+            for (const auto& [id, v] : w.sites) busy.insert({v.x, v.y});
+            for (const auto& [id, v] : w.settlements) busy.insert({v.x, v.y});
+            I64 c = 0;
+            while (!(w.region[sz(c)] == r[2] && w.water[sz(c)] == 0 && busy.count({c % w.N, c / w.N}) == 0U)) ++c;
+            edit("S8-off-ground", [k, c, N = w.N](Stored& s) {
+                s.derived[k][3] = c % N;
+                s.derived[k][4] = c / N;
+            });
+            break;
+        }
+    }
+    {
+        std::set<I64> rows;
+        for (const GRow& r : dg) rows.insert(r[0]);
+        for (const DRow& r : ds) {
+            if ((r[1] == SITE_TOMB || r[1] == SITE_BARROW) && rows.count(r[0]) == 0U) {
+                edit("D1-empty-tomb", [sid = r[0]](Stored& s) {
+                    s.dungeon.push_back({sid, ORIGIN_TOMB, 0, 0, 0, 0, 1});
+                    std::sort(s.dungeon.begin(), s.dungeon.end());
+                });
+                break;
+            }
+        }
+    }
+    for (std::size_t k = 0; k < dg.size(); ++k) {
+        if (kind_of.at(dg[k][0]).kind != 1) continue;
+        edit("D1a-lair", [k](Stored& s) {
+            s.dungeon[k][2] = 5;
+            s.dungeon[k][3] = 0;
+        });
+        break;
+    }
+    for (std::size_t k = 0; k < dg.size(); ++k) {
+        if (kind_of.at(dg[k][0]).kind != SITE_TOMB) continue;
+        edit("D1a-tomb-zero", [k](Stored& s) {
+            s.dungeon[k][2] = 5;
+            s.dungeon[k][3] = 0;
+        });
+        edit("D1a-unknown", [k](Stored& s) {
+            s.dungeon[k][2] = 5;
+            s.dungeon[k][3] = 1000000;
+        });
+        break;
+    }
+    const GRow* hoard = nullptr;
+    for (const GRow& r : dg) {
+        if (r[4] == 2) {
+            hoard = &r;
+            break;
+        }
+    }
+    if (hoard != nullptr) {
+        for (std::size_t k = 0; k < dg.size(); ++k) {
+            if (dg[k][1] != ORIGIN_MINE) continue;
+            edit("D1b-mine", [k, m = (*hoard)[5]](Stored& s) {
+                s.dungeon[k][4] = 2;
+                s.dungeon[k][5] = m;
+            });
+            break;
+        }
+    }
     return out;
 }
 inline std::vector<std::string> reader_lines(const std::vector<Grid>& grids) {
     std::vector<std::string> out;
     for (const Grid& g : grids) {
-        if (g.name != "rest" && g.name != "dungeons") continue;
+        if (g.name != "rest" && g.name != "dungeons" && g.name != "burial" && g.name != "restless" && g.name != "hoard") continue;
         const Derived dd = derive(g.w, g.t);
         for (const auto& [cname, s] : corruptions(g.w, dd)) out.push_back("reader " + g.name + " " + cname + " " + site_tables_problem(g.w, s, g.t));
         World w2 = g.w;
@@ -1714,8 +2025,9 @@ inline InvariantReport invariants(const World& w, const Tuning& t, const Derived
         if (r[1] != 15 && (w.water[sz(c)] != 0 || w.region[sz(c)] != r[2])) rep.bad.push_back("2: s" + d(r[0]) + " off dry ground of its region");
         if (w.events.count(r[8]) == 0U) rep.bad.push_back("2: s" + d(r[0]) + " origin e" + d(r[8]) + " does not exist");
         const auto lv = dd.level.count(r[0]) != 0U ? dd.level.at(r[0]) : std::nullopt;
-        if (r[1] != 15 && lv && *lv < 3 && (cells.count(c) != 0U || site_cells.count(c) != 0U)) rep.bad.push_back("3: s" + d(r[0]) + " shares its cell");
-        if (r[1] != 15) cells.insert(c);
+        const bool later = r[1] == SITE_TOMB && dd.anchor.count(r[0]) != 0U && dd.anchor.at(r[0]).first == "ground";   // r3, 6.5
+        if (r[1] != 15 && !later && lv && *lv < 3 && (cells.count(c) != 0U || site_cells.count(c) != 0U)) rep.bad.push_back("3: s" + d(r[0]) + " shares its cell");
+        if (r[1] != 15 && !later) cells.insert(c);
         if (lv && *lv == 0 && dd.anchor.count(r[0]) != 0U) {
             const auto& [word, A] = dd.anchor.at(r[0]);
             const I64 D = octile5(r[3] - A % w.N, r[4] - A / w.N);
@@ -1739,6 +2051,65 @@ inline InvariantReport invariants(const World& w, const Tuning& t, const Derived
             }
             if (D < 5 * lo || D > 5 * hi) rep.bad.push_back("4: s" + d(r[0]) + " at D " + d(D) + " outside its ring");
             if (word.rfind("landing:", 0) == 0 && !is_beach(w, c)) rep.bad.push_back("4: landing s" + d(r[0]) + " off the beach");
+        }
+    }
+    // 3 and 5 (r3, 6.5): the ruler tombs of one settlement share their first tomb's cell
+    std::map<I64, std::vector<const DRow*>> grounds;
+    for (const DRow& r : dd.rows) {
+        if (r[1] == SITE_TOMB && w.figures.at(dd.keys.at(r[0]).second).role == 1) grounds[r[5]].push_back(&r);
+    }
+    for (const auto& [sett, rs] : grounds) {
+        for (const DRow* x : rs) {
+            if ((*x)[2] != (*rs[0])[2] || (*x)[3] != (*rs[0])[3] || (*x)[4] != (*rs[0])[4]) {
+                rep.bad.push_back("3/5: the ruler tombs of t" + d(sett) + " are not on one cell");
+                break;
+            }
+        }
+    }
+    // 10 to 13 (r3)
+    if (dd.fatal.empty()) {
+        const I64 bmd = t.at("barrow_min_dead");
+        const auto sites = all_sites(w, dd);
+        std::set<I64> rows;
+        for (const GRow& r : dd.dungeons) rows.insert(r[0]);
+        for (const GRow& r : contents(w, dd, bmd)) {
+            const I64 k = sites.at(r[0]).kind;
+            if (k != SITE_TOMB && k != SITE_BARROW) continue;
+            const bool has = r[2] != 0 || r[4] != 0;
+            if (has != (rows.count(r[0]) != 0U)) rep.bad.push_back("10: s" + d(r[0]) + " content " + d(r[2]) + "/" + d(r[4]) + (has ? " and no row" : " and a row"));
+        }
+        std::map<I64, I64> hoards;
+        for (const GRow& r : dd.dungeons) {
+            if (r[4] != 2) continue;
+            if (++hoards[r[5]] > 1) rep.bad.push_back("11: the hoard of m" + d(r[5]) + " is the goal of more than one dungeon");
+            if (sites.at(r[0]).kind != 1 || w.monsters.at(r[5]).lair != r[0]) rep.bad.push_back("11: s" + d(r[0]) + " holds the hoard of m" + d(r[5]) + " away from its lair_site");
+        }
+        for (const GRow& r : dd.dungeons) {
+            if (r[2] != 5) continue;
+            const I64 k = sites.at(r[0]).kind;
+            if (k != SITE_TOMB && k != SITE_BARROW) {
+                rep.bad.push_back("12: restless dead on s" + d(r[0]) + " of kind " + d(k));
+                continue;
+            }
+            const I64 f = r[3];
+            const auto ri = dd.rest.find(f);
+            const bool rests = f != 0 && ri != dd.rest.end() && ri->second == r[0];
+            bool fell = false;
+            if (k == SITE_BARROW && butchers_battle(w, dd.keys.at(r[0]).second)) {
+                const auto fl = fallen_in(w, dd.keys.at(r[0]).second);
+                fell = f != 0 ? std::find(fl.begin(), fl.end(), f) != fl.end() : fl.empty();
+            }
+            if (!(rests || fell)) rep.bad.push_back("12: the restless dead f" + d(f) + " of s" + d(r[0]) + " neither rests there nor fell in its battle");
+            if (f == 0 && k != SITE_BARROW) rep.bad.push_back("12: inhabitant 0 on s" + d(r[0]));
+        }
+        std::map<std::pair<I64, I64>, I64> drawn;   // 13: the smallest tomb id on each cell is the one drawn
+        for (const DRow& r : dd.rows) {
+            if (r[1] == SITE_TOMB) drawn.emplace(std::make_pair(r[3], r[4]), r[0]);
+        }
+        for (const auto& [sett, rs] : grounds) {
+            I64 n = 0;
+            for (const DRow* x : rs) n += drawn.at({(*x)[3], (*x)[4]}) == (*x)[0] ? 1 : 0;
+            if (n > 1) rep.bad.push_back("13: more than one tomb glyph for t" + d(sett));
         }
     }
     const I64 H = w.sites.empty() ? 0 : w.sites.rbegin()->first;

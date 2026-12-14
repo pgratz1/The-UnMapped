@@ -1,6 +1,8 @@
-// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2), 23.1 `worldgen-tests-sites-unit` and
-// 23.2 items 3 to 7 on the hand-made grids of worldgen/tests/data/sites/grids.txt: anchors (6.3), the four levels of the
-// search (6.2), weights, the gap and the taken mask (6.1), rest(f) (7.1), the links of 7.2 and the dungeon rows of 8.
+// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r3), 23.1 `worldgen-tests-sites-unit` and
+// 23.2 items 3 to 7 and (r3) 12 to 15 on the hand-made grids of worldgen/tests/data/sites/grids.txt: anchors (6.3), the
+// four levels of the search (6.2), weights, the gap and the taken mask (6.1), burial grounds (6.5), rest(f) (7.1), the
+// links of 7.2, the dungeon rows of 8 (rows only with something inside, the restless dead of 8.2a, one hoard one
+// dungeon, the levels of 8.4) and invariants 10 to 13 of 20.
 //
 // Part 1 (runs now): the port's results on the grids are the values worked out by hand from the spec (each grid's
 // comment in grids.txt says what it exercises). Part 2 (after integration): the library's computation on the same grids
@@ -50,7 +52,7 @@ struct At {
     std::optional<I64> level;
 };
 At at(const std::string& gname, I64 id) {
-    const Derived& dd = derived(gname);
+    const Derived dd = derived(gname);
     REQUIRE(dd.fatal.empty());
     const Grid g = grid(gname);
     for (const DRow& r : dd.rows) {
@@ -205,12 +207,132 @@ TEST_CASE("P6-04 8, 23.2 item 6: dungeon rows (origins, inhabitants, goals, leve
     const std::vector<GRow> want = {{1, 5, 1, 1, 2, 1, 1},  {2, 5, 3, 2, 1, 2, 3},  {3, 2, 0, 0, 0, 0, 3},   {4, 2, 2, 4, 1, 5, 4},
                                     {5, 3, 1, 5, 0, 0, 3},  {6, 4, 4, 1, 0, 0, 2},  {7, 4, 0, 0, 0, 0, 1},   {8, 5, 0, 0, 2, 6, 1},
                                     {9, 5, 1, 7, 1, 1, 1},  {10, 5, 2, 8, 0, 0, 3}, {12, 5, 2, 9, 2, 9, 3},  {14, 2, 3, 2, 1, 2, 2},
-                                    {16, 3, 0, 0, 1, 3, 1}, {18, 3, 0, 0, 0, 0, 2}, {20, 1, 0, 0, 0, 0, 2}, {22, 1, 0, 0, 0, 0, 1}};
-    CHECK(dd.dungeons == want);
+                                    {16, 3, 0, 0, 1, 3, 1}, {18, 3, 0, 0, 0, 0, 2}};
+    CHECK(dd.dungeons == want);   // r3 (L-S7): the barrows 20 and 22 hold nothing and have no row
     for (const GRow& r : dd.dungeons) {
         CHECK(r[6] >= 1);
         CHECK(r[6] <= LEVELS_MAX);
     }
+}
+
+// --- r3 ---------------------------------------------------------------------------------------------------------------
+
+TEST_CASE("P6-04 r3 6.5, 23.2 item 12: burial grounds: one search per settlement, later tombs on its cell, one fallback") {
+    const Derived dd = derived("burial");
+    REQUIRE(dd.fatal.empty());
+    // t1: f1's tomb s3 searched from the capital; f2 (s7) and f3 (s9) on its cell with no level; the battle between them
+    // (s5, s6) and the caster's tomb s8 take other cells
+    const At first = at("burial", 3);
+    CHECK(first.anchor == "capital");
+    CHECK(first.level == 0);
+    for (const I64 id : {7, 9}) {
+        const At a = at("burial", id);
+        CHECK(a.anchor == "ground");
+        CHECK(std::pair<I64, I64>{a.x, a.y} == std::pair<I64, I64>{first.x, first.y});
+        CHECK_FALSE(a.level.has_value());
+    }
+    for (const I64 id : {5, 6, 8, 11}) {
+        const At a = at("burial", id);
+        CHECK(std::pair<I64, I64>{a.x, a.y} != std::pair<I64, I64>{first.x, first.y});
+    }
+    CHECK(at("burial", 8).anchor == "tower");
+    // t2: the first tomb falls to level 3 on the town's own cell; the second follows it and is not counted again
+    CHECK(at("burial", 4).level == 3);
+    CHECK(std::pair<I64, I64>{at("burial", 10).x, at("burial", 10).y} == std::pair<I64, I64>{13, 13});
+    CHECK(at("burial", 10).anchor == "ground");
+    CHECK(dd.fallbacks == 1);
+    // the reports: two grounds, the largest three
+    const auto lines = derived_lines(grid("burial").w, dd, dd.fallbacks);
+    CHECK(std::find(lines.begin(), lines.end(), "burial_grounds = 2/3") != lines.end());
+    // rest-shared: two rulers of one death event: the second tomb is on the first's cell
+    CHECK(std::pair<I64, I64>{at("rest-shared", 2).x, at("rest-shared", 2).y} == std::pair<I64, I64>{at("rest-shared", 1).x, at("rest-shared", 1).y});
+}
+
+TEST_CASE("P6-04 r3 8.1, 8.4, 23.2 item 13: a tomb or barrow has a row only with something inside; its levels") {
+    const Derived dd = derived("burial");
+    REQUIRE(dd.fatal.empty());
+    // f2's buried artifact (goal, 2 levels), f3 walking with a buried artifact (3 levels), the caster's book (2), the
+    // great battle's barrow with a buried relic (1 + great + 0 = 2)
+    const std::vector<GRow> want = {{7, 1, 0, 0, 1, 1, 2}, {8, 1, 0, 0, 3, 1, 2}, {9, 1, 5, 3, 1, 2, 3}, {13, 1, 0, 0, 1, 4, 2}};
+    CHECK(dd.dungeons == want);
+    // empty: f1's tomb, t2's tombs, the barrow of the small battle, the wild tower's caster without a book
+    for (const I64 id : {3, 4, 6, 10, 11}) {
+        CAPTURE(id);
+        CHECK(std::none_of(dd.dungeons.begin(), dd.dungeons.end(), [id](const GRow& r) { return r[0] == id; }));
+    }
+    const auto lines = derived_lines(grid("burial").w, dd, dd.fallbacks);
+    CHECK(std::find(lines.begin(), lines.end(), "dungeons_with_content = 4") != lines.end());
+    CHECK(std::find(lines.begin(), lines.end(), "dungeon_inhabitants = 3/0/0/0/0/1") != lines.end());
+    // the rest grid: the empty barrows 14 and 15 lost their rows; the others keep theirs (a tomb's artifact: 2 levels)
+    const std::vector<GRow> rest = {{7, 5, 1, 1, 0, 0, 1}, {8, 5, 1, 2, 0, 0, 1}, {9, 1, 0, 0, 1, 1, 2}, {10, 1, 0, 0, 3, 2, 2}, {12, 1, 0, 0, 1, 3, 1}};
+    CHECK(derived("rest").dungeons == rest);
+    CHECK(derived("rest-shared").dungeons.empty());
+}
+
+TEST_CASE("P6-04 r3 8.2a, 23.2 item 14: the restless dead by rules a, b and c, first match") {
+    const Derived dd = derived("restless");
+    REQUIRE(dd.fatal.empty());
+    const std::vector<GRow> want = {{2, 1, 5, 1, 0, 0, 2},  {4, 1, 5, 4, 0, 0, 2},  {8, 1, 5, 6, 0, 0, 2},  {9, 1, 5, 8, 1, 8, 3}, {10, 1, 0, 0, 1, 9, 2},
+                                    {11, 1, 0, 0, 1, 10, 2}, {12, 1, 0, 0, 1, 11, 2}, {14, 1, 5, 13, 0, 0, 3}, {16, 1, 5, 0, 0, 0, 2}};
+    CHECK(dd.dungeons == want);
+    const Grid g = grid("restless");
+    const auto FF = resting_in(dd);
+    const auto sites = all_sites(g.w, dd);
+    const auto rule = [&](I64 sid) { return restless(g.w, dd, sid, sites.at(sid), FF); };
+    CHECK(rule(2) == std::pair<char, I64>{'a', 1});    // a 117 in the year one reign ended and the next began
+    CHECK(rule(1) == std::pair<char, I64>{0, 0});      // f2's reign ended before the 117
+    CHECK(rule(4) == std::pair<char, I64>{'a', 4});    // a 118: rule a before rule c (the battle is a Butcher's)
+    CHECK(rule(6) == std::pair<char, I64>{0, 0});      // cast out after its corruption
+    CHECK(rule(8) == std::pair<char, I64>{'a', 6});    // corrupted again after casting out
+    CHECK(rule(9) == std::pair<char, I64>{'b', 8});    // an evil artifact (camp 2)
+    for (const I64 sid : {10, 11, 12}) CHECK(rule(sid) == std::pair<char, I64>{0, 0});   // god 0, camp 1, camp 0
+    CHECK(rule(14) == std::pair<char, I64>{'c', 13});  // fell in the Butcher's battle
+    CHECK(rule(16) == std::pair<char, I64>{'c', 0});   // no figure fell there
+    CHECK(ruler_of(g.w, 20) == 1);
+    CHECK(walkers(g.w).count(5) == 0U);
+    CHECK(walkers(g.w).at(6) == 56);
+    const auto lines = derived_lines(g.w, dd, dd.fallbacks);
+    CHECK(std::find(lines.begin(), lines.end(), "burial_grounds = 2/4") != lines.end());
+    CHECK(std::find(lines.begin(), lines.end(), "dungeon_inhabitants = 3/0/0/0/0/6") != lines.end());
+}
+
+TEST_CASE("P6-04 r3 8.3 item 4, 23.2 item 15: one hoard, one dungeon") {
+    const Derived dd = derived("hoard");
+    REQUIRE(dd.fatal.empty());
+    // s1: m1's old lair on t1's ruin (no hoard); s2 its lair_site (hoard); s3 the horror's lair on t2's ruin (hoard, the
+    // ruin's row s8 stands and has no dungeon row); s4 the mine it woke under (no hoard); s5 and s6: the dead m3's hoard
+    // only at its lair_site s6
+    const std::vector<GRow> want = {{1, 3, 0, 0, 0, 0, 2}, {2, 5, 1, 1, 2, 1, 1}, {3, 3, 2, 2, 2, 2, 2},
+                                    {4, 2, 2, 2, 0, 0, 3}, {5, 5, 0, 0, 0, 0, 1}, {6, 5, 0, 0, 2, 3, 1}};
+    CHECK(dd.dungeons == want);
+    CHECK(at("hoard", 8).anchor == "ruin");
+}
+
+TEST_CASE("P6-04 r3 20 invariants 1 to 13: hold on every grid") {
+    for (const Grid& g : grids()) {
+        const Derived dd = derive(g.w, g.t);
+        if (!dd.fatal.empty()) continue;
+        CAPTURE(g.name);
+        const auto rep = invariants(g.w, g.t, dd);
+        CHECK_MESSAGE(rep.bad.empty(), (rep.bad.empty() ? std::string() : rep.bad.front()));
+    }
+}
+
+TEST_CASE("P6-04 r3 16.2: one tomb glyph per cell (the canvas's s10 under s3)") {
+    // at 200 only s10 stands on the cell (11,3); at 260 s3 is drawn there and s10 is skipped: the same pixels as
+    // without s10
+    std::vector<CanvasRow> without = canvas_rows();
+    without.pop_back();
+    const auto draw = [](const std::vector<CanvasRow>& rows, I64 year) {
+        std::vector<U8> rgb(std::size_t{3} * CANVAS_W * CANVAS_H, 0);
+        draw_site_markers(rgb, CANVAS_W, CANVAS_H, 1, rows, year, true, true);
+        return rgb;
+    };
+    CHECK(draw(canvas_rows(), 260) == draw(without, 260));
+    CHECK(draw(canvas_rows(), 200) != draw(without, 200));
+    const auto px = draw(canvas_rows(), 200);
+    const std::size_t c = (std::size_t{3} * CANVAS_W + 11) * 3;   // the glyph's centre: fill, MARKER_TOMB
+    CHECK(std::array<U8, 3>{px[c], px[c + 1], px[c + 2]} == std::array<U8, 3>{165, 165, 175});
 }
 
 TEST_CASE("P6-04 14: the port's reader accepts every grid's own rows") {

@@ -1,4 +1,4 @@
-# P6-04 hand-made grids (docs/specs/p6-04-sites-dungeon-records.md r2, 23.2 items 3 to 7, 23.4).
+# P6-04 hand-made grids (docs/specs/p6-04-sites-dungeon-records.md r3, 23.2 items 3 to 7 and 12 to 16, 23.4).
 # Read by worldgen/tests/reference/p6_04_sites_reference.py and its C++ port worldgen/tests/derive/p6_04_checks.hpp.
 #
 # Format. A grid starts with `grid <name>` and runs to the next `grid` line. Blank lines and text after `#` are ignored
@@ -19,6 +19,8 @@
 #   monster id= kind= lair= status= hoard=          monsterkind id= wake=
 #   holding artifact= seq= [to=] state= type= holder= region= settlement= site= x= y= event=   (to absent: open)
 #   book id= author=         faction id= status=
+#   artifact id= god=        god id= camp=          (r3: `artifact.god` and `god.camp`, for an evil artifact, 2)
+#   ruled figure= civ= since= [until=] since_event= [until_event=]   (r3: a `relation` row of kind `ruled`)
 #   probe name= kind= key= region= a=x,y rmin= rmax= [walk=0|1] [extra=none|beach] [f=flat|road|rise] [year=]
 #         [<tuning field>=<v>]    6.2's search alone on the grid's initial masks (history sites and settlements)
 # Every key absent from a line reads 0 (`-` for a year: none).
@@ -505,6 +507,250 @@ holding artifact=3 seq=1 state=4 type=4 holder=10 region=1 settlement=10 x=8 y=2
 holding artifact=4 seq=1 state=6 type=9 holder=11 region=4 site=11 event=0
 holding artifact=5 seq=1 state=4 type=5 holder=0 region=2 site=4 x=20 y=8 event=0
 holding artifact=6 seq=1 to=1500 state=3 type=8 holder=1 region=2 site=1 event=0
+
+# --- r3, 23.2 items 12 and 13: burial grounds (6.5) and tombs and barrows with something inside (8.1, L-S7, 8.4) ------
+# Three rulers f1, f2, f3 die in t1 (events 10, 30, 50): one search (f1's tomb, s3), s7 and s9 take its cell with no
+# draw; the battle e20 between them (its battlefield s5 and barrow s6) sees the ground's cell taken. The caster f4 (tower
+# s1 beside t1) keeps its own search. t2's region 2 has no free dry cell (gap 2), so its first tomb (f5, s4) falls to
+# level 3 on the town's own cell and f6's tomb s10 follows: `sites.fallbacks` counts s4 once. Content: f1, f5, f6 nothing
+# (no row); f2 a buried artifact (goal, 2 levels); f3 walks (the 117 e45 in its reign) and holds a buried non-evil
+# artifact (inhabitant and goal, 3 levels); f4 a book; f7 (wild tower s2) no book (no row); the barrow s6 nothing (no
+# row); the great battle e80's barrow s13 holds f8's buried relic (goal; 2 levels for the great battle).
+grid burial
+size 16
+seed 31
+end 1000
+tuning tomb_min_cells=2 tomb_max_cells=2 caster_tomb_max_cells=2 field_min_cells=2 field_max_cells=2 barrow_max_cells=2 barrow_min_dead=100 settlement_gap_cells=2 grave_max_cells=2 fallback_factor=1
+regions
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113333
+1111111111113223
+1111111111113333
+1111111111113333
+water
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+settlement id=1 x=5 y=5 founded=0 owner=1 kind=4
+settlement id=2 x=13 y=13 founded=0 owner=2 kind=3
+site id=1 kind=4 x=8 y=5 settlement=1
+site id=2 kind=4 x=5 y=12 settlement=0
+figure id=1 role=1 status=3 civ=1 died=100 death_event=10 death_region=1 death_settlement=1
+figure id=2 role=1 status=3 civ=1 died=300 death_event=30 death_region=1 death_settlement=1
+figure id=3 role=1 status=3 civ=1 died=500 death_event=50 death_region=1 death_settlement=1
+figure id=4 role=5 status=3 civ=1 died=400 death_event=40 death_region=1 death_settlement=0
+figure id=5 role=1 status=3 civ=2 died=200 death_event=15 death_region=2 death_settlement=2
+figure id=6 role=1 status=3 civ=2 died=600 death_event=55 death_region=2 death_settlement=2
+figure id=7 role=5 status=3 civ=1 died=700 death_event=70 death_region=1 death_settlement=0
+figure id=8 role=3 status=4 civ=1 died=800 death_event=81 death_region=1 death_settlement=0
+event id=5 year=50 kind=90 region=1 r.figure=4 r.site=1
+event id=6 year=60 kind=90 region=1 r.figure=7 r.site=2
+event id=10 year=100 kind=80 region=1 r.figure=1
+event id=15 year=200 kind=80 region=2 r.figure=5
+event id=20 year=250 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=80 v.loser_dead=40
+event id=30 year=300 kind=80 region=1 r.figure=2
+event id=31 year=300 kind=116 region=1 r.artifact=1 r.figure=2 r.civilization=1
+event id=40 year=400 kind=80 region=1 r.figure=4
+event id=45 year=450 kind=117 region=1 r.artifact=3 r.civilization=1 r.god=1
+event id=50 year=500 kind=80 region=1 r.figure=3
+event id=51 year=500 kind=116 region=1 r.artifact=2 r.figure=3 r.civilization=1
+event id=55 year=600 kind=80 region=2 r.figure=6
+event id=70 year=700 kind=80 region=1 r.figure=7
+event id=80 year=780 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=150 v.loser_dead=100
+event id=81 year=800 kind=86 region=1 r.figure=8 r.civilization=1 r.enemy=2 causes=80
+event id=82 year=800 kind=116 region=1 r.artifact=4 r.figure=8 r.civilization=1
+ruled figure=1 civ=1 since=0 until=100 since_event=0 until_event=10
+ruled figure=2 civ=1 since=100 until=300 since_event=10 until_event=30
+ruled figure=3 civ=1 since=300 until=500 since_event=30 until_event=50
+holding artifact=1 seq=1 state=5 type=6 holder=2 region=1 settlement=1 x=5 y=5 event=31
+holding artifact=2 seq=1 state=5 type=6 holder=3 region=1 settlement=1 x=5 y=5 event=51
+holding artifact=3 seq=1 state=1 type=3 holder=1 region=1 event=45
+holding artifact=4 seq=1 state=5 type=6 holder=8 region=1 x=9 y=9 event=82
+artifact id=1 god=0
+artifact id=2 god=2
+artifact id=3 god=1
+artifact id=4 god=0
+god id=1 camp=2
+god id=2 camp=1
+book id=1 author=4
+
+# --- r3, 23.2 item 14: the restless dead (8.2a; rules a, b and c, first match) --------------------------------------
+# Rule a through a 117: e20 names civilization 1 in the year the reign of f2 ended (its row ends at e19) and the reign
+# of f1 began (since_event 20, the 117 itself): the ruler is f1, whose tomb s2 is inhabited (f2's tomb s1, first of
+# t1's burial ground, is empty). Rule a through a 118: f4 (a 118 e35) and f3 fell at e40, whose cause is e35 too: rule
+# a names f4 before rule c could name f3 (the first match). f5 cast out (e47) after its corruption e45: it does not
+# walk (barrow s6, no row). f6 was corrupted (e52), cast out (e53) and corrupted again (e56): it walks (barrow s8).
+# Rule b: f8's buried artifact a8 is of god 1 (camp 2, evil): s9 (also a goal, 3 levels); f9 (a9, god 0), f10 (a10,
+# god 2, camp 1) and f11 (a11, god 3, camp 0) hold non-evil artifacts: goals only. t2 is a burial ground of four.
+# Rule c: e100 and e110 cite the 118 e99 of the living f12 (the Butcher); f13 fell at e100 (s14, 3 levels: a great
+# battle); no figure fell at e110 (s16, inhabitant 0).
+grid restless
+size 12
+seed 37
+end 1200
+tuning tomb_min_cells=1 tomb_max_cells=4 field_min_cells=1 field_max_cells=4 barrow_max_cells=3 barrow_min_dead=1000 settlement_gap_cells=0
+regions
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+water
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+settlement id=1 x=2 y=2 founded=0 owner=1 kind=4
+settlement id=2 x=9 y=9 founded=10 owner=2 kind=3
+figure id=1 role=1 status=3 civ=1 died=300 death_event=30 death_region=1 death_settlement=1
+figure id=2 role=1 status=3 civ=1 died=200 death_event=19 death_region=1 death_settlement=1
+figure id=3 role=3 status=4 civ=1 died=400 death_event=42 death_region=1 death_settlement=0
+figure id=4 role=2 status=4 civ=1 died=400 death_event=41 death_region=1 death_settlement=0
+figure id=5 role=3 status=4 civ=1 died=500 death_event=51 death_region=1 death_settlement=0
+figure id=6 role=2 status=4 civ=1 died=600 death_event=61 death_region=1 death_settlement=0
+figure id=8 role=1 status=3 civ=2 died=800 death_event=80 death_region=1 death_settlement=2
+figure id=9 role=1 status=3 civ=2 died=900 death_event=90 death_region=1 death_settlement=2
+figure id=10 role=1 status=3 civ=2 died=950 death_event=95 death_region=1 death_settlement=2
+figure id=11 role=1 status=3 civ=2 died=970 death_event=97 death_region=1 death_settlement=2
+figure id=12 role=2 status=1 civ=1 died=- death_event=0 death_region=0 death_settlement=0
+figure id=13 role=3 status=4 civ=1 died=1000 death_event=101 death_region=1 death_settlement=0
+event id=19 year=200 kind=80 region=1 r.figure=2
+event id=20 year=200 kind=117 region=1 r.artifact=12 r.civilization=1 r.god=1
+event id=30 year=300 kind=80 region=1 r.figure=1
+event id=35 year=350 kind=118 region=1 r.artifact=5 r.figure=4 r.civilization=1 r.god=1
+event id=40 year=400 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=10 v.loser_dead=10 causes=35
+event id=41 year=400 kind=86 region=1 r.figure=4 r.civilization=1 r.enemy=2 causes=40
+event id=42 year=400 kind=86 region=1 r.figure=3 r.civilization=1 r.enemy=2 causes=40
+event id=45 year=450 kind=118 region=1 r.artifact=5 r.figure=5 r.civilization=1 r.god=1
+event id=47 year=470 kind=119 region=1 r.artifact=5 r.civilization=1 r.god=1 r.figure=5
+event id=50 year=500 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=10 v.loser_dead=10
+event id=51 year=500 kind=86 region=1 r.figure=5 r.civilization=1 r.enemy=2 causes=50
+event id=52 year=520 kind=118 region=1 r.artifact=5 r.figure=6 r.civilization=1 r.god=1
+event id=53 year=530 kind=119 region=1 r.artifact=5 r.civilization=1 r.god=1 r.figure=6
+event id=56 year=560 kind=118 region=1 r.artifact=5 r.figure=6 r.civilization=1 r.god=1
+event id=60 year=600 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=10 v.loser_dead=10
+event id=61 year=600 kind=86 region=1 r.figure=6 r.civilization=1 r.enemy=2 causes=60
+event id=80 year=800 kind=80 region=1 r.figure=8
+event id=81 year=800 kind=116 region=1 r.artifact=8 r.figure=8 r.civilization=2
+event id=90 year=900 kind=80 region=1 r.figure=9
+event id=91 year=900 kind=116 region=1 r.artifact=9 r.figure=9 r.civilization=2
+event id=95 year=950 kind=80 region=1 r.figure=10
+event id=96 year=950 kind=116 region=1 r.artifact=10 r.figure=10 r.civilization=2
+event id=97 year=970 kind=80 region=1 r.figure=11
+event id=98 year=970 kind=116 region=1 r.artifact=11 r.figure=11 r.civilization=2
+event id=99 year=990 kind=118 region=1 r.artifact=5 r.figure=12 r.civilization=1 r.god=1
+event id=100 year=1000 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=1500 v.loser_dead=600 causes=99
+event id=101 year=1000 kind=86 region=1 r.figure=13 r.civilization=1 r.enemy=2 causes=100
+event id=110 year=1100 kind=22 region=1 r.winner=1 r.loser=2 v.winner_dead=700 v.loser_dead=400 causes=99
+ruled figure=2 civ=1 since=0 until=200 since_event=0 until_event=19
+ruled figure=1 civ=1 since=200 until=300 since_event=20 until_event=30
+holding artifact=8 seq=1 state=5 type=6 holder=8 region=1 settlement=2 x=9 y=9 event=81
+holding artifact=9 seq=1 state=5 type=6 holder=9 region=1 settlement=2 x=9 y=9 event=91
+holding artifact=10 seq=1 state=5 type=6 holder=10 region=1 settlement=2 x=9 y=9 event=96
+holding artifact=11 seq=1 state=5 type=6 holder=11 region=1 settlement=2 x=9 y=9 event=98
+artifact id=5 god=1
+artifact id=8 god=1
+artifact id=9 god=0
+artifact id=10 god=2
+artifact id=11 god=3
+artifact id=12 god=1
+god id=1 camp=2
+god id=2 camp=1
+god id=3 camp=0
+
+# --- r3, 23.2 item 15: one hoard, one dungeon (8.3 item 4, L-S10) ---------------------------------------------------
+# m1 moved from its lair s1 on the ruin of t1 (a fallen fortress, now empty) to the wild lair s2, its lair_site: only
+# s2 holds its hoard. The horror m2 lairs on the ruin of t2 (s3, its lair_site: the hoard) and woke under the mine s4
+# (an awake horror, no hoard goal); t2's ruin site has no row (a lair stands on it). The dead m3 (status 4) is the
+# `monster` of s5 and of s6, its lair_site: only s6 holds its hoard.
+grid hoard
+size 12
+seed 41
+end 1000
+tuning settlement_gap_cells=0
+regions
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+111111111111
+water
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+............
+monsterkind id=1 wake=1
+monsterkind id=3 wake=3
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=50 owner=1 kind=4
+settlement id=2 x=8 y=2 founded=0 ruined=600 ruin_event=60 owner=1 kind=3
+settlement id=3 x=4 y=9 founded=0 owner=1 kind=3
+site id=1 kind=1 x=2 y=2 settlement=1 monster=1
+site id=2 kind=1 x=8 y=8 settlement=0 monster=1
+site id=3 kind=1 x=8 y=2 settlement=2 monster=2
+site id=4 kind=3 x=2 y=8 settlement=3
+site id=5 kind=1 x=5 y=5 settlement=0 monster=3
+site id=6 kind=1 x=10 y=10 settlement=0 monster=3
+monster id=1 kind=1 lair=2 status=1 hoard=5
+monster id=2 kind=3 lair=3 status=1 hoard=7
+monster id=3 kind=1 lair=6 status=4 hoard=3
+event id=50 year=500 kind=27 region=1
+event id=60 year=600 kind=27 region=1
+event id=65 year=650 kind=93 region=1 r.civilization=1 r.site=4 v.depth=2
+event id=70 year=700 kind=94 region=1 r.monster=2 r.civilization=1 r.site=4 r.lair=3 v.depth=2
 
 # --- L-S2 (lead ruling, 2026-12-13, integration): a figure buried with an artifact that no 116 names ----------------
 # f1 died of age (kind 80) with an open state-5 holding of that event: a grave, origin the holding's event e10, at the

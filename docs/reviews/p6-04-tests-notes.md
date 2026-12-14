@@ -1,6 +1,6 @@
 # P6-04 sites and dungeon records: test writer's notes
 
-Spec: `docs/specs/p6-04-sites-dungeon-records.md` r2. Written from the spec alone, before the implementation (branch
+Spec: `docs/specs/p6-04-sites-dungeon-records.md` r2 (brought to r3: see the section "r3" at the end). Written from the spec alone, before the implementation (branch
 `p6/04-tests` at 0.45.0, schema 22); the implementation was not read.
 
 ## What exists
@@ -87,7 +87,7 @@ settlements ascending (15), and reports the first subject whose count is wrong.
 
 R-11 (7.2). Rows of the three links are built in that priority; a (event, site) already present keeps its first link.
 
-R-12 (16.1). A halo cell is a class-0 cell of the glyph box with an ink cell among its eight neighbours (P4-04 5.1);
+R-12 (16.1, r2; superseded by L-S12 and R3-14 in r3). A halo cell is a class-0 cell of the glyph box with an ink cell among its eight neighbours (P4-04 5.1);
 fill colours: battlefield (170, 30, 30), the others (112, 132, 82); halo (240, 240, 240); ink black.
 
 ## Ambiguities for the lead
@@ -147,3 +147,127 @@ hash case's `markers.txt` move where derived glyphs are drawn. No other golden l
 - Shipped seeds 0 to 9 at 1024, totals (median per world): battlefields 951 (87.5), barrows 511 (44.5), tombs 571
   (54.5), graves 14 (1), ruins 314 (28.5); placements at level 1: 63, levels 2 and 3: none; dungeons median 121.5, by
   origin tomb 1082, mine 28, fallen fortress 155, cult sanctum 3, lair 105; R-6 notes in 3 worlds.
+
+## r3
+
+Spec r3 (section 31, lead rulings L-S7 to L-S12). The tests were brought to r3 from the spec alone, on branch
+`p6/04-tests` over the integrated r2 build; the r3 implementation, written in parallel, was not read.
+
+### What changed in the tests
+
+- **Reference** (`p6_04_sites_reference.py`): burial grounds (6.5), the restless dead by rules a to c with the joins of
+  8.2a (`artifact.god`, `god.camp`, `relation` rows of kind `ruled`, kinds 117, 118 and 119), tombs and barrows with a
+  `dungeon` row only when something is inside (8.1, L-S7), one hoard one dungeon (8.3 item 4, L-S10), the levels of
+  8.4 (L-S11, capped at `LEVELS_MAX`), the report lines `burial_grounds`, `dungeons_with_content` and six
+  `dungeon_inhabitants` counts (15), the reader checks S8, D1a and D1b (14), the glyphs without plates and the
+  one-tomb-glyph-per-cell rule (16, L-S12), invariants 10 to 13 (20). The grid result lines gain `empty <site>`,
+  `ground <site> <first tomb>` and `restless <site> <rule> <figure>`; `dump` prints them; `selfcheck` runs the r3
+  corruptions on every world and prints the r3 statistics.
+- **Port** (`worldgen/tests/derive/p6_04_checks.hpp`): the same, line for line; the golden test ties it to the reference.
+- **Grids** (`worldgen/tests/data/sites/grids.txt`): `burial` (23.2 items 12 and 13: a ground of three with a battle
+  between its tombs, a caster's tomb beside it, a second ground whose first tomb falls to level 3 so that
+  `sites.fallbacks` counts it once, tombs with and without a row, an empty barrow and a great battle's barrow with a
+  relic), `restless` (item 14: rule a through a 117 in the year one reign ends and the next begins, through a 118 before
+  rule c, a casting out before and after a later corruption; rule b with an evil artifact against god 0, camp 1 and
+  camp 0; rule c with and without a fallen figure; a ground of four), `hoard` (item 15: a moved lair, a horror's lair on
+  a ruin that also stands with the mine it woke under, a dead monster's two lairs). Lines `artifact`, `god`, `ruled`.
+- **Tests**: unit (hand values for the three grids, the r2 grids' rows under L-S7, invariants 1 to 13 on every grid, the
+  canvas's tomb under a tomb), golden (16.1's r3 drawings and counts, canvas year 200, inhabitant word 5), main (S8,
+  D1 for an empty tomb, D1a, D1b on corrupt copies; `tombs_at` and `burial_settlement`), property (invariants 10 to 13
+  through the port's `invariants`), CLI (the two new report keys; a glyph's centre shows its kind's fill colour).
+- **Adapter**: a second switch `UNMAPPED_P604_R3` (off) in `p6_04_api.hpp` for `SiteIndex::tombs_at` and
+  `burial_settlement`, with stubs; when on, `p6_04_api_r3_impl.hpp` is included (names marked GUESS) and the cases that
+  need them run (`P604_REQUIRE_R3()`).
+- `p4_markers_reference.py --version 0.46.0` needs `--inputs DIR` (golden, and check without `--quick`); the
+  integration's folder `~/.cache/the-unmapped/out/p6-04/integ/marker-inputs` is named in the docstring as an example
+  only. Its glyph dump (P4-04 10.1) holds the settlement glyphs only; glyphs 28 to 31 are drawn by the sites reference's
+  `draw_site_markers`, which the overlay calls, so the r3 drawings reach `p4-04-markers.txt` through the overlay lines.
+
+### Readings
+
+R3-1 (6.5). A ground is keyed on the tomb row's `settlement` (the ruler's `death_settlement`). A later tomb is written
+with anchor word `ground` (the first tomb's cell) and no level (`-` in the golden lines, like a ruin).
+
+R3-2 (6.5, 20 invariants 3 and 4). Invariant 3 ("no two sites share a cell at levels 0 to 2") exempts the later tombs
+of a ground, which share the first tomb's cell by rule; invariant 4 (the ring) does not apply to them (no level). The
+first tomb's level governs. The new check "3/5" requires every ruler tomb of a settlement on its first tomb's cell and
+region.
+
+R3-3 (8.2a rule a). "No later 119" is read as S-R17: f walks when no 119 naming f as `figure` has an id greater than
+f's largest corruption (a 118 naming f as `figure`, or a 117 whose ruler is f). A casting out redeems the falls before
+it only. Ids order events (history ids ascend with time).
+
+R3-4 (8.2a rule a). The ruler of a 117 e: the smallest `a_id` of the `ruled` rows (a_type 6, b_type 3) over e's
+`civilization` with `since_event` <= e and (`until` NULL or `until_event` > e). So a 117 that is itself a reign's
+`since_event` names the new ruler, and a reign whose `until_event` is e does not hold at e (grid `restless`, s1 and s2).
+
+R3-5 (8.2a rule b). The holder of a state-5 holding is a figure (holder type is not consulted).
+
+R3-6 (8.2a). Rules are tried in order over the whole of F(s): rule a over every f of F(s) before rule b, and so on
+("the first rule that applies"). Rule c applies only when no figure of F(s) matches a or b; its figure need not rest in
+s by 7.1's priority (a figure that fell there may rest in a tomb keyed on its death event first; rest is not consulted).
+
+R3-7 (8.2a rule c). "An 86 with battle b" uses the battle of an 86 as in 5.1 and 7.1 (`battle_of`, the 86's battle
+cause); a cause of kind 118 is any `event_cause` row of b whose cause event has kind 118.
+
+R3-8 (8.3 item 4). For a lair L with no inhabitant, `site.monster` of L is the candidate only when its status is 4; a
+monster of another status that is not L's inhabitant (dead by a hero, gone elsewhere) gives no hoard at L.
+
+R3-9 (8.4). A lair's levels keep r2's 1 + 2 for an awake or sealed horror (L-S11 changes tombs and barrows only); the
+cap is applied to every origin.
+
+R3-10 (14). D1a and D1b run after D1 and before D2, in the order the spec lists them; D1a's "figure with `died` not
+NULL" reads the `figure` row (an unknown id fails); D1b compares with `monster.lair_site` of the goal monster and the
+site's kind in either table.
+
+R3-11 (14, D2 and D3 in the main test). D2 raises an inhabitant type of 0 to 3 by one and D3 sets a goal type 0 to 1,
+so that neither corruption is caught first by D1a or D1b.
+
+R3-12 (15). `burial_grounds = <grounds>/<largest>`: grounds are settlements with at least one ruler tomb (a ground of
+one counts), largest its number of tombs; `0/0` with none. `dungeons_with_content` counts rows with an inhabitant or a
+goal of any origin.
+
+R3-13 (16.2). The one-tomb-glyph rule looks at kind-13 rows only, existing at the year (origin year at most the year),
+compares cells, and keeps the smallest id; a grave on the same cell is drawn as usual. The skip is decided before the
+`tombs` box is consulted (no effect, since with the box off no tomb is drawn).
+
+R3-14 (16.1). The bodies as functions of (dx, dy): battlefield |dx| = |dy| <= 2 and (+-2, 0), (0, 2); barrow dy in
+{0, 1} with |dx| <= 2, and dy = -1 with |dx| <= 1; tomb |dx| <= 1 with -1 <= dy <= 2, and (0, -2); grave dx = 0 with
+|dy| <= 1, radius 2. The outline is every empty cell with a 4-neighbour in the body. These reproduce the spec's
+drawings and counts exactly (0/12/23, 0/13/14, 0/13/14, 0/3/8).
+
+### Tests that fail until the r3 implementation is merged
+
+With the r2 library and `UNMAPPED_P604_API` on, these fail because the library computes r2 rows and draws r2 glyphs;
+each was checked to fail for that reason only:
+
+- `worldgen-tests-sites-golden`: the world cases' table hashes and meta (sites-small 0 to 2), and the library's
+  inhabitant word 5 and canvas drawings (16.1 r3 glyphs, the tomb skip).
+- `worldgen-tests-sites-unit`: "the stage's computation on every grid equals the port's" (rows, fallbacks, levels and
+  dungeon rows of the r3 grids and of `dungeons`, `rest`, `rest-shared`).
+- `worldgen-tests-sites`: the base world's tables, meta fallbacks, D1 to D4 and the new S8/D1/D1a/D1b refusals (the
+  stored r2 rows fail S8 and D1 first, and the r2 library lacks the new checks), SiteIndex queries, the report block and
+  the world drawing.
+- `worldgen-tests-sites-property-a` to `-d`: stored rows and `sites.fallbacks` against the port.
+- `worldgen-tests-markers`: the `overlay` and `overlay-scale3` lines of `p4-04-markers.txt` (glyphs 28 to 31 redrawn).
+- `worldgen-cli-tests-sites`: the report keys `burial_grounds` and `dungeons_with_content`; glyph centres in fill colour.
+- Slow entries (`-slow-sites`, `-slow-markers`): not run; they compare the same things on larger worlds.
+
+Every port-only case passes (grid, reader, glyph and canvas lines against the golden; the hand values; invariants 1 to
+13 on the grids and on the property worlds). Times in release with six jobs: property shards 39 to 55 s, golden 29 s,
+markers 57 s, main 18 s.
+
+Every other P6-04 case passes, and the cases behind `P604_REQUIRE_R3()` return with a MESSAGE.
+
+### r3 statistics of the reference (shipped seeds 0 to 9 at 1024, its own output; median per world)
+
+Dungeon rows 31 (max 58); rows with an inhabitant or a goal 28.5%; tomb-origin rows 15.0%; the restless dead: rule a
+10 rows in 4 worlds (5, 2, 2, 1), rule b none, rule c 2 rows in 1 world (median 0, 0, 0); burial grounds 12, the
+largest 16.5 tombs (max 20); hoard goals 2; tombs and barrows without a row 90.5. At 512 (seeds 0 to 9): dungeon rows
+20, rule a in 6 worlds, burial grounds 10.5, largest 14.5 (max 23). `selfcheck` (shipped 0 to 9 at 1024 and 512,
+sites-small 0 to 9, roads-sea 8, the grids, every r3 corruption refused): 0 failures.
+
+### Not done
+
+- `check-world` against stored rows was not run at r3 (the stored rows are r2's).
+- The 21 targets of r3 (rates over 100 seeds) are the validation specialist's.

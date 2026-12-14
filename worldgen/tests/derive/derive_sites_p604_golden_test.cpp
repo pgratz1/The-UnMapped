@@ -1,4 +1,4 @@
-// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2), 23.1 `worldgen-tests-sites-golden`
+// P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r3), 23.1 `worldgen-tests-sites-golden`
 // and 24: the golden file worldgen/tests/golden/p6-04-sites.txt, written by the test writer's reference
 // p6_04_sites_reference.py from the spec alone, and the identity golden p6-04-identity.txt (recorded from 0.45.0).
 // Part 1 (runs now): the C++ port (p6_04_checks.hpp) gives every data, vector, glyph, canvas, grid and reader line of the
@@ -244,17 +244,17 @@ TEST_CASE("P6-04 4, 6.4, 11: layout seeds, the int64 conversion, place draws and
 TEST_CASE("P6-04 16.1, 16.2: glyph drawings and counts, and the canvas hashes") {
     std::vector<std::string> out;
     const std::map<int, std::string> names = {{28, "battlefield"}, {29, "barrow"}, {30, "tomb"}, {31, "grave"}};
-    const std::map<int, std::array<I64, 3>> counts = {{28, {32, 4, 9}}, {29, {22, 6, 12}}, {30, {20, 0, 7}}, {31, {16, 0, 5}}};
+    const std::map<int, std::array<I64, 3>> counts = {{28, {0, 12, 23}}, {29, {0, 13, 14}}, {30, {0, 13, 14}}, {31, {0, 3, 8}}};
     for (const int gid : {28, 29, 30, 31}) {
         const auto rows = glyph_rows(gid);
         for (std::size_t k = 0; k < rows.size(); ++k) out.push_back("glyph " + d(gid) + " " + names.at(gid) + " row " + d(static_cast<I64>(k)) + " " + rows[k]);
         const Glyph g = glyph(gid);
         const I64 h = std::count(g.cells.begin(), g.cells.end(), 1), f = std::count(g.cells.begin(), g.cells.end(), 2),
                   k = std::count(g.cells.begin(), g.cells.end(), 3);
-        CHECK(std::array<I64, 3>{h, f, k} == counts.at(gid));   // 16.1's counts
+        CHECK(std::array<I64, 3>{h, f, k} == counts.at(gid));   // 16.1's counts (r3, L-S12: no halo)
         out.push_back("glyph " + d(gid) + " counts " + d(h) + " " + d(f) + " " + d(k));
     }
-    for (const I64 y : {0, 100, 260, 1000}) out.push_back("canvas " + d(y) + " scale 1 " + canvas_hash(y));
+    for (const I64 y : canvas_years()) out.push_back("canvas " + d(y) + " scale 1 " + canvas_hash(y));
     out.push_back("canvas 1000 scale 3 " + canvas_hash(1000, 3));
     out.push_back("canvas 1000 no-battlefields " + canvas_hash(1000, 1, false, true));
     out.push_back("canvas 1000 no-tombs " + canvas_hash(1000, 1, true, false));
@@ -262,14 +262,14 @@ TEST_CASE("P6-04 16.1, 16.2: glyph drawings and counts, and the canvas hashes") 
     std::vector<std::string> gold = golden().with("glyph ");
     for (const auto& l : golden().with("canvas ")) gold.push_back(l);
     same_lines(out, gold, "glyphs and canvas");
-    // 16.1's drawings as printed in the spec
-    CHECK(glyph_rows(28) == std::vector<std::string>{"hhh.hhh", "hKhhhKh", "hhKFKhh", ".hFKFh.", "hhKFKhh", "hKhhhKh", "hhh.hhh"});
-    CHECK(glyph_rows(29) == std::vector<std::string>{".hhhhh.", "hhKKKhh", "hKFFFKh", "hKFFFKh", "hKKKKKh", "hhhhhhh", "......."});
-    CHECK(glyph_rows(30) == std::vector<std::string>{"..hhh..", ".hhKhh.", ".hKKKh.", ".hhKhh.", "..hKh..", "..hKh..", "..hhh.."});
-    CHECK(glyph_rows(31) == std::vector<std::string>{".hhh.", "hhKhh", "hKKKh", "hhKhh", ".hhh."});
+    // 16.1's drawings as printed in the spec (r3)
+    CHECK(glyph_rows(28) == std::vector<std::string>{".K...K.", "KFK.KFK", ".KFKFK.", "KFKFKFK", ".KFKFK.", "KFKFKFK", ".K.K.K."});
+    CHECK(glyph_rows(29) == std::vector<std::string>{".......", "..KKK..", ".KFFFK.", "KFFFFFK", "KFFFFFK", ".KKKKK.", "......."});
+    CHECK(glyph_rows(30) == std::vector<std::string>{"...K...", "..KFK..", ".KFFFK.", ".KFFFK.", ".KFFFK.", ".KFFFK.", "..KKK.."});
+    CHECK(glyph_rows(31) == std::vector<std::string>{"..K..", ".KFK.", ".KFK.", ".KFK.", "..K.."});
 }
 
-TEST_CASE("P6-04 23.2 items 3 to 7: the port's grid lines are the golden's") {
+TEST_CASE("P6-04 23.2 items 3 to 7 and 12 to 15: the port's grid lines are the golden's") {
     same_lines(grid_lines(grids()), golden().with("grid "), "grids");
 }
 
@@ -301,8 +301,8 @@ TEST_CASE("P6-04 4, 13, 16 (library): layout seeds, words and the canvas drawing
     for (const auto& [k, word] : kinds) CHECK(p604api::word_site_kind(k) == word);
     const std::vector<std::string> origins = {"tomb", "mine", "fallen fortress", "cult sanctum", "lair"};
     for (int k = 1; k <= 5; ++k) CHECK(p604api::word_origin(k) == origins[static_cast<std::size_t>(k - 1)]);
-    const std::vector<std::string> inh = {"", "monster", "horror awake", "horror sealed", "cult"};
-    for (int k = 0; k <= 4; ++k) CHECK(p604api::word_inhabitant(k) == inh[static_cast<std::size_t>(k)]);
+    const std::vector<std::string> inh = {"", "monster", "horror awake", "horror sealed", "cult", "restless dead"};   // r3: 5
+    for (int k = 0; k <= 5; ++k) CHECK(p604api::word_inhabitant(k) == inh[static_cast<std::size_t>(k)]);
     const std::vector<std::string> goals = {"", "artifact", "hoard", "book", "seal"};
     for (int k = 0; k <= 4; ++k) CHECK(p604api::word_goal(k) == goals[static_cast<std::size_t>(k)]);
     const auto engine_hash = [](I64 year, std::uint32_t k, bool b, bool t) {
@@ -310,7 +310,7 @@ TEST_CASE("P6-04 4, 13, 16 (library): layout seeds, words and the canvas drawing
         REQUIRE(p604api::engine_draw_rows(rgb, CANVAS_W, CANVAS_H, k, canvas_rows(), year, b, t));
         return worldgen::sha256_hex(std::span<const U8>(rgb));
     };
-    for (const I64 y : {0, 100, 260, 1000}) CHECK(engine_hash(y, 1, true, true) == canvas_hash(y));
+    for (const I64 y : canvas_years()) CHECK(engine_hash(y, 1, true, true) == canvas_hash(y));
     CHECK(engine_hash(1000, 3, true, true) == canvas_hash(1000, 3));
     CHECK(engine_hash(1000, 1, false, true) == canvas_hash(1000, 1, false, true));
     CHECK(engine_hash(1000, 1, true, false) == canvas_hash(1000, 1, true, false));

@@ -1,10 +1,10 @@
 #pragma once
 
-// P6-04 property tests' shared steps (docs/specs/p6-04-sites-dungeon-records.md r2, 20, 23.2 item 11). Each world is
+// P6-04 property tests' shared steps (docs/specs/p6-04-sites-dungeon-records.md r3, 20, 23.2 item 11). Each world is
 // generated once per process (p604api::generated caches it).
 //
 // Before integration the port runs on the current engine's worlds (whose history is the stage's input) and the
-// invariants of 20 that concern the computation itself (1 to 7) are checked on its own rows; after integration the
+// invariants of 20 that concern the computation itself (1 to 7 and, r3, 10 to 13) are checked on its own rows; after integration the
 // stored rows must equal the port's (invariant 5, the placement replay), the reader must accept them, every table of
 // 0.45.0 but `meta` must equal the --until routes run's (invariant 8), and a run with four threads must give the same
 // bytes (invariant 9).
@@ -45,7 +45,7 @@ inline std::vector<std::string> identity_lines(const std::string& path) {
 }
 
 struct Stats {
-    I64 worlds = 0, rows = 0, fallbacks = 0, dungeons = 0, links = 0;
+    I64 worlds = 0, rows = 0, fallbacks = 0, dungeons = 0, links = 0, content = 0, restless = 0, grounds = 0;
     std::array<I64, 6> kinds{};    // 11..15 at 1..5
     std::array<I64, 6> origins{};  // 1..5
     std::array<I64, 4> levels{};   // 0..3
@@ -75,7 +75,12 @@ inline void check_world(const std::string& name, const std::string& path, const 
     st.dungeons += static_cast<I64>(dd.dungeons.size());
     st.links += static_cast<I64>(dd.links.size());
     for (const DRow& r : dd.rows) ++st.kinds[sz(r[1] - 10)];
-    for (const GRow& g : dd.dungeons) ++st.origins[sz(g[1])];
+    for (const GRow& g : dd.dungeons) {
+        ++st.origins[sz(g[1])];
+        st.restless += g[2] == 5 ? 1 : 0;
+        st.content += g[2] != 0 || g[4] != 0 ? 1 : 0;
+    }
+    for (const std::string& l : content_lines(w, dd)) st.grounds += l.rfind("ground ", 0) == 0 ? 1 : 0;
     for (const auto& [id, lv] : dd.level) {
         if (lv) ++st.levels[sz(*lv)];
     }
@@ -111,7 +116,8 @@ inline void report(const std::string& set, const Stats& s) {
                 << ", tombs " << s.kinds[3] << ", graves " << s.kinds[4] << ", ruins " << s.kinds[5] << "), fallbacks " << s.fallbacks
                 << ", levels 0/1/2/3 " << s.levels[0] << "/" << s.levels[1] << "/" << s.levels[2] << "/" << s.levels[3] << ", dungeons " << s.dungeons
                 << " (by origin " << s.origins[1] << "/" << s.origins[2] << "/" << s.origins[3] << "/" << s.origins[4] << "/" << s.origins[5]
-                << "), links " << s.links);
+                << "), links " << s.links << "; r3: with content " << s.content << ", restless dead " << s.restless
+                << ", later tombs on a burial ground " << s.grounds);
 }
 
 }  // namespace p604prop
