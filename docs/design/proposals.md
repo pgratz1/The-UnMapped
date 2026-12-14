@@ -22,6 +22,36 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-05 Land marks: schema 24, table `land_mark`, lead rulings
+
+**Date:** 2026-12-14. **Stage:** P6-05 (generator 0.47.0, schema 24). **Design sections:** 6 (derived features), 7.
+
+The stage adds table `land_mark (id, kind, region, x, y, radius, year, event, strength)` and 32 `marks.*` meta keys; history is byte-identical to 0.46.0. The design doc speaks of history scarring the land in general terms; what was built: eight kinds of mark (battlefield, plague, famine, sacked, ruin, ravaged, refuge, corrupted), each a disc round a cell or a whole region, sized by its dead, never removed (the runtime softens a mark with age). Corrupted woods come from blights, horrors, dark sanctums and evil relics lost in the wild.
+
+Lead rulings: L-K1 32 meta keys; L-K2 lakes inside a region count as land for the covered share; L-K3 the end year is the history's, from meta; L-K4 four inconsistent inputs are fatal rather than skipped; L-K5 `SiteIndex::settlement_cell` is public; L-K6 audit advisory A5 needs no test; L-K7 target LM8 (no crowded box of single glyphs) stays a reported figure.
+
+Markers by zoom (Paul, 2026-12-14): crowded battlefields, barrows and graves are one group glyph with a count when zoomed out and single markers when zoomed in; and from zoom 2 roads and trails are drawn as smooth lines of constant on-screen width. Rivers and borders are to follow.
+
+For the design conversation: (1) the world critic finds that a raid's mark is sized by the monster's might rather than the raid's dead, and that most refuges have one size (a rule question for Paul); (2) 2048 as the default world size: at 2048 the caps on artifacts (40) and orders (12) bind, figures pass the 1024 bound, and dungeons with content fall to 22%; the lead recommends a stage of its own that scales caps and rates with map area.
+
+### P6-05 land marks and P6-04a dungeon prizes: Paul's answers
+
+- Date: 2026-12-14
+- Raised by: the specs' questions Q-P6-05-1 to 4 and Q-P6-04a-1 to 4, decided by Paul ("I agree with all the recommendations")
+- Land marks: the causes are battles, plagues and famines that killed, sacks, every ruin, monster raids that killed, overruns, regions renamed for ravage, hidden refuges and sanctums, and as corrupted woods blights, regions named for a horror, dark sanctums, holds lost to a horror and evil relics lost in the wild; no mark is ever removed, the game softens it with age; sizes as shipped in `game/data/derive/marks.toml`, the same on every map size; every raid that killed leaves its own mark.
+- Dungeon prizes: a relic lost or cast out at the end of history is carried off by a living monster with a lair in the same region within about 750 m, and otherwise guarded in a den at its cell (the dead for an evil relic, else the region's dangerous beasts, else creatures of a monster kind that has laired there); a lesser magic item is a stored record only at this stage; caches and lesser items lie only in places no living realm holds; a relic enshrined in a fallen temple makes that temple a dungeon.
+- Status: decided.
+
+### P6-04 sites and dungeons: Paul's answers (prizes, world size, markers by zoom)
+
+- Date: 2026-12-14
+- Raised by: the lead (questions Q-P6-04-1 to 8, Q-V3D-13-7), decided by Paul
+- Q-P6-04-1 to 7: as recommended and as built (no stored names; one burial ground per capital; tombs for rulers and casters; which ruins are dungeons; barrows at 400 dead or a named figure; which dead walk; an empty tomb or barrow is no dungeon).
+- Q-P6-04-8, dungeon prizes: changed. Paul: "28% sounds too low, we don't want books to be the primary/only prizes in many cases. I like the idea of a lost or cast-out artifact drawing a monster to it. Also we could have dungeon's prizes be lesser magic items or large caches of gold, jewels etc." The lead's reading: a follow-up stage P6-04a in derivation (history stays closed): an artifact lost or cast out at the end of history draws a derived lair with a dungeon record, and dungeons gain lesser prizes (lesser magic items; caches of gold and jewels). The design doc's dungeon records (section 7) should name these prize kinds.
+- Q-V3D-13-7, 2048 as the default world size: Paul leans to yes "unless this causes a lot of rework"; he tests on 2048 worlds on the 3D track. Open until the history targets are measured at 2048 (P6-05 validation).
+- Map clutter (graves, battlefields and barrows crowding one place): Paul: "show it as you are now but then to allow zooming it to show more detail". The lead's reading: grouped markers when zoomed out, the individual markers when zoomed in; specified in P6-05.
+- Status: decided; P6-04a and the 2048 measurement outstanding.
+
 ### P6-03 roads: Paul's answers (colour, trails, old roads, realm land, winding, long bridges)
 
 - Date: 2026-12-12

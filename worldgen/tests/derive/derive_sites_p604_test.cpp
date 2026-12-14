@@ -14,6 +14,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <vector>
 
 #include <doctest/doctest.h>
@@ -242,7 +243,7 @@ TEST_CASE("P6-04 3, 23.2 item 2: an --until routes world has the four tables emp
     CHECK(a.meta.count(META_FALLBACKS) == 0U);
     const World& b = base();
     CHECK(b.has_stage("sites"));
-    CHECK(b.stages.back() == "sites");
+    CHECK(b.stages.back() == "marks");   // P6-05: the stage marks follows sites
     REQUIRE(a.sites.size() == b.sites.size());
     for (const auto& [id, s] : a.sites) {
         const Site& t = b.sites.at(id);
@@ -574,7 +575,7 @@ TEST_CASE("P6-04 15, 23.2 item 9: report v5's [derived_sites] block is the port'
         return t.value();
     };
     const std::string full = report_of(base_path());
-    CHECK(full.rfind(std::string(p604api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(full.rfind(std::string(p604api::REPORT_HEADER_NOW) + "\n", 0) == 0);
     const std::size_t routes = full.find("\n[routes]\n");
     const std::size_t at = full.find("\n[derived_sites]\n");
     REQUIRE(routes != std::string::npos);
@@ -586,7 +587,7 @@ TEST_CASE("P6-04 15, 23.2 item 9: report v5's [derived_sites] block is the port'
     for (const std::string& l : derived_lines(w, dd, std::stoll(w.meta.at(META_FALLBACKS)))) want += l + "\n";
     CHECK(full.substr(at + 1, want.size()) == want);
     const std::string r = report_of(p604api::generated_until(0, 512, p604api::sites_small(), "small-0-routes", "routes"));
-    CHECK(r.rfind(std::string(p604api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(r.rfind(std::string(p604api::REPORT_HEADER_NOW) + "\n", 0) == 0);
     CHECK(r.find("[derived_sites]") == std::string::npos);
     CHECK(r.find("\n[routes]\n") != std::string::npos);
 }
@@ -598,7 +599,25 @@ TEST_CASE("P6-04 16, 23.2 item 10: draw_site_markers on a world equals the port'
     const World& w = base();
     const Derived dd = derive(w, base_tuning());
     std::vector<CanvasRow> rows;
-    for (const DRow& r : dd.rows) rows.push_back({r[0], r[1], r[3], r[4], r[7]});
+    // P6-05 15.2 (integration): a burial ground's tomb (a ruler's tomb, burial_settlement = its settlement) is drawn at
+    // the headstone offset, the same in both forms: C = BURIAL_CLEAR = 10 (P6-05 reading R-18), d = max(|dx|, |dy|);
+    // d >= C: the tomb cell; 0 < d < C: settlement + (q(dx), q(dy)), q(v) = sign(v) ((|v| C + d div 2) div d);
+    // d = 0: settlement + (-C, +C). The row's cell is unchanged.
+    const auto headstone = [](I64 tx, I64 ty, I64 sx, I64 sy) {
+        const I64 C = 10, dx = tx - sx, dy = ty - sy, dd_ = std::max(dx < 0 ? -dx : dx, dy < 0 ? -dy : dy);
+        if (dd_ >= C) return std::pair<I64, I64>{tx, ty};
+        if (dd_ == 0) return std::pair<I64, I64>{sx - C, sy + C};
+        const auto q = [&](I64 v) { const I64 a = v < 0 ? -v : v; const I64 m = (a * C + dd_ / 2) / dd_; return v < 0 ? -m : v > 0 ? m : I64{0}; };
+        return std::pair<I64, I64>{sx + q(dx), sy + q(dy)};
+    };
+    for (const DRow& r : dd.rows) {
+        I64 x = r[3], y = r[4];
+        if (r[1] == 13 && r[5] != 0 && w.figures.at(dd.keys.at(r[0]).second).role == 1) {
+            const auto& s = w.settlements.at(r[5]);
+            std::tie(x, y) = headstone(x, y, s.x, s.y);
+        }
+        rows.push_back({r[0], r[1], x, y, r[7]});
+    }
     const auto N = static_cast<std::uint32_t>(w.N);
     for (const auto& [b, t] : std::vector<std::pair<bool, bool>>{{true, true}, {false, true}, {true, false}, {false, false}}) {
         CAPTURE(b);

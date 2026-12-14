@@ -34,8 +34,8 @@ namespace p506api {
 namespace h = worldgen::history;
 namespace ins = worldgen::inspect;
 
-inline constexpr std::int64_t SCHEMA_SPEC = 23;  // P6-04 12.1;  // P6-03 13.1                    // 9.4 (18 at 0.37.0; 19 at 0.39.0)
-inline constexpr const char* GENERATOR_SPEC = "0.46.0";  // P6-04 (no history change; P6-03: 0.45.0)            // header
+inline constexpr std::int64_t SCHEMA_SPEC = 24;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                    // 9.4 (18 at 0.37.0; 19 at 0.39.0)
+inline constexpr const char* GENERATOR_SPEC = "0.47.0";  // P6-05 (no history change; P6-04: 0.46.0; P6-03: 0.45.0)            // header
 inline constexpr std::int64_t STREAMS_SPEC = 107;                   // 3
 inline constexpr std::int64_t KINDS_SPEC = 99;                     // 8.1
 inline constexpr std::uint32_t ALL_GROUPS_SPEC = 0x1FFF;            // 11.3

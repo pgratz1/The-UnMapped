@@ -52,6 +52,7 @@
 #include "worldgen/inspect/render.hpp"
 #include "worldgen/inspect/history_report.hpp"
 #include "worldgen/inspect/report.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
@@ -159,7 +160,7 @@ constexpr std::string_view GENERATE_USAGE =
     "  --settings FILE     world settings file; flags override it key by key\n"
     "  --data DIR          data root (default UNMAPPED_DATA_DIR, else the source tree's game/data)\n"
     "  --until STAGE       run the stages up to and including STAGE (elevation ...\n"
-    "                      regions, chronology, history, routes, sites); 'none' runs no stage\n"
+    "                      regions, chronology, history, routes, sites, marks); 'none' runs no stage\n"
     "                      (default: every implemented stage)\n"
     "  --test-pattern      run only the P0 test-pattern stage, no geography\n"
     "  --threads N         threads for parallel steps, 1 to 256 (default: hardware threads);\n"
@@ -187,8 +188,8 @@ constexpr std::string_view GENERATE_USAGE =
     "Prints the absolute path of the written file.\n";
 
 constexpr std::string_view RENDER_USAGE =
-    "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] [--markers [--faded]]\n"
-    "                           [--out PATH] [--scale N] [--force] [--verbose]\n"
+    "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] [--markers [--faded]\n"
+    "                           [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --layer NAME        layer to render\n"
@@ -203,6 +204,7 @@ constexpr std::string_view RENDER_USAGE =
     "  --markers           draw the settlements, ruins, event places and passes of the year over the\n"
     "                      image (needs the history)\n"
     "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"
+    "  --no-land-marks     with --markers: leave out the land marks (drawn by default)\n"
     "  --out PATH          output PNG (default <build root>/out/<db file stem>.<layer>.png,\n"
     "                      <db file stem>.<composite>.png for --composite, or\n"
     "                      <db file stem>.territory-<year>.png for territory, with -<year>.markers.png for --markers)\n"
@@ -761,6 +763,7 @@ const CommandSpec RENDER{
         {"force", false},
         {"markers", false},
         {"faded", false},
+        {"no-land-marks", false},
     },
 };
 
@@ -920,6 +923,11 @@ Exit run_render(const Options& options) {
     if (faded && !markers) {
         usage_error("--faded applies to --markers only");
     }
+    // P6-05 14.2: --no-land-marks.
+    const bool no_land_marks = options.flag("no-land-marks");
+    if (no_land_marks && !markers) {
+        usage_error("--no-land-marks applies to --markers only");
+    }
     // --year (P0-04 amendments 23 and 24): territory or markers; its range is
     // judged once the history is read.
     const std::string* year_option = options.value("year");
@@ -978,6 +986,7 @@ Exit run_render(const Options& options) {
     std::optional<inspect::MarkerIndex> marker_index;
     std::optional<inspect::RoadIndex> road_index;
     std::optional<inspect::SiteIndex> site_index;
+    std::optional<inspect::LandMarkIndex> mark_index;
     std::int64_t year = 0;
     if (territory || markers) {
         progress.note("reading the history");
@@ -1007,6 +1016,13 @@ Exit run_render(const Options& options) {
                 fail_with(si.error());
             }
             site_index.emplace(std::move(si).value());
+            // P6-05 14.2: the land marks, through the one reader of table land_mark.
+            progress.note("reading the land marks");
+            db::Result<inspect::LandMarkIndex> li = inspect::LandMarkIndex::load(world, &*loaded, &*site_index);
+            if (!li.ok()) {
+                fail_with(li.error());
+            }
+            mark_index.emplace(std::move(li).value());
         }
         const std::int64_t end = loaded->timeline.end_year();
         if (year_value) {
@@ -1082,12 +1098,16 @@ Exit run_render(const Options& options) {
     }
     if (markers) {
         // P4-04 7: the markers of year Y over the rendered image.
-        const inspect::MarkerOptions marker_options{faded, true, true};
+        inspect::MarkerOptions marker_options{faded, true, true};
+        marker_options.land_marks = !no_land_marks;
         const inspect::YearMarkers year_markers = marker_index->markers_at(*loaded, year, marker_options);
         progress.note("drawing " + format_u64(year_markers.settlements.size()) + " settlements, " +
                       format_u64(year_markers.places.size()) + " event places and " +
                       format_u64(year_markers.passes.size()) + " passes of year " + db::format_i64(year));
         const std::vector<inspect::Rgb> civ_colours = inspect::civilization_colours(loaded->tables);
+        // P6-05 14.1: the land marks under the routes and every glyph.
+        inspect::draw_land_marks(rgb, grid.width, grid.height, scale, *mark_index, mark_index->region_layer(), year,
+                                 marker_options);
         // P6-03 17.2: the routes under every glyph, with the water layer for the casing.
         if (!road_index->rows().empty()) {
             std::optional<db::LayerGrid> route_water = water;

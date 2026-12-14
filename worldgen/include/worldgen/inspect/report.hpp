@@ -29,8 +29,13 @@ inline constexpr std::string_view REPORT_HEADER_V4 = "# worldgen report v4";
 
 // First line of format v5, without its line feed (P6-04 15): v4 with the
 // section [derived_sites] appended after [routes] when meta.stages holds
-// sites. This is the format build_report emits.
+// sites. No longer emitted.
 inline constexpr std::string_view REPORT_HEADER_V5 = "# worldgen report v5";
+
+// First line of format v6, without its line feed (P6-05 13): v5 with the
+// section [land_marks] appended after [derived_sites] when meta.stages holds
+// marks. This is the format build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V6 = "# worldgen report v6";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
@@ -65,6 +70,9 @@ inline constexpr std::string_view REPORT_HEADER_V5 = "# worldgen report v5";
 // v5 (P6-04 15): the header REPORT_HEADER_V5, and after [routes] the section
 // [derived_sites] (derived_sites_section, site_index.hpp) when meta.stages
 // holds sites.
+// v6 (P6-05 13): the header REPORT_HEADER_V6, and after [derived_sites] the
+// section [land_marks] (land_marks_section, land_mark_index.hpp) when
+// meta.stages holds marks.
 [[nodiscard]] db::Result<std::string> build_report(const db::WorldReader& world);
 
 // P6-03 16: the section [routes] of a world whose meta.stages holds routes,

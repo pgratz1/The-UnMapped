@@ -359,6 +359,10 @@ const worldgen::db::LayerGrid* ViewerModel::layer_grid(std::string_view name) {
 }
 
 godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
+    return describe_cell_with_routes(x, y, false);
+}
+
+godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool whole) {
     if (selected_ < 0 || x < 0 || y < 0 || x >= (int64_t{1} << 32) || y >= (int64_t{1} << 32)) {
         return {};
     }
@@ -428,10 +432,12 @@ godot::String ViewerModel::describe_cell(int64_t x, int64_t y) {
         }
     }
     // P6-03 18: the road, trail, sea route or old road drawn at the cell.
-    const std::string route = history_.route_text(x, y);
+    const std::string route = history_.route_text(x, y, whole);
     if (!route.empty()) {
         text += "   |   " + route;
     }
+    // P6-05 16: the land marks covering the cell at the year shown.
+    text += history_.land_mark_text(x, y);
     error_code_ = saved_code;
     error_message_ = saved_message;
     return to_godot(text);
@@ -950,6 +956,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.battlefields;
     } else if (name == "tombs") {  // P6-04 17: tombs, barrows and graves
         out = &options.tombs;
+    } else if (name == "land_marks") {  // P6-05 16
+        out = &options.land_marks;
     } else {
         return false;
     }
@@ -1030,6 +1038,16 @@ void ViewerModel::update_markers() {
     if (routes_changed) {
         emit_signal("routes_changed");
     }
+    // P6-05 16: the land-mark overlay likewise.
+    bool marks_changed = false;
+    try {
+        marks_changed = history_.update_land_marks();
+    } catch (const std::exception& e) {
+        godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot draw the land marks: ") + e.what());
+    }
+    if (marks_changed) {
+        emit_signal("land_marks_changed");
+    }
     const int64_t took = history_.last_marker_step_nsec();
     ++marker_timings_.steps;
     marker_timings_.total_nsec += took;
@@ -1057,6 +1075,15 @@ void ViewerModel::rebuild_marker_order() {
     // P6-04 16.2: the derived sites first, ascending id (draw_site_markers
     // before draw_markers), so every history glyph lies above them and is
     // hit before them.
+    // P6-05 15.1: the groups before them, in ascending seed (draw_site_markers
+    // draws the groups first); a group is drawn below SITE_GROUP_ZOOM only,
+    // its members at or above it only.
+    for (std::size_t i = 0; i < history_.site_groups().size(); ++i) {
+        MarkerRef ref;
+        ref.group = true;
+        ref.index = i;
+        marker_order_.push_back(ref);
+    }
     for (std::size_t i = 0; i < history_.derived_sites().size(); ++i) {
         MarkerRef ref;
         ref.derived = true;
@@ -1102,13 +1129,34 @@ void ViewerModel::rebuild_marker_order() {
 godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
     const worldgen::inspect::YearMarkers& m = history_.markers();
     godot::Dictionary out;
+    if (ref.group) {  // P6-05 15.1
+        const worldgen::inspect::SiteGroup& g = history_.site_groups()[ref.index];
+        out["type"] = "group";
+        out["id"] = g.seed;
+        out["x"] = g.x;
+        out["y"] = g.y;
+        out["glyph"] = "site group";
+        out["fill"] = rgb_of(g.battlefield ? worldgen::inspect::MARKER_BATTLE : worldgen::inspect::MARKER_BARROW);
+        out["capital"] = false;
+        out["small"] = true;
+        out["form"] = int64_t{1};  // drawn and hit below SITE_GROUP_ZOOM only
+        out["count"] = static_cast<int64_t>(g.members.size());
+        return out;
+    }
     if (ref.derived) {  // P6-04 16.1, 17
         const int64_t id = history_.derived_sites()[ref.index];
         const worldgen::inspect::SiteRow* row = history_.site_index()->row(id);
         out["type"] = "derived";
         out["id"] = id;
-        out["x"] = row->x;
-        out["y"] = row->y;
+        // P6-05 15.2: a burial ground's headstone clear of its town.
+        const std::array<std::int64_t, 2> at = history_.derived_glyph_cell(id);
+        out["x"] = at[0];
+        out["y"] = at[1];
+        out["cell_x"] = row->x;
+        out["cell_y"] = row->y;
+        if (history_.grouped(id)) {
+            out["form"] = int64_t{2};  // P6-05 15.1: drawn and hit at or above SITE_GROUP_ZOOM only
+        }
         out["glyph"] = to_godot(std::string(worldgen::inspect::site_kind_word(static_cast<int>(row->kind))));
         out["fill"] = row->kind == 11   ? rgb_of(worldgen::inspect::MARKER_BATTLE)
                       : row->kind == 12 ? rgb_of(worldgen::inspect::MARKER_BARROW)
@@ -1207,6 +1255,18 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
     godot::Dictionary out;
     const std::string key_name = to_utf8(name);
     auto it = glyphs_.find(key_name);
+    if (it == glyphs_.end() && (key_name == "land mark" || key_name == "old mark")) {
+        // P6-05 16: the key list's swatch of a land mark: a filled square,
+        // or for an old mark (half strength) every other cell.
+        worldgen::inspect::Glyph swatch;
+        swatch.radius = 3;
+        swatch.cells.assign(49, worldgen::inspect::GLYPH_NONE);
+        for (std::size_t c = 0; c < 49; ++c) {
+            const bool on = key_name == "land mark" || (c % 7 + c / 7) % 2 == 0;
+            swatch.cells[c] = on ? worldgen::inspect::GLYPH_FILL : worldgen::inspect::GLYPH_NONE;
+        }
+        it = glyphs_.emplace(key_name, std::move(swatch)).first;
+    }
     if (it == glyphs_.end() && (key_name == "road" || key_name == "trail" || key_name == "sea route" ||
                                 key_name == "old road")) {
         // P6-03 18: the key list's icons of a route (no marker glyph): a level
@@ -1248,6 +1308,10 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
     return out;
 }
 
+godot::String ViewerModel::describe_land_marks(int64_t x, int64_t y) const {
+    return to_godot(history_.land_mark_text(x, y));
+}
+
 godot::String ViewerModel::describe_marker(int64_t index) const {
     if (index < 0 || static_cast<std::size_t>(index) >= marker_order_.size() || !history_.loaded()) {
         return {};
@@ -1264,6 +1328,9 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
         }
     };
     std::string text;
+    if (ref.group) {  // P6-05 16
+        return to_godot(history_.site_group_text(ref.index));
+    }
     if (ref.derived) {  // P6-04 17
         return to_godot(history_.derived_site_text(history_.derived_sites()[ref.index]));
     }
@@ -1414,6 +1481,21 @@ godot::Array ViewerModel::get_marker_legend() const {
         row("tomb", "tomb", rgb_of(worldgen::inspect::MARKER_TOMB));
         row("grave", "grave", rgb_of(worldgen::inspect::MARKER_TOMB));
     }
+    // P6-05 16: the land marks, a swatch of each kind's colour, and the old
+    // mark (drawn at half strength) as a hatched swatch.
+    if (options.land_marks && history_.land_mark_index() != nullptr && history_.land_mark_index()->has_marks()) {
+        for (int kind = 1; kind <= 8; ++kind) {
+            const std::string word(worldgen::inspect::land_mark_word(kind));
+            const worldgen::inspect::Rgb colours[8] = {
+                worldgen::inspect::MARK_COLOUR_BATTLEFIELD, worldgen::inspect::MARK_COLOUR_PLAGUE,
+                worldgen::inspect::MARK_COLOUR_FAMINE,      worldgen::inspect::MARK_COLOUR_SACKED,
+                worldgen::inspect::MARK_COLOUR_RUIN,        worldgen::inspect::MARK_COLOUR_RAVAGED,
+                worldgen::inspect::MARK_COLOUR_REFUGE,      worldgen::inspect::MARK_COLOUR_CORRUPTED};
+            const std::string label = word + " mark";
+            row(label.c_str(), "land mark", rgb_of(colours[kind - 1]));
+        }
+        row("old mark (1500 years or more)", "old mark", rgb_of(worldgen::inspect::MARK_COLOUR_RUIN));
+    }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
     }
@@ -1481,6 +1563,7 @@ void ViewerModel::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_markers"), &ViewerModel::get_markers);
     ClassDB::bind_method(D_METHOD("get_marker_glyph", "name"), &ViewerModel::get_marker_glyph);
     ClassDB::bind_method(D_METHOD("describe_marker", "index"), &ViewerModel::describe_marker);
+    ClassDB::bind_method(D_METHOD("describe_land_marks", "x", "y"), &ViewerModel::describe_land_marks);
     ClassDB::bind_method(D_METHOD("get_marker_legend"), &ViewerModel::get_marker_legend);
 
     ADD_SIGNAL(MethodInfo("world_opened", PropertyInfo(Variant::STRING, "path")));
@@ -1493,6 +1576,7 @@ void ViewerModel::_bind_methods() {
     ADD_SIGNAL(MethodInfo("year_changed", PropertyInfo(Variant::INT, "year")));
     ADD_SIGNAL(MethodInfo("view_image_changed", PropertyInfo(Variant::INT, "index")));
     ADD_SIGNAL(MethodInfo("markers_changed"));
+    ADD_SIGNAL(MethodInfo("land_marks_changed"));  // P6-05 16: history_state().mark_cells() changed
     ADD_SIGNAL(MethodInfo("routes_changed"));  // P6-03 18: history_state().route_cells() changed
     bind_browser_methods();
     bind_playback_methods();

@@ -180,6 +180,14 @@ button_pressed = true
 tooltip_text = "Barrows of the fallen, tombs of rulers and casters, and graves, from the year each was made"
 text = "Tombs and graves"
 
+[node name="MarkLandMarks" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Ground marked by history: battlefields, plague, famine, sacked towns, ruins, ravaged land, refuges and corrupted woods, tinted from the year they were made; marks 1500 years old or more at half strength"
+text = "Land marks"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

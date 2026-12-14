@@ -138,7 +138,10 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
         if (e.kind == k_corrupt || e.kind == k_bearer) {  // 2: corruptions (events ascend)
             const std::int64_t f = e.kind == k_bearer ? role_first(e, "figure") : ruler_of_corruption(e);
             if (f != 0) {
-                last_corruption_[f] = e.id;
+                auto [it, fresh] = last_corruption_.emplace(f, e.id);  // P6-04 audit A5: the largest
+                if (!fresh) {
+                    it->second = std::max(it->second, e.id);
+                }
             }
         } else if (e.kind == k_cast) {
             const std::int64_t f = role_first(e, "figure");
@@ -174,7 +177,10 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
         if (f.status == 4) {
             const std::int64_t b = battle_of_fell(f.death_event);
             if (b != 0) {
-                first_fallen_.emplace(b, f.id);
+                auto [it, fresh] = first_fallen_.emplace(b, f.id);  // P6-04 audit A5: the smallest
+                if (!fresh) {
+                    it->second = std::min(it->second, f.id);
+                }
             }
         }
     }

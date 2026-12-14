@@ -115,9 +115,12 @@ file(MAKE_DIRECTORY "${WORK_DIR}/pattern" "${WORK_DIR}/real" "${WORK_DIR}/geo")
 # quitting; the timeout turns that into a failure. QUIET keeps a step's
 # output out of the log (the report of the real world is long).
 function(run_step name)
-    cmake_parse_arguments(PARSE_ARGV 1 _step "QUIET" "" "")
+    cmake_parse_arguments(PARSE_ARGV 1 _step "QUIET" "TIMEOUT" "")
+    if(NOT _step_TIMEOUT)
+        set(_step_TIMEOUT 120)
+    endif()
     execute_process(COMMAND ${_step_UNPARSED_ARGUMENTS}
-        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT ${_step_TIMEOUT})
     string(STRIP "${_out}" _out)
     string(STRIP "${_err}" _err)
     message("---- ${name}: exit ${_rc}")
@@ -405,6 +408,16 @@ foreach(_derived "\nbattlefields = [1-9][0-9]*\n" "\ntombs = [0-9]+/[1-9][0-9]*/
             "gdext/README.md")
     endif()
 endforeach()
+# P6-05 16: the real world holds land marks of all eight kinds at 0.47.0,
+# and L0 needs a battlefield mark (L0, M28); its largest group of battlefields, barrows
+# and graves (S5) and a burial ground within BURIAL_CLEAR of its town (S6)
+# are asserted by the viewer itself (--expect-site-group,
+# --expect-burial-offset), since the world report counts neither.
+if(NOT STEP_OUTPUT MATCHES "\n\\[land_marks\\]\nmarks = [1-9][0-9]*\nby_kind = [1-9][0-9]*/")
+    message(FATAL_ERROR "headless check: the seed ${_real_seed} world has no battlefield mark in [land_marks] "
+        "(P6-05 L0); choose another seed (gdext/scripts/scan_check_worlds.sh) and record it here and in "
+        "gdext/README.md")
+endif()
 if(_mines_opened LESS 1)
     message(FATAL_ERROR "headless check: the 512 world has no mine_opened event (P5-04 11.3, check M10); choose "
         "another seed and record it in gdext/README.md")
@@ -502,6 +515,35 @@ run_step("report --history, refuge and exile world" "${WORLDGEN_CLI}" report --d
 require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^  si[0-9]+ [^:]*: refuge of the faithful of " "refuge (G2)")
 require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^order_fates = [0-9]+/[1-9][0-9]*/[0-9]+$"
     "order gone into exile (O1)")
+# P6-05 (0.47.0): seed 161 also holds a region mark (L2, --expect-region-mark:
+# [land_marks] region_marks of kind 6 or 8 above 0) and a refuge mark (L3,
+# --expect-refuge-mark: by_kind 7 above 0).
+run_step("report, refuge and exile world" "${WORLDGEN_CLI}" report --db "${_pantheon_world}" QUIET)
+if(NOT STEP_OUTPUT MATCHES "\nby_kind = [0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n"
+        OR NOT STEP_OUTPUT MATCHES "\nregion_marks = [0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)\n")
+    message(FATAL_ERROR "headless check: the seed ${_pantheon_seed} world has no refuge mark or no region mark in "
+        "[land_marks] (P6-05 L2, L3); choose another seed (gdext/scripts/scan_check_worlds.sh) and record it here "
+        "and in gdext/README.md")
+endif()
+
+# --- 2g. Blight world (P6-05 16, L1) ---------------------------------------------
+# P6-05 (0.47.0): seed 3, the smallest of the scan of seeds 0 to 249 at 512
+# with a blight's corrupted wood ([land_marks] blights_marked above 0, source
+# M11). None of the three history worlds above has one, and no seed of the
+# scan holds a blight with every requirement of the refuge, exile and
+# sea-route world (seed 120 has no order in exile and no region mark; seed 55
+# no sea route), so this is a fourth history world, run for L1 alone.
+set(_blight_seed 3)
+set(_blight_dir "${WORK_DIR}/blight")
+file(MAKE_DIRECTORY "${_blight_dir}")
+set(_blight_world "${_blight_dir}/world.db")
+run_step("generate seed ${_blight_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_blight_seed} --map-size 512
+    --data "${DATA_DIR}" --out "${_blight_world}")
+run_step("report, blight world" "${WORLDGEN_CLI}" report --db "${_blight_world}" QUIET)
+if(NOT STEP_OUTPUT MATCHES "\nblights_marked = [1-9][0-9]*/")
+    message(FATAL_ERROR "headless check: the seed ${_blight_seed} world has no blight's mark (P6-05 L1); choose "
+        "another seed (gdext/scripts/scan_check_worlds.sh: mark_blight) and record it here and in gdext/README.md")
+endif()
 
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
@@ -517,8 +559,10 @@ require_in("${_pantheon_dir}/history.txt" ${_pantheon_seed} "^order_fates = [0-9
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 
 function(viewer_check label world dir layers composites)
+    # 240 s: the 512 world's run passed 120 s once on a machine at load 16
+    # (P6-05); it takes well under a minute on a quiet one.
     run_step("viewer check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" --
-        "${world}" --check "${dir}" --expect-layers ${layers} --expect-composites ${composites} ${ARGN})
+        "${world}" --check "${dir}" --expect-layers ${layers} --expect-composites ${composites} ${ARGN} TIMEOUT 240)
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-CHECK: PASS")
         message(FATAL_ERROR "headless check: the viewer did not report UNMAPPED-CHECK: PASS for the ${label}")
     endif()
@@ -534,11 +578,15 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-order-battle --expect-battle-order --expect-ended-tower --expect-library ${_library_site}
     --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
-    --expect-sites --expect-tomb --expect-dungeon --expect-restless)
+    --expect-sites --expect-tomb --expect-dungeon --expect-restless
+    --expect-land-marks --expect-site-group --expect-burial-offset)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
-    --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless)
+    --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
+    --expect-land-marks --expect-site-group)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
-    --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless)
+    --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
+    --expect-land-marks --expect-region-mark --expect-refuge-mark)
+viewer_check("blight world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library --expect-blight-mark)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

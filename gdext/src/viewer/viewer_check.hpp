@@ -151,6 +151,16 @@ struct ViewerCheckOptions {
     // (r3) --expect-restless (S4: a dungeon whose inhabitant is the restless
     // dead, type 5). S1 is restated for a burial ground of two or more tombs.
     bool expect_restless = false;
+    // P6-05 16: --expect-land-marks (L0), --expect-blight-mark (L1),
+    // --expect-region-mark (L2), --expect-refuge-mark (L3),
+    // --expect-site-group (S5), --expect-burial-offset (S6). Without them the
+    // checks run on what the world has.
+    bool expect_land_marks = false;
+    bool expect_blight_mark = false;
+    bool expect_region_mark = false;
+    bool expect_refuge_mark = false;
+    bool expect_site_group = false;
+    bool expect_burial_offset = false;
     bool wired = false;
 };
 

@@ -991,6 +991,21 @@ Glyph grave_glyph() {
     return std::move(g).take();
 }
 
+// P6-05 15.1: a group of crowded derived sites, a framed cross of radius 4.
+Glyph site_group_glyph() {
+    GlyphGrid g(4);
+    for (std::int32_t dy = -4; dy <= 4; ++dy) {
+        for (std::int32_t dx = -4; dx <= 4; ++dx) {
+            const std::int32_t m = iabs(dx) > iabs(dy) ? iabs(dx) : iabs(dy);
+            if (m == 3 || (iabs(dx) == iabs(dy) && iabs(dx) <= 2)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -1034,6 +1049,7 @@ Glyph marker_glyph(GlyphKey key) {
             case GLYPH_BARROW: return barrow_glyph();
             case GLYPH_TOMB: return tomb_glyph();
             case GLYPH_GRAVE: return grave_glyph();
+            case GLYPH_SITE_GROUP: return site_group_glyph();  // P6-05 15.1
             default: break;
         }
     }

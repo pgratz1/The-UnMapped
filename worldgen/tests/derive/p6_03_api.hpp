@@ -44,7 +44,7 @@ inline constexpr I64 SCHEMA_SPEC = 22;                              // 13.1
 inline constexpr I64 STREAMS_SPEC = 162;                            // 12
 inline constexpr const char* STREAM_NAME = "derive.routes.wander";  // 12, stream 162
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v4";
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v5";   // P6-04 15: the current header (v4 at 0.45.0)
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v6";   // P6-05 13: the current header (v5 at 0.46.0, v4 at 0.45.0)
 inline constexpr I64 EMPTY_WORLD_PAGES = 56;                        // 13.1
 inline constexpr I64 BRIDGE_CLASS = 3;                              // 2
 
@@ -53,8 +53,9 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_045() {   // P6-04 (0.46.0) changes no route
-    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.46.0");
+inline bool engine_is_045() {   // P6-04 (0.46.0) and P6-05 (0.47.0) change no route
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.46.0") ||
+           worldgen::GENERATOR_VERSION == std::string_view("0.47.0");
 }
 
 // --- Worlds (P6-02's content sets: the shipped data and the roads-small and roads-sea edits of history.roads) -----

@@ -57,6 +57,7 @@ struct HistoryKeys {
     std::int64_t site_layout = 0;
     std::int64_t dungeon = 0;
     Pair event_site{0, 0};
+    std::int64_t land_mark = 0;  // schema 24 (P6-05)
 };
 
 struct WriterState {
