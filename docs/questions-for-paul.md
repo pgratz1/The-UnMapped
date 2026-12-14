@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 6, decided 405, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 8, decided 405, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,10 +21,12 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-P6-04-1 | Do battlefields, barrows, tombs and graves get stored names? | No stored name; the viewer and the game describe them from the records ("the tomb of Aldric the Wise"), and the lore pass may name famous ones later. | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
-| Q-P6-04-2 | One tomb per ruler, or one royal burial ground per capital? | One tomb per ruler, near the capital and beside its roads; a burial ground as one dungeon can come with P6-09. | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
+| Q-P6-04-2 | One tomb per ruler, or one royal burial ground per capital? | One tomb record per ruler, placed and shown as one burial ground per capital: one marker, the notable tombs named in its hover (lead ruling L-S9, on the world critic's advice: up to 35 tomb markers hid a capital). | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
 | Q-P6-04-3 | Who besides rulers and casters gets a tomb? | Rulers and casters only; any other figure gets a grave or lies in a barrow only when buried with an artifact. | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
 | Q-P6-04-4 | Which ruins are dungeons? | Ruins of towns, cities and fortresses, and every ruin a monster has made its lair; ruined hamlets and villages have no interior. | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
 | Q-P6-04-5 | When does a battle leave barrows? | When at least 400 died (tuned so 20% to 60% of battles have one) or a named figure fell there; every battle leaves a battlefield. | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
+| Q-P6-04-6 | Which dead walk? | The restless dead inhabit: the tomb of a ruler, general or hero who was corrupted and never cast the relic out; a tomb or barrow of someone buried with an evil relic; the barrow of a battle where a Butcher gave no quarter (L-S8). | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
+| Q-P6-04-7 | Is a tomb or barrow with nothing inside a dungeon? | No: only those with a prize or an inhabitant get a dungeon record; the others are places on the map (L-S7; 94% of dungeons were empty before). | `docs/specs/p6-04-sites-dungeon-records.md` 29 | |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
