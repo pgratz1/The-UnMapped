@@ -895,8 +895,10 @@ void run_ground_checks(TerrainPreview& preview, const TerrainCheckOptions& optio
         const godot::DirectionalLight3D* sun = preview.sun();
         const godot::Vector3 got = sun != nullptr ? -sun->get_global_transform().basis.get_column(2) : godot::Vector3();
         const double energy = sun != nullptr ? static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) : -1.0;
+        // V3D-14 part 2: the place mood at the head scales the casting light (6.4); 1 with the moods off.
+        const double mood_sun = preview.mood_look_now().sun_factor;
         const bool sun_ok = sun != nullptr && std::abs(got.x - want.x) < 1e-5f && std::abs(got.y - want.y) < 1e-5f &&
-                            std::abs(got.z - want.z) < 1e-5f && std::abs(energy - (v4 ? 0.75 : 1.0)) < 1e-6;
+                            std::abs(got.z - want.z) < 1e-5f && std::abs(energy - (v4 ? 0.75 : 1.0) * mood_sun) < 1e-6;
         c.check(sun_ok, godot::String("T26 Sun -Z ") + godot::String(godot::Variant(got)) + " (want " + godot::String(godot::Variant(want)) +
                             "), energy " + godot::String::num(energy) + (v4 ? " (V3D-04)" : " (V3D-03)"));
         auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(preview.get_node_or_null("WorldEnvironment"));
