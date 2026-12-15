@@ -180,6 +180,14 @@ button_pressed = true
 tooltip_text = "Barrows of the fallen, tombs of rulers and casters, and graves, from the year each was made"
 text = "Tombs and graves"
 
+[node name="MarkDens" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Dens: where a lost or cast-out relic drew beasts or creatures to it, from the year it was lost"
+text = "Dens"
+
 [node name="MarkLandMarks" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

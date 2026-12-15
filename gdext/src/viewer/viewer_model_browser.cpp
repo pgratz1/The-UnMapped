@@ -344,6 +344,16 @@ godot::Array ViewerModel::get_figure_block(int64_t figure) const {
         if (rest != 0) {
             out.push_back(pieces_line({{"rests in ", ""}, {history_.site_place_text(rest), site_cell_target(rest)}}));
         }
+        // P6-04a 16: "<class> lies in <site word> (<x>, <y>)" for each lesser
+        // item (prize kind 3) naming the figure, in prize id order.
+        if (sites != nullptr) {
+            for (const worldgen::inspect::PrizeRow& p : sites->prizes()) {
+                if (p.kind == 3 && p.figure == figure) {
+                    out.push_back(pieces_line({{std::string(worldgen::inspect::item_class_word(p.subkind)) + " lies in ", ""},
+                                               {history_.site_place_text(p.site), site_cell_target(p.site)}}));
+                }
+            }
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_figure_block: ") + e.what());
         return {};
@@ -713,6 +723,26 @@ godot::Array ViewerModel::get_artifact_block(int64_t artifact) const {
                                            {" of ", ""},
                                            {figure_display_name(history_.history(), h.holder),
                                             browser_target(BROWSER_FIGURE, h.holder)}}));
+            }
+        }
+        // P6-04a 16: a denned artifact "lies in the den at (<x>, <y>)", a
+        // carried one is "carried to the lair of <monster> (<x>, <y>)"; the
+        // place a link that centres the map.
+        const std::int64_t site = sites != nullptr ? sites->dungeon_of_artifact(artifact) : 0;
+        const worldgen::inspect::SiteRow* srow = site != 0 ? sites->row(site) : nullptr;
+        if (srow != nullptr) {
+            const std::string at = "(" + std::to_string(srow->x) + ", " + std::to_string(srow->y) + ")";
+            for (const worldgen::inspect::PrizeRow* p : sites->prizes_of(site)) {
+                if (p->kind != 1 || p->ref != artifact) {
+                    continue;
+                }
+                if (p->subkind == 3) {
+                    out.push_back(pieces_line({{"lies in the ", ""}, {"den at " + at, site_cell_target(site)}}));
+                } else if (p->subkind == 2) {
+                    out.push_back(pieces_line({{"carried to the ", ""},
+                                               {"lair of " + history_.lair_keeper_name(site) + " " + at,
+                                                site_cell_target(site)}}));
+                }
             }
         }
     } catch (const std::exception& e) {

@@ -151,6 +151,14 @@ struct ViewerCheckOptions {
     // (r3) --expect-restless (S4: a dungeon whose inhabitant is the restless
     // dead, type 5). S1 is restated for a burial ground of two or more tombs.
     bool expect_restless = false;
+    // P6-04a 16: --expect-den (S7: a den's hover and its artifact's entry),
+    // --expect-carried (S8: an artifact carried to a lair, from the tables'
+    // dungeon_prize and event_site link 4 rows), --expect-lesser (S9: a
+    // dungeon with a lesser item goal and one with a cache goal). Without
+    // them the checks run on what the world has. M29 runs with S7.
+    bool expect_den = false;
+    bool expect_carried = false;
+    bool expect_lesser = false;
     // P6-05 16: --expect-land-marks (L0), --expect-blight-mark (L1),
     // --expect-region-mark (L2), --expect-refuge-mark (L3),
     // --expect-site-group (S5), --expect-burial-offset (S6). Without them the

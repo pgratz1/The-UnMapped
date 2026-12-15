@@ -397,11 +397,13 @@ endif()
 # P6-04 17: the derived sites of the real world, from the world report's
 # [derived_sites]: a battlefield (S0), a burial ground of two or more tombs
 # (S1, r3), and dungeons with an inhabitant of type 1 and of type 2 or 3 (S3;
-# the other worlds add none). dungeon_inhabitants has six counts at r3.
+# the other worlds add none). dungeon_inhabitants has eight counts since
+# P6-04a (world report v7), and a den is required for S7 and M29.
 foreach(_derived "\nbattlefields = [1-9][0-9]*\n" "\ntombs = [0-9]+/[1-9][0-9]*/[0-9]+\n"
         "\nburial_grounds = [1-9][0-9]*/([2-9]|[1-9][0-9]+)\n"
-        "\ndungeon_inhabitants = [0-9]+/[1-9][0-9]*/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
-        "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+\n")
+        "\ndungeon_inhabitants = [0-9]+/[1-9][0-9]*/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
+        "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
+        "\ndens = [1-9][0-9]*/[0-9]+\n")
     if(NOT STEP_OUTPUT MATCHES "${_derived}")
         message(FATAL_ERROR "headless check: the seed ${_real_seed} world's [derived_sites] lacks '${_derived}' "
             "(P6-04 S0, S1, S3); choose another seed (gdext/scripts/scan_check_worlds.sh) and record it here and in "
@@ -579,13 +581,15 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-burial-offset)
+    --expect-land-marks --expect-site-group --expect-burial-offset
+    --expect-den --expect-lesser)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-region-mark --expect-refuge-mark)
+    --expect-land-marks --expect-region-mark --expect-refuge-mark
+    --expect-carried --expect-lesser)
 viewer_check("blight world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library --expect-blight-mark)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------

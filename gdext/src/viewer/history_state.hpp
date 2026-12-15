@@ -320,7 +320,7 @@ public:
     [[nodiscard]] const std::string& sites_error_message() const noexcept { return sites_error_message_; }
     // The derived sites drawn at Y (SiteIndex::derived(Y), battlefields
     // while the option battlefields is on, barrows, tombs and graves while
-    // tombs is on), ascending id; empty while the markers are off or
+    // tombs is on; P6-04a: then the dens of Y while dens is on), ascending id; empty while the markers are off or
     // unavailable. Recomputed by update_markers, which reports a change of
     // this list as a change of the markers.
     [[nodiscard]] const std::vector<std::int64_t>& derived_sites() const noexcept { return derived_current_; }
@@ -342,7 +342,30 @@ public:
     [[nodiscard]] std::string burial_ground_text(std::int64_t site) const;
     // "; dungeon: <origin word>, <levels> levels[, <inhabitant word>
     // <name>][, holds <goal>]" for a site with a dungeon row, else empty.
+    // P6-04a 16 adds ", beasts <plural>" and ", drawn <kind name>", the
+    // lesser goals ("the <class> of <figure>", "a <quality> <class>[ of
+    // <civilization>]", "a cache of <cache word>, worth <worth>"), " (carried
+    // off)" after a carried artifact, and "; also <prize>, ..." for the other
+    // prizes in rank order, at most three, then " and <k> more".
     [[nodiscard]] std::string dungeon_text(std::int64_t site) const;
+    // P6-04a 16: one prize as the dungeon text names it.
+    [[nodiscard]] std::string prize_text(const worldgen::inspect::PrizeRow& prize) const;
+    // P6-04a 16: a den's hover, "den[ of <tenant>] where <artifact> was
+    // <lost|cast out>, <year>" and its dungeon_text; the tenant a beast's
+    // plural in lower case, or a drawn monster kind's noun (reading 1 of the
+    // viewer notes). Empty for another id.
+    [[nodiscard]] std::string den_text(std::int64_t site) const;
+    // P6-04a 16: the dungeon text of the fallen temple (a kind 6 site ended
+    // by Y) where the artifact is enshrined at Y; empty otherwise. The hover
+    // of the artifact's glyph appends it, as a fallen temple has no glyph.
+    [[nodiscard]] std::string fallen_temple_text(std::int64_t artifact) const;
+    // P6-04a 16: a beast's plural in lower case; a monster kind's name and noun.
+    [[nodiscard]] std::string beast_plural(std::int64_t beast) const;
+    [[nodiscard]] std::string monster_kind_name(std::int64_t kind) const;
+    [[nodiscard]] std::string monster_kind_noun(std::int64_t kind) const;
+    // P6-04a 16: the monster of a lair, by name: the dungeon's monster
+    // inhabitant, else the site's monster; "a monster" when neither.
+    [[nodiscard]] std::string lair_keeper_name(std::int64_t site) const;
     // The dungeon text of the ruin of a settlement: its derived ruin (kind
     // 15), else a lair on it (a kind 1 site whose settlement it is, the
     // fallen fortress of 8.1); empty when neither has a dungeon.

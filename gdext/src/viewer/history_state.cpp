@@ -82,6 +82,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("grave");
         case worldgen::inspect::GLYPH_SITE_GROUP:  // P6-05 15.1
             return key.declining || key.capital ? std::string() : std::string("site group");
+        case worldgen::inspect::GLYPH_DEN:  // P6-04a 16
+            return key.declining || key.capital ? std::string() : std::string("den");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -113,7 +115,7 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR,
                                     worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
                                     worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE,
-                                    worldgen::inspect::GLYPH_SITE_GROUP}) {
+                                    worldgen::inspect::GLYPH_SITE_GROUP, worldgen::inspect::GLYPH_DEN}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -920,6 +922,16 @@ bool HistoryState::update_markers() {
             }
             derived_scratch_.push_back(id);
         }
+        // P6-04a 16: the dens of Y while the option dens is on, after the
+        // other derived sites (every den id is above theirs, reader check S1),
+        // so the list stays ascending.
+        if (marker_options_.dens) {
+            for (const worldgen::inspect::SiteRow& row : sites_->rows()) {
+                if (row.kind == 16 && row.origin_year <= year_) {
+                    derived_scratch_.push_back(row.id);
+                }
+            }
+        }
     }
     bool derived_changed = derived_scratch_ != derived_current_;
     if (derived_changed) {
@@ -1360,8 +1372,11 @@ std::string HistoryState::site_place_text(std::int64_t site) const {
 std::string HistoryState::derived_site_text(std::int64_t site) const {
     using worldgen::history::EntityType;
     const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
-    if (row == nullptr || row->kind < 11 || row->kind > 14) {
+    if (row == nullptr || row->kind < 11 || row->kind > 16 || row->kind == 15) {
         return {};
+    }
+    if (row->kind == 16) {  // P6-04a 16
+        return den_text(site);
     }
     const worldgen::history::HistoryView& view = history_->view;
     const auto realm = [&view](std::int64_t civ) {
@@ -1467,12 +1482,33 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
     if (d->inhabitant_type == 5) {  // (r3, L-S8) the restless dead: a figure, or none named
         text += ", " + std::string(worldgen::inspect::inhabitant_word(5)) +
                 (d->inhabitant != 0 ? " " + figure_display_name(*history_, d->inhabitant) : std::string());
+    } else if (d->inhabitant_type == 6 || d->inhabitant_type == 7) {  // P6-04a 16: beasts, drawn
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
+                (d->inhabitant_type == 6 ? beast_plural(d->inhabitant) : monster_kind_name(d->inhabitant));
     } else if (d->inhabitant_type != 0) {
         text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
                 (d->inhabitant_type == 4 ? cult_name(d->inhabitant) : monster(d->inhabitant));
     }
+    // P6-04a 16: the prize row the goal is, if any (an artifact's names its
+    // subkind, a hoard's its monster, a lesser goal's its id).
+    const std::vector<const worldgen::inspect::PrizeRow*> prizes = sites_->prizes_of(site);
+    const worldgen::inspect::PrizeRow* goal_row = nullptr;
+    for (const worldgen::inspect::PrizeRow* p : prizes) {
+        const bool is_goal = (d->goal_type == 1 && p->kind == 1 && p->ref == d->goal) ||
+                             (d->goal_type == 2 && p->kind == 2 && p->ref == d->goal) ||
+                             ((d->goal_type == 5 || d->goal_type == 6) && p->id == d->goal);
+        if (is_goal && goal_row == nullptr) {
+            goal_row = p;
+        }
+    }
     switch (d->goal_type) {
-        case 1: text += ", holds " + artifact_name(d->goal); break;
+        case 1: text += ", holds " + (goal_row != nullptr ? prize_text(*goal_row) : artifact_name(d->goal)); break;
+        case 5:
+        case 6:
+            if (goal_row != nullptr) {
+                text += ", holds " + prize_text(*goal_row);
+            }
+            break;
         case 2: text += ", holds the hoard of " + monster(d->goal); break;
         case 3: {
             std::string title = "book " + std::to_string(d->goal);
@@ -1487,7 +1523,144 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
         case 4: text += ", holds the seal of e" + std::to_string(d->goal); break;
         default: break;
     }
+    // P6-04a 16: "; also <p>, ..." for the other prizes in rank order, at
+    // most three, then " and <k> more".
+    std::size_t shown = 0, more = 0;
+    for (const worldgen::inspect::PrizeRow* p : prizes) {
+        if (p == goal_row) {
+            continue;
+        }
+        if (shown == 3) {
+            ++more;
+            continue;
+        }
+        text += (shown == 0 ? "; also " : ", ") + prize_text(*p);
+        ++shown;
+    }
+    if (more > 0) {
+        text += " and " + std::to_string(more) + " more";
+    }
     return text;
+}
+
+std::string HistoryState::beast_plural(std::int64_t beast) const {
+    for (const worldgen::db::BeastRow& b : history_->tables.beasts) {
+        if (b.id == beast) {
+            std::string out = b.plural.empty() ? b.name : b.plural;
+            for (char& c : out) {
+                c = (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+            }
+            return out;
+        }
+    }
+    return "beast " + std::to_string(beast);
+}
+
+std::string HistoryState::monster_kind_name(std::int64_t kind) const {
+    for (const worldgen::db::MonsterKindRow& k : history_->tables.monster_kinds) {
+        if (k.id == kind) {
+            return k.name;
+        }
+    }
+    return "monster kind " + std::to_string(kind);
+}
+
+std::string HistoryState::prize_text(const worldgen::inspect::PrizeRow& p) const {
+    using worldgen::history::EntityType;
+    const worldgen::history::HistoryView& view = history_->view;
+    switch (p.kind) {
+        case 1: return artifact_name(p.ref) + (p.subkind == 2 ? " (carried off)" : "");
+        case 2: {
+            const std::string* name = view.name(EntityType::monster, p.ref);
+            return "the hoard of " + (name != nullptr && !name->empty() ? *name : "monster " + std::to_string(p.ref));
+        }
+        case 3: {
+            const std::string cls(worldgen::inspect::item_class_word(p.subkind));
+            if (p.figure != 0) {
+                return "the " + cls + " of " + figure_display_name(*history_, p.figure);
+            }
+            const std::string quality(worldgen::inspect::quality_word(p.quality));
+            std::string out = "a " + (quality.empty() ? cls : quality + " " + cls);
+            if (p.civ != 0) {
+                const std::string* civ = view.name(EntityType::civilization, p.civ);
+                out += " of " + (civ != nullptr && !civ->empty() ? *civ : "civilization " + std::to_string(p.civ));
+            }
+            return out;
+        }
+        case 4:
+            return "a cache of " + std::string(worldgen::inspect::cache_word(p.subkind)) + ", worth " +
+                   std::to_string(p.worth);
+        default: return "prize " + std::to_string(p.id);
+    }
+}
+
+std::string HistoryState::den_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 16) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const worldgen::inspect::DungeonRow* d = sites_->dungeon(site);
+    std::string text = "den";
+    if (d != nullptr && d->inhabitant_type == 6) {
+        text += " of " + beast_plural(d->inhabitant);
+    } else if (d != nullptr && d->inhabitant_type == 7) {
+        text += " of " + monster_kind_noun(d->inhabitant);
+    }
+    // The key artifact: the smallest of the den's artifact prizes (5.1, 4.2).
+    std::int64_t key = 0;
+    for (const worldgen::inspect::PrizeRow* p : sites_->prizes_of(site)) {
+        if (p->kind == 1 && (key == 0 || p->ref < key)) {
+            key = p->ref;
+        }
+    }
+    const worldgen::history::HistoryView::Event* e = view.event(row->origin_event);
+    const worldgen::history::KindDef* cast = view.catalogue().find("artifact_cast_out");
+    const bool cast_out = e != nullptr && cast != nullptr && e->row.kind == cast->id;
+    text += " where " + (key != 0 ? artifact_name(key) : std::string("an artifact")) + " was " +
+            (cast_out ? "cast out" : "lost") + ", " + std::to_string(row->origin_year);
+    return text + dungeon_text(site);
+}
+
+std::string HistoryState::lair_keeper_name(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!sites_ || !loaded()) {
+        return {};
+    }
+    const worldgen::inspect::DungeonRow* d = sites_->dungeon(site);
+    const worldgen::inspect::SiteRow* row = sites_->row(site);
+    std::int64_t m = d != nullptr && d->inhabitant_type == 1 ? d->inhabitant : 0;
+    if (m == 0 && row != nullptr) {
+        m = row->monster;
+    }
+    if (m == 0) {
+        return "a monster";
+    }
+    const std::string* name = history_->view.name(EntityType::monster, m);
+    return name != nullptr && !name->empty() ? *name : "monster " + std::to_string(m);
+}
+
+std::string HistoryState::monster_kind_noun(std::int64_t kind) const {
+    for (const worldgen::db::MonsterKindRow& k : history_->tables.monster_kinds) {
+        if (k.id == kind) {
+            return k.noun.empty() ? k.name : k.noun;
+        }
+    }
+    return "monster kind " + std::to_string(kind);
+}
+
+std::string HistoryState::fallen_temple_text(std::int64_t artifact) const {
+    if (!sites_ || !loaded()) {
+        return {};
+    }
+    const std::int64_t site = sites_->dungeon_of_artifact(artifact);
+    const worldgen::inspect::SiteRow* row = site != 0 ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 6 || !row->ended_year.has_value() || *row->ended_year > year_) {
+        return {};
+    }
+    const worldgen::history::ArtifactPlace p = history_->timeline.artifact_at(artifact, year_);
+    return p.state == 6 ? dungeon_text(site) : std::string();
 }
 
 std::string HistoryState::ruin_dungeon_text(std::int64_t settlement) const {
