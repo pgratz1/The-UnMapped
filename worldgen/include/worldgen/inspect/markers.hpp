@@ -60,6 +60,7 @@ struct MarkerOptions {
     bool tombs = true;         // P6-04 16.2: tombs, barrows and graves
     bool land_marks = true;    // P6-05 14.1
     bool site_groups = true;   // P6-05 15.1: crowded battlefields, barrows and graves drawn grouped
+    bool dens = true;          // P6-04a 16: dens (derived site kind 16)
 };
 
 struct SettlementMarker {
@@ -139,6 +140,11 @@ inline constexpr Rgb MARKER_TOMB{165, 165, 175};
 // the outline rule of P6-04 16.1), filled MARKER_BATTLE when the group holds
 // a battlefield, else MARKER_BARROW. Distances in map cells.
 inline constexpr std::uint8_t GLYPH_SITE_GROUP = 32;
+// P6-04a 16 (lead ruling L-P1: glyph 33, since P6-05 took 32): a den, a
+// cave mouth of radius 3 (body where |dx| = 2 and dy in {0, 1}, or dy = -1
+// and |dx| <= 1; the outline rule of P6-04 16.1), filled MARKER_DEN.
+inline constexpr std::uint8_t GLYPH_DEN = 33;
+inline constexpr Rgb MARKER_DEN{139, 90, 43};
 inline constexpr std::int64_t SITE_GROUP_RADIUS = 6;
 inline constexpr std::int64_t SITE_GROUP_MIN = 7;
 // P6-05 14.1: the tint of each land mark kind (index kind - 1) and its
@@ -352,7 +358,8 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
 // options.battlefields, barrows (29, fill MARKER_BARROW), tombs (30) and
 // graves (31, both fill MARKER_TOMB) when options.tombs. (r3, L-S9) One tomb
 // glyph per cell: a tomb is skipped when a tomb of smaller id in
-// index.derived(year) has its cell. Called after draw_routes and before
+// index.derived(year) has its cell. (P6-04a 16) Then the dens (glyph 33, fill
+// MARKER_DEN) with origin_year <= year when options.dens, ascending id. Called after draw_routes and before
 // draw_markers, so every history glyph lies above a derived one. FatalError
 // "draw_markers: ..." for a scale outside 1 to 16 or a buffer that is not
 // 3 (width k) (height k) bytes.

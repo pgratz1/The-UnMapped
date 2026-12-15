@@ -1006,6 +1006,20 @@ Glyph site_group_glyph() {
     return std::move(g).take();
 }
 
+// P6-04a 16: a den, a cave mouth of radius 3.
+Glyph den_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if ((iabs(dx) == 2 && (dy == 0 || dy == 1)) || (dy == -1 && iabs(dx) <= 1)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -1050,6 +1064,7 @@ Glyph marker_glyph(GlyphKey key) {
             case GLYPH_TOMB: return tomb_glyph();
             case GLYPH_GRAVE: return grave_glyph();
             case GLYPH_SITE_GROUP: return site_group_glyph();  // P6-05 15.1
+            case GLYPH_DEN: return den_glyph();                // P6-04a 16
             default: break;
         }
     }

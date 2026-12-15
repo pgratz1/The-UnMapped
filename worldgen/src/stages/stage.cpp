@@ -272,6 +272,15 @@ void StageContext::write_region_name(const db::RegionNameRow& row) {
 
 void StageContext::write_beast(const db::BeastRow& row) {
     state_->stage.write_beast(row);
+    state_->written_rows.beasts.push_back(row);
+}
+
+std::span<const db::BeastRow> StageContext::beasts() const noexcept {
+    return state_->pipeline.rows().beasts;
+}
+
+std::span<const db::BeastPopulationRow> StageContext::beast_populations() const noexcept {
+    return state_->pipeline.rows().beast_populations;
 }
 
 void StageContext::write_monster_kind(const db::MonsterKindRow& row) {
@@ -285,6 +294,7 @@ std::span<const db::MonsterKindRow> StageContext::monster_kinds() const noexcept
 
 void StageContext::write_beast_population(const db::BeastPopulationRow& row) {
     state_->stage.write_beast_population(row);
+    state_->written_rows.beast_populations.push_back(row);
 }
 
 void StageContext::write_monster(const db::MonsterRow& row) {
@@ -400,6 +410,10 @@ void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
     state_->stage.write_land_mark(row);
 }
 
+void StageContext::write_dungeon_prize(const db::DungeonPrizeRow& row) {
+    state_->stage.write_dungeon_prize(row);
+}
+
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
     state_->pipeline.writer().set_stage_meta_integer(key, value);
 }
@@ -472,6 +486,8 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(artifacts, more.artifacts);
     move_all(settlement_census, more.settlement_census);
     move_all(derived_sites, more.derived_sites);
+    move_all(beasts, more.beasts);
+    move_all(beast_populations, more.beast_populations);
 }
 
 }  // namespace detail

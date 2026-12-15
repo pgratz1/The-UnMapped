@@ -56,7 +56,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V6;
+        out += REPORT_HEADER_V7;
         out += '\n';
 
         out += "[meta]\n";

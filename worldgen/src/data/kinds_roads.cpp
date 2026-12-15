@@ -302,3 +302,33 @@ Schema derive_marks_schema() {
 }
 
 }  // namespace worldgen::data
+
+namespace worldgen::data {
+
+// P6-04a 10: definition derive.prizes, every field required, in the table's
+// order; no cross-field check.
+Schema derive_prizes_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields;
+    fields.push_back(i("lure_cells", 0, 256));
+    fields.push_back(i("den_max_cells", 1, 64));
+    fields.push_back(i("den_menace_min", 0, 1000));
+    fields.push_back(i("ended_temple_relics", 0, 1));
+    fields.push_back(i("lesser_max", 0, 4));
+    for (const char* f : {"cache_sacked", "cache_overrun", "cache_plague", "cache_famine", "cache_left", "cache_fled",
+                          "order_arms", "tower_staff", "temple_relic", "smithwork", "leavings", "spoils", "ore",
+                          "ore_lost", "mine_smith", "offerings", "sanctum_relic", "grave_goods", "regalia",
+                          "caster_staff", "barrow_arms", "town_worth_permille", "leavings_worth_permille"}) {
+        fields.push_back(i(f, 0, 1000));
+    }
+    fields.push_back(i("ore_worth_per_level", 1, 100000));
+    fields.push_back(i("offerings_worth", 1, 100000));
+    fields.push_back(i("grave_worth_permille", 0, 1000));
+    fields.push_back(i("worth_max", 1, 1000000000));
+    fields.push_back(i("long_reign_years", 1, 1000));
+    return Schema(std::move(fields), {});
+}
+
+}  // namespace worldgen::data

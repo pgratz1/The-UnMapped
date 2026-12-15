@@ -54,6 +54,16 @@ struct EventSiteRow {
     friend bool operator==(const EventSiteRow&, const EventSiteRow&) = default;
 };
 
+// P6-04a 13: one row of table dungeon_prize.
+struct PrizeRow {
+    std::int64_t id = 0, site = 0;
+    int kind = 0, subkind = 0;
+    std::int64_t ref = 0;
+    int quality = 0;
+    std::int64_t worth = 0, civ = 0, figure = 0, source_event = 0;
+    friend bool operator==(const PrizeRow&, const PrizeRow&) = default;
+};
+
 class SiteIndex {
 public:
     // Reads site, derived_site, site_layout, dungeon, event_site, the meta
@@ -68,6 +78,10 @@ public:
     // map n cells wide. No history is held, so resting_place() gives 0.
     [[nodiscard]] static SiteIndex from_rows(std::vector<SiteRow> rows, std::vector<DungeonRow> dungeons,
                                              std::vector<EventSiteRow> links, std::int32_t n);
+    // P6-04a 13: the same with the prize rows (the overload above passes none).
+    [[nodiscard]] static SiteIndex from_rows(std::vector<SiteRow> rows, std::vector<DungeonRow> dungeons,
+                                             std::vector<EventSiteRow> links, std::vector<PrizeRow> prizes,
+                                             std::int32_t n);
 
     // Every site of `site` and `derived_site`, ascending id.
     [[nodiscard]] const std::vector<SiteRow>& rows() const noexcept { return rows_; }
@@ -94,6 +108,13 @@ public:
     [[nodiscard]] std::int64_t battlefield_of(std::int64_t battle) const;
     // 7.1: rest(f); 0 none.
     [[nodiscard]] std::int64_t resting_place(std::int64_t figure) const;
+    // P6-04a 13: the rows of dungeon_prize, ascending id; those of a site in
+    // rank order (ascending id); one by id (null none); the site whose
+    // artifact prize an artifact is (0 none).
+    [[nodiscard]] const std::vector<PrizeRow>& prizes() const noexcept { return prizes_; }
+    [[nodiscard]] std::vector<const PrizeRow*> prizes_of(std::int64_t site) const;
+    [[nodiscard]] const PrizeRow* prize(std::int64_t id) const;
+    [[nodiscard]] std::int64_t dungeon_of_artifact(std::int64_t artifact) const;
     // The map side (0 for an index with no rows).
     [[nodiscard]] std::int32_t map_size() const noexcept { return n_; }
     // P6-05 15.2: the cell of a settlement (the burial ground's town), read
@@ -107,6 +128,9 @@ private:
     std::vector<SiteRow> rows_;
     std::vector<DungeonRow> dungeons_;
     std::vector<EventSiteRow> links_;                            // ascending (event, site)
+    std::vector<PrizeRow> prizes_;                               // ascending id
+    std::vector<std::pair<std::int64_t, std::size_t>> prize_by_site_;      // (site, prize index), ascending
+    std::vector<std::pair<std::int64_t, std::int64_t>> artifact_site_;    // (artifact, site), ascending
     std::vector<std::pair<std::int64_t, std::size_t>> by_site_;  // (site, link index), ascending
     std::vector<std::pair<std::int32_t, std::int64_t>> by_cell_; // (cell, id), ascending
     std::vector<std::pair<std::int64_t, std::int64_t>> resting_; // (figure, site), ascending
@@ -117,15 +141,22 @@ private:
 };
 
 // 13: the words of the codes. site_kind_word: 11 "battlefield", 12 "barrow",
-// 13 "tomb", 14 "grave", 15 "ruin"; history's kinds 1 to 10 as their words
+// 13 "tomb", 14 "grave", 15 "ruin", (P6-04a) 16 "den"; history's kinds 1 to 10 as their words
 // ("lair", "outpost", "mine", "tower", "shrine", "temple", "sanctum", "guild
 // house", "order seat", "harbour"); "" otherwise.
 [[nodiscard]] std::string_view site_kind_word(int kind) noexcept;
 [[nodiscard]] std::string_view dungeon_origin_word(int origin) noexcept;
 [[nodiscard]] std::string_view inhabitant_word(int type) noexcept;
 [[nodiscard]] std::string_view goal_word(int type) noexcept;
+// P6-04a 13: "artifact", "hoard", "item", "cache"; "arms", "armour",
+// "regalia", "relic", "staff"; "" (0), "fine", "rare", "masterwork"; "coin",
+// "jewels", "plate", "ore", "offerings"; "" otherwise.
+[[nodiscard]] std::string_view prize_kind_word(int kind) noexcept;
+[[nodiscard]] std::string_view item_class_word(int c) noexcept;
+[[nodiscard]] std::string_view quality_word(int q) noexcept;
+[[nodiscard]] std::string_view cache_word(int k) noexcept;
 
-// P6-04 15: the section [derived_sites] of the world report v5.
+// P6-04 15 (P6-04a 15): the section [derived_sites] of the world report v7.
 [[nodiscard]] db::Result<std::string> derived_sites_section(const db::WorldReader& world);
 
 }  // namespace worldgen::inspect

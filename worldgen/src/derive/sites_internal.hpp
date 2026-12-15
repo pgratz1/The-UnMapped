@@ -190,6 +190,8 @@ public:
     [[nodiscard]] std::int64_t key(std::size_t k) const { return keys_[k]; }
     [[nodiscard]] const std::vector<std::int64_t>& keys() const noexcept { return keys_; }
     [[nodiscard]] const db::DerivedSiteRow* row(std::int64_t id) const;
+    // The key of the derived row with id `id` (0 when none or no key).
+    [[nodiscard]] std::int64_t key_of(std::int64_t id) const;
     // The derived rows of kind `kind` with origin e, ascending id.
     [[nodiscard]] std::vector<const db::DerivedSiteRow*> of(std::int64_t event, std::int64_t kind) const;
     // r3, 8.2a: F(s), the figures with rest(f) = s, ascending id.
@@ -214,5 +216,40 @@ private:
                                                             std::span<const db::DerivedSiteRow> derived);
 [[nodiscard]] std::vector<db::EventSiteTableRow> all_links(const Facts& facts, const DerivedIndex& index,
                                                            std::span<const db::DerivedSiteRow> derived);
+
+// P6-04a: the plan of 3 steps 2 to 4 (fallen temples, qualifying artifacts,
+// groups and the lair rule); it reads P6-04's derived rows (a kind-16 row in
+// `derived` is ignored) and no cell of a den.
+struct DenGroup {
+    std::int64_t key = 0, region = 0, x = 0, y = 0, origin_year = 0, origin_event = 0;
+    std::int64_t lair = 0;                 // 4.3: the lair that takes the group; 0 a den
+    std::vector<std::int64_t> artifacts;   // ascending
+};
+struct PrizePlan {
+    std::vector<db::DungeonTableRow> dungeons;                // P6-04 8's rows and 4.4's, ascending site
+    std::vector<std::pair<std::int64_t, std::int64_t>> laid;  // (artifact, site), qualifying and laid, ascending
+    std::vector<std::int64_t> qualifying;                     // 4.1, ascending
+    std::vector<DenGroup> groups;                             // 4.2, ascending key
+    std::vector<std::size_t> dens;                            // groups with lair 0, in (origin_event, key) order
+};
+[[nodiscard]] PrizePlan plan_prizes(const Facts& facts, const DerivedIndex& index, const SitesTuning& t,
+                                    const PrizesTuning& pt, std::span<const db::DerivedSiteRow> derived);
+// 5.2: the dens of plan.dens placed in that order, ids first_id upward, on
+// P6-04's final taken mask (`derived`: P6-04's rows).
+[[nodiscard]] Placed place_dens(const Facts& facts, const SitesTuning& t, const PrizesTuning& pt,
+                                std::span<const db::DerivedSiteRow> derived, const PrizePlan& plan,
+                                std::int64_t first_id);
+// 3 steps 6 to 9: the final dungeon rows (ascending site), the event_site
+// rows (P6-04's and link 4, ascending (event, site)) and the prize rows.
+// den_sites: the site id of each entry of plan.dens (0 when that den has no row).
+struct PrizeOutcome {
+    std::vector<db::DungeonTableRow> dungeons;
+    std::vector<db::EventSiteTableRow> links;
+    std::vector<db::DungeonPrizeRow> prizes;
+    std::vector<std::pair<std::int64_t, int>> tenant_rules;  // (site, T1..T4) of each site the rule ran for
+};
+[[nodiscard]] PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const SitesTuning& t,
+                                         const PrizesTuning& pt, std::span<const db::DerivedSiteRow> derived,
+                                         const PrizePlan& plan, std::span<const std::int64_t> den_sites);
 
 }  // namespace worldgen::derive::sites_detail

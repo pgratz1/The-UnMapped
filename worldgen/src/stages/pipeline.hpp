@@ -78,6 +78,9 @@ public:
         // sites (the battlefields) the derivation stage marks reads.
         std::vector<db::SettlementCensusRow> settlement_census;
         std::vector<db::DerivedSiteRow> derived_sites;
+        // P6-04a 6: the beasts and their populations (the den tenants).
+        std::vector<db::BeastRow> beasts;
+        std::vector<db::BeastPopulationRow> beast_populations;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);
