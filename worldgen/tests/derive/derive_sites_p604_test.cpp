@@ -104,7 +104,9 @@ void refused(const std::string& name, const std::string& sql, const std::string&
     const std::string path = corrupt_of(name, sql);
     const World w = load_world(path);
     REQUIRE(w.stored.has_value());
-    CHECK(site_tables_problem(w, *w.stored, base_tuning()) == want);
+    // At 0.48.0 the stored dungeon rows carry P6-04a's goals and levels and the derived rows may hold dens, which
+    // P6-04's port does not know: only the engine's reader is held to `want` (P6-04a's tests check the amended rules).
+    if (!p604api::engine_has_prizes()) CHECK(site_tables_problem(w, *w.stored, base_tuning()) == want);
     CHECK(p604api::index_problem(path) == want);
 }
 const DRow& first_of_kind(I64 kind) {
@@ -283,9 +285,18 @@ TEST_CASE("P6-04 14, 23.2 item 8: the base world loads and its tables are the po
     const World& w = base();
     REQUIRE(w.stored.has_value());
     CHECK(p604api::index_problem(base_path()).empty());
-    CHECK(site_tables_problem(w, *w.stored, base_tuning()).empty());
     const Derived dd = derive(w, base_tuning());
     REQUIRE(dd.fatal.empty());
+    if (p604api::engine_has_prizes()) {   // P6-04a integration (L-P6): the rows of invariant 2
+        Stored s = p604_rows(*w.stored);
+        s.dungeon = dd.dungeons;
+        CHECK(site_tables_problem(w, s, base_tuning()).empty());
+        CHECK(s.derived == dd.rows);
+        CHECK(s.layout == dd.layout);
+        CHECK(s.links == dd.links);
+        return;
+    }
+    CHECK(site_tables_problem(w, *w.stored, base_tuning()).empty());
     CHECK(w.stored->derived == dd.rows);
     CHECK(w.stored->layout == dd.layout);
     CHECK(w.stored->dungeon == dd.dungeons);
@@ -300,7 +311,9 @@ TEST_CASE("P6-04 14, 23.2 item 8: S1 to S7 on corrupt copies, each with its exac
     const I64 last = w.stored->derived.back()[0];
     // S1: a gap, a bad kind, an id equal to a history site's
     refused("S1-gap", "UPDATE derived_site SET id = id + 1 WHERE id = " + d(last), "derived_site: s" + d(last + 1) + " is out of place");
-    refused("S1-kind", "UPDATE derived_site SET kind = 16 WHERE id = " + d(first), "derived_site: s" + d(first) + " is out of place");
+    // At 0.48.0 kind 16 is a den: the first row out of place is the kind 11 to 15 row after it (P6-04a 14, amended S1).
+    refused("S1-kind", "UPDATE derived_site SET kind = 16 WHERE id = " + d(first),
+            "derived_site: s" + d(p604api::engine_has_prizes() ? first + 1 : first) + " is out of place");
     if (H() > 0) {
         refused("S1-shared",
                 "UPDATE derived_site SET id = " + d(H()) + " WHERE id = " + d(first),
@@ -544,17 +557,21 @@ TEST_CASE("P6-04 13: SiteIndex's queries equal the port's") {
         std::sort(v.begin(), v.end());
         CHECK(p604api::index_at_cell(base_path(), static_cast<std::int32_t>(c)) == v);
     }
-    for (const GRow& g : dd.dungeons) CHECK(p604api::index_dungeon(base_path(), g[0]) == std::optional<GRow>(g));
+    if (!p604api::engine_has_prizes()) {   // at 0.48.0 the dungeon rows are P6-04a's (its tests compare them)
+        for (const GRow& g : dd.dungeons) CHECK(p604api::index_dungeon(base_path(), g[0]) == std::optional<GRow>(g));
+    }
     CHECK_FALSE(p604api::index_dungeon(base_path(), 1000000).has_value());
     std::map<I64, std::vector<ERow>> by_e, by_s;
     for (const ERow& e : dd.links) {
         by_e[e[0]].push_back(e);
         by_s[e[1]].push_back(e);
     }
-    for (const auto& [e, v] : by_e) CHECK(p604api::index_of_event(base_path(), e) == v);
+    // at 0.48.0 the index also holds the dens' rows and link 4 (P6-04a 4.3): the rows of invariant 2 are compared
+    const auto own = [&](const std::vector<ERow>& v) { return p604api::engine_has_prizes() ? p604_links(v, *w.stored) : v; };
+    for (const auto& [e, v] : by_e) CHECK(own(p604api::index_of_event(base_path(), e)) == v);
     for (auto& [s, v] : by_s) {
         std::sort(v.begin(), v.end());
-        CHECK(p604api::index_of_site(base_path(), s) == v);
+        CHECK(own(p604api::index_of_site(base_path(), s)) == v);
     }
     for (const DRow& r : dd.rows) {
         if (r[1] == SITE_BATTLEFIELD) CHECK(p604api::index_battlefield_of(base_path(), r[8]) == r[0]);
@@ -584,7 +601,12 @@ TEST_CASE("P6-04 15, 23.2 item 9: report v5's [derived_sites] block is the port'
     const World& w = base();
     const Derived dd = derive(w, base_tuning());
     std::string want;
-    for (const std::string& l : derived_lines(w, dd, std::stoll(w.meta.at(META_FALLBACKS)))) want += l + "\n";
+    for (const std::string& l : derived_lines(w, dd, std::stoll(w.meta.at(META_FALLBACKS)))) {
+        // at 0.48.0 the dungeon lines carry P6-04a's rows and new lines follow them (P6-04a 15): P6-04's lines up to
+        // `resting_artifacts` are compared
+        if (p604api::engine_has_prizes() && l.rfind("dungeons = ", 0) == 0) break;
+        want += l + "\n";
+    }
     CHECK(full.substr(at + 1, want.size()) == want);
     const std::string r = report_of(p604api::generated_until(0, 512, p604api::sites_small(), "small-0-routes", "routes"));
     CHECK(r.rfind(std::string(p604api::REPORT_HEADER_NOW) + "\n", 0) == 0);

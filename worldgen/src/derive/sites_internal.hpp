@@ -228,6 +228,9 @@ struct DenGroup {
 struct PrizePlan {
     std::vector<db::DungeonTableRow> dungeons;                // P6-04 8's rows and 4.4's, ascending site
     std::vector<std::pair<std::int64_t, std::int64_t>> laid;  // (artifact, site), qualifying and laid, ascending
+    // L-P7: the other open holdings P6-04 8.3 item 1 places in a dungeon (states 3, 5, and 6 at a standing
+    // temple), (artifact, site) with the smallest site, ascending artifact. Prize rows of subkind 1; no tenant.
+    std::vector<std::pair<std::int64_t, std::int64_t>> laid_other;
     std::vector<std::int64_t> qualifying;                     // 4.1, ascending
     std::vector<DenGroup> groups;                             // 4.2, ascending key
     std::vector<std::size_t> dens;                            // groups with lair 0, in (origin_event, key) order

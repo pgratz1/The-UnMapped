@@ -1,4 +1,4 @@
-# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.47.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
+# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.48.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
 # Written by worldgen/tests/reference/p4_markers_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges) and T2 (t2-markers).
@@ -193,8 +193,8 @@ geo-seed-42-512 markers 6000 656a2c03ccb58e3c9aeee745d609a300d7ccd01765670a39dfa
 geo-seed-42-512 markers-years cac01e1fe6ab21c4f528962ce045c5e22cae759fff9b0e08312f114a03d0a6ce
 geo-seed-42-512 overlay 2351 6a3663e725caf062c6e51dd9c26635c9d94a5986f808267e225d66295ac1320d
 geo-seed-42-512 overlay 3000 828cd18040a51841622256885ea1e226d9f555ca60b7e386a7aa3102f84cd9ec
-geo-seed-42-512 overlay 6000 ee7651483b4aa4786eeadeb3e571256ad520d880b6114c88e9e51e8cf7940aa3
-geo-seed-42-512 overlay-scale3 6000 505283622f7170f4f51d08b66aafbfdad30c9c3c5ca576f9566896401c76f854
+geo-seed-42-512 overlay 6000 f3bac888ce4b99fd69c6393e9cffbf7572edeeb695614517cf9494710758f3bc
+geo-seed-42-512 overlay-scale3 6000 648b7107e348b5dec74bb8b220f6b15b42daec833e2cabb3993d76d713f52c00
 h1-war-and-ruin static 8f9e5c42aec65a59280cc8b4fe9c33171715449411df1ba5a32b3b61a52a3c57
 h1-war-and-ruin markers 0 a3dbaa3b5c336018d83b14f747d2d89cbc871cc66565275197e89395438dd715
 h1-war-and-ruin markers 1500 7e4659875bd3591e102dc095c7f4e869c257a8d8fd09320124b840ee8ac8e29b
@@ -1105,8 +1105,8 @@ sample-42-1024 markers 6000 63ae573cb85fd5e37c19c73cc9b6a6c06debec505f9101f65bf6
 sample-42-1024 markers-years 12f8822b45c8bf350b5ecf497b3ebf23dac0ecc068e5b1ab6c522b795184f5aa
 sample-42-1024 overlay 2074 aca5f4d37ce6b722101ae05c4a330f7bc61fc5657b54c5b471fa8394f9be6235
 sample-42-1024 overlay 3000 56bb100704cd0dbaa9eb94469d1bce30f6df542e42ee825477eda14dfef5c7c0
-sample-42-1024 overlay 6000 af0be74b405ed439938dc28896dedfb77a7b201d4a294af1d397b432bf03233b
-sample-42-1024 overlay-scale3 6000 8e4d25ffda9e9be88ba7fae067d0089d64f2cf620044a0959297a2b9ffc21837
+sample-42-1024 overlay 6000 513686cdd031f15d457eba81d0096608b1684093c3c4e91856a0a6ec2f8f376e
+sample-42-1024 overlay-scale3 6000 8f7ed7f6cc901206a4aaa336dbaad140e89703c1985d2c37a0c7463376f224f4
 t1-edges static e29f80431a13cc10825807a94bb4795629d8d979185cd6c42225cfc938f8d67c
 t1-edges markers 0 2575e430e9d2ec18e6b13c70617df99e948440c1870899c18e0e68e643576c91
 t1-edges markers 1000 a9e14b1fc1ec1e6fada8fe8720624a39c35d1df3ebfe755e593021271486005e
@@ -1138,6 +1138,7 @@ t2-markers table climate 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b58
 t2-markers table culture 34cd6b020cdb4d9fc47ae48c126031b9fe937a4620ef4667f7e717518a548e39
 t2-markers table derived_site cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t2-markers table dungeon aae89fc0f03e2959ae4d701a80cc3915918c950b159f6abb6c92c1433b1a8534
+t2-markers table dungeon_prize a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
 t2-markers table event 77066c06eddb61008f0f80296a74da72509bc77c945b2f99915f859778cd8bbf
 t2-markers table event_cause c45ad157e4a0e9fb045e1edb591682f638e912a839a9b77c34908fa48ff97c47
 t2-markers table event_kind b43f9ce560dc238f35883eb4f328614e5c6c7d1ff7870d468fe68608c4711fbb
@@ -1152,7 +1153,7 @@ t2-markers table god 6cb9d25f62b4d3b98e72b16831878ed6de55db41a03c16e3a45eb86e1b0
 t2-markers table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t2-markers table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t2-markers table meta 93b63e97b9ad4705b0a60b9d1ecfa2578de9eebb15535865c80791dc6cfe5ae8
+t2-markers table meta 810f858b6508b1ed7adac255569e1bc0957b37c644dfb0f9043ca932b60ab7b0
 t2-markers table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t2-markers table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table pass bd648d270bb6d891d6add37e417c3e62252c5981dd7e2ab61c2f352e4cbdc7ef

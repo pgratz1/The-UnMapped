@@ -34,7 +34,7 @@
 #include "p6_04a_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P604A_API 1
+#define UNMAPPED_P604A_API 1
 
 namespace p604aapi {
 
@@ -120,6 +120,7 @@ inline std::string word_quality(int q);
 inline std::string word_cache(int k);
 inline std::vector<std::string> engine_glyph_den();
 inline std::optional<std::vector<std::string>> engine_grid_lines(const std::string& grid);
+inline const std::vector<std::string>& grid_engine_heads();
 
 }  // namespace p604aapi
 
@@ -142,6 +143,7 @@ inline std::string word_quality(int) { return ""; }
 inline std::string word_cache(int) { return ""; }
 inline std::vector<std::string> engine_glyph_den() { return {}; }
 inline std::optional<std::vector<std::string>> engine_grid_lines(const std::string&) { return std::nullopt; }
+inline const std::vector<std::string>& grid_engine_heads() { static const std::vector<std::string> h; return h; }
 }  // namespace p604aapi
 #endif
 

@@ -7,6 +7,7 @@
 #include <map>
 #include <new>
 #include <optional>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -144,9 +145,21 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         std::array<std::int64_t, 4> item_quality{};
         std::vector<std::int64_t> worths;
         std::int64_t worth_sum = 0;
+        // lost_artifacts counts the qualifying artifacts (P6-04a 4.1) only: a laid artifact of another state (L-P7)
+        // is a prize row but not a lost relic.
+        const bool ended_relics = world.meta("prizes.ended_temple_relics").value_or("1") == "1";   // L-P9
+        std::set<std::int64_t> qualifying;
+        for (const db::ArtifactHoldingRow* hd : facts.open_holdings()) {
+            const db::SiteRow* at = hd->state == 6 ? facts.site(hd->site) : nullptr;
+            if (hd->state == 4 || (ended_relics && at != nullptr && at->kind == 6 && at->ended_year.has_value())) {
+                qualifying.insert(hd->artifact);
+            }
+        }
         for (const PrizeRow& p : ix.prizes()) {
             if (p.kind >= 1 && p.kind <= 4) ++by_kind[static_cast<std::size_t>(p.kind)];
-            if (p.kind == 1 && p.subkind >= 1 && p.subkind <= 3) ++art_sub[static_cast<std::size_t>(p.subkind)];
+            if (p.kind == 1 && p.subkind >= 1 && p.subkind <= 3 && qualifying.count(p.ref) != 0) {
+                ++art_sub[static_cast<std::size_t>(p.subkind)];
+            }
             if (p.kind == 3 && p.subkind >= 1 && p.subkind <= 5) ++item_class[static_cast<std::size_t>(p.subkind - 1)];
             if (p.kind == 3 && p.quality >= 1 && p.quality <= 3) ++item_quality[static_cast<std::size_t>(p.quality)];
             if (p.kind == 4) {

@@ -205,6 +205,34 @@ struct Stored {
     std::vector<GRow> dungeon;
     std::vector<ERow> links;
 };
+// P6-04a integration (L-P6): the rows of a 0.48.0 world that are still P6-04's: every derived row but the dens
+// (kind 16), every layout row but a den's, every event_site row of link 1 to 3 at a site that is not a den. The
+// dungeon rows are kept as stored; at 0.48.0 they carry P6-04a's goals and levels and are compared by its tests.
+inline Stored p604_rows(const Stored& s) {
+    Stored o;
+    std::set<I64> dens;
+    for (const DRow& r : s.derived) {
+        if (r[1] == 16) {
+            dens.insert(r[0]);
+        } else {
+            o.derived.push_back(r);
+        }
+    }
+    for (const LRow& r : s.layout) {
+        if (dens.count(r[0]) == 0) o.layout.push_back(r);
+    }
+    o.dungeon = s.dungeon;
+    for (const ERow& e : s.links) {
+        if (e[2] >= 1 && e[2] <= 3 && dens.count(e[1]) == 0) o.links.push_back(e);
+    }
+    return o;
+}
+inline std::vector<ERow> p604_links(const std::vector<ERow>& v, const Stored& s) {
+    Stored t;
+    t.derived = s.derived;
+    t.links = v;
+    return p604_rows(t).links;
+}
 struct World {
     I64 N = 0;
     std::uint64_t seed = 0;

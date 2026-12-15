@@ -38,7 +38,7 @@ inline std::vector<std::string> identity_lines(const std::string& path) {
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
         bool fresh = false;
-        for (const char* t : {"derived_site", "site_layout", "dungeon", "event_site", "land_mark"}) fresh = fresh || l.rfind("table " + std::string(t) + " ", 0) == 0;
+        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark"}) fresh = fresh || l.rfind("table " + std::string(t) + " ", 0) == 0;
         if (!fresh) out.push_back(l);
     }
     return out;
@@ -87,10 +87,17 @@ inline void check_world(const std::string& name, const std::string& path, const 
     if (!p604api::INTEGRATED || !p604api::engine_is_046()) return;
     // after integration: the stored rows are the port's (invariants 5 and 6), the reader accepts them, the meta keys
     REQUIRE(w.stored.has_value());
-    CHECK(w.stored->derived == dd.rows);
-    CHECK(w.stored->layout == dd.layout);
-    CHECK(w.stored->dungeon == dd.dungeons);
-    CHECK(w.stored->links == dd.links);
+    if (p604api::engine_has_prizes()) {   // P6-04a integration (L-P6): the rows of invariant 2; dungeons are P6-04a's
+        const Stored s = p604_rows(*w.stored);
+        CHECK(s.derived == dd.rows);
+        CHECK(s.layout == dd.layout);
+        CHECK(s.links == dd.links);
+    } else {
+        CHECK(w.stored->derived == dd.rows);
+        CHECK(w.stored->layout == dd.layout);
+        CHECK(w.stored->dungeon == dd.dungeons);
+        CHECK(w.stored->links == dd.links);
+    }
     CHECK(w.meta.at(META_BARROW) == d(t.at("barrow_min_dead")));
     CHECK(w.meta.at(META_FALLBACKS) == d(dd.fallbacks));
     CHECK(p604api::index_problem(path).empty());

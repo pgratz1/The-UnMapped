@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P605_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || worldgen::GENERATOR_VERSION == std::string_view("0.48.0");   // P6-04a: no mark moves
 #else
     return false;
 #endif
@@ -98,8 +98,8 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
         CHECK(a.out == b.out);
     }
     const std::string rs = report_of(sb, sites), rf = report_of(sb, full);
-    CHECK(starts_with(rs, "# worldgen report v6\n"));
-    CHECK(starts_with(rf, "# worldgen report v6\n"));
+    CHECK(starts_with(rs, "# worldgen report v7\n"));
+    CHECK(starts_with(rf, "# worldgen report v7\n"));
     CHECK(rs.find("[land_marks]") == std::string::npos);
     const std::size_t at = rf.find("\n[land_marks]\n");
     REQUIRE(at != std::string::npos);

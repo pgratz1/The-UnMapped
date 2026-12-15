@@ -15,7 +15,7 @@
 #include "cli_test_support.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P604A_API 1   // (the same switch as worldgen/tests/derive/p6_04a_api.hpp)
+#define UNMAPPED_P604A_API 1   // (the same switch as worldgen/tests/derive/p6_04a_api.hpp)
 
 namespace {
 

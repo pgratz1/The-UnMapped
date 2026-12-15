@@ -59,12 +59,12 @@ TEST_CASE("cli 12.4: escaping in meta values (test-only world)") {
         return world;
     };
     auto report_with_line = [](const std::string& line) {
-        std::string s = "# worldgen report v6\n[meta]\n";
+        std::string s = "# worldgen report v7\n[meta]\n";
         for (const auto& [k, v] : cli_meta_rows(0)) {
             s += v.empty() ? k + " =\n" : k + " = " + v + "\n";
         }
         s += line;
-        s += "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nderived_site = 0\ndungeon = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nlayer = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\n[layers]\n(none)\n";
+        s += "[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nlayer = 0\nmeta = 18\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\nregion_biome = 0\nregion_border = 0\nregion_control = 0\nregion_name = 0\nrelation = 0\nroad = 0\nsettlement = 0\nsettlement_census = 0\nsettlement_race = 0\nsite = 0\nsite_layout = 0\n[layers]\n(none)\n";
         return s;
     };
     SUBCASE("backslash and tab") {
@@ -96,12 +96,12 @@ TEST_CASE("cli 12.4: test-pattern world") {
     const std::vector<std::string> lines = lines_of(r.out);
     REQUIRE(lines.size() == 71);  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
     CHECK(r.out.back() == '\n');
-    CHECK(lines[0] == "# worldgen report v6");
+    CHECK(lines[0] == "# worldgen report v7");
     CHECK(lines[1] == "[meta]");
     CHECK(lines[18] == "stages = test_pattern");
     CHECK(lines[19] == "[tables]");
     std::vector<std::string> tables;
-    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "event", "event_cause", "event_kind",
+    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer",
                           "meta", "monster", "monster_kind", "pass", "phase", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
                           "region_control", "region_name", "relation", "road", "settlement", "settlement_census", "settlement_race", "site", "site_layout"}) {

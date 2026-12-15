@@ -740,6 +740,19 @@ PrizePlan plan_prizes(const Facts& facts, const DerivedIndex& index, const Sites
     for (const db::ArtifactHoldingRow* h : facts.open_holdings()) {  // ascending artifact
         const bool qualifies = h->state == 4 || (h->state == 6 && fallen_temple(h->site));
         if (!qualifies) {
+            // L-P7: P6-04 8.3 item 1 for the other states, on P6-04's inhabitant; the smallest site (L-P8).
+            for (std::size_t k = 0; k < infos.size(); ++k) {
+                const db::DungeonTableRow& d = plan.dungeons[k];
+                const bool monster_inside =
+                    d.inhabitant_type >= INHABITANT_MONSTER && d.inhabitant_type <= INHABITANT_HORROR_SEALED;
+                const bool here = (h->state == 6 && h->site == d.site && h->site != 0) ||
+                                  (h->state == 3 && monster_inside && h->holder == d.inhabitant) ||
+                                  (h->state == 5 && index.rest_of(h->holder) == d.site);
+                if (here) {
+                    plan.laid_other.emplace_back(h->artifact, d.site);
+                    break;
+                }
+            }
             continue;
         }
         plan.qualifying.push_back(h->artifact);
@@ -813,6 +826,9 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
     for (const auto& [a, site] : plan.laid) {
         prizes_at[site].emplace_back(a, PRIZE_LAID);
         tenant_sites.insert(site);
+    }
+    for (const auto& [a, site] : plan.laid_other) {
+        prizes_at[site].emplace_back(a, PRIZE_LAID);
     }
     std::vector<db::EventSiteTableRow> carried;
     for (const DenGroup& g : plan.groups) {

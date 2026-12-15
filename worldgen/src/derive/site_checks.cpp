@@ -338,7 +338,9 @@ std::optional<std::string> prize_checks(const Facts& facts, const SiteTables& t,
     }
     for (const auto& [a, n] : refs) {
         const bool qualifies = std::binary_search(plan.qualifying.begin(), plan.qualifying.end(), a);
-        if (n != (qualifies ? 1 : 0)) {
+        // L-P7: a qualifying artifact is a prize exactly once; a laid one of another state (P6-04 8.3 item 1) at
+        // most once (its row is checked by P4).
+        if (qualifies ? n != 1 : n > 1) {
             return "dungeon_prize: artifact a" + num(a) + " is a prize " + num(n) + " times";
         }
     }

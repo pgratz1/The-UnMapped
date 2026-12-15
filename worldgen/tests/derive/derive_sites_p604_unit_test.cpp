@@ -354,14 +354,27 @@ TEST_CASE("P6-04 5 to 8 (library): the stage's computation on every grid equals 
         const Derived eng = p604api::engine_derive(g.w, g.t);
         CHECK(eng.fatal == mine.fatal);
         if (!mine.fatal.empty()) continue;
-        CHECK(eng.rows == mine.rows);
         CHECK(eng.fallbacks == mine.fallbacks);
-        for (const auto& [id, lv] : mine.level) {
-            if (lv) CHECK(eng.level.at(id) == lv);
+        if (p604api::engine_has_prizes()) {
+            // P6-04a integration (L-P6): the engine also places dens and sets P6-04a's goals and levels; the rows of
+            // invariant 2 are P6-04's, the dungeon rows are compared by P6-04a's grid tests
+            Stored s;
+            s.derived = eng.rows;
+            s.layout = eng.layout;
+            s.links = eng.links;
+            const Stored own = p604_rows(s);
+            CHECK(own.derived == mine.rows);
+            CHECK(own.layout == mine.layout);
+            CHECK(own.links == mine.links);
+        } else {
+            CHECK(eng.rows == mine.rows);
+            for (const auto& [id, lv] : mine.level) {
+                if (lv) CHECK(eng.level.at(id) == lv);
+            }
+            CHECK(eng.layout == mine.layout);
+            CHECK(eng.dungeons == mine.dungeons);
+            CHECK(eng.links == mine.links);
         }
-        CHECK(eng.layout == mine.layout);
-        CHECK(eng.dungeons == mine.dungeons);
-        CHECK(eng.links == mine.links);
         for (const auto& [f, s] : mine.rest) CHECK(eng.rest.at(f) == s);
     }
 }

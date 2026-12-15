@@ -90,6 +90,17 @@ void world_case(const std::string& name, const std::string& path, const Tuning& 
     CHECK(site_tables_problem(w, stored_of(dd), t).empty());
     if (!p604api::INTEGRATED || !p604api::engine_is_046()) return;
     REQUIRE(w.stored.has_value());
+    if (p604api::engine_has_prizes()) {
+        // P6-04a integration (L-P6): at 0.48.0 the rows of invariant 2 are P6-04's; the dungeon rows, the dens and
+        // link 4 are P6-04a's (its golden holds their hashes), so `hash --detail` is not compared here.
+        const Stored s = p604_rows(*w.stored);
+        CHECK(table_hash(s.derived) == table_hash(dd.rows));
+        CHECK(table_hash(s.layout) == table_hash(dd.layout));
+        CHECK(table_hash(s.links) == table_hash(dd.links));
+        CHECK(w.meta.at(META_BARROW) == d(t.at("barrow_min_dead")));
+        CHECK(w.meta.at(META_FALLBACKS) == d(dd.fallbacks));
+        return;
+    }
     CHECK(table_hash(w.stored->derived) == table_hash(dd.rows));
     CHECK(table_hash(w.stored->layout) == table_hash(dd.layout));
     CHECK(table_hash(w.stored->dungeon) == table_hash(dd.dungeons));
@@ -123,7 +134,7 @@ void identity_case(const std::string& name, const std::string& path) {
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
         bool fresh = false;
-        for (const char* tb : {"derived_site", "site_layout", "dungeon", "event_site", "land_mark"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
+        for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
         if (!fresh) got.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {

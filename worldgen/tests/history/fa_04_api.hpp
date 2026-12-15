@@ -55,9 +55,9 @@ namespace fa04api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.47.0";  // P6-05 (no history change; P6-04: 0.46.0; P6-03: 0.45.0)
-inline constexpr std::int64_t SCHEMA_SPEC = 24;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                              // 13.1
-inline constexpr std::int64_t STREAMS_SPEC = 164;  // P6-04 11;  // P6-03 12                            // 11.1
+inline constexpr const char* GENERATOR_SPEC = "0.48.0";  // P6-04a (no history change; P6-05: 0.47.0; P6-04: 0.46.0; P6-03: 0.45.0)
+inline constexpr std::int64_t SCHEMA_SPEC = 25;  // P6-04a 12.1;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                              // 13.1
+inline constexpr std::int64_t STREAMS_SPEC = 165;  // P6-04a 11;  // P6-04 11;  // P6-03 12                            // 11.1
 inline constexpr std::int64_t KINDS_SPEC = 148;                              // 12.1
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 14.1 item 1
 inline constexpr std::int64_t K_FOUNDED = 136, K_FOUGHT = 137, K_SEAT_LOST = 138, K_BEREFT = 139, K_MASTER = 140,
@@ -70,7 +70,7 @@ inline constexpr std::int64_t GROUP_FACTIONS = 11, ALL_GROUPS = 0x1FFF;       //
 inline constexpr std::int64_t SUMMARY_ORDER_PINNED = 6;                      // 12.2 (FA-04's formula vectors; 0.41.0 pins 12 by FA-04a 3.2, fa04aapi)
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 770;                       // 14.1 item 8
 inline constexpr std::int64_t ORDER_EVENTS_MAX = 150;                        // 16 item 13
-inline constexpr std::int64_t EMPTY_WORLD_PAGES = 61;   // P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);                        // 13.1
+inline constexpr std::int64_t EMPTY_WORLD_PAGES = 62;   // P6-04a 12.1 (schema 25: dungeon_prize); P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);                        // 13.1
 
 #if defined(UNMAPPED_FA04_API)
 inline constexpr bool INTEGRATED = true;

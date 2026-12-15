@@ -139,8 +139,10 @@ TEST_CASE("P6-04a 14: P1, P2 and P5 and the amended S1 and S4 on corrupt copies,
     refused("P1-site", "UPDATE dungeon_prize SET site = 999999 WHERE id = " + d(w.pz->back()[0]),
             "dungeon_prize: p" + d(w.pz->back()[0]) + " is out of place");
     (void)p1;
-    // P2: a qualifying artifact moved off its row (ascending artifact id: the original is named first, 0 times)
-    const auto art = std::find_if(w.pz->begin(), w.pz->end(), [](const p604a_f::PRow& p) { return p[2] == 1; });
+    // P2: a qualifying artifact moved off its row (ascending artifact id: the original is named first, 0 times).
+    // Integration (L-P7): a laid row (subkind 1) may hold an artifact that does not qualify, so take a carried or
+    // denned one (subkinds 2 and 3 always qualify).
+    const auto art = std::find_if(w.pz->begin(), w.pz->end(), [](const p604a_f::PRow& p) { return p[2] == 1 && p[3] != 1; });
     if (art != w.pz->end()) {
         refused("P2", "UPDATE dungeon_prize SET ref = 9999999 WHERE id = " + d((*art)[0]), "dungeon_prize: artifact a" + d((*art)[4]) + " is a prize 0 times");
     } else {
@@ -154,7 +156,11 @@ TEST_CASE("P6-04a 14: P1, P2 and P5 and the amended S1 and S4 on corrupt copies,
     const auto den = std::find_if(w.ds.begin(), w.ds.end(), [](const p604a_f::DRow& r) { return r[1] == p604a_f::SITE_DEN; });
     REQUIRE(den != w.ds.end());
     const I64 first = w.ds.front()[0];
-    refused("S1", "UPDATE derived_site SET kind = 16 WHERE id = " + d(first), "derived_site: s" + d(first) + " is out of place");
+    // Integration: the first row that breaks "every den after every kind 11 to 15 id" is the kind 11 to 15 row after
+    // the den (the reference's S1 and the engine's agree).
+    REQUIRE(w.ds.size() >= 2U);
+    REQUIRE(w.ds[1][1] != p604a_f::SITE_DEN);
+    refused("S1", "UPDATE derived_site SET kind = 16 WHERE id = " + d(first), "derived_site: s" + d(first + 1) + " is out of place");
     // S4: a den moved off its region
     I64 off = -1;
     for (I64 c = 0; c < w.N * w.N && off < 0; ++c) {
