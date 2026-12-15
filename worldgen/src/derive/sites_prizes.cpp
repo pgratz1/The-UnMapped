@@ -394,9 +394,16 @@ struct Candidate {
     int table = 0;  // 0 an item a/a, 1 C-town, 2 C-leavings, 3 C-mine, 4 C-grave, 5 a fixed kind
 };
 
+// W-town (8.3, source 1): the worth of a fallen fortress's town cache, capped
+// by worth_max. Also the order of L-P10a's second step.
+std::int64_t w_town(const PrizeFacts& pf, const PrizesTuning& pt, const db::SettlementRow& town) {
+    return cap(pt, checked_mul(checked_mul(pf.peak(town), pt.town_worth_permille) / 1000, town.kind >= 4 ? 2 : 1));
+}
+
 // 8 for one dungeon. force (L-P10): a source laid as if its chance draw had
-// succeeded (0 none). misses: when not null, gains the dungeon's FloorMiss
-// entries (none when the dungeon ends at lesser_max).
+// succeeded (0 none); force SOURCE_FALLEN_ARMS (L-P10a) adds source 16 after
+// a fallen fortress's sources. misses: when not null, gains the dungeon's
+// FloorMiss entries (none when the dungeon ends at lesser_max).
 std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedIndex& index, const SitesTuning& st,
                                             const PrizesTuning& pt, const db::DungeonTableRow& d, int force = 0,
                                             std::vector<FloorMiss>* misses = nullptr) {
@@ -436,6 +443,9 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
     } else if (s.kind == SITE_KIND_BARROW) {
         sources = {15};
     }
+    if (fortress && force == SOURCE_FALLEN_ARMS) {
+        sources.push_back(SOURCE_FALLEN_ARMS);  // L-P10a: after every fortress source, never tried by 8.1
+    }
     const auto item = [&](std::int64_t subkind, std::int64_t quality, std::int64_t civ, std::int64_t figure,
                           std::int64_t event) {
         Candidate c;
@@ -458,9 +468,7 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
         Candidate c;
         switch (i) {
             case SOURCE_TOWN_CACHE: {
-                const std::int64_t w = checked_mul(checked_mul(pf.peak(*town), pt.town_worth_permille) / 1000,
-                                                   town->kind >= 4 ? 2 : 1);
-                c = cache(1, w, town->owner_civ, 0, town->ruin_event);
+                c = cache(1, w_town(pf, pt, *town), town->owner_civ, 0, town->ruin_event);
                 switch (town->ending) {
                     case 1: c.p = pt.cache_sacked; break;
                     case 2: c.p = pt.cache_overrun; break;
@@ -617,6 +625,10 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
                         break;
                     }
                 }
+                break;
+            }
+            case SOURCE_FALLEN_ARMS: {  // L-P10a: item a/a, quality 1, laid only when forced
+                c = item(0, 1, town->owner_civ, 0, town->ruin_event);
                 break;
             }
             default:
@@ -963,6 +975,35 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
                     out.floor_applied = true;
                     break;
                 }
+            }
+        }
+        // L-P10a: the second step, when step 1 had no pair: source 16 at the
+        // eligible fallen fortress (8.1: no goal yet, not held, below
+        // lesser_max) of largest W-town, ties by smallest site.
+        if (!any && best == nullptr && pt.lesser_max > 0) {
+            std::size_t pick = out.dungeons.size();
+            std::int64_t pick_worth = -1;
+            for (std::size_t k = 0; k < out.dungeons.size(); ++k) {  // ascending site
+                const db::DungeonTableRow& d = out.dungeons[k];
+                if (d.origin != ORIGIN_FALLEN_FORTRESS || d.goal_type != GOAL_NONE ||
+                    static_cast<std::int64_t>(lessers[k].size()) >= pt.lesser_max) {
+                    continue;
+                }
+                const SiteInfo s = site_info(facts, index, d.site);
+                const db::SettlementRow* town = town_of(facts, s);
+                if (!s.found || town == nullptr || held(facts, s) ||
+                    (s.kind != 1 && s.kind != SITE_KIND_RUIN)) {
+                    continue;
+                }
+                const std::int64_t w = w_town(pf, pt, *town);
+                if (w > pick_worth) {
+                    pick = k;
+                    pick_worth = w;
+                }
+            }
+            if (pick < out.dungeons.size()) {
+                lessers[pick] = lesser_for(pf, index, t, pt, out.dungeons[pick], SOURCE_FALLEN_ARMS);
+                out.floor_applied = true;
             }
         }
     }

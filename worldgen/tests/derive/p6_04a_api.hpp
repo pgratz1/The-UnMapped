@@ -40,7 +40,7 @@
 // floor_item). The cases that need the round-2 engine start with P604A_REQUIRE_R2(); p6_04a_api_impl.hpp reads the two
 // PrizesTuning members and fills SitesInput's region_border rows only with this switch. INTEGRATION: define it when
 // the round-2 engine is merged (adapt the names marked GUESS-R2 in p6_04a_api_impl.hpp).
-// #define UNMAPPED_P604A_R2 1
+#define UNMAPPED_P604A_R2 1
 
 namespace p604aapi {
 

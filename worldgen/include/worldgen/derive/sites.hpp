@@ -101,7 +101,9 @@ inline constexpr int SOURCE_GRAVE_GOODS = 12;
 inline constexpr int SOURCE_REGALIA = 13;
 inline constexpr int SOURCE_CASTER_STAFF = 14;
 inline constexpr int SOURCE_BARROW_ARMS = 15;
-inline constexpr int PRIZE_SOURCE_COUNT = 15;
+inline constexpr int PRIZE_SOURCE_COUNT = 15;  // the sources tried by 8.1
+// L-P10a: "arms of the fallen", laid only by the floor's second step, never tried by 8.1.
+inline constexpr int SOURCE_FALLEN_ARMS = 16;
 
 // 12.4: the meta keys written by the stage.
 inline constexpr std::string_view META_SITES_BARROW_MIN_DEAD = "sites.barrow_min_dead";

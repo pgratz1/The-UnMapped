@@ -94,7 +94,7 @@ TEST_CASE("cli 12.4: test-pattern world") {
     const ProcessResult r = sb.cli({"report", "--db", u8(world)});
     REQUIRE(r.exit_code == EXIT_OK);
     const std::vector<std::string> lines = lines_of(r.out);
-    REQUIRE(lines.size() == 71);  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
+    REQUIRE(lines.size() == 72);  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
     CHECK(r.out.back() == '\n');
     CHECK(lines[0] == "# worldgen report v7");
     CHECK(lines[1] == "[meta]");
@@ -111,13 +111,13 @@ TEST_CASE("cli 12.4: test-pattern world") {
     for (std::size_t k = 0; k < tables.size(); ++k) {
         CHECK(lines[20 + k] == tables[k]);
     }
-    CHECK(lines[67] == "[layers]");   // P6-03: road; schema 15: 40 tables
-    CHECK(starts_with(lines[68], "test.ramp u8 256x256 codec=1 bytes="));
-    CHECK(lines[68].substr(lines[68].size() - 14) == " min=0 max=255");
-    CHECK(lines[68] == layer_line("test.ramp", "u8", p004::ramp_cells()));
-    CHECK(lines[69] == layer_line("test.hash", "u8", p004::hash_cells(0)));
-    CHECK(lines[70] == layer_line("test.noise", "i16", p004::noise_cells(0)));
-    MESSAGE("seed-0 pattern report layer lines:\n", lines[68], "\n", lines[69], "\n", lines[70]);
+    CHECK(lines[68] == "[layers]");   // P6-03: road; schema 15: 40 tables
+    CHECK(starts_with(lines[69], "test.ramp u8 256x256 codec=1 bytes="));
+    CHECK(lines[69].substr(lines[69].size() - 14) == " min=0 max=255");
+    CHECK(lines[69] == layer_line("test.ramp", "u8", p004::ramp_cells()));
+    CHECK(lines[70] == layer_line("test.hash", "u8", p004::hash_cells(0)));
+    CHECK(lines[71] == layer_line("test.noise", "i16", p004::noise_cells(0)));
+    MESSAGE("seed-0 pattern report layer lines:\n", lines[69], "\n", lines[70], "\n", lines[71]);
 }
 
 TEST_CASE("cli 12.4: --out writes the same bytes as stdout") {

@@ -813,12 +813,12 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 25") {   // a version above this build's (24, P6-05 9; 23 at P6-04)
-        const auto r = WorldReader::open(variant("uv25.db", "PRAGMA user_version = 25"));
+    SUBCASE("user_version 26") {   // a version above this build's (25, P6-04a 12.1; 24 at P6-05)
+        const auto r = WorldReader::open(variant("uv26.db", "PRAGMA user_version = 26"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 25, this build reads 25");
+        CHECK(r.error().message == "world schema version 26, this build reads 25");
     }
     SUBCASE("user_version 19: a schema-19 (0.39.0) world is refused (P1-07 6.1, 10.2 T5)") {
         const auto r = WorldReader::open(variant("uv19.db", "PRAGMA user_version = 19"));
@@ -857,7 +857,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(r.error().message == "world schema version 4, this build reads 25");
     }
     SUBCASE("meta.schema_version 23, 7 and 4") {   // 23: above this build's 22 (P6-03)
-        CHECK(open_code(variant("msv25.db", "UPDATE meta SET value = '25' WHERE key = 'schema_version'")) ==
+        CHECK(open_code(variant("msv26.db", "UPDATE meta SET value = '26' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("msv7.db", "UPDATE meta SET value = '7' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
@@ -954,7 +954,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
     SUBCASE("validation order: the earlier check wins") {
         CHECK(open_code(variant("o1.db", "PRAGMA application_id = 1; PRAGMA user_version = 10")) ==
               name(ErrorCode::not_world));
-        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 25; DELETE FROM meta WHERE key = 'seed'")) ==
+        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 26; DELETE FROM meta WHERE key = 'seed'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("o3.db", "DELETE FROM meta WHERE key = 'seed'; UPDATE meta SET value = '7' WHERE key "
                                          "= 'param.map_size'")) == name(ErrorCode::meta_key_missing));
