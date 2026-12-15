@@ -1,35 +1,35 @@
-# Dungeon prizes (spec P6-04a 10). Generator 0.48.0. The interim values of
-# the spec; one calibration round (P6-04a 18.3) may move the chances and
-# lure_cells. Every field is read by the derivation stage `sites` only and
+# Dungeon prizes (spec P6-04a 10). Generator 0.48.0. Calibrated once (P6-04a
+# 18.3, docs/reviews/p6-04a-calibration.md): the chances and lure_cells moved
+# from the interim values of the spec. Every field is read by the derivation stage `sites` only and
 # changes nothing but the tables derived_site (dens), site_layout, dungeon,
 # event_site and dungeon_prize, and meta.
 [derive.prizes]
-lure_cells = 48
+lure_cells = 96
 den_max_cells = 8
 den_menace_min = 10
 ended_temple_relics = 1
-lesser_max = 2
-cache_sacked = 300
-cache_overrun = 700
+lesser_max = 3
+cache_sacked = 500
+cache_overrun = 800
 cache_plague = 800
-cache_famine = 400
-cache_left = 150
-cache_fled = 600
-order_arms = 600
-tower_staff = 500
-temple_relic = 500
-smithwork = 300
-leavings = 600
-spoils = 700
-ore = 500
-ore_lost = 900
-mine_smith = 300
-offerings = 700
-sanctum_relic = 400
-grave_goods = 700
-regalia = 300
-caster_staff = 600
-barrow_arms = 600
+cache_famine = 550
+cache_left = 350
+cache_fled = 650
+order_arms = 900
+tower_staff = 1000
+temple_relic = 1000
+smithwork = 1000
+leavings = 800
+spoils = 1000
+ore = 0
+ore_lost = 0
+mine_smith = 1000
+offerings = 200
+sanctum_relic = 1000
+grave_goods = 100
+regalia = 1000
+caster_staff = 1000
+barrow_arms = 800
 town_worth_permille = 50
 leavings_worth_permille = 250
 ore_worth_per_level = 400
