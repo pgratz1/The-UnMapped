@@ -1018,6 +1018,8 @@ void ViewerScreen::on_view_selected(int64_t index) {
     }
     push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
+    map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: uploaded with the image
+    map_view_->set_river_strokes(model_->river_strokes_of(index));
     map_view_->set_image(model_->get_view_image(index));
     push_markers();  // P4-04 8.4: over every view
     show_status(view_tooltip(info).replace("\n", "   "), false);
@@ -1178,6 +1180,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
 void ViewerScreen::on_view_image_changed(int64_t index) {
     const int64_t start = now_nsec();
     if (index == model_->get_selected_view()) {
+        map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: the territory's year
         map_view_->set_image(model_->get_view_image(index));  // same size: texture updated, place kept
     }
     year_steps_.image = now_nsec() - start;
@@ -1595,6 +1598,57 @@ void ViewerScreen::bench_zoom_sync() {
         " calls, ", points_hi, " points; set_year at zoom 4 with the draw list, 20 years: mean ",
         godot::String::num(static_cast<double>(year_total) / 20.0 / 1000000.0, 4), " ms, max ",
         godot::String::num(static_cast<double>(year_max) / 1000000.0, 4), " ms, tiles uploaded ", year_tiles);
+    // P6-05b: year changes with the smooth map (the territory and smooth
+    // strips uploaded, the river and route draw lists rebuilt) at zoom 4 and
+    // at the largest zoom, 20 years each.
+    for (const double zoom : {4.0, LayerMapView::MAX_ZOOM}) {
+        map_view_->centre_on(bench_zoom_cell_, zoom);
+        int64_t worst = 0, sum = 0, tiles = 0, worst_year = -1;
+        // Round 2: the parts of the slowest change (microseconds).
+        LayerMapView::UploadTimes worst_upload;
+        int64_t worst_tiles = 0;
+        ViewerModel::YearChangeSteps ws;
+        int64_t upload_sum = 0;
+        for (int k = 1; k <= 20; ++k) {
+            const int64_t year = end * k / 20;
+            const int64_t tiles0 = map_view_->tiles_uploaded();
+            const int64_t t0 = now_nsec();
+            model_->set_year(year == model_->get_year() ? year - 1 : year);
+            (void)map_view_->river_draw_items();
+            (void)map_view_->route_draw_items();
+            const int64_t took = now_nsec() - t0;
+            const LayerMapView::UploadTimes& u = map_view_->last_upload_times();
+            upload_sum += u.compose + u.dirty + u.build + u.update;
+            if (took > worst) {
+                worst_year = year;
+                worst_upload = u;
+                ws = model_->last_year_change();
+                worst_tiles = map_view_->tiles_uploaded() - tiles0;
+            }
+            worst = std::max(worst, took);
+            sum += took;
+            tiles += map_view_->tiles_uploaded() - tiles0;
+        }
+        godot::UtilityFunctions::print(
+            "UNMAPPED-BENCH: smooth map at zoom ", zoom, ": upload_tiles mean ",
+            godot::String::num(static_cast<double>(upload_sum) / 20.0 / 1000.0, 3), " ms; slowest change (year ",
+            worst_year, "): set_year ", godot::String::num(static_cast<double>(ws.total) / 1e6, 3), " ms of which draw ",
+            godot::String::num(static_cast<double>(ws.draw) / 1e6, 3), ", image signal ",
+            godot::String::num(static_cast<double>(ws.image_signal) / 1e6, 3), ", markers ",
+            godot::String::num(static_cast<double>(ws.markers + ws.markers_signal) / 1e6, 3), ", year signal ",
+            godot::String::num(static_cast<double>(ws.year_signal) / 1e6, 3), ", browser ",
+            godot::String::num(static_cast<double>(ws.browser + ws.browser_signal) / 1e6, 3), "; upload compose ", godot::String::num(static_cast<double>(worst_upload.compose) / 1000.0, 3), " ms, dirty ",
+            godot::String::num(static_cast<double>(worst_upload.dirty) / 1000.0, 3), " ms, build ",
+            godot::String::num(static_cast<double>(worst_upload.build) / 1000.0, 3), " ms, update ",
+            godot::String::num(static_cast<double>(worst_upload.update) / 1000.0, 3), " ms, ", worst_tiles, " tiles",
+            worst_upload.whole ? " (every tile)" : "");
+        godot::UtilityFunctions::print("UNMAPPED-BENCH: smooth map (", map_view_->smooth_tiles() ? "on" : "off",
+                                       "): set_year at zoom ", zoom, " with the river and route draw lists, 20 years: mean ",
+                                       godot::String::num(static_cast<double>(sum) / 20.0 / 1000000.0, 4), " ms, max ",
+                                       godot::String::num(static_cast<double>(worst) / 1000000.0, 4),
+                                       " ms, tiles uploaded ", tiles);
+    }
+    map_view_->centre_on(bench_zoom_cell_, 4.0);
     bench_zoom_left_ = 20;
 }
 
@@ -1636,9 +1690,27 @@ void ViewerScreen::bench_frame_step() {
     }
     bench_frame_start_ = now_nsec();
     model_->set_year(bench_frame_year_);
+    bench_frame_set_year_.push_back(now_nsec() - bench_frame_start_);
 }
 
 void ViewerScreen::finish_bench() {
+    if (!bench_frame_set_year_.empty()) {
+        // P6-05b round 2: the year change itself, one a frame, at the zoom
+        // the windowed pass runs at (4), so the renderer's staging space is
+        // freed between changes as in use.
+        int64_t worst = 0, sum = 0;
+        for (const int64_t t : bench_frame_set_year_) {
+            worst = std::max(worst, t);
+            sum += t;
+        }
+        godot::UtilityFunctions::print(
+            "UNMAPPED-BENCH: set_year alone, one change a frame at zoom ", map_view_->get_zoom(), ": ",
+            static_cast<int64_t>(bench_frame_set_year_.size()), " changes, mean ",
+            godot::String::num(static_cast<double>(sum) / static_cast<double>(bench_frame_set_year_.size()) / 1e6, 4),
+            " ms, max ", godot::String::num(static_cast<double>(worst) / 1e6, 4), " ms, smooth map ",
+            map_view_->smooth_tiles() ? "on" : "off");
+        bench_frame_set_year_.clear();
+    }
     if (!bench_frame_times_.empty()) {
         int64_t idle_max = 0;
         int64_t idle_total = 0;

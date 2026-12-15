@@ -365,4 +365,34 @@ std::vector<std::uint8_t> render_territory(const TerritoryBase& base, const hist
     return render_territory(base, fill, holders, overlords, scale);
 }
 
+TerritoryBase TerritoryBase::build_bare(const db::LayerGrid& elevation, const db::LayerGrid* water,
+                                        const db::LayerGrid& biome, const db::LayerGrid& region,
+                                        std::span<const BiomeColour> biome_table) {
+    if (composite_regions_problem(elevation, water, nullptr, nullptr, biome, region)) {
+        fatal("TerritoryBase::build_bare: unsuitable layers");
+    }
+    std::vector<std::uint8_t> lake;
+    const std::vector<Rgb> colour = detail::bare_biomes_colours(elevation, biome, biome_table, water, lake);
+    const std::vector<std::int16_t>& e = *elevation.get_if<std::int16_t>();
+    const std::vector<std::uint16_t>& ids = *region.get_if<std::uint16_t>();
+    TerritoryBase base;
+    base.width_ = elevation.width;
+    base.height_ = elevation.height;
+    base.cells_.resize(e.size());
+    const std::uint32_t w = elevation.width;
+    for (std::size_t i = 0; i < e.size(); ++i) {
+        Cell& c = base.cells_[i];
+        c.base = colour[i];
+        if (ids[i] == 0U || e[i] < 0 || lake[i] != 0U) {
+            continue;
+        }
+        const auto x = static_cast<std::uint32_t>(i % w);
+        const auto y = static_cast<std::uint32_t>(i / w);
+        c.factor = static_cast<std::uint16_t>(hillshade_factor(e, w, elevation.height, x, y));
+        c.region = ids[i];
+        c.kind = KIND_FILLABLE;
+    }
+    return base;
+}
+
 }  // namespace worldgen::inspect

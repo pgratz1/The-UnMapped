@@ -6,6 +6,8 @@
 #include <cstring>
 
 #include <godot_cpp/classes/font.hpp>
+#include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -18,14 +20,325 @@
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
 #include "worldgen/inspect/markers.hpp"
+#include "worldgen/inspect/render.hpp"
 
 namespace unmapped {
 
 namespace {
 
-constexpr double MIN_ZOOM = 1.0 / 64.0;
-constexpr double MAX_ZOOM = 64.0;
 constexpr double WHEEL_FACTOR = 1.25;
+// P6-05b: the wheel zoom eases toward its target at this rate per second.
+constexpr double ZOOM_EASE_RATE = 16.0;
+
+// P6-05b: the smooth map shader (see layer_map_view.hpp). A tile texture is
+// four strips of (w + 2 apron) x (h + 2 apron) texels side by side: 0 the
+// raster RGB; 1 the bare colour RGB and the class (A: 0 land, 1 sea, 2
+// lake); 2 the region (RG, little-endian) and the holder (BA); 3 the group
+// (RG). UV covers strip 0's inner part.
+constexpr const char* SMOOTH_SHADER = R"(
+shader_type canvas_item;
+
+uniform float zoom = 1.0;
+uniform float smooth_t = 1.0;
+uniform bool vector_on = false;
+uniform int mode = 0;
+uniform float realm_px = 2.0;
+uniform float inner_px = 2.0;
+uniform float class_blend = 1.0;
+uniform float edge_long = 2.5;
+
+// The cubic B-spline kernel (support -2 to 2) and its derivative.
+float kern(float x) {
+    float a = abs(x);
+    if (a < 1.0) {
+        return (4.0 - 6.0 * a * a + 3.0 * a * a * a) / 6.0;
+    }
+    if (a < 2.0) {
+        float s = 2.0 - a;
+        return s * s * s / 6.0;
+    }
+    return 0.0;
+}
+float dkern(float x) {
+    float a = abs(x);
+    float g = sign(x);
+    if (a < 1.0) {
+        return g * (-2.0 * a + 1.5 * a * a);
+    }
+    if (a < 2.0) {
+        float s = 2.0 - a;
+        return -g * 0.5 * s * s;
+    }
+    return 0.0;
+}
+
+vec4 catrom(float t) {
+    float t2 = t * t;
+    float t3 = t2 * t;
+    return 0.5 * vec4(-t3 + 2.0 * t2 - t, 3.0 * t3 - 5.0 * t2 + 2.0, -3.0 * t3 + 4.0 * t2 + t, t3 - t2);
+}
+vec4 dcatrom(float t) {
+    float t2 = t * t;
+    return 0.5 * vec4(-3.0 * t2 + 4.0 * t - 1.0, 9.0 * t2 - 10.0 * t, -9.0 * t2 + 8.0 * t + 1.0, 3.0 * t2 - 2.0 * t);
+}
+vec4 bspline(float t) {
+    float s = 1.0 - t;
+    float t2 = t * t;
+    float t3 = t2 * t;
+    return vec4(s * s * s, 3.0 * t3 - 6.0 * t2 + 4.0, -3.0 * t3 + 3.0 * t2 + 3.0 * t + 1.0, t3) / 6.0;
+}
+vec4 dbspline(float t) {
+    float s = 1.0 - t;
+    return vec4(-s * s, 3.0 * t * t - 4.0 * t, -3.0 * t * t + 2.0 * t + 1.0, t * t) / 2.0;
+}
+int byte_of(float v) {
+    return int(v * 255.0 + 0.5);
+}
+vec3 dim_of(vec3 c) {
+    float l = (77.0 * c.r + 150.0 * c.g + 29.0 * c.b) * 255.0 / 256.0;
+    return c * (l > 175.0 ? 10.0 / 16.0 : 12.0 / 16.0);
+}
+
+void fragment() {
+    ivec2 tsize = textureSize(TEXTURE, 0);
+    int sw = tsize.x / 4;
+    vec2 p = UV * vec2(tsize);
+    ivec2 pc = ivec2(floor(p));
+    if (!vector_on) {
+        COLOR = vec4(texelFetch(TEXTURE, pc, 0).rgb, 1.0);
+    } else {
+        vec2 q = p - 0.5;
+        vec2 qf = floor(q);
+        ivec2 b = ivec2(qf);
+        vec2 f = q - qf;
+        vec4 bx = bspline(f.x);
+        vec4 by = bspline(f.y);
+        // The class weights: cubic B-spline (class_blend 1), which removes the
+        // stair steps' period, so a staircase reads as a straight or curved
+        // edge; Catmull-Rom (class_blend 0) would keep a lone cell as a dot
+        // but leaves a wobble along diagonal steps.
+        vec4 cx = mix(catrom(f.x), bx, class_blend);
+        vec4 cy = mix(catrom(f.y), by, class_blend);
+        vec4 dx = mix(dcatrom(f.x), dbspline(f.x), class_blend);
+        vec4 dy = mix(dcatrom(f.y), dbspline(f.y), class_blend);
+        int key[16];
+        int reg[16];
+        int grp[16];
+        vec3 col[16];
+        float wc[16];
+        vec2 gc[16];
+        float wb[16];
+        for (int j = 0; j < 4; j++) {
+            for (int i = 0; i < 4; i++) {
+                int k = j * 4 + i;
+                ivec2 t = clamp(b + ivec2(i - 1, j - 1), ivec2(0), ivec2(sw - 1, tsize.y - 1));
+                vec4 s1 = texelFetch(TEXTURE, t + ivec2(sw, 0), 0);
+                vec4 s2 = texelFetch(TEXTURE, t + ivec2(2 * sw, 0), 0);
+                vec4 s3 = texelFetch(TEXTURE, t + ivec2(3 * sw, 0), 0);
+                int kind = byte_of(s1.a);
+                int holder = byte_of(s2.b) + 256 * byte_of(s2.a);
+                key[k] = kind != 0 ? kind : 3 + (mode == 2 ? holder : 0);
+                reg[k] = byte_of(s2.r) + 256 * byte_of(s2.g);
+                grp[k] = byte_of(s3.r) + 256 * byte_of(s3.g);
+                col[k] = s1.rgb;
+                wc[k] = cx[i] * cy[j];
+                gc[k] = vec2(dx[i] * cy[j], cx[i] * dy[j]);
+                wb[k] = bx[i] * by[j];
+            }
+        }
+        // The class of the greatest interpolated weight (W) and the next (R).
+        int kw = -1;
+        int kr = -1;
+        float sw_ = -1e9;
+        float sr = -1e9;
+        for (int k = 0; k < 16; k++) {
+            bool seen = false;
+            for (int m = 0; m < k; m++) {
+                if (key[m] == key[k]) {
+                    seen = true;
+                }
+            }
+            if (seen) {
+                continue;
+            }
+            float s = 0.0;
+            for (int m = 0; m < 16; m++) {
+                if (key[m] == key[k]) {
+                    s += wc[m];
+                }
+            }
+            if (s > sw_) {
+                sr = sw_;
+                kr = kw;
+                sw_ = s;
+                kw = key[k];
+            } else if (s > sr) {
+                sr = s;
+                kr = key[k];
+            }
+        }
+        vec3 cw = vec3(0.0);
+        vec3 cr = vec3(0.0);
+        float bw = 0.0;
+        float br = 0.0;
+        vec2 gw = vec2(0.0);
+        vec2 gr = vec2(0.0);
+        int grpw = 0;
+        int grpr = 0;
+        vec3 anyw = vec3(0.0);
+        vec3 anyr = vec3(0.0);
+        for (int k = 0; k < 16; k++) {
+            if (key[k] == kw) {
+                anyw = col[k];
+                cw += wb[k] * col[k];
+                bw += wb[k];
+                gw += gc[k];
+                grpw = grp[k];
+            } else if (key[k] == kr) {
+                cr += wb[k] * col[k];
+                br += wb[k];
+                gr += gc[k];
+                grpr = grp[k];
+                anyr = col[k];
+            }
+        }
+        cw = bw > 1e-5 ? cw / bw : anyw;
+        cr = br > 1e-5 ? cr / br : anyr;
+        float dist = 1e6;
+        if (kr >= 0) {
+            dist = (sw_ - sr) * zoom / max(length(gw - gr), 1e-4);
+            // Round 2: the edge between the two classes from a filter long
+            // along the edge (edge_long cells of B-spline scale) and as
+            // narrow as the B-spline across it, so a shore at a shallow
+            // angle to the grid reads as a straight line while a strip one
+            // cell wide keeps its width. The direction is the narrow
+            // filter's gradient. Blended in from zoom 5 to 8 (below, the
+            // ripple is under a pixel), and only within 1.5 cells of the
+            // narrow filter's edge (the long filter moves it by less).
+            float edge_mix = clamp((zoom - 5.0) / 3.0, 0.0, 1.0);
+            vec2 g = gw - gr;
+            float gl = length(g);
+            if (edge_mix > 0.0 && gl > 1e-4 && (sw_ - sr) < 1.5 * gl) {
+                vec2 nn = g / gl;
+                vec2 tt = vec2(-nn.y, nn.x);
+                float aw = 0.0;
+                float ar = 0.0;
+                float at = 0.0;
+                vec2 daw = vec2(0.0);
+                vec2 dar = vec2(0.0);
+                vec2 dat = vec2(0.0);
+                ivec2 bq = ivec2(floor(q + 0.5));
+                for (int j = -6; j <= 6; j++) {
+                    for (int i = -6; i <= 6; i++) {
+                        vec2 d = vec2(bq + ivec2(i, j)) - q;
+                        float dt = dot(d, tt) / edge_long;
+                        float dn = dot(d, nn);
+                        if (abs(dt) >= 2.0 || abs(dn) >= 2.0) {
+                            continue;
+                        }
+                        float kt = kern(dt);
+                        float kn = kern(dn);
+                        float w = kt * kn;
+                        vec2 dw = -(dkern(dt) * kn / edge_long * tt + kt * dkern(dn) * nn);
+                        ivec2 t = clamp(bq + ivec2(i, j), ivec2(0), ivec2(sw - 1, tsize.y - 1));
+                        int kind = byte_of(texelFetch(TEXTURE, t + ivec2(sw, 0), 0).a);
+                        int key2 = kind;
+                        if (kind == 0) {
+                            vec4 s2 = texelFetch(TEXTURE, t + ivec2(2 * sw, 0), 0);
+                            key2 = 3 + (mode == 2 ? byte_of(s2.b) + 256 * byte_of(s2.a) : 0);
+                        }
+                        at += w;
+                        dat += dw;
+                        if (key2 == kw) {
+                            aw += w;
+                            daw += dw;
+                        } else if (key2 == kr) {
+                            ar += w;
+                            dar += dw;
+                        }
+                    }
+                }
+                if (at > 1e-4) {
+                    // (aw - ar) / at and its gradient.
+                    float diff = (aw - ar) / at;
+                    vec2 dg = (daw - dar) / at - diff * dat / at;
+                    float adist = diff * zoom / max(length(dg), 1e-4);
+                    dist = mix(dist, adist, edge_mix);
+                }
+            }
+            if (dist < 0.0) {
+                // The long filter gives this point to the other class.
+                int tk = kw; kw = kr; kr = tk;
+                vec3 tc = cw; cw = cr; cr = tc;
+                int tg = grpw; grpw = grpr; grpr = tg;
+                dist = -dist;
+            }
+        }
+        vec3 nearest = texelFetch(TEXTURE, pc + ivec2(sw, 0), 0).rgb;
+        vec3 fillc = kr >= 0 ? mix(cr, cw, clamp(0.5 + dist, 0.0, 1.0)) : cw;
+        fillc = mix(nearest, fillc, smooth_t);
+        vec4 ink = vec4(0.0);
+        if (mode == 2 && kw >= 3 && kr >= 3) {
+            vec3 lc = grpw != grpr ? vec3(0.0) : dim_of(cw);
+            ink = vec4(lc, clamp(realm_px * 0.5 + 0.5 - dist, 0.0, 1.0));
+        }
+        if (mode >= 1 && kw >= 3) {
+            // The region of the greatest weight inside W and the next.
+            int rw = -1;
+            int rr = -1;
+            float tw = -1e9;
+            float tr = -1e9;
+            for (int k = 0; k < 16; k++) {
+                if (key[k] != kw || reg[k] == 0) {
+                    continue;
+                }
+                bool seen = false;
+                for (int m = 0; m < k; m++) {
+                    if (key[m] == kw && reg[m] == reg[k]) {
+                        seen = true;
+                    }
+                }
+                if (seen) {
+                    continue;
+                }
+                float s = 0.0;
+                for (int m = 0; m < 16; m++) {
+                    if (key[m] == kw && reg[m] == reg[k]) {
+                        s += wc[m];
+                    }
+                }
+                if (s > tw) {
+                    tr = tw;
+                    rr = rw;
+                    tw = s;
+                    rw = reg[k];
+                } else if (s > tr) {
+                    tr = s;
+                    rr = reg[k];
+                }
+            }
+            if (rr > 0) {
+                vec2 g1 = vec2(0.0);
+                vec2 g2 = vec2(0.0);
+                for (int k = 0; k < 16; k++) {
+                    if (key[k] == kw && reg[k] == rw) {
+                        g1 += gc[k];
+                    } else if (key[k] == kw && reg[k] == rr) {
+                        g2 += gc[k];
+                    }
+                }
+                float dr = (tw - tr) * zoom / max(length(g1 - g2), 1e-4);
+                float cov = clamp(inner_px * 0.5 + 0.5 - dr, 0.0, 1.0);
+                vec3 lc = mode == 1 ? vec3(0.0) : (kw == 3 ? cw * 0.5 : dim_of(cw));
+                if (cov > ink.a) {
+                    ink = vec4(lc, cov);
+                }
+            }
+        }
+        COLOR = vec4(mix(fillc, ink.rgb, ink.a), 1.0);
+    }
+}
+)";
 // P4-04 8.4 as changed by P4-05 12.1 F1: glyph cell size steps and the zoom
 // below which small markers are left out.
 constexpr double GLYPH_STEP_2 = 0.5;
@@ -67,6 +380,9 @@ void LayerMapView::upload_tiles(bool changed_only) {
     // upload (4 MiB at 1024, converted from RGB8 by the engine) cost about
     // 3 ms each time and stalled for 170 ms once the renderer's staging
     // space ran out between frames.
+    const auto usec = [] { return static_cast<int64_t>(godot::Time::get_singleton()->get_ticks_usec()); };
+    const int64_t t_start = usec();
+    upload_times_ = {};
     godot::Ref<godot::Image> source = image_;
     if (source->get_format() != godot::Image::FORMAT_RGB8 || source->has_mipmaps()) {
         source = image_->duplicate();
@@ -115,9 +431,23 @@ void LayerMapView::upload_tiles(bool changed_only) {
         }
         bytes = composed_.data();
     }
-    if (!changed_only || shown_.size() != width * height * 3U) {
+    // P6-05b: the smooth strips, when there is a smooth map for this image.
+    const bool smooth = smooth_active();
+    if (smooth) {
+        compose_smooth();
+    }
+    const int64_t t_composed = usec();
+    upload_times_.compose = t_composed - t_start;
+    if (!changed_only || shown_.size() != width * height * 3U || smooth != smooth_tiles_ ||
+        (smooth && smooth_shown_.size() != smooth_next_.size())) {
         tiles_.clear();
         shown_.assign(bytes, bytes + width * height * 3U);
+        smooth_tiles_ = smooth;
+        if (smooth) {
+            smooth_shown_ = smooth_next_;
+        } else {
+            smooth_shown_.clear();
+        }
         for (int32_t ty = 0; ty < image_size_.y; ty += TILE) {
             for (int32_t tx = 0; tx < image_size_.x; tx += TILE) {
                 Tile tile;
@@ -127,12 +457,18 @@ void LayerMapView::upload_tiles(bool changed_only) {
             }
         }
         tiles_uploaded_ += static_cast<int64_t>(tiles_.size());
+        upload_times_.whole = true;
+        upload_times_.build = usec() - t_composed;
         return;
     }
     const auto row_at = [width](int32_t x, int32_t y) {
         return (static_cast<std::size_t>(y) * width + static_cast<std::size_t>(x)) * 3U;
     };
-    for (Tile& tile : tiles_) {
+    // Which tiles differ (the raster in the tile, the smooth strips in the
+    // tile and its apron), then the new bytes, then those tiles' textures.
+    std::vector<uint8_t> dirty(tiles_.size(), 0);
+    for (std::size_t t = 0; t < tiles_.size(); ++t) {
+        const Tile& tile = tiles_[t];
         const auto row_bytes = static_cast<std::size_t>(tile.rect.size.x) * 3U;
         const int32_t y_end = tile.rect.position.y + tile.rect.size.y;
         bool differs = false;
@@ -140,21 +476,216 @@ void LayerMapView::upload_tiles(bool changed_only) {
             const std::size_t at = row_at(tile.rect.position.x, y);
             differs = std::memcmp(bytes + at, shown_.data() + at, row_bytes) != 0;
         }
-        if (!differs) {
-            continue;
+        if (!differs && smooth) {
+            const int32_t x0 = std::max(0, tile.rect.position.x - SMOOTH_APRON);
+            const int32_t x1 = std::min(image_size_.x, tile.rect.position.x + tile.rect.size.x + SMOOTH_APRON);
+            const int32_t y0 = std::max(0, tile.rect.position.y - SMOOTH_APRON);
+            const int32_t y1 = std::min(image_size_.y, y_end + SMOOTH_APRON);
+            for (int32_t y = y0; y < y1 && !differs; ++y) {
+                const std::size_t at = (static_cast<std::size_t>(y) * width + static_cast<std::size_t>(x0)) * 12U;
+                differs = std::memcmp(smooth_next_.data() + at, smooth_shown_.data() + at,
+                                      static_cast<std::size_t>(x1 - x0) * 12U) != 0;
+            }
         }
-        for (int32_t y = tile.rect.position.y; y < y_end; ++y) {
-            const std::size_t at = row_at(tile.rect.position.x, y);
-            std::memcpy(shown_.data() + at, bytes + at, row_bytes);
+        dirty[t] = differs ? 1U : 0U;
+    }
+    std::memcpy(shown_.data(), bytes, shown_.size());
+    if (smooth) {
+        smooth_shown_.swap(smooth_next_);
+    }
+    const int64_t t_dirty = usec();
+    upload_times_.dirty = t_dirty - t_composed;
+    for (std::size_t t = 0; t < tiles_.size(); ++t) {
+        if (dirty[t] != 0U) {
+            const int64_t b0 = usec();
+            const godot::Ref<godot::Image> img = tile_image(tiles_[t].rect);
+            const int64_t b1 = usec();
+            tiles_[t].texture->update(img);
+            upload_times_.build += b1 - b0;
+            upload_times_.update += usec() - b1;
+            ++tiles_uploaded_;
         }
-        tile.texture->update(tile_image(tile.rect));
-        ++tiles_uploaded_;
+    }
+}
+
+bool LayerMapView::smooth_active() const noexcept {
+    return screen_space_routes_ && smooth_src_ && smooth_src_->valid() &&
+           smooth_src_->width == static_cast<uint32_t>(image_size_.x) &&
+           smooth_src_->height == static_cast<uint32_t>(image_size_.y);
+}
+
+void LayerMapView::compose_smooth() {
+    // Per cell 12 bytes, strips 1 to 3 of the tile: the bare colour with
+    // the land marks of the smooth view, the class; region and holder; group.
+    const SmoothMap& m = *smooth_src_;
+    const std::size_t n = std::size_t{m.width} * m.height;
+    smooth_next_.resize(n * 12U);
+    const bool territory = m.mode == SmoothMap::Mode::territory;
+    uint8_t* o = smooth_next_.data();
+    for (std::size_t i = 0; i < n; ++i, o += 12) {
+        o[0] = m.rgb[i * 3U];
+        o[1] = m.rgb[i * 3U + 1U];
+        o[2] = m.rgb[i * 3U + 2U];
+        o[3] = m.kind[i];
+        o[4] = static_cast<uint8_t>(m.region[i] & 0xFFU);
+        o[5] = static_cast<uint8_t>(m.region[i] >> 8U);
+        const uint16_t holder = territory ? m.holder[i] : uint16_t{0};
+        const uint16_t group = territory ? m.group[i] : uint16_t{0};
+        o[6] = static_cast<uint8_t>(holder & 0xFFU);
+        o[7] = static_cast<uint8_t>(holder >> 8U);
+        o[8] = static_cast<uint8_t>(group & 0xFFU);
+        o[9] = static_cast<uint8_t>(group >> 8U);
+        o[10] = 0;
+        o[11] = 255;
+    }
+    if (mark_side_ == m.width && mark_side_ == m.height && mark_smooth_.size() == mark_cells_.size() * 4U) {
+        for (std::size_t k = 0; k < mark_cells_.size(); ++k) {
+            const std::size_t at = static_cast<std::size_t>(mark_cells_[k]) * 12U;
+            const uint32_t a = mark_smooth_[k * 4U + 3U];
+            if (a == 0U || at + 12U > smooth_next_.size()) {
+                continue;
+            }
+            for (std::size_t c = 0; c < 3; ++c) {
+                smooth_next_[at + c] = static_cast<uint8_t>(
+                    (uint32_t{smooth_next_[at + c]} * (255U - a) + uint32_t{mark_smooth_[k * 4U + c]} * a + 127U) / 255U);
+            }
+        }
+    }
+}
+
+void LayerMapView::set_smooth_map(std::shared_ptr<const SmoothMap> map) {
+    smooth_src_ = std::move(map);
+}
+
+void LayerMapView::set_river_strokes(const std::vector<RiverStroke>& strokes) {
+    rivers_ = strokes;
+    queue_redraw();
+}
+
+godot::Ref<godot::Image> LayerMapView::get_smooth_image() const {
+    const std::size_t n = static_cast<std::size_t>(image_size_.x) * static_cast<std::size_t>(image_size_.y);
+    if (!smooth_tiles_ || n == 0 || smooth_shown_.size() != n * 12U) {
+        return {};
+    }
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(n * 3U));
+    uint8_t* out = data.ptrw();
+    for (std::size_t i = 0; i < n; ++i) {
+        std::memcpy(out + i * 3U, smooth_shown_.data() + i * 12U, 3U);
+    }
+    return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
+}
+
+godot::Dictionary LayerMapView::get_smooth_state() const {
+    godot::Dictionary d;
+    d["smooth_tiles"] = smooth_tiles_;
+    // As _draw sets them at the current zoom (the last drawn values may be
+    // a frame old).
+    d["vector_on"] = smooth_tiles_ && zoom_ >= VECTOR_ZOOM;
+    d["smooth_t"] = smooth_tiles_ ? std::clamp((zoom_ - VECTOR_ZOOM) / VECTOR_ZOOM, 0.0, 1.0) : 0.0;
+    d["drawn_vector_on"] = last_vector_on_;
+    d["zoom"] = zoom_;
+    return d;
+}
+
+LayerMapView::~LayerMapView() {
+    if (tiles_ci_.is_valid() && godot::RenderingServer::get_singleton() != nullptr) {
+        godot::RenderingServer::get_singleton()->free_rid(tiles_ci_);
+    }
+}
+
+void LayerMapView::ensure_tiles_item() {
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    if (!tiles_ci_.is_valid()) {
+        tiles_ci_ = rs->canvas_item_create();
+        rs->canvas_item_set_parent(tiles_ci_, get_canvas_item());
+        rs->canvas_item_set_draw_behind_parent(tiles_ci_, true);
+        rs->canvas_item_set_default_texture_filter(tiles_ci_, godot::RenderingServer::CANVAS_ITEM_TEXTURE_FILTER_NEAREST);
+    }
+    if (smooth_material_.is_null()) {
+        godot::Ref<godot::Shader> shader;
+        shader.instantiate();
+        shader->set_code(SMOOTH_SHADER);
+        smooth_material_.instantiate();
+        smooth_material_->set_shader(shader);
+    }
+}
+
+void LayerMapView::draw_tiles() {
+    // The tiles on their own canvas item, behind this control's drawing, so
+    // that the smooth map's shader applies to them only (P6-05b).
+    ensure_tiles_item();
+    godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+    rs->canvas_item_clear(tiles_ci_);
+    if (tiles_.empty()) {
+        return;
+    }
+    const auto z = static_cast<float>(zoom_);
+    if (smooth_tiles_) {
+        const bool vector_on = zoom_ >= VECTOR_ZOOM;
+        const auto t = static_cast<float>(std::clamp((zoom_ - VECTOR_ZOOM) / VECTOR_ZOOM, 0.0, 1.0));
+        rs->canvas_item_set_material(tiles_ci_, smooth_material_->get_rid());
+        smooth_material_->set_shader_parameter("zoom", z);
+        smooth_material_->set_shader_parameter("vector_on", vector_on);
+        smooth_material_->set_shader_parameter("smooth_t", t);
+        smooth_material_->set_shader_parameter("mode", static_cast<int64_t>(smooth_src_ ? static_cast<int>(smooth_src_->mode) : 0));
+        smooth_material_->set_shader_parameter("realm_px", BORDER_REALM_PX);
+        smooth_material_->set_shader_parameter("inner_px", BORDER_INNER_PX);
+        last_vector_on_ = vector_on;
+        last_smooth_t_ = t;
+    } else {
+        rs->canvas_item_set_material(tiles_ci_, godot::RID());
+        last_vector_on_ = false;
+        last_smooth_t_ = 0.0F;
+    }
+    const auto apron = static_cast<float>(SMOOTH_APRON);
+    for (const Tile& tile : tiles_) {
+        // Tile edges at offset + cell * zoom, so neighbours meet exactly.
+        const godot::Vector2 from = offset_ + godot::Vector2(tile.rect.position) * z;
+        const godot::Vector2 to = offset_ + godot::Vector2(tile.rect.position + tile.rect.size) * z;
+        if (smooth_tiles_) {
+            rs->canvas_item_add_texture_rect_region(tiles_ci_, godot::Rect2(from, to - from), tile.texture->get_rid(),
+                                                    godot::Rect2(apron, apron, static_cast<float>(tile.rect.size.x),
+                                                                 static_cast<float>(tile.rect.size.y)),
+                                                    godot::Color(1, 1, 1, 1), false, false);  // no UV clip: the apron holds the neighbours
+        } else {
+            rs->canvas_item_add_texture_rect(tiles_ci_, godot::Rect2(from, to - from), tile.texture->get_rid());
+        }
     }
 }
 
 godot::Ref<godot::Image> LayerMapView::tile_image(const godot::Rect2i& rect) const {
     // The RGBA8 pixels of a tile, from the bytes shown (RGB8).
     const auto width = static_cast<std::size_t>(image_size_.x);
+    if (smooth_tiles_) {
+        // P6-05b: four strips with an apron; cells past the map's edge
+        // repeat its edge.
+        const int32_t sx = rect.size.x + 2 * SMOOTH_APRON;
+        const int32_t sy = rect.size.y + 2 * SMOOTH_APRON;
+        godot::PackedByteArray data;
+        data.resize(static_cast<int64_t>(sx) * 4 * sy * 4);
+        uint8_t* out = data.ptrw();
+        const auto row = static_cast<std::size_t>(sx) * 4U * 4U;
+        for (int32_t y = 0; y < sy; ++y) {
+            const auto cy = static_cast<std::size_t>(std::clamp(rect.position.y - SMOOTH_APRON + y, 0, image_size_.y - 1));
+            uint8_t* line = out + static_cast<std::size_t>(y) * row;
+            for (int32_t x = 0; x < sx; ++x) {
+                const auto cx = static_cast<std::size_t>(std::clamp(rect.position.x - SMOOTH_APRON + x, 0, image_size_.x - 1));
+                const std::size_t cell = cy * width + cx;
+                uint8_t* p0 = line + static_cast<std::size_t>(x) * 4U;
+                const uint8_t* raster = shown_.data() + cell * 3U;
+                p0[0] = raster[0];
+                p0[1] = raster[1];
+                p0[2] = raster[2];
+                p0[3] = 255;
+                const uint8_t* extra = smooth_shown_.data() + cell * 12U;
+                for (std::size_t k = 1; k < 4; ++k) {
+                    std::memcpy(p0 + k * static_cast<std::size_t>(sx) * 4U, extra + (k - 1U) * 4U, 4U);
+                }
+            }
+        }
+        return godot::Image::create_from_data(sx * 4, sy, false, godot::Image::FORMAT_RGBA8, data);
+    }
     godot::PackedByteArray data;
     data.resize(static_cast<int64_t>(rect.size.x) * rect.size.y * 4);
     uint8_t* out = data.ptrw();
@@ -226,7 +757,9 @@ void LayerMapView::set_route_strokes(const std::vector<RouteStroke>& strokes) {
 
 void LayerMapView::set_screen_space_routes(bool on) {
     screen_space_routes_ = on;
-    sync_route_mode();
+    if (image_.is_valid() && !tiles_.empty() && (routes_in_screen_space() != tiles_vector_ || smooth_active() != smooth_tiles_)) {
+        upload_tiles(true);  // P6-05b: the smooth layout follows the option too
+    }
     queue_redraw();
 }
 
@@ -258,6 +791,7 @@ void LayerMapView::set_mark_overlay(const std::vector<uint32_t>& cells, const st
     mark_cells_ = cells;
     mark_tints_ = tints;
     mark_side_ = side;
+    mark_smooth_ = smooth_mark_tints(mark_cells_, mark_tints_, mark_side_);  // P6-05b
     if (image_.is_valid() && !tiles_.empty()) {
         upload_tiles(true);
         queue_redraw();
@@ -268,6 +802,8 @@ void LayerMapView::clear_image() {
     image_.unref();
     tiles_.clear();
     shown_.clear();
+    smooth_shown_.clear();
+    smooth_tiles_ = false;
     mask_tiles_.clear();
     mask_shown_.clear();
     mask_size_ = godot::Vector2i();
@@ -282,6 +818,7 @@ void LayerMapView::clear_image() {
 void LayerMapView::fit_to_view() {
     // Stays fitted through later resizes (the first layout passes give
     // temporary sizes) until the user pans or zooms.
+    stop_zoom_animation();
     auto_fit_ = true;
     apply_fit();
 }
@@ -308,7 +845,15 @@ godot::Rect2 LayerMapView::get_shown_rect() const {
 }
 
 void LayerMapView::set_zoom(double zoom) {
+    stop_zoom_animation();
     zoom_about(get_size() * 0.5F, zoom / zoom_);
+}
+
+void LayerMapView::stop_zoom_animation() {
+    if (zoom_animating_) {
+        zoom_animating_ = false;
+        set_process_internal(false);
+    }
 }
 
 double LayerMapView::get_zoom() const {
@@ -329,6 +874,7 @@ void LayerMapView::zoom_about(godot::Vector2 anchor, double factor) {
 }
 
 void LayerMapView::centre_on(godot::Vector2 cell, double zoom) {
+    stop_zoom_animation();
     auto_fit_ = false;
     zoom_ = std::clamp(zoom, MIN_ZOOM, MAX_ZOOM);
     offset_ = get_size() * 0.5F - (cell + godot::Vector2(0.5F, 0.5F)) * static_cast<float>(zoom_);
@@ -378,16 +924,21 @@ void LayerMapView::update_marker_hover() {
 
 void LayerMapView::_draw() {
     if (tiles_.empty()) {
+        if (tiles_ci_.is_valid()) {
+            godot::RenderingServer::get_singleton()->canvas_item_clear(tiles_ci_);
+        }
         return;
     }
     const auto z = static_cast<float>(zoom_);
-    for (const Tile& tile : tiles_) {
-        // Tile edges at offset + cell * zoom, so neighbours meet exactly.
-        const godot::Vector2 from = offset_ + godot::Vector2(tile.rect.position) * z;
-        const godot::Vector2 to = offset_ + godot::Vector2(tile.rect.position + tile.rect.size) * z;
-        draw_texture_rect(tile.texture, godot::Rect2(from, to - from), false);
+    draw_tiles();
+    // P6-05b: the rivers as lines, then (P6-05a) the routes in screen space,
+    // under the mask and the glyphs.
+    for (const RouteDrawItem& item : river_draw_items()) {
+        godot::PackedVector2Array points;
+        points.resize(static_cast<int64_t>(item.points.size()));
+        std::copy(item.points.begin(), item.points.end(), points.ptrw());
+        draw_polyline(points, item.colour, item.width, true);
     }
-    // P6-05a: the routes in screen space, under the mask and the glyphs.
     for (const RouteDrawItem& item : route_draw_items()) {
         godot::PackedVector2Array points;
         points.resize(static_cast<int64_t>(item.points.size()));
@@ -529,8 +1080,8 @@ godot::Color colour_of(worldgen::inspect::Rgb c) {
 // A stroke's points on screen, with each point's water flag: points closer
 // than one pixel to the last one kept are dropped (the last point and a
 // change of the flag are always kept).
-void to_screen(const RouteGeometry& g, godot::Vector2 offset, float z, std::vector<godot::Vector2>& points,
-               std::vector<uint8_t>& wet) {
+void to_screen_points(const RouteGeometry& g, godot::Vector2 offset, float z, std::vector<godot::Vector2>& points,
+                      std::vector<uint8_t>& wet) {
     points.clear();
     wet.clear();
     const std::size_t n = g.x.size();
@@ -542,6 +1093,45 @@ void to_screen(const RouteGeometry& g, godot::Vector2 offset, float z, std::vect
             points.push_back(p);
             wet.push_back(g.wet[i]);
         }
+    }
+}
+
+// P6-05b: one more pass of Chaikin's corner cutting on screen points (the
+// ends kept), so that a line stays a curve when one cell spans many pixels.
+void refine(std::vector<godot::Vector2>& points, std::vector<uint8_t>& wet) {
+    const std::size_t n = points.size();
+    if (n < 3) {
+        return;
+    }
+    std::vector<godot::Vector2> p;
+    std::vector<uint8_t> w;
+    p.reserve(2 * n);
+    w.reserve(2 * n);
+    p.push_back(points.front());
+    w.push_back(wet.front());
+    for (std::size_t i = 0; i + 1 < n; ++i) {
+        if (i > 0) {
+            p.push_back(points[i] * 0.75F + points[i + 1] * 0.25F);
+            w.push_back(wet[i]);
+        }
+        if (i + 2 < n) {
+            p.push_back(points[i] * 0.25F + points[i + 1] * 0.75F);
+            w.push_back(wet[i + 1]);
+        }
+    }
+    p.push_back(points.back());
+    w.push_back(wet.back());
+    points.swap(p);
+    wet.swap(w);
+}
+
+// The points of to_screen_points, with one (two) more passes of corner
+// cutting above zoom 16 (64) (P6-05b).
+void to_screen(const RouteGeometry& g, godot::Vector2 offset, float z, std::vector<godot::Vector2>& points,
+               std::vector<uint8_t>& wet) {
+    to_screen_points(g, offset, z, points, wet);
+    for (int pass = z > 64.0F ? 2 : z > 16.0F ? 1 : 0; pass > 0; --pass) {
+        refine(points, wet);
     }
 }
 
@@ -584,6 +1174,21 @@ void dashes(const std::vector<godot::Vector2>& points, const std::vector<uint8_t
 
 }  // namespace
 
+LayerMapView::RouteWidths LayerMapView::route_widths(double zoom) noexcept {
+    RouteWidths w;
+    w.t = line_growth(zoom);
+    w.core = 2.0F + 3.0F * w.t;
+    w.casing = w.core + 2.0F * (1.25F + 0.75F * w.t);
+    w.old_core = 0.75F * w.core;
+    w.old_case = w.old_core + 2.0F * (1.0F + 0.25F * w.t);
+    w.sea = 2.0F + 1.5F * w.t;
+    w.trail = 2.0F + 1.5F * w.t;
+    const float grow = 1.0F + w.t;
+    w.dash_on = 8.0F * grow;
+    w.dash_off = 4.0F * grow;
+    return w;
+}
+
 std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const {
     using worldgen::inspect::Rgb;
     std::vector<RouteDrawItem> out;
@@ -592,10 +1197,11 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
     }
     const auto z = static_cast<float>(zoom_);
     const int32_t g = glyph_cell_size();
+    const RouteWidths rw = route_widths(zoom_);
     const godot::Vector2 size = get_size();
     // The view in cells, widened by the widest stroke and a sea route's stub.
     const float margin =
-        (ROUTE_CASE_PX + static_cast<float>(worldgen::inspect::SITE_GLYPH_OFFSET * g)) / z + 1.0F;
+        (rw.casing + static_cast<float>(worldgen::inspect::SITE_GLYPH_OFFSET * g)) / z + 1.0F;
     const float vx0 = -offset_.x / z - margin;
     const float vy0 = -offset_.y / z - margin;
     const float vx1 = (size.x - offset_.x) / z + margin;
@@ -616,12 +1222,12 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
     std::vector<uint8_t> wet;
     // 1. Old roads: the case then the core, dashed on land, solid on water.
     {
-        RouteDrawItem casing = item(RouteStyle::old_road, true, true, ROUTE_CASE_PX, worldgen::inspect::ROUTE_OLD_ROAD_EDGE);
-        RouteDrawItem core = item(RouteStyle::old_road, false, true, ROUTE_CORE_PX, worldgen::inspect::ROUTE_OLD_ROAD);
+        RouteDrawItem casing = item(RouteStyle::old_road, true, true, rw.old_case, worldgen::inspect::ROUTE_OLD_ROAD_EDGE);
+        RouteDrawItem core = item(RouteStyle::old_road, false, true, rw.old_core, worldgen::inspect::ROUTE_OLD_ROAD);
         for (const RouteStroke& s : route_strokes_) {
             if (s.style == RouteStyle::old_road && s.geometry && visible(*s.geometry)) {
                 to_screen(*s.geometry, offset_, z, points, wet);
-                dashes(points, wet, ROUTE_DASH_ON_PX, ROUTE_DASH_OFF_PX, true, core.points);
+                dashes(points, wet, rw.dash_on, rw.dash_off, true, core.points);
             }
         }
         casing.points = core.points;
@@ -633,8 +1239,8 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
     // 2. Sea routes: dashes, and from each end a solid stub down to the
     // harbour glyph (SITE_GLYPH_OFFSET glyph cells, as the glyph is placed).
     {
-        RouteDrawItem dash = item(RouteStyle::sea, false, true, ROUTE_SEA_PX, worldgen::inspect::ROUTE_SEA);
-        RouteDrawItem stub = item(RouteStyle::sea_stub, false, true, ROUTE_SEA_PX, worldgen::inspect::ROUTE_SEA);
+        RouteDrawItem dash = item(RouteStyle::sea, false, true, rw.sea, worldgen::inspect::ROUTE_SEA);
+        RouteDrawItem stub = item(RouteStyle::sea_stub, false, true, rw.sea, worldgen::inspect::ROUTE_SEA);
         const auto down = static_cast<float>(worldgen::inspect::SITE_GLYPH_OFFSET * g);
         for (const RouteStroke& s : route_strokes_) {
             if (!s.geometry || !visible(*s.geometry)) {
@@ -642,7 +1248,7 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
             }
             if (s.style == RouteStyle::sea) {
                 to_screen(*s.geometry, offset_, z, points, wet);
-                dashes(points, wet, ROUTE_DASH_ON_PX, ROUTE_DASH_OFF_PX, false, dash.points);
+                dashes(points, wet, rw.dash_on, rw.dash_off, false, dash.points);
             } else if (s.style == RouteStyle::sea_stub) {
                 const godot::Vector2 p(offset_.x + s.geometry->x[0] * z, offset_.y + s.geometry->y[0] * z);
                 stub.points.push_back(p);
@@ -658,11 +1264,11 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
     }
     // 3. Trails: dots.
     {
-        RouteDrawItem dots = item(RouteStyle::trail, false, true, ROUTE_TRAIL_PX, worldgen::inspect::ROUTE_TRAIL);
+        RouteDrawItem dots = item(RouteStyle::trail, false, true, rw.trail, worldgen::inspect::ROUTE_TRAIL);
         for (const RouteStroke& s : route_strokes_) {
             if (s.style == RouteStyle::trail && s.geometry && visible(*s.geometry)) {
                 to_screen(*s.geometry, offset_, z, points, wet);
-                dashes(points, wet, ROUTE_DOT_PX, ROUTE_DOT_PX, false, dots.points);
+                dashes(points, wet, rw.trail, 1.5F * rw.trail, false, dots.points);
             }
         }
         if (!dots.points.empty()) {
@@ -690,20 +1296,53 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
                 while (end + 1 < points.size() && (wet[end] != 0U && wet[end + 1] != 0U) == bridge) {
                     ++end;
                 }
-                RouteDrawItem run = item(RouteStyle::road, true, false, ROUTE_CASE_PX,
+                RouteDrawItem run = item(RouteStyle::road, true, false, rw.casing,
                                          bridge ? worldgen::inspect::ROUTE_BRIDGE_EDGE : worldgen::inspect::ROUTE_ROAD_EDGE);
                 run.points.assign(points.begin() + static_cast<std::ptrdiff_t>(start),
                                   points.begin() + static_cast<std::ptrdiff_t>(end) + 1);
                 out.push_back(std::move(run));
                 start = end;
             }
-            RouteDrawItem core = item(RouteStyle::road, false, false, ROUTE_CORE_PX, worldgen::inspect::ROUTE_ROAD_CORE);
+            RouteDrawItem core = item(RouteStyle::road, false, false, rw.core, worldgen::inspect::ROUTE_ROAD_CORE);
             core.points = points;
             cores.push_back(std::move(core));
         }
         for (RouteDrawItem& c : cores) {
             out.push_back(std::move(c));
         }
+    }
+    return out;
+}
+
+std::vector<LayerMapView::RouteDrawItem> LayerMapView::river_draw_items() const {
+    std::vector<RouteDrawItem> out;
+    if (!smooth_shown() || rivers_.empty() || tiles_.empty()) {
+        return out;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const godot::Vector2 size = get_size();
+    const float margin = 8.0F / z + 1.0F;
+    const float vx0 = -offset_.x / z - margin;
+    const float vy0 = -offset_.y / z - margin;
+    const float vx1 = (size.x - offset_.x) / z + margin;
+    const float vy1 = (size.y - offset_.y) / z + margin;
+    std::vector<godot::Vector2> points;
+    std::vector<uint8_t> wet;
+    for (const RiverStroke& s : rivers_) {
+        const RouteGeometry* g = s.geometry.get();
+        if (g == nullptr || g->x.empty() || g->x1 < vx0 || g->x0 > vx1 || g->y1 < vy0 || g->y0 > vy1) {
+            continue;
+        }
+        to_screen(*g, offset_, z, points, wet);
+        if (points.size() < 2) {
+            continue;
+        }
+        RouteDrawItem item;
+        item.style = RouteStyle::sea;  // not a route; river_draw_items only
+        item.width = river_width_px(s.river_class, zoom_);
+        item.colour = colour_of(worldgen::inspect::composite_river_colour(s.river_class));
+        item.points = points;
+        out.push_back(std::move(item));
     }
     return out;
 }
@@ -854,6 +1493,8 @@ void LayerMapView::clear_markers() {
     route_strokes_.clear();  // P6-05a
     mark_cells_.clear();  // P6-05 16
     mark_tints_.clear();
+    mark_smooth_.clear();
+    rivers_.clear();  // P6-05b
     mark_side_ = 0;
     composed_.clear();
     markers_.clear();
@@ -895,7 +1536,10 @@ godot::Vector2i LayerMapView::marker_centre(const Marker& marker) const {
 }
 
 godot::Ref<godot::ImageTexture> LayerMapView::glyph_texture(const Marker& marker, int32_t g) {
-    const auto key = std::make_tuple(marker.glyph, marker.fill, g);
+    // P6-05b: at or above VECTOR_ZOOM (with the screen-space lines on) the
+    // glyph is drawn anti-aliased at the same size (cached apart, g + 100).
+    const bool smooth = screen_space_routes_ && zoom_ >= VECTOR_ZOOM;
+    const auto key = std::make_tuple(marker.glyph, marker.fill, smooth ? g + 100 : g);
     const auto found = textures_.find(key);
     if (found != textures_.end()) {
         return found->second;
@@ -908,7 +1552,75 @@ godot::Ref<godot::ImageTexture> LayerMapView::glyph_texture(const Marker& marker
     uint8_t* out = data.ptrw();
     std::fill(out, out + data.size(), uint8_t{0});
     const auto channel = [](int64_t rgb, int shift) { return static_cast<uint8_t>((rgb >> shift) & 0xFF); };
-    for (int32_t row = 0; row < side; ++row) {
+    const auto rgba_of = [&](uint8_t cls) -> std::array<uint8_t, 4> {
+        if (cls == 1) {
+            return {240, 240, 240, 255};  // MARKER_HALO
+        }
+        if (cls == 2) {
+            const int64_t fill = marker.fill < 0 ? 0xA0A0A0 : marker.fill;
+            return {channel(fill, 16), channel(fill, 8), channel(fill, 0), 255};
+        }
+        if (cls == 3) {
+            return {0, 0, 0, 255};  // MARKER_INK
+        }
+        return {0, 0, 0, 0};
+    };
+    if (smooth) {
+        // Each pixel is the mean of 4 x 4 samples; a sample takes the class
+        // of the greatest bilinear weight of the four glyph cells around it
+        // (outside the glyph: none), so stair steps become slopes.
+        const auto cls_at = [&](int32_t col, int32_t row) -> uint8_t {
+            if (col < 0 || row < 0 || col >= side || row >= side) {
+                return 0;
+            }
+            return glyph.cells[static_cast<std::size_t>(row) * static_cast<std::size_t>(side) + static_cast<std::size_t>(col)];
+        };
+        for (int32_t py = 0; py < size; ++py) {
+            for (int32_t px = 0; px < size; ++px) {
+                uint32_t acc[4] = {0, 0, 0, 0};
+                for (int32_t sy = 0; sy < 4; ++sy) {
+                    for (int32_t sx = 0; sx < 4; ++sx) {
+                        const float u = (static_cast<float>(px) + (static_cast<float>(sx) + 0.5F) / 4.0F) /
+                                            static_cast<float>(g) - 0.5F;
+                        const float v = (static_cast<float>(py) + (static_cast<float>(sy) + 0.5F) / 4.0F) /
+                                            static_cast<float>(g) - 0.5F;
+                        const auto c0 = static_cast<int32_t>(std::floor(u));
+                        const auto r0 = static_cast<int32_t>(std::floor(v));
+                        const float fu = u - static_cast<float>(c0);
+                        const float fv = v - static_cast<float>(r0);
+                        const uint8_t cs[4] = {cls_at(c0, r0), cls_at(c0 + 1, r0), cls_at(c0, r0 + 1), cls_at(c0 + 1, r0 + 1)};
+                        const float ws[4] = {(1 - fu) * (1 - fv), fu * (1 - fv), (1 - fu) * fv, fu * fv};
+                        float best = -1.0F;
+                        uint8_t pick = 0;
+                        for (int a = 0; a < 4; ++a) {
+                            float sum = 0.0F;
+                            for (int b = 0; b < 4; ++b) {
+                                sum += cs[b] == cs[a] ? ws[b] : 0.0F;
+                            }
+                            // Ties go to the higher class, so ink and fill keep their width.
+                            if (sum > best + 1e-6F || (sum > best - 1e-6F && cs[a] > pick)) {
+                                best = sum;
+                                pick = cs[a];
+                            }
+                        }
+                        const std::array<uint8_t, 4> c = rgba_of(pick == 4 ? uint8_t{0} : pick);
+                        for (int k = 0; k < 3; ++k) {
+                            acc[k] += uint32_t{c[static_cast<std::size_t>(k)]} * c[3] / 255U;
+                        }
+                        acc[3] += c[3];
+                    }
+                }
+                uint8_t* p = out + (static_cast<int64_t>(py) * size + px) * 4;
+                if (acc[3] > 0) {
+                    for (int k = 0; k < 3; ++k) {
+                        p[k] = static_cast<uint8_t>(std::min<uint32_t>(255U, acc[k] * 255U / acc[3]));
+                    }
+                    p[3] = static_cast<uint8_t>(acc[3] / 16U);
+                }
+            }
+        }
+    }
+    for (int32_t row = 0; row < side && !smooth; ++row) {
         for (int32_t col = 0; col < side; ++col) {
             const uint8_t cls = glyph.cells[static_cast<std::size_t>(row) * static_cast<std::size_t>(side) +
                                             static_cast<std::size_t>(col)];
@@ -1003,11 +1715,19 @@ void LayerMapView::_gui_input(const godot::Ref<godot::InputEvent>& event) {
     const godot::Ref<godot::InputEventMouseButton> button = event;
     if (button.is_valid()) {
         const auto index = button->get_button_index();
-        if (button->is_pressed() && index == godot::MOUSE_BUTTON_WHEEL_UP) {
-            zoom_about(button->get_position(), WHEEL_FACTOR);
-            accept_event();
-        } else if (button->is_pressed() && index == godot::MOUSE_BUTTON_WHEEL_DOWN) {
-            zoom_about(button->get_position(), 1.0 / WHEEL_FACTOR);
+        if (button->is_pressed() &&
+            (index == godot::MOUSE_BUTTON_WHEEL_UP || index == godot::MOUSE_BUTTON_WHEEL_DOWN)) {
+            // P6-05b: the wheel sets a target; the zoom eases to it over a few
+            // frames about the pointer (a trackpad's fractional steps too).
+            const double factor = index == godot::MOUSE_BUTTON_WHEEL_UP ? WHEEL_FACTOR : 1.0 / WHEEL_FACTOR;
+            const double steps = button->get_factor() > 0.0F ? static_cast<double>(button->get_factor()) : 1.0;
+            if (!zoom_animating_) {
+                zoom_target_ = zoom_;
+            }
+            zoom_target_ = std::clamp(zoom_target_ * std::pow(factor, steps), MIN_ZOOM, MAX_ZOOM);
+            zoom_anchor_ = button->get_position();
+            zoom_animating_ = true;
+            set_process_internal(true);
             accept_event();
         } else if (index == godot::MOUSE_BUTTON_LEFT || index == godot::MOUSE_BUTTON_MIDDLE) {
             if (button->is_pressed() && button->is_double_click()) {
@@ -1052,6 +1772,19 @@ void LayerMapView::_gui_input(const godot::Ref<godot::InputEvent>& event) {
 }
 
 void LayerMapView::_notification(int what) {
+    if (what == NOTIFICATION_INTERNAL_PROCESS && zoom_animating_) {
+        // P6-05b: ease toward the wheel's target zoom.
+        const double dt = std::clamp(get_process_delta_time(), 0.0, 0.1);
+        const double k = 1.0 - std::exp(-ZOOM_EASE_RATE * dt);
+        double next = zoom_ * std::pow(zoom_target_ / zoom_, k);
+        if (std::fabs(std::log(zoom_target_ / next)) < 0.002) {
+            next = zoom_target_;
+            zoom_animating_ = false;
+            set_process_internal(false);
+        }
+        zoom_about(zoom_anchor_, next / zoom_);
+        return;
+    }
     if (what == NOTIFICATION_RESIZED && auto_fit_) {
         apply_fit();
     } else if (what == NOTIFICATION_MOUSE_EXIT) {

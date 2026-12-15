@@ -128,6 +128,8 @@ add_library(worldgen STATIC
     # P4-01: the timeline, the civilization colours and the territory image.
     src/history/timeline.cpp
     src/inspect/territory.cpp
+    # P6-05b: river shapes for the viewer's lines (no world byte).
+    src/inspect/map_lines.cpp
     # P6-03: the road network (stage routes), its reader, report and drawing.
     src/derive/routes.cpp
     src/derive/routes_trace.cpp

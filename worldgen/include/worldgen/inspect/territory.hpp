@@ -80,6 +80,16 @@ public:
                                              const db::LayerGrid* river, const db::LayerGrid* flow_dir,
                                              const db::LayerGrid& biome, const db::LayerGrid& region,
                                              std::span<const BiomeColour> biome_table);
+    // P6-05b (viewer smooth zoom): the base of the territory image without
+    // rivers and borders. Its pixel B is the composite biomes without rivers
+    // (render_composite_biomes_bare), and every cell that build would make
+    // fillable, an inner border candidate or a river cell is fillable, so
+    // render_territory gives the realm fills with no line between regions.
+    // FatalError when composite_regions_problem(elevation, water, nullptr,
+    // nullptr, biome, region) reports a problem.
+    [[nodiscard]] static TerritoryBase build_bare(const db::LayerGrid& elevation, const db::LayerGrid* water,
+                                                  const db::LayerGrid& biome, const db::LayerGrid& region,
+                                                  std::span<const BiomeColour> biome_table);
     [[nodiscard]] std::uint32_t width() const noexcept { return width_; }
     [[nodiscard]] std::uint32_t height() const noexcept { return height_; }
 

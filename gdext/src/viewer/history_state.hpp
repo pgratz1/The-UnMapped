@@ -162,6 +162,13 @@ public:
     // bytes); the drawn holder vector becomes Y's. FatalError from worldgen
     // passes through (a size mismatch: a caller's bug).
     void draw(std::span<std::uint8_t> out);
+    // P6-05b: the territory of Y without rivers and borders (render_territory
+    // on TerritoryBase::build_bare, built with the base) into out; nothing
+    // without a base. The holders and overlords of Y (territory_holders,
+    // territory_overlords).
+    void draw_bare(std::span<std::uint8_t> out) const;
+    [[nodiscard]] const std::vector<std::int64_t>& holders() const noexcept { return holders_; }
+    [[nodiscard]] const std::vector<std::int64_t>& overlords() const noexcept { return overlords_; }
     // The image must be drawn again from scratch (e.g. it was dropped).
     void forget_drawn() noexcept { drawn_valid_ = false; }
 
@@ -455,6 +462,7 @@ private:
     std::optional<worldgen::history::LoadedHistory> history_;
     std::vector<worldgen::inspect::Rgb> colours_;
     std::optional<worldgen::inspect::TerritoryBase> base_;
+    std::optional<worldgen::inspect::TerritoryBase> base_bare_;  // P6-05b
     std::int64_t year_ = 0;
     worldgen::history::YearState state_;
     std::vector<std::int64_t> holders_;

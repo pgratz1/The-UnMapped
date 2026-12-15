@@ -22,6 +22,7 @@
 #include "worldgen/history/digest.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
+#include "worldgen/inspect/render.hpp"
 
 namespace unmapped {
 
@@ -75,6 +76,9 @@ void ViewerModel::reset_views() {
     composites_.clear();
     layers_.clear();
     images_.clear();
+    smooth_.clear();
+    rivers_.clear();
+    rivers_built_ = false;
     legend_.clear();
     selected_ = -1;
     history_.reset();
@@ -133,6 +137,7 @@ bool ViewerModel::open_world(const godot::String& path) {
     }
     layers_.resize(static_cast<std::size_t>(get_layer_count()));
     images_.resize(static_cast<std::size_t>(get_view_count()));
+    smooth_.resize(static_cast<std::size_t>(get_view_count()));
     emit_signal("world_opened", path);
     if (get_view_count() > 0) {
         select_view(0);
@@ -286,7 +291,48 @@ bool ViewerModel::build_image(int64_t view_index) {
         return false;
     }
     images_[v] = image;
+    // P6-05b: the smooth map, without rivers and borders (none if it fails).
+    try {
+        auto smooth = std::make_shared<SmoothMap>();
+        smooth->width = parts.elevation->width;
+        smooth->height = parts.elevation->height;
+        smooth->mode = composite == worldgen::inspect::Composite::regions ? SmoothMap::Mode::regions
+                                                                           : SmoothMap::Mode::plain;
+        smooth->rgb = composite == worldgen::inspect::Composite::map
+                          ? worldgen::inspect::render_composite_map_bare(*parts.elevation, parts.water, 1U)
+                          : worldgen::inspect::render_composite_biomes_bare(*parts.elevation, *parts.biome,
+                                                                            world_->biome_colours(), parts.water, 1U);
+        smooth_classes(*smooth, *parts.elevation, parts.water,
+                       composite == worldgen::inspect::Composite::regions ? parts.region : nullptr);
+        if (smooth->valid()) {
+            smooth_[v] = std::move(smooth);
+        }
+        build_rivers(parts.water, parts.river, parts.flow_dir);
+    } catch (const std::exception&) {
+        smooth_[v].reset();
+    }
     return true;
+}
+
+void ViewerModel::build_rivers(const worldgen::db::LayerGrid* water, const worldgen::db::LayerGrid* river,
+                               const worldgen::db::LayerGrid* flow_dir) {
+    if (rivers_built_ || water == nullptr || river == nullptr || flow_dir == nullptr) {
+        return;
+    }
+    rivers_built_ = true;
+    rivers_ = river_strokes(*water, *river, *flow_dir);
+}
+
+std::shared_ptr<const SmoothMap> ViewerModel::smooth_map(int64_t view) const {
+    if (view < 0 || static_cast<std::size_t>(view) >= smooth_.size()) {
+        return nullptr;
+    }
+    return smooth_[static_cast<std::size_t>(view)];
+}
+
+const std::vector<RiverStroke>& ViewerModel::river_strokes_of(int64_t view) const {
+    static const std::vector<RiverStroke> none;
+    return smooth_map(view) != nullptr ? rivers_ : none;
 }
 
 bool ViewerModel::select_view(int64_t index) {
@@ -531,6 +577,23 @@ bool ViewerModel::build_territory_image(int64_t view_index) {
         return false;
     }
     images_[static_cast<std::size_t>(view_index)] = image;
+    // P6-05b: the smooth map of the territory (none if it fails).
+    try {
+        auto smooth = std::make_shared<SmoothMap>();
+        smooth->mode = SmoothMap::Mode::territory;
+        smooth->width = history_.base_width();
+        smooth->height = history_.base_height();
+        smooth->rgb.assign(std::size_t{smooth->width} * smooth->height * 3U, 0);
+        history_.draw_bare(smooth->rgb);
+        smooth_classes(*smooth, *parts.elevation, parts.water, parts.region);
+        smooth_holders(*smooth, history_.holders(), history_.overlords());
+        if (smooth->valid()) {
+            smooth_[static_cast<std::size_t>(view_index)] = std::move(smooth);
+        }
+        build_rivers(parts.water, parts.river, parts.flow_dir);
+    } catch (const std::exception&) {
+        smooth_[static_cast<std::size_t>(view_index)].reset();
+    }
     timings_.first_image_usec = now_usec() - start;
     return true;
 }
@@ -555,6 +618,12 @@ void ViewerModel::redraw_territory() {
     const auto bytes = static_cast<std::size_t>(width) * height * 3U;
     try {
         history_.draw(std::span<std::uint8_t>(image->ptrw(), bytes));
+        // P6-05b: the smooth map follows the year.
+        if (const std::shared_ptr<SmoothMap>& smooth = smooth_[static_cast<std::size_t>(view)];
+            smooth && smooth->rgb.size() == bytes) {
+            history_.draw_bare(smooth->rgb);
+            smooth_holders(*smooth, history_.holders(), history_.overlords());
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot redraw the territory image: ") +
                                             e.what());
