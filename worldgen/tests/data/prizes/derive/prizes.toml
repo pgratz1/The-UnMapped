@@ -1,0 +1,36 @@
+# P6-04a 20.4: the prizes-small values of derive.prizes (every chance 1000, lure_cells 96, others shipped).
+# Written by worldgen/tests/reference/p6_04a_prizes_reference.py (never from C++ output).
+[derive.prizes]
+lure_cells = 96
+den_max_cells = 8
+den_menace_min = 10
+ended_temple_relics = 1
+lesser_max = 2
+cache_sacked = 1000
+cache_overrun = 1000
+cache_plague = 1000
+cache_famine = 1000
+cache_left = 1000
+cache_fled = 1000
+order_arms = 1000
+tower_staff = 1000
+temple_relic = 1000
+smithwork = 1000
+leavings = 1000
+spoils = 1000
+ore = 1000
+ore_lost = 1000
+mine_smith = 1000
+offerings = 1000
+sanctum_relic = 1000
+grave_goods = 1000
+regalia = 1000
+caster_staff = 1000
+barrow_arms = 1000
+town_worth_permille = 50
+leavings_worth_permille = 250
+ore_worth_per_level = 400
+offerings_worth = 150
+grave_worth_permille = 20
+worth_max = 1000000
+long_reign_years = 50

@@ -169,6 +169,7 @@ target_sources(worldgen-cli-tests PRIVATE cli_routes_test.cpp)
 # render --markers with derived sites; every case returns with a MESSAGE before integration (UNMAPPED_P604_API, 0.46.0).
 target_sources(worldgen-cli-tests PRIVATE cli_sites_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_marks_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_prizes_test.cpp)
 target_compile_definitions(worldgen-cli-tests PRIVATE
     UNMAPPED_P1_07_IDENTITY_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/worldgen/tests/golden/p1-07-identity.txt"
 )
@@ -188,6 +189,7 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD routes 20 "*cli_routes_test.cpp"
     SHARD sites 20 "*cli_sites_test.cpp"
     SHARD marks 20 "*cli_marks_test.cpp"
+    SHARD prizes 20 "*cli_prizes_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.
