@@ -183,6 +183,7 @@ public:
     [[nodiscard]] godot::CheckBox* mark_old_roads() const noexcept { return mark_old_roads_; }
     [[nodiscard]] godot::CheckBox* mark_battlefields() const noexcept { return mark_battlefields_; }
     [[nodiscard]] godot::CheckBox* mark_tombs() const noexcept { return mark_tombs_; }
+    [[nodiscard]] godot::CheckBox* mark_dens() const noexcept { return mark_dens_; }
     [[nodiscard]] godot::CheckBox* mark_land_marks() const noexcept { return mark_land_marks_; }
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
@@ -378,6 +379,7 @@ private:
     godot::CheckBox* mark_old_roads_ = nullptr;     // P6-03 18
     godot::CheckBox* mark_battlefields_ = nullptr;  // P6-04 17
     godot::CheckBox* mark_tombs_ = nullptr;         // P6-04 17: tombs, barrows and graves
+    godot::CheckBox* mark_dens_ = nullptr;          // P6-04a 16
     godot::CheckBox* mark_land_marks_ = nullptr;    // P6-05 16
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
@@ -496,6 +498,9 @@ private:
     bool check_expect_grave_ = false;
     bool check_expect_dungeon_ = false;
     bool check_expect_restless_ = false;
+    bool check_expect_den_ = false;      // P6-04a 16: S7
+    bool check_expect_carried_ = false;  // S8
+    bool check_expect_lesser_ = false;   // S9
     bool check_expect_land_marks_ = false;  // P6-05 16
     bool check_expect_blight_mark_ = false;
     bool check_expect_region_mark_ = false;

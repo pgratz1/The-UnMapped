@@ -949,7 +949,7 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
         }
     }
     if (derived) {  // P6-04 17: the derived sites (both boxes on)
-        for (const char* label : {"battlefield", "barrow", "tomb", "grave"}) {
+        for (const char* label : {"battlefield", "barrow", "tomb", "grave", "den"}) {  // P6-04a 16: den
             rows.emplace_back(label);
         }
     }
@@ -1043,6 +1043,14 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
                     : r->kind == 12 ? rgb(worldgen::inspect::MARKER_BARROW)
                                     : rgb(worldgen::inspect::MARKER_TOMB),
                     false, true);
+            }
+        }
+        // P6-04a 16: the dens of Y, ascending id, after the other derived sites.
+        if (hs.marker_options().dens) {
+            for (const auto& r : hs.site_index()->rows()) {
+                if (r.kind == 16 && r.origin_year <= hs.year()) {
+                    row("derived", r.id, r.x, r.y, "den", rgb(worldgen::inspect::MARKER_DEN), false, true);
+                }
             }
         }
     }
@@ -3161,7 +3169,9 @@ void check_artifact_markers(Checker& check, ViewerScreen& screen, const ViewerCh
                 wrong = "entry " + to_utf8(godot::Variant(m).stringify());
                 break;
             }
-            const std::string want = expected_artifact_text(h, a, y);
+            // P6-04a 16: an artifact enshrined at a fallen temple adds the
+            // temple's dungeon line (S9 checks it).
+            const std::string want = expected_artifact_text(h, a, y) + model->history_state().fallen_temple_text(a);
             if (to_utf8(model->describe_marker(i)) != want || want.empty()) {
                 wrong = "in " + std::to_string(y) + " hover '" + to_utf8(model->describe_marker(i)) + "', expected '" +
                         want + "'";
@@ -3560,7 +3570,7 @@ void check_cast_out(Checker& check, ViewerScreen& screen, const ViewerCheckOptio
             wrong = "in " + std::to_string(y) + " entry " + to_utf8(godot::Variant(m).stringify());
             break;
         }
-        const std::string want = expected_artifact_text(h, a, y);
+        const std::string want = expected_artifact_text(h, a, y) + model->history_state().fallen_temple_text(a);
         if (to_utf8(model->describe_marker(i)) != want || want.empty()) {
             wrong = "in " + std::to_string(y) + " hover '" + to_utf8(model->describe_marker(i)) + "', expected '" + want +
                     "'";
@@ -7109,6 +7119,121 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     model->set_year(start_year);
 }
 
+// --- P6-04a 16: the dungeon text as the check reads it ---------------------
+// Built from the check's own SiteIndex and history, independently of
+// HistoryState::dungeon_text: "; dungeon: <origin>, <n> levels[, <inhabitant>
+// <name>][, holds <goal>][; also <prize>, ... and <k> more]".
+std::string check_name_of(const worldgen::history::HistoryView& v, worldgen::history::EntityType type, int64_t id,
+                          const char* fallback) {
+    const std::string* name = id != 0 ? v.name(type, id) : nullptr;
+    return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+}
+
+std::string check_beast_plural(const worldgen::history::LoadedHistory& h, int64_t beast) {
+    for (const auto& b : h.tables.beasts) {
+        if (b.id == beast) {
+            std::string out = b.plural.empty() ? b.name : b.plural;
+            std::transform(out.begin(), out.end(), out.begin(),
+                           [](char c) { return c >= 'A' && c <= 'Z' ? static_cast<char>(c + ('a' - 'A')) : c; });
+            return out;
+        }
+    }
+    return "beast " + std::to_string(beast);
+}
+
+const worldgen::db::MonsterKindRow* check_monster_kind(const worldgen::history::LoadedHistory& h, int64_t kind) {
+    for (const auto& k : h.tables.monster_kinds) {
+        if (k.id == kind) {
+            return &k;
+        }
+    }
+    return nullptr;
+}
+
+std::string check_prize_text(const worldgen::history::LoadedHistory& h, const worldgen::inspect::PrizeRow& p) {
+    using worldgen::history::EntityType;
+    const auto& v = h.view;
+    static const char* const classes[] = {"", "arms", "armour", "regalia", "relic", "staff"};
+    static const char* const qualities[] = {"", "fine", "rare", "masterwork"};
+    static const char* const caches[] = {"", "coin", "jewels", "plate", "ore", "offerings"};
+    switch (p.kind) {
+        case 1: return check_name_of(v, EntityType::artifact, p.ref, "artifact") + (p.subkind == 2 ? " (carried off)" : "");
+        case 2: return "the hoard of " + check_name_of(v, EntityType::monster, p.ref, "monster");
+        case 3: {
+            const std::string cls = p.subkind >= 1 && p.subkind <= 5 ? classes[p.subkind] : "";
+            if (p.figure != 0) {
+                return "the " + cls + " of " + figure_display_name(h, p.figure);
+            }
+            const std::string q = p.quality >= 1 && p.quality <= 3 ? qualities[p.quality] : "";
+            return "a " + (q.empty() ? cls : q + " " + cls) +
+                   (p.civ != 0 ? " of " + check_name_of(v, EntityType::civilization, p.civ, "civilization") : std::string());
+        }
+        case 4:
+            return std::string("a cache of ") + (p.subkind >= 1 && p.subkind <= 5 ? caches[p.subkind] : "") + ", worth " +
+                   std::to_string(p.worth);
+        default: return "prize " + std::to_string(p.id);
+    }
+}
+
+std::string expected_dungeon_text(const worldgen::history::LoadedHistory& h, const worldgen::inspect::SiteIndex& own,
+                                  const worldgen::inspect::DungeonRow& d) {
+    using worldgen::history::EntityType;
+    const auto& v = h.view;
+    std::string t = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d.origin)) + ", " +
+                    std::to_string(d.levels) + (d.levels == 1 ? " level" : " levels");
+    if (d.inhabitant_type == 5) {  // (r3, L-S8)
+        t += ", restless dead" + (d.inhabitant != 0 ? " " + figure_display_name(h, d.inhabitant) : std::string());
+    } else if (d.inhabitant_type == 6) {
+        t += ", beasts " + check_beast_plural(h, d.inhabitant);
+    } else if (d.inhabitant_type == 7) {
+        const auto* k = check_monster_kind(h, d.inhabitant);
+        t += ", drawn " + (k != nullptr ? k->name : "monster kind " + std::to_string(d.inhabitant));
+    } else if (d.inhabitant_type != 0) {
+        t += ", " + std::string(worldgen::inspect::inhabitant_word(d.inhabitant_type)) + " " +
+             (d.inhabitant_type == 4 ? check_name_of(v, EntityType::faction, d.inhabitant, "cult")
+                                     : check_name_of(v, EntityType::monster, d.inhabitant, "monster"));
+    }
+    const std::vector<const worldgen::inspect::PrizeRow*> prizes = own.prizes_of(d.site);
+    const worldgen::inspect::PrizeRow* goal = nullptr;
+    for (const auto* p : prizes) {
+        if (goal == nullptr && ((d.goal_type == 1 && p->kind == 1 && p->ref == d.goal) ||
+                                (d.goal_type == 2 && p->kind == 2 && p->ref == d.goal) ||
+                                ((d.goal_type == 5 || d.goal_type == 6) && p->id == d.goal))) {
+            goal = p;
+        }
+    }
+    if (d.goal_type == 1) {
+        t += ", holds " + (goal != nullptr ? check_prize_text(h, *goal) : check_name_of(v, EntityType::artifact, d.goal, "artifact"));
+    } else if (d.goal_type == 2) {
+        t += ", holds the hoard of " + check_name_of(v, EntityType::monster, d.goal, "monster");
+    } else if (d.goal_type == 3) {
+        std::string title = "book " + std::to_string(d.goal);
+        for (const auto& b : v.book_rows()) {
+            if (b.id == d.goal) {
+                title = b.title;
+            }
+        }
+        t += ", holds " + title;
+    } else if (d.goal_type == 4) {
+        t += ", holds the seal of e" + std::to_string(d.goal);
+    } else if ((d.goal_type == 5 || d.goal_type == 6) && goal != nullptr) {
+        t += ", holds " + check_prize_text(h, *goal);
+    }
+    std::vector<std::string> also;
+    for (const auto* p : prizes) {
+        if (p != goal) {
+            also.push_back(check_prize_text(h, *p));
+        }
+    }
+    for (std::size_t i = 0; i < also.size() && i < 3; ++i) {
+        t += (i == 0 ? "; also " : ", ") + also[i];
+    }
+    if (also.size() > 3) {
+        t += " and " + std::to_string(also.size() - 3) + " more";
+    }
+    return t;
+}
+
 // --- P6-04 17: S0 to S3 and M27 ----------------------------------------------
 // S0 (--expect-sites): at E the model's derived entries equal the check's
 // own SiteIndex::derived(E) (id, cell, glyph, fill), first in get_markers();
@@ -7232,6 +7357,13 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             out.push_back(std::to_string(id) + " " + std::to_string(at[0]) + " " + std::to_string(at[1]) + " " +
                           std::string(worldgen::inspect::site_kind_word(r->kind)) + " " + std::to_string(fill));
         }
+        // P6-04a 16: then the dens of the year (the Dens box is on).
+        for (const auto& r : own->rows()) {
+            if (r.kind == 16 && r.origin_year <= year) {
+                out.push_back(std::to_string(r.id) + " " + std::to_string(r.x) + " " + std::to_string(r.y) + " den " +
+                              std::to_string(rgb(worldgen::inspect::MARKER_DEN)));
+            }
+        }
         return out;
     };
     const auto first_of = [&](int kind) -> const worldgen::inspect::SiteRow* {
@@ -7262,31 +7394,7 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 
     // The dungeon text built from the check's own read.
     const auto dungeon_want = [&](const worldgen::inspect::DungeonRow& d) {
-        std::string t = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d.origin)) + ", " +
-                        std::to_string(d.levels) + (d.levels == 1 ? " level" : " levels");
-        if (d.inhabitant_type == 5) {  // (r3, L-S8)
-            t += ", restless dead" + (d.inhabitant != 0 ? " " + figure_display_name(h, d.inhabitant) : std::string());
-        } else if (d.inhabitant_type != 0) {
-            t += ", " + std::string(worldgen::inspect::inhabitant_word(d.inhabitant_type)) + " " +
-                 (d.inhabitant_type == 4 ? name_of(EntityType::faction, d.inhabitant, "cult")
-                                         : name_of(EntityType::monster, d.inhabitant, "monster"));
-        }
-        if (d.goal_type == 1) {
-            t += ", holds " + name_of(EntityType::artifact, d.goal, "artifact");
-        } else if (d.goal_type == 2) {
-            t += ", holds the hoard of " + name_of(EntityType::monster, d.goal, "monster");
-        } else if (d.goal_type == 3) {
-            std::string title = "book " + std::to_string(d.goal);
-            for (const auto& b : v.book_rows()) {
-                if (b.id == d.goal) {
-                    title = b.title;
-                }
-            }
-            t += ", holds " + title;
-        } else if (d.goal_type == 4) {
-            t += ", holds the seal of e" + std::to_string(d.goal);
-        }
-        return t;
+        return expected_dungeon_text(h, *own, d);  // P6-04a 16: with the prizes
     };
     const auto ends_with = [](const std::string& text, const std::string& tail) {
         return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
@@ -7381,14 +7489,16 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                                 }) &&
                                 legend_has("tomb");
         screen.mark_tombs()->set_pressed(false);
+        screen.mark_dens()->set_pressed(false);  // P6-04a 16
         bool f2 = false;
         const bool all_off = derived_rows(f2).empty() && !legend_has("barrow") && !legend_has("tomb") &&
-                             !legend_has("grave") && painted(pixels_of_model()) == 0;
+                             !legend_has("grave") && !legend_has("den") && painted(pixels_of_model()) == 0;
         screen.mark_battlefields()->set_pressed(true);
         screen.mark_tombs()->set_pressed(true);
+        screen.mark_dens()->set_pressed(true);
         bool f3 = false;
         const bool back = derived_rows(f3) == before && legend_has("battlefield") && legend_has("barrow") &&
-                          legend_has("tomb") && legend_has("grave") && pixels_of_model() == drawn;
+                          legend_has("tomb") && legend_has("grave") && legend_has("den") && pixels_of_model() == drawn;
         check.expect(fields_off && all_off && back,
                      "S0 in " + num(end) + " the box 'Battlefields' removes the battlefields and their key row, 'Tombs and "
                      "graves' every other derived entry, its rows and every derived pixel, and all come back" +
@@ -7617,7 +7727,7 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             }
         }
         std::string inhabitants;
-        for (int type = 1; type <= 5; ++type) {
+        for (int type = 1; type <= 7; ++type) {  // P6-04a 16: beasts (6) and drawn (7)
             for (const auto& d : own->dungeons()) {
                 if (d.inhabitant_type != type) {
                     continue;
@@ -7695,6 +7805,415 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                                               : godot::String()) +
                              (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
+    }
+    model->set_year(start_year);
+}
+
+// --- P6-04a 16: S7 to S9 and M29 -------------------------------------------
+// S7 (--expect-den): at E the first den has an entry (glyph den, fill
+// MARKER_DEN, after the other derived entries), its hover reads "den[ of
+// <tenant>] where <artifact> was <lost|cast out>, <year>" with its dungeon
+// line, the mouse over its glyph shows it (or a history glyph above it), and
+// its key artifact's entry has "lies in the den at (<x>, <y>)" centring the
+// map on it. M29 (with S7): the Dens box removes the den entries, the key row
+// and every MARKER_DEN pixel of the derived sites and all come back, the
+// derived pixels equal draw_site_markers, and markers-<E>.png, where it was
+// rendered, holds MARKER_DEN at a den's mouth and equals the map with the
+// model's markers. S8 (--expect-carried): from the tables, a carried prize
+// (dungeon_prize kind 1, subkind 2) whose holding event has an event_site
+// link 4 row to its lair: the lair's dungeon line ends the lair's place hover
+// (or is the model's dungeon_text for a wild lair, which has no glyph) and
+// names the artifact " (carried off)"; the holding event's detail has the
+// "at:" line "lair (<x>, <y>)"; the artifact's entry has "carried to the lair
+// of <monster> (<x>, <y>)". S9 (--expect-lesser): a dungeon with goal type 5
+// and one with goal type 6, each with the dungeon text built by the check and
+// shown in its place's hover where it has a glyph; a lesser item naming a
+// figure is in that figure's entry; a fallen temple's line follows its
+// enshrined artifact's hover.
+void check_prizes(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "S7 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    std::optional<worldgen::inspect::SiteIndex> own;
+    {
+        auto loaded = worldgen::inspect::SiteIndex::load(*lib.reader, &*lib.history);
+        if (!loaded.ok()) {
+            check.expect(false, "S7 the check reads the sites: " + to_godot(loaded.error().message));
+            return;
+        }
+        own.emplace(std::move(loaded).value());
+    }
+    const auto& h = *lib.history;
+    const auto& v = h.view;
+    const HistoryState& hs = model->history_state();
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    const int64_t N = own->map_size();
+    LayerMapView* view = screen.map_view();
+    screen.choose_view(model->get_territory_view());
+    model->set_year(end);
+    const auto entry_of = [&model](int64_t id) { return marker_index_of(model->get_markers(), "derived", id); };
+    const auto hover_of = [&model](int64_t index) {
+        return index >= 0 ? to_utf8(model->describe_marker(index)) : std::string();
+    };
+    const auto rgb = [](worldgen::inspect::Rgb c) { return (int64_t{c.r} << 16) | (int64_t{c.g} << 8) | int64_t{c.b}; };
+    const auto ends_with = [](const std::string& text, const std::string& tail) {
+        return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
+    };
+    const auto cell_target = [N](int64_t x, int64_t y) { return "cell" + std::to_string(y * N + x); };
+    const auto at_text = [](int64_t x, int64_t y) { return "(" + std::to_string(x) + ", " + std::to_string(y) + ")"; };
+    // A line of a block with the given text whose last link targets `target`.
+    const auto block_has = [](const godot::Array& block, const std::string& text, const std::string& target) {
+        for (int64_t i = 0; i < block.size(); ++i) {
+            const godot::Dictionary l = block[i];
+            const godot::Array links = l.get("links", godot::Array());
+            if (to_utf8(l["text"]) == text && !links.is_empty() &&
+                to_utf8(godot::Dictionary(links[links.size() - 1])["target"]) == target) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto open_holding = [&h](int64_t artifact) -> const worldgen::db::ArtifactHoldingRow* {
+        for (const auto& r : h.tables.artifact_holdings) {
+            if (r.artifact == artifact && !r.to_year.has_value()) {
+                return &r;
+            }
+        }
+        return nullptr;
+    };
+    // The hover of the glyph that shows a site's dungeon at E, "" when the
+    // site has none (a wild lair).
+    const auto place_hover = [&](const worldgen::inspect::SiteRow& r) -> std::string {
+        const godot::Array markers_e = model->get_markers();
+        int64_t index = -1;
+        if (r.kind >= 11 && r.kind <= 16 && r.kind != 15) {
+            index = entry_of(r.id);
+            if (index < 0 && r.kind == 13) {
+                const std::vector<int64_t> tombs = own->tombs_at(static_cast<std::int32_t>(r.y * N + r.x), end);
+                index = tombs.empty() ? -1 : entry_of(tombs.front());
+            }
+        } else if (r.kind == 3 || r.kind == 7) {
+            index = marker_index_of(markers_e, "site", r.id);
+        } else if (r.kind == 15 || (r.kind == 1 && r.settlement != 0)) {  // the ruin's hover (P6-04 17)
+            index = marker_index_of(markers_e, "ruin", r.settlement);
+            if (index < 0) {
+                index = marker_index_of(markers_e, "faded", r.settlement);
+            }
+        }
+        return hover_of(index);
+    };
+
+    // S7 and M29.
+    const worldgen::inspect::SiteRow* den = nullptr;
+    int64_t dens = 0;
+    for (const auto& r : own->rows()) {
+        if (r.kind == 16) {
+            den = den == nullptr ? &r : den;
+            ++dens;
+        }
+    }
+    if (den == nullptr) {
+        check.expect(!options.expect_den, godot::String("S7 a den: none") + (options.expect_den ? " (--expect-den)" : ""));
+    } else {
+        std::string wrong;
+        const worldgen::inspect::DungeonRow* d = own->dungeon(den->id);
+        int64_t key = 0;
+        for (const auto* p : own->prizes_of(den->id)) {
+            if (p->kind == 1 && p->subkind == 3 && (key == 0 || p->ref < key)) {
+                key = p->ref;
+            }
+        }
+        std::string want = "den";
+        if (d != nullptr && d->inhabitant_type == 6) {
+            want += " of " + check_beast_plural(h, d->inhabitant);
+        } else if (d != nullptr && d->inhabitant_type == 7) {
+            const auto* k = check_monster_kind(h, d->inhabitant);
+            want += " of " + (k == nullptr ? "monster kind " + std::to_string(d->inhabitant) : k->noun.empty() ? k->name : k->noun);
+        }
+        const auto* e = v.event(den->origin_event);
+        const auto* cast = v.catalogue().find("artifact_cast_out");
+        const bool cast_out = e != nullptr && cast != nullptr && e->row.kind == cast->id;
+        want += " where " + check_name_of(v, EntityType::artifact, key, "artifact") + " was " +
+                (cast_out ? "cast out" : "lost") + ", " + std::to_string(den->origin_year) +
+                (d != nullptr ? expected_dungeon_text(h, *own, *d) : std::string());
+        const int64_t index = entry_of(den->id);
+        const std::string hover = hover_of(index);
+        if (key == 0 || d == nullptr) {
+            wrong = "the den has no denned prize or no dungeon row";
+        } else if (index < 0) {
+            wrong = "no entry at E";
+        } else {
+            const godot::Dictionary m = model->get_markers()[index];
+            if (to_utf8(m["glyph"]) != "den" || int64_t(m["fill"]) != rgb(worldgen::inspect::MARKER_DEN) ||
+                int64_t(m["x"]) != den->x || int64_t(m["y"]) != den->y) {
+                wrong = "entry " + to_utf8(godot::Variant(m).stringify());
+            } else if (hover != want) {
+                wrong = "hover '" + hover + "', expected '" + want + "'";
+            }
+        }
+        if (wrong.empty()) {
+            view->centre_on(godot::Vector2(static_cast<float>(den->x), static_cast<float>(den->y)), 8.0);
+            const godot::Vector2i at = view->get_marker_screen_position(index);
+            const int64_t hit = view->marker_at(godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+            const godot::Dictionary m = hit >= 0 ? godot::Dictionary(model->get_markers()[hit]) : godot::Dictionary();
+            if (!(hit == index || (hit >= 0 && godot::String(m["type"]) != "derived"))) {
+                wrong = "a hit on the glyph gives entry " + std::to_string(hit);
+            } else if (hit == index) {
+                send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
+                if (to_utf8(screen.cell_label()->get_text()) != want) {
+                    wrong = "the mouse over the den shows '" + to_utf8(screen.cell_label()->get_text()) + "'";
+                }
+            }
+        }
+        const std::string line = "lies in the den at " + at_text(den->x, den->y);
+        if (wrong.empty() && !block_has(model->get_artifact_block(key), line, cell_target(den->x, den->y))) {
+            wrong = "artifact ar" + std::to_string(key) + "'s entry has no line '" + line + "'";
+        }
+        check.expect(wrong.empty(), "S7 " + num(dens) + " dens; si" + num(den->id) + " at (" + num(den->x) + ", " +
+                                        num(den->y) + "): '" + to_godot(hover) + "'" +
+                                        (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        // M29.
+        std::string mwrong;
+        const auto model_pixels = [&]() {
+            std::vector<std::uint8_t> buf(static_cast<std::size_t>(N * N * 3), 0);
+            hs.draw_site_markers(buf, static_cast<std::uint32_t>(N), static_cast<std::uint32_t>(N));
+            return buf;
+        };
+        const auto den_pixels = [](const std::vector<std::uint8_t>& b) {
+            int64_t n = 0;
+            for (std::size_t i = 0; i + 2 < b.size(); i += 3) {
+                n += b[i] == worldgen::inspect::MARKER_DEN.r && b[i + 1] == worldgen::inspect::MARKER_DEN.g &&
+                             b[i + 2] == worldgen::inspect::MARKER_DEN.b
+                         ? 1
+                         : 0;
+            }
+            return n;
+        };
+        const auto den_entries = [&]() {
+            int64_t n = 0;
+            const godot::Array markers = model->get_markers();
+            for (int64_t i = 0; i < markers.size(); ++i) {
+                n += godot::String(godot::Dictionary(markers[i])["glyph"]) == "den" ? 1 : 0;
+            }
+            return n;
+        };
+        const auto legend_den = [&]() {
+            const auto labels = legend_labels(model->get_marker_legend());
+            return std::find(labels.begin(), labels.end(), std::string("den")) != labels.end();
+        };
+        std::vector<std::uint8_t> expected(static_cast<std::size_t>(N * N * 3), 0);
+        try {
+            worldgen::inspect::draw_site_markers(expected, static_cast<std::uint32_t>(N), static_cast<std::uint32_t>(N),
+                                                 1U, *own, end, worldgen::inspect::MarkerOptions{});
+        } catch (const std::exception& ex) {
+            mwrong = std::string("draw_site_markers: ") + ex.what();
+        }
+        const std::vector<std::uint8_t> on = model_pixels();
+        const int64_t shown_dens = den_entries();
+        if (mwrong.empty() && (on != expected || den_pixels(on) == 0 || shown_dens == 0)) {
+            mwrong = "the model's derived pixels differ from draw_site_markers or hold no den";
+        }
+        screen.mark_dens()->set_pressed(false);
+        const bool off = !model->get_marker_option("dens") && den_entries() == 0 && !legend_den() &&
+                         den_pixels(model_pixels()) == 0;
+        screen.mark_dens()->set_pressed(true);
+        const bool back = den_entries() == shown_dens && legend_den() && model_pixels() == on;
+        if (mwrong.empty() && !(off && back)) {
+            mwrong = off ? "the dens do not come back" : "the box 'Dens' does not remove the dens";
+        }
+        const godot::String png = options.reference_dir.path_join("markers-" + num(end) + ".png");
+        bool compared = false;
+        if (mwrong.empty() && godot::FileAccess::file_exists(png)) {
+            compared = true;
+            const godot::Ref<godot::Image> ref = godot::Image::load_from_file(png);
+            bool mouth = false;
+            for (const auto& r : own->rows()) {
+                if (r.kind != 16 || ref.is_null()) {
+                    continue;
+                }
+                for (const int64_t dx : {int64_t{-2}, int64_t{2}}) {
+                    const int64_t x = r.x + dx;
+                    if (x >= 0 && x < ref->get_width() && r.y >= 0 && r.y < ref->get_height()) {
+                        const godot::Color c = ref->get_pixel(static_cast<int32_t>(x), static_cast<int32_t>(r.y));
+                        mouth = mouth || (c.get_r8() == worldgen::inspect::MARKER_DEN.r &&
+                                          c.get_g8() == worldgen::inspect::MARKER_DEN.g &&
+                                          c.get_b8() == worldgen::inspect::MARKER_DEN.b);
+                    }
+                }
+            }
+            godot::String problem;
+            const godot::Ref<godot::Image> image = image_with_markers(view->get_image(), *model.ptr(), problem);
+            const godot::String difference =
+                problem.is_empty() && image.is_valid() ? compare_images(image, png) : godot::String("cannot compare");
+            if (!mouth) {
+                mwrong = "markers-" + to_utf8(num(end)) + ".png shows no den's mouth";
+            } else if (!problem.is_empty() || !difference.is_empty()) {
+                mwrong = to_utf8(problem + difference);
+            }
+        }
+        check.expect(mwrong.empty(), "M29 in " + num(end) + " " + num(shown_dens) +
+                                         " den entries; the derived pixels with dens equal draw_site_markers; the box "
+                                         "'Dens' removes the dens, their key row and pixels, and they come back" +
+                                         (compared ? "; markers-" + num(end) + ".png shows the dens and equals the map"
+                                                   : godot::String()) +
+                                         (mwrong.empty() ? godot::String() : ": " + to_godot(mwrong)));
+    }
+
+    // S8: a carried prize, from the tables.
+    {
+        const worldgen::inspect::PrizeRow* pick = nullptr;
+        int64_t carried = 0;
+        int64_t event = 0;
+        for (const auto& p : own->prizes()) {
+            if (p.kind != 1 || p.subkind != 2) {
+                continue;
+            }
+            ++carried;
+            const auto* hold = open_holding(p.ref);
+            if (pick == nullptr && hold != nullptr) {
+                for (const auto& l : own->of_event(hold->event)) {
+                    if (l.site == p.site && l.link == 4) {
+                        pick = &p;
+                        event = hold->event;
+                    }
+                }
+            }
+        }
+        if (carried == 0) {
+            check.expect(!options.expect_carried,
+                         godot::String("S8 a carried artifact: none") + (options.expect_carried ? " (--expect-carried)" : ""));
+        } else {
+            std::string wrong;
+            std::string hover;
+            const worldgen::inspect::SiteRow* lair = pick != nullptr ? own->row(pick->site) : nullptr;
+            const worldgen::inspect::DungeonRow* d = lair != nullptr ? own->dungeon(lair->id) : nullptr;
+            const std::string name = pick != nullptr ? check_name_of(v, EntityType::artifact, pick->ref, "artifact") : "";
+            if (pick == nullptr || lair == nullptr || d == nullptr) {
+                wrong = "no carried prize with an event_site link 4 row to a lair with a dungeon";
+            } else {
+                const std::string want = expected_dungeon_text(h, *own, *d);
+                const std::string text = hs.dungeon_text(lair->id);
+                hover = place_hover(*lair);
+                if (text != want) {
+                    wrong = "dungeon text '" + text + "', expected '" + want + "'";
+                } else if (text.find(name + " (carried off)") == std::string::npos) {
+                    wrong = "the dungeon text does not name '" + name + " (carried off)'";
+                } else if (!hover.empty() && !ends_with(hover, want)) {
+                    wrong = "the lair's place hover '" + hover + "' does not end with its dungeon text";
+                }
+                // The holding event's "at:" line.
+                bool at_line = false;
+                const godot::Array at = model->get_event_detail(event).get("sites", godot::Array());
+                for (int64_t i = 0; i < at.size(); ++i) {
+                    const godot::Dictionary r = at[i];
+                    at_line = at_line || (int64_t(r["site"]) == lair->id && int64_t(r["link"]) == 4 &&
+                                          to_utf8(r["text"]) == "lair " + at_text(lair->x, lair->y) &&
+                                          to_utf8(r["target"]) == cell_target(lair->x, lair->y));
+                }
+                if (wrong.empty() && !at_line) {
+                    wrong = "event e" + std::to_string(event) + "'s detail has no 'at: lair " + at_text(lair->x, lair->y) + "'";
+                }
+                std::int64_t keeper = d->inhabitant_type == 1 ? d->inhabitant : 0;
+                keeper = keeper != 0 ? keeper : lair->monster;
+                const std::string line = "carried to the lair of " +
+                                         (keeper != 0 ? check_name_of(v, EntityType::monster, keeper, "monster")
+                                                      : std::string("a monster")) +
+                                         " " + at_text(lair->x, lair->y);
+                if (wrong.empty() && !block_has(model->get_artifact_block(pick->ref), line, cell_target(lair->x, lair->y))) {
+                    wrong = "artifact ar" + std::to_string(pick->ref) + "'s entry has no line '" + line + "'";
+                }
+            }
+            check.expect(wrong.empty(),
+                         "S8 " + num(carried) + " carried artifacts" +
+                             (pick != nullptr ? "; ar" + num(pick->ref) + " to lair si" + num(pick->site) + " by e" +
+                                                    num(event) + (hover.empty() ? godot::String(" (a wild lair, no glyph)")
+                                                                                : ": '" + to_godot(hover) + "'")
+                                              : godot::String()) +
+                             (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
+    }
+
+    // S9: lesser goals. Old ruins are drawn only with the Faded box on
+    // (P4-04 8.2), so it is on while S9 looks for the places' hovers.
+    {
+        const bool faded_was = screen.mark_faded()->is_pressed();
+        screen.mark_faded()->set_pressed(true);
+        std::string wrong;
+        std::string seen;
+        bool found[2] = {false, false};
+        for (const int goal : {5, 6}) {
+            const worldgen::inspect::DungeonRow* pick = nullptr;
+            std::string hover;
+            for (const auto& d : own->dungeons()) {
+                if (d.goal_type != goal) {
+                    continue;
+                }
+                const std::string text = hs.dungeon_text(d.site);
+                if (text != expected_dungeon_text(h, *own, d) && wrong.empty()) {
+                    wrong = "si" + std::to_string(d.site) + " '" + text + "', expected '" + expected_dungeon_text(h, *own, d) + "'";
+                }
+                if (pick != nullptr) {
+                    continue;
+                }
+                const std::string ph = place_hover(*own->row(d.site));
+                if (!ph.empty() && ph.find(text) != std::string::npos) {
+                    pick = &d;
+                    hover = ph;
+                }
+            }
+            if (pick != nullptr) {
+                found[goal - 5] = true;
+                seen += std::string(seen.empty() ? "" : "; ") + (goal == 5 ? "item" : "cache") + " si" +
+                        std::to_string(pick->site) + ": '" + hover + "'";
+            }
+        }
+        // A lesser item naming a figure, in the figure's entry.
+        for (const auto& p : own->prizes()) {
+            if (p.kind != 3 || p.figure == 0) {
+                continue;
+            }
+            const auto* r = own->row(p.site);
+            const std::string line = std::string(worldgen::inspect::item_class_word(p.subkind)) + " lies in " +
+                                     std::string(worldgen::inspect::site_kind_word(r->kind)) + " " + at_text(r->x, r->y);
+            if (!block_has(model->get_figure_block(p.figure), line, cell_target(r->x, r->y)) && wrong.empty()) {
+                wrong = "figure f" + std::to_string(p.figure) + "'s entry has no line '" + line + "'";
+            }
+            seen += "; f" + std::to_string(p.figure) + " '" + line + "'";
+            break;
+        }
+        // A fallen temple, after its enshrined artifact's hover.
+        for (const auto& d : own->dungeons()) {
+            const auto* r = own->row(d.site);
+            if (r == nullptr || r->kind != 6) {
+                continue;
+            }
+            for (const auto* p : own->prizes_of(d.site)) {
+                const int64_t i = p->kind == 1 ? marker_index_of(model->get_markers(), "artifact", p->ref) : -1;
+                if (i < 0) {
+                    continue;
+                }
+                const std::string text = hover_of(i);
+                if (!ends_with(text, expected_dungeon_text(h, *own, d)) && wrong.empty()) {
+                    wrong = "the fallen temple si" + std::to_string(d.site) + "'s artifact hover '" + text +
+                            "' does not end with its dungeon text";
+                }
+                seen += "; fallen temple si" + std::to_string(d.site);
+                break;
+            }
+            break;
+        }
+        const bool both = found[0] && found[1];
+        if (!both && wrong.empty() && options.expect_lesser) {
+            wrong = std::string("no dungeon shown with a lesser ") + (found[0] ? "cache" : "item") + " goal (--expect-lesser)";
+        }
+        screen.mark_faded()->set_pressed(faded_was);
+        check.expect(wrong.empty(), "S9 lesser goals: " + to_godot(seen.empty() ? std::string("none") : seen) +
+                                        (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
     }
     model->set_year(start_year);
 }
@@ -8517,6 +9036,11 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_history == "loaded") &&
         model->has_history()) {
         check_land_marks(check, screen, options);  // P6-05 16: L0 to L3, S5, S6, M28
+    }
+    if ((options.expect_den || options.expect_carried || options.expect_lesser || options.expect_dungeon ||
+         options.expect_history == "loaded") &&
+        model->has_history()) {
+        check_prizes(check, screen, options);  // P6-04a 16: S7 to S9, M29
     }
 
     // The reader's distinct errors reach Godot as code and message.

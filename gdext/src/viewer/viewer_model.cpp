@@ -956,6 +956,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.battlefields;
     } else if (name == "tombs") {  // P6-04 17: tombs, barrows and graves
         out = &options.tombs;
+    } else if (name == "dens") {  // P6-04a 16
+        out = &options.dens;
     } else if (name == "land_marks") {  // P6-05 16
         out = &options.land_marks;
     } else {
@@ -1160,6 +1162,7 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["glyph"] = to_godot(std::string(worldgen::inspect::site_kind_word(static_cast<int>(row->kind))));
         out["fill"] = row->kind == 11   ? rgb_of(worldgen::inspect::MARKER_BATTLE)
                       : row->kind == 12 ? rgb_of(worldgen::inspect::MARKER_BARROW)
+                      : row->kind == 16 ? rgb_of(worldgen::inspect::MARKER_DEN)  // P6-04a 16
                                         : rgb_of(worldgen::inspect::MARKER_TOMB);  // (r3, L-S12) tomb and grave
         out["capital"] = false;
         out["small"] = true;  // minor marks, hidden with the hamlets when zoomed out (P4-04 8.4)
@@ -1354,6 +1357,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
         text = site_marker_text(history_, m.sites[ref.index]);
     } else if (ref.type == MarkerType::artifact) {
         text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
+        text += history_.fallen_temple_text(m.artifacts[ref.index].artifact);  // P6-04a 16
     } else if (ref.type == MarkerType::place) {
         const auto& p = m.places[ref.index];
         text = "In " + std::to_string(history_.year()) + ":";
@@ -1480,6 +1484,9 @@ godot::Array ViewerModel::get_marker_legend() const {
         row("barrow", "barrow", rgb_of(worldgen::inspect::MARKER_BARROW));
         row("tomb", "tomb", rgb_of(worldgen::inspect::MARKER_TOMB));
         row("grave", "grave", rgb_of(worldgen::inspect::MARKER_TOMB));
+    }
+    if (options.dens) {  // P6-04a 16
+        row("den", "den", rgb_of(worldgen::inspect::MARKER_DEN));
     }
     // P6-05 16: the land marks, a swatch of each kind's colour, and the old
     // mark (drawn at half strength) as a hatched swatch.
