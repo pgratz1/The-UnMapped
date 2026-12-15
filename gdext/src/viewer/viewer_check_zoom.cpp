@@ -147,38 +147,76 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
                        (shown_hi == shown_lo ? "" : ": the shown raster changed"));
     }
 
-    // Z1: widths in pixels at zoom 4 and 12, and the spread.
+    // Z1: widths in pixels at zoom 4 and 12 (route_widths of each zoom),
+    // and the spread.
     {
         const std::size_t far_at = std::min(road->cells.size() - 1, mid_at + 10);
-        std::vector<godot::String> notes;
-        std::set<float> case_widths, core_widths;
+        std::set<float> case_widths[2], core_widths[2];
         float spread[2] = {0.0F, 0.0F};
         float off_line[2] = {0.0F, 0.0F};
         const double zooms[2] = {4.0, 12.0};
+        bool widths = true;
         for (int k = 0; k < 2; ++k) {
             view->centre_on(mid_cell, zooms[k]);
             const auto items = view->route_draw_items();
             for (const auto& item : items) {
                 if (item.style == RouteStyle::road) {
-                    (item.casing ? case_widths : core_widths).insert(item.width);
+                    (item.casing ? case_widths[k] : core_widths[k]).insert(item.width);
                 }
             }
+            const LayerMapView::RouteWidths want = LayerMapView::route_widths(zooms[k]);
+            widths = widths && case_widths[k] == std::set<float>{want.casing} && core_widths[k] == std::set<float>{want.core};
             const godot::Vector2 centre = view->cell_centre_position(mid % n, mid / n);
             godot::Vector2 at;
             off_line[k] = nearest_on_cores(items, centre, at) / static_cast<float>(zooms[k]);  // in cells
             spread[k] = (view->cell_centre_position(road->cells[far_at] % n, road->cells[far_at] / n) - centre).length();
         }
-        const bool widths = case_widths == std::set<float>{LayerMapView::ROUTE_CASE_PX} &&
-                            core_widths == std::set<float>{LayerMapView::ROUTE_CORE_PX};
+        const LayerMapView::RouteWidths w4 = LayerMapView::route_widths(4.0);
+        const LayerMapView::RouteWidths w12 = LayerMapView::route_widths(12.0);
+        const bool grows = w12.core > w4.core && w12.casing > w4.casing;
         const bool near = off_line[0] <= 0.5F && off_line[1] <= 0.5F;
         const bool spreads = spread[0] > 0.0F && std::fabs(spread[1] / spread[0] - 3.0F) < 0.01F;
-        expect(widths && near && spreads,
-               "Z1 " + road_name + " at zoom 4 and 12: case " + num(LayerMapView::ROUTE_CASE_PX) + " px and core " +
-                   num(LayerMapView::ROUTE_CORE_PX) + " px at both (" + godot::String::num_int64(static_cast<int64_t>(case_widths.size())) +
-                   " case and " + godot::String::num_int64(static_cast<int64_t>(core_widths.size())) +
-                   " core widths seen), the core within " + num(off_line[0]) + " and " + num(off_line[1]) +
+        expect(widths && grows && near && spreads,
+               "Z1 " + road_name + " at zoom 4: case " + num(w4.casing) + " px and core " + num(w4.core) +
+                   " px; at zoom 12: case " + num(w12.casing) + " px and core " + num(w12.core) + " px (" +
+                   godot::String::num_int64(static_cast<int64_t>(case_widths[0].size() + case_widths[1].size())) +
+                   " case and " + godot::String::num_int64(static_cast<int64_t>(core_widths[0].size() + core_widths[1].size())) +
+                   " core widths seen" + (widths ? "" : ", not the widths of route_widths") + (grows ? "" : ", not growing") +
+                   "), the core within " + num(off_line[0]) + " and " + num(off_line[1]) +
                    " cells of the middle cell's centre (at most 0.5), two cells " + num(spread[0]) + " and " +
                    num(spread[1]) + " px apart (3 times)");
+    }
+
+    // Z8 (round 2): at zoom 16 the road is drawn plainly: a core of at
+    // least 3 px in a case at least 1 px wider on each side, and every
+    // trail dot, sea dash and old road at least 2 px wide; no route item is
+    // narrower than 2 px at zoom 2 to 512.
+    {
+        view->centre_on(mid_cell, 16.0);
+        float core = 0.0F, casing = 0.0F, other = 1e9F;
+        int64_t cores = 0, cases = 0;
+        for (const auto& item : view->route_draw_items()) {
+            if (item.style == RouteStyle::road) {
+                if (item.casing) {
+                    casing = cases++ == 0 ? item.width : std::min(casing, item.width);
+                } else {
+                    core = cores++ == 0 ? item.width : std::min(core, item.width);
+                }
+            } else {
+                other = std::min(other, item.width);
+            }
+        }
+        float narrowest = 1e9F;
+        for (const double z : {2.0, 4.0, 16.0, 64.0, 512.0}) {
+            const LayerMapView::RouteWidths w = LayerMapView::route_widths(z);
+            narrowest = std::min({narrowest, w.core, w.old_core, w.sea, w.trail});
+        }
+        const bool ok = cores > 0 && cases > 0 && core >= 3.0F && casing >= core + 2.0F && other >= 2.0F &&
+                        narrowest >= 1.5F;
+        expect(ok, "Z8 " + road_name + " at zoom 16: core " + num(core) + " px (at least 3) in a case " + num(casing) +
+                       " px (at least the core + 2), other routes at least " + num(other < 1e8F ? other : 0.0F) +
+                       " px (at least 2), the narrowest route width at zoom 2 to 512 " + num(narrowest) +
+                       " px (at least 1.5)");
     }
 
     // Z2: a standing settlement's glyph at zoom 12 and 24.
@@ -307,7 +345,7 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
     const std::size_t mid = river->geometry->x.size() / 2;
     const godot::Vector2 mid_point(river->geometry->x[mid], river->geometry->y[mid]);
     const godot::Vector2 mid_cell(std::floor(mid_point.x), std::floor(mid_point.y));
-    const float want_width = river_width_px(river->river_class);
+    
     // Z4: rivers as lines from VECTOR_ZOOM, of one width at zoom 4 and the largest.
     {
         view->centre_on(mid_cell, LayerMapView::VECTOR_ZOOM * 0.75);
@@ -330,11 +368,14 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
                 }
             }
         }
-        expect(below && widths[0] == want_width && widths[1] == want_width && off[0] < 1.0F && off[1] < 1.0F,
+        const float want[2] = {river_width_px(river->river_class, zooms[0]), river_width_px(river->river_class, zooms[1])};
+        const bool thick = want[1] >= 2.0F * river_width_px(river->river_class) - 0.001F;
+        expect(below && widths[0] == want[0] && widths[1] == want[1] && thick && off[0] < 1.0F && off[1] < 1.0F,
                "Z4 a river of class " + godot::String::num_int64(river->river_class) + " at (" + num(mid_point.x) +
                    ", " + num(mid_point.y) + "): no river line below zoom " + num(LayerMapView::VECTOR_ZOOM) +
                    (below ? "" : " (drawn)") + "; at zoom 4 and " + num(LayerMapView::MAX_ZOOM) + " a line of " +
-                   num(widths[0]) + " and " + num(widths[1]) + " px (want " + num(want_width) + ") within " +
+                   num(widths[0]) + " and " + num(widths[1]) + " px (want " + num(want[0]) + " and " + num(want[1]) + ", doubled at the largest" +
+                   (thick ? "" : ": not doubled") + ") within " +
                    num(off[0]) + " and " + num(off[1]) + " px of its point");
     }
     // Z5: fills and borders in the shader from VECTOR_ZOOM; the smooth

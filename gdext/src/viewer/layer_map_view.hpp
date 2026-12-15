@@ -107,24 +107,33 @@ public:
     // sites are drawn and hit as their group glyph (entries of form 1, with a
     // label of their count), at or above it as the members (entries of form 2).
     static constexpr double SITE_GROUP_ZOOM = 6.0;
-    // P6-05a: the cross-over zoom and the screen widths (pixels) of the
-    // routes drawn in screen space: a road's case and core, an old road's
-    // likewise, a sea route and a trail; dashes as (on, off) lengths along
-    // the line. At VECTOR_ZOOM = 2 they equal the overlay's cells (a road
-    // is a core cell between two case cells: 2 + 2 + 2 px).
+    // P6-05a: the cross-over zoom (screen pixels per cell) at which the
+    // routes are drawn in screen space.
     static constexpr double VECTOR_ZOOM = 2.0;
-    static constexpr float ROUTE_CASE_PX = 6.0F;
-    static constexpr float ROUTE_CORE_PX = 2.0F;
-    static constexpr float ROUTE_SEA_PX = 2.0F;
-    static constexpr float ROUTE_TRAIL_PX = 2.0F;
-    static constexpr float ROUTE_DASH_ON_PX = 8.0F;   // old roads and sea routes: 4 cells on,
-    static constexpr float ROUTE_DASH_OFF_PX = 4.0F;  // 2 off at VECTOR_ZOOM
-    static constexpr float ROUTE_DOT_PX = 2.0F;       // trails: every other cell
+    // P6-05b round 2: the screen widths (pixels) of the routes drawn in
+    // screen space grow gently with the zoom, from VECTOR_ZOOM (t = 0) to
+    // ROUTE_FULL_ZOOM (t = 1, log scale) and stay there: a road's core 2 to
+    // 5 px in a case of 1.25 to 2 px each side, an old road's thinner, a
+    // trail's dots and a sea route's dashes 2 to 3.5 px; dashes as (on,
+    // off) lengths along the line, longer as the lines widen.
+    static constexpr double ROUTE_FULL_ZOOM = 64.0;
+    struct RouteWidths {
+        float t = 0.0F;          // 0 at VECTOR_ZOOM, 1 at ROUTE_FULL_ZOOM and above
+        float core = 2.0F;       // a road's core
+        float casing = 4.5F;     // a road's case, whole width (core + two sides)
+        float old_core = 1.5F;   // an old road's core
+        float old_case = 3.5F;   // an old road's case, whole width
+        float sea = 2.0F;        // a sea route's dashes and stub
+        float trail = 2.0F;      // a trail's dots (square: as long as wide)
+        float dash_on = 8.0F;    // old roads and sea routes
+        float dash_off = 4.0F;
+    };
+    [[nodiscard]] static RouteWidths route_widths(double zoom) noexcept;
     // P6-05b: the zoom range (screen pixels per cell) and the cells of
     // apron around each smooth tile.
     static constexpr double MIN_ZOOM = 1.0 / 64.0;
     static constexpr double MAX_ZOOM = 512.0;
-    static constexpr int32_t SMOOTH_APRON = 2;
+    static constexpr int32_t SMOOTH_APRON = 7;  // round 2: the long filter of the coast reaches 6 cells
     // P6-05b: border line widths (pixels) in the smooth map: at VECTOR_ZOOM
     // one cell of the raster.
     static constexpr float BORDER_REALM_PX = 2.0F;
@@ -266,6 +275,14 @@ public:
     [[nodiscard]] std::size_t marker_texture_count() const noexcept { return textures_.size(); }
     // Tile textures created or updated since the view was made (P4-05 12.3).
     [[nodiscard]] int64_t tiles_uploaded() const noexcept { return tiles_uploaded_; }
+    // P6-05b round 2, for --bench: the parts of the last upload_tiles call,
+    // microseconds (compose: overlays and smooth strips; dirty: which tiles
+    // differ; build: the tile images; update: the texture uploads).
+    struct UploadTimes {
+        int64_t compose = 0, dirty = 0, build = 0, update = 0;
+        bool whole = false;  // every tile rebuilt
+    };
+    [[nodiscard]] const UploadTimes& last_upload_times() const noexcept { return upload_times_; }
     [[nodiscard]] std::size_t tile_count() const noexcept { return tiles_.size(); }
     // The glyph cell size g at a zoom (P4-04 8.4, P4-05 12.1 F1), and at the
     // current zoom.
@@ -386,6 +403,7 @@ private:
     bool press_cancelled_ = false;
     godot::Vector2 press_position_;
     int64_t tiles_uploaded_ = 0;
+    UploadTimes upload_times_;
     godot::Vector2i image_size_;
     godot::Vector2 offset_;
     double zoom_ = 1.0;

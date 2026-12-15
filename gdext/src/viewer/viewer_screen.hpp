@@ -541,6 +541,7 @@ private:
     int64_t bench_frame_year_ = -1;
     int64_t bench_frame_idle_ = 0;  // frames drawn without a year change, timed too
     std::vector<std::pair<int64_t, int64_t>> bench_frame_times_;  // (year, nsec); year -1: idle frame, -2: zoom
+    std::vector<int64_t> bench_frame_set_year_;  // round 2: the set_year call alone in the windowed pass, nsec
     // P6-05 16: zoom changes across SITE_GROUP_ZOOM still to time in the
     // windowed pass, about this cell (-1: none).
     int64_t bench_zoom_left_ = 0;

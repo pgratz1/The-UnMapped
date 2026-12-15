@@ -74,6 +74,14 @@ struct RiverStroke {
 // The on-screen width of a river of a class, pixels: at VECTOR_ZOOM the
 // raster's (one cell, two cells from class 4).
 [[nodiscard]] float river_width_px(std::uint8_t river_class) noexcept;
+// P6-05b round 2: how far the screen-space lines have grown at a zoom: 0 at
+// zoom 2 (LayerMapView::VECTOR_ZOOM) and below, 1 at zoom 64 and above,
+// linear in log2(zoom) between.
+[[nodiscard]] float line_growth(double zoom) noexcept;
+// The on-screen width of a river of a class at a zoom: river_width_px
+// times (1 + line_growth(zoom)), so a river doubles its width from zoom 2
+// to 64 and stays a blue line, not a hairline, when zoomed in.
+[[nodiscard]] float river_width_px(std::uint8_t river_class, double zoom) noexcept;
 
 // The land-mark tints of the smooth view (P6-05b, the world critic's F1 and
 // F2 of P6-05): for each tinted cell of the raster overlay (cells ascending,

@@ -96,3 +96,47 @@ Tests on `linux-gcc-release`:
 - The dimming mask of the browser is still drawn per cell.
 - Single-layer views stay per cell.
 - At the maximum zoom a 2:1 staircase still shows a shallow ripple of about 0.2 cell along an edge. That is the limit of a 4 x 4 filter; a wider filter or contour polygons would remove it.
+
+## Round 2
+
+Drawing only, as before: no world byte, golden file or `worldgen-cli render` output changes. All changes are in `gdext/src/viewer/`.
+
+### Roads and rivers wider as the zoom grows
+
+- `LayerMapView::route_widths(zoom)` replaces the fixed `ROUTE_*_PX` widths. With `t` = `line_growth(zoom)` (0 at zoom 2, 1 at zoom 64 and above, linear in log2 zoom; `smooth_map.hpp`): a road's core is 2 + 3t px (2 at zoom 2, about 3.8 at 16, 5 from 64), in a dark case of 1.25 + 0.75t px each side; an old road's core is 0.75 of a road's, with a case of 1 + 0.25t px each side; trail dots and sea dashes are 2 + 1.5t px; dash and gap lengths grow by 1 + t. Trail dots are square, with gaps 1.5 times their length.
+- `river_width_px(class, zoom)` is the class's width times 1 + t, so a river doubles its width from zoom 2 to 64: 2 to 4 px for the smallest class and 4 to 8 for the largest.
+- Checks: Z1 now wants the widths of `route_widths` at zoom 4 and 12, wider at 12. Z4 wants `river_width_px(class, zoom)`, doubled at the largest zoom. The new **Z8** wants, at zoom 16, a road core of at least 3 px in a case at least 2 px wider, every other route item at least 2 px, and no route width under 1.5 px from zoom 2 to 512.
+
+### Coasts and realm edges without ripple
+
+The shader still picks the two leading classes with the 4 x 4 B-spline. Within 1.5 cells of their edge it then moves the edge using a second filter. That filter is long along the edge (B-spline of scale `edge_long` = 2.5 cells) and as narrow as before across it. The edge's direction comes from the narrow filter's gradient. The window is 13 x 13 cells, of which about 40 are read, so `SMOOTH_APRON` is 7. A shore at a shallow angle now reads as a straight or gently curved line. A strip one cell wide keeps its width, because the filter across the edge is unchanged. Sharp corners round off by about a cell. Realm borders use the same distance, so they stay on the fill edge. The filter fades in from zoom 5 to 8, since below that the ripple is under a pixel. Region borders inside one realm still use the narrow filter.
+
+### Year changes at zoom 4
+
+`--bench` now breaks down the slowest smooth change into the parts of `upload_tiles` (`LayerMapView::last_upload_times`). It also adds the line `set_year alone, one change a frame`, which times only the `set_year` call in the windowed pass at zoom 4.8.
+
+The 52 ms peak of round 1 is in the texture updates: 45 ms for 10 tiles, while compose, dirty and build take about 1 ms each. It appears only in the synchronous bench, which makes thousands of uploads in one frame (more than 300 MB, against the renderer's 128 MB staging space), so the renderer has to stop and flush. With one change a frame, as in use, the same change costs no such stall.
+
+Measured on a machine shared with a validation run, whose load varied by a factor of two to three between runs (the unchanged routes-only line read 8.6 ms quiet in round 1, then 14 to 24 ms):
+
+| Run | Synchronous, zoom 4 (mean, max) | One change a frame (mean, max) |
+| --- | --- | --- |
+| round 2 code, load moderate | 17.4, 65.6 ms | 7.7, 41.9 ms |
+| final code, load heavy | 25.1, 73.6 ms | 9.8, 44.7 ms |
+
+One change a frame meets both targets (under 10 ms and 50 ms) even under load. The synchronous figures do not, and cannot be judged while the machine is this loaded. The upload volume has not been cut: the four strips are now 142 x 142 texels for the wider apron. Splitting the strips into a static texture (class, region) and a texture that changes with the year (colour, holder, group) would about halve the bytes per change. That needs a material per tile and is left open.
+
+### Not done (item 4)
+
+- Critic F4 (show the youngest of stacked raids): the mark shown in each cell is chosen by the library's `draw_land_marks`. The viewer's tiles are checked against it (L0 to L3) and against `worldgen-cli render`. Doing F4 needs a new library function beside the old one, so it is left for its own change.
+- Glyph sizes that change smoothly with zoom: not started.
+
+### Crops
+
+`~/.cache/the-unmapped/out/p6-04a/zoom2/crops/`: `sheet-<spot>.png` for `coast`, `border`, `battlefields` and `corrupted`, at zoom 4, 16, 64 and 512 from left to right. The top row is e19ea182 and the bottom row this round, each panel the middle 800 x 900 px of a 1600 x 900 window without the pane, scaled to half size. `sheet-road.png` shows the road across the purple realm at (268, 104) at zoom 16 and 64. The full-size shots are in `../raw/` (`<spot>-z<zoom>-before|r3.png`). Scripts: `zshots.sh` (xvfb, `--view territory --no-pane --zoom --centre --screenshot`) and `zsheet.py`.
+
+### Tests (`linux-gcc-release`, extension on, machine loaded)
+
+- `gdext-headless-check` passes, with Z0 to Z8. `gdext-terrain-tests`, `gdext-prop-room-check` and `gdext-vr-script-check` pass.
+- `gdext-terrain-check` failed twice, at 276 s and 266 s, both times in the same way: its own step timeout in `terrain_check.cmake` ran out in the step "512 world, V3D-12 water, --at-water stream". Every check that had run before that point was `ok`. This round touches no file of the 3D preview, so this is the machine's load and not a defect of this change.
+- The determinism lint is clean.

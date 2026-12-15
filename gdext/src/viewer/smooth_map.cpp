@@ -1,6 +1,7 @@
 #include "viewer/smooth_map.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 
 #include "worldgen/db/layer_blob.hpp"
@@ -85,6 +86,17 @@ float river_width_px(std::uint8_t river_class) noexcept {
         case 5: return 3.5F;
         default: return 4.0F;
     }
+}
+
+float line_growth(double zoom) noexcept {
+    if (!(zoom > 2.0)) {
+        return 0.0F;
+    }
+    return static_cast<float>(std::clamp(std::log2(zoom / 2.0) / 5.0, 0.0, 1.0));
+}
+
+float river_width_px(std::uint8_t river_class, double zoom) noexcept {
+    return river_width_px(river_class) * (1.0F + line_growth(zoom));
 }
 
 std::vector<std::uint8_t> smooth_mark_tints(std::span<const std::uint32_t> cells, std::span<const std::uint8_t> tints,
