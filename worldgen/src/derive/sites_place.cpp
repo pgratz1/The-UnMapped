@@ -534,6 +534,51 @@ Placed place_all(const Facts& facts, const SitesTuning& t, std::span<const SiteI
     return out;
 }
 
+// P6-04a 5.2: the dens, in plan.dens order, on P6-04's final taken mask.
+Placed place_dens(const Facts& facts, const SitesTuning& t, const PrizesTuning& pt,
+                  std::span<const db::DerivedSiteRow> derived, const PrizePlan& plan, std::int64_t first_id) {
+    const SitesInput& in = facts.in;
+    PlaceMask mask = initial_place_mask(in, t);
+    for (const db::DerivedSiteRow& d : derived) {
+        mask.taken[static_cast<std::size_t>(cell_of(in, d.x, d.y))] = 1U;
+    }
+    const RoadCells roads(in);
+    Placed out;
+    for (std::size_t k = 0; k < plan.dens.size(); ++k) {
+        const DenGroup& g = plan.groups[plan.dens[k]];
+        db::DerivedSiteRow row{first_id + static_cast<std::int64_t>(k), SITE_KIND_DEN, g.region, 0, 0, 0, 0,
+                               g.origin_year, g.origin_event};
+        const std::int64_t c = cell_of(in, g.x, g.y);
+        const std::size_t i = static_cast<std::size_t>(c);
+        if (in.water[i] == 0 && region_at(in, c) == g.region && mask.taken[i] == 0U && mask.near[i] == 0U) {
+            row.x = g.x;
+            row.y = g.y;
+            out.levels.push_back(0);
+        } else {
+            Anchor a;
+            a.region = g.region;
+            a.x = g.x;
+            a.y = g.y;
+            a.rmin = 0;
+            a.rmax = pt.den_max_cells;
+            a.walk = false;
+            a.factor = 0;
+            a.how = 11;
+            const Placement p = search(in, t, mask, SITE_KIND_DEN, g.key, a, roads);
+            row.x = p.x;
+            row.y = p.y;
+            out.levels.push_back(p.level);
+            if (p.level > 0) {
+                ++out.fallbacks;
+            }
+        }
+        out.anchors.push_back(11);
+        mask.taken[static_cast<std::size_t>(cell_of(in, row.x, row.y))] = 1U;
+        out.rows.push_back(row);
+    }
+    return out;
+}
+
 }  // namespace sites_detail
 
 Anchor site_anchor(const SitesInput& input, const SitesTuning& t, const SiteIntent& intent,

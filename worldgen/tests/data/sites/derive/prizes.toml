@@ -1,0 +1,39 @@
+# Dungeon prizes (spec P6-04a 10). Generator 0.48.0. The interim values of
+# the spec; one calibration round (P6-04a 18.3) may move the chances and
+# lure_cells. Every field is read by the derivation stage `sites` only and
+# changes nothing but the tables derived_site (dens), site_layout, dungeon,
+# event_site and dungeon_prize, and meta.
+[derive.prizes]
+lure_cells = 48
+den_max_cells = 8
+den_menace_min = 10
+ended_temple_relics = 1
+lesser_max = 2
+cache_sacked = 300
+cache_overrun = 700
+cache_plague = 800
+cache_famine = 400
+cache_left = 150
+cache_fled = 600
+order_arms = 600
+tower_staff = 500
+temple_relic = 500
+smithwork = 300
+leavings = 600
+spoils = 700
+ore = 500
+ore_lost = 900
+mine_smith = 300
+offerings = 700
+sanctum_relic = 400
+grave_goods = 700
+regalia = 300
+caster_staff = 600
+barrow_arms = 600
+town_worth_permille = 50
+leavings_worth_permille = 250
+ore_worth_per_level = 400
+offerings_worth = 150
+grave_worth_permille = 20
+worth_max = 1000000
+long_reign_years = 50

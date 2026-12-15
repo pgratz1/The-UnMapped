@@ -120,16 +120,48 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         for (const auto& [settlement, n] : grounds) {
             largest_ground = std::max(largest_ground, n);
         }
-        std::array<std::int64_t, 6> origins{}, inhabitants{};
-        std::array<std::int64_t, 5> goals{};
-        std::int64_t with_content = 0;
+        std::array<std::int64_t, 6> origins{};
+        std::array<std::int64_t, 8> inhabitants{};
+        std::array<std::int64_t, 7> goals{};
+        std::int64_t with_content = 0, with_prize = 0, fallen_temples = 0;
         std::vector<std::int64_t> levels;
         for (const DungeonRow& d : ix.dungeons()) {
             if (d.origin >= 1 && d.origin <= 5) ++origins[static_cast<std::size_t>(d.origin)];
-            if (d.inhabitant_type >= 0 && d.inhabitant_type <= 5) ++inhabitants[static_cast<std::size_t>(d.inhabitant_type)];
+            if (d.inhabitant_type >= 0 && d.inhabitant_type <= 7) ++inhabitants[static_cast<std::size_t>(d.inhabitant_type)];
             with_content += d.inhabitant_type != 0 || d.goal_type != 0 ? 1 : 0;
-            if (d.goal_type >= 0 && d.goal_type <= 4) ++goals[static_cast<std::size_t>(d.goal_type)];
+            with_prize += d.goal_type != 0 ? 1 : 0;
+            if (d.goal_type >= 0 && d.goal_type <= 6) ++goals[static_cast<std::size_t>(d.goal_type)];
+            const SiteRow* s = ix.row(d.site);
+            fallen_temples += s != nullptr && s->kind == 6 ? 1 : 0;
             levels.push_back(d.levels);
+        }
+        // P6-04a 15: dens and prizes.
+        std::int64_t dens = 0;
+        for (const SiteRow& r : ix.rows()) {
+            dens += r.kind == derive::SITE_KIND_DEN ? 1 : 0;
+        }
+        std::array<std::int64_t, 5> by_kind{}, art_sub{}, item_class{}, cache_kind{};
+        std::array<std::int64_t, 4> item_quality{};
+        std::vector<std::int64_t> worths;
+        std::int64_t worth_sum = 0;
+        for (const PrizeRow& p : ix.prizes()) {
+            if (p.kind >= 1 && p.kind <= 4) ++by_kind[static_cast<std::size_t>(p.kind)];
+            if (p.kind == 1 && p.subkind >= 1 && p.subkind <= 3) ++art_sub[static_cast<std::size_t>(p.subkind)];
+            if (p.kind == 3 && p.subkind >= 1 && p.subkind <= 5) ++item_class[static_cast<std::size_t>(p.subkind - 1)];
+            if (p.kind == 3 && p.quality >= 1 && p.quality <= 3) ++item_quality[static_cast<std::size_t>(p.quality)];
+            if (p.kind == 4) {
+                if (p.subkind >= 1 && p.subkind <= 5) ++cache_kind[static_cast<std::size_t>(p.subkind - 1)];
+                worths.push_back(p.worth);
+                worth_sum += p.worth;
+            }
+        }
+        std::stable_sort(worths.begin(), worths.end());
+        const std::int64_t worth_p50 =
+            worths.empty() ? 0 : worths[static_cast<std::size_t>((static_cast<std::int64_t>(worths.size()) - 1) * 50 / 100)];
+        const std::int64_t worth_max = worths.empty() ? 0 : worths.back();
+        std::int64_t den_fallbacks = 0;
+        if (const std::optional<std::string> text = world.meta(derive::META_SITES_DEN_FALLBACKS)) {
+            den_fallbacks = static_cast<std::int64_t>(db::parse_canonical_u64(*text).value_or(0));
         }
         std::stable_sort(levels.begin(), levels.end());
         const std::int64_t p50 =
@@ -166,6 +198,17 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         line("dungeon_inhabitants", slash(inhabitants.begin(), inhabitants.end()));
         line("dungeon_goals", slash(goals.begin(), goals.end()));
         line("dungeon_levels_p50", num(p50));
+        line("dens", num(dens) + "/" + num(den_fallbacks));
+        line("lost_artifacts", num(art_sub[1] + art_sub[2] + art_sub[3]) + "/" + num(art_sub[1]) + "/" + num(art_sub[2]) +
+                                   "/" + num(art_sub[3]));
+        line("fallen_temples", num(fallen_temples));
+        line("prizes", num(static_cast<std::int64_t>(ix.prizes().size())));
+        line("prizes_by_kind", slash(by_kind.begin() + 1, by_kind.end()));
+        line("prize_items_by_class", slash(item_class.begin(), item_class.end()));
+        line("prize_items_by_quality", slash(item_quality.begin() + 1, item_quality.end()));
+        line("prize_caches_by_kind", slash(cache_kind.begin(), cache_kind.end()));
+        line("prize_cache_worth", num(worth_sum) + "/" + num(worth_p50) + "/" + num(worth_max));
+        line("dungeons_with_prize", num(permille(with_prize, static_cast<std::int64_t>(ix.dungeons().size()))));
         line("event_site_rows", num(static_cast<std::int64_t>(ix.links().size())));
         return out;
     } catch (const std::bad_alloc&) {

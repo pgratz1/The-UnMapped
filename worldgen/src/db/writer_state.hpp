@@ -58,6 +58,7 @@ struct HistoryKeys {
     std::int64_t dungeon = 0;
     Pair event_site{0, 0};
     std::int64_t land_mark = 0;  // schema 24 (P6-05)
+    std::int64_t dungeon_prize = 0;  // schema 25 (P6-04a)
 };
 
 struct WriterState {

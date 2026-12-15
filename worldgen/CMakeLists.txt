@@ -142,6 +142,7 @@ add_library(worldgen STATIC
     src/derive/sites.cpp
     src/derive/sites_place.cpp
     src/derive/sites_dungeon.cpp
+    src/derive/sites_prizes.cpp
     src/derive/site_checks.cpp
     src/inspect/site_index.cpp
     src/inspect/sites_report.cpp

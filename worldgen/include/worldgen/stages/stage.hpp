@@ -169,6 +169,7 @@ public:
     void write_event_site(const db::EventSiteTableRow& row);
     // schema 24 (P6-05): the table of the stage marks.
     void write_land_mark(const db::LandMarkTableRow& row);
+    void write_dungeon_prize(const db::DungeonPrizeRow& row);  // P6-04a 12.1
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -203,6 +204,10 @@ public:
     // order, exactly as written.
     [[nodiscard]] std::span<const db::SettlementCensusRow> settlement_census() const noexcept;
     [[nodiscard]] std::span<const db::DerivedSiteRow> derived_sites() const noexcept;
+    // P6-04a 6: the rows of tables beast and beast_population (history), as
+    // written.
+    [[nodiscard]] std::span<const db::BeastRow> beasts() const noexcept;
+    [[nodiscard]] std::span<const db::BeastPopulationRow> beast_populations() const noexcept;
 
 private:
     friend class detail::Pipeline;
