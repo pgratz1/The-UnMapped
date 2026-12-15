@@ -59,7 +59,7 @@ Nothing tuned. PZ1's ceiling is history's: 9 of 20 worlds end with any qualifyin
 - Engineer test: 3 cases, 69 assertions, pass.
 - `ctest -R "sites|marks"` on `linux-gcc-release`: 13 of 14 pass; `worldgen-tests-sites-golden` fails because the P6-04 identity golden lists the tables of a world and now meets `table dungeon_prize` (pinned by contract; not re-recorded).
 - The full default suite was not run (brief); expect the P6-05 pattern of failures on pinned versions, schema 24, report v6, DDL/table lists and counts, content hashes of the data roots (new `prizes.toml`), marker images, world hashes.
-- Determinism lint: 0 findings. `linux-clang-asan`: see the report.
+- Determinism lint: 0 findings. `linux-gcc-release` and `linux-clang-asan` build with no warning; the engineer test passes under ASan and UBSan.
 
 ## For the determinism auditor
 
