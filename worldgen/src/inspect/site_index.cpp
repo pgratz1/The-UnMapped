@@ -11,6 +11,7 @@
 #include <utility>
 #include <vector>
 
+#include "worldgen/db/reader.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/derive/sites.hpp"
 #include "worldgen/history/timeline.hpp"
@@ -89,7 +90,24 @@ db::Result<SiteIndex> SiteIndex::load(const db::WorldReader& world, const histor
                 }
                 w.prizes.*(f.member) = static_cast<std::int64_t>(*v);
             }
+            {
+                const std::optional<std::string> text = world.meta(derive::META_PRIZES_FLOOR_APPLIED);
+                const std::optional<std::uint64_t> v = text ? db::parse_canonical_u64(*text) : std::nullopt;
+                if (!v || *v > 1U) {
+                    return meta_error(derive::META_PRIZES_FLOOR_APPLIED);
+                }
+                w.floor_applied = static_cast<std::int64_t>(*v);
+            }
         }
+        std::vector<db::RegionBorderRow> borders;  // L-P11: the lair rule's neighbours
+        if (w.sites_ran && history != nullptr) {
+            db::Result<std::vector<db::RegionBorderRow>> b = db::read_region_border_rows(world);
+            if (!b.ok()) {
+                return b.error();
+            }
+            borders = std::move(b).value();
+        }
+        w.region_borders = borders;
         std::vector<std::int64_t> water, region;
         if (!derived.value().empty()) {
             db::Result<std::vector<std::int64_t>> wl = read_layer_values(world, "water");

@@ -107,8 +107,17 @@ public:
     [[nodiscard]] std::int64_t mine_event(std::int64_t site) const;
     // 2: a mine's depth.
     [[nodiscard]] std::int64_t mine_depth(std::int64_t site) const;
-    // 8.2: the smallest monster living at E with lair_site L; 0 none.
+    // 8.2: the smallest monster living at E with lair_site L; 0 none. (P6-04's
+    // "alive at E": no wake test, so a horror is an inhabitant.)
     [[nodiscard]] std::int64_t lair_dweller(std::int64_t site) const;
+    // P6-04a 2 "living monster near a cell", the one definition of a lure
+    // (4.3, L-P11): alive at E, its kind's wake not 3 (deep), its lair_site a
+    // site of kind 1 with ended_year NULL.
+    [[nodiscard]] bool living_near(const db::MonsterRow& m) const;
+    // Whether site L is the lair_site of some monster living_near.
+    [[nodiscard]] bool living_lair(std::int64_t site) const;
+    // L-P11: whether regions a and b share a region_border row (either order).
+    [[nodiscard]] bool borders(std::int64_t a, std::int64_t b) const;
     // The open holdings (to_year NULL), ascending artifact.
     [[nodiscard]] const std::vector<const db::ArtifactHoldingRow*>& open_holdings() const noexcept {
         return open_holdings_;
@@ -151,6 +160,8 @@ private:
     std::map<std::int64_t, std::int64_t> mine_last_;   // site -> largest 94/95 event with it as site
     std::map<std::int64_t, std::int64_t> mine_depth_;  // site -> largest 93 depth
     std::map<std::int64_t, std::int64_t> lair_dweller_;  // site -> smallest monster alive at E
+    std::vector<std::int64_t> living_lairs_;              // ascending, unique (living_lair)
+    std::vector<std::pair<std::int64_t, std::int64_t>> borders_;  // (a, b) and (b, a), ascending, unique
     std::vector<std::pair<std::int64_t, std::int64_t>> home_deaths_;  // (death_event, figure), ascending
     std::vector<const db::ArtifactHoldingRow*> open_holdings_;
     std::map<std::int64_t, const db::ArtifactHoldingRow*> burial_holding_;  // event -> smallest artifact
@@ -250,6 +261,7 @@ struct PrizeOutcome {
     std::vector<db::EventSiteTableRow> links;
     std::vector<db::DungeonPrizeRow> prizes;
     std::vector<std::pair<std::int64_t, int>> tenant_rules;  // (site, T1..T4) of each site the rule ran for
+    bool floor_applied = false;                               // L-P10
 };
 [[nodiscard]] PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const SitesTuning& t,
                                          const PrizesTuning& pt, std::span<const db::DerivedSiteRow> derived,

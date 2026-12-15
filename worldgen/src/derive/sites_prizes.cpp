@@ -35,6 +35,7 @@ namespace {
 
 constexpr PrizesField PRIZES_FIELDS[] = {
     {"lure_cells", 0, 256, &PrizesTuning::lure_cells},
+    {"lure_neighbours", 0, 1, &PrizesTuning::lure_neighbours},
     {"den_max_cells", 1, 64, &PrizesTuning::den_max_cells},
     {"den_menace_min", 0, 1000, &PrizesTuning::den_menace_min},
     {"ended_temple_relics", 0, 1, &PrizesTuning::ended_temple_relics},
@@ -67,6 +68,7 @@ constexpr PrizesField PRIZES_FIELDS[] = {
     {"grave_worth_permille", 0, 1000, &PrizesTuning::grave_worth_permille},
     {"worth_max", 1, 1000000000, &PrizesTuning::worth_max},
     {"long_reign_years", 1, 1000, &PrizesTuning::long_reign_years},
+    {"floor_item", 0, 1, &PrizesTuning::floor_item},
 };
 
 }  // namespace
@@ -161,12 +163,6 @@ public:
             if (w == 2 && (dead_kind == 0 || m.kind < dead_kind)) {
                 dead_kind = m.kind;
             }
-            if (Facts::alive_at_end(m) && w != 3 && m.lair_site != 0) {
-                const db::SiteRow* s = facts.site(m.lair_site);
-                if (s != nullptr && s->kind == 1 && !s->ended_year) {
-                    live_lairs_.insert(m.lair_site);
-                }
-            }
         }
         for (const db::BeastPopulationRow& r : in.beast_populations) {
             if (r.year > in.end_year) {
@@ -238,7 +234,6 @@ public:
         const auto it = wake_.find(kind);
         return it == wake_.end() ? 0 : it->second;
     }
-    [[nodiscard]] bool live_lair(std::int64_t site) const { return live_lairs_.count(site) != 0; }
     [[nodiscard]] std::int64_t beast_count(std::int64_t region, std::int64_t beast) const {
         const auto it = beast_count_.find({region, beast});
         return it == beast_count_.end() ? 0 : it->second.second;
@@ -293,7 +288,6 @@ private:
     }
 
     std::map<std::int64_t, std::int64_t> wake_;
-    std::set<std::int64_t> live_lairs_;
     std::map<std::pair<std::int64_t, std::int64_t>, std::pair<std::int64_t, std::int64_t>> beast_count_;  // -> (year, count)
     std::vector<const db::BeastRow*> beasts_;
     std::map<std::int64_t, std::int64_t> last_raid_, hero_slain_at_, last_delve_, adoptions_, smith_, forge_made_;
@@ -386,6 +380,13 @@ const db::SiteRow* site_on(const SitesInput& in, std::int64_t kind, std::int64_t
     return nullptr;
 }
 
+// L-P10: an item source whose condition held in an eligible dungeon but whose
+// draw failed, while the dungeon stayed below lesser_max.
+struct FloorMiss {
+    std::int64_t p = 0, site = 0;
+    int source = 0;
+};
+
 struct Candidate {
     bool ok = false;
     db::DungeonPrizeRow row;
@@ -393,9 +394,14 @@ struct Candidate {
     int table = 0;  // 0 an item a/a, 1 C-town, 2 C-leavings, 3 C-mine, 4 C-grave, 5 a fixed kind
 };
 
+// 8 for one dungeon. force (L-P10): a source laid as if its chance draw had
+// succeeded (0 none). misses: when not null, gains the dungeon's FloorMiss
+// entries (none when the dungeon ends at lesser_max).
 std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedIndex& index, const SitesTuning& st,
-                                            const PrizesTuning& pt, const db::DungeonTableRow& d) {
+                                            const PrizesTuning& pt, const db::DungeonTableRow& d, int force = 0,
+                                            std::vector<FloorMiss>* misses = nullptr) {
     (void)st;
+    std::vector<FloorMiss> missed;
     std::vector<db::DungeonPrizeRow> out;
     const Facts& facts = pf.facts;
     const SitesInput& in = pf.in;
@@ -616,7 +622,13 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
             default:
                 break;
         }
-        if (!c.ok || !chance(kz(in, 1, d.site, i, 0), c.p)) {
+        if (!c.ok) {
+            continue;
+        }
+        if (i != force && !chance(kz(in, 1, d.site, i, 0), c.p)) {
+            if (c.row.kind == PRIZE_ITEM) {
+                missed.push_back(FloorMiss{c.p, d.site, i});
+            }
             continue;
         }
         const std::uint64_t u = kz(in, 2, d.site, i, 0);
@@ -643,6 +655,9 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
             c.row.subkind = kinds[history::weighted(u, weights)];
         }
         out.push_back(c.row);
+    }
+    if (misses != nullptr && static_cast<std::int64_t>(out.size()) < pt.lesser_max) {
+        misses->insert(misses->end(), missed.begin(), missed.end());
     }
     return out;
 }
@@ -783,15 +798,19 @@ PrizePlan plan_prizes(const Facts& facts, const DerivedIndex& index, const Sites
         }
         plan.groups[it->second].artifacts.push_back(h->artifact);
     }
-    // 4.3: the lair rule, groups in ascending key.
-    const PrizeFacts pf(facts);
+    // 4.3 with L-P11: the lair rule, groups in ascending key. The candidates
+    // lie in the group's region or (lure_neighbours 1) in a region sharing a
+    // region_border row with it; the smallest (D, L id) over all of them, the
+    // own region given no preference (audit A3).
     for (DenGroup& g : plan.groups) {
         if (pt.lure_cells <= 0) {
             continue;
         }
         std::int64_t best = 0, best_d = 0;
         for (const db::SiteRow& s : facts.in.sites) {  // ascending id: ties keep the smaller
-            if (s.kind != 1 || s.ended_year || s.region != g.region || !pf.live_lair(s.id)) {
+            const bool near_region =
+                s.region == g.region || (pt.lure_neighbours == 1 && facts.borders(g.region, s.region));
+            if (s.kind != 1 || s.ended_year || !near_region || !facts.living_lair(s.id)) {
                 continue;
             }
             const std::int64_t dist = octile5(s.x - g.x, s.y - g.y);
@@ -869,7 +888,20 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
     for (const db::ArtifactHoldingRow* h : facts.open_holdings()) {
         open.emplace(h->artifact, h);
     }
-    for (db::DungeonTableRow& d : out.dungeons) {
+    // Audit A2: every artifact prize has a dungeon row (a carried relic's lair above all).
+    for (const auto& [site, list] : prizes_at) {
+        const auto at = std::lower_bound(out.dungeons.begin(), out.dungeons.end(), site,
+                                         [](const db::DungeonTableRow& d, std::int64_t id) { return d.site < id; });
+        if (at == out.dungeons.end() || at->site != site) {
+            fail("artifact a" + num(list.front().first) + " is a prize of s" + num(site) + ", which has no dungeon");
+        }
+    }
+    // First pass: tenants, artifact goals, the rows of 7.2 and the lesser rows
+    // of 8 for every dungeon, ids and lesser goals left for the last pass.
+    std::vector<std::vector<db::DungeonPrizeRow>> heads(out.dungeons.size()), lessers(out.dungeons.size());
+    std::vector<FloorMiss> misses;
+    for (std::size_t k = 0; k < out.dungeons.size(); ++k) {
+        db::DungeonTableRow& d = out.dungeons[k];
         const SiteInfo s = site_info(facts, index, d.site);
         std::vector<std::pair<std::int64_t, std::int64_t>> arts;
         if (const auto it = prizes_at.find(d.site); it != prizes_at.end()) {
@@ -904,8 +936,42 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
             rows.push_back(db::DungeonPrizeRow{0, d.site, PRIZE_HOARD, 0, m->id, 0, cap(pt, m->hoard), 0, 0,
                                                pf.last_raid(m->id)});
         }
-        // 8 and 7.1 item 3.
-        const std::vector<db::DungeonPrizeRow> lesser = lesser_for(pf, index, t, pt, d);
+        heads[k] = std::move(rows);
+        lessers[k] = lesser_for(pf, index, t, pt, d, 0, &misses);  // 8
+    }
+    // L-P10: the floor item, when no artifact row and no lesser item row was laid.
+    if (pt.floor_item == 1) {
+        bool any = false;
+        for (std::size_t k = 0; k < out.dungeons.size() && !any; ++k) {
+            for (const db::DungeonPrizeRow& r : heads[k]) {
+                any = any || r.kind == PRIZE_ARTIFACT;
+            }
+            for (const db::DungeonPrizeRow& r : lessers[k]) {
+                any = any || r.kind == PRIZE_ITEM;
+            }
+        }
+        const FloorMiss* best = nullptr;
+        for (const FloorMiss& m : misses) {  // ascending site, then source: the first of the highest chance wins
+            if (best == nullptr || m.p > best->p) {
+                best = &m;
+            }
+        }
+        if (!any && best != nullptr) {
+            for (std::size_t k = 0; k < out.dungeons.size(); ++k) {
+                if (out.dungeons[k].site == best->site) {
+                    lessers[k] = lesser_for(pf, index, t, pt, out.dungeons[k], best->source);
+                    out.floor_applied = true;
+                    break;
+                }
+            }
+        }
+    }
+    // Last pass: 7.1 item 3, ids and levels.
+    for (std::size_t k = 0; k < out.dungeons.size(); ++k) {
+        db::DungeonTableRow& d = out.dungeons[k];
+        const SiteInfo s = site_info(facts, index, d.site);
+        std::vector<db::DungeonPrizeRow>& rows = heads[k];
+        const std::vector<db::DungeonPrizeRow>& lesser = lessers[k];
         if (!lesser.empty()) {
             d.goal_type = lesser.front().kind == PRIZE_ITEM ? GOAL_ITEM : GOAL_CACHE;
             d.goal = static_cast<std::int64_t>(out.prizes.size() + rows.size()) + 1;

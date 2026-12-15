@@ -313,6 +313,8 @@ Schema derive_prizes_schema() {
     };
     std::vector<Field> fields;
     fields.push_back(i("lure_cells", 0, 256));
+    // Lead ruling L-P11: optional, absent = 0 = the earlier rule (own region only).
+    fields.push_back(Field::optional("lure_neighbours", Type::integer(0, 1), Value::integer(0)));
     fields.push_back(i("den_max_cells", 1, 64));
     fields.push_back(i("den_menace_min", 0, 1000));
     fields.push_back(i("ended_temple_relics", 0, 1));
@@ -328,6 +330,8 @@ Schema derive_prizes_schema() {
     fields.push_back(i("grave_worth_permille", 0, 1000));
     fields.push_back(i("worth_max", 1, 1000000000));
     fields.push_back(i("long_reign_years", 1, 1000));
+    // Lead ruling L-P10: optional, absent = 0 = no floor item.
+    fields.push_back(Field::optional("floor_item", Type::integer(0, 1), Value::integer(0)));
     return Schema(std::move(fields), {});
 }
 
