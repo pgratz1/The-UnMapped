@@ -22,6 +22,15 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-04a dungeon prizes: Paul's answers (neighbouring lairs, no boring worlds)
+
+**Date:** 2026-12-15. **Stage:** P6-04a. **Design sections:** 6 (derived features), 13.
+
+- **A neighbouring region's monster may carry off a relic** (Q-P6-04a-5, "yes I think so"): the lair rule of spec 4.3 widens from the relic's own region to that region and its neighbours, within 192 cells (about 3 km). Measured before the change: 88 of 98 loose relics have no living lair in their own region.
+- **No boring worlds** (Paul): "as a principal, we should also ensure no boring worlds where none of these things happen." The lead reads this as a rule for every stage that adds content by chance: besides the share of worlds with each outcome, a stage states and measures a floor for its poorest world, and adds a guarantee where chance alone leaves a world with none of the stage's outcomes. For P6-04a (lead ruling L-P10): a world in which no dungeon holds an artifact or a lesser magic item gets one lesser item without a draw, at the eligible dungeon with the highest item chance (smallest site id on a tie).
+- Lead rulings of the same round: ore caches stay in abandoned mines (the calibration had set them to zero to lower the cache share), and the ceilings on the cache share (PZ5, PZ7) are restated to about half, since content and cache share trade against each other.
+- Viewer (Paul): the zoomed view still shows jagged lines and shapes; the map should zoom in smoothly well past today's limit. A drawing-only follow-up.
+
 ### P6-05 Land marks: schema 24, table `land_mark`, lead rulings
 
 **Date:** 2026-12-14. **Stage:** P6-05 (generator 0.47.0, schema 24). **Design sections:** 6 (derived features), 7.
