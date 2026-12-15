@@ -38,7 +38,7 @@ Dungeons per world median 31 (A) and 29 (B); dungeons with content median 20 and
 
 # Part C. Reported
 
-Carried relics, dens, tenants: carried relics in 29 worlds (A; 9 at the artifact's own lair, 23 at a neighbouring lair; a world may have both) and 17 (B; 6 and 13); worlds with a den 39 (A, 52 dens) and 43 (B, 57 dens); tenants by rule 67 and 63 of the dens' dungeons in A, 67 and 65 in B (script column `tenants67`, read as the count of dens or dungeons tenanted by the rule; the script prints two figures, 67 and 63 in A, 67 and 65 in B).
+Carried relics, dens, tenants: carried relics in 29 worlds (A; 9 at the artifact's own lair, 23 at a neighbouring lair; a world may have both) and 17 (B; 6 and 13); worlds with a den 39 (A, 52 dens) and 43 (B, 57 dens). The tenant counts of `an.py` (printed as 67 and 63 in A, 67 and 65 in B) are dungeons with an inhabitant of type 6 or 7 against dens; they are not a PZ3 ratio and are not judged here (PZ3 was not measured).
 
 Floor (L-P10a). `prizes.floor_applied` = 1 in 5 worlds of A (seeds 0, 25, 36, 52, 80) and 9 of B (121, 123, 124, 126, 142, 144, 165, 193, 197). Every floor world has exactly one item row (kind 3), in a fallen-fortress dungeon (origin 3), quality 1, figure 0: the signature of source 16, so step 2 is 14 worlds and step 1 none. The database holds no source code, so this is a signature, not a read of the source; step 1 would show as an item in another origin or with a figure. No floor world lacks both an artifact and an item.
 
