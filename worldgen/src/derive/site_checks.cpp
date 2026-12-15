@@ -426,6 +426,10 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     }
     const sites_detail::PrizeOutcome outcome =
         sites_detail::finish_prizes(facts, index, st, w.prizes, t.derived, plan, den_sites);
+    // Round 2 audit: the stored floor flag must be the recomputed one.
+    if (w.floor_applied != (outcome.floor_applied ? 1 : 0)) {
+        return "meta: prizes.floor_applied is " + num(w.floor_applied) + " and does not fit the prizes";
+    }
     // D1 to D4
     const std::vector<db::DungeonTableRow>& want = outcome.dungeons;
     if (const auto at = first_difference<db::DungeonTableRow>(
