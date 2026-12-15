@@ -119,3 +119,65 @@ No platform risk; noted for invariant 3, which the reader does not fully hold.
   files, 16 CMake files, 0 findings. `sites_prizes.cpp` is under `worldgen/src/derive/`, so the general rules and
   `history-sequential-rng` (`DERIVE_DIRS`) cover it; the history-only rules (`history-local-chance`, the held-reference
   rules) do not, see A4. No rule was added.
+
+## Round 2 delta audit
+
+Scope: `git diff efc0bca9 9a124a5f -- worldgen/src worldgen/include game/data/derive` (L-P11 neighbouring lairs, L-P10
+floor item, L-P10a floor second step with source 16, audit A1 and A2), read against `r2-rulings.md`. Read only; no
+build, no tests but the lint.
+
+**Verdict: pass with advisories.** No blocking finding.
+
+Checked:
+
+- **L-P11 (`sites.cpp` 189-194, 202-216; `sites_prizes.cpp` 813-834).** `region_border` rows are copied into a vector
+  of both orientations, stable-sorted and de-duplicated; `borders()` is a binary search. Living lairs are a sorted,
+  unique vector (`living_near` is the old `live_lairs_` set's exact condition: alive at E, wake not 3, kind-1 lair site
+  not ended; `horror` reads the same `wake`). The candidate loop walks `facts.in.sites` in ascending id and keeps a
+  candidate only on a strictly smaller distance, so the choice is the smallest (D, id) with no container-order tie;
+  the own region gets no preference. The reader passes `region_border` from `read_region_border_rows`
+  (`site_index.cpp` 568-576), which is order-independent through the same sort.
+- **L-P10 step 1 (`sites_prizes.cpp` 640-674, 953-977).** No draw. A miss is recorded only for an item row whose chance
+  draw failed in a dungeon that passed 8.1's early exits (no goal from 7.1 items 1 and 2, not held), and only when the
+  dungeon ends below `lesser_max` (a source cut by the cap is never evaluated). Misses are appended in ascending
+  dungeon site (the `out.dungeons` stable sort at 897) and 8.2 source order; the strict `>` keeps the first of the
+  highest chance, so the order (chance desc, site, source) is total. The forced re-run uses the normal keys for every
+  draw, and since the forced source's predecessors draw exactly as before, the forced item is always laid.
+- **L-P10a step 2 (979-1008).** Only reached when step 1 had no miss. Eligibility mirrors `lesser_for`'s fortress
+  branch (origin fallen fortress, town present, site kind 1 or ruin, no goal, not held, below `lesser_max`), so the
+  forced call always lays source 16 and `floor_applied` is never set without a row. W-town is the same function as
+  source 1 (`w_town`, with the `worth_max` cap); strict `>` in ascending site gives smallest site on ties. Source 16 is
+  appended after every fortress source, so its row follows the dungeon's other lesser rows (R2a-4).
+- **Keys of stream 165.** `kz` is the only user of `derive.sites.prize`; its keys are (1, site, 1..15, 0) chance,
+  (2, site, 1..15, 0) subkind, (3, site, 0, 0..1) tenants. Source 16 never takes a chance draw (`i != force`) and its
+  one draw is (2, site, 16, 0), unused elsewhere: no collision.
+- **Goal, levels, row ids.** The loop is split into a first pass (heads and lessers) and a last pass that assigns
+  goals, ids and levels in dungeon order exactly as the single loop did; nothing in `lesser_for` reads another
+  dungeon's state, so splitting moves no byte.
+- **Meta.** `prizes.floor_applied` is written unconditionally after the field loop in `run_sites` (every world in
+  which the stage passes its empty-regions exit); `lure_neighbours` and `floor_item` join `prizes_fields()` and so
+  meta. `SiteIndex::load` requires the key, range 0 to 1.
+- **Absent fields = round 1 but meta.** `prizes_tuning_from` reads every field from the record and the schema supplies
+  0 for an absent optional field, so `lure_neighbours` 0 gives the same-region test and `floor_item` 0 skips both
+  steps; `force` 0 never equals a source, so every chance draw is taken as before. The only behaviour change is A2's
+  `fail()`, which replaces a silently dropped prize.
+- **A1 closed.** Every `PrizesTuning{}` default equals the shipped `prizes.toml` (35 fields compared).
+- **A2 closed.** `finish_prizes` 900-909: every site in `prizes_at` must have a `dungeon` row (binary search over the
+  site-sorted dungeons), otherwise `fail()`.
+- **Lint.** Self-test 27 snippet files, 0 failures; scan 257 C++ files, 16 CMake files, 0 findings. No rule added:
+  the new code uses sorted vectors and maps only.
+
+Advisories:
+
+- **R2-A1 (integrator's note).** `site_checks.cpp` 397-400 checks only that `floor_applied` = 1 needs `floor_item` = 1.
+  This is advisory, not blocking: the reader recomputes `finish_prizes` with the meta tuning (419-428), so the floor's
+  `dungeon_prize` row, goal and levels are compared like every other row and a wrong floor in the tables is caught.
+  What escapes is only a meta flag that disagrees with the rows (it feeds the report's `floor_item` line). Cheapest
+  check, one line after line 428: `if (w.floor_applied != (outcome.floor_applied ? 1 : 0)) return "meta:
+  prizes.floor_applied disagrees with the recomputed floor";` (it subsumes the present check).
+- **R2-A2.** Step 1 admits a miss whose source chance is 0 (the draw then always fails), so with a hand-made tuning
+  that switches a source off the floor may lay it anyway when it is the only miss. Deterministic either way; shipped
+  tuning has no zero chance. The spec should say whether chance 0 is eligible.
+- **R2-A3.** Round 2 moves world bytes at the unmerged 0.48.0 with no version bump (lead ruling). Any 0.48.0 world or
+  golden recorded from round 1 is stale and unreadable by `SiteIndex::load` (no `prizes.floor_applied`); make sure
+  none survives in golden files or check worlds before merge.
