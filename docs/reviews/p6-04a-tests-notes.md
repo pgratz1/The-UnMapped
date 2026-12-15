@@ -170,3 +170,44 @@ lines (prizes-small 0 to 2; slow: 3, 4 and shipped 0 and 1 at 1024), and the flo
    `prizes.*` keys and the `floor_item` line).
 4. If the engine does not write absent optional fields into the record (R2-6), re-record `p3-01-data.txt` after
    changing `p3_data_reference.py`'s prizes default filling.
+
+## Round 2, L-P10a (2026-12-15)
+
+The lead's ruling L-P10a (the floor's second step, source 16 "arms of the fallen"), written without reading
+`sites_prizes.cpp`.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `p6_04a_prizes_reference.py` | `w_town`, `fallen_candidates`, `floor_fallen`: when step 1 finds no pair, source 16 at the fallen fortress of largest W-town (ties: smallest site); floor state `fallen`, `no_pair` now means neither step laid anything; invariant: with `floor_item` 1 and no artifact or item row, no fallen fortress with goal 0 or 6 is below `lesser_max`; `census` counts step 1, step 2 and nothing laid, and says what a world with nothing laid lacks |
+| `grids.txt` | grids `floor-fallen` (largest W-town: a city's doubling beats a town's census maximum), `floor-fallen-tie` (`worth_max` 20 caps both: smaller site), `floor-fallen-cache` (after a cache below `lesser_max`; goal stays 6), `floor-fallen-max0`, `floor-fallen-off`, `floor-fallen-step1` (a tower's staff at chance 0 is step 1's pair, so no source 16); `floor-none`'s comment: step 2 finds no fortress below `lesser_max` |
+| `p6-04a-prizes.txt` | re-recorded from the reference: the new grids' lines (146 added), and eight lines of `shipped-0-1024` moved (rows 10 to 11, `table dungeon_prize`, `prizes`, `prizes_by_kind`, `prize_items_by_class`, `prize_items_by_quality`, `floor_item`, meta `prizes.floor_applied` 0 to 1); no other line moved |
+| `p6_04a_checks.hpp` | `stored_problems`: the L-P10a invariant above on stored rows (when the world carries `prizes.floor_applied`) |
+| `derive_prizes_p604a_unit_test.cpp` | case "round 2 (L-P10a)": the golden's floor lines, then under `P604A_REQUIRE_R2()` the engine's prize and dungeon lines of the six grids |
+
+### Readings
+
+- R2a-1 A step-2 dungeon must also be eligible by 8.1 (goal none after 7.1 items 1 and 2; so not held and
+  `lesser_max` > 0); the ruling names only "not held" and "fewer than `lesser_max`", but 8.1 and invariant 5 allow no
+  lesser prize beside a goal. On the 40 census worlds both readings pick the same dungeon.
+- R2a-2 The row goes after the dungeon's lesser rows (16 is above every fortress source, 1 to 7); the goal is the first
+  lesser row when the dungeon had none (it may stay a cache), else unchanged.
+- R2a-3 `sources` result lines do not list 16 (never tried); the `floor` line names it (`floor <site> 16`). The
+  subkind draw is `draw(K_Z, 2, site, 16, 0)`.
+- R2a-4 W-town is computed with the cap `worth_max` (it is "the worth source 1 computes").
+
+### Census (the round-2 engine's worlds `r2-impl/s1024/w0` to `w39`, the reference's model)
+
+Step 1 applied in 0 worlds, step 2 in 3 (seed 0 at s111, seed 25 at s19, seed 36 at s46), nothing laid in 0, floor
+not needed in 37; 0 invariant failures. No world is left without an artifact or a lesser item.
+
+### Results on `linux-gcc-release`
+
+Builds; both partition checks and `-prizes-unit` pass; `-prizes-golden` fails as before on the round-1 loader's
+refusal of the round-2 fields (needs the round-2 engine). `golden --check` same, `selfcheck` 0 failures on 45 worlds.
+
+### Integration
+
+The round-2 engine gains source 16; with `UNMAPPED_P604A_R2` the new case and the generic engine-grid case compare
+the six grids, and `stored_problems` checks the L-P10a invariant on every generated world with the floor key.

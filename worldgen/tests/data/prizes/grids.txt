@@ -27,7 +27,8 @@
 # Every key absent from a line reads 0 (`-` for a year: none). Result lines: `L`, `den <row> level <l>`,
 # `den_fallbacks`, `lost <a> laid|carried|denned <site>`, `tenant <site> T<n>`, `sources <site> <i>+|- ...`,
 # `dungeon <row>`, `prize <row>`, `link <event> <site> <link>` (dens' and carried links only), `report <line>`,
-# `floor <site> <source>` or `floor - off|not_needed|no_pair` (round 2, L-P10).
+# `floor <site> <source>` or `floor - off|not_needed|no_pair` (round 2, L-P10; source 16 is L-P10a's second step,
+# and no_pair means neither step laid an item).
 
 # --- 20.2 items 2 and 3: qualifying, laid and loose; a fallen temple; dens at the anchor and by search -------------
 grid qualify
@@ -682,9 +683,119 @@ grid floor-artifact from=lair
 tuning floor_item=1
 expect floor - not_needed
 
-# No eligible pair: one lesser prize each (lesser_max 1), every dungeon already holds its cache, no item yields
+# No eligible pair: one lesser prize each (lesser_max 1), every dungeon already holds its cache, no item yields; and
+# L-P10a's second step finds no fallen fortress below lesser_max (s5 and s6 each hold their cache), so nothing is laid
 grid floor-none from=fortress
 tuning floor_item=1 lesser_max=1 cache_overrun=1000 order_arms=0 tower_staff=0 temple_relic=0 smithwork=0 spoils=0 mine_smith=0
 expect floor - no_pair
 expect !prize 4
 expect report floor_item = 0
+
+# --- round 2, L-P10a: the floor's second step, source 16 "arms of the fallen" ------------------------------------
+# Two ruined towns and nothing else: P6-04 makes their ruins s1 (t1, e5) and s2 (t2, e6), two fallen fortresses of
+# kind 15. Every cache chance is 0, so no lesser prize yields, and no item source's condition holds (no seat, tower,
+# temple, forge): step 1 finds no pair. W-town: t1 a town (kind 3), census maximum 500, 500 x 50 div 1000 = 25 (its
+# population field 300 would give 15); t2 a city (kind 4), population 300, no census, 300 x 50 div 1000 x 2 = 30. The
+# larger, s2, takes an item a/a of quality 1, civ t2's owner 2, figure 0, source event t2's ruin event e6; its goal 5
+# names it; levels 1 + city 1 + 0 + 0 = 2. s1 stays empty (levels 1).
+grid floor-fallen
+size 12
+seed 17
+end 1000
+tuning floor_item=1 cache_sacked=0 cache_overrun=0 cache_plague=0 cache_famine=0 cache_left=0 cache_fled=0
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=1 kind=3 population=300 ending=1
+census settlement=1 year=100 population=500
+census settlement=1 year=400 population=200
+settlement id=2 x=9 y=9 founded=0 ruined=600 ruin_event=6 owner=2 kind=4 population=300 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=600 kind=26 region=2
+expect L 2
+expect sources 1 1-
+expect sources 2 1-
+expect floor 2 16
+expect prize 1 2 3 * 0 1 0 2 0 6
+expect !prize 2
+expect dungeon 1 3 0 0 0 0 1
+expect dungeon 2 3 0 0 5 1 2
+expect report floor_item = 1
+
+# The tie: worth_max 20 caps both W-towns at 20, so the smaller site s1 takes it (civ 1, event e5)
+grid floor-fallen-tie from=floor-fallen
+tuning worth_max=20
+expect floor 1 16
+expect prize 1 1 3 * 0 1 0 1 0 5
+expect !prize 2
+expect dungeon 1 3 0 0 5 1 1
+expect dungeon 2 3 0 0 0 0 2
+
+# A dungeon that holds a cache below lesser_max still takes it, after the cache; the goal stays the cache (goal 6)
+grid floor-fallen-cache from=floor-fallen
+tuning cache_sacked=1000 lesser_max=2
+expect sources 1 1+
+expect sources 2 1+
+expect floor 2 16
+expect prize 1 1 4 * 0 0 25 1 0 5
+expect prize 2 2 4 * 0 0 30 2 0 6
+expect prize 3 2 3 * 0 1 0 2 0 6
+expect dungeon 2 3 0 0 6 2 2
+
+# Nothing laid: lesser_max 0 (no dungeon is below it), or the floor off
+grid floor-fallen-max0 from=floor-fallen
+tuning lesser_max=0
+expect floor - no_pair
+expect !prize 1
+expect report floor_item = 0
+
+grid floor-fallen-off from=floor-fallen
+tuning floor_item=0
+expect floor - off
+expect !prize 1
+
+# Step 2 is not used when step 1 has an eligible pair: the same two ruins with a tower at t1 (history site s1, so the
+# ruins are s2 and s3). Its staff (source 3) fails at tower_staff 0 but its condition held, so step 1 lays it at s2
+# (quality 2, the tower's civ 1, its origin event e20); the larger W-town s3 gets no arms of the fallen.
+grid floor-fallen-step1
+size 12
+seed 17
+end 1000
+tuning floor_item=1 cache_sacked=0 cache_overrun=0 cache_plague=0 cache_famine=0 cache_left=0 cache_fled=0 tower_staff=0
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=1 kind=3 population=300 ending=1
+census settlement=1 year=100 population=500
+settlement id=2 x=9 y=9 founded=0 ruined=600 ruin_event=6 owner=2 kind=4 population=300 ending=1
+site id=1 kind=4 x=4 y=2 settlement=1 civ=1 origin_event=20
+event id=5 year=500 kind=26 region=1
+event id=6 year=600 kind=26 region=2
+event id=20 year=100 kind=90 region=1
+expect L 3
+expect sources 2 1- 3-
+expect sources 3 1-
+expect floor 2 3
+expect prize 1 2 3 5 0 2 0 1 0 20
+expect !prize 2
+expect dungeon 3 3 0 0 0 0 2

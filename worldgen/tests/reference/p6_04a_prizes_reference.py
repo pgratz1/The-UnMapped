@@ -810,7 +810,7 @@ def derive(w, ts, tp, d=None):
         elif gtype == 0 and not held(w, sites, sid, d):
             st.yielded[sid] = []
         draft.append([sid, origin, itype, inh, gtype, goal, lesser_at, rows, tried, pre])
-    floor_item(st, tp, draft)
+    floor_item(w, st, tp, draft, sites, KZ)
     pid = 0
     for dr in draft:
         sid, origin, itype, inh, gtype, goal, lesser_at, rows = dr[:8]
@@ -827,14 +827,30 @@ def derive(w, ts, tp, d=None):
     return st
 
 
-def floor_item(st, tp, draft):
+def w_town(w, tp, sett):
+    """8.3 W-town of a fallen fortress's settlement (the worth source 1 computes, whether or not it yields)."""
+    S = w.settlements[sett]
+    return cap(tp, cr.checked_mul(census_pop(w, sett), tp["town_worth_permille"]) // 1000 * (2 if S["kind"] >= 4 else 1))
+
+
+def floor_item(w, st, tp, draft, sites, KZ):
     """L-P10 (round 2), after every rule of 4 to 8: when `floor_item` is 1 and no draft row is an artifact or a lesser
     item (caches and hoards do not count), the (dungeon, item source) pair of 8.2 whose condition held, whose draw
     failed and whose dungeon is below `lesser_max` (reading R2-4: a dungeon at `lesser_max` is not eligible, so a pair
     cut by the cap never is), of highest chance p_i, then smallest site id, then source order, lays its item as if its
     draw had succeeded; the dungeon's lesser rows are then the first `lesser_max` that yield, in source order (goal and
     levels follow by the normal rules in the caller). At most one per world. st.floor_state: off, not_needed, no_pair
-    or applied; st.floor: (site, source) or None."""
+    or applied; st.floor: (site, source) or None.
+
+    L-P10a (round 2, the floor's second step): when step 1 finds no eligible pair, source 16 "arms of the fallen" is
+    laid at the fallen-fortress dungeon (origin 3, both site kinds) that is not held and holds fewer than `lesser_max`
+    lesser prizes, of largest W-town, ties by smallest site id. Reading R2a-1: such a dungeon must also be eligible by
+    8.1 (its goal after 7.1 items 1 and 2 is none), since 8.1 and invariant 5 allow no lesser prize beside a goal; in
+    the draft that is `tried` not None (which also excludes held dungeons and `lesser_max` 0). Reading R2a-2: the row
+    goes after the dungeon's lesser rows (source 16 is above every fortress source, 1 to 7); the goal is the first
+    lesser row when the dungeon had none (it may stay a cache), else unchanged. Reading R2a-3: `sources` result lines
+    do not list 16 (it is never tried), the `floor` line names it. st.floor_state: fallen when step 2 laid it,
+    no_pair when neither step laid anything."""
     st.floor, st.floor_applied = None, 0
     if tp.get("floor_item", 0) != 1:
         st.floor_state = "off"
@@ -854,7 +870,7 @@ def floor_item(st, tp, draft):
             if best is None or key < best[0]:
                 best = (key, k, i)
     if best is None:
-        st.floor_state = "no_pair"
+        floor_fallen(w, st, tp, draft, sites, KZ)
         return
     _key, k, i = best
     dr = draft[k]
@@ -863,6 +879,43 @@ def floor_item(st, tp, draft):
     dr[7] = dr[7][:dr[9]] + got
     dr[6] = dr[9]
     st.floor, st.floor_applied, st.floor_state = (dr[0], i), 1, "applied"
+
+
+def fallen_candidates(w, tp, draft, sites, goal_none=True):
+    """L-P10a step 2's dungeons, best first: [(-W-town, site, draft index)]. goal_none False: the literal reading
+    without 8.1's goal condition (census comparison only)."""
+    out = []
+    for k, dr in enumerate(draft):
+        if dr[1] != s4.ORIGIN_FORTRESS or tp["lesser_max"] <= 0:
+            continue
+        if goal_none and dr[8] is None:
+            continue
+        if not goal_none and held(w, sites, dr[0], None):
+            continue
+        if len(dr[7]) - dr[9] >= tp["lesser_max"]:
+            continue
+        sett = sites[dr[0]]["settlement"]
+        wt = w_town(w, tp, sett)
+        if dr[8] is not None and dr[8] and dr[8][0][0] == 1:
+            assert dr[8][0][2][4] == wt, "W-town differs from source 1's worth"
+        out.append((-wt, dr[0], k))
+    return sorted(out)
+
+
+def floor_fallen(w, st, tp, draft, sites, KZ):
+    """L-P10a: source 16 at the best fallen fortress, or nothing (state no_pair)."""
+    cands = fallen_candidates(w, tp, draft, sites)
+    if not cands:
+        st.floor_state = "no_pair"
+        return
+    _wt, sid, k = cands[0]
+    dr = draft[k]
+    S = w.settlements[sites[sid]["settlement"]]
+    row = (PRIZE_ITEM, 1 + weighted(s4.draw(KZ, 2, sid, 16, 0), [1, 1]), 0, 1, 0, S["owner"], 0, S["ruin_event"])
+    if dr[6] is None:
+        dr[6] = len(dr[7])
+    dr[7] = dr[7] + [row]
+    st.floor, st.floor_applied, st.floor_state = (sid, 16), 1, "fallen"
 
 
 def levels(w, st, fx, sites, sid, origin, itype, gtype, a, bmd):
@@ -1387,6 +1440,11 @@ def invariants(w, ts, tp, st):
         bad.append("floor: applied but the world holds %d artifact or item rows" % len(arts_items))
     if tp.get("floor_item", 0) == 1 and not arts_items and st.floor_state != "no_pair":
         bad.append("floor: no artifact or item and the floor did not apply (%s)" % st.floor_state)
+    if tp.get("floor_item", 0) == 1 and not arts_items:   # L-P10a: then no fallen fortress could take source 16
+        for r in st.dungeons:
+            nl = sum(1 for p in pz if p[1] == r[0] and p[2] in (PRIZE_ITEM, PRIZE_CACHE))
+            if r[1] == s4.ORIGIN_FORTRESS and r[4] in (0, 6) and nl < tp["lesser_max"]:
+                bad.append("floor: s%d is a fallen fortress below lesser_max and no item was laid" % r[0])
     meta = meta_of(tp, st)
     if prize_problem(w, stored_of(st), tp, ts, meta) is not None:
         bad.append("reader: " + prize_problem(w, stored_of(st), tp, ts, meta))
@@ -1732,6 +1790,23 @@ def selfcheck(inputs=INPUTS):
     return 1 if fails else 0
 
 
+def floor_lacks(w, tp, st):
+    """Census text for a world where neither floor step laid anything: what it lacks."""
+    fort = [r for r in st.dungeons if r[1] == s4.ORIGIN_FORTRESS]
+    pz = {}
+    for p in st.prizes:
+        pz.setdefault(p[1], []).append(p)
+    if not fort:
+        return "no fallen-fortress dungeon (dungeons %d: %s)" % (len(st.dungeons), " ".join(
+            "s%d/o%d/g%d" % (r[0], r[1], r[4]) for r in st.dungeons))
+    parts = []
+    for r in fort:
+        less = [p for p in pz.get(r[0], []) if p[2] in (PRIZE_ITEM, PRIZE_CACHE)]
+        why = "goal %d" % r[4] if r[4] not in (0, 5, 6) else "%d lesser (max %d)" % (len(less), tp["lesser_max"])
+        parts.append("s%d %s" % (r[0], why))
+    return "fallen fortresses none eligible: " + ", ".join(parts)
+
+
 def census(inputs, pattern, seeds):
     """Round 2 self-check (task 5): the reference's own model (shipped tuning of the rulings) on the history tables of
     the given input worlds; per world the carried relics by own or neighbouring region, dens and the floor state."""
@@ -1743,19 +1818,24 @@ def census(inputs, pattern, seeds):
         st = derive(w, ts, tp)
         bad = invariants(w, ts, tp, st)
         s = stats(w, st)
+        s["lacks"] = floor_lacks(w, tp, st) if st.floor_state == "no_pair" else ""
         rows.append((seed, s, bad))
         print("seed %d: lost %d (laid %d, carried %d: own %d, neighbour %d; denned %d), dens %d, floor %s%s, "
               "invariant failures %d" % (seed, s["qualifying"], s["laid"], s["carried"], s["carried_own"], s["carried_nb"],
                                           s["denned"], s["dens"], s["floor"],
                                           (" s%d source %d" % st.floor) if st.floor else "", len(bad)))
+        if s["lacks"]:
+            print("  no artifact and no lesser item: " + s["lacks"])
         for b in bad[:5]:
             print("  FAIL " + b)
     n = len(rows)
     cnt = lambda f: sum(1 for _s, x, _b in rows if f(x))   # noqa: E731
     print("census: %d worlds; a carried relic in %d (own region %d, neighbouring region %d); a den in %d; "
-          "floor applied in %d; no eligible pair in %d; floor not needed in %d; invariant failures %d" % (
+          "floor step 1 (L-P10) in %d; step 2 (L-P10a) in %d; nothing laid in %d; floor not needed in %d; "
+          "invariant failures %d" % (
               n, cnt(lambda x: x["carried"] > 0), cnt(lambda x: x["carried_own"] > 0), cnt(lambda x: x["carried_nb"] > 0),
-              cnt(lambda x: x["dens"] > 0), cnt(lambda x: x["floor"] == "applied"), cnt(lambda x: x["floor"] == "no_pair"),
+              cnt(lambda x: x["dens"] > 0), cnt(lambda x: x["floor"] == "applied"), cnt(lambda x: x["floor"] == "fallen"),
+              cnt(lambda x: x["floor"] == "no_pair"),
               cnt(lambda x: x["floor"] == "not_needed"), sum(len(b) for _s, _x, b in rows)))
     return 1 if any(b for _s, _x, b in rows) else 0
 

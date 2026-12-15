@@ -1057,6 +1057,144 @@ grid floor-none report prize_cache_worth = 881/80/800
 grid floor-none report dungeons_with_prize = 1000
 grid floor-none report floor_item = 0
 grid floor-none report event_site_rows = 2
+grid floor-fallen L 2
+grid floor-fallen den_fallbacks 0
+grid floor-fallen sources 1 1-
+grid floor-fallen sources 2 1-
+grid floor-fallen dungeon 1 3 0 0 0 0 1
+grid floor-fallen dungeon 2 3 0 0 5 1 2
+grid floor-fallen prize 1 2 3 2 0 1 0 2 0 6
+grid floor-fallen floor 2 16
+grid floor-fallen report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen report dungeon_goals = 1/0/0/0/0/1/0
+grid floor-fallen report dungeon_levels_p50 = 1
+grid floor-fallen report dens = 0/0
+grid floor-fallen report lost_artifacts = 0/0/0/0
+grid floor-fallen report fallen_temples = 0
+grid floor-fallen report prizes = 1
+grid floor-fallen report prizes_by_kind = 0/0/1/0
+grid floor-fallen report prize_items_by_class = 0/1/0/0/0
+grid floor-fallen report prize_items_by_quality = 1/0/0
+grid floor-fallen report prize_caches_by_kind = 0/0/0/0/0
+grid floor-fallen report prize_cache_worth = 0/0/0
+grid floor-fallen report dungeons_with_prize = 500
+grid floor-fallen report floor_item = 1
+grid floor-fallen report event_site_rows = 2
+grid floor-fallen-tie L 2
+grid floor-fallen-tie den_fallbacks 0
+grid floor-fallen-tie sources 1 1-
+grid floor-fallen-tie sources 2 1-
+grid floor-fallen-tie dungeon 1 3 0 0 5 1 1
+grid floor-fallen-tie dungeon 2 3 0 0 0 0 2
+grid floor-fallen-tie prize 1 1 3 1 0 1 0 1 0 5
+grid floor-fallen-tie floor 1 16
+grid floor-fallen-tie report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen-tie report dungeon_goals = 1/0/0/0/0/1/0
+grid floor-fallen-tie report dungeon_levels_p50 = 1
+grid floor-fallen-tie report dens = 0/0
+grid floor-fallen-tie report lost_artifacts = 0/0/0/0
+grid floor-fallen-tie report fallen_temples = 0
+grid floor-fallen-tie report prizes = 1
+grid floor-fallen-tie report prizes_by_kind = 0/0/1/0
+grid floor-fallen-tie report prize_items_by_class = 1/0/0/0/0
+grid floor-fallen-tie report prize_items_by_quality = 1/0/0
+grid floor-fallen-tie report prize_caches_by_kind = 0/0/0/0/0
+grid floor-fallen-tie report prize_cache_worth = 0/0/0
+grid floor-fallen-tie report dungeons_with_prize = 500
+grid floor-fallen-tie report floor_item = 1
+grid floor-fallen-tie report event_site_rows = 2
+grid floor-fallen-cache L 2
+grid floor-fallen-cache den_fallbacks 0
+grid floor-fallen-cache sources 1 1+
+grid floor-fallen-cache sources 2 1+
+grid floor-fallen-cache dungeon 1 3 0 0 6 1 1
+grid floor-fallen-cache dungeon 2 3 0 0 6 2 2
+grid floor-fallen-cache prize 1 1 4 1 0 0 25 1 0 5
+grid floor-fallen-cache prize 2 2 4 2 0 0 30 2 0 6
+grid floor-fallen-cache prize 3 2 3 2 0 1 0 2 0 6
+grid floor-fallen-cache floor 2 16
+grid floor-fallen-cache report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen-cache report dungeon_goals = 0/0/0/0/0/0/2
+grid floor-fallen-cache report dungeon_levels_p50 = 1
+grid floor-fallen-cache report dens = 0/0
+grid floor-fallen-cache report lost_artifacts = 0/0/0/0
+grid floor-fallen-cache report fallen_temples = 0
+grid floor-fallen-cache report prizes = 3
+grid floor-fallen-cache report prizes_by_kind = 0/0/1/2
+grid floor-fallen-cache report prize_items_by_class = 0/1/0/0/0
+grid floor-fallen-cache report prize_items_by_quality = 1/0/0
+grid floor-fallen-cache report prize_caches_by_kind = 1/1/0/0/0
+grid floor-fallen-cache report prize_cache_worth = 55/25/30
+grid floor-fallen-cache report dungeons_with_prize = 1000
+grid floor-fallen-cache report floor_item = 1
+grid floor-fallen-cache report event_site_rows = 2
+grid floor-fallen-max0 L 2
+grid floor-fallen-max0 den_fallbacks 0
+grid floor-fallen-max0 sources 1 -
+grid floor-fallen-max0 sources 2 -
+grid floor-fallen-max0 dungeon 1 3 0 0 0 0 1
+grid floor-fallen-max0 dungeon 2 3 0 0 0 0 2
+grid floor-fallen-max0 floor - no_pair
+grid floor-fallen-max0 report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen-max0 report dungeon_goals = 2/0/0/0/0/0/0
+grid floor-fallen-max0 report dungeon_levels_p50 = 1
+grid floor-fallen-max0 report dens = 0/0
+grid floor-fallen-max0 report lost_artifacts = 0/0/0/0
+grid floor-fallen-max0 report fallen_temples = 0
+grid floor-fallen-max0 report prizes = 0
+grid floor-fallen-max0 report prizes_by_kind = 0/0/0/0
+grid floor-fallen-max0 report prize_items_by_class = 0/0/0/0/0
+grid floor-fallen-max0 report prize_items_by_quality = 0/0/0
+grid floor-fallen-max0 report prize_caches_by_kind = 0/0/0/0/0
+grid floor-fallen-max0 report prize_cache_worth = 0/0/0
+grid floor-fallen-max0 report dungeons_with_prize = 0
+grid floor-fallen-max0 report floor_item = 0
+grid floor-fallen-max0 report event_site_rows = 2
+grid floor-fallen-off L 2
+grid floor-fallen-off den_fallbacks 0
+grid floor-fallen-off sources 1 1-
+grid floor-fallen-off sources 2 1-
+grid floor-fallen-off dungeon 1 3 0 0 0 0 1
+grid floor-fallen-off dungeon 2 3 0 0 0 0 2
+grid floor-fallen-off floor - off
+grid floor-fallen-off report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen-off report dungeon_goals = 2/0/0/0/0/0/0
+grid floor-fallen-off report dungeon_levels_p50 = 1
+grid floor-fallen-off report dens = 0/0
+grid floor-fallen-off report lost_artifacts = 0/0/0/0
+grid floor-fallen-off report fallen_temples = 0
+grid floor-fallen-off report prizes = 0
+grid floor-fallen-off report prizes_by_kind = 0/0/0/0
+grid floor-fallen-off report prize_items_by_class = 0/0/0/0/0
+grid floor-fallen-off report prize_items_by_quality = 0/0/0
+grid floor-fallen-off report prize_caches_by_kind = 0/0/0/0/0
+grid floor-fallen-off report prize_cache_worth = 0/0/0
+grid floor-fallen-off report dungeons_with_prize = 0
+grid floor-fallen-off report floor_item = 0
+grid floor-fallen-off report event_site_rows = 2
+grid floor-fallen-step1 L 3
+grid floor-fallen-step1 den_fallbacks 0
+grid floor-fallen-step1 sources 2 1- 3-
+grid floor-fallen-step1 sources 3 1-
+grid floor-fallen-step1 dungeon 2 3 0 0 5 1 1
+grid floor-fallen-step1 dungeon 3 3 0 0 0 0 2
+grid floor-fallen-step1 prize 1 2 3 5 0 2 0 1 0 20
+grid floor-fallen-step1 floor 2 3
+grid floor-fallen-step1 report dungeon_inhabitants = 2/0/0/0/0/0/0/0
+grid floor-fallen-step1 report dungeon_goals = 1/0/0/0/0/1/0
+grid floor-fallen-step1 report dungeon_levels_p50 = 1
+grid floor-fallen-step1 report dens = 0/0
+grid floor-fallen-step1 report lost_artifacts = 0/0/0/0
+grid floor-fallen-step1 report fallen_temples = 0
+grid floor-fallen-step1 report prizes = 1
+grid floor-fallen-step1 report prizes_by_kind = 0/0/1/0
+grid floor-fallen-step1 report prize_items_by_class = 0/0/0/0/1
+grid floor-fallen-step1 report prize_items_by_quality = 0/1/0
+grid floor-fallen-step1 report prize_caches_by_kind = 0/0/0/0/0
+grid floor-fallen-step1 report prize_cache_worth = 0/0/0
+grid floor-fallen-step1 report dungeons_with_prize = 500
+grid floor-fallen-step1 report floor_item = 1
+grid floor-fallen-step1 report event_site_rows = 2
 case prizes-small-0-512 rows 106 148 23 108 14
 case prizes-small-0-512 table derived_site 04bf8418301dcc5ee10da3a3688ec441f7702c7933c13248cbf79f76d214ee6a
 case prizes-small-0-512 table site_layout 2b2ec722e386cbff72a7b1a32edc76d400894c78dc1c74fe470ae6c402b4b5e2
@@ -1257,12 +1395,12 @@ case prizes-small-4-512 meta sites.den_fallbacks 0
 case prizes-small-4-512 meta prizes.lure_neighbours 0
 case prizes-small-4-512 meta prizes.floor_item 0
 case prizes-small-4-512 meta prizes.floor_applied 0
-case shipped-0-1024 rows 101 164 31 103 10
+case shipped-0-1024 rows 101 164 31 103 11
 case shipped-0-1024 table derived_site faf481f8603f5b658e086e432edde9627faac746cb0c854c267e12593473efa9
 case shipped-0-1024 table site_layout 451937683a2192d835bd5176ddfc3c1c7073c1e54c13dcf296089f4ef9ad025b
 case shipped-0-1024 table dungeon b280173ad68c6fca23c84112a0ddb667debf8d543575dd576ce77fec1271e1a8
 case shipped-0-1024 table event_site 16c65a7565796efc7fc8e58b730ab84c9ae824274d2c902440cbe53dd5628add
-case shipped-0-1024 table dungeon_prize 54a8134a1b6cfba8e939bcacf914fec86e4b62b407a6dc05ca148e91f6ea5251
+case shipped-0-1024 table dungeon_prize 9bbcd4fc1d0c2336d5c55f6c317842a7ff112477478798edee3d2ff797a60fab
 case shipped-0-1024 [derived_sites]
 case shipped-0-1024 battles = 35
 case shipped-0-1024 battlefields = 35
@@ -1284,19 +1422,19 @@ case shipped-0-1024 dungeon_levels_p50 = 1
 case shipped-0-1024 dens = 0/0
 case shipped-0-1024 lost_artifacts = 0/0/0/0
 case shipped-0-1024 fallen_temples = 0
-case shipped-0-1024 prizes = 10
-case shipped-0-1024 prizes_by_kind = 0/2/0/8
-case shipped-0-1024 prize_items_by_class = 0/0/0/0/0
-case shipped-0-1024 prize_items_by_quality = 0/0/0
+case shipped-0-1024 prizes = 11
+case shipped-0-1024 prizes_by_kind = 0/2/1/8
+case shipped-0-1024 prize_items_by_class = 1/0/0/0/0
+case shipped-0-1024 prize_items_by_quality = 1/0/0
 case shipped-0-1024 prize_caches_by_kind = 5/1/1/1/0
 case shipped-0-1024 prize_cache_worth = 600/23/400
 case shipped-0-1024 dungeons_with_prize = 419
-case shipped-0-1024 floor_item = 0
+case shipped-0-1024 floor_item = 1
 case shipped-0-1024 event_site_rows = 103
 case shipped-0-1024 meta sites.den_fallbacks 0
 case shipped-0-1024 meta prizes.lure_neighbours 1
 case shipped-0-1024 meta prizes.floor_item 1
-case shipped-0-1024 meta prizes.floor_applied 0
+case shipped-0-1024 meta prizes.floor_applied 1
 case shipped-1-1024 rows 418 483 37 425 16
 case shipped-1-1024 table derived_site 665caf288f90142c770d2e8c12c3a555054f0728e6056db63e9b9fa5cb0df386
 case shipped-1-1024 table site_layout 7aa042306989f0e69ceeb01adc7de330265fe37337c4596c0e4e036c62995558

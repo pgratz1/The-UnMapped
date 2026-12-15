@@ -509,6 +509,16 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
         }
         if (fa->second != "0" && fa->second != "1") bad.push_back("meta prizes.floor_applied is " + fa->second);
         if (fa->second == "1" && (item != "1" || arts != 0U || items != 1U)) bad.push_back("floor applied beside " + std::to_string(arts) + " artifacts and " + std::to_string(items) + " items");
+        // L-P10a (the floor's second step): with floor_item 1 a world holding no artifact and no item row has no
+        // fallen-fortress dungeon (origin 3) with goal none or a cache goal below lesser_max (reading R2a-1)
+        if (item == "1" && arts == 0U && items == 0U && t.count("lesser_max") != 0U) {
+            for (const GRow& g : w.dg) {
+                if (g[1] != 3 || (g[4] != 0 && g[4] != 6)) continue;
+                I64 lesser = 0;
+                for (const PRow& p : pz) lesser += (p[1] == g[0] && (p[2] == 3 || p[2] == 4)) ? 1 : 0;
+                if (lesser < t.at("lesser_max")) bad.push_back("floor: fallen fortress s" + std::to_string(g[0]) + " below lesser_max and no item laid (L-P10a)");
+            }
+        }
     }
     (void)L;
     return bad;
