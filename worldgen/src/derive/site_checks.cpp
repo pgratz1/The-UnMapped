@@ -394,6 +394,10 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
         if (!t.prizes.empty()) return "dungeon_prize: rows in a world without sites";
         return std::nullopt;
     }
+    // L-P10: the floor item applies only under floor_item 1.
+    if (w.floor_applied == 1 && w.prizes.floor_item != 1) {
+        return "meta: prizes.floor_applied is 1 while prizes.floor_item is " + num(w.prizes.floor_item);
+    }
     if (history == nullptr) {
         if (!t.derived.empty() || !t.dungeons.empty() || !t.links.empty() || !t.sites.empty() || !t.prizes.empty()) {
             return "derived_site: the tables have rows but the world has no history";
@@ -406,6 +410,7 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     const SitesHistoryRows rows = sites_history_rows(*history);
     SitesInput in = sites_input_of(*history, rows, w.seed, w.n);
     in.sites = t.sites;
+    in.region_borders = w.region_borders;  // L-P11
     const Facts facts(in);
     const sites_detail::DerivedIndex index(facts, t.derived);
     if (std::optional<std::string> p = s1_to_s8(facts, index, t, w)) {

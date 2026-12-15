@@ -176,6 +176,10 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         if (const std::optional<std::string> text = world.meta(derive::META_SITES_DEN_FALLBACKS)) {
             den_fallbacks = static_cast<std::int64_t>(db::parse_canonical_u64(*text).value_or(0));
         }
+        std::int64_t floor_applied = 0;  // L-P10
+        if (const std::optional<std::string> text = world.meta(derive::META_PRIZES_FLOOR_APPLIED)) {
+            floor_applied = static_cast<std::int64_t>(db::parse_canonical_u64(*text).value_or(0));
+        }
         std::stable_sort(levels.begin(), levels.end());
         const std::int64_t p50 =
             levels.empty() ? 0 : levels[static_cast<std::size_t>((static_cast<std::int64_t>(levels.size()) - 1) * 50 / 100)];
@@ -222,6 +226,7 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         line("prize_caches_by_kind", slash(cache_kind.begin(), cache_kind.end()));
         line("prize_cache_worth", num(worth_sum) + "/" + num(worth_p50) + "/" + num(worth_max));
         line("dungeons_with_prize", num(permille(with_prize, static_cast<std::int64_t>(ix.dungeons().size()))));
+        line("floor_item", num(floor_applied));
         line("event_site_rows", num(static_cast<std::int64_t>(ix.links().size())));
         return out;
     } catch (const std::bad_alloc&) {

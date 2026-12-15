@@ -195,7 +195,18 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
         if (m.lair_site != 0 && alive_at_end(m)) {
             lair_dweller_.emplace(m.lair_site, m.id);
         }
+        if (living_near(m)) {
+            living_lairs_.push_back(m.lair_site);
+        }
     }
+    std::stable_sort(living_lairs_.begin(), living_lairs_.end());
+    living_lairs_.erase(std::unique(living_lairs_.begin(), living_lairs_.end()), living_lairs_.end());
+    for (const db::RegionBorderRow& b : in.region_borders) {  // P6-04a audit A3: a sorted vector, never a hash set
+        borders_.emplace_back(b.a, b.b);
+        borders_.emplace_back(b.b, b.a);
+    }
+    std::stable_sort(borders_.begin(), borders_.end());
+    borders_.erase(std::unique(borders_.begin(), borders_.end()), borders_.end());
     for (const db::ArtifactHoldingRow& h : in.artifact_holdings) {  // ascending (artifact, seq)
         if (!h.to_year) {
             open_holdings_.push_back(&h);
@@ -413,6 +424,22 @@ std::int64_t Facts::lair_dweller(std::int64_t site) const {
     return it == lair_dweller_.end() ? 0 : it->second;
 }
 
+bool Facts::living_near(const db::MonsterRow& m) const {
+    if (!alive_at_end(m) || m.lair_site == 0 || horror(m)) {
+        return false;
+    }
+    const db::SiteRow* s = site(m.lair_site);
+    return s != nullptr && s->kind == 1 && !s->ended_year;
+}
+
+bool Facts::living_lair(std::int64_t site_id) const {
+    return std::binary_search(living_lairs_.begin(), living_lairs_.end(), site_id);
+}
+
+bool Facts::borders(std::int64_t a, std::int64_t b) const {
+    return std::binary_search(borders_.begin(), borders_.end(), std::make_pair(a, b));
+}
+
 const db::ArtifactHoldingRow* Facts::burial_holding(std::int64_t event) const {
     const auto it = burial_holding_.find(event);
     return it == burial_holding_.end() ? nullptr : it->second;
@@ -623,6 +650,7 @@ SitesResult derive_sites(const SitesInput& input, const SitesTuning& t, const Pr
     r.dungeons = std::move(o.dungeons);
     r.links = std::move(o.links);
     r.prizes = std::move(o.prizes);
+    r.floor_applied = o.floor_applied;
     return r;
 }
 
@@ -737,6 +765,7 @@ void run_sites(StageContext& context) {
     in.beasts = context.beasts();
     in.beast_populations = context.beast_populations();
     in.settlement_census = context.settlement_census();
+    in.region_borders = context.region_borders();
     const derive::SitesResult r = derive::derive_sites(in, t, pt);
     for (const db::DerivedSiteRow& row : r.derived) {
         context.write_derived_site(row);
@@ -759,6 +788,7 @@ void run_sites(StageContext& context) {
     for (const derive::PrizesField& f : derive::prizes_fields()) {  // reading: the tuning for the reader checks
         context.set_meta_integer(std::string(derive::META_PRIZES_PREFIX) + std::string(f.name), pt.*(f.member));
     }
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_APPLIED, r.floor_applied ? 1 : 0);
 }
 
 }  // namespace worldgen::stages

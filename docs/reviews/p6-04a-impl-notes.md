@@ -67,3 +67,48 @@ Nothing tuned. PZ1's ceiling is history's: 9 of 20 worlds end with any qualifyin
 - `PrizeFacts` builds ordered maps and sorted vectors from the in-run committed rows (`beasts` and `beast_populations` are new in `CommittedRows`); the reader builds the same from `LoadedHistory`.
 - `prizes_fields()` uses pointers to members (no pointer values reach output).
 - Worths: `checked_mul`, then `max(1, .)` and `worth_max`.
+
+## Round 2 (lead rulings L-P10, L-P11, audit A1 and A2; 2026-12-15)
+
+Generator engineer, branch `p6/04a-r2-impl` from d8602da6; generator 0.48.0 and schema 25 unchanged.
+
+### What changed
+
+- **L-P11 neighbouring lairs** (`plan_prizes`, `sites_prizes.cpp`): a candidate lair lies in the group's region or, with `lure_neighbours` 1, in a region that shares a `region_border` row with it; the smallest (D, L id) over every candidate, one strict `<` over sites in ascending id, so the own region gets no preference (audit A3). D stays anchor-based.
+- **One definition of a living lair** (audit A3): `Facts::living_near(m)` (spec 2 "living monster near a cell") and `Facts::living_lair(site)`, built once in `Facts` (sorted vector); `PrizeFacts::live_lairs_` is gone. P6-04's `lair_dweller` (8.2, "alive at E", no wake test) stays a distinct term on purpose: merging it with the lure would change P6-04's inhabitants (a horror is an inhabitant, never a lure).
+- **Borders** (audit A3): `SitesInput::region_borders` (new, last member), read into `Facts::borders_`, a sorted unique vector of both orders; `Facts::borders(a, b)` is a binary search. The stage passes `context.region_borders()`; the reader (`SiteIndex::load`) reads `region_border` and passes it through `SiteCheckWorld::region_borders`.
+- **L-P10 floor item** (`finish_prizes`, now three passes): pass 1 computes tenants, artifact goals, the 7.2 rows and the lesser rows of every dungeon and collects the misses; if `floor_item` is 1 and no row is of kind 1 or 3, the miss of highest chance (ties: smallest site, then source order) is laid by running `lesser_for` again on that dungeon with the source forced to yield (every other draw with its normal key); pass 3 sets lesser goals, ids and levels. `PrizeOutcome::floor_applied`, `SitesResult::floor_applied`, meta `prizes.floor_applied`.
+- **A1**: `PrizesTuning{}` equals the shipped file (calibrated values and the two new fields).
+- **A2**: `finish_prizes` fails (`fail()`) when an artifact prize's site has no dungeon row.
+- Tuning: `lure_neighbours` (after `lure_cells`) and `floor_item` (last), both `Field::optional`, int(0, 1), default 0; 35 fields, 36 `prizes.*` meta keys. Shipped `prizes.toml`: `lure_cells` 192, `lure_neighbours` 1, `ore` 500, `ore_lost` 900, `floor_item` 1.
+- Reader check (in `site_tables_problem`, first after `sites_ran`): `meta: prizes.floor_applied is 1 while prizes.floor_item is <v>`; a missing or non-canonical `prizes.floor_applied`, or one above 1, is `meta_value_invalid` in `SiteIndex::load`.
+- World report: `floor_item = <prizes.floor_applied>` after `dungeons_with_prize`.
+- Engineer test: 35 fields and their order, the new defaults; the lair choice recomputed from the tables on seed 4 at 512 (three relics, all carried to a neighbouring region); the floor on two worlds of a scratch data root with `history.artifacts.world_max` 0 and every item chance 0, floor on and absent: the "on" world equals the "off" world plus one item row, its dungeon's goal recomputed, and both pass the reader checks.
+
+### Readings
+
+1. "Item source" of L-P10 = the sources whose prize is an item (2, 3, 4, 5, 7, 9, 11, 13, 14, 15); cache sources never count.
+2. A pair is eligible when the dungeon is eligible (8.1), the source is in its list, its condition held (the `Candidate` is set, including 8.3's "the source does not yield" when forge has no event, which is not eligible), the source was reached before the dungeon had `lesser_max` rows, its draw failed, and the dungeon ends below `lesser_max`. A source of chance 0 whose condition holds is eligible (the draw failed); among chances 0 it wins only when nothing higher is eligible.
+3. The forced source is laid in its source-code place among the dungeon's lesser rows (rerunning `lesser_for`); since the dungeon ended below `lesser_max`, no later yield is cut. Every later prize id shifts by one; goals are assigned after the floor, so they follow.
+4. The three meta keys are written in every world that runs `sites`, so a data root without the new fields gives a world whose meta differs from d8602da6 by the three keys (all 0), and whose `content_hash` differs too, since the canonical encoding of a definition includes the defaults of its optional fields (as for `routes.shared_ground`). Every other table is identical (below).
+5. The report line `floor_item = 0|1` prints `prizes.floor_applied` (what the ruling says it records), placed after `dungeons_with_prize`.
+6. The reader check is the one-way test of the ruling only; the reader does not compare `prizes.floor_applied` with its own recomputation (a world whose rows hold the floor item but whose meta says 0 passes P4). Proposed for the auditor as a possible addition.
+7. `lesser_prizes_of` (public, one dungeon) knows nothing of the floor, which is a whole-world rule.
+
+### Measurements
+
+Absent fields (scratch root: the shipped root with d8602da6's `prizes.toml`), seeds 0 to 2 at 1024, d8602da6 build against this one: `hash --detail` differs in `file` and `table meta` only; meta differs in `content_hash` and the three new keys (0).
+
+Identity against 0.47.0 (p6-05 build, data root of e14d116f), seeds 0 to 4 at 1024, shipped values: all 42 tables other than `meta`, `dungeon`, `dungeon_prize`, `derived_site`, `site_layout` and `event_site` identical row for row (history, layers, `land_mark`), `derived_site` kinds 11 to 15 identical, the 0.47.0 `site_layout` rows identical.
+
+1024, seeds 0 to 39, shipped values (`--until sites`):
+
+| Measure | Value |
+| --- | --- |
+| worlds with a carried relic | 9 of 40 |
+| carried relics by own / neighbouring region | 2 / 9 |
+| dens | 23, in 17 worlds |
+| worlds where the floor applied | 0 |
+| worlds with no artifact or item row and no eligible pair | 3 (seeds 0, 25, 36) |
+
+The floor never fired: in the 37 worlds with an artifact or item row it is not needed, and in seeds 0, 25 and 36 no item source had a failed draw (most item chances are 1000 after calibration, so a source whose condition holds always yields; those worlds hold caches and hoards only). "No boring worlds" is therefore still missed in 3 of 40 worlds; widening the eligible pairs (for instance to sources cut by `lesser_max`, or to cache-only dungeons turned into an item) is the lead's call.

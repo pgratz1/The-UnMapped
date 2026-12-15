@@ -112,6 +112,8 @@ inline constexpr std::string_view META_SITES_DEN_FALLBACKS = "sites.den_fallback
 // meta key "prizes.<field>" so that the reader checks can recompute the
 // prizes of any world (P4) without the content.
 inline constexpr std::string_view META_PRIZES_PREFIX = "prizes.";
+// P6-04a L-P10: 1 when the floor item was laid (0 or 1).
+inline constexpr std::string_view META_PRIZES_FLOOR_APPLIED = "prizes.floor_applied";
 
 // 10: tuning derive.sites; the defaults equal the shipped file.
 struct SitesTuning {
@@ -135,18 +137,19 @@ struct SitesTuning {
 
 // P6-04a 10: tuning derive.prizes; the defaults equal the shipped file.
 struct PrizesTuning {
-    std::int64_t lure_cells = 48;
+    std::int64_t lure_cells = 192;
+    std::int64_t lure_neighbours = 1;  // L-P11; absent from a data file = 0
     std::int64_t den_max_cells = 8;
     std::int64_t den_menace_min = 10;
     std::int64_t ended_temple_relics = 1;
-    std::int64_t lesser_max = 2;
-    std::int64_t cache_sacked = 300, cache_overrun = 700, cache_plague = 800, cache_famine = 400, cache_left = 150,
-                 cache_fled = 600;
-    std::int64_t order_arms = 600, tower_staff = 500, temple_relic = 500, smithwork = 300;
-    std::int64_t leavings = 600, spoils = 700;
-    std::int64_t ore = 500, ore_lost = 900, mine_smith = 300;
-    std::int64_t offerings = 700, sanctum_relic = 400;
-    std::int64_t grave_goods = 700, regalia = 300, caster_staff = 600, barrow_arms = 600;
+    std::int64_t lesser_max = 3;
+    std::int64_t cache_sacked = 500, cache_overrun = 800, cache_plague = 800, cache_famine = 550, cache_left = 350,
+                 cache_fled = 650;
+    std::int64_t order_arms = 900, tower_staff = 1000, temple_relic = 1000, smithwork = 1000;
+    std::int64_t leavings = 800, spoils = 1000;
+    std::int64_t ore = 500, ore_lost = 900, mine_smith = 1000;
+    std::int64_t offerings = 200, sanctum_relic = 1000;
+    std::int64_t grave_goods = 100, regalia = 1000, caster_staff = 1000, barrow_arms = 800;
     std::int64_t town_worth_permille = 50;
     std::int64_t leavings_worth_permille = 250;
     std::int64_t ore_worth_per_level = 400;
@@ -154,6 +157,7 @@ struct PrizesTuning {
     std::int64_t grave_worth_permille = 20;
     std::int64_t worth_max = 1000000;
     std::int64_t long_reign_years = 50;
+    std::int64_t floor_item = 1;  // L-P10; absent from a data file = 0
     friend bool operator==(const PrizesTuning&, const PrizesTuning&) = default;
 };
 // One field of PrizesTuning: its name, its range (10) and its member.
@@ -162,7 +166,7 @@ struct PrizesField {
     std::int64_t min = 0, max = 0;
     std::int64_t PrizesTuning::*member = nullptr;
 };
-// The 33 fields in the table's order.
+// The 35 fields in the table's order (lure_neighbours after lure_cells, floor_item last).
 [[nodiscard]] std::span<const PrizesField> prizes_fields() noexcept;
 // The definition derive.prizes of the content; FatalError when absent.
 [[nodiscard]] PrizesTuning prizes_tuning_from(const data::ContentSet& content);
@@ -203,6 +207,9 @@ struct SitesInput {
     std::span<const db::BeastRow> beasts;
     std::span<const db::BeastPopulationRow> beast_populations;
     std::span<const db::SettlementCensusRow> settlement_census;
+    // P6-04a L-P11: the neighbouring regions of the lair rule (any order; read
+    // into a sorted vector).
+    std::span<const db::RegionBorderRow> region_borders;
 };
 
 // The history rows of a loaded world flattened into the row form of
@@ -315,6 +322,7 @@ struct SitesResult {
     std::vector<db::DungeonTableRow> dungeons;
     std::vector<db::EventSiteTableRow> links;
     std::vector<db::DungeonPrizeRow> prizes;  // P6-04a 7 and 8
+    bool floor_applied = false;               // L-P10
     std::int64_t fallbacks = 0;            // P6-04 rows placed at level 1 to 3
     std::int64_t den_fallbacks = 0;        // P6-04a 5.2: dens placed at level 1 to 3
     std::vector<int> levels;               // by derived row: the level (-1 for a ruin, no search)
@@ -341,6 +349,8 @@ struct SiteCheckWorld {
     bool sites_ran = false;                        // meta.stages holds sites
     std::int64_t barrow_min_dead = 0;              // meta sites.barrow_min_dead
     PrizesTuning prizes;                           // P6-04a: meta prizes.<field>
+    std::int64_t floor_applied = 0;                // L-P10: meta prizes.floor_applied
+    std::span<const db::RegionBorderRow> region_borders;  // L-P11: table region_border
 };
 [[nodiscard]] std::optional<std::string> site_tables_problem(const SiteTables& tables, const SiteCheckWorld& world,
                                                              const history::LoadedHistory* history);
