@@ -140,6 +140,7 @@ void HistoryState::reset() {
     history_.reset();
     colours_.clear();
     base_.reset();
+    base_bare_.reset();
     year_ = 0;
     state_ = {};
     holders_.clear();
@@ -1261,8 +1262,17 @@ std::optional<std::string> HistoryState::build_base(const TerritoryLayers& layer
     base_.emplace(worldgen::inspect::TerritoryBase::build(*layers.elevation, layers.water, layers.river,
                                                           layers.flow_dir, *layers.biome, *layers.region,
                                                           biome_table));
+    base_bare_.emplace(worldgen::inspect::TerritoryBase::build_bare(*layers.elevation, layers.water, *layers.biome,
+                                                                    *layers.region, biome_table));
     drawn_valid_ = false;
     return std::nullopt;
+}
+
+void HistoryState::draw_bare(std::span<std::uint8_t> out) const {
+    if (!base_bare_ || !loaded()) {
+        return;
+    }
+    worldgen::inspect::render_territory(*base_bare_, history_->timeline, colours_, year_, 1U, out);
 }
 
 bool HistoryState::needs_draw() const noexcept {

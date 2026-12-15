@@ -48,6 +48,7 @@
 #include "viewer/browser_state.hpp"
 #include "viewer/history_state.hpp"
 #include "viewer/playback_state.hpp"
+#include "viewer/smooth_map.hpp"
 #include "world_file.hpp"
 #include "world_layer.hpp"
 
@@ -422,6 +423,12 @@ public:
     };
     [[nodiscard]] const TerritoryTimings& territory_timings() const noexcept { return timings_; }
     [[nodiscard]] const HistoryState& history_state() const noexcept { return history_; }
+    // P6-05b: the smooth map of a view (a composite or the territory, once
+    // its image is built; kept in step with the territory's year), null for
+    // a layer or when it cannot be built; and the rivers drawn over it as
+    // lines (empty for a view without a smooth map). C++ only.
+    [[nodiscard]] std::shared_ptr<const SmoothMap> smooth_map(int64_t view) const;
+    [[nodiscard]] const std::vector<RiverStroke>& river_strokes_of(int64_t view) const;
     struct MarkerTimings {
         int64_t steps = 0;  // marker steps since the world opened
         int64_t total_nsec = 0;
@@ -534,6 +541,11 @@ private:
     std::map<std::string, worldgen::inspect::Glyph> glyphs_;  // by glyph name
     std::vector<godot::Ref<WorldLayer>> layers_;   // per layer
     std::vector<godot::Ref<godot::Image>> images_;  // per view
+    std::vector<std::shared_ptr<SmoothMap>> smooth_;  // per view (P6-05b)
+    std::vector<RiverStroke> rivers_;                 // P6-05b, built with the first smooth map
+    bool rivers_built_ = false;
+    void build_rivers(const worldgen::db::LayerGrid* water, const worldgen::db::LayerGrid* river,
+                      const worldgen::db::LayerGrid* flow_dir);
     godot::Array legend_;                           // of the selected view
     int64_t selected_ = -1;
     godot::String error_code_;

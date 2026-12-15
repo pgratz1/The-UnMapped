@@ -64,6 +64,7 @@ target_compile_definitions(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     stages_test_pattern_test.cpp
     inspect_render_test.cpp
+    inspect_map_lines_test.cpp
     inspect_report_test.cpp
     inspect_hashes_test.cpp
 )

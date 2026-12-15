@@ -1018,6 +1018,8 @@ void ViewerScreen::on_view_selected(int64_t index) {
     }
     push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
+    map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: uploaded with the image
+    map_view_->set_river_strokes(model_->river_strokes_of(index));
     map_view_->set_image(model_->get_view_image(index));
     push_markers();  // P4-04 8.4: over every view
     show_status(view_tooltip(info).replace("\n", "   "), false);
@@ -1178,6 +1180,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
 void ViewerScreen::on_view_image_changed(int64_t index) {
     const int64_t start = now_nsec();
     if (index == model_->get_selected_view()) {
+        map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: the territory's year
         map_view_->set_image(model_->get_view_image(index));  // same size: texture updated, place kept
     }
     year_steps_.image = now_nsec() - start;
@@ -1595,6 +1598,31 @@ void ViewerScreen::bench_zoom_sync() {
         " calls, ", points_hi, " points; set_year at zoom 4 with the draw list, 20 years: mean ",
         godot::String::num(static_cast<double>(year_total) / 20.0 / 1000000.0, 4), " ms, max ",
         godot::String::num(static_cast<double>(year_max) / 1000000.0, 4), " ms, tiles uploaded ", year_tiles);
+    // P6-05b: year changes with the smooth map (the territory and smooth
+    // strips uploaded, the river and route draw lists rebuilt) at zoom 4 and
+    // at the largest zoom, 20 years each.
+    for (const double zoom : {4.0, LayerMapView::MAX_ZOOM}) {
+        map_view_->centre_on(bench_zoom_cell_, zoom);
+        int64_t worst = 0, sum = 0, tiles = 0;
+        for (int k = 1; k <= 20; ++k) {
+            const int64_t year = end * k / 20;
+            const int64_t tiles0 = map_view_->tiles_uploaded();
+            const int64_t t0 = now_nsec();
+            model_->set_year(year == model_->get_year() ? year - 1 : year);
+            (void)map_view_->river_draw_items();
+            (void)map_view_->route_draw_items();
+            const int64_t took = now_nsec() - t0;
+            worst = std::max(worst, took);
+            sum += took;
+            tiles += map_view_->tiles_uploaded() - tiles0;
+        }
+        godot::UtilityFunctions::print("UNMAPPED-BENCH: smooth map (", map_view_->smooth_tiles() ? "on" : "off",
+                                       "): set_year at zoom ", zoom, " with the river and route draw lists, 20 years: mean ",
+                                       godot::String::num(static_cast<double>(sum) / 20.0 / 1000000.0, 4), " ms, max ",
+                                       godot::String::num(static_cast<double>(worst) / 1000000.0, 4),
+                                       " ms, tiles uploaded ", tiles);
+    }
+    map_view_->centre_on(bench_zoom_cell_, 4.0);
     bench_zoom_left_ = 20;
 }
 

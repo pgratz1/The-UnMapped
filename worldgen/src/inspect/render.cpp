@@ -729,7 +729,8 @@ namespace {
 template <class LandColour>
 std::vector<Rgb> shaded_colours(const db::LayerGrid& elevation, const db::LayerGrid* water,
                                 const db::LayerGrid* river, const db::LayerGrid* flow_dir,
-                                const LandColour& land_colour, std::vector<std::uint8_t>* drawn = nullptr) {
+                                const LandColour& land_colour, std::vector<std::uint8_t>* drawn = nullptr,
+                                bool rivers = true) {
     const std::vector<std::int16_t>& e = *elevation.get_if<std::int16_t>();
     const std::vector<std::uint8_t>* wcells = water == nullptr ? nullptr : water->get_if<std::uint8_t>();
     const std::vector<std::uint8_t>* rcells = river == nullptr ? nullptr : river->get_if<std::uint8_t>();
@@ -749,7 +750,7 @@ std::vector<Rgb> shaded_colours(const db::LayerGrid& elevation, const db::LayerG
                 if (drawn != nullptr) (*drawn)[i] = 1U;
                 continue;
             }
-            if (cat == 1U && rcells == nullptr) {
+            if (cat == 1U && rcells == nullptr && rivers) {
                 colour[i] = Rgb{52, 100, 200};
                 if (drawn != nullptr) (*drawn)[i] = 1U;
                 continue;
@@ -764,7 +765,7 @@ std::vector<Rgb> shaded_colours(const db::LayerGrid& elevation, const db::LayerG
         const auto y = static_cast<std::uint32_t>(i / w);
         colour[i] = shade_colour(land_colour(i, v), hillshade_factor(e, w, h, x, y));
     }
-    if (wcells != nullptr && rcells != nullptr) {
+    if (wcells != nullptr && rcells != nullptr && rivers) {
         paint_rivers(colour, w, h, *wcells, *rcells, fcells, drawn);
     }
     return colour;
@@ -837,6 +838,53 @@ std::optional<std::string> composite_regions_problem(const db::LayerGrid& elevat
     }
     return std::nullopt;
 }
+
+// --- P6-05b: the composites without rivers and borders -------------------------
+
+std::vector<std::uint8_t> render_composite_map_bare(const db::LayerGrid& elevation, const db::LayerGrid* water,
+                                                    std::uint32_t scale) {
+    if (composite_map_problem(elevation, water, nullptr, nullptr)) {
+        fatal("render_composite_map_bare: unsuitable layers");
+    }
+    std::vector<std::uint8_t> rgb(
+        buffer_size(elevation.width, elevation.height, scale, "render_composite_map_bare: scale must be 1 to 16"));
+    const std::vector<Rgb> colour = shaded_colours(
+        elevation, water, nullptr, nullptr, [](std::size_t, std::int64_t v) { return hypsometric_land_colour(v); },
+        nullptr, false);
+    detail::fill_buffer(rgb, elevation.width, elevation.height, scale, [&](std::size_t i) { return colour[i]; });
+    return rgb;
+}
+
+std::vector<std::uint8_t> render_composite_biomes_bare(const db::LayerGrid& elevation, const db::LayerGrid& biome,
+                                                       std::span<const BiomeColour> biome_table,
+                                                       const db::LayerGrid* water, std::uint32_t scale) {
+    if (composite_biomes_problem(elevation, biome, water, nullptr, nullptr)) {
+        fatal("render_composite_biomes_bare: unsuitable layers");
+    }
+    std::vector<std::uint8_t> rgb(
+        buffer_size(elevation.width, elevation.height, scale, "render_composite_biomes_bare: scale must be 1 to 16"));
+    std::vector<std::uint8_t> drawn;
+    const std::vector<Rgb> colour = detail::bare_biomes_colours(elevation, biome, biome_table, water, drawn);
+    detail::fill_buffer(rgb, elevation.width, elevation.height, scale, [&](std::size_t i) { return colour[i]; });
+    return rgb;
+}
+
+namespace detail {
+
+std::vector<Rgb> bare_biomes_colours(const db::LayerGrid& elevation, const db::LayerGrid& biome,
+                                     std::span<const BiomeColour> biome_table, const db::LayerGrid* water,
+                                     std::vector<std::uint8_t>& drawn) {
+    std::array<Rgb, 256> colours{};
+    for (std::size_t v = 0; v < colours.size(); ++v) {
+        colours[v] = biome_colour(biome_table, v);
+    }
+    const std::vector<std::uint8_t>& codes = *biome.get_if<std::uint8_t>();
+    return shaded_colours(
+        elevation, water, nullptr, nullptr, [&](std::size_t i, std::int64_t) { return colours[codes[i]]; }, &drawn,
+        false);
+}
+
+}  // namespace detail
 
 namespace detail {
 

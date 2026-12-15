@@ -15,6 +15,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 
 #include "viewer/history_state.hpp"
+#include "viewer/smooth_map.hpp"
 #include "viewer/layer_map_view.hpp"
 #include "viewer/viewer_model.hpp"
 #include "viewer/viewer_screen.hpp"
@@ -272,10 +273,140 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
                        ", between two dots of the cell rule, names it: '" + trail_text + "'");
         }
     }
+    check_smooth_map(screen, expect);
     move_pointer(view, godot::Vector2(-10.0F, -10.0F));
     screen.hover_cell(-1, -1);
     view->fit_to_view();
     model->set_year(start_year);
+}
+
+void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
+    godot::Ref<ViewerModel> model = screen.get_model();
+    LayerMapView* view = screen.map_view();
+    const int64_t before = model->get_selected_view();
+    const int64_t territory = model->get_territory_view();
+    if (territory < 0 || !model->select_view(territory)) {
+        expect(false, "Z4 the territory view can be selected");
+        return;
+    }
+    const std::shared_ptr<const SmoothMap> smooth = model->smooth_map(territory);
+    const std::vector<RiverStroke>& rivers = model->river_strokes_of(territory);
+    // A river stroke of three points or more, the widest class first.
+    const RiverStroke* river = nullptr;
+    for (const RiverStroke& r : rivers) {
+        if (r.geometry && r.geometry->x.size() >= 3 && (river == nullptr || r.river_class > river->river_class)) {
+            river = &r;
+        }
+    }
+    if (!smooth || river == nullptr) {
+        expect(false, "Z4 the territory has a smooth map and a river stroke (" +
+                          godot::String::num_int64(static_cast<int64_t>(rivers.size())) + " strokes)");
+        model->select_view(before);
+        return;
+    }
+    const std::size_t mid = river->geometry->x.size() / 2;
+    const godot::Vector2 mid_point(river->geometry->x[mid], river->geometry->y[mid]);
+    const godot::Vector2 mid_cell(std::floor(mid_point.x), std::floor(mid_point.y));
+    const float want_width = river_width_px(river->river_class);
+    // Z4: rivers as lines from VECTOR_ZOOM, of one width at zoom 4 and the largest.
+    {
+        view->centre_on(mid_cell, LayerMapView::VECTOR_ZOOM * 0.75);
+        const bool below = view->river_draw_items().empty() && !view->smooth_shown();
+        float widths[2] = {0.0F, 0.0F};
+        float off[2] = {1e9F, 1e9F};
+        const double zooms[2] = {4.0, LayerMapView::MAX_ZOOM};
+        for (int k = 0; k < 2; ++k) {
+            view->centre_on(mid_cell, zooms[k]);
+            const godot::Vector2 at = view->get_shown_rect().position +
+                                      mid_point * static_cast<float>(zooms[k]);
+            for (const auto& item : view->river_draw_items()) {
+                for (std::size_t i = 0; i + 1 < item.points.size(); ++i) {
+                    godot::Vector2 q;
+                    const float d = segment_distance(at, item.points[i], item.points[i + 1], q);
+                    if (d < off[k]) {
+                        off[k] = d;
+                        widths[k] = item.width;
+                    }
+                }
+            }
+        }
+        expect(below && widths[0] == want_width && widths[1] == want_width && off[0] < 1.0F && off[1] < 1.0F,
+               "Z4 a river of class " + godot::String::num_int64(river->river_class) + " at (" + num(mid_point.x) +
+                   ", " + num(mid_point.y) + "): no river line below zoom " + num(LayerMapView::VECTOR_ZOOM) +
+                   (below ? "" : " (drawn)") + "; at zoom 4 and " + num(LayerMapView::MAX_ZOOM) + " a line of " +
+                   num(widths[0]) + " and " + num(widths[1]) + " px (want " + num(want_width) + ") within " +
+                   num(off[0]) + " and " + num(off[1]) + " px of its point");
+    }
+    // Z5: fills and borders in the shader from VECTOR_ZOOM; the smooth
+    // image keeps no black border cell of the raster.
+    {
+        view->centre_on(mid_cell, LayerMapView::VECTOR_ZOOM * 0.75);
+        const godot::Dictionary lo = view->get_smooth_state();
+        view->centre_on(mid_cell, 4.0);
+        const godot::Dictionary mid_state = view->get_smooth_state();
+        view->centre_on(mid_cell, LayerMapView::MAX_ZOOM);
+        const godot::Dictionary hi = view->get_smooth_state();
+        const std::vector<uint8_t> raster = bytes_of(view->get_shown_image());
+        const std::vector<uint8_t> bare = bytes_of(view->get_smooth_image());
+        int64_t black = 0;
+        int64_t kept = 0;
+        for (std::size_t c = 0; c * 3U + 2U < raster.size() && raster.size() == bare.size(); ++c) {
+            if (raster[c * 3U] == 0 && raster[c * 3U + 1U] == 0 && raster[c * 3U + 2U] == 0 &&
+                smooth->kind[c] == SmoothMap::KIND_LAND) {
+                ++black;
+                kept += bare[c * 3U] == 0 && bare[c * 3U + 1U] == 0 && bare[c * 3U + 2U] == 0 ? 1 : 0;
+            }
+        }
+        const bool ok = bool(lo["smooth_tiles"]) && !bool(lo["vector_on"]) && bool(mid_state["vector_on"]) &&
+                        double(mid_state["smooth_t"]) == 1.0 && bool(hi["vector_on"]) && black > 0 && kept == 0;
+        expect(ok, "Z5 the territory's tiles are smooth tiles; the shader shows the raster below zoom " +
+                       num(LayerMapView::VECTOR_ZOOM) + " and the smooth map at 4 and " + num(LayerMapView::MAX_ZOOM) +
+                       " (borders " + num(LayerMapView::BORDER_REALM_PX) + " and " +
+                       num(LayerMapView::BORDER_INNER_PX) + " px at every zoom); the smooth image keeps " +
+                       godot::String::num_int64(kept) + " of the raster's " + godot::String::num_int64(black) +
+                       " black border cells on land (want 0)");
+    }
+    // Z6: at the largest zoom the hover names the cell under the pointer, at
+    // its centre and near its corner.
+    {
+        const auto cx = static_cast<int64_t>(mid_cell.x);
+        const auto cy = static_cast<int64_t>(mid_cell.y);
+        view->centre_on(mid_cell, LayerMapView::MAX_ZOOM);
+        const godot::Vector2 centre = view->cell_centre_position(cx, cy);
+        const float near_corner = static_cast<float>(LayerMapView::MAX_ZOOM) * 0.45F;
+        const godot::String want = "x " + godot::String::num_int64(cx) + ", y " + godot::String::num_int64(cy) + " ";
+        bool ok = true;
+        godot::String seen;
+        for (const godot::Vector2 at : {centre, centre + godot::Vector2(near_corner, near_corner),
+                                        centre - godot::Vector2(near_corner, near_corner)}) {
+            move_pointer(view, at);
+            if (view->get_hovered_marker() >= 0) {
+                continue;  // a glyph's text instead of the cell's
+            }
+            seen = screen.cell_label()->get_text();
+            ok = ok && seen.begins_with(want);
+        }
+        const bool fills = static_cast<double>(view->get_size().y) <= LayerMapView::MAX_ZOOM * 4.0 + 1.0;
+        expect(ok && fills, "Z6 at zoom " + num(LayerMapView::MAX_ZOOM) + " (a cell fills " +
+                                num(LayerMapView::MAX_ZOOM / static_cast<double>(view->get_size().y)) +
+                                " of the view's height, at least a quarter) the hover names (" +
+                                godot::String::num_int64(cx) + ", " + godot::String::num_int64(cy) +
+                                ") at its centre and near its corners: '" + seen + "'");
+        move_pointer(view, godot::Vector2(-10.0F, -10.0F));
+    }
+    // Z7: --raster-lines restores the per-cell tiles at every zoom.
+    {
+        view->set_screen_space_routes(false);
+        view->centre_on(mid_cell, 12.0);
+        const bool off = !view->smooth_tiles() && view->river_draw_items().empty() && view->route_draw_items().empty();
+        view->set_screen_space_routes(true);
+        const bool on = view->smooth_tiles() && !view->river_draw_items().empty();
+        expect(off && on, godot::String("Z7 with the routes in the cells (--raster-lines) the tiles are per cell and ") +
+                              "no river or route line is drawn at zoom 12" + (off ? "" : " (not so)") +
+                              "; back on, the smooth map and the river lines return" + (on ? "" : " (not so)"));
+    }
+    view->fit_to_view();
+    model->select_view(before);
 }
 
 }  // namespace unmapped

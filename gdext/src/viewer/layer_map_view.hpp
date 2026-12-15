@@ -42,9 +42,27 @@
 // overlay as before. get_shown_image() always gives the raster with the
 // overlay (the model's pixels, as worldgen draws them); get_tiles_image()
 // gives what the tiles show.
+//
+// P6-05b, a smooth map by zoom: given a smooth map (set_smooth_map, for the
+// composites and the territory) each tile is uploaded as four strips with
+// an apron of SMOOTH_APRON cells (the raster; the colour without rivers and
+// borders with the cell's class; region and holder; group) and drawn on a
+// child canvas item through a shader. Below VECTOR_ZOOM the shader shows
+// the raster, as before. At or above it the shader smooths each class's
+// colours (cubic B-spline weights over 4 x 4 cells), draws the edges between
+// classes (coasts, lakes, realms) as the half level of the class weights
+// under Catmull-Rom interpolation, anti-aliased, and draws the borders
+// (realm, inner, vassal, free region; the regions composite's black ones)
+// as lines of a constant on-screen width on those edges; the rivers
+// (set_river_strokes) are drawn as lines like the routes. The fill blends
+// from the nearest cell at VECTOR_ZOOM to the smooth fill at twice it, so
+// nothing jumps. The hover still names the cell under the pointer. Off with
+// set_screen_space_routes(false) (--raster-lines): the per-cell tiles at
+// every zoom, as before.
 
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <string>
 #include <string_view>
 #include <tuple>
@@ -56,6 +74,8 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/input_event.hpp>
 #include <godot_cpp/classes/ref.hpp>
+#include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/variant/rid.hpp>
 #include <godot_cpp/variant/array.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/rect2.hpp>
@@ -64,6 +84,7 @@
 #include <godot_cpp/variant/vector2i.hpp>
 
 #include "viewer/route_strokes.hpp"
+#include "viewer/smooth_map.hpp"
 
 namespace unmapped {
 
@@ -99,7 +120,17 @@ public:
     static constexpr float ROUTE_DASH_ON_PX = 8.0F;   // old roads and sea routes: 4 cells on,
     static constexpr float ROUTE_DASH_OFF_PX = 4.0F;  // 2 off at VECTOR_ZOOM
     static constexpr float ROUTE_DOT_PX = 2.0F;       // trails: every other cell
+    // P6-05b: the zoom range (screen pixels per cell) and the cells of
+    // apron around each smooth tile.
+    static constexpr double MIN_ZOOM = 1.0 / 64.0;
+    static constexpr double MAX_ZOOM = 512.0;
+    static constexpr int32_t SMOOTH_APRON = 2;
+    // P6-05b: border line widths (pixels) in the smooth map: at VECTOR_ZOOM
+    // one cell of the raster.
+    static constexpr float BORDER_REALM_PX = 2.0F;
+    static constexpr float BORDER_INNER_PX = 2.0F;
     LayerMapView() = default;
+    ~LayerMapView() override;
 
     void _draw() override;
     void _gui_input(const godot::Ref<godot::InputEvent>& event) override;
@@ -156,8 +187,25 @@ public:
     // The draw calls of the routes at the current zoom and offset; empty
     // when they are not drawn in screen space.
     [[nodiscard]] std::vector<RouteDrawItem> route_draw_items() const;
-    // What the tiles show, RGB8 (without the routes in screen space).
+    // What the tiles show, RGB8 (without the routes in screen space): the
+    // raster strip (P6-05b: below VECTOR_ZOOM or without a smooth map).
     [[nodiscard]] godot::Ref<godot::Image> get_tiles_image() const;
+    // P6-05b: the smooth map (null: none; for the current image). Kept until
+    // the next call; set_image uploads it with the image.
+    void set_smooth_map(std::shared_ptr<const SmoothMap> map);
+    void set_river_strokes(const std::vector<RiverStroke>& strokes);
+    // Whether the tiles are in the smooth layout, and whether the smooth map
+    // is shown now (zoom at or above VECTOR_ZOOM).
+    [[nodiscard]] bool smooth_tiles() const noexcept { return smooth_tiles_; }
+    [[nodiscard]] bool smooth_shown() const noexcept { return smooth_tiles_ && zoom_ >= VECTOR_ZOOM; }
+    // The smooth map's colours as uploaded (without rivers and borders, the
+    // land marks of the smooth view applied), RGB8; null without one.
+    [[nodiscard]] godot::Ref<godot::Image> get_smooth_image() const;
+    // The river lines drawn now (empty unless smooth_shown()).
+    [[nodiscard]] std::vector<RouteDrawItem> river_draw_items() const;
+    // The shader's parameters at the current zoom: smooth_tiles, vector_on,
+    // smooth_t, zoom, and drawn_vector_on as the last _draw set it (checks).
+    [[nodiscard]] godot::Dictionary get_smooth_state() const;
     // P6-05 16: the land-mark overlay, applied to the image's cells before
     // the routes: for each cell (ascending, of a map `side` cells wide) 4
     // bytes, the tint t and weight a, out = (c (16 - a) + t a + 8) div 16 per
@@ -266,6 +314,26 @@ private:
     std::map<std::string, GlyphCells> glyphs_;
     std::vector<Marker> markers_;
     void sync_route_mode();  // P6-05a: re-uploads the tiles a zoom across VECTOR_ZOOM changes
+    // P6-05b
+    [[nodiscard]] bool smooth_active() const noexcept;
+    void compose_smooth();
+    void ensure_tiles_item();
+    void draw_tiles();
+    std::shared_ptr<const SmoothMap> smooth_src_;
+    std::vector<RiverStroke> rivers_;
+    std::vector<uint8_t> mark_smooth_;   // smooth_mark_tints of the mark overlay
+    std::vector<uint8_t> smooth_next_;   // 12 bytes per cell, composed
+    std::vector<uint8_t> smooth_shown_;  // 12 bytes per cell, uploaded
+    bool smooth_tiles_ = false;
+    godot::RID tiles_ci_;
+    godot::Ref<godot::ShaderMaterial> smooth_material_;
+    bool last_vector_on_ = false;
+    float last_smooth_t_ = 0.0F;
+    // Wheel zoom eased over a few frames (P6-05b).
+    double zoom_target_ = 1.0;
+    godot::Vector2 zoom_anchor_;
+    bool zoom_animating_ = false;
+    void stop_zoom_animation();
     std::vector<RouteStroke> route_strokes_;
     bool tiles_vector_ = false;
     bool screen_space_routes_ = true;  // the tiles were last made without the route overlay

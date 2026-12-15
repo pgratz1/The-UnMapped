@@ -23,4 +23,16 @@ class ViewerScreen;
 // trail.
 void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect);
 
+// P6-05b, the smooth map by zoom, on the territory view (called by
+// check_lines_by_zoom). Z4: no river line below VECTOR_ZOOM; at zoom 4 and
+// MAX_ZOOM a line on a river stroke's middle point, of the class's width at
+// both. Z5: the tiles are smooth tiles, the shader shows the raster below
+// VECTOR_ZOOM and the smooth map at 4 and MAX_ZOOM, and the smooth image
+// keeps none of the raster's black border cells on land. Z6: at MAX_ZOOM a
+// cell is at least a quarter of the view's height and the hover names the
+// cell under the pointer at its centre and near two corners. Z7:
+// set_screen_space_routes(false) gives per-cell tiles and no lines; true
+// brings the smooth map back.
+void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect);
+
 }  // namespace unmapped

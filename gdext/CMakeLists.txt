@@ -97,6 +97,7 @@ add_library(unmapped_gdext SHARED
     src/world_layer.cpp
     src/viewer/history_state.cpp
     src/viewer/route_strokes.cpp
+    src/viewer/smooth_map.cpp
     src/viewer/browser_state.cpp
     src/viewer/playback_state.cpp
     src/viewer/viewer_model.cpp
