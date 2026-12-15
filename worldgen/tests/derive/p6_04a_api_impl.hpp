@@ -25,6 +25,7 @@ namespace wi = worldgen::inspect;
 
 inline p604a_f::Tuning prizes_tuning(const wd::ContentSet& content) {
     p604a_f::Tuning t = p604a_f::shipped_tuning();
+    for (const auto& [k, v] : p604a_f::absent_fields()) t[k] = v;   // round 2: a field the data does not hold is absent
     for (const wd::KindContent& k : content.kinds) {
         if (k.kind != "derive") continue;
         for (const wd::Definition& def : k.definitions) {
@@ -48,7 +49,11 @@ inline p604a_f::Tuning engine_default_tuning() {
             {"regalia", r.regalia}, {"caster_staff", r.caster_staff}, {"barrow_arms", r.barrow_arms},
             {"town_worth_permille", r.town_worth_permille}, {"leavings_worth_permille", r.leavings_worth_permille},
             {"ore_worth_per_level", r.ore_worth_per_level}, {"offerings_worth", r.offerings_worth},
-            {"grave_worth_permille", r.grave_worth_permille}, {"worth_max", r.worth_max}, {"long_reign_years", r.long_reign_years}};
+            {"grave_worth_permille", r.grave_worth_permille}, {"worth_max", r.worth_max}, {"long_reign_years", r.long_reign_years}
+#if defined(UNMAPPED_P604A_R2)
+            , {"lure_neighbours", r.lure_neighbours}, {"floor_item", r.floor_item}   // GUESS-R2: the members' names are the fields'
+#endif
+    };
 }
 
 inline p604a_f::PRow to_row(const wi::PrizeRow& p) {
@@ -196,7 +201,7 @@ inline std::vector<GridWorld> parse() {
             GridWorld g;
             g.name = t.at(1);
             g.ts = p604_f::shipped_tuning();
-            g.tp = p604a_f::shipped_tuning();
+            g.tp = p604a_f::r1_tuning();   // round 2: the grids' base is the spec r1 table with the new fields absent
             if (t.size() > 2 && t[2].rfind("from=", 0) == 0) {
                 const std::string base = t[2].substr(5);
                 for (const GridWorld& b : out) {
@@ -248,6 +253,7 @@ struct Owned {
     std::vector<db::ArtifactRow> artifacts;
     std::vector<db::GodRow> gods;
     std::vector<db::RelationRow> relations;
+    std::vector<db::RegionBorderRow> borders;   // round 2 (L-P11)
     ws::SitesInput in;
 };
 inline std::int64_t g(const std::map<std::string, std::string>& kv, const std::string& k, std::int64_t d = 0) {
@@ -440,6 +446,11 @@ inline std::unique_ptr<Owned> inputs(const GridWorld& w) {
             r.id = g(kv, "id");
             r.author = g(kv, "author");
             x.books.push_back(r);
+        } else if (h == "border") {   // round 2 (L-P11): a region_border row, a < b
+            db::RegionBorderRow r{};
+            r.a = std::min(g(kv, "a"), g(kv, "b"));
+            r.b = std::max(g(kv, "a"), g(kv, "b"));
+            x.borders.push_back(r);
         } else if (h == "ruled") {
             db::RelationRow r;
             r.a_type = 6;
@@ -473,6 +484,7 @@ inline std::unique_ptr<Owned> inputs(const GridWorld& w) {
     sort_by(x.gods, [](const db::GodRow& r) { return r.id; });
     sort_by(x.factions, [](const db::FactionRow& r) { return r.id; });
     sort_by(x.books, [](const db::BookRow& r) { return r.id; });
+    sort_by(x.borders, [](const db::RegionBorderRow& r) { return std::make_pair(r.a, r.b); });
     sort_by(x.relations, [](const db::RelationRow& r) { return std::make_tuple(r.b_id, r.since_event, r.a_id); });
     ws::SitesInput& in = x.in;
     in.seed = w.seed;
@@ -501,6 +513,9 @@ inline std::unique_ptr<Owned> inputs(const GridWorld& w) {
     in.beasts = x.beasts;
     in.beast_populations = x.pops;
     in.settlement_census = x.census;
+#if defined(UNMAPPED_P604A_R2)
+    in.region_borders = x.borders;   // GUESS-R2: the member name of SitesInput's region_border rows
+#endif
     return ow;
 }
 inline ws::PrizesTuning prizes_of(const p604a_f::Tuning& t) {

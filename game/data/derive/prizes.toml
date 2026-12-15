@@ -1,12 +1,11 @@
 # Dungeon prizes (spec P6-04a 10). Generator 0.48.0. Calibrated once (P6-04a
 # 18.3, docs/reviews/p6-04a-calibration.md): the chances and lure_cells moved
-# from the interim values of the spec. Round 2 (lead rulings L-P10, L-P11):
-# lure_cells 192 with neighbouring regions, mines keep their ore caches, and
-# the floor item ("no boring worlds"). Every field is read by the derivation stage `sites` only and
+# from the interim values of the spec. Every field is read by the derivation stage `sites` only and
 # changes nothing but the tables derived_site (dens), site_layout, dungeon,
 # event_site and dungeon_prize, and meta.
 [derive.prizes]
 lure_cells = 192
+# 1: a lair in a region bordering the relic's may take it too (L-P11); 0 or absent: its own region only.
 lure_neighbours = 1
 den_max_cells = 8
 den_menace_min = 10
@@ -40,4 +39,5 @@ offerings_worth = 150
 grave_worth_permille = 20
 worth_max = 1000000
 long_reign_years = 50
+# 1: a world with no artifact or item prize gets one floor item (L-P10); 0 or absent: none.
 floor_item = 1

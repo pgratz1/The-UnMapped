@@ -35,6 +35,12 @@
 #include "worldgen/version.hpp"
 
 #define UNMAPPED_P604A_API 1
+// ROUND 2 (lead rulings of 2026-12-15: L-P10 floor item, L-P11 neighbouring lairs, the fields lure_neighbours and
+// floor_item, the meta keys prizes.lure_neighbours, prizes.floor_item and prizes.floor_applied, the report line
+// floor_item). The cases that need the round-2 engine start with P604A_REQUIRE_R2(); p6_04a_api_impl.hpp reads the two
+// PrizesTuning members and fills SitesInput's region_border rows only with this switch. INTEGRATION: define it when
+// the round-2 engine is merged (adapt the names marked GUESS-R2 in p6_04a_api_impl.hpp).
+// #define UNMAPPED_P604A_R2 1
 
 namespace p604aapi {
 
@@ -50,6 +56,14 @@ inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_048() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
 inline bool live() { return INTEGRATED && engine_is_048(); }
+#if defined(UNMAPPED_P604A_R2)
+inline constexpr bool ROUND2 = true;
+#else
+inline constexpr bool ROUND2 = false;
+#endif
+inline bool r2_live() { return live() && ROUND2; }
+// The grids of grids.txt that need the round-2 rules (their engine lines differ from the round-1 engine's).
+inline bool round2_grid(const std::string& name) { return name.rfind("neighbours", 0) == 0 || name.rfind("floor", 0) == 0; }
 
 // --- Worlds -----------------------------------------------------------------------------------------------------------
 inline const wd::ContentSet& shipped() { return p604api::shipped(); }
@@ -81,6 +95,11 @@ inline const wd::ContentSet& prizes_small() {
         if (!INTEGRATED) return p604api::sites_small();
         std::map<std::string, std::int64_t> edits;
         for (const auto& [k, v] : p604a_f::read_tuning_file(p604a_f::fixture_tuning_path())) edits[k] = v;
+        // Round 2: the fixture gains no field, so its round-2 fields are absent = 0 (the earlier rule), not the
+        // shipped values of the base content (edited only once the data holds them)
+        if (ROUND2) {
+            for (const auto& [k, v] : p604a_f::absent_fields()) edits.emplace(k, v);
+        }
         return with_prizes(p604api::sites_small(), edits);
     }();
     return c;
@@ -154,4 +173,12 @@ inline const std::vector<std::string>& grid_engine_heads() { static const std::v
             MESSAGE("P6-04a not integrated (define UNMAPPED_P604A_API, generator 0.48.0): case not run"); \
             return;                                                                                      \
         }                                                                                                \
+    } while (false)
+// Every test case that needs the round-2 engine (L-P10, L-P11) starts with this.
+#define P604A_REQUIRE_R2()                                                                             \
+    do {                                                                                               \
+        if (!p604aapi::r2_live()) {                                                                    \
+            MESSAGE("P6-04a round 2 not integrated (define UNMAPPED_P604A_R2): case not run");         \
+            return;                                                                                    \
+        }                                                                                              \
     } while (false)

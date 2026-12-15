@@ -5604,6 +5604,11 @@ def load_root(root, kinds=None, from_spec=False):
             defs.pop("prizes", None)   # P6-04a: an older reader of a 0.48.0 root (derive/prizes.toml is new at 0.48.0)
         if DATA_VERSION in ("0.45.0", "0.46.0") and kind == "derive":
             defs.pop("marks", None)   # P6-05: an older reader of a 0.47.0 root (derive/marks.toml is new at 0.47.0)
+        if DATA_VERSION == "0.48.0" and kind == "derive" and isinstance(defs.get("prizes"), dict):
+            # P6-04a round 2 (L-P10, L-P11): lure_neighbours and floor_item are optional, absent = 0 (the earlier rule;
+            # reading R2-6: the loader writes the default into the record, as for routes' optional fields)
+            import p6_04a_prizes_reference as pz
+            defs["prizes"] = dict(defs["prizes"], **{n: defs["prizes"].get(n, v) for n, v in pz.OPTIONAL.items()})
         if DATA_VERSION in ("0.45.0", "0.46.0", "0.47.0", "0.48.0") and kind == "derive" and isinstance(defs.get("routes"), dict):
             # P6-03 look rounds three and four: shared_wander_permille, shared_walk and shared_ground are optional,
             # absent = 1000, 0, 0 (the earlier rule; the loader writes the default into the record)

@@ -84,7 +84,7 @@ void refused(const std::string& name, const std::string& sql, const std::string&
 TEST_SUITE("prizes") {
 
 TEST_CASE("P6-04a 10, 20.2 item 1: bounds, PrizesTuning{} equal to the shipped file, the id required") {
-    P604A_REQUIRE_INTEGRATED();
+    P604A_REQUIRE_R2();   // round 2 changed the shipped file (five values, two new fields; audit A1)
     CHECK(p604aapi::prizes_tuning(p604aapi::shipped()) == p604a_f::shipped_tuning());
     CHECK(p604aapi::engine_default_tuning() == p604a_f::shipped_tuning());
     CHECK(p604api::data_messages(scratch_root().string()).empty());
@@ -101,6 +101,56 @@ TEST_CASE("P6-04a 10, 20.2 item 1: bounds, PrizesTuning{} equal to the shipped f
     const auto ms = p604api::data_messages(scratch_root().string());
     { std::ofstream(prizes_file(), std::ios::binary | std::ios::trunc) << saved; }
     CHECK(any_has(ms, "prizes"));
+}
+
+TEST_CASE("P6-04a round 2: lure_neighbours and floor_item are optional (absent = 0, the earlier rule)") {
+    P604A_REQUIRE_R2();
+    const std::string text = file_text(prizes_file());
+    std::istringstream in(text);
+    std::string without;
+    for (std::string l; std::getline(in, l);) {
+        if (l.rfind("lure_neighbours =", 0) == 0 || l.rfind("floor_item =", 0) == 0) continue;
+        without += l + "\n";
+    }
+    CHECK(without != text);
+    CHECK(messages_with(without).empty());
+    // the prizes-small fixture holds neither: its worlds record both as 0
+    const p604a_f::WorldRows w = p604a_f::read_world(base_path());
+    CHECK(w.meta.at("prizes.lure_neighbours") == "0");
+    CHECK(w.meta.at("prizes.floor_item") == "0");
+    CHECK(w.meta.at(p604a_f::META_FLOOR_APPLIED) == "0");
+}
+
+TEST_CASE("P6-04a round 2: the 36 prizes.* meta keys, and the reader check on prizes.floor_applied") {
+    P604A_REQUIRE_R2();
+    const p604a_f::WorldRows w = p604a_f::read_world(base_path());
+    const p604a_f::Tuning t = p604a_f::with_absent(p604a_f::read_tuning_file(p604a_f::fixture_tuning_path()));
+    I64 n = 0;
+    for (const auto& [k, v] : w.meta) n += k.rfind("prizes.", 0) == 0 ? 1 : 0;
+    CHECK(n == p604a_f::META_PRIZES);
+    for (const p604a_f::Field& f : p604a_f::fields()) {
+        CAPTURE(f.name);
+        const std::string key = "prizes." + std::string(f.name);
+        REQUIRE(w.meta.count(key) == 1U);
+        CHECK(w.meta.at(key) == d(t.at(f.name)));
+    }
+    CHECK(p604api::index_problem(base_path()).empty());
+    // floor_applied 1 without floor_item 1, or not 0 or 1, is refused
+    CHECK_FALSE(p604api::index_problem(corrupt_of("floor-applied", "UPDATE meta SET value = '1' WHERE key = 'prizes.floor_applied'")).empty());
+    CHECK_FALSE(p604api::index_problem(corrupt_of("floor-applied-2", "UPDATE meta SET value = '2' WHERE key = 'prizes.floor_applied'")).empty());
+    CHECK_FALSE(p604api::index_problem(corrupt_of("floor-applied-gone", "DELETE FROM meta WHERE key = 'prizes.floor_applied'")).empty());
+}
+
+TEST_CASE("P6-04a round 2 (L-P11): lure_neighbours 0 on shipped 0 at 512 keeps every carried relic in its own region") {
+    P604A_REQUIRE_R2();
+    const auto content = p604aapi::with_prizes(p604aapi::shipped(), {{"lure_neighbours", 0}});
+    const std::string path = p604aapi::generated(0, 512, content, "shipped-0-own");
+    const p604a_f::WorldRows w = p604a_f::read_world(path);
+    CHECK(w.meta.at("prizes.lure_neighbours") == "0");
+    p604a_f::Tuning t = p604a_f::shipped_tuning();
+    t["lure_neighbours"] = 0;
+    for (const auto& b : p604a_f::stored_problems(w, t)) FAIL_CHECK(b);
+    CHECK(p604api::index_problem(path).empty());
 }
 
 TEST_CASE("P6-04a 12.1, 12.3: schema 25, the empty table without sites, the meta key and its refusal") {
@@ -181,8 +231,10 @@ TEST_CASE("P6-04a 15: report v7 and the new [derived_sites] lines in order") {
     CHECK(t.rfind(p604a_f::REPORT_HEADER, 0) == 0);
     std::size_t at = t.find("dungeon_levels_p50 = ");
     REQUIRE(at != std::string::npos);
-    for (const char* k : {"dens = ", "lost_artifacts = ", "fallen_temples = ", "prizes = ", "prizes_by_kind = ", "prize_items_by_class = ",
-                          "prize_items_by_quality = ", "prize_caches_by_kind = ", "prize_cache_worth = ", "dungeons_with_prize = ", "event_site_rows = "}) {
+    std::vector<std::string> keys = {"dens = ", "lost_artifacts = ", "fallen_temples = ", "prizes = ", "prizes_by_kind = ", "prize_items_by_class = ",
+                                     "prize_items_by_quality = ", "prize_caches_by_kind = ", "prize_cache_worth = ", "dungeons_with_prize = ", "event_site_rows = "};
+    if (p604aapi::r2_live()) keys.insert(keys.end() - 1, "floor_item = ");   // round 2 (L-P10), reading R2-3
+    for (const std::string& k : keys) {
         CAPTURE(k);
         const std::size_t n = t.find(std::string("\n") + k, at);
         CHECK(n != std::string::npos);

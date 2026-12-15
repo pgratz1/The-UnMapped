@@ -69,15 +69,23 @@ void world_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
     const p604a_f::WorldRows w = p604a_f::read_world(path);
     const std::string lost = golden_value("case " + name + " lost_artifacts = ");
-    const p604a_f::Tuning tp = name.rfind("prizes-small", 0) == 0 ? p604a_f::read_tuning_file(p604a_f::fixture_tuning_path()) : p604a_f::shipped_tuning();
+    const p604a_f::Tuning tp = name.rfind("prizes-small", 0) == 0 ? p604a_f::with_absent(p604a_f::read_tuning_file(p604a_f::fixture_tuning_path()))
+                                                                  : p604a_f::shipped_tuning();
     CHECK(d(static_cast<I64>(p604a_f::qualifying(w, tp.at("ended_temple_relics")).size())) == lost.substr(0, lost.find('/')));
-    if (!p604aapi::live()) return;
+    // the golden's rows, block and meta lines are the round-2 reference's (the floor_item line, the shipped values)
+    if (!p604aapi::r2_live()) return;
     REQUIRE(w.pz.has_value());
     CHECK(golden_value("case " + name + " rows ") == d(static_cast<I64>(w.ds.size())) + " " + d(static_cast<I64>(w.sl.size())) + " " +
                                                         d(static_cast<I64>(w.dg.size())) + " " + d(static_cast<I64>(w.es.size())) + " " +
                                                         d(static_cast<I64>(w.pz->size())));
     for (const auto& [table, hash] : p604a_f::table_hashes(w)) CHECK(golden_value("case " + name + " table " + table + " ") == hash);
-    CHECK(golden_value("case " + name + " meta " + p604a_f::META_DEN + " ") == w.meta.at(p604a_f::META_DEN));
+    for (const std::string& l : with_prefix(golden(), "case " + name + " meta ")) {   // den_fallbacks and round 2's three keys
+        const auto t = tokens(l);
+        CAPTURE(l);
+        REQUIRE(t.size() == 5U);
+        CHECK(w.meta.count(t[3]) == 1U);
+        if (w.meta.count(t[3]) != 0U) CHECK(w.meta.at(t[3]) == t[4]);
+    }
     std::vector<std::string> want;
     for (const std::string& l : with_prefix(golden(), "case " + name + " ")) {
         const std::string rest = l.substr(("case " + name + " ").size());
@@ -117,11 +125,18 @@ TEST_CASE("P6-04a 10, 12, 20.4, L-P1: the golden's constants, codes, fields and 
     CHECK(golden_value("constant site_kind_den ") == d(p604a_f::SITE_DEN));
     CHECK(golden_value("constant glyph_den ") == d(p604a_f::GLYPH_DEN));
     CHECK(golden_value("constant meta ") == p604a_f::META_DEN);
+    CHECK(golden_value("constant meta_floor ") == p604a_f::META_FLOOR_APPLIED);
+    CHECK(golden_value("constant meta_prizes ") == d(p604a_f::META_PRIZES));
+    std::vector<std::string> ab;
+    for (const auto& x : p604a_f::fields()) {
+        if (p604a_f::is_round2_field(x.name)) ab.push_back("absent " + std::string(x.name) + " " + d(p604a_f::absent_fields().at(x.name)));
+    }
+    same_lines(ab, with_prefix(golden(), "absent "), "round-2 fields absent");
     std::vector<std::string> f;
     for (const auto& x : p604a_f::fields()) f.push_back("field " + std::string(x.name) + " " + d(x.lo) + " " + d(x.hi) + " " + d(x.shipped));
     same_lines(f, with_prefix(golden(), "field "), "fields");
     std::vector<std::string> s;
-    const auto fx = p604a_f::read_tuning_file(p604a_f::fixture_tuning_path());
+    const auto fx = p604a_f::with_absent(p604a_f::read_tuning_file(p604a_f::fixture_tuning_path()));   // the fixture gains no field
     for (const auto& x : p604a_f::fields()) s.push_back("small " + std::string(x.name) + " " + d(fx.at(x.name)));
     same_lines(s, with_prefix(golden(), "small "), "fixture values");
     for (const auto& x : p604a_f::fields()) {
