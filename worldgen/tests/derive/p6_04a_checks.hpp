@@ -46,6 +46,8 @@ inline constexpr I64 SITE_DEN = 16;
 inline constexpr I64 GLYPH_DEN = 33;
 inline constexpr std::array<int, 3> MARKER_DEN = {139, 90, 43};
 inline constexpr const char* META_DEN = "sites.den_fallbacks";
+inline constexpr const char* META_FLOOR_APPLIED = "prizes.floor_applied";   // round 2, L-P10
+inline constexpr I64 META_PRIZES = 36;   // L-P9 and round 2: a `prizes.<field>` key per field and prizes.floor_applied
 inline constexpr I64 LINK_CARRIED = 4;
 inline constexpr I64 LEVELS_MAX = 4;
 
@@ -53,24 +55,46 @@ struct Field {
     const char* name;
     I64 lo, hi, shipped;
 };
-inline const std::vector<Field>& fields() {   // 10, in file order
+inline const std::vector<Field>& fields() {   // 10, in file order; shipped: the round-2 rulings (2026-12-15)
     static const std::vector<Field> f = {
-        {"lure_cells", 0, 256, 48}, {"den_max_cells", 1, 64, 8}, {"den_menace_min", 0, 1000, 10}, {"ended_temple_relics", 0, 1, 1},
-        {"lesser_max", 0, 4, 2}, {"cache_sacked", 0, 1000, 300}, {"cache_overrun", 0, 1000, 700}, {"cache_plague", 0, 1000, 800},
-        {"cache_famine", 0, 1000, 400}, {"cache_left", 0, 1000, 150}, {"cache_fled", 0, 1000, 600}, {"order_arms", 0, 1000, 600},
-        {"tower_staff", 0, 1000, 500}, {"temple_relic", 0, 1000, 500}, {"smithwork", 0, 1000, 300}, {"leavings", 0, 1000, 600},
-        {"spoils", 0, 1000, 700}, {"ore", 0, 1000, 500}, {"ore_lost", 0, 1000, 900}, {"mine_smith", 0, 1000, 300},
-        {"offerings", 0, 1000, 700}, {"sanctum_relic", 0, 1000, 400}, {"grave_goods", 0, 1000, 700}, {"regalia", 0, 1000, 300},
-        {"caster_staff", 0, 1000, 600}, {"barrow_arms", 0, 1000, 600}, {"town_worth_permille", 0, 1000, 50},
+        {"lure_cells", 0, 256, 192}, {"lure_neighbours", 0, 1, 1}, {"den_max_cells", 1, 64, 8}, {"den_menace_min", 0, 1000, 10},
+        {"ended_temple_relics", 0, 1, 1}, {"lesser_max", 0, 4, 3}, {"cache_sacked", 0, 1000, 500}, {"cache_overrun", 0, 1000, 800},
+        {"cache_plague", 0, 1000, 800}, {"cache_famine", 0, 1000, 550}, {"cache_left", 0, 1000, 350}, {"cache_fled", 0, 1000, 650},
+        {"order_arms", 0, 1000, 900}, {"tower_staff", 0, 1000, 1000}, {"temple_relic", 0, 1000, 1000}, {"smithwork", 0, 1000, 1000},
+        {"leavings", 0, 1000, 800}, {"spoils", 0, 1000, 1000}, {"ore", 0, 1000, 500}, {"ore_lost", 0, 1000, 900},
+        {"mine_smith", 0, 1000, 1000}, {"offerings", 0, 1000, 200}, {"sanctum_relic", 0, 1000, 1000}, {"grave_goods", 0, 1000, 100},
+        {"regalia", 0, 1000, 1000}, {"caster_staff", 0, 1000, 1000}, {"barrow_arms", 0, 1000, 800}, {"town_worth_permille", 0, 1000, 50},
         {"leavings_worth_permille", 0, 1000, 250}, {"ore_worth_per_level", 1, 100000, 400}, {"offerings_worth", 1, 100000, 150},
-        {"grave_worth_permille", 0, 1000, 20}, {"worth_max", 1, 1000000000, 1000000}, {"long_reign_years", 1, 1000, 50}};
+        {"grave_worth_permille", 0, 1000, 20}, {"worth_max", 1, 1000000000, 1000000}, {"long_reign_years", 1, 1000, 50},
+        {"floor_item", 0, 1, 1}};
     return f;
 }
+// Round 2: the two optional fields and their value when absent (the earlier rule).
+inline const std::map<std::string, I64>& absent_fields() {
+    static const std::map<std::string, I64> a = {{"lure_neighbours", 0}, {"floor_item", 0}};
+    return a;
+}
+inline bool is_round2_field(const std::string& name) { return absent_fields().count(name) != 0U; }
 using Tuning = std::map<std::string, I64>;
 inline Tuning shipped_tuning() {
     Tuning t;
     for (const Field& f : fields()) t[f.name] = f.shipped;
     return t;
+}
+// A tuning with every absent optional field at its absent value.
+inline Tuning with_absent(Tuning t) {
+    for (const auto& [k, v] : absent_fields()) t.emplace(k, v);
+    return t;
+}
+// The spec r1 table of 10 with the round-2 fields absent: the base of the hand-made grids (grids.txt).
+inline Tuning r1_tuning() {
+    return with_absent({{"lure_cells", 48}, {"den_max_cells", 8}, {"den_menace_min", 10}, {"ended_temple_relics", 1}, {"lesser_max", 2},
+                        {"cache_sacked", 300}, {"cache_overrun", 700}, {"cache_plague", 800}, {"cache_famine", 400}, {"cache_left", 150},
+                        {"cache_fled", 600}, {"order_arms", 600}, {"tower_staff", 500}, {"temple_relic", 500}, {"smithwork", 300},
+                        {"leavings", 600}, {"spoils", 700}, {"ore", 500}, {"ore_lost", 900}, {"mine_smith", 300}, {"offerings", 700},
+                        {"sanctum_relic", 400}, {"grave_goods", 700}, {"regalia", 300}, {"caster_staff", 600}, {"barrow_arms", 600},
+                        {"town_worth_permille", 50}, {"leavings_worth_permille", 250}, {"ore_worth_per_level", 400},
+                        {"offerings_worth", 150}, {"grave_worth_permille", 20}, {"worth_max", 1000000}, {"long_reign_years", 50}});
 }
 // The loader's message for a field outside its bounds (P6-04 10's wording).
 inline std::string bound_message(const Field& f, I64 v) {
@@ -255,6 +279,7 @@ struct WorldRows {
     std::vector<GRow> dg;
     std::vector<ERow> es;
     std::optional<std::vector<PRow>> pz;
+    std::set<std::pair<I64, I64>> borders;   // round 2 (L-P11): region_border (a, b), a < b
     [[nodiscard]] bool has_stage(const std::string& s) const { return std::find(stages.begin(), stages.end(), s) != stages.end(); }
 };
 inline WorldRows read_world(const std::string& path) {
@@ -290,6 +315,9 @@ inline WorldRows read_world(const std::string& path) {
         for (const auto& c : dt::rows(r, "site_layout")) w.sl.push_back({I(c, 0), I(c, 1)});
         for (const auto& c : dt::rows(r, "dungeon")) w.dg.push_back({I(c, 0), I(c, 1), I(c, 2), I(c, 3), I(c, 4), I(c, 5), I(c, 6)});
         for (const auto& c : dt::rows(r, "event_site")) w.es.push_back({I(c, 0), I(c, 1), I(c, 2)});
+    }
+    if (dt::has_table(r, "region_border")) {
+        for (const auto& c : dt::rows(r, "region_border")) w.borders.insert({std::min(I(c, 0), I(c, 1)), std::max(I(c, 0), I(c, 1))});
     }
     if (dt::has_table(r, "dungeon_prize")) {
         std::vector<PRow> pz;
@@ -391,7 +419,11 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
             for (const auto& [m, mo] : w.monsters) {
                 living = living || (mo.lair == p[1] && (mo.status == 1 || mo.status == 2) && w.wake.count(mo.kind) && w.wake.at(mo.kind) != 3);
             }
-            if (it == w.sites.end() || it->second.kind != 1 || it->second.ended || it->second.region != h.region || !living ||
+            // round 2 (L-P11): with lure_neighbours 1 the lair may lie in a region sharing a region_border row
+            const I64 lr = it == w.sites.end() ? -1 : it->second.region;
+            const bool near = lr == h.region || (t.count("lure_neighbours") != 0U && t.at("lure_neighbours") == 1 &&
+                                                 w.borders.count({std::min(lr, h.region), std::max(lr, h.region)}) != 0U);
+            if (it == w.sites.end() || it->second.kind != 1 || it->second.ended || !near || !living ||
                 p604_f::octile5(it->second.x - h.x, it->second.y - h.y) > 5 * t.at("lure_cells")) {
                 bad.push_back("3 carried a" + d(a) + " not at a living monster's lair within lure_cells");
             }
@@ -464,6 +496,20 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
     }
     // meta
     if (!w.meta.count(META_DEN)) bad.push_back("meta sites.den_fallbacks missing");
+    // round 2 (L-P10), when the world carries the key: floor_applied is 0 or 1, 1 only with floor_item 1 and then the
+    // world holds exactly one item row and no artifact row; with floor_item 1 and no artifact or item row it is 0 (no
+    // eligible pair)
+    if (const auto fa = w.meta.find(META_FLOOR_APPLIED); fa != w.meta.end()) {
+        const auto fi = w.meta.find("prizes.floor_item");
+        const std::string item = fi == w.meta.end() ? "" : fi->second;
+        std::size_t arts = 0, items = 0;
+        for (const PRow& p : pz) {
+            arts += p[2] == 1 ? 1U : 0U;
+            items += p[2] == 3 ? 1U : 0U;
+        }
+        if (fa->second != "0" && fa->second != "1") bad.push_back("meta prizes.floor_applied is " + fa->second);
+        if (fa->second == "1" && (item != "1" || arts != 0U || items != 1U)) bad.push_back("floor applied beside " + std::to_string(arts) + " artifacts and " + std::to_string(items) + " items");
+    }
     (void)L;
     return bad;
 }

@@ -91,10 +91,39 @@ TEST_CASE("P6-04a 20.2: the grids cover the required cases") {
     CHECK(any_result("fortress-smith", "dungeon * * * * 5 * *"));
 }
 
+TEST_CASE("P6-04a round 2 (L-P10, L-P11): the grids cover the new rules") {
+    // L-P11: a relic carried to a neighbouring region's lair; a nearer neighbouring lair beats a farther own-region
+    // one; a lair two regions away does not carry; lure_neighbours 0 gives the earlier result
+    CHECK(any_result("neighbours", "lost 1 carried 2"));     // s2 in region 2 at D 15 over s1 in region 1 at D 20
+    CHECK(any_result("neighbours", "lost 3 carried 4"));     // a region-2 relic in region 1's lair at D 20
+    CHECK(any_result("neighbours", "lost 2 denned 5"));      // s3 at D 20 is two regions away
+    CHECK(any_result("neighbours-off", "lost 1 carried 1"));
+    CHECK(any_result("neighbours-off", "lost 3 denned 6"));
+    // L-P10: the floor item of highest chance (tie: smallest site), source order at even chance on one site, none
+    // when an item or an artifact exists, none without an eligible pair, none when the field is 0
+    CHECK(any_result("floor", "floor 4 13"));
+    CHECK(any_result("floor", "prize 3 4 3 3 0 2 0 1 1 20"));
+    CHECK(any_result("floor-order", "floor 6 2"));
+    CHECK(any_result("floor-item", "floor - not_needed"));
+    CHECK(any_result("floor-artifact", "floor - not_needed"));
+    CHECK(any_result("floor-none", "floor - no_pair"));
+    CHECK(any_result("floor-off", "floor - off"));
+    // every round-1 grid keeps the earlier rules (the grids' base has both new fields absent)
+    for (const std::string& g : grids_in_golden()) {
+        if (p604aapi::round2_grid(g)) continue;
+        CAPTURE(g);
+        CHECK(any_result(g, "floor - off"));
+    }
+}
+
 TEST_CASE("P6-04a 4 to 9: the engine's grid lines are the golden's") {
     P604A_REQUIRE_INTEGRATED();
     for (const std::string& g : grids_in_golden()) {
         CAPTURE(g);
+        if (p604aapi::round2_grid(g) && !p604aapi::r2_live()) {
+            MESSAGE("round-2 grid " << g << " needs the round-2 engine (UNMAPPED_P604A_R2): not run");
+            continue;
+        }
         const auto got = p604aapi::engine_grid_lines(g);
         if (!got) {
             MESSAGE("engine_grid_lines is not bound (p6_04a_api.hpp INTEGRATION item 3): grid not run");

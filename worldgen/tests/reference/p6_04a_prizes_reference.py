@@ -11,6 +11,12 @@ kind 16, glyph 33). Written from the spec alone, never from the engine's code or
     python3 -B worldgen/tests/reference/p6_04a_prizes_reference.py check-world DB [--tuning shipped|small|DIR] [--cli PATH]
     python3 -B worldgen/tests/reference/p6_04a_prizes_reference.py dump DB [--tuning shipped|small|DIR]
     python3 -B worldgen/tests/reference/p6_04a_prizes_reference.py selfcheck [--inputs DIR]
+    python3 -B worldgen/tests/reference/p6_04a_prizes_reference.py census [--inputs DIR] [--pattern shipped-%d-1024] [--seeds 0-19]
+
+Round 2 (lead rulings of 2026-12-15, ~/.cache/the-unmapped/out/p6-04a/r2-rulings.md): L-P11 neighbouring lairs
+(`lure_neighbours`, a lair in a region that shares a `region_border` row with the relic's), L-P10 the floor item
+(`floor_item`, meta `prizes.floor_applied`, report line `floor_item`), the 36 `prizes.*` meta keys, the reader check
+on `prizes.floor_applied`, and the shipped values after the calibration with the rulings' five differences.
 
 What it holds (section numbers of the spec):
   - the tuning `derive.prizes` (10) and its loader messages;
@@ -75,37 +81,49 @@ SOURCE_WORDS = {1: "town", 2: "order_arms", 3: "tower_staff", 4: "temple_relic",
                 7: "spoils", 8: "ore", 9: "mine_smith", 10: "offerings", 11: "sanctum_relic", 12: "grave_goods",
                 13: "regalia", 14: "caster_staff", 15: "barrow_arms"}
 META_DEN = "sites.den_fallbacks"
+META_FLOOR_APPLIED = "prizes.floor_applied"   # L-P10
+# L-P9 and round 2: every derive.prizes field is a `prizes.<field>` meta key, and `prizes.floor_applied`: 36 keys
+META_PRIZES = tuple("prizes." + f for f in ("lure_cells", "lure_neighbours", "den_max_cells", "den_menace_min",
+                    "ended_temple_relics", "lesser_max", "cache_sacked", "cache_overrun", "cache_plague", "cache_famine",
+                    "cache_left", "cache_fled", "order_arms", "tower_staff", "temple_relic", "smithwork", "leavings",
+                    "spoils", "ore", "ore_lost", "mine_smith", "offerings", "sanctum_relic", "grave_goods", "regalia",
+                    "caster_staff", "barrow_arms", "town_worth_permille", "leavings_worth_permille", "ore_worth_per_level",
+                    "offerings_worth", "grave_worth_permille", "worth_max", "long_reign_years", "floor_item")) + \
+    (META_FLOOR_APPLIED,)
+ITEM_SOURCES = (2, 3, 4, 5, 7, 9, 11, 13, 14, 15)   # 8.2: the sources whose prize is an item (kind 3)
 FIGURE_HOLDER = 6   # P5-11: holder_type 6 is a figure (states 2 and 5)
 EV_RAID, EV_SLAIN_BY_HERO, EV_HERO_SLAIN, EV_DEEPENED, EV_ADOPTED, EV_FELL = 48, 88, 89, 93, 107, 86
 
-# 10: (field, lo, hi, shipped), in file order
+# 10: (field, lo, hi, shipped), in file order. Shipped: the calibrated values of efdb44b9 with round 2's five
+# differences (lure_cells 192, lure_neighbours 1 new after lure_cells, ore 500, ore_lost 900, floor_item 1 new last).
 FIELDS = (
-    ("lure_cells", 0, 256, 48),
+    ("lure_cells", 0, 256, 192),
+    ("lure_neighbours", 0, 1, 1),          # L-P11
     ("den_max_cells", 1, 64, 8),
     ("den_menace_min", 0, 1000, 10),
     ("ended_temple_relics", 0, 1, 1),
-    ("lesser_max", 0, 4, 2),
-    ("cache_sacked", 0, 1000, 300),
-    ("cache_overrun", 0, 1000, 700),
+    ("lesser_max", 0, 4, 3),
+    ("cache_sacked", 0, 1000, 500),
+    ("cache_overrun", 0, 1000, 800),
     ("cache_plague", 0, 1000, 800),
-    ("cache_famine", 0, 1000, 400),
-    ("cache_left", 0, 1000, 150),
-    ("cache_fled", 0, 1000, 600),
-    ("order_arms", 0, 1000, 600),
-    ("tower_staff", 0, 1000, 500),
-    ("temple_relic", 0, 1000, 500),
-    ("smithwork", 0, 1000, 300),
-    ("leavings", 0, 1000, 600),
-    ("spoils", 0, 1000, 700),
+    ("cache_famine", 0, 1000, 550),
+    ("cache_left", 0, 1000, 350),
+    ("cache_fled", 0, 1000, 650),
+    ("order_arms", 0, 1000, 900),
+    ("tower_staff", 0, 1000, 1000),
+    ("temple_relic", 0, 1000, 1000),
+    ("smithwork", 0, 1000, 1000),
+    ("leavings", 0, 1000, 800),
+    ("spoils", 0, 1000, 1000),
     ("ore", 0, 1000, 500),
     ("ore_lost", 0, 1000, 900),
-    ("mine_smith", 0, 1000, 300),
-    ("offerings", 0, 1000, 700),
-    ("sanctum_relic", 0, 1000, 400),
-    ("grave_goods", 0, 1000, 700),
-    ("regalia", 0, 1000, 300),
-    ("caster_staff", 0, 1000, 600),
-    ("barrow_arms", 0, 1000, 600),
+    ("mine_smith", 0, 1000, 1000),
+    ("offerings", 0, 1000, 200),
+    ("sanctum_relic", 0, 1000, 1000),
+    ("grave_goods", 0, 1000, 100),
+    ("regalia", 0, 1000, 1000),
+    ("caster_staff", 0, 1000, 1000),
+    ("barrow_arms", 0, 1000, 800),
     ("town_worth_permille", 0, 1000, 50),
     ("leavings_worth_permille", 0, 1000, 250),
     ("ore_worth_per_level", 1, 100000, 400),
@@ -113,7 +131,20 @@ FIELDS = (
     ("grave_worth_permille", 0, 1000, 20),
     ("worth_max", 1, 1000000000, 1000000),
     ("long_reign_years", 1, 1000, 50),
+    ("floor_item", 0, 1, 1),               # L-P10
 )
+# Round 2: the two new fields are optional; absent = 0 = the earlier rule (the copies of prizes.toml in the test data
+# roots and the prizes-small fixture gain no field).
+OPTIONAL = {"lure_neighbours": 0, "floor_item": 0}
+# The spec r1 table of 10 (the shipped column before the calibration): the base of the hand-made grids, whose expect
+# lines were worked out with it, and of the prizes-small fixture's "others shipped" (20.4). The new fields: absent.
+SPEC_R1 = {"lure_cells": 48, "den_max_cells": 8, "den_menace_min": 10, "ended_temple_relics": 1, "lesser_max": 2,
+           "cache_sacked": 300, "cache_overrun": 700, "cache_plague": 800, "cache_famine": 400, "cache_left": 150,
+           "cache_fled": 600, "order_arms": 600, "tower_staff": 500, "temple_relic": 500, "smithwork": 300,
+           "leavings": 600, "spoils": 700, "ore": 500, "ore_lost": 900, "mine_smith": 300, "offerings": 700,
+           "sanctum_relic": 400, "grave_goods": 700, "regalia": 300, "caster_staff": 600, "barrow_arms": 600,
+           "town_worth_permille": 50, "leavings_worth_permille": 250, "ore_worth_per_level": 400, "offerings_worth": 150,
+           "grave_worth_permille": 20, "worth_max": 1000000, "long_reign_years": 50}
 FIELD_NAMES = tuple(f[0] for f in FIELDS)
 CHANCE_FIELDS = tuple(n for n, lo, hi, _v in FIELDS if (lo, hi) == (0, 1000) and n not in
                       ("den_menace_min", "town_worth_permille", "leavings_worth_permille", "grave_worth_permille"))
@@ -125,7 +156,7 @@ DERIVED_KEYS = ("battles", "battlefields", "battlefields_at_pass", "battlefields
                 "dungeons_with_content", "dungeons_by_origin", "dungeon_inhabitants", "dungeon_goals",
                 "dungeon_levels_p50", "dens", "lost_artifacts", "fallen_temples", "prizes", "prizes_by_kind",
                 "prize_items_by_class", "prize_items_by_quality", "prize_caches_by_kind", "prize_cache_worth",
-                "dungeons_with_prize", "event_site_rows")
+                "dungeons_with_prize", "floor_item", "event_site_rows")   # floor_item: round 2 (L-P10), reading R2-3
 
 # world cases of 20.5: (name, tuning name, input root, seed, size)
 GOLDEN_CASES = ([("prizes-small-%d-512" % s, "small", "sites-small", s, 512) for s in range(5)] +
@@ -155,10 +186,21 @@ def shipped_tuning():
     return {n: v for n, _lo, _hi, v in FIELDS}
 
 
+def r1_tuning():
+    """The spec r1 table with the round-2 fields absent (0): the grids' base."""
+    return dict(SPEC_R1, **OPTIONAL)
+
+
 def small_tuning():
-    t = shipped_tuning()
+    """20.4: every chance 1000, lure_cells 96, others the r1 table; the round-2 fields absent (the fixture gains none)."""
+    t = r1_tuning()
     t.update(SMALL_EDITS)
     return t
+
+
+def with_absent(t):
+    """Round 2: an absent optional field is 0 (the earlier rule)."""
+    return dict(t, **{n: t.get(n, v) for n, v in OPTIONAL.items()})
 
 
 def read_tuning_file(path):
@@ -173,7 +215,7 @@ def read_tuning_file(path):
 def tuning_of_root(root):
     """T-1: derive.prizes of a data root: its derive/prizes.toml when present, else the spec's shipped values of 10."""
     p = os.path.join(root, "derive", "prizes.toml")
-    return read_tuning_file(p) if os.path.exists(p) else shipped_tuning()
+    return with_absent(read_tuning_file(p)) if os.path.exists(p) else shipped_tuning()
 
 
 def tuning_for(name):
@@ -192,6 +234,8 @@ def tuning_messages(t):
     """10's bounds in the loader's form (P6-04 10's wording); no cross-field check."""
     out = []
     for name, lo, hi, _v in FIELDS:
+        if name not in t and name in OPTIONAL:
+            continue   # round 2: absent = the earlier rule
         if name not in t:
             out.append("missing required field \"%s\"" % name)
         elif not (lo <= t[name] <= hi):
@@ -202,7 +246,7 @@ def tuning_messages(t):
 def tuning_text(t, head):
     lines = [head, "# Written by worldgen/tests/reference/p6_04a_prizes_reference.py (never from C++ output).",
              "[derive.prizes]"]
-    lines += ["%s = %d" % (n, t[n]) for n in FIELD_NAMES]
+    lines += ["%s = %d" % (n, t[n]) for n in FIELD_NAMES if n not in OPTIONAL or t[n] != OPTIONAL[n]]
     return "\n".join(lines) + "\n"
 
 
@@ -244,6 +288,7 @@ def extend(w):
     w.mdeath = {}           # monster -> death_event
     w.hfrom = {}            # (artifact, seq) -> from_year
     w.figure_role8 = {}     # civ -> smallest smith id (built by facts())
+    w.borders = set()       # round 2 (L-P11): region_border pairs (a, b), a < b
     return w
 
 
@@ -285,6 +330,9 @@ def load_world(path):
         if "artifact_holding" in tables:
             for a, sq, fy in q("SELECT artifact, seq, from_year FROM artifact_holding ORDER BY artifact, seq"):
                 w.hfrom[(a, sq)] = fy
+        if "region_border" in tables:   # L-P11: read in a sorted, defined order
+            for a, b in q("SELECT a, b FROM region_border ORDER BY a, b"):
+                w.borders.add((min(a, b), max(a, b)))
         if "dungeon_prize" in tables:
             w.stored_prizes = [tuple(r) for r in q("SELECT id, site, kind, subkind, ref, quality, worth, civ, figure, "
                                                    "source_event FROM dungeon_prize ORDER BY id")]
@@ -397,6 +445,9 @@ class Stage:
         self.tenant_rule = {}    # site -> T1..T4
         self.yielded = {}        # site -> [(source, yielded)]
         self.temples = []
+        self.floor = None        # round 2 (L-P10): (site, source) of the floor item
+        self.floor_applied = 0
+        self.floor_state = "off"
 
     def rows(self):
         return list(self.d.rows) + list(self.dens)
@@ -521,7 +572,7 @@ def reign_of(w, f):
 
 
 def sources_of(w, st, fx, sid, sites, origin, itype, tp, KZ):
-    """8.1, 8.2: [(source, yields, prize row without id or None)], in source order, every source of the site's class
+    """8.1, 8.2: [(source, yields, prize row without id, chance p_i)], in source order, every source of the site's class
     whose condition holds (yields False when the draw fails)."""
     s = sites[sid]
     k = s["kind"]
@@ -533,7 +584,7 @@ def sources_of(w, st, fx, sid, sites, origin, itype, tp, KZ):
     def tryit(i, p, row):
         if row is None:
             return
-        out.append((i, chance(s4.draw(KZ, 1, sid, i, 0), p), row))
+        out.append((i, chance(s4.draw(KZ, 1, sid, i, 0), p), row, p))
 
     if origin == s4.ORIGIN_FORTRESS:
         sett = s["settlement"]
@@ -660,10 +711,13 @@ def derive(w, ts, tp, d=None):
         R, ax, ay = h["region"], h["x"], h["y"]
         best = None
         if tp["lure_cells"] > 0:   # T-5: 0 turns the rule off (10), even for a lair at the anchor itself
+            near = {R}
+            if tp.get("lure_neighbours", 0) == 1:   # L-P11: and every region sharing a region_border row with R
+                near |= {b for a, b in w.borders if a == R} | {a for a, b in w.borders if b == R}
             lairs = {w.monsters[m]["lair"] for m in w.monsters if living_near(w, m)}
             for L in sorted(lairs):
                 s = w.sites[L]
-                if s["region"] != R:
+                if s["region"] not in near:
                     continue
                 D = s4.octile5(s["x"] - ax, s["y"] - ay)
                 if D <= 5 * tp["lure_cells"] and (best is None or (D, L) < best):
@@ -672,6 +726,8 @@ def derive(w, ts, tp, d=None):
             to_den.append(g)
             continue
         L = best[1]
+        if L not in p604:   # audit A2 (round 2): a carried relic's lair without a dungeon row is fatal
+            fatal("lair s%d takes a%d but has no dungeon row" % (L, g[0]))
         for a in g:
             st.carried[a] = L
             links.setdefault((fx.open[a]["event"], L), LINK_CARRIED)
@@ -742,19 +798,22 @@ def derive(w, ts, tp, d=None):
             if gtype == 1:
                 raise AssertionError("P6-04's goal found an artifact the laid rule did not")
         lesser_at = None
+        tried = None
+        pre = len(rows)
         if gtype == 0 and not held(w, sites, sid, d) and tp["lesser_max"] > 0:
             tried = sources_of(w, st, fx, sid, sites, origin, itype, tp, KZ)
-            st.yielded[sid] = [(i, y) for i, y, _r in tried]
-            got = [r for _i, y, r in tried if y][:tp["lesser_max"]]
+            st.yielded[sid] = [(i, y) for i, y, _r, _p in tried]
+            got = [r for _i, y, r, _p in tried if y][:tp["lesser_max"]]
             if got:
                 lesser_at = len(rows)
                 rows += got
         elif gtype == 0 and not held(w, sites, sid, d):
             st.yielded[sid] = []
-        draft.append([sid, origin, itype, inh, gtype, goal, lesser_at, rows])
+        draft.append([sid, origin, itype, inh, gtype, goal, lesser_at, rows, tried, pre])
+    floor_item(st, tp, draft)
     pid = 0
     for dr in draft:
-        sid, origin, itype, inh, gtype, goal, lesser_at, rows = dr
+        sid, origin, itype, inh, gtype, goal, lesser_at, rows = dr[:8]
         ids = []
         for r in rows:
             pid += 1
@@ -766,6 +825,44 @@ def derive(w, ts, tp, d=None):
         a = 1 if any(r[0] == PRIZE_ARTIFACT for r in rows) else 0
         st.dungeons.append((sid, origin, itype, inh, gtype, goal, levels(w, st, fx, sites, sid, origin, itype, gtype, a, bmd)))
     return st
+
+
+def floor_item(st, tp, draft):
+    """L-P10 (round 2), after every rule of 4 to 8: when `floor_item` is 1 and no draft row is an artifact or a lesser
+    item (caches and hoards do not count), the (dungeon, item source) pair of 8.2 whose condition held, whose draw
+    failed and whose dungeon is below `lesser_max` (reading R2-4: a dungeon at `lesser_max` is not eligible, so a pair
+    cut by the cap never is), of highest chance p_i, then smallest site id, then source order, lays its item as if its
+    draw had succeeded; the dungeon's lesser rows are then the first `lesser_max` that yield, in source order (goal and
+    levels follow by the normal rules in the caller). At most one per world. st.floor_state: off, not_needed, no_pair
+    or applied; st.floor: (site, source) or None."""
+    st.floor, st.floor_applied = None, 0
+    if tp.get("floor_item", 0) != 1:
+        st.floor_state = "off"
+        return
+    if any(r[0] in (PRIZE_ARTIFACT, PRIZE_ITEM) for dr in draft for r in dr[7]):
+        st.floor_state = "not_needed"
+        return
+    best = None
+    for k, dr in enumerate(draft):
+        tried = dr[8]
+        if tried is None or sum(1 for t in tried if t[1]) >= tp["lesser_max"]:
+            continue
+        for i, y, row, p in tried:
+            if y or row[0] != PRIZE_ITEM:
+                continue
+            key = (-p, dr[0], i)
+            if best is None or key < best[0]:
+                best = (key, k, i)
+    if best is None:
+        st.floor_state = "no_pair"
+        return
+    _key, k, i = best
+    dr = draft[k]
+    dr[8] = [(ii, y or ii == i, row, p) for ii, y, row, p in dr[8]]
+    got = [row for _ii, y, row, _p in dr[8] if y][:tp["lesser_max"]]
+    dr[7] = dr[7][:dr[9]] + got
+    dr[6] = dr[9]
+    st.floor, st.floor_applied, st.floor_state = (dr[0], i), 1, "applied"
 
 
 def levels(w, st, fx, sites, sid, origin, itype, gtype, a, bmd):
@@ -792,9 +889,11 @@ def levels(w, st, fx, sites, sid, origin, itype, gtype, a, bmd):
 # 14: reader checks on stored rows (the new and amended ones this reference can state without the C++)
 # ---------------------------------------------------------------------------
 
-def prize_problem(w, st_rows, tp, ts):
-    """P1, P2, P3, P5 and the amended S1 on stored rows: the first failure or None. st_rows: dict of the five tables."""
+def prize_problem(w, st_rows, tp, ts, meta=None):
+    """P1, P2, P3, P5 and the amended S1 on stored rows, then round 2's meta check: the first failure or None. st_rows:
+    dict of the five tables; meta: the world's meta (default w.meta)."""
     ds, dg, pz = st_rows["derived_site"], st_rows["dungeon"], st_rows["dungeon_prize"]
+    meta = w.meta if meta is None else meta
     if "sites" not in w.stages:
         for name in ("derived_site", "site_layout", "dungeon", "event_site"):
             if st_rows[name]:
@@ -846,7 +945,19 @@ def prize_problem(w, st_rows, tp, ts):
             less = [p for p in pz if p[1] == r[0] and p[2] in (3, 4)]
             if not less or r[5] != less[0][0] or (r[4] == 5) != (less[0][2] == 3):
                 return "dungeon: s%d has a bad lesser goal" % r[0]
+    # round 2 (L-P10): prizes.floor_applied is 0 or 1, and 1 only when prizes.floor_item is 1 (reading R2-5: the
+    # message is the reference's; the C++ tests require a refusal, not its text)
+    fa = meta.get(META_FLOOR_APPLIED)
+    if fa is not None and (fa not in ("0", "1") or (fa == "1" and meta.get("prizes.floor_item") != "1")):
+        return "meta: %s is %s with prizes.floor_item %s" % (META_FLOOR_APPLIED, fa, meta.get("prizes.floor_item"))
     return None
+
+
+def meta_of(tp, st):
+    """The 36 `prizes.*` meta keys this reference expects (L-P9, round 2)."""
+    m = {"prizes." + n: str(tp.get(n, OPTIONAL.get(n, 0))) for n, _lo, _hi, _v in FIELDS}
+    m[META_FLOOR_APPLIED] = str(st.floor_applied)
+    return m
 
 
 def stored_of(st):
@@ -888,7 +999,8 @@ def derived_lines(w, st):
                     "prize_caches_by_kind = %s" % "/".join(str(sum(1 for p in caches if p[3] == k)) for k in range(1, 6)),
                     "prize_cache_worth = %d/%d/%d" % (sum(worths), s4.pq(worths, 50), max(worths) if worths else 0),
                     "dungeons_with_prize = %d" % (sum(1 for r in st.dungeons if r[4] != 0) * 1000 // len(st.dungeons)
-                                                  if st.dungeons else 0)]
+                                                  if st.dungeons else 0),
+                    "floor_item = %d" % st.floor_applied]
         out.append(ln)
     return out
 
@@ -1037,7 +1149,7 @@ def parse_grids(path=GRIDS):
             else:
                 w = extend(s4.World())
                 w.stages = ["history", "routes", "sites"]
-                cur = (rest[0], w, s4.shipped_tuning(), shipped_tuning(), [])
+                cur = (rest[0], w, s4.shipped_tuning(), r1_tuning(), [])   # round 2: the grids' base is the r1 table
             continue
         w, ts, tp, expects = cur[1], cur[2], cur[3], cur[4]
         if head == "size":
@@ -1120,6 +1232,9 @@ def parse_grids(path=GRIDS):
             w.factions[g("id")] = g("status")
         elif head == "book":
             w.books[g("id")] = g("author")
+        elif head == "border":   # round 2 (L-P11): a region_border row
+            a, b = g("a"), g("b")
+            w.borders.add((min(a, b), max(a, b)))
         elif head == "ruled":
             w.ruled.append((g("figure"), g("civ"), g("since"), _opt(kv.get("until")), g("since_event"), g("until_event")))
         else:
@@ -1150,7 +1265,8 @@ def grid_result_lines(name, w, ts, tp):
     for r in st.links:
         if r[1] > st.L or r[2] == LINK_CARRIED:
             out.append("%s link %d %d %d" % ((tag,) + tuple(r)))
-    p = prize_problem(w, stored_of(st), tp, ts)
+    out.append("%s floor %s" % (tag, ("%d %d" % st.floor) if st.floor else "- " + st.floor_state))
+    p = prize_problem(w, stored_of(st), tp, ts, meta_of(tp, st))
     if p is not None:
         raise SystemExit("grid %s: the reference's own rows fail its reader: %s" % (name, p))
     for b in invariants(w, ts, tp, st):
@@ -1213,7 +1329,10 @@ def invariants(w, ts, tp, st):
         if p[3] == CARRIED:
             L = p[1]
             s = w.sites.get(L)
-            if s is None or s["kind"] != 1 or s["region"] != h["region"] or \
+            near = {h["region"]}
+            if tp.get("lure_neighbours", 0) == 1:
+                near |= {b for a2, b in w.borders if a2 == h["region"]} | {a2 for a2, b in w.borders if b == h["region"]}
+            if s is None or s["kind"] != 1 or s["region"] not in near or \
                     s4.octile5(s["x"] - h["x"], s["y"] - h["y"]) > 5 * tp["lure_cells"] or \
                     not any(w.monsters[m]["lair"] == L and living_near(w, m) for m in w.monsters):
                 bad.append("3: carried a%d not at a living monster's lair within lure_cells" % a)
@@ -1262,8 +1381,15 @@ def invariants(w, ts, tp, st):
             bad.append("S4: den s%d off dry ground of its region" % r[0])
         if r[0] <= st.L:
             bad.append("S1: den s%d not above L" % r[0])
-    if prize_problem(w, stored_of(st), tp, ts) is not None:
-        bad.append("reader: " + prize_problem(w, stored_of(st), tp, ts))
+    # round 2 (L-P10): the floor item
+    arts_items = [p for p in pz if p[2] in (PRIZE_ARTIFACT, PRIZE_ITEM)]
+    if st.floor_applied and (tp.get("floor_item", 0) != 1 or len(arts_items) != 1 or arts_items[0][2] != PRIZE_ITEM):
+        bad.append("floor: applied but the world holds %d artifact or item rows" % len(arts_items))
+    if tp.get("floor_item", 0) == 1 and not arts_items and st.floor_state != "no_pair":
+        bad.append("floor: no artifact or item and the floor did not apply (%s)" % st.floor_state)
+    meta = meta_of(tp, st)
+    if prize_problem(w, stored_of(st), tp, ts, meta) is not None:
+        bad.append("reader: " + prize_problem(w, stored_of(st), tp, ts, meta))
     _ = N
     return bad
 
@@ -1313,6 +1439,8 @@ def world_lines(name, path, tname):
     out += ["case %s table %s %s" % (name, n, h) for n, h in table_hashes(st)]
     out += ["case %s %s" % (name, ln) for ln in derived_lines(w, st)]
     out.append("case %s meta %s %d" % (name, META_DEN, st.den_fallbacks))
+    m = meta_of(tp, st)
+    out += ["case %s meta %s %s" % (name, k, m[k]) for k in ("prizes.lure_neighbours", "prizes.floor_item", META_FLOOR_APPLIED)]
     return out
 
 
@@ -1337,9 +1465,11 @@ def golden_text(inputs=INPUTS):
          "# output. World cases from 0.47.0 input worlds (the stage changes no history byte and no P6-04 row, so a 0.47.0",
          "# world is its exact input), generated by `p6_04a_prizes_reference.py inputs`; tuning: the spec's shipped values",
          "# of 10 and the prizes-small values of 20.4 (worldgen/tests/data/prizes/derive/prizes.toml).",
+         "# Round 2 (2026-12-15): L-P10 and L-P11, the shipped values of the rulings; grids on the r1 table of 10.",
          "constant version %s" % VERSION, "constant schema %d" % SCHEMA, "constant report_header %s" % REPORT_HEADER,
          "constant stream %d %s" % (STREAM_PRIZE_NUMBER, STREAM_PRIZE), "constant streams %d" % STREAM_COUNT,
-         "constant site_kind_den %d" % SITE_DEN, "constant glyph_den %d" % GLYPH_DEN, "constant meta %s" % META_DEN]
+         "constant site_kind_den %d" % SITE_DEN, "constant glyph_den %d" % GLYPH_DEN, "constant meta %s" % META_DEN,
+         "constant meta_floor %s" % META_FLOOR_APPLIED, "constant meta_prizes %d" % len(META_PRIZES)]
     L += ["code inhabitant %d %s" % (k, v or "-") for k, v in sorted(INHABITANT_WORDS.items())]
     L += ["code goal %d %s" % (k, v or "-") for k, v in sorted(GOAL_WORDS.items())]
     L += ["code link %d carried" % LINK_CARRIED]
@@ -1349,6 +1479,9 @@ def golden_text(inputs=INPUTS):
     L += ["code cache %d %s" % kv for kv in sorted(CACHE_WORDS.items())]
     L += ["code source %d %s" % kv for kv in sorted(SOURCE_WORDS.items())]
     L += ["field %s %d %d %d" % f for f in FIELDS]
+    if tuning_of_root(DATA_DIR) != small_tuning():
+        fatal("worldgen/tests/data/prizes/derive/prizes.toml is not the prizes-small tuning of 20.4")
+    L += ["absent %s %d" % (n, OPTIONAL[n]) for n in FIELD_NAMES if n in OPTIONAL]
     L += ["small %s %d" % (n, small_tuning()[n]) for n in FIELD_NAMES]
     L += ["derived_key %s" % k for k in DERIVED_KEYS]
     L += data_lines() + vector_lines() + glyph_lines()
@@ -1462,6 +1595,8 @@ def identity_text(inputs=INPUTS, cli=CLI_047):
 
 def stats(w, st):
     q = st.qualifying
+    fx = Facts(w)
+    own = sum(1 for a, L in st.carried.items() if w.sites[L]["region"] == fx.open[a]["region"])
     tenants = [r for r in st.dungeons if r[0] in st.tenant_rule]
     return dict(dens=len(st.dens), den_fb=st.den_fallbacks, qualifying=len(q),
                 laid=sum(1 for a in q if a in st.laid), carried=sum(1 for a in q if a in st.carried),
@@ -1474,7 +1609,8 @@ def stats(w, st):
                 art_goal=sum(1 for r in st.dungeons if r[4] == 1),
                 items=sum(1 for p in st.prizes if p[2] == PRIZE_ITEM), caches=sum(1 for p in st.prizes if p[2] == PRIZE_CACHE),
                 goals=[sum(1 for r in st.dungeons if r[4] == k) for k in range(7)],
-                lvl3=sum(1 for r in st.dungeons if r[6] >= 3))
+                lvl3=sum(1 for r in st.dungeons if r[6] >= 3),
+                carried_own=own, carried_nb=len(st.carried) - own, floor=st.floor_state)
 
 
 def check_world(path, tname, cli=None):
@@ -1501,6 +1637,13 @@ def check_world(path, tname, cli=None):
                 bad.append("%s: %d stored rows, %d by the reference" % (name, len(a), len(b)))
         if w.meta.get(META_DEN) != str(st.den_fallbacks):
             bad.append("meta %s %r, the reference %d" % (META_DEN, w.meta.get(META_DEN), st.den_fallbacks))
+        m = meta_of(tp, st)
+        for k in META_PRIZES:
+            if w.meta.get(k) != m[k]:
+                bad.append("meta %s %r, the reference %s" % (k, w.meta.get(k), m[k]))
+        stray = sorted(k for k in w.meta if k.startswith("prizes.") and k not in META_PRIZES)
+        if stray:
+            bad.append("meta: unexpected keys %s" % stray)
         p = prize_problem(w, got, tp, ts)
         if p:
             bad.append("reader: " + p)
@@ -1589,6 +1732,34 @@ def selfcheck(inputs=INPUTS):
     return 1 if fails else 0
 
 
+def census(inputs, pattern, seeds):
+    """Round 2 self-check (task 5): the reference's own model (shipped tuning of the rulings) on the history tables of
+    the given input worlds; per world the carried relics by own or neighbouring region, dens and the floor state."""
+    ts, tp = tuning_for("shipped")
+    rows = []
+    for seed in seeds:
+        path = os.path.join(inputs, (pattern % seed) + ".db")
+        w = load_world(path)
+        st = derive(w, ts, tp)
+        bad = invariants(w, ts, tp, st)
+        s = stats(w, st)
+        rows.append((seed, s, bad))
+        print("seed %d: lost %d (laid %d, carried %d: own %d, neighbour %d; denned %d), dens %d, floor %s%s, "
+              "invariant failures %d" % (seed, s["qualifying"], s["laid"], s["carried"], s["carried_own"], s["carried_nb"],
+                                          s["denned"], s["dens"], s["floor"],
+                                          (" s%d source %d" % st.floor) if st.floor else "", len(bad)))
+        for b in bad[:5]:
+            print("  FAIL " + b)
+    n = len(rows)
+    cnt = lambda f: sum(1 for _s, x, _b in rows if f(x))   # noqa: E731
+    print("census: %d worlds; a carried relic in %d (own region %d, neighbouring region %d); a den in %d; "
+          "floor applied in %d; no eligible pair in %d; floor not needed in %d; invariant failures %d" % (
+              n, cnt(lambda x: x["carried"] > 0), cnt(lambda x: x["carried_own"] > 0), cnt(lambda x: x["carried_nb"] > 0),
+              cnt(lambda x: x["dens"] > 0), cnt(lambda x: x["floor"] == "applied"), cnt(lambda x: x["floor"] == "no_pair"),
+              cnt(lambda x: x["floor"] == "not_needed"), sum(len(b) for _s, _x, b in rows)))
+    return 1 if any(b for _s, _x, b in rows) else 0
+
+
 def main(argv):
     if not argv:
         print(__doc__)
@@ -1629,6 +1800,10 @@ def main(argv):
         return dump(argv[1], tname)
     if cmd == "selfcheck":
         return selfcheck(inputs)
+    if cmd == "census":
+        pattern = argv[argv.index("--pattern") + 1] if "--pattern" in argv else "shipped-%d-1024"
+        lo, hi = (argv[argv.index("--seeds") + 1] if "--seeds" in argv else "0-19").split("-")
+        return census(inputs, pattern, range(int(lo), int(hi) + 1))
     print(__doc__)
     return 2
 

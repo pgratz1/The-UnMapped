@@ -6,7 +6,9 @@
 # tunings, with its own tuning and expect lines) and runs to the next `grid` line. Blank lines and text after `#` are
 # ignored outside the map blocks. Lines:
 #   size <N>, seed <S>, end <E>   the map is N x N (cell y * N + x); the world seed; the history's end year
-#   tuning <field>=<v> ...         derive.prizes or derive.sites fields replaced (others: the shipped values)
+#   tuning <field>=<v> ...         derive.prizes or derive.sites fields replaced (others: derive.sites shipped; derive.prizes
+#                                  the spec r1 table of 10 with lure_neighbours 0 and floor_item 0, the values the expect
+#                                  lines were worked out with; round 2 of 2026-12-15 keeps that base)
 #   regions | water                followed by exactly N lines of N characters: regions a base-36 digit (the region id);
 #                                  water `.` dry, `r` river, `o` lake, `~` ocean (default: dry everywhere)
 #   settlement id= x= y= founded= [ruined= ruin_event=] owner= kind= population= ending=
@@ -19,11 +21,13 @@
 #   holding artifact= seq= [to=] state= type= holder= region= settlement= site= x= y= event= from=
 #   artifact id= civ= god= maker_civ= made_event=             god id= camp=
 #   faction id= status=     book id= author=     ruled figure= civ= since= [until=] since_event= [until_event=]
+#   border a= b=                   a region_border row (round 2, L-P11); a grid without one has no borders
 #   expect <result line>           a result line of the grid (without `grid <name> `); `*` matches any one token
 #   expect !<tokens>               no result line starts with these tokens
 # Every key absent from a line reads 0 (`-` for a year: none). Result lines: `L`, `den <row> level <l>`,
 # `den_fallbacks`, `lost <a> laid|carried|denned <site>`, `tenant <site> T<n>`, `sources <site> <i>+|- ...`,
-# `dungeon <row>`, `prize <row>`, `link <event> <site> <link>` (dens' and carried links only), `report <line>`.
+# `dungeon <row>`, `prize <row>`, `link <event> <site> <link>` (dens' and carried links only), `report <line>`,
+# `floor <site> <source>` or `floor - off|not_needed|no_pair` (round 2, L-P10).
 
 # --- 20.2 items 2 and 3: qualifying, laid and loose; a fallen temple; dens at the anchor and by search -------------
 grid qualify
@@ -563,3 +567,124 @@ expect prize 3 4 1 3 3 0 0 0 0 12
 expect prize 4 4 1 3 4 0 0 0 0 13
 expect dungeon 4 5 0 0 1 3 2
 expect report dens = 3/2
+
+# --- round 2, L-P11: neighbouring lairs (lure_neighbours 1) ---------------------------------------------------------
+# Regions 1 (x 0 to 6), 2 (x 7, 8) and 3 (x 9 to 15); borders 1-2 and 2-3 only, so 3 is two regions from 1.
+# lure_cells 4: D <= 20 (D = 5 max + 2 min). Four living lairs: s1 (1,3) r1, s2 (8,3) r2, s3 (10,10) r3, s4 (3,13) r1.
+grid neighbours
+size 16
+seed 31
+end 1000
+tuning lure_cells=4 lure_neighbours=1
+regions
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+border a=1 b=2
+border a=2 b=3
+monsterkind id=1 wake=1
+site id=1 kind=1 x=1 y=3 monster=1 origin_event=1
+site id=2 kind=1 x=8 y=3 monster=2 origin_event=1
+site id=3 kind=1 x=10 y=10 monster=3 origin_event=1
+site id=4 kind=1 x=3 y=13 monster=4 origin_event=1
+monster id=1 kind=1 lair=1 status=2 hoard=0
+monster id=2 kind=1 lair=2 status=2 hoard=0
+monster id=3 kind=1 lair=3 status=2 hoard=0
+monster id=4 kind=1 lair=4 status=2 hoard=0
+event id=1 year=10 kind=44 region=1
+event id=40 year=400 kind=113 region=1
+event id=41 year=410 kind=113 region=1
+event id=42 year=420 kind=113 region=2
+holding artifact=1 state=4 type=5 region=1 x=5 y=3 event=40 from=400
+holding artifact=2 state=4 type=5 region=1 x=6 y=10 event=41 from=410
+holding artifact=3 state=4 type=5 region=2 x=7 y=13 event=42 from=420
+# a1 (5,3) r1: its own region's s1 at D 20 and the neighbouring s2 at D 15: the nearer neighbour takes it
+expect lost 1 carried 2
+expect link 40 2 4
+# a2 (6,10) r1: s3 at D 20 lies two regions away (r3 shares no border with r1); s4 at D 21: no lair, a den
+expect lost 2 denned 5
+expect !link 41 3
+expect den 5 16 1 * * 0 0 410 41 level *
+# a3 (7,13) r2: its own s2 at D 52; the neighbouring r1's s4 at D 20, exactly lure_cells; r3's s3 at D 21
+expect lost 3 carried 4
+expect link 42 4 4
+expect report lost_artifacts = 3/0/2/1
+expect floor - off
+
+grid neighbours-off from=neighbours
+tuning lure_neighbours=0
+# the earlier rule: own region only; a1 to s1 at D 20, a3 has no lair in r2 within reach
+expect lost 1 carried 1
+expect link 40 1 4
+expect lost 2 denned 5
+expect lost 3 denned 6
+expect !link 42 4
+expect report lost_artifacts = 3/0/1/2
+
+# --- round 2, L-P10: the floor item ----------------------------------------------------------------------------
+# The tombs grid with every item chance near 0 (the draws fail) and the caches sure: no artifact and no item in the
+# world, so the pair of highest chance lays its item. Regalia (s4, source 13) and the caster's staff (s6, 14) tie at
+# 5: the smaller site s4. The sanctum relic (3) and the barrow's arms (4) lose on chance.
+grid floor from=tombs
+tuning floor_item=1 sanctum_relic=3 regalia=5 caster_staff=5 barrow_arms=4
+expect sources 1 10+ 11-
+expect sources 4 12+ 13-
+expect sources 6 14-
+expect sources 8 15-
+expect floor 4 13
+expect prize 1 1 4 5 0 0 450 0 0 10
+expect prize 2 4 4 * 0 0 10 1 1 20
+expect prize 3 4 3 3 0 2 0 1 1 20
+expect !prize 4
+expect dungeon 4 1 5 1 6 2 3
+expect dungeon 6 1 5 3 0 0 2
+expect report floor_item = 1
+
+grid floor-off from=floor
+tuning floor_item=0
+expect floor - off
+expect !prize 3
+expect report floor_item = 0
+
+# Every item chance 2 but the smith's and the hero's spoils (1): at even chance the smallest site is s4 (a mine, its
+# smith at 1) is beaten on chance; among t1's ruin s6's sources 2 to 5 (each 2) the first in source order, 2.
+grid floor-order from=fortress
+tuning floor_item=1 order_arms=2 tower_staff=2 temple_relic=2 smithwork=2 spoils=1 mine_smith=1
+expect sources 4 8+ 9-
+expect sources 5 1- 6+ 7-
+expect sources 6 1+ 2- 3- 4- 5-
+expect floor 6 2
+expect prize 3 6 4 * 0 0 80 1 0 5
+expect prize 4 6 3 * 0 2 0 1 0 21
+expect dungeon 6 3 0 0 6 3 2
+expect !prize 5
+
+# No floor when an item exists (the tombs grid's sure items) or an artifact (the lair grid's relics)
+grid floor-item from=tombs
+tuning floor_item=1
+expect floor - not_needed
+expect report floor_item = 0
+
+grid floor-artifact from=lair
+tuning floor_item=1
+expect floor - not_needed
+
+# No eligible pair: one lesser prize each (lesser_max 1), every dungeon already holds its cache, no item yields
+grid floor-none from=fortress
+tuning floor_item=1 lesser_max=1 cache_overrun=1000 order_arms=0 tower_staff=0 temple_relic=0 smithwork=0 spoils=0 mine_smith=0
+expect floor - no_pair
+expect !prize 4
+expect report floor_item = 0

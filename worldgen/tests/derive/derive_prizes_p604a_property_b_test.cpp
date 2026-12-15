@@ -12,7 +12,7 @@ TEST_SUITE("prizes") {
 TEST_CASE("P6-04a 17 invariants 1 to 7: prizes-small seeds 0 to 9 at 512") {
     P604A_REQUIRE_INTEGRATED();
     const auto ts = p604api::sites_tuning(p604aapi::prizes_small());
-    const auto tp = p604a_f::read_tuning_file(p604a_f::fixture_tuning_path());
+    const auto tp = p604a_f::with_absent(p604a_f::read_tuning_file(p604a_f::fixture_tuning_path()));   // round 2: the fixture gains no field
     CHECK(p604aapi::prizes_tuning(p604aapi::prizes_small()) == tp);
     for (std::uint64_t seed = 0; seed <= 9; ++seed) {
         const std::string tag = "small-" + std::to_string(seed);

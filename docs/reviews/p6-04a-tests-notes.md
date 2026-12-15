@@ -88,3 +88,85 @@ never re-recorded (`identity --cli <0.47.0 cli>` reproduces it). `selfcheck` run
    history (a reader check of P5-02 fires first).
 5. Untestable on generated worlds so far: a den placed at a fallback level (0 in 45 sampled worlds; covered by grid
    `dens`), fallen temples (one world), carried relics (three worlds), T4 (one world at 2048).
+
+## Round 2 (2026-12-15)
+
+The lead's rulings of 2026-12-15 (`~/.cache/the-unmapped/out/p6-04a/r2-rulings.md`): L-P11 neighbouring lairs, L-P10
+the floor item, audits A1 and A2, and the shipped values after the calibration with five differences. Written on
+branch `p6/04a-r2-tests` from d8602da6 without reading `sites_prizes.cpp`.
+
+### What changed
+
+| File | Change |
+| --- | --- |
+| `game/data/derive/prizes.toml` | `lure_cells` 192, `lure_neighbours = 1` after it, `ore` 500, `ore_lost` 900, `floor_item = 1` last, each new field with a one-line comment above it (the engineer writes the same file; the comment wording must be made identical at integration) |
+| `p6_04a_prizes_reference.py` | `FIELDS` holds the shipped values of the rulings (35 fields); `OPTIONAL` (the two new fields, absent = 0); `SPEC_R1` (the r1 table, the grids' and the prizes-small fixture's base); `region_border` read in (a, b) order; L-P11 in the lair rule and invariant 3; A2 (`fatal` when the chosen lair has no dungeon row); `floor_item()` (L-P10); `meta_of` (the 36 `prizes.*` keys, compared by `check-world`); the reader check on `prizes.floor_applied`; the report line `floor_item`; grid lines `border` and `floor`; the command `census` |
+| `p3_data_reference.py` | at 0.48.0 the two prizes fields are optional, absent = 0 written into the record (reading R2-6); `p3-01-data.txt` re-recorded: `game/data` a3806e8a..., `geo` cb6ed7ca..., `geo-small` cc2b7000... |
+| `history_alliances_data_test.cpp` | the `game/data` content hash a3806e8a... |
+| `grids.txt` | base tuning = the r1 table with both new fields absent (so every round-1 expect stands); grids `neighbours`, `neighbours-off`, `floor`, `floor-off`, `floor-order`, `floor-item`, `floor-artifact`, `floor-none` |
+| `p6-04a-prizes.txt` | re-recorded from the reference: fields, `absent` lines, `small` lines with the new fields 0, data lines of the new fields, `derived_key floor_item`, a `floor` line and `report floor_item` line per grid, the new grids, per world case `floor_item` and three meta lines; the shipped 1024 cases move (ore caches); the prizes-small cases' rows and hashes do not move |
+| `p6_04a_checks.hpp` | shipped column, `absent_fields`, `r1_tuning`, `with_absent`, `META_FLOOR_APPLIED`, `META_PRIZES` 36, `region_border` read; invariant 3 accepts a bordering region with `lure_neighbours` 1; floor invariants when the world carries `prizes.floor_applied` |
+| `p6_04a_api.hpp`, `_impl.hpp` | the switch `UNMAPPED_P604A_R2` (off), `r2_live()`, `P604A_REQUIRE_R2()`, `round2_grid()`; prizes-small sets the new fields to 0 (absent) under R2; grids parse `border` and use `r1_tuning()`; under R2 `engine_default_tuning` reads the two members and the grid input fills `region_borders` (both GUESS-R2) |
+| `derive_prizes_p604a_test.cpp` | the shipped-tuning case moved to R2; new R2 cases: absent fields load and are recorded 0; the 36 meta keys and the `floor_applied` refusals on corrupt copies (1 with `floor_item` 0, 2, missing); `lure_neighbours` 0 on shipped 0 at 512; the report key list gains `floor_item` under R2 |
+| `derive_prizes_p604a_unit_test.cpp`, `_golden_test.cpp` | coverage of the new grids; round-2 grids skipped by the engine comparison without R2; golden `absent`, `meta_floor`, `meta_prizes`; world cases' rows, block and meta lines under R2 only |
+
+### Readings
+
+- R2-1 The new fields are optional (absent = 0) in every root, and the copies in the test roots and the prizes-small
+  fixture gain none (rulings). The C++ prizes-small content is shipped plus the fixture's edits, so under R2 the
+  adapter sets both new fields to 0 there.
+- R2-2 "Item source" (L-P10) is a source whose prize is an item, kind 3: 2, 3, 4, 5, 7, 9, 11, 13, 14, 15. A pair is
+  eligible when its condition held (the source was tried: the dungeon is eligible by 8.1 and `lesser_max` > 0; source 5
+  with a forge event of 0 is not tried) and its draw failed, and its dungeon laid fewer than `lesser_max` lesser rows;
+  a pair whose draw succeeded is never eligible (cut by the cap only when the dungeon is at `lesser_max`).
+- R2-3 The report line is `floor_item = <prizes.floor_applied>`, after `dungeons_with_prize` and before
+  `event_site_rows` (the rulings name no place).
+- R2-4 After the floor the dungeon's lesser rows are the first `lesser_max` yielding sources in source order with the
+  floor source yielding; goal 5 or 6 names the first of them (it may stay a cache), levels by 9.
+- R2-5 The reader check's message is not ruled: the C++ tests require a refusal only (on `floor_applied` 1 with
+  `floor_item` 0, on 2, and on a missing key; the last assumes L-P9 makes every `prizes.*` key required).
+- R2-6 The loader writes an absent optional field into the record (as for routes' optional fields), so the content
+  hashes of the test roots without the fields move too (`geo`, `geo-small`); if the engine hashes only the fields
+  present, those two lines of `p3-01-data.txt` revert and `game/data` alone moves.
+- R2-7 `region_border` is read once per world; L-P11 lets the lair's region be R or any b with (min, max) of (R, b) a
+  row. The anchor of D and the tie (D, lair id) are 4.3's.
+- R2-8 The grid base stays the spec r1 table so that every hand-worked expect of round 1 still holds; the shipped
+  column moved for `fields()`, `FIELDS` and the shipped worlds only.
+
+### Reference self-check (task 5)
+
+`p6_04a_prizes_reference.py census` (shipped tuning of the rulings, the reference's own model on the history tables of
+the 0.47.0 input worlds `shipped-<s>-1024`, seeds 0 to 19; the stage's input is byte-identical at 0.48.0): a carried
+relic in 5 worlds (own region in 1, neighbouring region in 4; 6 relics carried, 5 of them to a neighbour), a den in 6
+worlds, the floor item applied in 0, no eligible pair in 1 (seed 0: no artifact, no item and no item source whose
+condition holds), not needed in 19; 0 invariant failures. `selfcheck` (the grids and the 45 input worlds): 0
+failures. `golden --check`: same. So L-P10 fires on no default world of these 20; it is covered by the grids `floor`,
+`floor-order`, `floor-none`, `floor-item`, `floor-artifact`, `floor-off`.
+
+### Results on `linux-gcc-release` (d8602da6's engine)
+
+Builds. `ctest -R 'prizes|alliances$|golden|partition'` with the round-2 `prizes.toml`: 5 of 21 pass (both partition
+checks, `-prizes-unit`, `-orders-golden`, `-elevation-golden`); the 16 others (`-prizes`, `-prizes-golden`,
+`-prizes-property-a`, `-b`, `worldgen-cli-tests-prizes`, `-alliances` and the goldens of relations, depths, artifacts,
+vassalage, faiths, guilds, roads, routes, sites and marks) all fail on one line: d8602da6's loader refuses
+`derive.prizes.lure_neighbours` and `floor_item` ("unknown key"). Every one needs the round-2 engine.
+
+With d8602da6's `prizes.toml` put back for one run (to check the test changes against the round-1 engine):
+`-prizes`, `-prizes-unit`, `-prizes-property-b`, `worldgen-cli-tests-prizes` pass, and in the run before the last fix
+`-prizes-golden` and `-prizes-property-a` passed too (the fix touched only `prizes_tuning` and property-b). The
+round-2 cases returned with their MESSAGE, and the round-2 grids were skipped by the engine comparison.
+
+Only after integration (UNMAPPED_P604A_R2): the shipped-tuning case (A1), the three new cases of `-prizes`, the report
+key `floor_item`, the engine lines of the eight round-2 grids, the golden world cases' rows, hashes, block and meta
+lines (prizes-small 0 to 2; slow: 3, 4 and shipped 0 and 1 at 1024), and the floor and neighbour checks of
+`stored_problems` on generated worlds.
+
+### Integration
+
+1. Make the comment lines of the two new fields in `game/data/derive/prizes.toml` identical on both sides.
+2. Define `UNMAPPED_P604A_R2` in `p6_04a_api.hpp`; adapt the GUESS-R2 names (`PrizesTuning::lure_neighbours`,
+   `::floor_item`, `SitesInput::region_borders`).
+3. `p6_04a_prizes_reference.py check-world --tuning shipped --cli` on the round-2 worlds (it now compares the 36
+   `prizes.*` keys and the `floor_item` line).
+4. If the engine does not write absent optional fields into the record (R2-6), re-record `p3-01-data.txt` after
+   changing `p3_data_reference.py`'s prizes default filling.
