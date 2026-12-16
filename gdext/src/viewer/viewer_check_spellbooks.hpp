@@ -25,6 +25,10 @@ class ViewerScreen;
 // C3: a plundered copy in its capital's hover ("<title> (plundered from
 // <site name>)"); with --expect-plundered a world without one fails,
 // without it the check is reported.
+// C4: the first copy left (state 2) at a site of a ruin drawn at E: the
+// ruin's hover ends with "; books: <title> (left at <site name>), ...";
+// with --expect-ruin-books a world without one fails, without it the check
+// is reported.
 void check_spellbooks(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped

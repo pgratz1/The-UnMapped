@@ -315,6 +315,16 @@ public:
     // draw_routes, in its order; rebuilt by update_routes, each row's
     // geometry smoothed once per world.
     [[nodiscard]] const std::vector<RouteStroke>& route_strokes() const noexcept { return route_strokes_; }
+    // P6-06a 2.9: the positions in a row's chain of the first and last cell
+    // of its crossing when it is a ferry road (trace 4, RoadIndex::ferry);
+    // empty otherwise.
+    [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> ferry_span(
+        const worldgen::inspect::RoadRow& row) const;
+    // Whether the cell is on the crossing of row (a ferry road).
+    [[nodiscard]] bool on_crossing(const worldgen::inspect::RoadRow& row, std::int32_t cell) const;
+    // Whether the world has a ferry road (a row of trace 4), whatever the
+    // year: the key list's row `ferry` while Roads is on.
+    [[nodiscard]] bool has_ferry() const noexcept;
 
     // --- Derived sites and dungeons (spec P6-04 17) ---------------------------
     // The sites of the world through worldgen's one reader (SiteIndex::load,
@@ -434,8 +444,8 @@ public:
     [[nodiscard]] const std::vector<std::uint8_t>& mark_tints() const noexcept { return mark_tints_; }
     [[nodiscard]] std::uint32_t mark_map_size() const noexcept { return mark_n_; }
     // 16: the text a hover gains at (x, y) at Y: "; marked: <kind word>
-    // (<source word>, <year>)" for each covering mark, smallest id first, at
-    // most four, then "; and <k> more"; a region mark reads "(<source word>
+    // (<source word>, <year>)" for each covering mark, youngest first (P6-06a
+    // 4: larger year, then larger id), at most four, then "; and <k> more"; a region mark reads "(<source word>
     // of <region name at Y>, <year>)". Empty when none or not drawn.
     [[nodiscard]] std::string land_mark_text(std::int64_t x, std::int64_t y) const;
     // "<kind word> at (<x>, <y>)" of a mark, then ", <radius> cells" or ",
@@ -464,6 +474,11 @@ public:
     // "; books: <title> (plundered from <site name>)" for the plundered
     // copies (site 0) in a settlement, the same limits; empty when none.
     [[nodiscard]] std::string plundered_books_text(std::int64_t settlement) const;
+    // P6-06a 4.1: "; books: <title> (left at <site name>)" for the copies of
+    // state 2 (left) whose site belongs to the settlement (site.settlement),
+    // shown at Y, in row id order, the same limits; empty when none. Appended
+    // to a ruin's hover.
+    [[nodiscard]] std::string left_books_text(std::int64_t settlement) const;
     // The name a copy line gives a site: its name; else its settlement's
     // name; else its site word ("tomb").
     [[nodiscard]] std::string copy_site_name(std::int64_t site) const;
@@ -520,7 +535,13 @@ private:
     std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
     void build_route_strokes();                  // P6-05a, from update_routes
     std::vector<RouteStroke> route_strokes_;     // P6-05a
-    std::vector<std::shared_ptr<const RouteGeometry>> route_geometry_;  // by row position, built on use
+    // By row position, built on use: the whole chain, and for a ferry road
+    // (P6-06a) its land legs and its crossing (from La to Lb).
+    struct RowGeometry {
+        bool built = false;
+        std::shared_ptr<const RouteGeometry> whole, leg_a, crossing, leg_b;
+    };
+    std::vector<RowGeometry> route_geometry_;
     std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
     std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
 

@@ -110,6 +110,11 @@ public:
     // P6-05a: the cross-over zoom (screen pixels per cell) at which the
     // routes are drawn in screen space.
     static constexpr double VECTOR_ZOOM = 2.0;
+    // P6-06a 2.9: a ferry crossing above VECTOR_ZOOM, dashes of a constant
+    // 2 px width, 4 px on and 4 px off, whatever the zoom.
+    static constexpr float FERRY_DASH_PX = 2.0F;
+    static constexpr float FERRY_DASH_ON_PX = 4.0F;
+    static constexpr float FERRY_DASH_OFF_PX = 4.0F;
     // P6-05b round 2: the screen widths (pixels) of the routes drawn in
     // screen space grow gently with the zoom, from VECTOR_ZOOM (t = 0) to
     // ROUTE_FULL_ZOOM (t = 1, log scale) and stay there: a road's core 2 to
@@ -154,6 +159,8 @@ public:
     void fit_to_view();
     void set_zoom(double zoom);
     [[nodiscard]] double get_zoom() const;
+    // A wheel zoom easing to its target (P6-05b); the window-fit check W2.
+    [[nodiscard]] bool is_zoom_animating() const noexcept { return zoom_animating_; }
     // Where the image is drawn, in the view's coordinates; empty without one.
     [[nodiscard]] godot::Rect2 get_shown_rect() const;
 

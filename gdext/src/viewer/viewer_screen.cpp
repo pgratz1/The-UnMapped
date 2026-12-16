@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -103,7 +104,31 @@ constexpr int32_t MARKER_ICON = 23;
 constexpr int64_t MARKER_ICON_G = 2;
 constexpr int64_t MARKER_ICON_RING_G = 1;
 
-godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g, int64_t ink = 0) {
+// P6-06a: a key swatch whose colour has a contrast ratio below this against
+// the key list's panel (WCAG 2 relative luminance) is drawn on its ground.
+constexpr double KEY_MIN_CONTRAST = 2.0;
+// The ground's inset from the icon's edge, in pixels.
+constexpr int64_t KEY_GROUND_INSET = 1;
+
+double relative_luminance(int64_t rgb) {
+    const auto lin = [](int64_t c8) {
+        const double c = static_cast<double>(c8) / 255.0;
+        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin((rgb >> 16) & 0xFF) + 0.7152 * lin((rgb >> 8) & 0xFF) + 0.0722 * lin(rgb & 0xFF);
+}
+
+double contrast_ratio(int64_t a, int64_t b) {
+    const double la = relative_luminance(a);
+    const double lb = relative_luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// ground: -1 for none, else the colour of a square behind the glyph, inset
+// KEY_GROUND_INSET from the icon's edge (P6-06a: a dark route on the map's
+// water, a dark land mark on the map's land).
+godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g, int64_t ink = 0,
+                                            int64_t ground = -1) {
     const int64_t radius = glyph.get("radius", int64_t{-1});
     const godot::PackedByteArray cells = glyph.get("cells", godot::PackedByteArray());
     const int64_t side = 2 * radius + 1;
@@ -114,6 +139,17 @@ godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int6
     data.resize(static_cast<int64_t>(MARKER_ICON) * MARKER_ICON * 4);
     data.fill(0);
     uint8_t* out = data.ptrw();
+    if (ground >= 0) {
+        for (int64_t y = KEY_GROUND_INSET; y < MARKER_ICON - KEY_GROUND_INSET; ++y) {
+            for (int64_t x = KEY_GROUND_INSET; x < MARKER_ICON - KEY_GROUND_INSET; ++x) {
+                uint8_t* px = out + (y * MARKER_ICON + x) * 4;
+                px[0] = static_cast<uint8_t>((ground >> 16) & 0xFF);
+                px[1] = static_cast<uint8_t>((ground >> 8) & 0xFF);
+                px[2] = static_cast<uint8_t>(ground & 0xFF);
+                px[3] = 255;
+            }
+        }
+    }
     const int64_t pad = (MARKER_ICON - side * g) / 2;
     for (int64_t row = 0; row < side; ++row) {
         for (int64_t col = 0; col < side; ++col) {
@@ -183,6 +219,16 @@ void ViewerScreen::_ready() {
     map_view_ = require<LayerMapView>("MapView");
     status_label_ = require<godot::Label>("StatusLabel");
     cell_label_ = require<godot::Label>("CellLabel");
+    if (cell_label_ != nullptr) {
+        // P6-06a: the hover line wraps to at most four lines (the scene's
+        // max_lines_visible) and always keeps their height, so a long hover
+        // neither grows the screen past the window nor moves the map.
+        const godot::String keep = cell_label_->get_text();
+        cell_label_->set_text("x\nx\nx\nx");
+        const float lines = cell_label_->get_minimum_size().y;
+        cell_label_->set_text(keep);
+        cell_label_->set_custom_minimum_size(godot::Vector2(0.0F, lines));
+    }
     legend_title_ = require<godot::Label>("LegendTitle");
     legend_list_ = require<godot::ItemList>("LegendList");
     year_back25_ = require<godot::Button>("YearBack25");
@@ -441,6 +487,10 @@ void ViewerScreen::_ready() {
             check_expect_sea_route_ = true;
         } else if (arg == "--expect-old-road") {
             check_expect_old_road_ = true;
+        } else if (arg == "--expect-ferry") {
+            check_expect_ferry_ = true;
+        } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
+            check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
             check_expect_sites_ = true;
         } else if (arg == "--expect-tomb") {
@@ -658,6 +708,8 @@ void ViewerScreen::run_check_deferred() {
     options.expect_trail = check_expect_trail_;  // P6-03 18
     options.expect_sea_route = check_expect_sea_route_;
     options.expect_old_road = check_expect_old_road_;
+    options.expect_ferry = check_expect_ferry_;
+    options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;
     options.expect_grave = check_expect_grave_;
@@ -857,6 +909,12 @@ void ViewerScreen::update_marker_controls() {
     }
     marker_legend_rows_ = legend.duplicate(true);
     marker_legend_->clear();
+    // P6-06a: the panel the key's icons stand on (the theme's StyleBoxFlat).
+    int64_t panel = 0x282828;
+    const godot::Ref<godot::StyleBoxFlat> panel_box = marker_legend_->get_theme_stylebox("panel");
+    if (panel_box.is_valid()) {
+        panel = static_cast<int64_t>(panel_box->get_bg_color().to_rgba32() >> 8U) & 0xFFFFFF;
+    }
     for (int64_t i = 0; i < legend.size(); ++i) {
         const godot::Dictionary row = legend[i];
         const godot::PackedInt32Array colours = row["colours"];
@@ -864,8 +922,11 @@ void ViewerScreen::update_marker_controls() {
         // P6-03 18: a second colour is the ink's (a road's casing).
         const int64_t ink = colours.size() > 1 ? int64_t{colours[1]} & 0xFFFFFF : int64_t{0};
         const godot::String glyph = row["glyph"];
+        const int64_t ground_rgb = row.get("ground", int64_t{-1});
+        const int64_t ground = ground_rgb >= 0 && contrast_ratio(fill, panel) < KEY_MIN_CONTRAST ? ground_rgb : -1;
         const godot::Ref<godot::Texture2D> icon = marker_icon(model_->get_marker_glyph(glyph), fill,
-                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink);
+                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink,
+                                                              ground);
         const int32_t item = marker_legend_->add_item(row["label"], icon, false);
         marker_legend_->set_item_tooltip_enabled(item, false);
     }
@@ -1031,7 +1092,11 @@ void ViewerScreen::on_view_selected(int64_t index) {
 }
 
 void ViewerScreen::show_legend() {
+    // P6-06a: at most three lines (the scene's max_lines_visible), the whole
+    // title as its tooltip. Unbounded, a wrapped title laid out at width 0 (a
+    // tab not yet shown) asked for over 1,200 px and grew the screen.
     legend_title_->set_text(model_->get_legend_title());
+    legend_title_->set_tooltip_text(model_->get_legend_title());
     const godot::Array legend = model_->get_legend();
     // P4-05 12.3: rebuilt only when its rows differ from those shown (an
     // answer compared, not cached); most year changes leave them alone.

@@ -27,8 +27,11 @@ struct RouteGeometry {
 // roads (cased, dashed on land, solid on water), sea routes (dashed), the
 // solid stub from a sea route's quay cell down to its harbour glyph (one
 // point: the quay cell's centre), trails (dotted), roads (cased; the case
-// in the bridge colour over water).
-enum class RouteStyle : std::uint8_t { old_road = 0, sea = 1, sea_stub = 2, trail = 3, road = 4 };
+// in the bridge colour over water). P6-06a 2.9: ferry, the crossing of a
+// ferry road (trace 4), drawn after trails and before roads as short dark
+// dashes; the road's two land legs are road (or old_road) strokes of their
+// own, so no road line runs across the water.
+enum class RouteStyle : std::uint8_t { old_road = 0, sea = 1, sea_stub = 2, trail = 3, road = 4, ferry = 5 };
 
 struct RouteStroke {
     RouteStyle style = RouteStyle::road;

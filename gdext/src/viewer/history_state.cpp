@@ -729,25 +729,47 @@ void HistoryState::build_route_strokes() {
     }
     const std::vector<worldgen::inspect::RoadRow>& rows = roads_->rows();
     if (route_geometry_.size() != rows.size()) {
-        route_geometry_.assign(rows.size(), nullptr);
+        route_geometry_.assign(rows.size(), RowGeometry{});
     }
     const auto n = static_cast<std::int32_t>(route_n_);
-    const auto geometry = [&](std::int64_t id) -> std::shared_ptr<const RouteGeometry> {
+    // The geometries of a row, smoothed once: the whole chain, and for a
+    // ferry road (P6-06a 2.9) leg A (a ... La), the crossing from La to Lb
+    // (so the dashes meet both legs) and leg B (Lb ... b).
+    const auto geometry = [&](std::int64_t id) -> const RowGeometry* {
         const worldgen::inspect::RoadRow* r = roads_->row(id);
         if (r == nullptr) {
             return nullptr;
         }
-        const auto at = static_cast<std::size_t>(r - rows.data());
-        if (route_geometry_[at] == nullptr) {
-            route_geometry_[at] = smooth_route(r->cells, n, route_water_);
+        RowGeometry& g = route_geometry_[static_cast<std::size_t>(r - rows.data())];
+        if (!g.built) {
+            g.built = true;
+            if (const auto span = ferry_span(*r)) {
+                const std::span<const std::int32_t> cells(r->cells);
+                const std::size_t i0 = span->first - 1U;  // La
+                const std::size_t i1 = span->second + 1U;  // Lb
+                g.leg_a = smooth_route(cells.subspan(0, i0 + 1U), n, route_water_);
+                g.crossing = smooth_route(cells.subspan(i0, i1 - i0 + 1U), n, route_water_);
+                g.leg_b = smooth_route(cells.subspan(i1), n, route_water_);
+            } else {
+                g.whole = smooth_route(r->cells, n, route_water_);
+            }
         }
-        return route_geometry_[at];
+        return &g;
+    };
+    // A road's strokes in a style: its whole chain, or a ferry road's two
+    // land legs (pass 1 and passes 4, 5 draw only its land cells).
+    const auto push_land = [&](RouteStyle style, const RowGeometry& g) {
+        for (const auto& part : {g.whole, g.leg_a, g.leg_b}) {
+            if (part != nullptr) {
+                route_strokes_.push_back({style, part});
+            }
+        }
     };
     const worldgen::inspect::MarkerOptions& o = marker_options_;
     if (o.old_roads) {
         for (const std::int64_t id : routes_old_) {
-            if (auto g = geometry(id)) {
-                route_strokes_.push_back({RouteStyle::old_road, std::move(g)});
+            if (const RowGeometry* g = geometry(id)) {
+                push_land(RouteStyle::old_road, *g);  // an old ferry's crossing is not drawn
             }
         }
     }
@@ -757,9 +779,17 @@ void HistoryState::build_route_strokes() {
             if (r == nullptr || std::find(kinds.begin(), kinds.end(), r->kind) == kinds.end()) {
                 continue;
             }
-            if (auto g = geometry(id)) {
-                route_strokes_.push_back({style, std::move(g)});
+            const RowGeometry* g = geometry(id);
+            if (g == nullptr) {
+                continue;
             }
+            if (style == RouteStyle::ferry) {
+                if (g->crossing != nullptr) {
+                    route_strokes_.push_back({RouteStyle::ferry, g->crossing});
+                }
+                continue;
+            }
+            push_land(style, *g);
             if (style == RouteStyle::sea && !r->cells.empty()) {
                 route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.front(), n)});
                 route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.back(), n)});
@@ -773,8 +803,45 @@ void HistoryState::build_route_strokes() {
         of_kind(RouteStyle::trail, {3});
     }
     if (o.roads) {
+        of_kind(RouteStyle::ferry, {1, 2});  // 3a, P6-06a 2.9
         of_kind(RouteStyle::road, {1, 2});
     }
+}
+
+std::optional<std::pair<std::size_t, std::size_t>> HistoryState::ferry_span(
+    const worldgen::inspect::RoadRow& row) const {
+    if (row.trace != 4 || !roads_.has_value()) {
+        return std::nullopt;
+    }
+    const std::optional<worldgen::inspect::FerryCrossing> f = roads_->ferry(row.id);
+    if (!f) {
+        return std::nullopt;
+    }
+    const auto first = std::find(row.cells.begin(), row.cells.end(), f->first_water);
+    const auto last = std::find(row.cells.begin(), row.cells.end(), f->last_water);
+    if (first == row.cells.begin() || first == row.cells.end() || last == row.cells.end() || last < first ||
+        last + 1 == row.cells.end()) {
+        return std::nullopt;  // W7 holds in a world the reader accepted
+    }
+    return std::make_pair(static_cast<std::size_t>(first - row.cells.begin()),
+                          static_cast<std::size_t>(last - row.cells.begin()));
+}
+
+bool HistoryState::on_crossing(const worldgen::inspect::RoadRow& row, std::int32_t cell) const {
+    if (row.trace != 4) {
+        return false;
+    }
+    const auto span = ferry_span(row);
+    const std::int64_t p = position_of(row, cell);
+    return span && p >= 0 && static_cast<std::size_t>(p) >= span->first && static_cast<std::size_t>(p) <= span->second;
+}
+
+bool HistoryState::has_ferry() const noexcept {
+    if (!roads_.has_value()) {
+        return false;
+    }
+    const auto& rows = roads_->rows();
+    return std::any_of(rows.begin(), rows.end(), [](const worldgen::inspect::RoadRow& r) { return r.trace == 4; });
 }
 
 std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole) const {
@@ -806,9 +873,11 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
                 if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
                     continue;
                 }
-                for (const std::int64_t id : roads_->at_cell(static_cast<std::int32_t>(ny * n + nx))) {
+                const auto at = static_cast<std::int32_t>(ny * n + nx);
+                for (const std::int64_t id : roads_->at_cell(at)) {
                     const worldgen::inspect::RoadRow* r = roads_->row(id);
-                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id)) {
+                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id) &&
+                        !on_crossing(*r, at)) {
                         near.push_back(id);
                     }
                 }
@@ -820,10 +889,33 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
             const worldgen::inspect::RoadRow& r = *roads_->row(near.front());
             return "road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
                    realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
-                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") + more(near.size());
+                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") +
+                   (r.trace == 4 ? " (with a ferry)" : "") + more(near.size());
         }
     }
     const std::vector<std::int64_t> here = roads_->at_cell(cell);
+    // 1a (P6-06a 2.9). A ferry crossing: a drawn cell (chain position p
+    // mod 4 < 2, any cell with whole) of the crossing of an in-force ferry
+    // road.
+    if (o.roads) {
+        std::vector<const worldgen::inspect::RoadRow*> drawn;
+        for (const std::int64_t id : here) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || r->trace != 4 || !contains_sorted(routes_in_force_, id) || !on_crossing(*r, cell)) {
+                continue;
+            }
+            const std::int64_t p = position_of(*r, cell);
+            if (whole || p % 4 < 2) {
+                drawn.push_back(r);
+            }
+        }
+        if (!drawn.empty()) {
+            const worldgen::inspect::RoadRow& r = *drawn.front();
+            return "ferry on the road from " + town(r.from_settlement) + " to " + town(r.to_settlement) +
+                   ", built by " + realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) +
+                   " in " + std::to_string(r.built_year) + more(drawn.size());
+        }
+    }
     // 2. A trail dot (even positions), 3. a sea-route dash (p mod 6 < 4).
     for (const int kind : {3, 4}) {
         if ((kind == 3 && !o.trails) || (kind == 4 && !o.sea_routes)) {
@@ -856,8 +948,9 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
     if (o.old_roads) {
         std::vector<const worldgen::inspect::RoadRow*> old;
         for (const std::int64_t id : here) {
-            if (contains_sorted(routes_old_, id)) {
-                old.push_back(roads_->row(id));
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r != nullptr && contains_sorted(routes_old_, id) && !on_crossing(*r, cell)) {
+                old.push_back(r);
             }
         }
         if (!old.empty() && old.front() != nullptr) {
@@ -1865,7 +1958,17 @@ std::string HistoryState::land_mark_text(std::int64_t x, std::int64_t y) const {
     if (x < 0 || y < 0 || x >= n || y >= n) {
         return {};
     }
-    const std::vector<std::int64_t> ids = marks_->at_cell(static_cast<std::int32_t>(y * n + x), year_);
+    std::vector<std::int64_t> ids = marks_->at_cell(static_cast<std::int32_t>(y * n + x), year_);
+    // P6-06a 4: youngest first (larger year, then larger id); the index
+    // gives ascending id.
+    const auto year_of = [this](std::int64_t id) {
+        const worldgen::inspect::LandMarkRow* m = marks_->row(id);
+        return m != nullptr ? m->year : std::int64_t{0};
+    };
+    std::sort(ids.begin(), ids.end(), [&year_of](std::int64_t a, std::int64_t b) {
+        const std::int64_t ya = year_of(a), yb = year_of(b);
+        return ya != yb ? ya > yb : a > b;
+    });
     std::string text;
     std::size_t shown = 0;
     for (const std::int64_t id : ids) {
@@ -1977,6 +2080,24 @@ std::string HistoryState::plundered_books_text(std::int64_t settlement) const {
             items.push_back(book(r->book)->title + " (" + std::string(worldgen::inspect::copy_state_word(r->state)) +
                             " from " + copy_site_name(r->from_site) + ")");
         }
+    }
+    return books_list(items);
+}
+
+std::string HistoryState::left_books_text(std::int64_t settlement) const {
+    if (!spellbooks_ || !sites_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow& r : spellbooks_->rows()) {
+        if (r.state != 2 || r.site == 0) {
+            continue;
+        }
+        const worldgen::inspect::SiteRow* site = sites_->row(r.site);
+        if (site == nullptr || site->settlement != settlement || !copy_shown(r)) {
+            continue;
+        }
+        items.push_back(book(r.book)->title + " (left at " + copy_site_name(r.site) + ")");
     }
     return books_list(items);
 }

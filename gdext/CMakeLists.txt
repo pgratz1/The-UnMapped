@@ -112,6 +112,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check_browser.cpp
     src/viewer/viewer_check_playback.cpp
     src/viewer/viewer_check_spellbooks.cpp
+    src/viewer/viewer_check_layout.cpp
     src/viewer/viewer_check_zoom.cpp
 )
 target_include_directories(unmapped_gdext PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")
@@ -232,6 +233,7 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DGODOT=${UNMAPPED_GODOT}"
                     "-DWORLDGEN_CLI=$<TARGET_FILE:worldgen-cli>"
                     "-DDATA_DIR=${PROJECT_SOURCE_DIR}/game/data"
+                    "-DFERRY_DATA_DIR=${PROJECT_SOURCE_DIR}/worldgen/tests/data/ferry"
                     "-DPROJECT_DIR=${UNMAPPED_GODOT_PROJECT_DIR}"
                     "-DWORK_DIR=${CMAKE_CURRENT_BINARY_DIR}/headless-check"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/headless_check.cmake")
