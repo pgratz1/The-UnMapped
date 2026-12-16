@@ -1232,6 +1232,8 @@ Still open:
 * [x] **Noble houses.** Decided: written by the enrichment pass within the recorded history; the generator records no families.
 * [x] **Exiles of an uncovered cult.** Decided: their hostility to the realm that cast them out comes as a quest hook, with no change to history.
 
+- [ ] **Wilderness density.** A default world has about 1 settlement or ruin per square kilometre of land, close to Skyrim's figure, and towns about 500 m apart, which is accepted: it keeps walks short. It has about 0.3 places to enter and explore per square kilometre, well below Skyrim. Minor wilderness places placed in derivation (caves, camps, old shrines, standing stones, abandoned huts), plain or with a thin derived cause, can be added at any time without touching history. To be judged in early playtests and added if the land feels empty. (Milestone 2)
+
 ## 13. World generator prototype: phases and agent roles
 
 The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. Status on December 13, 2026: P0 through P5 and the factions stage are complete. Paul approved P1 on November 19, P3 on November 22, P4 on November 24, P5 on December 1 and the factions stage on December 9 (generator 0.42.0). P6 is under way: its carried follow-ups, roads, passes and the sea (the last stage that changes history) and the road network are merged, at generator 0.45.0 and schema 22. The 3D terrain track has merged V3D-01 to V3D-13 (to mountains); next is atmosphere.
