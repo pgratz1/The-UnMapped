@@ -335,4 +335,14 @@ Schema derive_prizes_schema() {
     return Schema(std::move(fields), {});
 }
 
+// P6-06 7: definition derive.spellbooks, six switches int(0, 1), every field
+// required, in the table's order; no cross-field check.
+Schema derive_spellbooks_schema() {
+    std::vector<Field> fields;
+    for (const char* name : {"tomb_copy", "guild_copy", "lore_temple_copy", "sanctum_copy", "plunder", "remnant"}) {
+        fields.push_back(Field::required(std::string(name), Type::integer(0, 1)));
+    }
+    return Schema(std::move(fields), {});
+}
+
 }  // namespace worldgen::data

@@ -550,6 +550,10 @@ inline constexpr std::string_view DERIVE_MARKS_ID = "marks";
 // P6-04a 10: the fixed id `prizes` of kind derive (no cross-field check).
 inline constexpr std::string_view DERIVE_PRIZES_ID = "prizes";
 [[nodiscard]] Schema derive_prizes_schema();
+// P6-06 7: the fixed id `spellbooks` of kind derive (six switches, no
+// cross-field check).
+inline constexpr std::string_view DERIVE_SPELLBOOKS_ID = "spellbooks";
+[[nodiscard]] Schema derive_spellbooks_schema();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

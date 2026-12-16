@@ -272,5 +272,7 @@ private:
 [[nodiscard]] Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& world);
 // Schema 25 (P6-04a 12.1): table dungeon_prize, ascending id.
 [[nodiscard]] Result<std::vector<DungeonPrizeRow>> read_dungeon_prize_rows(const WorldReader& world);
+// Schema 26 (P6-06 8.1): table spellbook, ascending id.
+[[nodiscard]] Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world);
 
 }  // namespace worldgen::db
