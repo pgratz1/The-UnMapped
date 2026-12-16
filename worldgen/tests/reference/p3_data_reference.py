@@ -4864,7 +4864,7 @@ def strip_038(root):
     return _STRIPPED_038[key]
 
 
-CURRENT = "0.50.0"   # P6-06a (P6-06: 0.49.0) (P6-04a: 0.48.0) (P6-05: 0.47.0) (P6-04: 0.46.0) (P6-03: 0.45.0) (P6-02: 0.44.0) (FA-05: 0.42.0): the data version of the current generator (the command's default)
+CURRENT = "0.51.0"   # P6-07 (P6-06a: 0.50.0) (P6-06: 0.49.0) (P6-04a: 0.48.0) (P6-05: 0.47.0) (P6-04: 0.46.0) (P6-03: 0.45.0) (P6-02: 0.44.0) (FA-05: 0.42.0): the data version of the current generator (the command's default)
 
 
 def content_hash_042(root):
