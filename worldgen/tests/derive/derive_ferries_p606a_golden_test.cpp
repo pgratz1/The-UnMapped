@@ -151,7 +151,7 @@ TEST_CASE("P6-06a r2 15.1, 15.2, 15.6: the library gives the golden's pixel and 
     }
     for (const p603_f::FerryCanvas& c : p603_f::parse_canvases()) {
         CAPTURE(c.name);
-        const std::vector<std::uint8_t> water(c.water.begin(), c.water.end());
+        const std::vector<std::uint8_t> water = p603_f::water_bytes(c);
         for (const I64 k : {I64{1}, I64{2}}) {
             std::vector<std::uint8_t> eng(p603_f::sz(3 * c.W * k * c.H * k), 0);
             REQUIRE(p603api::engine_draw_rows(eng, static_cast<std::uint32_t>(c.W), static_cast<std::uint32_t>(c.H), static_cast<std::uint32_t>(k), c.rows,
