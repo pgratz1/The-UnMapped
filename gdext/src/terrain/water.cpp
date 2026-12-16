@@ -6994,6 +6994,23 @@ float WaterFilter::bank_band(float X, float Z) const {
     return 1.0f - smoothstep01(BANK_BAND_FULL_M, BANK_BAND_END_M, past);
 }
 
+std::optional<std::array<float, 3>> WaterFilter::piece_edge(float X, float Z, bool channels) const {
+    if (!on()) {
+        return std::nullopt;
+    }
+    const PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
+    const NearPiece r = model->nearest(v, channels, !channels);
+    if (r.piece < 0) {
+        return std::nullopt;
+    }
+    const auto k = static_cast<std::uint32_t>(r.piece);
+    const Piece& p = model->net.pieces[static_cast<std::size_t>(r.piece)];
+    const bool channel = p.kind == PieceKind::channel;
+    const std::int64_t wet = channel ? r.half : ribbon_wet_half(*model, r);
+    const float q = channel ? model->channel_white(k, r.hit) : model->ribbon_white(k, r.hit);
+    return std::array<float, 3>{static_cast<float>(r.hit.r - wet) / 1000.0f, q, static_cast<float>(wet) / 1000.0f};
+}
+
 // --- Cameras ---------------------------------------------------------------------------------
 
 float fly_floor_ground(float ground, std::optional<float> level, float margin) noexcept {

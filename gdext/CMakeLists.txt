@@ -38,6 +38,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/water_edges.cpp
     src/terrain/texture_set.cpp
     src/terrain/species.cpp
+    src/terrain/bog.cpp
     src/terrain/cover.cpp
     src/terrain/pick.cpp
     src/terrain/corruption.cpp

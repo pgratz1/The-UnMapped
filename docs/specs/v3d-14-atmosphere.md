@@ -1,6 +1,6 @@
 # V3D-14 Atmosphere
 
-Status: **r7, part 2 follow-ups from Paul's headset review (2026-12-14); r6, part 2 as built and the clouds refined (2026-12-13); r5, part 1 follow-ups (2026-12-13); r4, part 1 as built (2026-12-13); r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
+Status: **r8, water and bog plants as built (6.12, 2026-12-15); r7, part 2 follow-ups from Paul's headset review (2026-12-14); r6, part 2 as built and the clouds refined (2026-12-13); r5, part 1 follow-ups (2026-12-13); r4, part 1 as built (2026-12-13); r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored, unpatched (Terrain3D's generated shader is text-patched as V3D-13 already does); no new dependency. New texture files, if any, are CC0 or AI-generated (Paul, 2026-12-01) and recorded as V3D-07 4 records assets; none is required by this spec (the sky, stars and clouds are procedural). Owner: viewer engineer.
 
@@ -384,6 +384,48 @@ Before is 28d5c9e0 with its moods. Part 2 in total (after minus moods off) is ov
 **Checks.** T180 expects the sun colour times the corrupt tint; T186 expects Godot's height fog at 0, the pass drawn with the mist's low fog and a sky haze above 0.2, and no pass at zero weights; T196: murky water on with the corrupt mood and off when it is masked; T197: the seven time presets set the shadow filter at most once. Unit tests in `atmosphere_test.cpp` (r7 case): no fog, haze or tint at zero weights; haze grows with each fogging mood's weight; the low-fog table; the quantile; the pass's shader reads depth and has no `TIME`.
 
 **Only the headset can judge:** whether the snow shadows' crawl is tolerable until the engine fix; whether the low fog reads as lying in the hollows and is comfortable in stereo; whether the dead wood now reads as evil and its water as foul; whether the fen sky is hazed enough.
+
+### 6.12 Water and bog plants (r8, 2026-12-15, as built; Paul's headset review of part 2)
+
+Paul: "more water/bog plants alongside the water wherever it's not running fast", and then "more grasses growing out of the water itself to disguise the straighter edges ... in the more still, slower moving water and towards the edges, not the deepest parts". The emergent margin comes first, the bank second. Pictures, logs and scripts: `~/.cache/the-unmapped/out/v3d14/bog/` (`sheet-1024.png` with the tour's stops and a fast mountain stream at `452 337`, `sheet-2048-a.png`, `sheet-2048-b.png`; rounds `r1` to `r5`; `ident/`, `bench/`, `scripts/`). Tour: `~/.cache/the-unmapped/out/vr/tours/bog-1024.txt`. Code: `gdext/src/terrain/bog.{hpp,cpp}` (plain C++), called from `cover_candidates_v9` (`cover.cpp`); `WaterFilter::piece_edge` (`water.cpp`).
+
+**Plants.** No new assets: reed beds are the cover kind c10 (`sc_reeds`, its four atlas cells), sedges and rushes the tall grass c7 (`lp_tall_grass`) at 0.85 of its size. They are extra draws of their own (key `v3d-bogp`, appended after the ordinary cover of a cover cell), so `--bog-plants off` leaves cover byte for byte as before.
+
+**Where (per 2 m cover tile, `bog_weight`).** Read at the tile centre: the ground (cover's `cover_ground_at`), the drawn slope, the rock relief, `rocky_at`, the depth of level water (lake, pool, channel), the distance to the nearest lake or pool edge (a 3-4 chamfer distance over the level grid's vertices with water over their drawn ground, outlets excluded, per cover cell with a margin of 14 m), and for the nearest ribbon and the nearest channel the distance past its wet edge, its white share q and its wet half width (`piece_edge`). Then:
+- none on painted cells, rocky cells, scree, rock, snow and the rock bands (ids 9, 11, 12, 15, 16), a rock or snow overlay from blend 128, a rock overlay (11, 15, 16) from blend 64, rock relief of 100 mm or more;
+- none within the reach of a stream or channel with q at least 0.45; a ramp from q 0.25 (slow water is q under 0.25: a calm strip's riffles reach 0.2);
+- the **margin** (weight 3.0): in level water up to 0.40 m deep for reeds (full to 0.15 m) and 0.15 m for sedges (full to 0.05 m); in a slow stream up to min(1.2 m, 0.4 of its wet half width) in from the edge for reeds (full to half of it), 0.6 of that for sedges; or dry within 1.0 m of the edge. Margin banks may be steep (full to 0.25 m per m, none from 0.45); the ground factor is at least 800 (reeds) and 700 (sedges) in water, 500 and 700 on the dry edge;
+- the **bank** behind (weight 0.7, full to 1.5 m, gone at 6 m plus 8 m times the marsh, fen and moor share of the 5 x 5 coarse cells around), ground factors per id (reeds: marsh and fen 1000, moor 850, grassland 450, heath 350, steppe 150, waste 80, none on forest floor and carr; sedges: fen and moor 1000, marsh 900, carr 600, grassland and heath 550, forest floor 250), slope full to 0.12, none from 0.30;
+- times 1 + 0.5 x that wet share (fen and moor water gets the most).
+
+**Draws.** Q8 per tile at weight 1000: reeds 300, sedges 260; times the weight, a clump factor (`cover_patch_keyed`, lattices 9 m and 6 m: 0 below 380, 1000 at 520, 2200 from 850: clumps with gaps, about two fifths bare) and `--cover-density`. A margin draw tries up to four keyed jitters and takes the first on the waterline (in level water within its kind's depth, in a stream within its kind's margin and not fast, or dry within 0.7 m of water); none on the line: no draw, so the margin's plants straddle the water's edge. A bank reed is not drawn within 5 m of a tree (the reed rule); a margin reed is. The water filter's cover and reed rules (which keep plants out of water) are not applied to these draws; boulders and water stones still exclude them. Each stands on `ground_height` - 0.05 m (the drawn ground or bed). Corruption: a draw is dropped with 0.3 x the dry share (ordinary reeds 0.7, so enough stay to hide the edge), browned by the dry share + 0.25 and shrunk by a quarter of the dry share.
+
+**Option.** `--bog-plants on|off` (default on; refused otherwise with ": on or off"); off also with `--look-v3d09` and without the V3D-12 water (no filter).
+
+**Identity.** `--bog-plants off` with `--moods off --clouds off` at the four part-1 check poses (forest start, mountain, pool, stream bank) is byte-identical to bad17c86 (`ident/`, 0 pixels differ).
+
+**Cost** (stereo proxy, `scripts/bench.sh`, 2 rounds, GPU p10 median, on minus `--bog-plants off`): see the table below. All within the +0.3 ms cap and within the two-round noise.
+
+| world | pose | on | off | on - off |
+| --- | --- | --- | --- | --- |
+| 1024 | fen stream `530 263` | 4.34 | 4.42 | -0.08 |
+| 1024 | slow stream `449 707` | 4.53 | 4.57 | -0.04 |
+| 1024 | lake shore `605 253` | 3.19 | 3.17 | +0.02 |
+| 1024 | fen stream `565 252` | 4.09 | 4.12 | -0.03 |
+| 1024 | calm river `890 414` | 4.55 | 4.63 | -0.08 |
+| 2048 | water (stream bank) | 5.82 | 5.95 | -0.13 |
+| 2048 | forest | 4.29 | 4.31 | -0.02 |
+| 2048 | fen | 3.37 | 3.41 | -0.04 |
+| 2048 | pool | 4.92 | 4.91 | +0.01 |
+| 2048 | corrupted stream `853 1665` | 4.81 | 4.78 | +0.04 |
+
+The plants add a few hundred card and tall-grass instances in view, below what two rounds resolve. Another engineer was benching shadows on the same GPU during the 2048 runs, so those figures may be disturbed (the negative differences are noise); the 1024 runs show the same picture.
+
+**Tests.** U330 (`cover_test.cpp`): the rule at a point (margin and bank weights, the reach and the wet share, depths in level water, a slow and a fast stream in and beside it, a pool beside a fast and a slow channel, rock, scree, snow, rock bands, rocky cells, rock relief, overlays, steep and painted ground, forest floor, no water, the clump factor). U331 (`water_test.cpp`): on a pool fixture (PitStream), draws twice equal, every root at or under the drawn ground, every reed in water at most 0.40 m deep and sedge 0.15 m, some in the shallows, none in the pool's middle, none when off, none on rock, snow or scree ground, fewer on steppe than fen.
+
+**Readings.** The red, steep banks of the stream at `910 1627` are not rock cover (no rock relief, no rock overlay at the water's foot), so reeds stand at the water's edge under them in the calm pool below the rapid; the rapid itself has none. The dead-wood "pool" at `901 1713` is a stream with a white rapid below it, so only its calm upper margin gets plants. The fen at `932 1301` was already a reed bed; the change there is small.
+
+**Only the headset can judge:** whether the straight water edges now read as broken (Paul's dawn shot at `853 1665`), whether the margin is dense enough without looking like a hedge, whether the dull corrupted tussocks read as dead, and whether reeds standing in water look rooted.
 
 ## 7. Part 3: wind
 

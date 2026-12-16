@@ -1491,6 +1491,7 @@ private:
     int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
     bool stars_opt_ = true;
     bool clouds_opt_ = true;
+    bool bog_plants_ = true;  // V3D-14 6.12: --bog-plants on|off
     terrain::ShadowFilter shadow_filter_opt_ = terrain::ShadowFilter::automatic;  // V3D-14 r5
     int shadow_filter_set_ = -1;  // V3D-14 r7: the quality last given to the server (-1 none; 1 hard, 0 soft)
     godot::DirectionalLight3D* moon_ = nullptr;
