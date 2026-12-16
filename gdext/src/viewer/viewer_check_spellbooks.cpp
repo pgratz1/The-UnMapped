@@ -364,6 +364,47 @@ void check_spellbooks(ViewerScreen& screen, const ViewerCheckOptions& options, c
                        (ends_with(text, want) ? godot::String() : ", expected to end '" + to_godot(want) + "'"));
         }
     }
+    // C4 (P6-06a 4.1): the first copy left (state 2) at a site of a
+    // settlement that is a ruin drawn at E: the ruin's hover ends with the
+    // books left at its sites (every copy shows at E); reported, not
+    // failed, when the world has none.
+    {
+        model->set_year(end);
+        const godot::Array now = model->get_markers();
+        const worldgen::inspect::SpellbookRow* pick = nullptr;
+        int64_t index = -1;
+        for (const auto& r : copies.rows()) {
+            const worldgen::inspect::SiteRow* site = r.state == 2 && r.site != 0 ? sites.row(r.site) : nullptr;
+            if (site == nullptr || site->settlement == 0) {
+                continue;
+            }
+            index = marker_index(now, "ruin", site->settlement);
+            index = index >= 0 ? index : marker_index(now, "faded", site->settlement);
+            if (index >= 0) {
+                pick = &r;
+                break;
+            }
+        }
+        if (pick == nullptr) {
+            expect(true, "C4 a copy left in a ruin: none (reported)");
+        } else {
+            const int64_t town = sites.row(pick->site)->settlement;
+            std::vector<std::string> items;
+            for (const auto& r : copies.rows()) {
+                const worldgen::inspect::SiteRow* site = r.state == 2 && r.site != 0 ? sites.row(r.site) : nullptr;
+                if (site != nullptr && site->settlement == town) {
+                    items.push_back(book_of(r.book)->title + " (left at " + site_name(r.site) + ")");
+                }
+            }
+            const std::string want = list(items);
+            const std::string text = hover(index);
+            expect(ends_with(text, want),
+                   "C4 ruin s" + godot::String::num_int64(town) + " holds a copy of b" +
+                       godot::String::num_int64(pick->book) + " left at si" + godot::String::num_int64(pick->site) +
+                       ": '" + to_godot(text) + "'" +
+                       (ends_with(text, want) ? godot::String() : ", expected to end '" + to_godot(want) + "'"));
+        }
+    }
     model->set_year(start_year);
 }
 

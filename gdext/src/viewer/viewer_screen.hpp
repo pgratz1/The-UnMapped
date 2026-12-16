@@ -493,6 +493,7 @@ private:
     bool check_expect_trail_ = false;       // P6-03 18
     bool check_expect_sea_route_ = false;
     bool check_expect_old_road_ = false;
+    bool check_expect_ferry_ = false;
     bool check_expect_sites_ = false;  // P6-04 17
     bool check_expect_tomb_ = false;
     bool check_expect_grave_ = false;

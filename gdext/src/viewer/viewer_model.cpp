@@ -1340,7 +1340,7 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
         it = glyphs_.emplace(key_name, std::move(swatch)).first;
     }
     if (it == glyphs_.end() && (key_name == "road" || key_name == "trail" || key_name == "sea route" ||
-                                key_name == "old road")) {
+                                key_name == "old road" || key_name == "ferry")) {
         // P6-03 18: the key list's icons of a route (no marker glyph): a level
         // line across a radius 3 grid, as the route is drawn on the map: a
         // road a fill line between two ink lines (the key list draws ink in
@@ -1351,7 +1351,11 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
         line.radius = 3;
         line.cells.assign(49, worldgen::inspect::GLYPH_NONE);
         for (std::size_t x = 0; x < 7; ++x) {
-            const bool on = key_name == "trail" ? x % 2 == 0 : key_name == "sea route" ? x % 6 < 4 : true;
+            // P6-06a 2.9: a ferry dashes of two cells and gaps of two.
+            const bool on = key_name == "trail"       ? x % 2 == 0
+                            : key_name == "sea route" ? x % 6 < 4
+                            : key_name == "ferry"     ? x % 4 < 2
+                                                      : true;
             line.cells[21 + x] = on ? worldgen::inspect::GLYPH_FILL : worldgen::inspect::GLYPH_NONE;
             if (key_name == "road") {
                 line.cells[14 + x] = worldgen::inspect::GLYPH_INK;
@@ -1465,6 +1469,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             // P4-05 12.1 F6: a ruin with no ruin event says so.
             text += ": " + (s.ruin_event != 0 ? sentence(s.ruin_event) : std::string("cause not recorded"));
             text += history_.ruin_dungeon_text(s.settlement);  // P6-04 17: the ruin's dungeon
+            text += history_.left_books_text(s.settlement);    // P6-06a 4.1: books left in the ruin
         }
     }
     return to_godot(text);
@@ -1537,6 +1542,9 @@ godot::Array ViewerModel::get_marker_legend() const {
         godot::PackedInt32Array colours = last["colours"];
         colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_ROAD_EDGE)));
         last["colours"] = colours;
+    }
+    if (options.roads && history_.has_ferry()) {  // P6-06a 2.9
+        row("ferry", "ferry", rgb_of(worldgen::inspect::ROUTE_FERRY));
     }
     if (options.trails) {
         row("trail", "trail", rgb_of(worldgen::inspect::ROUTE_TRAIL));

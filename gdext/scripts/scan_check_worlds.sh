@@ -54,6 +54,11 @@
 #   book_tomb book_guild book_lore_temple book_sanctum book_remnant
 #                                 P6-06 C0 (a spellbook row of place 2, 3, 4, 5 or 6)
 #   book_plundered                C3 (a spellbook row of state 3, plundered to a capital)
+#   book_left_ruin                C4 (P6-06a 4.1: a spellbook row of state 2 whose site belongs to
+#                                 a ruined settlement)
+#   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
+#                                 shipped data no world has one, so scan with the data root
+#                                 worldgen/tests/data/ferry)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -106,6 +111,9 @@ for p, w in ((2, "book_tomb"), (3, "book_guild"), (4, "book_lore_temple"), (5, "
         words.append(w)
 if db.execute("SELECT count(*) FROM spellbook WHERE state = 3").fetchone()[0]:
     words.append("book_plundered")
+if db.execute("SELECT count(*) FROM spellbook b JOIN site s ON s.id = b.site JOIN settlement t ON t.id = s.settlement "
+              "WHERE b.state = 2 AND t.status IN (3, 4)").fetchone()[0]:
+    words.append("book_left_ruin")
 print(largest, near, *words)
 PY
 )
@@ -154,6 +162,7 @@ PY
   [ "${roads:-0}" -gt "$(echo "$open" | cut -d/ -f1)" ] 2>/dev/null && f="$f old_road"
   [ "${bridges:-0}" -gt 0 ] 2>/dev/null && f="$f bridge"
   [ "$(echo "${by:-0/0/0/0}" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tier2"
+  [ "$(wv ferries)" -gt 0 ] 2>/dev/null && f="$f ferry"
   [ "$(wv battlefields)" -gt 0 ] 2>/dev/null && f="$f battlefield"
   [ "$(wv barrows)" -gt 0 ] 2>/dev/null && f="$f barrow"
   tombs=$(wv tombs); tombs=${tombs:-0/0/0}

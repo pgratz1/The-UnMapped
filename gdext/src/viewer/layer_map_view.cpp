@@ -1275,6 +1275,20 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
             out.push_back(std::move(dots));
         }
     }
+    // 3a (P6-06a 2.9). Ferry crossings: screen-space dashes of FERRY_DASH_PX
+    // (2 px), 4 px on and 4 px off, in ROUTE_FERRY, with no case.
+    {
+        RouteDrawItem ferry = item(RouteStyle::ferry, false, true, FERRY_DASH_PX, worldgen::inspect::ROUTE_FERRY);
+        for (const RouteStroke& s : route_strokes_) {
+            if (s.style == RouteStyle::ferry && s.geometry && visible(*s.geometry)) {
+                to_screen(*s.geometry, offset_, z, points, wet);
+                dashes(points, wet, FERRY_DASH_ON_PX, FERRY_DASH_OFF_PX, false, ferry.points);
+            }
+        }
+        if (!ferry.points.empty()) {
+            out.push_back(std::move(ferry));
+        }
+    }
     // 4, 5. Roads: every case (in the bridge colour where the road is over
     // water), then every core, so roads that meet or run together merge.
     {

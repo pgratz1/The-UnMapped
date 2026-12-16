@@ -6553,7 +6553,12 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const worldgen::inspect::RoadRow* road = nullptr;
         for (const int64_t id : ri->in_force(end)) {
             const auto* r = ri->row(id);
-            road = road == nullptr && r != nullptr && (r->kind == 1 || r->kind == 2) && !r->cells.empty() ? r : road;
+            // P6-06a: a ferry road's crossing is no road core, so R0 takes
+            // the first road that is not a ferry (R6 checks ferries).
+            road = road == nullptr && r != nullptr && (r->kind == 1 || r->kind == 2) && r->trace != 4 &&
+                           !r->cells.empty()
+                       ? r
+                       : road;
         }
         if (road == nullptr) {
             check.expect(!options.expect_roads, godot::String("R0 a road in force at the present: none") +
@@ -6800,8 +6805,8 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     {
         const worldgen::inspect::RoadRow* old = nullptr;
         for (const auto& r : ri->rows()) {
-            old = old == nullptr && (r.kind == 1 || r.kind == 2) && r.ended_year && *r.ended_year > r.built_year &&
-                          !r.cells.empty()
+            old = old == nullptr && (r.kind == 1 || r.kind == 2) && r.trace != 4 && r.ended_year &&
+                          *r.ended_year > r.built_year && !r.cells.empty()
                       ? &r
                       : old;
         }
@@ -7122,6 +7127,328 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         model->set_browser_level("summary");
         model->clear_selection();
     }
+    model->set_year(start_year);
+}
+
+// --- P6-06a 2.9: R6 ferry crossings ------------------------------------------
+// R6 (--expect-ferry): the first ferry road (trace 4) in force at E (else in
+// its first year). The map's overlay equals worldgen's draw_routes (the
+// check's own index and water layer); its crossing's dash cells (chain
+// position p mod 4 < 2) show ROUTE_FERRY and its gap cells the map, where
+// no other route meets them; a dash cell away from every land road cell is
+// hovered as "ferry on the road from <A> to <B>, built by <realm>" and
+// RoadIndex::crossing gives ferry there; a cell of a land leg named by no
+// other road is hovered with " (with a ferry)"; the key row `ferry` is
+// listed while Roads is on, and the Roads box removes the dashes, the key
+// row and the ferry hover, and all come back. Above VECTOR_ZOOM (zoom 8 on
+// the crossing) the crossing is a screen-space item of FERRY_DASH_PX in
+// ROUTE_FERRY whose dashes are at most FERRY_DASH_ON_PX long, no road core
+// runs within half a cell of an inner crossing cell, and a gap cell names
+// the ferry (the hover of the drawn line); with the screen-space lines off
+// (--raster-lines) nothing is drawn in screen space and the tiles show the
+// dash cells again.
+void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
+    using worldgen::history::EntityType;
+    godot::Ref<ViewerModel> model = screen.get_model();
+    const LibraryWorld lib = open_library_world(model->get_world_path());
+    if (!lib.problem.empty()) {
+        check.expect(false, "R6 the check reads the world: " + to_godot(lib.problem));
+        return;
+    }
+    const auto& v = lib.history->view;
+    const int64_t start_year = model->get_year();
+    const int64_t end = model->get_end_year();
+    LayerMapView* view = screen.map_view();
+    std::optional<worldgen::inspect::RoadIndex> ri;
+    std::vector<std::uint8_t> water;
+    {
+        auto loaded = worldgen::inspect::RoadIndex::load(*lib.reader, &*lib.history);
+        auto w = worldgen::inspect::read_layer_values(*lib.reader, "water");
+        if (!loaded.ok() || !w.ok()) {
+            check.expect(false, "R6 the check reads the road table and the water layer: " +
+                                    to_godot(!loaded.ok() ? loaded.error().message : w.error().message));
+            return;
+        }
+        ri.emplace(std::move(loaded).value());
+        for (const int64_t c : w.value()) {
+            water.push_back(static_cast<std::uint8_t>(c));
+        }
+    }
+    const worldgen::inspect::RoadRow* ferry = nullptr;
+    for (const auto& r : ri->rows()) {
+        if (r.trace == 4 && ri->ferry(r.id)) {
+            ferry = &r;
+            break;
+        }
+    }
+    if (ferry == nullptr) {
+        check.expect(!options.expect_ferry,
+                     godot::String("R6 a ferry road: none") + (options.expect_ferry ? " (--expect-ferry)" : " (reported)"));
+        return;
+    }
+    const auto N = static_cast<uint32_t>(lib.reader->map_size());
+    const auto n = static_cast<int32_t>(N);
+    const auto name_of = [&v](EntityType type, int64_t id, const char* fallback) {
+        const std::string* name = id != 0 ? v.name(type, id) : nullptr;
+        return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
+    };
+    const auto in_force = [&ri](int64_t year, int64_t id) {
+        const std::vector<int64_t> f = ri->in_force(year);
+        return std::binary_search(f.begin(), f.end(), id);
+    };
+    const int64_t year = in_force(end, ferry->id) ? end : ferry->built_year;
+    // The landings and the crossing's positions in the chain.
+    const worldgen::inspect::FerryCrossing fc = *ri->ferry(ferry->id);
+    const auto pos = [](const worldgen::inspect::RoadRow& r, int32_t c) {
+        const auto it = std::find(r.cells.begin(), r.cells.end(), c);
+        return it == r.cells.end() ? std::size_t{0} : static_cast<std::size_t>(it - r.cells.begin());
+    };
+    const std::size_t i0 = pos(*ferry, fc.first_water);
+    const std::size_t i1 = pos(*ferry, fc.last_water);
+    const auto on_crossing = [&](const worldgen::inspect::RoadRow& r, int32_t c) {
+        if (r.trace != 4) {
+            return false;
+        }
+        const auto f = ri->ferry(r.id);
+        if (!f) {
+            return false;
+        }
+        const std::size_t p = pos(r, c), a = pos(r, f->first_water), b = pos(r, f->last_water);
+        return r.cells[p] == c && p >= a && p <= b;
+    };
+    // The in-force rows at Y whose land cells (crossings left out) lie at or
+    // 8-next to a cell (kinds 1, 2), and every in-force row through the cell.
+    const auto land_roads_near = [&](int32_t c) {
+        std::set<int64_t> out;
+        const std::vector<int64_t> f = ri->in_force(year);
+        for (int32_t dy = -1; dy <= 1; ++dy) {
+            for (int32_t dx = -1; dx <= 1; ++dx) {
+                const int32_t x = c % n + dx, y = c / n + dy;
+                if (x < 0 || y < 0 || x >= n || y >= n) {
+                    continue;
+                }
+                for (const int64_t id : ri->at_cell(y * n + x)) {
+                    const auto* r = ri->row(id);
+                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && std::binary_search(f.begin(), f.end(), id) &&
+                        !on_crossing(*r, y * n + x)) {
+                        out.insert(id);
+                    }
+                }
+            }
+        }
+        return out;
+    };
+    const auto others_at = [&](int32_t c) {
+        int64_t k = 0;
+        for (const int64_t id : ri->at_cell(c)) {
+            k += id != ferry->id && in_force(year, id) ? 1 : 0;
+        }
+        return k;
+    };
+    const auto rgb_word = [](worldgen::inspect::Rgb c) {
+        return (uint32_t{c.r} << 16U) | (uint32_t{c.g} << 8U) | uint32_t{c.b};
+    };
+    const uint32_t FERRY = rgb_word(worldgen::inspect::ROUTE_FERRY);
+    const auto bytes_of = [](const godot::Ref<godot::Image>& image) {
+        std::vector<std::uint8_t> out;
+        if (image.is_valid() && image->get_format() == godot::Image::FORMAT_RGB8) {
+            const godot::PackedByteArray d = image->get_data();
+            out.assign(d.ptr(), d.ptr() + d.size());
+        }
+        return out;
+    };
+    const auto px = [](const std::vector<std::uint8_t>& b, std::size_t cell) -> uint32_t {
+        return cell * 3U + 2U < b.size()
+                   ? (uint32_t{b[cell * 3U]} << 16U) | (uint32_t{b[cell * 3U + 1U]} << 8U) | uint32_t{b[cell * 3U + 2U]}
+                   : 0xFFFFFFFFU;
+    };
+    const auto legend_has = [&model](const char* label) {
+        const auto labels = legend_labels(model->get_marker_legend());
+        return std::find(labels.begin(), labels.end(), std::string(label)) != labels.end();
+    };
+    const auto xy = [n](int32_t c) { return "(" + std::to_string(c % n) + ", " + std::to_string(c / n) + ")"; };
+    const auto hover_at = [&model, n](int32_t c, bool whole) {
+        return to_utf8(model->describe_cell_with_routes(c % n, c / n, whole));
+    };
+
+    screen.choose_view(model->get_territory_view());
+    screen.mark_land_marks()->set_pressed(false);  // the overlay is compared cell by cell
+    view->fit_to_view();
+    model->set_year(year);
+    std::string wrong;
+    const std::vector<std::uint8_t> base = bytes_of(view->get_image());
+    const std::vector<std::uint8_t> shown = bytes_of(view->get_shown_image());
+    int64_t differ = -1;
+    if (base.size() == std::size_t{N} * N * 3U && shown.size() == base.size()) {
+        std::vector<std::uint8_t> expected = base;
+        worldgen::inspect::draw_routes(expected, N, N, 1U, *ri, water, year, worldgen::inspect::MarkerOptions{});
+        differ = 0;
+        for (std::size_t i = 0; i < expected.size(); i += 3U) {
+            differ += expected[i] != shown[i] || expected[i + 1U] != shown[i + 1U] || expected[i + 2U] != shown[i + 2U] ? 1 : 0;
+        }
+        if (differ != 0) {
+            wrong = std::to_string(differ) + " cells of the overlay differ from draw_routes";
+        }
+    } else {
+        wrong = "the view's images are not " + std::to_string(N) + " x " + std::to_string(N) + " RGB8";
+    }
+    // The dashes and gaps of the crossing.
+    int64_t dashes = 0, bad_dash = 0, gaps = 0, bad_gap = 0;
+    int32_t hover_cell = -1, gap_cell = -1;
+    for (std::size_t p = i0; p <= i1 && p < ferry->cells.size(); ++p) {
+        const int32_t c = ferry->cells[p];
+        if (others_at(c) != 0) {
+            continue;
+        }
+        if (p % 4 < 2) {
+            ++dashes;
+            bad_dash += px(shown, static_cast<std::size_t>(c)) != FERRY ? 1 : 0;
+            if (hover_cell < 0 && land_roads_near(c).empty()) {
+                hover_cell = c;
+            }
+        } else {
+            ++gaps;
+            bad_gap += px(shown, static_cast<std::size_t>(c)) != px(base, static_cast<std::size_t>(c)) ? 1 : 0;
+            if (gap_cell < 0 && land_roads_near(c).empty()) {
+                gap_cell = c;
+            }
+        }
+    }
+    const std::string want = "ferry on the road from " + name_of(EntityType::settlement, ferry->from_settlement, "settlement") +
+                             " to " + name_of(EntityType::settlement, ferry->to_settlement, "settlement") + ", built by " +
+                             name_of(EntityType::civilization, ferry->builder, "civilization");
+    const std::string road_want = "road from " + name_of(EntityType::settlement, ferry->from_settlement, "settlement") +
+                                  " to " + name_of(EntityType::settlement, ferry->to_settlement, "settlement");
+    if (wrong.empty() && (dashes == 0 || bad_dash != 0 || bad_gap != 0)) {
+        wrong = std::to_string(bad_dash) + " of " + std::to_string(dashes) + " dash cells not in ROUTE_FERRY, " +
+                std::to_string(bad_gap) + " of " + std::to_string(gaps) + " gap cells drawn";
+    }
+    std::string hover;
+    if (wrong.empty()) {
+        if (hover_cell < 0) {
+            wrong = "no dash cell away from the land roads for the hover";
+        } else {
+            hover = hover_at(hover_cell, false);
+            if (hover.find("   |   " + want) == std::string::npos) {
+                wrong = "the hover of " + xy(hover_cell) + " is '" + hover + "'";
+            } else if (ri->crossing(hover_cell) != worldgen::inspect::Crossing::ferry) {
+                wrong = "RoadIndex::crossing of " + xy(hover_cell) + " is not ferry";
+            }
+        }
+    }
+    // A land leg's cell named by this road alone.
+    std::string leg_hover;
+    int32_t leg_cell = -1;
+    for (std::size_t p = 0; p < ferry->cells.size() && leg_cell < 0; ++p) {
+        if (p >= i0 && p <= i1) {
+            continue;
+        }
+        const std::set<int64_t> near = land_roads_near(ferry->cells[p]);
+        leg_cell = near.size() == 1 && *near.begin() == ferry->id ? ferry->cells[p] : leg_cell;
+    }
+    if (wrong.empty()) {
+        leg_hover = leg_cell >= 0 ? hover_at(leg_cell, false) : std::string();
+        if (leg_cell < 0 || leg_hover.find(road_want) == std::string::npos ||
+            leg_hover.find(" (with a ferry)") == std::string::npos) {
+            wrong = leg_cell < 0 ? std::string("no leg cell named by this road alone")
+                                 : "the leg hover of " + xy(leg_cell) + " is '" + leg_hover + "'";
+        }
+    }
+    check.expect(wrong.empty(),
+                 "R6 ferry road r" + num(ferry->id) + " from s" + num(ferry->from_settlement) + " to s" +
+                     num(ferry->to_settlement) + " in " + num(year) + ": landings " + to_godot(xy(fc.landing_a)) + " and " +
+                     to_godot(xy(fc.landing_b)) + ", " + num(static_cast<int64_t>(i1 - i0 + 1U)) +
+                     " crossing cells; the overlay equals draw_routes; " + num(dashes) + " dash cells in ROUTE_FERRY, " +
+                     num(gaps) + " gaps left as the map; the hover of " + to_godot(xy(hover_cell)) + " '" + to_godot(hover) +
+                     "'; crossing() gives ferry; the leg cell " + to_godot(xy(leg_cell)) + " reads ' (with a ferry)'" +
+                     (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    // The key row and the Roads box.
+    if (wrong.empty()) {
+        const bool listed = legend_has("ferry");
+        screen.mark_roads()->set_pressed(false);
+        const std::vector<std::uint8_t> off_shown = bytes_of(view->get_shown_image());
+        int64_t left = 0;
+        for (std::size_t p = i0; p <= i1; ++p) {
+            left += px(off_shown, static_cast<std::size_t>(ferry->cells[p])) == FERRY ? 1 : 0;
+        }
+        const bool off = left == 0 && !legend_has("ferry") && hover_at(hover_cell, false).find("ferry on") == std::string::npos;
+        screen.mark_roads()->set_pressed(true);
+        const bool back = legend_has("ferry") && bytes_of(view->get_shown_image()) == shown &&
+                          hover_at(hover_cell, false).find(want) != std::string::npos;
+        check.expect(listed && off && back,
+                     "R6 in " + num(year) + " the key row 'ferry' is listed with Roads on; the Roads box removes the "
+                     "dashes, the key row and the ferry hover, and all come back" +
+                         (listed ? godot::String() : godot::String(": no key row")) +
+                         (off ? godot::String() : godot::String(": not removed")) +
+                         (back ? godot::String() : godot::String(": not back")));
+    }
+    // Above VECTOR_ZOOM, and with the screen-space lines off.
+    if (wrong.empty()) {
+        const double zoom = 8.0;
+        const int32_t mid = ferry->cells[(i0 + i1) / 2];
+        view->centre_on(godot::Vector2(static_cast<float>(mid % n), static_cast<float>(mid / n)), zoom);
+        const auto items = view->route_draw_items();
+        int64_t ferry_items = 0, bad_items = 0, pieces = 0, long_pieces = 0;
+        float nearest_core = 1e30F;
+        for (const auto& item : items) {
+            if (item.style == RouteStyle::ferry) {
+                ++ferry_items;
+                const godot::Color want_colour(worldgen::inspect::ROUTE_FERRY.r / 255.0F,
+                                               worldgen::inspect::ROUTE_FERRY.g / 255.0F,
+                                               worldgen::inspect::ROUTE_FERRY.b / 255.0F);
+                bad_items += item.width != LayerMapView::FERRY_DASH_PX || !item.segments || item.casing ||
+                                     !item.colour.is_equal_approx(want_colour)
+                                 ? 1
+                                 : 0;
+                for (std::size_t k = 0; k + 1 < item.points.size(); k += 2) {
+                    ++pieces;
+                    long_pieces += (item.points[k + 1] - item.points[k]).length() > LayerMapView::FERRY_DASH_ON_PX + 0.01F ? 1 : 0;
+                }
+            } else if (item.style == RouteStyle::road && !item.casing) {
+                for (std::size_t p = i0 + 1; p < i1; ++p) {
+                    const int32_t c = ferry->cells[p];
+                    if (others_at(c) != 0) {
+                        continue;
+                    }
+                    const godot::Vector2 centre = view->cell_centre_position(c % n, c / n);
+                    for (std::size_t k = 0; k + 1 < item.points.size(); ++k) {
+                        const godot::Vector2 a = item.points[k], b = item.points[k + 1];
+                        const godot::Vector2 d = b - a;
+                        const float l2 = d.length_squared();
+                        const float t = l2 > 0.0F ? std::clamp((centre - a).dot(d) / l2, 0.0F, 1.0F) : 0.0F;
+                        nearest_core = std::min(nearest_core, (centre - (a + d * t)).length());
+                    }
+                }
+            }
+        }
+        const bool no_core = nearest_core > 0.5F * static_cast<float>(zoom);
+        const std::string gap_hover = gap_cell >= 0 ? hover_at(gap_cell, true) : std::string();
+        const bool gap_named = gap_cell < 0 || gap_hover.find(want) != std::string::npos;
+        view->set_screen_space_routes(false);
+        const bool raster_empty = view->route_draw_items().empty();
+        const std::vector<std::uint8_t> tiles = bytes_of(view->get_tiles_image());
+        int64_t raster_bad = 0;
+        for (std::size_t p = i0; p <= i1; ++p) {
+            const int32_t c = ferry->cells[p];
+            if (p % 4 < 2 && others_at(c) == 0) {
+                raster_bad += px(tiles, static_cast<std::size_t>(c)) != FERRY ? 1 : 0;
+            }
+        }
+        view->set_screen_space_routes(true);
+        const bool ok = view->routes_in_screen_space() && ferry_items == 1 && bad_items == 0 && pieces > 0 &&
+                        long_pieces == 0 && no_core && gap_named && raster_empty && raster_bad == 0;
+        check.expect(ok, "R6 at zoom " + num(static_cast<int64_t>(zoom)) + " on " + to_godot(xy(mid)) + ": " +
+                             num(ferry_items) + " ferry item of " + godot::String::num(LayerMapView::FERRY_DASH_PX, 1) +
+                             " px with " + num(pieces) + " dashes (" + num(long_pieces) + " longer than " +
+                             godot::String::num(LayerMapView::FERRY_DASH_ON_PX, 1) + " px), the nearest road core " +
+                             godot::String::num(nearest_core < 1e29F ? nearest_core : -1.0F, 1) +
+                             " px from an inner crossing cell (more than half a cell), the gap cell " +
+                             to_godot(xy(gap_cell)) + " names the ferry" + (gap_named ? "" : ": '" + to_godot(gap_hover) + "'") +
+                             "; with the screen-space lines off nothing is drawn in screen space and the tiles show the "
+                             "dashes (" + num(raster_bad) + " missing)");
+        view->fit_to_view();
+    }
+    screen.mark_land_marks()->set_pressed(true);
     model->set_year(start_year);
 }
 
@@ -8303,10 +8630,20 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
         const auto labels = legend_labels(model->get_marker_legend());
         return std::find(labels.begin(), labels.end(), std::string(label)) != labels.end();
     };
+    // The marks at a cell in the hover's order (P6-06a 4: youngest first,
+    // larger year then larger id; the index gives ascending id).
+    const auto hover_order = [&](int64_t x, int64_t y, int64_t year) {
+        std::vector<int64_t> at = marks->at_cell(static_cast<int32_t>(y * N + x), year);
+        std::sort(at.begin(), at.end(), [&](int64_t a, int64_t b) {
+            const int64_t ya = marks->row(a)->year, yb = marks->row(b)->year;
+            return ya != yb ? ya > yb : a > b;
+        });
+        return at;
+    };
     // The text of mark m in a hover, when the hover lists it (one of the
     // first four marks at the cell); empty otherwise.
     const auto hover_part = [&](const LandMarkRow& m, int64_t x, int64_t y, int64_t year) -> std::string {
-        const std::vector<int64_t> at = marks->at_cell(static_cast<int32_t>(y * N + x), year);
+        const std::vector<int64_t> at = hover_order(x, y, year);
         const auto it = std::find(at.begin(), at.end(), m.id);
         if (it == at.end() || it - at.begin() >= 4) {
             return {};
@@ -8375,6 +8712,30 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
                 wrong = "hover '" + hover + "', expected '" + literal + "' in it";
             }
         }
+        // P6-06a 4: a cell under two or more marks of different years (the
+        // first such centre of a point mark at E) lists them youngest first,
+        // at most four.
+        std::string stack_note = "; no stacked cell";
+        for (const LandMarkRow& m : marks->rows()) {
+            if (m.year > end || m.radius == 0) {
+                continue;
+            }
+            const std::vector<int64_t> order = hover_order(m.x, m.y, end);
+            if (order.size() < 2 || marks->row(order.front())->year == marks->row(order.back())->year) {
+                continue;
+            }
+            std::string want;
+            for (std::size_t i = 0; i < order.size() && i < 4; ++i) {
+                want += hover_part(*marks->row(order[i]), m.x, m.y, end);
+            }
+            const std::string text = to_utf8(model->describe_cell(m.x, m.y));
+            stack_note = "; stacked cell (" + std::to_string(m.x) + ", " + std::to_string(m.y) + "), " +
+                         std::to_string(order.size()) + " marks, youngest first";
+            if (wrong.empty() && text.find(want) == std::string::npos) {
+                wrong = "the stacked cell's hover '" + text + "' does not list '" + want + "'";
+            }
+            break;
+        }
         // The box.
         const std::vector<std::uint8_t> on_shown = bytes_of(view->get_shown_image());
         screen.mark_land_marks()->set_pressed(false);
@@ -8396,6 +8757,7 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
                                                                 num(field->x) + ", " + num(field->y) + "): '" +
                                                                 to_godot(hover) + "'"
                                                           : godot::String()) +
+                                        to_godot(stack_note) +
                                         (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
     }
 
@@ -8504,19 +8866,42 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
 
     // L3: a refuge mark (kind 7, from a 42 or a kind-7 site).
     {
+        // P6-06a 4: the hover lists the four youngest marks of a cell, so an
+        // old refuge mark may be listed only off its centre (under fewer
+        // younger marks): the first cell of its disc, row by row, whose
+        // hover lists it.
+        int64_t hx = -1, hy = -1;
+        const auto listed_at = [&](const LandMarkRow& r) {
+            for (int64_t dy = -r.radius; dy <= r.radius; ++dy) {
+                for (int64_t dx = -r.radius; dx <= r.radius; ++dx) {
+                    const int64_t x = r.x + dx, y = r.y + dy;
+                    if (dx * dx + dy * dy > r.radius * r.radius || x < 0 || y < 0 || x >= int64_t{N} ||
+                        y >= int64_t{N}) {
+                        continue;
+                    }
+                    if (!hover_part(r, x, y, end).empty()) {
+                        hx = x;
+                        hy = y;
+                        return true;
+                    }
+                }
+            }
+            return false;
+        };
         const LandMarkRow* m = first_mark([&](const LandMarkRow& r) {
-            return r.kind == 7 && !hover_part(r, r.x, r.y, end).empty();
+            return r.kind == 7 && (!hover_part(r, r.x, r.y, end).empty() ? (hx = r.x, hy = r.y, true) : listed_at(r));
         });
         const LandMarkRow* any = first_mark([](const LandMarkRow& r) { return r.kind == 7; });
         if (any == nullptr) {
             check.expect(!options.expect_refuge_mark,
                          godot::String("L3 a refuge mark: none") + (options.expect_refuge_mark ? " (--expect-refuge-mark)" : ""));
         } else {
-            const std::string want = m != nullptr ? hover_part(*m, m->x, m->y, end) : std::string();
-            const std::string hover = m != nullptr ? to_utf8(model->describe_cell(m->x, m->y)) : std::string();
+            const std::string want = m != nullptr ? hover_part(*m, hx, hy, end) : std::string();
+            const std::string hover = m != nullptr ? to_utf8(model->describe_cell(hx, hy)) : std::string();
             const bool ok = m != nullptr && (m->source == 9 || m->source == 10) && hover.find(want) != std::string::npos &&
                             want.find("; marked: refuge (") == 0;
-            check.expect(ok, "L3 refuge mark " + num(m != nullptr ? m->id : any->id) + ": '" + to_godot(hover) + "'" +
+            check.expect(ok, "L3 refuge mark " + num(m != nullptr ? m->id : any->id) + " at (" + num(hx) + ", " + num(hy) +
+                                 "): '" + to_godot(hover) + "'" +
                                  (ok ? godot::String() : ", expected '" + to_godot(want) + "' in it"));
         }
     }
@@ -9031,6 +9416,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
             // P6-05a: Z0 to Z3, lines and markers by zoom.
             check_lines_by_zoom(screen, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
         }
+    }
+    if ((options.expect_ferry || options.expect_history == "loaded") && model->has_history()) {
+        check_ferry(check, screen, options);  // P6-06a 2.9: R6
     }
     if ((options.expect_sites || options.expect_tomb || options.expect_grave || options.expect_dungeon ||
          options.expect_restless ||

@@ -140,6 +140,9 @@ struct ViewerCheckOptions {
     bool expect_trail = false;
     bool expect_sea_route = false;
     bool expect_old_road = false;
+    // P6-06a 2.9: --expect-ferry: R6 must find a ferry road (trace 4); the
+    // check runs alone on a world given only this (the ferry world).
+    bool expect_ferry = false;
     // P6-04 17: --expect-sites (S0: a battlefield at the present), --expect-tomb
     // (S1: a ruler's tomb), --expect-grave (S2: a grave holding an artifact),
     // --expect-dungeon (S3: a dungeon of every origin and inhabitant type the
