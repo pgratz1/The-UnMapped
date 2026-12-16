@@ -1,0 +1,22 @@
+# Pin file of the art archives (docs/handoff-art-archives.md, gdext/README.md
+# "Art archives"). Read by tools/ci/fetch-art.sh and by gdext/CMakeLists.txt.
+# One line per archive, fields separated by blanks:
+#
+#   <set> <version> <size in bytes> <SHA-512 of the zip> <address> [<address>...]
+#
+# The archive file is unmapped-art-<set>-v<version>.zip. Addresses are tried in
+# order; UNSET is a placeholder the fetch script refuses until the owner has
+# created the links. A mirror (GitHub Releases) is one more address on the
+# line. tools/ci/make-art-archives.py rewrites the size and digest fields and
+# keeps the addresses. A new version of a set is a new line value, never an
+# edit of an archive that is already published.
+#
+# Not here, by design: licence manifests (game/assets/<set>/manifest.toml),
+# licence texts, .gdignore files and game/assets/CREDITS.txt stay in git.
+# Generated props (manifest fields generated = true and baker = "<name>") are
+# NOT in these archives: they are licensed for research and evaluation only
+# and get an archive of their own later, on a line of this file with the set
+# name "props-generated". No such archive exists yet.
+terrain 1 194091551 76e656e193fb2f474c1fcd381c12c404067571f934a25cee345cbe6d641c5ae31e68f7f6c3a6812d2f5933535eab93d539a8a67dff43eea88c7d1b1dadea46a7 UNSET
+vegetation 1 78967534 b2f926e1ec9c7000a295b99f7c382c5e732eca6fa82c119ac4a811a68383a4207e9ee08258cf40379825dcd8e8a27c8a8c92cc1d2e028e8db88b9ab99d3183f3 UNSET
+rock 1 9504260 b90636a22fefd366543b2d5d06d3be0d9fbf336dc95921b8374c10eb71d65586e8235344ab90233320abc398f2cdfe98a9e9d8ebdd501c781f3b28dee8b42a0d UNSET

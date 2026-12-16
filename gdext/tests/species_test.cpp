@@ -23,7 +23,7 @@ using namespace unmapped::terrain;
 
 namespace {
 
-std::filesystem::path assets_root() { return std::filesystem::path(UNMAPPED_SOURCE_DIR) / "game" / "assets" / "vegetation"; }
+std::filesystem::path assets_root() { return std::filesystem::path(UNMAPPED_ART_DIR) / "vegetation"; }
 
 std::string read_text(const std::filesystem::path& p) {
     std::ifstream in(p, std::ios::binary);

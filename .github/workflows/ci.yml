@@ -313,6 +313,27 @@ jobs:
           echo "UNMAPPED_GODOT_PATH=$godot" >> "$GITHUB_ENV"
           "$godot" --headless --version
 
+      # Art archives (docs/handoff-art-archives.md). INACTIVE until the owner has
+      # created the download links in tools/ci/art-archives.pin (their address
+      # is UNSET): the gdext jobs read the checkout's game/assets/ meanwhile.
+      # To switch on: replace `false` below by `true`, pass
+      # -DUNMAPPED_ART_SOURCE=fetched -DUNMAPPED_ART_ROOT="$ART_DIR" to the
+      # Configure step, and after the art has left game/assets/ make `fetched`
+      # the default (gdext/README.md "Art archives"). The `build` jobs never
+      # fetch art. A restored cache is re-verified by the fetch step.
+      - name: Restore the art archives
+        if: ${{ false }}
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/unmapped/assets
+          key: art-${{ runner.os }}-${{ hashFiles('tools/ci/art-archives.pin') }}
+
+      - name: Fetch and verify the art archives
+        if: ${{ false }}
+        run: |
+          echo "ART_DIR=$RUNNER_TEMP/unmapped/assets" >> "$GITHUB_ENV"
+          bash tools/ci/fetch-art.sh --art-dir "$RUNNER_TEMP/unmapped/assets"
+
       # One cache per preset, compiler version, godot-cpp and Terrain3D tree. It is
       # saved once per key (keys are immutable); later runs restore it, and a
       # changed godot-cpp or compiler starts from the newest older cache.

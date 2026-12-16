@@ -15,7 +15,7 @@ using namespace unmapped::terrain;
 
 namespace {
 
-std::filesystem::path assets_dir() { return std::filesystem::path(UNMAPPED_SOURCE_DIR) / "game" / "assets"; }
+std::filesystem::path assets_dir() { return std::filesystem::path(UNMAPPED_ART_DIR); }
 
 }  // namespace
 
