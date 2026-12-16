@@ -1,6 +1,6 @@
 # P6-06a Ferry crossings and mark sizes
 
-Status: **r1, 2026-12-16, approved by the lead** (with 4.1 added by the lead). A small follow-up to P6-03 (road network) and P6-05 (land marks) on Paul's decisions of 2026-12-15 (proposals "Paul's answers of 2026-12-15: the two new P6 items…"; design 12 "Islands beyond bridge range"). Baseline: P6-06, generator **0.49.0**, schema 26, world report v8, history report v23, 165 streams. This stage is generator **0.50.0**, schema **27** (no DDL change: a new code in `road.trace`, new meanings of `land_mark.strength` for two sources), world report **v9**, history report v23 unchanged, 165 streams, no new event kind, site kind or table. No history byte changes. Everything in P6-03 r2 and P6-05 r2 not named here stands.
+Status: **r2, 2026-12-16** (r1 approved by the lead, with 4.1 added by the lead; r2 adds 15, drawing only, on the world critic's F1 to F4 and F6). A small follow-up to P6-03 (road network) and P6-05 (land marks) on Paul's decisions of 2026-12-15 (proposals "Paul's answers of 2026-12-15: the two new P6 items…"; design 12 "Islands beyond bridge range"). Baseline: P6-06, generator **0.49.0**, schema 26, world report v8, history report v23, 165 streams. This stage is generator **0.50.0**, schema **27** (no DDL change: a new code in `road.trace`, new meanings of `land_mark.strength` for two sources), world report **v9**, history report v23 unchanged, 165 streams, no new event kind, site kind or table. No history byte changes. Everything in P6-03 r2 and P6-05 r2 not named here stands.
 
 Read: P6-03 r2 (2, 5, 6, 9, 10, 11, 13, 14, 15, 16, 17, 20, 21, 24, 32); P6-05 r2 (4, 5, 8, 9, 10, 13, 14.1, 16.1, 17, 19); `docs/reviews/p6-03-impl-notes.md` ("Untraced roads", "Lake strait bridges"); `docs/reviews/p6-05-land-marks-world-critic.md` F3, F4; `worldgen/src/derive/routes.cpp` (`road()`), `marks.cpp` (`derive_marks`).
 
@@ -59,9 +59,9 @@ Header `# worldgen report v9`. In `[routes]`: `roads_by_trace = <t0>/<t1>/<t2>/<
 
 ### 2.9 Drawing and viewer (amends P6-03 17.3, 17.4, 18; P6-05 16.1)
 
-- Colour **`ROUTE_FERRY`** (58, 34, 16). Pass 4, 5 (roads) and pass 1 (old roads) draw a trace-4 row's land cells only. New pass 3a, after trails and before roads: for each trace-4 row in force, its crossing cells at chain positions p with p mod 4 < 2, in `ROUTE_FERRY`, with no case (short dark dashes on the water, distinct from the white sea-route dashes). An old ferry's crossing is not drawn.
-- Viewer, above `VECTOR_ZOOM`: the crossing as screen-space 2 px dashes, 4 on 4 off, in `ROUTE_FERRY`; below it the raster overlay. Hover on a drawn crossing cell, after road cells and before trails: `ferry on the road from <A> to <B>, built by <realm>[ with <realm>] in <year>`. A trace-4 road's hover on its legs adds ` (with a ferry)`. Key list row `ferry` while `Roads` is on and the world has one.
-- Headless check **R6** (`--expect-ferry`): the overlay equals `draw_routes`; a crossing cell's hover names the towns and the builder; `crossing` gives ferry there. Check world: the scan script searches seeds 0 to 499 at 512 with the `ferry` data root (witness `ferry`); if none holds a ferry, seed 57 at 1024 with that root (2.10), run for R6 only.
+- Pass 4, 5 (roads) and pass 1 (old roads, by the land rule p mod 6 < 4) draw a trace-4 row's land cells only. New pass 3a, after trails and before roads: the crossing of each trace-4 row in force as cased dashes of 15.2. Pass 1 draws the crossing of an old ferry road (a trace-4 row in `old_roads(year)`) by 15.3. (r2: the r1 rule of uncased `ROUTE_FERRY` dashes at p mod 4 < 2 and of no old crossing is withdrawn; `ROUTE_FERRY` is removed.)
+- Viewer, above `VECTOR_ZOOM`: the crossing as the screen-space cased dashes of 15.2; below it the raster overlay. Hover on a drawn crossing cell (a dash cell of 15.2; every crossing cell above `VECTOR_ZOOM`), after road cells and before trails: `ferry on the road from <A> to <B>, built by <realm>[ with <realm>] in <year>`. A drawn old crossing cell reads as the old road's text. A trace-4 road's hover on its legs adds ` (with a ferry)`. Key list row `ferry` while `Roads` is on and the world has one, with the icon of 15.2.
+- Headless check **R6** (`--expect-ferry`): the overlay equals `draw_routes`; a crossing cell's hover names the towns and the builder; `crossing` gives ferry there; the screen-space dashes of 15.2 and the old crossing of 15.3 (15.5). Check world: the scan script searches seeds 0 to 499 at 512 with the `ferry` data root (witness `ferry`); if none holds a ferry, seed 57 at 1024 with that root (2.10), run for R6 only.
 
 ### 2.10 Shipped and test outcomes
 
@@ -109,7 +109,7 @@ Covered land is a union, and every raided town also carries ruin, sack or plague
 
 ## 4. The shown mark of a stack (drawing only; amends P6-05 14.1, 16.1)
 
-`draw_land_marks`: among the point marks covering a cell, the shown mark is the first by (kind priority, then larger `year`, then larger id); region marks likewise, only where no point mark is shown. The half-strength rule reads the shown mark's year, so a town raided until 2188 shows its 2188 raid. The viewer's hover lists covering marks youngest first (larger `year`, then larger id), at most four. `LandMarkIndex` does not change (`at_cell` stays ascending id; callers order). No world byte moves; marker goldens do.
+`draw_land_marks`: among the point marks covering a cell, the shown mark is the first by (kind priority, then larger `year`, then larger id); region marks likewise, only where no point mark is shown. The half-strength rule reads the shown mark's year, so a town raided until 2188 shows its 2188 raid. The weights, the edge ring and the functions `shown_land_marks` and `land_mark_pixel` are those of 15.1; this order is unchanged by them. The viewer's hover lists covering marks youngest first (larger `year`, then larger id), at most four. `LandMarkIndex` does not change (`at_cell` stays ascending id; callers order). No world byte moves; marker goldens do.
 
 ### 4.1 Books left in a ruin (viewer only; amends P6-06 12)
 
@@ -125,6 +125,7 @@ Against 0.49.0 on the same seed and parameters, with shipped data: `hash --detai
 2. P6-03 invariant 5 restated: tier 0 only for an end on no body, a failed search at every tier on one body, or ends on different bodies with neither a bridge nor (ferry on) a ferry search and legs that succeed.
 3. Every M6 mark has `strength` = its 48's `dead` and radius `rad(raid, dead)`; every M9 mark `strength` = years stood (3.1).
 4. Identity (5) on every shipped seed sampled.
+5. Drawing (15): every dash of a crossing lies on crossing cells and no case cell is a crossing cell; the first dash starts on crossing position 0 and, when there are two or more, the last ends on position m − 1; a ring cell is a land cell whose shown mark has radius ≥ 2, is not of kind 8, and that has a 4-neighbour on the map which that mark does not cover. No world byte depends on any of it.
 
 ## 7. Targets (1024 defaults, A = seeds 0 to 99, B = 100 to 199; X = 2048 seeds 0 to 9)
 
@@ -150,6 +151,7 @@ Integers only; the ferry search uses P6-03 5's total order and weights below 2^3
 - **Hand grids** in `worldgen/tests/data/routes/grids.txt`: `ferry-lake` (island in a lake beyond `bridge_cells`), `ferry-sea` (offshore island), `ferry-off` (field absent: tier 0), `ferry-bridge` (a bridge in reach wins), `ferry-none` (bodies split by a river corner pinch with no water path: tier 0), `ferry-twice` (two roads to one island; the second reuses the crossing via `SHARED_FERRY`), `ferry-ties` (two equal crossings; smaller predecessor wins), `ferry-shore-town` (La = a, a one-cell leg). Marks grids in `worldgen/tests/data/marks/grids.txt`: raids at `dead` 0, 1, 15, 484 and 1,007; an overrun (might kept); a 42 whose town stands to E, is ruined, and is ruined in the hiding year; stacked raids across `OLD_RUIN_YEARS`.
 - **References**: `p6_03_routes_reference.py` gains the ferry (switch `use_050()`), `p6_05_land_marks_reference.py` the raid and refuge rules, `p4_markers_reference.py --version 0.50.0` the ferry pass and the youngest-shown order, `p3_data_reference.py` the new fields, `p3_report_reference.py` the stamps (0.50.0, schema 27, report v9). Written from this text, not the C++.
 - **Goldens**: new `worldgen/tests/golden/p6-06a-ferries.txt` (constants, grid rows, reader lines, `[routes]` lines and draw hashes of the ferry grids, marks grid rows, radius vectors of 3.3, the ferry world seed 57 at 1024's `table road` hash); new identity golden `p6-06a-identity.txt` recorded from 0.49.0 (shipped 0 and 1 at 1024, `roads-sea` 8 at 512): every `hash --detail` line but `file`, `schema`, `table meta`, `table land_mark`, and both history reports without `generator_version`. Re-recorded by their references: `p6-05-marks.txt` (rows and drawing hashes), `p6-03-routes.txt` (the `[routes]` lines, v9), `p4-04-markers.txt` and every case's `markers.txt`; by L-M1 the version lines and the world-file hashes (`p0-`, `p1-`, `p3-worlds.txt`, `p3-01-data.txt`, `p3-07-report.txt` and the others P6-06 16 names). Older identity tests that compare `table land_mark` (`p6-04a-identity.txt`, `p6-06-identity.txt`) or the `[routes]` block against an earlier version drop those lines from the comparison; their golden files do not move.
+- **Drawing (r2, 15)**: the hand cases of 15.6 go into `derive_ferries_p606a_unit_test.cpp` and `p6-06a-ferries.txt`; the drawing goldens that move are listed in 15.5. Every test that hard-codes the weights 6 and 3, the old corrupted colour or `ROUTE_FERRY` takes the values of 15 (P6-05's hand canvas tests among them).
 - **Hash case**: none added. Every case reads the shipped `game/data`, which writes no ferry; the land mark changes reach every history case. Cross-compiler coverage of ferries comes from `-ferries-golden` on every preset.
 
 ## 10. For later stages and the 3D track
@@ -182,7 +184,90 @@ None. K-R1 is the lead's reading of Paul's "how long it stood" and stands unless
 3. P6-03 33 item 1 (the stale `crossing` comment in `route_index.hpp`) is fixed with 2.7's change.
 4. Work split: generator engineer (2, 3, 4 library), test writer (6, 9), viewer engineer (2.9, 4 hover, R6), auditor (8), validation (7), world critic (map crops of stacked raids and refuges; ferry crops from the `ferry` root).
 
+## 15. Drawing that can be seen (r2; drawing only; amends 2.9, 4, P6-03 17.3, 17.4, P6-05 14.1)
+
+The world critic (`docs/reviews/p6-06a-ferries-and-mark-sizes-world-critic.md`) finds the sizes and ferries right in the data but invisible: tints too faint for a radius to read (F1), the crossing a few dark dots (F2), old roads that stop dead at a shore (F3). All arithmetic below is integer; L(c) = floor((77 R + 150 G + 29 B) / 256) (P4-03 r4 7.5); blend(c, t, a) = (c (16 − a) + t a + 8) div 16 per channel, a in sixteenths, as today.
+
+### 15.1 Land marks: stronger fill and an edge ring
+
+**Weights** (sixteenths; "old" = the shown mark's `year` is `OLD_RUIN_YEARS` or more before the drawn year):
+
+| Constant | Was | Now |
+| --- | --- | --- |
+| `MARK_TINT` (fill, kinds 1 to 7, point and region marks) | 6 | **8** |
+| `MARK_TINT_OLD` | 3 | **4** |
+| `MARK_RING` (new) | | **12** |
+| `MARK_RING_OLD` (new) | | **6** |
+| `MARK_COLOUR_CORRUPTED` | (90, 20, 90) | **(40, 10, 55)**, fill **9**, old **5** (`MARK_TINT_CORRUPTED`, `MARK_TINT_CORRUPTED_OLD`), no ring |
+
+These are the viewer's smooth-mode values of P6-05b (8/16, 4/16; the dark violet at 9/16 and 5/16), so the library and the viewer agree and the viewer's rescaling (`× 4 / 3`, the corrupted swap in `smooth_mark_tints`) goes. Other mark colours are unchanged.
+
+**Shown mark and ring.** New public functions in `worldgen/inspect/markers.hpp`, used by `draw_land_marks` and by the viewer:
+
+```
+struct ShownLandMarks { std::vector<std::int64_t> id; std::vector<std::uint8_t> ring; };  // per cell, row-major
+ShownLandMarks shown_land_marks(const LandMarkIndex&, std::span<const std::uint16_t> region_layer,
+                                std::uint32_t width, std::uint32_t height, std::int64_t year);
+Rgb land_mark_pixel(Rgb base, int kind, bool old, bool ring) noexcept;
+```
+
+- `id[c]`: the shown mark of section 4 (point marks first; a region mark only on a hatch cell, (x + y) mod 4 = 0, of a cell with no point mark), 0 when none or when `region_layer[c]` = 0 (ocean).
+- `ring[c]` = 1 exactly when `id[c]` ≠ 0 names a point mark m with `radius` ≥ 2 and `kind` ≠ 8, and some 4-neighbour (x ± 1, y), (x, y ± 1) **on the map** is not covered by m (`mark_covers`). A neighbour off the map counts as covered, so no ring runs along the map's border. The ring is m's own edge, not the edge of the area where m is shown: where another mark is shown, m's ring is hidden, and the shown mark's ring may cross another mark's fill. On ocean cells nothing is drawn, so at a coast the ring runs only where the disc's edge lies on land and none runs along the shore. Lakes inside a region are land (L-K2). Radius 0 (region marks) and 1 have no ring.
+- `land_mark_pixel(base, kind, old, ring)`: t = the kind's colour; without ring, blend(base, t, fill weight of the table). With ring, p = blend(base, t, old ? 6 : 12); if |L(p) − L(base)| ≥ **`MARK_RING_CONTRAST` = 32**, p; otherwise, when L(base) ≥ 128, each channel of p × 8 div 16 (darker), else each channel c of p as c + (255 − c) × 8 div 16 (lighter). Either branch leaves the ring about 47 or more luma from the base (up to floor rounding), so a mark whose colour matches the realm under it still shows its edge.
+- `draw_land_marks` draws, for every cell with `id` ≠ 0 in ascending cell index, every pixel of its scale × scale block as `land_mark_pixel(pixel, kind, old, ring[c])`, read and written once (a ring cell is blended at the ring weight only, not over its fill). Nothing else changes: priority, youngest first (4), region hatching, the ocean untouched.
+
+**Viewer.** In raster mode (below `VECTOR_ZOOM`, and with `--raster-lines`) the map equals `draw_land_marks` pixel for pixel, as the L checks already require; the viewer takes cells, marks and ring flags from `shown_land_marks` and its pixels from `land_mark_pixel` (it can no longer decode tints from a picture over black, since a ring pixel depends on its base). In smooth mode the fill keeps the feathering of P6-05b, which lies inside the ring; the ring is a line **2 px** wide at every zoom along the circle of radius (radius + 0.5) cells about the centre of the mark's cell, drawn only over pixels whose cell is land and has that mark as its shown mark, in the colour of `land_mark_pixel` with the pixel beneath as base (display arithmetic; floats allowed). Kind 8 keeps its soft feathered edge and no ring. The land-mark key rows show the fill at the new weights, with no ring.
+
+### 15.2 Ferry crossing: the road goes on by boat
+
+The crossing of a trace-4 row: its water cells c_0 … c_{m−1} in chain order (2.3; c_0 beside La, c_{m−1} beside Lb), m ≥ 1. **Dash cells** by crossing position i:
+
+| m | Dashes | Dash positions |
+| --- | --- | --- |
+| 1 to 3 | one of 1 cell | {0} |
+| 4 to 7 | two of 1 cell | {0, m − 1} |
+| ≥ 8 | k = (m + 4) div 6 of 2 cells; T = m − 2k | dash j (0 ≤ j < k) covers s_j and s_j + 1, s_j = 2j + floor(j T / (k − 1)) |
+
+So gaps are at least 4 cells once dashes are 2 long (k = 2 for m 8 to 13, gaps 4 to 9; k = 3 from 14), the first dash always starts beside La and, with two or more, the last always ends beside Lb. Examples: m = 9 → {0, 1, 7, 8}; m = 12 → {0, 1, 10, 11}; m = 14 → {0, 1, 6, 7, 12, 13}.
+
+**Library, pass 3a** (after trails, before roads; with `options.roads`): the list = the dash cells of every trace-4 row in force, in ascending row id then chain order, each cell once; the **no-case set** = the list and every crossing cell (dash or gap) of those rows. Then the cased rule of P6-03 17.3 with the road's colours: on every 8-neighbour of a listed cell that is on the image and not in the no-case set, `ROUTE_ROAD_EDGE` when the neighbour is dry (`water` = 0) and `ROUTE_BRIDGE_EDGE` when wet; then `ROUTE_ROAD_CORE` on every listed cell. Gap cells stay as drawn before (water). Passes 4 and 5 then draw the legs and overwrite the case at the landings as for any road. The crossing is the road's width (one core cell in a one-cell case), light core and dark case, and differs from a bridge by its gaps, from sea routes (white, uncased, 4 on 2 off), trails (dots of `ROUTE_TRAIL`) and old roads (grey). `ROUTE_FERRY` and its constant line in `p6-06a-ferries.txt` are removed.
+
+**Viewer, above `VECTOR_ZOOM`.** The crossing stroke runs from La to Lb (viewer notes, reading 1); let P be its screen length in pixels after smoothing, z the zoom (pixels per cell), U = P − z (half a cell at each landing belongs to the leg), D = the route widths' `dash_on` (8 (1 + t) px, as old roads and sea routes). Measured from z / 2 along the stroke:
+
+| U | Dashes |
+| --- | --- |
+| U ≥ 3 D | k = floor((U + D) / (2 D)) dashes of D; gap g = (U − k D) / (k − 1) (≥ D); dash j from j (D + g) |
+| 4 px ≤ U < 3 D | two dashes of U / 4, at 0 and at 3 U / 4 |
+| U < 4 px | one dash over U |
+
+Each dash is drawn as a casing segment of the road's `casing` width in `ROUTE_BRIDGE_EDGE`, then a core segment of the road's `core` width in `ROUTE_ROAD_CORE`, flat ends; all crossings' casings before their cores, as one pass 3a pair. `FERRY_DASH_PX`, `FERRY_DASH_ON_PX` and `FERRY_DASH_OFF_PX` go. **Key row `ferry`**: on the lake ground square of 21 × 21 px (as now), two dashes side by side, each a core of 6 × 3 px in `ROUTE_ROAD_CORE` inside a 1 px `ROUTE_BRIDGE_EDGE` case (8 × 5 px), 5 px apart, centred.
+
+### 15.3 Old ferry
+
+An old ferry road (trace 4, in `old_roads(year)`, drawn only with `options.old_roads`) is drawn in pass 1: its land cells by the existing rule (p mod 6 < 4 by chain position; cased), and its crossing's dash cells of 15.2, added to pass 1's list; pass 1's no-case set gains every crossing cell of those rows. Colours are the old road's (`ROUTE_OLD_ROAD` core, `ROUTE_OLD_ROAD_EDGE` case on dry and wet neighbours alike). Roads in force still draw over it. In the viewer the old crossing is a stroke of its own, drawn in pass 1 with the dash rule of 15.2 and the old-road widths (`old_case`, `old_core`) and colours. An old road thus continues across the water as faint grey dashes instead of stopping at the shore.
+
+### 15.4 Not changed
+
+- **F4** (straight crossings): the crossing's shape is the search's path (2.2), not a drawing choice; with the cased road dashes it no longer reads as a sea route.
+- **F2's landing marks**: not added; the dashes start beside each landing, and landings are for the 3D track and P6-08 (10).
+- **F5** (few refuges): would change world bytes and is not a defect of this stage.
+- **F6** (stack order unseen): glyphs stay above tints by design (P6-04 16, P6-05 15); the ring now shows the shown mark's extent and the hover gives the order (4). The critic rechecks.
+- **F7** (ferry detours): only the test root has ferries; shipped data bridges these roads.
+
+### 15.5 Effects
+
+- **No world byte, table, meta key or report line moves** against r1 as built; generator 0.50.0, schema 27, world report v9 and history report v23 stay. 5 holds unchanged.
+- **Goldens re-recorded by their references** (`p6_05_land_marks_reference.py`, `p4_markers_reference.py`, `p6_06a_ferries_reference.py`, written from this text): `p4-04-markers.txt` (every `overlay` line: land marks on every world case) and the `markers.txt` hashes of `world-hashes.sh`; in `p6-05-marks.txt` the `code colour 8` line and the `landmarks canvas` lines (the `groups canvas` lines move only where they draw land marks); in `p6-06a-ferries.txt` the `draw` lines of the ferry grids, the marks-grid drawing hashes and the removal of `constant route_ferry`, with new lines for the constants of 15.1 and the cases of 15.6. **`p6-03-routes.txt` does not move**: its fixtures hold no trace-4 row, and passes 1 to 5 are unchanged for every other row (the lead's brief listed it). `p6-04-sites.txt` and `p6-04a-prizes.txt` draw no land marks or ferries and do not move.
+- **Headless checks**: R6 (the overlay with cased dashes; at zoom 8 one casing and one core item of the road's widths, dash count, first dash within 1 px of z / 2 from La and the last of z / 2 from Lb, gaps ≥ D, none longer than D; the old crossing of road r9 at seed 251 in a year after its end, overlay equal to `draw_routes`); L0 to L3 (the raster equality now holds with rings; the decode table is replaced by `shown_land_marks`); new **L4**: on the main check world, the first ring cell of a shown point mark of radius ≥ 2 equals `land_mark_pixel(…, ring = true)` in raster mode, and in smooth mode at zoom 8 a ring line of 2 px passes within 1 px of the circle at that cell; M1 (the `ferry` icon); Z8 (the ferry is no longer a 2 px item; its widths are the road's).
+
+### 15.6 Hand cases (for the reference and the unit test)
+
+Marks, on a flat land canvas of one colour unless named: (a) a mark of radius 2 at (10, 10): ring cells exactly (8, 10), (12, 10), (10, 8), (10, 12), (9, 9), (11, 9), (9, 11), (11, 11), fill on the five others; (b) radius 12: ring = the covered cells with an uncovered 4-neighbour, counted and hashed; (c) two overlapping marks of different priority, and of one kind and different years: rings cut where the other is shown; (d) a mark whose disc crosses the map's edge: no ring on the border column or row; (e) a mark at a coast: no pixel on ocean cells, no ring along the shore; (f) an old mark: fill 4, ring 6; (g) the contrast rule both ways: a famine mark on a base of its own colour (light, darkened) and a sacked mark on a dark base of its own colour (lightened); (h) radius 1 and a corrupted mark of radius 5: no ring.
+
+Ferries, on a strait grid: crossings of m = 1, 2, 3, 9 and 12 cells, giving dashes {0}, {0}, {0}, {0, 1, 7, 8}, {0, 1, 10, 11}, with m = 5 ({0, 4}) and m = 14 added; no case cell on a gap cell; the case on a dry neighbour in `ROUTE_ROAD_EDGE`; an old ferry at a year after its road's end in old-road colours, its land legs dashed by p mod 6 < 4 and its crossing by 15.2; the same grid with `old_roads` off (nothing drawn).
+
 ## Revision notes
 
+- r2 (2026-12-16): section 15, drawing only (critic F1 to F4, F6; the lead's decisions 1 to 4): mark fill 8/16 and old 4/16, a corrupted wood in the viewer's colour, an edge ring at 12/16 (6/16 old) with an integer contrast rule, `shown_land_marks` and `land_mark_pixel`; ferry crossings as cased road dashes fitted to the crossing (cells and pixels), `ROUTE_FERRY` removed; old ferries drawn as old-road dashes; edits in 2.9, 4, 6 (invariant 5) and 9. No world byte moves.
 - r1, lead's approval (2026-12-16): 4.1 added (P6-06's viewer notes, open item 2).
 - r1 (2026-12-16): first text, from Paul's decisions of 2026-12-15, P6-03 r2, P6-05 r2, the P6-03 impl notes, the P6-05 critic's F3 and F4, the code of `routes.cpp` and `marks.cpp`, and the lead's measurements on 120 default worlds.
