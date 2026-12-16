@@ -110,10 +110,69 @@ scan have one; seed 87 has six at the ruin Raerco).
   left pane's key list is taller), so these were taken in a 5200 by 1800 window and the line cropped in two
   rows.
 
+
+## Window fit and follow-ups (2026-12-16)
+
+**Cause of the overflow.** The left pane was a plain `VBoxContainer` (`Sidebar`) holding the key list, an
+`ItemList` with `auto_height` (since P4-04, ddb5581f, 2026-11-23), so the pane's minimum height was the whole
+key list: 1,623 px with every Markers box on and 42 rows (seed 39). The `HSplitContainer` takes the largest
+minimum height of its children and the screen, a full-rect `Control`, grows to its minimum whatever the
+window's size, so everything below the window's bottom (the lower part of the map area: year bar, hover and
+status lines) was cut off. The key list passed 900 px as the P6 stages added rows (routes, sites, land
+marks). The right pane had the same fault on its Legend tab: `LegendTitle`, an autowrapped `Label`, laid out at
+width 0 while the tab had never been shown, asked for 1,245 px.
+
+**Fix.**
+- `game/viewer/viewer.tscn`: the left pane is a `ScrollContainer` `%SidebarScroll` (vertical only, 340 px)
+  around `Sidebar`; `LayerList` and `MetaTree` keep 160 and 120 px when the pane scrolls. The mouse wheel over
+  the pane scrolls it; the map zooms only on wheel events it receives itself.
+- `LegendTitle` wraps to at most three lines with an ellipsis, the whole title as its tooltip.
+- The hover line (`CellLabel`) wraps to at most four lines and always keeps their height (`_ready` measures
+  four lines of the label's own font), so a long hover never grows the screen or moves the map.
+- Key list: an icon whose colour has a contrast ratio below 2 against the list's panel (WCAG 2 relative
+  luminance, the panel's `StyleBoxFlat` colour) is drawn on a 21 x 21 square of the ground it stands on in the
+  map (`ViewerModel::get_marker_legend` gives each route, harbour and land-mark row a `ground`): `ferry` on
+  the map's lake water (64, 128, 204), `sacked mark` and `corrupted mark` on the water layer's land (214, 200,
+  160). The harbour's dark blue reaches a ratio of 2 on the theme's panel and keeps its plain icon (M1 fails
+  if it is grounded). Map colours are unchanged.
+- A ruin's hover: the cause sentence loses its full stop before the dungeon and books parts (`...were lost;
+  books: ...`, `...; dungeon: ...`); the M-check's expected ruin text follows.
+
+**Checks W0 to W2** (`viewer_check_layout.cpp`, last, on every world with a history). The headless display
+server has no window (its root viewport has no size), so the check sets the screen's size with
+`Control::set_size`, as `run_check_deferred` already does at the project's size, and lays it out
+synchronously; a screen whose minimum size exceeds the given size grows past it, which is the fault. W0: at
+1600 x 900 and 1280 x 720, Markers on with every box (42 key rows on seed 39), each right-pane tab: the screen
+keeps the size, and the left and right panes, the year bar and each of its controls, the hover line and the
+status line lie inside the window rectangle. W1: a ruin's hover set with `hover_cell` shows at least one line
+inside the window. W2: at 1280 x 720 a wheel event pushed through the viewport over the left pane scrolls it
+(0 to 90 px of 1,878) and starts no zoom, and the same event over the map does (so the event reaches the
+controls headless). On the scene before the fix (`git show HEAD:game/viewer/viewer.tscn`, the new code) all
+three failed: W0 `Sidebar at (0, 0) size (340, 1623) is not inside the window at 1600x900`, W1 the hover line
+at y 1521, W2 `the left pane is a VBoxContainer, not a ScrollContainer`. M1 now expects the grounded rows at
+21 x 21 with the ground colour at their corner.
+
+**C4 and the ruin-books world.** `--expect-ruin-books` makes C4 fail when no copy is left in a ruin drawn at E.
+The scan of seeds 0 to 499 at 512 (made with the ferry data root, whose history and books are those of the
+shipped data; the seven `book_left_ruin` seeds rescanned with `game/data` gave the same witness lines) has
+seven seeds with such a copy, and none holds every witness of a check world (39 needs `mark_blight` with
+`book_sanctum` and `book_plundered`; 272 `book_plundered`; 161 `exile`; 90 `MAIN`), so **seed 87 at 512** is
+a sixth history world (`headless_check.cmake` 2i), run `--expect-history library --expect-ruin-books`: C4 at
+the ruin Raerco (s2), `...and 74 were lost; books: The Little Mysteries (left at The House of Efosie), ...
+and 3 more`; C0 to C2 pass there, C3 is reported.
+
+**Results** (`linux-gcc-release`): `gdext-headless-check` passed (eight viewer runs), `gdext-terrain-check`
+630 s, `gdext-terrain-tests` 152 s, `gdext-prop-room-check` and `gdext-vr-script-check` passed.
+
+**Screenshots** (under `xvfb-run`, `--resolution` and `--size` equal): `fit-1600x900.png` and
+`fit-1280x720.png` (seed 87 at E, zoom 6, pointer on Raerco): the whole screen inside the window, the year bar
+and both lines visible; at 1600 the hover shows the books in full in three lines, at 1280 four lines end in an
+ellipsis after the second book. `ferry-key-crop.png` (seed 251, a 1600 x 1900 window, the key list): the
+`ferry` row on water, `sacked mark` and `corrupted mark` on land.
+
 ## Open
 
-- The ruin hover reads `...were lost.; books: ...`: the ruin sentence ends with a full stop before the
-  appended part, as with the dungeon text before it.
 - No shipped world has a ferry; the ferry world runs on a test data root that must be kept in step with
   `game/data` (impl notes reading 2).
-- The viewer's status line does not fit a 1600 by 900 window when the key list is long.
+- At 1280 x 720 a ruin's hover with books needs five lines; the hover line shows four and ends the fourth with
+  an ellipsis (at 1600 x 900 the Raerco hover fits in three).

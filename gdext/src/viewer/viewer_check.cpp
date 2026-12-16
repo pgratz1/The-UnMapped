@@ -50,6 +50,7 @@
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
 #include "viewer/viewer_check_spellbooks.hpp"
+#include "viewer/viewer_check_layout.hpp"
 #include "viewer/viewer_check_zoom.hpp"
 #include "viewer/viewer_check_playback.hpp"
 #include "viewer/viewer_check_reference.hpp"
@@ -1296,18 +1297,28 @@ void check_markers_at_open(Checker& check, ViewerScreen& screen) {
             }
         }
         const int64_t g = glyph_name == "ring" ? 1 : 2;
-        const godot::Vector2i want(static_cast<int32_t>((hi_x - lo_x + 1) * g),
-                                   static_cast<int32_t>((hi_y - lo_y + 1) * g));
+        // P6-06a: the rows too dark for the key's panel (ferry, sacked and
+        // corrupted marks) stand on a 21 x 21 square of their map ground.
+        const godot::String label = godot::Dictionary(legend[i])["label"];
+        const bool grounded = label == "ferry" || label == "sacked mark" || label == "corrupted mark";
+        const godot::Vector2i want = grounded ? godot::Vector2i(21, 21)
+                                              : godot::Vector2i(static_cast<int32_t>((hi_x - lo_x + 1) * g),
+                                                                static_cast<int32_t>((hi_y - lo_y + 1) * g));
         const godot::Ref<godot::Texture2D> icon = screen.marker_legend()->get_item_icon(static_cast<int32_t>(i));
         const godot::Ref<godot::Image> image = icon.is_valid() ? icon->get_image() : godot::Ref<godot::Image>();
         const godot::Vector2i got = image.is_valid() ? image->get_used_rect().size : godot::Vector2i(-1, -1);
+        const int64_t ground = godot::Dictionary(legend[i]).get("ground", int64_t{-1});
+        if (grounded && image.is_valid() && got == want &&
+            (static_cast<int64_t>(image->get_pixel(1, 1).to_rgba32() >> 8U) & 0xFFFFFF) != ground) {
+            wrong += " " + label + " ground " + godot::Variant(image->get_pixel(1, 1)).stringify();
+        }
         if (got != want) {
             wrong += " " + godot::Dictionary(legend[i])["label"].stringify() + " " + godot::Variant(got).stringify() +
                      " (want " + godot::Variant(want).stringify() + ")";
         }
     }
     check.expect(wrong.is_empty() && legend.size() == screen.marker_legend()->get_item_count(),
-                 "M1 the key icons are drawn at glyph cell 2, the rings at 1 (P4-05 F7)" +
+                 "M1 the key icons are drawn at glyph cell 2, the rings at 1 (P4-05 F7), the dark rows on their ground (P6-06a)" +
                      (wrong.is_empty() ? godot::String() : ":" + wrong));
 }
 
@@ -4494,9 +4505,17 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             }
             const ReportSettlement& r = *it->second;
             if (r.status == "ruined") {
-                return r.name + ", ruin of a " + r.kind + ", ruined in " + std::to_string(r.ruined) + ": " +
-                       (r.ruin_event != 0 ? sentence(r.ruin_event) : std::string("cause not recorded")) +
-                       model->history_state().ruin_dungeon_text(id);  // P6-04 17 (S3 checks it)
+                std::string cause = r.ruin_event != 0 ? sentence(r.ruin_event) : std::string("cause not recorded");
+                // P6-04 17 (S3 checks the dungeon text), P6-06a 4.1 (C4 the
+                // books): parts that start with "; " follow the cause without
+                // its full stop.
+                const std::string tail = model->history_state().ruin_dungeon_text(id) +
+                                         model->history_state().left_books_text(id);
+                if (!tail.empty() && !cause.empty() && cause.back() == '.') {
+                    cause.pop_back();
+                }
+                return r.name + ", ruin of a " + r.kind + ", ruined in " + std::to_string(r.ruined) + ": " + cause +
+                       tail;
             }
             const bool is_capital = m->capital;
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
@@ -9437,10 +9456,16 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         model->has_history()) {
         check_prizes(check, screen, options);  // P6-04a 16: S7 to S9, M29
     }
-    if ((options.expect_plundered || options.expect_dungeon || options.expect_history == "loaded") &&
+    if ((options.expect_plundered || options.expect_dungeon || options.expect_ruin_books ||
+         options.expect_history == "loaded") &&
         model->has_history()) {
         // P6-06 12: C0 to C3.
         check_spellbooks(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if (model->has_history()) {
+        // P6-06a follow-up: W0 to W2, the screen fits the window (last: it
+        // changes the boxes and the size and puts them back).
+        check_window_fit(screen, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
 
     // The reader's distinct errors reach Godot as code and message.

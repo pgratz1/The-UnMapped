@@ -1468,8 +1468,14 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     ", ruined in " + std::to_string(s.ruined_year);
             // P4-05 12.1 F6: a ruin with no ruin event says so.
             text += ": " + (s.ruin_event != 0 ? sentence(s.ruin_event) : std::string("cause not recorded"));
-            text += history_.ruin_dungeon_text(s.settlement);  // P6-04 17: the ruin's dungeon
-            text += history_.left_books_text(s.settlement);    // P6-06a 4.1: books left in the ruin
+            // P6-04 17: the ruin's dungeon; P6-06a 4.1: books left in the ruin.
+            // Both start with "; ", so the cause sentence loses its full stop
+            // before them ("were lost; books: ...", not "were lost.; books").
+            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement);
+            if (!tail.empty() && !text.empty() && text.back() == '.') {
+                text.pop_back();
+            }
+            text += tail;
         }
     }
     return to_godot(text);
@@ -1491,6 +1497,15 @@ godot::Array ViewerModel::get_marker_legend() const {
         r["colours"] = colours;
         out.push_back(r);
     };
+    // P6-06a: the ground a route or land mark is drawn on in the map (the
+    // map composite's lake water, or the water layer's land), which the key
+    // list puts behind a swatch too dark to read on its panel.
+    const auto ground = [&out](worldgen::inspect::Rgb colour) {
+        godot::Dictionary last = out[out.size() - 1];
+        last["ground"] = rgb_of(colour);
+    };
+    const worldgen::inspect::Rgb water = worldgen::inspect::water_colour(2);
+    const worldgen::inspect::Rgb land = worldgen::inspect::water_colour(0);
     for (int64_t kind = 1; kind <= 5; ++kind) {
         const std::string word(worldgen::history::settlement_kind_word(kind));
         row(word.c_str(), word.c_str(), -1);
@@ -1532,6 +1547,7 @@ godot::Array ViewerModel::get_marker_legend() const {
         }
         if (options.harbours) {  // P6-02 14.4
             row("harbour", "harbour", rgb_of(worldgen::inspect::MARKER_HARBOUR));
+            ground(water);  // P6-06a: drawn at its quay (contrast 2.0 or more on the panel: no ground shown)
         }
     }
     // P6-03 18: one row per route class whose box is on (a road's second
@@ -1542,18 +1558,23 @@ godot::Array ViewerModel::get_marker_legend() const {
         godot::PackedInt32Array colours = last["colours"];
         colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_ROAD_EDGE)));
         last["colours"] = colours;
+        ground(land);
     }
     if (options.roads && history_.has_ferry()) {  // P6-06a 2.9
         row("ferry", "ferry", rgb_of(worldgen::inspect::ROUTE_FERRY));
+        ground(water);
     }
     if (options.trails) {
         row("trail", "trail", rgb_of(worldgen::inspect::ROUTE_TRAIL));
+        ground(land);
     }
     if (options.sea_routes) {
         row("sea route", "sea route", rgb_of(worldgen::inspect::ROUTE_SEA));
+        ground(water);
     }
     if (options.old_roads) {
         row("old road", "old road", rgb_of(worldgen::inspect::ROUTE_OLD_ROAD));
+        ground(land);
     }
     // P6-04 17: the derived sites, each row while its box is on.
     if (options.battlefields) {
@@ -1579,8 +1600,10 @@ godot::Array ViewerModel::get_marker_legend() const {
                 worldgen::inspect::MARK_COLOUR_REFUGE,      worldgen::inspect::MARK_COLOUR_CORRUPTED};
             const std::string label = word + " mark";
             row(label.c_str(), "land mark", rgb_of(colours[kind - 1]));
+            ground(land);
         }
         row("old mark (1500 years or more)", "old mark", rgb_of(worldgen::inspect::MARK_COLOUR_RUIN));
+        ground(land);
     }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));

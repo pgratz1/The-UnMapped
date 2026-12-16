@@ -112,6 +112,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check_browser.cpp
     src/viewer/viewer_check_playback.cpp
     src/viewer/viewer_check_spellbooks.cpp
+    src/viewer/viewer_check_layout.cpp
     src/viewer/viewer_check_zoom.cpp
 )
 target_include_directories(unmapped_gdext PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/src")

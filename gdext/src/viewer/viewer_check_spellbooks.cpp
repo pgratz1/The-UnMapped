@@ -386,7 +386,8 @@ void check_spellbooks(ViewerScreen& screen, const ViewerCheckOptions& options, c
             }
         }
         if (pick == nullptr) {
-            expect(true, "C4 a copy left in a ruin: none (reported)");
+            expect(!options.expect_ruin_books, godot::String("C4 a copy left in a ruin: none") +
+                                                   (options.expect_ruin_books ? " (--expect-ruin-books)" : " (reported)"));
         } else {
             const int64_t town = sites.row(pick->site)->settlement;
             std::vector<std::string> items;

@@ -159,6 +159,8 @@ public:
     void fit_to_view();
     void set_zoom(double zoom);
     [[nodiscard]] double get_zoom() const;
+    // A wheel zoom easing to its target (P6-05b); the window-fit check W2.
+    [[nodiscard]] bool is_zoom_animating() const noexcept { return zoom_animating_; }
     // Where the image is drawn, in the view's coordinates; empty without one.
     [[nodiscard]] godot::Rect2 get_shown_rect() const;
 

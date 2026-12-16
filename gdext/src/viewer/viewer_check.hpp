@@ -143,6 +143,10 @@ struct ViewerCheckOptions {
     // P6-06a 2.9: --expect-ferry: R6 must find a ferry road (trace 4); the
     // check runs alone on a world given only this (the ferry world).
     bool expect_ferry = false;
+    // P6-06a 4.1: --expect-ruin-books: C4 must find a copy left in a ruin
+    // drawn at E (otherwise it is reported); the spellbook checks run alone
+    // on a world given only this (the ruin-books world).
+    bool expect_ruin_books = false;
     // P6-04 17: --expect-sites (S0: a battlefield at the present), --expect-tomb
     // (S1: a ruler's tomb), --expect-grave (S2: a grave holding an artifact),
     // --expect-dungeon (S3: a dungeon of every origin and inhabitant type the

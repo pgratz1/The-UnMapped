@@ -582,6 +582,21 @@ if(NOT STEP_OUTPUT MATCHES "\nferries = [1-9][0-9]*\n")
         "here and in gdext/README.md")
 endif()
 
+# --- 2i. Ruin-books world (P6-06a 4.1, C4) ---------------------------------------
+# No check world above holds a copy left (spellbook state 2) at a site of a
+# ruined settlement, and no seed of the scan of seeds 0 to 499 at 512
+# (witness book_left_ruin: 87, 137, 199, 279, 281, 373, 469) also holds every
+# witness of one of them (39 needs mark_blight with book_sanctum and
+# book_plundered, 272 book_plundered, 161 exile, 90 MAIN). Seed 87 at 512, the
+# smallest (six copies at the ruin Raerco), is run for the spellbook checks
+# with --expect-ruin-books, so that C4 fails when it finds none.
+set(_ruin_books_seed 87)
+set(_ruin_books_dir "${WORK_DIR}/ruin-books")
+file(MAKE_DIRECTORY "${_ruin_books_dir}")
+set(_ruin_books_world "${_ruin_books_dir}/world.db")
+run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_ruin_books_seed}
+    --map-size 512 --data "${DATA_DIR}" --out "${_ruin_books_world}" TIMEOUT 300)
+
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
 # holds the library again (2a).
@@ -628,6 +643,8 @@ viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_panthe
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
     --expect-blight-mark --expect-plundered)
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
+viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
+    --expect-ruin-books)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines
