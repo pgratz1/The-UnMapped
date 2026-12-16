@@ -2548,3 +2548,15 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
   - Large art files move out of the repository into versioned archives pinned by SHA-512 and fetched by a script (hosted on Paul's Dropbox for now, mirrored to GitHub Releases before a public release). A build-engineer task shared with the 3D track; not started.
 - Paul's answers that need no build work: 1024 stays the default world size and 2048 an option (closes Q-V3D-13-7); noble houses are written by the enrichment pass; "typically three to eight" recorded rulers stands; the headset figures; the rarity floor restated (at most one world in 100 below 5 rare items, none below 3) and the bloc rule restated (growth by conquest and vassals up to four fifths), both to what the build measures.
 - Status: recorded. Paul has asked the WOODLAND author for the written confirmation (Q-V3D-08-11 stays open until it comes).
+
+### Paul's answers of 2026-12-15: the two new P6 items, mark sizes, art archives, layout references
+
+- Date: 2026-12-15
+- From: lead; decided by Paul ("I agree with all the recommendations")
+- Design section: 5, 7, 13
+- The derived ferry crossing goes into a small follow-up to the road network; the stored rock character layer is a stage of its own before P6-08 settlement plans, so that plans can read it for building stone.
+- A raid's land mark is sized by its dead, like a battlefield's, and a refuge's by how long it stood; it rides with the next stage that touches marks.
+- The large art files move to archives outside the repository after P6 closes.
+- Thin dungeon worlds and the undead share of dens (Q-P6-04a-7) wait until the quest hooks are in place; it is the item that concerns Paul most.
+- References for town and dungeon layout, found by Paul: MapGenerator (probabletrain; tensor-field streets), TownGeneratorOS (watabou; wards, walls and gates), Azgaar's Fantasy Map Generator, donjuan, @halftheopposite/dungeon, jamis/dnd-dungeon, Mipui. The lead's reading: references for method, reimplemented in our integer C++ and never copied or linked, since stored plans must be byte-identical and the project is MIT. The P6-08 spec writer reads the first two and verifies every licence.
+- Status: recorded. The addendum `proposals-digest-2026-12-15.md` carries the entries since the last digest to the design conversation.
