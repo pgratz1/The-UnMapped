@@ -310,6 +310,7 @@ void ViewerScreen::_ready() {
     god_list_ = require<godot::Tree>("GodList");
     artifact_list_ = require<godot::Tree>("ArtifactList");
     faction_list_ = require<godot::Tree>("FactionList");  // FA-03 13.4
+    hook_list_ = require<godot::RichTextLabel>("HookList");  // P6-07 14
     search_results_ = require<godot::ItemList>("SearchResults");
     event_scope_ = require<godot::OptionButton>("EventScope");
     event_group_ = require<godot::OptionButton>("EventGroup");
@@ -327,7 +328,7 @@ void ViewerScreen::_ready() {
     ticker_ = require<godot::Control>("Ticker");
     ticker_lines_ = require<godot::Control>("TickerLines");
     wired_ = right_pane_ != nullptr && browser_back_ != nullptr && browser_forward_ != nullptr &&
-             browser_search_ != nullptr && entity_tabs_ != nullptr && civ_list_ != nullptr && figure_list_ != nullptr && god_list_ != nullptr && artifact_list_ != nullptr &&
+             browser_search_ != nullptr && entity_tabs_ != nullptr && civ_list_ != nullptr && figure_list_ != nullptr && god_list_ != nullptr && artifact_list_ != nullptr && hook_list_ != nullptr &&
              search_results_ != nullptr && event_scope_ != nullptr && event_group_ != nullptr &&
              event_all_ != nullptr && event_from_ != nullptr && event_to_ != nullptr &&
              event_this_year_ != nullptr && follow_toggle_ != nullptr && follow_first_ != nullptr &&
@@ -541,6 +542,8 @@ void ViewerScreen::_ready() {
             check_expect_den_ = true;
         } else if (arg == "--expect-plundered") {  // P6-06 12
             check_expect_plundered_ = true;
+        } else if (arg == "--expect-hook" && i + 1 < args.size()) {  // P6-07 14: Q4, repeatable
+            check_expect_hooks_.push_back(args[++i]);
         } else if (arg == "--expect-carried") {
             check_expect_carried_ = true;
         } else if (arg == "--expect-lesser") {
@@ -753,6 +756,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_restless = check_expect_restless_;
     options.expect_den = check_expect_den_;
     options.expect_plundered = check_expect_plundered_;
+    options.expect_hooks = check_expect_hooks_;
     options.expect_carried = check_expect_carried_;
     options.expect_lesser = check_expect_lesser_;
     options.expect_land_marks = check_expect_land_marks_;
@@ -1344,6 +1348,14 @@ void ViewerScreen::_unhandled_key_input(const godot::Ref<godot::InputEvent>& eve
             } else {
                 model_->browser_back();
             }
+            get_viewport()->set_input_as_handled();
+        }
+        return;
+    }
+    // P6-07 14: H opens the Hooks tab.
+    if (key->get_keycode() == godot::KEY_H && !key->is_shift_pressed() && !key->is_echo()) {
+        if (model_->get_browser_available()) {
+            open_hooks_tab();
             get_viewport()->set_input_as_handled();
         }
         return;

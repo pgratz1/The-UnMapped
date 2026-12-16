@@ -1366,6 +1366,10 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("get_event_groups"), &ViewerModel::get_event_groups);
     ClassDB::bind_method(D_METHOD("get_civilization_list"), &ViewerModel::get_civilization_list);
     ClassDB::bind_method(D_METHOD("get_civilization_block", "civilization"), &ViewerModel::get_civilization_block);
+    ClassDB::bind_method(D_METHOD("get_hook_lines"), &ViewerModel::get_hook_lines);  // P6-07 14
+    ClassDB::bind_method(D_METHOD("get_hook_line", "hook"), &ViewerModel::get_hook_line);
+    ClassDB::bind_method(D_METHOD("get_civilization_tail", "civilization"), &ViewerModel::get_civilization_tail);
+    ClassDB::bind_method(D_METHOD("get_faction_tail", "faction"), &ViewerModel::get_faction_tail);
     ClassDB::bind_method(D_METHOD("get_event_ids"), &ViewerModel::get_event_ids);
     ClassDB::bind_method(D_METHOD("get_event_rows"), &ViewerModel::get_event_rows);
     ClassDB::bind_method(D_METHOD("get_event_detail", "event"), &ViewerModel::get_event_detail);

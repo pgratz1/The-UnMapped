@@ -28,6 +28,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/geography.hpp"
+#include "worldgen/inspect/hook_index.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/markers.hpp"
@@ -486,6 +487,56 @@ public:
     // name; else its site word ("tomb").
     [[nodiscard]] std::string copy_site_name(std::int64_t site) const;
 
+    // --- Quest hooks and chronicles (spec P6-07 14) ---------------------------
+    // The hooks and chronicles through worldgen's one reader
+    // (HookIndex::load, which reads the chronicles first), read after the
+    // spellbooks. A failure leaves everything else as it is, with worldgen's
+    // code and message.
+    [[nodiscard]] const worldgen::inspect::HookIndex* hook_index() const noexcept {
+        return hooks_ ? &*hooks_ : nullptr;
+    }
+    [[nodiscard]] const std::string& hooks_error_code() const noexcept { return hooks_error_code_; }
+    [[nodiscard]] const std::string& hooks_error_message() const noexcept { return hooks_error_message_; }
+    // Whether the hovers name hooks and chronicles: the index is read and
+    // the shown year is E (hooks and chronicles are the present).
+    [[nodiscard]] bool quest_hovers_shown() const noexcept;
+    // The title of a template (its quest_template row), "template <id>" when absent.
+    [[nodiscard]] std::string hook_template_title(int templ) const;
+    // The name of an entity of a hook type code (1 to 12, P6-07 5.1): the
+    // record's name; a figure's display name; a site as copy_site_name; a
+    // road "the road from <a> to <b>"; a chronicle as chronicle_name.
+    [[nodiscard]] std::string hook_entity_name(int type, std::int64_t id) const;
+    // "<kind word> of <subject name>" ("annals of <realm>", "roll of
+    // battles of <order>"); a reading of 14, which writes the subject first.
+    [[nodiscard]] std::string chronicle_name(const worldgen::inspect::ChronicleEntry& row) const;
+    // The name of a chronicle's place: its site's (copy_site_name), else its settlement's.
+    [[nodiscard]] std::string chronicle_place_name(const worldgen::inspect::ChronicleEntry& row) const;
+    // The cell of a chronicle's place (its site's, else its settlement's); nullopt when unknown.
+    [[nodiscard]] std::optional<std::array<std::int64_t, 2>> chronicle_cell(
+        const worldgen::inspect::ChronicleEntry& row) const;
+    // The name of a hook's place: its site's, else its settlement's, else its region's at E.
+    [[nodiscard]] std::string hook_place_name(const worldgen::inspect::HookEntry& row) const;
+    // The hooks whose place is the settlement (site 0), whose target is it,
+    // or that hold it in a parameter of type 4; ascending id.
+    [[nodiscard]] std::vector<const worldgen::inspect::HookEntry*> hooks_at_settlement(std::int64_t settlement) const;
+    // "; hooks: <title>[, <title>]" for the hooks that point at the sites (P6-07 2), distinct titles
+    // in hook id order, at most three, then " and <k> more"; empty when none or not shown.
+    [[nodiscard]] std::string hooks_sites_text(const std::vector<std::int64_t>& sites) const;
+    // The same for the hooks of hooks_at_settlement.
+    [[nodiscard]] std::string hooks_settlement_text(std::int64_t settlement) const;
+    // "; chronicles: <chronicle name> (<state word>)" for the chronicles at
+    // the sites (ChronicleIndex::at_site), the same limits.
+    [[nodiscard]] std::string chronicles_sites_text(const std::vector<std::int64_t>& sites) const;
+    // The same for the chronicles in a settlement with no site (at_settlement).
+    [[nodiscard]] std::string chronicles_settlement_text(std::int64_t settlement) const;
+    // Both, as a site's or a settlement's hover ends.
+    [[nodiscard]] std::string quest_site_text(std::int64_t site) const {
+        return hooks_sites_text({site}) + chronicles_sites_text({site});
+    }
+    [[nodiscard]] std::string quest_settlement_text(std::int64_t settlement) const {
+        return hooks_settlement_text(settlement) + chronicles_settlement_text(settlement);
+    }
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster
@@ -572,6 +623,10 @@ private:
     std::optional<worldgen::inspect::SpellbookIndex> spellbooks_;
     std::string spellbooks_error_code_;
     std::string spellbooks_error_message_;
+    // P6-07 14: the hooks and chronicles.
+    std::optional<worldgen::inspect::HookIndex> hooks_;
+    std::string hooks_error_code_;
+    std::string hooks_error_message_;
     // The battle (winner, loser) of an event by its roles; (0, 0) when none.
     [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 

@@ -32,6 +32,7 @@
 #include <map>
 #include <optional>
 #include <string>
+#include <utility>
 #include <string_view>
 #include <vector>
 
@@ -336,6 +337,29 @@ public:
     // P6-06 12: the book and copy lines of a figure's entry (get_figure_block
     // ends with them), per book of the figure ascending id; empty when none.
     [[nodiscard]] std::vector<godot::Dictionary> book_lines(int64_t figure) const;
+    // P6-07 14: the pieces (text, link target) of a hook's line.
+    [[nodiscard]] std::vector<std::pair<std::string, std::string>> hook_pieces(
+        const worldgen::inspect::HookEntry& hook) const;
+    // --- Quest hooks and chronicles (spec P6-07 14) ---------------------------
+    // The Hooks tab: Array of Dictionaries in display order: a heading
+    // {heading: title, templ, count} per template with rows, in template
+    // order, then its lines {text, links (as get_civilization_block), hook:
+    // id, templ}, ascending hook id. A line reads "<giver> -> <target> at
+    // <place> (<year>)" and ends " [floor]" for a floor row; the giver and
+    // target select their entity (an entity with no browser entry, a
+    // monster, race, road or chronicle, and a derived site, is a link to the
+    // hook's cell), the place is a cell link.
+    [[nodiscard]] godot::Array get_hook_lines() const;
+    // The line of one hook in that form (empty for an id the index lacks).
+    [[nodiscard]] godot::Dictionary get_hook_line(int64_t hook) const;
+    // The lines a civilization's entry ends with: "annals: <place> (<x>,
+    // <y>), <state word>" (the place a cell link) when it has annals.
+    [[nodiscard]] godot::Array get_civilization_tail(int64_t civilization) const;
+    // The lines a faction's entry ends with: for an order with a roll,
+    // "roll of battles: <n> battles, <place>, <state word>"; then, when
+    // hooks name the faction (HookIndex::of_entity(7, id)), "hooks:" and one
+    // line per hook ("  " and the Hooks tab's form).
+    [[nodiscard]] godot::Array get_faction_tail(int64_t faction) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();

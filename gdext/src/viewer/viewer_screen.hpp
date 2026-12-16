@@ -26,6 +26,10 @@
 // their glyphs to %MapView. Key M toggles the markers. While the mouse is on
 // a marker, %CellLabel shows its description instead of the cell's.
 //
+// Quest hooks (spec P6-07 14): the entity tab Hooks (%HookList) lists the
+// hooks grouped by template; key H opens it. A faction's entry ends with its
+// hooks, a civilization's with its annals; hovers at E name hooks and chronicles.
+//
 // Browser (spec P4-05 6): the right pane %RightPane (a TabContainer with
 // the tabs Browser and Legend) holds %BrowserBack, %BrowserForward,
 // %BrowserSearch, %EntityTabs (Civilizations, Figures), %CivList,
@@ -174,6 +178,8 @@ public:
     [[nodiscard]] godot::Tree* god_list() const noexcept { return god_list_; }  // P5-08 11.2
     [[nodiscard]] godot::Tree* artifact_list() const noexcept { return artifact_list_; }  // P5-11 11.2
     [[nodiscard]] godot::Tree* faction_list() const noexcept { return faction_list_; }    // FA-03 13.4
+    [[nodiscard]] godot::RichTextLabel* hook_list() const noexcept { return hook_list_; }  // P6-07 14
+    [[nodiscard]] int64_t hook_list_nsec() const noexcept { return last_hook_list_nsec_; }
     [[nodiscard]] godot::CheckBox* mark_guild_houses() const noexcept { return mark_guild_houses_; }  // FA-03 13.4
     [[nodiscard]] godot::CheckBox* mark_order_seats() const noexcept { return mark_order_seats_; }  // FA-04 14.4
     [[nodiscard]] godot::CheckBox* mark_harbours() const noexcept { return mark_harbours_; }  // P6-02 14.4
@@ -277,6 +283,12 @@ private:
     void update_artifact_states();
     void update_god_list();  // FA-02 13.4
     void update_faction_list();  // FA-03 13.4: the guilds at the shown year (rebuilt on change)
+    // P6-07 14: %HookList, the Hooks tab (entity tab 5), filled when a world
+    // opens: the hooks grouped by template, links followed through the model.
+    void update_hook_list();
+    void on_hook_meta_clicked(const godot::Variant& meta);
+    // Key H: the right pane shown, the Browser tab, the Hooks tab.
+    void open_hooks_tab();
     void on_entity_tab_changed(int64_t tab);
     // Shows the list of the current entity tab (or the search results).
     void show_entity_list();
@@ -393,6 +405,8 @@ private:
     godot::String gods_shown_;            // FA-02 13.4: the followings the Gods tab shows (rebuilt on change)
     godot::Tree* artifact_list_ = nullptr;  // P5-11 11.2: the Artifacts tab
     godot::Tree* faction_list_ = nullptr;   // FA-03 13.4: the Factions tab (the guilds at the shown year)
+    godot::RichTextLabel* hook_list_ = nullptr;  // P6-07 14: the Hooks tab
+    int64_t last_hook_list_nsec_ = 0;            // P6-07 14: the time the Hooks tab took to fill
     godot::String factions_shown_;          // FA-03 13.4: what the Factions tab shows (rebuilt on change)
     godot::ItemList* search_results_ = nullptr;
     godot::OptionButton* event_scope_ = nullptr;
@@ -502,6 +516,7 @@ private:
     bool check_expect_restless_ = false;
     bool check_expect_den_ = false;      // P6-04a 16: S7
     bool check_expect_plundered_ = false;  // P6-06 12: C3
+    std::vector<godot::String> check_expect_hooks_;  // P6-07 14: --expect-hook <key>, Q4
     bool check_expect_carried_ = false;  // S8
     bool check_expect_lesser_ = false;   // S9
     bool check_expect_land_marks_ = false;  // P6-05 16

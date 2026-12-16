@@ -144,6 +144,8 @@ void ViewerScreen::wire_browser() {
     god_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_god_list_selected));
     artifact_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_artifact_list_selected));
     faction_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_faction_list_selected));
+    hook_list_->set_use_bbcode(false);  // P6-07 14: built with push_meta, never parsed
+    hook_list_->connect("meta_clicked", callable_mp(this, &ViewerScreen::on_hook_meta_clicked));
     entity_tabs_->connect("tab_changed", callable_mp(this, &ViewerScreen::on_entity_tab_changed));
     event_list_->connect("item_selected", callable_mp(this, &ViewerScreen::on_event_row_selected));
     event_scope_->connect("item_selected", callable_mp(this, &ViewerScreen::on_scope_selected));
@@ -227,6 +229,7 @@ void ViewerScreen::browser_world_opened() {
     // FA-03 13.4: the guilds at the shown year (update_faction_list).
     factions_shown_ = godot::String();
     update_faction_list();
+    update_hook_list();  // P6-07 14
     // P5-11 11.2: the artifact list, ascending id; metadata the id. The
     // State column follows the year (update_artifact_states).
     artifact_list_->clear();
@@ -258,6 +261,7 @@ void ViewerScreen::browser_world_closed() {
     gods_shown_ = godot::String();
     faction_list_->clear();
     factions_shown_ = godot::String();
+    hook_list_->clear();  // P6-07 14
     artifact_list_->clear();
     swatches_.clear();
     search_results_->clear();
@@ -314,7 +318,11 @@ void ViewerScreen::update_browser_controls() {
     // selected figure brings its tab forward (P5-06 11.3).
     const int64_t entity_type = sel.get("entity_type", 0);
     const int64_t entity_id = sel.get("entity_id", 0);
-    if (entity_type == 6 && entity_tabs_->get_current_tab() != 1) {
+    // P6-07 14: a link followed from the Hooks tab leaves the tab in front.
+    const bool hooks_tab = entity_tabs_->get_current_tab() == 5;
+    if (hooks_tab) {
+        // The lists below still show the selection.
+    } else if (entity_type == 6 && entity_tabs_->get_current_tab() != 1) {
         entity_tabs_->set_current_tab(1);
         show_entity_list();
     } else if (entity_type == 7 && (model_->is_guild(entity_id) || model_->is_order(entity_id))) {
@@ -650,6 +658,14 @@ void ViewerScreen::show_browser_detail() {
             add_linked_text(block[i]);
             browser_detail_->newline();
         }
+        if (int64_t(sel["entity_type"]) == 7) {
+            // P6-07 14: an order's roll and the faction's hooks.
+            const godot::Array tail = model_->get_faction_tail(sel["entity_id"]);
+            for (int64_t i = 0; i < tail.size(); ++i) {
+                add_linked_text(tail[i]);
+                browser_detail_->newline();
+            }
+        }
         browser_detail_->add_text(godot::String::num_int64(event_ids_.size()) + " events in the list above.");
         return;
     }
@@ -676,6 +692,11 @@ void ViewerScreen::show_browser_detail() {
         const godot::Array block = model_->get_civilization_block(civ);
         for (int64_t i = 0; i < block.size(); ++i) {
             add_linked_text(block[i]);
+            browser_detail_->newline();
+        }
+        const godot::Array tail = model_->get_civilization_tail(civ);  // P6-07 14: the annals
+        for (int64_t i = 0; i < tail.size(); ++i) {
+            add_linked_text(tail[i]);
             browser_detail_->newline();
         }
         return;
@@ -989,6 +1010,76 @@ void ViewerScreen::show_entity_list() {
     god_list_->set_visible(!searching && tab == 2);  // P5-08 11.2
     artifact_list_->set_visible(!searching && tab == 3);  // P5-11 11.2
     faction_list_->set_visible(!searching && tab == 4);  // FA-03 13.4
+    hook_list_->set_visible(!searching && tab == 5);     // P6-07 14
+}
+
+void ViewerScreen::update_hook_list() {
+    // P6-07 14: the hooks grouped by template (headings in bold with the
+    // count), each line indented so that a wrapped line stays under its
+    // first; built with push_meta, add_text and pop, never by parsing BBCode.
+    const int64_t start = now_nsec();
+    hook_list_->clear();
+    const godot::Array lines = model_->get_hook_lines();
+    if (lines.is_empty()) {
+        hook_list_->add_text(model_->get_browser_available() ? "No quest hooks in this world." : "");
+        last_hook_list_nsec_ = now_nsec() - start;
+        return;
+    }
+    int64_t hooks = 0;
+    for (int64_t i = 0; i < lines.size(); ++i) {
+        hooks += godot::Dictionary(lines[i]).has("hook") ? 1 : 0;
+    }
+    hook_list_->add_text(godot::String::num_int64(hooks) + (hooks == 1 ? " quest hook" : " quest hooks") +
+                         " at the end of history (" + godot::String::num_int64(model_->get_end_year()) + ")");
+    hook_list_->newline();
+    for (int64_t i = 0; i < lines.size(); ++i) {
+        const godot::Dictionary line = lines[i];
+        if (line.has("heading")) {
+            hook_list_->push_bold();
+            hook_list_->add_text(godot::String(line["heading"]) + " (" + godot::String::num_int64(line["count"]) + ")");
+            hook_list_->pop();
+            hook_list_->newline();
+            continue;
+        }
+        hook_list_->push_indent(1);
+        const godot::String text = line.get("text", godot::String());
+        const godot::Array links = line.get("links", godot::Array());
+        int64_t at = 0;
+        for (int64_t k = 0; k < links.size(); ++k) {
+            const godot::Dictionary link = links[k];
+            const int64_t from = link["start"];
+            const int64_t length = link["length"];
+            if (from < at) {
+                continue;
+            }
+            hook_list_->add_text(text.substr(at, from - at));
+            const godot::String target = link["target"];
+            if (model_->can_follow_link(target)) {
+                hook_list_->push_meta(target, godot::RichTextLabel::META_UNDERLINE_ALWAYS, target);
+                hook_list_->add_text(text.substr(from, length));
+                hook_list_->pop();
+            } else {
+                hook_list_->add_text(text.substr(from, length));
+            }
+            at = from + length;
+        }
+        hook_list_->add_text(text.substr(at));
+        hook_list_->pop();
+        hook_list_->newline();
+    }
+    last_hook_list_nsec_ = now_nsec() - start;
+}
+
+void ViewerScreen::on_hook_meta_clicked(const godot::Variant& meta) {
+    model_->follow_link(meta.stringify());
+}
+
+void ViewerScreen::open_hooks_tab() {
+    right_pane_->set_visible(true);
+    right_pane_->set_current_tab(0);
+    browser_search_->clear();
+    entity_tabs_->set_current_tab(5);
+    show_entity_list();
 }
 
 void ViewerScreen::on_event_row_selected(int64_t index) {
@@ -1125,7 +1216,9 @@ void ViewerScreen::apply_browser_options() {
         browser_search_->set_text(start_search_);
         on_search_changed(start_search_);
     }
-    if (start_tab_ == "legend") {
+    if (start_tab_ == "hooks") {  // P6-07 14
+        open_hooks_tab();
+    } else if (start_tab_ == "legend") {
         right_pane_->set_current_tab(1);
     } else if (start_tab_ == "browser") {
         right_pane_->set_current_tab(0);

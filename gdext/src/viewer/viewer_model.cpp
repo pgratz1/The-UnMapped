@@ -1430,6 +1430,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
         text += history_.books_text(m.sites[ref.index].site);  // P6-06 12
+        text += history_.quest_site_text(m.sites[ref.index].site);  // P6-07 14
     } else if (ref.type == MarkerType::artifact) {
         text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
         text += history_.fallen_temple_text(m.artifacts[ref.index].artifact);  // P6-04a 16
@@ -1460,6 +1461,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             text += history_.roads_text(s.settlement);        // P6-02 14.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
             text += history_.plundered_books_text(s.settlement);  // P6-06 12
+            text += history_.quest_settlement_text(s.settlement);  // P6-07 14
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
             const char* word = ref.type != MarkerType::faded ? ", ruin of a "
@@ -1472,7 +1474,8 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             // P6-04 17: the ruin's dungeon; P6-06a 4.1: books left in the ruin.
             // Both start with "; ", so the cause sentence loses its full stop
             // before them ("were lost; books: ...", not "were lost.; books").
-            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement);
+            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement) +
+                                     history_.quest_settlement_text(s.settlement);  // P6-07 14
             if (!tail.empty() && !text.empty() && text.back() == '.') {
                 text.pop_back();
             }

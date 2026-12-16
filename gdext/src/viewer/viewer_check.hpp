@@ -179,6 +179,9 @@ struct ViewerCheckOptions {
     // P6-06 12: --expect-plundered (C3: a plundered copy in its capital's
     // hover); without it C3 is reported when the world has none.
     bool expect_plundered = false;
+    // P6-07 14: --expect-hook <key>, repeatable: Q4 wants a quest_hook row of
+    // each template key. Q0 to Q3 run with it or with --expect-history loaded.
+    std::vector<godot::String> expect_hooks;
     bool wired = false;
 };
 

@@ -33,7 +33,11 @@ std::string to_utf8(const godot::String& text) {
     return std::string(c.get_data(), static_cast<std::size_t>(c.length()));
 }
 
-bool ends_with(const std::string& text, const std::string& tail) {
+// P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
+// compared here is the hover's before them.
+bool ends_with(const std::string& full, const std::string& tail) {
+    const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+    const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
     return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
 }
 
