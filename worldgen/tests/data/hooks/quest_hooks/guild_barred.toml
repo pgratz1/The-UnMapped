@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.guild_barred]
+number = 15
+title = "A guild barred"
+form = "deliver"
+cap = 64

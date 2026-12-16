@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.chronicle_sought]
+number = 22
+title = "A chronicle sought"
+form = "recover"
+cap = 12

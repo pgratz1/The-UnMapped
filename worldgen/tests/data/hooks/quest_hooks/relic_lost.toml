@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.relic_lost]
+number = 1
+title = "A relic lost"
+form = "recover"
+cap = 64

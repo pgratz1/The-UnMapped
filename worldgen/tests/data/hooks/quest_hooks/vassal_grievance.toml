@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.vassal_grievance]
+number = 19
+title = "A vassal's grievance"
+form = "deliver"
+cap = 12

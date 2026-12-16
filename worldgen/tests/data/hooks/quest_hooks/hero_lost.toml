@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.hero_lost]
+number = 20
+title = "A hero lost"
+form = "find"
+cap = 16

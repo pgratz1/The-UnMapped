@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.sealed_horror]
+number = 7
+title = "The sealed horror"
+form = "clear"
+cap = 64

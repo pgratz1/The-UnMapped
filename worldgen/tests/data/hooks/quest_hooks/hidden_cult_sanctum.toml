@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.hidden_cult_sanctum]
+number = 9
+title = "The hidden sanctum"
+form = "clear"
+cap = 64

@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.corrupt_court]
+number = 4
+title = "A court gone dark"
+form = "recover"
+cap = 64

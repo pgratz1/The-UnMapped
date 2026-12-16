@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.hidden_cult_town]
+number = 8
+title = "A hidden cult in town"
+form = "find"
+cap = 64
