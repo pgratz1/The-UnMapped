@@ -62,7 +62,6 @@ constexpr std::int64_t FACTION_TYPE = static_cast<std::int64_t>(history::EntityT
 constexpr std::int64_t CIV_TYPE = static_cast<std::int64_t>(history::EntityType::civilization);
 constexpr std::int64_t SETTLEMENT_TYPE = static_cast<std::int64_t>(history::EntityType::settlement);
 constexpr std::int64_t LORE_DOMAIN = 8;
-constexpr std::int64_t SITE_TEMPLE = 6;
 constexpr std::int64_t SITE_SANCTUM = 7;
 constexpr std::int64_t SITE_GUILD_HOUSE = 8;
 
