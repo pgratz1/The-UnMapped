@@ -1,0 +1,401 @@
+# P6-06 spellbooks: hand-made grids (docs/specs/p6-06-spellbooks.md r1, 16.1 items 2 to 6, 16.3).
+# Each grid is a set of committed rows; `expect` lines were worked out by hand from the spec before the reference ran.
+# Records (key=value; `-` is NULL):
+#   civ id capital ended | settlement id ruined ruin_event | figure id role status died death_event death_settlement
+#   site id kind settlement origin_event ended ending (a `site` row) | tomb id settlement origin_event (a kind-13 derived site)
+#   event id kind year r.<role>=<ids> | book id author site year event | faction id kind subkind god founder seat founding_event ended
+#   god id domain | faith id faction civ since until since_event | chapter id guild settlement since until since_event
+#   dungeon id site goal_type goal
+#   grid NAME from=BASE copies BASE's records and tuning; `drop head=H id=I` and `set head=H id=I k=v` edit them.
+#   Guild kinds: company 1, college 2, warband 3, coven 4, thieves 5, assassins 6 (found by key). God domain 8 is lore.
+# Result lines: `row id book place state site settlement from_site event`, then `lost N`, `remnants N`.
+
+grid written-wild   # place 1 at a wild tower (kept: open, u = 0) and place 2 at the caster's keyed tomb
+end 1000
+civ id=1 capital=10
+civ id=2 capital=20
+settlement id=10
+settlement id=20
+settlement id=30
+figure id=100 role=5 status=3 died=900 death_event=900
+site id=1 kind=4 settlement=0 origin_event=50
+event id=50 kind=tower_founded year=100 r.figure=100 r.civilization=1 r.site=1
+event id=60 kind=book_written year=200 r.figure=100 r.civilization=1 r.site=1
+book id=1 author=100 site=1 year=200 event=60
+event id=900 kind=figure_died year=900 r.figure=100 r.civilization=1
+tomb id=1000 settlement=0 origin_event=900
+dungeon id=1000 site=1000 goal_type=3 goal=1
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid tomb-off from=written-wild   # tomb_copy 0 (the tomb's book goal dropped too: see SB-T8)
+tuning tomb_copy=0
+drop head=dungeon id=1000
+expect row 1 1 1 1 1 0 0 60
+expect lost 0
+expect remnants 0
+
+grid no-tomb from=written-wild   # place 2 condition false: the caster has no tomb
+drop head=tomb id=1000
+drop head=dungeon id=1000
+expect row 1 1 1 1 1 0 0 60
+expect lost 0
+expect remnants 0
+
+grid tomb-artifact from=written-wild   # 4.1: a tomb whose dungeon goal is an artifact still holds the copy
+set head=dungeon id=1000 goal_type=1 goal=77
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid library from=written-wild   # place 1 at a library in a standing town (kept, settlement 10)
+set head=site id=1 settlement=10
+set head=tomb id=1000 settlement=10
+expect row 1 1 1 1 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid three-books from=written-wild   # a caster with three books: the tomb holds the last only (SB-R2)
+event id=61 kind=book_written year=300 r.figure=100 r.civilization=1 r.site=1
+event id=62 kind=book_written year=400 r.figure=100 r.civilization=1 r.site=1
+book id=2 author=100 site=1 year=300 event=61
+book id=3 author=100 site=1 year=400 event=62
+set head=dungeon id=1000 goal=3
+expect row 1 1 1 1 1 0 0 60
+expect row 2 2 1 1 1 0 0 61
+expect row 3 3 1 1 1 0 0 62
+expect row 4 3 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid two-deaths from=written-wild   # L-S6: two casters dying in one event; tombs paired by ascending figure id
+figure id=101 role=5 status=3 died=900 death_event=900
+site id=2 kind=4 settlement=0 origin_event=51
+event id=51 kind=tower_founded year=120 r.figure=101 r.civilization=1 r.site=2
+event id=61 kind=book_written year=300 r.figure=101 r.civilization=1 r.site=2
+book id=2 author=101 site=2 year=300 event=61
+tomb id=1001 settlement=0 origin_event=900
+dungeon id=1001 site=1001 goal_type=3 goal=2
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 2 1 1 2 0 0 61
+expect row 4 2 2 4 1001 0 0 900
+expect lost 0
+expect remnants 0
+
+grid tomb-shared from=written-wild   # P6-04 7.1 rule 1 else-branch: a caster fallen in the event of a ruler's tomb
+set head=figure id=100 status=4
+figure id=102 role=1 status=3 died=900 death_event=900 death_settlement=10
+set head=tomb id=1000 settlement=10
+drop head=dungeon id=1000
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid guild-founder from=written-wild   # place 3 (a): a college its author founded
+faction id=200 kind=2 subkind=2 founder=100 founding_event=70
+event id=70 kind=guild_founded year=150 r.guild=200 r.founder=100 r.civilization=1 r.settlement=30 r.site=300
+site id=300 kind=8 settlement=30 origin_event=70
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 3 1 300 30 0 70
+expect lost 0
+expect remnants 0
+
+grid coven-founder from=guild-founder   # a coven is a guild of learning too
+set head=faction id=200 subkind=4
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 3 1 300 30 0 70
+expect lost 0
+expect remnants 0
+
+grid guild-company from=guild-founder   # place 3 condition false: a company of arms is no guild of learning
+set head=faction id=200 subkind=1
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid guild-nohouse from=guild-founder   # H(g) none: the only house has ended
+set head=site id=300 ended=500
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid guild-moved from=guild-founder   # H(g) is the open house of a 135; the row's event stays the founding (a)
+set head=site id=300 ended=500
+site id=301 kind=8 settlement=20 origin_event=71
+event id=71 kind=guild_house_moved year=500 r.guild=200 r.civilization=1 r.settlement=20 r.site=301
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 3 1 301 20 0 70
+expect lost 0
+expect remnants 0
+
+grid guild-off from=guild-founder
+tuning guild_copy=0
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid chapter from=library   # place 3 (b): a chapter in the library's town in force at y
+faction id=200 kind=2 subkind=2 founder=999 founding_event=70
+event id=70 kind=guild_founded year=150 r.guild=200 r.civilization=1 r.settlement=30 r.site=300
+site id=300 kind=8 settlement=30 origin_event=70
+event id=80 kind=chapter_opened year=150 r.guild=200 r.civilization=1 r.settlement=10
+chapter id=1 guild=200 settlement=10 since=150 until=- since_event=80
+expect row 1 1 1 1 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect row 3 1 3 1 300 30 0 80
+expect lost 0
+expect remnants 0
+
+grid chapter-opened-in-y from=chapter   # since = y is in force
+set head=chapter id=1 since=200
+set head=event id=80 year=200
+expect row 1 1 1 1 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect row 3 1 3 1 300 30 0 80
+expect lost 0
+expect remnants 0
+
+grid chapter-closed-in-y from=chapter   # until = y is not in force
+set head=chapter id=1 until=200
+expect row 1 1 1 1 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid chapter-wild from=chapter   # a wild tower has no chapter rule
+set head=site id=1 settlement=0
+set head=tomb id=1000 settlement=0
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid founder-and-chapter from=chapter   # 16.1 item 4: (a) and (b) both hold: one row, event 132
+set head=faction id=200 founder=100
+expect row 1 1 1 1 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect row 3 1 3 1 300 30 0 70
+expect lost 0
+expect remnants 0
+
+grid lore from=written-wild   # place 4: the seat of the lore following the book's realm held at y
+god id=11 domain=8
+faction id=400 kind=1 god=11 seat=500 founding_event=85
+event id=85 kind=105 year=50 r.faction=400
+site id=500 kind=6 settlement=10 origin_event=85
+event id=90 kind=cult_adopted year=100 r.faction=400 r.god=11 r.civilization=1
+faith id=1 faction=400 civ=1 since=100 until=- since_event=90
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 4 1 500 10 0 90
+expect lost 0
+expect remnants 0
+
+grid lore-faith-changed from=lore   # the faith row opened by a 130
+set head=event id=90 kind=faith_changed
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 4 1 500 10 0 90
+expect lost 0
+expect remnants 0
+
+grid non-lore from=lore   # place 4 condition false: the god's domain is not lore (no sanctum either)
+set head=god id=11 domain=3
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid lore-off from=lore
+tuning lore_temple_copy=0
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid faith-later from=lore   # the faith row opens after y: not in force
+set head=faith id=1 since=300
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid faith-closed-in-y from=lore   # until = y: not in force
+set head=faith id=1 until=200
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid two-faiths from=lore   # two rows in force: the smallest a_id (399, not lore, no sanctum) is the faith
+god id=12 domain=3
+faction id=399 kind=1 god=12 seat=0 founding_event=84
+event id=84 kind=105 year=40 r.faction=399
+event id=89 kind=cult_adopted year=100 r.faction=399 r.god=12 r.civilization=1
+faith id=2 faction=399 civ=1 since=100 until=- since_event=89
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid temple-suppressed from=lore   # F4: the lore temple ended (suppressed): left
+set head=site id=500 ended=600 ending=8
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 4 2 500 10 0 90
+expect lost 0
+expect remnants 0
+
+grid sanctums from=written-wild   # place 5: two sanctums of the following, ascending site id; another following's is not
+god id=12 domain=3
+faction id=401 kind=1 god=12 seat=0 founding_event=86
+event id=86 kind=105 year=50 r.faction=401
+event id=91 kind=cult_adopted year=100 r.faction=401 r.god=12 r.civilization=1
+faith id=1 faction=401 civ=1 since=100 until=- since_event=91
+event id=95 kind=cult_suppressed year=300 r.faction=401 r.god=12 r.civilization=1 r.sanctum=600
+site id=600 kind=7 settlement=0 origin_event=95
+event id=96 kind=cult_uncovered year=400 r.faction=401 r.god=12 r.civilization=1 r.settlement=20 r.site=601
+site id=601 kind=7 settlement=20 origin_event=96
+event id=97 kind=cult_suppressed year=450 r.faction=402 r.god=12 r.civilization=2 r.sanctum=602
+site id=602 kind=7 settlement=0 origin_event=97
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 5 1 600 0 0 95
+expect row 4 1 5 1 601 20 0 96
+expect lost 0
+expect remnants 0
+
+grid sanctum-ended-following from=sanctums   # F3 for place 5 needs the following open: left
+set head=faction id=401 ended=800
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect row 3 1 5 2 600 0 0 95
+expect row 4 1 5 2 601 20 0 96
+expect lost 0
+expect remnants 0
+
+grid sanctum-off from=sanctums
+tuning sanctum_copy=0
+expect row 1 1 1 1 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid tower-ended-4 from=written-wild   # F4: a tower lost with its land (ending 4)
+set head=site id=1 ended=700 ending=4
+expect row 1 1 1 2 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid tower-ended-5 from=written-wild   # F4: a tower lost with its realm (ending 5)
+set head=site id=1 ended=700 ending=5
+expect row 1 1 1 2 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid tower-ended-7 from=written-wild   # F4: a tower lapsed (ending 7)
+set head=site id=1 ended=700 ending=7
+expect row 1 1 1 2 1 0 0 60
+expect row 2 1 2 4 1000 0 0 900
+expect lost 0
+expect remnants 0
+
+grid overrun from=chapter   # F4: an overrun town's library (ending 2) is left; the guild house elsewhere is kept
+set head=settlement id=10 ruined=700 ruin_event=197
+event id=197 kind=settlement_overrun year=700 r.settlement=10
+set head=site id=1 ended=700 ending=2
+expect row 1 1 1 2 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect row 3 1 3 1 300 30 0 80
+expect lost 0
+expect remnants 0
+
+grid abandoned from=library   # F4: an abandoned town (not sacked): the open library in a fallen town is left
+set head=settlement id=10 ruined=700 ruin_event=198
+event id=198 kind=settlement_abandoned year=700 r.settlement=10
+expect row 1 1 1 2 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid sacked from=library   # F1: carried to the sacker's standing capital; the tomb is never plundered
+set head=settlement id=10 ruined=700 ruin_event=199
+event id=199 kind=sacked year=700 r.attacker=2 r.defender=1
+set head=site id=1 ended=700 ending=4
+expect row 1 1 1 3 0 20 1 199
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid sacked-sacker-ended from=sacked   # F2: the sacker has ended
+set head=civ id=2 ended=800
+expect row 1 1 2 4 1000 10 0 900
+expect lost 1
+expect remnants 0
+
+grid sacked-capital-ruined from=sacked   # F2: the sacker's capital does not stand at E
+set head=settlement id=20 ruined=800 ruin_event=200
+event id=200 kind=settlement_abandoned year=800 r.settlement=20
+expect row 1 1 2 4 1000 10 0 900
+expect lost 1
+expect remnants 0
+
+grid sacked-capital-zero from=sacked   # F2: capital 0
+set head=civ id=2 capital=0
+expect row 1 1 2 4 1000 10 0 900
+expect lost 1
+expect remnants 0
+
+grid sacked-own-capital from=sacked   # F2: C = u
+set head=civ id=2 capital=10
+expect row 1 1 2 4 1000 10 0 900
+expect lost 1
+expect remnants 0
+
+grid sacked-plunder-off from=sacked   # plunder 0: the copy stays in the sacked town, left
+tuning plunder=0
+expect row 1 1 1 2 1 10 0 60
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid two-to-one from=sacked   # 4.3: the library's and the guild house's copies plundered to one capital make one row
+faction id=200 kind=2 subkind=2 founder=100 founding_event=70
+event id=70 kind=guild_founded year=150 r.guild=200 r.founder=100 r.civilization=1 r.settlement=10 r.site=300
+site id=300 kind=8 settlement=10 origin_event=70
+expect row 1 1 1 3 0 20 1 199
+expect row 2 1 2 4 1000 10 0 900
+expect lost 0
+expect remnants 0
+
+grid remnant from=sacked-sacker-ended   # 4.4: every candidate lost: one remnant at T, state 2, in the sacked town
+drop head=tomb id=1000
+drop head=dungeon id=1000
+expect row 1 1 6 2 1 10 0 60
+expect lost 1
+expect remnants 1
+
+grid remnant-off from=remnant   # remnant 0: the book has no copy
+tuning remnant=0
+expect lost 1
+expect remnants 0
+
+grid no-book from=written-wild   # 4.5: history wrote no book: no row
+drop head=book id=1
+drop head=dungeon id=1000
+expect lost 0
+expect remnants 0

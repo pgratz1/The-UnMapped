@@ -1,9 +1,7 @@
-# Spellbooks (spec P6-06 7). Generator 0.49.0. Six switches, each 0 or 1:
-# the places a copy of a book may lie (tomb, guild house, lore temple,
-# sanctum), whether the sackers of a town carry its copies to their capital
-# (plunder) and whether a book whose every copy was lost keeps one at its
-# tower (remnant). Read by the derivation stage `spellbooks` only; changes
-# nothing but the table spellbook and its meta keys.
+# Spellbooks (spec P6-06 7). Generator 0.49.0. Each switch turns one place of
+# a copy on (1) or off (0); place 1, the tower or library where a book was
+# written, has no switch. Every field is read by the derivation stage
+# `spellbooks` only and changes nothing but the table spellbook and its meta keys.
 [derive.spellbooks]
 tomb_copy = 1
 guild_copy = 1
