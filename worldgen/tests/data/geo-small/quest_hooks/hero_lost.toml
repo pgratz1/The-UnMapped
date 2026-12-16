@@ -1,0 +1,7 @@
+# P6-07 8.1 (generator 0.51.0): quest hook template 20. The rule is code
+# (spec 6.2); data gives the viewer's title, the runtime's form and the cap of 7.1.
+[quest_hook.hero_lost]
+number = 20
+title = "A hero lost to a monster"
+form = "find"
+cap = 16

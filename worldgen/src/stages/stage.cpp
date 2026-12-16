@@ -17,6 +17,7 @@
 #include "worldgen/stages/routes.hpp"
 #include "worldgen/stages/sites.hpp"
 #include "worldgen/stages/spellbooks.hpp"
+#include "worldgen/stages/hooks.hpp"
 
 namespace worldgen::stages {
 
@@ -358,6 +359,11 @@ std::span<const db::FactionRow> StageContext::factions() const noexcept {
 
 void StageContext::write_artifact_kind(const db::ArtifactKindRow& row) {
     state_->stage.write_artifact_kind(row);
+    state_->written_rows.artifact_kinds.push_back(row);
+}
+
+std::span<const db::ArtifactKindRow> StageContext::artifact_kinds() const noexcept {
+    return state_->pipeline.rows().artifact_kinds;
 }
 
 void StageContext::write_artifact(const db::ArtifactRow& row) {
@@ -411,6 +417,11 @@ void StageContext::write_site_layout(const db::SiteLayoutRow& row) {
 
 void StageContext::write_dungeon(const db::DungeonTableRow& row) {
     state_->stage.write_dungeon(row);
+    state_->written_rows.dungeons.push_back(row);
+}
+
+std::span<const db::DungeonTableRow> StageContext::dungeons() const noexcept {
+    return state_->pipeline.rows().dungeons;
 }
 
 void StageContext::write_event_site(const db::EventSiteTableRow& row) {
@@ -423,10 +434,40 @@ void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
 
 void StageContext::write_dungeon_prize(const db::DungeonPrizeRow& row) {
     state_->stage.write_dungeon_prize(row);
+    state_->written_rows.dungeon_prizes.push_back(row);
+}
+
+std::span<const db::DungeonPrizeRow> StageContext::dungeon_prizes() const noexcept {
+    return state_->pipeline.rows().dungeon_prizes;
 }
 
 void StageContext::write_spellbook(const db::SpellbookTableRow& row) {
     state_->stage.write_spellbook(row);
+    state_->written_rows.spellbooks.push_back(row);
+}
+
+std::span<const db::SpellbookTableRow> StageContext::spellbooks() const noexcept {
+    return state_->pipeline.rows().spellbooks;
+}
+
+void StageContext::write_quest_template(const db::QuestTemplateRow& row) {
+    state_->stage.write_quest_template(row);
+}
+
+void StageContext::write_quest_template_param(const db::QuestTemplateParamRow& row) {
+    state_->stage.write_quest_template_param(row);
+}
+
+void StageContext::write_chronicle(const db::ChronicleRow& row) {
+    state_->stage.write_chronicle(row);
+}
+
+void StageContext::write_quest_hook(const db::QuestHookRow& row) {
+    state_->stage.write_quest_hook(row);
+}
+
+void StageContext::write_quest_hook_param(const db::QuestHookParamRow& row) {
+    state_->stage.write_quest_hook_param(row);
 }
 
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
@@ -505,6 +546,10 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(beast_populations, more.beast_populations);
     move_all(civilizations, more.civilizations);
     move_all(guild_kinds, more.guild_kinds);
+    move_all(artifact_kinds, more.artifact_kinds);
+    move_all(dungeons, more.dungeons);
+    move_all(dungeon_prizes, more.dungeon_prizes);
+    move_all(spellbooks, more.spellbooks);
 }
 
 }  // namespace detail
@@ -514,7 +559,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 12> STAGES = {
+    static constexpr std::array<StageInfo, 13> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -527,6 +572,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{SITES_STAGE, &run_sites},            // P6-04
         StageInfo{MARKS_STAGE, &run_marks},            // P6-05
         StageInfo{SPELLBOOKS_STAGE, &run_spellbooks},  // P6-06
+        StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07
     };
     return STAGES;
 }

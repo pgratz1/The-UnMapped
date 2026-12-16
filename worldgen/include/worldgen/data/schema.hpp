@@ -559,6 +559,16 @@ inline constexpr std::string_view DERIVE_PRIZES_ID = "prizes";
 // cross-field check).
 inline constexpr std::string_view DERIVE_SPELLBOOKS_ID = "spellbooks";
 [[nodiscard]] Schema derive_spellbooks_schema();
+// P6-07 8.2: the fixed id `hooks` of kind derive (ten fields, each optional
+// with its shipped value as default; no cross-field check).
+inline constexpr std::string_view DERIVE_HOOKS_ID = "hooks";
+[[nodiscard]] Schema derive_hooks_schema();
+// P6-07 8.1: kind quest_hook (quest_hooks/), required, open ids (the template
+// keys), with the kind check quest_hook_catalogue.
+inline constexpr std::string_view QUEST_HOOK_KIND = "quest_hook";
+inline constexpr std::string_view QUEST_HOOK_DIRECTORY = "quest_hooks";
+[[nodiscard]] Schema quest_hook_schema();
+[[nodiscard]] std::vector<KindCheck> quest_hook_kind_checks();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

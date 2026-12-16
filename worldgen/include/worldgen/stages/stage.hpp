@@ -171,6 +171,12 @@ public:
     void write_land_mark(const db::LandMarkTableRow& row);
     void write_dungeon_prize(const db::DungeonPrizeRow& row);  // P6-04a 12.1
     void write_spellbook(const db::SpellbookTableRow& row);    // P6-06 8.1 (schema 26)
+    // schema 28 (P6-07 9.1): the tables of the stage hooks.
+    void write_quest_template(const db::QuestTemplateRow& row);
+    void write_quest_template_param(const db::QuestTemplateParamRow& row);
+    void write_chronicle(const db::ChronicleRow& row);
+    void write_quest_hook(const db::QuestHookRow& row);
+    void write_quest_hook_param(const db::QuestHookParamRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -213,6 +219,12 @@ public:
     // written.
     [[nodiscard]] std::span<const db::CivilizationRow> civilizations() const noexcept;
     [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept;
+    // P6-07 3: the rows of tables artifact_kind (history), dungeon,
+    // dungeon_prize (sites) and spellbook (spellbooks), as written.
+    [[nodiscard]] std::span<const db::ArtifactKindRow> artifact_kinds() const noexcept;
+    [[nodiscard]] std::span<const db::DungeonTableRow> dungeons() const noexcept;
+    [[nodiscard]] std::span<const db::DungeonPrizeRow> dungeon_prizes() const noexcept;
+    [[nodiscard]] std::span<const db::SpellbookTableRow> spellbooks() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -235,9 +247,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 12> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 13> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks",
+    "marks",     "spellbooks", "hooks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

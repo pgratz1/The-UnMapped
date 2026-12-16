@@ -1,0 +1,7 @@
+# P6-07 8.1 (generator 0.51.0): quest hook template 17. The rule is code
+# (spec 6.2); data gives the viewer's title, the runtime's form and the cap of 7.1.
+[quest_hook.heir_in_exile]
+number = 17
+title = "An heir in exile"
+form = "deliver"
+cap = 16

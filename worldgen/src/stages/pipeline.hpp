@@ -85,6 +85,12 @@ public:
         // kinds (college, coven) the derivation stage spellbooks reads.
         std::vector<db::CivilizationRow> civilizations;
         std::vector<db::GuildKindRow> guild_kinds;
+        // P6-07 3: the artifact kinds (class), the dungeon records and prizes
+        // and the copies of books the derivation stage hooks reads.
+        std::vector<db::ArtifactKindRow> artifact_kinds;
+        std::vector<db::DungeonTableRow> dungeons;
+        std::vector<db::DungeonPrizeRow> dungeon_prizes;
+        std::vector<db::SpellbookTableRow> spellbooks;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);
