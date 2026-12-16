@@ -130,3 +130,92 @@ cells, 27 in all; roads 7 and 12 share one crossing).
   road's case by colour, and a CLI pixel test must stay 2 cells clear of road land.
 - G3: the spec does not say whether the legs see each other (F-T4) or earlier roads' discount inside the search (F-T1).
 - G4: 2.7 gives `from_rows` an "optional water span" without its type.
+
+## r2: drawing that can be seen (spec section 15)
+
+Written from spec r2, sections 2.9, 4, 6 (invariant 5), 9 and 15, without reading the engineer's r2 work.
+
+### Files
+
+- References. `p6_05_land_marks_reference.py` holds the one implementation of 15.1 (`luma`, `blend`, `land_mark_pixel`,
+  `shown_land_marks`, `draw_land_marks` under `use_050`, which also sets `MARK_COLOUR[8]` to (40, 10, 55); the P6-05
+  rules keep 6/3 and (90, 20, 90)); `p4_markers_reference.py` calls it for 0.50.0 (its own fast form stays for older
+  versions). `p6_03_routes_reference.py` holds 15.2 and 15.3 (`ferry_dash_positions`, `crossing_of_cells`,
+  `ferry_dash_cells`, pass 3a and pass 1 of `draw_routes`); `ROUTE_FERRY` is gone. Both have a `parse_canvases`,
+  `canvas_lines` and `canvas_selfcheck` for the hand cases. `p6_06a_ferries_reference.py`: the constants of 15.1, no
+  `constant route_ferry`, the `dashes`, `pixel` and `canvas` lines, and `selfcheck` runs both canvas self-checks and
+  the dash examples.
+- Hand cases (15.6) as `canvas` blocks at the end of `worldgen/tests/data/marks/grids.txt` (a to h) and
+  `worldgen/tests/data/routes/grids.txt` (`strait` with m = 1, 2, 3, 5, 9, 12, 14; `old-ferry`, `old-ferry-off`,
+  `old-ferry-force`). Every ring set, shown mark, pixel and dash was worked out by hand (arithmetic in the files'
+  comments) before the reference ran; the reference agreed on the first run. The grid parsers (Python and C++) stop at
+  the first `canvas` line.
+- C++: the ports `p6_05_checks.hpp` (`land_mark_pixel`, `shown_land_marks`, `draw_land_marks` by 15.1, `parse_canvases`,
+  `canvas_lines`) and `p6_03_checks.hpp` (`ferry_dash_positions`, `crossing_of_cells`, `ferry_dash_cells`, pass 3a and
+  1 by 15.2 and 15.3, `parse_canvases`, `canvas_lines`; `ROUTE_FERRY` removed); the switch header
+  `worldgen/tests/p6_06a_r2_switch.hpp` (`UNMAPPED_P606A_R2_API`, `P606A_REQUIRE_R2()`); the adapter functions
+  `engine_shown_land_marks` and `engine_land_mark_pixel` in `p6_06a_api.hpp` (the real API only behind the switch).
+  New cases in `derive_ferries_p606a_unit_test.cpp` (canvases by hand, pixel rule by hand, dash table and shape) and
+  `derive_ferries_p606a_golden_test.cpp` (constants, dash, pixel and canvas lines; the library against them behind the
+  switch); the P6-05 hand-pixel case of `derive_marks_p605_unit_test.cpp` takes the r2 weights and a ring pixel.
+- Behind `P606A_REQUIRE_R2()` (they compare the library's drawing with an r2 port or golden): the library halves of the
+  new r2 cases, `derive_marks_p605_unit_test` (engine part), `derive_marks_p605_test` (draw on a world),
+  `derive_ferries_p606a_test` (ferry world drawing, stack drawing), `cli_marks_test` (render), `cli_ferries_test`
+  (render; rewritten for the cased dashes), and `markers_support.hpp`'s `check_overlays` (the P4-04 overlays).
+  Integration: uncomment `#define UNMAPPED_P606A_R2_API 1` in the switch header.
+- Not mine: `worldgen/tests/p6_06a_engineer_test.cpp` (the engineer's, uses `wi::ROUTE_FERRY` and p mod 4 < 2).
+
+### Readings (r2)
+
+- R2-1: "old" is `year - mark.year >= OLD_RUIN_YEARS` for fill and ring alike (as P6-05 14.1).
+- R2-2: 15.6 (d) "no ring on the border column or row" is read through the definition of 15.1: a neighbour off the map
+  counts as covered, so a border cell is never a ring by its off-map side, but it is a ring where the disc's own edge
+  meets the border from inside (its neighbour along the border is uncovered): (0,3), (0,7), (3,0), (9,0) in canvas d.
+- R2-3: `land_mark_pixel(…, ring = true)` applies the ring branch as written for any kind; `shown_land_marks` never sets
+  a ring on kind 8 or radius 0 or 1, so that combination is not tested.
+- R2-4: `c × 8 div 16` and `c + (255 − c) × 8 div 16` are evaluated left to right on integers.
+- R2-5: a neighbour's cover is the point mark's disc only, so an ocean cell inside the disc counts as covered (no ring
+  along a shore, as 15.1 says) and a cell where another mark is shown counts as covered when the disc holds it.
+- R2-6: the crossing a drawing uses is read from the water layer: the trace-4 chain's lake and sea cells (water ≥ 2) in
+  chain order. 2.3 makes the chain leg A, one water run, leg B, and a leg holds no lake or sea cell.
+- R2-7: pass 3a: a neighbour with `water` ≠ 0 (rivers included) takes `ROUTE_BRIDGE_EDGE`.
+- R2-8: pass 1 keeps P6-03's cased rule with `ROUTE_OLD_ROAD_EDGE` as case and bridge case; the old crossing's dash
+  cells are wet, so their dry and wet neighbours both take it ("alike"); the no-case set is the listed cells and every
+  crossing cell of the old ferries, so no old leg's case falls on a crossing gap either.
+- R2-9: the dash list holds a cell once when two rows share a crossing (roads 7 and 12 of the ferry world).
+- R2-10: the routes canvases are square, since the chain code reads an n × n map.
+
+### Goldens (r2)
+
+Input worlds (0.50.0, from the `linux-gcc-release` CLI built from this branch, kept for the next agent):
+`~/.cache/the-unmapped/out/p6-06a/tests-r2/in/` (made by `~/.cache/the-unmapped/out/p6-06a/tests-r2/inputs.sh`: the
+eight P4-04 world cases, `marks-small-0..4-512` on the sites-small root under `tests-r2/roots/`, `shipped-0-1024`,
+`shipped-1-1024`, `shipped-57-1024`). From the repository root:
+
+```
+I=~/.cache/the-unmapped/out/p6-06a/tests-r2/in
+python3 -B worldgen/tests/reference/p6_06a_ferries_reference.py golden --inputs $I
+python3 -B worldgen/tests/reference/p6_05_land_marks_reference.py golden --inputs $I          # 0.50.0 rules (default)
+python3 -B worldgen/tests/reference/p4_markers_reference.py --version 0.50.0 golden --inputs $I
+python3 -B worldgen/tests/reference/p6_03_routes_reference.py golden --check                   # its own 0.44.0 inputs
+python3 -B worldgen/tests/reference/p6_06a_ferries_reference.py selfcheck                     # hand canvases, dashes
+```
+
+- r1 proof first: `p6_06a_ferries_reference.py golden --check --inputs $I` run from a `git archive` of the r1 head
+  (40ec8194; `~/.cache/the-unmapped/out/p6-06a/tests-r2/r1tree`) says `same`: the committed r1 file reproduces from
+  0.50.0 inputs.
+- Lines moved, old against new: `p6-06a-ferries.txt` the header, `constant route_ferry` removed, five `constant mark_*`
+  lines added, the `draw` lines of the five ferry grids that hold a ferry (10), the two later `draw` lines of the ferry
+  world, the 8 `stack canvas` lines, and new `dashes m` (40), `pixel` (256) and `canvas` lines (50: 8 mark canvases x 4,
+  4 ferry canvases x 2 with 10 `crossing` lines); `p6-05-marks.txt` `code colour 8` and the 6 `landmarks canvas` lines
+  (no `groups canvas` line moves); `p4-04-markers.txt` every `overlay` and `overlay-scale3` line of the eight world
+  cases (29) and nothing else; `p6-03-routes.txt` does not move (`golden --check`: same).
+
+### Run (linux-gcc-release, before the r2 library)
+
+Full default suite (`-LE slow`, 3 jobs): 167 of 169 pass; `worldgen-tests-other` and `worldgen-cli-tests-other` fail
+only on the pinned P0 and P1 world hashes that integration left for validation. The ports pass every new golden and
+hand case; every library comparison with the r2 drawing returns with a MESSAGE until `UNMAPPED_P606A_R2_API` is
+defined. After the merge: define it, run `-ferries*`, `-marks*`, `-markers`, `worldgen-cli-tests-ferries` and `-marks`,
+and re-record the `markers.txt` hashes of `world-hashes.sh` (validation). Open: the viewer's checks of 15.5 (R6, L0 to
+L4, M1, Z8) are the viewer engineer's; `p6_06a_engineer_test.cpp` still uses `wi::ROUTE_FERRY` and the r1 dash rule.

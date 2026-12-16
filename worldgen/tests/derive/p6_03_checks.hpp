@@ -1791,7 +1791,36 @@ struct Rgb {
 // 17.3 as changed by look round two (impl notes, "Drawing")
 inline constexpr Rgb ROUTE_ROAD_CORE{250, 236, 196}, ROUTE_ROAD_EDGE{58, 34, 16}, ROUTE_BRIDGE_EDGE{24, 20, 18}, ROUTE_TRAIL{140, 88, 38},
     ROUTE_SEA{238, 242, 246}, ROUTE_OLD_ROAD{178, 164, 142}, ROUTE_OLD_ROAD_EDGE{92, 84, 74};
-inline constexpr Rgb ROUTE_FERRY{58, 34, 16};   // P6-06a 2.9
+// P6-06a r2 15.2: ROUTE_FERRY (r1 2.9) is removed; a crossing is drawn as cased dashes in the road's colours.
+// The dash positions i (0 to m - 1) of a crossing of m water cells.
+inline std::vector<I64> ferry_dash_positions(I64 m) {
+    if (m <= 0) return {};
+    if (m <= 3) return {0};
+    if (m <= 7) return {0, m - 1};
+    const I64 k = (m + 4) / 6, T = m - 2 * k;
+    std::vector<I64> out;
+    for (I64 j = 0; j < k; ++j) {
+        const I64 s = 2 * j + (j * T) / (k - 1);
+        out.push_back(s);
+        out.push_back(s + 1);
+    }
+    return out;
+}
+// The crossing of a trace-4 chain from the water layer: its lake and sea cells in chain order (reading R2-6), and the
+// dash cells of 15.2.
+inline std::vector<I32> crossing_of_cells(const std::vector<I32>& cs, const std::vector<I64>& water) {
+    std::vector<I32> out;
+    for (const I32 c : cs) {
+        if (water[sz(c)] >= LAKE) out.push_back(c);
+    }
+    return out;
+}
+inline std::vector<I32> ferry_dash_cells(const std::vector<I32>& cs, const std::vector<I64>& water) {
+    const auto cr = crossing_of_cells(cs, water);
+    std::vector<I32> out;
+    for (const I64 i : ferry_dash_positions(static_cast<I64>(cr.size()))) out.push_back(cr[sz(i)]);
+    return out;
+}
 inline constexpr I64 SITE_GLYPH_OFFSET = 7;   // P6-02: the harbour glyph at (0, +7) from its quay cell
 struct DrawOptions {
     bool roads = true, trails = true, sea_routes = true, old_roads = true;
@@ -1816,8 +1845,9 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
     };
     // a cased line: the case on dry neighbours, the bridge case on a water neighbour of a listed water cell, nothing on a
     // water neighbour of a dry cell, then the core on every listed cell
-    const auto cased = [&](const std::vector<I64>& lst, Rgb core, Rgb cs, Rgb bcs) {
-        const std::set<I64> mask(lst.begin(), lst.end());
+    const auto cased = [&](const std::vector<I64>& lst, Rgb core, Rgb cs, Rgb bcs, const std::set<I64>& nocase) {
+        std::set<I64> mask(lst.begin(), lst.end());   // P6-06a r2 15.3: no case on the crossing cells of old ferries
+        mask.insert(nocase.begin(), nocase.end());
         for (const I64 c : lst) {
             const I64 x = c % width, y = c / width;
             for (const auto& [dx, dy] : D8) {
@@ -1838,14 +1868,19 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
     const auto drawn = [&](const Row& r, I32 c) { return r.trace != TRACE_FERRY || water[sz(c)] <= 1; };
     if (o.old_roads) {
         std::vector<I64> lst;
+        std::set<I64> nocase;
         for (const Row& r : rows) {
             if (!old_road(r, year)) continue;
             const auto cs = cells_of(r, width);
             for (std::size_t p = 0; p < cs.size(); ++p) {
                 if (drawn(r, cs[p]) && (water[sz(cs[p])] != 0 || p % 6U < 4U)) lst.push_back(cs[p]);
             }
+            if (r.trace == TRACE_FERRY) {   // P6-06a r2 15.3: the old crossing's dash cells; its crossing uncased
+                for (const I32 c : ferry_dash_cells(cs, water)) lst.push_back(c);
+                for (const I32 c : crossing_of_cells(cs, water)) nocase.insert(c);
+            }
         }
-        cased(lst, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE);
+        cased(lst, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE, nocase);
     }
     if (o.sea_routes) {
         for (const Row& r : rows) {
@@ -1869,14 +1904,32 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
             for (std::size_t p = 0; p < cs.size(); p += 2) put(cs[p], ROUTE_TRAIL);
         }
     }
-    if (o.roads) {   // P6-06a 2.9 pass 3a (reading F-T5: under the Roads option): ferry crossings at p mod 4 < 2, no case
-        for (const Row& r : rows) {
-            if ((r.kind != 1 && r.kind != 2) || r.trace != TRACE_FERRY || !in_force(r, year)) continue;
-            const auto cs = cells_of(r, width);
-            for (std::size_t p = 0; p < cs.size(); ++p) {
-                if (water[sz(cs[p])] >= LAKE && p % 4U < 2U) put(cs[p], ROUTE_FERRY);
+    if (o.roads) {   // P6-06a r2 15.2 pass 3a (reading F-T5: under the Roads option): the dash cells of every trace-4 row in
+        // force, ascending row id then chain order, each once; cased in the road's colours; no case on a crossing cell
+        std::vector<const Row*> order;
+        for (const Row& r : rows) order.push_back(&r);
+        std::stable_sort(order.begin(), order.end(), [](const Row* a, const Row* b) { return a->id < b->id; });
+        std::vector<I64> lst;
+        std::set<I64> nocase;
+        for (const Row* r : order) {
+            if ((r->kind != 1 && r->kind != 2) || r->trace != TRACE_FERRY || !in_force(*r, year)) continue;
+            const auto cs = cells_of(*r, width);
+            for (const I32 c : ferry_dash_cells(cs, water)) {
+                if (nocase.insert(c).second) lst.push_back(c);
+            }
+            for (const I32 c : crossing_of_cells(cs, water)) nocase.insert(c);
+        }
+        for (const I64 c : lst) {
+            const I64 x = c % width, y = c / width;
+            for (const auto& [dx, dy] : D8) {
+                const I64 nx = x + dx, ny = y + dy;
+                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                const I64 n = ny * width + nx;
+                if (nocase.count(n) != 0U) continue;
+                put(n, water[sz(n)] == 0 ? ROUTE_ROAD_EDGE : ROUTE_BRIDGE_EDGE);
             }
         }
+        for (const I64 c : lst) put(c, ROUTE_ROAD_CORE);
     }
     if (o.roads) {
         std::vector<I64> lst;
@@ -1890,7 +1943,7 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
                 }
             }
         }
-        cased(lst, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE);
+        cased(lst, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE, {});
     }
     return true;
 }
@@ -2105,6 +2158,7 @@ inline std::vector<GridDef> parse_grids(const std::string& path = grids_path()) 
         if (line.empty() || line[0] == '#') continue;
         const auto p = split(line, ' ');
         const std::string& w0 = p[0];
+        if (w0 == "canvas") break;   // P6-06a r2 15.6: the drawing canvases close the file (parse_canvases)
         const auto ints = [&](std::size_t from) {
             std::vector<I64> v;
             for (std::size_t i = from; i < p.size(); ++i) v.push_back(std::stoll(p[i]));
@@ -2183,6 +2237,117 @@ inline std::vector<GridDef> parse_grids(const std::string& path = grids_path()) 
         }
     }
     return out;
+}
+// --- P6-06a r2 15.6: the ferry canvases at the end of grids.txt (format at the file's head) -------------------------------
+struct FerryCanvas {
+    std::string name;
+    I64 W = 0, H = 0, year = 0;
+    DrawOptions o;
+    std::vector<I64> water;
+    std::vector<Row> rows;
+    std::map<I64, std::vector<I64>> dash;
+    std::vector<std::pair<std::pair<I64, I64>, std::string>> pixel;
+};
+inline std::vector<FerryCanvas> parse_canvases(const std::string& path = grids_path()) {
+    std::ifstream in(path, std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing " << path);
+    std::vector<FerryCanvas> out;
+    for (std::string raw; std::getline(in, raw);) {
+        if (!raw.empty() && raw.back() == '\r') raw.pop_back();
+        std::istringstream ls(raw.substr(0, raw.find('#')));
+        std::vector<std::string> p;
+        for (std::string x; ls >> x;) p.push_back(x);
+        if (p.empty()) continue;
+        std::map<std::string, std::string> kv;
+        for (std::size_t i = 1; i < p.size(); ++i) {
+            const auto eq = p[i].find('=');
+            if (eq != std::string::npos) kv[p[i].substr(0, eq)] = p[i].substr(eq + 1);
+        }
+        if (p[0] == "canvas") {
+            FerryCanvas c;
+            c.name = p[1];
+            c.W = std::stoll(kv.at("W"));
+            c.H = std::stoll(kv.at("H"));
+            c.year = std::stoll(kv.at("year"));
+            const auto flag = [&](const char* k, bool& b) {
+                if (kv.count(k) != 0U) b = kv.at(k) == "1";
+            };
+            flag("roads", c.o.roads);
+            flag("trails", c.o.trails);
+            flag("sea_routes", c.o.sea_routes);
+            flag("old_roads", c.o.old_roads);
+            c.water.assign(sz(c.W * c.H), 0);
+            out.push_back(c);
+            continue;
+        }
+        if (out.empty()) continue;   // the grids before the first canvas
+        FerryCanvas& c = out.back();
+        if (p[0] == "lake") {
+            const auto f = split(p[1], ',');
+            for (I64 y = std::stoll(f[1]); y <= std::stoll(f[3]); ++y) {
+                for (I64 x = std::stoll(f[0]); x <= std::stoll(f[2]); ++x) c.water[sz(y * c.W + x)] = LAKE;
+            }
+        } else if (p[0] == "road") {
+            const auto f = split(kv.at("line"), ',');
+            std::vector<I32> cs;
+            for (I64 x = std::stoll(f[0]); x <= std::stoll(f[1]); ++x) cs.push_back(static_cast<I32>(std::stoll(f[2]) * c.W + x));
+            Row r;
+            r.id = std::stoll(p[1]);
+            r.kind = std::stoll(kv.at("kind"));
+            r.width = 2;
+            r.builder = 1;
+            r.built_year = std::stoll(kv.at("built"));
+            r.built_event = 1;
+            if (kv.count("ended") != 0U) {
+                r.ended_year = std::stoll(kv.at("ended"));
+                r.ending_event = 2;
+            }
+            r.trace = std::stoll(kv.at("trace"));
+            r.cells = static_cast<I64>(cs.size());
+            r.points = encode_points(cs, c.W);
+            c.rows.push_back(r);
+        } else if (p[0] == "dash") {
+            std::vector<I64> v;
+            for (const auto& t : split(p[2], ',')) v.push_back(std::stoll(t));
+            c.dash[std::stoll(p[1])] = v;
+        } else if (p[0] == "pixel") {
+            const auto f = split(p[1], ',');
+            c.pixel.push_back({{std::stoll(f[0]), std::stoll(f[1])}, p[2]});
+        } else {
+            FAIL("grids.txt: unknown canvas line " << raw);
+        }
+    }
+    return out;
+}
+inline std::vector<U8> canvas_buffer(const FerryCanvas& c, I64 k) {
+    std::vector<U8> buf(sz(3 * c.W * k * c.H * k), 0);
+    REQUIRE(draw_routes(buf, c.W, c.H, k, c.rows, c.water, c.year, c.o));
+    return buf;
+}
+inline Rgb pixel_word(const std::string& w) {
+    if (w == "core") return ROUTE_ROAD_CORE;
+    if (w == "edge") return ROUTE_ROAD_EDGE;
+    if (w == "bedge") return ROUTE_BRIDGE_EDGE;
+    if (w == "old") return ROUTE_OLD_ROAD;
+    if (w == "oldedge") return ROUTE_OLD_ROAD_EDGE;
+    REQUIRE_MESSAGE(w == "none", "unknown pixel word " << w);
+    return Rgb{0, 0, 0};
+}
+// The golden's `canvas <name> ...` lines (p6_03_routes_reference.canvas_lines).
+inline std::vector<std::string> canvas_lines(const std::vector<FerryCanvas>& cs) {
+    std::vector<std::string> L;
+    const auto hex = [](const std::vector<U8>& b) { return worldgen::sha256_hex(std::span<const U8>(b.data(), b.size())); };
+    for (const FerryCanvas& c : cs) {
+        for (const Row& r : c.rows) {
+            const auto cr = crossing_of_cells(cells_of(r, c.W), c.water);
+            std::string ds;
+            for (const I64 i : ferry_dash_positions(static_cast<I64>(cr.size()))) ds += (ds.empty() ? "" : ",") + std::to_string(i);
+            L.push_back("canvas " + c.name + " r" + std::to_string(r.id) + " crossing " + std::to_string(cr.size()) + " dashes " + ds);
+        }
+        L.push_back("canvas " + c.name + " scale 1 " + hex(canvas_buffer(c, 1)));
+        L.push_back("canvas " + c.name + " scale 2 " + hex(canvas_buffer(c, 2)));
+    }
+    return L;
 }
 inline I64 b36(char c) { return c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10; }
 inline Inputs grid_inputs(const GridDef& gd) {

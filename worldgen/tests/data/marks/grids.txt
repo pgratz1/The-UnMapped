@@ -197,3 +197,138 @@ event 3 year=2188 kind=48 region=1 settlement=1 v.dead=40 p=monster:8:1     # 1 
 expect 1 6 1 10 10 6 100 1 100
 expect 2 6 1 10 10 2 700 2 10
 expect 3 6 1 10 10 4 2188 3 40
+
+# === P6-06a r2 15.6: drawing canvases (docs/specs/p6-06a-ferries-and-mark-sizes.md r2, 15.1) =========================
+# The `canvas` blocks close the file; the grid parsers stop at the first one. Every expected value below was worked
+# out by hand from 15.1 (L, blend, the weights 8/4, ring 12/6, corrupted 9/5 in (40, 10, 55), the contrast rule at 32)
+# before the reference ran; `p6_06a_ferries_reference.py selfcheck` and the C++ unit test compare.
+#   canvas <name> W=<w> H=<h> year=<drawn year> base=<r>,<g>,<b>   every cell region 1 and of colour base (H <= W:
+#                                       the P6-05 cover test reads the map as W x W)
+#   sea x0,y0,x1,y1                     region 0 (ocean) over the rectangle
+#   colour x0,y0,x1,y1 <r>,<g>,<b>      base colour over the rectangle
+#   mark <id> kind= x= y= radius= year= [region=<r>]      a land_mark row (event = id, strength 0; region default 1)
+#   ring [x,y ...]                      the ring cells, exactly (the union of a canvas's ring lines; empty: none)
+#   ringcount <n>                       the number of ring cells
+#   shown x,y <id>                      the shown mark of the cell (0: none)
+#   pixel x,y <r>,<g>,<b>               the drawn pixel at scale 1
+# Hand colours on the grey 200 base: kind 1 fill 185,115,115 ring 178,73,73 (L 104 against 200: kept); kind 3 fill
+# 185,175,130 ring 178,163,95 (L 159: kept); kind 4 fill 160,120,110 ring 140,80,65; kind 7 fill 110,155,130; kind 8 fill
+# 110,93,118, old 150,141,155; old kind 1 fill 193,158,158 ring 189,136,136 (L 151: kept).
+
+# (a) radius 2: the ring is the eight outer cells, the five others are fill
+canvas a-radius2 W=21 H=21 year=1000 base=200,200,200
+mark 1 kind=1 x=10 y=10 radius=2 year=1000
+ring 8,10 12,10 10,8 10,12 9,9 11,9 9,11 11,11
+shown 10,10 1
+shown 7,10 0
+pixel 10,10 185,115,115
+pixel 9,10 185,115,115
+pixel 8,10 178,73,73
+pixel 9,9 178,73,73
+pixel 7,10 200,200,200
+
+# (b) radius 12: 441 covered cells; spans 12, 11 x4, 10 x2, 9, 8, 7, 6, 4, 0 by row give 2 + 2 x (2 x 9 + 4 + 8 + 1) = 64
+canvas b-radius12 W=31 H=31 year=1000 base=200,200,200
+mark 1 kind=1 x=15 y=15 radius=12 year=1000
+ringcount 64
+pixel 3,15 178,73,73
+pixel 4,15 185,115,115
+pixel 15,3 178,73,73
+pixel 15,15 185,115,115
+
+# (c) overlaps: battlefield (priority 1) over sacked (4); of two famines the younger (m4, 200) is shown. A ring is its
+# own mark's edge: m2's ring crosses m1's fill at 6,6 and 8,4; m1's ring is hidden at 8,5; m3's at 8,16
+canvas c-overlap W=20 H=20 year=1000 base=200,200,200
+mark 1 kind=4 x=6 y=6 radius=3 year=100
+mark 2 kind=1 x=9 y=6 radius=3 year=100
+mark 3 kind=3 x=6 y=15 radius=3 year=100
+mark 4 kind=3 x=9 y=15 radius=3 year=200
+shown 6,6 2
+pixel 6,6 178,73,73
+shown 3,6 1
+pixel 3,6 140,80,65
+pixel 4,6 160,120,110
+shown 7,6 2
+pixel 7,6 185,115,115
+pixel 9,3 178,73,73
+shown 6,3 1
+pixel 6,3 140,80,65
+shown 8,4 2
+pixel 8,4 178,73,73
+shown 8,5 2
+pixel 8,5 185,115,115
+shown 6,15 4
+pixel 6,15 178,163,95
+shown 8,16 4
+pixel 8,16 185,175,130
+shown 4,15 3
+pixel 4,15 185,175,130
+pixel 3,15 178,163,95
+
+# (d) discs over the map's edge: a neighbour off the map counts as covered, so the border cells 0,4 to 0,6 and 4,0 to
+# 8,0 are fill; 0,3, 0,7, 3,0 and 9,0 are rings by their neighbour on the map (reading R2-2)
+canvas d-edge W=12 H=12 year=1000 base=200,200,200
+mark 1 kind=1 x=1 y=5 radius=3 year=100
+mark 2 kind=1 x=6 y=0 radius=3 year=100
+ring 1,2 0,3 2,3 3,3 3,4 4,5 3,6 0,7 2,7 3,7 1,8
+ring 3,0 9,0 4,1 8,1 4,2 5,2 7,2 8,2 6,3
+pixel 0,5 185,115,115
+pixel 0,4 185,115,115
+pixel 0,3 178,73,73
+pixel 6,0 185,115,115
+pixel 3,0 178,73,73
+pixel 0,2 200,200,200
+
+# (e) a coast: ocean from x 6; nothing drawn on ocean cells, no ring along the shore (5,3 to 5,7 are fill)
+canvas e-coast W=12 H=12 year=1000 base=200,200,200
+colour 6,0,11,11 20,40,120
+sea 6,0,11,11
+mark 1 kind=1 x=5 y=5 radius=3 year=100
+ring 5,2 3,3 4,3 3,4 2,5 3,6 3,7 4,7 5,8
+shown 6,5 0
+pixel 5,5 185,115,115
+pixel 5,4 185,115,115
+pixel 2,5 178,73,73
+pixel 6,5 20,40,120
+pixel 8,5 20,40,120
+
+# (f) old marks at 1500: m1 (year 0) fill 4 ring 6; m2 (year 1, 1499 years) full weights; m3 an old corrupted wood, 5
+canvas f-old W=21 H=11 year=1500 base=200,200,200
+mark 1 kind=1 x=5 y=5 radius=2 year=0
+mark 2 kind=1 x=15 y=5 radius=2 year=1
+mark 3 kind=8 x=10 y=5 radius=1 year=0
+pixel 5,5 193,158,158
+pixel 3,5 189,136,136
+pixel 15,5 185,115,115
+pixel 13,5 178,73,73
+pixel 10,5 150,141,155
+pixel 9,5 150,141,155
+
+# (g) the contrast rule: a famine ring on its own colour (L 145, light: halved to 85,75,30) and a sacked ring on its own
+# colour (L 61, dark: c + (255 - c) x 8 div 16 = 187,147,137); the fill of a mark on its own colour is that colour
+canvas g-contrast W=21 H=11 year=1000 base=200,200,200
+colour 0,0,10,10 170,150,60
+colour 11,0,20,10 120,40,20
+mark 1 kind=3 x=5 y=5 radius=2 year=100
+mark 2 kind=4 x=15 y=5 radius=2 year=100
+pixel 5,5 170,150,60
+pixel 3,5 85,75,30
+pixel 15,5 120,40,20
+pixel 13,5 187,147,137
+
+# (h) no ring: radius 1, a corrupted wood of radius 5, a region mark (hatch cells (x + y) mod 4 = 0 with no point mark)
+canvas h-noring W=21 H=16 year=1000 base=200,200,200
+mark 1 kind=1 x=4 y=4 radius=1 year=100
+mark 2 kind=8 x=14 y=8 radius=5 year=100
+mark 3 kind=7 x=0 y=0 radius=0 year=100 region=1
+ring
+shown 4,4 1
+pixel 4,4 185,115,115
+pixel 3,4 185,115,115
+pixel 9,8 110,93,118
+pixel 14,8 110,93,118
+shown 0,0 3
+pixel 0,0 110,155,130
+pixel 2,2 110,155,130
+shown 1,0 0
+pixel 1,0 200,200,200

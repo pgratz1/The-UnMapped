@@ -156,7 +156,8 @@ def v047():
 
 def v050():
     """P6-06a 2.9 and 4: the ferry pass of draw_routes (through the routes reference's use_050) and the youngest of
-    stacked land marks shown."""
+    stacked land marks shown; r2 15: the edge ring, the new weights and the cased ferry dashes (both through the marks
+    and routes references)."""
     return GENERATOR_VERSION == "0.50.0"
 
 
@@ -1025,6 +1026,9 @@ def draw_land_marks(rgb, width, height, k, rows, region, year):
     becomes (c (16 - a) + t a + 8) div 16, a = 6, or 3 for a mark OLD_RUIN_YEARS or more before the year.
     check_land_marks compares it with the marks reference's draw_land_marks on its canvas."""
     m5 = rr5()
+    if v050():   # P6-06a r2 15.1: the edge ring and the new weights; one implementation, the marks reference's
+        m5.draw_land_marks(rgb, width, height, k, rows, region, year)
+        return
     rank = {kd: i for i, kd in enumerate(m5.PRIORITY)}
     n = width
     best = {}

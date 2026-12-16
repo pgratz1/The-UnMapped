@@ -359,8 +359,9 @@ TEST_CASE("P6-06a 2.8: the world report is v9 and its [routes] block is the port
 
 // --- 2.9: drawing ----------------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-06a 2.9: draw_routes on the ferry world equals the port at the draw years") {
+TEST_CASE("P6-06a 2.9, r2 15.2: draw_routes on the ferry world equals the port at the draw years") {
     P606A_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();   // the port draws the crossings as cased dashes (r2 15.2)
     const p603_f::Inputs& w = ferry_world();
     for (const I64 y : p603_f::draw_years(w.E)) {
         CAPTURE(y);
@@ -372,8 +373,9 @@ TEST_CASE("P6-06a 2.9: draw_routes on the ferry world equals the port at the dra
 
 // --- 4: the youngest of a stack is shown ----------------------------------------------------------------------------
 
-TEST_CASE("P6-06a 4: draw_land_marks on the stack grid equals the port (the youngest mark shown)") {
+TEST_CASE("P6-06a 4, r2 15.1: draw_land_marks on the stack grid equals the port (the youngest mark shown, its ring)") {
     P606A_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();
     const p605_f::Grid* st = nullptr;
     static const auto grids = p605_f::parse_grids();
     for (const auto& g : grids) {

@@ -1,4 +1,4 @@
-// P6-06a ferry crossings and mark sizes (docs/specs/p6-06a-ferries-and-mark-sizes.md r1) 9: the hand grids.
+// P6-06a ferry crossings and mark sizes (docs/specs/p6-06a-ferries-and-mark-sizes.md r2) 9 and 15.6: the hand grids.
 // `worldgen-tests-ferries-unit`. The chains, landings and search costs below were worked by hand from 2.1 to 2.4 before
 // the reference ran (arithmetic in docs/reviews/p6-06a-tests-notes.md, "Hand values"); the cases that read the golden
 // check that the reference agrees with them, the integrated cases that the library does (engine_grid_rows,
@@ -11,6 +11,7 @@
 #include <array>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
 #include <vector>
@@ -218,6 +219,173 @@ TEST_CASE("P6-06a 2.7: RoadIndex::from_rows with the water span gives the golden
             CHECK(std::string(crossing_word(p606aapi::rows_crossing(rows, n, w.grid.water, c))) == ws[4]);
             CHECK(std::to_string(p606aapi::rows_width_at(rows, n, w.grid.water, c)) == ws[6]);
         }
+    }
+}
+
+// --- r2 15.6: the hand canvases (worldgen/tests/data/marks/grids.txt and routes/grids.txt, `canvas` blocks) -------------
+
+namespace {
+// The hand checks of one mark canvas on (shown id, ring flags, scale-1 drawing); a list of failures.
+std::vector<std::string> mark_canvas_misses(const p605_f::MarkCanvas& c, const std::vector<I64>& id, const std::vector<std::uint8_t>& ring,
+                                            const std::vector<std::uint8_t>& rgb) {
+    std::vector<std::string> out;
+    std::set<std::pair<I64, I64>> got;
+    for (std::size_t i = 0; i < ring.size(); ++i) {
+        if (ring[i] != 0U) got.emplace(static_cast<I64>(i) % c.W, static_cast<I64>(i) / c.W);
+    }
+    if (c.ring && got != *c.ring) out.push_back(c.name + ": ring cells differ from the hand set");
+    if (c.ringcount && static_cast<I64>(got.size()) != *c.ringcount) out.push_back(c.name + ": ring count " + std::to_string(got.size()));
+    for (const auto& [xy, want] : c.shown) {
+        if (id[p605_f::sz(xy.second * c.W + xy.first)] != want) out.push_back(c.name + ": shown at " + std::to_string(xy.first) + "," + std::to_string(xy.second));
+    }
+    for (const auto& [xy, want] : c.pixel) {
+        const std::size_t at = p605_f::sz((xy.second * c.W + xy.first) * 3);
+        if (std::array<std::uint8_t, 3>{rgb[at], rgb[at + 1], rgb[at + 2]} != want) {
+            out.push_back(c.name + ": pixel at " + std::to_string(xy.first) + "," + std::to_string(xy.second));
+        }
+    }
+    return out;
+}
+std::vector<std::string> ferry_canvas_misses(const p603_f::FerryCanvas& c, const std::vector<std::uint8_t>& rgb) {
+    std::vector<std::string> out;
+    for (const auto& [xy, word] : c.pixel) {
+        const std::size_t at = p603_f::sz((xy.second * c.W + xy.first) * 3);
+        const p603_f::Rgb want = p603_f::pixel_word(word);
+        if (rgb[at] != want.r || rgb[at + 1] != want.g || rgb[at + 2] != want.b) {
+            out.push_back(c.name + ": pixel at " + std::to_string(xy.first) + "," + std::to_string(xy.second) + " is not " + word);
+        }
+    }
+    return out;
+}
+}  // namespace
+
+TEST_CASE("P6-06a r2 15.6: the mark canvases (a) to (h) hold their hand rings, shown marks and pixels under the port") {
+    const auto cs = p605_f::parse_canvases();
+    REQUIRE(cs.size() == 8U);
+    for (const p605_f::MarkCanvas& c : cs) {
+        CAPTURE(c.name);
+        const p605_f::Shown s = p605_f::shown_land_marks(c.rows, c.region, c.W, c.H, c.year);
+        CHECK(mark_canvas_misses(c, s.id, s.ring, p605_f::canvas_buffer(c, 1)).empty());
+        // 15.1: scale 2 is scale 1 scaled up, and a ring cell is never on an ocean cell or of kind 8 or radius < 2
+        const auto b1 = p605_f::canvas_buffer(c, 1), b2 = p605_f::canvas_buffer(c, 2);
+        bool same = true;
+        for (I64 y = 0; y < 2 * c.H && same; ++y) {
+            for (I64 x = 0; x < 2 * c.W; ++x) {
+                for (std::size_t q = 0; q < 3; ++q) same = same && b2[p605_f::sz((y * 2 * c.W + x) * 3) + q] == b1[p605_f::sz(((y / 2) * c.W + x / 2) * 3) + q];
+            }
+        }
+        CHECK(same);
+        for (std::size_t i = 0; i < s.ring.size(); ++i) {
+            if (s.ring[i] == 0U) continue;
+            CHECK(c.region[i] != 0);
+            for (const p605_f::Row& m : c.rows) {
+                if (m[0] == s.id[i]) CHECK((m[5] >= 2 && m[1] != 8));
+            }
+        }
+    }
+}
+
+TEST_CASE("P6-06a r2 15.1: land_mark_pixel by hand: the weights, the old weights, the corrupted wood and both contrast branches") {
+    using A = std::array<std::uint8_t, 3>;
+    const A grey{200, 200, 200};
+    CHECK(p605_f::land_mark_pixel(grey, 1, false, false) == A{185, 115, 115});   // (200 x 8 + 170 x 8 + 8) div 16 ...
+    CHECK(p605_f::land_mark_pixel(grey, 1, false, true) == A{178, 73, 73});      // 12/16; L 104 against 200: kept
+    CHECK(p605_f::land_mark_pixel(grey, 1, true, false) == A{193, 158, 158});    // 4/16
+    CHECK(p605_f::land_mark_pixel(grey, 1, true, true) == A{189, 136, 136});     // 6/16; L 151: kept
+    CHECK(p605_f::land_mark_pixel(grey, 8, false, false) == A{110, 93, 118});    // (40, 10, 55) at 9/16
+    CHECK(p605_f::land_mark_pixel(grey, 8, true, false) == A{150, 141, 155});    // at 5/16
+    CHECK(p605_f::land_mark_pixel(A{100, 100, 100}, 1, false, true) == A{204, 151, 151});   // L 79 against 100: lightened
+    CHECK(p605_f::land_mark_pixel(A{170, 150, 60}, 3, false, true) == A{85, 75, 30});      // own colour, L 145: darkened
+    CHECK(p605_f::land_mark_pixel(A{120, 40, 20}, 4, false, true) == A{187, 147, 137});    // own colour, L 61: lightened
+    CHECK(p605_f::land_mark_pixel(A{170, 150, 60}, 3, false, false) == A{170, 150, 60});   // a fill of its own colour
+    if (!p606a_r2::LIVE) {
+        MESSAGE("P6-06a r2 not integrated: the library's land_mark_pixel not compared");
+        return;
+    }
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 1, false, false) == A{185, 115, 115});
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 1, false, true) == A{178, 73, 73});
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 1, true, false) == A{193, 158, 158});
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 1, true, true) == A{189, 136, 136});
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 8, false, false) == A{110, 93, 118});
+    CHECK(p606aapi::engine_land_mark_pixel(grey, 8, true, false) == A{150, 141, 155});
+    CHECK(p606aapi::engine_land_mark_pixel(A{100, 100, 100}, 1, false, true) == A{204, 151, 151});
+    CHECK(p606aapi::engine_land_mark_pixel(A{170, 150, 60}, 3, false, true) == A{85, 75, 30});
+    CHECK(p606aapi::engine_land_mark_pixel(A{120, 40, 20}, 4, false, true) == A{187, 147, 137});
+}
+
+TEST_CASE("P6-06a r2 15.6: the library's shown_land_marks and draw_land_marks hold the mark canvases' hand values") {
+    P606A_REQUIRE_R2();
+    for (const p605_f::MarkCanvas& c : p605_f::parse_canvases()) {
+        CAPTURE(c.name);
+        const auto s = p606aapi::engine_shown_land_marks(c.rows, c.region, c.W, c.H, c.year);
+        std::vector<std::uint8_t> rgb = p605_f::canvas_base(c, 1);
+        REQUIRE(p605api::engine_draw_rows(rgb, c.W, c.H, 1, c.rows, c.region, c.year, true));
+        CHECK(mark_canvas_misses(c, s.id, s.ring, rgb).empty());
+    }
+}
+
+TEST_CASE("P6-06a r2 15.2: the dash positions by hand (m 1, 2, 3, 5, 9, 12, 14 and the table's edges)") {
+    using V = std::vector<I64>;
+    CHECK(p603_f::ferry_dash_positions(1) == V{0});
+    CHECK(p603_f::ferry_dash_positions(2) == V{0});
+    CHECK(p603_f::ferry_dash_positions(3) == V{0});
+    CHECK(p603_f::ferry_dash_positions(4) == V{0, 3});
+    CHECK(p603_f::ferry_dash_positions(5) == V{0, 4});
+    CHECK(p603_f::ferry_dash_positions(7) == V{0, 6});
+    CHECK(p603_f::ferry_dash_positions(8) == V{0, 1, 6, 7});
+    CHECK(p603_f::ferry_dash_positions(9) == V{0, 1, 7, 8});
+    CHECK(p603_f::ferry_dash_positions(12) == V{0, 1, 10, 11});
+    CHECK(p603_f::ferry_dash_positions(13) == V{0, 1, 11, 12});
+    CHECK(p603_f::ferry_dash_positions(14) == V{0, 1, 6, 7, 12, 13});
+    for (I64 m = 8; m < 200; ++m) {   // 6 invariant 5 and 15.2: first at 0, last ending at m - 1, gaps of 4 or more
+        const V p = p603_f::ferry_dash_positions(m);
+        CAPTURE(m);
+        REQUIRE(p.size() % 2U == 0U);
+        CHECK(p.front() == 0);
+        CHECK(p.back() == m - 1);
+        for (std::size_t j = 2; j < p.size(); j += 2) CHECK(p[j] - p[j - 1] - 1 >= 4);
+    }
+}
+
+TEST_CASE("P6-06a r2 15.6: the ferry canvases hold their hand dashes and pixels under the port; every dash on a crossing cell, no case on one") {
+    const auto cs = p603_f::parse_canvases();
+    REQUIRE(cs.size() == 4U);
+    for (const p603_f::FerryCanvas& c : cs) {
+        CAPTURE(c.name);
+        for (const auto& [id, want] : c.dash) {
+            for (const p603_f::Row& r : c.rows) {
+                if (r.id == id) {
+                    CHECK(p603_f::ferry_dash_positions(static_cast<I64>(p603_f::crossing_of_cells(p603_f::cells_of(r, c.W), c.water).size())) == want);
+                }
+            }
+        }
+        const auto rgb = p603_f::canvas_buffer(c, 1);
+        CHECK(ferry_canvas_misses(c, rgb).empty());
+        // 6 invariant 5: a crossing cell is a dash (core) or untouched; never a case colour
+        for (const p603_f::Row& r : c.rows) {
+            const bool drawn = c.o.old_roads ? (p603_f::in_force(r, c.year) || p603_f::old_road(r, c.year)) : p603_f::in_force(r, c.year);
+            if (!drawn) continue;
+            const auto cross = p603_f::crossing_of_cells(p603_f::cells_of(r, c.W), c.water);
+            const auto dash = p603_f::ferry_dash_cells(p603_f::cells_of(r, c.W), c.water);
+            const p603_f::Rgb core = p603_f::in_force(r, c.year) ? p603_f::ROUTE_ROAD_CORE : p603_f::ROUTE_OLD_ROAD;
+            for (const I32 cell : cross) {
+                const std::size_t at = p603_f::sz(cell) * 3U;
+                const bool is_dash = std::find(dash.begin(), dash.end(), cell) != dash.end();
+                const p603_f::Rgb want = is_dash ? core : p603_f::Rgb{0, 0, 0};
+                CHECK((rgb[at] == want.r && rgb[at + 1] == want.g && rgb[at + 2] == want.b));
+            }
+        }
+    }
+}
+
+TEST_CASE("P6-06a r2 15.6: the library's draw_routes holds the ferry canvases' hand pixels") {
+    P606A_REQUIRE_R2();
+    for (const p603_f::FerryCanvas& c : p603_f::parse_canvases()) {
+        CAPTURE(c.name);
+        const std::vector<std::uint8_t> water(c.water.begin(), c.water.end());
+        std::vector<std::uint8_t> rgb(p603_f::sz(3 * c.W * c.H), 0);
+        REQUIRE(p603api::engine_draw_rows(rgb, static_cast<std::uint32_t>(c.W), static_cast<std::uint32_t>(c.H), 1U, c.rows, water, c.year, c.o));
+        CHECK(ferry_canvas_misses(c, rgb).empty());
     }
 }
 

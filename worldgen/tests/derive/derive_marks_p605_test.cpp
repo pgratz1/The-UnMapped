@@ -21,6 +21,7 @@
 
 #include "../db_test_support.hpp"
 #include "../p3_01_history_support.hpp"
+#include "../p6_06a_r2_switch.hpp"
 #include "p6_05_api.hpp"
 #include "worldgen/db/testing.hpp"
 #include "worldgen/inspect/report.hpp"
@@ -401,6 +402,7 @@ TEST_CASE("P6-05 13, 20.2 item 6: report v6's [land_marks] block is the port's, 
 
 TEST_CASE("P6-05 14.1, 20.2 item 7: draw_land_marks on a world equals the port's drawing; off draws nothing; scale 2") {
     P605_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();   // the port draws by P6-06a r2 15.1
     const World& w = base();
     for (const I64 y : {w.E / 3, w.E}) {
         for (const I64 k : {I64{1}, I64{2}}) {

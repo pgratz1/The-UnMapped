@@ -1,7 +1,7 @@
 // worldgen-cli and P6-06a ferry crossings (docs/specs/p6-06a-ferries-and-mark-sizes.md r1) 2.8, 2.9, 9:
 // `worldgen-cli-tests-ferries`: a world generated with `--data worldgen/tests/data/ferry` (the shipped data with
 // bridge_cells 0), its `report` v9 with the [routes] block of the port (`ferries` and `ferry_cells` after `bridges`), and
-// `render --markers` drawing a ferry's crossing in ROUTE_FERRY at the chain positions p mod 4 < 2 (pass 3a). The world
+// `render --markers` drawing a ferry's crossing as cased road dashes (pass 3a, r2 15.2; ROUTE_FERRY is gone). The world
 // is seed 57 at 512; FE2's ferries are at 1024 (slow suite of worldgen-tests), so a case that needs a ferry row reports
 // when the 512 world has none.
 //
@@ -19,6 +19,7 @@
 #include <vector>
 
 #include "../../../worldgen/tests/derive/p6_03_checks.hpp"
+#include "../../../worldgen/tests/p6_06a_r2_switch.hpp"
 #include "cli_test_support.hpp"
 #include "png_decode.hpp"
 #include "worldgen/db/reader.hpp"
@@ -112,8 +113,9 @@ TEST_CASE("cli P6-06a 2.8, FE1: report v9 on a shipped world; no ferry and roads
     CHECK(line.substr(line.size() - 2) == "/0");
 }
 
-TEST_CASE("cli P6-06a 2.9: render --markers draws a ferry's crossing in ROUTE_FERRY at p mod 4 < 2, and its gaps not in ROUTE_FERRY") {
+TEST_CASE("cli P6-06a 2.9, r2 15.2: render --markers draws a ferry's dash cells in ROUTE_ROAD_CORE and leaves its gaps uncased") {
     P606A_CLI_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();
     Sandbox sb;
     const fs::path db = make(sb, "ferry", "ferry");
     const p603_f::Inputs w = inputs_of(db);
@@ -122,13 +124,11 @@ TEST_CASE("cli P6-06a 2.9: render --markers draws a ferry's crossing in ROUTE_FE
     for (const p603_f::Row& r : *w.stored) {
         if (r.trace != p603_f::TRACE_FERRY || !p603_f::in_force(r, w.E)) continue;
         const auto cs = p603_f::cells_of(r, w.N);
-        const auto sp = p603_f::crossing_span(w.grid, cs);
-        REQUIRE(sp.has_value());
-        for (std::size_t p = sp->first; p <= sp->second; ++p) (p % 4U < 2U ? on : off).insert(cs[p]);
+        for (const p603_f::I32 c : p603_f::crossing_of_cells(cs, w.grid.water)) off.insert(c);
+        for (const p603_f::I32 c : p603_f::ferry_dash_cells(cs, w.grid.water)) on.insert(c);
     }
     for (const p603_f::I32 c : on) off.erase(c);
-    // ROUTE_FERRY is the same triple as ROUTE_ROAD_EDGE (P6-03 17.3), which a road's case may draw next to its land
-    // cells: a gap cell within 2 cells of a land cell of any road is not judged
+    // a gap cell within 2 cells of a land cell of any road may carry that road's case or core: not judged
     std::set<p603_f::I32> land;
     for (const p603_f::Row& r : *w.stored) {
         for (const p603_f::I32 c : p603_f::cells_of(r, w.N)) {
@@ -155,15 +155,16 @@ TEST_CASE("cli P6-06a 2.9: render --markers draws a ferry's crossing in ROUTE_FE
     REQUIRE(r.exit_code == EXIT_OK);
     const pngtest::Image img = pngtest::decode(read_bytes(sb.file("m.png")));
     REQUIRE(img.ok);
-    const p603_f::Rgb k = p603_f::ROUTE_FERRY;
-    const auto is_ferry = [&](p603_f::I32 c) {
+    const auto is = [&](p603_f::I32 c, p603_f::Rgb k) {
         const std::size_t o = static_cast<std::size_t>(c) * 3U;
         return img.rgb[o] == k.r && img.rgb[o + 1] == k.g && img.rgb[o + 2] == k.b;
     };
     std::size_t hits = 0, gaps = 0;
-    for (const p603_f::I32 c : on) hits += is_ferry(c) ? 1U : 0U;
-    for (const p603_f::I32 c : off) gaps += is_ferry(c) ? 1U : 0U;
-    // most dash cells show ROUTE_FERRY (the rest lie under a marker glyph); no gap cell away from road land does
+    for (const p603_f::I32 c : on) hits += is(c, p603_f::ROUTE_ROAD_CORE) ? 1U : 0U;
+    for (const p603_f::I32 c : off) {
+        gaps += (is(c, p603_f::ROUTE_ROAD_CORE) || is(c, p603_f::ROUTE_ROAD_EDGE) || is(c, p603_f::ROUTE_BRIDGE_EDGE)) ? 1U : 0U;
+    }
+    // most dash cells show the road's core (the rest lie under a marker glyph); no gap cell away from road land is cased
     CHECK(hits * 2U > on.size());
     CHECK(gaps == 0U);
 }

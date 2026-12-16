@@ -1734,3 +1734,130 @@ town 1 0 2
 town 2 5 2
 road 1 1 2 A 1 1 0 10
 end
+
+# === P6-06a r2 15.6: ferry drawing canvases (docs/specs/p6-06a-ferries-and-mark-sizes.md r2, 15.2, 15.3) ===========
+# The `canvas` blocks close the file; the grid parsers stop at the first one. Every `dash` and `pixel` was worked out by
+# hand from 15.2 and 15.3 before the reference ran; `p6_06a_ferries_reference.py selfcheck` and the C++ unit test compare.
+#   canvas <name> W=<n> H=<n> year=<drawn year> [roads=0|1] [trails=..] [sea_routes=..] [old_roads=0|1]   square (the
+#                                           chain code reads an n x n map), every cell dry
+#   lake x0,y0,x1,y1                        water class 2 over the rectangle
+#   road <id> kind=<k> trace=<t> built=<y> [ended=<y>] line=x0,x1,y    a row whose chain runs from (x0, y) to (x1, y)
+#   dash <id> i,i,...                       the crossing positions of the row's dash cells
+#   pixel x,y core|edge|bedge|old|oldedge|none   ROUTE_ROAD_CORE, _ROAD_EDGE, _BRIDGE_EDGE, _OLD_ROAD, _OLD_ROAD_EDGE,
+#                                           or untouched (the canvas starts black)
+
+# Crossings of m = 1, 2, 3, 5, 9, 12 and 14 cells, each with legs of 3 cells (x 2 to 4 and from 5 + m); the lakes are
+# one row high (dry case neighbours: ROUTE_ROAD_EDGE) but for r6 (rows 21 to 23: ROUTE_BRIDGE_EDGE)
+canvas strait W=30 H=30 year=100
+lake 5,2,5,2
+lake 5,6,6,6
+lake 5,10,7,10
+lake 5,14,9,14
+lake 5,18,13,18
+lake 5,21,16,23
+lake 5,26,18,26
+road 1 kind=1 trace=4 built=10 line=2,8,2
+road 2 kind=1 trace=4 built=10 line=2,9,6
+road 3 kind=1 trace=4 built=10 line=2,10,10
+road 4 kind=1 trace=4 built=10 line=2,12,14
+road 5 kind=1 trace=4 built=10 line=2,16,18
+road 6 kind=1 trace=4 built=10 line=2,19,22
+road 7 kind=2 trace=4 built=10 line=2,21,26
+dash 1 0
+dash 2 0
+dash 3 0
+dash 4 0,4
+dash 5 0,1,7,8
+dash 6 0,1,10,11
+dash 7 0,1,6,7,12,13
+pixel 5,2 core
+pixel 5,1 edge
+pixel 5,3 edge
+pixel 5,6 core
+pixel 6,6 none
+pixel 5,10 core
+pixel 6,10 none
+pixel 7,10 none
+pixel 5,14 core
+pixel 9,14 core
+pixel 7,14 none
+pixel 6,13 edge
+pixel 7,13 none
+pixel 8,13 edge
+pixel 6,18 core
+pixel 7,18 none
+pixel 11,18 none
+pixel 12,18 core
+pixel 7,17 edge
+pixel 8,17 none
+pixel 10,19 none
+pixel 11,19 edge
+pixel 4,22 core
+pixel 4,21 edge
+pixel 6,22 core
+pixel 7,22 none
+pixel 15,22 core
+pixel 6,21 bedge
+pixel 7,23 bedge
+pixel 8,21 none
+pixel 14,21 bedge
+pixel 11,26 core
+pixel 12,26 core
+pixel 10,26 none
+pixel 13,26 none
+pixel 16,26 none
+pixel 17,26 core
+pixel 10,25 edge
+pixel 9,25 none
+pixel 14,27 none
+
+# An old ferry at 60 (its road ended in 50): legs of 6 cells, crossing x 8 to 16 (m = 9). Chain positions: leg A 0 to 5
+# (x 2 to 7), crossing 6 to 14, leg B 15 to 20 (x 17 to 22); land cells drawn at p mod 6 < 4 (x 2 to 5, 17, 20 to 22);
+# the crossing's dashes {0, 1, 7, 8} (x 8, 9, 15, 16) in old-road colours, its gaps uncased
+canvas old-ferry W=26 H=26 year=60
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+dash 1 0,1,7,8
+pixel 2,4 old
+pixel 3,4 old
+pixel 5,4 old
+pixel 6,4 oldedge
+pixel 7,4 oldedge
+pixel 8,4 old
+pixel 9,4 old
+pixel 10,4 none
+pixel 12,4 none
+pixel 14,4 none
+pixel 15,4 old
+pixel 16,4 old
+pixel 17,4 old
+pixel 18,4 oldedge
+pixel 19,4 oldedge
+pixel 20,4 old
+pixel 22,4 old
+pixel 10,3 oldedge
+pixel 11,3 none
+pixel 13,5 none
+pixel 14,5 oldedge
+
+# The same with old roads off: nothing drawn
+canvas old-ferry-off W=26 H=26 year=60 old_roads=0
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+pixel 2,4 none
+pixel 8,4 none
+pixel 6,4 none
+
+# The same road in force at 40: the road's colours, every leg cell drawn
+canvas old-ferry-force W=26 H=26 year=40
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+pixel 2,4 core
+pixel 6,4 core
+pixel 8,4 core
+pixel 9,4 core
+pixel 10,4 none
+pixel 10,3 edge
+pixel 7,3 edge
+pixel 16,4 core
+pixel 17,4 core
