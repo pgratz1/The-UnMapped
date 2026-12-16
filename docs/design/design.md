@@ -28,6 +28,8 @@ This style costs more than a stylized one in texture memory, vegetation and char
 
 **Licences for art.** Every asset the project takes in is CC0, CC BY or CC BY-SA, recorded one by one with its source, author and licence beside the files, and credited in a generated credits file. Nothing non-commercial, no-derivatives or derived from a commercial game's assets is used, and no texture whose author cannot grant the rights. AI-generated textures and assets are allowed (Paul, December 1, 2026).
 
+**Generated props.** Props made with the AI asset pipeline are exported with a baker licensed for research and evaluation only. That is acceptable while the project stays non-commercial; a commercial release would need such props exported again with another baker. A prop made this way is recorded as such where assets are listed.
+
 ## 2. Scope
 
 The first playable version is a vertical slice: one generated world you can walk across in both modes, with one of each major content type. Breadth comes later.
@@ -35,7 +37,7 @@ The first playable version is a vertical slice: one generated world you can walk
 | Area | In the first playable version | Deferred |
 | --- | --- | --- |
 | World | One continent, 16 km on a side by default and user-set at world creation, 9 natural biomes plus blighted waste | Multiple continents, oceans to sail, seasons |
-| History | 6,000 years by default, simulated in active phases with quiet intervals; six races created by the gods in a fixed order, plus beasts and monsters; wars, migrations, settlement founding and ruin, and alliances, trade, figures, monsters, the gods' acts and cults, the mountain depths and artifacts with their chain of holders | Religion in play beyond the faiths and their quest lines; trade as an economy of goods and prices; family trees of dynasties; artifact lineages acted on in play (inheritance, an artifact's past taking effect in the player's hands); history mode |
+| History | 6,000 years by default, simulated in active phases with quiet intervals; six races created by the gods in a fixed order, plus beasts and monsters; wars, migrations, settlement founding and ruin, and alliances, trade, figures, monsters, the gods' acts, the mountain depths and artifacts with their chain of holders; vassalage; religions, cults and hidden cults; the six guilds and the knightly orders; roads, improved passes, harbours and sea routes | Religion in play beyond the faiths and their quest lines; trade as an economy of goods and prices; family trees of dynasties; artifact lineages acted on in play (inheritance, an artifact's past taking effect in the player's hands); history mode |
 | Sites | Cities, villages, ruins, and dungeons placed by history; interiors and dungeons filled with physics objects | Underground realms, megastructures |
 | Play | Walk, fight, cast fixed spells learned from books, loot, level up, read the world's history, and talk to NPCs in text with a local LLM phrasing their lines | Spell research, voice dialogue, crafting, companions, player housing |
 | Quests | Template quests instantiated from historical facts | Multi-stage story arcs (through the enrichment pass of section 14), faction reputation |
@@ -101,7 +103,8 @@ These choices came out of building and reviewing the geography stages. The exact
 
 - **Dramatic ranges are kept.** Long, steep ranges make better worlds than smooth walkable massifs. High peaks and steep flanks are barriers, and some of the map may be unreachable on foot.
 - **History opens the mountains.** Civilizations build roads and improve passes over time, so what the player can reach in the present day depends on what history built. Magic such as levitation is another way over.
-- **Natural passes.** Each range has a few passes at the true saddles of its divide, made by lowering the range there before erosion so rivers shape them like any other ground. The cut is capped at 500 m. About two passes in five are walkable end to end; the rest stay high cols.
+- **Mountain height.** Land above sea level stands at 40% of the height the elevation stage first produces; the sea floor and the shore are unchanged. Every rule that reads height is scaled with it, so snow, rock, forest, biomes, rivers, regions and history are unaffected. On a 1024 map peaks reach about 600 to 1,050 m. In the world file one stored unit of height means 4 cm above sea level and 10 cm below.
+- **Natural passes.** Each range has a few passes at the true saddles of its divide, made by lowering the range there before erosion so rivers shape them like any other ground. The cut is capped at 200 m. About two passes in five are walkable end to end; the rest stay high cols.
 - **Every world has real uplands.** The elevation stage guarantees a minimum share of high ground forming at least one range, at the two smaller map sizes.
 - **Large maps may be unusual.** At the largest size an occasional world is nearly flat or has an extra-tall peak. This is accepted as natural variation.
 - **Slope is reported.** The `report` command gives slope and walkability statistics as descriptions of a world, with no pass or fail.
@@ -113,7 +116,7 @@ These choices came out of building and reviewing the geography stages. The exact
 
 *Climate*
 
-- **A cool, northern land.** Sea-level temperatures run from about 5 to 9 °C north to south, falling 6.5 °C per kilometre of height, so alpine ground starts near 1,000 m. There are no warm or arid lands.
+- **A cool, northern land.** Sea-level temperatures run from about 5 to 9 °C north to south, falling about 16 °C per kilometre of height, so alpine ground starts near 400 m. There are no warm or arid lands.
 - **Each world has its own temperature,** shifted by up to about 2 °C either way, and stored in the world file.
 - **One prevailing wind per world,** drawn from eight directions and stored in the world file, so rain shadows fall differently in each world.
 - **Latitude is symbolic.** The north-to-south temperature difference is the same at every map size, standing for the larger land the map represents.
@@ -241,7 +244,7 @@ The "create world" screen exposes these, each with a default. All are stored in 
 - **Civilizations**: a society of one race, or a mix, with a culture template, values, a home region and relations to other civilizations.
 - **Settlements**: hamlets, villages, towns, cities and fortresses, each with population, owner, founding year and status (thriving, declining, ruined).
 - **Figures**: named individuals such as rulers, generals, heroes, outlaws and monsters, with birth and death years and ties to each other.
-- **Factions**: groups inside or across civilizations, such as noble houses, cults, bandit bands and orders.
+- **Factions**: groups inside or across civilizations, such as noble houses, cults, bandit bands and orders. History records cults, guilds and orders as factions. Noble houses wait for a decision on families, which the generator does not record, and bandit bands may come as quest hooks.
 - **Sites**: non-settlement places such as battlefields, tombs, shrines, lairs and mines.
 - **Events**: typed records with a year, a location, participants and causes that point to earlier events.
 
@@ -265,7 +268,9 @@ Interaction rules the simulation needs:
 
 **Magic in history.** Some figures are casters. They raise towers, either a library beside a city or a wild tower on its own ground, write named books that phase P6 places as spellbooks, and sometimes cause disasters such as a blight. A tower whose line of casters lapses stands empty and may later be taken up again. The invention of named spells, and each race's leaning toward certain schools, wait until after phase P5.
 
-**Mountains, passes and roads in history.** Ranges are real barriers at the start of history. Passes are stored as sites, and they are places to fortify, tax and fight over. Civilizations improve passes and build roads across steep ground as they grow, which opens land that was unreachable. Region borders tell the simulation where a crossing is cheap and where it needs a road or a bridge.
+**Mountains, passes and roads in history.** Ranges are real barriers at the start of history. Passes are stored as sites, and they are places to fortify, tax and fight over. Realms build roads between their towns along a land path of regions: for trade, to open new land, to bind a realm together, and over passes. A road may improve a pass or cut through closed ground, and such a crossing stays open after the road is abandoned. Dwarves build roads for their trade with friendly or neutral neighbours, which makes the mountain peoples reachable. Roads carry armies as they carry trade, but a dwarven hold attacked along a built way fights at its gate, so taking it is hard, though it can be done. Region borders tell the simulation where a crossing is cheap and where it needs a road or a bridge.
+
+**The sea and trade in history.** A coastal town that has stood a century may open a harbour. Ships make voyages and landfalls and open sea routes, which run both ways. There are no sea battles for now; a landing fights the defenders of the shore. Only trade over a built route, by road or by sea, enriches: each end town gains room to grow, up to about a third more. Roads and the sea are the last part of history, and everything after them is derived.
 
 **Food and homelands.** Forage is a second food source beside farming, so peoples of wild places can live where farmland is poor. Each race's preferred land is expressed over the nine natural biomes: forest of any kind suits faeries, high and ore-rich ground suits dwarves, and so on, set in the race data files.
 
@@ -311,7 +316,7 @@ These rules came out of building the history core and reading its output. Exact 
 - **Limits.** A people declares only wars whose odds, weighed by terrain, reach a minimum. A defender that has withstood three wars over one region is left alone there until it changes hands. Armies cross two borders, or three against the opposing camp.
 - **Battles.** Levies near the battlefield fight. A victor never loses more than the defeated, and the dead of the defeated are bounded by what the victors could kill.
 - **Shelter.** A new civilization is not attacked in its first 150 years, though it may attack.
-- **Relations.** Enmity, war, peace, alliance and trade exist. Wealth is not kept as a number, since no rule needs one. Vassalage comes with the factions stage, as a sub-stage of it.
+- **Relations.** Enmity, war, peace, alliance and trade exist. Wealth is not kept as a number, since no rule needs one. Vassalage is set out below, with what the factions stage settled.
 
 *No race dies out*
 
@@ -358,7 +363,7 @@ Phase P5 was built in this order, with small follow-up stages between:
 9. Artifacts, with corruption and casting out.
 10. The dark deed.
 
-Every stage is merged, at generator 0.33.0 and schema 15. Roads and improved passes moved to phase P6, together with contact by sea for peoples alone on a land mass. Spell invention is deferred beyond phase P5. Next comes the factions stage, a stage of its own between phases P5 and P6: it founds the guilds, the knightly orders and the faiths of section 9, and holds vassalage as a sub-stage. Then comes phase P6. Event rules stay code, with their numbers in TOML.
+Every stage is merged, at generator 0.33.0 and schema 15, and Paul approved phase P5 on December 1, 2026. The factions stage followed, a stage of its own between phases P5 and P6: vassalage, faiths, the six guilds, knightly orders and a closing stage, with short follow-ups. Paul approved it on December 9 at generator 0.42.0. Phase P6 began with roads, improved passes and the sea, the last stage that changes history; everything after it is derived from the finished history. History generation is closed. Spell invention is deferred. Event rules stay code, with their numbers in TOML.
 
 Decisions that shape these stages:
 
@@ -374,7 +379,7 @@ Decisions that shape these stages:
 - **Event rules** stay code with their numbers in TOML.
 - **Budget.** A default world still generates in under 60 seconds at the end of phase P5.
 - **Exit check.** Every race, god camp and monster kind is a participant in at least one event, and a bloc of allies and vassals is held to the same runaway bound as a single realm.
-- **Guilds are founded in history.** The factions stage, which runs between phases P5 and P6, founds the guilds of section 9 during the simulation, each by a recorded figure where one fits (a great general for the company of arms, a noted caster for the college), and spreads their chapters along trade and alliance links, with events in the chronicle. Nothing about a guild is back-dated after history ends.
+- **Guilds are founded in history.** The factions stage, which runs between phases P5 and P6, founds the guilds of section 9 during the simulation, each by a recorded figure where one fits (a great general or a monster-slaying hero for the company of arms, a noted caster for the college), and spreads their chapters along trade and alliance links, with events in the chronicle. Nothing about a guild is back-dated after history ends.
 
 **What the first P5 stages settled** (Paul's decisions of November 23 to 25, 2026)
 
@@ -408,7 +413,17 @@ Decisions that shape these stages:
 - **Corruption.** An artifact given by an evil god corrupts those who hold it. A ruler whose realm keeps one, or whose faith is the cult at whose temple one is enshrined, may turn warlike or grasping and be called "the Dark". A general who bears evil arms becomes "the Butcher": he sacks what he takes, and in a battle he wins he gives no quarter. A hero becomes "the Forsworn", an outlaw who hunts no more. The god's own champion is immune, but those who take up the gift after him are not, so one blade can turn a line of generals. Evil gods give such gifts with their blessings, curses and marks, and to realms that take their cult as faith. Corruption is common: a corrupted general or hero appears in about half of default worlds.
 - **Casting out.** A very wise or very strong figure may see a relic's corruption and cast it out: a ruler of steady temper or long reign, a general of great skill, or a hero who has slain a monster. About one corruption in four ends this way. The chance rises with each corruption by the same relic, so long lines of corrupted figures stay possible but rare. Elves cast a relic out more often than goblins, as a matter of character. The relic is then lost at a definite place in the realm's own region, which the world file records for the player to find. Those who resist are named "the Wise", "the Unbowed" or "the Steadfast".
 - **The dark deed.** Every corruption of a ruler brings a deed a reader can follow: a war or claim on a neighbour; a betrayed ally; a people driven out, even one the realm does not hate; the cult of a good or neutral god put down (never the realm's own faith); its own general or hero exiled; or, when none of these is possible, a cruelty within the realm, told in words only. A corrupted general or hero commits no further deed, since the corruption is itself the deed. Later wars, sacks and decisions over spoils cite the corruption that swayed them.
-- **Rare happenings.** Some rare things do not happen in every world, but every world should hold enough of them that worlds differ from one another. A rare kind needs a floor over many worlds and none within each world; a kind that never occurs in 200 worlds is dead content. The measure is per world: each world holds a few rare happenings, and two worlds seldom hold the same set. Stages prefer adding distinct rare kinds to raising the rate of one. Validation reports a rarity census over 200 default worlds. The targets, first checked at the factions merge: each rare kind occurs in at least 2% of worlds unless accepted by name as rarer; no world has fewer than 5 rare items and at most 5% of worlds fewer than 8; the median per world is at least 17, and at least 20 once the factions stage is in; and the mean similarity between two worlds' sets is at most 0.30. A last refuge held, a realm ended by the deep and a race with no living realm may stay very rare. A ruler corrupted through a faith and settlements ceded should become more frequent, to the 2% floor at least.
+- **Rare happenings.** Some rare things do not happen in every world, but every world should hold enough of them that worlds differ from one another. A rare kind needs a floor over many worlds and none within each world; a kind that never occurs in 200 worlds is dead content. The measure is per world: each world holds a few rare happenings, and two worlds seldom hold the same set. Stages prefer adding distinct rare kinds to raising the rate of one. Validation reports a rarity census over 200 default worlds. The targets, first checked at the factions merge: each rare kind occurs in at least 2% of worlds unless accepted by name as rarer; no world has fewer than 5 rare items and at most 5% of worlds fewer than 8; the median per world is at least 17, and at least 20 once the factions stage is in; and the mean similarity between two worlds' sets is at most 0.30. A last refuge held, a realm ended by the deep, a race with no living realm and a vassal freed by its overlord's fall may stay very rare. A vassal taking its overlord's faith and a guild moving its mother house are ordinary background and are left out of the count. A ruler corrupted through a faith and settlements ceded should become more frequent, to the 2% floor at least.
+
+**What the factions stage settled** (Paul's decisions of December 1 to 9, 2026)
+
+- **Vassalage.** One level only: a vassal holds no vassals, and a realm that submits frees its own. A realm submits after a lost war, or, when much weaker and faced with a claim, under threat without a war. It keeps its land and gives up only its towns inside its overlord's land. A vassal pays tribute in people each century, counts in its overlord's bloc, keeps its alliances but swears no new ones (kin alliances of elves and faeries excepted), and is called to its overlord's wars. A vassal that twice refuses without excuse gives up a town, and refusals are remembered and make rebellion likelier. An overlord that stays away when its vassal is attacked invites rebellion while that war lasts or for a century, unless it defends the vassal later; no vassal rebels while its overlord fights for it. A rebellion that ends in a truce frees the vassal; one ended by the rebel's conquest is lost. An overlord releases a vassal only for a reason the world shows, such as long service or a war of its own. A small vassal held 300 years or more, of the same or a friendly people, may rarely be absorbed, though never a race's last realm. A corrupted vassal rebels more readily, and rebellion is never counted as a dark deed.
+- **Faiths in history.** A realm's open faith is its religion. A following forbidden by a realm is a cult; a cult put down may go under in up to two of that realm's towns as a hidden cult, recorded by year, as well as at a sanctum in the wild. A realm that has long held its religion, and whose god's regard has soured, may forsake it for another following already present. Followings spread along trade, alliance and vassal bonds, and a vassal often takes its overlord's faith, which is ordinary background. A hidden cult may be uncovered: its faithful leave the town for their following's open sanctum in the region, found a refuge in the wilds that lasts while the following does, or scatter, and the god's regard for the realm falls. The world file keeps every following as a cult; only the words in play tell them apart.
+- **Guilds in history.** Every world founds six guilds; where one side has no people, renegades of the other side found its guilds. The company of arms and the war band are founded by a general or by a hero who has slain a monster; the college and the coven by a caster; the thieves by a claimant in exile or another exile; the assassins by an exile, a Forsworn hero, a Butcher or a figure exiled by a dark deed. Where no recorded figure fits, a founder of record is created, and the founding cites a recent occasion where there is one. Each guild is founded in its own window, opening between a fifth and a third of history and closing between two thirds and four fifths, so guilds are old by the present. Chapters spread by growth, along trade, alliance and vassal links, by word and to courts. Guilds never end and change no other rule of history. A realm may rarely drive a guild out; the guild is barred for 300 years and may then return. A guild that loses its mother house moves it. At the end of history every standing capital holds its side's two guilds and the thieves and assassins, unless it drove one out within the bar; the hidden guilds are there too, and finding them is the player's work.
+- **Knightly orders in history.** An order's charge is also its oath: a border (after a great war), a pass (after a battle won there), a god (a holy order), a sealed horror, a relic or regalia, or the hunt (founded only by the hero or champion who slew a monster). Every founder is a recorded figure: a ruler, a hero or a god's champion. Orders are founded between a fifth and four fifths of history, and a people that awakens after that window gets a window of its own, so humans and orcs found orders too; goblins and orcs found sworn bands, and an order may be sworn to an evil god. Every world has at least one order, at most two serve a realm at once, and at most twelve are founded in a world. A holy order opens chapters in realms of its god's faith. When a master dies, the realm's champion or hero may take up the mastery.
+- **Orders in battle.** An order serving one of two warring realms, near its own seat and holding it, makes its realm likelier to win a battle there (about 55% at even odds). Only who wins changes; an order does not defend its seat in a siege, an ally's orders stay home, and a hunt order fights only at its own seat. The chronicle names an order at a battle only when it turned the day or fought at its seat.
+- **An order's fate.** A seat taken is rebuilt in a free town or lost. When its realm falls an order follows a host into exile, keeps watch over a site, a relic or a pass, or is disbanded.
+- **The evil gods** act in most worlds but not all: at least four default worlds in five, and nearly every world under "meddling". A world whose evil gods stay silent is a fair variation.
 
 **Tick loop (active phases)**
 
@@ -425,7 +440,7 @@ A final pass turns the end state and the log into things the player meets:
 
 - **Points of interest.** A sacked town becomes a ruin; a battle leaves a battlefield and barrows; a dead ruler gets a tomb; a monster's lair persists until someone in history kills it.
 - **Dungeons.** Each dungeon has an origin type from its history (tomb, mine, fallen fortress, cult sanctum, lair), which selects its layout rules and inhabitants.
-- **Quest hooks.** Unresolved tensions in the end state become quest templates: a stolen heirloom never recovered, an heir in exile, a lair near a village, a lost expedition. History also leaves ready hooks, each with its places and years in the world file: a relic lost or cast out at a known place; a court under a corrupting relic; a Forsworn hero alive in the wilds with a dark blade, and the graves and treasuries where such blades came to rest; a horror sealed under a hold; a hidden cult at its sanctum; the wrongs of a dark deed, such as a people driven out, a cult put down or a general exiled; and a realm's regalia held by its enemy. The later lives of exiles and outlaws are left to quest hooks; history does not record them.
+- **Quest hooks.** Unresolved tensions in the end state become quest templates: a stolen heirloom never recovered, an heir in exile, a lair near a village, a lost expedition. History also leaves ready hooks, each with its places and years in the world file: a relic lost or cast out at a known place; a court under a corrupting relic; a Forsworn hero alive in the wilds with a dark blade, and the graves and treasuries where such blades came to rest; a horror sealed under a hold; a hidden cult at its sanctum; the wrongs of a dark deed, such as a people driven out, a cult put down or a general exiled; a realm's regalia held by its enemy; a guild driven out of a realm and wanting back in, or working there in secret; an order in exile, one keeping watch over a ruin, relic or pass, and a disbanded order; a hidden cult in a town, and the refuge of an uncovered cult; and a road given up, with its broken bridges. The later lives of exiles and outlaws are left to quest hooks; history does not record them.
 - **Lore.** Books, inscriptions and dialogue are rendered from event records, so what the player reads is true of that world.
 
 The simulation runs to the target year and then stops; the world is frozen during play. A later "history mode" could resume the simulation from the player's present, with the player's deeds added to the event log as real history. To keep that door open, player actions that matter (a monster slain, a ruler killed, a town saved) are recorded in the save file using the same event format as the generator.
@@ -448,7 +463,7 @@ A world is one SQLite file, `world.db`, and its schema is the contract between t
 | `event_participant` | Who took part in an event and how | `event_id`, `entity_type`, `entity_id`, `role` |
 | `event_cause` | Links from an event to its causes | `event_id`, `cause_event_id` |
 | `relation` | Ties between figures, factions and civilizations | `a_type`, `a_id`, `b_type`, `b_id`, `kind`, `since` |
-| `road` | Road and trail polylines between settlements | `id`, `kind`, `points` |
+| `road` | Roads, pass roads, trails and sea routes between settlements, derived after history | `id`, `kind`, `width`, the two ends, builder, years built and ended, `points` |
 | `quest_hook` | Quest templates bound to specific entities | `id`, `template`, `giver_id`, `target_type`, `target_id`, `params` |
 | race | Races present in this world and their traits | id, name, lifespan, preferred\_biomes, temperament, creator\_god\_id, awakening\_year |
 | race\_relation | Disposition between each pair of races, by year | race\_a, race\_b, disposition |
@@ -463,7 +478,7 @@ A world is one SQLite file, `world.db`, and its schema is the contract between t
 
 Rules:
 
-- Coordinates are integer world-map cells. Sub-cell placement is derived at runtime from `layout_seed`.
+- Coordinates are integer world-map cells. Site plans are the one exception: they use integer plan units (one metre for now) from an anchor cell. Sub-cell placement is derived at runtime from `layout_seed`.
 - Text shown to players is generated at runtime from records and templates. The database stores facts and names.
 - Schema changes bump `schema_version`. The game refuses a world it cannot read and says why.
 - The save file stores player state, discovered locations, and per-site deltas such as looted containers, moved objects and killed inhabitants.
@@ -497,21 +512,30 @@ Schema versions so far:
 | 13 | 0.29.0 | Mountain depths: monsters that wake from the deep; a mine's depth is derived from its events, with no column |
 | 14 | 0.30.0 | Pantheon and cults: god gains domain, title and race; new table faction (cults first); shrines, temples and sanctums as kinds of site; champions and prophets as figure roles |
 | 15 | 0.31.0 | Artifacts: artifact\_kind, artifact and artifact\_holding; smiths as a figure role |
+| 16 | 0.34.0 | Vassalage: vassal as a kind of relation; no new tables |
+| 17 | 0.36.0 | Faiths: hidden worship in a town as a kind of relation, by year; no new tables |
+| 18 | 0.37.0 | Guilds: guild\_kind; faction gains a subkind; guild houses as a kind of site; founders as a figure role; chapters as a kind of relation |
+| 19 | 0.39.0 | Knightly orders: orders as a faction kind, with their charge as subkind, exile, watch and disbanding; order seats as a kind of site; sworn and serves as kinds of relation; no new tables |
+| 20 | 0.40.0 | Mountain height: one stored height unit means 4 cm above sea level and 10 cm below; stored values unchanged |
+| 21 | 0.44.0 | Roads in history: harbours as a kind of site; road and sea route as kinds of relation; no new tables |
+| 22 | 0.45.0 | The road network: road, holding every road, pass road, trail and sea route as a chain of cells, derived after history |
 
 The layer catalogue (each layer's name, type, units and meaning) is part of the contract and is kept in `docs/specs/schema.md`. Adding a layer needs no schema version bump; changing a catalogued layer does.
 
-Version 5 also adds `region_biome`, the cells of each biome in each region. From version 7 the `event` table holds facts only, with no summary column; `site_id` joins it with the sites in phase P6. Later history stages add rows and catalogue entries, and the event catalogue is part of the contract in the same way the layer catalogue is.
+Version 5 also adds `region_biome`, the cells of each biome in each region. From version 7 the `event` table holds facts only, with no summary column; `site_id` is not used: a join table written in derivation links events to the sites derived from them, so the history tables are never rewritten. Later history stages add rows and catalogue entries, and the event catalogue is part of the contract in the same way the layer catalogue is.
 
-Since version 15 the generator has reached 0.33.0 with the schema unchanged.
+Version 21 is the last that changes history. Later versions add tables derived from the finished history.
 
-**The target table against the build, at schema 15.** The target table above differs from what is built in these ways:
+**How derivation reads the schema.** A spellbook holds the id of the book history wrote until spells exist. A quest hook's giver is an entity of the world file (a realm, settlement, faction or living figure), and the runtime picks the person. A land mark's extent is a centre cell and a radius in cells, or a whole region. A buried artifact gets its place from a derived grave site. Roads are stored as chains of 16 m cells, smoothed in derivation; the runtime may smooth them further.
+
+**The target table against the build, at schema 22.** The target table above differs from what is built in these ways:
 
 - **Added:** `region_name`, `beast`, `monster_kind`, `book`, `artifact_kind`, `artifact` and `artifact_holding`.
 - **Kept by year:** `race_relation`, `beast_population` and `settlement_race` hold their state by year, and the end state is each one's last row.
 - **Waiting:** `spell` and `spellbook`. Spell invention is deferred, and phase P6 places spellbooks from the books history wrote.
 - **`site`** gets `layout_seed` only in phase P6.
 - **`god`** has a camp, a domain, a title and a race.
-- **`faction`:** `civ_id` is the founding realm, and a faction's presence in other realms is held as relation rows.
+- **`faction`:** `civ_id` is the founding realm, and a faction's presence in other realms is held as relation rows. Kind 1 is a following (a cult), 2 a guild and 3 an order, each with a subkind; the guild kinds have a table of their own.
 
 ## 7. Runtime world realization
 
@@ -523,9 +547,11 @@ The game builds playable space on demand from `world.db`, and every piece is a p
 - Chunk heightmaps upsample the 16 m elevation layer and add seeded detail noise, then stitch to neighbours. The detail is uneven: rougher in some biomes and toward the mountains, and the mountains themselves are quite rugged, with boulder fields around them. Ground under every place that ever stood, and under roads and paths, is levelled into terraces, so the ground does not change with the year shown.
 - Terrain rendering starts on the Terrain3D plugin, fed region by region through its API. The fallback is custom chunk meshes with distance-based level of detail. The test below decides.
 - Vegetation, rocks and props are scattered per chunk from biome rules, drawn with instancing.
-- Rivers and lakes are carved into chunk heightmaps from the database layers, and roads from their polylines. A river channel is narrower than a 16 m cell, so the runtime traces, smooths and cuts it from the stored flow rasters.
+- Rivers and lakes are carved into chunk heightmaps from the database layers, and roads from their stored chains of cells. A river channel is narrower than a 16 m cell, so the runtime traces, smooths and cuts it from the stored flow rasters.
 
-**Steep ground and weather.** Some high ground is too steep to walk, by design. The runtime keeps those slopes as they are; roads and improved passes from history are the built ways through, and spells such as levitate give casters others. The stored prevailing wind and per-world temperature feed weather and vegetation at runtime.
+**Roads on the ground.** A road never crosses the sea; where a straight line would, it runs along the land behind the beach. Roads are organic: they bend round hills and lakes, and a typical road is 1.1 to 1.3 times the straight distance. In rough and mountain ground they jog and climb by switchbacks, above all on the way up to the dwarven holds, and that is wanted character. A road crosses only land its builder or the builder's allies held when it was built; a vassal's or an overlord's land does not count. Where it would run beside an earlier road it joins that road. A bridge crosses at most about 2.5 km of lake or sea, and only where the two towns have no land route at all, never as a shortcut. Neighbouring settlements that stood together and that no road joins get a trail. Roads given up in history stay as old roads, and the 3D world shows them broken down, with their bridges in ruins.
+
+**Steep ground and weather.** Some high ground is too steep to walk, by design. The world file's walkable-ground layer serves history and keeps its cells; with the mountains at their present height it marks ground up to a true slope of about 16°. The runtime decides what the character can walk from the true slope of the ground it draws. The runtime keeps those slopes as they are; roads and improved passes from history are the built ways through, and spells such as levitate give casters others. The stored prevailing wind and per-world temperature feed weather and vegetation at runtime.
 
 **What makes each biome distinct**
 
@@ -638,6 +664,8 @@ Physics uses the Jolt engine built into Godot 4.
 
 Textures, models and other assets are generated by code wherever the result meets the art direction. Sourced open-licence art and AI-generated art are a lasting base alongside the generators (Paul, December 1, 2026), under the licence policy of section 1. The 3D preview already uses scanned CC0 ground textures and openly licensed tree, shrub and boulder models. Where large art files live is still open.
 
+**What generated props can cover.** A first test of AI-generated props showed that simple wooden and metal furnishings of a tavern, home or smithy can be generated. Glass, ceramics, thin round vessels and complex mechanisms need sourced or hand-made models for now. A sourced CC0 building kit is raw material only, too heavy and plain as shipped.
+
 | Asset class | Generation approach | Expected reliance on generation |
 | --- | --- | --- |
 | Terrain and surface materials | Procedural physically based materials per biome and rock type, built from layered noise and weathering rules | High |
@@ -669,12 +697,13 @@ AI-generated textures and assets are allowed, as a build-time aid for base mater
 - All generation and mesh building runs on worker threads. The main thread only attaches finished results.
 - Main-thread attach work is capped per frame, so the frame rate holds while streaming.
 - Guidance from the 3D terrain track, which the game's streaming may depart from with a reason: creating and freeing engine objects is budgeted per frame, and each streamed cell holds few engine objects, with level of detail chosen in the shader where possible. Every material is drawn once at load, so no shader compiles during fast travel. The cost per object, more than the GPU, limits fast travel.
+- More guidance from the 3D track, on the ground and what stands on it: what the ground is (rock, scree, soil) and what is drawn on it (litter, snow edges) are kept as separate layers, so placement reads the first and decoration the second; walking and placement read the ground as drawn; each model's ground line is written once in asset preparation; plants give way to boulders; and placement rules take true slopes explicitly where the character needs them.
 - Navigation meshes bake per chunk on workers.
 - With Terrain3D the world stays fixed and centred on the origin, which keeps single precision adequate at 16 km. A floating origin is needed only for the custom-mesh fallback or for worlds well beyond 32 km.
 
 ## 8. Flat screen and VR
 
-Both modes share one game core and differ only in the player rig and the presentation of interface. Mode is chosen at startup: the game tries to start an OpenXR session and falls back to desktop if none is available. A command-line flag forces either mode.
+Both modes share one game core and differ only in the player rig and the presentation of interface. Mode is chosen at startup: the game tries to start an OpenXR session and falls back to desktop if none is available. A command-line flag forces either mode. The choice is made when the engine starts, by a command-line flag or a project setting, and never later from the game's own code, since the engine cannot afterwards tell a VR session that was never asked for from one that failed.
 
 | Concern | Shared core | Flat rig | VR rig |
 | --- | --- | --- | --- |
@@ -858,7 +887,7 @@ Which peoples count as friends and enemies comes from the world's race relations
 
 ### Guilds
 
-Four guilds cut across realms, and the player can join them. The same four kinds exist in every world:
+Six guilds of four kinds cut across realms, and the player can join them. The same four kinds exist in every world:
 
 | Kind | Work |
 | --- | --- |
@@ -868,8 +897,8 @@ Four guilds cut across realms, and the player can join them. The same four kinds
 | Assassins | Killing for pay |
 
 - **Made by history.** Each guild has a founding place and year, a founder who is a figure in the chronicle, and chapter houses in settlements. Its name is generated per world from the founding culture's name lists, such as "the Company of the Grey Shield". The factions stage of the history simulation creates them (section 5).
-- **Chapters.** A realm's capital has all four. Other settlements have some or none by size, and small places usually have none. A guild's reach follows trade and alliance links, so its map is explained by the world's past.
-- **Two systems.** The company of arms and the college of mages span the realms of the good and neutral peoples. Goblin and orc realms have their own counterparts to those two, separate organisations with their own names, ranks and quest lines, such as a war band where the others have a company of arms. The thieves and the assassins are single guilds that work across both sides. A world therefore has six guilds and six quest lines.
+- **Chapters.** At the present day every standing capital holds the two guilds of its side and the thieves and the assassins, unless it drove one of them out in the last 300 years. Other settlements have some or none by size, and small places usually have none. A guild's reach follows trade, alliance and vassal links, so its map is explained by the world's past. A guild may have been driven from a realm and be barred from it, or have come back.
+- **Two systems.** The company of arms and the college of mages span the realms of the good and neutral peoples. Goblin and orc realms have their own counterparts to those two, separate organisations with their own names, ranks and quest lines, such as a war band where the others have a company of arms. The thieves and the assassins are single guilds that work across both sides. A world therefore has six guilds and six quest lines. In a world where one side has no people, that side's guilds were founded by renegades of the other side.
 - **Rivalries.** The guilds are rivals, and a player belongs to one at a time. Thieves and assassins sit closest to each other and still do not mix well. Quitting a guild is final for that guild and opens the others to the player.
 - **Ranks.** Advancement needs both skill levels and completed work, which ties the guilds to progression by use.
 - **Membership and attitude.** Fellow members treat the player better whatever the player's race. Membership is one more layer of disposition. Joining depends on disposition as well, with no bar by race: a goblin who wins the good opinion of a human or elven chapter can join it, which in practice takes a charismatic or lucky character.
@@ -893,7 +922,7 @@ Beside the six guilds, a world has knightly orders and faiths the player can joi
 **Knightly orders**
 
 - **Sworn, where the company of arms is hired.** An order is sworn to a realm, a god or a cause and stays with it.
-- **Founded in history** by a ruler or a recorded hero, usually after a great war or to guard something: a pass, a border, a holy place. The factions stage creates them with the guilds.
+- **Founded in history** by a ruler, a recorded hero or a god's champion, for one of six charges that are also its oath: a border, a pass, a god, a sealed horror, a relic, or the hunt of monsters. Every people founds orders, and every world has at least one. An order strengthens the realm it serves in battle near its own seat. The factions stage creates them with the guilds.
 - **Reach follows the founding story.** Most orders belong to one realm. An order sworn to a god or a cause may cross realms where its founder's or its god's story makes sense of it.
 - **A seat of its own.** Each order holds a fortress or chapter house as a site, built in its race's kit.
 - **Orders can outlive their realm.** An order whose realm fell may still guard a ruin or serve in exile.
@@ -904,7 +933,7 @@ Beside the six guilds, a world has knightly orders and faiths the player can joi
 
 - **Religions** are the open worship of a people's gods, with temples in settlements. Joining is easy where the player's people are welcome.
 - **Cults** are hidden worship of a god the realm forbids, such as an evil god's following inside a good realm. They are found as the thieves and assassins are, through trust or notoriety.
-- **Made by history.** The pantheon stage of phase P5 creates the fifteen gods and their followings. The world file records every following as a cult. In play a following taken up as a realm's faith is a religion, and one in hiding at a sanctum is a cult; the factions stage makes the build follow these words. Temples destroyed in sacks, shrines marked by a god's act and cults driven from cities are the material of their quest lines.
+- **Made by history.** The pantheon stage of phase P5 creates the fifteen gods and their followings. The world file records every following as a cult. In play a following taken up as a realm's faith is a religion, and one in hiding, in a town of a realm that forbids it or at a sanctum in the wild, is a cult. A realm may have changed its religion in history, and the faithful of an uncovered cult may live on at a refuge in the wilds. Temples destroyed in sacks, shrines marked by a god's act and cults driven from cities are the material of their quest lines.
 - **The gods are distant.** In the present day a god does not act in the world. What a faith gives its members beyond standing is magic, set out under Magic.
 
 **Membership.** Orders and faiths are separate from the guilds and from each other: a player may hold one guild, one order and one faith together, unless alignment or the story rules a pairing out, as an order sworn to a good god rules out an evil god's cult.
@@ -1182,7 +1211,7 @@ Still open:
 * [x] **Artifacts.** Decided: 8 to 20 a world, never destroyed in history; lost things stay lost; held regalia is a grievance.
 * [x] **Corruption.** Decided: it takes rulers, generals and heroes and is common, with casting out in about one case in four, and every corrupted ruler commits a dark deed.
 * [x] **Rare happenings.** Decided: each world should hold its own, with the targets in section 5.
-* [x] **Vassalage.** Decided: it joins the factions stage as a sub-stage.
+* [x] **Vassalage.** Decided and built in the factions stage: one level only, as section 5 sets out.
 * [x] **Land marks.** Decided: history records a mark's cause, place, year and strength, and phase P6 derives the ground into a stored table.
 * [x] **Religion and cult.** Decided: open religions are told apart from hidden cults as section 9 says, and the factions stage makes the build follow.
 * [x] **Sourced and AI-generated art.** Decided: both are a lasting base alongside the generators.
@@ -1193,9 +1222,15 @@ Still open:
 * [ ] **Where large art files live.** About 255 MB of art is vendored in the repository, and the checkout is in a synced folder.
 * [ ] **Recorded rulers per realm.** Section 9 says three to eight; an early check found two or three. Waits for a fresh measurement before the text changes.
 
+- [x] **Mountain height.** Decided: land stands at 40% of the height first generated, and every height rule was scaled with it.
+- [x] **Roads in history.** Decided: roads, improved passes and sea routes are built in history; no sea battles for now, to be added if their absence is felt.
+- [x] **Knightly orders in battle.** Decided: an order helps its realm win near its own seat.
+- [ ] **Default world size.** Whether the 2048 map should become the default. History was tuned and judged at 1024.
+- [ ] **Islands beyond bridge range.** A town more than about 2.5 km offshore whose recorded road cannot be drawn keeps that road undrawn. Whether history should have given it a harbour and a sea lane is open.
+
 ## 13. World generator prototype: phases and agent roles
 
-The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. Status on December 1, 2026: P0 through P4 are complete. Paul approved P1 on November 19, P3 on November 22 and P4 on November 24. Every stage of P5 is merged through the dark deed, at generator 0.33.0 and schema 15, and awaits Paul's review. Next come the factions stage (guilds, knightly orders, faiths and vassalage) and then P6. The 3D terrain track has merged its stages V3D-01 to V3D-10.
+The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. Status on December 13, 2026: P0 through P5 and the factions stage are complete. Paul approved P1 on November 19, P3 on November 22, P4 on November 24, P5 on December 1 and the factions stage on December 9 (generator 0.42.0). P6 is under way: its carried follow-ups, roads, passes and the sea (the last stage that changes history) and the road network are merged, at generator 0.45.0 and schema 22. The 3D terrain track has merged V3D-01 to V3D-13 (to mountains); next is atmosphere.
 
 ### Phases
 
@@ -1208,9 +1243,11 @@ The first block of work delivers milestones 0 and 1 plus the Godot viewer, in se
 | P4 Viewer v1 | Timeline scrubber, territory overlay by year, settlement and site markers, browser for civilizations and events with cause links; the last stage plays history as a movie on the 2D map, with regions coloured by their holder year by year | P2, P3 | Paul can follow one civilization from awakening to the present without leaving the viewer |
 | P5 History depth | God interventions and cults; beast populations; named monsters; figures with minimal casters, towers and books; race relations and mixed settlements; alliances, trade, mines and arms; artifacts with corruption; refugee migrations; regions renamed by history; the mountain depths; a site table for the places history acts on. All merged | P3 | Across a sweep of seeds, every race, god camp and monster kind takes part, and no world is empty or runaway |
 | Factions | Guilds, knightly orders and faiths founded in history, with their chapters, seats and events; vassalage as a sub-stage; religions told apart from hidden cults | P5 | Every world has its six guilds, each with a founder and chapters; the rarity targets of section 5 are checked |
-| P6 Derivation and polish | Sites, dungeon records, quest hooks and spellbook placement derived from history; roads and improved passes with contact by sea; site plans for settlements and sites and the table of land marks, stored in the world file | P4, P5 | Milestone 1 criteria complete; every quest hook points at real entities; history reads as coherent in the viewer |
+| P6 Derivation and polish | Sites, dungeon records, quest hooks and spellbook placement derived from history; roads and improved passes with contact by sea; site plans for settlements and sites and the table of land marks, stored in the world file | P4, P5, Factions | Milestone 1 criteria complete; every quest hook points at real entities; history reads as coherent in the viewer |
 
-**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Stages V3D-01 to V3D-10 are merged; the headset stage is next.
+**Phase P6 in stages.** P6 runs in ten stages: carried follow-ups; roads, passes and the sea; the road network; sites and dungeon records; land marks; spellbooks; quest hooks; settlement plans; site plans; phase close. Paul takes a short look after the roads stage and reviews the phase after its close. P6 adds at most about 14 s of processor time to a default world, an interim figure.
+
+**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Stages V3D-01 to V3D-13 are merged, among them the VR viewer, water and mountains; atmosphere (sky, day and night, wind, weather) is next.
 
 **Models per agent role.** The spec writer, generator engineer, test writer, determinism auditor and viewer engineer run on the most capable model; validation, build and world critic run on a cheaper one.
 
@@ -1240,7 +1277,7 @@ Work is done by Claude Code subagents with narrow roles, coordinated by a lead s
 2. Paul or the lead approves the spec. Open design questions go to `docs/design/proposals.md`.
 3. The generator engineer and the test writer work from the spec separately.
 4. The determinism auditor reviews the change.
-5. The validation specialist builds all presets, runs the tests and a seed sweep, and records the golden hashes.
+5. The validation specialist builds the presets and runs the tests the merge gate asks for, runs a seed sweep, and records the golden hashes.
 6. The world critic reviews the output once a stage changes what a world looks like or how its history reads.
 7. The lead merges when every check passes. A failed check returns to the engineer with the defect report.
 
@@ -1249,7 +1286,7 @@ Work is done by Claude Code subagents with narrow roles, coordinated by a lead s
 - **The design doc is read-only.** `docs/design/design.md` is exported from the working doc and is overwritten on each update. Proposed changes go in `docs/design/proposals.md` and are brought back to the design conversation.
 - **Spec before code.** No stage is implemented without an approved spec.
 - **The schema is a contract.** Changes to the database schema need a version bump, a spec update and a proposal entry.
-- **Merge gate.** Tests pass on every preset, golden hashes are recorded, the determinism audit passes, and images or a report are attached.
+- **Merge gate.** Two levels. Every stage: the full tests on one release build and the sanitizer build, the stage's own tests on the other Linux builds, the cross-compiler world hashes, a reduced set of continuous-integration jobs (both Linux release builds, Windows release and the viewer on Linux), the determinism audit, and images or a report for any change of output. At the end of each phase, before Paul's review: every build including the Windows debug build, the slow tests, the viewer checks and the full continuous integration. A fault found only there is traced back through the phase's stages.
 - **Small steps.** One stage per branch, merged when green.
 - **Human checkpoint.** Each phase ends with Paul reviewing the result before the next phase starts.
 
