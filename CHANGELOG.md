@@ -4,6 +4,17 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 0.50.0 (2026-12-16): P6-06a Ferries and mark sizes
+
+- P6-06a merged on 2026-12-16 (generator 0.50.0, schema 27 with no DDL change, world report format v9, history report format v23 unchanged; spec `docs/specs/p6-06a-ferries-and-mark-sizes.md` r3, as built, with lead rulings L-F1 and L-F2). A derivation stage: it changes no history byte. Every `hash --detail` line of seeds 0 to 99 is identical to 0.49.0 except `file`, `table meta` and `table land_mark`.
+- Ferries. A recorded road to a town on an island that no bridge can reach is now traced to a landing, over the water by a ferry, and on from the far landing (`road.trace` 4; tuning field `ferry_permille`). Before, such a road was left untraced. None of 200 default worlds has one: it is a rule for the rare world, checked on a data root of its own and on seed 57 with it.
+- Mark sizes. The mark a monster's raid leaves is sized by its dead, and the wild woods of a hidden refuge by how long it stood. The most common raid size fell from 47.8% to 28.0% of a world's raids at most (29.3% on seeds 100 to 199), and the most common refuge size from 84% to 27.7% (28.6%).
+- Marks and ferries that can be seen: where marks lie on one another the youngest is shown, marks have a stronger tint and an edge ring that stands out from the ground, and a ferry is drawn as dashes with the road's dark edge. Paul approved the look on 2026-12-16.
+- In the viewer: books left in a ruin show in its hover, the left pane scrolls so that the window fits a 1280 by 720 screen, and the headless checks R6, C4, L4 and W0 to W2.
+- Measured on default seeds 0 to 99 (and 100 to 199): covered land median 77.0 (75.5) per mille, 35 (35) worlds without a refuge mark, a default world 25.6 s of processor time, as at 0.49.0.
+- Tests: golden files `p6-06a-ferries.txt` and `p6-06a-identity.txt`, the reference `p6_06a_ferries_reference.py` (`check-world` 0 differences on seeds 0 to 19, and on seeds 57, 251 and 321 with ferries); CTest entries `worldgen-tests-ferries`, `-ferries-unit`, `-ferries-golden`, `-ferries-property`, `-slow-ferries` and `worldgen-cli-tests-ferries` (169 default entries, 45 slow). The full suites on `linux-gcc-release` and `linux-clang-asan` pass, 169 of 169. No hash case holds a ferry.
+- Reviews: `docs/reviews/p6-06a-ferries-and-mark-sizes-audit.md`, `-validation.md`, `-world-critic.md`, `p6-06a-viewer-notes.md`. Open after it: the closing section of the spec.
+
 ## 0.49.0 (2026-12-16): P6-06 Spellbooks
 
 - P6-06 merged on 2026-12-16 (generator 0.49.0, schema 26, world report format v8, history report format v23 unchanged; spec `docs/specs/p6-06-spellbooks.md` r2, as built, with lead rulings L-B1 to L-B7; Paul's Q-P6-06-1 to 4, all as recommended). A derivation stage: it changes no history byte. Every `hash --detail` line of seeds 0 to 19 is identical to 0.48.0 except `file`, `schema`, `table meta` and the new `table spellbook`.

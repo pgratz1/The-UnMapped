@@ -13,7 +13,7 @@ Generator 0.50.0, schema 27, world report v9. Branch `p6/06a-validation`, base 6
 | ctest full default | `linux-gcc-release` 169 of 169; `linux-clang-asan` 169 of 169 (the `-other` entries pass after the recording) | pass |
 | ctest directed (`ferries\|golden\|partition`) | clang-release, gcc-debug, clang-debug: 21 of 21 each | pass |
 | Slow, gcc-release | `-slow-ferries`, `-slow-routes`, `-slow-marks`, `-slow-markers`, `-slow-sites` (5 of 5) | pass |
-| Identity | seeds 0 to 99 at 1024 against the 0.49.0 CLI (reports 0.49.0, schema 26; p6-06 build and data), `hash --detail` | only `file`, `schema`, `table meta` and `table land_mark` differ; `table road` identical in 100 of 100; `table land_mark` differs in 100 of 100 |
+| Identity | seeds 0 to 99 at 1024 against the 0.49.0 CLI (reports 0.49.0, schema 26; p6-06 build and data), `hash --detail` | only `file`, `table meta` and `table land_mark` differ (corrected by the lead: the `schema` line hashes the DDL, which did not change; checked on the sample world); `table road` identical in 100 of 100; `table land_mark` differs in 100 of 100 |
 | Reference | `p6_06a_ferries_reference.py check-world` (`--tuning shipped`, cli = this build) on shipped seeds 0 to 19 at 1024; ferry root seed 57 at 1024, seeds 251 and 321 at 512 | 0 differences, rc 0, all 23 worlds (seed 57: 232 road rows, 651 marks) |
 | Not run | CI, gdext and viewer checks, Windows, `-ferries-golden` was in the full suite; `golden --check` of the reference (0.49.0 inputs gone) |  |
 

@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.49.0 (schema 26, world report format v8, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.50.0 (schema 27, world report format v9, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v8
+# worldgen report v9
 [meta]
-content_hash = 9790b8d5a2a93769816ffd28052c3f7203c98eb1978db5ab35afaffddbbdb4e7
+content_hash = e30a11fd6cc500cb8e15ef0dfc8f8940328765646e3918f201247ec4020803c2
 format = the-unmapped-world
-generator_version = 0.49.0
+generator_version = 0.50.0
 history_end_year = 6000
 marks.battle_base = 1
 marks.battle_max = 12
@@ -33,7 +33,10 @@ marks.horror_unit = 100
 marks.plague_base = 1
 marks.plague_max = 8
 marks.plague_unit = 20
+marks.raid_base = 1
+marks.raid_max = 12
 marks.raid_min_dead = 1
+marks.raid_unit = 4
 marks.ravage_base = 2
 marks.ravage_max = 12
 marks.ravage_unit = 100
@@ -93,9 +96,10 @@ prizes.tower_staff = 1000
 prizes.town_worth_permille = 50
 prizes.worth_max = 1000000
 routes.bridge_cells = 156
+routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 26
+schema_version = 27
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -139,7 +143,7 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 99
+meta = 103
 monster = 13
 monster_kind = 9
 pass = 3
@@ -440,7 +444,7 @@ regions_held_human = 4
 regions_held_orc = 1
 [routes]
 roads = 13
-roads_by_trace = 0/12/1/0
+roads_by_trace = 0/12/1/0/0
 pass_roads = 0
 trails = 134
 trails_untraced = 0
@@ -452,6 +456,8 @@ road_detour_p90_permille = 1909
 road_beach_permille = 0
 fords = 54
 bridges = 57
+ferries = 0
+ferry_cells = 0
 trail_cells = 4357
 settlements_unjoined = 1
 trails_per_settlement_p50 = 3
@@ -511,7 +517,7 @@ lost = 0
 most_at_one_site = 3
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-4d6d3bc3211bca7a795bc6d75987cdf51fe47559d7c0fd39aeeb572d36b782be
+741bfc3012febe0f5e86a575d1959a615a4551141617b5642643ac418a7137d8
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

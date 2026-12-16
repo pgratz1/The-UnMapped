@@ -2605,3 +2605,15 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Still open: the WOODLAND author's answer (Q-V3D-08-11, asked); thin dungeon worlds (Q-P6-04a-7), until the quest hooks are in.
 - For the next digest: the design doc carries no dated build status any more (sections 5 and 13 point to `README.md` and `CHANGELOG.md`), and the table of schema versions in section 6 stops at version 22, so the digest must bring versions 23 to 26, and 27 when P6-06a is merged.
 - Status: recorded.
+
+### Schema 27: ferry crossings and mark sizes (P6-06a), as built (2026-12-16)
+
+- Date: 2026-12-16
+- Raised by: the lead, at the merge of P6-06a (hard rule 7)
+- Design section: 5, 6, 7
+- Schema 27 adds no table and no column. `road.trace` gains 4, a ferry road: a recorded road to a town on another land body that no bridge of at most `bridge_cells` reaches is traced as a land leg, one crossing of lake or sea and a land leg, chosen by an integer least-cost search with water at `ferry_permille` (4000) times a flat land step. The crossing is not ground and has no length limit; meta key `routes.ferry_permille`. History is unchanged. None of 200 default worlds has one.
+- A raid's land mark is sized by its dead (`raid_base` 1, `raid_unit` 4, `raid_max` 12), and a hidden refuge's by the years it stood, the sanctums' measure; overruns keep the monster's might, since they record no dead. The drawing shows the youngest of stacked marks. World report v9 (`roads_by_trace` with five counts, `ferries`, `ferry_cells`).
+- Readings: F-R1, "farther offshore than a bridge can reach" means that the two towns stand on different land bodies and no search finds a way with bridges; F-R2, the ferry belongs to the road's own row, not to a sea route; F-R3, a crossing has no length limit and is not ground, not a bridge and never levelled; K-R1, "how long it stood" runs from a refuge's hiding, or its sanctum's founding, to its town's ruin, the site's end or the end of history; K-R2, overruns record no dead; K-R3, the youngest shown mark is a drawing rule and the stored order is unchanged.
+- Lead rulings. L-F1: a road whose two regions share no border row has no works cells and is traced, not refused. L-F2: a road row with one region only is allowed and traced; history never writes one.
+- Drawing, approved by Paul on 2026-12-16 ("Looks great!"): the ferry's dashes and the marks' edge rings stay as they are.
+- Status: built; nothing to decide.
