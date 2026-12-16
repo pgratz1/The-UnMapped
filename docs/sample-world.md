@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.48.0 (schema 25, world report format v7, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.49.0 (schema 26, world report format v8, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v7
+# worldgen report v8
 [meta]
-content_hash = a3806e8a3cdb89fbfbac73a9957c2c9b0368c8d5a008f5d162bcfd9ff1419f39
+content_hash = 9790b8d5a2a93769816ffd28052c3f7203c98eb1978db5ab35afaffddbbdb4e7
 format = the-unmapped-world
-generator_version = 0.48.0
+generator_version = 0.49.0
 history_end_year = 6000
 marks.battle_base = 1
 marks.battle_max = 12
@@ -95,13 +95,21 @@ prizes.worth_max = 1000000
 routes.bridge_cells = 156
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 25
+schema_version = 26
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
 sites.den_fallbacks = 0
 sites.fallbacks = 2
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks
+spellbooks.guild_copy = 1
+spellbooks.lore_temple_copy = 1
+spellbooks.lost = 0
+spellbooks.plunder = 1
+spellbooks.remnant = 1
+spellbooks.remnants = 0
+spellbooks.sanctum_copy = 1
+spellbooks.tomb_copy = 1
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks
 [tables]
 age = 6
 artifact = 7
@@ -131,7 +139,7 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 91
+meta = 99
 monster = 13
 monster_kind = 9
 pass = 3
@@ -151,6 +159,7 @@ settlement_census = 1268
 settlement_race = 103
 site = 47
 site_layout = 182
+spellbook = 11
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
 water u8 1024x1024 codec=1 bytes=34948 min=0 max=3
@@ -491,9 +500,18 @@ plague_villages_marked = 57/57
 blights_marked = 2/2
 refuges_marked = 0/0
 covered_land_permille = 102
+[spellbooks]
+books = 6
+copies = 11
+copies_by_place = 6/3/2/0/0/0
+copies_by_state = 2/6/0/3
+copies_per_book = 2/3
+books_with_one_copy = 2
+lost = 0
+most_at_one_site = 3
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-0ca2f8bba7999616ad577b6990e35bfbcde7473fe63df69fa6499031509814a6
+4d6d3bc3211bca7a795bc6d75987cdf51fe47559d7c0fd39aeeb572d36b782be
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
