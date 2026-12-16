@@ -1,0 +1,42 @@
+# Land marks (spec P6-05 8). Generator 0.47.0. The first proposals of the
+# spec (Q-P6-05-3); every radius is in 16 m cells, the same ground at every
+# map size. Every field is read by the derivation stage `marks` only and
+# changes nothing but the table land_mark and its meta keys.
+[derive.marks]
+battle_base = 1
+battle_unit = 50
+battle_max = 12
+plague_base = 1
+plague_unit = 20
+plague_max = 8
+famine_base = 1
+famine_unit = 20
+famine_max = 8
+sack_base = 2
+sack_unit = 50
+sack_max = 10
+ruin_base = 2
+ruin_unit = 50
+ruin_max = 12
+raid_min_dead = 1
+# P6-06a 3.2: a raid's mark is sized by its dead, min(raid_max, raid_base +
+# isqrt(dead div raid_unit)); ravage_* size only an overrun (M7).
+raid_base = 1
+raid_unit = 4
+raid_max = 12
+ravage_base = 2
+ravage_unit = 100
+ravage_max = 12
+refuge_base = 6
+refuge_unit = 25
+refuge_max = 20
+blight_radius_1 = 30
+blight_radius_2 = 50
+blight_radius_3 = 80
+dark_base = 6
+dark_unit = 50
+dark_max = 24
+horror_base = 4
+horror_unit = 100
+horror_max = 20
+relic_radius = 4

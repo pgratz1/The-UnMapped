@@ -19,6 +19,11 @@ ruin_base = 2
 ruin_unit = 50
 ruin_max = 12
 raid_min_dead = 1
+# P6-06a 3.2: a raid's mark is sized by its dead, min(raid_max, raid_base +
+# isqrt(dead div raid_unit)); ravage_* size only an overrun (M7).
+raid_base = 1
+raid_unit = 4
+raid_max = 12
 ravage_base = 2
 ravage_unit = 100
 ravage_max = 12

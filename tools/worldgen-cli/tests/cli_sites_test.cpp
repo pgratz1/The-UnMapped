@@ -32,7 +32,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P604_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0"));   // P6-04a: rows up to L unchanged
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0"));   // P6-04a: rows up to L unchanged
 #else
     return false;
 #endif

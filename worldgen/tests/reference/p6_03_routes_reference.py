@@ -61,6 +61,28 @@ INPUTS = os.path.join(OUT, "in")
 CLI_044 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "build", "p6-02", "linux-gcc-release",
                        "tools", "worldgen-cli", "worldgen-cli")
 
+# P6-06a (docs/specs/p6-06a-ferries-and-mark-sizes.md r1; generator 0.50.0, schema 27, world report v9). use_050()
+# switches on the ferry roads (2.1 to 2.5), the reader's trace 4 (2.7 W1, W7), the [routes] block v9 (2.8) and the
+# ferry pass of the drawing (2.9). Without it the P6-03 rules run, so that the committed P6-03 golden (whose constant
+# lines stay at 0.45.0) and the older worlds replay unchanged; check-world switches by the world's generator version.
+# Written from the P6-06a spec alone (readings F-T1 to F-T9 in docs/reviews/p6-06a-tests-notes.md).
+V050 = False
+VERSION_050, SCHEMA_050, REPORT_HEADER_050 = "0.50.0", 27, "# worldgen report v9"
+TRACE_FERRY = 4
+SHARED_FERRY = 8          # 2.4: the bit of the shared mask by cell; this reference keeps it as its own byte array
+FERRY_FIELD = ("ferry_permille", 1000, 100000, 0)   # 2.6: optional, last in derive.routes; absent 0 (off)
+
+
+def use_050(on=True):
+    global V050
+    V050 = on
+
+
+def ferry_of(t):
+    """2.6: ferry_permille of a tuning, 0 when the field is absent."""
+    return t.get("ferry_permille", 0)
+
+
 TAG_HIST = cr.tag_value("UNM:HIST")   # P3-02 4.1 (p3_names_reference.TAG_HIST, 0x545349483A4D4E55)
 
 KIND_ROAD, KIND_PASS_ROAD, KIND_TRAIL, KIND_SEA = 1, 2, 3, 4
@@ -119,12 +141,18 @@ COLOURS = (("ROUTE_ROAD_CORE", (250, 236, 196)), ("ROUTE_ROAD_EDGE", (58, 34, 16
            ("ROUTE_OLD_ROAD_EDGE", (92, 84, 74)))
 SITE_GLYPH_OFFSET = 7   # P6-02: the harbour glyph at (0, +7) from its quay cell
 COLOUR = dict(COLOURS)
+COLOUR["ROUTE_FERRY"] = (58, 34, 16)   # P6-06a 2.9
 
 # 16: the [routes] keys in order
 ROUTES_KEYS = ("roads", "roads_by_trace", "pass_roads", "trails", "trails_untraced", "sea_routes", "road_cells",
                "road_cells_shared_permille", "road_detour_p50_permille", "road_detour_p90_permille", "road_beach_permille",
                "fords", "bridges", "trail_cells", "settlements_unjoined", "trails_per_settlement_p50", "open_at_end",
                "points_bytes")
+ROUTES_KEYS_050 = ROUTES_KEYS[:13] + ("ferries", "ferry_cells") + ROUTES_KEYS[13:]   # P6-06a 2.8: after `bridges`
+
+
+def routes_keys():
+    return ROUTES_KEYS_050 if V050 else ROUTES_KEYS
 
 # W1 to W8 (15)
 MSG = {"W1": "row r%d has a bad code", "W2": "row r%d has bad points", "W3": "row r%d does not fit e%d",
@@ -188,6 +216,9 @@ def tuning_messages(t):
             out.append("missing required field \"%s\"" % name)
         elif not (lo <= t[name] <= hi):
             out.append("'derive.routes.%s' is %d; expected an integer from %d to %d" % (name, t[name], lo, hi))
+    name, lo, hi, _v = FERRY_FIELD   # P6-06a 2.6: checked only when present (absent = 0, off)
+    if name in t and not (lo <= t[name] <= hi):
+        out.append("'derive.routes.%s' is %d; expected an integer from %d to %d" % (name, t[name], lo, hi))
     if not out and t["ford_cost"] > t["bridge_cost"]:
         out.append("ford_cost %d is above bridge_cost %d" % (t["ford_cost"], t["bridge_cost"]))
     # audit A3: routes_smoothing
@@ -1172,6 +1203,7 @@ class Inputs:
         self.meta = {}
         self.bridge_limit = 0     # B_r of W7 (L-N5, L-N8): meta routes.bridge_cells of a world that ran `routes`
         self.shared_ground = 0    # W8 as amended (L-N9): meta routes.shared_ground of a world that ran `routes`
+        self.ferry_limit = 0      # P6-06a 2.7 W1: meta routes.ferry_permille of a world that ran `routes` (absent 0)
         self.control = []         # region_control rows (region, from_year, to_year or None, civ)
         self.rels = []            # relation rows of civilizations (kind, a, b, since, until or None)
 
@@ -1289,9 +1321,12 @@ def load_world(path, t):
         w.bridge_limit = int(v) if v is not None else 0
         v = meta.get("routes.shared_ground")
         w.shared_ground = int(v) if v is not None else 0
+        v = meta.get("routes.ferry_permille")
+        w.ferry_limit = int(v) if v is not None else 0
     else:
         w.bridge_limit = t["bridge_cells"]
         w.shared_ground = t["shared_ground"]
+        w.ferry_limit = ferry_of(t)
     return w
 
 
@@ -1430,6 +1465,7 @@ def grid_inputs(gd, base=None):
     w.events.sort(key=lambda e: e["id"])
     w.bridge_limit = t["bridge_cells"]
     w.shared_ground = t["shared_ground"]
+    w.ferry_limit = ferry_of(t)
     for kind, a, b, since, until in gd["rels"]:
         w.rels.append((kind, a, b, since, until))
     w.control = sorted(gd["control"])
@@ -1491,6 +1527,121 @@ def trace_road(w, ev, shared):
         if r[0]:
             return r + (rule,)
     return 0, [], 0, None
+
+
+def ferry_search(w, ev, ferry_flag):
+    """P6-06a 2.2: one Dijkstra of 5 from a to b over A (land of body(a)), W (water >= 2) and B (land of body(b)) with
+    the moves of the table; (cells, cost) or None."""
+    g = w.grid
+    t = g.t
+    N = w.N
+    src, dst = w.cell(ev["from"]), w.cell(ev["to"])
+    body = g.bodies()
+    ba, bb = body[src], body[dst]
+    fp = ferry_of(t)
+    sp = t["shared_permille"]
+    home = set(ev["regions"]) | set(w.realm(ev["builder"], ev["year"]))
+    water, region = g.water, g.region
+
+    def cls(v):   # 0 A, 1 W, 2 B, -1 none
+        if water[v] >= LAKE:
+            return 1
+        b = body[v]
+        return 0 if b == ba else 2 if b == bb else -1
+
+    def allowed(v):
+        return cls(v) >= 0
+
+    def step(u, v):
+        cu, cv = cls(u), cls(v)
+        L = 7 if is_diag(N, u, v) else 5
+        if cu == cv and cu != 1:   # A to A, B to B: the land corner rule, step_cost(u, v, false, false), steep off home
+            if not land_corner_ok(g, u, v):
+                return None
+            return land_cost(g, u, v, False, region[v] not in home)
+        if cu == 1 and cv == 1:   # W to W: the water corner rule
+            if is_diag(N, u, v):
+                ux, uy, vx, vy = u % N, u // N, v % N, v // N
+                if water[uy * N + vx] <= 1 and water[vy * N + ux] <= 1:
+                    return None
+            wgt = L * fp
+            if ferry_flag[v]:
+                wgt = wgt * sp // 1000
+            return wgt
+        if (cu, cv) in ((0, 1), (1, 2)):   # A to W, W to B: no corner rule
+            return L * fp
+        return None
+    return search(g, src, dst, allowed, step, t["max_settled"])
+
+
+def split_ferry_path(g, cells):
+    """2.2: (La index, first water index, last water index, Lb index) of a path A..., W..., B..."""
+    i0 = next(i for i, c in enumerate(cells) if g.water[c] >= LAKE)
+    i1 = i0
+    while g.water[cells[i1 + 1]] >= LAKE:
+        i1 += 1
+    return i0 - 1, i0, i1, i1 + 1
+
+
+def trace_leg(w, ev, a, z, road_flag, near, key, smoothing=True):
+    """P6-06a 2.3: a leg from a to z as a road of 6.3 on one body (no bridge moves), the row's P, realm land, works and
+    ground, the end cells of its own ends, tiers 1 to 4, then the smoothing; [a] when a = z; None when every tier
+    fails."""
+    if a == z:
+        return [a]
+    g = w.grid
+    P = ev["regions"]
+    works = works_cells(w, P)
+    ends = end_cells(g, (a, z))
+    realm = w.realm(ev["builder"], ev["year"])
+    ground = road_flag if g.t["shared_ground"] == 1 else None
+    for tier in (1, 2, 3, 4):
+        rule = LandRule(tier, P, works, ends, tier3_box(w, P) if tier == 3 else None, 0, realm, ground)
+        r = trace_land(g, rule, a, z, road_flag)
+        if r[0]:
+            return smooth(g, rule, r[1], road_flag, key, near) if smoothing else r[1]
+    return None
+
+
+def ferry_road(w, ev, road_flag, ferry_flag, near, key, smoothing=True):
+    """P6-06a 2.1 to 2.3: (chain, crossing) of a ferry road, or None (the row stays trace 0). Only for ends on two
+    different land bodies."""
+    g = w.grid
+    src, dst = w.cell(ev["from"]), w.cell(ev["to"])
+    body = g.bodies()
+    if body[src] == 0 or body[dst] == 0 or body[src] == body[dst]:
+        return None
+    r = ferry_search(w, ev, ferry_flag)
+    if r is None:
+        return None
+    path = r[0]
+    ia, i0, i1, ib = split_ferry_path(g, path)
+    la = trace_leg(w, ev, src, path[ia], road_flag, near, key, smoothing)
+    if la is None:
+        return None
+    lb = trace_leg(w, ev, path[ib], dst, road_flag, near, key, smoothing)   # leg B does not see leg A
+    if lb is None:
+        return None
+    crossing = path[i0:i1 + 1]
+    return la + crossing + lb, crossing
+
+
+def ferry_of_row(g, r, N):
+    """P6-06a 2.7 RoadIndex::ferry(id): (landing_a, first_water, last_water, landing_b) of a trace-4 row, else None."""
+    if r[1] not in (1, 2) or r[13] != TRACE_FERRY:
+        return None
+    cs = decode_points(r[15], N)
+    ia, i0, i1, ib = split_ferry_path(g, cs)
+    return cs[ia], cs[i0], cs[i1], cs[ib]
+
+
+def crossing_cells(g, r, N):
+    """The crossing of a trace-4 row (its one water run), else []."""
+    f = ferry_of_row(g, r, N)
+    if f is None:
+        return []
+    cs = decode_points(r[15], N)
+    return cs[cs.index(f[1]):cs.index(f[2]) + 1]
 
 
 def stands_interval(s):
@@ -1563,6 +1714,7 @@ def network(w, smoothing=True):
     NN = w.N * w.N
     key = wander_key(w.seed)
     road_flag = bytearray(NN)
+    ferry_flag = bytearray(NN)   # P6-06a 2.4: SHARED_FERRY
     sea_flag = bytearray(NN)
     trail_flag = bytearray(NN)
     rows = []
@@ -1575,13 +1727,24 @@ def network(w, smoothing=True):
             tier, cells, _c, rule = trace_road(w, ev, road_flag)
             if tier and smoothing:
                 cells = smooth(g, rule, cells, road_flag, key, near)
-            for c in cells:
+            trace = min(tier, 3)
+            crossing = []
+            if not tier and V050 and ferry_of(g.t) > 0:   # P6-06a 2.1: every tier failed (or bridge_cells 0)
+                f = ferry_road(w, ev, road_flag, ferry_flag, near, key, smoothing)
+                if f is not None:
+                    cells, crossing = f
+                    trace = TRACE_FERRY
+            xs = set(crossing)
+            land = [c for c in cells if c not in xs]
+            for c in land:   # 2.4: the land cells of both legs are ground and enter the near field
                 road_flag[c] = 1
             if R > 0:
-                update_near(near, cells, R, w.N)
+                update_near(near, land, R, w.N)
+            for c in crossing:   # 2.4: the crossing gets only SHARED_FERRY
+                ferry_flag[c] = 1
             until, ue = w.relations.get(("road", ev["id"]), (None, 0))
             rows.append([len(rows) + 1, kind, WIDTH[kind], ev["from"], ev["to"], 0, 0, ev["builder"], ev["partner"],
-                         ev["year"], ev["id"], until, ue, min(tier, 3), len(cells), encode_points(cells, w.N)])
+                         ev["year"], ev["id"], until, ue, trace, len(cells), encode_points(cells, w.N)])
             road_pairs.add((min(ev["from"], ev["to"]), max(ev["from"], ev["to"])))
         else:
             s1, s2 = ev["sites"][0], ev["sites"][1]
@@ -1663,7 +1826,9 @@ def road_table_problem(w, rows):
     for pos, r in enumerate(rows):
         rid, kind, width, fs, ts, fsite, tsite, builder, partner, by, be, ey, ee, trace, ncells, pts = r
         # W1
-        if rid != pos + 1 or kind not in (1, 2, 3, 4) or width != WIDTH[kind] or trace not in (0, 1, 2, 3) or \
+        # P6-06a 2.7: trace 4 only on kinds 1 and 2 and only when routes.ferry_permille > 0
+        ferry = V050 and trace == TRACE_FERRY and kind in (1, 2) and w.ferry_limit > 0
+        if rid != pos + 1 or kind not in (1, 2, 3, 4) or width != WIDTH[kind] or (trace not in (0, 1, 2, 3) and not ferry) or \
                 (kind == 3 and trace != 1) or (kind == 4 and trace not in (0, 1)):
             return err("W1", rid)
         # W2
@@ -1714,6 +1879,14 @@ def road_table_problem(w, rows):
                 a, z = w.cell(fs), w.cell(ts)
             if cells[0] != a:
                 return err("W7", rid, cells[0] % N, cells[0] // N)
+            if trace == TRACE_FERRY:   # P6-06a 2.7 W7 (W1 let only kinds 1 and 2 through)
+                bad_at = ferry_chain_problem(g, cells)
+                if bad_at is None and cells[-1] != z:
+                    bad_at = cells[-1]
+                if bad_at is not None:
+                    return err("W7", rid, bad_at % N, bad_at // N)
+                cells = None   # the bridge rule below does not apply
+        if cells:
             on_bridge = water_bridges(g, cells, w.bridge_limit) if kind in (1, 2) else set()
             for p, c in enumerate(cells):
                 if kind != 4:
@@ -1731,7 +1904,9 @@ def road_table_problem(w, rows):
                     return err("W7", rid, c % N, c // N)
             if cells[-1] != z:
                 return err("W7", rid, cells[-1] % N, cells[-1] // N)
-        # W8 (L-N7 6, L-N9 7)
+        # W8 (L-N7 6, L-N9 7); P6-06a 2.7: trace 4, like 3, is not checked
+        if cells is None:
+            cells = decode_points(pts, N)
         P = None
         realm = frozenset()
         if kind in (1, 2) and trace in (1, 2):
@@ -1746,6 +1921,35 @@ def road_table_problem(w, rows):
             earlier.update(cells)
     if k_next < len(order):
         return err("W6", len(rows) + 1)
+    return None
+
+
+def ferry_chain_problem(g, cells):
+    """P6-06a 2.7 W7 for a row of trace 4: exactly one maximal run of water cells (water >= 2) with a land chain cell
+    before and after it; the water corner rule between two cells of the run; no corner rule on the steps into and out
+    of it; the land corner rule between two land cells. The first cell that breaks it, in chain order, or None.
+    Reading F-T3: a chain with no water cell breaks at its last cell (checked after the end cell)."""
+    N = g.N
+    water = g.water
+    state = 0   # 0 before the run, 1 in it, 2 after it
+    for p, c in enumerate(cells):
+        wet = water[c] >= LAKE
+        if wet:
+            if state == 2 or p == 0 or p == len(cells) - 1:
+                return c
+            state = 1
+        elif state == 1:
+            state = 2
+        if p > 0:
+            u = cells[p - 1]
+            if wet and water[u] >= LAKE:
+                if is_diag(N, u, c) and water[(u // N) * N + c % N] <= 1 and water[(c // N) * N + u % N] <= 1:
+                    return c
+            elif not wet and water[u] < LAKE:
+                if not land_corner_ok(g, u, c):
+                    return c
+    if state == 0:
+        return cells[-1]
     return None
 
 
@@ -1826,9 +2030,11 @@ def routes_lines(w, rows, untraced):
     trails = [r for r in rows if r[1] == 3]
     seas = [r for r in rows if r[1] == 4]
     on = {}
+    xing = {r[0]: set(crossing_cells(g, r, N)) for r in roads if r[13] == TRACE_FERRY}   # P6-06a 2.8
     for r in roads:
         for c in cells[r[0]]:
-            on[c] = on.get(c, 0) + 1
+            if c not in xing.get(r[0], ()):
+                on[c] = on.get(c, 0) + 1
     road_cells = len(on)
     shared = sum(1 for v in on.values() if v >= 2)
     det = []
@@ -1845,7 +2051,7 @@ def routes_lines(w, rows, untraced):
     fords = sum(1 for c in crossing if g.river[c] < BRIDGE_CLASS)
     lake = set()
     for r in roads:
-        lake.update(c for c in cells[r[0]] if g.water[c] >= LAKE)
+        lake.update(c for c in cells[r[0]] if g.water[c] >= LAKE and c not in xing.get(r[0], ()))
     bridges = len(crossing) - fords + len(lake)   # L-N5, L-N8: lake and sea bridge cells count with the river bridges
     tcells = set()
     for r in trails:
@@ -1860,7 +2066,7 @@ def routes_lines(w, rows, untraced):
             tcount[r[3]] = tcount.get(r[3], 0) + 1
             tcount[r[4]] = tcount.get(r[4], 0) + 1
     unjoined = sum(1 for s in stood if s not in ends)
-    by_trace = [sum(1 for r in roads if r[13] == k) for k in range(4)]
+    by_trace = [sum(1 for r in roads if r[13] == k) for k in range(5 if V050 else 4)]
 
     def pm(a, b):
         return a * 1000 // b if b else 0
@@ -1872,9 +2078,10 @@ def routes_lines(w, rows, untraced):
         road_beach_permille=pm(beach, road_cells), fords=fords, bridges=bridges, trail_cells=len(tcells),
         settlements_unjoined=unjoined, trails_per_settlement_p50=pq([tcount.get(s, 0) for s in stood], 50),
         open_at_end="%d/%d/%d" % tuple(sum(1 for r in grp if r[11] is None) for grp in (roads, trails, seas)),
-        points_bytes=sum(len(r[15]) for r in rows))
+        points_bytes=sum(len(r[15]) for r in rows),
+        ferries=len(xing), ferry_cells=sum(len(v) for v in xing.values()))
     _ = E
-    return ["[routes]"] + ["%s = %s" % (k, vals[k]) for k in ROUTES_KEYS]
+    return ["[routes]"] + ["%s = %s" % (k, vals[k]) for k in routes_keys()]
 
 
 # ---------------------------------------------------------------------------
@@ -1925,11 +2132,18 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
         for c in lst:
             put(c, core)
     cells = {r[0]: decode_points(r[15], W) for r in rows}
+    # P6-06a 2.9: passes 1, 4 and 5 draw a trace-4 row's land cells only (its crossing is the one water run)
+
+    def land_of(r):
+        cs = cells[r[0]]
+        if r[13] != TRACE_FERRY:
+            return list(enumerate(cs))
+        return [(p, c) for p, c in enumerate(cs) if water[c] <= 1]
     if opts["old_roads"]:
         lst = []
         for r in rows:
             if old_road(r, year):
-                lst += [c for p, c in enumerate(cells[r[0]]) if water[c] != 0 or p % 6 < 4]
+                lst += [c for p, c in land_of(r) if water[c] != 0 or p % 6 < 4]
         if lst:
             cased(lst, COLOUR["ROUTE_OLD_ROAD"], COLOUR["ROUTE_OLD_ROAD_EDGE"], COLOUR["ROUTE_OLD_ROAD_EDGE"])
     if opts["sea_routes"]:
@@ -1949,13 +2163,19 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
                 for p, c in enumerate(cells[r[0]]):
                     if p % 2 == 0:
                         put(c, COLOUR["ROUTE_TRAIL"])
+    if opts["roads"]:   # P6-06a 2.9 pass 3a (reading F-T5: under the Roads box): the crossing of each trace-4 row
+        for r in rows:  # in force, at chain positions p with p mod 4 < 2, in ROUTE_FERRY, no case
+            if r[1] in (1, 2) and r[13] == TRACE_FERRY and in_force(r, year):
+                for p, c in enumerate(cells[r[0]]):
+                    if water[c] >= LAKE and p % 4 < 2:
+                        put(c, COLOUR["ROUTE_FERRY"])
     if opts["roads"]:
         lst = []
         seen = set()
         for kind in (1, 2):
             for r in rows:
                 if r[1] == kind and in_force(r, year):
-                    for c in cells[r[0]]:
+                    for _p, c in land_of(r):
                         if c not in seen:
                             seen.add(c)
                             lst.append(c)
@@ -2022,6 +2242,20 @@ def invariants(w, rows, untraced=None):
                 pairs[s] = pairs.get(s, 0) + 1
     if any(v > t["trails_max"] for v in pairs.values()):
         out.append("6: trails_max")
+    body = g.bodies()
+    for r in rows:   # P6-06a invariants 1 and 2 (the row form; La, Lb and the legs by the replay of the caller)
+        if r[13] == TRACE_FERRY:
+            a, z = w.cell(r[3]), w.cell(r[4])
+            if r[1] not in (1, 2) or not body[a] or not body[z] or body[a] == body[z] or w.ferry_limit <= 0:
+                out.append("P6-06a 1: r%d trace 4 on kind %d, bodies %d and %d" % (r[0], r[1], body[a], body[z]))
+            elif ferry_chain_problem(g, decode_points(r[15], N)) is not None:
+                out.append("P6-06a 1: r%d is not leg, one water run, leg" % r[0])
+        elif r[1] in (1, 2) and r[13] == 0 and V050 and w.ferry_limit > 0:
+            a, z = w.cell(r[3]), w.cell(r[4])
+            if body[a] and body[z] and body[a] != body[z] and \
+                    ferry_search(w, next(e for e in w.events if e["id"] == r[10]), bytearray(N * N)) is not None:
+                # 2: a tier-0 row between two bodies whose search succeeds needs a failed leg; the replay decides
+                pass
     road_ends = {(min(r[3], r[4]), max(r[3], r[4])) for r in rows if r[1] in (1, 2)}
     if any((r[3], r[4]) in road_ends for r in rows if r[1] == 3):
         out.append("6: a trail duplicates a road")
@@ -2166,9 +2400,16 @@ def probe(w, pr):
         g.t = t0
 
 
-def grid_lines(grids=None):
+def is_ferry_grid(gd):
+    """P6-06a 9: the ferry grids (names `ferry-*`) belong to the P6-06a golden, not to the P6-03 one."""
+    return gd["name"].startswith("ferry-")
+
+
+def grid_lines(grids=None, ferry=False):
     out = []
     for gd in grids or parse_grids():
+        if is_ferry_grid(gd) != ferry:
+            continue
         w = grid_inputs(gd)
         N = w.N
         for pr in gd["probes"]:
@@ -2312,7 +2553,7 @@ def golden_text(inputs=INPUTS):
          "constant bridge_class %d" % BRIDGE_CLASS, "constant empty_world_pages %d" % EMPTY_WORLD_PAGES]
     L += ["field %s %d %d %d" % f for f in FIELDS]
     L += ["colour %s %d %d %d" % (n, *c) for n, c in COLOURS]
-    L += ["routes_key %s" % k for k in ROUTES_KEYS]
+    L += ["routes_key %s" % k for k in routes_keys()]
     _ = t
     L += vec_cost_lines() + vec_wander_lines() + vec_codec_lines()
     L += grid_lines()
@@ -2403,7 +2644,18 @@ def identity_text(inputs=INPUTS, cli=CLI_044):
 # check-world
 # ---------------------------------------------------------------------------
 
+def world_version(path):
+    conn = sqlite3.connect("file:%s?mode=ro&immutable=1" % path, uri=True)
+    try:
+        r = conn.execute("SELECT value FROM meta WHERE key = 'generator_version'").fetchone()
+    finally:
+        conn.close()
+    return tuple(int(x) for x in r[0].split(".")) if r else (0, 0, 0)
+
+
 def check_world(path, tname, cli=None):
+    """On a world of 0.50.0 or later the P6-06a rules (use_050), else the P6-03 rules of its version."""
+    use_050(world_version(path) >= (0, 50, 0))
     t = tuning_for(tname)
     w = load_world(path, t)
     bad = []
@@ -2428,6 +2680,8 @@ def check_world(path, tname, cli=None):
     for mk in ("bridge_cells", "shared_ground"):   # L-N8, L-N9
         if w.meta.get("routes." + mk) != str(t[mk]):
             bad.append("meta routes.%s %r, the tuning %d" % (mk, w.meta.get("routes." + mk), t[mk]))
+    if V050 and w.meta.get("routes.ferry_permille") != str(ferry_of(t)):   # P6-06a 2.7: always written
+        bad.append("meta routes.ferry_permille %r, the tuning %d" % (w.meta.get("routes.ferry_permille"), ferry_of(t)))
     if "routes.lake_bridge_cells" in w.meta:
         bad.append("meta still holds routes.lake_bridge_cells")
     bad += invariants(w, stored)
@@ -2437,7 +2691,9 @@ def check_world(path, tname, cli=None):
     if cli:
         r = subprocess.run([cli, "report", "--db", path], check=True, capture_output=True, text=True)
         txt = r.stdout.splitlines()
-        if not txt or txt[0] != REPORT_HEADER:
+        # before 0.50.0 the header moved with later stages (v4 at 0.45.0 to v8 at 0.49.0), and [routes] did not
+        heads = [REPORT_HEADER_050] if V050 else ["# worldgen report v%d" % k for k in range(4, 9)]
+        if not txt or txt[0] not in heads:
             bad.append("report header %r" % (txt[0] if txt else ""))
         # L-N2: the report reads trails_untraced from meta
         mu = w.meta.get("routes.trails_untraced")
@@ -2674,6 +2930,9 @@ def main(argv):
         return 2
     cmd = argv[0]
     inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else INPUTS
+    # P6-06a: the golden, vectors, rows and selfcheck use the 0.50.0 rules unless --version 0.45.0 (the P6-03 rules,
+    # which reproduce the committed P6-03 golden of before P6-06a); check-world reads the world's version
+    use_050("--version" not in argv or argv[argv.index("--version") + 1] >= "0.50.0")
     if cmd == "golden":
         text = golden_text(inputs)
         if "--check" in argv:

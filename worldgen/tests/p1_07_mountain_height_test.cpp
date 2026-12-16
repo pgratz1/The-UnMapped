@@ -431,7 +431,7 @@ TEST_CASE("P1-07 7, 10.2 T4: report v3 on seeds 0 to 9 at 512, against the v2 co
 
 TEST_CASE("P1-07 6.1, 10.2 T5: schema version 20 and generator 0.40.0") {
     CHECK(worldgen::db::SCHEMA_VERSION == 26);
-    CHECK((worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0")));
+    CHECK((worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0")));
 }
 
 TEST_CASE("P1-07 5, 6.1: a generated world records schema 20 in meta and user_version, the rest of meta as before") {

@@ -127,7 +127,7 @@ TEST_CASE("P6-05 20.4: the fixture file holds the marks-small values, which pass
     CHECK(read_tuning_file(fixture_tuning_path()) == small_tuning());
     CHECK(tuning_messages(small_tuning()).empty());
     CHECK(tuning_messages(shipped_tuning()).empty());
-    CHECK(fields().size() == 32U);   // R-13: 9.3 says 29 keys; 8 lists 32 fields
+    CHECK(fields().size() == 35U);   // R-13: 9.3 says 29 keys; 8 lists 32 fields; P6-06a 3.2: 35
 }
 
 TEST_CASE("P6-05 8, 20.2 item 1: derive.marks bounds, marks_radii, MarksTuning{} and the id required") {

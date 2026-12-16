@@ -31,7 +31,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P603_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0"));   // P6-04, P6-05, P6-04a: no route change
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0"));   // P6-04, P6-05, P6-04a: no route change
 #else
     return false;
 #endif

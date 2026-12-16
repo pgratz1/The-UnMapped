@@ -96,6 +96,37 @@ META_KEYS = tuple("marks." + n for n in FIELD_NAMES)
 REPORT_KEYS = ("marks", "by_kind", "region_marks", "by_source", "radius_p50", "radius_max", "at_max_permille",
                "battles_marked", "plague_villages_marked", "blights_marked", "refuges_marked", "covered_land_permille")
 
+# P6-06a (docs/specs/p6-06a-ferries-and-mark-sizes.md r1, 3 and 4; generator 0.50.0, schema 27): use_050() switches
+# M6 to its dead (`raid_*`, three new fields after raid_min_dead), M9 to the years its town stood, the data check's raid
+# group and the drawing's youngest shown mark on. Without it the P6-05 rules run (older worlds, `--version 0.47.0`).
+# The golden's constant lines stay at P6-05's values; every other line follows the rules in force.
+V050 = False
+FIELDS_047 = list(FIELDS)
+_k = [f[0] for f in FIELDS_047].index("raid_min_dead") + 1
+FIELDS_050 = FIELDS_047[:_k] + [("raid_base",) + _B + (1,), ("raid_unit",) + _U + (4,), ("raid_max",) + _M + (12,)] + \
+    FIELDS_047[_k:]
+GROUPS_047 = GROUPS
+GROUPS_050 = ("battle", "plague", "famine", "sack", "ruin", "raid", "ravage", "refuge", "dark", "horror")
+SMALL_EDITS_047 = dict(SMALL_EDITS)
+SMALL_EDITS_050 = dict(SMALL_EDITS, raid_base=1, raid_unit=4, raid_max=5)   # 3.2: marks-small takes 1, 4, 5
+
+
+def use_050(on=True):
+    global V050, FIELDS, FIELD_NAMES, GROUPS, SMALL_EDITS, META_KEYS
+    V050 = on
+    FIELDS = FIELDS_050 if on else FIELDS_047
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    GROUPS = GROUPS_050 if on else GROUPS_047
+    SMALL_EDITS = SMALL_EDITS_050 if on else SMALL_EDITS_047
+    META_KEYS = tuple("marks." + n for n in FIELD_NAMES)
+    SOURCE_GROUP[6] = "raid" if on else "ravage"
+
+
+def years_stood(start, end, E):
+    """P6-06a 3.1: max(1, end - start), end the place's end or E when NULL (M9, M10, M13)."""
+    return max(1, (end if end is not None else E) - start)
+
+
 # world cases of 21: (name, tuning name, input root, seed, size)
 GOLDEN_CASES = ([("marks-small-%d-512" % s, "small", "sites-small", s, 512) for s in range(5)] +
                 [("shipped-0-1024", "shipped", "shipped", 0, 1024), ("shipped-1-1024", "shipped", "shipped", 1, 1024)])
@@ -428,8 +459,12 @@ def intents(w, t):
             at_settlement(4, e, dead, rad(t, "sack", dead))
         elif k == 48:   # M6
             if e.value("dead") >= t["raid_min_dead"]:
-                m = might_of(w, e.role("monster"))
-                at_settlement(6, e, m, rad(t, "ravage", m))
+                if V050:   # P6-06a 3.1: sized by its dead, like a battlefield
+                    dead = e.value("dead")
+                    at_settlement(6, e, dead, rad(t, "raid", dead))
+                else:
+                    m = might_of(w, e.role("monster"))
+                    at_settlement(6, e, m, rad(t, "ravage", m))
         elif k == 49:   # M7
             m = might_of(w, e.role("monster"))
             at_settlement(7, e, m, rad(t, "ravage", m))
@@ -439,7 +474,11 @@ def intents(w, t):
                 mc = monster_cause(w, e)
                 region_mark(8 if rule == 7 else 12, e, might_of(w, mc) if mc else 0)
         elif k == 42:   # M9
-            years = e.end - e.year + 1
+            if V050:   # P6-06a 3.1 (K-R1): the years its town stood, from the hiding to its ruin or E
+                s9 = w.settlements.get(e.settlement)
+                years = years_stood(e.year, s9["ruined"] if s9 is not None else None, w.E)
+            else:
+                years = e.end - e.year + 1
             at_settlement(9, e, years, rad(t, "refuge", years))
         elif k == 92:   # M11
             sid = e.role("site")
@@ -817,6 +856,11 @@ def tint(c, t, a):
     return (c * (16 - a) + t * a + 8) // 16
 
 
+def shown_key(rank, m):
+    """14.1: (priority, id); P6-06a 4: (priority, larger year, larger id), the youngest first."""
+    return (rank[m[1]], -m[6], -m[0]) if V050 else (rank[m[1]], m[0])
+
+
 def shown_mark(rows, x, y, region_layer, n, year):
     """14.1: the shown mark of a cell (a row) or None; R-5: a cell of region value 0 (the sea) is never tinted."""
     if region_layer[y * n + x] == 0:
@@ -826,7 +870,7 @@ def shown_mark(rows, x, y, region_layer, n, year):
     for m in rows:
         if m[6] > year or m[5] == 0 or not mark_covers(m, x, y, region_layer, n):
             continue
-        key = (rank[m[1]], m[0])
+        key = shown_key(rank, m)
         if best is None or key < best[0]:
             best = (key, m)
     if best is not None:
@@ -836,7 +880,7 @@ def shown_mark(rows, x, y, region_layer, n, year):
     for m in rows:
         if m[6] > year or m[5] != 0 or not mark_covers(m, x, y, region_layer, n):
             continue
-        key = (rank[m[1]], m[0])
+        key = shown_key(rank, m)
         if best is None or key < best[0]:
             best = (key, m)
     return best[1] if best else None
@@ -1192,9 +1236,14 @@ def grid_result(w, t):
         return [], str(f)
 
 
-def grid_lines(grids=None):
+P606A_GRIDS = ("raid-dead", "refuge-years", "stack")   # P6-06a 9: in the P6-06a golden, not in P6-05's
+
+
+def grid_lines(grids=None, p606a=False):
     L = []
     for name, w, t, _exp, _fat in grids or parse_grids():
+        if (name in P606A_GRIDS) != p606a:
+            continue
         rows, fat = grid_result(w, t)
         if fat:
             L.append("grid %s fatal %s" % (name, fat))
@@ -1253,9 +1302,11 @@ def corruptions(w, rows):
     return out
 
 
-def reader_lines(grids=None):
+def reader_lines(grids=None, p606a=False):
     L = []
     for name, w, t, _exp, _fat in grids or parse_grids():
+        if (name in P606A_GRIDS) != p606a:
+            continue
         rows, fat = grid_result(w, t)
         if fat:
             continue
@@ -1488,8 +1539,27 @@ def identity_text(inputs=INPUTS, cli=CLI_046):
 # check-world, dump
 # ---------------------------------------------------------------------------
 
-def check_world(path, tname, cli=None):
+def world_version(path):
+    c = sqlite3.connect("file:%s?mode=ro&immutable=1" % path, uri=True)
+    try:
+        r = c.execute("SELECT value FROM meta WHERE key = 'generator_version'").fetchone()
+    finally:
+        c.close()
+    return tuple(int(x) for x in r[0].split(".")) if r else (0, 0, 0)
+
+
+def check_world(path, tname, cli=None, version=None):
+    """version: the rules to replay with; by default the world's own (0.50.0 or later: P6-06a). A world without the
+    `marks` stage (an input world) is checked with the rules in force."""
+    if version is not None:
+        use_050(version >= (0, 50, 0))
+    else:
+        v = world_version(path)
+        if v >= (0, 47, 0):
+            use_050(v >= (0, 50, 0))
     t = tuning_for(tname)
+    names = set(f[0] for f in FIELDS)   # under the 0.47.0 rules a 0.50.0 data root's raid fields are not read
+    t = {k: v for k, v in t.items() if k in names}
     w = load_world(path)
     bad = []
     ran = "marks" in w.stages
@@ -1522,7 +1592,8 @@ def check_world(path, tname, cli=None):
         r = subprocess.run([cli, "report", "--db", path], check=True, capture_output=True, text=True)
         txt = r.stdout.splitlines()
         want = land_mark_lines(w, rows, t)
-        if ran and (not txt or txt[0] != REPORT_HEADER):
+        if ran and (not txt or txt[0] not in (REPORT_HEADER, "# worldgen report v7", "# worldgen report v8",
+                                              "# worldgen report v9")):
             bad.append("report header %r" % (txt[0] if txt else ""))
         if "[land_marks]" not in txt:
             if ran:
@@ -1571,7 +1642,14 @@ def selfcheck(inputs=INPUTS):
     t = shipped_tuning()
     ok(tuning_messages(t) == [], "shipped values pass 8")
     ok(tuning_messages(small_tuning()) == [], "marks-small values pass 8")
-    ok(len(FIELDS) == 32 and len(META_KEYS) == 32, "32 fields (R-13)")
+    nf = 35 if V050 else 32   # P6-06a 3.2: 35 fields and 35 meta keys
+    ok(len(FIELDS) == nf and len(META_KEYS) == nf, "%d fields (R-13)" % nf)
+    if V050:   # P6-06a 3.3: the example radii
+        ok([rad(t, "raid", d) for d in (15, 30, 54, 90, 165, 304, 1007, 484, 483)] == [2, 3, 4, 5, 7, 9, 12, 12, 11],
+           "3.3 raid radii")
+        ok([rad(t, "refuge", y) for y in (222, 426, 825, 1445, 2224, 2579)] == [8, 10, 11, 13, 15, 16], "3.3 refuge radii")
+        ok(rad(t, "ravage", 7000) == 10, "3.4: 7,000 might gives 10 of 12")
+        ok(marks_radii(dict(t, raid_base=13)) == "raid_base 13 is above raid_max 12", "3.2 marks_radii raid")
     ok(tuning_of_root(DATA_DIR) == small_tuning(), "the fixture file holds the marks-small values")
     # 6: the worked example
     ok(rad(t, "battle", 1000) == 5 and rad(t, "battle", 9000) == 12 and t["blight_radius_2"] == 50, "6 worked example")
@@ -1604,7 +1682,7 @@ def selfcheck(inputs=INPUTS):
             ok(got_fat == fat, "grid %s fatal %r, expected %r" % (name, got_fat, fat))
             continue
         ok(got_fat is None, "grid %s: %s" % (name, got_fat))
-        if exp:
+        if exp and V050:   # the hand values of grids.txt are those of the rules in force (0.50.0)
             ok(rows == exp, "grid %s rows differ from the hand values: %s" % (name, [(a, b) for a, b in zip(rows, exp) if a != b][:3] or
                                                                             (len(rows), len(exp))))
         ok(land_mark_tables_problem(w, rows, tt) is None, "grid %s passes the reader: %s" % (name, land_mark_tables_problem(w, rows, tt)))
@@ -1662,6 +1740,9 @@ def main(argv):
     cmd = argv[0]
     inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else INPUTS
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "shipped"
+    # P6-06a: the 0.50.0 rules unless --version 0.47.0 (P6-05's, which reproduce the golden of before P6-06a);
+    # check-world and dump read the world's version
+    use_050("--version" not in argv or argv[argv.index("--version") + 1] >= "0.50.0")
     if cmd == "golden":
         text = golden_text(inputs)
         if "--check" in argv:

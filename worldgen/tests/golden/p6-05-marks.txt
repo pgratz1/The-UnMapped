@@ -61,6 +61,9 @@ field ruin_base 1 64 2
 field ruin_unit 1 100000 50
 field ruin_max 1 128 12
 field raid_min_dead 0 1000000 1
+field raid_base 1 64 1
+field raid_unit 1 100000 4
+field raid_max 1 128 12
 field ravage_base 1 64 2
 field ravage_unit 1 100000 100
 field ravage_max 1 128 12
@@ -93,6 +96,9 @@ small ruin_base 2
 small ruin_unit 50
 small ruin_max 5
 small raid_min_dead 50
+small raid_base 1
+small raid_unit 4
+small raid_max 5
 small ravage_base 2
 small ravage_unit 100
 small ravage_max 4
@@ -125,6 +131,9 @@ meta_key marks.ruin_base
 meta_key marks.ruin_unit
 meta_key marks.ruin_max
 meta_key marks.raid_min_dead
+meta_key marks.raid_base
+meta_key marks.raid_unit
+meta_key marks.raid_max
 meta_key marks.ravage_base
 meta_key marks.ravage_unit
 meta_key marks.ravage_max
@@ -160,13 +169,14 @@ data radii plague plague_base 9 is above plague_max 8
 data radii famine famine_base 9 is above famine_max 8
 data radii sack sack_base 11 is above sack_max 10
 data radii ruin ruin_base 13 is above ruin_max 12
+data radii raid raid_base 13 is above raid_max 12
 data radii ravage ravage_base 13 is above ravage_max 12
 data radii refuge refuge_base 21 is above refuge_max 20
 data radii dark dark_base 25 is above dark_max 24
 data radii horror horror_base 21 is above horror_max 20
 data radii blight12 blight_radius_1 51 is above blight_radius_2 50
 data radii blight23 blight_radius_2 81 is above blight_radius_3 80
-data radii all battle_base 64 is above battle_max 1; plague_base 64 is above plague_max 1; famine_base 64 is above famine_max 1; sack_base 64 is above sack_max 1; ruin_base 64 is above ruin_max 1; ravage_base 64 is above ravage_max 1; refuge_base 64 is above refuge_max 1; dark_base 64 is above dark_max 1; horror_base 64 is above horror_max 1; blight_radius_1 100 is above blight_radius_2 90; blight_radius_2 90 is above blight_radius_3 80
+data radii all battle_base 64 is above battle_max 1; plague_base 64 is above plague_max 1; famine_base 64 is above famine_max 1; sack_base 64 is above sack_max 1; ruin_base 64 is above ruin_max 1; raid_base 64 is above raid_max 1; ravage_base 64 is above ravage_max 1; refuge_base 64 is above refuge_max 1; dark_base 64 is above dark_max 1; horror_base 64 is above horror_max 1; blight_radius_1 100 is above blight_radius_2 90; blight_radius_2 90 is above blight_radius_3 80
 data bound battle_base 'derive.marks.battle_base' is 65; expected an integer from 1 to 64
 data bound battle_base 'derive.marks.battle_base' is 0; expected an integer from 1 to 64
 data bound battle_unit 'derive.marks.battle_unit' is 100001; expected an integer from 1 to 100000
@@ -199,6 +209,12 @@ data bound ruin_max 'derive.marks.ruin_max' is 129; expected an integer from 1 t
 data bound ruin_max 'derive.marks.ruin_max' is 0; expected an integer from 1 to 128
 data bound raid_min_dead 'derive.marks.raid_min_dead' is 1000001; expected an integer from 0 to 1000000
 data bound raid_min_dead 'derive.marks.raid_min_dead' is -1; expected an integer from 0 to 1000000
+data bound raid_base 'derive.marks.raid_base' is 65; expected an integer from 1 to 64
+data bound raid_base 'derive.marks.raid_base' is 0; expected an integer from 1 to 64
+data bound raid_unit 'derive.marks.raid_unit' is 100001; expected an integer from 1 to 100000
+data bound raid_unit 'derive.marks.raid_unit' is 0; expected an integer from 1 to 100000
+data bound raid_max 'derive.marks.raid_max' is 129; expected an integer from 1 to 128
+data bound raid_max 'derive.marks.raid_max' is 0; expected an integer from 1 to 128
 data bound ravage_base 'derive.marks.ravage_base' is 65; expected an integer from 1 to 64
 data bound ravage_base 'derive.marks.ravage_base' is 0; expected an integer from 1 to 64
 data bound ravage_unit 'derive.marks.ravage_unit' is 100001; expected an integer from 1 to 100000
@@ -283,6 +299,13 @@ radius shipped ruin 50 3
 radius shipped ruin 4999 11
 radius shipped ruin 5000 12
 radius shipped ruin 1000000000 12
+radius shipped raid 0 1
+radius shipped raid 1 1
+radius shipped raid 3 1
+radius shipped raid 4 2
+radius shipped raid 483 11
+radius shipped raid 484 12
+radius shipped raid 1000000000 12
 radius shipped ravage 0 2
 radius shipped ravage 1 2
 radius shipped ravage 99 2
@@ -346,6 +369,13 @@ radius small ruin 50 3
 radius small ruin 449 4
 radius small ruin 450 5
 radius small ruin 1000000000 5
+radius small raid 0 1
+radius small raid 1 1
+radius small raid 3 1
+radius small raid 4 2
+radius small raid 63 4
+radius small raid 64 5
+radius small raid 1000000000 5
 radius small ravage 0 2
 radius small ravage 1 2
 radius small ravage 99 2
@@ -480,11 +510,11 @@ grid sources row 7 2 2 24 12 8 1500 9 2000 source 2
 grid sources row 8 3 2 24 12 2 1600 11 45 source 3
 grid sources row 9 4 1 4 4 2 1700 12 0 source 4
 grid sources row 10 4 2 24 12 10 1700 13 5000 source 4
-grid sources row 11 6 1 4 4 3 1800 15 200 source 6
+grid sources row 11 6 1 4 4 1 1800 15 1 source 6
 grid sources row 12 6 2 24 12 5 1900 16 900 source 7
 grid sources row 13 6 1 2 2 0 2000 18 200 source 8
 grid sources row 14 6 2 20 2 0 2100 19 0 source 8
-grid sources row 15 7 1 4 4 8 2200 20 100 source 9
+grid sources row 15 7 1 4 4 18 2200 20 3800 source 9
 grid sources row 16 8 2 28 20 50 2300 21 2 source 11
 grid sources row 17 5 1 10 6 12 3000 30 6000 source 5
 grid sources row 18 5 1 12 10 3 3000 30 150 source 5
@@ -509,8 +539,8 @@ grid sources report plague_villages_marked = 2/2
 grid sources report blights_marked = 1/1
 grid sources report refuges_marked = 4/4
 grid sources report covered_land_permille = 1000
-grid sources table 0da758c94cc8ba6fd025cfd4c3215c6d69285ad19fd481c24e6b5b69c61a017f
-grid raid-min row 1 6 1 5 5 4 200 2 7000 source 6
+grid sources table 6467ab7a6c126085e9bbf1b8187b38df8e8c4fce2e5c4693aee164f4926b23b9
+grid raid-min row 1 6 1 5 5 4 200 2 50 source 6
 grid raid-min row 2 6 1 5 5 4 300 3 7000 source 7
 grid raid-min row 3 8 1 15 15 30 400 4 3 source 11
 grid raid-min report marks = 3
@@ -519,13 +549,13 @@ grid raid-min report region_marks = 0/0/0
 grid raid-min report by_source = 0/0/0/0/0/1/1/0/0/0/1/0/0/0/0
 grid raid-min report radius_p50 = 4
 grid raid-min report radius_max = 30
-grid raid-min report at_max_permille = 666
+grid raid-min report at_max_permille = 333
 grid raid-min report battles_marked = 0/0
 grid raid-min report plague_villages_marked = 0/0
 grid raid-min report blights_marked = 1/1
 grid raid-min report refuges_marked = 0/0
 grid raid-min report covered_land_permille = 1000
-grid raid-min table bf3ab69c44c4f2b9a258c509cd8c77d399f0780f95d699621a8e68bae09dd9fa
+grid raid-min table 708b9b90a8d4dd3115561d6a291110838086838582719edc5c69b5d6ca60b373
 grid no-god fatal marks: sanctum s1 has no god
 grid no-place fatal marks: e1 has no place
 reader sources L0-no-marks land_mark: rows in a world without marks
@@ -561,77 +591,77 @@ reader raid-min L5-missing land_mark: event e2 has 0 marks of kind 6
 reader raid-min L5-swap land_mark: rows out of order at m1
 reader raid-min L0-no-history land_mark: the table has rows but the world has no history
 case marks-small-0-512 rows 97
-case marks-small-0-512 table land_mark a31ea73f3a15514c5e4fb02503bbe1cdd0c150bad3f392937a8b43ad33752b4b
+case marks-small-0-512 table land_mark 9118c1c21ea10f021b6887c0a2aefde2b5677b19a4a39745f6f13579f8549356
 case marks-small-0-512 marks = 97
 case marks-small-0-512 by_kind = 32/19/10/8/15/12/1/0
 case marks-small-0-512 region_marks = 1/1/0
 case marks-small-0-512 by_source = 32/19/10/8/15/8/3/1/0/1/0/0/0/0/0
 case marks-small-0-512 radius_p50 = 3
 case marks-small-0-512 radius_max = 8
-case marks-small-0-512 at_max_permille = 645
+case marks-small-0-512 at_max_permille = 656
 case marks-small-0-512 battles_marked = 32/32
 case marks-small-0-512 plague_villages_marked = 13/13
 case marks-small-0-512 blights_marked = 0/0
 case marks-small-0-512 refuges_marked = 1/1
-case marks-small-0-512 covered_land_permille = 78
+case marks-small-0-512 covered_land_permille = 79
 case marks-small-1-512 rows 263
-case marks-small-1-512 table land_mark f5a1e80421439f38efb8ca541e07268158e5c56f2147354f4fb3d0bc80360c70
+case marks-small-1-512 table land_mark 11ef73f92c0803de525fad33e29a7b59d60d7006e280e998a43d47dddee2f39e
 case marks-small-1-512 marks = 263
 case marks-small-1-512 by_kind = 66/115/45/5/11/18/1/2
 case marks-small-1-512 region_marks = 0/0/0
 case marks-small-1-512 by_source = 66/115/45/5/11/17/1/0/0/1/1/0/0/0/1
 case marks-small-1-512 radius_p50 = 3
 case marks-small-1-512 radius_max = 10
-case marks-small-1-512 at_max_permille = 714
+case marks-small-1-512 at_max_permille = 703
 case marks-small-1-512 battles_marked = 66/66
 case marks-small-1-512 plague_villages_marked = 32/32
 case marks-small-1-512 blights_marked = 1/1
 case marks-small-1-512 refuges_marked = 1/1
-case marks-small-1-512 covered_land_permille = 28
+case marks-small-1-512 covered_land_permille = 31
 case marks-small-2-512 rows 71
-case marks-small-2-512 table land_mark c7de80d95ba00253f544ea0f7cee2eae9d8b3e6207c3f8f6c0c10a26cf040255
+case marks-small-2-512 table land_mark 2c56875992f5075309618466020a1f0110fb2b71ed1d43dc6487a05a2d43e43f
 case marks-small-2-512 marks = 71
 case marks-small-2-512 by_kind = 5/27/20/1/12/4/1/1
 case marks-small-2-512 region_marks = 1/1/0
 case marks-small-2-512 by_source = 5/27/20/1/12/1/2/1/1/0/0/0/0/0/1
 case marks-small-2-512 radius_p50 = 3
 case marks-small-2-512 radius_max = 8
-case marks-small-2-512 at_max_permille = 685
+case marks-small-2-512 at_max_permille = 671
 case marks-small-2-512 battles_marked = 5/5
 case marks-small-2-512 plague_villages_marked = 20/20
 case marks-small-2-512 blights_marked = 0/0
 case marks-small-2-512 refuges_marked = 1/1
 case marks-small-2-512 covered_land_permille = 102
 case marks-small-3-512 rows 223
-case marks-small-3-512 table land_mark 6b0dc2f6a2a8979150df0aaae02c54186fd3b257ee33525f861a0ad8130eb496
+case marks-small-3-512 table land_mark 0f093a7f637e2b3819604c952456290129ce379dee26380ec520e55027ea6ed4
 case marks-small-3-512 marks = 223
 case marks-small-3-512 by_kind = 88/48/36/14/24/12/1/0
 case marks-small-3-512 region_marks = 0/0/0
 case marks-small-3-512 by_source = 88/48/36/14/24/9/3/0/1/0/0/0/0/0/0
 case marks-small-3-512 radius_p50 = 3
 case marks-small-3-512 radius_max = 8
-case marks-small-3-512 at_max_permille = 515
+case marks-small-3-512 at_max_permille = 511
 case marks-small-3-512 battles_marked = 88/88
 case marks-small-3-512 plague_villages_marked = 23/23
 case marks-small-3-512 blights_marked = 0/0
 case marks-small-3-512 refuges_marked = 1/1
-case marks-small-3-512 covered_land_permille = 33
+case marks-small-3-512 covered_land_permille = 34
 case marks-small-4-512 rows 256
-case marks-small-4-512 table land_mark c6bf651da7649d7b703be0d3b74f6c75171600e1a49336332803f62052bb132e
+case marks-small-4-512 table land_mark 00c9eea4abb29a245a01bb6f026899ac8b1a5b763633e4317ecf8672fe29f42f
 case marks-small-4-512 marks = 256
 case marks-small-4-512 by_kind = 77/101/57/3/11/5/0/2
 case marks-small-4-512 region_marks = 0/0/0
 case marks-small-4-512 by_source = 77/101/57/3/11/4/1/0/0/0/0/0/0/0/2
 case marks-small-4-512 radius_p50 = 3
 case marks-small-4-512 radius_max = 5
-case marks-small-4-512 at_max_permille = 691
+case marks-small-4-512 at_max_permille = 687
 case marks-small-4-512 battles_marked = 77/77
 case marks-small-4-512 plague_villages_marked = 41/41
 case marks-small-4-512 blights_marked = 0/0
 case marks-small-4-512 refuges_marked = 0/0
-case marks-small-4-512 covered_land_permille = 25
+case marks-small-4-512 covered_land_permille = 26
 case shipped-0-1024 rows 248
-case shipped-0-1024 table land_mark b73d7ed35870ebf8489cde07e50d387c07f6692b3b889cc8b83875e50be7e74e
+case shipped-0-1024 table land_mark a0cc15be37ad7cbdf037df076882301b8c5b71cbdb04e70766ee53a8348d4608
 case shipped-0-1024 marks = 248
 case shipped-0-1024 by_kind = 35/76/30/6/18/83/0/0
 case shipped-0-1024 region_marks = 2/2/0
@@ -643,9 +673,9 @@ case shipped-0-1024 battles_marked = 35/35
 case shipped-0-1024 plague_villages_marked = 50/50
 case shipped-0-1024 blights_marked = 0/0
 case shipped-0-1024 refuges_marked = 0/0
-case shipped-0-1024 covered_land_permille = 50
+case shipped-0-1024 covered_land_permille = 51
 case shipped-1-1024 rows 613
-case shipped-1-1024 table land_mark 73f4f40cb20c2fd4bba95aab9e5f1c5ceb42521904f4dcd2bff56af36cf14e94
+case shipped-1-1024 table land_mark 2dd54d35cb7550d017939c291e3bf07de472a77fde1b3169566eaa7f967c74ba
 case shipped-1-1024 marks = 613
 case shipped-1-1024 by_kind = 190/194/86/24/43/74/0/2
 case shipped-1-1024 region_marks = 3/3/0
@@ -657,4 +687,4 @@ case shipped-1-1024 battles_marked = 190/190
 case shipped-1-1024 plague_villages_marked = 88/88
 case shipped-1-1024 blights_marked = 2/2
 case shipped-1-1024 refuges_marked = 0/0
-case shipped-1-1024 covered_land_permille = 151
+case shipped-1-1024 covered_land_permille = 152
