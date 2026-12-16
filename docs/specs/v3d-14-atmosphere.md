@@ -409,7 +409,16 @@ Option `--shadow-roll on|off` (default on). The aid `UNMAPPED_SHADOW_FIT="<split
 
 After is at or below the base build at the same pose and time and below the origin floor at 1024. Round 2 showed which part does what at the snow, morning: split 0.05 with 4096 or split 0.1 with 8192 halve the T 12 change; both together quarter it; the soft filter on a 4096 map is calm (T 12 1.5 per mille) but blurs the branches into smudges. On the picture the branch shadows are continuous lines with fine stair steps where they were dashes.
 
-**Cost.** See the bench lines below this section's revision note (r8).
+**Cost (GPU ms, stereo proxy, quality vr, the run's p10, median of 2 rounds; another engineer's bench shared the GPU during the first set).** Before is bad17c86's setup, after is r8's default.
+
+| Pose | before | hard filter, split 0.05, 8192, roll | soft, split 0.05, 4096 | after (soft, 8192) |
+| --- | --- | --- | --- | --- |
+| 1024 `--at-forest` | 5.11 | 5.22 (+0.11) | 5.50 | 5.63 (+0.52) |
+| 1024 forest 880 660 | 5.43 | 5.53 (+0.10) | 5.76 | 5.92 (+0.49) |
+| 1024 rock 400 330 (first set) | 5.23 | | | 5.54 (+0.31) |
+| 2048 snow 792 1649 (first set) | 5.16 | | | 5.50 (+0.34) |
+
+The soft filter is most of it (+0.3 to +0.4 ms); the finer texels and the roll +0.1 ms. After is over the +0.2 ms the brief allows. The cheaper choice is `--shadow-filter hard` with the same texels: +0.1 ms, and at the 1024 forest 19.8 % / 1.5 % of tree-shadowed pixels change per frame (before 55.8 % / 7.5 %, soft 7.9 % / 0.0 %, origin floor 12.8 % / 0.4 %): much better than before, but not at the origin's level. Kept soft as the default because only it reaches the floor; the choice is the lead's (one line in `shadow_filter_hard`).
 
 **Not fixed (inferred cost).** An exact fix needs the fit computed relative to the camera: in Godot about three lines (`_light_instance_setup_directional_shadow`), but a custom engine build, which this project does not make. A floating origin in the extension would need Terrain3D to move (it forces its own transform to identity, so a source patch or a re-import per shift) and every world-space placement and world-hashed shader (grass, plants, boulders, water, fog, wind) to take an offset: weeks, not days. Recorded in `proposals.md`.
 
