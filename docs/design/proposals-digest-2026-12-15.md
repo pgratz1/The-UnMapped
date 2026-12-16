@@ -44,9 +44,9 @@ Tags as in the last digest: NEW (the doc is silent: add), CHANGES (the doc says 
 - Decided by: Paul, 2026-12-15, for stage P6-07. The two examples are the lead's.
 
 **A5.8 NEW: ordinary books.**
-> Besides spellbooks and placed chronicles, the world is scattered with generated books for the player to find: lore books told from the event records, and other books of every kind.
+> Besides spellbooks and placed chronicles, the world is scattered with generated books for the player to find: lore books told from the event records, and tales, songs, craft manuals, letters and diaries. Some are wrong or biased about history.
 
-- Decided by: Paul, 2026-12-15. Runtime or enrichment work after P6 (lead reading); what the other books are is open.
+- Decided by: Paul, 2026-12-15. Runtime or enrichment work after P6 (lead reading). Paul confirmed the kinds ("exactly what I had in mind (tales, etc)"); that some are wrong or biased is the lead's suggestion in the same list.
 
 ### 6. World database
 
