@@ -6,6 +6,7 @@
 #include <initializer_list>
 #include <limits>
 
+#include "terrain/bog.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/rock_footprint.hpp"
@@ -396,6 +397,25 @@ void drop_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
     }
 }
 
+template <class Lists>
+void drop_bog_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
+    if (in.water_filter != nullptr && in.water_filter->on() && in.water_filter->stones != nullptr) {
+        for (auto& list : out) {
+            std::erase_if(list, [&in](const CoverInstance& c) { return in.water_filter->stones->covers(c.x, c.z, 0.10f); });
+        }
+    }
+    if (in.rocks == nullptr || !in.rocks->on()) {
+        return;
+    }
+    const RockIndex rocks(*in.rocks, 2 * i - 1, 2 * j - 1, 2 * i + 4, 2 * j + 4);
+    if (rocks.size() == 0) {
+        return;
+    }
+    for (auto& list : out) {
+        std::erase_if(list, [&rocks](const CoverInstance& c) { return rocks.covers(c.x, c.z, COVER_ROCK_MARGIN_M); });
+    }
+}
+
 }  // namespace
 
 std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const CoverInputs& in, int i, int j) {
@@ -702,6 +722,17 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
         }
     }
     drop_under_rocks(in, i, j, out);
+    if (in.bog) {
+        // V3D-14 6.12: the bog plants, after the others (so with the option
+        // off nothing changes); out of boulders and stones, but not out of
+        // the water's margin.
+        std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> bog;
+        append_bog_plants(in, i, j, v9, under_canopy, bog);
+        drop_bog_under_rocks(in, i, j, bog);
+        for (std::size_t k = 0; k < bog.size(); ++k) {
+            out[k].insert(out[k].end(), bog[k].begin(), bog[k].end());
+        }
+    }
     return out;
 }
 

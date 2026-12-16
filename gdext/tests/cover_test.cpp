@@ -11,6 +11,7 @@
 #include <string>
 #include <vector>
 
+#include "terrain/bog.hpp"
 #include "terrain/cover.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/vegetation.hpp"
@@ -955,3 +956,111 @@ TEST_CASE("U156 cluster_mesh: fewer triangles, no degenerate ones, inside the bo
     CHECK(cluster_mesh(bare, 3).tan.empty());
 }
 
+
+TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast water, rock, snow, depth, margin)") {
+    BogPoint p;
+    p.land = true;
+    p.base = 5;  // fen
+    p.slope = 0.02f;
+    // Dry ground beside a pool's edge: the margin, reeds and sedges.
+    p.still = 0.5f;
+    const BogWeight edge = bog_weight(p);
+    CHECK(edge.margin);
+    CHECK(edge.reed == BOG_MARGIN_PM);
+    CHECK(edge.sedge == BOG_MARGIN_PM);
+    // The bank behind it: less, gone at the reach.
+    p.still = 3.0f;
+    const BogWeight bank = bog_weight(p);
+    CHECK_FALSE(bank.margin);
+    CHECK(bank.reed > 0);
+    CHECK(bank.reed < edge.reed);
+    p.still = BOG_REACH_M + 0.01f;
+    CHECK(bog_weight(p).reed == 0);
+    // The wet share reaches further and boosts.
+    p.wet_pm = 1000;
+    CHECK(bog_weight(p).reed > 0);
+    p.still = 0.5f;
+    CHECK(bog_weight(p).reed > edge.reed);
+    p.wet_pm = 0;
+    // In the water: reeds to 0.40 m, sedges to 0.15 m, the shallow end full.
+    p.still = 0.0f;
+    p.depth = 0.10f;
+    CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
+    CHECK(bog_weight(p).sedge > 0);
+    p.depth = 0.20f;
+    CHECK(bog_weight(p).reed > 0);
+    CHECK(bog_weight(p).sedge == 0);
+    p.depth = 0.41f;
+    CHECK(bog_weight(p).reed == 0);
+    CHECK(bog_weight(p).sedge == 0);
+    p.depth.reset();
+    // A slow stream: its margin in the water, nothing further in.
+    BogPoint s;
+    s.land = true;
+    s.base = 1;
+    s.ribbon = std::array<float, 3>{-0.3f, 0.05f, 2.0f};
+    const BogWeight in_slow = bog_weight(s);
+    CHECK(in_slow.margin);
+    CHECK(in_slow.reed > 0);
+    s.ribbon = std::array<float, 3>{-(bog_ribbon_margin(2.0f) + 0.05f), 0.05f, 2.0f};
+    CHECK(bog_weight(s).reed == 0);
+    CHECK(bog_ribbon_margin(10.0f) == BOG_RIBBON_IN_M);
+    CHECK(bog_ribbon_margin(1.0f) == doctest::Approx(BOG_RIBBON_IN_SHARE));
+    // The same stream fast or white: nothing, in it or on its bank.
+    s.ribbon = std::array<float, 3>{-0.3f, BOG_FAST_Q, 2.0f};
+    CHECK(bog_weight(s).reed == 0);
+    s.ribbon = std::array<float, 3>{2.0f, BOG_FAST_Q, 2.0f};
+    CHECK(bog_weight(s).reed == 0);
+    CHECK(bog_weight(s).sedge == 0);
+    s.ribbon = std::array<float, 3>{2.0f, 0.05f, 2.0f};
+    CHECK(bog_weight(s).reed > 0);
+    // A pool beside a fast channel: the channel wins.
+    p.still = 0.5f;
+    p.channel = std::array<float, 3>{3.0f, 0.5f, 4.0f};
+    CHECK(bog_weight(p).reed == 0);
+    p.channel = std::array<float, 3>{3.0f, 0.10f, 4.0f};  // a slow channel
+    CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
+    p.channel.reset();
+    // Rock, scree, snow, rocky cells, rock or snow overlays, steep or painted ground: none.
+    for (const std::uint8_t b : {std::uint8_t{9}, std::uint8_t{11}, std::uint8_t{12}, std::uint8_t{15}, std::uint8_t{16}}) {
+        BogPoint r = p;
+        r.base = b;
+        CHECK(bog_weight(r).reed == 0);
+        CHECK(bog_weight(r).sedge == 0);
+        r.depth = 0.1f;
+        CHECK(bog_weight(r).reed == 0);
+    }
+    BogPoint r = p;
+    r.rocky = true;
+    CHECK(bog_weight(r).reed == 0);
+    r = p;
+    r.overlay = 12;
+    r.blend = 200;
+    CHECK(bog_weight(r).sedge == 0);
+    r.overlay = 11;
+    CHECK(bog_weight(r).sedge == 0);
+    r = p;
+    r.slope = BOG_MARGIN_SLOPE_END;  // the margin allows steeper banks than the bank behind it
+    CHECK(bog_weight(r).reed == 0);
+    r = p;
+    r.painted = true;
+    CHECK(bog_weight(r).reed == 0);
+    // On the bank reeds want open ground, sedges grow under trees too; on
+    // the waterline both stand (the floors).
+    r = p;
+    r.base = 2;
+    CHECK(bog_weight(r).reed == BOG_MARGIN_PM * BOG_EDGE_FLOOR_REED / 1000);
+    r.still = 3.0f;
+    CHECK(bog_weight(r).reed == 0);
+    CHECK(bog_weight(r).sedge > 0);
+    // No water near: nothing.
+    BogPoint none;
+    none.land = true;
+    none.base = 5;
+    CHECK(bog_weight(none).reed == 0);
+    // Clumps with gaps.
+    CHECK(bog_patch_factor(0) == 0);
+    CHECK(bog_patch_factor(379) == 0);
+    CHECK(bog_patch_factor(520) == 1000);
+    CHECK(bog_patch_factor(1000) == 2200);
+}

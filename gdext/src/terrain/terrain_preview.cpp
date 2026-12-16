@@ -919,6 +919,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--fog-mode " + text + godot::String(terrain::FOG_MODE_REFUSAL));
             }
+        } else if (arg == "--bog-plants") {
+            // V3D-14 6.12: reeds and sedges in and beside still and slow water.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                bog_plants_ = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
         } else if (arg == "--stars" || arg == "--clouds") {
             const godot::String text = has_one ? args[++i] : godot::String();
             if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {

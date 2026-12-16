@@ -11,6 +11,8 @@
 #include <string>
 #include <vector>
 
+#include "terrain/bog.hpp"
+#include "terrain/cover.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/terrain_data.hpp"
@@ -2402,4 +2404,99 @@ TEST_CASE("U304 V3D-12 r21: sunk, the drape lies level on its surface to the ban
     // Past a run's end by more than the soft edge: clipped too.
     sm.past = 1.0f;
     CHECK(sheet_vertex(f.drawn, sm, 0.0f, 0.0f).y <= -SHEET_DIVE_M + 1e-5f);
+}
+
+namespace {
+
+// V3D-14 6.12: cover inputs over a PitStream (a still pool on a stream), all
+// one ground type, with the water filter and the bog plants on.
+struct BogWorld {
+    PitStream pit{2000, 10000};
+    Layout layout;
+    GroundCells cells;
+    WaterFilter wf;
+    CoverInputs in;
+    CoverV9 v9;
+    explicit BogWorld(std::uint8_t type) {
+        layout.n = pit.g.n;
+        layout.origin = -8.0f * static_cast<float>(pit.g.n);
+        const std::size_t c = static_cast<std::size_t>(pit.g.n) * static_cast<std::size_t>(pit.g.n);
+        cells.type.assign(c, type);
+        cells.painted.assign(c, 0);
+        cells.rock.assign(c, 0);
+        cells.snow.assign(c, 0);
+        wf = WaterFilter{&pit.m, &pit.f.drawn};
+        in.layout = &layout;
+        in.elevation = pit.g.e;
+        in.water = pit.g.water;
+        in.cells = &cells;
+        in.field = &pit.f.drawn;
+        in.seed = 42;
+        in.water_filter = &wf;
+        in.river_cells = true;
+        in.bog = true;
+        v9.cells[10] = 4;
+    }
+    std::array<std::vector<CoverInstance>, 12> draws() const {
+        std::array<std::vector<CoverInstance>, 12> out;
+        for (int j = 0; j < pit.g.n / 2; ++j) {
+            for (int i = 0; i < pit.g.n / 2; ++i) {
+                append_bog_plants(in, i, j, v9, {}, out);
+            }
+        }
+        return out;
+    }
+};
+
+}  // namespace
+
+TEST_CASE("U331 (V3D-14 6.12) bog plants on a pool: in the shallows and on the bank, grounded, deterministic; none on rock or snow, none when off") {
+    const BogWorld fen(5);
+    const auto a = fen.draws();
+    const auto b = fen.draws();
+    REQUIRE(a[10].size() > 0);
+    REQUIRE(a[7].size() > 0);
+    for (const int k : {7, 10}) {
+        REQUIRE(a[static_cast<std::size_t>(k)].size() == b[static_cast<std::size_t>(k)].size());
+        for (std::size_t q = 0; q < a[static_cast<std::size_t>(k)].size(); ++q) {
+            const CoverInstance& x = a[static_cast<std::size_t>(k)][q];
+            const CoverInstance& y = b[static_cast<std::size_t>(k)][q];
+            CHECK(x.x == y.x);
+            CHECK(x.z == y.z);
+            CHECK(x.y == y.y);
+            CHECK(x.scale_pm == y.scale_pm);
+            CHECK(x.cell == y.cell);
+        }
+    }
+    int in_water = 0;
+    for (const int k : {7, 10}) {
+        for (const CoverInstance& c : a[static_cast<std::size_t>(k)]) {
+            // No root above the drawn ground or bed.
+            CHECK(c.y <= ground_drawn(fen.pit.f.drawn, c.x, c.z));
+            if (const std::optional<float> lv = fen.pit.m.water_level(fen.pit.f.drawn, c.x, c.z)) {
+                const float depth = *lv - ground_drawn(fen.pit.f.drawn, c.x, c.z);
+                CHECK(depth <= (k == 10 ? BOG_REED_MAX_M : BOG_SEDGE_MAX_M));
+                in_water += depth > 0.0f ? 1 : 0;
+            }
+        }
+    }
+    CHECK(in_water > 0);  // some stand in the pool's shallows
+    // The pool's middle (2 m deep) holds none.
+    for (const CoverInstance& c : a[10]) {
+        CHECK(std::hypot(c.x + 16.0f, c.z) > 4.0f);
+    }
+    // Off: nothing. Rock and snow: nothing.
+    BogWorld off(5);
+    off.in.bog = false;
+    const auto o = off.draws();
+    CHECK(o[10].empty());
+    CHECK(o[7].empty());
+    for (const std::uint8_t t : {std::uint8_t{11}, std::uint8_t{12}, std::uint8_t{9}}) {
+        const auto r = BogWorld(t).draws();
+        CHECK(r[10].empty());
+        CHECK(r[7].empty());
+    }
+    // Fen water gets more than steppe water.
+    const auto st = BogWorld(6).draws();
+    CHECK(st[10].size() + st[7].size() < a[10].size() + a[7].size());
 }

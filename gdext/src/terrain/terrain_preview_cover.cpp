@@ -216,6 +216,7 @@ void TerrainPreview::cover_open() {
     cover_inputs_.rocks = rock_exclusion_.on() ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
     cover_inputs_.water_filter = water_new_ ? &water_filter_ : nullptr;  // V3D-12 4.3
     cover_inputs_.river_cells = water_new_ && scene_.detail_spacing != 0;
+    cover_inputs_.bog = bog_plants_ && water_new_ && !look_v3d09_;  // V3D-14 6.12
     cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);

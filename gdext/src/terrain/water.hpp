@@ -1440,6 +1440,11 @@ struct WaterFilter {
     // smoothly to 0 at BANK_BAND_END_M; 0 elsewhere. Reeds and tall grass
     // thicken there by this share (cover.cpp).
     [[nodiscard]] float bank_band(float X, float Z) const;
+    // V3D-14 6.12 (bog plants): the nearest channel (channels true) or
+    // ribbon piece within the model's index of (X, Z): the distance (m) past
+    // its wet edge (a ribbon's wet half width, a channel's hc; 0 or less in
+    // it), its white share q there and that wet half width (m). nullopt: none.
+    [[nodiscard]] std::optional<std::array<float, 3>> piece_edge(float X, float Z, bool channels) const;
 };
 inline constexpr float BANK_BAND_FULL_M = 1.5f;
 inline constexpr float BANK_BAND_END_M = 13.0f;

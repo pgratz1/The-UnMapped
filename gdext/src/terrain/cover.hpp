@@ -125,6 +125,10 @@ struct CoverInputs {
     const WaterFilter* water_filter = nullptr;
     bool river_cells = false;
     bool rock_look = true;  // headset feedback 5 (T): stones take the cell's rock variant (as boulders), else 11
+    // V3D-14 6.12 (--bog-plants): reeds and sedges beside and in the margin
+    // of still and slow water (bog.hpp); needs water_filter. False: cover
+    // exactly as before.
+    bool bog = false;
 };
 inline constexpr float REED_CANOPY_M = 5.0f;
 // The reed rule's wood types.
