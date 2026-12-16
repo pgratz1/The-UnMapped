@@ -2570,3 +2570,11 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Decision: Paul: "Yes, add placed chronicles to the P6-07 plan as well as later we should have generated lore books and other books scattered around for the player to find."
 - The lead's reading: (1) P6-07 derives a table of great chronicles (such as a realm's annals at its capital or in its ruins, an order's roll of battles at its seat) from the frozen record, and a quest hook may name one; history is not changed. (2) Generated lore books and other books, found lying about in towns, homes and dungeons, are runtime or enrichment work after P6; they read the world file and are not stored in it. The other books are tales, songs, craft manuals, letters and diaries, and some may be wrong or biased about history (offered by the lead; Paul, 2026-12-15: "exactly what I had in mind (tales, etc)"). Their rules are still to be designed.
 - Status: decided; (1) goes into the P6-07 spec, (2) waits for the milestone that fills interiors.
+
+### P6-06 spellbooks: Paul's answers (2026-12-15)
+
+- Date: 2026-12-15
+- Raised by: the spec's questions Q-P6-06-1 to 4, decided by Paul ("All the recommendations sound good")
+- Design section: 5, 6, 9
+- The books of a sacked library are carried to the sackers' capital if it still stands, and those copies are otherwise lost; no book is lost entirely (one copy survives in the ruins of the tower where it was written); a world whose history wrote no book (2 of 200 measured) has no placed spellbooks; a caster's tomb holds the caster's last book only.
+- Status: decided, as built by the spec.
