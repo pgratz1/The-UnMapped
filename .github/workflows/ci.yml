@@ -132,7 +132,12 @@ jobs:
 
       - name: Install Ninja (Linux)
         if: runner.os == 'Linux'
-        run: sudo apt-get update && sudo apt-get install -y ninja-build
+        # The runner image also lists third-party package sources that this job
+        # does not use; one of them failing must not stop it. A package that is
+        # really missing still fails the install.
+        run: |
+          sudo apt-get update || echo "::warning::apt-get update reported an error"
+          sudo apt-get install -y ninja-build
 
       - name: Allow AddressSanitizer with high-entropy ASLR (Linux)
         if: runner.os == 'Linux' && contains(matrix.preset, 'asan')
@@ -271,7 +276,9 @@ jobs:
       - name: Install Ninja and ccache (Linux)
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get update && sudo apt-get install -y ninja-build ccache
+          # See "Install Ninja (Linux)": an unused package source may fail.
+          sudo apt-get update || echo "::warning::apt-get update reported an error"
+          sudo apt-get install -y ninja-build ccache
           echo "CCACHE_DIR=$RUNNER_TEMP/ccache" >> "$GITHUB_ENV"
           echo "CCACHE_MAXSIZE=2G" >> "$GITHUB_ENV"
 
