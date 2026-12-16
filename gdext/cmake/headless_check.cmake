@@ -535,7 +535,12 @@ endif()
 # scan holds a blight with every requirement of the refuge, exile and
 # sea-route world (seed 120 has no order in exile and no region mark; seed 55
 # no sea route), so this is a fourth history world, run for L1 alone.
-set(_blight_seed 3)
+# P6-06 (0.49.0): seed 39 replaces seed 3. The scan of seeds 0 to 149 at 512
+# found a sanctum copy (spellbook place 5) in 13 seeds and in none of the
+# other check worlds; seed 39 holds a blight's mark, a sanctum copy, a
+# lore-temple copy, a guild copy, a tomb copy and a plundered copy (C0 to C3,
+# --expect-plundered). No seed of the scan holds a remnant (place 6).
+set(_blight_seed 39)
 set(_blight_dir "${WORK_DIR}/blight")
 file(MAKE_DIRECTORY "${_blight_dir}")
 set(_blight_world "${_blight_dir}/world.db")
@@ -545,6 +550,14 @@ run_step("report, blight world" "${WORLDGEN_CLI}" report --db "${_blight_world}"
 if(NOT STEP_OUTPUT MATCHES "\nblights_marked = [1-9][0-9]*/")
     message(FATAL_ERROR "headless check: the seed ${_blight_seed} world has no blight's mark (P6-05 L1); choose "
         "another seed (gdext/scripts/scan_check_worlds.sh: mark_blight) and record it here and in gdext/README.md")
+endif()
+# P6-06: a sanctum copy (the fifth count of copies_by_place) and a plundered
+# copy (the third count of copies_by_state).
+if(NOT STEP_OUTPUT MATCHES "\ncopies_by_place = [0-9]+/[0-9]+/[0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n"
+        OR NOT STEP_OUTPUT MATCHES "\ncopies_by_state = [0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n")
+    message(FATAL_ERROR "headless check: the seed ${_blight_seed} world has no sanctum copy or no plundered copy "
+        "in [spellbooks] (P6-06 12); choose another seed (gdext/scripts/scan_check_worlds.sh: mark_blight, "
+        "book_sanctum, book_plundered) and record it here and in gdext/README.md")
 endif()
 
 # --- 2f. Library world ------------------------------------------------------
@@ -585,12 +598,13 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-den --expect-lesser)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group)
+    --expect-land-marks --expect-site-group --expect-plundered)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
     --expect-carried --expect-lesser)
-viewer_check("blight world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library --expect-blight-mark)
+viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
+    --expect-blight-mark --expect-plundered)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

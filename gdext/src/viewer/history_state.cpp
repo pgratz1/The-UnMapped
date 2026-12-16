@@ -183,6 +183,9 @@ void HistoryState::reset() {
     mark_tints_.clear();
     mark_scratch_.clear();
     mark_key_ = {-1, -1, -1};
+    spellbooks_.reset();
+    spellbooks_error_code_.clear();
+    spellbooks_error_message_.clear();
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -314,6 +317,25 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         marks_.reset();
         marks_error_code_ = "corrupt_layer";
         marks_error_message_ = e.what();
+    }
+    // P6-06 12: the copies of the books, after the land marks
+    // (SpellbookIndex::load); a failure leaves everything else as it is.
+    try {
+        auto index = worldgen::inspect::SpellbookIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr);
+        if (!index.ok()) {
+            spellbooks_error_code_ = worldgen::db::error_code_name(index.error().code);
+            spellbooks_error_message_ = index.error().message;
+        } else {
+            spellbooks_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        spellbooks_.reset();
+        spellbooks_error_code_ = "out_of_memory";
+        spellbooks_error_message_ = "out of memory while reading the spellbooks";
+    } catch (const std::exception& e) {
+        spellbooks_.reset();
+        spellbooks_error_code_ = "corrupt_layer";
+        spellbooks_error_message_ = e.what();
     }
     try {
         update_markers();
@@ -1428,7 +1450,7 @@ std::string HistoryState::derived_site_text(std::int64_t site) const {
         }
         text += row->kind == 13 ? ", died " + year : ", " + year;
     }
-    return text + dungeon_text(site);
+    return text + dungeon_text(site) + books_text(site);  // P6-06 12: a caster's tomb holds a copy
 }
 
 std::string HistoryState::burial_ground_text(std::int64_t site) const {
@@ -1468,7 +1490,7 @@ std::string HistoryState::burial_ground_text(std::int64_t site) const {
             text += " of " + (civ != nullptr && !civ->empty() ? *civ
                                                               : "civilization " + std::to_string(tr->founder_civ));
         }
-        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t);
+        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t) + books_text(t);  // P6-06 12
     }
     if (notable > 4) {
         text += "; and " + std::to_string(notable - 4) + " more";
@@ -1875,6 +1897,88 @@ std::string HistoryState::land_mark_place_text(std::int64_t id) const {
     return std::string(worldgen::inspect::land_mark_word(m->kind)) + " at (" + std::to_string(m->x) + ", " +
            std::to_string(m->y) + ")" +
            (m->radius == 0 ? std::string(", the whole region") : ", " + std::to_string(m->radius) + " cells");
+}
+
+// --- Spellbooks (spec P6-06 12) -----------------------------------------------
+
+const worldgen::db::BookRow* HistoryState::book(std::int64_t id) const noexcept {
+    return loaded() ? find_row(history_->tables.books, id) : nullptr;
+}
+
+bool HistoryState::copy_shown(const worldgen::inspect::SpellbookRow& row) const {
+    const worldgen::db::BookRow* b = book(row.book);
+    if (b == nullptr || b->year > year_) {
+        return false;
+    }
+    const worldgen::history::HistoryView::Event* e = history_->view.event(row.event);
+    return e == nullptr || e->row.year <= year_;
+}
+
+std::string HistoryState::copy_site_name(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const std::string* name = history_->view.name(EntityType::site, site);
+    if (name != nullptr && !name->empty()) {
+        return *name;
+    }
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (row != nullptr && row->settlement != 0) {
+        const std::string* town = history_->view.name(EntityType::settlement, row->settlement);
+        if (town != nullptr && !town->empty()) {
+            return *town;
+        }
+    }
+    return row != nullptr ? std::string(worldgen::inspect::site_kind_word(row->kind)) : "site " + std::to_string(site);
+}
+
+namespace {
+
+// P6-06 12: "; books: a, b, c and <k> more".
+std::string books_list(const std::vector<std::string>& items) {
+    if (items.empty()) {
+        return {};
+    }
+    std::string text = "; books: ";
+    const std::size_t shown = std::min<std::size_t>(items.size(), 3);
+    for (std::size_t i = 0; i < shown; ++i) {
+        text += (i == 0 ? "" : ", ") + items[i];
+    }
+    if (items.size() > shown) {
+        text += " and " + std::to_string(items.size() - shown) + " more";
+    }
+    return text;
+}
+
+}  // namespace
+
+std::string HistoryState::books_text(std::int64_t site) const {
+    if (!spellbooks_ || !loaded() || site == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow* r : spellbooks_->at_site(site)) {
+        if (copy_shown(*r)) {
+            items.push_back(book(r->book)->title + " (" + std::string(worldgen::inspect::copy_state_word(r->state)) +
+                            ")");
+        }
+    }
+    return books_list(items);
+}
+
+std::string HistoryState::plundered_books_text(std::int64_t settlement) const {
+    if (!spellbooks_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow* r : spellbooks_->at_settlement(settlement)) {
+        if (copy_shown(*r)) {
+            items.push_back(book(r->book)->title + " (" + std::string(worldgen::inspect::copy_state_word(r->state)) +
+                            " from " + copy_site_name(r->from_site) + ")");
+        }
+    }
+    return books_list(items);
 }
 
 }  // namespace unmapped

@@ -49,6 +49,7 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
+#include "viewer/viewer_check_spellbooks.hpp"
 #include "viewer/viewer_check_zoom.hpp"
 #include "viewer/viewer_check_playback.hpp"
 #include "viewer/viewer_check_reference.hpp"
@@ -1706,7 +1707,8 @@ void check_towers(Checker& check, ViewerScreen& screen, const LibraryWorld& lib)
             }
         }
         const std::string want = row->name + (library ? " (library of " : " (tower of ") + figure + "), since " +
-                                 std::to_string(row->origin_year);
+                                 std::to_string(row->origin_year) +
+                                 model->history_state().books_text(id);  // P6-06 12 (C1 checks it)
         const godot::String text = model->describe_marker(i);
         if (to_utf8(text) != want && wrong.empty()) {
             wrong = "describe_marker of site " + std::to_string(id) + ": '" + to_utf8(text) + "', expected '" + want + "'";
@@ -1781,8 +1783,8 @@ void check_ended_tower(Checker& check, ViewerScreen& screen, const ViewerCheckOp
         }
     }
     const bool library = row->settlement != 0;
-    const std::string want = row->name + (library ? " (library of " : " (tower of ") + figure + "), since " +
-                             std::to_string(row->origin_year);
+    std::string want = row->name + (library ? " (library of " : " (tower of ") + figure + "), since " +
+                       std::to_string(row->origin_year);
     const auto entry_of = [&model, row]() -> int64_t {
         const godot::Array markers = model->get_markers();
         for (int64_t i = 0; i < markers.size(); ++i) {
@@ -1795,6 +1797,7 @@ void check_ended_tower(Checker& check, ViewerScreen& screen, const ViewerCheckOp
     };
     LayerMapView* view = screen.map_view();
     model->set_year(ended - 1);
+    want += model->history_state().books_text(row->id);  // P6-06 12 (C1 checks it)
     const int64_t before = entry_of();
     std::string wrong;
     if (before < 0) {
@@ -1935,11 +1938,12 @@ void check_library(Checker& check, ViewerScreen& screen, int64_t site_id) {
             } else if (at.x < 0 || city_at.x < 0 || at.x != city_at.x - 7 * g || at.y != city_at.y - 7 * g) {
                 wrong = "drawn at " + to_utf8(godot::String(godot::Variant(at))) + ", its city at " +
                         to_utf8(godot::String(godot::Variant(city_at))) + ", glyph cell " + std::to_string(g);
-            } else if (to_utf8(model->describe_marker(library)) != want_text) {
+            } else if (to_utf8(model->describe_marker(library)) != want_text + model->history_state().books_text(row->id)) {
                 wrong = "hover text '" + to_utf8(model->describe_marker(library)) + "'";
             } else {
                 send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
-                if (view->get_hovered_marker() != library || to_utf8(screen.cell_label()->get_text()) != want_text) {
+                if (view->get_hovered_marker() != library ||
+                    to_utf8(screen.cell_label()->get_text()) != want_text + model->history_state().books_text(row->id)) {
                     wrong = "the mouse over it shows '" + to_utf8(screen.cell_label()->get_text()) + "'";
                 }
                 screen.hover_cell(-1, -1);
@@ -2284,7 +2288,8 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
         std::string wrong;
         for (const int64_t y : {row->origin_year, last}) {
             model->set_year(y);
-            const std::string want = expected_faith_text(h, *row, y) + model->history_state().dungeon_text(row->id);
+            const std::string want = expected_faith_text(h, *row, y) + model->history_state().dungeon_text(row->id) +
+                                     model->history_state().books_text(row->id);  // P6-06 12
             const int64_t i = marker_entry(model, "site", row->id);
             if (i < 0) {
                 wrong = "no entry in " + std::to_string(y);
@@ -2952,7 +2957,8 @@ void check_faiths(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             const int64_t y = refuge->origin_year;
             const int64_t faction = event_role(v, refuge->origin_event, "faction");
             model->set_year(y);
-            const std::string want = expected_faith_text(h, *refuge, y) + model->history_state().dungeon_text(refuge->id);
+            const std::string want = expected_faith_text(h, *refuge, y) + model->history_state().dungeon_text(refuge->id) +
+                                     model->history_state().books_text(refuge->id);  // P6-06 12
             const int64_t i = marker_entry(model, "site", refuge->id);
             std::string wrong;
             if (i < 0) {
@@ -5090,7 +5096,7 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             check.expect(false, "K0 guild house si" + num(house) + " has no entry in " + num(end));
         } else {
             const godot::Dictionary m = model->get_markers()[i];
-            const std::string want = house_text(house, end);
+            const std::string want = house_text(house, end) + model->history_state().books_text(house);  // P6-06 12
             const bool entry = godot::String(m["glyph"]) == "guild house" && int64_t(m["fill"]) == house_fill &&
                                int64_t(m["offset_x"]) == 7 && int64_t(m["offset_y"]) == -7 && int64_t(m["site_kind"]) == 8;
             const std::string text = to_utf8(model->describe_marker(i));
@@ -7571,7 +7577,8 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 if (r->founder_civ != 0) {
                     want += " of " + realm(r->founder_civ);
                 }
-                want += ", died " + std::to_string(r->origin_year) + dungeon_want(*d);
+                want += ", died " + std::to_string(r->origin_year) + dungeon_want(*d) +
+                        model->history_state().books_text(t);  // P6-06 12 (C2 checks it)
             }
             if (notable > 4) {
                 want += "; and " + std::to_string(notable - 4) + " more";
@@ -9041,6 +9048,11 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_history == "loaded") &&
         model->has_history()) {
         check_prizes(check, screen, options);  // P6-04a 16: S7 to S9, M29
+    }
+    if ((options.expect_plundered || options.expect_dungeon || options.expect_history == "loaded") &&
+        model->has_history()) {
+        // P6-06 12: C0 to C3.
+        check_spellbooks(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
 
     // The reader's distinct errors reach Godot as code and message.

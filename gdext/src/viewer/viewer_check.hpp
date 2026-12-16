@@ -169,6 +169,9 @@ struct ViewerCheckOptions {
     bool expect_refuge_mark = false;
     bool expect_site_group = false;
     bool expect_burial_offset = false;
+    // P6-06 12: --expect-plundered (C3: a plundered copy in its capital's
+    // hover); without it C3 is reported when the world has none.
+    bool expect_plundered = false;
     bool wired = false;
 };
 

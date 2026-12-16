@@ -453,6 +453,8 @@ void ViewerScreen::_ready() {
             check_expect_restless_ = true;
         } else if (arg == "--expect-den") {  // P6-04a 16
             check_expect_den_ = true;
+        } else if (arg == "--expect-plundered") {  // P6-06 12
+            check_expect_plundered_ = true;
         } else if (arg == "--expect-carried") {
             check_expect_carried_ = true;
         } else if (arg == "--expect-lesser") {
@@ -662,6 +664,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_dungeon = check_expect_dungeon_;
     options.expect_restless = check_expect_restless_;
     options.expect_den = check_expect_den_;
+    options.expect_plundered = check_expect_plundered_;
     options.expect_carried = check_expect_carried_;
     options.expect_lesser = check_expect_lesser_;
     options.expect_land_marks = check_expect_land_marks_;

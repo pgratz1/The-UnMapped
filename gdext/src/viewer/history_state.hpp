@@ -33,6 +33,7 @@
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
+#include "worldgen/inspect/spellbook_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #include "viewer/route_strokes.hpp"
@@ -441,6 +442,32 @@ public:
     // the whole region"; empty for an id the index lacks.
     [[nodiscard]] std::string land_mark_place_text(std::int64_t id) const;
 
+    // --- Spellbooks (spec P6-06 12) -------------------------------------------
+    // The copies of the books through worldgen's one reader
+    // (SpellbookIndex::load), read after the land marks. A failure leaves
+    // everything else as it is and no copy shown, with worldgen's code and
+    // message.
+    [[nodiscard]] const worldgen::inspect::SpellbookIndex* spellbook_index() const noexcept {
+        return spellbooks_ ? &*spellbooks_ : nullptr;
+    }
+    [[nodiscard]] const std::string& spellbooks_error_code() const noexcept { return spellbooks_error_code_; }
+    [[nodiscard]] const std::string& spellbooks_error_message() const noexcept { return spellbooks_error_message_; }
+    // The book row of an id, null when the world lacks it.
+    [[nodiscard]] const worldgen::db::BookRow* book(std::int64_t id) const noexcept;
+    // Whether a copy is named by the hovers at Y (a reading of the viewer
+    // notes): from the year of its event and of its book on; the state word
+    // is the present's.
+    [[nodiscard]] bool copy_shown(const worldgen::inspect::SpellbookRow& row) const;
+    // "; books: <title> (<state word>)" for the copies at a site shown at Y,
+    // in row id order, at most three, then " and <k> more"; empty when none.
+    [[nodiscard]] std::string books_text(std::int64_t site) const;
+    // "; books: <title> (plundered from <site name>)" for the plundered
+    // copies (site 0) in a settlement, the same limits; empty when none.
+    [[nodiscard]] std::string plundered_books_text(std::int64_t settlement) const;
+    // The name a copy line gives a site: its name; else its settlement's
+    // name; else its site word ("tomb").
+    [[nodiscard]] std::string copy_site_name(std::int64_t site) const;
+
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
     // form> (<state word>[ by <holder name>]), since <year>": " by <monster
@@ -516,6 +543,10 @@ private:
     std::vector<std::uint8_t> mark_scratch_;
     // The overlay's key: (marks in force, old marks, drawn); -1 none yet.
     std::array<std::int64_t, 3> mark_key_{-1, -1, -1};
+    // P6-06 12: the copies of the books.
+    std::optional<worldgen::inspect::SpellbookIndex> spellbooks_;
+    std::string spellbooks_error_code_;
+    std::string spellbooks_error_message_;
     // The battle (winner, loser) of an event by its roles; (0, 0) when none.
     [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 
