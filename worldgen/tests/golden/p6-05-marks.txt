@@ -43,7 +43,7 @@ code colour 4 120 40 20
 code colour 5 110 100 90
 code colour 6 200 90 20
 code colour 7 20 110 60
-code colour 8 90 20 90
+code colour 8 40 10 55
 code priority 8 6 1 4 2 3 5 7
 field battle_base 1 64 1
 field battle_unit 1 100000 50
@@ -443,12 +443,12 @@ burial 60 50 60 50
 burial 60 60 60 60
 burial 53 47 60 40
 burial 49 52 45 60
-landmarks canvas 0 scale 1 6386c29ec93c785de7cd8fc4b3f6cf6bbc8d49096cf0a72c0cdb32b2c0b4cbaf
-landmarks canvas 100 scale 1 9df933b5b147b07a8108de51965d0dac2de5d772b48c22812205cbe1cd454fe8
-landmarks canvas 300 scale 1 e33d3cab7ed31bf0a3a4e454bb7b6b3108cacdcc60484a4e7165fddec3095405
-landmarks canvas 1600 scale 1 591a97c9d3d9447fd4f1f1fb232d764c08a6542fb67d728477224a0983eb0e34
-landmarks canvas 1700 scale 1 6930d215e8f37bb3954d21d66a8d47bf7817e8356fbc08d8b1bea39aa712560a
-landmarks canvas 1600 scale 3 f6c8bb19fb7da029660176354d41fcf6c7f5c1f11834c373596fd42edfe884d1
+landmarks canvas 0 scale 1 da3cb0da855bfa1cc0db759f44539857f0bc168a1fea2ae4cd6ae03d5ea4bb8a
+landmarks canvas 100 scale 1 7366708d6dab2529b9a7e91806ecd8c65dd47b4977e2039a60e22d78418575c7
+landmarks canvas 300 scale 1 f19394ab8c2656e86ac04f4329bcefe4a9157e2d8cad854e62f988694d95a56e
+landmarks canvas 1600 scale 1 407eddd26c0c6506fca72d29754afc1d7f71bb38d4206d555453c4669664460a
+landmarks canvas 1700 scale 1 60d5dfc32c19e0a164bc4142b0339ab8e800cca248549db2fedc77d3044b22ad
+landmarks canvas 1600 scale 3 914cbfd05aa9a7d5ed5360ad7be324cc1fba027f1da5564646a18f3282d2739b
 landmarks canvas 1600 off 87ddaf898834b8c35f28cc063df3032fb1ade2007ab951609c1e02ef6a1de16a
 landmarks shown 5 5 100 m1
 landmarks shown 5 5 1600 m2

@@ -28,6 +28,7 @@
 #include "history_report_fixture.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
 #include "markers_fixture.hpp"
+#include "p6_06a_r2_switch.hpp"
 #include "timeline_support.hpp"
 #include "worldgen/core/sha256.hpp"
 #include "worldgen/db/reader.hpp"
@@ -390,6 +391,7 @@ inline void check_dumps(const std::string& name, const wh::LoadedHistory& h, con
 // Item 4 for a world case.
 inline void check_overlays(const std::string& name, const std::string& path) {
     CAPTURE(name);
+    P606A_REQUIRE_R2();   // the golden's overlays draw the land marks and ferries by P6-06a r2 15
     const GoldenCase& g = golden_case(name);
     const Indexed o = open_indexed(path);
     const tltest::WorldLayers layers = tltest::read_layers(o.reader);

@@ -1,15 +1,15 @@
-# P6-06a ferry crossings and mark sizes: golden vectors (docs/specs/p6-06a-ferries-and-mark-sizes.md r1, 9).
+# P6-06a ferry crossings and mark sizes: golden vectors (docs/specs/p6-06a-ferries-and-mark-sizes.md r2, 9, 15).
 # Written by worldgen/tests/reference/p6_06a_ferries_reference.py golden from the spec alone; never from C++
 # output. Grids: worldgen/tests/data/routes/grids.txt (`ferry-*`) and worldgen/tests/data/marks/grids.txt
-# (raid-dead, refuge-years, stack). The world case is the 0.49.0 world of seed 57 at 1024 (shipped data;
-# history and geography do not change in P6-06a) replayed with the `ferry` root's derive.routes.
+# (raid-dead, refuge-years, stack), and the drawing canvases of 15.6 at the end of both files. The world case
+# is the world of seed 57 at 1024 (shipped data; history and geography do not change in P6-06a) replayed
+# with the `ferry` root's derive.routes.
 constant version 0.50.0
 constant schema 27
 constant report_header # worldgen report v9
 constant schema_refusal world schema version 26, this build reads 27
 constant trace_ferry 4
 constant shared_ferry 8
-constant route_ferry 58 34 16
 constant crossing_ferry 3
 constant ferry_field ferry_permille 1000 100000 absent 0
 constant ferry_shipped 4000
@@ -43,6 +43,11 @@ routes_key settlements_unjoined
 routes_key trails_per_settlement_p50
 routes_key open_at_end
 routes_key points_bytes
+constant mark_tint 8 old 4
+constant mark_ring 12 old 6
+constant mark_tint_corrupted 9 old 5
+constant mark_colour_corrupted 40 10 55
+constant mark_ring_contrast 32
 works ferry-lake e1 -
 candidates ferry-lake -
 row ferry-lake 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 8 08020400000000
@@ -69,8 +74,8 @@ routes ferry-lake trails_per_settlement_p50 = 0
 routes ferry-lake open_at_end = 1/0/0
 routes ferry-lake points_bytes = 7
 draw ferry-lake 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
-draw ferry-lake 50 11f859c809355cf9d70c1a401f2e6cef4f1a08274874ef5ebfcdc030e0f72f10
-draw ferry-lake 100 11f859c809355cf9d70c1a401f2e6cef4f1a08274874ef5ebfcdc030e0f72f10
+draw ferry-lake 50 fa8a234a72850a4480a630828a770daf8968ed0a669db6346969aea987ac5363
+draw ferry-lake 100 fa8a234a72850a4480a630828a770daf8968ed0a669db6346969aea987ac5363
 works ferry-off e1 -
 candidates ferry-off -
 row ferry-off 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
@@ -153,8 +158,8 @@ routes ferry-shore-town trails_per_settlement_p50 = 0
 routes ferry-shore-town open_at_end = 1/0/0
 routes ferry-shore-town points_bytes = 5
 draw ferry-shore-town 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
-draw ferry-shore-town 50 9a338db94415836de2d6b57f465059f990fc6d44a28c2d2d2b28e8692efa569b
-draw ferry-shore-town 100 9a338db94415836de2d6b57f465059f990fc6d44a28c2d2d2b28e8692efa569b
+draw ferry-shore-town 50 797b81a87a39be9d015eb8f7f6c7f5b6eb70c516597373a3d4be07b561e8eb4d
+draw ferry-shore-town 100 797b81a87a39be9d015eb8f7f6c7f5b6eb70c516597373a3d4be07b561e8eb4d
 works ferry-twice e1 -
 works ferry-twice e2 -
 candidates ferry-twice 5,1,2;5,3,4
@@ -185,8 +190,8 @@ routes ferry-twice trails_per_settlement_p50 = 1
 routes ferry-twice open_at_end = 2/2/0
 routes ferry-twice points_bytes = 22
 draw ferry-twice 0 efcc959a1088d37bad9d93220794152b8c810ff27bf6a36bd31f142d08131a71
-draw ferry-twice 50 4bff1c0a99e901346183eb065df3b973da75c59707df463790dc31d12f8dcc4b
-draw ferry-twice 100 4bff1c0a99e901346183eb065df3b973da75c59707df463790dc31d12f8dcc4b
+draw ferry-twice 50 d977069c24522b2acc1e29686aa7158bfa7e3bfa8fa96f3c7a4de6c81bd7f5a0
+draw ferry-twice 100 d977069c24522b2acc1e29686aa7158bfa7e3bfa8fa96f3c7a4de6c81bd7f5a0
 works ferry-sea e1 -
 candidates ferry-sea -
 row ferry-sea 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 9 09020500000000
@@ -213,8 +218,8 @@ routes ferry-sea trails_per_settlement_p50 = 0
 routes ferry-sea open_at_end = 1/0/0
 routes ferry-sea points_bytes = 7
 draw ferry-sea 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
-draw ferry-sea 50 1a7988f5798ee6357ab59b439e5143d758f1f4bd09c17a5f2eab673dd46749e2
-draw ferry-sea 100 1a7988f5798ee6357ab59b439e5143d758f1f4bd09c17a5f2eab673dd46749e2
+draw ferry-sea 50 ceb7b6f1aa56a3515768a2e396c3fd45267746ded5c79a352b076cd2ec5f7308
+draw ferry-sea 100 ceb7b6f1aa56a3515768a2e396c3fd45267746ded5c79a352b076cd2ec5f7308
 works ferry-none e1 -
 candidates ferry-none -
 row ferry-none 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
@@ -269,8 +274,8 @@ routes ferry-ties trails_per_settlement_p50 = 0
 routes ferry-ties open_at_end = 1/0/0
 routes ferry-ties points_bytes = 7
 draw ferry-ties 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
-draw ferry-ties 50 2dbd029722428ca4212a6ac72e0be94bc507fd8de90544e671ad49b817eaaea9
-draw ferry-ties 100 2dbd029722428ca4212a6ac72e0be94bc507fd8de90544e671ad49b817eaaea9
+draw ferry-ties 50 229062d7899f25bed80a973eb950defba1409e35ecae1526b389735ee554921d
+draw ferry-ties 100 229062d7899f25bed80a973eb950defba1409e35ecae1526b389735ee554921d
 works ferry-land e1 -
 candidates ferry-land -
 row ferry-land 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 6 060002000000
@@ -738,14 +743,360 @@ stack shown 10,23 2188 - -
 stack shown 10,23 3687 - -
 stack shown 10,23 3688 - -
 stack shown 10,23 4000 - -
-stack canvas 100 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
-stack canvas 699 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
-stack canvas 700 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
-stack canvas 2187 7ad87a3dbbe807aa679305643034caa027670388aefdc47e7e26a1c19b49c42c
-stack canvas 2188 b0400f146e8d88d6f675c288fbad17d6f72f3ac2a89fe5c0d0e773854f6ef30e
-stack canvas 3687 b0400f146e8d88d6f675c288fbad17d6f72f3ac2a89fe5c0d0e773854f6ef30e
-stack canvas 3688 9f2e97377ca6622ab8a8012c051f279211a2ab7a28f0b9d25d93a3d3eea11043
-stack canvas 4000 9f2e97377ca6622ab8a8012c051f279211a2ab7a28f0b9d25d93a3d3eea11043
+stack canvas 100 c4fbb823d0bdf05def6314eebd94e61bec6dd06263983a9531204d15bf04df3f
+stack canvas 699 c4fbb823d0bdf05def6314eebd94e61bec6dd06263983a9531204d15bf04df3f
+stack canvas 700 490ef691134e561f3811de23fb7700d8d902a7af31602a70f704ccfeffb2ea27
+stack canvas 2187 3b1cbc5f0cf99625bf6c776f01c8a97af551ca18f217fa859f68a2f253524379
+stack canvas 2188 0d7c9250041a9eb2aa94bfe08b71df77d2e41521fa9dc99302650536edb50903
+stack canvas 3687 0d7c9250041a9eb2aa94bfe08b71df77d2e41521fa9dc99302650536edb50903
+stack canvas 3688 3c30fa5b948d90bfa8f9f7933056d7f27d32c56101583c9cae4c541481ee06dd
+stack canvas 4000 3c30fa5b948d90bfa8f9f7933056d7f27d32c56101583c9cae4c541481ee06dd
+dashes m 1 0
+dashes m 2 0
+dashes m 3 0
+dashes m 4 0,3
+dashes m 5 0,4
+dashes m 6 0,5
+dashes m 7 0,6
+dashes m 8 0,1,6,7
+dashes m 9 0,1,7,8
+dashes m 10 0,1,8,9
+dashes m 11 0,1,9,10
+dashes m 12 0,1,10,11
+dashes m 13 0,1,11,12
+dashes m 14 0,1,6,7,12,13
+dashes m 15 0,1,6,7,13,14
+dashes m 16 0,1,7,8,14,15
+dashes m 17 0,1,7,8,15,16
+dashes m 18 0,1,8,9,16,17
+dashes m 19 0,1,8,9,17,18
+dashes m 20 0,1,6,7,12,13,18,19
+dashes m 21 0,1,6,7,12,13,19,20
+dashes m 22 0,1,6,7,13,14,20,21
+dashes m 23 0,1,7,8,14,15,21,22
+dashes m 24 0,1,7,8,14,15,22,23
+dashes m 25 0,1,7,8,15,16,23,24
+dashes m 26 0,1,6,7,12,13,18,19,24,25
+dashes m 27 0,1,6,7,12,13,18,19,25,26
+dashes m 28 0,1,6,7,13,14,19,20,26,27
+dashes m 29 0,1,6,7,13,14,20,21,27,28
+dashes m 30 0,1,7,8,14,15,21,22,28,29
+dashes m 31 0,1,7,8,14,15,21,22,29,30
+dashes m 32 0,1,6,7,12,13,18,19,24,25,30,31
+dashes m 33 0,1,6,7,12,13,18,19,24,25,31,32
+dashes m 34 0,1,6,7,12,13,19,20,25,26,32,33
+dashes m 35 0,1,6,7,13,14,19,20,26,27,33,34
+dashes m 36 0,1,6,7,13,14,20,21,27,28,34,35
+dashes m 37 0,1,7,8,14,15,21,22,28,29,35,36
+dashes m 38 0,1,6,7,12,13,18,19,24,25,30,31,36,37
+dashes m 39 0,1,6,7,12,13,18,19,24,25,30,31,37,38
+dashes m 40 0,1,6,7,12,13,19,20,25,26,31,32,38,39
+pixel 1 0 0 200,200,200 185,115,115
+pixel 1 0 0 100,100,100 135,65,65
+pixel 1 0 0 0,0,0 85,15,15
+pixel 1 0 0 255,255,255 213,143,143
+pixel 1 0 0 170,150,60 170,90,45
+pixel 1 0 0 120,40,20 145,35,25
+pixel 1 0 0 40,10,55 105,20,43
+pixel 1 0 0 30,60,140 100,45,85
+pixel 1 0 1 200,200,200 178,73,73
+pixel 1 0 1 100,100,100 204,151,151
+pixel 1 0 1 0,0,0 128,23,23
+pixel 1 0 1 255,255,255 191,86,86
+pixel 1 0 1 170,150,60 170,60,38
+pixel 1 0 1 120,40,20 206,144,141
+pixel 1 0 1 40,10,55 138,25,36
+pixel 1 0 1 30,60,140 195,146,156
+pixel 1 1 0 200,200,200 193,158,158
+pixel 1 1 0 100,100,100 118,83,83
+pixel 1 1 0 0,0,0 43,8,8
+pixel 1 1 0 255,255,255 234,199,199
+pixel 1 1 0 170,150,60 170,120,53
+pixel 1 1 0 120,40,20 133,38,23
+pixel 1 1 0 40,10,55 73,15,49
+pixel 1 1 0 30,60,140 65,53,113
+pixel 1 1 1 200,200,200 189,136,136
+pixel 1 1 1 100,100,100 190,164,164
+pixel 1 1 1 0,0,0 159,133,133
+pixel 1 1 1 255,255,255 223,171,171
+pixel 1 1 1 170,150,60 85,52,24
+pixel 1 1 1 120,40,20 197,145,139
+pixel 1 1 1 40,10,55 172,136,150
+pixel 1 1 1 30,60,140 169,152,177
+pixel 2 0 0 200,200,200 160,180,120
+pixel 2 0 0 100,100,100 110,130,70
+pixel 2 0 0 0,0,0 60,80,20
+pixel 2 0 0 255,255,255 188,208,148
+pixel 2 0 0 170,150,60 145,155,50
+pixel 2 0 0 120,40,20 120,100,30
+pixel 2 0 0 40,10,55 80,85,48
+pixel 2 0 0 30,60,140 75,110,90
+pixel 2 0 1 200,200,200 140,170,80
+pixel 2 0 1 100,100,100 185,200,155
+pixel 2 0 1 0,0,0 90,120,30
+pixel 2 0 1 255,255,255 154,184,94
+pixel 2 0 1 170,150,60 66,79,22
+pixel 2 0 1 120,40,20 120,130,35
+pixel 2 0 1 40,10,55 100,123,44
+pixel 2 0 1 30,60,140 98,135,65
+pixel 2 1 0 200,200,200 180,190,160
+pixel 2 1 0 100,100,100 105,115,85
+pixel 2 1 0 0,0,0 30,40,10
+pixel 2 1 0 255,255,255 221,231,201
+pixel 2 1 0 170,150,60 158,153,55
+pixel 2 1 0 120,40,20 120,70,25
+pixel 2 1 0 40,10,55 60,48,51
+pixel 2 1 0 30,60,140 53,85,115
+pixel 2 1 1 200,200,200 85,92,70
+pixel 2 1 1 100,100,100 181,189,166
+pixel 2 1 1 0,0,0 45,60,15
+pixel 2 1 1 255,255,255 204,219,174
+pixel 2 1 1 170,150,60 75,77,26
+pixel 2 1 1 120,40,20 187,170,141
+pixel 2 1 1 40,10,55 70,66,49
+pixel 2 1 1 30,60,140 159,176,179
+pixel 3 0 0 200,200,200 185,175,130
+pixel 3 0 0 100,100,100 135,125,80
+pixel 3 0 0 0,0,0 85,75,30
+pixel 3 0 0 255,255,255 213,203,158
+pixel 3 0 0 170,150,60 170,150,60
+pixel 3 0 0 120,40,20 145,95,40
+pixel 3 0 0 40,10,55 105,80,58
+pixel 3 0 0 30,60,140 100,105,100
+pixel 3 0 1 200,200,200 178,163,95
+pixel 3 0 1 100,100,100 153,138,70
+pixel 3 0 1 0,0,0 128,113,45
+pixel 3 0 1 255,255,255 191,176,109
+pixel 3 0 1 170,150,60 85,75,30
+pixel 3 0 1 120,40,20 158,123,50
+pixel 3 0 1 40,10,55 138,115,59
+pixel 3 0 1 30,60,140 135,128,80
+pixel 3 1 0 200,200,200 193,188,165
+pixel 3 1 0 100,100,100 118,113,90
+pixel 3 1 0 0,0,0 43,38,15
+pixel 3 1 0 255,255,255 234,229,206
+pixel 3 1 0 170,150,60 170,150,60
+pixel 3 1 0 120,40,20 133,68,30
+pixel 3 1 0 40,10,55 73,45,56
+pixel 3 1 0 30,60,140 65,83,120
+pixel 3 1 1 200,200,200 94,90,74
+pixel 3 1 1 100,100,100 190,187,170
+pixel 3 1 1 0,0,0 64,56,23
+pixel 3 1 1 255,255,255 223,216,182
+pixel 3 1 1 170,150,60 85,75,30
+pixel 3 1 1 120,40,20 139,81,35
+pixel 3 1 1 40,10,55 89,63,57
+pixel 3 1 1 30,60,140 83,94,110
+pixel 4 0 0 200,200,200 160,120,110
+pixel 4 0 0 100,100,100 110,70,60
+pixel 4 0 0 0,0,0 60,20,10
+pixel 4 0 0 255,255,255 188,148,138
+pixel 4 0 0 170,150,60 145,95,40
+pixel 4 0 0 120,40,20 120,40,20
+pixel 4 0 0 40,10,55 80,25,38
+pixel 4 0 0 30,60,140 75,50,80
+pixel 4 0 1 200,200,200 140,80,65
+pixel 4 0 1 100,100,100 185,155,147
+pixel 4 0 1 0,0,0 90,30,15
+pixel 4 0 1 255,255,255 154,94,79
+pixel 4 0 1 170,150,60 133,68,30
+pixel 4 0 1 120,40,20 187,147,137
+pixel 4 0 1 40,10,55 177,144,142
+pixel 4 0 1 30,60,140 176,150,152
+pixel 4 1 0 200,200,200 180,160,155
+pixel 4 1 0 100,100,100 105,85,80
+pixel 4 1 0 0,0,0 30,10,5
+pixel 4 1 0 255,255,255 221,201,196
+pixel 4 1 0 170,150,60 158,123,50
+pixel 4 1 0 120,40,20 120,40,20
+pixel 4 1 0 40,10,55 60,18,46
+pixel 4 1 0 30,60,140 53,55,110
+pixel 4 1 1 200,200,200 170,140,133
+pixel 4 1 1 100,100,100 181,166,162
+pixel 4 1 1 0,0,0 150,135,131
+pixel 4 1 1 255,255,255 204,174,167
+pixel 4 1 1 170,150,60 75,54,22
+pixel 4 1 1 120,40,20 187,147,137
+pixel 4 1 1 40,10,55 162,138,148
+pixel 4 1 1 30,60,140 159,154,175
+pixel 5 0 0 200,200,200 155,150,145
+pixel 5 0 0 100,100,100 105,100,95
+pixel 5 0 0 0,0,0 55,50,45
+pixel 5 0 0 255,255,255 183,178,173
+pixel 5 0 0 170,150,60 140,125,75
+pixel 5 0 0 120,40,20 115,70,55
+pixel 5 0 0 40,10,55 75,55,73
+pixel 5 0 0 30,60,140 70,80,115
+pixel 5 0 1 200,200,200 133,125,118
+pixel 5 0 1 100,100,100 181,177,174
+pixel 5 0 1 0,0,0 83,75,68
+pixel 5 0 1 255,255,255 146,139,131
+pixel 5 0 1 170,150,60 125,113,83
+pixel 5 0 1 120,40,20 184,170,164
+pixel 5 0 1 40,10,55 93,78,81
+pixel 5 0 1 30,60,140 172,172,179
+pixel 5 1 0 200,200,200 178,175,173
+pixel 5 1 0 100,100,100 103,100,98
+pixel 5 1 0 0,0,0 28,25,23
+pixel 5 1 0 255,255,255 219,216,214
+pixel 5 1 0 170,150,60 155,138,68
+pixel 5 1 0 120,40,20 118,55,38
+pixel 5 1 0 40,10,55 58,33,64
+pixel 5 1 0 30,60,140 50,70,128
+pixel 5 1 1 200,200,200 166,163,159
+pixel 5 1 1 100,100,100 179,177,175
+pixel 5 1 1 0,0,0 41,38,34
+pixel 5 1 1 255,255,255 201,197,193
+pixel 5 1 1 170,150,60 74,65,35
+pixel 5 1 1 120,40,20 185,159,150
+pixel 5 1 1 40,10,55 160,149,161
+pixel 5 1 1 30,60,140 157,165,188
+pixel 6 0 0 200,200,200 200,145,110
+pixel 6 0 0 100,100,100 150,95,60
+pixel 6 0 0 0,0,0 100,45,10
+pixel 6 0 0 255,255,255 228,173,138
+pixel 6 0 0 170,150,60 185,120,40
+pixel 6 0 0 120,40,20 160,65,20
+pixel 6 0 0 40,10,55 120,50,38
+pixel 6 0 0 30,60,140 115,75,80
+pixel 6 0 1 200,200,200 200,118,65
+pixel 6 0 1 100,100,100 215,174,147
+pixel 6 0 1 0,0,0 150,68,15
+pixel 6 0 1 255,255,255 214,131,79
+pixel 6 0 1 170,150,60 96,52,15
+pixel 6 0 1 120,40,20 180,78,20
+pixel 6 0 1 40,10,55 160,70,29
+pixel 6 0 1 30,60,140 158,83,50
+pixel 6 1 0 200,200,200 200,173,155
+pixel 6 1 0 100,100,100 125,98,80
+pixel 6 1 0 0,0,0 50,23,5
+pixel 6 1 0 255,255,255 241,214,196
+pixel 6 1 0 170,150,60 178,135,50
+pixel 6 1 0 120,40,20 140,53,20
+pixel 6 1 0 40,10,55 80,30,46
+pixel 6 1 0 30,60,140 73,68,110
+pixel 6 1 1 200,200,200 200,159,133
+pixel 6 1 1 100,100,100 196,175,162
+pixel 6 1 1 0,0,0 75,34,8
+pixel 6 1 1 255,255,255 234,193,167
+pixel 6 1 1 170,150,60 90,64,22
+pixel 6 1 1 120,40,20 202,157,137
+pixel 6 1 1 40,10,55 100,40,42
+pixel 6 1 1 30,60,140 174,163,175
+pixel 7 0 0 200,200,200 110,155,130
+pixel 7 0 0 100,100,100 60,105,80
+pixel 7 0 0 0,0,0 10,55,30
+pixel 7 0 0 255,255,255 138,183,158
+pixel 7 0 0 170,150,60 95,130,60
+pixel 7 0 0 120,40,20 70,75,40
+pixel 7 0 0 40,10,55 30,60,58
+pixel 7 0 0 30,60,140 25,85,100
+pixel 7 0 1 200,200,200 65,133,95
+pixel 7 0 1 100,100,100 147,181,162
+pixel 7 0 1 0,0,0 15,83,45
+pixel 7 0 1 255,255,255 79,146,109
+pixel 7 0 1 170,150,60 58,120,60
+pixel 7 0 1 120,40,20 150,174,152
+pixel 7 0 1 40,10,55 25,85,59
+pixel 7 0 1 30,60,140 139,176,167
+pixel 7 1 0 200,200,200 155,178,165
+pixel 7 1 0 100,100,100 80,103,90
+pixel 7 1 0 0,0,0 5,28,15
+pixel 7 1 0 255,255,255 196,219,206
+pixel 7 1 0 170,150,60 133,140,60
+pixel 7 1 0 120,40,20 95,58,30
+pixel 7 1 0 40,10,55 35,35,56
+pixel 7 1 0 30,60,140 28,73,120
+pixel 7 1 1 200,200,200 133,166,148
+pixel 7 1 1 100,100,100 162,179,170
+pixel 7 1 1 0,0,0 131,148,139
+pixel 7 1 1 255,255,255 167,201,182
+pixel 7 1 1 170,150,60 57,67,30
+pixel 7 1 1 120,40,20 169,160,145
+pixel 7 1 1 40,10,55 144,151,156
+pixel 7 1 1 30,60,140 140,167,182
+pixel 8 0 0 200,200,200 110,93,118
+pixel 8 0 0 100,100,100 66,49,75
+pixel 8 0 0 0,0,0 23,6,31
+pixel 8 0 0 255,255,255 134,117,143
+pixel 8 0 0 170,150,60 97,71,57
+pixel 8 0 0 120,40,20 75,23,40
+pixel 8 0 0 40,10,55 40,10,55
+pixel 8 0 0 30,60,140 36,32,92
+pixel 8 0 1 200,200,200 80,58,91
+pixel 8 0 1 100,100,100 55,33,66
+pixel 8 0 1 0,0,0 142,131,148
+pixel 8 0 1 255,255,255 94,71,105
+pixel 8 0 1 170,150,60 73,45,56
+pixel 8 0 1 120,40,20 157,136,150
+pixel 8 0 1 40,10,55 147,132,155
+pixel 8 0 1 30,60,140 146,139,165
+pixel 8 1 0 200,200,200 150,141,155
+pixel 8 1 0 100,100,100 81,72,86
+pixel 8 1 0 0,0,0 13,3,17
+pixel 8 1 0 255,255,255 188,178,193
+pixel 8 1 0 170,150,60 129,106,58
+pixel 8 1 0 120,40,20 95,31,31
+pixel 8 1 0 40,10,55 40,10,55
+pixel 8 1 0 30,60,140 33,44,113
+pixel 8 1 1 200,200,200 140,129,146
+pixel 8 1 1 100,100,100 166,160,169
+pixel 8 1 1 0,0,0 135,129,138
+pixel 8 1 1 255,255,255 174,163,180
+pixel 8 1 1 170,150,60 121,98,58
+pixel 8 1 1 120,40,20 172,142,144
+pixel 8 1 1 40,10,55 147,132,155
+pixel 8 1 1 30,60,140 144,148,181
+canvas a-radius2 rings 8 042cc216d0f407aa0a58b606e4cc0f1dabb965ce6ae370da2fcf219986cce658
+canvas a-radius2 shown cd54cff46a0f20dbe81b9a3b620ba8e54efd5541b3139a8fd1fcff83477d5a18
+canvas a-radius2 scale 1 89a276d86460053aeedd2b354a342d401d93d6a42a209bef01e3c15cfe166c7e
+canvas a-radius2 scale 2 2604651588ad89f77f7cec64c456fce0902d2feaf51b60e3abdf1b4ee7f2c7ea
+canvas b-radius12 rings 64 483a6414fb82e215b52b479506410a694bb9fefbeed9176fa0c20c3773f764f8
+canvas b-radius12 shown c698f9ea193718d08671686d1f04b8611cfe0b69c557248b04b29a8ac828998e
+canvas b-radius12 scale 1 45707d18aa73ca573812c6777ea0b58d02d77a23a03959f553967aaadee055d2
+canvas b-radius12 scale 2 0ce871c1488a293e8bc47ca55c54b4abd47d7b9c0ecff725e58b2dfdf83baeff
+canvas c-overlap rings 50 d4340dca908af61f04bee775497000c1b507b88a238d48e7cc1796d9ec0bf296
+canvas c-overlap shown 54486c30cb4745efe9a9507a370b6276dffc9f4490da8e1d0a6b2a3602f7ec2c
+canvas c-overlap scale 1 82774d672a876e68c5f9f38f2547d04caecc54b9026b6a01204c97724ebe0e1a
+canvas c-overlap scale 2 c8e7a11e396f2efff494c20c19651ec75b158234322f5b6dba257bb2b758c744
+canvas d-edge rings 20 cccf9cd9930e74b6c26fc3774e27fe5bb48d5c5fbf4e4525701605fb06c988d3
+canvas d-edge shown 71b306994c4e20b6f66a6bac4eb02bd626527308b67beeb7198a745cd242c60e
+canvas d-edge scale 1 929a08612fe06fe81a751811a70a631db9b8db14e61ef88fec1bd5b160450180
+canvas d-edge scale 2 10dfafa7c1e4035d3ab652825d04ae6af97896d6e8d7d52e983b5de209257dc6
+canvas e-coast rings 9 100e97221518c834364658202b0d27b62f1b221514752a91092edda0edb2def8
+canvas e-coast shown 0929bace448b2bb8a5f7aa8a6f80e891ebffd33cc29ebcf064d8095af370d2c8
+canvas e-coast scale 1 6ecf7372e80608ad9a4d403f4391fce5236d50eadd7fffb01ab297bd516ababb
+canvas e-coast scale 2 160ffc47a70b3baf1e213a43c0ca8ce4393b415d138110dbd36f3cd7a324450b
+canvas f-old rings 16 d1b9e3b9cf7aff589314886480fd14be61fc83bf8a066046b4446502bee38873
+canvas f-old shown 38d15fed030ef0b35ab1889ce316d384dcef5039567cb70056c9a28306d9f2ed
+canvas f-old scale 1 ea9bb26f3271b1226218146e6af916f33b102f2c6af48e289a31465ba5ee5409
+canvas f-old scale 2 504807c3cc996263664a89f449b9365524e4a17f0f2b121201797c40266128cf
+canvas g-contrast rings 16 d1b9e3b9cf7aff589314886480fd14be61fc83bf8a066046b4446502bee38873
+canvas g-contrast shown 0f33a8de9e348c48ed21cac7ef40a2642223e8c0c2726050c36198a9b7c5b2fd
+canvas g-contrast scale 1 9428ad5c921c36fcb9d37c0ad8815cf4d1ac632d7c5969b538eacf7b4676189e
+canvas g-contrast scale 2 70886c38dc9da58ca5a4528d824548141402cae43d2a6c62967a257389d79129
+canvas h-noring rings 0 52a3e0804d93dc525ec3c67ef8ac5b01756ecf0513e36f3c19435e4c82cb5d29
+canvas h-noring shown 87ddee2bebaea9d509e9b73ffe229f4df81dd34f4292eb5765c90a22c8d3f516
+canvas h-noring scale 1 902a682441d28a4447b8e96def8a28f51a6aa83d2fa17fbcf80268d45eebc09d
+canvas h-noring scale 2 82e828d1d26c36b88893c4efaba71671a6078cda33527a9834a47dde53dc883b
+canvas strait r1 crossing 1 dashes 0
+canvas strait r2 crossing 2 dashes 0
+canvas strait r3 crossing 3 dashes 0
+canvas strait r4 crossing 5 dashes 0,4
+canvas strait r5 crossing 9 dashes 0,1,7,8
+canvas strait r6 crossing 12 dashes 0,1,10,11
+canvas strait r7 crossing 14 dashes 0,1,6,7,12,13
+canvas strait scale 1 627eb0b8fde857862791951f3e02fb88534a04fc392f855bcdda2aeda2ee2710
+canvas strait scale 2 b7b9389f7e1e6eeeb1e300a81ded1d5d90d409d8ce0c3e38ff5747988d24baef
+canvas old-ferry r1 crossing 9 dashes 0,1,7,8
+canvas old-ferry scale 1 7ed6d524fb4de62f9a9e0ba4ffdb881dc122af75346c26b315ebdeed21159de6
+canvas old-ferry scale 2 0bb05bcf8a908161d59890895723350324dc240c86ddc2978ebedc9452724723
+canvas old-ferry-off r1 crossing 9 dashes 0,1,7,8
+canvas old-ferry-off scale 1 ffdb66ec472e99526ee16d31edf9b19342427360a4ca16d35d6564b5673ed866
+canvas old-ferry-off scale 2 7160b48403878b3699858e9822464a6d3aac41174aed6cd70ebf51574b5189dd
+canvas old-ferry-force r1 crossing 9 dashes 0,1,7,8
+canvas old-ferry-force scale 1 13701fa0c93a6b1bbcd4140214e380b875a89797684ef0c38c17b99fe7335c5c
+canvas old-ferry-force scale 2 1c0cdd46016bdb1079fd3fa38c999926e0af79438f41eb86e9a015f5f5a607bb
 case ferry-57-1024 rows 232 2e875e907fddfbbc116a26afcda2b654729bc3124af335c4b8b5c83ac4594201
 case ferry-57-1024 table road b55fa4d34cc4967ebc7fbfad0381faffbe0392d375a27b62c1075e5975600f71
 case ferry-57-1024 roads = 24
@@ -773,5 +1124,5 @@ case ferry-57-1024 ferry r12 crossing 3 739,567 740,568 742,570 743,571
 case ferry-57-1024 ferry r20 crossing 9 791,576 790,576 782,576 781,576
 case ferry-57-1024 ferry r23 crossing 12 784,604 785,604 796,604 797,604
 case ferry-57-1024 draw 3000 2e5a26336a425fe67a50a83c6ba2f3bc0ea29f336ae124b9873450c22e4f7e52
-case ferry-57-1024 draw 4500 1116b2a1d5a5ff5b32669a366b9e92eabdccd39f34201480394201fcefd5fadf
-case ferry-57-1024 draw 6000 ba6d2647ccaa67b78c7e423023022cc686fafb7184f0e342cdfbb86e05f08d68
+case ferry-57-1024 draw 4500 18972645a0e4743cdbeadd7c2d219e29236b002d03dc183c9fd4adbbfcd1299b
+case ferry-57-1024 draw 6000 a2d5e70455168f00c850e62f6ad7aa57a5a913c2feb714faebe21988ea11bdae

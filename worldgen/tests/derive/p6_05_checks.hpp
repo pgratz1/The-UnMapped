@@ -367,9 +367,12 @@ inline std::array<U8, 3> mark_colour(I64 kind) {
                                                      {110, 100, 90},
                                                      {200, 90, 20},
                                                      {20, 110, 60},
-                                                     {90, 20, 90}}};
+                                                     {40, 10, 55}}};   // P6-06a r2 15.1: the corrupted wood (P6-05: 90, 20, 90)
     return c[sz(kind)];
 }
+// P6-06a r2 15.1: the weights in sixteenths, the corrupted wood's, the ring and its contrast
+inline constexpr I64 MARK_TINT = 8, MARK_TINT_OLD = 4, MARK_RING = 12, MARK_RING_OLD = 6, MARK_TINT_CORRUPTED = 9, MARK_TINT_CORRUPTED_OLD = 5,
+                     MARK_RING_CONTRAST = 32;
 
 struct Intent {
     I64 event = 0, kind = 0, key = 0;
@@ -851,23 +854,76 @@ inline const Row* shown_mark(const std::vector<Row>& rows, I64 x, I64 y, const s
     }
     return best;
 }
+// --- P6-06a r2 15.1: the shown marks with their edge ring, and the pixel rule ------------------------------------------------
+using Rgb3 = std::array<U8, 3>;
+inline I64 luma(const Rgb3& c) { return (77 * I64{c[0]} + 150 * I64{c[1]} + 29 * I64{c[2]}) / 256; }   // P4-03 r4 7.5
+inline Rgb3 blend(const Rgb3& c, const Rgb3& t, I64 a) {
+    return {static_cast<U8>(tint(c[0], t[0], a)), static_cast<U8>(tint(c[1], t[1], a)), static_cast<U8>(tint(c[2], t[2], a))};
+}
+// land_mark_pixel(base, kind, old, ring); the ring branch as written for any kind (reading R2-3)
+inline Rgb3 land_mark_pixel(const Rgb3& base, I64 kind, bool old, bool ring) {
+    const Rgb3 t = mark_colour(kind);
+    if (!ring) return blend(base, t, kind == 8 ? (old ? MARK_TINT_CORRUPTED_OLD : MARK_TINT_CORRUPTED) : (old ? MARK_TINT_OLD : MARK_TINT));
+    const Rgb3 p = blend(base, t, old ? MARK_RING_OLD : MARK_RING);
+    const I64 dl = luma(p) - luma(base);
+    if (dl >= MARK_RING_CONTRAST || -dl >= MARK_RING_CONTRAST) return p;
+    Rgb3 q{};
+    for (std::size_t i = 0; i < 3; ++i) q[i] = static_cast<U8>(luma(base) >= 128 ? I64{p[i]} * 8 / 16 : I64{p[i]} + (255 - I64{p[i]}) * 8 / 16);
+    return q;
+}
+struct Shown {
+    std::vector<I64> id;    // per cell, row-major; 0: none
+    std::vector<U8> ring;   // 1 on a ring cell
+};
+// shown_land_marks(rows, region_layer, width, height, year): id is shown_mark's (4); ring as 15.1 (a point mark of
+// radius 2 or more, not of kind 8, with a 4-neighbour on the map that its disc does not cover; off the map counts as
+// covered)
+inline Shown shown_land_marks(const std::vector<Row>& rows, const std::vector<I64>& region_layer, I64 width, I64 height, I64 year) {
+    Shown s;
+    s.id.assign(sz(width * height), 0);
+    s.ring.assign(sz(width * height), 0);
+    const auto disc = [](const Row& m, I64 x, I64 y) {
+        const I64 dx = x - m[3], dy = y - m[4];
+        return dx * dx + dy * dy <= m[5] * m[5];
+    };
+    for (I64 y = 0; y < height; ++y) {
+        for (I64 x = 0; x < width; ++x) {
+            const Row* m = shown_mark(rows, x, y, region_layer, width, year);
+            if (m == nullptr) continue;
+            const std::size_t c = sz(y * width + x);
+            s.id[c] = (*m)[0];
+            if ((*m)[5] < 2 || (*m)[1] == 8) continue;
+            for (const auto& [nx, ny] : std::vector<std::pair<I64, I64>>{{x + 1, y}, {x - 1, y}, {x, y + 1}, {x, y - 1}}) {
+                if (nx >= 0 && nx < width && ny >= 0 && ny < height && !disc(*m, nx, ny)) {
+                    s.ring[c] = 1;
+                    break;
+                }
+            }
+        }
+    }
+    return s;
+}
+// 14.1 as P6-06a r2 15.1 draws it: every cell with a shown mark, ascending cell index, every pixel of its block becomes
+// land_mark_pixel(pixel, kind, old, ring), read and written once
 inline void draw_land_marks(std::vector<U8>& rgb, I64 width, I64 height, I64 k, const std::vector<Row>& rows, const std::vector<I64>& region_layer,
                             I64 year, bool on = true) {
     REQUIRE(rgb.size() == sz(3 * width * k * height * k));
     if (!on) return;
     const I64 W = width * k;
+    const Shown s = shown_land_marks(rows, region_layer, width, height, year);
+    std::map<I64, const Row*> by_id;
+    for (const Row& m : rows) by_id[m[0]] = &m;
     for (I64 y = 0; y < height; ++y) {
         for (I64 x = 0; x < width; ++x) {
-            const Row* m = shown_mark(rows, x, y, region_layer, width, year);
-            if (m == nullptr) continue;
-            const I64 a = year - (*m)[6] >= OLD_RUIN_YEARS ? 3 : 6;
-            const auto col = mark_colour((*m)[1]);
+            const std::size_t c = sz(y * width + x);
+            if (s.id[c] == 0) continue;
+            const Row& m = *by_id.at(s.id[c]);
+            const bool old = year - m[6] >= OLD_RUIN_YEARS;
             for (I64 py = y * k; py < (y + 1) * k; ++py) {
                 for (I64 px = x * k; px < (x + 1) * k; ++px) {
-                    for (std::size_t q = 0; q < 3; ++q) {
-                        U8& c = rgb[sz((py * W + px) * 3) + q];
-                        c = static_cast<U8>(tint(c, col[q], a));
-                    }
+                    const std::size_t at = sz((py * W + px) * 3);
+                    const Rgb3 v = land_mark_pixel(Rgb3{rgb[at], rgb[at + 1], rgb[at + 2]}, m[1], old, s.ring[c] != 0);
+                    for (std::size_t q = 0; q < 3; ++q) rgb[at + q] = v[q];
                 }
             }
         }
@@ -1101,6 +1157,7 @@ inline std::vector<Grid> parse_grids(const std::string& path = grids_path()) {
             for (const auto& s : f) v.push_back(std::stoll(s));
             return v;
         };
+        if (head == "canvas") break;   // P6-06a r2 15.6: the drawing canvases close the file (parse_canvases)
         if (head == "grid") {
             Grid g;
             g.name = tok[1];
@@ -1182,6 +1239,117 @@ inline std::vector<Grid> parse_grids(const std::string& path = grids_path()) {
         }
     }
     return out;
+}
+
+// --- P6-06a r2 15.6: the mark canvases at the end of grids.txt (format at the file's head) --------------------------------
+struct MarkCanvas {
+    std::string name;
+    I64 W = 0, H = 0, year = 0;
+    std::vector<I64> region;
+    std::vector<Rgb3> base;
+    std::vector<Row> rows;
+    std::optional<std::set<std::pair<I64, I64>>> ring;
+    std::optional<I64> ringcount;
+    std::vector<std::pair<std::pair<I64, I64>, I64>> shown;
+    std::vector<std::pair<std::pair<I64, I64>, Rgb3>> pixel;
+};
+inline std::vector<MarkCanvas> parse_canvases(const std::string& path = grids_path()) {
+    std::ifstream in(path);
+    REQUIRE_MESSAGE(in.good(), "cannot read " << path);
+    std::vector<MarkCanvas> out;
+    const auto pair_of = [](const std::string& t) {
+        const auto f = split(t, ',');
+        return std::pair<I64, I64>{std::stoll(f[0]), std::stoll(f[1])};
+    };
+    const auto rgb_of = [](const std::string& t) {
+        const auto f = split(t, ',');
+        return Rgb3{static_cast<U8>(std::stoll(f[0])), static_cast<U8>(std::stoll(f[1])), static_cast<U8>(std::stoll(f[2]))};
+    };
+    for (std::string raw; std::getline(in, raw);) {
+        std::istringstream ls(raw.substr(0, raw.find('#')));
+        std::vector<std::string> tok;
+        for (std::string x; ls >> x;) tok.push_back(x);
+        if (tok.empty()) continue;
+        std::map<std::string, std::string> kv;
+        for (std::size_t i = 1; i < tok.size(); ++i) {
+            const auto eq = tok[i].find('=');
+            if (eq != std::string::npos) kv[tok[i].substr(0, eq)] = tok[i].substr(eq + 1);
+        }
+        const std::string& head = tok[0];
+        if (head == "canvas") {
+            MarkCanvas c;
+            c.name = tok[1];
+            c.W = std::stoll(kv.at("W"));
+            c.H = std::stoll(kv.at("H"));
+            c.year = std::stoll(kv.at("year"));
+            c.region.assign(sz(c.W * c.H), 1);
+            c.base.assign(sz(c.W * c.H), rgb_of(kv.at("base")));
+            out.push_back(c);
+            continue;
+        }
+        if (out.empty()) continue;   // the grids before the first canvas
+        MarkCanvas& c = out.back();
+        if (head == "sea" || head == "colour") {
+            const auto f = split(tok[1], ',');
+            for (I64 y = std::stoll(f[1]); y <= std::stoll(f[3]); ++y) {
+                for (I64 x = std::stoll(f[0]); x <= std::stoll(f[2]); ++x) {
+                    if (head == "sea") {
+                        c.region[sz(y * c.W + x)] = 0;
+                    } else {
+                        c.base[sz(y * c.W + x)] = rgb_of(tok[2]);
+                    }
+                }
+            }
+        } else if (head == "mark") {
+            const I64 id = std::stoll(tok[1]);
+            c.rows.push_back(Row{id, std::stoll(kv.at("kind")), kv.count("region") != 0U ? std::stoll(kv.at("region")) : 1, std::stoll(kv.at("x")),
+                                 std::stoll(kv.at("y")), std::stoll(kv.at("radius")), std::stoll(kv.at("year")), id, 0});
+        } else if (head == "ring") {
+            if (!c.ring) c.ring.emplace();
+            for (std::size_t i = 1; i < tok.size(); ++i) c.ring->insert(pair_of(tok[i]));
+        } else if (head == "ringcount") {
+            c.ringcount = std::stoll(tok[1]);
+        } else if (head == "shown") {
+            c.shown.emplace_back(pair_of(tok[1]), std::stoll(tok[2]));
+        } else if (head == "pixel") {
+            c.pixel.emplace_back(pair_of(tok[1]), rgb_of(tok[2]));
+        } else {
+            FAIL("grids.txt: unknown canvas line " << raw);
+        }
+    }
+    return out;
+}
+// The canvas's base colours at scale k (the buffer draw_land_marks draws on).
+inline std::vector<U8> canvas_base(const MarkCanvas& c, I64 k) {
+    std::vector<U8> rgb(sz(3 * c.W * k * c.H * k), 0);
+    for (I64 y = 0; y < c.H * k; ++y) {
+        for (I64 x = 0; x < c.W * k; ++x) {
+            const Rgb3& b = c.base[sz((y / k) * c.W + x / k)];
+            for (std::size_t q = 0; q < 3; ++q) rgb[sz((y * c.W * k + x) * 3) + q] = b[q];
+        }
+    }
+    return rgb;
+}
+inline std::vector<U8> canvas_buffer(const MarkCanvas& c, I64 k) {
+    std::vector<U8> rgb = canvas_base(c, k);
+    draw_land_marks(rgb, c.W, c.H, k, c.rows, c.region, c.year);
+    return rgb;
+}
+// The golden's `canvas <name> ...` lines (p6_05_land_marks_reference.canvas_lines).
+inline std::vector<std::string> canvas_lines(const std::vector<MarkCanvas>& cs) {
+    std::vector<std::string> L;
+    for (const MarkCanvas& c : cs) {
+        const Shown s = shown_land_marks(c.rows, c.region, c.W, c.H, c.year);
+        I64 n = 0;
+        for (const U8 v : s.ring) n += v;
+        std::string ids;
+        for (std::size_t i = 0; i < s.id.size(); ++i) ids += (i ? " " : "") + d(s.id[i]);
+        L.push_back("canvas " + c.name + " rings " + d(n) + " " + sha(s.ring));
+        L.push_back("canvas " + c.name + " shown " + sha(std::vector<U8>(ids.begin(), ids.end())));
+        L.push_back("canvas " + c.name + " scale 1 " + sha(canvas_buffer(c, 1)));
+        L.push_back("canvas " + c.name + " scale 2 " + sha(canvas_buffer(c, 2)));
+    }
+    return L;
 }
 
 inline std::string row_text(const Row& r) {

@@ -17,6 +17,7 @@
 #include <vector>
 
 #include "../../../worldgen/tests/derive/p6_05_checks.hpp"
+#include "../../../worldgen/tests/p6_06a_r2_switch.hpp"
 #include "cli_test_support.hpp"
 #include "png_decode.hpp"
 #include "worldgen/db/reader.hpp"
@@ -124,6 +125,7 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
 
 TEST_CASE("cli P6-05 14.2, 20.2 item 7: render --markers tints land marks first, as the port's draw_land_marks; --no-land-marks turns them off") {
     P605_CLI_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();   // the port draws by P6-06a r2 15.1
     Sandbox sb;
     const fs::path db = make(sb, "world", "");
     const p605_f::World w = p605_f::load_world(u8(db));

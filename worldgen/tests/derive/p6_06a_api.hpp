@@ -6,7 +6,7 @@
 // The P6-06a tests are written from the spec before the implementation (on 0.49.0). Every name the spec adds goes
 // through this header or through p6_06a_api_impl.hpp, the only file that calls new library API:
 //   - here: the spec's constants (generator 0.50.0, schema 27, world report v9, trace 4, SHARED_FERRY 8,
-//     ROUTE_FERRY, Crossing::ferry 3, ferry_permille's bounds and shipped value, the raid fields), the worlds (the
+//     Crossing::ferry 3, the r2 drawing constants of 15.1, ferry_permille's bounds and shipped value, the raid fields), the worlds (the
 //     `ferry` root as the shipped data with bridge_cells 0), the golden files and the seams below;
 //   - the ports p6_03_checks.hpp (p603_f: W1, W7, [routes] v9 and the ferry pass at 0.50.0) and p6_05_checks.hpp
 //     (p605_f: M6, M9, the raid group and the youngest shown mark at 0.50.0) need no new API and run now.
@@ -36,6 +36,7 @@
 
 #include <doctest/doctest.h>
 
+#include "../p6_06a_r2_switch.hpp"
 #include "p6_03_api.hpp"
 #include "p6_05_api.hpp"
 #include "worldgen/version.hpp"
@@ -56,7 +57,10 @@ inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v9";       
 inline constexpr I64 TRACE_FERRY = 4;                                                      // 2.5
 inline constexpr I64 SHARED_FERRY = 8;                                                     // 2.4
 inline constexpr int CROSSING_FERRY = 3;                                                   // 2.7
-inline constexpr std::uint8_t ROUTE_FERRY_R = 58, ROUTE_FERRY_G = 34, ROUTE_FERRY_B = 16;  // 2.9
+// r2 15.2: ROUTE_FERRY (r1 2.9) is removed. r2 15.1: the land mark weights, the ring, the corrupted wood
+inline constexpr I64 MARK_TINT = 8, MARK_TINT_OLD = 4, MARK_RING = 12, MARK_RING_OLD = 6;                 // 15.1
+inline constexpr I64 MARK_TINT_CORRUPTED = 9, MARK_TINT_CORRUPTED_OLD = 5, MARK_RING_CONTRAST = 32;      // 15.1
+inline constexpr std::uint8_t MARK_CORRUPTED_R = 40, MARK_CORRUPTED_G = 10, MARK_CORRUPTED_B = 55;        // 15.1
 inline constexpr I64 FERRY_LO = 1000, FERRY_HI = 100000, FERRY_SHIPPED = 4000;             // 2.6
 inline constexpr const char* FERRY_META_KEY = "routes.ferry_permille";                     // 2.7
 inline constexpr I64 MARKS_FIELDS = 35;                                                    // 3.2
@@ -158,7 +162,41 @@ inline int rows_width_at(const std::vector<p603_f::Row>& rows, I32 n, const std:
 inline std::optional<std::array<I32, 4>> index_ferry(const std::string& path, I64 id);
 inline I64 engine_schema_version();
 
+// r2 15.1 (behind UNMAPPED_P606A_R2_API, ../p6_06a_r2_switch.hpp): the library's shown_land_marks on hand rows over a
+// region layer of width x height cells, as (id per cell, ring per cell), and land_mark_pixel.
+struct EngineShown {
+    std::vector<I64> id;
+    std::vector<std::uint8_t> ring;
+};
+inline EngineShown engine_shown_land_marks(const std::vector<p605_f::Row>& rows, const std::vector<I64>& region, I64 width, I64 height, I64 year);
+inline std::array<std::uint8_t, 3> engine_land_mark_pixel(const std::array<std::uint8_t, 3>& base, int kind, bool old, bool ring);
+
 }  // namespace p606aapi
+
+#if defined(UNMAPPED_P606A_R2_API)
+#include <span>
+
+#include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/markers.hpp"
+namespace p606aapi {
+inline EngineShown engine_shown_land_marks(const std::vector<p605_f::Row>& rows, const std::vector<I64>& region, I64 width, I64 height, I64 year) {
+    const worldgen::inspect::LandMarkIndex index = p605api::from_rows(rows, region, width);
+    const auto r = p605api::u16(region);
+    const auto s = worldgen::inspect::shown_land_marks(index, std::span<const std::uint16_t>(r), static_cast<std::uint32_t>(width),
+                                                       static_cast<std::uint32_t>(height), year);
+    return EngineShown{std::vector<I64>(s.id.begin(), s.id.end()), std::vector<std::uint8_t>(s.ring.begin(), s.ring.end())};
+}
+inline std::array<std::uint8_t, 3> engine_land_mark_pixel(const std::array<std::uint8_t, 3>& base, int kind, bool old, bool ring) {
+    const worldgen::inspect::Rgb p = worldgen::inspect::land_mark_pixel(worldgen::inspect::Rgb{base[0], base[1], base[2]}, kind, old, ring);
+    return {p.r, p.g, p.b};
+}
+}  // namespace p606aapi
+#else
+namespace p606aapi {
+inline EngineShown engine_shown_land_marks(const std::vector<p605_f::Row>&, const std::vector<I64>&, I64, I64, I64) { return {}; }
+inline std::array<std::uint8_t, 3> engine_land_mark_pixel(const std::array<std::uint8_t, 3>&, int, bool, bool) { return {0, 0, 0}; }
+}  // namespace p606aapi
+#endif
 
 #if defined(UNMAPPED_P606A_API)
 #include "p6_06a_api_impl.hpp"

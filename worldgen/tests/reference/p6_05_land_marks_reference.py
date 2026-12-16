@@ -74,6 +74,14 @@ BATTLE_KINDS = (22, 23, 71, 85)
 PRIORITY = (8, 6, 1, 4, 2, 3, 5, 7)   # 14.1
 MARK_COLOUR = {1: (170, 30, 30), 2: (120, 160, 40), 3: (170, 150, 60), 4: (120, 40, 20), 5: (110, 100, 90),
                6: (200, 90, 20), 7: (20, 110, 60), 8: (90, 20, 90)}
+# P6-06a r2 15.1 (docs/specs/p6-06a-ferries-and-mark-sizes.md r2; drawing only, under use_050): fill 8/16 (old 4/16),
+# the corrupted wood (40, 10, 55) at 9/16 (old 5/16) with no ring, an edge ring at 12/16 (old 6/16) with the integer
+# contrast rule. Under the P6-05 rules (use_050(False)) the weights 6 and 3 and the colour (90, 20, 90) stay.
+MARK_COLOUR_CORRUPTED_047 = (90, 20, 90)
+MARK_COLOUR_CORRUPTED = (40, 10, 55)
+MARK_TINT, MARK_TINT_OLD, MARK_RING, MARK_RING_OLD = 8, 4, 12, 6
+MARK_TINT_CORRUPTED, MARK_TINT_CORRUPTED_OLD = 9, 5
+MARK_RING_CONTRAST = 32
 GROUPS = ("battle", "plague", "famine", "sack", "ruin", "ravage", "refuge", "dark", "horror")
 _B, _U, _M = (1, 64), (1, 100000), (1, 128)
 FIELDS = []   # (name, lo, hi, shipped), the order of 8
@@ -114,6 +122,7 @@ SMALL_EDITS_050 = dict(SMALL_EDITS, raid_base=1, raid_unit=4, raid_max=5)   # 3.
 def use_050(on=True):
     global V050, FIELDS, FIELD_NAMES, GROUPS, SMALL_EDITS, META_KEYS
     V050 = on
+    MARK_COLOUR[8] = MARK_COLOUR_CORRUPTED if on else MARK_COLOUR_CORRUPTED_047   # P6-06a r2 15.1
     FIELDS = FIELDS_050 if on else FIELDS_047
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     GROUPS = GROUPS_050 if on else GROUPS_047
@@ -886,8 +895,98 @@ def shown_mark(rows, x, y, region_layer, n, year):
     return best[1] if best else None
 
 
+def luma(c):
+    """P4-03 r4 7.5: L(c) = floor((77 R + 150 G + 29 B) / 256)."""
+    return (77 * c[0] + 150 * c[1] + 29 * c[2]) // 256
+
+
+def blend(c, t, a):
+    """P6-06a r2 15: (c (16 - a) + t a + 8) div 16 per channel, a in sixteenths."""
+    return tuple(tint(c[i], t[i], a) for i in range(3))
+
+
+def land_mark_pixel(base, kind, old, ring):
+    """P6-06a r2 15.1 land_mark_pixel(base, kind, old, ring). Reading R2-3: the ring branch is applied as written for
+    any kind (shown_land_marks never sets a ring on kind 8)."""
+    t = MARK_COLOUR[kind]
+    if not ring:
+        if kind == 8:
+            return blend(base, t, MARK_TINT_CORRUPTED_OLD if old else MARK_TINT_CORRUPTED)
+        return blend(base, t, MARK_TINT_OLD if old else MARK_TINT)
+    p = blend(base, t, MARK_RING_OLD if old else MARK_RING)
+    if abs(luma(p) - luma(base)) >= MARK_RING_CONTRAST:
+        return p
+    if luma(base) >= 128:
+        return tuple(c * 8 // 16 for c in p)
+    return tuple(c + (255 - c) * 8 // 16 for c in p)
+
+
+def point_covers(m, x, y):
+    """The disc of a point mark, whatever the map (15.1: `mark_covers` of a neighbour on the map)."""
+    dx, dy = x - m[3], y - m[4]
+    return dx * dx + dy * dy <= m[5] * m[5]
+
+
+def shown_land_marks(rows, region_layer, width, height, year):
+    """P6-06a r2 15.1 shown_land_marks: (id per cell, ring per cell, {id: row}), row-major. id: the shown mark of 4
+    (point marks first, by (priority, larger year, larger id); a region mark only on a hatch cell, (x + y) mod 4 = 0,
+    with no point mark), 0 when none or on an ocean cell (region value 0). ring: 1 when id names a point mark of radius
+    2 or more and kind other than 8 with a 4-neighbour on the map that the mark does not cover (off the map counts as
+    covered). Visits each mark's disc once (the form of p4_markers_reference.draw_land_marks before r2)."""
+    rank = {kd: i for i, kd in enumerate(PRIORITY)}
+    n = width * height
+    best = [None] * n
+    regbest = {}
+    for m in rows:
+        if m[6] > year:
+            continue
+        key = shown_key(rank, m)
+        if m[5] == 0:
+            if m[2] not in regbest or key < regbest[m[2]][0]:
+                regbest[m[2]] = (key, m)
+            continue
+        r = m[5]
+        for y in range(max(0, m[4] - r), min(height - 1, m[4] + r) + 1):
+            for x in range(max(0, m[3] - r), min(width - 1, m[3] + r) + 1):
+                if not point_covers(m, x, y):
+                    continue
+                c = y * width + x
+                if region_layer[c] == 0:
+                    continue
+                b = best[c]
+                if b is None or key < b[0]:
+                    best[c] = (key, m)
+    point = [b is not None for b in best]
+    if regbest:
+        for y in range(height):
+            for x in range((4 - y % 4) % 4, width, 4):   # (x + y) mod 4 = 0
+                c = y * width + x
+                if point[c] or region_layer[c] == 0 or region_layer[c] not in regbest:
+                    continue
+                best[c] = regbest[region_layer[c]]
+    ids = [0] * n
+    ring = bytearray(n)
+    marks = {}
+    for c, b in enumerate(best):
+        if b is None:
+            continue
+        m = b[1]
+        ids[c] = m[0]
+        marks[m[0]] = m
+        if not point[c] or m[5] < 2 or m[1] == 8:
+            continue
+        y, x = divmod(c, width)
+        for nx, ny in ((x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)):
+            if 0 <= nx < width and 0 <= ny < height and not point_covers(m, nx, ny):
+                ring[c] = 1
+                break
+    return ids, ring, marks
+
+
 def draw_land_marks(rgb, width, height, k, rows, region_layer, year, on=True):
-    """14.1 on a buffer of width*k x height*k RGB pixels; the map is width x height cells (width = n)."""
+    """14.1 on a buffer of width*k x height*k RGB pixels; the map is width x height cells (width = n). Under use_050
+    the drawing of P6-06a r2 15.1: every cell with a shown mark, in ascending cell index, every pixel of its block
+    becomes land_mark_pixel(pixel, kind, old, ring), read and written once."""
     if not 1 <= k <= 16:
         raise DrawError("scale")
     if len(rgb) != 3 * width * k * height * k:
@@ -895,6 +994,19 @@ def draw_land_marks(rgb, width, height, k, rows, region_layer, year, on=True):
     if not on:
         return
     W = width * k
+    if V050:
+        ids, ring, marks = shown_land_marks(rows, region_layer, width, height, year)
+        for c, i in enumerate(ids):
+            if i == 0:
+                continue
+            m = marks[i]
+            y, x = divmod(c, width)
+            old = year - m[6] >= OLD_RUIN_YEARS
+            for py in range(y * k, y * k + k):
+                for px in range(x * k, x * k + k):
+                    o = (py * W + px) * 3
+                    rgb[o:o + 3] = bytes(land_mark_pixel(tuple(rgb[o:o + 3]), m[1], old, ring[c] == 1))
+        return
     for y in range(height):
         for x in range(width):
             m = shown_mark(rows, x, y, region_layer, width, year)
@@ -907,6 +1019,114 @@ def draw_land_marks(rgb, width, height, k, rows, region_layer, year, on=True):
                     o = (py * W + px) * 3
                     for ch in range(3):
                         rgb[o + ch] = tint(rgb[o + ch], col[ch], a)
+
+
+# ---------------------------------------------------------------------------
+# P6-06a r2 15.6: the hand canvases at the end of worldgen/tests/data/marks/grids.txt
+# ---------------------------------------------------------------------------
+
+def _xy(t):
+    a, b = t.split(",")
+    return int(a), int(b)
+
+
+def parse_canvases(path=None):
+    """[{name, W, H, year, region, base (list of rgb per cell), rows, ring (set or None), ringcount, shown, pixel}] of
+    the `canvas` blocks (format at the file's head)."""
+    path = path or GRIDS
+    out = []
+    cur = None
+    on = False
+    with open(path, encoding="ascii") as f:
+        for raw in f:
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            tok = line.split()
+            head, rest = tok[0], tok[1:]
+            if head == "canvas":
+                kv = _kv(rest[1:])
+                W, H = int(kv["W"]), int(kv["H"])
+                base = tuple(int(v) for v in kv["base"].split(","))
+                cur = dict(name=rest[0], W=W, H=H, year=int(kv["year"]), region=[1] * (W * H), base=[base] * (W * H),
+                           rows=[], ring=None, ringcount=None, shown=[], pixel=[])
+                out.append(cur)
+                on = True
+                continue
+            if not on:
+                continue
+            W = cur["W"]
+            if head in ("sea", "colour"):
+                x0, y0, x1, y1 = (int(v) for v in rest[0].split(","))
+                for y in range(y0, y1 + 1):
+                    for x in range(x0, x1 + 1):
+                        if head == "sea":
+                            cur["region"][y * W + x] = 0
+                        else:
+                            cur["base"][y * W + x] = tuple(int(v) for v in rest[1].split(","))
+            elif head == "mark":
+                kv = _kv(rest[1:])
+                cur["rows"].append((int(rest[0]), int(kv["kind"]), int(kv.get("region", 1)), int(kv["x"]), int(kv["y"]),
+                                    int(kv["radius"]), int(kv["year"]), int(rest[0]), 0))
+            elif head == "ring":
+                cur["ring"] = (cur["ring"] or set()) | set(_xy(t) for t in rest)
+            elif head == "ringcount":
+                cur["ringcount"] = int(rest[0])
+            elif head == "shown":
+                cur["shown"].append((_xy(rest[0]), int(rest[1])))
+            elif head == "pixel":
+                cur["pixel"].append((_xy(rest[0]), tuple(int(v) for v in rest[1].split(","))))
+            else:
+                fatal("grids.txt: unknown canvas line %s" % line)
+    return out
+
+
+def canvas_buffer(cv, k=1):
+    """The canvas drawn by draw_land_marks at scale k over its base colours."""
+    W, H = cv["W"], cv["H"]
+    rgb = bytearray(3 * W * k * H * k)
+    for c, col in enumerate(cv["base"]):
+        y, x = divmod(c, W)
+        for py in range(y * k, y * k + k):
+            for px in range(x * k, x * k + k):
+                o = (py * W * k + px) * 3
+                rgb[o:o + 3] = bytes(col)
+    draw_land_marks(rgb, W, H, k, cv["rows"], cv["region"], cv["year"])
+    return rgb
+
+
+def canvas_lines(canvases=None):
+    """Golden lines of the 15.6 mark canvases: ring count and hash, shown ids hash, the drawing at scales 1 and 2."""
+    L = []
+    for cv in canvases or parse_canvases():
+        ids, ring, _m = shown_land_marks(cv["rows"], cv["region"], cv["W"], cv["H"], cv["year"])
+        L.append("canvas %s rings %d %s" % (cv["name"], sum(ring), sha(bytes(ring))))
+        L.append("canvas %s shown %s" % (cv["name"], sha(" ".join(str(i) for i in ids).encode("ascii"))))
+        L.append("canvas %s scale 1 %s" % (cv["name"], sha(canvas_buffer(cv, 1))))
+        L.append("canvas %s scale 2 %s" % (cv["name"], sha(canvas_buffer(cv, 2))))
+    return L
+
+
+def canvas_selfcheck(canvases=None):
+    """The hand values of the 15.6 canvases against this reference; a list of failures."""
+    fails = []
+    for cv in canvases or parse_canvases():
+        W = cv["W"]
+        ids, ring, _m = shown_land_marks(cv["rows"], cv["region"], W, cv["H"], cv["year"])
+        got = set((c % W, c // W) for c, v in enumerate(ring) if v)
+        if cv["ring"] is not None and got != cv["ring"]:
+            fails.append("canvas %s ring: extra %s missing %s" % (cv["name"], sorted(got - cv["ring"]), sorted(cv["ring"] - got)))
+        if cv["ringcount"] is not None and len(got) != cv["ringcount"]:
+            fails.append("canvas %s ring count %d, hand %d" % (cv["name"], len(got), cv["ringcount"]))
+        for (x, y), want in cv["shown"]:
+            if ids[y * W + x] != want:
+                fails.append("canvas %s shown %d,%d %d, hand %d" % (cv["name"], x, y, ids[y * W + x], want))
+        buf = canvas_buffer(cv)
+        for (x, y), want in cv["pixel"]:
+            o = (y * W + x) * 3
+            if tuple(buf[o:o + 3]) != want:
+                fails.append("canvas %s pixel %d,%d %s, hand %s" % (cv["name"], x, y, tuple(buf[o:o + 3]), want))
+    return fails
 
 
 def settlement_glyph_radius():
@@ -1138,6 +1358,8 @@ def parse_grids(path=GRIDS):
                 continue
             tok = line.split()
             head, rest = tok[0], tok[1:]
+            if head == "canvas":   # P6-06a r2 15.6: the drawing canvases close the file (parse_canvases)
+                break
             if head == "grid":
                 kv = _kv(rest[1:])
                 w = World()
@@ -1650,6 +1872,16 @@ def selfcheck(inputs=INPUTS):
         ok([rad(t, "refuge", y) for y in (222, 426, 825, 1445, 2224, 2579)] == [8, 10, 11, 13, 15, 16], "3.3 refuge radii")
         ok(rad(t, "ravage", 7000) == 10, "3.4: 7,000 might gives 10 of 12")
         ok(marks_radii(dict(t, raid_base=13)) == "raid_base 13 is above raid_max 12", "3.2 marks_radii raid")
+        # P6-06a r2 15.1, 15.6: the hand canvases, and shown_land_marks against the cell-by-cell shown_mark
+        for f in canvas_selfcheck():
+            ok(False, f)
+        for year in LM_YEARS:
+            ids, _r, _m = shown_land_marks(LM_ROWS, LM_REGION, LM_W, LM_H, year)
+            slow = [0] * (LM_W * LM_H)
+            for c in range(LM_W * LM_H):
+                m = shown_mark(LM_ROWS, c % LM_W, c // LM_W, LM_REGION, LM_W, year)
+                slow[c] = 0 if m is None else m[0]
+            ok(ids == slow, "15.1 shown_land_marks is shown_mark on the LM canvas at %d" % year)
     ok(tuning_of_root(DATA_DIR) == small_tuning(), "the fixture file holds the marks-small values")
     # 6: the worked example
     ok(rad(t, "battle", 1000) == 5 and rad(t, "battle", 9000) == 12 and t["blight_radius_2"] == 50, "6 worked example")

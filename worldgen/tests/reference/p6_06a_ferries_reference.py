@@ -244,6 +244,35 @@ def marks_lines():
 
 
 # ---------------------------------------------------------------------------
+# r2 15: drawing that can be seen (the constants of 15.1, the dash rule of 15.2, the hand canvases of 15.6)
+# ---------------------------------------------------------------------------
+
+def drawing_constant_lines():
+    return ["constant mark_tint %d old %d" % (mk.MARK_TINT, mk.MARK_TINT_OLD),
+            "constant mark_ring %d old %d" % (mk.MARK_RING, mk.MARK_RING_OLD),
+            "constant mark_tint_corrupted %d old %d" % (mk.MARK_TINT_CORRUPTED, mk.MARK_TINT_CORRUPTED_OLD),
+            "constant mark_colour_corrupted %d %d %d" % mk.MARK_COLOUR[8],
+            "constant mark_ring_contrast %d" % mk.MARK_RING_CONTRAST]
+
+
+PIXEL_BASES = ((200, 200, 200), (100, 100, 100), (0, 0, 0), (255, 255, 255), (170, 150, 60), (120, 40, 20),
+               (40, 10, 55), (30, 60, 140))
+
+
+def drawing_lines():
+    """`dashes m <m> <positions>` for m 1 to 40; `pixel <kind> <old> <ring> <base> <rgb>` of land_mark_pixel over a
+    set of bases; the mark canvases (marks/grids.txt) and the ferry canvases (routes/grids.txt) of 15.6."""
+    L = ["dashes m %d %s" % (m, ",".join(str(i) for i in rt.ferry_dash_positions(m))) for m in range(1, 41)]
+    for kind in range(1, 9):
+        for old in (0, 1):
+            for ring in (0, 1):
+                for b in PIXEL_BASES:
+                    L.append("pixel %d %d %d %d,%d,%d %d,%d,%d" % ((kind, old, ring) + b +
+                                                                 mk.land_mark_pixel(b, kind, old == 1, ring == 1)))
+    return L + mk.canvas_lines() + rt.canvas_lines()
+
+
+# ---------------------------------------------------------------------------
 # Worlds
 # ---------------------------------------------------------------------------
 
@@ -287,14 +316,15 @@ def world_lines(case, path, tname):
 def golden_text(inputs=INPUTS):
     use_050()
     t = rt.tuning_for(FERRY_ROOT)
-    L = ["# P6-06a ferry crossings and mark sizes: golden vectors (docs/specs/p6-06a-ferries-and-mark-sizes.md r1, 9).",
+    L = ["# P6-06a ferry crossings and mark sizes: golden vectors (docs/specs/p6-06a-ferries-and-mark-sizes.md r2, 9, 15).",
          "# Written by worldgen/tests/reference/p6_06a_ferries_reference.py golden from the spec alone; never from C++",
          "# output. Grids: worldgen/tests/data/routes/grids.txt (`ferry-*`) and worldgen/tests/data/marks/grids.txt",
-         "# (raid-dead, refuge-years, stack). The world case is the 0.49.0 world of seed 57 at 1024 (shipped data;",
-         "# history and geography do not change in P6-06a) replayed with the `ferry` root's derive.routes.",
+         "# (raid-dead, refuge-years, stack), and the drawing canvases of 15.6 at the end of both files. The world case",
+         "# is the world of seed 57 at 1024 (shipped data; history and geography do not change in P6-06a) replayed",
+         "# with the `ferry` root's derive.routes.",
          "constant version %s" % VERSION, "constant schema %d" % SCHEMA, "constant report_header %s" % REPORT_HEADER,
          "constant schema_refusal %s" % SCHEMA_REFUSAL, "constant trace_ferry %d" % rt.TRACE_FERRY,
-         "constant shared_ferry %d" % rt.SHARED_FERRY, "constant route_ferry %d %d %d" % rt.COLOUR["ROUTE_FERRY"],
+         "constant shared_ferry %d" % rt.SHARED_FERRY,
          "constant crossing_ferry 3", "constant ferry_field %s %d %d absent %d" % rt.FERRY_FIELD,
          "constant ferry_shipped %d" % rt.ferry_of(rt.tuning_for("shipped")),
          "constant ferry_root bridge_cells %d ferry_permille %d" % (t["bridge_cells"], rt.ferry_of(t)),
@@ -302,7 +332,8 @@ def golden_text(inputs=INPUTS):
     L += ["field %s %d %d %d" % f for f in mk.FIELDS if f[0].startswith("raid_")]
     L += ["small %s %d" % (n, mk.small_tuning()[n]) for n in ("raid_base", "raid_unit", "raid_max")]
     L += ["routes_key %s" % k for k in rt.ROUTES_KEYS_050]
-    L += ferry_grid_lines() + reader_lines() + radius_lines() + marks_lines()
+    L += drawing_constant_lines()
+    L += ferry_grid_lines() + reader_lines() + radius_lines() + marks_lines() + drawing_lines()
     case, inp = FERRY_WORLD
     path = os.path.join(inputs, inp + ".db")
     if not os.path.exists(path):
@@ -443,6 +474,16 @@ def selfcheck():
             ok(want[label] in ln, "reader %s: %s" % (label, ln))
         if label == "W1-trail-trace4":
             ok("W1" in ln or "bad code" in ln, ln)
+    # r2 15.6: the hand canvases of both grid files, and the dash examples of 15.2
+    for f in mk.canvas_selfcheck() + rt.canvas_selfcheck():
+        ok(False, f)
+    for m, want in ((1, [0]), (2, [0]), (3, [0]), (4, [0, 3]), (5, [0, 4]), (7, [0, 6]), (8, [0, 1, 6, 7]),
+                    (9, [0, 1, 7, 8]), (12, [0, 1, 10, 11]), (13, [0, 1, 11, 12]), (14, [0, 1, 6, 7, 12, 13])):
+        ok(rt.ferry_dash_positions(m) == want, "15.2 dashes of m = %d: %s" % (m, rt.ferry_dash_positions(m)))
+    for m in range(8, 200):   # 15.2: gaps of at least 4 cells; the first dash at 0, the last ending at m - 1
+        ps = rt.ferry_dash_positions(m)
+        gaps = [ps[2 * j + 2] - ps[2 * j + 1] - 1 for j in range(len(ps) // 2 - 1)]
+        ok(ps[0] == 0 and ps[-1] == m - 1 and min(gaps) >= 4 and len(set(ps)) == len(ps), "15.2 dash shape m = %d" % m)
     for f in fails:
         print("FAIL:", f)
     print("selfcheck: %d failures" % len(fails))

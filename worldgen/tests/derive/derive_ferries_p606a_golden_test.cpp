@@ -1,4 +1,4 @@
-// P6-06a ferry crossings and mark sizes (docs/specs/p6-06a-ferries-and-mark-sizes.md r1) 9: the golden files.
+// P6-06a ferry crossings and mark sizes (docs/specs/p6-06a-ferries-and-mark-sizes.md r2) 9 and 15: the golden files.
 // `worldgen-tests-ferries-golden`: the golden's constants against the spec, the ports (p6_03_checks.hpp,
 // p6_05_checks.hpp, p6_06a_checks.hpp) against every grid, reader, radius and stack line of
 // worldgen/tests/golden/p6-06a-ferries.txt (from p6_06a_ferries_reference.py), and the identity golden's form.
@@ -69,16 +69,96 @@ TEST_CASE("P6-06a 9: the golden's constants are the spec's") {
     CHECK(c["schema_refusal"] == p606aapi::SCHEMA_REFUSAL);
     CHECK(c["trace_ferry"] == std::to_string(p606aapi::TRACE_FERRY));
     CHECK(c["shared_ferry"] == std::to_string(p606aapi::SHARED_FERRY));
-    CHECK(c["route_ferry"] == "58 34 16");
+    CHECK(c.count("route_ferry") == 0U);   // r2 15.2: ROUTE_FERRY and its constant line are removed
     CHECK(c["crossing_ferry"] == "3");
     CHECK(c["ferry_field"] == "ferry_permille 1000 100000 absent 0");
     CHECK(c["ferry_shipped"] == std::to_string(p606aapi::FERRY_SHIPPED));
     CHECK(c["ferry_root"] == "bridge_cells 0 ferry_permille 4000");
     CHECK(c["meta_key"] == p606aapi::FERRY_META_KEY);
     CHECK(c["marks_fields"] == std::to_string(p606aapi::MARKS_FIELDS));
-    CHECK(p603_f::ROUTE_FERRY.r == p606aapi::ROUTE_FERRY_R);
-    CHECK(p603_f::ROUTE_FERRY.g == p606aapi::ROUTE_FERRY_G);
-    CHECK(p603_f::ROUTE_FERRY.b == p606aapi::ROUTE_FERRY_B);
+}
+
+TEST_CASE("P6-06a r2 15.1: the golden's drawing constants are the spec's and the ports'") {
+    auto c = constants();
+    using p606aapi::I64;
+    const auto two = [](I64 a, I64 b) { return std::to_string(a) + " old " + std::to_string(b); };
+    CHECK(c["mark_tint"] == two(p606aapi::MARK_TINT, p606aapi::MARK_TINT_OLD));
+    CHECK(c["mark_ring"] == two(p606aapi::MARK_RING, p606aapi::MARK_RING_OLD));
+    CHECK(c["mark_tint_corrupted"] == two(p606aapi::MARK_TINT_CORRUPTED, p606aapi::MARK_TINT_CORRUPTED_OLD));
+    CHECK(c["mark_colour_corrupted"] == "40 10 55");
+    CHECK(c["mark_ring_contrast"] == "32");
+    CHECK(p605_f::MARK_TINT == p606aapi::MARK_TINT);
+    CHECK(p605_f::MARK_TINT_OLD == p606aapi::MARK_TINT_OLD);
+    CHECK(p605_f::MARK_RING == p606aapi::MARK_RING);
+    CHECK(p605_f::MARK_RING_OLD == p606aapi::MARK_RING_OLD);
+    CHECK(p605_f::MARK_TINT_CORRUPTED == p606aapi::MARK_TINT_CORRUPTED);
+    CHECK(p605_f::MARK_TINT_CORRUPTED_OLD == p606aapi::MARK_TINT_CORRUPTED_OLD);
+    CHECK(p605_f::MARK_RING_CONTRAST == p606aapi::MARK_RING_CONTRAST);
+    CHECK(p605_f::mark_colour(8) == std::array<p605_f::U8, 3>{p606aapi::MARK_CORRUPTED_R, p606aapi::MARK_CORRUPTED_G, p606aapi::MARK_CORRUPTED_B});
+}
+
+namespace {
+std::array<std::uint8_t, 3> rgb3(const std::string& t) {
+    std::array<std::uint8_t, 3> v{};
+    std::size_t at = 0;
+    for (std::size_t i = 0; i < 3; ++i) {
+        const auto e = t.find(',', at);
+        v[i] = static_cast<std::uint8_t>(std::stoi(t.substr(at, e - at)));
+        at = e + 1;
+    }
+    return v;
+}
+}  // namespace
+
+TEST_CASE("P6-06a r2 15.1, 15.2, 15.6: the ports give the golden's dash, pixel and canvas lines") {
+    std::vector<std::string> dl;
+    for (I64 m = 1; m <= 40; ++m) {
+        std::string ps;
+        for (const I64 i : p603_f::ferry_dash_positions(m)) ps += (ps.empty() ? "" : ",") + std::to_string(i);
+        dl.push_back("dashes m " + std::to_string(m) + " " + ps);
+    }
+    CHECK(dl == golden_of("dashes m "));
+    const auto px = golden_of("pixel ");
+    REQUIRE(px.size() == 8U * 2U * 2U * 8U);
+    for (const std::string& l : px) {
+        const auto w = words(l);
+        CAPTURE(l);
+        CHECK(p605_f::land_mark_pixel(rgb3(w[4]), std::stoll(w[1]), w[2] == "1", w[3] == "1") == rgb3(w[5]));
+    }
+    std::vector<std::string> cl = p605_f::canvas_lines(p605_f::parse_canvases());
+    for (const std::string& l : p603_f::canvas_lines(p603_f::parse_canvases())) cl.push_back(l);
+    CHECK(cl == golden_of("canvas "));
+}
+
+TEST_CASE("P6-06a r2 15.1, 15.2, 15.6: the library gives the golden's pixel and canvas lines") {
+    P606A_REQUIRE_R2();
+    for (const std::string& l : golden_of("pixel ")) {
+        const auto w = words(l);
+        CAPTURE(l);
+        CHECK(p606aapi::engine_land_mark_pixel(rgb3(w[4]), std::stoi(w[1]), w[2] == "1", w[3] == "1") == rgb3(w[5]));
+    }
+    for (const p605_f::MarkCanvas& c : p605_f::parse_canvases()) {
+        CAPTURE(c.name);
+        const auto s = p606aapi::engine_shown_land_marks(c.rows, c.region, c.W, c.H, c.year);
+        const p605_f::Shown want = p605_f::shown_land_marks(c.rows, c.region, c.W, c.H, c.year);
+        CHECK(s.id == want.id);
+        CHECK(s.ring == want.ring);
+        for (const I64 k : {I64{1}, I64{2}}) {
+            std::vector<std::uint8_t> eng = p605_f::canvas_base(c, k);
+            REQUIRE(p605api::engine_draw_rows(eng, c.W, c.H, k, c.rows, c.region, c.year, true));
+            CHECK(eng == p605_f::canvas_buffer(c, k));
+        }
+    }
+    for (const p603_f::FerryCanvas& c : p603_f::parse_canvases()) {
+        CAPTURE(c.name);
+        const std::vector<std::uint8_t> water(c.water.begin(), c.water.end());
+        for (const I64 k : {I64{1}, I64{2}}) {
+            std::vector<std::uint8_t> eng(p603_f::sz(3 * c.W * k * c.H * k), 0);
+            REQUIRE(p603api::engine_draw_rows(eng, static_cast<std::uint32_t>(c.W), static_cast<std::uint32_t>(c.H), static_cast<std::uint32_t>(k), c.rows,
+                                              water, c.year, c.o));
+            CHECK(eng == p603_f::canvas_buffer(c, k));
+        }
+    }
 }
 
 TEST_CASE("P6-06a 2.8, 3.2: the golden's routes keys, raid fields and small values are the ports'") {

@@ -140,8 +140,38 @@ COLOURS = (("ROUTE_ROAD_CORE", (250, 236, 196)), ("ROUTE_ROAD_EDGE", (58, 34, 16
            ("ROUTE_TRAIL", (140, 88, 38)), ("ROUTE_SEA", (238, 242, 246)), ("ROUTE_OLD_ROAD", (178, 164, 142)),
            ("ROUTE_OLD_ROAD_EDGE", (92, 84, 74)))
 SITE_GLYPH_OFFSET = 7   # P6-02: the harbour glyph at (0, +7) from its quay cell
-COLOUR = dict(COLOURS)
-COLOUR["ROUTE_FERRY"] = (58, 34, 16)   # P6-06a 2.9
+COLOUR = dict(COLOURS)   # P6-06a r2 15.2: ROUTE_FERRY (r1 2.9) is removed; a crossing takes the road's colours
+
+
+def ferry_dash_positions(m):
+    """P6-06a r2 15.2: the crossing positions i (0 to m - 1) of the dash cells of a crossing of m water cells: one
+    dash {0} for m 1 to 3, two {0, m - 1} for 4 to 7, else k = (m + 4) div 6 dashes of 2 cells at s_j and s_j + 1,
+    s_j = 2 j + floor(j T / (k - 1)), T = m - 2 k."""
+    if m <= 0:
+        return []
+    if m <= 3:
+        return [0]
+    if m <= 7:
+        return [0, m - 1]
+    k = (m + 4) // 6
+    T = m - 2 * k
+    out = []
+    for j in range(k):
+        sj = 2 * j + (j * T) // (k - 1)
+        out += [sj, sj + 1]
+    return out
+
+
+def crossing_of_cells(cs, water):
+    """The crossing of a trace-4 chain read from the water layer: its cells of water class lake or sea, in chain order
+    (2.3: a ferry chain is leg A, one water run, leg B, and a leg holds no lake or sea cell). Reading R2-6."""
+    return [c for c in cs if water[c] >= LAKE]
+
+
+def ferry_dash_cells(cs, water):
+    """15.2: the dash cells of a trace-4 chain, in chain order."""
+    cr = crossing_of_cells(cs, water)
+    return [cr[i] for i in ferry_dash_positions(len(cr))]
 
 # 16: the [routes] keys in order
 ROUTES_KEYS = ("roads", "roads_by_trace", "pass_roads", "trails", "trails_untraced", "sea_routes", "road_cells",
@@ -1353,6 +1383,8 @@ def parse_grids(path=GRIDS):
         if not line.strip() or line.startswith("#"):
             continue
         p = line.split()
+        if p[0] == "canvas":   # P6-06a r2 15.6: the drawing canvases close the file (parse_canvases)
+            break
         if p[0] == "grid":
             cur = dict(name=p[1], N=int(p[2]), seed=0, E=100, set={}, maps={}, towns=[], borders=[], passes=[],
                        roads=[], seas=[], sites=[], probes=[], control=[], rels=[])
@@ -2112,10 +2144,11 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
             for xx in range(k):
                 rgb[base + 3 * xx:base + 3 * xx + 3] = bytes(col)
 
-    def cased(lst, core, case, bcase):
+    def cased(lst, core, case, bcase, nocase=()):
         """A cased line: case on dry neighbours, the bridge case on a water neighbour of a listed water cell, nothing
-        on a water neighbour of a dry cell, then the core on every listed cell."""
-        mask = set(lst)
+        on a water neighbour of a dry cell, then the core on every listed cell. P6-06a r2 15.3: no case on a cell of
+        `nocase` (the crossing cells of old ferries)."""
+        mask = set(lst) | set(nocase)
         for c in lst:
             x, y = c % W, c // W
             for dx, dy in D8:
@@ -2141,11 +2174,15 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
         return [(p, c) for p, c in enumerate(cs) if water[c] <= 1]
     if opts["old_roads"]:
         lst = []
+        nocase = set()
         for r in rows:
             if old_road(r, year):
                 lst += [c for p, c in land_of(r) if water[c] != 0 or p % 6 < 4]
+                if V050 and r[13] == TRACE_FERRY:   # r2 15.3: the old crossing's dash cells, its crossing uncased
+                    lst += ferry_dash_cells(cells[r[0]], water)
+                    nocase |= set(crossing_of_cells(cells[r[0]], water))
         if lst:
-            cased(lst, COLOUR["ROUTE_OLD_ROAD"], COLOUR["ROUTE_OLD_ROAD_EDGE"], COLOUR["ROUTE_OLD_ROAD_EDGE"])
+            cased(lst, COLOUR["ROUTE_OLD_ROAD"], COLOUR["ROUTE_OLD_ROAD_EDGE"], COLOUR["ROUTE_OLD_ROAD_EDGE"], nocase)
     if opts["sea_routes"]:
         for r in rows:
             if r[1] == 4 and in_force(r, year):
@@ -2163,12 +2200,30 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
                 for p, c in enumerate(cells[r[0]]):
                     if p % 2 == 0:
                         put(c, COLOUR["ROUTE_TRAIL"])
-    if opts["roads"]:   # P6-06a 2.9 pass 3a (reading F-T5: under the Roads box): the crossing of each trace-4 row
-        for r in rows:  # in force, at chain positions p with p mod 4 < 2, in ROUTE_FERRY, no case
+    if opts["roads"] and V050:   # P6-06a r2 15.2 pass 3a (reading F-T5: under the Roads box): the dash cells of
+        lst = []                   # every trace-4 row in force, ascending row id then chain order, each cell once,
+        seen = set()               # cased with the road's colours; no case on any crossing cell of those rows
+        nocase = set()
+        for r in sorted(rows, key=lambda r: r[0]):
             if r[1] in (1, 2) and r[13] == TRACE_FERRY and in_force(r, year):
-                for p, c in enumerate(cells[r[0]]):
-                    if water[c] >= LAKE and p % 4 < 2:
-                        put(c, COLOUR["ROUTE_FERRY"])
+                for c in ferry_dash_cells(cells[r[0]], water):
+                    if c not in seen:
+                        seen.add(c)
+                        lst.append(c)
+                nocase |= set(crossing_of_cells(cells[r[0]], water))
+        nocase |= seen
+        for c in lst:
+            x, y = c % W, c // W
+            for dx, dy in D8:
+                nx, ny = x + dx, y + dy
+                if not (0 <= nx < W and 0 <= ny < height):
+                    continue
+                n = ny * W + nx
+                if n in nocase:
+                    continue
+                put(n, COLOUR["ROUTE_ROAD_EDGE"] if water[n] == 0 else COLOUR["ROUTE_BRIDGE_EDGE"])
+        for c in lst:
+            put(c, COLOUR["ROUTE_ROAD_CORE"])
     if opts["roads"]:
         lst = []
         seen = set()
@@ -2182,6 +2237,98 @@ def draw_routes(rgb, width, height, k, rows, water, year, opts=ALL_ON):
         if lst:
             cased(lst, COLOUR["ROUTE_ROAD_CORE"], COLOUR["ROUTE_ROAD_EDGE"], COLOUR["ROUTE_BRIDGE_EDGE"])
     return rgb
+
+
+# ---------------------------------------------------------------------------
+# P6-06a r2 15.6: the ferry canvases at the end of worldgen/tests/data/routes/grids.txt
+# ---------------------------------------------------------------------------
+
+PIXEL_WORDS = {"core": "ROUTE_ROAD_CORE", "edge": "ROUTE_ROAD_EDGE", "bedge": "ROUTE_BRIDGE_EDGE",
+               "old": "ROUTE_OLD_ROAD", "oldedge": "ROUTE_OLD_ROAD_EDGE"}
+
+
+def parse_canvases(path=None):
+    """[{name, W, H, year, opts, water, rows, dash {id: positions}, pixel [((x, y), word)]}] of the `canvas` blocks."""
+    out = []
+    cur = None
+    with open(path or GRIDS, encoding="ascii") as f:
+        for raw in f:
+            line = raw.split("#", 1)[0].strip()
+            if not line:
+                continue
+            p = line.split()
+            if p[0] == "canvas":
+                kv = dict(t.split("=", 1) for t in p[2:])
+                W, H = int(kv["W"]), int(kv["H"])
+                opts = dict(ALL_ON)
+                for o in ("roads", "trails", "sea_routes", "old_roads"):
+                    if o in kv:
+                        opts[o] = kv[o] == "1"
+                cur = dict(name=p[1], W=W, H=H, year=int(kv["year"]), opts=opts, water=[0] * (W * H), rows=[], dash={},
+                           pixel=[])
+                out.append(cur)
+                continue
+            if cur is None:
+                continue
+            W = cur["W"]
+            if p[0] == "lake":
+                x0, y0, x1, y1 = (int(v) for v in p[1].split(","))
+                for y in range(y0, y1 + 1):
+                    for x in range(x0, x1 + 1):
+                        cur["water"][y * W + x] = LAKE
+            elif p[0] == "road":   # road ID kind=K trace=T built=Y [ended=Y] line=x0,x1,y
+                kv = dict(t.split("=", 1) for t in p[2:])
+                x0, x1, y = (int(v) for v in kv["line"].split(","))
+                cs = [y * W + x for x in range(x0, x1 + 1)]
+                ended = int(kv["ended"]) if "ended" in kv else None
+                rid = int(p[1])
+                cur["rows"].append((rid, int(kv["kind"]), 2, 0, 0, 0, 0, 1, 0, int(kv["built"]), 1, ended,
+                                    2 if ended is not None else 0, int(kv["trace"]), len(cs), encode_points(cs, W)))
+            elif p[0] == "dash":
+                cur["dash"][int(p[1])] = [int(v) for v in p[2].split(",")]
+            elif p[0] == "pixel":
+                x, y = (int(v) for v in p[1].split(","))
+                cur["pixel"].append(((x, y), p[2]))
+            else:
+                fatal("grids.txt: unknown canvas line %s" % line)
+    return out
+
+
+def canvas_buffer(cv, k=1):
+    buf = bytearray(3 * cv["W"] * k * cv["H"] * k)
+    draw_routes(buf, cv["W"], cv["H"], k, cv["rows"], cv["water"], cv["year"], cv["opts"])
+    return buf
+
+
+def canvas_lines(canvases=None):
+    L = []
+    for cv in canvases or parse_canvases():
+        for r in cv["rows"]:
+            cr = crossing_of_cells(decode_points(r[15], cv["W"]), cv["water"])
+            L.append("canvas %s r%d crossing %d dashes %s" % (cv["name"], r[0], len(cr),
+                                                              ",".join(str(i) for i in ferry_dash_positions(len(cr)))))
+        L.append("canvas %s scale 1 %s" % (cv["name"], hashlib.sha256(bytes(canvas_buffer(cv, 1))).hexdigest()))
+        L.append("canvas %s scale 2 %s" % (cv["name"], hashlib.sha256(bytes(canvas_buffer(cv, 2))).hexdigest()))
+    return L
+
+
+def canvas_selfcheck(canvases=None):
+    fails = []
+    for cv in canvases or parse_canvases():
+        W = cv["W"]
+        for r in cv["rows"]:
+            if r[0] in cv["dash"]:
+                cr = crossing_of_cells(decode_points(r[15], W), cv["water"])
+                got = ferry_dash_positions(len(cr))
+                if got != cv["dash"][r[0]]:
+                    fails.append("canvas %s r%d dashes %s, hand %s" % (cv["name"], r[0], got, cv["dash"][r[0]]))
+        buf = canvas_buffer(cv)
+        for (x, y), word in cv["pixel"]:
+            o = (y * W + x) * 3
+            want = (0, 0, 0) if word == "none" else COLOUR[PIXEL_WORDS[word]]
+            if tuple(buf[o:o + 3]) != want:
+                fails.append("canvas %s pixel %d,%d %s, hand %s" % (cv["name"], x, y, tuple(buf[o:o + 3]), word))
+    return fails
 
 
 def draw_years(w):
