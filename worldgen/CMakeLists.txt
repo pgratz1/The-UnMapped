@@ -128,6 +128,30 @@ add_library(worldgen STATIC
     # P4-01: the timeline, the civilization colours and the territory image.
     src/history/timeline.cpp
     src/inspect/territory.cpp
+    # P6-03: the road network (stage routes), its reader, report and drawing.
+    src/derive/routes.cpp
+    src/derive/routes_trace.cpp
+    src/derive/routes_smooth.cpp
+    src/derive/routes_trails.cpp
+    src/derive/routes_points.cpp
+    src/derive/route_checks.cpp
+    src/inspect/route_index.cpp
+    src/inspect/routes_report.cpp
+    src/inspect/routes_draw.cpp
+    # P6-04: sites and dungeon records (stage sites), its reader, report and drawing.
+    src/derive/sites.cpp
+    src/derive/sites_place.cpp
+    src/derive/sites_dungeon.cpp
+    src/derive/site_checks.cpp
+    src/inspect/site_index.cpp
+    src/inspect/sites_report.cpp
+    src/inspect/sites_draw.cpp
+    # P6-05: land marks (stage marks), its reader, report and drawing.
+    src/derive/marks.cpp
+    src/derive/mark_checks.cpp
+    src/inspect/land_mark_index.cpp
+    src/inspect/marks_report.cpp
+    src/inspect/marks_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

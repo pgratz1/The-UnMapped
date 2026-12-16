@@ -114,7 +114,8 @@ void check_i1(const std::string& path, const std::string& name) {
         static const std::set<std::string> tables = {"age", "artifact_kind", "beast", "biome", "climate", "culture",
                                                      "god", "guild_kind", "layer", "monster_kind", "pass", "race",
                                                      "race_biome", "region", "region_biome", "region_border"};
-        if (x.rfind("schema ", 0) == 0 || x.rfind("layer ", 0) == 0) return true;
+        // P6-03 (0.45.0, schema 22): the schema line moves with table road, so only the layers and tables are kept.
+        if (x.rfind("layer ", 0) == 0) return true;
         if (x.rfind("table ", 0) != 0) return false;
         const std::size_t sp = x.find(' ', 6);
         return tables.count(x.substr(6, sp - 6)) == 1U;
@@ -127,7 +128,7 @@ void check_i1(const std::string& path, const std::string& name) {
     for (const std::string& x : got) {
         if (kept(x)) got_kept.push_back(x);
     }
-    CHECK(want.size() == 36U);
+    CHECK(want.size() == 35U);   // 36 with the schema line before P6-03
     CHECK(got_kept == want);
     const std::map<std::int64_t, std::string> ident = identity_templates();
     auto rows = r.table_rows("event_kind");

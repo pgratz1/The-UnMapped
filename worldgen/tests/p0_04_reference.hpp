@@ -200,6 +200,30 @@ inline constexpr std::string_view DDL_ARTIFACT_HOLDING =
 inline constexpr std::string_view DDL_GUILD_KIND =
     "CREATE TABLE guild_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, noun TEXT NOT "
     "NULL, side INTEGER NOT NULL, hidden INTEGER NOT NULL, min_kind INTEGER NOT NULL, work TEXT NOT NULL) STRICT";
+// The table of P6-03 13.1 (schema 22), byte for byte (spec text on one line).
+inline constexpr std::string_view DDL_ROAD =
+    "CREATE TABLE road (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, width INTEGER NOT NULL, from_settlement "
+    "INTEGER NOT NULL, to_settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, to_site INTEGER NOT NULL, builder "
+    "INTEGER NOT NULL, partner INTEGER NOT NULL, built_year INTEGER NOT NULL, built_event INTEGER NOT NULL, "
+    "ended_year INTEGER, ending_event INTEGER NOT NULL, trace INTEGER NOT NULL, cells INTEGER NOT NULL, points BLOB "
+    "NOT NULL) STRICT";
+// The four tables of P6-04 12.1 (schema 23), byte for byte (spec text on one line).
+inline constexpr std::string_view DDL_DERIVED_SITE =
+    "CREATE TABLE derived_site (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER "
+    "NOT NULL, y INTEGER NOT NULL, settlement INTEGER NOT NULL, founder_civ INTEGER NOT NULL, origin_year INTEGER NOT "
+    "NULL, origin_event INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SITE_LAYOUT =
+    "CREATE TABLE site_layout (site INTEGER PRIMARY KEY, layout_seed INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_DUNGEON =
+    "CREATE TABLE dungeon (site INTEGER PRIMARY KEY, origin INTEGER NOT NULL, inhabitant_type INTEGER NOT NULL, "
+    "inhabitant INTEGER NOT NULL, goal_type INTEGER NOT NULL, goal INTEGER NOT NULL, levels INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_EVENT_SITE =
+    "CREATE TABLE event_site (event INTEGER NOT NULL, site INTEGER NOT NULL, link INTEGER NOT NULL, PRIMARY KEY "
+    "(event, site)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_LAND_MARK =   // P6-05 9.1 (schema 24)
+    "CREATE TABLE land_mark (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT "
+    "NULL, y INTEGER NOT NULL, radius INTEGER NOT NULL, year INTEGER NOT NULL, event INTEGER NOT NULL, strength INTEGER "
+    "NOT NULL) STRICT";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -313,7 +337,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.44.0"},
+        {"generator_version", "0.47.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -324,7 +348,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "21"},   // P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "24"},   // P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -483,17 +507,21 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("civilization", DDL_CIVILIZATION);
     table("climate", DDL_CLIMATE);
     table("culture", DDL_CULTURE);
+    table("derived_site", DDL_DERIVED_SITE);   // P6-04 12.1 (schema 23)
+    table("dungeon", DDL_DUNGEON);
     table("event", DDL_EVENT);
     table("event_cause", DDL_EVENT_CAUSE);
     table("event_kind", DDL_EVENT_KIND);
     table("event_kind_role", DDL_EVENT_KIND_ROLE);
     table("event_kind_value", DDL_EVENT_KIND_VALUE);
     table("event_participant", DDL_EVENT_PARTICIPANT);
+    table("event_site", DDL_EVENT_SITE);   // P6-04 12.1
     table("event_value", DDL_EVENT_VALUE);
     table("faction", DDL_FACTION);   // P5-08 9
     table("figure", DDL_FIGURE);   // P5-06 9.1
     table("god", DDL_GOD);
     table("guild_kind", DDL_GUILD_KIND);   // FA-03 12.1
+    table("land_mark", DDL_LAND_MARK);   // P6-05 9.1
     table("layer", DDL_LAYER);
     table("meta", DDL_META);
     table("monster", DDL_MONSTER);
@@ -509,10 +537,12 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("region_control", DDL_REGION_CONTROL);
     table("region_name", DDL_REGION_NAME);
     table("relation", DDL_RELATION);
+    table("road", DDL_ROAD);   // P6-03 13.1 (schema 22)
     table("settlement", DDL_SETTLEMENT);
     table("settlement_census", DDL_SETTLEMENT_CENSUS);
     table("settlement_race", DDL_SETTLEMENT_RACE);   // P5-03 16.1
     table("site", DDL_SITE);
+    table("site_layout", DDL_SITE_LAYOUT);   // P6-04 12.1
     return e.digest();
 }
 
@@ -532,17 +562,21 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"civilization", empty_civilization_table_hash()},
         {"climate", empty_climate_table_hash()},
         {"culture", empty_culture_table_hash()},
+        {"derived_site", empty_table_hash(9)},   // P6-04 12.1
+        {"dungeon", empty_table_hash(7)},
         {"event", empty_event_table_hash()},
         {"event_cause", empty_event_cause_table_hash()},
         {"event_kind", empty_event_kind_table_hash()},
         {"event_kind_role", empty_event_kind_role_table_hash()},
         {"event_kind_value", empty_event_kind_value_table_hash()},
         {"event_participant", empty_event_participant_table_hash()},
+        {"event_site", empty_table_hash(3)},   // P6-04 12.1
         {"event_value", empty_event_value_table_hash()},
         {"faction", empty_faction_table_hash()},   // P5-08 9
         {"figure", empty_figure_table_hash()},   // P5-06 9.1
         {"god", empty_god_table_hash()},
         {"guild_kind", empty_guild_kind_table_hash()},   // FA-03 12.1
+        {"land_mark", empty_table_hash(9)},   // P6-05 9.1
         {"layer", layer},
         {"meta", meta},
         {"monster", empty_monster_table_hash()},
@@ -558,10 +592,12 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"region_control", empty_region_control_table_hash()},
         {"region_name", empty_region_name_table_hash()},
         {"relation", empty_relation_table_hash()},
+        {"road", empty_table_hash(16)},   // P6-03 13.1
         {"settlement", empty_settlement_table_hash()},
         {"settlement_census", empty_settlement_census_table_hash()},
         {"settlement_race", empty_settlement_race_table_hash()},   // P5-03 16.1
         {"site", empty_site_table_hash()},
+        {"site_layout", empty_table_hash(2)},   // P6-04 12.1
     };
 }
 
@@ -591,14 +627,14 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // --- Section 7 report -------------------------------------------------------------
 
 // The exact report of section 7 for generate --seed 0, in format v3 (P0-04
-// amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v3"; the
+// amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v3\n"
+    "# worldgen report v6\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.44.0\n"
+    "generator_version = 0.47.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -609,7 +645,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 21\n"
+    "schema_version = 24\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -622,15 +658,19 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "civilization = 0\n"
     "climate = 0\n"
     "culture = 0\n"
+    "derived_site = 0\n"
+    "dungeon = 0\n"
     "event = 0\n"
     "event_cause = 0\n"
     "event_kind = 0\n"
     "event_kind_role = 0\n"
     "event_kind_value = 0\n"
     "event_participant = 0\n"
+    "event_site = 0\n"
     "event_value = 0\nfaction = 0\nfigure = 0\n"
     "god = 0\n"
     "guild_kind = 0\n"
+    "land_mark = 0\n"
     "layer = 0\n"
     "meta = 17\n"
     "monster = 0\n"
@@ -646,10 +686,12 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "region_control = 0\n"
     "region_name = 0\n"
     "relation = 0\n"
+    "road = 0\n"
     "settlement = 0\n"
     "settlement_census = 0\n"
     "settlement_race = 0\n"
     "site = 0\n"
+    "site_layout = 0\n"
     "[layers]\n"
     "(none)\n";
 

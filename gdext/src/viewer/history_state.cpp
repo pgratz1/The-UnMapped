@@ -3,7 +3,9 @@
 #include <array>
 #include <algorithm>
 #include <chrono>
+#include <climits>
 #include <exception>
+#include <initializer_list>
 #include <new>
 #include <stdexcept>
 #include <string>
@@ -70,6 +72,16 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("order seat");
         case worldgen::inspect::GLYPH_HARBOUR:  // P6-02 14.4
             return key.declining || key.capital ? std::string() : std::string("harbour");
+        case worldgen::inspect::GLYPH_BATTLEFIELD:  // P6-04 16.1
+            return key.declining || key.capital ? std::string() : std::string("battlefield");
+        case worldgen::inspect::GLYPH_BARROW:
+            return key.declining || key.capital ? std::string() : std::string("barrow");
+        case worldgen::inspect::GLYPH_TOMB:
+            return key.declining || key.capital ? std::string() : std::string("tomb");
+        case worldgen::inspect::GLYPH_GRAVE:
+            return key.declining || key.capital ? std::string() : std::string("grave");
+        case worldgen::inspect::GLYPH_SITE_GROUP:  // P6-05 15.1
+            return key.declining || key.capital ? std::string() : std::string("site group");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -98,7 +110,10 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_TOWER, worldgen::inspect::GLYPH_SHRINE,
                                     worldgen::inspect::GLYPH_TEMPLE, worldgen::inspect::GLYPH_SANCTUM,
                                     worldgen::inspect::GLYPH_ARTIFACT, worldgen::inspect::GLYPH_GUILD_HOUSE,
-                                    worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR}) {
+                                    worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR,
+                                    worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
+                                    worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE,
+                                    worldgen::inspect::GLYPH_SITE_GROUP}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -138,6 +153,33 @@ void HistoryState::reset() {
     markers_current_ = {};
     markers_scratch_ = {};
     last_marker_step_nsec_ = 0;
+    roads_.reset();
+    route_water_.clear();
+    routes_error_code_.clear();
+    routes_error_message_.clear();
+    route_n_ = 0;
+    route_scratch_.clear();
+    route_cells_.clear();
+    route_strokes_.clear();
+    route_geometry_.clear();
+    route_rgb_.clear();
+    routes_in_force_.clear();
+    routes_old_.clear();
+    sites_.reset();
+    sites_error_code_.clear();
+    sites_error_message_.clear();
+    derived_current_.clear();
+    derived_scratch_.clear();
+    groups_current_.clear();
+    grouped_ids_.clear();
+    marks_.reset();
+    marks_error_code_.clear();
+    marks_error_message_.clear();
+    mark_n_ = 0;
+    mark_cells_.clear();
+    mark_tints_.clear();
+    mark_scratch_.clear();
+    mark_key_ = {-1, -1, -1};
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -232,6 +274,44 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         markers_error_code_ = "corrupt_layer";
         markers_error_message_ = e.what();
     }
+    // P6-04 17: the sites, through worldgen's one reader (SiteIndex::load);
+    // a failure leaves the history and the markers as they are.
+    try {
+        auto index = worldgen::inspect::SiteIndex::load(reader, &*history_);
+        if (!index.ok()) {
+            sites_error_code_ = worldgen::db::error_code_name(index.error().code);
+            sites_error_message_ = index.error().message;
+        } else {
+            sites_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        sites_.reset();
+        sites_error_code_ = "out_of_memory";
+        sites_error_message_ = "out of memory while reading the sites";
+    } catch (const std::exception& e) {
+        sites_.reset();
+        sites_error_code_ = "corrupt_layer";
+        sites_error_message_ = e.what();
+    }
+    // P6-05 16: the land marks, after the sites (LandMarkIndex::load); a
+    // failure leaves everything else as it is.
+    try {
+        auto index = worldgen::inspect::LandMarkIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr);
+        if (!index.ok()) {
+            marks_error_code_ = worldgen::db::error_code_name(index.error().code);
+            marks_error_message_ = index.error().message;
+        } else {
+            marks_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        marks_.reset();
+        marks_error_code_ = "out_of_memory";
+        marks_error_message_ = "out of memory while reading the land marks";
+    } catch (const std::exception& e) {
+        marks_.reset();
+        marks_error_code_ = "corrupt_layer";
+        marks_error_message_ = e.what();
+    }
     try {
         update_markers();
     } catch (const std::exception& e) {
@@ -239,6 +319,47 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         markers_current_ = {};
         markers_error_code_ = "corrupt_layer";
         markers_error_message_ = e.what();
+    }
+    // P6-03 18: the routes, through worldgen's one reader of the road table;
+    // a failure leaves the history and the markers as they are.
+    try {
+        auto index = worldgen::inspect::RoadIndex::load(reader, &*history_);
+        if (!index.ok()) {
+            routes_error_code_ = worldgen::db::error_code_name(index.error().code);
+            routes_error_message_ = index.error().message;
+        } else if (!index.value().rows().empty()) {
+            auto water = worldgen::inspect::read_layer_values(reader, "water");
+            if (!water.ok()) {
+                routes_error_code_ = worldgen::db::error_code_name(water.error().code);
+                routes_error_message_ = water.error().message;
+            } else {
+                route_water_.reserve(water.value().size());
+                for (const std::int64_t w : water.value()) {
+                    route_water_.push_back(static_cast<std::uint8_t>(w));
+                }
+                route_n_ = static_cast<std::uint32_t>(reader.map_size());
+                route_geometry_.clear();
+                roads_.emplace(std::move(index).value());
+            }
+        }
+        update_routes();
+        update_land_marks();
+    } catch (const std::bad_alloc&) {
+        roads_.reset();
+        route_cells_.clear();
+        route_strokes_.clear();
+        route_geometry_.clear();
+        route_rgb_.clear();
+        routes_error_code_ = "out_of_memory";
+        routes_error_message_ = "out of memory while reading the routes";
+    } catch (const std::exception& e) {
+        roads_.reset();
+        route_cells_.clear();
+        route_strokes_.clear();
+        route_geometry_.clear();
+        route_rgb_.clear();
+        routes_error_code_ = "corrupt_layer";
+        routes_error_message_ = e.what();
     }
 }
 
@@ -509,38 +630,131 @@ std::string HistoryState::roads_text(std::int64_t settlement) const {
 
 namespace {
 
-// Whether cell (x, y) lies within one cell of the segment a-b (squared
-// distance from the cell to the segment at most 2, so the diagonal
-// neighbours of a drawn pixel count).
-bool near_segment(std::int64_t x, std::int64_t y, const std::array<std::int64_t, 2>& a,
-                  const std::array<std::int64_t, 2>& b) {
-    const double dx = static_cast<double>(b[0] - a[0]);
-    const double dy = static_cast<double>(b[1] - a[1]);
-    const double px = static_cast<double>(x - a[0]);
-    const double py = static_cast<double>(y - a[1]);
-    const double len2 = dx * dx + dy * dy;
-    double t = len2 > 0.0 ? (px * dx + py * dy) / len2 : 0.0;
-    t = std::clamp(t, 0.0, 1.0);
-    const double ex = px - t * dx;
-    const double ey = py - t * dy;
-    return ex * ex + ey * ey <= 2.0;
+// A colour no route is drawn in (17.3): the overlay is what draw_routes
+// paints over it.
+constexpr std::array<std::uint8_t, 3> ROUTE_SENTINEL{1, 2, 3};
+constexpr bool is_sentinel(worldgen::inspect::Rgb c) {
+    return c.r == ROUTE_SENTINEL[0] && c.g == ROUTE_SENTINEL[1] && c.b == ROUTE_SENTINEL[2];
+}
+static_assert(!is_sentinel(worldgen::inspect::ROUTE_ROAD_CORE) && !is_sentinel(worldgen::inspect::ROUTE_ROAD_EDGE) &&
+              !is_sentinel(worldgen::inspect::ROUTE_TRAIL) && !is_sentinel(worldgen::inspect::ROUTE_SEA) &&
+              !is_sentinel(worldgen::inspect::ROUTE_OLD_ROAD));
+
+bool contains_sorted(const std::vector<std::int64_t>& ids, std::int64_t id) {
+    return std::binary_search(ids.begin(), ids.end(), id);
 }
 
-const char* road_motive_word(int motive) {
-    switch (motive) {
-        case 1: return "trade";
-        case 2: return "opening";
-        case 3: return "realm";
-        case 4: return "pass";
-        default: return "road";
-    }
+// The position of cell in a row's cells, -1 when absent.
+std::int64_t position_of(const worldgen::inspect::RoadRow& row, std::int32_t cell) {
+    const auto it = std::find(row.cells.begin(), row.cells.end(), cell);
+    return it == row.cells.end() ? -1 : static_cast<std::int64_t>(it - row.cells.begin());
 }
 
 }  // namespace
 
-std::string HistoryState::road_links_text(std::int64_t x, std::int64_t y) const {
+bool HistoryState::routes_drawn() const noexcept {
+    return markers_available() && markers_enabled_ && roads_.has_value() && !roads_->rows().empty() &&
+           route_n_ > 0 && route_water_.size() == std::size_t{route_n_} * route_n_;
+}
+
+void HistoryState::draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!routes_drawn()) {
+        return;
+    }
+    worldgen::inspect::draw_routes(rgb, width, height, 1U, *roads_, route_water_, year_, marker_options_);
+}
+
+bool HistoryState::update_routes() {
+    std::vector<std::uint32_t> cells;
+    std::vector<std::uint8_t> colours;
+    routes_in_force_.clear();
+    routes_old_.clear();
+    if (routes_drawn()) {
+        routes_in_force_ = roads_->in_force(year_);
+        routes_old_ = roads_->old_roads(year_);
+        const std::size_t count = std::size_t{route_n_} * route_n_;
+        route_scratch_.resize(count * 3U);
+        for (std::size_t i = 0; i < count; ++i) {
+            route_scratch_[i * 3U] = ROUTE_SENTINEL[0];
+            route_scratch_[i * 3U + 1U] = ROUTE_SENTINEL[1];
+            route_scratch_[i * 3U + 2U] = ROUTE_SENTINEL[2];
+        }
+        draw_routes(route_scratch_, route_n_, route_n_);
+        for (std::size_t i = 0; i < count; ++i) {
+            const std::uint8_t* p = route_scratch_.data() + i * 3U;
+            if (p[0] != ROUTE_SENTINEL[0] || p[1] != ROUTE_SENTINEL[1] || p[2] != ROUTE_SENTINEL[2]) {
+                cells.push_back(static_cast<std::uint32_t>(i));
+                colours.insert(colours.end(), p, p + 3);
+            }
+        }
+    }
+    const bool changed = cells != route_cells_ || colours != route_rgb_;
+    route_cells_ = std::move(cells);
+    route_rgb_ = std::move(colours);
+    build_route_strokes();
+    return changed;
+}
+
+void HistoryState::build_route_strokes() {
+    // P6-05a: the rows draw_routes draws at Y, in its order (17.3): old
+    // roads, sea routes with their two stubs, trails, roads.
+    route_strokes_.clear();
+    if (!routes_drawn()) {
+        return;
+    }
+    const std::vector<worldgen::inspect::RoadRow>& rows = roads_->rows();
+    if (route_geometry_.size() != rows.size()) {
+        route_geometry_.assign(rows.size(), nullptr);
+    }
+    const auto n = static_cast<std::int32_t>(route_n_);
+    const auto geometry = [&](std::int64_t id) -> std::shared_ptr<const RouteGeometry> {
+        const worldgen::inspect::RoadRow* r = roads_->row(id);
+        if (r == nullptr) {
+            return nullptr;
+        }
+        const auto at = static_cast<std::size_t>(r - rows.data());
+        if (route_geometry_[at] == nullptr) {
+            route_geometry_[at] = smooth_route(r->cells, n, route_water_);
+        }
+        return route_geometry_[at];
+    };
+    const worldgen::inspect::MarkerOptions& o = marker_options_;
+    if (o.old_roads) {
+        for (const std::int64_t id : routes_old_) {
+            if (auto g = geometry(id)) {
+                route_strokes_.push_back({RouteStyle::old_road, std::move(g)});
+            }
+        }
+    }
+    const auto of_kind = [&](RouteStyle style, std::initializer_list<int> kinds) {
+        for (const std::int64_t id : routes_in_force_) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || std::find(kinds.begin(), kinds.end(), r->kind) == kinds.end()) {
+                continue;
+            }
+            if (auto g = geometry(id)) {
+                route_strokes_.push_back({style, std::move(g)});
+            }
+            if (style == RouteStyle::sea && !r->cells.empty()) {
+                route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.front(), n)});
+                route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.back(), n)});
+            }
+        }
+    };
+    if (o.sea_routes) {
+        of_kind(RouteStyle::sea, {4});
+    }
+    if (o.trails) {
+        of_kind(RouteStyle::trail, {3});
+    }
+    if (o.roads) {
+        of_kind(RouteStyle::road, {1, 2});
+    }
+}
+
+std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole) const {
     using worldgen::history::EntityType;
-    if (!loaded() || markers_current_.roads.empty()) {
+    if (!routes_drawn() || x < 0 || y < 0 || x >= std::int64_t{route_n_} || y >= std::int64_t{route_n_}) {
         return {};
     }
     const auto& view = history_->view;
@@ -548,43 +762,87 @@ std::string HistoryState::road_links_text(std::int64_t x, std::int64_t y) const 
         const std::string* name = id != 0 ? view.name(type, id) : nullptr;
         return name != nullptr && !name->empty() ? *name : std::string(fallback) + " " + std::to_string(id);
     };
-    std::vector<worldgen::history::RoadLink> links;  // read only when a link is near
-    std::string text;
-    for (const worldgen::inspect::RoadLinkMarker& m : markers_current_.roads) {
-        bool near = false;
-        for (std::size_t i = 0; i + 1 < m.cells.size() && !near; ++i) {
-            near = near_segment(x, y, m.cells[i], m.cells[i + 1]);
+    const auto town = [&name_of](std::int64_t s) { return name_of(EntityType::settlement, s, "settlement"); };
+    const auto realm = [&name_of](std::int64_t c) { return name_of(EntityType::civilization, c, "civilization"); };
+    const auto more = [](std::size_t n) {
+        return n > 1 ? " (and " + std::to_string(n - 1) + " more)" : std::string();
+    };
+    const auto n = static_cast<std::int64_t>(route_n_);
+    const auto cell = static_cast<std::int32_t>(y * n + x);
+    const worldgen::inspect::MarkerOptions& o = marker_options_;
+    // 1. A road: the in-force rows of kinds 1 and 2 with a cell at or
+    // 8-next to (x, y) (a core or a casing cell).
+    if (o.roads) {
+        std::vector<std::int64_t> near;
+        for (std::int64_t dy = -1; dy <= 1; ++dy) {
+            for (std::int64_t dx = -1; dx <= 1; ++dx) {
+                const std::int64_t nx = x + dx;
+                const std::int64_t ny = y + dy;
+                if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
+                    continue;
+                }
+                for (const std::int64_t id : roads_->at_cell(static_cast<std::int32_t>(ny * n + nx))) {
+                    const worldgen::inspect::RoadRow* r = roads_->row(id);
+                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id)) {
+                        near.push_back(id);
+                    }
+                }
+            }
         }
-        if (!near) {
-            continue;
+        std::sort(near.begin(), near.end());
+        near.erase(std::unique(near.begin(), near.end()), near.end());
+        if (!near.empty()) {
+            const worldgen::inspect::RoadRow& r = *roads_->row(near.front());
+            return "road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
+                   realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
+                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") + more(near.size());
         }
-        if (links.empty()) {
-            links = history_->timeline.roads_at(year_);
-        }
-        const auto it = std::find_if(links.begin(), links.end(),
-                                     [&m](const worldgen::history::RoadLink& l) { return l.opened == m.opened; });
-        if (it == links.end()) {
-            continue;
-        }
-        const auto* opened = view.event(it->opened);
-        const std::string since = opened != nullptr ? ", since " + std::to_string(opened->row.year) : std::string();
-        std::string line;
-        if (it->way == 2) {
-            line = "sea route from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
-                   name_of(EntityType::settlement, it->to, "settlement") + " by " +
-                   name_of(EntityType::site, it->from_site, "site") + " and " +
-                   name_of(EntityType::site, it->to_site, "site") + since;
-        } else {
-            line = "road from " + name_of(EntityType::settlement, it->from, "settlement") + " to " +
-                   name_of(EntityType::settlement, it->to, "settlement") + " (" + road_motive_word(it->motive) +
-                   "), built by " + name_of(EntityType::civilization, it->builder, "civilization") +
-                   (it->partner != 0 ? " with " + name_of(EntityType::civilization, it->partner, "civilization")
-                                     : std::string()) +
-                   since;
-        }
-        text += (text.empty() ? "" : "; ") + line;
     }
-    return text;
+    const std::vector<std::int64_t> here = roads_->at_cell(cell);
+    // 2. A trail dot (even positions), 3. a sea-route dash (p mod 6 < 4).
+    for (const int kind : {3, 4}) {
+        if ((kind == 3 && !o.trails) || (kind == 4 && !o.sea_routes)) {
+            continue;
+        }
+        std::vector<const worldgen::inspect::RoadRow*> drawn;
+        for (const std::int64_t id : here) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || r->kind != kind || !contains_sorted(routes_in_force_, id)) {
+                continue;
+            }
+            const std::int64_t p = position_of(*r, cell);
+            if (p >= 0 && (whole || (kind == 3 ? p % 2 == 0 : p % 6 < 4))) {
+                drawn.push_back(r);
+            }
+        }
+        if (drawn.empty()) {
+            continue;
+        }
+        const worldgen::inspect::RoadRow& r = *drawn.front();
+        if (kind == 3) {
+            return "trail between " + town(r.from_settlement) + " and " + town(r.to_settlement) + ", since " +
+                   std::to_string(r.built_year) + more(drawn.size());
+        }
+        return "sea route from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", opened by " +
+               realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
+               std::to_string(r.built_year) + more(drawn.size());
+    }
+    // 4. An old road.
+    if (o.old_roads) {
+        std::vector<const worldgen::inspect::RoadRow*> old;
+        for (const std::int64_t id : here) {
+            if (contains_sorted(routes_old_, id)) {
+                old.push_back(roads_->row(id));
+            }
+        }
+        if (!old.empty() && old.front() != nullptr) {
+            const worldgen::inspect::RoadRow& r = *old.front();
+            return "old road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
+                   realm(r.builder) + " in " + std::to_string(r.built_year) + ", abandoned in " +
+                   std::to_string(r.ended_year.value_or(0)) + more(old.size());
+        }
+    }
+    return {};
 }
 
 std::string HistoryState::artifact_name(std::int64_t id) const {
@@ -625,7 +883,7 @@ namespace {
 // year itself is no difference, P4-04 8.1).
 bool same_markers(const worldgen::inspect::YearMarkers& a, const worldgen::inspect::YearMarkers& b) {
     return a.sites == b.sites && a.settlements == b.settlements && a.places == b.places && a.passes == b.passes &&
-           a.artifacts == b.artifacts && a.roads == b.roads;  // P6-02 14.4: the links
+           a.artifacts == b.artifacts;
 }
 
 }  // namespace
@@ -641,14 +899,53 @@ bool HistoryState::update_markers() {
         markers_scratch_.places.clear();
         markers_scratch_.passes.clear();
         markers_scratch_.artifacts.clear();
-        markers_scratch_.roads.clear();
     }
-    const bool changed = !same_markers(markers_scratch_, markers_current_);
-    if (changed) {
+    // P6-04 17: the derived sites drawn at Y.
+    derived_scratch_.clear();
+    if (markers_available() && markers_enabled_ && sites_) {
+        // (r3, L-S9) one tomb glyph per cell: a tomb whose cell an earlier
+        // visible tomb has is skipped (16.2), so a burial ground draws once.
+        std::vector<std::int64_t> tomb_cells;
+        for (const std::int64_t id : sites_->derived(year_)) {
+            const worldgen::inspect::SiteRow* row = sites_->row(id);
+            if (row == nullptr || !(row->kind == 11 ? marker_options_.battlefields : marker_options_.tombs)) {
+                continue;
+            }
+            if (row->kind == 13) {
+                const std::int64_t cell = row->y * sites_->map_size() + row->x;
+                if (std::find(tomb_cells.begin(), tomb_cells.end(), cell) != tomb_cells.end()) {
+                    continue;
+                }
+                tomb_cells.push_back(cell);
+            }
+            derived_scratch_.push_back(id);
+        }
+    }
+    bool derived_changed = derived_scratch_ != derived_current_;
+    if (derived_changed) {
+        std::swap(derived_scratch_, derived_current_);
+    }
+    // P6-05 15.1: the groups of Y; a change is a change of the markers.
+    std::vector<worldgen::inspect::SiteGroup> groups;
+    if (markers_available() && markers_enabled_ && sites_) {
+        groups = worldgen::inspect::site_groups(*sites_, year_, marker_options_);
+    }
+    if (groups != groups_current_) {
+        groups_current_ = std::move(groups);
+        grouped_ids_.clear();
+        for (const worldgen::inspect::SiteGroup& g : groups_current_) {
+            grouped_ids_.insert(grouped_ids_.end(), g.members.begin(), g.members.end());
+        }
+        std::sort(grouped_ids_.begin(), grouped_ids_.end());
+        derived_changed = true;
+    }
+    const bool lists_changed = !same_markers(markers_scratch_, markers_current_);
+    if (lists_changed) {
         std::swap(markers_scratch_, markers_current_);
     } else {
         markers_current_.year = markers_scratch_.year;
     }
+    const bool changed = lists_changed || derived_changed;
     last_marker_step_nsec_ = std::chrono::duration_cast<std::chrono::nanoseconds>(
                                  std::chrono::steady_clock::now() - start)
                                  .count();
@@ -968,6 +1265,433 @@ void HistoryState::draw(std::span<std::uint8_t> out) {
     drawn_holders_ = holders_;
     drawn_overlords_ = overlords_;
     drawn_valid_ = true;
+}
+
+
+// --- P6-04 17: derived sites and dungeons -------------------------------------
+
+namespace {
+
+// The value of key `key` of event e, 0 when the kind has none (a missing row
+// reads as 0, P6-02 L-R8).
+std::int64_t event_value_of(const worldgen::history::HistoryView& view,
+                            const worldgen::history::HistoryView::Event& e, std::string_view key) {
+    const worldgen::history::KindDef* k = view.catalogue().find_id(e.row.kind);
+    const std::int64_t seq = k != nullptr ? k->value_seq(key) : 0;
+    return seq >= 1 && static_cast<std::size_t>(seq) <= e.values.size() ? e.values[static_cast<std::size_t>(seq - 1)]
+                                                                        : 0;
+}
+
+// The entity of the first participant of e in role `role`; 0 when none.
+std::int64_t role_entity(const worldgen::history::HistoryView& view, const worldgen::history::HistoryView::Event& e,
+                         std::string_view role) {
+    const worldgen::history::KindDef* k = view.catalogue().find_id(e.row.kind);
+    const worldgen::history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+    if (r == nullptr) {
+        return 0;
+    }
+    for (const auto& p : e.participants) {
+        if (p.role == r->seq) {
+            return p.entity_id;
+        }
+    }
+    return 0;
+}
+
+}  // namespace
+
+std::pair<std::int64_t, std::int64_t> HistoryState::battle_sides(std::int64_t event) const {
+    const worldgen::history::HistoryView::Event* e = loaded() ? history_->view.event(event) : nullptr;
+    if (e == nullptr) {
+        return {0, 0};
+    }
+    return {role_entity(history_->view, *e, "winner"), role_entity(history_->view, *e, "loser")};
+}
+
+void HistoryState::draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!markers_available() || !markers_enabled_ || !sites_) {
+        return;
+    }
+    worldgen::inspect::draw_site_markers(rgb, width, height, 1U, *sites_, year_, marker_options_);
+}
+
+std::vector<std::int64_t> HistoryState::resting_figures(std::int64_t site) const {
+    std::vector<std::int64_t> out;
+    if (!loaded() || !sites_ || site == 0) {
+        return out;
+    }
+    for (const worldgen::db::FigureRow& f : history_->tables.figures) {
+        if (sites_->resting_place(f.id) == site) {
+            out.push_back(f.id);
+        }
+    }
+    return out;
+}
+
+std::int64_t HistoryState::buried_figure(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (!loaded() || row == nullptr) {
+        return 0;
+    }
+    const std::vector<std::int64_t> resting = resting_figures(site);
+    if (!resting.empty()) {
+        return resting.front();
+    }
+    if (row->kind == 13) {  // 5.1: a tomb's origin is its figure's death
+        for (const worldgen::db::FigureRow& f : history_->tables.figures) {
+            if (f.death_event != 0 && f.death_event == row->origin_event) {
+                return f.id;
+            }
+        }
+    }
+    const worldgen::history::HistoryView::Event* e = history_->view.event(row->origin_event);
+    return e != nullptr ? role_entity(history_->view, *e, "figure") : 0;
+}
+
+std::string HistoryState::site_place_text(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (row == nullptr) {
+        return {};
+    }
+    return std::string(worldgen::inspect::site_kind_word(row->kind)) + " (" + std::to_string(row->x) + ", " +
+           std::to_string(row->y) + ")";
+}
+
+std::string HistoryState::derived_site_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind < 11 || row->kind > 14) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const auto realm = [&view](std::int64_t civ) {
+        const std::string* name = civ != 0 ? view.name(EntityType::civilization, civ) : nullptr;
+        return name != nullptr && !name->empty() ? *name : "civilization " + std::to_string(civ);
+    };
+    const std::string year = std::to_string(row->origin_year);
+    std::string text;
+    if (row->kind == 11 || row->kind == 12) {
+        const auto [winner, loser] = battle_sides(row->origin_event);
+        const std::string sides = realm(winner) + " against " + realm(loser);
+        if (row->kind == 11) {
+            text = "battlefield of " + sides + ", " + year;
+            // A pass battle, named as the chronicle names it ("at the pass
+            // into <region>", report.toml's battle_at_pass).
+            const worldgen::history::HistoryView::Event* e = view.event(row->origin_event);
+            if (e != nullptr && event_value_of(view, *e, "pass") > 0) {
+                const std::string* region = view.region_name_at_event(e->row.region, e->row.id);
+                text += " at the pass into " +
+                        (region != nullptr && !region->empty() ? *region : "region " + std::to_string(e->row.region));
+            }
+        } else {
+            text = "barrow of the fallen of " + year + ", " + sides;
+            const std::vector<std::int64_t> resting = resting_figures(site);
+            for (std::size_t i = 0; i < resting.size(); ++i) {
+                text += (i == 0 ? ", resting: " : ", ") + figure_display_name(*history_, resting[i]);
+            }
+        }
+    } else if (row->kind == 13 && sites_->tombs_at(static_cast<std::int32_t>(row->y * sites_->map_size() + row->x),
+                                                  year_)
+                                         .size() >= 2) {
+        return burial_ground_text(site);
+    } else {
+        const std::int64_t f = buried_figure(site);
+        text = std::string(row->kind == 13 ? "tomb of " : "grave of ") +
+               (f != 0 ? figure_display_name(*history_, f) : std::string("an unknown figure"));
+        if (row->founder_civ != 0) {
+            text += " of " + realm(row->founder_civ);
+        }
+        text += row->kind == 13 ? ", died " + year : ", " + year;
+    }
+    return text + dungeon_text(site);
+}
+
+std::string HistoryState::burial_ground_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 13) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const std::vector<std::int64_t> tombs =
+        sites_->tombs_at(static_cast<std::int32_t>(row->y * sites_->map_size() + row->x), year_);
+    std::int64_t settlement = 0;
+    for (const std::int64_t t : tombs) {
+        settlement = settlement != 0 ? settlement : sites_->burial_settlement(t);
+    }
+    if (settlement == 0) {
+        settlement = row->settlement;
+    }
+    const std::string* name = settlement != 0 ? view.name(EntityType::settlement, settlement) : nullptr;
+    std::string text = "burial ground of " +
+                       (name != nullptr ? *name : "settlement " + std::to_string(settlement)) + ", " +
+                       std::to_string(tombs.size()) + " tombs";
+    std::size_t notable = 0;
+    for (const std::int64_t t : tombs) {
+        if (sites_->dungeon(t) == nullptr) {
+            continue;
+        }
+        ++notable;
+        if (notable > 4) {
+            continue;
+        }
+        const worldgen::inspect::SiteRow* tr = sites_->row(t);
+        const std::int64_t f = buried_figure(t);
+        text += "; " + (f != 0 ? figure_display_name(*history_, f) : std::string("an unknown figure"));
+        if (tr->founder_civ != 0) {
+            const std::string* civ = view.name(EntityType::civilization, tr->founder_civ);
+            text += " of " + (civ != nullptr && !civ->empty() ? *civ
+                                                              : "civilization " + std::to_string(tr->founder_civ));
+        }
+        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t);
+    }
+    if (notable > 4) {
+        text += "; and " + std::to_string(notable - 4) + " more";
+    }
+    return text;
+}
+
+std::string HistoryState::dungeon_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::DungeonRow* d = sites_ && loaded() ? sites_->dungeon(site) : nullptr;
+    if (d == nullptr) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const auto monster = [&view](std::int64_t id) {
+        const std::string* name = view.name(EntityType::monster, id);
+        return name != nullptr && !name->empty() ? *name : "monster " + std::to_string(id);
+    };
+    std::string text = "; dungeon: " + std::string(worldgen::inspect::dungeon_origin_word(d->origin)) + ", " +
+                       std::to_string(d->levels) + (d->levels == 1 ? " level" : " levels");
+    if (d->inhabitant_type == 5) {  // (r3, L-S8) the restless dead: a figure, or none named
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(5)) +
+                (d->inhabitant != 0 ? " " + figure_display_name(*history_, d->inhabitant) : std::string());
+    } else if (d->inhabitant_type != 0) {
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
+                (d->inhabitant_type == 4 ? cult_name(d->inhabitant) : monster(d->inhabitant));
+    }
+    switch (d->goal_type) {
+        case 1: text += ", holds " + artifact_name(d->goal); break;
+        case 2: text += ", holds the hoard of " + monster(d->goal); break;
+        case 3: {
+            std::string title = "book " + std::to_string(d->goal);
+            for (const worldgen::db::BookRow& b : view.book_rows()) {
+                if (b.id == d->goal && !b.title.empty()) {
+                    title = b.title;
+                }
+            }
+            text += ", holds " + title;
+            break;
+        }
+        case 4: text += ", holds the seal of e" + std::to_string(d->goal); break;
+        default: break;
+    }
+    return text;
+}
+
+std::string HistoryState::ruin_dungeon_text(std::int64_t settlement) const {
+    if (!sites_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    // 8.1: the derived ruin (kind 15) when the settlement has one, else a
+    // lair on the ruin (kind 1 with this settlement: a fallen fortress).
+    for (const int kind : {15, 1}) {
+        for (const worldgen::inspect::SiteRow& row : sites_->rows()) {
+            if (row.kind == kind && row.settlement == settlement && sites_->dungeon(row.id) != nullptr) {
+                return dungeon_text(row.id);
+            }
+        }
+    }
+    return {};
+}
+
+}  // namespace unmapped
+
+namespace unmapped {
+
+// --- P6-05 15: grouped sites and the burial headstone ---------------------------
+
+bool HistoryState::grouped(std::int64_t site) const {
+    return std::binary_search(grouped_ids_.begin(), grouped_ids_.end(), site);
+}
+
+std::string HistoryState::site_group_text(std::size_t index) const {
+    if (index >= groups_current_.size() || !sites_) {
+        return {};
+    }
+    const worldgen::inspect::SiteGroup& g = groups_current_[index];
+    std::int64_t fields = 0, barrows = 0, graves = 0;
+    std::int64_t first = INT64_MAX, last = INT64_MIN;
+    for (const std::int64_t id : g.members) {
+        const worldgen::inspect::SiteRow* r = sites_->row(id);
+        if (r == nullptr) {
+            continue;
+        }
+        fields += r->kind == 11 ? 1 : 0;
+        barrows += r->kind == 12 ? 1 : 0;
+        graves += r->kind == 14 ? 1 : 0;
+        first = std::min(first, r->origin_year);
+        last = std::max(last, r->origin_year);
+    }
+    const auto count = [](std::int64_t n, const char* one, const char* many) {
+        return std::to_string(n) + " " + (n == 1 ? one : many);
+    };
+    return count(static_cast<std::int64_t>(g.members.size()), "site", "sites") + ": " +
+           count(fields, "battlefield", "battlefields") + ", " + count(barrows, "barrow", "barrows") + ", " +
+           count(graves, "grave", "graves") + ", " + std::to_string(first) + " to " + std::to_string(last) +
+           "; zoom in to see them";
+}
+
+std::array<std::int64_t, 2> HistoryState::derived_glyph_cell(std::int64_t site) const {
+    const worldgen::inspect::SiteRow* r = sites_ ? sites_->row(site) : nullptr;
+    if (r == nullptr) {
+        return {0, 0};
+    }
+    std::array<std::int64_t, 2> at{r->x, r->y};
+    if (r->kind == 13) {
+        const std::int64_t town = sites_->burial_settlement(site);
+        if (town != 0) {
+            if (const auto cell = sites_->settlement_cell(town)) {
+                at = worldgen::inspect::burial_glyph_offset(at, *cell);
+            }
+        }
+    }
+    return at;
+}
+
+// --- P6-05 14.1, 16: land marks ----------------------------------------------------
+
+namespace {
+
+worldgen::inspect::Rgb mark_colour(int kind) noexcept {
+    switch (kind) {
+        case 1: return worldgen::inspect::MARK_COLOUR_BATTLEFIELD;
+        case 2: return worldgen::inspect::MARK_COLOUR_PLAGUE;
+        case 3: return worldgen::inspect::MARK_COLOUR_FAMINE;
+        case 4: return worldgen::inspect::MARK_COLOUR_SACKED;
+        case 5: return worldgen::inspect::MARK_COLOUR_RUIN;
+        case 6: return worldgen::inspect::MARK_COLOUR_RAVAGED;
+        case 7: return worldgen::inspect::MARK_COLOUR_REFUGE;
+        default: return worldgen::inspect::MARK_COLOUR_CORRUPTED;
+    }
+}
+
+}  // namespace
+
+bool HistoryState::land_marks_drawn() const noexcept {
+    return markers_available() && markers_enabled_ && marker_options_.land_marks && marks_.has_value() &&
+           !marks_->rows().empty() && marks_->map_size() > 0;
+}
+
+void HistoryState::draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!land_marks_drawn()) {
+        return;
+    }
+    worldgen::inspect::draw_land_marks(rgb, width, height, 1U, *marks_, marks_->region_layer(), year_,
+                                       marker_options_);
+}
+
+bool HistoryState::update_land_marks() {
+    std::array<std::int64_t, 3> key{-1, -1, 0};
+    if (land_marks_drawn()) {
+        key = {static_cast<std::int64_t>(marks_->in_year(year_).size()),
+               static_cast<std::int64_t>(marks_->in_year(year_ - worldgen::inspect::OLD_RUIN_YEARS).size()), 1};
+    }
+    if (key == mark_key_) {
+        return false;
+    }
+    mark_key_ = key;
+    std::vector<std::uint32_t> cells;
+    std::vector<std::uint8_t> tints;
+    std::uint32_t n = 0;
+    if (key[2] == 1) {
+        n = static_cast<std::uint32_t>(marks_->map_size());
+        const std::size_t count = std::size_t{n} * n;
+        mark_scratch_.assign(count * 3U, 0);
+        draw_land_marks(mark_scratch_, n, n);
+        // The tint of a cell over black is ((t a + 8) div 16) per channel,
+        // distinct for every kind and weight (checked here once).
+        struct Tint {
+            std::array<std::uint8_t, 3> black;
+            std::array<std::uint8_t, 4> tint;
+        };
+        std::vector<Tint> table;
+        for (int kind = 1; kind <= 8; ++kind) {
+            for (const std::uint32_t a : {worldgen::inspect::MARK_TINT, worldgen::inspect::MARK_TINT_OLD}) {
+                const worldgen::inspect::Rgb t = mark_colour(kind);
+                const auto over = [a](std::uint8_t c) { return static_cast<std::uint8_t>((std::uint32_t{c} * a + 8U) / 16U); };
+                const Tint entry{{over(t.r), over(t.g), over(t.b)}, {t.r, t.g, t.b, static_cast<std::uint8_t>(a)}};
+                for (const Tint& other : table) {
+                    if (other.black == entry.black) {
+                        throw std::runtime_error("land marks: two tints read the same over black");
+                    }
+                }
+                table.push_back(entry);
+            }
+        }
+        for (std::size_t i = 0; i < count; ++i) {
+            const std::uint8_t* p = mark_scratch_.data() + i * 3U;
+            if (p[0] == 0 && p[1] == 0 && p[2] == 0) {
+                continue;
+            }
+            const auto it = std::find_if(table.begin(), table.end(), [p](const Tint& e) {
+                return e.black[0] == p[0] && e.black[1] == p[1] && e.black[2] == p[2];
+            });
+            if (it == table.end()) {
+                throw std::runtime_error("land marks: a tinted cell of no known tint");
+            }
+            cells.push_back(static_cast<std::uint32_t>(i));
+            tints.insert(tints.end(), it->tint.begin(), it->tint.end());
+        }
+    }
+    const bool changed = cells != mark_cells_ || tints != mark_tints_ || n != mark_n_;
+    mark_cells_ = std::move(cells);
+    mark_tints_ = std::move(tints);
+    mark_n_ = n;
+    return changed;
+}
+
+std::string HistoryState::land_mark_text(std::int64_t x, std::int64_t y) const {
+    if (!land_marks_drawn()) {
+        return {};
+    }
+    const std::int64_t n = marks_->map_size();
+    if (x < 0 || y < 0 || x >= n || y >= n) {
+        return {};
+    }
+    const std::vector<std::int64_t> ids = marks_->at_cell(static_cast<std::int32_t>(y * n + x), year_);
+    std::string text;
+    std::size_t shown = 0;
+    for (const std::int64_t id : ids) {
+        if (shown == 4) {
+            text += "; and " + std::to_string(ids.size() - shown) + " more";
+            break;
+        }
+        const worldgen::inspect::LandMarkRow* m = marks_->row(id);
+        if (m == nullptr) {
+            continue;
+        }
+        std::string source(worldgen::inspect::land_mark_source_word(m->source));
+        if (m->radius == 0) {
+            const std::optional<std::string> name = region_name(m->region);
+            source += " of " + (name ? *name : "region " + std::to_string(m->region));
+        }
+        text += "; marked: " + std::string(worldgen::inspect::land_mark_word(m->kind)) + " (" + source + ", " +
+                std::to_string(m->year) + ")";
+        ++shown;
+    }
+    return text;
+}
+
+std::string HistoryState::land_mark_place_text(std::int64_t id) const {
+    const worldgen::inspect::LandMarkRow* m = marks_ ? marks_->row(id) : nullptr;
+    if (m == nullptr) {
+        return {};
+    }
+    return std::string(worldgen::inspect::land_mark_word(m->kind)) + " at (" + std::to_string(m->x) + ", " +
+           std::to_string(m->y) + ")" +
+           (m->radius == 0 ? std::string(", the whole region") : ", " + std::to_string(m->radius) + " cells");
 }
 
 }  // namespace unmapped

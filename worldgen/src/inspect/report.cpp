@@ -2,6 +2,10 @@
 // P1-00 section 10.3).
 
 #include "worldgen/inspect/report.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
+
+#include <algorithm>
 
 #include <cstddef>
 #include <cstdint>
@@ -52,7 +56,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V3;
+        out += REPORT_HEADER_V6;
         out += '\n';
 
         out += "[meta]\n";
@@ -329,6 +333,31 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
         }
         out += chronology.section;
         out += history.value().section;
+        // P6-03 16: [routes] after the last v3 section.
+        const std::vector<std::string> stages = world.stages();
+        if (std::find(stages.begin(), stages.end(), "routes") != stages.end()) {
+            db::Result<std::string> routes = routes_section(world);
+            if (!routes.ok()) {
+                return routes.error();
+            }
+            out += routes.value();
+        }
+        // P6-04 15: [derived_sites] after [routes].
+        if (std::find(stages.begin(), stages.end(), "sites") != stages.end()) {
+            db::Result<std::string> sites = derived_sites_section(world);
+            if (!sites.ok()) {
+                return sites.error();
+            }
+            out += sites.value();
+        }
+        // P6-05 13: [land_marks] after [derived_sites].
+        if (std::find(stages.begin(), stages.end(), "marks") != stages.end()) {
+            db::Result<std::string> marks = land_marks_section(world);
+            if (!marks.ok()) {
+                return marks.error();
+            }
+            out += marks.value();
+        }
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the report"};

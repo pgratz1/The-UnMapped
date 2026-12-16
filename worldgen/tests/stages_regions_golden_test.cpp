@@ -662,7 +662,7 @@ TEST_CASE("P1-06 2 check 5, 10.1 test 5: preconditions of the stage seam, each w
 
 TEST_CASE("P1-00 3, 10.1: regions is the sixth implemented stage; --until regions includes it") {
     const auto implemented = worldgen::stages::implemented_geography_stages();
-    REQUIRE(implemented.size() == 8U);  // P3-03, P3-04: chronology and history follow
+    REQUIRE(implemented.size() == 11U);  // P6-03 3: routes;  // P3-03, P3-04: chronology and history follow
     CHECK(implemented[5].name == "regions");
     CHECK(implemented[5].run != nullptr);
     CHECK(worldgen::stages::check_stage_limit("regions") == worldgen::stages::StageLimitError::none);
@@ -873,7 +873,7 @@ TEST_CASE("P1-06 2, 3, RG14: the stage entry reads the thirteen layers and table
     // Schema 7 (P3-04); every row an integer or text (no REAL), names TEXT.
     const dbtest::SqliteFile db(dir.file("ok.db"));
     REQUIRE(db.ok());
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"21"}});
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"24"}});
     for (const char* table : {"region", "region_border", "region_biome"}) {
         CAPTURE(std::string_view(table));
         const auto rows = db.rows(std::string("SELECT count(*) FROM ") + table);
@@ -942,17 +942,17 @@ TEST_CASE("P1-06 2: the stage reads neither coast_dist, temperature, rainfall no
 // --- Schema 5 (P0-02 amendment 17; 10.1 test 6) ------------------------------------------------------
 
 TEST_CASE("P0-02 amendment 17, 10.1 test 6: --until none: three empty region tables (schema 10 since P5-03: 45 pages, 184320 bytes)") {
-    CHECK(worldgen::db::SCHEMA_VERSION == 21);
+    CHECK(worldgen::db::SCHEMA_VERSION == 24);
     dbtest::TempDir dir("regions-schema");
     REQUIRE(worldgen::generate_world(params_for(1, 512, std::string("none")), content(), dir.file("e.db"),
                                      worldgen::db::Overwrite::refuse)
                 .ok());
-    CHECK(dbtest::read_file(dir.file("e.db")).size() == 225280U);   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
+    CHECK(dbtest::read_file(dir.file("e.db")).size() == 249856U);   // 61 pages at schema 24 (P6-05: land_mark); 60 pages at schema 23 (P6-04: four tables); 56 pages at schema 22 (P6-03: road); 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
     const dbtest::SqliteFile db(dir.file("e.db"));
     REQUIRE(db.ok());
-    CHECK(db.rows("PRAGMA page_count") == std::vector<std::vector<std::string>>{{"55"}});   // FA-03 L-G1
-    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"21"}});
-    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"21"}});
+    CHECK(db.rows("PRAGMA page_count") == std::vector<std::vector<std::string>>{{"61"}});   // P6-03 13.1   // FA-03 L-G1
+    CHECK(db.rows("PRAGMA user_version") == std::vector<std::vector<std::string>>{{"24"}});
+    CHECK(db.rows("SELECT value FROM meta WHERE key = 'schema_version'") == std::vector<std::vector<std::string>>{{"24"}});
     for (const char* table : {"region", "region_border", "region_biome"}) {
         CAPTURE(std::string_view(table));
         CHECK(db.rows(std::string("SELECT count(*) FROM ") + table) == std::vector<std::vector<std::string>>{{"0"}});
@@ -985,7 +985,7 @@ TEST_CASE("P0-02 amendment 17, 10.1 test 6: --until none: three empty region tab
           std::vector<std::vector<std::string>>{{"0"}});
 }
 
-TEST_CASE("P0-02 amendment 17, 10.1 test 6: a version 4 file is refused: world schema version 4, this build reads 21") {
+TEST_CASE("P0-02 amendment 17, 10.1 test 6: a version 4 file is refused: world schema version 4, this build reads 24") {
     dbtest::TempDir dir("regions-schema4");
     for (const char* sql : {"PRAGMA user_version = 4", "UPDATE meta SET value = '4' WHERE key = 'schema_version'"}) {
         CAPTURE(std::string_view(sql));
@@ -997,7 +997,7 @@ TEST_CASE("P0-02 amendment 17, 10.1 test 6: a version 4 file is refused: world s
         const auto r = worldgen::db::WorldReader::open(path);
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == worldgen::db::ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 4, this build reads 21");
+        CHECK(r.error().message == "world schema version 4, this build reads 24");
     }
 }
 

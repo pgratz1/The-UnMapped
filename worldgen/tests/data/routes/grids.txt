@@ -1,0 +1,1327 @@
+# P6-03 road network: the hand-made grids of the unit tests (docs/specs/p6-03-road-network.md r1, 24.2 items 2 to
+# 8, 24.4). Read by worldgen/tests/reference/p6_03_routes_reference.py and the C++ port p6_03_checks.hpp.
+# Square maps (reading T-8: the library's functions take one map size n).
+#
+# Block: `grid NAME N seed S E E` ... `end`, with N rows of N characters per section:
+#   elev    e = 100 + 40 * (base-36 value of the character): one step of a character is a grade of 100 per mille
+#           orthogonally; three steps (4800 mm) are steep (above 280).
+#   water   '.' dry (0), '~' ocean (3), 'o' lake (2), a digit d a river cell (water 1) of class d.
+#   region  'A' = 1, 'B' = 2, ...; '-' = 0.
+#   walk    optional: '#' walk_area 0; otherwise 100 on land, 0 on a lake or the ocean.
+# Lines: `set FIELD=VALUE ...` (edits over the interim tuning of 11); `town ID X Y [FOUNDED [RUINED RUIN_EVENT]]`;
+#   `site ID TOWN X Y` (a harbour, its quay); `border A B WALK_PAIRS PASS_ID LOW_X LOW_Y`; `pass ID x,y ...`;
+#   `road EVENT FROM TO REGIONS MOTIVE BUILDER PARTNER YEAR [UNTIL UNTIL_EVENT]` (a 142 and its road relation);
+#   `sea EVENT FROM TO SITE1 SITE2 BUILDER PARTNER YEAR` (a 147); `probe LABEL TIER X,Y X,Y REGIONS [max=K] [sea]`
+#   (one trace_land or trace_sea call with the end cells of its two cells, no works, no shared cells).
+# Region bounds are those of the region map; settlement regions are the map's at the town's cell.
+
+# 24.2 item 4: two paths of equal cost; the smaller predecessor wins (hand-checked: 12000 each).
+grid ties 5 seed 0 E 100
+set wander_permille=0
+elev
+00000
+00000
+00000
+00000
+00000
+water
+.....
+.....
+.....
+.....
+.....
+region
+AAAAA
+AAAAA
+AAAAA
+AAAAA
+AAAAA
+probe east-then-diag 1 0,0 2,1 A
+probe diag-then-east 1 0,2 2,1 A
+end
+
+# 24.2 item 4: the land corner rule (rivers of class 1 at (1,0), (0,1) and (6,5)) and max_settled
+# (from (0,7) to (1,7) the cells settle in the order (0,7), (0,6), (1,7): three settled).
+grid corners 8 seed 0 E 100
+set wander_permille=0
+elev
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+water
+.1......
+1.......
+........
+........
+........
+......1.
+........
+........
+region
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+AAAAAAAA
+probe two-river-corners 1 0,0 1,1 A
+probe one-river-corner 1 5,5 6,6 A
+probe max-settled 1 0,7 1,7 A max=2
+probe max-settled-enough 1 0,7 1,7 A max=3
+end
+
+# 24.2 item 4: the sea corner rule. A diagonal wall of land x + y = 5 splits the ocean; a route from the
+# islet (0,0) to (5,5) would slip between two land corners: no path. In `gap` the target is the wall cell (1,4).
+grid seacorner 6 seed 0 E 100
+elev
+000000
+000000
+000000
+000000
+000000
+000000
+water
+.~~~~.
+~~~~.~
+~~~.~~
+~~.~~~
+~.~~~~
+.~~~~.
+region
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+probe two-land-corners 1 0,0 5,5 A sea
+probe gap 1 0,0 1,4 A sea
+end
+
+# 24.2 item 5, Paul 2026-12-11: a coast road runs just behind the beach (towns on beach cells).
+grid coast 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+region
+----------------
+----------------
+----------------
+----------------
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+town 1 1 4
+town 2 14 4
+road 1 1 2 A 1 1 0 10
+end
+
+# A lake to go round.
+grid lake 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+................
+................
+................
+................
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+.....oooooo.....
+................
+................
+................
+................
+region
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+town 1 2 7
+town 2 13 7
+road 1 1 2 A 1 1 0 10
+end
+
+# A hill (v 6 at (8,8), one per ring) to bend round.
+grid hill 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0001111111111100
+0001222222222100
+0001233333332100
+0001234444432100
+0001234555432100
+0001234565432100
+0001234555432100
+0001234444432100
+0001233333332100
+0001222222222100
+0001111111111100
+0000000000000000
+0000000000000000
+water
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+region
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+town 1 1 8
+town 2 15 8
+road 1 1 2 A 1 1 0 10
+end
+
+# 24.2 item 5: tier 1 over a pass. Border A-B closed with pass 1; the pass path's cell (12,10) lies in C
+# and is no works cell (6.2: only the cells in the two regions).
+grid pass 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000003663000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+water
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAACCCCCCCC
+AAAAAAAACCCCCCCC
+AAAAAAAACCCCCCCC
+AAAAAAAACCCCCCCC
+AAAAAAAACCCCCCCC
+AAAAAAAACCCCCCCC
+walk
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+................
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+town 1 2 8
+town 2 13 5
+border 1 2 0 1 7 8
+border 2 3 5 0 12 9
+pass 1 5,8 6,8 7,8 8,8 9,8 10,8 11,9 12,10
+road 1 1 2 A,B 4 1 0 10
+end
+
+# 24.2 item 5: tier 1 through a cut: the closed border's corridor round (7,2) (cut_radius 6: rows 0 to 8).
+grid cut 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+water
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+walk
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+.......##.......
+town 1 2 13
+town 2 13 13
+border 1 2 0 0 7 2
+road 1 1 2 A,B 3 1 0 10
+end
+
+# 24.2 item 5: tier 2 when the only link is steep (a walk border, no works, a ridge of grade above 28%).
+grid steep 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+0000000zz0000000
+water
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+................
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+town 1 2 8
+town 2 13 8
+border 1 2 3 0 7 8
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 24.2 item 5: tier 3. A's dry land is split by a lake; the road from A's south part to B finds a land
+# route only through D, outside its recorded regions.
+grid split 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+................
+................
+................
+................
+................
+................
+................
+oooooo..........
+oooooo..........
+................
+................
+................
+................
+................
+................
+................
+region
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAABBBBBBBBBB
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+AAAAAADDDDDDDDDD
+town 1 2 12
+town 2 12 3
+border 1 2 3 0 5 3
+border 1 4 3 0 5 12
+border 2 4 3 0 10 7
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 24.2 item 5: tier 0 on a lake-split landmass.
+grid lakesplit 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+town 1 2 8
+town 2 13 8
+border 1 2 1 0 7 8
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 24.2 item 2, 19: a ford (class 2 at x 5) and a bridge (class 4 at x 10).
+grid river 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+.....2....4.....
+region
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAA
+town 1 1 8
+town 2 14 8
+road 1 1 2 A 1 1 0 10
+end
+
+# 24.2 items 6 to 8: a network with the interim wander (seed 7): two roads that share ground (e1, e2), a sea
+# route between two quays (e3), an old road (e4, abandoned in 60 by e99), trails, and a town that stands from
+# 50 to 70 (ruined by e98).
+grid network 24 seed 7 E 100
+elev
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000001111111000000000000
+000001222221000000000000
+000001233321000000000000
+000001234321000000000000
+000001233321000000000000
+000001222221000000000000
+000001111111000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+water
+~~~~~~~~~~~~~~~~~~~~~~~~
+~~~~~~~~~~~~~~~~~~~~~~~~
+........................
+........................
+........................
+........................
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+................2.......
+region
+------------------------
+------------------------
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+AAAAAAAAAAAABBBBBBBBBBBB
+town 1 2 12
+town 2 21 12
+town 3 3 4
+town 4 20 20
+town 5 8 18
+town 6 10 21 50 70 98
+town 7 20 3
+site 1 3 3 2
+site 2 7 20 2
+border 1 2 5 0 11 12
+road 1 1 2 A,B 1 1 2 10
+road 2 3 2 A,B 3 1 0 20
+sea 3 3 7 1 2 1 2 30
+road 4 5 1 A 2 1 0 40 60 99
+end
+
+# 24.2 item 6: each candidate test of 8.1 (same region; a walk border A-B; a closed border A-C; too far; a
+# road's ends; no overlap of standing years), the order and the cap of 2, a failed trace round a lake inside
+# the trail box (margin 2), and the years of 8.3 (13 and 14 both ruined in 50: the ending is 13's 97).
+grid trails 24 seed 0 E 100
+set wander_permille=0 trail_max_cells=12 trails_max=2 trail_margin=2
+elev
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+water
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+........................
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+.........oo.............
+region
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAABBBBBBBBBBB
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+AAAAAAAAAAAAACCCCCCCCCCC
+town 1 3 3
+town 2 6 3
+town 3 3 10
+town 4 14 10
+town 5 3 20
+town 6 14 20
+town 7 20 3
+town 8 20 22
+town 9 11 5
+town 10 14 5
+town 11 6 14 0 20 95
+town 12 7 15 20
+town 13 16 14 10 50 97
+town 14 18 15 0 50 96
+town 15 5 6
+town 16 8 19
+town 17 11 19
+border 1 2 4 0 12 6
+border 1 3 0 0 12 18
+border 2 3 4 0 18 12
+road 1 9 10 A,B 1 1 0 10
+end
+
+# 24.2 item 8: harbours on opposite coasts (e1), a route round a headland (e2), and two towns sharing a quay
+# cell (e3: sites 3 and 4 at (19,8), one cell).
+grid sea 24 seed 0 E 100
+elev
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+000000000000000000000000
+water
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+...............~~~~.....
+...............~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+.....~~~~~~~~~~~~~~.....
+region
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAAAAAAAAAAAA----BBBBB
+AAAAAAAAAAAAAAA----BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+AAAAA--------------BBBBB
+town 1 2 5
+town 2 2 18
+town 3 21 8
+town 4 21 9
+site 1 1 4 5
+site 2 2 4 18
+site 3 3 19 8
+site 4 4 19 8
+sea 1 1 3 1 3 1 2 10
+sea 2 1 2 1 2 1 2 20
+sea 3 3 4 3 4 2 1 30
+end
+
+# L-N5: lakesplit with bridge_cells 0: the ends lie on two land bodies and no bridge is allowed, so tier 0
+# with no search.
+grid lakeoff 16 seed 0 E 100
+set wander_permille=0 bridge_cells=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+town 1 2 8
+town 2 13 8
+border 1 2 1 0 7 8
+road 1 1 2 A,B 1 1 0 10
+end
+
+# L-N5: a strait of 9 lake cells, one more than bridge_cells 8 (straight or diagonal): tier 0 (no trail: a
+# road row joins the pair, 8.1 item 4).
+grid lakewide 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+...ooooooooo....
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+town 1 1 8
+town 2 14 8
+border 1 2 1 0 7 8
+road 1 1 2 A,B 1 1 0 10
+end
+
+# L-N5: a lake inlet two cells wide between towns of one land body (joined round its south end): no bridge,
+# the road bends round by rows 13 to 15.
+grid lakesame 16 seed 0 E 100
+set wander_permille=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+.......oo.......
+................
+................
+................
+region
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+AAAAAAAABBBBBBBB
+town 1 2 2
+town 2 13 2
+border 1 2 1 0 7 14
+road 1 1 2 A,B 1 1 0 10
+end
+
+# Impl notes "Untraced roads": regions A and B hold no land route inside their tier-3 box (margin 0, rows 0 to 9,
+# a lake between them); one land body, so no bridge; tier 4 goes round through region C (outside P, cost times
+# steep_factor) and the row is stored as trace 3, leaving its box.
+grid tier4 16 seed 0 E 100
+set wander_permille=0 tier3_margin=0
+elev
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+0000000000000000
+water
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+......oooo......
+................
+................
+................
+................
+................
+................
+region
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+AAAAAACCCCBBBBBB
+CCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCC
+CCCCCCCCCCCCCCCC
+town 1 2 2
+town 2 13 2
+border 1 3 1 0 5 12
+border 2 3 1 0 10 12
+road 1 1 2 A,B 1 1 0 10
+end
+
+# L-N6: smoothing on (smooth_cells 6, a pull of at most 12 cells) on a gently graded map with the default wander and
+# a ford column at x 15 (fixed cells beside it); one road and the trails of four towns.
+grid smooth 32 seed 3 E 100
+set smooth_cells=6 smooth_pull_cells=12
+elev
+10011122000112220001112200111122
+00112222001112220111122200111232
+00112220101122200011232000112220
+01112200011132000111220002112200
+11132200111222002112220011122300
+11222001112220001122300011222000
+11220001112300011122000121220001
+12320011122200121222001112221011
+22200021222000112221001122200011
+22000111221001112200011222000111
+23001112220011222200111222011112
+20001222200011222010112220001123
+00011122010111220001113200011122
+10111222001113220011122200211222
+00113220001122200111222000112230
+01112200111122000111230001112200
+11122200111232001112220012122200
+11232000112220002122200011222100
+11220002112200011122100111220001
+12220011122300111222001122220011
+22300011222000122220001122201011
+22000121220001112201011122000111
+22001112221011122200111322001112
+21001122200011322000112220011122
+00011222000111220011112200011123
+00111222011112220011123200111222
+10112220001123200011222000212220
+01113200011122000211220001112210
+11122200211222001112230011122200
+11222000112230001122200012222000
+11230001112200012122000111220101
+12220012122200111222101112220011
+water
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+...............2................
+region
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA
+town 1 2 3
+town 2 29 27
+town 3 5 26
+town 4 26 4
+road 1 1 2 A 1 1 0 10
+end

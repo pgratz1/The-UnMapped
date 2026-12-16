@@ -10,6 +10,8 @@
 #include <string>
 #include <string_view>
 #include <type_traits>
+#include <utility>
+#include <vector>
 #include <variant>
 
 #include <godot_cpp/core/class_db.hpp>
@@ -84,6 +86,43 @@ const char* match_kind_word(std::int64_t type) {
 }
 
 }  // namespace
+
+namespace {
+
+// P6-04 17: a browser line built from pieces, each plain text or a link
+// (target non-empty), in the form linked_dictionary gives (offsets in
+// characters).
+godot::Dictionary pieces_line(const std::vector<std::pair<std::string, std::string>>& pieces) {
+    godot::Dictionary out;
+    godot::String text;
+    godot::Array links;
+    for (const auto& [piece, target] : pieces) {
+        const godot::String g = godot::String::utf8(piece.c_str());
+        if (!target.empty()) {
+            godot::Dictionary l;
+            l["start"] = text.length();
+            l["length"] = g.length();
+            l["target"] = godot::String::utf8(target.c_str());
+            l["tagged"] = false;
+            links.push_back(l);
+        }
+        text += g;
+    }
+    out["text"] = text;
+    out["links"] = links;
+    return out;
+}
+
+}  // namespace
+
+std::string ViewerModel::site_cell_target(int64_t site) const {
+    const worldgen::inspect::SiteIndex* index = history_.site_index();
+    const worldgen::inspect::SiteRow* row = index != nullptr ? index->row(site) : nullptr;
+    if (row == nullptr || index->map_size() <= 0) {
+        return {};
+    }
+    return "cell" + std::to_string(row->y * index->map_size() + row->x);
+}
 
 godot::Dictionary ViewerModel::linked_dictionary(const worldgen::history::LinkedText& text) const {
     // 5.2: offsets in characters, so that a RichTextLabel can use them.
@@ -298,6 +337,12 @@ godot::Array ViewerModel::get_figure_block(int64_t figure) const {
     try {
         for (const auto& line : browser_.index().figure_block(history_.history(), figure, browser_.filter.level)) {
             out.push_back(linked_dictionary(line));
+        }
+        // P6-04 17: "rests in <site word> (<x>, <y>)" when rest(f) is not 0.
+        const worldgen::inspect::SiteIndex* sites = history_.site_index();
+        const std::int64_t rest = sites != nullptr ? sites->resting_place(figure) : 0;
+        if (rest != 0) {
+            out.push_back(pieces_line({{"rests in ", ""}, {history_.site_place_text(rest), site_cell_target(rest)}}));
         }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_figure_block: ") + e.what());
@@ -653,6 +698,23 @@ godot::Array ViewerModel::get_artifact_block(int64_t artifact) const {
         for (const auto& line : browser_.index().artifact_block(history_.history(), artifact)) {
             out.push_back(linked_dictionary(line));
         }
+        // P6-04 17: an artifact buried (open holding in state 5) lies at
+        // rest(f) of the figure that holds it: "in the <site word> of <figure>".
+        const worldgen::inspect::SiteIndex* sites = history_.site_index();
+        for (const worldgen::db::ArtifactHoldingRow& h : history_.history().tables.artifact_holdings) {
+            if (sites == nullptr || h.artifact != artifact || h.to_year.has_value() || h.state != 5) {
+                continue;
+            }
+            const std::int64_t rest = sites->resting_place(h.holder);
+            const worldgen::inspect::SiteRow* row = rest != 0 ? sites->row(rest) : nullptr;
+            if (row != nullptr) {
+                out.push_back(pieces_line({{"in the ", ""},
+                                           {std::string(worldgen::inspect::site_kind_word(row->kind)), site_cell_target(rest)},
+                                           {" of ", ""},
+                                           {figure_display_name(history_.history(), h.holder),
+                                            browser_target(BROWSER_FIGURE, h.holder)}}));
+            }
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_artifact_block: ") + e.what());
         return {};
@@ -742,6 +804,38 @@ godot::Dictionary ViewerModel::get_event_detail(int64_t event) const {
             d.entry.region != 0 ? to_godot(browser_target(BROWSER_REGION, d.entry.region)) : godot::String();
         out["region_name"] = d.entry.region != 0 ? to_godot(history.timeline.region_name(d.entry.region, d.entry.year))
                                                  : godot::String();
+        // P6-04 17: one line "at: <site word> (<x>, <y>)" for each event_site
+        // row of the event, a link that centres the map on the cell.
+        godot::Array at;
+        if (const worldgen::inspect::SiteIndex* sites = history_.site_index()) {
+            for (const worldgen::inspect::EventSiteRow& r : sites->of_event(event)) {
+                godot::Dictionary row;
+                row["site"] = r.site;
+                row["link"] = r.link;
+                row["text"] = to_godot(history_.site_place_text(r.site));
+                row["target"] = to_godot(site_cell_target(r.site));
+                at.push_back(row);
+            }
+        }
+        out["sites"] = at;
+        // P6-05 16: one line "marked: <kind word> at (<x>, <y>), <radius>
+        // cells" (or ", the whole region") for each mark of the event, the
+        // place a link that centres the map on the mark's cell.
+        godot::Array marked;
+        if (const worldgen::inspect::LandMarkIndex* marks = history_.land_mark_index()) {
+            for (const std::int64_t id : marks->of_event(event)) {
+                const worldgen::inspect::LandMarkRow* m = marks->row(id);
+                const std::string text = history_.land_mark_place_text(id);
+                const std::size_t comma = text.rfind(", ");
+                godot::Dictionary row;
+                row["mark"] = id;
+                row["text"] = to_godot(text.substr(0, comma));
+                row["rest"] = to_godot(comma == std::string::npos ? std::string() : text.substr(comma));
+                row["target"] = to_godot("cell" + std::to_string(m->y * marks->map_size() + m->x));
+                marked.push_back(row);
+            }
+        }
+        out["marks"] = marked;
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_event_detail: ") + e.what());
         return {};
@@ -980,6 +1074,18 @@ bool ViewerModel::follow_link(const godot::String& target) {
     if (prefix == "e") {
         return select_event(id);
     }
+    if (prefix == "cell") {  // P6-04 17: centre the map on a cell (the screen does)
+        const worldgen::inspect::SiteIndex* sites = history_.site_index();
+        const worldgen::inspect::LandMarkIndex* marks = history_.land_mark_index();
+        const std::int64_t n = sites != nullptr && sites->map_size() > 0 ? sites->map_size()
+                               : marks != nullptr                       ? marks->map_size()
+                                                                        : 0;  // P6-05 16
+        if (n <= 0 || id >= n * n) {
+            return false;
+        }
+        emit_signal("centre_requested", id % n, id / n);
+        return true;
+    }
     return false;
 }
 
@@ -988,7 +1094,7 @@ bool ViewerModel::can_follow_link(const godot::String& target) const {
     std::int64_t id = 0;
     return get_browser_available() && parse_browser_target(to_utf8(target), prefix, id) &&
            (prefix == "c" || prefix == "s" || prefix == "rg" || prefix == "e" || prefix == "f" || prefix == "g" ||
-            prefix == "fa" || prefix == "si" || prefix == "ar");
+            prefix == "fa" || prefix == "si" || prefix == "ar" || prefix == "cell");
 }
 
 bool ViewerModel::browser_back() {
@@ -1213,6 +1319,8 @@ void ViewerModel::bind_browser_methods() {
     ClassDB::bind_method(D_METHOD("get_event_row_at_year", "year"), &ViewerModel::get_event_row_at_year);
     ClassDB::bind_method(D_METHOD("get_region_at", "x", "y"), &ViewerModel::get_region_at);
     ADD_SIGNAL(MethodInfo("browser_selection_changed"));
+    ADD_SIGNAL(MethodInfo("centre_requested", godot::PropertyInfo(godot::Variant::INT, "x"),
+                          godot::PropertyInfo(godot::Variant::INT, "y")));
     ADD_SIGNAL(MethodInfo("event_list_changed"));
     ADD_SIGNAL(MethodInfo("highlight_changed"));
 }

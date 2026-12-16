@@ -22,6 +22,30 @@
 #   landfall pass_improved          R1, R2 (P6-02: a landfall or pass_improved chronicle line)
 #   sea_route                       a sea route line in [roads] (P6-02)
 #   harbour                         M25 (P6-02: a harbour line of [roads] still open at E)
+#   trail                           R3 (P6-03: a trail that ends; world report [routes]:
+#                                   trails above the trails of open_at_end)
+#   sea_route_drawn                 R4 (P6-03: sea_routes above 0, a row of kind 4)
+#   old_road                        R5 (P6-03: roads above the roads of open_at_end)
+#   bridge tier2                    P6-03: bridges above 0; a road of trace 2 (the third
+#                                   count of roads_by_trace)
+#   battlefield barrow grave      P6-04 S0, S2 (world report [derived_sites]: battlefields,
+#                                 barrows, graves above 0)
+#   tomb_ruler tomb_caster        S1 (tombs = <all>/<of rulers>/<of casters>)
+#   dungeon_<origin>              S3 (dungeons_by_origin: tomb, mine, fortress, sanctum, lair)
+#   monster_inhabitant horror_awake horror_sealed cult_inhabitant
+#                                 S3 (dungeon_inhabitants: types 1, 2, 3 and 4 above 0)
+#   burial_ground                 S1 (r3: burial_grounds = <grounds>/<largest>, largest >= 2)
+#   restless_dead                 S4 (r3: the sixth count of dungeon_inhabitants above 0)
+#   mark_<kind>                   P6-05 L0 to L3 (world report [land_marks] by_kind above 0 for
+#                                 battlefield plague famine sacked ruin ravaged refuge corrupted)
+#   mark_region_ravage mark_region_deep   L2 (region_marks: of kind 6, of kind 8 above 0)
+#   mark_blight mark_dark_sanctum mark_relic   L1 and the corrupted woods (by_source M11, M13, M15)
+#   site_group                    S5 (a group of SITE_GROUP_MIN (7) or more battlefields, barrows
+#                                 and graves within SITE_GROUP_RADIUS (6) of its seed at E,
+#                                 from table derived_site by the greedy rule of P6-05 15.1;
+#                                 site_group:<largest> gives the largest group)
+#   burial_offset                 S6 (a ruler's tomb within BURIAL_CLEAR (8) cells of its
+#                                 settlement, Chebyshev, from derived_site and settlement)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -31,7 +55,34 @@ one() {
   s=$1; d=$OUT/s$s; mkdir -p "$d"
   "$CLI" generate --seed "$s" --map-size 512 --data "$DATA" --out "$d/world.db" --force >/dev/null 2>&1 || { echo "$s generate-failed"; return; }
   "$CLI" report --db "$d/world.db" --history --level full --out "$d/h.txt" --force >/dev/null 2>&1
-  passes=$("$CLI" report --db "$d/world.db" | sed -n 's/^passes = //p' | head -1)
+  "$CLI" report --db "$d/world.db" --out "$d/w.txt" --force >/dev/null 2>&1
+  passes=$(sed -n 's/^passes = //p' "$d/w.txt" | head -1)
+  # P6-05 15.1, 15.2: groups and burial grounds near their town, from the tables.
+  derived=$(python3 -I - "$d/world.db" <<'PY'
+import sqlite3, sys
+db = sqlite3.connect("file:" + sys.argv[1] + "?mode=ro", uri=True)
+rows = db.execute("SELECT id, kind, x, y, settlement FROM derived_site ORDER BY id").fetchall()
+S = [r for r in rows if r[1] in (11, 12, 14)]
+free = {r[0] for r in S}
+largest = 0
+for s in S:
+    if s[0] not in free:
+        continue
+    g = [t for t in S if t[0] in free and max(abs(t[2] - s[2]), abs(t[3] - s[3])) <= 6]
+    if len(g) >= 7:
+        largest = max(largest, len(g))
+        for t in g:
+            free.discard(t[0])
+towns = dict((r[0], (r[1], r[2])) for r in db.execute("SELECT id, x, y FROM settlement"))
+near = 0
+for r in rows:
+    if r[1] == 13 and r[4] in towns:
+        tx, ty = towns[r[4]]
+        if max(abs(r[2] - tx), abs(r[3] - ty)) < 8:
+            near += 1
+print(largest, near)
+PY
+)
   rm -f "$d/world.db"
   r=$d/h.txt; f=""
   has() { grep -qE "$1" "$r"; }
@@ -69,6 +120,43 @@ one() {
   has "^[0-9]+(-[0-9]+)? e[0-9]+(, e[0-9]+)* pass_improved/" && f="$f pass_improved"
   has "^  e[0-9]+ [0-9]+ sea route s[0-9]+ " && f="$f sea_route"
   has "^  si[0-9]+ [^:]*: harbour of c[0-9]+ .*\(open\)" && f="$f harbour"
+  wv() { sed -n "s/^$1 = //p" "$d/w.txt" | head -1; }
+  open=$(wv open_at_end); open=${open:-0/0/0}
+  roads=$(wv roads); trails=$(wv trails); seas=$(wv sea_routes); bridges=$(wv bridges); by=$(wv roads_by_trace)
+  [ "${trails:-0}" -gt "$(echo "$open" | cut -d/ -f2)" ] 2>/dev/null && f="$f trail"
+  [ "${seas:-0}" -gt 0 ] 2>/dev/null && f="$f sea_route_drawn"
+  [ "${roads:-0}" -gt "$(echo "$open" | cut -d/ -f1)" ] 2>/dev/null && f="$f old_road"
+  [ "${bridges:-0}" -gt 0 ] 2>/dev/null && f="$f bridge"
+  [ "$(echo "${by:-0/0/0/0}" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tier2"
+  [ "$(wv battlefields)" -gt 0 ] 2>/dev/null && f="$f battlefield"
+  [ "$(wv barrows)" -gt 0 ] 2>/dev/null && f="$f barrow"
+  tombs=$(wv tombs); tombs=${tombs:-0/0/0}
+  [ "$(echo "$tombs" | cut -d/ -f2)" -gt 0 ] 2>/dev/null && f="$f tomb_ruler"
+  [ "$(echo "$tombs" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tomb_caster"
+  [ "$(wv graves)" -gt 0 ] 2>/dev/null && f="$f grave"
+  origins=$(wv dungeons_by_origin); origins=${origins:-0/0/0/0/0}; k=1
+  for o in tomb mine fortress sanctum lair; do
+    [ "$(echo "$origins" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f dungeon_$o"; k=$((k + 1))
+  done
+  grounds=$(wv burial_grounds); grounds=${grounds:-0/0}
+  [ "$(echo "$grounds" | cut -d/ -f2)" -ge 2 ] 2>/dev/null && f="$f burial_ground"
+  inh=$(wv dungeon_inhabitants); inh=${inh:-0/0/0/0/0/0}; k=2
+  for o in monster_inhabitant horror_awake horror_sealed cult_inhabitant restless_dead; do
+    [ "$(echo "$inh" | cut -d/ -f$k)" -gt 0 ] 2>/dev/null && f="$f $o"; k=$((k + 1))
+  done
+  lm() { wv "$1" | cut -d/ -f"$2"; }
+  k=1
+  for o in battlefield plague famine sacked ruin ravaged refuge corrupted; do
+    [ "$(lm by_kind $k)" -gt 0 ] 2>/dev/null && f="$f mark_$o"; k=$((k + 1))
+  done
+  [ "$(lm region_marks 2)" -gt 0 ] 2>/dev/null && f="$f mark_region_ravage"
+  [ "$(lm region_marks 3)" -gt 0 ] 2>/dev/null && f="$f mark_region_deep"
+  [ "$(lm by_source 11)" -gt 0 ] 2>/dev/null && f="$f mark_blight"
+  [ "$(lm by_source 13)" -gt 0 ] 2>/dev/null && f="$f mark_dark_sanctum"
+  [ "$(lm by_source 15)" -gt 0 ] 2>/dev/null && f="$f mark_relic"
+  set -- $derived
+  [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
+  [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

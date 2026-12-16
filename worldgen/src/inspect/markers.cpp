@@ -510,36 +510,6 @@ void MarkerIndex::markers_at(const history::LoadedHistory& history, const histor
         }
     }
 
-    // P6-02 14.4: the road and sea-route links in force at Y.
-    out.roads.clear();
-    if (options.roads) {
-        for (const history::RoadLink& l : history.timeline.roads_at(year)) {
-            RoadLinkMarker m;
-            m.opened = l.opened;
-            m.way = l.way;
-            const auto town = [&](std::int64_t t) -> std::array<std::int64_t, 2> {
-                const std::size_t i = settlement_index(t);
-                return {settlement_x_[i], settlement_y_[i]};
-            };
-            if (l.way == 1) {
-                m.cells.push_back(town(l.from));
-                for (std::size_t i = 1; i + 1 < l.regions.size(); ++i) {
-                    const std::optional<std::size_t> r = index_of(l.regions[i], region_seeds_.size());
-                    if (r) {
-                        m.cells.push_back(region_seeds_[*r]);
-                    }
-                }
-                m.cells.push_back(town(l.to));
-            } else {
-                const history::SiteState a = history.timeline.site_at(l.from_site, year);
-                const history::SiteState b = history.timeline.site_at(l.to_site, year);
-                m.cells.push_back({a.x, a.y});
-                m.cells.push_back({b.x, b.y});
-            }
-            out.roads.push_back(std::move(m));
-        }
-    }
-
     // 3.5: passes, ascending id.
     out.passes.clear();
     if (options.passes) {
@@ -664,6 +634,29 @@ public:
                 }
                 if (near_ink) {
                     next[pos(dx, dy)] = GLYPH_HALO;
+                }
+            }
+        }
+        cells_ = std::move(next);
+    }
+
+    // P6-04 16.1 (r3, L-S12): the outline rule: a 0 cell with a 4-neighbour
+    // of class fill becomes ink (no halo).
+    void outline() {
+        std::vector<std::uint8_t> next = cells_;
+        for (std::int32_t dy = -radius_; dy <= radius_; ++dy) {
+            for (std::int32_t dx = -radius_; dx <= radius_; ++dx) {
+                if (at(dx, dy) != GLYPH_NONE) {
+                    continue;
+                }
+                const std::int32_t nb[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
+                bool near_fill = false;
+                for (const auto& d : nb) {
+                    const std::int32_t nx = dx + d[0], ny = dy + d[1];
+                    near_fill = near_fill || (iabs(nx) <= radius_ && iabs(ny) <= radius_ && at(nx, ny) == GLYPH_FILL);
+                }
+                if (near_fill) {
+                    next[pos(dx, dy)] = GLYPH_INK;
                 }
             }
         }
@@ -939,6 +932,80 @@ Glyph harbour_glyph() {
     return std::move(g).take();
 }
 
+// P6-04 16.1 (r3, L-S12): the derived glyphs have a body (fill) and a
+// 4-connected outline (ink), no halo.
+// Battlefield: crossed blades, fill where |dx| = |dy| <= 2 and at (-2, 0),
+// (2, 0), (0, 2) (0 halo, 12 fill, 23 ink).
+Glyph battlefield_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if (iabs(dx) == iabs(dy) && iabs(dx) <= 1) {  // L-S13: a small crossed pair
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.set(0, 2, GLYPH_FILL);  // its hilt
+    g.outline();
+    return std::move(g).take();
+}
+
+// Barrow: a mound, fill where dy in {0, 1} and |dx| <= 2, or dy = -1 and
+// |dx| <= 1 (0 halo, 13 fill, 14 ink).
+Glyph barrow_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if (((dy == 0 || dy == 1) && iabs(dx) <= 2) || (dy == -1 && iabs(dx) <= 1)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
+// Tomb: a headstone, fill where |dx| <= 1 and -1 <= dy <= 2, or (0, -2)
+// (0 halo, 13 fill, 14 ink).
+Glyph tomb_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if ((iabs(dx) <= 1 && dy >= -1 && dy <= 2) || (dx == 0 && dy == -2)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
+// Grave: radius 2, a marker stone, fill where dx = 0 and |dy| <= 1 (0 halo,
+// 3 fill, 8 ink).
+Glyph grave_glyph() {
+    GlyphGrid g(2);
+    for (std::int32_t dy = -1; dy <= 1; ++dy) {
+        g.set(0, dy, GLYPH_FILL);
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
+// P6-05 15.1: a group of crowded derived sites, a framed cross of radius 4.
+Glyph site_group_glyph() {
+    GlyphGrid g(4);
+    for (std::int32_t dy = -4; dy <= 4; ++dy) {
+        for (std::int32_t dx = -4; dx <= 4; ++dx) {
+            const std::int32_t m = iabs(dx) > iabs(dy) ? iabs(dx) : iabs(dy);
+            if (m == 3 || (iabs(dx) == iabs(dy) && iabs(dx) <= 2)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -975,6 +1042,16 @@ Glyph marker_glyph(GlyphKey key) {
     }
     if (key.base == GLYPH_HARBOUR && !key.declining && !key.capital) {
         return harbour_glyph();  // P6-02 14.4
+    }
+    if (!key.declining && !key.capital) {  // P6-04 16.1
+        switch (key.base) {
+            case GLYPH_BATTLEFIELD: return battlefield_glyph();
+            case GLYPH_BARROW: return barrow_glyph();
+            case GLYPH_TOMB: return tomb_glyph();
+            case GLYPH_GRAVE: return grave_glyph();
+            case GLYPH_SITE_GROUP: return site_group_glyph();  // P6-05 15.1
+            default: break;
+        }
     }
     if (key.declining || key.capital || (key.base < 8 || key.base > 11)) {
         throw FatalError("marker_glyph: no glyph for " + key_text(key));
@@ -1271,69 +1348,6 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
         canvas.draw(glyphs.get(GlyphKey{GLYPH_ARTIFACT, false, false}), a.x + d[0], a.y + d[1], MARKER_ARTIFACT);
     }
     draw_sites({4});
-}
-
-void draw_road_links(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
-                     std::span<const RoadLinkMarker> links) {
-    if (scale < MIN_RENDER_SCALE || scale > MAX_RENDER_SCALE) {
-        draw_fatal("scale " + num(scale) + " outside 1 to 16");
-    }
-    const std::uint64_t w = std::uint64_t{width} * scale;
-    const std::uint64_t h = std::uint64_t{height} * scale;
-    const bool overflow = w != 0 && h > (std::uint64_t{0xFFFFFFFFFFFFFFFFULL} / 3U) / w;
-    if (overflow || w * h * 3U != static_cast<std::uint64_t>(rgb.size())) {
-        draw_fatal("buffer of " + db::format_u64(rgb.size()) + " bytes, expected 3 x " + db::format_u64(w) + " x " +
-                   db::format_u64(h));
-    }
-    const auto plot = [&](std::int64_t x, std::int64_t y, Rgb c) {
-        if (x < 0 || y < 0 || x >= std::int64_t{width} || y >= std::int64_t{height}) {
-            return;
-        }
-        for (std::uint64_t dy = 0; dy < scale; ++dy) {
-            for (std::uint64_t dx = 0; dx < scale; ++dx) {
-                const std::uint64_t px = static_cast<std::uint64_t>(x) * scale + dx;
-                const std::uint64_t py = static_cast<std::uint64_t>(y) * scale + dy;
-                const std::size_t at = static_cast<std::size_t>((py * w + px) * 3U);
-                rgb[at] = c.r;
-                rgb[at + 1] = c.g;
-                rgb[at + 2] = c.b;
-            }
-        }
-    };
-    for (const RoadLinkMarker& l : links) {
-        const bool sea = l.way == 2;
-        const Rgb colour = sea ? MARKER_SEA_ROUTE : MARKER_ROAD;
-        for (std::size_t i = 1; i < l.cells.size(); ++i) {
-            const std::int64_t x0 = l.cells[i - 1][0], y0 = l.cells[i - 1][1];
-            const std::int64_t x1 = l.cells[i][0], y1 = l.cells[i][1];
-            const std::int64_t dx = x1 >= x0 ? x1 - x0 : x0 - x1, dy = y1 >= y0 ? y1 - y0 : y0 - y1;
-            const std::int64_t sx = x1 >= x0 ? 1 : -1, sy = y1 >= y0 ? 1 : -1;
-            const bool x_major = dx >= dy;
-            const std::int64_t major = x_major ? dx : dy, minor = x_major ? dy : dx;
-            std::int64_t x = x0, y = y0;
-            // Error doubled: err = 2 minor - major; a tie (err == 0) steps the minor axis, toward +y when y is minor.
-            std::int64_t err = 2 * minor - major;
-            for (std::int64_t k = 0; k <= major; ++k) {
-                if (!sea || k % 2 == 0) {
-                    plot(x, y, colour);
-                }
-                if (err > 0 || (err == 0 && (x_major ? sy > 0 : sx > 0))) {
-                    if (x_major) {
-                        y += sy;
-                    } else {
-                        x += sx;
-                    }
-                    err -= 2 * major;
-                }
-                if (x_major) {
-                    x += sx;
-                } else {
-                    y += sy;
-                }
-                err += 2 * minor;
-            }
-        }
-    }
 }
 
 }  // namespace worldgen::inspect

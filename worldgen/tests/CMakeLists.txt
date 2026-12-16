@@ -719,6 +719,29 @@ target_sources(worldgen-tests PRIVATE
     history/history_roads_p602_property_b_test.cpp
     history/history_roads_p602_property_c_test.cpp
     history/history_roads_p602_property_d_test.cpp
+    # P6-03 road network (docs/specs/p6-03-road-network.md r1): the test writer's files. Names and the switch are in
+    # derive/p6_03_api.hpp (UNMAPPED_P603_API and generator 0.45.0); before integration only the golden, unit and port
+    # cases run, the rest return with a MESSAGE.
+    derive/derive_routes_p603_test.cpp
+    derive/derive_routes_p603_unit_test.cpp
+    derive/derive_routes_p603_golden_test.cpp
+    derive/derive_routes_p603_property_a_test.cpp
+    derive/derive_routes_p603_property_b_test.cpp
+    # P6-04 sites and dungeon records (docs/specs/p6-04-sites-dungeon-records.md r2): the test writer's files. Names
+    # and the switch are in derive/p6_04_api.hpp (UNMAPPED_P604_API and generator 0.46.0); before integration the
+    # golden, unit and property cases run the port on this engine's worlds, the rest return with a MESSAGE.
+    derive/derive_sites_p604_test.cpp
+    derive/derive_sites_p604_unit_test.cpp
+    derive/derive_sites_p604_golden_test.cpp
+    derive/derive_sites_p604_property_a_test.cpp
+    derive/derive_sites_p604_property_b_test.cpp
+    derive/derive_sites_p604_property_c_test.cpp
+    derive/derive_sites_p604_property_d_test.cpp
+    derive/derive_marks_p605_test.cpp
+    derive/derive_marks_p605_unit_test.cpp
+    derive/derive_marks_p605_golden_test.cpp
+    derive/derive_marks_p605_property_a_test.cpp
+    derive/derive_marks_p605_property_b_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -830,6 +853,9 @@ target_sources(worldgen-tests PRIVATE
     p4_05_engineer_test.cpp
     fa_04_engineer_test.cpp  # FA-04: the generator engineer's checks
     p6_02_engineer_test.cpp  # P6-02: the generator engineer's smoke checks
+    p6_03_engineer_test.cpp  # P6-03: the generator engineer's smoke checks
+    p6_04_engineer_test.cpp  # P6-04: the generator engineer's smoke checks
+    p6_05_engineer_test.cpp  # P6-05: the generator engineer's smoke checks and invariants on one world
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds
@@ -963,6 +989,23 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD roads-property-b 80 "*history_roads_p602_property_b_test.cpp"
     SHARD roads-property-c 80 "*history_roads_p602_property_c_test.cpp"
     SHARD roads-property-d 80 "*history_roads_p602_property_d_test.cpp"
+    SHARD routes 60 "*derive_routes_p603_test.cpp"
+    SHARD routes-unit 20 "*derive_routes_p603_unit_test.cpp"
+    SHARD routes-golden 40 "*derive_routes_p603_golden_test.cpp"
+    SHARD routes-property-a 80 "*derive_routes_p603_property_a_test.cpp"
+    SHARD routes-property-b 80 "*derive_routes_p603_property_b_test.cpp"
+    SHARD sites 60 "*derive_sites_p604_test.cpp"
+    SHARD sites-unit 20 "*derive_sites_p604_unit_test.cpp"
+    SHARD sites-golden 40 "*derive_sites_p604_golden_test.cpp"
+    SHARD sites-property-a 80 "*derive_sites_p604_property_a_test.cpp"
+    SHARD sites-property-b 80 "*derive_sites_p604_property_b_test.cpp"
+    SHARD sites-property-c 80 "*derive_sites_p604_property_c_test.cpp"
+    SHARD sites-property-d 80 "*derive_sites_p604_property_d_test.cpp"
+    SHARD marks 60 "*derive_marks_p605_test.cpp"
+    SHARD marks-unit 20 "*derive_marks_p605_unit_test.cpp"
+    SHARD marks-golden 40 "*derive_marks_p605_golden_test.cpp"
+    SHARD marks-property-a 80 "*derive_marks_p605_property_a_test.cpp"
+    SHARD marks-property-b 80 "*derive_marks_p605_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1003,5 +1046,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-followups-p601 600 "followups-p601-slow" "*p6_01_followups_*"
     SLOW slow-roads 600 "roads-slow" "*history_roads_p602_property_c_test.cpp"
     SLOW slow-roads-b 600 "roads-b-slow" "*history_roads_p602_property_d_test.cpp"
+    SLOW slow-routes 1800 "routes-slow" "*derive_routes_p603_property_b_test.cpp,*derive_routes_p603_golden_test.cpp"
+    SLOW slow-sites 1800 "sites-slow" "*derive_sites_p604_property_b_test.cpp,*derive_sites_p604_golden_test.cpp"
+    SLOW slow-marks 1800 "marks-slow" "*derive_marks_p605_property_b_test.cpp,*derive_marks_p605_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

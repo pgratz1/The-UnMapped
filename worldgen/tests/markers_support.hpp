@@ -26,6 +26,7 @@
 #include <toml.hpp>
 
 #include "history_report_fixture.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "markers_fixture.hpp"
 #include "timeline_support.hpp"
 #include "worldgen/core/sha256.hpp"
@@ -34,6 +35,8 @@
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #ifndef UNMAPPED_P4_04_GOLDEN_PATH
@@ -123,12 +126,6 @@ inline std::string marker_dump(const wi::YearMarkers& m) {
     // P5-04 11.3 (reading K2 of the reference: after the passes): `site <id> <x> <y> <kind> <glyph>`, glyph 16 + kind
     for (const wi::SiteMarker& x : m.sites) {
         out += "site " + num(x.site) + " " + num(x.x) + " " + num(x.y) + " " + num(x.kind) + " " + num(16 + x.kind) + "\n";
-    }
-    // P6-02 14.4 (reading K-R2 of the reference: after the sites): `link <opened> <way> <x y ...>` per road link
-    for (const wi::RoadLinkMarker& l : m.roads) {
-        out += "link " + num(l.opened) + " " + num(l.way);
-        for (const auto& c : l.cells) out += " " + num(c[0]) + " " + num(c[1]);
-        out += "\n";
     }
     return out;
 }
@@ -273,14 +270,22 @@ inline std::string years_hash(const wh::LoadedHistory& h, const wi::MarkerIndex&
     return worldgen::to_hex(m.final());
 }
 
-// The overlay of 10.3 item 4: render_territory at Y, then draw_markers (all options) at scale k.
+// The overlay of 10.3 item 4: render_territory at Y, then (P6-03 17.2, when `roads` is given) draw_routes with every
+// option on, then draw_markers (all options) at scale k.
 inline std::vector<std::uint8_t> overlay(const wi::TerritoryBase& base, const wh::LoadedHistory& h,
                                          const wi::MarkerIndex& ix, std::int64_t y, std::uint32_t k,
-                                         const wi::MarkerOptions& opt = ALL) {
+                                         const wi::MarkerOptions& opt = ALL, const wi::RoadIndex* roads = nullptr,
+                                         std::span<const std::uint8_t> water = {}, const wi::SiteIndex* sites = nullptr,
+                                         const wi::LandMarkIndex* marks = nullptr) {
     const std::vector<wi::Rgb> colours = wi::civilization_colours(h.tables);
     std::vector<std::uint8_t> rgb = wi::render_territory(base, h.timeline, colours, y, k);
     const wi::YearMarkers m = ix.markers_at(h, y, opt);
-    wi::draw_road_links(rgb, base.width(), base.height(), k, m.roads);  // P6-02 14.4: under every glyph
+    // P6-05 14.1: the land marks first, under every route and glyph
+    if (marks != nullptr) wi::draw_land_marks(rgb, base.width(), base.height(), k, *marks, marks->region_layer(), y, opt);
+    // P6-03 17.1: the P6-02 links are removed; the routes lie under every glyph
+    if (roads != nullptr) wi::draw_routes(rgb, base.width(), base.height(), k, *roads, water, y, opt);
+    // P6-04 16.2: the derived sites between the routes and the history glyphs
+    if (sites != nullptr) wi::draw_site_markers(rgb, base.width(), base.height(), k, *sites, y, opt);
     wi::draw_markers(rgb, base.width(), base.height(), k, m, colours);
     return rgb;
 }
@@ -389,15 +394,31 @@ inline void check_overlays(const std::string& name, const std::string& path) {
     const Indexed o = open_indexed(path);
     const tltest::WorldLayers layers = tltest::read_layers(o.reader);
     const wi::TerritoryBase base = tltest::territory_base(layers);
+    // P6-03 17.2: the routes of the world's road table (the golden draws the routes reference's rows, which the routes
+    // tests tie to the stored table)
+    auto roads = wi::RoadIndex::load(o.reader, &o.h);
+    REQUIRE_MESSAGE(roads.ok(), roads.error().message);
+    REQUIRE(layers.water.has_value());
+    const auto* wv = layers.water->get_if<std::uint8_t>();
+    REQUIRE(wv != nullptr);
+    const std::span<const std::uint8_t> water(*wv);
+    // P6-04 16 (integration): the derived sites of the world's stored tables (the golden draws the sites reference's
+    // rows, which the P6-04 replay ties to the stored tables)
+    auto sites = wi::SiteIndex::load(o.reader, &o.h);
+    REQUIRE_MESSAGE(sites.ok(), sites.error().message);
+    // P6-05 14.1 (integration): the land marks of the world's stored table (the golden draws the marks reference's rows,
+    // which the P6-05 replay ties to the stored table)
+    auto marks = wi::LandMarkIndex::load(o.reader, &o.h, &sites.value());
+    REQUIRE_MESSAGE(marks.ok(), marks.error().message);
     std::vector<std::pair<std::int64_t, std::string>> got;
     for (const std::int64_t y : overlay_years(o.h, o.index)) {
-        got.emplace_back(y, sha_bytes(overlay(base, o.h, o.index, y, 1)));
+        got.emplace_back(y, sha_bytes(overlay(base, o.h, o.index, y, 1, ALL, &roads.value(), water, &sites.value(), &marks.value())));
     }
     CHECK(got == g.overlay);
     const std::int64_t E = o.h.tables.end_year;
     REQUIRE(g.overlay3.has_value());
     CHECK(g.overlay3->first == E);
-    CHECK(sha_bytes(overlay(base, o.h, o.index, E, 3)) == g.overlay3->second);
+    CHECK(sha_bytes(overlay(base, o.h, o.index, E, 3, ALL, &roads.value(), water, &sites.value(), &marks.value())) == g.overlay3->second);
 }
 
 }  // namespace mktest

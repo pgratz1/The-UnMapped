@@ -146,6 +146,9 @@ std::string join_stages(const std::vector<std::string>& stages) {
 // ordered by byte order (std::string compares as unsigned char).
 std::map<std::string, std::string> build_meta(const WriterState& s) {
     std::map<std::string, std::string> meta = s.params;
+    for (const auto& [key, value] : s.stage_meta) {
+        meta[key] = value;
+    }
     meta[std::string(META_CONTENT_HASH)] = *s.content_hash;
     meta[std::string(META_FORMAT)] = std::string(WORLD_FORMAT);
     meta[std::string(META_GENERATOR_VERSION)] = std::string(GENERATOR_VERSION);
@@ -1272,6 +1275,89 @@ void StageWriter::write_guild_kind(const GuildKindRow& row) {
     state_->history_keys.guild_kind = row.id;
 }
 
+// Schema 22 (P6-03 13.1).
+void StageWriter::write_road(const RoadTableRow& row) {
+    require_open(state_, "write_road");
+    require_next_id("write_road", "road", row.id, state_->history_keys.road);
+    const std::int64_t ints[10] = {row.kind,    row.width,         row.from_settlement, row.to_settlement,
+                                   row.from_site, row.to_site,     row.builder,         row.partner,
+                                   row.built_year, row.built_event};
+    const std::int64_t tail[3] = {row.ending_event, row.trace, row.cells};
+    insert_row(state_->db.get(),
+               "INSERT INTO road (id, kind, width, from_settlement, to_settlement, from_site, to_site, builder, "
+               "partner, built_year, built_event, ended_year, ending_event, trace, cells, points) VALUES (?1, ?2, "
+               "?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16)",
+               2, ints,
+               [&row, &tail](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = bind_optional(stmt, 12, row.ended_year);
+                   for (int i = 0; rc == SQLITE_OK && i < 3; ++i) {
+                       rc = stmt.bind_int64(13 + i, tail[static_cast<std::size_t>(i)]);
+                   }
+                   if (rc == SQLITE_OK) rc = stmt.bind_blob(16, row.points);
+                   return rc;
+               },
+               "road row " + format_i64(row.id));
+    state_->history_keys.road = row.id;
+}
+
+// Schema 23 (P6-04 12.1).
+void StageWriter::write_derived_site(const DerivedSiteRow& row) {
+    require_open(state_, "write_derived_site");
+    require_next_id("write_derived_site", "derived_site", row.id, state_->history_keys.derived_site);
+    const std::int64_t ints[9] = {row.id,         row.kind,        row.region,      row.x,           row.y,
+                                  row.settlement, row.founder_civ, row.origin_year, row.origin_event};
+    insert_row(state_->db.get(),
+               "INSERT INTO derived_site (id, kind, region, x, y, settlement, founder_civ, origin_year, origin_event) "
+               "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9)",
+               1, ints, NO_TEXT, "derived_site row " + format_i64(row.id));
+    state_->history_keys.derived_site = row.id;
+}
+
+void StageWriter::write_site_layout(const SiteLayoutRow& row) {
+    require_open(state_, "write_site_layout");
+    require_next_id("write_site_layout", "site_layout", row.site, state_->history_keys.site_layout);
+    const std::int64_t ints[2] = {row.site, row.layout_seed};
+    insert_row(state_->db.get(), "INSERT INTO site_layout (site, layout_seed) VALUES (?1, ?2)", 1, ints, NO_TEXT,
+               "site_layout row " + format_i64(row.site));
+    state_->history_keys.site_layout = row.site;
+}
+
+void StageWriter::write_dungeon(const DungeonTableRow& row) {
+    require_open(state_, "write_dungeon");
+    require_next_id("write_dungeon", "dungeon", row.site, state_->history_keys.dungeon);
+    const std::int64_t ints[7] = {row.site,      row.origin, row.inhabitant_type, row.inhabitant,
+                                  row.goal_type, row.goal,   row.levels};
+    insert_row(state_->db.get(),
+               "INSERT INTO dungeon (site, origin, inhabitant_type, inhabitant, goal_type, goal, levels) VALUES (?1, "
+               "?2, ?3, ?4, ?5, ?6, ?7)",
+               1, ints, NO_TEXT, "dungeon row " + format_i64(row.site));
+    state_->history_keys.dungeon = row.site;
+}
+
+void StageWriter::write_event_site(const EventSiteTableRow& row) {
+    require_open(state_, "write_event_site");
+    const std::pair<std::int64_t, std::int64_t> key{row.event, row.site};
+    require_next_pair("write_event_site", key, state_->history_keys.event_site);
+    const std::int64_t ints[3] = {row.event, row.site, row.link};
+    insert_row(state_->db.get(), "INSERT INTO event_site (event, site, link) VALUES (?1, ?2, ?3)", 1, ints, NO_TEXT,
+               "event_site row " + key_text(key));
+    state_->history_keys.event_site = key;
+}
+
+// Schema 24 (P6-05 9.1).
+void StageWriter::write_land_mark(const LandMarkTableRow& row) {
+    require_open(state_, "write_land_mark");
+    require_next_id("write_land_mark", "land_mark", row.id, state_->history_keys.land_mark);
+    const std::int64_t ints[9] = {row.id,     row.kind, row.region, row.x,       row.y,
+                                  row.radius, row.year, row.event,  row.strength};
+    insert_row(state_->db.get(),
+               "INSERT INTO land_mark (id, kind, region, x, y, radius, year, event, strength) VALUES (?1, ?2, ?3, "
+               "?4, ?5, ?6, ?7, ?8, ?9)",
+               1, ints, NO_TEXT, "land_mark row " + format_i64(row.id));
+    state_->history_keys.land_mark = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};
@@ -1368,6 +1454,19 @@ void WorldWriter::set_param_text(std::string_view name, std::string_view value) 
     }
     require_canonical_history_value(key, value, "set_param_text");
     s.params[key] = std::string(value);
+}
+
+void WorldWriter::set_stage_meta_integer(std::string_view key, std::int64_t value) {
+    WriterState& s = detail::live_state(state_.get(), "set_stage_meta_integer");
+    const std::string k(key);
+    const bool owned = key == META_CONTENT_HASH || key == META_FORMAT || key == META_GENERATOR_VERSION ||
+                       key == META_HISTORY_END_YEAR || key == META_SCHEMA_VERSION || key == META_SEED ||
+                       key == META_SEED_PHRASE || key == META_STAGES;
+    if (!is_valid_meta_key(key) || key.find('.') == std::string_view::npos ||
+        key.substr(0, META_PARAM_PREFIX.size()) == META_PARAM_PREFIX || owned) {
+        fatal_text("WorldWriter::set_stage_meta_integer: '" + k + "' is not a stage meta key");
+    }
+    s.stage_meta[k] = format_i64(value);
 }
 
 std::uint64_t WorldWriter::seed() const noexcept {

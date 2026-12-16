@@ -117,6 +117,10 @@ public:
     // and region id and name (table `region`). Empty outside the map or
     // without a selection. Decodes `biome` and `region` on first use.
     godot::String describe_cell(int64_t x, int64_t y);
+    // P6-05a, C++ only: the same, with whole for HistoryState::route_text
+    // (the map draws the routes in screen space when zoomed in, and the
+    // screen then names a trail or sea route on any cell of it).
+    godot::String describe_cell_with_routes(int64_t x, int64_t y, bool whole);
 
     // The legend of the selected view: an Array of Dictionary {label,
     // colours (PackedInt32Array of 0xRRGGBB: one is a swatch, several a
@@ -184,7 +188,8 @@ public:
     // and (P5-11 11.2) "artifacts" (the artifacts in states 3 to 6 at their
     // place), and (FA-03 13.4) "guild_houses" and (FA-04 14.4) "order_seats"
     // and (P6-02 14.4) "harbours" (drawn only with "sites" on), and (P6-02
-    // 14.4) "roads" (the road and sea-route links);
+    // 14.4) "roads", with (P6-03 18) "trails", "sea_routes" and "old_roads"
+    // (the drawn routes);
     // false for any other name or when not available.
     [[nodiscard]] bool get_marker_option(const godot::String& name) const;
     bool set_marker_option(const godot::String& name, bool on);
@@ -194,16 +199,17 @@ public:
     // (artifacts, P5-11: 3 to 6)}. Empty when disabled or not available.
     // Type "artifact" entries (P5-11 11.1) come last.
     [[nodiscard]] godot::Array get_markers() const;
-    // P6-02 14.4: the links of the current marker set (YearMarkers::roads, by
-    // opening event id), drawn under every glyph: Array of Dictionary
-    // {opened, way (1 road, 2 sea route), colour (0xRRGGBB: MARKER_ROAD or
-    // MARKER_SEA_ROUTE), cells (PackedInt64Array x0, y0, x1, y1, ...)}.
-    // Empty when the markers or the Roads box are off.
-    [[nodiscard]] godot::Array get_road_links() const;
+    // P6-03 18: the routes are not entries of this list. They are drawn into
+    // the map's cells (history_state().route_cells() and route_rgb(), the
+    // overlay of draw_routes for the year and options), which changes with
+    // the signal routes_changed.
     // {radius, cells (PackedByteArray of P4-04 5)}; empty for an unknown name.
     [[nodiscard]] godot::Dictionary get_marker_glyph(const godot::String& name);
     // The hover text of entry index of get_markers() (8.5); empty out of range.
     [[nodiscard]] godot::String describe_marker(int64_t index) const;
+    // P6-05 16: the land-mark part of a hover at (x, y) ("; marked: ..."),
+    // which the screen appends to a marker's text; describe_cell has it.
+    [[nodiscard]] godot::String describe_land_marks(int64_t x, int64_t y) const;
     // Array of Dictionary {label, colours, glyph} (8.6).
     [[nodiscard]] godot::Array get_marker_legend() const;
     // The fill of the key list's settlement icons, 0xRRGGBB (8.6).
@@ -323,6 +329,9 @@ public:
     bool clear_selection();
     // c<id>, s<id>, rg<id>, e<id>, f<id> (P5-06 11.3); false for any other tag.
     bool follow_link(const godot::String& target);
+    // P6-04 17: the link target "cell<y N + x>" of a site's cell, "" for an
+    // id the site index lacks; follow_link emits centre_requested(x, y) for it.
+    [[nodiscard]] std::string site_cell_target(int64_t site) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();
@@ -448,6 +457,12 @@ private:
     struct MarkerRef {
         worldgen::inspect::MarkerType type = worldgen::inspect::MarkerType::pass;
         std::size_t index = 0;
+        // P6-04 17: a derived site; index into HistoryState::derived_sites()
+        // (type is then site and means nothing).
+        bool derived = false;
+        // P6-05 15.1: a group of derived sites; index into
+        // HistoryState::site_groups().
+        bool group = false;
     };
     // Recomputes the marker set (HistoryState::update_markers), rebuilds the
     // draw order and emits markers_changed when it differs.
@@ -516,7 +531,6 @@ private:
     YearChangeSteps year_steps_;
     std::vector<MarkerRef> marker_order_;  // the current set in draw order
     godot::Array markers_array_;           // get_markers(), rebuilt on change
-    godot::Array road_links_array_;        // get_road_links(), rebuilt with it (P6-02 14.4)
     std::map<std::string, worldgen::inspect::Glyph> glyphs_;  // by glyph name
     std::vector<godot::Ref<WorldLayer>> layers_;   // per layer
     std::vector<godot::Ref<godot::Image>> images_;  // per view

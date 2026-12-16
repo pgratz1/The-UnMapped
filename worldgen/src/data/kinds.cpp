@@ -667,6 +667,14 @@ KindRegistry builtin_kinds() {
     Kind guild{std::string(GUILD_KIND), std::string(GUILD_DIRECTORY), true, guild_schema()};
     guild.kind_checks = guild_kind_checks();
     registry.add(std::move(guild));
+    // P6-03 11 (generator 0.45.0): kind derive, directory derive, required,
+    // fixed ids (overview P6-00 5.3); its first id is routes.
+    registry.add(Kind::with_fixed_ids(std::string(DERIVE_KIND), std::string(DERIVE_DIRECTORY), true,
+                                      {
+                                          IdSchema{std::string(DERIVE_ROUTES_ID), derive_routes_schema()},
+                                          IdSchema{std::string(DERIVE_SITES_ID), derive_sites_schema()},  // P6-04 10
+                                          IdSchema{std::string(DERIVE_MARKS_ID), derive_marks_schema()},  // P6-05 8
+                                      }));
     return registry;
 }
 

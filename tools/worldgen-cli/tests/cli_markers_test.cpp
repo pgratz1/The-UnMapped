@@ -24,8 +24,11 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/db/testing.hpp"
 #include "worldgen/history/timeline.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #ifndef UNMAPPED_TEST_SOURCE_ROOT
@@ -101,7 +104,24 @@ std::vector<std::uint8_t> with_markers(const fs::path& path, std::vector<std::ui
     auto ix = wi::MarkerIndex::load(o.reader, o.h);
     REQUIRE(ix.ok());
     const wi::YearMarkers m = ix.value().markers_at(o.h, y, wi::MarkerOptions{faded, true, true});
-    wi::draw_road_links(under, width, height, k, m.roads);   // P6-02 14.4: the links under every glyph, as the CLI
+    // P6-05 14.1: the land marks of year y first, under every route and glyph (LandMarkIndex::load over the sites).
+    auto sites = wi::SiteIndex::load(o.reader, &o.h);
+    REQUIRE(sites.ok());
+    auto marks = wi::LandMarkIndex::load(o.reader, &o.h, &sites.value());
+    REQUIRE(marks.ok());
+    wi::draw_land_marks(under, width, height, k, marks.value(), marks.value().region_layer(), y, wi::MarkerOptions{faded, true, true});
+    // P6-03 17.2: the routes of year y first (RoadIndex::load, draw_routes with the water layer), then the glyphs.
+    auto roads = wi::RoadIndex::load(o.reader, &o.h);
+    REQUIRE(roads.ok());
+    if (!roads.value().rows().empty()) {
+        const auto water = wi::read_layer_values(o.reader, "water");
+        REQUIRE(water.ok());
+        std::vector<std::uint8_t> w8;
+        for (const std::int64_t v : water.value()) w8.push_back(static_cast<std::uint8_t>(v));
+        wi::draw_routes(under, width, height, k, roads.value(), w8, y, wi::MarkerOptions{faded, true, true});
+    }
+    // P6-04 16.2: then the derived sites of year y (battlefields, barrows, tombs, graves), then the history glyphs.
+    wi::draw_site_markers(under, width, height, k, sites.value(), y, wi::MarkerOptions{faded, true, true});
     wi::draw_markers(under, width, height, k, m, wi::civilization_colours(o.h.tables));
     return under;
 }
@@ -313,7 +333,7 @@ TEST_CASE("cli P4-04 10.5 item 2: usage errors and the help text") {
                           "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"));
     const std::string f = fold(h.out);
     CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] "
-                      "[--markers [--faded]] [--out PATH] [--scale N] [--force] [--verbose]"));
+                      "[--markers [--faded] [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]"));
     CHECK(contains(f, "--year Y with --composite territory or --markers: the year, 0 to the history's end year"));
     CHECK(contains(f, ", with -<year>.markers.png for --markers"));
     // the new lines follow the --year lines

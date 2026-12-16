@@ -11,8 +11,11 @@
 #include "worldgen/stages/elevation.hpp"
 #include "worldgen/stages/history.hpp"
 #include "worldgen/stages/hydrology.hpp"
+#include "worldgen/stages/marks.hpp"
 #include "worldgen/stages/regions.hpp"
 #include "worldgen/stages/resources.hpp"
+#include "worldgen/stages/routes.hpp"
+#include "worldgen/stages/sites.hpp"
 
 namespace worldgen::stages {
 
@@ -189,18 +192,38 @@ void StageContext::write_phase(const db::PhaseRow& row) {
 
 void StageContext::write_event(const db::EventRow& row) {
     state_->stage.write_event(row);
+    state_->written_rows.events.push_back(row);
+}
+
+std::span<const db::EventRow> StageContext::events() const noexcept {
+    return state_->pipeline.rows().events;
 }
 
 void StageContext::write_event_participant(const db::EventParticipantRow& row) {
     state_->stage.write_event_participant(row);
+    state_->written_rows.event_participants.push_back(row);
+}
+
+std::span<const db::EventParticipantRow> StageContext::event_participants() const noexcept {
+    return state_->pipeline.rows().event_participants;
 }
 
 void StageContext::write_event_cause(const db::EventCauseRow& row) {
     state_->stage.write_event_cause(row);
+    state_->written_rows.event_causes.push_back(row);
+}
+
+std::span<const db::EventCauseRow> StageContext::event_causes() const noexcept {
+    return state_->pipeline.rows().event_causes;
 }
 
 void StageContext::write_event_value(const db::EventValueRow& row) {
     state_->stage.write_event_value(row);
+    state_->written_rows.event_values.push_back(row);
+}
+
+std::span<const db::EventValueRow> StageContext::event_values() const noexcept {
+    return state_->pipeline.rows().event_values;
 }
 
 void StageContext::write_civilization(const db::CivilizationRow& row) {
@@ -209,18 +232,38 @@ void StageContext::write_civilization(const db::CivilizationRow& row) {
 
 void StageContext::write_settlement(const db::SettlementRow& row) {
     state_->stage.write_settlement(row);
+    state_->written_rows.settlements.push_back(row);
+}
+
+std::span<const db::SettlementRow> StageContext::settlements() const noexcept {
+    return state_->pipeline.rows().settlements;
 }
 
 void StageContext::write_settlement_census(const db::SettlementCensusRow& row) {
     state_->stage.write_settlement_census(row);
+    state_->written_rows.settlement_census.push_back(row);
+}
+
+std::span<const db::SettlementCensusRow> StageContext::settlement_census() const noexcept {
+    return state_->pipeline.rows().settlement_census;
 }
 
 void StageContext::write_region_control(const db::RegionControlRow& row) {
     state_->stage.write_region_control(row);
+    state_->written_rows.region_control.push_back(row);
+}
+
+std::span<const db::RegionControlRow> StageContext::region_controls() const noexcept {
+    return state_->pipeline.rows().region_control;
 }
 
 void StageContext::write_relation(const db::RelationRow& row) {
     state_->stage.write_relation(row);
+    state_->written_rows.relations.push_back(row);
+}
+
+std::span<const db::RelationRow> StageContext::relations() const noexcept {
+    return state_->pipeline.rows().relations;
 }
 
 void StageContext::write_region_name(const db::RegionNameRow& row) {
@@ -233,6 +276,11 @@ void StageContext::write_beast(const db::BeastRow& row) {
 
 void StageContext::write_monster_kind(const db::MonsterKindRow& row) {
     state_->stage.write_monster_kind(row);
+    state_->written_rows.monster_kinds.push_back(row);
+}
+
+std::span<const db::MonsterKindRow> StageContext::monster_kinds() const noexcept {
+    return state_->pipeline.rows().monster_kinds;
 }
 
 void StageContext::write_beast_population(const db::BeastPopulationRow& row) {
@@ -241,10 +289,20 @@ void StageContext::write_beast_population(const db::BeastPopulationRow& row) {
 
 void StageContext::write_monster(const db::MonsterRow& row) {
     state_->stage.write_monster(row);
+    state_->written_rows.monsters.push_back(row);
+}
+
+std::span<const db::MonsterRow> StageContext::monsters() const noexcept {
+    return state_->pipeline.rows().monsters;
 }
 
 void StageContext::write_site(const db::SiteRow& row) {
     state_->stage.write_site(row);
+    state_->written_rows.sites.push_back(row);
+}
+
+std::span<const db::SiteRow> StageContext::sites() const noexcept {
+    return state_->pipeline.rows().sites;
 }
 
 void StageContext::write_race_relation(const db::RaceRelationRow& row) {
@@ -257,14 +315,29 @@ void StageContext::write_settlement_race(const db::SettlementRaceRow& row) {
 
 void StageContext::write_figure(const db::FigureRow& row) {
     state_->stage.write_figure(row);
+    state_->written_rows.figures.push_back(row);
+}
+
+std::span<const db::FigureRow> StageContext::figures() const noexcept {
+    return state_->pipeline.rows().figures;
 }
 
 void StageContext::write_book(const db::BookRow& row) {
     state_->stage.write_book(row);
+    state_->written_rows.books.push_back(row);
+}
+
+std::span<const db::BookRow> StageContext::books() const noexcept {
+    return state_->pipeline.rows().books;
 }
 
 void StageContext::write_faction(const db::FactionRow& row) {
     state_->stage.write_faction(row);
+    state_->written_rows.factions.push_back(row);
+}
+
+std::span<const db::FactionRow> StageContext::factions() const noexcept {
+    return state_->pipeline.rows().factions;
 }
 
 void StageContext::write_artifact_kind(const db::ArtifactKindRow& row) {
@@ -273,14 +346,62 @@ void StageContext::write_artifact_kind(const db::ArtifactKindRow& row) {
 
 void StageContext::write_artifact(const db::ArtifactRow& row) {
     state_->stage.write_artifact(row);
+    state_->written_rows.artifacts.push_back(row);
+}
+
+std::span<const db::ArtifactRow> StageContext::artifacts() const noexcept {
+    return state_->pipeline.rows().artifacts;
 }
 
 void StageContext::write_artifact_holding(const db::ArtifactHoldingRow& row) {
     state_->stage.write_artifact_holding(row);
+    state_->written_rows.artifact_holdings.push_back(row);
+}
+
+std::span<const db::ArtifactHoldingRow> StageContext::artifact_holdings() const noexcept {
+    return state_->pipeline.rows().artifact_holdings;
 }
 
 void StageContext::write_guild_kind(const db::GuildKindRow& row) {
     state_->stage.write_guild_kind(row);
+}
+
+void StageContext::write_road(const db::RoadTableRow& row) {
+    state_->stage.write_road(row);
+    state_->written_rows.roads.push_back(row);
+}
+
+std::span<const db::RoadTableRow> StageContext::roads() const noexcept {
+    return state_->pipeline.rows().roads;
+}
+
+void StageContext::write_derived_site(const db::DerivedSiteRow& row) {
+    state_->stage.write_derived_site(row);
+    state_->written_rows.derived_sites.push_back(row);
+}
+
+std::span<const db::DerivedSiteRow> StageContext::derived_sites() const noexcept {
+    return state_->pipeline.rows().derived_sites;
+}
+
+void StageContext::write_site_layout(const db::SiteLayoutRow& row) {
+    state_->stage.write_site_layout(row);
+}
+
+void StageContext::write_dungeon(const db::DungeonTableRow& row) {
+    state_->stage.write_dungeon(row);
+}
+
+void StageContext::write_event_site(const db::EventSiteTableRow& row) {
+    state_->stage.write_event_site(row);
+}
+
+void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
+    state_->stage.write_land_mark(row);
+}
+
+void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
+    state_->pipeline.writer().set_stage_meta_integer(key, value);
 }
 
 // --- Pipeline ------------------------------------------------------------------------
@@ -333,6 +454,24 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(cultures, more.cultures);
     move_all(gods, more.gods);
     move_all(ages, more.ages);
+    move_all(events, more.events);
+    move_all(event_participants, more.event_participants);
+    move_all(event_values, more.event_values);
+    move_all(settlements, more.settlements);
+    move_all(relations, more.relations);
+    move_all(sites, more.sites);
+    move_all(region_control, more.region_control);
+    move_all(event_causes, more.event_causes);
+    move_all(figures, more.figures);
+    move_all(monsters, more.monsters);
+    move_all(monster_kinds, more.monster_kinds);
+    move_all(artifact_holdings, more.artifact_holdings);
+    move_all(books, more.books);
+    move_all(factions, more.factions);
+    move_all(roads, more.roads);
+    move_all(artifacts, more.artifacts);
+    move_all(settlement_census, more.settlement_census);
+    move_all(derived_sites, more.derived_sites);
 }
 
 }  // namespace detail
@@ -342,7 +481,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 8> STAGES = {
+    static constexpr std::array<StageInfo, 11> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -351,6 +490,9 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{REGIONS_STAGE, &run_regions},        // P1-06
         StageInfo{CHRONOLOGY_STAGE, &run_chronology},  // P3-03
         StageInfo{HISTORY_STAGE, &run_history},        // P3-04
+        StageInfo{ROUTES_STAGE, &run_routes},          // P6-03
+        StageInfo{SITES_STAGE, &run_sites},            // P6-04
+        StageInfo{MARKS_STAGE, &run_marks},            // P6-05
     };
     return STAGES;
 }

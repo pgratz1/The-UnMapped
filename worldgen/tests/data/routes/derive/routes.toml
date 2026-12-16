@@ -1,0 +1,39 @@
+# P6-03 11: the interim values of derive.routes (the spec's table).
+# Written by worldgen/tests/reference/p6_03_routes_reference.py (never from C++ output).
+[derive.routes]
+grade_ref_permille = 100
+grade_cap_permille = 2000
+grade_max_permille = 280
+shore_permille = 1500
+ford_cost = 4000
+bridge_cost = 12000
+wander_cells = 8
+wander_permille = 300
+shared_permille = 650
+steep_factor = 8
+cut_radius = 6
+end_radius = 2
+tier3_margin = 64
+sea_shore_permille = 500
+trail_max_cells = 160
+trails_max = 3
+trail_margin = 32
+max_settled = 4194304
+bridge_cells = 8
+# Lead ruling L-N6: smoothing between the search and the stored row (roads
+# and trails). smooth_cells is the spacing of the side points (0 = off: the
+# traced chains are stored as found); a straight pull may span at most
+# smooth_pull_cells and cost at most smooth_pull_permille more than the
+# traced cells; side points move to either side by half to all of
+# smooth_offset_permille of the spacing.
+smooth_cells = 0
+smooth_pull_cells = 256
+smooth_pull_permille = 50
+smooth_offset_permille = 250
+# Look round two (impl notes): a trail's side offsets in per mille of a
+# road's; the most a smoothed piece may cost above its traced cells, in per
+# mille; how far (Chebyshev, cells) a road's smoothing keeps its new cells
+# from earlier road cells (0 = off).
+smooth_trail_permille = 800
+smooth_cost_permille = 200
+near_cells = 0

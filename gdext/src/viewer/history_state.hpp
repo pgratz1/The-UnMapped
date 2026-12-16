@@ -15,19 +15,27 @@
 // Every answer comes from worldgen's timeline and the history tables; no
 // SQL, no event kind tested by id (P4-00 V3, V7).
 
+#include <array>
 #include <cstdint>
+#include <memory>
 #include <optional>
 #include <span>
 #include <string>
 #include <string_view>
+#include <utility>
 #include <vector>
 
 #include "worldgen/db/reader.hpp"
 #include "worldgen/history/timeline.hpp"
 #include "worldgen/inspect/geography.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/markers.hpp"
+#include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/territory.hpp"
+
+#include "viewer/route_strokes.hpp"
 
 namespace unmapped {
 
@@ -257,13 +265,151 @@ public:
     // links in force at Y (Timeline::roads_at, roads and sea routes) with the
     // settlement at an end; empty when none.
     [[nodiscard]] std::string roads_text(std::int64_t settlement) const;
-    // The text the cell hover gains at Y for the links of the current marker
-    // set that pass within one cell of (x, y) (the segments between the
-    // link's cells, as drawn): "road from <A> to <B> (<motive word>), built by
-    // <realm>[ with <realm>], since <year>" or "sea route from <A> to <B> by
-    // <harbour> and <harbour>, since <year>", joined by "; "; empty when none
-    // or when the Roads box is off.
-    [[nodiscard]] std::string road_links_text(std::int64_t x, std::int64_t y) const;
+
+    // --- Drawn routes (spec P6-03 18) ------------------------------------------
+    // The road table, read with the history through worldgen's one reader
+    // (RoadIndex::load, P6-03 14), and the water layer the casing needs. A
+    // failure leaves the history and the markers loaded and the routes
+    // unavailable, with worldgen's code and message.
+    [[nodiscard]] const worldgen::inspect::RoadIndex* road_index() const noexcept {
+        return roads_ ? &*roads_ : nullptr;
+    }
+    [[nodiscard]] std::span<const std::uint8_t> route_water() const noexcept { return route_water_; }
+    [[nodiscard]] const std::string& routes_error_code() const noexcept { return routes_error_code_; }
+    [[nodiscard]] const std::string& routes_error_message() const noexcept { return routes_error_message_; }
+    // Whether routes are drawn at all: markers available and on, and a road
+    // table with rows.
+    [[nodiscard]] bool routes_drawn() const noexcept;
+    // worldgen's draw_routes (P6-03 17) for Y with the current marker options
+    // into rgb (3 width height bytes, scale 1); nothing when routes_drawn() is
+    // false. The one path from the model to the route pixels: the map's
+    // overlay and the check's marker images both come from it (M26).
+    void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // Recomputes the overlay of Y: the cells draw_routes paints and their
+    // colours, ascending cell, and the rows in force and the old roads of Y
+    // for the hover. True when the overlay differs from the one before.
+    bool update_routes();
+    [[nodiscard]] const std::vector<std::uint32_t>& route_cells() const noexcept { return route_cells_; }
+    [[nodiscard]] const std::vector<std::uint8_t>& route_rgb() const noexcept { return route_rgb_; }
+    // The map side the overlay is for (0 when there is none).
+    [[nodiscard]] std::uint32_t route_map_size() const noexcept { return route_n_; }
+    // The text the cell hover gains at Y for the routes drawn at (x, y)
+    // (18, "Hover"): the first of a road (core or casing: the in-force road
+    // of smallest id with a cell at or 8-next to (x, y)), a trail dot, a sea
+    // route dash, an old road; " (and <n> more)" when more rows of that
+    // class meet there. Only classes whose box is on; empty when none.
+    // P6-05a: with whole, a trail or sea route is named on any cell of its
+    // chain, not only on its dot or dash cells (the map then draws them in
+    // screen space, where the dashes no longer follow the cells).
+    [[nodiscard]] std::string route_text(std::int64_t x, std::int64_t y, bool whole = false) const;
+    // P6-05a: the routes of Y as strokes (route_strokes.hpp), for the map's
+    // screen-space drawing when zoomed in: the same rows and boxes as
+    // draw_routes, in its order; rebuilt by update_routes, each row's
+    // geometry smoothed once per world.
+    [[nodiscard]] const std::vector<RouteStroke>& route_strokes() const noexcept { return route_strokes_; }
+
+    // --- Derived sites and dungeons (spec P6-04 17) ---------------------------
+    // The sites of the world through worldgen's one reader (SiteIndex::load,
+    // P6-04 13), read with the history after the routes. A failure leaves the
+    // history, the markers and the routes as they are and no derived site
+    // drawn, with worldgen's code and message (shown as the routes' error is).
+    [[nodiscard]] const worldgen::inspect::SiteIndex* site_index() const noexcept {
+        return sites_ ? &*sites_ : nullptr;
+    }
+    [[nodiscard]] const std::string& sites_error_code() const noexcept { return sites_error_code_; }
+    [[nodiscard]] const std::string& sites_error_message() const noexcept { return sites_error_message_; }
+    // The derived sites drawn at Y (SiteIndex::derived(Y), battlefields
+    // while the option battlefields is on, barrows, tombs and graves while
+    // tombs is on), ascending id; empty while the markers are off or
+    // unavailable. Recomputed by update_markers, which reports a change of
+    // this list as a change of the markers.
+    [[nodiscard]] const std::vector<std::int64_t>& derived_sites() const noexcept { return derived_current_; }
+    // worldgen's draw_site_markers (P6-04 16.2) for Y with the current
+    // options into rgb (3 width height bytes, scale 1); nothing while the
+    // markers are off or unavailable or there is no index. With draw_routes
+    // before it and draw_markers after it, the one path from the model to
+    // the pixels of the markers (M27).
+    void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // The hover text of a derived site (17, "Hover"): a battlefield, barrow,
+    // tomb or grave, followed by its dungeon_text. Empty for another id.
+    [[nodiscard]] std::string derived_site_text(std::int64_t site) const;
+    // (r3, L-S9) The hover of a burial ground, for any tomb at its cell:
+    // "burial ground of <settlement>, <n> tombs", then for each notable tomb
+    // (one with a dungeon row) of tombs_at(cell, Y), ascending id, at most
+    // four, "; <figure> of <civilization>, died <year>" and its dungeon_text;
+    // "; and <k> more" past four. derived_site_text gives it for a tomb whose
+    // cell holds two or more tombs at Y.
+    [[nodiscard]] std::string burial_ground_text(std::int64_t site) const;
+    // "; dungeon: <origin word>, <levels> levels[, <inhabitant word>
+    // <name>][, holds <goal>]" for a site with a dungeon row, else empty.
+    [[nodiscard]] std::string dungeon_text(std::int64_t site) const;
+    // The dungeon text of the ruin of a settlement: its derived ruin (kind
+    // 15), else a lair on it (a kind 1 site whose settlement it is, the
+    // fallen fortress of 8.1); empty when neither has a dungeon.
+    [[nodiscard]] std::string ruin_dungeon_text(std::int64_t settlement) const;
+    // "<site word> (<x>, <y>)" of a site, empty for an id the index lacks.
+    [[nodiscard]] std::string site_place_text(std::int64_t site) const;
+    // The figures whose resting place (rest(f), 7.1) is the site, ascending id.
+    [[nodiscard]] std::vector<std::int64_t> resting_figures(std::int64_t site) const;
+    // The figure a tomb or grave is for (the one resting there, else the
+    // figure of its origin event); 0 when none.
+    [[nodiscard]] std::int64_t buried_figure(std::int64_t site) const;
+
+    // --- Grouped sites and the burial headstone (spec P6-05 15, 16) ---------
+    // The groups of SiteIndex derived sites at Y (worldgen's site_groups with
+    // the current options), recomputed by update_markers with the derived
+    // list (a change counts as a change of the markers); empty while the
+    // markers are off or unavailable.
+    [[nodiscard]] const std::vector<worldgen::inspect::SiteGroup>& site_groups() const noexcept {
+        return groups_current_;
+    }
+    // Whether a derived site is a member of a group at Y (drawn only when
+    // the map is zoomed in past SITE_GROUP_ZOOM).
+    [[nodiscard]] bool grouped(std::int64_t site) const;
+    // The hover of group i: "<n> sites: <b> battlefields, <r> barrows, <g>
+    // graves, <first year> to <last year>; zoom in to see them".
+    [[nodiscard]] std::string site_group_text(std::size_t index) const;
+    // The cell at which a derived site's glyph is drawn: a burial ground's
+    // tomb by worldgen's burial_glyph_offset from its settlement's cell (15.2),
+    // every other site at its cell. {0, 0} for an id the index lacks.
+    [[nodiscard]] std::array<std::int64_t, 2> derived_glyph_cell(std::int64_t site) const;
+
+    // --- Land marks (spec P6-05 14.1, 16) -------------------------------------
+    // The land marks through worldgen's one reader (LandMarkIndex::load),
+    // read after the sites. A failure leaves everything else as it is and no
+    // mark drawn, with worldgen's code and message.
+    [[nodiscard]] const worldgen::inspect::LandMarkIndex* land_mark_index() const noexcept {
+        return marks_ ? &*marks_ : nullptr;
+    }
+    [[nodiscard]] const std::string& marks_error_code() const noexcept { return marks_error_code_; }
+    [[nodiscard]] const std::string& marks_error_message() const noexcept { return marks_error_message_; }
+    // Whether marks are drawn: markers available and on, the option
+    // land_marks on, and an index with rows.
+    [[nodiscard]] bool land_marks_drawn() const noexcept;
+    // worldgen's draw_land_marks for Y with the current options into rgb
+    // (3 width height bytes, scale 1); nothing when land_marks_drawn() is
+    // false. With draw_routes, draw_site_markers and draw_markers after it,
+    // the one path from the model to the pixels of the overlay (M28).
+    void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // Recomputes the tint overlay of Y: the cells draw_land_marks tints,
+    // ascending, each with 4 bytes (the kind's colour and the weight a in
+    // sixteenths), taken from draw_land_marks over a black buffer. The map
+    // view applies out = (c (16 - a) + t a + 8) div 16 to the cells of
+    // whatever view it shows. Recomputed only when the marks in force or
+    // the old marks change in number (marks never end). True when the
+    // overlay differs from the one before.
+    bool update_land_marks();
+    [[nodiscard]] const std::vector<std::uint32_t>& mark_cells() const noexcept { return mark_cells_; }
+    [[nodiscard]] const std::vector<std::uint8_t>& mark_tints() const noexcept { return mark_tints_; }
+    [[nodiscard]] std::uint32_t mark_map_size() const noexcept { return mark_n_; }
+    // 16: the text a hover gains at (x, y) at Y: "; marked: <kind word>
+    // (<source word>, <year>)" for each covering mark, smallest id first, at
+    // most four, then "; and <k> more"; a region mark reads "(<source word>
+    // of <region name at Y>, <year>)". Empty when none or not drawn.
+    [[nodiscard]] std::string land_mark_text(std::int64_t x, std::int64_t y) const;
+    // "<kind word> at (<x>, <y>)" of a mark, then ", <radius> cells" or ",
+    // the whole region"; empty for an id the index lacks.
+    [[nodiscard]] std::string land_mark_place_text(std::int64_t id) const;
 
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
@@ -304,6 +450,43 @@ private:
     worldgen::inspect::YearMarkers markers_current_;
     worldgen::inspect::YearMarkers markers_scratch_;
     std::int64_t last_marker_step_nsec_ = 0;
+
+    // P6-03 18: the routes.
+    std::optional<worldgen::inspect::RoadIndex> roads_;
+    std::vector<std::uint8_t> route_water_;
+    std::string routes_error_code_;
+    std::string routes_error_message_;
+    std::uint32_t route_n_ = 0;
+    std::vector<std::uint8_t> route_scratch_;    // draw_routes over the sentinel
+    std::vector<std::uint32_t> route_cells_;     // the overlay: cells, ascending
+    std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
+    void build_route_strokes();                  // P6-05a, from update_routes
+    std::vector<RouteStroke> route_strokes_;     // P6-05a
+    std::vector<std::shared_ptr<const RouteGeometry>> route_geometry_;  // by row position, built on use
+    std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
+    std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
+
+    // P6-04 17: the sites and the derived sites drawn at Y.
+    std::optional<worldgen::inspect::SiteIndex> sites_;
+    std::string sites_error_code_;
+    std::string sites_error_message_;
+    std::vector<std::int64_t> derived_current_;
+    std::vector<std::int64_t> derived_scratch_;
+    // P6-05 15.1: the groups at Y and their members, ascending.
+    std::vector<worldgen::inspect::SiteGroup> groups_current_;
+    std::vector<std::int64_t> grouped_ids_;
+    // P6-05 16: the land marks and their overlay.
+    std::optional<worldgen::inspect::LandMarkIndex> marks_;
+    std::string marks_error_code_;
+    std::string marks_error_message_;
+    std::uint32_t mark_n_ = 0;
+    std::vector<std::uint32_t> mark_cells_;
+    std::vector<std::uint8_t> mark_tints_;
+    std::vector<std::uint8_t> mark_scratch_;
+    // The overlay's key: (marks in force, old marks, drawn); -1 none yet.
+    std::array<std::int64_t, 3> mark_key_{-1, -1, -1};
+    // The battle (winner, loser) of an event by its roles; (0, 0) when none.
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 
     // P5-07: the monster woken at a mine (site id, monster) and in a warren
     // (settlement id, monster), from the deep_woken events, ascending key.

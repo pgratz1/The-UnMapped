@@ -1364,7 +1364,13 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
         std::string block_problem;
         if (figure != 0) {
             const auto lines = own.browser->figure_block(*own.history, figure, worldgen::inspect::HistoryLevel::full);
-            const godot::Array block = model->get_figure_block(figure);
+            godot::Array block = model->get_figure_block(figure);
+            // P6-04 17: the viewer's own "rests in" line follows the library's
+            // block (S1 checks it).
+            if (block.size() == static_cast<int64_t>(lines.size()) + 1 &&
+                godot::String(godot::Dictionary(block[block.size() - 1])["text"]).begins_with("rests in ")) {
+                block.remove_at(block.size() - 1);
+            }
             for (std::size_t i = 0; i < lines.size() || static_cast<int64_t>(i) < block.size(); ++i) {
                 const std::string got = static_cast<int64_t>(i) < block.size()
                                             ? to_utf8(godot::Dictionary(block[static_cast<int64_t>(i)])["text"])

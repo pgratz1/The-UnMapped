@@ -133,6 +133,34 @@ struct ViewerCheckOptions {
     bool expect_roads = false;
     bool expect_landfall = false;
     bool expect_pass_improved = false;
+    // P6-03 18: --expect-trail: R3 must find a trail that ends (a year both
+    // towns stand and the year one falls); --expect-sea-route: R4 a sea
+    // route; --expect-old-road: R5 an abandoned road. --expect-roads now
+    // asks R0 for a drawn road in force at the present.
+    bool expect_trail = false;
+    bool expect_sea_route = false;
+    bool expect_old_road = false;
+    // P6-04 17: --expect-sites (S0: a battlefield at the present), --expect-tomb
+    // (S1: a ruler's tomb), --expect-grave (S2: a grave holding an artifact),
+    // --expect-dungeon (S3: a dungeon of every origin and inhabitant type the
+    // world has).
+    bool expect_sites = false;
+    bool expect_tomb = false;
+    bool expect_grave = false;
+    bool expect_dungeon = false;
+    // (r3) --expect-restless (S4: a dungeon whose inhabitant is the restless
+    // dead, type 5). S1 is restated for a burial ground of two or more tombs.
+    bool expect_restless = false;
+    // P6-05 16: --expect-land-marks (L0), --expect-blight-mark (L1),
+    // --expect-region-mark (L2), --expect-refuge-mark (L3),
+    // --expect-site-group (S5), --expect-burial-offset (S6). Without them the
+    // checks run on what the world has.
+    bool expect_land_marks = false;
+    bool expect_blight_mark = false;
+    bool expect_region_mark = false;
+    bool expect_refuge_mark = false;
+    bool expect_site_group = false;
+    bool expect_burial_offset = false;
     bool wired = false;
 };
 

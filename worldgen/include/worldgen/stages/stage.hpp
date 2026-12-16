@@ -161,6 +161,48 @@ public:
     void write_artifact(const db::ArtifactRow& row);
     void write_artifact_holding(const db::ArtifactHoldingRow& row);
     void write_guild_kind(const db::GuildKindRow& row);  // schema 18 (FA-03)
+    void write_road(const db::RoadTableRow& row);        // schema 22 (P6-03)
+    // schema 23 (P6-04): the tables of the stage sites.
+    void write_derived_site(const db::DerivedSiteRow& row);
+    void write_site_layout(const db::SiteLayoutRow& row);
+    void write_dungeon(const db::DungeonTableRow& row);
+    void write_event_site(const db::EventSiteTableRow& row);
+    // schema 24 (P6-05): the table of the stage marks.
+    void write_land_mark(const db::LandMarkTableRow& row);
+    // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
+    void set_meta_integer(std::string_view key, std::int64_t value);
+
+    // P6-03 3: the rows of tables event, event_participant, event_value,
+    // settlement, relation and site written by earlier stages of this run
+    // (the history stage), in key order, exactly as written. Rows this stage
+    // has written itself are not returned.
+    [[nodiscard]] std::span<const db::EventRow> events() const noexcept;
+    [[nodiscard]] std::span<const db::EventParticipantRow> event_participants() const noexcept;
+    [[nodiscard]] std::span<const db::EventValueRow> event_values() const noexcept;
+    [[nodiscard]] std::span<const db::SettlementRow> settlements() const noexcept;
+    [[nodiscard]] std::span<const db::RelationRow> relations() const noexcept;
+    [[nodiscard]] std::span<const db::SiteRow> sites() const noexcept;
+    // P6-03 L-N7: the rows of table region_control, as written.
+    [[nodiscard]] std::span<const db::RegionControlRow> region_controls() const noexcept;
+    // P6-04 2 (reading S-R9): the rows of tables event_cause, figure,
+    // monster, monster_kind, artifact_holding, book, faction (history) and
+    // road (routes) written by earlier stages of this run, in key order,
+    // exactly as written.
+    [[nodiscard]] std::span<const db::EventCauseRow> event_causes() const noexcept;
+    [[nodiscard]] std::span<const db::FigureRow> figures() const noexcept;
+    [[nodiscard]] std::span<const db::MonsterRow> monsters() const noexcept;
+    [[nodiscard]] std::span<const db::MonsterKindRow> monster_kinds() const noexcept;
+    [[nodiscard]] std::span<const db::ArtifactHoldingRow> artifact_holdings() const noexcept;
+    // P6-04 r3 (8.2a): the artifact rows, as written.
+    [[nodiscard]] std::span<const db::ArtifactRow> artifacts() const noexcept;
+    [[nodiscard]] std::span<const db::BookRow> books() const noexcept;
+    [[nodiscard]] std::span<const db::FactionRow> factions() const noexcept;
+    [[nodiscard]] std::span<const db::RoadTableRow> roads() const noexcept;
+    // P6-05 2: the rows of table settlement_census (history) and
+    // derived_site (sites) written by earlier stages of this run, in key
+    // order, exactly as written.
+    [[nodiscard]] std::span<const db::SettlementCensusRow> settlement_census() const noexcept;
+    [[nodiscard]] std::span<const db::DerivedSiteRow> derived_sites() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -183,8 +225,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 8> STAGE_NAMES = {
-    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history",
+inline constexpr std::array<std::string_view, 11> STAGE_NAMES = {
+    "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
+    "marks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

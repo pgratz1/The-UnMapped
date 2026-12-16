@@ -22,6 +22,45 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-05 Land marks: schema 24, table `land_mark`, lead rulings
+
+**Date:** 2026-12-14. **Stage:** P6-05 (generator 0.47.0, schema 24). **Design sections:** 6 (derived features), 7.
+
+The stage adds table `land_mark (id, kind, region, x, y, radius, year, event, strength)` and 32 `marks.*` meta keys; history is byte-identical to 0.46.0. The design doc speaks of history scarring the land in general terms; what was built: eight kinds of mark (battlefield, plague, famine, sacked, ruin, ravaged, refuge, corrupted), each a disc round a cell or a whole region, sized by its dead, never removed (the runtime softens a mark with age). Corrupted woods come from blights, horrors, dark sanctums and evil relics lost in the wild.
+
+Lead rulings: L-K1 32 meta keys; L-K2 lakes inside a region count as land for the covered share; L-K3 the end year is the history's, from meta; L-K4 four inconsistent inputs are fatal rather than skipped; L-K5 `SiteIndex::settlement_cell` is public; L-K6 audit advisory A5 needs no test; L-K7 target LM8 (no crowded box of single glyphs) stays a reported figure.
+
+Markers by zoom (Paul, 2026-12-14): crowded battlefields, barrows and graves are one group glyph with a count when zoomed out and single markers when zoomed in; and from zoom 2 roads and trails are drawn as smooth lines of constant on-screen width. Rivers and borders are to follow.
+
+For the design conversation: (1) the world critic finds that a raid's mark is sized by the monster's might rather than the raid's dead, and that most refuges have one size (a rule question for Paul); (2) 2048 as the default world size: at 2048 the caps on artifacts (40) and orders (12) bind, figures pass the 1024 bound, and dungeons with content fall to 22%; the lead recommends a stage of its own that scales caps and rates with map area.
+
+### P6-05 land marks and P6-04a dungeon prizes: Paul's answers
+
+- Date: 2026-12-14
+- Raised by: the specs' questions Q-P6-05-1 to 4 and Q-P6-04a-1 to 4, decided by Paul ("I agree with all the recommendations")
+- Land marks: the causes are battles, plagues and famines that killed, sacks, every ruin, monster raids that killed, overruns, regions renamed for ravage, hidden refuges and sanctums, and as corrupted woods blights, regions named for a horror, dark sanctums, holds lost to a horror and evil relics lost in the wild; no mark is ever removed, the game softens it with age; sizes as shipped in `game/data/derive/marks.toml`, the same on every map size; every raid that killed leaves its own mark.
+- Dungeon prizes: a relic lost or cast out at the end of history is carried off by a living monster with a lair in the same region within about 750 m, and otherwise guarded in a den at its cell (the dead for an evil relic, else the region's dangerous beasts, else creatures of a monster kind that has laired there); a lesser magic item is a stored record only at this stage; caches and lesser items lie only in places no living realm holds; a relic enshrined in a fallen temple makes that temple a dungeon.
+- Status: decided.
+
+### P6-04 sites and dungeons: Paul's answers (prizes, world size, markers by zoom)
+
+- Date: 2026-12-14
+- Raised by: the lead (questions Q-P6-04-1 to 8, Q-V3D-13-7), decided by Paul
+- Q-P6-04-1 to 7: as recommended and as built (no stored names; one burial ground per capital; tombs for rulers and casters; which ruins are dungeons; barrows at 400 dead or a named figure; which dead walk; an empty tomb or barrow is no dungeon).
+- Q-P6-04-8, dungeon prizes: changed. Paul: "28% sounds too low, we don't want books to be the primary/only prizes in many cases. I like the idea of a lost or cast-out artifact drawing a monster to it. Also we could have dungeon's prizes be lesser magic items or large caches of gold, jewels etc." The lead's reading: a follow-up stage P6-04a in derivation (history stays closed): an artifact lost or cast out at the end of history draws a derived lair with a dungeon record, and dungeons gain lesser prizes (lesser magic items; caches of gold and jewels). The design doc's dungeon records (section 7) should name these prize kinds.
+- Q-V3D-13-7, 2048 as the default world size: Paul leans to yes "unless this causes a lot of rework"; he tests on 2048 worlds on the 3D track. Open until the history targets are measured at 2048 (P6-05 validation).
+- Map clutter (graves, battlefields and barrows crowding one place): Paul: "show it as you are now but then to allow zooming it to show more detail". The lead's reading: grouped markers when zoomed out, the individual markers when zoomed in; specified in P6-05.
+- Status: decided; P6-04a and the 2048 measurement outstanding.
+
+### P6-03 roads: Paul's answers (colour, trails, old roads, realm land, winding, long bridges)
+
+- Date: 2026-12-12
+- Raised by: the lead (questions Q-P6-03-1 to 6), decided by Paul
+- Design doc section: 7 (derived content: roads), 13 (P6)
+- Problem: six choices of the road network stage were built on the lead's recommendation and waited for Paul.
+- Decision (Paul, 2026-12-12): (1) the road colour, a light core in a dark brown case, stays; (2) trails are shown by default; (3) abandoned roads stay on the map as old roads, and the 3D view should show them "as broken down and maybe with their bridges in ruins" (for the 3D track); (4) a road may cut across regions "if both regions belong to the same or allied realms, otherwise it should stay in its region": lead ruling L-N7, a road's allowed ground is its recorded regions and every region held, in the year it was built, by its builder or by a realm allied with the builder; (5) the typical road 1.1 to 1.3 times the straight line is right; (6) "a bridge's viability should be based on distance it crosses", the longest bridge of the era "on the order of 2.5km", so "a sea island less than that distance from the shore could have a bridge but a lake island further than that would require a harbor and sea lane": lead ruling L-N8, a bridge may cross at most 156 cells (2.5 km) of lake or sea in a straight run, still only where the two ends have no land route; a town further out keeps its recorded road undrawn and counted, since the history is closed and can no longer give it a harbour.
+- Status: decided; built in P6-03. Open for the design conversation: islands further than 2.5 km whose recorded road cannot be drawn (a harbour and sea lane would have to come from history).
+
 ### License decided: MIT
 
 - Date: 2026-11-15
@@ -2040,7 +2079,7 @@ Paul accepted every recommendation of the FA-03 guilds spec (`docs/specs/fa-03-g
 - Q-FA-03-5: a realm may rarely drive a guild out, with a bar of 300 years ("I like it as a quest hook"). Proposal: P6's quest hooks read a realm's barred guilds (a guild driven out and wanting back in, or working there in secret).
 - Q-FA-03-6: guild names are built from emblem lists ("Good").
 - Q-FA-03-7: founding windows from 20% to 35% up to 65% to 80% of history ("OK").
-PLACEHOLDER- Proposal for the design doc (sections 5 and 9): the six guilds are the company of arms and the college of mages (good and neutral races), the war band and the coven (evil races), and the thieves and the assassins (both sides); a capital has its side's two and the last two.
+- Proposal for the design doc (sections 5 and 9): the six guilds are the company of arms and the college of mages (good and neutral races), the war band and the coven (evil races), and the thieves and the assassins (both sides); a capital has its side's two and the last two.
 
 ### Factions: FA-03 the six guilds as built (generator 0.37.0, schema 18)
 
@@ -2432,6 +2471,49 @@ Status: open, for the lead and Paul.
 - **What changed** (spec `v3d-13-mountains.md` 20.4): r20's screen dither between top-down and side projection is gone. Near the camera (to 20 m, fading by 35 m) the projections are sampled and blended by slope, and the two side directions either side of Terrain3D's 45 degree snap are blended by the face's angle; farther away the choice is a switch against a world-anchored noise. The speckle and fans of streaks had a second cause: the face normal came from the screen derivatives of the world position, whose float steps (half a millimetre at 4 km from the origin) made it noisy per pixel within a few metres of the camera; it now comes from the view-space position. Measured sparkle (residual after removing parallax, band against plain rock): 3.0, 3.4 and 2.1 times before, 1.3, 1.65 and 0.8 after.
 - **For Paul.** The cost is 0.3 ms GPU in stereo at both bench poses (aim 0.2) and 0.5 to 0.7 ms at the two close poses. Most of it is structure, not the second sample: with the near blend switched off (the world-anchored switch everywhere) the cost measured the same, and the loop around Terrain3D's reads alone is about 0.1 ms; getting under 0.2 likely means patching the projection into Terrain3D's function body instead of looping around its calls. The straight-edged panel of the headset shot could not be framed in a flat view at its pose; the direction blend is continuous across the snap, so it should soften, but it needs a headset look.
 - **C++ friction.** (1) A Godot spatial shader's world position (`v_vertex` in Terrain3D, `MODEL_MATRIX * VERTEX` in general) is single precision, so any screen derivative of it near the camera is noise at world sizes over a kilometre or two; derivatives must be taken of `VERTEX` (view space) and turned with `INV_VIEW_MATRIX`. Nothing warns. (2) Godot gives no way to see a shader's register count or occupancy; the cost of a structure (a loop around Terrain3D's texture reads costs about 0.1 ms in stereo even with one iteration; duplicating the reads for a fast path costs more) can only be found by benchmarking variants, each a rebuild or a text substitution and a ten-minute bench. (3) Measuring sparkle needs the camera nudged by centimetres; `--at` takes whole cells, so the viewer now prints its start (`TerrainPreview: start X Y Z heading pitch`) for `--at-m` and `--alt`, and at one pose the walking floor jumps 2 m within 2 cm (a model's top), so that pose is nudged upward instead.
+
+### P6-03 Road network as built: schema 22, lead rulings L-N1 to L-N9 and R-1, Paul's later answers (lead, 2026-12-13)
+
+Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This entry records what the design conversation should know. It supersedes the entry "P6-03 road geometry" of 2026-12-11 where that says a road stays in its recorded regions and never crosses water.
+
+- **Schema 22: the road network.** Table `road` (spec 13.1); `points` is a chain of direction steps between 16 m cells; kinds road, pass road, trail and sea route; the meta keys of spec 13.4 (among them `routes.bridge_cells` and `routes.shared_ground`); an empty world is 56 pages. No history byte changes: the stage only derives.
+- **Roads in cells, smoothed in derivation.** The stored line is a chain of cells, smoothed by integer rules with keyed draws (stream 162); the runtime may smooth further. A finer stored geometry would need a plan-unit exception like P6-08's.
+- **Ground under roads does not change with the year.** Every road and trail that ever existed is levelled by its width class; old roads stay as beds (Paul's Q-P6-03-3; his wish for the 3D view: old roads broken down, their bridges in ruins).
+- **Trails.** Neighbouring settlements that stood together and that no road joins get a trail (at most three each, within 2.56 km), drawn while both stand; derived, never history.
+- **The tuning kind `derive`** is adopted and required (L-N3), with its first id `routes` (`game/data/derive/routes.toml`); it enters the content hash.
+- **World report v4** has the first derived section, `[routes]`.
+- **Lead rulings.** L-N1: the first tier of the route search does not read `walk_area`. L-N2: the count of untraced trails, the bridge limit and the shared-ground switch are stored in `meta`. L-N4: a long way round inside the allowed ground is accepted. R-1: a history that lacks a road's building row is reported by the reader as the implementation does (the first row that shows it). Tier 4: a road with no route under the first three tiers may use any land cell; two ends on different land bodies with no bridge stay untraced and counted. L-N5 (lake strait bridges of 8 cells) is superseded by L-N8. L-N6: roads and trails are smoothed so they wind (typical road 1.1 to 1.3 times the straight line, Paul's Q-P6-03-5).
+- **L-N7, roads across realm land** (Paul's Q-P6-03-4): a road may use its recorded regions and any region held, in the year it was built, by its builder or a realm allied with the builder. Paul, 2026-12-12, on whether a vassal's or overlord's land should count: "I can see it either way, lets leave it as it is" (it does not count).
+- **L-N8, long bridges** (Paul's Q-P6-03-6): a bridge is a straight run of up to 156 cells (2.5 km) of lake or sea that lands on a different land body. Paul, 2026-12-12, confirmed that a bridge is used only where the two towns have no land route at all ("That sounds right"); it is never a shortcut round a bay, and trails never use one. Open design note, unchanged: an island further out than 2.5 km would need a harbour and sea lane from history, which is closed.
+- **Joining roads (look rounds three and four).** Paul, 2026-12-12, on crops of two roads running side by side: "they should be merged into one road"; on mountain stair steps: "caused by the mountain so maybe its less egregious". As built: a later road runs on the cells of an earlier road where it would have run beside it. **L-N9 (lead ruling, accepted by Paul on 2026-12-13):** a cell of an earlier road is allowed ground for a later road or trail whatever region it lies in, and a road may leave its allowed regions only on such cells; the tuning field `shared_ground` (1 as shipped) switches it off. This is a narrow exception to L-N7, made because the alternative is two roads hugging a border side by side.
+- **Paul, 2026-12-13, on L-N9 and the critic's remaining flaws:** "I'm fine with these as they are. The problems flagged seem minor. In fact I think it's expected that roads and trails in rough areas would jog around and try to find the path of least resistance. This should particularly be true for roads going up to the dwarven kingdoms, maybe even switchbacks could be necessary". So jogs and switchbacks in rough and mountain ground are wanted character, not a flaw to smooth away.
+- **After validation (2026-12-13).** Target RN5 (road cells on shared ground) is restated from 50 to 400 per mille to 50 to 500: joining side-by-side roads raised the median from 327 to 406, 427 and 449 (seeds 0 to 99, 100 to 199, 2048), which is the effect Paul asked for. A twenty-first cross-compiler hash case, `p6-bridge-1024` (seed 57), holds lake bridges, which the sea case (seed 63) lacks; no seed of 0 to 199 has both a lake bridge and a sea route. No bridge over the sea occurs in 205 worlds, so the sea half of L-N8 is covered by fixtures only.
+- **Known flaws carried** (spec section 32): straight coast legs where the grade limit and the cost cap forbid a bend; switchback stair steps and square jogs in mountain ground; short braids of old roads near junctions; roads hugging a region border; roads faint on warm-coloured realms.
+
+### Merge gate in two levels (2026-12-13)
+
+- Date: 2026-12-13
+- Problem: a stage's tests took about six and a half hours locally on the five Linux presets and three to four hours of CI. Across about 40 merged stages the debug presets found one generator defect (FA-04's `by_charge` index), the sanitizer none, and Windows debug one compile failure (`/bigobj`, P6-02) and several timeouts.
+- Proposal for the design doc (section 13, "Merge gate" and the validation specialist's step): two levels, as written in `CLAUDE.md`, "Merge gate". Every stage: the full suite on one release preset and the sanitizer preset, the stage's own entries and the golden entries on the other Linux presets, the world hashes across the Linux presets, the CI scope `stage`, the determinism audit, and images or a report. End of each phase: every preset in full, the slow suites, the viewer checks and the CI scope `full`.
+- Status: decided by Paul, 2026-12-13 ("Yes, go ahead starting with P6-04"). The two Linux debug presets build at `-O1 -g` with assertions on; no world byte moves. The lead's choices within it: the slow suites, the Windows viewer job and the sanitizer job are not in the CI scope `stage`.
+
+### P6-04 Sites and dungeon records as built: schema 23, lead rulings L-S1 to L-S13 (lead, 2026-12-14)
+
+- Date: 2026-12-14
+- Problem: design sections 5, 6 and 7 name battlefields, tombs and dungeons derived from history, and one `site` table with a `layout_seed` column, but give no rules for where they lie, who gets a tomb, or what makes a dungeon.
+- As built (spec `docs/specs/p6-04-sites-dungeon-records.md` r4; generator 0.46.0, schema 23, world report v5):
+  - **Schema 23.** Tables `derived_site` (kinds 11 battlefield, 12 barrow, 13 tomb, 14 grave, 15 ruin), `site_layout`, `dungeon` and `event_site`. An event's place is a join table (`event_site`), not a column on `event`.
+  - **L-S1, a deviation from design section 6 and the P6 overview:** derived sites and layout seeds live outside history's `site` table, which is frozen since P6-02; the two tables share one id space and one kind code space, and `SiteIndex` gives the runtime the single list the design describes. Reason: every history table and older golden value stays byte-identical. The design may keep its single-table description as the logical model.
+  - **Where a battle was fought:** at the pass, the built way, the landing or the settlement its record names, else near the seed cell of its region; every battle leaves a battlefield, and barrows when at least 400 died or a named figure fell.
+  - **Who gets a tomb:** rulers and casters; anyone else a grave, and only when buried with an artifact (L-S2, L-S5, L-S6). The tombs of one settlement share one burial ground (L-S9), which P6-09 may plan as one necropolis.
+  - **What is a dungeon (for design 5 and 7):** a fallen fortress or town, a monster's lair, a deep mine, a cult sanctum, and a tomb or barrow only when something is inside (L-S7). Inhabitants and goals are read from history at its end and never invented.
+  - **The restless dead (L-S8),** a new inhabitant: a corrupted figure who never cast the relic out, someone buried with an evil relic, the fallen of a Butcher's battle.
+  - **A hoard lies in its monster's last lair (L-S10);** mines no longer carry hoard goals.
+  - **Markers (L-S12, L-S13):** derived sites are outlined, not set on a white plate; the battlefield is a small red blade.
+  - Other rulings: L-S3 ("cell in its region" for derived sites only), L-S4 (two reader messages joined), L-S11 (levels count what is inside).
+- Targets restated by the lead after measurement on 200 worlds: dungeons with an inhabitant or a goal at least 25% (from 40%; measured 30%); relaxed placements at most 5% (from 3%); a cult-sanctum dungeon in 30% of worlds pooled; an artifact goal in 25% of worlds pooled (from 50%; measured 28%), with any goal in at least 95%.
+- For the design conversation: 70% of dungeons are empty (fallen fortresses, abandoned lairs, mines), which the lead reads as fair ("an empty ruined town is a fair dungeon") and which the runtime's own population of dungeons may change; whether more artifacts should end as a dungeon's prize (Q-P6-04-8); the single-table description of design 6 (L-S1).
+- Status: built and merged 2026-12-14. Paul's questions Q-P6-04-1 to 8 are open; the build follows the recommendation of each.
 
 ### An enchantment or mood layer in the world file (V3D-14)
 

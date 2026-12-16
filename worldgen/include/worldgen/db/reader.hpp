@@ -260,5 +260,15 @@ private:
 [[nodiscard]] Result<std::vector<ArtifactHoldingRow>> read_artifact_holding_rows(const WorldReader& world);
 // Schema 18 (FA-03 12.1): table guild_kind, in primary-key order.
 [[nodiscard]] Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world);
+// Schema 22 (P6-03 13.1): table road, ascending id.
+[[nodiscard]] Result<std::vector<RoadTableRow>> read_road_rows(const WorldReader& world);
+// Schema 23 (P6-04 12.1): tables derived_site, site_layout, dungeon and
+// event_site, in primary-key order.
+[[nodiscard]] Result<std::vector<DerivedSiteRow>> read_derived_site_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SiteLayoutRow>> read_site_layout_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<DungeonTableRow>> read_dungeon_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<EventSiteTableRow>> read_event_site_rows(const WorldReader& world);
+// Schema 24 (P6-05 9.1): table land_mark, ascending id.
+[[nodiscard]] Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

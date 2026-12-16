@@ -534,6 +534,20 @@ inline constexpr std::string_view HISTORY_ORDERS_ID = "orders";
 inline constexpr std::string_view HISTORY_ROADS_ID = "roads";
 [[nodiscard]] Schema history_roads_schema();
 
+// P6-03 11 (generator 0.45.0): the fixed-id tuning kind `derive` (directory
+// derive/, required; overview P6-00 5.3) with its first id, `routes`, and
+// the check routes_costs.
+inline constexpr std::string_view DERIVE_KIND = "derive";
+inline constexpr std::string_view DERIVE_DIRECTORY = "derive";
+inline constexpr std::string_view DERIVE_ROUTES_ID = "routes";
+[[nodiscard]] Schema derive_routes_schema();
+// P6-04 10: the fixed id `sites` of kind derive, with the check sites_rings.
+inline constexpr std::string_view DERIVE_SITES_ID = "sites";
+[[nodiscard]] Schema derive_sites_schema();
+// P6-05 8: the fixed id `marks` of kind derive, with the check marks_radii.
+inline constexpr std::string_view DERIVE_MARKS_ID = "marks";
+[[nodiscard]] Schema derive_marks_schema();
+
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);
 // awakening_share fx(0, 1); lifespan_years int(1, 10000); generation_years

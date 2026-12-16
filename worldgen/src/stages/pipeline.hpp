@@ -53,6 +53,31 @@ public:
         std::vector<db::CultureRow> cultures;
         std::vector<db::GodRow> gods;
         std::vector<db::AgeRow> ages;
+        // P6-03 3: the history rows the derivation stage routes reads, as
+        // written (key order).
+        std::vector<db::EventRow> events;
+        std::vector<db::EventParticipantRow> event_participants;
+        std::vector<db::EventValueRow> event_values;
+        std::vector<db::SettlementRow> settlements;
+        std::vector<db::RelationRow> relations;
+        std::vector<db::SiteRow> sites;
+        std::vector<db::RegionControlRow> region_control;  // P6-03 L-N7
+        // P6-04 2 (reading S-R9): the further history rows and the road rows
+        // the derivation stage sites reads, as written (key order).
+        std::vector<db::EventCauseRow> event_causes;
+        std::vector<db::FigureRow> figures;
+        std::vector<db::MonsterRow> monsters;
+        std::vector<db::MonsterKindRow> monster_kinds;
+        std::vector<db::ArtifactHoldingRow> artifact_holdings;
+        std::vector<db::BookRow> books;
+        std::vector<db::FactionRow> factions;
+        std::vector<db::RoadTableRow> roads;
+        // P6-04 r3 (8.2a): the artifact rows (evil artifacts).
+        std::vector<db::ArtifactRow> artifacts;
+        // P6-05 2: the census rows (a settlement's peak) and the derived
+        // sites (the battlefields) the derivation stage marks reads.
+        std::vector<db::SettlementCensusRow> settlement_census;
+        std::vector<db::DerivedSiteRow> derived_sites;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

@@ -45,9 +45,9 @@ namespace p602api {
 namespace wd = worldgen::data;
 using p503api::V;
 
-inline constexpr const char* GENERATOR_SPEC = "0.44.0";
-inline constexpr std::int64_t SCHEMA_SPEC = 21;                              // 13.1
-inline constexpr std::int64_t STREAMS_SPEC = 161;                            // 10.1
+inline constexpr const char* GENERATOR_SPEC = "0.47.0";  // P6-05 (no history change; P6-04: 0.46.0; P6-03: 0.45.0)
+inline constexpr std::int64_t SCHEMA_SPEC = 24;  // P6-05 9.1;  // P6-04 12.1;  // P6-03 13.1                              // 13.1
+inline constexpr std::int64_t STREAMS_SPEC = 164;  // P6-04 11;  // P6-03 12                            // 10.1
 inline constexpr std::int64_t KINDS_SPEC = 148;                              // 11.1
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen history v23";  // 14.1 item 1
 inline constexpr std::int64_t SUMMARY_ROADS_PINNED = 8;                      // 11.2 (L-R13: was 6)
@@ -55,7 +55,7 @@ inline constexpr std::int64_t SUMMARY_FIRST_ROADS_PINNED = 4;                // 
 inline constexpr std::int64_t SUMMARY_ROADS_MAX = 8;                         // 14.1 item 2
 inline constexpr std::int64_t SUMMARY_LINES_MAX = 800;                       // 14.1 item 7
 inline constexpr std::int64_t ROAD_EVENTS_MAX = 250;                         // 16 item 8
-inline constexpr std::int64_t EMPTY_WORLD_PAGES = 55;                        // 13.1
+inline constexpr std::int64_t EMPTY_WORLD_PAGES = 61;   // P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);                        // 13.1
 inline constexpr std::int64_t SITE_HARBOUR = 10, SITE_ENDING_LOST = 4, SITE_ENDING_FELL = 5;   // 13.1
 inline constexpr std::int64_t GLYPH_HARBOUR = 27, GROUP_ROADS = 12, ALL_GROUPS = 0x1FFF;      // 14.4, 11.1
 inline constexpr std::int64_t GATE_FLOOR = 200;                              // 10.3: fixed, not calibrated

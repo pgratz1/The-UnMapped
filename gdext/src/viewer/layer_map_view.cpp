@@ -5,6 +5,7 @@
 #include <cmath>
 #include <cstring>
 
+#include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/input_event_mouse_button.hpp>
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/core/class_db.hpp>
@@ -14,6 +15,9 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/packed_vector2_array.hpp>
+
+#include "worldgen/inspect/markers.hpp"
 
 namespace unmapped {
 
@@ -73,6 +77,44 @@ void LayerMapView::upload_tiles(bool changed_only) {
     const auto width = static_cast<std::size_t>(image_size_.x);
     const auto height = static_cast<std::size_t>(image_size_.y);
     const uint8_t* bytes = source->ptr();
+    // P6-05 16: the land marks tint their cells first (draw_land_marks's
+    // order), then (P6-03 18) the route overlay replaces its cells' bytes.
+    const bool marks = !mark_cells_.empty() && mark_side_ == width && mark_side_ == height &&
+                       mark_tints_.size() == mark_cells_.size() * 4U;
+    // P6-05a: at or above VECTOR_ZOOM the routes are drawn in screen space
+    // and left out of the tiles.
+    tiles_vector_ = routes_in_screen_space();
+    const bool routes = !tiles_vector_ && !route_cells_.empty() && route_side_ == width && route_side_ == height &&
+                        route_rgb_.size() == route_cells_.size() * 3U;
+    if (marks || routes) {
+        composed_.assign(bytes, bytes + width * height * 3U);
+    }
+    if (marks) {
+        for (std::size_t i = 0; i < mark_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(mark_cells_[i]) * 3U;
+            if (at + 3U > composed_.size()) {
+                continue;
+            }
+            const uint8_t* t = mark_tints_.data() + i * 4U;
+            const uint32_t a = t[3];
+            for (std::size_t k = 0; k < 3; ++k) {
+                composed_[at + k] =
+                    static_cast<uint8_t>((uint32_t{composed_[at + k]} * (16U - a) + uint32_t{t[k]} * a + 8U) / 16U);
+            }
+        }
+        bytes = composed_.data();
+    }
+    if (routes) {
+        for (std::size_t i = 0; i < route_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(route_cells_[i]) * 3U;
+            if (at + 3U <= composed_.size()) {
+                composed_[at] = route_rgb_[i * 3U];
+                composed_[at + 1U] = route_rgb_[i * 3U + 1U];
+                composed_[at + 2U] = route_rgb_[i * 3U + 2U];
+            }
+        }
+        bytes = composed_.data();
+    }
     if (!changed_only || shown_.size() != width * height * 3U) {
         tiles_.clear();
         shown_.assign(bytes, bytes + width * height * 3U);
@@ -136,6 +178,92 @@ godot::Ref<godot::Image> LayerMapView::get_image() const {
     return image_;
 }
 
+godot::Ref<godot::Image> LayerMapView::get_tiles_image() const {
+    if (image_.is_null() || shown_.size() != static_cast<std::size_t>(image_size_.x) * static_cast<std::size_t>(image_size_.y) * 3U) {
+        return {};
+    }
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(shown_.size()));
+    std::memcpy(data.ptrw(), shown_.data(), shown_.size());
+    return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
+}
+
+godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
+    if (image_.is_null() || shown_.size() != static_cast<std::size_t>(image_size_.x) * static_cast<std::size_t>(image_size_.y) * 3U) {
+        return {};
+    }
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(shown_.size()));
+    uint8_t* out = data.ptrw();
+    std::memcpy(out, shown_.data(), shown_.size());
+    // P6-05a: the raster with the overlay whatever the zoom, as worldgen
+    // draws it (the tiles leave the overlay out at or above VECTOR_ZOOM).
+    if (tiles_vector_ && route_side_ == static_cast<uint32_t>(image_size_.x) &&
+        route_side_ == static_cast<uint32_t>(image_size_.y) && route_rgb_.size() == route_cells_.size() * 3U) {
+        for (std::size_t i = 0; i < route_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(route_cells_[i]) * 3U;
+            if (at + 3U <= shown_.size()) {
+                std::memcpy(out + at, route_rgb_.data() + i * 3U, 3U);
+            }
+        }
+    }
+    return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
+}
+
+void LayerMapView::set_route_strokes(const std::vector<RouteStroke>& strokes) {
+    const bool same = strokes.size() == route_strokes_.size() &&
+                      std::equal(strokes.begin(), strokes.end(), route_strokes_.begin(),
+                                 [](const RouteStroke& a, const RouteStroke& b) {
+                                     return a.style == b.style && a.geometry == b.geometry;
+                                 });
+    if (same) {
+        return;
+    }
+    route_strokes_ = strokes;
+    sync_route_mode();
+    queue_redraw();
+}
+
+void LayerMapView::set_screen_space_routes(bool on) {
+    screen_space_routes_ = on;
+    sync_route_mode();
+    queue_redraw();
+}
+
+void LayerMapView::sync_route_mode() {
+    if (image_.is_valid() && !tiles_.empty() && routes_in_screen_space() != tiles_vector_) {
+        upload_tiles(true);
+    }
+}
+
+void LayerMapView::set_route_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& rgb,
+                                     uint32_t side) {
+    if (cells == route_cells_ && rgb == route_rgb_ && side == route_side_) {
+        return;
+    }
+    route_cells_ = cells;
+    route_rgb_ = rgb;
+    route_side_ = side;
+    if (image_.is_valid() && !tiles_.empty()) {
+        upload_tiles(true);
+        queue_redraw();
+    }
+}
+
+void LayerMapView::set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints,
+                                    uint32_t side) {
+    if (cells == mark_cells_ && tints == mark_tints_ && side == mark_side_) {
+        return;
+    }
+    mark_cells_ = cells;
+    mark_tints_ = tints;
+    mark_side_ = side;
+    if (image_.is_valid() && !tiles_.empty()) {
+        upload_tiles(true);
+        queue_redraw();
+    }
+}
+
 void LayerMapView::clear_image() {
     image_.unref();
     tiles_.clear();
@@ -168,6 +296,7 @@ void LayerMapView::apply_fit() {
     zoom_ = std::clamp(std::min(zx, zy), MIN_ZOOM, MAX_ZOOM);
     const godot::Vector2 shown = godot::Vector2(image_size_) * static_cast<float>(zoom_);
     offset_ = (view - shown) * 0.5F;
+    sync_route_mode();
     queue_redraw();
 }
 
@@ -192,13 +321,18 @@ void LayerMapView::zoom_about(godot::Vector2 anchor, double factor) {
     const auto applied = static_cast<float>(zoom / zoom_);
     offset_ = anchor - (anchor - offset_) * applied;
     zoom_ = zoom;
+    sync_route_mode();
     queue_redraw();
+    if (mouse_inside_) {  // P6-05 15.1: the glyph under the mouse may change form
+        update_hover(mouse_position_);
+    }
 }
 
 void LayerMapView::centre_on(godot::Vector2 cell, double zoom) {
     auto_fit_ = false;
     zoom_ = std::clamp(zoom, MIN_ZOOM, MAX_ZOOM);
     offset_ = get_size() * 0.5F - (cell + godot::Vector2(0.5F, 0.5F)) * static_cast<float>(zoom_);
+    sync_route_mode();
     queue_redraw();
     if (mouse_inside_) {
         update_hover(mouse_position_);
@@ -253,31 +387,23 @@ void LayerMapView::_draw() {
         const godot::Vector2 to = offset_ + godot::Vector2(tile.rect.position + tile.rect.size) * z;
         draw_texture_rect(tile.texture, godot::Rect2(from, to - from), false);
     }
+    // P6-05a: the routes in screen space, under the mask and the glyphs.
+    for (const RouteDrawItem& item : route_draw_items()) {
+        godot::PackedVector2Array points;
+        points.resize(static_cast<int64_t>(item.points.size()));
+        std::copy(item.points.begin(), item.points.end(), points.ptrw());
+        if (item.segments) {
+            draw_multiline(points, item.colour, item.width, true);
+        } else {
+            draw_polyline(points, item.colour, item.width, true);
+        }
+    }
     // P4-05 6.2 item 1: the dimming mask, when it fits the image.
     if (mask_size_ == image_size_) {
         for (const Tile& tile : mask_tiles_) {
             const godot::Vector2 from = offset_ + godot::Vector2(tile.rect.position) * z;
             const godot::Vector2 to = offset_ + godot::Vector2(tile.rect.position + tile.rect.size) * z;
             draw_texture_rect(tile.texture, godot::Rect2(from, to - from), false);
-        }
-    }
-    // P6-02 14.4: the road and sea-route links, under every glyph.
-    if (!links_.empty()) {
-        const float width = std::max(1.0F, z);
-        const float dash = std::max(2.0F, z);
-        const auto centre = [this, z](godot::Vector2i c) {
-            return offset_ + (godot::Vector2(c) + godot::Vector2(0.5F, 0.5F)) * z;
-        };
-        for (const Link& link : links_) {
-            for (std::size_t i = 0; i + 1 < link.cells.size(); ++i) {
-                const godot::Vector2 a = centre(link.cells[i]);
-                const godot::Vector2 b = centre(link.cells[i + 1]);
-                if (link.way == 2) {
-                    draw_dashed_line(a, b, link.colour, width, dash, false);
-                } else {
-                    draw_line(a, b, link.colour, width);
-                }
-            }
         }
     }
     const int32_t g = glyph_cell_size();
@@ -301,6 +427,22 @@ void LayerMapView::_draw() {
             draw_texture(texture, godot::Vector2(static_cast<float>(c.x - r * g - half),
                                                  static_cast<float>(c.y - r * g - half)));
         }
+        }
+        // P6-05 16: the count beside each group glyph drawn.
+        const godot::Ref<godot::Font> font = get_theme_default_font();
+        const int32_t font_size = get_theme_default_font_size();
+        for (const auto& [index, label] : group_labels()) {
+            const Marker& marker = markers_[static_cast<std::size_t>(index)];
+            const godot::Vector2i c = marker_centre(marker);
+            const int32_t r = marker.cells->radius;
+            if (font.is_valid()) {
+                const godot::Vector2 at(static_cast<float>(c.x + r * g + half + 2),
+                                        static_cast<float>(c.y) + static_cast<float>(font_size) * 0.35F);
+                draw_string_outline(font, at, godot::String(label.c_str()), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0F,
+                                    font_size, 4, godot::Color(1, 1, 1));
+                draw_string(font, at, godot::String(label.c_str()), godot::HORIZONTAL_ALIGNMENT_LEFT, -1.0F, font_size,
+                            godot::Color(0, 0, 0));
+            }
         }
         last_marker_draw_usec_ = static_cast<int64_t>(godot::Time::get_singleton()->get_ticks_usec()) - start;
         ++marker_draws_;
@@ -374,6 +516,196 @@ void LayerMapView::draw_marker_frame(int64_t index, godot::Color colour) {
     const auto y0 = static_cast<float>(c.y - r * g - half);
     const auto side = static_cast<float>((2 * r + 1) * g);
     draw_rect(godot::Rect2(x0 - 1.0F, y0 - 1.0F, side + 2.0F, side + 2.0F), colour, false, 2.0F);
+}
+
+// --- Routes in screen space (P6-05a) -------------------------------------------
+
+namespace {
+
+godot::Color colour_of(worldgen::inspect::Rgb c) {
+    return {static_cast<float>(c.r) / 255.0F, static_cast<float>(c.g) / 255.0F, static_cast<float>(c.b) / 255.0F};
+}
+
+// A stroke's points on screen, with each point's water flag: points closer
+// than one pixel to the last one kept are dropped (the last point and a
+// change of the flag are always kept).
+void to_screen(const RouteGeometry& g, godot::Vector2 offset, float z, std::vector<godot::Vector2>& points,
+               std::vector<uint8_t>& wet) {
+    points.clear();
+    wet.clear();
+    const std::size_t n = g.x.size();
+    for (std::size_t i = 0; i < n; ++i) {
+        const godot::Vector2 p(offset.x + g.x[i] * z, offset.y + g.y[i] * z);
+        const bool keep = points.empty() || i + 1 == n || g.wet[i] != wet.back() ||
+                          (p - points.back()).length_squared() >= 1.0F;
+        if (keep) {
+            points.push_back(p);
+            wet.push_back(g.wet[i]);
+        }
+    }
+}
+
+// The dashes of a line as pairs of points: on, off lengths along it,
+// starting with a dash; with solid_wet, every segment between two water
+// points is drawn whole.
+void dashes(const std::vector<godot::Vector2>& points, const std::vector<uint8_t>& wet, float on, float off,
+            bool solid_wet, std::vector<godot::Vector2>& out) {
+    const float period = on + off;
+    float phase = 0.0F;
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        const godot::Vector2 a = points[i];
+        const godot::Vector2 b = points[i + 1];
+        const float length = (b - a).length();
+        if (length <= 0.0F) {
+            continue;
+        }
+        if (solid_wet && wet[i] != 0U && wet[i + 1] != 0U) {
+            out.push_back(a);
+            out.push_back(b);
+            phase = std::fmod(phase + length, period);
+            continue;
+        }
+        float t = 0.0F;
+        while (t < length) {
+            const bool in_dash = phase < on;
+            const float step = std::min(in_dash ? on - phase : period - phase, length - t);
+            if (in_dash) {
+                out.push_back(a + (b - a) * (t / length));
+                out.push_back(a + (b - a) * ((t + step) / length));
+            }
+            t += step;
+            phase += step;
+            if (phase >= period) {
+                phase -= period;
+            }
+        }
+    }
+}
+
+}  // namespace
+
+std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const {
+    using worldgen::inspect::Rgb;
+    std::vector<RouteDrawItem> out;
+    if (!routes_in_screen_space() || tiles_.empty()) {
+        return out;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const int32_t g = glyph_cell_size();
+    const godot::Vector2 size = get_size();
+    // The view in cells, widened by the widest stroke and a sea route's stub.
+    const float margin =
+        (ROUTE_CASE_PX + static_cast<float>(worldgen::inspect::SITE_GLYPH_OFFSET * g)) / z + 1.0F;
+    const float vx0 = -offset_.x / z - margin;
+    const float vy0 = -offset_.y / z - margin;
+    const float vx1 = (size.x - offset_.x) / z + margin;
+    const float vy1 = (size.y - offset_.y) / z + margin;
+    const auto visible = [&](const RouteGeometry& geo) {
+        return !geo.x.empty() && geo.x1 >= vx0 && geo.x0 <= vx1 && geo.y1 >= vy0 && geo.y0 <= vy1;
+    };
+    const auto item = [](RouteStyle style, bool casing, bool segments, float width, Rgb colour) {
+        RouteDrawItem i;
+        i.style = style;
+        i.casing = casing;
+        i.segments = segments;
+        i.width = width;
+        i.colour = colour_of(colour);
+        return i;
+    };
+    std::vector<godot::Vector2> points;
+    std::vector<uint8_t> wet;
+    // 1. Old roads: the case then the core, dashed on land, solid on water.
+    {
+        RouteDrawItem casing = item(RouteStyle::old_road, true, true, ROUTE_CASE_PX, worldgen::inspect::ROUTE_OLD_ROAD_EDGE);
+        RouteDrawItem core = item(RouteStyle::old_road, false, true, ROUTE_CORE_PX, worldgen::inspect::ROUTE_OLD_ROAD);
+        for (const RouteStroke& s : route_strokes_) {
+            if (s.style == RouteStyle::old_road && s.geometry && visible(*s.geometry)) {
+                to_screen(*s.geometry, offset_, z, points, wet);
+                dashes(points, wet, ROUTE_DASH_ON_PX, ROUTE_DASH_OFF_PX, true, core.points);
+            }
+        }
+        casing.points = core.points;
+        if (!core.points.empty()) {
+            out.push_back(std::move(casing));
+            out.push_back(std::move(core));
+        }
+    }
+    // 2. Sea routes: dashes, and from each end a solid stub down to the
+    // harbour glyph (SITE_GLYPH_OFFSET glyph cells, as the glyph is placed).
+    {
+        RouteDrawItem dash = item(RouteStyle::sea, false, true, ROUTE_SEA_PX, worldgen::inspect::ROUTE_SEA);
+        RouteDrawItem stub = item(RouteStyle::sea_stub, false, true, ROUTE_SEA_PX, worldgen::inspect::ROUTE_SEA);
+        const auto down = static_cast<float>(worldgen::inspect::SITE_GLYPH_OFFSET * g);
+        for (const RouteStroke& s : route_strokes_) {
+            if (!s.geometry || !visible(*s.geometry)) {
+                continue;
+            }
+            if (s.style == RouteStyle::sea) {
+                to_screen(*s.geometry, offset_, z, points, wet);
+                dashes(points, wet, ROUTE_DASH_ON_PX, ROUTE_DASH_OFF_PX, false, dash.points);
+            } else if (s.style == RouteStyle::sea_stub) {
+                const godot::Vector2 p(offset_.x + s.geometry->x[0] * z, offset_.y + s.geometry->y[0] * z);
+                stub.points.push_back(p);
+                stub.points.push_back(p + godot::Vector2(0.0F, down));
+            }
+        }
+        if (!dash.points.empty()) {
+            out.push_back(std::move(dash));
+        }
+        if (!stub.points.empty()) {
+            out.push_back(std::move(stub));
+        }
+    }
+    // 3. Trails: dots.
+    {
+        RouteDrawItem dots = item(RouteStyle::trail, false, true, ROUTE_TRAIL_PX, worldgen::inspect::ROUTE_TRAIL);
+        for (const RouteStroke& s : route_strokes_) {
+            if (s.style == RouteStyle::trail && s.geometry && visible(*s.geometry)) {
+                to_screen(*s.geometry, offset_, z, points, wet);
+                dashes(points, wet, ROUTE_DOT_PX, ROUTE_DOT_PX, false, dots.points);
+            }
+        }
+        if (!dots.points.empty()) {
+            out.push_back(std::move(dots));
+        }
+    }
+    // 4, 5. Roads: every case (in the bridge colour where the road is over
+    // water), then every core, so roads that meet or run together merge.
+    {
+        std::vector<RouteDrawItem> cores;
+        for (const RouteStroke& s : route_strokes_) {
+            if (s.style != RouteStyle::road || !s.geometry || !visible(*s.geometry)) {
+                continue;
+            }
+            to_screen(*s.geometry, offset_, z, points, wet);
+            if (points.size() < 2) {
+                continue;
+            }
+            // The case in runs of one water flag (a segment is over water
+            // when both its ends are).
+            std::size_t start = 0;
+            while (start + 1 < points.size()) {
+                const bool bridge = wet[start] != 0U && wet[start + 1] != 0U;
+                std::size_t end = start + 1;
+                while (end + 1 < points.size() && (wet[end] != 0U && wet[end + 1] != 0U) == bridge) {
+                    ++end;
+                }
+                RouteDrawItem run = item(RouteStyle::road, true, false, ROUTE_CASE_PX,
+                                         bridge ? worldgen::inspect::ROUTE_BRIDGE_EDGE : worldgen::inspect::ROUTE_ROAD_EDGE);
+                run.points.assign(points.begin() + static_cast<std::ptrdiff_t>(start),
+                                  points.begin() + static_cast<std::ptrdiff_t>(end) + 1);
+                out.push_back(std::move(run));
+                start = end;
+            }
+            RouteDrawItem core = item(RouteStyle::road, false, false, ROUTE_CORE_PX, worldgen::inspect::ROUTE_ROAD_CORE);
+            core.points = points;
+            cores.push_back(std::move(core));
+        }
+        for (RouteDrawItem& c : cores) {
+            out.push_back(std::move(c));
+        }
+    }
+    return out;
 }
 
 // --- Highlight (P4-05 6.2) -----------------------------------------------------
@@ -498,6 +830,10 @@ void LayerMapView::set_markers(const godot::Array& markers, const godot::Diction
         // P4-05 12.1 F6: small entries and passes are hit one glyph cell
         // beyond their glyph too.
         marker.margin = marker.small || marker.glyph == "pass";
+        const godot::String type = entry.get("type", godot::String());
+        marker.derived = type == "derived" || type == "group";  // P6-05 15.1: a group is a derived glyph
+        marker.form = static_cast<int>(int64_t(entry.get("form", int64_t{0})));
+        marker.count = entry.get("count", int64_t{0});
         const int64_t ox = entry.get("offset_x", int64_t{0});
         const int64_t oy = entry.get("offset_y", int64_t{0});
         marker.offset_x = static_cast<int32_t>(std::clamp<int64_t>(ox, -64, 64));
@@ -510,37 +846,32 @@ void LayerMapView::set_markers(const godot::Array& markers, const godot::Diction
     update_marker_hover();
 }
 
-void LayerMapView::set_road_links(const godot::Array& links) {
-    links_.clear();
-    links_.reserve(static_cast<std::size_t>(links.size()));
-    for (int64_t i = 0; i < links.size(); ++i) {
-        const godot::Dictionary entry = links[i];
-        Link link;
-        link.way = entry.get("way", int64_t{1});
-        const int64_t rgb = entry.get("colour", int64_t{0});
-        link.colour = godot::Color(static_cast<float>((rgb >> 16) & 0xFF) / 255.0F,
-                                   static_cast<float>((rgb >> 8) & 0xFF) / 255.0F,
-                                   static_cast<float>(rgb & 0xFF) / 255.0F);
-        const godot::PackedInt64Array cells = entry.get("cells", godot::PackedInt64Array());
-        for (int64_t k = 0; k + 1 < cells.size(); k += 2) {
-            link.cells.emplace_back(static_cast<int32_t>(cells[k]), static_cast<int32_t>(cells[k + 1]));
-        }
-        links_.push_back(std::move(link));
-    }
-    queue_redraw();
-}
-
-std::vector<godot::Vector2i> LayerMapView::road_link_cells(std::size_t index) const {
-    return index < links_.size() ? links_[index].cells : std::vector<godot::Vector2i>();
-}
-
 void LayerMapView::clear_markers() {
-    links_.clear();
+    // P6-03 18: the route overlay goes with the world's markers.
+    route_cells_.clear();
+    route_rgb_.clear();
+    route_side_ = 0;
+    route_strokes_.clear();  // P6-05a
+    mark_cells_.clear();  // P6-05 16
+    mark_tints_.clear();
+    mark_side_ = 0;
+    composed_.clear();
     markers_.clear();
     textures_.clear();
     glyphs_.clear();
     queue_redraw();
     update_marker_hover();
+}
+
+std::vector<std::pair<int64_t, std::string>> LayerMapView::group_labels() const {
+    std::vector<std::pair<int64_t, std::string>> out;
+    for (std::size_t i = 0; i < markers_.size(); ++i) {
+        const Marker& marker = markers_[i];
+        if (marker.form == 1 && marker_drawn(marker)) {
+            out.emplace_back(static_cast<int64_t>(i), std::to_string(marker.count));
+        }
+    }
+    return out;
 }
 
 int32_t LayerMapView::glyph_cell_size_at(double zoom) noexcept {
@@ -552,7 +883,8 @@ int32_t LayerMapView::glyph_cell_size() const {
 }
 
 bool LayerMapView::marker_drawn(const Marker& marker) const {
-    return !tiles_.empty() && marker.cells != nullptr && !(marker.small && zoom_ < SMALL_HIDDEN_BELOW);
+    return !tiles_.empty() && marker.cells != nullptr && !(marker.small && zoom_ < SMALL_HIDDEN_BELOW) &&
+           !(marker.form == 1 && zoom_ >= SITE_GROUP_ZOOM) && !(marker.form == 2 && zoom_ < SITE_GROUP_ZOOM);
 }
 
 godot::Vector2i LayerMapView::marker_centre(const Marker& marker) const {
@@ -628,7 +960,10 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
     };
     // The topmost first: the towers (drawn last), then the artifacts, the
     // order seats, the guild houses, the shrines and temples, then the rest, each in reverse
-    // list order (draw_layer).
+    // list order (draw_layer). P6-04 17: the derived sites, first in the
+    // list and below every other glyph, are hit last; of several, the one
+    // first in the list (the smallest id).
+    int64_t derived_hit = -1;
     for (std::size_t k = static_cast<std::size_t>(DRAW_LAYERS) * markers_.size(); k-- > 0;) {
         const std::size_t i = k % markers_.size();
         const Marker& marker = markers_[i];
@@ -655,10 +990,13 @@ int64_t LayerMapView::marker_at(godot::Vector2 position) const {
             }
         }
         if (hit) {
-            return static_cast<int64_t>(i);
+            if (!marker.derived) {
+                return derived_hit >= 0 ? derived_hit : static_cast<int64_t>(i);
+            }
+            derived_hit = static_cast<int64_t>(i);
         }
     }
-    return -1;
+    return derived_hit;
 }
 
 void LayerMapView::_gui_input(const godot::Ref<godot::InputEvent>& event) {

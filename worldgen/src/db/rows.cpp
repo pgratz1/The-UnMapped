@@ -56,6 +56,18 @@ public:
         return v.bytes;
     }
 
+    std::vector<std::uint8_t> blob() {
+        const ColumnValue& v = next();
+        if (v.type != ValueType::blob) {
+            throw RowProblem{"column " + format_u64(index_) + " is not a blob"};
+        }
+        std::vector<std::uint8_t> out(v.bytes.size());
+        for (std::size_t i = 0; i < v.bytes.size(); ++i) {
+            out[i] = static_cast<std::uint8_t>(v.bytes[i]);
+        }
+        return out;
+    }
+
     // Call after the last column: the row must have no more.
     void end() const {
         if (index_ != row_.size()) {
@@ -598,6 +610,97 @@ Result<std::vector<FactionRow>> read_faction_rows(const WorldReader& world) {
         r.ending = c.integer();
         r.status = c.integer();
         r.subkind = c.integer();  // schema 18 (FA-03 12.1)
+        return r;
+    });
+}
+
+// Schema 22 (P6-03 13.1).
+Result<std::vector<RoadTableRow>> read_road_rows(const WorldReader& world) {
+    return read_rows<RoadTableRow>(world, ROAD_TABLE, [](Columns& c) {
+        RoadTableRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.width = c.integer();
+        r.from_settlement = c.integer();
+        r.to_settlement = c.integer();
+        r.from_site = c.integer();
+        r.to_site = c.integer();
+        r.builder = c.integer();
+        r.partner = c.integer();
+        r.built_year = c.integer();
+        r.built_event = c.integer();
+        r.ended_year = c.nullable_integer();
+        r.ending_event = c.integer();
+        r.trace = c.integer();
+        r.cells = c.integer();
+        r.points = c.blob();
+        return r;
+    });
+}
+
+// Schema 23 (P6-04 12.1).
+Result<std::vector<DerivedSiteRow>> read_derived_site_rows(const WorldReader& world) {
+    return read_rows<DerivedSiteRow>(world, DERIVED_SITE_TABLE, [](Columns& c) {
+        DerivedSiteRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.settlement = c.integer();
+        r.founder_civ = c.integer();
+        r.origin_year = c.integer();
+        r.origin_event = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<SiteLayoutRow>> read_site_layout_rows(const WorldReader& world) {
+    return read_rows<SiteLayoutRow>(world, SITE_LAYOUT_TABLE, [](Columns& c) {
+        SiteLayoutRow r;
+        r.site = c.integer();
+        r.layout_seed = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<DungeonTableRow>> read_dungeon_rows(const WorldReader& world) {
+    return read_rows<DungeonTableRow>(world, DUNGEON_TABLE, [](Columns& c) {
+        DungeonTableRow r;
+        r.site = c.integer();
+        r.origin = c.integer();
+        r.inhabitant_type = c.integer();
+        r.inhabitant = c.integer();
+        r.goal_type = c.integer();
+        r.goal = c.integer();
+        r.levels = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<EventSiteTableRow>> read_event_site_rows(const WorldReader& world) {
+    return read_rows<EventSiteTableRow>(world, EVENT_SITE_TABLE, [](Columns& c) {
+        EventSiteTableRow r;
+        r.event = c.integer();
+        r.site = c.integer();
+        r.link = c.integer();
+        return r;
+    });
+}
+
+// Schema 24 (P6-05 9.1).
+Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& world) {
+    return read_rows<LandMarkTableRow>(world, LAND_MARK_TABLE, [](Columns& c) {
+        LandMarkTableRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.radius = c.integer();
+        r.year = c.integer();
+        r.event = c.integer();
+        r.strength = c.integer();
         return r;
     });
 }

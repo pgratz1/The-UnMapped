@@ -348,13 +348,15 @@ TEST_CASE("pipeline: no stages gives the P0 empty world; a stage that writes not
 TEST_CASE("stages P1-00 3, P3-03 4.3: the stage names, in run order") {
     const std::vector<std::string_view> names(st::STAGE_NAMES.begin(), st::STAGE_NAMES.end());
     CHECK(names == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions",
-                                                 "chronology", "history"});
+                                                 "chronology", "history", "routes", "sites", "marks"});   // P6-03 3: routes after history
     CHECK(st::UNTIL_NONE == "none");
     // Implemented: elevation (P1-01), hydrology (P1-02), climate (P1-03),
     // biomes (P1-04), resources (P1-05), regions (P1-06), chronology
     // (P3-03) and history (P3-04).
     const auto implemented = st::implemented_stages();
-    REQUIRE(implemented.size() == 8U);
+    REQUIRE(implemented.size() == 11U);   // P6-03 3: routes
+    CHECK(implemented[8].name == "routes");
+    CHECK(implemented[8].run != nullptr);
     CHECK(implemented[0].name == "elevation");
     CHECK(implemented[0].run != nullptr);
     CHECK(implemented[1].name == "hydrology");
@@ -397,7 +399,7 @@ TEST_CASE("stages P1-00 10.1: check_stage_limit") {
 
 TEST_CASE("stages P1-00 10.1: stages_until") {
     const auto all = st::stages_until(std::nullopt);
-    REQUIRE(all.size() == 8U);
+    REQUIRE(all.size() == 11U);   // P6-03 3: routes
     CHECK(all[0].name == "elevation");
     CHECK(all[1].name == "hydrology");
     CHECK(all[2].name == "climate");
@@ -440,7 +442,7 @@ TEST_CASE("generate P0-04 5.1, P1-00 10.1: planned_stages") {
     p.content_hash = worldgen::sha256(std::string_view{});
     CHECK(worldgen::planned_stages(p) == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes",
                                                                         "resources", "regions", "chronology",
-                                                                        "history"});  // every stage
+                                                                        "history", "routes", "sites", "marks"});  // every stage (P6-03 3)
     p.until = std::string("regions");
     CHECK(worldgen::planned_stages(p) ==
           std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions"});
@@ -493,7 +495,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     // 0.42.0 (schema version 20). The CLI case empty-seed-0 of P0-04 section 9 carries the content
     // hash of the shipped data since the `worldgen` kind was registered
     // (P0-03 amendment 17), so it differs from this value.
-    CHECK(worldgen::sha256_hex(bytes) == "711cda8cfb2ce36d75936baca175a99609715084a3210854d1c170c9c12ebd07");
+    CHECK(worldgen::sha256_hex(bytes) == "3ed84ce26888236cf32e8069e55d806767c5cfb5daf48fdea393d6624ffaafae");
     // The test pattern at several thread counts: identical bytes.
     worldgen::WorldParams t;
     t.seed = 0;
@@ -506,7 +508,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     const auto tp = dbtest::read_file(dir.file("tp1.db"));
     CHECK(dbtest::read_file(dir.file("tp2.db")) == tp);
     CHECK(dbtest::read_file(dir.file("tp5.db")) == tp);
-    CHECK(worldgen::sha256_hex(tp) == "6425adabc22b8a5896673bd165bf198390bd433a882ad74947d3ce02b547d2e9");  // content hash of no data, generator 0.42.0
+    CHECK(worldgen::sha256_hex(tp) == "7f9a3ab1f7e7008dbdddc65d1dfaf11ab9fd98ba0e450953f97b95ca1ceb57a3");  // content hash of no data, generator 0.47.0
 }
 
 TEST_CASE("generate: an unusable stage limit, or a content hash that does not match, is fatal and leaves nothing") {
