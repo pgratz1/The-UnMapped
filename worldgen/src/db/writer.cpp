@@ -1371,6 +1371,19 @@ void StageWriter::write_dungeon_prize(const DungeonPrizeRow& row) {
     state_->history_keys.dungeon_prize = row.id;
 }
 
+// Schema 26 (P6-06 8.1).
+void StageWriter::write_spellbook(const SpellbookTableRow& row) {
+    require_open(state_, "write_spellbook");
+    require_next_id("write_spellbook", "spellbook", row.id, state_->history_keys.spellbook);
+    const std::int64_t ints[8] = {row.id,         row.book,      row.place, row.state, row.site,
+                                  row.settlement, row.from_site, row.event};
+    insert_row(state_->db.get(),
+               "INSERT INTO spellbook (id, book, place, state, site, settlement, from_site, event) VALUES (?1, ?2, "
+               "?3, ?4, ?5, ?6, ?7, ?8)",
+               1, ints, NO_TEXT, "spellbook row " + format_i64(row.id));
+    state_->history_keys.spellbook = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

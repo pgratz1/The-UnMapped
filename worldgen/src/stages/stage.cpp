@@ -16,6 +16,7 @@
 #include "worldgen/stages/resources.hpp"
 #include "worldgen/stages/routes.hpp"
 #include "worldgen/stages/sites.hpp"
+#include "worldgen/stages/spellbooks.hpp"
 
 namespace worldgen::stages {
 
@@ -228,6 +229,11 @@ std::span<const db::EventValueRow> StageContext::event_values() const noexcept {
 
 void StageContext::write_civilization(const db::CivilizationRow& row) {
     state_->stage.write_civilization(row);
+    state_->written_rows.civilizations.push_back(row);
+}
+
+std::span<const db::CivilizationRow> StageContext::civilizations() const noexcept {
+    return state_->pipeline.rows().civilizations;
 }
 
 void StageContext::write_settlement(const db::SettlementRow& row) {
@@ -374,6 +380,11 @@ std::span<const db::ArtifactHoldingRow> StageContext::artifact_holdings() const 
 
 void StageContext::write_guild_kind(const db::GuildKindRow& row) {
     state_->stage.write_guild_kind(row);
+    state_->written_rows.guild_kinds.push_back(row);
+}
+
+std::span<const db::GuildKindRow> StageContext::guild_kinds() const noexcept {
+    return state_->pipeline.rows().guild_kinds;
 }
 
 void StageContext::write_road(const db::RoadTableRow& row) {
@@ -412,6 +423,10 @@ void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
 
 void StageContext::write_dungeon_prize(const db::DungeonPrizeRow& row) {
     state_->stage.write_dungeon_prize(row);
+}
+
+void StageContext::write_spellbook(const db::SpellbookTableRow& row) {
+    state_->stage.write_spellbook(row);
 }
 
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
@@ -488,6 +503,8 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(derived_sites, more.derived_sites);
     move_all(beasts, more.beasts);
     move_all(beast_populations, more.beast_populations);
+    move_all(civilizations, more.civilizations);
+    move_all(guild_kinds, more.guild_kinds);
 }
 
 }  // namespace detail
@@ -497,7 +514,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 11> STAGES = {
+    static constexpr std::array<StageInfo, 12> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -509,6 +526,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{ROUTES_STAGE, &run_routes},          // P6-03
         StageInfo{SITES_STAGE, &run_sites},            // P6-04
         StageInfo{MARKS_STAGE, &run_marks},            // P6-05
+        StageInfo{SPELLBOOKS_STAGE, &run_spellbooks},  // P6-06
     };
     return STAGES;
 }

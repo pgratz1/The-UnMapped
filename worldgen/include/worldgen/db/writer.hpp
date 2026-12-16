@@ -614,6 +614,14 @@ struct DungeonPrizeRow {
     friend bool operator==(const DungeonPrizeRow&, const DungeonPrizeRow&) = default;
 };
 
+// One row of table spellbook (P6-06 8.1, schema 26), columns in declared
+// order: place 1 written ... 6 remnant, state 1 kept ... 4 entombed.
+struct SpellbookTableRow {
+    std::int64_t id = 0, book = 0, place = 0, state = 0, site = 0, settlement = 0, from_site = 0, event = 0;
+
+    friend bool operator==(const SpellbookTableRow&, const SpellbookTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -790,6 +798,8 @@ public:
     void write_land_mark(const LandMarkTableRow& row);
     // Schema 25 (P6-04a 12.1): dungeon_prize ascending id, 1, 2, ...
     void write_dungeon_prize(const DungeonPrizeRow& row);
+    // Schema 26 (P6-06 8.1): spellbook ascending id, 1, 2, ...
+    void write_spellbook(const SpellbookTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

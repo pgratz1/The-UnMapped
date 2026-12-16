@@ -863,6 +863,7 @@ target_sources(worldgen-tests PRIVATE
     p6_04_engineer_test.cpp  # P6-04: the generator engineer's smoke checks
     p6_05_engineer_test.cpp  # P6-05: the generator engineer's smoke checks and invariants on one world
     p6_04a_engineer_test.cpp  # P6-04a: the generator engineer's smoke checks and invariants on one world
+    p6_06_engineer_test.cpp  # P6-06: the generator engineer's smoke checks and invariants on one world
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds

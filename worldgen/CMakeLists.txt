@@ -151,9 +151,14 @@ add_library(worldgen STATIC
     src/inspect/sites_draw.cpp
     # P6-05: land marks (stage marks), its reader, report and drawing.
     src/derive/marks.cpp
+    src/derive/places.cpp
+    src/derive/spellbook_checks.cpp
+    src/derive/spellbooks.cpp
     src/derive/mark_checks.cpp
     src/inspect/land_mark_index.cpp
     src/inspect/marks_report.cpp
+    src/inspect/spellbook_index.cpp
+    src/inspect/spellbooks_report.cpp
     src/inspect/marks_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
