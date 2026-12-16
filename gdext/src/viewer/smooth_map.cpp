@@ -118,11 +118,11 @@ std::vector<std::uint8_t> smooth_mark_tints(std::span<const std::uint32_t> cells
             return false;
         }
         const std::int32_t j = at[static_cast<std::size_t>(y) * side + static_cast<std::size_t>(x)];
+        // One patch: the same kind and age (the ring byte is no edge).
         return j >= 0 && std::equal(tints.begin() + static_cast<std::ptrdiff_t>(i * 4U),
-                                    tints.begin() + static_cast<std::ptrdiff_t>(i * 4U + 3U),
+                                    tints.begin() + static_cast<std::ptrdiff_t>(i * 4U + 2U),
                                     tints.begin() + static_cast<std::ptrdiff_t>(j) * 4);
     };
-    const worldgen::inspect::Rgb corrupt = worldgen::inspect::MARK_COLOUR_CORRUPTED;
     for (std::size_t i = 0; i < cells.size(); ++i) {
         const std::uint32_t c = cells[i];
         const auto x = static_cast<std::int64_t>(c % side);
@@ -143,16 +143,13 @@ std::vector<std::uint8_t> smooth_mark_tints(std::span<const std::uint32_t> cells
         const std::uint32_t jitter = (hash >> 27U) & 3U;  // 0 to 3
         // Edge cells 1/6 to 4/6, the next ring 3/6 to 6/6, the inside whole.
         const std::uint32_t sixths = d == 3 ? 6U : std::min<std::uint32_t>(6U, static_cast<std::uint32_t>(2 * d - 1) + jitter);
+        // P6-06a 15.1: the library's colour and fill weight (8/16, old 4/16;
+        // the corrupted wood 9/16, old 5/16); the ring is a line of its own.
         const std::uint8_t* t = tints.data() + i * 4U;
-        const bool old = t[3] < worldgen::inspect::MARK_TINT;
-        std::uint32_t r = t[0], g = t[1], b = t[2];
-        std::uint32_t sixteenths = t[3] * 4U / 3U;  // 6 -> 8, 3 -> 4
-        if (t[0] == corrupt.r && t[1] == corrupt.g && t[2] == corrupt.b) {
-            r = 40;
-            g = 10;
-            b = 55;
-            sixteenths = old ? 5U : 9U;
-        }
+        const int kind = t[0];
+        const worldgen::inspect::Rgb colour = worldgen::inspect::land_mark_colour(kind);
+        const std::uint32_t r = colour.r, g = colour.g, b = colour.b;
+        const std::uint32_t sixteenths = worldgen::inspect::land_mark_fill(kind, t[1] != 0U);
         out[i * 4U] = static_cast<std::uint8_t>(r);
         out[i * 4U + 1U] = static_cast<std::uint8_t>(g);
         out[i * 4U + 2U] = static_cast<std::uint8_t>(b);

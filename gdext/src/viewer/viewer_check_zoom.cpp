@@ -195,6 +195,8 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
         view->centre_on(mid_cell, 16.0);
         float core = 0.0F, casing = 0.0F, other = 1e9F;
         int64_t cores = 0, cases = 0;
+        int64_t ferry_wrong = 0;
+        const LayerMapView::RouteWidths w16 = LayerMapView::route_widths(16.0);
         for (const auto& item : view->route_draw_items()) {
             if (item.style == RouteStyle::road) {
                 if (item.casing) {
@@ -202,6 +204,9 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
                 } else {
                     core = cores++ == 0 ? item.width : std::min(core, item.width);
                 }
+            } else if (item.style == RouteStyle::ferry) {
+                // P6-06a r2 15.2: a ferry's dashes have the road's widths.
+                ferry_wrong += item.width != (item.casing ? w16.casing : w16.core) ? 1 : 0;
             } else {
                 other = std::min(other, item.width);
             }
@@ -212,11 +217,11 @@ void check_lines_by_zoom(ViewerScreen& screen, const CheckExpect& expect) {
             narrowest = std::min({narrowest, w.core, w.old_core, w.sea, w.trail});
         }
         const bool ok = cores > 0 && cases > 0 && core >= 3.0F && casing >= core + 2.0F && other >= 2.0F &&
-                        narrowest >= 1.5F;
+                        narrowest >= 1.5F && ferry_wrong == 0;
         expect(ok, "Z8 " + road_name + " at zoom 16: core " + num(core) + " px (at least 3) in a case " + num(casing) +
                        " px (at least the core + 2), other routes at least " + num(other < 1e8F ? other : 0.0F) +
                        " px (at least 2), the narrowest route width at zoom 2 to 512 " + num(narrowest) +
-                       " px (at least 1.5)");
+                       " px (at least 1.5), ferry items not of the road's widths " + num(static_cast<double>(ferry_wrong)));
     }
 
     // Z2: a standing settlement's glyph at zoom 12 and 24.

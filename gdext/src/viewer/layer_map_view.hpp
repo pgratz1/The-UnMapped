@@ -110,11 +110,9 @@ public:
     // P6-05a: the cross-over zoom (screen pixels per cell) at which the
     // routes are drawn in screen space.
     static constexpr double VECTOR_ZOOM = 2.0;
-    // P6-06a 2.9: a ferry crossing above VECTOR_ZOOM, dashes of a constant
-    // 2 px width, 4 px on and 4 px off, whatever the zoom.
-    static constexpr float FERRY_DASH_PX = 2.0F;
-    static constexpr float FERRY_DASH_ON_PX = 4.0F;
-    static constexpr float FERRY_DASH_OFF_PX = 4.0F;
+    // P6-06a r2 15.1: the width (pixels) of a land mark's edge ring in the
+    // smooth map, at every zoom.
+    static constexpr float MARK_RING_PX = 2.0F;
     // P6-05b round 2: the screen widths (pixels) of the routes drawn in
     // screen space grow gently with the zoom, from VECTOR_ZOOM (t = 0) to
     // ROUTE_FULL_ZOOM (t = 1, log scale) and stay there: a road's core 2 to
@@ -134,6 +132,13 @@ public:
         float dash_off = 4.0F;
     };
     [[nodiscard]] static RouteWidths route_widths(double zoom) noexcept;
+    // P6-06a r2 15.2: the dashes of a ferry crossing stroke of screen length
+    // length (pixels) at a zoom, as (from, to) distances along the stroke,
+    // measured from its start: U = length - zoom, from zoom / 2 on, k dashes
+    // of D = dash with gaps (U - k D) / (k - 1) when U >= 3 D (k = floor((U +
+    // D) / (2 D))), two dashes of U / 4 at 0 and 3 U / 4 when U >= 4, else one
+    // over U (none when U <= 0).
+    [[nodiscard]] static std::vector<std::pair<float, float>> ferry_dash_spans(float length, float zoom, float dash);
     // P6-05b: the zoom range (screen pixels per cell) and the cells of
     // apron around each smooth tile.
     static constexpr double MIN_ZOOM = 1.0 / 64.0;
@@ -227,7 +232,25 @@ public:
     // bytes, the tint t and weight a, out = (c (16 - a) + t a + 8) div 16 per
     // channel (draw_land_marks's blend). Kept across set_image like the
     // routes; a change uploads only the tiles it touches. C++ only.
-    void set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints, uint32_t side);
+    void set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints, uint32_t side,
+                          const std::vector<MarkRing>& rings = {}, const std::vector<uint32_t>& slots = {});
+    // P6-06a r2 15.1: the edge rings of the smooth map at the current zoom:
+    // for each ring mark, its runs of a polyline of MARK_RING_PX along the
+    // circle of radius (radius + 0.5) cells about its cell's centre (the line
+    // inside it, its outer edge on the circle), each point coloured
+    // land_mark_pixel(bare colour of its cell, kind, old, ring); a piece is
+    // drawn only where the cell under the line is land and it, or the cell
+    // just inside the line, shows that mark. Empty unless smooth_shown().
+    struct MarkRingDrawItem {
+        uint32_t slot = 0;
+        godot::Vector2 centre;
+        float radius = 0.0F;  // the circle, pixels
+        float width = 0.0F;
+        std::vector<godot::Vector2> points;
+        std::vector<godot::Color> colours;
+    };
+    [[nodiscard]] std::vector<MarkRingDrawItem> mark_ring_draw_items() const;
+    [[nodiscard]] const std::vector<MarkRing>& mark_rings() const noexcept { return mark_rings_; }
     [[nodiscard]] std::size_t mark_overlay_cells() const noexcept { return mark_cells_.size(); }
     // P6-05 15.1: whether the grouped form is shown at the current zoom.
     [[nodiscard]] bool site_groups_shown() const noexcept { return zoom_ < SITE_GROUP_ZOOM; }
@@ -366,6 +389,8 @@ private:
     uint32_t route_side_ = 0;
     std::vector<uint32_t> mark_cells_;  // P6-05 16
     std::vector<uint8_t> mark_tints_;
+    std::vector<MarkRing> mark_rings_;     // P6-06a 15.1
+    std::vector<uint32_t> mark_slot_at_;   // by map cell: the ring slot of its shown mark, UINT32_MAX none
     uint32_t mark_side_ = 0;
     std::vector<uint8_t> composed_;  // the image with the overlay, before the tile diff
     std::map<std::tuple<std::string, int64_t, int32_t>, godot::Ref<godot::ImageTexture>> textures_;
