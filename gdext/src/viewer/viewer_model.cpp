@@ -1424,6 +1424,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                worldgen::inspect::height_text(col_dm) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
+        text += history_.books_text(m.sites[ref.index].site);  // P6-06 12
     } else if (ref.type == MarkerType::artifact) {
         text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
         text += history_.fallen_temple_text(m.artifacts[ref.index].artifact);  // P6-04a 16
@@ -1453,6 +1454,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             text += history_.orders_text(s.settlement);       // FA-04 14.4
             text += history_.roads_text(s.settlement);        // P6-02 14.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
+            text += history_.plundered_books_text(s.settlement);  // P6-06 12
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
             const char* word = ref.type != MarkerType::faded ? ", ruin of a "

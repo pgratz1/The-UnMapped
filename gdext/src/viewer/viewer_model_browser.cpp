@@ -354,6 +354,12 @@ godot::Array ViewerModel::get_figure_block(int64_t figure) const {
                 }
             }
         }
+        // P6-06 12: per book of the figure, ascending id, "<title>, <year>:
+        // <n> copies" and one line per copy, "  <place word> at <name> (<x>,
+        // <y>), <state word>[ from <site name>]", the place a cell link.
+        for (const godot::Dictionary& line : book_lines(figure)) {
+            out.push_back(line);
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_figure_block: ") + e.what());
         return {};
@@ -769,6 +775,51 @@ godot::PackedStringArray ViewerModel::get_event_rows() const {
     return out;
 }
 
+std::vector<godot::Dictionary> ViewerModel::book_lines(int64_t figure) const {
+    std::vector<godot::Dictionary> out;
+    const worldgen::inspect::SpellbookIndex* copies = history_.spellbook_index();
+    const worldgen::inspect::SiteIndex* sites = history_.site_index();
+    if (copies == nullptr || !history_.loaded()) {
+        return out;
+    }
+    const worldgen::history::HistoryView& view = history_.history().view;
+    for (const worldgen::db::BookRow& b : history_.history().tables.books) {
+        if (b.author != figure) {
+            continue;
+        }
+        const std::vector<const worldgen::inspect::SpellbookRow*> rows = copies->of_book(b.id);
+        out.push_back(pieces_line({{b.title + ", " + std::to_string(b.year) + ": " + std::to_string(rows.size()) +
+                                        (rows.size() == 1 ? " copy" : " copies"),
+                                    ""}}));
+        for (const worldgen::inspect::SpellbookRow* r : rows) {
+            std::string place;
+            std::string target;
+            std::string from;
+            if (r->site != 0) {
+                const worldgen::inspect::SiteRow* row = sites != nullptr ? sites->row(r->site) : nullptr;
+                place = history_.copy_site_name(r->site) +
+                        (row != nullptr ? " (" + std::to_string(row->x) + ", " + std::to_string(row->y) + ")" : "");
+                target = site_cell_target(r->site);
+            } else {
+                const std::string* name = view.name(worldgen::history::EntityType::settlement, r->settlement);
+                place = name != nullptr && !name->empty() ? *name : "settlement " + std::to_string(r->settlement);
+                const auto cell = sites != nullptr ? sites->settlement_cell(r->settlement) : std::nullopt;
+                if (cell) {
+                    place += " (" + std::to_string((*cell)[0]) + ", " + std::to_string((*cell)[1]) + ")";
+                    target = "cell" + std::to_string((*cell)[1] * sites->map_size() + (*cell)[0]);
+                }
+            }
+            if (r->state == 3) {
+                from = " from " + history_.copy_site_name(r->from_site);
+            }
+            out.push_back(pieces_line({{"  " + std::string(worldgen::inspect::copy_place_word(r->place)) + " at ", ""},
+                                       {place, target},
+                                       {", " + std::string(worldgen::inspect::copy_state_word(r->state)) + from, ""}}));
+        }
+    }
+    return out;
+}
+
 godot::Dictionary ViewerModel::get_event_detail(int64_t event) const {
     godot::Dictionary out;
     if (!get_browser_available() || browser_.event(event) == nullptr) {
@@ -866,6 +917,16 @@ godot::Dictionary ViewerModel::get_event_detail(int64_t event) const {
             }
         }
         out["marks"] = marked;
+        // P6-06 12: "copies: <n>" in the detail of a book_written.
+        if (const worldgen::inspect::SpellbookIndex* copies = history_.spellbook_index();
+            copies != nullptr && d.kind_key == "book_written") {
+            for (const worldgen::db::BookRow& b : history.tables.books) {
+                if (b.event == event) {
+                    out["copies"] = static_cast<int64_t>(copies->of_book(b.id).size());
+                    break;
+                }
+            }
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel.get_event_detail: ") + e.what());
         return {};

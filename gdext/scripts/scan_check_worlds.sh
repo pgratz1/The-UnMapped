@@ -51,6 +51,9 @@
 #   tenant_beasts tenant_drawn    S7 (a dungeon of inhabitant type 6 or 7)
 #   fallen_temple                 S9 (a dungeon row of a history site of kind 6)
 #   goal_item goal_cache          S9 (a dungeon of goal type 5 or 6)
+#   book_tomb book_guild book_lore_temple book_sanctum book_remnant
+#                                 P6-06 C0 (a spellbook row of place 2, 3, 4, 5 or 6)
+#   book_plundered                C3 (a spellbook row of state 3, plundered to a capital)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -98,6 +101,11 @@ if db.execute("SELECT count(*) FROM dungeon d JOIN site s ON s.id = d.site WHERE
 for g, w in ((5, "goal_item"), (6, "goal_cache")):
     if db.execute("SELECT count(*) FROM dungeon WHERE goal_type = ?", (g,)).fetchone()[0]:
         words.append(w)
+for p, w in ((2, "book_tomb"), (3, "book_guild"), (4, "book_lore_temple"), (5, "book_sanctum"), (6, "book_remnant")):
+    if db.execute("SELECT count(*) FROM spellbook WHERE place = ?", (p,)).fetchone()[0]:
+        words.append(w)
+if db.execute("SELECT count(*) FROM spellbook WHERE state = 3").fetchone()[0]:
+    words.append("book_plundered")
 print(largest, near, *words)
 PY
 )

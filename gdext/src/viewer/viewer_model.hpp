@@ -333,6 +333,9 @@ public:
     // P6-04 17: the link target "cell<y N + x>" of a site's cell, "" for an
     // id the site index lacks; follow_link emits centre_requested(x, y) for it.
     [[nodiscard]] std::string site_cell_target(int64_t site) const;
+    // P6-06 12: the book and copy lines of a figure's entry (get_figure_block
+    // ends with them), per book of the figure ascending id; empty when none.
+    [[nodiscard]] std::vector<godot::Dictionary> book_lines(int64_t figure) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();

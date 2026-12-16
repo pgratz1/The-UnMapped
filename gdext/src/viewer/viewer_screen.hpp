@@ -499,6 +499,7 @@ private:
     bool check_expect_dungeon_ = false;
     bool check_expect_restless_ = false;
     bool check_expect_den_ = false;      // P6-04a 16: S7
+    bool check_expect_plundered_ = false;  // P6-06 12: C3
     bool check_expect_carried_ = false;  // S8
     bool check_expect_lesser_ = false;   // S9
     bool check_expect_land_marks_ = false;  // P6-05 16
