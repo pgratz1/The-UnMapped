@@ -95,8 +95,21 @@ std::string HistoryState::hook_entity_name(int type, std::int64_t id) const {
         return named(EntityType::faction, "faction ");
     case 8:
         return named(EntityType::monster, "monster ");
-    case 9:
-        return copy_site_name(id);
+    case 9: {
+        // A site without a name of its own (a derived site): "<site word>
+        // of <settlement>" or "<site word> (<x>, <y>)", so that a den or a
+        // tomb can be told from the next.
+        const std::string* name = view.name(EntityType::site, id);
+        const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(id) : nullptr;
+        if ((name != nullptr && !name->empty()) || row == nullptr) {
+            return copy_site_name(id);
+        }
+        const std::string word(worldgen::inspect::site_kind_word(row->kind));
+        if (row->settlement != 0) {
+            return word + " of " + hook_entity_name(4, row->settlement);
+        }
+        return word + " (" + std::to_string(row->x) + ", " + std::to_string(row->y) + ")";
+    }
     case 10:
         return artifact_name(id);
     case 11: {
@@ -146,7 +159,7 @@ std::optional<std::array<std::int64_t, 2>> HistoryState::chronicle_cell(
 
 std::string HistoryState::hook_place_name(const worldgen::inspect::HookEntry& row) const {
     if (row.site != 0) {
-        return copy_site_name(row.site);
+        return hook_entity_name(9, row.site);
     }
     if (row.settlement != 0) {
         return hook_entity_name(4, row.settlement);
@@ -227,7 +240,20 @@ std::string HistoryState::chronicles_settlement_text(std::int64_t settlement) co
         return {};
     }
     std::vector<std::string> items;
-    for (const worldgen::inspect::ChronicleEntry* c : hooks_->chronicles().at_settlement(settlement)) {
+    std::vector<const worldgen::inspect::ChronicleEntry*> rows = hooks_->chronicles().at_settlement(settlement);
+    // Annals left in a ruin lie at its derived ruin (kind 15), which the
+    // ruin's own glyph stands for; so does a lair on the ruin (kind 1).
+    if (sites_) {
+        for (const worldgen::inspect::SiteRow& s : sites_->rows()) {
+            if ((s.kind == 15 || s.kind == 1) && s.settlement == settlement) {
+                for (const auto* c : hooks_->chronicles().at_site(s.id)) {
+                    rows.push_back(c);
+                }
+            }
+        }
+    }
+    std::sort(rows.begin(), rows.end(), [](const auto* a, const auto* b) { return a->id < b->id; });
+    for (const worldgen::inspect::ChronicleEntry* c : rows) {
         items.push_back(chronicle_name(*c) + " (" + std::string(worldgen::inspect::chronicle_state_word(c->state)) +
                         ")");
     }

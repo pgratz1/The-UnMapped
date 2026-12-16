@@ -610,6 +610,20 @@ run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" gen
 
 run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 
+# P6-07 14: the quest-hook templates each check world holds (check Q4,
+# --expect-hook <key> per template; the scan script's hook_<key> words). At
+# 0.51.0 no check world has regalia_held, dark_blade_rest or heir_in_exile.
+function(hook_args out_var)
+    set(_a "")
+    foreach(_k IN LISTS ARGN)
+        list(APPEND _a --expect-hook ${_k})
+    endforeach()
+    set(${out_var} ${_a} PARENT_SCOPE)
+endfunction()
+hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk)
+hook_args(_hooks_272 corrupt_court hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_exile order_disbanded guild_barred lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
+hook_args(_hooks_161 relic_lost relic_hoarded corrupt_court cult_exiles order_exile order_disbanded lair_near_town claim_unpressed hero_lost road_given_up chronicle_sought book_sought restless_dead prize_talk)
+hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
 function(viewer_check label world dir layers composites)
     # 240 s: the 512 world's run passed 120 s once on a machine at load 16
     # (P6-05); it takes well under a minute on a quiet one.
@@ -632,16 +646,16 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-burial-offset
-    --expect-den --expect-lesser)
+    --expect-den --expect-lesser ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-plundered)
+    --expect-land-marks --expect-site-group --expect-plundered ${_hooks_272})
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
-    --expect-carried --expect-lesser)
+    --expect-carried --expect-lesser ${_hooks_161})
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
-    --expect-blight-mark --expect-plundered)
+    --expect-blight-mark --expect-plundered ${_hooks_39})
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
     --expect-ruin-books)

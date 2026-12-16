@@ -345,7 +345,8 @@ public:
     // {heading: title, templ, count} per template with rows, in template
     // order, then its lines {text, links (as get_civilization_block), hook:
     // id, templ}, ascending hook id. A line reads "<giver> -> <target> at
-    // <place> (<year>)" and ends " [floor]" for a floor row; the giver and
+    // <place> (<year>)" (" at <place>" left out when the target is the place's
+    // site) and ends " [floor]" for a floor row; the giver and
     // target select their entity (an entity with no browser entry, a
     // monster, race, road or chronicle, and a derived site, is a link to the
     // hook's cell), the place is a cell link.

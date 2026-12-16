@@ -82,8 +82,11 @@ std::vector<std::pair<std::string, std::string>> ViewerModel::hook_pieces(const 
     pieces.emplace_back(history_.hook_entity_name(h.giver_type, h.giver_id), target_of(h.giver_type, h.giver_id));
     pieces.emplace_back(" -> ", "");
     pieces.emplace_back(history_.hook_entity_name(h.target_type, h.target_id), target_of(h.target_type, h.target_id));
-    pieces.emplace_back(" at ", "");
-    pieces.emplace_back(history_.hook_place_name(h), cell);
+    // A target that is the place itself (a site, P6-07 5.3) is not named twice.
+    if (!(h.target_type == 9 && h.target_id == h.site)) {
+        pieces.emplace_back(" at ", "");
+        pieces.emplace_back(history_.hook_place_name(h), cell);
+    }
     pieces.emplace_back(" (" + std::to_string(h.year) + ")" + (h.floor ? " [floor]" : ""), "");
     return pieces;
 }

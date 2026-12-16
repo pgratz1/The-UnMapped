@@ -341,27 +341,6 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         spellbooks_error_code_ = "corrupt_layer";
         spellbooks_error_message_ = e.what();
     }
-    // P6-07 14: the hooks and chronicles, after the spellbooks
-    // (HookIndex::load); a failure leaves everything else as it is.
-    try {
-        auto index = worldgen::inspect::HookIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr,
-                                                        roads_ ? &*roads_ : nullptr,
-                                                        spellbooks_ ? &*spellbooks_ : nullptr);
-        if (!index.ok()) {
-            hooks_error_code_ = worldgen::db::error_code_name(index.error().code);
-            hooks_error_message_ = index.error().message;
-        } else {
-            hooks_.emplace(std::move(index).value());
-        }
-    } catch (const std::bad_alloc&) {
-        hooks_.reset();
-        hooks_error_code_ = "out_of_memory";
-        hooks_error_message_ = "out of memory while reading the quest hooks";
-    } catch (const std::exception& e) {
-        hooks_.reset();
-        hooks_error_code_ = "corrupt_layer";
-        hooks_error_message_ = e.what();
-    }
     try {
         update_markers();
     } catch (const std::exception& e) {
@@ -410,6 +389,37 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         route_rgb_.clear();
         routes_error_code_ = "corrupt_layer";
         routes_error_message_ = e.what();
+    }
+    // P6-07 14: the hooks and chronicles, after the spellbooks and the
+    // routes (HookIndex::load); a failure leaves everything else as it is.
+    // The viewer keeps no road index for a world without roads; the reader
+    // gets one of its own then (HookIndex keeps no pointer to it).
+    try {
+        std::optional<worldgen::inspect::RoadIndex> own_roads;
+        const worldgen::inspect::RoadIndex* roads = roads_ ? &*roads_ : nullptr;
+        if (roads == nullptr) {
+            auto loaded_roads = worldgen::inspect::RoadIndex::load(reader, &*history_);
+            if (loaded_roads.ok()) {
+                own_roads.emplace(std::move(loaded_roads).value());
+                roads = &*own_roads;
+            }
+        }
+        auto index = worldgen::inspect::HookIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr, roads,
+                                                        spellbooks_ ? &*spellbooks_ : nullptr);
+        if (!index.ok()) {
+            hooks_error_code_ = worldgen::db::error_code_name(index.error().code);
+            hooks_error_message_ = index.error().message;
+        } else {
+            hooks_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        hooks_.reset();
+        hooks_error_code_ = "out_of_memory";
+        hooks_error_message_ = "out of memory while reading the quest hooks";
+    } catch (const std::exception& e) {
+        hooks_.reset();
+        hooks_error_code_ = "corrupt_layer";
+        hooks_error_message_ = e.what();
     }
 }
 

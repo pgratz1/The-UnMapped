@@ -3398,7 +3398,7 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
                         to_utf8(row->get_text(2)) + "', expected ar" + std::to_string(a.id) + " '" + a.name + "' " + state;
             }
         }
-        const bool tabs = screen.entity_tabs()->get_tab_count() == 5 && screen.entity_tabs()->get_tab_title(3) == "Artifacts";
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 6 && screen.entity_tabs()->get_tab_title(3) == "Artifacts";
         check.expect(wrong.empty() && i == static_cast<int64_t>(h.tables.artifacts.size()) && tabs &&
                          (i > 0 || !options.expect_artifacts),
                      "B17 the Artifacts tab (fourth) lists the " + num(static_cast<int64_t>(h.tables.artifacts.size())) +
@@ -4557,7 +4557,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
                    r.status + ", population " + std::to_string(r.population) + " recorded in " +
                    std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + hidden_suffix(id) +
-                   guild_suffix(id) + order_suffix(id) + faith_suffix(id);
+                   guild_suffix(id) + order_suffix(id) + faith_suffix(id) +
+                   model->history_state().quest_settlement_text(id);  // P6-07 14 (Q3 checks it)
         };
         const std::array<std::pair<const char*, int64_t>, 3> cases{
             {{"standing", standing}, {"standing", capital}, {"ruin", ruin}}};
@@ -5700,7 +5701,8 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         } else if (o != 0 && state_at(o, y) == "keeping watch") {
             text += ", keeping watch";
         }
-        return text;
+        // P6-07 14: at E the hooks and chronicles of the seat follow.
+        return text + (model->get_year() == y && y == model->get_end_year() ? model->history_state().quest_site_text(site) : std::string());
     };
     const auto orders_text = [&](int64_t u, int64_t y) {
         std::string text;
@@ -6070,9 +6072,12 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string("(no entry)");
             const std::string want = seat_text(seat, end);
             const std::string tail = ", keeping watch";
+            // P6-07 14: the seat's hooks and chronicles follow the words.
+            const std::string quest = model->history_state().quest_site_text(seat);
+            const std::string base = text.size() >= quest.size() ? text.substr(0, text.size() - quest.size()) : text;
             check.expect(wrong.empty() && row != nullptr && to_utf8(row->get_text(2)) == "keeping watch" && i >= 0 &&
-                             text == want && text.size() > tail.size() &&
-                             text.compare(text.size() - tail.size(), tail.size(), tail) == 0,
+                             text == want && base.size() > tail.size() &&
+                             base.compare(base.size() - tail.size(), tail.size(), tail) == 0,
                          "O2 fa" + num(o) + " keeps watch in " + num(end) + ": its row says so and its seat si" + num(seat) +
                              " is drawn with hover '" + to_godot(want) + "'" +
                              (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
@@ -8448,7 +8453,8 @@ void check_prizes(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         const bool cast_out = e != nullptr && cast != nullptr && e->row.kind == cast->id;
         want += " where " + check_name_of(v, EntityType::artifact, key, "artifact") + " was " +
                 (cast_out ? "cast out" : "lost") + ", " + std::to_string(den->origin_year) +
-                (d != nullptr ? expected_dungeon_text(h, *own, *d) : std::string());
+                (d != nullptr ? expected_dungeon_text(h, *own, *d) : std::string()) +
+                model->history_state().quest_site_text(den->id);  // P6-07 14 (Q2 checks it)
         const int64_t index = entry_of(den->id);
         const std::string hover = hover_of(index);
         if (key == 0 || d == nullptr) {

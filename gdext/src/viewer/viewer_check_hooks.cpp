@@ -232,14 +232,16 @@ void check_hooks(ViewerScreen& screen, const ViewerCheckOptions& options, const 
                 const std::string year = " (" + std::to_string(r->year) + ")";
                 const std::string giver = giver_name(r->giver_type, r->giver_id);
                 const bool form = int64_t(line.get("hook", 0)) == r->id && !giver.empty() &&
-                                  text.rfind(giver + " -> ", 0) == 0 && text.find(" at ") != std::string::npos &&
+                                  text.rfind(giver + " -> ", 0) == 0 &&
+                                  ((r->target_type == 9 && r->target_id == r->site) || text.find(" at ") != std::string::npos) &&
                                   (r->floor ? ends_with(text, year + " [floor]") : ends_with(text, year));
                 if (wrong.empty() && !form) {
                     wrong = "hook " + std::to_string(r->id) + ": '" + text + "' (giver '" + giver + "')";
                 }
                 const std::string want[3] = {want_target(r->giver_type, r->giver_id, *r),
                                              want_target(r->target_type, r->target_id, *r), cell_target(r->x, r->y)};
-                if (wrong.empty() && links.size() != 3) {
+                const int64_t want_links = r->target_type == 9 && r->target_id == r->site ? 2 : 3;
+                if (wrong.empty() && links.size() != want_links) {
                     wrong = "hook " + std::to_string(r->id) + ": " + std::to_string(links.size()) + " links";
                 }
                 for (int64_t k = 0; k < links.size() && k < 3 && wrong.empty(); ++k) {
@@ -424,13 +426,34 @@ void check_hooks(ViewerScreen& screen, const ViewerCheckOptions& options, const 
                 break;
             }
         }
+        // None at a site with a glyph (an order's seat is drawn only while it
+        // is open): the first left at a ruin drawn at E (annals left in the
+        // ruin of the last capital lie at its derived ruin, kind 15, which has
+        // no glyph of its own), named in the ruin's hover.
+        bool at_ruin = false;
         if (left == nullptr) {
-            expect(true, "Q3 a chronicle left at a site with a glyph at E: none (reported)");
+            for (const auto& c : chronicles.rows()) {
+                const worldgen::inspect::SiteRow* s = c.site != 0 ? sites.row(c.site) : nullptr;
+                const int64_t town = s != nullptr && (s->kind == 15 || s->kind == 1) ? s->settlement
+                                     : c.site == 0                                   ? c.settlement
+                                                                                     : 0;
+                if (c.state == 2 && town != 0 &&
+                    ((index = marker_index(markers, "ruin", town)) >= 0 ||
+                     (index = marker_index(markers, "faded", town)) >= 0)) {
+                    left = &c;
+                    at_ruin = true;
+                    break;
+                }
+            }
+        }
+        if (left == nullptr) {
+            expect(true, "Q3 a chronicle left at a site or ruin with a glyph at E: none (reported)");
         } else {
             const std::string text = to_utf8(model->describe_marker(index));
             const std::string want = hs.chronicle_name(*left) + " (left)";
             expect(text.find("; chronicles: ") != std::string::npos && text.find(want) != std::string::npos,
-                   "Q3 chronicle " + num(left->id) + " left at si" + num(left->site) + ": '" + to_godot(text) + "'" +
+                   "Q3 chronicle " + num(left->id) + " left at " +
+                       (at_ruin ? "the ruin of si" + num(left->site) + "/s" + num(left->settlement) : "si" + num(left->site)) + ": '" + to_godot(text) + "'" +
                        (text.find(want) != std::string::npos ? godot::String() : ", expected '" + to_godot(want) + "'"));
         }
         const worldgen::inspect::ChronicleEntry* kept = nullptr;
