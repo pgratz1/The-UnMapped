@@ -100,7 +100,7 @@ TEST_CASE("P6-05 4.2, 20.2 item 3: the sources grid's rows are the hand-worked o
     CHECK_FALSE(has_mark(dd.rows, 10));   // M3: famine without dead
     CHECK(row_of(dd.rows, 12, 4)[8] == 0); // M4: a sack marks with no dead
     CHECK_FALSE(has_mark(dd.rows, 14));   // M6: below raid_min_dead
-    CHECK(row_of(dd.rows, 15, 6)[8] == 200);
+    CHECK(row_of(dd.rows, 15, 6)[8] == 1);   // P6-06a 3.1: a raid's strength is its dead (0.47.0: might 200)
     CHECK_FALSE(has_mark(dd.rows, 17));   // a 43 of rule 6
     CHECK(row_of(dd.rows, 18, 6)[5] == 0); // M8: a region mark at the seed, its cause's monster
     CHECK(row_of(dd.rows, 18, 6)[8] == 200);

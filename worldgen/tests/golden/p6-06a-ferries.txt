@@ -1,0 +1,777 @@
+# P6-06a ferry crossings and mark sizes: golden vectors (docs/specs/p6-06a-ferries-and-mark-sizes.md r1, 9).
+# Written by worldgen/tests/reference/p6_06a_ferries_reference.py golden from the spec alone; never from C++
+# output. Grids: worldgen/tests/data/routes/grids.txt (`ferry-*`) and worldgen/tests/data/marks/grids.txt
+# (raid-dead, refuge-years, stack). The world case is the 0.49.0 world of seed 57 at 1024 (shipped data;
+# history and geography do not change in P6-06a) replayed with the `ferry` root's derive.routes.
+constant version 0.50.0
+constant schema 27
+constant report_header # worldgen report v9
+constant schema_refusal world schema version 26, this build reads 27
+constant trace_ferry 4
+constant shared_ferry 8
+constant route_ferry 58 34 16
+constant crossing_ferry 3
+constant ferry_field ferry_permille 1000 100000 absent 0
+constant ferry_shipped 4000
+constant ferry_root bridge_cells 0 ferry_permille 4000
+constant meta_key routes.ferry_permille
+constant marks_fields 35
+field raid_min_dead 0 1000000 1
+field raid_base 1 64 1
+field raid_unit 1 100000 4
+field raid_max 1 128 12
+small raid_base 1
+small raid_unit 4
+small raid_max 5
+routes_key roads
+routes_key roads_by_trace
+routes_key pass_roads
+routes_key trails
+routes_key trails_untraced
+routes_key sea_routes
+routes_key road_cells
+routes_key road_cells_shared_permille
+routes_key road_detour_p50_permille
+routes_key road_detour_p90_permille
+routes_key road_beach_permille
+routes_key fords
+routes_key bridges
+routes_key ferries
+routes_key ferry_cells
+routes_key trail_cells
+routes_key settlements_unjoined
+routes_key trails_per_settlement_p50
+routes_key open_at_end
+routes_key points_bytes
+works ferry-lake e1 -
+candidates ferry-lake -
+row ferry-lake 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 8 08020400000000
+untraced ferry-lake 0
+problem ferry-lake none
+routes ferry-lake roads = 1
+routes ferry-lake roads_by_trace = 0/0/0/0/1
+routes ferry-lake pass_roads = 0
+routes ferry-lake trails = 0
+routes ferry-lake trails_untraced = 0
+routes ferry-lake sea_routes = 0
+routes ferry-lake road_cells = 6
+routes ferry-lake road_cells_shared_permille = 0
+routes ferry-lake road_detour_p50_permille = 1000
+routes ferry-lake road_detour_p90_permille = 1000
+routes ferry-lake road_beach_permille = 0
+routes ferry-lake fords = 0
+routes ferry-lake bridges = 0
+routes ferry-lake ferries = 1
+routes ferry-lake ferry_cells = 2
+routes ferry-lake trail_cells = 0
+routes ferry-lake settlements_unjoined = 0
+routes ferry-lake trails_per_settlement_p50 = 0
+routes ferry-lake open_at_end = 1/0/0
+routes ferry-lake points_bytes = 7
+draw ferry-lake 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-lake 50 11f859c809355cf9d70c1a401f2e6cef4f1a08274874ef5ebfcdc030e0f72f10
+draw ferry-lake 100 11f859c809355cf9d70c1a401f2e6cef4f1a08274874ef5ebfcdc030e0f72f10
+works ferry-off e1 -
+candidates ferry-off -
+row ferry-off 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
+untraced ferry-off 0
+problem ferry-off none
+routes ferry-off roads = 1
+routes ferry-off roads_by_trace = 1/0/0/0/0
+routes ferry-off pass_roads = 0
+routes ferry-off trails = 0
+routes ferry-off trails_untraced = 0
+routes ferry-off sea_routes = 0
+routes ferry-off road_cells = 0
+routes ferry-off road_cells_shared_permille = 0
+routes ferry-off road_detour_p50_permille = 0
+routes ferry-off road_detour_p90_permille = 0
+routes ferry-off road_beach_permille = 0
+routes ferry-off fords = 0
+routes ferry-off bridges = 0
+routes ferry-off ferries = 0
+routes ferry-off ferry_cells = 0
+routes ferry-off trail_cells = 0
+routes ferry-off settlements_unjoined = 0
+routes ferry-off trails_per_settlement_p50 = 0
+routes ferry-off open_at_end = 1/0/0
+routes ferry-off points_bytes = 1
+draw ferry-off 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-off 50 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-off 100 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+works ferry-bridge e1 -
+candidates ferry-bridge -
+row ferry-bridge 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 8 08020400000000
+untraced ferry-bridge 0
+problem ferry-bridge none
+routes ferry-bridge roads = 1
+routes ferry-bridge roads_by_trace = 0/1/0/0/0
+routes ferry-bridge pass_roads = 0
+routes ferry-bridge trails = 0
+routes ferry-bridge trails_untraced = 0
+routes ferry-bridge sea_routes = 0
+routes ferry-bridge road_cells = 8
+routes ferry-bridge road_cells_shared_permille = 0
+routes ferry-bridge road_detour_p50_permille = 1000
+routes ferry-bridge road_detour_p90_permille = 1000
+routes ferry-bridge road_beach_permille = 0
+routes ferry-bridge fords = 0
+routes ferry-bridge bridges = 2
+routes ferry-bridge ferries = 0
+routes ferry-bridge ferry_cells = 0
+routes ferry-bridge trail_cells = 0
+routes ferry-bridge settlements_unjoined = 0
+routes ferry-bridge trails_per_settlement_p50 = 0
+routes ferry-bridge open_at_end = 1/0/0
+routes ferry-bridge points_bytes = 7
+draw ferry-bridge 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-bridge 50 dcedaae7decc1b68e4d9c5fc97c230b007a92a8a3e8f6fef963885f5a4d1a1e3
+draw ferry-bridge 100 dcedaae7decc1b68e4d9c5fc97c230b007a92a8a3e8f6fef963885f5a4d1a1e3
+works ferry-shore-town e1 -
+candidates ferry-shore-town -
+row ferry-shore-town 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 5 0505040000
+untraced ferry-shore-town 0
+problem ferry-shore-town none
+routes ferry-shore-town roads = 1
+routes ferry-shore-town roads_by_trace = 0/0/0/0/1
+routes ferry-shore-town pass_roads = 0
+routes ferry-shore-town trails = 0
+routes ferry-shore-town trails_untraced = 0
+routes ferry-shore-town sea_routes = 0
+routes ferry-shore-town road_cells = 3
+routes ferry-shore-town road_cells_shared_permille = 0
+routes ferry-shore-town road_detour_p50_permille = 1000
+routes ferry-shore-town road_detour_p90_permille = 1000
+routes ferry-shore-town road_beach_permille = 0
+routes ferry-shore-town fords = 0
+routes ferry-shore-town bridges = 0
+routes ferry-shore-town ferries = 1
+routes ferry-shore-town ferry_cells = 2
+routes ferry-shore-town trail_cells = 0
+routes ferry-shore-town settlements_unjoined = 0
+routes ferry-shore-town trails_per_settlement_p50 = 0
+routes ferry-shore-town open_at_end = 1/0/0
+routes ferry-shore-town points_bytes = 5
+draw ferry-shore-town 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-shore-town 50 9a338db94415836de2d6b57f465059f990fc6d44a28c2d2d2b28e8692efa569b
+draw ferry-shore-town 100 9a338db94415836de2d6b57f465059f990fc6d44a28c2d2d2b28e8692efa569b
+works ferry-twice e1 -
+works ferry-twice e2 -
+candidates ferry-twice 5,1,2;5,3,4
+row ferry-twice 1 1 2 1 3 0 0 1 0 10 1 NULL 0 4 8 08020400000000
+row ferry-twice 2 1 2 2 4 0 0 1 0 20 2 NULL 0 4 8 08020507000001
+row ferry-twice 3 3 1 1 2 0 0 0 0 0 0 NULL 0 1 2 02020402
+row ferry-twice 4 3 1 3 4 0 0 0 0 0 0 NULL 0 1 2 02090402
+untraced ferry-twice 0
+problem ferry-twice none
+routes ferry-twice roads = 2
+routes ferry-twice roads_by_trace = 0/0/0/0/2
+routes ferry-twice pass_roads = 0
+routes ferry-twice trails = 2
+routes ferry-twice trails_untraced = 0
+routes ferry-twice sea_routes = 0
+routes ferry-twice road_cells = 8
+routes ferry-twice road_cells_shared_permille = 500
+routes ferry-twice road_detour_p50_permille = 1000
+routes ferry-twice road_detour_p90_permille = 1000
+routes ferry-twice road_beach_permille = 0
+routes ferry-twice fords = 0
+routes ferry-twice bridges = 0
+routes ferry-twice ferries = 2
+routes ferry-twice ferry_cells = 4
+routes ferry-twice trail_cells = 4
+routes ferry-twice settlements_unjoined = 0
+routes ferry-twice trails_per_settlement_p50 = 1
+routes ferry-twice open_at_end = 2/2/0
+routes ferry-twice points_bytes = 22
+draw ferry-twice 0 efcc959a1088d37bad9d93220794152b8c810ff27bf6a36bd31f142d08131a71
+draw ferry-twice 50 4bff1c0a99e901346183eb065df3b973da75c59707df463790dc31d12f8dcc4b
+draw ferry-twice 100 4bff1c0a99e901346183eb065df3b973da75c59707df463790dc31d12f8dcc4b
+works ferry-sea e1 -
+candidates ferry-sea -
+row ferry-sea 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 9 09020500000000
+untraced ferry-sea 0
+problem ferry-sea none
+routes ferry-sea roads = 1
+routes ferry-sea roads_by_trace = 0/0/0/0/1
+routes ferry-sea pass_roads = 0
+routes ferry-sea trails = 0
+routes ferry-sea trails_untraced = 0
+routes ferry-sea sea_routes = 0
+routes ferry-sea road_cells = 6
+routes ferry-sea road_cells_shared_permille = 0
+routes ferry-sea road_detour_p50_permille = 1000
+routes ferry-sea road_detour_p90_permille = 1000
+routes ferry-sea road_beach_permille = 500
+routes ferry-sea fords = 0
+routes ferry-sea bridges = 0
+routes ferry-sea ferries = 1
+routes ferry-sea ferry_cells = 3
+routes ferry-sea trail_cells = 0
+routes ferry-sea settlements_unjoined = 0
+routes ferry-sea trails_per_settlement_p50 = 0
+routes ferry-sea open_at_end = 1/0/0
+routes ferry-sea points_bytes = 7
+draw ferry-sea 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-sea 50 1a7988f5798ee6357ab59b439e5143d758f1f4bd09c17a5f2eab673dd46749e2
+draw ferry-sea 100 1a7988f5798ee6357ab59b439e5143d758f1f4bd09c17a5f2eab673dd46749e2
+works ferry-none e1 -
+candidates ferry-none -
+row ferry-none 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
+untraced ferry-none 0
+problem ferry-none none
+routes ferry-none roads = 1
+routes ferry-none roads_by_trace = 1/0/0/0/0
+routes ferry-none pass_roads = 0
+routes ferry-none trails = 0
+routes ferry-none trails_untraced = 0
+routes ferry-none sea_routes = 0
+routes ferry-none road_cells = 0
+routes ferry-none road_cells_shared_permille = 0
+routes ferry-none road_detour_p50_permille = 0
+routes ferry-none road_detour_p90_permille = 0
+routes ferry-none road_beach_permille = 0
+routes ferry-none fords = 0
+routes ferry-none bridges = 0
+routes ferry-none ferries = 0
+routes ferry-none ferry_cells = 0
+routes ferry-none trail_cells = 0
+routes ferry-none settlements_unjoined = 0
+routes ferry-none trails_per_settlement_p50 = 0
+routes ferry-none open_at_end = 1/0/0
+routes ferry-none points_bytes = 1
+draw ferry-none 0 5d89f056865052bcb89c910d2d62872e029fb273c3db03f8968a52a41593c1b5
+draw ferry-none 50 5d89f056865052bcb89c910d2d62872e029fb273c3db03f8968a52a41593c1b5
+draw ferry-none 100 5d89f056865052bcb89c910d2d62872e029fb273c3db03f8968a52a41593c1b5
+works ferry-ties e1 -
+candidates ferry-ties -
+row ferry-ties 1 1 2 1 2 0 0 1 0 10 1 NULL 0 4 8 08030406000001
+untraced ferry-ties 0
+problem ferry-ties none
+routes ferry-ties roads = 1
+routes ferry-ties roads_by_trace = 0/0/0/0/1
+routes ferry-ties pass_roads = 0
+routes ferry-ties trails = 0
+routes ferry-ties trails_untraced = 0
+routes ferry-ties sea_routes = 0
+routes ferry-ties road_cells = 4
+routes ferry-ties road_cells_shared_permille = 0
+routes ferry-ties road_detour_p50_permille = 1233
+routes ferry-ties road_detour_p90_permille = 1233
+routes ferry-ties road_beach_permille = 0
+routes ferry-ties fords = 0
+routes ferry-ties bridges = 0
+routes ferry-ties ferries = 1
+routes ferry-ties ferry_cells = 4
+routes ferry-ties trail_cells = 0
+routes ferry-ties settlements_unjoined = 0
+routes ferry-ties trails_per_settlement_p50 = 0
+routes ferry-ties open_at_end = 1/0/0
+routes ferry-ties points_bytes = 7
+draw ferry-ties 0 1fe2373734955e60c172999142934b52e69ba7ab9039b3c18ea54082ba32afcd
+draw ferry-ties 50 2dbd029722428ca4212a6ac72e0be94bc507fd8de90544e671ad49b817eaaea9
+draw ferry-ties 100 2dbd029722428ca4212a6ac72e0be94bc507fd8de90544e671ad49b817eaaea9
+works ferry-land e1 -
+candidates ferry-land -
+row ferry-land 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 6 060002000000
+untraced ferry-land 0
+problem ferry-land none
+routes ferry-land roads = 1
+routes ferry-land roads_by_trace = 0/1/0/0/0
+routes ferry-land pass_roads = 0
+routes ferry-land trails = 0
+routes ferry-land trails_untraced = 0
+routes ferry-land sea_routes = 0
+routes ferry-land road_cells = 6
+routes ferry-land road_cells_shared_permille = 0
+routes ferry-land road_detour_p50_permille = 1000
+routes ferry-land road_detour_p90_permille = 1000
+routes ferry-land road_beach_permille = 0
+routes ferry-land fords = 0
+routes ferry-land bridges = 0
+routes ferry-land ferries = 0
+routes ferry-land ferry_cells = 0
+routes ferry-land trail_cells = 0
+routes ferry-land settlements_unjoined = 0
+routes ferry-land trails_per_settlement_p50 = 0
+routes ferry-land open_at_end = 1/0/0
+routes ferry-land points_bytes = 6
+draw ferry-land 0 77133f431d5e12dd850002c0d3d4e0fecbe3a7a699d604dc8c5eae9976e1d260
+draw ferry-land 50 df186f1b955f6f5d2d29da862cee062d0aa0785a230ced429df9385c76ae67a6
+draw ferry-land 100 df186f1b955f6f5d2d29da862cee062d0aa0785a230ced429df9385c76ae67a6
+ferry ferry-lake r1 5,4 6,4 7,4 8,4
+cell ferry-lake 0,0 crossing none width 0
+cell ferry-lake 1,0 crossing none width 0
+cell ferry-lake 2,0 crossing none width 0
+cell ferry-lake 3,0 crossing none width 0
+cell ferry-lake 4,0 crossing none width 0
+cell ferry-lake 5,0 crossing none width 0
+cell ferry-lake 6,0 crossing none width 0
+cell ferry-lake 7,0 crossing none width 0
+cell ferry-lake 8,0 crossing none width 0
+cell ferry-lake 9,0 crossing none width 0
+cell ferry-lake 10,0 crossing none width 0
+cell ferry-lake 11,0 crossing none width 0
+cell ferry-lake 2,4 crossing none width 2
+cell ferry-lake 3,4 crossing none width 2
+cell ferry-lake 4,4 crossing none width 2
+cell ferry-lake 5,4 crossing none width 2
+cell ferry-lake 6,4 crossing ferry width 0
+cell ferry-lake 7,4 crossing ferry width 0
+cell ferry-lake 8,4 crossing none width 2
+cell ferry-lake 9,4 crossing none width 2
+cell ferry-lake 0,6 crossing none width 0
+cell ferry-lake 1,6 crossing none width 0
+cell ferry-lake 2,6 crossing none width 0
+cell ferry-lake 3,6 crossing none width 0
+cell ferry-lake 4,6 crossing none width 0
+cell ferry-lake 5,6 crossing none width 0
+cell ferry-lake 6,6 crossing none width 0
+cell ferry-lake 7,6 crossing none width 0
+cell ferry-lake 8,6 crossing none width 0
+cell ferry-lake 9,6 crossing none width 0
+cell ferry-lake 10,6 crossing none width 0
+cell ferry-lake 11,6 crossing none width 0
+ferry ferry-off r1 -
+cell ferry-off 0,0 crossing none width 0
+cell ferry-off 1,0 crossing none width 0
+cell ferry-off 2,0 crossing none width 0
+cell ferry-off 3,0 crossing none width 0
+cell ferry-off 4,0 crossing none width 0
+cell ferry-off 5,0 crossing none width 0
+cell ferry-off 6,0 crossing none width 0
+cell ferry-off 7,0 crossing none width 0
+cell ferry-off 8,0 crossing none width 0
+cell ferry-off 9,0 crossing none width 0
+cell ferry-off 10,0 crossing none width 0
+cell ferry-off 11,0 crossing none width 0
+cell ferry-off 0,6 crossing none width 0
+cell ferry-off 1,6 crossing none width 0
+cell ferry-off 2,6 crossing none width 0
+cell ferry-off 3,6 crossing none width 0
+cell ferry-off 4,6 crossing none width 0
+cell ferry-off 5,6 crossing none width 0
+cell ferry-off 6,6 crossing none width 0
+cell ferry-off 7,6 crossing none width 0
+cell ferry-off 8,6 crossing none width 0
+cell ferry-off 9,6 crossing none width 0
+cell ferry-off 10,6 crossing none width 0
+cell ferry-off 11,6 crossing none width 0
+ferry ferry-bridge r1 -
+cell ferry-bridge 0,0 crossing none width 0
+cell ferry-bridge 1,0 crossing none width 0
+cell ferry-bridge 2,0 crossing none width 0
+cell ferry-bridge 3,0 crossing none width 0
+cell ferry-bridge 4,0 crossing none width 0
+cell ferry-bridge 5,0 crossing none width 0
+cell ferry-bridge 6,0 crossing none width 0
+cell ferry-bridge 7,0 crossing none width 0
+cell ferry-bridge 8,0 crossing none width 0
+cell ferry-bridge 9,0 crossing none width 0
+cell ferry-bridge 10,0 crossing none width 0
+cell ferry-bridge 11,0 crossing none width 0
+cell ferry-bridge 2,4 crossing none width 2
+cell ferry-bridge 3,4 crossing none width 2
+cell ferry-bridge 4,4 crossing none width 2
+cell ferry-bridge 5,4 crossing none width 2
+cell ferry-bridge 6,4 crossing bridge width 2
+cell ferry-bridge 7,4 crossing bridge width 2
+cell ferry-bridge 8,4 crossing none width 2
+cell ferry-bridge 9,4 crossing none width 2
+cell ferry-bridge 0,6 crossing none width 0
+cell ferry-bridge 1,6 crossing none width 0
+cell ferry-bridge 2,6 crossing none width 0
+cell ferry-bridge 3,6 crossing none width 0
+cell ferry-bridge 4,6 crossing none width 0
+cell ferry-bridge 5,6 crossing none width 0
+cell ferry-bridge 6,6 crossing none width 0
+cell ferry-bridge 7,6 crossing none width 0
+cell ferry-bridge 8,6 crossing none width 0
+cell ferry-bridge 9,6 crossing none width 0
+cell ferry-bridge 10,6 crossing none width 0
+cell ferry-bridge 11,6 crossing none width 0
+ferry ferry-shore-town r1 5,4 6,4 7,4 8,4
+cell ferry-shore-town 0,0 crossing none width 0
+cell ferry-shore-town 1,0 crossing none width 0
+cell ferry-shore-town 2,0 crossing none width 0
+cell ferry-shore-town 3,0 crossing none width 0
+cell ferry-shore-town 4,0 crossing none width 0
+cell ferry-shore-town 5,0 crossing none width 0
+cell ferry-shore-town 6,0 crossing none width 0
+cell ferry-shore-town 7,0 crossing none width 0
+cell ferry-shore-town 8,0 crossing none width 0
+cell ferry-shore-town 9,0 crossing none width 0
+cell ferry-shore-town 10,0 crossing none width 0
+cell ferry-shore-town 11,0 crossing none width 0
+cell ferry-shore-town 5,4 crossing none width 2
+cell ferry-shore-town 6,4 crossing ferry width 0
+cell ferry-shore-town 7,4 crossing ferry width 0
+cell ferry-shore-town 8,4 crossing none width 2
+cell ferry-shore-town 9,4 crossing none width 2
+cell ferry-shore-town 0,6 crossing none width 0
+cell ferry-shore-town 1,6 crossing none width 0
+cell ferry-shore-town 2,6 crossing none width 0
+cell ferry-shore-town 3,6 crossing none width 0
+cell ferry-shore-town 4,6 crossing none width 0
+cell ferry-shore-town 5,6 crossing none width 0
+cell ferry-shore-town 6,6 crossing none width 0
+cell ferry-shore-town 7,6 crossing none width 0
+cell ferry-shore-town 8,6 crossing none width 0
+cell ferry-shore-town 9,6 crossing none width 0
+cell ferry-shore-town 10,6 crossing none width 0
+cell ferry-shore-town 11,6 crossing none width 0
+ferry ferry-twice r1 5,4 6,4 7,4 8,4
+ferry ferry-twice r2 5,4 6,4 7,4 8,4
+ferry ferry-twice r3 -
+ferry ferry-twice r4 -
+cell ferry-twice 0,0 crossing none width 0
+cell ferry-twice 1,0 crossing none width 0
+cell ferry-twice 2,0 crossing none width 0
+cell ferry-twice 3,0 crossing none width 0
+cell ferry-twice 4,0 crossing none width 0
+cell ferry-twice 5,0 crossing none width 0
+cell ferry-twice 6,0 crossing none width 0
+cell ferry-twice 7,0 crossing none width 0
+cell ferry-twice 8,0 crossing none width 0
+cell ferry-twice 9,0 crossing none width 0
+cell ferry-twice 10,0 crossing none width 0
+cell ferry-twice 11,0 crossing none width 0
+cell ferry-twice 2,4 crossing none width 2
+cell ferry-twice 3,4 crossing none width 2
+cell ferry-twice 4,4 crossing none width 2
+cell ferry-twice 5,4 crossing none width 2
+cell ferry-twice 6,4 crossing ferry width 0
+cell ferry-twice 7,4 crossing ferry width 0
+cell ferry-twice 8,4 crossing none width 2
+cell ferry-twice 9,4 crossing none width 2
+cell ferry-twice 2,5 crossing none width 2
+cell ferry-twice 9,5 crossing none width 2
+cell ferry-twice 0,6 crossing none width 0
+cell ferry-twice 1,6 crossing none width 0
+cell ferry-twice 2,6 crossing none width 0
+cell ferry-twice 3,6 crossing none width 0
+cell ferry-twice 4,6 crossing none width 0
+cell ferry-twice 5,6 crossing none width 0
+cell ferry-twice 6,6 crossing none width 0
+cell ferry-twice 7,6 crossing none width 0
+cell ferry-twice 8,6 crossing none width 0
+cell ferry-twice 9,6 crossing none width 0
+cell ferry-twice 10,6 crossing none width 0
+cell ferry-twice 11,6 crossing none width 0
+ferry ferry-sea r1 5,5 6,5 8,5 9,5
+cell ferry-sea 0,0 crossing none width 0
+cell ferry-sea 1,0 crossing none width 0
+cell ferry-sea 2,0 crossing none width 0
+cell ferry-sea 3,0 crossing none width 0
+cell ferry-sea 4,0 crossing none width 0
+cell ferry-sea 5,0 crossing none width 0
+cell ferry-sea 6,0 crossing none width 0
+cell ferry-sea 7,0 crossing none width 0
+cell ferry-sea 8,0 crossing none width 0
+cell ferry-sea 9,0 crossing none width 0
+cell ferry-sea 10,0 crossing none width 0
+cell ferry-sea 11,0 crossing none width 0
+cell ferry-sea 2,5 crossing none width 2
+cell ferry-sea 3,5 crossing none width 2
+cell ferry-sea 4,5 crossing none width 2
+cell ferry-sea 5,5 crossing none width 2
+cell ferry-sea 6,5 crossing ferry width 0
+cell ferry-sea 7,5 crossing ferry width 0
+cell ferry-sea 8,5 crossing ferry width 0
+cell ferry-sea 9,5 crossing none width 2
+cell ferry-sea 10,5 crossing none width 2
+cell ferry-sea 0,6 crossing none width 0
+cell ferry-sea 1,6 crossing none width 0
+cell ferry-sea 2,6 crossing none width 0
+cell ferry-sea 3,6 crossing none width 0
+cell ferry-sea 4,6 crossing none width 0
+cell ferry-sea 5,6 crossing none width 0
+cell ferry-sea 6,6 crossing none width 0
+cell ferry-sea 7,6 crossing none width 0
+cell ferry-sea 8,6 crossing none width 0
+cell ferry-sea 9,6 crossing none width 0
+cell ferry-sea 10,6 crossing none width 0
+cell ferry-sea 11,6 crossing none width 0
+ferry ferry-none r1 -
+cell ferry-none 0,0 crossing none width 0
+cell ferry-none 1,0 crossing none width 0
+cell ferry-none 2,0 crossing none width 0
+cell ferry-none 3,0 crossing none width 0
+cell ferry-none 4,0 crossing none width 0
+cell ferry-none 5,0 crossing none width 0
+cell ferry-none 6,0 crossing none width 0
+cell ferry-none 7,0 crossing none width 0
+cell ferry-none 0,4 crossing none width 0
+cell ferry-none 1,4 crossing none width 0
+cell ferry-none 2,4 crossing none width 0
+cell ferry-none 3,4 crossing none width 0
+cell ferry-none 4,4 crossing none width 0
+cell ferry-none 5,4 crossing none width 0
+cell ferry-none 6,4 crossing none width 0
+cell ferry-none 7,4 crossing none width 0
+ferry ferry-ties r1 3,3 4,3 7,3 8,3
+cell ferry-ties 0,0 crossing none width 0
+cell ferry-ties 1,0 crossing none width 0
+cell ferry-ties 2,0 crossing none width 0
+cell ferry-ties 3,0 crossing none width 0
+cell ferry-ties 4,0 crossing none width 0
+cell ferry-ties 5,0 crossing none width 0
+cell ferry-ties 6,0 crossing none width 0
+cell ferry-ties 7,0 crossing none width 0
+cell ferry-ties 8,0 crossing none width 0
+cell ferry-ties 9,0 crossing none width 0
+cell ferry-ties 10,0 crossing none width 0
+cell ferry-ties 11,0 crossing none width 0
+cell ferry-ties 3,3 crossing none width 2
+cell ferry-ties 4,3 crossing ferry width 0
+cell ferry-ties 5,3 crossing ferry width 0
+cell ferry-ties 6,3 crossing ferry width 0
+cell ferry-ties 7,3 crossing ferry width 0
+cell ferry-ties 8,3 crossing none width 2
+cell ferry-ties 3,4 crossing none width 2
+cell ferry-ties 9,4 crossing none width 2
+cell ferry-ties 0,6 crossing none width 0
+cell ferry-ties 1,6 crossing none width 0
+cell ferry-ties 2,6 crossing none width 0
+cell ferry-ties 3,6 crossing none width 0
+cell ferry-ties 4,6 crossing none width 0
+cell ferry-ties 5,6 crossing none width 0
+cell ferry-ties 6,6 crossing none width 0
+cell ferry-ties 7,6 crossing none width 0
+cell ferry-ties 8,6 crossing none width 0
+cell ferry-ties 9,6 crossing none width 0
+cell ferry-ties 10,6 crossing none width 0
+cell ferry-ties 11,6 crossing none width 0
+ferry ferry-land r1 -
+cell ferry-land 0,0 crossing none width 0
+cell ferry-land 1,0 crossing none width 0
+cell ferry-land 2,0 crossing none width 0
+cell ferry-land 3,0 crossing none width 0
+cell ferry-land 4,0 crossing none width 0
+cell ferry-land 5,0 crossing none width 0
+cell ferry-land 0,2 crossing none width 2
+cell ferry-land 1,2 crossing none width 2
+cell ferry-land 2,2 crossing none width 2
+cell ferry-land 3,2 crossing none width 2
+cell ferry-land 4,2 crossing none width 2
+cell ferry-land 5,2 crossing none width 2
+cell ferry-land 0,3 crossing none width 0
+cell ferry-land 1,3 crossing none width 0
+cell ferry-land 2,3 crossing none width 0
+cell ferry-land 3,3 crossing none width 0
+cell ferry-land 4,3 crossing none width 0
+cell ferry-land 5,3 crossing none width 0
+reader ferry-lake W1-ferry-off road: row r1 has a bad code
+reader ferry-lake W1-trace5 road: row r1 has a bad code
+reader ferry-twice W1-trail-trace4 road: row r3 has a bad code
+reader ferry-none W7-pinch road: row r1 leaves its ground at cell 4,4
+reader ferry-ties W7-two-runs road: row r1 leaves its ground at cell 7,4
+reader ferry-land W7-no-run road: row r1 leaves its ground at cell 5,2
+radius raid 0 shipped 1 small 1
+radius raid 1 shipped 1 small 1
+radius raid 3 shipped 1 small 1
+radius raid 4 shipped 2 small 2
+radius raid 15 shipped 2 small 2
+radius raid 30 shipped 3 small 3
+radius raid 54 shipped 4 small 4
+radius raid 90 shipped 5 small 5
+radius raid 165 shipped 7 small 5
+radius raid 304 shipped 9 small 5
+radius raid 483 shipped 11 small 5
+radius raid 484 shipped 12 small 5
+radius raid 1007 shipped 12 small 5
+radius raid 1000000000 shipped 12 small 5
+radius refuge 1 shipped 6
+radius refuge 222 shipped 8
+radius refuge 426 shipped 10
+radius refuge 825 shipped 11
+radius refuge 1445 shipped 13
+radius refuge 2224 shipped 15
+radius refuge 2579 shipped 16
+radius ravage 200 shipped 3
+radius ravage 900 shipped 5
+radius ravage 7000 shipped 10
+marks_radii raid raid_base 13 is above raid_max 12
+marks_radii raid-ok 
+grid raid-dead row 1 6 1 6 6 1 200 2 1 source 6
+grid raid-dead row 2 6 1 16 6 2 300 3 15 source 6
+grid raid-dead row 3 6 1 16 6 12 400 4 484 source 6
+grid raid-dead row 4 6 1 6 16 12 500 5 1007 source 6
+grid raid-dead row 5 6 1 6 16 10 600 6 7000 source 7
+grid raid-dead report marks = 5
+grid raid-dead report by_kind = 0/0/0/0/0/5/0/0
+grid raid-dead report region_marks = 0/0/0
+grid raid-dead report by_source = 0/0/0/0/0/4/1/0/0/0/0/0/0/0/0
+grid raid-dead report radius_p50 = 10
+grid raid-dead report radius_max = 12
+grid raid-dead report at_max_permille = 400
+grid raid-dead report battles_marked = 0/0
+grid raid-dead report plague_villages_marked = 0/0
+grid raid-dead report blights_marked = 0/0
+grid raid-dead report refuges_marked = 0/0
+grid raid-dead report covered_land_permille = 873
+grid raid-dead table 7229421bbaf4676a0088ab6614cb9f294399926c9b2cbd1198c84f445d8760ff
+grid refuge-years row 1 7 1 5 5 16 500 1 2500 source 9
+grid refuge-years row 2 7 1 15 5 10 1000 2 400 source 9
+grid refuge-years row 3 7 1 5 15 6 2000 3 1 source 9
+grid refuge-years row 4 5 1 15 5 4 1400 10 200 source 5
+grid refuge-years row 5 5 1 5 15 4 2000 11 200 source 5
+grid refuge-years report marks = 5
+grid refuge-years report by_kind = 0/0/0/0/2/0/3/0
+grid refuge-years report region_marks = 0/0/0
+grid refuge-years report by_source = 0/0/0/0/2/0/0/0/3/0/0/0/0/0/0
+grid refuge-years report radius_p50 = 6
+grid refuge-years report radius_max = 16
+grid refuge-years report at_max_permille = 0
+grid refuge-years report battles_marked = 0/0
+grid refuge-years report plague_villages_marked = 0/0
+grid refuge-years report blights_marked = 0/0
+grid refuge-years report refuges_marked = 3/3
+grid refuge-years report covered_land_permille = 770
+grid refuge-years table 4261891083479dd5731f417f4db50d6a3e8118b964f1b334554c405ffadb7235
+grid stack row 1 6 1 10 10 6 100 1 100 source 6
+grid stack row 2 6 1 10 10 2 700 2 10 source 6
+grid stack row 3 6 1 10 10 4 2188 3 40 source 6
+grid stack report marks = 3
+grid stack report by_kind = 0/0/0/0/0/3/0/0
+grid stack report region_marks = 0/0/0
+grid stack report by_source = 0/0/0/0/0/3/0/0/0/0/0/0/0/0/0
+grid stack report radius_p50 = 4
+grid stack report radius_max = 6
+grid stack report at_max_permille = 0
+grid stack report battles_marked = 0/0
+grid stack report plague_villages_marked = 0/0
+grid stack report blights_marked = 0/0
+grid stack report refuges_marked = 0/0
+grid stack report covered_land_permille = 204
+grid stack table 74024dbb0172353b3e72bd27936c1cc16bed7c1069701cf5fb2cd7f02ac5a4f0
+reader raid-dead L0-no-marks land_mark: rows in a world without marks
+reader raid-dead L1-gap land_mark: m6 is out of place
+reader raid-dead L2-kind land_mark: m1 has a bad value
+reader raid-dead L2-radius land_mark: m1 has a bad value
+reader raid-dead L2-strength land_mark: m1 has a bad value
+reader raid-dead L2-x land_mark: m1 has a bad value
+reader raid-dead L2-region land_mark: m1 has a bad value
+reader raid-dead L3-event land_mark: m1 does not fit e7
+reader raid-dead L3-year land_mark: m1 does not fit e2
+reader raid-dead L4-radius0 land_mark: m1 has a bad place
+reader raid-dead L5-radius land_mark: m1 has bad values
+reader raid-dead L5-strength land_mark: m1 has bad values
+reader raid-dead L5-missing land_mark: event e2 has 0 marks of kind 6
+reader raid-dead L5-swap land_mark: rows out of order at m1
+reader raid-dead L0-no-history land_mark: the table has rows but the world has no history
+reader refuge-years L0-no-marks land_mark: rows in a world without marks
+reader refuge-years L1-gap land_mark: m6 is out of place
+reader refuge-years L2-kind land_mark: m1 has a bad value
+reader refuge-years L2-radius land_mark: m1 has a bad value
+reader refuge-years L2-strength land_mark: m1 has a bad value
+reader refuge-years L2-x land_mark: m1 has a bad value
+reader refuge-years L2-region land_mark: m1 has a bad value
+reader refuge-years L3-event land_mark: m1 does not fit e12
+reader refuge-years L3-year land_mark: m1 does not fit e1
+reader refuge-years L4-radius0 land_mark: m1 has a bad place
+reader refuge-years L5-radius land_mark: m1 has bad values
+reader refuge-years L5-strength land_mark: m1 has bad values
+reader refuge-years L5-missing land_mark: event e1 has 0 marks of kind 7
+reader refuge-years L5-swap land_mark: rows out of order at m1
+reader refuge-years L0-no-history land_mark: the table has rows but the world has no history
+reader stack L0-no-marks land_mark: rows in a world without marks
+reader stack L1-gap land_mark: m4 is out of place
+reader stack L2-kind land_mark: m1 has a bad value
+reader stack L2-radius land_mark: m1 has a bad value
+reader stack L2-strength land_mark: m1 has a bad value
+reader stack L2-x land_mark: m1 has a bad value
+reader stack L2-region land_mark: m1 has a bad value
+reader stack L3-event land_mark: m1 does not fit e4
+reader stack L3-year land_mark: m1 does not fit e1
+reader stack L4-radius0 land_mark: m1 has a bad place
+reader stack L5-radius land_mark: m1 has bad values
+reader stack L5-strength land_mark: m1 has bad values
+reader stack L5-missing land_mark: event e1 has 0 marks of kind 6
+reader stack L5-swap land_mark: rows out of order at m1
+reader stack L0-no-history land_mark: the table has rows but the world has no history
+stack shown 10,10 100 m1 full
+stack shown 10,10 699 m1 full
+stack shown 10,10 700 m2 full
+stack shown 10,10 2187 m2 full
+stack shown 10,10 2188 m3 full
+stack shown 10,10 3687 m3 full
+stack shown 10,10 3688 m3 half
+stack shown 10,10 4000 m3 half
+stack shown 12,10 100 m1 full
+stack shown 12,10 699 m1 full
+stack shown 12,10 700 m2 full
+stack shown 12,10 2187 m2 full
+stack shown 12,10 2188 m3 full
+stack shown 12,10 3687 m3 full
+stack shown 12,10 3688 m3 half
+stack shown 12,10 4000 m3 half
+stack shown 14,10 100 m1 full
+stack shown 14,10 699 m1 full
+stack shown 14,10 700 m1 full
+stack shown 14,10 2187 m1 half
+stack shown 14,10 2188 m3 full
+stack shown 14,10 3687 m3 full
+stack shown 14,10 3688 m3 half
+stack shown 14,10 4000 m3 half
+stack shown 16,10 100 m1 full
+stack shown 16,10 699 m1 full
+stack shown 16,10 700 m1 full
+stack shown 16,10 2187 m1 half
+stack shown 16,10 2188 m1 half
+stack shown 16,10 3687 m1 half
+stack shown 16,10 3688 m1 half
+stack shown 16,10 4000 m1 half
+stack shown 17,10 100 - -
+stack shown 17,10 699 - -
+stack shown 17,10 700 - -
+stack shown 17,10 2187 - -
+stack shown 17,10 2188 - -
+stack shown 17,10 3687 - -
+stack shown 17,10 3688 - -
+stack shown 17,10 4000 - -
+stack shown 10,23 100 - -
+stack shown 10,23 699 - -
+stack shown 10,23 700 - -
+stack shown 10,23 2187 - -
+stack shown 10,23 2188 - -
+stack shown 10,23 3687 - -
+stack shown 10,23 3688 - -
+stack shown 10,23 4000 - -
+stack canvas 100 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
+stack canvas 699 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
+stack canvas 700 97ad9fcbbd1fd1c194cec07632e07639d3647294562c9f46572a9508f7439f73
+stack canvas 2187 7ad87a3dbbe807aa679305643034caa027670388aefdc47e7e26a1c19b49c42c
+stack canvas 2188 b0400f146e8d88d6f675c288fbad17d6f72f3ac2a89fe5c0d0e773854f6ef30e
+stack canvas 3687 b0400f146e8d88d6f675c288fbad17d6f72f3ac2a89fe5c0d0e773854f6ef30e
+stack canvas 3688 9f2e97377ca6622ab8a8012c051f279211a2ab7a28f0b9d25d93a3d3eea11043
+stack canvas 4000 9f2e97377ca6622ab8a8012c051f279211a2ab7a28f0b9d25d93a3d3eea11043
+case ferry-57-1024 rows 232 2e875e907fddfbbc116a26afcda2b654729bc3124af335c4b8b5c83ac4594201
+case ferry-57-1024 table road b55fa4d34cc4967ebc7fbfad0381faffbe0392d375a27b62c1075e5975600f71
+case ferry-57-1024 roads = 24
+case ferry-57-1024 roads_by_trace = 0/17/2/1/4
+case ferry-57-1024 pass_roads = 0
+case ferry-57-1024 trails = 208
+case ferry-57-1024 trails_untraced = 14
+case ferry-57-1024 sea_routes = 0
+case ferry-57-1024 road_cells = 3244
+case ferry-57-1024 road_cells_shared_permille = 473
+case ferry-57-1024 road_detour_p50_permille = 1236
+case ferry-57-1024 road_detour_p90_permille = 2081
+case ferry-57-1024 road_beach_permille = 1
+case ferry-57-1024 fords = 105
+case ferry-57-1024 bridges = 62
+case ferry-57-1024 ferries = 4
+case ferry-57-1024 ferry_cells = 27
+case ferry-57-1024 trail_cells = 7530
+case ferry-57-1024 settlements_unjoined = 4
+case ferry-57-1024 trails_per_settlement_p50 = 3
+case ferry-57-1024 open_at_end = 7/146/0
+case ferry-57-1024 points_bytes = 9449
+case ferry-57-1024 ferry r7 crossing 3 739,567 740,568 742,570 743,571
+case ferry-57-1024 ferry r12 crossing 3 739,567 740,568 742,570 743,571
+case ferry-57-1024 ferry r20 crossing 9 791,576 790,576 782,576 781,576
+case ferry-57-1024 ferry r23 crossing 12 784,604 785,604 796,604 797,604
+case ferry-57-1024 draw 3000 2e5a26336a425fe67a50a83c6ba2f3bc0ea29f336ae124b9873450c22e4f7e52
+case ferry-57-1024 draw 4500 1116b2a1d5a5ff5b32669a366b9e92eabdccd39f34201480394201fcefd5fadf
+case ferry-57-1024 draw 6000 ba6d2647ccaa67b78c7e423023022cc686fafb7184f0e342cdfbb86e05f08d68

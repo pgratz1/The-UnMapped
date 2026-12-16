@@ -388,6 +388,7 @@ TEST_CASE("P6-03 13.3: the library's trace_land, trace_sea and trail_candidates 
     P603_REQUIRE_INTEGRATED();
     const Golden& g = golden();
     for (const GridDef& gd : parse_grids()) {
+        if (is_ferry_grid(gd)) continue;   // P6-06a: the ferry grids live in p6-06a-ferries.txt
         Inputs w = grid_inputs(gd);
         for (const Probe& pr : gd.probes) {
             CAPTURE(gd.name);

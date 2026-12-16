@@ -61,7 +61,8 @@ struct Field {
     I64 lo = 0, hi = 0, value = 0;
 };
 inline const std::vector<std::string>& groups() {
-    static const std::vector<std::string> g = {"battle", "plague", "famine", "sack", "ruin", "ravage", "refuge", "dark", "horror"};
+    // P6-06a 3.2: the group `raid` after `ruin` (its fields follow raid_min_dead; marks_radii checks in field order)
+    static const std::vector<std::string> g = {"battle", "plague", "famine", "sack", "ruin", "raid", "ravage", "refuge", "dark", "horror"};
     return g;
 }
 inline const std::vector<Field>& fields() {
@@ -78,6 +79,7 @@ inline const std::vector<Field>& fields() {
         grp("sack", 2, 50, 10);
         grp("ruin", 2, 50, 12);
         f.push_back({"raid_min_dead", 0, 1000000, 1});
+        grp("raid", 1, 4, 12);   // P6-06a 3.2: 35 fields
         grp("ravage", 2, 100, 12);
         grp("refuge", 6, 25, 20);
         f.push_back({"blight_radius_1", 1, 128, 30});
@@ -98,7 +100,7 @@ inline Tuning shipped_tuning() {
 inline Tuning small_tuning() {   // 20.4 (R-14)
     Tuning t = shipped_tuning();
     for (const auto& [k, v] : std::vector<std::pair<std::string, I64>>{{"battle_max", 4},  {"plague_max", 3},       {"famine_max", 3},
-                                                                       {"sack_max", 4},    {"ruin_max", 5},         {"raid_min_dead", 50},
+                                                                       {"sack_max", 4},    {"ruin_max", 5},         {"raid_min_dead", 50}, {"raid_max", 5},
                                                                        {"ravage_max", 4},  {"refuge_max", 8},       {"blight_radius_1", 10},
                                                                        {"blight_radius_2", 20}, {"blight_radius_3", 30}, {"dark_max", 9},
                                                                        {"horror_max", 6},  {"relic_radius", 2}}) {
@@ -334,7 +336,7 @@ inline std::string source_group(int s) {   // R-7: M8, M11, M12 and M15 have no 
         case 3: return "famine";
         case 4: return "sack";
         case 5: return "ruin";
-        case 6:
+        case 6: return "raid";   // P6-06a 3.1: a raid is sized by its own group
         case 7: return "ravage";
         case 9:
         case 10: return "refuge";
@@ -433,9 +435,9 @@ inline std::vector<Intent> intents(const World& w, const Tuning& t) {
         } else if (k == 25) {
             at_settlement(4, e, e.value("dead"), rad(t, "sack", e.value("dead")));
         } else if (k == 48) {
-            if (e.value("dead") >= t.at("raid_min_dead")) {
-                const I64 m = might_of(w, e.role("monster"));
-                at_settlement(6, e, m, rad(t, "ravage", m));
+            if (e.value("dead") >= t.at("raid_min_dead")) {   // P6-06a 3.1: sized by its dead, like a battlefield
+                const I64 dead = e.value("dead");
+                at_settlement(6, e, dead, rad(t, "raid", dead));
             }
         } else if (k == 49) {
             const I64 m = might_of(w, e.role("monster"));
@@ -447,7 +449,10 @@ inline std::vector<Intent> intents(const World& w, const Tuning& t) {
                 region_mark(rule == 7 ? 8 : 12, e, mc != 0 ? might_of(w, mc) : 0);
             }
         } else if (k == 42) {
-            const I64 years = e.end - e.year + 1;
+            // P6-06a 3.1 (K-R1): the years its town stood, from the hiding to its ruin, or E when it stands
+            const auto st = w.settlements.find(e.settlement);
+            const std::optional<I64> ruined = st == w.settlements.end() ? std::nullopt : st->second.ruined;
+            const I64 years = std::max<I64>(1, (ruined ? *ruined : w.E) - e.year);
             at_settlement(9, e, years, rad(t, "refuge", years));
         } else if (k == 92) {
             const auto s = w.sites.find(e.role("site"));
@@ -839,7 +844,9 @@ inline const Row* shown_mark(const std::vector<Row>& rows, I64 x, I64 y, const s
         if (pass == 1 && (x + y) % 4 != 0) break;
         for (const Row& m : rows) {
             if (m[6] > year || (pass == 0) != (m[5] > 0) || !mark_covers(m, x, y, region_layer, n)) continue;
-            if (best == nullptr || std::pair<I64, I64>{rank(m[1]), m[0]} < std::pair<I64, I64>{rank((*best)[1]), (*best)[0]}) best = &m;
+            // P6-06a 4: (priority, larger year, larger id), the youngest of a stack shown
+            if (best == nullptr || std::tuple<I64, I64, I64>{rank(m[1]), -m[6], -m[0]} < std::tuple<I64, I64, I64>{rank((*best)[1]), -(*best)[6], -(*best)[0]})
+                best = &m;
         }
     }
     return best;
@@ -1182,9 +1189,12 @@ inline std::string row_text(const Row& r) {
     for (std::size_t i = 0; i < r.size(); ++i) s += (i ? " " : "") + d(r[i]);
     return s;
 }
-inline std::vector<std::string> grid_lines(const std::vector<Grid>& grids) {
+// P6-06a 9: the grids of P6-06a (in its golden, p6-06a-ferries.txt) and the P6-05 ones (p6-05-marks.txt).
+inline bool is_p606a_grid(const std::string& name) { return name == "raid-dead" || name == "refuge-years" || name == "stack"; }
+inline std::vector<std::string> grid_lines(const std::vector<Grid>& grids, bool p606a = false) {
     std::vector<std::string> L;
     for (const Grid& g : grids) {
+        if (is_p606a_grid(g.name) != p606a) continue;
         const Derived dd = derive(g.w, g.t);
         if (!dd.fatal.empty()) {
             L.push_back("grid " + g.name + " fatal " + dd.fatal);
@@ -1273,9 +1283,10 @@ inline std::vector<Corruption> corruptions(const World& w, const std::vector<Row
     }
     return out;
 }
-inline std::vector<std::string> reader_lines(const std::vector<Grid>& grids) {
+inline std::vector<std::string> reader_lines(const std::vector<Grid>& grids, bool p606a = false) {
     std::vector<std::string> L;
     for (const Grid& g : grids) {
+        if (is_p606a_grid(g.name) != p606a) continue;
         const Derived dd = derive(g.w, g.t);
         if (!dd.fatal.empty()) continue;
         for (const Corruption& c : corruptions(g.w, dd.rows)) {

@@ -1,0 +1,162 @@
+// worldgen-cli and P6-06a ferry crossings (docs/specs/p6-06a-ferries-and-mark-sizes.md r1) 2.8, 2.9, 9:
+// `worldgen-cli-tests-ferries`: a world generated with `--data worldgen/tests/data/ferry` (the shipped data with
+// bridge_cells 0), its `report` v9 with the [routes] block of the port (`ferries` and `ferry_cells` after `bridges`), and
+// `render --markers` drawing a ferry's crossing in ROUTE_FERRY at the chain positions p mod 4 < 2 (pass 3a). The world
+// is seed 57 at 512; FE2's ferries are at 1024 (slow suite of worldgen-tests), so a case that needs a ferry row reports
+// when the 512 world has none.
+//
+// Every case needs generator 0.50.0 and the switch UNMAPPED_P606A_API (worldgen/tests/derive/p6_06a_api.hpp); before
+// integration each returns with a MESSAGE.
+
+#include <doctest/doctest.h>
+
+#include <algorithm>
+#include <cstdint>
+#include <filesystem>
+#include <set>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "../../../worldgen/tests/derive/p6_03_checks.hpp"
+#include "cli_test_support.hpp"
+#include "png_decode.hpp"
+#include "worldgen/db/reader.hpp"
+#include "worldgen/version.hpp"
+
+// #define UNMAPPED_P606A_API 1   // (the same switch as worldgen/tests/derive/p6_06a_api.hpp)
+
+namespace {
+
+using namespace clitest;
+
+bool integrated() {
+#if defined(UNMAPPED_P606A_API)
+    return worldgen::GENERATOR_VERSION == std::string_view("0.50.0");
+#else
+    return false;
+#endif
+}
+#define P606A_CLI_REQUIRE_INTEGRATED()                                                              \
+    do {                                                                                            \
+        if (!integrated()) {                                                                        \
+            MESSAGE("P6-06a not integrated (UNMAPPED_P606A_API, generator 0.50.0): case not run");  \
+            return;                                                                                 \
+        }                                                                                           \
+    } while (false)
+
+fs::path make(const Sandbox& sb, const std::string& name, const std::string& root) {
+    const fs::path data = root == "shipped" ? fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"
+                                            : fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "worldgen" / "tests" / "data" / root;
+    return sb.generate({"--out", u8(sb.file(name + ".db")), "--data", u8(data), "--seed", "57", "--map-size", "512"});
+}
+std::string report_of(const Sandbox& sb, const fs::path& db) {
+    const ProcessResult r = sb.cli({"report", "--db", u8(db)});
+    INFO("stderr: ", r.err);
+    REQUIRE(r.exit_code == EXIT_OK);
+    return r.out;
+}
+p603_f::Inputs inputs_of(const fs::path& db) {
+    p603_f::Tuning t = p603_f::interim();   // the port's values (meta gives the reader's limits)
+    t["bridge_cells"] = 0;
+    return p603_f::load_world(u8(db), t);
+}
+
+}  // namespace
+
+TEST_SUITE("ferries") {
+
+TEST_CASE("cli P6-06a 2.8: report v9 on a ferry world; [routes] is the port's with ferries and ferry_cells after bridges") {
+    P606A_CLI_REQUIRE_INTEGRATED();
+    Sandbox sb;
+    const fs::path db = make(sb, "ferry", "ferry");
+    const std::string rep = report_of(sb, db);
+    CHECK(starts_with(rep, "# worldgen report v9\n"));
+    const p603_f::Inputs w = inputs_of(db);
+    REQUIRE(w.stored.has_value());
+    CHECK(w.meta.at("routes.ferry_permille") == "4000");
+    CHECK(w.meta.at("routes.bridge_cells") == "0");
+    std::string want;
+    for (const std::string& l : p603_f::routes_lines(w, *w.stored, std::stoll(w.meta.at("routes.trails_untraced")))) want += l + "\n";
+    CHECK(rep.find(want) != std::string::npos);
+    const auto b = rep.find("\nbridges = "), f = rep.find("\nferries = "), fc = rep.find("\nferry_cells = ");
+    REQUIRE(b != std::string::npos);
+    REQUIRE(f != std::string::npos);
+    REQUIRE(fc != std::string::npos);
+    CHECK(b < f);
+    CHECK(f < fc);
+    CHECK(rep.find("\nbridges = 0\n") != std::string::npos);   // bridge_cells 0: no road bridges
+}
+
+TEST_CASE("cli P6-06a 2.8, FE1: report v9 on a shipped world; no ferry and roads_by_trace of five counts starting 0/ and ending /0") {
+    P606A_CLI_REQUIRE_INTEGRATED();
+    Sandbox sb;
+    const std::string rep = report_of(sb, make(sb, "shipped", "shipped"));
+    CHECK(starts_with(rep, "# worldgen report v9\n"));
+    CHECK(rep.find("\nferries = 0\n") != std::string::npos);
+    CHECK(rep.find("\nferry_cells = 0\n") != std::string::npos);
+    const auto at = rep.find("\nroads_by_trace = ");
+    REQUIRE(at != std::string::npos);
+    const std::string line = rep.substr(at + 1, rep.find('\n', at + 1) - at - 1);
+    CHECK(std::count(line.begin(), line.end(), '/') == 4);
+    CHECK(starts_with(line, "roads_by_trace = 0/"));
+    CHECK(line.substr(line.size() - 2) == "/0");
+}
+
+TEST_CASE("cli P6-06a 2.9: render --markers draws a ferry's crossing in ROUTE_FERRY at p mod 4 < 2, and its gaps not in ROUTE_FERRY") {
+    P606A_CLI_REQUIRE_INTEGRATED();
+    Sandbox sb;
+    const fs::path db = make(sb, "ferry", "ferry");
+    const p603_f::Inputs w = inputs_of(db);
+    REQUIRE(w.stored.has_value());
+    std::set<p603_f::I32> on, off;
+    for (const p603_f::Row& r : *w.stored) {
+        if (r.trace != p603_f::TRACE_FERRY || !p603_f::in_force(r, w.E)) continue;
+        const auto cs = p603_f::cells_of(r, w.N);
+        const auto sp = p603_f::crossing_span(w.grid, cs);
+        REQUIRE(sp.has_value());
+        for (std::size_t p = sp->first; p <= sp->second; ++p) (p % 4U < 2U ? on : off).insert(cs[p]);
+    }
+    for (const p603_f::I32 c : on) off.erase(c);
+    // ROUTE_FERRY is the same triple as ROUTE_ROAD_EDGE (P6-03 17.3), which a road's case may draw next to its land
+    // cells: a gap cell within 2 cells of a land cell of any road is not judged
+    std::set<p603_f::I32> land;
+    for (const p603_f::Row& r : *w.stored) {
+        for (const p603_f::I32 c : p603_f::cells_of(r, w.N)) {
+            if (w.grid.water[p603_f::sz(c)] < p603_f::LAKE) land.insert(c);
+        }
+    }
+    for (auto it = off.begin(); it != off.end();) {
+        bool near = false;
+        const p603_f::I64 x = *it % w.N, y = *it / w.N;
+        for (p603_f::I64 dy = -2; dy <= 2 && !near; ++dy) {
+            for (p603_f::I64 dx = -2; dx <= 2 && !near; ++dx) {
+                const p603_f::I64 a = x + dx, b = y + dy;
+                near = a >= 0 && b >= 0 && a < w.N && b < w.N && land.count(static_cast<p603_f::I32>(b * w.N + a)) != 0U;
+            }
+        }
+        it = near ? off.erase(it) : std::next(it);
+    }
+    if (on.empty()) {
+        MESSAGE("seed 57 at 512 with the ferry root holds no ferry in force at E: the drawing case is not run");
+        return;
+    }
+    const ProcessResult r = sb.cli({"render", "--db", u8(db), "--composite", "map", "--markers", "--out", u8(sb.file("m.png"))});
+    INFO("stderr: ", r.err);
+    REQUIRE(r.exit_code == EXIT_OK);
+    const pngtest::Image img = pngtest::decode(read_bytes(sb.file("m.png")));
+    REQUIRE(img.ok);
+    const p603_f::Rgb k = p603_f::ROUTE_FERRY;
+    const auto is_ferry = [&](p603_f::I32 c) {
+        const std::size_t o = static_cast<std::size_t>(c) * 3U;
+        return img.rgb[o] == k.r && img.rgb[o + 1] == k.g && img.rgb[o + 2] == k.b;
+    };
+    std::size_t hits = 0, gaps = 0;
+    for (const p603_f::I32 c : on) hits += is_ferry(c) ? 1U : 0U;
+    for (const p603_f::I32 c : off) gaps += is_ferry(c) ? 1U : 0U;
+    // most dash cells show ROUTE_FERRY (the rest lie under a marker glyph); no gap cell away from road land does
+    CHECK(hits * 2U > on.size());
+    CHECK(gaps == 0U);
+}
+
+}  // TEST_SUITE

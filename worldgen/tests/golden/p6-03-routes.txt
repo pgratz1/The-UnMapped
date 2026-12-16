@@ -55,6 +55,8 @@ routes_key road_detour_p90_permille
 routes_key road_beach_permille
 routes_key fords
 routes_key bridges
+routes_key ferries
+routes_key ferry_cells
 routes_key trail_cells
 routes_key settlements_unjoined
 routes_key trails_per_settlement_p50
@@ -120,7 +122,7 @@ candidates ties -
 untraced ties 0
 problem ties none
 routes ties roads = 0
-routes ties roads_by_trace = 0/0/0/0
+routes ties roads_by_trace = 0/0/0/0/0
 routes ties pass_roads = 0
 routes ties trails = 0
 routes ties trails_untraced = 0
@@ -132,6 +134,8 @@ routes ties road_detour_p90_permille = 0
 routes ties road_beach_permille = 0
 routes ties fords = 0
 routes ties bridges = 0
+routes ties ferries = 0
+routes ties ferry_cells = 0
 routes ties trail_cells = 0
 routes ties settlements_unjoined = 0
 routes ties trails_per_settlement_p50 = 0
@@ -148,7 +152,7 @@ candidates corners -
 untraced corners 0
 problem corners none
 routes corners roads = 0
-routes corners roads_by_trace = 0/0/0/0
+routes corners roads_by_trace = 0/0/0/0/0
 routes corners pass_roads = 0
 routes corners trails = 0
 routes corners trails_untraced = 0
@@ -160,6 +164,8 @@ routes corners road_detour_p90_permille = 0
 routes corners road_beach_permille = 0
 routes corners fords = 0
 routes corners bridges = 0
+routes corners ferries = 0
+routes corners ferry_cells = 0
 routes corners trail_cells = 0
 routes corners settlements_unjoined = 0
 routes corners trails_per_settlement_p50 = 0
@@ -174,7 +180,7 @@ candidates seacorner -
 untraced seacorner 0
 problem seacorner none
 routes seacorner roads = 0
-routes seacorner roads_by_trace = 0/0/0/0
+routes seacorner roads_by_trace = 0/0/0/0/0
 routes seacorner pass_roads = 0
 routes seacorner trails = 0
 routes seacorner trails_untraced = 0
@@ -186,6 +192,8 @@ routes seacorner road_detour_p90_permille = 0
 routes seacorner road_beach_permille = 0
 routes seacorner fords = 0
 routes seacorner bridges = 0
+routes seacorner ferries = 0
+routes seacorner ferry_cells = 0
 routes seacorner trail_cells = 0
 routes seacorner settlements_unjoined = 0
 routes seacorner trails_per_settlement_p50 = 0
@@ -200,7 +208,7 @@ row coast 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e010401000000000007
 untraced coast 0
 problem coast none
 routes coast roads = 1
-routes coast roads_by_trace = 0/1/0/0
+routes coast roads_by_trace = 0/1/0/0/0
 routes coast pass_roads = 0
 routes coast trails = 0
 routes coast trails_untraced = 0
@@ -212,6 +220,8 @@ routes coast road_detour_p90_permille = 1061
 routes coast road_beach_permille = 142
 routes coast fords = 0
 routes coast bridges = 0
+routes coast ferries = 0
+routes coast ferry_cells = 0
 routes coast trail_cells = 0
 routes coast settlements_unjoined = 0
 routes coast trails_per_settlement_p50 = 0
@@ -226,7 +236,7 @@ row lake 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e020776770000101201
 untraced lake 0
 problem lake none
 routes lake roads = 1
-routes lake roads_by_trace = 0/1/0/0
+routes lake roads_by_trace = 0/1/0/0/0
 routes lake pass_roads = 0
 routes lake trails = 0
 routes lake trails_untraced = 0
@@ -238,6 +248,8 @@ routes lake road_detour_p90_permille = 1400
 routes lake road_beach_permille = 0
 routes lake fords = 0
 routes lake bridges = 0
+routes lake ferries = 0
+routes lake ferry_cells = 0
 routes lake trail_cells = 0
 routes lake settlements_unjoined = 0
 routes lake trails_per_settlement_p50 = 0
@@ -252,7 +264,7 @@ row hill 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 15 0f010877770000001111
 untraced hill 0
 problem hill none
 routes hill roads = 1
-routes hill roads_by_trace = 0/1/0/0
+routes hill roads_by_trace = 0/1/0/0/0
 routes hill pass_roads = 0
 routes hill trails = 0
 routes hill trails_untraced = 0
@@ -264,6 +276,8 @@ routes hill road_detour_p90_permille = 1228
 routes hill road_beach_permille = 0
 routes hill fords = 0
 routes hill bridges = 0
+routes hill ferries = 0
+routes hill ferry_cells = 0
 routes hill trail_cells = 0
 routes hill settlements_unjoined = 0
 routes hill trails_per_settlement_p50 = 0
@@ -278,7 +292,7 @@ row pass 1 2 2 1 2 0 0 1 0 10 1 NULL 0 1 12 0c0208071000707700
 untraced pass 0
 problem pass none
 routes pass roads = 1
-routes pass roads_by_trace = 0/1/0/0
+routes pass roads_by_trace = 0/1/0/0/0
 routes pass pass_roads = 1
 routes pass trails = 0
 routes pass trails_untraced = 0
@@ -290,6 +304,8 @@ routes pass road_detour_p90_permille = 1065
 routes pass road_beach_permille = 0
 routes pass fords = 0
 routes pass bridges = 0
+routes pass ferries = 0
+routes pass ferry_cells = 0
 routes pass trail_cells = 0
 routes pass settlements_unjoined = 0
 routes pass trails_per_settlement_p50 = 0
@@ -304,7 +320,7 @@ row cut 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e020d76770700121101
 untraced cut 0
 problem cut none
 routes cut roads = 1
-routes cut roads_by_trace = 0/1/0/0
+routes cut roads_by_trace = 0/1/0/0/0
 routes cut pass_roads = 0
 routes cut trails = 0
 routes cut trails_untraced = 0
@@ -316,6 +332,8 @@ routes cut road_detour_p90_permille = 1472
 routes cut road_beach_permille = 0
 routes cut fords = 0
 routes cut bridges = 0
+routes cut ferries = 0
+routes cut ferry_cells = 0
 routes cut trail_cells = 0
 routes cut settlements_unjoined = 0
 routes cut trails_per_settlement_p50 = 0
@@ -330,7 +348,7 @@ row steep 1 1 2 1 2 0 0 1 0 10 1 NULL 0 2 12 0c0208000000000000
 untraced steep 0
 problem steep none
 routes steep roads = 1
-routes steep roads_by_trace = 0/0/1/0
+routes steep roads_by_trace = 0/0/1/0/0
 routes steep pass_roads = 0
 routes steep trails = 0
 routes steep trails_untraced = 0
@@ -342,6 +360,8 @@ routes steep road_detour_p90_permille = 1000
 routes steep road_beach_permille = 0
 routes steep fords = 0
 routes steep bridges = 0
+routes steep ferries = 0
+routes steep ferry_cells = 0
 routes steep trail_cells = 0
 routes steep settlements_unjoined = 0
 routes steep trails_per_settlement_p50 = 0
@@ -356,7 +376,7 @@ row split 1 1 2 1 2 0 0 1 0 10 1 NULL 0 3 11 0b020c7777777707
 untraced split 0
 problem split none
 routes split roads = 1
-routes split roads_by_trace = 0/0/0/1
+routes split roads_by_trace = 0/0/0/1/0
 routes split pass_roads = 0
 routes split trails = 0
 routes split trails_untraced = 0
@@ -368,6 +388,8 @@ routes split road_detour_p90_permille = 1000
 routes split road_beach_permille = 0
 routes split fords = 0
 routes split bridges = 0
+routes split ferries = 0
+routes split ferry_cells = 0
 routes split trail_cells = 0
 routes split settlements_unjoined = 0
 routes split trails_per_settlement_p50 = 0
@@ -382,7 +404,7 @@ row lakesplit 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 12 0c0208000000000000
 untraced lakesplit 0
 problem lakesplit none
 routes lakesplit roads = 1
-routes lakesplit roads_by_trace = 0/1/0/0
+routes lakesplit roads_by_trace = 0/1/0/0/0
 routes lakesplit pass_roads = 0
 routes lakesplit trails = 0
 routes lakesplit trails_untraced = 0
@@ -394,6 +416,8 @@ routes lakesplit road_detour_p90_permille = 1000
 routes lakesplit road_beach_permille = 0
 routes lakesplit fords = 0
 routes lakesplit bridges = 2
+routes lakesplit ferries = 0
+routes lakesplit ferry_cells = 0
 routes lakesplit trail_cells = 0
 routes lakesplit settlements_unjoined = 0
 routes lakesplit trails_per_settlement_p50 = 0
@@ -408,7 +432,7 @@ row river 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 14 0e010800000000000000
 untraced river 0
 problem river none
 routes river roads = 1
-routes river roads_by_trace = 0/1/0/0
+routes river roads_by_trace = 0/1/0/0/0
 routes river pass_roads = 0
 routes river trails = 0
 routes river trails_untraced = 0
@@ -420,6 +444,8 @@ routes river road_detour_p90_permille = 1000
 routes river road_beach_permille = 0
 routes river fords = 1
 routes river bridges = 1
+routes river ferries = 0
+routes river ferry_cells = 0
 routes river trail_cells = 0
 routes river settlements_unjoined = 0
 routes river trails_per_settlement_p50 = 0
@@ -449,7 +475,7 @@ row network 14 3 1 1 7 0 0 0 0 0 0 NULL 0 1 26 1a020c66666676000000000000000007
 untraced network 0
 problem network none
 routes network roads = 3
-routes network roads_by_trace = 0/3/0/0
+routes network roads_by_trace = 0/3/0/0/0
 routes network pass_roads = 0
 routes network trails = 10
 routes network trails_untraced = 0
@@ -461,6 +487,8 @@ routes network road_detour_p90_permille = 1042
 routes network road_beach_permille = 0
 routes network fords = 3
 routes network bridges = 0
+routes network ferries = 0
+routes network ferry_cells = 0
 routes network trail_cells = 76
 routes network settlements_unjoined = 0
 routes network trails_per_settlement_p50 = 3
@@ -491,7 +519,7 @@ row trails 17 3 1 3 5 0 0 0 0 0 0 NULL 0 1 11 0b030a2222222222
 untraced trails 1
 problem trails none
 routes trails roads = 1
-routes trails roads_by_trace = 0/1/0/0
+routes trails roads_by_trace = 0/1/0/0/0
 routes trails pass_roads = 0
 routes trails trails = 16
 routes trails trails_untraced = 1
@@ -503,6 +531,8 @@ routes trails road_detour_p90_permille = 1000
 routes trails road_beach_permille = 0
 routes trails fords = 0
 routes trails bridges = 0
+routes trails ferries = 0
+routes trails ferry_cells = 0
 routes trails trail_cells = 71
 routes trails settlements_unjoined = 0
 routes trails trails_per_settlement_p50 = 2
@@ -520,7 +550,7 @@ row sea 5 3 1 1 2 0 0 0 0 0 0 NULL 0 1 14 0e020522222222222202
 untraced sea 0
 problem sea none
 routes sea roads = 0
-routes sea roads_by_trace = 0/0/0/0
+routes sea roads_by_trace = 0/0/0/0/0
 routes sea pass_roads = 0
 routes sea trails = 2
 routes sea trails_untraced = 0
@@ -532,6 +562,8 @@ routes sea road_detour_p90_permille = 0
 routes sea road_beach_permille = 0
 routes sea fords = 0
 routes sea bridges = 0
+routes sea ferries = 0
+routes sea ferry_cells = 0
 routes sea trail_cells = 16
 routes sea settlements_unjoined = 0
 routes sea trails_per_settlement_p50 = 1
@@ -546,7 +578,7 @@ row lakeoff 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
 untraced lakeoff 0
 problem lakeoff none
 routes lakeoff roads = 1
-routes lakeoff roads_by_trace = 1/0/0/0
+routes lakeoff roads_by_trace = 1/0/0/0/0
 routes lakeoff pass_roads = 0
 routes lakeoff trails = 0
 routes lakeoff trails_untraced = 0
@@ -558,6 +590,8 @@ routes lakeoff road_detour_p90_permille = 0
 routes lakeoff road_beach_permille = 0
 routes lakeoff fords = 0
 routes lakeoff bridges = 0
+routes lakeoff ferries = 0
+routes lakeoff ferry_cells = 0
 routes lakeoff trail_cells = 0
 routes lakeoff settlements_unjoined = 0
 routes lakeoff trails_per_settlement_p50 = 0
@@ -572,7 +606,7 @@ row lakewide 1 1 2 1 2 0 0 1 0 10 1 NULL 0 0 0 00
 untraced lakewide 0
 problem lakewide none
 routes lakewide roads = 1
-routes lakewide roads_by_trace = 1/0/0/0
+routes lakewide roads_by_trace = 1/0/0/0/0
 routes lakewide pass_roads = 0
 routes lakewide trails = 0
 routes lakewide trails_untraced = 0
@@ -584,6 +618,8 @@ routes lakewide road_detour_p90_permille = 0
 routes lakewide road_beach_permille = 0
 routes lakewide fords = 0
 routes lakewide bridges = 0
+routes lakewide ferries = 0
+routes lakewide ferry_cells = 0
 routes lakewide trail_cells = 0
 routes lakewide settlements_unjoined = 0
 routes lakewide trails_per_settlement_p50 = 0
@@ -598,7 +634,7 @@ row lakesame 1 1 2 1 2 0 0 1 0 10 1 NULL 0 1 24 180202222222111101676666767707
 untraced lakesame 0
 problem lakesame none
 routes lakesame roads = 1
-routes lakesame roads_by_trace = 0/1/0/0
+routes lakesame roads_by_trace = 0/1/0/0/0
 routes lakesame pass_roads = 0
 routes lakesame trails = 0
 routes lakesame trails_untraced = 0
@@ -610,6 +646,8 @@ routes lakesame road_detour_p90_permille = 2454
 routes lakesame road_beach_permille = 0
 routes lakesame fords = 0
 routes lakesame bridges = 0
+routes lakesame ferries = 0
+routes lakesame ferry_cells = 0
 routes lakesame trail_cells = 0
 routes lakesame settlements_unjoined = 0
 routes lakesame trails_per_settlement_p50 = 0
@@ -624,7 +662,7 @@ row tier4 1 1 2 1 2 0 0 1 0 10 1 NULL 0 3 20 14020222221111007066667707
 untraced tier4 0
 problem tier4 none
 routes tier4 roads = 1
-routes tier4 roads_by_trace = 0/0/0/1
+routes tier4 roads_by_trace = 0/0/0/1/0
 routes tier4 pass_roads = 0
 routes tier4 trails = 0
 routes tier4 trails_untraced = 0
@@ -636,6 +674,8 @@ routes tier4 road_detour_p90_permille = 2018
 routes tier4 road_beach_permille = 0
 routes tier4 fords = 0
 routes tier4 bridges = 0
+routes tier4 ferries = 0
+routes tier4 ferry_cells = 0
 routes tier4 trail_cells = 0
 routes tier4 settlements_unjoined = 0
 routes tier4 trails_per_settlement_p50 = 0
@@ -655,7 +695,7 @@ row smooth 6 3 1 3 4 0 0 0 0 0 0 NULL 0 1 29 1d051a7677666766760777077777700007
 untraced smooth 0
 problem smooth none
 routes smooth roads = 1
-routes smooth roads_by_trace = 0/1/0/0
+routes smooth roads_by_trace = 0/1/0/0/0
 routes smooth pass_roads = 0
 routes smooth trails = 5
 routes smooth trails_untraced = 0
@@ -667,6 +707,8 @@ routes smooth road_detour_p90_permille = 1065
 routes smooth road_beach_permille = 0
 routes smooth fords = 3
 routes smooth bridges = 0
+routes smooth ferries = 0
+routes smooth ferry_cells = 0
 routes smooth trail_cells = 85
 routes smooth settlements_unjoined = 0
 routes smooth trails_per_settlement_p50 = 2
@@ -728,7 +770,7 @@ canvas 100 no-old e4dde318af63de9f3e8f6cb11115968ea3340b0a15eddb849c8ad953d49752
 canvas 40 scale3 64f506cf64a4676c4f62d1a5960fbe07e1ca4b6e3aef3f1dcbe7da1e63e3f07c
 case roads-small-0-512 rows 55 ff6c481f21c546cf4d5a7ed4a8c64c25f82e0b265ca650424c13a54862f0e739
 case roads-small-0-512 roads = 10
-case roads-small-0-512 roads_by_trace = 0/7/3/0
+case roads-small-0-512 roads_by_trace = 0/7/3/0/0
 case roads-small-0-512 pass_roads = 0
 case roads-small-0-512 trails = 45
 case roads-small-0-512 trails_untraced = 4
@@ -740,6 +782,8 @@ case roads-small-0-512 road_detour_p90_permille = 2655
 case roads-small-0-512 road_beach_permille = 13
 case roads-small-0-512 fords = 25
 case roads-small-0-512 bridges = 17
+case roads-small-0-512 ferries = 0
+case roads-small-0-512 ferry_cells = 0
 case roads-small-0-512 trail_cells = 1829
 case roads-small-0-512 settlements_unjoined = 2
 case roads-small-0-512 trails_per_settlement_p50 = 3
@@ -750,7 +794,7 @@ case roads-small-0-512 draw 4500 f9d86400be5bc45d24cfcb089beec50a3c0c8d02ed4413c
 case roads-small-0-512 draw 6000 ef2d188ee2e89c48d3a280e06d0659c37a7a1717787a837cb1b18d2c1ecf7173
 case roads-small-1-512 rows 74 9fb1030b1646b2d99295c7f6be6f6dd689faba41b2e188d0f3356b4bfa2caeec
 case roads-small-1-512 roads = 5
-case roads-small-1-512 roads_by_trace = 0/4/1/0
+case roads-small-1-512 roads_by_trace = 0/4/1/0/0
 case roads-small-1-512 pass_roads = 0
 case roads-small-1-512 trails = 69
 case roads-small-1-512 trails_untraced = 15
@@ -762,6 +806,8 @@ case roads-small-1-512 road_detour_p90_permille = 1368
 case roads-small-1-512 road_beach_permille = 1
 case roads-small-1-512 fords = 34
 case roads-small-1-512 bridges = 16
+case roads-small-1-512 ferries = 0
+case roads-small-1-512 ferry_cells = 0
 case roads-small-1-512 trail_cells = 2482
 case roads-small-1-512 settlements_unjoined = 1
 case roads-small-1-512 trails_per_settlement_p50 = 3
@@ -772,7 +818,7 @@ case roads-small-1-512 draw 4500 a03b2a1bac56a4742c85a5a488d025b09e43370dbe57991
 case roads-small-1-512 draw 6000 aecd1bace4e84df2021695045ca3ac797df56acd6b9efa1cc313924e5a120926
 case roads-small-2-512 rows 61 af3b93c174e524e5301b3c89651c2a59d7630a78b103cb901871fd92758258a6
 case roads-small-2-512 roads = 7
-case roads-small-2-512 roads_by_trace = 0/7/0/0
+case roads-small-2-512 roads_by_trace = 0/7/0/0/0
 case roads-small-2-512 pass_roads = 0
 case roads-small-2-512 trails = 54
 case roads-small-2-512 trails_untraced = 8
@@ -784,6 +830,8 @@ case roads-small-2-512 road_detour_p90_permille = 2100
 case roads-small-2-512 road_beach_permille = 4
 case roads-small-2-512 fords = 19
 case roads-small-2-512 bridges = 12
+case roads-small-2-512 ferries = 0
+case roads-small-2-512 ferry_cells = 0
 case roads-small-2-512 trail_cells = 2024
 case roads-small-2-512 settlements_unjoined = 2
 case roads-small-2-512 trails_per_settlement_p50 = 3
@@ -794,7 +842,7 @@ case roads-small-2-512 draw 4500 8ed6c9ff16cc3148da5fa224939bc6805b02f16b97f4628
 case roads-small-2-512 draw 6000 4895b82c8b724a55a07078e73afb0b3c7968fa277ca65b9ef1cc153def7cbdde
 case roads-small-3-512 rows 92 c64d69866760bfd5e594f5a5afa0caef4e83301c551bb4cfec51d3b74f310412
 case roads-small-3-512 roads = 18
-case roads-small-3-512 roads_by_trace = 0/17/1/0
+case roads-small-3-512 roads_by_trace = 0/17/1/0/0
 case roads-small-3-512 pass_roads = 0
 case roads-small-3-512 trails = 74
 case roads-small-3-512 trails_untraced = 13
@@ -806,6 +854,8 @@ case roads-small-3-512 road_detour_p90_permille = 1854
 case roads-small-3-512 road_beach_permille = 2
 case roads-small-3-512 fords = 25
 case roads-small-3-512 bridges = 24
+case roads-small-3-512 ferries = 0
+case roads-small-3-512 ferry_cells = 0
 case roads-small-3-512 trail_cells = 2347
 case roads-small-3-512 settlements_unjoined = 3
 case roads-small-3-512 trails_per_settlement_p50 = 3
@@ -816,7 +866,7 @@ case roads-small-3-512 draw 4500 27787be04e9557bed77c3e21da2598958004ad76551d7da
 case roads-small-3-512 draw 6000 334ec68135f269fcb7115a5ba07fd57cbc319553bd11e97cb8a33e19af9a0969
 case roads-small-4-512 rows 90 d7f3237920dce76f4cc69c2fa249634bd43a1fa553502a52b2cdc072570f2e17
 case roads-small-4-512 roads = 10
-case roads-small-4-512 roads_by_trace = 0/10/0/0
+case roads-small-4-512 roads_by_trace = 0/10/0/0/0
 case roads-small-4-512 pass_roads = 0
 case roads-small-4-512 trails = 80
 case roads-small-4-512 trails_untraced = 5
@@ -828,6 +878,8 @@ case roads-small-4-512 road_detour_p90_permille = 6864
 case roads-small-4-512 road_beach_permille = 21
 case roads-small-4-512 fords = 38
 case roads-small-4-512 bridges = 13
+case roads-small-4-512 ferries = 0
+case roads-small-4-512 ferry_cells = 0
 case roads-small-4-512 trail_cells = 2783
 case roads-small-4-512 settlements_unjoined = 2
 case roads-small-4-512 trails_per_settlement_p50 = 3
@@ -838,7 +890,7 @@ case roads-small-4-512 draw 4500 f660083c8391598c6f553b101a923a47e472bae50933043
 case roads-small-4-512 draw 6000 c7ad5d0c3a6125627f8cc6f33ccc56d370b63ab270687f1146c322e367fc5e6d
 case roads-sea-8-512 rows 90 5c729ef6de3033ec49ce0b5e54f215eac09a590e4c6c91492424c718d2de490c
 case roads-sea-8-512 roads = 20
-case roads-sea-8-512 roads_by_trace = 0/17/3/0
+case roads-sea-8-512 roads_by_trace = 0/17/3/0/0
 case roads-sea-8-512 pass_roads = 0
 case roads-sea-8-512 trails = 68
 case roads-sea-8-512 trails_untraced = 11
@@ -850,6 +902,8 @@ case roads-sea-8-512 road_detour_p90_permille = 2572
 case roads-sea-8-512 road_beach_permille = 5
 case roads-sea-8-512 fords = 40
 case roads-sea-8-512 bridges = 18
+case roads-sea-8-512 ferries = 0
+case roads-sea-8-512 ferry_cells = 0
 case roads-sea-8-512 trail_cells = 2434
 case roads-sea-8-512 settlements_unjoined = 2
 case roads-sea-8-512 trails_per_settlement_p50 = 3
@@ -860,7 +914,7 @@ case roads-sea-8-512 draw 4500 b66e9086cb8196b59b11f2427723376647dc3c121033c7d19
 case roads-sea-8-512 draw 6000 384bf5282be47880620378a189f11d79fe9dbbf4b936877790d572f7c9b73b18
 case shipped-0-1024 rows 136 59a392223c5d536ddd53ae8bcaef5dceaa7b7266424acf56f3fd795bc3ea4d2b
 case shipped-0-1024 roads = 8
-case shipped-0-1024 roads_by_trace = 0/8/0/0
+case shipped-0-1024 roads_by_trace = 0/8/0/0/0
 case shipped-0-1024 pass_roads = 0
 case shipped-0-1024 trails = 128
 case shipped-0-1024 trails_untraced = 3
@@ -872,6 +926,8 @@ case shipped-0-1024 road_detour_p90_permille = 2031
 case shipped-0-1024 road_beach_permille = 0
 case shipped-0-1024 fords = 48
 case shipped-0-1024 bridges = 38
+case shipped-0-1024 ferries = 0
+case shipped-0-1024 ferry_cells = 0
 case shipped-0-1024 trail_cells = 5051
 case shipped-0-1024 settlements_unjoined = 4
 case shipped-0-1024 trails_per_settlement_p50 = 3
@@ -882,7 +938,7 @@ case shipped-0-1024 draw 4500 0e150b9678ec468a380c11e90bc9f2ea002df781219db60cd2
 case shipped-0-1024 draw 6000 4a2ac15b156f94919a5642865034cc729dbda55e922c2d8a5202a0a22f8a26a5
 case shipped-1-1024 rows 216 d4d361e2b0088c3064aff8eb0f01f45d62d0240169d7372fe81d4b1656235320
 case shipped-1-1024 roads = 21
-case shipped-1-1024 roads_by_trace = 0/21/0/0
+case shipped-1-1024 roads_by_trace = 0/21/0/0/0
 case shipped-1-1024 pass_roads = 0
 case shipped-1-1024 trails = 195
 case shipped-1-1024 trails_untraced = 4
@@ -894,6 +950,8 @@ case shipped-1-1024 road_detour_p90_permille = 1921
 case shipped-1-1024 road_beach_permille = 1
 case shipped-1-1024 fords = 105
 case shipped-1-1024 bridges = 67
+case shipped-1-1024 ferries = 0
+case shipped-1-1024 ferry_cells = 0
 case shipped-1-1024 trail_cells = 6533
 case shipped-1-1024 settlements_unjoined = 2
 case shipped-1-1024 trails_per_settlement_p50 = 3
