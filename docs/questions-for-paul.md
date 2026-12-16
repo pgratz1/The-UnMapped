@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 433, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 441, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,8 +20,8 @@ None.
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
-| Q-P6-04a-7 | After dungeon prizes, 93 of 200 worlds still hold three or fewer artifacts and lesser items in their dungeons, and the undead hold 74 of 109 dens and 36 of 60 carried relics. Raise the item chances and spread den tenants more evenly, or leave it? | Leave as built for now; revisit at the phase close (P6-10) with the quest hooks in place, which may change which dungeons matter. | `docs/reviews/p6-04a-dungeon-prizes-world-critic.md` F3, F6 | Open, deferred by Paul, 2026-12-15: "The first one is the one I'm most concerned about but I agree we can wait till we get the quest hooks setup." Put it to Paul again with numbers when P6-07 is in. |
-| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
+| Q-P6-04a-7 | After dungeon prizes, 93 of 200 worlds still hold three or fewer artifacts and lesser items in their dungeons, and the undead hold 74 of 109 dens and 36 of 60 carried relics. Raise the item chances and spread den tenants more evenly, or leave it? | Leave as built for now; revisit at the phase close (P6-10) with the quest hooks in place, which may change which dungeons matter. | `docs/reviews/p6-04a-dungeon-prizes-world-critic.md` F3, F6 | Open, deferred by Paul, 2026-12-15: "The first one is the one I'm most concerned about but I agree we can wait till we get the quest hooks setup." Put it to Paul again with numbers when P6-07 is in (confirmed by Paul, 2026-12-16). |
+| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul has asked the author and is waiting (2026-12-16; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
@@ -41,6 +41,19 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### Design conversation, decisions of 2026-12-15 and 2026-12-16 (handed over by Paul on 2026-12-16)
+
+| # | Question | Recommendation / what the build does now | Source | Answer |
+| --- | --- | --- | --- | --- |
+| Q-DOC-1 | How large may a settlement be, when neighbours stand about 500 m apart? | For P6-08 settlement plans. | design doc section 7, "Settlements" | Paul: a village at most about 100 m across, a town about 200 m, a city about 300 m; the spacing of about 500 m is accepted. |
+| Q-DOC-2 | Are there enough places to enter in the wild? (The density is well below Skyrim's.) | Nothing to build now. | design doc section 12 | Paul: minor wilderness places may be added in derivation later; judged in early playtests. |
+| Q-DOC-3 | Does the rarity floor stand as measured? | At most one world in 100 with fewer than 5 rare items, none with fewer than 3. | digest of 2026-12-13 | Paul: restated so. |
+| Q-DOC-4 | How far may a bloc grow? | By conquest and through its vassals, never past four fifths of the land (the hard bound of 800 per mille). | digest of 2026-12-13 | Paul: the doc follows the build. |
+| Q-DOC-5 | Does the hostility of an uncovered cult's exiles change history? | No. | digest of 2026-12-13 | Paul: it comes as a quest hook in P6-07, with no change to history. |
+| Q-DOC-6 | Noble houses, and the number of recorded rulers per realm? | Nothing for the generator. | digest of 2026-12-13 | Paul: noble houses are written by the enrichment pass within the recorded history; "typically three to eight" rulers stands. |
+| Q-ART-2 | Where do the art archives live, and when do they land? (Replaces the timing of Q-ART-1.) | Versioned archives pinned by SHA-512, fetched by a script. | `docs/handoff-art-archives.md` | Paul: hosted on Paul's Dropbox for now, mirrored to GitHub Releases before a public release; given to the build engineer and landed between two 3D stages. |
+| Q-AST-02-1 | Did the held generated props hold up in the headset, and what is tested next? | The laptop session starts when Paul resumes it. | `docs/handoff-asset-tests-2.md` | Paul: they worked well; next a building generator, then characters. |
 
 ### P6-05 land marks and P6-04a dungeon prizes (Paul, 2026-12-14)
 
@@ -210,7 +223,7 @@ Recorded in `proposals.md` as "Paul's answers to Q-P5-11a-5 to 8 and Q-P5-11b-1 
 | Q-DIGEST-B5 | Lead readings Paul had been told of and not confirmed: an enshrined evil relic corrupts the rulers of every realm of that faith; the scope wording for religions and artifact lineages (A2.1); a faction's presence across realms by relation rows (A6.2); the regard rule and the five acts' effects (A5.4, A5.5); the ruler-line suggestion (A9.3). | As the lead read them. | `docs/design/proposals-digest.md` B5 | Decided 2026-12-01: "I take the lead recommendations on all of these." |
 | Q-DIGEST-C1 to C3 | Where the design doc and the build disagree: religion against cult; generated against sourced art; biome signatures as data. | C1 the doc stands and the factions stage follows it; C2 the doc changes (sourced and AI-generated art as a lasting base beside the generators); C3 the doc stands, the constants move to TOML as owed work. | `docs/design/proposals-digest.md` Part C | Decided 2026-12-01: "C1, C2, C3 I agree with recommendation; C4 Lets wait on this." C4 (recorded rulers per realm) waits for a fresh measurement. |
 | Q-DIGEST-B6 | Should the 3D session's streaming lessons (objects budgeted per frame, few engine objects per cell, every material drawn once at load) go into the design doc for the game's own streaming? | Accept as guidance. | `docs/design/proposals-digest.md` B6 and A7.4 | Decided 2026-12-01: "OK I take your recommendation." |
-| Q-V3D-10-1 to 8 | Performance for VR: forcing the discrete GPU, the headset resolution and refresh rate, 72 Hz as a fallback, the visual loss accepted at the `vr` level, foveated rendering, a `flat-high` level, the cap on bench rounds, and how to treat one slow frame that the viewer's own work does not explain. | As recommended. | `docs/specs/v3d-10-performance.md` 17 | Decided 2026-11-29 (1 to 7) and 2026-11-30 (8): the recommendations; Steam Link's resolution and refresh figures (2) are still to come, 90 Hz and 2064 x 2208 stand; a slow frame not explained by the viewer's own work is excused. |
+| Q-V3D-10-1 to 8 | Performance for VR: forcing the discrete GPU, the headset resolution and refresh rate, 72 Hz as a fallback, the visual loss accepted at the `vr` level, foveated rendering, a `flat-high` level, the cap on bench rounds, and how to treat one slow frame that the viewer's own work does not explain. | As recommended. | `docs/specs/v3d-10-performance.md` 17 | Decided 2026-11-29 (1 to 7) and 2026-11-30 (8): the recommendations; Q-V3D-10-2 closed by Paul, 2026-12-15: SteamVR asks 2368 x 2536 per eye, and the `vr` level renders at 0.87 of that, about 2064 x 2208, at 90 Hz; a slow frame not explained by the viewer's own work is excused. |
 
 ### P5-11 artifacts (answered by Paul on 2026-11-28)
 

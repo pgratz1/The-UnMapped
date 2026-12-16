@@ -2589,3 +2589,19 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Lead rulings. L-B1: reader check SP6 and invariant 3 apply only while `spellbooks.tomb_copy` is 1. L-B2: `most_at_one_site` counts only copies at a site. L-B3: `spellbooks.lost` counts every copy lost with the sackers' capital, before duplicates are removed. L-B4: the stage's precondition is that the world has regions, as for the marks stage. L-B5: a lore following without a seat gives no temple copy. L-B6: the guild chapter is the first in force and the faith the one with the smallest id. L-B7: the tuning files keep the test side's text, with the values of both sides.
 - Measured on 200 default worlds: a book in 198 (none in seeds 56 and 124, where history wrote none), median 2 copies per book, no target missed.
 - Status: built; nothing to decide.
+
+### Both digests applied to the design doc; Paul's decisions of 2026-12-15 and 2026-12-16
+
+- Date: 2026-12-16
+- From: lead; decided by Paul
+- Design section: 1, 5, 6, 7, 12, 13
+- The design conversation applied the digests of 2026-12-13 and 2026-12-15 (commits fc96af37, e0dc46ae, 626ae5e8, 370b965b and 729b5b1f). The lead readings in both are accepted as applied, as are the three engineers' proposals (what generated props can cover, the extra 3D guidance, VR chosen at engine start).
+- New for the build:
+  - Settlement footprints, for P6-08: a village at most about 100 m across, a town about 200 m, a city about 300 m; a town spacing of about 500 m is accepted.
+  - The art archives are the build engineer's task now, by `docs/handoff-art-archives.md`, landed between two 3D stages. This replaces "after P6 closes" of 2026-12-15. Hosted on Paul's Dropbox, mirrored to GitHub Releases before a public release. Generated props get an archive of their own. `CLAUDE.md` is updated when they land.
+  - The next asset tests are a building generator and characters (`docs/handoff-asset-tests-2.md`), for the laptop session when Paul resumes it; the held props of the first test worked well in the headset.
+- Confirmed, already placed: ferry crossings by derivation (P6-06a); the rock character layer (P6-07a); the hostility of an uncovered cult's exiles as a quest hook (P6-07), with no change to history.
+- No build work: 1024 stays the default size and 2048 an option; noble houses come from the enrichment pass; "typically three to eight" recorded rulers stands; SteamVR asks 2368 by 2536 per eye and the `vr` level renders at 0.87 of that, about 2064 by 2208, at 90 Hz (closes Q-V3D-10-2); the rarity floor is at most one world in 100 with fewer than 5 rare items and none with fewer than 3; a bloc may grow by conquest and through its vassals, never past four fifths of the land; wilderness density is judged in early playtests, and minor wilderness places may be added in derivation later.
+- Still open: the WOODLAND author's answer (Q-V3D-08-11, asked); thin dungeon worlds (Q-P6-04a-7), until the quest hooks are in.
+- For the next digest: the design doc carries no dated build status any more (sections 5 and 13 point to `README.md` and `CHANGELOG.md`), and the table of schema versions in section 6 stops at version 22, so the digest must bring versions 23 to 26, and 27 when P6-06a is merged.
+- Status: recorded.
