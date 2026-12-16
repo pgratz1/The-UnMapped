@@ -115,8 +115,8 @@ carried relics hooked 66 (by undead 36), hooked dungeons held by the undead 476 
 `claims` on shipped 0.50.0 worlds seeds 0 to 19 at 1024 (`p6_02_serve.replay_differences` with
 `p3_conflict_reference.open_claims_at_end`): **0 mismatches**. T18 admits 86 claims in the 20 worlds (92 without the
 `claim_years` bound); the replay of `claims_` holds 108 at E between two live realms; no claim T18 admits is missing
-from the replay. The 16 held but not admitted are 6 older than `claim_years` and 10 that T18's other conditions (the
-region or town no longer held by the holder, or the pair bound at E) leave out, which 6.3 intends.
+from the replay. The 16 held but not admitted are 6 older than `claim_years` and 10 that T18's other conditions of 6.2
+leave out (not broken down by condition).
 
 ## Integration
 
