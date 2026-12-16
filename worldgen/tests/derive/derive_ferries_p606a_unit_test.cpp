@@ -382,7 +382,7 @@ TEST_CASE("P6-06a r2 15.6: the library's draw_routes holds the ferry canvases' h
     P606A_REQUIRE_R2();
     for (const p603_f::FerryCanvas& c : p603_f::parse_canvases()) {
         CAPTURE(c.name);
-        const std::vector<std::uint8_t> water(c.water.begin(), c.water.end());
+        const std::vector<std::uint8_t> water = p603_f::water_bytes(c);
         std::vector<std::uint8_t> rgb(p603_f::sz(3 * c.W * c.H), 0);
         REQUIRE(p603api::engine_draw_rows(rgb, static_cast<std::uint32_t>(c.W), static_cast<std::uint32_t>(c.H), 1U, c.rows, water, c.year, c.o));
         CHECK(ferry_canvas_misses(c, rgb).empty());

@@ -2248,6 +2248,17 @@ struct FerryCanvas {
     std::map<I64, std::vector<I64>> dash;
     std::vector<std::pair<std::pair<I64, I64>, std::string>> pixel;
 };
+
+// The canvas's water as layer bytes. Element by element: an iterator-range
+// copy narrows inside the library, which MSVC refuses (C4244).
+inline std::vector<std::uint8_t> water_bytes(const FerryCanvas& c) {
+    std::vector<std::uint8_t> out;
+    out.reserve(c.water.size());
+    for (const auto v : c.water) {
+        out.push_back(static_cast<std::uint8_t>(v));
+    }
+    return out;
+}
 inline std::vector<FerryCanvas> parse_canvases(const std::string& path = grids_path()) {
     std::ifstream in(path, std::ios::binary);
     REQUIRE_MESSAGE(in.good(), "missing " << path);
