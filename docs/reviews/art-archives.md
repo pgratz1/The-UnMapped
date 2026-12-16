@@ -15,7 +15,7 @@ Brief: `docs/handoff-art-archives.md`. Branch `build/art-archives`. The art is *
 | `.github/workflows/ci.yml` | Cache and fetch steps in the `gdext` job, switched off with `if: ${{ false }}`. |
 | `gdext/README.md` | New section "Art archives". |
 
-**Archive contents.** `unmapped-art-<set>-v<N>.zip` holds every file in a sub-folder of the set (`<set>/<folder>/...`, which includes the 12 rock `.import` files) and a member `SHA512SUMS`. Files directly in a set folder (`manifest.toml`, `LICENSE-*.txt`, `.gdignore`) and `CREDITS.txt` stay in git. Zip, stored (not deflated, so the bytes do not depend on the zlib version; the art is already compressed), members sorted, time 1980-01-01, mode 0644. Making them twice gave identical digests. Git Bash unpacks them with `unzip` or `python -m zipfile`, as `fetch-godot.sh` does.
+**Archive contents.** `unmapped-art-<set>-v<N>.zip` holds every file in a sub-folder of the set (`<set>/<folder>/...`, which includes the 12 rock `.import` files) and a member `SHA512SUMS`. Files directly in a set folder (`manifest.toml`, `LICENSE-*.txt`, `.gdignore`) and `CREDITS.txt` stay in git, where the build reads them; copies of the manifest, licence texts and `CREDITS.txt` go into the archive's `NOTICES/` folder (lead, 2026-12-16), because 58 vegetation assets are CC BY and an archive with its own public link must carry its credits. That changed the digests after the check runs above; the art files are the same byte for byte, and the fetch script was run again on the final archives. Zip, stored (not deflated, so the bytes do not depend on the zlib version; the art is already compressed), members sorted, time 1980-01-01, mode 0644. Making them twice gave identical digests. Git Bash unpacks them with `unzip` or `python -m zipfile`, as `fetch-godot.sh` does.
 
 **Install.** `<art dir>/<set>-v<N>/` (default `~/.cache/the-unmapped/assets`, `%LOCALAPPDATA%\the-unmapped\assets`). The script checks size and SHA-512 of the zip, unpacks to a scratch folder, checks every file against `SHA512SUMS` (and that no other file is there), then renames the folder into place.
 
@@ -27,9 +27,9 @@ Brief: `docs/handoff-art-archives.md`. Branch `build/art-archives`. The art is *
 
 | Archive | Bytes | SHA-512 (first 16) |
 | --- | --- | --- |
-| `unmapped-art-terrain-v1.zip` | 194,091,551 | 76e656e193fb2f47 |
-| `unmapped-art-vegetation-v1.zip` | 78,967,534 | b2f926e1ec9c7000 |
-| `unmapped-art-rock-v1.zip` | 9,504,260 | b90636a22fefd366 |
+| `unmapped-art-terrain-v1.zip` | 194,139,427 | 4c2028d12eb2aa6c |
+| `unmapped-art-vegetation-v1.zip` | 79,263,945 | 124d28d26c574f26 |
+| `unmapped-art-rock-v1.zip` | 9,532,002 | 0ab5007a90edfd57 |
 
 Full digests are in the pin file.
 

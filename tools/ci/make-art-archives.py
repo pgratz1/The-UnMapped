@@ -6,8 +6,11 @@
 For each pin line <set> the archive unmapped-art-<set>-v<version>.zip holds
 every file under <assets>/<set>/ that lies in a sub-folder (the textures and
 models), as <set>/<path>, plus the member SHA512SUMS (sha512 of every other
-member, sorted). Files directly in the set folder (manifest.toml, licence
-texts, .gdignore) stay in git and are not archived.
+member). Files directly in the set folder (manifest.toml, licence texts,
+.gdignore) stay in git, which is where the build reads them. Copies of the
+manifest, the licence texts and CREDITS.txt go into the archive's NOTICES/
+folder, so that an archive handed out by its own link carries the credits
+its licences (CC BY) ask for; nothing reads those copies.
 
 Reproducible: members sorted by name, stored (no compression, so no
 dependence on the zlib version), fixed time 1980-01-01, mode 0644, no
@@ -56,14 +59,19 @@ def build(assets, setname, version, out):
     files.sort()
     if not files:
         sys.exit("make-art-archives: no art under %s" % root)
-    sums = "".join("%s  %s\n" % (sha512(os.path.join(root, r)), setname + "/" + r) for r in files)
+    members = [("NOTICES/CREDITS.txt", os.path.join(assets, "CREDITS.txt"))]
+    for fn in sorted(os.listdir(root)):
+        if fn == "manifest.toml" or fn.startswith("LICENSE"):
+            members.append(("NOTICES/" + fn, os.path.join(root, fn)))
+    members += [(setname + "/" + r, os.path.join(root, r)) for r in files]
+    sums = "".join("%s  %s\n" % (sha512(full), name) for name, full in members)
     path = os.path.join(out, "unmapped-art-%s-v%s.zip" % (setname, version))
     tmp = path + ".partial"
     with zipfile.ZipFile(tmp, "w") as z:
         add(z, "SHA512SUMS", sums.encode())
-        for r in files:
-            with open(os.path.join(root, r), "rb") as f:
-                add(z, setname + "/" + r, f.read())
+        for name, full in members:
+            with open(full, "rb") as f:
+                add(z, name, f.read())
     os.replace(tmp, path)
     return path
 
