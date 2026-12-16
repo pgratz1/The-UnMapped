@@ -148,6 +148,10 @@ STAMP_047 = False   # P6-05 (L-M1): schema 24, the table land_mark; no history r
 DEFAULT_INPUTS_048 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-04a", "integ",
                                   "report-inputs")   # the 0.47.0 inputs of p6-05/integ stamped 0.48.0 (stamp-inputs)
 STAMP_048 = False   # P6-04a (L-M1): schema 25, the table dungeon_prize; no history rule or report line changes
+DEFAULT_INPUTS_049 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-06", "tests",
+                                  "report-inputs")   # the 0.48.0 inputs of p6-04a/integ stamped 0.49.0 (stamp-inputs)
+STAMP_049 = False   # P6-06 (L-M1): schema 26, the table spellbook; no history rule or report line changes
+P6_06_SPEC = os.path.join(REPO, "docs", "specs", "p6-06-spellbooks.md")
 P6_04A_SPEC = os.path.join(REPO, "docs", "specs", "p6-04a-dungeon-prizes.md")
 P6_05_SPEC = os.path.join(REPO, "docs", "specs", "p6-05-land-marks.md")
 DEFAULT_INPUTS_044 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-02", "tests-r2",
@@ -316,7 +320,15 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049
+    if v == "0.49.0":
+        # P6-06 (L-M1 of P1-07): no history rule or report line changes; the 0.48.0 text runs and the version stamped
+        # into meta, fixtures and golden headers reads 0.49.0, schema 26 (the table spellbook)
+        use_version("0.48.0")
+        STAMP_049 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_049
+        return
+    STAMP_049 = False
     if v == "0.48.0":
         # P6-04a (L-M1 of P1-07): no history rule or report line changes; the 0.47.0 text runs and the version stamped
         # into meta, fixtures and golden headers reads 0.48.0, schema 25 (the table dungeon_prize)
@@ -521,12 +533,12 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():
     """The schema version stamped into fixture meta (P1-07 6.1: 20 over the 0.39.0 tables)."""
-    return ("25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
+    return ("26" if STAMP_049 else "25" if STAMP_048 else "24" if STAMP_047 else "23" if STAMP_046 else "22" if STAMP_045 else "21") if V23 else "20" if (V20 and STAMP_040) else "19" if V20 else "18" if V18 else "17" if V17 else "16" if V15 else "15" if V12 else \
         "14" if V11 else "13" if V10 else "12" if V8 else "11" if V7 else "10" if V5 else "9" if V4 else "8" if V3 else "7"
 
 
@@ -3481,6 +3493,10 @@ def ddl_statements():
         # P6-04a 12.1 (schema 25): the dungeon_prize DDL from the stage's spec when schema.md does not hold it yet
         with open(P6_04A_SPEC, encoding="utf-8") as f:
             out += [s for s in f.read().splitlines() if s.startswith("CREATE TABLE dungeon_prize (")][:1]
+    if STAMP_049 and not any(s.startswith("CREATE TABLE spellbook ") for s in out):
+        # P6-06 8.1 (schema 26): the spellbook DDL from the stage's spec when schema.md does not hold it yet
+        with open(P6_06_SPEC, encoding="utf-8") as f:
+            out += [s for s in f.read().splitlines() if s.startswith("CREATE TABLE spellbook (")][:1]
     if not V3:   # schema 7 before 0.22.0: no region_name (P3-04 r21 23.4)
         out = [s for s in out if not s.startswith("CREATE TABLE region_name ")]
     if V4:   # schema 9 (P5-02 11.1), from the spec's text whether schema.md holds 8 or 9
