@@ -1445,6 +1445,8 @@ private:
     int sway_count_ = 0;  // --sway
     int sway_index_ = 0;
     terrain::FlyState sway_base_{};
+    std::vector<terrain::TraceRecord> sway_trace_;  // UNMAPPED_SWAY_TRACE (engineer's aid, V3D-14 6.13)
+    void sway_trace_pose(std::size_t k);
     std::optional<std::array<float, 2>> opt_at_m_;  // --at-m X Z (metres)
     int shot_index_ = 0;
     bool shot_times_read_ = false;          // UNMAPPED_SHOT_TIMES (engineer's aid)
@@ -1549,7 +1551,18 @@ private:
     int murk_on_set_ = -1;
     bool sun_tinted_ = false;
     int shadow_filter_sets_ = 0;
+    // V3D-14 6.13: the casting light's roll (shadow_fit.hpp).
+    bool shadow_roll_on_ = true;  // --shadow-roll
+    bool rock_detail_on_ = true;  // --rock-detail (V3D-14 6.13)
+    int shadow_split1_pm_ = 100;  // V3D-14 6.13: the quality's first split
+    int shadow_atlas_set_ = 0;    // the directional atlas set, 0 Godot's own
+    bool shadow_roll_valid_ = false;
+    double shadow_roll_ = 0.0;
+    int shadow_rolls_ = 0;
 public:
+    void shadow_roll_frame();
+    [[nodiscard]] bool shadow_roll_on() const noexcept { return shadow_roll_on_; }
+    [[nodiscard]] int shadow_rolls() const noexcept { return shadow_rolls_; }
     [[nodiscard]] bool low_fog_visible() const;
     [[nodiscard]] double low_fog_top() const noexcept { return low_fog_top_; }
     [[nodiscard]] bool water_murk_on() const noexcept { return murk_on_set_ == 1; }

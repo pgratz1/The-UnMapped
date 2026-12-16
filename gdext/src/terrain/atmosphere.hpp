@@ -213,8 +213,12 @@ inline constexpr const char* LOOK_V3D13_REFUSAL = ": all, or a comma list of sky
 // --shadow-filter auto|soft|hard. Godot's soft filter turns its sample disc by
 // a hash of the screen pixel: still with a still camera, but fixed to the
 // screen, so in the headset it slides over the ground with the head and
-// differs between the eyes (sparkle). auto: hard in stereo (headset or
-// stereo proxy), the project's soft filter in a flat window.
+// differs between the eyes (sparkle). r5 made auto hard in stereo; 6.13
+// (r8) found the cause of the remaining noise in Godot's float fit far from
+// the origin, whose grid jitter the hard filter shows at full contrast: with
+// the vr quality's finer first split (texels 4 times smaller, so the soft
+// disc and its screen pattern 4 times narrower) auto is the project's soft
+// filter everywhere again; `stereo` no longer changes the choice.
 enum class ShadowFilter { automatic, soft, hard };
 [[nodiscard]] std::optional<ShadowFilter> parse_shadow_filter(std::string_view text) noexcept;
 inline constexpr const char* SHADOW_FILTER_REFUSAL = ": auto, soft or hard";

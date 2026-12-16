@@ -90,6 +90,7 @@ float srgb_encode(float c) {
 }
 
 // V3D-02 6.2's map colours (sRGB): crown, needles, shrub, trunk, snag.
+constexpr const char* ROCK_DETAIL_PATH = "res://assets/rock/rock_boulder_dry/rock_boulder_dry_diff_1k.jpg";  // V3D-14 6.13
 constexpr std::uint32_t MAP_CROWN = 0x3F6A2E;
 constexpr std::uint32_t MAP_NEEDLES = 0x2B4A2C;
 constexpr std::uint32_t MAP_SHRUB = 0x55663A;
@@ -271,6 +272,29 @@ TWO_SIDED	if (use_normal_map) {
                       : "");
     if (snow) {
         code.insert(code.find("uniform vec4 albedo_colour"), "global uniform vec3 unmapped_snow_colour;\n");
+        // V3D-14 6.13 (Paul: a boulder of a few metres blurry up close): the
+        // models' 1k maps stretched over a scaled boulder give 1 to 2 cm a
+        // texel; within ROCK_DETAIL_FAR_M a tileable rock texture laid
+        // triplanar in world space (ROCK_DETAIL_PER_M tiles a metre) adds the
+        // fine grain the ground has, as a luminance ratio about its mean (the
+        // colour stays the model's and the tone's).
+        code.insert(code.find("uniform vec4 albedo_colour"),
+                    "uniform sampler2D detail_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;\n"
+                    "uniform bool use_detail = false;\nuniform float detail_mean = 0.2;\n"
+                    "varying vec3 rd_pos;\nvarying vec3 rd_nrm;\n");
+        code.insert(code.find("void vertex() {\n") + 16,
+                    "\trd_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\trd_nrm = mat3(MODEL_MATRIX) * NORMAL;\n");
+        code.insert(code.find("\tALBEDO = c;"),
+                    "\tif (use_detail) {\n"
+                    "\t\tfloat rw = " + std::to_string(terrain::ROCK_DETAIL_STRENGTH) + " * (1.0 - smoothstep(" + std::to_string(terrain::ROCK_DETAIL_NEAR_M) + ", " +
+                        std::to_string(terrain::ROCK_DETAIL_FAR_M) + ", length(rd_pos - CAMERA_POSITION_WORLD)));\n"
+                    "\t\tif (rw > 0.002) {\n"
+                    "\t\t\tvec3 bw = pow(abs(normalize(rd_nrm)), vec3(4.0));\n\t\t\tbw /= bw.x + bw.y + bw.z;\n"
+                    "\t\t\tvec3 rp = rd_pos * " + std::to_string(terrain::ROCK_DETAIL_PER_M) + ";\n"
+                    "\t\t\tvec3 rt = texture(detail_tex, rp.zy).rgb * bw.x + texture(detail_tex, rp.xz).rgb * bw.y + texture(detail_tex, rp.xy).rgb * bw.z;\n"
+                    "\t\t\tfloat rl = dot(rt, vec3(0.2126, 0.7152, 0.0722)) / detail_mean;\n"
+                    "\t\t\tc *= mix(1.0, clamp(rl, 0.35, 2.0), rw);\n"
+                    "\t\t}\n\t}\n");
     }
     code.replace(code.find("TWO_SIDED"), 9, two_sided ? "\tif (dot(NORMAL, VIEW) < 0.0) {\n\t\tNORMAL = -NORMAL;\n\t}\n" : "");
     return code;
@@ -681,6 +705,25 @@ bool TerrainPreview::build_real_models() {
     godot::Ref<godot::Shader> rock_shader;  // V3D-13 13x: with snow
     rock_shader.instantiate();
     rock_shader->set_code(to_godot(model_shader_code(false, true)));
+    // V3D-14 6.13: the rocks' near detail (rock_boulder_dry, a tileable 1k map).
+    godot::Ref<godot::Texture2D> rock_detail;
+    float rock_detail_mean = 0.2f;
+    {
+        const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(ROCK_DETAIL_PATH);
+        godot::Ref<godot::Image> im = bytes.is_empty() ? godot::Ref<godot::Image>() : decode_image(bytes, ".jpg");
+        if (im.is_valid()) {
+            im->convert(godot::Image::FORMAT_RGB8);
+            const std::vector<std::uint8_t> px = image_bytes(im);
+            double sum = 0.0;
+            for (std::size_t i = 0; i + 2 < px.size(); i += 3) {
+                sum += 0.2126 * srgb_to_linear(px[i] / 255.0) + 0.7152 * srgb_to_linear(px[i + 1] / 255.0) + 0.0722 * srgb_to_linear(px[i + 2] / 255.0);
+            }
+            rock_detail_mean = px.empty() ? 0.2f : static_cast<float>(sum / static_cast<double>(px.size() / 3));
+            im->generate_mipmaps();
+            im->compress(godot::Image::COMPRESS_S3TC);
+            rock_detail = texture(im);
+        }
+    }
     // Second tuning round: bark and rocks in the model shader (the LOD dither).
     auto opaque = [&model_shader](const godot::Ref<godot::Texture2D>& albedo, const godot::Ref<godot::Texture2D>& normal,
                                   const godot::Ref<godot::Texture2D>& rough, const std::array<float, 3>& tint) {
@@ -851,6 +894,11 @@ bool TerrainPreview::build_real_models() {
             if (!is_cover) {
                 godot::Ref<godot::ShaderMaterial> rm = m.rock;
                 rm->set_shader(rock_shader);  // V3D-13 13x: snow by the instance's alpha
+                if (rock_detail.is_valid() && rock_detail_on_) {
+                    rm->set_shader_parameter("detail_tex", rock_detail);
+                    rm->set_shader_parameter("detail_mean", rock_detail_mean);
+                    rm->set_shader_parameter("use_detail", true);
+                }
             }
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = rt;

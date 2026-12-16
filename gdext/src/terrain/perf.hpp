@@ -244,6 +244,10 @@ enum class AlphaEdge { scissor, a2c };
 struct QualitySettings {
     int shadow_distance = 1500;
     int shadow_splits = 4;
+    // V3D-14 6.13: the first split's end (per mille of the distance) and the
+    // directional shadow atlas (texels a side; Godot's default 4096).
+    int shadow_split1 = 100;
+    int shadow_atlas = 4096;
     VegShadows veg_shadows = VegShadows::on;
     bool ssao = true;
     int cover_radius = 128;

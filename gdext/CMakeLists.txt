@@ -23,6 +23,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/near_cells.cpp
     src/terrain/look.cpp
     src/terrain/atmosphere.cpp
+    src/terrain/shadow_fit.cpp
     src/terrain/moods.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
@@ -308,6 +309,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/credits_test.cpp
         tests/perf_test.cpp
         tests/atmosphere_test.cpp
+        tests/shadow_fit_test.cpp
         tests/vr_move_test.cpp
         tests/prop_room_test.cpp
         tests/water_test.cpp

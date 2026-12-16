@@ -897,6 +897,22 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--shadow-filter " + text + terrain::SHADOW_FILTER_REFUSAL);
             }
+        } else if (arg == "--rock-detail") {
+            // V3D-14 6.13: the rock models' near detail, on (the default) or off.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                rock_detail_on_ = text == "on";
+            } else {
+                refuse("--rock-detail " + text + ": on or off");
+            }
+        } else if (arg == "--shadow-roll") {
+            // V3D-14 6.13: on (the default) or off (the light unrolled, as before).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                shadow_roll_on_ = text == "on";
+            } else {
+                refuse("--shadow-roll " + text + ": on or off");
+            }
         } else if (arg == "--moods") {
             // V3D-14 10.1: on, off, or the moods to turn off.
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1603,6 +1619,11 @@ bool TerrainPreview::open_world(const godot::String& path) {
         if (l.shadows) {
             line += ", shadows to " + godot::String::num_int64(shadow_distance_) + " m in " + godot::String::num_int64(shadow_splits_) +
                     (shadow_splits_ == 1 ? " split" : " splits");
+            if (shadow_atlas_set_ > 0 && shadow_atlas_set_ != 4096) {
+                // V3D-14 6.13 (the vr quality): the finer near split.
+                line += ", first split to " + godot::String::num_int64(shadow_distance_ * shadow_split1_pm_ / 1000) + " m, atlas " +
+                        godot::String::num_int64(shadow_atlas_set_);
+            }
         }
         if (l.ao && ssao_q_) {
             line += ", SSAO";
@@ -2205,6 +2226,10 @@ void TerrainPreview::apply_light() {
             sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
         }
     }
+    // V3D-14 6.13: the casting light rolled about its axis (a new direction
+    // takes a new roll).
+    shadow_roll_valid_ = false;
+    shadow_roll_frame();
     // V3D-14 r5 (headset review of part 1): Godot's soft filter turns its
     // sample disc by a hash of the screen pixel, a pattern fixed to the
     // screen; in the headset it slides over the ground with every small head
@@ -2254,7 +2279,7 @@ float TerrainPreview::shadow_split1_now() {
             godot::UtilityFunctions::print("TerrainPreview: [aid: first shadow split ", shadow_fit_split1_, ", directional atlas ", f[1], "]");
         }
     }
-    return shadow_fit_split1_ > 0.0f ? shadow_fit_split1_ : terrain::SHADOW_SPLITS[0];
+    return shadow_fit_split1_ > 0.0f ? shadow_fit_split1_ : static_cast<float>(shadow_split1_pm_) / 1000.0f;  // V3D-14 6.13: the quality's
 }
 
 void TerrainPreview::apply_shadow_filter() {
@@ -2884,6 +2909,7 @@ void TerrainPreview::_process(double delta) {
         return;
     }
     publish_camera();
+    shadow_roll_frame();  // V3D-14 6.13
     mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
@@ -3204,6 +3230,26 @@ void TerrainPreview::take_screenshot() {
     if (sway_count_ > 0) {
         sway_base_ = fly_;
         sway_index_ = 0;
+        // Engineer's aid (V3D-14 6.13): UNMAPPED_SWAY_TRACE="<file.trace>@<t0>"
+        // takes the sway's poses from a recorded headset run, one record a
+        // frame from t0 on (head position, heading and pitch as recorded);
+        // UNMAPPED_SWAY_TRACE_HOLD=1 holds the first record's pose instead.
+        const godot::String tr = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE");
+        if (!tr.is_empty()) {
+            const godot::PackedStringArray parts = tr.split("@", false);
+            const terrain::TraceFile file = terrain::read_trace_file(to_utf8(parts[0]));
+            const double t0 = parts.size() > 1 ? parts[1].to_float() : 0.0;
+            for (const terrain::TraceRecord& r : file.records) {
+                if (r.t_s() >= t0 && sway_trace_.size() < static_cast<std::size_t>(sway_count_)) {
+                    sway_trace_.push_back(r);
+                }
+            }
+            godot::UtilityFunctions::print("TerrainPreview: [aid: sway from ", tr, ": ", static_cast<int64_t>(sway_trace_.size()), " records",
+                                           file.error.empty() ? godot::String() : godot::String(", ") + to_godot(file.error), "]");
+            if (!sway_trace_.empty()) {
+                sway_trace_pose(0);
+            }
+        }
         godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
         return;
     }
@@ -3252,6 +3298,10 @@ void TerrainPreview::sway_frame() {
         get_tree()->quit(0);
         return;
     }
+    if (!sway_trace_.empty()) {
+        sway_trace_pose(static_cast<std::size_t>(sway_index_));
+        return;
+    }
     const float k = static_cast<float>(sway_index_);
     const float tau = 6.2831853f;
     const float h = sway_base_.heading_deg * 0.0174532925f;
@@ -3275,6 +3325,21 @@ void TerrainPreview::sway_frame() {
             }
         }
     }
+}
+
+void TerrainPreview::sway_trace_pose(std::size_t k) {
+    const bool hold = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE_HOLD") == "1";
+    const terrain::TraceRecord& r = sway_trace_[hold ? 0 : std::min(k, sway_trace_.size() - 1)];
+    // UNMAPPED_SWAY_TRACE_RELATIVE=1: the recorded head's moves about the
+    // start pose (--at), so the same motion can be shown anywhere.
+    const bool relative = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE_RELATIVE") == "1";
+    const terrain::TraceRecord& r0 = sway_trace_.front();
+    fly_.x = relative ? sway_base_.x + (r.x - r0.x) : r.x;
+    fly_.y = relative ? sway_base_.y + (r.y - r0.y) : r.y;
+    fly_.z = relative ? sway_base_.z + (r.z - r0.z) : r.z;
+    fly_.heading_deg = r.heading_deg;
+    fly_.pitch_deg = r.pitch_deg;
+    apply_camera();
 }
 
 void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {

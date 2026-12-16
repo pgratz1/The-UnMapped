@@ -49,6 +49,11 @@ std::uint64_t ms_to_us(double ms) { return ms > 0.0 ? static_cast<std::uint64_t>
 void TerrainPreview::apply_quality_settings(const terrain::QualitySettings& q) {
     shadow_distance_ = q.shadow_distance;
     shadow_splits_ = q.shadow_splits;
+    shadow_split1_pm_ = q.shadow_split1;
+    if (q.shadow_atlas != shadow_atlas_set_) {
+        shadow_atlas_set_ = q.shadow_atlas;
+        godot::RenderingServer::get_singleton()->directional_shadow_atlas_set_size(q.shadow_atlas, true);
+    }
     veg_shadows_ = q.veg_shadows != terrain::VegShadows::off;
     veg_cards_ = q.veg_shadows == terrain::VegShadows::on;
     ssao_q_ = q.ssao;
@@ -71,6 +76,8 @@ terrain::QualitySettings TerrainPreview::quality_in_force() const {
     terrain::QualitySettings q;
     q.shadow_distance = shadow_distance_;
     q.shadow_splits = shadow_splits_;
+    q.shadow_split1 = shadow_split1_pm_;
+    q.shadow_atlas = shadow_atlas_set_ > 0 ? shadow_atlas_set_ : 4096;
     q.veg_shadows = !veg_shadows_ ? terrain::VegShadows::off : veg_cards_ ? terrain::VegShadows::on : terrain::VegShadows::cards;
     q.ssao = ssao_q_;
     q.cover_radius = static_cast<int>(cover_radius_);
