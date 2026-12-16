@@ -41,7 +41,7 @@ inline p606_f::Tuning spellbooks_tuning(const wd::ContentSet& content) {
 inline p606_f::Tuning engine_default_tuning() {
     const wsb::SpellbooksTuning r{};
     p606_f::Tuning t;
-    for (const auto& f : wsb::spellbooks_fields()) t[std::string(f.name)] = r.*(f.member);   // GUESS: the field table's shape (as prizes_fields)
+    for (const auto& f : wsb::spellbooks_fields()) t[std::string(f.name)] = r.*(f.member);   
     return t;
 }
 inline std::vector<std::string> engine_fields() {
@@ -184,12 +184,9 @@ inline std::optional<I64> o(const KV& kv, const std::string& k) {
     if (kv.count(k) == 0U || kv.at(k) == "-") return std::nullopt;
     return std::stoll(kv.at(k));
 }
-inline I64 kind_id(const std::string& v) {
-    static const std::map<std::string, I64> k = {{"book_written", 91},    {"sacked", 25},         {"cult_adopted", 107},  {"faith_changed", 130},
-                                                 {"cult_suppressed", 108}, {"cult_uncovered", 131}, {"guild_founded", 132}, {"chapter_opened", 133},
-                                                 {"guild_house_moved", 135}, {"tower_founded", 90}, {"tower_taken_up", 109}, {"figure_died", 80},
-                                                 {"settlement_abandoned", 16}, {"settlement_overrun", 49}};
-    return k.count(v) != 0U ? k.at(v) : std::stoll(v);
+inline I64 kind_id(const std::string& v) {   // a kind key through the catalogue, else a number
+    if (const worldgen::history::KindDef* k = worldgen::history::compiled_event_catalogue().find(v); k != nullptr) return k->id;
+    return std::stoll(v);
 }
 struct Owned {
     std::vector<db::EventRow> events;
@@ -205,8 +202,62 @@ struct Owned {
     std::vector<db::GuildKindRow> guild_kinds;
     std::vector<db::RelationRow> relations;
     std::vector<db::DungeonTableRow> dungeons;
+    std::vector<std::pair<std::int64_t, std::int64_t>> tombs;
     wsb::SpellbooksInput in;
 };
+// The grid's `tomb` lines as the engine's input `tombs` (figure, rest(f)): the stage takes them from P6-04's
+// resting_places, which needs a whole sites input a grid does not have, so the grid's tombs are turned into the same
+// pairs by P6-04 7.1 rule 1 with L-S6 (the tombs of one death event, ascending id, paired with its home-dying figures,
+// ascending id; a figure not paired takes the smallest tomb of its death event), then caster_tombs keeps the casters.
+inline bool grid_died_at_home(const Owned& x, const db::FigureRow& f) {
+    if (f.status != 3) return false;
+    if (f.role == 1 && f.death_settlement > 0) return true;
+    if (f.role != 5 || !f.died) return false;
+    const worldgen::history::EventCatalogue& cat = worldgen::history::compiled_event_catalogue();
+    const worldgen::history::KindDef* k90 = cat.find("tower_founded");
+    const worldgen::history::KindDef* k109 = cat.find("tower_taken_up");
+    REQUIRE((k90 != nullptr && k109 != nullptr));
+    const auto role_seq = [&](const db::EventRow& e, std::string_view role) -> std::int64_t {
+        const worldgen::history::RoleDef* rd = cat.find_id(e.kind)->find_role(role);
+        return rd != nullptr ? rd->seq : -1;
+    };
+    std::int64_t site = 0;
+    for (const db::EventRow& e : x.events) {   // ascending id: the last such event wins
+        if ((e.kind != k90->id && e.kind != k109->id) || e.year > *f.died) continue;
+        const std::int64_t fr = role_seq(e, "figure"), sr = role_seq(e, "site");
+        bool names = false;
+        std::int64_t s = 0;
+        for (const db::EventParticipantRow& p : x.parts) {
+            if (p.event != e.id) continue;
+            if (p.role == fr && p.entity_id == f.id) names = true;
+            if (p.role == sr && s == 0) s = p.entity_id;
+        }
+        if (names) site = s;
+    }
+    return site > 0;
+}
+inline std::vector<std::pair<std::int64_t, std::int64_t>> grid_resting(const Owned& x) {
+    std::map<std::int64_t, std::vector<std::int64_t>> by_event;
+    for (const db::DerivedSiteRow& d : x.dsites) {
+        if (d.kind == 13) by_event[d.origin_event].push_back(d.id);
+    }
+    std::map<std::int64_t, std::int64_t> keyed;
+    for (const auto& [e, tombs] : by_event) {
+        std::size_t i = 0;
+        for (const db::FigureRow& f : x.figures) {
+            if (f.death_event == e && grid_died_at_home(x, f) && i < tombs.size()) keyed[f.id] = tombs[i++];
+        }
+    }
+    std::vector<std::pair<std::int64_t, std::int64_t>> out;
+    for (const db::FigureRow& f : x.figures) {
+        if (const auto it = keyed.find(f.id); it != keyed.end()) {
+            out.emplace_back(f.id, it->second);
+        } else if (const auto jt = by_event.find(f.death_event); f.death_event != 0 && jt != by_event.end()) {
+            out.emplace_back(f.id, jt->second.front());
+        }
+    }
+    return out;
+}
 inline std::unique_ptr<Owned> inputs(const Grid& w) {
     auto ow = std::make_unique<Owned>();
     Owned& x = *ow;
@@ -337,9 +388,8 @@ inline std::unique_ptr<Owned> inputs(const Grid& w) {
         return std::make_tuple(a.a_type, a.a_id, a.b_type, a.b_id, a.kind, a.since) < std::make_tuple(b.a_type, b.a_id, b.b_type, b.b_id, b.kind, b.since);
     });
     std::stable_sort(x.dungeons.begin(), x.dungeons.end(), [](const auto& a, const auto& b) { return a.site < b.site; });
-    // GUESS: SpellbooksInput's members (3 names the inputs; the spans follow MarksInput's style)
-    wsb::SpellbooksInput& in = x.in;
-    in.end_year = w.E;
+    x.tombs = wsb::caster_tombs(grid_resting(x), x.figures, x.dsites);
+    wsb::SpellbooksInput& in = x.in;   // E is not an input: the stage reads ended_year and ruined_year only
     in.events = x.events;
     in.event_participants = x.parts;
     in.books = x.books;
@@ -352,12 +402,12 @@ inline std::unique_ptr<Owned> inputs(const Grid& w) {
     in.gods = x.gods;
     in.guild_kinds = x.guild_kinds;
     in.relations = x.relations;
-    in.dungeons = x.dungeons;
+    in.tombs = x.tombs;
     return ow;
 }
 inline wsb::SpellbooksTuning tuning_of(const p606_f::Tuning& t) {
     wsb::SpellbooksTuning r;
-    for (const auto& f : wsb::spellbooks_fields()) r.*(f.member) = t.at(std::string(f.name));   // GUESS: as prizes_fields
+    for (const auto& f : wsb::spellbooks_fields()) r.*(f.member) = t.at(std::string(f.name));
     return r;
 }
 }  // namespace grid_detail
@@ -371,7 +421,7 @@ inline std::optional<std::vector<std::string>> engine_grid_lines(const std::stri
     }
     REQUIRE_MESSAGE(w != nullptr, "no grid " << name);
     const auto o = inputs(*w);
-    const auto r = wsb::derive_spellbooks(o->in, tuning_of(w->t));   // GUESS: result members rows, lost, remnants
+    const auto r = wsb::derive_spellbooks(o->in, tuning_of(w->t));
     std::vector<std::string> out;
     for (const auto& c : r.rows) {
         out.push_back("row " + p606_f::d(c.id) + " " + p606_f::d(c.book) + " " + p606_f::d(c.place) + " " + p606_f::d(c.state) + " " + p606_f::d(c.site) +

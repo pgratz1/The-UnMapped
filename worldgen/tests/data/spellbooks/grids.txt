@@ -316,7 +316,7 @@ expect remnants 0
 
 grid overrun from=chapter   # F4: an overrun town's library (ending 2) is left; the guild house elsewhere is kept
 set head=settlement id=10 ruined=700 ruin_event=197
-event id=197 kind=settlement_overrun year=700 r.settlement=10
+event id=197 kind=settlement_overrun year=700
 set head=site id=1 ended=700 ending=2
 expect row 1 1 1 2 1 10 0 60
 expect row 2 1 2 4 1000 10 0 900

@@ -593,9 +593,9 @@ def reader_problem(w, rows, meta):
         f = books[r[1]][2]
         if tomb_of(w, f, keyed, by_event) != r[4] or last.get(f) != r[1] or r[4] == 0:
             return "spellbook: c%d is not its author's tomb" % r[0]
-    # SP6
+    # SP6 (lead ruling L-B1: only when spellbooks.tomb_copy is 1)
     have = {(r[1], r[4]) for r in rows if r[2] == PLACE_TOMB}
-    for s, (gt, g) in sorted(w.dungeons.items()):
+    for s, (gt, g) in sorted(w.dungeons.items() if tuning_from_meta(meta)["tomb_copy"] == 1 else []):
         if gt == 3 and (g, s) not in have:
             return "spellbook: the tomb s%d holds book b%d and no copy" % (s, g)
     # SP7, SP8

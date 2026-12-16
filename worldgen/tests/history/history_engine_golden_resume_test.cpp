@@ -58,7 +58,7 @@ TEST_CASE("P3-04 3.2, 16.3 item 21: each refusal of history_inputs_from_world") 
         const db::WorldReader w = open_world(world_of(g));
         CHECK(fatal_of([&] { (void)eng::inputs_from_world(w, shipped()); }) ==
               "history: resume: meta.stages is 'elevation,hydrology,climate,biomes,resources,regions,chronology,"
-              "history,routes,sites,marks\', expected the stages up to chronology");   // P6-03 3
+              "history,routes,sites,marks,spellbooks\', expected the stages up to chronology");   // P6-03 3
         // a geography-only world: history-slow (one more world to generate)
     }
     // The schema refusal ("history: resume: schema version <v>, this build reads 8") cannot be reached:

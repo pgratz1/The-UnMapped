@@ -32,7 +32,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P604_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           worldgen::GENERATOR_VERSION == std::string_view("0.48.0");   // P6-04a: rows up to L unchanged
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0"));   // P6-04a: rows up to L unchanged
 #else
     return false;
 #endif
@@ -69,7 +69,8 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
         // file, schema, meta and the four tables of 12.1 differ by design
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table derived_site ") ||
             starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") || starts_with(line, "table event_site ") ||
-            starts_with(line, "table dungeon_prize ")) {   // P6-04a: the stage's fifth table
+            starts_with(line, "table dungeon_prize ") ||   // P6-04a: the stage's fifth table
+            starts_with(line, "table spellbook ")) {   // P6-06: the stage spellbooks after marks
             continue;
         }
         out.push_back(line);
@@ -106,7 +107,7 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
             std::vector<std::string> v;
             for (const std::string& l : lines_of(out)) {
                 if (!starts_with(l, "file ") && !starts_with(l, "schema ") && !starts_with(l, "table meta ") &&
-                    !starts_with(l, "table land_mark ")) {
+                    !starts_with(l, "table land_mark ") && !starts_with(l, "table spellbook ")) {
                     v.push_back(l);
                 }
             }
@@ -115,8 +116,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
         CHECK(keep(a.out) == keep(b.out));
     }
     const std::string rr = report_of(sb, routes), rf = report_of(sb, full);
-    CHECK(starts_with(rr, "# worldgen report v7\n"));
-    CHECK(starts_with(rf, "# worldgen report v7\n"));
+    CHECK(starts_with(rr, "# worldgen report v8\n"));
+    CHECK(starts_with(rf, "# worldgen report v8\n"));
     CHECK(rr.find("[derived_sites]") == std::string::npos);
     const std::size_t at = rf.find("\n[derived_sites]\n");
     REQUIRE(at != std::string::npos);

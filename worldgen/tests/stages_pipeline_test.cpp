@@ -348,13 +348,13 @@ TEST_CASE("pipeline: no stages gives the P0 empty world; a stage that writes not
 TEST_CASE("stages P1-00 3, P3-03 4.3: the stage names, in run order") {
     const std::vector<std::string_view> names(st::STAGE_NAMES.begin(), st::STAGE_NAMES.end());
     CHECK(names == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions",
-                                                 "chronology", "history", "routes", "sites", "marks"});   // P6-03 3: routes after history
+                                                 "chronology", "history", "routes", "sites", "marks", "spellbooks"});   // P6-06 3: spellbooks last; P6-03 3: routes after history
     CHECK(st::UNTIL_NONE == "none");
     // Implemented: elevation (P1-01), hydrology (P1-02), climate (P1-03),
     // biomes (P1-04), resources (P1-05), regions (P1-06), chronology
     // (P3-03) and history (P3-04).
     const auto implemented = st::implemented_stages();
-    REQUIRE(implemented.size() == 11U);   // P6-03 3: routes
+    REQUIRE(implemented.size() == 12U);   // P6-06 3: spellbooks; P6-03 3: routes
     CHECK(implemented[8].name == "routes");
     CHECK(implemented[8].run != nullptr);
     CHECK(implemented[0].name == "elevation");
@@ -399,7 +399,7 @@ TEST_CASE("stages P1-00 10.1: check_stage_limit") {
 
 TEST_CASE("stages P1-00 10.1: stages_until") {
     const auto all = st::stages_until(std::nullopt);
-    REQUIRE(all.size() == 11U);   // P6-03 3: routes
+    REQUIRE(all.size() == 12U);   // P6-06 3: spellbooks; P6-03 3: routes
     CHECK(all[0].name == "elevation");
     CHECK(all[1].name == "hydrology");
     CHECK(all[2].name == "climate");
@@ -442,7 +442,7 @@ TEST_CASE("generate P0-04 5.1, P1-00 10.1: planned_stages") {
     p.content_hash = worldgen::sha256(std::string_view{});
     CHECK(worldgen::planned_stages(p) == std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes",
                                                                         "resources", "regions", "chronology",
-                                                                        "history", "routes", "sites", "marks"});  // every stage (P6-03 3)
+                                                                        "history", "routes", "sites", "marks", "spellbooks"});  // every stage (P6-03 3)
     p.until = std::string("regions");
     CHECK(worldgen::planned_stages(p) ==
           std::vector<std::string_view>{"elevation", "hydrology", "climate", "biomes", "resources", "regions"});

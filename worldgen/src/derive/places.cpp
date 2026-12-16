@@ -22,24 +22,6 @@ const Row* row_by_id(std::span<const Row> rows, std::int64_t id) {
     return it != rows.end() && it->id == id ? &*it : nullptr;
 }
 
-// The first participant (by seq) of event e in role `role`, found by key
-// through the event catalogue; 0 when none.
-std::int64_t first_in_role(const PlaceWorld& w, const db::EventRow& e, std::string_view role) {
-    const history::KindDef* k = history::compiled_event_catalogue().find_id(e.kind);
-    const history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
-    if (r == nullptr) {
-        return 0;
-    }
-    const auto lo = std::lower_bound(w.event_participants.begin(), w.event_participants.end(), e.id,
-                                     [](const db::EventParticipantRow& p, std::int64_t id) { return p.event < id; });
-    for (auto it = lo; it != w.event_participants.end() && it->event == e.id; ++it) {  // ascending seq
-        if (it->role == r->seq) {
-            return it->entity_id;
-        }
-    }
-    return 0;
-}
-
 std::int64_t sacked_kind() {
     static const std::int64_t id = [] {
         const history::KindDef* d = history::compiled_event_catalogue().find("sacked");
@@ -52,6 +34,23 @@ std::int64_t sacked_kind() {
 }
 
 }  // namespace
+
+std::int64_t first_in_role(std::span<const db::EventParticipantRow> participants, const db::EventRow& e,
+                           std::string_view role) {
+    const history::KindDef* k = history::compiled_event_catalogue().find_id(e.kind);
+    const history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+    if (r == nullptr) {
+        return 0;
+    }
+    const auto lo = std::lower_bound(participants.begin(), participants.end(), e.id,
+                                     [](const db::EventParticipantRow& p, std::int64_t id) { return p.event < id; });
+    for (auto it = lo; it != participants.end() && it->event == e.id; ++it) {  // ascending seq
+        if (it->role == r->seq) {
+            return it->entity_id;
+        }
+    }
+    return 0;
+}
 
 bool settlement_stands(const PlaceWorld& w, std::int64_t settlement) {
     const db::SettlementRow* u = row_by_id(w.settlements, settlement);
@@ -86,7 +85,7 @@ Plunder plunder_target(const PlaceWorld& w, std::int64_t settlement) {
         return out;  // ruined by another kind of event
     }
     out.sack = sack->id;
-    out.sacker = first_in_role(w, *sack, "attacker");
+    out.sacker = first_in_role(w.event_participants, *sack, "attacker");
     const db::CivilizationRow* s = row_by_id(w.civilizations, out.sacker);
     const std::int64_t c = s != nullptr ? s->capital : 0;
     if (s != nullptr && !s->ended_year && c != 0 && c != u->id && settlement_stands(w, c)) {

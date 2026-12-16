@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P605_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || worldgen::GENERATOR_VERSION == std::string_view("0.48.0");   // P6-04a: no mark moves
+    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0"));   // P6-04a: no mark moves
 #else
     return false;
 #endif
@@ -64,7 +64,8 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table land_mark ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table land_mark ") ||
+            starts_with(line, "table spellbook ")) continue;   // P6-06: the stage spellbooks after marks
         out.push_back(line);
     }
     return out;
@@ -90,16 +91,12 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
         REQUIRE_FALSE(sb_.empty());
         CHECK(sb_.back() == "marks");
     }
-    {   // --until marks is the full run
-        const ProcessResult a = sb.cli({"hash", "--db", u8(full), "--detail"});
-        const ProcessResult b = sb.cli({"hash", "--db", u8(dflt), "--detail"});
-        REQUIRE(a.exit_code == EXIT_OK);
-        REQUIRE(b.exit_code == EXIT_OK);
-        CHECK(a.out == b.out);
+    {   // --until marks is the full run but for the stage spellbooks (P6-06), which follows it
+        CHECK(detail_of(sb, full) == detail_of(sb, dflt));
     }
     const std::string rs = report_of(sb, sites), rf = report_of(sb, full);
-    CHECK(starts_with(rs, "# worldgen report v7\n"));
-    CHECK(starts_with(rf, "# worldgen report v7\n"));
+    CHECK(starts_with(rs, "# worldgen report v8\n"));
+    CHECK(starts_with(rf, "# worldgen report v8\n"));
     CHECK(rs.find("[land_marks]") == std::string::npos);
     const std::size_t at = rf.find("\n[land_marks]\n");
     REQUIRE(at != std::string::npos);
@@ -117,7 +114,8 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
     for (const std::string& l : lines_of(rs)) ls.insert(l);
     for (const std::string& l : lines_of(rf.substr(0, at + 1))) {
         if (ls.count(l) != 0U) continue;
-        const bool known = starts_with(l, "marks.") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "land_mark = ");
+        const bool known = starts_with(l, "marks.") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "land_mark = ") ||
+                           starts_with(l, "spellbooks.") || starts_with(l, "spellbook = ");   // P6-06: spellbooks after marks
         CHECK_MESSAGE(known, "a line before [land_marks] that the --until sites report lacks: " << l);
     }
     // invariant 5

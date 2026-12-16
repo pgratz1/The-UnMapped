@@ -46,12 +46,15 @@ TEST_CASE("P6-06 7, 16.1 item 2: each switch at 0 removes its place (spellbooks-
         for (const auto& r : *w.sb) CHECK(r[2] != place);
         p606_f::Tuning t = p606_f::shipped_tuning();
         t[field] = 0;
-        for (const auto& bad : p606_f::stored_problems(w, t)) {
-            // with tomb_copy 0 the reader's SP6 and invariant 3 conflict (reading SB-T8): reported, not failed
-            if (field == "tomb_copy" && bad.rfind("3:", 0) == 0) continue;
-            FAIL_CHECK(bad);
+        // lead ruling L-B1: with tomb_copy 0 SP6 and invariant 3 are skipped and no place-2 row exists; the world must
+        // hold a tomb whose dungeon goal is a book, so that the load below meets the case (audit A1)
+        if (field == "tomb_copy") {
+            bool book_goal = false;
+            for (const auto& [site_id, goal] : w.dungeons) book_goal = book_goal || (site_id != 0 && goal.first == 3);
+            CHECK_MESSAGE(book_goal, "spellbooks-small 1 at 512 with tomb_copy 0 has no tomb with a book goal");
         }
-        if (field != "tomb_copy") CHECK(p606api::index_problem(path).empty());
+        for (const auto& bad : p606_f::stored_problems(w, t)) FAIL_CHECK(bad);
+        CHECK(p606api::index_problem(path).empty());
     }
     // plunder 0: no plundered copy; remnant 0 with plunder 1 changes nothing here (no book loses every copy)
     const std::string np = p606api::generated(1, 512, p606api::with_spellbooks(p606api::spellbooks_small(), {{"plunder", 0}}), "small-1-no-plunder");

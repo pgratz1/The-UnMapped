@@ -54,7 +54,9 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_048() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+inline bool engine_is_048() {   // P6-06 (0.49.0) changes no table of P6-04a
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.49.0");
+}
 inline bool live() { return INTEGRATED && engine_is_048(); }
 #if defined(UNMAPPED_P604A_R2)
 inline constexpr bool ROUND2 = true;

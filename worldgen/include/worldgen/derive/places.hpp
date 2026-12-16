@@ -11,6 +11,7 @@
 
 #include <cstdint>
 #include <span>
+#include <string_view>
 
 #include "worldgen/db/writer.hpp"
 
@@ -31,6 +32,13 @@ struct PlaceWorld {
     std::span<const db::SiteRow> sites;
     std::span<const db::DerivedSiteRow> derived_sites;
 };
+
+// The first participant (by seq) of event e in role `role`, the role found
+// by key through the compiled event catalogue; 0 when none. participants in
+// ascending (event, seq). The one lookup of a role for places and spellbooks
+// (P6-06 audit A2).
+[[nodiscard]] std::int64_t first_in_role(std::span<const db::EventParticipantRow> participants, const db::EventRow& e,
+                                         std::string_view role);
 
 // 2: settlement u stands at E (it exists and its ruined_year is NULL).
 [[nodiscard]] bool settlement_stands(const PlaceWorld& w, std::int64_t settlement);

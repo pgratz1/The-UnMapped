@@ -134,7 +134,7 @@ void identity_case(const std::string& name, const std::string& path) {
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
         bool fresh = false;
-        for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
+        for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
         if (!fresh) got.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {

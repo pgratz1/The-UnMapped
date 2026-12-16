@@ -24,7 +24,7 @@ namespace p605prop {
 
 using namespace p605_f;
 
-// `hash --detail` lines of a world without `file`, `schema`, `table meta` and `table land_mark`.
+// `hash --detail` lines of a world without `file`, `schema`, `table meta` `table land_mark` and (P6-06) `table spellbook`.
 inline std::vector<std::string> identity_lines(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     REQUIRE(opened.ok());
@@ -33,7 +33,8 @@ inline std::vector<std::string> identity_lines(const std::string& path) {
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table land_mark ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table land_mark ", 0) == 0 ||
+            l.rfind("table spellbook ", 0) == 0) continue;   // P6-06: the stage spellbooks after marks
         out.push_back(l);
     }
     return out;

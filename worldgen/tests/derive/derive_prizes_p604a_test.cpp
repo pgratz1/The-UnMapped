@@ -156,7 +156,7 @@ TEST_CASE("P6-04a round 2 (L-P11): lure_neighbours 0 on shipped 0 at 512 keeps e
 TEST_CASE("P6-04a 12.1, 12.3: schema 25, the empty table without sites, the meta key and its refusal") {
     P604A_REQUIRE_INTEGRATED();
     const p604a_f::WorldRows w = p604a_f::read_world(base_path());
-    CHECK(w.meta.at("schema_version") == d(p604a_f::SCHEMA));
+    CHECK(w.meta.at("schema_version") == d(p604a_f::SCHEMA + 1));   // P6-06 8.1: schema 26 (the spec's 25 + spellbook)
     CHECK(w.meta.at(p604a_f::META_DEN) == "0");
     // a schema-24 copy is refused
     const std::string old = corrupt_of("schema24", "UPDATE meta SET value = '24' WHERE key = 'schema_version'");
@@ -228,7 +228,7 @@ TEST_CASE("P6-04a 15: report v7 and the new [derived_sites] lines in order") {
     const auto rep = worldgen::inspect::build_report(opened.value());
     REQUIRE(rep.ok());
     const std::string& t = rep.value();
-    CHECK(t.rfind(p604a_f::REPORT_HEADER, 0) == 0);
+    CHECK(t.rfind("# worldgen report v8", 0) == 0);   // P6-06 11: the current header (p604a_f::REPORT_HEADER is the spec's v7)
     std::size_t at = t.find("dungeon_levels_p50 = ");
     REQUIRE(at != std::string::npos);
     std::vector<std::string> keys = {"dens = ", "lost_artifacts = ", "fallen_temples = ", "prizes = ", "prizes_by_kind = ", "prize_items_by_class = ",

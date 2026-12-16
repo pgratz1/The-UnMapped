@@ -564,7 +564,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
         bool moved = false;
-        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "dungeon_prize"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
+        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "spellbook"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
         if (!moved) out.push_back(name + " " + l);
     }
     const WorldRows w = read_world(path);

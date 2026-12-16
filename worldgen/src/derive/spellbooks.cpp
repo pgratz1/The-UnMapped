@@ -25,6 +25,7 @@
 #include "worldgen/derive/places.hpp"
 #include "worldgen/derive/sites.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/stages/sites.hpp"
 #include "worldgen/stages/spellbooks.hpp"
 
 namespace worldgen::derive {
@@ -65,6 +66,16 @@ constexpr std::int64_t SITE_TEMPLE = 6;
 constexpr std::int64_t SITE_SANCTUM = 7;
 constexpr std::int64_t SITE_GUILD_HOUSE = 8;
 
+// The catalogue id of an event kind by key (spec 2 names the openers of a
+// house and a sanctum by kind); fatal when the catalogue lacks it.
+std::int64_t kind_id(std::string_view key) {
+    const history::KindDef* d = history::compiled_event_catalogue().find(key);
+    if (d == nullptr) {
+        fail("the event catalogue has no kind " + std::string(key));
+    }
+    return d->id;
+}
+
 bool in_force(const db::RelationRow& r, std::int64_t year) {
     return r.since <= year && (!r.until || year < *r.until);
 }
@@ -89,15 +100,17 @@ BookFacts::BookFacts(const SpellbooksInput& input) : in(input), catalogue_(histo
         }
     }
     for (const db::SiteRow& s : in.sites) {  // ascending id
-        if (s.kind == SITE_GUILD_HOUSE && !s.ended_year) {
+        if (s.kind == SITE_GUILD_HOUSE && !s.ended_year) {  // 2: opened by a 132 or 135 (audit A4)
             const db::EventRow* e = event(s.origin_event);
-            const std::int64_t g = e != nullptr ? role_first(*e, "guild") : 0;
+            const bool opener = e != nullptr && (e->kind == kind_id("guild_founded") || e->kind == kind_id("guild_house_moved"));
+            const std::int64_t g = opener ? role_first(*e, "guild") : 0;
             if (g != 0) {
                 houses_.emplace(g, s.id);  // the smallest id stays
             }
         } else if (s.kind == SITE_SANCTUM) {
             const db::EventRow* e = event(s.origin_event);
-            const std::int64_t x = e != nullptr ? role_first(*e, "faction") : 0;
+            const bool opener = e != nullptr && (e->kind == kind_id("cult_suppressed") || e->kind == kind_id("cult_uncovered"));
+            const std::int64_t x = opener ? role_first(*e, "faction") : 0;  // 2: a 108 or 131 (audit A4)
             if (x != 0) {
                 sanctums_[x].push_back(s.id);  // ascending site id
             }
@@ -117,19 +130,7 @@ const db::EventRow* BookFacts::event(std::int64_t id) const {
 }
 
 std::int64_t BookFacts::role_first(const db::EventRow& e, std::string_view role) const {
-    const history::KindDef* k = catalogue_.find_id(e.kind);
-    const history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
-    if (r == nullptr) {
-        return 0;
-    }
-    const auto lo = std::lower_bound(in.event_participants.begin(), in.event_participants.end(), e.id,
-                                     [](const db::EventParticipantRow& p, std::int64_t id) { return p.event < id; });
-    for (auto it = lo; it != in.event_participants.end() && it->event == e.id; ++it) {  // ascending seq
-        if (it->role == r->seq) {
-            return it->entity_id;
-        }
-    }
-    return 0;
+    return first_in_role(in.event_participants, e, role);  // the one lookup (audit A2)
 }
 
 std::int64_t BookFacts::last_book(std::int64_t figure) const {
@@ -365,32 +366,7 @@ void run_spellbooks(StageContext& context) {
     const derive::SpellbooksTuning t = derive::spellbooks_tuning_from(context.content());
     // P6-04's rest(f) through the one function P6-04 uses (resting_places),
     // over the history and derived rows of the same run.
-    derive::SitesInput sin;
-    sin.seed = context.seed();
-    sin.n = static_cast<std::int32_t>(context.map_size());
-    sin.end_year = context.history_params().span;
-    sin.regions = context.regions();
-    sin.passes = context.passes();
-    sin.roads = context.roads();
-    sin.events = context.events();
-    sin.event_participants = context.event_participants();
-    sin.event_values = context.event_values();
-    sin.event_causes = context.event_causes();
-    sin.settlements = context.settlements();
-    sin.sites = context.sites();
-    sin.figures = context.figures();
-    sin.monsters = context.monsters();
-    sin.monster_kinds = context.monster_kinds();
-    sin.artifact_holdings = context.artifact_holdings();
-    sin.books = context.books();
-    sin.factions = context.factions();
-    sin.artifacts = context.artifacts();
-    sin.gods = context.gods();
-    sin.relations = context.relations();
-    sin.beasts = context.beasts();
-    sin.beast_populations = context.beast_populations();
-    sin.settlement_census = context.settlement_census();
-    sin.region_borders = context.region_borders();
+    const derive::SitesInput sin = sites_input_from(context);  // the sites stage's input (audit A3)
     const std::vector<std::pair<std::int64_t, std::int64_t>> resting =
         derive::resting_places(sin, context.derived_sites());
     const std::vector<std::pair<std::int64_t, std::int64_t>> tombs =

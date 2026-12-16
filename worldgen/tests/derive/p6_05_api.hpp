@@ -50,9 +50,9 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v7";   // P6-04a 15: the current header
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v8";   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15: the current header
 inline bool engine_is_047() {   // P6-04a (0.48.0) moves no land mark (L-P4)
-    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.48.0");
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0"));
 }
 inline bool live() { return INTEGRATED && engine_is_047(); }
 

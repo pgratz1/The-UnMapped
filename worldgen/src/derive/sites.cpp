@@ -726,24 +726,11 @@ std::vector<std::int64_t> layer_values(const StageContext& context, std::string_
 
 }  // namespace
 
-void run_sites(StageContext& context) {
-    if (context.regions().empty()) {
-        derive::sites_detail::fail("input precondition: no region rows");
-    }
-    const derive::SitesTuning t = derive::sites_tuning_from(context.content());
-    const derive::PrizesTuning pt = derive::prizes_tuning_from(context.content());
-    const std::vector<std::int64_t> water = layer_values(context, "water");
-    const std::vector<std::int64_t> walk = layer_values(context, "walk_area");
-    const std::vector<std::int64_t> region = layer_values(context, "region");
-    const std::vector<std::int64_t> elevation = layer_values(context, "elevation");
+derive::SitesInput sites_input_from(StageContext& context) {
     derive::SitesInput in;
     in.seed = context.seed();
     in.n = static_cast<std::int32_t>(context.map_size());
     in.end_year = context.history_params().span;
-    in.water = water;
-    in.walk_area = walk;
-    in.region = region;
-    in.elevation = elevation;
     in.regions = context.regions();
     in.passes = context.passes();
     in.roads = context.roads();
@@ -766,6 +753,24 @@ void run_sites(StageContext& context) {
     in.beast_populations = context.beast_populations();
     in.settlement_census = context.settlement_census();
     in.region_borders = context.region_borders();
+    return in;
+}
+
+void run_sites(StageContext& context) {
+    if (context.regions().empty()) {
+        derive::sites_detail::fail("input precondition: no region rows");
+    }
+    const derive::SitesTuning t = derive::sites_tuning_from(context.content());
+    const derive::PrizesTuning pt = derive::prizes_tuning_from(context.content());
+    const std::vector<std::int64_t> water = layer_values(context, "water");
+    const std::vector<std::int64_t> walk = layer_values(context, "walk_area");
+    const std::vector<std::int64_t> region = layer_values(context, "region");
+    const std::vector<std::int64_t> elevation = layer_values(context, "elevation");
+    derive::SitesInput in = sites_input_from(context);
+    in.water = water;
+    in.walk_area = walk;
+    in.region = region;
+    in.elevation = elevation;
     const derive::SitesResult r = derive::derive_sites(in, t, pt);
     for (const db::DerivedSiteRow& row : r.derived) {
         context.write_derived_site(row);

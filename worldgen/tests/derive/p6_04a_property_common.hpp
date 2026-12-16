@@ -24,7 +24,7 @@ inline std::vector<std::string> history_and_geography(const std::string& path) {
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
         bool later = false;
-        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "dungeon_prize", "land_mark"}) {
+        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook"}) {
             later = later || l.rfind("table " + std::string(t) + " ", 0) == 0;
         }
         if (!later) out.push_back(l);

@@ -90,6 +90,7 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
             if (!starts_with(l, "table road ") && !starts_with(l, "table derived_site ") && !starts_with(l, "table site_layout ") &&
                 !starts_with(l, "table dungeon ") && !starts_with(l, "table event_site ") &&
                 !starts_with(l, "table dungeon_prize ") &&   // P6-04a (0.48.0, schema 25): dungeon_prize is new
+                !starts_with(l, "table spellbook ") &&   // P6-06 (0.49.0, schema 26): spellbook is new
                 !starts_with(l, "table land_mark ")) {   // P6-05 (0.47.0, schema 24): land_mark is new
                 got.push_back(l);
             }
@@ -120,8 +121,8 @@ TEST_CASE("cli P1-07 10.2 T1, 11: geo-seed-42-512 and hist-span-2000-512 equal 0
             CHECK(got[i] == w[i]);
         }
         // meta (5): the two new values; content_hash and every other key as at 0.39.0.
-        CHECK(meta_of(db, "generator_version") == "0.48.0");
-        CHECK(meta_of(db, "schema_version") == "25");
+        CHECK(meta_of(db, "generator_version") == "0.49.0");
+        CHECK(meta_of(db, "schema_version") == "26");
         CHECK(meta_of(db, "content_hash") == shipped_content_hash());
     }
 }

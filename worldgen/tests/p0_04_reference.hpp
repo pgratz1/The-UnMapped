@@ -228,6 +228,10 @@ inline constexpr std::string_view DDL_DUNGEON_PRIZE =   // P6-04a 12.1 (schema 2
     "CREATE TABLE dungeon_prize (id INTEGER PRIMARY KEY, site INTEGER NOT NULL, kind INTEGER NOT NULL, subkind "
     "INTEGER NOT NULL, ref INTEGER NOT NULL, quality INTEGER NOT NULL, worth INTEGER NOT NULL, civ INTEGER NOT NULL, "
     "figure INTEGER NOT NULL, source_event INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SPELLBOOK =   // P6-06 8.1 (schema 26)
+    "CREATE TABLE spellbook (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, place INTEGER NOT NULL, state INTEGER "
+    "NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, event INTEGER NOT "
+    "NULL) STRICT";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -341,7 +345,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.48.0"},
+        {"generator_version", "0.49.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -352,7 +356,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "25"},   // P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "26"},   // P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -548,6 +552,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("settlement_race", DDL_SETTLEMENT_RACE);   // P5-03 16.1
     table("site", DDL_SITE);
     table("site_layout", DDL_SITE_LAYOUT);   // P6-04 12.1
+    table("spellbook", DDL_SPELLBOOK);   // P6-06 8.1
     return e.digest();
 }
 
@@ -604,6 +609,7 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"settlement_race", empty_settlement_race_table_hash()},   // P5-03 16.1
         {"site", empty_site_table_hash()},
         {"site_layout", empty_table_hash(2)},   // P6-04 12.1
+        {"spellbook", empty_table_hash(8)},   // P6-06 8.1
     };
 }
 
@@ -636,11 +642,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v7\n"
+    "# worldgen report v8\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.48.0\n"
+    "generator_version = 0.49.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -651,7 +657,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 25\n"
+    "schema_version = 26\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -698,7 +704,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "settlement_census = 0\n"
     "settlement_race = 0\n"
     "site = 0\n"
-    "site_layout = 0\n"
+    "site_layout = 0\nspellbook = 0\n"
     "[layers]\n"
     "(none)\n";
 

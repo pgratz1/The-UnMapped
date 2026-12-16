@@ -30,7 +30,7 @@
 #include "p6_06_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P606_API 1
+#define UNMAPPED_P606_API 1
 
 namespace p606api {
 

@@ -105,9 +105,9 @@ std::optional<std::string> problem(std::span<const db::SpellbookTableRow> rows, 
             return cid(r) + " is not its author's tomb";
         }
     }
-    // SP6
+    // SP6 (lead ruling L-B1: only when spellbooks.tomb_copy is 1)
     for (const db::DungeonTableRow& d : dungeons) {
-        if (d.goal_type != GOAL_BOOK) {
+        if (w.meta.tuning.tomb_copy != 1 || d.goal_type != GOAL_BOOK) {
             continue;
         }
         const bool held = std::any_of(rows.begin(), rows.end(), [&d](const db::SpellbookTableRow& r) {
