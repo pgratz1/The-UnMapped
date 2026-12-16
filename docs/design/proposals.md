@@ -2533,3 +2533,18 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Targets restated by the lead after measurement on 200 worlds: dungeons with an inhabitant or a goal at least 25% (from 40%; measured 30%); relaxed placements at most 5% (from 3%); a cult-sanctum dungeon in 30% of worlds pooled; an artifact goal in 25% of worlds pooled (from 50%; measured 28%), with any goal in at least 95%.
 - For the design conversation: 70% of dungeons are empty (fallen fortresses, abandoned lairs, mines), which the lead reads as fair ("an empty ruined town is a fair dungeon") and which the runtime's own population of dungeons may change; whether more artifacts should end as a dungeon's prize (Q-P6-04-8); the single-table description of design 6 (L-S1).
 - Status: built and merged 2026-12-14. Paul's questions Q-P6-04-1 to 8 are open; the build follows the recommendation of each.
+
+### The digest of 2026-12-13 applied to the design doc; what Paul's answers mean for the build
+
+- Date: 2026-12-15
+- From: lead
+- Design section: 5, 6, 7, 9, 12, 13
+- Problem: the second digest (`proposals-digest-2026-12-13.md`) was waiting for the design conversation.
+- Applied: the design agent applied Part A (commit fc96af37, working doc revision 270) and Paul answered Parts B and C (commit e0dc46ae, revision 286). `design.md` is current to 2026-12-13; the entries after the digest (P6-04, P6-05, P6-04a and Paul's answers to them) wait for an addendum.
+- Paul's answers that give the build work, each still to be placed in a stage by the lead:
+  - A ferry crossing is derived for a recorded road to a town farther offshore than a bridge can reach; history is not changed. It replaces the earlier note that such a town would need a harbour and sea lane from history. Today no default world has an untraced road, so it is a rule for the rare case; it changes table `road` or its checks, so it needs a spec and a version bump.
+  - A stored layer of rock character per district, written in P6 derivation and owned by the generator; the 3D world reads it and it may steer ruins, caves, mines and building stone. A new item for P6, not in the overview spec's ten stages.
+  - The hostility of an uncovered cult's exiles to the realm that cast them out is a quest hook (P6-07), with no change to history.
+  - Large art files move out of the repository into versioned archives pinned by SHA-512 and fetched by a script (hosted on Paul's Dropbox for now, mirrored to GitHub Releases before a public release). A build-engineer task shared with the 3D track; not started.
+- Paul's answers that need no build work: 1024 stays the default world size and 2048 an option (closes Q-V3D-13-7); noble houses are written by the enrichment pass; "typically three to eight" recorded rulers stands; the headset figures; the rarity floor restated (at most one world in 100 below 5 rare items, none below 3) and the bloc rule restated (growth by conquest and vassals up to four fifths), both to what the build measures.
+- Status: recorded. Paul has asked the WOODLAND author for the written confirmation (Q-V3D-08-11 stays open until it comes).
