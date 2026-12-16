@@ -363,7 +363,7 @@ Phase P5 was built in this order, with small follow-up stages between:
 9. Artifacts, with corruption and casting out.
 10. The dark deed.
 
-Every stage is merged, at generator 0.33.0 and schema 15, and Paul approved phase P5 on December 1, 2026. The factions stage followed, a stage of its own between phases P5 and P6: vassalage, faiths, the six guilds, knightly orders and a closing stage, with short follow-ups. Paul approved it on December 9 at generator 0.42.0. Phase P6 began with roads, improved passes and the sea, the last stage that changes history; everything after it is derived from the finished history. History generation is closed. Spell invention is deferred. Event rules stay code, with their numbers in TOML.
+Every stage is built and approved. The factions stage followed, a stage of its own between phases P5 and P6: vassalage, faiths, the six guilds, knightly orders and a closing stage, with short follow-ups. Phase P6 began with roads, improved passes and the sea, the last stage that changes history; everything after it is derived from the finished history. History generation is closed. Spell invention is deferred. Event rules stay code, with their numbers in TOML.
 
 Decisions that shape these stages:
 
@@ -635,7 +635,7 @@ Cities are the most expensive kind. The layers are proved first on a vertical sl
 - A settlement's footprint, wealth, culture and age come from the database and drive a layout generator: walls, gates, streets, plots, landmark buildings.
 - Exteriors are part of the open world. Building interiors load as separate scenes behind doors, which keeps streaming simple.
 - Ruined settlements use the same generator with a decay pass driven by years since abandonment and cause of ruin.
-- A settlement clears the trees within it and thins them around it, and nothing is built in water. A town follows the terrain, with homes along roads that run straight or weave with the ground. These rules belong to phase P6's site plans.
+- A settlement clears the trees within it and thins them around it, and nothing is built in water. A town follows the terrain, with homes along roads that run straight or weave with the ground. Settlements stay compact, since neighbours stand about 500 m apart: a village is at most about 100 m across, a town about 200 m and a city about 300 m. These rules belong to phase P6's site plans.
 
 **Dungeons**
 
@@ -1241,7 +1241,7 @@ Still open:
 
 ## 13. World generator prototype: phases and agent roles
 
-The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. Status on December 13, 2026: P0 through P5 and the factions stage are complete. Paul approved P1 on November 19, P3 on November 22, P4 on November 24, P5 on December 1 and the factions stage on December 9 (generator 0.42.0). P6 is under way: its carried follow-ups, roads, passes and the sea (the last stage that changes history) and the road network are merged, at generator 0.45.0 and schema 22. The 3D terrain track has merged V3D-01 to V3D-13 (to mountains); next is atmosphere.
+The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. The current state of the build is kept in the repository’s README and CHANGELOG, and this document describes the design.
 
 ### Phases
 
@@ -1258,7 +1258,7 @@ The first block of work delivers milestones 0 and 1 plus the Godot viewer, in se
 
 **Phase P6 in stages.** P6 runs in ten stages: carried follow-ups; roads, passes and the sea; the road network; sites and dungeon records; land marks; spellbooks; quest hooks; settlement plans; site plans; phase close. Paul takes a short look after the roads stage and reviews the phase after its close. P6 adds at most about 14 s of processor time to a default world, an interim figure. Derivation also stores a layer of rock character per district, owned by the generator: the 3D world reads it, and it may steer ruins, caves, mines and each region's building stone.
 
-**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Stages V3D-01 to V3D-13 are merged, among them the VR viewer, water and mountains; atmosphere (sky, day and night, wind, weather) is next.
+**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Its stages run from a first preview through vegetation, textures and models, performance for VR, the VR viewer, water and mountains to atmosphere (sky, day and night, wind, weather).
 
 **Models per agent role.** The spec writer, generator engineer, test writer, determinism auditor and viewer engineer run on the most capable model; validation, build and world critic run on a cheaper one.
 
