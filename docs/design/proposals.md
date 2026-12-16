@@ -2578,3 +2578,14 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Design section: 5, 6, 9
 - The books of a sacked library are carried to the sackers' capital if it still stands, and those copies are otherwise lost; no book is lost entirely (one copy survives in the ruins of the tower where it was written); a world whose history wrote no book (2 of 200 measured) has no placed spellbooks; a caster's tomb holds the caster's last book only.
 - Status: decided, as built by the spec.
+
+### Schema 26: spellbooks (P6-06), as built (2026-12-16)
+
+- Date: 2026-12-16
+- Raised by: the lead, at the merge of P6-06 (hard rule 7)
+- Design section: 5, 6, 9
+- Schema 26 adds table `spellbook (id, book, place, state, site, settlement, from_site, event)`, derived after history by the stage `spellbooks`: one row per copy of a book history wrote, at the tower or library where it was written, in its author's tomb (the last book, as the tomb's dungeon goal), at the house of a college or coven its author founded or that had a chapter in the library's town, at the temple of a lore following and at the sanctums of the following its realm held, or, from a sacked town, at the sacker's capital. Every book has a copy. No history byte changes. World report v8 (`[spellbooks]`).
+- Readings SB-R1 to SB-R6 are in section 18 of `docs/specs/p6-06-spellbooks.md`.
+- Lead rulings. L-B1: reader check SP6 and invariant 3 apply only while `spellbooks.tomb_copy` is 1. L-B2: `most_at_one_site` counts only copies at a site. L-B3: `spellbooks.lost` counts every copy lost with the sackers' capital, before duplicates are removed. L-B4: the stage's precondition is that the world has regions, as for the marks stage. L-B5: a lore following without a seat gives no temple copy. L-B6: the guild chapter is the first in force and the faith the one with the smallest id. L-B7: the tuning files keep the test side's text, with the values of both sides.
+- Measured on 200 default worlds: a book in 198 (none in seeds 56 and 124, where history wrote none), median 2 copies per book, no target missed.
+- Status: built; nothing to decide.
