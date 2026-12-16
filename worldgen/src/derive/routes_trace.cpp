@@ -95,6 +95,7 @@ RoutesTuning routes_tuning_from(const data::ContentSet& content) {
     t.shared_wander_permille = r.get_int("shared_wander_permille");
     t.shared_walk = r.get_int("shared_walk");
     t.shared_ground = r.get_int("shared_ground");
+    t.ferry_permille = r.get_int("ferry_permille");  // P6-06a 2.6: absent = 0 (off)
     return t;
 }
 
@@ -589,6 +590,80 @@ TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to, 
     };
     const auto none = [](std::int32_t, const auto&) {};
     return search(grid, from, to, t, 1, s, allowed, none);
+}
+
+TraceResult trace_ferry(const CostGrid& grid, const LandRule& rule, const std::vector<std::uint32_t>& body,
+                        std::int32_t from, std::int32_t to, const SharedCells& shared, const RoutesTuning& t,
+                        SearchScratch* scratch) {
+    SearchScratch own;
+    SearchScratch& s = scratch != nullptr ? *scratch : own;
+    const std::int32_t n = grid.n;
+    const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    if (body.size() != cells) {
+        fatal("routes: the land bodies do not cover the map");
+    }
+    if (from < 0 || to < 0 || static_cast<std::size_t>(from) >= cells || static_cast<std::size_t>(to) >= cells) {
+        fatal("routes: a trace end outside the map");
+    }
+    const std::uint32_t body_a = body[static_cast<std::size_t>(from)];
+    const std::uint32_t body_b = body[static_cast<std::size_t>(to)];
+    if (t.ferry_permille <= 0 || body_a == 0U || body_b == 0U || body_a == body_b) {
+        return TraceResult{};
+    }
+    // 2.2: the cell classes; NONE for every other cell (land of a third body).
+    enum : int { NONE = 0, A = 1, W = 2, B = 3 };
+    const auto cls = [&](std::int32_t c) -> int {
+        const std::size_t i = static_cast<std::size_t>(c);
+        if (grid.water[i] >= 2U) {
+            return W;
+        }
+        return body[i] == body_a ? A : (body[i] == body_b ? B : NONE);
+    };
+    const auto ferry_mask = [&](std::int32_t c) {
+        return shared.mask != nullptr && ((*shared.mask)[static_cast<std::size_t>(c)] & SHARED_FERRY) != 0U;
+    };
+    const auto allowed = [&](std::int32_t u, std::int32_t v, int code, std::int64_t& w) {
+        const int cu = cls(u), cv = cls(v);
+        const std::int64_t L = is_diagonal(code) ? 7 : 5;
+        const std::int32_t ux = u % n, uy = u / n;
+        const std::size_t c1 = static_cast<std::size_t>(uy * n + ux + DX[code]);
+        const std::size_t c2 = static_cast<std::size_t>((uy + DY[code]) * n + ux);
+        if ((cu == A && cv == A) || (cu == B && cv == B)) {
+            // The land corner rule (P6-03 2) and the land weight.
+            if (is_diagonal(code) && grid.water[c1] != 0U && grid.water[c2] != 0U) {
+                return false;
+            }
+            w = step_cost(grid, u, v, false, false, t);
+            if (!rule.region_allowed(grid.region[static_cast<std::size_t>(v)])) {
+                w = checked_mul(w, t.steep_factor);
+            }
+            return true;
+        }
+        if ((cu == A && cv == W) || (cu == W && cv == B)) {
+            w = checked_mul(L, t.ferry_permille);  // no corner rule onto or off the water
+            return true;
+        }
+        if (cu == W && cv == W) {
+            // The water corner rule: refused when both corner cells are land.
+            if (is_diagonal(code) && grid.water[c1] <= 1U && grid.water[c2] <= 1U) {
+                return false;
+            }
+            w = checked_mul(L, t.ferry_permille);
+            if (ferry_mask(v)) {
+                w = checked_mul(w, t.shared_permille) / 1000;
+            }
+            return true;
+        }
+        return false;  // W to A, B to W, A to B and every move of a third body
+    };
+    const auto none = [](std::int32_t, const auto&) {};
+    TraceResult r = search(grid, from, to, t, 4, s, allowed, none);
+    return r;
+}
+
+TraceResult trace_ferry(const CostGrid& grid, const LandRule& rule, const std::vector<std::uint32_t>& body,
+                        std::int32_t from, std::int32_t to, const SharedCells& shared, const RoutesTuning& t) {
+    return trace_ferry(grid, rule, body, from, to, shared, t, nullptr);
 }
 
 TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t from, std::int32_t to,

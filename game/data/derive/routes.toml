@@ -56,3 +56,9 @@ shared_walk = 1
 # such cells. Optional: absent = 0. Data check: 0 or 1. The stage records it
 # in meta as routes.shared_ground for the reader's region check (W8).
 shared_ground = 1
+# P6-06a 2.6 (generator 0.50.0): a road to a town on another land body that no
+# bridge of at most bridge_cells reaches is traced as a ferry road: a land leg,
+# one crossing of lake or sea and a land leg. A water step of the ferry search
+# weighs (5 straight, 7 diagonal) times ferry_permille. Optional: absent = 0
+# (off); a present value is 1000 to 100000.
+ferry_permille = 4000

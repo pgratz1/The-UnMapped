@@ -43,8 +43,11 @@ inline constexpr std::string_view REPORT_HEADER_V6 = "# worldgen report v6";
 inline constexpr std::string_view REPORT_HEADER_V7 = "# worldgen report v7";
 // First line of format v8, without its line feed (P6-06 11): v7 with the
 // section [spellbooks] after [land_marks] when meta.stages holds spellbooks.
-// This is the format build_report emits.
 inline constexpr std::string_view REPORT_HEADER_V8 = "# worldgen report v8";
+// First line of format v9, without its line feed (P6-06a 2.8): v8 with five
+// counts in roads_by_trace and the lines ferries and ferry_cells after
+// bridges in [routes]. This is the format build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V9 = "# worldgen report v9";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
@@ -87,6 +90,8 @@ inline constexpr std::string_view REPORT_HEADER_V8 = "# worldgen report v8";
 // v8 (P6-06 11): the header REPORT_HEADER_V8, and after [land_marks] the
 // section [spellbooks] (spellbooks_section, spellbook_index.hpp) when
 // meta.stages holds spellbooks.
+// v9 (P6-06a 2.8): the header REPORT_HEADER_V9, and the ferry roads in
+// [routes].
 [[nodiscard]] db::Result<std::string> build_report(const db::WorldReader& world);
 
 // P6-03 16: the section [routes] of a world whose meta.stages holds routes,

@@ -162,7 +162,8 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
         // W1
         const bool trace_ok = r.kind == ROAD_KIND_TRAIL     ? r.trace == 1
                               : r.kind == ROAD_KIND_SEA_ROUTE ? (r.trace == 0 || r.trace == 1)
-                                                              : (r.trace >= 0 && r.trace <= 3);
+                                                              : ((r.trace >= 0 && r.trace <= 3) ||
+                                                                 (r.trace == TRACE_FERRY && layers.ferry_permille > 0));
         if (r.id != static_cast<std::int64_t>(k) + 1 || r.kind < 1 || r.kind > 4 || r.width != road_width_of(r.kind) ||
             !trace_ok) {
             return problem("row " + tag + " has a bad code");
@@ -286,7 +287,36 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
             // the cell before the run to the cell after it is the same
             // (dx, dy).
             std::vector<std::uint8_t> bridged(cells.size(), 0U);
-            if (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) {
+            // P6-06a 2.7: a row of trace 4 holds exactly one maximal run of
+            // water cells (lake or sea), of any length and shape, with a land
+            // cell before and after it; every step inside the run keeps the
+            // water corner rule (not both corner cells land); the steps into
+            // and out of it keep no corner rule; no bridge.
+            std::vector<std::uint8_t> crossing(cells.size(), 0U);
+            if (r.trace == TRACE_FERRY) {
+                std::size_t runs = 0, i0 = 0, i1 = 0;
+                for (std::size_t i = 0; i < cells.size(); ++i) {
+                    if (water(cells[i]) >= 2 && (i == 0 || water(cells[i - 1U]) < 2)) {
+                        ++runs;
+                        i0 = i;
+                    }
+                    if (water(cells[i]) >= 2) {
+                        i1 = i;
+                    }
+                }
+                if (runs != 1U || i0 == 0U || i1 + 1U >= cells.size()) {
+                    return ground(runs == 0U ? cells.front() : cells[i0]);
+                }
+                for (std::size_t m = i0 + 1U; m <= i1; ++m) {
+                    const std::int32_t u = cells[m - 1U], c = cells[m];
+                    const std::int32_t dx = c % n - u % n, dy = c / n - u / n;
+                    if (dx != 0 && dy != 0 && water(u + dx) <= 1 && water(u + dy * n) <= 1) {
+                        return ground(c);
+                    }
+                }
+                std::fill(crossing.begin() + static_cast<std::ptrdiff_t>(i0),
+                          crossing.begin() + static_cast<std::ptrdiff_t>(i1) + 1, std::uint8_t{1});
+            } else if (r.kind == ROAD_KIND_ROAD || r.kind == ROAD_KIND_PASS_ROAD) {
                 for (std::size_t i0 = 0; i0 < cells.size(); ++i0) {
                     if (water(cells[i0]) < 2 || (i0 > 0 && water(cells[i0 - 1U]) >= 2)) {
                         continue;
@@ -315,7 +345,7 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
                 const std::int32_t c = cells[i];
                 const bool end_cell = i == 0 || i + 1U == cells.size();
                 if (r.kind == ROAD_KIND_SEA_ROUTE ? (!end_cell && water(c) != 3)
-                                                  : (water(c) > 1 && bridged[i] == 0U)) {
+                                                  : (water(c) > 1 && bridged[i] == 0U && crossing[i] == 0U)) {
                     return ground(c);
                 }
                 if (i == 0) {
@@ -329,7 +359,8 @@ std::optional<std::string> road_table_problem(std::span<const db::RoadTableRow> 
                 const std::int32_t c1 = u + dx, c2 = u + dy * n;
                 // L-N5, L-N8: the steps onto, along and off a bridge keep no
                 // corner rule.
-                const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE && bridged[i] == 0U && bridged[i - 1U] == 0U;
+                const bool land_step = r.kind != ROAD_KIND_SEA_ROUTE && bridged[i] == 0U && bridged[i - 1U] == 0U &&
+                                       crossing[i] == 0U && crossing[i - 1U] == 0U;
                 const bool sea_step = r.kind == ROAD_KIND_SEA_ROUTE && i >= 2U && i + 1U < cells.size();
                 if ((land_step && water(c1) != 0 && water(c2) != 0) ||
                     (sea_step && water(c1) != 3 && water(c2) != 3)) {

@@ -293,6 +293,16 @@ Field Field::optional(std::string name, Type type, Value default_value) {
     return Field{std::move(name), std::move(type), std::move(default_value)};
 }
 
+Field Field::optional_off(std::string name, Type type, Value off_value) {
+    if (!is_valid_name(name)) {
+        fatal("Field::optional_off: invalid field name");
+    }
+    if (type.accepts(off_value)) {
+        fatal("Field::optional_off: the off value is valid for the field type; use Field::optional");
+    }
+    return Field{std::move(name), std::move(type), std::move(off_value)};
+}
+
 Schema::Schema(std::vector<Field> fields, std::vector<Check> checks)
     : fields_(std::move(fields)), checks_(std::move(checks)) {
     for (std::size_t i = 0; i < fields_.size(); ++i) {

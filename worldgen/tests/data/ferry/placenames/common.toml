@@ -1,0 +1,136 @@
+# Region names: the words every land shares (spec docs/specs/p1-06-regions.md,
+# revision r3, RG11 and section 4.1). Kind `placename`, role "common": exactly
+# one definition of this role. The lists here are pool 0 of every slot; each
+# land (wood.toml, fen.toml, ...) adds pool 1 and the region's traits
+# (traits.toml) pool 2. Words fit any land: no land nouns (Wood, Fen, Moor,
+# ...), no compass words, no plants or beasts tied to one land.
+#
+# Grammars: prefixes, adjectives, possessors and places are one capitalised
+# word ([A-Z][a-z]*); features and suffixes are lower case ([a-z]+); objects
+# are a capitalised word, optionally after "the ". Keep each list sorted and
+# free of duplicates (the loader refuses a word listed twice in one list).
+
+[placename.common]
+role = "common"
+biomes = []
+special = "none"
+trait = "none"
+forms = []
+nouns = []
+suffixes = []
+
+# First half of a one-word compound ("Thorn" + "holt") and of the qualifier
+# in "{prefix}{feature} {noun}" ("Black" + "water" Fen).
+prefixes = [
+  "Adder", "Ash", "Bear", "Bell", "Bitter", "Black", "Bleak", "Blind", "Bone",
+  "Bramble", "Brand", "Briar", "Brock", "Burr", "Cairn", "Char", "Chill",
+  "Cinder", "Coal", "Cold", "Corbie", "Crook", "Cross", "Crow", "Cull",
+  "Darnel", "Daw", "Dearth", "Dim", "Dour", "Dun", "Dwale", "Elder", "Ember",
+  "Fetch", "Flint", "Fog", "Fox", "Frost", "Gall", "Gaunt", "Ghost", "Gloam",
+  "Gloom", "Gnarl", "Grey", "Hag", "Hail", "Hallow", "Harrow", "Hart", "Haw",
+  "Hawk", "Hemlock", "Hoar", "Hob", "Hollow", "Holly", "Hound", "Hush",
+  "Husk", "Ill", "Ivy", "Keen", "Kite", "Knot", "Lour", "Lynx", "Moon",
+  "Moth", "Murk", "Mute", "Nettle", "Night", "Owl", "Pale", "Pitch", "Rag",
+  "Rath", "Raven", "Reave", "Red", "Reek", "Rime", "Rook", "Rowan", "Rue",
+  "Rust", "Sable", "Sear", "Sere", "Shrike", "Sloe", "Smoke", "Soot",
+  "Sorrel", "Sour", "Stag", "Stark", "Still", "Stoat", "Stone", "Swart",
+  "Tansy", "Tar", "Tare", "Thistle", "Thorn", "Thrall", "Tinder", "Toll",
+  "Umber", "Vetch", "Wake", "Wan", "Wane", "Ward", "Wend", "Wind", "Witch",
+  "Woad", "Wolf", "Worm", "Wraith", "Wren", "Wyrm", "Yarrow", "Yew",
+]
+
+# "The {adjective} {noun}": The Ashen Downs.
+adjectives = [
+  "Accursed", "Ancient", "Ashen", "Benighted", "Biting", "Bitter", "Black",
+  "Bleak", "Blind", "Broken", "Brooding", "Cold", "Creeping", "Crooked",
+  "Cruel", "Cursed", "Darkening", "Darkling", "Dim", "Dreaming", "Drowsing",
+  "Dun", "Eerie", "Elder", "Empty", "Endless", "Faded", "Fading", "Failing",
+  "Fettered", "Fey", "Forbidding", "Frowning", "Gaunt", "Graven", "Grey",
+  "Haggard", "Hallowed", "Harrowed", "Hidden", "Hoar", "Hollow", "Howling",
+  "Hungry", "Hushed", "Ill", "Leaden", "Lightless", "Lone", "Lonely", "Long",
+  "Moonless", "Murmuring", "Mute", "Nameless", "Ochre", "Olden", "Pale",
+  "Pallid", "Perilous", "Quiet", "Ragged", "Raw", "Red", "Restless", "Riven",
+  "Russet", "Sable", "Sallow", "Scarred", "Severed", "Shadowed", "Shivering",
+  "Shrouded", "Shuddering", "Sighing", "Silent", "Sleeping", "Sombre", "Sour",
+  "Spent", "Stark", "Starless", "Starved", "Still", "Strange", "Stunted",
+  "Sullen", "Sundered", "Sunless", "Swart", "Tainted", "Timeworn", "Tolling",
+  "Torn", "Twisted", "Umber", "Uncanny", "Unlit", "Unquiet", "Unsung",
+  "Untrodden", "Vacant", "Veiled", "Wan", "Wandering", "Waning", "Weary",
+  "Weathered", "White", "Wild", "Wintry", "Withered", "Worn", "Yellow",
+]
+
+# Second half of the qualifier in "{prefix}{feature} {noun}".
+features = [
+  "bank", "barrow", "beck", "bourne", "brook", "cairn", "combe", "cross",
+  "dale", "edge", "fall", "gate", "gill", "hollow", "hope", "horn", "howe",
+  "knoll", "law", "mark", "pike", "ridge", "rigg", "scar", "side", "sike",
+  "slack", "spring", "stone", "thorn", "tree", "water", "well",
+]
+
+# "{possessor}'s {noun}" and "{possessor}'s {place}": Widow's Reach.
+possessors = [
+  "Adder", "Archer", "Bailiff", "Beggar", "Bellringer", "Boar", "Bowyer",
+  "Bride", "Brigand", "Butcher", "Carter", "Chieftain", "Collier", "Crone",
+  "Crow", "Cutpurse", "Drover", "Earl", "Exile", "Ferryman", "Fletcher",
+  "Fool", "Forester", "Fowler", "Giant", "Goatherd", "Harper", "Hawk",
+  "Herald", "Hermit", "Heron", "Horseman", "Hound", "Huntsman", "Keeper",
+  "King", "Knight", "Leper", "Maiden", "Mason", "Miller", "Mother", "Outlaw",
+  "Owl", "Pauper", "Pedlar", "Piper", "Poacher", "Prince", "Queen", "Raven",
+  "Reaver", "Reeve", "Seer", "Sentinel", "Shepherd", "Spinner", "Squire",
+  "Stag", "Steward", "Stranger", "Swineherd", "Tanner", "Thane", "Thief",
+  "Tinker", "Traitor", "Trapper", "Usurper", "Wanderer", "Warden", "Warlord",
+  "Watchman", "Wayfarer", "Weaver", "Witch", "Wolf", "Woodcutter", "Woodward",
+]
+
+# "{possessor}'s {place}".
+places = [
+  "Acre", "Bargain", "Barrow", "Bend", "Cairn", "Crossing", "Debt", "Drop",
+  "End", "Fall", "Fold", "Folly", "Gate", "Hearth", "Hollow", "Hope", "Howe",
+  "Knoll", "Leap", "Mark", "Mound", "Neck", "Oath", "Pit", "Portion", "Reach",
+  "Refuge", "Rest", "Rise", "Seat", "Stair", "Step", "Stone", "Toll", "Tree",
+  "Vigil", "Vow", "Wake", "Watch", "Well",
+]
+
+# "The {noun} of {object}": The Vale of Crows.
+objects = [
+  "Adders", "Ashes", "Barrows", "Beggars", "Bells", "Briars", "Cairns",
+  "Candles", "Chains", "Cinders", "Crows", "Echoes", "Embers", "Exiles",
+  "Ghosts", "Giants", "Hermits", "Hounds", "Kings", "Kites", "Lanterns",
+  "Mists", "Moths", "Nettles", "Oaths", "Outlaws", "Owls", "Queens", "Ravens",
+  "Rooks", "Shades", "Shepherds", "Silence", "Smoke", "Thieves", "Thorns",
+  "Traitors", "Vows", "Whispers", "Witches", "Wolves", "Worms", "Wyrms",
+  "the Blind", "the Crow", "the Hunt", "the Moon", "the Nameless", "the Pyre",
+  "the Wolf",
+]
+
+# A name none of whose words (lower-cased) contains one of these is kept;
+# guards compounds against words nobody wants on a map.
+forbidden = [
+  "anus", "arse", "boner", "butt", "cock", "crap", "cunt", "dick", "dung",
+  "fart", "fuck", "nazi", "piss", "porn", "rape", "shit", "slut", "tits",
+  "turd", "twat", "wank",
+]
+
+# Names the lists can make that belong to real places, existing fiction or
+# games, or read as modern words. An entry of one word also rejects every
+# name that has it as a word ("Blackrock" rejects "Blackrock Downs").
+excluded = [
+  "Ashdown", "Ashford", "Ashlake", "Barrowdown", "Blackdown", "Blackgate",
+  "Blackheath", "Blackmarsh", "Blackpool", "Blackreach", "Blackrock",
+  "Blackstone", "Blackwood", "Bleakrock", "Blindside", "Coldfell",
+  "Coldstone", "Coldwell", "Copperfield", "Deepwood", "Dreadwood",
+  "Flintstone", "Floodgate", "Foghorn", "Frostfang", "Frostmere", "Gallstone",
+  "Graveling", "Greymoor", "Greypeak", "Harrowdale", "Hartford", "Hawkhurst",
+  "Hoarwell", "Hollywood", "Honeywell", "Hornwood", "Ironcross", "Ironside",
+  "Ironwood", "Lichfield", "Mirrormere", "Mistmarsh", "Mistwood", "Moonstone",
+  "Moonwood", "Murkmire", "Murkwater", "Ravenholm", "Ravenscar", "Redcross",
+  "Redford", "Redhorn", "Redridge", "Redstone", "Redwood", "Rivenspire",
+  "Rushmoor", "Rustling", "Saltmarsh", "Sandstone", "Scardale", "Silverstone",
+  "Smokestack", "Snowfall", "Starkhorn", "Stillwater", "Stonefall",
+  "Tidewater", "Tollgate", "Tombstone", "Wildwood", "Windfall", "Wychwood",
+  "The Black Marsh", "The Burning Steppe", "The Burning Steppes",
+  "The Cold Plains", "The Dread Thicket", "The Dread Waste",
+  "The Dread Wastes", "The Fallow Mire", "The Fetid Pool",
+  "The Haunted Forest", "The High Moor", "The Lonely Moor", "The Storm Peaks",
+  "The White Downs", "The Wild Wood", "The Withered Heath",
+]

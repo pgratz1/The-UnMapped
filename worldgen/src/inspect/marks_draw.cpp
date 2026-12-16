@@ -50,9 +50,18 @@ Rgb colour_of(int kind) noexcept {
     }
 }
 
-// The order key of a mark: (rank, id), one integer (ids are below 2^40).
-std::int64_t order_key(const LandMarkRow& m) noexcept {
-    return rank_of(m.kind) * (std::int64_t{1} << 40) + m.id;
+// P6-06a 4: the shown mark of a stack is the first by (kind priority, then
+// larger year, then larger id): the youngest of each kind. A total order
+// (ids are distinct).
+bool shown_before(const LandMarkRow& a, const LandMarkRow& b) noexcept {
+    const std::int64_t ra = rank_of(a.kind), rb = rank_of(b.kind);
+    if (ra != rb) {
+        return ra < rb;
+    }
+    if (a.year != b.year) {
+        return a.year > b.year;
+    }
+    return a.id > b.id;
 }
 
 std::uint8_t blend(std::uint8_t c, std::uint8_t t, std::uint32_t a) noexcept {
@@ -83,9 +92,7 @@ void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
                    db::format_u64(width) + " x " + db::format_u64(height));
     }
     const auto n = static_cast<std::int32_t>(width);
-    constexpr std::int64_t NONE = INT64_MAX;
-    std::vector<std::int64_t> best(cells, NONE);  // the shown point mark's order key, by cell
-    std::vector<std::int64_t> best_id(cells, 0);
+    std::vector<std::int64_t> best_id(cells, 0);  // the shown point mark by cell, 0 when none
     // The shown region mark of each region (by order key).
     std::vector<std::pair<std::int64_t, std::int64_t>> region_best;  // (region, id), ascending region
     for (const std::int64_t id : index.in_year(year)) {
@@ -97,7 +104,6 @@ void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
             region_best.emplace_back(m->region, m->id);
             continue;
         }
-        const std::int64_t key = order_key(*m);
         const std::int64_t y0 = std::max<std::int64_t>(0, m->y - m->radius);
         const std::int64_t y1 = std::min<std::int64_t>(std::int64_t{height} - 1, m->y + m->radius);
         const std::int64_t x0 = std::max<std::int64_t>(0, m->x - m->radius);
@@ -108,19 +114,18 @@ void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
                     continue;
                 }
                 const auto c = static_cast<std::size_t>(y * std::int64_t{width} + x);
-                if (key < best[c]) {
-                    best[c] = key;
+                if (best_id[c] == 0 || shown_before(*m, *index.row(best_id[c]))) {
                     best_id[c] = m->id;
                 }
             }
         }
     }
-    // Per region, the first region mark by (rank, id).
+    // Per region, the first region mark by (rank, larger year, larger id).
     std::stable_sort(region_best.begin(), region_best.end(), [&index](const auto& a, const auto& b) {
         if (a.first != b.first) {
             return a.first < b.first;
         }
-        return order_key(*index.row(a.second)) < order_key(*index.row(b.second));
+        return shown_before(*index.row(a.second), *index.row(b.second));
     });
     std::vector<std::pair<std::int64_t, std::int64_t>> regions;  // (region, shown id), ascending region
     for (const auto& [region, id] : region_best) {

@@ -8,6 +8,7 @@
 
 #include "worldgen/core/error.hpp"
 #include "worldgen/db/schema.hpp"
+#include "worldgen/derive/routes.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/render.hpp"
 #include "worldgen/inspect/route_index.hpp"
@@ -18,6 +19,7 @@ namespace {
 
 constexpr std::int32_t DX[8] = {1, 1, 0, -1, -1, -1, 0, 1};
 constexpr std::int32_t DY[8] = {0, 1, 1, 1, 0, -1, -1, -1};
+constexpr int FERRY_TRACE = static_cast<int>(derive::TRACE_FERRY);
 
 [[noreturn]] void draw_fatal(const std::string& what) {
     throw FatalError("draw_markers: " + what);
@@ -63,6 +65,10 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
         }
     };
     const std::vector<std::int64_t> in_force = index.in_force(year);
+    // P6-06a 2.9: a crossing cell of a ferry road (trace 4): lake or sea.
+    const auto is_crossing = [&water](const RoadRow& r, std::size_t local_cell) {
+        return r.trace == FERRY_TRACE && water[local_cell] >= 2U;
+    };
     const std::int64_t W = width, H = height;
     // The cell index in water / mask coordinates, -1 outside the image.
     const auto local = [&](std::int32_t c) -> std::int64_t {
@@ -107,9 +113,13 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
     if (options.old_roads) {
         std::vector<std::int32_t> list;
         for (const std::int64_t id : index.old_roads(year)) {
-            const std::vector<std::int32_t>& rc = index.row(id)->cells;
+            const RoadRow& r = *index.row(id);
+            const std::vector<std::int32_t>& rc = r.cells;
             for (std::size_t p = 0; p < rc.size(); ++p) {
                 const std::int64_t i = local(rc[p]);
+                if (i >= 0 && is_crossing(r, static_cast<std::size_t>(i))) {
+                    continue;  // P6-06a 2.9: an old ferry's crossing is not drawn
+                }
                 if (i >= 0 && (p % 6U < 4U || water[static_cast<std::size_t>(i)] != 0U)) {
                     list.push_back(static_cast<std::int32_t>(i));
                 }
@@ -155,6 +165,22 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
             }
         }
     }
+    // 3a. P6-06a 2.9: the crossings of the ferry roads in force, short dark
+    // dashes (chain positions p mod 4 < 2), no case.
+    if (options.roads) {
+        for (const std::int64_t id : in_force) {
+            const RoadRow& r = *index.row(id);
+            if ((r.kind != 1 && r.kind != 2) || r.trace != FERRY_TRACE) {
+                continue;
+            }
+            for (std::size_t p = 0; p < r.cells.size(); ++p) {
+                const std::int64_t i = local(r.cells[p]);
+                if (i >= 0 && p % 4U < 2U && is_crossing(r, static_cast<std::size_t>(i))) {
+                    plot(r.cells[p], ROUTE_FERRY);
+                }
+            }
+        }
+    }
     // 4, 5. roads: the case (ROUTE_ROAD_EDGE on dry cells, ROUTE_BRIDGE_EDGE
     // on the water beside a road cell on water), then the core.
     if (options.roads) {
@@ -167,6 +193,9 @@ void draw_routes(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t
             }
             for (const std::int32_t c : r.cells) {
                 const std::int64_t i = local(c);
+                if (i >= 0 && is_crossing(r, static_cast<std::size_t>(i))) {
+                    continue;  // P6-06a 2.9: a ferry road's land cells only
+                }
                 if (i >= 0 && seen[static_cast<std::size_t>(i)] == 0U) {
                     seen[static_cast<std::size_t>(i)] = 1U;
                     list.push_back(static_cast<std::int32_t>(i));

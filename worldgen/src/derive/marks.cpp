@@ -200,7 +200,8 @@ namespace {
 constexpr std::array<std::string_view, MARKS_FIELD_COUNT> FIELD_NAMES = {
     "battle_base",     "battle_unit",     "battle_max",      "plague_base", "plague_unit", "plague_max",
     "famine_base",     "famine_unit",     "famine_max",      "sack_base",   "sack_unit",   "sack_max",
-    "ruin_base",       "ruin_unit",       "ruin_max",        "raid_min_dead", "ravage_base", "ravage_unit",
+    "ruin_base",       "ruin_unit",       "ruin_max",        "raid_min_dead", "raid_base",   "raid_unit",
+    "raid_max",        "ravage_base",     "ravage_unit",
     "ravage_max",      "refuge_base",     "refuge_unit",     "refuge_max",  "blight_radius_1", "blight_radius_2",
     "blight_radius_3", "dark_base",       "dark_unit",       "dark_max",    "horror_base", "horror_unit",
     "horror_max",      "relic_radius",
@@ -210,7 +211,8 @@ std::int64_t* field_ptr(MarksTuning& t, std::size_t k) noexcept {
     std::int64_t* const fields[MARKS_FIELD_COUNT] = {
         &t.battle_base,     &t.battle_unit,     &t.battle_max,  &t.plague_base, &t.plague_unit, &t.plague_max,
         &t.famine_base,     &t.famine_unit,     &t.famine_max,  &t.sack_base,   &t.sack_unit,   &t.sack_max,
-        &t.ruin_base,       &t.ruin_unit,       &t.ruin_max,    &t.raid_min_dead, &t.ravage_base, &t.ravage_unit,
+        &t.ruin_base,       &t.ruin_unit,       &t.ruin_max,    &t.raid_min_dead, &t.raid_base,   &t.raid_unit,
+        &t.raid_max,        &t.ravage_base,     &t.ravage_unit,
         &t.ravage_max,      &t.refuge_base,     &t.refuge_unit, &t.refuge_max,  &t.blight_radius_1,
         &t.blight_radius_2, &t.blight_radius_3, &t.dark_base,   &t.dark_unit,   &t.dark_max,    &t.horror_base,
         &t.horror_unit,     &t.horror_max,      &t.relic_radius,
@@ -349,10 +351,11 @@ std::vector<MarkIntent> derive_marks(const MarksInput& input, const MarksTuning&
             const std::int64_t dead = facts.value(e, "dead");
             settlement_point(SOURCE_M4, MARK_SACKED, e, dead, mark_radius(t.sack_base, t.sack_unit, t.sack_max, dead));
         } else if (e.kind == k.monster_raid) {  // M6
-            if (facts.value(e, "dead") >= t.raid_min_dead) {
-                const std::int64_t might = facts.might(facts.role_first(e, "monster"));
-                settlement_point(SOURCE_M6, MARK_RAVAGED, e, might,
-                                 mark_radius(t.ravage_base, t.ravage_unit, t.ravage_max, might));
+            // P6-06a 3.1: sized by its dead, like a battlefield.
+            const std::int64_t dead = facts.value(e, "dead");
+            if (dead >= t.raid_min_dead) {
+                settlement_point(SOURCE_M6, MARK_RAVAGED, e, dead,
+                                 mark_radius(t.raid_base, t.raid_unit, t.raid_max, dead));
             }
         } else if (e.kind == k.settlement_overrun) {  // M7
             const std::int64_t might = facts.might(facts.role_first(e, "monster"));
@@ -371,7 +374,13 @@ std::vector<MarkIntent> derive_marks(const MarksInput& input, const MarksTuning&
                                          rule == 7 ? SOURCE_M8 : SOURCE_M12, 0});
             }
         } else if (e.kind == k.refuge_hidden) {  // M9
-            const std::int64_t years = std::max<std::int64_t>(0, e.end_year - e.year + 1);
+            // P6-06a 3.1 (K-R1): years stood, max(1, end - year), the end
+            // the town's ruin or E, the measure of M10 and M13.
+            const db::SettlementRow* s = marks_detail::by_id(input.settlements, facts.settlement_of(e));
+            if (s == nullptr) {
+                fail("e" + num(e.id) + " has no place");
+            }
+            const std::int64_t years = std::max<std::int64_t>(1, s->ruined_year.value_or(input.end_year) - e.year);
             settlement_point(SOURCE_M9, MARK_REFUGE, e, years,
                              mark_radius(t.refuge_base, t.refuge_unit, t.refuge_max, years));
         } else if (e.kind == k.blight) {  // M11

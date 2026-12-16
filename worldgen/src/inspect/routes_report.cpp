@@ -1,4 +1,4 @@
-// P6-03 16: the section [routes] of the world report v4.
+// P6-03 16: the section [routes] of the world report v4 (v9: P6-06a 2.8).
 
 #include <algorithm>
 #include <cstddef>
@@ -88,7 +88,8 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
             return false;
         };
         std::int64_t roads = 0, pass_roads = 0, trails = 0, sea = 0, points_bytes = 0;
-        std::int64_t by_trace[4] = {0, 0, 0, 0};
+        std::int64_t by_trace[5] = {0, 0, 0, 0, 0};
+        std::int64_t ferries = 0, ferry_cells = 0;
         std::map<std::int32_t, std::int64_t> road_cell_rows;  // cell -> rows of kinds 1, 2
         std::set<std::int32_t> trail_cells, fords, bridges;
         std::vector<std::int64_t> detours;
@@ -101,7 +102,15 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
                 ++roads;
                 pass_roads += r.kind == 2 ? 1 : 0;
                 ++by_trace[r.trace];
+                // P6-06a 2.8: a ferry road's land cells only; its crossing
+                // cells are counted apart.
+                const bool ferry = r.trace == static_cast<int>(derive::TRACE_FERRY);
+                ferries += ferry ? 1 : 0;
                 for (const std::int32_t c : r.cells) {
+                    if (ferry && water[static_cast<std::size_t>(c)] >= 2) {
+                        ++ferry_cells;
+                        continue;
+                    }
                     ++road_cell_rows[c];
                 }
                 if (r.cells.size() >= 2U) {
@@ -126,7 +135,11 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
             if (r.kind <= 3) {
                 joined.insert(r.from_settlement);
                 joined.insert(r.to_settlement);
+                const bool ferry = r.trace == static_cast<int>(derive::TRACE_FERRY);
                 for (const std::int32_t c : r.cells) {
+                    if (ferry && water[static_cast<std::size_t>(c)] >= 2) {
+                        continue;  // P6-06a 2.8: a crossing is neither a ford nor a bridge
+                    }
                     if (water[static_cast<std::size_t>(c)] == 1) {
                         (river[static_cast<std::size_t>(c)] >= derive::BRIDGE_CLASS ? bridges : fords).insert(c);
                     } else if (water[static_cast<std::size_t>(c)] >= 2) {
@@ -181,7 +194,8 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
             out += '\n';
         };
         line("roads", num(roads));
-        line("roads_by_trace", num(by_trace[0]) + "/" + num(by_trace[1]) + "/" + num(by_trace[2]) + "/" + num(by_trace[3]));
+        line("roads_by_trace", num(by_trace[0]) + "/" + num(by_trace[1]) + "/" + num(by_trace[2]) + "/" +
+                                   num(by_trace[3]) + "/" + num(by_trace[4]));
         line("pass_roads", num(pass_roads));
         line("trails", num(trails));
         line("trails_untraced", num(untraced));
@@ -193,6 +207,8 @@ db::Result<std::string> routes_section(const db::WorldReader& world) {
         line("road_beach_permille", num(permille(on_beach, road_cells)));
         line("fords", num(static_cast<std::int64_t>(fords.size())));
         line("bridges", num(static_cast<std::int64_t>(bridges.size())));
+        line("ferries", num(ferries));
+        line("ferry_cells", num(ferry_cells));
         line("trail_cells", num(static_cast<std::int64_t>(trail_cells.size())));
         line("settlements_unjoined", num(unjoined));
         line("trails_per_settlement_p50", num(pq(per_settlement, 50)));

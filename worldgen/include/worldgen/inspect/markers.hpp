@@ -175,6 +175,8 @@ inline constexpr Rgb ROUTE_TRAIL{140, 88, 38};
 inline constexpr Rgb ROUTE_SEA{238, 242, 246};
 inline constexpr Rgb ROUTE_OLD_ROAD{178, 164, 142};
 inline constexpr Rgb ROUTE_OLD_ROAD_EDGE{92, 84, 74};
+// P6-06a 2.9: a ferry's crossing, short dark dashes on the water.
+inline constexpr Rgb ROUTE_FERRY{58, 34, 16};
 // P5-11 11.1 (part D reading): the glyph is drawn one glyph cell above its
 // cell when the place has a settlement, so that the settlement or ruin
 // glyph stays visible, else at its cell.
@@ -345,7 +347,12 @@ void draw_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_
 // 17.4 as changed by look round two (impl notes): old roads (broken and
 // cased, solid on water), sea-route dashes reaching the harbour glyphs, trail
 // dots, the road casing (on water only beside a road cell on water, in
-// ROUTE_BRIDGE_EDGE), the road core. Called before draw_markers, so every glyph lies
+// ROUTE_BRIDGE_EDGE), the road core. P6-06a 2.9: passes 1, 4 and 5 draw a
+// ferry road's (trace 4) land cells only (an old ferry's crossing is not
+// drawn); pass 3a, after the trails and before the roads, when options.roads,
+// draws the crossing cells of each ferry road in force at chain positions p
+// (in the row's whole chain) with p mod 4 < 2 in ROUTE_FERRY, with no case.
+// Called before draw_markers, so every glyph lies
 // above every route. FatalError "draw_markers: ..." for a scale outside 1 to
 // 16, a buffer that is not 3 (width k) (height k) bytes, or a water span
 // that is not width x height cells (when the index has rows).
@@ -398,10 +405,11 @@ struct SiteGroup {
 // P6-05 14.1: the land marks of in_year(year) tinted onto the map, under
 // every route and glyph: for each land cell (region layer > 0) the shown
 // mark is the first covering point mark by (kind priority 8, 6, 1, 4, 2, 3,
-// 5, 7, then smallest id), else, on cells with (x + y) mod 4 = 0, the first
-// covering region mark in the same order; each pixel out = (c (16 - a) + t a
-// + 8) div 16 with a = MARK_TINT, or MARK_TINT_OLD for a mark
-// OLD_RUIN_YEARS or more before Y. Nothing when options.land_marks is false.
+// 5, 7, then larger year, then larger id; P6-06a 4: the youngest of a stack),
+// else, on cells with (x + y) mod 4 = 0, the first covering region mark in
+// the same order; each pixel out = (c (16 - a) + t a + 8) div 16 with a =
+// MARK_TINT, or MARK_TINT_OLD for a shown mark OLD_RUIN_YEARS or more
+// before Y. Nothing when options.land_marks is false.
 // FatalError "draw_markers: ..." for a scale outside 1 to 16, a buffer that
 // is not 3 (width k) (height k) bytes, or a region layer that is not width x
 // height cells (when the index has rows).

@@ -47,6 +47,15 @@ inline constexpr std::int64_t BRIDGE_CELLS_MAX = 160;
 // writes with the tuning's shared_ground (0 or 1); the reader's region check
 // (W8) reads it, never the data present when it runs (L-N2). Absent means 0.
 inline constexpr std::string_view META_SHARED_GROUND = "routes.shared_ground";
+// P6-06a 2.7: the meta key the stage writes with the tuning's ferry_permille
+// (0 when the field is absent); the reader's code check (W1) reads it.
+// Absent means 0; a value must be 0 or in FERRY_PERMILLE_MIN to _MAX.
+inline constexpr std::string_view META_FERRY_PERMILLE = "routes.ferry_permille";
+inline constexpr std::int64_t FERRY_PERMILLE_MIN = 1000;
+inline constexpr std::int64_t FERRY_PERMILLE_MAX = 100000;
+// P6-06a 2.5: the trace of a ferry road (a land leg, one crossing of lake or
+// sea, a land leg).
+inline constexpr std::int64_t TRACE_FERRY = 4;
 
 // The row kinds of 10 and their width classes.
 inline constexpr std::int64_t ROAD_KIND_ROAD = 1;
@@ -114,6 +123,10 @@ struct RoutesTuning {
     // tiers 1 to 3 for a later road or trail, whatever its region. Optional
     // in the data, absent = 0 (the earlier rule).
     std::int64_t shared_ground = 1;
+    // P6-06a 2.6: a water step of a ferry search weighs L * ferry_permille
+    // (L 5 straight, 7 diagonal); 0 = off (no ferry, the rule of P6-03).
+    // Optional in the data, absent = 0.
+    std::int64_t ferry_permille = 4000;
     friend bool operator==(const RoutesTuning&, const RoutesTuning&) = default;
 };
 
@@ -183,6 +196,9 @@ struct CostGrid {
 inline constexpr std::uint8_t SHARED_ROAD = 1;
 inline constexpr std::uint8_t SHARED_TRAIL = 2;
 inline constexpr std::uint8_t SHARED_SEA = 4;
+// P6-06a 2.4: a crossing cell of an earlier ferry road; read only by the
+// ferry search (never ground, never shared for roads, bridges or trails).
+inline constexpr std::uint8_t SHARED_FERRY = 8;
 struct SharedCells {
     const std::vector<std::uint8_t>* mask = nullptr;  // nullptr: no shared cell
     std::uint8_t bits = 0;
@@ -276,6 +292,21 @@ struct TraceResult {
 [[nodiscard]] TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to,
                                     const SharedCells& shared, const RoutesTuning& t);
 
+// P6-06a 2.2: the ferry search from town cell `from` to town cell `to` on
+// different land bodies (`body`: land body by cell, 0 on lake or sea). The
+// cell classes A (land of body(from)), W (water >= 2) and B (land of
+// body(to)); moves A-A and B-B with the land corner rule at
+// step_cost(u, v, false, false) times steep_factor when region(v) is not
+// allowed by `rule` (P or realm land; rule.idx and rule.realm only), A-W and
+// W-B at L * ferry_permille, W-W with the water corner rule at
+// L * ferry_permille, times shared_permille / 1000 on a cell whose mask
+// (shared.mask) has SHARED_FERRY. Tier 4 and the chain (A cells, one run of
+// W cells, B cells) on success; tier 0 when the heap empties or max_settled
+// is reached, or t.ferry_permille is 0.
+[[nodiscard]] TraceResult trace_ferry(const CostGrid& grid, const LandRule& rule,
+                                      const std::vector<std::uint32_t>& body, std::int32_t from, std::int32_t to,
+                                      const SharedCells& shared, const RoutesTuning& t);
+
 // --- L-N6 smoothing ---------------------------------------------------------------
 
 // Counts of smooth_land (not stored).
@@ -333,6 +364,8 @@ struct RoadCheckLayers {
     std::int64_t bridge_cells = 0;
     // L-N9: meta routes.shared_ground of the world (0 when absent).
     std::int64_t shared_ground = 0;
+    // P6-06a 2.7: meta routes.ferry_permille of the world (0 when absent).
+    std::int64_t ferry_permille = 0;
 };
 
 // Lead ruling L-N7: the realm land of a road built in `year` by `builder`:

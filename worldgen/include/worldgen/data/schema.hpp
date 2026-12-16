@@ -172,6 +172,11 @@ struct Field {
     // (P0-03 7.5 step 4). Fatal if name is not a valid name or
     // !type.accepts(default_value).
     [[nodiscard]] static Field optional(std::string name, Type type, Value default_value);
+    // P6-06a 2.6: an optional field whose absent value is a sentinel outside
+    // the type's range ("off"), applied unchecked when the field is absent; a
+    // present value is still checked against the type. Fatal if name is not a
+    // valid name or the type accepts the sentinel (use optional then).
+    [[nodiscard]] static Field optional_off(std::string name, Type type, Value off_value);
 
     [[nodiscard]] bool is_required() const noexcept { return !default_value.has_value(); }
 };

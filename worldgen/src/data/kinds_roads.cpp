@@ -162,6 +162,10 @@ Schema derive_routes_schema() {
         // Lead ruling L-N9 (impl notes, "Look round four"): optional, absent =
         // 0, the earlier rule; the range 0 to 1 is its data check.
         Field::optional("shared_ground", Type::integer(0, 1), Value::integer(0)),
+        // P6-06a 2.6: the ferry of a road between two land bodies that no
+        // bridge reaches; optional, absent = 0 (off, the earlier rule), a
+        // present value in 1000 to 100000. No data check.
+        Field::optional_off("ferry_permille", Type::integer(1000, 100000), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"routes_costs",
@@ -263,6 +267,7 @@ Schema derive_marks_schema() {
     group("sack");
     group("ruin");
     fields.push_back(i("raid_min_dead", 0, 1000000));
+    group("raid");  // P6-06a 3.2: a raid's mark by its dead
     group("ravage");
     group("refuge");
     fields.push_back(i("blight_radius_1", 1, 128));
@@ -276,8 +281,8 @@ Schema derive_marks_schema() {
               [](const Record& r) -> std::optional<std::string> {
                   std::string out;
                   const auto add = [&out](const std::string& m) { out += (out.empty() ? "" : "; ") + m; };
-                  for (const char* g : {"battle", "plague", "famine", "sack", "ruin", "ravage", "refuge", "dark",
-                                        "horror"}) {
+                  for (const char* g : {"battle", "plague", "famine", "sack", "ruin", "raid", "ravage", "refuge",
+                                        "dark", "horror"}) {
                       const std::string b = std::string(g) + "_base", m = std::string(g) + "_max";
                       const std::int64_t a = r.get_int(b), c = r.get_int(m);
                       if (a > c) {

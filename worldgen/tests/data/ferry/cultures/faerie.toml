@@ -1,0 +1,32 @@
+[culture.faerie]
+race = "faerie"
+name = "Faerie"
+
+[culture.faerie.naming]
+onsets = ["", "v", "f", "w", "l", "s", "t", "gl", "sh", "wh", "fl", "tw", "m"]
+nuclei = ["i", "i", "ee", "ie", "ie", "ia", "ia", "a", "a", "y", "y", "ae", "ae", "ou", "o", "o"]
+codas = ["", "", "ll", "n", "sh", "th", "sk", "ss"]
+patterns = ["ONON", "ONONON", "ONC", "ONONC", "ONCON"]
+god_patterns = ["ONON", "ONONON", "ONONC", "ONCON"]
+min_letters = 3
+max_letters = 10
+forbidden = ["eee", "iee", "yy", "ouou", "shsh", "ass"]
+god_forms = ["{root}"]
+civilization_forms = ["The {root} Ring", "The Circle of {root}", "The {root} Court"]
+settlement_forms = ["{root}", "{root} Glade", "{root} Hollow", "{root}"]
+site_forms = ["{root} Watch", "The Thorn of {root}"]
+person_forms = ["{root}"]
+tower_forms = ["The Thorn-Tower of {root}", "{root}'s Moonspire"]
+library_forms = ["The Dream-Hollow of {root}"]
+book_titles = ["The Book of Glimmers", "On the Dreams of Moths", "The Dew-Book", "The Little Mysteries", "On Hidden Ways", "The Thistle Pages", "The Riddle of Hollows", "The Book of Moonmilk"]
+regnal_permille = 0
+cult_forms = ["The Dreamers of {god}", "The Silver Ring of {god}"]
+temple_forms = ["The Bower of {god}", "The Moon-Glade of {god}"]
+sanctum_forms = ["The Lost Bower of {god}"]
+sacred_forms = ["The Shining Ring of {god}"]
+profane_forms = ["The Black Ring of {god}"]
+artifact_forms = ["{root}", "The Moon-{title} of {root}", "The {title} of {root}"]
+# FA-04 11.5 (generator 0.39.0): the names of knightly orders and their seats.
+order_forms = ["The Thorn Wardens of the {emblem}", "The {emblem} Briarguard"]
+order_holy_forms = ["The Thorn Wardens of {god}"]
+order_seat_forms = ["The {emblem} Thicket", "The Hollow of the {emblem}"]
