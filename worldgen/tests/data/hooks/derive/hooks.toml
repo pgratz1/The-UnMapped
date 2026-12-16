@@ -1,0 +1,13 @@
+# P6-07 fixture tuning (docs/specs/p6-07-quest-hooks.md 18.3): the shipped fields of 8.2 with a floor that every
+# hooks-small world falls short of, so that the floor's three steps run in the golden cases.
+[derive.hooks]
+annals = 1
+annals_min_years = 100
+rolls = 1
+roll_min_battles = 1
+plunder = 1
+near_cells = 128
+claim_years = 500
+floor = 1
+floor_hooks = 200
+floor_templates = 25

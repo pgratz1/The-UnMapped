@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.dark_deed_wrong]
+number = 11
+title = "A dark deed to answer"
+form = "deliver"
+cap = 64

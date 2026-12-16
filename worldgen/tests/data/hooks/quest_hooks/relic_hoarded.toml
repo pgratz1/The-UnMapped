@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.relic_hoarded]
+number = 2
+title = "A relic in a hoard"
+form = "recover"
+cap = 64

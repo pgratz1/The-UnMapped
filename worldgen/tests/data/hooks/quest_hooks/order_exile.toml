@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.order_exile]
+number = 12
+title = "An order in exile"
+form = "deliver"
+cap = 64

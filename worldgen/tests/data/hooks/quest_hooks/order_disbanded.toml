@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.order_disbanded]
+number = 14
+title = "A disbanded order"
+form = "find"
+cap = 64

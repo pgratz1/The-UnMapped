@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3): cap 2
+[quest_hook.prize_talk]
+number = 25
+title = "Talk of a prize"
+form = "recover"
+cap = 2

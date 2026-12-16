@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.forsworn_hero]
+number = 5
+title = "The forsworn hero"
+form = "find"
+cap = 64

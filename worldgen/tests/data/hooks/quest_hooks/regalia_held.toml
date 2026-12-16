@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.regalia_held]
+number = 3
+title = "Regalia held by another"
+form = "recover"
+cap = 64

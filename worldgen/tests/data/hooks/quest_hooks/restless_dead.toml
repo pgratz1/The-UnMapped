@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.restless_dead]
+number = 24
+title = "The restless dead"
+form = "clear"
+cap = 4

@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3): cap 2
+[quest_hook.claim_unpressed]
+number = 18
+title = "A claim not pressed"
+form = "deliver"
+cap = 2

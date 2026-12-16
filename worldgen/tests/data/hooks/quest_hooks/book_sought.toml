@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.book_sought]
+number = 23
+title = "A book sought"
+form = "recover"
+cap = 4
