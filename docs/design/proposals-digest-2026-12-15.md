@@ -38,6 +38,16 @@ Tags as in the last digest: NEW (the doc is silent: add), CHANGES (the doc says 
 
 - Decided by: Paul, 2026-12-15 ("we should also ensure no boring worlds where none of these things happen"). The wording as a rule for every stage is a lead reading.
 
+**A5.7 NEW: placed chronicles.** Beside the line on lore ("Books, inscriptions and dialogue are rendered from event records"):
+> Some great chronicles are placed by the generator, as spellbooks are: a realm's annals in its capital or surviving in its ruins, an order's roll of battles at its seat. They can be sought for the history they tell, and a quest hook may point at one.
+
+- Decided by: Paul, 2026-12-15, for stage P6-07. The two examples are the lead's.
+
+**A5.8 NEW: ordinary books.**
+> Besides spellbooks and placed chronicles, the world is scattered with generated books for the player to find: lore books told from the event records, and other books of every kind.
+
+- Decided by: Paul, 2026-12-15. Runtime or enrichment work after P6 (lead reading); what the other books are is open.
+
 ### 6. World database
 
 **A6.1 NEW (borderline): derived sites.**

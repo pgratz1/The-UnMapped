@@ -2560,3 +2560,13 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Thin dungeon worlds and the undead share of dens (Q-P6-04a-7) wait until the quest hooks are in place; it is the item that concerns Paul most.
 - References for town and dungeon layout, found by Paul: MapGenerator (probabletrain; tensor-field streets), TownGeneratorOS (watabou; wards, walls and gates), Azgaar's Fantasy Map Generator, donjuan, @halftheopposite/dungeon, jamis/dnd-dungeon, Mipui. The lead's reading: references for method, reimplemented in our integer C++ and never copied or linked, since stored plans must be byte-identical and the project is MIT. The P6-08 spec writer reads the first two and verifies every licence.
 - Status: recorded. The addendum `proposals-digest-2026-12-15.md` carries the entries since the last digest to the design conversation.
+
+### Placed chronicles in P6-07, and books scattered through the world (Paul, 2026-12-15)
+
+- Date: 2026-12-15
+- From: Paul, on the lead's proposal
+- Design section: 5, 7, 9
+- Problem: the books history records are casters' spellbooks only, and the design doc leaves lore books wholly to the runtime, so no lore book has a place in the world file that a quest can name.
+- Decision: Paul: "Yes, add placed chronicles to the P6-07 plan as well as later we should have generated lore books and other books scattered around for the player to find."
+- The lead's reading: (1) P6-07 derives a table of great chronicles (such as a realm's annals at its capital or in its ruins, an order's roll of battles at its seat) from the frozen record, and a quest hook may name one; history is not changed. (2) Generated lore books and other books, found lying about in towns, homes and dungeons, are runtime or enrichment work after P6; they read the world file and are not stored in it. What the other books are (tales, songs, manuals, letters) is still to be designed.
+- Status: decided; (1) goes into the P6-07 spec, (2) waits for the milestone that fills interiors.

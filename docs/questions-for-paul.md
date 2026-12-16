@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 428, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 429, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -51,6 +51,7 @@ Work the lead took from the answers (not questions): record a famine or plague i
 | Q-P6-04a-3 | May caches and lesser items lie in places a living realm still holds? | No: only in ruins, lairs, abandoned mines, tombs and the like; at most two lesser prizes in a dungeon, and only where it has no other prize. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
 | Q-P6-04a-4 | Does a relic still enshrined in a fallen temple make that temple a dungeon? | Yes. | `docs/specs/p6-04a-dungeon-prizes.md` (branch `p6/04a-dungeon-prizes`) | As recommended (Paul, 2026-12-14: "I agree with all the recommendations"). |
 | Q-P6-04a-5 | May a monster whose lair is in a neighbouring region carry off a lost or cast-out relic? As built only a lair in the relic's own region counts, and 88 of 98 loose relics have none, so a relic is carried in about 9% of worlds. | Yes, a neighbouring region within about 3 km (192 cells): about 37% of worlds. | `docs/reviews/p6-04a-calibration.md` | Yes (Paul, 2026-12-15: "yes I think so"). |
+| Q-P6-07-A | Should great chronicles (a realm's annals, an order's roll of battles) be placed in the world like spellbooks, as goals quest hooks can name? | Yes, in P6-07, as a derived table. | lead, 2026-12-15 | Yes (Paul, 2026-12-15: "Yes, add placed chronicles to the P6-07 plan as well as later we should have generated lore books and other books scattered around for the player to find."). |
 | Q-P6-06-A | Where do the ferry crossing and the rock character layer go? | The ferry in a small follow-up to the road network; the rock layer in its own stage before P6-08, so town plans can read it. | design doc revision 286 | As recommended (Paul, 2026-12-15: "I agree with all the recommendations"). |
 | Q-P6-05-5 | Should raid marks be sized by the dead and refuges varied by how long they stood? | Yes, with the next stage that touches marks. | `docs/reviews/p6-05-land-marks-world-critic.md` F3 | As recommended (Paul, 2026-12-15). |
 | Q-ART-1 | When do the large art files move out of the repository? | After P6 closes, since it changes how both sessions build. | design doc revision 286, section 7 | As recommended (Paul, 2026-12-15). |
