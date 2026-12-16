@@ -434,7 +434,7 @@ reader H4-giver | UPDATE quest_hook SET giver_id = 999999 WHERE id = 1 | quest_h
 reader H4-cell | UPDATE quest_hook SET x = x + 1 WHERE id = 1 | quest_hook: h1 names a missing x
 reader H4-year | UPDATE quest_hook SET year = year + 1 WHERE id = 1 | quest_hook: h1 names a missing year
 reader H5 | UPDATE quest_hook SET giver_type = 4, giver_id = (SELECT id FROM settlement WHERE ruined_year IS NOT NULL ORDER BY id LIMIT 1) WHERE id = (SELECT id FROM quest_hook WHERE giver_type = 4 ORDER BY id LIMIT 1) | quest_hook: h10 has a giver gone at E
-reader H6 | UPDATE quest_hook_param SET value = 1 WHERE seq = 2 AND hook = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1) | quest_hook: h2 does not hold at E
+reader H6 | UPDATE quest_hook SET event = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1), year = (SELECT year FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) WHERE id = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1); UPDATE quest_hook_param SET value = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) WHERE seq = 2 AND hook = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1) | quest_hook: h2 does not hold at E
 reader H7 | UPDATE meta SET value = '0' WHERE key = 'hooks.floor' | quest_hook: h13 is a floor row it should not be
 reader H8 | UPDATE quest_hook SET fallback = 1 - fallback WHERE id = (SELECT max(id) FROM quest_hook) | quest_hook: rows disagree at t25
 reader H9 | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'hooks.capped' | meta: hooks.capped is 5 and does not fit the hooks

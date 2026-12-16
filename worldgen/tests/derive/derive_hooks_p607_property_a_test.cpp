@@ -1,7 +1,7 @@
 // P6-07 quest hooks and placed chronicles (docs/specs/p6-07-quest-hooks.md r2) 18.1 item 5, CTest entry
 // `worldgen-tests-hooks-property-a`: invariants 1 to 7 of 15 on shipped seeds 0 to 9 at 512 (each against the
-// `--until spellbooks` run of the same seed), the floor met or its shortfall stated with the shipped tuning, and
-// invariant 8 (two runs identical, four threads for the earlier stages identical to one).
+// `--until spellbooks` run of the same seed) and the floor met or its shortfall stated with the shipped tuning
+// (invariant 8 is in property_c, split for time).
 //
 // Every case needs generator 0.51.0 and UNMAPPED_P607_API; before integration each returns with a MESSAGE.
 
@@ -32,15 +32,6 @@ TEST_CASE("P6-07 15 invariants 1 to 7: shipped seeds 0 to 9 at 512") {
         CHECK((static_cast<I64>(w.hooks->size()) >= t.at("floor_hooks") || w.meta.at("hooks.floor_short") != "0"));
         CHECK((static_cast<I64>(templ.size()) >= t.at("floor_templates") || w.meta.at("hooks.variety_short") != "0"));
     }
-}
-
-TEST_CASE("P6-07 15 invariant 8: two runs identical; four threads for the earlier stages change nothing") {
-    P607_REQUIRE_INTEGRATED();
-    const std::string a = p607api::generated(3, 512, p607api::shipped(), "det-a");
-    const std::string b = p607api::generated(3, 512, p607api::shipped(), "det-b");
-    const std::string c = p607api::generated(3, 512, p607api::shipped(), "det-c", 4);
-    p607_prop::check_determinism(a, b);
-    p607_prop::check_determinism(a, c);
 }
 
 }  // TEST_SUITE

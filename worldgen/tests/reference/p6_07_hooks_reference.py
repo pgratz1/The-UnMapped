@@ -2478,8 +2478,13 @@ CORRUPTIONS = (
     ("H4-year", "UPDATE quest_hook SET year = year + 1 WHERE id = 1"),
     ("H5", "UPDATE quest_hook SET giver_type = 4, giver_id = (SELECT id FROM settlement WHERE ruined_year IS NOT NULL "
            "ORDER BY id LIMIT 1) WHERE id = (SELECT id FROM quest_hook WHERE giver_type = 4 ORDER BY id LIMIT 1)"),
-    ("H6", "UPDATE quest_hook_param SET value = 1 WHERE seq = 2 AND hook = (SELECT id FROM quest_hook WHERE template = 4 "
-           "ORDER BY id LIMIT 1)"),
+    # H6: the first T4 row takes the last T4 row's corruption (event, year and parameter), a 117 of another artifact, so
+    # the condition of 6.2 fails whether H6 reads the row's event (the engineer's reading 13) or its parameter (H-T10).
+    ("H6", "UPDATE quest_hook SET event = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1), "
+           "year = (SELECT year FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) "
+           "WHERE id = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1); "
+           "UPDATE quest_hook_param SET value = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) "
+           "WHERE seq = 2 AND hook = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1)"),
     ("H7", "UPDATE meta SET value = '0' WHERE key = 'hooks.floor'"),
     ("H8", "UPDATE quest_hook SET fallback = 1 - fallback WHERE id = (SELECT max(id) FROM quest_hook)"),
     ("H9", "UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'hooks.capped'"),
