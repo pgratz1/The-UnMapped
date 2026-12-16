@@ -764,23 +764,23 @@ expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 2
 expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
 expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
 
-grid annals-sacked from=annals   # 10 sacked by 2 (capital 20 stands): S1 plundered to 20 from ruin 230; T22 by realm 1
+grid annals-sacked from=annals   # 10 sacked by 2 (capital 20 stands): annals are never plundered (L-H7), S4 left in ruin 230 with the ruin event e220; T22 by realm 1
 set head=town id=10 ruined=600 ruin_event=220
 event id=220 kind=sacked year=600 r.attacker=2 r.defender=1
 dsite id=230 kind=15 region=1 x=10 y=10 settlement=10 origin_event=220
-expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 3 site 0 town 20 from 230 e220 rule S1
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
 expect chronicle k2 kind 1 subject 2 years 0-1000 events 2 state 1 site 0 town 20 from 0 e2 rule S3
 expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
-expect hook t22 g3:1 t12:1 site 0 town 20 cell 2,50,50 y600 e220 fb0 fl0 p 3
+expect hook t22 g3:1 t12:1 site 230 town 10 cell 1,10,10 y600 e220 fb0 fl0 p 2
 expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
 
-grid annals-lost from=annals-sacked   # the sacker ended (S2): left in the ruin 230, survived 1
+grid annals-lost from=annals-sacked   # the sacker ended: still S4 in the ruin 230 (annals are never plundered, so never lost; L-H7), survived 0
 set head=civ id=2 ended=900
-expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S2
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
 expect chronicle k2 kind 1 subject 2 years 0-900 events 2 state 1 site 0 town 20 from 0 e2 rule S3
 expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
 expect hook t22 g3:1 t12:1 site 230 town 10 cell 1,10,10 y600 e220 fb0 fl0 p 2
-expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
 
 grid annals-ruined from=annals   # 10 abandoned (not sacked): S4 at its ruin 231 with the ruin event
 set head=town id=10 ruined=600 ruin_event=221
@@ -807,7 +807,7 @@ set head=civ id=2 capital=0
 expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
 expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
 
-grid annals-noplunder from=annals-sacked   # plunder 0: S4 at the ruin with the sack event
+grid annals-noplunder from=annals-sacked   # plunder 0: the same S4 at the ruin with the sack event (annals ignore plunder, L-H7)
 tuning plunder=0
 expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
 expect chronicle k2 kind 1 subject 2 years 0-1000 events 2 state 1 site 0 town 20 from 0 e2 rule S3

@@ -720,9 +720,10 @@ def derive_chronicles(w, t):
             for e in sorted(w.parts):
                 if fy <= w.year(e) <= ty and any(p[2] == 3 and p[3] == c for p in w.parts[e]):
                     n += 1
-            rule, st, site, sett, frm, ev, lost = settlement_fate(w, cv["capital"], cv["founding_event"], t["plunder"] == 1)
-            if lost:
-                res.survived += 1
+            # 4.2 as amended by L-H7: annals are never plundered, whatever `plunder` says, so only S3 and S4 apply
+            # and `chronicles.survived` counts rolls only.
+            rule, st, site, sett, frm, ev, lost = settlement_fate(w, cv["capital"], cv["founding_event"], False)
+            assert not lost
             rows.append((ANNALS, 3, c, fy, ty, n, st, site, sett, frm, ev))
             res.rules[(ANNALS, c)] = rule
     if t["rolls"] == 1:
@@ -1919,12 +1920,10 @@ def reader_problem(w, stored, meta, templates_ref=None):
     for k in ch:
         state, site, frm = k[7], k[8], k[10]
         ok = True
-        if state == PLUNDERED:
-            ok = site == 0
-        if state == CARRIED:
-            ok = k[1] == ROLL and site == 0 and frm != 0
-        if state in (KEPT, LEFT):
-            ok = frm == 0
+        # 12 C4 as amended by L-H7: exactly the two rules of its parenthesis (state 3 => kind 2 and site 0; state 4 =>
+        # kind 2 and site 0); the from_site rule of 9.2 is left to C5 (the engineer's reading 14).
+        if state in (PLUNDERED, CARRIED):
+            ok = k[1] == ROLL and site == 0
         if not ok:
             return "chronicle: k%d has state %d" % (k[0], state)
     # C5, C6
@@ -2053,7 +2052,7 @@ def invariants(w, t, chron, res, caps):
         if n != (1 if meets else 0):
             bad.append("4: civilization c%d has %d annals" % (c, n))
     for k in ch:
-        if k[1] == ANNALS and k[7] not in (KEPT, LEFT, PLUNDERED):
+        if k[1] == ANNALS and k[7] not in (KEPT, LEFT):   # L-H7: never plundered, never lost
             bad.append("4: annals k%d lost" % k[0])
     for o in orders(w):
         meets = t["rolls"] == 1 and len(order_battles(w, o)) >= t["roll_min_battles"] and last_seat(w, o) != 0

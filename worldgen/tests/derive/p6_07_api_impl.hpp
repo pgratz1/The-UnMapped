@@ -2,7 +2,7 @@
 
 // P6-07 integration (docs/specs/p6-07-quest-hooks.md r2): the only file of the P6-07 tests that calls the new library
 // API. Compiled only with UNMAPPED_P607_API (p6_07_api.hpp). Every library name is the spec's (8, 10, 11); where the
-// spec leaves the spelling open it is marked GUESS: adapt this file only. The db row structs are those of 0.50.0.
+// spec leaves the spelling open it was marked GUESS and is now adapted to the 0.51.0 API. The db row structs are those of 0.50.0.
 
 #include <algorithm>
 #include <map>
@@ -44,7 +44,7 @@ inline p607_f::Tuning hooks_tuning(const wd::ContentSet& content) {
 inline p607_f::Tuning engine_default_tuning() {
     const wdv::HooksTuning r{};
     p607_f::Tuning t;
-    for (const auto& f : wdv::hooks_fields()) t[std::string(f.name)] = r.*(f.member);   // GUESS: as spellbooks_fields()
+    for (const auto& f : wdv::hooks_fields()) t[std::string(f.name)] = r.*(f.member);
     return t;
 }
 inline std::vector<std::string> engine_fields() {
@@ -54,10 +54,13 @@ inline std::vector<std::string> engine_fields() {
 }
 inline std::vector<std::string> engine_catalogue() {
     std::vector<std::string> out;
+    // The form is data (8.1), not part of the compiled HookTemplate: read it from the shipped content.
+    const std::vector<wdv::HookTemplateData> data = wdv::hook_template_data_from(shipped());
     for (const wdv::HookTemplate& t : wdv::hook_templates()) {
+        const std::string form = data.at(static_cast<std::size_t>(t.number - 1)).form;
         std::string ps;
-        for (const auto& p : t.params) ps += (ps.empty() ? "" : ",") + std::string(p.key) + ":" + d(p.type);   // GUESS: params {key, type}
-        out.push_back("template " + d(t.number) + " " + std::string(t.key) + " class " + d(t.cls) + " form " + std::string(t.form) + " target " +
+        for (const auto& p : t.params) ps += (ps.empty() ? "" : ",") + std::string(p.key) + ":" + d(p.type);   
+        out.push_back("template " + d(t.number) + " " + std::string(t.key) + " class " + d(t.cls) + " form " + form + " target " +
                       d(t.target_type) + " params " + ps);   // the golden's line without " cap N" (the cap is data)
     }
     return out;
@@ -82,7 +85,7 @@ inline Loaded load(const std::string& path) {
     if (!lh.ok()) return {std::nullopt, lh.error().message};
     auto sites = wi::SiteIndex::load(r, &lh.value());
     if (!sites.ok()) return {std::nullopt, sites.error().message};
-    auto roads = wi::RoadIndex::load(r);   // GUESS: RoadIndex::load's arguments
+    auto roads = wi::RoadIndex::load(r, &lh.value());
     if (!roads.ok()) return {std::nullopt, roads.error().message};
     auto books = wi::SpellbookIndex::load(r, &lh.value(), &sites.value());
     if (!books.ok()) return {std::nullopt, books.error().message};
@@ -454,13 +457,12 @@ inline Rows rows_of(const p607_f::Grid& g) {
 }
 inline wdv::HooksTuning tuning_of(const p607_f::Tuning& t) {
     wdv::HooksTuning r{};
-    for (const auto& f : wdv::hooks_fields()) r.*(f.member) = t.at(std::string(f.name));   // GUESS: as spellbooks_fields()
+    for (const auto& f : wdv::hooks_fields()) r.*(f.member) = t.at(std::string(f.name));
     return r;
 }
-// GUESS: HooksInput's span names (11 says "spans of 3, the template data, E").
 inline wdv::HooksInput input_of(const Rows& o, const p607_f::Grid& g, std::vector<wdv::HookTemplateData>& templ) {
     for (const p607_f::Template& t : p607_f::catalogue()) {
-        templ.push_back({t.number, "Title " + d(t.number), t.form, g.caps.at(t.number)});   // GUESS: HookTemplateData {number, title, form, cap}
+        templ.push_back({t.number, "Title " + d(t.number), t.form, g.caps.at(t.number)});
     }
     wdv::HooksInput in{};
     in.regions = o.regions;
@@ -487,7 +489,7 @@ inline wdv::HooksInput input_of(const Rows& o, const p607_f::Grid& g, std::vecto
     in.region_control = o.control;
     in.roads = o.roads;
     in.dungeons = o.dungeons;
-    in.prizes = o.prizes;
+    in.dungeon_prizes = o.prizes;
     in.spellbooks = o.copies;
     in.resting = o.resting;
     in.templates = templ;
@@ -517,7 +519,7 @@ inline std::optional<std::vector<std::string>> engine_grid_lines(const std::stri
     std::map<std::int64_t, std::string> ps;
     for (const auto& p : hk.params) ps[p.hook] += (ps[p.hook].empty() ? "" : ",") + d(p.value);
     for (const auto& h : hk.rows) {
-        out.push_back("hook t" + d(h.templ) + " g" + d(h.giver_type) + ":" + d(h.giver_id) + " t" + d(h.target_type) + ":" + d(h.target_id) +   // GUESS: QuestHookRow.templ
+        out.push_back("hook t" + d(h.templ) + " g" + d(h.giver_type) + ":" + d(h.giver_id) + " t" + d(h.target_type) + ":" + d(h.target_id) +
                       " site " + d(h.site) + " town " + d(h.settlement) + " cell " + d(h.region) + "," + d(h.x) + "," + d(h.y) + " y" + d(h.year) +
                       " e" + d(h.event) + " fb" + d(h.fallback) + " fl" + d(h.floor) + " p " + (ps[h.id].empty() ? "-" : ps[h.id]));
     }
@@ -540,8 +542,8 @@ inline std::optional<std::vector<std::string>> engine_fate_lines() {
             wdv::FateOptions fo{};
             fo.plunder = plunder == 1;
             const wdv::PlaceFate f = wdv::settlement_fate(w, u.id, 1, fo);
-            out.push_back("fate u" + d(u.id) + " plunder " + d(plunder) + " rule " + std::string(f.rule) + " state " + d(f.state) + " site " +
-                          d(f.site) + " town " + d(f.settlement) + " from " + d(f.from_site) + " e" + d(f.event) + " lost " + d(f.lost ? 1 : 0));   // GUESS: PlaceFate fields
+            out.push_back("fate u" + d(u.id) + " plunder " + d(plunder) + " rule S" + d(f.rule) + " state " + d(f.state) + " site " +
+                          d(f.site) + " town " + d(f.settlement) + " from " + d(f.from_site) + " e" + d(f.event) + " lost " + d(f.lost ? 1 : 0));
         }
         out.push_back("ruin_site_of u" + d(u.id) + " " + d(wdv::ruin_site_of(w, u.id)));
     }
@@ -571,7 +573,7 @@ inline std::string engine_place_message(const std::string& table) {
     const wdv::PlaceWorld w{o.settlements, o.civs, o.events, o.parts, o.sites, o.dsites};
     try {
         wdv::check_place_world(w);
-    } catch (const worldgen::FatalError& e) {   // GUESS: the FatalError type's namespace
+    } catch (const worldgen::FatalError& e) {
         return e.what();
     }
     return "";
