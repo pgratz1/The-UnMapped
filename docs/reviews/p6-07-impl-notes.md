@@ -84,9 +84,82 @@ Changed: `db/schema.hpp` (schema 28, five DDL statements, 54 statements), `db/wr
     `HookIndex::load` with rows but no indexes fails with "quest_hook: the table has rows but no history was given"
     (as the spellbooks reader).
 
+24. Amendment L-H7 (lead, 2026-12-16) is built: annals call `settlement_fate(u, c.founding_event)` with plunder 0
+    whatever the tuning, so they are kept (S3) or left at the ruin (S4); `plunder` affects rolls only, and
+    `chronicles.survived` counts rolls only; C4 reads "state 3 => kind 2 and site 0". `settlement_fate` keeps S1 and S2.
+
 ## Measurements
 
-See the end of this file (filled after the run).
+Identity: seeds 0 to 19 at 1024 against 0.50.0 (`--threads 1`): every `hash --detail` line equal except `file`,
+`schema`, `table meta` and the five new tables (9.4); the world report differs only in the header, the meta keys of
+9.3, `generator_version`, `schema_version`, `stages`, `content_hash`, the table counts and the two new blocks.
+
+Processor time (seed 5 at 1024, `linux-gcc-release`): `generate --until spellbooks` 25.82 s, the full run 25.77 s, so
+the stage costs less than the run-to-run noise (well under 0.1 s); `report` 0.30 s against 0.25 s (the reader
+recomputes the chronicles and hooks once).
+
+Census of seeds 0 to 99 at 1024 (default settings, generator 0.51.0 with L-H7):
+
+```
+worlds 100
+template                 worlds  median  max
+relic_lost                   57     1.0    4
+relic_hoarded                26     0.0    4
+regalia_held                 11     0.0    2
+corrupt_court                24     0.0    2
+forsworn_hero                 2     0.0    1
+dark_blade_rest              13     0.0    2
+sealed_horror                41     0.0    2
+hidden_cult_town             45     0.0    9
+hidden_cult_sanctum          16     0.0    2
+cult_exiles                  17     0.0    4
+dark_deed_wrong              23     0.0    7
+order_exile                  11     0.0    2
+order_watch                   4     0.0    2
+order_disbanded               7     0.0    1
+guild_barred                 13     0.0    2
+lair_near_town               97     3.0    9
+heir_in_exile                33     0.0    1
+claim_unpressed              91     4.0    4
+vassal_grievance             57     1.0    4
+hero_lost                    12     0.0    1
+road_given_up                99     3.0    3
+chronicle_sought             38     0.0    5
+book_sought                  98     4.0    4
+restless_dead                48     0.0    4
+prize_talk                  100     6.0    6
+hooks per world: min 10 median 25.0 max 53
+templates per world: min 5 median 10.0; worlds with fewer than six 4
+prize dungeons hooked: 912 of 1434 pooled (63.6%); worlds below min(P,6): 0
+floor rows: 0 in 0 worlds
+chronicles per world: min 7 median 13.0 max 28
+```
+
+Chronicle states pooled: kept 1322, left 54, plundered 3, carried 10; `chronicles.survived` 0 in every world.
+
+Against the lead's census (`lead-rulings-r2.md`, 200 worlds): hooks per world 10 / 25 / 53 (min / median / max)
+against 11 / 25 / 56; templates per world min 5, median 10, fewer than six in 4 of 100 against 9 of 200; prize
+dungeons hooked 63.6% pooled, as the lead's 63.6%; book_sought in 98 and restless_dead in 48 of 100 against 197 and 97
+of 200. Template shares agree within sampling (largest gaps: T9 in 16 of 100 against 21 of 200 halved, since the lead's
+script does not test that the cult is not ended; T17 33 against 27.5; T7 41 against 34.5). No large difference. The
+floor added no row in these worlds (the poorest world has 10 hooks without it).
+
+## Existing suites (`linux-gcc-release`, before the test writer's files)
+
+127 of 169 default entries pass. The 42 that fail, by cause (none is a defect of the stage as far as read):
+
+- Test-built data roots without the new required kind `quest_hook` ("the directory of required kind 'quest_hook' is
+  missing"; the lists in `p3_01_history_fixture.hpp` and the elevation, hydrology, climate, biomes, resources and
+  regions fixture roots): `-elevation-golden`, `-elevation`, `-hydrology`, `-climate`, `-biomes`, `-resources`,
+  `-regions`, `-relations`, `-alliances`, `-renaming`, `-monsters`, `-peoples`, `-conflict`, `-balance`,
+  `-engineer-a`, `-guilds-golden`, `-other`, and `worldgen-cli-tests-hydrology-elevation`, `-passes-climate`,
+  `-regions`, `-biomes`, `-resources-generate`.
+- Pinned generator 0.50.0, schema 27, `stages`, report header v9, table counts or the kind count 13:
+  `-figures`, `-artifacts-reader`, `-pantheon`, `-depths` (reader message "this build reads 27"), `-chronology`,
+  `-chronology-property`, `-engine`, `-engine-worlds-resume`, `-history-report`, `-biomes-inspect`,
+  `worldgen-cli-tests-conflict`, `-chronology`, `-engine`, `-history-settings`, `-other`.
+- Golden hashes that include the new tables or `meta`: `-sites-golden`, `-prizes-golden`, `-timeline`, `-browser`,
+  `-markers`.
 
 ## Not built as written
 
