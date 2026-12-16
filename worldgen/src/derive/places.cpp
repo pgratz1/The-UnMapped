@@ -7,6 +7,7 @@
 #include <cstdint>
 #include <span>
 #include <string>
+#include <utility>
 
 #include "worldgen/core/error.hpp"
 #include "worldgen/db/schema.hpp"
@@ -33,7 +34,39 @@ std::int64_t sacked_kind() {
     return id;
 }
 
+template <class Row, class Key>
+bool in_order(std::span<const Row> rows, const Key& key) {
+    for (std::size_t i = 1; i < rows.size(); ++i) {
+        if (!(key(rows[i - 1]) < key(rows[i]))) {
+            return false;
+        }
+    }
+    return true;
+}
+
 }  // namespace
+
+void check_place_world(const PlaceWorld& w) {
+    const auto by_id = [](const auto& r) { return r.id; };
+    const char* bad = nullptr;
+    if (!in_order(w.settlements, by_id)) {
+        bad = "settlement";
+    } else if (!in_order(w.civilizations, by_id)) {
+        bad = "civilization";
+    } else if (!in_order(w.events, by_id)) {
+        bad = "event";
+    } else if (!in_order(w.event_participants,
+                         [](const db::EventParticipantRow& p) { return std::make_pair(p.event, p.seq); })) {
+        bad = "event_participant";
+    } else if (!in_order(w.sites, by_id)) {
+        bad = "site";
+    } else if (!in_order(w.derived_sites, by_id)) {
+        bad = "derived_site";
+    }
+    if (bad != nullptr) {
+        throw FatalError(std::string("places: ") + bad + " rows are not in key order");
+    }
+}
 
 std::int64_t first_in_role(std::span<const db::EventParticipantRow> participants, const db::EventRow& e,
                            std::string_view role) {
@@ -112,6 +145,39 @@ PlaceFate place_fate(const PlaceWorld& w, std::int64_t site, std::int64_t event,
         return PlaceFate{3, false, FATE_KEPT, site, u, 0, event};
     }
     return PlaceFate{4, false, FATE_LEFT, site, u, 0, event};  // F4
+}
+
+std::int64_t ruin_site_of(const PlaceWorld& w, std::int64_t settlement) {
+    for (const db::DerivedSiteRow& d : w.derived_sites) {  // ascending id: the first is the smallest
+        if (d.kind == 15 && d.settlement == settlement) {
+            return d.id;
+        }
+    }
+    return 0;
+}
+
+PlaceFate settlement_fate(const PlaceWorld& w, std::int64_t settlement, std::int64_t event, const FateOptions& o) {
+    const db::SettlementRow* u = row_by_id(w.settlements, settlement);
+    if (u == nullptr) {
+        throw FatalError("places: settlement u" + db::format_i64(settlement) + " does not exist");
+    }
+    const auto left = [&w, u, event](int rule, bool lost) {
+        return PlaceFate{rule, lost, FATE_LEFT, ruin_site_of(w, u->id), u->id, 0,
+                         u->ruin_event != 0 ? u->ruin_event : event};
+    };
+    if (o.plunder) {
+        const Plunder p = plunder_target(w, u->id);
+        if (p.kind == PlunderKind::capital) {  // S1
+            return PlaceFate{1, false, FATE_PLUNDERED, 0, p.capital, ruin_site_of(w, u->id), p.sack};
+        }
+        if (p.kind == PlunderKind::lost) {  // S2
+            return left(2, true);
+        }
+    }
+    if (settlement_stands(w, u->id)) {  // S3
+        return PlaceFate{3, false, FATE_KEPT, 0, u->id, 0, event};
+    }
+    return left(4, false);  // S4
 }
 
 }  // namespace worldgen::derive

@@ -22,8 +22,10 @@ inline constexpr std::int64_t FATE_KEPT = 1;
 inline constexpr std::int64_t FATE_LEFT = 2;
 inline constexpr std::int64_t FATE_PLUNDERED = 3;
 
-// The committed rows the two helpers read, each in key order (ascending id;
-// participants ascending (event, seq)).
+// The committed rows the helpers read, each in key order (ascending id;
+// participants ascending (event, seq)). P6-07 10.1: this is a precondition of
+// every lookup (binary searches); a caller runs check_place_world once before
+// the first lookup, in every build.
 struct PlaceWorld {
     std::span<const db::SettlementRow> settlements;
     std::span<const db::CivilizationRow> civilizations;
@@ -32,6 +34,11 @@ struct PlaceWorld {
     std::span<const db::SiteRow> sites;
     std::span<const db::DerivedSiteRow> derived_sites;
 };
+
+// P6-07 10.1: an O(n) pass over every span of w; FatalError "places: <table>
+// rows are not in key order" (settlement, civilization, event,
+// event_participant, site, derived_site) for the first span out of order.
+void check_place_world(const PlaceWorld& w);
 
 // The first participant (by seq) of event e in role `role`, the role found
 // by key through the compiled event catalogue; 0 when none. participants in
@@ -76,5 +83,17 @@ struct PlaceFate {
     friend bool operator==(const PlaceFate&, const PlaceFate&) = default;
 };
 [[nodiscard]] PlaceFate place_fate(const PlaceWorld& w, std::int64_t site, std::int64_t event, const FateOptions& o);
+
+// P6-07 10.2: the smallest derived_site id of kind 15 (ruin) with that
+// settlement; 0 none.
+[[nodiscard]] std::int64_t ruin_site_of(const PlaceWorld& w, std::int64_t settlement);
+
+// P6-07 10.2: settlement_fate(u) for a thing kept in settlement u whose reason
+// is `event` (o.keeper_ended is ignored); rule 1 to 4 for S1 to S4: S1
+// plundered to the sacker's capital, S2 lost (lost true, the other fields as
+// S4), S3 kept in u standing, S4 left at u's ruin. FatalError "places:
+// settlement u<id> does not exist".
+[[nodiscard]] PlaceFate settlement_fate(const PlaceWorld& w, std::int64_t settlement, std::int64_t event,
+                                        const FateOptions& o);
 
 }  // namespace worldgen::derive

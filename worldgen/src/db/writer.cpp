@@ -1384,6 +1384,79 @@ void StageWriter::write_spellbook(const SpellbookTableRow& row) {
     state_->history_keys.spellbook = row.id;
 }
 
+// Schema 28 (P6-07 9.1).
+void StageWriter::write_quest_template(const QuestTemplateRow& row) {
+    require_open(state_, "write_quest_template");
+    require_next_id("write_quest_template", "quest_template", row.id, state_->history_keys.quest_template);
+    const std::int64_t ints[3] = {row.cls, row.target_type, row.cap};
+    insert_row(state_->db.get(),
+               "INSERT INTO quest_template (id, key, title, form, class, target_type, cap) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7)",
+               5, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.title);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(4, row.form);
+                   return rc;
+               },
+               "quest_template row " + format_i64(row.id));
+    state_->history_keys.quest_template = row.id;
+}
+
+void StageWriter::write_quest_template_param(const QuestTemplateParamRow& row) {
+    require_open(state_, "write_quest_template_param");
+    const std::pair<std::int64_t, std::int64_t> key{row.templ, row.seq};
+    require_next_pair("write_quest_template_param", key, state_->history_keys.quest_template_param);
+    const std::int64_t ints[1] = {row.type};
+    insert_row(state_->db.get(),
+               "INSERT INTO quest_template_param (template, seq, key, type) VALUES (?1, ?2, ?3, ?4)", 4, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.templ);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(2, row.seq);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.key);
+                   return rc;
+               },
+               "quest_template_param row " + key_text(key));
+    state_->history_keys.quest_template_param = key;
+}
+
+void StageWriter::write_chronicle(const ChronicleRow& row) {
+    require_open(state_, "write_chronicle");
+    require_next_id("write_chronicle", "chronicle", row.id, state_->history_keys.chronicle);
+    const std::int64_t ints[12] = {row.id,    row.kind,  row.subject_type, row.subject,    row.from_year, row.to_year,
+                                   row.events, row.state, row.site,        row.settlement, row.from_site, row.event};
+    insert_row(state_->db.get(),
+               "INSERT INTO chronicle (id, kind, subject_type, subject, from_year, to_year, events, state, site, "
+               "settlement, from_site, event) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
+               1, ints, NO_TEXT, "chronicle row " + format_i64(row.id));
+    state_->history_keys.chronicle = row.id;
+}
+
+void StageWriter::write_quest_hook(const QuestHookRow& row) {
+    require_open(state_, "write_quest_hook");
+    require_next_id("write_quest_hook", "quest_hook", row.id, state_->history_keys.quest_hook);
+    const std::int64_t ints[15] = {row.id,   row.templ, row.giver_type, row.giver_id, row.target_type,
+                                   row.target_id, row.site, row.settlement, row.region, row.x,
+                                   row.y,    row.year,  row.event,      row.fallback, row.floor};
+    insert_row(state_->db.get(),
+               "INSERT INTO quest_hook (id, template, giver_type, giver_id, target_type, target_id, site, settlement, "
+               "region, x, y, year, event, fallback, floor) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, "
+               "?12, ?13, ?14, ?15)",
+               1, ints, NO_TEXT, "quest_hook row " + format_i64(row.id));
+    state_->history_keys.quest_hook = row.id;
+}
+
+void StageWriter::write_quest_hook_param(const QuestHookParamRow& row) {
+    require_open(state_, "write_quest_hook_param");
+    const std::pair<std::int64_t, std::int64_t> key{row.hook, row.seq};
+    require_next_pair("write_quest_hook_param", key, state_->history_keys.quest_hook_param);
+    const std::int64_t ints[3] = {row.hook, row.seq, row.value};
+    insert_row(state_->db.get(), "INSERT INTO quest_hook_param (hook, seq, value) VALUES (?1, ?2, ?3)", 1, ints,
+               NO_TEXT, "quest_hook_param row " + key_text(key));
+    state_->history_keys.quest_hook_param = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

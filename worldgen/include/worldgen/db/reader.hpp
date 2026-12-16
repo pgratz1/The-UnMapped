@@ -274,5 +274,11 @@ private:
 [[nodiscard]] Result<std::vector<DungeonPrizeRow>> read_dungeon_prize_rows(const WorldReader& world);
 // Schema 26 (P6-06 8.1): table spellbook, ascending id.
 [[nodiscard]] Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world);
+// Schema 28 (P6-07 9.1): the five tables of the stage hooks, in key order.
+[[nodiscard]] Result<std::vector<QuestTemplateRow>> read_quest_template_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestTemplateParamRow>> read_quest_template_param_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<ChronicleRow>> read_chronicle_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestHookRow>> read_quest_hook_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

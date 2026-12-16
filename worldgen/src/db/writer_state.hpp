@@ -60,6 +60,12 @@ struct HistoryKeys {
     std::int64_t land_mark = 0;  // schema 24 (P6-05)
     std::int64_t dungeon_prize = 0;  // schema 25 (P6-04a)
     std::int64_t spellbook = 0;      // schema 26 (P6-06)
+    // schema 28 (P6-07)
+    std::int64_t quest_template = 0;
+    Pair quest_template_param{0, 0};
+    std::int64_t chronicle = 0;
+    std::int64_t quest_hook = 0;
+    Pair quest_hook_param{0, 0};
 };
 
 struct WriterState {
