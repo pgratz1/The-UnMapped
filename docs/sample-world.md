@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.47.0 (schema 24, world report format v6, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.48.0 (schema 25, world report format v7, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v6
+# worldgen report v7
 [meta]
-content_hash = bb202da82dc3b5facb04138e49f12a53de3238631d569e588189e30d960b757f
+content_hash = a3806e8a3cdb89fbfbac73a9957c2c9b0368c8d5a008f5d162bcfd9ff1419f39
 format = the-unmapped-world
-generator_version = 0.47.0
+generator_version = 0.48.0
 history_end_year = 6000
 marks.battle_base = 1
 marks.battle_max = 12
@@ -56,13 +56,50 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
+prizes.barrow_arms = 800
+prizes.cache_famine = 550
+prizes.cache_fled = 650
+prizes.cache_left = 350
+prizes.cache_overrun = 800
+prizes.cache_plague = 800
+prizes.cache_sacked = 500
+prizes.caster_staff = 1000
+prizes.den_max_cells = 8
+prizes.den_menace_min = 10
+prizes.ended_temple_relics = 1
+prizes.floor_applied = 0
+prizes.floor_item = 1
+prizes.grave_goods = 100
+prizes.grave_worth_permille = 20
+prizes.leavings = 800
+prizes.leavings_worth_permille = 250
+prizes.lesser_max = 3
+prizes.long_reign_years = 50
+prizes.lure_cells = 192
+prizes.lure_neighbours = 1
+prizes.mine_smith = 1000
+prizes.offerings = 200
+prizes.offerings_worth = 150
+prizes.order_arms = 900
+prizes.ore = 500
+prizes.ore_lost = 900
+prizes.ore_worth_per_level = 400
+prizes.regalia = 1000
+prizes.sanctum_relic = 1000
+prizes.smithwork = 1000
+prizes.spoils = 1000
+prizes.temple_relic = 1000
+prizes.tower_staff = 1000
+prizes.town_worth_permille = 50
+prizes.worth_max = 1000000
 routes.bridge_cells = 156
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 24
+schema_version = 25
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
+sites.den_fallbacks = 0
 sites.fallbacks = 2
 stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks
 [tables]
@@ -79,6 +116,7 @@ climate = 1
 culture = 6
 derived_site = 135
 dungeon = 21
+dungeon_prize = 9
 event = 1110
 event_cause = 972
 event_kind = 148
@@ -93,7 +131,7 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 54
+meta = 91
 monster = 13
 monster_kind = 9
 pass = 3
@@ -423,11 +461,22 @@ ruins = 9
 placement_fallbacks = 2
 resting_artifacts = 0/0
 dungeons = 21
-dungeons_with_content = 7
+dungeons_with_content = 11
 dungeons_by_origin = 3/2/4/0/12
-dungeon_inhabitants = 17/3/1/0/0/0
-dungeon_goals = 15/1/2/3/0
+dungeon_inhabitants = 17/3/1/0/0/0/0/0
+dungeon_goals = 11/1/2/3/0/0/4
 dungeon_levels_p50 = 1
+dens = 0/0
+lost_artifacts = 0/0/0/0
+fallen_temples = 0
+prizes = 9
+prizes_by_kind = 1/3/1/4
+prize_items_by_class = 1/0/0/0/0
+prize_items_by_quality = 0/0/1
+prize_caches_by_kind = 1/1/2/0/0
+prize_cache_worth = 1465/56/1200
+dungeons_with_prize = 476
+floor_item = 0
 event_site_rows = 137
 [land_marks]
 marks = 323
@@ -444,7 +493,7 @@ refuges_marked = 0/0
 covered_land_permille = 102
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-8d5763499a5442ae080eeb12f265d12cf85589de128bd6966414256f9d741803
+0ca2f8bba7999616ad577b6990e35bfbcde7473fe63df69fa6499031509814a6
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

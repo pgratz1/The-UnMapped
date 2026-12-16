@@ -22,6 +22,16 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-04a Dungeon prizes: schema 25, table `dungeon_prize`, lead rulings
+
+**Date:** 2026-12-15. **Stage:** P6-04a (generator 0.48.0). **Design sections:** 6 (derived features), 7, 13.
+
+- **Schema 25:** new table `dungeon_prize (id, site, kind, subkind, ref, quality, worth, civ, figure, source_event)`; site kind 16 `den` in `derived_site`; `event_site.link` 4 (a relic carried to a lair); `goal_type` 5 lesser item and 6 cache; `inhabitant_type` 6 beasts and 7 a drawn monster kind; 36 `prizes.*` meta keys; world report v7. History stays byte-identical.
+- **What the design should say** (section 6): a dungeon's prize may be an artifact, a book, a monster's hoard, a lesser magic item or a cache; a lost or cast-out relic draws a monster (the nearest living lair in its region or a neighbouring one within about 3 km, else a den on the spot); lesser magic items are stored as records and named at runtime; no prize lies in a place a living realm holds.
+- **Lead rulings L-P1 to L-P11, R-I1, R-I2** are listed in spec `docs/specs/p6-04a-dungeon-prizes.md` section 27 and written into its sections. The ones that shape the rules: L-P7 (every holding state that P6-04 places in a dungeon is a prize row), L-P9 (the reader takes the tuning from meta), L-P10 and L-P10a (the floor: one lesser item for a world that would have neither an artifact prize nor an item, by the best-placed source and else "arms of the fallen", source 16, at the greatest fallen fortress), L-P11 (neighbouring lairs, smallest distance then id, no preference for the own region).
+- **Restated targets:** no goal type above 55% of dungeons with a goal (spec r1: 45%) and neither kind above 80% of lesser prizes (70%), because content and cache share trade against each other and Paul wants caches and ore kept.
+- **Open for the design conversation:** the world critic finds many worlds still thin (93 of 200 with three or fewer items and artifacts) and the undead over-represented among dens and carried relics; whether a den's tenant should be a named monster would need history, which is closed.
+
 ### P6-04a dungeon prizes: Paul's answers (neighbouring lairs, no boring worlds)
 
 **Date:** 2026-12-15. **Stage:** P6-04a. **Design sections:** 6 (derived features), 13.

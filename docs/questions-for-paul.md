@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 424, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 3, decided 424, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -21,6 +21,7 @@ None.
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
 | Q-V3D-13-7 | Should 2048 become the default world size? (Paul's own question at the V3D-13 review.) | Paul, 2026-12-14: "I lean to yes, unless this causes a lot of rework"; he tests on 2048 worlds on the 3D track. Measured at P6-05's validation (20 seeds): most counts scale with area, but artifacts and orders sit at their caps (40 and 12), figures pass the 1024 bound of 320 in 13 of 20 worlds, dungeons with content fall to 22%, and a world costs 114 s, 558 MB and 25 MB. The lead recommends yes, as a stage of its own after P6-10 that scales caps and rates with map area; asked 2026-12-14 whether after P6-10 or sooner. The build keeps 1024 as the default and as the reference size for history; at 2048 the headset frame time is at its budget and history was tuned at 1024. | V3D-13 merge, 2026-12-12 | |
+| Q-P6-04a-7 | After dungeon prizes, 93 of 200 worlds still hold three or fewer artifacts and lesser items in their dungeons, and the undead hold 74 of 109 dens and 36 of 60 carried relics. Raise the item chances and spread den tenants more evenly, or leave it? | Leave as built for now; revisit at the phase close (P6-10) with the quest hooks in place, which may change which dungeons matter. | `docs/reviews/p6-04a-dungeon-prizes-world-critic.md` F3, F6 | open |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul will ask the author (2026-11-30; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
