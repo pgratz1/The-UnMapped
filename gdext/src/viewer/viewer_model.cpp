@@ -1351,10 +1351,11 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
         line.radius = 3;
         line.cells.assign(49, worldgen::inspect::GLYPH_NONE);
         for (std::size_t x = 0; x < 7; ++x) {
-            // P6-06a 2.9: a ferry dashes of two cells and gaps of two.
+                    // P6-06a r2 15.2: a ferry two dashes (the key list draws its own
+            // icon; this glyph only sizes it).
             const bool on = key_name == "trail"       ? x % 2 == 0
                             : key_name == "sea route" ? x % 6 < 4
-                            : key_name == "ferry"     ? x % 4 < 2
+                            : key_name == "ferry"     ? x != 3
                                                       : true;
             line.cells[21 + x] = on ? worldgen::inspect::GLYPH_FILL : worldgen::inspect::GLYPH_NONE;
             if (key_name == "road") {
@@ -1561,7 +1562,14 @@ godot::Array ViewerModel::get_marker_legend() const {
         ground(land);
     }
     if (options.roads && history_.has_ferry()) {  // P6-06a 2.9
-        row("ferry", "ferry", rgb_of(worldgen::inspect::ROUTE_FERRY));
+        // r2 15.2: two cased road dashes on the lake (the key list draws its
+        // own icon for this row; the casing is the second colour).
+        row("ferry", "ferry", rgb_of(worldgen::inspect::ROUTE_ROAD_CORE));
+        godot::Dictionary last = out[out.size() - 1];
+        godot::PackedInt32Array colours = last["colours"];
+        colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_BRIDGE_EDGE)));
+        last["colours"] = colours;
+        last["ground_always"] = true;
         ground(water);
     }
     if (options.trails) {
@@ -1592,17 +1600,14 @@ godot::Array ViewerModel::get_marker_legend() const {
     // mark (drawn at half strength) as a hatched swatch.
     if (options.land_marks && history_.land_mark_index() != nullptr && history_.land_mark_index()->has_marks()) {
         for (int kind = 1; kind <= 8; ++kind) {
+            // P6-06a 15.1: the fill at its weight on the map's land, no ring.
             const std::string word(worldgen::inspect::land_mark_word(kind));
-            const worldgen::inspect::Rgb colours[8] = {
-                worldgen::inspect::MARK_COLOUR_BATTLEFIELD, worldgen::inspect::MARK_COLOUR_PLAGUE,
-                worldgen::inspect::MARK_COLOUR_FAMINE,      worldgen::inspect::MARK_COLOUR_SACKED,
-                worldgen::inspect::MARK_COLOUR_RUIN,        worldgen::inspect::MARK_COLOUR_RAVAGED,
-                worldgen::inspect::MARK_COLOUR_REFUGE,      worldgen::inspect::MARK_COLOUR_CORRUPTED};
             const std::string label = word + " mark";
-            row(label.c_str(), "land mark", rgb_of(colours[kind - 1]));
+            row(label.c_str(), "land mark", rgb_of(worldgen::inspect::land_mark_pixel(land, kind, false, false)));
             ground(land);
         }
-        row("old mark (1500 years or more)", "old mark", rgb_of(worldgen::inspect::MARK_COLOUR_RUIN));
+        row("old mark (1500 years or more)", "old mark",
+            rgb_of(worldgen::inspect::land_mark_pixel(land, 5, true, false)));
         ground(land);
     }
     if (options.artifacts) {  // P5-11 11.2 item 1

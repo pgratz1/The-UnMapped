@@ -432,16 +432,19 @@ public:
     // false. With draw_routes, draw_site_markers and draw_markers after it,
     // the one path from the model to the pixels of the overlay (M28).
     void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
-    // Recomputes the tint overlay of Y: the cells draw_land_marks tints,
-    // ascending, each with 4 bytes (the kind's colour and the weight a in
-    // sixteenths), taken from draw_land_marks over a black buffer. The map
-    // view applies out = (c (16 - a) + t a + 8) div 16 to the cells of
-    // whatever view it shows. Recomputed only when the marks in force or
+    // Recomputes the mark overlay of Y from worldgen's shown_land_marks
+    // (P6-06a 15.1): the shown cells, ascending, each with 4 bytes (kind,
+    // old 0 or 1, ring 0 or 1, 0); the point marks with a ring (radius 2 or
+    // more, kind != 8) shown somewhere, and each shown cell's slot in that
+    // list (UINT32_MAX when its mark has none). The map view draws each
+    // cell as land_mark_pixel. Recomputed only when the marks in force or
     // the old marks change in number (marks never end). True when the
     // overlay differs from the one before.
     bool update_land_marks();
     [[nodiscard]] const std::vector<std::uint32_t>& mark_cells() const noexcept { return mark_cells_; }
     [[nodiscard]] const std::vector<std::uint8_t>& mark_tints() const noexcept { return mark_tints_; }
+    [[nodiscard]] const std::vector<MarkRing>& mark_rings() const noexcept { return mark_rings_; }
+    [[nodiscard]] const std::vector<std::uint32_t>& mark_slots() const noexcept { return mark_slots_; }
     [[nodiscard]] std::uint32_t mark_map_size() const noexcept { return mark_n_; }
     // 16: the text a hover gains at (x, y) at Y: "; marked: <kind word>
     // (<source word>, <year>)" for each covering mark, youngest first (P6-06a
@@ -561,7 +564,8 @@ private:
     std::uint32_t mark_n_ = 0;
     std::vector<std::uint32_t> mark_cells_;
     std::vector<std::uint8_t> mark_tints_;
-    std::vector<std::uint8_t> mark_scratch_;
+    std::vector<MarkRing> mark_rings_;
+    std::vector<std::uint32_t> mark_slots_;
     // The overlay's key: (marks in force, old marks, drawn); -1 none yet.
     std::array<std::int64_t, 3> mark_key_{-1, -1, -1};
     // P6-06 12: the copies of the books.

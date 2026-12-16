@@ -181,7 +181,8 @@ void HistoryState::reset() {
     mark_n_ = 0;
     mark_cells_.clear();
     mark_tints_.clear();
-    mark_scratch_.clear();
+    mark_rings_.clear();
+    mark_slots_.clear();
     mark_key_ = {-1, -1, -1};
     spellbooks_.reset();
     spellbooks_error_code_.clear();
@@ -769,7 +770,10 @@ void HistoryState::build_route_strokes() {
     if (o.old_roads) {
         for (const std::int64_t id : routes_old_) {
             if (const RowGeometry* g = geometry(id)) {
-                push_land(RouteStyle::old_road, *g);  // an old ferry's crossing is not drawn
+                push_land(RouteStyle::old_road, *g);
+                if (g->crossing != nullptr) {
+                    route_strokes_.push_back({RouteStyle::old_ferry, g->crossing});  // P6-06a 15.3
+                }
             }
         }
     }
@@ -894,9 +898,19 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
         }
     }
     const std::vector<std::int64_t> here = roads_->at_cell(cell);
-    // 1a (P6-06a 2.9). A ferry crossing: a drawn cell (chain position p
-    // mod 4 < 2, any cell with whole) of the crossing of an in-force ferry
-    // road.
+    // P6-06a 15.2: whether the cell is a drawn crossing cell of a ferry road
+    // (a dash cell; any crossing cell with whole).
+    const auto crossing_drawn = [&](const worldgen::inspect::RoadRow& r) {
+        const auto span = ferry_span(r);
+        const std::int64_t p = position_of(r, cell);
+        if (!span || p < 0 || static_cast<std::size_t>(p) < span->first || static_cast<std::size_t>(p) > span->second) {
+            return false;
+        }
+        return whole || worldgen::inspect::ferry_dash_cell(static_cast<std::size_t>(p) - span->first,
+                                                           span->second - span->first + 1U);
+    };
+    // 1a (P6-06a 2.9, r2 15.2). A ferry crossing: a drawn cell of the
+    // crossing of an in-force ferry road.
     if (o.roads) {
         std::vector<const worldgen::inspect::RoadRow*> drawn;
         for (const std::int64_t id : here) {
@@ -904,8 +918,7 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
             if (r == nullptr || r->trace != 4 || !contains_sorted(routes_in_force_, id) || !on_crossing(*r, cell)) {
                 continue;
             }
-            const std::int64_t p = position_of(*r, cell);
-            if (whole || p % 4 < 2) {
+            if (crossing_drawn(*r)) {
                 drawn.push_back(r);
             }
         }
@@ -949,7 +962,8 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
         std::vector<const worldgen::inspect::RoadRow*> old;
         for (const std::int64_t id : here) {
             const worldgen::inspect::RoadRow* r = roads_->row(id);
-            if (r != nullptr && contains_sorted(routes_old_, id) && !on_crossing(*r, cell)) {
+            // P6-06a 15.3: a drawn old crossing cell reads as the old road.
+            if (r != nullptr && contains_sorted(routes_old_, id) && (!on_crossing(*r, cell) || crossing_drawn(*r))) {
                 old.push_back(r);
             }
         }
@@ -1860,23 +1874,6 @@ std::array<std::int64_t, 2> HistoryState::derived_glyph_cell(std::int64_t site) 
 
 // --- P6-05 14.1, 16: land marks ----------------------------------------------------
 
-namespace {
-
-worldgen::inspect::Rgb mark_colour(int kind) noexcept {
-    switch (kind) {
-        case 1: return worldgen::inspect::MARK_COLOUR_BATTLEFIELD;
-        case 2: return worldgen::inspect::MARK_COLOUR_PLAGUE;
-        case 3: return worldgen::inspect::MARK_COLOUR_FAMINE;
-        case 4: return worldgen::inspect::MARK_COLOUR_SACKED;
-        case 5: return worldgen::inspect::MARK_COLOUR_RUIN;
-        case 6: return worldgen::inspect::MARK_COLOUR_RAVAGED;
-        case 7: return worldgen::inspect::MARK_COLOUR_REFUGE;
-        default: return worldgen::inspect::MARK_COLOUR_CORRUPTED;
-    }
-}
-
-}  // namespace
-
 bool HistoryState::land_marks_drawn() const noexcept {
     return markers_available() && markers_enabled_ && marker_options_.land_marks && marks_.has_value() &&
            !marks_->rows().empty() && marks_->map_size() > 0;
@@ -1900,52 +1897,54 @@ bool HistoryState::update_land_marks() {
         return false;
     }
     mark_key_ = key;
+    // P6-06a 15.1: the shown mark and ring of every cell from the library
+    // (shown_land_marks); for each shown cell 4 bytes: kind, old (0 or 1),
+    // ring (0 or 1), 0; the point marks of radius 2 or more (kind != 8) that
+    // are shown somewhere, for the smooth view's ring lines, and the slot of
+    // each shown cell in that list (UINT32_MAX for none).
     std::vector<std::uint32_t> cells;
     std::vector<std::uint8_t> tints;
+    std::vector<MarkRing> rings;
+    std::vector<std::uint32_t> slots;
     std::uint32_t n = 0;
     if (key[2] == 1) {
         n = static_cast<std::uint32_t>(marks_->map_size());
-        const std::size_t count = std::size_t{n} * n;
-        mark_scratch_.assign(count * 3U, 0);
-        draw_land_marks(mark_scratch_, n, n);
-        // The tint of a cell over black is ((t a + 8) div 16) per channel,
-        // distinct for every kind and weight (checked here once).
-        struct Tint {
-            std::array<std::uint8_t, 3> black;
-            std::array<std::uint8_t, 4> tint;
-        };
-        std::vector<Tint> table;
-        for (int kind = 1; kind <= 8; ++kind) {
-            for (const std::uint32_t a : {worldgen::inspect::MARK_TINT, worldgen::inspect::MARK_TINT_OLD}) {
-                const worldgen::inspect::Rgb t = mark_colour(kind);
-                const auto over = [a](std::uint8_t c) { return static_cast<std::uint8_t>((std::uint32_t{c} * a + 8U) / 16U); };
-                const Tint entry{{over(t.r), over(t.g), over(t.b)}, {t.r, t.g, t.b, static_cast<std::uint8_t>(a)}};
-                for (const Tint& other : table) {
-                    if (other.black == entry.black) {
-                        throw std::runtime_error("land marks: two tints read the same over black");
-                    }
-                }
-                table.push_back(entry);
-            }
-        }
-        for (std::size_t i = 0; i < count; ++i) {
-            const std::uint8_t* p = mark_scratch_.data() + i * 3U;
-            if (p[0] == 0 && p[1] == 0 && p[2] == 0) {
+        const worldgen::inspect::ShownLandMarks shown =
+            worldgen::inspect::shown_land_marks(*marks_, marks_->region_layer(), n, n, year_);
+        std::vector<std::pair<std::int64_t, std::uint32_t>> slot_of;  // (mark id, slot), ascending id
+        for (std::size_t i = 0; i < shown.id.size(); ++i) {
+            const std::int64_t id = shown.id[i];
+            if (id == 0) {
                 continue;
             }
-            const auto it = std::find_if(table.begin(), table.end(), [p](const Tint& e) {
-                return e.black[0] == p[0] && e.black[1] == p[1] && e.black[2] == p[2];
-            });
-            if (it == table.end()) {
-                throw std::runtime_error("land marks: a tinted cell of no known tint");
-            }
+            const worldgen::inspect::LandMarkRow* m = marks_->row(id);
+            const bool old = year_ - m->year >= worldgen::inspect::OLD_RUIN_YEARS;
             cells.push_back(static_cast<std::uint32_t>(i));
-            tints.insert(tints.end(), it->tint.begin(), it->tint.end());
+            tints.push_back(static_cast<std::uint8_t>(m->kind));
+            tints.push_back(old ? 1U : 0U);
+            tints.push_back(shown.ring[i]);
+            tints.push_back(0U);
+            std::uint32_t slot = UINT32_MAX;
+            if (m->radius >= 2 && m->kind != 8) {
+                const auto it = std::lower_bound(slot_of.begin(), slot_of.end(), std::make_pair(id, std::uint32_t{0}));
+                if (it != slot_of.end() && it->first == id) {
+                    slot = it->second;
+                } else {
+                    slot = static_cast<std::uint32_t>(rings.size());
+                    rings.push_back({static_cast<std::int32_t>(m->x), static_cast<std::int32_t>(m->y), m->radius,
+                                     static_cast<std::uint8_t>(m->kind), old});
+                    slot_of.insert(it, {id, slot});
+                }
+            }
+            slots.push_back(slot);
         }
     }
-    const bool changed = cells != mark_cells_ || tints != mark_tints_ || n != mark_n_;
+    const bool changed = cells != mark_cells_ || tints != mark_tints_ || n != mark_n_ || slots != mark_slots_ ||
+                         rings.size() != mark_rings_.size();
     mark_cells_ = std::move(cells);
     mark_tints_ = std::move(tints);
+    mark_rings_ = std::move(rings);
+    mark_slots_ = std::move(slots);
     mark_n_ = n;
     return changed;
 }

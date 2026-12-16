@@ -1300,7 +1300,13 @@ void check_markers_at_open(Checker& check, ViewerScreen& screen) {
         // P6-06a: the rows too dark for the key's panel (ferry, sacked and
         // corrupted marks) stand on a 21 x 21 square of their map ground.
         const godot::String label = godot::Dictionary(legend[i])["label"];
-        const bool grounded = label == "ferry" || label == "sacked mark" || label == "corrupted mark";
+        // r2 15.2: the ferry row always (two cased road dashes on the lake);
+        // another row with a ground when its colour reads too faint on the
+        // panel (the icon's corner then holds the ground).
+        const godot::Ref<godot::Texture2D> icon0 = screen.marker_legend()->get_item_icon(static_cast<int32_t>(i));
+        const godot::Ref<godot::Image> image0 = icon0.is_valid() ? icon0->get_image() : godot::Ref<godot::Image>();
+        const bool has_ground = godot::Dictionary(legend[i]).has("ground");
+        const bool grounded = label == "ferry" || (has_ground && image0.is_valid() && image0->get_pixel(1, 1).a > 0.5F);
         const godot::Vector2i want = grounded ? godot::Vector2i(21, 21)
                                               : godot::Vector2i(static_cast<int32_t>((hi_x - lo_x + 1) * g),
                                                                 static_cast<int32_t>((hi_y - lo_y + 1) * g));
@@ -1317,8 +1323,36 @@ void check_markers_at_open(Checker& check, ViewerScreen& screen) {
                      " (want " + godot::Variant(want).stringify() + ")";
         }
     }
+    // r2 15.2: the ferry icon, two dashes of a 6 x 3 core in a 1 px case,
+    // 5 px apart, centred on the lake.
+    for (int64_t i = 0; i < legend.size() && i < screen.marker_legend()->get_item_count(); ++i) {
+        if (godot::String(godot::Dictionary(legend[i])["label"]) != "ferry") {
+            continue;
+        }
+        const godot::Ref<godot::Texture2D> icon = screen.marker_legend()->get_item_icon(static_cast<int32_t>(i));
+        const godot::Ref<godot::Image> image = icon.is_valid() ? icon->get_image() : godot::Ref<godot::Image>();
+        const auto rgb_at = [&image](int32_t x, int32_t y) {
+            return static_cast<int64_t>(image->get_pixel(x, y).to_rgba32() >> 8U) & 0xFFFFFF;
+        };
+        const auto word = [](worldgen::inspect::Rgb c) { return (int64_t{c.r} << 16) | (int64_t{c.g} << 8) | int64_t{c.b}; };
+        const int64_t core = word(worldgen::inspect::ROUTE_ROAD_CORE), edge = word(worldgen::inspect::ROUTE_BRIDGE_EDGE);
+        const int64_t lake = word(worldgen::inspect::water_colour(2));
+        bool ok = image.is_valid();
+        for (int32_t y = 9; ok && y <= 13; ++y) {
+            for (int32_t x = 1; ok && x <= 21; ++x) {
+                const bool in_dash = x <= 8 || x >= 14;
+                const bool inner = y >= 10 && y <= 12 && ((x >= 2 && x <= 7) || (x >= 15 && x <= 20));
+                ok = rgb_at(x, y) == (!in_dash ? lake : inner ? core : edge);
+            }
+        }
+        ok = ok && rgb_at(11, 4) == lake && rgb_at(1, 1) == lake;
+        if (!ok) {
+            wrong += " the ferry icon is not two cased dashes on the lake";
+        }
+    }
     check.expect(wrong.is_empty() && legend.size() == screen.marker_legend()->get_item_count(),
-                 "M1 the key icons are drawn at glyph cell 2, the rings at 1 (P4-05 F7), the dark rows on their ground (P6-06a)" +
+                 "M1 the key icons are drawn at glyph cell 2, the rings at 1 (P4-05 F7), the dark rows on their ground (P6-06a), "
+                 "the ferry two cased dashes (r2 15.2)" +
                      (wrong.is_empty() ? godot::String() : ":" + wrong));
 }
 
@@ -7152,20 +7186,24 @@ void check_roads(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 // --- P6-06a 2.9: R6 ferry crossings ------------------------------------------
 // R6 (--expect-ferry): the first ferry road (trace 4) in force at E (else in
 // its first year). The map's overlay equals worldgen's draw_routes (the
-// check's own index and water layer); its crossing's dash cells (chain
-// position p mod 4 < 2) show ROUTE_FERRY and its gap cells the map, where
+// check's own index and water layer); its crossing's dash cells
+// (ferry_dash_cell, r2 15.2) show ROUTE_ROAD_CORE and its gap cells the map, where
 // no other route meets them; a dash cell away from every land road cell is
 // hovered as "ferry on the road from <A> to <B>, built by <realm>" and
 // RoadIndex::crossing gives ferry there; a cell of a land leg named by no
 // other road is hovered with " (with a ferry)"; the key row `ferry` is
 // listed while Roads is on, and the Roads box removes the dashes, the key
 // row and the ferry hover, and all come back. Above VECTOR_ZOOM (zoom 8 on
-// the crossing) the crossing is a screen-space item of FERRY_DASH_PX in
-// ROUTE_FERRY whose dashes are at most FERRY_DASH_ON_PX long, no road core
-// runs within half a cell of an inner crossing cell, and a gap cell names
+// the crossing) the crossing is one casing (ROUTE_BRIDGE_EDGE) and one core
+// (ROUTE_ROAD_CORE) item of the road's widths whose dashes are at most D long,
+// the first starting z / 2 from La and the last ending z / 2 from Lb (1 px),
+// gaps of at least D, no road core runs within half a cell of an inner
+// crossing cell, and a gap cell names
 // the ferry (the hover of the drawn line); with the screen-space lines off
 // (--raster-lines) nothing is drawn in screen space and the tiles show the
-// dash cells again.
+// dash cells again. Then (15.3), when the road is old at E, the old crossing:
+// the overlay equals draw_routes, its dash cells are ROUTE_OLD_ROAD, and at
+// zoom 8 one casing and one core item of the old road's widths.
 void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions& options) {
     using worldgen::history::EntityType;
     godot::Ref<ViewerModel> model = screen.get_model();
@@ -7267,7 +7305,9 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     const auto rgb_word = [](worldgen::inspect::Rgb c) {
         return (uint32_t{c.r} << 16U) | (uint32_t{c.g} << 8U) | uint32_t{c.b};
     };
-    const uint32_t FERRY = rgb_word(worldgen::inspect::ROUTE_FERRY);
+    const uint32_t FERRY = rgb_word(worldgen::inspect::ROUTE_ROAD_CORE);  // r2 15.2: a dash cell's core
+    const std::size_t crossing_m = i1 - i0 + 1U;
+    const auto is_dash = [&](std::size_t p) { return worldgen::inspect::ferry_dash_cell(p - i0, crossing_m); };
     const auto bytes_of = [](const godot::Ref<godot::Image>& image) {
         std::vector<std::uint8_t> out;
         if (image.is_valid() && image->get_format() == godot::Image::FORMAT_RGB8) {
@@ -7319,7 +7359,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         if (others_at(c) != 0) {
             continue;
         }
-        if (p % 4 < 2) {
+        if (is_dash(p)) {
             ++dashes;
             bad_dash += px(shown, static_cast<std::size_t>(c)) != FERRY ? 1 : 0;
             if (hover_cell < 0 && land_roads_near(c).empty()) {
@@ -7339,7 +7379,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     const std::string road_want = "road from " + name_of(EntityType::settlement, ferry->from_settlement, "settlement") +
                                   " to " + name_of(EntityType::settlement, ferry->to_settlement, "settlement");
     if (wrong.empty() && (dashes == 0 || bad_dash != 0 || bad_gap != 0)) {
-        wrong = std::to_string(bad_dash) + " of " + std::to_string(dashes) + " dash cells not in ROUTE_FERRY, " +
+        wrong = std::to_string(bad_dash) + " of " + std::to_string(dashes) + " dash cells not in ROUTE_ROAD_CORE, " +
                 std::to_string(bad_gap) + " of " + std::to_string(gaps) + " gap cells drawn";
     }
     std::string hover;
@@ -7377,7 +7417,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                  "R6 ferry road r" + num(ferry->id) + " from s" + num(ferry->from_settlement) + " to s" +
                      num(ferry->to_settlement) + " in " + num(year) + ": landings " + to_godot(xy(fc.landing_a)) + " and " +
                      to_godot(xy(fc.landing_b)) + ", " + num(static_cast<int64_t>(i1 - i0 + 1U)) +
-                     " crossing cells; the overlay equals draw_routes; " + num(dashes) + " dash cells in ROUTE_FERRY, " +
+                     " crossing cells; the overlay equals draw_routes; " + num(dashes) + " dash cells in ROUTE_ROAD_CORE, " +
                      num(gaps) + " gaps left as the map; the hover of " + to_godot(xy(hover_cell)) + " '" + to_godot(hover) +
                      "'; crossing() gives ferry; the leg cell " + to_godot(xy(leg_cell)) + " reads ' (with a ferry)'" +
                      (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
@@ -7388,7 +7428,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const std::vector<std::uint8_t> off_shown = bytes_of(view->get_shown_image());
         int64_t left = 0;
         for (std::size_t p = i0; p <= i1; ++p) {
-            left += px(off_shown, static_cast<std::size_t>(ferry->cells[p])) == FERRY ? 1 : 0;
+            left += is_dash(p) && px(off_shown, static_cast<std::size_t>(ferry->cells[p])) == FERRY ? 1 : 0;
         }
         const bool off = left == 0 && !legend_has("ferry") && hover_at(hover_cell, false).find("ferry on") == std::string::npos;
         screen.mark_roads()->set_pressed(true);
@@ -7407,21 +7447,38 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         const int32_t mid = ferry->cells[(i0 + i1) / 2];
         view->centre_on(godot::Vector2(static_cast<float>(mid % n), static_cast<float>(mid / n)), zoom);
         const auto items = view->route_draw_items();
+        // r2 15.2: one casing and one core item of the road's widths; the
+        // core's pairs joined into dashes (pairs that share a point).
+        const LayerMapView::RouteWidths rw = LayerMapView::route_widths(zoom);
+        const float D = rw.dash_on;
+        const auto colour_is = [](const godot::Color& c, worldgen::inspect::Rgb target) {
+            return c.is_equal_approx(godot::Color(target.r / 255.0F, target.g / 255.0F, target.b / 255.0F));
+        };
         int64_t ferry_items = 0, bad_items = 0, pieces = 0, long_pieces = 0;
+        std::vector<std::pair<godot::Vector2, godot::Vector2>> dash_ends;  // (start, end) of each dash
+        std::vector<float> dash_lengths;
         float nearest_core = 1e30F;
         for (const auto& item : items) {
             if (item.style == RouteStyle::ferry) {
                 ++ferry_items;
-                const godot::Color want_colour(worldgen::inspect::ROUTE_FERRY.r / 255.0F,
-                                               worldgen::inspect::ROUTE_FERRY.g / 255.0F,
-                                               worldgen::inspect::ROUTE_FERRY.b / 255.0F);
-                bad_items += item.width != LayerMapView::FERRY_DASH_PX || !item.segments || item.casing ||
-                                     !item.colour.is_equal_approx(want_colour)
+                const bool want_case = ferry_items == 1;
+                bad_items += item.casing != want_case || !item.segments ||
+                                     item.width != (want_case ? rw.casing : rw.core) ||
+                                     !colour_is(item.colour, want_case ? worldgen::inspect::ROUTE_BRIDGE_EDGE
+                                                                       : worldgen::inspect::ROUTE_ROAD_CORE)
                                  ? 1
                                  : 0;
-                for (std::size_t k = 0; k + 1 < item.points.size(); k += 2) {
-                    ++pieces;
-                    long_pieces += (item.points[k + 1] - item.points[k]).length() > LayerMapView::FERRY_DASH_ON_PX + 0.01F ? 1 : 0;
+                if (!item.casing) {
+                    for (std::size_t k = 0; k + 1 < item.points.size(); k += 2) {
+                        const float l = (item.points[k + 1] - item.points[k]).length();
+                        if (!dash_ends.empty() && item.points[k] == dash_ends.back().second) {
+                            dash_ends.back().second = item.points[k + 1];
+                            dash_lengths.back() += l;
+                        } else {
+                            dash_ends.emplace_back(item.points[k], item.points[k + 1]);
+                            dash_lengths.push_back(l);
+                        }
+                    }
                 }
             } else if (item.style == RouteStyle::road && !item.casing) {
                 for (std::size_t p = i0 + 1; p < i1; ++p) {
@@ -7440,6 +7497,21 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                 }
             }
         }
+        pieces = static_cast<int64_t>(dash_ends.size());
+        float shortest_gap = 1e30F;
+        for (std::size_t k = 0; k < dash_lengths.size(); ++k) {
+            long_pieces += dash_lengths[k] > D + 0.01F ? 1 : 0;
+            if (k > 0) {
+                shortest_gap = std::min(shortest_gap, (dash_ends[k].first - dash_ends[k - 1].second).length());
+            }
+        }
+        const float half = static_cast<float>(zoom) / 2.0F;
+        const godot::Vector2 la = view->cell_centre_position(fc.landing_a % n, fc.landing_a / n);
+        const godot::Vector2 lb = view->cell_centre_position(fc.landing_b % n, fc.landing_b / n);
+        const float first_off = dash_ends.empty() ? -1.0F : (dash_ends.front().first - la).length();
+        const float last_off = dash_ends.empty() ? -1.0F : (dash_ends.back().second - lb).length();
+        const bool ends_ok = std::abs(first_off - half) <= 1.0F && (pieces < 2 || std::abs(last_off - half) <= 1.0F);
+        const bool gaps_ok = pieces < 2 || dash_lengths.front() < D - 0.01F || shortest_gap >= D - 0.5F;
         const bool no_core = nearest_core > 0.5F * static_cast<float>(zoom);
         const std::string gap_hover = gap_cell >= 0 ? hover_at(gap_cell, true) : std::string();
         const bool gap_named = gap_cell < 0 || gap_hover.find(want) != std::string::npos;
@@ -7449,23 +7521,94 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
         int64_t raster_bad = 0;
         for (std::size_t p = i0; p <= i1; ++p) {
             const int32_t c = ferry->cells[p];
-            if (p % 4 < 2 && others_at(c) == 0) {
+            if (is_dash(p) && others_at(c) == 0) {
                 raster_bad += px(tiles, static_cast<std::size_t>(c)) != FERRY ? 1 : 0;
             }
         }
         view->set_screen_space_routes(true);
-        const bool ok = view->routes_in_screen_space() && ferry_items == 1 && bad_items == 0 && pieces > 0 &&
-                        long_pieces == 0 && no_core && gap_named && raster_empty && raster_bad == 0;
+        const bool ok = view->routes_in_screen_space() && ferry_items == 2 && bad_items == 0 && pieces > 0 &&
+                        long_pieces == 0 && ends_ok && gaps_ok && no_core && gap_named && raster_empty && raster_bad == 0;
         check.expect(ok, "R6 at zoom " + num(static_cast<int64_t>(zoom)) + " on " + to_godot(xy(mid)) + ": " +
-                             num(ferry_items) + " ferry item of " + godot::String::num(LayerMapView::FERRY_DASH_PX, 1) +
-                             " px with " + num(pieces) + " dashes (" + num(long_pieces) + " longer than " +
-                             godot::String::num(LayerMapView::FERRY_DASH_ON_PX, 1) + " px), the nearest road core " +
+                             num(ferry_items) + " ferry items (a casing of " + godot::String::num(rw.casing, 2) +
+                             " px and a core of " + godot::String::num(rw.core, 2) + " px, " + num(bad_items) +
+                             " wrong) with " + num(pieces) + " dashes (" + num(long_pieces) + " longer than D " +
+                             godot::String::num(D, 1) + " px), the first " + godot::String::num(first_off, 1) +
+                             " px from La and the last " + godot::String::num(last_off, 1) + " px from Lb (z / 2 = " +
+                             godot::String::num(half, 1) + "), the shortest gap " +
+                             godot::String::num(shortest_gap < 1e29F ? shortest_gap : -1.0F, 1) + " px, the nearest road core " +
                              godot::String::num(nearest_core < 1e29F ? nearest_core : -1.0F, 1) +
                              " px from an inner crossing cell (more than half a cell), the gap cell " +
                              to_godot(xy(gap_cell)) + " names the ferry" + (gap_named ? "" : ": '" + to_godot(gap_hover) + "'") +
                              "; with the screen-space lines off nothing is drawn in screen space and the tiles show the "
                              "dashes (" + num(raster_bad) + " missing)");
         view->fit_to_view();
+    }
+    // r2 15.3: the old crossing, in a year after the road's end (E): the
+    // overlay equals draw_routes, the dash cells are old road, and at zoom 8
+    // one casing and one core item of the old road's widths.
+    if (wrong.empty()) {
+        if (!ferry->ended_year || *ferry->ended_year > end) {
+            check.expect(true, "R6 the old crossing: the ferry road is in force at E (reported)");
+        } else {
+            std::string old_wrong;
+            model->set_year(end);
+            view->fit_to_view();
+            const std::vector<std::uint8_t> base2 = bytes_of(view->get_image());
+            const std::vector<std::uint8_t> shown2 = bytes_of(view->get_shown_image());
+            int64_t differ2 = -1, old_dashes = 0, old_bad = 0;
+            if (base2.size() == std::size_t{N} * N * 3U && shown2.size() == base2.size()) {
+                std::vector<std::uint8_t> expected = base2;
+                worldgen::inspect::draw_routes(expected, N, N, 1U, *ri, water, end, worldgen::inspect::MarkerOptions{});
+                differ2 = expected == shown2 ? 0 : 1;
+                const std::vector<int64_t> f = ri->in_force(end);
+                const std::vector<int64_t> o = ri->old_roads(end);
+                for (std::size_t p = i0; p <= i1; ++p) {
+                    const int32_t c = ferry->cells[p];
+                    bool alone = true;
+                    for (const int64_t id : ri->at_cell(c)) {
+                        alone = alone && (id == ferry->id || (!std::binary_search(f.begin(), f.end(), id) &&
+                                                              !std::binary_search(o.begin(), o.end(), id)));
+                    }
+                    if (is_dash(p) && alone) {
+                        ++old_dashes;
+                        old_bad += px(shown2, static_cast<std::size_t>(c)) != rgb_word(worldgen::inspect::ROUTE_OLD_ROAD) ? 1 : 0;
+                    }
+                }
+            }
+            if (differ2 != 0) {
+                old_wrong = "the overlay at E differs from draw_routes";
+            } else if (old_dashes == 0 || old_bad != 0) {
+                old_wrong = std::to_string(old_bad) + " of " + std::to_string(old_dashes) + " old dash cells not ROUTE_OLD_ROAD";
+            }
+            const double zoom = 8.0;
+            const int32_t mid = ferry->cells[(i0 + i1) / 2];
+            view->centre_on(godot::Vector2(static_cast<float>(mid % n), static_cast<float>(mid / n)), zoom);
+            const LayerMapView::RouteWidths rw = LayerMapView::route_widths(zoom);
+            int64_t items = 0, bad = 0, pieces = 0;
+            for (const auto& item : view->route_draw_items()) {
+                if (item.style != RouteStyle::old_ferry) {
+                    continue;
+                }
+                ++items;
+                const bool want_case = items == 1;
+                const worldgen::inspect::Rgb want_rgb = want_case ? worldgen::inspect::ROUTE_OLD_ROAD_EDGE : worldgen::inspect::ROUTE_OLD_ROAD;
+                bad += item.casing != want_case || !item.segments || item.width != (want_case ? rw.old_case : rw.old_core) ||
+                               !item.colour.is_equal_approx(godot::Color(want_rgb.r / 255.0F, want_rgb.g / 255.0F, want_rgb.b / 255.0F))
+                           ? 1
+                           : 0;
+                pieces += want_case ? 0 : static_cast<int64_t>(item.points.size() / 2U);
+            }
+            if (old_wrong.empty() && (items != 2 || bad != 0 || pieces == 0)) {
+                old_wrong = "at zoom 8: " + std::to_string(items) + " old-ferry items, " + std::to_string(bad) + " wrong, " +
+                            std::to_string(pieces) + " pieces";
+            }
+            view->fit_to_view();
+            check.expect(old_wrong.empty(), "R6 the old crossing of r" + num(ferry->id) + " at " + num(end) + " (ended " +
+                                                num(*ferry->ended_year) + "): the overlay equals draw_routes, " +
+                                                num(old_dashes) + " dash cells in ROUTE_OLD_ROAD, " + num(items) +
+                                                " old-ferry items at zoom 8 (" + num(pieces) + " pieces)" +
+                                                (old_wrong.empty() ? godot::String() : ": " + to_godot(old_wrong)));
+        }
     }
     screen.mark_land_marks()->set_pressed(true);
     model->set_year(start_year);
@@ -8922,6 +9065,93 @@ void check_land_marks(Checker& check, ViewerScreen& screen, const ViewerCheckOpt
             check.expect(ok, "L3 refuge mark " + num(m != nullptr ? m->id : any->id) + " at (" + num(hx) + ", " + num(hy) +
                                  "): '" + to_godot(hover) + "'" +
                                  (ok ? godot::String() : ", expected '" + to_godot(want) + "' in it"));
+        }
+    }
+
+    // L4 (P6-06a r2 15.1): the first ring cell of a shown point mark of
+    // radius 2 or more at E, on an axis of its mark and away from the routes: in raster mode its pixel is
+    // land_mark_pixel(..., ring = true); in smooth mode at zoom 8 a ring line
+    // of 2 px passes within 1 px of the circle at that cell.
+    if (!marks->rows().empty()) {
+        model->set_year(end);
+        view->fit_to_view();
+        const worldgen::inspect::ShownLandMarks shown = worldgen::inspect::shown_land_marks(*marks, regions, N, N, end);
+        const std::vector<std::uint8_t> image = bytes_of(view->get_image());
+        std::vector<std::uint8_t> routed = image;
+        if (routed.size() == std::size_t{N} * N * 3U) {
+            hs.draw_routes(routed, N, N);
+        }
+        int64_t ring_cell = -1;
+        for (std::size_t c = 0; c < shown.ring.size() && routed.size() == image.size(); ++c) {
+            // on an axis of its mark, where the circle of radius + 0.5 runs
+            // along the cell's outer edge (near the diagonals it passes up to
+            // about 0.4 cells outside the ring cell)
+            const LandMarkRow* rm = shown.id[c] != 0 ? marks->row(shown.id[c]) : nullptr;
+            const bool axis = rm != nullptr && (static_cast<int64_t>(c % N) == rm->x || static_cast<int64_t>(c / N) == rm->y);
+            if (shown.ring[c] != 0U && axis && std::equal(image.begin() + static_cast<std::ptrdiff_t>(c * 3U),
+                                                  image.begin() + static_cast<std::ptrdiff_t>(c * 3U + 3U),
+                                                  routed.begin() + static_cast<std::ptrdiff_t>(c * 3U))) {
+                ring_cell = static_cast<int64_t>(c);
+                break;
+            }
+        }
+        if (ring_cell < 0) {
+            check.expect(true, "L4 a ring cell away from the routes at E: none (reported)");
+        } else {
+            std::string wrong;
+            const auto c = static_cast<std::size_t>(ring_cell);
+            const LandMarkRow& m = *marks->row(shown.id[c]);
+            const bool old = end - m.year >= worldgen::inspect::OLD_RUIN_YEARS;
+            const worldgen::inspect::Rgb base{image[c * 3U], image[c * 3U + 1U], image[c * 3U + 2U]};
+            const worldgen::inspect::Rgb want = worldgen::inspect::land_mark_pixel(base, m.kind, old, true);
+            const std::vector<std::uint8_t> tiles = bytes_of(view->get_shown_image());
+            const bool raster = !view->smooth_shown() && tiles.size() == image.size() && tiles[c * 3U] == want.r &&
+                                tiles[c * 3U + 1U] == want.g && tiles[c * 3U + 2U] == want.b;
+            if (!raster) {
+                wrong = "the raster pixel is not land_mark_pixel with the ring";
+            }
+            const int64_t x = ring_cell % N, y = ring_cell / N;
+            view->centre_on(godot::Vector2(static_cast<float>(x), static_cast<float>(y)), 8.0);
+            const godot::Vector2 c0 = view->cell_centre_position(x, y) - godot::Vector2(4.0F, 4.0F);
+            const godot::Rect2 square(c0, godot::Vector2(8.0F, 8.0F));
+            const godot::Vector2 centre = view->cell_centre_position(m.x, m.y);
+            const float circle = (static_cast<float>(m.radius) + 0.5F) * 8.0F;
+            float near_cell = 1e30F, off_circle = 0.0F;
+            int64_t lines = 0;
+            const auto& rings = view->mark_rings();
+            for (const auto& item : view->mark_ring_draw_items()) {
+                if (item.slot >= rings.size() || rings[item.slot].x != m.x || rings[item.slot].y != m.y ||
+                    rings[item.slot].radius != m.radius) {
+                    continue;
+                }
+                ++lines;
+                if (item.width != LayerMapView::MARK_RING_PX || std::abs(item.radius - circle) > 0.01F) {
+                    wrong = "a ring line of " + std::to_string(item.width) + " px about a circle of " +
+                            std::to_string(item.radius) + " px";
+                }
+                for (std::size_t k = 0; k + 1 < item.points.size(); ++k) {
+                    for (int t = 0; t <= 4; ++t) {
+                        const godot::Vector2 p = item.points[k].lerp(item.points[k + 1], static_cast<float>(t) / 4.0F);
+                        off_circle = std::max(off_circle, std::abs((p - centre).length() - circle));
+                        const float dx = std::max({square.position.x - p.x, 0.0F, p.x - square.get_end().x});
+                        const float dy = std::max({square.position.y - p.y, 0.0F, p.y - square.get_end().y});
+                        near_cell = std::min(near_cell, std::sqrt(dx * dx + dy * dy));
+                    }
+                }
+            }
+            if (wrong.empty() && (!view->smooth_shown() || lines == 0 || near_cell > 1.0F || off_circle > 1.25F)) {
+                wrong = "smooth " + std::string(view->smooth_shown() ? "on" : "off") + ", " + std::to_string(lines) +
+                        " ring runs, nearest " + std::to_string(near_cell) + " px from the cell, " +
+                        std::to_string(off_circle) + " px off the circle";
+            }
+            view->fit_to_view();
+            check.expect(wrong.empty(), "L4 ring cell (" + num(x) + ", " + num(y) + ") of mark " + num(m.id) + " (" +
+                                            to_godot(std::string(worldgen::inspect::land_mark_word(m.kind))) + ", radius " +
+                                            num(m.radius) + "): raster pixel land_mark_pixel with the ring; at zoom 8 " +
+                                            num(lines) + " ring runs of 2 px, within " +
+                                            godot::String::num(near_cell < 1e29F ? near_cell : -1.0F, 2) +
+                                            " px of the cell and " + godot::String::num(off_circle, 2) +
+                                            " px of the circle" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
         }
     }
 

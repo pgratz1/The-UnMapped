@@ -1,11 +1,13 @@
 // The generator engineer's smoke checks of P6-06a (the independent tests are
 // the test writer's): the ferry search of 2.2 on a hand-made lake, the reuse
 // of a crossing (SHARED_FERRY), RoadIndex's crossing, width_at and ferry on a
-// ferry row, the ferry pass of draw_routes, the shipped tuning, the raid and
+// ferry row, the ferry pass of draw_routes (r2 15.2, 15.3), the dash cells,
+// shown_land_marks and land_mark_pixel (15.1, the hand cases of 15.6), the shipped tuning, the raid and
 // refuge radii of 3.3, and M6 and M9 on hand rows.
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
 #include <cstddef>
 #include <cstdint>
 #include <optional>
@@ -15,6 +17,7 @@
 #include "worldgen/derive/marks.hpp"
 #include "worldgen/derive/routes.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
 
@@ -144,7 +147,9 @@ TEST_CASE("p6-06a engineer: RoadIndex and draw_routes on a ferry row") {
     CHECK(ix.crossing(at(2, 7)) == wi::Crossing::none);
     CHECK(ix.width_at(at(5, 7)) == 0);
     CHECK(ix.width_at(at(2, 7)) == 2);
-    // the drawing: crossing cells at chain positions p mod 4 < 2 (4, 5, 8), no case on the water
+    // r2 15.2: the drawing. Crossing cells x = 4 to 9 (m = 6): dashes at
+    // positions 0 and 5 (x = 4 and 9) as a cased road, gaps left, no case on
+    // a crossing cell.
     std::vector<std::uint8_t> water8(l.water.size());
     for (std::size_t i = 0; i < water8.size(); ++i) {
         water8[i] = static_cast<std::uint8_t>(l.water[i]);
@@ -155,23 +160,259 @@ TEST_CASE("p6-06a engineer: RoadIndex and draw_routes on a ferry row") {
         const std::size_t i = static_cast<std::size_t>(at(x, y)) * 3U;
         return wi::Rgb{rgb[i], rgb[i + 1U], rgb[i + 2U]};
     };
-    const auto same = [](wi::Rgb a, wi::Rgb b) { return a.r == b.r && a.g == b.g && a.b == b.b; };
-    for (std::int32_t x = 4; x <= 9; ++x) {
-        const std::size_t p = static_cast<std::size_t>(x - 1);
-        CHECK(same(px(x, 7), p % 4U < 2U ? wi::ROUTE_FERRY : wi::Rgb{0, 0, 0}));
-        CHECK(same(px(x, 6), wi::Rgb{0, 0, 0}));
+    const wi::Rgb black{0, 0, 0};
+    CHECK(px(4, 7) == wi::ROUTE_ROAD_CORE);
+    CHECK(px(9, 7) == wi::ROUTE_ROAD_CORE);
+    for (std::int32_t x = 5; x <= 8; ++x) {
+        CHECK(px(x, 7) == black);  // gaps: no dash, no case
     }
-    CHECK(same(px(2, 7), wi::ROUTE_ROAD_CORE));
-    CHECK(same(px(11, 7), wi::ROUTE_ROAD_CORE));
-    // an old ferry: the legs only
+    CHECK(px(4, 6) == wi::ROUTE_BRIDGE_EDGE);
+    CHECK(px(5, 8) == wi::ROUTE_BRIDGE_EDGE);
+    CHECK(px(6, 6) == black);
+    CHECK(px(3, 6) == wi::ROUTE_ROAD_EDGE);  // a dry neighbour
+    CHECK(px(2, 7) == wi::ROUTE_ROAD_CORE);
+    CHECK(px(11, 7) == wi::ROUTE_ROAD_CORE);
+    // with roads off: no crossing
+    std::fill(rgb.begin(), rgb.end(), std::uint8_t{0});
+    wi::MarkerOptions no_roads;
+    no_roads.roads = false;
+    wi::draw_routes(rgb, N, N, 1U, ix, water8, 20, no_roads);
+    CHECK(px(4, 7) == black);
+    // 15.3: an old ferry, its legs by p mod 6 < 4 and its crossing's dash
+    // cells in old-road colours
     std::fill(rgb.begin(), rgb.end(), std::uint8_t{0});
     row.ended_year = 15;
     const wi::RoadIndex old = wi::RoadIndex::from_rows({row}, N, l.water);
     wi::draw_routes(rgb, N, N, 1U, old, water8, 20, wi::MarkerOptions{});
-    for (std::int32_t x = 4; x <= 9; ++x) {
-        CHECK(same(px(x, 7), wi::Rgb{0, 0, 0}));
+    CHECK(px(4, 7) == wi::ROUTE_OLD_ROAD);
+    CHECK(px(9, 7) == wi::ROUTE_OLD_ROAD);
+    for (std::int32_t x = 5; x <= 8; ++x) {
+        CHECK(px(x, 7) == black);
     }
-    CHECK(same(px(1, 7), wi::ROUTE_OLD_ROAD));
+    CHECK(px(4, 6) == wi::ROUTE_OLD_ROAD_EDGE);
+    CHECK(px(1, 7) == wi::ROUTE_OLD_ROAD);
+    CHECK(px(10, 7) == wi::ROUTE_OLD_ROAD);       // p 9
+    CHECK(px(11, 7) == wi::ROUTE_OLD_ROAD_EDGE);  // p 10, a gap cased by its neighbour
+    CHECK(px(12, 7) == black);                    // p 11, a gap
+    // old roads off: nothing
+    std::fill(rgb.begin(), rgb.end(), std::uint8_t{0});
+    wi::MarkerOptions no_old;
+    no_old.old_roads = false;
+    wi::draw_routes(rgb, N, N, 1U, old, water8, 20, no_old);
+    CHECK(std::all_of(rgb.begin(), rgb.end(), [](std::uint8_t v) { return v == 0U; }));
+}
+
+TEST_CASE("p6-06a engineer: ferry dash cells of 15.2") {
+    const auto dashes = [](std::size_t m) {
+        std::vector<std::size_t> out;
+        for (std::size_t i = 0; i < m; ++i) {
+            if (wi::ferry_dash_cell(i, m)) {
+                out.push_back(i);
+            }
+        }
+        return out;
+    };
+    using V = std::vector<std::size_t>;
+    CHECK(dashes(1) == V{0});
+    CHECK(dashes(2) == V{0});
+    CHECK(dashes(3) == V{0});
+    CHECK(dashes(5) == V{0, 4});
+    CHECK(dashes(9) == V{0, 1, 7, 8});
+    CHECK(dashes(12) == V{0, 1, 10, 11});
+    CHECK(dashes(14) == V{0, 1, 6, 7, 12, 13});
+    CHECK(!wi::ferry_dash_cell(3, 3));
+    for (std::size_t m = 8; m <= 200; ++m) {
+        const V d = dashes(m);
+        REQUIRE(d.size() == 2U * ((m + 4U) / 6U));
+        CHECK(d.front() == 0U);
+        CHECK(d.back() == m - 1U);
+        for (std::size_t j = 2; j < d.size(); j += 2) {
+            CHECK(d[j] - d[j - 1] >= 5U);  // gaps of at least 4 cells
+        }
+    }
+}
+
+namespace {
+
+constexpr std::int32_t M = 32;
+
+wi::LandMarkRow mark(std::int64_t id, int kind, std::int64_t x, std::int64_t y, std::int32_t radius, std::int64_t year) {
+    wi::LandMarkRow r;
+    r.id = id;
+    r.kind = kind;
+    r.region = 1;
+    r.x = x;
+    r.y = y;
+    r.radius = radius;
+    r.year = year;
+    return r;
+}
+
+std::size_t cell(std::int64_t x, std::int64_t y) {
+    return static_cast<std::size_t>(y * M + x);
+}
+
+wi::Rgb mix(wi::Rgb c, wi::Rgb t, std::uint32_t a) {
+    const auto f = [a](std::uint8_t u, std::uint8_t v) {
+        return static_cast<std::uint8_t>((std::uint32_t{u} * (16U - a) + std::uint32_t{v} * a + 8U) / 16U);
+    };
+    return wi::Rgb{f(c.r, t.r), f(c.g, t.g), f(c.b, t.b)};
+}
+
+}  // namespace
+
+TEST_CASE("p6-06a engineer: shown_land_marks and land_mark_pixel, hand cases of 15.6") {
+    const std::vector<std::uint16_t> land(static_cast<std::size_t>(M) * M, 1U);
+    // (a) radius 2 at (10, 10)
+    {
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({mark(1, 1, 10, 10, 2, 100)}, land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 200);
+        std::vector<std::pair<int, int>> rings, fills;
+        for (int y = 0; y < M; ++y) {
+            for (int x = 0; x < M; ++x) {
+                if (s.id[cell(x, y)] == 1) {
+                    (s.ring[cell(x, y)] != 0U ? rings : fills).emplace_back(x, y);
+                } else {
+                    CHECK(s.ring[cell(x, y)] == 0U);
+                }
+            }
+        }
+        const std::vector<std::pair<int, int>> want_rings = {{10, 8}, {9, 9}, {11, 9}, {8, 10}, {12, 10},
+                                                             {9, 11}, {11, 11}, {10, 12}};
+        const std::vector<std::pair<int, int>> want_fills = {{10, 9}, {9, 10}, {10, 10}, {11, 10}, {10, 11}};
+        CHECK(rings == want_rings);
+        CHECK(fills == want_fills);
+        // draw_land_marks paints land_mark_pixel on both
+        const wi::Rgb base{100, 150, 100};
+        std::vector<std::uint8_t> rgb(static_cast<std::size_t>(M) * M * 3U);
+        for (std::size_t i = 0; i < rgb.size(); i += 3U) {
+            rgb[i] = base.r;
+            rgb[i + 1U] = base.g;
+            rgb[i + 2U] = base.b;
+        }
+        wi::draw_land_marks(rgb, M, M, 1U, ix, land, 200, wi::MarkerOptions{});
+        const auto px = [&](int x, int y) {
+            const std::size_t i = cell(x, y) * 3U;
+            return wi::Rgb{rgb[i], rgb[i + 1U], rgb[i + 2U]};
+        };
+        CHECK(px(10, 10) == mix(base, wi::MARK_COLOUR_BATTLEFIELD, 8U));
+        CHECK(px(8, 10) == wi::land_mark_pixel(base, 1, false, true));
+        CHECK(px(7, 10) == base);
+    }
+    // (b) radius 12: ring = covered cells with an uncovered 4-neighbour
+    {
+        const wi::LandMarkRow r = mark(1, 4, 15, 16, 12, 100);
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({r}, land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 200);
+        const auto in = [](int x, int y) { return (x - 15) * (x - 15) + (y - 16) * (y - 16) <= 144; };
+        int want = 0, got = 0;
+        for (int y = 0; y < M; ++y) {
+            for (int x = 0; x < M; ++x) {
+                const bool ring = in(x, y) && (!in(x + 1, y) || !in(x - 1, y) || !in(x, y + 1) || !in(x, y - 1));
+                want += ring ? 1 : 0;
+                got += s.ring[cell(x, y)];
+                CHECK((s.ring[cell(x, y)] != 0U) == ring);
+            }
+        }
+        CHECK(got == want);
+        CHECK(got > 40);
+    }
+    // (c) overlap: priority, then the younger of one kind
+    {
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows(
+            {mark(1, 5, 14, 10, 4, 100), mark(2, 1, 10, 10, 4, 100), mark(3, 6, 10, 22, 3, 100),
+             mark(4, 6, 13, 22, 3, 300)},
+            land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 400);
+        CHECK(s.id[cell(14, 10)] == 2);    // battlefield before ruin
+        CHECK(s.ring[cell(14, 10)] == 1U);  // the battlefield's ring crosses the ruin's fill
+        CHECK(s.id[cell(10, 10)] == 2);
+        CHECK(s.ring[cell(10, 10)] == 0U);  // the ruin's ring (its dx = -4) is cut under the battlefield
+        CHECK(s.id[cell(18, 10)] == 1);
+        CHECK(s.ring[cell(18, 10)] == 1U);
+        CHECK(s.id[cell(11, 22)] == 4);  // the younger raid
+        CHECK(s.id[cell(10, 22)] == 4);
+        CHECK(s.ring[cell(10, 22)] == 1U);  // mark 4's edge crosses mark 3's centre
+        CHECK(s.id[cell(7, 22)] == 3);
+        CHECK(s.ring[cell(7, 22)] == 1U);
+    }
+    // (d) a disc crossing the map's edge: the border is no edge of the mark
+    {
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({mark(1, 2, 1, 10, 4, 100), mark(2, 2, 16, 0, 4, 100)},
+                                                                  land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 200);
+        for (int y = 7; y <= 13; ++y) {
+            CHECK(s.id[cell(0, y)] == 1);
+            CHECK(s.ring[cell(0, y)] == (y == 7 || y == 13 ? 1U : 0U));
+        }
+        for (int x = 12; x <= 20; ++x) {
+            CHECK(s.ring[cell(x, 0)] == (x == 12 || x == 20 ? 1U : 0U));
+        }
+    }
+    // (e) at a coast (ocean from x = 20): nothing on the ocean, no ring along the shore
+    {
+        std::vector<std::uint16_t> coast = land;
+        for (int y = 0; y < M; ++y) {
+            for (int x = 20; x < M; ++x) {
+                coast[cell(x, y)] = 0U;
+            }
+        }
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({mark(1, 3, 19, 10, 4, 100)}, coast, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, coast, M, M, 200);
+        for (int y = 0; y < M; ++y) {
+            CHECK(s.id[cell(20, y)] == 0);
+            CHECK(s.ring[cell(20, y)] == 0U);
+        }
+        for (int y = 8; y <= 12; ++y) {
+            CHECK(s.ring[cell(19, y)] == 0U);
+        }
+        CHECK(s.ring[cell(15, 10)] == 1U);
+        std::vector<std::uint8_t> rgb(static_cast<std::size_t>(M) * M * 3U, 90U);
+        wi::draw_land_marks(rgb, M, M, 1U, ix, coast, 200, wi::MarkerOptions{});
+        CHECK(rgb[cell(21, 10) * 3U] == 90U);
+        CHECK(rgb[cell(19, 10) * 3U] != 90U);
+    }
+    // (f) an old mark: fill 4, ring 6
+    {
+        const wi::Rgb base{200, 200, 200};
+        CHECK(wi::land_mark_pixel(base, 1, true, false) == mix(base, wi::MARK_COLOUR_BATTLEFIELD, 4U));
+        const wi::Rgb ring6 = mix(base, wi::MARK_COLOUR_BATTLEFIELD, 6U);  // luma 200 -> 140: kept
+        CHECK(wi::land_mark_pixel(base, 1, true, true) == ring6);
+        CHECK(wi::land_mark_pixel(base, 1, false, true) == mix(base, wi::MARK_COLOUR_BATTLEFIELD, 12U));
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({mark(1, 1, 10, 10, 3, 100)}, land, M);
+        std::vector<std::uint8_t> rgb(static_cast<std::size_t>(M) * M * 3U, 200U);
+        wi::draw_land_marks(rgb, M, M, 1U, ix, land, 100 + wi::OLD_RUIN_YEARS, wi::MarkerOptions{});
+        CHECK(wi::Rgb{rgb[cell(10, 10) * 3U], rgb[cell(10, 10) * 3U + 1U], rgb[cell(10, 10) * 3U + 2U]} ==
+              mix(base, wi::MARK_COLOUR_BATTLEFIELD, 4U));
+        CHECK(wi::Rgb{rgb[cell(7, 10) * 3U], rgb[cell(7, 10) * 3U + 1U], rgb[cell(7, 10) * 3U + 2U]} == ring6);
+    }
+    // (g) the contrast rule both ways
+    {
+        CHECK(wi::land_mark_pixel(wi::MARK_COLOUR_FAMINE, 3, false, true) == wi::Rgb{85, 75, 30});
+        CHECK(wi::land_mark_pixel(wi::MARK_COLOUR_SACKED, 4, false, true) == wi::Rgb{187, 147, 137});
+    }
+    // (h) radius 1 and a corrupted mark of radius 5: no ring; the corrupted fill 9 (old 5)
+    {
+        const wi::LandMarkIndex ix =
+            wi::LandMarkIndex::from_rows({mark(1, 1, 5, 5, 1, 100), mark(2, 8, 20, 20, 5, 100)}, land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 200);
+        CHECK(s.id[cell(5, 4)] == 1);
+        CHECK(s.id[cell(20, 15)] == 2);
+        CHECK(std::all_of(s.ring.begin(), s.ring.end(), [](std::uint8_t v) { return v == 0U; }));
+        const wi::Rgb base{200, 180, 150};
+        CHECK(wi::MARK_COLOUR_CORRUPTED == wi::Rgb{40, 10, 55});
+        CHECK(wi::land_mark_pixel(base, 8, false, false) == mix(base, wi::MARK_COLOUR_CORRUPTED, 9U));
+        CHECK(wi::land_mark_pixel(base, 8, true, false) == mix(base, wi::MARK_COLOUR_CORRUPTED, 5U));
+    }
+    // a region mark: hatch cells only, never a ring
+    {
+        wi::LandMarkRow r = mark(1, 2, 0, 0, 0, 100);
+        const wi::LandMarkIndex ix = wi::LandMarkIndex::from_rows({r}, land, M);
+        const wi::ShownLandMarks s = wi::shown_land_marks(ix, land, M, M, 200);
+        CHECK(s.id[cell(3, 1)] == 1);
+        CHECK(s.id[cell(3, 2)] == 0);
+        CHECK(std::all_of(s.ring.begin(), s.ring.end(), [](std::uint8_t v) { return v == 0U; }));
+    }
 }
 
 TEST_CASE("p6-06a engineer: the shipped tuning and the radii of 3.3") {

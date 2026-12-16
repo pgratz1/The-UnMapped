@@ -176,3 +176,68 @@ ellipsis after the second book. `ferry-key-crop.png` (seed 251, a 1600 x 1900 wi
   `game/data` (impl notes reading 2).
 - At 1280 x 720 a ruin's hover with books needs five lines; the hover line shows four and ends the fourth with
   an ellipsis (at 1600 x 900 the Raerco hover fits in three).
+
+## Drawing that can be seen (spec r2 section 15, 2026-12-16)
+
+Library (`worldgen/src/inspect/marks_draw.cpp`, `routes_draw.cpp`, `markers.hpp`; integers only, no world byte
+moves): `MARK_TINT` 8, `MARK_TINT_OLD` 4, `MARK_RING` 12, `MARK_RING_OLD` 6, `MARK_RING_CONTRAST` 32, the corrupted
+wood (40, 10, 55) at `MARK_TINT_CORRUPTED` 9 and `_OLD` 5; `shown_land_marks` and `land_mark_pixel` as 15.1, with
+`draw_land_marks` built on them; three small public helpers beside them, `land_mark_colour`, `land_mark_fill` and
+`ferry_dash_cell` (the dash rule of 15.2, so the viewer's hover and checks use the library's rule); pass 3a draws
+the dash cells as a cased road with every crossing cell in the no-case set, pass 1 an old ferry's dash cells in
+old-road colours; `ROUTE_FERRY` is gone. Hand cases (a) to (h) of 15.6 and the ferry cases (m = 1, 2, 3, 5, 9, 12,
+14, and every m from 8 to 200 for first, last and gap) are in `worldgen/tests/p6_06a_engineer_test.cpp`.
+
+Viewer: the mark overlay comes from `shown_land_marks` (per shown cell kind, age, ring flag; the ring marks and
+each cell's ring slot), raster cells are `land_mark_pixel`, the smooth fill keeps P6-05b's feathering from
+`land_mark_colour`/`land_mark_fill` (the `x 4 / 3` scaling and the corrupted swap are gone), the ring is a 2 px line
+(`mark_ring_draw_items`, outer edge on the circle of radius + 0.5 cells) drawn after the rivers and before the
+routes; ferry dashes by `LayerMapView::ferry_dash_spans` in the road's casing and core widths, an old ferry's
+crossing as style `old_ferry` in pass 1; the key row `ferry` is the icon of 15.2 on the lake, always grounded
+(`ground_always`); the land-mark key rows show the fill on the map's land at its weight.
+
+### Readings
+
+1. **Ring clipping in the smooth map.** The circle of radius + 0.5 cells runs over cells outside the disc near
+   the diagonals (for radius 4 at 45 degrees it crosses cell (3, 3), which the disc does not cover), so the literal
+   rule "only over pixels whose cell has that mark as its shown mark" breaks every ring of radius up to about 9
+   into four arcs. A piece of the line is drawn where the cell under it is land and it, or the cell just inside
+   the line (radius − 0.75 cells, always covered), shows the mark. Rings still cross lakes, which are land (L-K2).
+2. **15.6 (d).** "No ring on the border column" is read as: the map's edge is no edge of the mark (an off-map
+   neighbour counts as covered); where the disc's own edge meets the border, the border cell is a ring cell.
+3. **L4** takes the first ring cell on an axis of its mark (the circle lies along that cell's outer edge; near
+   the diagonals it passes up to 0.4 cells outside a ring cell, about 3 px at zoom 8).
+4. **M1**: a row other than `ferry` counts as grounded when its icon's corner is opaque; with the fills on land
+   no land-mark row is grounded any more (sacked and corrupted were).
+
+### Checks (`linux-gcc-release`)
+
+All five `gdext` entries pass: `gdext-headless-check` 100 s, `gdext-terrain-check` 422 s, `gdext-terrain-tests`
+105 s, `gdext-prop-room-check` 3 s, `gdext-vr-script-check` 0.2 s. R6 at seed 251: 8 crossing cells, 4 dash cells in
+`ROUTE_ROAD_CORE`; at zoom 8 a casing of 6.3 px and a core of 3.2 px, 4 dashes of D = 11.2 px, the first and last
+4.0 px from the landings, shortest gap 16.3 px; the old crossing at 6000 (ended 5796) equals `draw_routes`, 4 dash
+cells in `ROUTE_OLD_ROAD`, 2 old-ferry items. L4 passes on all four history worlds. The engineer test and the
+lint (with its self-test) pass. The full worldgen suite was not run (the drawing goldens move with the reference).
+
+### Look (`~/.cache/the-unmapped/out/p6-06a/drawing/`)
+
+- `cmp-d1.png` (seed 9 at (722, 530), the critic's c1 left, now right): the stacked raids now show as nested
+  rings around the ruin; their sizes can be told apart.
+- `cmp-ferry-zoom.png` (seed 251, 5780 and 6000, worldgen-cli at scale 4): the crossing of 8 cells is two cased
+  road stubs at the landings with a 4-cell gap; it reads as a road that goes on over the water, but at map scale it
+  can also read as a road broken at the shore. The old ferry is grey stubs.
+- `v9-s251-y5780-z12.png`, `v7-crop.png` (viewer, zoom 12): the ferry is a clear cased dashed road across the
+  lake; the old ferry continues as grey dashes. Best of the set.
+- `cmp-d4.png`, `zoom-s10-551.png` (seed 10 at (551, 379), five stacked marks, all old at 6000): weak. An old
+  ring (6/16) on a light yellow realm passes the contrast test against the base (46 luma) but is only about 23
+  luma from the old fill beside it, so the edge barely shows. The rule compares the ring with the base, not with
+  the fill.
+- `v4-s10-z8-crop.png` (viewer, zoom 8, the same place): the ring of the larger mark is hidden wherever the
+  smaller younger mark is shown, so it shows as broken arcs outside the inner ring (spec: "where another mark is
+  shown, m's ring is hidden"). As written; it looks like a dashed circle.
+- `v1-s9-low.png` (zoom 1.5): marks are still hard to size at whole-map scale (one or two pixels of ring).
+
+### Open
+
+- Old rings on light realms (above) and the broken outer rings of concentric stacks, for the critic's recheck.
+- Smooth-mode rings cross lakes (lakes are land by L-K2).

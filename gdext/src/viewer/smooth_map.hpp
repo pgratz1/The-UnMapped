@@ -84,12 +84,13 @@ struct RiverStroke {
 [[nodiscard]] float river_width_px(std::uint8_t river_class, double zoom) noexcept;
 
 // The land-mark tints of the smooth view (P6-05b, the world critic's F1 and
-// F2 of P6-05): for each tinted cell of the raster overlay (cells ascending,
-// tints 4 bytes each: colour and weight in sixteenths) the colour and an
-// alpha out of 255, stronger than the raster's (6/16 becomes 8/16, 3/16
-// becomes 4/16), the corrupted wood a dark violet at 9/16 (5/16 old), and
-// the edge of each patch feathered over two cells with a per-cell hash so
-// that it is soft and slightly irregular (no random generator).
+// F2 of P6-05; P6-06a 15.1): for each shown cell of the mark overlay (cells
+// ascending, 4 bytes each: kind, old, ring, 0) the kind's colour and an
+// alpha out of 255 from the library's fill weight (land_mark_fill: 8/16,
+// old 4/16, the corrupted wood 9/16 and 5/16), the edge of each patch (one
+// kind and age) feathered over two cells with a per-cell hash so that it is
+// soft and slightly irregular (no random generator). The ring is drawn as a
+// line over it.
 [[nodiscard]] std::vector<std::uint8_t> smooth_mark_tints(std::span<const std::uint32_t> cells,
                                                           std::span<const std::uint8_t> tints, std::uint32_t side);
 

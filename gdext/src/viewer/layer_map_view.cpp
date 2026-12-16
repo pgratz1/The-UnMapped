@@ -17,6 +17,7 @@
 #include <godot_cpp/variant/packed_byte_array.hpp>
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/rect2.hpp>
+#include <godot_cpp/variant/packed_color_array.hpp>
 #include <godot_cpp/variant/packed_vector2_array.hpp>
 
 #include "worldgen/inspect/markers.hpp"
@@ -411,12 +412,14 @@ void LayerMapView::upload_tiles(bool changed_only) {
             if (at + 3U > composed_.size()) {
                 continue;
             }
+            // P6-06a 15.1: the library's pixel (fill or ring).
             const uint8_t* t = mark_tints_.data() + i * 4U;
-            const uint32_t a = t[3];
-            for (std::size_t k = 0; k < 3; ++k) {
-                composed_[at + k] =
-                    static_cast<uint8_t>((uint32_t{composed_[at + k]} * (16U - a) + uint32_t{t[k]} * a + 8U) / 16U);
-            }
+            const worldgen::inspect::Rgb out = worldgen::inspect::land_mark_pixel(
+                worldgen::inspect::Rgb{composed_[at], composed_[at + 1U], composed_[at + 2U]}, t[0], t[1] != 0U,
+                t[2] != 0U);
+            composed_[at] = out.r;
+            composed_[at + 1U] = out.g;
+            composed_[at + 2U] = out.b;
         }
         bytes = composed_.data();
     }
@@ -784,13 +787,25 @@ void LayerMapView::set_route_overlay(const std::vector<uint32_t>& cells, const s
 }
 
 void LayerMapView::set_mark_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& tints,
-                                    uint32_t side) {
-    if (cells == mark_cells_ && tints == mark_tints_ && side == mark_side_) {
+                                    uint32_t side, const std::vector<MarkRing>& rings,
+                                    const std::vector<uint32_t>& slots) {
+    const bool same_rings = rings.size() == mark_rings_.size() &&
+                            std::equal(rings.begin(), rings.end(), mark_rings_.begin(), [](const MarkRing& a, const MarkRing& b) {
+                                return a.x == b.x && a.y == b.y && a.radius == b.radius && a.kind == b.kind && a.old == b.old;
+                            });
+    if (cells == mark_cells_ && tints == mark_tints_ && side == mark_side_ && same_rings) {
         return;
     }
     mark_cells_ = cells;
     mark_tints_ = tints;
     mark_side_ = side;
+    mark_rings_ = rings;
+    mark_slot_at_.assign(slots.size() == cells.size() ? std::size_t{side} * side : 0U, UINT32_MAX);
+    for (std::size_t i = 0; i < slots.size() && i < cells.size(); ++i) {
+        if (cells[i] < mark_slot_at_.size()) {
+            mark_slot_at_[cells[i]] = slots[i];
+        }
+    }
     mark_smooth_ = smooth_mark_tints(mark_cells_, mark_tints_, mark_side_);  // P6-05b
     if (image_.is_valid() && !tiles_.empty()) {
         upload_tiles(true);
@@ -938,6 +953,17 @@ void LayerMapView::_draw() {
         points.resize(static_cast<int64_t>(item.points.size()));
         std::copy(item.points.begin(), item.points.end(), points.ptrw());
         draw_polyline(points, item.colour, item.width, true);
+    }
+    // P6-06a 15.1: the land marks' edge rings in the smooth map, under the
+    // routes.
+    for (const MarkRingDrawItem& item : mark_ring_draw_items()) {
+        godot::PackedVector2Array points;
+        godot::PackedColorArray colours;
+        points.resize(static_cast<int64_t>(item.points.size()));
+        colours.resize(static_cast<int64_t>(item.colours.size()));
+        std::copy(item.points.begin(), item.points.end(), points.ptrw());
+        std::copy(item.colours.begin(), item.colours.end(), colours.ptrw());
+        draw_polyline_colors(points, colours, item.width, false);
     }
     for (const RouteDrawItem& item : route_draw_items()) {
         godot::PackedVector2Array points;
@@ -1172,7 +1198,66 @@ void dashes(const std::vector<godot::Vector2>& points, const std::vector<uint8_t
     }
 }
 
+// The pieces of a polyline between distances (from, to) along it, as pairs
+// of points; a piece over several segments is several pairs that share
+// their joining points exactly.
+void spans_of(const std::vector<godot::Vector2>& points, const std::vector<std::pair<float, float>>& spans,
+              std::vector<godot::Vector2>& out) {
+    if (points.size() < 2 || spans.empty()) {
+        return;
+    }
+    std::vector<float> at(points.size(), 0.0F);
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        at[i] = at[i - 1] + (points[i] - points[i - 1]).length();
+    }
+    const auto point_at = [&](std::size_t seg, float d) {
+        const float l = at[seg + 1] - at[seg];
+        return l > 0.0F ? points[seg] + (points[seg + 1] - points[seg]) * ((d - at[seg]) / l) : points[seg];
+    };
+    for (const auto& [from, to] : spans) {
+        for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+            const float a = std::max(from, at[i]);
+            const float b = std::min(to, at[i + 1]);
+            if (b > a) {
+                out.push_back(a == at[i] ? points[i] : point_at(i, a));
+                out.push_back(b == at[i + 1] ? points[i + 1] : point_at(i, b));
+            }
+        }
+    }
+}
+
+float polyline_length(const std::vector<godot::Vector2>& points) {
+    float l = 0.0F;
+    for (std::size_t i = 1; i < points.size(); ++i) {
+        l += (points[i] - points[i - 1]).length();
+    }
+    return l;
+}
+
 }  // namespace
+
+std::vector<std::pair<float, float>> LayerMapView::ferry_dash_spans(float length, float zoom, float dash) {
+    std::vector<std::pair<float, float>> out;
+    const float u = length - zoom;
+    const float s = zoom / 2.0F;
+    if (!(u > 0.0F)) {
+        return out;
+    }
+    if (u >= 3.0F * dash) {
+        const auto k = static_cast<int>(std::floor((u + dash) / (2.0F * dash)));
+        const float gap = (u - static_cast<float>(k) * dash) / static_cast<float>(k - 1);
+        for (int j = 0; j < k; ++j) {
+            const float from = s + static_cast<float>(j) * (dash + gap);
+            out.emplace_back(from, from + dash);
+        }
+    } else if (u >= 4.0F) {
+        out.emplace_back(s, s + u / 4.0F);
+        out.emplace_back(s + 3.0F * u / 4.0F, s + u);
+    } else {
+        out.emplace_back(s, s + u);
+    }
+    return out;
+}
 
 LayerMapView::RouteWidths LayerMapView::route_widths(double zoom) noexcept {
     RouteWidths w;
@@ -1235,6 +1320,22 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
             out.push_back(std::move(casing));
             out.push_back(std::move(core));
         }
+        // P6-06a 15.3: an old ferry's crossing, the dashes of 15.2 in the
+        // old road's widths and colours, as a pair of its own.
+        RouteDrawItem old_casing =
+            item(RouteStyle::old_ferry, true, true, rw.old_case, worldgen::inspect::ROUTE_OLD_ROAD_EDGE);
+        RouteDrawItem old_core = item(RouteStyle::old_ferry, false, true, rw.old_core, worldgen::inspect::ROUTE_OLD_ROAD);
+        for (const RouteStroke& s : route_strokes_) {
+            if (s.style == RouteStyle::old_ferry && s.geometry && visible(*s.geometry)) {
+                to_screen(*s.geometry, offset_, z, points, wet);
+                spans_of(points, ferry_dash_spans(polyline_length(points), z, rw.dash_on), old_core.points);
+            }
+        }
+        old_casing.points = old_core.points;
+        if (!old_core.points.empty()) {
+            out.push_back(std::move(old_casing));
+            out.push_back(std::move(old_core));
+        }
     }
     // 2. Sea routes: dashes, and from each end a solid stub down to the
     // harbour glyph (SITE_GLYPH_OFFSET glyph cells, as the glyph is placed).
@@ -1275,18 +1376,22 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
             out.push_back(std::move(dots));
         }
     }
-    // 3a (P6-06a 2.9). Ferry crossings: screen-space dashes of FERRY_DASH_PX
-    // (2 px), 4 px on and 4 px off, in ROUTE_FERRY, with no case.
+    // 3a (P6-06a r2 15.2). Ferry crossings: cased road dashes fitted to the
+    // crossing, every casing (ROUTE_BRIDGE_EDGE) before every core
+    // (ROUTE_ROAD_CORE), in the road's widths, flat ends.
     {
-        RouteDrawItem ferry = item(RouteStyle::ferry, false, true, FERRY_DASH_PX, worldgen::inspect::ROUTE_FERRY);
+        RouteDrawItem casing = item(RouteStyle::ferry, true, true, rw.casing, worldgen::inspect::ROUTE_BRIDGE_EDGE);
+        RouteDrawItem core = item(RouteStyle::ferry, false, true, rw.core, worldgen::inspect::ROUTE_ROAD_CORE);
         for (const RouteStroke& s : route_strokes_) {
             if (s.style == RouteStyle::ferry && s.geometry && visible(*s.geometry)) {
                 to_screen(*s.geometry, offset_, z, points, wet);
-                dashes(points, wet, FERRY_DASH_ON_PX, FERRY_DASH_OFF_PX, false, ferry.points);
+                spans_of(points, ferry_dash_spans(polyline_length(points), z, rw.dash_on), core.points);
             }
         }
-        if (!ferry.points.empty()) {
-            out.push_back(std::move(ferry));
+        casing.points = core.points;
+        if (!core.points.empty()) {
+            out.push_back(std::move(casing));
+            out.push_back(std::move(core));
         }
     }
     // 4, 5. Roads: every case (in the bridge colour where the road is over
@@ -1324,6 +1429,78 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const 
         for (RouteDrawItem& c : cores) {
             out.push_back(std::move(c));
         }
+    }
+    return out;
+}
+
+std::vector<LayerMapView::MarkRingDrawItem> LayerMapView::mark_ring_draw_items() const {
+    std::vector<MarkRingDrawItem> out;
+    if (!smooth_shown() || mark_rings_.empty() || !smooth_src_ || tiles_.empty() ||
+        mark_slot_at_.size() != std::size_t{mark_side_} * mark_side_ || mark_side_ != smooth_src_->width ||
+        mark_side_ != smooth_src_->height) {
+        return out;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const godot::Vector2 size = get_size();
+    const auto n = static_cast<int64_t>(mark_side_);
+    const SmoothMap& m = *smooth_src_;
+    constexpr float TAU = 6.28318530718F;
+    for (uint32_t slot = 0; slot < mark_rings_.size(); ++slot) {
+        const MarkRing& ring = mark_rings_[slot];
+        const godot::Vector2 centre = cell_centre_position(ring.x, ring.y);
+        const float circle = (static_cast<float>(ring.radius) + 0.5F) * z;
+        if (centre.x + circle < -MARK_RING_PX || centre.y + circle < -MARK_RING_PX ||
+            centre.x - circle > size.x + MARK_RING_PX || centre.y - circle > size.y + MARK_RING_PX) {
+            continue;
+        }
+        const float line = circle - MARK_RING_PX / 2.0F;  // the line inside the circle, its outer edge on it
+        // The cell under the line must be land and show the mark, or the cell
+        // just inside the line must (always covered by the mark: the circle
+        // runs over cells outside the disc near the diagonals).
+        const float inner = std::max(0.0F, static_cast<float>(ring.radius) - 0.75F);
+        const float step = std::max(2.0F, z / 2.0F);
+        const int segments = std::max(24, static_cast<int>(std::ceil(TAU * line / step)));
+        MarkRingDrawItem run;
+        run.slot = slot;
+        run.centre = centre;
+        run.radius = circle;
+        run.width = MARK_RING_PX;
+        const auto flush = [&]() {
+            if (run.points.size() >= 2) {
+                out.push_back(run);
+            }
+            run.points.clear();
+            run.colours.clear();
+        };
+        for (int k = 0; k <= segments; ++k) {
+            const float a = TAU * static_cast<float>(k) / static_cast<float>(segments);
+            const float ca = std::cos(a), sa = std::sin(a);
+            const godot::Vector2 p = centre + godot::Vector2(ca, sa) * line;
+            const bool on_view = p.x >= -z && p.y >= -z && p.x <= size.x + z && p.y <= size.y + z;
+            const auto cx = static_cast<int64_t>(std::floor(static_cast<float>(ring.x) + 0.5F + ca * inner));
+            const auto cy = static_cast<int64_t>(std::floor(static_cast<float>(ring.y) + 0.5F + sa * inner));
+            bool drawn = on_view && cx >= 0 && cy >= 0 && cx < n && cy < n;
+            std::size_t c = 0;
+            if (drawn) {
+                c = static_cast<std::size_t>(cy * n + cx);
+                // The cell under the line is land (no ring over the sea) and it,
+                // or failing that the cell just inside the line, shows the mark.
+                const auto px = static_cast<int64_t>(std::floor((p.x - offset_.x) / z));
+                const auto py = static_cast<int64_t>(std::floor((p.y - offset_.y) / z));
+                const bool under_ok = px >= 0 && py >= 0 && px < n && py < n;
+                const std::size_t u = under_ok ? static_cast<std::size_t>(py * n + px) : c;
+                drawn = under_ok && m.region[u] != 0U && (mark_slot_at_[u] == slot || mark_slot_at_[c] == slot);
+                c = mark_slot_at_[u] == slot ? u : c;
+            }
+            if (!drawn) {
+                flush();
+                continue;
+            }
+            const worldgen::inspect::Rgb base{m.rgb[c * 3U], m.rgb[c * 3U + 1U], m.rgb[c * 3U + 2U]};
+            run.points.push_back(p);
+            run.colours.push_back(colour_of(worldgen::inspect::land_mark_pixel(base, ring.kind, ring.old, true)));
+        }
+        flush();
     }
     return out;
 }
@@ -1508,6 +1685,8 @@ void LayerMapView::clear_markers() {
     mark_cells_.clear();  // P6-05 16
     mark_tints_.clear();
     mark_smooth_.clear();
+    mark_rings_.clear();
+    mark_slot_at_.clear();
     rivers_.clear();  // P6-05b
     mark_side_ = 0;
     composed_.clear();

@@ -181,6 +181,42 @@ godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int6
     return godot::ImageTexture::create_from_image(image);
 }
 
+// P6-06a r2 15.2: the key row 'ferry': on the ground square (inset
+// KEY_GROUND_INSET), two dashes side by side, each a core of 6 x 3 px in a 1 px
+// case (8 x 5 px), 5 px apart, centred.
+godot::Ref<godot::ImageTexture> ferry_icon(int64_t core, int64_t edge, int64_t ground) {
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(MARKER_ICON) * MARKER_ICON * 4);
+    data.fill(0);
+    uint8_t* out = data.ptrw();
+    const auto put = [out](int64_t x, int64_t y, int64_t rgb) {
+        uint8_t* px = out + (y * MARKER_ICON + x) * 4;
+        px[0] = static_cast<uint8_t>((rgb >> 16) & 0xFF);
+        px[1] = static_cast<uint8_t>((rgb >> 8) & 0xFF);
+        px[2] = static_cast<uint8_t>(rgb & 0xFF);
+        px[3] = 255;
+    };
+    for (int64_t y = KEY_GROUND_INSET; y < MARKER_ICON - KEY_GROUND_INSET; ++y) {
+        for (int64_t x = KEY_GROUND_INSET; x < MARKER_ICON - KEY_GROUND_INSET; ++x) {
+            put(x, y, ground);
+        }
+    }
+    constexpr int64_t DASH_W = 8, DASH_H = 5, GAP = 5;
+    const int64_t x0 = (MARKER_ICON - (2 * DASH_W + GAP)) / 2;
+    const int64_t y0 = (MARKER_ICON - DASH_H) / 2;
+    for (const int64_t left : {x0, x0 + DASH_W + GAP}) {
+        for (int64_t y = 0; y < DASH_H; ++y) {
+            for (int64_t x = 0; x < DASH_W; ++x) {
+                const bool inner = x > 0 && x < DASH_W - 1 && y > 0 && y < DASH_H - 1;
+                put(left + x, y0 + y, inner ? core : edge);
+            }
+        }
+    }
+    const godot::Ref<godot::Image> image =
+        godot::Image::create_from_data(MARKER_ICON, MARKER_ICON, false, godot::Image::FORMAT_RGBA8, data);
+    return godot::ImageTexture::create_from_image(image);
+}
+
 godot::String view_tooltip(const godot::Dictionary& info) {
     if (is_composite(info)) {
         return godot::String("{0} (composite)\n{1} x {2} cells, built by worldgen from elevation and the layers "
@@ -833,7 +869,7 @@ void ViewerScreen::push_markers() {
 void ViewerScreen::push_land_marks() {
     // P6-05 16: the land marks tinted into the map's cells, under the routes.
     const HistoryState& h = model_->history_state();
-    map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size());
+    map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size(), h.mark_rings(), h.mark_slots());
 }
 
 void ViewerScreen::push_routes() {
@@ -923,10 +959,13 @@ void ViewerScreen::update_marker_controls() {
         const int64_t ink = colours.size() > 1 ? int64_t{colours[1]} & 0xFFFFFF : int64_t{0};
         const godot::String glyph = row["glyph"];
         const int64_t ground_rgb = row.get("ground", int64_t{-1});
-        const int64_t ground = ground_rgb >= 0 && contrast_ratio(fill, panel) < KEY_MIN_CONTRAST ? ground_rgb : -1;
-        const godot::Ref<godot::Texture2D> icon = marker_icon(model_->get_marker_glyph(glyph), fill,
-                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink,
-                                                              ground);
+        const bool always = row.get("ground_always", false);
+        const int64_t ground =
+            ground_rgb >= 0 && (always || contrast_ratio(fill, panel) < KEY_MIN_CONTRAST) ? ground_rgb : -1;
+        const godot::Ref<godot::Texture2D> icon =
+            glyph == "ferry" ? ferry_icon(fill, ink, ground)
+                             : marker_icon(model_->get_marker_glyph(glyph), fill,
+                                           glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink, ground);
         const int32_t item = marker_legend_->add_item(row["label"], icon, false);
         marker_legend_->set_item_tooltip_enabled(item, false);
     }
