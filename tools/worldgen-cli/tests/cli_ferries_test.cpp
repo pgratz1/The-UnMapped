@@ -24,7 +24,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P606A_API 1   // (the same switch as worldgen/tests/derive/p6_06a_api.hpp)
+#define UNMAPPED_P606A_API 1   // (the same switch as worldgen/tests/derive/p6_06a_api.hpp)
 
 namespace {
 
@@ -85,7 +85,16 @@ TEST_CASE("cli P6-06a 2.8: report v9 on a ferry world; [routes] is the port's wi
     REQUIRE(fc != std::string::npos);
     CHECK(b < f);
     CHECK(f < fc);
-    CHECK(rep.find("\nbridges = 0\n") != std::string::npos);   // bridge_cells 0: no road bridges
+    // bridge_cells 0: no road row of trace 1 to 3 holds a lake or sea cell (the report's `bridges` also counts river
+    // bridges, P6-03 16, so it need not be 0); every wet cell of a road lies on a ferry's crossing.
+    for (const p603_f::Row& r : *w.stored) {
+        if (r.kind != 1 && r.kind != 2) continue;
+        const auto cells = p603_f::decode_points(r.points, w.N);
+        REQUIRE(cells.has_value());
+        for (const auto c : *cells) {
+            if (w.grid.water[static_cast<std::size_t>(c)] >= 2) CHECK(r.trace == 4);
+        }
+    }
 }
 
 TEST_CASE("cli P6-06a 2.8, FE1: report v9 on a shipped world; no ferry and roads_by_trace of five counts starting 0/ and ending /0") {

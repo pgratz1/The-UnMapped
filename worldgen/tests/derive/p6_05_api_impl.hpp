@@ -25,13 +25,14 @@ namespace p605api {
 namespace wm = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-inline p605_f::Tuning from_tuning(const wm::MarksTuning& r) {   
+inline p605_f::Tuning from_tuning(const wm::MarksTuning& r) {   // P6-06a 3.2: with the raid group (35 fields)
     return {{"battle_base", r.battle_base},       {"battle_unit", r.battle_unit},       {"battle_max", r.battle_max},
             {"plague_base", r.plague_base},       {"plague_unit", r.plague_unit},       {"plague_max", r.plague_max},
             {"famine_base", r.famine_base},       {"famine_unit", r.famine_unit},       {"famine_max", r.famine_max},
             {"sack_base", r.sack_base},           {"sack_unit", r.sack_unit},           {"sack_max", r.sack_max},
             {"ruin_base", r.ruin_base},           {"ruin_unit", r.ruin_unit},           {"ruin_max", r.ruin_max},
-            {"raid_min_dead", r.raid_min_dead},   {"ravage_base", r.ravage_base},       {"ravage_unit", r.ravage_unit},
+            {"raid_min_dead", r.raid_min_dead},   {"raid_base", r.raid_base},           {"raid_unit", r.raid_unit},
+            {"raid_max", r.raid_max},             {"ravage_base", r.ravage_base},       {"ravage_unit", r.ravage_unit},
             {"ravage_max", r.ravage_max},         {"refuge_base", r.refuge_base},       {"refuge_unit", r.refuge_unit},
             {"refuge_max", r.refuge_max},         {"blight_radius_1", r.blight_radius_1}, {"blight_radius_2", r.blight_radius_2},
             {"blight_radius_3", r.blight_radius_3}, {"dark_base", r.dark_base},         {"dark_unit", r.dark_unit},

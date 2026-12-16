@@ -81,7 +81,7 @@ TEST_CASE("cli P6-04a 12, 15, 17 invariant 1: dungeon_prize in hash --detail, re
     const ProcessResult r = sb.cli({"report", "--db", u8(full)});
     INFO("stderr: ", r.err);
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(starts_with(r.out, "# worldgen report v8"));
+    CHECK(starts_with(r.out, "# worldgen report v9"));
     const auto lines = lines_of(r.out);
     std::size_t at = 0;
     while (at < lines.size() && !starts_with(lines[at], "dungeon_levels_p50 = ")) ++at;

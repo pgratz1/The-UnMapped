@@ -171,7 +171,8 @@ TEST_CASE("P6-06a 2.6: ferry_permille is read from the file, absent gives 0, and
     CHECK(p606aapi::routes_ferry_permille(p606aapi::shipped()) == p606aapi::FERRY_SHIPPED);
     CHECK(p606aapi::routes_ferry_permille(p606aapi::ferry_content()) == p606aapi::FERRY_SHIPPED);
     CHECK(p606aapi::routes_ferry_permille(p603api::small_content()) == p606aapi::FERRY_SHIPPED);   // shipped derive data
-    CHECK(p606aapi::data_messages(data("routes").string()).empty());   // the field absent
+    // The routes test root holds only derive/ (not a whole data root): its routes.toml leaves the field absent.
+    CHECK(value_of(data("routes") / "derive" / "routes.toml", "ferry_permille").empty());
     CHECK(p606aapi::engine_default_ferry() == p606aapi::FERRY_SHIPPED);
     CHECK(p606aapi::data_messages(data("ferry").string()).empty());
     CHECK(p606aapi::data_messages(data("shipped").string()).empty());

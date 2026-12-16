@@ -116,8 +116,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
         CHECK(keep(a.out) == keep(b.out));
     }
     const std::string rr = report_of(sb, routes), rf = report_of(sb, full);
-    CHECK(starts_with(rr, "# worldgen report v8\n"));
-    CHECK(starts_with(rf, "# worldgen report v8\n"));
+    CHECK(starts_with(rr, "# worldgen report v9\n"));
+    CHECK(starts_with(rf, "# worldgen report v9\n"));
     CHECK(rr.find("[derived_sites]") == std::string::npos);
     const std::size_t at = rf.find("\n[derived_sites]\n");
     REQUIRE(at != std::string::npos);

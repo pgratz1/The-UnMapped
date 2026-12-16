@@ -127,7 +127,7 @@ TEST_CASE("P6-06 7, 16.1 item 1: bounds, SpellbooksTuning{} equal to the shipped
 TEST_CASE("P6-06 8.1, 8.3: schema 26, the eight meta keys in key order, a schema-25 copy refused") {
     P606_REQUIRE_INTEGRATED();
     const p606_f::WorldRows w = p606_f::read_world(base_path());
-    CHECK(w.meta.at("schema_version") == d(p606_f::SCHEMA));
+    CHECK(w.meta.at("schema_version") == d(p606_f::SCHEMA + 1));   // P6-06a 2.7: schema 27 (the ferry code)
     CHECK(w.has_stage(p606_f::STAGE));
     CHECK(w.stages.back() == p606_f::STAGE);   // 3: STAGE_NAMES gains it last
     REQUIRE(w.sb.has_value());
@@ -181,7 +181,7 @@ TEST_CASE("P6-06 3, 10 SP0: --until marks leaves the table empty; a row there is
 TEST_CASE("P6-06 11: world report v8 and its [spellbooks] block, after [land_marks]") {
     P606_REQUIRE_INTEGRATED();
     const std::string rep = p606_f::report_of(base_path());
-    CHECK(rep.rfind(p606_f::REPORT_HEADER, 0) == 0);
+    CHECK(rep.rfind("# worldgen report v9", 0) == 0);   // P6-06a 2.8: the current header (p606_f::REPORT_HEADER is the spec's v8)
     const auto at_marks = rep.find("\n[land_marks]\n");
     const auto at_books = rep.find("\n[spellbooks]\n");
     REQUIRE(at_marks != std::string::npos);

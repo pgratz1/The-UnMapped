@@ -40,7 +40,7 @@
 #include "p6_05_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P606A_API 1
+#define UNMAPPED_P606A_API 1
 
 namespace p606aapi {
 

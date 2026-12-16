@@ -97,7 +97,7 @@ TEST_CASE("cli P6-06 8, 11, 13 invariant 1: spellbook in hash --detail, report v
     const ProcessResult rm = sb.cli({"report", "--db", u8(marks)});
     REQUIRE(rf.exit_code == EXIT_OK);
     REQUIRE(rm.exit_code == EXIT_OK);
-    CHECK(starts_with(rf.out, "# worldgen report v8"));
+    CHECK(starts_with(rf.out, "# worldgen report v9"));
     const auto blk = block_of(rf.out, "spellbooks");
     REQUIRE(blk.size() == 9U);
     const std::vector<std::string> keys = {"books = ", "copies = ", "copies_by_place = ", "copies_by_state = ", "copies_per_book = ",

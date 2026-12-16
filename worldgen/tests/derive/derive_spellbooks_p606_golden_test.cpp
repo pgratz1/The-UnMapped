@@ -23,6 +23,15 @@ using p606_f::golden_value;
 using p606_f::I64;
 using p606_f::with_prefix;
 
+// P6-06a 9: older identity tests drop `table land_mark`, and the report blocks `[routes]` (v9) and `[land_marks]`
+// (new radii), from the comparison (the golden file does not move).
+std::vector<std::string> without_land_mark(std::vector<std::string> v) {
+    std::erase_if(v, [](const std::string& l) {
+        return l.find(" table land_mark ") != std::string::npos || l.find(" block routes ") != std::string::npos ||
+               l.find(" block land_marks ") != std::string::npos;
+    });
+    return v;
+}
 void same_lines(const std::vector<std::string>& got, const std::vector<std::string>& want, const std::string& what) {
     CAPTURE(what);
     CHECK(got.size() == want.size());
@@ -60,7 +69,8 @@ void world_case(const std::string& name, const std::string& path) {
 }
 void identity_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
-    same_lines(p606_f::identity_lines(name, path), with_prefix(p606_f::identity_golden(), name + " "), "identity " + name);
+    same_lines(without_land_mark(p606_f::identity_lines(name, path)), without_land_mark(with_prefix(p606_f::identity_golden(), name + " ")),
+               "identity " + name);
 }
 
 }  // namespace

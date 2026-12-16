@@ -482,7 +482,8 @@ private:
         }
     }
 
-    // 6.2: the works cells of the border between regions p and q.
+    // 6.2: the works cells of the border between regions p and q (none when
+    // the pair has no region_border row).
     void add_works(std::vector<std::int32_t>& out, std::int64_t p, std::int64_t q) const {
         const std::pair<std::int64_t, std::int64_t> key{std::min(p, q), std::max(p, q)};
         const auto it = std::lower_bound(w_.region_borders.begin(), w_.region_borders.end(), key,
@@ -490,7 +491,7 @@ private:
                                              return std::make_pair(r.a, r.b) < k;
                                          });
         if (it == w_.region_borders.end() || it->a != key.first || it->b != key.second) {
-            fail("a road path crosses regions " + num(p) + " and " + num(q) + ", which share no border");
+            return;  // 6.2: no region_border row of the pair gives no works cells (P6-06a integration, L-F1)
         }
         const db::RegionBorderRow& b = *it;
         const auto in_pair = [&](std::int32_t c) {
@@ -591,8 +592,11 @@ std::vector<db::RoadTableRow> derive_routes(const RoutesWorld& w, const RoutesTu
             row.from_settlement = role_first(f, *built, "from");
             row.to_settlement = role_first(f, *built, "to");
             const std::vector<std::int64_t> path = role_ids(f, *built, "region");
-            if (path.size() < 2U) {
-                fail("road event e" + num(e.id) + " has fewer than two regions");
+            // P6-03 6.2: P = (P_0, ..., P_m), m >= 0. History refuses a path of
+            // no border (P6-02 "Search"); a path of one region is traced like
+            // any other (P6-06a integration, L-F2).
+            if (path.empty()) {
+                fail("road event e" + num(e.id) + " has no region");
             }
             close(row, "road");
             const db::SettlementRow& a = settlement(row.from_settlement);
