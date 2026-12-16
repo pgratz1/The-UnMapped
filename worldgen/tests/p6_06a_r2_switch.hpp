@@ -12,7 +12,7 @@
 // INTEGRATION: define UNMAPPED_P606A_R2_API (uncomment the line below) once the library draws by 15; the adapter
 // functions shown_land_marks and land_mark_pixel of derive/p6_06a_api_impl.hpp then compile against the real API.
 
-// #define UNMAPPED_P606A_R2_API 1
+#define UNMAPPED_P606A_R2_API 1
 
 namespace p606a_r2 {
 #if defined(UNMAPPED_P606A_R2_API)
