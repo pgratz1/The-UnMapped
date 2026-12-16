@@ -29,6 +29,7 @@
 #include "terrain/ground.hpp"
 #include "terrain/moods.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/shadow_fit.hpp"
 
 namespace unmapped {
 
@@ -227,6 +228,41 @@ void TerrainPreview::print_atmosphere_status() {
     if (trace_) {
         godot::UtilityFunctions::print("UNMAPPED-VR-TRACE: atmosphere at frame ", static_cast<int64_t>(trace_frame_), ": ", gs(line));  // 10.5
     }
+}
+
+void TerrainPreview::shadow_roll_frame() {
+    // V3D-14 6.13: Godot snaps the directional shadow's grid along the
+    // light's x and y axes from the world origin with a texel size that
+    // changes in its last float bits whenever the head moves, so about 10 km
+    // out the grid jumps by a random part of a texel every frame. The light
+    // is rolled about its own axis so that its y axis (the coarse one) is
+    // square to the head's position: along it the grid stays still. The roll
+    // is held until the head is SHADOW_ROLL_HOLD_M off that plane.
+    godot::DirectionalLight3D* light = sun_ != nullptr && sun_->has_shadow() ? sun_ : moon_ != nullptr && moon_->has_shadow() ? moon_ : nullptr;
+    godot::Node3D* view = view_node();
+    if (light == nullptr || view == nullptr || !view->is_inside_tree() || !light->is_inside_tree()) {
+        return;
+    }
+    if (!shadow_roll_on_) {
+        return;
+    }
+    const godot::Basis b = light->get_global_transform().basis;
+    const godot::Vector3 zc = b.get_column(2).normalized();
+    const terrain::LightAxes axes = terrain::light_axes(terrain::Vec3d{-static_cast<double>(zc.x), -static_cast<double>(zc.y), -static_cast<double>(zc.z)});
+    const godot::Vector3 h = view->get_global_position();
+    const terrain::Vec3d head{static_cast<double>(h.x), static_cast<double>(h.y), static_cast<double>(h.z)};
+    const double roll = terrain::shadow_roll_next(axes.x, axes.y, head, shadow_roll_valid_, shadow_roll_);
+    if (shadow_roll_valid_ && roll == shadow_roll_) {
+        return;
+    }
+    shadow_roll_valid_ = true;
+    shadow_roll_ = roll;
+    ++shadow_rolls_;
+    const terrain::LightAxes r = terrain::rolled(axes, roll);
+    const auto v = [](const terrain::Vec3d& a) {
+        return godot::Vector3(static_cast<float>(a[0]), static_cast<float>(a[1]), static_cast<float>(a[2]));
+    };
+    light->set_basis(godot::Basis(v(r.x), v(r.y), v(r.z)));
 }
 
 void TerrainPreview::set_time_minutes(int minutes) {

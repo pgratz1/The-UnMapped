@@ -313,7 +313,7 @@ TEST_CASE("V3D-14 r5: clouds and the shadow filter") {
     CHECK(parse_shadow_filter("hard") == ShadowFilter::hard);
     CHECK_FALSE(parse_shadow_filter("Hard").has_value());
     CHECK_FALSE(parse_shadow_filter("").has_value());
-    CHECK(shadow_filter_hard(ShadowFilter::automatic, true) == std::optional<bool>(true));
+    CHECK_FALSE(shadow_filter_hard(ShadowFilter::automatic, true).has_value());  // 6.13 (r8): soft in stereo again
     CHECK_FALSE(shadow_filter_hard(ShadowFilter::automatic, false).has_value());
     CHECK(shadow_filter_hard(ShadowFilter::soft, true) == std::optional<bool>(false));
     CHECK(shadow_filter_hard(ShadowFilter::hard, false) == std::optional<bool>(true));

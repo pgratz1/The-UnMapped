@@ -703,7 +703,7 @@ std::optional<ShadowFilter> parse_shadow_filter(std::string_view text) noexcept 
     return std::nullopt;
 }
 
-std::optional<bool> shadow_filter_hard(ShadowFilter f, bool stereo) noexcept {
+std::optional<bool> shadow_filter_hard(ShadowFilter f, [[maybe_unused]] bool stereo) noexcept {
     switch (f) {
         case ShadowFilter::soft:
             return false;
@@ -712,7 +712,7 @@ std::optional<bool> shadow_filter_hard(ShadowFilter f, bool stereo) noexcept {
         case ShadowFilter::automatic:
             break;
     }
-    return stereo ? std::optional<bool>(true) : std::nullopt;
+    return std::nullopt;  // V3D-14 6.13: the project's soft filter, flat and in stereo
 }
 
 // --- 10.4 -----------------------------------------------------------------------------------

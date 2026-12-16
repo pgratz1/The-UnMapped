@@ -477,6 +477,13 @@ QualitySettings quality_settings(Quality level) noexcept {
     if (level == Quality::vr) {
         s.shadow_distance = 400;
         s.shadow_splits = 2;
+        // V3D-14 6.13: Godot's float fit far from the origin moves the first
+        // split's grid by a random part of a texel every frame along the
+        // light's x axis (shadow_fit.hpp); the jitter is at most half a texel,
+        // so the texel is made 4 times finer: the first split to 20 m (was
+        // 40) and an atlas of 8192 (3.4 cm -> 0.86 cm along x).
+        s.shadow_split1 = 50;
+        s.shadow_atlas = 8192;
         s.veg_shadows = VegShadows::cards;
         s.ssao = false;
         // Headset feedback 1 (cover pop-in): 64 -> 88 m, so cover is full to

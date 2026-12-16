@@ -139,6 +139,14 @@ struct DrawnGroundMaps {
 // byte); the instance colour is that over the model's texture mean (linear,
 // clamped 0.02 to 10). The snow share rides in the colour's alpha as 1 - s:
 // the rock material lays snow on up-facing parts by it (alpha 1: none).
+// V3D-14 6.13: the rock models' near detail (terrain_preview_models.cpp):
+// a tileable rock map, ROCK_DETAIL_PER_M tiles a metre, triplanar in world
+// space, its luminance ratio mixed in at ROCK_DETAIL_STRENGTH within
+// ROCK_DETAIL_NEAR_M and fading out by ROCK_DETAIL_FAR_M.
+inline constexpr float ROCK_DETAIL_PER_M = 1.25f;
+inline constexpr float ROCK_DETAIL_STRENGTH = 0.65f;
+inline constexpr float ROCK_DETAIL_NEAR_M = 6.0f;
+inline constexpr float ROCK_DETAIL_FAR_M = 18.0f;
 inline constexpr float BOULDER_OWN_HUE = 0.25f;
 inline constexpr float BOULDER_GROUND_PULL = 0.6f;
 struct BoulderTone {

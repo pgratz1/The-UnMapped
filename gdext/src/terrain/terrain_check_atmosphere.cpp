@@ -24,6 +24,7 @@
 #include <godot_cpp/variant/color.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include "terrain/shadow_fit.hpp"
 #include "terrain/atmosphere.hpp"
 #include "terrain/look.hpp"
 #include "terrain/moods.hpp"
@@ -482,6 +483,7 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     int bad180 = 0;
     int bad181 = 0;
     int bad195 = 0;
+    int bad205 = 0;
     godot::String first;
     const auto fail = [&first](int& count, const godot::String& what) {
         if (count++ == 0 && first.is_empty()) {
@@ -515,6 +517,17 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
         const bool shadows = sun->has_shadow() || moon->has_shadow();
         if (shadows && (casting_lights(preview) != 1 || sun->has_shadow() != st.sun_casts || moon->has_shadow() == st.sun_casts)) {
             fail(bad180, at + godot::String("not exactly one casting light, or the wrong one"));
+        }
+        // T205 (6.13): the casting light rolled so that its y axis is square
+        // to the head's position (within SHADOW_ROLL_HOLD_M), its direction kept.
+        if (godot::DirectionalLight3D* casting = sun->has_shadow() ? sun : moon->has_shadow() ? moon : nullptr;
+            casting != nullptr && preview.shadow_roll_on()) {
+            godot::Node3D* cam = preview.get_viewport() != nullptr ? preview.get_viewport()->get_camera_3d() : nullptr;
+            const godot::Vector3 head = cam != nullptr ? cam->get_global_position() : godot::Vector3();
+            const godot::Vector3 y = casting->get_global_transform().basis.get_column(1).normalized();
+            if (std::abs(static_cast<double>(y.dot(head))) > terrain::SHADOW_ROLL_HOLD_M + 1.0) {
+                fail(bad205, at + godot::String("casting light's y axis ") + godot::String::num(static_cast<double>(y.dot(head)), 1) + " m from the head");
+            }
         }
         const godot::Variant tv = godot::RenderingServer::get_singleton()->global_shader_parameter_get(TerrainPreview::SUN_TOWARD_GLOBAL);
         if (tv.get_type() == godot::Variant::VECTOR3) {
@@ -570,6 +583,8 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     c.check(bad180 == 0, "T180 sun, moon, one casting light, unmapped_sun_toward and ambient at each of the 7 presets" +
                              (first.is_empty() ? godot::String() : " (first: " + first + ")"));
     c.check(bad181 == 0, "T181 the sky material's parameters equal the core's at each preset");
+    c.check(bad205 == 0, "T205 the casting light's y axis square to the head (6.13) at each of the 7 presets" +
+                             (first.is_empty() ? godot::String() : " (first: " + first + ")"));
     c.check(bad195 == 0, "T195 the sky's ground is the sea mixed toward the fog colour at each preset (fog " +
                              godot::String(preview.fog_on() ? "on" : "off") + ")");
     preview.set_time_minutes(saved);
