@@ -1,0 +1,50 @@
+# P6-07b 14.3 floor-small: derive.prizes with every item chance 0 (no misses, so the smithwork of
+# record and sources 16 to 20 carry the floor), floor_findables 16 (so quiet lairs and repeats are
+# reached), the other 44 fields shipped.
+# Written by worldgen/tests/reference/p6_07b_floor_reference.py fixtures (never from C++ output).
+[derive.prizes]
+lure_cells = 192
+lure_neighbours = 1
+den_max_cells = 8
+den_menace_min = 10
+ended_temple_relics = 1
+lesser_max = 3
+cache_sacked = 500
+cache_overrun = 800
+cache_plague = 800
+cache_famine = 550
+cache_left = 350
+cache_fled = 650
+order_arms = 0
+tower_staff = 0
+temple_relic = 0
+smithwork = 0
+leavings = 800
+spoils = 0
+ore = 500
+ore_lost = 900
+mine_smith = 0
+offerings = 200
+sanctum_relic = 0
+grave_goods = 100
+regalia = 0
+caster_staff = 0
+barrow_arms = 0
+town_worth_permille = 50
+leavings_worth_permille = 250
+ore_worth_per_level = 400
+offerings_worth = 150
+grave_worth_permille = 20
+worth_max = 1000000
+long_reign_years = 50
+floor_item = 1
+floor_findables = 16
+floor_guard = 2
+floor_realm_of_record = 1
+floor_relic_weight = 3
+floor_staff_weight = 3
+floor_regalia_weight = 4
+floor_quality = 1
+floor_raid_dead = 60
+floor_raid_count = 10
+floor_last_resort = 2
