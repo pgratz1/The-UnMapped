@@ -1,6 +1,6 @@
 # P6-07b Findable floor and hook polish
 
-Status: **r3, 2026-12-16, approved by the lead**, with the rulings R1 to R7 on r1 and R8 to R10 on r2 worked in. Generator **0.52.0**, schema **28 unchanged** (no DDL, no new code value), world report **v11**, history report v23 unchanged, **no new stream** (165 streams; new keys on stream 165 only), no new site kind, glyph or event kind. Baseline: P6-07 (generator 0.51.0, schema 28, world report v10).
+Status: **r4, 2026-12-17, as built.** r3 (2026-12-16) was approved by the lead, with the rulings R1 to R7 on r1 and R8 to R10 on r2 worked in; r4 records the code as merged (list in 18.1), the lead ruling L-K1 (6.4), the measured targets (12) and the open items (20). Generator **0.52.0**, schema **28 unchanged** (no DDL, no new code value), world report **v11**, history report v23 unchanged, **no new stream** (165 streams; new keys on stream 165 only), no new site kind, glyph or event kind. Baseline: P6-07 (generator 0.51.0, schema 28, world report v10).
 
 A change spec on P6-04a (`p6-04a-dungeon-prizes.md` r2, "P6-04a" below) and P6-07 (`p6-07-quest-hooks.md` r2 with L-H7, "P6-07" below). Section numbers without a prefix are this spec's. Derivation only: only the stages `sites` and `hooks` change behaviour; no history byte moves.
 
@@ -10,7 +10,7 @@ Read: P6-04a 2, 3, 6 to 9, 12, 14, 17, 18, 27 to 29; P6-07 2, 5 to 8, 12, 15, 16
 
 ## 1. Purpose and scope
 
-Measured on 200 default worlds at 0.50.0 (unchanged at 0.51.0, since P6-07 changes no sites row): findable prizes (`dungeon_prize` kinds 1 and 3) per world have median 4, maximum 31; 26 worlds hold one, 42 two, 25 three (93 under four, 187 items short). r1's floor, prototyped by the lead, reached 4 in 199 of them, but 198 of its 200 items were arms or armour of quality 1 and 166 of 195 guards were wolves. r2 keeps r1's structure and makes the items come from what the realm had (relics, staves, regalia), with quality, variety of class and guard, and a last resort so that every default world reaches 4.
+Measured on 200 default worlds at 0.50.0 (unchanged at 0.51.0, since P6-07 changes no sites row): findable prizes (`dungeon_prize` kinds 1 and 3) per world have median 4, maximum 31; 26 worlds hold one, 42 two, 25 three (93 under four, 187 items short; counted after 8.4's one item, so F before it, as 2 defines it, leaves need 201: measured, 12). r1's floor, prototyped by the lead, reached 4 in 199 of them, but 198 of its 200 items were arms or armour of quality 1 and 166 of 195 guards were wolves. r2 keeps r1's structure and makes the items come from what the realm had (relics, staves, regalia), with quality, variety of class and guard, and a last resort so that every default world reaches 4.
 
 | Here | Not here |
 | --- | --- |
@@ -136,7 +136,9 @@ Result: `inhabitant_type` 6, `inhabitant` the beast id ("a pack come down from t
 
 ### 4.7 Goals and levels
 
-Unchanged rules, applied in pass 3: the lesser goal is the dungeon's lesser row of smallest prize id (P6-04a 7.1 item 3), so a floor item in an empty dungeon becomes its goal (5) and one beside a cache of smaller source leaves the cache as goal; levels by P6-04a 9 (a guard adds a level to a fortress, a lair or a barrow; a barrow's new goal adds one).
+Unchanged rules, applied in pass 3: the lesser goal is the dungeon's lesser row of smallest prize id (P6-04a 7.1 item 3), so a floor item in an empty dungeon becomes its goal (5) and one beside a cache of smaller source leaves the cache as goal; levels by P6-04a 9 (a guard adds a level to a fortress, a lair or a barrow).
+
+As built: a barrow's levels keep the as-built P6-04 rule, 1 + [dead ≥ 2 × `barrow_min_dead`] + [inhabited], with no goal term (P6-04a 9's table differs from the code), so a barrow's new floor goal adds no level; its guard does.
 
 ### 4.8 Counts
 
@@ -171,6 +173,8 @@ When `road_one_per_ruin` is 1, T21's candidates, after duplicates (P6-07 5.6) an
 ### 6.4 F6 (a cap per faction)
 
 When `faction_cap` ≥ 1: the **factions of a row** are its giver when `giver_type` is 7, plus the value of every parameter of type 7 (T8 to T10 `faction`, T14 `order`), as a set. In 7.1, templates are capped in number order (1 to 24, then 25) as now; within template n, candidates are walked in rank order and one is kept when fewer than `cap` rows of n are kept and, for each of its factions, fewer than `faction_cap` regular rows of templates ≤ n already name it. A candidate refused for a faction counts in `hooks.capped`, and the walk continues to the next candidate. Floor rows (P6-07 7.2) ignore it. Shipped 3 (accepted by the lead: 14 factions above it in 20 worlds, 17 hooks cut; 2 would cut 39).
+
+**L-K1** (lead ruling, r4): accepted as built. Since templates are walked in number order, a faction already named three times by lower templates loses a later template's only row. Over 200 default worlds `cult_exiles` falls from 38 to 30 worlds, `hidden_cult_sanctum` from 42 to 40 and `hidden_cult_town` from 85 to 84; no other template loses a world, and the cult is still the subject of three hooks. Carried to P6-10: one row of each template before a second one. A T25 candidate refused for a faction is not a row, so the hooks floor may still take it (T25 rows name no faction). The exemption of floor rows never fires in 200 default worlds (no `quest_hook` row has `floor` 1), and its test (grid `fcap`) cannot make the floor add a row.
 
 ### 6.5 F7 (books oldest first)
 
@@ -237,7 +241,7 @@ Fifteen fields. These five read **0 when absent**, unlike the ten of P6-07 (acce
 
 ### 9.1 `site_tables_problem` (amends P6-04a 14)
 
-- **F1** amended: `prizes.floor_applied` 1, or any of `floor_added`, `floor_guarded`, `floor_unguarded` > 0, only with `prizes.floor_item` 1 (`meta: prizes.<key> is <v> while prizes.floor_item is <w>`).
+- **F1** amended: `floor_added`, `floor_applied`, `floor_guarded` and `floor_unguarded` (checked in this key order, so `floor_added` is named first) are > 0 only with `prizes.floor_item` 1 (`meta: prizes.<key> is <v> while prizes.floor_item is <w>`).
 - **F2** amended: `prizes.floor_applied` equals [recomputed `floor_added` > 0] under 8.5, or the 8.4 recomputation when `floor_findables` is 0.
 - **F3** new, after F2: the four counts equal the recomputation (`meta: prizes.<key> is <v> and does not fit the prizes`), in key order.
 - **D2** amended: inhabitants as P6-04a 6, then the guard 4.6 for the dungeons the recomputed floor chose (first match).
@@ -269,7 +273,7 @@ Other lines unchanged. A 0.51.0 world printed by 0.52.0 shows `0/0/0/0`.
 
 ## 11. Invariants (every seed)
 
-1. **Identity** (hard): every table except `meta`, `dungeon`, `dungeon_prize`, `quest_hook` and `quest_hook_param` is byte-identical to 0.51.0; both history reports identical but for `generator_version`. In a world with F ≥ N, `dungeon` and `dungeon_prize` are identical too.
+1. **Identity** (hard): every table except `meta`, `dungeon`, `dungeon_prize`, `quest_hook` and `quest_hook_param` is byte-identical to 0.51.0; both history reports identical but for `generator_version`. In a world with F ≥ N, `dungeon` and `dungeon_prize` are identical too. As built: P6-07's identity golden is not re-recorded; its thin world `roads-sea` seed 8 at 512 is a floor world, so the tests that compare against it (`-hooks-golden`, `-spellbooks-golden`, `-ferries-golden`) drop its three lines (`dungeon`, `dungeon_prize`, `[derived_sites]`) on both sides, and this stage's golden holds them (14.4).
 2. **The floor** (hard with shipped tuning): findables after the floor ≥ N unless `floor_short` > 0, and `floor_short` > 0 only when no candidate (repeats included) remained.
 3. **Hooked** (hard with shipped data): 5's (a) to (c).
 4. **The pick** (hard): every pick is the minimum of 4.4's key over the candidates of that pick. Consequences checked directly: no dungeon takes a second floor item while a candidate with none had an offer; no source-20 item while a candidate with none had an offer of another source; no two floor items share `source_event` while a candidate at the same k1 and k2 without that repeat existed.
@@ -280,30 +284,30 @@ Other lines unchanged. A 0.51.0 world printed by 0.52.0 shows `0/0/0/0`.
 
 ## 12. Targets
 
-1024 defaults, A seeds 0 to 99, B 100 to 199; 2048 seeds 0 to 9 reported. Measured by the references' census in validation.
+1024 defaults, A seeds 0 to 99, B 100 to 199; 2048 seeds 0 to 9 reported. Measured (r4) by the references' census in validation (`docs/reviews/p6-07b-findable-floor-validation.md`); 0 invariant failures in 200 worlds by both censuses.
 
-| # | Target | Bound | Basis |
-| --- | --- | --- | --- |
-| FF1 | poorest world | at least 4 findables and `floor_short` 0 in every default world (hard) | Paul; R6 |
-| FF2 | items added | the worlds with F < 4 at 0.51.0 receive exactly need each (expected 93 worlds, 187 items, pooled); worlds changed in `dungeon`/`dungeon_prize` = exactly those | census |
-| FF3 | hooked | 100% of floor items in a dungeon a hook points at (hard, 5 (b)); every default world at least min(F, 4) findables hooked (hard, 5 (c)) | 5 |
-| FF4 | guarded | at least 95% of floor dungeons that were empty end guarded (pooled); groups 0 to 3 and none reported | r1 census: 195 of 196 |
-| FF5 | inhabited share | dungeons with an inhabitant, pooled: before (1,198 of 6,532) and after reported | proposals entry |
-| FF6 | undead share | undead among inhabited dungeons, pooled: before and after reported; after ≤ before (hard: 11.5) | critic F3 |
-| FF7 | spread | floor items in at least min(need, regions with a candidate) distinct regions in every floor world (reported by seed; k5 yields only to k1 to k4, so a miss is listed with the term that caused it); share by source 1 to 20 and 5r reported | |
-| FF8 | second items | worlds that needed source 20 or a repeat listed by seed (expected few; seed 25) | R6 |
-| FF9 | class (R7) | pooled over the floor worlds where history offers another class (at the first pick some candidate's offers include a miss of source 3, 4, 11, 13 or 14, or a source-16 or -17 offer whose class list has a weight > 0 beyond arms and armour): arms and armour at most 45% of their floor items (prototype of r3: 30% over all floor worlds); the shares of the five classes reported | R7 |
-| FF10 | guard kinds (R7) | no one beast kind above 60% of the floor's guards, pooled (prototype: wolves 56%; many regions and their neighbours hold wolves only) | R7; r1 census: wolves 166 of 195 |
-| FF11 | quality (R7) | quality 2 or more in at least a third of floor items, pooled; quality 3 reported, a note above 15% | R7, R3 |
-| HP1 | F1 | no T1 cast-out row given by a realm (hard); share given by a cult vs the fallback reported | 6.1 |
-| HP2 | F4 | T16 rows citing a raid: before (16%) and after reported; HK7 still holds | 6.2 |
-| HP3 | F5 | no world with two T21 rows from one ruin or event (hard); T21 rows per world reported | 6.3 |
-| HP4 | F6 | largest number of regular rows naming one faction ≤ 3 (hard); worlds where the cap removed a row reported | 6.4 |
-| HP5 | F7 | median age (E − year) of T23 rows before (1,349) and after reported | 6.5 |
-| HP6 | P6-07 targets | HK1 to HK10 and CH1 to CH3 hold as measured at 0.51.0 (HK1 min 10, HK4 min 4 templates, HK9 min(P, 6) hard) | P6-07 16 |
-| SZ | cost | `generate` +0.1 s processor time at most at 1024; file size unchanged | |
+| # | Target | Bound | Basis | Measured: A / B / pooled | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| FF1 | poorest world | at least 4 findables and `floor_short` 0 in every default world (hard) | Paul; R6 | below 4: 0 / 0 / 0; short: 0; exactly 4: 23 / 15 worlds | met |
+| FF2 | items added | the worlds with F < 4 at 0.51.0 receive exactly need each; worlds changed in `dungeon`/`dungeon_prize` = exactly those | census | floor worlds 45 / 48 / 93, items 93 / 108 / 201 = need in each (r3's 187 was an estimate that counted 8.4's item, 14 worlds); no other world changed | met |
+| FF3 | hooked | 100% of floor items in a dungeon a hook points at (hard, 5 (b)); every default world at least min(F, 4) findables hooked (hard, 5 (c)) | 5 | 93 / 108 / 201 of 201; no world below | met |
+| FF4 | guarded | at least 95% of floor dungeons that were empty end guarded (pooled); groups 0 to 3 and none reported | r1 census: 195 of 196 | 100% / 99.1% / 99.5% (197 of 198); g0 130, g1 42, g2 21, g3 4, none 1 | met |
+| FF5 | inhabited share | dungeons with an inhabitant, pooled: before and after reported | proposals entry | 611 → 702 of 3,350 / 587 → 693 of 3,182 / 1,198 → 1,395 of 6,532 | reported |
+| FF6 | undead share | undead among inhabited dungeons, pooled: after ≤ before (hard: 11.5) | critic F3 | 529 unchanged; 44.2% → 37.9% | met |
+| FF7 | spread | floor items in at least min(need, regions with a candidate) distinct regions in every floor world; share by source reported | | misses 0; by source 16: 105, 17: 62, 18: 2, 20: 1, 5r: 31 | met |
+| FF8 | second items | worlds that needed source 20 or a repeat listed by seed | R6 | seed 25 only (one source-20 item, no repeat) | as expected |
+| FF9 | class (R7) | arms and armour at most 45% of floor items where history offers another class; the five classes reported | R7 | 28.0% / 32.4% / 30.3% (61 of 201); arms 31, armour 30, regalia 42, relic 48, staff 50 | met |
+| FF10 | guard kinds (R7) | no one beast kind above 60% of the floor's guards, pooled | R7 | wolves 57.1% / 54.7% / 55.8% (110 of 197) | met |
+| FF11 | quality (R7) | quality 2 or more in at least a third of floor items, pooled; quality 3 reported, a note above 15% | R7, R3 | 65.6% / 52.8% / 58.7%; quality 3 1.5% | met |
+| HP1 | F1 | no T1 cast-out row given by a realm (hard); cult vs fallback reported | 6.1 | realm 0; cult 34 / 39 / 73, fallback 27 / 17 / 44 (cult 62%) | met |
+| HP2 | F4 | T16 rows citing a raid: before and after reported; HK7 still holds | 6.2 | 17.7% → 17.7% / 21.6% → 21.6% / 19.5% → 19.5% (r3's "before 16%" was not the census's recomputation); the T16 cap does not bind, so no kept row moves | reported |
+| HP3 | F5 | no world with two T21 rows from one ruin or event (hard); T21 rows per world reported | 6.3 | no sharing; median 3, max 3 | met |
+| HP4 | F6 | largest number of regular rows naming one faction ≤ 3 (hard); worlds where the cap removed a row reported | 6.4 | 3 / 3 / 3; cap cut a row in 52 / 49 / 101 worlds (L-K1) | met |
+| HP5 | F7 | median age (E − year) of T23 rows before and after reported | 6.5 | 948 → 1,582 / 855 → 1,574 / 875 → 1,576 (r3's "before 1,349" was not the recomputation) | reported |
+| HP6 | P6-07 targets | HK1 to HK10 and CH1 to CH3 hold as measured at 0.51.0 (HK1 min 10, HK4 min 4 templates, HK9 min(P, 6) hard) | P6-07 16 | hooks min 10 / 11 / 10 (seed 25), median 23.5, max 46; templates min 5; HK2 floor 0 worlds; HK9 63.1%, no world below; CH3 27.5% (at its bound in A, as at 0.51.0) | met |
+| SZ | cost | `generate` +0.1 s processor time at most at 1024; file size unchanged | | seed 0 with the new fields 0 and shipped: 25.61 s both; median 26.75 s over 200; file size identical in all 200 | met |
 
-**Poorest world** (Paul's principle), reported by seed for A and B: fewest findables, fewest findables hooked, fewest findables of a class other than arms and armour, fewest inhabited dungeons, fewest hooks and templates.
+**Poorest world** (Paul's principle), by seed, A / B: fewest findables 4 (23 / 15 seeds); fewest hooked 4 (the same); fewest of a class other than arms and armour 0 (seeds 25, 47 / 173); fewest inhabited dungeons 2 (seed 93) / 1 (seed 100); fewest hooks 10 (seed 25) / 11 (seed 115); fewest templates 5. At 2048 (seeds 0 to 9) findables are 9 to 30 and no floor is needed.
 
 ## 13. Determinism
 
@@ -341,15 +345,24 @@ Other lines unchanged. A 0.51.0 world printed by 0.52.0 shows `0/0/0/0`.
 - **New** `worldgen/tests/golden/p6-07b-floor.txt` (fields, keys, grid results, world cases `floor-small` and `floor-miss` 0 to 2 at 512 and shipped 0, 1 and 25 at 1024: counts, the hashes of `dungeon`, `dungeon_prize`, `quest_hook`, `quest_hook_param`, both report blocks, meta lines).
 - **New** identity golden `p6-07b-identity.txt` from 0.51.0: shipped 0 and 1 at 1024 and one 1024 seed with F ≥ 4 chosen by census (the test writer records the seed): every `hash --detail` line but `file`, `table meta` and the four tables of 11.1, plus `dungeon` and `dungeon_prize` for the F ≥ 4 world; both history report hashes.
 - **Moved by L-M1** (version constants only): every golden carrying the generator version or the world report header, and the pinned hashes of `db_determinism_test.cpp` and `stages_pipeline_test.cpp`. Beyond that, only the shipped world cases of `p6-04a-prizes.txt` and `p6-07-hooks.txt` may move; any other moved line is a defect. `prizes-small`, `hooks-small` and the test roots keep 0.51.0 rules.
-- **Hash cases**: none added; validation lists which of the twenty-two cases are floor worlds.
+- **Hash cases**: none required; validation lists which cases are floor worlds.
+
+As built (r4):
+
+- The identity golden holds shipped 0, 1 and **5** at 1024 (seed 5 has F = 12, the first F ≥ 4 seed), and keeps the `schema` line.
+- P6-07's identity golden is not re-recorded: the `-hooks-golden`, `-spellbooks-golden` and `-ferries-golden` tests drop the three lines of the thin `roads-sea` seed 8 world at 512 (`dungeon`, `dungeon_prize`, `[derived_sites]`) on both sides (11.1).
+- Re-recorded from their references only (L-M1; `STAMP_052`, `use_052`, `--052`): `p3-01-data`, `p3-07-report`, `p4-01-timeline`, `p4-04-markers`, `p4-05-browser`, `p6-02-roads`, `p6-06a-ferries`, `p6-07-hooks` (constants, the five new fields, shipped cases), `p6-04a-prizes` (constants, the ten fields, report lines, shipped 0 and 1 at 1024); `p0-`, `p1-`, `p3-worlds.txt` and the pinned hashes of `db_determinism_test.cpp`, `stages_pipeline_test.cpp` and `history_report_v3_test.cpp`. The ferry root's `derive/hooks.toml` and `prizes.toml` are copies of `game/data/derive/`; the other test roots keep the 0.51.0 files.
+- **Hash case added** by validation: `p6-hooks-1024` (seed 85 at 1024; F = 5, no floor item, holds T9 and T12), the 23rd case of `world-hashes.sh`. Four other cases are floor worlds: `fa-orders-exile-1024` (2 added), `hist-dense-1024` (3), `hist-races-elf-orc-1024` (4), `hist-span-2000-512` (4).
 
 ### 14.5 CTest entries
 
-`worldgen-tests-floor` (data, reader, report), `-floor-unit`, `-floor-golden`, `-floor-property`, `worldgen-tests-slow-floor`, `worldgen-cli-tests-floor`; none in an existing entry.
+`worldgen-tests-floor` (data, reader, report), `-floor-unit`, `-floor-golden`, `-floor-property`, `worldgen-tests-slow-floor`, `worldgen-cli-tests-floor`; none in an existing entry. As built: the engineer's `p6_07b_engineer_test.cpp` runs in `worldgen-tests-other`; 181 default entries.
 
 ## 15. Viewer
 
 No viewer code. A floor item reads as any lesser item (P6-04a 16: `holds a fine relic of <realm>`), a guard as `, beasts <plural>`; the Hooks tab lists the changed rows. Validation runs the headless check on the check worlds (seed 90, 272, 161, 39 at 512); if a `--expect-hook` key or a witness no longer holds, the viewer engineer re-picks with `scan_check_worlds.sh` and changes only the options. `headless_check.cmake` must accept the two new report lines.
+
+As built: the check accepts the new lines unchanged (it reads layers and the history report). The witness of `hidden_cult_sanctum` moved: seed 90 lost its only T9 row to the faction cap (L-K1, 6.4: F1 gives two T1 rows to the same cult, which T8 already names), so seed 90 no longer expects it and seed 272 does. No other check changed.
 
 ## 16. Work split
 
@@ -389,6 +402,22 @@ Readings taken where the rulings left a choice; a different ruling changes only 
 
 Measurements for the lead's prototype of r2 (200 default worlds): FF1, FF2, FF8 to FF11 first; the class availability per source (R2's figures: faith 21 + 21, temple 25 + 24, caster 24 + 25, capital 5 of 190 items); how many items take source 20 or a repeat.
 
+### 18.1 As built (r4)
+
+Where the code and r3 differed, the code is right as merged and the text above follows it:
+
+1. **Fallen fortress for source 16**: as in pass 1, a lair on a town (history site kind 1) or a derived ruin (kind 15) whose origin is a fallen fortress with a town.
+2. **Y_s** (4.2): the year of `ruin_event`; with none, `ruined_year`; with neither, no bound on the census.
+3. **5r** is offered whatever `smithwork` is (only misses need p > 0); its k12 is −`smithwork`.
+4. **Class draw**: classes of weight 0 are left out of the list given to `weighted` (same subkind as keeping them).
+5. **Quality of source 16**: every fallen fortress has kind ≥ 3, so its quality step always holds; the capital term is redundant.
+6. **Barrow levels** (4.7): the as-built P6-04 rule, no goal term.
+7. **F1** (9.1) checks `floor_added` first; F1 and F3 walk their keys in key order.
+8. **T21's ruin** (6.3): with both ends fallen the `from` end is the ruin; this cannot arise, since T21 drops a road unless one end stands.
+9. **Faction cap and T25**: a T25 candidate refused for a faction is not a row and may be taken by the hooks floor (6.4).
+10. **A3**: `artifact_holding` is checked non-strictly by artifact, `event_value` strictly by (event, seq), `dungeon` by site, the rest by id; the check runs in the stage and in both readers.
+11. **Source 19** is offered only at barrows that are dungeons (P6-04 L-S7), mostly of the restless dead; quiet-lair origin(L) takes `L.monster` first even when that monster's `lair_site` has moved (seed 25).
+
 ## 19. Questions for Paul
 
 - **Q-P6-07b-1** (design), **closed by the lead** (2026-12-16): a relic cast out for its evil is sought by its dark god's cult (6.1); a destroy form can come with the runtime's quest steps. No question for Paul remains open in this spec.
@@ -398,8 +427,18 @@ Measurements for the lead's prototype of r2 (200 default worlds): FF1, FF2, FF8 
 - **Carried to P6-10** (R1): pass 1's sources 1 and 5, and 8.4's source 16, read s.`owner_civ`, which is 0 for every ruin (493 of 493 in 200 default worlds), so source 1's caches and 8.4's source 16 name no realm and source 5 has never yielded in any world. Using rec(s) there would move `dungeon_prize` in nearly every world, so this stage keeps them; P6-10 decides.
 - F9 (6.6); F5's bridge requirement (6.3); F7's recent event for T25 (6.5); F8 (claims between trading realms, tribute as a grievance); audit A5; a stored source column for prizes; guards for findables that worlds at or above the floor already hold unguarded; classes and quality for sources 18 to 20.
 
+Open after this stage (r4), for P6-10 or the next change to prizes or hooks:
+
+- **L-K1** (6.4): one row of each template before a second one; a real test of the floor-row exemption.
+- **Audit advisories** (`docs/reviews/p6-07b-findable-floor-audit.md`; none moves a byte): A1 `faith` and `caster` probe from year 0 (probe from the smallest `int64`); A2 the forced-row check of `lay` compares only the forced row (compare every row once a source reads the inhabitant); A3 `lair_origin` relies on monsters in id order and scans them per repeat offer; A4 `check_hooks_input` runs twice on the reader path; A5 `sites_report.cpp` casts a parsed `u64` to `int64` relying on `SiteIndex::load`'s bound.
+- **World critic** (`docs/reviews/p6-07b-findable-floor-world-critic.md`): 13 of 52 smith items cite the making of a named relic that lies elsewhere (25#p7); seed 142 has two dungeons of one town citing one event (e545); seed 25's four items are plain arms and armour in four ex-lairs; `lair_near_town` still takes quiet lairs (7 of 17; require an overrun, a raid or a loss); `prize_talk` is 33% of hooks and 53% cite events over 1,500 years old; guards come from only three beast kinds (wolf, bear, giant spider), some wrong for the place (beasts in eyries, wolves on regalia). The narrow guard roster is answered by Paul's decision of 2026-12-17: stages P6-08a and P6-09a (proposals, "More mythical and magical creatures (P6-08a, P6-09a)").
+- F8 and F9 of P6-07 (above) stay open.
+- T25 `prize_talk` is capped in 86% of worlds (78% at 0.51.0); HK9 holds.
+- The hooks reference counts one hook more than the table on seed 25 (11 against 10); the floor census is right.
+
 ## Revision notes
 
 - r1 (2026-12-16): first version.
 - r2 (2026-12-16): the lead's rulings R1 to R7. The realm of record rec(s) and the smithwork of record 5r (4.2, 4.3); class draw by the realm's faith, temples, casters and capitals for sources 16 and 17 (4.2); quality steps for 16 and 17 (4.3); source 20 for quiet lairs and repeats as the last resort, with k1 and k2 (4.3, 4.4); the pick key re-ordered (event test k3, variety counts k6 and k7 above the emptiness and guard terms); the guard pool of four groups (4.6); eight new prizes fields (7.1), the draw keys (8); inputs confirmed sufficient (8); invariants 4 to 6, targets FF1, FF8 to FF11, tests and fixtures updated; section 5 restated for second items and sources 5r and 20; Q-P6-07b-1 closed by the lead; the P6-10 carried item (20); measurements of r1 removed (done by the lead).
 - r3 (2026-12-16): the lead's rulings on r2, from its prototype on 200 default worlds (201 items in 93 worlds, every world at 4, no second item in a dungeon, none behind the undead): R8, a regalia, relic or staff of source 16 or 17 is its dungeon's first offer, since smithwork of record hid it (arms and armour 77% of items under r2); R9, arms and armour start the variety count at 1 (30% after both); R10, source 16 has quality at most 2, so that quality 3 stays rare. All readings of section 18 are accepted, with the ten fields and the weights 3, 3 and 4. FF9 and FF10 restated. Approved for implementation.
+- r4 (2026-12-17): as built (generator 0.52.0, schema 28, world report v11). Measured targets in 12 (FF2's 201 items; HP2 and HP5 "before" figures 17.7% and 875 corrected); barrow levels (4.7); F1's key order (9.1); lead ruling L-K1 on the faction cap (6.4); P6-07's identity golden not re-recorded (11.1, 14.4); the hash case `p6-hooks-1024`, the CTest count and the viewer witness moved to seed 272 (14.4, 14.5, 15); the as-built list (18.1); open items (20).
