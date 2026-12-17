@@ -6,6 +6,8 @@
 
 #include <doctest/doctest.h>
 
+#include <algorithm>
+#include <array>
 #include <cmath>
 #include <optional>
 #include <string>
@@ -747,4 +749,46 @@ TEST_CASE("V3D-14 U318: mood options and status") {
     CHECK(mood_quarter(249) == 0);
     CHECK(mood_quarter(250) == 1);
     CHECK(mood_quarter(1000) == 4);
+}
+
+TEST_CASE("V3D-14 U361: r10 night lower, twilight between dusk and night, day rows unchanged") {
+    const auto at = [](const char* preset) { return sky_state(*parse_time(preset)); };
+    const SkyState night = at("night");
+    const SkyState twilight = at("twilight");
+    const SkyState dusk = at("dusk");
+    // r9: night ambient 0.85 and moon 0.45; r10 lowers both by about a third.
+    CHECK(night.light.ambient_energy == doctest::Approx(0.55));
+    CHECK(MOON_ENERGY == doctest::Approx(0.30));
+    CHECK(night.moon_energy == doctest::Approx(0.30));
+    CHECK(night.light.ambient_energy >= AMBIENT_FLOOR);
+    // Twilight's ambient: r9 1.128, now lower, still above night's.
+    CHECK(twilight.light.ambient_energy < 1.10);
+    CHECK(twilight.light.ambient_energy > night.light.ambient_energy);
+    CHECK(twilight.light.ambient_energy + twilight.moon_energy > night.light.ambient_energy + night.moon_energy);
+    CHECK(dusk.light.ambient_energy + dusk.light.sun_energy > twilight.light.ambient_energy + twilight.moon_energy);
+    // The rows from 0 degrees up are r9's (dusk, dawn and the day presets keep their light).
+    CHECK(light_at(0.0).ambient_energy == 0.95);
+    CHECK(light_at(6.0).ambient_energy == 0.72);
+    CHECK(light_at(39.0).ambient_energy == 0.8);
+    CHECK(light_at(39.0).sun_energy == 0.83);
+    // The sky colours of the night rows are r9's (moon, stars and clouds read as before).
+    CHECK(light_at(-18.0).horizon[2] == 0.22);
+    CHECK(light_at(-8.0).zenith[2] == 0.100);
+    // Cloud light at night does not depend on the moon's energy level.
+    const SkyUniforms u = sky_uniforms(night, true, true);
+    CHECK(u.cloud_lit[2] == doctest::Approx(std::min(1.0, 0.22 * 1.15 + MOON_COLOUR[2] * 0.12)));
+}
+
+TEST_CASE("V3D-14 U362: r10 foliage specular and the cover luminance cap") {
+    CHECK(FOLIAGE_SPECULAR == doctest::Approx(0.1));
+    const std::array<double, 3> mean = {0.1606, 0.1744, 0.0451};  // lp_tall_grass, alpha-weighted, linear
+    const double lum = 0.2126 * mean[0] + 0.7152 * mean[1] + 0.0722 * mean[2];
+    CHECK(cover_luma_cap(7, mean) == doctest::Approx(1.8 * lum));
+    for (int k = 0; k < 12; ++k) {
+        if (k != 7) {
+            CHECK(cover_luma_cap(k, mean) == 0.0);
+        }
+    }
+    CHECK(cover_luma_cap(-1, mean) == 0.0);
+    CHECK(cover_luma_cap(12, mean) == 0.0);
 }

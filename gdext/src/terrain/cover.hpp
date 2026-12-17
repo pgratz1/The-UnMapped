@@ -129,6 +129,10 @@ struct CoverInputs {
     // of still and slow water (bog.hpp); needs water_filter. False: cover
     // exactly as before.
     bool bog = false;
+    // V3D-14 r10 (6.12): engineer's aid UNMAPPED_BOG_R9=1: the shore reeds
+    // as r9 built them (the coarse rings' edge reeds, no stretch), for
+    // counting against r10 in one build. Off in every shipped path.
+    bool bog_r9 = false;
 };
 inline constexpr float REED_CANOPY_M = 5.0f;
 // The reed rule's wood types.

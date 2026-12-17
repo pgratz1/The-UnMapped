@@ -72,6 +72,8 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
     }
     const float wet = static_cast<float>(std::clamp(p.wet_pm, 0, 1000)) / 1000.0f;
     const float reach = BOG_REACH_M + BOG_REACH_WET_M * wet;
+    // r10: the belt's distances stretched by the place (1 as r9).
+    const float st = static_cast<float>(std::clamp(p.stretch_pm, 500, 1600)) / 1000.0f;
     // Fast or white water near: nothing extra (a ramp between the two q).
     float fast = 1.0f;
     for (const auto* pc : {&p.ribbon, &p.channel}) {
@@ -100,28 +102,33 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
     const bool in_water = reed_in >= 0.0f;
     // Dry: the distance past the nearest still or slow water's edge.
     float past = 1.0e9f;
+    float known = BOG_REACH_M + BOG_REACH_WET_M;  // r10: the distances are known this far
     if (p.still) {
         past = std::max(0.0f, *p.still);
     }
     for (const auto* pc : {&p.ribbon, &p.channel}) {
         if (*pc && (**pc)[1] < BOG_SLOW_Q && (**pc)[0] < BOG_PIECE_REACH_M) {
-            past = std::min(past, std::max(0.0f, (**pc)[0]));
+            if (std::max(0.0f, (**pc)[0]) < past) {
+                past = std::max(0.0f, (**pc)[0]);
+                known = BOG_PIECE_REACH_M;
+            }
         }
     }
+    const float reach_st = std::min(reach * st, known);
     // r9: the place weight falls with the distance from the waterline in
     // both directions (line: 1 on the line, 0 at the outer limit).
     float place = 0.0f;
     float line = 0.0f;
     if (in_water) {
         w.margin = true;
-        line = p.depth && *p.depth > 0.0f && p.inward ? 1.0f - smooth(BOG_IN_FULL_M, BOG_IN_END_M, *p.inward)
+        line = p.depth && *p.depth > 0.0f && p.inward ? 1.0f - smooth(BOG_IN_FULL_M * st, BOG_IN_END_M * st, *p.inward)
                : p.depth && *p.depth > 0.0f      ? 0.0f
                                                  : 1.0f;
         place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f * line;
-    } else if (past < reach) {
+    } else if (past < reach_st) {
         w.margin = past <= BOG_MARGIN_DRY_M;
-        line = 1.0f - smooth(BOG_LINE_FULL_M, BOG_LINE_END_M, past);
-        const float bank = static_cast<float>(BOG_BANK_PM) / 1000.0f * (1.0f - smooth(BOG_FULL_M, reach, past));
+        line = 1.0f - smooth(BOG_LINE_FULL_M * st, BOG_LINE_END_M * st, past);
+        const float bank = static_cast<float>(BOG_BANK_PM) / 1000.0f * (1.0f - smooth(std::min(BOG_FULL_M * st, 0.5f * reach_st), reach_st, past));
         place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f * line + bank * (1.0f - line);
     }
     if (!(place > 0.0f)) {
@@ -137,8 +144,10 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
     const float fl = in_water ? 1.0f : line;
     const int floor_r = static_cast<int>(std::lround(static_cast<float>(in_water ? BOG_WET_FLOOR_REED : BOG_EDGE_FLOOR_REED) * fl));
     const int floor_s = static_cast<int>(std::lround(static_cast<float>(in_water ? BOG_WET_FLOOR_SEDGE : BOG_EDGE_FLOOR_SEDGE) * fl));
-    const float gr = static_cast<float>(std::max(floor_r, BOG_REED_GROUND[p.base])) / 1000.0f;
-    const float gs = static_cast<float>(std::max(floor_s, BOG_SEDGE_GROUND[p.base])) / 1000.0f;
+    // r10: a dry tile in a water cell takes the larger factor of the land around.
+    const std::size_t tb = !in_water && p.base == 13 && p.tint < 17 ? p.tint : p.base;
+    const float gr = static_cast<float>(std::max({floor_r, BOG_REED_GROUND[p.base], BOG_REED_GROUND[tb]})) / 1000.0f;
+    const float gs = static_cast<float>(std::max({floor_s, BOG_SEDGE_GROUND[p.base], BOG_SEDGE_GROUND[tb]})) / 1000.0f;
     const auto pm = [](float f) { return static_cast<int>(std::lround(f * 1000.0f)); };
     w.reed = pm(common * gr * (in_water ? reed_in : 1.0f));
     w.sedge = pm(common * gs * (in_water ? sedge_in : 1.0f));
@@ -146,6 +155,10 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
     w.reed_near = std::clamp(pm(near * (in_water ? reed_in : 1.0f)), 0, 1000);
     w.sedge_near = std::clamp(pm(near * (in_water ? sedge_in : 1.0f)), 0, 1000);
     return w;
+}
+
+int bog_stretch_pm(int patch) noexcept {
+    return BOG_STRETCH_MIN_PM + (BOG_STRETCH_MAX_PM - BOG_STRETCH_MIN_PM) * std::clamp(patch, 0, 1000) / 1000;
 }
 
 int bog_patch_factor(int patch) noexcept { return ramp(std::clamp(patch, 0, 1000), {{300, 250}, {520, 1000}, {850, 1800}}); }
@@ -321,6 +334,9 @@ std::vector<BogPoint> bog_points(const CoverInputs& in, int i, int j) {
                 }
             }
             p.wet_pm = wet * 1000 / 25;
+            if (!in.bog_r9) {
+                p.stretch_pm = bog_stretch_pm(cover_patch_keyed(in.seed, BOG_STRETCH_KEY, BOG_STRETCH_M, Xc, Zc));
+            }
             p.tint = p.base;
             if (p.base == 13) {
                 p.tint = 14;

@@ -15,6 +15,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -22,6 +23,7 @@
 #include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -58,6 +60,7 @@ uniform float cover_end = 80.0;
 uniform float cover_height = 0.6;
 uniform float up_bend = 1.0;
 uniform float base_dark = 1.0;
+uniform float luma_cap = 0.0;
 uniform float lean = 0.0;
 uniform float stretch = 0.0;
 uniform vec2 atlas_grid = vec2(1.0, 1.0);
@@ -108,6 +111,15 @@ void fragment() {
 	SPECULAR = 0.3;
 #else
 	vec4 a = texture(albedo_tex, UV + atlas_offset);
+	// V3D-14 r10 (6.16): a texel far above its atlas's mean is held to
+	// luma_cap (the tint maps the mean onto the ground; c7's pale seed heads
+	// glowed at 3 to 4 times the ground). 0: no cap.
+	if (luma_cap > 0.0) {
+		float al = dot(a.rgb, vec3(0.2126, 0.7152, 0.0722));
+		if (al > luma_cap) {
+			a.rgb *= luma_cap / al;
+		}
+	}
 	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -147,6 +159,13 @@ void compute_cover(CoverSlot& s) {
         for (std::size_t k = 0; k < list.size(); ++k) {
             s.counts[k] = static_cast<std::uint32_t>(list[k].size());
             s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+        }
+        // Engineer's aid (V3D-14 r10): UNMAPPED_COVER_COUNT=1 prints the reeds
+        // (c10) and tall grass (c7, the sedges' kind) of every cover cell built.
+        static const bool count_log = std::getenv("UNMAPPED_COVER_COUNT") != nullptr;
+        if (count_log && list.size() > 10) {
+            godot::UtilityFunctions::print("COVERCOUNT ", i, " ", j, " reeds ", static_cast<int64_t>(list[10].size()), " tall ",
+                                           static_cast<int64_t>(list[7].size()));
         }
     } else {
         const auto list = terrain::cover_candidates(*s.inputs, i, j);
@@ -217,6 +236,8 @@ void TerrainPreview::cover_open() {
     cover_inputs_.water_filter = water_new_ ? &water_filter_ : nullptr;  // V3D-12 4.3
     cover_inputs_.river_cells = water_new_ && scene_.detail_spacing != 0;
     cover_inputs_.bog = bog_plants_ && water_new_ && !look_v3d09_;  // V3D-14 6.12
+    // Engineer's aid (V3D-14 r10): UNMAPPED_BOG_R9=1 builds the shore reeds as r9 did.
+    cover_inputs_.bog_r9 = !godot::OS::get_singleton()->get_environment("UNMAPPED_BOG_R9").is_empty();
     cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
@@ -267,6 +288,8 @@ void TerrainPreview::cover_open() {
         m->set_shader_parameter("base_dark", look[1]);
         m->set_shader_parameter("lean", look[2]);
         m->set_shader_parameter("stretch", look[3]);
+        static_assert(terrain::COVER_LUMA_CAP.size() == static_cast<std::size_t>(terrain::COVER_KIND_COUNT_V9));
+        m->set_shader_parameter("luma_cap", static_cast<float>(terrain::cover_luma_cap(c, models_.cover_mean[static_cast<std::size_t>(c)])));  // r10 (6.16)
         // r11 (V3D-12 headset feedback 7, item 3): cover switches LOD per
         // instance, at its own distance (the models' dither block), not by
         // node: a node's range is measured to its 32 m cell's centre, so

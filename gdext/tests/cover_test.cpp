@@ -1149,3 +1149,74 @@ TEST_CASE("U340 (V3D-14 r9 6.12) bog plants: density falls with distance from th
     // A lone peak away from the line stays far below a peak on it.
     CHECK(bog_clump_factor(1000, 1000, 250) < 1300);
 }
+
+TEST_CASE("U373 (V3D-14 r10 6.12) bog plants: the belt's stretch wanders its limits; a dry tile in a water cell takes the land's factor") {
+    CHECK(bog_stretch_pm(0) == BOG_STRETCH_MIN_PM);
+    CHECK(bog_stretch_pm(1000) == BOG_STRETCH_MAX_PM);
+    CHECK(bog_stretch_pm(-5) == BOG_STRETCH_MIN_PM);
+    CHECK(bog_stretch_pm(2000) == BOG_STRETCH_MAX_PM);
+    for (int p = 0; p < 1000; p += 50) {
+        CHECK(bog_stretch_pm(p) <= bog_stretch_pm(p + 50));
+    }
+    BogPoint p;
+    p.land = true;
+    p.base = 1;  // grassland
+    p.slope = 0.02f;
+    for (const int wet : {0, 1000}) {
+        p.wet_pm = wet;
+        const float reach = BOG_REACH_M + BOG_REACH_WET_M * static_cast<float>(wet) / 1000.0f;
+        for (float d = 0.0f; d <= 16.0f; d += 0.25f) {
+            p.still = d;
+            p.stretch_pm = 1000;
+            const BogWeight mid = bog_weight(p);
+            p.stretch_pm = BOG_STRETCH_MIN_PM;
+            const BogWeight shrunk = bog_weight(p);
+            p.stretch_pm = BOG_STRETCH_MAX_PM;
+            const BogWeight wide = bog_weight(p);
+            // Monotone in the stretch; full on the line whatever it is.
+            CHECK(shrunk.reed <= mid.reed);
+            CHECK(mid.reed <= wide.reed);
+            if (d <= 0.1f) {
+                CHECK(shrunk.reed == mid.reed);
+                CHECK(wide.reed == mid.reed);
+            }
+            // Never past the reach the distances are computed to.
+            if (d >= BOG_REACH_M + BOG_REACH_WET_M) {
+                CHECK(wide.reed == 0);
+            }
+            if (d >= reach * static_cast<float>(BOG_STRETCH_MIN_PM) / 1000.0f) {
+                CHECK(shrunk.reed == 0);
+            }
+        }
+    }
+    // Out into the shallows too.
+    p.wet_pm = 0;
+    p.still = 0.0f;
+    p.depth = 0.08f;
+    p.inward = 2.5f;
+    p.stretch_pm = BOG_STRETCH_MIN_PM;
+    const int in_short = bog_weight(p).reed;
+    p.stretch_pm = BOG_STRETCH_MAX_PM;
+    CHECK(bog_weight(p).reed > in_short);
+    // Smooth across the stretch: no step between neighbouring values.
+    p.depth.reset();
+    p.inward.reset();
+    p.still = 3.0f;
+    int last = -1;
+    for (int s = BOG_STRETCH_MIN_PM; s <= BOG_STRETCH_MAX_PM; s += 25) {
+        p.stretch_pm = s;
+        const int w = bog_weight(p).reed;
+        if (last >= 0) {
+            CHECK(std::abs(w - last) <= 60);
+        }
+        last = w;
+    }
+    // A dry tile the coarse grid calls lake (13) beside marsh takes marsh's factor.
+    p.stretch_pm = 1000;
+    p.still = 2.0f;
+    p.base = 13;
+    p.tint = 14;
+    const int as_shore = bog_weight(p).reed;
+    p.tint = 4;
+    CHECK(bog_weight(p).reed > as_shore);
+}

@@ -828,6 +828,9 @@ public:
     [[nodiscard]] bool cover_v9() const noexcept { return cover_v9_; }
     [[nodiscard]] const terrain::CoverV9& cover9() const noexcept { return cover9_; }
     [[nodiscard]] const std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9>& cover_tints() const noexcept { return cover_tints_; }
+    // V3D-14 r10 (T230): a cover kind's LOD 0 material and its atlas mean (linear).
+    [[nodiscard]] godot::Ref<godot::Material> cover_material(int kind) const { return cover_materials_[static_cast<std::size_t>(kind)]; }
+    [[nodiscard]] std::array<double, 3> cover_mean(int kind) const { return models_.cover_mean[static_cast<std::size_t>(kind)]; }
     [[nodiscard]] const std::array<std::array<float, 3>, 17>& rock_tints() const noexcept { return rock_tints_; }
     [[nodiscard]] const godot::String& model_root() const noexcept { return model_root_; }
     // The bench's model and cover lines (9.3, without the prefix).

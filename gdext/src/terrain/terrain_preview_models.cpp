@@ -177,9 +177,15 @@ varying flat vec2 lod_fade;
     return {};
 }
 
+// V3D-14 r10 (6.16): the foliage specular as a GLSL constant.
+std::string foliage_specular_glsl() {
+    return "const float FOLIAGE_SPECULAR = " + std::to_string(terrain::FOLIAGE_SPECULAR) + ";\n";
+}
+
 std::string foliage_shader_code(bool impostor) {
     std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque";
     code += impostor ? ", shadows_disabled;\n" : ";\n";
+    code += foliage_specular_glsl();
     code += lod_fade_glsl(Part::declarations);
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
@@ -223,7 +229,7 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 0.5;
 	}
 	ROUGHNESS = 0.9;
-	SPECULAR = 0.3;
+	SPECULAR = FOLIAGE_SPECULAR;
 	BACKLIGHT = backlight_colour;
 }
 )";
@@ -315,6 +321,7 @@ std::string impostor_class_shader_code() {
     // size), moves the UV into the cell of the 8 x 4 atlas and picks the
     // cell's tint. Otherwise as the impostor of foliage_shader_code(true).
     std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque;\n";
+    code += foliage_specular_glsl();
     code += lod_fade_glsl(Part::declarations);
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 cell_dims[32];
@@ -413,7 +420,7 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(mix(n, up, up_bend));
 	ROUGHNESS = 0.9;
-	SPECULAR = 0.3;
+	SPECULAR = FOLIAGE_SPECULAR;
 	BACKLIGHT = backlight_colour;
 }
 )";

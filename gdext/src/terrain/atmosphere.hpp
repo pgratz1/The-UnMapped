@@ -103,7 +103,7 @@ inline constexpr double AMBIENT_FLOOR = 0.22;  // 13 invariant 7
 // --- 5.4, 5.5 The sky state ------------------------------------------------------------------
 
 inline constexpr Rgb MOON_COLOUR = {0.62, 0.70, 0.92};
-inline constexpr double MOON_ENERGY = 0.45;  // r4: 0.10 left the night unreadable
+inline constexpr double MOON_ENERGY = 0.30;  // r4: 0.10 left the night unreadable, 0.45; r10: 0.30 (6.16)
 inline constexpr double SUN_HIDDEN_BELOW_DEG = -6.0;
 inline constexpr double SUN_CASTS_ABOVE_DEG = -2.0;
 inline constexpr double MOON_SKY_ABOVE_DEG = -2.0;
@@ -243,5 +243,23 @@ struct AtmosphereStatus {
 
 // --- 10.3 VR: left X steps the time ------------------------------------------------------------
 // (vr_move.hpp's VrInput::x_left, VrState::x_was, VrEvents::time_step.)
+
+// --- r10 (6.16): plants that glowed against their surroundings ---------------------------
+// Foliage specular (the leaf and impostor shaders), 0.3 before r10. With the
+// crown normals bent up (up_bend) and flipped toward the viewer, a crown seen
+// against a low light shows its normals at grazing view and catches Godot's
+// GGX lobe and Fresnel f90 (16.5 x F0): a pine in front of the moon read
+// frosted white. 0.1 lowers F0 and f90 by 9.
+inline constexpr double FOLIAGE_SPECULAR = 0.1;
+// Ground cover: the kind's tint maps its atlas's mean onto the ground colour,
+// so a texel far above that mean (lp_tall_grass, c7: pale seed heads 3 to
+// 3.5 times its mean luminance on 9 % of its texels) lands at 3 to 4 times
+// the ground's albedo. Per kind, the cap on a texel's luminance as a multiple
+// of the atlas's mean luminance; 0 = none (every other kind: under 1 % of
+// texels above 3 times).
+inline constexpr std::array<double, 12> COVER_LUMA_CAP = {0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 1.8, 0.0, 0.0, 0.0, 0.0};
+// The cap in texture units (linear luminance) for kind c with the atlas mean
+// (linear RGB); 0 when the kind has none or the kind is out of range.
+[[nodiscard]] double cover_luma_cap(int kind, const std::array<double, 3>& mean_lin) noexcept;
 
 }  // namespace unmapped::terrain
