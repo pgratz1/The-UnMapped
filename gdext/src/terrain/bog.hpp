@@ -56,6 +56,11 @@ struct BogPoint {
     // up 1.66 times and sedges more), the most common land ground of the
     // 5 x 5 coarse cells around (ties: the lower id; none: shore, 14).
     std::uint8_t tint = 0;
+    // r10: how far the belt reaches here, per mille (500 to 1600; 1000: as
+    // r9): a keyed patch field (BOG_STRETCH_KEY, BOG_STRETCH_M) stretches
+    // the line's, the bank's and the shallows' distances, so the belt's
+    // landward and outer limits wander instead of following the waterline.
+    int stretch_pm = 1000;
 };
 
 // The weights (per mille) of the reed and sedge draws at a point.
@@ -137,6 +142,18 @@ inline constexpr float BOG_IN_END_M = 6.0f;
 extern const std::array<int, 17> BOG_REED_GROUND;
 extern const std::array<int, 17> BOG_SEDGE_GROUND;
 
+// r10 (Paul's flat-screen review of 2026-12-17 at 611 253: "looks like they
+// were cleared from that space"): the belt's stretch, from a patch value
+// (0 to 1000): BOG_STRETCH_MIN_PM at 0 to BOG_STRETCH_MAX_PM at 1000. The
+// stretched reach is capped at the reach the distances are computed to.
+inline constexpr std::uint64_t BOG_STRETCH_KEY = 0x7633642D62737472ull;  // "v3d-bstr"
+inline constexpr float BOG_STRETCH_M = 13.0f;
+inline constexpr int BOG_STRETCH_MIN_PM = 600;
+inline constexpr int BOG_STRETCH_MAX_PM = 1500;
+[[nodiscard]] int bog_stretch_pm(int patch) noexcept;
+// r10: the ground factor of a dry tile in a water cell (id 13: land the
+// coarse grid calls lake) is that of the land around (tint) where that is
+// larger, so a marsh lake's belt does not thin at the coarse cell's edge.
 [[nodiscard]] BogWeight bog_weight(const BogPoint& p) noexcept;
 
 // Draw densities at weight 1000 and patch factor 1000 (Q8 per 2 m tile).

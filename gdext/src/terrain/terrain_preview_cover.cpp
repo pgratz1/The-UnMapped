@@ -15,6 +15,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -22,6 +23,7 @@
 #include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -148,6 +150,13 @@ void compute_cover(CoverSlot& s) {
             s.counts[k] = static_cast<std::uint32_t>(list[k].size());
             s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
         }
+        // Engineer's aid (V3D-14 r10): UNMAPPED_COVER_COUNT=1 prints the reeds
+        // (c10) and tall grass (c7, the sedges' kind) of every cover cell built.
+        static const bool count_log = std::getenv("UNMAPPED_COVER_COUNT") != nullptr;
+        if (count_log && list.size() > 10) {
+            godot::UtilityFunctions::print("COVERCOUNT ", i, " ", j, " reeds ", static_cast<int64_t>(list[10].size()), " tall ",
+                                           static_cast<int64_t>(list[7].size()));
+        }
     } else {
         const auto list = terrain::cover_candidates(*s.inputs, i, j);
         for (std::size_t k = 0; k < list.size(); ++k) {
@@ -217,6 +226,8 @@ void TerrainPreview::cover_open() {
     cover_inputs_.water_filter = water_new_ ? &water_filter_ : nullptr;  // V3D-12 4.3
     cover_inputs_.river_cells = water_new_ && scene_.detail_spacing != 0;
     cover_inputs_.bog = bog_plants_ && water_new_ && !look_v3d09_;  // V3D-14 6.12
+    // Engineer's aid (V3D-14 r10): UNMAPPED_BOG_R9=1 builds the shore reeds as r9 did.
+    cover_inputs_.bog_r9 = !godot::OS::get_singleton()->get_environment("UNMAPPED_BOG_R9").is_empty();
     cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);

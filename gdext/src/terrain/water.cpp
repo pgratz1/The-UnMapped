@@ -5134,21 +5134,21 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 if (line.size() >= 2) {
                     std::vector<StoneFoam> foam;
                     stones_along(line, mix64(key + run), true, ground, [&m](float X, float Z) { return m.rocky_at(X, Z); }, stones, &foam);
+                    // V3D-14 r10 (6.15): a soft wake per vertex (stone_wake),
+                    // no longer q = 1 on the vertices behind the stone.
                     for (const StoneFoam& f : foam) {
-                        bool any = false;
+                        const float tail = 2.0f * f.r + STONE_WAKE_TAIL_M;
+                        const float head = f.r + STONE_WAKE_HEAD_M;
                         for (std::size_t i = 0; i < ns; ++i) {
-                            if (dropped[i] != 0 || dist[i] < f.s0) {
+                            if (dropped[i] != 0 || dist[i] < f.s0 - head) {
                                 continue;
                             }
-                            if (dist[i] > f.s1 && any) {
+                            if (dist[i] > f.s0 + tail) {
                                 break;
                             }
-                            any = true;
-                            const float reach = f.r + 0.25f * centre[i][4];
                             for (int v = 0; v < rs[i].count; ++v) {
-                                if (std::fabs(rs[i].off[static_cast<std::size_t>(v)] - f.off) <= reach) {
-                                    rs[i].white[static_cast<std::size_t>(v)] = 1.0f;
-                                }
+                                float& sv = rs[i].stone[static_cast<std::size_t>(v)];
+                                sv = std::max(sv, stone_wake(dist[i] - f.s0, rs[i].off[static_cast<std::size_t>(v)] - f.off, f.r, centre[i][4]));
                             }
                         }
                     }
@@ -5400,7 +5400,11 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                                  // r6: and the foam (q per vertex) within 0.05
                                  std::fabs(rs[a].white[static_cast<std::size_t>(v)] +
                                            f * (rs[e].white[static_cast<std::size_t>(v)] - rs[a].white[static_cast<std::size_t>(v)]) -
-                                           rs[i].white[static_cast<std::size_t>(v)]) <= 0.05f;
+                                           rs[i].white[static_cast<std::size_t>(v)]) <= 0.05f &&
+                                 // V3D-14 r10: and a stone's wake
+                                 std::fabs(rs[a].stone[static_cast<std::size_t>(v)] +
+                                           f * (rs[e].stone[static_cast<std::size_t>(v)] - rs[a].stone[static_cast<std::size_t>(v)]) -
+                                           rs[i].stone[static_cast<std::size_t>(v)]) <= 0.05f;
                         }
                     }
                     if (!ok) {
@@ -5455,6 +5459,7 @@ void ribbon_mesh(const WaterModel& m, const GroundField& field, std::span<const 
                 out.alpha.push_back(rs[i].alpha[static_cast<std::size_t>(v)]);
                 out.white.push_back(rs[i].white[static_cast<std::size_t>(v)]);
                 out.edge.push_back(rs[i].edge[static_cast<std::size_t>(v)]);
+                out.rim.push_back(rs[i].stone[static_cast<std::size_t>(v)]);  // V3D-14 r10
                 out.uv.insert(out.uv.end(), {anchor_x, anchor_z});
                 out.uv2.insert(out.uv2.end(), {static_cast<float>(lod) + MUD_UV_SPAN * mud_i, base_speed});
             }
@@ -5679,6 +5684,14 @@ std::vector<std::uint8_t> water_foam_texture() {
 float bank_stone_rate(bool rocky, float q) noexcept {
     q = std::clamp(q, 0.0f, 1.0f);
     return rocky ? 0.15f + 0.90f * q : 0.03f + 0.50f * q;
+}
+
+float stone_wake(float da, float dc, float r, float hw) noexcept {
+    const float rr = std::max(0.0f, r);
+    const float along = da >= 0.0f ? 2.0f * rr + STONE_WAKE_TAIL_M : rr + STONE_WAKE_HEAD_M;
+    const float across = rr + STONE_WAKE_ACROSS_HW * std::max(0.0f, hw) + STONE_WAKE_PAD_M;
+    const float t = std::hypot(da / along, dc / across);
+    return 1.0f - smoothstep01(STONE_WAKE_FULL, 1.0f, t);
 }
 
 float stream_stone_rate(float q, float width_m) noexcept { return q >= 0.3f && width_m >= 1.0f ? 0.45f * std::min(q, 1.0f) : 0.0f; }
@@ -7478,6 +7491,7 @@ varying float v_lift;
 varying float v_white;
 varying float v_edge;
 varying float v_rim;
+varying float v_stone;
 varying float v_mud;
 varying float v_far;
 
@@ -7642,6 +7656,7 @@ void vertex() {
     v_white = 0.0;
     v_edge = 0.0;
     v_rim = 0.0;
+    v_stone = 0.0;
     v_mud = 0.0;
     v_far = 1.0;
     if (sea) {
@@ -7663,6 +7678,11 @@ void vertex() {
             // sheet (UV2.x 2) is LOD 0 only and fades out by its own distance
             // over the last 20 m (its triangles may join several pieces).
             bool sheet = UV2.x > 1.5;
+            if (!sheet) {
+                // V3D-14 r10: a ribbon's COLOR.b is its stones' wake.
+                v_stone = v_rim;
+                v_rim = 0.0;
+            }
             bool near_head = distance(UV, unmapped_camera.xz) <= ribbon_lod0;
             if (sheet) {
                 v_far = 1.0 - smoothstep(ribbon_lod0 - 20.0, ribbon_lod0, distance(w_pos.xz, unmapped_camera.xz));
@@ -7898,6 +7918,17 @@ void fragment() {
         float qe = q * mix(0.80, 1.0, rim);
         foam = smoothstep(1.0 - 1.15 * qe, 1.0 - qe + max(0.5 * qe, 0.3), coarse) * mix(0.6, 1.0, smoothstep(0.2, 0.8, fine));
         foam = max(foam, rim * smoothstep(0.2, 0.5, q) * (0.85 + 0.15 * fine));
+        if (v_stone > 0.002) {
+            // V3D-14 r10 (6.15): an in-stream stone's wake on a ribbon (before:
+            // q = 1 on the vertices behind it, hard-edged white rectangles).
+            // The per-vertex oval is cut by world-anchored noise at 0.37 and
+            // 1.1 m, so its outline is ragged and never a triangle's edge;
+            // never full white, and thinner on a mere riffle.
+            const mat2 RS = mat2(vec2(0.8829, 0.4695), vec2(-0.4695, 0.8829));
+            float sn = 0.6 * edge_noise(w_pos.xz / 0.37 + vec2(4.3, -9.1)) + 0.4 * edge_noise(RS * w_pos.xz / 1.1 + vec2(-21.7, 3.3));
+            float sf = smoothstep(0.35, 0.75, v_stone + 0.9 * (sn - 0.5)) * mix(0.55, 0.9, smoothstep(0.3, 0.7, q));
+            foam = max(foam, sf * (0.8 + 0.2 * fine));
+        }
         if (ribbon && v_edge > 0.5) {
             // The water's own soft edge is cut by a world-anchored noise
             // (r17, edge_mask), so the edge of white water is ragged, thins

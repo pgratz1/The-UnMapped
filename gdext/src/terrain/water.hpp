@@ -849,7 +849,8 @@ struct WaterMeshData {
     // r6.4: the stones along the pieces of a LOD 0 mesh (banks and in-stream).
     std::vector<WaterStone> stones;
     // r9: COLOR.b, the rim foam (1 along a white sheet's edges and round a
-    // stone in it); empty: 0. And the white sections a LOD 0 ribbon mesh
+    // stone in it; V3D-14 r10: on a ribbon, the wake of its in-stream
+    // stones, stone_wake); empty: 0. And the white sections a LOD 0 ribbon mesh
     // hands to the sheet (white_sheet_tile) instead of drawing them.
     std::vector<float> rim;
     std::vector<WhiteSec> white_secs;
@@ -1033,7 +1034,12 @@ struct RibbonSection {
     float speed = 0.0f;
     float surface = 0.0f;  // r6: the water's surface at the centre (L)
     float depth = 0.0f;    // r6: the depth ribbon_across used
-    std::array<float, 5> white{};  // r6: q per vertex (foam behind an in-stream stone: 1)
+    std::array<float, 5> white{};  // r6: q per vertex
+    // V3D-14 r10: the wake of an in-stream stone per vertex (stone_wake, 0
+    // to 1; COLOR.b of a ribbon). Before r10 the stone wrote q = 1 into
+    // `white` on the vertices behind it, which drew hard-edged white
+    // rectangles on a riffle (Paul's twilight shot at 278 859).
+    std::array<float, 5> stone{};
     float q = 0.0f;        // r6: the section's white share
     float drape = 0.0f;    // r6: its drape weight
 };
@@ -1306,6 +1312,20 @@ inline constexpr float SHEET_FROM_WD = 0.6f;
 inline constexpr float SHEET_FULL_WD = 0.9f;
 inline constexpr float SHEET_STONE_RIM_M = 0.7f;  // foam round a stone in the stream, beyond its radius
 [[nodiscard]] float sheet_weight(float drape) noexcept;
+// V3D-14 r10 (6.15): the foam an in-stream stone leaves on a ribbon, at a
+// vertex da metres downstream of the stone's centre (negative: upstream) and
+// dc across from it, for a stone of radius r in a strip of half width hw: a
+// soft oval, 1 to STONE_WAKE_FULL of its size and 0 from its outline, which
+// reaches r + STONE_WAKE_HEAD_M upstream, r + STONE_WAKE_ACROSS_HW x hw +
+// STONE_WAKE_PAD_M across and 2 r + STONE_WAKE_TAIL_M downstream. The shader
+// cuts the interpolated value with world-anchored noise, so the outline is
+// ragged and never follows the strip's triangles.
+inline constexpr float STONE_WAKE_HEAD_M = 0.15f;
+inline constexpr float STONE_WAKE_ACROSS_HW = 0.25f;
+inline constexpr float STONE_WAKE_PAD_M = 0.25f;
+inline constexpr float STONE_WAKE_TAIL_M = 0.9f;
+inline constexpr float STONE_WAKE_FULL = 0.3f;
+[[nodiscard]] float stone_wake(float da, float dc, float r, float hw) noexcept;
 // The sheet's height over its ground at distance a from the centre line (m),
 // half width h and soft edge e: SHEET_LIFT_M out to h - SHEET_FALL_IN_M,
 // falling linearly to meet the ground at h + SHEET_MEET e, then on down to

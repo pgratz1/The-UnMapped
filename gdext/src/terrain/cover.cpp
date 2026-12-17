@@ -609,8 +609,15 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     e[9] = scale(scale(e[9], fern_wet_factor(fw.ring)),
                                  fern_patch_factor(cover_patch_keyed(in.seed, FERN_PATCH_KEY, FERN_PATCH_M, Xc, Zc)));
                 }
+                // V3D-14 r10 (6.12): with the bog plants on, the reeds at a
+                // water's edge are theirs (one belt from the drawn waterline,
+                // bog.hpp). The coarse rings' edge reeds started only at the
+                // first land cell past a lake's coarse cell, so they left a bare
+                // strip behind the waterline's belt and ended in the straight
+                // lines of the 16 m cells (Paul's shot at 611 253).
+                const bool ring_edge = !in.bog || in.bog_r9;
                 const std::uint32_t edge =
-                    fw.ring > 0 ? reed_edge_q8(g, fw.ring, world_equiv(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
+                    ring_edge && fw.ring > 0 ? reed_edge_q8(g, fw.ring, world_equiv(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
                 std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
                 if (in.reeds_open && reed != 0 &&
                     (reed_wood_type(g.base) || reed_wood_type(in.cells->type[cc]) || under_canopy(Xc, Zc))) {

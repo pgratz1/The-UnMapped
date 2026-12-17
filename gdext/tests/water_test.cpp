@@ -2506,3 +2506,146 @@ TEST_CASE("U331 (V3D-14 6.12) bog plants on a pool: in the shallows and on the b
     const auto st = BogWorld(6).draws();
     CHECK(st[10].size() + st[7].size() < a[10].size() + a[7].size());
 }
+
+TEST_CASE("U370 (V3D-14 r10 6.15) stone_wake: a soft oval round an in-stream stone, longer downstream, no step") {
+    for (const float r : {0.2f, 0.4f, 0.6f}) {
+        for (const float hw : {0.6f, 1.5f}) {
+            CHECK(stone_wake(0.0f, 0.0f, r, hw) == doctest::Approx(1.0f));
+            const float tail = 2.0f * r + STONE_WAKE_TAIL_M;
+            const float head = r + STONE_WAKE_HEAD_M;
+            const float across = r + STONE_WAKE_ACROSS_HW * hw + STONE_WAKE_PAD_M;
+            // Nothing at and past the outline, in every direction.
+            CHECK(stone_wake(tail, 0.0f, r, hw) == 0.0f);
+            CHECK(stone_wake(-head, 0.0f, r, hw) == 0.0f);
+            CHECK(stone_wake(0.0f, across, r, hw) == 0.0f);
+            CHECK(stone_wake(0.0f, -across, r, hw) == 0.0f);
+            CHECK(stone_wake(tail + 1.0f, 0.3f, r, hw) == 0.0f);
+            // Longer downstream than upstream, symmetric across.
+            CHECK(stone_wake(-0.6f * head, 0.0f, r, hw) < stone_wake(0.6f * head, 0.0f, r, hw));
+            CHECK(stone_wake(0.5f, 0.3f, r, hw) == stone_wake(0.5f, -0.3f, r, hw));
+            // Falling steadily outward along rays, never by a step (at most
+            // 0.35 per 5 cm on the short upstream side of the smallest
+            // stone: the old rule jumped from 1 to the strip's q).
+            for (const float ang : {0.0f, 0.7f, 1.57f, 2.4f, 3.14f}) {
+                float last = 1.0f;
+                for (float t = 0.0f; t <= 3.0f; t += 0.05f) {
+                    const float w = stone_wake(t * std::cos(ang), t * std::sin(ang), r, hw);
+                    CHECK(w >= 0.0f);
+                    CHECK(w <= 1.0f);
+                    CHECK(w <= last + 1e-6f);
+                    CHECK(last - w <= 0.35f);
+                    last = w;
+                }
+                CHECK(last == 0.0f);
+            }
+        }
+    }
+}
+
+TEST_CASE("U371 (V3D-14 r10 6.15) a stream's in-stream stones mark a wake in COLOR.b, never q = 1 across their sections") {
+    // Streams 2 m wide on slopes from steep (white, drawn by the sheet) to a
+    // riffle (q about 0.3 to 0.5, the ribbon's own foam): some carry wakes.
+    float most = 0.0f;
+    int with_stones = 0;
+    for (const int fall : {3, 6, 7, 8, 9, 10, 16}) {
+        Grid g = straight(2, 9, static_cast<std::uint32_t>(T * 64), 1);
+        const WaterInputs in = g.inputs();
+        const Fine f = fine(16, 4000, [fall](std::int64_t x, std::int64_t) { return 90000 - x / fall; });
+        WaterModel m = model(in, f);
+        for (Piece& p : m.net.pieces) {
+            if (p.kind == PieceKind::ribbon) {
+                p.w_out = std::max<std::int64_t>(p.w_out, 2000);  // 2 m wide: stones in the stream
+            }
+        }
+        std::vector<std::uint32_t> ids;
+        for (std::uint32_t i = 0; i < m.net.pieces.size(); ++i) {
+            if (!m.net.pieces[i].is_channel()) {
+                ids.push_back(i);
+            }
+        }
+        WaterMeshData d;
+        ribbon_mesh(m, f.drawn, ids, 0, d);
+        REQUIRE(d.rim.size() == d.vertex_count());
+        std::vector<const WaterStone*> stream;
+        for (const WaterStone& s : d.stones) {
+            if (s.kind == StoneKind::stream) {
+                stream.push_back(&s);
+            }
+        }
+        with_stones += stream.empty() ? 0 : 1;
+        for (std::size_t v = 0; v < d.vertex_count(); ++v) {
+            CHECK(d.rim[v] >= 0.0f);
+            CHECK(d.rim[v] <= 1.0f);
+            most = std::max(most, d.rim[v]);
+            if (d.rim[v] > 0.0f) {
+                // Within the wake's reach of some stream stone.
+                float nearest = 1.0e9f;
+                for (const WaterStone* s : stream) {
+                    nearest = std::min(nearest, std::hypot(d.positions[3 * v] - s->x, d.positions[3 * v + 2] - s->z));
+                }
+                CHECK(nearest <= 3.0f);
+            }
+        }
+        // The white share is one value across each section (no joints here).
+        for (std::size_t s = 0; s < d.section_first.size(); ++s) {
+            const std::uint32_t f0 = d.section_first[s];
+            for (std::uint32_t v = f0 + 1; v < f0 + d.section_count[s]; ++v) {
+                CHECK(d.white[v] == d.white[f0]);
+            }
+        }
+        // LOD 1 has no stones and no wake.
+        WaterMeshData d1;
+        ribbon_mesh(m, f.drawn, ids, 1, d1);
+        for (const float r : d1.rim) {
+            CHECK(r == 0.0f);
+        }
+    }
+    CHECK(with_stones > 0);
+    CHECK(most > 0.3f);
+}
+
+TEST_CASE("U372 (V3D-14 r10 6.12) with the bog plants on, the reeds at the water's edge are theirs: no coarse ring reeds") {
+    for (const std::uint8_t type : {std::uint8_t{1}, std::uint8_t{4}}) {
+        BogWorld r10(type);
+        BogWorld r9(type);
+        r9.in.bog_r9 = true;
+        const auto ordinary = [](const BogWorld& w) {
+            // cover_candidates_v9 less the bog draws (the same, deterministic).
+            std::vector<CoverInstance> left;
+            for (int j = 0; j < w.pit.g.n / 2; ++j) {
+                for (int i = 0; i < w.pit.g.n / 2; ++i) {
+                    const auto all = cover_candidates_v9(w.in, i, j, w.v9);
+                    std::array<std::vector<CoverInstance>, 12> bog;
+                    append_bog_plants(w.in, i, j, w.v9, {}, bog);
+                    std::multiset<std::pair<float, float>> b;
+                    for (const CoverInstance& c : bog[10]) {
+                        b.insert({c.x, c.z});
+                    }
+                    for (const CoverInstance& c : all[10]) {
+                        const auto it = b.find({c.x, c.z});
+                        if (it != b.end()) {
+                            b.erase(it);
+                        } else {
+                            left.push_back(c);
+                        }
+                    }
+                }
+            }
+            return left;
+        };
+        const auto a = ordinary(r10);
+        const auto b = ordinary(r9);
+        CHECK(a.size() <= b.size());
+        const float lo = -8.0f * static_cast<float>(r10.pit.g.n);
+        std::size_t unexplained = 0;
+        for (const CoverInstance& c : a) {
+            // Each left is the ground's own reed bed (marsh) or the slow
+            // strip's bank band at its tile's centre; none from the rings.
+            const float Xc = 2.0f * std::floor((c.x - lo) / 2.0f) + 1.0f + lo;
+            const float Zc = 2.0f * std::floor((c.z - lo) / 2.0f) + 1.0f + lo;
+            const CoverGround gr = cover_ground_at(r10.in, static_cast<double>(Xc), static_cast<double>(Zc));
+            unexplained += COVER_DENSITY_V9[gr.base][10] == 0 && !(r10.wf.bank_band(Xc, Zc) > 0.0f) ? 1u : 0u;
+        }
+        CHECK(unexplained == 0);
+    }
+}
