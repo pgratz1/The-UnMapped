@@ -35,7 +35,7 @@ using namespace clitest;
 
 fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
 
-const char* const ALL_STAGES = "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks";  // P6-03 3
+const char* const ALL_STAGES = "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks";  // P6-03 3
 const std::vector<std::string> NEW_TABLES = {
     "civilization", "event", "event_cause", "event_kind", "event_kind_role", "event_kind_value", "event_participant",
     "event_site", "event_value", "phase", "region_control", "relation", "settlement", "settlement_census", "site"};
@@ -78,11 +78,11 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
     Sandbox sb;
     const fs::path a = generate_case(sb, "geo-seed-42-512", {"--seed", "42", "--map-size", "512"});
     // P6-03 3: --until routes is the full run; --until history now stops before routes.
-    const fs::path b = generate_case(sb, "until", {"--seed", "42", "--map-size", "512", "--until", "spellbooks"});  // P6-04: sites; P6-05: marks; P6-06: spellbooks last
+    const fs::path b = generate_case(sb, "until", {"--seed", "42", "--map-size", "512", "--until", "hooks"});  // P6-04: sites; P6-05: marks; P6-06: spellbooks last
     CHECK(read_bytes(a) == read_bytes(b));
     CHECK(meta_of(a, "stages") == ALL_STAGES);
     CHECK(meta_of(a, "history_end_year") == "6000");
-    CHECK(meta_of(a, "schema_version") == "27");   // P5-03 16.1; FA-02 12.1
+    CHECK(meta_of(a, "schema_version") == "28");   // P5-03 16.1; FA-02 12.1
     // The shipped history stage is peoples since 0.15.0: the golden comparison of this world is
     // cli_history_peoples_test.cpp's (p3-05-peoples.txt); p3-04-engine.txt describes stub worlds, which the
     // CLI cannot generate.

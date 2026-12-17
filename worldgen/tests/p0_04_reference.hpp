@@ -232,6 +232,25 @@ inline constexpr std::string_view DDL_SPELLBOOK =   // P6-06 8.1 (schema 26)
     "CREATE TABLE spellbook (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, place INTEGER NOT NULL, state INTEGER "
     "NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, event INTEGER NOT "
     "NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_TEMPLATE =   // P6-07 9.1 (schema 28)
+    "CREATE TABLE quest_template (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, form TEXT "
+    "NOT NULL, class INTEGER NOT NULL, target_type INTEGER NOT NULL, cap INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_TEMPLATE_PARAM =
+    "CREATE TABLE quest_template_param (template INTEGER NOT NULL, seq INTEGER NOT NULL, key TEXT NOT NULL, type "
+    "INTEGER NOT NULL, PRIMARY KEY (template, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_CHRONICLE =
+    "CREATE TABLE chronicle (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, subject_type INTEGER NOT NULL, subject "
+    "INTEGER NOT NULL, from_year INTEGER NOT NULL, to_year INTEGER NOT NULL, events INTEGER NOT NULL, state INTEGER "
+    "NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, event INTEGER NOT "
+    "NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_HOOK =
+    "CREATE TABLE quest_hook (id INTEGER PRIMARY KEY, template INTEGER NOT NULL, giver_type INTEGER NOT NULL, "
+    "giver_id INTEGER NOT NULL, target_type INTEGER NOT NULL, target_id INTEGER NOT NULL, site INTEGER NOT NULL, "
+    "settlement INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, year INTEGER NOT "
+    "NULL, event INTEGER NOT NULL, fallback INTEGER NOT NULL, floor INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_HOOK_PARAM =
+    "CREATE TABLE quest_hook_param (hook INTEGER NOT NULL, seq INTEGER NOT NULL, value INTEGER NOT NULL, PRIMARY KEY "
+    "(hook, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view EMPTY_CONTENT_HASH =
     "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
 
@@ -345,7 +364,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
     return {
         {"content_hash", std::string(EMPTY_CONTENT_HASH)},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.50.0"},
+        {"generator_version", "0.51.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -356,7 +375,7 @@ inline MetaRows meta_rows(std::uint64_t seed, std::string_view phrase = {}, std:
         {"param.map_size", std::string(map_size)},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "27"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
+        {"schema_version", "28"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P6-05 9; P6-04 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; FA-03 12.1
         {"seed", std::to_string(seed)},
         {"seed_phrase", std::string(phrase)},
         {"stages", std::string(stages)},
@@ -503,6 +522,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     index("sqlite_autoindex_guild_kind_1", "guild_kind");   // FA-03 12.1
     index("sqlite_autoindex_layer_1", "layer");
     index("sqlite_autoindex_monster_kind_1", "monster_kind");   // P5-02 11.1
+    index("sqlite_autoindex_quest_template_1", "quest_template");   // P6-07 9.1
     index("sqlite_autoindex_race_1", "race");
     table("age", DDL_AGE);
     table("artifact", DDL_ARTIFACT);   // P5-11 9
@@ -512,6 +532,7 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("beast_population", DDL_BEAST_POPULATION);
     table("biome", DDL_BIOME);
     table("book", DDL_BOOK);   // P5-06 9.3
+    table("chronicle", DDL_CHRONICLE);   // P6-07 9.1
     table("civilization", DDL_CIVILIZATION);
     table("climate", DDL_CLIMATE);
     table("culture", DDL_CULTURE);
@@ -537,6 +558,10 @@ inline worldgen::Sha256Digest p0_schema_hash() {
     table("monster_kind", DDL_MONSTER_KIND);
     table("pass", DDL_PASS);
     table("phase", DDL_PHASE);
+    table("quest_hook", DDL_QUEST_HOOK);   // P6-07 9.1
+    table("quest_hook_param", DDL_QUEST_HOOK_PARAM);
+    table("quest_template", DDL_QUEST_TEMPLATE);
+    table("quest_template_param", DDL_QUEST_TEMPLATE_PARAM);
     table("race", DDL_RACE);
     table("race_biome", DDL_RACE_BIOME);
     table("race_relation", DDL_RACE_RELATION);   // P5-03 16.1
@@ -569,6 +594,7 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"beast_population", empty_beast_population_table_hash()},
         {"biome", empty_biome_table_hash()},
         {"book", empty_book_table_hash()},   // P5-06 9.3
+        {"chronicle", empty_table_hash(12)},   // P6-07 9.1
         {"civilization", empty_civilization_table_hash()},
         {"climate", empty_climate_table_hash()},
         {"culture", empty_culture_table_hash()},
@@ -594,6 +620,10 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"monster_kind", empty_monster_kind_table_hash()},
         {"pass", empty_pass_table_hash()},
         {"phase", empty_phase_table_hash()},
+        {"quest_hook", empty_table_hash(15)},   // P6-07 9.1
+        {"quest_hook_param", empty_table_hash(3)},
+        {"quest_template", empty_table_hash(7)},
+        {"quest_template_param", empty_table_hash(4)},
         {"race", empty_race_table_hash()},
         {"race_biome", empty_race_biome_table_hash()},
         {"race_relation", empty_race_relation_table_hash()},       // P5-03 16.1
@@ -642,11 +672,11 @@ inline worldgen::Sha256Digest layer_hash_i16(std::uint32_t w, std::uint32_t h, c
 // amendment 16, P1-00 10.3, P1-07 7): the header line is "# worldgen report v4"; the
 // v1 sections follow unchanged, and an empty world has no [geography].
 inline constexpr std::string_view REPORT_SEED_0 =
-    "# worldgen report v9\n"
+    "# worldgen report v10\n"
     "[meta]\n"
     "content_hash = e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855\n"
     "format = the-unmapped-world\n"
-    "generator_version = 0.50.0\n"
+    "generator_version = 0.51.0\n"
     "history_end_year = 6000\n"
     "param.civs_per_race = auto\n"
     "param.divine_activity = normal\n"
@@ -657,7 +687,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "param.map_size = 1024\n"
     "param.monster_pressure = normal\n"
     "param.races = elf,goblin,dwarf,faerie,human,orc\n"
-    "schema_version = 27\n"
+    "schema_version = 28\n"
     "seed = 0\n"
     "seed_phrase =\n"
     "stages =\n"
@@ -667,6 +697,7 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "beast = 0\n"
     "beast_population = 0\n"
     "biome = 0\nbook = 0\n"
+    "chronicle = 0\n"
     "civilization = 0\n"
     "climate = 0\n"
     "culture = 0\n"
@@ -690,6 +721,10 @@ inline constexpr std::string_view REPORT_SEED_0 =
     "monster_kind = 0\n"
     "pass = 0\n"
     "phase = 0\n"
+    "quest_hook = 0\n"
+    "quest_hook_param = 0\n"
+    "quest_template = 0\n"
+    "quest_template_param = 0\n"
     "race = 0\n"
     "race_biome = 0\n"
     "race_relation = 0\n"
