@@ -2747,3 +2747,9 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - What the particles would want from a real layer (the proposal "an enchantment or mood layer in the world file", 2026-12-12): (a) a strength per 16 m cell (or sources with a place, radius and falloff) that is a fact of the land by year, not of who owns it; (b) a kind per source (fae, arcane, holy, and later others) so each kind can choose its particles, colours and hours: fae fireflies and sparkles, arcane motes of another colour, hallowed ground a light but no insects; (c) focal places with a peak (rings, groves, springs, standing stones) rather than only a smooth kernel, so the density gathers where a story would put it; (d) optionally a preference for night or day per source. The particles need nothing more: the anchoring of 6.14 takes a weight per point and a kind and stays as built.
 - Interim choice: as built, the stand-in weight (`--fairy-motes on|off`, default on).
 - Status: open, for Paul (with the 2026-12-12 entry).
+
+### White water at dusk (V3D-14 r10, 2026-12-17)
+
+- Finding: after the stone rectangles were fixed (spec V3D-14 6.15), white water is still relatively brighter at dusk than by day: at `546 588` foam against the bank beside it is 3.3 : 1 at noon, 5.9 : 1 at 18:50 and 7.0 : 1 at 22:00 (linear luminance). The water is lit like the ground; the ratio does not change with specular, SSAO or moods off. It comes from the light's make-up at dusk (sky light against a low sun) on a bright surface beside a dark one.
+- Interim choice: unchanged (the day look was approved). If Paul still finds it too bright at dusk, the night-light work could lower foam's albedo by the light level, at the cost of a dimmer foam than physical.
+- Status: open, for Paul.
