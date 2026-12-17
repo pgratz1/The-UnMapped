@@ -1,6 +1,6 @@
 # P6-07a Rock character
 
-Status: **r1, approved by the lead, 2026-12-17**, with the recommendations of section 21 and ruling L-R1 (RC10). Baseline: generator 0.52.0 (P6-07b), schema 28, world report v11, history report v23, 165 streams, 23 `world-hashes.sh` cases. This stage is generator **0.53.0**, schema **29** (one table, one layer), world report **v12**, history report v23 unchanged, **168** streams. It changes no history byte and no row of any table or layer that exists at 0.52.0 except `meta` (overview 5.2).
+Status: **r2, approved by the lead, 2026-12-17**, with the recommendations of section 21 and the rulings L-R1 (RC10), L-R2 (the speckle pass, 5.3) and L-R3 (RC8). Baseline: generator 0.52.0 (P6-07b), schema 28, world report v11, history report v23, 165 streams, 23 `world-hashes.sh` cases. This stage is generator **0.53.0**, schema **29** (one table, one layer), world report **v12**, history report v23 unchanged, **168** streams. It changes no history byte and no row of any table or layer that exists at 0.52.0 except `meta` (overview 5.2).
 
 Read: P6-00 (3.1 row P6-07a, 3.2, 5, 6); proposals "A geology field is a world input the generator could own" and Paul's answers of 2026-12-15 (a stage of its own before P6-08); the 3D track's input of 2026-12-16 (proposals entry "The rock character layer: what the 3D view needs from P6-07a", on `v3d/14-atmosphere`); P6-05 (form); P1-05 (form of a stored layer); P0-02 7.3 (the layer codec); `gdext/src/terrain/crags.{hpp,cpp}` (`crag_geology`, `district_rock`, `joint_dir`).
 
@@ -62,7 +62,7 @@ Edges: the clamp pins warped points to the map, so squares outside 0..L − 1 ne
 
 ### 5.3 The layer, and the speckle pass
 
-R(x, y) = raw field at the cell centre (16x + 8, 16y + 8). The stored value F(x, y) = R(x, y), except that a cell with all four 4-neighbours inside the map holding one value r ≠ R(x, y) takes r. The pass reads R only, so the order of cells does not matter. `rock.speckle_cells` counts the changed cells. Larger fragments are not removed; they are counted (`pieces_extra`, 13) and bounded by a target (RC3).
+R(x, y) = raw field at the cell centre (16x + 8, 16y + 8). The stored value F(x, y) = R(x, y), except that a cell none of whose 4-neighbours inside the map holds R(x, y) takes the value that occurs most often in R among those neighbours, ties to the smallest id (L-R2; it covers junctions and the map's edge, where a cell has three or two neighbours). The pass reads R only and runs once, so the order of cells does not matter. `rock.speckle_cells` counts the changed cells. Larger fragments are not removed; they are counted (`pieces_extra`, 13) and bounded by a target (RC3).
 
 ### 5.4 Worked example (N = 1024, L = 26; the hash results are invented, the arithmetic is exact)
 
@@ -284,7 +284,7 @@ Entry 20: `rock_district`, group Terrain, u16, 1 to 65535, palette `ids`, unit "
 | RC5 | neighbours differ | `same_character_pairs_permille` at most 150 pooled; `same_type_pairs_permille` at most 200 pooled |
 | RC6 | steering shows | pooled over A: limestone's share of rock area in the lowest third of rock districts by H is at least 1.3 times its share in the highest third; basalt's in the highest third by O at least 1.2 times its share in the lowest |
 | RC7 | floor (poorest world) | every world of A and B shows all 6 characters and all 4 types among districts with at least 64 rock cells; `floor_applied` > 0 in at most 10% of worlds (reported) |
-| RC8 | rock area | `rock_cells_permille` per-world median 30 to 200 |
+| RC8 | rock area | `rock_cells_permille` per-world median 30 to 220 (L-R3: 205 on A and 194 on B in the reference's census) |
 | RC9 | size | layer plus table at most 160 KB at 1024 (median), 640 KB at 2048 |
 | RC10 | time | `generate` seed 0, release: at most 0.52.0 + 0.3 s processor time at 1024, + 1.2 s at 2048; `RockIndex::load` at most 100 ms at 1024 (L-R1: RK5 recomputes every cell; precompute sites and warp nodes) |
 
@@ -297,7 +297,7 @@ Calibration: at most one round (a Sonnet agent) on the k fields and the two `roc
 | Entry | Content |
 | --- | --- |
 | `worldgen-tests-rock` | `derive_rock_p607a_test.cpp`: data and `rock_shares`, schema 29 refusal of 28, meta keys, RK0 to RK6 on corrupt copies (exact messages, first error), report v12, both composites |
-| `worldgen-tests-rock-unit` | `derive_rock_p607a_unit_test.cpp`: s(t) at 0, 1, 200, 399; warp rounding at ±0.5; the 5.4 example with injected draws; tie to the smaller id; edge clamp; the exactness bound (brute force over all sites on random points); speckle on hand grids; mid-rank with ties; pick at r = 0 and T − 1; density at u = 0, 249, 250, 999; reroll; floor (a donor tie, no donor, a type with base 0) |
+| `worldgen-tests-rock-unit` | `derive_rock_p607a_unit_test.cpp`: s(t) at 0, 1, 200, 399; warp rounding at ±0.5; the 5.4 example with injected draws; tie to the smaller id; edge clamp; the exactness bound (brute force over all sites on random points); speckle on hand grids (four agreeing neighbours, a junction of three districts, a two-two tie, a map edge, a map corner, a two-cell fragment that stays); mid-rank with ties; pick at r = 0 and T − 1; density at u = 0, 249, 250, 999; reroll; floor (a donor tie, no donor, a type with base 0) |
 | `worldgen-tests-rock-golden` | `derive_rock_p607a_golden_test.cpp` |
 | `worldgen-tests-rock-property` | shipped seeds 0 to 9 at 512 and a `rock-forced` fixture: invariants 1 to 3 and 5, thread counts 1 and 4 |
 | `worldgen-tests-slow-rock` | suite `rock-slow`: seeds 0 and 1 at 1024, identity against 0.52.0's golden; seed 3 at 2048 |
@@ -334,7 +334,7 @@ The 23 cases that run the whole pipeline gain the layer, the table and the `[roc
 
 ## 20. Proposals entry (for the lead to file, "P6-07a Rock character")
 
-The rock character per district is a stored layer `rock_district` (u16) and a table `rock_district` (schema 29), written by the derivation stage `rock` after `hooks`; districts on a jittered 640 m lattice with warped borders, characters and types from the 3D track's shares lightly steered by steepness, height and ore, a reroll against lattice neighbours, and a floor of all six characters and four types in every world's mountains. Readings: R-1 the stage runs at the end of the pipeline although it reads only geography (5.3 convention, no `--until` change for earlier stages); R-2 every lattice square has a row, also with no cells; R-3 the speckle pass removes single cells only.
+The rock character per district is a stored layer `rock_district` (u16) and a table `rock_district` (schema 29), written by the derivation stage `rock` after `hooks`; districts on a jittered 640 m lattice with warped borders, characters and types from the 3D track's shares lightly steered by steepness, height and ore, a reroll against lattice neighbours, and a floor of all six characters and four types in every world's mountains. Readings: R-1 the stage runs at the end of the pipeline although it reads only geography (5.3 convention, no `--until` change for earlier stages); R-2 every lattice square has a row, also with no cells; R-3 the speckle pass removes single cells only, at junctions and the map's edge too (L-R2).
 
 ## 21. Open points for the lead
 
@@ -354,3 +354,4 @@ None. The shares are the 3D track's, and the steering and the floor follow the l
 ## Revision notes
 
 - r1 (2026-12-17): first text.
+- r2 (2026-12-17): lead rulings after the test writer's census of 200 worlds. L-R2: the speckle pass cleaned almost nothing (extra pieces median 6, at most 12, all single cells at junctions or the map's edge), so it now cleans every cell without a 4-neighbour of its own district. L-R3: the upper bound of RC8 is 220.
