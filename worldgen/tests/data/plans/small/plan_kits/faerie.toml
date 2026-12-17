@@ -1,0 +1,34 @@
+# P6-08 27.4 plans-small: the faerie kit (14), written by p6_08_plans_reference.py fixtures.
+[plan_kit.faerie]
+size = 600
+ray_0 = 1000
+ray_1 = 1000
+ray_2 = 1000
+ray_3 = 1000
+ray_4 = 1000
+ray_5 = 1000
+ray_6 = 1000
+ray_7 = 1000
+ray_8 = 1000
+ray_9 = 1000
+ray_10 = 1000
+ray_11 = 1000
+ray_12 = 1000
+ray_13 = 1000
+ray_14 = 1000
+ray_15 = 1000
+jitter = 100
+max_grade = 600
+above = 1000
+weave = 1
+ring = 500
+grid = 0
+street = 3
+wall_kind = 0
+walled = 0
+wall_inset = 0
+core = 500
+home_use = 7
+clear = 0
+thin = 16
+square = 600
