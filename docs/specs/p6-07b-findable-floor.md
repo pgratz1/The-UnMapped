@@ -1,6 +1,6 @@
 # P6-07b Findable floor and hook polish
 
-Status: **r2, 2026-12-16**, with the lead's rulings R1 to R7 on r1 worked in. Generator **0.52.0**, schema **28 unchanged** (no DDL, no new code value), world report **v11**, history report v23 unchanged, **no new stream** (165 streams; new keys on stream 165 only), no new site kind, glyph or event kind. Baseline: P6-07 (generator 0.51.0, schema 28, world report v10).
+Status: **r3, 2026-12-16, approved by the lead**, with the rulings R1 to R7 on r1 and R8 to R10 on r2 worked in. Generator **0.52.0**, schema **28 unchanged** (no DDL, no new code value), world report **v11**, history report v23 unchanged, **no new stream** (165 streams; new keys on stream 165 only), no new site kind, glyph or event kind. Baseline: P6-07 (generator 0.51.0, schema 28, world report v10).
 
 A change spec on P6-04a (`p6-04a-dungeon-prizes.md` r2, "P6-04a" below) and P6-07 (`p6-07-quest-hooks.md` r2 with L-H7, "P6-07" below). Section numbers without a prefix are this spec's. Derivation only: only the stages `sites` and `hooks` change behaviour; no history byte moves.
 
@@ -73,7 +73,7 @@ With only arms and armour the list is [1, 1], P6-04a 8.2's "item a/a". The item'
 
 ### 4.3 Offers
 
-A dungeon d has an ordered list of **offers**; each pick takes d's first offer not yet used:
+A dungeon d has an ordered list of **offers**; each pick takes d's first offer not yet used. The order is 1 to 4 below, except that a floor-only source 16 or 17 at r = 0 whose class draw gives regalia, relic or staff comes before every other offer of d (R8):
 
 1. **Misses** of d, by (p_i descending, source ascending): an item source i of d's list (P6-04a 8.2, 1 to 15) whose condition held, whose yield draw failed, and whose chance p_i > 0; only when d ended pass 1 with fewer than `lesser_max` lesser rows (so every source was reached). A source of chance 0 is never an offer.
 2. **Smithwork of record** (R1), written 5r: d a fallen fortress, s.`owner_civ` = 0 (so pass 1's source 5 did not hold), c = rec(s) ≠ 0 and forge(c) (P6-04a 8.3) exists with an event ≠ 0. Row as source 5 with that c: item a/a by `weighted(draw(K_Z, 2, site, 5, 0), [1, 1])` (unused in pass 1, since source 5 did not yield), `civ` c, `figure` forge's smith, `source_event` forge's event, `quality` 1 + [depth ≥ 2] + [depth ≥ 3], p = `smithwork`. Only when `floor_realm_of_record` is 1.
@@ -81,7 +81,7 @@ A dungeon d has an ordered list of **offers**; each pick takes d's first offer n
 
 | i | Where | Condition | Prize | `civ` | `source_event` (Y = its year) | `quality` |
 | --- | --- | --- | --- | --- | --- | --- |
-| 16 | fallen fortress | always ("arms of the fallen") | class draw, realm rec(s) | rec(s) | s.`ruin_event` | 1 + [s.`kind` ≥ 3] + [capital(s)] when `floor_quality` 1, else 1 |
+| 16 | fallen fortress | always ("arms of the fallen") | class draw, realm rec(s) | rec(s) | s.`ruin_event` | 1 + [s.`kind` ≥ 3 or capital(s)] when `floor_quality` 1, else 1 (R10) |
 | 17 | raided pure lair | x = the largest id of a 48 naming in role `monster` a monster with `lair_site` = the site; m = x's monster | class draw, realm c = x's `civilization` participant ("spoils of its raids") | c | x | 1 + [`floor_raid_dead` ≥ 1 and dead(x) ≥ `floor_raid_dead`] + [`floor_raid_count` ≥ 1 and raids(m) ≥ `floor_raid_count`] |
 | 18 | mine (not held, so ended) | always ("arms the miners left") | item a/a | the mine's `founder_civ` | as source 8: the mine's 93 of largest id, else its `origin_event` | 1 |
 | 19 | barrow (kind 12) | always ("arms of the battle's dead") | item a/a | 0 | the barrow's `origin_event` | 1 |
@@ -105,7 +105,7 @@ For pick k, every candidate d is scored by the key below, compared lexicographic
 | k3 | [the prospective `source_event` equals that of an item laid] | the same event never twice at equal k1, k2 (R4) |
 | k4 | [d's inhabitant is undead] | no added prize behind the dead while another exists (F3) |
 | k5 | items laid in d's `region` | not all in one region |
-| k6 | items laid with the prospective `subkind` | variety of class (R4) |
+| k6 | items laid with the prospective `subkind`, plus 1 when it is arms or armour (1 or 2) | variety of class, a rarer find before a first blade (R4, R9) |
 | k7 | items laid with the prospective source | variety of origin (R4) |
 | k8 | [d holds a findable] (from pass 1 or this floor) | spread over new places |
 | k9 | [d is not guardable] (0 for every d when `floor_guard` is 0) | a guard can be given |
@@ -292,8 +292,8 @@ Other lines unchanged. A 0.51.0 world printed by 0.52.0 shows `0/0/0/0`.
 | FF6 | undead share | undead among inhabited dungeons, pooled: before and after reported; after ≤ before (hard: 11.5) | critic F3 |
 | FF7 | spread | floor items in at least min(need, regions with a candidate) distinct regions in every floor world (reported by seed; k5 yields only to k1 to k4, so a miss is listed with the term that caused it); share by source 1 to 20 and 5r reported | |
 | FF8 | second items | worlds that needed source 20 or a repeat listed by seed (expected few; seed 25) | R6 |
-| FF9 | class (R7) | pooled over the floor worlds where history offers another class (at the first pick some candidate's offers include a miss of source 3, 4, 11, 13 or 14, or a source-16 or -17 offer whose class list has a weight > 0 beyond arms and armour): arms and armour at most 60% of their floor items; the shares of the five classes reported | R7 |
-| FF10 | guard kinds (R7) | no one beast kind above 50% of the floor's guards, pooled | R7; r1 census: wolves 166 of 195 |
+| FF9 | class (R7) | pooled over the floor worlds where history offers another class (at the first pick some candidate's offers include a miss of source 3, 4, 11, 13 or 14, or a source-16 or -17 offer whose class list has a weight > 0 beyond arms and armour): arms and armour at most 45% of their floor items (prototype of r3: 30% over all floor worlds); the shares of the five classes reported | R7 |
+| FF10 | guard kinds (R7) | no one beast kind above 60% of the floor's guards, pooled (prototype: wolves 56%; many regions and their neighbours hold wolves only) | R7; r1 census: wolves 166 of 195 |
 | FF11 | quality (R7) | quality 2 or more in at least a third of floor items, pooled; quality 3 reported, a note above 15% | R7, R3 |
 | HP1 | F1 | no T1 cast-out row given by a realm (hard); share given by a cult vs the fallback reported | 6.1 |
 | HP2 | F4 | T16 rows citing a raid: before (16%) and after reported; HK7 still holds | 6.2 |
@@ -402,3 +402,4 @@ Measurements for the lead's prototype of r2 (200 default worlds): FF1, FF2, FF8 
 
 - r1 (2026-12-16): first version.
 - r2 (2026-12-16): the lead's rulings R1 to R7. The realm of record rec(s) and the smithwork of record 5r (4.2, 4.3); class draw by the realm's faith, temples, casters and capitals for sources 16 and 17 (4.2); quality steps for 16 and 17 (4.3); source 20 for quiet lairs and repeats as the last resort, with k1 and k2 (4.3, 4.4); the pick key re-ordered (event test k3, variety counts k6 and k7 above the emptiness and guard terms); the guard pool of four groups (4.6); eight new prizes fields (7.1), the draw keys (8); inputs confirmed sufficient (8); invariants 4 to 6, targets FF1, FF8 to FF11, tests and fixtures updated; section 5 restated for second items and sources 5r and 20; Q-P6-07b-1 closed by the lead; the P6-10 carried item (20); measurements of r1 removed (done by the lead).
+- r3 (2026-12-16): the lead's rulings on r2, from its prototype on 200 default worlds (201 items in 93 worlds, every world at 4, no second item in a dungeon, none behind the undead): R8, a regalia, relic or staff of source 16 or 17 is its dungeon's first offer, since smithwork of record hid it (arms and armour 77% of items under r2); R9, arms and armour start the variety count at 1 (30% after both); R10, source 16 has quality at most 2, so that quality 3 stays rare. All readings of section 18 are accepted, with the ten fields and the weights 3, 3 and 4. FF9 and FF10 restated. Approved for implementation.
