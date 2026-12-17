@@ -537,8 +537,8 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
         const bool shift_slow = !terrain::fly_input(k).boost;
         k.ctrl = true;
         const bool ctrl_fast = terrain::fly_input(k).boost;
-        c.check(shift_slow && ctrl_fast && std::string(terrain::HUD_KEYS).find("Ctrl fast") != std::string::npos &&
-                    std::string(terrain::HUD_KEYS).find("Shift fast") == std::string::npos,
+        c.check(shift_slow && ctrl_fast && std::string(terrain::HUD_KEYS_V3D14).find("Ctrl fast") != std::string::npos &&
+                    std::string(terrain::HUD_KEYS_V3D14).find("Shift fast") == std::string::npos,
                 "T82 keys: Ctrl boosts, Shift does not; the key line says so");
         // T83: a ray straight down onto the first marker picks it.
         const auto& markers = preview.markers();

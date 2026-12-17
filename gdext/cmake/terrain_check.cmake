@@ -840,3 +840,31 @@ if(NOT _rc EQUAL 0 OR NOT _out MATCHES "UNMAPPED-REPLAY: [^\n]*vr.trace: window 
     message(FATAL_ERROR "terrain check: trace: --replay did not visit all ${_records} poses within 1 cm and 0.1 deg, or did not exit 0")
 endif()
 message("---- the frame trace: ${_records} records of ${_records} frames, read back by gdext-trace; --replay visited every pose")
+
+# --- V3D-15 the flat walk (spec docs/specs/v3d-15-flat-walk.md 11.2) -----------------
+# T250 to T253 in one check run with the check-only option --walk-check (a
+# --walk run refuses --check, spec 7): the scene's real walk driven at dt
+# 1/60 from the forest start, eight headings with W held (T250), the stem
+# circles against the drawn trees (T251), placements and tour stops (T252)
+# and the query's cost, enforced in release builds (T253).
+detail_check("1024 world, V3D-15 the walk (T250 to T253)" w1024 ${_expect} --walk-check --at-forest)
+foreach(_t T250 T251 T252 T253)
+    string(REGEX MATCHALL "[^\n]*${_t} [^\n]*" _lines "${STEP_OUTPUT}")
+    foreach(_l IN LISTS _lines)
+        message("---- ${_l}")
+    endforeach()
+endforeach()
+# T255: --walk and its options are refused with --vr, by name, and the run
+# goes on as before (the fallback's check line).
+vr_run("V3D-15 T255 --walk with --vr" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3
+    --walk --fullscreen --shot-dir "${WORK_DIR}/shots" --no-collide)
+foreach(_text "TerrainPreview: --walk cannot be combined with --vr" "TerrainPreview: --fullscreen cannot be combined with --vr"
+              "TerrainPreview: --shot-dir cannot be combined with --vr" "TerrainPreview: --no-collide cannot be combined with --vr"
+              "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T255 no '${_text}'")
+    endif()
+endforeach()
+message("---- T255 the walk options refused with --vr by name; the VR run unchanged")

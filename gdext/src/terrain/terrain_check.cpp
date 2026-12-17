@@ -197,6 +197,11 @@ int run_terrain_check(TerrainPreview& preview, const TerrainCheckOptions& option
     const int n = own.n;
     const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
     const terrain::Layout& layout = *scene.layout;
+    if (walk_check_run(preview)) {
+        run_walk_checks(preview, c);  // V3D-15 11.2
+        godot::UtilityFunctions::print(c.all ? "UNMAPPED-TERRAIN-CHECK: PASS" : "UNMAPPED-TERRAIN-CHECK: FAIL");
+        return c.all ? 0 : 1;
+    }
     if (water_run(preview)) {
         run_water_checks(preview, options, c);  // V3D-12 part 2
         run_rock_checks(preview, options, c);   // V3D-13 13a

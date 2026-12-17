@@ -76,23 +76,17 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
             }
             continue;
         }
-        const terrain::SpeciesPick p = terrain::species_pick_capped(*s.world, *s.caps, c);
-        if (!p.drawn) {
+        const NearPick pick = near_pick(*s.inputs, *s.world, *s.caps, *s.models, s.tint_mode, c, f);  // V3D-15 6.4
+        if (pick.out == NearPick::Out::none) {
             continue;
         }
-        const VariantModel* vm = s.models->variant(p.slot, p.variant);
-        if (vm == nullptr) {
+        if (pick.out == NearPick::Out::placeholder) {
             if (!far) {
                 placeholder[c.kind].push_back(c.instance);
             }
             continue;
         }
-        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
-        int outcome = 0;
-        vm = s.models->clear_branches(*s.inputs, *s.caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
-        if (vm == nullptr) {
-            continue;
-        }
+        const VariantModel* vm = pick.vm;
         const int index = static_cast<int>(vm - s.models->variants.data());
         int& k = slot_of[static_cast<std::size_t>(index)];
         if (k < 0) {
@@ -124,6 +118,34 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
         }
     }
 }
+
+}  // namespace
+
+NearPick near_pick(const terrain::VegetationInputs& inputs, const terrain::SpeciesWorld& world, const terrain::TileCapTable& caps,
+                   const RealModelSet& models, std::uint8_t tint_mode, const terrain::Candidate& c, float* f) {
+    NearPick out;
+    const terrain::SpeciesPick p = terrain::species_pick_capped(world, caps, c);
+    if (!p.drawn) {
+        return out;
+    }
+    out.slot = p.slot;
+    const VariantModel* vm = models.variant(p.slot, p.variant);
+    if (vm == nullptr) {
+        out.out = NearPick::Out::placeholder;
+        return out;
+    }
+    terrain::instance_floats(c.instance, p.slot, tint_mode, 1.0f, f);
+    int outcome = 0;
+    vm = models.clear_branches(inputs, caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
+    if (vm == nullptr) {
+        return out;
+    }
+    out.out = NearPick::Out::model;
+    out.vm = vm;
+    return out;
+}
+
+namespace {
 
 // The work of one task: plain C++ on the slot and the shared inputs.
 void compute_slot(NearSlot& s) {
@@ -230,6 +252,29 @@ Range near_range(int kind, int lod) {
 }
 
 }  // namespace
+
+std::vector<std::pair<int, std::vector<float>>> TerrainPreview::near_v9_sets_now(int q) const {
+    // V3D-15 T251: one near cell's V3D-09 sets as a task computes them.
+    if (!near_ || !scene_.v9) {
+        return {};
+    }
+    NearSlot fill;
+    fill.cell = q;
+    fill.threshold = scene_.far_threshold;
+    fill.inputs = &veg_inputs_;
+    fill.m = near_->grid().m;
+    fill.tint_mode = tier_colours_ ? 1 : 0;
+    fill.real = scene_.models_real;
+    fill.mask = species_mask();
+    fill.v9 = true;
+    fill.world = &species_world_;
+    fill.caps = &scene_.caps;
+    fill.models = &models_;
+    compute_slot(fill);
+    return std::move(fill.v9_sets);
+}
+
+int TerrainPreview::near_grid_side() const { return near_ ? near_->grid().m : 0; }
 
 void TerrainPreview::near_open() {
     ++near_generation_;

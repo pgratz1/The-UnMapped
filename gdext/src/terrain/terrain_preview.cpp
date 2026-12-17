@@ -211,6 +211,8 @@ void TerrainPreview::_exit_tree() {
     // the screenshot workers, whose count it holds).
     vr_shot_drain(true);
     vr_print_summary();
+    walk_print_summary();  // V3D-15 8.1
+    walk_close();
     trace_finish();  // a flat run's trace (a VR run's is finished with its summary)
     vr_measure_close();
     vr_session_.drop();
@@ -389,11 +391,31 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                     }
                 }
             }
+            // V3D-15 7: 2 and 5 too; the value sets the flat walk's fly speed.
+            const std::optional<int> fly = number(text, v) ? terrain::fly_speed_index(static_cast<double>(v)) : std::nullopt;
             if (index) {
                 opt_speed_index_ = index;
-            } else {
-                refuse("--speed " + text + ": not one of 10, 20, 50, 100, 200, 500, 1000, 2000");
             }
+            if (fly) {
+                opt_fly_index_ = fly;
+            } else {
+                refuse("--speed " + text + terrain::WALK_SPEED_REFUSAL);
+            }
+        } else if (arg == "--walk") {
+            walk_opts_.walk = true;  // V3D-15 7
+        } else if (arg == "--fullscreen") {
+            walk_opts_.fullscreen = true;
+        } else if (arg == "--no-collide") {
+            walk_opts_.no_collide = true;
+        } else if (arg == "--shot-dir") {
+            if (!has_one) {
+                refuse("--shot-dir needs a directory");
+            } else {
+                walk_opts_.shot_dir_given = true;
+                walk_opts_.shot_dir = to_utf8(args[++i]);
+            }
+        } else if (arg == "--walk-check") {
+            // V3D-15 11.2: a --check run of T250 to T253 (check only).
         } else if (arg == "--size" && i + 2 < args.size()) {
             size_w = args[i + 1];
             size_h = args[i + 2];
@@ -1059,6 +1081,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             refuse("--screenshot needs a display");
         }
     }
+    walk_options_done(args);  // V3D-15 7
     if (size_w.is_valid_int() && size_h.is_valid_int() && !is_headless()) {
         godot::DisplayServer::get_singleton()->window_set_size(
             godot::Vector2i(static_cast<int32_t>(size_w.to_int()), static_cast<int32_t>(size_h.to_int())));
@@ -1067,6 +1090,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
 
 void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
+    walk_close();  // V3D-15 6.4
     cover_close();
     near_close();
     crags_close();
@@ -2407,6 +2431,7 @@ void TerrainPreview::place_start() {
                       16.0f * static_cast<float>(n));
         fly_ = start_;
         apply_camera();
+        walk_start();  // V3D-15 5
         return;
     }
     int cx = n / 2;
@@ -2518,6 +2543,7 @@ void TerrainPreview::place_start() {
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
+    walk_start();  // V3D-15 5
     // V3D-13 r21: the start in metres, so a picture can be repeated from a nudged camera (--at-m, --alt).
     godot::UtilityFunctions::print("TerrainPreview: start X ", fly_.x, " Y ", fly_.y, " Z ", fly_.z, " heading ", fly_.heading_deg, " pitch ", fly_.pitch_deg);
 }
@@ -2543,7 +2569,11 @@ void TerrainPreview::publish_camera() {
 
 void TerrainPreview::show_status() {
     if (status_ != nullptr) {
-        status_->set_text(status_text());
+        godot::String text = status_text();
+        if (!flash_text_.is_empty()) {
+            text += (text.is_empty() ? godot::String() : godot::String("\n")) + flash_text_;  // V3D-15: a timed line
+        }
+        status_->set_text(text);
     }
 }
 
@@ -2565,7 +2595,10 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
         return record != nullptr ? record->name : std::string();
     };
     hud.region_name = [world](std::int64_t id) { return to_utf8(world->get_region_name(id)); };
-    std::string line = terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    const float speed = walk_active_ ? static_cast<float>(walk_.mode == terrain::WalkMode::fly ? terrain::fly_speed(walk_, boost_)
+                                                                                            : std::hypot(walk_.vx, walk_.vz))
+                                     : terrain::speed_of(fly_, boost_);
+    std::string line = terrain::hud_line(hud, X, Y, Z, speed, fps);
     if (water_new_ && water_.grid.v != 0) {
         // V3D-12 8.3: the above-ground item gains the water under the camera.
         const terrain::WaterHere h = terrain::water_here(water_, scene_.field, X, Z);
@@ -2586,8 +2619,20 @@ void TerrainPreview::update_hud() {
         return;
     }
     const int fps = static_cast<int>(std::lround(godot::Engine::get_singleton()->get_frames_per_second()));
-    godot::String text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
-                         to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
+    godot::String text;
+    if (walk_active_ && !hud_details_) {
+        // V3D-15 8.2: one line, then the two key lines.
+        const std::array<int, 2> cell = walk_cell_of(walk_.x, walk_.z);
+        const double speed = walk_.mode == terrain::WalkMode::fly ? terrain::fly_speed(walk_, boost_) : std::hypot(walk_.vx, walk_.vz);
+        text = to_godot(terrain::walk_hud_line(walk_.mode, speed, cell[0], cell[1], terrain::time_text(time_minutes_))) + "\n" +
+               terrain::HUD_KEYS + "\n" + terrain::HUD_ALT_KEYS;
+    } else if (walk_active_) {
+        text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+               to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + "\n" + terrain::HUD_ALT_KEYS;
+    } else {
+        text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+               to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS_V3D14 + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
+    }
     if (!pick_line_.empty()) {
         text += "\n" + to_godot(pick_line_);
     }
@@ -2990,6 +3035,10 @@ void TerrainPreview::_process(double delta) {
         update_hud();
         return;
     }
+    if (walk_active_) {
+        walk_process(delta);  // V3D-15: the flat walk and fly
+        return;
+    }
     terrain::FlyInput in;
     const bool dialog_open = open_dialog_ != nullptr && open_dialog_->is_visible();
     // Mouse look follows the window's focus (Paul, 2026-11-29).
@@ -3046,11 +3095,15 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 set_mouse(terrain::mouse_next(mouse_, terrain::MouseEvent::left_click, interactive()));
             }
             get_viewport()->set_input_as_handled();
-        } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP) {
-            terrain::speed_step(fly_, 1);
-            get_viewport()->set_input_as_handled();
-        } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_DOWN) {
-            terrain::speed_step(fly_, -1);
+        } else if (button->is_pressed() && (button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP ||
+                                            button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_DOWN)) {
+            const int dir = button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP ? 1 : -1;
+            if (walk_active_) {
+                terrain::fly_speed_step(walk_, dir);  // V3D-15 4
+                walk_flash("fly speed " + to_godot(terrain::one_decimal(terrain::fly_speed(walk_, false))) + " m/s", 2.0);
+            } else {
+                terrain::speed_step(fly_, dir);
+            }
             get_viewport()->set_input_as_handled();
         }
         return;
@@ -3065,6 +3118,10 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
         return;
     }
     if (const auto* key = godot::Object::cast_to<godot::InputEventKey>(event.ptr())) {
+        if (walk_active_) {
+            walk_key(*key);  // V3D-15 4: Minecraft's keys, the view keys behind Alt
+            return;
+        }
         if (!key->is_pressed() || key->is_echo()) {
             return;
         }
@@ -3076,60 +3133,19 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 terrain::speed_step(fly_, 1);
                 break;
             case godot::KEY_R:
-                if (scene_.layout) {
-                    const int speed = fly_.speed_index;
-                    fly_ = start_;
-                    fly_.speed_index = speed;
-                    apply_camera();
-                }
-                break;
             case godot::KEY_T:
-                toggle_trees();
-                break;
             case godot::KEY_G:
-                toggle_ground();
-                break;
             case godot::KEY_J:
-                toggle_detail();  // V3D-06 13.2
-                break;
             case godot::KEY_K:
-                if (!toggle_textures() && flat_colours_) {
-                    status_lines_.push_back("key K: no textures with --flat-colours");  // V3D-07 10.1
-                    show_status();
-                }
-                break;
             case godot::KEY_L:
-                toggle_light();  // V3D-07 9.2
-                break;
             case godot::KEY_V:
-                toggle_models();  // V3D-08 9.1
-                break;
             case godot::KEY_X:
-                if (!toggle_corruption()) {
-                    status_lines_.push_back("key X: corruption does not apply (--look-v3d08 corruption, or no world)");
-                    show_status();
-                }
-                break;
             case godot::KEY_C:
-                toggle_cover();
-                break;
             case godot::KEY_O:
-                if (!toggle_water()) {
-                    status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
-                    show_status();
-                }
-                break;
             case godot::KEY_F:
-                toggle_fog();  // V3D-08 second tuning round
-                break;
             case godot::KEY_P:
-                if (!cycle_quality()) {
-                    status_lines_.push_back("key P: the quality level is fixed with --look-v3d09 all");  // V3D-10 8.2
-                    show_status();
-                }
-                break;
             case godot::KEY_M:
-                toggle_markers();  // V3D-05 8.2
+                view_key(static_cast<char>('A' + (key->get_physical_keycode() - godot::KEY_A)));
                 break;
             case godot::KEY_N:
                 jump_marker(key->is_shift_pressed() ? -1 : 1);
@@ -3167,6 +3183,74 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 return;
         }
         get_viewport()->set_input_as_handled();
+    }
+}
+
+void TerrainPreview::view_key(char letter) {
+    // The view keys' actions (V3D-02 to V3D-14), bare in the VR mirror window
+    // and Alt + letter in the flat walk (V3D-15 4).
+    switch (letter) {
+        case 'R':
+            if (scene_.layout) {
+                const int speed = fly_.speed_index;
+                fly_ = start_;
+                fly_.speed_index = speed;
+                apply_camera();
+            }
+            break;
+        case 'T':
+            toggle_trees();
+            break;
+        case 'G':
+            toggle_ground();
+            break;
+        case 'J':
+            toggle_detail();  // V3D-06 13.2
+            break;
+        case 'K':
+            if (!toggle_textures() && flat_colours_) {
+                status_lines_.push_back("key K: no textures with --flat-colours");  // V3D-07 10.1
+                show_status();
+            }
+            break;
+        case 'L':
+            toggle_light();  // V3D-07 9.2
+            break;
+        case 'V':
+            toggle_models();  // V3D-08 9.1
+            break;
+        case 'X':
+            if (!toggle_corruption()) {
+                status_lines_.push_back("key X: corruption does not apply (--look-v3d08 corruption, or no world)");
+                show_status();
+            }
+            break;
+        case 'C':
+            toggle_cover();
+            break;
+        case 'O':
+            if (!toggle_water()) {
+                status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
+                show_status();
+            }
+            break;
+        case 'F':
+            toggle_fog();  // V3D-08 second tuning round
+            break;
+        case 'P':
+            if (!cycle_quality()) {
+                status_lines_.push_back("key P: the quality level is fixed with --look-v3d09 all");  // V3D-10 8.2
+                show_status();
+            }
+            break;
+        case 'M':
+            toggle_markers();  // V3D-05 8.2
+            break;
+        case 'I':
+            toggle_moods();  // V3D-14 10.2
+            break;
+        default:
+            break;
     }
 }
 

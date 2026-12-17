@@ -711,6 +711,12 @@ void TerrainPreview::vr_shot_drain(bool wait) {
         }
         vr_shots_.fetch_add(1);
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+        if (walk_active_ && line.rfind("shot ", 0) == 0) {
+            // V3D-15 8.3: the flat picture key's note on screen.
+            std::string file = line.substr(5, line.find(": eye") - 5);
+            file = file.substr(file.find_last_of('/') + 1);
+            walk_flash(to_godot("picture saved: " + file), 3.0);
+        }
         if (vr_session_.left() != nullptr && vr_session_.left()->is_inside_tree()) {
             vr_session_.left()->trigger_haptic_pulse("haptic", 0.0, 0.6, 0.12, 0.0);  // a short pulse on the left controller
         }
@@ -772,6 +778,16 @@ bool TerrainPreview::tour_step_flat(int direction) {
     const int count = static_cast<int>(tour_.size());
     tour_pos_ = terrain::tour_index(tour_pos_, count, direction >= 0 ? terrain::TourStep::next : terrain::TourStep::previous);
     const terrain::TourPlace& p = tour_[static_cast<std::size_t>(tour_pos_)];
+    if (walk_active_) {
+        // V3D-15 5: a walk stop (no --above, or above <= 2.2) or a fly stop.
+        walk_tour_place(p);
+        const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, walk_.heading_deg);
+        godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
+        status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
+        show_status();
+        update_hud();
+        return true;
+    }
     const terrain::Vec2 w = terrain::cell_to_world(*scene_.layout, p.cx, p.cy);
     const float g = terrain::ground_top(scene_.field, w.x, w.z);
     const int speed = fly_.speed_index;

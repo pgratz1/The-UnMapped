@@ -687,7 +687,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
     // T94 (spec T85): status, HUD, bench and info lines.
     const godot::String status = preview.status_text();
     c.check(status.contains("species: ") && status.contains(" variants from ") && status.contains("corruption: ") &&
-                std::string(terrain::HUD_KEYS).find(", X corruption") != std::string::npos &&
+                std::string(terrain::HUD_KEYS_V3D14).find(", X corruption") != std::string::npos &&
                 preview.species_bench_line().rfind("corruption: sources ", 0) == 0 && preview.species_bench_line().find("; species: sets per tile mean ") != std::string::npos,
             "T94 status, key and bench lines: " + gs(preview.species_status_line()) + " | " + gs(preview.species_bench_line()));
 }

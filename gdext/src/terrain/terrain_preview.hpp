@@ -116,6 +116,7 @@
 #include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input_event.hpp>
+#include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/label3d.hpp>
 #include <godot_cpp/classes/material.hpp>
@@ -151,6 +152,7 @@
 #include "terrain/rock_relief.hpp"
 #include "terrain/rock_shader.hpp"
 #include "terrain/crags.hpp"
+#include "terrain/flat_walk.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
@@ -334,6 +336,8 @@ struct VariantModel {
     // (stem_feet of LOD 0's bark; also in foot[0]); empty for shrubs and rocks.
     std::vector<std::array<float, 3>> stems;
     int stem_count = 0;
+    // V3D-15 6.4: the stems' circles for the flat walk's collision.
+    terrain::TrunkCircles circles;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -409,6 +413,21 @@ struct NearFrameStats {
 // One worker task's slot: what it reads (set by the main thread before the
 // task starts, unchanged while it runs) and what it writes (read by the main
 // thread only after the task has completed).
+// V3D-15 6.4: the near tier's per-candidate choice (V3D-09: species_pick_capped,
+// the variant, instance_floats, RealModelSet::clear_branches), shared by
+// compute_slot_v9 and the flat walk's collision cells so they cannot drift.
+// none: not drawn; placeholder: no model for the pick (the kind's
+// placeholder where the cell draws it); model: vm drawn with f (16 floats).
+struct RealModelSet;
+struct NearPick {
+    enum class Out { none, placeholder, model };
+    Out out = Out::none;
+    const VariantModel* vm = nullptr;
+    int slot = -1;
+};
+[[nodiscard]] NearPick near_pick(const terrain::VegetationInputs& inputs, const terrain::SpeciesWorld& world, const terrain::TileCapTable& caps,
+                                 const RealModelSet& models, std::uint8_t tint_mode, const terrain::Candidate& c, float* f);
+
 struct NearSlot {
     bool busy = false;
     std::int64_t task = -1;
@@ -972,6 +991,33 @@ public:
     bool toggle_trees();
     bool toggle_ground();
 
+    // --- V3D-15 the flat walk (terrain_preview_walk.cpp) -------------------------------------
+    // The interactive flat run's walk and fly (not --vr, scripted, --perf or --replay runs).
+    [[nodiscard]] bool walk_active() const noexcept { return walk_active_; }
+    [[nodiscard]] const terrain::WalkState& walk_state() const noexcept { return walk_; }
+    [[nodiscard]] const terrain::WalkOptions& walk_options() const noexcept { return walk_opts_; }
+    // The scene's walk world: support, drawn ground, collision (cells built
+    // on demand on the main thread when missing: counted late).
+    [[nodiscard]] terrain::WalkWorld walk_world();
+    // One collision cell's shapes as the builder makes them (6.4), on the
+    // calling thread; trees as drawn when trees are shown.
+    [[nodiscard]] std::vector<terrain::Shape> walk_build_cell(int cx, int cy, bool trees) const;
+    // Check hooks (T250 to T253): a walk placement at (x, z) with its line
+    // printed (3 x 3 cells built on the main thread first), and one step.
+    terrain::FreeResult walk_check_place(double x, double z, double heading_deg);
+    terrain::WalkEvents walk_check_step(const terrain::WalkInput& in, double dt, std::uint64_t& query_usec);
+    void walk_check_fly(double x, double camera_y, double z);
+    // A tour stop's placement (5): walk or fly.
+    void walk_tour_place(const terrain::TourPlace& p);
+    // The 3 x 3 main-thread builds of placements: count and the last's time.
+    [[nodiscard]] std::uint64_t walk_place_build_usec() const noexcept { return walk_place_build_usec_; }
+    [[nodiscard]] std::size_t walk_cells_cached() const noexcept { return walk_cells_.size(); }
+    // The near tier's V3D-09 sets of near cell q, computed on the calling thread (T251).
+    [[nodiscard]] std::vector<std::pair<int, std::vector<float>>> near_v9_sets_now(int q) const;
+    [[nodiscard]] int near_grid_side() const;
+    // The terrain cell of a point (6.2: the 16 m cell centred on its vertex).
+    [[nodiscard]] std::array<int, 2> walk_cell_of(double X, double Z) const;
+
     // Sea of V3D-02 7.
     static constexpr float SEA_SIDE = 800000.0f;
     static constexpr float CAMERA_FAR = 450000.0f;
@@ -1431,6 +1477,63 @@ private:
 
     terrain::FlyState fly_;
     terrain::FlyState start_;
+    // --- V3D-15 -------------------------------------------------------------------------------
+    terrain::WalkState walk_;
+    terrain::WalkOptions walk_opts_;
+    bool walk_active_ = false;         // the interactive flat run's walk and fly
+    bool start_walks_ = false;         // the start's mode (Alt+R returns to it)
+    std::optional<int> opt_fly_index_; // --speed in FLY_SPEEDS
+    bool hud_details_ = false;         // F3
+    bool text_hidden_ = false;         // F1 or H
+    godot::String flash_text_;         // a timed status line
+    std::uint64_t flash_until_us_ = 0;
+    struct WalkCell {
+        std::vector<terrain::Shape> shapes;
+        std::uint64_t used = 0;
+    };
+    std::map<int, WalkCell> walk_cells_;  // key cy n + cx
+    struct WalkBuild {
+        bool busy = false;
+        std::int64_t task = -1;
+        int cell = -1;
+        int cx = 0, cy = 0;
+        bool trees = true;
+        std::uint64_t generation = 0;
+        std::vector<terrain::Shape> out;
+        std::uint64_t usec = 0;
+    };
+    std::array<WalkBuild, 2> walk_builds_;
+    std::uint64_t walk_generation_ = 0;
+    std::uint64_t walk_use_ = 0;
+    // 8.1's exit figures.
+    std::uint64_t walk_cells_built_ = 0, walk_cells_main_ = 0, walk_cells_late_ = 0;
+    std::vector<std::uint64_t> walk_build_usec_;
+    std::uint64_t walk_query_count_ = 0, walk_query_usec_ = 0, walk_query_max_usec_ = 0;
+    std::uint64_t walk_late_usec_ = 0;  // this frame's late builds (excluded from the query time)
+    std::uint64_t walk_place_build_usec_ = 0;
+    double flat_shot_last_s_ = -1.0e9;
+    bool flat_shot_pending_ = false;
+    std::string flat_shot_path_;
+    std::string flat_shot_text_;
+    void walk_options_done(const godot::PackedStringArray& args);
+    void walk_start();
+    void walk_process(double delta);
+    void walk_apply();   // fly_ (the camera) from walk_
+    void walk_key(const godot::InputEventKey& key);
+    void walk_view_key(char letter);
+    void walk_mode_line();
+    void walk_flash(const godot::String& text, double seconds);
+    void walk_cells_frame();
+    void walk_cells_clear();
+    void walk_close();
+    void walk_build_task(int index);
+    const std::vector<terrain::Shape>* walk_cell(int cx, int cy, bool late);
+    void walk_build_around(double X, double Z);
+    terrain::FreeResult walk_place_here(double x, double z);
+    void walk_print_summary();
+    void flat_shot();
+    void flat_shot_capture();
+    void view_key(char letter);  // the view keys' actions (bare in VR and scripted runs, Alt in the flat walk)
     float pending_yaw_ = 0.0f;
     float pending_pitch_ = 0.0f;
     terrain::MouseState mouse_;  // Paul, 2026-11-29: mouse look by default

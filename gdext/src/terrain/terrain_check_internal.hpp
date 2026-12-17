@@ -78,6 +78,9 @@ void run_alpine_checks(TerrainPreview& preview, TerrainChecker& c);
 bool water_run(const TerrainPreview& preview);
 void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c);
+// V3D-15 (terrain_check_walk.cpp): a run with --walk-check checks T250 to T253 alone.
+bool walk_check_run(const TerrainPreview& preview);
+void run_walk_checks(TerrainPreview& preview, TerrainChecker& c);
 void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);  // T135
 
 // V3D-14 part 1 (terrain_check_atmosphere.cpp): a run with --time or

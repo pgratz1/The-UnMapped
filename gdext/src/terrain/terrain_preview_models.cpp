@@ -1221,7 +1221,9 @@ bool TerrainPreview::build_real_models() {
                     vm.branches = terrain::branch_profile(bark0_v, bark0_i, gl.trunk_r, gl.lift);  // V3D-13 13x
                 }
                 // V3D-13 r19: every stem stands on the ground, not only the lowest.
-                vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count);
+                std::vector<int> stem_counts;
+                vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count, &stem_counts);
+                vm.circles = terrain::trunk_circles(vm.stems, stem_counts, gl.trunk_r);  // V3D-15 6.4
                 vm.foot[0].insert(vm.foot[0].end(), vm.stems.begin(), vm.stems.end());
                 for (const auto& q : vm.stems) {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));

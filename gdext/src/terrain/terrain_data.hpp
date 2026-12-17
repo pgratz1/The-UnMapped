@@ -233,8 +233,15 @@ struct HudWorld {
 [[nodiscard]] std::string hud_line(const HudWorld& world, float X, float Y, float Z, float speed, int fps);
 
 // The key line under it.
-inline constexpr const char* HUD_KEYS =
+// V3D-15 4: the keys line of V3D-14, kept for the scripted runs (their
+// pictures can show it; spec V3D-15 7, W1) and the VR mirror window.
+inline constexpr const char* HUD_KEYS_V3D14 =
     "WASD move, E/Q up/down, Ctrl fast, wheel speed, R start, T trees, G ground, J detail, H hide, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, Y time, I moods";
+// V3D-15 4: the flat walk's two help lines.
+inline constexpr const char* HUD_KEYS =
+    "WASD move, mouse look, Space jump (twice: fly; flying: up), Shift sneak (flying: down), Ctrl or W twice sprint, wheel fly speed, B tour, N marker, Y time of day, F1 or H text, F2 picture, F3 details, F11 full screen, Esc frees the mouse";
+inline constexpr const char* HUD_ALT_KEYS =
+    "Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers";
 // The mouse line under it (Paul, 2026-11-29).
 inline constexpr const char* HUD_MOUSE =
     "mouse looks (Esc frees the cursor, a click in the view captures it); hold the right button and left-click to show what is under the pointer";

@@ -441,7 +441,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
 
     // T61: status and HUD.
     if (scene.textured) {
-        bool ok = std::string(terrain::HUD_KEYS).find(", K textures, L light") != std::string::npos;
+        bool ok = std::string(terrain::HUD_KEYS_V3D14).find(", K textures, L light") != std::string::npos;
         if (scene.real_textures && rt.ok) {
             ok = ok && status.contains("textures: real, " + num(static_cast<std::uint64_t>(rt.assets)) + " assets at " +
                                        num(static_cast<std::uint64_t>(rt.size)) + " (" + terrain::compress_name(rt.compress) + "), ");
