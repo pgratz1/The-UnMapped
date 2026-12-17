@@ -659,7 +659,7 @@ double cloud_threshold(double cover) noexcept {
 std::optional<LookV3d13> parse_look_v3d13(std::string_view list) {
     LookV3d13 l;
     if (list == "all") {
-        l.sky = l.time = l.moods = l.wind = l.weather = true;
+        l.sky = l.time = l.moods = l.wind = l.mist = l.weather = true;
         return l;
     }
     if (list.empty()) {
@@ -677,6 +677,8 @@ std::optional<LookV3d13> parse_look_v3d13(std::string_view list) {
             l.moods = true;
         } else if (item == "wind") {
             l.wind = true;
+        } else if (item == "mist") {
+            l.mist = true;
         } else if (item == "weather") {
             l.weather = true;
         } else {
@@ -742,6 +744,9 @@ std::string atmosphere_status_line(const AtmosphereStatus& s) {
         if (s.light_v3d06) {
             out += ", light V3D-06 (the time does not move the sun)";
         }
+    }
+    if (!s.wind_mist.empty()) {
+        out += ", " + s.wind_mist;
     }
     if (s.look.sky) {
         out += "; sky as V3D-13";

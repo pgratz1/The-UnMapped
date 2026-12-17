@@ -217,6 +217,7 @@ void TerrainPreview::_exit_tree() {
     vr_measure_close();
     vr_session_.drop();
     cover_close();
+    mist_close();  // V3D-14 7.5
     near_close();
     crags_close();
 }
@@ -248,6 +249,15 @@ void TerrainPreview::_ready() {
             // V3D-14 R4: the stage clock (seconds), read by every moving shader.
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_TIME_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 0.0f);
+            // V3D-14 7.1 (r11): the wind (set only on change, wind_set_globals).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_DIR_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
+                                                                                godot::Vector2(0.0f, -1.0f));
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_STRENGTH_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_RADIUS_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_SHADOWS_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                1.0f);
             camera_global_added = true;
         }
     }
@@ -910,6 +920,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 look13_.time = look13_.time || v->time;
                 look13_.moods = look13_.moods || v->moods;
                 look13_.wind = look13_.wind || v->wind;
+                look13_.mist = look13_.mist || v->mist;
                 look13_.weather = look13_.weather || v->weather;
             } else {
                 refuse("--look-v3d13 " + text + godot::String(terrain::LOOK_V3D13_REFUSAL));
@@ -975,6 +986,28 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 wind_time_opt_ = *v;
             } else {
                 refuse("--wind-time " + text + godot::String(terrain::WIND_TIME_REFUSAL));
+            }
+        } else if (arg == "--wind" || arg == "--wind-shadows" || arg == "--mist") {
+            // V3D-14 10.1 (r11): sway, swaying shadows, the low mist.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                (arg == "--wind" ? wind_opt_ : arg == "--mist" ? mist_opt_ : wind_shadows_) = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--wind-strength") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<std::optional<int>> v = terrain::parse_wind_strength(to_utf8(text))) {
+                wind_strength_opt_ = *v;
+            } else {
+                refuse("--wind-strength " + text + godot::String(terrain::WIND_STRENGTH_REFUSAL));
+            }
+        } else if (arg == "--wind-radius") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> v = terrain::parse_wind_radius(to_utf8(text))) {
+                wind_radius_ = *v;
+            } else {
+                refuse("--wind-radius " + text + godot::String(terrain::WIND_RADIUS_REFUSAL));
             }
         } else if (arg == "--bog-plants") {
             // V3D-14 6.12: reeds and sedges in and beside still and slow water.
@@ -1092,6 +1125,7 @@ void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
     walk_close();  // V3D-15 6.4
     cover_close();
+    mist_close();  // V3D-14 7.5
     near_close();
     crags_close();
     markers_close();
@@ -1490,6 +1524,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
     mood_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 6.3: the moods at the start
+    wind_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 7: the strength and the mist window at the start
     mood_probe();
     near_open();
     crags_open();  // V3D-13 part 13b
@@ -2888,31 +2923,46 @@ void TerrainPreview::bench_effect_frame() {
                                        ms(effect_means_[1]), ", +shadows ", ms(effect_means_[2]), ", +ao ", ms(effect_means_[3]),
                                        ", all ", ms(effect_means_[4]), " (300 frames each, mean; max ", ms(worst), ")");
         look7_ = effects_saved_;
-        // V3D-14 10.5: the atmosphere's line, base (V3D-13's sky and light)
-        // then +sky (the run's time and sky).
+        // V3D-14 10.5: the atmosphere's line, base (V3D-13's sky and light,
+        // no moods, wind or mist), then +sky (the run's time and sky),
+        // +moods, +wind (r11: at --wind-strength 1000), +mist.
         atmo_bench_saved_ = look13_;
+        atmo_bench_keys_ = {moods_key_on_, wind_key_on_, mist_key_on_};
+        atmo_bench_strength_ = wind_strength_opt_;
         look13_.sky = look13_.time = true;
+        moods_key_on_ = wind_key_on_ = mist_key_on_ = false;
+    }
+    if (effect_index_ >= 5 && effect_index_ <= 9) {
+        if (effect_index_ == 6) {
+            look13_ = atmo_bench_saved_;
+        } else if (effect_index_ == 7) {
+            moods_key_on_ = atmo_bench_keys_[0];
+        } else if (effect_index_ == 8) {
+            wind_key_on_ = atmo_bench_keys_[1];
+            wind_strength_opt_ = 1000;
+        } else if (effect_index_ == 9) {
+            mist_key_on_ = atmo_bench_keys_[2];
+        }
         apply_light();
         apply_fog();
+        if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+            mood_update(view->get_global_position(), true);
+            wind_update(view->get_global_position(), true);
+            low_fog_update(view->get_global_position());
+        }
         effect_frames_ = 0;
         frame_usec_.clear();
         last_frame_usec_ = now_usec();
         return;
     }
-    if (effect_index_ == 6) {
-        look13_ = atmo_bench_saved_;
-        apply_light();
-        apply_fog();
-        effect_frames_ = 0;
-        frame_usec_.clear();
-        last_frame_usec_ = now_usec();
-        return;
-    }
+    wind_strength_opt_ = atmo_bench_strength_;
     godot::RenderingServer::get_singleton()->disconnect("frame_post_draw",
                                                         callable_mp(this, &TerrainPreview::bench_effect_frame));
+    const auto part = [this](std::size_t i) { return look13_.all() ? godot::String("-") : ms(effect_means_[i]); };
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: atmosphere: base ", ms(effect_means_[5]), ", +sky ", ms(effect_means_[6]),
-                                   ", +moods -, +wind -, +weather - (300 frames each, mean; max ",
-                                   ms(std::max(effect_maxes_[5], effect_maxes_[6])), ")");
+                                   ", +moods ", part(7), ", +wind ", wind_built() ? ms(effect_means_[8]) : godot::String("-"), ", +mist ",
+                                   mist_built() ? ms(effect_means_[9]) : godot::String("-"), ", +weather - (300 frames each, mean; max ",
+                                   ms(*std::max_element(effect_maxes_.begin() + 5, effect_maxes_.end())), ")");
     // V3D-03 12.2: the tiers line once the near tier has settled, then the
     // forest flights, then V3D-01's flight.
     frame_usec_.clear();
@@ -3148,7 +3198,14 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 view_key(static_cast<char>('A' + (key->get_physical_keycode() - godot::KEY_A)));
                 break;
             case godot::KEY_N:
+                if (key->is_alt_pressed()) {
+                    toggle_mist();  // V3D-14 10.2 (r11): Alt+N mist; bare N the marker jump
+                    break;
+                }
                 jump_marker(key->is_shift_pressed() ? -1 : 1);
+                break;
+            case godot::KEY_Z:
+                toggle_wind();  // V3D-14 10.2 (r11)
                 break;
             case godot::KEY_B:
                 // The tour (--tour): B the next place, Shift+B the one before.
@@ -3248,6 +3305,12 @@ void TerrainPreview::view_key(char letter) {
             break;
         case 'I':
             toggle_moods();  // V3D-14 10.2
+            break;
+        case 'Z':
+            toggle_wind();  // V3D-14 10.2 (r11)
+            break;
+        case 'N':
+            toggle_mist();  // V3D-14 10.2 (r11): only through Alt+N (bare N is the marker jump)
             break;
         default:
             break;

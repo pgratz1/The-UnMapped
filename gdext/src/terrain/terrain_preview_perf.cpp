@@ -134,6 +134,7 @@ bool TerrainPreview::cycle_quality() {
     water_apply_quality();  // V3D-12 6.2
     if (scene_.tiers) {
         cover_close();
+        mist_close();  // V3D-14 7.5
         near_close();
         near_open();
         cover_open();

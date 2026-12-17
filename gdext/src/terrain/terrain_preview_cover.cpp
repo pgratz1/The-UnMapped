@@ -34,6 +34,7 @@
 
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/wind.hpp"
 
 namespace unmapped {
 
@@ -85,7 +86,7 @@ void vertex() {
 	VERTEX.y *= 1.0 + stretch * (2.0 * h2 - 1.0);
 	float a = 6.2831853 * h3;
 	VERTEX.xz += vec2(cos(a), sin(a)) * (lean * h2 * VERTEX.y);
-	VERTEX *= s;
+SWAY_BLOCK	VERTEX *= s;
 	float j = h3 - 0.5;
 	tint = COLOR.rgb * vec3(1.0 + 0.14 * j, 1.0, 1.0 - 0.14 * j);
 	float cell = floor(INSTANCE_CUSTOM.z * 8.0 + 0.5);
@@ -130,6 +131,20 @@ void fragment() {
 #endif
 }
 )";
+
+}  // namespace
+
+// V3D-14 7.3 (r11): the cover shader, with the sway block after the lean
+// (sway) or without it (stones, --look-v3d13 wind).
+std::string cover_shader_code(bool sway) {
+    std::string code = std::string(COVER_SHADER_HEAD) + lod_fade_glsl(Part::declarations) + (sway ? terrain::sway_glsl_declarations(terrain::SwayTarget::cover) : std::string()) + COVER_SHADER;
+    code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
+    code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
+    code.replace(code.find("SWAY_BLOCK"), 10, sway ? terrain::sway_glsl_block(terrain::SwayTarget::cover) : std::string());
+    return code;
+}
+
+namespace {
 
 // Per kind: up_bend, base_dark, lean, stretch (c0 grass, c1 dry grass, c2
 // fern, c3 litter, c4 twigs, c5 stones; V3D-09 c6 meadow herbs, c7 tall
@@ -246,15 +261,15 @@ void TerrainPreview::cover_open() {
     // Second tuning round: the models' LOD dither block is part of the
     // shader (unmapped_camera), but cover switches LOD 0 to 1 at 24 m by
     // node as before (below LOD_DITHER_MIN; its instances scale in and out).
-    std::string code = std::string(COVER_SHADER_HEAD) + lod_fade_glsl(Part::declarations) + COVER_SHADER;
-    code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
-    code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
+    // V3D-14 7.3 (r11): the sway block after the lean (cover_shader_code);
+    // stones never sway.
+    const std::string code = cover_shader_code(wind_built());
     shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
     // Headset feedback 5 (T): stones drawn with a boulder model get the
     // STONE variant (culled back faces, normal map).
     godot::Ref<godot::Shader> stone_shader;
     if (models_.stone_slot >= 0) {
-        std::string sc = code;
+        std::string sc = cover_shader_code(false);
         sc.replace(0, std::string(COVER_SHADER_HEAD).size(), "shader_type spatial;\nrender_mode cull_back, depth_draw_opaque;\n#define STONE\n");
         stone_shader.instantiate();
         stone_shader->set_code(godot::String::utf8(sc.c_str(), static_cast<int64_t>(sc.size())));
@@ -290,6 +305,14 @@ void TerrainPreview::cover_open() {
         m->set_shader_parameter("stretch", look[3]);
         static_assert(terrain::COVER_LUMA_CAP.size() == static_cast<std::size_t>(terrain::COVER_KIND_COUNT_V9));
         m->set_shader_parameter("luma_cap", static_cast<float>(terrain::cover_luma_cap(c, models_.cover_mean[static_cast<std::size_t>(c)])));  // r10 (6.16)
+        if (wind_built() && !(c == 5 && stone_shader.is_valid())) {
+            // V3D-14 7.2 (r11): the kind's sway; its reach is min(D, cover end) in the shader.
+            const terrain::SwayLook sl = terrain::sway_look(terrain::cover_sway_class(c), false);
+            m->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
+            m->set_shader_parameter("sway_h0", static_cast<float>(sl.h0));
+            m->set_shader_parameter("sway_freq", static_cast<float>(sl.freq));
+            m->set_shader_parameter("sway_height", terrain::COVER_TARGET_M_V9[static_cast<std::size_t>(c)]);
+        }
         // r11 (V3D-12 headset feedback 7, item 3): cover switches LOD per
         // instance, at its own distance (the models' dither block), not by
         // node: a node's range is measured to its 32 m cell's centre, so

@@ -47,6 +47,7 @@
 #include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/wind.hpp"
 
 namespace unmapped {
 
@@ -182,11 +183,15 @@ std::string foliage_specular_glsl() {
     return "const float FOLIAGE_SPECULAR = " + std::to_string(terrain::FOLIAGE_SPECULAR) + ";\n";
 }
 
-std::string foliage_shader_code(bool impostor) {
+std::string foliage_shader_code(bool impostor, bool sway) {
+    sway = sway && !impostor;  // V3D-14 7.2: impostor cards never sway
     std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque";
     code += impostor ? ", shadows_disabled;\n" : ";\n";
     code += foliage_specular_glsl();
     code += lod_fade_glsl(Part::declarations);
+    if (sway) {
+        code += terrain::sway_glsl_declarations(terrain::SwayTarget::leaf);
+    }
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool use_normal_map = false;
@@ -208,6 +213,9 @@ void vertex() {
 	float h2 = float(hx >> 16u) / 65535.0 - 0.5;
 	vary = vec3(1.0 + jitter * h1 + 0.5 * jitter * h2, 1.0 + 0.5 * jitter * h2, 1.0 - jitter * h1 + 0.5 * jitter * h2);
 )";
+    if (sway) {
+        code += terrain::sway_glsl_block(terrain::SwayTarget::leaf);  // V3D-14 7.3: before the LOD block
+    }
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
@@ -236,7 +244,7 @@ void fragment() {
     return code;
 }
 
-std::string model_shader_code(bool two_sided, bool snow) {
+std::string model_shader_code(bool two_sided, bool snow, bool sway) {
     // Bark, rocks and the plain hulls (as StandardMaterial3D before the
     // second tuning round: albedo map times the sRGB albedo colour times the
     // instance colour, normal map, roughness from the red channel), with the
@@ -244,6 +252,9 @@ std::string model_shader_code(bool two_sided, bool snow) {
     // instances), the normal turned towards the viewer.
     std::string code = two_sided ? "shader_type spatial;\nrender_mode cull_disabled;\n" : "shader_type spatial;\nrender_mode cull_back;\n";
     code += lod_fade_glsl(Part::declarations);
+    if (sway) {
+        code += terrain::sway_glsl_declarations(terrain::SwayTarget::bark);
+    }
     code += R"(uniform vec4 albedo_colour : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform bool use_albedo = false;
@@ -254,6 +265,9 @@ uniform bool use_rough = false;
 uniform float roughness = 0.9;
 void vertex() {
 )";
+    if (sway) {
+        code += terrain::sway_glsl_block(terrain::SwayTarget::bark);  // V3D-14 7.3: before the LOD block
+    }
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
@@ -764,7 +778,7 @@ bool TerrainPreview::build_real_models() {
 
     godot::Ref<godot::Shader> leaf_shader;
     leaf_shader.instantiate();
-    leaf_shader->set_code(to_godot(foliage_shader_code(false)));
+    leaf_shader->set_code(to_godot(foliage_shader_code(false, wind_built())));
     godot::Ref<godot::Shader> impostor_shader;
     impostor_shader.instantiate();
     impostor_shader->set_code(to_godot(foliage_shader_code(true)));
@@ -818,6 +832,16 @@ bool TerrainPreview::build_real_models() {
     godot::Ref<godot::Shader> model_shader2;
     model_shader2.instantiate();
     model_shader2->set_code(to_godot(model_shader_code(true)));
+    // V3D-14 7.2 (r11): the bark of trees and shrubs (one-sided) and of dead
+    // trees (two-sided, mirrored instances) sways with its leaves.
+    godot::Ref<godot::Shader> bark_sway_shader;
+    godot::Ref<godot::Shader> bark_sway_shader2;
+    if (wind_built()) {
+        bark_sway_shader.instantiate();
+        bark_sway_shader->set_code(to_godot(model_shader_code(false, false, true)));
+        bark_sway_shader2.instantiate();
+        bark_sway_shader2->set_code(to_godot(model_shader_code(true, false, true)));
+    }
     auto build_mats = [&](std::size_t ai) -> bool {
         const terrain::ModelAsset& a = manifest->assets[ai];
         const Files& fb = files[ai];
@@ -874,8 +898,11 @@ bool TerrainPreview::build_real_models() {
                 // V3D-09 as built: dead trees, stumps and snags are mirrored for
                 // half their instances: two-sided bark.
                 godot::Ref<godot::ShaderMaterial> two = m.bark->duplicate();
-                two->set_shader(model_shader2);
+                two->set_shader(kind == terrain::DEAD_KIND && bark_sway_shader2.is_valid() ? bark_sway_shader2 : model_shader2);
                 m.bark = two;
+            } else if (!is_cover && bark_sway_shader.is_valid() && terrain::model_sway_class(kind) != terrain::SwayClass::still) {
+                godot::Ref<godot::ShaderMaterial> sw = m.bark;
+                sw->set_shader(bark_sway_shader);  // V3D-14 7.2: trees and shrubs
             }
             m.hull_bark = plain(a.bark_rgb, tint);
             if (is_cover) {
@@ -938,8 +965,14 @@ bool TerrainPreview::build_real_models() {
     // pack (one material per pack and switch, D1).
     // Headset feedback 3 (M): a switch from or to the impostor scales by
     // unmapped_impostor_scale instead of unmapped_lod_scale.
-    std::map<std::tuple<std::uint64_t, float, float, bool, bool>, godot::Ref<godot::ShaderMaterial>> switched;
-    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
+    std::map<std::tuple<std::uint64_t, float, float, bool, bool, std::size_t>, godot::Ref<godot::ShaderMaterial>> switched;
+    // V3D-14 7.2 (r11): a swaying material takes its asset's sway uniforms
+    // (sway_height is the asset's LOD 0 top), so LOD 0 and LOD 1 of an asset
+    // carry equal ones and each asset its own material.
+    std::size_t sway_asset = 0;
+    int sway_slot = -1;
+    float sway_top = 1.0f;
+    auto with_switch = [&](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
                                    bool out_imp = false) {
         godot::Ref<godot::ArrayMesh> m = src->duplicate();
         for (int32_t si = 0; si < m->get_surface_count(); ++si) {
@@ -947,7 +980,10 @@ bool TerrainPreview::build_real_models() {
             if (mat.is_null()) {
                 continue;
             }
-            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp);
+            const godot::Ref<godot::Shader> msh = mat->get_shader();
+            const bool leafy = msh.is_valid() && msh == leaf_shader && wind_built();
+            const bool sways = leafy || (msh.is_valid() && (msh == bark_sway_shader || msh == bark_sway_shader2));
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp, sways ? sway_asset : SIZE_MAX);
             auto it = switched.find(key);
             if (it == switched.end()) {
                 godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
@@ -955,6 +991,17 @@ bool TerrainPreview::build_real_models() {
                 c->set_shader_parameter("lod_out", out_m);
                 c->set_shader_parameter("lod_in_impostor", in_imp);
                 c->set_shader_parameter("lod_out_impostor", out_imp);
+                if (sways && sway_slot >= 0) {
+                    const terrain::SwayLook sl = terrain::sway_look(terrain::model_sway_class(terrain::SPECIES[static_cast<std::size_t>(sway_slot)].kind), leafy);
+                    c->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
+                    c->set_shader_parameter("sway_h0", static_cast<float>(sl.h0));
+                    c->set_shader_parameter("sway_freq", static_cast<float>(sl.freq));
+                    c->set_shader_parameter("sway_height", sway_top);
+                    c->set_shader_parameter("sway_reach", static_cast<float>(terrain::impostor_reach_unit(sway_slot)));
+                    if (leafy) {
+                        c->set_shader_parameter("leaf_flutter", static_cast<float>(sl.flutter));
+                    }
+                }
                 it = switched.emplace(key, c).first;
             }
             m->surface_set_material(si, it->second);
@@ -1073,6 +1120,7 @@ bool TerrainPreview::build_real_models() {
         const double ref = is_cover ? a.height_m : slot_height[static_cast<std::size_t>(a.slot)];
         const float k = target / static_cast<float>(ref);
         std::vector<godot::Ref<godot::ArrayMesh>> out;
+        float top0 = 0.0f;
         std::array<float, 4> dims{};
         std::array<std::vector<std::array<float, 3>>, 2> foot_points;
         // Headset feedback 3 (L): LOD 0's bark as triangles, for the ground line.
@@ -1090,6 +1138,11 @@ bool TerrainPreview::build_real_models() {
                     v.set(i, v[i] * k);
                 }
                 arrays[godot::Mesh::ARRAY_VERTEX] = v;
+                if (l == 0) {
+                    for (int64_t i = 0; i < v.size(); ++i) {
+                        top0 = std::max(top0, v[i].y);  // V3D-14 7.2: sway_height
+                    }
+                }
                 const godot::PackedInt32Array idx = arrays[godot::Mesh::ARRAY_INDEX];
                 tris += static_cast<std::uint64_t>(idx.size() > 0 ? idx.size() / 3 : v.size() / 3);
                 godot::String name;
@@ -1178,6 +1231,9 @@ bool TerrainPreview::build_real_models() {
         const auto slot = static_cast<std::size_t>(a.slot);
         const terrain::SpeciesInfo& sp = terrain::SPECIES[slot];
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
+        sway_asset = ai;
+        sway_slot = a.slot;
+        sway_top = top0 > 0.01f ? top0 : 1.0f;
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
             const bool imp = sp.kind != terrain::ROCK_KIND;  // the LOD 1 to 2 switch is the impostor's

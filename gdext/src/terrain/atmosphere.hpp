@@ -196,14 +196,15 @@ struct LookV3d13 {
     bool time = false;
     bool moods = false;
     bool wind = false;
+    bool mist = false;  // r11 (7.5)
     bool weather = false;
-    [[nodiscard]] bool all() const noexcept { return sky && time && moods && wind && weather; }
-    [[nodiscard]] bool any() const noexcept { return sky || time || moods || wind || weather; }
+    [[nodiscard]] bool all() const noexcept { return sky && time && moods && wind && mist && weather; }
+    [[nodiscard]] bool any() const noexcept { return sky || time || moods || wind || mist || weather; }
 };
-// "all", or a comma list of sky, time, moods, wind, weather (repeats
+// "all", or a comma list of sky, time, moods, wind, mist, weather (repeats
 // allowed): those items true.
 [[nodiscard]] std::optional<LookV3d13> parse_look_v3d13(std::string_view list);
-inline constexpr const char* LOOK_V3D13_REFUSAL = ": all, or a comma list of sky, time, moods, wind, weather";
+inline constexpr const char* LOOK_V3D13_REFUSAL = ": all, or a comma list of sky, time, moods, wind, mist, weather";
 // --stars and --clouds: rock_relief.hpp's parse_on_off and perf.hpp's ON_OFF_REFUSAL.
 // UNMAPPED_ATMOSPHERE=off is --look-v3d13 all.
 [[nodiscard]] bool atmosphere_env_off(std::string_view value) noexcept;
@@ -235,6 +236,7 @@ struct AtmosphereStatus {
     bool fog_on = true;
     double fog_end_m = 16000.0;
     std::string moods;  // part 2: moods.hpp's mood_status_text, before the fog (empty: none)
+    std::string wind_mist;  // part 3 (r11): "wind ..., mist ..." after the time (empty: none)
 };
 // "atmosphere: time 13:32 (afternoon, sun 210/39); fog depth to 16000 m",
 // "atmosphere: V3D-13 (--look-v3d13 all)", and with --look-v3d13 time

@@ -70,7 +70,7 @@ void TerrainPreview::atmosphere_ready() {
     // R3: UNMAPPED_ATMOSPHERE=off is --look-v3d13 all (launches through
     // vr_view.sh and Steam).
     if (terrain::atmosphere_env_off(u8(godot::OS::get_singleton()->get_environment("UNMAPPED_ATMOSPHERE")))) {
-        look13_.sky = look13_.time = look13_.moods = look13_.wind = look13_.weather = true;
+        look13_.sky = look13_.time = look13_.moods = look13_.wind = look13_.mist = look13_.weather = true;
     }
     if (!look13_.time && moon_ == nullptr) {
         // 5.5: the moon, a second directional light; never in the sky
@@ -219,6 +219,7 @@ std::string TerrainPreview::atmosphere_status() const {
     ms.w = mood_applied_;
     ms.faeries = fairy_.faeries;
     s.moods = terrain::mood_status_text(ms);
+    s.wind_mist = wind_mist_status();  // part 3 (r11)
     return terrain::atmosphere_status_line(s);
 }
 
@@ -340,6 +341,7 @@ terrain::MoodBase TerrainPreview::mood_base_now() const {
 terrain::MoodLook TerrainPreview::mood_look_now() const { return terrain::mood_combine(mood_base_now(), mood_applied_); }
 
 void TerrainPreview::moods_open() {
+    mist_close();  // V3D-14 7.5: the window task reads the field
     mood_field_ = terrain::MoodField{};
     mood_cache_.clear();
     mood_w_ = terrain::MoodValues{};
@@ -363,6 +365,7 @@ void TerrainPreview::moods_open() {
     mood_field_.set_fairy(fairy_);
     mote_kernels_.clear();  // 6.14: the motes' kernels follow the field
     motes_cell_ = terrain::AnchorCell{-1, -1};
+    wind_open();  // V3D-14 part 3: the direction, the mist window due
 }
 
 void TerrainPreview::apply_mood_light() {
@@ -395,6 +398,7 @@ void TerrainPreview::apply_mood_light() {
 void TerrainPreview::mood_frame() {
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
         mood_update(view->get_global_position(), false);
+        wind_update(view->get_global_position());  // V3D-14 part 3: after the moods (the strength reads W')
         low_fog_update(view->get_global_position());
     }
 }
@@ -534,6 +538,7 @@ void TerrainPreview::toggle_moods() {
         return;
     }
     moods_key_on_ = !moods_key_on_;
+    mist_dirty_ = true;  // 7.5: the mist's masks follow the moods
     fog_cell_x_ = fog_cell_y_ = -1;
     if (!moods_key_on_) {
         place_fog_volumes(-1, -1);
@@ -658,8 +663,10 @@ bool TerrainPreview::low_fog_visible() const { return low_fog_ != nullptr && low
 void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     // The pass is drawn only while a mood asks for low fog or sky haze, so
     // with every weight 0 (and with --moods off) nothing changes.
+    // V3D-14 7.5 (r11): also while the low mist is near the head (mist_near).
     const terrain::MoodLook ml = mood_look_now();
-    const bool want = fog_on() && (ml.low_fog > 0.0 || ml.sky_haze > 0.0) && scene_.layout;
+    const bool mist_wants = mist_on() && mist_near_ > 0 && mist_window_.valid();
+    const bool want = fog_on() && (ml.low_fog > 0.0 || ml.sky_haze > 0.0 || mist_wants) && scene_.layout;
     if (!want) {
         if (low_fog_ != nullptr && low_fog_->is_visible()) {
             low_fog_->set_visible(false);
@@ -669,7 +676,23 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     if (low_fog_ == nullptr) {
         godot::Ref<godot::Shader> shader;
         shader.instantiate();
-        shader->set_code(terrain::low_fog_shader_code());
+        std::string code = terrain::low_fog_mist_shader_code(mist_built());  // 7.5: the march, or part 2's text
+        if (mist_built() && !godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").is_empty()) {
+            // Engineer's aid (tuning): the mist's optical depth as grey, opaque.
+            const std::size_t at = code.find("\tALPHA = min(a, max_alpha);");
+            if (at != std::string::npos) {
+                const std::string mode(godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").utf8().get_data());
+                if (mode == "n") {  // the noise and the place weight at the hit point
+                    code.replace(at, 28,
+                                 "\tvec3 hp = eye + dir * min(dist, 200.0);\n\tvec2 hq = hp.xz - mist_dir * mist_speed * unmapped_wind_time;\n"
+                                 "\tvec4 hc = textureLod(mist_tex, (hp.xz - mist_rect.xy) * mist_rect.z, 0.0);\n"
+                                 "\tALBEDO = vec3(textureLod(mist_noise, hq / (mist_scale.x * 64.0), 0.0).r, max(max(hc.r * mist_time.x, hc.g * mist_time.y), hc.b * mist_time.z), 0.0);\n\tALPHA = 1.0;");
+                } else {
+                    code.replace(at, 28, "\tALBEDO = vec3(mist_on ? 1.0 - exp(-mist_tau(eye, dir, dist)) : 0.0, tl > 0.0 ? 0.3 : 0.0, 0.0);\n\tALPHA = 1.0;");
+                }
+            }
+        }
+        shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
         low_fog_mat_.instantiate();
         low_fog_mat_->set_shader(shader);
         low_fog_mat_->set_render_priority(126);  // after every other transparent surface but the fairy motes (6.14), which fog themselves
@@ -694,6 +717,7 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     low_fog_mat_->set_shader_parameter("max_alpha", static_cast<float>(terrain::LOW_FOG_MAX_ALPHA));
     low_fog_mat_->set_shader_parameter("sky_haze", static_cast<float>(ml.sky_haze));
     low_fog_mat_->set_shader_parameter("sky_haze_top", static_cast<float>(terrain::SKY_HAZE_TOP));
+    mist_set_uniforms();
     if (!low_fog_->is_visible()) {
         low_fog_->set_visible(true);
     }

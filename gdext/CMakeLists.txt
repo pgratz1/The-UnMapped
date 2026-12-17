@@ -28,6 +28,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/shadow_fit.cpp
     src/terrain/moods.cpp
     src/terrain/motes.cpp
+    src/terrain/wind.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp
@@ -90,6 +91,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_vr.cpp
     src/terrain/terrain_preview_atmosphere.cpp
     src/terrain/terrain_preview_motes.cpp
+    src/terrain/terrain_preview_wind.cpp
     src/terrain/terrain_preview_trace.cpp
     src/terrain/terrain_preview_water.cpp
     src/terrain/terrain_preview_crags.cpp
@@ -103,6 +105,7 @@ add_library(unmapped_gdext SHARED
     src/props/prop_room_check.cpp
     src/terrain/terrain_check_perf.cpp
     src/terrain/terrain_check_atmosphere.cpp
+    src/terrain/terrain_check_wind.cpp
     src/terrain/terrain_check_models.cpp
     src/terrain/terrain_check_species.cpp
     src/world_file.cpp
@@ -322,6 +325,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/perf_test.cpp
         tests/atmosphere_test.cpp
         tests/motes_test.cpp
+        tests/wind_test.cpp
         tests/shadow_fit_test.cpp
         tests/vr_move_test.cpp
         tests/prop_room_test.cpp

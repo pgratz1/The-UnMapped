@@ -171,6 +171,7 @@
 #include "terrain/vegetation.hpp"
 #include "terrain/vr_move.hpp"
 #include "terrain/vr_session.hpp"
+#include "terrain/wind.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -501,14 +502,18 @@ struct CoverResult {
 // V3D-08 7.4: the real models as built, once per process.
 // The leaf (false) and impostor (true) shader of the real models
 // (terrain_preview_models.cpp).
-[[nodiscard]] std::string foliage_shader_code(bool impostor);
+// V3D-14 7.3 (r11): sway adds the sway block (the leaves' flutter too).
+[[nodiscard]] std::string foliage_shader_code(bool impostor, bool sway = false);
 // The per-instance LOD dither (second tuning round): its declarations, its
 // vertex part and its fragment part, used by both model shaders.
 enum class Part { declarations, vertex, fragment };
 [[nodiscard]] std::string lod_fade_glsl(Part part);
 // Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
 // trees' mirrored instances): no culling, the normal turned to the viewer.
-[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false);
+// V3D-14 7.2 (r11): sway, the bark of trees, shrubs and dead trees.
+[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false, bool sway = false);
+// V3D-14 7.3 (r11): the ground cover's shader, with or without the sway block.
+[[nodiscard]] std::string cover_shader_code(bool sway);
 // V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
 // atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
 [[nodiscard]] std::string impostor_class_shader_code();
@@ -982,6 +987,11 @@ public:
     static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
     static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
     static constexpr const char* WIND_TIME_GLOBAL = "unmapped_wind_time";  // V3D-14 R4: the stage clock (s)
+    // V3D-14 7.1 (r11): the wind's globals.
+    static constexpr const char* WIND_DIR_GLOBAL = "unmapped_wind_dir";
+    static constexpr const char* WIND_STRENGTH_GLOBAL = "unmapped_wind_strength";
+    static constexpr const char* WIND_RADIUS_GLOBAL = "unmapped_wind_radius";
+    static constexpr const char* WIND_SHADOWS_GLOBAL = "unmapped_wind_shadows";
     [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
@@ -1617,6 +1627,8 @@ private:
     std::vector<std::uint64_t> atmo_means_;               // the bench's atmosphere line
     std::vector<std::uint64_t> atmo_maxes_;
     terrain::LookV3d13 atmo_bench_saved_;
+    std::array<bool, 3> atmo_bench_keys_{true, true, true};  // moods, wind, mist keys (r11)
+    std::optional<int> atmo_bench_strength_;
     void atmosphere_ready();
     void apply_atmosphere();  // the sky material and its uniforms; the lights are apply_light's
     void set_sky_ground(const godot::Color& c);
@@ -1686,7 +1698,70 @@ public:
     [[nodiscard]] bool motes_visible() const;
     [[nodiscard]] int mote_count(terrain::MoteKind k) const noexcept { return mote_counts_[static_cast<std::size_t>(k)]; }
     [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& motes_material() const noexcept { return motes_mat_; }
+    // V3D-14 part 3 (r11, 7): wind and the swirling low mist
+    // (terrain_preview_wind.cpp). The check reads them.
+    [[nodiscard]] bool wind_built() const noexcept { return !look13_.wind && wind_opt_; }  // shaders hold the sway block
+    [[nodiscard]] bool mist_built() const noexcept { return !look13_.mist && mist_opt_; }  // the low-fog pass holds the march
+    [[nodiscard]] bool wind_on() const noexcept { return wind_built() && wind_key_on_; }
+    [[nodiscard]] bool mist_on() const noexcept { return mist_built() && mist_key_on_; }
+    [[nodiscard]] int wind_strength_pm() const noexcept { return wind_strength_now_; }
+    [[nodiscard]] const terrain::WindDirection& wind_dir() const noexcept { return wind_dir_; }
+    [[nodiscard]] int wind_radius() const noexcept { return wind_radius_; }
+    [[nodiscard]] bool wind_shadows() const noexcept { return wind_shadows_; }
+    [[nodiscard]] const terrain::MistWindow& mist_window() const noexcept { return mist_window_; }
+    [[nodiscard]] int mist_builds() const noexcept { return mist_builds_; }
+    [[nodiscard]] terrain::MistWeight mist_head_value() const noexcept { return mist_head_; }
+    [[nodiscard]] int mist_near_value() const noexcept { return mist_near_; }
+    [[nodiscard]] terrain::MistTime mist_time_now() const;
+    [[nodiscard]] std::string wind_mist_status() const;
+    // The head's wind and mist: the strength from the moods, the globals,
+    // the mist window (rebuilt on a worker when the head moves 32 cells),
+    // the head's value and the pass's uniforms. `wait` builds a due window
+    // at once (checks).
+    void wind_update(const godot::Vector3& head, bool wait = false);
+    [[nodiscard]] const std::array<float, 5>& wind_globals() const noexcept { return wind_globals_; }
+    [[nodiscard]] godot::Vector3 view_position() const;
+    void toggle_wind();
+    void toggle_mist();
 private:
+    bool wind_opt_ = true;                     // --wind
+    bool wind_key_on_ = true;                  // Alt+Z
+    bool wind_shadows_ = true;                 // --wind-shadows
+    std::optional<int> wind_strength_opt_;     // --wind-strength (nullopt: auto)
+    int wind_radius_ = terrain::WIND_RADIUS_DEFAULT;  // --wind-radius
+    bool mist_opt_ = true;                     // --mist
+    bool mist_key_on_ = true;                  // Alt+N
+    int wind_base_pm_ = terrain::WIND_BASE_PM; // part 4 sets it (8.2)
+    int mist_weather_pm_ = 1000;               // part 4 sets it (8.2)
+    terrain::WindDirection wind_dir_;
+    int wind_strength_now_ = terrain::WIND_BASE_PM;
+    std::array<float, 5> wind_globals_{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // strength, radius, shadows, dir x, dir z as set
+    terrain::MistWindow mist_window_;
+    double mist_base_y_ = 0.0;
+    bool mist_dirty_ = true;
+    int mist_builds_ = 0;
+    struct MistBuild {
+        bool busy = false;
+        int64_t task = 0;
+        int cx = 0, cy = 0;
+        unsigned off = 0;
+        terrain::MistWindow result;
+        godot::Ref<godot::Image> image;
+        double base_y = 0.0;
+    } mist_build_;
+    godot::Ref<godot::ImageTexture> mist_tex_;
+    godot::Ref<godot::ImageTexture> mist_noise_tex_;
+    terrain::MistWeight mist_head_{};
+    int mist_near_ = 0;
+    double mist_ceiling_ = -1.0e5;
+    int mist_quarter_ = -1;
+    void wind_open();
+    void wind_set_globals();
+    void mist_close();
+    void mist_start_build(int cx, int cy, bool wait);
+    void mist_build_task();
+    void mist_take_build();
+    void mist_set_uniforms();
     double low_fog_top_ = 0.0;
     bool fairy_motes_on_ = true;               // --fairy-motes
     std::optional<double> wind_time_opt_;      // --wind-time (R4)
