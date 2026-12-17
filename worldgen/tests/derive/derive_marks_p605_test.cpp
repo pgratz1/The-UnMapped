@@ -209,14 +209,14 @@ TEST_CASE("P6-05 9.1: a schema-23 copy is refused") {
     const std::string path = corrupt_of("schema23", "UPDATE meta SET value = '23' WHERE key = 'schema_version'; PRAGMA user_version = 23");
     auto r = worldgen::db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 23, this build reads 27") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 23, this build reads 28") != std::string::npos);
 }
 
 TEST_CASE("P6-05 9.3: the meta keys marks.<field> echo the run's tuning; a missing or non-canonical key is refused") {
     P605_REQUIRE_INTEGRATED();
     const World& w = base();
     CHECK(w.has_stage("marks"));
-    CHECK(w.stages.back() == "spellbooks");   // P6-06: the stage spellbooks follows marks
+    CHECK(w.stages.back() == "hooks");   // P6-07: hooks last; P6-06: the stage spellbooks follows marks
     for (const Field& f : fields()) {
         CAPTURE(f.name);
         REQUIRE(w.meta.count("marks." + f.name) == 1U);

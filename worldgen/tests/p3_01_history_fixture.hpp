@@ -27,9 +27,9 @@ namespace history_fixture {
 // The directories of the history kinds, (P3-08) of the name kinds
 // placename and name_filter and (P5-02 4.1, 4.2) of the required kinds beast
 // and monster, (FA-03 10.2) of the required kind guild, (P6-03 11, L-N3) of
-// the required kind derive, in this order.
+// the required kind derive, (P6-07) of the required kind quest_hook, in this order.
 inline constexpr std::string_view DIRECTORIES[] = {"artifacts", "beasts",       "cultures",   "derive", "gods",  "guilds",
-                                                   "history",   "monsters",     "name_filters", "placenames", "races"};
+                                                   "history",   "monsters",     "name_filters", "placenames", "quest_hooks", "races"};
 
 inline std::filesystem::path fixture_root() {
     return std::filesystem::path(UNMAPPED_HISTORY_FIXTURE_DIR);
