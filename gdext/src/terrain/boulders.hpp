@@ -45,6 +45,8 @@ inline constexpr float BOULDER_FADE = 100.0f;
 
 // What placement reads. Pointers and spans must outlive every use; the
 // scene keeps them unchanged while a worker task reads them.
+struct RockShapes;
+
 struct BoulderInputs {
     const Layout* layout = nullptr;          // coarse
     std::span<const std::int16_t> elevation;
@@ -54,6 +56,10 @@ struct BoulderInputs {
     const GroundField* field = nullptr;      // the ground boulders stand on
     std::uint64_t seed = 0;
     bool rock_look = true;                   // look.rock: the cell's rock variant, else 11
+    // V3D-14 r9 (6.13): the draw sets' sample points (rock_footprint.hpp);
+    // with them a boulder is settled for its tilt (settle_boulder). Null: as
+    // before r9 (the unit fixtures, the placeholder look).
+    const RockShapes* shapes = nullptr;
 };
 
 // q(c) of 11 (Q8 per cell); 0 on an excluded cell.
@@ -80,6 +86,21 @@ struct Boulder {
 // 11's boulders of terrain cells x0 <= x < x1, y0 <= y < y1 (clamped), in
 // placement order (y, x, k).
 [[nodiscard]] std::vector<Boulder> place_boulders(const BoulderInputs& in, int x0, int y0, int x1, int y1);
+// V3D-14 r9 (6.13, Paul's headset review of 2026-12-16): the dark loose
+// triangles at a boulder's foot are its model's underside (downward faces in
+// its lowest BOULDER_UNDERSIDE_SHARE of the height) lifted into view by the
+// tilt on a slope. settle_boulder lowers b.y until every sample point in that
+// band lies BOULDER_UNDERSIDE_BURY_M under the drawn ground at its own place
+// (the tilted, yawed, scaled model; the samples of its draw set). When that
+// needs more than BOULDER_TILT_SINK_MAX x d below the placed height, the
+// tilt is reduced to BOULDER_TILT_STEPS of itself in turn (the first that
+// fits); at no tilt the extra sink is capped at that bound. b.y never rises.
+// Placement, footprints, collision and picking all read the settled boulder.
+inline constexpr float BOULDER_UNDERSIDE_SHARE = 0.15f;
+inline constexpr float BOULDER_UNDERSIDE_BURY_M = 0.02f;
+inline constexpr float BOULDER_TILT_SINK_MAX = 0.12f;
+inline constexpr std::array<int, 4> BOULDER_TILT_STEPS = {1000, 700, 400, 0};  // per mille
+void settle_boulder(Boulder& b, std::span<const std::array<float, 3>> samples, const GroundField& field);
 // Those of near cell (i, j) (terrain cells 16 i to 16 i + 15), per shape.
 [[nodiscard]] std::array<std::vector<Boulder>, BOULDER_SHAPES> near_boulders(const BoulderInputs& in, int i, int j);
 

@@ -1,5 +1,7 @@
 #include "terrain/boulders.hpp"
 
+#include "terrain/rock_footprint.hpp"
+
 #include <algorithm>
 #include <cmath>
 #include <cstddef>
@@ -183,11 +185,54 @@ std::vector<Boulder> place_boulders(const BoulderInputs& in, int x0, int y0, int
                 ground = std::min(ground, ground_height(g, X, Z + r));
                 ground = std::min(ground, ground_height(g, X, Z - r));
                 b.y = ground - 0.3f * boulder_height(b.shape) * b.d;
+                if (in.shapes != nullptr) {
+                    settle_boulder(b, in.shapes->samples[static_cast<std::size_t>(boulder_set(b, *in.shapes))], g);
+                }
                 out.push_back(b);
             }
         }
     }
     return out;
+}
+
+void settle_boulder(Boulder& b, std::span<const std::array<float, 3>> samples, const GroundField& field) {
+    if (samples.empty()) {
+        return;
+    }
+    float lo = samples[0][1];
+    float hi = samples[0][1];
+    for (const auto& q : samples) {
+        lo = std::min(lo, q[1]);
+        hi = std::max(hi, q[1]);
+    }
+    const float band = lo + BOULDER_UNDERSIDE_SHARE * (hi - lo);
+    const float placed = b.y;
+    const float floor_y = placed - BOULDER_TILT_SINK_MAX * b.d;
+    const float tx = b.tilt_x;
+    const float tz = b.tilt_z;
+    for (const int step : BOULDER_TILT_STEPS) {
+        Boulder t = b;
+        t.tilt_x = tx * static_cast<float>(step) / 1000.0f;
+        t.tilt_z = tz * static_cast<float>(step) / 1000.0f;
+        t.y = 0.0f;
+        const std::vector<float> m = boulder_buffer(std::span<const Boulder>(&t, 1));  // rows: basis x d, origin
+        float need = placed;
+        for (const auto& q : samples) {
+            if (q[1] > band) {
+                continue;
+            }
+            const float px = m[0] * q[0] + m[1] * q[1] + m[2] * q[2] + m[3];
+            const float py = m[4] * q[0] + m[5] * q[1] + m[6] * q[2];
+            const float pz = m[8] * q[0] + m[9] * q[1] + m[10] * q[2] + m[11];
+            need = std::min(need, ground_drawn(field, px, pz) - BOULDER_UNDERSIDE_BURY_M - py);
+        }
+        if (need >= floor_y || step == 0) {
+            b.tilt_x = t.tilt_x;
+            b.tilt_z = t.tilt_z;
+            b.y = std::max(need, floor_y);
+            return;
+        }
+    }
 }
 
 std::array<std::vector<Boulder>, BOULDER_SHAPES> near_boulders(const BoulderInputs& in, int i, int j) {

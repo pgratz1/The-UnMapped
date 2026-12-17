@@ -2481,9 +2481,15 @@ TEST_CASE("U331 (V3D-14 6.12) bog plants on a pool: in the shallows and on the b
         }
     }
     CHECK(in_water > 0);  // some stand in the pool's shallows
-    // The pool's middle (2 m deep) holds none.
+    // The pool's middle (deeper than the reeds' limit) holds none. r9: the
+    // density no longer drops to nothing in the gaps between clumps, so the
+    // shallows within the depth rule get plants closer to the middle;
+    // the depth rule above is the bound, and the middle stays clear.
+    const std::optional<float> mid = fen.pit.m.water_level(fen.pit.f.drawn, -16.0f, 0.0f);
+    REQUIRE(mid.has_value());
+    CHECK(*mid - ground_drawn(fen.pit.f.drawn, -16.0f, 0.0f) > BOG_REED_MAX_M);
     for (const CoverInstance& c : a[10]) {
-        CHECK(std::hypot(c.x + 16.0f, c.z) > 4.0f);
+        CHECK(std::hypot(c.x + 16.0f, c.z) > 2.0f);
     }
     // Off: nothing. Rock and snow: nothing.
     BogWorld off(5);

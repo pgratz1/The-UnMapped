@@ -45,7 +45,17 @@ struct BogPoint {
     // Level water over the drawn ground here (m; a lake, pool or channel);
     // nullopt or <= 0: none.
     std::optional<float> depth;
+    // r9: how far into level water (m): the distance to the nearest level
+    // grid vertex without water over its drawn ground; nullopt: not in level
+    // water, or no dry vertex within the reach (read as far out).
+    std::optional<float> inward;
     int wet_pm = 0;  // marsh, fen and moor share of the 5 x 5 coarse cells around, per mille
+    // r9: the ground whose colour the plants take (cover_buffer's tint): the
+    // base, but on water (13), which has no ground colour of its own (its
+    // tint row is white, luminance 1.0, so reeds standing in water were lit
+    // up 1.66 times and sedges more), the most common land ground of the
+    // 5 x 5 coarse cells around (ties: the lower id; none: shore, 14).
+    std::uint8_t tint = 0;
 };
 
 // The weights (per mille) of the reed and sedge draws at a point.
@@ -53,6 +63,11 @@ struct BogWeight {
     int reed = 0;
     int sedge = 0;
     bool margin = false;  // the waterline's margin (in shallow water or just above it)
+    // r9: closeness to the waterline per kind (per mille): 1000 on the line,
+    // falling to 0 at the outer limit (out into the water and back onto the
+    // bank). It sets the clump contrast, the patch size and the plant size.
+    int reed_near = 0;
+    int sedge_near = 0;
 };
 
 // Paul's headset review (2026-12-15): plants growing out of the water come
@@ -103,6 +118,18 @@ inline constexpr float BOG_SLOPE_END = 0.30f;
 inline constexpr float BOG_MARGIN_SLOPE_FULL = 0.25f;
 inline constexpr float BOG_MARGIN_SLOPE_END = 0.45f;
 inline constexpr int BOG_WET_BOOST_PM = 500;  // x (1 + this x wet share)
+// r9 (Paul's headset review of 2026-12-16: "a bit clumpy ... more sparse as
+// they get further from the shore"): density falls with distance from the
+// waterline in both directions. On the dry side the margin's weight falls
+// from BOG_MARGIN_PM at BOG_LINE_FULL_M to the bank's at BOG_LINE_END_M
+// (before: a step from 3.0 to 0.7 at BOG_MARGIN_DRY_M); in level water it
+// falls with the distance in from the edge, full to BOG_IN_FULL_M, gone at
+// BOG_IN_END_M (before: by depth only, so a flat shallow bed grew lone tufts
+// far out).
+inline constexpr float BOG_LINE_FULL_M = 0.25f;
+inline constexpr float BOG_LINE_END_M = 1.8f;
+inline constexpr float BOG_IN_FULL_M = 0.8f;
+inline constexpr float BOG_IN_END_M = 6.0f;
 
 // Ground factors (per mille) by ground id: reeds want open wet ground (none
 // on forest floor or carr, as the reed rule); sedges also grow under trees.
@@ -115,15 +142,28 @@ extern const std::array<int, 17> BOG_SEDGE_GROUND;
 // Draw densities at weight 1000 and patch factor 1000 (Q8 per 2 m tile).
 inline constexpr std::uint32_t BOG_REED_Q8 = 300;
 inline constexpr std::uint32_t BOG_SEDGE_Q8 = 260;
-// Clumps with gaps: seeded patch fields (cover_patch_keyed) and their count
-// factor, 0 below 380 (about two fifths of the ground bare), 1000 at 520,
-// 2200 from 850.
+// Clumps: seeded patch fields (cover_patch_keyed) and their count factor.
+// r9: soft clumps (250 below 300, 1000 at 520, 1800 from 850; before 0 below
+// 380 and 2200 from 850), applied in full on the waterline and fading to an
+// even 1000 at the outer limit by the closeness (bog_clump_factor); the patch
+// value mixes the coarse lattice (on the line) with a fine one (far out), so
+// the groups get smaller and looser away from the line.
 inline constexpr std::uint64_t BOG_KEY = 0x7633642D626F6770ull;              // "v3d-bogp"
 inline constexpr std::uint64_t BOG_REED_PATCH_KEY = 0x7633642D626F6772ull;   // "v3d-bogr"
 inline constexpr std::uint64_t BOG_SEDGE_PATCH_KEY = 0x7633642D626F6773ull;  // "v3d-bogs"
 inline constexpr float BOG_REED_PATCH_M = 9.0f;
 inline constexpr float BOG_SEDGE_PATCH_M = 6.0f;
+inline constexpr std::uint64_t BOG_REED_FINE_KEY = 0x7633642D62666E72ull;   // "v3d-bfnr"
+inline constexpr std::uint64_t BOG_SEDGE_FINE_KEY = 0x7633642D62666E73ull;  // "v3d-bfns"
+inline constexpr float BOG_REED_FINE_M = 3.5f;
+inline constexpr float BOG_SEDGE_FINE_M = 2.5f;
 [[nodiscard]] int bog_patch_factor(int patch) noexcept;
+// The count factor (per mille) of patch values coarse and fine (0 to 1000)
+// at closeness near (0 to 1000).
+[[nodiscard]] int bog_clump_factor(int coarse, int fine, int near) noexcept;
+// r9: plants at the outer limit are drawn at this share of their size,
+// growing to full size on the line (by the closeness).
+inline constexpr int BOG_FAR_SIZE_PM = 700;
 // Sedges are drawn at this share of the tall grass's size.
 inline constexpr int BOG_SEDGE_SIZE_PM = 850;
 // Corruption: a draw is dropped with the dry share x this / 1000 (ordinary
