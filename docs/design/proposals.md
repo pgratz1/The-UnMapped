@@ -2720,3 +2720,23 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Still open, and the exact fix: (a) an engine patch that computes the fit relative to the camera (about three lines in `RendererSceneCull::_light_instance_setup_directional_shadow`), which needs a custom Godot build the project does not make; worth reporting upstream; or (b) a floating origin: Terrain3D forces its transform to identity, so it needs a Terrain3D source patch or re-import per shift, plus an offset in every world-space placement and world-hashed shader (grass, plants, boulders, water, fog, wind): weeks of work, and it touches most of the 3D viewer. Recommendation: (a) upstream, keep r8 until then; (b) only if the game world must reach 2048 and the residue is still seen.
 - C++ friction: Godot's renderer internals (the fit) are not reachable from GDExtension, so the measure needed a float32 port of the engine's code into the extension's tests to reason about it; there is no partial override of the shadow fit through the API.
 - Status: open, for Paul (choose whether to pursue the upstream patch).
+
+### The rock character layer: what the 3D view needs from P6-07a (3D track, 2026-12-16)
+
+- Raised by: the 3D terrain track, for the lead, before P6-07a's spec is written (Paul, 2026-12-16: "Tell the lead what the layer must hold for your rock placement to read it unchanged")
+- Design doc section: 7 (rock and building stone), 13 (P6 stages); spec V3D-13 5.0a to 5.0c; code `gdext/src/terrain/crags.{hpp,cpp}` (`crag_geology`, `district_rock`, `joint_dir`)
+- What placement reads today, all from a hash of the seed: per district a character, a rock type, a density and a joint direction; per pocket (about 96 m across, inside a district) a variation of character and density, and jointed blobs of 14 to 38 m.
+- **Needed, per district (four values):**
+  1. `character`, 0 to 5 in this order: bare, boulder, buttress, pavement, jointed, scree. Shares today 18, 18, 22, 12, 13, 17 percent.
+  2. `rock_type`, 0 to 3 in this order: granite, basalt, banded, limestone. Weights per mille by character today: bare 400 300 300 0; boulder 500 150 150 200; buttress 250 350 300 100; pavement 200 0 300 500; jointed 250 300 350 100; scree 300 300 250 150.
+  3. `density`, per mille, integer 100 to 1600. Today a quarter of the districts are sparse (100 to 350) and the rest even over 700 to 1600; that contrast is what Paul approved.
+  4. `joint`, the direction of the rock's joints, whole degrees 0 to 359, one per district and unrelated to its neighbours'.
+- **Needed, per cell:** which district the cell belongs to. Every cell of the map has one, lowland and water included (boulders stand on lowland too, and P6-08 wants building stone everywhere).
+- **Form asked for:** a u16 layer of district ids (about 650 districts at 1024, 2,600 at 2048) and a small table with one row per district holding the four values. If a new table is unwanted, four u8 layers would do (density in steps of 10, joint in steps of 2 degrees); the viewer then loses only the district ids its coverage checks group by, and can find connected areas instead.
+- **District shape:** sites on a jittered 640 m lattice, nearest site wins, the borders warped by up to 120 m over about 400 m, which gives districts of 300 to 1,200 m. No speckle: a district is one area.
+- **Not needed in the layer:** pockets and blobs. They are finer than about six cells and stay derived at runtime from the seed, like every other fine detail of section 7. Nor is any colour, material or size: those stay in the viewer, keyed by `rock_type` and `character`.
+- **What "unchanged" can mean.** The placement rules, sizes and look stay as they are. Individual rocks move unless the generator also reproduces today's hash for site positions and draws; that is not asked for. The viewer's field is in floating point, so the generator writes its own integer version in any case. Borders come in 16 m steps from the layer; the viewer jitters its lookups by up to a cell so that no stair shows.
+- **If the generator lets geography steer the field** (for example limestone in lowland, granite in the high ranges), the 3D view takes it as it comes. Two limits keep the approved look: no character or rock type over about a third of the mountain area of a world, and neighbouring districts usually different.
+- New codes may be appended to either list later; the viewer would draw an unknown one as bare or granite. Codes are never renumbered.
+- Interim choice: the viewer keeps its own field until the layer exists, and switches in the V3D stage after P6-07a merges.
+- Status: open, for the lead (P6-07a spec)
