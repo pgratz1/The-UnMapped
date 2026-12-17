@@ -64,7 +64,7 @@ inline constexpr double MOTE_NEAR_M = 0.5;        // none nearer the head centre
 inline constexpr double MOTE_NEAR_FULL_M = 1.0;   // full from here
 inline constexpr double MOTE_HIDE_ABOVE_M = 30.0; // the head this high above the ground: none drawn
 // Per 16 m cell at fairy weight 1000 and the kind's full time factor.
-inline constexpr int FIREFLY_PER_CELL = 18;
+inline constexpr int FIREFLY_PER_CELL = 24;  // r10: 18 before (Paul: "30-40% more")
 inline constexpr int SPARKLE_PER_CELL = 14;
 // Heights above the support (the drawn ground or a water surface, the
 // highest within 1 m): fireflies 0.25 to 1.75 m, sparkles 0.6 to 3.0 m.

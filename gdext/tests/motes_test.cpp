@@ -291,3 +291,22 @@ TEST_CASE("V3D-14 U355: the lighter fairy haze") {
     CHECK(r9_500 < 0.5 * r8_500);
     CHECK(r9_1500 < 0.5 * r8_1500);
 }
+
+TEST_CASE("V3D-14 U360: r10 fireflies about 35 % more at night, twilight and dusk; sparkles unchanged") {
+    const auto elev = [](const char* preset) { return sun_angles_shown(*parse_time(preset)).elevation_deg; };
+    // r9's caps per cell: night 18, twilight 12, dusk 3; sparkles 14 by day, 1 at dusk.
+    CHECK(FIREFLY_PER_CELL == 24);
+    CHECK(SPARKLE_PER_CELL == 14);
+    const int before[3] = {18, 12, 3};
+    const char* when[3] = {"night", "twilight", "dusk"};
+    for (int i = 0; i < 3; ++i) {
+        const int now = mote_caps(elev(when[i])).firefly;
+        const std::string w(when[i]);
+        MESSAGE("U360 ", w, ": ", before[i], " -> ", now, " fireflies a cell");
+        CHECK(now * 100 >= before[i] * 130);
+        CHECK(now * 100 <= before[i] * 145);
+    }
+    CHECK(mote_caps(elev("noon")).sparkle == 14);
+    CHECK(mote_caps(elev("dusk")).sparkle == 1);
+    CHECK(mote_caps(elev("dawn")).firefly == mote_caps(elev("dusk")).firefly);
+}

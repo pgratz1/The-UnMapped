@@ -2753,3 +2753,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Finding: after the stone rectangles were fixed (spec V3D-14 6.15), white water is still relatively brighter at dusk than by day: at `546 588` foam against the bank beside it is 3.3 : 1 at noon, 5.9 : 1 at 18:50 and 7.0 : 1 at 22:00 (linear luminance). The water is lit like the ground; the ratio does not change with specular, SSAO or moods off. It comes from the light's make-up at dusk (sky light against a low sun) on a bright surface beside a dark one.
 - Interim choice: unchanged (the day look was approved). If Paul still finds it too bright at dusk, the night-light work could lower foam's albedo by the light level, at the cost of a dimmer foam than physical.
 - Status: open, for Paul.
+
+### V3D-14 r10: plant materials that glow at night, and what new plant assets should be checked for (viewer engineer, 2026-12-17)
+
+- Finding: the two faults Paul saw on the flat screen (a silver pine against the moon, glowing seed heads) came from material rules made by day, not from the night light. Crowns have bent-up, viewer-facing normals, so any crown between the viewer and a low light caught Godot's grazing specular (now `FOLIAGE_SPECULAR` 0.1); and ground cover is tinted by mapping each atlas's mean onto the ground colour, which over-lifts a two-toned atlas whose light parts sit far above its mean (`lp_tall_grass`: 9 % of texels at 3 to 3.5 times the mean; now capped at 1.8 times).
+- Proposal: when a plant asset is added (assets track), record the luminance spread of its colour atlas (the share of opaque texels above 3 times the alpha-weighted mean) in the manifest, and treat a share above about 2 % as needing a cap or a split atlas; and review each new plant at night against the moon and by day against the sun, since a sheen toward the light is invisible from the usual poses.
+- Godot/C++ note: no friction specific to C++ here; the shader constants are generated from C++ constants (`foliage_specular_glsl`) so unit tests and the check read one value.
+- Status: as built in V3D-14 r10 (6.16); the asset check is for the assets track.

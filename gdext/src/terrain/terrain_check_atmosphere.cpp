@@ -530,6 +530,41 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
                 code.find("atm_star_field") != std::string::npos && code.find("atm_moon") != std::string::npos &&
                 code.find("atm_cloud_cover") != std::string::npos && !has_time_token(code) && code.find("POSITION") == std::string::npos,
             "T181 the sky shader holds the star, moon and cloud code, no TIME and no POSITION");
+    // T230 (r10, 6.16): the foliage shaders take FOLIAGE_SPECULAR, no 0.3.
+    {
+        const std::string leaf = foliage_shader_code(false);
+        const std::string card = foliage_shader_code(true);
+        const std::string cls = impostor_class_shader_code();
+        const std::string decl = "const float FOLIAGE_SPECULAR = " + std::to_string(terrain::FOLIAGE_SPECULAR) + ";";
+        bool ok = true;
+        for (const std::string* t : {&leaf, &card, &cls}) {
+            ok = ok && t->find(decl) != std::string::npos && t->find("SPECULAR = FOLIAGE_SPECULAR;") != std::string::npos &&
+                 t->find("SPECULAR = 0.3") == std::string::npos;
+        }
+        c.check(ok && terrain::FOLIAGE_SPECULAR < 0.3, "T230 leaf, card and class impostor shaders use FOLIAGE_SPECULAR " +
+                                                           godot::String::num(terrain::FOLIAGE_SPECULAR, 2));
+    }
+    // T231 (r10, 6.16): each cover material's luma_cap is cover_luma_cap of
+    // its kind and atlas mean: c7 above 0, the others 0.
+    {
+        int have = 0;
+        int bad = 0;
+        godot::String got;
+        for (int k = 0; k < terrain::COVER_KIND_COUNT_V9; ++k) {
+            const godot::Ref<godot::ShaderMaterial> m = preview.cover_material(k);
+            if (m.is_null()) {
+                continue;
+            }
+            ++have;
+            const double want = terrain::cover_luma_cap(k, preview.cover_mean(k));
+            const double v = static_cast<double>(m->get_shader_parameter("luma_cap"));
+            if (std::abs(v - want) > 1e-6 || (k == 7) != (want > 0.0)) {
+                ++bad;
+            }
+            got += " c" + godot::String::num_int64(k) + " " + godot::String::num(v, 4);
+        }
+        c.check(have == 0 || (bad == 0 && have >= 8), "T231 cover luma caps (" + godot::String::num_int64(have) + " kinds):" + got);
+    }
     const int saved = preview.time_minutes();
     const int filter_sets = preview.shadow_filter_sets();
     int bad180 = 0;
