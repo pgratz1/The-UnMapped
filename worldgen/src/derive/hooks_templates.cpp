@@ -217,7 +217,21 @@ std::int64_t site_origin_event(const HookFacts& f, std::int64_t site) {
 
 // --- T1 to T6: artifacts ------------------------------------------------------------------
 
-void t1(const HookFacts& f, TemplateRun& run) {
+// P6-07b 6.1: the cult (kind 1, not ended, hidden included) of smallest id
+// whose god is `god`; 0 none or god 0.
+std::int64_t cult_of(const HookFacts& f, std::int64_t god) {
+    if (god == 0) {
+        return 0;
+    }
+    for (const db::FactionRow& x : f.in.factions) {  // ascending id
+        if (x.kind == 1 && x.god == god && !x.ended_year) {
+            return x.id;
+        }
+    }
+    return 0;
+}
+
+void t1(const HookFacts& f, const HooksTuning& t, TemplateRun& run) {
     const std::int64_t k119 = HookFacts::kind("artifact_cast_out");
     for (const db::ArtifactRow& a : f.in.artifacts) {
         const db::ArtifactHoldingRow* h = f.open_holding(a.id);
@@ -226,6 +240,10 @@ void t1(const HookFacts& f, TemplateRun& run) {
         }
         Candidate c = start(1, T_ARTIFACT, a.id);
         const std::int64_t s = f.prize_site(a.id);
+        if (s == 0 && f.region(h->region) == nullptr) {  // P6-07b A2: the holding's region does not resolve
+            ++run.skipped;
+            continue;
+        }
         c.place = s != 0 ? f.site_place(s) : Place{0, h->settlement, h->region, h->x, h->y};
         if (!set_event(f, c, h->event)) {
             ++run.skipped;
@@ -235,6 +253,10 @@ void t1(const HookFacts& f, TemplateRun& run) {
         const db::DungeonTableRow* d = s != 0 ? f.dungeon(s) : nullptr;
         c.params = {s, f.event_kind(h->event) == k119 ? 1 : 0, hs != nullptr && hs->kind == 1 ? 1 : 0,
                     d != nullptr && d->inhabitant_type == 1 ? d->inhabitant : 0};
+        if (t.relic_cast_out_cult == 1 && c.params[1] == 1) {  // P6-07b 6.1: sought by its dark god's cult
+            emit(f, run, std::move(c), T_FACTION, cult_of(f, a.god));
+            continue;
+        }
         std::int64_t giver = f.live(a.civ) ? a.civ : 0;
         if (giver == 0) {
             const std::span<const db::ArtifactHoldingRow> hs_all = f.holdings(a.id);
@@ -701,7 +723,9 @@ void t16(const HookFacts& f, const HooksTuning& t, TemplateRun& run, std::span<c
             return e.settlement == u && f.names(e, "monster", m.id);
         });
         c.params = {m.lair_site, static_cast<std::int64_t>(isqrt_u64(static_cast<std::uint64_t>(dd))), raid};
-        c.rank = {dd, m.id, 0};
+        // P6-07b 6.2: a lair that raided the town ranks before every quiet lair.
+        c.rank = t.lair_raid_first == 1 ? std::array<std::int64_t, 3>{raid == 0 ? 1 : 0, dd, m.id}
+                                        : std::array<std::int64_t, 3>{dd, m.id, 0};
         emit(f, run, std::move(c), T_SETTLEMENT, u);
     }
 }
@@ -935,7 +959,7 @@ void t22(const HookFacts& f, TemplateRun& run, std::span<const db::ChronicleRow>
     }
 }
 
-void t23(const HookFacts& f, TemplateRun& run) {
+void t23(const HookFacts& f, const HooksTuning& t, TemplateRun& run) {
     for (const db::SpellbookTableRow& k : f.in.spellbooks) {
         if ((k.state != 2 && k.state != 4) || k.site == 0 || f.dungeon(k.site) == nullptr) continue;
         const db::BookRow* b = by_id(f.in.books, k.book);
@@ -948,6 +972,9 @@ void t23(const HookFacts& f, TemplateRun& run) {
             continue;
         }
         c.params = {k.id, k.book, author};
+        if (t.books_oldest_first == 1) {  // P6-07b 6.5: oldest first
+            c.rank = {c.year, c.event, 0};
+        }
         std::vector<std::int64_t> guilds;
         for (const std::int64_t g : f.learning_guilds()) {
             if (f.not_ended(g)) guilds.push_back(g);
@@ -1045,7 +1072,7 @@ TemplateRun template_candidates(const HookFacts& f, int number, const HooksTunin
                                 std::span<const db::ChronicleRow> chronicles, std::span<const Candidate> rows_so_far) {
     TemplateRun run;
     switch (number) {
-        case 1: t1(f, run); break;
+        case 1: t1(f, t, run); break;
         case 2: t2(f, run); break;
         case 3: t3(f, run); break;
         case 4: t4(f, run); break;
@@ -1067,7 +1094,7 @@ TemplateRun template_candidates(const HookFacts& f, int number, const HooksTunin
         case 20: t20(f, run); break;
         case 21: t21(f, run); break;
         case 22: t22(f, run, chronicles); break;
-        case 23: t23(f, run); break;
+        case 23: t23(f, t, run); break;
         case 24: t24(f, run, rows_so_far); break;
         default: fail("template " + num(number) + " has no rule here");
     }

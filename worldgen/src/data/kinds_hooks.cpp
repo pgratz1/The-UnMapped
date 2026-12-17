@@ -78,14 +78,15 @@ std::vector<KindCheck> quest_hook_kind_checks() {
     return {KindCheck{"quest_hook_catalogue", [](std::span<const Definition> d) { return check_catalogue(d); }}};
 }
 
-// 8.2: definition derive.hooks, ten fields in the table's order, each optional
-// with the shipped value as its default; no cross-field check.
+// 8.2: definition derive.hooks, fifteen fields in the table's order, each optional
+// with the shipped value as its default (P6-07b 7.2: the five late fields 0); no cross-field check.
 Schema derive_hooks_schema() {
     std::vector<Field> fields;
     const derive::HooksTuning shipped{};
     for (const derive::HooksField& f : derive::hooks_fields()) {
+        // P6-07b 7.2: the five late fields read 0 when absent (the 0.51.0 rules).
         fields.push_back(Field::optional(std::string(f.name), Type::integer(f.min, f.max),
-                                         Value::integer(shipped.*(f.member))));
+                                         Value::integer(f.late ? 0 : shipped.*(f.member))));
     }
     return Schema(std::move(fields), {});
 }

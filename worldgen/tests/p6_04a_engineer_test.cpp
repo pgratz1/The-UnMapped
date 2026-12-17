@@ -57,6 +57,9 @@ fs::path scratch_root(const std::string& name, const wdr::PrizesTuning& t, bool 
         if (!with_new && (f.name == "lure_neighbours" || f.name == "floor_item")) {
             continue;
         }
+        if (f.late) {
+            continue;  // P6-07b: absent, so floor_findables reads 0 and the floor is 8.4's
+        }
         text += std::string(f.name) + " = " + std::to_string(t.*(f.member)) + "\n";
     }
     write_text(root / "derive" / "prizes.toml", text);
@@ -103,9 +106,9 @@ std::int64_t octile5(std::int64_t dx, std::int64_t dy) {
 
 TEST_CASE("p6-04a engineer: the shipped tuning is the spec's") {
     CHECK(wdr::prizes_tuning_from(tltest::shipped()) == wdr::PrizesTuning{});
-    REQUIRE(wdr::prizes_fields().size() == 35U);
+    REQUIRE(wdr::prizes_fields().size() == 45U);  // P6-07b: ten late fields after floor_item
     CHECK(wdr::prizes_fields()[1].name == "lure_neighbours");
-    CHECK(wdr::prizes_fields().back().name == "floor_item");
+    CHECK(wdr::prizes_fields()[34].name == "floor_item");
     const wdr::PrizesTuning pt{};
     CHECK(pt.lure_cells == 192);
     CHECK(pt.lure_neighbours == 1);
@@ -280,8 +283,8 @@ TEST_CASE("p6-04a engineer: neighbouring lairs and the floor on seed 4 at 512 (L
     const std::int64_t applied = meta_int(r, "prizes.floor_applied");
     CHECK((applied == 0 || applied == 1));
     if (applied == 1) {
-        CHECK(artifacts == 0U);
-        CHECK(items == 1U);
+        CHECK(items >= 1U);  // P6-07b: the floor of findables may add up to four items beside artifacts
+        MESSAGE("floor applied: " << items << " items, " << artifacts << " artifacts");
     }
 }
 

@@ -84,6 +84,10 @@ db::Result<SiteIndex> SiteIndex::load(const db::WorldReader& world, const histor
             for (const derive::PrizesField& f : derive::prizes_fields()) {
                 const std::string key = std::string(derive::META_PRIZES_PREFIX) + std::string(f.name);
                 const std::optional<std::string> text = world.meta(key);
+                if (!text && f.late) {  // P6-07b 8 (R-7b-1): a missing new key reads 0
+                    w.prizes.*(f.member) = 0;
+                    continue;
+                }
                 const std::optional<std::uint64_t> v = text ? db::parse_canonical_u64(*text) : std::nullopt;
                 if (!v || *v < static_cast<std::uint64_t>(f.min) || *v > static_cast<std::uint64_t>(f.max)) {
                     return meta_error(key);
@@ -97,6 +101,22 @@ db::Result<SiteIndex> SiteIndex::load(const db::WorldReader& world, const histor
                     return meta_error(derive::META_PRIZES_FLOOR_APPLIED);
                 }
                 w.floor_applied = static_cast<std::int64_t>(*v);
+            }
+            // P6-07b 4.8: the four counts, each missing = 0.
+            for (const auto& [key, member] :
+                 {std::pair{derive::META_PRIZES_FLOOR_ADDED, &derive::SiteCheckWorld::floor_added},
+                  std::pair{derive::META_PRIZES_FLOOR_GUARDED, &derive::SiteCheckWorld::floor_guarded},
+                  std::pair{derive::META_PRIZES_FLOOR_SHORT, &derive::SiteCheckWorld::floor_short},
+                  std::pair{derive::META_PRIZES_FLOOR_UNGUARDED, &derive::SiteCheckWorld::floor_unguarded}}) {
+                const std::optional<std::string> text = world.meta(key);
+                if (!text) {
+                    continue;
+                }
+                const std::optional<std::uint64_t> v = db::parse_canonical_u64(*text);
+                if (!v || *v > 1000000000U) {
+                    return meta_error(key);
+                }
+                w.*member = static_cast<std::int64_t>(*v);
             }
         }
         std::vector<db::RegionBorderRow> borders;  // L-P11: the lair rule's neighbours

@@ -9,6 +9,7 @@
 #include <optional>
 #include <set>
 #include <string>
+#include <string_view>
 #include <vector>
 
 #include "derive/sites_internal.hpp"
@@ -227,6 +228,22 @@ db::Result<std::string> derived_sites_section(const db::WorldReader& world) {
         line("prize_cache_worth", num(worth_sum) + "/" + num(worth_p50) + "/" + num(worth_max));
         line("dungeons_with_prize", num(permille(with_prize, static_cast<std::int64_t>(ix.dungeons().size()))));
         line("floor_item", num(floor_applied));
+        // v11 (P6-07b 10): the findables and the counts of the floor of findables (a missing key reads 0).
+        std::int64_t findable_prizes = 0;
+        for (const PrizeRow& p : ix.prizes()) {
+            findable_prizes += p.kind == 1 || p.kind == 3 ? 1 : 0;
+        }
+        std::string floor_counts;
+        for (const std::string_view key : {derive::META_PRIZES_FLOOR_ADDED, derive::META_PRIZES_FLOOR_SHORT,
+                                           derive::META_PRIZES_FLOOR_GUARDED, derive::META_PRIZES_FLOOR_UNGUARDED}) {
+            std::int64_t v = 0;
+            if (const std::optional<std::string> text = world.meta(key)) {
+                v = static_cast<std::int64_t>(db::parse_canonical_u64(*text).value_or(0));
+            }
+            floor_counts += (floor_counts.empty() ? "" : "/") + num(v);
+        }
+        line("findable_prizes", num(findable_prizes));
+        line("floor_findables", floor_counts);
         line("event_site_rows", num(static_cast<std::int64_t>(ix.links().size())));
         return out;
     } catch (const std::bad_alloc&) {

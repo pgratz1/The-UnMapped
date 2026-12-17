@@ -10,6 +10,7 @@
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
 #include <tuple>
 #include <type_traits>
 #include <utility>
@@ -394,9 +395,18 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
         if (!t.prizes.empty()) return "dungeon_prize: rows in a world without sites";
         return std::nullopt;
     }
-    // L-P10: the floor item applies only under floor_item 1.
-    if (w.floor_applied == 1 && w.prizes.floor_item != 1) {
-        return "meta: prizes.floor_applied is 1 while prizes.floor_item is " + num(w.prizes.floor_item);
+    // F1 (L-P10, P6-07b 9.1): the floor applies only under floor_item 1.
+    if (w.prizes.floor_item != 1) {
+        const std::pair<std::string_view, std::int64_t> keys[] = {{"floor_added", w.floor_added},
+                                                                   {"floor_applied", w.floor_applied},
+                                                                   {"floor_guarded", w.floor_guarded},
+                                                                   {"floor_unguarded", w.floor_unguarded}};
+        for (const auto& [key, v] : keys) {  // key order
+            if (v > 0) {
+                return "meta: prizes." + std::string(key) + " is " + num(v) + " while prizes.floor_item is " +
+                       num(w.prizes.floor_item);
+            }
+        }
     }
     if (history == nullptr) {
         if (!t.derived.empty() || !t.dungeons.empty() || !t.links.empty() || !t.sites.empty() || !t.prizes.empty()) {
@@ -429,6 +439,19 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     // Round 2 audit: the stored floor flag must be the recomputed one.
     if (w.floor_applied != (outcome.floor_applied ? 1 : 0)) {
         return "meta: prizes.floor_applied is " + num(w.floor_applied) + " and does not fit the prizes";
+    }
+    // F3 (P6-07b 9.1): the four counts equal the recomputation, in key order.
+    {
+        const std::tuple<std::string_view, std::int64_t, std::int64_t> counts[] = {
+            {"floor_added", w.floor_added, outcome.floor_added},
+            {"floor_guarded", w.floor_guarded, outcome.floor_guarded},
+            {"floor_short", w.floor_short, outcome.floor_short},
+            {"floor_unguarded", w.floor_unguarded, outcome.floor_unguarded}};
+        for (const auto& [key, have, want_v] : counts) {
+            if (have != want_v) {
+                return "meta: prizes." + std::string(key) + " is " + num(have) + " and does not fit the prizes";
+            }
+        }
     }
     // D1 to D4
     const std::vector<db::DungeonTableRow>& want = outcome.dungeons;

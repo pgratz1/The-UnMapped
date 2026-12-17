@@ -46,6 +46,7 @@ std::string num(std::int64_t v) {
 
 HookFacts::HookFacts(const HooksInput& input) : in(input) {
     check_place_world(place_world());  // 10.1: the key order before the first lookup
+    check_hooks_input(in);             // P6-07b A3
     for (const db::EventRow& e : in.events) {
         of_kind_[e.kind].push_back(e.id);  // ascending id
     }
@@ -385,6 +386,47 @@ bool HookFacts::in_force_at(const db::RelationRow& r, std::int64_t x) {
     return r.since_event < x && (!r.until || r.until_event > x);
 }
 
+}  // namespace hooks_detail
+
+namespace {
+
+// P6-07b A3: rows ascending by `key` (strictly when `strict`).
+template <class Row, class KeyFn>
+void require_order(std::span<const Row> rows, std::string_view table, bool strict, const KeyFn& key) {
+    for (std::size_t i = 1; i < rows.size(); ++i) {
+        const auto a = key(rows[i - 1]), b = key(rows[i]);
+        if (strict ? !(a < b) : (b < a)) {
+            hooks_detail::fail("input " + std::string(table) + " rows are not in key order");
+        }
+    }
+}
+
+}  // namespace
+
+void check_hooks_input(const HooksInput& in) {
+    const auto id = [](const auto& r) { return r.id; };
+    require_order(in.figures, "figure", true, id);
+    require_order(in.factions, "faction", true, id);
+    require_order(in.monsters, "monster", true, id);
+    require_order(in.monster_kinds, "monster_kind", true, id);
+    require_order(in.artifacts, "artifact", true, id);
+    require_order(in.artifact_holdings, "artifact_holding", false,
+                  [](const db::ArtifactHoldingRow& r) { return r.artifact; });
+    require_order(in.artifact_kinds, "artifact_kind", true, id);
+    require_order(in.books, "book", true, id);
+    require_order(in.regions, "region", true, id);
+    require_order(in.races, "race", true, id);
+    require_order(in.gods, "god", true, id);
+    require_order(in.roads, "road", true, id);
+    require_order(in.dungeons, "dungeon", true, [](const db::DungeonTableRow& r) { return r.site; });
+    require_order(in.dungeon_prizes, "dungeon_prize", true, id);
+    require_order(in.spellbooks, "spellbook", true, id);
+    require_order(in.event_values, "event_value", true,
+                  [](const db::EventValueRow& r) { return std::make_pair(r.event, r.seq); });
+}
+
+namespace hooks_detail {
+
 // --- caps, T25 and the floor -----------------------------------------------------------------
 
 namespace {
@@ -401,12 +443,12 @@ bool rank_less(const Candidate& a, const Candidate& b) {
 }
 
 // 5.6: one candidate per (giver, target), the largest event id (the first
-// scanned on a tie).
-std::vector<Candidate> without_duplicates(std::vector<Candidate> cands) {
-    std::stable_sort(cands.begin(), cands.end(), [](const Candidate& a, const Candidate& b) {
+// scanned on a tie); smallest: the smallest event id (P6-07b 6.5, T23).
+std::vector<Candidate> without_duplicates(std::vector<Candidate> cands, bool smallest = false) {
+    std::stable_sort(cands.begin(), cands.end(), [smallest](const Candidate& a, const Candidate& b) {
         const Key ka = giver_target(a), kb = giver_target(b);
         if (ka != kb) return ka < kb;
-        return a.event > b.event;
+        return smallest ? a.event < b.event : a.event > b.event;
     });
     std::vector<Candidate> out;
     for (Candidate& c : cands) {
@@ -447,6 +489,9 @@ bool prize_candidate(const HookFacts& f, std::int64_t s, Candidate& c) {
     c.year = e != nullptr ? e->year : 0;
     c.params = {p->id};
     c.rank = {q(p->kind), -p->worth, s};
+    if (e == nullptr) {
+        return false;  // P6-07b A1: the event does not resolve (hooks.skipped +1)
+    }
     const std::int64_t n = f.nearest_town(c.place, 0);
     if (n == 0) {
         return false;
@@ -455,6 +500,79 @@ bool prize_candidate(const HookFacts& f, std::int64_t s, Candidate& c) {
     c.giver_id = n;
     c.fallback = 0;
     return true;
+}
+
+// P6-07b 6.3: T21's candidates in rank order, one per ruin and one per event;
+// the dropped ones are counted in `capped`.
+std::vector<Candidate> one_per_ruin(const HookFacts& f, std::vector<Candidate> cands, std::int64_t& capped) {
+    std::set<std::int64_t> ruins, events;
+    std::vector<Candidate> out;
+    for (Candidate& c : cands) {
+        const std::int64_t a = c.params.size() > 0 ? c.params[0] : 0, b = c.params.size() > 1 ? c.params[1] : 0;
+        const std::int64_t ruin = !f.stands(a) ? a : (!f.stands(b) ? b : 0);
+        if ((ruin != 0 && ruins.count(ruin) != 0) || events.count(c.event) != 0) {
+            ++capped;
+            continue;
+        }
+        if (ruin != 0) {
+            ruins.insert(ruin);
+        }
+        events.insert(c.event);
+        out.push_back(std::move(c));
+    }
+    return out;
+}
+
+// P6-07b 6.4: the factions a row names (its giver of type 7 and every
+// parameter of type 7), sorted and unique.
+std::vector<std::int64_t> factions_of(const Candidate& c) {
+    std::vector<std::int64_t> out;
+    if (c.giver_type == T_FACTION && c.giver_id != 0) {
+        out.push_back(c.giver_id);
+    }
+    const HookTemplate* t = hook_template(c.templ);
+    for (std::size_t i = 0; t != nullptr && i < t->params.size() && i < c.params.size(); ++i) {
+        if (t->params[i].type == T_FACTION && c.params[i] != 0) {
+            out.push_back(c.params[i]);
+        }
+    }
+    std::stable_sort(out.begin(), out.end());
+    out.erase(std::unique(out.begin(), out.end()), out.end());
+    return out;
+}
+
+// 7.1 with P6-07b 6.4: the candidates of one template, in rank order, kept up
+// to its cap and (faction_cap >= 1) while each faction they name has fewer
+// than faction_cap regular rows; the rest are counted in `capped` and
+// returned in rank order (for T25's floor, which ignores both caps).
+std::vector<Candidate> keep_capped(std::vector<Candidate> cands, std::int64_t cap, const HooksTuning& t,
+                                   std::map<std::int64_t, std::int64_t>& named, std::vector<Candidate>& rows,
+                                   std::int64_t& capped) {
+    std::vector<Candidate> beyond;
+    std::int64_t kept = 0;
+    for (Candidate& c : cands) {
+        if (kept >= cap) {
+            ++capped;
+            beyond.push_back(std::move(c));
+            continue;
+        }
+        const std::vector<std::int64_t> fs = t.faction_cap >= 1 ? factions_of(c) : std::vector<std::int64_t>{};
+        const bool refused = std::any_of(fs.begin(), fs.end(), [&](std::int64_t x) {
+            const auto it = named.find(x);
+            return it != named.end() && it->second >= t.faction_cap;
+        });
+        if (refused) {
+            ++capped;
+            beyond.push_back(std::move(c));  // not a row: the floor (P6-07 7.2) may still take it
+            continue;
+        }
+        for (const std::int64_t x : fs) {
+            ++named[x];
+        }
+        ++kept;
+        rows.push_back(std::move(c));
+    }
+    return beyond;
 }
 
 }  // namespace
@@ -467,17 +585,18 @@ HooksRun run_hooks(const HookFacts& f, std::span<const db::ChronicleRow> chronic
     }
     const auto cap_of = [&f](int n) { return f.in.templates[static_cast<std::size_t>(n - 1)].cap; };
     std::vector<Candidate> rows;
+    std::map<std::int64_t, std::int64_t> named;  // P6-07b 6.4: faction -> regular rows naming it
     for (int n = 1; n < HOOK_TEMPLATE_COUNT; ++n) {  // 1 to 24, each capped as soon as complete
         TemplateRun run = template_candidates(f, n, t, chronicles, rows);
         r.skipped += run.skipped;
         out.holds[n] = std::move(run.holds);
-        std::vector<Candidate> cands = without_duplicates(std::move(run.candidates));
+        const bool oldest = n == 23 && t.books_oldest_first == 1;  // P6-07b 6.5
+        std::vector<Candidate> cands = without_duplicates(std::move(run.candidates), oldest);
         std::stable_sort(cands.begin(), cands.end(), rank_less);
-        const auto keep = static_cast<std::size_t>(std::min<std::int64_t>(cap_of(n), static_cast<std::int64_t>(cands.size())));
-        r.capped += static_cast<std::int64_t>(cands.size() - keep);
-        for (std::size_t i = 0; i < keep; ++i) {
-            rows.push_back(std::move(cands[i]));
+        if (n == 21 && t.road_one_per_ruin == 1) {
+            cands = one_per_ruin(f, std::move(cands), r.capped);
         }
+        keep_capped(std::move(cands), cap_of(n), t, named, rows, r.capped);
     }
     // T25: prize dungeons not pointed at by templates 1 to 24.
     std::set<std::int64_t> pointed;
@@ -497,10 +616,7 @@ HooksRun run_hooks(const HookFacts& f, std::span<const db::ChronicleRow> chronic
         talk.push_back(std::move(c));
     }
     std::stable_sort(talk.begin(), talk.end(), rank_less);
-    const auto keep25 = static_cast<std::size_t>(std::min<std::int64_t>(cap_of(25), static_cast<std::int64_t>(talk.size())));
-    r.capped += static_cast<std::int64_t>(talk.size() - keep25);
-    for (std::size_t i = 0; i < keep25; ++i) rows.push_back(talk[i]);
-    std::vector<Candidate> beyond(talk.begin() + static_cast<std::ptrdiff_t>(keep25), talk.end());
+    const std::vector<Candidate> beyond = keep_capped(std::move(talk), cap_of(25), t, named, rows, r.capped);
     // H6 for T22's floor rows: every chronicle holds.
     for (const db::ChronicleRow& k : chronicles) out.holds[22].emplace(HOOK_TYPE_CHRONICLE, k.id, k.event);
 
@@ -619,13 +735,31 @@ bool is_count_key(std::string_view key) noexcept {
            key == META_HOOKS_FLOOR_SHORT || key == META_HOOKS_SKIPPED || key == META_HOOKS_VARIETY_SHORT;
 }
 
+std::string_view field_of_key(std::string_view key) {
+    if (!key.starts_with(META_HOOKS_PREFIX)) {  // P6-07b A7: a checked strip of the prefix
+        fail("meta key " + std::string(key) + " has no prefix " + std::string(META_HOOKS_PREFIX));
+    }
+    return key.substr(META_HOOKS_PREFIX.size());
+}
+
 std::pair<std::int64_t, std::int64_t> meta_range(std::string_view key) {
-    for (const HooksField& f : hooks_fields()) {
-        if (key.substr(META_HOOKS_PREFIX.size()) == f.name && key.starts_with(META_HOOKS_PREFIX)) {
-            return {f.min, f.max};
+    if (key.starts_with(META_HOOKS_PREFIX)) {
+        for (const HooksField& f : hooks_fields()) {
+            if (field_of_key(key) == f.name) {
+                return {f.min, f.max};
+            }
         }
     }
     return {0, std::numeric_limits<std::int64_t>::max()};
+}
+
+bool is_late_key(std::string_view key) noexcept {
+    if (!key.starts_with(META_HOOKS_PREFIX)) {
+        return false;
+    }
+    const std::string_view name = key.substr(META_HOOKS_PREFIX.size());
+    return std::any_of(hooks_fields().begin(), hooks_fields().end(),
+                       [name](const HooksField& f) { return f.late && f.name == name; });
 }
 
 void set_meta_field(HooksMeta& m, std::string_view key, std::int64_t v) {
@@ -638,8 +772,9 @@ void set_meta_field(HooksMeta& m, std::string_view key, std::int64_t v) {
     else if (key == META_HOOKS_SKIPPED) m.skipped = v;
     else if (key == META_HOOKS_VARIETY_SHORT) m.variety_short = v;
     else {
+        const std::string_view name = field_of_key(key);
         for (const HooksField& f : hooks_fields()) {
-            if (key.substr(META_HOOKS_PREFIX.size()) == f.name) {
+            if (name == f.name) {
                 m.tuning.*(f.member) = v;
             }
         }
@@ -654,17 +789,23 @@ using hooks_detail::num;
 
 namespace {
 
-constexpr std::array<HooksField, 10> FIELDS = {
-    HooksField{"annals", 0, 1, &HooksTuning::annals},
-    HooksField{"annals_min_years", 0, 12000, &HooksTuning::annals_min_years},
-    HooksField{"rolls", 0, 1, &HooksTuning::rolls},
-    HooksField{"roll_min_battles", 1, 1000, &HooksTuning::roll_min_battles},
-    HooksField{"plunder", 0, 1, &HooksTuning::plunder},
-    HooksField{"near_cells", 1, 1024, &HooksTuning::near_cells},
-    HooksField{"claim_years", 0, 12000, &HooksTuning::claim_years},
-    HooksField{"floor", 0, 1, &HooksTuning::floor},
-    HooksField{"floor_hooks", 0, 1000, &HooksTuning::floor_hooks},
-    HooksField{"floor_templates", 0, 25, &HooksTuning::floor_templates},
+constexpr std::array<HooksField, 15> FIELDS = {
+    HooksField{"annals", 0, 1, &HooksTuning::annals, false},
+    HooksField{"annals_min_years", 0, 12000, &HooksTuning::annals_min_years, false},
+    HooksField{"rolls", 0, 1, &HooksTuning::rolls, false},
+    HooksField{"roll_min_battles", 1, 1000, &HooksTuning::roll_min_battles, false},
+    HooksField{"plunder", 0, 1, &HooksTuning::plunder, false},
+    HooksField{"near_cells", 1, 1024, &HooksTuning::near_cells, false},
+    HooksField{"claim_years", 0, 12000, &HooksTuning::claim_years, false},
+    HooksField{"floor", 0, 1, &HooksTuning::floor, false},
+    HooksField{"floor_hooks", 0, 1000, &HooksTuning::floor_hooks, false},
+    HooksField{"floor_templates", 0, 25, &HooksTuning::floor_templates, false},
+    // P6-07b 7.2: absent = 0, the 0.51.0 rule.
+    HooksField{"relic_cast_out_cult", 0, 1, &HooksTuning::relic_cast_out_cult, true},
+    HooksField{"lair_raid_first", 0, 1, &HooksTuning::lair_raid_first, true},
+    HooksField{"road_one_per_ruin", 0, 1, &HooksTuning::road_one_per_ruin, true},
+    HooksField{"faction_cap", 0, 1000, &HooksTuning::faction_cap, true},
+    HooksField{"books_oldest_first", 0, 1, &HooksTuning::books_oldest_first, true},
 };
 
 }  // namespace
@@ -825,7 +966,7 @@ void run_hooks(StageContext& context) {
     for (const db::QuestHookParamRow& row : hk.params) {
         context.write_quest_hook_param(row);
     }
-    // 9.3: the eighteen keys in key order.
+    // 9.3: the twenty-three keys in key order (P6-07b 8).
     for (const std::string& key : derive::hooks_meta_keys()) {
         derive::HooksMeta m;
         m.tuning = t;
@@ -847,8 +988,9 @@ void run_hooks(StageContext& context) {
         else if (key == derive::META_HOOKS_SKIPPED) v = m.skipped;
         else if (key == derive::META_HOOKS_VARIETY_SHORT) v = m.variety_short;
         else {
+            const std::string_view name = derive::hooks_detail::field_of_key(key);
             for (const derive::HooksField& f : derive::hooks_fields()) {
-                if (key.substr(derive::META_HOOKS_PREFIX.size()) == f.name) v = t.*(f.member);
+                if (name == f.name) v = t.*(f.member);
             }
         }
         context.set_meta_integer(key, v);
