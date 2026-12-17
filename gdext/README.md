@@ -34,7 +34,7 @@ installed by `tools/ci/fetch-art.sh`, as the Godot editor is by
 `game/assets/` both sources work.
 
 - **Archive**: `unmapped-art-<set>-v<version>.zip` holds every file in a
-  sub-folder of the set (`<set>/<folder>/...`) a folder
+  sub-folder of the set (`<set>/<folder>/...`), a folder
   `NOTICES/` with copies of the credits, manifest and licence texts, and a
   member `SHA512SUMS`.
   Reproducible: sorted members, stored (not compressed), fixed time and mode.
