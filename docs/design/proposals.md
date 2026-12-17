@@ -2740,3 +2740,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - New codes may be appended to either list later; the viewer would draw an unknown one as bare or granite. Codes are never renumbered.
 - Interim choice: the viewer keeps its own field until the layer exists, and switches in the V3D stage after P6-07a merges.
 - Status: open, for the lead (P6-07a spec)
+
+### V3D-14 fairy motes: what the particles want from an enchantment layer (viewer engineer, 2026-12-16)
+
+- Finding: Paul's headset review found the haze sells the evil places but not the fairy ones. V3D-14 r9 (spec 6.14) lightens the fairy haze and adds world-anchored fireflies (night, fewer at dusk and twilight) and pale sparkles (day) near the head. Their number follows the `fairy_standin` weight at each mote's own place, which is a guess from ownership: 350 on every cell of a faerie-held region and up to 1000 round a faerie settlement, fading to 0 at 700 m. So the motes are as thick on bare rock or a farmed slope inside the realm as in its woods, they stop at a region's sale or conquest, and nothing else in the world (an old faerie wood after the realm fell, a wizard's tower, an artifact's resting place) can glow.
+- What the particles would want from a real layer (the proposal "an enchantment or mood layer in the world file", 2026-12-12): (a) a strength per 16 m cell (or sources with a place, radius and falloff) that is a fact of the land by year, not of who owns it; (b) a kind per source (fae, arcane, holy, and later others) so each kind can choose its particles, colours and hours: fae fireflies and sparkles, arcane motes of another colour, hallowed ground a light but no insects; (c) focal places with a peak (rings, groves, springs, standing stones) rather than only a smooth kernel, so the density gathers where a story would put it; (d) optionally a preference for night or day per source. The particles need nothing more: the anchoring of 6.14 takes a weight per point and a kind and stays as built.
+- Interim choice: as built, the stand-in weight (`--fairy-motes on|off`, default on).
+- Status: open, for Paul (with the 2026-12-12 entry).

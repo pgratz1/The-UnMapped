@@ -361,6 +361,8 @@ void TerrainPreview::moods_open() {
     }
     mood_field_.region = scene_.region;
     mood_field_.set_fairy(fairy_);
+    mote_kernels_.clear();  // 6.14: the motes' kernels follow the field
+    motes_cell_ = terrain::AnchorCell{-1, -1};
 }
 
 void TerrainPreview::apply_mood_light() {
@@ -670,7 +672,7 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
         shader->set_code(terrain::low_fog_shader_code());
         low_fog_mat_.instantiate();
         low_fog_mat_->set_shader(shader);
-        low_fog_mat_->set_render_priority(127);  // after every other transparent surface
+        low_fog_mat_->set_render_priority(126);  // after every other transparent surface but the fairy motes (6.14), which fog themselves
         godot::Ref<godot::QuadMesh> quad;
         quad.instantiate();
         quad->set_size(godot::Vector2(2.0f, 2.0f));

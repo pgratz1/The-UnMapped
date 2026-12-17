@@ -256,7 +256,7 @@ endforeach()
 # corruption grid and faerie land (seed 43 at 512 has faerie realms at the
 # end year).
 detail_check("512 world, --time noon (V3D-14 T184, T185, T187)" w512 ${_expect} --ground-detail off --no-boulders --no-trees --time noon)
-foreach(_t "ok    T184 the viewer's mood weights" "ok    T185 fog end at the corruption peak" "ok    T187 fairy stand-in")
+foreach(_t "ok    T184 the viewer's mood weights" "ok    T185 fog end at the corruption peak" "ok    T187 fairy stand-in" "ok    T220 fairy motes")
     string(FIND "${STEP_OUTPUT}" "${_t}" _at)
     if(_at LESS 0)
         message(FATAL_ERROR "terrain check: V3D-14 part 2 no '${_t}'")
@@ -269,19 +269,19 @@ if(_at LESS 0)
 endif()
 execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
     -- "${WORK_DIR}/w512/world.db" --check "${WORK_DIR}/w512" --expect-terrain3d ${_expect} ${_off}
-    --time 24:00 --look-v3d13 sky,trees --stars yes --clouds x --moods fog --mood-radius 600 --fog-mode exp
+    --time 24:00 --look-v3d13 sky,trees --stars yes --clouds x --moods fog --mood-radius 600 --fog-mode exp --fairy-motes x --wind-time 4000
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
 foreach(_text "--time 24:00: HH:MM (00:00 to 23:59) or dawn, morning, noon, afternoon, dusk, twilight, night"
               "--look-v3d13 sky,trees: all, or a comma list of sky, time, moods, wind, weather" "--stars yes: on or off" "--clouds x: on or off"
               "--moods fog: on, off, or a comma list of corrupt, mist, moor, steppe, canopy, high, fairy_standin" "--mood-radius 600: 64 to 512"
-              "--fog-mode exp: depth or volumetric")
+              "--fog-mode exp: depth or volumetric" "--fairy-motes x: on or off" "--wind-time 4000: 0 to 3600")
     string(FIND "${_err}${_out}" "${_text}" _at)
     if(_rc EQUAL 0 OR _at LESS 0)
         message("${_out}\n[stderr]\n${_err}")
         message(FATAL_ERROR "terrain check: V3D-14 10.1 no refusal '${_text}' (exit ${_rc})")
     endif()
 endforeach()
-message("---- V3D-14 10.1 the refusals of --time, --look-v3d13, --stars, --clouds, --moods, --mood-radius and --fog-mode")
+message("---- V3D-14 10.1 the refusals of --time, --look-v3d13, --stars, --clouds, --moods, --mood-radius, --fog-mode, --fairy-motes and --wind-time")
 # --- 7. Markers (V3D-05 12.2) ---------------------------------------------------------------
 if(_largest STREQUAL "")
     message(FATAL_ERROR "terrain check: the 512 world's check printed no largest settlement")
