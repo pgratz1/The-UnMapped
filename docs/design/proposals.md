@@ -2638,3 +2638,24 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - With it, the world critic's notes on weak hooks: a realm does not ask to recover an evil relic it cast out itself; one fallen town does not give several near-identical abandoned-road hooks; one faction does not fill the list.
 - It settles Q-P6-04a-7. Stage P6-07b, after P6-07 and before the rock layer P6-07a.
 - Status: decided; spec to be written.
+
+### More mythical and magical creatures (P6-08a, P6-09a), decided by Paul on 2026-12-17
+
+- Date: 2026-12-17
+- From: Paul ("we'll need more variety than that. We should think of more mythical and magical monsters to add to the world in places where it makes sense"); list and order proposed by the lead, agreed by Paul ("These sound great, I agree with your recommendations")
+- Design section: 4 (Peoples, beasts and monsters), 5 (Dungeons, What a dungeon holds), 13
+- Problem: the beasts are wolves, bears, boar, deer and giant spiders, and the monsters trolls, ogres, giants, wyverns, dragons, undead and three deep horrors. Little of it is magical, and the guards P6-07b adds are only wolves, bears and giant spiders.
+- Principle: each creature is tied to the thing that explains why it is there. The agreed list, as a starting point for the spec:
+  - old battlefields and barrows: ghouls, barrow-wights, carrion birds grown too large;
+  - corrupted woods and blighted land: twisted trees that walk, beasts warped by the blight;
+  - old forests, faerie ones above all: tree-guardians, unicorns, a white stag, will-o'-the-wisps;
+  - fens and marshes: hydras, hags, the drowned dead;
+  - high mountains: griffins, rocs, stone-skinned basilisks;
+  - lakes, rivers and coasts: water-horses, lake serpents;
+  - abandoned towers of casters: bound elementals, animated armour, failed experiments;
+  - fallen temples and shrines: gargoyles, a guardian the god left behind;
+  - where an evil relic lies: creatures slowly changed by it.
+- Not every creature is an enemy: a unicorn or a tree-guardian may be something the player is glad to find.
+- P6-08a Creatures of place: a derivation stage after the settlement plans (P6-08) and before the site plans (P6-09), so that layouts are designed around who lives there. It places creatures as dungeon inhabitants and wilderness dwellers after history is finished; no history byte changes.
+- P6-09a New named monsters: three or four kinds that act in history (candidates: hydra, griffin, hag, lake serpent), which raid, hoard and are slain by heroes as dragons are. It comes at the end of the phase, before the phase close (P6-10). It reopens history, which P6-02 had closed, so every world changes and the balance targets are measured again.
+- Status: decided; specs to be written.

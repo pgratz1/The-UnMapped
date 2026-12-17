@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 442, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 444, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -40,6 +40,13 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### More mythical and magical creatures (answered by Paul in the session, 2026-12-17)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08a-1 | Add creatures tied to their place (ghouls at battlefields, tree-guardians in old forests, hydras in fens, griffins on mountains, constructs in towers, gargoyles in fallen temples and others), placed after history, as a stage between the settlement plans and the site plans? | Yes: stage P6-08a, no change to history; some creatures are not enemies. | Paul, 2026-12-17: "These sound great, I agree with your recommendations". | proposals "More mythical and magical creatures (P6-08a, P6-09a)" |
+| Q-P6-09a-1 | Add three or four new named monsters that act in history (hydra, griffin, hag, lake serpent), though this reopens history and changes every world? | Yes, at the end of the phase: stage P6-09a, before the phase close, with the balance measured again. | Paul, 2026-12-17: as above. | same entry |
 
 ### Thin dungeon worlds (answered by Paul in the session, 2026-12-16)
 
