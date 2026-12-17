@@ -1,6 +1,6 @@
 # V3D-14 Atmosphere
 
-Status: **r10, one reed belt at the shore (6.12) and stone wakes on streams (6.15), a darker night, plants that glowed, more fireflies and the haze checked on the flat screen (6.16), as built (2026-12-17, Paul's flat-screen review); r9, reed colour and density falloff (6.12) and boulder base (6.13), and fairy motes with a lighter fairy haze (6.14), as built (2026-12-16); r8, water and bog plants (6.12) and shadow noise and near boulders (6.13) as built (2026-12-15); r7, part 2 follow-ups from Paul's headset review (2026-12-14); r6, part 2 as built and the clouds refined (2026-12-13); r5, part 1 follow-ups (2026-12-13); r4, part 1 as built (2026-12-13); r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
+Status: **r11, part 3 restated against the code and the swirling low mist added (7), for the engineer (2026-12-17); r10, one reed belt at the shore (6.12) and stone wakes on streams (6.15), a darker night, plants that glowed, more fireflies and the haze checked on the flat screen (6.16), as built (2026-12-17, Paul's flat-screen review); r9, reed colour and density falloff (6.12) and boulder base (6.13), and fairy motes with a lighter fairy haze (6.14), as built (2026-12-16); r8, water and bog plants (6.12) and shadow noise and near boulders (6.13) as built (2026-12-15); r7, part 2 follow-ups from Paul's headset review (2026-12-14); r6, part 2 as built and the clouds refined (2026-12-13); r5, part 1 follow-ups (2026-12-13); r4, part 1 as built (2026-12-13); r3, part 0 as measured (2026-12-13); r2, Paul's decisions (2026-12-12); r1, draft for Paul (2026-12-12).** Fourteenth stage of the 3D terrain viewer track, on top of V3D-13 r21 and V3D-12 ("V3D-0n m" refers to their sections). It answers Paul on the dead-wood forest ("we'll need some more atmospherics like fog and darkness in daytime to sell it if this is meant to be an evil forest") and on wind ("probably only sway stuff immediately around the player ... we may need to tune that threshold"), and the design doc's biome signatures (design 535: "fog in the fens, wind and long sight lines on the steppe, low cloud on the moor, dim green light under forest canopy").
 
 **No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored, unpatched (Terrain3D's generated shader is text-patched as V3D-13 already does); no new dependency. New texture files, if any, are CC0 or AI-generated (Paul, 2026-12-01) and recorded as V3D-07 4 records assets; none is required by this spec (the sky, stars and clouds are procedural). Owner: viewer engineer.
 
@@ -19,10 +19,10 @@ Each part is built, measured and shown to Paul in the headset before the next st
 | 0 | frame budget: measure, win back headroom (4) | as the reductions require; `perf.*`, `frame_trace.*` (existing) |
 | 1 | sky state and day/night (5) | core `gdext/src/terrain/atmosphere.hpp`, `.cpp` (plain C++, `unmapped_terrain_core`, no Godot types); scene `terrain_preview_atmosphere.cpp`; `terrain_preview.cpp` (existing: options, `apply_fog`, keys) |
 | 2 | place moods (6) | `atmosphere.*`; `terrain_preview_atmosphere.cpp`; reads `corruption.hpp`'s grid (existing) |
-| 3 | wind (7) | `atmosphere.*`; the cover shader (`COVER_SHADER_HEAD`, `terrain_preview_cover.cpp`) and the leaf shader (`foliage_shader_code(false)`, `terrain_preview_models.cpp`), existing |
+| 3 | wind and the swirling low mist (7; r11) | core `wind.hpp`, `.cpp`; scene `terrain_preview_wind.cpp`; existing: the cover shader (`COVER_SHADER`, `terrain_preview_cover.cpp`), the leaf shader and a sway variant of `model_shader_code` (`terrain_preview_models.cpp`), the low-fog pass (`LOW_FOG_SHADER`, `atmosphere.cpp`; `low_fog_update`, `terrain_preview_atmosphere.cpp`), options and keys in `terrain_preview.cpp` |
 | 4 | weather (8) | `atmosphere.*`; `terrain_preview_atmosphere.cpp` |
 | VR controls | 10.3 | `vr_move.hpp`, `.cpp` and `terrain_preview_vr.cpp` (existing) |
-| tests | 12 | `gdext/tests/atmosphere_test.cpp` (U305 to U318); `gdext/src/terrain/terrain_check_atmosphere.cpp` (T179 to T195) |
+| tests | 12 | `gdext/tests/atmosphere_test.cpp` (U305 to U318); `gdext/src/terrain/terrain_check_atmosphere.cpp` (T179 to T195); part 3: `gdext/tests/wind_test.cpp` (U312, U400 to U406), `gdext/src/terrain/terrain_check_wind.cpp` (T188 to T190, T260 to T266) |
 
 ## 3. Rules for every part
 
@@ -562,47 +562,117 @@ Paul: "the whole place looked a bit too bright for nighttime"; one pine at `572 
 
 ## 7. Part 3: wind
 
-### 7.1 Direction and strength
+r11 (2026-12-17) restates this part against the code at 142c7450 and adds the swirling low mist (7.5; Paul, 2026-12-17: "some swirling, low-lying mist in some places"). The clock `unmapped_wind_time` and `--wind-time` are built (6.14); nothing else of this part is. Code: core `gdext/src/terrain/wind.hpp`, `.cpp` (new, plain C++: 7.1, the CPU mirror of 7.3, 7.5's cell channels and time factors, options, status); scene `terrain_preview_wind.cpp` (new: globals, mist window, noise texture); the shaders named in 7.2 and the low-fog shader (`LOW_FOG_SHADER`, `atmosphere.cpp`).
 
-- Direction: the unit vector of the `climate` row's `wind_toward` D8 code (P1-03; P1-00 2.3's codes, 0 east to 7 north-east), as V3D-12 5 reads it for waves (`scene_.wind_toward`). No row: toward NE (code 7), and the status says `wind direction assumed`.
-- Strength s, per mille: clamp(weather base (8.2) + Σ_m W'_m × Δ_m / 1000 (6.4's wind column), 0, 1000), integer.
-- Global shader parameters: `unmapped_wind_dir` (vec2, x east, y south: the world XZ), `unmapped_wind_strength` (s / 1000), `unmapped_wind_time` (R4), `unmapped_wind_radius` (D). Declared as `unmapped_camera` is (to be confirmed by the engineer where that is done).
+### 7.1 Direction and strength (integer core)
+
+- Direction `dir`: the unit vector of the `climate` row's `wind_toward` D8 code (P1-03; 0 east to 7 north-east), `scene_.wind_toward` as V3D-12 reads it. The scene reads the row also when the water is not built. No row: NE (code 7), status `wind direction assumed`.
+- Strength s, per mille, int64: s = clamp(B_w + (Σ_m W'_m × Δ_m) / 1000, 0, 1000), the sum over 6.4's wind column in mood order, one division truncating toward zero. **B_w = `wind_base_pm`, the one wind input part 4 sets** from 8.2's wind base; until then 250 (clear's row). `--wind-strength n` replaces s.
+- Global shader parameters, added in `_ready` with `unmapped_wind_time` and set only on change: `unmapped_wind_dir` (vec2, x east, y south: world X, Z), `unmapped_wind_strength` (s / 1000 with sway on, else 0), `unmapped_wind_radius` (D, m), `unmapped_wind_shadows` (1 or 0). The head centre is the existing `unmapped_camera` (R5).
 
 ### 7.2 What sways
 
-Only vegetation drawn within D of the head centre; nothing beyond.
-
-| Drawn by | Sways | Amplitude A at s = 1000 | Frequency f |
+| Drawn by (material) | A at s = 1000 | h₀ | f |
 | --- | --- | --- | --- |
-| cover shader: grass, flowers, ferns, reeds, small plants (V3D-08, V3D-09 cover kinds) | yes | grass and reeds 0.10 m; flowers, ferns and small plants 0.06 m | 1.3 Hz |
-| leaf shader (`foliage_shader_code(false)`), LOD 0 of trees and shrubs in the near tier | leaves only | shrubs 0.05 m; tree leaves 0.035 m | 1.8 Hz flutter, plus 0.35 Hz bough motion of 0.5 A |
-| bark and rock shaders (`model_shader_code`), placed rock, stones | no | | |
-| LOD 1 and beyond, far tier, impostor cards (`impostor_class_shader_code`) | **no** | | |
+| cover shader, c0 grass, c1 dry grass, c7 tall grass, c10 reeds, c11 silver grass (with 6.12's bog draws) | tip 0.14 m | 0 | 1.3 Hz |
+| cover shader, c2 fern, c6 meadow herbs, c8 bracken, c9 ferns | tip 0.08 m | 0 | 1.3 Hz |
+| leaf shader (`foliage_shader_code(false)`) and bark of trees (kinds 0, 1) | bough 0.015 × H; leaves add a flutter of 0.02 m | 0.25 | bough 0.35 Hz, flutter 1.8 Hz |
+| leaf and bark of shrubs (kind 2) | bough 0.04 × H; flutter 0.015 m | 0 | 0.6 Hz, flutter 1.8 Hz |
+| bark of dead trees (`DEAD_KIND`) | bough 0.006 × H | 0.25 | 0.35 Hz |
+| still: cover c3 litter, c4 twigs, c5 stones (`STONE`); snags (kind 4), stumps; boulders, crags, rock; placeholders and hulls (`vegetation_scene`); impostor cards (`foliage_shader_code(true)`, `impostor_class_shader_code`), shadow-only class cards, the far tier | 0 | | |
 
-The near vegetation tier reaches 1,536 m at `vr` (V3D-10 8.2), far beyond what Paul means by "immediately around the player"; the sway zone is therefore its own radius inside it (interim reading, Q-V3D-14-3).
+Bark gets the block through a new variant `model_shader_code(two_sided, snow, sway)` (both sidednesses); rocks keep the variant without it. Per material, uniforms `sway_amp` (cover: metres at the tip; models: per metre of H), `sway_h0`, `sway_freq`, `leaf_flutter` (leaf shader), `sway_height` (models: the top of the asset's LOD 0 mesh in local units; cover: `cover_height`, W96 answered) and `sway_reach` (below). H = `sway_height` × length(MODEL_MATRIX[1].xyz), the instance's height in metres.
 
-### 7.3 Sway displacement (vertex shader, normative form)
+**Reach.** `sway_reach` = min(D, R_imp), R_imp the nearest distance at which the slot can be drawn by an impostor: `lod_switch(slot, 2)[0]` × lod scale × (1 − `LOD_SPREAD`/2) × (1 − `LOD_SOFT`) (vr: trees 56.4 m, shrubs 30.1 m; flat 112.8 and 60.2); cover has no impostor (R_imp = cover end). So nothing that sways is ever swapped for a still card. At vr LOD 1 of trees begins at about 15 m and of shrubs at 11 m, so LOD 0 and LOD 1 both sway (r1's "LOD 1 never sways" would have made every tree between 15 and 30 m jump at its dither swap).
 
-For a vertex at world position P with relative height h ∈ [0, 1] above its instance's base (cover: the blade's local y over its height; leaves: local y over the model's height; the attribute that gives it per mesh to be confirmed by the engineer, W96):
+### 7.3 Sway displacement (vertex shader, normative)
 
-- fade = 1 − smoothstep(0.7 D, D, |P_xz − camera_xz|) (head centre).
-- phase φ = dot(P_xz, dir) / 6 m + 2π × (instance hash / 2³²) (the instance's existing keyed hash or its stand, as V3D-09 uses).
-- gust = 0.75 + 0.25 sin(2π × 0.11 × t_w + dot(P_xz, dir) / 37 m) (gusts travel downwind).
-- offset = dir × s × A × h² × fade × gust × (0.35 + 0.65 sin(2π f t_w + φ)), plus 0.3 of it along the perpendicular at frequency 1.7 f.
+In `vertex()`, after the existing shape edits (cover: after `lean`, before `VERTEX *= s`; models: before the LOD block); `TAU` = 2π, t = `unmapped_wind_time`, all world-space metres:
 
-At s = 0 or D = 0 the shaders are unchanged in effect (the offset is 0; T189 compares pictures). The shadow pass runs the same vertex code, so shadows sway with their plants.
+```
+mat3 B = mat3(MODEL_MATRIX); vec3 O = MODEL_MATRIX[3].xyz; vec3 P = O + B * VERTEX;
+bool shadow = PROJECTION_MATRIX[3][3] > 0.5;          // the directional splits are the only orthographic pass (R7, W100)
+float R = sway_reach;
+float fade = R > 0.0 ? 1.0 - smoothstep(max(R - 9.0, 0.0), R, distance(O, unmapped_camera)) : 0.0;
+float ws = unmapped_wind_strength * (shadow ? unmapped_wind_shadows : 1.0);   // not `s`: the cover shader has one
+if (fade > 0.0 && ws > 0.0) {
+  float h = clamp((VERTEX.y / sway_height - sway_h0) / (1.0 - sway_h0), 0.0, 1.0);   // cover: hfrac
+  float x = dot(P.xz, unmapped_wind_dir);
+  float u = <instance hash in [0,1)>;                   // cover: cover_shift; models: h1 + 0.5 of the existing hx
+  float g = 0.75 + 0.25 * sin(TAU * (0.11 * t - x / 37.0));          // gusts travel downwind at 4.1 m/s
+  float b = 0.35 + 0.65 * sin(TAU * (sway_freq * t - x / 8.0 + 0.5 * u));
+  float c = 0.30 * sin(TAU * (1.7 * sway_freq * t + u));
+  float w = ws * A * g * fade * h * h;                  // A: sway_amp (cover), sway_amp * H (models)
+  vec3 d = vec3(unmapped_wind_dir.x, 0.0, unmapped_wind_dir.y) * (w * b) + vec3(-unmapped_wind_dir.y, 0.0, unmapped_wind_dir.x) * (w * c);
+  d.y += ws * leaf_flutter * fade * clamp(VERTEX.y / sway_height, 0.0, 1.0) * sin(TAU * (1.8 * t + dot(P, vec3(0.9, 0.6, 1.3))));  // leaf shader only
+  VERTEX += transpose(B) * d / dot(B[0], B[0]);       // B = k·Q (W99); else inverse(B) * d
+}
+```
 
-### 7.4 Options
+- **Anchoring.** Below h₀ (and at h = 0) the offset is exactly 0: plant feet, roots in water and the lower quarter of trunks never move. Vertices below the local origin clamp to h = 0.
+- **Swap.** The offset depends only on P, O, H, u, t and material constants, so LOD 0 and LOD 1 of one instance (one transform, one leaf and one bark material across LODs; W99 confirms) move together through the dither crossfade, and cover LOD 0 and 1 alike. Leaves and the branches they sit on take the same bough offset; only the flutter (≤ 2 cm, vertical) is the leaves' own.
+- **Bound:** |d| ≤ 1.05 × s × A + s × `leaf_flutter`. At s = 0, D = 0 or `--wind off` the block adds exactly 0.
+- **Shadows.** Only LOD 0 trees and shrubs cast (V3D-10; cover and LOD 1 do not, past LOD 0 a still class card casts), so those shadows sway with their plants when `unmapped_wind_shadows` is 1; a tree drawn at LOD 1 within the reach sways over a still card shadow (accepted: centimetres on a shadow 15 m or more away).
+- **Both eyes.** No `CAMERA_POSITION_WORLD`, `VIEW_INDEX` or `EYE_OFFSET` in the block (the fade uses the head centre, the same in both eyes and in the shadow pass, where `CAMERA_POSITION_WORLD` is the light's).
+- **Collision and picking** (V3D-15 6, V3D-11 picking) read the unswayed instances. That is exact where it matters: trunk circles sit at stem feet, where trees do not move (h₀); shrubs, reeds and cover do not block; boulders do not sway. Picking is off by at most the offset (centimetres). VR has no collision yet (Q-V3D-15-5).
 
-`--wind on|off` (default on), `--wind-strength auto|0..1000` (auto: 7.1), `--wind-radius <m>` D (0 to 200, default **30**), `--wind-time <s>` (R4). Key Z switches wind on and off.
+### 7.4 Sway and the shadow noise (6.13)
 
-### 7.5 Stereo and comfort
+- **Updates.** Godot 4.7.2 redraws the directional splits every frame (W101), so moving casters add no update; the cost is the block in the vertex shader of LOD 0 casters, once per split per frame, not per eye.
+- **Noise.** Swaying casters move their shadows on purpose. 6.13's measure (tree-shadowed pixels changing per frame in the head-motion replay) is taken at a frozen clock, where it must stay at r8's figures within the two-round noise (MW2). The same replay with `--replay` (clock frame / 90) at `--wind-strength 1000` is reported with `--wind-shadows on` and `off`: the share that the sway adds, for Paul.
+- **Comparison switch:** `--wind-shadows on|off` (default on) sets `unmapped_wind_shadows`; plants still sway, their shadows hold the rest pose.
 
-The displacement is in world space, so both eyes see the same moved geometry. Amplitudes are centimetres and only near the player, so peripheral motion stays small; nothing moves the ground or the horizon.
+### 7.5 Swirling low mist
 
-### 7.6 Cost cap (part 3)
+**Techniques compared** (VR, 2048):
 
-**≤ +0.3 ms own median and ≤ +0.3 ms p99** at 2048 in VR, at s = 1000 (storm), shadow pass included. First cut: D 30 → 20 m; second: no sway in the shadow pass.
+| | (a) wisps marched inside the low-fog pass (6.11) | (b) world-anchored soft sheets or particles near the head | (c) `FogVolume` with animated noise (6.7) |
+| --- | --- | --- | --- |
+| stereo | per pixel per eye from depth, world positions: correct | horizontal sheets correct, camera-facing ones turn with the head and swim | froxels per view swim (6.11) |
+| reads as | 3-D patches that churn, thick and thin | flat cards seen edge-on at eye height | soft banks, low detail |
+| head passes through | density fades in over 0.3 to 2 m: wisps round the legs, never a wall | a sheet crossing the near plane veils the view at once | correct |
+| overdraw | none added: the pass already exists | 3 to 6 blended layers over much of the view | none |
+| cost | march of 8 steps, 3 fetches each, on pixels below the mist ceiling: +0.05 to 0.15 ms where the pass is drawn; the pass itself (part 2: 0.2 to 0.3 ms) where only mist draws it | 0.3 to 0.8 ms | 1.5 to 4 ms |
+
+**Chosen: (a).** It adds no geometry, no blending layer and no screen-fixed pattern, and it meets the existing low fog in one place.
+
+**Cell channels** (integer per mille, per 16 m cell): bog = I_mist (6.1: 1000 marsh, fen; 700 wet woodland), 0 with the mist mood masked; evil = clamp(2 × (I_corrupt − 250), 0, 1000) (6.1's I_corrupt: full from 750), 0 with the corrupt mood masked or key X off; water = 1000 × n / 9, truncating, n the count of the cell's nine points (centre, corners, edge midpoints) where lake or pool level water stands over the drawn ground (not ribbons, sheets or channels); floor = the drawn ground at the centre, or the level-water surface there when higher (m).
+
+**Time factors** (per mille, from e in centidegrees, linear between, truncating): f_bog 1000 at e ≤ 600, 600 at e ≥ 1400; f_evil 1000; f_water 0 at e ≤ −1200, 1000 from −600 to 600, 0 at e ≥ 1400. Presets: dawn, dusk, twilight: bog 1000, water 1000; night: bog 1000, water 0; morning, noon, afternoon: bog 600, water 0. Evil 1000 at every time.
+
+**Place weight** at a point, per mille: m = max(bog × f_bog, evil × f_evil, water × f_water) / 1000 × (1000 − W'_fairy_standin) / 1000 × M_w / 1000, with **M_w = `mist_weather_pm`, the one mist input part 4 sets** (default 1000). Fairy places stay clear (Paul, 2026-12-15); this also keeps the motes, which the wisps do not dim, out of mist. The shader takes the channels bilinearly from the window texture, so m is continuous: no edge appears at a cell or biome boundary.
+
+**Window.** `mist_tex`, RGBA16F, 128 × 128 texels, one per cell (R bog, G evil, B water as fractions; A floor − `mist_base_y`), linear filter, clamped, the head's cell at its centre; values outside the map 0. Built in a `WorkerThreadPool` task at load and when the head's cell is more than 32 cells from the centre, on key X, a mood-mask change and Alt+G or Alt+J; the old window serves until the new one is ready (shared cells give equal values). A time step changes only uniforms. `mist_noise`: RG8, 64 × 64, repeat, linear, no mipmaps; texel (x, y) = the top byte and the next of `mix64(MIST_NOISE_KEY ^ (y << 32 | x))`, `MIST_NOISE_KEY` 0x6D69737477697370 ("mistwisp").
+
+**Density** at a world point p, per metre (floats in the shader; v = 0.25 + 1.0 × s/1000 m/s; ⊥ = the perpendicular of `dir`):
+
+```
+q  = p.xz - dir * v * t;     qw = p.xz - dir * 0.6 * v * t + perp * 0.15 * v * t
+wv = textureLod(mist_noise, qw / 23.0 + vec2(0.0, 0.013 * t), 0.0).rg - 0.5       // the swirl: a warp that drifts slower and sideways
+qq = q + 9.0 * wv
+n  = 0.7 * textureLod(mist_noise, qq / 17.0, 0.0).r + 0.3 * textureLod(mist_noise, qq / 5.0 + vec2(0.31 * p.y, 0.0), 0.0).g
+hh = p.y - (mist_base_y + floor(p.xz));  thick = MIST_TOP_M * (0.6 + 0.8 * n)          // 1.8 to 4.2 m
+rho_W = MIST_DENSITY * m(p.xz) * smoothstep(-0.5, 0.4, hh) * (1.0 - smoothstep(0.35 * thick, thick, hh))
+        * smoothstep(0.62 - 0.22 * m, 0.87 - 0.22 * m, n) * smoothstep(0.3, 2.0, s_ray) * (1.0 - smoothstep(0.6 * MIST_RANGE_M, MIST_RANGE_M, s_ray))
+```
+
+Starting values: `MIST_TOP_M` 3, `MIST_DENSITY` 0.07, `MIST_RANGE_M` 48, `MIST_STEPS` 8. Patches 5 to 15 m across with clear gaps, denser and wider where m is high; they drift downwind at 0.25 to 1.25 m/s and churn as the warp moves against them.
+
+**March and the low fog without doubling.** When `mist_on` and the ray from the eye meets the slab below `mist_ceiling` (the highest floor in the 7 × 7 cells round the head + 1.4 × `MIST_TOP_M`) within [0.3 m, min(depth, `MIST_RANGE_M`)], take `MIST_STEPS` samples at s_i = a + (b − a)((i + 0.5)/N)² over that segment, each weighted by its interval. τ_W = Σ max(0, ρ_W − ρ_L) Δs, ρ_L the existing layer's density at the sample (density × min(1, exp(−(y − top)/falloff)) × its clear-and-ramp factor). The layer's own integral stays analytic as now, so the mist adds only where it is denser than the layer: the sum is max(ρ_L, ρ_W) along the ray. Colour = (τ_L × `fog_colour` + τ_W × `mist_colour`)/(τ_L + τ_W); α = 1 − exp(−(τ_L + τ_W)); sky haze and `max_alpha` as now. Steps are not dithered on screen. With `mist_on` false or nothing to march, the pass runs today's code exactly.
+
+**Night.** `mist_colour` = the combined fog colour (6.5, already scaled by the light level) × (0.6 + 0.4 × `mood_light_level`), so blending can only move a pixel toward a colour at or below the night fog's. Acceptance: at night, lower-half mean luma with mist on over off ≤ 1.03 at the fen and the dead wood.
+
+**Drawn when.** The pass is shown when part 2 needs it or when mist_near > 0 (the largest m over the 7 × 7 cells round the head, CPU, integer); elsewhere nothing is drawn and nothing costs. Alt+F (fog off) removes the pass and the mist with it.
+
+**Status:** `mist 0.80 (bog)` (m at the head, truncated; the source with the largest weighted channel: `bog`, `evil`, `water`), `mist none`, `mist off`; printed as the moods are (10.4).
+
+### 7.6 Stereo and comfort
+
+Sway and mist are functions of world positions, the head centre, the clock and options: both eyes see the same plant and the same wisp at their own depth. Nothing moves the ground or the horizon; small parts move at 0.35 to 1.8 Hz by centimetres, which is motion, not R6's brightness flicker; mist moves at most 1.25 m/s and fades in over 2 m of the eye.
+
+### 7.7 Cost cap (part 3) and measurement
+
+**≤ +0.3 ms own median and p99** at 2048 in VR, shared: **sway ≤ 0.15 ms** (forest start, `--wind-strength 1000`, shadows on), **mist ≤ 0.15 ms** (fen `932 1301` at dusk and dead-wood pool `901 1713` at night, where part 2 already draws the pass; and on 1024 the lake `611 253` at dusk, where only the mist draws it). Whole part: fen at dusk with `--wind-strength 1000`. Method as 6.14 (stereo proxy, quality vr, `--gpu-view` p10, 4 alternating rounds), variants: default, `--wind off`, `--wind-shadows off`, `--mist off`, base 142c7450. MW1 is that table; MW2 the 6.13 replay of 7.4. Anything over 0.15 ms in all is shown to Paul (Q-V3D-14-5). Cuts in order: sway — no sway in shadows, then D 30 → 20 m (shown to Paul, since he chose 30); mist — `MIST_STEPS` 8 → 5, then `MIST_RANGE_M` 48 → 32 m.
 
 ## 8. Part 4: weather
 
@@ -659,6 +729,7 @@ Rain and snow are world objects seen by both eyes at their true depth; the emitt
 - Water (V3D-12): the water shader's sky and sun inputs must follow the moving sun and sky colour (to be confirmed by the engineer which uniforms it reads, W97); its waves keep their direction from the same wind row; wave speed does not change with weather in this stage.
 - Far cards' backlight (V3D-13 18.2) reads `unmapped_sun_toward`, which now follows the casting light.
 - Corruption (V3D-09 7) is unchanged; the `corrupt` mood reads its grid and follows key X.
+- r11, part 3: the low-fog pass (6.11) carries the mist (7.5) and is drawn also where only mist needs it; the fairy motes (6.14) are drawn after it and dimmed by the layer only, which is why mist is held off fairy land; V3D-15's collision reads unswayed stems (7.3); the 6.13 noise measure is taken at a frozen clock (7.4).
 
 ## 10. Options, keys, VR controls, status
 
@@ -666,13 +737,18 @@ Rain and snow are world objects seen by both eyes at their true depth; the emitt
 
 | Option | Values | Default |
 | --- | --- | --- |
-| `--look-v3d13 <list>` | `all`, or a comma list of `sky`, `time`, `moods`, `wind`, `weather`: those items as V3D-13 r21 | none |
+| `--look-v3d13 <list>` | `all`, or a comma list of `sky`, `time`, `moods`, `wind`, `mist`, `weather`: those items as V3D-13 r21 (`wind`, `mist`: shaders built without the sway block or the march) | none |
 | `--time` | 5.1 | `afternoon` |
 | `--weather` | 8.1 | `auto` |
 | `--moods` | `on`, `off`, or a comma list of mood ids to turn off (6.1) | on |
 | `--mood-radius <m>` | 64 to 512 | 160 |
 | `--fog-mode` | `depth`, `volumetric` | `depth` |
-| `--wind`, `--wind-strength`, `--wind-radius`, `--wind-time` | 7.4 (r9: `--wind-time` and the clock built with 6.14) | on, auto, 30, interactive clock |
+| `--wind` (r11) | `on`, `off`: sway on or off (the mist still drifts with s) | on |
+| `--wind-strength` | `auto` (7.1) or 0 to 1000 (`: auto or 0 to 1000`) | auto |
+| `--wind-radius <m>` (r11: was 0 to 200) | 0 to 60 (`: 0 to 60`); each material sways to min(D, R_imp), 7.2 | 30 |
+| `--wind-shadows` (r11, 7.4) | `on`, `off` | on |
+| `--wind-time <s>` (r9, 6.14) | 0 to 3600 | interactive clock (R4) |
+| `--mist` (r11, 7.5) | `on`, `off` | on |
 | `--precip` | `on`, `off` | on |
 | `--lightning` | `on`, `off` | on |
 | `--stars`, `--clouds` | `on`, `off` | on |
@@ -681,11 +757,13 @@ Rain and snow are world objects seen by both eyes at their true depth; the emitt
 | `--rock-detail` (r8, 6.13) | `on`, `off` | on |
 | `--fairy-motes` (r9, 6.14) | `on`, `off` | on |
 
-Environment: `UNMAPPED_ATMOSPHERE=off` = `--look-v3d13 all`. Refusals follow V3D-07's pattern (`--<option> <v>: <allowed values>`, exit 1); `--look-v3d13 <v>: all, or a comma list of sky, time, moods, wind, weather`. Every option is accepted with `--vr` (V3D-11 6.1) and with `--perf` (the paths' camera is fixed, the atmosphere is not).
+Environment: `UNMAPPED_ATMOSPHERE=off` = `--look-v3d13 all`. Refusals follow V3D-07's pattern (`--<option> <v>: <allowed values>`, exit 1); `--look-v3d13 <v>: all, or a comma list of sky, time, moods, wind, mist, weather` (r11: `mist` added). Every option is accepted with `--vr` (V3D-11 6.1) and with `--perf` (the paths' camera is fixed, the atmosphere is not).
 
 ### 10.2 Keys (flat window)
 
 Y next time preset, Shift+Y previous; U next weather, Shift+U previous; I moods on and off; Z wind on and off. These letters are unused today (the preview binds W, A, S, D, E, Q, R, T, G, J, K, L, V, X, C, O, F, P, M, N, B, H). `HUD_KEYS` gains `, Y time, U weather, I moods, Z wind`.
+
+r11: V3D-15 4 put every look key behind Alt (I is Alt+I there; Alt+R, T, G, J, K, L, V, C, F, X, P, O, I, M are taken). Part 3 binds **Alt+Z** sway on and off and **Alt+N** mist on and off (each prints its status line); a bare Z or N press behaves as V3D-15's bare look letters (`view keys need Alt: Alt+Z wind`; bare N stays the marker jump). `HUD_ALT_KEYS` gains `, Z wind, N mist`. Part 4's U follows the same rule when built. No new VR control: Paul compares variants by launch options (12.4).
 
 ### 10.3 VR controls
 
@@ -702,9 +780,11 @@ The right trigger stays free (the design's point-and-trigger casting). Both new 
 
 `atmosphere: time 13:32 (afternoon, sun 210/39), weather rain (auto: 1130 mm, 6.4 C), wind 0.60 toward NE to 30 m; moods corrupt 0.62, mist 0.00, moor 0.00, steppe 0.00, canopy 0.41, high 0.00, fairy (stand-in) 0.00; fog depth to 1100 m` (weights as two-decimal fractions, truncated, as `corruption_fraction`). Variants: `atmosphere: V3D-13 (--look-v3d13 all)`; `fairy (stand-in) none` with no faerie land; `wind direction assumed`. Printed at open, on every key or button change, and when any mood weight crosses a multiple of 0.25 (not every frame).
 
+r11, part 3 items after the weather: `wind 0.35 toward NE to 30 m` (s / 1000 truncated, D), `, shadows still` with `--wind-shadows off`, `wind off`; then `mist 0.80 (bog)`, `mist none` or `mist off` (7.5); a mist value crossing a multiple of 0.25 prints the line as the moods do.
+
 ### 10.5 Trace and bench
 
-The frame trace record format is unchanged (V3D-12 trace v1); each atmosphere change adds a log line `UNMAPPED-VR-TRACE: atmosphere at frame <n>: <status>`, so a replay can be run with the same options. `--bench` gains one line in V3D-07 10.3's form: `UNMAPPED-TERRAIN-BENCH: atmosphere: base <ms>, +sky <ms>, +moods <ms>, +wind <ms>, +weather <ms> (300 frames each, mean; max <ms>)` with weather storm for the last.
+The frame trace record format is unchanged (V3D-12 trace v1); each atmosphere change adds a log line `UNMAPPED-VR-TRACE: atmosphere at frame <n>: <status>`, so a replay can be run with the same options. `--bench` gains one line in V3D-07 10.3's form: `UNMAPPED-TERRAIN-BENCH: atmosphere: base <ms>, +sky <ms>, +moods <ms>, +wind <ms>, +mist <ms>, +weather <ms> (300 frames each, mean; max <ms>)` with weather storm for the last (r11: `+mist` added; `+wind` at `--wind-strength 1000`; a part not built prints `-`).
 
 ## 11. Budget summary (2048, VR, own time)
 
@@ -713,11 +793,11 @@ The frame trace record format is unchanged (V3D-12 trace v1); each atmosphere ch
 | 0 | wins ≥ 1.0 ms | wins ≥ 1.5 ms |
 | 1 sky and day/night | +0.4 | +0.4 |
 | 2 moods (depth fog) | +0.3 | +0.3 |
-| 3 wind (storm strength) | +0.3 | +0.3 |
+| 3 wind (storm strength) and mist (r11: sway ≤ 0.15, mist ≤ 0.15; 7.7) | +0.3 | +0.3 |
 | 4 weather (storm) | +0.5 | +0.5 |
 | **after the stage** | **≤ 6.9 ms** | **≤ 11.1 ms** |
 
-Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Memory added: ≤ 8 MB static, ≤ 16 MB video.
+Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Memory added: ≤ 8 MB static, ≤ 16 MB video (part 3: the mist window 128 KB, the noise 8 KB; a window build on a worker ≤ 5 ms).
 
 ## 12. Tests
 
@@ -732,7 +812,7 @@ Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Me
 | U309 | kernel: K on a hand grid against a brute-force sum (cells outside the map left out, R − d weights, truncation); bilinear W exact at cell centres, continuous across cell edges, clamped at the map edge; altitude factors at 0, 40, 170, 300 m and canopy at 12, 23.5, 35 m; `high` at altitude |
 | U310 | fairy stand-in: hand facts (a faerie region, a faerie settlement, a mixed settlement at 499 and 500 per mille, a non-faerie world) give 350, the fall of 150 to 700 m, and none |
 | U311 | combination: min rule order-independent (every permutation of the reducing moods gives the same V); extension; factor products; colour order fixed; saturation clamp; ambient floor 0.22 |
-| U312 | wind: the eight D8 codes give their unit vectors; no row gives NE and the flag; strength per weather plus mood deltas, clamped; the CPU mirror of 7.3's fade (1 at 0.7 D, 0 at D, 0.5 at 0.85 D) and offset bound (|offset| ≤ 1.3 × A × s) |
+| U312 (r11, `wind_test.cpp`) | wind: the eight D8 codes give their unit vectors; no row gives NE and the flag; s = 250 with no moods, plus mood deltas with one truncating division, clamped at 0 and 1000; `--wind-strength` replaces it; `wind_base_pm` moves it one for one |
 | U313 | weather auto: u from the key; the four bands at their edges (499, 500, 899, 900, 1499, 1500 mm); cumulative choice; T ≤ 0 turns rain and storm to snow; no layers gives clear |
 | U314 | snow share σ at T_h −1.0, 0, +1.0 °C and with height above ground |
 | U315 | lightning: gaps within [45, 120] s for k up to 1000, reproducible; envelope peak ≤ +0.35, total length 0.85 s; frozen clock gives none |
@@ -741,6 +821,13 @@ Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Me
 | U318 | options and status: every option of 10.1 and its refusal text; `--look-v3d13` lists; `UNMAPPED_ATMOSPHERE=off`; the status line of 10.4 on a hand state, with and without faerie land |
 | U330 to U333 (r8, `gdext/tests/shadow_fit_test.cpp`) | the light roll zeroes y·head and keeps the axes orthonormal; it holds within 64 m and is set again past it; Godot's float fit at a still head 10 km out moves the grid more than 0.05 texel in more than half of 120 frames, near the origin in none; with the roll the y grid does not move at four times and four places |
 | U334 (r8) | the vr quality has two splits, atlas 8192 and first split 50 per mille, with texels under 1 cm and 2 cm at the snow pose; the flat qualities keep 4096 and 100 |
+| U400 (r11, `wind_test.cpp`; U400 to U406) | sway mirror of 7.3 in doubles: fade 1 to R − 9, 0 from R, monotone, R = min(D, R_imp) with R_imp 56.4 / 30.1 m (vr) and 112.8 / 60.2 m (flat) from `lod_switch`; offset exactly 0 at s 0, D 0, h ≤ h₀ and h = 0; bound 1.05 s A + s × flutter over 10,000 keyed samples; g(x + 4.07 Δt, t + Δt) = g(x, t); the same offset for two meshes sharing O, H, P (the swap) |
+| U401 | shader text: cover, leaf and bark-sway shaders hold the block once, read `unmapped_camera`, `unmapped_wind_*` and `PROJECTION_MATRIX[3][3]`, and contain none of `TIME`, `CAMERA_POSITION_WORLD` (inside the block), `VIEW_INDEX`, `EYE_OFFSET`; `STONE`, rock, crag, impostor, class-impostor and `--look-v3d13 wind` variants hold no block; 7.2's per-kind uniforms |
+| U402 | mist channels from hand grids (bog 1000 / 700, evil from I_corrupt 250, 500, 750, water 0 to 9 points, floor on land and water); masks (mist mood, corrupt mood, key X) |
+| U403 | mist time factors at e = −1200, −600, 600, 1400 cd and the seven presets (7.5's table); place weight with fairy 0, 500, 1000 and `mist_weather_pm` 0, 500, 1000; bilinear head value exact at cell centres and changing by ≤ 1000 × 0.25 / 16 + 1 per 0.25 m |
+| U404 | the noise texture: bytes from `MIST_NOISE_KEY`, equal on two builds (a hash of the 8,192 bytes pinned in the test), wraps at 64 |
+| U405 | window: the rebuild rule (32 cells), shared cells equal across a rebuild, outside the map 0 |
+| U406 | options, refusals and status of 10.1, 10.2 and 10.4 (r11 items); `--look-v3d13` with `mist`; Alt+Z, Alt+N and the bare-letter hint |
 
 ### 12.2 Terrain check (`gdext-terrain-check`; adds ≤ 40 s on `linux-gcc-debug`)
 
@@ -757,9 +844,16 @@ Every existing run gains `--look-v3d13 all`, so earlier checks keep their number
 | T185 | w1024 `--at-corruption`, noon | luma with moods on over moods off in [0.55, 0.85]; fog end equals 6.5's |
 | T186 | w1024 at the fen cell | fog end ≤ 1,200 m; height fog density 0.08 × w; `--moods mist` (off) restores the base; r7: Godot's height fog density 0, the low-fog pass drawn with density `MOOD_LOW_FOG` × w and a sky haze above 0.2, no pass at zero weights |
 | T187 | a check world with a faerie realm at Y (engineer chooses the seed, named in the check), and w1024 | weight > 0 on faerie land, 0 at a cell 2 km from it; status says `fairy (stand-in)`; on a world without faeries `none` |
-| T188 | w1024 | the cover and leaf shaders hold the sway code; bark, rock, crag, stone and impostor shaders do not; no shader of the preview contains `TIME`; `unmapped_wind_time` is 0 in the run |
-| T189 | w1024 forest start, `--weather storm` at `--wind-time 0` and `0.7` | pixels differ in the lower third (near grass and leaves) in ≥ 0.5 % of pixels; no pixel differs whose depth is beyond D + 2 m (depth read back as V3D-10 9 does, or by a mask render; to be confirmed by the engineer); `--wind-radius 0` gives identical pictures |
-| T190 | w1024 | `unmapped_wind_dir` equals the climate row's D8 vector; strength per 7.1 |
+| T188 (r11) | w1024 | the cover, leaf and tree and shrub bark materials use shaders with the sway block and 7.2's uniforms; rock, crag, stone, snag, stump and impostor materials do not; no shader of the preview contains `TIME`; `unmapped_wind_time` is 0 in the run |
+| T189 (r11) | w1024 forest start, `--wind-strength 1000` at `--wind-time 0` and `0.7` | pixels differ in ≥ 0.5 % of the view; none whose depth is beyond D + 2 m (a mask render with every material's reach); `--wind off` and `--wind-radius 0` give pictures identical to each other and to `--look-v3d13 wind` |
+| T190 (r11) | w1024 | `unmapped_wind_dir` equals the climate row's D8 vector; strength per 7.1 with the check's own sum; the four globals set |
+| T260 (r11) | the four check poses of 6.10 (forest start, mountain, pool, stream bank), w1024 | with `--wind off --mist off` byte-identical to 142c7450; with `--look-v3d13 wind,mist` no shader holds the block or the march (U401's tokens) |
+| T261 | w1024 forest start, `--wind-strength 1000`, t 0.7 | `--wind-shadows off`: `unmapped_wind_shadows` 0, plants' pixels as with on, and the picture differs from on (the shadows); the shadow pass of the LOD 0 casters is the only change (pixels outside a mask of plants and their shadows equal) |
+| T262 | w1024 fen cell (T184's) at `--time dusk` | pass drawn with `mist_on`; status `mist ... (bog)`; mist on against off differs in ≥ 1 % of pixels, none beyond 48 m; `--wind-time 0` and `5` differ (drift); at `--time night` lower-half mean luma on / off ≤ 1.03 |
+| T263 | w1024 a lake shore (`--at-water lake`) | `dusk` and `twilight`: water mist > 0 and the pass drawn with no mood haze; `noon` and `night`: `mist none` and no pass; the T187 faerie world's faerie settlement: `mist none` |
+| T264 | w1024 | a cell 2 km from any bog, evil or still water with no mood haze: no `LowFog` drawn; walking 0.25 m steps across a fen edge, the status value changes by ≤ 17 per mille a step |
+| T265 | w1024 `--bench` | the bench line has six figures (T194 restated) |
+| T266 | w1024 | moving the head 40 cells rebuilds the window once; the mist at the shared cells is equal before and after |
 | T191 | w1024 `--weather rain` and `snow`, `--precip on` | the precipitation node exists, is not under the camera or XR head, `local_coords` false, its position the head cell's snapped centre, amounts per 8.4; at an alpine pose under rain σ > 0; no pixel hash taken |
 | T192 | w1024, each weather | `auto` gives the check's own choice at the start cell; env values of 8.2 |
 | T193 | own process, `--vr` fallback (V3D-11 T106) with `--time night --weather rain` | accepted; status line printed; quality `vr` |
@@ -773,6 +867,8 @@ Every existing run gains `--look-v3d13 all`, so earlier checks keep their number
 
 Seed 42 at 1024 and 2048: each preset at the forest start; the dead wood (`--at-corruption`) at noon with moods on and off; a fen, a moor, a steppe and an alpine view at afternoon; each weather at the forest start; a faerie view on the T187 world. Side by side with `--look-v3d13 all`.
 
+Part 3 (r11), every picture at a fixed `--wind-time`: the forest start and a reed shore at `--wind-strength 1000`, t 0, 0.25, 0.5, 0.75 (a strip) and a difference image against `--wind off`; the same with `--wind-shadows off`; mist at the fen at dusk and night, the dead wood at noon and night, the lake `611 253` (1024) at dusk and noon, each against `--mist off`; t 10 and 11 (drift in a second); a pose inside a patch, looking down and level; a fairy place at dusk (no mist). `--sway` frame series stay as V3D-12 made them.
+
 ### 12.4 Headset checklist (Paul, one session per part)
 
 | Id | Part | Check |
@@ -780,7 +876,7 @@ Seed 42 at 1024 and 2048: each preset at the forest start; the dead wood (`--at-
 | HA0 | 0 | the 2026-12-12 route feels smoother; tour jumps no longer stutter (or the fade is acceptable) |
 | HA1 | 1 | left X steps the time; dawn and dusk read as such; night is dark but walkable; stars steady, not shimmering |
 | HA2 | 2 | the dead wood feels evil by day (fog, dim light) and still readable; fen mist, moor cloud, forest gloom, steppe distance noticeable but not tiring; the fairy stand-in looks deliberate |
-| HA3 | 3 | grass and leaves sway near you, nothing far moves; no discomfort; the sway distance right (try `--wind-radius 20` and `50`) |
+| HA3 (r11) | 3 | One session, sway, mist and shadows together, tour `~/.cache/the-unmapped/out/vr/tours/wind-mist-1024.txt` (forest start, reed shore, fen at dusk, dead wood, a lake at dawn, a faerie wood), launched in turn as: default; `--wind-shadows off`; `--wind-strength 1000`; `--wind-radius 20` and `45`; `--mist off`; `--time night`. Judge: grass, reeds and crowns sway near you and nothing far moves; no edge where sway stops; feet and trunks stay put; the default (clear, s 0.25) is visible but calm; swaying shadows against still ones, and against the shimmer of 6.13 (Q-V3D-14-12); mist reads as drifting, swirling patches, not a layer or cards; walking through a patch is comfortable; mist does not glow at night; fairy places stay clear; dead wood feels evil |
 | HA4 | 4 | left trigger steps the weather; rain does not feel stuck to the face; snow high up; lightning soft enough |
 
 ## 13. Invariants
@@ -790,13 +886,16 @@ Seed 42 at 1024 and 2048: each preset at the forest start; the dead wood (`--at-
 3. No shader of the preview reads `TIME`; every moving shader reads `unmapped_wind_time`.
 4. Exactly one directional light casts shadows.
 5. No atmosphere node is a descendant of the camera, `VrOrigin`'s head or a controller.
-6. Impostor cards, far-tier instances and LOD 1 or coarser meshes never sway.
+6. Impostor cards, far-tier instances and anything at or beyond its material's `sway_reach` never sway; the reach never exceeds the distance at which an impostor can replace the model (r11: LOD 0 and LOD 1 sway alike, 7.2).
 7. The ambient energy is never below 0.22.
 8. Nothing is written to the world file or the source tree.
+9. (r11) The sway offset is 0 at and below h₀ of every instance, and a function of world position, instance, clock and options only; the mist is a function of world position, clock, options and the head centre's weights only: both eyes see the same.
 
 ## 14. Determinism notes
 
 Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5) are exact on every platform; the sun and light table are doubles evaluated in a fixed order and compared with tolerances. Pictures are a function of the inputs because the wind clock is an input (R4), the sky has no `TIME` and its radiance updates on change only, stars and clouds are hashed from directions and positions, and particles are left out of every hashed or measured picture. Lightning depends only on the wind clock and a keyed draw. VR head motion is not repeatable and need not be.
+
+r11, part 3: wind strength, cell channels, time factors and the head's mist value are integers (7.1, 7.5); the noise texture is keyed (`MIST_NOISE_KEY`, U404); the shaders are float functions of world positions and the clock, so a scripted picture at a fixed `--wind-time` is repeatable on one machine (not compared across GPUs). Float range: the clock is float32, so after 1 h a step is 0.24 ms (0.003 rad at 1.8 Hz) and after 10 h 2 ms (0.02 rad): no visible step. World x up to 16 km over an 8 m wave gives 2,000 cycles, resolved to about 0.001 rad; noise coordinates (p − drift)/17 m stay under 2,000, 0.01 texel. The march has no screen-space dither, so nothing differs between the eyes.
 
 ## 15. To verify (engineer, first)
 
@@ -808,7 +907,10 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 | W93 | the public calls that give a region's holder and its race at Y, and a settlement's races at Y (`Timeline::region_holder`, `settlement_races`, as `corruption_facts` reads camps) |
 | W94 | height fog (`fog_height`, `fog_height_density`) applies with `FOG_MODE_DEPTH` |
 | W95 | volumetric fog works under OpenXR multiview in 4.7.2 and its cost per view |
-| W96 | the per-vertex relative height for cover blades and leaf cards (vertex y over a per-mesh height uniform, or UV) |
+| W96 | the per-vertex relative height for cover blades and leaf cards. **r11: answered**: cover `hfrac` (VERTEX.y / `cover_height`); models VERTEX.y / `sway_height`, the asset's LOD 0 top (7.2) |
+| W99 (r11) | cover and near-model instance bases are a rotation times a uniform scale (mirrored allowed), so `transpose(B) * d / dot(B[0], B[0])` is B⁻¹d; and LOD 0 and 1 of an asset share their leaf and bark materials (or take equal sway uniforms) |
+| W100 (r11) | in 4.7.2 the directional shadow splits are drawn with an orthographic projection and the eye views never are, so `PROJECTION_MATRIX[3][3] > 0.5` selects the shadow pass in `vertex()` |
+| W101 (r11) | 4.7.2 redraws the directional splits every frame (no caster cache), so swaying casters change no update count; and whether the V3D-02 kind-3 reed clump is drawn by a placeholder in the default look (if so, it stays still in this part, reported) |
 | W97 | which uniforms of V3D-12's water shader carry the sky and sun |
 | W98 | the left Touch controller's X and trigger arrive as `ax_button` and `trigger` in Godot's default action map under SteamVR |
 
@@ -831,7 +933,9 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 
 1. The enchantment or mood layer, a biome mood field, the dead wood's intent and the clock (proposals entries of 2026-12-12, V3D-14).
 2. Volumetric fog stays measurable but off unless Paul chooses it at G2.
-3. A running clock, moving clouds and changing weather are later work; the wind clock (R4) is the seam they will use.
+3. A running clock, moving clouds and changing weather are later work; the wind clock (R4) is the seam they will use. Part 4 scales part 3 through `wind_base_pm` (7.1) and `mist_weather_pm` (7.5) only.
+4. **Q-V3D-14-11 (r11, open): mist over still water where nothing else draws the fog pass.** By a lake at dawn, dusk or twilight with no mood haze, only the mist turns on the full-view pass, which part 2 measured at about 0.2 to 0.3 ms; mist and sway there may pass the part's 0.3 ms. Keep water mist there at that cost, or keep mist to bogs, evil land and water that already has a mood's fog? *Recommendation:* build it, measure at `611 253` (7.7); if it is over 0.15 ms after both mist cuts, keep it only at dawn and dusk with that cost shown, and let Paul see it in HA3 before deciding.
+5. **Q-V3D-14-12 (r11, open): plant shadows sway by default?** Swaying shadows are true, but in VR they move every tree shadow within 30 m at 0.35 to 1.8 Hz on top of 6.13's grid shimmer. *Recommendation:* on by default, judged in HA3 against `--wind-shadows off`; off if Paul finds the shadows busier.
 
 ## Revision notes
 
@@ -847,3 +951,4 @@ Nothing reaches a world file. The core's integer parts (6.2, 6.3, 7.1, 8.1, 8.5)
 - r9 (2026-12-16), fairy motes and a lighter fairy haze (viewer engineer): 6.14 with the fairy row of 6.4 lightened (fog end 7,000 m, begin 250 m, scatter 0.15, ambient × 1.06, saturation +0.06), world-anchored fireflies and sparkles in one MultiMesh draw placed by cell and id and the fairy weight at each mote's place, the anchoring for part 4's precipitation, the stage clock `unmapped_wind_time` and `--wind-time` of R4, `--fairy-motes`, the low-fog pass at render priority 126; U350 to U355 and T220.
 - r10 (2026-12-17), follow-ups from Paul's flat-screen review of r9 (viewer engineer): 6.12 as built r10 (the bare strip and straight belt measured to the coarse rings' edge reeds meeting the bog belt; the rings off with the bog plants on, the dry line to 3.0 m, the keyed stretch, the land's factor on id-13 tiles; U372, U373, T241), 6.15 stone wakes (the white rectangles measured to stones writing q = 1 on ribbon vertices; `stone_wake` in COLOR.b cut by noise in the shader; dusk brightness measured; U370, U371, T240).
 - r10 (2026-12-17), follow-ups from Paul's flat-screen review of r9 (viewer engineer): 6.16 with the night rows of 5.3 lowered (ambient −18 0.55, −8 0.80, −3 1.05) and `MOON_ENERGY` 0.30, the frosted pine traced to the moon's GGX highlight on bent-up crown normals (`FOLIAGE_SPECULAR` 0.1, was 0.3), the glowing seed heads and lake tufts traced to c7's two-toned atlas (`COVER_LUMA_CAP` 1.8 for c7), the far hillside strips read as a pale ground with the same share by day, `FIREFLY_PER_CELL` 24, and the haze measured equal in the flat window at both qualities and the stereo proxy at the corrupt place `551 678`; U360 to U362, T230 and T231.
+- r11 (2026-12-17), part 3 restated for the engineer (spec writer), with the swirling low mist Paul asked for: 7 rewritten. Corrected against the code at 142c7450: LOD 1 of trees and shrubs begins at 11 to 15 m at vr (lod scale 0.5), inside the 30 m sway zone, so LOD 0 and 1 sway alike and each material's reach stops short of its impostor (`--wind-radius` 0 to 60, was 0 to 200); bark of trees and shrubs sways with its leaves (a variant of `model_shader_code`), so leaves stay on their branches, and trunks are still below a quarter of their height; amplitudes of trees scale with their height; the fade uses the head centre (`unmapped_camera`), not `CAMERA_POSITION_WORLD`, which is the light's in the shadow pass and differs per eye; gusts travel downwind (r1's phase sign sent them upwind); the fade band is the last 9 m (Paul); cover casts no shadows and trees cast from LOD 0 only, so only those shadows sway; the clock is built (6.14). Added: `wind_base_pm` and `mist_weather_pm` for part 4, `--wind-shadows`, `--mist`, Alt+Z and Alt+N (V3D-15's Alt rule), status and bench items, mist marched inside the low-fog pass (techniques compared in 7.5), the cap split 0.15 / 0.15, U312 restated, U400 to U406, T188 to T190 restated, T260 to T266, HA3 restated, W96 answered, W99 to W101, Q-V3D-14-11 and 12.
