@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.51.0 (schema 28, world report format v10, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.52.0 (schema 28, world report format v11, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,26 +9,31 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v10
+# worldgen report v11
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 12faf0440404db68884a85f9e8e751fb62ae119741b746393b49b9c4f889bc49
+content_hash = f1d0787c8bd51c60acd9f9911a8afebeebe72e22625f352b61dc5323fcf4a503
 format = the-unmapped-world
-generator_version = 0.51.0
+generator_version = 0.52.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
+hooks.books_oldest_first = 1
 hooks.capped = 6
 hooks.claim_years = 500
+hooks.faction_cap = 3
 hooks.fallback = 0
 hooks.floor = 1
 hooks.floor_added = 0
 hooks.floor_hooks = 10
 hooks.floor_short = 0
 hooks.floor_templates = 4
+hooks.lair_raid_first = 1
 hooks.near_cells = 128
 hooks.plunder = 1
+hooks.relic_cast_out_cult = 1
+hooks.road_one_per_ruin = 1
 hooks.roll_min_battles = 1
 hooks.rolls = 1
 hooks.skipped = 0
@@ -88,8 +93,22 @@ prizes.caster_staff = 1000
 prizes.den_max_cells = 8
 prizes.den_menace_min = 10
 prizes.ended_temple_relics = 1
-prizes.floor_applied = 0
+prizes.floor_added = 2
+prizes.floor_applied = 1
+prizes.floor_findables = 4
+prizes.floor_guard = 2
+prizes.floor_guarded = 1
 prizes.floor_item = 1
+prizes.floor_last_resort = 2
+prizes.floor_quality = 1
+prizes.floor_raid_count = 10
+prizes.floor_raid_dead = 60
+prizes.floor_realm_of_record = 1
+prizes.floor_regalia_weight = 4
+prizes.floor_relic_weight = 3
+prizes.floor_short = 0
+prizes.floor_staff_weight = 3
+prizes.floor_unguarded = 0
 prizes.grave_goods = 100
 prizes.grave_worth_permille = 20
 prizes.leavings = 800
@@ -147,7 +166,7 @@ climate = 1
 culture = 6
 derived_site = 135
 dungeon = 21
-dungeon_prize = 9
+dungeon_prize = 11
 event = 1110
 event_cause = 972
 event_kind = 148
@@ -162,7 +181,7 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 121
+meta = 140
 monster = 13
 monster_kind = 9
 pass = 3
@@ -501,20 +520,22 @@ resting_artifacts = 0/0
 dungeons = 21
 dungeons_with_content = 11
 dungeons_by_origin = 3/2/4/0/12
-dungeon_inhabitants = 17/3/1/0/0/0/0/0
-dungeon_goals = 11/1/2/3/0/0/4
+dungeon_inhabitants = 16/3/1/0/0/0/1/0
+dungeon_goals = 10/1/2/3/0/1/4
 dungeon_levels_p50 = 1
 dens = 0/0
 lost_artifacts = 0/0/0/0
 fallen_temples = 0
-prizes = 9
-prizes_by_kind = 1/3/1/4
-prize_items_by_class = 1/0/0/0/0
-prize_items_by_quality = 0/0/1
+prizes = 11
+prizes_by_kind = 1/3/3/4
+prize_items_by_class = 1/1/0/0/1
+prize_items_by_quality = 1/1/1
 prize_caches_by_kind = 1/1/2/0/0
 prize_cache_worth = 1465/56/1200
-dungeons_with_prize = 476
-floor_item = 0
+dungeons_with_prize = 523
+floor_item = 1
+findable_prizes = 4
+floor_findables = 2/0/1/0
 event_site_rows = 137
 [land_marks]
 marks = 323
@@ -557,13 +578,14 @@ floor_added = 0
 floor_short = 0
 variety_short = 0
 dungeons_hooked = 11
-prize_dungeons = 7
+prize_dungeons = 8
 prize_dungeons_unhooked = 0
-findables = 5
-findables_hooked = 5
+findables = 7
+findables_hooked = 7
+findable_prizes_hooked = 4/4
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-0fb2b8214d29ac8eb2556b75b4baf973ba7713cfa9b4c854e08342b3958bbee9
+20b93e1769e79659be2da394221323a43d6e2c74d22d46bad10e3785286c2762
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

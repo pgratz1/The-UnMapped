@@ -2637,7 +2637,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - The decision: every world holds at least four relics or lesser items in its dungeons (caches and books do not count). The added ones lie in dungeons that a quest hook points at, and a dungeon that is empty gets beasts of its region as guards, not more undead. Worlds at or above the floor get no added item. History does not change.
 - With it, the world critic's notes on weak hooks: a realm does not ask to recover an evil relic it cast out itself; one fallen town does not give several near-identical abandoned-road hooks; one faction does not fill the list.
 - It settles Q-P6-04a-7. Stage P6-07b, after P6-07 and before the rock layer P6-07a.
-- Status: decided; spec to be written.
+- As built (generator 0.52.0, schema 28 unchanged, world report v11): 93 of 200 default worlds needed the floor and got 201 items, so every world holds at least four; 99.5% of the empty dungeons among them are guarded, and the undead fall from 44.2% to 37.9% of inhabited dungeons. Five item sources (16 to 20) exist for the floor only. Nineteen meta keys are new (`prizes.floor_*`, `hooks.*`), no table and no stream.
+- Lead rulings R1 to R10 are in spec `docs/specs/p6-07b-findable-floor.md`. At the merge, L-K1: a faction is named by at most three hooks, templates taken in number order, so a later template can lose its only row (`cult_exiles` in 30 of 200 worlds against 38); accepted, since the same cult already has three hooks.
+- Design text it touches: section 5, "What a dungeon holds" (the floor of four, guards from the region's beasts).
+- Status: built.
 
 ### More mythical and magical creatures (P6-08a, P6-09a), decided by Paul on 2026-12-17
 
