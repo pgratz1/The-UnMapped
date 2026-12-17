@@ -5,8 +5,10 @@
 #   <set> <version> <size in bytes> <SHA-512 of the zip> <address> [<address>...]
 #
 # The archive file is unmapped-art-<set>-v<version>.zip. Addresses are tried in
-# order; UNSET is a placeholder the fetch script refuses until the owner has
-# created the links. A mirror (GitHub Releases) is one more address on the
+# order; UNSET is a placeholder the fetch script refuses. The Dropbox addresses
+# name one file of the owner's shared folder: the folder's link with
+# "preview=<file name>" and "dl=1". Without "preview" Dropbox serves the whole
+# folder as one zip. A mirror (GitHub Releases) is one more address on the
 # line. tools/ci/make-art-archives.py rewrites the size and digest fields and
 # keeps the addresses. A new version of a set is a new line value, never an
 # edit of an archive that is already published.
@@ -17,6 +19,6 @@
 # NOT in these archives: they are licensed for research and evaluation only
 # and get an archive of their own later, on a line of this file with the set
 # name "props-generated". No such archive exists yet.
-terrain 1 194139427 4c2028d12eb2aa6c09084c6b6c48206a6149964081942e5014b143c8912c1415f42723fd4893999e25181b00343e807591ec270128f49fca38d42348bbe0d406 UNSET
-vegetation 1 79263945 124d28d26c574f26af48e36a9369e89caec834359facc444bc2ce7329d2f3395ef36a4529357f42799f1967b32583db2fa8c1f14b8bbf246fea372fd82f0818b UNSET
-rock 1 9532002 0ab5007a90edfd57ffad85dfe87f39de40cc19a0e011500b4e8ac8841c68e3de05b72dc63c1c2f6aac0c1787084baf9c52dddc5be7f1cdbb51540d540792c72d UNSET
+terrain 1 194139427 4c2028d12eb2aa6c09084c6b6c48206a6149964081942e5014b143c8912c1415f42723fd4893999e25181b00343e807591ec270128f49fca38d42348bbe0d406 https://www.dropbox.com/scl/fo/w0lpbgve47xuzmk6t3q5p/ACbsjysl8mxlinRirDzW7S8?rlkey=xnap7ar6e389u9i6kmyhuzcx9&preview=unmapped-art-terrain-v1.zip&dl=1
+vegetation 1 79263945 124d28d26c574f26af48e36a9369e89caec834359facc444bc2ce7329d2f3395ef36a4529357f42799f1967b32583db2fa8c1f14b8bbf246fea372fd82f0818b https://www.dropbox.com/scl/fo/w0lpbgve47xuzmk6t3q5p/ACbsjysl8mxlinRirDzW7S8?rlkey=xnap7ar6e389u9i6kmyhuzcx9&preview=unmapped-art-vegetation-v1.zip&dl=1
+rock 1 9532002 0ab5007a90edfd57ffad85dfe87f39de40cc19a0e011500b4e8ac8841c68e3de05b72dc63c1c2f6aac0c1787084baf9c52dddc5be7f1cdbb51540d540792c72d https://www.dropbox.com/scl/fo/w0lpbgve47xuzmk6t3q5p/ACbsjysl8mxlinRirDzW7S8?rlkey=xnap7ar6e389u9i6kmyhuzcx9&preview=unmapped-art-rock-v1.zip&dl=1
