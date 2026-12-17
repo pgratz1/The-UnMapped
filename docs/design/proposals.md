@@ -2760,3 +2760,11 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Proposal: when a plant asset is added (assets track), record the luminance spread of its colour atlas (the share of opaque texels above 3 times the alpha-weighted mean) in the manifest, and treat a share above about 2 % as needing a cap or a split atlas; and review each new plant at night against the moon and by day against the sun, since a sheen toward the light is invisible from the usual poses.
 - Godot/C++ note: no friction specific to C++ here; the shader constants are generated from C++ constants (`foliage_specular_glsl`) so unit tests and the check read one value.
 - Status: as built in V3D-14 r10 (6.16); the asset check is for the assets track.
+
+### The flat rig's movement and collision core starts as viewer code (V3D-15, viewer engineer, 2026-12-17)
+
+- Finding: design section 8 places the player rig's movement and collision in the game. V3D-15 needed them now for the flat preview (gravity, jump, ground following on the drawn surface, collision with trunks, boulders and crags), so they are built in the viewer's plain C++ core, with no Godot types: `gdext/src/terrain/flat_walk.*` (the step) and `walk_collide.*` (shapes, `resolve`, `nearest_free`). Obstacles are not physics bodies: they are derived per 16 m cell from the keyed placement the renderer already uses (the same picks as the near tier, so the circles match the drawn stems), cached and built on worker threads, and queried in microseconds (0.0003 ms a frame in a dense wood). Godot's physics would need a body per trunk across the near radius, built and torn down as the camera moves, and would not match the drawn models any better (spec V3D-15 6.4).
+- Proposal: the game's flat and VR rigs reuse this core rather than Godot's physics for walking among placed vegetation and rocks; VR collision (stick movement blocked, the view fading in a trunk) is a later stage (Q-V3D-15-5).
+- Godot/C++ note: Godot has no way to read held keys by physical key with modifiers in one call, so Alt+letter is read from the key event and the held movement keys from `Input` each frame; key events with Alt held are kept from the movement keys by hand.
+- Status: as built in V3D-15, viewer code; for the design (section 8) when the game's rig is built.
+

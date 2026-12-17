@@ -1,6 +1,15 @@
 # V3D-15 Walking on the flat screen
 
-Status: **r1, approved by the track lead 2026-12-17; Paul agreed to all five recommendations of section 14 the same day.** Fifteenth stage of the 3D terrain viewer track, on top of V3D-14 parts 0 to 2 (branch `v3d/14-atmosphere`); built before V3D-14's wind part on Paul's word. "V3D-11 n" refers to `docs/specs/v3d-11-vr-viewer.md`.
+Status: **r2 as built (below); r1 approved by the track lead 2026-12-17; Paul agreed to all five recommendations of section 14 the same day.** Fifteenth stage of the 3D terrain viewer track, on top of V3D-14 parts 0 to 2 (branch `v3d/14-atmosphere`); built before V3D-14's wind part on Paul's word. "V3D-11 n" refers to `docs/specs/v3d-11-vr-viewer.md`.
+
+**r2 (as built, viewer engineer, 2026-12-17).** Built as written, with these readings and departures:
+- **Check runs.** A `--walk` run refuses `--check` (7), so T250 to T253 run in a `--check` run with the check-only option `--walk-check` (`terrain_check_walk.cpp`), from the start of the run (`--at-forest` on the check's 1024 world). T253's budget is enforced in release builds only; a debug build prints it. T251 compares instance origins (owner within 0.05 m) of the blocking trees drawn by the near tier (and placeholder picks) over the 5 x 5 cells round the start with the trees that have circles, since a multi-stem tree's circles are offset from its origin.
+- **Which runs walk.** The walk is on in interactive flat runs only: not with `--vr` (also its fallback, so VR keeps the bare letter keys), scripted runs (`--screenshot`, `--shot-sequence`, `--check`, `--bench`), `--perf`, `--replay`, `--picture-diff` or the foot report. Scripted pictures keep V3D-14's key line (`HUD_KEYS_V3D14`; W1: a scripted `--screenshot` without `--hud off` shows it), so no existing picture changes.
+- **Take-off.** In the air the view's offset from the feet decays with the view lag instead of being cut to the feet (5 step 6), so a jump or a step off a ledge starts without a jolt; the jump's apex is still 1.24 m (exact ballistic step at any dt).
+- **Fly to walk.** The carried horizontal speed is clamped to the sprint speed, so leaving fast flight does not slide on at flying speed.
+- **Crags.** Small crag pieces are not built at all (they never block), as 6.1.
+- **Dense woods.** On the test world's dense wood (880 660) and the huge evil trees (551 678), W held alone on a fixed heading makes 24 % and 32 % of the straight distance on the worst of eight headings, against 85 % to 98 % elsewhere: walking head-on into a trunk stops, as in Minecraft, and a wedge between trunks holds. T250's 60 % is checked at the check world's forest start, where it passes.
+- Measured (release, test world): the query costs 0.0003 ms mean and 0.002 ms at most a frame; the 3 x 3 build at a placement 1.3 ms; the largest per-frame vertical eye step on the same paths 0.025 m against the old floor's 1.46 m (dense wood), 0.020 m against 1.57 m (check world).
 
 **Why.** Paul now uses the 3D preview on the flat screen (2026-12-15: "too fast movement and I had some trouble with it"; 2026-12-17: "lets use minecraft style controls"; bumps "up or down" walking over uneven ground, not seen in VR; "I can still walk right through" trees and rocks; also full screen and a picture key).
 
