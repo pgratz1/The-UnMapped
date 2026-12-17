@@ -445,6 +445,58 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
                 "T187 fairy stand-in " + godot::String::num_int64(on_land) + " at a faerie settlement, " + godot::String::num_int64(away) +
                     " 2 km from faerie land; " + godot::String::num_int64(static_cast<int64_t>(own.fae_regions.size())) + " regions, " +
                     godot::String::num_int64(static_cast<int64_t>(own.fae_places.size())) + " settlements");
+        // T220 (6.14): fairy motes at the faerie settlement: sparkles by day,
+        // fireflies at night, fewer at twilight; none 2 km away and none
+        // with --fairy-motes off.
+        if (!own.fae_places.empty()) {
+            const int saved_time = preview.time_minutes();
+            const bool saved_on = preview.fairy_motes_on();
+            const auto p = own.fae_places.front();
+            const auto count_at = [&](int x, int y, const char* when) {
+                preview.set_time_minutes(*terrain::parse_time(when));
+                const float X = static_cast<float>(centre(x));
+                const float Z = static_cast<float>(centre(y));
+                const float g = terrain::ground_top(sc.field, X, Z);
+                preview.motes_update(godot::Vector3(X, g + 1.7f, Z), true);
+                return std::array<int, 3>{preview.mote_count(terrain::MoteKind::firefly), preview.mote_count(terrain::MoteKind::sparkle),
+                                          preview.motes_visible() ? 1 : 0};
+            };
+            preview.set_fairy_motes(true);
+            const auto noon = count_at(p[0], p[1], "noon");
+            const auto night = count_at(p[0], p[1], "night");
+            const auto dusk = count_at(p[0], p[1], "twilight");
+            std::array<int, 3> far{-1, -1, -1};
+            if (away >= 0) {
+                // the "away" cell of T187 again
+                for (int y = 20; y < own.n - 20 && far[0] < 0; y += 7) {
+                    for (int x = 20; x < own.n - 20 && far[0] < 0; x += 7) {
+                        bool ok = true;
+                        for (const auto& q : own.fae_places) {
+                            ok = ok && (x - q[0]) * (x - q[0]) + (y - q[1]) * (y - q[1]) >= 125 * 125;
+                        }
+                        for (int dy = -12; dy <= 12 && ok; ++dy) {
+                            for (int dx = -12; dx <= 12 && ok; ++dx) {
+                                ok = own.indicator(x + dx, y + dy)[6] == 0;
+                            }
+                        }
+                        if (ok) {
+                            far = count_at(x, y, "night");
+                        }
+                    }
+                }
+            }
+            preview.set_fairy_motes(false);
+            const auto none_on = count_at(p[0], p[1], "night");
+            preview.set_fairy_motes(saved_on);
+            preview.set_time_minutes(saved_time);
+            const auto txt = [](const std::array<int, 3>& a) {
+                return godot::String::num_int64(a[0]) + " fireflies, " + godot::String::num_int64(a[1]) + " sparkles" + (a[2] != 0 ? " (drawn)" : " (not drawn)");
+            };
+            const bool good = noon[1] > 0 && noon[0] == 0 && noon[2] == 1 && night[0] > 0 && night[1] == 0 && night[2] == 1 && dusk[0] > 0 &&
+                              dusk[0] < night[0] && far[0] == 0 && far[1] == 0 && far[2] == 0 && none_on[0] == 0 && none_on[1] == 0 && none_on[2] == 0;
+            c.check(good, "T220 fairy motes at the faerie settlement: noon " + txt(noon) + "; night " + txt(night) + "; twilight " + txt(dusk) +
+                              "; 2 km away at night " + txt(far) + "; --fairy-motes off " + txt(none_on));
+        }
     }
     if (godot::Node3D* cam = preview.get_viewport() != nullptr ? preview.get_viewport()->get_camera_3d() : nullptr) {
         preview.mood_update(cam->get_global_position(), true);

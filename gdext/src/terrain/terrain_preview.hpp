@@ -123,6 +123,7 @@
 #include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/classes/sub_viewport.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -156,6 +157,7 @@
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
 #include "terrain/moods.hpp"
+#include "terrain/motes.hpp"
 #include "terrain/near_cells.hpp"
 #include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
@@ -957,6 +959,7 @@ public:
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
     static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
     static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
+    static constexpr const char* WIND_TIME_GLOBAL = "unmapped_wind_time";  // V3D-14 R4: the stage clock (s)
     [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
@@ -1569,8 +1572,34 @@ public:
     [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& low_fog_material() const noexcept { return low_fog_mat_; }
     [[nodiscard]] int shadow_filter_sets() const noexcept { return shadow_filter_sets_; }
     void low_fog_update(const godot::Vector3& head);
+    // V3D-14 6.14 (r9): fairy motes (terrain_preview_motes.cpp). The check
+    // calls motes_update with its own head positions.
+    void motes_update(const godot::Vector3& head, bool force);
+    void set_fairy_motes(bool on);
+    [[nodiscard]] bool fairy_motes_on() const noexcept { return fairy_motes_on_; }
+    [[nodiscard]] bool motes_visible() const;
+    [[nodiscard]] int mote_count(terrain::MoteKind k) const noexcept { return mote_counts_[static_cast<std::size_t>(k)]; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& motes_material() const noexcept { return motes_mat_; }
 private:
     double low_fog_top_ = 0.0;
+    bool fairy_motes_on_ = true;               // --fairy-motes
+    std::optional<double> wind_time_opt_;      // --wind-time (R4)
+    double clock_since_open_ = 0.0;
+    bool clock_set_ = false;
+    float clock_value_ = 0.0f;
+    void stage_clock_frame(double delta);
+    void motes_frame();
+    void motes_hide();
+    void motes_rebuild(terrain::AnchorCell cell, const terrain::MoteCaps& caps);
+    godot::MultiMeshInstance3D* motes_ = nullptr;
+    godot::Ref<godot::MultiMesh> motes_mm_;
+    godot::Ref<godot::ShaderMaterial> motes_mat_;
+    terrain::FairyKernelCache mote_kernels_;
+    terrain::AnchorCell motes_cell_{-1, -1};
+    terrain::MoteCaps motes_caps_{-1, -1};
+    int motes_radius_ = 0;
+    std::array<int, 2> mote_counts_{0, 0};
+    std::array<float, 2> motes_fog_{-1.0f, 0.0f};
     [[nodiscard]] float sun_energy_base() const;
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap

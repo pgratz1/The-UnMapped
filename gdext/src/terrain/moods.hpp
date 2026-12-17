@@ -152,7 +152,7 @@ inline constexpr Rgb MOOD_FAIRY_FOG = {0.80, 0.82, 0.70};
 inline constexpr Rgb MOOD_FAIRY_AMBIENT = {0.80, 0.86, 0.74};
 inline constexpr double MOOD_HIGH_ZENITH = 0.2;
 inline constexpr double MOOD_MOOR_CLOUD = 0.5;
-inline constexpr double MOOD_FAIRY_SCATTER = 0.25;
+inline constexpr double MOOD_FAIRY_SCATTER = 0.15;  // r9 6.14 (r6 0.25)
 inline constexpr double MOOD_MIST_HEIGHT_DENSITY = 0.0;   // 6.6: r7: 0, the low fog pass (6.11) replaces Godot's height fog (r6 0.05: depth-independent, fog at the feet)
 inline constexpr double MOOD_MIST_HEIGHT_M = 2.5;         // 6.6: above the drawn ground under the head (r6: 6 m put the feet in thick mist)
 // r7 (6.11, Paul's headset review of part 2): the corrupt mood's light

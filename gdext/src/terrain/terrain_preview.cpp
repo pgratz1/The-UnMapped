@@ -243,6 +243,9 @@ void TerrainPreview::_ready() {
                                                                                 godot::Vector3());
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
                                                                                 godot::Vector3(0.8f, 0.8f, 0.8f));
+            // V3D-14 R4: the stage clock (seconds), read by every moving shader.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_TIME_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
             camera_global_added = true;
         }
     }
@@ -934,6 +937,22 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 fog_mode_ = *v;
             } else {
                 refuse("--fog-mode " + text + godot::String(terrain::FOG_MODE_REFUSAL));
+            }
+        } else if (arg == "--fairy-motes") {
+            // V3D-14 6.14: fireflies and sparkles in the fairy stand-in's places.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                fairy_motes_on_ = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--wind-time") {
+            // V3D-14 R4: the stage clock fixed at <s> seconds.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<double> v = terrain::parse_wind_time(to_utf8(text))) {
+                wind_time_opt_ = *v;
+            } else {
+                refuse("--wind-time " + text + godot::String(terrain::WIND_TIME_REFUSAL));
             }
         } else if (arg == "--bog-plants") {
             // V3D-14 6.12: reeds and sedges in and beside still and slow water.
@@ -2905,12 +2924,14 @@ void TerrainPreview::finish_bench() {
 }
 
 void TerrainPreview::_process(double delta) {
+    stage_clock_frame(delta);  // V3D-14 R4
     if (!scene_.layout) {
         return;
     }
     publish_camera();
     shadow_roll_frame();  // V3D-14 6.13
     mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
+    motes_frame();  // V3D-14 6.14: fairy motes round the head centre
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {

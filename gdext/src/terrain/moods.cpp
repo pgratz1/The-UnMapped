@@ -302,7 +302,7 @@ const std::array<MoodTarget, MOOD_COUNT> MOOD_TARGETS = {{
     {1.6, 1.6, 1.00, 1.00, 0.0, 300},          // steppe (extends)
     {1800.0, 60.0, 0.80, 0.85, -0.03, -200},   // canopy
     {1.5, 1.5, 1.05, 1.00, 0.04, 200},         // high (extends)
-    {3000.0, 100.0, 1.00, 1.10, 0.10, 0},      // fairy_standin
+    {7000.0, 250.0, 1.00, 1.06, 0.06, 0},      // fairy_standin (r9 6.14: lighter; r6 fog end 3,000, begin 100, ambient 1.10, saturation +0.10)
 }};
 
 namespace {
