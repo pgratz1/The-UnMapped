@@ -149,11 +149,15 @@ TEST_CASE("P6-07 6.1, 8.1, 8.2, 18.1 item 1: the compiled catalogue, the fields,
         CHECK(f.form == t.form);
         CHECK(f.cap == t.cap);
     }
-    // 8.1: every root with the kind `derive` carries the data
-    for (const char* root : {"worldgen/tests/data/geo", "worldgen/tests/data/geo-small", "worldgen/tests/data/routes", "worldgen/tests/data/sites",
-                             "worldgen/tests/data/marks", "worldgen/tests/data/prizes", "worldgen/tests/data/spellbooks"}) {
+    // 8.1: every root with the kind `derive` carries the tuning; the full roots (not the derive overlays routes to
+    // spellbooks, which hold only derive/) also carry the template data
+    for (const char* root : {"worldgen/tests/data/geo", "worldgen/tests/data/geo-small", "worldgen/tests/data/ferry", "worldgen/tests/data/routes",
+                             "worldgen/tests/data/sites", "worldgen/tests/data/marks", "worldgen/tests/data/prizes", "worldgen/tests/data/spellbooks"}) {
         CAPTURE(root);
         CHECK(p607_f::read_tuning_file(p607_f::source_path(std::string(root) + "/derive/hooks.toml")) == shipped);
+    }
+    for (const char* root : {"worldgen/tests/data/geo", "worldgen/tests/data/geo-small", "worldgen/tests/data/ferry"}) {
+        CAPTURE(root);
         CHECK(fs::is_directory(p607_f::source_path(std::string(root) + "/quest_hooks")));
     }
 }
@@ -236,10 +240,11 @@ TEST_CASE("P6-07 3, 12 C0 and H0: --until spellbooks leaves the five tables empt
     CHECK(w.params.empty());
     for (const std::string& k : p607_f::meta_keys()) CHECK(w.meta.count(k) == 0U);
     CHECK(p607api::index_problem(sb).empty());
-    const auto c0 = std::find_if(p607_f::corruptions().begin(), p607_f::corruptions().end(), [](const auto& c) { return c.name == "C0"; });
-    const auto h0 = std::find_if(p607_f::corruptions().begin(), p607_f::corruptions().end(), [](const auto& c) { return c.name == "H0"; });
-    REQUIRE(c0 != p607_f::corruptions().end());
-    REQUIRE(h0 != p607_f::corruptions().end());
+    const std::vector<p607_f::Corruption> all = p607_f::corruptions();   // by value: keep one copy for the iterators
+    const auto c0 = std::find_if(all.begin(), all.end(), [](const auto& c) { return c.name == "C0"; });
+    const auto h0 = std::find_if(all.begin(), all.end(), [](const auto& c) { return c.name == "H0"; });
+    REQUIRE(c0 != all.end());
+    REQUIRE(h0 != all.end());
     CHECK(p607api::index_problem(corrupt_of(sb, "c0-until", "INSERT INTO chronicle VALUES (1, 1, 3, 1, 0, 100, 1, 1, 0, 1, 0, 1)")) == c0->message);
     CHECK(p607api::index_problem(corrupt_of(sb, "h0-until", "INSERT INTO quest_hook VALUES (1, 22, 4, 1, 12, 1, 0, 1, 1, 0, 0, 0, 1, 1, 1)")) ==
           h0->message);

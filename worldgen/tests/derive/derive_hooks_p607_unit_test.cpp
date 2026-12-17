@@ -82,7 +82,8 @@ TEST_CASE("P6-07 18.1 item 2: every case the spec names has a grid, and every te
         }
     }
     for (int n = 1; n <= p607_f::TEMPLATE_COUNT; ++n) CHECK_MESSAGE(templ.count(n) == 1U, "no grid writes T" << n);
-    for (const char* r : {"S1", "S2", "S3", "S4", "R1", "R2"}) CHECK_MESSAGE(rules.count(r) == 1U, "no grid writes a chronicle by " << r);
+    // Annals use S3 and S4 only (L-H7: never plundered); S1 and S2 are covered by the grid fate (10.2).
+    for (const char* r : {"S3", "S4", "R1", "R2", "R3F1", "R3F2", "R3F4"}) CHECK_MESSAGE(rules.count(r) == 1U, "no grid writes a chronicle by " << r);
     CHECK(fallback);
     CHECK(floor);
 }

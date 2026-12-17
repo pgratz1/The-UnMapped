@@ -80,7 +80,10 @@ python3 -B $R claims <db>...
   capped list but do not lower `capped`). Floor T22 rows are checked by H6 as state 1 chronicles.
 - The census's "undead" is `monster_kind.wake` 2.
 
-## Census (16), seeds 0 to 199 at 1024 (0.50.0 worlds, the stage derived by the reference)
+## Census (16), seeds 0 to 199 at 1024 (0.50.0 worlds, the stage derived by the reference with ruling L-H7)
+
+Re-run at integration with L-H7 (annals never plundered; `chronicles.survived` counts rolls only). Only CH3, HK6,
+HK9, Q2 to Q4 and the poorest world by prize dungeons moved against the first census (pre-L-H7 figures in brackets).
 
 | # | Bound | A (0..99) | B (100..199) | Pooled | |
 | --- | --- | --- | --- | --- | --- |
@@ -89,26 +92,25 @@ python3 -B $R claims <db>...
 | HK3 | each ready template somewhere | T5 2, T13 4 | T5 2, T13 4 | every template present; T5 4, T13 8, T3 17, T14 17, T6 18 | met |
 | HK4 | min 4; >= 80% with 6+ | 5 / 6 / 10 / 18; 96% | 5 / 5 / 9 / 19; 94% | 95% | met |
 | HK5 | fallback <= 35% | 3.2% | 3.4% | 3.3% | met |
-| HK6 | other template capped in > 50%: note | T25 83, T23 37 | T25 76 | T21 167, T25 159, T18 79, T23 61, T24 15 | **note: T25 capped in 79.5% of worlds** |
+| HK6 | other template capped in > 50%: note | T25 83, T23 37 | T25 74 [76] | T21 167, T25 157 [159], T18 79, T23 61, T24 15 | **note: T25 capped in 78.5% of worlds** |
 | HK7 | T16 90%, T18 85%, T18 or T19 90% | 97, 91, 98 | 95, 87, 98 | 96, 89, 98 | met |
 | HK8 | median max share <= 350 | 240 (worst 461, seed 56) | 250 (worst 500, seed 115) | 240 | met |
-| HK9 | >= 50% pooled; min(P, 6) each | 62.7% | 64.4% | 63.5%; no world below | met |
+| HK9 | >= 50% pooled; min(P, 6) each | 63.6% [62.7%] | 65.9% [64.4%] | 64.7% [63.5%]; no world below | met |
 | HK10 | T24 >= 40% | 48% | 49% | 48.5% (T23 98.5%) | met |
-| CH1 | left or plundered in 35% | 37% | 41% | 39% | met |
+| CH1 | left or plundered in 35% | 37% | 41% | 39% (all left: no annals is plundered) | met |
 | CH2 | rolls in 60% | 92% | 90% | 91% | met |
-| CH3 | chronicle in a dungeon in 35% | 1% | 1% | **1.0%** | **miss** |
+| CH3 | chronicle in a dungeon in 25% (L-H7) | 25.0% [1%] | 30.0% [1%] | **27.5%** [1.0%] | met |
 
-CH3: a left annals lies at `ruin_site_of(u)`, the kind-15 derived ruin (10.1, S2 and S4), and P6-04 gives a ruin a
-`dungeon` row almost never; a lair on the ruin is a different site (history's `site` row), so the estimate's "a ruin
-under a lair is the lair's dungeon" does not hold under the spec's rules. A rule, not a test, would have to change.
+L-H7 settles the first census's CH3 miss: a left annals lies at `ruin_site_of(u)`, and of the ruined last capitals 55
+worlds in 200 have a dungeon there (the lead's 27.5%, reproduced exactly).
 
 Poorest worlds: fewest hooks seed 25 (10; B seed 142, 11); fewest templates seed 28 (5; B seed 115, 5); fewest prize
-dungeons hooked seed 25 (3 of 3; B seed 142, 1 of 1); largest template share seed 115 (500 per mille; A seed 56, 461).
+dungeons hooked seed 142 (1 of 1; A seed 25, 3 of 3); largest template share seed 115 (500 per mille; A seed 56, 461).
 
 Q-P6-04a-7 (16.3), pooled: Q1 dungeons hooked median 14, min 5, none at 0 (dungeons 9 / 18 / 31 / 86); Q2 prize
-dungeons unhooked median 4, at 0 in 41 worlds, kinds 1 and 3 only median 0, at 0 in 187; Q3 findables median 7, min 1,
-F <= 3 in 18 worlds, kinds 1 and 3 <= 3 in 93, hooked findables <= 3 in 18; Q4 dens hooked 109 of 109 (undead 74),
-carried relics hooked 66 (by undead 36), hooked dungeons held by the undead 476 of 2,821.
+dungeons unhooked median 4, at 0 in 43 [41] worlds, kinds 1 and 3 only median 0, at 0 in 187; Q3 findables median 8
+[7], min 1, F <= 3 in 16 [18] worlds, kinds 1 and 3 <= 3 in 93, hooked findables <= 3 in 16 [18]; Q4 dens hooked 109
+of 109 (undead 74), carried relics hooked 66 (by undead 36), hooked dungeons held by the undead 476 of 2,878 [2,821].
 
 ## Claims cross-check (18.2)
 

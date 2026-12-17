@@ -690,13 +690,13 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
         if (k > 0 && std::make_pair(ch[k - 1][1], ch[k - 1][3]) >= std::make_pair(c[1], c[3])) bad.push_back("5: k" + d(c[0]) + " out of order");
         if (!(c[1] == ANNALS && c[2] == 3) && !(c[1] == ROLL && c[2] == 7)) bad.push_back("C3: k" + d(c[0]) + " kind and subject type");
         if (c[7] < 1 || c[7] > 4) bad.push_back("C3: k" + d(c[0]) + " state");
-        if (c[7] == PLUNDERED && c[8] != 0) bad.push_back("C4: k" + d(c[0]) + " plundered at a site");
+        if (c[7] == PLUNDERED && (c[1] != ROLL || c[8] != 0 || c[10] == 0)) bad.push_back("C4: k" + d(c[0]) + " plundered");   // L-H7: rolls only
         if (c[7] == CARRIED && (c[1] != ROLL || c[8] != 0 || c[10] == 0)) bad.push_back("C4: k" + d(c[0]) + " carried");
         if ((c[7] == KEPT || c[7] == LEFT) && c[10] != 0) bad.push_back("9.2: k" + d(c[0]) + " from_site on a kept or left chronicle");
         if (c[8] != 0 && w.sites.count(c[8]) == 0U) bad.push_back("C3: k" + d(c[0]) + " site");
         if (c[9] != 0 && w.settlements.count(c[9]) == 0U) bad.push_back("C3: k" + d(c[0]) + " settlement");
         if (w.events.count(c[11]) == 0U) bad.push_back("C3: k" + d(c[0]) + " event");
-        if (c[1] == ANNALS && c[7] == CARRIED) bad.push_back("4: annals k" + d(c[0]) + " carried");
+        if (c[1] == ANNALS && c[7] != KEPT && c[7] != LEFT) bad.push_back("4: annals k" + d(c[0]) + " neither kept nor left");   // L-H7
     }
     // 4: one annals per realm meeting 4.1
     for (const auto& [id, c] : w.civs) {
