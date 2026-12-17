@@ -71,6 +71,35 @@ Over 54 worlds (seeds 0 to 19 and the thin seeds): no world short, at least 4 fi
 Whole generation at 1024, seeds 0 to 2, one after another: 14.62 s wall at 0.51.0, 14.67 s at 0.52.0 (noise on a
 shared machine). `report` on a 1024 world, with the floor recomputed by the reader, 0.9 s.
 
-## Older tests
+## Builds
 
-See the final section, filled in from the full default suite on `linux-gcc-release`.
+`linux-gcc-release` and `linux-clang-debug` (fresh configure, 558 targets) build with no warning; the determinism lint
+and its self-test are clean.
+
+## Older tests (not fixed, for the test writer)
+
+Full default suite on `linux-gcc-release`: 160 of 176 entries pass. The 16 that fail, all from version pins, hashes that
+cover `meta` or the data root, or tables this stage is allowed to change:
+
+- Version pins (`GENERATOR_VERSION == "0.51.0"`, `worldgen-cli 0.51.0`, report header v10, engine version tables):
+  `-other` (`data_history_golden_test`, `db_writer_reader_test` empty meta), `-alliances`, `-figures`,
+  `-guilds-golden` (`fa03aapi::engine_is_038()` does not know 0.52.0, so `drive_permille` is looked up and throws),
+  `worldgen-cli-tests-passes-climate`, `-conflict`, `-other` (`cli_conventions`, `cli_geography`),
+  `-history-settings`, `-resources-generate` (meta list).
+- Hashes over `meta`, the data root's content hash or whole reports: `-history-report` (fixture tables and report
+  hashes), `-timeline`, `-markers`, `-browser`, `-relations`, `-other` (`db_determinism_test` golden worlds),
+  `worldgen-cli-tests-other` (`cli_golden_test`, `cli_audit_test` report of seed 0).
+- `-hooks-golden`: the P6-07 identity golden's `dungeon` line for roads-sea 8 at 512, a thin world (allowed by 11.1).
+- `-ferries`: the ferry data root must equal `game/data` but for `routes.toml`; `hooks.toml` and `prizes.toml` now
+  differ (copy the two files into `worldgen/tests/data/ferry/derive/`).
+
+## For the determinism auditor
+
+- `FindableFloor` (`sites_prizes.cpp`): every map and set is ordered; candidates are scanned in ascending site id with
+  a strict `<` on the twelve-term key; the per-pick counts are `std::map`s. The forced re-run of `lesser_rows` for a
+  laid miss or 5r must reproduce the offered row (asserted with a `FatalError`).
+- The class draw filters weight-0 classes before `history::weighted`; the guard weights use `checked_mul` and
+  `checked_add`.
+- `check_hooks_input` runs in the stage and both readers; the reader maps its message to `quest_hook:`.
+- The late fields default to 0 in the schemas and in the readers (R-7b-1): a 0.51.0 world reads back under its own
+  rules (checked: `report` on `w051/shipped-0-1024.db` passes and prints `floor_findables = 0/0/0/0`).
