@@ -449,7 +449,7 @@ Settlement plans are three tables (schema 30): `plan_kit` (an echo of the new da
 4. **Faeries keep their trees** (no clearing inside, thin ring 16 m), unlike every other people. Recommend: yes, it reads as "within living trees".
 5. **Split** P6-08b richer race kits (house lots, terraces, warrens, trunk rings, wall towers) as its own stage before P6-09. Recommend: yes.
 
-**Answered by Paul, 2026-12-17:** 1 "Definitely let is span organically if possible"; 2 "I think so yes"; 3 "sounds reasonable, could also just be all underground but the gate itself"; 4 "agreed". Item 5 is the lead's: accepted. No rule of this spec changes. For P6-08b: a dwarven hold in steep ground shows only its gate; and river towns are looked at in the review images for how natural the crossing reads (both banks built, streets that lead to the bridge).
+**Answered by Paul, 2026-12-17:** 1 "Definitely let is span organically if possible"; 2 "I think so yes"; 3 "sounds reasonable, could also just be all underground but the gate itself"; 4 "agreed". Item 5 is the lead's: accepted. No rule of this spec changes. For P6-08b: a dwarven hold in steep ground shows only its gate; and river towns are looked at in the review images for how natural the crossing reads (both banks built, streets that lead to the bridge). Also for P6-08b (Paul, 2026-12-17): the faerie veil, a distance per plan within which a living faerie town becomes visible (proposals "The faerie veil").
 
 ## Revision notes
 

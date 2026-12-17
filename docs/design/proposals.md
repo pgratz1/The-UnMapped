@@ -2674,3 +2674,19 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Faeries alone fell no trees inside their settlements.
 - The schema and the readings P-1 to P-4 are in the spec's section 28.
 - Status: in work.
+
+### The faerie veil: faerie towns are hidden from the player too (Paul, 2026-12-17)
+
+- Date: 2026-12-17
+- From: Paul ("I think we want to keep them being smaller than other races so their towns will reflect that as well. Maybe some way to make them difficult for the player to find just like they are for in battles would be good, maybe they can make them invisible until you are right on top of them?"); details proposed by the lead
+- Design section: 4 (Peoples), 5 ("Defence and concealment"), 7 (Cities and villages), 9 (faeries "shy and hard to find"), open question "Faeries in play"
+- Decided: faeries stay smaller than the other peoples and their towns with them (the kit's `size` is 600 per mille of a human town's). A faerie town is hard for the player to find, as it is for armies in history.
+- Proposed form, a **veil**: from outside, the player sees only forest where the town stands, until within a short distance (about 20 m from its edge to begin with); then the town fades in. The details below are the lead's, open to Paul:
+  - signs that let an attentive player find it: a trail that gives out among the trees, lights between the trunks at dusk, music, a wood that is denser and stranger than the rest;
+  - those who are welcome see it from farther off: a faerie player, one the elves or the faeries trust, or one led there by a guide or a quest;
+  - the player's map shows a faerie town only once found;
+  - a faerie ruin has no veil: the magic went with its people, so the ruin stands in plain sight;
+  - a town held by another people has no veil, whoever founded it.
+- Split of the work: which towns are veiled and at what distance is data, derived with the plans (P6-08b, from the race's kit and the owner at the end of history); the fading, the signs and the exceptions are runtime work after P6. History does not change. The world viewer keeps showing everything.
+- For the runtime: the fade must be gentle in VR and must never place a building on the player; a quest giver or hook in a veiled town must come with a sign or a guide, so that no quest is impossible to reach.
+- Status: the idea decided; its details with Paul; P6-08b to spec the data.
