@@ -301,7 +301,8 @@ TEST_CASE("V3D-14 U360: r10 fireflies about 35 % more at night, twilight and dus
     const char* when[3] = {"night", "twilight", "dusk"};
     for (int i = 0; i < 3; ++i) {
         const int now = mote_caps(elev(when[i])).firefly;
-        MESSAGE("U360 " + std::string(when[i]), ": ", before[i], " -> ", now, " fireflies a cell");
+        const std::string w(when[i]);
+        MESSAGE("U360 ", w, ": ", before[i], " -> ", now, " fireflies a cell");
         CHECK(now * 100 >= before[i] * 130);
         CHECK(now * 100 <= before[i] * 145);
     }
