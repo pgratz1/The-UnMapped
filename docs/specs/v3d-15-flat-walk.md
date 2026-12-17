@@ -1,0 +1,234 @@
+# V3D-15 Walking on the flat screen
+
+Status: **r1, approved by the track lead 2026-12-17; section 14 is with Paul, its recommendations stand until Paul says otherwise.** Fifteenth stage of the 3D terrain viewer track, on top of V3D-14 parts 0 to 2 (branch `v3d/14-atmosphere`); built before V3D-14's wind part on Paul's word. "V3D-11 n" refers to `docs/specs/v3d-11-vr-viewer.md`.
+
+**Why.** Paul now uses the 3D preview on the flat screen (2026-12-15: "too fast movement and I had some trouble with it"; 2026-12-17: "lets use minecraft style controls"; bumps "up or down" walking over uneven ground, not seen in VR; "I can still walk right through" trees and rocks; also full screen and a picture key).
+
+**No world change.** Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes; no new art, no new dependency; C++ only. Owner: viewer engineer. **VR is unchanged** (section 9).
+
+## 1. Purpose
+
+Give the flat viewer two modes, **walk** (gravity, jump, ground following that is smooth, collision with trunks and rocks) and **fly** (no collision, level flight as Minecraft's creative mode), on Minecraft's keys; put the keys that reload the world or change the look behind Alt; add full screen, a picture key and a short help line.
+
+## 2. Parts
+
+| Area | Files | Contents |
+| --- | --- | --- |
+| movement core (plain C++, `unmapped_terrain_core`) | `gdext/src/terrain/flat_walk.hpp`, `.cpp` (new) | keys to wish, walk and fly step, jump, gravity, ground following, view smoothing, double taps (4, 5) |
+| collision core (plain C++) | `gdext/src/terrain/walk_collide.hpp`, `.cpp` (new) | obstacle shapes, cell lists, `resolve`, `nearest_free` (6) |
+| scene | `gdext/src/terrain/terrain_preview_walk.cpp` (new); `terrain_preview.cpp` (`_process`'s interactive branch, `_unhandled_input`, options) | applying the step, the collision cell builder (6.4), F keys, Alt keys, picture, lines (3, 7, 8) |
+| shared | `terrain_preview_near.cpp` (`compute_slot_v9`'s per-candidate choice factored into `near_pick`, 6.4); `vegetation.hpp`, `.cpp` (`stem_feet` gains an optional per-stem point count); `terrain_data.hpp` (`HUD_KEYS`, new `HUD_ALT_KEYS`); `terrain_preview_vr.cpp` (`tour_step_flat`, the shot line's prefix) | |
+| tests | `gdext/tests/flat_walk_test.cpp`, `walk_collide_test.cpp` (U380 to U396); `gdext/src/terrain/terrain_check_walk.cpp` (T250 to T255) | 11 |
+
+`fly_state.{hpp,cpp}` (`step`, `SPEEDS`, `GROUND_MARGIN`) and `TerrainPreview::floor_ground` stay as they are: the bench flight, `--perf`, the scripted phases and the check still use them.
+
+## 3. The cause of the bumps (from the code)
+
+The interactive flat camera is `FlyState` moved by `terrain::step` (`fly_state.cpp`): it moves along the **view direction** (`fy = sin(pitch)`), then clamps `y` up to `floor_ground(X, Z) + GROUND_MARGIN`, where `floor_ground` reads `ground_top` = `ground_clamp`, **the largest of the four field vertices around the point**. So:
+
+1. The floor is **constant over each field square** (4 m at the default ground detail, 2 m with `--ground-detail 2`) and **jumps at every square edge** by about slope × spacing (on a 0.3 slope at 4 m: 1.2 m in one frame). These are the bumps.
+2. It is **not the drawn ground**: it stands up to a square's corner spread above it (the defect V3D-11 headset feedback 1 removed from VR by moving the rig to `ground_drawn`).
+3. The clamp pushes **up only**, with no gravity and no smoothing: going downhill the camera flies straight on (or along the view's pitch) until a lower step floor catches it; its height also depends on where one looks.
+
+VR reads `ground_drawn` (continuous) with `VR_GROUND_TAU` smoothing (`vr_move.cpp follow_ground`), which is why Paul did not see it there.
+
+## 4. Keys (flat, interactive runs only)
+
+| Input | Walk | Fly |
+| --- | --- | --- |
+| W A S D | walk, level, by heading | fly **level** by heading whatever the pitch (Minecraft) |
+| mouse; arrow keys | look (unchanged: 0.15°/px; arrows 90°/s yaw, 60°/s pitch) | same |
+| Space | jump (on the ground) | up, held |
+| Space twice within `TAP_S` | to fly (the first press jumped) | to walk (fall) |
+| Shift held | sneak | down; reaching the ground with Shift held: to walk (Minecraft) |
+| Ctrl held, or W twice within `TAP_S` | sprint (forward only; ends when W is released, on Shift, or when blocked) | fly speed × `FLY_SPRINT` |
+| E, Q | nothing | up, down (kept aliases of Space and Shift) |
+| wheel, `-`, `=` | fly speed step (applies when flying); status `fly speed <v> m/s` | same |
+| B, Shift+B; N, Shift+N; Y, Shift+Y | tour (unchanged meaning); marker jump (switches to fly); time of day (unchanged: it reloads nothing and a tour needs it) | same |
+| F1 | hide or show every text (HUD, status, help) | same |
+| F2 | save a picture (8.3) | same |
+| F3 | details HUD on or off (8.2) | same |
+| F11 | full screen on or off (`DisplayServer::window_set_mode` FULLSCREEN / WINDOWED) | same |
+| Esc | frees the mouse (click captures, unchanged) | same |
+| right button held, left click | pick (unchanged) | same |
+| **Alt + letter** | R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, H HUD | same |
+
+**Modifier choice: Alt.** Every key that reloads the world or changes the look (and R, which moves you to the start) needs Alt; bare letters are movement, travel and the time of day only. A bare press of one of those letters does nothing but show `view keys need Alt: Alt+<letter> <name>` for 3 s. Alt+F-keys are never used (the desktop owns them). The handler reads `InputEventKey::is_alt_pressed()`; Ctrl and Shift are ignored for this test, so Alt with Ctrl held while sprinting still works.
+
+**Help line** (`HUD_KEYS`, replaced): `WASD move, mouse look, Space jump (twice: fly; flying: up), Shift sneak (flying: down), Ctrl or W twice sprint, wheel fly speed, B tour, N marker, Y time of day, F1 text, F2 picture, F3 details, F11 full screen, Esc frees the mouse`. `HUD_ALT_KEYS` (shown with details): `Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, H HUD`.
+
+## 5. Movement core (`flat_walk`)
+
+Viewer-side doubles; nothing reaches a world file. `support(x, z) = swim_support(ground_drawn(field, x, z), water_level_at(x, z), eye)` (`water.hpp`, as the VR rig): feet on the drawn ground, on the bed in shallow water, and in deep water the eye `SWIM_EYE_M` above the surface (deep water is waded at walking speed; no swimming).
+
+| Name | Value | Name | Value |
+| --- | --- | --- | --- |
+| `WALK_MPS`, `SPRINT_MPS`, `SNEAK_MPS` | 4.3, 5.6, 1.3 | `EYE_M`, `SNEAK_EYE_M` | 1.7 (= `VR_FALLBACK_EYE`), 1.4 |
+| `GRAVITY` | 32 m/s² | `JUMP_MPS` | 8.9 (apex 1.24 m) |
+| `FALL_MAX_MPS` | 78 | `H_TAU_GROUND`, `H_TAU_AIR` | 0.05 s, 0.30 s |
+| `STEP_UP_M` | 0.6 | `STICK_DROP_M`, `STICK_SLOPE` | 0.05, 1.5 (56°) |
+| `VIEW_TAU` | 0.05 s | `VIEW_MAX_BELOW`, `VIEW_MAX_ABOVE` | 0.35 m, 1.0 m |
+| `EYE_TAU` | 0.08 s | `DT_MAX` | 0.05 s |
+| `SUBSTEP_M` | 0.25 | `TAP_S` | 0.30 s (press edge to press edge) |
+| `FLY_SPEEDS` | 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000 m/s | `FLY_DEFAULT`, `FLY_SPRINT` | 10 m/s, × 2 |
+| `PLAYER_R` | 0.3 m | `EYE_MIN_ABOVE` | 0.3 m |
+
+State: feet `(x, f, z)`, horizontal velocity `(vx, vz)`, `vy`, `on_ground`, mode, heading, pitch, sprint latch, tap clocks, filter stages `s1`, `s2`, eye offset `e`. Let `k(τ) = 1 − exp(−dt/τ)`; `dt = min(frame delta, DT_MAX)`.
+
+**Walk step, in this order:**
+
+1. Look: heading += yaw (wrapped to [0, 360)), pitch = clamp(pitch + Δ, −89, 89). Pitch never tilts movement.
+2. Edges: Space press: if the last Space press was within `TAP_S`, toggle mode (to fly: `vy = 0`) and stop; else if `on_ground`, `vy = JUMP_MPS`, `on_ground = false`. W press within `TAP_S` of the last W press sets the sprint latch.
+3. Wish: `f = (sin h, −cos h)`, `r = (cos h, sin h)`; `w = forward·f + right·r`, normalised when not zero. Speed: sneak if Shift, else sprint if (Ctrl or latch) and forward > 0, else walk. Target `t = w × speed`; `(vx, vz) ← t + ((vx, vz) − t)·exp(−dt/τ)`, τ = `H_TAU_GROUND` on the ground else `H_TAU_AIR`.
+4. Horizontal move `d = (vx, vz)·dt` in `n = ceil(|d| / SUBSTEP_M)` equal substeps; each substep `p → resolve(p, p + d/n, f)` (6.3). A substep that `resolve` shortens by more than half clears the sprint latch.
+5. Vertical: `s = support(x, z)`. Airborne: `vy = max(vy − GRAVITY·dt, −FALL_MAX_MPS)`, `f += vy·dt`; if `f ≤ s`: `f = s`, `vy = 0`, `on_ground = true`. On the ground: if `s ≥ f`, `f = s` (step-up; `resolve` has kept the rise within `STEP_UP_M`); else if `f − s ≤ STICK_DROP_M + STICK_SLOPE·|d|`, `f = s` (ground sticking: slopes down to 56° are walked, not flown off); else `on_ground = false` (a fall).
+6. View (the smoothing): on the ground, `s1 += (f − s1)·k(VIEW_TAU)`, `s2 += (s1 − s2)·k(VIEW_TAU)`, then `s2 = clamp(s2, f − VIEW_MAX_BELOW, f + VIEW_MAX_ABOVE)`; airborne, `s1 = s2 = f` (a jump and a fall are seen as they are; landing is continuous since the filter starts at the feet). `e += (target − e)·k(EYE_TAU)`, target `SNEAK_EYE_M` while sneaking else `EYE_M`. Camera `y = max(s2 + e, ground_drawn + EYE_MIN_ABOVE)`.
+7. x and z are clamped to `16 n − 1` m in magnitude (the map, as `step`'s bound).
+
+**Fly step.** Look as 1; Space edges as 2 (a double tap goes to walk, `on_ground = false`). Horizontal velocity = `w × v` at once (no inertia), `v` = the current `FLY_SPEEDS` entry × (`FLY_SPRINT` with Ctrl or latch); vertical `(Space or E − Shift or Q) × v`. Feet `f` clamped to [`support`, `MAX_ALTITUDE` − `EYE_M`]; when Shift (or Q) is held and `f` reaches `support`, mode becomes walk. Camera `y = f + EYE_M`; no smoothing, no collision.
+
+**Why this is smooth.** The feet follow `ground_drawn`, which is continuous; on a triangulated surface its slope changes at triangle edges, so the feet's vertical speed steps by Δv = speed × Δslope. Two cascaded first-order lags of τ turn a speed step Δv into a peak vertical acceleration of **Δv / (e·τ)** (at t = τ), with no overshoot for a monotone input; the lag at a steady climb is 2τ × climb rate (0.2 m at 2 m/s, inside `VIEW_MAX_BELOW`). The filter uses `k(τ)` per stage, so it is frame-rate independent to first order (U394 bounds the rest).
+
+**Mode changes and placements** (the start, Alt+R, B and N): a placement resets `s1 = s2 = f`, `e = EYE_M`, velocity 0, latch off. Walk placements put `f = support` and then apply `nearest_free` (6.3).
+
+**Start mode.** The default start stays **fly** (V3D-01's start pose), at `FLY_DEFAULT`. Walk at the start with `--walk`, or with `--above a` where `a ≤ 2.2` m. A tour stop without `--above`, or with `above ≤ 2.2`, is a **walk** stop (feet on `support`, eye `EYE_M`, pitch 0); higher stops are fly stops as now (eye at `above`, pitch −20). Alt+R returns to the start's mode. N (marker jump) places as now and sets fly.
+
+## 6. Collision (walk mode, flat screen only)
+
+### 6.1 What blocks
+
+| Thing | Blocks | Shape |
+| --- | --- | --- |
+| trees and snags (kinds 0, 1, 4) the scene draws | yes | one circle per stem (6.4) |
+| shrubs (2), reeds (3), cover (grass, ferns, stones, branches), low branches | no | |
+| settled boulders with `d ≥ 0.8` m | yes | `BoulderFootprint` (16 radii, `rock_footprint.hpp`) |
+| crag pieces of class large or medium whose top (`origin.y + basis[4]`) stands `≥ STEP_UP_M` above `piece.ground` | yes | base rectangle (`fx, fz, ux, uz, hu, hv`) |
+| small crag pieces, smaller boulders, low slabs | no | |
+| steep ground | only where a substep rises more than `STEP_UP_M` above the feet (6.3): about 67° and steeper on foot; a jump climbs up to about 1.8 m | |
+| deep water | no (waded on `swim_support`, 5) | |
+
+Collision follows what is drawn: hidden trees (Alt+T), `--no-trees`, `--no-boulders`, `--no-crags` and the placeholder looks give no trunks, boulders or rock of that kind. Fly mode passes through everything. `--no-collide` turns collision off in walk mode (diagnosis).
+
+### 6.2 Shapes and cells
+
+A shape is a circle `(cx, cz, r)`, a footprint `(x, z, r[16])` (radius between direction centres linear, as `footprint_covers`) or a rectangle. `inside(S, q)`: q within S widened by `PLAYER_R`. `push_out(S, q)`: circle and footprint radially from the centre to the widened outline plus 1 mm (q at the centre: towards −Z); rectangle along the axis of least penetration. Obstacles are kept per **collision cell**, the 16 m terrain cell: a cell's list holds every blocking shape whose bounding circle, widened by `PLAYER_R + 0.5` m, meets the cell's square, in the builder's order (trees, then boulders, then crags, each in placement order). A query at any point reads only that point's cell (a substep moves at most 0.28 m, inside the 0.5 m margin).
+
+### 6.3 `resolve` and `nearest_free`
+
+```
+resolve(p, q, f):                       // p: start of the substep, q: wanted end, f: feet height
+  for c in [q, larger-axis-only move, other-axis-only move]:   // the axis tries give sliding along walls
+    repeat 4: for S in cell(c).list in order: if inside(S, c): c = push_out(S, c)
+    if no S inside(S, c) and support(c) − f ≤ STEP_UP_M: return c
+  if p is free: return p                // stop rather than end inside
+  return nearest_free(p)                // started inside (late cell, placement): get out
+nearest_free(p): for k = 1..80 (0.25 m rings, to 20 m), for 16 directions from north clockwise:
+  the first point free of every shape with support − support(p) ≤ STEP_UP_M; none: p and the line of 8.1
+```
+
+So a free start of a substep gives a free end (never inside, never stuck: moving away is always free), walking into a trunk slides round it, a wedge stops without jitter, and no horizontal correction changes `f` other than through 5 step 5 (never under the ground).
+
+### 6.4 Where the shapes come from: a query over the placement data (chosen)
+
+The builder recomputes, for one collision cell, the keyed placement the near tier draws, with the same functions: `place_candidates` over terrain cells x − 1 to x + 1, y − 1 to y + 1 (an instance lies within 8 m of its own cell); for each candidate the per-candidate choice of `compute_slot_v9`, factored into one function `near_pick` that both call so they cannot drift (`species_pick_capped`, the variant, `RealModelSet::clear_branches`; not drawn: no shape); the final variant's **stem circles** placed by `instance_floats`' transform (yaw, scale, origin; Y ignored). Stem circles are made once per variant at model load into a plain table `TrunkCircles` (model space, scale 1): per stem (`stem_feet`'s new per-stem counts) centre = mean of its foot points, radius = `trunk_r` when above 0, else 0.6 × the median distance of its foot points from that centre, clamped to [0.08, 0.6] m. Placeholder kinds and paths other than V3D-09's: one circle at the origin of radius `TREE_ROCK_MARGIN_M[kind]` × scale. Boulders: `place_boulders` over x − 1 to x + 1, settled and with `boulder_footprint` as `RockIndex` does. Crags: `CragIndex(set, small, x, y, x + 1, y + 1)`.
+
+Cells are built by `WorkerThreadPool` tasks (inputs immutable, as near tasks; at most two at a time) for the 5 × 5 cells round the player, kept in a cache of 64 cells (least recently used dropped). At a placement or entering walk mode the 3 × 3 cells round the feet are built on the main thread before `nearest_free`; a substep that needs a cell not yet built builds it on the main thread and counts it `late`. The cache is emptied when the world, ground (Alt+G, Alt+J) or models (Alt+V) change.
+
+**Why not Godot physics bodies.** (1) The near tier keeps only GPU buffers, not instance lists (`NearResult`), so bodies would need this same per-cell recomputation anyway, plus thousands of `StaticBody3D` nodes made on the main thread when 256 m near cells attach: the hitches the near tier was built to avoid. (2) A `CharacterBody3D` needs a terrain shape (Terrain3D's collision or a `HeightMapShape3D`) whose triangles must match `ground_drawn`, and runs on the physics tick, not the frame. (3) A plain query is unit-testable without Godot. (4) Design section 8 puts "character body, collision" in the shared core: the reusable part is the obstacle list per cell; the game's later character body can query it directly or make a few static shapes from it round the player.
+
+## 7. Options and scripted runs
+
+| Option | Meaning |
+| --- | --- |
+| `--walk` | start in walk mode |
+| `--fullscreen` | start full screen |
+| `--shot-dir <dir>` | F2's folder; default `<root>/out/vr/shots` with `<root>` = `$UNMAPPED_BUILD_ROOT`, else `~/.cache/the-unmapped` (the folder `vr_view.sh` passes to `--vr-shot-dir`) |
+| `--no-collide` | walk without collision |
+| `--speed <v>` | gains 2 and 5; sets the interactive fly speed; a value also in `SPEEDS` sets `start_.speed_index` as before |
+
+`--walk`, `--fullscreen`, `--shot-dir` and `--no-collide` are refused (`TerrainPreview: <option> cannot be combined with <other>`, the run continues without it) with `--vr`, `--perf`, `--perf-frames`, `--bench`, `--screenshot`, `--shot-sequence`, `--check`, `--replay` and `--picture-diff`. Those runs take the branches of `_process` before the interactive one, which this stage does not touch: their lines, pictures and timings stay as before (T254). The engineer confirms whether any scripted picture shows the HUD's key line (W1); if one does, scripted runs keep the old text as `HUD_KEYS_V3D14`.
+
+## 8. Lines, HUD and picture
+
+### 8.1 Lines (printed after `TerrainPreview: `)
+
+- `walk: walking` / `walk: flying` on each mode change (also 2 s on screen).
+- `walk: moved <d> m out of a <tree|boulder|rock>` after `nearest_free`; `walk: no free place within 20 m` when none.
+- On exit of an interactive run: `walk: <a> s walking, <b> s flying; cells <n> built (main thread <m>, late <l>), build median <c>, max <d> ms; query mean <e>, max <f> ms` (the budget measure, 10).
+
+### 8.2 HUD
+
+F3 off (the default in interactive runs): one line, `<walk|fly> <speed> m/s, cell <cx> <cy>, <time>`, and `HUD_KEYS`. F3 on: the HUD of V3D-14 (`hud_line` and the rest), `HUD_KEYS` and `HUD_ALT_KEYS`. Non-interactive runs start with details on, so their HUD is as before. `--hud on|off` keeps its meaning; F1 hides everything until pressed again.
+
+### 8.3 Picture (F2)
+
+Same folder rule (7) and file names as the VR Y button (`vr_shot_file_name`, the run's count), the window's view as shown (text included unless F1 hid it), taken after `frame_post_draw` and written on a worker thread as `vr_shot_*` does; at most one a second. Line: `shot <file>: eye <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>; return with --at <cx> <cy> --heading <h> --above <a> --pitch <p>` (`vr_shot_line` with a prefix argument; `vr: ` for VR as before). On screen 3 s: `picture saved: <file name>`.
+
+## 9. VR
+
+No change in behaviour: `vr_process`, `vr_step`, the VR options, refusals and the mirror window's key handling (bare letters as before) are untouched; the new keys act only when `vr_active_` is false. **Later, collision in VR** would call the same `resolve` on the head's horizontal position after `vr_step`'s stick move and move the origin by the correction; walking in the room cannot be pushed back, so the usual rule is to block only stick movement and fade the view while the head is inside an obstacle; it needs the builder running in `--vr` (where the `vr` quality draws the same candidates), a choice of what a head inside a trunk sees, and a headset session.
+
+## 10. Budget
+
+Main thread, per frame, movement and collision together: **at most 0.2 ms** (queries and step; mean ≤ 0.05 ms) measured over T250, cell builds on workers excluded; a main-thread build of 3 × 3 cells at a placement at most 15 ms (it coincides with the near tier's refill). No GPU cost: nothing is drawn.
+
+## 11. Tests
+
+### 11.1 Unit tests (`gdext-terrain-tests`, no Godot)
+
+| Id | Test |
+| --- | --- |
+| U380 | keys to wish: WASD level at pitch ±80 in both modes; E, Q only in fly; arrows; diagonals not faster |
+| U381 | speeds: 4.3, 5.6 (Ctrl, and W twice at 0.29 s but not 0.31 s; latch ends on W release, Shift, a blocked substep), 1.3; fly list, wheel saturating at 2 and 2000, default 10, × 2 |
+| U382 | Space: one press jumps; two within 0.30 s toggle, at 0.31 s not; in fly, Shift down to the ground gives walk |
+| U383 | jump apex 1.24 ± 0.02 m on a plane at dt 1/30, 1/60, 1/144; fall speed capped at 78; dt clamp |
+| U384 | smoothing: at rest eye = support + 1.7 within 1 mm; crossing a slope kink 0 → 0.5 at 4.3 m/s, peak \|a_y\| ≤ 1.1 × Δv/(e·τ) and no overshoot; on a 4 m field of random corner heights (keyed test data) the camera's y has no frame-to-frame jump above speed × dt × max slope + 1 mm; the old `step` on the same path shows its steps (documented contrast) |
+| U385 | descents: a 0.8 slope stays on the ground every frame; a 2.0 slope leaves and lands; a 3 m ledge falls under gravity |
+| U386 | step-up and walls: a 0.5 m rise in a substep is walked, 0.7 m refused on foot and climbed from a jump; a diagonal into a wall keeps the along-wall component |
+| U387 | water: shallow water on the bed; deep water eye `SWIM_EYE_M` above the surface |
+| U388 | shapes: `inside` and `push_out` for circle, footprint and rectangle; after a push the distance is ≥ radius + 0.3 m |
+| U389 | `resolve`: into a trunk at every 5° of incidence never ends inside; at 45° keeps ≥ 50 % of the speed round it; wedged between two trunks 0.5 m apart the position is constant for 60 frames and backing out works |
+| U390 | never stuck: 10,000 keyed random frames in a random obstacle field: a free start gives a free end; a start inside is out within one frame |
+| U391 | `nearest_free`: ring and direction order, 20 m limit, none → unchanged with the flag |
+| U392 | cells: an obstacle at a cell corner is in each cell it reaches; a query anywhere in a cell sees every shape within 0.3 + 0.5 m |
+| U393 | blocking rule of 6.1: kinds 0, 1, 4 yes, 2, 3 no; boulder 0.79 no, 0.80 yes; crag small never, medium at 0.59 m no, 0.60 m yes |
+| U394 | frame-rate independence: the same path at dt 1/30 and 1/240 gives camera y within 2 cm throughout |
+| U395 | `TrunkCircles`: a two-stem model gives two circles; `trunk_r` 0 uses the median rule; yaw and scale applied |
+| U396 | options and placements: 7's options and refusals; `--above 2.2` walks, 2.3 flies; tour stop modes; the flat shot line text |
+
+### 11.2 Terrain check (`gdext-terrain-check`, Xvfb, no picture judged)
+
+| Id | Check |
+| --- | --- |
+| T250 | 1024 check world, `--walk --at-forest`: the scene's real walk (field, water, obstacles) driven by a check hook at dt 1/60 for 15 s along each of 8 headings, no jumps: vertical acceleration p99 ≤ 6 m/s², max ≤ 20 m/s²; eye ≥ drawn ground + 1.2 m; no frame inside a blocking shape; progress ≥ 60 % of the straight distance per heading. Prints the same figures for the old fly camera on the same path (information) |
+| T251 | the shapes match what is drawn: for the near cells round the forest start, every blocking tree model in the near result has a stem circle within 0.05 m of its origin, and no circle lacks a drawn tree |
+| T252 | placements: an `--at` cell whose centre is in a trunk or boulder starts outside it with the `moved` line; a tour file with walk and fly stops gives the right modes |
+| T253 | budget of 10 over T250's run: query mean ≤ 0.05 ms, max ≤ 0.2 ms; main-thread 3 × 3 build ≤ 15 ms |
+| T254 | scripted runs unchanged: the existing checks pass untouched; `--screenshot` pictures of the check worlds byte-identical to the base commit's (hashes taken before the change) |
+| T255 | `--vr` with `--walk`, `--fullscreen`, `--shot-dir`, `--no-collide`: refused; T106 and T107 pass unchanged |
+
+### 11.3 For Paul (one flat session; pass or a note per line)
+
+P1 walking, sprint and sneak speeds and the jump feel right; P2 no bumps walking over uneven ground and down slopes; P3 trunks and boulders stop you and you slide round them, never stuck; P4 the fly default (10 m/s) and the wheel's steps; P5 Alt keys and F1, F2, F3, F11 work and are not hit by accident; P6 the help line is short and right.
+
+No golden hash: nothing reaches a world file.
+
+## 12. Determinism
+
+Nothing reaches a world file. Obstacles come from the keyed placement, so they are the same in every run and on every machine; movement uses the frame's delta and is not repeatable, and need not be; the unit tests drive the cores with fixed inputs.
+
+## 13. To verify (engineer)
+
+W1 whether a scripted picture shows the key line (7). W2 Alt+letter, F1 to F3 and F11 reach Godot on KDE Wayland and X11 (a desktop shortcut on any of them is reported, not worked round). W3 `window_set_mode` FULLSCREEN on Wayland keeps the mouse capture. W4 `RealModelSet::clear_branches` is safe on a worker (near tasks already call it).
+
+## 14. Open questions for Paul (the recommendation stands unless Paul says otherwise)
+
+| Id | Question | Recommendation |
+| --- | --- | --- |
+| Q-V3D-15-1 | The look and reload keys: Alt + letter, or Minecraft's own F3 + letter (awkward where F-keys need Fn)? | Alt + letter |
+| Q-V3D-15-2 | Steep ground: walkable up to about 67° (the step-up rule), or a wall from 45°? | 67° by the step-up rule; fly for cliffs |
+| Q-V3D-15-3 | Eye height 1.7 m (as VR's fallback and the tour) or Minecraft's 1.62 m? | 1.7 m |
+| Q-V3D-15-4 | Flying down to the ground with Shift turns into walking, as in Minecraft? | yes |
+| Q-V3D-15-5 | Collision in VR (stick movement blocked, the view fades in a trunk) as a later stage, after this one is tried? | yes, later (9) |
+
+For the lead: a `proposals.md` entry that the flat rig's movement and collision core of design section 8 starts here as viewer code (6.4's reasoning), and rows for 14 in `docs/questions-for-paul.md`.
