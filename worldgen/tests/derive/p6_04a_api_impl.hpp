@@ -51,7 +51,11 @@ inline p604a_f::Tuning engine_default_tuning() {
             {"ore_worth_per_level", r.ore_worth_per_level}, {"offerings_worth", r.offerings_worth},
             {"grave_worth_permille", r.grave_worth_permille}, {"worth_max", r.worth_max}, {"long_reign_years", r.long_reign_years}
 #if defined(UNMAPPED_P604A_R2)
-            , {"lure_neighbours", r.lure_neighbours}, {"floor_item", r.floor_item}   // GUESS-R2: the members' names are the fields'
+            , {"lure_neighbours", r.lure_neighbours}, {"floor_item", r.floor_item}
+            , {"floor_findables", r.floor_findables}, {"floor_guard", r.floor_guard}, {"floor_realm_of_record", r.floor_realm_of_record}
+            , {"floor_relic_weight", r.floor_relic_weight}, {"floor_staff_weight", r.floor_staff_weight}
+            , {"floor_regalia_weight", r.floor_regalia_weight}, {"floor_quality", r.floor_quality}, {"floor_raid_dead", r.floor_raid_dead}
+            , {"floor_raid_count", r.floor_raid_count}, {"floor_last_resort", r.floor_last_resort}   // GUESS-R2: the members' names are the fields'
 #endif
     };
 }
@@ -520,7 +524,7 @@ inline std::unique_ptr<Owned> inputs(const GridWorld& w) {
 }
 inline ws::PrizesTuning prizes_of(const p604a_f::Tuning& t) {
     ws::PrizesTuning r;
-    for (const ws::PrizesField& f : ws::prizes_fields()) r.*(f.member) = t.at(std::string(f.name));
+    for (const ws::PrizesField& f : ws::prizes_fields()) r.*(f.member) = t.count(std::string(f.name)) != 0U ? t.at(std::string(f.name)) : 0;   // P6-07b: absent = 0
     return r;
 }
 template <class... T>

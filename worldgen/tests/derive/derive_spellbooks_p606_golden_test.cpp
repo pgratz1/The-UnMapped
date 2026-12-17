@@ -28,7 +28,9 @@ using p606_f::with_prefix;
 std::vector<std::string> without_land_mark(std::vector<std::string> v) {
     std::erase_if(v, [](const std::string& l) {
         return l.find(" table land_mark ") != std::string::npos || l.find(" block routes ") != std::string::npos ||
-               l.find(" block land_marks ") != std::string::npos;
+               l.find(" block land_marks ") != std::string::npos ||
+               l.find(" table dungeon ") != std::string::npos || l.find(" table dungeon_prize ") != std::string::npos ||
+               l.find(" block derived_sites ") != std::string::npos;   // P6-07b 11.1: the floor of findables moves them on roads-sea 8
     });
     return v;
 }

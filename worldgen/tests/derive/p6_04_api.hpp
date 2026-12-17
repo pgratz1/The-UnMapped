@@ -50,7 +50,7 @@ inline constexpr I64 STREAMS_SPEC = 164;                                  // 11
 inline constexpr const char* STREAM_PLACE = "derive.sites.place";         // 11, stream 163
 inline constexpr const char* STREAM_LAYOUT = "derive.sites.layout";       // 11, stream 164
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v5";  // 15
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v10";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v11";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header
 inline constexpr I64 LEVELS_MAX = 4;                                      // 8.4
 
 #if defined(UNMAPPED_P604_API)
@@ -60,10 +60,10 @@ inline constexpr bool INTEGRATED = false;
 #endif
 // P6-04a (0.48.0) adds dens (kind 16), link 4 and the prize goals: the dungeon rows and the den rows are no longer
 // P6-04's; the rows of invariant 2 are (p604_rows in p6_04_checks.hpp).
-inline bool engine_has_prizes() { return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0"))); }
+inline bool engine_has_prizes() { return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0"))); }
 inline bool engine_is_046() {   // P6-05 (0.47.0) changes no derived site row
     return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0")));   // P6-04a: rows up to L unchanged (invariant 2)
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0")));   // P6-04a: rows up to L unchanged (invariant 2)
 }
 
 // --- Worlds: the shipped data, P6-02's roads-small (the sites-small fixture's history, 23.4) and roads-sea ----------

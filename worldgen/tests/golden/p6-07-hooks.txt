@@ -5,9 +5,9 @@
 # with worldgen/tests/data/hooks (18.3). Table hashes as the earlier goldens (sha256 of <Q columns, then 0x01 and
 # <q per cell); quest_template's text columns are left out of its hash (titles are data: the shipped titles are
 # the engineer's, so shipped cases print no `template` lines).
-constant version 0.51.0
+constant version 0.52.0
 constant schema 28
-constant report_header # worldgen report v10
+constant report_header # worldgen report v11
 constant streams 165
 constant empty_world_pages 69
 constant ddl_statements 54
@@ -65,20 +65,30 @@ field claim_years 0 12000 500
 field floor 0 1 1
 field floor_hooks 0 1000 10
 field floor_templates 0 25 4
+field relic_cast_out_cult 0 1 1
+field lair_raid_first 0 1 1
+field road_one_per_ruin 0 1 1
+field faction_cap 0 1000 3
+field books_oldest_first 0 1 1
 meta_key chronicles.no_place
 meta_key chronicles.survived
 meta_key hooks.annals
 meta_key hooks.annals_min_years
+meta_key hooks.books_oldest_first
 meta_key hooks.capped
 meta_key hooks.claim_years
+meta_key hooks.faction_cap
 meta_key hooks.fallback
 meta_key hooks.floor
 meta_key hooks.floor_added
 meta_key hooks.floor_hooks
 meta_key hooks.floor_short
 meta_key hooks.floor_templates
+meta_key hooks.lair_raid_first
 meta_key hooks.near_cells
 meta_key hooks.plunder
+meta_key hooks.relic_cast_out_cult
+meta_key hooks.road_one_per_ruin
 meta_key hooks.roll_min_battles
 meta_key hooks.rolls
 meta_key hooks.skipped
@@ -492,20 +502,26 @@ case hooks-small-0-512 prize_dungeons = 13
 case hooks-small-0-512 prize_dungeons_unhooked = 0
 case hooks-small-0-512 findables = 4
 case hooks-small-0-512 findables_hooked = 4
+case hooks-small-0-512 findable_prizes_hooked = 1/1
 case hooks-small-0-512 meta chronicles.no_place 0
 case hooks-small-0-512 meta chronicles.survived 0
 case hooks-small-0-512 meta hooks.annals 1
 case hooks-small-0-512 meta hooks.annals_min_years 100
+case hooks-small-0-512 meta hooks.books_oldest_first 0
 case hooks-small-0-512 meta hooks.capped 11
 case hooks-small-0-512 meta hooks.claim_years 500
+case hooks-small-0-512 meta hooks.faction_cap 0
 case hooks-small-0-512 meta hooks.fallback 0
 case hooks-small-0-512 meta hooks.floor 1
 case hooks-small-0-512 meta hooks.floor_added 15
 case hooks-small-0-512 meta hooks.floor_hooks 200
 case hooks-small-0-512 meta hooks.floor_short 170
 case hooks-small-0-512 meta hooks.floor_templates 25
+case hooks-small-0-512 meta hooks.lair_raid_first 0
 case hooks-small-0-512 meta hooks.near_cells 128
 case hooks-small-0-512 meta hooks.plunder 1
+case hooks-small-0-512 meta hooks.relic_cast_out_cult 0
+case hooks-small-0-512 meta hooks.road_one_per_ruin 0
 case hooks-small-0-512 meta hooks.roll_min_battles 1
 case hooks-small-0-512 meta hooks.rolls 1
 case hooks-small-0-512 meta hooks.skipped 0
@@ -564,20 +580,26 @@ case hooks-small-1-512 prize_dungeons = 7
 case hooks-small-1-512 prize_dungeons_unhooked = 0
 case hooks-small-1-512 findables = 10
 case hooks-small-1-512 findables_hooked = 9
+case hooks-small-1-512 findable_prizes_hooked = 5/5
 case hooks-small-1-512 meta chronicles.no_place 0
 case hooks-small-1-512 meta chronicles.survived 0
 case hooks-small-1-512 meta hooks.annals 1
 case hooks-small-1-512 meta hooks.annals_min_years 100
+case hooks-small-1-512 meta hooks.books_oldest_first 0
 case hooks-small-1-512 meta hooks.capped 4
 case hooks-small-1-512 meta hooks.claim_years 500
+case hooks-small-1-512 meta hooks.faction_cap 0
 case hooks-small-1-512 meta hooks.fallback 2
 case hooks-small-1-512 meta hooks.floor 1
 case hooks-small-1-512 meta hooks.floor_added 11
 case hooks-small-1-512 meta hooks.floor_hooks 200
 case hooks-small-1-512 meta hooks.floor_short 167
 case hooks-small-1-512 meta hooks.floor_templates 25
+case hooks-small-1-512 meta hooks.lair_raid_first 0
 case hooks-small-1-512 meta hooks.near_cells 128
 case hooks-small-1-512 meta hooks.plunder 1
+case hooks-small-1-512 meta hooks.relic_cast_out_cult 0
+case hooks-small-1-512 meta hooks.road_one_per_ruin 0
 case hooks-small-1-512 meta hooks.roll_min_battles 1
 case hooks-small-1-512 meta hooks.rolls 1
 case hooks-small-1-512 meta hooks.skipped 0
@@ -636,20 +658,26 @@ case hooks-small-2-512 prize_dungeons = 4
 case hooks-small-2-512 prize_dungeons_unhooked = 0
 case hooks-small-2-512 findables = 2
 case hooks-small-2-512 findables_hooked = 2
+case hooks-small-2-512 findable_prizes_hooked = 1/1
 case hooks-small-2-512 meta chronicles.no_place 0
 case hooks-small-2-512 meta chronicles.survived 0
 case hooks-small-2-512 meta hooks.annals 1
 case hooks-small-2-512 meta hooks.annals_min_years 100
+case hooks-small-2-512 meta hooks.books_oldest_first 0
 case hooks-small-2-512 meta hooks.capped 4
 case hooks-small-2-512 meta hooks.claim_years 500
+case hooks-small-2-512 meta hooks.faction_cap 0
 case hooks-small-2-512 meta hooks.fallback 0
 case hooks-small-2-512 meta hooks.floor 1
 case hooks-small-2-512 meta hooks.floor_added 7
 case hooks-small-2-512 meta hooks.floor_hooks 200
 case hooks-small-2-512 meta hooks.floor_short 183
 case hooks-small-2-512 meta hooks.floor_templates 25
+case hooks-small-2-512 meta hooks.lair_raid_first 0
 case hooks-small-2-512 meta hooks.near_cells 128
 case hooks-small-2-512 meta hooks.plunder 1
+case hooks-small-2-512 meta hooks.relic_cast_out_cult 0
+case hooks-small-2-512 meta hooks.road_one_per_ruin 0
 case hooks-small-2-512 meta hooks.roll_min_battles 1
 case hooks-small-2-512 meta hooks.rolls 1
 case hooks-small-2-512 meta hooks.skipped 0
@@ -708,20 +736,26 @@ case hooks-small-3-512 prize_dungeons = 9
 case hooks-small-3-512 prize_dungeons_unhooked = 0
 case hooks-small-3-512 findables = 6
 case hooks-small-3-512 findables_hooked = 6
+case hooks-small-3-512 findable_prizes_hooked = 2/2
 case hooks-small-3-512 meta chronicles.no_place 0
 case hooks-small-3-512 meta chronicles.survived 0
 case hooks-small-3-512 meta hooks.annals 1
 case hooks-small-3-512 meta hooks.annals_min_years 100
+case hooks-small-3-512 meta hooks.books_oldest_first 0
 case hooks-small-3-512 meta hooks.capped 16
 case hooks-small-3-512 meta hooks.claim_years 500
+case hooks-small-3-512 meta hooks.faction_cap 0
 case hooks-small-3-512 meta hooks.fallback 1
 case hooks-small-3-512 meta hooks.floor 1
 case hooks-small-3-512 meta hooks.floor_added 17
 case hooks-small-3-512 meta hooks.floor_hooks 200
 case hooks-small-3-512 meta hooks.floor_short 170
 case hooks-small-3-512 meta hooks.floor_templates 25
+case hooks-small-3-512 meta hooks.lair_raid_first 0
 case hooks-small-3-512 meta hooks.near_cells 128
 case hooks-small-3-512 meta hooks.plunder 1
+case hooks-small-3-512 meta hooks.relic_cast_out_cult 0
+case hooks-small-3-512 meta hooks.road_one_per_ruin 0
 case hooks-small-3-512 meta hooks.roll_min_battles 1
 case hooks-small-3-512 meta hooks.rolls 1
 case hooks-small-3-512 meta hooks.skipped 0
@@ -780,30 +814,36 @@ case hooks-small-4-512 prize_dungeons = 2
 case hooks-small-4-512 prize_dungeons_unhooked = 0
 case hooks-small-4-512 findables = 6
 case hooks-small-4-512 findables_hooked = 6
+case hooks-small-4-512 findable_prizes_hooked = 4/4
 case hooks-small-4-512 meta chronicles.no_place 0
 case hooks-small-4-512 meta chronicles.survived 0
 case hooks-small-4-512 meta hooks.annals 1
 case hooks-small-4-512 meta hooks.annals_min_years 100
+case hooks-small-4-512 meta hooks.books_oldest_first 0
 case hooks-small-4-512 meta hooks.capped 6
 case hooks-small-4-512 meta hooks.claim_years 500
+case hooks-small-4-512 meta hooks.faction_cap 0
 case hooks-small-4-512 meta hooks.fallback 4
 case hooks-small-4-512 meta hooks.floor 1
 case hooks-small-4-512 meta hooks.floor_added 12
 case hooks-small-4-512 meta hooks.floor_hooks 200
 case hooks-small-4-512 meta hooks.floor_short 166
 case hooks-small-4-512 meta hooks.floor_templates 25
+case hooks-small-4-512 meta hooks.lair_raid_first 0
 case hooks-small-4-512 meta hooks.near_cells 128
 case hooks-small-4-512 meta hooks.plunder 1
+case hooks-small-4-512 meta hooks.relic_cast_out_cult 0
+case hooks-small-4-512 meta hooks.road_one_per_ruin 0
 case hooks-small-4-512 meta hooks.roll_min_battles 1
 case hooks-small-4-512 meta hooks.rolls 1
 case hooks-small-4-512 meta hooks.skipped 0
 case hooks-small-4-512 meta hooks.variety_short 13
-case shipped-0-1024 rows chronicle 9 quest_hook 19 quest_hook_param 36
+case shipped-0-1024 rows chronicle 9 quest_hook 18 quest_hook_param 33
 case shipped-0-1024 table quest_template_ints 0e033a94c798744e164ea4f00a8a84617fa14f542a54a9704906d229e040b9d2
 case shipped-0-1024 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
 case shipped-0-1024 table chronicle ed642b7cec549e81dcb1e8e680c25e35f7f7762b70dc005fb2c1c1a3bc2a0b25
-case shipped-0-1024 table quest_hook 611792348944c9943b1895918ef9f98bd6b1ffc7e7c68276fd94bd92f0ad8e5b
-case shipped-0-1024 table quest_hook_param 195bb4405535a0552bea61f626503fcd1bf1506f898166bab05e3f41aab7c2d4
+case shipped-0-1024 table quest_hook 95b4d7fbc3f096850023d45bcbdd2a9b2cc8cd4a5ef12a1252c159fce0f0ecc7
+case shipped-0-1024 table quest_hook_param 714fa31109bd4679ab39e0e3ad1a3e69db8b550386364755c23c02cc3127c307
 case shipped-0-1024 [chronicles]
 case shipped-0-1024 chronicles = 9
 case shipped-0-1024 by_kind = 8/1
@@ -812,45 +852,51 @@ case shipped-0-1024 in_dungeons = 0
 case shipped-0-1024 survived = 0
 case shipped-0-1024 [quest_hooks]
 case shipped-0-1024 templates = 25
-case shipped-0-1024 hooks = 19
+case shipped-0-1024 hooks = 18
 case shipped-0-1024 templates_present = 6
-case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/4/0/6
-case shipped-0-1024 by_class = 6/7/6
-case shipped-0-1024 givers = 5/10/4/0
+case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6
+case shipped-0-1024 by_class = 5/7/6
+case shipped-0-1024 givers = 5/10/3/0
 case shipped-0-1024 fallback = 0
-case shipped-0-1024 capped = 6
+case shipped-0-1024 capped = 9
 case shipped-0-1024 floor_added = 0
 case shipped-0-1024 floor_short = 0
 case shipped-0-1024 variety_short = 0
-case shipped-0-1024 dungeons_hooked = 12
-case shipped-0-1024 prize_dungeons = 9
-case shipped-0-1024 prize_dungeons_unhooked = 1
-case shipped-0-1024 findables = 5
-case shipped-0-1024 findables_hooked = 5
+case shipped-0-1024 dungeons_hooked = 11
+case shipped-0-1024 prize_dungeons = 11
+case shipped-0-1024 prize_dungeons_unhooked = 3
+case shipped-0-1024 findables = 8
+case shipped-0-1024 findables_hooked = 7
+case shipped-0-1024 findable_prizes_hooked = 4/4
 case shipped-0-1024 meta chronicles.no_place 0
 case shipped-0-1024 meta chronicles.survived 0
 case shipped-0-1024 meta hooks.annals 1
 case shipped-0-1024 meta hooks.annals_min_years 100
-case shipped-0-1024 meta hooks.capped 6
+case shipped-0-1024 meta hooks.books_oldest_first 1
+case shipped-0-1024 meta hooks.capped 9
 case shipped-0-1024 meta hooks.claim_years 500
+case shipped-0-1024 meta hooks.faction_cap 3
 case shipped-0-1024 meta hooks.fallback 0
 case shipped-0-1024 meta hooks.floor 1
 case shipped-0-1024 meta hooks.floor_added 0
 case shipped-0-1024 meta hooks.floor_hooks 10
 case shipped-0-1024 meta hooks.floor_short 0
 case shipped-0-1024 meta hooks.floor_templates 4
+case shipped-0-1024 meta hooks.lair_raid_first 1
 case shipped-0-1024 meta hooks.near_cells 128
 case shipped-0-1024 meta hooks.plunder 1
+case shipped-0-1024 meta hooks.relic_cast_out_cult 1
+case shipped-0-1024 meta hooks.road_one_per_ruin 1
 case shipped-0-1024 meta hooks.roll_min_battles 1
 case shipped-0-1024 meta hooks.rolls 1
 case shipped-0-1024 meta hooks.skipped 0
 case shipped-0-1024 meta hooks.variety_short 0
-case shipped-1-1024 rows chronicle 16 quest_hook 31 quest_hook_param 63
+case shipped-1-1024 rows chronicle 16 quest_hook 30 quest_hook_param 60
 case shipped-1-1024 table quest_template_ints 0e033a94c798744e164ea4f00a8a84617fa14f542a54a9704906d229e040b9d2
 case shipped-1-1024 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
 case shipped-1-1024 table chronicle b18ce128b7519a400e6ba3faca728ac2ee60138554a9152b7755a260f02ae5ff
-case shipped-1-1024 table quest_hook b8fd0f90f5022e7a46cf88d9e9efe5b45178ca4f839a9ce3f07ce54a3d501737
-case shipped-1-1024 table quest_hook_param 1cec3de617a96acddae57d3663a0d36e5aa70264b67c32bfe4cc6ef8a21a24e5
+case shipped-1-1024 table quest_hook 8ffb694f27e83ca3f719f4d4dde8dfe8e64a8e3662649e94876f41dd78252527
+case shipped-1-1024 table quest_hook_param 460c459c8b4105cb3327bd1f6c146a7df00572c78515a95aba5f031441092c28
 case shipped-1-1024 [chronicles]
 case shipped-1-1024 chronicles = 16
 case shipped-1-1024 by_kind = 13/3
@@ -859,35 +905,41 @@ case shipped-1-1024 in_dungeons = 0
 case shipped-1-1024 survived = 0
 case shipped-1-1024 [quest_hooks]
 case shipped-1-1024 templates = 25
-case shipped-1-1024 hooks = 31
+case shipped-1-1024 hooks = 30
 case shipped-1-1024 templates_present = 12
-case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/4/4/6
-case shipped-1-1024 by_class = 18/7/6
-case shipped-1-1024 givers = 9/16/5/1
+case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6
+case shipped-1-1024 by_class = 17/7/6
+case shipped-1-1024 givers = 9/16/4/1
 case shipped-1-1024 fallback = 1
-case shipped-1-1024 capped = 18
+case shipped-1-1024 capped = 21
 case shipped-1-1024 floor_added = 0
 case shipped-1-1024 floor_short = 0
 case shipped-1-1024 variety_short = 0
-case shipped-1-1024 dungeons_hooked = 17
-case shipped-1-1024 prize_dungeons = 15
-case shipped-1-1024 prize_dungeons_unhooked = 7
-case shipped-1-1024 findables = 7
-case shipped-1-1024 findables_hooked = 6
+case shipped-1-1024 dungeons_hooked = 16
+case shipped-1-1024 prize_dungeons = 17
+case shipped-1-1024 prize_dungeons_unhooked = 9
+case shipped-1-1024 findables = 9
+case shipped-1-1024 findables_hooked = 7
+case shipped-1-1024 findable_prizes_hooked = 4/4
 case shipped-1-1024 meta chronicles.no_place 0
 case shipped-1-1024 meta chronicles.survived 0
 case shipped-1-1024 meta hooks.annals 1
 case shipped-1-1024 meta hooks.annals_min_years 100
-case shipped-1-1024 meta hooks.capped 18
+case shipped-1-1024 meta hooks.books_oldest_first 1
+case shipped-1-1024 meta hooks.capped 21
 case shipped-1-1024 meta hooks.claim_years 500
+case shipped-1-1024 meta hooks.faction_cap 3
 case shipped-1-1024 meta hooks.fallback 1
 case shipped-1-1024 meta hooks.floor 1
 case shipped-1-1024 meta hooks.floor_added 0
 case shipped-1-1024 meta hooks.floor_hooks 10
 case shipped-1-1024 meta hooks.floor_short 0
 case shipped-1-1024 meta hooks.floor_templates 4
+case shipped-1-1024 meta hooks.lair_raid_first 1
 case shipped-1-1024 meta hooks.near_cells 128
 case shipped-1-1024 meta hooks.plunder 1
+case shipped-1-1024 meta hooks.relic_cast_out_cult 1
+case shipped-1-1024 meta hooks.road_one_per_ruin 1
 case shipped-1-1024 meta hooks.roll_min_battles 1
 case shipped-1-1024 meta hooks.rolls 1
 case shipped-1-1024 meta hooks.skipped 0

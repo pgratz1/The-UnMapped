@@ -99,8 +99,9 @@ void world_case(const std::string& name, const std::string& path) {
 }
 void identity_case(const std::string& name, const std::string& path) {
     CAPTURE(name);
-    same_lines(p607_f::identity_lines(name, path, p607_f::identity_blocks(name)), with_prefix(p607_f::identity_golden(), name + " "),
-               "identity " + name);
+    auto want = with_prefix(p607_f::identity_golden(), name + " ");
+    std::erase_if(want, [](const std::string& l) { return p607_f::moved_by_p607b(l); });   // P6-07b 11.1: the golden is not re-recorded
+    same_lines(p607_f::identity_lines(name, path, p607_f::identity_blocks(name)), want, "identity " + name);
 }
 
 }  // namespace

@@ -34,9 +34,9 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- the spec's values --------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.51.0";
+inline constexpr const char* VERSION = "0.52.0";
 inline constexpr I64 SCHEMA = 28;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v10";
+inline constexpr const char* REPORT_HEADER = "# worldgen report v11";
 inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 28";
 inline constexpr I64 STREAMS = 165;           // 17: no draw, no stream
 inline constexpr I64 EMPTY_WORLD_PAGES = 69;  // 9.1
@@ -117,7 +117,10 @@ inline const std::vector<Field>& fields() {   // 8.2, in file order
     static const std::vector<Field> f = {{"annals", 0, 1, 1},         {"annals_min_years", 0, 12000, 100}, {"rolls", 0, 1, 1},
                                          {"roll_min_battles", 1, 1000, 1}, {"plunder", 0, 1, 1},          {"near_cells", 1, 1024, 128},
                                          {"claim_years", 0, 12000, 500}, {"floor", 0, 1, 1},             {"floor_hooks", 0, 1000, 10},
-                                         {"floor_templates", 0, 25, 4}};
+                                         {"floor_templates", 0, 25, 4},
+                                         // P6-07b 7.2 (0.52.0): the five polish fields, absent = 0 in a data root that lacks them
+                                         {"relic_cast_out_cult", 0, 1, 1}, {"lair_raid_first", 0, 1, 1}, {"road_one_per_ruin", 0, 1, 1},
+                                         {"faction_cap", 0, 1000, 3}, {"books_oldest_first", 0, 1, 1}};
     return f;
 }
 inline const std::vector<std::string>& count_names() {   // 9.3
@@ -321,6 +324,7 @@ inline std::vector<Grid> parse_grids() {
             g.name = t.at(1);
             g.tuning = shipped_tuning();
             g.tuning["floor"] = 0;
+            for (const char* n : {"relic_cast_out_cult", "lair_raid_first", "road_one_per_ruin", "faction_cap", "books_oldest_first"}) g.tuning[n] = 0;   // P6-07b: the grids run the 0.51.0 rules
             g.caps = shipped_caps();
             if (t.size() > 2 && t[2].rfind("from=", 0) == 0) {
                 const std::string base = t[2].substr(5);
@@ -585,6 +589,13 @@ inline std::vector<std::string> hooks_block(const WorldRows& w) {
     for (I64 s : pd) pu += ps.count(s) == 0U ? 1 : 0;
     const auto F = findables(w);
     for (I64 s : F) fh += ps.count(s) != 0U ? 1 : 0;
+    I64 fph = 0, fpn = 0;   // P6-07b 10: the findable rows (kinds 1 and 3) at a dungeon pointed at, and all of them
+    for (const auto& [site, kind] : w.prize_rows) {
+        if (kind == 1 || kind == 3) {
+            ++fpn;
+            fph += ps.count(site) != 0U ? 1 : 0;
+        }
+    }
     return {"[quest_hooks]",
             "templates = " + d(static_cast<I64>(w.templates ? w.templates->size() : 0U)),
             "hooks = " + d(static_cast<I64>(rows.size())),
@@ -601,7 +612,8 @@ inline std::vector<std::string> hooks_block(const WorldRows& w) {
             "prize_dungeons = " + d(static_cast<I64>(pd.size())),
             "prize_dungeons_unhooked = " + d(pu),
             "findables = " + d(static_cast<I64>(F.size())),
-            "findables_hooked = " + d(fh)};
+            "findables_hooked = " + d(fh),
+            "findable_prizes_hooked = " + d(fph) + "/" + d(fpn)};
 }
 // A block of a report text: the header line and the lines up to the next block or blank line (nothing if absent).
 inline std::vector<std::string> report_block(const std::string& text, const std::string& name) {
@@ -826,6 +838,12 @@ inline bool new_table_line(const std::string& l) {
     }
     return false;
 }
+// P6-07b 11.1 and 14.4: the lines the floor of findables may move on the thin roads-sea world (the stage's own golden
+// holds them): the dungeon and dungeon_prize tables and the [derived_sites] block hash. The identity golden is not re-recorded.
+inline bool moved_by_p607b(const std::string& l) {
+    return l.find(" table dungeon ") != std::string::npos || l.find(" table dungeon_prize ") != std::string::npos ||
+           l.find(" block derived_sites ") != std::string::npos;
+}
 inline std::vector<std::string> identity_lines(const std::string& name, const std::string& path, const std::vector<std::string>& blocks) {
     auto opened = worldgen::db::WorldReader::open(path);
     REQUIRE(opened.ok());
@@ -835,6 +853,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || new_table_line(l)) continue;
+        if (moved_by_p607b(name + " " + l)) continue;
         out.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {
@@ -855,6 +874,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     for (const std::string& blk : blocks) {
         std::string text;
         for (const std::string& l : report_block(rep, blk)) text += l + "\n";
+        if (blk == "derived_sites") continue;   // P6-07b: moves with the floor of findables
         out.push_back(name + " block " + blk + " " + worldgen::sha256_hex(std::string_view(text)));
     }
     return out;

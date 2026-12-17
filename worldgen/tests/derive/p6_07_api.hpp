@@ -44,7 +44,7 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_051() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
+inline bool engine_is_051() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.52.0"); }   // P6-07b: no change of the P6-07 rules for the shipped tuning but the floor
 inline bool live() { return INTEGRATED && engine_is_051(); }
 
 // --- Worlds -----------------------------------------------------------------------------------------------------------
@@ -98,6 +98,9 @@ inline const wd::ContentSet& hooks_small() {
             const auto f = p607_f::read_template_file(p607_f::fixture_root() + "/quest_hooks/" + t.key + ".toml");
             caps[t.key] = f.cap;
         }
+        // P6-07b 7.2, 14.4: hooks-small keeps the 0.51.0 rules, the five polish fields absent = 0
+        for (const char* n : {"relic_cast_out_cult", "lair_raid_first", "road_one_per_ruin", "faction_cap", "books_oldest_first"})
+            edits.emplace(n, 0);
         return with_hooks(p606api::spellbooks_small(), edits, caps);
     }();
     return c;

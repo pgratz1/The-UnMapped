@@ -41,3 +41,22 @@ worth_max = 1000000
 long_reign_years = 50
 # 1: a world with no artifact or item prize gets one floor item (L-P10); 0 or absent: none.
 floor_item = 1
+# P6-07b 7.1: the floor of findables (generator 0.52.0). Each field absent = 0
+# = off; every field but floor_findables is read only when it is 1 or more.
+# At least this many relics and lesser items in the dungeons; 0: the floor of 8.4 above.
+floor_findables = 4
+# A guard for an empty dungeon that receives a floor item: 1 beasts of its region, 2 also of its neighbours.
+floor_guard = 2
+# 1: a fallen town's realm is its last owner on the census before its ruin (and the smithwork of that realm).
+floor_realm_of_record = 1
+# Class weights of a floor item from a fallen town or a raid (arms and armour weigh 1 each).
+floor_relic_weight = 3
+floor_staff_weight = 3
+floor_regalia_weight = 4
+# 1: the arms of a fallen town are of quality 2 when it was large or a capital.
+floor_quality = 1
+# The spoils of a monster's raids: a quality step at this many dead in the raid, and at this many raids.
+floor_raid_dead = 60
+floor_raid_count = 10
+# 1: the arms of a seeker at a quiet lair as a last resort; 2: also a second item in a place already used.
+floor_last_resort = 2

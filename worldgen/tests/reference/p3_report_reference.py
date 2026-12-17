@@ -157,6 +157,9 @@ STAMP_050 = False   # P6-06a (L-M1): schema 27 (road.trace 4, no DDL change); no
 DEFAULT_INPUTS_051 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-07", "impl",
                                   "report-inputs")   # the 0.50.0 inputs stamped 0.51.0 (stamp-inputs)
 STAMP_051 = False   # P6-07 (L-M1): schema 28 (five hook tables); no history rule or report line changes
+DEFAULT_INPUTS_052 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-07b", "integ",
+                                  "report-inputs")   # the 0.51.0 inputs stamped 0.52.0 (stamp-inputs)
+STAMP_052 = False   # P6-07b (L-M1): schema 28 unchanged; no history rule or report line changes
 P6_07_SPEC = os.path.join(REPO, "docs", "specs", "p6-07-quest-hooks.md")
 P6_06_SPEC = os.path.join(REPO, "docs", "specs", "p6-06-spellbooks.md")
 P6_04A_SPEC = os.path.join(REPO, "docs", "specs", "p6-04a-dungeon-prizes.md")
@@ -327,7 +330,14 @@ assert (pcr.SUMMARY_MIN_SALIENCE, pcr.SUMMARY_AGE_FLOOR, pcr.SUMMARY_BUDGET) == 
 def use_version(v):
     """v2 at "0.21.0" (default), v1 at "0.20.0"; the conflict, peoples, engine, names and data references follow."""
     global GENERATOR_VERSION, V2, V3, V4, V5, V6, V7, V8, V9, V10, V11, V12, V13, V14, DEFAULT_INPUTS, SUMMARY_STATS
-    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051
+    global V16, V17, V18, V19, V20, V21, V22, V23, STAMP_045, STAMP_046, STAMP_047, STAMP_048, STAMP_049, STAMP_050, STAMP_051, STAMP_052
+    if v == "0.52.0":
+        # P6-07b (L-M1): the 0.51.0 text runs stamped 0.52.0, schema 28
+        use_version("0.51.0")
+        STAMP_052 = True
+        DEFAULT_INPUTS = DEFAULT_INPUTS_052
+        return
+    STAMP_052 = False
     if v == "0.51.0":
         # P6-07 (L-M1): no history rule or report line changes; the 0.50.0 text runs stamped 0.51.0, schema 28
         use_version("0.50.0")
@@ -555,7 +565,7 @@ STAMP_043 = True
 def stamp_version():
     """The generator version stamped into meta and printed: 0.40.0 over the 0.39.0 rules (L-M1); 0.43.0 over the
     0.42.0 rules (P6-01)."""
-    return ("0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
+    return ("0.52.0" if STAMP_052 else "0.51.0" if STAMP_051 else "0.50.0" if STAMP_050 else "0.49.0" if STAMP_049 else "0.48.0" if STAMP_048 else "0.47.0" if STAMP_047 else "0.46.0" if STAMP_046 else "0.45.0" if STAMP_045 else "0.44.0") if V23 else ("0.43.0" if STAMP_043 else "0.42.0") if V22 else "0.41.0" if V21 else "0.40.0" if (V20 and STAMP_040) else GENERATOR_VERSION
 
 
 def stamp_schema():

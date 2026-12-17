@@ -131,7 +131,8 @@ inline std::vector<Grid> parse() {
         }
         Grid& G = out.back();
         gd::GridWorld& w = G.w;
-        const auto kv = p604_f::kv_of(t, 1);
+        const bool bare = t[0] == "size" || t[0] == "seed" || t[0] == "end" || t[0] == "regions" || t[0] == "water" || t[0] == "expect";
+        const auto kv = bare ? std::map<std::string, std::string>{} : p604_f::kv_of(t, 1);
         if (t[0] == "size") w.N = std::stoll(t.at(1));
         else if (t[0] == "seed") w.seed = std::stoull(t.at(1));
         else if (t[0] == "end") w.E = std::stoll(t.at(1));
@@ -194,17 +195,18 @@ inline std::optional<std::vector<std::string>> engine_floor_grid_lines(const std
     x.in.relations = x.relations;
     const ws::SitesResult r = ws::derive_sites(x.in, p604api::to_tuning(it->w.ts), gd::prizes_of(it->w.tp));
     std::vector<std::string> out;
-    for (const auto& d : r.dungeons) out.push_back("dungeon " + gd::join(d.site, d.origin, d.inhabitant_type, d.inhabitant, d.goal_type, d.goal, d.levels));
-    for (const auto& p : r.prizes)
-        out.push_back("prize " + gd::join(p.id, p.site, p.kind, p.subkind, p.ref, p.quality, p.worth, p.civ, p.figure, p.source_event));
     // GUESS: the SitesResult members of the four counts of 4.8 and of floor_applied
     out.push_back("counts " + gd::join(r.floor_added, r.floor_short, r.floor_guarded, r.floor_unguarded) + " applied " +
                   std::to_string(r.floor_applied));
+    for (const auto& d : r.dungeons) out.push_back("dungeon " + gd::join(d.site, d.origin, d.inhabitant_type, d.inhabitant, d.goal_type, d.goal, d.levels));
+    for (const auto& p : r.prizes)
+        out.push_back("prize " + gd::join(p.id, p.site, p.kind, p.subkind, p.ref, p.quality, p.worth, p.civ, p.figure, p.source_event));
     return out;
 }
 
 // --- the hook grids -------------------------------------------------------------------------------------------------------
-inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string& name) {
+inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string& name,
+                                                                      const std::map<std::string, I64>& tuning_edits) {
     namespace hd = p607api::grid_detail;
     namespace wdv = worldgen::derive;
     static const std::vector<p607_f::Grid> grids = p607b_f::parse_hook_grids();
@@ -213,7 +215,9 @@ inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std:
     const hd::Rows o = hd::rows_of(*it);
     std::vector<wdv::HookTemplateData> templ;
     const wdv::HooksInput in = hd::input_of(o, *it, templ);
-    const wdv::HooksTuning t = hd::tuning_of(it->tuning);
+    p607_f::Tuning tn = it->tuning;
+    for (const auto& [k, v] : tuning_edits) tn[k] = v;
+    const wdv::HooksTuning t = hd::tuning_of(tn);
     const auto ch = wdv::derive_chronicles(in, t);
     const auto hk = wdv::derive_hooks(in, ch, t);
     std::vector<std::string> out;

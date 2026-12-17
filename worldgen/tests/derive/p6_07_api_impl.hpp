@@ -290,6 +290,7 @@ inline Rows rows_of(const p607_f::Grid& g) {
             x.id = i("id");
             x.kind = i("kind", 1);
             x.civ = i("civ");
+            x.god = i("god");
             o.artifacts.push_back(x);
         } else if (r.head == "akind") {
             wdb::ArtifactKindRow x{};
@@ -457,7 +458,7 @@ inline Rows rows_of(const p607_f::Grid& g) {
 }
 inline wdv::HooksTuning tuning_of(const p607_f::Tuning& t) {
     wdv::HooksTuning r{};
-    for (const auto& f : wdv::hooks_fields()) r.*(f.member) = t.at(std::string(f.name));
+    for (const auto& f : wdv::hooks_fields()) r.*(f.member) = t.count(std::string(f.name)) != 0U ? t.at(std::string(f.name)) : 0;   // P6-07b 7.2: the five new fields read 0 when a grid or fixture lacks them
     return r;
 }
 inline wdv::HooksInput input_of(const Rows& o, const p607_f::Grid& g, std::vector<wdv::HookTemplateData>& templ) {
