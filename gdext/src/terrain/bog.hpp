@@ -132,7 +132,7 @@ inline constexpr int BOG_WET_BOOST_PM = 500;  // x (1 + this x wet share)
 // BOG_IN_END_M (before: by depth only, so a flat shallow bed grew lone tufts
 // far out).
 inline constexpr float BOG_LINE_FULL_M = 0.25f;
-inline constexpr float BOG_LINE_END_M = 1.8f;
+inline constexpr float BOG_LINE_END_M = 3.0f;  // r10: 1.8 in r9 (the belt ended in a line of reeds)
 inline constexpr float BOG_IN_FULL_M = 0.8f;
 inline constexpr float BOG_IN_END_M = 6.0f;
 
