@@ -19,6 +19,7 @@
 
 #include "worldgen/db/reader.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/rock_index.hpp"
 
 namespace unmapped {
 
@@ -95,6 +96,7 @@ struct CompositeLayers {
     const worldgen::db::LayerGrid* water = nullptr;
     const worldgen::db::LayerGrid* river = nullptr;
     const worldgen::db::LayerGrid* flow_dir = nullptr;
+    const worldgen::inspect::RockIndex* rock = nullptr;  // P6-07a 14.3: the rock composites
 };
 
 // RGB8 image of a composite at scale 1, the same pixels as `worldgen-cli

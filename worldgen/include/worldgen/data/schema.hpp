@@ -563,6 +563,10 @@ inline constexpr std::string_view DERIVE_SPELLBOOKS_ID = "spellbooks";
 // with its shipped value as default; no cross-field check).
 inline constexpr std::string_view DERIVE_HOOKS_ID = "hooks";
 [[nodiscard]] Schema derive_hooks_schema();
+// P6-07a 8: the fixed id `rock` of kind derive (59 required fields), with the
+// check rock_shares.
+inline constexpr std::string_view DERIVE_ROCK_ID = "rock";
+[[nodiscard]] Schema derive_rock_schema();
 // P6-07 8.1: kind quest_hook (quest_hooks/), required, open ids (the template
 // keys), with the kind check quest_hook_catalogue.
 inline constexpr std::string_view QUEST_HOOK_KIND = "quest_hook";

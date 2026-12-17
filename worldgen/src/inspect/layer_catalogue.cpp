@@ -1,6 +1,7 @@
 // The layer catalogue in the library (spec P4-02).
 
 #include "worldgen/inspect/layer_catalogue.hpp"
+#include "worldgen/inspect/rock_index.hpp"
 
 #include <array>
 #include <limits>
@@ -32,9 +33,9 @@ constexpr std::array<SpecialValue, 1> REGION_SPECIAL = {{{0, "none (ocean)"}}};
 
 constexpr std::string_view SCORE_UNIT = "score 0 to 255";
 
-// Layer ids 1 to 19 of P1-00 3. unit strings are the viewer's legend titles,
+// Layer ids 1 to 19 of P1-00 3, and 20 of P6-07a 9.2. unit strings are the viewer's legend titles,
 // byte for byte (P4-02 4.2).
-constexpr std::array<LayerSpec, 19> CATALOGUE = {{
+constexpr std::array<LayerSpec, 20> CATALOGUE = {{
     {"elevation", LayerGroup::terrain, db::ElementType::i16, -30000, 30000, false, 10, "m",
      "height units (4 cm above sea level, 10 cm below)",
      "Height of the ground above sea level; below 0 is ocean, above 0 is land, never 0. One unit is 4 cm on "
@@ -112,6 +113,8 @@ constexpr std::array<LayerSpec, 19> CATALOGUE = {{
      "region id of table region, 0 ocean",
      "Region id, a row of table region; 0 on ocean only, lakes belong to regions.",
      REGION_SPECIAL, Palette::ids},
+    {"rock_district", LayerGroup::terrain, db::ElementType::u16, 1, 65535, false, 1, "", "district id",
+     "The rock district of the cell (P6-07a).", {}, Palette::ids},
 }};
 
 // --- Text helpers (P4-02 4.3 notation) ---------------------------------------------
@@ -438,6 +441,9 @@ std::string format_layer_value(std::string_view name, std::int64_t v) {
     if (name == "region") {
         return v == 0 ? std::string("none (ocean)") : "id " + db::format_i64(v);
     }
+    if (name == "rock_district") {
+        return "district " + db::format_i64(v);  // P6-07a 14.1
+    }
     return db::format_i64(v);
 }
 
@@ -519,6 +525,18 @@ std::vector<LegendEntry> composite_legend(Composite composite, std::span<const B
             add_biome_rows(out, biomes, true);
             add_water_overlays(out);
             break;
+        case Composite::rock:  // P6-07a 14.2
+            for (int c = 0; c < derive::ROCK_CHARACTER_COUNT; ++c) {
+                out.push_back(LegendEntry{std::string(rock_character_word(c)), {pack(rock_character_colour(c))}});
+            }
+            out.push_back(LegendEntry{"district border", {ROCK_BORDER_SWATCH}});
+            break;
+        case Composite::rock_type:
+            for (int t = 0; t < derive::ROCK_TYPE_COUNT; ++t) {
+                out.push_back(LegendEntry{std::string(rock_type_word(t)), {pack(rock_type_colour(t))}});
+            }
+            out.push_back(LegendEntry{"district border", {ROCK_BORDER_SWATCH}});
+            break;
     }
     return out;
 }
@@ -528,6 +546,8 @@ std::string_view composite_description(Composite composite) noexcept {
         case Composite::map: return "relief shaded by slope";
         case Composite::biomes: return "biome colours shaded by slope";
         case Composite::regions: return "biome colours shaded by slope, region borders";
+        case Composite::rock: return "rock character by district, shaded by slope";
+        case Composite::rock_type: return "rock type by district, shaded by slope";
     }
     return {};
 }
@@ -546,6 +566,11 @@ std::vector<Composite> available_composites(std::span<const db::LayerInfo> layer
             continue;
         }
         if (composite == Composite::regions && !region_ok) {
+            continue;
+        }
+        // P6-07a 14.2: the layer rock_district exists only with its rows (RK0).
+        if ((composite == Composite::rock || composite == Composite::rock_type) &&
+            !(has_layer(layers, "rock_district") && has_layer(layers, "water"))) {
             continue;
         }
         result.push_back(composite);

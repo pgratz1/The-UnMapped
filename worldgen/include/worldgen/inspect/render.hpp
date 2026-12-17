@@ -313,10 +313,13 @@ enum class Composite : std::uint8_t {
     map = 0,     // "map": shaded hypsometric relief with water overlays
     biomes = 1,  // "biomes": shaded biome colours with water overlays (P1-04 9)
     regions = 2, // "regions": the composite biomes with region borders in black (P1-06 9)
+    rock = 3,      // "rock": the composite map tinted by rock character per district (P6-07a 14.2)
+    rock_type = 4, // "rock_type": the composite map tinted by rock type per district (P6-07a 14.2)
 };
 
 // Every composite in enumerator order (for --help text and tests).
-inline constexpr std::array<Composite, 3> ALL_COMPOSITES = {Composite::map, Composite::biomes, Composite::regions};
+inline constexpr std::array<Composite, 5> ALL_COMPOSITES = {Composite::map, Composite::biomes, Composite::regions,
+                                                            Composite::rock, Composite::rock_type};
 
 // The --composite text of a composite: "map", "biomes", "regions".
 [[nodiscard]] std::string_view composite_name(Composite composite) noexcept;

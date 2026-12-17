@@ -212,6 +212,14 @@ public:
     // P6-05 16: the land-mark part of a hover at (x, y) ("; marked: ..."),
     // which the screen appends to a marker's text; describe_cell has it.
     [[nodiscard]] godot::String describe_land_marks(int64_t x, int64_t y) const;
+    // P6-07a 14.3: the rock part of a cell's hover, "; rock: <district
+    // text>", the last part of describe_cell; empty without rock districts.
+    [[nodiscard]] godot::String describe_rock(int64_t x, int64_t y) const;
+    // P6-07a 14.3: the rock districts as the model read them (nullptr when
+    // the world has none or they failed to load).
+    [[nodiscard]] const worldgen::inspect::RockIndex* rock_index() const noexcept {
+        return rock_ ? &*rock_ : nullptr;
+    }
     // Array of Dictionary {label, colours, glyph} (8.6).
     [[nodiscard]] godot::Array get_marker_legend() const;
     // The fill of the key list's settlement icons, 0xRRGGBB (8.6).
@@ -551,6 +559,7 @@ private:
     // Per composite view: the composite, or nullopt for territory (first).
     std::vector<std::optional<worldgen::inspect::Composite>> composites_;
     HistoryState history_;
+    std::optional<worldgen::inspect::RockIndex> rock_;  // P6-07a 14.3
     BrowserState browser_;
     BrowserTimings browser_timings_;
     PlaybackState playback_;

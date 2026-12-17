@@ -53,8 +53,12 @@ inline constexpr std::string_view REPORT_HEADER_V9 = "# worldgen report v9";
 inline constexpr std::string_view REPORT_HEADER_V10 = "# worldgen report v10";
 // First line of format v11, without its line feed (P6-07b 10): v10 with the
 // lines findable_prizes and floor_findables in [derived_sites] and
-// findable_prizes_hooked in [quest_hooks]. This is the format build_report emits.
+// findable_prizes_hooked in [quest_hooks].
 inline constexpr std::string_view REPORT_HEADER_V11 = "# worldgen report v11";
+// First line of format v12, without its line feed (P6-07a 13): v11 with the
+// section [rock] appended last when meta.stages holds rock. This is the
+// format build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V12 = "# worldgen report v12";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
@@ -104,6 +108,8 @@ inline constexpr std::string_view REPORT_HEADER_V11 = "# worldgen report v11";
 // hook_index.hpp) when meta.stages holds hooks.
 // v11 (P6-07b 10): the header REPORT_HEADER_V11, and the findables lines in
 // [derived_sites] and [quest_hooks].
+// v12 (P6-07a 13): the header REPORT_HEADER_V12, and the section [rock]
+// (rock_section, rock_index.hpp) last when meta.stages holds rock.
 [[nodiscard]] db::Result<std::string> build_report(const db::WorldReader& world);
 
 // P6-03 16: the section [routes] of a world whose meta.stages holds routes,

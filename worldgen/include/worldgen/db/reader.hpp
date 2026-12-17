@@ -280,5 +280,7 @@ private:
 [[nodiscard]] Result<std::vector<ChronicleRow>> read_chronicle_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<QuestHookRow>> read_quest_hook_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldReader& world);
+// Schema 29 (P6-07a 9.1): table rock_district, ascending id.
+[[nodiscard]] Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

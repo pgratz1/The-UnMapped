@@ -47,6 +47,7 @@
 #include "worldgen/history/data_checks.hpp"
 #include "worldgen/history/params.hpp"
 #include "worldgen/history/timeline.hpp"
+#include "worldgen/inspect/rock_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hashes.hpp"
 #include "worldgen/inspect/render.hpp"
@@ -198,6 +199,7 @@ constexpr std::string_view RENDER_USAGE =
     "                      biomes: shaded biome colours from layer and table biome, with water\n"
     "                      and river when present;\n"
     "                      regions: the biomes composite with the borders of layer region in black;\n"
+    "                      rock, rock_type: the map tinted by rock character or rock type per district;\n"
     "                      territory: the regions composite with each region held in the year in the\n"
     "                      colour of its holder (needs the history)\n"
     "  --year Y            with --composite territory or --markers: the year, 0 to the history's end year\n"
@@ -952,6 +954,9 @@ Exit run_render(const Options& options) {
     std::optional<db::LayerGrid> flow_dir;
     std::optional<db::LayerGrid> biome;
     std::optional<db::LayerGrid> region;
+    std::optional<inspect::RockIndex> rock_index;
+    const bool rock_composite =
+        composite && (*composite == inspect::Composite::rock || *composite == inspect::Composite::rock_type);
     if (composite) {
         if (*composite == inspect::Composite::biomes || *composite == inspect::Composite::regions) {
             biome = read_render_layer(world, "biome", progress);  // required (P1-04 9)
@@ -970,6 +975,17 @@ Exit run_render(const Options& options) {
             region = read_render_layer(world, "region", progress);  // required
             problem = inspect::composite_regions_problem(grid, water ? &*water : nullptr, river ? &*river : nullptr,
                                                          flow_dir ? &*flow_dir : nullptr, *biome, *region);
+        }
+        // P6-07a 14.2: the rock districts, through the one reader of them.
+        if (!problem && rock_composite) {
+            progress.note("reading the rock districts");
+            db::Result<inspect::RockIndex> ri = inspect::RockIndex::load(world);
+            if (!ri.ok()) {
+                fail_with(ri.error());
+            }
+            rock_index.emplace(std::move(ri).value());
+            problem = inspect::rock_composite_problem(grid, water ? &*water : nullptr, river ? &*river : nullptr,
+                                                      flow_dir ? &*flow_dir : nullptr, *rock_index);
         }
         if (problem) {
             throw Failure(Exit::input, "cannot render the composite " + image_name + ": " + *problem + "; " +
@@ -1063,7 +1079,10 @@ Exit run_render(const Options& options) {
     if (composite) {
         progress.note("rendering " + format_u64(width) + " x " + format_u64(height) + " pixels, composite " +
                       image_name);
-        if (territory) {
+        if (rock_composite) {
+            rgb = inspect::render_rock_composite(grid, water ? &*water : nullptr, river ? &*river : nullptr,
+                                                 flow_dir ? &*flow_dir : nullptr, *rock_index, *composite, scale);
+        } else if (territory) {
             const std::vector<inspect::BiomeColour> colours = read_biome_colours(world, progress);
             progress.note("year " + db::format_i64(year));
             const inspect::TerritoryBase base =

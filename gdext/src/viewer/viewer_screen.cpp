@@ -526,6 +526,8 @@ void ViewerScreen::_ready() {
             check_expect_old_road_ = true;
         } else if (arg == "--expect-ferry") {
             check_expect_ferry_ = true;
+        } else if (arg == "--expect-rock") {  // P6-07a 14.3
+            check_expect_rock_ = true;
         } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
             check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
@@ -748,6 +750,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_sea_route = check_expect_sea_route_;
     options.expect_old_road = check_expect_old_road_;
     options.expect_ferry = check_expect_ferry_;
+    options.expect_rock = check_expect_rock_;
     options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;
