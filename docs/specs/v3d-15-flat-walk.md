@@ -1,6 +1,6 @@
 # V3D-15 Walking on the flat screen
 
-Status: **r1, approved by the track lead 2026-12-17; section 14 is with Paul, its recommendations stand until Paul says otherwise.** Fifteenth stage of the 3D terrain viewer track, on top of V3D-14 parts 0 to 2 (branch `v3d/14-atmosphere`); built before V3D-14's wind part on Paul's word. "V3D-11 n" refers to `docs/specs/v3d-11-vr-viewer.md`.
+Status: **r1, approved by the track lead 2026-12-17; Paul agreed to all five recommendations of section 14 the same day.** Fifteenth stage of the 3D terrain viewer track, on top of V3D-14 parts 0 to 2 (branch `v3d/14-atmosphere`); built before V3D-14's wind part on Paul's word. "V3D-11 n" refers to `docs/specs/v3d-11-vr-viewer.md`.
 
 **Why.** Paul now uses the 3D preview on the flat screen (2026-12-15: "too fast movement and I had some trouble with it"; 2026-12-17: "lets use minecraft style controls"; bumps "up or down" walking over uneven ground, not seen in VR; "I can still walk right through" trees and rocks; also full screen and a picture key).
 
@@ -45,17 +45,17 @@ VR reads `ground_drawn` (continuous) with `VR_GROUND_TAU` smoothing (`vr_move.cp
 | E, Q | nothing | up, down (kept aliases of Space and Shift) |
 | wheel, `-`, `=` | fly speed step (applies when flying); status `fly speed <v> m/s` | same |
 | B, Shift+B; N, Shift+N; Y, Shift+Y | tour (unchanged meaning); marker jump (switches to fly); time of day (unchanged: it reloads nothing and a tour needs it) | same |
-| F1 | hide or show every text (HUD, status, help) | same |
+| F1 or H | hide or show every text (HUD, status, help) | same |
 | F2 | save a picture (8.3) | same |
 | F3 | details HUD on or off (8.2) | same |
 | F11 | full screen on or off (`DisplayServer::window_set_mode` FULLSCREEN / WINDOWED) | same |
 | Esc | frees the mouse (click captures, unchanged) | same |
 | right button held, left click | pick (unchanged) | same |
-| **Alt + letter** | R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, H HUD | same |
+| **Alt + letter** | R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers | same |
 
 **Modifier choice: Alt.** Every key that reloads the world or changes the look (and R, which moves you to the start) needs Alt; bare letters are movement, travel and the time of day only. A bare press of one of those letters does nothing but show `view keys need Alt: Alt+<letter> <name>` for 3 s. Alt+F-keys are never used (the desktop owns them). The handler reads `InputEventKey::is_alt_pressed()`; Ctrl and Shift are ignored for this test, so Alt with Ctrl held while sprinting still works.
 
-**Help line** (`HUD_KEYS`, replaced): `WASD move, mouse look, Space jump (twice: fly; flying: up), Shift sneak (flying: down), Ctrl or W twice sprint, wheel fly speed, B tour, N marker, Y time of day, F1 text, F2 picture, F3 details, F11 full screen, Esc frees the mouse`. `HUD_ALT_KEYS` (shown with details): `Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, H HUD`.
+**Help line** (`HUD_KEYS`, replaced): `WASD move, mouse look, Space jump (twice: fly; flying: up), Shift sneak (flying: down), Ctrl or W twice sprint, wheel fly speed, B tour, N marker, Y time of day, F1 or H text, F2 picture, F3 details, F11 full screen, Esc frees the mouse`. `HUD_ALT_KEYS` (a second line under it, always shown with it: Paul, 2026-12-17, wants the text to name the Alt keys): `Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers`.
 
 ## 5. Movement core (`flat_walk`)
 
@@ -158,7 +158,7 @@ Cells are built by `WorkerThreadPool` tasks (inputs immutable, as near tasks; at
 
 ### 8.2 HUD
 
-F3 off (the default in interactive runs): one line, `<walk|fly> <speed> m/s, cell <cx> <cy>, <time>`, and `HUD_KEYS`. F3 on: the HUD of V3D-14 (`hud_line` and the rest), `HUD_KEYS` and `HUD_ALT_KEYS`. Non-interactive runs start with details on, so their HUD is as before. `--hud on|off` keeps its meaning; F1 hides everything until pressed again.
+F3 off (the default in interactive runs): one line, `<walk|fly> <speed> m/s, cell <cx> <cy>, <time>`, then `HUD_KEYS` and `HUD_ALT_KEYS`. F3 on: the HUD of V3D-14 (`hud_line` and the rest), `HUD_KEYS` and `HUD_ALT_KEYS`. Non-interactive runs start with details on, so their HUD is as before. `--hud on|off` keeps its meaning; F1 or H hides everything until pressed again.
 
 ### 8.3 Picture (F2)
 
@@ -221,7 +221,7 @@ Nothing reaches a world file. Obstacles come from the keyed placement, so they a
 
 W1 whether a scripted picture shows the key line (7). W2 Alt+letter, F1 to F3 and F11 reach Godot on KDE Wayland and X11 (a desktop shortcut on any of them is reported, not worked round). W3 `window_set_mode` FULLSCREEN on Wayland keeps the mouse capture. W4 `RealModelSet::clear_branches` is safe on a worker (near tasks already call it).
 
-## 14. Open questions for Paul (the recommendation stands unless Paul says otherwise)
+## 14. Questions to Paul (decided 2026-12-17: every recommendation accepted)
 
 | Id | Question | Recommendation |
 | --- | --- | --- |
