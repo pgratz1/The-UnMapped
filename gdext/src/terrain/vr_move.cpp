@@ -361,7 +361,9 @@ double vr_pitch_deg(const VrVec3& f) noexcept {
     return std::asin(std::clamp(f.y / len, -1.0, 1.0)) / DEG;
 }
 
-std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p) { return vr_shot_line(file, p, ShotLine::vr); }
+
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p, ShotLine form) {
     // Whole degrees; heading 360 after rounding is 0.
     long heading = std::lround(vr_heading_deg(p.forward));
     if (heading >= 360) {
@@ -369,6 +371,13 @@ std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
     }
     const long pitch = std::lround(vr_pitch_deg(p.forward));
     char buf[512];
+    if (form == ShotLine::flat) {
+        std::snprintf(buf, sizeof buf,
+                      "shot %s: eye %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f --pitch %ld",
+                      file.c_str(), p.head.x, p.head.y, p.head.z, p.cell_x, p.cell_y, heading, pitch, p.cell_x, p.cell_y, heading,
+                      std::max(p.above, 0.0), pitch);
+        return buf;
+    }
     std::snprintf(buf, sizeof buf,
                   "vr: shot %s: head %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f "
                   "(flat: also --pitch %ld)",

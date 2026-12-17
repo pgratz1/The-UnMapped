@@ -347,8 +347,10 @@ struct BranchProfile {
 // into pieces joined by shared positions; a piece whose lowest point is
 // within STEM_BASE_M of the model's lowest is a stem, and each stem gives the
 // model_foot of its own points. Branches start higher and are left out.
+// counts (V3D-15 6.4): the number of points of each stem, in order.
 inline constexpr float STEM_BASE_M = 0.5f;
 [[nodiscard]] std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices,
-                                                          std::span<const std::int32_t> indices, int* stems = nullptr);
+                                                          std::span<const std::int32_t> indices, int* stems = nullptr,
+                                                          std::vector<int>* counts = nullptr);
 
 }  // namespace unmapped::terrain

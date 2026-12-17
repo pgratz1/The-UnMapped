@@ -207,6 +207,11 @@ struct VrShotPlace {
 // "vr: shot <file>: head <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
 //  return with --at <cx> <cy> --heading <h> --above <a> (flat: also --pitch <p>)"
 [[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place);
+// V3D-15 8.3: the flat F2 picture's line, with no prefix:
+// "shot <file>: eye <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
+//  return with --at <cx> <cy> --heading <h> --above <a> --pitch <p>".
+enum class ShotLine { vr, flat };
+[[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place, ShotLine form);
 
 // --- The tour (--tour <file>): places stepped through with the right B ----------------------
 //

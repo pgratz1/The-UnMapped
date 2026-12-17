@@ -17,6 +17,8 @@ set(UNMAPPED_GODOT_PROJECT_DIR "${CMAKE_BINARY_DIR}/game" CACHE INTERNAL
 add_library(unmapped_terrain_core STATIC
     src/terrain/terrain_data.cpp
     src/terrain/fly_state.cpp
+    src/terrain/flat_walk.cpp
+    src/terrain/walk_collide.cpp
     src/terrain/ground.cpp
     src/terrain/vegetation.cpp
     src/terrain/placeholder_meshes.cpp
@@ -92,6 +94,8 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_water.cpp
     src/terrain/terrain_preview_crags.cpp
     src/terrain/terrain_preview_foot.cpp
+    src/terrain/terrain_preview_walk.cpp
+    src/terrain/terrain_check_walk.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
     src/props/prop_room.cpp
@@ -296,6 +300,8 @@ if(UNMAPPED_BUILD_TESTS)
         tests/main.cpp
         tests/terrain_data_test.cpp
         tests/fly_state_test.cpp
+        tests/flat_walk_test.cpp
+        tests/walk_collide_test.cpp
         tests/ground_test.cpp
         tests/vegetation_test.cpp
         tests/meshes_test.cpp

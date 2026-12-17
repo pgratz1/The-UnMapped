@@ -285,6 +285,8 @@ public:
     // The first covering piece (or null).
     [[nodiscard]] const CragPiece* cover(float X, float Z, float margin) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept { return pieces_.size(); }
+    // V3D-15 6.4: the pieces held (the walk's collision cells).
+    [[nodiscard]] const std::vector<CragPiece>& pieces() const noexcept { return pieces_; }
 
 private:
     std::vector<CragPiece> pieces_;
