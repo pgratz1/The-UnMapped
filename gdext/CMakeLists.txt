@@ -119,6 +119,7 @@ add_library(unmapped_gdext SHARED
     src/viewer/viewer_check_playback.cpp
     src/viewer/viewer_check_spellbooks.cpp
     src/viewer/viewer_check_hooks.cpp
+    src/viewer/viewer_check_rock.cpp
     src/viewer/viewer_check_layout.cpp
     src/viewer/viewer_check_zoom.cpp
 )

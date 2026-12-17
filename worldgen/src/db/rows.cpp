@@ -795,6 +795,24 @@ Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldRea
     });
 }
 
+// Schema 29 (P6-07a 9.1).
+Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldReader& world) {
+    return read_rows<RockDistrictTableRow>(world, ROCK_DISTRICT_TABLE, [](Columns& c) {
+        RockDistrictTableRow r;
+        r.id = c.integer();
+        r.site_x = c.integer();
+        r.site_y = c.integer();
+        r.cells = c.integer();
+        r.land_cells = c.integer();
+        r.rock_cells = c.integer();
+        r.character = c.integer();
+        r.rock_type = c.integer();
+        r.density = c.integer();
+        r.joint = c.integer();
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {

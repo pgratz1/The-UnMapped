@@ -18,6 +18,7 @@
 #include "worldgen/stages/sites.hpp"
 #include "worldgen/stages/spellbooks.hpp"
 #include "worldgen/stages/hooks.hpp"
+#include "worldgen/stages/rock.hpp"
 
 namespace worldgen::stages {
 
@@ -470,6 +471,10 @@ void StageContext::write_quest_hook_param(const db::QuestHookParamRow& row) {
     state_->stage.write_quest_hook_param(row);
 }
 
+void StageContext::write_rock_district(const db::RockDistrictTableRow& row) {
+    state_->stage.write_rock_district(row);
+}
+
 void StageContext::set_meta_integer(std::string_view key, std::int64_t value) {
     state_->pipeline.writer().set_stage_meta_integer(key, value);
 }
@@ -559,7 +564,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 13> STAGES = {
+    static constexpr std::array<StageInfo, 14> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -573,6 +578,7 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{MARKS_STAGE, &run_marks},            // P6-05
         StageInfo{SPELLBOOKS_STAGE, &run_spellbooks},  // P6-06
         StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07
+        StageInfo{ROCK_STAGE, &run_rock},              // P6-07a
     };
     return STAGES;
 }

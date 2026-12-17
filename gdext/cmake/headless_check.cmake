@@ -181,7 +181,11 @@ function(render_world label world dir prefix)
         run_step("render ${_layer}, ${label}" "${WORLDGEN_CLI}" render --db "${world}" --layer "${_layer}"
             --out "${dir}/${_layer}.png")
     endforeach()
-    foreach(_composite map biomes regions)
+    set(_composites map biomes regions)
+    if("rock_district" IN_LIST _layers)  # P6-07a 14.2
+        list(APPEND _composites rock rock_type)
+    endif()
+    foreach(_composite IN LISTS _composites)
         run_step("render composite ${_composite}, ${label}" "${WORLDGEN_CLI}" render --db "${world}"
             --composite "${_composite}" --out "${dir}/composite.${_composite}.png")
     endforeach()
@@ -233,7 +237,7 @@ set(_real_world "${_real_dir}/world.db")
 run_step("generate seed ${_real_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_real_seed} --map-size 512 --data "${DATA_DIR}"
     --out "${_real_world}")
 render_world("512 world" "${_real_world}" "${_real_dir}" _real)
-set(_real_composite_count 4)  # territory, map, biomes, regions
+set(_real_composite_count 6)  # territory, map, biomes, regions, rock, rock_type (P6-07a)
 
 # The history (P4-03 10.1): report, E, age starts, F, content asserts, L.
 set(_history_report "${_real_dir}/history.txt")
@@ -648,7 +652,7 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-burial-offset
-    --expect-den --expect-lesser ${_hooks_90})
+    --expect-den --expect-lesser --expect-rock ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-plundered ${_hooks_272})

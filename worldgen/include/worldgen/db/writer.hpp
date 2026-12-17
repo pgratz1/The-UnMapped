@@ -659,6 +659,15 @@ struct QuestHookParamRow {
     friend bool operator==(const QuestHookParamRow&, const QuestHookParamRow&) = default;
 };
 
+// One row of table rock_district (P6-07a 9.1, schema 29), columns in
+// declared order.
+struct RockDistrictTableRow {
+    std::int64_t id = 0, site_x = 0, site_y = 0, cells = 0, land_cells = 0, rock_cells = 0, character = 0,
+                 rock_type = 0, density = 0, joint = 0;
+
+    friend bool operator==(const RockDistrictTableRow&, const RockDistrictTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -845,6 +854,8 @@ public:
     void write_chronicle(const ChronicleRow& row);
     void write_quest_hook(const QuestHookRow& row);
     void write_quest_hook_param(const QuestHookParamRow& row);
+    // Schema 29 (P6-07a 9.1): rock_district ascending id, 1, 2, ...
+    void write_rock_district(const RockDistrictTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

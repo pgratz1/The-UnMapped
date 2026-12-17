@@ -1457,6 +1457,19 @@ void StageWriter::write_quest_hook_param(const QuestHookParamRow& row) {
     state_->history_keys.quest_hook_param = key;
 }
 
+// Schema 29 (P6-07a 9.1).
+void StageWriter::write_rock_district(const RockDistrictTableRow& row) {
+    require_open(state_, "write_rock_district");
+    require_next_id("write_rock_district", "rock_district", row.id, state_->history_keys.rock_district);
+    const std::int64_t ints[10] = {row.id,         row.site_x,    row.site_y,    row.cells,   row.land_cells,
+                                   row.rock_cells, row.character, row.rock_type, row.density, row.joint};
+    insert_row(state_->db.get(),
+               "INSERT INTO rock_district (id, site_x, site_y, cells, land_cells, rock_cells, character, rock_type, "
+               "density, joint) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+               1, ints, NO_TEXT, "rock_district row " + format_i64(row.id));
+    state_->history_keys.rock_district = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

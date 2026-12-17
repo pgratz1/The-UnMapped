@@ -678,6 +678,7 @@ KindRegistry builtin_kinds() {
                                           IdSchema{std::string(DERIVE_SPELLBOOKS_ID),
                                                    derive_spellbooks_schema()},  // P6-06 7
                                           IdSchema{std::string(DERIVE_HOOKS_ID), derive_hooks_schema()},  // P6-07 8.2
+                                          IdSchema{std::string(DERIVE_ROCK_ID), derive_rock_schema()},  // P6-07a 8
                                       }));
     // P6-07 8.1 (generator 0.51.0): kind quest_hook, required, open ids, with
     // its kind check.

@@ -90,6 +90,11 @@ godot::Ref<godot::Image> composite_image(worldgen::inspect::Composite composite,
         problem = "the world has no layer 'region'";
         return {};
     }
+    const bool rock = composite == inspect::Composite::rock || composite == inspect::Composite::rock_type;
+    if (rock && layers.rock == nullptr) {
+        problem = "the world's rock districts could not be read";
+        return {};
+    }
     std::optional<std::string> unsuitable;
     switch (composite) {
         case inspect::Composite::map:
@@ -102,6 +107,11 @@ godot::Ref<godot::Image> composite_image(worldgen::inspect::Composite composite,
         case inspect::Composite::regions:
             unsuitable = inspect::composite_regions_problem(*layers.elevation, layers.water, layers.river,
                                                             layers.flow_dir, *layers.biome, *layers.region);
+            break;
+        case inspect::Composite::rock:
+        case inspect::Composite::rock_type:
+            unsuitable = inspect::rock_composite_problem(*layers.elevation, layers.water, layers.river,
+                                                         layers.flow_dir, *layers.rock);
             break;
     }
     if (unsuitable) {
@@ -127,6 +137,11 @@ godot::Ref<godot::Image> composite_image(worldgen::inspect::Composite composite,
             case inspect::Composite::regions:
                 rgb = inspect::render_composite_regions(elevation, layers.water, layers.river, layers.flow_dir,
                                                         *layers.biome, *layers.region, 1U, biome_table);
+                break;
+            case inspect::Composite::rock:
+            case inspect::Composite::rock_type:
+                rgb = inspect::render_rock_composite(elevation, layers.water, layers.river, layers.flow_dir,
+                                                     *layers.rock, composite, 1U);
                 break;
         }
         if (rgb.size() != out.size()) {

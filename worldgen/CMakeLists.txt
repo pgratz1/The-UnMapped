@@ -37,6 +37,7 @@ add_library(worldgen STATIC
     src/data/kinds_orders.cpp
     src/data/kinds_roads.cpp
     src/data/kinds_hooks.cpp
+    src/data/kinds_rock.cpp
     src/data/kinds_names.cpp
     src/data/load_error.cpp
     src/data/schema.cpp
@@ -166,6 +167,11 @@ add_library(worldgen STATIC
     src/inspect/spellbooks_report.cpp
     src/inspect/hook_index.cpp
     src/inspect/hooks_report.cpp
+    src/derive/rock.cpp
+    src/derive/rock_checks.cpp
+    src/derive/rock_draw.cpp
+    src/inspect/rock_index.cpp
+    src/inspect/rock_report.cpp
     src/inspect/marks_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)

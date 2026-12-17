@@ -551,6 +551,8 @@ std::string_view composite_name(Composite composite) noexcept {
         case Composite::map: return "map";
         case Composite::biomes: return "biomes";
         case Composite::regions: return "regions";
+        case Composite::rock: return "rock";
+        case Composite::rock_type: return "rock_type";
     }
     return "map";
 }

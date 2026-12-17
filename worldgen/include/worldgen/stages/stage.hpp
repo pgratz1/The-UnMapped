@@ -177,6 +177,8 @@ public:
     void write_chronicle(const db::ChronicleRow& row);
     void write_quest_hook(const db::QuestHookRow& row);
     void write_quest_hook_param(const db::QuestHookParamRow& row);
+    // schema 29 (P6-07a 9.1): the table of the stage rock.
+    void write_rock_district(const db::RockDistrictTableRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -247,9 +249,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 13> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 14> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "hooks",
+    "marks",     "spellbooks", "hooks",   "rock",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

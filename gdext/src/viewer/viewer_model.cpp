@@ -23,6 +23,7 @@
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/rock_index.hpp"
 
 namespace unmapped {
 
@@ -82,6 +83,7 @@ void ViewerModel::reset_views() {
     legend_.clear();
     selected_ = -1;
     history_.reset();
+    rock_.reset();
     timings_ = {};
     marker_timings_ = {};
     marker_order_.clear();
@@ -114,6 +116,17 @@ bool ViewerModel::open_world(const godot::String& path) {
     // The history, read once (P4-03 3.1); the territory view first among
     // the composites when it loaded and the composite regions is available.
     if (const worldgen::db::WorldReader* reader = world_->reader()) {
+        // P6-07a 14.3: the rock districts, through the one reader of them;
+        // a failure leaves the rock composites unshowable and the rest working.
+        worldgen::db::Result<worldgen::inspect::RockIndex> rock = worldgen::inspect::RockIndex::load(*reader);
+        if (rock.ok()) {
+            if (rock.value().has_rock()) {
+                rock_.emplace(std::move(rock).value());
+            }
+        } else {
+            godot::UtilityFunctions::push_warning(godot::String("rock districts not read: ") +
+                                                  godot::String::utf8(rock.error().message.c_str()));
+        }
         history_.load(*reader);
         rebuild_marker_order();  // P4-04 8.1: the markers of E, computed by load
         // P4-05 5.1: the browser, once history and markers are loaded; its
@@ -280,6 +293,9 @@ bool ViewerModel::build_image(int64_t view_index) {
     parts.water = grid("water");
     parts.river = grid("river");
     parts.flow_dir = grid("flow_dir");
+    parts.rock = rock_ ? &*rock_ : nullptr;  // P6-07a 14.3
+    const bool rock_view =
+        composite == worldgen::inspect::Composite::rock || composite == worldgen::inspect::Composite::rock_type;
     if (failed) {
         return false;  // error_* set by decode_layer
     }
@@ -291,6 +307,9 @@ bool ViewerModel::build_image(int64_t view_index) {
         return false;
     }
     images_[v] = image;
+    if (rock_view) {
+        return true;  // P6-07a 14.3: drawn by cell at every zoom (no smooth map)
+    }
     // P6-05b: the smooth map, without rivers and borders (none if it fails).
     try {
         auto smooth = std::make_shared<SmoothMap>();
@@ -484,6 +503,8 @@ godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool 
     }
     // P6-05 16: the land marks covering the cell at the year shown.
     text += history_.land_mark_text(x, y);
+    // P6-07a 14.3: the cell's rock district, last.
+    text += to_utf8(describe_rock(x, y));
     error_code_ = saved_code;
     error_message_ = saved_message;
     return to_godot(text);
@@ -1389,6 +1410,14 @@ godot::String ViewerModel::describe_land_marks(int64_t x, int64_t y) const {
     return to_godot(history_.land_mark_text(x, y));
 }
 
+godot::String ViewerModel::describe_rock(int64_t x, int64_t y) const {
+    if (!rock_ || x < 0 || y < 0 || x >= rock_->map_size() || y >= rock_->map_size()) {
+        return {};
+    }
+    const worldgen::inspect::RockDistrict* d = rock_->at_cell(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+    return d != nullptr ? to_godot("; rock: " + worldgen::inspect::rock_district_text(*d)) : godot::String();
+}
+
 godot::String ViewerModel::describe_marker(int64_t index) const {
     if (index < 0 || static_cast<std::size_t>(index) >= marker_order_.size() || !history_.loaded()) {
         return {};
@@ -1681,6 +1710,7 @@ void ViewerModel::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_marker_glyph", "name"), &ViewerModel::get_marker_glyph);
     ClassDB::bind_method(D_METHOD("describe_marker", "index"), &ViewerModel::describe_marker);
     ClassDB::bind_method(D_METHOD("describe_land_marks", "x", "y"), &ViewerModel::describe_land_marks);
+    ClassDB::bind_method(D_METHOD("describe_rock", "x", "y"), &ViewerModel::describe_rock);
     ClassDB::bind_method(D_METHOD("get_marker_legend"), &ViewerModel::get_marker_legend);
 
     ADD_SIGNAL(MethodInfo("world_opened", PropertyInfo(Variant::STRING, "path")));

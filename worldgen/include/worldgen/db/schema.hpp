@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 28;  // P6-07 9.1: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road))
+inline constexpr std::int64_t SCHEMA_VERSION = 29;  // P6-07a 9.1: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -405,6 +405,14 @@ inline constexpr std::string_view CHRONICLE_TABLE = "chronicle";
 inline constexpr std::string_view QUEST_HOOK_TABLE = "quest_hook";
 inline constexpr std::string_view QUEST_HOOK_PARAM_TABLE = "quest_hook_param";
 
+// DDL of the table of P6-07a 9.1 (schema version 29), executed after
+// quest_hook_param: the rock districts, written by the stage rock only.
+inline constexpr std::string_view DDL_ROCK_DISTRICT =
+    "CREATE TABLE rock_district (id INTEGER PRIMARY KEY, site_x INTEGER NOT NULL, site_y INTEGER NOT NULL, cells "
+    "INTEGER NOT NULL, land_cells INTEGER NOT NULL, rock_cells INTEGER NOT NULL, character INTEGER NOT NULL, "
+    "rock_type INTEGER NOT NULL, density INTEGER NOT NULL, joint INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view ROCK_DISTRICT_TABLE = "rock_district";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -415,8 +423,9 @@ inline constexpr std::string_view QUEST_HOOK_PARAM_TABLE = "quest_hook_param";
 // schema 18: then guild_kind; schema 22: then road; schema 23: then
 // derived_site, site_layout, dungeon, event_site; schema 24: then land_mark;
 // schema 25: then dungeon_prize; schema 26: then spellbook; schema 28: then
-// quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param).
-inline constexpr std::array<std::string_view, 54> DDL_STATEMENTS = {
+// quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param;
+// schema 29: then rock_district).
+inline constexpr std::array<std::string_view, 55> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -434,7 +443,8 @@ inline constexpr std::array<std::string_view, 54> DDL_STATEMENTS = {
     DDL_DERIVED_SITE,   DDL_SITE_LAYOUT,     DDL_DUNGEON,
     DDL_EVENT_SITE,     DDL_LAND_MARK,       DDL_DUNGEON_PRIZE,
     DDL_SPELLBOOK,      DDL_QUEST_TEMPLATE,  DDL_QUEST_TEMPLATE_PARAM,
-    DDL_CHRONICLE,      DDL_QUEST_HOOK,      DDL_QUEST_HOOK_PARAM};
+    DDL_CHRONICLE,      DDL_QUEST_HOOK,      DDL_QUEST_HOOK_PARAM,
+    DDL_ROCK_DISTRICT};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

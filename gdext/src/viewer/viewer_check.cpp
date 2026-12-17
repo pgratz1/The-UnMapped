@@ -49,6 +49,7 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
+#include "viewer/viewer_check_rock.hpp"
 #include "viewer/viewer_check_hooks.hpp"
 #include "viewer/viewer_check_spellbooks.hpp"
 #include "viewer/viewer_check_layout.hpp"
@@ -736,21 +737,21 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
         if (held_x >= 0 && free_x >= 0) {
             screen.hover_cell(held_x, held_y);
             const godot::String held_text = screen.cell_label()->get_text();
-            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)), "H6 held cell: " + held_text);
+            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y)), "H6 held cell: " + held_text);
             screen.hover_cell(free_x, free_y);
             const godot::String free_text = screen.cell_label()->get_text();
-            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y)), "H6 free cell: " + free_text);
+            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y) + model->describe_rock(free_x, free_y)), "H6 free cell: " + free_text);
             // P5-06 12: a year before E names the realm's recorded ruler
             // (Timeline::ruler_at counts a reign to E exclusive, so at E
             // itself every reign reads unrecorded).
             screen.hover_cell(held_x, held_y);
             model->set_year(model->get_end_year() - 1);
             const godot::String ruled_text = screen.cell_label()->get_text();
-            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)),
+            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y)),
                          "H6 held cell at E - 1 names its ruler: " + ruled_text);
             model->set_year(0);  // the screen refreshes the description of the hovered cell
             const godot::String at_zero = screen.cell_label()->get_text();
-            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
+            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
             screen.hover_cell(-1, -1);
             check.expect(screen.cell_label()->get_text() == "Point at the map to inspect a cell.",
                          "H6 leaving the map shows the prompt again");
@@ -9713,6 +9714,10 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     if ((!options.expect_hooks.empty() || options.expect_history == "loaded") && model->has_history()) {
         // P6-07 14: Q0 to Q4.
         check_hooks(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if (options.expect_rock || model->rock_index() != nullptr) {
+        // P6-07a 14.3: RC0 and RC1.
+        check_rock(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {
         // P6-06a follow-up: W0 to W2, the screen fits the window (last: it
