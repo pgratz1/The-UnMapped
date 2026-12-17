@@ -107,7 +107,7 @@ TEST_CASE("p6-07a engineer: the 3 x 3 rule is the nearest of all sites, and the 
     }
 }
 
-TEST_CASE("p6-07a engineer: the speckle pass changes single cells only") {
+TEST_CASE("p6-07a engineer: the speckle pass changes cells with no neighbour of their own value") {
     // 4 x 4: the interior cell (1, 1) is enclosed by 2s; (2, 2) is not.
     const std::vector<std::uint16_t> raw = {2, 2, 2, 2,  //
                                             2, 1, 2, 2,  //
@@ -117,9 +117,14 @@ TEST_CASE("p6-07a engineer: the speckle pass changes single cells only") {
     CHECK(out.speckle_cells == 1);
     CHECK(out.values[5] == 2);
     CHECK(out.values[10] == 3);
-    // An edge cell is never changed.
+    // L-R2: an edge cell with no neighbour of its own value takes the most frequent one; a two-two tie goes to the smaller id.
     const std::vector<std::uint16_t> edge = {2, 1, 2, 2, 2, 2, 2, 2, 2};
-    CHECK(wdr::rock_speckle(edge, 3).speckle_cells == 0);
+    CHECK(wdr::rock_speckle(edge, 3).speckle_cells == 1);
+    CHECK(wdr::rock_speckle(edge, 3).values[1] == 2);
+    const std::vector<std::uint16_t> tie = {5, 5, 5, 3, 9, 3, 5, 5, 5};
+    const wdr::RockLayer t = wdr::rock_speckle(tie, 3);
+    CHECK(t.speckle_cells == 3);
+    CHECK(t.values[4] == 3);
 }
 
 TEST_CASE("p6-07a engineer: the field table and rock_shares") {

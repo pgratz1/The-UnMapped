@@ -749,11 +749,13 @@ example54 candidate 28 940 790 585209
 example54 candidate 29 1730 780 54469
 example54 candidate 30 2048 768 189769
 grid single speckle 1 F 1 1 1 / 1 1 1 / 1 1 1
-grid edge speckle 0 F 2 1 1 / 1 1 1 / 1 1 1
-grid mixed speckle 0 F 1 1 2 2 / 1 3 2 2 / 1 1 2 2
+grid corner speckle 1 F 1 1 1 / 1 1 1 / 1 1 1
+grid edge speckle 1 F 1 1 1 / 1 1 1
+grid mixed speckle 1 F 1 1 2 2 / 1 1 2 2 / 1 1 2 2
 grid pair speckle 0 F 1 1 1 1 / 1 2 2 1 / 1 1 1 1
 grid two_specks speckle 2 F 1 1 1 1 1 / 1 1 1 1 1 / 1 1 1 1 1
-grid checker speckle 9 F 1 2 1 2 1 / 2 2 1 2 2 / 1 1 2 1 1 / 2 2 1 2 2 / 1 2 1 2 1
+grid tie speckle 3 F 5 5 5 / 5 3 5 / 5 5 5
+grid checker speckle 25 F 2 1 2 1 2 / 1 2 1 2 1 / 2 1 2 1 2 / 1 2 1 2 1 / 2 1 2 1 2
 grid reroll applied 0 rows 0 1 100 0 / 1 0 700 5 / 0 2 1598 359 / 2 1 349 0
 grid steer_example applied 0 rows 3 2 220 47
 grid type_steer applied 0 rows 1 0 100 0
@@ -763,11 +765,11 @@ grid floor_no_donor applied 0 rows 0 0 100 0 / 0 0 100 0 / 0 0 100 0 / 0 0 100 0
 grid floor_types_stop applied 0 rows 3 0 100 0 / 3 0 100 0 / 3 0 100 0 / 3 0 100 0
 grid floor_types applied 2 rows 0 0 100 0 / 0 0 100 0 / 0 2 100 0 / 0 1 100 0
 case rock-small-0-512 rows 169
-case rock-small-0-512 table rock_district f666784e5d83fde9a8353b44b25ad0fc5cbc5219b4716d8fc8e56844f0e5316c
-case rock-small-0-512 layer rock_district b947e6a1b93227a3d14c437985fa969132b0467c010b80c8cfc878d7b721a966
+case rock-small-0-512 table rock_district f246ca5309b3d1744a5e3dc8b54ef1a3355acc16bf180fb317397a7a987d70e1
+case rock-small-0-512 layer rock_district 341a1a2d1f3a40034647b76c49d88f1e97cbf42c39e13e01ba1bc21c4cf58e8d
 case rock-small-0-512 meta rock.floor_applied 0
 case rock-small-0-512 meta rock.lattice 13
-case rock-small-0-512 meta rock.speckle_cells 0
+case rock-small-0-512 meta rock.speckle_cells 2
 case rock-small-0-512 districts = 169
 case rock-small-0-512 lattice = 13
 case rock-small-0-512 land_districts = 102
@@ -780,12 +782,12 @@ case rock-small-0-512 type_area_permille = 288/295/302/112
 case rock-small-0-512 same_character_pairs_permille = 39
 case rock-small-0-512 same_type_pairs_permille = 71
 case rock-small-0-512 density_p50 = 1003
-case rock-small-0-512 speckle_cells = 0
-case rock-small-0-512 pieces_extra = 2
+case rock-small-0-512 speckle_cells = 2
+case rock-small-0-512 pieces_extra = 0
 case rock-small-0-512 floor_applied = 0
 case rock-small-0-512 row 1 325 241 1707 0 0 4 0 1390 310
 case rock-small-0-512 row 15 863 1107 1488 0 0 0 1 228 330
-case rock-small-0-512 row 84 3462 4251 1167 1167 1147 5 1 898 299
+case rock-small-0-512 row 84 3462 4251 1166 1166 1147 5 1 898 299
 case rock-small-0-512 row 169 8060 7935 1151 0 0 5 1 1578 344
 reader pass - : ok
 reader rk0_no_stage - : rock_district: rows or layer in a world without rock
@@ -806,11 +808,11 @@ reader rk5_cell (40, 0) : rock_district: layer differs from the field at (40, 0)
 reader rk6_joint r7 : rock_district: r7 has bad values
 reader rk6_meta_steer - : rock_district: r7 has bad values
 case rock-small-1-512 rows 169
-case rock-small-1-512 table rock_district 5f7a6d764fc5943faf4bb9b4e43231e39667dccd833cf77cbb16d027381b8f0c
-case rock-small-1-512 layer rock_district eeba8137ccb246c8e5f1ce1ab8700b0800a50c5c1c831384fb89548acd804a3d
+case rock-small-1-512 table rock_district 163773c178eb6257d37723c61185032b98b7ef8230db2285f5215b4e19d12f09
+case rock-small-1-512 layer rock_district 2bfc6cbaad86ebf9660e39a48933c50de382b74b36e472c7d6d9d5670f0b9d04
 case rock-small-1-512 meta rock.floor_applied 0
 case rock-small-1-512 meta rock.lattice 13
-case rock-small-1-512 meta rock.speckle_cells 0
+case rock-small-1-512 meta rock.speckle_cells 1
 case rock-small-1-512 districts = 169
 case rock-small-1-512 lattice = 13
 case rock-small-1-512 land_districts = 90
@@ -823,19 +825,19 @@ case rock-small-1-512 type_area_permille = 267/376/311/45
 case rock-small-1-512 same_character_pairs_permille = 113
 case rock-small-1-512 same_type_pairs_permille = 68
 case rock-small-1-512 density_p50 = 1115
-case rock-small-1-512 speckle_cells = 0
-case rock-small-1-512 pieces_extra = 1
+case rock-small-1-512 speckle_cells = 1
+case rock-small-1-512 pieces_extra = 0
 case rock-small-1-512 floor_applied = 0
 case rock-small-1-512 row 1 248 374 1421 0 0 1 0 798 192
 case rock-small-1-512 row 15 1037 781 1155 0 0 1 3 1435 274
 case rock-small-1-512 row 84 3363 4273 1647 1647 1041 1 2 1224 212
 case rock-small-1-512 row 169 7999 8059 1115 0 0 4 1 840 112
 case rock-small-2-512 rows 169
-case rock-small-2-512 table rock_district 456e0fd7c2403ce9644ccfac2219126cf18ef47534d677f64ce107d1dc5390bd
-case rock-small-2-512 layer rock_district 482791ef680fcd722fb2a181ced07173faaa9f06f0ea8464d22916c3d7b6e314
+case rock-small-2-512 table rock_district 9d3752d4e181cf53b764ac1d2e4eb8ad061d256d884db79ab15c2c51a431e290
+case rock-small-2-512 layer rock_district 3102e874e6926bf41a92762d412b37190af0f38dccbf58c5c7ff6c55baf82ad2
 case rock-small-2-512 meta rock.floor_applied 0
 case rock-small-2-512 meta rock.lattice 13
-case rock-small-2-512 meta rock.speckle_cells 0
+case rock-small-2-512 meta rock.speckle_cells 4
 case rock-small-2-512 districts = 169
 case rock-small-2-512 lattice = 13
 case rock-small-2-512 land_districts = 97
@@ -848,8 +850,8 @@ case rock-small-2-512 type_area_permille = 229/346/286/137
 case rock-small-2-512 same_character_pairs_permille = 49
 case rock-small-2-512 same_type_pairs_permille = 105
 case rock-small-2-512 density_p50 = 1019
-case rock-small-2-512 speckle_cells = 0
-case rock-small-2-512 pieces_extra = 4
+case rock-small-2-512 speckle_cells = 4
+case rock-small-2-512 pieces_extra = 0
 case rock-small-2-512 floor_applied = 0
 case rock-small-2-512 row 1 172 267 1544 0 0 3 0 1278 115
 case rock-small-2-512 row 15 873 1128 1523 0 0 0 0 1363 55
@@ -881,11 +883,11 @@ case rock-small-3-512 row 15 916 1123 1857 0 0 1 3 956 235
 case rock-small-3-512 row 84 3414 4325 1906 1906 164 1 3 901 38
 case rock-small-3-512 row 169 8138 8116 611 0 0 5 0 815 34
 case rock-small-4-512 rows 169
-case rock-small-4-512 table rock_district f9021e8563f305c6dcaf6adc1c32c8f1007aecd2be47977a007c7bf4e64a9248
-case rock-small-4-512 layer rock_district 15fae9c8007ddf1a667735836ae1fb0993410003df0c0fc8dfcf67fb4631e794
+case rock-small-4-512 table rock_district f4adddcd7411ebf0c0bd22af1d3ff7af1396616d8316b6bfc3e7b308e16e8b2e
+case rock-small-4-512 layer rock_district 54b752c0e0b8e697dd93df07341ffef619d0e943516995247e694f6d56485cfb
 case rock-small-4-512 meta rock.floor_applied 1
 case rock-small-4-512 meta rock.lattice 13
-case rock-small-4-512 meta rock.speckle_cells 0
+case rock-small-4-512 meta rock.speckle_cells 3
 case rock-small-4-512 districts = 169
 case rock-small-4-512 lattice = 13
 case rock-small-4-512 land_districts = 91
@@ -898,19 +900,19 @@ case rock-small-4-512 type_area_permille = 291/298/326/83
 case rock-small-4-512 same_character_pairs_permille = 118
 case rock-small-4-512 same_type_pairs_permille = 101
 case rock-small-4-512 density_p50 = 1106
-case rock-small-4-512 speckle_cells = 0
-case rock-small-4-512 pieces_extra = 3
+case rock-small-4-512 speckle_cells = 3
+case rock-small-4-512 pieces_extra = 0
 case rock-small-4-512 floor_applied = 1
 case rock-small-4-512 row 1 147 255 1050 0 0 5 1 225 319
 case rock-small-4-512 row 15 873 1124 1531 0 0 2 2 1530 193
 case rock-small-4-512 row 84 3517 4117 1954 1954 0 0 1 1043 134
 case rock-small-4-512 row 169 7853 8152 838 0 0 4 3 1037 192
 case shipped-0-1024 rows 676
-case shipped-0-1024 table rock_district c9c922946a6fafdf1d8b546bcd1aa6c32e17d5f409e21e05657dfae7fa846905
-case shipped-0-1024 layer rock_district 2cf0513f4afe07a5d6c3f2170f0f28d747fce43f46a79f3d35d2c54406b757cc
+case shipped-0-1024 table rock_district b7967f05378248f3ae4023449949f16e1a12a3d26e394585675c7a70c7454925
+case shipped-0-1024 layer rock_district e05884a38c841baba9037cf7843527a0927c5c9338b7f5ade7a2f8967be095b2
 case shipped-0-1024 meta rock.floor_applied 0
 case shipped-0-1024 meta rock.lattice 26
-case shipped-0-1024 meta rock.speckle_cells 0
+case shipped-0-1024 meta rock.speckle_cells 5
 case shipped-0-1024 districts = 676
 case shipped-0-1024 lattice = 26
 case shipped-0-1024 land_districts = 343
@@ -923,19 +925,19 @@ case shipped-0-1024 type_area_permille = 270/277/335/117
 case shipped-0-1024 same_character_pairs_permille = 69
 case shipped-0-1024 same_type_pairs_permille = 169
 case shipped-0-1024 density_p50 = 937
-case shipped-0-1024 speckle_cells = 0
-case shipped-0-1024 pieces_extra = 5
+case shipped-0-1024 speckle_cells = 5
+case shipped-0-1024 pieces_extra = 0
 case shipped-0-1024 floor_applied = 0
 case shipped-0-1024 row 1 325 241 1707 0 0 4 0 1390 310
 case shipped-0-1024 row 28 863 1107 1488 0 0 0 1 228 330
 case shipped-0-1024 row 338 16350 8084 945 0 0 4 1 1292 123
 case shipped-0-1024 row 676 16279 16468 367 0 0 5 2 113 101
 case shipped-1-1024 rows 676
-case shipped-1-1024 table rock_district 97e38c8d64af5a8370b45309bf4b416afee24cb677994afb32ed69931492bcf4
-case shipped-1-1024 layer rock_district 2d39e0288496b34ff4a9026327c97fcf45ba8a06aaa24645b5184b6e3ae6448b
+case shipped-1-1024 table rock_district a396d843fcb689cb294f7527ffae9e5ed8b3f1587e2f2ce6b8de8ab5c282b34a
+case shipped-1-1024 layer rock_district d07d19522e376f208c8c4abcfff9749faecc126f6ecb1d5cbdad316cca81e548
 case shipped-1-1024 meta rock.floor_applied 0
 case shipped-1-1024 meta rock.lattice 26
-case shipped-1-1024 meta rock.speckle_cells 0
+case shipped-1-1024 meta rock.speckle_cells 4
 case shipped-1-1024 districts = 676
 case shipped-1-1024 lattice = 26
 case shipped-1-1024 land_districts = 311
@@ -948,8 +950,8 @@ case shipped-1-1024 type_area_permille = 305/322/291/80
 case shipped-1-1024 same_character_pairs_permille = 62
 case shipped-1-1024 same_type_pairs_permille = 135
 case shipped-1-1024 density_p50 = 1006
-case shipped-1-1024 speckle_cells = 0
-case shipped-1-1024 pieces_extra = 4
+case shipped-1-1024 speckle_cells = 4
+case shipped-1-1024 pieces_extra = 0
 case shipped-1-1024 floor_applied = 0
 case shipped-1-1024 row 1 248 374 1421 0 0 1 0 798 192
 case shipped-1-1024 row 28 1037 781 1155 0 0 1 3 1435 274

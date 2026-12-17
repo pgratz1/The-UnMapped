@@ -352,16 +352,35 @@ std::int64_t RockGeometry::field(std::int64_t x, std::int64_t y) const noexcept 
 }
 
 RockLayer rock_speckle(std::span<const std::uint16_t> raw, std::int64_t n) {
+    // 5.3 (L-R2): a cell none of whose 4-neighbours inside the map holds its raw value takes the value most frequent
+    // among those neighbours, ties to the smallest id. Reads the raw field only; one pass.
     RockLayer out;
     out.values.assign(raw.begin(), raw.end());
-    for (std::int64_t y = 1; y + 1 < n; ++y) {
-        for (std::int64_t x = 1; x + 1 < n; ++x) {
-            const auto at = [&](std::int64_t xx, std::int64_t yy) { return raw[static_cast<std::size_t>(yy * n + xx)]; };
-            const std::uint16_t r = at(x + 1, y);
-            if (r != at(x, y) && at(x - 1, y) == r && at(x, y - 1) == r && at(x, y + 1) == r) {
-                out.values[static_cast<std::size_t>(y * n + x)] = r;
-                ++out.speckle_cells;
+    for (std::int64_t y = 0; y < n; ++y) {
+        for (std::int64_t x = 0; x < n; ++x) {
+            std::uint16_t nb[4];
+            int count = 0;
+            if (x > 0) nb[count++] = raw[static_cast<std::size_t>(y * n + x - 1)];
+            if (x + 1 < n) nb[count++] = raw[static_cast<std::size_t>(y * n + x + 1)];
+            if (y > 0) nb[count++] = raw[static_cast<std::size_t>((y - 1) * n + x)];
+            if (y + 1 < n) nb[count++] = raw[static_cast<std::size_t>((y + 1) * n + x)];
+            if (count == 0) continue;
+            const std::uint16_t r = raw[static_cast<std::size_t>(y * n + x)];
+            bool own = false;
+            for (int i = 0; i < count; ++i) own = own || nb[i] == r;
+            if (own) continue;
+            std::uint16_t best = nb[0];
+            int best_count = 0;
+            for (int i = 0; i < count; ++i) {
+                int c = 0;
+                for (int j = 0; j < count; ++j) c += nb[j] == nb[i] ? 1 : 0;
+                if (c > best_count || (c == best_count && nb[i] < best)) {
+                    best = nb[i];
+                    best_count = c;
+                }
             }
+            out.values[static_cast<std::size_t>(y * n + x)] = best;
+            ++out.speckle_cells;
         }
     }
     return out;

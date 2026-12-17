@@ -333,17 +333,30 @@ struct RockField {
         return R;
     }
 };
-// 5.3: a cell with all four neighbours inside the map holding one value r != R takes r; reads R only.
+// 5.3 (L-R2): a cell none of whose 4-neighbours inside the map holds its R value takes the value most frequent among
+// those neighbours, ties to the smallest id; reads R only.
 inline std::pair<std::vector<I64>, I64> speckle(const std::vector<I64>& R, I64 w, I64 h) {
     std::vector<I64> F = R;
     I64 changed = 0;
-    for (I64 y = 1; y + 1 < h; ++y) {
-        for (I64 x = 1; x + 1 < w; ++x) {
-            const I64 up = R[sz((y - 1) * w + x)], dn = R[sz((y + 1) * w + x)], lf = R[sz(y * w + x - 1)], rt = R[sz(y * w + x + 1)];
-            if (up == dn && up == lf && up == rt && up != R[sz(y * w + x)]) {
-                F[sz(y * w + x)] = up;
-                ++changed;
+    for (I64 y = 0; y < h; ++y) {
+        for (I64 x = 0; x < w; ++x) {
+            std::vector<I64> nb;
+            if (y > 0) nb.push_back(R[sz((y - 1) * w + x)]);
+            if (y + 1 < h) nb.push_back(R[sz((y + 1) * w + x)]);
+            if (x > 0) nb.push_back(R[sz(y * w + x - 1)]);
+            if (x + 1 < w) nb.push_back(R[sz(y * w + x + 1)]);
+            const I64 own = R[sz(y * w + x)];
+            if (nb.empty() || std::find(nb.begin(), nb.end(), own) != nb.end()) continue;
+            I64 best = 0, best_votes = 0;
+            for (const I64 a : nb) {
+                const I64 votes = std::count(nb.begin(), nb.end(), a);
+                if (votes > best_votes || (votes == best_votes && a < best)) {
+                    best = a;
+                    best_votes = votes;
+                }
             }
+            F[sz(y * w + x)] = best;
+            ++changed;
         }
     }
     return {F, changed};

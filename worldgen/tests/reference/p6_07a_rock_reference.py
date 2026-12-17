@@ -323,17 +323,34 @@ class Field:
 
 
 def speckle(R):
-    """5.3: a cell with all four neighbours inside the map holding one value r != R takes r; reads R only."""
+    """5.3 (L-R2): a cell none of whose 4-neighbours inside the map holds its R value takes the value that occurs most
+    often in R among those neighbours, ties to the smallest id; reads R only, one pass (vectorised over the four
+    shifted copies, a missing neighbour outside the map counts nothing)."""
     R = np.asarray(R, dtype=np.int64)
-    F = R.copy()
     h, w = R.shape
-    if h < 3 or w < 3:
-        return F, 0
-    c = R[1:-1, 1:-1]
-    up, dn, lf, rt = R[:-2, 1:-1], R[2:, 1:-1], R[1:-1, :-2], R[1:-1, 2:]
-    m = (up == dn) & (up == lf) & (up == rt) & (up != c)
-    F[1:-1, 1:-1] = np.where(m, up, c)
-    return F, int(m.sum())
+    NONE = -1
+    pad = np.full((h + 2, w + 2), NONE, dtype=np.int64)
+    pad[1:-1, 1:-1] = R
+    nb = [pad[:-2, 1:-1], pad[2:, 1:-1], pad[1:-1, :-2], pad[1:-1, 2:]]
+    has_own = np.zeros(R.shape, dtype=bool)
+    for a in nb:
+        has_own |= (a == R)
+    any_nb = np.zeros(R.shape, dtype=bool)
+    for a in nb:
+        any_nb |= (a != NONE)
+    change = ~has_own & any_nb
+    # votes: for each neighbour value, how many neighbours hold it; best = most votes, then smallest id
+    best = np.full(R.shape, 1 << 40, dtype=np.int64)
+    best_votes = np.zeros(R.shape, dtype=np.int64)
+    for a in nb:
+        votes = np.zeros(R.shape, dtype=np.int64)
+        for b in nb:
+            votes += (a == b) & (a != NONE)
+        better = (a != NONE) & ((votes > best_votes) | ((votes == best_votes) & (a < best)))
+        best = np.where(better, a, best)
+        best_votes = np.where(better, votes, best_votes)
+    F = np.where(change, best, R)
+    return F, int(change.sum())
 
 
 # --- 6.1: counts ----------------------------------------------------------------------------------------------------
@@ -1283,7 +1300,7 @@ def census(folder, tname="shipped", jobs=3):
         out.append("RC7 poorest world seed %d: %d characters, %d types" % (poor["seed"], poor["chars64"],
                                                                        poor["types64"]))
         rp = [r["rock_permille"] for r in ws]
-        out.append("RC8 rock_cells_permille median %s (min %d, max %d)" % (median(rp), min(rp), max(rp)))
+        out.append("RC8 rock_cells_permille median %s (bound 30 to 220; min %d, max %d)" % (median(rp), min(rp), max(rp)))
         lb = [r["layer_bytes"] for r in ws]
         out.append("RC9 layer blob bytes median %s (max %d); table rows %d (about 20 bytes each)" % (
             median(lb), max(lb), ws[0]["rows"]))
