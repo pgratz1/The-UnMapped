@@ -18,7 +18,7 @@ Written by the validation specialist (Sonnet 5.5). The generator, its tuning, th
 
 Version and header pins: `GENERATOR_VERSION` guards (`0.51.0` or `0.52.0`) in the adapters and CLI tests; `GENERATOR_SPEC` 0.52.0; every `worldgen report v10` is `v11`; literal `0.51.0` in nine test files is `0.52.0`; game/data content hash (`history_alliances_data_test`) is `f1d0787c...`.
 
-Data: the ferry root's `derive/hooks.toml` and `prizes.toml` are copies of `game/data/derive/` (as the task asked; `routes.toml` stays different). Other test roots keep the 0.51.0 files, so the new fields read 0 there: `prizes_small()`, `hooks_small()` and the grids set them to 0; `p6_07_checks.hpp` holds fifteen hook fields, `p6_04a_checks.hpp` forty-six prizes fields (`META_PRIZES` 50 = 46 fields + `floor_applied` + the three new counts... see test) with the ten floor fields absent = 0.
+Data: the ferry root's `derive/hooks.toml` and `prizes.toml` are copies of `game/data/derive/` (as the task asked; `routes.toml` stays different). Other test roots keep the 0.51.0 files, so the new fields read 0 there: `prizes_small()`, `hooks_small()` and the grids set them to 0; `p6_07_checks.hpp` holds fifteen hook fields, `p6_04a_checks.hpp` forty-six prizes fields (`META_PRIZES` 50 = the 36 keys of 0.51.0 + the ten floor fields + `floor_added`, `floor_short`, `floor_guarded`, `floor_unguarded`) with the ten floor fields absent = 0.
 
 Re-recorded goldens (only from their Python references, which gained `STAMP_052` / `use_052` / `--052`; gate: no line outside version, schema, header, meta, whole-report hash lines moved):
 `p3-01-data.txt` (3 root hashes), `p3-07-report.txt` (256 lines), `p4-01-timeline.txt` (70), `p4-05-browser.txt` (4), `p4-04-markers.txt` (4), `p6-02-roads.txt` (2), `p6-06a-ferries.txt` (version and header), `p6-07-hooks.txt` (constants, the five new `field` and `meta_key` lines, and the shipped world cases; hooks-small cases and grids unchanged), `p6-04a-prizes.txt` (constants, ten `field`/`absent`/`small`/`data` lines each, `derived_key` lines, report lines `findable_prizes` and `floor_findables` in every case and grid, and the shipped-0 and shipped-1 cases at 1024, which spec 14.4 allows).
@@ -33,4 +33,4 @@ Validation-only files, recorded last after `world-hashes.sh compare` agreed over
 ## Open
 
 - Faction-cap test limit above.
-- The six slow entries were not run beyond `-slow-floor`.
+- Run: full default ctest on linux-gcc-release 181 of 181 on the final tree; `-slow-floor` passes; on linux-clang-debug the 37 entries matching floor, hooks, prizes, golden and partition pass. Not run by this task: other slow suites, the viewer, CI.
