@@ -26,7 +26,7 @@ using namespace unmapped::terrain;
 
 namespace {
 
-std::filesystem::path assets_root() { return std::filesystem::path(UNMAPPED_SOURCE_DIR) / "game" / "assets" / "terrain"; }
+std::filesystem::path assets_root() { return std::filesystem::path(UNMAPPED_ART_DIR) / "terrain"; }
 
 std::vector<std::uint8_t> read_all(const std::filesystem::path& p) {
     std::ifstream in(p, std::ios::binary);

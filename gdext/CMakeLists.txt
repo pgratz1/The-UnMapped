@@ -12,6 +12,10 @@
 set(UNMAPPED_GODOT_PROJECT_DIR "${CMAKE_BINARY_DIR}/game" CACHE INTERNAL
     "Run copy of the Godot project (links to game/ plus bin/)")
 
+# Where the art comes from: the checkout's game/assets/ or the fetched archives
+# (cmake/UnmappedArt.cmake sets UNMAPPED_ART_DIR).
+include(cmake/UnmappedArt.cmake)
+
 # The plain-C++ parts of the 3D terrain preview (spec V3D-01 6, V3D-02 8, V3D-03 5, 6): no Godot
 # types, so the unit tests (gdext-terrain-tests) link them without Godot.
 add_library(unmapped_terrain_core STATIC
@@ -184,12 +188,24 @@ else()
     set(_unmapped_terrain3d_on OFF)
 endif()
 
+# In fetched mode the art tree is reassembled first (the manifests may have
+# changed), then the run copy links it as assets/.
+if(UNMAPPED_ART_SOURCE STREQUAL "fetched")
+    add_custom_command(TARGET unmapped_gdext POST_BUILD COMMAND ${UNMAPPED_ART_ASSEMBLE} VERBATIM)
+endif()
+
+set(_unmapped_art_link "")
+if(UNMAPPED_ART_SOURCE STREQUAL "fetched")
+    set(_unmapped_art_link "${UNMAPPED_ART_DIR}")
+endif()
+
 # Assemble the run copy of the project after every build of the library, so
 # new files in game/ appear without reconfiguring.
 add_custom_command(TARGET unmapped_gdext POST_BUILD
     COMMAND "${CMAKE_COMMAND}"
         "-DSOURCE_DIR=${PROJECT_SOURCE_DIR}/game"
         "-DPROJECT_DIR=${UNMAPPED_GODOT_PROJECT_DIR}"
+        "-DART_DIR=${_unmapped_art_link}"
         "-DTERRAIN3D=${_unmapped_terrain3d_on}"
         "-DTERRAIN3D_GDEXTENSION=${CMAKE_CURRENT_BINARY_DIR}/terrain3d/terrain.gdextension"
         -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/assemble_project.cmake"
@@ -322,8 +338,9 @@ if(UNMAPPED_BUILD_TESTS)
         tests/frame_trace_test.cpp
     )
     target_link_libraries(gdext-terrain-tests PRIVATE unmapped_terrain_core worldgen::worldgen unmapped::doctest)
-    # U70, U71 read game/assets/terrain/ (spec V3D-07 12.1); nothing is written there.
-    target_compile_definitions(gdext-terrain-tests PRIVATE "UNMAPPED_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\"")
+    # U70, U71 read terrain/ of UNMAPPED_ART_DIR (spec V3D-07 12.1); nothing is written there.
+    target_compile_definitions(gdext-terrain-tests PRIVATE "UNMAPPED_SOURCE_DIR=\"${PROJECT_SOURCE_DIR}\""
+        "UNMAPPED_ART_DIR=\"${UNMAPPED_ART_DIR}\"")
     unmapped_project_target(gdext-terrain-tests)
     add_test(NAME gdext-terrain-tests COMMAND gdext-terrain-tests)
     set_tests_properties(gdext-terrain-tests PROPERTIES TIMEOUT 300)

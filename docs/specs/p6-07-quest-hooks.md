@@ -1,12 +1,12 @@
 # P6-07 Quest hooks and placed chronicles
 
-Status: **r2, 2026-12-16**, approved by the lead, 2026-12-16 (rulings L-H1 to L-H6 carried out, amended by L-H7; revision note at the end). Generator **0.51.0**, schema **28**, world report **v10**, history report v23 unchanged, **no new stream** (165 streams; 166 stays free), no event kind, site kind or glyph. Baseline: P6-06a (generator 0.50.0, schema 27, world report v9, 49 DDL statements, an empty world 63 pages, twelve stages ending with `spellbooks`).
+Status: **r3, 2026-12-17, as built.** Generator **0.51.0**, schema **28**, world report **v10**, history report v23 unchanged, **no history byte changes**, **no new stream** (165 streams; 166 stays free), no event kind, site kind or glyph. Lead rulings L-H1 to L-H10 (26.1); the engineer's and the test writer's accepted readings are written into their rules and listed in 26.2; measured targets in 16; open items in 27. r2 was approved by the lead on 2026-12-16. Baseline: P6-06a (generator 0.50.0, schema 27, world report v9, 49 DDL statements, an empty world 63 pages, twelve stages ending with `spellbooks`).
 
 Read: P6-00 r2 (row P6-07 of 3.1, items 23, 26, 43, 44 of 4, 5, 6, 8 X9, Q-P6-00-5); design 5 ("From history to play": Quest hooks, Lore, What a dungeon holds, The restless dead, Lost relics), 6 ("How derivation reads the schema"), 9 (Quests, Guilds, Knightly orders and faiths, Rulers, "Quests that history sets up"); proposals "Placed chronicles in P6-07", "The digest of 2026-12-13 applied", "Both digests applied", Q-FA-02-3, Q-FA-03-5, the P5-11 and P5-11a notes on Forsworn heroes and cast-out relics; questions Q-P6-00-5, Q-P6-04a-7, Q-P6-07-A, Q-FA-03-5, Q-FA-04-2, Q-FA-00-5, Q-DOC-5; P6-06 r2 (2, 4, 8, 9) and its audit A5; P6-04 r4 (8.2, 8.2a, 8.3), P6-04a r2 (8.4); P6-06a 19; FA-02 (`hidden_in`, refuges), FA-03 (2: sides), FA-04 (1, 6.4); `schema.md` section 6 (event catalogue); `worldgen/include/worldgen/{db,derive,inspect,stages}/`; the lead's census of r1 on 200 default worlds (`lead-rulings-r2.md`, 2026-12-16).
 
 ## 0. Contents
 
-1 purpose and scope; 2 terms; 3 place in the pipeline; 4 chronicles; 5 hook rules common to all templates; 6 the templates (6.3 history's claims); 7 caps and the floor; 8 data and tuning; 9 schema 28; 10 `places.hpp` (audit A5); 11 public API; 12 reader checks; 13 world report v10; 14 viewer; 15 invariants; 16 targets and the Q-P6-04a-7 measurements; 17 determinism; 18 tests, reference, goldens; 19 cost and size; 20 work split; 21 carried items; 22 for the runtime; 23 readings for proposals; 24 questions for Paul; 25 notes for the lead.
+1 purpose and scope; 2 terms; 3 place in the pipeline; 4 chronicles; 5 hook rules common to all templates; 6 the templates (6.3 history's claims); 7 caps and the floor; 8 data and tuning; 9 schema 28; 10 `places.hpp` (audit A5); 11 public API; 12 reader checks; 13 world report v10; 14 viewer; 15 invariants; 16 targets and the Q-P6-04a-7 measurements; 17 determinism; 18 tests, reference, goldens; 19 cost and size; 20 work split; 21 carried items; 22 for the runtime; 23 readings for proposals; 24 questions for Paul; 25 notes for the lead; 26 lead rulings and accepted readings (r3); 27 open after this stage (r3).
 
 ## 1. Purpose and scope
 
@@ -19,15 +19,17 @@ The stage **`hooks`** reads the frozen record and writes (a) **quest hooks**: on
 | a Forsworn hero as a hook | the hero's outlaw band (its members, camp, size) | runtime: bandit bands exist only as a Forsworn hero's outlaws (item 44, interim) |
 | a realm's annals, an order's roll | ordinary lore books, tales, songs, letters, inscriptions | runtime or enrichment after P6 (proposals 2026-12-15) |
 | | guild, order, faith and ruler quest lines | enrichment (design 9) |
-| | changes to dungeon prizes (Q-P6-04a-7) | measured here (16.3), decided after |
+| | changes to dungeon prizes (Q-P6-04a-7) | measured here (16.3); decided 2026-12-16: stage P6-07b |
 
 History is closed: no history byte, no row of `site`, `derived_site`, `site_layout`, `dungeon`, `event_site`, `dungeon_prize`, `land_mark`, `road` or `spellbook` changes (P6-00 5.2).
 
 ## 2. Terms
 
-- E = `meta.history_end_year` (the stage reads `history_params().span`, the reader reads meta; they are equal by P3-04, the two-source note of P6-06 15).
+- E = `meta.history_end_year` (the stage reads `history_params().span`, the reader `HistoryTables::end_year`; they are equal by P3-04, the two-source note of P6-06 15).
 - **Live** realm c: a `civilization` row with `ended_year` NULL. **Alive** figure f: `died` NULL. **Living** monster m: `died` NULL. A faction is **not ended** when `ended_year` is NULL. Settlement u **stands** and site s is **open** as P6-06 2 (`derive::settlement_stands`, `derive::site_open_at_end`).
-- **Role lookups** use `derive::first_in_role` (by role key through the compiled catalogue); **value lookups** take the `event_value` row of the key's `seq` found by key; a missing value row reads 0 (P6-02 L-R8).
+- **Role lookups** use `derive::first_in_role` (by role key through the compiled catalogue): "x naming y as role" and "the first role of x" mean the first participant of x in that role (by seq). **Value lookups** take the `event_value` row of the key's `seq` found by key; a missing value row reads 0 (P6-02 L-R8).
+- **Latest** event means the largest event id, also where a year order would agree; **smallest** row means the smallest id.
+- A realm's **host**, **overlord**, `serves` or `sworn` row is the first row of that kind in table order that is in force at E.
 - **Kinds by key.** Every event kind below is named by its key and found through the compiled catalogue; the numbers in brackets are for the reader only.
 - **Cell** of a site: its (`region`, `x`, `y`); of a settlement: its (`region`, `x`, `y`); of a region R: (R, `seed_x`, `seed_y`).
 - **d²**(p, q) = (p.x − q.x)² + (p.y − q.y)² in int64.
@@ -35,7 +37,7 @@ History is closed: no history byte, no row of `site`, `derived_site`, `site_layo
 - **Capital** cap(c) = `civilization.capital` when that settlement stands, else 0. The **seat cell** of a realm c: cap(c)'s cell, else the cell of region `home_region`.
 - **Open holding** of artifact a: its `artifact_holding` row with `to_year` NULL. **Class** of a: `artifact_kind.class` of `a.kind` (1 arms, 2 armour, 3 regalia, 4 relic, 5 staff).
 - **Dark** artifact: one with at least one event of kind `artifact_corrupted` (117) or `bearer_corrupted` (118) naming it as `artifact`. (Read from the record, not from the god's camp.)
-- **Prize site** of artifact a: the `site` of the `dungeon_prize` row of kind 1 with `ref` = a (P6-04a; `SiteIndex::dungeon_of_artifact`); 0 none.
+- **Prize site** of artifact a: the `site` of the smallest-id `dungeon_prize` row of kind 1 with `ref` = a (P6-04a; `SiteIndex::dungeon_of_artifact`); 0 none.
 - **Ruler at E** of c: the `a_id` of the `relation` row of kind `ruled` with `a_type` 6, `b_type` 3, `b_id` c, `until` NULL; 0 none.
 - **In force at E** for a `relation` row: `until` NULL. **In force at event X**: `since_event` < X.id and (`until` NULL or `until_event` > X.id). Event ids ascend in the order history wrote them, so "after C" below means a larger event id, never a year test.
 - **Order seats** of an order o (faction kind 3): the `site` rows of kind 9 whose `origin_event` is of kind `order_founded` (136) or `order_seat_lost` (138) and whose first `order` participant is o. **Last seat** L(o): the largest such id; 0 none. o's **open seat**: L(o) when it is open.
@@ -48,8 +50,8 @@ History is closed: no history byte, no row of `site`, `derived_site`, `site_layo
 
 - Stage **`hooks`**, after `spellbooks`, the thirteenth stage; `STAGE_NAMES` and `implemented_stages()` gain it last; listed in `meta.stages`. `generate --until spellbooks` (or earlier) skips it and leaves all five of its tables empty (`quest_template` is written only when the stage runs). (P6-07a places its own stage in its spec.)
 - Precondition as P6-06 L-B4: `hooks: input precondition: no region rows`.
-- Code: `worldgen/src/derive/hooks.cpp` (rules, floor, stage), `hooks_templates.cpp` (the compiled template catalogue, 6), `chronicles.cpp` (4), `hooks_internal.hpp`, `hook_checks.cpp` (12); public `worldgen/derive/hooks.hpp`, `worldgen/stages/hooks.hpp`; `places.hpp` additions (10); reader `worldgen/inspect/hook_index.hpp` (`src/inspect/hook_index.cpp`); report `src/inspect/hooks_report.cpp`; data kind in `src/data/kinds_hooks.cpp`.
-- Inputs, committed by the run (P6-04 S-R9): `region`, `race`, `civilization`, `settlement`, `figure`, `book`, `faction`, `guild_kind`, `monster`, `monster_kind`, `artifact`, `artifact_holding`, `site`, `derived_site`, `event`, `event_participant`, `event_value`, `event_cause`, `relation`, `region_control`, `road`, and new to `StageContext`/`CommittedRows`: **`artifact_kinds()`**, **`dungeons()`**, **`dungeon_prizes()`**, **`spellbooks()`** (filled from `write_artifact_kind`, `write_dungeon`, `write_dungeon_prize`, `write_spellbook`). Resting places from `stages::sites_input_from` and `derive::resting_places` (one copy of the rule, P6-06 audit A3). Data kind `quest_hook`, tuning `derive.hooks` (8).
+- Code (as built): `worldgen/src/derive/hooks.cpp` (the shared lookups of 2, caps, T25, the floor, the order of 9.2, meta, the stage `run_hooks`), `hooks_templates.cpp` (the compiled catalogue of 6.1 and the rules T1 to T24), `chronicles.cpp` (4), `hooks_internal.hpp` (`HookFacts`, `Candidate`, `TemplateRun`, `HooksRun`), `hook_checks.cpp` (12); public `worldgen/derive/hooks.hpp`, `worldgen/stages/hooks.hpp` (`HOOKS_STAGE`, `run_hooks`); `places.hpp` additions (10); reader `worldgen/inspect/hook_index.hpp` (`src/inspect/hook_index.cpp`); report `src/inspect/hooks_report.cpp`; data kind in `src/data/kinds_hooks.cpp` (kind check `quest_hook_catalogue`, schema `derive_hooks_schema`). `worldgen-cli generate --until` names `spellbooks` and `hooks` in its help.
+- Inputs, committed by the run (P6-04 S-R9): `region`, `race`, `god` (added in build: H4 resolves type 2 against it, so `HooksInput` carries `gods`), `civilization`, `settlement`, `figure`, `book`, `faction`, `guild_kind`, `monster`, `monster_kind`, `artifact`, `artifact_holding`, `site`, `derived_site`, `event`, `event_participant`, `event_value`, `event_cause`, `relation`, `region_control`, `road`, and new to `StageContext`/`CommittedRows`: **`artifact_kinds()`**, **`dungeons()`**, **`dungeon_prizes()`**, **`spellbooks()`** (filled from `write_artifact_kind`, `write_dungeon`, `write_dungeon_prize`, `write_spellbook`). Resting places from `stages::sites_input_from` and `derive::resting_places` (one copy of the rule, P6-06 audit A3). Data kind `quest_hook`, tuning `derive.hooks` (8).
 - One thread; no draw. Order of work: chronicles (4); templates 1 to 24 in number order, each capped (7.1) as soon as its candidates are complete (T24 reads T6's rows); T25 and its cap; the floor (7.2); sort and write (9.2); meta (9.3).
 
 ## 4. Chronicles
@@ -74,21 +76,23 @@ No other kind: the record carries no other body of deeds kept at one place (read
 | # | Condition | `state`, `site`, `settlement`, `from_site`, `event` |
 | --- | --- | --- |
 | R1 | o not ended and L open | 1, L, L.`settlement`, 0, L.`origin_event` |
-| R2 | o.`status` 4 (in exile), its `serves` row in force at E names host h, cap(h) ≠ 0 | 4, 0, cap(h), L, o's latest `order_bereft` (139) with `outcome` 1 |
+| R2 | o.`status` 4 (in exile), its `serves` row in force at E names host h, h live, cap(h) ≠ 0, and o has a 139 with `outcome` 1 | 4, 0, cap(h), L, o's latest `order_bereft` (139) with `outcome` 1 |
 | R3 | otherwise | `place_fate(L, e, {plunder, keeper_ended = o ended})` with e = L.`ending_event`, else o.`ending_event`, else L.`origin_event`; F2 (lost) gives state 2 at L with event e (`chronicles.survived` +1) |
+
+R2 as built (r3): the host must be live (audit A4; r2 asked only cap(h) ≠ 0). The result is the same while a `serves` row closes with its host (`close_relations_of`). Without a 139 of `outcome` 1, R3 applies. `chronicles.survived` counts rolls only (L-H7).
 
 ### 4.3 Rows
 
-Ascending (`kind`, `subject`); ids from 1, contiguous. At most one row per (kind, subject).
+Ascending (`kind`, `subject`); ids from 1, contiguous. At most one row per (kind, subject). Measured (0.51.0, seeds 0 to 99): chronicles 7 / 13 / 28 a world (min / median / max); states pooled kept 1,322, left 54, plundered 3, carried 10; `chronicles.survived` 0 in every world.
 
 ## 5. Hook rules common to all templates
 
 1. Each template t (6) yields **candidates** from its source rows, scanned in ascending id of the table named. A candidate is (giver, target, place, event, params, rank).
-2. **Giver.** Each template names its natural giver and the test it must pass at E (live realm, standing settlement, faction not ended, alive figure). When the natural giver fails, the giver is N(place cell, X) with `fallback` 1. Where the natural giver **is** N(place cell, X) (T24, T25), `fallback` is 0. When N is 0 the candidate is dropped (`hooks.skipped` +1). Giver types: 3, 4, 6, 7 only. Giver ≠ target.
-3. **Place.** One entity: a site s (place = s's cell, `site` = s, `settlement` = s.`settlement`), a settlement u (`site` 0, `settlement` u), or a region (`site` 0, `settlement` 0). `region`, `x`, `y` are its cell.
-4. **Event and year.** The defining event e of the table in 6 (never 0); `year` = e.`year`.
-5. **Parameters.** Exactly the template's parameter list (6.1); a missing value is 0.
-6. **Duplicates.** Within a template, candidates with the same (giver_type, giver_id, target_type, target_id) keep only the one with the largest event id.
+2. **Giver.** Each template names its natural giver and the test it must pass at E (live realm, standing settlement, faction not ended, alive figure). When the natural giver fails, the giver is N(place cell, X) with `fallback` 1. A natural giver equal to the target fails its test, so the fallback is used. Where the natural giver **is** N(place cell, X) (T24, T25), `fallback` is 0. When N is 0 the candidate is dropped (`hooks.skipped` +1). Giver types: 3, 4, 6, 7 only. Giver ≠ target.
+3. **Place.** One entity: a site s (place = s's cell, `site` = s, `settlement` = s.`settlement`), a settlement u (`site` 0, `settlement` u), or a region (`site` 0, `settlement` 0; the region's seed cell). `region`, `x`, `y` are its cell. The one exception is T1 with no prize site, which stores the lost holding's cell (6.2).
+4. **Event and year.** The defining event e of the table in 6 (never 0); `year` = e.`year`. A candidate whose defining event is missing is skipped (`hooks.skipped` +1): T2 with lair 0 or a lair that does not exist, T5 with no event in a region, T12 without a 139 of `outcome` 1, T13 without a 139 of `outcome` 0, T17 with event 0. None of these happened in 200 default worlds. T25 does not go through this test (audit A1, 27).
+5. **Parameters.** Exactly the template's parameter list (6.1); a missing value is 0. A typed parameter value 0 is always allowed by the reader (H4).
+6. **Duplicates.** Within a template, candidates with the same (giver_type, giver_id, target_type, target_id) keep only the one with the largest event id; on equal event ids the first scanned is kept.
 7. A template whose data `cap` is 0 yields no regular row (7.1).
 
 ### 5.1 Type codes
@@ -135,15 +139,15 @@ Target 0 means the type varies with the row (stated below). T25 always runs last
 
 Each entry: **source**, **condition at E**, **giver** (natural), **target**, **place**, **event**, **params**, **left to the runtime**.
 
-**T1 `relic_lost`** (design 5 "a relic lost or cast out at a known place"; item 43). Source: artifacts a with open holding h of `state` 4 (lost). Condition: none beyond h being open (P6-04a puts every such relic in a lair or a den). Giver: a.`civ` if live; else the holder of a's latest holding of state 1 if live; else fallback. Target (10, a). Place: the prize site s when ≠ 0, else h's (`region`, `x`, `y`) with `site` 0 and `settlement` h.`settlement`. Event h.`event`. Params: site s; cast_out 1 when h.`event` is of kind `artifact_cast_out` (119), else 0; carried 1 when s is a `site` row of kind 1 (a lair carried it off), else 0; monster: the dungeon's `inhabitant` when its `inhabitant_type` is 1, else 0. Runtime: who in the court remembers it, the trail to the dungeon.
+**T1 `relic_lost`** (design 5 "a relic lost or cast out at a known place"; item 43). Source: artifacts a with open holding h of `state` 4 (lost). Condition: none beyond h being open (P6-04a puts every such relic in a lair or a den). Giver: a.`civ` if live; else the holder of a's latest holding of state 1 if live; else fallback. Target (10, a). Place: the prize site s when ≠ 0, else h's (`region`, `x`, `y`) with `site` 0 and `settlement` h.`settlement` (unchecked by the generator and by H4; only H8 compares it; audit A2). With every `derive.prizes` setting P6-04a carries off or dens every lost relic, so s is never 0 as built. Event h.`event`. Params: site s; cast_out 1 when h.`event` is of kind `artifact_cast_out` (119), else 0; carried 1 when s is a `site` row of kind 1 (a lair carried it off), else 0; monster: the dungeon's `inhabitant` when its `inhabitant_type` is 1, else 0. Runtime: who in the court remembers it, the trail to the dungeon.
 
-**T2 `relic_hoarded`** ("a stolen heirloom never recovered"). Source: artifacts a with open holding h of `state` 3, holder m living. Giver: a.`civ` if live; else the first `civilization` participant of h.`event` if live; else fallback. Target (10, a). Place: site m.`lair_site`. Event h.`event`. Params: monster m; lair m.`lair_site`.
+**T2 `relic_hoarded`** ("a stolen heirloom never recovered"). Source: artifacts a with open holding h of `state` 3, holder m living. Giver: a.`civ` if live; else the first `civilization` participant of h.`event` if live; else fallback. Target (10, a). Place: site m.`lair_site`; lair 0 or a lair that does not exist: skipped (5.4). Event h.`event`. Params: monster m; lair m.`lair_site`.
 
-**T3 `regalia_held`** (design 5, 9: "a realm's regalia held by its enemy"). Source: artifacts a of class 3 or 4 with open holding h of `state` 1, keeper k = h.`holder` ≠ a.`civ`. Condition: a.`civ` live and k live. Giver (3, a.`civ`). Target (10, a). Place: k's seat cell (settlement cap(k), else region). Event: the latest event of kind `artifact_taken` (112) naming a as `artifact` and k as `taker` with year ≤ h.`from_year`; else h.`event`. Params: keeper k; taken = that event.
+**T3 `regalia_held`** (design 5, 9: "a realm's regalia held by its enemy"). Source: artifacts a of class 3 or 4 with open holding h of `state` 1, keeper k = h.`holder` ≠ a.`civ`. Condition: a.`civ` live and k live. Giver (3, a.`civ`). Target (10, a). Place: k's seat cell (settlement cap(k), else region). Event: the latest event of kind `artifact_taken` (112) naming a as `artifact` and k as `taker` with year ≤ h.`from_year`; else h.`event`. Params: keeper k; taken = the event chosen (h.`event` when no 112 qualifies), so never 0.
 
 **T4 `corrupt_court`** (design 5, 9: "a court under a corrupting relic may ask to be rid of it"). Source: artifacts a with open holding h of `state` 1, holder r live, and at least one 117 naming a and r (`civilization`) with year ≥ h.`from_year`. Giver (3, r). Target (10, a). Place: r's seat cell. Event: the latest such 117. Params: ruler = ruler at E of r; corruption = that 117. Runtime: carrying it off lifts the corruption (design 9). A relic enshrined at a temple of the realm's faith is not taken (reading H-R4).
 
-**T5 `forsworn_hero`** (design 5; proposals P5-11, Paul "Forsworn as a quest hook"). Source: figures f of role 4 (hero), `status` 2, alive, with at least one 118 naming f as `figure`. Giver: f.`civ` if live; else fallback. Target (6, f). Place: region R of the latest event (largest id) with a participant (6, f) and `region` ≠ 0, at R's seed cell. Event: f's latest 118. Params: artifact = smallest a whose open holding is `state` 2 with holder f, else 0; corruption = that 118; realm = f.`civ`. Runtime: the outlaw band (item 44), the hero's lair or camp.
+**T5 `forsworn_hero`** (design 5; proposals P5-11, Paul "Forsworn as a quest hook"). Source: figures f of role 4 (hero), `status` 2, alive, with at least one 118 naming f as `figure`. Giver: f.`civ` if live; else fallback. Target (6, f). Place: region R of the latest event (largest id) with a participant (6, f) and `region` ≠ 0, at R's seed cell; no such event: skipped (5.4). Event: f's latest 118. Params: artifact = smallest a whose open holding is `state` 2 with holder f, else 0; corruption = that 118; realm = f.`civ`. Runtime: the outlaw band (item 44), the hero's lair or camp.
 
 **T6 `dark_blade_rest`** (design 5 "the graves … where such blades came to rest"). Source: dark artifacts a with at least one 118, open holding h of `state` 5 (buried; holder g a dead figure). Place: site s = the prize site of a, else rest(g) (`resting_place`); no row when both are 0 (`hooks.skipped`). Giver: fallback always (no natural giver; reading H-R5). Target (9, s). Event h.`event`. Params: artifact a; buried g; corruptions = the count of 118 naming a. Runtime: the restless dead there (P6-04 8.2a). Treasuries: a dark blade kept by a realm is T3 or T4.
 
@@ -166,17 +170,17 @@ Each entry: **source**, **condition at E**, **giver** (natural), **target**, **p
 
 Event D. Params: deed d; corruption k; race R for d 4, else 0. Deeds 1, 2 and 7 are left out: a deed war or claim is covered by T18 where still open; tyranny is words only.
 
-**T12 `order_exile`** (design 5, FA-04). Source: orders o with `status` 4; host h from o's `serves` row in force at E. Condition: h live, L(o) ≠ 0. Giver (7, o). Target (9, L(o)), the lost seat. Place L(o). Event: o's latest 139 with `outcome` 1. Params: host h; realm o.`civ`; chronicle = o's roll id, else 0.
+**T12 `order_exile`** (design 5, FA-04). Source: orders o with `status` 4; host h from o's `serves` row in force at E. Condition: h live, L(o) ≠ 0. Giver (7, o). Target (9, L(o)), the lost seat. Place L(o). Event: o's latest 139 with `outcome` 1; none: skipped (5.4). Params: host h; realm o.`civ`; chronicle = o's roll id, else 0.
 
-**T13 `order_watch`**. Source: orders o with `status` 5; H = o's open seat. Condition H ≠ 0. Giver (7, o). Target (9, H). Place H. Event: o's latest 139 with `outcome` 0. Params: sworn_type, sworn_id = `b_type`, `b_id` of o's `sworn` row in force at E (0, 0 none); chronicle as T12. Runtime: what the watch guards (a ruin, relic or pass, from the sworn row).
+**T13 `order_watch`**. Source: orders o with `status` 5; H = o's open seat. Condition H ≠ 0. Giver (7, o). Target (9, H). Place H. Event: o's latest 139 with `outcome` 0; none: skipped (5.4). Params: sworn_type, sworn_id = `b_type`, `b_id` of o's `sworn` row in force at E (0, 0 none); chronicle as T12. Runtime: what the watch guards (a ruin, relic or pass, from the sworn row).
 
 **T14 `order_disbanded`** (Q-FA-04-2: "a rare happening and a quest hook"). Source: orders o with `ending` 3; L = L(o) ≠ 0. Giver: o.`civ` if live; else fallback. Target (9, L). Place L. Event o.`ending_event`. Params: order o; chronicle as T12.
 
 **T15 `guild_barred`** (Q-FA-03-5). Source: events x of kind `guild_driven_out` (134); r = first `civilization`, g = first `guild`. Condition: r live; no event of kind `chapter_opened` (133) with `guild` g and `civilization` r and year > x.`year`. Giver (7, g). Target (3, r). Place r's seat cell. Event x. Params: motive = x's value `motive`; town = x's first `settlement`. Runtime: the guild working there in secret (design 5).
 
-**T16 `lair_near_town`** (design 5 "a lair near a village"). Source: living monsters m with L = m.`lair_site` open, m not a T7 row. u = the standing settlement minimising (d²(L, u), u.id) with u ≠ L.`settlement`. Condition: u ≠ 0 and d² ≤ `near_cells`². Giver (4, u). Target (8, m). Place L. Event L.`origin_event`. Params: lair L; cells = isqrt(d²) (the project's integer square root, floor); raid = the latest `monster_raid` (48) naming m as `monster` with `settlement` u, else 0. Rank: d² ascending, then m. Runtime: whether it raids during play. (Census: lair to nearest town, deciles 18 to 93 cells, so `near_cells` 128 admits nearly every lair.)
+**T16 `lair_near_town`** (design 5 "a lair near a village"). Source: living monsters m with L = m.`lair_site` open, m not a T7 row. u = the standing settlement minimising (d²(L, u), u.id) with u ≠ L.`settlement`. Condition: u ≠ 0 and d² ≤ `near_cells`². Giver (4, u). Target (8, m). Place L. Event L.`origin_event`. Params: lair L; cells = isqrt(d²) (the project's integer square root, floor); raid = the latest `monster_raid` (48) naming m as `monster` whose `event.settlement` column is u (kind 48 has no `settlement` role), else 0. Rank: d² ascending, then m. Runtime: whether it raids during play. (Census: lair to nearest town, deciles 18 to 93 cells, so `near_cells` 128 admits nearly every lair.)
 
-**T17 `heir_in_exile`** (design 5; item 23). Source: figures f of role 2 (claimant), `status` 2, alive; c = f.`civ`. Condition c live. x = f's latest `exiled` (82) naming f as `figure` (event; when none, f.`start_event`). h = x's `host` (0 none). Giver (6, f). Target (3, c). Place: h's seat cell when h is live and cap(h) ≠ 0, else c's seat cell. Event x. Params: host h; ruler = ruler at E of c.
+**T17 `heir_in_exile`** (design 5; item 23). Source: figures f of role 2 (claimant), `status` 2, alive; c = f.`civ`. Condition c live. x = f's latest `exiled` (82) naming f as `figure` (event; when none, f.`start_event`; x = 0: skipped, 5.4). h = x's `host` (0 none), read from x also when x is the start event. Giver (6, f). Target (3, c). Place: h's seat cell when h is live and cap(h) ≠ 0, else c's seat cell. Event x. Params: host h; ruler = ruler at E of c.
 
 **T18 `claim_unpressed`** (design 9 "claims never won"; reading H-R6; L-H1). Source: events C of kind `claim` (20) or `claim_settlements` (39); c = `claimant`, h = `holder`. Condition at E, all of (6.3 shows which rule of history each covers):
 
@@ -204,13 +208,13 @@ Target: for 20, (5, R) with R = C.`region` and the `region_control` row of R wit
 | --- | --- | --- |
 | G1 | the guild the author founded: the smallest g with g.`founder` = f | `faction.founder`, `faction.kind`, `faction.subkind` |
 | G2 | the guild of the author's side: the smallest g whose kind's `side` = side(r), r = `civilization.race` of f.`civ` when f.`civ` ≠ 0 (the realm the caster served), else f.`race` | `figure.civ`, `figure.race`, `civilization.race`, `race.camp`, `guild_kind.side` |
-| G3 | the guild of learning whose house H(g) is nearest s: minimising (d²(H(g), s), g); a g with no house is skipped | `site` kind 8 (P6-06 2) |
+| G3 | the guild of learning whose house H(g) is nearest s: minimising (d²(H(g), s), g); a g with no house is skipped; H(g) is open by `site_open_at_end`, not only `ended_year` NULL | `site` kind 8 (P6-06 2) |
 
 None: fallback. With shipped data G2 always gives the college (bright) or the coven (dark); G3 serves data whose guilds of learning are of side 0 or of one side only. Target (9, s). Place s. Event k.`event`. Params: copy k; book b; author f. Runtime: the guild's offer, the tomb's guardian.
 
 **T24 `restless_dead`** (L-H4; design 5 "the restless dead"). Source: `dungeon` rows d, ascending `site`, with `inhabitant_type` 5; s = d.`site` (a barrow or tomb, P6-04 8.2a). Condition: s is not the target of a T6 row (that hook already sends the player there). Giver: N(s, 0), the nearest standing town, with `fallback` 0 (5.2). Target (9, s). Place s. Event: s's `origin_event`. Params: dead = d.`inhabitant` (0 by rule c with no fallen figure); artifact = the smallest a whose open holding is `state` 5 with holder = dead (dead ≠ 0), else 0. Runtime: what walks there and why (P6-04 8.2a's rule).
 
-**T25 `prize_talk`** (talk of a dungeon's prize; L-H2). Source: prize dungeons s not pointed at by any row of templates 1 to 24 after their caps ("points at", 2). Prize p of s: the row of s minimising (q(p.`kind`), −p.`worth`, p.id), with q = 0 for kinds 1 and 3 (findables), 1 for kind 2 (hoard), 2 for kind 4 (cache). Giver: N(s, 0), with `fallback` 0. Target (9, s). Place s. Event p.`source_event`. Params: prize p. Rank: (q(p.`kind`), −p.`worth`, s). Regular rows up to its cap; the floor (7.2) draws further rows from the same ranked list, recomputing "not pointed at" after each added row.
+**T25 `prize_talk`** (talk of a dungeon's prize; L-H2). Source: prize dungeons s not pointed at by any row of templates 1 to 24 after their caps ("points at", 2). Prize p of s: the row of s minimising (q(p.`kind`), −p.`worth`, p.id), with q = 0 for kinds 1 and 3 (findables), 1 for kind 2 (hoard), 2 for kind 4 (cache). Giver: N(s, 0), with `fallback` 0. Target (9, s). Place s. Event p.`source_event` (written as stored, without the test of 5.4: a `source_event` 0 would give a hook with event 0, which H4 refuses; unreachable as built, audit A1). Params: prize p. Rank: (q(p.`kind`), −p.`worth`, s). Regular rows up to its cap; the floor (7.2) draws further rows from the same ranked list, recomputing "not pointed at" after each added row. T25 is capped in 78% of default worlds and stays as built (L-H9).
 
 ### 6.3 History's claims and T18 (the check of H-R6)
 
@@ -237,7 +241,7 @@ The only other writes create a claim on a free key (`update_strain`, `deed_claim
 
 ### 7.1 Caps
 
-After duplicates (5.6), each template's candidates are sorted by its rank, then (target_type, target_id, giver_type, giver_id), and the first `cap` are kept; the rest are counted in `hooks.capped`. Caps are data (8.1); no cap on the total (Q-P6-00-5). T25 is computed last, after every other template has its rows.
+After duplicates (5.6), each template's candidates are sorted by its rank, then (target_type, target_id, giver_type, giver_id) (a `stable_sort` on a total key), and the first `cap` are kept; the rest are counted in `hooks.capped`. `hooks.capped` counts every candidate beyond its cap, T25 included, and the floor does not lower it when it later takes one of them as a floor row. Caps are data (8.1); no cap on the total (Q-P6-00-5). T25 is computed last, after every other template has its rows.
 
 ### 7.2 The floor (X9; Paul's "no boring worlds")
 
@@ -248,13 +252,15 @@ When `floor` is 1, let n be the rows and K the templates with at least one row a
 3. **Count, chronicles** (while n < `floor_hooks`): chronicle rows of `state` 1 that are not yet a hook's target, by (`events` descending, id), each as a T22 row (giver as T22).
 4. Any shortfall of n is written to `hooks.floor_short`.
 
+As built: step 1 (ii) takes its chronicle from step 3's list (state 1 only, by `events` descending, then id); a chronicle in state 2 or 3 is a regular T22 candidate already. A floor candidate whose giver N is 0 is passed over and not counted in `hooks.skipped`; a T25 candidate dropped for N = 0 is counted once, when T25 is computed. The floor added no row in any of 200 default worlds (16.1 HK2).
+
 Only T25 and T22 have sources outside the regular rows (a template with no row has no candidate unless its cap is 0), so the variety step can add at most two templates; that is enough for the bound of 16.1 HK4. Every live realm of 100 years with a standing capital has kept annals, so step 1 (ii) is available in practice in every world.
 
 ## 8. Data and tuning
 
 ### 8.1 Data kind `quest_hook` (`game/data/quest_hooks/<key>.toml`)
 
-One file per template; the definition id is the template key. Registered in `src/data/kinds_hooks.cpp`, required in every data root that has the kind `derive` (the test roots `geo`, `geo-small`, `routes`, `sites`, `marks`, `prizes`, `spellbooks` get copies; the fixture root `worldgen/tests/data/hooks` its own). Enters `content_hash`.
+One file per template; the definition id is the template key. Registered in `src/data/kinds_hooks.cpp`, required in every data root that has the kind `derive`. As built, the full test roots `geo`, `geo-small` and `ferry` hold copies of `quest_hooks/`; the overlay roots `routes`, `sites`, `marks`, `prizes` and `spellbooks` hold only `derive/hooks.toml` (with `geo`, `geo-small` and `ferry`); the fixture root `worldgen/tests/data/hooks` has its own. Every data root built by older tests (the `p3_01_history_fixture.hpp` lists and the geography fixture roots) gained the kind. Enters `content_hash`. Titles are the engineer's ("A relic lost", "A relic in a monster's hoard", …, "Talk of treasure"); field order number, title, form, cap.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
@@ -263,11 +269,11 @@ One file per template; the definition id is the template key. Registered in `src
 | `form` | one of `recover`, `clear`, `find`, `deliver` | the runtime's quest form (design 9) |
 | `cap` | int(0, 1000) | 7.1; 0: no regular rows (T25 still serves the floor) |
 
-Checks (loader messages as P6-04 10, `quest_hook <id>: ...`): an id not in the compiled catalogue (`unknown template`), a compiled template without a file (`template <key> has no data`), a `number` that differs, a duplicate `number`, a bad `form`, a title out of range. Data cannot add a template: a rule is code.
+Checks (kind check `quest_hook_catalogue`; every message starts `quest_hook <id>: `): an id not in the compiled catalogue (`unknown template`), a compiled template without a file (`quest_hook <key>: template <key> has no data`), a `number` that differs (`number <n> differs from the compiled number <m>`), a duplicate `number` (`number <n> is also the number of <other id>`). A bad `form`, a title out of range and a `cap` out of range give the schema's own messages (enumeration; string grammar "a title of 1 to 48 printable ASCII bytes"; integer range). Data cannot add a template: a rule is code.
 
 ### 8.2 Tuning `derive.hooks` (fixed id `hooks`, `game/data/derive/hooks.toml`)
 
-Required where the kind `derive` is; every field is a meta key `hooks.<field>` and the reader takes the tuning from meta (P6-04a L-P9). `HooksTuning{}` equals the shipped file. An absent optional field gives the shipped value.
+Required where the kind `derive` is; every field is a meta key `hooks.<field>` and the reader takes the tuning from meta (P6-04a L-P9). `HooksTuning{}` equals the shipped file. Every field is optional; an absent field gives the shipped value.
 
 | Field | Type | Shipped | Meaning |
 | --- | --- | --- | --- |
@@ -298,7 +304,7 @@ CREATE TABLE quest_hook (id INTEGER PRIMARY KEY, template INTEGER NOT NULL, give
 CREATE TABLE quest_hook_param (hook INTEGER NOT NULL, seq INTEGER NOT NULL, value INTEGER NOT NULL, PRIMARY KEY (hook, seq)) STRICT, WITHOUT ROWID
 ```
 
-Design 6's `quest_hook (id, template, giver_id, target_type, target_id, params)` with `giver_type` added (the giver is any of four types), `params` as child rows, and the place, year and event stored so the runtime replays nothing. The empty world grows by six pages (five roots and `sqlite_autoindex_quest_template_1`), to 69 pages (validation confirms). `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 28; readers refuse 27.
+Design 6's `quest_hook (id, template, giver_id, target_type, target_id, params)` with `giver_type` added (the giver is any of four types), `params` as child rows, and the place, year and event stored so the runtime replays nothing. The empty world grows by six pages (five roots and `sqlite_autoindex_quest_template_1`), to 69 pages (the pinned empty-world hashes moved under L-M1; validation did not record the page count separately). A default 1024 world grows by 28,672 bytes (7 pages) in all 200 sampled worlds (19, L-H8). `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 28; readers refuse 27.
 
 ### 9.2 Rows and codes
 
@@ -312,13 +318,13 @@ In key (byte) order, each required in a world that ran the stage: `chronicles.no
 
 ### 9.4 `hash --detail` lines that move
 
-`file`, `schema`, `table meta`, and five new lines `table quest_template`, `table quest_template_param`, `table chronicle`, `table quest_hook`, `table quest_hook_param`. Every other line is identical to 0.50.0 (identity golden 18.4).
+`file`, `schema`, `table meta`, and five new lines `table quest_template`, `table quest_template_param`, `table chronicle`, `table quest_hook`, `table quest_hook_param`. Every other line is identical to 0.50.0 (identity golden 18.4). Measured: seeds 0 to 19 at 1024 against 0.50.0, only these lines differ; the world report differs only in the header, the meta keys of 9.3, `generator_version`, `schema_version`, `stages`, `content_hash`, the table counts and the two new blocks.
 
 ## 10. `places.hpp` (P6-06 audit A5)
 
 ### 10.1 Preconditions
 
-`PlaceWorld` spans must be in key order (ascending id; participants ascending (event, seq)); lookups are binary searches. New: `void check_place_world(const PlaceWorld& w)`: an O(n) pass, run in every build by every caller before the first lookup (the stages `spellbooks` and `hooks`, and their readers), throwing `FatalError` `places: <table> rows are not in key order` (table names `settlement`, `civilization`, `event`, `event_participant`, `site`, `derived_site`). The header comment states the precondition. No world byte depends on it.
+`PlaceWorld` spans must be in key order (ascending id; participants ascending (event, seq)); lookups are binary searches. New: `void check_place_world(const PlaceWorld& w)`: an O(n) pass, run in every build by every caller before the first lookup (the stages `spellbooks` and `hooks`, and their readers), throwing `FatalError` `places: <table> rows are not in key order` (table names `settlement`, `civilization`, `event`, `event_participant`, `site`, `derived_site`). The header comment states the precondition. No world byte depends on it. As built it runs first in `HookFacts`, in the spellbooks stage (`BookFacts`), in the spellbooks reader after SP2 (which does no lookup) and in both hook readers. Spans outside `PlaceWorld` (figures, factions, monsters, artifacts, holdings, books, roads, dungeons, prizes, copies, event values and others) have no such check yet (audit A3, 27).
 
 ### 10.2 The settlement form
 
@@ -341,7 +347,7 @@ A `FatalError` from `places.hpp` reaching a reader is returned with the reader's
 
 ## 11. Public API
 
-`worldgen/derive/hooks.hpp`: constants `CHRONICLE_ANNALS` 1, `CHRONICLE_ROLL` 2, `CHRONICLE_KEPT` 1 … `CHRONICLE_CARRIED` 4, `HOOK_TYPE_ROAD` 11, `HOOK_TYPE_CHRONICLE` 12, `PARAM_TYPE_EVENT` 20, `PARAM_TYPE_PRIZE` 21, `PARAM_TYPE_BOOK` 22, `PARAM_TYPE_COPY` 23, `HOOK_TEMPLATE_COUNT` 25; `HookTemplate {number, key, cls, target_type, params}` and `hook_templates()` (the compiled catalogue, ascending number); `HooksTuning`, `hooks_fields()`, `hooks_tuning_from`; `HooksMeta`, `hooks_meta_keys()`, `hooks_meta_from(meta)`; `HooksInput` (spans of 3, the template data, E); `derive_chronicles(input, t)` → `ChroniclesResult{rows, no_place, survived}`; `derive_hooks(input, chronicles, t)` → `HooksResult{rows, params, capped, fallback, floor_added, floor_short, skipped, variety_short}`; `hook_tables_problem(...)` and `chronicle_tables_problem(...)`. In `db`: `QuestTemplateRow`, `QuestTemplateParamRow`, `ChronicleRow`, `QuestHookRow`, `QuestHookParamRow`, their `StageWriter::write_*` and `read_*` functions.
+`worldgen/derive/hooks.hpp`: constants `CHRONICLE_ANNALS` 1, `CHRONICLE_ROLL` 2, `CHRONICLE_KEPT` 1 … `CHRONICLE_CARRIED` 4, `HOOK_TYPE_ROAD` 11, `HOOK_TYPE_CHRONICLE` 12, `PARAM_TYPE_EVENT` 20, `PARAM_TYPE_PRIZE` 21, `PARAM_TYPE_BOOK` 22, `PARAM_TYPE_COPY` 23, `HOOK_TEMPLATE_COUNT` 25; `HookTemplate {number, key, cls, target_type, params}` and `hook_templates()` (the compiled catalogue, ascending number); `HooksTuning`, `hooks_fields()`, `hooks_tuning_from`; `HooksMeta`, `hooks_meta_keys()`, `hooks_meta_from(meta)`; `HooksInput` (spans of 3, the template data, E); `derive_chronicles(input, t)` → `ChroniclesResult{rows, no_place, survived}`; `derive_hooks(input, chronicles, t)` → `HooksResult{rows, params, capped, fallback, floor_added, floor_short, skipped, variety_short}`; `hook_tables_problem(...)` and `chronicle_tables_problem(...)`; as built also `HookTemplateData` (title, form, cap of a template from data or from `quest_template`), `quest_template_rows`, `quest_template_param_rows` and `hook_points_at` (the "points at" of 2), and `HooksInput` carries `gods`. In `db`: `QuestTemplateRow`, `QuestTemplateParamRow`, `ChronicleRow`, `QuestHookRow`, `QuestHookParamRow`, their `StageWriter::write_*` and `read_*` functions.
 
 `worldgen/inspect/hook_index.hpp`:
 
@@ -380,7 +386,7 @@ public:
 std::string_view chronicle_kind_word(int kind);   // "", "annals", "roll of battles"
 std::string_view chronicle_state_word(int state); // "", "kept", "left", "plundered", "carried"
 std::string_view hook_class_word(int cls);        // "", "ready", "tension", "prize talk"
-db::Result<std::string> quest_hooks_section(const db::WorldReader&);  // 13
+db::Result<std::string> quest_hooks_section(const db::WorldReader&);  // 13: both blocks, [chronicles] then [quest_hooks]
 ```
 
 Sorted vectors with binary search; no unordered container. `SiteIndex`, `RoadIndex`, `SpellbookIndex` may be null only when `quest_hook` is empty. `of_entity` does not index types 22 and 23 (no entity of the browser).
@@ -408,6 +414,17 @@ One reader path: `HookIndex::load` (the report and viewer load through it); the 
 | H7 | rows with `floor` 1 only when `floor` is 1 and, after 7.1, n < `floor_hooks` or K < `floor_templates` | `quest_hook: h<id> is a floor row it should not be` |
 | H8 | rows and params equal the recomputation (6, 7), by sort key | `quest_hook: rows disagree at t<template>` |
 | H9 | the six counts equal the recomputation | `meta: hooks.<key> is <v> and does not fit the hooks` |
+
+As built (r3):
+
+- Each check runs over all rows in id order before the next check, so the first error is of the first check that fails and names its first misfit row.
+- The reader loads the history inputs only when the stage ran and both `LoadedHistory` and `SiteIndex` are given; rows with no indexes fail with `quest_hook: the table has rows but no history was given` (as the spellbooks reader). A `FatalError` of `places.hpp` is returned with the prefix of 10.3.
+- C4 tests only the two rules in its parenthesis; the `from_site` rule of 9.2 is left to C5.
+- H2 names a missing template row by its expected id, else by the row's id.
+- H3 also refuses `fallback` or `floor` outside {0, 1}.
+- H4's place-cell test uses the site when `site` ≠ 0, else the settlement, else the region's seed cell. A T1 row with `site` 0 stores the holding's cell, which H4 does not test and only H8 compares (audit A2). Columns are named as in 9.1, a typed parameter by its key. A typed parameter value 0 is always allowed. Type 2 resolves against `god`.
+- H6 checks the row's (target_type, target_id, event) against its template's set of condition-true candidates, built before givers are resolved (a candidate dropped for N = 0 still holds). For T25 the set is every prize dungeon not pointed at by templates 1 to 24; for T22 every chronicle, so floor rows of state 1 pass.
+- C5 runs before the hook checks, so T12 to T14 and T22 read stored chronicles equal to the generated ones. H7 uses the same n and K as the generator. Template caps come from `quest_template` after H2 has passed.
 
 ## 13. World report v10
 
@@ -439,15 +456,20 @@ findables = <F (16.3)>
 findables_hooked = <of F, those at a dungeon pointed at>
 ```
 
+`prize_dungeons` counts distinct sites with a `dungeon_prize` row; `dungeons_hooked` distinct `dungeon` sites a hook points at; `findables` F of 16.3. Each line ends with LF.
+
 ## 14. Viewer (viewer engineer; everything under `gdext/`, no library code)
 
-- **Reading**: `HistoryState` loads `HookIndex::load(reader, history, sites, roads, spellbooks)` after the spellbooks; a failure leaves the rest loaded.
-- **Hooks tab** in the right pane (beside Browser, Legend, Gods, Factions…): hooks grouped by template in template order under its `title`, one line each: `<giver> -> <target> at <place> (<year>)`, the three names as links (giver and target select their entity; place is a cell link), then ` [floor]` for floor rows. Key H opens it.
-- **Faction entries** (carried item 26, the cheap part): a guild's, order's or cult's entry (`get_faction_block`) ends with `hooks:` and one line per hook in `of_entity(7, id)`, same form.
-- **Hover**: any site or settlement that a hook points at (2) or is a hook's place appends `; hooks: <title>[, <title>]` (at most three, then ` and <k> more`), from E only (hooks are the present). Chronicles: a settlement's or site's hover appends `; chronicles: <subject name> <kind word> (<state word>)`, same limits.
-- **Browser**: a civilization's entry gains `annals: <place> (<x>, <y>), <state word>` (cell link); an order's entry `roll of battles: <n> battles, <place>, <state word>`.
-- **Headless checks** (`viewer_check_hooks.cpp`; option `--expect-hook <key>`, repeatable): **Q0** the Hooks tab lists exactly `rows()`, grouped and ordered as above, every link resolving; **Q1** the first faction with a hook: its entry ends with its hooks lines; **Q2** the first hook place that is a site with a glyph at E: its hover holds `; hooks:` with the title; **Q3** the first chronicle of state 2 at a site with a glyph, and the first annals of state 1: their hovers and civilization lines; **Q4** each `--expect-hook` key has a row.
-- **Check worlds** unchanged (seed 90, 272, 161, 39 at 512) unless a witness is missing; scan witnesses `hook_<key>` for every one of the 25 templates and `chronicle_left`, `chronicle_plundered`, `chronicle_carried`. Each check world passes `--expect-hook` for the templates it holds.
+As built (r3; `docs/reviews/p6-07-viewer-notes.md`):
+
+- **Reading**: `HistoryState` loads `HookIndex::load(reader, history, sites, roads, spellbooks)` after the routes (`history_state_hooks.cpp`); when the road index was not loaded it loads its own for the call, since the index keeps no pointer to it. A failure leaves the rest loaded.
+- **Hooks tab**: the sixth of the Browser's entity tabs (beside Civilizations, Gods, Factions and the others); key **H** or `--tab hooks`. A header `N quest hooks at the end of history (E)`, then each template's `title` with its count in template order, then one indented, wrapping line per hook: `<giver> -> <target>[ at <place>] (<year>)[ [floor]]` (`ViewerModel::get_hook_lines`, `viewer_model_hooks.cpp`). ` at <place>` is dropped when the target is the place. Giver and target select their entity; a monster, race, road, chronicle or derived site has no browser entry and is a cell link to the hook's cell; a place is always a cell link; following a link keeps the Hooks tab in front. A site without a name reads `<site word> of <town>`, or `<site word> (x, y)` without a town; a chronicle reads `<kind word> of <subject>`.
+- **Faction entries** (carried item 26, the cheap part): a guild's, order's or cult's entry ends with `hooks:` and one line per hook in `of_entity(7, id)`, same form; an order's entry also with `roll of battles: n battle(s), <place>, <state>` (`get_faction_tail`, so the B4 block check is unchanged).
+- **Civilization entries**: `annals: <place> (x, y), <state>` (`get_civilization_tail`, cell link).
+- **Hover, at E only** (hooks are the present): sites, derived sites, burial grounds, standing settlements and ruins append `; hooks: <title>[, <title>]` (distinct titles, at most three, then ` and <k> more`) and `; chronicles: <kind word> of <subject> (<state word>)`. The hooks of a settlement are those placed at it with no site, those whose target is it, those with a settlement parameter equal to it, and those at its derived ruin site (kind 15) or its kind-1 site. Annals left in a ruin sit at the derived ruin site, so the ruin's hover shows them.
+- **Headless checks** (`viewer_check_hooks.*`; option `--expect-hook <key>`, repeatable): **Q0** the Hooks tab lists exactly `rows()`, grouped and ordered as above, every link resolving; **Q1** the first faction with a hook: its entry ends with its hooks lines; **Q2** the first hook place that is a site with a glyph at E: its hover holds `; hooks:` with the title; **Q3** the first chronicle of state 2 at a site with a glyph (else at a ruin), and the first annals of state 1: their hovers and civilization lines; **Q4** each `--expect-hook` key has a row. The existing checks M7, O0, O2, S0, S7, the prize and book checks, B14 and B17 now expect the hook suffix or six tabs.
+- **Check worlds** unchanged (seed 90, 272, 161, 39 at 512; 40, 32, 27 and 31 hooks); each passes `--expect-hook` for the templates it holds (`headless_check.cmake`). No check world holds `regalia_held`, `dark_blade_rest` or `heir_in_exile` (27). Scan witnesses `hook_<key>` for each of the 25 templates and `chronicle_left`, `chronicle_plundered`, `chronicle_carried`.
+- Measured on `linux-gcc-release`: `gdext-headless-check` 203 s, `gdext-terrain-check` 715 s (timeout 900). Seed 5 at 2048: 60 hooks under 17 headings, Q0 with 162 links, fill 0 ms.
 - 3D track: told that `HookIndex` exists; nothing to draw.
 
 ## 15. Invariants (every seed)
@@ -463,29 +485,41 @@ findables_hooked = <of F, those at a dungeon pointed at>
 
 ## 16. Targets
 
-1024 defaults, A seeds 0 to 99, B 100 to 199; 2048 seeds 0 to 9 reported. Measured by the reference's `census` in validation. **Measured** means the lead's census of r1's rules on seeds 0 to 199 (generator 0.50.0; it approximates the fallback giver and T19 and leaves out plundered and carried chronicles); **estimate** means the writer's adjustment of a measured figure for r2's rules, not a measurement.
+1024 defaults, A seeds 0 to 99, B 100 to 199. **Measured (r3)**: generator 0.51.0, the reference's `census` in validation (`docs/reviews/p6-07-quest-hooks-validation.md`), with 0 invariant failures in all 200 worlds; it agrees with the engineer's census of seeds 0 to 99. The basis column keeps r2's estimates from the lead's census of r1 (0.50.0). 2048 was not swept; seed 5 at 2048 has 60 hooks under 17 templates (14).
 
 ### 16.1 Hooks and chronicles
 
-| # | Target | Bound | Basis |
-| --- | --- | --- | --- |
-| HK1 | hooks per world | min ≥ 10 in every default world (hard, X9); median reported, expected 18 to 28 | measured r1: 5 / 10 / 24 / 50 (min / 5th / median / max); estimate r2: T18 and T21 caps remove about 12 a world, T25 adds up to 6, T23 and T24 about 2 |
-| HK2 | floor | applied (`floor_added` > 0) in at most 10% of default worlds; `floor_short` 0 and `variety_short` 0 in every default world (hard) | estimate (r1's 5th percentile was 10 hooks; r2's T25 rows lift the poor tail) |
-| HK3 | template coverage | each ready template in at least one of 200 worlds where its source exists (X9); per template, the share of worlds reported | measured r1: the rarest are T5 in 4 worlds and T13 in 8 |
-| HK4 | variety | **every default world holds at least 4 templates** (hard, by 7.2 step 1); at least 80% of worlds hold 6 or more; median reported, expected 8 or more | measured r1: min 3, median 7, fewer than 6 in 56 worlds (72% with 6 or more); estimate r2: T25 is regular (prize dungeons in every world, at least one unhooked in every world under r1), T24 in about 48% |
-| HK5 | fallback givers | at most 35% of hooks pooled | estimate (T24 and T25 give by the nearest town with `fallback` 0) |
-| HK6 | caps | `hooks.capped` reported per template; T18 and T21 are capped in most worlds by design (measured r1: medians 9 and 8 against caps 4 and 3); any other template capped in more than 50% of worlds is a note for the lead | |
-| HK7 | tensions | T16 in at least 90% of worlds; T18 in at least 85%; T18 or T19 in at least 90% | measured r1: T16 96%, T18 99%, T19 59%; estimate for T18 under `claim_years`: 505 of 2,036 claims were older than 500 years |
-| HK8 | sameness | in the median world no one template holds more than 35% of its hooks (the median over worlds of max template share ≤ 350 per mille); the worst world reported | measured r1: T18 and T21 70% of a typical world, T18 alone 9 of 24; estimate r2 about 25% (T25's 6 of about 22) |
-| HK9 | prize dungeons hooked | pooled, at least 50% of prize dungeons are pointed at by a hook; every default world at least min(P, 6) (hard, invariant 6) | measured r1: prize dungeons 1 / 6 / 13 / 44 a world, unhooked 1 / 4 / 10 / 38, so about 23% hooked; estimate r2 about 65% |
-| HK10 | new ready hooks | T24 in at least 40% of worlds; T23 share of worlds reported | measured P6-04: restless dead in 48% (A) and 49% (B) of worlds; T23 estimate only |
-| CH1 | annals | every realm meeting 4.1 has one (hard); at least one in state 2 or 3 in at least 35% of worlds | measured: annals 7 / 8 / 10 / 20 a world; annals left in ruins in 39% of worlds (L-H7: never plundered) |
-| CH2 | rolls | in at least 60% of worlds | measured: rolls 0 / 0 / 3 / 10 a world |
-| CH3 | a chronicle in a dungeon | at least 25% of worlds | measured: 62 of the 108 ruined last capitals have a dungeon at their ruin site, in 55 of 200 worlds (27.5%) |
+| # | Target | Bound | Measured r3: A / B / pooled | Verdict | Basis (r2) |
+| --- | --- | --- | --- | --- | --- |
+| HK1 | hooks per world | min ≥ 10 in every default world (hard, X9); median reported, expected 18 to 28 | min 10 / 11 / 10; median 25 / 23 / 24; max 53 | met | r1: 5 / 10 / 24 / 50 |
+| HK2 | floor | applied (`floor_added` > 0) in at most 10% of default worlds; `floor_short` 0 and `variety_short` 0 in every default world (hard) | applied in 0 worlds; both short counts 0 | met | estimate |
+| HK3 | template coverage | each ready template in at least one of 200 worlds where its source exists (X9); per template, the share of worlds reported | all 25 present; rarest T5 4 worlds (2 / 2), T13 8, T3 17, T14 17, T6 18, T20 20 | met | r1: T5 4, T13 8 |
+| HK4 | variety | **every default world holds at least 4 templates** (hard, by 7.2 step 1); at least 80% of worlds hold 6 or more; median reported, expected 8 or more | min 5; 6 or more 96% / 94% / 95%; median 10 / 9 / 9 | met | r1: min 3, median 7 |
+| HK5 | fallback givers | at most 35% of hooks pooled | 3.2% / 3.4% / 3.3% | met | estimate |
+| HK6 | caps | `hooks.capped` reported per template; T18 and T21 are capped in most worlds by design; any other template capped in more than 50% of worlds is a note for the lead | worlds capped A/B (median capped): T18 39/40 (0), T21 87/80 (5 / 4), T23 37/24 (0), T24 5/10 (0), T25 83/74 (4 / 3); T25 capped in 157 of 200 worlds (78%) | note answered by L-H9 | r1: T18, T21 medians 9 and 8 |
+| HK7 | tensions | T16 in at least 90% of worlds; T18 in at least 85%; T18 or T19 in at least 90% | T16 97 / 95 / 96%; T18 91 / 87 / 89%; T18 or T19 98 / 98 / 98% | met | r1: T16 96%, T18 99%, T19 59% |
+| HK8 | sameness | the median over worlds of max template share ≤ 350 per mille; the worst world reported | 240 / 250 / 240; worst 461 (seed 56), 500 (seed 115) | met | estimate about 250 |
+| HK9 | prize dungeons hooked | pooled, at least 50% of prize dungeons are pointed at by a hook; every default world at least min(P, 6) (hard, invariant 6) | 63.6% / 65.9% / 64.7%; no world below min(P, 6) | met | r1 about 23% |
+| HK10 | new ready hooks | T24 in at least 40% of worlds; T23 share of worlds reported | T24 48 / 49 / 48.5%; T23 98.5% pooled | met | P6-04: restless dead 48%, 49% |
+| CH1 | annals | every realm meeting 4.1 has one (hard); at least one in state 2 or 3 in at least 35% of worlds | 37 / 41 / 39% (all left; no annals is plundered, L-H7) | met | 39% |
+| CH2 | rolls | in at least 60% of worlds | 92 / 90 / 91% | met | |
+| CH3 | a chronicle in a dungeon | at least 25% of worlds | 25.0 / 30.0 / 27.5% (A at the bound) | met | 27.5% |
+
+Template shares, seeds 0 to 99 (worlds with a row; median; max): T1 57; 1; 4. T2 26; 0; 4. T3 11; 0; 2. T4 24; 0; 2. T5 2; 0; 1. T6 13; 0; 2. T7 41; 0; 2. T8 45; 0; 9. T9 16; 0; 2. T10 17; 0; 4. T11 23; 0; 7. T12 11; 0; 2. T13 4; 0; 2. T14 7; 0; 1. T15 13; 0; 2. T16 97; 3; 9. T17 33; 0; 1. T18 91; 4; 4. T19 57; 1; 4. T20 12; 0; 1. T21 99; 3; 3. T22 38; 0; 5. T23 98; 4; 4. T24 48; 0; 4. T25 100; 6; 6. On seeds 0 to 199, T9 is in 42 worlds (21%) and T12 in 27 (13.5%).
 
 ### 16.2 The poorest world
 
-Reported by seed for A and B: fewest hooks, fewest templates, fewest prize dungeons hooked, largest template share. Floors with shipped tuning: 10 hooks (HK1), 4 templates (HK4), min(P, 6) prize dungeons hooked (HK9). Measured r1 poorest: 5 hooks, 3 templates, 0 dungeons hooked.
+Floors with shipped tuning: 10 hooks (HK1), 4 templates (HK4), min(P, 6) prize dungeons hooked (HK9). Measured r1 poorest: 5 hooks, 3 templates, 0 dungeons hooked. Measured r3:
+
+| Measure | A | B |
+| --- | --- | --- |
+| fewest hooks | seed 25: 10 | seed 142: 11 |
+| fewest templates | seed 28: 5 | seed 115: 5 |
+| fewest prize dungeons hooked | seed 25: 3 of 3 | seed 142: 1 of 1 |
+| largest template share | seed 56: 461 per mille | seed 115: 500 per mille |
+| worlds below min(P, 6) | none | none |
+
+The floor rows of 7.2 were needed in no world: the poorest world reaches 10 hooks without them. The world critic reads seed 25 as having one hook worth walking to (27).
 
 ### 16.3 Measurements for Q-P6-04a-7 (reported, no bound)
 
@@ -496,9 +530,13 @@ Per world, and as median, minimum and the count of worlds at 0:
 - **Q3** findables F = artifact prizes (kind 1) + item prizes (kind 3) + `spellbook` rows whose site has a `dungeon` row + chronicles of state 2 whose site has a `dungeon` row. Worlds with F ≤ 3 beside worlds with kinds 1 and 3 ≤ 3, and worlds whose hooked findables are ≤ 3. Measured: kinds 1 and 3 per world 1 / 1 / 4 / 31, ≤ 3 in 93 of 200 worlds; F 1 / 3 / 8 / 43, ≤ 3 in 16 of 200.
 - **Q4** the undead share of den tenants and of carried relics among hooked dungeons (to see whether hooks steer the player past the undead).
 
+Measured r3 (A / B / pooled): **Q1** dungeons hooked median 14 / 14 / 14, min 5 / 6, none at 0. **Q2** prize dungeons unhooked median 4 / 3 / 4, at 0 in 17 / 26 worlds; of kinds 1 and 3 only median 0, at 0 in 95 / 92 worlds (the unhooked ones are caches and hoards). **Q3** F median 8, min 2 / 1; F ≤ 3 in 5 / 11 worlds (16 pooled, as at 0.50.0); kinds 1 and 3 ≤ 3 in 45 / 48 (93 pooled); hooked findables ≤ 3 in 5 / 11. **Q4** the undead hold 74 of 109 hooked dens (68%) and 36 of 66 hooked carried relics (55%); 476 of 2,878 hooked dungeons are undead (16.5%). Paul decided Q-P6-04a-7 on 2026-12-16 from these numbers: stage P6-07b (25 item 1, 27).
+
 ### 16.4 Size and time
 
-`generate` +0.3 s processor time at 1024, +1.2 s at 2048; a 1024 world grows by at most 16 KB median.
+`generate` +0.3 s processor time at 1024, +1.2 s at 2048; a 1024 world grows by at most **32 KB** median (L-H8; r2 said 16 KB).
+
+Measured r3: processor time at 1024 0.50.0 27.87, 27.92, 27.92 s against 0.51.0 27.82, 27.91, 27.96 s (no cost measurable; the engineer's seed 5: well under 0.1 s); maximum resident memory 154 to 160 MB (+5.7 MB); `report` 0.30 s against 0.25 s (the reader recomputes once). File 6,914,048 to 6,942,720 bytes, **+28,672 bytes (7 pages) in all 200 worlds**: the page cost of five new tables, not volume (L-H8). 2048 not measured.
 
 ## 17. Determinism
 
@@ -524,9 +562,13 @@ Per world, and as median, minimum and the count of worlds at 0:
 
 Adapter `worldgen/tests/derive/p6_07_api.hpp` with `p6_07_api_impl.hpp` (the only file calling the new API), checks `p6_07_checks.hpp`.
 
+As built (r3): items 5 and 6 are split for time into `derive_hooks_p607_property_a_test.cpp`, `_property_b_test.cpp` and `_property_c_test.cpp` (item 6's switches at 0, on `hooks-small` seed 1 at 512, and invariant 8: two runs identical, four threads for the earlier stages identical to one), with shared helpers `p6_07_property_common.hpp`; the golden file's test is `derive_hooks_p607_golden_test.cpp`, which also holds the slow suite `hooks-slow`. The data tests check the prefix and the words of each loader message (8.1). The engineer's smoke checks are `worldgen/tests/p6_07_engineer_test.cpp` (in `worldgen-tests-other`). The grids file holds 146 hand grids and the grid `fate`.
+
 ### 18.2 Reference
 
-`worldgen/tests/reference/p6_07_hooks_reference.py`: recomputes from a world file, without the C++, the chronicles, the hooks with params, the meta keys and both report blocks, and runs C0 to C6 and H0 to H9 with exact messages; the census of 16 (including Q1 to Q4 and HK8, HK9). Commands `golden [--check]`, `identity`, `check-world <db> [--tuning shipped|DIR] [--cli PATH]`, `dump <db>`, `census`, `claims <db>`, `selfcheck`, `inputs`. `claims` replays history's claim bookkeeping from the event and relation tables by 6.3's rows and reports any claim T18 admits that a replay of `claims_` (through the existing replays of `p3_conflict_reference.py` and `fa_01_vassalage_reference.py`) does not hold at E; run on shipped seeds 0 to 19 at 1024 in validation. Where two readings are possible it takes the most literal (P6-04a L-P5). `p3_data_reference.py` learns the kind `quest_hook` and the id `hooks`.
+`worldgen/tests/reference/p6_07_hooks_reference.py`: recomputes from a world file, without the C++, the chronicles, the hooks with params, the meta keys and both report blocks, and runs C0 to C6 and H0 to H9 with exact messages; the census of 16 (including Q1 to Q4 and HK8, HK9). Commands `golden [--check]`, `identity`, `check-world <db> [--tuning shipped|DIR] [--cli PATH]`, `dump <db>`, `census`, `claims <db>`, `selfcheck`, `inputs`. `claims` replays history's claim bookkeeping from the event and relation tables by 6.3's rows and reports any claim T18 admits that a replay of `claims_` (through the existing replays of `p3_conflict_reference.py` and `fa_01_vassalage_reference.py`) does not hold at E; run on shipped seeds 0 to 19 at 1024 in validation. Where two readings are possible it takes the most literal (P6-04a L-P5). `p3_data_reference.py` learns the kind `quest_hook` and the id `hooks` (`kinds_051()`, `CURRENT` 0.51.0).
+
+As built (r3): the reference's readings H-T1 to H-T18 agree with the generator on every world sampled (`check-world --tuning shipped --cli` on seeds 100 to 119: 0 differences; `claims` on seeds 0 to 19: 0 mismatches, T18 admitting 86 claims of the 108 the replay holds between live realms). Two readings are stricter than the code and have never fired: the reference counts the drops of 5.4 apart from `hooks.skipped` (H-T7), and it resolves a typed parameter of 0 only where 6.2 says "else 0" (H-T9), where the reader allows 0 always. If either case ever occurs, the code's rule (5.4, H4) is the contract and the reference follows it.
 
 ### 18.3 Fixtures
 
@@ -539,13 +581,15 @@ Adapter `worldgen/tests/derive/p6_07_api.hpp` with `p6_07_api_impl.hpp` (the onl
 - **Moved** by L-M1 (version constants and the new tables' lines only): the files P6-06 16.4 lists, and the pinned hashes of `db_determinism_test.cpp` and `stages_pipeline_test.cpp`.
 - **Hash cases**: validation lists which of the twenty-two cases hold each template; a case `p6-hooks-1024` is added only if a ready template present in at least 10% of default worlds appears in none.
 
+As built (r3): the twenty-two cases held every template but T5, T9 and T12; T9 (21% of worlds) and T12 (13.5%) passed the 10% rule, so the case **`p6-hooks-1024`** (seed 85 at 1024, default settings; fifteen templates, T9 and T12 among them) is the twenty-third case of `world-hashes.sh` (L-H10), identical over the five Linux presets, its hash in `worldgen/tests/golden/p3-worlds.txt`. T5 (4 worlds in 200) stays in no case. Templates in one case only: T3, T4, T13, T15, T17, T20. The golden files recorded: `p6-07-hooks.txt` (300 grid lines, 16 fate and 8 `ruin_site_of` lines, 6 place messages, 24 reader corruptions on `hooks-small` 1, world cases as above) and `p6-07-identity.txt` (73 lines per world); moved by L-M1 at integration: `p3-01-data.txt`, `p3-07-report.txt`, `p4-01-timeline.txt`, `p4-05-browser.txt`, `p6-02-roads.txt`, `p4-04-markers.txt`, the pinned hashes of `db_determinism_test.cpp` and `stages_pipeline_test.cpp`, and the C++ literals of older tests (report header, version, schema, identity tests that drop the five new `table` lines).
+
 ### 18.5 CTest entries
 
-`worldgen-tests-hooks`, `-hooks-unit`, `-hooks-golden`, `-hooks-property-a`, `-hooks-property-b`, `worldgen-tests-slow-hooks`, `worldgen-cli-tests-hooks`; none in an existing entry. Split a property file before it passes 300 s on `linux-gcc-release` (P6-06 23 item 4).
+As registered: `worldgen-tests-hooks`, `-hooks-unit`, `-hooks-golden`, `-hooks-property-a`, `-hooks-property-b`, `-hooks-property-c` (the split of 18.1), `worldgen-tests-slow-hooks` (suite `hooks-slow` of the golden file's test), `worldgen-cli-tests-hooks` (`cli_hooks_test.cpp`); none in an existing entry but `p6_07_engineer_test.cpp` in `-other`. 176 default entries and 46 slow ones after this stage. Split a property file before it passes 300 s on `linux-gcc-release` (P6-06 23 item 4); none of the hooks entries is among the longest (validation: `-slow-hooks` 124 s on `linux-gcc-release`).
 
 ## 19. Cost and size
 
-A default 1024 world: about 10 annals and 0 to 10 rolls (measured), and about 18 to 28 hooks (estimate) with 1 to 4 params each, under 16 KB. Every rule is linear in its source table with binary-search lookups; T16 is O(monsters × settlements) (under 10⁴ per world at 1024); T18's "cited by a 41" uses one pass over `event_cause`, and its (d) to (g) one pass over `relation` sorted by pair and `since_event`; T23's G3 is O(copies × guilds). Expected under 0.3 s at 1024.
+A default 1024 world: about 10 annals and 0 to 10 rolls, and a median of 24 hooks with 1 to 4 params each; the file grows by 28,672 bytes (7 pages) whatever the rows, under the restated bound of 32 KB (L-H8). Every rule is linear in its source table with binary-search lookups; T16 is O(monsters × settlements) (under 10⁴ per world at 1024); T18's "cited by a 41" uses one pass over `event_cause`, and its (d) to (g) one pass over `relation` sorted by pair and `since_event`; T23's G3 is O(copies × guilds). Expected under 0.3 s at 1024; measured below the run-to-run noise (16.4).
 
 ## 20. Work split
 
@@ -601,16 +645,109 @@ None (L-H5). Q-P6-07-1 (talk of a prize) is settled by L-H2: a regular hook with
 
 ## 25. Notes for the lead
 
-1. **Q-P6-04a-7** (Paul's, open). The census on 200 default worlds: 93 worlds are thin by P6-04a's measure (at most 3 artifact and lesser prizes), but only 16 by the extended count F (prizes plus spellbook copies and annals in dungeons); F is 1 / 3 / 8 / 43 per world. Under r1's rules hooks pointed at 4 dungeons in the median world and at none in the poorest, and 10 of the median world's 13 prize dungeons had no hook. r2 changes what the player is led to, not what lies there: T25 hooks up to 6 unhooked prize dungeons a world, findables first; T23 points at books left or entombed in dungeons; T24 at the restless dead; so every world has at least min(P, 6) prize dungeons hooked. Thin worlds stay thin in contents. The cheapest lift for contents is still one follow-up on P6-04a with no history change: raise its floor from one item to a per-world minimum of findables (say 4), laying the extra items first in dungeons a hook points at (lairs and mines that are now empty). A second: spread den tenants by taking the region's beasts before the dead for relics that are not evil (the undead hold 74 of 109 dens). Bring both back with 16.3's validated numbers.
+1. **Q-P6-04a-7** (Paul's; **decided 2026-12-16**: the floor of four findable items, built in stage P6-07b with the world critic's other changes listed in 27; the note below is r2's, kept for the record, and 16.3 holds the validated numbers). The census on 200 default worlds: 93 worlds are thin by P6-04a's measure (at most 3 artifact and lesser prizes), but only 16 by the extended count F (prizes plus spellbook copies and annals in dungeons); F is 1 / 3 / 8 / 43 per world. Under r1's rules hooks pointed at 4 dungeons in the median world and at none in the poorest, and 10 of the median world's 13 prize dungeons had no hook. r2 changes what the player is led to, not what lies there: T25 hooks up to 6 unhooked prize dungeons a world, findables first; T23 points at books left or entombed in dungeons; T24 at the restless dead; so every world has at least min(P, 6) prize dungeons hooked. Thin worlds stay thin in contents. The cheapest lift for contents is still one follow-up on P6-04a with no history change: raise its floor from one item to a per-world minimum of findables (say 4), laying the extra items first in dungeons a hook points at (lairs and mines that are now empty). A second: spread den tenants by taking the region's beasts before the dead for relics that are not evil (the undead hold 74 of 109 dens). Bring both back with 16.3's validated numbers.
 2. A5 is settled by 10: the precondition check, the settlement form and the error prefixes.
 3. `StageContext` gains four accessors (3); check that `CommittedRows` stays the one copy of each.
 4. T18: the claim check of 6.3 found four ways r1 would name a claim that history had cleared: a declaration clears both directions of a pair, a superseded claim is cited only by its successor, an ally joining a war clears the pair, and a submission clears claims with the overlord's allies and other vassals. (d) and (f) now cover them, (e) compares event ids, and (g) leaves out bound pairs. The determinism auditor confirms the table against the code as merged.
 5. P6-07a: its spec places its stage; if it runs before `hooks`, the identity golden here includes its layer.
 6. The design table of section 6 lists `quest_hook (id, template, giver_id, target_type, target_id, params)`; the next digest brings `giver_type`, the place columns, the child tables and `chronicle`, with schema versions 23 to 28.
 7. After merge, `schema.md` gains version 28's row and the five tables.
-8. HK2, HK4 (the 80%), HK5, HK8, HK9 (the 50%) and CH3 are estimates; if validation misses one by a small margin, restate it from the measurement rather than tune (L-H6). The hard bounds (HK1, HK2's short counts, HK4's 4, HK9's min(P, 6)) follow from the rules.
+8. HK2, HK4 (the 80%), HK5, HK8, HK9 (the 50%) and CH3 are estimates; if validation misses one by a small margin, restate it from the measurement rather than tune (L-H6). The hard bounds (HK1, HK2's short counts, HK4's 4, HK9's min(P, 6)) follow from the rules. (r3: every target of 16.1 is met; only the size bound of 16.4 missed and is restated by L-H8.)
+
+## 26. Lead rulings and accepted readings (r3)
+
+### 26.1 Lead rulings
+
+- **L-H1** caps T18 4 and T21 3; T18 only for claims at most `claim_years` (500) old.
+- **L-H2** `prize_talk` is a regular hook with cap 6 that ranks findables first, numbered T25 so it runs last, and is the floor's first source.
+- **L-H3** template T23 `book_sought`, giver G1 to G3.
+- **L-H4** template T24 `restless_dead`, given by the nearest town.
+- **L-H5** no questions for Paul from this stage.
+- **L-H6** a target missed by a small margin is restated from the measurement, not tuned.
+- **L-H7** annals are never plundered or lost: kept at the standing last capital, else left at its ruin.
+- **L-H8** (r3) the size bound of 16.4 and 19 is restated from 16 KB to 32 KB median: measured 28,672 bytes (7 pages) in all 200 worlds, the page cost of five new tables, not volume.
+- **L-H9** (r3) T25 is capped in 78% of worlds and stays as built: HK6's note is answered, since its rows are ranked and the floor reaches past the cap.
+- **L-H10** (r3) the hash case `p6-hooks-1024` (seed 85 at 1024: fifteen templates, T9 and T12 among them) is added as the twenty-third case; T5 (4 worlds in 200) stays in none.
+
+### 26.2 Accepted readings (written into the rules above)
+
+Engineer (`docs/reviews/p6-07-impl-notes.md`, numbers as there):
+
+| # | Reading | Where |
+| --- | --- | --- |
+| 1 | loader messages; bad form, title and cap give the schema's messages | 8.1 |
+| 2 | every `derive.hooks` field optional, shipped value as default | 8.2 |
+| 3 | T16's raid filter reads `event.settlement` | 6.2 T16 |
+| 4 | latest = largest event id | 2 |
+| 5 | R2 needs a 139 of outcome 1, else R3; T12, T13 without their 139 skipped | 4.2, 5.4, 6.2 |
+| 6 | T3's `taken` is the event chosen, never 0 | 6.2 T3 |
+| 7 | T5 with no region event, T2 with no lair, T17 with event 0 skipped | 5.4, 6.2 |
+| 8 | a natural giver equal to the target falls back | 5.2 |
+| 9 | `hooks.capped` counts every candidate past its cap, T25 included | 7.1 |
+| 10 | floor step 1 (ii) uses step 3's list; floor drops for N = 0 not counted | 7.2 |
+| 11 | H4's cell test by site, settlement, region; T1 with site 0 checked only by H8; typed 0 always allowed; type 2 against `god` | 5.3, 12 |
+| 12 | `fallback`, `floor` outside {0, 1} fail H3 | 12 |
+| 13 | H6 against the condition-true sets before givers | 12 |
+| 14 | C4 tests its two rules; `from_site` left to C5 | 12 |
+| 15 | H2 names a missing row by its expected id | 12 |
+| 16 | duplicates with equal event ids keep the first scanned | 5.6 |
+| 17 | E from `history_params().span` and `HistoryTables::end_year` | 2 |
+| 18 | where `check_place_world` runs | 10.1 |
+| 19 | a guild house is open by `site_open_at_end` | 6.2 T23 |
+| 20 | "in force at X" by event ids | 2, 6.2 T18 |
+| 21 | template titles are the engineer's | 8.1 |
+| 22 | the report's counts | 13 |
+| 23 | the reader needs both indexes when rows exist | 12 |
+| 24 | L-H7 built: annals with plunder 0; `survived` counts rolls | 4.2 |
+
+Test writer (`docs/reviews/p6-07-tests-notes.md`): H-T1 first participant in a role (2); H-T2 and H-T3 the seat and region seed cell (2, 5.3); H-T4 the smallest prize row (2); H-T5 the first relation row in force (2); H-T6 duplicates (5.6); H-T7 drops counted apart from `skipped` in the reference only (18.2); H-T8 check order (12); H-T9 stricter typed 0 in the reference only (18.2); H-T10 H6 by template (12); H-T11 H4's cell (12); H-T12 T17's host from the start event (6.2 T17); H-T13 the event's `settlement` column (6.2 T16); H-T14 floor step 1 (ii) (7.2); H-T15 loader words (8.1); H-T16 absent fields (8.2); H-T17 field order (8.1); H-T18 `quest_hooks_section` returns both blocks (11).
+
+## 27. Open after this stage (r3)
+
+### 27.1 Audit advisories (`docs/reviews/p6-07-quest-hooks-audit.md`; pass, no defect)
+
+| # | Advisory | State |
+| --- | --- | --- |
+| A1 | T25 writes `source_event` without the test of 5.4; an event 0 would be refused by H4 | closed by P6-07b (generator 0.52.0) |
+| A2 | T1 with no prize site writes the holding's cell unchecked; H4 does not test it | closed by P6-07b |
+| A3 | spans outside `PlaceWorld` have no key-order check | closed by P6-07b |
+| A4 | R2 asks for a live host where r2 asked only cap(h) ≠ 0 (r3 states the code's rule, 4.2) | closed by P6-07b |
+| A5 | `settlement_fate` S1 can return `from_site` 0 when the plundered town has no ruin; unreachable from this stage | carried to P6-10 |
+| A6 | T18 leaves out claims history still holds (allied at E, older than `claim_years`, bound, target lost); by design, 6.3 claims one direction only | carried to P6-10 |
+| A7 | `meta_range` and `set_meta_field` call `key.substr(6)` unguarded | closed by P6-07b |
+
+### 27.2 The world critic's notes (`docs/reviews/p6-07-quest-hooks-world-critic.md`)
+
+To P6-07b (with Paul's decision on Q-P6-04a-7, 2026-12-16):
+
+- F2, F3: a floor of four findable items (prize kinds 1 and 3) per world, laid in hooked dungeons, guarded by beasts where empty.
+- F1: a relic cast out by its realm is not asked back by that realm (`relic_lost` given by a.`civ` for an evil relic it threw away).
+- F5: one `road_given_up` hook per ruin.
+- F6: at most three hooks per faction.
+- F7 (books): `book_sought` keeps the oldest books first.
+
+To P6-10:
+
+- F4: most `lair_near_town` hooks name a quiet lair (11 of 68 cite a raid).
+- F5 (rest): roads given up with no bridge, ending at a ruined town.
+- F7 (talk): `prize_talk` dates from the prize's source year, often over 1,500 years old.
+- F8: claims between realms that trade at the end; `vassal_grievance` is tribute in 14 of 15 hooks; `chronicle_sought` rows on fallback.
+- F9: buried and enshrined relics without a hook, no blight-wood template, no `forsworn_hero` in the critic's sample, a hoarded relic and a lost hero told as two hooks.
+- Chronicles in dungeons are rare in the critic's sample (3 of 24 worlds), though CH3 is met at 27.5% over 200.
+
+### 27.3 The viewer
+
+- With six entity tabs the tab bar scrolls, and `Civilizations` hides behind the arrows while Hooks is in front.
+- No check world holds `regalia_held` (T3), `dark_blade_rest` (T6) or `heir_in_exile` (T17); T5, T9 and T12 also have no viewer check world.
+
+### 27.4 Other
+
+- T5 is in no hash case (L-H10).
+- The full debug suites, the slow suites other than `-slow-hooks`, the viewer checks on Windows and CI scope `full` were not run for this stage, by the gate.
 
 ## Revision notes
+
+- **r3 (2026-12-17), as built.** No rule and no byte changes. Status line; the engineer's 24 readings and the test writer's H-T1 to H-T18 written into 2, 4.2, 5, 6.2, 7, 8.1, 8.2, 10.1, 11, 12 and 13, and listed in 26.2; rulings L-H8 (size 32 KB), L-H9 (T25's caps) and L-H10 (hash case `p6-hooks-1024`) in 26.1; measured targets and poorest worlds in 16; viewer as built in 14; tests, goldens, hash case and CTest entries as registered in 18; Q-P6-04a-7 decided (25 item 1); new sections 26 and 27. Where the documents and the code disagreed, r3 follows the code: R2 requires a live host (audit A4); H4 does not test the cell of a T1 row with `site` 0 (reading 11); a bad form, title or cap gives the schema's message and a duplicate number reads `is also the number of` (8.1); `quest_hooks/` copies are in `geo`, `geo-small` and `ferry` only, the overlay roots carrying only `derive/hooks.toml`; `HooksInput` carries `gods`; a seventh library entry `-hooks-property-c`; the Hooks tab is a Browser entity tab, loaded after the routes, and the chronicle hover reads `<kind word> of <subject>`.
 
 - **Amendment to r2 (2026-12-16)**, ruling L-H7: annals are never plundered; they stay where the last capital stands, else in its ruins. Touches 4.2, 8.2 (`plunder` is for rolls), 9.2, 12 C4 (state 3 ⇒ kind 2 and site 0), 16.1 CH3 (bound 25%, measured) and CH-R2. `settlement_fate` keeps S1 and S2 for its callers and its unit tests.
 - **r2 (2026-12-16)**, the lead's rulings L-H1 to L-H6 on the census of r1 (200 default worlds): caps T18 4 and T21 3, and T18 only for claims at most `claim_years` (500) old (L-H1); `prize_talk` a regular hook with cap 6 that ranks findables first, renumbered T25 so it still runs last (L-H2); new ready templates T23 `book_sought` (giver G1 to G3 of 6.2) and T24 `restless_dead` (L-H3, L-H4); parameter types 22 book and 23 copy; the floor's variety step and tuning `floor_templates` 4 (ten tuning fields, six count keys, `hooks.variety_short`); T18 corrected after a check of every place history clears a claim (6.3): conditions (d) to (g) replace r1's citation test; the condition of H7; targets restated from the census with their basis (16), new targets HK8 sameness, HK9 prize dungeons hooked and HK10, and invariants 6 and 7; no questions for Paul (L-H5); the Q-P6-04a-7 note with the census numbers. No DDL change against r1.

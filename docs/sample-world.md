@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.50.0 (schema 27, world report format v9, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.51.0 (schema 28, world report format v10, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,12 +9,30 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v9
+# worldgen report v10
 [meta]
-content_hash = e30a11fd6cc500cb8e15ef0dfc8f8940328765646e3918f201247ec4020803c2
+chronicles.no_place = 0
+chronicles.survived = 0
+content_hash = 12faf0440404db68884a85f9e8e751fb62ae119741b746393b49b9c4f889bc49
 format = the-unmapped-world
-generator_version = 0.50.0
+generator_version = 0.51.0
 history_end_year = 6000
+hooks.annals = 1
+hooks.annals_min_years = 100
+hooks.capped = 6
+hooks.claim_years = 500
+hooks.fallback = 0
+hooks.floor = 1
+hooks.floor_added = 0
+hooks.floor_hooks = 10
+hooks.floor_short = 0
+hooks.floor_templates = 4
+hooks.near_cells = 128
+hooks.plunder = 1
+hooks.roll_min_battles = 1
+hooks.rolls = 1
+hooks.skipped = 0
+hooks.variety_short = 0
 marks.battle_base = 1
 marks.battle_max = 12
 marks.battle_unit = 50
@@ -99,7 +117,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 27
+schema_version = 28
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -113,7 +131,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks
 [tables]
 age = 6
 artifact = 7
@@ -123,6 +141,7 @@ beast = 5
 beast_population = 617
 biome = 12
 book = 6
+chronicle = 14
 civilization = 11
 climate = 1
 culture = 6
@@ -143,11 +162,15 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 103
+meta = 121
 monster = 13
 monster_kind = 9
 pass = 3
 phase = 22
+quest_hook = 17
+quest_hook_param = 40
+quest_template = 25
+quest_template_param = 60
 race = 6
 race_biome = 48
 race_relation = 57
@@ -515,9 +538,32 @@ copies_per_book = 2/3
 books_with_one_copy = 2
 lost = 0
 most_at_one_site = 3
+[chronicles]
+chronicles = 14
+by_kind = 10/4
+by_state = 14/0/0/0
+in_dungeons = 0
+survived = 0
+[quest_hooks]
+templates = 25
+hooks = 17
+templates_present = 7
+by_template = 0/1/0/0/0/0/0/0/0/0/0/0/0/0/0/4/0/1/0/1/3/0/3/0/4
+by_class = 7/6/4
+givers = 3/11/3/0
+fallback = 0
+capped = 6
+floor_added = 0
+floor_short = 0
+variety_short = 0
+dungeons_hooked = 11
+prize_dungeons = 7
+prize_dungeons_unhooked = 0
+findables = 5
+findables_hooked = 5
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-741bfc3012febe0f5e86a575d1959a615a4551141617b5642643ac418a7137d8
+0fb2b8214d29ac8eb2556b75b4baf973ba7713cfa9b4c854e08342b3958bbee9
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

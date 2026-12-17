@@ -71,7 +71,7 @@ set -u
 # are given in run_generate below.
 P0_CASES='empty-phrase empty-seed-0 empty-seed-0-512 empty-seed-1 empty-seed-42 empty-seed-max pattern-seed-0 pattern-seed-42'
 GEO_CASES='geo-phrase-512 geo-seed-0-512 geo-seed-1-1024 geo-seed-42-512'
-HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-marks-1024 p6-sea-1024'
+HIST_CASES='fa-faith-corruption-1024 fa-guilds-renegade-1024 fa-orders-exile-1024 hist-dense-1024 hist-races-elf-orc-1024 hist-span-2000-512 p5-monsters-high-1024 p6-bridge-1024 p6-hooks-1024 p6-marks-1024 p6-sea-1024'
 CASES="$P0_CASES $GEO_CASES $HIST_CASES"
 
 # The cases whose world has a history (P3-07 18.6: every case except empty-*
@@ -150,6 +150,12 @@ run_generate() {
         # holds lake bridges (kind 1 roads over lake cells, L-N8), which seed
         # 63 lacks. Seed 57; of seeds 0 to 199 only 57 and 103 have one.
         p6-bridge-1024)          "$cli" generate --out "$2" --data "$data_dir" --seed 57 --map-size 1024 ;;
+        # P6-07 18.4 (the twenty-third case): a default world whose quest
+        # hooks hold the templates T9 and T12, which no other case has.
+        # Seed 85, the one of the six seeds of 0 to 199 with both at 0.51.0
+        # and the widest choice beside them (fifteen templates). No case
+        # holds T5 (4 worlds in 200).
+        p6-hooks-1024)           "$cli" generate --out "$2" --data "$data_dir" --seed 85 --map-size 1024 ;;
         # P6-05 21 (the twenty-second case): a default world whose land marks
         # hold the sources M8, M11, M12 and M13. Seed 68, the only seed of 0
         # to 199 with both M12 and M13 at 1024.

@@ -2618,6 +2618,16 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Drawing, approved by Paul on 2026-12-16 ("Looks great!"): the ferry's dashes and the marks' edge rings stay as they are.
 - Status: built; nothing to decide.
 
+### Schema 28: quest hooks and placed chronicles (P6-07), as built (2026-12-17)
+
+- Date: 2026-12-17
+- Raised by: the lead, at the merge of P6-07 (hard rule 7)
+- Design section: 5 (Quest hooks), 6, 7, 9
+- Five tables, written by the stage `hooks` after `spellbooks`: `quest_template (id, key, title, form, class, target_type, cap)`, `quest_template_param (template, seq, key, type)`, `chronicle (id, kind, subject_type, subject, from_year, to_year, events, state, site, settlement, from_site, event)`, `quest_hook (id, template, giver_type, giver_id, target_type, target_id, site, settlement, region, x, y, year, event, fallback, floor)` and `quest_hook_param (hook, seq, value)`. World report v10. History is unchanged.
+- Against the design's table of section 6, `quest_hook` gains `giver_type`, the place columns, the year and the event, and its `params` are rows of a child table; `chronicle` is new.
+- Lead rulings L-H1 to L-H7 are in the spec. At the merge: L-H8, the file's growth bound is restated from 16 KB to 32 KB (measured 28 KB in every world: five new tables); L-H9, talk of a prize reaches its cap of 6 in 78% of worlds and stays as built; L-H10, the hash case `p6-hooks-1024` (seed 85) is the twenty-third case, and the template `forsworn_hero` (4 worlds in 200) stays in no case.
+- Status: built; nothing to decide. The thin worlds are settled by the next entry (P6-07b).
+
 ### A floor of four findable items (P6-07b), decided by Paul on 2026-12-16
 
 - Date: 2026-12-16

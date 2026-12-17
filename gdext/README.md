@@ -22,6 +22,52 @@ It links `worldgen` through its public headers and nothing else of it; `worldgen
 
 Terrain3D v1.1.0-stable is vendored in `extern/terrain3d/` and built by our CMake against godot-cpp 10.0.0 with a force-included compatibility header and one edited line (`extern/README.md`); it is used by the 3D terrain preview ("Terrain preview" below).
 
+## Art archives
+
+The large art (about 271 MB: the terrain textures, the vegetation models and
+the rock materials) is moving out of the repository into versioned zip
+archives, one per set, pinned by SHA-512 in `tools/ci/art-archives.pin` and
+installed by `tools/ci/fetch-art.sh`, as the Godot editor is by
+`fetch-godot.sh`. The build never downloads. The licence manifests
+(`game/assets/<set>/manifest.toml`), licence texts, `.gdignore` files and
+`game/assets/CREDITS.txt` stay in git. Until the art is removed from
+`game/assets/` both sources work.
+
+- **Archive**: `unmapped-art-<set>-v<version>.zip` holds every file in a
+  sub-folder of the set (`<set>/<folder>/...`), a folder
+  `NOTICES/` with copies of the credits, manifest and licence texts, and a
+  member `SHA512SUMS`.
+  Reproducible: sorted members, stored (not compressed), fixed time and mode.
+  Make them with `tools/ci/make-art-archives.py` (writes to
+  `~/.cache/the-unmapped/out/art-archives/`, rewrites size and digest in the
+  pin file, uploads nothing). A changed art file means a new version number
+  on the pin line, never an edit of a published archive.
+- **Pin file**: `<set> <version> <size> <sha512> <address>...`; addresses are
+  tried in order (a mirror is one more address). `UNSET` is the placeholder
+  the script refuses until the links exist.
+- **Fetch**: `tools/ci/fetch-art.sh [--art-dir DIR] [--from FOLDER] [--set NAME]`
+  checks the size and digest of each archive, unpacks to a scratch folder,
+  checks every file against `SHA512SUMS`, then moves it to
+  `<art dir>/<set>-v<version>/` (default `~/.cache/the-unmapped/assets`,
+  `%LOCALAPPDATA%\the-unmapped\assets` on Windows). Installed and matching:
+  nothing happens. Installed and different: it stops and touches nothing.
+  `--from FOLDER` takes archive files from a local folder before any address.
+- **CMake**: `-DUNMAPPED_ART_SOURCE=checkout|fetched` (default `checkout`) and
+  `-DUNMAPPED_ART_ROOT=<dir>` (where the script installed). With `fetched`,
+  configure stops with the command to run when an archive is not installed,
+  and the build assembles `<build>/art` (the checkout's manifests, licences and
+  credits copied, one link per art folder) which the run copy links as
+  `assets/` and the unit tests read (`UNMAPPED_ART_DIR`). A build without
+  `UNMAPPED_BUILD_GDEXT` needs no art.
+- **CI**: the `gdext` jobs have a cache and a fetch step keyed on the pin
+  file, switched off (`if: false`) until the addresses exist. The `build` jobs
+  never fetch art.
+- **Generated props** (AI asset pipeline, baker licensed for research and
+  evaluation only) will get an archive of their own, set name
+  `props-generated`, not in the CC0/CC BY/CC BY-SA archives. Their manifest
+  entries must carry `generated = true` and `baker = "<name>"`. No such archive
+  exists yet.
+
 ## Getting the pinned editor
 
 The build never downloads anything. Install the editor once into the tools folder under the build root (Paul approved this location) with the fetch script, from the repository root (on Windows, from Git Bash):

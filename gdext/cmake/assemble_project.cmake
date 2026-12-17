@@ -1,6 +1,9 @@
 # Assembles the run copy of the Godot project under the build tree.
 #
-#   cmake -DSOURCE_DIR=<repo>/game -DPROJECT_DIR=<build>/game -P assemble_project.cmake
+#   cmake -DSOURCE_DIR=<repo>/game -DPROJECT_DIR=<build>/game [-DART_DIR=<art tree>]
+#         -P assemble_project.cmake
+#
+# ART_DIR (optional): the link assets/ points there instead of at SOURCE_DIR/assets.
 #
 # Every entry of SOURCE_DIR (files and folders, except .godot and bin) gets a
 # link of the same name in PROJECT_DIR, so the editor reads and saves the
@@ -87,6 +90,10 @@ foreach(_name IN LISTS _entries)
     endif()
     set(_src "${SOURCE_DIR}/${_name}")
     set(_dst "${PROJECT_DIR}/${_name}")
+    if(_name STREQUAL "assets" AND ART_DIR)
+        # Fetched art (UNMAPPED_ART_SOURCE=fetched): assets/ is the assembled tree.
+        file(REAL_PATH "${ART_DIR}" _src)
+    endif()
 
     # A link that resolves to the source entry is up to date. This covers
     # symbolic links and Windows junctions alike: both sides are resolved
