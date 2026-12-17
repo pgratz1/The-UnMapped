@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0");
 #else
     return false;
 #endif
@@ -96,16 +96,16 @@ TEST_CASE("cli P6-07 9, 13, 15 invariant 1: the five tables in hash --detail, re
     const ProcessResult ru = sb.cli({"report", "--db", u8(until)});
     REQUIRE(rf.exit_code == EXIT_OK);
     REQUIRE(ru.exit_code == EXIT_OK);
-    CHECK(starts_with(rf.out, "# worldgen report v10"));
+    CHECK(starts_with(rf.out, "# worldgen report v11"));
     const auto ch = block_of(rf.out, "chronicles");
     REQUIRE(ch.size() == 6U);
     const std::vector<std::string> ck = {"chronicles = ", "by_kind = ", "by_state = ", "in_dungeons = ", "survived = "};
     for (std::size_t k = 0; k < ck.size(); ++k) CHECK_MESSAGE(starts_with(ch[k + 1], ck[k]), ch[k + 1]);
     const auto hk = block_of(rf.out, "quest_hooks");
-    REQUIRE(hk.size() == 17U);
+    REQUIRE(hk.size() == 18U);
     const std::vector<std::string> hkeys = {"templates = 25", "hooks = ", "templates_present = ", "by_template = ", "by_class = ", "givers = ",
                                             "fallback = ", "capped = ", "floor_added = ", "floor_short = ", "variety_short = ", "dungeons_hooked = ",
-                                            "prize_dungeons = ", "prize_dungeons_unhooked = ", "findables = ", "findables_hooked = "};
+                                            "prize_dungeons = ", "prize_dungeons_unhooked = ", "findables = ", "findables_hooked = ", "findable_prizes_hooked = "};
     for (std::size_t k = 0; k < hkeys.size(); ++k) CHECK_MESSAGE(starts_with(hk[k + 1], hkeys[k]), hk[k + 1]);
     const auto sp = rf.out.find("\n[spellbooks]\n");
     const auto cp = rf.out.find("\n[chronicles]\n");

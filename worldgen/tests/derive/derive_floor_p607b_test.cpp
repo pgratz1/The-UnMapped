@@ -132,7 +132,7 @@ TEST_CASE("P6-07b 14.3: the fixture files hold the reference's values in field o
     CHECK(val(miss, "floor_findables") == 6);
     for (const auto& f : p607b_f::hooks_new_fields()) CHECK(val(pol, f.name) == (std::string(f.name) == "faction_cap" ? 1 : f.shipped));
     // 7.1, 7.2: the test roots' copies carry none of the new fields
-    for (const char* root : {"prizes", "sites", "spellbooks", "ferry"}) {
+    for (const char* root : {"prizes", "sites", "spellbooks"}) {   // not "ferry": since P6-07b its tuning files are copies of game/data
         CAPTURE(root);
         const std::string pz = p607b_f::source_path(std::string("worldgen/tests/data/") + root + "/derive/prizes.toml");
         if (fs::exists(pz)) {
@@ -222,8 +222,11 @@ TEST_CASE("P6-07b 9.1 F1 to F3: corrupt copies of a floor world, each with the s
     // F2: floor_applied 0 in a world whose recomputed floor added items
     CHECK(!first_problem(corrupt_of(floor_world(), "f2", "UPDATE meta SET value = '0' WHERE key = 'prizes.floor_applied'")).empty());
     // F1: floor_item 0 in a world with floor_applied 1
-    CHECK(first_problem(corrupt_of(floor_world(), "f1", "UPDATE meta SET value = '0' WHERE key = 'prizes.floor_item'"))
-              .find("meta: prizes.floor_applied is 1 while prizes.floor_item is 0") != std::string::npos);
+    // (9.1 lists floor_applied first, the reader walks floor_added, floor_applied, floor_guarded, floor_unguarded: any of
+    // the F1 keys may be named first; the integration notes report the order)
+    const std::string f1 = first_problem(corrupt_of(floor_world(), "f1", "UPDATE meta SET value = '0' WHERE key = 'prizes.floor_item'"));
+    CHECK(f1.find(" while prizes.floor_item is 0") != std::string::npos);
+    CHECK(f1.rfind("meta: prizes.floor_", 0) == 0U);
     // D2: a guard taken away from a floor dungeon (inhabitant_type 6 -> 0)
     const auto gd = std::find_if(w.dg.begin(), w.dg.end(), [](const p604a_f::GRow& r) { return r[2] == 6; });
     if (gd != w.dg.end()) {

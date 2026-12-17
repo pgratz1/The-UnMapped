@@ -30,7 +30,7 @@
 #include "p6_07b_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P607B_API 1
+#define UNMAPPED_P607B_API 1
 
 namespace p607bapi {
 
@@ -134,7 +134,7 @@ inline std::vector<std::string> hooks_field_names();
 inline std::map<std::string, I64> prizes_of_content(const wd::ContentSet& c);
 inline std::map<std::string, I64> hooks_of_content(const wd::ContentSet& c);
 inline std::optional<std::vector<std::string>> engine_floor_grid_lines(const std::string& grid);
-inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string& grid);
+inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string& grid, const std::map<std::string, I64>& tuning_edits = {});
 inline std::string hooks_input_message(const std::string& table);
 inline std::string hooks_key_message();
 
@@ -152,7 +152,7 @@ inline std::vector<std::string> hooks_field_names() { return {}; }
 inline std::map<std::string, I64> prizes_of_content(const wd::ContentSet&) { return {}; }
 inline std::map<std::string, I64> hooks_of_content(const wd::ContentSet&) { return {}; }
 inline std::optional<std::vector<std::string>> engine_floor_grid_lines(const std::string&) { return std::nullopt; }
-inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string&) { return std::nullopt; }
+inline std::optional<std::vector<std::string>> engine_hook_grid_lines(const std::string&, const std::map<std::string, I64>& = {}) { return std::nullopt; }
 inline std::string hooks_input_message(const std::string&) { return ""; }
 inline std::string hooks_key_message() { return ""; }
 }  // namespace p607bapi

@@ -45,9 +45,9 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 
-VERSION = "0.51.0"
+VERSION = "0.52.0"
 SCHEMA = 28
-REPORT_HEADER = "# worldgen report v10"
+REPORT_HEADER = "# worldgen report v11"
 SCHEMA_REFUSAL = "world schema version 27, this build reads 28"
 STREAM_COUNT = 165
 EMPTY_WORLD_PAGES = 69
@@ -2229,7 +2229,7 @@ def parse_grids(path=GRIDS):
                 if len(tk) > 2 and tk[2].startswith("from="):
                     base = next(g for g in grids if g["name"] == tk[2][5:])
                 cur = dict(name=tk[1], lines=list(base["lines"]) if base else [],
-                           tuning=dict(base["tuning"]) if base else dict(shipped_tuning(), floor=0),
+                           tuning=dict(base["tuning"]) if base else dict(shipped_tuning(), floor=0, **{n: 0 for n in NEW_052}),
                            caps=dict(base["caps"]) if base else shipped_caps(),
                            end=base["end"] if base else 1000, expects=[])
                 grids.append(cur)
@@ -2623,7 +2623,7 @@ def reader_lines(inputs=INPUTS):
 def golden_text(inputs=INPUTS):
     t, caps = tuning_for(DATA_DIR)
     tfc = read_templates(DATA_DIR)
-    want = dict(shipped_tuning(), floor_hooks=200, floor_templates=25)
+    want = dict(shipped_tuning(), floor_hooks=200, floor_templates=25, **{n: 0 for n in NEW_052})
     if t != want or {n: c for n, c in caps.items() if c != TPL[n][6]} != {16: 2, 18: 2, 25: 2}:
         fatal("worldgen/tests/data/hooks is not the fixture of 18.3")
     L = ["# P6-07 quest hooks and placed chronicles: golden vectors (docs/specs/p6-07-quest-hooks.md r2, 18.4).",
@@ -3036,6 +3036,9 @@ def main(argv):
         print(__doc__)
         return 2
     cmd = argv[0]
+    if "--052" in argv:   # P6-07b 14.4: the golden at 0.52.0 (the shipped cases under 6.1 to 6.5, the rest as P6-07)
+        use_052()
+        argv = [a for a in argv if a != "--052"]
     inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else INPUTS
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "shipped"
     if cmd == "golden":

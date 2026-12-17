@@ -627,7 +627,7 @@ def check_world(path, tname, cli=None):
             if not txt.startswith(REPORT_HEADER):
                 bad.append("report header is not %s" % REPORT_HEADER)
             ds = hk.report_block(txt, "derived_sites")
-            want = ["[derived_sites]"] + pr.derived_lines(r.wp, r.st)
+            want = list(pr.derived_lines(r.wp, r.st))
             if ds is None or ds[:len(want)] != want:
                 bad.append("[derived_sites] differs")
             if hk.report_block(txt, "quest_hooks") != hk.hooks_block(r.wh, r.chron.rows, r.res.rows, r.res.params, hm):

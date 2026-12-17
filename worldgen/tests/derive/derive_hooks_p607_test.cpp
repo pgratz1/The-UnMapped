@@ -93,7 +93,7 @@ TEST_SUITE("hooks") {
 
 TEST_CASE("P6-07 8.2, 18.3: the fixture tuning holds the ten fields in order, all switches 1, floor_hooks 200, floor_templates 25") {
     const auto fixture = p607_f::read_tuning_file(p607_f::fixture_tuning_path());
-    REQUIRE(fixture.size() == p607_f::fields().size());
+    REQUIRE(fixture.size() == p607_f::fields().size() - 5U);   // P6-07b: the fixture root keeps the ten fields; the five of 7.2 are absent = 0
     for (std::size_t k = 0; k < fixture.size(); ++k) {
         const p607_f::Field& f = p607_f::fields()[k];
         CAPTURE(f.name);
@@ -154,7 +154,10 @@ TEST_CASE("P6-07 6.1, 8.1, 8.2, 18.1 item 1: the compiled catalogue, the fields,
     for (const char* root : {"worldgen/tests/data/geo", "worldgen/tests/data/geo-small", "worldgen/tests/data/ferry", "worldgen/tests/data/routes",
                              "worldgen/tests/data/sites", "worldgen/tests/data/marks", "worldgen/tests/data/prizes", "worldgen/tests/data/spellbooks"}) {
         CAPTURE(root);
-        CHECK(p607_f::read_tuning_file(p607_f::source_path(std::string(root) + "/derive/hooks.toml")) == shipped);
+        // P6-07b: only the ferry root is a copy of game/data; the older roots keep the ten fields of 0.51.0 (the five of 7.2 absent = 0)
+        auto old_want = shipped;
+        if (std::string(root) != "worldgen/tests/data/ferry") old_want.resize(old_want.size() - 5U);
+        CHECK(p607_f::read_tuning_file(p607_f::source_path(std::string(root) + "/derive/hooks.toml")) == old_want);
     }
     for (const char* root : {"worldgen/tests/data/geo", "worldgen/tests/data/geo-small", "worldgen/tests/data/ferry"}) {
         CAPTURE(root);

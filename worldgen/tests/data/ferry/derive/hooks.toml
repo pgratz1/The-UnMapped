@@ -12,3 +12,15 @@ claim_years = 500
 floor = 1
 floor_hooks = 10
 floor_templates = 4
+# P6-07b 7.2: the hook polish (generator 0.52.0). Each field absent = 0, the
+# 0.51.0 rule.
+# 1: a relic cast out for its evil is sought by its dark god's cult (else rumoured in the nearest town).
+relic_cast_out_cult = 1
+# 1: a lair that raided the giving town ranks before every quiet lair.
+lair_raid_first = 1
+# 1: a road given up gives one hook per ruined town and per event.
+road_one_per_ruin = 1
+# At most this many regular hooks name one faction; 0: no cap.
+faction_cap = 3
+# 1: lost books are sought oldest first.
+books_oldest_first = 1

@@ -104,6 +104,28 @@ TEST_CASE("P6-07b 6, 14.1 item 3: the hook rules on each hook grid give the gold
     }
 }
 
+TEST_CASE("P6-07b 6.4: the faction cap exempts the hooks floor's rows (they are never refused and never counted)") {
+    P607B_REQUIRE_INTEGRATED();
+    // fcap: faction_cap 1, regular rows t8 (800) and t9 (801), one t9 candidate refused (capped 1). The floor adds rows
+    // (T25 and T22 only, 7.2) with `floor` 1; none of them is refused for a faction and the regular rows and the capped
+    // count are those of the grid without the floor.
+    const auto off = p607bapi::engine_hook_grid_lines("fcap");
+    const auto on = p607bapi::engine_hook_grid_lines("fcap", {{"floor", 1}, {"floor_hooks", 10}, {"floor_templates", 4}});
+    REQUIRE(off.has_value());
+    REQUIRE(on.has_value());
+    std::vector<std::string> regular, floor_rows;
+    for (const std::string& l : heads_of(*on, {"hook"})) {
+        (l.find(" fl1 ") != std::string::npos ? floor_rows : regular).push_back(l);
+    }
+    CHECK(regular == heads_of(*off, {"hook"}));
+    // (the grid has no T25 or T22 source, so the floor may add none: the case pins that turning it on moves no regular row
+    // and no capped count; the floor rows of shipped worlds are checked by invariants and the reference)
+    const auto counts = heads_of(*on, {"counts"});
+    REQUIRE(counts.size() == 1U);
+    CHECK(counts[0].find("counts capped 1 ") == 0U);
+    CHECK(counts[0].find(" floor_added " + std::to_string(floor_rows.size()) + " ") != std::string::npos);
+}
+
 TEST_CASE("P6-07b 6.7 A3: check_hooks_input refuses a span out of key order with the spec's message") {
     P607B_REQUIRE_INTEGRATED();
     CHECK(p607bapi::hooks_input_message("region") == "hooks: input region rows are not in key order");
