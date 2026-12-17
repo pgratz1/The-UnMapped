@@ -496,14 +496,21 @@ Paul: "I think [the haze] generally works in the evil scary areas. Maybe in the 
 
 **Identity.** With `--fairy-motes off` and with it on, outside fairy places (the four poses of tour `r8-1024.txt` on seed 42 at 1024: the far forest at the default afternoon, the fen stream at night, the slow stream at dusk, the boulders), the pictures are byte-identical to 0153ca24 (`ident/`, 0 pixels differ in all eight). Inside fairy places the lighter haze changes the picture whether the motes are on or off.
 
-**Cost** (stereo proxy, `scripts/bench.sh`, 2 rounds, on and `--fairy-motes off` alternating, the wood at Veetia Hollow, median GPU ms; provisional: another engineer used the GPU during the runs):
+**Cost** (stereo proxy, quality vr, seed 42 at 1024, the merged r9 build on a quiet machine, 2026-12-17; 4 rounds with the variants alternating, median of the `--gpu-view` runs' GPU p10, ms; "before" is 0153ca24):
 
-| pose | on | `--fairy-motes off` | on - off | runs (on; off) |
-| --- | --- | --- | --- | --- |
-| wood at noon (348 sparkles in reach) | 6.50 | 6.43 | +0.07 | 6.70, 6.30; 6.69, 6.16 |
-| wood at night (449 fireflies in reach) | 6.45 | 6.67 | −0.22 | 6.62, 6.27; 6.67, 6.67 |
+| pose | before | r9 | r9, `--fairy-motes off` |
+| --- | --- | --- | --- |
+| forest 880 660 | 5.87 | 5.88 | |
+| fen stream 565 252 | 4.50 | 4.52 | |
+| slow stream 449 707 | 4.96 | 4.93 | |
+| lake shore 605 253 | 3.52 | 3.51 | |
+| boulders 475 449 | 4.97 | 4.95 | |
+| fairy wood at noon (348 sparkles in reach) | 6.50 | 6.47 | 6.47 |
+| fairy wood at night (449 fireflies in reach) | 6.42 | 6.42 | 6.46 |
 
-GPU p10 median of the `--gpu-view` run. The two rounds differ by up to 0.4 ms in the same variant, so the motes' cost is below what these runs resolve (a few hundred instanced quads, one draw, a vertex shader of a dozen sines); the +0.15 ms target is not shown to be met or missed until the run is repeated on a quiet machine. Outside fairy places the node does not exist or is hidden, so the cost there is nothing by construction.
+Runs of one variant agree within about 0.1 ms, so the motes cost less than that and the +0.15 ms target is met; the rest of r9 (6.12, 6.13) costs nothing measurable either. Outside fairy places the node does not exist or is hidden.
+
+**Under trees the haze hardly changes.** The nearest fog end wins, and the canopy mood's 1,800 m is nearer than the fairy row's before and after r9, so the longer fog end shows only in open fairy land.
 
 **Tests.** U350 (anchoring), U351 (the time factors and caps at every preset), U352 (placement, nesting, the weight from the field, continuity across cells), U353 (the clock and `--wind-time`), U354 (the shader: no `TIME`, no `SCREEN_UV`, depth-tested, additive), U355 (the lighter haze) in `gdext/tests/motes_test.cpp`. T220 (terrain check, the 512 world at noon): at the first faerie settlement sparkles and no fireflies at noon, fireflies and no sparkles at night, fewer fireflies at twilight than at night, none 2 km from faerie land, none with `--fairy-motes off`; the refusals of `--fairy-motes` and `--wind-time` join 10.1's.
 
