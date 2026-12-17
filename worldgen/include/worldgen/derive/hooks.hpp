@@ -98,14 +98,23 @@ struct HooksTuning {
     std::int64_t floor = 1;
     std::int64_t floor_hooks = 10;
     std::int64_t floor_templates = 4;
+    // P6-07b 7.2: the hook polish; each absent from a data file (and from
+    // meta) = 0, the 0.51.0 rule.
+    std::int64_t relic_cast_out_cult = 1;
+    std::int64_t lair_raid_first = 1;
+    std::int64_t road_one_per_ruin = 1;
+    std::int64_t faction_cap = 3;
+    std::int64_t books_oldest_first = 1;
     friend bool operator==(const HooksTuning&, const HooksTuning&) = default;
 };
+// late: a field of P6-07b 7.2 (absent = 0, its meta key may be missing).
 struct HooksField {
     std::string_view name;
     std::int64_t min = 0, max = 1;
     std::int64_t HooksTuning::*member = nullptr;
+    bool late = false;
 };
-// The ten fields in the table's order.
+// The fifteen fields in the table's order (P6-07 8.2, then P6-07b 7.2).
 [[nodiscard]] std::span<const HooksField> hooks_fields() noexcept;
 // The definition derive.hooks of the content; FatalError when absent.
 [[nodiscard]] HooksTuning hooks_tuning_from(const data::ContentSet& content);
@@ -120,7 +129,7 @@ inline constexpr std::string_view META_HOOKS_FLOOR_ADDED = "hooks.floor_added";
 inline constexpr std::string_view META_HOOKS_FLOOR_SHORT = "hooks.floor_short";
 inline constexpr std::string_view META_HOOKS_SKIPPED = "hooks.skipped";
 inline constexpr std::string_view META_HOOKS_VARIETY_SHORT = "hooks.variety_short";
-// The eighteen keys in key (byte) order, as the stage writes them.
+// The twenty-three keys in key (byte) order, as the stage writes them.
 [[nodiscard]] std::vector<std::string> hooks_meta_keys();
 
 // 9.3 and 12 C1, H1: the tuning and the counts echoed in meta (meta(key)
@@ -140,6 +149,10 @@ namespace hooks_detail {
 [[nodiscard]] bool is_count_key(std::string_view key) noexcept;
 void set_meta_field(HooksMeta& m, std::string_view key, std::int64_t v);
 [[nodiscard]] std::pair<std::int64_t, std::int64_t> meta_range(std::string_view key);
+// P6-07b 9.2 C1: a key of the five late fields, which may be missing (reads 0).
+[[nodiscard]] bool is_late_key(std::string_view key) noexcept;
+// P6-07b 6.7 A7: the field name of a key "hooks.<field>"; FatalError for a key without the prefix.
+[[nodiscard]] std::string_view field_of_key(std::string_view key);
 }  // namespace hooks_detail
 template <class MetaFn>
 [[nodiscard]] HooksMeta hooks_meta_from(const MetaFn& meta) {
@@ -151,7 +164,12 @@ template <class MetaFn>
             continue;
         }
         const auto [lo, hi] = hooks_detail::meta_range(key);
-        const std::optional<std::int64_t> v = hooks_detail::parse_meta_value(meta(key), lo, hi);
+        const std::optional<std::string> text = meta(key);
+        if (!text && hooks_detail::is_late_key(key)) {  // P6-07b 9.2 C1: missing reads 0
+            hooks_detail::set_meta_field(r, key, 0);
+            continue;
+        }
+        const std::optional<std::int64_t> v = hooks_detail::parse_meta_value(text, lo, hi);
         if (!v) {
             bad = key;
             continue;
@@ -198,6 +216,13 @@ struct HooksInput {
     std::span<const std::pair<std::int64_t, std::int64_t>> resting;
     std::span<const HookTemplateData> templates;
 };
+// P6-07b 6.7 A3: an O(n) pass refusing a span out of key order (figure,
+// faction, monster, monster_kind, artifact, artifact_holding grouped by
+// artifact, artifact_kind, book, region, race, god, road, dungeon,
+// dungeon_prize, spellbook, event_value); FatalError "hooks: input <table>
+// rows are not in key order". Run before the first lookup, after
+// check_place_world, by the stage and the reader.
+void check_hooks_input(const HooksInput& input);
 
 // 4: the chronicles (ids 1, 2, ... ascending (kind, subject)), the rolls with
 // no place and the chronicles that survived in a ruin.

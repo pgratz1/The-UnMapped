@@ -104,11 +104,14 @@ db::Result<std::string> quest_hooks_section(const db::WorldReader& world) {
         }
         std::set<std::int64_t> prize_sites;
         std::int64_t findables = 0, findables_hooked = 0;
+        std::int64_t findable_prizes = 0, findable_prizes_hooked = 0;  // v11 (P6-07b 10)
         for (const PrizeRow& p : si.prizes()) {
             prize_sites.insert(p.site);
             if (p.kind == 1 || p.kind == 3) {
                 ++findables;
                 findables_hooked += pointed.count(p.site) != 0 ? 1 : 0;
+                ++findable_prizes;
+                findable_prizes_hooked += pointed.count(p.site) != 0 ? 1 : 0;
             }
         }
         for (const SpellbookRow& b : books.value().rows()) {
@@ -144,6 +147,7 @@ db::Result<std::string> quest_hooks_section(const db::WorldReader& world) {
         line("prize_dungeons_unhooked", num(unhooked));
         line("findables", num(findables));
         line("findables_hooked", num(findables_hooked));
+        line("findable_prizes_hooked", num(findable_prizes_hooked) + "/" + num(findable_prizes));
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the section [quest_hooks]"};

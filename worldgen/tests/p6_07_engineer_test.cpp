@@ -48,11 +48,11 @@ TEST_CASE("p6-07 engineer: catalogue, data, tuning, meta keys and words") {
         CHECK(wdr::hook_title_valid(d.title));
     }
     CHECK(wdr::hooks_tuning_from(tltest::shipped()) == wdr::HooksTuning{});
-    REQUIRE(wdr::hooks_fields().size() == 10U);
+    REQUIRE(wdr::hooks_fields().size() == 15U);  // P6-07b 7.2
     CHECK(wdr::hooks_fields().front().name == "annals");
-    CHECK(wdr::hooks_fields().back().name == "floor_templates");
+    CHECK(wdr::hooks_fields()[9].name == "floor_templates");
     const std::vector<std::string> keys = wdr::hooks_meta_keys();
-    REQUIRE(keys.size() == 18U);
+    REQUIRE(keys.size() == 23U);  // P6-07b 8
     CHECK(keys.front() == "chronicles.no_place");
     CHECK(keys.back() == "hooks.variety_short");
     for (std::size_t i = 1; i < keys.size(); ++i) {

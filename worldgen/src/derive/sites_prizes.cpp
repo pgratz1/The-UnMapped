@@ -7,8 +7,10 @@
 // containers and sorted vectors only.
 
 #include <algorithm>
+#include <array>
 #include <cstddef>
 #include <cstdint>
+#include <limits>
 #include <map>
 #include <optional>
 #include <set>
@@ -34,41 +36,52 @@ namespace worldgen::derive {
 namespace {
 
 constexpr PrizesField PRIZES_FIELDS[] = {
-    {"lure_cells", 0, 256, &PrizesTuning::lure_cells},
-    {"lure_neighbours", 0, 1, &PrizesTuning::lure_neighbours},
-    {"den_max_cells", 1, 64, &PrizesTuning::den_max_cells},
-    {"den_menace_min", 0, 1000, &PrizesTuning::den_menace_min},
-    {"ended_temple_relics", 0, 1, &PrizesTuning::ended_temple_relics},
-    {"lesser_max", 0, 4, &PrizesTuning::lesser_max},
-    {"cache_sacked", 0, 1000, &PrizesTuning::cache_sacked},
-    {"cache_overrun", 0, 1000, &PrizesTuning::cache_overrun},
-    {"cache_plague", 0, 1000, &PrizesTuning::cache_plague},
-    {"cache_famine", 0, 1000, &PrizesTuning::cache_famine},
-    {"cache_left", 0, 1000, &PrizesTuning::cache_left},
-    {"cache_fled", 0, 1000, &PrizesTuning::cache_fled},
-    {"order_arms", 0, 1000, &PrizesTuning::order_arms},
-    {"tower_staff", 0, 1000, &PrizesTuning::tower_staff},
-    {"temple_relic", 0, 1000, &PrizesTuning::temple_relic},
-    {"smithwork", 0, 1000, &PrizesTuning::smithwork},
-    {"leavings", 0, 1000, &PrizesTuning::leavings},
-    {"spoils", 0, 1000, &PrizesTuning::spoils},
-    {"ore", 0, 1000, &PrizesTuning::ore},
-    {"ore_lost", 0, 1000, &PrizesTuning::ore_lost},
-    {"mine_smith", 0, 1000, &PrizesTuning::mine_smith},
-    {"offerings", 0, 1000, &PrizesTuning::offerings},
-    {"sanctum_relic", 0, 1000, &PrizesTuning::sanctum_relic},
-    {"grave_goods", 0, 1000, &PrizesTuning::grave_goods},
-    {"regalia", 0, 1000, &PrizesTuning::regalia},
-    {"caster_staff", 0, 1000, &PrizesTuning::caster_staff},
-    {"barrow_arms", 0, 1000, &PrizesTuning::barrow_arms},
-    {"town_worth_permille", 0, 1000, &PrizesTuning::town_worth_permille},
-    {"leavings_worth_permille", 0, 1000, &PrizesTuning::leavings_worth_permille},
-    {"ore_worth_per_level", 1, 100000, &PrizesTuning::ore_worth_per_level},
-    {"offerings_worth", 1, 100000, &PrizesTuning::offerings_worth},
-    {"grave_worth_permille", 0, 1000, &PrizesTuning::grave_worth_permille},
-    {"worth_max", 1, 1000000000, &PrizesTuning::worth_max},
-    {"long_reign_years", 1, 1000, &PrizesTuning::long_reign_years},
-    {"floor_item", 0, 1, &PrizesTuning::floor_item},
+    {"lure_cells", 0, 256, &PrizesTuning::lure_cells, false},
+    {"lure_neighbours", 0, 1, &PrizesTuning::lure_neighbours, false},
+    {"den_max_cells", 1, 64, &PrizesTuning::den_max_cells, false},
+    {"den_menace_min", 0, 1000, &PrizesTuning::den_menace_min, false},
+    {"ended_temple_relics", 0, 1, &PrizesTuning::ended_temple_relics, false},
+    {"lesser_max", 0, 4, &PrizesTuning::lesser_max, false},
+    {"cache_sacked", 0, 1000, &PrizesTuning::cache_sacked, false},
+    {"cache_overrun", 0, 1000, &PrizesTuning::cache_overrun, false},
+    {"cache_plague", 0, 1000, &PrizesTuning::cache_plague, false},
+    {"cache_famine", 0, 1000, &PrizesTuning::cache_famine, false},
+    {"cache_left", 0, 1000, &PrizesTuning::cache_left, false},
+    {"cache_fled", 0, 1000, &PrizesTuning::cache_fled, false},
+    {"order_arms", 0, 1000, &PrizesTuning::order_arms, false},
+    {"tower_staff", 0, 1000, &PrizesTuning::tower_staff, false},
+    {"temple_relic", 0, 1000, &PrizesTuning::temple_relic, false},
+    {"smithwork", 0, 1000, &PrizesTuning::smithwork, false},
+    {"leavings", 0, 1000, &PrizesTuning::leavings, false},
+    {"spoils", 0, 1000, &PrizesTuning::spoils, false},
+    {"ore", 0, 1000, &PrizesTuning::ore, false},
+    {"ore_lost", 0, 1000, &PrizesTuning::ore_lost, false},
+    {"mine_smith", 0, 1000, &PrizesTuning::mine_smith, false},
+    {"offerings", 0, 1000, &PrizesTuning::offerings, false},
+    {"sanctum_relic", 0, 1000, &PrizesTuning::sanctum_relic, false},
+    {"grave_goods", 0, 1000, &PrizesTuning::grave_goods, false},
+    {"regalia", 0, 1000, &PrizesTuning::regalia, false},
+    {"caster_staff", 0, 1000, &PrizesTuning::caster_staff, false},
+    {"barrow_arms", 0, 1000, &PrizesTuning::barrow_arms, false},
+    {"town_worth_permille", 0, 1000, &PrizesTuning::town_worth_permille, false},
+    {"leavings_worth_permille", 0, 1000, &PrizesTuning::leavings_worth_permille, false},
+    {"ore_worth_per_level", 1, 100000, &PrizesTuning::ore_worth_per_level, false},
+    {"offerings_worth", 1, 100000, &PrizesTuning::offerings_worth, false},
+    {"grave_worth_permille", 0, 1000, &PrizesTuning::grave_worth_permille, false},
+    {"worth_max", 1, 1000000000, &PrizesTuning::worth_max, false},
+    {"long_reign_years", 1, 1000, &PrizesTuning::long_reign_years, false},
+    {"floor_item", 0, 1, &PrizesTuning::floor_item, false},
+    // P6-07b 7.1: the floor of findables, absent = 0.
+    {"floor_findables", 0, 16, &PrizesTuning::floor_findables, true},
+    {"floor_guard", 0, 2, &PrizesTuning::floor_guard, true},
+    {"floor_realm_of_record", 0, 1, &PrizesTuning::floor_realm_of_record, true},
+    {"floor_relic_weight", 0, 1000, &PrizesTuning::floor_relic_weight, true},
+    {"floor_staff_weight", 0, 1000, &PrizesTuning::floor_staff_weight, true},
+    {"floor_regalia_weight", 0, 1000, &PrizesTuning::floor_regalia_weight, true},
+    {"floor_quality", 0, 1, &PrizesTuning::floor_quality, true},
+    {"floor_raid_dead", 0, 1000000, &PrizesTuning::floor_raid_dead, true},
+    {"floor_raid_count", 0, 1000, &PrizesTuning::floor_raid_count, true},
+    {"floor_last_resort", 0, 2, &PrizesTuning::floor_last_resort, true},
 };
 
 }  // namespace
@@ -224,6 +237,7 @@ public:
             }
         }
         std::stable_sort(mines_.begin(), mines_.end());
+        floor_indexes(k_raid);
     }
 
     const Facts& facts;
@@ -277,7 +291,135 @@ public:
         return best >= 0 ? best : s.population;
     }
 
+    // P6-07b 4.2: rec(s) of a fallen town s (realm_of_record 1): owner_civ,
+    // else the owner of the census row of largest year <= the ruin's year
+    // with an owner, else the founder; with realm_of_record 0, owner_civ.
+    [[nodiscard]] std::int64_t record_realm(const db::SettlementRow& s, std::int64_t realm_of_record) const {
+        if (realm_of_record != 1 || s.owner_civ != 0) {
+            return s.owner_civ;
+        }
+        const std::int64_t bound = ruin_year(s);
+        const auto lo = census_begin(s.id);
+        auto it = lo;
+        while (it != census_.end() && it->settlement == s.id) {
+            ++it;
+        }
+        while (it != lo) {  // backwards: the largest year first
+            --it;
+            if (it->year <= bound && it->owner_civ != 0) {
+                return it->owner_civ;
+            }
+        }
+        return s.founder_civ;
+    }
+    // Y_s: the year of s.ruin_event (reading: else ruined_year, else no bound).
+    [[nodiscard]] std::int64_t ruin_year(const db::SettlementRow& s) const {
+        if (const db::EventRow* e = s.ruin_event != 0 ? facts.event(s.ruin_event) : nullptr) {
+            return e->year;
+        }
+        return s.ruined_year ? *s.ruined_year : std::numeric_limits<std::int64_t>::max();
+    }
+    // 4.2: capital(s), faith(c, Y), temple(c, Y), caster(c, Y).
+    [[nodiscard]] bool capital(std::int64_t settlement) const {
+        return std::binary_search(capitals_.begin(), capitals_.end(), settlement);
+    }
+    [[nodiscard]] bool faith(std::int64_t civ, std::int64_t year) const {
+        for (auto it = std::lower_bound(faiths_.begin(), faiths_.end(), std::make_tuple(civ, std::int64_t{0}, std::int64_t{0}));
+             it != faiths_.end() && std::get<0>(*it) == civ; ++it) {
+            if (std::get<1>(*it) <= year && std::get<2>(*it) >= year) {
+                return true;
+            }
+        }
+        return false;
+    }
+    [[nodiscard]] bool temple(std::int64_t civ, std::int64_t year) const {
+        const auto it = temple_first_.find(civ);
+        return it != temple_first_.end() && it->second <= year;
+    }
+    [[nodiscard]] std::int64_t caster(std::int64_t civ, std::int64_t year) const {
+        std::int64_t best = 0, best_from = 0;
+        for (auto it = std::lower_bound(casters_.begin(), casters_.end(), std::make_tuple(civ, std::int64_t{0}, std::int64_t{0}));
+             it != casters_.end() && std::get<0>(*it) == civ; ++it) {  // ascending (office_from, id)
+            const std::int64_t from = std::get<1>(*it);
+            if (from <= year && (best == 0 || from > best_from)) {
+                best = std::get<2>(*it);
+                best_from = from;
+            }
+        }
+        return best;
+    }
+    // 4.3 source 17: the 48 of largest id naming in role monster a monster
+    // laired at L (0 none), its monster (the smallest such id it names), and
+    // raids(m), the number of 48s naming m in role monster.
+    [[nodiscard]] std::int64_t lair_raid(std::int64_t lair) const { return find0(lair_raid_, lair); }
+    [[nodiscard]] std::int64_t raider(std::int64_t raid, std::int64_t lair) const {
+        const auto it = std::lower_bound(raid_monsters_.begin(), raid_monsters_.end(), std::make_pair(raid, std::int64_t{0}));
+        for (auto j = it; j != raid_monsters_.end() && j->first == raid; ++j) {  // ascending monster
+            const db::MonsterRow* m = facts.monster(j->second);
+            if (m != nullptr && m->lair_site == lair) {
+                return m->id;
+            }
+        }
+        return 0;
+    }
+    [[nodiscard]] std::int64_t raids(std::int64_t monster) const { return find0(raid_count_, monster); }
+
 private:
+    void floor_indexes(std::int64_t k_raid) {
+        const std::int64_t k_founded = kind_of("settlement_founded"), k_seceded = kind_of("civ_seceded"),
+                           k_moved = kind_of("capital_moved");
+        for (const db::EventRow& e : in.events) {
+            if ((e.kind == k_founded || e.kind == k_seceded || e.kind == k_moved) && e.settlement != 0) {
+                capitals_.push_back(e.settlement);
+            }
+        }
+        std::stable_sort(capitals_.begin(), capitals_.end());
+        capitals_.erase(std::unique(capitals_.begin(), capitals_.end()), capitals_.end());
+        const auto faction = static_cast<std::int64_t>(history::EntityType::faction);
+        const auto civilization = static_cast<std::int64_t>(history::EntityType::civilization);
+        for (const db::RelationRow& r : in.relations) {
+            if (r.kind == "faith_of" && r.a_type == faction && r.b_type == civilization) {
+                faiths_.emplace_back(r.b_id, r.since, r.until ? *r.until : std::numeric_limits<std::int64_t>::max());
+            }
+        }
+        std::stable_sort(faiths_.begin(), faiths_.end());
+        for (const db::SiteRow& s : in.sites) {
+            if (s.kind == 6) {
+                const auto [it, fresh] = temple_first_.emplace(s.founder_civ, s.origin_year);
+                if (!fresh) {
+                    it->second = std::min(it->second, s.origin_year);
+                }
+            }
+        }
+        for (const db::FigureRow& f : in.figures) {
+            if (f.role == 5) {
+                casters_.emplace_back(f.civ, f.office_from, f.id);
+            }
+        }
+        std::stable_sort(casters_.begin(), casters_.end());
+        const history::KindDef* kd = history::compiled_event_catalogue().find_id(k_raid);
+        const history::RoleDef* rd = kd != nullptr ? kd->find_role("monster") : nullptr;
+        if (rd == nullptr) {
+            return;
+        }
+        for (const db::EventParticipantRow& p : in.event_participants) {  // ascending (event, seq)
+            const db::EventRow* e = p.role == rd->seq ? facts.event(p.event) : nullptr;
+            if (e == nullptr || e->kind != k_raid) {
+                continue;
+            }
+            raid_monsters_.emplace_back(p.event, p.entity_id);
+        }
+        std::stable_sort(raid_monsters_.begin(), raid_monsters_.end());
+        raid_monsters_.erase(std::unique(raid_monsters_.begin(), raid_monsters_.end()), raid_monsters_.end());
+        for (const auto& [raid, m] : raid_monsters_) {  // ascending raid: the last write is the largest
+            ++raid_count_[m];
+            const db::MonsterRow* row = facts.monster(m);
+            if (row != nullptr && row->lair_site != 0) {
+                lair_raid_[row->lair_site] = raid;
+            }
+        }
+    }
+
     static std::int64_t find0(const std::map<std::int64_t, std::int64_t>& m, std::int64_t k) {
         const auto it = m.find(k);
         return it == m.end() ? 0 : it->second;
@@ -294,6 +436,13 @@ private:
     std::set<std::int64_t> slayers_;
     std::vector<db::SettlementCensusRow> census_;
     std::vector<std::pair<std::int64_t, std::int64_t>> mines_;  // (founder_civ, site), ascending
+    // P6-07b 4.2 and 4.3.
+    std::vector<std::int64_t> capitals_;                                          // ascending, unique
+    std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>> faiths_;    // (civ, since, until or max)
+    std::map<std::int64_t, std::int64_t> temple_first_;                           // civ -> earliest origin_year
+    std::vector<std::tuple<std::int64_t, std::int64_t, std::int64_t>> casters_;   // (civ, office_from, id)
+    std::vector<std::pair<std::int64_t, std::int64_t>> raid_monsters_;            // (48, monster), ascending, unique
+    std::map<std::int64_t, std::int64_t> raid_count_, lair_raid_;
 };
 
 std::uint64_t prize_key(const SitesInput& in) {
@@ -385,7 +534,56 @@ const db::SiteRow* site_on(const SitesInput& in, std::int64_t kind, std::int64_t
 struct FloorMiss {
     std::int64_t p = 0, site = 0;
     int source = 0;
+    db::DungeonPrizeRow row;  // P6-07b 4.3: the row the source lays when forced (its draws are keyed)
 };
+
+// One lesser row and its source (1 to 20).
+struct LesserRow {
+    db::DungeonPrizeRow row;
+    int source = 0;
+};
+
+// The sources laid as if their chance draw had succeeded (L-P10, P6-07b 4.5);
+// rec5: the realm of source 5 when the town has no owner (the smithwork of
+// record, 0 none); fallen_arms: L-P10a's source 16 after the fortress sources.
+struct Forced {
+    std::set<int> sources;
+    std::int64_t rec5 = 0;
+    bool fallen_arms = false;
+};
+
+// 8.3: forge(c).
+struct Forge {
+    bool exists = false;
+    std::int64_t depth = 0, smith = 0, event = 0;
+};
+
+Forge forge_of(const PrizeFacts& pf, std::int64_t civ) {
+    Forge f;
+    if (civ == 0) {
+        return f;  // reading: no realm, no forge
+    }
+    std::int64_t delve = 0;
+    for (const std::int64_t m : pf.mines_of(civ)) {
+        f.depth = std::max(f.depth, pf.facts.mine_depth(m));
+        delve = std::max(delve, pf.last_delve(m));
+    }
+    f.smith = pf.smith_of(civ);
+    f.exists = f.depth >= 1 || f.smith != 0;
+    const std::int64_t made = pf.forge_made(civ);
+    f.event = made != 0 ? made : delve;
+    return f;
+}
+
+std::int64_t depth_steps(std::int64_t depth) {
+    return 1 + bit(depth >= 2) + bit(depth >= 3);
+}
+
+// "Item a/a" (8.2): subkind 1 arms or 2 armour by weighted(u, [1, 1]).
+std::int64_t arms_or_armour(std::uint64_t u) {
+    const std::int64_t w[2] = {1, 1};
+    return ITEM_ARMS + static_cast<std::int64_t>(history::weighted(u, w));
+}
 
 struct Candidate {
     bool ok = false;
@@ -400,16 +598,15 @@ std::int64_t w_town(const PrizeFacts& pf, const PrizesTuning& pt, const db::Sett
     return cap(pt, checked_mul(checked_mul(pf.peak(town), pt.town_worth_permille) / 1000, town.kind >= 4 ? 2 : 1));
 }
 
-// 8 for one dungeon. force (L-P10): a source laid as if its chance draw had
-// succeeded (0 none); force SOURCE_FALLEN_ARMS (L-P10a) adds source 16 after
-// a fallen fortress's sources. misses: when not null, gains the dungeon's
-// FloorMiss entries (none when the dungeon ends at lesser_max).
-std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedIndex& index, const SitesTuning& st,
-                                            const PrizesTuning& pt, const db::DungeonTableRow& d, int force = 0,
-                                            std::vector<FloorMiss>* misses = nullptr) {
-    (void)st;
+// 8 for one dungeon, each row with its source: the forced sources yield with
+// no chance draw (every other draw with its normal key). misses: when not
+// null, gains the dungeon's FloorMiss entries (none when the dungeon ends at
+// lesser_max).
+std::vector<LesserRow> lesser_rows(const PrizeFacts& pf, const DerivedIndex& index, const PrizesTuning& pt,
+                                   const db::DungeonTableRow& d, const Forced& forced,
+                                   std::vector<FloorMiss>* misses) {
     std::vector<FloorMiss> missed;
-    std::vector<db::DungeonPrizeRow> out;
+    std::vector<LesserRow> out;
     const Facts& facts = pf.facts;
     const SitesInput& in = pf.in;
     if (pt.lesser_max <= 0 || d.goal_type != GOAL_NONE) {
@@ -443,7 +640,7 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
     } else if (s.kind == SITE_KIND_BARROW) {
         sources = {15};
     }
-    if (fortress && force == SOURCE_FALLEN_ARMS) {
+    if (fortress && forced.fallen_arms) {
         sources.push_back(SOURCE_FALLEN_ARMS);  // L-P10a: after every fortress source, never tried by 8.1
     }
     const auto item = [&](std::int64_t subkind, std::int64_t quality, std::int64_t civ, std::int64_t figure,
@@ -460,7 +657,6 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
         c.row = db::DungeonPrizeRow{0, d.site, PRIZE_CACHE, 0, 0, 0, cap(pt, worth), civ, figure, event};
         return c;
     };
-    const auto depth_steps = [](std::int64_t depth) { return 1 + bit(depth >= 2) + bit(depth >= 3); };
     for (const int i : sources) {
         if (static_cast<std::int64_t>(out.size()) >= pt.lesser_max) {
             break;
@@ -503,25 +699,13 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
                 break;
             }
             case SOURCE_SMITHWORK: {
-                const std::int64_t civ = town->owner_civ;
-                if (civ == 0) {
-                    break;  // reading: no realm, no forge
-                }
-                std::int64_t depth = 0, delve = 0;
-                for (const std::int64_t m : pf.mines_of(civ)) {
-                    depth = std::max(depth, facts.mine_depth(m));
-                    delve = std::max(delve, pf.last_delve(m));
-                }
-                const std::int64_t smith = pf.smith_of(civ);
-                if (depth < 1 && smith == 0) {
-                    break;
-                }
-                const std::int64_t made = pf.forge_made(civ);
-                const std::int64_t event = made != 0 ? made : delve;
-                if (event == 0) {
+                // P6-07b 4.5: the smithwork of record names rec(s) when the town has no owner.
+                const std::int64_t civ = town->owner_civ != 0 ? town->owner_civ : forced.rec5;
+                const Forge f = forge_of(pf, civ);
+                if (!f.exists || f.event == 0) {
                     break;  // 8.3: the source does not yield
                 }
-                c = item(0, depth_steps(depth), civ, smith, event);
+                c = item(0, depth_steps(f.depth), civ, f.smith, f.event);
                 c.p = pt.smithwork;
                 break;
             }
@@ -637,16 +821,20 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
         if (!c.ok) {
             continue;
         }
-        if (i != force && !chance(kz(in, 1, d.site, i, 0), c.p)) {
+        const bool force = forced.sources.count(i) != 0 || i == SOURCE_FALLEN_ARMS;
+        if (!force && !chance(kz(in, 1, d.site, i, 0), c.p)) {
             if (c.row.kind == PRIZE_ITEM) {
-                missed.push_back(FloorMiss{c.p, d.site, i});
+                db::DungeonPrizeRow row = c.row;
+                if (c.table == 0) {
+                    row.subkind = arms_or_armour(kz(in, 2, d.site, i, 0));
+                }
+                missed.push_back(FloorMiss{c.p, d.site, i, row});
             }
             continue;
         }
         const std::uint64_t u = kz(in, 2, d.site, i, 0);
         if (c.row.kind == PRIZE_ITEM && c.table == 0) {
-            const std::int64_t w[2] = {1, 1};
-            c.row.subkind = ITEM_ARMS + static_cast<std::int64_t>(history::weighted(u, w));
+            c.row.subkind = arms_or_armour(u);
         } else if (c.row.kind == PRIZE_CACHE && c.table >= 1 && c.table <= 4) {
             const bool rich = town != nullptr && town->kind >= 4;
             const std::int64_t depth = facts.mine_depth(d.site);
@@ -666,12 +854,37 @@ std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedI
             }
             c.row.subkind = kinds[history::weighted(u, weights)];
         }
-        out.push_back(c.row);
+        out.push_back(LesserRow{c.row, i});
     }
     if (misses != nullptr && static_cast<std::int64_t>(out.size()) < pt.lesser_max) {
         misses->insert(misses->end(), missed.begin(), missed.end());
     }
     return out;
+}
+
+std::vector<db::DungeonPrizeRow> rows_of(const std::vector<LesserRow>& rows) {
+    std::vector<db::DungeonPrizeRow> out;
+    out.reserve(rows.size());
+    for (const LesserRow& r : rows) {
+        out.push_back(r.row);
+    }
+    return out;
+}
+
+// 8 for one dungeon. force (L-P10): a source laid as if its chance draw had
+// succeeded (0 none); force SOURCE_FALLEN_ARMS (L-P10a) adds source 16 after
+// a fallen fortress's sources. misses: when not null, gains the dungeon's
+// FloorMiss entries (none when the dungeon ends at lesser_max).
+std::vector<db::DungeonPrizeRow> lesser_for(const PrizeFacts& pf, const DerivedIndex& index, const PrizesTuning& pt,
+                                            const db::DungeonTableRow& d, int force = 0,
+                                            std::vector<FloorMiss>* misses = nullptr) {
+    Forced forced;
+    if (force == SOURCE_FALLEN_ARMS) {
+        forced.fallen_arms = true;
+    } else if (force != 0) {
+        forced.sources.insert(force);
+    }
+    return rows_of(lesser_rows(pf, index, pt, d, forced, misses));
 }
 
 // P6-04 8.3 item 4: the monster whose hoard the site holds, null none.
@@ -723,6 +936,482 @@ bool lies_in(const db::ArtifactHoldingRow& h, const SiteInfo& s) {
     return h.state == 4 && h.holder_type == 4 && s.settlement > 0 && h.holder == s.settlement &&
            (s.kind == 1 || s.kind == SITE_KIND_RUIN);
 }
+
+// P6-07b 4: the floor of findables (P6-04a 8.5), run after pass 1 in place of
+// 8.4 when floor_item is 1 and floor_findables >= 1. Every draw is keyed on
+// stream 165, so a prospective item is computed before its pick with the very
+// draws laying makes; the pick key is a total order over ascending site.
+class FindableFloor {
+public:
+    FindableFloor(const PrizeFacts& pf, const DerivedIndex& index, const PrizesTuning& pt,
+                  std::vector<db::DungeonTableRow>& dungeons, const std::vector<std::vector<db::DungeonPrizeRow>>& heads,
+                  std::vector<std::vector<db::DungeonPrizeRow>>& lessers,
+                  const std::vector<std::vector<FloorMiss>>& misses)
+        : pf_(pf), facts_(pf.facts), in_(pf.in), index_(index), pt_(pt), dungeons_(dungeons), heads_(heads),
+          lessers_(lessers), misses_(misses), states_(dungeons.size()) {
+        for (const db::RegionBorderRow& b : in_.region_borders) {  // P6-04a's neighbours, sorted and unique
+            borders_.emplace_back(b.a, b.b);
+            borders_.emplace_back(b.b, b.a);
+        }
+        std::stable_sort(borders_.begin(), borders_.end());
+        borders_.erase(std::unique(borders_.begin(), borders_.end()), borders_.end());
+    }
+
+    // 4.1 to 4.8; the counts into `out`.
+    void run(PrizeOutcome& out) {
+        std::int64_t findables = 0;
+        for (std::size_t k = 0; k < dungeons_.size(); ++k) {
+            for (const db::DungeonPrizeRow& r : heads_[k]) {
+                findables += bit(r.kind == PRIZE_ARTIFACT || r.kind == PRIZE_ITEM);
+            }
+            for (const db::DungeonPrizeRow& r : lessers_[k]) {
+                findables += bit(r.kind == PRIZE_ARTIFACT || r.kind == PRIZE_ITEM);
+            }
+        }
+        const std::int64_t need = std::max<std::int64_t>(0, pt_.floor_findables - findables);
+        std::int64_t laid = 0;
+        if (need > 0) {
+            for (std::size_t k = 0; k < dungeons_.size(); ++k) {
+                prepare(k);
+            }
+            while (laid < need) {
+                const std::size_t k = pick();
+                if (k >= dungeons_.size()) {
+                    break;  // 4.5: no candidate remains
+                }
+                lay(k, out);
+                ++laid;
+            }
+        }
+        out.floor_added = laid;
+        out.floor_short = std::max<std::int64_t>(0, pt_.floor_findables - checked_add(findables, laid));
+        out.floor_applied = laid > 0;
+    }
+
+private:
+    struct Offer {
+        db::DungeonPrizeRow row;
+        int source = 0;       // 1 to 20 (5 for the smithwork of record)
+        int tier = 2;         // k11: 0 a miss, 1 the smithwork of record, 2 sources 16 to 20 and repeats
+        std::int64_t p = 0;   // a miss's or 5r's chance (k12)
+        std::int64_t rec_civ = 0;  // 5r: c = rec(s)
+    };
+    struct State {
+        bool eligible = false;
+        SiteInfo site;
+        std::vector<Offer> offers;  // 4.3 steps 1 to 3 (R8 first)
+        std::size_t next = 0;
+        int floor_source = 0;       // the floor-only source of step 3 (0 none)
+        Forced forced;
+        std::vector<LesserRow> extra;  // the floor-only rows by ascending r
+        std::int64_t laid = 0;
+    };
+    struct Pool {
+        std::vector<std::pair<std::int64_t, std::int64_t>> own, near;  // (beast, w_R) and (beast, w_N), ascending beast
+    };
+
+    using Key = std::array<std::int64_t, 12>;
+
+    // 2: an undead inhabitant.
+    [[nodiscard]] bool undead(const db::DungeonTableRow& d) const {
+        if (d.inhabitant_type == INHABITANT_RESTLESS) {
+            return true;
+        }
+        if (d.inhabitant_type == INHABITANT_MONSTER) {
+            const db::MonsterRow* m = facts_.monster(d.inhabitant);
+            return m != nullptr && pf_.wake(m->kind) == 2;
+        }
+        if (d.inhabitant_type == INHABITANT_DRAWN) {
+            return pf_.wake(d.inhabitant) == 2;
+        }
+        return false;
+    }
+
+    // 4.2: the class of a floor item of source 16 or 17 and its figure.
+    [[nodiscard]] std::pair<std::int64_t, std::int64_t> floor_class(std::uint64_t u, int i, std::int64_t civ,
+                                                                    std::int64_t year, bool capital) const {
+        const std::int64_t caster = civ != 0 ? pf_.caster(civ, year) : 0;
+        const std::int64_t w[5] = {
+            1, 1, i == SOURCE_FALLEN_ARMS && capital ? pt_.floor_regalia_weight : 0,
+            civ != 0 && (pf_.faith(civ, year) || pf_.temple(civ, year)) ? pt_.floor_relic_weight : 0,
+            civ != 0 && caster != 0 ? pt_.floor_staff_weight : 0};
+        std::vector<std::int64_t> kinds, weights;
+        for (std::int64_t c = 0; c < 5; ++c) {
+            if (w[c] > 0) {
+                kinds.push_back(c + 1);
+                weights.push_back(w[c]);
+            }
+        }
+        const std::int64_t subkind = kinds[history::weighted(u, weights)];
+        return {subkind, subkind == ITEM_STAFF ? caster : 0};
+    }
+
+    // 4.3: origin(L) of a pure lair.
+    [[nodiscard]] std::int64_t lair_origin(const SiteInfo& s) const {
+        if (const db::MonsterRow* m = s.monster != 0 ? facts_.monster(s.monster) : nullptr) {
+            return m->born_event;
+        }
+        for (const db::MonsterRow& m : in_.monsters) {  // ascending id: the smallest
+            if (m.lair_site == s.id) {
+                return m.born_event;
+            }
+        }
+        return s.origin_event;
+    }
+
+    // 4.3 step 3: the floor-only source of a candidate (0 none).
+    [[nodiscard]] int floor_source_of(const State& st, const db::DungeonTableRow& d) const {
+        const SiteInfo& s = st.site;
+        // A fallen fortress is a lair on a town (history) or a ruin (derived), as in pass 1.
+        if (d.origin == ORIGIN_FALLEN_FORTRESS && town_of(facts_, s) != nullptr &&
+            ((s.kind == 1 && !s.derived) || (s.kind == SITE_KIND_RUIN && s.derived))) {
+            return SOURCE_FALLEN_ARMS;
+        }
+        if (s.derived) {
+            return s.kind == SITE_KIND_BARROW ? SOURCE_BATTLE_DEAD : 0;
+        }
+        if (s.kind == 1 && s.settlement == 0) {
+            if (pf_.lair_raid(s.id) != 0) {
+                return SOURCE_RAID_SPOILS;
+            }
+            return pt_.floor_last_resort >= FLOOR_LAST_QUIET ? SOURCE_SEEKERS_ARMS : 0;
+        }
+        return s.kind == 3 ? SOURCE_MINERS_ARMS : 0;
+    }
+
+    // 4.3 steps 3 and 4: the floor-only source i of the candidate with repeat
+    // index r; none when its source_event is 0 (audit A1).
+    [[nodiscard]] std::optional<Offer> floor_only(const State& st, int i, std::int64_t r) const {
+        const SiteInfo& s = st.site;
+        Offer o;
+        o.source = i;
+        o.row = db::DungeonPrizeRow{0, s.id, PRIZE_ITEM, 0, 0, 1, 0, 0, 0, 0};
+        const std::uint64_t u = kz(in_, 2, s.id, i, static_cast<std::uint64_t>(r));
+        switch (i) {
+            case SOURCE_FALLEN_ARMS: {
+                const db::SettlementRow* town = town_of(facts_, s);
+                const std::int64_t c = pf_.record_realm(*town, pt_.floor_realm_of_record);
+                const bool capital = pf_.capital(town->id);
+                const auto [subkind, figure] = floor_class(u, i, c, pf_.ruin_year(*town), capital);
+                o.row.subkind = subkind;
+                o.row.figure = figure;
+                o.row.civ = c;
+                o.row.source_event = town->ruin_event;
+                o.row.quality = 1 + bit(pt_.floor_quality == 1 && (town->kind >= 3 || capital));
+                break;
+            }
+            case SOURCE_RAID_SPOILS: {
+                const std::int64_t x = pf_.lair_raid(s.id);
+                const db::EventRow* e = facts_.event(x);
+                if (e == nullptr) {
+                    return std::nullopt;
+                }
+                const std::int64_t m = pf_.raider(x, s.id);
+                const std::int64_t c = facts_.role_first(*e, "civilization");
+                const auto [subkind, figure] = floor_class(u, i, c, e->year, false);
+                o.row.subkind = subkind;
+                o.row.figure = figure;
+                o.row.civ = c;
+                o.row.source_event = x;
+                o.row.quality = 1 + bit(pt_.floor_raid_dead >= 1 && facts_.value(*e, "dead") >= pt_.floor_raid_dead) +
+                                bit(pt_.floor_raid_count >= 1 && pf_.raids(m) >= pt_.floor_raid_count);
+                break;
+            }
+            case SOURCE_MINERS_ARMS: {
+                const std::int64_t delve = pf_.last_delve(s.id);
+                o.row.subkind = arms_or_armour(u);
+                o.row.civ = s.founder_civ;
+                o.row.source_event = delve != 0 ? delve : s.origin_event;
+                break;
+            }
+            case SOURCE_BATTLE_DEAD:
+                o.row.subkind = arms_or_armour(u);
+                o.row.source_event = s.origin_event;
+                break;
+            default:  // SOURCE_SEEKERS_ARMS
+                o.row.subkind = arms_or_armour(u);
+                o.row.source_event = lair_origin(s);
+                break;
+        }
+        if (o.row.source_event == 0) {
+            return std::nullopt;
+        }
+        return o;
+    }
+
+    // 4.3 step 2: the smithwork of record of a fallen fortress whose town has no owner.
+    [[nodiscard]] std::optional<Offer> smithwork_of_record(const State& st, const db::DungeonTableRow& d) const {
+        const SiteInfo& s = st.site;
+        const db::SettlementRow* town = town_of(facts_, s);
+        if (pt_.floor_realm_of_record != 1 || d.origin != ORIGIN_FALLEN_FORTRESS || town == nullptr ||
+            (s.kind != 1 && s.kind != SITE_KIND_RUIN) || town->owner_civ != 0) {
+            return std::nullopt;
+        }
+        const std::int64_t c = pf_.record_realm(*town, 1);
+        const Forge f = forge_of(pf_, c);
+        if (c == 0 || !f.exists || f.event == 0) {
+            return std::nullopt;
+        }
+        Offer o;
+        o.source = SOURCE_SMITHWORK;
+        o.tier = 1;
+        o.p = pt_.smithwork;
+        o.rec_civ = c;
+        o.row = db::DungeonPrizeRow{0,
+                                    s.id,
+                                    PRIZE_ITEM,
+                                    arms_or_armour(kz(in_, 2, s.id, SOURCE_SMITHWORK, 0)),
+                                    0,
+                                    depth_steps(f.depth),
+                                    0,
+                                    c,
+                                    f.smith,
+                                    f.event};
+        return o;
+    }
+
+    // Eligibility (8.1) and the offers of 4.3 for dungeon k.
+    void prepare(std::size_t k) {
+        State& st = states_[k];
+        const db::DungeonTableRow& d = dungeons_[k];
+        st.site = site_info(facts_, index_, d.site);
+        st.eligible = pt_.lesser_max > 0 && d.goal_type == GOAL_NONE && st.site.found && !held(facts_, st.site);
+        if (!st.eligible) {
+            return;
+        }
+        std::vector<FloorMiss> ms;
+        for (const FloorMiss& m : misses_[k]) {  // 4.3 step 1: chance > 0 and an event
+            if (m.p > 0 && m.row.source_event != 0) {
+                ms.push_back(m);
+            }
+        }
+        std::stable_sort(ms.begin(), ms.end(), [](const FloorMiss& a, const FloorMiss& b) {
+            return std::make_pair(-a.p, a.source) < std::make_pair(-b.p, b.source);
+        });
+        for (const FloorMiss& m : ms) {
+            Offer o;
+            o.row = m.row;
+            o.source = m.source;
+            o.tier = 0;
+            o.p = m.p;
+            st.offers.push_back(o);
+        }
+        if (std::optional<Offer> o = smithwork_of_record(st, d)) {  // step 2
+            st.offers.push_back(*o);
+        }
+        st.floor_source = floor_source_of(st, d);  // step 3
+        if (st.floor_source != 0) {
+            if (std::optional<Offer> o = floor_only(st, st.floor_source, 0)) {
+                const bool rare = o->row.subkind >= ITEM_REGALIA &&
+                                  (st.floor_source == SOURCE_FALLEN_ARMS || st.floor_source == SOURCE_RAID_SPOILS);
+                st.offers.insert(rare ? st.offers.begin() : st.offers.end(), *o);  // R8
+            }
+        }
+    }
+
+    // The candidate's next offer: the first unused of 4.3 steps 1 to 3, then
+    // (step 4) the repeats of its floor-only source.
+    [[nodiscard]] std::optional<Offer> next_offer(const State& st) const {
+        if (st.next < st.offers.size()) {
+            return st.offers[st.next];
+        }
+        if (pt_.floor_last_resort == FLOOR_LAST_REPEAT && st.floor_source != 0 && !st.extra.empty()) {
+            return floor_only(st, st.floor_source, static_cast<std::int64_t>(st.extra.size()));
+        }
+        return std::nullopt;
+    }
+
+    // 4.6: the guard pool of region R (cached).
+    const Pool& pool(std::int64_t region) {
+        const auto found = pools_.find(region);
+        if (found != pools_.end()) {
+            return found->second;
+        }
+        Pool p;
+        std::vector<std::int64_t> near;
+        for (auto it = std::lower_bound(borders_.begin(), borders_.end(), std::make_pair(region, std::int64_t{0}));
+             it != borders_.end() && it->first == region; ++it) {
+            near.push_back(it->second);  // ascending region
+        }
+        for (const db::BeastRow* b : pf_.beasts()) {  // ascending beast id
+            if (b->menace < pt_.den_menace_min) {
+                continue;
+            }
+            const std::int64_t c = pf_.beast_count(region, b->id);
+            if (c > 0) {
+                const std::int64_t w = checked_mul(c, b->menace);
+                if (w > 0) {
+                    p.own.emplace_back(b->id, w);
+                }
+            }
+            std::int64_t wn = 0;
+            for (const std::int64_t r : near) {
+                const std::int64_t cn = pf_.beast_count(r, b->id);
+                if (cn > 0) {
+                    wn = checked_add(wn, checked_mul(cn, b->menace));
+                }
+            }
+            if (wn > 0) {
+                p.near.emplace_back(b->id, wn);
+            }
+        }
+        return pools_.emplace(region, std::move(p)).first->second;
+    }
+
+    // 4.4: guardable.
+    bool guardable(const db::DungeonTableRow& d, std::int64_t region) {
+        if (d.inhabitant_type != INHABITANT_NONE) {
+            return !undead(d);
+        }
+        const Pool& p = pool(region);
+        return !p.own.empty() || (pt_.floor_guard == FLOOR_GUARD_NEIGHBOURS && !p.near.empty());
+    }
+
+    [[nodiscard]] bool holds(std::size_t k, bool findable_only) const {
+        const std::array<const std::vector<db::DungeonPrizeRow>*, 2> both = {&heads_[k], &lessers_[k]};
+        for (const std::vector<db::DungeonPrizeRow>* rows : both) {
+            for (const db::DungeonPrizeRow& r : *rows) {
+                if (!findable_only || r.kind == PRIZE_ARTIFACT || r.kind == PRIZE_ITEM) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    [[nodiscard]] static std::int64_t count(const std::map<std::int64_t, std::int64_t>& m, std::int64_t key) {
+        const auto it = m.find(key);
+        return it == m.end() ? 0 : it->second;
+    }
+
+    // 4.4: the pick key of candidate k for offer o.
+    Key key_of(std::size_t k, const Offer& o) {
+        const State& st = states_[k];
+        const db::DungeonTableRow& d = dungeons_[k];
+        const std::int64_t sub = o.row.subkind;
+        return Key{st.laid,
+                   bit(o.source == SOURCE_SEEKERS_ARMS),
+                   bit(laid_events_.count(o.row.source_event) != 0),
+                   bit(undead(d)),
+                   count(laid_region_, st.site.region),
+                   count(laid_subkind_, sub) + bit(sub == ITEM_ARMS || sub == ITEM_ARMOUR),
+                   count(laid_source_, o.source),
+                   bit(holds(k, true)),
+                   pt_.floor_guard == FLOOR_GUARD_NONE ? 0 : bit(!guardable(d, st.site.region)),
+                   bit(holds(k, false)),
+                   o.tier,
+                   o.tier <= 1 ? -o.p : 0};
+    }
+
+    // 4.4: the candidate of smallest key, ascending site with a strict <; the
+    // number of dungeons when none.
+    std::size_t pick() {
+        std::size_t best = dungeons_.size();
+        Key best_key{};
+        for (std::size_t k = 0; k < dungeons_.size(); ++k) {
+            const State& st = states_[k];
+            if (!st.eligible || static_cast<std::int64_t>(lessers_[k].size()) >= pt_.lesser_max) {
+                continue;
+            }
+            const std::optional<Offer> o = next_offer(st);
+            if (!o) {
+                continue;
+            }
+            const Key key = key_of(k, *o);
+            if (best == dungeons_.size() || key < best_key) {
+                best = k;
+                best_key = key;
+            }
+        }
+        return best;
+    }
+
+    // 4.5 and 4.6: candidate k takes its prospective item, then (its first) its guard.
+    void lay(std::size_t k, PrizeOutcome& out) {
+        State& st = states_[k];
+        db::DungeonTableRow& d = dungeons_[k];
+        const Offer o = *next_offer(st);
+        if (st.next < st.offers.size()) {
+            ++st.next;
+        }
+        if (o.tier == 0) {
+            st.forced.sources.insert(o.source);
+        } else if (o.tier == 1) {
+            st.forced.sources.insert(SOURCE_SMITHWORK);
+            st.forced.rec5 = o.rec_civ;
+        } else {
+            st.extra.push_back(LesserRow{o.row, o.source});
+        }
+        const std::vector<LesserRow> base = lesser_rows(pf_, index_, pt_, d, st.forced, nullptr);
+        if (o.tier <= 1) {  // the forced row is the prospective one (every draw is keyed)
+            const auto it = std::find_if(base.begin(), base.end(), [&o](const LesserRow& r) { return r.source == o.source; });
+            if (it == base.end() || !(it->row == o.row)) {
+                fail("floor: the forced source " + num(o.source) + " of s" + num(d.site) + " differs from its offer");
+            }
+        }
+        lessers_[k] = rows_of(base);
+        for (const LesserRow& r : st.extra) {
+            lessers_[k].push_back(r.row);
+        }
+        if (static_cast<std::int64_t>(lessers_[k].size()) > pt_.lesser_max) {
+            fail("floor: s" + num(d.site) + " holds more than lesser_max lesser prizes");
+        }
+        const bool first = st.laid == 0;
+        ++st.laid;
+        laid_events_.insert(o.row.source_event);
+        ++laid_region_[st.site.region];
+        ++laid_subkind_[o.row.subkind];
+        ++laid_source_[o.source];
+        if (first && pt_.floor_guard >= FLOOR_GUARD_REGION && d.inhabitant_type == INHABITANT_NONE) {
+            guard(d, st.site.region, out);
+        }
+    }
+
+    // 4.6: the first non-empty group of the four gives the guard.
+    void guard(db::DungeonTableRow& d, std::int64_t region, PrizeOutcome& out) {
+        const Pool& p = pool(region);
+        const bool wide = pt_.floor_guard == FLOOR_GUARD_NEIGHBOURS;
+        for (std::uint64_t g = 0; g < 4; ++g) {
+            const bool near = g == 1 || g == 3;
+            const bool given = g >= 2;
+            if (near && !wide) {
+                continue;
+            }
+            std::vector<std::int64_t> ids, weights;
+            for (const auto& [beast, w] : near ? p.near : p.own) {
+                if ((given_.count(beast) != 0) == given) {
+                    ids.push_back(beast);
+                    weights.push_back(w);
+                }
+            }
+            if (ids.empty()) {
+                continue;
+            }
+            const std::int64_t beast = ids[history::weighted(kz(in_, 4, d.site, 0, g), weights)];
+            d.inhabitant_type = INHABITANT_BEASTS;
+            d.inhabitant = beast;
+            given_.insert(beast);
+            ++out.floor_guarded;
+            return;
+        }
+        ++out.floor_unguarded;
+    }
+
+    const PrizeFacts& pf_;
+    const Facts& facts_;
+    const SitesInput& in_;
+    const DerivedIndex& index_;
+    const PrizesTuning& pt_;
+    std::vector<db::DungeonTableRow>& dungeons_;
+    const std::vector<std::vector<db::DungeonPrizeRow>>& heads_;
+    std::vector<std::vector<db::DungeonPrizeRow>>& lessers_;
+    const std::vector<std::vector<FloorMiss>>& misses_;
+    std::vector<State> states_;
+    std::vector<std::pair<std::int64_t, std::int64_t>> borders_;  // (a, b) and (b, a), ascending, unique
+    std::map<std::int64_t, Pool> pools_;
+    std::set<std::int64_t> laid_events_, given_;
+    std::map<std::int64_t, std::int64_t> laid_region_, laid_subkind_, laid_source_;
+};
 
 }  // namespace
 
@@ -911,7 +1600,7 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
     // First pass: tenants, artifact goals, the rows of 7.2 and the lesser rows
     // of 8 for every dungeon, ids and lesser goals left for the last pass.
     std::vector<std::vector<db::DungeonPrizeRow>> heads(out.dungeons.size()), lessers(out.dungeons.size());
-    std::vector<FloorMiss> misses;
+    std::vector<std::vector<FloorMiss>> misses_by(out.dungeons.size());
     for (std::size_t k = 0; k < out.dungeons.size(); ++k) {
         db::DungeonTableRow& d = out.dungeons[k];
         const SiteInfo s = site_info(facts, index, d.site);
@@ -949,10 +1638,17 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
                                                pf.last_raid(m->id)});
         }
         heads[k] = std::move(rows);
-        lessers[k] = lesser_for(pf, index, t, pt, d, 0, &misses);  // 8
+        lessers[k] = rows_of(lesser_rows(pf, index, pt, d, Forced{}, &misses_by[k]));  // 8
     }
-    // L-P10: the floor item, when no artifact row and no lesser item row was laid.
-    if (pt.floor_item == 1) {
+    std::vector<FloorMiss> misses;  // ascending site, then source
+    for (const std::vector<FloorMiss>& m : misses_by) {
+        misses.insert(misses.end(), m.begin(), m.end());
+    }
+    if (pt.floor_item == 1 && pt.floor_findables >= 1) {
+        // P6-07b 4: the floor of findables replaces 8.4.
+        FindableFloor(pf, index, pt, out.dungeons, heads, lessers, misses_by).run(out);
+    } else if (pt.floor_item == 1) {
+        // L-P10: the floor item, when no artifact row and no lesser item row was laid.
         bool any = false;
         for (std::size_t k = 0; k < out.dungeons.size() && !any; ++k) {
             for (const db::DungeonPrizeRow& r : heads[k]) {
@@ -971,7 +1667,7 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
         if (!any && best != nullptr) {
             for (std::size_t k = 0; k < out.dungeons.size(); ++k) {
                 if (out.dungeons[k].site == best->site) {
-                    lessers[k] = lesser_for(pf, index, t, pt, out.dungeons[k], best->source);
+                    lessers[k] = lesser_for(pf, index, pt, out.dungeons[k], best->source);
                     out.floor_applied = true;
                     break;
                 }
@@ -1002,7 +1698,7 @@ PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const 
                 }
             }
             if (pick < out.dungeons.size()) {
-                lessers[pick] = lesser_for(pf, index, t, pt, out.dungeons[pick], SOURCE_FALLEN_ARMS);
+                lessers[pick] = lesser_for(pf, index, pt, out.dungeons[pick], SOURCE_FALLEN_ARMS);
                 out.floor_applied = true;
             }
         }
@@ -1052,7 +1748,8 @@ std::vector<db::DungeonPrizeRow> lesser_prizes_of(const SitesInput& input, const
     const sites_detail::Facts facts(input);
     const sites_detail::DerivedIndex index(facts, derived);
     const sites_detail::PrizeFacts pf(facts);
-    return sites_detail::lesser_for(pf, index, t, pt, dungeon);
+    (void)t;
+    return sites_detail::lesser_for(pf, index, pt, dungeon);
 }
 
 }  // namespace worldgen::derive

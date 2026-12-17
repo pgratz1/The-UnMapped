@@ -12,6 +12,7 @@
 #include "data/text.hpp"
 #include "worldgen/data/content.hpp"
 #include "worldgen/data/schema.hpp"
+#include "worldgen/derive/sites.hpp"
 
 namespace worldgen::data {
 
@@ -337,6 +338,12 @@ Schema derive_prizes_schema() {
     fields.push_back(i("long_reign_years", 1, 1000));
     // Lead ruling L-P10: optional, absent = 0 = no floor item.
     fields.push_back(Field::optional("floor_item", Type::integer(0, 1), Value::integer(0)));
+    // P6-07b 7.1: the ten fields of the floor of findables, each optional, absent = 0 = off.
+    for (const derive::PrizesField& f : derive::prizes_fields()) {
+        if (f.late) {
+            fields.push_back(Field::optional(std::string(f.name), Type::integer(f.min, f.max), Value::integer(0)));
+        }
+    }
     return Schema(std::move(fields), {});
 }
 

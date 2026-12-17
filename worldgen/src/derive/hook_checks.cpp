@@ -62,6 +62,7 @@ std::optional<std::string> chronicle_problem(std::span<const db::ChronicleRow> r
     if (input != nullptr) {  // 10.1 before the first lookup
         check_place_world(PlaceWorld{in.settlements, in.civilizations, in.events, in.event_participants, in.sites,
                                      in.derived_sites});
+        check_hooks_input(in);  // P6-07b A3 (its error is returned as quest_hook's)
     }
     for (const db::ChronicleRow& r : rows) {  // C3
         const char* missing = nullptr;
@@ -220,6 +221,7 @@ std::optional<std::string> hook_problem(const HookTables& tb, const HookCheckWor
     if (input != nullptr) {  // 10.1 before the first lookup
         check_place_world(PlaceWorld{in.settlements, in.civilizations, in.events, in.event_participants, in.sites,
                                      in.derived_sites});
+        check_hooks_input(in);  // P6-07b 9.2: the new first step after check_place_world
     }
     const auto param_values = [&params_of](std::int64_t hook) {
         std::vector<std::int64_t> v;
@@ -272,7 +274,15 @@ std::optional<std::string> hook_problem(const HookTables& tb, const HookCheckWor
             } else if (const db::DerivedSiteRow* d = r.site != 0 ? by_id(in.derived_sites, r.site) : nullptr) {
                 pr = d->region, px = d->x, py = d->y;
             } else if (t->number == 1) {
+                // P6-07b A2: a T1 row with site 0 has its open holding's cell.
                 check = false;
+                for (const db::ArtifactHoldingRow& h : in.artifact_holdings) {
+                    if (h.artifact == r.target_id && !h.to_year) {
+                        pr = h.region, px = h.x, py = h.y;
+                        check = true;
+                        break;
+                    }
+                }
             } else if (const db::SettlementRow* u = r.settlement != 0 ? by_id(in.settlements, r.settlement) : nullptr) {
                 pr = u->region, px = u->x, py = u->y;
             } else if (const db::RegionRow* g = by_id(in.regions, r.region)) {
@@ -362,6 +372,11 @@ std::optional<std::string> chronicle_tables_problem(std::span<const db::Chronicl
     try {
         return chronicle_problem(rows, world, input);
     } catch (const FatalError& e) {
+        // P6-07b A3: an input out of key order is returned as quest_hook's.
+        const std::string what = e.what();
+        if (what.starts_with("hooks: input ")) {
+            return "quest_hook: " + what;
+        }
         return with_prefix(e, "chronicle");
     }
 }

@@ -262,6 +262,8 @@ struct PrizeOutcome {
     std::vector<db::DungeonPrizeRow> prizes;
     std::vector<std::pair<std::int64_t, int>> tenant_rules;  // (site, T1..T4) of each site the rule ran for
     bool floor_applied = false;                               // L-P10
+    // P6-07b 4.8 (all 0 unless the floor of findables runs).
+    std::int64_t floor_added = 0, floor_short = 0, floor_guarded = 0, floor_unguarded = 0;
 };
 [[nodiscard]] PrizeOutcome finish_prizes(const Facts& facts, const DerivedIndex& index, const SitesTuning& t,
                                          const PrizesTuning& pt, std::span<const db::DerivedSiteRow> derived,

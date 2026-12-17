@@ -651,6 +651,10 @@ SitesResult derive_sites(const SitesInput& input, const SitesTuning& t, const Pr
     r.links = std::move(o.links);
     r.prizes = std::move(o.prizes);
     r.floor_applied = o.floor_applied;
+    r.floor_added = o.floor_added;
+    r.floor_short = o.floor_short;
+    r.floor_guarded = o.floor_guarded;
+    r.floor_unguarded = o.floor_unguarded;
     return r;
 }
 
@@ -794,6 +798,11 @@ void run_sites(StageContext& context) {
         context.set_meta_integer(std::string(derive::META_PRIZES_PREFIX) + std::string(f.name), pt.*(f.member));
     }
     context.set_meta_integer(derive::META_PRIZES_FLOOR_APPLIED, r.floor_applied ? 1 : 0);
+    // P6-07b 4.8 and 8: the counts of the floor of findables.
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_ADDED, r.floor_added);
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_SHORT, r.floor_short);
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_GUARDED, r.floor_guarded);
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_UNGUARDED, r.floor_unguarded);
 }
 
 }  // namespace worldgen::stages
