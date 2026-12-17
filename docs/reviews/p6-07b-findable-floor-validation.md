@@ -24,7 +24,7 @@ The headless check accepts the two new v11 report lines (it reads layers and the
 
 | # | Bound | Measured (A / B / pooled) | Verdict |
 | --- | --- | --- | --- |
-| FF1 | at least 4 findables, `floor_short` 0, every world | worlds below 4: 0 / 0 / 0; short > 0: 0 / 0 / 0; seeds with exactly 4 after the floor: 23+ in A | pass |
+| FF1 | at least 4 findables, `floor_short` 0, every world | worlds below 4: 0 / 0 / 0; short > 0: 0 / 0 / 0; worlds with exactly 4 findables: 23 in A, 15 in B (listed by the census) | pass |
 | FF2 | F < 4 worlds get exactly need; changed worlds = exactly those | floor worlds 45 / 48 / 93; items 93 / 108 / 201 = need in each; changed without need 0, need without change 0 | pass (items 201 against the expected 187: the spec's figure was an estimate, the rule holds) |
 | FF3 | every floor item hooked; every world at least min(F, 4) hooked | 93 of 93 / 108 of 108 / 201 of 201; worlds below: 0 | pass |
 | FF4 | at least 95% of empty floor dungeons guarded | 91 of 91 (100%) / 106 of 107 (99.1%) / 197 of 198 (99.5%); groups g0 130, g1 42, g2 21, g3 4, none 1 | pass |
@@ -56,7 +56,7 @@ The headless check accepts the two new v11 report lines (it reads layers and the
 
 2048, seeds 0 to 9: findables 9 to 30, `floor_added` 0 in all ten (no floor is needed there), hooks 27 to 57.
 
-Floor in the hash cases: of the eleven worlds with history, five are floor worlds (`fa-orders-exile-1024` 2 added, `hist-dense-1024` 3, `hist-races-elf-orc-1024` 4, `hist-span-2000-512` 4; `p6-hooks-1024`, seed 85, has F 5 and no floor, but holds T9 and T12).
+Floor in the hash cases: of the eleven worlds with history, four are floor worlds (`fa-orders-exile-1024` 2 added, `hist-dense-1024` 3, `hist-races-elf-orc-1024` 4, `hist-span-2000-512` 4; `p6-hooks-1024`, seed 85, has F 5 and no floor, but holds T9 and T12).
 
 ## The question on invariant 8 and the faction-cap exemption
 
