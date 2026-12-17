@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 444, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 448, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -40,6 +40,15 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### P6-08 settlement plans (answered by Paul in the session, 2026-12-17)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08-1 | May a town span a river, with bridges, or should it keep to one bank? | Span it. | Paul, 2026-12-17: "Definitely let is span organically if possible." | `docs/specs/p6-08-settlement-plans.md` 30; proposals "Settlement plans (P6-08)" |
+| Q-P6-08-2 | Do the six layouts fit each people (round human towns, irregular hedged elven ones, square orc camps on a grid, dwarven gate courts over a hold below, goblin warrens, small faerie tree rings)? | Yes, with pictures once the first plans are drawn. | Paul: "I think so yes." | same |
+| Q-P6-08-3 | Does a dwarven hold show about 30% of its radius above ground, as a walled gate court? | Yes. | Paul: "sounds reasonable, could also just be all underground but the gate itself." The lead's reading: the court in this stage; P6-08b lets a hold in steep ground show only its gate. | same |
+| Q-P6-08-4 | Are the faeries the only people who fell no trees inside their settlements? | Yes. | Paul: "agreed." | same |
 
 ### More mythical and magical creatures (answered by Paul in the session, 2026-12-17)
 

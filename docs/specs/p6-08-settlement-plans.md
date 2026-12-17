@@ -1,6 +1,6 @@
 # P6-08 Settlement plans
 
-Status: **r2, approved by the lead, 2026-12-17**, with the recommendations of section 29 and the rulings L-P1 to L-P4 (revision notes); the questions of section 30 are with Paul and the build follows the recommendations meanwhile. Baseline: generator 0.53.0 (P6-07a), schema 29, world report v12, history report v23, 168 streams, 23 `world-hashes.sh` cases. This stage is generator **0.54.0**, schema **30** (three tables), world report **v13**, history report v23 unchanged, **170** streams. It changes no history byte and no row of any table or layer that exists at 0.53.0 except `meta` (overview 5.2).
+Status: **r2, approved by the lead, 2026-12-17**, with the recommendations of section 29 and the rulings L-P1 to L-P4 (revision notes); and Paul's answers of 2026-12-17 (section 30). Baseline: generator 0.53.0 (P6-07a), schema 29, world report v12, history report v23, 168 streams, 23 `world-hashes.sh` cases. This stage is generator **0.54.0**, schema **30** (three tables), world report **v13**, history report v23 unchanged, **170** streams. It changes no history byte and no row of any table or layer that exists at 0.53.0 except `meta` (overview 5.2).
 
 Read: P6-00 (3.1 rows P6-08, P6-08a, P6-09; 4 items 35, 36; 5; 6); design 7 ("Style of built places", "Cities and villages"), line 485 (plan units), "Seats" (section 9); proposals "Both digests applied ..." (footprints), "References for town and dungeon layout"; P6-03 (road chains, `RoadIndex`), P6-06a (ferry landings), P6-04 (sites, burial grounds), P6-07a (`RockIndex`); the layout research notes of 2026-12-17 (methods only; no source code read; TownGeneratorOS GPL-3.0 and MapGenerator LGPL/GPL are not read as code).
 
@@ -449,7 +449,7 @@ Settlement plans are three tables (schema 30): `plan_kit` (an echo of the new da
 4. **Faeries keep their trees** (no clearing inside, thin ring 16 m), unlike every other people. Recommend: yes, it reads as "within living trees".
 5. **Split** P6-08b richer race kits (house lots, terraces, warrens, trunk rings, wall towers) as its own stage before P6-09. Recommend: yes.
 
-The build meanwhile: as specified, with the recommendations.
+**Answered by Paul, 2026-12-17:** 1 "Definitely let is span organically if possible"; 2 "I think so yes"; 3 "sounds reasonable, could also just be all underground but the gate itself"; 4 "agreed". Item 5 is the lead's: accepted. No rule of this spec changes. For P6-08b: a dwarven hold in steep ground shows only its gate; and river towns are looked at in the review images for how natural the crossing reads (both banks built, streets that lead to the bridge).
 
 ## Revision notes
 

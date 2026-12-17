@@ -2662,3 +2662,15 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - P6-08a Creatures of place: a derivation stage after the settlement plans (P6-08) and before the site plans (P6-09), so that layouts are designed around who lives there. It places creatures as dungeon inhabitants and wilderness dwellers after history is finished; no history byte changes.
 - P6-09a New named monsters: three or four kinds that act in history (candidates: hydra, griffin, hag, lake serpent), which raid, hoard and are slain by heroes as dragons are. It comes at the end of the phase, before the phase close (P6-10). It reopens history, which P6-02 had closed, so every world changes and the balance targets are measured again.
 - Status: decided; specs to be written.
+
+### Settlement plans (P6-08), Paul's answers of 2026-12-17
+
+- Date: 2026-12-17
+- From: lead (spec `docs/specs/p6-08-settlement-plans.md` r2); answers by Paul in the session (Q-P6-08-1 to 4)
+- Design section: 7 (Style of built places, Cities and villages), 6 (schema 30)
+- A town may span a river, as organically as the ground allows: the footprint grows over both banks, streets cross where they lead, and a bridge stands where a street crosses. Lakes and the sea still stop a town.
+- The six layouts of the spec's section 14 are approved as each people's form.
+- Dwarves: a walled gate court above ground (about 30% of the hold's radius) with the hold below. Paul added that a hold could be all underground but for the gate. Lead's reading: both occur; P6-08b lets a hold in steep ground show only its gate, and a hold on gentler land keeps the court.
+- Faeries alone fell no trees inside their settlements.
+- The schema and the readings P-1 to P-4 are in the spec's section 28.
+- Status: in work.
