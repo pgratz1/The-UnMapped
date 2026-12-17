@@ -613,6 +613,8 @@ run_step("editor import" "${GODOT}" --headless --path "${PROJECT_DIR}" --import)
 # P6-07 14: the quest-hook templates each check world holds (check Q4,
 # --expect-hook <key> per template; the scan script's hook_<key> words). At
 # 0.51.0 no check world has regalia_held, dark_blade_rest or heir_in_exile.
+# Since 0.52.0 seed 90 has no hidden_cult_sanctum (its cult reaches faction_cap,
+# P6-07b 6.4); seed 272 still holds it.
 function(hook_args out_var)
     set(_a "")
     foreach(_k IN LISTS ARGN)
@@ -620,7 +622,7 @@ function(hook_args out_var)
     endforeach()
     set(${out_var} ${_a} PARENT_SCOPE)
 endfunction()
-hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk)
+hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk)
 hook_args(_hooks_272 corrupt_court hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_exile order_disbanded guild_barred lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
 hook_args(_hooks_161 relic_lost relic_hoarded corrupt_court cult_exiles order_exile order_disbanded lair_near_town claim_unpressed hero_lost road_given_up chronicle_sought book_sought restless_dead prize_talk)
 hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
