@@ -1522,6 +1522,10 @@ def main(argv):
             prr.use_version("0.44.0")
             use_groups("0.44.0")
             GENERATOR_VERSION = "0.44.0"
+        elif v == "0.51.0":   # P6-07 (L-M1): no browser change; the 0.44.0 rules stamped 0.51.0, schema 28
+            prr.use_version("0.51.0")
+            use_groups("0.44.0")
+            GENERATOR_VERSION = "0.44.0"
         elif v == "0.50.0":   # P6-06a (L-M1): no browser change; the 0.44.0 rules stamped 0.50.0, schema 27
             prr.use_version("0.50.0")
             use_groups("0.44.0")
