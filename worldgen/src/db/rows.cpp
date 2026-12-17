@@ -705,6 +705,40 @@ Result<std::vector<LandMarkTableRow>> read_land_mark_rows(const WorldReader& wor
     });
 }
 
+// Schema 25 (P6-04a 12.1).
+Result<std::vector<DungeonPrizeRow>> read_dungeon_prize_rows(const WorldReader& world) {
+    return read_rows<DungeonPrizeRow>(world, DUNGEON_PRIZE_TABLE, [](Columns& c) {
+        DungeonPrizeRow r;
+        r.id = c.integer();
+        r.site = c.integer();
+        r.kind = c.integer();
+        r.subkind = c.integer();
+        r.ref = c.integer();
+        r.quality = c.integer();
+        r.worth = c.integer();
+        r.civ = c.integer();
+        r.figure = c.integer();
+        r.source_event = c.integer();
+        return r;
+    });
+}
+// Schema 26 (P6-06 8.1).
+Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
+    return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {
+        SpellbookTableRow r;
+        r.id = c.integer();
+        r.book = c.integer();
+        r.place = c.integer();
+        r.state = c.integer();
+        r.site = c.integer();
+        r.settlement = c.integer();
+        r.from_site = c.integer();
+        r.event = c.integer();
+        return r;
+    });
+}
+
+
 // Schema 18 (FA-03 12.1).
 Result<std::vector<GuildKindRow>> read_guild_kind_rows(const WorldReader& world) {
     return read_rows<GuildKindRow>(world, GUILD_KIND_TABLE, [](Columns& c) {

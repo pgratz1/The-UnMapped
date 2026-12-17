@@ -23,36 +23,45 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 6
 
-[node name="Sidebar" type="VBoxContainer" parent="Split"]
+[node name="SidebarScroll" type="ScrollContainer" parent="Split"]
+unique_name_in_owner = true
 custom_minimum_size = Vector2(340, 0)
 layout_mode = 2
+horizontal_scroll_mode = 0
 
-[node name="OpenButton" type="Button" parent="Split/Sidebar"]
+[node name="Sidebar" type="VBoxContainer" parent="Split/SidebarScroll"]
+custom_minimum_size = Vector2(340, 0)
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
+
+[node name="OpenButton" type="Button" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
 text = "Open world..."
 
-[node name="FileLabel" type="Label" parent="Split/Sidebar"]
+[node name="FileLabel" type="Label" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
 mouse_filter = 1
 text = "No world open"
 autowrap_mode = 1
 
-[node name="LayersHeading" type="Label" parent="Split/Sidebar"]
+[node name="LayersHeading" type="Label" parent="Split/SidebarScroll/Sidebar"]
 layout_mode = 2
 text = "Views"
 
-[node name="LayerList" type="ItemList" parent="Split/Sidebar"]
+[node name="LayerList" type="ItemList" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(0, 160)
 size_flags_vertical = 3
 
-[node name="MarkersHeading" type="Label" parent="Split/Sidebar"]
+[node name="MarkersHeading" type="Label" parent="Split/SidebarScroll/Sidebar"]
 layout_mode = 2
 text = "Markers"
 
-[node name="MarkersToggle" type="CheckButton" parent="Split/Sidebar"]
+[node name="MarkersToggle" type="CheckButton" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -60,31 +69,31 @@ tooltip_text = "Settlements, ruins, event places, passes, mines and towers of th
 button_pressed = true
 text = "Show markers"
 
-[node name="MarkerBoxes" type="HFlowContainer" parent="Split/Sidebar"]
+[node name="MarkerBoxes" type="HFlowContainer" parent="Split/SidebarScroll/Sidebar"]
 layout_mode = 2
 
-[node name="MarkFaded" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkFaded" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 tooltip_text = "Ruins 1500 years old or more"
 text = "Old ruins"
 
-[node name="MarkEvents" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkEvents" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 button_pressed = true
 text = "Event places"
 
-[node name="MarkPasses" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkPasses" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
 button_pressed = true
 text = "Passes"
 
-[node name="MarkSites" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkSites" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -92,7 +101,7 @@ button_pressed = true
 tooltip_text = "Mines, towers, shrines, temples and hidden sanctums"
 text = "Sites"
 
-[node name="MarkShrines" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkShrines" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -100,7 +109,7 @@ button_pressed = true
 tooltip_text = "Shrines marked by the gods, sacred or profane (with Sites on)"
 text = "Shrines"
 
-[node name="MarkTemples" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkTemples" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -108,7 +117,7 @@ button_pressed = true
 tooltip_text = "Temples of the cults and their hidden sanctums (with Sites on)"
 text = "Temples"
 
-[node name="MarkGuildHouses" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkGuildHouses" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -116,7 +125,7 @@ button_pressed = true
 tooltip_text = "The mother houses of the guilds (with Sites on)"
 text = "Guild houses"
 
-[node name="MarkOrderSeats" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkOrderSeats" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -124,7 +133,7 @@ button_pressed = true
 tooltip_text = "The seats of the knightly orders, in a town or in the wild (with Sites on)"
 text = "Order seats"
 
-[node name="MarkHarbours" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkHarbours" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -132,7 +141,7 @@ button_pressed = true
 tooltip_text = "Harbours at their quays (with Sites on)"
 text = "Harbours"
 
-[node name="MarkRoads" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkRoads" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -140,7 +149,7 @@ button_pressed = true
 tooltip_text = "Roads and pass roads in use at the year shown: a light line in a dark case"
 text = "Roads"
 
-[node name="MarkTrails" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkTrails" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -148,7 +157,7 @@ button_pressed = true
 tooltip_text = "Trails between neighbouring settlements while both stand: a thin dotted line"
 text = "Trails"
 
-[node name="MarkSeaRoutes" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkSeaRoutes" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -156,7 +165,7 @@ button_pressed = true
 tooltip_text = "Sea routes in use at the year shown, between their harbours: a dashed light line"
 text = "Sea routes"
 
-[node name="MarkOldRoads" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkOldRoads" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -164,7 +173,7 @@ button_pressed = true
 tooltip_text = "Roads given up by the year shown: a faint line without a case"
 text = "Old roads"
 
-[node name="MarkBattlefields" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkBattlefields" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -172,7 +181,7 @@ button_pressed = true
 tooltip_text = "Battlefields from the year of their battle: crossed blades"
 text = "Battlefields"
 
-[node name="MarkTombs" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkTombs" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -180,7 +189,15 @@ button_pressed = true
 tooltip_text = "Barrows of the fallen, tombs of rulers and casters, and graves, from the year each was made"
 text = "Tombs and graves"
 
-[node name="MarkLandMarks" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkDens" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Dens: where a lost or cast-out relic drew beasts or creatures to it, from the year it was lost"
+text = "Dens"
+
+[node name="MarkLandMarks" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -188,7 +205,7 @@ button_pressed = true
 tooltip_text = "Ground marked by history: battlefields, plague, famine, sacked towns, ruins, ravaged land, refuges and corrupted woods, tinted from the year they were made; marks 1500 years old or more at half strength"
 text = "Land marks"
 
-[node name="MarkArtifacts" type="CheckBox" parent="Split/Sidebar/MarkerBoxes"]
+[node name="MarkArtifacts" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -196,7 +213,7 @@ button_pressed = true
 tooltip_text = "Artifacts in a hoard, lost, buried or enshrined, at their place (kept and borne ones are in the browser)"
 text = "Artifacts"
 
-[node name="MarkerLegend" type="ItemList" parent="Split/Sidebar"]
+[node name="MarkerLegend" type="ItemList" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
 focus_mode = 0
@@ -205,13 +222,14 @@ max_columns = 2
 same_column_width = true
 fixed_icon_size = Vector2i(23, 23)
 
-[node name="MetaHeading" type="Label" parent="Split/Sidebar"]
+[node name="MetaHeading" type="Label" parent="Split/SidebarScroll/Sidebar"]
 layout_mode = 2
 text = "Meta"
 
-[node name="MetaTree" type="Tree" parent="Split/Sidebar"]
+[node name="MetaTree" type="Tree" parent="Split/SidebarScroll/Sidebar"]
 unique_name_in_owner = true
 layout_mode = 2
+custom_minimum_size = Vector2(0, 120)
 size_flags_vertical = 3
 size_flags_stretch_ratio = 0.35
 columns = 2
@@ -391,6 +409,8 @@ unique_name_in_owner = true
 layout_mode = 2
 text = " "
 text_overrun_behavior = 3
+autowrap_mode = 3
+max_lines_visible = 4
 
 [node name="StatusLabel" type="Label" parent="Split/MapArea"]
 unique_name_in_owner = true
@@ -597,6 +617,8 @@ layout_mode = 2
 mouse_filter = 1
 text = "Legend"
 autowrap_mode = 3
+max_lines_visible = 3
+text_overrun_behavior = 3
 
 [node name="LegendList" type="ItemList" parent="Split/RightPane/Legend"]
 unique_name_in_owner = true

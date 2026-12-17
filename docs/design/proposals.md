@@ -22,6 +22,25 @@ Status values: `open`, `accepted`, `declined`, `superseded`.
 
 ## Entries
 
+### P6-04a Dungeon prizes: schema 25, table `dungeon_prize`, lead rulings
+
+**Date:** 2026-12-15. **Stage:** P6-04a (generator 0.48.0). **Design sections:** 6 (derived features), 7, 13.
+
+- **Schema 25:** new table `dungeon_prize (id, site, kind, subkind, ref, quality, worth, civ, figure, source_event)`; site kind 16 `den` in `derived_site`; `event_site.link` 4 (a relic carried to a lair); `goal_type` 5 lesser item and 6 cache; `inhabitant_type` 6 beasts and 7 a drawn monster kind; 36 `prizes.*` meta keys; world report v7. History stays byte-identical.
+- **What the design should say** (section 6): a dungeon's prize may be an artifact, a book, a monster's hoard, a lesser magic item or a cache; a lost or cast-out relic draws a monster (the nearest living lair in its region or a neighbouring one within about 3 km, else a den on the spot); lesser magic items are stored as records and named at runtime; no prize lies in a place a living realm holds.
+- **Lead rulings L-P1 to L-P11, R-I1, R-I2** are listed in spec `docs/specs/p6-04a-dungeon-prizes.md` section 27 and written into its sections. The ones that shape the rules: L-P7 (every holding state that P6-04 places in a dungeon is a prize row), L-P9 (the reader takes the tuning from meta), L-P10 and L-P10a (the floor: one lesser item for a world that would have neither an artifact prize nor an item, by the best-placed source and else "arms of the fallen", source 16, at the greatest fallen fortress), L-P11 (neighbouring lairs, smallest distance then id, no preference for the own region).
+- **Restated targets:** no goal type above 55% of dungeons with a goal (spec r1: 45%) and neither kind above 80% of lesser prizes (70%), because content and cache share trade against each other and Paul wants caches and ore kept.
+- **Open for the design conversation:** the world critic finds many worlds still thin (93 of 200 with three or fewer items and artifacts) and the undead over-represented among dens and carried relics; whether a den's tenant should be a named monster would need history, which is closed.
+
+### P6-04a dungeon prizes: Paul's answers (neighbouring lairs, no boring worlds)
+
+**Date:** 2026-12-15. **Stage:** P6-04a. **Design sections:** 6 (derived features), 13.
+
+- **A neighbouring region's monster may carry off a relic** (Q-P6-04a-5, "yes I think so"): the lair rule of spec 4.3 widens from the relic's own region to that region and its neighbours, within 192 cells (about 3 km). Measured before the change: 88 of 98 loose relics have no living lair in their own region.
+- **No boring worlds** (Paul): "as a principal, we should also ensure no boring worlds where none of these things happen." The lead reads this as a rule for every stage that adds content by chance: besides the share of worlds with each outcome, a stage states and measures a floor for its poorest world, and adds a guarantee where chance alone leaves a world with none of the stage's outcomes. For P6-04a (lead ruling L-P10): a world in which no dungeon holds an artifact or a lesser magic item gets one lesser item without a draw, at the eligible dungeon with the highest item chance (smallest site id on a tie).
+- Lead rulings of the same round: ore caches stay in abandoned mines (the calibration had set them to zero to lower the cache share), and the ceilings on the cache share (PZ5, PZ7) are restated to about half, since content and cache share trade against each other.
+- Viewer (Paul): the zoomed view still shows jagged lines and shapes; the map should zoom in smoothly well past today's limit. A drawing-only follow-up.
+
 ### P6-05 Land marks: schema 24, table `land_mark`, lead rulings
 
 **Date:** 2026-12-14. **Stage:** P6-05 (generator 0.47.0, schema 24). **Design sections:** 6 (derived features), 7.
@@ -2514,6 +2533,90 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Targets restated by the lead after measurement on 200 worlds: dungeons with an inhabitant or a goal at least 25% (from 40%; measured 30%); relaxed placements at most 5% (from 3%); a cult-sanctum dungeon in 30% of worlds pooled; an artifact goal in 25% of worlds pooled (from 50%; measured 28%), with any goal in at least 95%.
 - For the design conversation: 70% of dungeons are empty (fallen fortresses, abandoned lairs, mines), which the lead reads as fair ("an empty ruined town is a fair dungeon") and which the runtime's own population of dungeons may change; whether more artifacts should end as a dungeon's prize (Q-P6-04-8); the single-table description of design 6 (L-S1).
 - Status: built and merged 2026-12-14. Paul's questions Q-P6-04-1 to 8 are open; the build follows the recommendation of each.
+
+### The digest of 2026-12-13 applied to the design doc; what Paul's answers mean for the build
+
+- Date: 2026-12-15
+- From: lead
+- Design section: 5, 6, 7, 9, 12, 13
+- Problem: the second digest (`proposals-digest-2026-12-13.md`) was waiting for the design conversation.
+- Applied: the design agent applied Part A (commit fc96af37, working doc revision 270) and Paul answered Parts B and C (commit e0dc46ae, revision 286). `design.md` is current to 2026-12-13; the entries after the digest (P6-04, P6-05, P6-04a and Paul's answers to them) wait for an addendum.
+- Paul's answers that give the build work, each still to be placed in a stage by the lead:
+  - A ferry crossing is derived for a recorded road to a town farther offshore than a bridge can reach; history is not changed. It replaces the earlier note that such a town would need a harbour and sea lane from history. Today no default world has an untraced road, so it is a rule for the rare case; it changes table `road` or its checks, so it needs a spec and a version bump.
+  - A stored layer of rock character per district, written in P6 derivation and owned by the generator; the 3D world reads it and it may steer ruins, caves, mines and building stone. A new item for P6, not in the overview spec's ten stages.
+  - The hostility of an uncovered cult's exiles to the realm that cast them out is a quest hook (P6-07), with no change to history.
+  - Large art files move out of the repository into versioned archives pinned by SHA-512 and fetched by a script (hosted on Paul's Dropbox for now, mirrored to GitHub Releases before a public release). A build-engineer task shared with the 3D track; not started.
+- Paul's answers that need no build work: 1024 stays the default world size and 2048 an option (closes Q-V3D-13-7); noble houses are written by the enrichment pass; "typically three to eight" recorded rulers stands; the headset figures; the rarity floor restated (at most one world in 100 below 5 rare items, none below 3) and the bloc rule restated (growth by conquest and vassals up to four fifths), both to what the build measures.
+- Status: recorded. Paul has asked the WOODLAND author for the written confirmation (Q-V3D-08-11 stays open until it comes).
+
+### Paul's answers of 2026-12-15: the two new P6 items, mark sizes, art archives, layout references
+
+- Date: 2026-12-15
+- From: lead; decided by Paul ("I agree with all the recommendations")
+- Design section: 5, 7, 13
+- The derived ferry crossing goes into a small follow-up to the road network; the stored rock character layer is a stage of its own before P6-08 settlement plans, so that plans can read it for building stone.
+- A raid's land mark is sized by its dead, like a battlefield's, and a refuge's by how long it stood; it rides with the next stage that touches marks.
+- The large art files move to archives outside the repository after P6 closes.
+- Thin dungeon worlds and the undead share of dens (Q-P6-04a-7) wait until the quest hooks are in place; it is the item that concerns Paul most.
+- References for town and dungeon layout, found by Paul: MapGenerator (probabletrain; tensor-field streets), TownGeneratorOS (watabou; wards, walls and gates), Azgaar's Fantasy Map Generator, donjuan, @halftheopposite/dungeon, jamis/dnd-dungeon, Mipui. The lead's reading: references for method, reimplemented in our integer C++ and never copied or linked, since stored plans must be byte-identical and the project is MIT. The P6-08 spec writer reads the first two and verifies every licence.
+- Status: recorded. The addendum `proposals-digest-2026-12-15.md` carries the entries since the last digest to the design conversation.
+
+### Placed chronicles in P6-07, and books scattered through the world (Paul, 2026-12-15)
+
+- Date: 2026-12-15
+- From: Paul, on the lead's proposal
+- Design section: 5, 7, 9
+- Problem: the books history records are casters' spellbooks only, and the design doc leaves lore books wholly to the runtime, so no lore book has a place in the world file that a quest can name.
+- Decision: Paul: "Yes, add placed chronicles to the P6-07 plan as well as later we should have generated lore books and other books scattered around for the player to find."
+- The lead's reading: (1) P6-07 derives a table of great chronicles (such as a realm's annals at its capital or in its ruins, an order's roll of battles at its seat) from the frozen record, and a quest hook may name one; history is not changed. (2) Generated lore books and other books, found lying about in towns, homes and dungeons, are runtime or enrichment work after P6; they read the world file and are not stored in it. The other books are tales, songs, craft manuals, letters and diaries, and some may be wrong or biased about history (offered by the lead; Paul, 2026-12-15: "exactly what I had in mind (tales, etc)"). Their rules are still to be designed.
+- Status: decided; (1) goes into the P6-07 spec, (2) waits for the milestone that fills interiors.
+
+### P6-06 spellbooks: Paul's answers (2026-12-15)
+
+- Date: 2026-12-15
+- Raised by: the spec's questions Q-P6-06-1 to 4, decided by Paul ("All the recommendations sound good")
+- Design section: 5, 6, 9
+- The books of a sacked library are carried to the sackers' capital if it still stands, and those copies are otherwise lost; no book is lost entirely (one copy survives in the ruins of the tower where it was written); a world whose history wrote no book (2 of 200 measured) has no placed spellbooks; a caster's tomb holds the caster's last book only.
+- Status: decided, as built by the spec.
+
+### Schema 26: spellbooks (P6-06), as built (2026-12-16)
+
+- Date: 2026-12-16
+- Raised by: the lead, at the merge of P6-06 (hard rule 7)
+- Design section: 5, 6, 9
+- Schema 26 adds table `spellbook (id, book, place, state, site, settlement, from_site, event)`, derived after history by the stage `spellbooks`: one row per copy of a book history wrote, at the tower or library where it was written, in its author's tomb (the last book, as the tomb's dungeon goal), at the house of a college or coven its author founded or that had a chapter in the library's town, at the temple of a lore following and at the sanctums of the following its realm held, or, from a sacked town, at the sacker's capital. Every book has a copy. No history byte changes. World report v8 (`[spellbooks]`).
+- Readings SB-R1 to SB-R6 are in section 18 of `docs/specs/p6-06-spellbooks.md`.
+- Lead rulings. L-B1: reader check SP6 and invariant 3 apply only while `spellbooks.tomb_copy` is 1. L-B2: `most_at_one_site` counts only copies at a site. L-B3: `spellbooks.lost` counts every copy lost with the sackers' capital, before duplicates are removed. L-B4: the stage's precondition is that the world has regions, as for the marks stage. L-B5: a lore following without a seat gives no temple copy. L-B6: the guild chapter is the first in force and the faith the one with the smallest id. L-B7: the tuning files keep the test side's text, with the values of both sides.
+- Measured on 200 default worlds: a book in 198 (none in seeds 56 and 124, where history wrote none), median 2 copies per book, no target missed.
+- Status: built; nothing to decide.
+
+### Both digests applied to the design doc; Paul's decisions of 2026-12-15 and 2026-12-16
+
+- Date: 2026-12-16
+- From: lead; decided by Paul
+- Design section: 1, 5, 6, 7, 12, 13
+- The design conversation applied the digests of 2026-12-13 and 2026-12-15 (commits fc96af37, e0dc46ae, 626ae5e8, 370b965b and 729b5b1f). The lead readings in both are accepted as applied, as are the three engineers' proposals (what generated props can cover, the extra 3D guidance, VR chosen at engine start).
+- New for the build:
+  - Settlement footprints, for P6-08: a village at most about 100 m across, a town about 200 m, a city about 300 m; a town spacing of about 500 m is accepted.
+  - The art archives are the build engineer's task now, by `docs/handoff-art-archives.md`, landed between two 3D stages. This replaces "after P6 closes" of 2026-12-15. Hosted on Paul's Dropbox, mirrored to GitHub Releases before a public release. Generated props get an archive of their own. `CLAUDE.md` is updated when they land.
+  - The next asset tests are a building generator and characters (`docs/handoff-asset-tests-2.md`), for the laptop session when Paul resumes it; the held props of the first test worked well in the headset.
+- Confirmed, already placed: ferry crossings by derivation (P6-06a); the rock character layer (P6-07a); the hostility of an uncovered cult's exiles as a quest hook (P6-07), with no change to history.
+- No build work: 1024 stays the default size and 2048 an option; noble houses come from the enrichment pass; "typically three to eight" recorded rulers stands; SteamVR asks 2368 by 2536 per eye and the `vr` level renders at 0.87 of that, about 2064 by 2208, at 90 Hz (closes Q-V3D-10-2); the rarity floor is at most one world in 100 with fewer than 5 rare items and none with fewer than 3; a bloc may grow by conquest and through its vassals, never past four fifths of the land; wilderness density is judged in early playtests, and minor wilderness places may be added in derivation later.
+- Still open: the WOODLAND author's answer (Q-V3D-08-11, asked); thin dungeon worlds (Q-P6-04a-7), until the quest hooks are in.
+- For the next digest: the design doc carries no dated build status any more (sections 5 and 13 point to `README.md` and `CHANGELOG.md`), and the table of schema versions in section 6 stops at version 22, so the digest must bring versions 23 to 26, and 27 when P6-06a is merged.
+- Status: recorded.
+
+### Schema 27: ferry crossings and mark sizes (P6-06a), as built (2026-12-16)
+
+- Date: 2026-12-16
+- Raised by: the lead, at the merge of P6-06a (hard rule 7)
+- Design section: 5, 6, 7
+- Schema 27 adds no table and no column. `road.trace` gains 4, a ferry road: a recorded road to a town on another land body that no bridge of at most `bridge_cells` reaches is traced as a land leg, one crossing of lake or sea and a land leg, chosen by an integer least-cost search with water at `ferry_permille` (4000) times a flat land step. The crossing is not ground and has no length limit; meta key `routes.ferry_permille`. History is unchanged. None of 200 default worlds has one.
+- A raid's land mark is sized by its dead (`raid_base` 1, `raid_unit` 4, `raid_max` 12), and a hidden refuge's by the years it stood, the sanctums' measure; overruns keep the monster's might, since they record no dead. The drawing shows the youngest of stacked marks. World report v9 (`roads_by_trace` with five counts, `ferries`, `ferry_cells`).
+- Readings: F-R1, "farther offshore than a bridge can reach" means that the two towns stand on different land bodies and no search finds a way with bridges; F-R2, the ferry belongs to the road's own row, not to a sea route; F-R3, a crossing has no length limit and is not ground, not a bridge and never levelled; K-R1, "how long it stood" runs from a refuge's hiding, or its sanctum's founding, to its town's ruin, the site's end or the end of history; K-R2, overruns record no dead; K-R3, the youngest shown mark is a drawing rule and the stored order is unchanged.
+- Lead rulings. L-F1: a road whose two regions share no border row has no works cells and is traced, not refused. L-F2: a road row with one region only is allowed and traced; history never writes one.
+- Drawing, approved by Paul on 2026-12-16 ("Looks great!"): the ferry's dashes and the marks' edge rings stay as they are.
+- Status: built; nothing to decide.
 
 ### An enchantment or mood layer in the world file (V3D-14)
 

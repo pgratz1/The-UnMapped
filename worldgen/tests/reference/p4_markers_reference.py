@@ -100,23 +100,23 @@ OLD_RUIN_YEARS = 1500   # P5-06 25.1 (e)
 
 
 def v027():
-    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.27.0", "0.28.0", "0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v030():
     """P5-08 11.1: shrines (kind 5), temples (6) and sanctums (7) are marker entries (the options are all on)."""
-    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v031():
     """P5-11 11.1: glyph 24, the artifacts of artifacts_placed(Y), drawn last (the options are all on)."""
-    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v037():
     """FA-03 9 item 1, 13.4: glyph 25 (guild houses, site kind 8, at (+7, -7) of their settlement) and the viewer's
     draw order (towers on top)."""
-    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 HOUSE_GLYPH = 25   # FA-03 13.4
@@ -127,31 +127,44 @@ SEAT_FILL = (80, 110, 170)   # MARKER_ORDER_SEAT
 def v039():
     """FA-04 14.4: glyph 26 (order seats, site kind 9: a town seat at (+7, +7) of its settlement, a wild seat on its
     own cell), drawn between the guild houses and the artifacts."""
-    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 HOUSE_FILL = (190, 120, 50)   # MARKER_GUILD_HOUSE (reading K10: the spec gives no colour or cells)
 
 
 def v044():
     """P6-02 14.4: glyph 27 (harbours, site kind 10, at the quay cell, just above the mines) and the road and sea-route
     links of roads_at(Y), drawn under every glyph. P6-03 (0.45.0) keeps the harbours and drops the links (17.1)."""
-    return GENERATOR_VERSION in ("0.44.0", "0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v045():
     """P6-03 17.2: the overlay draws the road table's routes (17.4) before every glyph; no links."""
-    return GENERATOR_VERSION in ("0.45.0", "0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v046():
     """P6-04 16.2: the overlay draws the derived sites (glyphs 28 to 31, p6_04_sites_reference's rows) after the routes
     and before the history glyphs."""
-    return GENERATOR_VERSION in ("0.46.0", "0.47.0")
+    return GENERATOR_VERSION in ("0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0")
 
 
 def v047():
     """P6-05 14.1 and 15: the overlay draws the land marks first (p6_05_land_marks_reference's rows of the world), and
     the derived sites in the grouped form with the burial-ground headstone offset."""
-    return GENERATOR_VERSION == "0.47.0"
+    return GENERATOR_VERSION in ("0.47.0", "0.48.0", "0.49.0", "0.50.0")
+
+
+def v050():
+    """P6-06a 2.9 and 4: the ferry pass of draw_routes (through the routes reference's use_050) and the youngest of
+    stacked land marks shown; r2 15: the edge ring, the new weights and the cased ferry dashes (both through the marks
+    and routes references)."""
+    return GENERATOR_VERSION == "0.50.0"
+
+
+def v048():
+    """P6-04a 16: the dens (glyph 33, the prizes reference's rows of the world) drawn after the other derived sites,
+    ascending id, with origin_year <= Y."""
+    return GENERATOR_VERSION in ("0.48.0", "0.49.0", "0.50.0")   # P6-06 (0.49.0): no marker change
 
 
 HARBOUR_GLYPH = 27
@@ -240,6 +253,18 @@ def use_version(v):
         # example only. The derived sites are computed by the sites reference from the world's history, `site` and
         # `road`, so 0.45.0 or 0.46.0 worlds serve alike.
         INPUTS = None
+    elif v == "0.50.0":   # P6-06a 2.9, 4: the ferry pass of draw_routes and the youngest shown mark; schema 27
+        GENERATOR_VERSION = "0.50.0"
+        prr.use_version("0.50.0")
+        INPUTS = None   # --inputs DIR: real 0.49.0 or 0.50.0 worlds (routes and marks are recomputed from the history)
+    elif v == "0.49.0":   # P6-06: no marker change; schema 26 (table spellbook), stamped 0.49.0 (L-M1)
+        GENERATOR_VERSION = "0.49.0"
+        prr.use_version("0.49.0")
+        INPUTS = None   # --inputs DIR: real 0.48.0 or 0.49.0 worlds
+    elif v == "0.48.0":   # P6-04a 16: the dens after the derived sites; report v23 stamped 0.48.0
+        GENERATOR_VERSION = "0.48.0"
+        prr.use_version("0.48.0")
+        INPUTS = None   # --inputs DIR: real 0.47.0 or 0.48.0 worlds (the dens are recomputed from the history)
     elif v == "0.47.0":   # P6-05 14.1, 15: land marks under the routes, grouped sites, the headstone; report v23 stamped 0.47.0
         GENERATOR_VERSION = "0.47.0"
         prr.use_version("0.47.0")
@@ -262,7 +287,11 @@ def use_version(v):
         GENERATOR_VERSION = "0.30.0"
         prr.use_version("0.30.0")
     elif v not in ("0.27.0", "0.28.0"):
-        raise SystemExit("--version: 0.22.0 to 0.47.0")
+        raise SystemExit("--version: 0.22.0 to 0.50.0")
+    rr3().use_050(GENERATOR_VERSION == "0.50.0")   # P6-06a: the routes and marks references' rules follow the version
+    rr5().use_050(GENERATOR_VERSION == "0.50.0")
+    _ROUTES.clear()
+    _MARKS.clear()
 WORLD_CASES = tl.WORLD_CASES
 
 READINGS = """
@@ -346,7 +375,7 @@ def event_symbol(key):
     """key: bytes. P5-06 11.1: battle_led is a battle at 0.27.0."""
     if key == b"battle_led" and v027():
         return BATTLE
-    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0"):   # P5-07 11.1: a lost hold is a sack's symbol
+    if key == b"hold_lost" and GENERATOR_VERSION in ("0.29.0", "0.30.0", "0.31.0", "0.32.0", "0.33.0", "0.34.0", "0.35.0", "0.36.0", "0.37.0", "0.38.0", "0.39.0", "0.41.0", "0.42.0", "0.44.0", "0.45.0", "0.46.0", "0.47.0", "0.48.0", "0.49.0", "0.50.0"):   # P5-07 11.1: a lost hold is a sack's symbol
         return SACK
     return SYMBOL_KEYS.get(key, PLAIN)
 
@@ -997,6 +1026,9 @@ def draw_land_marks(rgb, width, height, k, rows, region, year):
     becomes (c (16 - a) + t a + 8) div 16, a = 6, or 3 for a mark OLD_RUIN_YEARS or more before the year.
     check_land_marks compares it with the marks reference's draw_land_marks on its canvas."""
     m5 = rr5()
+    if v050():   # P6-06a r2 15.1: the edge ring and the new weights; one implementation, the marks reference's
+        m5.draw_land_marks(rgb, width, height, k, rows, region, year)
+        return
     rank = {kd: i for i, kd in enumerate(m5.PRIORITY)}
     n = width
     best = {}
@@ -1004,7 +1036,7 @@ def draw_land_marks(rgb, width, height, k, rows, region, year):
     for m in rows:
         if m[6] > year:
             continue
-        key = (rank[m[1]], m[0])
+        key = (rank[m[1]], -m[6], -m[0]) if v050() else (rank[m[1]], m[0])   # P6-06a 4: the youngest first
         if m[5] == 0:
             if m[2] not in regbest or key < regbest[m[2]][0]:
                 regbest[m[2]] = (key, m)
@@ -1076,6 +1108,46 @@ def grouped_site_rows(path):
     return _GSITES[path]
 
 
+_DENS = {}
+
+
+def den_site_rows(path):
+    """P6-04a 5: the den rows (id, x, y, origin_year) as p6_04a_prizes_reference recomputes them from the world's
+    history and P6-04's rows (the shipped tunings). Never the C++ rows."""
+    if path not in _DENS:
+        import p6_04a_prizes_reference as pz
+        w = pz.load_world(path)
+        ts, tp = pz.tuning_for("shipped")
+        st = pz.derive(w, ts, tp)
+        _DENS[path] = [(r[0], r[3], r[4], r[7]) for r in st.dens]
+    return _DENS[path]
+
+
+def draw_dens(rgb, width, height, k, rows, year):
+    """P6-04a 16: glyph 33 at each den with origin_year <= year, ascending id; ink and fill as P6-04 16.2."""
+    import p6_04a_prizes_reference as pz
+    m4 = rr4()
+    r, cells = pz.den_glyph()
+    n = 2 * r + 1
+    W = width * k
+    for _sid, x, y, oy in sorted(rows):
+        if oy > year:
+            continue
+        for j in range(n):
+            for i in range(n):
+                c = cells[j * n + i]
+                if c == 0:
+                    continue
+                cx, cy = x + i - r, y + j - r
+                if not (0 <= cx < width and 0 <= cy < height):
+                    continue
+                col = m4.MARKER_HALO if c == 1 else m4.MARKER_INK if c == 3 else pz.MARKER_DEN
+                for py in range(cy * k, cy * k + k):
+                    for px in range(cx * k, cx * k + k):
+                        b = (py * W + px) * 3
+                        rgb[b:b + 3] = bytes(col)
+
+
 def site_rows(path):
     """P6-04: the derived_site rows as p6_04_sites_reference recomputes them from the world's history (5 to 6, the
     shipped derive tuning), as (id, kind, x, y, origin_year). Never the C++ rows."""
@@ -1110,6 +1182,8 @@ def overlay(w, base, colours, y, k=1, faded=True):
         rr3().draw_routes(img, base.w, base.h, k, rows, water, y)
     if v047():   # P6-05 15: the grouped form with the headstone offset (all options on)
         rr5().draw_site_markers_grouped(img, base.w, base.h, k, grouped_site_rows(w.path), y)
+        if v048():   # P6-04a 16: the dens above every other derived site
+            draw_dens(img, base.w, base.h, k, den_site_rows(w.path), y)
     elif v046():   # P6-04 16.2: draw_site_markers (all options on) on the sites reference's rows of the world
         rr4().draw_site_markers(img, base.w, base.h, k, site_rows(w.path), y)
     if m.get("links"):

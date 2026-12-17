@@ -101,7 +101,7 @@
 
 cmake_minimum_required(VERSION 3.25)
 
-foreach(_v GODOT WORLDGEN_CLI DATA_DIR PROJECT_DIR WORK_DIR)
+foreach(_v GODOT WORLDGEN_CLI DATA_DIR FERRY_DATA_DIR PROJECT_DIR WORK_DIR)
     if(NOT ${_v})
         message(FATAL_ERROR "headless_check.cmake: ${_v} is required")
     endif()
@@ -397,11 +397,13 @@ endif()
 # P6-04 17: the derived sites of the real world, from the world report's
 # [derived_sites]: a battlefield (S0), a burial ground of two or more tombs
 # (S1, r3), and dungeons with an inhabitant of type 1 and of type 2 or 3 (S3;
-# the other worlds add none). dungeon_inhabitants has six counts at r3.
+# the other worlds add none). dungeon_inhabitants has eight counts since
+# P6-04a (world report v7), and a den is required for S7 and M29.
 foreach(_derived "\nbattlefields = [1-9][0-9]*\n" "\ntombs = [0-9]+/[1-9][0-9]*/[0-9]+\n"
         "\nburial_grounds = [1-9][0-9]*/([2-9]|[1-9][0-9]+)\n"
-        "\ndungeon_inhabitants = [0-9]+/[1-9][0-9]*/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
-        "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+\n")
+        "\ndungeon_inhabitants = [0-9]+/[1-9][0-9]*/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
+        "\ndungeon_inhabitants = [0-9]+/[0-9]+/([1-9][0-9]*/[0-9]+|[0-9]+/[1-9][0-9]*)/[0-9]+/[0-9]+/[0-9]+/[0-9]+\n"
+        "\ndens = [1-9][0-9]*/[0-9]+\n")
     if(NOT STEP_OUTPUT MATCHES "${_derived}")
         message(FATAL_ERROR "headless check: the seed ${_real_seed} world's [derived_sites] lacks '${_derived}' "
             "(P6-04 S0, S1, S3); choose another seed (gdext/scripts/scan_check_worlds.sh) and record it here and in "
@@ -533,7 +535,12 @@ endif()
 # scan holds a blight with every requirement of the refuge, exile and
 # sea-route world (seed 120 has no order in exile and no region mark; seed 55
 # no sea route), so this is a fourth history world, run for L1 alone.
-set(_blight_seed 3)
+# P6-06 (0.49.0): seed 39 replaces seed 3. The scan of seeds 0 to 149 at 512
+# found a sanctum copy (spellbook place 5) in 13 seeds and in none of the
+# other check worlds; seed 39 holds a blight's mark, a sanctum copy, a
+# lore-temple copy, a guild copy, a tomb copy and a plundered copy (C0 to C3,
+# --expect-plundered). No seed of the scan holds a remnant (place 6).
+set(_blight_seed 39)
 set(_blight_dir "${WORK_DIR}/blight")
 file(MAKE_DIRECTORY "${_blight_dir}")
 set(_blight_world "${_blight_dir}/world.db")
@@ -544,6 +551,51 @@ if(NOT STEP_OUTPUT MATCHES "\nblights_marked = [1-9][0-9]*/")
     message(FATAL_ERROR "headless check: the seed ${_blight_seed} world has no blight's mark (P6-05 L1); choose "
         "another seed (gdext/scripts/scan_check_worlds.sh: mark_blight) and record it here and in gdext/README.md")
 endif()
+# P6-06: a sanctum copy (the fifth count of copies_by_place) and a plundered
+# copy (the third count of copies_by_state).
+if(NOT STEP_OUTPUT MATCHES "\ncopies_by_place = [0-9]+/[0-9]+/[0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n"
+        OR NOT STEP_OUTPUT MATCHES "\ncopies_by_state = [0-9]+/[0-9]+/[1-9][0-9]*/[0-9]+\n")
+    message(FATAL_ERROR "headless check: the seed ${_blight_seed} world has no sanctum copy or no plundered copy "
+        "in [spellbooks] (P6-06 12); choose another seed (gdext/scripts/scan_check_worlds.sh: mark_blight, "
+        "book_sanctum, book_plundered) and record it here and in gdext/README.md")
+endif()
+
+# --- 2h. Ferry world (P6-06a 2.9, R6) -------------------------------------------
+# With the shipped data no world has a ferry road (every two-body road bridges
+# within bridge_cells), so the ferry world uses the test data root
+# worldgen/tests/data/ferry (bridge_cells 0, ferry_permille 4000): FERRY_SEED
+# at FERRY_SIZE, picked by the scan of gdext/README.md (witness `ferry`), run
+# for R6 alone. P6-06a (0.50.0): seed 251 at 512, the smallest of the scan of
+# seeds 0 to 499 at 512 with that root holding a ferry road (only 251 and 321
+# do), so the fallback of spec 2.9 (seed 57 at 1024) is not needed.
+set(_ferry_seed 251)
+set(_ferry_size 512)
+set(_ferry_dir "${WORK_DIR}/ferry")
+file(MAKE_DIRECTORY "${_ferry_dir}")
+set(_ferry_world "${_ferry_dir}/world.db")
+run_step("generate seed ${_ferry_seed}, map size ${_ferry_size}, ferry data" "${WORLDGEN_CLI}" generate --seed ${_ferry_seed}
+    --map-size ${_ferry_size} --data "${FERRY_DATA_DIR}" --out "${_ferry_world}" TIMEOUT 300)
+run_step("report, ferry world" "${WORLDGEN_CLI}" report --db "${_ferry_world}" QUIET)
+if(NOT STEP_OUTPUT MATCHES "\nferries = [1-9][0-9]*\n")
+    message(FATAL_ERROR "headless check: the seed ${_ferry_seed} world with the ferry data has no ferry road "
+        "([routes] ferries, P6-06a R6); choose another seed (gdext/scripts/scan_check_worlds.sh: ferry) and record it "
+        "here and in gdext/README.md")
+endif()
+
+# --- 2i. Ruin-books world (P6-06a 4.1, C4) ---------------------------------------
+# No check world above holds a copy left (spellbook state 2) at a site of a
+# ruined settlement, and no seed of the scan of seeds 0 to 499 at 512
+# (witness book_left_ruin: 87, 137, 199, 279, 281, 373, 469) also holds every
+# witness of one of them (39 needs mark_blight with book_sanctum and
+# book_plundered, 272 book_plundered, 161 exile, 90 MAIN). Seed 87 at 512, the
+# smallest (six copies at the ruin Raerco), is run for the spellbook checks
+# with --expect-ruin-books, so that C4 fails when it finds none.
+set(_ruin_books_seed 87)
+set(_ruin_books_dir "${WORK_DIR}/ruin-books")
+file(MAKE_DIRECTORY "${_ruin_books_dir}")
+set(_ruin_books_world "${_ruin_books_dir}/world.db")
+run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" generate --seed ${_ruin_books_seed}
+    --map-size 512 --data "${DATA_DIR}" --out "${_ruin_books_world}" TIMEOUT 300)
 
 # --- 2f. Library world ------------------------------------------------------
 # Seed 402 for FA-04 (0.39.0 and 0.40.0); since FA-04a (0.41.0) the real world
@@ -579,14 +631,20 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-depths --expect-pantheon --expect-hidden-cult --expect-cast-out --expect-order-chapter
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-burial-offset)
+    --expect-land-marks --expect-site-group --expect-burial-offset
+    --expect-den --expect-lesser)
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group)
+    --expect-land-marks --expect-site-group --expect-plundered)
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-region-mark --expect-refuge-mark)
-viewer_check("blight world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library --expect-blight-mark)
+    --expect-land-marks --expect-region-mark --expect-refuge-mark
+    --expect-carried --expect-lesser)
+viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
+    --expect-blight-mark --expect-plundered)
+viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
+viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
+    --expect-ruin-books)
 
 # --- 5. Playback runs (P4-06 11.1) ---------------------------------------------
 # R1: a short movie with --play-log at a fixed frame step: the year lines

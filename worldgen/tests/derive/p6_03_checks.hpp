@@ -62,6 +62,16 @@ inline constexpr I64 EV_ROAD = 142, EV_SEA = 147;
 inline constexpr std::array<std::pair<int, int>, 8> D8 = {{{1, 0}, {1, 1}, {0, 1}, {-1, 1}, {-1, 0}, {-1, -1}, {0, -1}, {1, -1}}};
 inline constexpr I64 INF = std::numeric_limits<I64>::max();
 inline I64 width_of(I64 kind) { return kind == 1 || kind == 2 ? 2 : kind == 3 ? 1 : 0; }
+// P6-06a (docs/specs/p6-06a-ferries-and-mark-sizes.md r1): the port follows the 0.50.0 rules (the P6-03 golden's
+// [routes] lines are v9 since P6-06a; its constant lines stay at 0.45.0): trace 4 (a ferry road) in W1 and W7, the
+// [routes] block v9 and the ferry pass of the drawing. The ferry search itself is not ported: its rows are compared
+// with the P6-06a golden (p6-06a-ferries.txt, from p6_06a_ferries_reference.py).
+inline constexpr I64 TRACE_FERRY = 4;
+inline constexpr I64 FERRY_LO = 1000, FERRY_HI = 100000;   // 2.6: optional, absent = 0 (off); not in optional_fields()
+inline I64 ferry_of(const std::map<std::string, I64>& t) {
+    const auto it = t.find("ferry_permille");
+    return it == t.end() ? 0 : it->second;
+}
 
 struct Field {
     std::string name;
@@ -1008,6 +1018,7 @@ struct Inputs {
     std::map<std::string, std::string> meta;   // the meta keys routes.* of a world file
     I64 bridge_limit = 0;    // B_r of W7 (L-N5, L-N8): meta routes.bridge_cells of a world that ran `routes`
     I64 shared_ground = 0;   // W8 as amended (L-N9): meta routes.shared_ground of a world that ran `routes`
+    I64 ferry_limit = 0;     // P6-06a 2.7 W1: meta routes.ferry_permille of a world that ran `routes` (absent 0)
     struct Control {
         I64 region = 0, from = 0;
         std::optional<I64> to;
@@ -1205,7 +1216,7 @@ inline Inputs load_world(const std::string& path, const Tuning& t) {
         for (const auto& c : detail::rows(r, "region_control")) w.control.push_back({I(c, 0), I(c, 1), detail::On(c, 2), I(c, 3)});
     }
     w.stored = read_road_table(r);
-    for (const char* k : {"routes.trails_untraced", "routes.bridge_cells", "routes.shared_ground", "routes.lake_bridge_cells"}) {
+    for (const char* k : {"routes.trails_untraced", "routes.bridge_cells", "routes.shared_ground", "routes.lake_bridge_cells", "routes.ferry_permille"}) {
         if (const auto v = r.meta(k)) w.meta[k] = *v;
     }
     // L-N5, L-N8, L-N9: a world that ran `routes` gives the reader's limits in meta (absent = 0); a world that did not
@@ -1213,9 +1224,11 @@ inline Inputs load_world(const std::string& path, const Tuning& t) {
     if (std::find(w.stages.begin(), w.stages.end(), "routes") != w.stages.end()) {
         w.bridge_limit = w.meta.count("routes.bridge_cells") != 0U ? std::stoll(w.meta.at("routes.bridge_cells")) : 0;
         w.shared_ground = w.meta.count("routes.shared_ground") != 0U ? std::stoll(w.meta.at("routes.shared_ground")) : 0;
+        w.ferry_limit = w.meta.count("routes.ferry_permille") != 0U ? std::stoll(w.meta.at("routes.ferry_permille")) : 0;
     } else {
         w.bridge_limit = t.at("bridge_cells");
         w.shared_ground = t.at("shared_ground");
+        w.ferry_limit = ferry_of(t);
     }
     return w;
 }
@@ -1492,6 +1505,51 @@ inline std::set<std::size_t> water_bridges(const Grid& g, const std::vector<I32>
 }
 
 // The first error of W1 to W8 with its prefix, "" when none (reading T-7 for W6's coverage).
+// P6-06a 2.7 W7 for a row of trace 4: one maximal run of water cells (water >= 2) with a land chain cell before and
+// after it; the water corner rule inside the run, none on the steps into and out of it, the land corner rule between
+// land cells. The first cell that breaks it, or -1. Reading F-T3: a chain with no water cell breaks at its last cell.
+inline I64 ferry_chain_problem(const Grid& g, const std::vector<I32>& cs) {
+    const I64 N = g.N;
+    int state = 0;   // 0 before the run, 1 in it, 2 after it
+    for (std::size_t p = 0; p < cs.size(); ++p) {
+        const I64 c = cs[p];
+        const bool wet = g.water[sz(c)] >= LAKE;
+        if (wet) {
+            if (state == 2 || p == 0 || p + 1 == cs.size()) return c;
+            state = 1;
+        } else if (state == 1) {
+            state = 2;
+        }
+        if (p == 0) continue;
+        const I64 u = cs[p - 1];
+        if (wet && g.water[sz(u)] >= LAKE) {
+            if (g.diag(u, c) && g.water[sz((u / N) * N + c % N)] <= 1 && g.water[sz((c / N) * N + u % N)] <= 1) return c;
+        } else if (!wet && g.water[sz(u)] < LAKE) {
+            if (!g.land_corner_ok(u, c)) return c;
+        }
+    }
+    return state == 0 ? static_cast<I64>(cs.back()) : -1;
+}
+// 2.2: the crossing of a trace-4 row (its water run, chain positions [first, last]); nullopt for other rows.
+inline std::optional<std::pair<std::size_t, std::size_t>> crossing_span(const Grid& g, const std::vector<I32>& cs) {
+    std::size_t i = 0;
+    while (i < cs.size() && g.water[sz(cs[i])] < LAKE) ++i;
+    if (i == 0 || i >= cs.size()) return std::nullopt;
+    std::size_t j = i;
+    while (j + 1 < cs.size() && g.water[sz(cs[j + 1])] >= LAKE) ++j;
+    return std::make_pair(i, j);
+}
+inline std::set<I32> crossing_cells(const Grid& g, const Row& r, I64 N) {
+    std::set<I32> out;
+    if ((r.kind != 1 && r.kind != 2) || r.trace != TRACE_FERRY) return out;
+    const std::vector<I32> cs = cells_of(r, N);
+    const auto sp = crossing_span(g, cs);
+    if (sp) {
+        for (std::size_t p = sp->first; p <= sp->second; ++p) out.insert(cs[p]);
+    }
+    return out;
+}
+
 inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& rows) {
     const I64 N = w.N;
     const Grid& g = w.grid;
@@ -1503,7 +1561,9 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
         const Row& r = rows[pos];
         const std::string rid = d(r.id);
         // W1
-        if (r.id != static_cast<I64>(pos) + 1 || r.kind < 1 || r.kind > 4 || r.width != width_of(r.kind) || r.trace < 0 || r.trace > 3 ||
+        // P6-06a 2.7: trace 4 only on kinds 1 and 2 and only when routes.ferry_permille > 0
+        const bool ferry = r.trace == TRACE_FERRY && (r.kind == 1 || r.kind == 2) && w.ferry_limit > 0;
+        if (r.id != static_cast<I64>(pos) + 1 || r.kind < 1 || r.kind > 4 || r.width != width_of(r.kind) || r.trace < 0 || (r.trace > 3 && !ferry) ||
             (r.kind == 3 && r.trace != 1) || (r.kind == 4 && r.trace > 1)) {
             return P("row r" + rid + " has a bad code");
         }
@@ -1562,6 +1622,22 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
             }
             const auto at = [&](I64 c) { return P("row r" + rid + " leaves its ground at cell " + d(c % N) + "," + d(c / N)); };
             if (cs.front() != a) return at(cs.front());
+            if (r.trace == TRACE_FERRY) {   // P6-06a 2.7 W7
+                I64 bad = ferry_chain_problem(g, cs);
+                if (bad < 0 && cs.back() != z) bad = cs.back();
+                if (bad >= 0) return at(bad);
+            }
+        }
+        if (!cells->empty() && r.trace != TRACE_FERRY) {
+            const std::vector<I32>& cs = *cells;
+            I64 z = 0;
+            if (r.kind == 4) {
+                const Site& sb = w.sites.at(r.to_site);
+                z = sb.y * N + sb.x;
+            } else {
+                z = w.cell(r.to_settlement);
+            }
+            const auto at = [&](I64 c) { return P("row r" + rid + " leaves its ground at cell " + d(c % N) + "," + d(c / N)); };
             const std::set<std::size_t> on_bridge = r.kind == 1 || r.kind == 2 ? water_bridges(g, cs, w.bridge_limit) : std::set<std::size_t>{};
             for (std::size_t p = 0; p < cs.size(); ++p) {
                 const I64 c = cs[p];
@@ -1599,7 +1675,7 @@ inline std::string road_table_problem(const Inputs& w, const std::vector<Row>& r
 inline const std::vector<std::string>& routes_keys() {
     static const std::vector<std::string> v = {
         "roads", "roads_by_trace", "pass_roads", "trails", "trails_untraced", "sea_routes", "road_cells", "road_cells_shared_permille",
-        "road_detour_p50_permille", "road_detour_p90_permille", "road_beach_permille", "fords", "bridges", "trail_cells",
+        "road_detour_p50_permille", "road_detour_p90_permille", "road_beach_permille", "fords", "bridges", "ferries", "ferry_cells", "trail_cells",
         "settlements_unjoined", "trails_per_settlement_p50", "open_at_end", "points_bytes"};
     return v;
 }
@@ -1620,7 +1696,8 @@ inline std::vector<std::string> routes_lines(const Inputs& w, const std::vector<
     std::set<I64> crossing, tcells, ends;
     std::map<I64, I64> tcount;
     I64 roads = 0, trails = 0, seas = 0, pass_roads = 0;
-    std::array<I64, 4> by_trace = {0, 0, 0, 0};
+    std::array<I64, 5> by_trace = {0, 0, 0, 0, 0};   // P6-06a 2.8: five counts
+    I64 ferries = 0, ferry_cells = 0;
     std::array<I64, 3> open = {0, 0, 0};
     I64 bytes = 0;
     for (const Row& r : rows) {
@@ -1631,7 +1708,12 @@ inline std::vector<std::string> routes_lines(const Inputs& w, const std::vector<
             pass_roads += r.kind == 2 ? 1 : 0;
             ++by_trace[sz(r.trace)];
             open[0] += r.ended_year ? 0 : 1;
-            for (const I32 c : cs) ++on[c];
+            const std::set<I32> xs = crossing_cells(g, r, N);   // 2.8: land cells only; the crossing counted apart
+            ferries += r.trace == TRACE_FERRY ? 1 : 0;
+            ferry_cells += static_cast<I64>(xs.size());
+            for (const I32 c : cs) {
+                if (xs.count(c) == 0U) ++on[c];
+            }
             if (cs.size() >= 2U) {
                 I64 len = 0;
                 for (std::size_t k = 1; k < cs.size(); ++k) len += g.diag(cs[k - 1], cs[k]) ? 7 : 5;
@@ -1677,7 +1759,9 @@ inline std::vector<std::string> routes_lines(const Inputs& w, const std::vector<
     const auto pm = [](I64 a, I64 b) { return b != 0 ? a * 1000 / b : 0; };
     std::map<std::string, std::string> v;
     v["roads"] = d(roads);
-    v["roads_by_trace"] = d(by_trace[0]) + "/" + d(by_trace[1]) + "/" + d(by_trace[2]) + "/" + d(by_trace[3]);
+    v["roads_by_trace"] = d(by_trace[0]) + "/" + d(by_trace[1]) + "/" + d(by_trace[2]) + "/" + d(by_trace[3]) + "/" + d(by_trace[4]);
+    v["ferries"] = d(ferries);
+    v["ferry_cells"] = d(ferry_cells);
     v["pass_roads"] = d(pass_roads);
     v["trails"] = d(trails);
     v["trails_untraced"] = d(untraced);
@@ -1707,6 +1791,36 @@ struct Rgb {
 // 17.3 as changed by look round two (impl notes, "Drawing")
 inline constexpr Rgb ROUTE_ROAD_CORE{250, 236, 196}, ROUTE_ROAD_EDGE{58, 34, 16}, ROUTE_BRIDGE_EDGE{24, 20, 18}, ROUTE_TRAIL{140, 88, 38},
     ROUTE_SEA{238, 242, 246}, ROUTE_OLD_ROAD{178, 164, 142}, ROUTE_OLD_ROAD_EDGE{92, 84, 74};
+// P6-06a r2 15.2: ROUTE_FERRY (r1 2.9) is removed; a crossing is drawn as cased dashes in the road's colours.
+// The dash positions i (0 to m - 1) of a crossing of m water cells.
+inline std::vector<I64> ferry_dash_positions(I64 m) {
+    if (m <= 0) return {};
+    if (m <= 3) return {0};
+    if (m <= 7) return {0, m - 1};
+    const I64 k = (m + 4) / 6, T = m - 2 * k;
+    std::vector<I64> out;
+    for (I64 j = 0; j < k; ++j) {
+        const I64 s = 2 * j + (j * T) / (k - 1);
+        out.push_back(s);
+        out.push_back(s + 1);
+    }
+    return out;
+}
+// The crossing of a trace-4 chain from the water layer: its lake and sea cells in chain order (reading R2-6), and the
+// dash cells of 15.2.
+inline std::vector<I32> crossing_of_cells(const std::vector<I32>& cs, const std::vector<I64>& water) {
+    std::vector<I32> out;
+    for (const I32 c : cs) {
+        if (water[sz(c)] >= LAKE) out.push_back(c);
+    }
+    return out;
+}
+inline std::vector<I32> ferry_dash_cells(const std::vector<I32>& cs, const std::vector<I64>& water) {
+    const auto cr = crossing_of_cells(cs, water);
+    std::vector<I32> out;
+    for (const I64 i : ferry_dash_positions(static_cast<I64>(cr.size()))) out.push_back(cr[sz(i)]);
+    return out;
+}
 inline constexpr I64 SITE_GLYPH_OFFSET = 7;   // P6-02: the harbour glyph at (0, +7) from its quay cell
 struct DrawOptions {
     bool roads = true, trails = true, sea_routes = true, old_roads = true;
@@ -1731,8 +1845,9 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
     };
     // a cased line: the case on dry neighbours, the bridge case on a water neighbour of a listed water cell, nothing on a
     // water neighbour of a dry cell, then the core on every listed cell
-    const auto cased = [&](const std::vector<I64>& lst, Rgb core, Rgb cs, Rgb bcs) {
-        const std::set<I64> mask(lst.begin(), lst.end());
+    const auto cased = [&](const std::vector<I64>& lst, Rgb core, Rgb cs, Rgb bcs, const std::set<I64>& nocase) {
+        std::set<I64> mask(lst.begin(), lst.end());   // P6-06a r2 15.3: no case on the crossing cells of old ferries
+        mask.insert(nocase.begin(), nocase.end());
         for (const I64 c : lst) {
             const I64 x = c % width, y = c / width;
             for (const auto& [dx, dy] : D8) {
@@ -1749,16 +1864,23 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
         }
         for (const I64 c : lst) put(c, core);
     };
+    // P6-06a 2.9: passes 1, 4 and 5 draw a trace-4 row's land cells only (water <= 1); its crossing is its water run
+    const auto drawn = [&](const Row& r, I32 c) { return r.trace != TRACE_FERRY || water[sz(c)] <= 1; };
     if (o.old_roads) {
         std::vector<I64> lst;
+        std::set<I64> nocase;
         for (const Row& r : rows) {
             if (!old_road(r, year)) continue;
             const auto cs = cells_of(r, width);
             for (std::size_t p = 0; p < cs.size(); ++p) {
-                if (water[sz(cs[p])] != 0 || p % 6U < 4U) lst.push_back(cs[p]);
+                if (drawn(r, cs[p]) && (water[sz(cs[p])] != 0 || p % 6U < 4U)) lst.push_back(cs[p]);
+            }
+            if (r.trace == TRACE_FERRY) {   // P6-06a r2 15.3: the old crossing's dash cells; its crossing uncased
+                for (const I32 c : ferry_dash_cells(cs, water)) lst.push_back(c);
+                for (const I32 c : crossing_of_cells(cs, water)) nocase.insert(c);
             }
         }
-        cased(lst, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE);
+        cased(lst, ROUTE_OLD_ROAD, ROUTE_OLD_ROAD_EDGE, ROUTE_OLD_ROAD_EDGE, nocase);
     }
     if (o.sea_routes) {
         for (const Row& r : rows) {
@@ -1782,18 +1904,46 @@ inline bool draw_routes(std::vector<U8>& rgb, I64 width, I64 height, I64 k, cons
             for (std::size_t p = 0; p < cs.size(); p += 2) put(cs[p], ROUTE_TRAIL);
         }
     }
+    if (o.roads) {   // P6-06a r2 15.2 pass 3a (reading F-T5: under the Roads option): the dash cells of every trace-4 row in
+        // force, ascending row id then chain order, each once; cased in the road's colours; no case on a crossing cell
+        std::vector<const Row*> order;
+        for (const Row& r : rows) order.push_back(&r);
+        std::stable_sort(order.begin(), order.end(), [](const Row* a, const Row* b) { return a->id < b->id; });
+        std::vector<I64> lst;
+        std::set<I64> nocase;
+        for (const Row* r : order) {
+            if ((r->kind != 1 && r->kind != 2) || r->trace != TRACE_FERRY || !in_force(*r, year)) continue;
+            const auto cs = cells_of(*r, width);
+            for (const I32 c : ferry_dash_cells(cs, water)) {
+                if (nocase.insert(c).second) lst.push_back(c);
+            }
+            for (const I32 c : crossing_of_cells(cs, water)) nocase.insert(c);
+        }
+        for (const I64 c : lst) {
+            const I64 x = c % width, y = c / width;
+            for (const auto& [dx, dy] : D8) {
+                const I64 nx = x + dx, ny = y + dy;
+                if (nx < 0 || nx >= width || ny < 0 || ny >= height) continue;
+                const I64 n = ny * width + nx;
+                if (nocase.count(n) != 0U) continue;
+                put(n, water[sz(n)] == 0 ? ROUTE_ROAD_EDGE : ROUTE_BRIDGE_EDGE);
+            }
+        }
+        for (const I64 c : lst) put(c, ROUTE_ROAD_CORE);
+    }
     if (o.roads) {
         std::vector<I64> lst;
         std::set<I64> seen;
         for (const I64 kind : {I64{1}, I64{2}}) {
             for (const Row& r : rows) {
                 if (r.kind != kind || !in_force(r, year)) continue;
-                for (const I32 c : cells_of(r, width)) {
-                    if (seen.insert(c).second) lst.push_back(c);
+                const auto cs = cells_of(r, width);
+                for (std::size_t p = 0; p < cs.size(); ++p) {
+                    if (drawn(r, cs[p]) && seen.insert(cs[p]).second) lst.push_back(cs[p]);
                 }
             }
         }
-        cased(lst, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE);
+        cased(lst, ROUTE_ROAD_CORE, ROUTE_ROAD_EDGE, ROUTE_BRIDGE_EDGE, {});
     }
     return true;
 }
@@ -2008,6 +2158,7 @@ inline std::vector<GridDef> parse_grids(const std::string& path = grids_path()) 
         if (line.empty() || line[0] == '#') continue;
         const auto p = split(line, ' ');
         const std::string& w0 = p[0];
+        if (w0 == "canvas") break;   // P6-06a r2 15.6: the drawing canvases close the file (parse_canvases)
         const auto ints = [&](std::size_t from) {
             std::vector<I64> v;
             for (std::size_t i = from; i < p.size(); ++i) v.push_back(std::stoll(p[i]));
@@ -2086,6 +2237,128 @@ inline std::vector<GridDef> parse_grids(const std::string& path = grids_path()) 
         }
     }
     return out;
+}
+// --- P6-06a r2 15.6: the ferry canvases at the end of grids.txt (format at the file's head) -------------------------------
+struct FerryCanvas {
+    std::string name;
+    I64 W = 0, H = 0, year = 0;
+    DrawOptions o;
+    std::vector<I64> water;
+    std::vector<Row> rows;
+    std::map<I64, std::vector<I64>> dash;
+    std::vector<std::pair<std::pair<I64, I64>, std::string>> pixel;
+};
+
+// The canvas's water as layer bytes. Element by element: an iterator-range
+// copy narrows inside the library, which MSVC refuses (C4244).
+inline std::vector<std::uint8_t> water_bytes(const FerryCanvas& c) {
+    std::vector<std::uint8_t> out;
+    out.reserve(c.water.size());
+    for (const auto v : c.water) {
+        out.push_back(static_cast<std::uint8_t>(v));
+    }
+    return out;
+}
+inline std::vector<FerryCanvas> parse_canvases(const std::string& path = grids_path()) {
+    std::ifstream in(path, std::ios::binary);
+    REQUIRE_MESSAGE(in.good(), "missing " << path);
+    std::vector<FerryCanvas> out;
+    for (std::string raw; std::getline(in, raw);) {
+        if (!raw.empty() && raw.back() == '\r') raw.pop_back();
+        std::istringstream ls(raw.substr(0, raw.find('#')));
+        std::vector<std::string> p;
+        for (std::string x; ls >> x;) p.push_back(x);
+        if (p.empty()) continue;
+        std::map<std::string, std::string> kv;
+        for (std::size_t i = 1; i < p.size(); ++i) {
+            const auto eq = p[i].find('=');
+            if (eq != std::string::npos) kv[p[i].substr(0, eq)] = p[i].substr(eq + 1);
+        }
+        if (p[0] == "canvas") {
+            FerryCanvas c;
+            c.name = p[1];
+            c.W = std::stoll(kv.at("W"));
+            c.H = std::stoll(kv.at("H"));
+            c.year = std::stoll(kv.at("year"));
+            const auto flag = [&](const char* k, bool& b) {
+                if (kv.count(k) != 0U) b = kv.at(k) == "1";
+            };
+            flag("roads", c.o.roads);
+            flag("trails", c.o.trails);
+            flag("sea_routes", c.o.sea_routes);
+            flag("old_roads", c.o.old_roads);
+            c.water.assign(sz(c.W * c.H), 0);
+            out.push_back(c);
+            continue;
+        }
+        if (out.empty()) continue;   // the grids before the first canvas
+        FerryCanvas& c = out.back();
+        if (p[0] == "lake") {
+            const auto f = split(p[1], ',');
+            for (I64 y = std::stoll(f[1]); y <= std::stoll(f[3]); ++y) {
+                for (I64 x = std::stoll(f[0]); x <= std::stoll(f[2]); ++x) c.water[sz(y * c.W + x)] = LAKE;
+            }
+        } else if (p[0] == "road") {
+            const auto f = split(kv.at("line"), ',');
+            std::vector<I32> cs;
+            for (I64 x = std::stoll(f[0]); x <= std::stoll(f[1]); ++x) cs.push_back(static_cast<I32>(std::stoll(f[2]) * c.W + x));
+            Row r;
+            r.id = std::stoll(p[1]);
+            r.kind = std::stoll(kv.at("kind"));
+            r.width = 2;
+            r.builder = 1;
+            r.built_year = std::stoll(kv.at("built"));
+            r.built_event = 1;
+            if (kv.count("ended") != 0U) {
+                r.ended_year = std::stoll(kv.at("ended"));
+                r.ending_event = 2;
+            }
+            r.trace = std::stoll(kv.at("trace"));
+            r.cells = static_cast<I64>(cs.size());
+            r.points = encode_points(cs, c.W);
+            c.rows.push_back(r);
+        } else if (p[0] == "dash") {
+            std::vector<I64> v;
+            for (const auto& t : split(p[2], ',')) v.push_back(std::stoll(t));
+            c.dash[std::stoll(p[1])] = v;
+        } else if (p[0] == "pixel") {
+            const auto f = split(p[1], ',');
+            c.pixel.push_back({{std::stoll(f[0]), std::stoll(f[1])}, p[2]});
+        } else {
+            FAIL("grids.txt: unknown canvas line " << raw);
+        }
+    }
+    return out;
+}
+inline std::vector<U8> canvas_buffer(const FerryCanvas& c, I64 k) {
+    std::vector<U8> buf(sz(3 * c.W * k * c.H * k), 0);
+    REQUIRE(draw_routes(buf, c.W, c.H, k, c.rows, c.water, c.year, c.o));
+    return buf;
+}
+inline Rgb pixel_word(const std::string& w) {
+    if (w == "core") return ROUTE_ROAD_CORE;
+    if (w == "edge") return ROUTE_ROAD_EDGE;
+    if (w == "bedge") return ROUTE_BRIDGE_EDGE;
+    if (w == "old") return ROUTE_OLD_ROAD;
+    if (w == "oldedge") return ROUTE_OLD_ROAD_EDGE;
+    REQUIRE_MESSAGE(w == "none", "unknown pixel word " << w);
+    return Rgb{0, 0, 0};
+}
+// The golden's `canvas <name> ...` lines (p6_03_routes_reference.canvas_lines).
+inline std::vector<std::string> canvas_lines(const std::vector<FerryCanvas>& cs) {
+    std::vector<std::string> L;
+    const auto hex = [](const std::vector<U8>& b) { return worldgen::sha256_hex(std::span<const U8>(b.data(), b.size())); };
+    for (const FerryCanvas& c : cs) {
+        for (const Row& r : c.rows) {
+            const auto cr = crossing_of_cells(cells_of(r, c.W), c.water);
+            std::string ds;
+            for (const I64 i : ferry_dash_positions(static_cast<I64>(cr.size()))) ds += (ds.empty() ? "" : ",") + std::to_string(i);
+            L.push_back("canvas " + c.name + " r" + std::to_string(r.id) + " crossing " + std::to_string(cr.size()) + " dashes " + ds);
+        }
+        L.push_back("canvas " + c.name + " scale 1 " + hex(canvas_buffer(c, 1)));
+        L.push_back("canvas " + c.name + " scale 2 " + hex(canvas_buffer(c, 2)));
+    }
+    return L;
 }
 inline I64 b36(char c) { return c >= '0' && c <= '9' ? c - '0' : c - 'a' + 10; }
 inline Inputs grid_inputs(const GridDef& gd) {
@@ -2176,6 +2449,7 @@ inline Inputs grid_inputs(const GridDef& gd) {
     std::sort(w.events.begin(), w.events.end(), [](const Event& a, const Event& b) { return a.id < b.id; });
     w.bridge_limit = g.t.at("bridge_cells");
     w.shared_ground = g.t.at("shared_ground");
+    w.ferry_limit = ferry_of(g.t);
     w.rels = gd.rels;
     w.control = gd.control;
     std::sort(w.control.begin(), w.control.end(), [](const Inputs::Control& a, const Inputs::Control& b) {
@@ -2200,9 +2474,12 @@ inline Trace run_probe(Inputs& w, const Probe& pr) {
 }
 
 // The grid lines of the golden (the reference's grid_lines), in order.
+// P6-06a 9: the grids named `ferry-*` belong to the P6-06a golden and are skipped here.
+inline bool is_ferry_grid(const GridDef& gd) { return gd.name.rfind("ferry-", 0) == 0; }
 inline std::vector<std::string> grid_lines() {
     std::vector<std::string> out;
     for (const GridDef& gd : parse_grids()) {
+        if (is_ferry_grid(gd)) continue;
         Inputs w = grid_inputs(gd);
         const I64 N = w.N;
         for (const Probe& pr : gd.probes) {

@@ -363,7 +363,7 @@ Phase P5 was built in this order, with small follow-up stages between:
 9. Artifacts, with corruption and casting out.
 10. The dark deed.
 
-Every stage is merged, at generator 0.33.0 and schema 15, and Paul approved phase P5 on December 1, 2026. The factions stage followed, a stage of its own between phases P5 and P6: vassalage, faiths, the six guilds, knightly orders and a closing stage, with short follow-ups. Paul approved it on December 9 at generator 0.42.0. Phase P6 began with roads, improved passes and the sea, the last stage that changes history; everything after it is derived from the finished history. History generation is closed. Spell invention is deferred. Event rules stay code, with their numbers in TOML.
+Every stage is built and approved. The factions stage followed, a stage of its own between phases P5 and P6: vassalage, faiths, the six guilds, knightly orders and a closing stage, with short follow-ups. Phase P6 began with roads, improved passes and the sea, the last stage that changes history; everything after it is derived from the finished history. History generation is closed. Spell invention is deferred. Event rules stay code, with their numbers in TOML.
 
 Decisions that shape these stages:
 
@@ -414,6 +414,7 @@ Decisions that shape these stages:
 - **Casting out.** A very wise or very strong figure may see a relic's corruption and cast it out: a ruler of steady temper or long reign, a general of great skill, or a hero who has slain a monster. About one corruption in four ends this way. The chance rises with each corruption by the same relic, so long lines of corrupted figures stay possible but rare. Elves cast a relic out more often than goblins, as a matter of character. The relic is then lost at a definite place in the realm's own region, which the world file records for the player to find. Those who resist are named "the Wise", "the Unbowed" or "the Steadfast".
 - **The dark deed.** Every corruption of a ruler brings a deed a reader can follow: a war or claim on a neighbour; a betrayed ally; a people driven out, even one the realm does not hate; the cult of a good or neutral god put down (never the realm's own faith); its own general or hero exiled; or, when none of these is possible, a cruelty within the realm, told in words only. A corrupted general or hero commits no further deed, since the corruption is itself the deed. Later wars, sacks and decisions over spoils cite the corruption that swayed them.
 - **Rare happenings.** Some rare things do not happen in every world, but every world should hold enough of them that worlds differ from one another. A rare kind needs a floor over many worlds and none within each world; a kind that never occurs in 200 worlds is dead content. The measure is per world: each world holds a few rare happenings, and two worlds seldom hold the same set. Stages prefer adding distinct rare kinds to raising the rate of one. Validation reports a rarity census over 200 default worlds. The targets, first checked at the factions merge: each rare kind occurs in at least 2% of worlds unless accepted by name as rarer; almost no world has fewer than 5 rare items (at most one world in 100, and none fewer than 3) and at most 5% of worlds fewer than 8; the median per world is at least 17, and at least 20 once the factions stage is in; and the mean similarity between two worlds' sets is at most 0.30. A last refuge held, a realm ended by the deep, a race with no living realm and a vassal freed by its overlord's fall may stay very rare. A vassal taking its overlord's faith and a guild moving its mother house are ordinary background and are left out of the count. A ruler corrupted through a faith and settlements ceded should become more frequent, to the 2% floor at least.
+- **No boring worlds.** No world is boring. A share of worlds is too weak a target by itself: every stage that adds content by chance also states and measures a floor for its poorest world, and guarantees something where chance alone would leave a world with none of it.
 
 **What the factions stage settled** (Paul's decisions of December 1 to 9, 2026)
 
@@ -438,10 +439,13 @@ Decisions that shape these stages:
 
 A final pass turns the end state and the log into things the player meets:
 
-- **Points of interest.** A sacked town becomes a ruin; a battle leaves a battlefield and barrows; a dead ruler gets a tomb; a monster's lair persists until someone in history kills it.
-- **Dungeons.** Each dungeon has an origin type from its history (tomb, mine, fallen fortress, cult sanctum, lair), which selects its layout rules and inhabitants.
+- **Points of interest.** A sacked town becomes a ruin. Every battle leaves a battlefield, and one in which many died or a named figure fell also leaves barrows. Dead rulers and casters get tombs, and the tombs of one town share a burial ground. Anyone else gets a grave of their own only when buried with an artifact. A monster's lair persists until someone in history kills it.
+- **Dungeons.** Each dungeon has an origin type from its history (tomb or barrow, mine, fallen fortress or town, fallen temple, cult sanctum, lair, den), which selects its layout rules and inhabitants. A tomb or barrow is a dungeon only when something is inside. Ruined villages and hamlets have no interior unless a monster laired there.
+- **The restless dead.** The dead walk in three kinds of place: the tomb of a ruler, general or hero who was corrupted and never cast the relic out; the resting place of someone buried with an evil relic; and the barrow of a battle in which a Butcher gave no quarter.
+- **What a dungeon holds.** A dungeon’s prize is an artifact, a book, a monster’s hoard, a lesser magic item, or a cache of coin, jewels, arms or ore. A lesser magic item is stored as a record of its kind, its quality, whose it was and the event it comes from; its name and powers come at runtime. Lesser items and caches lie only in places no living realm holds. A dungeon may also be empty: an empty ruined town is a fair dungeon.
+- **Lost relics draw monsters.** A relic lost or cast out at the end of history does not lie unguarded. The nearest living monster with a lair in its region or a neighbouring one, within about 3 km, carries it off to its hoard. Otherwise a den stands where it lies: the dead for an evil relic, else the region’s dangerous beasts or monsters of a kind that has laired there.
 - **Quest hooks.** Unresolved tensions in the end state become quest templates: a stolen heirloom never recovered, an heir in exile, a lair near a village, a lost expedition. History also leaves ready hooks, each with its places and years in the world file: a relic lost or cast out at a known place; a court under a corrupting relic; a Forsworn hero alive in the wilds with a dark blade, and the graves and treasuries where such blades came to rest; a horror sealed under a hold; a hidden cult at its sanctum; the wrongs of a dark deed, such as a people driven out, a cult put down or a general exiled; a realm's regalia held by its enemy; a guild driven out of a realm and wanting back in, or working there in secret; an order in exile, one keeping watch over a ruin, relic or pass, and a disbanded order; a hidden cult in a town, and the refuge of an uncovered cult, whose faithful may work against the town or realm that cast them out; and a road given up, with its broken bridges. The later lives of exiles and outlaws are left to quest hooks; history does not record them.
-- **Lore.** Books, inscriptions and dialogue are rendered from event records, so what the player reads is true of that world.
+- **Lore.** Books, inscriptions and dialogue are rendered from event records, so what the player reads is true of that world. Some great chronicles are placed by the generator, as spellbooks are: a realm’s annals in its capital or surviving in its ruins, an order’s roll of battles at its seat. They can be sought for the history they tell, and a quest hook may point at one. Besides spellbooks and placed chronicles, the world is scattered with generated books for the player to find: lore books told from the event records, and tales, songs, craft manuals, letters and diaries. Some are wrong or biased about history. These ordinary books are runtime or enrichment work after phase P6.
 
 The simulation runs to the target year and then stops; the world is frozen during play. A later "history mode" could resume the simulation from the player's present, with the player's deeds added to the event log as real history. To keep that door open, player actions that matter (a monster slain, a ruler killed, a town saved) are recorded in the save file using the same event format as the generator.
 
@@ -533,7 +537,7 @@ Version 21 is the last that changes history. Later versions add tables derived f
 - **Added:** `region_name`, `beast`, `monster_kind`, `book`, `artifact_kind`, `artifact` and `artifact_holding`.
 - **Kept by year:** `race_relation`, `beast_population` and `settlement_race` hold their state by year, and the end state is each one's last row.
 - **Waiting:** `spell` and `spellbook`. Spell invention is deferred, and phase P6 places spellbooks from the books history wrote.
-- **`site`** gets `layout_seed` only in phase P6.
+- **`site`** gets `layout_seed` only in phase P6. Sites derived from the event log live in a table of their own beside history’s, so that history stays unchanged; the two share one id space and are read as a single list, which is what the site row of the target table describes.
 - **`god`** has a camp, a domain, a title and a race.
 - **`faction`:** `civ_id` is the founding realm, and a faction's presence in other realms is held as relation rows. Kind 1 is a following (a cult), 2 a guild and 3 an order, each with a subkind; the guild kinds have a table of their own.
 
@@ -574,9 +578,9 @@ History alters the ground. The runtime lays these marks over the natural biome w
 - Land burnt by a dragon or ravaged by monsters: dead trees, scorched rock, the renamed region around it.
 - The forest around a hidden refuge, especially a faerie one: denser, stranger, harder to cross.
 - Sacked and abandoned places, and the roads that once served them.
-- Corrupted woods: near places of evil history, such as a blight, a region named for a horror or a dark sanctum, the woods grow darker, sickly and strange.
+- Corrupted woods: near places of evil history, which are a blight, a region named for a horror, a dark sanctum, a hold lost to a horror or an evil relic lost in the wild, the woods grow darker, sickly and strange.
 
-Every mark traces back to events the player can learn about, so the land is evidence for the history. History stores a mark's cause, place, year and, where it has one, a strength; it keeps no record of damaged ground. The extent of every mark is derived in phase P6 into a stored table of land marks (kind, place, extent, year and causing event), which the runtime and the 3D view read.
+Every mark traces back to events the player can learn about, so the land is evidence for the history. History stores a mark's cause, place, year and, where it has one, a strength; it keeps no record of damaged ground. The extent of every mark is derived in phase P6 into a stored table of land marks (kind, place, extent, year and causing event), which the runtime and the 3D view read. A mark is never removed; the game softens it with age. Every raid that killed leaves its own mark, so each stays traceable. Captures and sieges leave no mark. A mark’s size follows its event: battlefields, plague pits, famine and raids by their dead, a blight by its strength, a refuge by how long it stood.
 
 **Terrain approach: Terrain3D first, with a test**
 
@@ -631,7 +635,7 @@ Cities are the most expensive kind. The layers are proved first on a vertical sl
 - A settlement's footprint, wealth, culture and age come from the database and drive a layout generator: walls, gates, streets, plots, landmark buildings.
 - Exteriors are part of the open world. Building interiors load as separate scenes behind doors, which keeps streaming simple.
 - Ruined settlements use the same generator with a decay pass driven by years since abandonment and cause of ruin.
-- A settlement clears the trees within it and thins them around it, and nothing is built in water. A town follows the terrain, with homes along roads that run straight or weave with the ground. These rules belong to phase P6's site plans.
+- A settlement clears the trees within it and thins them around it, and nothing is built in water. A town follows the terrain, with homes along roads that run straight or weave with the ground. Settlements stay compact, since neighbours stand about 500 m apart: a village is at most about 100 m across, a town about 200 m and a city about 300 m. These rules belong to phase P6's site plans.
 
 **Dungeons**
 
@@ -1053,6 +1057,7 @@ Conventions for the handoff:
 **World viewer.** A viewer for generated worlds is built in Godot as the first thing in the C++ extension. It proves the extension build, the `world.db` reader binding and the pinned engine version long before gameplay work starts.
 
 - **First version:** 2D map with switchable layers (elevation, rivers, climate, biomes, regions, territory), settlements and sites as markers, a timeline scrubber that shows the world at any year, and a browser for civilizations, figures and events with their causes.
+- **By zoom:** crowded markers show as one group with a count when zoomed out and separate when zoomed in, and lines keep a constant width on screen.
 - **Later:** the create-world screen and the in-game map grow out of the viewer. The 3D terrain preview is its own track (section 13), with its code under gdext/src/terrain/, its scene under game/viewer3d/ and its vendored art (about 255 MB) under game/assets/, each asset with a licence manifest and a generated credits file.
 - **Guardrails:** `worldgen` and `worldgen-cli` never depend on Godot. The command-line tool exports map images and a text history report from the start, for automated tests and for use before the viewer exists.
 
@@ -1232,9 +1237,11 @@ Still open:
 * [x] **Noble houses.** Decided: written by the enrichment pass within the recorded history; the generator records no families.
 * [x] **Exiles of an uncovered cult.** Decided: their hostility to the realm that cast them out comes as a quest hook, with no change to history.
 
+- [ ] **Wilderness density.** A default world has about 1 settlement or ruin per square kilometre of land, close to Skyrim's figure, and towns about 500 m apart, which is accepted: it keeps walks short. It has about 0.3 places to enter and explore per square kilometre, well below Skyrim. Minor wilderness places placed in derivation (caves, camps, old shrines, standing stones, abandoned huts), plain or with a thin derived cause, can be added at any time without touching history. To be judged in early playtests and added if the land feels empty. (Milestone 2)
+
 ## 13. World generator prototype: phases and agent roles
 
-The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. Status on December 13, 2026: P0 through P5 and the factions stage are complete. Paul approved P1 on November 19, P3 on November 22, P4 on November 24, P5 on December 1 and the factions stage on December 9 (generator 0.42.0). P6 is under way: its carried follow-ups, roads, passes and the sea (the last stage that changes history) and the road network are merged, at generator 0.45.0 and schema 22. The 3D terrain track has merged V3D-01 to V3D-13 (to mountains); next is atmosphere.
+The first block of work delivers milestones 0 and 1 plus the Godot viewer, in seven phases. Each phase ends with a check that can be run, and with a review by Paul in the viewer or the exported images. The current state of the build is kept in the repository’s README and CHANGELOG, and this document describes the design.
 
 ### Phases
 
@@ -1251,7 +1258,7 @@ The first block of work delivers milestones 0 and 1 plus the Godot viewer, in se
 
 **Phase P6 in stages.** P6 runs in ten stages: carried follow-ups; roads, passes and the sea; the road network; sites and dungeon records; land marks; spellbooks; quest hooks; settlement plans; site plans; phase close. Paul takes a short look after the roads stage and reviews the phase after its close. P6 adds at most about 14 s of processor time to a default world, an interim figure. Derivation also stores a layer of rock character per district, owned by the generator: the 3D world reads it, and it may steer ruins, caves, mines and each region's building stone.
 
-**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Stages V3D-01 to V3D-13 are merged, among them the VR viewer, water and mountains; atmosphere (sky, day and night, wind, weather) is next.
+**The 3D terrain track.** A second track builds the 3D terrain preview beside P5 and P6, in its own session on its own branches, touching only the extension, the Godot project and vendored code; the lead merges its green stages. It began as a plain preview, and the fly-across test of section 7 that decides the terrain approach is a later stage of it. Its stages run from a first preview through vegetation, textures and models, performance for VR, the VR viewer, water and mountains to atmosphere (sky, day and night, wind, weather).
 
 **Models per agent role.** The spec writer, generator engineer, test writer, determinism auditor and viewer engineer run on the most capable model; validation, build and world critic run on a cheaper one.
 

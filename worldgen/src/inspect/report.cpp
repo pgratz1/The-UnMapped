@@ -4,6 +4,7 @@
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
+#include "worldgen/inspect/spellbook_index.hpp"
 
 #include <algorithm>
 
@@ -56,7 +57,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V6;
+        out += REPORT_HEADER_V9;
         out += '\n';
 
         out += "[meta]\n";
@@ -357,6 +358,14 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return marks.error();
             }
             out += marks.value();
+        }
+        // P6-06 11: [spellbooks] after [land_marks].
+        if (std::find(stages.begin(), stages.end(), "spellbooks") != stages.end()) {
+            db::Result<std::string> books = spellbooks_section(world);
+            if (!books.ok()) {
+                return books.error();
+            }
+            out += books.value();
         }
         return out;
     } catch (const std::bad_alloc&) {

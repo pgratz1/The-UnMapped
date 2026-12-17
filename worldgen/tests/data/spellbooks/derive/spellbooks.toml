@@ -1,0 +1,8 @@
+# P6-06 16.3: the spellbooks-small values of derive.spellbooks (all switches 1, as shipped).
+[derive.spellbooks]
+tomb_copy = 1
+guild_copy = 1
+lore_temple_copy = 1
+sanctum_copy = 1
+plunder = 1
+remnant = 1

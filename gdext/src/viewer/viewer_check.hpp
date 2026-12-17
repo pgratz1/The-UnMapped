@@ -140,6 +140,13 @@ struct ViewerCheckOptions {
     bool expect_trail = false;
     bool expect_sea_route = false;
     bool expect_old_road = false;
+    // P6-06a 2.9: --expect-ferry: R6 must find a ferry road (trace 4); the
+    // check runs alone on a world given only this (the ferry world).
+    bool expect_ferry = false;
+    // P6-06a 4.1: --expect-ruin-books: C4 must find a copy left in a ruin
+    // drawn at E (otherwise it is reported); the spellbook checks run alone
+    // on a world given only this (the ruin-books world).
+    bool expect_ruin_books = false;
     // P6-04 17: --expect-sites (S0: a battlefield at the present), --expect-tomb
     // (S1: a ruler's tomb), --expect-grave (S2: a grave holding an artifact),
     // --expect-dungeon (S3: a dungeon of every origin and inhabitant type the
@@ -151,6 +158,14 @@ struct ViewerCheckOptions {
     // (r3) --expect-restless (S4: a dungeon whose inhabitant is the restless
     // dead, type 5). S1 is restated for a burial ground of two or more tombs.
     bool expect_restless = false;
+    // P6-04a 16: --expect-den (S7: a den's hover and its artifact's entry),
+    // --expect-carried (S8: an artifact carried to a lair, from the tables'
+    // dungeon_prize and event_site link 4 rows), --expect-lesser (S9: a
+    // dungeon with a lesser item goal and one with a cache goal). Without
+    // them the checks run on what the world has. M29 runs with S7.
+    bool expect_den = false;
+    bool expect_carried = false;
+    bool expect_lesser = false;
     // P6-05 16: --expect-land-marks (L0), --expect-blight-mark (L1),
     // --expect-region-mark (L2), --expect-refuge-mark (L3),
     // --expect-site-group (S5), --expect-burial-offset (S6). Without them the
@@ -161,6 +176,9 @@ struct ViewerCheckOptions {
     bool expect_refuge_mark = false;
     bool expect_site_group = false;
     bool expect_burial_offset = false;
+    // P6-06 12: --expect-plundered (C3: a plundered copy in its capital's
+    // hover); without it C3 is reported when the world has none.
+    bool expect_plundered = false;
     bool wired = false;
 };
 

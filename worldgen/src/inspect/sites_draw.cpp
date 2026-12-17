@@ -122,7 +122,7 @@ void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::ui
         draw_fatal("buffer of " + db::format_u64(rgb.size()) + " bytes, expected 3 x " + db::format_u64(w) + " x " +
                    db::format_u64(h));
     }
-    if (!options.battlefields && !options.tombs) {
+    if (!options.battlefields && !options.tombs && !options.dens) {
         return;
     }
     const std::array<Glyph, 4> glyphs = {
@@ -200,6 +200,15 @@ void draw_site_markers(std::span<std::uint8_t> rgb, std::uint32_t width, std::ui
         }
         const Rgb fill = s->kind == 11 ? MARKER_BATTLE : (s->kind == 12 ? MARKER_BARROW : MARKER_TOMB);
         stamp(glyphs[static_cast<std::size_t>(s->kind - 11)], at[0], at[1], fill);
+    }
+    // P6-04a 16: the dens of the year, ascending id (above every other derived site).
+    if (options.dens) {
+        const Glyph den = marker_glyph(GlyphKey{GLYPH_DEN, false, false});
+        for (const SiteRow& s : index.rows()) {
+            if (s.kind == 16 && s.origin_year <= year) {
+                stamp(den, s.x, s.y, MARKER_DEN);
+            }
+        }
     }
 }
 

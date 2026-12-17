@@ -1,0 +1,801 @@
+# P6-04a hand-made grids (docs/specs/p6-04a-dungeon-prizes.md r1, 20.2 items 2 to 8, 20.4).
+# Read by worldgen/tests/reference/p6_04a_prizes_reference.py; the `expect` lines were worked out by hand from the spec
+# before the reference ran, and the C++ unit test compares them with the golden file's grid lines.
+#
+# Format. A grid starts with `grid <name>` (or `grid <name> from=<earlier grid>`: a copy of that grid's world and
+# tunings, with its own tuning and expect lines) and runs to the next `grid` line. Blank lines and text after `#` are
+# ignored outside the map blocks. Lines:
+#   size <N>, seed <S>, end <E>   the map is N x N (cell y * N + x); the world seed; the history's end year
+#   tuning <field>=<v> ...         derive.prizes or derive.sites fields replaced (others: derive.sites shipped; derive.prizes
+#                                  the spec r1 table of 10 with lure_neighbours 0 and floor_item 0, the values the expect
+#                                  lines were worked out with; round 2 of 2026-12-15 keeps that base)
+#   regions | water                followed by exactly N lines of N characters: regions a base-36 digit (the region id);
+#                                  water `.` dry, `r` river, `o` lake, `~` ocean (default: dry everywhere)
+#   settlement id= x= y= founded= [ruined= ruin_event=] owner= kind= population= ending=
+#   census settlement= year= population=
+#   site id= kind= x= y= [settlement= civ= monster= origin_event= origin_year= ended= ending_event= ending=]
+#   event id= year= kind= region= [r.<role>=<id>[,<id>]] [v.<key>=<value>] [causes=<id>,<id>]
+#   figure id= role= status= civ= died= death_event= death_region= death_settlement=
+#   monster id= kind= lair= status= hoard= death_event=        monsterkind id= wake= [name=]
+#   beast id= menace= [plural=]                               pop region= beast= year= count=
+#   holding artifact= seq= [to=] state= type= holder= region= settlement= site= x= y= event= from=
+#   artifact id= civ= god= maker_civ= made_event=             god id= camp=
+#   faction id= status=     book id= author=     ruled figure= civ= since= [until=] since_event= [until_event=]
+#   border a= b=                   a region_border row (round 2, L-P11); a grid without one has no borders
+#   expect <result line>           a result line of the grid (without `grid <name> `); `*` matches any one token
+#   expect !<tokens>               no result line starts with these tokens
+# Every key absent from a line reads 0 (`-` for a year: none). Result lines: `L`, `den <row> level <l>`,
+# `den_fallbacks`, `lost <a> laid|carried|denned <site>`, `tenant <site> T<n>`, `sources <site> <i>+|- ...`,
+# `dungeon <row>`, `prize <row>`, `link <event> <site> <link>` (dens' and carried links only), `report <line>`,
+# `floor <site> <source>` or `floor - off|not_needed|no_pair` (round 2, L-P10; source 16 is L-P10a's second step,
+# and no_pair means neither step laid an item).
+
+# --- 20.2 items 2 and 3: qualifying, laid and loose; a fallen temple; dens at the anchor and by search -------------
+grid qualify
+size 12
+seed 3
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=9 founded=0 ruined=500 ruin_event=5 owner=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=600 ruin_event=6 owner=2 kind=1 population=20 ending=5
+site id=1 kind=1 x=2 y=3 monster=1 origin_event=1
+site id=2 kind=6 x=4 y=6 civ=1 origin_event=2 ended=700 ending_event=7 ending=4
+site id=3 kind=6 x=9 y=3 civ=2 origin_event=3
+monsterkind id=1 wake=1
+monster id=1 kind=1 lair=1 status=4 hoard=0
+event id=1 year=10 kind=44 region=1
+event id=2 year=20 kind=101 region=1
+event id=3 year=30 kind=101 region=2
+event id=5 year=500 kind=26 region=1
+event id=6 year=600 kind=26 region=2
+event id=7 year=700 kind=108 region=1
+event id=10 year=500 kind=113 region=1
+event id=11 year=600 kind=113 region=2
+event id=12 year=300 kind=113 region=1
+event id=13 year=400 kind=113 region=1
+event id=14 year=450 kind=119 region=2
+event id=15 year=200 kind=112 region=1
+event id=16 year=250 kind=112 region=2
+artifact id=1 civ=1
+artifact id=2 civ=2
+artifact id=3 civ=1
+artifact id=4 civ=1
+artifact id=5 civ=2
+artifact id=6 civ=1
+artifact id=7 civ=2
+holding artifact=1 state=4 type=4 holder=1 region=1 settlement=1 x=2 y=9 event=10 from=500
+holding artifact=2 state=4 type=4 holder=2 region=2 settlement=2 x=9 y=9 event=11 from=600
+holding artifact=3 state=4 type=9 holder=1 region=1 site=1 x=2 y=3 event=12 from=300
+holding artifact=4 state=4 type=5 holder=1 region=1 x=4 y=1 event=13 from=400
+holding artifact=5 state=4 type=5 holder=2 region=2 x=8 y=1 event=14 from=450
+holding artifact=6 state=6 type=9 holder=2 region=1 site=2 x=4 y=6 event=15 from=200
+holding artifact=7 state=6 type=9 holder=3 region=2 site=3 x=9 y=3 event=16 from=250
+# P6-04: ruins of t1 (e5) and t2 (e6) are s4 and s5, so L = 5; t1's ruin is a fallen fortress, t2's (a hamlet) no dungeon.
+expect L 5
+# a1 lies in the fortress ruin s4 (holder t1), a3 in the empty lair s1: laid. a6 at the fallen temple s2: laid there.
+expect lost 1 laid 4
+expect lost 3 laid 1
+expect lost 6 laid 2
+# a2 in the hamlet ruin, a4 on a field, a5 cast out: loose, one den each, ids by (event, key): e11, e13, e14.
+expect lost 2 denned 6
+expect lost 4 denned 7
+expect lost 5 denned 8
+expect !lost 7
+# a2's anchor is t2's cell (taken): a search at level 0; a4 and a5 lie at their anchors.
+expect den 6 16 2 * * 0 0 600 11 level 0
+expect den 7 16 1 4 1 0 0 400 13 level 0
+expect den 8 16 2 8 1 0 0 450 14 level 0
+expect den_fallbacks 0
+# Tenants: region 1 knows m1 (kind 1, wake 1, lair s1): T3; region 2 knows nothing: T4.
+expect tenant 1 T3
+expect tenant 2 T3
+expect tenant 4 T3
+expect tenant 6 T4
+expect tenant 7 T3
+expect tenant 8 T4
+# levels: lair 1 + [6 or 7] + a; sanctum 1 + [inh] + a; fortress 1 + [kind >= 4] + [inh] + a
+expect dungeon 1 5 7 1 1 3 3
+expect dungeon 2 4 7 1 1 6 3
+expect dungeon 4 3 7 1 1 1 3
+expect dungeon 6 5 0 0 1 2 2
+expect dungeon 7 5 7 1 1 4 3
+expect dungeon 8 5 0 0 1 5 2
+expect !dungeon 3
+expect !dungeon 5
+expect prize 1 1 1 1 3 0 0 1 0 12
+expect prize 2 2 1 1 6 0 0 1 0 15
+expect prize 3 4 1 1 1 0 0 1 0 10
+expect prize 4 6 1 3 2 0 0 2 0 11
+expect prize 5 7 1 3 4 0 0 1 0 13
+expect prize 6 8 1 3 5 0 0 2 0 14
+expect !prize 7
+expect link 11 6 1
+expect link 13 7 1
+expect link 14 8 1
+expect report fallen_temples = 1
+expect report lost_artifacts = 6/3/0/3
+
+# --- 4.4 with the switch off: the fallen temple's relic is no prize and the temple no dungeon ----------------------
+grid qualify-off from=qualify
+tuning ended_temple_relics=0
+expect !lost 6
+expect !dungeon 2
+expect !tenant 2
+expect report fallen_temples = 0
+expect report lost_artifacts = 5/2/0/3
+
+# --- 20.2 item 4: the lair rule ----------------------------------------------------------------------------------
+grid lair
+size 16
+seed 7
+end 1000
+tuning lure_cells=2
+regions
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+monsterkind id=1 wake=1
+monsterkind id=9 wake=3
+site id=1 kind=1 x=3 y=3 monster=1 origin_event=1
+site id=2 kind=1 x=5 y=3 monster=2 origin_event=1
+site id=3 kind=1 x=3 y=8 monster=3 origin_event=1
+site id=4 kind=1 x=6 y=8 monster=4 origin_event=1 ended=900 ending_event=9 ending=1
+site id=5 kind=1 x=8 y=4 monster=5 origin_event=1
+monster id=1 kind=1 lair=1 status=2 hoard=40
+monster id=2 kind=1 lair=2 status=1 hoard=0
+monster id=3 kind=9 lair=3 status=2 hoard=0
+monster id=4 kind=1 lair=4 status=2 hoard=0
+monster id=5 kind=1 lair=5 status=2 hoard=0
+event id=1 year=10 kind=44 region=1
+event id=9 year=900 kind=50 region=1
+event id=30 year=300 kind=48 region=1 r.monster=1
+event id=40 year=400 kind=113 region=1
+event id=42 year=420 kind=113 region=1
+event id=43 year=430 kind=113 region=1
+event id=44 year=440 kind=113 region=1
+event id=45 year=450 kind=113 region=1
+event id=46 year=460 kind=113 region=2
+event id=47 year=470 kind=113 region=1
+holding artifact=1 state=4 type=5 region=1 x=3 y=5 event=40 from=400
+holding artifact=8 state=4 type=5 region=1 x=3 y=5 event=40 from=400
+holding artifact=2 state=4 type=5 region=1 x=3 y=6 event=42 from=420
+holding artifact=3 state=4 type=5 region=1 x=6 y=6 event=43 from=430
+holding artifact=4 state=4 type=5 region=1 x=4 y=3 event=44 from=440
+holding artifact=5 state=4 type=5 region=1 x=5 y=4 event=45 from=450
+holding artifact=6 state=4 type=5 region=2 x=9 y=5 event=46 from=460
+holding artifact=7 state=4 type=5 region=1 x=7 y=4 event=47 from=470
+# a1 and a8 (one cell, one event): s1 at D = 10 = 5 lure_cells; s2 at D 14
+expect lost 1 carried 1
+expect lost 8 carried 1
+# a4 at D 5 from both s1 and s2: the smaller id
+expect lost 4 carried 1
+# a5: the sleeping monster's lair s2 at D 5
+expect lost 5 carried 2
+# a6: s5 in its own region (region 2) at D 7
+expect lost 6 carried 5
+# a2: s1 one step beyond (D 15), the horror's lair s3 at D 10 refused; a3: the ended lair s4 at D 10 refused;
+# a7: s5 at D 5 lies in another region
+expect lost 2 denned 6
+expect lost 3 denned 7
+expect lost 7 denned 8
+expect den 6 16 1 3 6 0 0 420 42 level 0
+expect den 7 16 1 6 6 0 0 430 43 level 0
+expect den 8 16 1 7 4 0 0 470 47 level 0
+# the lairs keep their P6-04 inhabitants (type 1, the horror type 2); dens: T3, kind 1 (m1, m2, m4; m3 is wake 3)
+expect tenant 6 T3
+expect tenant 7 T3
+expect tenant 8 T3
+expect !tenant 1
+expect dungeon 1 5 1 1 1 1 2
+expect dungeon 2 5 1 2 1 5 2
+expect dungeon 3 5 2 3 0 0 3
+expect dungeon 4 5 1 4 0 0 1
+expect dungeon 5 5 1 5 1 6 2
+expect dungeon 6 5 7 1 1 2 3
+expect dungeon 7 5 7 1 1 3 3
+expect dungeon 8 5 7 1 1 7 3
+# s1 keeps its hoard as a second prize (artifact over hoard); the hoard's source is m1's raid e30
+expect prize 1 1 1 2 1 0 0 0 0 40
+expect prize 2 1 1 2 4 0 0 0 0 44
+expect prize 3 1 1 2 8 0 0 0 0 40
+expect prize 4 1 2 0 1 0 40 0 0 30
+expect prize 5 2 1 2 5 0 0 0 0 45
+expect prize 6 5 1 2 6 0 0 0 0 46
+expect prize 7 6 1 3 2 0 0 0 0 42
+expect prize 8 7 1 3 3 0 0 0 0 43
+expect prize 9 8 1 3 7 0 0 0 0 47
+# one link-4 row for e40 (a1 and a8 share it)
+expect link 40 1 4
+expect link 44 1 4
+expect link 45 2 4
+expect link 46 5 4
+expect sources 3 -
+expect sources 4 -
+expect report lost_artifacts = 8/0/5/3
+
+grid lair-off from=lair
+tuning lure_cells=0
+expect !link 40 1 4
+expect lost 1 denned 6
+expect report lost_artifacts = 8/0/0/8
+
+# --- 20.2 item 6: the tenant rule -------------------------------------------------------------------------------
+grid tenant
+size 12
+seed 9
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+beast id=1 menace=10 plural=wolves
+beast id=2 menace=3 plural=boar
+beast id=3 menace=40 plural=spiders
+pop region=1 beast=1 year=0 count=5
+pop region=1 beast=2 year=0 count=100
+pop region=2 beast=1 year=100 count=3
+pop region=2 beast=1 year=900 count=0
+pop region=2 beast=3 year=2000 count=2
+pop region=4 beast=1 year=0 count=4
+pop region=4 beast=3 year=0 count=6
+monsterkind id=1 wake=1
+monsterkind id=5 wake=2
+monster id=1 kind=5 lair=0 status=4 hoard=0
+site id=1 kind=1 x=10 y=4 monster=2 origin_event=1
+monster id=2 kind=1 lair=1 status=4 hoard=0
+god id=1 camp=2
+artifact id=1 god=1
+event id=1 year=10 kind=44 region=2
+event id=11 year=100 kind=113 region=1
+event id=12 year=110 kind=113 region=1
+event id=13 year=120 kind=113 region=2
+event id=14 year=130 kind=113 region=3
+event id=15 year=140 kind=113 region=4
+holding artifact=1 state=4 type=5 region=1 x=2 y=2 event=11 from=100
+holding artifact=2 state=4 type=5 region=1 x=4 y=4 event=12 from=110
+holding artifact=3 state=4 type=5 region=2 x=8 y=2 event=13 from=120
+holding artifact=4 state=4 type=5 region=3 x=2 y=8 event=14 from=130
+holding artifact=5 state=4 type=5 region=4 x=8 y=8 event=15 from=140
+expect L 1
+# the evil relic draws the dead (kind 5 has a monster row); then the region's beasts above den_menace_min (the boar
+# is filtered); region 2's wolves are 0 at E and its spiders are recorded only after E: its laired kind 1 (T3);
+# region 3 knows nothing (T4); region 4 draws between wolves and spiders
+expect tenant 2 T1
+expect tenant 3 T2
+expect tenant 4 T3
+expect tenant 5 T4
+expect tenant 6 T2
+expect dungeon 2 5 7 5 1 1 3
+expect dungeon 3 5 6 1 1 2 3
+expect dungeon 4 5 7 1 1 3 3
+expect dungeon 5 5 0 0 1 4 2
+expect dungeon 6 5 6 * 1 5 3
+expect dungeon 1 5 0 0 0 0 1
+expect sources 1 -
+expect report dungeon_inhabitants = 2/0/0/0/0/0/2/2
+
+grid tenant-nodead
+size 6
+seed 9
+end 1000
+regions
+111111
+111111
+111111
+111111
+111111
+111111
+beast id=1 menace=10 plural=wolves
+pop region=1 beast=1 year=0 count=5
+monsterkind id=5 wake=2
+god id=1 camp=2
+artifact id=1 god=1
+event id=11 year=100 kind=113 region=1
+holding artifact=1 state=4 type=5 region=1 x=2 y=2 event=11 from=100
+# no monster of a dead kind in the world: T1 does not apply
+expect tenant 1 T2
+expect dungeon 1 5 6 1 1 1 3
+
+# --- 20.2 item 7: sources 1 to 9 (fallen fortresses, a lair on a ruin, a lost mine) -------------------------------
+grid fortress
+size 12
+seed 13
+end 1000
+tuning cache_sacked=1000 cache_overrun=0 order_arms=1000 tower_staff=1000 temple_relic=1000 smithwork=1000 leavings=1000 spoils=1000 ore=1000 ore_lost=1000 mine_smith=1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=1 kind=4 population=300 ending=1
+census settlement=1 year=100 population=400
+census settlement=1 year=300 population=800
+census settlement=1 year=450 population=600
+settlement id=2 x=8 y=2 founded=0 ruined=400 ruin_event=7 owner=2 kind=3 population=10 ending=2
+site id=1 kind=9 x=3 y=4 settlement=1 civ=1 origin_event=20 ended=500 ending_event=21 ending=9
+site id=2 kind=4 x=4 y=2 settlement=1 civ=1 origin_event=22
+site id=3 kind=6 x=2 y=4 settlement=1 civ=1 origin_event=23
+site id=4 kind=3 x=4 y=4 civ=1 origin_event=24 ended=600 ending_event=27 ending=4
+site id=5 kind=1 x=8 y=2 settlement=2 monster=1 origin_event=29
+monsterkind id=1 wake=1
+monster id=1 kind=1 lair=5 status=3 hoard=120 death_event=30
+monster id=2 kind=1 lair=5 status=3 hoard=80 death_event=31
+figure id=1 role=8 status=1 civ=1
+figure id=2 role=4 status=5 civ=2 died=380 death_event=32 death_region=2
+artifact id=1 civ=1 maker_civ=1 made_event=26
+holding artifact=1 state=1 type=3 holder=1 event=26 from=150
+event id=5 year=500 kind=26 region=1
+event id=7 year=400 kind=49 region=2
+event id=20 year=100 kind=136 region=1
+event id=21 year=500 kind=138 region=1
+event id=22 year=120 kind=90 region=1
+event id=23 year=130 kind=106 region=1
+event id=24 year=50 kind=77 region=1
+event id=25 year=100 kind=93 region=1 r.civilization=1 r.site=4 v.depth=1
+event id=26 year=150 kind=111 region=1
+event id=27 year=600 kind=96 region=1
+event id=28 year=200 kind=93 region=1 r.civilization=1 r.site=4 v.depth=2
+event id=29 year=410 kind=49 region=2
+event id=30 year=300 kind=50 region=2
+event id=31 year=350 kind=50 region=2
+event id=32 year=380 kind=89 region=2 r.figure=2 r.monster=1
+event id=33 year=370 kind=88 region=2 r.hero=2 r.monster=9
+# P6-04: H = 5; ruins of t1 (e5) and t2 (e7) are s6 and s7; t2 carries the lair s5, so s7 is no dungeon and s5 is a
+# fallen fortress; the mine s4 has ended (lost to the deep, depth 2)
+expect L 7
+# the mine: C-mine (jewels 2, ore 3) worth 400 x depth 2; its 93 of largest id e28; an item of quality 1 + 1
+expect sources 4 8+ 9+
+expect prize 1 4 4 * 0 0 800 1 0 28
+expect prize 2 4 3 * 0 2 0 1 0 28
+expect dungeon 4 2 0 0 6 1 3
+# the lair on t2's ruin: source 1 at p = 0 (cache_overrun 0) does not yield; forge(2) does not exist; leavings of
+# m1 and m2 (200 x 250 div 1000 = 50, source m1's death e30); spoils of the hero f2 (named by an 88: quality 2)
+expect sources 5 1- 6+ 7+
+expect prize 3 5 4 * 0 0 50 0 0 30
+expect prize 4 5 3 * 0 2 0 2 2 32
+expect dungeon 5 3 0 0 6 3 1
+# t1's ruin: every source 1 to 5 yields; the first two become rows: a cache worth 800 x 50 div 1000 x 2 = 80
+# (census maximum 800, a city) and the arms or armour of the fallen order seat (its ending event e21)
+expect sources 6 1+ 2+ 3+ 4+ 5+
+expect prize 5 6 4 * 0 0 80 1 0 5
+expect prize 6 6 3 * 0 2 0 1 0 21
+expect dungeon 6 3 0 0 6 5 2
+expect !prize 7
+expect !dungeon 7
+
+grid fortress-max1 from=fortress
+tuning lesser_max=1 cache_overrun=1000
+# one prize each; t2's ruin cache: 10 x 50 div 1000 = 0, raised to 1
+expect prize 1 4 4 * 0 0 800 1 0 28
+expect prize 2 5 4 * 0 0 1 2 0 7
+expect prize 3 6 4 * 0 0 80 1 0 5
+expect dungeon 5 3 0 0 6 2 1
+expect !prize 4
+
+grid fortress-max0 from=fortress
+tuning lesser_max=0
+expect dungeon 4 2 0 0 0 0 3
+expect dungeon 5 3 0 0 0 0 1
+expect dungeon 6 3 0 0 0 0 2
+expect !prize 1
+
+grid fortress-smith from=fortress
+tuning cache_sacked=0 order_arms=0 tower_staff=0 temple_relic=0
+# t1's ruin: only the forge of its realm (the mine of depth 2 and the smith f1; the event: a1's making e26)
+expect sources 6 1- 2- 3- 4- 5+
+expect prize 5 6 3 * 0 2 0 1 1 26
+expect dungeon 6 3 0 0 5 5 2
+
+grid fortress-cap from=fortress
+tuning worth_max=7
+expect prize 1 4 4 * 0 0 7 1 0 28
+expect prize 3 5 4 * 0 0 7 0 0 30
+expect prize 5 6 4 * 0 0 7 1 0 5
+
+# --- 20.2 item 7: sources 10 to 15 (a cult sanctum, tombs of a ruler and a caster, a barrow); a held tomb ---------
+grid tombs
+size 16
+seed 21
+end 1000
+tuning barrow_min_dead=10 grave_goods=1000 regalia=1000 caster_staff=1000 barrow_arms=1000 offerings=1000 sanctum_relic=1000
+regions
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+1111111122222222
+settlement id=1 x=3 y=3 founded=0 ruined=600 ruin_event=6 owner=1 kind=2 population=50 ending=5
+census settlement=1 year=100 population=200
+census settlement=1 year=350 population=500
+census settlement=1 year=450 population=900
+settlement id=2 x=12 y=3 founded=0 owner=2 kind=2 population=300
+site id=1 kind=7 x=2 y=12 origin_event=10
+site id=2 kind=4 x=5 y=5 settlement=1 civ=1 origin_event=23
+faction id=1 status=1
+figure id=1 role=1 status=3 civ=1 died=400 death_event=20 death_region=1 death_settlement=1
+figure id=2 role=1 status=3 civ=2 died=500 death_event=21 death_region=2 death_settlement=2
+figure id=3 role=5 status=3 civ=1 died=500 death_event=22 death_region=1
+figure id=4 role=4 status=4 civ=1 died=700 death_event=41 death_region=1
+figure id=5 role=3 status=1 civ=2
+ruled figure=1 civ=1 since=300 since_event=15
+event id=6 year=600 kind=31 region=1
+event id=10 year=50 kind=105 region=1 r.faction=1
+event id=11 year=60 kind=107 region=1 r.faction=1
+event id=12 year=70 kind=107 region=1 r.faction=1
+event id=15 year=300 kind=79 region=1
+event id=20 year=400 kind=80 region=1
+event id=21 year=500 kind=80 region=2
+event id=22 year=500 kind=80 region=1
+event id=23 year=450 kind=90 region=1 r.figure=3 r.site=2
+event id=24 year=350 kind=118 region=1 r.figure=1
+event id=25 year=450 kind=118 region=2 r.figure=2
+event id=26 year=460 kind=118 region=1 r.figure=3
+event id=39 year=690 kind=118 region=1 r.figure=5
+event id=40 year=700 kind=22 region=1 r.winner=2 v.winner_dead=30 v.loser_dead=30 causes=39
+event id=41 year=700 kind=86 region=1 r.figure=4 causes=40
+# P6-04 (H = 2): t1's ruin s3 (e6), the tombs of f1 s4 (e20), f2 s5 (e21) and the caster f3 s6 (e22), the
+# battlefield s7 and barrow s8 of e40; every tomb and the barrow hold restless dead (L-S7 keeps their rows)
+expect L 8
+# the sanctum: offerings 150 x (1 + two 107s) = 450; a relic of quality 1 + [inhabitant type 4]
+expect sources 1 10+ 11+
+expect prize 1 1 4 5 0 0 450 0 0 10
+expect prize 2 1 3 4 0 2 0 0 0 10
+expect dungeon 1 4 4 1 6 1 2
+# f1's tomb (t1 fallen): grave goods 500 (census at 350, the last <= died 400) x 20 div 1000 = 10; regalia of a reign
+# of 400 - 300 = 100 >= 50 years: quality 2
+expect sources 4 12+ 13+
+expect prize 3 4 4 * 0 0 10 1 1 20
+expect prize 4 4 3 3 0 2 0 1 1 20
+expect dungeon 4 1 5 1 6 3 3
+# f2's tomb: t2 stands at E, held, no lesser prize
+expect !sources 5
+expect dungeon 5 1 5 2 0 0 2
+# the caster's tomb (no book): a staff of quality 1
+expect sources 6 14+
+expect prize 5 6 3 5 0 1 0 1 3 22
+expect dungeon 6 1 5 3 5 5 3
+# the barrow: the hero f4 fell there (its 86 e41): arms or armour of quality 2
+expect sources 8 15+
+expect prize 6 8 3 * 0 2 0 1 4 41
+expect dungeon 8 1 5 4 5 6 3
+expect !prize 7
+
+# --- 20.2 item 5: dens by search, at level 1 and level 3; ids after L; two relics at one cell ---------------------
+grid dens
+size 10
+seed 17
+end 1000
+tuning den_max_cells=1
+regions
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111111
+1111111121
+1111111111
+water
+..........
+.ooo......
+.ooo......
+.ooo......
+..........
+..........
+..........
+..........
+..........
+..........
+settlement id=1 x=8 y=8 founded=0 owner=1 kind=2 population=40
+settlement id=3 x=5 y=8 founded=0 ruined=300 ruin_event=3 owner=1 kind=1 population=10 ending=5
+event id=3 year=300 kind=31 region=1
+event id=10 year=400 kind=113 region=1
+event id=11 year=410 kind=113 region=2
+event id=12 year=420 kind=113 region=1
+event id=13 year=430 kind=113 region=1
+holding artifact=1 state=4 type=5 region=1 x=2 y=2 event=10 from=400
+holding artifact=2 state=4 type=5 region=2 x=8 y=8 event=11 from=410
+holding artifact=3 state=4 type=5 region=1 x=6 y=2 event=12 from=420
+holding artifact=4 state=4 type=5 region=1 x=6 y=2 event=13 from=430
+# P6-04: t3's ruin is s1 = L (H = 0); dens from s2
+expect L 1
+# a1 lies in a lake: no dry cell at D 5 (level 0), the four at D 10 (level 1)
+expect den 2 16 1 * * 0 0 400 10 level 1
+# a2's region is the one cell of t1 (taken): level 3, the cell itself
+expect den 3 16 2 8 8 0 0 410 11 level 3
+# a3 and a4 at one free cell: one den
+expect den 4 16 1 6 2 0 0 420 12 level 0
+expect lost 3 denned 4
+expect lost 4 denned 4
+expect !den 5
+expect den_fallbacks 2
+expect prize 3 4 1 3 3 0 0 0 0 12
+expect prize 4 4 1 3 4 0 0 0 0 13
+expect dungeon 4 5 0 0 1 3 2
+expect report dens = 3/2
+
+# --- round 2, L-P11: neighbouring lairs (lure_neighbours 1) ---------------------------------------------------------
+# Regions 1 (x 0 to 6), 2 (x 7, 8) and 3 (x 9 to 15); borders 1-2 and 2-3 only, so 3 is two regions from 1.
+# lure_cells 4: D <= 20 (D = 5 max + 2 min). Four living lairs: s1 (1,3) r1, s2 (8,3) r2, s3 (10,10) r3, s4 (3,13) r1.
+grid neighbours
+size 16
+seed 31
+end 1000
+tuning lure_cells=4 lure_neighbours=1
+regions
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+1111111223333333
+border a=1 b=2
+border a=2 b=3
+monsterkind id=1 wake=1
+site id=1 kind=1 x=1 y=3 monster=1 origin_event=1
+site id=2 kind=1 x=8 y=3 monster=2 origin_event=1
+site id=3 kind=1 x=10 y=10 monster=3 origin_event=1
+site id=4 kind=1 x=3 y=13 monster=4 origin_event=1
+monster id=1 kind=1 lair=1 status=2 hoard=0
+monster id=2 kind=1 lair=2 status=2 hoard=0
+monster id=3 kind=1 lair=3 status=2 hoard=0
+monster id=4 kind=1 lair=4 status=2 hoard=0
+event id=1 year=10 kind=44 region=1
+event id=40 year=400 kind=113 region=1
+event id=41 year=410 kind=113 region=1
+event id=42 year=420 kind=113 region=2
+holding artifact=1 state=4 type=5 region=1 x=5 y=3 event=40 from=400
+holding artifact=2 state=4 type=5 region=1 x=6 y=10 event=41 from=410
+holding artifact=3 state=4 type=5 region=2 x=7 y=13 event=42 from=420
+# a1 (5,3) r1: its own region's s1 at D 20 and the neighbouring s2 at D 15: the nearer neighbour takes it
+expect lost 1 carried 2
+expect link 40 2 4
+# a2 (6,10) r1: s3 at D 20 lies two regions away (r3 shares no border with r1); s4 at D 21: no lair, a den
+expect lost 2 denned 5
+expect !link 41 3
+expect den 5 16 1 * * 0 0 410 41 level *
+# a3 (7,13) r2: its own s2 at D 52; the neighbouring r1's s4 at D 20, exactly lure_cells; r3's s3 at D 21
+expect lost 3 carried 4
+expect link 42 4 4
+expect report lost_artifacts = 3/0/2/1
+expect floor - off
+
+grid neighbours-off from=neighbours
+tuning lure_neighbours=0
+# the earlier rule: own region only; a1 to s1 at D 20, a3 has no lair in r2 within reach
+expect lost 1 carried 1
+expect link 40 1 4
+expect lost 2 denned 5
+expect lost 3 denned 6
+expect !link 42 4
+expect report lost_artifacts = 3/0/1/2
+
+# --- round 2, L-P10: the floor item ----------------------------------------------------------------------------
+# The tombs grid with every item chance near 0 (the draws fail) and the caches sure: no artifact and no item in the
+# world, so the pair of highest chance lays its item. Regalia (s4, source 13) and the caster's staff (s6, 14) tie at
+# 5: the smaller site s4. The sanctum relic (3) and the barrow's arms (4) lose on chance.
+grid floor from=tombs
+tuning floor_item=1 sanctum_relic=3 regalia=5 caster_staff=5 barrow_arms=4
+expect sources 1 10+ 11-
+expect sources 4 12+ 13-
+expect sources 6 14-
+expect sources 8 15-
+expect floor 4 13
+expect prize 1 1 4 5 0 0 450 0 0 10
+expect prize 2 4 4 * 0 0 10 1 1 20
+expect prize 3 4 3 3 0 2 0 1 1 20
+expect !prize 4
+expect dungeon 4 1 5 1 6 2 3
+expect dungeon 6 1 5 3 0 0 2
+expect report floor_item = 1
+
+grid floor-off from=floor
+tuning floor_item=0
+expect floor - off
+expect !prize 3
+expect report floor_item = 0
+
+# Every item chance 2 but the smith's and the hero's spoils (1): at even chance the smallest site is s4 (a mine, its
+# smith at 1) is beaten on chance; among t1's ruin s6's sources 2 to 5 (each 2) the first in source order, 2.
+grid floor-order from=fortress
+tuning floor_item=1 order_arms=2 tower_staff=2 temple_relic=2 smithwork=2 spoils=1 mine_smith=1
+expect sources 4 8+ 9-
+expect sources 5 1- 6+ 7-
+expect sources 6 1+ 2- 3- 4- 5-
+expect floor 6 2
+expect prize 3 6 4 * 0 0 80 1 0 5
+expect prize 4 6 3 * 0 2 0 1 0 21
+expect dungeon 6 3 0 0 6 3 2
+expect !prize 5
+
+# No floor when an item exists (the tombs grid's sure items) or an artifact (the lair grid's relics)
+grid floor-item from=tombs
+tuning floor_item=1
+expect floor - not_needed
+expect report floor_item = 0
+
+grid floor-artifact from=lair
+tuning floor_item=1
+expect floor - not_needed
+
+# No eligible pair: one lesser prize each (lesser_max 1), every dungeon already holds its cache, no item yields; and
+# L-P10a's second step finds no fallen fortress below lesser_max (s5 and s6 each hold their cache), so nothing is laid
+grid floor-none from=fortress
+tuning floor_item=1 lesser_max=1 cache_overrun=1000 order_arms=0 tower_staff=0 temple_relic=0 smithwork=0 spoils=0 mine_smith=0
+expect floor - no_pair
+expect !prize 4
+expect report floor_item = 0
+
+# --- round 2, L-P10a: the floor's second step, source 16 "arms of the fallen" ------------------------------------
+# Two ruined towns and nothing else: P6-04 makes their ruins s1 (t1, e5) and s2 (t2, e6), two fallen fortresses of
+# kind 15. Every cache chance is 0, so no lesser prize yields, and no item source's condition holds (no seat, tower,
+# temple, forge): step 1 finds no pair. W-town: t1 a town (kind 3), census maximum 500, 500 x 50 div 1000 = 25 (its
+# population field 300 would give 15); t2 a city (kind 4), population 300, no census, 300 x 50 div 1000 x 2 = 30. The
+# larger, s2, takes an item a/a of quality 1, civ t2's owner 2, figure 0, source event t2's ruin event e6; its goal 5
+# names it; levels 1 + city 1 + 0 + 0 = 2. s1 stays empty (levels 1).
+grid floor-fallen
+size 12
+seed 17
+end 1000
+tuning floor_item=1 cache_sacked=0 cache_overrun=0 cache_plague=0 cache_famine=0 cache_left=0 cache_fled=0
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=1 kind=3 population=300 ending=1
+census settlement=1 year=100 population=500
+census settlement=1 year=400 population=200
+settlement id=2 x=9 y=9 founded=0 ruined=600 ruin_event=6 owner=2 kind=4 population=300 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=600 kind=26 region=2
+expect L 2
+expect sources 1 1-
+expect sources 2 1-
+expect floor 2 16
+expect prize 1 2 3 * 0 1 0 2 0 6
+expect !prize 2
+expect dungeon 1 3 0 0 0 0 1
+expect dungeon 2 3 0 0 5 1 2
+expect report floor_item = 1
+
+# The tie: worth_max 20 caps both W-towns at 20, so the smaller site s1 takes it (civ 1, event e5)
+grid floor-fallen-tie from=floor-fallen
+tuning worth_max=20
+expect floor 1 16
+expect prize 1 1 3 * 0 1 0 1 0 5
+expect !prize 2
+expect dungeon 1 3 0 0 5 1 1
+expect dungeon 2 3 0 0 0 0 2
+
+# A dungeon that holds a cache below lesser_max still takes it, after the cache; the goal stays the cache (goal 6)
+grid floor-fallen-cache from=floor-fallen
+tuning cache_sacked=1000 lesser_max=2
+expect sources 1 1+
+expect sources 2 1+
+expect floor 2 16
+expect prize 1 1 4 * 0 0 25 1 0 5
+expect prize 2 2 4 * 0 0 30 2 0 6
+expect prize 3 2 3 * 0 1 0 2 0 6
+expect dungeon 2 3 0 0 6 2 2
+
+# Nothing laid: lesser_max 0 (no dungeon is below it), or the floor off
+grid floor-fallen-max0 from=floor-fallen
+tuning lesser_max=0
+expect floor - no_pair
+expect !prize 1
+expect report floor_item = 0
+
+grid floor-fallen-off from=floor-fallen
+tuning floor_item=0
+expect floor - off
+expect !prize 1
+
+# Step 2 is not used when step 1 has an eligible pair: the same two ruins with a tower at t1 (history site s1, so the
+# ruins are s2 and s3). Its staff (source 3) fails at tower_staff 0 but its condition held, so step 1 lays it at s2
+# (quality 2, the tower's civ 1, its origin event e20); the larger W-town s3 gets no arms of the fallen.
+grid floor-fallen-step1
+size 12
+seed 17
+end 1000
+tuning floor_item=1 cache_sacked=0 cache_overrun=0 cache_plague=0 cache_famine=0 cache_left=0 cache_fled=0 tower_staff=0
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=1 kind=3 population=300 ending=1
+census settlement=1 year=100 population=500
+settlement id=2 x=9 y=9 founded=0 ruined=600 ruin_event=6 owner=2 kind=4 population=300 ending=1
+site id=1 kind=4 x=4 y=2 settlement=1 civ=1 origin_event=20
+event id=5 year=500 kind=26 region=1
+event id=6 year=600 kind=26 region=2
+event id=20 year=100 kind=90 region=1
+expect L 3
+expect sources 2 1- 3-
+expect sources 3 1-
+expect floor 2 3
+expect prize 1 2 3 5 0 2 0 1 0 20
+expect !prize 2
+expect dungeon 3 3 0 0 0 0 2

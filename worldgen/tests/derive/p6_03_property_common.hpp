@@ -36,7 +36,9 @@ inline std::map<std::string, std::string> content_hashes(const std::string& path
         if (t.name == "road" || t.name == "meta") continue;
         // P6-04 (0.46.0): the stage sites after routes fills four tables of its own (empty under --until history)
         if (t.name == "derived_site" || t.name == "site_layout" || t.name == "dungeon" || t.name == "event_site") continue;
-        if (t.name == "land_mark") continue;   // P6-05 (0.47.0): the stage marks after sites (its battles' places are derived sites)
+        if (t.name == "land_mark") continue;
+        if (t.name == "dungeon_prize" || t.name == "spellbook") continue;   // P6-06 (0.49.0): the stage spellbooks after marks;
+        // P6-04a (0.48.0): the stage sites' fifth table   // P6-05 (0.47.0): the stage marks after sites (its battles' places are derived sites)
         auto rows = r.table_rows(t.name);
         REQUIRE(rows.ok());
         std::string s;

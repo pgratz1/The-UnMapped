@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.47.0 (schema 24, world report format v6, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.50.0 (schema 27, world report format v9, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,11 +9,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v6
+# worldgen report v9
 [meta]
-content_hash = bb202da82dc3b5facb04138e49f12a53de3238631d569e588189e30d960b757f
+content_hash = e30a11fd6cc500cb8e15ef0dfc8f8940328765646e3918f201247ec4020803c2
 format = the-unmapped-world
-generator_version = 0.47.0
+generator_version = 0.50.0
 history_end_year = 6000
 marks.battle_base = 1
 marks.battle_max = 12
@@ -33,7 +33,10 @@ marks.horror_unit = 100
 marks.plague_base = 1
 marks.plague_max = 8
 marks.plague_unit = 20
+marks.raid_base = 1
+marks.raid_max = 12
 marks.raid_min_dead = 1
+marks.raid_unit = 4
 marks.ravage_base = 2
 marks.ravage_max = 12
 marks.ravage_unit = 100
@@ -56,15 +59,61 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
+prizes.barrow_arms = 800
+prizes.cache_famine = 550
+prizes.cache_fled = 650
+prizes.cache_left = 350
+prizes.cache_overrun = 800
+prizes.cache_plague = 800
+prizes.cache_sacked = 500
+prizes.caster_staff = 1000
+prizes.den_max_cells = 8
+prizes.den_menace_min = 10
+prizes.ended_temple_relics = 1
+prizes.floor_applied = 0
+prizes.floor_item = 1
+prizes.grave_goods = 100
+prizes.grave_worth_permille = 20
+prizes.leavings = 800
+prizes.leavings_worth_permille = 250
+prizes.lesser_max = 3
+prizes.long_reign_years = 50
+prizes.lure_cells = 192
+prizes.lure_neighbours = 1
+prizes.mine_smith = 1000
+prizes.offerings = 200
+prizes.offerings_worth = 150
+prizes.order_arms = 900
+prizes.ore = 500
+prizes.ore_lost = 900
+prizes.ore_worth_per_level = 400
+prizes.regalia = 1000
+prizes.sanctum_relic = 1000
+prizes.smithwork = 1000
+prizes.spoils = 1000
+prizes.temple_relic = 1000
+prizes.tower_staff = 1000
+prizes.town_worth_permille = 50
+prizes.worth_max = 1000000
 routes.bridge_cells = 156
+routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 24
+schema_version = 27
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
+sites.den_fallbacks = 0
 sites.fallbacks = 2
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks
+spellbooks.guild_copy = 1
+spellbooks.lore_temple_copy = 1
+spellbooks.lost = 0
+spellbooks.plunder = 1
+spellbooks.remnant = 1
+spellbooks.remnants = 0
+spellbooks.sanctum_copy = 1
+spellbooks.tomb_copy = 1
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks
 [tables]
 age = 6
 artifact = 7
@@ -79,6 +128,7 @@ climate = 1
 culture = 6
 derived_site = 135
 dungeon = 21
+dungeon_prize = 9
 event = 1110
 event_cause = 972
 event_kind = 148
@@ -93,7 +143,7 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 19
-meta = 54
+meta = 103
 monster = 13
 monster_kind = 9
 pass = 3
@@ -113,6 +163,7 @@ settlement_census = 1268
 settlement_race = 103
 site = 47
 site_layout = 182
+spellbook = 11
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
 water u8 1024x1024 codec=1 bytes=34948 min=0 max=3
@@ -393,7 +444,7 @@ regions_held_human = 4
 regions_held_orc = 1
 [routes]
 roads = 13
-roads_by_trace = 0/12/1/0
+roads_by_trace = 0/12/1/0/0
 pass_roads = 0
 trails = 134
 trails_untraced = 0
@@ -405,6 +456,8 @@ road_detour_p90_permille = 1909
 road_beach_permille = 0
 fords = 54
 bridges = 57
+ferries = 0
+ferry_cells = 0
 trail_cells = 4357
 settlements_unjoined = 1
 trails_per_settlement_p50 = 3
@@ -423,11 +476,22 @@ ruins = 9
 placement_fallbacks = 2
 resting_artifacts = 0/0
 dungeons = 21
-dungeons_with_content = 7
+dungeons_with_content = 11
 dungeons_by_origin = 3/2/4/0/12
-dungeon_inhabitants = 17/3/1/0/0/0
-dungeon_goals = 15/1/2/3/0
+dungeon_inhabitants = 17/3/1/0/0/0/0/0
+dungeon_goals = 11/1/2/3/0/0/4
 dungeon_levels_p50 = 1
+dens = 0/0
+lost_artifacts = 0/0/0/0
+fallen_temples = 0
+prizes = 9
+prizes_by_kind = 1/3/1/4
+prize_items_by_class = 1/0/0/0/0
+prize_items_by_quality = 0/0/1
+prize_caches_by_kind = 1/1/2/0/0
+prize_cache_worth = 1465/56/1200
+dungeons_with_prize = 476
+floor_item = 0
 event_site_rows = 137
 [land_marks]
 marks = 323
@@ -442,9 +506,18 @@ plague_villages_marked = 57/57
 blights_marked = 2/2
 refuges_marked = 0/0
 covered_land_permille = 102
+[spellbooks]
+books = 6
+copies = 11
+copies_by_place = 6/3/2/0/0/0
+copies_by_state = 2/6/0/3
+copies_per_book = 2/3
+books_with_one_copy = 2
+lost = 0
+most_at_one_site = 3
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-8d5763499a5442ae080eeb12f265d12cf85589de128bd6966414256f9d741803
+741bfc3012febe0f5e86a575d1959a615a4551141617b5642643ac418a7137d8
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

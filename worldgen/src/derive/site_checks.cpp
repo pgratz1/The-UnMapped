@@ -74,12 +74,16 @@ bool fits(const Facts& facts, const db::DerivedSiteRow& d, std::int64_t key) {
 std::optional<std::string> s1_to_s8(const Facts& facts, const sites_detail::DerivedIndex& index,
                                     const SiteTables& t, const SiteCheckWorld& w) {
     const std::int64_t h = t.sites.empty() ? 0 : t.sites.back().id;
-    // S1
+    // S1 (P6-04a 14: kinds 11 to 16, every den after every kind 11 to 15)
+    bool den_seen = false;
     for (std::size_t k = 0; k < t.derived.size(); ++k) {
         const db::DerivedSiteRow& d = t.derived[k];
-        if (d.id != h + 1 + static_cast<std::int64_t>(k) || d.kind < SITE_KIND_BATTLEFIELD || d.kind > SITE_KIND_RUIN) {
+        const bool den = d.kind == SITE_KIND_DEN;
+        if (d.id != h + 1 + static_cast<std::int64_t>(k) || d.kind < SITE_KIND_BATTLEFIELD || d.kind > SITE_KIND_DEN ||
+            (den_seen && !den)) {
             return "derived_site: " + sid(d.id) + " is out of place";
         }
+        den_seen = den_seen || den;
     }
     // S2: history's ids, then the derived ones.
     std::vector<std::int64_t> ids;
@@ -121,10 +125,10 @@ std::optional<std::string> s1_to_s8(const Facts& facts, const sites_detail::Deri
             return "derived_site: " + sid(d.id) + " has a bad place";
         }
     }
-    // S5
+    // S5 (dens: after the plan, in site_tables_problem)
     for (std::size_t k = 0; k < t.derived.size(); ++k) {
         const db::DerivedSiteRow& d = t.derived[k];
-        if (!fits(facts, d, index.key(k))) {
+        if (d.kind != SITE_KIND_DEN && !fits(facts, d, index.key(k))) {
             return "derived_site: " + sid(d.id) + " does not fit e" + num(d.origin_event);
         }
     }
@@ -132,6 +136,9 @@ std::optional<std::string> s1_to_s8(const Facts& facts, const sites_detail::Deri
     std::map<std::tuple<int, std::int64_t, std::int64_t>, std::int64_t> count;  // (subject class, id, kind)
     for (std::size_t k = 0; k < t.derived.size(); ++k) {
         const db::DerivedSiteRow& d = t.derived[k];
+        if (d.kind == SITE_KIND_DEN) {
+            continue;
+        }
         const int cls = d.kind <= SITE_KIND_BARROW ? 0 : (d.kind <= SITE_KIND_GRAVE ? 1 : 2);
         const std::int64_t subject = cls == 0 ? d.origin_event : index.key(k);
         ++count[{cls, subject, d.kind}];
@@ -165,6 +172,9 @@ std::optional<std::string> s1_to_s8(const Facts& facts, const sites_detail::Deri
     for (std::size_t k = 1; k < t.derived.size(); ++k) {
         const db::DerivedSiteRow& a = t.derived[k - 1U];
         const db::DerivedSiteRow& b = t.derived[k];
+        if (b.kind == SITE_KIND_DEN) {
+            break;  // P6-04a: the dens are ordered among themselves (S7 of the dens)
+        }
         if (std::make_tuple(a.origin_event, a.kind, index.key(k - 1U)) >=
             std::make_tuple(b.origin_event, b.kind, index.key(k))) {
             return "derived_site: rows out of order at " + sid(b.id);
@@ -235,6 +245,143 @@ auto first_difference(std::span<const Row> stored, const std::vector<Row>& expec
     return std::nullopt;
 }
 
+// P6-04a 14: S5, S6 and S7 of the dens. den_sites receives the site of each
+// entry of plan.dens (0 for one no stored den takes).
+std::optional<std::string> den_checks(const SiteTables& t, const sites_detail::PrizePlan& plan,
+                                      std::vector<std::int64_t>& den_sites) {
+    den_sites.assign(plan.dens.size(), 0);
+    std::int64_t last_event = 0, last_key = 0;
+    bool first = true;
+    for (const db::DerivedSiteRow& d : t.derived) {
+        if (d.kind != SITE_KIND_DEN) {
+            continue;
+        }
+        std::size_t at = plan.dens.size();
+        for (std::size_t k = 0; k < plan.dens.size(); ++k) {
+            if (den_sites[k] == 0 && plan.groups[plan.dens[k]].origin_event == d.origin_event) {
+                at = k;
+                break;
+            }
+        }
+        const sites_detail::DenGroup* g = at < plan.dens.size() ? &plan.groups[plan.dens[at]] : nullptr;
+        if (g == nullptr || d.origin_year != g->origin_year || d.region != g->region || d.settlement != 0 ||
+            d.founder_civ != 0) {
+            return "derived_site: " + sid(d.id) + " does not fit e" + num(d.origin_event);
+        }
+        den_sites[at] = d.id;
+        if (!first && std::make_pair(last_event, last_key) >= std::make_pair(g->origin_event, g->key)) {
+            return "derived_site: rows out of order at " + sid(d.id);
+        }
+        first = false;
+        last_event = g->origin_event;
+        last_key = g->key;
+    }
+    std::vector<std::pair<std::int64_t, std::size_t>> by_key;  // S6: ascending artifact
+    for (std::size_t k = 0; k < plan.dens.size(); ++k) {
+        by_key.emplace_back(plan.groups[plan.dens[k]].key, k);
+    }
+    std::stable_sort(by_key.begin(), by_key.end());
+    for (const auto& [key, k] : by_key) {
+        if (den_sites[k] == 0) {
+            return "derived_site: artifact a" + num(key) + " has 0 dens";
+        }
+    }
+    return std::nullopt;
+}
+
+// P6-04a 14: P1 to P5.
+std::optional<std::string> prize_checks(const Facts& facts, const SiteTables& t, const sites_detail::PrizePlan& plan,
+                                        const sites_detail::PrizeOutcome& want) {
+    const auto rank = [](std::int64_t kind) { return kind <= PRIZE_HOARD ? kind : std::int64_t{3}; };
+    for (std::size_t k = 0; k < t.prizes.size(); ++k) {  // P1
+        const db::DungeonPrizeRow& p = t.prizes[k];
+        bool ok = p.id == static_cast<std::int64_t>(k) + 1 && p.kind >= PRIZE_ARTIFACT && p.kind <= PRIZE_CACHE &&
+                  p.civ >= 0 && p.figure >= 0 && p.source_event >= 0 && p.ref >= 0;
+        if (ok) {
+            const auto d = std::lower_bound(t.dungeons.begin(), t.dungeons.end(), p.site,
+                                            [](const db::DungeonTableRow& r, std::int64_t s) { return r.site < s; });
+            ok = d != t.dungeons.end() && d->site == p.site;
+        }
+        if (ok && k > 0) {
+            const db::DungeonPrizeRow& q = t.prizes[k - 1U];
+            ok = q.site < p.site ||
+                 (q.site == p.site && (rank(q.kind) < rank(p.kind) ||
+                                       (rank(q.kind) == rank(p.kind) && (p.kind != PRIZE_ARTIFACT || q.ref < p.ref))));
+        }
+        if (ok) {
+            switch (p.kind) {
+                case PRIZE_ARTIFACT:
+                    ok = p.subkind >= PRIZE_LAID && p.subkind <= PRIZE_DENNED && p.quality == 0 && p.worth == 0;
+                    break;
+                case PRIZE_HOARD: ok = p.subkind == 0 && p.quality == 0 && p.worth >= 1; break;
+                case PRIZE_ITEM:
+                    ok = p.subkind >= ITEM_ARMS && p.subkind <= ITEM_STAFF && p.quality >= 1 && p.quality <= 3 &&
+                         p.worth == 0;
+                    break;
+                default:
+                    ok = p.subkind >= CACHE_COIN && p.subkind <= CACHE_OFFERINGS && p.quality == 0 && p.worth >= 1;
+                    break;
+            }
+        }
+        if (!ok) {
+            return "dungeon_prize: p" + num(p.id) + " is out of place";
+        }
+    }
+    std::map<std::int64_t, std::int64_t> refs;  // P2
+    for (const std::int64_t a : plan.qualifying) {
+        refs.emplace(a, 0);
+    }
+    for (const db::DungeonPrizeRow& p : t.prizes) {
+        if (p.kind == PRIZE_ARTIFACT) {
+            ++refs[p.ref];
+        }
+    }
+    for (const auto& [a, n] : refs) {
+        const bool qualifies = std::binary_search(plan.qualifying.begin(), plan.qualifying.end(), a);
+        // L-P7: a qualifying artifact is a prize exactly once; a laid one of another state (P6-04 8.3 item 1) at
+        // most once (its row is checked by P4).
+        if (qualifies ? n != 1 : n > 1) {
+            return "dungeon_prize: artifact a" + num(a) + " is a prize " + num(n) + " times";
+        }
+    }
+    for (const db::DungeonPrizeRow& p : t.prizes) {  // P3
+        if (p.kind != PRIZE_HOARD) {
+            continue;
+        }
+        const db::SiteRow* s = sites_detail::by_id(t.sites, p.site);
+        const db::MonsterRow* m = facts.monster(p.ref);
+        if (s == nullptr || s->kind != 1 || m == nullptr || m->lair_site != p.site) {
+            return "dungeon_prize: p" + num(p.id) + " holds the hoard of m" + num(p.ref) + " away from its lair";
+        }
+    }
+    for (std::size_t k = 0; k < std::max(t.prizes.size(), want.prizes.size()); ++k) {  // P4
+        const bool a = k < t.prizes.size(), b = k < want.prizes.size();
+        if (a && b && t.prizes[k] == want.prizes[k]) {
+            continue;
+        }
+        const std::int64_t at = a && b ? std::min(t.prizes[k].site, want.prizes[k].site)
+                                       : (a ? t.prizes[k].site : want.prizes[k].site);
+        return "dungeon_prize: rows disagree at " + sid(at);
+    }
+    for (const db::DungeonTableRow& d : t.dungeons) {  // P5
+        if (d.goal_type != GOAL_ITEM && d.goal_type != GOAL_CACHE) {
+            continue;
+        }
+        const db::DungeonPrizeRow* first = nullptr;
+        for (const db::DungeonPrizeRow& p : t.prizes) {
+            if (p.site == d.site && (p.kind == PRIZE_ITEM || p.kind == PRIZE_CACHE)) {
+                first = &p;
+                break;
+            }
+        }
+        const std::int64_t want_kind = d.goal_type == GOAL_ITEM ? PRIZE_ITEM : PRIZE_CACHE;
+        if (first == nullptr || first->id != d.goal || first->kind != want_kind) {
+            return "dungeon: " + sid(d.site) + " has a bad lesser goal";
+        }
+    }
+    return std::nullopt;
+}
+
 }  // namespace
 
 std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCheckWorld& w,
@@ -244,10 +391,15 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
         if (!t.layouts.empty()) return "site_layout: rows in a world without sites";
         if (!t.dungeons.empty()) return "dungeon: rows in a world without sites";
         if (!t.links.empty()) return "event_site: rows in a world without sites";
+        if (!t.prizes.empty()) return "dungeon_prize: rows in a world without sites";
         return std::nullopt;
     }
+    // L-P10: the floor item applies only under floor_item 1.
+    if (w.floor_applied == 1 && w.prizes.floor_item != 1) {
+        return "meta: prizes.floor_applied is 1 while prizes.floor_item is " + num(w.prizes.floor_item);
+    }
     if (history == nullptr) {
-        if (!t.derived.empty() || !t.dungeons.empty() || !t.links.empty() || !t.sites.empty()) {
+        if (!t.derived.empty() || !t.dungeons.empty() || !t.links.empty() || !t.sites.empty() || !t.prizes.empty()) {
             return "derived_site: the tables have rows but the world has no history";
         }
         if (!t.layouts.empty()) {
@@ -258,18 +410,36 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
     const SitesHistoryRows rows = sites_history_rows(*history);
     SitesInput in = sites_input_of(*history, rows, w.seed, w.n);
     in.sites = t.sites;
+    in.region_borders = w.region_borders;  // L-P11
     const Facts facts(in);
     const sites_detail::DerivedIndex index(facts, t.derived);
     if (std::optional<std::string> p = s1_to_s8(facts, index, t, w)) {
         return p;
     }
+    // P6-04a: the plan, the dens' S5 to S7, and the recomputed outcome.
+    SitesTuning st;
+    st.barrow_min_dead = w.barrow_min_dead;
+    const sites_detail::PrizePlan plan = sites_detail::plan_prizes(facts, index, st, w.prizes, t.derived);
+    std::vector<std::int64_t> den_sites;
+    if (std::optional<std::string> p = den_checks(t, plan, den_sites)) {
+        return p;
+    }
+    const sites_detail::PrizeOutcome outcome =
+        sites_detail::finish_prizes(facts, index, st, w.prizes, t.derived, plan, den_sites);
+    // Round 2 audit: the stored floor flag must be the recomputed one.
+    if (w.floor_applied != (outcome.floor_applied ? 1 : 0)) {
+        return "meta: prizes.floor_applied is " + num(w.floor_applied) + " and does not fit the prizes";
+    }
     // D1 to D4
-    const std::vector<db::DungeonTableRow> want = sites_detail::all_dungeons(facts, index, w.barrow_min_dead, t.derived);
+    const std::vector<db::DungeonTableRow>& want = outcome.dungeons;
     if (const auto at = first_difference<db::DungeonTableRow>(
             t.dungeons, want, [](const db::DungeonTableRow& r) { return std::make_pair(r.site, r.origin); })) {
         return "dungeon: " + sid(at->first) + " does not fit its site";
     }
     if (std::optional<std::string> p = d1a_d1b(facts, t)) {
+        return p;
+    }
+    if (std::optional<std::string> p = prize_checks(facts, t, plan, outcome)) {
         return p;
     }
     for (std::size_t k = 0; k < want.size(); ++k) {
@@ -288,7 +458,7 @@ std::optional<std::string> site_tables_problem(const SiteTables& t, const SiteCh
         }
     }
     // E1
-    const std::vector<db::EventSiteTableRow> links = sites_detail::all_links(facts, index, t.derived);
+    const std::vector<db::EventSiteTableRow>& links = outcome.links;
     if (const auto at = first_difference<db::EventSiteTableRow>(
             t.links, links, [](const db::EventSiteTableRow& r) { return std::make_tuple(r.event, r.site, r.link); })) {
         return "event_site: rows disagree at e" + num(std::get<0>(*at)) + " s" + num(std::get<1>(*at));

@@ -215,7 +215,7 @@ TEST_CASE("P4-04 10.2 item 1: the place ring of 5.4 by its predicates") {
 
 TEST_CASE("P4-04 10.2 item 1: marker_glyph refuses keys section 5 does not define") {
     for (const GlyphKey k : {GlyphKey{0, false, false}, GlyphKey{6, false, false}, GlyphKey{7, false, false},
-                             GlyphKey{12, false, false}, GlyphKey{16, false, false}, GlyphKey{33, false, false},  // P6-04 16: 28 to 31; P6-05 15.1: 32 defined
+                             GlyphKey{12, false, false}, GlyphKey{16, false, false}, GlyphKey{34, false, false},  // P6-04 16: 28 to 31; P6-05 15.1: 32 defined; P6-04a: 33 (den) defined
                             
                              GlyphKey{255, false, false}, GlyphKey{8, true, false}, GlyphKey{8, false, true},
                              GlyphKey{9, true, false}, GlyphKey{10, false, true}, GlyphKey{11, true, true}}) {

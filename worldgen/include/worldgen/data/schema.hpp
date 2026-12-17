@@ -172,6 +172,11 @@ struct Field {
     // (P0-03 7.5 step 4). Fatal if name is not a valid name or
     // !type.accepts(default_value).
     [[nodiscard]] static Field optional(std::string name, Type type, Value default_value);
+    // P6-06a 2.6: an optional field whose absent value is a sentinel outside
+    // the type's range ("off"), applied unchecked when the field is absent; a
+    // present value is still checked against the type. Fatal if name is not a
+    // valid name or the type accepts the sentinel (use optional then).
+    [[nodiscard]] static Field optional_off(std::string name, Type type, Value off_value);
 
     [[nodiscard]] bool is_required() const noexcept { return !default_value.has_value(); }
 };
@@ -547,6 +552,13 @@ inline constexpr std::string_view DERIVE_SITES_ID = "sites";
 // P6-05 8: the fixed id `marks` of kind derive, with the check marks_radii.
 inline constexpr std::string_view DERIVE_MARKS_ID = "marks";
 [[nodiscard]] Schema derive_marks_schema();
+// P6-04a 10: the fixed id `prizes` of kind derive (no cross-field check).
+inline constexpr std::string_view DERIVE_PRIZES_ID = "prizes";
+[[nodiscard]] Schema derive_prizes_schema();
+// P6-06 7: the fixed id `spellbooks` of kind derive (six switches, no
+// cross-field check).
+inline constexpr std::string_view DERIVE_SPELLBOOKS_ID = "spellbooks";
+[[nodiscard]] Schema derive_spellbooks_schema();
 
 // The schema of a race definition (P3-01 3): order int(1, 6); name, plural,
 // adjective string(32, word); camp enum(good, neutral, evil);

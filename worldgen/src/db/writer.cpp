@@ -1358,6 +1358,32 @@ void StageWriter::write_land_mark(const LandMarkTableRow& row) {
     state_->history_keys.land_mark = row.id;
 }
 
+// Schema 25 (P6-04a 12.1).
+void StageWriter::write_dungeon_prize(const DungeonPrizeRow& row) {
+    require_open(state_, "write_dungeon_prize");
+    require_next_id("write_dungeon_prize", "dungeon_prize", row.id, state_->history_keys.dungeon_prize);
+    const std::int64_t ints[10] = {row.id,      row.site, row.kind, row.subkind, row.ref,
+                                   row.quality, row.worth, row.civ, row.figure,  row.source_event};
+    insert_row(state_->db.get(),
+               "INSERT INTO dungeon_prize (id, site, kind, subkind, ref, quality, worth, civ, figure, source_event) "
+               "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)",
+               1, ints, NO_TEXT, "dungeon_prize row " + format_i64(row.id));
+    state_->history_keys.dungeon_prize = row.id;
+}
+
+// Schema 26 (P6-06 8.1).
+void StageWriter::write_spellbook(const SpellbookTableRow& row) {
+    require_open(state_, "write_spellbook");
+    require_next_id("write_spellbook", "spellbook", row.id, state_->history_keys.spellbook);
+    const std::int64_t ints[8] = {row.id,         row.book,      row.place, row.state, row.site,
+                                  row.settlement, row.from_site, row.event};
+    insert_row(state_->db.get(),
+               "INSERT INTO spellbook (id, book, place, state, site, settlement, from_site, event) VALUES (?1, ?2, "
+               "?3, ?4, ?5, ?6, ?7, ?8)",
+               1, ints, NO_TEXT, "spellbook row " + format_i64(row.id));
+    state_->history_keys.spellbook = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

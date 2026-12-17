@@ -1,0 +1,43 @@
+# Dungeon prizes (spec P6-04a 10). Generator 0.48.0. Calibrated once (P6-04a
+# 18.3, docs/reviews/p6-04a-calibration.md): the chances and lure_cells moved
+# from the interim values of the spec. Every field is read by the derivation stage `sites` only and
+# changes nothing but the tables derived_site (dens), site_layout, dungeon,
+# event_site and dungeon_prize, and meta.
+[derive.prizes]
+lure_cells = 192
+# 1: a lair in a region bordering the relic's may take it too (L-P11); 0 or absent: its own region only.
+lure_neighbours = 1
+den_max_cells = 8
+den_menace_min = 10
+ended_temple_relics = 1
+lesser_max = 3
+cache_sacked = 500
+cache_overrun = 800
+cache_plague = 800
+cache_famine = 550
+cache_left = 350
+cache_fled = 650
+order_arms = 900
+tower_staff = 1000
+temple_relic = 1000
+smithwork = 1000
+leavings = 800
+spoils = 1000
+ore = 500
+ore_lost = 900
+mine_smith = 1000
+offerings = 200
+sanctum_relic = 1000
+grave_goods = 100
+regalia = 1000
+caster_staff = 1000
+barrow_arms = 800
+town_worth_permille = 50
+leavings_worth_permille = 250
+ore_worth_per_level = 400
+offerings_worth = 150
+grave_worth_permille = 20
+worth_max = 1000000
+long_reign_years = 50
+# 1: a world with no artifact or item prize gets one floor item (L-P10); 0 or absent: none.
+floor_item = 1

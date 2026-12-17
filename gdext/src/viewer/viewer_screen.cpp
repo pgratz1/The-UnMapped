@@ -7,6 +7,7 @@
 #include <string_view>
 #include <utility>
 
+#include <godot_cpp/classes/style_box_flat.hpp>
 #include <godot_cpp/classes/display_server.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/engine.hpp>
@@ -103,7 +104,31 @@ constexpr int32_t MARKER_ICON = 23;
 constexpr int64_t MARKER_ICON_G = 2;
 constexpr int64_t MARKER_ICON_RING_G = 1;
 
-godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g, int64_t ink = 0) {
+// P6-06a: a key swatch whose colour has a contrast ratio below this against
+// the key list's panel (WCAG 2 relative luminance) is drawn on its ground.
+constexpr double KEY_MIN_CONTRAST = 2.0;
+// The ground's inset from the icon's edge, in pixels.
+constexpr int64_t KEY_GROUND_INSET = 1;
+
+double relative_luminance(int64_t rgb) {
+    const auto lin = [](int64_t c8) {
+        const double c = static_cast<double>(c8) / 255.0;
+        return c <= 0.04045 ? c / 12.92 : std::pow((c + 0.055) / 1.055, 2.4);
+    };
+    return 0.2126 * lin((rgb >> 16) & 0xFF) + 0.7152 * lin((rgb >> 8) & 0xFF) + 0.0722 * lin(rgb & 0xFF);
+}
+
+double contrast_ratio(int64_t a, int64_t b) {
+    const double la = relative_luminance(a);
+    const double lb = relative_luminance(b);
+    return (std::max(la, lb) + 0.05) / (std::min(la, lb) + 0.05);
+}
+
+// ground: -1 for none, else the colour of a square behind the glyph, inset
+// KEY_GROUND_INSET from the icon's edge (P6-06a: a dark route on the map's
+// water, a dark land mark on the map's land).
+godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int64_t fill, int64_t g, int64_t ink = 0,
+                                            int64_t ground = -1) {
     const int64_t radius = glyph.get("radius", int64_t{-1});
     const godot::PackedByteArray cells = glyph.get("cells", godot::PackedByteArray());
     const int64_t side = 2 * radius + 1;
@@ -114,6 +139,17 @@ godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int6
     data.resize(static_cast<int64_t>(MARKER_ICON) * MARKER_ICON * 4);
     data.fill(0);
     uint8_t* out = data.ptrw();
+    if (ground >= 0) {
+        for (int64_t y = KEY_GROUND_INSET; y < MARKER_ICON - KEY_GROUND_INSET; ++y) {
+            for (int64_t x = KEY_GROUND_INSET; x < MARKER_ICON - KEY_GROUND_INSET; ++x) {
+                uint8_t* px = out + (y * MARKER_ICON + x) * 4;
+                px[0] = static_cast<uint8_t>((ground >> 16) & 0xFF);
+                px[1] = static_cast<uint8_t>((ground >> 8) & 0xFF);
+                px[2] = static_cast<uint8_t>(ground & 0xFF);
+                px[3] = 255;
+            }
+        }
+    }
     const int64_t pad = (MARKER_ICON - side * g) / 2;
     for (int64_t row = 0; row < side; ++row) {
         for (int64_t col = 0; col < side; ++col) {
@@ -137,6 +173,42 @@ godot::Ref<godot::ImageTexture> marker_icon(const godot::Dictionary& glyph, int6
                     px[2] = static_cast<uint8_t>(rgb & 0xFF);
                     px[3] = 255;
                 }
+            }
+        }
+    }
+    const godot::Ref<godot::Image> image =
+        godot::Image::create_from_data(MARKER_ICON, MARKER_ICON, false, godot::Image::FORMAT_RGBA8, data);
+    return godot::ImageTexture::create_from_image(image);
+}
+
+// P6-06a r2 15.2: the key row 'ferry': on the ground square (inset
+// KEY_GROUND_INSET), two dashes side by side, each a core of 6 x 3 px in a 1 px
+// case (8 x 5 px), 5 px apart, centred.
+godot::Ref<godot::ImageTexture> ferry_icon(int64_t core, int64_t edge, int64_t ground) {
+    godot::PackedByteArray data;
+    data.resize(static_cast<int64_t>(MARKER_ICON) * MARKER_ICON * 4);
+    data.fill(0);
+    uint8_t* out = data.ptrw();
+    const auto put = [out](int64_t x, int64_t y, int64_t rgb) {
+        uint8_t* px = out + (y * MARKER_ICON + x) * 4;
+        px[0] = static_cast<uint8_t>((rgb >> 16) & 0xFF);
+        px[1] = static_cast<uint8_t>((rgb >> 8) & 0xFF);
+        px[2] = static_cast<uint8_t>(rgb & 0xFF);
+        px[3] = 255;
+    };
+    for (int64_t y = KEY_GROUND_INSET; y < MARKER_ICON - KEY_GROUND_INSET; ++y) {
+        for (int64_t x = KEY_GROUND_INSET; x < MARKER_ICON - KEY_GROUND_INSET; ++x) {
+            put(x, y, ground);
+        }
+    }
+    constexpr int64_t DASH_W = 8, DASH_H = 5, GAP = 5;
+    const int64_t x0 = (MARKER_ICON - (2 * DASH_W + GAP)) / 2;
+    const int64_t y0 = (MARKER_ICON - DASH_H) / 2;
+    for (const int64_t left : {x0, x0 + DASH_W + GAP}) {
+        for (int64_t y = 0; y < DASH_H; ++y) {
+            for (int64_t x = 0; x < DASH_W; ++x) {
+                const bool inner = x > 0 && x < DASH_W - 1 && y > 0 && y < DASH_H - 1;
+                put(left + x, y0 + y, inner ? core : edge);
             }
         }
     }
@@ -183,6 +255,16 @@ void ViewerScreen::_ready() {
     map_view_ = require<LayerMapView>("MapView");
     status_label_ = require<godot::Label>("StatusLabel");
     cell_label_ = require<godot::Label>("CellLabel");
+    if (cell_label_ != nullptr) {
+        // P6-06a: the hover line wraps to at most four lines (the scene's
+        // max_lines_visible) and always keeps their height, so a long hover
+        // neither grows the screen past the window nor moves the map.
+        const godot::String keep = cell_label_->get_text();
+        cell_label_->set_text("x\nx\nx\nx");
+        const float lines = cell_label_->get_minimum_size().y;
+        cell_label_->set_text(keep);
+        cell_label_->set_custom_minimum_size(godot::Vector2(0.0F, lines));
+    }
     legend_title_ = require<godot::Label>("LegendTitle");
     legend_list_ = require<godot::ItemList>("LegendList");
     year_back25_ = require<godot::Button>("YearBack25");
@@ -215,6 +297,7 @@ void ViewerScreen::_ready() {
     mark_old_roads_ = require<godot::CheckBox>("MarkOldRoads");
     mark_battlefields_ = require<godot::CheckBox>("MarkBattlefields");  // P6-04 17
     mark_tombs_ = require<godot::CheckBox>("MarkTombs");
+    mark_dens_ = require<godot::CheckBox>("MarkDens");
     mark_land_marks_ = require<godot::CheckBox>("MarkLandMarks");
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
@@ -252,7 +335,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_land_marks_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -312,6 +395,8 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("battlefields")));
         mark_tombs_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("tombs")));
+        mark_dens_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("dens")));
         mark_land_marks_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("land_marks")));
         update_marker_controls();
@@ -438,6 +523,10 @@ void ViewerScreen::_ready() {
             check_expect_sea_route_ = true;
         } else if (arg == "--expect-old-road") {
             check_expect_old_road_ = true;
+        } else if (arg == "--expect-ferry") {
+            check_expect_ferry_ = true;
+        } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
+            check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
             check_expect_sites_ = true;
         } else if (arg == "--expect-tomb") {
@@ -448,6 +537,14 @@ void ViewerScreen::_ready() {
             check_expect_dungeon_ = true;
         } else if (arg == "--expect-restless") {
             check_expect_restless_ = true;
+        } else if (arg == "--expect-den") {  // P6-04a 16
+            check_expect_den_ = true;
+        } else if (arg == "--expect-plundered") {  // P6-06 12
+            check_expect_plundered_ = true;
+        } else if (arg == "--expect-carried") {
+            check_expect_carried_ = true;
+        } else if (arg == "--expect-lesser") {
+            check_expect_lesser_ = true;
         } else if (arg == "--expect-land-marks") {  // P6-05 16
             check_expect_land_marks_ = true;
         } else if (arg == "--expect-blight-mark") {  // P6-05 16
@@ -647,11 +744,17 @@ void ViewerScreen::run_check_deferred() {
     options.expect_trail = check_expect_trail_;  // P6-03 18
     options.expect_sea_route = check_expect_sea_route_;
     options.expect_old_road = check_expect_old_road_;
+    options.expect_ferry = check_expect_ferry_;
+    options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;
     options.expect_grave = check_expect_grave_;
     options.expect_dungeon = check_expect_dungeon_;
     options.expect_restless = check_expect_restless_;
+    options.expect_den = check_expect_den_;
+    options.expect_plundered = check_expect_plundered_;
+    options.expect_carried = check_expect_carried_;
+    options.expect_lesser = check_expect_lesser_;
     options.expect_land_marks = check_expect_land_marks_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
@@ -766,7 +869,7 @@ void ViewerScreen::push_markers() {
 void ViewerScreen::push_land_marks() {
     // P6-05 16: the land marks tinted into the map's cells, under the routes.
     const HistoryState& h = model_->history_state();
-    map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size());
+    map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size(), h.mark_rings(), h.mark_slots());
 }
 
 void ViewerScreen::push_routes() {
@@ -803,7 +906,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 17> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 18> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -820,6 +923,7 @@ void ViewerScreen::update_marker_controls() {
          {mark_old_roads_, "old_roads"},
          {mark_battlefields_, "battlefields"},  // P6-04 17: derived sites, not kinds of history's sites
          {mark_tombs_, "tombs"},
+         {mark_dens_, "dens"},  // P6-04a 16
          {mark_land_marks_, "land_marks"}}};  // P6-05 16
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
@@ -841,6 +945,12 @@ void ViewerScreen::update_marker_controls() {
     }
     marker_legend_rows_ = legend.duplicate(true);
     marker_legend_->clear();
+    // P6-06a: the panel the key's icons stand on (the theme's StyleBoxFlat).
+    int64_t panel = 0x282828;
+    const godot::Ref<godot::StyleBoxFlat> panel_box = marker_legend_->get_theme_stylebox("panel");
+    if (panel_box.is_valid()) {
+        panel = static_cast<int64_t>(panel_box->get_bg_color().to_rgba32() >> 8U) & 0xFFFFFF;
+    }
     for (int64_t i = 0; i < legend.size(); ++i) {
         const godot::Dictionary row = legend[i];
         const godot::PackedInt32Array colours = row["colours"];
@@ -848,8 +958,14 @@ void ViewerScreen::update_marker_controls() {
         // P6-03 18: a second colour is the ink's (a road's casing).
         const int64_t ink = colours.size() > 1 ? int64_t{colours[1]} & 0xFFFFFF : int64_t{0};
         const godot::String glyph = row["glyph"];
-        const godot::Ref<godot::Texture2D> icon = marker_icon(model_->get_marker_glyph(glyph), fill,
-                                                              glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink);
+        const int64_t ground_rgb = row.get("ground", int64_t{-1});
+        const bool always = row.get("ground_always", false);
+        const int64_t ground =
+            ground_rgb >= 0 && (always || contrast_ratio(fill, panel) < KEY_MIN_CONTRAST) ? ground_rgb : -1;
+        const godot::Ref<godot::Texture2D> icon =
+            glyph == "ferry" ? ferry_icon(fill, ink, ground)
+                             : marker_icon(model_->get_marker_glyph(glyph), fill,
+                                           glyph == "ring" ? MARKER_ICON_RING_G : MARKER_ICON_G, ink, ground);
         const int32_t item = marker_legend_->add_item(row["label"], icon, false);
         marker_legend_->set_item_tooltip_enabled(item, false);
     }
@@ -1005,6 +1121,8 @@ void ViewerScreen::on_view_selected(int64_t index) {
     }
     push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
+    map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: uploaded with the image
+    map_view_->set_river_strokes(model_->river_strokes_of(index));
     map_view_->set_image(model_->get_view_image(index));
     push_markers();  // P4-04 8.4: over every view
     show_status(view_tooltip(info).replace("\n", "   "), false);
@@ -1013,7 +1131,11 @@ void ViewerScreen::on_view_selected(int64_t index) {
 }
 
 void ViewerScreen::show_legend() {
+    // P6-06a: at most three lines (the scene's max_lines_visible), the whole
+    // title as its tooltip. Unbounded, a wrapped title laid out at width 0 (a
+    // tab not yet shown) asked for over 1,200 px and grew the screen.
     legend_title_->set_text(model_->get_legend_title());
+    legend_title_->set_tooltip_text(model_->get_legend_title());
     const godot::Array legend = model_->get_legend();
     // P4-05 12.3: rebuilt only when its rows differ from those shown (an
     // answer compared, not cached); most year changes leave them alone.
@@ -1165,6 +1287,7 @@ void ViewerScreen::on_year_changed(int64_t /*year*/) {
 void ViewerScreen::on_view_image_changed(int64_t index) {
     const int64_t start = now_nsec();
     if (index == model_->get_selected_view()) {
+        map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: the territory's year
         map_view_->set_image(model_->get_view_image(index));  // same size: texture updated, place kept
     }
     year_steps_.image = now_nsec() - start;
@@ -1582,6 +1705,57 @@ void ViewerScreen::bench_zoom_sync() {
         " calls, ", points_hi, " points; set_year at zoom 4 with the draw list, 20 years: mean ",
         godot::String::num(static_cast<double>(year_total) / 20.0 / 1000000.0, 4), " ms, max ",
         godot::String::num(static_cast<double>(year_max) / 1000000.0, 4), " ms, tiles uploaded ", year_tiles);
+    // P6-05b: year changes with the smooth map (the territory and smooth
+    // strips uploaded, the river and route draw lists rebuilt) at zoom 4 and
+    // at the largest zoom, 20 years each.
+    for (const double zoom : {4.0, LayerMapView::MAX_ZOOM}) {
+        map_view_->centre_on(bench_zoom_cell_, zoom);
+        int64_t worst = 0, sum = 0, tiles = 0, worst_year = -1;
+        // Round 2: the parts of the slowest change (microseconds).
+        LayerMapView::UploadTimes worst_upload;
+        int64_t worst_tiles = 0;
+        ViewerModel::YearChangeSteps ws;
+        int64_t upload_sum = 0;
+        for (int k = 1; k <= 20; ++k) {
+            const int64_t year = end * k / 20;
+            const int64_t tiles0 = map_view_->tiles_uploaded();
+            const int64_t t0 = now_nsec();
+            model_->set_year(year == model_->get_year() ? year - 1 : year);
+            (void)map_view_->river_draw_items();
+            (void)map_view_->route_draw_items();
+            const int64_t took = now_nsec() - t0;
+            const LayerMapView::UploadTimes& u = map_view_->last_upload_times();
+            upload_sum += u.compose + u.dirty + u.build + u.update;
+            if (took > worst) {
+                worst_year = year;
+                worst_upload = u;
+                ws = model_->last_year_change();
+                worst_tiles = map_view_->tiles_uploaded() - tiles0;
+            }
+            worst = std::max(worst, took);
+            sum += took;
+            tiles += map_view_->tiles_uploaded() - tiles0;
+        }
+        godot::UtilityFunctions::print(
+            "UNMAPPED-BENCH: smooth map at zoom ", zoom, ": upload_tiles mean ",
+            godot::String::num(static_cast<double>(upload_sum) / 20.0 / 1000.0, 3), " ms; slowest change (year ",
+            worst_year, "): set_year ", godot::String::num(static_cast<double>(ws.total) / 1e6, 3), " ms of which draw ",
+            godot::String::num(static_cast<double>(ws.draw) / 1e6, 3), ", image signal ",
+            godot::String::num(static_cast<double>(ws.image_signal) / 1e6, 3), ", markers ",
+            godot::String::num(static_cast<double>(ws.markers + ws.markers_signal) / 1e6, 3), ", year signal ",
+            godot::String::num(static_cast<double>(ws.year_signal) / 1e6, 3), ", browser ",
+            godot::String::num(static_cast<double>(ws.browser + ws.browser_signal) / 1e6, 3), "; upload compose ", godot::String::num(static_cast<double>(worst_upload.compose) / 1000.0, 3), " ms, dirty ",
+            godot::String::num(static_cast<double>(worst_upload.dirty) / 1000.0, 3), " ms, build ",
+            godot::String::num(static_cast<double>(worst_upload.build) / 1000.0, 3), " ms, update ",
+            godot::String::num(static_cast<double>(worst_upload.update) / 1000.0, 3), " ms, ", worst_tiles, " tiles",
+            worst_upload.whole ? " (every tile)" : "");
+        godot::UtilityFunctions::print("UNMAPPED-BENCH: smooth map (", map_view_->smooth_tiles() ? "on" : "off",
+                                       "): set_year at zoom ", zoom, " with the river and route draw lists, 20 years: mean ",
+                                       godot::String::num(static_cast<double>(sum) / 20.0 / 1000000.0, 4), " ms, max ",
+                                       godot::String::num(static_cast<double>(worst) / 1000000.0, 4),
+                                       " ms, tiles uploaded ", tiles);
+    }
+    map_view_->centre_on(bench_zoom_cell_, 4.0);
     bench_zoom_left_ = 20;
 }
 
@@ -1623,9 +1797,27 @@ void ViewerScreen::bench_frame_step() {
     }
     bench_frame_start_ = now_nsec();
     model_->set_year(bench_frame_year_);
+    bench_frame_set_year_.push_back(now_nsec() - bench_frame_start_);
 }
 
 void ViewerScreen::finish_bench() {
+    if (!bench_frame_set_year_.empty()) {
+        // P6-05b round 2: the year change itself, one a frame, at the zoom
+        // the windowed pass runs at (4), so the renderer's staging space is
+        // freed between changes as in use.
+        int64_t worst = 0, sum = 0;
+        for (const int64_t t : bench_frame_set_year_) {
+            worst = std::max(worst, t);
+            sum += t;
+        }
+        godot::UtilityFunctions::print(
+            "UNMAPPED-BENCH: set_year alone, one change a frame at zoom ", map_view_->get_zoom(), ": ",
+            static_cast<int64_t>(bench_frame_set_year_.size()), " changes, mean ",
+            godot::String::num(static_cast<double>(sum) / static_cast<double>(bench_frame_set_year_.size()) / 1e6, 4),
+            " ms, max ", godot::String::num(static_cast<double>(worst) / 1e6, 4), " ms, smooth map ",
+            map_view_->smooth_tiles() ? "on" : "off");
+        bench_frame_set_year_.clear();
+    }
     if (!bench_frame_times_.empty()) {
         int64_t idle_max = 0;
         int64_t idle_total = 0;

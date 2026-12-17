@@ -21,6 +21,7 @@
 
 #include "../db_test_support.hpp"
 #include "../p3_01_history_support.hpp"
+#include "../p6_06a_r2_switch.hpp"
 #include "p6_05_api.hpp"
 #include "worldgen/db/testing.hpp"
 #include "worldgen/inspect/report.hpp"
@@ -127,7 +128,7 @@ TEST_CASE("P6-05 20.4: the fixture file holds the marks-small values, which pass
     CHECK(read_tuning_file(fixture_tuning_path()) == small_tuning());
     CHECK(tuning_messages(small_tuning()).empty());
     CHECK(tuning_messages(shipped_tuning()).empty());
-    CHECK(fields().size() == 32U);   // R-13: 9.3 says 29 keys; 8 lists 32 fields
+    CHECK(fields().size() == 35U);   // R-13: 9.3 says 29 keys; 8 lists 32 fields; P6-06a 3.2: 35
 }
 
 TEST_CASE("P6-05 8, 20.2 item 1: derive.marks bounds, marks_radii, MarksTuning{} and the id required") {
@@ -208,14 +209,14 @@ TEST_CASE("P6-05 9.1: a schema-23 copy is refused") {
     const std::string path = corrupt_of("schema23", "UPDATE meta SET value = '23' WHERE key = 'schema_version'; PRAGMA user_version = 23");
     auto r = worldgen::db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 23, this build reads 24") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 23, this build reads 27") != std::string::npos);
 }
 
 TEST_CASE("P6-05 9.3: the meta keys marks.<field> echo the run's tuning; a missing or non-canonical key is refused") {
     P605_REQUIRE_INTEGRATED();
     const World& w = base();
     CHECK(w.has_stage("marks"));
-    CHECK(w.stages.back() == "marks");
+    CHECK(w.stages.back() == "spellbooks");   // P6-06: the stage spellbooks follows marks
     for (const Field& f : fields()) {
         CAPTURE(f.name);
         REQUIRE(w.meta.count("marks." + f.name) == 1U);
@@ -381,7 +382,7 @@ TEST_CASE("P6-05 13, 20.2 item 6: report v6's [land_marks] block is the port's, 
         return t.value();
     };
     const std::string full = report_of(base_path());
-    CHECK(full.rfind(std::string(p605api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(full.rfind(std::string(p605api::REPORT_HEADER_NOW) + "\n", 0) == 0);
     const std::size_t sites = full.find("\n[derived_sites]\n");
     const std::size_t at = full.find("\n[land_marks]\n");
     REQUIRE(sites != std::string::npos);
@@ -392,7 +393,7 @@ TEST_CASE("P6-05 13, 20.2 item 6: report v6's [land_marks] block is the port's, 
     for (const std::string& l : land_mark_lines(w, *w.stored, base_tuning())) want += l + "\n";
     CHECK(full.substr(at + 1, want.size()) == want);
     const std::string r = report_of(p605api::generated_until(0, 512, p605api::marks_small(), "small-0-sites", "sites"));
-    CHECK(r.rfind(std::string(p605api::REPORT_HEADER_SPEC) + "\n", 0) == 0);
+    CHECK(r.rfind(std::string(p605api::REPORT_HEADER_NOW) + "\n", 0) == 0);
     CHECK(r.find("[land_marks]") == std::string::npos);
     CHECK(r.find("\n[derived_sites]\n") != std::string::npos);
 }
@@ -401,6 +402,7 @@ TEST_CASE("P6-05 13, 20.2 item 6: report v6's [land_marks] block is the port's, 
 
 TEST_CASE("P6-05 14.1, 20.2 item 7: draw_land_marks on a world equals the port's drawing; off draws nothing; scale 2") {
     P605_REQUIRE_INTEGRATED();
+    P606A_REQUIRE_R2();   // the port draws by P6-06a r2 15.1
     const World& w = base();
     for (const I64 y : {w.E / 3, w.E}) {
         for (const I64 k : {I64{1}, I64{2}}) {

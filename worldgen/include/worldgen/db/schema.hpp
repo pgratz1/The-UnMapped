@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 24;  // P6-05 9.1: table land_mark (P6-04 at 23:: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)
+inline constexpr std::int64_t SCHEMA_VERSION = 27;  // P6-06a 2.7: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -358,6 +358,24 @@ inline constexpr std::string_view DDL_LAND_MARK =
     "INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view LAND_MARK_TABLE = "land_mark";
 
+// DDL of the table of P6-04a 12.1 (schema version 25), executed after
+// land_mark: the prizes of the dungeons (artifacts, hoards, lesser items and
+// caches), written by the stage sites only, ascending (site, rank), ids from 1.
+inline constexpr std::string_view DDL_DUNGEON_PRIZE =
+    "CREATE TABLE dungeon_prize (id INTEGER PRIMARY KEY, site INTEGER NOT NULL, kind INTEGER NOT NULL, subkind "
+    "INTEGER NOT NULL, ref INTEGER NOT NULL, quality INTEGER NOT NULL, worth INTEGER NOT NULL, civ INTEGER NOT NULL, "
+    "figure INTEGER NOT NULL, source_event INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DUNGEON_PRIZE_TABLE = "dungeon_prize";
+
+// DDL of the table of P6-06 8.1 (schema version 26), executed after
+// dungeon_prize: the copies of the books, written by the stage spellbooks
+// only, ascending (book, place, site, settlement), ids from 1.
+inline constexpr std::string_view DDL_SPELLBOOK =
+    "CREATE TABLE spellbook (id INTEGER PRIMARY KEY, book INTEGER NOT NULL, place INTEGER NOT NULL, state INTEGER "
+    "NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, event INTEGER NOT "
+    "NULL) STRICT";
+inline constexpr std::string_view SPELLBOOK_TABLE = "spellbook";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -366,8 +384,9 @@ inline constexpr std::string_view LAND_MARK_TABLE = "land_mark";
 // race_relation, settlement_race; schema 12: then figure, book; schema 14:
 // then faction; schema 15: then artifact_kind, artifact, artifact_holding;
 // schema 18: then guild_kind; schema 22: then road; schema 23: then
-// derived_site, site_layout, dungeon, event_site; schema 24: then land_mark).
-inline constexpr std::array<std::string_view, 47> DDL_STATEMENTS = {
+// derived_site, site_layout, dungeon, event_site; schema 24: then land_mark;
+// schema 25: then dungeon_prize; schema 26: then spellbook).
+inline constexpr std::array<std::string_view, 49> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -383,7 +402,8 @@ inline constexpr std::array<std::string_view, 47> DDL_STATEMENTS = {
     DDL_FACTION,        DDL_ARTIFACT_KIND,   DDL_ARTIFACT,
     DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND, DDL_ROAD,
     DDL_DERIVED_SITE,   DDL_SITE_LAYOUT,     DDL_DUNGEON,
-    DDL_EVENT_SITE,     DDL_LAND_MARK};
+    DDL_EVENT_SITE,     DDL_LAND_MARK,       DDL_DUNGEON_PRIZE,
+    DDL_SPELLBOOK};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

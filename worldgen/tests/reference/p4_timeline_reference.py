@@ -2196,7 +2196,7 @@ def main(argv):
         elif RULES == "p5-03a":
             prr.use_version("0.25.0")
     else:
-        prr.use_version("0.47.0")   # P6-05 (L-M1): the 0.44.0 rules, meta and fixtures stamped 0.47.0, schema 24 (P6-04: 0.46.0, P6-03: 0.45.0)
+        prr.use_version("0.50.0")   # P6-06a (L-M1): 0.50.0, schema 27 (P6-06: 0.49.0); P6-06 (L-M1): 0.49.0, schema 26 (P6-04a: 0.48.0); P6-04a (L-M1): 0.48.0, schema 25 (P6-05: 0.47.0); P6-05 (L-M1): the 0.44.0 rules, meta and fixtures stamped 0.47.0, schema 24 (P6-04: 0.46.0, P6-03: 0.45.0)
     cmd, rest = argv[0], argv[1:]
     if cmd == "distances":
         return cmd_distances(rest)

@@ -91,8 +91,12 @@ namespace worldgen {
 // 0.43.0 until P6-02 (roads, passes and the sea, schema 21); 0.44.0 until
 // P6-03 (the road network, schema 22); 0.45.0 until P6-04 (sites and
 // dungeon records, schema 23, history rows unchanged); 0.46.0 until P6-05
-// (land marks, schema 24, history rows unchanged); now 0.47.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.47.0";
+// (land marks, schema 24, history rows unchanged); 0.47.0 until P6-04a
+// (dungeon prizes, schema 25, history rows unchanged); 0.48.0 until P6-06
+// (spellbooks, schema 26, history rows unchanged); 0.49.0 until P6-06a
+// (ferry crossings and mark sizes, schema 27, history rows unchanged); now
+// 0.50.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.50.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).

@@ -82,6 +82,8 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("grave");
         case worldgen::inspect::GLYPH_SITE_GROUP:  // P6-05 15.1
             return key.declining || key.capital ? std::string() : std::string("site group");
+        case worldgen::inspect::GLYPH_DEN:  // P6-04a 16
+            return key.declining || key.capital ? std::string() : std::string("den");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -113,7 +115,7 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR,
                                     worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
                                     worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE,
-                                    worldgen::inspect::GLYPH_SITE_GROUP}) {
+                                    worldgen::inspect::GLYPH_SITE_GROUP, worldgen::inspect::GLYPH_DEN}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -138,6 +140,7 @@ void HistoryState::reset() {
     history_.reset();
     colours_.clear();
     base_.reset();
+    base_bare_.reset();
     year_ = 0;
     state_ = {};
     holders_.clear();
@@ -178,8 +181,12 @@ void HistoryState::reset() {
     mark_n_ = 0;
     mark_cells_.clear();
     mark_tints_.clear();
-    mark_scratch_.clear();
+    mark_rings_.clear();
+    mark_slots_.clear();
     mark_key_ = {-1, -1, -1};
+    spellbooks_.reset();
+    spellbooks_error_code_.clear();
+    spellbooks_error_message_.clear();
     mine_horrors_.clear();
     warren_horrors_.clear();
 }
@@ -311,6 +318,25 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         marks_.reset();
         marks_error_code_ = "corrupt_layer";
         marks_error_message_ = e.what();
+    }
+    // P6-06 12: the copies of the books, after the land marks
+    // (SpellbookIndex::load); a failure leaves everything else as it is.
+    try {
+        auto index = worldgen::inspect::SpellbookIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr);
+        if (!index.ok()) {
+            spellbooks_error_code_ = worldgen::db::error_code_name(index.error().code);
+            spellbooks_error_message_ = index.error().message;
+        } else {
+            spellbooks_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        spellbooks_.reset();
+        spellbooks_error_code_ = "out_of_memory";
+        spellbooks_error_message_ = "out of memory while reading the spellbooks";
+    } catch (const std::exception& e) {
+        spellbooks_.reset();
+        spellbooks_error_code_ = "corrupt_layer";
+        spellbooks_error_message_ = e.what();
     }
     try {
         update_markers();
@@ -704,25 +730,50 @@ void HistoryState::build_route_strokes() {
     }
     const std::vector<worldgen::inspect::RoadRow>& rows = roads_->rows();
     if (route_geometry_.size() != rows.size()) {
-        route_geometry_.assign(rows.size(), nullptr);
+        route_geometry_.assign(rows.size(), RowGeometry{});
     }
     const auto n = static_cast<std::int32_t>(route_n_);
-    const auto geometry = [&](std::int64_t id) -> std::shared_ptr<const RouteGeometry> {
+    // The geometries of a row, smoothed once: the whole chain, and for a
+    // ferry road (P6-06a 2.9) leg A (a ... La), the crossing from La to Lb
+    // (so the dashes meet both legs) and leg B (Lb ... b).
+    const auto geometry = [&](std::int64_t id) -> const RowGeometry* {
         const worldgen::inspect::RoadRow* r = roads_->row(id);
         if (r == nullptr) {
             return nullptr;
         }
-        const auto at = static_cast<std::size_t>(r - rows.data());
-        if (route_geometry_[at] == nullptr) {
-            route_geometry_[at] = smooth_route(r->cells, n, route_water_);
+        RowGeometry& g = route_geometry_[static_cast<std::size_t>(r - rows.data())];
+        if (!g.built) {
+            g.built = true;
+            if (const auto span = ferry_span(*r)) {
+                const std::span<const std::int32_t> cells(r->cells);
+                const std::size_t i0 = span->first - 1U;  // La
+                const std::size_t i1 = span->second + 1U;  // Lb
+                g.leg_a = smooth_route(cells.subspan(0, i0 + 1U), n, route_water_);
+                g.crossing = smooth_route(cells.subspan(i0, i1 - i0 + 1U), n, route_water_);
+                g.leg_b = smooth_route(cells.subspan(i1), n, route_water_);
+            } else {
+                g.whole = smooth_route(r->cells, n, route_water_);
+            }
         }
-        return route_geometry_[at];
+        return &g;
+    };
+    // A road's strokes in a style: its whole chain, or a ferry road's two
+    // land legs (pass 1 and passes 4, 5 draw only its land cells).
+    const auto push_land = [&](RouteStyle style, const RowGeometry& g) {
+        for (const auto& part : {g.whole, g.leg_a, g.leg_b}) {
+            if (part != nullptr) {
+                route_strokes_.push_back({style, part});
+            }
+        }
     };
     const worldgen::inspect::MarkerOptions& o = marker_options_;
     if (o.old_roads) {
         for (const std::int64_t id : routes_old_) {
-            if (auto g = geometry(id)) {
-                route_strokes_.push_back({RouteStyle::old_road, std::move(g)});
+            if (const RowGeometry* g = geometry(id)) {
+                push_land(RouteStyle::old_road, *g);
+                if (g->crossing != nullptr) {
+                    route_strokes_.push_back({RouteStyle::old_ferry, g->crossing});  // P6-06a 15.3
+                }
             }
         }
     }
@@ -732,9 +783,17 @@ void HistoryState::build_route_strokes() {
             if (r == nullptr || std::find(kinds.begin(), kinds.end(), r->kind) == kinds.end()) {
                 continue;
             }
-            if (auto g = geometry(id)) {
-                route_strokes_.push_back({style, std::move(g)});
+            const RowGeometry* g = geometry(id);
+            if (g == nullptr) {
+                continue;
             }
+            if (style == RouteStyle::ferry) {
+                if (g->crossing != nullptr) {
+                    route_strokes_.push_back({RouteStyle::ferry, g->crossing});
+                }
+                continue;
+            }
+            push_land(style, *g);
             if (style == RouteStyle::sea && !r->cells.empty()) {
                 route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.front(), n)});
                 route_strokes_.push_back({RouteStyle::sea_stub, route_point(r->cells.back(), n)});
@@ -748,8 +807,45 @@ void HistoryState::build_route_strokes() {
         of_kind(RouteStyle::trail, {3});
     }
     if (o.roads) {
+        of_kind(RouteStyle::ferry, {1, 2});  // 3a, P6-06a 2.9
         of_kind(RouteStyle::road, {1, 2});
     }
+}
+
+std::optional<std::pair<std::size_t, std::size_t>> HistoryState::ferry_span(
+    const worldgen::inspect::RoadRow& row) const {
+    if (row.trace != 4 || !roads_.has_value()) {
+        return std::nullopt;
+    }
+    const std::optional<worldgen::inspect::FerryCrossing> f = roads_->ferry(row.id);
+    if (!f) {
+        return std::nullopt;
+    }
+    const auto first = std::find(row.cells.begin(), row.cells.end(), f->first_water);
+    const auto last = std::find(row.cells.begin(), row.cells.end(), f->last_water);
+    if (first == row.cells.begin() || first == row.cells.end() || last == row.cells.end() || last < first ||
+        last + 1 == row.cells.end()) {
+        return std::nullopt;  // W7 holds in a world the reader accepted
+    }
+    return std::make_pair(static_cast<std::size_t>(first - row.cells.begin()),
+                          static_cast<std::size_t>(last - row.cells.begin()));
+}
+
+bool HistoryState::on_crossing(const worldgen::inspect::RoadRow& row, std::int32_t cell) const {
+    if (row.trace != 4) {
+        return false;
+    }
+    const auto span = ferry_span(row);
+    const std::int64_t p = position_of(row, cell);
+    return span && p >= 0 && static_cast<std::size_t>(p) >= span->first && static_cast<std::size_t>(p) <= span->second;
+}
+
+bool HistoryState::has_ferry() const noexcept {
+    if (!roads_.has_value()) {
+        return false;
+    }
+    const auto& rows = roads_->rows();
+    return std::any_of(rows.begin(), rows.end(), [](const worldgen::inspect::RoadRow& r) { return r.trace == 4; });
 }
 
 std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole) const {
@@ -781,9 +877,11 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
                 if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
                     continue;
                 }
-                for (const std::int64_t id : roads_->at_cell(static_cast<std::int32_t>(ny * n + nx))) {
+                const auto at = static_cast<std::int32_t>(ny * n + nx);
+                for (const std::int64_t id : roads_->at_cell(at)) {
                     const worldgen::inspect::RoadRow* r = roads_->row(id);
-                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id)) {
+                    if (r != nullptr && (r->kind == 1 || r->kind == 2) && contains_sorted(routes_in_force_, id) &&
+                        !on_crossing(*r, at)) {
                         near.push_back(id);
                     }
                 }
@@ -795,10 +893,42 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
             const worldgen::inspect::RoadRow& r = *roads_->row(near.front());
             return "road from " + town(r.from_settlement) + " to " + town(r.to_settlement) + ", built by " +
                    realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) + " in " +
-                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") + more(near.size());
+                   std::to_string(r.built_year) + (r.kind == 2 ? " over the pass" : "") +
+                   (r.trace == 4 ? " (with a ferry)" : "") + more(near.size());
         }
     }
     const std::vector<std::int64_t> here = roads_->at_cell(cell);
+    // P6-06a 15.2: whether the cell is a drawn crossing cell of a ferry road
+    // (a dash cell; any crossing cell with whole).
+    const auto crossing_drawn = [&](const worldgen::inspect::RoadRow& r) {
+        const auto span = ferry_span(r);
+        const std::int64_t p = position_of(r, cell);
+        if (!span || p < 0 || static_cast<std::size_t>(p) < span->first || static_cast<std::size_t>(p) > span->second) {
+            return false;
+        }
+        return whole || worldgen::inspect::ferry_dash_cell(static_cast<std::size_t>(p) - span->first,
+                                                           span->second - span->first + 1U);
+    };
+    // 1a (P6-06a 2.9, r2 15.2). A ferry crossing: a drawn cell of the
+    // crossing of an in-force ferry road.
+    if (o.roads) {
+        std::vector<const worldgen::inspect::RoadRow*> drawn;
+        for (const std::int64_t id : here) {
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            if (r == nullptr || r->trace != 4 || !contains_sorted(routes_in_force_, id) || !on_crossing(*r, cell)) {
+                continue;
+            }
+            if (crossing_drawn(*r)) {
+                drawn.push_back(r);
+            }
+        }
+        if (!drawn.empty()) {
+            const worldgen::inspect::RoadRow& r = *drawn.front();
+            return "ferry on the road from " + town(r.from_settlement) + " to " + town(r.to_settlement) +
+                   ", built by " + realm(r.builder) + (r.partner != 0 ? " with " + realm(r.partner) : std::string()) +
+                   " in " + std::to_string(r.built_year) + more(drawn.size());
+        }
+    }
     // 2. A trail dot (even positions), 3. a sea-route dash (p mod 6 < 4).
     for (const int kind : {3, 4}) {
         if ((kind == 3 && !o.trails) || (kind == 4 && !o.sea_routes)) {
@@ -831,8 +961,10 @@ std::string HistoryState::route_text(std::int64_t x, std::int64_t y, bool whole)
     if (o.old_roads) {
         std::vector<const worldgen::inspect::RoadRow*> old;
         for (const std::int64_t id : here) {
-            if (contains_sorted(routes_old_, id)) {
-                old.push_back(roads_->row(id));
+            const worldgen::inspect::RoadRow* r = roads_->row(id);
+            // P6-06a 15.3: a drawn old crossing cell reads as the old road.
+            if (r != nullptr && contains_sorted(routes_old_, id) && (!on_crossing(*r, cell) || crossing_drawn(*r))) {
+                old.push_back(r);
             }
         }
         if (!old.empty() && old.front() != nullptr) {
@@ -919,6 +1051,16 @@ bool HistoryState::update_markers() {
                 tomb_cells.push_back(cell);
             }
             derived_scratch_.push_back(id);
+        }
+        // P6-04a 16: the dens of Y while the option dens is on, after the
+        // other derived sites (every den id is above theirs, reader check S1),
+        // so the list stays ascending.
+        if (marker_options_.dens) {
+            for (const worldgen::inspect::SiteRow& row : sites_->rows()) {
+                if (row.kind == 16 && row.origin_year <= year_) {
+                    derived_scratch_.push_back(row.id);
+                }
+            }
         }
     }
     bool derived_changed = derived_scratch_ != derived_current_;
@@ -1249,8 +1391,17 @@ std::optional<std::string> HistoryState::build_base(const TerritoryLayers& layer
     base_.emplace(worldgen::inspect::TerritoryBase::build(*layers.elevation, layers.water, layers.river,
                                                           layers.flow_dir, *layers.biome, *layers.region,
                                                           biome_table));
+    base_bare_.emplace(worldgen::inspect::TerritoryBase::build_bare(*layers.elevation, layers.water, *layers.biome,
+                                                                    *layers.region, biome_table));
     drawn_valid_ = false;
     return std::nullopt;
+}
+
+void HistoryState::draw_bare(std::span<std::uint8_t> out) const {
+    if (!base_bare_ || !loaded()) {
+        return;
+    }
+    worldgen::inspect::render_territory(*base_bare_, history_->timeline, colours_, year_, 1U, out);
 }
 
 bool HistoryState::needs_draw() const noexcept {
@@ -1360,8 +1511,11 @@ std::string HistoryState::site_place_text(std::int64_t site) const {
 std::string HistoryState::derived_site_text(std::int64_t site) const {
     using worldgen::history::EntityType;
     const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
-    if (row == nullptr || row->kind < 11 || row->kind > 14) {
+    if (row == nullptr || row->kind < 11 || row->kind > 16 || row->kind == 15) {
         return {};
+    }
+    if (row->kind == 16) {  // P6-04a 16
+        return den_text(site);
     }
     const worldgen::history::HistoryView& view = history_->view;
     const auto realm = [&view](std::int64_t civ) {
@@ -1403,7 +1557,7 @@ std::string HistoryState::derived_site_text(std::int64_t site) const {
         }
         text += row->kind == 13 ? ", died " + year : ", " + year;
     }
-    return text + dungeon_text(site);
+    return text + dungeon_text(site) + books_text(site);  // P6-06 12: a caster's tomb holds a copy
 }
 
 std::string HistoryState::burial_ground_text(std::int64_t site) const {
@@ -1443,7 +1597,7 @@ std::string HistoryState::burial_ground_text(std::int64_t site) const {
             text += " of " + (civ != nullptr && !civ->empty() ? *civ
                                                               : "civilization " + std::to_string(tr->founder_civ));
         }
-        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t);
+        text += ", died " + std::to_string(tr->origin_year) + dungeon_text(t) + books_text(t);  // P6-06 12
     }
     if (notable > 4) {
         text += "; and " + std::to_string(notable - 4) + " more";
@@ -1467,12 +1621,33 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
     if (d->inhabitant_type == 5) {  // (r3, L-S8) the restless dead: a figure, or none named
         text += ", " + std::string(worldgen::inspect::inhabitant_word(5)) +
                 (d->inhabitant != 0 ? " " + figure_display_name(*history_, d->inhabitant) : std::string());
+    } else if (d->inhabitant_type == 6 || d->inhabitant_type == 7) {  // P6-04a 16: beasts, drawn
+        text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
+                (d->inhabitant_type == 6 ? beast_plural(d->inhabitant) : monster_kind_name(d->inhabitant));
     } else if (d->inhabitant_type != 0) {
         text += ", " + std::string(worldgen::inspect::inhabitant_word(d->inhabitant_type)) + " " +
                 (d->inhabitant_type == 4 ? cult_name(d->inhabitant) : monster(d->inhabitant));
     }
+    // P6-04a 16: the prize row the goal is, if any (an artifact's names its
+    // subkind, a hoard's its monster, a lesser goal's its id).
+    const std::vector<const worldgen::inspect::PrizeRow*> prizes = sites_->prizes_of(site);
+    const worldgen::inspect::PrizeRow* goal_row = nullptr;
+    for (const worldgen::inspect::PrizeRow* p : prizes) {
+        const bool is_goal = (d->goal_type == 1 && p->kind == 1 && p->ref == d->goal) ||
+                             (d->goal_type == 2 && p->kind == 2 && p->ref == d->goal) ||
+                             ((d->goal_type == 5 || d->goal_type == 6) && p->id == d->goal);
+        if (is_goal && goal_row == nullptr) {
+            goal_row = p;
+        }
+    }
     switch (d->goal_type) {
-        case 1: text += ", holds " + artifact_name(d->goal); break;
+        case 1: text += ", holds " + (goal_row != nullptr ? prize_text(*goal_row) : artifact_name(d->goal)); break;
+        case 5:
+        case 6:
+            if (goal_row != nullptr) {
+                text += ", holds " + prize_text(*goal_row);
+            }
+            break;
         case 2: text += ", holds the hoard of " + monster(d->goal); break;
         case 3: {
             std::string title = "book " + std::to_string(d->goal);
@@ -1487,7 +1662,144 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
         case 4: text += ", holds the seal of e" + std::to_string(d->goal); break;
         default: break;
     }
+    // P6-04a 16: "; also <p>, ..." for the other prizes in rank order, at
+    // most three, then " and <k> more".
+    std::size_t shown = 0, more = 0;
+    for (const worldgen::inspect::PrizeRow* p : prizes) {
+        if (p == goal_row) {
+            continue;
+        }
+        if (shown == 3) {
+            ++more;
+            continue;
+        }
+        text += (shown == 0 ? "; also " : ", ") + prize_text(*p);
+        ++shown;
+    }
+    if (more > 0) {
+        text += " and " + std::to_string(more) + " more";
+    }
     return text;
+}
+
+std::string HistoryState::beast_plural(std::int64_t beast) const {
+    for (const worldgen::db::BeastRow& b : history_->tables.beasts) {
+        if (b.id == beast) {
+            std::string out = b.plural.empty() ? b.name : b.plural;
+            for (char& c : out) {
+                c = (c >= 'A' && c <= 'Z') ? static_cast<char>(c - 'A' + 'a') : c;
+            }
+            return out;
+        }
+    }
+    return "beast " + std::to_string(beast);
+}
+
+std::string HistoryState::monster_kind_name(std::int64_t kind) const {
+    for (const worldgen::db::MonsterKindRow& k : history_->tables.monster_kinds) {
+        if (k.id == kind) {
+            return k.name;
+        }
+    }
+    return "monster kind " + std::to_string(kind);
+}
+
+std::string HistoryState::prize_text(const worldgen::inspect::PrizeRow& p) const {
+    using worldgen::history::EntityType;
+    const worldgen::history::HistoryView& view = history_->view;
+    switch (p.kind) {
+        case 1: return artifact_name(p.ref) + (p.subkind == 2 ? " (carried off)" : "");
+        case 2: {
+            const std::string* name = view.name(EntityType::monster, p.ref);
+            return "the hoard of " + (name != nullptr && !name->empty() ? *name : "monster " + std::to_string(p.ref));
+        }
+        case 3: {
+            const std::string cls(worldgen::inspect::item_class_word(p.subkind));
+            if (p.figure != 0) {
+                return "the " + cls + " of " + figure_display_name(*history_, p.figure);
+            }
+            const std::string quality(worldgen::inspect::quality_word(p.quality));
+            std::string out = "a " + (quality.empty() ? cls : quality + " " + cls);
+            if (p.civ != 0) {
+                const std::string* civ = view.name(EntityType::civilization, p.civ);
+                out += " of " + (civ != nullptr && !civ->empty() ? *civ : "civilization " + std::to_string(p.civ));
+            }
+            return out;
+        }
+        case 4:
+            return "a cache of " + std::string(worldgen::inspect::cache_word(p.subkind)) + ", worth " +
+                   std::to_string(p.worth);
+        default: return "prize " + std::to_string(p.id);
+    }
+}
+
+std::string HistoryState::den_text(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    const worldgen::inspect::SiteRow* row = sites_ && loaded() ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 16) {
+        return {};
+    }
+    const worldgen::history::HistoryView& view = history_->view;
+    const worldgen::inspect::DungeonRow* d = sites_->dungeon(site);
+    std::string text = "den";
+    if (d != nullptr && d->inhabitant_type == 6) {
+        text += " of " + beast_plural(d->inhabitant);
+    } else if (d != nullptr && d->inhabitant_type == 7) {
+        text += " of " + monster_kind_noun(d->inhabitant);
+    }
+    // The key artifact: the smallest of the den's artifact prizes (5.1, 4.2).
+    std::int64_t key = 0;
+    for (const worldgen::inspect::PrizeRow* p : sites_->prizes_of(site)) {
+        if (p->kind == 1 && (key == 0 || p->ref < key)) {
+            key = p->ref;
+        }
+    }
+    const worldgen::history::HistoryView::Event* e = view.event(row->origin_event);
+    const worldgen::history::KindDef* cast = view.catalogue().find("artifact_cast_out");
+    const bool cast_out = e != nullptr && cast != nullptr && e->row.kind == cast->id;
+    text += " where " + (key != 0 ? artifact_name(key) : std::string("an artifact")) + " was " +
+            (cast_out ? "cast out" : "lost") + ", " + std::to_string(row->origin_year);
+    return text + dungeon_text(site);
+}
+
+std::string HistoryState::lair_keeper_name(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!sites_ || !loaded()) {
+        return {};
+    }
+    const worldgen::inspect::DungeonRow* d = sites_->dungeon(site);
+    const worldgen::inspect::SiteRow* row = sites_->row(site);
+    std::int64_t m = d != nullptr && d->inhabitant_type == 1 ? d->inhabitant : 0;
+    if (m == 0 && row != nullptr) {
+        m = row->monster;
+    }
+    if (m == 0) {
+        return "a monster";
+    }
+    const std::string* name = history_->view.name(EntityType::monster, m);
+    return name != nullptr && !name->empty() ? *name : "monster " + std::to_string(m);
+}
+
+std::string HistoryState::monster_kind_noun(std::int64_t kind) const {
+    for (const worldgen::db::MonsterKindRow& k : history_->tables.monster_kinds) {
+        if (k.id == kind) {
+            return k.noun.empty() ? k.name : k.noun;
+        }
+    }
+    return "monster kind " + std::to_string(kind);
+}
+
+std::string HistoryState::fallen_temple_text(std::int64_t artifact) const {
+    if (!sites_ || !loaded()) {
+        return {};
+    }
+    const std::int64_t site = sites_->dungeon_of_artifact(artifact);
+    const worldgen::inspect::SiteRow* row = site != 0 ? sites_->row(site) : nullptr;
+    if (row == nullptr || row->kind != 6 || !row->ended_year.has_value() || *row->ended_year > year_) {
+        return {};
+    }
+    const worldgen::history::ArtifactPlace p = history_->timeline.artifact_at(artifact, year_);
+    return p.state == 6 ? dungeon_text(site) : std::string();
 }
 
 std::string HistoryState::ruin_dungeon_text(std::int64_t settlement) const {
@@ -1562,23 +1874,6 @@ std::array<std::int64_t, 2> HistoryState::derived_glyph_cell(std::int64_t site) 
 
 // --- P6-05 14.1, 16: land marks ----------------------------------------------------
 
-namespace {
-
-worldgen::inspect::Rgb mark_colour(int kind) noexcept {
-    switch (kind) {
-        case 1: return worldgen::inspect::MARK_COLOUR_BATTLEFIELD;
-        case 2: return worldgen::inspect::MARK_COLOUR_PLAGUE;
-        case 3: return worldgen::inspect::MARK_COLOUR_FAMINE;
-        case 4: return worldgen::inspect::MARK_COLOUR_SACKED;
-        case 5: return worldgen::inspect::MARK_COLOUR_RUIN;
-        case 6: return worldgen::inspect::MARK_COLOUR_RAVAGED;
-        case 7: return worldgen::inspect::MARK_COLOUR_REFUGE;
-        default: return worldgen::inspect::MARK_COLOUR_CORRUPTED;
-    }
-}
-
-}  // namespace
-
 bool HistoryState::land_marks_drawn() const noexcept {
     return markers_available() && markers_enabled_ && marker_options_.land_marks && marks_.has_value() &&
            !marks_->rows().empty() && marks_->map_size() > 0;
@@ -1602,52 +1897,54 @@ bool HistoryState::update_land_marks() {
         return false;
     }
     mark_key_ = key;
+    // P6-06a 15.1: the shown mark and ring of every cell from the library
+    // (shown_land_marks); for each shown cell 4 bytes: kind, old (0 or 1),
+    // ring (0 or 1), 0; the point marks of radius 2 or more (kind != 8) that
+    // are shown somewhere, for the smooth view's ring lines, and the slot of
+    // each shown cell in that list (UINT32_MAX for none).
     std::vector<std::uint32_t> cells;
     std::vector<std::uint8_t> tints;
+    std::vector<MarkRing> rings;
+    std::vector<std::uint32_t> slots;
     std::uint32_t n = 0;
     if (key[2] == 1) {
         n = static_cast<std::uint32_t>(marks_->map_size());
-        const std::size_t count = std::size_t{n} * n;
-        mark_scratch_.assign(count * 3U, 0);
-        draw_land_marks(mark_scratch_, n, n);
-        // The tint of a cell over black is ((t a + 8) div 16) per channel,
-        // distinct for every kind and weight (checked here once).
-        struct Tint {
-            std::array<std::uint8_t, 3> black;
-            std::array<std::uint8_t, 4> tint;
-        };
-        std::vector<Tint> table;
-        for (int kind = 1; kind <= 8; ++kind) {
-            for (const std::uint32_t a : {worldgen::inspect::MARK_TINT, worldgen::inspect::MARK_TINT_OLD}) {
-                const worldgen::inspect::Rgb t = mark_colour(kind);
-                const auto over = [a](std::uint8_t c) { return static_cast<std::uint8_t>((std::uint32_t{c} * a + 8U) / 16U); };
-                const Tint entry{{over(t.r), over(t.g), over(t.b)}, {t.r, t.g, t.b, static_cast<std::uint8_t>(a)}};
-                for (const Tint& other : table) {
-                    if (other.black == entry.black) {
-                        throw std::runtime_error("land marks: two tints read the same over black");
-                    }
-                }
-                table.push_back(entry);
-            }
-        }
-        for (std::size_t i = 0; i < count; ++i) {
-            const std::uint8_t* p = mark_scratch_.data() + i * 3U;
-            if (p[0] == 0 && p[1] == 0 && p[2] == 0) {
+        const worldgen::inspect::ShownLandMarks shown =
+            worldgen::inspect::shown_land_marks(*marks_, marks_->region_layer(), n, n, year_);
+        std::vector<std::pair<std::int64_t, std::uint32_t>> slot_of;  // (mark id, slot), ascending id
+        for (std::size_t i = 0; i < shown.id.size(); ++i) {
+            const std::int64_t id = shown.id[i];
+            if (id == 0) {
                 continue;
             }
-            const auto it = std::find_if(table.begin(), table.end(), [p](const Tint& e) {
-                return e.black[0] == p[0] && e.black[1] == p[1] && e.black[2] == p[2];
-            });
-            if (it == table.end()) {
-                throw std::runtime_error("land marks: a tinted cell of no known tint");
-            }
+            const worldgen::inspect::LandMarkRow* m = marks_->row(id);
+            const bool old = year_ - m->year >= worldgen::inspect::OLD_RUIN_YEARS;
             cells.push_back(static_cast<std::uint32_t>(i));
-            tints.insert(tints.end(), it->tint.begin(), it->tint.end());
+            tints.push_back(static_cast<std::uint8_t>(m->kind));
+            tints.push_back(old ? 1U : 0U);
+            tints.push_back(shown.ring[i]);
+            tints.push_back(0U);
+            std::uint32_t slot = UINT32_MAX;
+            if (m->radius >= 2 && m->kind != 8) {
+                const auto it = std::lower_bound(slot_of.begin(), slot_of.end(), std::make_pair(id, std::uint32_t{0}));
+                if (it != slot_of.end() && it->first == id) {
+                    slot = it->second;
+                } else {
+                    slot = static_cast<std::uint32_t>(rings.size());
+                    rings.push_back({static_cast<std::int32_t>(m->x), static_cast<std::int32_t>(m->y), m->radius,
+                                     static_cast<std::uint8_t>(m->kind), old});
+                    slot_of.insert(it, {id, slot});
+                }
+            }
+            slots.push_back(slot);
         }
     }
-    const bool changed = cells != mark_cells_ || tints != mark_tints_ || n != mark_n_;
+    const bool changed = cells != mark_cells_ || tints != mark_tints_ || n != mark_n_ || slots != mark_slots_ ||
+                         rings.size() != mark_rings_.size();
     mark_cells_ = std::move(cells);
     mark_tints_ = std::move(tints);
+    mark_rings_ = std::move(rings);
+    mark_slots_ = std::move(slots);
     mark_n_ = n;
     return changed;
 }
@@ -1660,7 +1957,17 @@ std::string HistoryState::land_mark_text(std::int64_t x, std::int64_t y) const {
     if (x < 0 || y < 0 || x >= n || y >= n) {
         return {};
     }
-    const std::vector<std::int64_t> ids = marks_->at_cell(static_cast<std::int32_t>(y * n + x), year_);
+    std::vector<std::int64_t> ids = marks_->at_cell(static_cast<std::int32_t>(y * n + x), year_);
+    // P6-06a 4: youngest first (larger year, then larger id); the index
+    // gives ascending id.
+    const auto year_of = [this](std::int64_t id) {
+        const worldgen::inspect::LandMarkRow* m = marks_->row(id);
+        return m != nullptr ? m->year : std::int64_t{0};
+    };
+    std::sort(ids.begin(), ids.end(), [&year_of](std::int64_t a, std::int64_t b) {
+        const std::int64_t ya = year_of(a), yb = year_of(b);
+        return ya != yb ? ya > yb : a > b;
+    });
     std::string text;
     std::size_t shown = 0;
     for (const std::int64_t id : ids) {
@@ -1692,6 +1999,106 @@ std::string HistoryState::land_mark_place_text(std::int64_t id) const {
     return std::string(worldgen::inspect::land_mark_word(m->kind)) + " at (" + std::to_string(m->x) + ", " +
            std::to_string(m->y) + ")" +
            (m->radius == 0 ? std::string(", the whole region") : ", " + std::to_string(m->radius) + " cells");
+}
+
+// --- Spellbooks (spec P6-06 12) -----------------------------------------------
+
+const worldgen::db::BookRow* HistoryState::book(std::int64_t id) const noexcept {
+    return loaded() ? find_row(history_->tables.books, id) : nullptr;
+}
+
+bool HistoryState::copy_shown(const worldgen::inspect::SpellbookRow& row) const {
+    const worldgen::db::BookRow* b = book(row.book);
+    if (b == nullptr || b->year > year_) {
+        return false;
+    }
+    const worldgen::history::HistoryView::Event* e = history_->view.event(row.event);
+    return e == nullptr || e->row.year <= year_;
+}
+
+std::string HistoryState::copy_site_name(std::int64_t site) const {
+    using worldgen::history::EntityType;
+    if (!loaded()) {
+        return {};
+    }
+    const std::string* name = history_->view.name(EntityType::site, site);
+    if (name != nullptr && !name->empty()) {
+        return *name;
+    }
+    const worldgen::inspect::SiteRow* row = sites_ ? sites_->row(site) : nullptr;
+    if (row != nullptr && row->settlement != 0) {
+        const std::string* town = history_->view.name(EntityType::settlement, row->settlement);
+        if (town != nullptr && !town->empty()) {
+            return *town;
+        }
+    }
+    return row != nullptr ? std::string(worldgen::inspect::site_kind_word(row->kind)) : "site " + std::to_string(site);
+}
+
+namespace {
+
+// P6-06 12: "; books: a, b, c and <k> more".
+std::string books_list(const std::vector<std::string>& items) {
+    if (items.empty()) {
+        return {};
+    }
+    std::string text = "; books: ";
+    const std::size_t shown = std::min<std::size_t>(items.size(), 3);
+    for (std::size_t i = 0; i < shown; ++i) {
+        text += (i == 0 ? "" : ", ") + items[i];
+    }
+    if (items.size() > shown) {
+        text += " and " + std::to_string(items.size() - shown) + " more";
+    }
+    return text;
+}
+
+}  // namespace
+
+std::string HistoryState::books_text(std::int64_t site) const {
+    if (!spellbooks_ || !loaded() || site == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow* r : spellbooks_->at_site(site)) {
+        if (copy_shown(*r)) {
+            items.push_back(book(r->book)->title + " (" + std::string(worldgen::inspect::copy_state_word(r->state)) +
+                            ")");
+        }
+    }
+    return books_list(items);
+}
+
+std::string HistoryState::plundered_books_text(std::int64_t settlement) const {
+    if (!spellbooks_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow* r : spellbooks_->at_settlement(settlement)) {
+        if (copy_shown(*r)) {
+            items.push_back(book(r->book)->title + " (" + std::string(worldgen::inspect::copy_state_word(r->state)) +
+                            " from " + copy_site_name(r->from_site) + ")");
+        }
+    }
+    return books_list(items);
+}
+
+std::string HistoryState::left_books_text(std::int64_t settlement) const {
+    if (!spellbooks_ || !sites_ || !loaded() || settlement == 0) {
+        return {};
+    }
+    std::vector<std::string> items;
+    for (const worldgen::inspect::SpellbookRow& r : spellbooks_->rows()) {
+        if (r.state != 2 || r.site == 0) {
+            continue;
+        }
+        const worldgen::inspect::SiteRow* site = sites_->row(r.site);
+        if (site == nullptr || site->settlement != settlement || !copy_shown(r)) {
+            continue;
+        }
+        items.push_back(book(r.book)->title + " (left at " + copy_site_name(r.site) + ")");
+    }
+    return books_list(items);
 }
 
 }  // namespace unmapped

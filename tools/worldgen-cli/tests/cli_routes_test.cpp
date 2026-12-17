@@ -30,7 +30,8 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P603_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0");   // P6-04: no route change
+    return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0"));   // P6-04, P6-05, P6-04a: no route change
 #else
     return false;
 #endif
@@ -69,7 +70,9 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
         // the full run; the two runs agree on everything else
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table road ") ||
             starts_with(line, "table derived_site ") || starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") ||
-            starts_with(line, "table event_site ") || starts_with(line, "table land_mark ")) {   // P6-05: the stage marks after sites
+            starts_with(line, "table event_site ") || starts_with(line, "table land_mark ") ||
+            starts_with(line, "table dungeon_prize ") || starts_with(line, "table spellbook ")) {   // P6-06: spellbooks after marks
+            // P6-04a: the stage sites' fifth table   // P6-05: the stage marks after sites
             continue;
         }
         out.push_back(line);
@@ -110,13 +113,13 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
         CHECK(p603_f::read_road_table(a.value()) == p603_f::read_road_table(b.value()));
     }
     const std::string rh = report_of(sb, hist), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v6\n"));
-    CHECK(starts_with(rf, "# worldgen report v6\n"));
+    CHECK(starts_with(rh, "# worldgen report v9\n"));
+    CHECK(starts_with(rf, "# worldgen report v9\n"));
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);
     // every v3 line unchanged: the full report is the history report plus the block; before it only the meta lines of
-    // the stage differ (`stages`, the three keys of L-N2, L-N8 and L-N9, the table list's `meta` and `road` counts)
+    // the stage differ (`stages`, the three keys of L-N2, L-N8 and L-N9 and P6-06a's routes.ferry_permille, the table list's `meta` and `road` counts)
     std::set<std::string> lh;
     for (const std::string& l : lines_of(rh)) lh.insert(l);
     std::size_t extra = 0;
@@ -125,10 +128,11 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
         ++extra;
         const bool known = starts_with(l, "routes.bridge_cells = ") || starts_with(l, "routes.shared_ground = ") ||
                            starts_with(l, "routes.trails_untraced = ") ||
+                           starts_with(l, "routes.ferry_permille = ") ||   // P6-06a 2.7
                            starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "road = ");
         CHECK_MESSAGE(known, "a line before [routes] that the --until history report lacks: " << l);
     }
-    CHECK_MESSAGE(extra <= 6U, "lines before [routes] that the --until history report lacks: " << extra);
+    CHECK_MESSAGE(extra <= 7U, "lines before [routes] that the --until history report lacks: " << extra);
     for (const std::string& k : p603_f::routes_keys()) CHECK_MESSAGE(rf.find("\n" + k + " = ", at) != std::string::npos, k);
     // 21 invariant 9: every table but road and meta, and every layer, as --until history
     CHECK(detail_of(sb, hist) == detail_of(sb, full));

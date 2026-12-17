@@ -162,6 +162,10 @@ Schema derive_routes_schema() {
         // Lead ruling L-N9 (impl notes, "Look round four"): optional, absent =
         // 0, the earlier rule; the range 0 to 1 is its data check.
         Field::optional("shared_ground", Type::integer(0, 1), Value::integer(0)),
+        // P6-06a 2.6: the ferry of a road between two land bodies that no
+        // bridge reaches; optional, absent = 0 (off, the earlier rule), a
+        // present value in 1000 to 100000. No data check.
+        Field::optional_off("ferry_permille", Type::integer(1000, 100000), Value::integer(0)),
     };
     std::vector<Check> checks{
         Check{"routes_costs",
@@ -263,6 +267,7 @@ Schema derive_marks_schema() {
     group("sack");
     group("ruin");
     fields.push_back(i("raid_min_dead", 0, 1000000));
+    group("raid");  // P6-06a 3.2: a raid's mark by its dead
     group("ravage");
     group("refuge");
     fields.push_back(i("blight_radius_1", 1, 128));
@@ -276,8 +281,8 @@ Schema derive_marks_schema() {
               [](const Record& r) -> std::optional<std::string> {
                   std::string out;
                   const auto add = [&out](const std::string& m) { out += (out.empty() ? "" : "; ") + m; };
-                  for (const char* g : {"battle", "plague", "famine", "sack", "ruin", "ravage", "refuge", "dark",
-                                        "horror"}) {
+                  for (const char* g : {"battle", "plague", "famine", "sack", "ruin", "raid", "ravage", "refuge",
+                                        "dark", "horror"}) {
                       const std::string b = std::string(g) + "_base", m = std::string(g) + "_max";
                       const std::int64_t a = r.get_int(b), c = r.get_int(m);
                       if (a > c) {
@@ -299,6 +304,50 @@ Schema derive_marks_schema() {
               }},
     };
     return Schema(std::move(fields), std::move(checks));
+}
+
+}  // namespace worldgen::data
+
+namespace worldgen::data {
+
+// P6-04a 10: definition derive.prizes, every field required, in the table's
+// order; no cross-field check.
+Schema derive_prizes_schema() {
+    const auto i = [](std::string_view name, std::int64_t min, std::int64_t max) {
+        return Field::required(std::string(name), Type::integer(min, max));
+    };
+    std::vector<Field> fields;
+    fields.push_back(i("lure_cells", 0, 256));
+    // Lead ruling L-P11: optional, absent = 0 = the earlier rule (own region only).
+    fields.push_back(Field::optional("lure_neighbours", Type::integer(0, 1), Value::integer(0)));
+    fields.push_back(i("den_max_cells", 1, 64));
+    fields.push_back(i("den_menace_min", 0, 1000));
+    fields.push_back(i("ended_temple_relics", 0, 1));
+    fields.push_back(i("lesser_max", 0, 4));
+    for (const char* f : {"cache_sacked", "cache_overrun", "cache_plague", "cache_famine", "cache_left", "cache_fled",
+                          "order_arms", "tower_staff", "temple_relic", "smithwork", "leavings", "spoils", "ore",
+                          "ore_lost", "mine_smith", "offerings", "sanctum_relic", "grave_goods", "regalia",
+                          "caster_staff", "barrow_arms", "town_worth_permille", "leavings_worth_permille"}) {
+        fields.push_back(i(f, 0, 1000));
+    }
+    fields.push_back(i("ore_worth_per_level", 1, 100000));
+    fields.push_back(i("offerings_worth", 1, 100000));
+    fields.push_back(i("grave_worth_permille", 0, 1000));
+    fields.push_back(i("worth_max", 1, 1000000000));
+    fields.push_back(i("long_reign_years", 1, 1000));
+    // Lead ruling L-P10: optional, absent = 0 = no floor item.
+    fields.push_back(Field::optional("floor_item", Type::integer(0, 1), Value::integer(0)));
+    return Schema(std::move(fields), {});
+}
+
+// P6-06 7: definition derive.spellbooks, six switches int(0, 1), every field
+// required, in the table's order; no cross-field check.
+Schema derive_spellbooks_schema() {
+    std::vector<Field> fields;
+    for (const char* name : {"tomb_copy", "guild_copy", "lore_temple_copy", "sanctum_copy", "plunder", "remnant"}) {
+        fields.push_back(Field::required(std::string(name), Type::integer(0, 1)));
+    }
+    return Schema(std::move(fields), {});
 }
 
 }  // namespace worldgen::data

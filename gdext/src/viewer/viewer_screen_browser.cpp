@@ -588,6 +588,11 @@ void ViewerScreen::show_browser_detail() {
             browser_detail_->add_text(r["rest"]);
             browser_detail_->newline();
         }
+        // P6-06 12: the copies of the book a book_written wrote.
+        if (d.has("copies")) {
+            browser_detail_->add_text("copies: " + godot::String::num_int64(d["copies"]));
+            browser_detail_->newline();
+        }
         browser_detail_->add_text("kind " + godot::String(d["kind_key"]) + " (" + godot::String(d["group"]) +
                                   "), salience " + godot::String::num_int64(d["salience"]) +
                                   (bool(d["summary"]) ? ", in the summary" : ""));

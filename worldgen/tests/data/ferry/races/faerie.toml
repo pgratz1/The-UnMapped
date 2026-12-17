@@ -1,0 +1,53 @@
+[race.faerie]
+order = 4
+name = "Faerie"
+plural = "Faeries"
+adjective = "Faerie"
+camp = "good"
+awakening_share = "0.70"
+lifespan_years = 400
+generation_years = 100
+growth_permille = 4
+density_permille = 250
+site_weights = { fertility = 0, forage = 60, timber = 20, ore = 0, fresh_water = 20 }
+cell_weights = { ore = 0, height = 0, inland = 400, port = 0, habitability = 1000 }
+biomes = [
+  { biome = "temperate_forest", weight = 800 },
+  { biome = "wet_woodland", weight = 800 },
+  { biome = "fen", weight = 300 },
+  { biome = "marsh", weight = 200 },
+  { biome = "highland_moor", weight = 100 },
+  { biome = "heath", weight = 0 },
+  { biome = "grassland", weight = -300 },
+  { biome = "alpine", weight = -400 },
+  { biome = "steppe", weight = -400 },
+]
+upland = 200
+coast = -500
+expansion = 100
+aggression = 50
+prowess_permille = 1200
+muster_permille = 1000
+conceal_min = 400
+home_defense_permille = 0
+odds_min_permille = 700
+awakening_quarrel = 0
+hidden_years = 300
+awakening_population = 0
+settlement_kinds = ["hamlet", "village"]
+culture = "faerie"
+stances = [{ race = "elf", value = 200 }]
+origin_allies = ["elf"]
+ally_join_permille = 150
+mining_permille = 0
+# P5-07 r2 4.5: the pace of deep warren delving (a race delves mines or warrens, not both).
+delving_permille = 0
+temper_weights = { steady = 400, warlike = 50, peaceable = 350, grasping = 50, just = 150 }
+general_permille = 150
+hero_permille = 60
+magic_permille = 900
+# P6-02 10.2: readiness to build roads and harbours, and the gate defence of a people
+# whose homes are in the ground (against a host that came over a built way).
+road_permille = 50
+sea_permille = 100
+gate_defense_permille = 0

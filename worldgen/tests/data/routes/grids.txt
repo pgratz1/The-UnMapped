@@ -1325,3 +1325,539 @@ town 3 5 26
 town 4 26 4
 road 1 1 2 A 1 1 0 10
 end
+
+# ---------------------------------------------------------------------------------------------------------------
+# P6-06a ferry roads (docs/specs/p6-06a-ferries-and-mark-sizes.md r1, 2 and 9). Grids named `ferry-*` belong to
+# the P6-06a golden (p6-06a-ferries.txt, p6_06a_ferries_reference.py) and are skipped by the P6-03 golden and
+# port. Flat ground (e 100) and wander 0 throughout, so that every cost is worked by hand in
+# docs/reviews/p6-06a-tests-notes.md: a land step 5000 or 7000, a water step 5 or 7 x ferry_permille.
+
+# 2.2: an island (x 8-9, y 4-5) in a lake two cells from every shore, beyond bridge_cells 1. Hand: La (5,4), crossing
+# (6,4) (7,4), Lb (8,4); 15000 + 3 x 20000 + 5000 = 80000.
+grid ferry-lake 12 seed 0 E 100
+set wander_permille=0 bridge_cells=1 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+............
+............
+......oooooo
+......oooooo
+......oo..oo
+......oo..oo
+......oooooo
+......oooooo
+............
+............
+............
+............
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 2 4
+town 2 9 4
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.6: the same map with ferry_permille absent (0): P6-03's rule, the row stays trace 0.
+grid ferry-off 12 seed 0 E 100
+set wander_permille=0 bridge_cells=1
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+............
+............
+......oooooo
+......oooooo
+......oo..oo
+......oo..oo
+......oooooo
+......oooooo
+............
+............
+............
+............
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 2 4
+town 2 9 4
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.1: the same map with bridge_cells 2: a bridge in reach wins (trace 1), no ferry.
+grid ferry-bridge 12 seed 0 E 100
+set wander_permille=0 bridge_cells=2 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+............
+............
+......oooooo
+......oooooo
+......oo..oo
+......oo..oo
+......oooooo
+......oooooo
+............
+............
+............
+............
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 2 4
+town 2 9 4
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.3: town 1 on the shore: La = a, a one-cell leg with no search. Hand: 3 x 20000 + 5000 = 65000.
+grid ferry-shore-town 12 seed 0 E 100
+set wander_permille=0 bridge_cells=1 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+............
+............
+......oooooo
+......oooooo
+......oo..oo
+......oo..oo
+......oooooo
+......oooooo
+............
+............
+............
+............
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 5 4
+town 2 9 4
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.4: two roads to one island. Road 2 alone would cross on row 5 (80000); SHARED_FERRY on (7,4) makes row 4
+# cheaper: 17000 + 20000 + 13000 + 20000 + 7000 = 77000. Its leg A runs on road 1's cells (shared 650).
+grid ferry-twice 12 seed 0 E 100
+set wander_permille=0 bridge_cells=1 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+............
+............
+......oooooo
+......oooooo
+......oo..oo
+......oo..oo
+......oooooo
+......oooooo
+............
+............
+............
+............
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 2 4
+town 2 2 5
+town 3 9 4
+town 4 9 5
+road 1 1 3 A,B 1 1 0 10
+road 2 2 4 A,B 1 1 0 20
+end
+
+# 2.2: an offshore island (x 9-10, y 5-6) three cells out, beyond bridge_cells 2; beach cells cost 2.5 times.
+# Hand: 5000 + 5000 + 12500 + 4 x 20000 + 12500 = 115000; La (5,5), Lb (9,5).
+grid ferry-sea 12 seed 0 E 100
+set wander_permille=0 bridge_cells=2 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+......~~~~~~
+......~~~~~~
+......~~~~~~
+......~~~~~~
+......~~~~~~
+......~~~..~
+......~~~..~
+......~~~~~~
+......~~~~~~
+......~~~~~~
+......~~~~~~
+......~~~~~~
+region
+AAAAAA------
+AAAAAA------
+AAAAAA------
+AAAAAA------
+AAAAAA------
+AAAAAA---BB-
+AAAAAA---BB-
+AAAAAA------
+AAAAAA------
+AAAAAA------
+AAAAAA------
+AAAAAA------
+town 1 2 5
+town 2 10 5
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.2: two lakes that touch only at the corner pinch (3,3)-(4,4), whose corners (4,3) and (3,4) are river cells:
+# the water corner rule refuses that step, so no water path joins body(a) to body(b); the row stays trace 0.
+# (The river cells are two small bodies of their own: the pinch's diagonal is refused for land too.)
+grid ferry-none 8 seed 0 E 100
+set wander_permille=0 bridge_cells=0 ferry_permille=4000
+elev
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+00000000
+water
+..oo1oo.
+..oo1oo.
+..oo1oo.
+..oo1oo.
+..o1ooo.
+..o1ooo.
+..o1ooo.
+..o1ooo.
+region
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+AAAAAAAB
+town 1 0 3
+town 2 7 3
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.2: a rock (5,4) (6,4) blocks the straight crossing; the crossings above and below it cost the same
+# (112000 at b). The smaller predecessor (8,3) wins over (8,5): La (3,3), crossing (4,3) to (7,3), Lb (8,3).
+grid ferry-ties 12 seed 0 E 100
+set wander_permille=0 bridge_cells=0 ferry_permille=4000
+elev
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+000000000000
+water
+....oooooooo
+....oooooooo
+....oooooooo
+....oooo..oo
+....o..o..oo
+....oooo..oo
+....oooooooo
+....oooooooo
+....oooooooo
+....oooooooo
+....oooooooo
+....oooooooo
+region
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAABBAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+AAAAAAAAAAAA
+town 1 3 4
+town 2 9 4
+road 1 1 2 A,B 1 1 0 10
+end
+
+# 2.1: one body: a road whose two ends share a body never takes a ferry (trace 1 with ferry_permille on). The reader's
+# W7-no-run corruption sets its trace to 4 (no water run: refused at the last cell, reading F-T3).
+grid ferry-land 6 seed 0 E 100
+set wander_permille=0 bridge_cells=0 ferry_permille=4000
+elev
+000000
+000000
+000000
+000000
+000000
+000000
+water
+......
+......
+......
+......
+......
+......
+region
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+AAAAAA
+town 1 0 2
+town 2 5 2
+road 1 1 2 A 1 1 0 10
+end
+
+# === P6-06a r2 15.6: ferry drawing canvases (docs/specs/p6-06a-ferries-and-mark-sizes.md r2, 15.2, 15.3) ===========
+# The `canvas` blocks close the file; the grid parsers stop at the first one. Every `dash` and `pixel` was worked out by
+# hand from 15.2 and 15.3 before the reference ran; `p6_06a_ferries_reference.py selfcheck` and the C++ unit test compare.
+#   canvas <name> W=<n> H=<n> year=<drawn year> [roads=0|1] [trails=..] [sea_routes=..] [old_roads=0|1]   square (the
+#                                           chain code reads an n x n map), every cell dry
+#   lake x0,y0,x1,y1                        water class 2 over the rectangle
+#   road <id> kind=<k> trace=<t> built=<y> [ended=<y>] line=x0,x1,y    a row whose chain runs from (x0, y) to (x1, y)
+#   dash <id> i,i,...                       the crossing positions of the row's dash cells
+#   pixel x,y core|edge|bedge|old|oldedge|none   ROUTE_ROAD_CORE, _ROAD_EDGE, _BRIDGE_EDGE, _OLD_ROAD, _OLD_ROAD_EDGE,
+#                                           or untouched (the canvas starts black)
+
+# Crossings of m = 1, 2, 3, 5, 9, 12 and 14 cells, each with legs of 3 cells (x 2 to 4 and from 5 + m); the lakes are
+# one row high (dry case neighbours: ROUTE_ROAD_EDGE) but for r6 (rows 21 to 23: ROUTE_BRIDGE_EDGE)
+canvas strait W=30 H=30 year=100
+lake 5,2,5,2
+lake 5,6,6,6
+lake 5,10,7,10
+lake 5,14,9,14
+lake 5,18,13,18
+lake 5,21,16,23
+lake 5,26,18,26
+road 1 kind=1 trace=4 built=10 line=2,8,2
+road 2 kind=1 trace=4 built=10 line=2,9,6
+road 3 kind=1 trace=4 built=10 line=2,10,10
+road 4 kind=1 trace=4 built=10 line=2,12,14
+road 5 kind=1 trace=4 built=10 line=2,16,18
+road 6 kind=1 trace=4 built=10 line=2,19,22
+road 7 kind=2 trace=4 built=10 line=2,21,26
+dash 1 0
+dash 2 0
+dash 3 0
+dash 4 0,4
+dash 5 0,1,7,8
+dash 6 0,1,10,11
+dash 7 0,1,6,7,12,13
+pixel 5,2 core
+pixel 5,1 edge
+pixel 5,3 edge
+pixel 5,6 core
+pixel 6,6 none
+pixel 5,10 core
+pixel 6,10 none
+pixel 7,10 none
+pixel 5,14 core
+pixel 9,14 core
+pixel 7,14 none
+pixel 6,13 edge
+pixel 7,13 none
+pixel 8,13 edge
+pixel 6,18 core
+pixel 7,18 none
+pixel 11,18 none
+pixel 12,18 core
+pixel 7,17 edge
+pixel 8,17 none
+pixel 10,19 none
+pixel 11,19 edge
+pixel 4,22 core
+pixel 4,21 edge
+pixel 6,22 core
+pixel 7,22 none
+pixel 15,22 core
+pixel 6,21 bedge
+pixel 7,23 bedge
+pixel 8,21 none
+pixel 14,21 bedge
+pixel 11,26 core
+pixel 12,26 core
+pixel 10,26 none
+pixel 13,26 none
+pixel 16,26 none
+pixel 17,26 core
+pixel 10,25 edge
+pixel 9,25 none
+pixel 14,27 none
+
+# An old ferry at 60 (its road ended in 50): legs of 6 cells, crossing x 8 to 16 (m = 9). Chain positions: leg A 0 to 5
+# (x 2 to 7), crossing 6 to 14, leg B 15 to 20 (x 17 to 22); land cells drawn at p mod 6 < 4 (x 2 to 5, 17, 20 to 22);
+# the crossing's dashes {0, 1, 7, 8} (x 8, 9, 15, 16) in old-road colours, its gaps uncased
+canvas old-ferry W=26 H=26 year=60
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+dash 1 0,1,7,8
+pixel 2,4 old
+pixel 3,4 old
+pixel 5,4 old
+pixel 6,4 oldedge
+pixel 7,4 oldedge
+pixel 8,4 old
+pixel 9,4 old
+pixel 10,4 none
+pixel 12,4 none
+pixel 14,4 none
+pixel 15,4 old
+pixel 16,4 old
+pixel 17,4 old
+pixel 18,4 oldedge
+pixel 19,4 oldedge
+pixel 20,4 old
+pixel 22,4 old
+pixel 10,3 oldedge
+pixel 11,3 none
+pixel 13,5 none
+pixel 14,5 oldedge
+
+# The same with old roads off: nothing drawn
+canvas old-ferry-off W=26 H=26 year=60 old_roads=0
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+pixel 2,4 none
+pixel 8,4 none
+pixel 6,4 none
+
+# The same road in force at 40: the road's colours, every leg cell drawn
+canvas old-ferry-force W=26 H=26 year=40
+lake 8,4,16,4
+road 1 kind=1 trace=4 built=10 ended=50 line=2,22,4
+pixel 2,4 core
+pixel 6,4 core
+pixel 8,4 core
+pixel 9,4 core
+pixel 10,4 none
+pixel 10,3 edge
+pixel 7,3 edge
+pixel 16,4 core
+pixel 17,4 core

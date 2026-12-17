@@ -92,6 +92,11 @@ const db::DerivedSiteRow* DerivedIndex::row(std::int64_t id) const {
     return by_id(derived_, id);
 }
 
+std::int64_t DerivedIndex::key_of(std::int64_t id) const {
+    const db::DerivedSiteRow* r = by_id(derived_, id);
+    return r == nullptr ? 0 : keys_[static_cast<std::size_t>(r - derived_.data())];
+}
+
 std::int64_t DerivedIndex::rest(const db::FigureRow& f) const {
     // 1. the tomb whose origin_event is f's death event (f's own when several).
     if (f.death_event != 0) {

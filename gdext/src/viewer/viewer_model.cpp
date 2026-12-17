@@ -22,6 +22,7 @@
 #include "worldgen/history/digest.hpp"
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
+#include "worldgen/inspect/render.hpp"
 
 namespace unmapped {
 
@@ -75,6 +76,9 @@ void ViewerModel::reset_views() {
     composites_.clear();
     layers_.clear();
     images_.clear();
+    smooth_.clear();
+    rivers_.clear();
+    rivers_built_ = false;
     legend_.clear();
     selected_ = -1;
     history_.reset();
@@ -133,6 +137,7 @@ bool ViewerModel::open_world(const godot::String& path) {
     }
     layers_.resize(static_cast<std::size_t>(get_layer_count()));
     images_.resize(static_cast<std::size_t>(get_view_count()));
+    smooth_.resize(static_cast<std::size_t>(get_view_count()));
     emit_signal("world_opened", path);
     if (get_view_count() > 0) {
         select_view(0);
@@ -286,7 +291,48 @@ bool ViewerModel::build_image(int64_t view_index) {
         return false;
     }
     images_[v] = image;
+    // P6-05b: the smooth map, without rivers and borders (none if it fails).
+    try {
+        auto smooth = std::make_shared<SmoothMap>();
+        smooth->width = parts.elevation->width;
+        smooth->height = parts.elevation->height;
+        smooth->mode = composite == worldgen::inspect::Composite::regions ? SmoothMap::Mode::regions
+                                                                           : SmoothMap::Mode::plain;
+        smooth->rgb = composite == worldgen::inspect::Composite::map
+                          ? worldgen::inspect::render_composite_map_bare(*parts.elevation, parts.water, 1U)
+                          : worldgen::inspect::render_composite_biomes_bare(*parts.elevation, *parts.biome,
+                                                                            world_->biome_colours(), parts.water, 1U);
+        smooth_classes(*smooth, *parts.elevation, parts.water,
+                       composite == worldgen::inspect::Composite::regions ? parts.region : nullptr);
+        if (smooth->valid()) {
+            smooth_[v] = std::move(smooth);
+        }
+        build_rivers(parts.water, parts.river, parts.flow_dir);
+    } catch (const std::exception&) {
+        smooth_[v].reset();
+    }
     return true;
+}
+
+void ViewerModel::build_rivers(const worldgen::db::LayerGrid* water, const worldgen::db::LayerGrid* river,
+                               const worldgen::db::LayerGrid* flow_dir) {
+    if (rivers_built_ || water == nullptr || river == nullptr || flow_dir == nullptr) {
+        return;
+    }
+    rivers_built_ = true;
+    rivers_ = river_strokes(*water, *river, *flow_dir);
+}
+
+std::shared_ptr<const SmoothMap> ViewerModel::smooth_map(int64_t view) const {
+    if (view < 0 || static_cast<std::size_t>(view) >= smooth_.size()) {
+        return nullptr;
+    }
+    return smooth_[static_cast<std::size_t>(view)];
+}
+
+const std::vector<RiverStroke>& ViewerModel::river_strokes_of(int64_t view) const {
+    static const std::vector<RiverStroke> none;
+    return smooth_map(view) != nullptr ? rivers_ : none;
 }
 
 bool ViewerModel::select_view(int64_t index) {
@@ -531,6 +577,23 @@ bool ViewerModel::build_territory_image(int64_t view_index) {
         return false;
     }
     images_[static_cast<std::size_t>(view_index)] = image;
+    // P6-05b: the smooth map of the territory (none if it fails).
+    try {
+        auto smooth = std::make_shared<SmoothMap>();
+        smooth->mode = SmoothMap::Mode::territory;
+        smooth->width = history_.base_width();
+        smooth->height = history_.base_height();
+        smooth->rgb.assign(std::size_t{smooth->width} * smooth->height * 3U, 0);
+        history_.draw_bare(smooth->rgb);
+        smooth_classes(*smooth, *parts.elevation, parts.water, parts.region);
+        smooth_holders(*smooth, history_.holders(), history_.overlords());
+        if (smooth->valid()) {
+            smooth_[static_cast<std::size_t>(view_index)] = std::move(smooth);
+        }
+        build_rivers(parts.water, parts.river, parts.flow_dir);
+    } catch (const std::exception&) {
+        smooth_[static_cast<std::size_t>(view_index)].reset();
+    }
     timings_.first_image_usec = now_usec() - start;
     return true;
 }
@@ -555,6 +618,12 @@ void ViewerModel::redraw_territory() {
     const auto bytes = static_cast<std::size_t>(width) * height * 3U;
     try {
         history_.draw(std::span<std::uint8_t>(image->ptrw(), bytes));
+        // P6-05b: the smooth map follows the year.
+        if (const std::shared_ptr<SmoothMap>& smooth = smooth_[static_cast<std::size_t>(view)];
+            smooth && smooth->rgb.size() == bytes) {
+            history_.draw_bare(smooth->rgb);
+            smooth_holders(*smooth, history_.holders(), history_.overlords());
+        }
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot redraw the territory image: ") +
                                             e.what());
@@ -956,6 +1025,8 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.battlefields;
     } else if (name == "tombs") {  // P6-04 17: tombs, barrows and graves
         out = &options.tombs;
+    } else if (name == "dens") {  // P6-04a 16
+        out = &options.dens;
     } else if (name == "land_marks") {  // P6-05 16
         out = &options.land_marks;
     } else {
@@ -1160,6 +1231,7 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["glyph"] = to_godot(std::string(worldgen::inspect::site_kind_word(static_cast<int>(row->kind))));
         out["fill"] = row->kind == 11   ? rgb_of(worldgen::inspect::MARKER_BATTLE)
                       : row->kind == 12 ? rgb_of(worldgen::inspect::MARKER_BARROW)
+                      : row->kind == 16 ? rgb_of(worldgen::inspect::MARKER_DEN)  // P6-04a 16
                                         : rgb_of(worldgen::inspect::MARKER_TOMB);  // (r3, L-S12) tomb and grave
         out["capital"] = false;
         out["small"] = true;  // minor marks, hidden with the hamlets when zoomed out (P4-04 8.4)
@@ -1268,7 +1340,7 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
         it = glyphs_.emplace(key_name, std::move(swatch)).first;
     }
     if (it == glyphs_.end() && (key_name == "road" || key_name == "trail" || key_name == "sea route" ||
-                                key_name == "old road")) {
+                                key_name == "old road" || key_name == "ferry")) {
         // P6-03 18: the key list's icons of a route (no marker glyph): a level
         // line across a radius 3 grid, as the route is drawn on the map: a
         // road a fill line between two ink lines (the key list draws ink in
@@ -1279,7 +1351,12 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
         line.radius = 3;
         line.cells.assign(49, worldgen::inspect::GLYPH_NONE);
         for (std::size_t x = 0; x < 7; ++x) {
-            const bool on = key_name == "trail" ? x % 2 == 0 : key_name == "sea route" ? x % 6 < 4 : true;
+                    // P6-06a r2 15.2: a ferry two dashes (the key list draws its own
+            // icon; this glyph only sizes it).
+            const bool on = key_name == "trail"       ? x % 2 == 0
+                            : key_name == "sea route" ? x % 6 < 4
+                            : key_name == "ferry"     ? x != 3
+                                                      : true;
             line.cells[21 + x] = on ? worldgen::inspect::GLYPH_FILL : worldgen::inspect::GLYPH_NONE;
             if (key_name == "road") {
                 line.cells[14 + x] = worldgen::inspect::GLYPH_INK;
@@ -1352,8 +1429,10 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                worldgen::inspect::height_text(col_dm) + " m";
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
+        text += history_.books_text(m.sites[ref.index].site);  // P6-06 12
     } else if (ref.type == MarkerType::artifact) {
         text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
+        text += history_.fallen_temple_text(m.artifacts[ref.index].artifact);  // P6-04a 16
     } else if (ref.type == MarkerType::place) {
         const auto& p = m.places[ref.index];
         text = "In " + std::to_string(history_.year()) + ":";
@@ -1380,6 +1459,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             text += history_.orders_text(s.settlement);       // FA-04 14.4
             text += history_.roads_text(s.settlement);        // P6-02 14.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
+            text += history_.plundered_books_text(s.settlement);  // P6-06 12
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
             const char* word = ref.type != MarkerType::faded ? ", ruin of a "
@@ -1389,7 +1469,14 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
                     ", ruined in " + std::to_string(s.ruined_year);
             // P4-05 12.1 F6: a ruin with no ruin event says so.
             text += ": " + (s.ruin_event != 0 ? sentence(s.ruin_event) : std::string("cause not recorded"));
-            text += history_.ruin_dungeon_text(s.settlement);  // P6-04 17: the ruin's dungeon
+            // P6-04 17: the ruin's dungeon; P6-06a 4.1: books left in the ruin.
+            // Both start with "; ", so the cause sentence loses its full stop
+            // before them ("were lost; books: ...", not "were lost.; books").
+            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement);
+            if (!tail.empty() && !text.empty() && text.back() == '.') {
+                text.pop_back();
+            }
+            text += tail;
         }
     }
     return to_godot(text);
@@ -1411,6 +1498,15 @@ godot::Array ViewerModel::get_marker_legend() const {
         r["colours"] = colours;
         out.push_back(r);
     };
+    // P6-06a: the ground a route or land mark is drawn on in the map (the
+    // map composite's lake water, or the water layer's land), which the key
+    // list puts behind a swatch too dark to read on its panel.
+    const auto ground = [&out](worldgen::inspect::Rgb colour) {
+        godot::Dictionary last = out[out.size() - 1];
+        last["ground"] = rgb_of(colour);
+    };
+    const worldgen::inspect::Rgb water = worldgen::inspect::water_colour(2);
+    const worldgen::inspect::Rgb land = worldgen::inspect::water_colour(0);
     for (int64_t kind = 1; kind <= 5; ++kind) {
         const std::string word(worldgen::history::settlement_kind_word(kind));
         row(word.c_str(), word.c_str(), -1);
@@ -1452,6 +1548,7 @@ godot::Array ViewerModel::get_marker_legend() const {
         }
         if (options.harbours) {  // P6-02 14.4
             row("harbour", "harbour", rgb_of(worldgen::inspect::MARKER_HARBOUR));
+            ground(water);  // P6-06a: drawn at its quay (contrast 2.0 or more on the panel: no ground shown)
         }
     }
     // P6-03 18: one row per route class whose box is on (a road's second
@@ -1462,15 +1559,30 @@ godot::Array ViewerModel::get_marker_legend() const {
         godot::PackedInt32Array colours = last["colours"];
         colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_ROAD_EDGE)));
         last["colours"] = colours;
+        ground(land);
+    }
+    if (options.roads && history_.has_ferry()) {  // P6-06a 2.9
+        // r2 15.2: two cased road dashes on the lake (the key list draws its
+        // own icon for this row; the casing is the second colour).
+        row("ferry", "ferry", rgb_of(worldgen::inspect::ROUTE_ROAD_CORE));
+        godot::Dictionary last = out[out.size() - 1];
+        godot::PackedInt32Array colours = last["colours"];
+        colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::ROUTE_BRIDGE_EDGE)));
+        last["colours"] = colours;
+        last["ground_always"] = true;
+        ground(water);
     }
     if (options.trails) {
         row("trail", "trail", rgb_of(worldgen::inspect::ROUTE_TRAIL));
+        ground(land);
     }
     if (options.sea_routes) {
         row("sea route", "sea route", rgb_of(worldgen::inspect::ROUTE_SEA));
+        ground(water);
     }
     if (options.old_roads) {
         row("old road", "old road", rgb_of(worldgen::inspect::ROUTE_OLD_ROAD));
+        ground(land);
     }
     // P6-04 17: the derived sites, each row while its box is on.
     if (options.battlefields) {
@@ -1481,20 +1593,22 @@ godot::Array ViewerModel::get_marker_legend() const {
         row("tomb", "tomb", rgb_of(worldgen::inspect::MARKER_TOMB));
         row("grave", "grave", rgb_of(worldgen::inspect::MARKER_TOMB));
     }
+    if (options.dens) {  // P6-04a 16
+        row("den", "den", rgb_of(worldgen::inspect::MARKER_DEN));
+    }
     // P6-05 16: the land marks, a swatch of each kind's colour, and the old
     // mark (drawn at half strength) as a hatched swatch.
     if (options.land_marks && history_.land_mark_index() != nullptr && history_.land_mark_index()->has_marks()) {
         for (int kind = 1; kind <= 8; ++kind) {
+            // P6-06a 15.1: the fill at its weight on the map's land, no ring.
             const std::string word(worldgen::inspect::land_mark_word(kind));
-            const worldgen::inspect::Rgb colours[8] = {
-                worldgen::inspect::MARK_COLOUR_BATTLEFIELD, worldgen::inspect::MARK_COLOUR_PLAGUE,
-                worldgen::inspect::MARK_COLOUR_FAMINE,      worldgen::inspect::MARK_COLOUR_SACKED,
-                worldgen::inspect::MARK_COLOUR_RUIN,        worldgen::inspect::MARK_COLOUR_RAVAGED,
-                worldgen::inspect::MARK_COLOUR_REFUGE,      worldgen::inspect::MARK_COLOUR_CORRUPTED};
             const std::string label = word + " mark";
-            row(label.c_str(), "land mark", rgb_of(colours[kind - 1]));
+            row(label.c_str(), "land mark", rgb_of(worldgen::inspect::land_mark_pixel(land, kind, false, false)));
+            ground(land);
         }
-        row("old mark (1500 years or more)", "old mark", rgb_of(worldgen::inspect::MARK_COLOUR_RUIN));
+        row("old mark (1500 years or more)", "old mark",
+            rgb_of(worldgen::inspect::land_mark_pixel(land, 5, true, false)));
+        ground(land);
     }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));

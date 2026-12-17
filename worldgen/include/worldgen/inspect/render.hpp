@@ -433,4 +433,19 @@ inline constexpr std::array<Composite, 3> ALL_COMPOSITES = {Composite::map, Comp
                                                                  const db::LayerGrid& region, std::uint32_t scale,
                                                                  std::span<const BiomeColour> biome_table);
 
+// P6-05b (viewer smooth zoom; no world byte): the composite map and the
+// composite biomes without rivers and borders, for a viewer that draws the
+// rivers and borders itself as lines. Steps 1 to 3 of the composite map
+// only: a cell with water 1 (a river) is drawn as the land it lies on, by
+// step 1 or 2. (The composite regions without borders is the composite
+// biomes without rivers.) The existing composites are unchanged. FatalError
+// if composite_map_problem (composite_biomes_problem) reports a problem with
+// no river and flow_dir, or scale is outside 1..16.
+[[nodiscard]] std::vector<std::uint8_t> render_composite_map_bare(const db::LayerGrid& elevation,
+                                                                  const db::LayerGrid* water, std::uint32_t scale);
+[[nodiscard]] std::vector<std::uint8_t> render_composite_biomes_bare(const db::LayerGrid& elevation,
+                                                                     const db::LayerGrid& biome,
+                                                                     std::span<const BiomeColour> biome_table,
+                                                                     const db::LayerGrid* water, std::uint32_t scale);
+
 }  // namespace worldgen::inspect

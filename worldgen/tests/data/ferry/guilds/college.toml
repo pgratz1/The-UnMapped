@@ -1,0 +1,19 @@
+# FA-03 10.2 (generator 0.37.0): one of the six guilds. Interim values; the
+# windows are to calibrate (FA-03 16.3). FA-03a 3.2 (generator 0.38.0): forms
+# with {emblem}, 20 emblems, 4 forms and 4 house forms, occasions.
+[guild.college]
+order = 2
+title = "College of mages"
+noun = "college"
+side = "bright"
+work = "Study and teaching of magic, spell research"
+hidden = 0
+founders = ["tower_caster"]
+founder_ages = "caster"
+min_kind = 4
+open_permille = 200
+late_permille = 800
+forms = ["The College of the {emblem}", "The {emblem} College", "The Collegium of the {emblem}", "The {emblem} Academy"]
+emblems = ["Seventh Star", "Silver Key", "Open Eye", "Azure Flame", "Quiet Lamp", "Ninefold Ring", "White Quill", "Moon Gate", "Hidden Sun", "Crystal Sphere", "Golden Compass", "Endless Scroll", "Starry Veil", "Iron Astrolabe", "Second Sight", "Silver Thread", "Burning Glass", "Pale Comet", "Twelve Keys", "Green Lantern"]
+house_forms = ["The Library of the {emblem}", "The {emblem} Schola", "The Reading Hall of the {emblem}", "The {emblem} Lyceum"]
+occasions = ["pestilence", "trade", "war_end", "monsters"]

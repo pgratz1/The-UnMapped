@@ -64,6 +64,7 @@ target_compile_definitions(worldgen-tests PRIVATE
 target_sources(worldgen-tests PRIVATE
     stages_test_pattern_test.cpp
     inspect_render_test.cpp
+    inspect_map_lines_test.cpp
     inspect_report_test.cpp
     inspect_hashes_test.cpp
 )
@@ -742,6 +743,20 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_marks_p605_golden_test.cpp
     derive/derive_marks_p605_property_a_test.cpp
     derive/derive_marks_p605_property_b_test.cpp
+    derive/derive_prizes_p604a_test.cpp
+    derive/derive_prizes_p604a_unit_test.cpp
+    derive/derive_prizes_p604a_golden_test.cpp
+    derive/derive_prizes_p604a_property_a_test.cpp
+    derive/derive_prizes_p604a_property_b_test.cpp
+    derive/derive_spellbooks_p606_test.cpp
+    derive/derive_spellbooks_p606_unit_test.cpp
+    derive/derive_spellbooks_p606_golden_test.cpp
+    derive/derive_spellbooks_p606_property_a_test.cpp
+    derive/derive_spellbooks_p606_property_b_test.cpp
+    derive/derive_ferries_p606a_test.cpp
+    derive/derive_ferries_p606a_unit_test.cpp
+    derive/derive_ferries_p606a_golden_test.cpp
+    derive/derive_ferries_p606a_property_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -856,6 +871,9 @@ target_sources(worldgen-tests PRIVATE
     p6_03_engineer_test.cpp  # P6-03: the generator engineer's smoke checks
     p6_04_engineer_test.cpp  # P6-04: the generator engineer's smoke checks
     p6_05_engineer_test.cpp  # P6-05: the generator engineer's smoke checks and invariants on one world
+    p6_04a_engineer_test.cpp  # P6-04a: the generator engineer's smoke checks and invariants on one world
+    p6_06_engineer_test.cpp  # P6-06: the generator engineer's smoke checks and invariants on one world
+    p6_06a_engineer_test.cpp  # P6-06a: the generator engineer's checks of the ferry search, the drawing and the marks
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds
@@ -1006,6 +1024,20 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD marks-golden 40 "*derive_marks_p605_golden_test.cpp"
     SHARD marks-property-a 80 "*derive_marks_p605_property_a_test.cpp"
     SHARD marks-property-b 80 "*derive_marks_p605_property_b_test.cpp"
+    SHARD prizes 60 "*derive_prizes_p604a_test.cpp"
+    SHARD prizes-unit 20 "*derive_prizes_p604a_unit_test.cpp"
+    SHARD prizes-golden 40 "*derive_prizes_p604a_golden_test.cpp"
+    SHARD prizes-property-a 80 "*derive_prizes_p604a_property_a_test.cpp"
+    SHARD prizes-property-b 80 "*derive_prizes_p604a_property_b_test.cpp"
+    SHARD spellbooks 60 "*derive_spellbooks_p606_test.cpp"
+    SHARD spellbooks-unit 20 "*derive_spellbooks_p606_unit_test.cpp"
+    SHARD spellbooks-golden 40 "*derive_spellbooks_p606_golden_test.cpp"
+    SHARD spellbooks-property-a 80 "*derive_spellbooks_p606_property_a_test.cpp"
+    SHARD spellbooks-property-b 80 "*derive_spellbooks_p606_property_b_test.cpp"
+    SHARD ferries 60 "*derive_ferries_p606a_test.cpp"
+    SHARD ferries-unit 20 "*derive_ferries_p606a_unit_test.cpp"
+    SHARD ferries-golden 40 "*derive_ferries_p606a_golden_test.cpp"
+    SHARD ferries-property 80 "*derive_ferries_p606a_property_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1049,5 +1081,8 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-routes 1800 "routes-slow" "*derive_routes_p603_property_b_test.cpp,*derive_routes_p603_golden_test.cpp"
     SLOW slow-sites 1800 "sites-slow" "*derive_sites_p604_property_b_test.cpp,*derive_sites_p604_golden_test.cpp"
     SLOW slow-marks 1800 "marks-slow" "*derive_marks_p605_property_b_test.cpp,*derive_marks_p605_golden_test.cpp"
+    SLOW slow-prizes 1800 "prizes-slow" "*derive_prizes_p604a_property_b_test.cpp,*derive_prizes_p604a_golden_test.cpp"
+    SLOW slow-spellbooks 1800 "spellbooks-slow" "*derive_spellbooks_p606_property_b_test.cpp,*derive_spellbooks_p606_golden_test.cpp"
+    SLOW slow-ferries 1800 "ferries-slow" "*derive_ferries_p606a_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

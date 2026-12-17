@@ -11,12 +11,20 @@
 
 #include <string_view>
 
+#include "worldgen/derive/sites.hpp"
 #include "worldgen/stages/stage.hpp"
 
 namespace worldgen::stages {
 
 // The stage name recorded in meta.stages (P6-04 3).
 inline constexpr std::string_view SITES_STAGE = "sites";
+
+// The SitesInput of the rows of the same run, as the stages sites and
+// spellbooks read it (P6-06 audit A3: one place): the seed, map size, end
+// year (history_params().span), the region, pass and road rows and the history
+// rows of P6-04 2. The four grids (water, walk_area, region, elevation) are
+// left empty: a caller that needs them owns the layer values and sets them.
+[[nodiscard]] derive::SitesInput sites_input_from(StageContext& context);
 
 // The stage entry point (P1-00 3). FatalError "sites: input precondition: ..."
 // when the history or routes of the same run are absent.

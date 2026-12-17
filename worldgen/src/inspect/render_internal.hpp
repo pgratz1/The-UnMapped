@@ -72,4 +72,12 @@ struct RegionsCells {
                                                    const db::LayerGrid& biome, const db::LayerGrid& region,
                                                    std::span<const BiomeColour> biome_table);
 
+// P6-05b: the cell colours of the composite biomes without rivers (steps 1
+// to 3 only; a river cell is drawn as the land it lies on) and without
+// borders; drawn marks the lake cells (step 3). The layers must pass
+// composite_biomes_problem with no river or flow_dir.
+[[nodiscard]] std::vector<Rgb> bare_biomes_colours(const db::LayerGrid& elevation, const db::LayerGrid& biome,
+                                                   std::span<const BiomeColour> biome_table,
+                                                   const db::LayerGrid* water, std::vector<std::uint8_t>& drawn);
+
 }  // namespace worldgen::inspect::detail

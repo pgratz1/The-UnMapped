@@ -66,6 +66,7 @@ struct MarksTuning {
     std::int64_t sack_base = 2, sack_unit = 50, sack_max = 10;
     std::int64_t ruin_base = 2, ruin_unit = 50, ruin_max = 12;
     std::int64_t raid_min_dead = 1;
+    std::int64_t raid_base = 1, raid_unit = 4, raid_max = 12;  // P6-06a 3.2: M6 by its dead
     std::int64_t ravage_base = 2, ravage_unit = 100, ravage_max = 12;
     std::int64_t refuge_base = 6, refuge_unit = 25, refuge_max = 20;
     std::int64_t blight_radius_1 = 30, blight_radius_2 = 50, blight_radius_3 = 80;
@@ -75,9 +76,10 @@ struct MarksTuning {
     friend bool operator==(const MarksTuning&, const MarksTuning&) = default;
 };
 
-// 8: the fields in the table's order (32 fields; 9.3 says "29 keys", which
-// miscounts the table: impl notes).
-inline constexpr std::size_t MARKS_FIELD_COUNT = 32;
+// 8: the fields in the table's order (32 fields at P6-05; 9.3 says "29
+// keys", which miscounts the table: impl notes); P6-06a 3.2 adds raid_base,
+// raid_unit and raid_max after raid_min_dead: 35.
+inline constexpr std::size_t MARKS_FIELD_COUNT = 35;
 [[nodiscard]] const std::array<std::string_view, MARKS_FIELD_COUNT>& marks_field_names() noexcept;
 // The value of field k (order of marks_field_names) and its setter.
 [[nodiscard]] std::int64_t marks_field(const MarksTuning& t, std::size_t k) noexcept;

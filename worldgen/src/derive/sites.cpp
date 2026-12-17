@@ -195,7 +195,18 @@ Facts::Facts(const SitesInput& input) : in(input), catalogue_(history::compiled_
         if (m.lair_site != 0 && alive_at_end(m)) {
             lair_dweller_.emplace(m.lair_site, m.id);
         }
+        if (living_near(m)) {
+            living_lairs_.push_back(m.lair_site);
+        }
     }
+    std::stable_sort(living_lairs_.begin(), living_lairs_.end());
+    living_lairs_.erase(std::unique(living_lairs_.begin(), living_lairs_.end()), living_lairs_.end());
+    for (const db::RegionBorderRow& b : in.region_borders) {  // P6-04a audit A3: a sorted vector, never a hash set
+        borders_.emplace_back(b.a, b.b);
+        borders_.emplace_back(b.b, b.a);
+    }
+    std::stable_sort(borders_.begin(), borders_.end());
+    borders_.erase(std::unique(borders_.begin(), borders_.end()), borders_.end());
     for (const db::ArtifactHoldingRow& h : in.artifact_holdings) {  // ascending (artifact, seq)
         if (!h.to_year) {
             open_holdings_.push_back(&h);
@@ -413,6 +424,22 @@ std::int64_t Facts::lair_dweller(std::int64_t site) const {
     return it == lair_dweller_.end() ? 0 : it->second;
 }
 
+bool Facts::living_near(const db::MonsterRow& m) const {
+    if (!alive_at_end(m) || m.lair_site == 0 || horror(m)) {
+        return false;
+    }
+    const db::SiteRow* s = site(m.lair_site);
+    return s != nullptr && s->kind == 1 && !s->ended_year;
+}
+
+bool Facts::living_lair(std::int64_t site_id) const {
+    return std::binary_search(living_lairs_.begin(), living_lairs_.end(), site_id);
+}
+
+bool Facts::borders(std::int64_t a, std::int64_t b) const {
+    return std::binary_search(borders_.begin(), borders_.end(), std::make_pair(a, b));
+}
+
 const db::ArtifactHoldingRow* Facts::burial_holding(std::int64_t event) const {
     const auto it = burial_holding_.find(event);
     return it == burial_holding_.end() ? nullptr : it->second;
@@ -586,7 +613,7 @@ std::vector<SiteIntent> site_intents(const SitesInput& input, const SitesTuning&
     return sites_detail::intents_of(facts, t);
 }
 
-SitesResult derive_sites(const SitesInput& input, const SitesTuning& t) {
+SitesResult derive_sites(const SitesInput& input, const SitesTuning& t, const PrizesTuning& pt) {
     SitesResult r;
     const Facts facts(input);
     const std::vector<SiteIntent> intents = sites_detail::intents_of(facts, t);
@@ -595,6 +622,23 @@ SitesResult derive_sites(const SitesInput& input, const SitesTuning& t) {
     r.levels = std::move(placed.levels);
     r.anchors = std::move(placed.anchors);
     r.fallbacks = placed.fallbacks;
+    // P6-04a 3 steps 2 to 5: the plan on P6-04's rows, then the dens.
+    const std::int64_t h = input.sites.empty() ? 0 : input.sites.back().id;
+    const std::int64_t l = h + static_cast<std::int64_t>(r.derived.size());
+    sites_detail::PrizePlan plan;
+    {
+        const sites_detail::DerivedIndex first(facts, r.derived);
+        plan = sites_detail::plan_prizes(facts, first, t, pt, r.derived);
+    }
+    sites_detail::Placed dens = sites_detail::place_dens(facts, t, pt, r.derived, plan, l + 1);
+    std::vector<std::int64_t> den_sites;
+    for (const db::DerivedSiteRow& d : dens.rows) {
+        den_sites.push_back(d.id);
+        r.derived.push_back(d);
+    }
+    r.levels.insert(r.levels.end(), dens.levels.begin(), dens.levels.end());
+    r.anchors.insert(r.anchors.end(), dens.anchors.begin(), dens.anchors.end());
+    r.den_fallbacks = dens.fallbacks;
     for (const db::SiteRow& s : input.sites) {
         r.layouts.push_back(db::SiteLayoutRow{s.id, layout_seed(input.seed, s.id)});
     }
@@ -602,9 +646,16 @@ SitesResult derive_sites(const SitesInput& input, const SitesTuning& t) {
         r.layouts.push_back(db::SiteLayoutRow{d.id, layout_seed(input.seed, d.id)});
     }
     const sites_detail::DerivedIndex index(facts, r.derived);
-    r.dungeons = sites_detail::all_dungeons(facts, index, t.barrow_min_dead, r.derived);
-    r.links = sites_detail::all_links(facts, index, r.derived);
+    sites_detail::PrizeOutcome o = sites_detail::finish_prizes(facts, index, t, pt, r.derived, plan, den_sites);
+    r.dungeons = std::move(o.dungeons);
+    r.links = std::move(o.links);
+    r.prizes = std::move(o.prizes);
+    r.floor_applied = o.floor_applied;
     return r;
+}
+
+SitesResult derive_sites(const SitesInput& input, const SitesTuning& t) {
+    return derive_sites(input, t, PrizesTuning{});
 }
 
 SitesHistoryRows sites_history_rows(const history::LoadedHistory& history) {
@@ -647,6 +698,9 @@ SitesInput sites_input_of(const history::LoadedHistory& history, const SitesHist
     in.artifacts = history.tables.artifacts;
     in.gods = history.tables.gods;
     in.relations = history.tables.relations;
+    in.beasts = history.tables.beasts;
+    in.beast_populations = history.tables.beast_populations;
+    in.settlement_census = history.tables.census;
     return in;
 }
 
@@ -672,23 +726,11 @@ std::vector<std::int64_t> layer_values(const StageContext& context, std::string_
 
 }  // namespace
 
-void run_sites(StageContext& context) {
-    if (context.regions().empty()) {
-        derive::sites_detail::fail("input precondition: no region rows");
-    }
-    const derive::SitesTuning t = derive::sites_tuning_from(context.content());
-    const std::vector<std::int64_t> water = layer_values(context, "water");
-    const std::vector<std::int64_t> walk = layer_values(context, "walk_area");
-    const std::vector<std::int64_t> region = layer_values(context, "region");
-    const std::vector<std::int64_t> elevation = layer_values(context, "elevation");
+derive::SitesInput sites_input_from(StageContext& context) {
     derive::SitesInput in;
     in.seed = context.seed();
     in.n = static_cast<std::int32_t>(context.map_size());
     in.end_year = context.history_params().span;
-    in.water = water;
-    in.walk_area = walk;
-    in.region = region;
-    in.elevation = elevation;
     in.regions = context.regions();
     in.passes = context.passes();
     in.roads = context.roads();
@@ -707,7 +749,29 @@ void run_sites(StageContext& context) {
     in.artifacts = context.artifacts();
     in.gods = context.gods();
     in.relations = context.relations();
-    const derive::SitesResult r = derive::derive_sites(in, t);
+    in.beasts = context.beasts();
+    in.beast_populations = context.beast_populations();
+    in.settlement_census = context.settlement_census();
+    in.region_borders = context.region_borders();
+    return in;
+}
+
+void run_sites(StageContext& context) {
+    if (context.regions().empty()) {
+        derive::sites_detail::fail("input precondition: no region rows");
+    }
+    const derive::SitesTuning t = derive::sites_tuning_from(context.content());
+    const derive::PrizesTuning pt = derive::prizes_tuning_from(context.content());
+    const std::vector<std::int64_t> water = layer_values(context, "water");
+    const std::vector<std::int64_t> walk = layer_values(context, "walk_area");
+    const std::vector<std::int64_t> region = layer_values(context, "region");
+    const std::vector<std::int64_t> elevation = layer_values(context, "elevation");
+    derive::SitesInput in = sites_input_from(context);
+    in.water = water;
+    in.walk_area = walk;
+    in.region = region;
+    in.elevation = elevation;
+    const derive::SitesResult r = derive::derive_sites(in, t, pt);
     for (const db::DerivedSiteRow& row : r.derived) {
         context.write_derived_site(row);
     }
@@ -720,8 +784,16 @@ void run_sites(StageContext& context) {
     for (const db::EventSiteTableRow& row : r.links) {
         context.write_event_site(row);
     }
+    for (const db::DungeonPrizeRow& row : r.prizes) {
+        context.write_dungeon_prize(row);
+    }
     context.set_meta_integer(derive::META_SITES_BARROW_MIN_DEAD, t.barrow_min_dead);
+    context.set_meta_integer(derive::META_SITES_DEN_FALLBACKS, r.den_fallbacks);
     context.set_meta_integer(derive::META_SITES_FALLBACKS, r.fallbacks);
+    for (const derive::PrizesField& f : derive::prizes_fields()) {  // reading: the tuning for the reader checks
+        context.set_meta_integer(std::string(derive::META_PRIZES_PREFIX) + std::string(f.name), pt.*(f.member));
+    }
+    context.set_meta_integer(derive::META_PRIZES_FLOOR_APPLIED, r.floor_applied ? 1 : 0);
 }
 
 }  // namespace worldgen::stages

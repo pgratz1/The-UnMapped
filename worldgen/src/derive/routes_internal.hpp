@@ -48,6 +48,9 @@ struct SmoothScratch {
 
 [[nodiscard]] TraceResult trace_land(const CostGrid& grid, const LandRule& rule, std::int32_t from, std::int32_t to,
                                      const SharedCells& shared, const RoutesTuning& t, SearchScratch* scratch);
+[[nodiscard]] TraceResult trace_ferry(const CostGrid& grid, const LandRule& rule,
+                                      const std::vector<std::uint32_t>& body, std::int32_t from, std::int32_t to,
+                                      const SharedCells& shared, const RoutesTuning& t, SearchScratch* scratch);
 [[nodiscard]] TraceResult trace_sea(const CostGrid& grid, std::int32_t from, std::int32_t to,
                                     const SharedCells& shared, const RoutesTuning& t, SearchScratch* scratch);
 

@@ -33,6 +33,7 @@
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
+#include "worldgen/inspect/spellbook_index.hpp"
 #include "worldgen/inspect/territory.hpp"
 
 #include "viewer/route_strokes.hpp"
@@ -162,6 +163,13 @@ public:
     // bytes); the drawn holder vector becomes Y's. FatalError from worldgen
     // passes through (a size mismatch: a caller's bug).
     void draw(std::span<std::uint8_t> out);
+    // P6-05b: the territory of Y without rivers and borders (render_territory
+    // on TerritoryBase::build_bare, built with the base) into out; nothing
+    // without a base. The holders and overlords of Y (territory_holders,
+    // territory_overlords).
+    void draw_bare(std::span<std::uint8_t> out) const;
+    [[nodiscard]] const std::vector<std::int64_t>& holders() const noexcept { return holders_; }
+    [[nodiscard]] const std::vector<std::int64_t>& overlords() const noexcept { return overlords_; }
     // The image must be drawn again from scratch (e.g. it was dropped).
     void forget_drawn() noexcept { drawn_valid_ = false; }
 
@@ -307,6 +315,16 @@ public:
     // draw_routes, in its order; rebuilt by update_routes, each row's
     // geometry smoothed once per world.
     [[nodiscard]] const std::vector<RouteStroke>& route_strokes() const noexcept { return route_strokes_; }
+    // P6-06a 2.9: the positions in a row's chain of the first and last cell
+    // of its crossing when it is a ferry road (trace 4, RoadIndex::ferry);
+    // empty otherwise.
+    [[nodiscard]] std::optional<std::pair<std::size_t, std::size_t>> ferry_span(
+        const worldgen::inspect::RoadRow& row) const;
+    // Whether the cell is on the crossing of row (a ferry road).
+    [[nodiscard]] bool on_crossing(const worldgen::inspect::RoadRow& row, std::int32_t cell) const;
+    // Whether the world has a ferry road (a row of trace 4), whatever the
+    // year: the key list's row `ferry` while Roads is on.
+    [[nodiscard]] bool has_ferry() const noexcept;
 
     // --- Derived sites and dungeons (spec P6-04 17) ---------------------------
     // The sites of the world through worldgen's one reader (SiteIndex::load,
@@ -320,7 +338,7 @@ public:
     [[nodiscard]] const std::string& sites_error_message() const noexcept { return sites_error_message_; }
     // The derived sites drawn at Y (SiteIndex::derived(Y), battlefields
     // while the option battlefields is on, barrows, tombs and graves while
-    // tombs is on), ascending id; empty while the markers are off or
+    // tombs is on; P6-04a: then the dens of Y while dens is on), ascending id; empty while the markers are off or
     // unavailable. Recomputed by update_markers, which reports a change of
     // this list as a change of the markers.
     [[nodiscard]] const std::vector<std::int64_t>& derived_sites() const noexcept { return derived_current_; }
@@ -342,7 +360,30 @@ public:
     [[nodiscard]] std::string burial_ground_text(std::int64_t site) const;
     // "; dungeon: <origin word>, <levels> levels[, <inhabitant word>
     // <name>][, holds <goal>]" for a site with a dungeon row, else empty.
+    // P6-04a 16 adds ", beasts <plural>" and ", drawn <kind name>", the
+    // lesser goals ("the <class> of <figure>", "a <quality> <class>[ of
+    // <civilization>]", "a cache of <cache word>, worth <worth>"), " (carried
+    // off)" after a carried artifact, and "; also <prize>, ..." for the other
+    // prizes in rank order, at most three, then " and <k> more".
     [[nodiscard]] std::string dungeon_text(std::int64_t site) const;
+    // P6-04a 16: one prize as the dungeon text names it.
+    [[nodiscard]] std::string prize_text(const worldgen::inspect::PrizeRow& prize) const;
+    // P6-04a 16: a den's hover, "den[ of <tenant>] where <artifact> was
+    // <lost|cast out>, <year>" and its dungeon_text; the tenant a beast's
+    // plural in lower case, or a drawn monster kind's noun (reading 1 of the
+    // viewer notes). Empty for another id.
+    [[nodiscard]] std::string den_text(std::int64_t site) const;
+    // P6-04a 16: the dungeon text of the fallen temple (a kind 6 site ended
+    // by Y) where the artifact is enshrined at Y; empty otherwise. The hover
+    // of the artifact's glyph appends it, as a fallen temple has no glyph.
+    [[nodiscard]] std::string fallen_temple_text(std::int64_t artifact) const;
+    // P6-04a 16: a beast's plural in lower case; a monster kind's name and noun.
+    [[nodiscard]] std::string beast_plural(std::int64_t beast) const;
+    [[nodiscard]] std::string monster_kind_name(std::int64_t kind) const;
+    [[nodiscard]] std::string monster_kind_noun(std::int64_t kind) const;
+    // P6-04a 16: the monster of a lair, by name: the dungeon's monster
+    // inhabitant, else the site's monster; "a monster" when neither.
+    [[nodiscard]] std::string lair_keeper_name(std::int64_t site) const;
     // The dungeon text of the ruin of a settlement: its derived ruin (kind
     // 15), else a lair on it (a kind 1 site whose settlement it is, the
     // fallen fortress of 8.1); empty when neither has a dungeon.
@@ -391,25 +432,59 @@ public:
     // false. With draw_routes, draw_site_markers and draw_markers after it,
     // the one path from the model to the pixels of the overlay (M28).
     void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
-    // Recomputes the tint overlay of Y: the cells draw_land_marks tints,
-    // ascending, each with 4 bytes (the kind's colour and the weight a in
-    // sixteenths), taken from draw_land_marks over a black buffer. The map
-    // view applies out = (c (16 - a) + t a + 8) div 16 to the cells of
-    // whatever view it shows. Recomputed only when the marks in force or
+    // Recomputes the mark overlay of Y from worldgen's shown_land_marks
+    // (P6-06a 15.1): the shown cells, ascending, each with 4 bytes (kind,
+    // old 0 or 1, ring 0 or 1, 0); the point marks with a ring (radius 2 or
+    // more, kind != 8) shown somewhere, and each shown cell's slot in that
+    // list (UINT32_MAX when its mark has none). The map view draws each
+    // cell as land_mark_pixel. Recomputed only when the marks in force or
     // the old marks change in number (marks never end). True when the
     // overlay differs from the one before.
     bool update_land_marks();
     [[nodiscard]] const std::vector<std::uint32_t>& mark_cells() const noexcept { return mark_cells_; }
     [[nodiscard]] const std::vector<std::uint8_t>& mark_tints() const noexcept { return mark_tints_; }
+    [[nodiscard]] const std::vector<MarkRing>& mark_rings() const noexcept { return mark_rings_; }
+    [[nodiscard]] const std::vector<std::uint32_t>& mark_slots() const noexcept { return mark_slots_; }
     [[nodiscard]] std::uint32_t mark_map_size() const noexcept { return mark_n_; }
     // 16: the text a hover gains at (x, y) at Y: "; marked: <kind word>
-    // (<source word>, <year>)" for each covering mark, smallest id first, at
-    // most four, then "; and <k> more"; a region mark reads "(<source word>
+    // (<source word>, <year>)" for each covering mark, youngest first (P6-06a
+    // 4: larger year, then larger id), at most four, then "; and <k> more"; a region mark reads "(<source word>
     // of <region name at Y>, <year>)". Empty when none or not drawn.
     [[nodiscard]] std::string land_mark_text(std::int64_t x, std::int64_t y) const;
     // "<kind word> at (<x>, <y>)" of a mark, then ", <radius> cells" or ",
     // the whole region"; empty for an id the index lacks.
     [[nodiscard]] std::string land_mark_place_text(std::int64_t id) const;
+
+    // --- Spellbooks (spec P6-06 12) -------------------------------------------
+    // The copies of the books through worldgen's one reader
+    // (SpellbookIndex::load), read after the land marks. A failure leaves
+    // everything else as it is and no copy shown, with worldgen's code and
+    // message.
+    [[nodiscard]] const worldgen::inspect::SpellbookIndex* spellbook_index() const noexcept {
+        return spellbooks_ ? &*spellbooks_ : nullptr;
+    }
+    [[nodiscard]] const std::string& spellbooks_error_code() const noexcept { return spellbooks_error_code_; }
+    [[nodiscard]] const std::string& spellbooks_error_message() const noexcept { return spellbooks_error_message_; }
+    // The book row of an id, null when the world lacks it.
+    [[nodiscard]] const worldgen::db::BookRow* book(std::int64_t id) const noexcept;
+    // Whether a copy is named by the hovers at Y (a reading of the viewer
+    // notes): from the year of its event and of its book on; the state word
+    // is the present's.
+    [[nodiscard]] bool copy_shown(const worldgen::inspect::SpellbookRow& row) const;
+    // "; books: <title> (<state word>)" for the copies at a site shown at Y,
+    // in row id order, at most three, then " and <k> more"; empty when none.
+    [[nodiscard]] std::string books_text(std::int64_t site) const;
+    // "; books: <title> (plundered from <site name>)" for the plundered
+    // copies (site 0) in a settlement, the same limits; empty when none.
+    [[nodiscard]] std::string plundered_books_text(std::int64_t settlement) const;
+    // P6-06a 4.1: "; books: <title> (left at <site name>)" for the copies of
+    // state 2 (left) whose site belongs to the settlement (site.settlement),
+    // shown at Y, in row id order, the same limits; empty when none. Appended
+    // to a ruin's hover.
+    [[nodiscard]] std::string left_books_text(std::int64_t settlement) const;
+    // The name a copy line gives a site: its name; else its settlement's
+    // name; else its site word ("tomb").
+    [[nodiscard]] std::string copy_site_name(std::int64_t site) const;
 
     // --- Artifacts (spec P5-11 11.2) -----------------------------------------
     // The hover text of artifact `id` at Y (11.2 item 2): "<name>, <kind
@@ -432,6 +507,7 @@ private:
     std::optional<worldgen::history::LoadedHistory> history_;
     std::vector<worldgen::inspect::Rgb> colours_;
     std::optional<worldgen::inspect::TerritoryBase> base_;
+    std::optional<worldgen::inspect::TerritoryBase> base_bare_;  // P6-05b
     std::int64_t year_ = 0;
     worldgen::history::YearState state_;
     std::vector<std::int64_t> holders_;
@@ -462,7 +538,13 @@ private:
     std::vector<std::uint8_t> route_rgb_;        // and their colours, 3 bytes each
     void build_route_strokes();                  // P6-05a, from update_routes
     std::vector<RouteStroke> route_strokes_;     // P6-05a
-    std::vector<std::shared_ptr<const RouteGeometry>> route_geometry_;  // by row position, built on use
+    // By row position, built on use: the whole chain, and for a ferry road
+    // (P6-06a) its land legs and its crossing (from La to Lb).
+    struct RowGeometry {
+        bool built = false;
+        std::shared_ptr<const RouteGeometry> whole, leg_a, crossing, leg_b;
+    };
+    std::vector<RowGeometry> route_geometry_;
     std::vector<std::int64_t> routes_in_force_;  // RoadIndex::in_force(Y)
     std::vector<std::int64_t> routes_old_;       // RoadIndex::old_roads(Y)
 
@@ -482,9 +564,14 @@ private:
     std::uint32_t mark_n_ = 0;
     std::vector<std::uint32_t> mark_cells_;
     std::vector<std::uint8_t> mark_tints_;
-    std::vector<std::uint8_t> mark_scratch_;
+    std::vector<MarkRing> mark_rings_;
+    std::vector<std::uint32_t> mark_slots_;
     // The overlay's key: (marks in force, old marks, drawn); -1 none yet.
     std::array<std::int64_t, 3> mark_key_{-1, -1, -1};
+    // P6-06 12: the copies of the books.
+    std::optional<worldgen::inspect::SpellbookIndex> spellbooks_;
+    std::string spellbooks_error_code_;
+    std::string spellbooks_error_message_;
     // The battle (winner, loser) of an event by its roles; (0, 0) when none.
     [[nodiscard]] std::pair<std::int64_t, std::int64_t> battle_sides(std::int64_t event) const;
 

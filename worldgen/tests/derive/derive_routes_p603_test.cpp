@@ -299,7 +299,8 @@ TEST_CASE("P6-03 15: W1 to W8 each refused by a corrupt copy with its exact firs
     const std::string id = d(r.id), ev = d(r.built_event), where = " WHERE id = " + id;
     refused("W1-kind", "UPDATE road SET kind = 5" + where, "road: row r" + id + " has a bad code");
     refused("W1-width", "UPDATE road SET width = 1" + where, "road: row r" + id + " has a bad code");
-    refused("W1-trace", "UPDATE road SET trace = 4" + where, "road: row r" + id + " has a bad code");
+    refused("W1-trace", "UPDATE road SET trace = 5" + where,   // P6-06a 2.7: 4 is a ferry since 0.50.0
+            "road: row r" + id + " has a bad code");
     refused("W2-cells", "UPDATE road SET cells = cells + 1" + where, "road: row r" + id + " has bad points");
     refused("W2-blob", "UPDATE road SET points = unhex(hex(points) || '00')" + where, "road: row r" + id + " has bad points");
     refused("W2-trace0", "UPDATE road SET trace = 0" + where, "road: row r" + id + " has bad points");

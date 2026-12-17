@@ -1,0 +1,27 @@
+# Monster kind (spec P5-02 4.2). Generator 0.24.0.
+[monster.giant]
+name = "Giant"
+noun = "a giant of the mountains"
+grouped = false
+wake = "wild"
+biomes = [{ biome = "alpine", weight = 900 }, { biome = "highland_moor", weight = 500 }]
+wake_rate = 25
+naming_culture = "dwarven"
+name_forms = ["{root} Stonehand", "{root} the Tall", "{root} Cliffbreaker", "{root} the Grey", "{root}"]
+lair_forms = ["{root}'s Seat", "The Hall of {root}"]
+might = 1200
+range_hops = 1
+raid_permille = 100
+toll_min_permille = 30
+toll_max_permille = 100
+kill_max = 150
+overruns = ["hamlet", "village"]
+overrun_permille = 1000
+active_years = 150
+rewake_ppm = 1000
+lifespan_years = 4000
+max_alive = 2
+flare = true
+hoard_permille = 8
+raid_phrases = ["came down from the heights upon", "hurled stones upon", "fell upon"]
+slayer_epithet = "Giantsbane"

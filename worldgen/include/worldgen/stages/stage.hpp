@@ -169,6 +169,8 @@ public:
     void write_event_site(const db::EventSiteTableRow& row);
     // schema 24 (P6-05): the table of the stage marks.
     void write_land_mark(const db::LandMarkTableRow& row);
+    void write_dungeon_prize(const db::DungeonPrizeRow& row);  // P6-04a 12.1
+    void write_spellbook(const db::SpellbookTableRow& row);    // P6-06 8.1 (schema 26)
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -203,6 +205,14 @@ public:
     // order, exactly as written.
     [[nodiscard]] std::span<const db::SettlementCensusRow> settlement_census() const noexcept;
     [[nodiscard]] std::span<const db::DerivedSiteRow> derived_sites() const noexcept;
+    // P6-04a 6: the rows of tables beast and beast_population (history), as
+    // written.
+    [[nodiscard]] std::span<const db::BeastRow> beasts() const noexcept;
+    [[nodiscard]] std::span<const db::BeastPopulationRow> beast_populations() const noexcept;
+    // P6-06 3: the rows of tables civilization and guild_kind (history), as
+    // written.
+    [[nodiscard]] std::span<const db::CivilizationRow> civilizations() const noexcept;
+    [[nodiscard]] std::span<const db::GuildKindRow> guild_kinds() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -225,9 +235,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 11> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 12> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",
+    "marks",     "spellbooks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

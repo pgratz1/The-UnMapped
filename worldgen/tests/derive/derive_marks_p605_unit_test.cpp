@@ -15,6 +15,7 @@
 
 #include <doctest/doctest.h>
 
+#include "../p6_06a_r2_switch.hpp"
 #include "p6_05_api.hpp"
 
 namespace {
@@ -100,7 +101,7 @@ TEST_CASE("P6-05 4.2, 20.2 item 3: the sources grid's rows are the hand-worked o
     CHECK_FALSE(has_mark(dd.rows, 10));   // M3: famine without dead
     CHECK(row_of(dd.rows, 12, 4)[8] == 0); // M4: a sack marks with no dead
     CHECK_FALSE(has_mark(dd.rows, 14));   // M6: below raid_min_dead
-    CHECK(row_of(dd.rows, 15, 6)[8] == 200);
+    CHECK(row_of(dd.rows, 15, 6)[8] == 1);   // P6-06a 3.1: a raid's strength is its dead (0.47.0: might 200)
     CHECK_FALSE(has_mark(dd.rows, 17));   // a 43 of rule 6
     CHECK(row_of(dd.rows, 18, 6)[5] == 0); // M8: a region mark at the seed, its cause's monster
     CHECK(row_of(dd.rows, 18, 6)[8] == 200);
@@ -267,31 +268,37 @@ TEST_CASE("P6-05 10, 20.2 item 3: cover: a clipped disc for a point mark, the re
 }
 
 TEST_CASE("P6-05 14.1, 20.2 item 7: draw_land_marks: tint, priority, hatching, old marks, the sea untouched") {
-    // the port's own arithmetic, by hand
-    CHECK(tint(64, 170, 6) == (64 * 10 + 170 * 6 + 8) / 16);
-    CHECK(tint(255, 0, 3) == (255 * 13 + 8) / 16);
+    // the port's own arithmetic, by hand; P6-06a r2 15.1: fill 8/16, old 4/16, the corrupted wood (40, 10, 55) at 9/16
+    // and 5/16, and an edge ring on point marks of radius 2 or more (none of the cells below but 2,10 is a ring cell)
+    CHECK(tint(64, 170, 8) == (64 * 8 + 170 * 8 + 8) / 16);
+    CHECK(tint(255, 0, 4) == (255 * 12 + 8) / 16);
     const std::vector<U8> c100 = lm_canvas(100), c1600 = lm_canvas(1600);
     const auto px = [](const std::vector<U8>& img, I64 x, I64 y) { return std::array<U8, 3>{img[sz((y * LM_W + x) * 3)], img[sz((y * LM_W + x) * 3 + 1)], img[sz((y * LM_W + x) * 3 + 2)]}; };
     const auto tinted = [](I64 kind, I64 a) {
         const auto c = mark_colour(kind);
         return std::array<U8, 3>{static_cast<U8>(tint(LM_BASE, c[0], a)), static_cast<U8>(tint(LM_BASE, c[1], a)), static_cast<U8>(tint(LM_BASE, c[2], a))};
     };
-    CHECK(px(c100, 4, 4) == tinted(7, 6));      // the refuge alone at 100
-    CHECK(px(lm_canvas(300), 6, 4) == tinted(6, 6));   // ravaged over battlefield over refuge at 300
-    CHECK(px(lm_canvas(300), 5, 5) == tinted(1, 6));   // battlefield over refuge
-    CHECK(px(c1600, 18, 6) == tinted(8, 3));    // an old corrupted mark at half strength
-    CHECK(px(c100, 18, 6) == tinted(8, 6));
+    CHECK(mark_colour(8) == std::array<U8, 3>{40, 10, 55});
+    CHECK(px(c100, 4, 4) == tinted(7, 8));      // the refuge alone at 100
+    CHECK(px(lm_canvas(300), 6, 4) == tinted(6, 8));   // ravaged over battlefield over refuge at 300
+    CHECK(px(lm_canvas(300), 5, 5) == tinted(1, 8));   // battlefield over refuge
+    CHECK(px(c1600, 18, 6) == tinted(8, 5));    // an old corrupted mark at 5/16
+    CHECK(px(c100, 18, 6) == tinted(8, 9));
     CHECK(px(c100, 18, 15) == std::array<U8, 3>{64, 64, 64});   // the sea row is never tinted
-    CHECK(px(c100, 9, 9) == tinted(4, 6));      // sacked (priority 4) over famine (priority 3) of smaller id
-    CHECK(px(c100, 12, 0) == tinted(6, 6));     // a region mark hatches (x + y) mod 4 = 0
+    CHECK(px(c100, 9, 9) == tinted(4, 8));      // sacked (priority 4) over famine (priority 3) of smaller id
+    CHECK(px(c100, 12, 0) == tinted(6, 8));     // a region mark hatches (x + y) mod 4 = 0
     CHECK(px(c100, 13, 0) == std::array<U8, 3>{64, 64, 64});
     CHECK(px(c100, 2, 12) == std::array<U8, 3>{64, 64, 64});    // a mark of a later year is absent
-    CHECK(px(lm_canvas(1700), 2, 12) == tinted(5, 6));
+    CHECK(px(lm_canvas(1700), 2, 12) == tinted(5, 8));
+    // P6-06a r2 15.1: the ruin's ring at 2,10: (99, 91, 84) at 12/16 is 28 of luma from the base 64, under 32, and the
+    // base is dark: c + (255 - c) x 8 div 16
+    CHECK(px(lm_canvas(1700), 2, 10) == std::array<U8, 3>{177, 173, 169});
     CHECK(lm_canvas(1600, 1, false) == std::vector<U8>(sz(3 * LM_W * LM_H), static_cast<U8>(LM_BASE)));
     if (!p605api::live()) {
         MESSAGE("P6-05 not integrated: draw_land_marks not compared");
         return;
     }
+    P606A_REQUIRE_R2();   // the port draws by P6-06a r2 15.1
     for (const I64 y : lm_years()) {
         for (const I64 k : {I64{1}, I64{3}}) {
             for (const bool on : {true, false}) {

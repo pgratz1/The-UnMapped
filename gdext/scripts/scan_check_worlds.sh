@@ -46,6 +46,19 @@
 #                                 site_group:<largest> gives the largest group)
 #   burial_offset                 S6 (a ruler's tomb within BURIAL_CLEAR (8) cells of its
 #                                 settlement, Chebyshev, from derived_site and settlement)
+#   den carried                   P6-04a S7, S8 (a derived_site of kind 16; an event_site row of
+#                                 link 4, an artifact carried to a lair)
+#   tenant_beasts tenant_drawn    S7 (a dungeon of inhabitant type 6 or 7)
+#   fallen_temple                 S9 (a dungeon row of a history site of kind 6)
+#   goal_item goal_cache          S9 (a dungeon of goal type 5 or 6)
+#   book_tomb book_guild book_lore_temple book_sanctum book_remnant
+#                                 P6-06 C0 (a spellbook row of place 2, 3, 4, 5 or 6)
+#   book_plundered                C3 (a spellbook row of state 3, plundered to a capital)
+#   book_left_ruin                C4 (P6-06a 4.1: a spellbook row of state 2 whose site belongs to
+#                                 a ruined settlement)
+#   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
+#                                 shipped data no world has one, so scan with the data root
+#                                 worldgen/tests/data/ferry)
 # World files and reports go to <out dir>/s<seed>/ (the world file is
 # deleted after its reports are read). Never writes into the source tree.
 set -u
@@ -80,7 +93,28 @@ for r in rows:
         tx, ty = towns[r[4]]
         if max(abs(r[2] - tx), abs(r[3] - ty)) < 8:
             near += 1
-print(largest, near)
+words = []
+if db.execute("SELECT count(*) FROM derived_site WHERE kind = 16").fetchone()[0]:
+    words.append("den")
+if db.execute("SELECT count(*) FROM event_site WHERE link = 4").fetchone()[0]:
+    words.append("carried")
+for t, w in ((6, "tenant_beasts"), (7, "tenant_drawn")):
+    if db.execute("SELECT count(*) FROM dungeon WHERE inhabitant_type = ?", (t,)).fetchone()[0]:
+        words.append(w)
+if db.execute("SELECT count(*) FROM dungeon d JOIN site s ON s.id = d.site WHERE s.kind = 6").fetchone()[0]:
+    words.append("fallen_temple")
+for g, w in ((5, "goal_item"), (6, "goal_cache")):
+    if db.execute("SELECT count(*) FROM dungeon WHERE goal_type = ?", (g,)).fetchone()[0]:
+        words.append(w)
+for p, w in ((2, "book_tomb"), (3, "book_guild"), (4, "book_lore_temple"), (5, "book_sanctum"), (6, "book_remnant")):
+    if db.execute("SELECT count(*) FROM spellbook WHERE place = ?", (p,)).fetchone()[0]:
+        words.append(w)
+if db.execute("SELECT count(*) FROM spellbook WHERE state = 3").fetchone()[0]:
+    words.append("book_plundered")
+if db.execute("SELECT count(*) FROM spellbook b JOIN site s ON s.id = b.site JOIN settlement t ON t.id = s.settlement "
+              "WHERE b.state = 2 AND t.status IN (3, 4)").fetchone()[0]:
+    words.append("book_left_ruin")
+print(largest, near, *words)
 PY
 )
   rm -f "$d/world.db"
@@ -128,6 +162,7 @@ PY
   [ "${roads:-0}" -gt "$(echo "$open" | cut -d/ -f1)" ] 2>/dev/null && f="$f old_road"
   [ "${bridges:-0}" -gt 0 ] 2>/dev/null && f="$f bridge"
   [ "$(echo "${by:-0/0/0/0}" | cut -d/ -f3)" -gt 0 ] 2>/dev/null && f="$f tier2"
+  [ "$(wv ferries)" -gt 0 ] 2>/dev/null && f="$f ferry"
   [ "$(wv battlefields)" -gt 0 ] 2>/dev/null && f="$f battlefield"
   [ "$(wv barrows)" -gt 0 ] 2>/dev/null && f="$f barrow"
   tombs=$(wv tombs); tombs=${tombs:-0/0/0}
@@ -157,6 +192,7 @@ PY
   set -- $derived
   [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
   [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"
+  shift 2 2>/dev/null && for w in "$@"; do f="$f $w"; done
   echo "$s$f | passes ${passes:-?} orders_at_end $(st orders_at_end) order_fates $(st order_fates) order_seats_lost $(st order_seats_lost)"
 }
 export -f one; export CLI DATA OUT

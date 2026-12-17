@@ -39,7 +39,7 @@ std::int64_t group_max(int source, const derive::MarksTuning& t) {
         case derive::SOURCE_M3: return t.famine_max;
         case derive::SOURCE_M4: return t.sack_max;
         case derive::SOURCE_M5: return t.ruin_max;
-        case derive::SOURCE_M6:
+        case derive::SOURCE_M6: return t.raid_max;  // P6-06a 3.1
         case derive::SOURCE_M7: return t.ravage_max;
         case derive::SOURCE_M9:
         case derive::SOURCE_M10: return t.refuge_max;

@@ -255,8 +255,10 @@ inline constexpr std::string_view derive_routes_wander = "derive.routes.wander";
 // layout seed of every site.
 inline constexpr std::string_view derive_sites_place = "derive.sites.place";
 inline constexpr std::string_view derive_sites_layout = "derive.sites.layout";
+// P6-04a 11 (stream 165): the prizes and den tenants of the dungeons.
+inline constexpr std::string_view derive_sites_prize = "derive.sites.prize";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 164> all_stream_names = {
+inline constexpr std::array<std::string_view, 165> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -421,6 +423,7 @@ inline constexpr std::array<std::string_view, 164> all_stream_names = {
     derive_routes_wander,
     derive_sites_place,
     derive_sites_layout,
+    derive_sites_prize,
 };
 
 }  // namespace worldgen::streams

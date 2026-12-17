@@ -1,0 +1,52 @@
+[race.goblin]
+order = 2
+name = "Goblin"
+plural = "Goblins"
+adjective = "Goblin"
+camp = "evil"
+awakening_share = "0.35"
+lifespan_years = 40
+generation_years = 15
+growth_permille = 20
+density_permille = 900
+site_weights = { fertility = 40, forage = 20, timber = 10, ore = 30, fresh_water = 0 }
+cell_weights = { ore = 0, height = 0, inland = 0, port = 1000, habitability = 1000 }
+biomes = [
+  { biome = "heath", weight = 200 },
+  { biome = "highland_moor", weight = 200 },
+  { biome = "steppe", weight = 150 },
+  { biome = "grassland", weight = 100 },
+  { biome = "marsh", weight = 100 },
+  { biome = "alpine", weight = -400 },
+  { biome = "temperate_forest", weight = -200 },
+  { biome = "wet_woodland", weight = -300 },
+]
+upland = 100
+coast = -100
+expansion = 600
+aggression = 600
+prowess_permille = 800
+muster_permille = 1000
+conceal_min = 1001
+home_defense_permille = 0
+odds_min_permille = 700
+awakening_quarrel = 0
+hidden_years = 300
+awakening_population = 0
+settlement_kinds = ["hamlet", "village", "town", "fortress"]
+culture = "goblin"
+stances = [{ race = "dwarf", value = -100 }]
+origin_allies = []
+ally_join_permille = 400
+mining_permille = 0
+# P5-07 r2 4.5: the pace of deep warren delving (a race delves mines or warrens, not both).
+delving_permille = 300
+temper_weights = { steady = 300, warlike = 300, peaceable = 50, grasping = 300, just = 50 }
+general_permille = 250
+hero_permille = 40
+magic_permille = 150
+# P6-02 10.2: readiness to build roads and harbours, and the gate defence of a people
+# whose homes are in the ground (against a host that came over a built way).
+road_permille = 150
+sea_permille = 150
+gate_defense_permille = 0
