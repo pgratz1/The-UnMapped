@@ -1234,16 +1234,26 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                 }
             }
         }
+        // The distances come in the level grid's steps, so some bands hold
+        // no tile: each non-empty band is compared with the one before it.
         bool rising = false;
         godot::String txt;
+        int first = -1, prev = -1;
         for (int b = 0; b < BANDS; ++b) {
             const auto bi = static_cast<std::size_t>(b);
             txt += (b > 0 ? ", " : "") + num(2 * b) + " to " + num(2 * b + 2) + " m " + num(reeds[bi]) + " in " + num(tiles[bi]);
-            if (b > 0 && tiles[bi] > 0 && tiles[bi - 1] > 0) {
-                rising = rising || reeds[bi] * tiles[bi - 1] * 100 > 115 * reeds[bi - 1] * tiles[bi] + 100 * tiles[bi - 1] * tiles[bi] / 10;
+            if (tiles[bi] == 0) {
+                continue;
             }
+            if (prev >= 0) {
+                const auto pi = static_cast<std::size_t>(prev);
+                rising = rising || reeds[bi] * tiles[pi] * 100 > 115 * reeds[pi] * tiles[bi] + 10 * tiles[pi] * tiles[bi];
+            }
+            first = first < 0 ? b : first;
+            prev = b;
         }
-        const bool first_most = tiles[0] > 0 && tiles[BANDS - 1] > 0 && reeds[0] * tiles[BANDS - 1] > reeds[BANDS - 1] * tiles[0];
+        const bool first_most = first >= 0 && prev > first &&
+                                reeds[static_cast<std::size_t>(first)] * tiles[static_cast<std::size_t>(prev)] > reeds[static_cast<std::size_t>(prev)] * tiles[static_cast<std::size_t>(first)];
         c.check(!cells.empty() && first_most && !rising,
                 "T241 reeds at " + num(static_cast<std::int64_t>(cells.size())) + " lake shore cover cells, by distance past the waterline (reeds in dry tiles): " + txt);
     }
