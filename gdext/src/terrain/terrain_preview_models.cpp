@@ -1210,6 +1210,13 @@ bool TerrainPreview::build_real_models() {
             }
             if (sp.kind == terrain::ROCK_KIND) {
                 vm.rock_samples = terrain::rock_samples(foot_points[0]);
+                // V3D-15 r3: the rock as the walk stands on it (unit diameter).
+                vm.walk_points = terrain::decimate_points(foot_points[0], terrain::ROCK_POINT_CELL);
+                if (walk_keep_tris_) {
+                    for (const std::int32_t i : bark0_i) {
+                        vm.walk_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
+                    }
+                }
             } else if (sp.kind != 2) {
                 // Trees, snags, dead trees and stumps (shrubs stand as before).
                 const std::vector<std::array<float, 3>> pts = terrain::lower_surface_points(bark0_v, bark0_i);
@@ -1224,6 +1231,18 @@ bool TerrainPreview::build_real_models() {
                 std::vector<int> stem_counts;
                 vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count, &stem_counts);
                 vm.circles = terrain::trunk_circles(vm.stems, stem_counts, gl.trunk_r);  // V3D-15 6.4
+                vm.walk_profile = terrain::tree_profile(bark0_v, bark0_i);                // V3D-15 r3
+                if (walk_keep_tris_) {
+                    const double top = vm.walk_profile.base + terrain::TREE_PROFILE_M;
+                    for (std::size_t t = 0; t + 3 <= bark0_i.size(); t += 3) {
+                        const auto& ta = bark0_v[static_cast<std::size_t>(bark0_i[t])];
+                        const auto& tb = bark0_v[static_cast<std::size_t>(bark0_i[t + 1])];
+                        const auto& tc = bark0_v[static_cast<std::size_t>(bark0_i[t + 2])];
+                        if (static_cast<double>(std::min({ta[1], tb[1], tc[1]})) < top) {
+                            vm.walk_tris.insert(vm.walk_tris.end(), {ta, tb, tc});
+                        }
+                    }
+                }
                 vm.foot[0].insert(vm.foot[0].end(), vm.stems.begin(), vm.stems.end());
                 for (const auto& q : vm.stems) {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));

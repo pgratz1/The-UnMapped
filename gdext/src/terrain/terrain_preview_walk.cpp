@@ -15,13 +15,17 @@
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/dir_access.hpp>
 #include <godot_cpp/classes/display_server.hpp>
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input.hpp>
 #include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/label.hpp>
+#include <godot_cpp/classes/control.hpp>
 #include <godot_cpp/classes/os.hpp>
+#include <godot_cpp/classes/text_server.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
+#include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/viewport_texture.hpp>
@@ -30,6 +34,7 @@
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
+#include "terrain/crags.hpp"
 #include "terrain/terrain_preview.hpp"
 
 namespace unmapped {
@@ -46,6 +51,10 @@ std::string to_utf8(const godot::String& text) {
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
 constexpr std::size_t WALK_CACHE_CELLS = 64;  // 6.4
+constexpr double WALK_PREFETCH_ABOVE_M = 64.0; // r3: flying this low, the cells round the feet are built too
+constexpr double WALK_HOLD_REACH_M = 1.0;      // r3: the cells of points this near the feet must be built to move
+constexpr double TOUR_TEXT_SECONDS = 8.0;      // r3 (item 5): the tour text's time on screen, then
+constexpr double TOUR_TEXT_FADE_SECONDS = 1.5; // its fade
 constexpr int WALK_AHEAD = 2;                 // the 5 x 5 cells round the player
 
 std::string ms2(std::uint64_t usec) {
@@ -70,6 +79,32 @@ void TerrainPreview::walk_options_done(const godot::PackedStringArray& /*args*/)
     if (walk_active_) {
         hud_details_ = false;  // 8.2: the short HUD in interactive runs
     }
+    walk_keep_tris_ = option_given("--walk-check");
+    walk_sync_ = !walk_active_;  // the checks build a missing cell where it is needed
+    if ((walk_active_ || walk_keep_tris_) && camera_ != nullptr) {
+        // r3: the near plane of 1 m cut whatever came nearer (a trunk, a
+        // boulder, the lake's surface ahead of the eye); VR's 0.05 m.
+        camera_->set_near(WALK_NEAR_M);
+    }
+    if (walk_active_) {
+        walk_script_load();
+    } else if (!walk_opts_.script.empty()) {
+        godot::UtilityFunctions::print("TerrainPreview: --walk-script needs an interactive run (it is ignored)");
+    }
+}
+
+double TerrainPreview::walk_radius() const {
+    if (camera_ == nullptr) {
+        return terrain::PLAYER_R;
+    }
+    double aspect = 16.0 / 9.0;
+    if (get_viewport() != nullptr) {
+        const godot::Rect2 r = get_viewport()->get_visible_rect();
+        if (r.size.y > 0.0f) {
+            aspect = static_cast<double>(r.size.x / r.size.y);
+        }
+    }
+    return terrain::walk_clearance(static_cast<double>(camera_->get_near()), static_cast<double>(camera_->get_fov()), aspect);
 }
 
 std::array<int, 2> TerrainPreview::walk_cell_of(double X, double Z) const {
@@ -85,16 +120,19 @@ terrain::WalkWorld TerrainPreview::walk_world() {
     w.collide.support = [this](double X, double Z) {
         const auto x = static_cast<float>(X);
         const auto z = static_cast<float>(Z);
-        return static_cast<double>(terrain::swim_support(terrain::ground_drawn(scene_.field, x, z), water_level_at(x, z),
-                                                         static_cast<float>(terrain::EYE_M)));
+        // r3 (item 4): the eye about 1 m above deep water (VR keeps swim_support).
+        const std::optional<float> level = water_level_at(x, z);
+        return terrain::flat_wade_support(static_cast<double>(terrain::ground_drawn(scene_.field, x, z)),
+                                          level ? std::optional<double>(static_cast<double>(*level)) : std::nullopt);
     };
+    w.collide.radius = walk_radius();
     w.ground = [this](double X, double Z) {
         return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
     };
     if (!walk_opts_.no_collide) {
         w.collide.shapes_at = [this](double X, double Z) {
             const std::array<int, 2> c = walk_cell_of(X, Z);
-            return walk_cell(c[0], c[1], true);
+            return walk_cell(c[0], c[1], walk_sync_);
         };
     }
     w.bound = scene_.layout ? 16.0 * static_cast<double>(scene_.layout->n) - 1.0 : 1.0e9;
@@ -209,9 +247,26 @@ void TerrainPreview::walk_process(double delta) {
     in.pitch_deg = static_cast<double>(pending_pitch_);
     pending_yaw_ = 0.0f;
     pending_pitch_ = 0.0f;
+    (void)walk_script_frame(in);
     boost_ = in.keys.ctrl || walk_.latch;
     walk_cells_frame();
-    const terrain::WalkWorld world = walk_world();
+    terrain::WalkWorld world = walk_world();
+    if (walk_.mode == terrain::WalkMode::walk && !walk_opts_.no_collide && scene_.layout) {
+        // r3 (item 7): no main-thread build while walking: until the cells
+        // round the feet are built (on workers) the walker waits.
+        const int n = scene_.layout->n;
+        for (const double ox : {-WALK_HOLD_REACH_M, 0.0, WALK_HOLD_REACH_M}) {
+            for (const double oz : {-WALK_HOLD_REACH_M, 0.0, WALK_HOLD_REACH_M}) {
+                const std::array<int, 2> c = walk_cell_of(walk_.x + ox, walk_.z + oz);
+                if (c[0] >= 0 && c[1] >= 0 && c[0] < n && c[1] < n && walk_cells_.find(c[1] * n + c[0]) == walk_cells_.end()) {
+                    world.hold = true;
+                }
+            }
+        }
+        if (world.hold) {
+            ++walk_holds_;
+        }
+    }
     walk_late_usec_ = 0;
     const std::uint64_t t0 = now_usec();
     const terrain::WalkEvents ev = terrain::walk_step(walk_, in, delta, world);
@@ -231,7 +286,153 @@ void TerrainPreview::walk_process(double delta) {
         show_status();
     }
     vr_shot_drain(false);  // F2's pictures
+    flat_tour_text_frame();
+    if (open_button_ != nullptr && !hud_off_) {
+        // r3 (item 6): the button only while the mouse is free.
+        const bool show = !mouse_.captured;
+        if (open_button_->is_visible() != show) {
+            open_button_->set_visible(show);
+        }
+    }
     update_hud();
+}
+
+// --- r3: --walk-script ---------------------------------------------------------------------
+
+void TerrainPreview::walk_script_load() {
+    if (walk_opts_.script.empty()) {
+        return;
+    }
+    const godot::String text = godot::FileAccess::get_file_as_string(to_godot(walk_opts_.script));
+    std::string error;
+    walk_script_ = terrain::parse_walk_script(to_utf8(text), &error);
+    if (!error.empty() || walk_script_.empty()) {
+        godot::UtilityFunctions::printerr("TerrainPreview: --walk-script ", to_godot(walk_opts_.script), ": ",
+                                          to_godot(error.empty() ? std::string("no steps") : error));
+        walk_script_.clear();
+        return;
+    }
+    walk_script_on_ = true;
+    walk_script_at_ = 0;
+    walk_script_left_ = -1;
+    godot::UtilityFunctions::print("walk: script ", to_godot(walk_opts_.script), ", ", static_cast<int64_t>(walk_script_.size()), " steps");
+}
+
+bool TerrainPreview::walk_script_frame(terrain::WalkInput& in) {
+    if (!walk_script_on_) {
+        return false;
+    }
+    in.keys = terrain::WalkKeys{};
+    while (walk_script_at_ < walk_script_.size()) {
+        const terrain::WalkScriptStep& st = walk_script_[walk_script_at_];
+        switch (st.op) {
+            case terrain::WalkScriptStep::Op::shot:
+                flat_shot();
+                ++walk_script_at_;
+                continue;
+            case terrain::WalkScriptStep::Op::tour:
+                (void)tour_step_flat(1);
+                ++walk_script_at_;
+                continue;
+            case terrain::WalkScriptStep::Op::quit:
+                vr_shot_drain(true);
+                walk_script_on_ = false;
+                godot::UtilityFunctions::print("walk: script done");
+                get_tree()->quit(0);
+                return true;
+            case terrain::WalkScriptStep::Op::aim:
+            case terrain::WalkScriptStep::Op::press: {
+                const bool press = st.op == terrain::WalkScriptStep::Op::press;
+                if (walk_script_left_ < 0) {
+                    // The n-th nearest tree or rock round the walker (built here: a script, not play).
+                    std::vector<std::array<double, 3>> found;  // distance, x, z
+                    const std::array<int, 2> c = walk_cell_of(walk_.x, walk_.z);
+                    for (const auto& [key, shapes] : walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, true)) {
+                        (void)key;
+                        for (const terrain::Shape& sh : shapes) {
+                            const bool rock = sh.kind == terrain::Shape::Kind::rock;
+                            if (rock != st.rock || (!rock && sh.kind != terrain::Shape::Kind::tree)) {
+                                continue;
+                            }
+                            double tx = sh.ox, tz = sh.oz;
+                            if (!rock && sh.slabs) {
+                                // The trunk where the eye meets it (a leaning stem is aimed at there).
+                                double best = 1e30;
+                                for (const terrain::Slab& sl : *sh.slabs) {
+                                    const double dy = std::abs(0.5 * (sl.y0 + sl.y1) - walk_.camera_y);
+                                    if (dy < best) {
+                                        best = dy;
+                                        tx = sl.o.cx;
+                                        tz = sl.o.cz;
+                                    }
+                                }
+                            }
+                            const double d = std::hypot(tx - walk_.x, tz - walk_.z);
+                            if (std::none_of(found.begin(), found.end(), [&](const auto& f) { return std::abs(f[0] - d) < 1e-6; })) {
+                                found.push_back({d, tx, tz});
+                            }
+                        }
+                    }
+                    std::sort(found.begin(), found.end());
+                    const auto nth = static_cast<std::size_t>(st.value) - 1;
+                    if (nth >= found.size()) {
+                        godot::UtilityFunctions::print("walk: script finds no ", st.rock ? "rock" : "tree", " to aim at");
+                        ++walk_script_at_;
+                        continue;
+                    }
+                    walk_script_target_ = {found[nth][1], found[nth][2]};
+                    walk_script_last_ = {walk_.x, walk_.z};
+                    walk_script_still_ = 0;
+                    walk_script_left_ = press ? 900 : 1;
+                    godot::UtilityFunctions::print("walk: script aims at a ", st.rock ? "rock" : "tree", " ", found[nth][0], " m away");
+                }
+                const double h = std::atan2(walk_script_target_[0] - walk_.x, -(walk_script_target_[1] - walk_.z)) * 180.0 / 3.14159265358979323846;
+                in.yaw_deg += std::remainder(h - walk_.heading_deg, 360.0);
+                if (press) {
+                    // W towards the target, turned to it every frame, until the walker is stopped.
+                    in.keys.w = true;
+                    const double moved = std::hypot(walk_.x - walk_script_last_[0], walk_.z - walk_script_last_[1]);
+                    walk_script_last_ = {walk_.x, walk_.z};
+                    walk_script_still_ = moved < 0.002 ? walk_script_still_ + 1 : 0;
+                }
+                if (--walk_script_left_ <= 0 || walk_script_still_ >= 20) {
+                    if (press) {
+                        char line[120];
+                        std::snprintf(line, sizeof line, "walk: script pressed to %.2f m from the target's axis", std::hypot(walk_script_target_[0] - walk_.x, walk_script_target_[1] - walk_.z));
+                        godot::UtilityFunctions::print(line);
+                    }
+                    walk_script_left_ = -1;
+                    ++walk_script_at_;
+                }
+                return true;
+            }
+            case terrain::WalkScriptStep::Op::turn:
+            case terrain::WalkScriptStep::Op::pitch:
+                (st.op == terrain::WalkScriptStep::Op::turn ? in.yaw_deg : in.pitch_deg) += st.value;
+                ++walk_script_at_;
+                return true;
+            case terrain::WalkScriptStep::Op::keys:
+                if (walk_script_left_ < 0) {
+                    walk_script_left_ = st.frames;
+                }
+                in.keys = st.keys;
+                if (--walk_script_left_ <= 0) {
+                    walk_script_left_ = -1;
+                    ++walk_script_at_;
+                    if (st.keys.w || st.keys.a || st.keys.s || st.keys.d) {
+                        // Where the step ended (for reading a picture run's log).
+                        char line[160];
+                        std::snprintf(line, sizeof line, "walk: script step %zu ended at %.2f %.2f, feet %.2f, %s, frames held so far %llu", walk_script_at_,
+                                      walk_.x, walk_.z, walk_.f, walk_.on_ground ? "on the ground" : "in the air",
+                                      static_cast<unsigned long long>(walk_holds_));
+                        godot::UtilityFunctions::print(line);
+                    }
+                }
+                return true;
+        }
+    }
+    walk_script_on_ = false;
+    return true;
 }
 
 // --- Keys --------------------------------------------------------------------------------
@@ -269,6 +470,7 @@ void TerrainPreview::walk_key(const godot::InputEventKey& key) {
             break;
         case godot::KEY_F3:
             hud_details_ = !hud_details_;
+            show_status();  // r3: the load and status lines only with details
             update_hud();
             break;
         case godot::KEY_F11: {
@@ -357,6 +559,9 @@ void TerrainPreview::walk_view_key(char letter) {
         case 'P':
         case 'O':
             walk_cells_clear();  // 6.4: what blocks may have changed
+            if (walk_.mode == terrain::WalkMode::walk && !walk_opts_.no_collide) {
+                walk_build_around(walk_.x, walk_.z);  // r3: the view key's reload holds the frame anyway
+            }
             break;
         default:
             break;
@@ -366,17 +571,107 @@ void TerrainPreview::walk_view_key(char letter) {
 
 // --- Collision cells (6.4) --------------------------------------------------------------
 
+void TerrainPreview::walk_rock_points_open() {
+    for (auto& v : walk_rock_points_) {
+        for (auto& l : v) {
+            l.clear();
+        }
+    }
+    for (auto& v : walk_rock_tris_) {
+        v.clear();
+    }
+    walk_crag_points_.clear();
+    walk_crag_tris_.clear();
+    if (!walk_active_ && !walk_keep_tris_) {
+        return;
+    }
+    // The boulder draw sets as rock_shapes_open: the placeholder shapes'
+    // LOD 0 and the real rocks' first variants (unit diameter: ROCK_POINT_CELL).
+    for (int shape = 0; shape < terrain::BOULDER_SHAPES; ++shape) {
+        const terrain::MeshData mesh = terrain::build_boulder_mesh(shape, 0);
+        std::vector<std::array<float, 3>> v;
+        for (std::size_t i = 0; i + 3 <= mesh.positions.size(); i += 3) {
+            v.push_back({mesh.positions[i], mesh.positions[i + 1], mesh.positions[i + 2]});
+        }
+        for (std::size_t l = 0; l < terrain::ROCK_POINT_CELLS.size(); ++l) {
+            walk_rock_points_[static_cast<std::size_t>(shape)][l] = terrain::decimate_points(v, terrain::ROCK_POINT_CELLS[l]);
+        }
+        if (walk_keep_tris_) {
+            walk_rock_tris_[static_cast<std::size_t>(shape)] = v;
+        }
+    }
+    for (int set = terrain::BOULDER_SHAPES; set < terrain::BOULDER_SETS; ++set) {
+        const VariantModel* vm = models_.variant(10 + set - terrain::BOULDER_SHAPES, 0);
+        if (vm != nullptr) {
+            for (std::size_t l = 0; l < terrain::ROCK_POINT_CELLS.size(); ++l) {
+                walk_rock_points_[static_cast<std::size_t>(set)][l] = l == 0 ? vm->walk_points : terrain::decimate_points(vm->walk_points, terrain::ROCK_POINT_CELLS[l]);
+            }
+            walk_rock_tris_[static_cast<std::size_t>(set)] = vm->walk_tris;
+        }
+    }
+    // The crag prototypes at LOD 0 (unit box).
+    walk_crag_points_.resize(terrain::CRAG_PROTOS);
+    walk_crag_tris_.resize(terrain::CRAG_PROTOS);
+    for (int p = 0; p < terrain::CRAG_PROTOS; ++p) {
+        const terrain::CragMesh m = terrain::build_crag_mesh(scene_.seed, p, 0);
+        std::vector<std::array<float, 3>> v;
+        for (std::size_t i = 0; i + 3 <= m.positions.size(); i += 3) {
+            v.push_back({m.positions[i], m.positions[i + 1], m.positions[i + 2]});
+        }
+        walk_crag_points_[static_cast<std::size_t>(p)] = terrain::decimate_points(v, terrain::CRAG_POINT_CELL);
+        if (walk_keep_tris_) {
+            walk_crag_tris_[static_cast<std::size_t>(p)] = v;
+        }
+    }
+}
+
 std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool trees) const {
-    std::vector<terrain::Shape> all;
+    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(cx, cy, cx, cy, trees);
+    if (block.empty()) {
+        return {};
+    }
+    return std::move(block.begin()->second);
+}
+
+namespace {
+// A tree's trunk slabs reach at most this far from its foot (a lean of 0.5 over 9 m, and the flare).
+constexpr double WALK_TREE_REACH_M = 6.0;
+}  // namespace
+
+std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees) const {
+    std::map<int, std::vector<terrain::Shape>> out;
     if (!scene_.layout) {
-        return all;
+        return out;
     }
     const int n = scene_.layout->n;
-    if (cx < 0 || cy < 0 || cx >= n || cy >= n) {
-        return all;
+    cx0 = std::max(cx0, 0);
+    cy0 = std::max(cy0, 0);
+    cx1 = std::min(cx1, n - 1);
+    cy1 = std::min(cy1, n - 1);
+    if (cx0 > cx1 || cy0 > cy1) {
+        return out;
     }
-    const int x0 = std::max(cx - 1, 0), y0 = std::max(cy - 1, 0), x1 = std::min(cx + 2, n), y1 = std::min(cy + 2, n);
-    // Trees and snags as the near tier draws them.
+    // Every instance lies within 8 m of its own cell: the block's neighbours hold all that reach it.
+    const int x0 = std::max(cx0 - 1, 0), y0 = std::max(cy0 - 1, 0), x1 = std::min(cx1 + 2, n), y1 = std::min(cy1 + 2, n);
+    std::vector<terrain::Shape> all;
+    // The block's area: a body is built only where it can reach it (the
+    // neighbour cells are read for what reaches in, not built whole).
+    const terrain::Vec2 lo = terrain::cell_to_world(*scene_.layout, cx0, cy0), hi = terrain::cell_to_world(*scene_.layout, cx1, cy1);
+    const double bx0 = static_cast<double>(std::min(lo.x, hi.x)) - 8.0 - terrain::BODY_R_MAX_M, bx1 = static_cast<double>(std::max(lo.x, hi.x)) + 8.0 + terrain::BODY_R_MAX_M;
+    const double bz0 = static_cast<double>(std::min(lo.z, hi.z)) - 8.0 - terrain::BODY_R_MAX_M, bz1 = static_cast<double>(std::max(lo.z, hi.z)) + 8.0 + terrain::BODY_R_MAX_M;
+    const auto reaches = [&](double x, double z, double r) { return x + r >= bx0 && x - r <= bx1 && z + r >= bz0 && z - r <= bz1; };
+    const auto points_reach = [&](const std::vector<std::array<double, 3>>& p) {
+        for (const auto& q : p) {
+            if (reaches(q[0], q[2], 0.0)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto ground = [this](double X, double Z) {
+        return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+    };
+    // Trees and snags as the near tier draws them: r3, the slabs of their bark.
     if (trees && scene_.vegetation && !no_trees_ && veg_inputs_.layout != nullptr) {
         float f[16];
         for (const terrain::Candidate& c : terrain::place_candidates(veg_inputs_, x0, y0, x1, y1)) {
@@ -384,12 +679,22 @@ std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool
                 continue;
             }
             const double ox = static_cast<double>(c.instance.x), oz = static_cast<double>(c.instance.z);
+            if (!reaches(ox, oz, WALK_TREE_REACH_M)) {
+                continue;
+            }
             const double scale = static_cast<double>(c.instance.scale_pm) / 1000.0;
             const double margin = static_cast<double>(terrain::TREE_ROCK_MARGIN_M[c.kind]) * scale;
             if (scene_.v9) {
                 const NearPick pick = near_pick(veg_inputs_, species_world_, scene_.caps, models_, 0, c, f);
                 if (pick.out == NearPick::Out::none) {
                     continue;
+                }
+                if (pick.out == NearPick::Out::model && !pick.vm->walk_profile.slabs.empty()) {
+                    const std::size_t before = all.size();
+                    terrain::place_tree_body(pick.vm->walk_profile, f, ground(ox, oz), ox, oz, all);
+                    if (all.size() > before) {
+                        continue;
+                    }
                 }
                 if (pick.out == NearPick::Out::model && !pick.vm->circles.empty()) {
                     terrain::place_trunk_circles(pick.vm->circles, f, ox, oz, all);
@@ -399,40 +704,145 @@ std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool
             all.push_back(terrain::Shape::circle(ox, oz, margin, terrain::ObstacleWhat::tree));
         }
     }
-    // Settled boulders of 0.8 m or more.
+    // r3: every boulder as a solid from the ground to its drawn top (a low
+    // one is stepped onto, a high one blocks, any is stood on).
+    std::vector<std::array<double, 3>> pts;
     if (boulders_on_ && boulder_inputs_.layout != nullptr && boulder_inputs_.field != nullptr) {
         for (const terrain::Boulder& b : terrain::place_boulders(boulder_inputs_, x0, y0, x1, y1)) {
-            if (!terrain::boulder_blocks(static_cast<double>(b.d))) {
+            if (static_cast<double>(b.d) < terrain::BOULDER_WALK_MIN_D_M || !reaches(static_cast<double>(b.x), static_cast<double>(b.z), static_cast<double>(b.d))) {
                 continue;
             }
             const int set = terrain::boulder_set(b, rock_shapes_);
-            const terrain::BoulderFootprint fp = terrain::boulder_footprint(b, rock_shapes_.samples[static_cast<std::size_t>(set)], scene_.field);
-            if (!(fp.reach > 0.0f)) {
+            const auto& model = walk_rock_points_[static_cast<std::size_t>(set)][static_cast<std::size_t>(terrain::rock_point_level(static_cast<double>(b.d)))];
+            if (model.empty()) {
                 continue;
             }
-            std::array<double, 16> r{};
-            for (std::size_t k = 0; k < r.size(); ++k) {
-                r[k] = static_cast<double>(fp.r[k]);
+            const std::vector<float> m = terrain::boulder_buffer(std::span<const terrain::Boulder>(&b, 1));
+            terrain::transform_points(model, m.data(), pts);
+            if (!points_reach(pts)) {
+                continue;
             }
-            terrain::Shape s = terrain::Shape::footprint(static_cast<double>(fp.x), static_cast<double>(fp.z), r);
-            s.ox = static_cast<double>(b.x);
-            s.oz = static_cast<double>(b.z);
-            all.push_back(s);
+            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(b.x), static_cast<double>(b.z), ground);
+            if (body) {
+                all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::boulder));
+            }
         }
     }
-    // Placed rock: large and medium pieces standing STEP_UP_M or more.
-    if (rock_exclusion_.crags != nullptr) {
+    // Placed rock: large and medium pieces as solids (small pieces are not built, 6.1).
+    if (rock_exclusion_.crags != nullptr && walk_crag_points_.size() == static_cast<std::size_t>(terrain::CRAG_PROTOS)) {
         const terrain::CragIndex index(*rock_exclusion_.crags, nullptr, x0, y0, x1, y1);
+        float m[terrain::CRAG_FLOATS];
         for (const terrain::CragPiece& p : index.pieces()) {
-            if (!terrain::crag_blocks(p.cls, static_cast<double>(p.origin[1] + p.basis[4]), static_cast<double>(p.ground))) {
+            if (p.cls != terrain::CRAG_LARGE && p.cls != terrain::CRAG_MEDIUM) {
                 continue;
             }
-            all.push_back(terrain::Shape::rect(static_cast<double>(p.fx), static_cast<double>(p.fz), static_cast<double>(p.ux),
-                                               static_cast<double>(p.uz), static_cast<double>(p.hu), static_cast<double>(p.hv)));
+            terrain::crag_instance(p, m);
+            terrain::transform_points(walk_crag_points_[p.proto], m, pts);
+            if (!points_reach(pts)) {
+                continue;
+            }
+            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(p.fx), static_cast<double>(p.fz), ground);
+            if (body) {
+                all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::rock));
+            }
         }
     }
-    const terrain::Vec2 c = terrain::cell_to_world(*scene_.layout, cx, cy);
-    return terrain::cell_list(all, static_cast<double>(c.x) - 8.0, static_cast<double>(c.z) - 8.0, 16.0);
+    for (int cy = cy0; cy <= cy1; ++cy) {
+        for (int cx = cx0; cx <= cx1; ++cx) {
+            const terrain::Vec2 c = terrain::cell_to_world(*scene_.layout, cx, cy);
+            out.emplace(cy * n + cx, terrain::cell_list(all, static_cast<double>(c.x) - 8.0, static_cast<double>(c.z) - 8.0, 16.0));
+        }
+    }
+    return out;
+}
+
+std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double X, double Z, double radius, bool trees) const {
+    std::vector<WalkTri> out;
+    if (!scene_.layout) {
+        return out;
+    }
+    const int n = scene_.layout->n;
+    const std::array<int, 2> c = walk_cell_of(X, Z);
+    const int reach = static_cast<int>(std::ceil(radius / 16.0)) + 1;
+    const int x0 = std::max(c[0] - reach, 0), y0 = std::max(c[1] - reach, 0), x1 = std::min(c[0] + reach + 1, n), y1 = std::min(c[1] + reach + 1, n);
+    const auto near_here = [&](double x, double z) { return std::hypot(x - X, z - Z) <= radius; };
+    const auto add = [&](const std::vector<std::array<float, 3>>& model, const float* m, double ox, double oz, terrain::ObstacleWhat what) {
+        std::vector<std::array<double, 3>> w;
+        terrain::transform_points(model, m, w);
+        for (std::size_t i = 0; i + 3 <= w.size(); i += 3) {
+            if (!near_here(w[i][0], w[i][2]) && !near_here(w[i + 1][0], w[i + 1][2]) && !near_here(w[i + 2][0], w[i + 2][2])) {
+                continue;
+            }
+            out.push_back(WalkTri{w[i], w[i + 1], w[i + 2], ox, oz, what});
+        }
+    };
+    if (trees && scene_.v9 && scene_.vegetation && !no_trees_ && trees_visible_ && veg_inputs_.layout != nullptr) {
+        float f[16];
+        for (const terrain::Candidate& cand : terrain::place_candidates(veg_inputs_, x0, y0, x1, y1)) {
+            if (!terrain::tree_kind_blocks(cand.kind)) {
+                continue;
+            }
+            const NearPick pick = near_pick(veg_inputs_, species_world_, scene_.caps, models_, 0, cand, f);
+            if (pick.out == NearPick::Out::model) {
+                add(pick.vm->walk_tris, f, static_cast<double>(cand.instance.x), static_cast<double>(cand.instance.z), terrain::ObstacleWhat::tree);
+            }
+        }
+    }
+    if (boulders_on_ && boulder_inputs_.layout != nullptr && boulder_inputs_.field != nullptr) {
+        for (const terrain::Boulder& b : terrain::place_boulders(boulder_inputs_, x0, y0, x1, y1)) {
+            const int set = terrain::boulder_set(b, rock_shapes_);
+            const std::vector<float> m = terrain::boulder_buffer(std::span<const terrain::Boulder>(&b, 1));
+            add(walk_rock_tris_[static_cast<std::size_t>(set)], m.data(), static_cast<double>(b.x), static_cast<double>(b.z), terrain::ObstacleWhat::boulder);
+        }
+    }
+    if (rock_exclusion_.crags != nullptr && walk_crag_tris_.size() == static_cast<std::size_t>(terrain::CRAG_PROTOS)) {
+        const terrain::CragIndex index(*rock_exclusion_.crags, nullptr, x0, y0, x1, y1);
+        float m[terrain::CRAG_FLOATS];
+        for (const terrain::CragPiece& p : index.pieces()) {
+            if (p.cls != terrain::CRAG_LARGE && p.cls != terrain::CRAG_MEDIUM) {
+                continue;
+            }
+            terrain::crag_instance(p, m);
+            add(walk_crag_tris_[p.proto], m, static_cast<double>(p.fx), static_cast<double>(p.fz), terrain::ObstacleWhat::rock);
+        }
+    }
+    return out;
+}
+
+std::vector<std::string> TerrainPreview::walk_check_near_list(double X, double Z, double heading_deg, double radius) const {
+    std::vector<std::string> out;
+    if (!scene_.layout || !scene_.v9 || veg_inputs_.layout == nullptr) {
+        return out;
+    }
+    const int n = scene_.layout->n;
+    const std::array<int, 2> c = walk_cell_of(X, Z);
+    const int x0 = std::max(c[0] - 1, 0), y0 = std::max(c[1] - 1, 0), x1 = std::min(c[0] + 2, n), y1 = std::min(c[1] + 2, n);
+    float f[16];
+    for (const terrain::Candidate& cand : terrain::place_candidates(veg_inputs_, x0, y0, x1, y1)) {
+        const double dx = static_cast<double>(cand.instance.x) - X, dz = static_cast<double>(cand.instance.z) - Z;
+        const double d = std::hypot(dx, dz);
+        if (d > radius) {
+            continue;
+        }
+        double bearing = std::atan2(dx, -dz) * 180.0 / 3.14159265358979323846 - heading_deg;
+        bearing = std::fmod(bearing + 540.0, 360.0) - 180.0;
+        const terrain::SpeciesPick sp = terrain::species_pick_capped(species_world_, scene_.caps, cand);
+        const NearPick pick = near_pick(veg_inputs_, species_world_, scene_.caps, models_, 0, cand, f);
+        char line[400];
+        const int slot = sp.slot;
+        const char* name = slot >= 0 && slot < terrain::SPECIES_SLOTS ? terrain::SPECIES[static_cast<std::size_t>(slot)].name : "placeholder";
+        const std::array<float, 2> l0 = slot >= 0 ? terrain::lod_tile_switch(slot, 0) : std::array<float, 2>{0.0f, 0.0f};
+        const std::array<float, 2> l1 = slot >= 0 ? terrain::lod_tile_switch(slot, 1) : std::array<float, 2>{0.0f, 0.0f};
+        std::snprintf(line, sizeof line,
+                      "kind %d slot %d (%s) variant %d drawn %d out %d at %.1f m bearing %+.0f deg, height scale %.2f, lean %.2f %.2f; LOD 0 to %.1f m, LOD 1 %.1f to %.1f m; "
+                      "model asset %d lods %d cls %d",
+                      static_cast<int>(cand.kind), slot, name, sp.variant, sp.drawn ? 1 : 0, static_cast<int>(pick.out), d, bearing, static_cast<double>(f[5]),
+                      static_cast<double>(f[1]), static_cast<double>(f[9]), static_cast<double>(l0[1]), static_cast<double>(l1[0]), static_cast<double>(l1[1]),
+                      pick.vm != nullptr ? static_cast<int>(pick.vm->asset) : -1, pick.vm != nullptr ? static_cast<int>(pick.vm->lods.size()) : 0,
+                      pick.vm != nullptr ? pick.vm->cls : -1);
+        out.emplace_back(line);
+    }
+    return out;
 }
 
 const std::vector<terrain::Shape>* TerrainPreview::walk_cell(int cx, int cy, bool late) {
@@ -451,7 +861,8 @@ const std::vector<terrain::Shape>* TerrainPreview::walk_cell(int cx, int cy, boo
     if (!late) {
         return nullptr;
     }
-    // Not built yet: on the main thread now (counted late).
+    // Not built yet: on the main thread now (counted late; only the checks
+    // come here: an interactive walk waits for the workers, r3).
     const std::uint64_t t0 = now_usec();
     WalkCell cell;
     cell.shapes = walk_build_cell(cx, cy, trees_visible_);
@@ -481,17 +892,39 @@ const std::vector<terrain::Shape>* TerrainPreview::walk_cell(int cx, int cy, boo
 }
 
 void TerrainPreview::walk_build_around(double X, double Z) {
-    // 6.4: at a placement, the 3 x 3 cells round the feet on the main thread.
+    // 6.4: at a placement, the 3 x 3 cells round the feet on the main
+    // thread; r3: in one placement pass over their neighbours.
+    if (!scene_.layout) {
+        return;
+    }
     const std::array<int, 2> c = walk_cell_of(X, Z);
-    const std::uint64_t t0 = now_usec();
-    const std::uint64_t late_before = walk_cells_late_;
+    const int n = scene_.layout->n;
+    bool missing = false;
     for (int dy = -1; dy <= 1; ++dy) {
         for (int dx = -1; dx <= 1; ++dx) {
-            (void)walk_cell(c[0] + dx, c[1] + dy, true);
+            const int x = c[0] + dx, y = c[1] + dy;
+            missing = missing || (x >= 0 && y >= 0 && x < n && y < n && walk_cells_.find(y * n + x) == walk_cells_.end());
         }
     }
-    walk_cells_late_ = late_before;  // placement builds are main-thread builds, not late ones
+    if (!missing) {
+        walk_place_build_usec_ = 0;
+        return;
+    }
+    const std::uint64_t t0 = now_usec();
+    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, trees_visible_);
+    for (auto& [key, shapes] : block) {
+        if (walk_cells_.find(key) != walk_cells_.end()) {
+            continue;
+        }
+        WalkCell cell;
+        cell.shapes = std::move(shapes);
+        cell.used = ++walk_use_;
+        walk_cells_.emplace(key, std::move(cell));
+        ++walk_cells_built_;
+        ++walk_cells_main_;
+    }
     walk_place_build_usec_ = now_usec() - t0;
+    walk_build_usec_.push_back(walk_place_build_usec_);
 }
 
 void TerrainPreview::walk_build_task(int index) {
@@ -522,8 +955,16 @@ void TerrainPreview::walk_cells_frame() {
             b.out.clear();
         }
     }
-    if (walk_opts_.no_collide || walk_.mode != terrain::WalkMode::walk) {
-        return;  // fly mode needs no cells; finished tasks are still collected
+    if (walk_opts_.no_collide) {
+        return;
+    }
+    if (walk_.mode != terrain::WalkMode::walk) {
+        // r3: flying low, the cells are made ready for landing (a double
+        // Space or Shift down to the ground); higher, none are needed.
+        const double ground = static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(walk_.x), static_cast<float>(walk_.z)));
+        if (walk_.f - ground > WALK_PREFETCH_ABOVE_M) {
+            return;  // finished tasks are still collected
+        }
     }
     // The 5 x 5 cells round the feet, nearest first.
     const std::array<int, 2> c = walk_cell_of(walk_.x, walk_.z);
@@ -636,6 +1077,78 @@ terrain::WalkEvents TerrainPreview::walk_check_step(const terrain::WalkInput& in
 }
 
 void TerrainPreview::walk_check_fly(double x, double camera_y, double z) { terrain::place_fly(walk_, x, camera_y, z, walk_world()); }
+
+// --- The tour text (r3, item 5) ------------------------------------------------------------
+
+void TerrainPreview::flat_tour_text(const std::string& text) {
+    if ((!walk_active_ && !walk_keep_tris_) || hud_ == nullptr) {
+        return;  // scripted runs never show it (the walk check does, for T284)
+    }
+    if (tour_label_ == nullptr) {
+        tour_label_ = memnew(godot::Label);
+        tour_label_->set_name("TourText");
+        tour_label_->set_anchors_preset(godot::Control::PRESET_TOP_WIDE);
+        tour_label_->set_horizontal_alignment(godot::HORIZONTAL_ALIGNMENT_CENTER);
+        tour_label_->set_autowrap_mode(godot::TextServer::AUTOWRAP_WORD_SMART);
+        tour_label_->add_theme_font_size_override("font_size", 44);
+        tour_label_->add_theme_constant_override("outline_size", 14);
+        tour_label_->add_theme_color_override("font_color", godot::Color(1.0f, 0.96f, 0.85f));  // VR's panel colours
+        tour_label_->add_theme_color_override("font_outline_color", godot::Color(0.0f, 0.0f, 0.0f, 0.85f));
+        tour_label_->set_mouse_filter(godot::Control::MOUSE_FILTER_IGNORE);
+        hud_->get_parent()->add_child(tour_label_);
+    }
+    // Centred in the upper part of the view: from a sixth of its height down.
+    const float h = get_viewport() != nullptr ? get_viewport()->get_visible_rect().size.y : 900.0f;
+    tour_label_->set_offset(godot::SIDE_LEFT, 40.0f);
+    tour_label_->set_offset(godot::SIDE_RIGHT, -40.0f);
+    tour_label_->set_offset(godot::SIDE_TOP, h / 6.0f);
+    tour_label_->set_offset(godot::SIDE_BOTTOM, h / 6.0f + 140.0f);
+    tour_label_->set_text(to_godot(text));
+    tour_label_->set_modulate(godot::Color(1.0f, 1.0f, 1.0f, 1.0f));
+    tour_label_->set_visible(true);  // shown with the texts hidden too (F1, H, --hud off)
+    tour_label_since_us_ = now_usec();
+}
+
+void TerrainPreview::flat_tour_text_frame() {
+    if (tour_label_ == nullptr || !tour_label_->is_visible()) {
+        return;
+    }
+    const double t = static_cast<double>(now_usec() - tour_label_since_us_) * 1.0e-6;
+    if (t >= TOUR_TEXT_SECONDS + TOUR_TEXT_FADE_SECONDS) {
+        tour_label_->set_visible(false);
+        return;
+    }
+    const double a = t <= TOUR_TEXT_SECONDS ? 1.0 : 1.0 - (t - TOUR_TEXT_SECONDS) / TOUR_TEXT_FADE_SECONDS;
+    tour_label_->set_modulate(godot::Color(1.0f, 1.0f, 1.0f, static_cast<float>(a)));
+}
+
+void TerrainPreview::walk_check_tour(const std::vector<terrain::TourPlace>& places) {
+    tour_ = places;
+    tour_pos_ = -1;
+}
+
+bool TerrainPreview::walk_check_tour_step(int direction) { return tour_step_flat(direction); }
+
+void TerrainPreview::walk_check_tour_age(double seconds) {
+    tour_label_since_us_ = now_usec() - static_cast<std::uint64_t>(seconds * 1.0e6);
+    flat_tour_text_frame();
+}
+
+void TerrainPreview::walk_check_hide_texts(bool hidden) {
+    text_hidden_ = hidden;
+    if (hud_ != nullptr) {
+        hud_->set_visible(!hidden);
+    }
+    if (status_ != nullptr) {
+        status_->set_visible(!hidden);
+    }
+}
+
+float TerrainPreview::camera_near() const { return camera_ != nullptr ? camera_->get_near() : 0.0f; }
+
+bool TerrainPreview::tour_text_shown() const { return tour_label_ != nullptr && tour_label_->is_visible(); }
+
+std::string TerrainPreview::tour_text_now() const { return tour_label_ != nullptr ? to_utf8(tour_label_->get_text()) : std::string(); }
 
 // --- The picture key (8.3) ----------------------------------------------------------------
 

@@ -778,12 +778,14 @@ bool TerrainPreview::tour_step_flat(int direction) {
     const int count = static_cast<int>(tour_.size());
     tour_pos_ = terrain::tour_index(tour_pos_, count, direction >= 0 ? terrain::TourStep::next : terrain::TourStep::previous);
     const terrain::TourPlace& p = tour_[static_cast<std::size_t>(tour_pos_)];
-    if (walk_active_) {
-        // V3D-15 5: a walk stop (no --above, or above <= 2.2) or a fly stop.
+    if (walk_active_ || walk_keep_tris_) {
+        // V3D-15 5: a walk stop (no --above, or above <= 2.2) or a fly stop
+        // (also in the walk check, r3 T284).
         walk_tour_place(p);
         const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, walk_.heading_deg);
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
         status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
+        flat_tour_text(terrain::tour_panel_text(tour_pos_, count, p.label));  // r3: as VR's panel
         show_status();
         update_hud();
         return true;

@@ -338,6 +338,12 @@ struct VariantModel {
     int stem_count = 0;
     // V3D-15 6.4: the stems' circles for the flat walk's collision.
     terrain::TrunkCircles circles;
+    // V3D-15 r3: the bark's slabs (trees, snags, dead trees) and a rock's
+    // points (rocks) for the walk's shapes; the triangles they come from,
+    // kept for the walk checks only (--walk-check).
+    terrain::TreeProfile walk_profile;
+    std::vector<std::array<float, 3>> walk_points;
+    std::vector<std::array<float, 3>> walk_tris;
 };
 struct ImpostorClass {
     int cells = 0;
@@ -1002,6 +1008,35 @@ public:
     // One collision cell's shapes as the builder makes them (6.4), on the
     // calling thread; trees as drawn when trees are shown.
     [[nodiscard]] std::vector<terrain::Shape> walk_build_cell(int cx, int cy, bool trees) const;
+    // r3: the cells cx0..cx1 x cy0..cy1 (inclusive) from one placement pass
+    // over their neighbours, by key cy n + cx.
+    [[nodiscard]] std::map<int, std::vector<terrain::Shape>> walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees) const;
+    // r3 (checks): the drawn triangles (world) of what blocks within
+    // `radius` of (X, Z): the bark of trees (LOD 0, the profiled height),
+    // boulders and crag pieces, each with its owner's origin. Needs --walk-check.
+    struct WalkTri {
+        std::array<double, 3> a, b, c;
+        double ox = 0.0, oz = 0.0;
+        terrain::ObstacleWhat what = terrain::ObstacleWhat::tree;
+    };
+    [[nodiscard]] std::vector<WalkTri> walk_mesh_triangles(double X, double Z, double radius, bool trees = true) const;
+    // Check only (point 8 of r3): every vegetation candidate within radius m
+    // of (X, Z), with its kind, species, variant, bearing and LOD distances.
+    [[nodiscard]] std::vector<std::string> walk_check_near_list(double X, double Z, double heading_deg, double radius) const;
+    // r3: the body's radius (walk_clearance of the camera) and the camera's near plane.
+    [[nodiscard]] double walk_radius() const;
+    static constexpr float WALK_NEAR_M = 0.05f;  // r3: the flat walk's near plane (VR's)
+    // r3: the tour text of the flat view (item 5): shown, and its text.
+    [[nodiscard]] bool tour_text_shown() const;
+    [[nodiscard]] std::string tour_text_now() const;
+    // r3 check hooks: a tour (B's steps through tour_step_flat), the tour
+    // text as if shown `seconds` ago, F1's hidden texts.
+    void walk_check_tour(const std::vector<terrain::TourPlace>& places);
+    bool walk_check_tour_step(int direction);
+    void walk_check_tour_age(double seconds);
+    void walk_check_hide_texts(bool hidden);
+    [[nodiscard]] godot::Label* tour_label() const noexcept { return tour_label_; }
+    [[nodiscard]] float camera_near() const;
     // Check hooks (T250 to T253): a walk placement at (x, z) with its line
     // printed (3 x 3 cells built on the main thread first), and one step.
     terrain::FreeResult walk_check_place(double x, double z, double heading_deg);
@@ -1364,6 +1399,16 @@ private:
     void tour_load();                    // at the options: read and parse the file (refusals)
     void tour_check_cells();             // at the world's opening: every place on the map
     bool tour_step_flat(int direction);  // keys B / Shift+B without VR
+    // r3 --walk-script: the steps, the current one and its frames left.
+    std::vector<terrain::WalkScriptStep> walk_script_;
+    std::size_t walk_script_at_ = 0;
+    int walk_script_left_ = -1;
+    bool walk_script_on_ = false;
+    std::array<double, 2> walk_script_target_{};  // aim and press: the target's point
+    std::array<double, 2> walk_script_last_{};
+    int walk_script_still_ = 0;
+    void walk_script_load();
+    bool walk_script_frame(terrain::WalkInput& in);  // false: the script is not running
     void vr_tour_step(terrain::TourStep step, const terrain::VrPose& head);
     void vr_tour_panel(const std::string& text);
     void vr_mark_first_rendered();
@@ -1503,6 +1548,20 @@ private:
         std::uint64_t usec = 0;
     };
     std::array<WalkBuild, 2> walk_builds_;
+    // r3: the rock points of each boulder draw set and crag prototype (and
+    // their triangles for the checks), made when the world opens.
+    std::array<std::array<std::vector<std::array<float, 3>>, 3>, terrain::BOULDER_SETS> walk_rock_points_;  // by rock_point_level
+    std::array<std::vector<std::array<float, 3>>, terrain::BOULDER_SETS> walk_rock_tris_;
+    std::vector<std::vector<std::array<float, 3>>> walk_crag_points_;
+    std::vector<std::vector<std::array<float, 3>>> walk_crag_tris_;
+    bool walk_keep_tris_ = false;  // --walk-check
+    bool walk_sync_ = false;       // checks: a missing cell is built on the main thread
+    std::uint64_t walk_holds_ = 0; // frames held for a cell not yet built
+    godot::Label* tour_label_ = nullptr;
+    std::uint64_t tour_label_since_us_ = 0;
+    void walk_rock_points_open();
+    void flat_tour_text(const std::string& text);
+    void flat_tour_text_frame();
     std::uint64_t walk_generation_ = 0;
     std::uint64_t walk_use_ = 0;
     // 8.1's exit figures.
