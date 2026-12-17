@@ -316,8 +316,12 @@ private:
             int leaves = 0;
             int opaque = 0;
             int switch_bad = 0;
-            const godot::String leaf_code(foliage_shader_code(false).c_str());
+            // V3D-14 r12: leaves and bark carry the sway block when the wind is built.
+            const bool sw8 = preview.wind_built();
+            const godot::String leaf_code(foliage_shader_code(false, sw8).c_str());
             const godot::String impostor_code(foliage_shader_code(true).c_str());
+            const godot::String bark_code(model_shader_code(false, false, sw8).c_str());
+            const godot::String bark_code2(model_shader_code(true, false, sw8).c_str());
             const godot::String model_code(model_shader_code().c_str());
             const godot::String model_code2(model_shader_code(true).c_str());
             const godot::String model_code3(model_shader_code(false, true).c_str());  // V3D-13 13x: rocks with snow
@@ -333,9 +337,9 @@ private:
                             continue;
                         }
                         const godot::String code = mat->get_shader()->get_code();
-                        if (code == model_code || code == model_code2 || code == model_code3) {
+                        if (code == model_code || code == model_code2 || code == model_code3 || code == bark_code || code == bark_code2) {
                             ++opaque;
-                            leaf_bad += code.contains("cull_back") || code == model_code2 ? 0 : 1;
+                            leaf_bad += code.contains("cull_back") || code == model_code2 || code == bark_code2 ? 0 : 1;
                         } else {
                             ++leaves;
                             const bool ok = (code == leaf_code || code == impostor_code) && code.contains("ALPHA_SCISSOR_THRESHOLD = 0.5;") &&
@@ -477,6 +481,7 @@ private:
 bool models_run(const TerrainPreview& preview) { return preview.models_real() || preview.cover_on(); }
 
 std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, const TerrainCheckOptions&, TerrainChecker& c) {
+    run_wind_model_checks(preview, c);  // V3D-14 T188 (r11)
     // T111 (headset feedback 2): trees stand on the drawn ground, sunk on
     // slopes so that no foot hangs in the air; every tier reads the same Y.
     if (preview.models_real() && preview.scene().v9) {

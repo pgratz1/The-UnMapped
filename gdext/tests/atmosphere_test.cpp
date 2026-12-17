@@ -236,7 +236,7 @@ TEST_CASE("U318 options and status (part 1)") {
     for (const char* bad : {"", "trees", "sky,", "sky,,time", "All"}) {
         CHECK_FALSE(parse_look_v3d13(bad).has_value());
     }
-    CHECK(std::string("--look-v3d13 x") + LOOK_V3D13_REFUSAL == "--look-v3d13 x: all, or a comma list of sky, time, moods, wind, weather");
+    CHECK(std::string("--look-v3d13 x") + LOOK_V3D13_REFUSAL == "--look-v3d13 x: all, or a comma list of sky, time, moods, wind, mist, weather");
     CHECK(std::string("--stars yes") + ON_OFF_REFUSAL == "--stars yes: on or off");
     CHECK(atmosphere_env_off("off"));
     CHECK_FALSE(atmosphere_env_off(""));

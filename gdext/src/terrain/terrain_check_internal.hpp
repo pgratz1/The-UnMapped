@@ -87,5 +87,9 @@ void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& op
 // --look-v3d13 checks T179 (with --look-v3d13 all) or T180, T181 and T195.
 bool atmosphere_run(const TerrainPreview& preview);
 void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c);
+// V3D-14 part 3 (terrain_check_wind.cpp): T190, T260, T262 to T264, T266 in
+// every atmosphere run; T188 in the real-model run.
+void run_wind_checks(TerrainPreview& preview, TerrainChecker& c);
+void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c);
 
 }  // namespace unmapped

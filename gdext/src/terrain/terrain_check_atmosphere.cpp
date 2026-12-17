@@ -681,6 +681,7 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     const std::string status = preview.atmosphere_status();
     const std::string want = "atmosphere: time " + terrain::time_text(saved);
     c.check(status.rfind(want, 0) == 0, "T180 status: " + godot::String::utf8(status.c_str()));
+    run_wind_checks(preview, c);  // part 3 (r11)
 }
 
 }  // namespace unmapped

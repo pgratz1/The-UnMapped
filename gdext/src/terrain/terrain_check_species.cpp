@@ -284,6 +284,7 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
     {
         int bad = 0;
         std::map<std::string, std::set<std::uint64_t>> pack_materials;
+        std::map<std::string, std::set<std::size_t>> pack_assets;  // V3D-14 r12: swaying materials are one per asset (their sway uniforms)
         std::size_t slot_assets = 0;
         for (const terrain::ModelAsset& a : models.manifest.assets) {
             slot_assets += a.slot >= 0 ? 1u : 0u;
@@ -315,13 +316,17 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 const godot::Ref<godot::Material> mat = vm.lods[0]->surface_get_material(s);
                 pack_materials[owner].insert(mat.is_valid() ? mat->get_instance_id() : 0u);
             }
+            pack_assets[owner].insert(vm.asset);
             bad += models.variant(vm.slot, vm.variant) == &vm ? 0 : 1;
         }
         std::size_t most = 0;
+        bool shared = true;
         for (const auto& [owner, set] : pack_materials) {
             most = std::max(most, set.size());
+            // Without the sway two (leaf, bark) per pack; with it at most two per asset of the pack.
+            shared = shared && set.size() <= (preview.wind_built() ? 2 * pack_assets[owner].size() : 2u);
         }
-        c.check(bad == 0 && models.variants.size() == slot_assets && most <= 2,
+        c.check(bad == 0 && models.variants.size() == slot_assets && shared,
                 "T86 (" + num(static_cast<std::uint64_t>(bad)) + " differ) " + num(models.variants.size()) + " (slot, variant) mesh sets of " + num(slot_assets) +
                     " slot assets; triangles per LOD equal the manifest; at most " + num(most) + " materials at LOD 0 per pack");
     }
