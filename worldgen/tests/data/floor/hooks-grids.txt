@@ -1,0 +1,248 @@
+# P6-07b hand-made grids of the hook polish (docs/specs/p6-07b-findable-floor.md r3, 6.1 to 6.5, audit A1 and A2;
+# 14.1 item 3). Read by worldgen/tests/reference/p6_07b_floor_reference.py with p6_07_hooks_reference.parse_grids under
+# use_052(). Format, records and result lines: as worldgen/tests/data/hooks/grids.txt (P6-07), with `artifact ... god=`
+# (the artifact's god, for 6.1). The grid tuning is the shipped derive.hooks of 7.2 (fifteen fields, the five new ones
+# at 1, 1, 1, 3, 1) with `floor = 0`; a grid that sets a new field to 0 shows the 0.51.0 rule. Every `expect` line was
+# worked out by hand from the spec before the reference ran. The base grid is P6-07's (copied: `from=` names a grid of
+# this file). Distances (d2): towns 10 (10,10), 11 (14,10), 20 (50,50), 30 (90,90).
+
+grid base   # three live realms, four standing towns, no matter left open: no row
+end 1000
+tuning annals=0 rolls=0 near_cells=1
+region id=1 x=10 y=10
+region id=2 x=50 y=50
+region id=3 x=90 y=90
+race id=1 camp=0
+race id=2 camp=2
+god id=5
+civ id=1 race=1 home=1 capital=10 founded=0 founding_event=1
+civ id=2 race=1 home=2 capital=20 founded=0 founding_event=2
+civ id=3 race=2 home=3 capital=30 founded=0 founding_event=3
+town id=10 x=10 y=10 region=1 owner=1
+town id=11 x=14 y=10 region=1 owner=1
+town id=20 x=50 y=50 region=2 owner=2
+town id=30 x=90 y=90 region=3 owner=3
+event id=1 kind=civ_founded year=0 r.civilization=1
+event id=2 kind=civ_founded year=0 r.civilization=2
+event id=3 kind=civ_founded year=0 r.civilization=3
+akind id=1 class=1
+akind id=3 class=3
+mkind id=1 wake=1
+mkind id=3 wake=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+
+# ---- 6.1 F1: a cast-out relic is sought by the cult of its god ---------------------------------------------------
+grid t1-cast from=base   # relic 1 of god 5, kept by live realm 1, cast out (a 119) at (47,49); no cult: the fallback
+artifact id=1 kind=1 civ=1 god=5
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=42 kind=artifact_cast_out year=500 r.artifact=1
+hold id=h1 artifact=1 seq=1 from=100 to=500 state=1 htype=3 holder=1 event=41
+hold id=h2 artifact=1 seq=2 from=500 state=4 region=2 x=47 y=49 event=42
+# N((47,49), 0): town 20 (d2 9 + 1 = 10)
+expect hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-cult from=t1-cast   # cults 800 and 801 of god 5: the smallest id; 798 is a guild, 799 a cult of god 6
+faction id=798 kind=2 subkind=2 god=5
+faction id=799 kind=1 god=6
+faction id=800 kind=1 god=5
+faction id=801 kind=1 god=5
+expect hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-hidden from=t1-cast   # a hidden cult (any status) with no ended year gives
+faction id=800 kind=1 god=5 status=3
+expect hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-ended from=t1-cult   # cult 800 ended: 801
+set head=faction id=800 ended=600
+expect hook t1 g7:801 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-allended from=t1-ended   # both ended: the fallback, never the realm
+set head=faction id=801 ended=700
+expect hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-god0 from=t1-cult   # the relic has no god (god 0): no cult matches, the fallback
+set head=artifact id=1 god=0
+expect hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-lost from=t1-cult   # lost, not cast out (cast_out 0): the rule does not apply, realm 1 gives
+set head=event id=42 kind=artifact_lost
+expect hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,0,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-cast-off from=t1-cult   # relic_cast_out_cult 0: the 0.51.0 row, realm 1 gives
+tuning relic_cast_out_cult=0
+expect hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-a2 from=t1-cast   # audit A2: no prize site and the holding's region 9 does not resolve: skipped
+set head=hold id=h2 region=9
+expect !hook t1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0
+
+# ---- 6.2 F4: a lair that raided the giving town ranks first --------------------------------------------------------
+grid t16 from=base   # cap 1. Lair 140 (20,10): town 11 (d2 36), raid e151 on 11. Lair 141 (12,10): town 10 (d2 4,
+# tied with 11, the smaller id), no raid on 10 by monster 4. Ranks ([raid = 0], d2, m): (0,36,3) < (1,4,4)
+tuning near_cells=10
+cap 16=1
+monster id=3 kind=1 lair=140
+monster id=4 kind=1 lair=141
+site id=140 kind=1 region=1 x=20 y=10 monster=3 origin_event=150
+site id=141 kind=1 region=1 x=12 y=10 monster=4 origin_event=153
+event id=150 kind=monster_appeared year=200 r.monster=3
+event id=151 kind=monster_raid year=300 settlement=11 r.monster=3 r.civilization=1
+event id=152 kind=monster_raid year=400 settlement=10 r.monster=3 r.civilization=1
+event id=153 kind=monster_appeared year=250 r.monster=4
+expect hook t16 g4:11 t8:3 site 140 town 0 cell 1,20,10 y200 e150 fb0 fl0 p 140,6,151
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-off from=t16   # lair_raid_first 0: the 0.51.0 rank (d2, m), lair 141 first
+tuning lair_raid_first=0
+expect hook t16 g4:10 t8:4 site 141 town 0 cell 1,12,10 y250 e153 fb0 fl0 p 141,2,0
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-both from=t16   # monster 4 also raided town 10 (e154): both raid 0 terms are 0, d2 decides: lair 141
+event id=154 kind=monster_raid year=450 settlement=10 r.monster=4 r.civilization=1
+expect hook t16 g4:10 t8:4 site 141 town 0 cell 1,12,10 y250 e153 fb0 fl0 p 141,2,154
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- 6.3 F5: one T21 row per ruin and per event ----------------------------------------------------------------
+grid t21-ruin from=base   # roads to the fallen town 12 from 10 (2 bridges) and from 11 (3 bridges): ruin 12 twice
+town id=12 x=18 y=10 region=1 owner=1 ruined=900
+road id=1 kind=1 from=10 to=12 built=210 ended=800 ending_event=211
+road id=2 kind=2 from=11 to=12 built=212 ended=700 ending_event=213
+event id=210 kind=road_built year=300 r.builder=1 r.from=4:10 r.to=12 v.bridges=2
+event id=211 kind=road_abandoned year=800
+event id=212 kind=road_built year=300 r.builder=1 r.from=4:11 r.to=12 v.bridges=3
+event id=213 kind=road_abandoned year=700
+# road 2 ranks first (more bridges) and keeps ruin 12; road 1 is dropped and counted as capped
+expect hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,12,3
+expect !hook t21 g4:10
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-ruin-off from=t21-ruin   # road_one_per_ruin 0: both rows
+tuning road_one_per_ruin=0
+expect hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,12,3
+expect hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y800 e211 fb0 fl0 p 10,12,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-event from=base   # roads 10-20 and 11-30, every end standing, both abandoned by one event e211
+road id=1 kind=1 from=10 to=20 built=210 ended=800 ending_event=211
+road id=2 kind=2 from=11 to=30 built=212 ended=800 ending_event=211
+event id=210 kind=road_built year=300 r.builder=1 r.from=4:10 r.to=20 v.bridges=2
+event id=211 kind=road_abandoned year=800
+event id=212 kind=road_built year=300 r.builder=1 r.from=4:11 r.to=30 v.bridges=3
+expect hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y800 e211 fb0 fl0 p 11,30,3
+expect !hook t21 g4:10
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-standing from=t21-event   # different events and both ends standing (ruin 0): both rows
+set head=road id=2 ending_event=213
+event id=213 kind=road_abandoned year=700
+expect hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,30,3
+expect hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y800 e211 fb0 fl0 p 10,20,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- 6.4 F6: a cap per faction -----------------------------------------------------------------------------------
+grid fcap from=base   # faction_cap 1. Cult 800: T8 (hidden in 20, param 800) and T9 (sanctum 120, year 600); cult
+# 801: T9 (sanctum 121, year 550). T8 is kept first (800 once); T9's first candidate (800, the newer) is refused and the
+# walk passes to 801's
+tuning faction_cap=1
+faction id=800 kind=1 god=5
+faction id=801 kind=1 god=5
+event id=90 kind=cult_hidden year=500 r.faction=800 r.god=5 r.civilization=2 r.settlement=20
+rel id=r8 at=7 a=800 bt=4 b=20 kind=hidden_in since=500 se=90
+site id=120 kind=7 region=3 x=88 y=88 founder=3 origin_event=91
+site id=121 kind=7 region=3 x=86 y=86 founder=3 origin_event=92
+event id=91 kind=cult_suppressed year=600 r.faction=800 r.god=5 r.civilization=3 r.sanctum=120
+event id=92 kind=cult_suppressed year=550 r.faction=801 r.god=5 r.civilization=3 r.sanctum=121
+expect hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+expect hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+expect !hook t9 g3:3 t9:120
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid fcap-off from=fcap   # faction_cap 0: no cap per faction
+tuning faction_cap=0
+expect hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+expect hook t9 g3:3 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb0 fl0 p 800,5
+expect hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid fcap-shipped from=fcap   # faction_cap 3 (shipped): 800 is named twice, within the cap
+tuning faction_cap=3
+expect hook t9 g3:3 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb0 fl0 p 800,5
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid fcap-giver from=fcap   # cult 800 as T1's giver (6.1) comes first (template 1): T8 and T9 for 800 are refused
+artifact id=1 kind=1 civ=1 god=5
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=42 kind=artifact_cast_out year=500 r.artifact=1
+hold id=h1 artifact=1 seq=1 from=100 to=500 state=1 htype=3 holder=1 event=41
+hold id=h2 artifact=1 seq=2 from=500 state=4 region=2 x=47 y=49 event=42
+expect hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect !hook t8
+expect hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+expect counts capped 2 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- 6.5 F7: books oldest first ------------------------------------------------------------------------------------
+grid t23 from=base   # P6-07's t23 world (copy 2 of book 1 entombed at 240 by caster 1500, e231 year 500), plus caster
+# 1501 of realm 1 entombed at 241 with his book 2 (copy 3, e232 year 450). Both are given by the college 1400 (G2).
+# Cap 1: oldest first keeps 241 (450 < 500)
+cap 23=1
+guildkind id=2 key=college side=1
+guildkind id=4 key=coven side=2
+faction id=1400 kind=2 subkind=2
+faction id=1401 kind=2 subkind=4
+figure id=1500 role=5 status=3 died=500 civ=1 race=1
+figure id=1501 role=5 status=3 died=450 civ=1 race=1
+site id=160 kind=4 region=2 x=60 y=60 ended=400 origin_event=229
+dsite id=240 kind=13 region=2 x=62 y=60 origin_event=231
+dsite id=241 kind=13 region=2 x=64 y=60 origin_event=232
+event id=229 kind=tower_founded year=250 r.figure=1500
+event id=230 kind=book_written year=300 r.figure=1500 r.civilization=1 r.site=160
+event id=231 kind=figure_died year=500 r.figure=1500
+event id=232 kind=figure_died year=450 r.figure=1501
+event id=233 kind=book_written year=320 r.figure=1501 r.civilization=1 r.site=160
+book id=1 author=1500 site=160 year=300 event=230
+book id=2 author=1501 site=160 year=320 event=233
+copy id=1 book=1 place=1 state=2 site=160 event=230
+copy id=2 book=1 place=2 state=4 site=240 event=231
+copy id=3 book=2 place=2 state=4 site=241 event=232
+dungeon site=240 origin=1 gtype=3 goal=1
+dungeon site=241 origin=1 gtype=3 goal=3
+expect hook t23 g7:1400 t9:241 site 241 town 0 cell 2,64,60 y450 e232 fb0 fl0 p 3,2,1501
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-off from=t23   # books_oldest_first 0: the 0.51.0 rank (newest first), 240
+tuning books_oldest_first=0
+expect hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-dup from=t23   # copy 3 lies at 240 too: one (giver, target) pair; duplicates keep the smallest event (e231)
+cap 23=3
+set head=copy id=3 site=240
+drop head=dungeon id=241
+drop head=dsite id=241
+expect hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect !hook t23 g7:1400 t9:241
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-dup-off from=t23-dup   # books_oldest_first 0: P6-07 5.6 keeps the larger event (e232)
+tuning books_oldest_first=0
+expect hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y450 e232 fb0 fl0 p 3,2,1501
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- A1: T25 with a prize whose source_event does not resolve ------------------------------------------------------
+grid t25-a1 from=base   # the only prize names event 999, which is no event: the candidate drops, skipped 1
+dsite id=261 kind=15 region=2 x=55 y=55 origin_event=251
+event id=251 kind=settlement_abandoned year=400
+dungeon site=261 origin=3
+prize id=12 site=261 kind=3 worth=10 event=999
+expect !hook t25
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0

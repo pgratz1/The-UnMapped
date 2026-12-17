@@ -1,0 +1,1436 @@
+# P6-07b hand-made grids of the floor of findables (docs/specs/p6-07b-findable-floor.md r3, 14.1 item 2).
+# Read by worldgen/tests/reference/p6_07b_floor_reference.py (with p6_04a_prizes_reference.parse_grids). The `expect`
+# lines were worked out by hand from the spec before the reference ran; where a result depends on a keyed draw (an
+# item's arms or armour, a class among several weights) the line holds `*`, or the grid sets a weight that makes the
+# class all but certain and says so. The C++ unit test compares the golden file's `grid` lines.
+#
+# Format: as worldgen/tests/data/prizes/grids.txt, with these keys added for P6-07b:
+#   settlement ... founder=<civ>       founder_civ (default: the owner)
+#   census ... owner=<civ>             the census row's owner_civ
+#   faith a=<faction> civ=<c> since=<y> [until=<y>]   a relation row of kind faith_of (a_type 7, b_type 3)
+#   figure ... office_from=<y>         monster ... born_event=<e>
+#   event ... settlement=<s>           the event's settlement column (read for kinds 3, 15 and 17: capital(s))
+#   event kind=48 ... v.dead=<n>       a raid's dead
+# The base tuning is the shipped derive.prizes of 7.1 (45 fields) with every chance of P6-04a 8.2 at 0 (no source
+# yields and no miss is offered unless a grid sets its chance); derive.sites shipped. Every grid uses the same four
+# regions: 1 top left, 2 top right, 3 bottom left, 4 bottom right, with borders 1-2, 1-3, 2-4 and 3-4.
+# Result lines (each prefixed `grid <name>` in the golden file):
+#   F <n>, need <n>                     findables after pass 1; max(0, N - F)
+#   rec <settlement> <civ>              rec(s) of each fallen-fortress candidate whose floor-only offer is source 16
+#   misses <site> <i>:<p> ... [5r]      a candidate's misses in offer order (`-` none), and `5r` when it has one
+#   offer <site> <i> <w1/../w5 | aa> q <q> civ <c> ev <e> caster <f>   its floor-only offer at r = 0
+#   pick <k> <site> <miss|5r|floor|repeat> <i> <r> sub <s> q <q> civ <c> fig <f> ev <e> by <k1..k12|site|only>
+#   guard <site> g<g> <beast> | guard <site> none
+#   counts <added> <short> <guarded> <unguarded> applied <0|1>
+#   dungeon <row>, prize <row>, report <line>
+# Ids: history sites first; P6-04's ruins follow in the order of their ruin events, then the battlefield and barrow.
+
+# --- F against N: two order seats yield in pass 1 (F = 2); N = 3, 2, 1, and 0 (8.4) ----------------------------
+grid count
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning order_arms=1000 floor_findables=3
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=2 y=9 founded=0 ruined=520 ruin_event=7 owner=0 founder=2 kind=3 population=100 ending=1
+site id=1 kind=9 x=3 y=3 settlement=1 civ=1 origin_event=20 ended=500 ending_event=21 ending=9
+site id=2 kind=9 x=10 y=3 settlement=2 civ=1 origin_event=22 ended=510 ending_event=23 ending=9
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=2
+event id=7 year=520 kind=26 region=3
+event id=20 year=100 kind=136 region=1
+event id=21 year=500 kind=138 region=1
+event id=22 year=110 kind=136 region=2
+event id=23 year=510 kind=138 region=2
+# ruins s3 (t1), s4 (t2), s5 (t3) (towns of kind 3: fallen fortresses, P6-04); s3 and s4 each hold the arms of their order seat (source 2): F = 2, need 1.
+# Every candidate offers source 16 a/a (no faith, temple, caster or capital): k1 to k7 equal, k8 decides for s5,
+# which holds no findable; rec(t3) = founder 2 (`rec` lines name the settlement). No beasts anywhere: no guard.
+expect F 2
+expect need 1
+expect rec 1 1
+expect rec 2 1
+expect rec 3 2
+expect offer 5 16 1/1/0/0/0 q 2 civ 2 ev 7 caster 0
+expect pick 1 5 floor 16 0 sub * q 2 civ 2 fig 0 ev 7 by k8
+expect guard 5 none
+expect counts 1 0 0 1 applied 1
+expect prize 1 3 3 * 0 * 0 1 0 21
+expect prize 2 4 3 * 0 * 0 1 0 23
+expect prize 3 5 3 * 0 2 0 2 0 7
+expect dungeon 5 3 0 0 5 3 1
+expect report findable_prizes = 3
+expect report floor_findables = 1/0/0/1
+expect report floor_item = 1
+
+grid count-n2 from=count
+tuning floor_findables=2
+# F = 2 >= N: nothing runs and s5 stays empty
+expect F 2
+expect need 0
+expect !pick
+expect counts 0 0 0 0 applied 0
+expect dungeon 5 3 0 0 0 0 1
+expect report findable_prizes = 2
+expect report floor_findables = 0/0/0/0
+expect report floor_item = 0
+
+grid count-n1 from=count
+tuning floor_findables=1
+# F = 2 >= N: nothing runs and s5 stays empty
+expect F 2
+expect need 0
+expect !pick
+expect counts 0 0 0 0 applied 0
+expect dungeon 5 3 0 0 0 0 1
+expect report findable_prizes = 2
+expect report floor_findables = 0/0/0/0
+expect report floor_item = 0
+
+grid count-n0 from=count
+tuning floor_findables=0
+# floor_findables 0: P6-04a 8.4 (the world holds an item, so no floor item)
+expect !pick
+expect dungeon 5 3 0 0 0 0 1
+expect report floor_findables = 0/0/0/0
+expect report floor_item = 0
+
+# --- 4.2 rec(s): owner, last non-zero census row at or before Y_s, founder, none; and floor_realm_of_record 0 -----
+grid rec
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=3 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=500 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+census settlement=2 year=100 population=100 owner=2
+census settlement=2 year=300 population=100 owner=4
+census settlement=2 year=400 population=100 owner=0
+census settlement=2 year=600 population=100 owner=5
+settlement id=3 x=2 y=9 founded=0 ruined=500 ruin_event=7 owner=0 founder=6 kind=3 population=100 ending=1
+census settlement=3 year=100 population=100 owner=0
+settlement id=4 x=9 y=9 founded=0 ruined=500 ruin_event=8 owner=0 founder=0 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=500 kind=26 region=2
+event id=7 year=500 kind=26 region=3
+event id=8 year=500 kind=26 region=4
+# t1: its owner 3; t2: the census row of 300 (owner 4; the row of 400 has owner 0, the row of 600 is after Y_s 500);
+# t3: its census has no non-zero owner, so its founder 6; t4: nothing (0). Ruins s1 to s4, one pick each (N 4).
+expect rec 1 3
+expect rec 2 4
+expect rec 3 6
+expect rec 4 0
+expect offer 1 16 1/1/0/0/0 q 2 civ 3 ev 5 caster 0
+expect offer 2 16 1/1/0/0/0 q 2 civ 4 ev 6 caster 0
+expect offer 3 16 1/1/0/0/0 q 2 civ 6 ev 7 caster 0
+expect offer 4 16 1/1/0/0/0 q 2 civ 0 ev 8 caster 0
+expect counts 4 0 0 4 applied 1
+
+grid rec-off from=rec
+tuning floor_realm_of_record=0
+# rec(s) = s.owner_civ
+expect rec 1 3
+expect rec 2 0
+expect rec 3 0
+expect rec 4 0
+expect offer 2 16 1/1/0/0/0 q 2 civ 0 ev 6 caster 0
+
+# --- 4.2 faith(c, Y), temple(c, Y), caster(c, Y) for the realm of record 1 of a ruin of year 500 ------------------
+grid faith-since
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+faith a=1 civ=1 since=500
+# in force at Y = since: relic weight 3 (ruin s1, no history site)
+expect offer 1 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+
+grid faith-until
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+faith a=1 civ=1 since=100 until=500
+expect offer 1 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+
+grid faith-ended
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+faith a=1 civ=1 since=100 until=499
+# ended the year before: no relic
+expect offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+
+grid faith-other
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+faith a=1 civ=2 since=100
+# another realm's faith
+expect offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+
+grid temple-at
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+site id=1 kind=6 x=9 y=9 civ=1 origin_event=30 origin_year=500
+event id=30 year=500 kind=106 region=4
+# a temple raised in Y counts (history site s1, so the ruin is s2)
+expect offer 2 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+
+grid temple-late
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+site id=1 kind=6 x=9 y=9 civ=1 origin_event=30 origin_year=501
+event id=30 year=501 kind=106 region=4
+# raised the year after: no relic
+expect offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+
+grid caster-at
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+figure id=1 role=5 status=1 civ=1 office_from=500
+# in office from Y: staff weight 3, caster f1
+expect offer 1 16 1/1/0/0/3 q 2 civ 1 ev 5 caster 1
+
+grid caster-late
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+figure id=1 role=5 status=1 civ=1 office_from=501
+expect offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+
+grid caster-two
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+figure id=1 role=5 status=3 civ=1 office_from=300
+figure id=3 role=5 status=1 civ=1 office_from=400
+figure id=2 role=5 status=1 civ=1 office_from=400
+figure id=4 role=5 status=1 civ=2 office_from=450
+figure id=5 role=4 status=1 civ=1 office_from=480
+# the largest office_from at or before Y among role 5 of realm 1 (f2 and f3 at 400), then the smallest id: f2
+# (f4 serves realm 2, f5 is a hero)
+expect offer 1 16 1/1/0/0/3 q 2 civ 1 ev 5 caster 2
+
+grid caster-staff
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1
+tuning floor_staff_weight=1000
+figure id=1 role=5 status=1 civ=1 office_from=100
+# a staff (weight 1000 of 1002, so the draw all but surely gives it) names the caster as figure; R8: a staff of
+# source 16 at r = 0 is the first offer
+expect offer 1 16 1/1/0/0/1000 q 2 civ 1 ev 5 caster 1
+expect pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by only
+
+# --- 4.2 capital(s) by each event kind; source 16's quality; each class weight 0 -------------------------------
+grid capital
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning floor_findables=5
+settlement id=1 x=1 y=1 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=8 y=1 founded=0 ruined=501 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=1 y=8 founded=0 ruined=502 ruin_event=7 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=4 x=8 y=8 founded=0 ruined=503 ruin_event=8 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=5 x=10 y=10 founded=0 ruined=504 ruin_event=9 owner=0 founder=1 kind=4 population=100 ending=1
+event id=1 year=0 kind=3 region=1 settlement=1
+event id=2 year=50 kind=15 region=2 settlement=2
+event id=3 year=60 kind=17 region=3 settlement=3
+event id=4 year=70 kind=26 region=4 settlement=4
+event id=5 year=500 kind=26 region=1
+event id=6 year=501 kind=26 region=2
+event id=7 year=502 kind=26 region=3
+event id=8 year=503 kind=26 region=4
+event id=9 year=504 kind=26 region=4
+faith a=1 civ=1 since=0
+figure id=1 role=5 status=1 civ=1 office_from=0
+# t1 to t3 are capitals (settlement_founded, civ_seceded, capital_moved name them): regalia weight 4; t4's event of
+# another kind does not count; t5 is a city. Quality 1 + [kind >= 3 or capital] is 2 for every one: a ruin is a fallen
+# fortress only when its town was of kind 3 or more (P6-04), so the term always holds (reading FL-T4). Realm 1 has a faith
+# and a caster: relic 3 and staff 3 everywhere.
+expect offer 1 16 1/1/4/3/3 q 2 civ 1 ev 5 caster 1
+expect offer 2 16 1/1/4/3/3 q 2 civ 1 ev 6 caster 1
+expect offer 3 16 1/1/4/3/3 q 2 civ 1 ev 7 caster 1
+expect offer 4 16 1/1/0/3/3 q 2 civ 1 ev 8 caster 1
+expect offer 5 16 1/1/0/3/3 q 2 civ 1 ev 9 caster 1
+expect counts 5 0 0 5 applied 1
+
+grid capital-q0 from=capital
+tuning floor_quality=0
+# floor_quality 0: quality 1 for every source-16 item
+expect offer 1 16 1/1/4/3/3 q 1 civ 1 ev 5 caster 1
+expect offer 4 16 1/1/0/3/3 q 1 civ 1 ev 8 caster 1
+expect offer 5 16 1/1/0/3/3 q 1 civ 1 ev 9 caster 1
+
+grid capital-regalia from=capital
+tuning floor_regalia_weight=0
+expect offer 1 16 1/1/0/3/3 q 2 civ 1 ev 5 caster 1
+
+grid capital-relic from=capital
+tuning floor_relic_weight=0
+expect offer 1 16 1/1/4/0/3 q 2 civ 1 ev 5 caster 1
+
+grid capital-staff from=capital
+tuning floor_staff_weight=0
+expect offer 1 16 1/1/4/3/0 q 2 civ 1 ev 5 caster 1
+
+# --- 4.3 source 17: quality steps at 59/60 dead and 9/10 raids; each step's field 0 ----------------------------
+grid raid
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+monsterkind id=1 wake=1
+site id=1 kind=1 x=2 y=2 monster=1 origin_event=1
+monster id=1 kind=1 lair=1 status=3 hoard=0 born_event=1
+site id=2 kind=1 x=9 y=2 monster=2 origin_event=1
+monster id=2 kind=1 lair=2 status=3 hoard=0 born_event=1
+site id=3 kind=1 x=2 y=9 monster=3 origin_event=1
+monster id=3 kind=1 lair=3 status=3 hoard=0 born_event=1
+site id=4 kind=1 x=9 y=9 monster=4 origin_event=1
+monster id=4 kind=1 lair=4 status=3 hoard=0 born_event=1
+event id=1 year=10 kind=44 region=1
+event id=10 year=100 kind=48 region=1 r.monster=1 r.civilization=1 v.dead=60
+event id=20 year=200 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=21 year=201 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=22 year=202 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=23 year=203 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=24 year=204 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=25 year=205 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=26 year=206 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=27 year=207 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=28 year=208 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=5
+event id=29 year=209 kind=48 region=2 r.monster=2 r.civilization=2 v.dead=59
+event id=30 year=300 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=31 year=301 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=32 year=302 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=33 year=303 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=34 year=304 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=35 year=305 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=36 year=306 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=37 year=307 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=38 year=308 kind=48 region=3 r.monster=3 r.civilization=3 v.dead=59
+event id=40 year=400 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=41 year=401 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=42 year=402 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=43 year=403 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=44 year=404 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=45 year=405 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=46 year=406 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=47 year=407 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=48 year=408 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=1
+event id=49 year=409 kind=48 region=4 r.monster=4 r.civilization=4 v.dead=60
+# x = the lair monster's raid of largest id; civ = its civilization. s1: one raid of 60 dead (q 2); s2: ten raids,
+# the last of 59 dead (q 2); s3: nine raids of 59 (q 1); s4: ten raids, the last of 60 (q 3)
+expect offer 1 17 1/1/0/0/0 q 2 civ 1 ev 10 caster 0
+expect offer 2 17 1/1/0/0/0 q 2 civ 2 ev 29 caster 0
+expect offer 3 17 1/1/0/0/0 q 1 civ 3 ev 38 caster 0
+expect offer 4 17 1/1/0/0/0 q 3 civ 4 ev 49 caster 0
+expect counts 4 0 0 4 applied 1
+
+grid raid-dead0 from=raid
+tuning floor_raid_dead=0
+expect offer 1 17 1/1/0/0/0 q 1 civ 1 ev 10 caster 0
+expect offer 4 17 1/1/0/0/0 q 2 civ 4 ev 49 caster 0
+
+grid raid-count0 from=raid
+tuning floor_raid_count=0
+expect offer 2 17 1/1/0/0/0 q 1 civ 2 ev 29 caster 0
+expect offer 4 17 1/1/0/0/0 q 2 civ 4 ev 49 caster 0
+
+# --- 4.3 each offer type: a miss, 5r, sources 16 to 20, event 0 refused, a hoard lair not eligible -------------
+grid offers
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning order_arms=1
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=8 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+site id=1 kind=9 x=3 y=3 settlement=1 civ=1 origin_event=20 ended=500 ending_event=21 ending=9
+site id=2 kind=3 x=8 y=2 civ=1 origin_event=50 ended=600 ending_event=51 ending=4
+site id=3 kind=1 x=2 y=8 monster=1 origin_event=60
+site id=4 kind=1 x=4 y=8 monster=2 origin_event=61
+site id=5 kind=1 x=4 y=10 monster=3 origin_event=62
+monsterkind id=1 wake=1
+monster id=1 kind=1 lair=3 status=3 hoard=0 born_event=60
+monster id=2 kind=1 lair=4 status=3 hoard=0 born_event=0
+monster id=3 kind=1 lair=5 status=2 hoard=50 born_event=62
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+event id=20 year=100 kind=136 region=1
+event id=21 year=500 kind=138 region=1
+event id=50 year=50 kind=77 region=2
+event id=51 year=600 kind=96 region=2
+event id=52 year=100 kind=93 region=2 r.civilization=1 r.site=2 v.depth=1
+event id=60 year=60 kind=44 region=3
+event id=61 year=61 kind=44 region=3
+event id=62 year=62 kind=44 region=3
+event id=69 year=690 kind=118 region=2 r.figure=5
+event id=70 year=700 kind=22 region=2 r.winner=1 v.winner_dead=300 v.loser_dead=300 causes=69
+event id=71 year=700 kind=86 region=2 r.figure=4 causes=70
+figure id=4 role=4 status=4 civ=1 died=700 death_event=71 death_region=2
+figure id=5 role=3 status=1 civ=2
+
+# History sites s1 to s5; the ruins s6 (t1) and s7 (t2); the battle e70 (600 dead) leaves a battlefield and a barrow
+# after them. A barrow is a dungeon only with a goal or an inhabitant (P6-04 L-S7): this one holds the restless dead
+# (the hero f4 fell in a battle caused by a corruption, L-S8), so it is a candidate, undead (k4 1).
+# s6: the order seat's arms (chance 1) failed: a miss of p 1; rec(t1) = 1 has a forge (the mine of depth 1 and its 93
+# e52): 5r; then 16. s7: 5r and 16. The ended mine s2: 18 (civ 1, its 93 e52). The quiet lair s3: 20 (its monster's
+# born_event e60). s4's monster has born_event 0: the 20 offer would have source_event 0, so no offer. s5's monster
+# (living) has a hoard: a hoard goal, not eligible.
+expect misses 6 2:1 5r
+expect offer 6 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+expect misses 7 - 5r
+expect offer 7 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+expect misses 2 -
+expect offer 2 18 aa q 1 civ 1 ev 52 caster 0
+expect offer 3 20 aa q 1 civ 0 ev 60 caster 0
+expect misses 4 -
+expect !offer 4
+expect !misses 5
+expect offer * 19 aa q 1 civ 0 ev 70 caster 0
+# pick 1: every first offer is a/a (k6 1); no beasts (k9 1 for all); the miss is the only tier-0 offer: k11
+expect pick 1 6 miss 2 0 sub * q * civ 1 fig 0 ev 21 by k11
+# pick 2: s7's 5r (tier 1) against s2's 18 and the barrow's 19 (tier 2): k11. Pick 3: s2's 18 would repeat the
+# 5r's event e52 (the forge's event is the mine's 93): the barrow by k3, though undead (k4 comes later). Pick 4: s2
+# against the quiet lair (source 20): k2. The barrow is inhabited: no guard step for it (three unguarded)
+expect pick 2 7 5r 5 0 sub * q 1 civ 1 fig 0 ev 52 by k11
+expect pick 3 9 floor 19 0 sub * q 1 civ 0 fig 0 ev 70 by k3
+expect pick 4 2 floor 18 0 sub * q 1 civ 1 fig 0 ev 52 by k2
+expect !pick 1 3
+expect !pick 2 3
+expect !pick 3 3
+expect !pick 4 3
+expect counts 4 0 0 3 applied 1
+
+grid offers-lr1 from=offers
+tuning floor_last_resort=1 floor_findables=6
+# five first items (s3's source 20 the fifth: k2 among the first items, then k1), no repeats: one short. s6 still
+# has 5r and 16 after its miss, s7 16 after 5r, so a sixth item lies in s6 or s7
+expect pick 5 3 floor 20 0 sub * q 1 civ 0 fig 0 ev 60 by k1
+expect counts 6 0 0 4 applied 1
+
+grid offers-lr0 from=offers
+tuning floor_last_resort=0 floor_findables=8
+# no quiet lair, no repeats: s6 miss, 5r, 16; s7 5r, 16; s2 18; the barrow 19: seven offers, one short
+expect !offer 3
+expect counts 7 1 0 3 applied 1
+
+grid offers-lr2 from=offers
+tuning floor_findables=12
+# repeats of 16, 18, 19 and 20 fill every dungeon to lesser_max 3: s6 and s7 by their own offers and repeats, s2,
+# s3 and the barrow by repeats (5 dungeons x 3 = 15 >= 12)
+expect counts 12 0 0 4 applied 1
+
+# --- 4.3 step 4 repeats and floor_last_resort ------------------------------------------------------------------
+grid repeat
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=3
+# one ruin s1: 16 at r = 0, then repeats r = 1 and 2 (lesser_max 3), each with the r = 0 civ, event and quality
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by only
+expect pick 2 1 repeat 16 1 sub * q 2 civ 1 fig 0 ev 5 by only
+expect pick 3 1 repeat 16 2 sub * q 2 civ 1 fig 0 ev 5 by only
+expect guard 1 none
+expect counts 3 0 0 1 applied 1
+expect prize 1 1 3 * 0 2 0 1 0 5
+expect prize 2 1 3 * 0 2 0 1 0 5
+expect prize 3 1 3 * 0 2 0 1 0 5
+
+grid repeat-lr1 from=repeat
+tuning floor_last_resort=1
+# no repeats: one item, two short
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by only
+expect !pick 2
+expect counts 1 2 0 1 applied 1
+expect report floor_findables = 1/2/0/1
+
+grid repeat-max from=repeat
+tuning lesser_max=2 floor_findables=4
+# lesser_max 2 stops the repeats at r = 1: floor_short 2
+expect !pick 3
+expect counts 2 2 0 1 applied 1
+
+grid quiet-lr0
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning floor_last_resort=0
+monsterkind id=1 wake=1
+site id=1 kind=1 x=2 y=2 monster=1 origin_event=1
+monster id=1 kind=1 lair=1 status=3 hoard=0 born_event=1
+event id=1 year=10 kind=44 region=1
+# the quiet lair offers nothing at floor_last_resort 0: no candidate, all four short, floor_applied 0
+expect misses 1 -
+expect !offer 1
+expect !pick
+expect counts 0 4 0 0 applied 0
+expect report floor_findables = 0/4/0/0
+
+grid quiet-lr1 from=quiet-lr0
+tuning floor_last_resort=1
+expect offer 1 20 aa q 1 civ 0 ev 1 caster 0
+expect pick 1 1 floor 20 0 sub * q 1 civ 0 fig 0 ev 1 by only
+expect counts 1 3 0 1 applied 1
+
+grid quiet-origin
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning floor_findables=2
+monsterkind id=1 wake=1
+site id=1 kind=1 x=2 y=2 monster=7 origin_event=1
+site id=2 kind=1 x=9 y=2 monster=0 origin_event=2
+monster id=3 kind=1 lair=1 status=3 hoard=0 born_event=3
+monster id=4 kind=1 lair=1 status=3 hoard=0 born_event=4
+event id=1 year=10 kind=44 region=1
+event id=2 year=20 kind=44 region=2
+event id=3 year=30 kind=44 region=1
+event id=4 year=40 kind=44 region=1
+# origin(L): s1 names a monster 7 that does not exist, so the monster of smallest id with lair_site s1 (m3, born e3);
+# s2 has no monster at all: its origin_event e2. s1 wins the site tie (no beasts, so both unguardable)
+expect offer 1 20 aa q 1 civ 0 ev 3 caster 0
+expect offer 2 20 aa q 1 civ 0 ev 2 caster 0
+expect pick 1 1 floor 20 0 sub * q 1 civ 0 fig 0 ev 3 by site
+
+# --- 4.4 each key deciding a pick, and the site-id tie ------------------------------------------------------------
+grid k1
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=2
+tuning floor_findables=2
+# pick 1: a full tie, the smaller site; pick 2: s1 holds one item (k1 1)
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect pick 2 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k1
+
+grid k2
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=9 y=9 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=4
+tuning floor_findables=1
+monsterkind id=1 wake=1
+site id=1 kind=1 x=2 y=2 monster=1 origin_event=1
+monster id=1 kind=1 lair=1 status=3 hoard=0 born_event=1
+event id=1 year=10 kind=44 region=1
+# the quiet lair s1 (source 20) against the ruin s2: k2
+expect pick 1 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by k2
+
+grid k3
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=2 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=3
+tuning floor_findables=2
+# t1 and t2 fell to one event e5 (ruins s1, s2), t3 to e6 (s3). Pick 1: the site tie, s1 (e5). Pick 2: s2's item
+# would repeat e5 (k3 1), s3's would not
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect pick 2 3 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k3
+
+grid k4
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning floor_findables=1
+monsterkind id=1 wake=2
+monsterkind id=2 wake=1
+site id=1 kind=1 x=2 y=2 monster=1 origin_event=1
+site id=2 kind=1 x=9 y=9 monster=2 origin_event=1
+monster id=1 kind=1 lair=1 status=1 hoard=0 born_event=1
+monster id=2 kind=2 lair=2 status=1 hoard=0 born_event=1
+event id=1 year=10 kind=44 region=1
+event id=10 year=100 kind=48 region=1 r.monster=1 r.civilization=1 v.dead=5
+event id=11 year=110 kind=48 region=4 r.monster=2 r.civilization=1 v.dead=5
+# two raided lairs with living monsters (inhabitant type 1): m1 is of a kind with wake 2 (undead), so s2 wins at k4
+expect pick 1 2 floor 17 0 sub * q 1 civ 1 fig 0 ev 11 by k4
+expect !guard 2
+expect dungeon 2 5 1 2 5 1 1
+
+grid k5
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=4 y=4 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=9 y=9 founded=0 ruined=520 ruin_event=7 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=1
+event id=7 year=520 kind=26 region=4
+tuning floor_findables=2
+# s1 and s2 in region 1, s3 in region 4. Pick 1: the site tie (s1); pick 2: region 1 holds one item (k5)
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect pick 2 3 floor 16 0 sub * q 2 civ 1 fig 0 ev 7 by k5
+
+grid k6
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=2 y=9 founded=0 ruined=520 ruin_event=7 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=2
+event id=7 year=520 kind=26 region=3
+event id=1 year=0 kind=3 region=3 settlement=3
+monsterkind id=1 wake=1
+site id=1 kind=3 x=9 y=9 civ=1 origin_event=50 ended=600 ending_event=51 ending=4
+event id=50 year=50 kind=77 region=4
+event id=51 year=600 kind=96 region=4
+tuning floor_findables=2 floor_regalia_weight=1000
+# the mine s1 (18, a/a) and the ruins s2 (t1), s3 (t2), s4 (t3, a capital: regalia weight 1000 of 1002, so the draw all
+# but surely gives regalia, and R8 puts it first). Pick 1: regalia counts 0 at k6, every a/a 0 + 1: s4 by k6.
+# Pick 2: k6 is 1 for every a/a (no arms or armour laid yet); k7: s2 and s3 would be a second source 16, the mine's
+# 18 the first: s1 by k7
+expect offer 4 16 1/1/1000/0/0 q 2 civ 1 ev 7 caster 0
+expect pick 1 4 floor 16 0 sub 3 q 2 civ 1 fig 0 ev 7 by k6
+expect pick 2 1 floor 18 0 sub * q 1 civ 1 fig 0 ev 50 by k7
+
+grid k8
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=5
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+site id=1 kind=9 x=3 y=3 settlement=1 civ=1 origin_event=20 ended=500 ending_event=21 ending=9
+event id=20 year=100 kind=136 region=1
+event id=21 year=500 kind=138 region=1
+tuning floor_findables=2 order_arms=1000
+# s2 (t1) holds the order seat's arms from pass 1 (F 1, need 1); s3 (t2) holds nothing: k8
+expect F 1
+expect pick 1 3 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k8
+
+grid k9
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=9 y=9 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=2 y=2 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=4
+event id=6 year=510 kind=26 region=1
+beast id=1 menace=10 plural=wolves
+pop region=1 beast=1 year=0 count=5
+tuning floor_findables=1
+# s1 (t1, region 4: no beasts there or in regions 2 and 3) is not guardable; s2 (t2, region 1: wolves) is: k9
+expect pick 1 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k9
+expect guard 2 g0 1
+expect counts 1 0 1 0 applied 1
+expect dungeon 2 3 6 1 5 1 2
+
+grid k9-off from=k9
+tuning floor_guard=0
+# floor_guard 0: k9 is 0 for both, the site tie; no guard and no count
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect !guard
+expect counts 1 0 0 0 applied 1
+expect dungeon 1 3 0 0 5 1 1
+
+grid k10
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=5
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+tuning floor_findables=1 cache_sacked=1000
+# s1 (t1, sacked) holds a cache (not a findable); s2 (t2, left) holds nothing: k10
+expect pick 1 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k10
+
+grid k11
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+site id=1 kind=9 x=10 y=10 settlement=2 civ=1 origin_event=20 ended=510 ending_event=21 ending=9
+event id=20 year=100 kind=136 region=4
+event id=21 year=510 kind=138 region=4
+tuning floor_findables=1 order_arms=1
+# s3 (t2) has a miss of its order seat's arms (tier 0) before its 16; s2 (t1) only 16 (tier 2): k11
+expect misses 3 2:1
+expect pick 1 3 miss 2 0 sub * q * civ 1 fig 0 ev 21 by k11
+
+grid k12
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=2 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=1 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+site id=1 kind=9 x=3 y=3 settlement=1 civ=2 origin_event=20 ended=500 ending_event=21 ending=9
+site id=2 kind=3 x=9 y=2 civ=1 origin_event=50
+event id=20 year=100 kind=136 region=1
+event id=21 year=500 kind=138 region=1
+event id=50 year=50 kind=77 region=2
+event id=52 year=100 kind=93 region=2 r.civilization=1 r.site=2 v.depth=1
+tuning floor_findables=1 order_arms=1 smithwork=2
+# s3 (t1): a miss of the order's arms, p 1; s4 (t2, owner 1, whose open mine s2 of depth 1 is its forge): a miss of
+# the smithwork (source 5), p 2. Both tier 0, both a/a: k12 (-2 before -1). The open mine is held: no candidate.
+expect misses 3 2:1
+expect misses 4 5:2
+expect pick 1 4 miss 5 0 sub * q 1 civ 1 fig 0 ev 52 by k12
+expect !misses 2
+
+# --- 4.5 lesser_max reached, floor_short ----------------------------------------------------------------------
+grid lesser-max
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=5
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=4
+tuning floor_findables=3 cache_sacked=1000 lesser_max=1
+# lesser_max 1: s1 (t1) is full with its cache and is no candidate; s2 takes one item and is then full: two short
+expect !pick 1 1
+expect pick 1 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by only
+expect counts 1 2 0 1 applied 1
+expect report floor_findables = 1/2/0/1
+
+grid goal-cache
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+tuning floor_findables=1 cache_sacked=1000
+# a cache (source 1) and the floor's item: the goal stays the cache, the lesser row of smallest prize id (4.7)
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by only
+expect prize 1 1 4 * 0 0 5 * 0 5
+expect prize 2 1 3 * 0 2 0 1 0 5
+expect dungeon 1 3 0 0 6 1 1
+
+# --- 4.6 guards: groups 0 to 3, floor_guard 1 and 0, an inhabited dungeon not re-guarded -----------------------
+grid guards
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=4 y=4 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=3 x=9 y=2 founded=0 ruined=520 ruin_event=7 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=1
+event id=7 year=520 kind=26 region=2
+beast id=1 menace=10 plural=wolves
+pop region=1 beast=1 year=0 count=5
+tuning floor_findables=3
+# wolves in region 1 only. s1, s2 in region 1, s3 in region 2 (its neighbour 1 holds wolves): all guardable.
+# Pick 1: the site tie, s1, guard g0 (wolves, not given). Pick 2: s2's region holds an item: s3 by k5; its region has
+# none and its neighbours' wolves are given: g3. Pick 3: s2 by k1, its region's wolves given: g2
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect pick 2 3 floor 16 0 sub * q 2 civ 1 fig 0 ev 7 by k5
+expect pick 3 2 floor 16 0 sub * q 2 civ 1 fig 0 ev 6 by k1
+expect guard 1 g0 1
+expect guard 3 g3 1
+expect guard 2 g2 1
+expect counts 3 0 3 0 applied 1
+expect dungeon 1 3 6 1 5 1 2
+
+grid guards-g1
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=9 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=9 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=2
+event id=6 year=510 kind=26 region=4
+beast id=1 menace=10 plural=wolves
+beast id=2 menace=3 plural=boar
+pop region=1 beast=1 year=0 count=5
+pop region=2 beast=2 year=0 count=50
+tuning floor_findables=2
+# s1 in region 2 (boar below den_menace_min, wolves next door in region 1), s2 in region 4 (neighbours 2 and 3: no
+# qualifying beast). Pick 1: s1 guardable, s2 not: k9; g1 wolves. Pick 2: s2, no group: unguarded
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by k9
+expect guard 1 g1 1
+expect guard 2 none
+expect counts 2 0 1 1 applied 1
+
+grid guards-g1-fg1 from=guards-g1
+tuning floor_guard=1
+# floor_guard 1: no neighbour groups, so neither is guardable (the site tie) and neither is guarded
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect guard 1 none
+expect guard 2 none
+expect counts 2 0 0 2 applied 1
+
+grid guards-two
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+settlement id=1 x=2 y=2 founded=0 ruined=500 ruin_event=5 owner=0 founder=1 kind=3 population=100 ending=1
+settlement id=2 x=9 y=2 founded=0 ruined=510 ruin_event=6 owner=0 founder=1 kind=3 population=100 ending=1
+event id=5 year=500 kind=26 region=1
+event id=6 year=510 kind=26 region=2
+beast id=1 menace=10 plural=wolves
+beast id=3 menace=40 plural=spiders
+pop region=1 beast=1 year=0 count=5
+pop region=1 beast=3 year=0 count=2
+pop region=2 beast=1 year=0 count=1
+tuning floor_findables=2
+# region 1 holds wolves (50) and spiders (80), region 2 wolves (5). Pick 1: s1 (tie), g0 draws wolves or spiders.
+# Pick 2: s2 in region 2: g0 wolves when s1 drew spiders; when s1 drew wolves, region 2's only beast is given and
+# region 1's spiders (a neighbour, not given) make g1
+expect pick 1 1 floor 16 0 sub * q 2 civ 1 fig 0 ev 5 by site
+expect guard 1 g0 *
+expect counts 2 0 2 0 applied 1
+
+grid guards-inhabited
+size 12
+seed 5
+end 1000
+regions
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+111111222222
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+333333444444
+border a=1 b=2
+border a=1 b=3
+border a=2 b=4
+border a=3 b=4
+tuning floor_findables=1
+monsterkind id=1 wake=1
+beast id=1 menace=10 plural=wolves
+pop region=1 beast=1 year=0 count=5
+site id=1 kind=1 x=2 y=2 monster=1 origin_event=1
+monster id=1 kind=1 lair=1 status=1 hoard=0 born_event=1
+event id=1 year=10 kind=44 region=1
+event id=10 year=100 kind=48 region=1 r.monster=1 r.civilization=2 v.dead=5
+# a living monster's lair keeps its inhabitant: no guard, no count
+expect pick 1 1 floor 17 0 sub * q 1 civ 2 fig 0 ev 10 by only
+expect !guard
+expect counts 1 0 0 0 applied 1
+expect dungeon 1 5 1 1 5 1 1

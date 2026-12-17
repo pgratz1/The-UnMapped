@@ -134,6 +134,38 @@ EXTRA_INPUTS = ([("hooks-small-%d-512" % s, "hooks-small", s, 512) for s in rang
 READER_BASE = "hooks-small-1-512"
 
 
+# P6-07b (docs/specs/p6-07b-findable-floor.md r3): use_052()
+V052 = False
+NEW_052 = ()
+FIELDS_052_NEW = (("relic_cast_out_cult", 0, 1, 1), ("lair_raid_first", 0, 1, 1), ("road_one_per_ruin", 0, 1, 1),
+                  ("faction_cap", 0, 1000, 3), ("books_oldest_first", 0, 1, 1))
+
+
+def use_052():
+    """P6-07b: 0.52.0, world report v11, the five fields of 7.2 (absent 0) and the rules 6.1 to 6.5 and A1, A2."""
+    global V052, NEW_052, VERSION, REPORT_HEADER, FIELDS, FIELD_NAMES, META_KEYS
+    if V052:
+        return
+    V052 = True
+    VERSION, REPORT_HEADER = "0.52.0", "# worldgen report v11"
+    FIELDS = FIELDS + FIELDS_052_NEW
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    NEW_052 = tuple(f[0] for f in FIELDS_052_NEW)
+    META_KEYS = tuple(sorted(["chronicles.no_place", "chronicles.survived"] + ["hooks." + n for n in FIELD_NAMES] +
+                             ["hooks." + n for n in COUNT_KEYS]))
+
+
+def factions_of(c):
+    """P6-07b 6.4: the factions of a candidate: its giver when of type 7, and every parameter of type 7."""
+    fs = set()
+    if c["gt"] == 7:
+        fs.add(c["gid"])
+    for (_k, ty), v in zip(TPL[c["t"]][5], c["params"]):
+        if ty == 7 and v:
+            fs.add(v)
+    return sorted(fs)
+
+
 class Fatal(Exception):
     pass
 
@@ -159,6 +191,9 @@ def read_tuning_file(path):
     with open(path, "rb") as f:
         t = tomllib.load(f)["derive"]["hooks"]
     out = shipped_tuning()
+    for n in NEW_052:   # P6-07b 7.2: the five fields read 0 when absent (the ten of P6-07 their shipped value)
+        if n in out:
+            out[n] = 0
     for k, v in t.items():
         spec = next((f for f in FIELDS if f[0] == k), None)
         if spec is None or not isinstance(v, int) or not (spec[1] <= v <= spec[2]):
@@ -373,8 +408,8 @@ def load_world(path):
         for i, k, wake in q("SELECT id, key, wake FROM monster_kind ORDER BY id"):
             w.monster_kinds[i] = dict(key=k, wake=wake)
         if "artifact" in tables:
-            for i, k, c in q("SELECT id, kind, civ FROM artifact ORDER BY id"):
-                w.artifacts[i] = dict(kind=k, civ=c)
+            for i, k, c, gd in q("SELECT id, kind, civ, god FROM artifact ORDER BY id"):
+                w.artifacts[i] = dict(kind=k, civ=c, god=gd)
             w.artifact_kinds = dict(q("SELECT id, class FROM artifact_kind ORDER BY id"))
             for r in q("SELECT artifact, seq, from_year, to_year, state, holder_type, holder, region, settlement, site, x, "
                        "y, event FROM artifact_holding ORDER BY artifact, seq"):
@@ -797,6 +832,7 @@ class Ctx:
         self.res = Hooks()
         self.rows = {}      # template -> final candidates (after cap), regular
         self.roll_of = {r[3]: r[0] for r in chron.rows if r[1] == ROLL}
+        self.faction_count = {}   # P6-07b 6.4: faction -> regular rows kept so far
         self.chron_by_id = {r[0]: r for r in chron.rows}
 
     def cand(self, out, tno, natural, target, place, event, params, rank=None, force_fallback=False, no_fallback=False):
@@ -832,15 +868,45 @@ class Ctx:
             if k not in best:
                 best[k] = c
                 order.append(k)
+            elif tno == 23 and V052 and self.t.get("books_oldest_first", 0) == 1:
+                if c["event"] < best[k]["event"]:   # P6-07b 6.5: T23 keeps the smallest event id
+                    best[k] = c
             elif c["event"] > best[k]["event"]:   # H-T6: an equal event id keeps the first in scan order
                 best[k] = c
         cs = [best[k] for k in order]
         cs.sort(key=lambda c: (c["rank"], c["tt"], c["tid"], c["gt"], c["gid"]))
         self.res.cands[tno] = cs
+        dropped = 0
+        if tno == 21 and V052 and self.t.get("road_one_per_ruin", 0) == 1:   # P6-07b 6.3 (F5)
+            w = self.w
+            ruins, events, keep = set(), set(), []
+            for c in cs:
+                a, b = c["params"][0], c["params"][1]
+                ruin = 0 if stands(w, a) and stands(w, b) else (b if stands(w, a) else a)
+                if (ruin != 0 and ruin in ruins) or c["event"] in events:
+                    dropped += 1
+                    continue
+                if ruin:
+                    ruins.add(ruin)
+                events.add(c["event"])
+                keep.append(c)
+            cs = keep
         k = self.caps.get(tno, 0)
-        kept, rest = cs[:k], cs[k:]
-        self.res.capped += len(rest)
-        self.res.capped_by[tno] = len(rest)
+        fcap = self.t.get("faction_cap", 0) if V052 else 0
+        if fcap >= 1:   # P6-07b 6.4 (F6): walk in rank order, a cap per faction over the regular rows of templates <= n
+            kept, rest = [], []
+            for c in cs:
+                fs = factions_of(c)
+                if len(kept) < k and all(self.faction_count.get(f, 0) < fcap for f in fs):
+                    kept.append(c)
+                    for f in fs:
+                        self.faction_count[f] = self.faction_count.get(f, 0) + 1
+                else:
+                    rest.append(c)
+        else:
+            kept, rest = cs[:k], cs[k:]
+        self.res.capped += len(rest) + dropped
+        self.res.capped_by[tno] = len(rest) + dropped
         self.rows[tno] = kept
         return kept, rest
 
@@ -880,12 +946,22 @@ def t1(ctx):
         if s:
             place = place_site(w, s)
         else:
+            if V052 and h["region"] not in w.regions:   # P6-07b audit A2: an unresolved region skips
+                ctx.res.skipped += 1
+                continue
             place = dict(site=0, settlement=h["settlement"], region=h["region"], x=h["x"], y=h["y"])
         cast = 1 if w.is_kind(h["event"], "artifact_cast_out") else 0
+        force = False
+        if V052 and ctx.t.get("relic_cast_out_cult", 0) == 1 and cast == 1:   # P6-07b 6.1 (F1)
+            gd = w.artifacts[a].get("god", 0)
+            cults = [f for f in sorted(w.factions) if gd != 0 and w.factions[f]["kind"] == FACTION_CULT and
+                     w.factions[f]["god"] == gd and w.factions[f]["ended"] is None]
+            nat = (7, cults[0]) if cults else None
+            force = not cults
         carried = 1 if s in w.sites and w.sites[s]["kind"] == SITE_LAIR else 0
         dg = w.dungeons.get(s)
         mon = dg["inh"] if dg and dg["itype"] == INH_MONSTER else 0
-        ctx.cand(out, 1, nat, (10, a), place, h["event"], (s, cast, carried, mon))
+        ctx.cand(out, 1, nat, (10, a), place, h["event"], (s, cast, carried, mon), force_fallback=force)
     return out
 
 
@@ -1190,8 +1266,9 @@ def t16(ctx):
             continue
         dd, u = best
         raids = [e for e in naming(w, "monster_raid", "monster", m) if w.events[e][3] == u]
-        ctx.cand(out, 16, (4, u), (8, m), place_site(w, L), Ls["origin_event"], (L, math.isqrt(dd), raids[-1] if raids else 0),
-                 rank=(dd, m))
+        raid = raids[-1] if raids else 0
+        rank = ((1 if raid == 0 else 0), dd, m) if V052 and ctx.t.get("lair_raid_first", 0) == 1 else (dd, m)
+        ctx.cand(out, 16, (4, u), (8, m), place_site(w, L), Ls["origin_event"], (L, math.isqrt(dd), raid), rank=rank)
     return out
 
 
@@ -1410,7 +1487,8 @@ def t23(ctx):
                 if best is None or key < best:
                     best = key
             g = best[1] if best else 0
-        ctx.cand(out, 23, (7, g) if g else None, (9, s), place_site(w, s), k["event"], (k["id"], b, f))
+        rank = (w.year(k["event"]), k["event"]) if V052 and ctx.t.get("books_oldest_first", 0) == 1 else None
+        ctx.cand(out, 23, (7, g) if g else None, (9, s), place_site(w, s), k["event"], (k["id"], b, f), rank=rank)
     return out
 
 
@@ -1454,6 +1532,9 @@ def t25_candidates(ctx, pointed):
         if s in pointed:
             continue
         p = min(ps, key=lambda p: (prize_q(p["kind"]), -p["worth"], p["id"]))
+        if V052 and p["source_event"] not in w.events:   # P6-07b audit A1: an unresolved event drops the candidate
+            drops += 1
+            continue
         before = ctx.res.skipped
         ctx.cand(out, 25, None, (9, s), place_site(w, s), p["source_event"], (p["id"],),
                  rank=(prize_q(p["kind"]), -p["worth"], s), no_fallback=True)
@@ -1585,7 +1666,7 @@ def meta_of(t, chron, res):
 
 
 def tuning_from_meta(meta):
-    return {n: int(meta["hooks." + n]) for n in FIELD_NAMES}
+    return {n: int(meta.get("hooks." + n, "0")) if n in NEW_052 else int(meta["hooks." + n]) for n in FIELD_NAMES}
 
 
 def template_rows(titles_forms_caps):
@@ -1671,7 +1752,9 @@ def hooks_block(w, chron, rows, params, meta, ntemplates=25):
             "variety_short = %s" % meta["hooks.variety_short"],
             "dungeons_hooked = %d" % len(ps & set(w.dungeons)), "prize_dungeons = %d" % len(pd),
             "prize_dungeons_unhooked = %d" % len(pd - ps), "findables = %d" % len(F),
-            "findables_hooked = %d" % sum(1 for s in F if s in ps)]
+            "findables_hooked = %d" % sum(1 for s in F if s in ps)] + \
+        (["findable_prizes_hooked = %d/%d" % (sum(1 for p in w.prizes if p["kind"] in (1, 3) and p["site"] in ps),
+                                              sum(1 for p in w.prizes if p["kind"] in (1, 3)))] if V052 else [])
 
 
 def report_block(text, name):
@@ -1889,6 +1972,8 @@ def reader_problem(w, stored, meta, templates_ref=None):
     for k in META_KEYS:
         if k.startswith("chronicles.") or k[6:] in FIELD_NAMES:
             v = meta.get(k)
+            if v is None and k[6:] in NEW_052:   # P6-07b 9.2 C1: may be absent (reads 0)
+                continue
             ok = v is not None and canonical(v)
             if ok and k.startswith("hooks."):
                 f = next(f for f in FIELDS if f[0] == k[6:])
@@ -2221,7 +2306,7 @@ def grid_world(g):
         elif h == "mkind":
             w.monster_kinds[i("id")] = dict(key=kv.get("key", "m%s" % kv["id"]), wake=i("wake"))
         elif h == "artifact":
-            w.artifacts[i("id")] = dict(kind=i("kind", 1), civ=i("civ"))
+            w.artifacts[i("id")] = dict(kind=i("kind", 1), civ=i("civ"), god=i("god"))
         elif h == "akind":
             w.artifact_kinds[i("id")] = i("class")
         elif h == "hold":

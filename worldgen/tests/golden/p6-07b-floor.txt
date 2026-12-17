@@ -1,0 +1,3195 @@
+# P6-07b findable floor and hook polish: golden vectors (docs/specs/p6-07b-findable-floor.md r3, 14.4).
+# Written by worldgen/tests/reference/p6_07b_floor_reference.py golden from the spec alone; never from C++
+# output. World cases from 0.51.0 input worlds (hooks-small and shipped 0 and 1: p6-07's; prizes-small 0 to 2: this
+# reference's `inputs`, the same history as hooks-small with game/data's spellbooks) and the 0.50.0 sweep world
+# of seed 25 (identical history, sites and prizes rows); the stage changes no other byte (11.1), so these are its
+# exact input. Table hashes as the earlier goldens. Grid lines: `grid` the floor grids (floor/grids.txt),
+# `hgrid` the hook grids (floor/hooks-grids.txt).
+constant version 0.52.0
+constant schema 28
+constant report_header # worldgen report v11
+constant streams 165
+constant prizes_fields 45
+constant hooks_fields 15
+constant meta_prizes 50
+constant meta_hooks 23
+constant sources 16:fallen_arms 17:raid_spoils 18:miners_arms 19:battle_dead 20:seekers_arms
+constant floor_guard none=0 region=1 neighbours=2
+constant floor_last none=0 quiet=1 repeat=2
+field prizes floor_findables 0 16 4
+field prizes floor_guard 0 2 2
+field prizes floor_realm_of_record 0 1 1
+field prizes floor_relic_weight 0 1000 3
+field prizes floor_staff_weight 0 1000 3
+field prizes floor_regalia_weight 0 1000 4
+field prizes floor_quality 0 1 1
+field prizes floor_raid_dead 0 1000000 60
+field prizes floor_raid_count 0 1000 10
+field prizes floor_last_resort 0 2 2
+field hooks relic_cast_out_cult 0 1 1
+field hooks lair_raid_first 0 1 1
+field hooks road_one_per_ruin 0 1 1
+field hooks faction_cap 0 1000 3
+field hooks books_oldest_first 0 1 1
+absent prizes floor_findables 0
+absent prizes floor_guard 0
+absent prizes floor_realm_of_record 0
+absent prizes floor_relic_weight 0
+absent prizes floor_staff_weight 0
+absent prizes floor_regalia_weight 0
+absent prizes floor_quality 0
+absent prizes floor_raid_dead 0
+absent prizes floor_raid_count 0
+absent prizes floor_last_resort 0
+absent hooks relic_cast_out_cult 0
+absent hooks lair_raid_first 0
+absent hooks road_one_per_ruin 0
+absent hooks faction_cap 0
+absent hooks books_oldest_first 0
+meta_key prizes.floor_findables
+meta_key prizes.floor_guard
+meta_key prizes.floor_realm_of_record
+meta_key prizes.floor_relic_weight
+meta_key prizes.floor_staff_weight
+meta_key prizes.floor_regalia_weight
+meta_key prizes.floor_quality
+meta_key prizes.floor_raid_dead
+meta_key prizes.floor_raid_count
+meta_key prizes.floor_last_resort
+meta_key prizes.floor_added
+meta_key prizes.floor_short
+meta_key prizes.floor_guarded
+meta_key prizes.floor_unguarded
+meta_key hooks.books_oldest_first
+meta_key hooks.faction_cap
+meta_key hooks.lair_raid_first
+meta_key hooks.relic_cast_out_cult
+meta_key hooks.road_one_per_ruin
+derived_key findable_prizes
+derived_key floor_findables
+hooks_key findable_prizes_hooked
+shipped prizes lure_cells 192
+shipped prizes lure_neighbours 1
+shipped prizes den_max_cells 8
+shipped prizes den_menace_min 10
+shipped prizes ended_temple_relics 1
+shipped prizes lesser_max 3
+shipped prizes cache_sacked 500
+shipped prizes cache_overrun 800
+shipped prizes cache_plague 800
+shipped prizes cache_famine 550
+shipped prizes cache_left 350
+shipped prizes cache_fled 650
+shipped prizes order_arms 900
+shipped prizes tower_staff 1000
+shipped prizes temple_relic 1000
+shipped prizes smithwork 1000
+shipped prizes leavings 800
+shipped prizes spoils 1000
+shipped prizes ore 500
+shipped prizes ore_lost 900
+shipped prizes mine_smith 1000
+shipped prizes offerings 200
+shipped prizes sanctum_relic 1000
+shipped prizes grave_goods 100
+shipped prizes regalia 1000
+shipped prizes caster_staff 1000
+shipped prizes barrow_arms 800
+shipped prizes town_worth_permille 50
+shipped prizes leavings_worth_permille 250
+shipped prizes ore_worth_per_level 400
+shipped prizes offerings_worth 150
+shipped prizes grave_worth_permille 20
+shipped prizes worth_max 1000000
+shipped prizes long_reign_years 50
+shipped prizes floor_item 1
+shipped prizes floor_findables 4
+shipped prizes floor_guard 2
+shipped prizes floor_realm_of_record 1
+shipped prizes floor_relic_weight 3
+shipped prizes floor_staff_weight 3
+shipped prizes floor_regalia_weight 4
+shipped prizes floor_quality 1
+shipped prizes floor_raid_dead 60
+shipped prizes floor_raid_count 10
+shipped prizes floor_last_resort 2
+shipped hooks annals 1
+shipped hooks annals_min_years 100
+shipped hooks rolls 1
+shipped hooks roll_min_battles 1
+shipped hooks plunder 1
+shipped hooks near_cells 128
+shipped hooks claim_years 500
+shipped hooks floor 1
+shipped hooks floor_hooks 10
+shipped hooks floor_templates 4
+shipped hooks relic_cast_out_cult 1
+shipped hooks lair_raid_first 1
+shipped hooks road_one_per_ruin 1
+shipped hooks faction_cap 3
+shipped hooks books_oldest_first 1
+gridbase lure_cells 192
+gridbase lure_neighbours 1
+gridbase den_max_cells 8
+gridbase den_menace_min 10
+gridbase ended_temple_relics 1
+gridbase lesser_max 3
+gridbase cache_sacked 0
+gridbase cache_overrun 0
+gridbase cache_plague 0
+gridbase cache_famine 0
+gridbase cache_left 0
+gridbase cache_fled 0
+gridbase order_arms 0
+gridbase tower_staff 0
+gridbase temple_relic 0
+gridbase smithwork 0
+gridbase leavings 0
+gridbase spoils 0
+gridbase ore 0
+gridbase ore_lost 0
+gridbase mine_smith 0
+gridbase offerings 0
+gridbase sanctum_relic 0
+gridbase grave_goods 0
+gridbase regalia 0
+gridbase caster_staff 0
+gridbase barrow_arms 0
+gridbase town_worth_permille 50
+gridbase leavings_worth_permille 250
+gridbase ore_worth_per_level 400
+gridbase offerings_worth 150
+gridbase grave_worth_permille 20
+gridbase worth_max 1000000
+gridbase long_reign_years 50
+gridbase floor_item 1
+gridbase floor_findables 4
+gridbase floor_guard 2
+gridbase floor_realm_of_record 1
+gridbase floor_relic_weight 3
+gridbase floor_staff_weight 3
+gridbase floor_regalia_weight 4
+gridbase floor_quality 1
+gridbase floor_raid_dead 60
+gridbase floor_raid_count 10
+gridbase floor_last_resort 2
+fixture floor-small lure_cells 192
+fixture floor-small lure_neighbours 1
+fixture floor-small den_max_cells 8
+fixture floor-small den_menace_min 10
+fixture floor-small ended_temple_relics 1
+fixture floor-small lesser_max 3
+fixture floor-small cache_sacked 500
+fixture floor-small cache_overrun 800
+fixture floor-small cache_plague 800
+fixture floor-small cache_famine 550
+fixture floor-small cache_left 350
+fixture floor-small cache_fled 650
+fixture floor-small order_arms 0
+fixture floor-small tower_staff 0
+fixture floor-small temple_relic 0
+fixture floor-small smithwork 0
+fixture floor-small leavings 800
+fixture floor-small spoils 0
+fixture floor-small ore 500
+fixture floor-small ore_lost 900
+fixture floor-small mine_smith 0
+fixture floor-small offerings 200
+fixture floor-small sanctum_relic 0
+fixture floor-small grave_goods 100
+fixture floor-small regalia 0
+fixture floor-small caster_staff 0
+fixture floor-small barrow_arms 0
+fixture floor-small town_worth_permille 50
+fixture floor-small leavings_worth_permille 250
+fixture floor-small ore_worth_per_level 400
+fixture floor-small offerings_worth 150
+fixture floor-small grave_worth_permille 20
+fixture floor-small worth_max 1000000
+fixture floor-small long_reign_years 50
+fixture floor-small floor_item 1
+fixture floor-small floor_findables 16
+fixture floor-small floor_guard 2
+fixture floor-small floor_realm_of_record 1
+fixture floor-small floor_relic_weight 3
+fixture floor-small floor_staff_weight 3
+fixture floor-small floor_regalia_weight 4
+fixture floor-small floor_quality 1
+fixture floor-small floor_raid_dead 60
+fixture floor-small floor_raid_count 10
+fixture floor-small floor_last_resort 2
+fixture floor-miss lure_cells 192
+fixture floor-miss lure_neighbours 1
+fixture floor-miss den_max_cells 8
+fixture floor-miss den_menace_min 10
+fixture floor-miss ended_temple_relics 1
+fixture floor-miss lesser_max 3
+fixture floor-miss cache_sacked 500
+fixture floor-miss cache_overrun 800
+fixture floor-miss cache_plague 800
+fixture floor-miss cache_famine 550
+fixture floor-miss cache_left 350
+fixture floor-miss cache_fled 650
+fixture floor-miss order_arms 1
+fixture floor-miss tower_staff 1
+fixture floor-miss temple_relic 1
+fixture floor-miss smithwork 1
+fixture floor-miss leavings 800
+fixture floor-miss spoils 1
+fixture floor-miss ore 500
+fixture floor-miss ore_lost 900
+fixture floor-miss mine_smith 1
+fixture floor-miss offerings 200
+fixture floor-miss sanctum_relic 1
+fixture floor-miss grave_goods 100
+fixture floor-miss regalia 1
+fixture floor-miss caster_staff 1
+fixture floor-miss barrow_arms 1
+fixture floor-miss town_worth_permille 50
+fixture floor-miss leavings_worth_permille 250
+fixture floor-miss ore_worth_per_level 400
+fixture floor-miss offerings_worth 150
+fixture floor-miss grave_worth_permille 20
+fixture floor-miss worth_max 1000000
+fixture floor-miss long_reign_years 50
+fixture floor-miss floor_item 1
+fixture floor-miss floor_findables 6
+fixture floor-miss floor_guard 2
+fixture floor-miss floor_realm_of_record 1
+fixture floor-miss floor_relic_weight 3
+fixture floor-miss floor_staff_weight 3
+fixture floor-miss floor_regalia_weight 4
+fixture floor-miss floor_quality 1
+fixture floor-miss floor_raid_dead 60
+fixture floor-miss floor_raid_count 10
+fixture floor-miss floor_last_resort 2
+fixture hooks-polish annals 1
+fixture hooks-polish annals_min_years 100
+fixture hooks-polish rolls 1
+fixture hooks-polish roll_min_battles 1
+fixture hooks-polish plunder 1
+fixture hooks-polish near_cells 128
+fixture hooks-polish claim_years 500
+fixture hooks-polish floor 1
+fixture hooks-polish floor_hooks 200
+fixture hooks-polish floor_templates 25
+fixture hooks-polish relic_cast_out_cult 1
+fixture hooks-polish lair_raid_first 1
+fixture hooks-polish road_one_per_ruin 1
+fixture hooks-polish faction_cap 1
+fixture hooks-polish books_oldest_first 1
+data prizes floor_findables -1 'derive.prizes.floor_findables' is -1; expected an integer from 0 to 16
+data prizes floor_findables 17 'derive.prizes.floor_findables' is 17; expected an integer from 0 to 16
+data prizes floor_guard -1 'derive.prizes.floor_guard' is -1; expected an integer from 0 to 2
+data prizes floor_guard 3 'derive.prizes.floor_guard' is 3; expected an integer from 0 to 2
+data prizes floor_realm_of_record -1 'derive.prizes.floor_realm_of_record' is -1; expected an integer from 0 to 1
+data prizes floor_realm_of_record 2 'derive.prizes.floor_realm_of_record' is 2; expected an integer from 0 to 1
+data prizes floor_relic_weight -1 'derive.prizes.floor_relic_weight' is -1; expected an integer from 0 to 1000
+data prizes floor_relic_weight 1001 'derive.prizes.floor_relic_weight' is 1001; expected an integer from 0 to 1000
+data prizes floor_staff_weight -1 'derive.prizes.floor_staff_weight' is -1; expected an integer from 0 to 1000
+data prizes floor_staff_weight 1001 'derive.prizes.floor_staff_weight' is 1001; expected an integer from 0 to 1000
+data prizes floor_regalia_weight -1 'derive.prizes.floor_regalia_weight' is -1; expected an integer from 0 to 1000
+data prizes floor_regalia_weight 1001 'derive.prizes.floor_regalia_weight' is 1001; expected an integer from 0 to 1000
+data prizes floor_quality -1 'derive.prizes.floor_quality' is -1; expected an integer from 0 to 1
+data prizes floor_quality 2 'derive.prizes.floor_quality' is 2; expected an integer from 0 to 1
+data prizes floor_raid_dead -1 'derive.prizes.floor_raid_dead' is -1; expected an integer from 0 to 1000000
+data prizes floor_raid_dead 1000001 'derive.prizes.floor_raid_dead' is 1000001; expected an integer from 0 to 1000000
+data prizes floor_raid_count -1 'derive.prizes.floor_raid_count' is -1; expected an integer from 0 to 1000
+data prizes floor_raid_count 1001 'derive.prizes.floor_raid_count' is 1001; expected an integer from 0 to 1000
+data prizes floor_last_resort -1 'derive.prizes.floor_last_resort' is -1; expected an integer from 0 to 2
+data prizes floor_last_resort 3 'derive.prizes.floor_last_resort' is 3; expected an integer from 0 to 2
+grid count F 2
+grid count need 1
+grid count rec 1 1
+grid count rec 2 1
+grid count rec 3 2
+grid count misses 3 -
+grid count offer 3 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid count misses 4 -
+grid count offer 4 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid count misses 5 -
+grid count offer 5 16 1/1/0/0/0 q 2 civ 2 ev 7 caster 0
+grid count pick 1 5 floor 16 0 sub 1 q 2 civ 2 fig 0 ev 7 by k8
+grid count guard 5 none
+grid count counts 1 0 0 1 applied 1
+grid count dungeon 3 3 0 0 5 1 1
+grid count dungeon 4 3 0 0 5 2 1
+grid count dungeon 5 3 0 0 5 3 1
+grid count prize 1 3 3 2 0 2 0 1 0 21
+grid count prize 2 4 3 1 0 2 0 1 0 23
+grid count prize 3 5 3 1 0 2 0 2 0 7
+grid count report floor_item = 1
+grid count report findable_prizes = 3
+grid count report floor_findables = 1/0/0/1
+grid count-n2 F 2
+grid count-n2 need 0
+grid count-n2 counts 0 0 0 0 applied 0
+grid count-n2 dungeon 3 3 0 0 5 1 1
+grid count-n2 dungeon 4 3 0 0 5 2 1
+grid count-n2 dungeon 5 3 0 0 0 0 1
+grid count-n2 prize 1 3 3 2 0 2 0 1 0 21
+grid count-n2 prize 2 4 3 1 0 2 0 1 0 23
+grid count-n2 report floor_item = 0
+grid count-n2 report findable_prizes = 2
+grid count-n2 report floor_findables = 0/0/0/0
+grid count-n1 F 2
+grid count-n1 need 0
+grid count-n1 counts 0 0 0 0 applied 0
+grid count-n1 dungeon 3 3 0 0 5 1 1
+grid count-n1 dungeon 4 3 0 0 5 2 1
+grid count-n1 dungeon 5 3 0 0 0 0 1
+grid count-n1 prize 1 3 3 2 0 2 0 1 0 21
+grid count-n1 prize 2 4 3 1 0 2 0 1 0 23
+grid count-n1 report floor_item = 0
+grid count-n1 report findable_prizes = 2
+grid count-n1 report floor_findables = 0/0/0/0
+grid count-n0 F 0
+grid count-n0 need 0
+grid count-n0 counts 0 0 0 0 applied 0
+grid count-n0 dungeon 3 3 0 0 5 1 1
+grid count-n0 dungeon 4 3 0 0 5 2 1
+grid count-n0 dungeon 5 3 0 0 0 0 1
+grid count-n0 prize 1 3 3 2 0 2 0 1 0 21
+grid count-n0 prize 2 4 3 1 0 2 0 1 0 23
+grid count-n0 report floor_item = 0
+grid count-n0 report findable_prizes = 2
+grid count-n0 report floor_findables = 0/0/0/0
+grid rec F 0
+grid rec need 4
+grid rec rec 1 3
+grid rec rec 2 4
+grid rec rec 3 6
+grid rec rec 4 0
+grid rec misses 1 -
+grid rec offer 1 16 1/1/0/0/0 q 2 civ 3 ev 5 caster 0
+grid rec misses 2 -
+grid rec offer 2 16 1/1/0/0/0 q 2 civ 4 ev 6 caster 0
+grid rec misses 3 -
+grid rec offer 3 16 1/1/0/0/0 q 2 civ 6 ev 7 caster 0
+grid rec misses 4 -
+grid rec offer 4 16 1/1/0/0/0 q 2 civ 0 ev 8 caster 0
+grid rec pick 1 1 floor 16 0 sub 2 q 2 civ 3 fig 0 ev 5 by site
+grid rec pick 2 2 floor 16 0 sub 1 q 2 civ 4 fig 0 ev 6 by site
+grid rec pick 3 3 floor 16 0 sub 1 q 2 civ 6 fig 0 ev 7 by site
+grid rec pick 4 4 floor 16 0 sub 1 q 2 civ 0 fig 0 ev 8 by k1
+grid rec guard 1 none
+grid rec guard 2 none
+grid rec guard 3 none
+grid rec guard 4 none
+grid rec counts 4 0 0 4 applied 1
+grid rec dungeon 1 3 0 0 5 1 1
+grid rec dungeon 2 3 0 0 5 2 1
+grid rec dungeon 3 3 0 0 5 3 1
+grid rec dungeon 4 3 0 0 5 4 1
+grid rec prize 1 1 3 2 0 2 0 3 0 5
+grid rec prize 2 2 3 1 0 2 0 4 0 6
+grid rec prize 3 3 3 1 0 2 0 6 0 7
+grid rec prize 4 4 3 1 0 2 0 0 0 8
+grid rec report floor_item = 1
+grid rec report findable_prizes = 4
+grid rec report floor_findables = 4/0/0/4
+grid rec-off F 0
+grid rec-off need 4
+grid rec-off rec 1 3
+grid rec-off rec 2 0
+grid rec-off rec 3 0
+grid rec-off rec 4 0
+grid rec-off misses 1 -
+grid rec-off offer 1 16 1/1/0/0/0 q 2 civ 3 ev 5 caster 0
+grid rec-off misses 2 -
+grid rec-off offer 2 16 1/1/0/0/0 q 2 civ 0 ev 6 caster 0
+grid rec-off misses 3 -
+grid rec-off offer 3 16 1/1/0/0/0 q 2 civ 0 ev 7 caster 0
+grid rec-off misses 4 -
+grid rec-off offer 4 16 1/1/0/0/0 q 2 civ 0 ev 8 caster 0
+grid rec-off pick 1 1 floor 16 0 sub 2 q 2 civ 3 fig 0 ev 5 by site
+grid rec-off pick 2 2 floor 16 0 sub 1 q 2 civ 0 fig 0 ev 6 by site
+grid rec-off pick 3 3 floor 16 0 sub 1 q 2 civ 0 fig 0 ev 7 by site
+grid rec-off pick 4 4 floor 16 0 sub 1 q 2 civ 0 fig 0 ev 8 by k1
+grid rec-off guard 1 none
+grid rec-off guard 2 none
+grid rec-off guard 3 none
+grid rec-off guard 4 none
+grid rec-off counts 4 0 0 4 applied 1
+grid rec-off dungeon 1 3 0 0 5 1 1
+grid rec-off dungeon 2 3 0 0 5 2 1
+grid rec-off dungeon 3 3 0 0 5 3 1
+grid rec-off dungeon 4 3 0 0 5 4 1
+grid rec-off prize 1 1 3 2 0 2 0 3 0 5
+grid rec-off prize 2 2 3 1 0 2 0 0 0 6
+grid rec-off prize 3 3 3 1 0 2 0 0 0 7
+grid rec-off prize 4 4 3 1 0 2 0 0 0 8
+grid rec-off report floor_item = 1
+grid rec-off report findable_prizes = 4
+grid rec-off report floor_findables = 4/0/0/4
+grid faith-since F 0
+grid faith-since need 1
+grid faith-since rec 1 1
+grid faith-since misses 1 -
+grid faith-since offer 1 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+grid faith-since pick 1 1 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 5 by only
+grid faith-since guard 1 none
+grid faith-since counts 1 0 0 1 applied 1
+grid faith-since dungeon 1 3 0 0 5 1 1
+grid faith-since prize 1 1 3 4 0 2 0 1 0 5
+grid faith-since report floor_item = 1
+grid faith-since report findable_prizes = 1
+grid faith-since report floor_findables = 1/0/0/1
+grid faith-until F 0
+grid faith-until need 1
+grid faith-until rec 1 1
+grid faith-until misses 1 -
+grid faith-until offer 1 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+grid faith-until pick 1 1 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 5 by only
+grid faith-until guard 1 none
+grid faith-until counts 1 0 0 1 applied 1
+grid faith-until dungeon 1 3 0 0 5 1 1
+grid faith-until prize 1 1 3 4 0 2 0 1 0 5
+grid faith-until report floor_item = 1
+grid faith-until report findable_prizes = 1
+grid faith-until report floor_findables = 1/0/0/1
+grid faith-ended F 0
+grid faith-ended need 1
+grid faith-ended rec 1 1
+grid faith-ended misses 1 -
+grid faith-ended offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid faith-ended pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid faith-ended guard 1 none
+grid faith-ended counts 1 0 0 1 applied 1
+grid faith-ended dungeon 1 3 0 0 5 1 1
+grid faith-ended prize 1 1 3 2 0 2 0 1 0 5
+grid faith-ended report floor_item = 1
+grid faith-ended report findable_prizes = 1
+grid faith-ended report floor_findables = 1/0/0/1
+grid faith-other F 0
+grid faith-other need 1
+grid faith-other rec 1 1
+grid faith-other misses 1 -
+grid faith-other offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid faith-other pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid faith-other guard 1 none
+grid faith-other counts 1 0 0 1 applied 1
+grid faith-other dungeon 1 3 0 0 5 1 1
+grid faith-other prize 1 1 3 2 0 2 0 1 0 5
+grid faith-other report floor_item = 1
+grid faith-other report findable_prizes = 1
+grid faith-other report floor_findables = 1/0/0/1
+grid temple-at F 0
+grid temple-at need 1
+grid temple-at rec 1 1
+grid temple-at misses 2 -
+grid temple-at offer 2 16 1/1/0/3/0 q 2 civ 1 ev 5 caster 0
+grid temple-at pick 1 2 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid temple-at guard 2 none
+grid temple-at counts 1 0 0 1 applied 1
+grid temple-at dungeon 2 3 0 0 5 1 1
+grid temple-at prize 1 2 3 2 0 2 0 1 0 5
+grid temple-at report floor_item = 1
+grid temple-at report findable_prizes = 1
+grid temple-at report floor_findables = 1/0/0/1
+grid temple-late F 0
+grid temple-late need 1
+grid temple-late rec 1 1
+grid temple-late misses 2 -
+grid temple-late offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid temple-late pick 1 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 5 by only
+grid temple-late guard 2 none
+grid temple-late counts 1 0 0 1 applied 1
+grid temple-late dungeon 2 3 0 0 5 1 1
+grid temple-late prize 1 2 3 1 0 2 0 1 0 5
+grid temple-late report floor_item = 1
+grid temple-late report findable_prizes = 1
+grid temple-late report floor_findables = 1/0/0/1
+grid caster-at F 0
+grid caster-at need 1
+grid caster-at rec 1 1
+grid caster-at misses 1 -
+grid caster-at offer 1 16 1/1/0/0/3 q 2 civ 1 ev 5 caster 1
+grid caster-at pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by only
+grid caster-at guard 1 none
+grid caster-at counts 1 0 0 1 applied 1
+grid caster-at dungeon 1 3 0 0 5 1 1
+grid caster-at prize 1 1 3 5 0 2 0 1 1 5
+grid caster-at report floor_item = 1
+grid caster-at report findable_prizes = 1
+grid caster-at report floor_findables = 1/0/0/1
+grid caster-late F 0
+grid caster-late need 1
+grid caster-late rec 1 1
+grid caster-late misses 1 -
+grid caster-late offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid caster-late pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid caster-late guard 1 none
+grid caster-late counts 1 0 0 1 applied 1
+grid caster-late dungeon 1 3 0 0 5 1 1
+grid caster-late prize 1 1 3 2 0 2 0 1 0 5
+grid caster-late report floor_item = 1
+grid caster-late report findable_prizes = 1
+grid caster-late report floor_findables = 1/0/0/1
+grid caster-two F 0
+grid caster-two need 1
+grid caster-two rec 1 1
+grid caster-two misses 1 -
+grid caster-two offer 1 16 1/1/0/0/3 q 2 civ 1 ev 5 caster 2
+grid caster-two pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 2 ev 5 by only
+grid caster-two guard 1 none
+grid caster-two counts 1 0 0 1 applied 1
+grid caster-two dungeon 1 3 0 0 5 1 1
+grid caster-two prize 1 1 3 5 0 2 0 1 2 5
+grid caster-two report floor_item = 1
+grid caster-two report findable_prizes = 1
+grid caster-two report floor_findables = 1/0/0/1
+grid caster-staff F 0
+grid caster-staff need 1
+grid caster-staff rec 1 1
+grid caster-staff misses 1 -
+grid caster-staff offer 1 16 1/1/0/0/1000 q 2 civ 1 ev 5 caster 1
+grid caster-staff pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by only
+grid caster-staff guard 1 none
+grid caster-staff counts 1 0 0 1 applied 1
+grid caster-staff dungeon 1 3 0 0 5 1 1
+grid caster-staff prize 1 1 3 5 0 2 0 1 1 5
+grid caster-staff report floor_item = 1
+grid caster-staff report findable_prizes = 1
+grid caster-staff report floor_findables = 1/0/0/1
+grid capital F 0
+grid capital need 5
+grid capital rec 1 1
+grid capital rec 2 1
+grid capital rec 3 1
+grid capital rec 4 1
+grid capital rec 5 1
+grid capital misses 1 -
+grid capital offer 1 16 1/1/4/3/3 q 2 civ 1 ev 5 caster 1
+grid capital misses 2 -
+grid capital offer 2 16 1/1/4/3/3 q 2 civ 1 ev 6 caster 1
+grid capital misses 3 -
+grid capital offer 3 16 1/1/4/3/3 q 2 civ 1 ev 7 caster 1
+grid capital misses 4 -
+grid capital offer 4 16 1/1/0/3/3 q 2 civ 1 ev 8 caster 1
+grid capital misses 5 -
+grid capital offer 5 16 1/1/0/3/3 q 2 civ 1 ev 9 caster 1
+grid capital pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by site
+grid capital pick 2 2 floor 16 0 sub 3 q 2 civ 1 fig 0 ev 6 by site
+grid capital pick 3 4 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 8 by site
+grid capital pick 4 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by k5
+grid capital pick 5 5 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 9 by k1
+grid capital guard 1 none
+grid capital guard 2 none
+grid capital guard 4 none
+grid capital guard 3 none
+grid capital guard 5 none
+grid capital counts 5 0 0 5 applied 1
+grid capital dungeon 1 3 0 0 5 1 1
+grid capital dungeon 2 3 0 0 5 2 1
+grid capital dungeon 3 3 0 0 5 3 1
+grid capital dungeon 4 3 0 0 5 4 1
+grid capital dungeon 5 3 0 0 5 5 2
+grid capital prize 1 1 3 5 0 2 0 1 1 5
+grid capital prize 2 2 3 3 0 2 0 1 0 6
+grid capital prize 3 3 3 1 0 2 0 1 0 7
+grid capital prize 4 4 3 4 0 2 0 1 0 8
+grid capital prize 5 5 3 4 0 2 0 1 0 9
+grid capital report floor_item = 1
+grid capital report findable_prizes = 5
+grid capital report floor_findables = 5/0/0/5
+grid capital-q0 F 0
+grid capital-q0 need 5
+grid capital-q0 rec 1 1
+grid capital-q0 rec 2 1
+grid capital-q0 rec 3 1
+grid capital-q0 rec 4 1
+grid capital-q0 rec 5 1
+grid capital-q0 misses 1 -
+grid capital-q0 offer 1 16 1/1/4/3/3 q 1 civ 1 ev 5 caster 1
+grid capital-q0 misses 2 -
+grid capital-q0 offer 2 16 1/1/4/3/3 q 1 civ 1 ev 6 caster 1
+grid capital-q0 misses 3 -
+grid capital-q0 offer 3 16 1/1/4/3/3 q 1 civ 1 ev 7 caster 1
+grid capital-q0 misses 4 -
+grid capital-q0 offer 4 16 1/1/0/3/3 q 1 civ 1 ev 8 caster 1
+grid capital-q0 misses 5 -
+grid capital-q0 offer 5 16 1/1/0/3/3 q 1 civ 1 ev 9 caster 1
+grid capital-q0 pick 1 1 floor 16 0 sub 5 q 1 civ 1 fig 1 ev 5 by site
+grid capital-q0 pick 2 2 floor 16 0 sub 3 q 1 civ 1 fig 0 ev 6 by site
+grid capital-q0 pick 3 4 floor 16 0 sub 4 q 1 civ 1 fig 0 ev 8 by site
+grid capital-q0 pick 4 3 floor 16 0 sub 1 q 1 civ 1 fig 0 ev 7 by k5
+grid capital-q0 pick 5 5 floor 16 0 sub 4 q 1 civ 1 fig 0 ev 9 by k1
+grid capital-q0 guard 1 none
+grid capital-q0 guard 2 none
+grid capital-q0 guard 4 none
+grid capital-q0 guard 3 none
+grid capital-q0 guard 5 none
+grid capital-q0 counts 5 0 0 5 applied 1
+grid capital-q0 dungeon 1 3 0 0 5 1 1
+grid capital-q0 dungeon 2 3 0 0 5 2 1
+grid capital-q0 dungeon 3 3 0 0 5 3 1
+grid capital-q0 dungeon 4 3 0 0 5 4 1
+grid capital-q0 dungeon 5 3 0 0 5 5 2
+grid capital-q0 prize 1 1 3 5 0 1 0 1 1 5
+grid capital-q0 prize 2 2 3 3 0 1 0 1 0 6
+grid capital-q0 prize 3 3 3 1 0 1 0 1 0 7
+grid capital-q0 prize 4 4 3 4 0 1 0 1 0 8
+grid capital-q0 prize 5 5 3 4 0 1 0 1 0 9
+grid capital-q0 report floor_item = 1
+grid capital-q0 report findable_prizes = 5
+grid capital-q0 report floor_findables = 5/0/0/5
+grid capital-regalia F 0
+grid capital-regalia need 5
+grid capital-regalia rec 1 1
+grid capital-regalia rec 2 1
+grid capital-regalia rec 3 1
+grid capital-regalia rec 4 1
+grid capital-regalia rec 5 1
+grid capital-regalia misses 1 -
+grid capital-regalia offer 1 16 1/1/0/3/3 q 2 civ 1 ev 5 caster 1
+grid capital-regalia misses 2 -
+grid capital-regalia offer 2 16 1/1/0/3/3 q 2 civ 1 ev 6 caster 1
+grid capital-regalia misses 3 -
+grid capital-regalia offer 3 16 1/1/0/3/3 q 2 civ 1 ev 7 caster 1
+grid capital-regalia misses 4 -
+grid capital-regalia offer 4 16 1/1/0/3/3 q 2 civ 1 ev 8 caster 1
+grid capital-regalia misses 5 -
+grid capital-regalia offer 5 16 1/1/0/3/3 q 2 civ 1 ev 9 caster 1
+grid capital-regalia pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by site
+grid capital-regalia pick 2 2 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 6 by site
+grid capital-regalia pick 3 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by site
+grid capital-regalia pick 4 4 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 8 by site
+grid capital-regalia pick 5 5 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 9 by k1
+grid capital-regalia guard 1 none
+grid capital-regalia guard 2 none
+grid capital-regalia guard 3 none
+grid capital-regalia guard 4 none
+grid capital-regalia guard 5 none
+grid capital-regalia counts 5 0 0 5 applied 1
+grid capital-regalia dungeon 1 3 0 0 5 1 1
+grid capital-regalia dungeon 2 3 0 0 5 2 1
+grid capital-regalia dungeon 3 3 0 0 5 3 1
+grid capital-regalia dungeon 4 3 0 0 5 4 1
+grid capital-regalia dungeon 5 3 0 0 5 5 2
+grid capital-regalia prize 1 1 3 5 0 2 0 1 1 5
+grid capital-regalia prize 2 2 3 4 0 2 0 1 0 6
+grid capital-regalia prize 3 3 3 1 0 2 0 1 0 7
+grid capital-regalia prize 4 4 3 4 0 2 0 1 0 8
+grid capital-regalia prize 5 5 3 4 0 2 0 1 0 9
+grid capital-regalia report floor_item = 1
+grid capital-regalia report findable_prizes = 5
+grid capital-regalia report floor_findables = 5/0/0/5
+grid capital-relic F 0
+grid capital-relic need 5
+grid capital-relic rec 1 1
+grid capital-relic rec 2 1
+grid capital-relic rec 3 1
+grid capital-relic rec 4 1
+grid capital-relic rec 5 1
+grid capital-relic misses 1 -
+grid capital-relic offer 1 16 1/1/4/0/3 q 2 civ 1 ev 5 caster 1
+grid capital-relic misses 2 -
+grid capital-relic offer 2 16 1/1/4/0/3 q 2 civ 1 ev 6 caster 1
+grid capital-relic misses 3 -
+grid capital-relic offer 3 16 1/1/4/0/3 q 2 civ 1 ev 7 caster 1
+grid capital-relic misses 4 -
+grid capital-relic offer 4 16 1/1/0/0/3 q 2 civ 1 ev 8 caster 1
+grid capital-relic misses 5 -
+grid capital-relic offer 5 16 1/1/0/0/3 q 2 civ 1 ev 9 caster 1
+grid capital-relic pick 1 1 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 5 by site
+grid capital-relic pick 2 2 floor 16 0 sub 3 q 2 civ 1 fig 0 ev 6 by k6
+grid capital-relic pick 3 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by site
+grid capital-relic pick 4 4 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 8 by site
+grid capital-relic pick 5 5 floor 16 0 sub 5 q 2 civ 1 fig 1 ev 9 by k1
+grid capital-relic guard 1 none
+grid capital-relic guard 2 none
+grid capital-relic guard 3 none
+grid capital-relic guard 4 none
+grid capital-relic guard 5 none
+grid capital-relic counts 5 0 0 5 applied 1
+grid capital-relic dungeon 1 3 0 0 5 1 1
+grid capital-relic dungeon 2 3 0 0 5 2 1
+grid capital-relic dungeon 3 3 0 0 5 3 1
+grid capital-relic dungeon 4 3 0 0 5 4 1
+grid capital-relic dungeon 5 3 0 0 5 5 2
+grid capital-relic prize 1 1 3 5 0 2 0 1 1 5
+grid capital-relic prize 2 2 3 3 0 2 0 1 0 6
+grid capital-relic prize 3 3 3 1 0 2 0 1 0 7
+grid capital-relic prize 4 4 3 5 0 2 0 1 1 8
+grid capital-relic prize 5 5 3 5 0 2 0 1 1 9
+grid capital-relic report floor_item = 1
+grid capital-relic report findable_prizes = 5
+grid capital-relic report floor_findables = 5/0/0/5
+grid capital-staff F 0
+grid capital-staff need 5
+grid capital-staff rec 1 1
+grid capital-staff rec 2 1
+grid capital-staff rec 3 1
+grid capital-staff rec 4 1
+grid capital-staff rec 5 1
+grid capital-staff misses 1 -
+grid capital-staff offer 1 16 1/1/4/3/0 q 2 civ 1 ev 5 caster 1
+grid capital-staff misses 2 -
+grid capital-staff offer 2 16 1/1/4/3/0 q 2 civ 1 ev 6 caster 1
+grid capital-staff misses 3 -
+grid capital-staff offer 3 16 1/1/4/3/0 q 2 civ 1 ev 7 caster 1
+grid capital-staff misses 4 -
+grid capital-staff offer 4 16 1/1/0/3/0 q 2 civ 1 ev 8 caster 1
+grid capital-staff misses 5 -
+grid capital-staff offer 5 16 1/1/0/3/0 q 2 civ 1 ev 9 caster 1
+grid capital-staff pick 1 1 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 5 by site
+grid capital-staff pick 2 2 floor 16 0 sub 3 q 2 civ 1 fig 0 ev 6 by k6
+grid capital-staff pick 3 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by site
+grid capital-staff pick 4 4 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 8 by site
+grid capital-staff pick 5 5 floor 16 0 sub 4 q 2 civ 1 fig 0 ev 9 by k1
+grid capital-staff guard 1 none
+grid capital-staff guard 2 none
+grid capital-staff guard 3 none
+grid capital-staff guard 4 none
+grid capital-staff guard 5 none
+grid capital-staff counts 5 0 0 5 applied 1
+grid capital-staff dungeon 1 3 0 0 5 1 1
+grid capital-staff dungeon 2 3 0 0 5 2 1
+grid capital-staff dungeon 3 3 0 0 5 3 1
+grid capital-staff dungeon 4 3 0 0 5 4 1
+grid capital-staff dungeon 5 3 0 0 5 5 2
+grid capital-staff prize 1 1 3 4 0 2 0 1 0 5
+grid capital-staff prize 2 2 3 3 0 2 0 1 0 6
+grid capital-staff prize 3 3 3 1 0 2 0 1 0 7
+grid capital-staff prize 4 4 3 4 0 2 0 1 0 8
+grid capital-staff prize 5 5 3 4 0 2 0 1 0 9
+grid capital-staff report floor_item = 1
+grid capital-staff report findable_prizes = 5
+grid capital-staff report floor_findables = 5/0/0/5
+grid raid F 0
+grid raid need 4
+grid raid misses 1 -
+grid raid offer 1 17 1/1/0/0/0 q 2 civ 1 ev 10 caster 0
+grid raid misses 2 -
+grid raid offer 2 17 1/1/0/0/0 q 2 civ 2 ev 29 caster 0
+grid raid misses 3 -
+grid raid offer 3 17 1/1/0/0/0 q 1 civ 3 ev 38 caster 0
+grid raid misses 4 -
+grid raid offer 4 17 1/1/0/0/0 q 3 civ 4 ev 49 caster 0
+grid raid pick 1 1 floor 17 0 sub 1 q 2 civ 1 fig 0 ev 10 by site
+grid raid pick 2 3 floor 17 0 sub 2 q 1 civ 3 fig 0 ev 38 by site
+grid raid pick 3 2 floor 17 0 sub 1 q 2 civ 2 fig 0 ev 29 by site
+grid raid pick 4 4 floor 17 0 sub 2 q 3 civ 4 fig 0 ev 49 by k1
+grid raid guard 1 none
+grid raid guard 3 none
+grid raid guard 2 none
+grid raid guard 4 none
+grid raid counts 4 0 0 4 applied 1
+grid raid dungeon 1 5 0 0 5 1 1
+grid raid dungeon 2 5 0 0 5 2 1
+grid raid dungeon 3 5 0 0 5 3 1
+grid raid dungeon 4 5 0 0 5 4 1
+grid raid prize 1 1 3 1 0 2 0 1 0 10
+grid raid prize 2 2 3 1 0 2 0 2 0 29
+grid raid prize 3 3 3 2 0 1 0 3 0 38
+grid raid prize 4 4 3 2 0 3 0 4 0 49
+grid raid report floor_item = 1
+grid raid report findable_prizes = 4
+grid raid report floor_findables = 4/0/0/4
+grid raid-dead0 F 0
+grid raid-dead0 need 4
+grid raid-dead0 misses 1 -
+grid raid-dead0 offer 1 17 1/1/0/0/0 q 1 civ 1 ev 10 caster 0
+grid raid-dead0 misses 2 -
+grid raid-dead0 offer 2 17 1/1/0/0/0 q 2 civ 2 ev 29 caster 0
+grid raid-dead0 misses 3 -
+grid raid-dead0 offer 3 17 1/1/0/0/0 q 1 civ 3 ev 38 caster 0
+grid raid-dead0 misses 4 -
+grid raid-dead0 offer 4 17 1/1/0/0/0 q 2 civ 4 ev 49 caster 0
+grid raid-dead0 pick 1 1 floor 17 0 sub 1 q 1 civ 1 fig 0 ev 10 by site
+grid raid-dead0 pick 2 3 floor 17 0 sub 2 q 1 civ 3 fig 0 ev 38 by site
+grid raid-dead0 pick 3 2 floor 17 0 sub 1 q 2 civ 2 fig 0 ev 29 by site
+grid raid-dead0 pick 4 4 floor 17 0 sub 2 q 2 civ 4 fig 0 ev 49 by k1
+grid raid-dead0 guard 1 none
+grid raid-dead0 guard 3 none
+grid raid-dead0 guard 2 none
+grid raid-dead0 guard 4 none
+grid raid-dead0 counts 4 0 0 4 applied 1
+grid raid-dead0 dungeon 1 5 0 0 5 1 1
+grid raid-dead0 dungeon 2 5 0 0 5 2 1
+grid raid-dead0 dungeon 3 5 0 0 5 3 1
+grid raid-dead0 dungeon 4 5 0 0 5 4 1
+grid raid-dead0 prize 1 1 3 1 0 1 0 1 0 10
+grid raid-dead0 prize 2 2 3 1 0 2 0 2 0 29
+grid raid-dead0 prize 3 3 3 2 0 1 0 3 0 38
+grid raid-dead0 prize 4 4 3 2 0 2 0 4 0 49
+grid raid-dead0 report floor_item = 1
+grid raid-dead0 report findable_prizes = 4
+grid raid-dead0 report floor_findables = 4/0/0/4
+grid raid-count0 F 0
+grid raid-count0 need 4
+grid raid-count0 misses 1 -
+grid raid-count0 offer 1 17 1/1/0/0/0 q 2 civ 1 ev 10 caster 0
+grid raid-count0 misses 2 -
+grid raid-count0 offer 2 17 1/1/0/0/0 q 1 civ 2 ev 29 caster 0
+grid raid-count0 misses 3 -
+grid raid-count0 offer 3 17 1/1/0/0/0 q 1 civ 3 ev 38 caster 0
+grid raid-count0 misses 4 -
+grid raid-count0 offer 4 17 1/1/0/0/0 q 2 civ 4 ev 49 caster 0
+grid raid-count0 pick 1 1 floor 17 0 sub 1 q 2 civ 1 fig 0 ev 10 by site
+grid raid-count0 pick 2 3 floor 17 0 sub 2 q 1 civ 3 fig 0 ev 38 by site
+grid raid-count0 pick 3 2 floor 17 0 sub 1 q 1 civ 2 fig 0 ev 29 by site
+grid raid-count0 pick 4 4 floor 17 0 sub 2 q 2 civ 4 fig 0 ev 49 by k1
+grid raid-count0 guard 1 none
+grid raid-count0 guard 3 none
+grid raid-count0 guard 2 none
+grid raid-count0 guard 4 none
+grid raid-count0 counts 4 0 0 4 applied 1
+grid raid-count0 dungeon 1 5 0 0 5 1 1
+grid raid-count0 dungeon 2 5 0 0 5 2 1
+grid raid-count0 dungeon 3 5 0 0 5 3 1
+grid raid-count0 dungeon 4 5 0 0 5 4 1
+grid raid-count0 prize 1 1 3 1 0 2 0 1 0 10
+grid raid-count0 prize 2 2 3 1 0 1 0 2 0 29
+grid raid-count0 prize 3 3 3 2 0 1 0 3 0 38
+grid raid-count0 prize 4 4 3 2 0 2 0 4 0 49
+grid raid-count0 report floor_item = 1
+grid raid-count0 report findable_prizes = 4
+grid raid-count0 report floor_findables = 4/0/0/4
+grid offers F 0
+grid offers need 4
+grid offers rec 1 1
+grid offers rec 2 1
+grid offers misses 2 -
+grid offers offer 2 18 aa q 1 civ 1 ev 52 caster 0
+grid offers misses 3 -
+grid offers offer 3 20 aa q 1 civ 0 ev 60 caster 0
+grid offers misses 4 -
+grid offers misses 6 2:1 5r
+grid offers offer 6 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid offers misses 7 - 5r
+grid offers offer 7 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid offers misses 9 -
+grid offers offer 9 19 aa q 1 civ 0 ev 70 caster 0
+grid offers pick 1 6 miss 2 0 sub 2 q 2 civ 1 fig 0 ev 21 by k11
+grid offers pick 2 7 5r 5 0 sub 2 q 1 civ 1 fig 0 ev 52 by k11
+grid offers pick 3 9 floor 19 0 sub 1 q 1 civ 0 fig 0 ev 70 by k3
+grid offers pick 4 2 floor 18 0 sub 2 q 1 civ 1 fig 0 ev 52 by k2
+grid offers guard 6 none
+grid offers guard 7 none
+grid offers guard 2 none
+grid offers counts 4 0 0 3 applied 1
+grid offers dungeon 2 2 0 0 5 1 2
+grid offers dungeon 3 5 0 0 0 0 1
+grid offers dungeon 4 5 0 0 0 0 1
+grid offers dungeon 5 5 1 3 2 3 1
+grid offers dungeon 6 3 0 0 5 3 1
+grid offers dungeon 7 3 0 0 5 4 1
+grid offers dungeon 9 1 5 4 5 5 2
+grid offers prize 1 2 3 2 0 1 0 1 0 52
+grid offers prize 2 5 2 0 3 0 50 0 0 0
+grid offers prize 3 6 3 2 0 2 0 1 0 21
+grid offers prize 4 7 3 2 0 1 0 1 0 52
+grid offers prize 5 9 3 1 0 1 0 0 0 70
+grid offers report floor_item = 1
+grid offers report findable_prizes = 4
+grid offers report floor_findables = 4/0/0/3
+grid offers-lr1 F 0
+grid offers-lr1 need 6
+grid offers-lr1 rec 1 1
+grid offers-lr1 rec 2 1
+grid offers-lr1 misses 2 -
+grid offers-lr1 offer 2 18 aa q 1 civ 1 ev 52 caster 0
+grid offers-lr1 misses 3 -
+grid offers-lr1 offer 3 20 aa q 1 civ 0 ev 60 caster 0
+grid offers-lr1 misses 4 -
+grid offers-lr1 misses 6 2:1 5r
+grid offers-lr1 offer 6 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid offers-lr1 misses 7 - 5r
+grid offers-lr1 offer 7 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid offers-lr1 misses 9 -
+grid offers-lr1 offer 9 19 aa q 1 civ 0 ev 70 caster 0
+grid offers-lr1 pick 1 6 miss 2 0 sub 2 q 2 civ 1 fig 0 ev 21 by k11
+grid offers-lr1 pick 2 7 5r 5 0 sub 2 q 1 civ 1 fig 0 ev 52 by k11
+grid offers-lr1 pick 3 9 floor 19 0 sub 1 q 1 civ 0 fig 0 ev 70 by k3
+grid offers-lr1 pick 4 2 floor 18 0 sub 2 q 1 civ 1 fig 0 ev 52 by k2
+grid offers-lr1 pick 5 3 floor 20 0 sub 1 q 1 civ 0 fig 0 ev 60 by k1
+grid offers-lr1 pick 6 7 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k3
+grid offers-lr1 guard 6 none
+grid offers-lr1 guard 7 none
+grid offers-lr1 guard 2 none
+grid offers-lr1 guard 3 none
+grid offers-lr1 counts 6 0 0 4 applied 1
+grid offers-lr1 dungeon 2 2 0 0 5 1 2
+grid offers-lr1 dungeon 3 5 0 0 5 2 1
+grid offers-lr1 dungeon 4 5 0 0 0 0 1
+grid offers-lr1 dungeon 5 5 1 3 2 3 1
+grid offers-lr1 dungeon 6 3 0 0 5 4 1
+grid offers-lr1 dungeon 7 3 0 0 5 5 1
+grid offers-lr1 dungeon 9 1 5 4 5 7 2
+grid offers-lr1 prize 1 2 3 2 0 1 0 1 0 52
+grid offers-lr1 prize 2 3 3 1 0 1 0 0 0 60
+grid offers-lr1 prize 3 5 2 0 3 0 50 0 0 0
+grid offers-lr1 prize 4 6 3 2 0 2 0 1 0 21
+grid offers-lr1 prize 5 7 3 2 0 1 0 1 0 52
+grid offers-lr1 prize 6 7 3 1 0 2 0 1 0 6
+grid offers-lr1 prize 7 9 3 1 0 1 0 0 0 70
+grid offers-lr1 report floor_item = 1
+grid offers-lr1 report findable_prizes = 6
+grid offers-lr1 report floor_findables = 6/0/0/4
+grid offers-lr0 F 0
+grid offers-lr0 need 8
+grid offers-lr0 rec 1 1
+grid offers-lr0 rec 2 1
+grid offers-lr0 misses 2 -
+grid offers-lr0 offer 2 18 aa q 1 civ 1 ev 52 caster 0
+grid offers-lr0 misses 3 -
+grid offers-lr0 misses 4 -
+grid offers-lr0 misses 6 2:1 5r
+grid offers-lr0 offer 6 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid offers-lr0 misses 7 - 5r
+grid offers-lr0 offer 7 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid offers-lr0 misses 9 -
+grid offers-lr0 offer 9 19 aa q 1 civ 0 ev 70 caster 0
+grid offers-lr0 pick 1 6 miss 2 0 sub 2 q 2 civ 1 fig 0 ev 21 by k11
+grid offers-lr0 pick 2 7 5r 5 0 sub 2 q 1 civ 1 fig 0 ev 52 by k11
+grid offers-lr0 pick 3 9 floor 19 0 sub 1 q 1 civ 0 fig 0 ev 70 by k3
+grid offers-lr0 pick 4 2 floor 18 0 sub 2 q 1 civ 1 fig 0 ev 52 by k1
+grid offers-lr0 pick 5 7 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k3
+grid offers-lr0 pick 6 6 5r 5 0 sub 1 q 1 civ 1 fig 0 ev 52 by only
+grid offers-lr0 pick 7 6 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid offers-lr0 guard 6 none
+grid offers-lr0 guard 7 none
+grid offers-lr0 guard 2 none
+grid offers-lr0 counts 7 1 0 3 applied 1
+grid offers-lr0 dungeon 2 2 0 0 5 1 2
+grid offers-lr0 dungeon 3 5 0 0 0 0 1
+grid offers-lr0 dungeon 4 5 0 0 0 0 1
+grid offers-lr0 dungeon 5 5 1 3 2 3 1
+grid offers-lr0 dungeon 6 3 0 0 5 3 1
+grid offers-lr0 dungeon 7 3 0 0 5 6 1
+grid offers-lr0 dungeon 9 1 5 4 5 8 2
+grid offers-lr0 prize 1 2 3 2 0 1 0 1 0 52
+grid offers-lr0 prize 2 5 2 0 3 0 50 0 0 0
+grid offers-lr0 prize 3 6 3 2 0 2 0 1 0 21
+grid offers-lr0 prize 4 6 3 1 0 1 0 1 0 52
+grid offers-lr0 prize 5 6 3 2 0 2 0 1 0 5
+grid offers-lr0 prize 6 7 3 2 0 1 0 1 0 52
+grid offers-lr0 prize 7 7 3 1 0 2 0 1 0 6
+grid offers-lr0 prize 8 9 3 1 0 1 0 0 0 70
+grid offers-lr0 report floor_item = 1
+grid offers-lr0 report findable_prizes = 7
+grid offers-lr0 report floor_findables = 7/1/0/3
+grid offers-lr2 F 0
+grid offers-lr2 need 12
+grid offers-lr2 rec 1 1
+grid offers-lr2 rec 2 1
+grid offers-lr2 misses 2 -
+grid offers-lr2 offer 2 18 aa q 1 civ 1 ev 52 caster 0
+grid offers-lr2 misses 3 -
+grid offers-lr2 offer 3 20 aa q 1 civ 0 ev 60 caster 0
+grid offers-lr2 misses 4 -
+grid offers-lr2 misses 6 2:1 5r
+grid offers-lr2 offer 6 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid offers-lr2 misses 7 - 5r
+grid offers-lr2 offer 7 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid offers-lr2 misses 9 -
+grid offers-lr2 offer 9 19 aa q 1 civ 0 ev 70 caster 0
+grid offers-lr2 pick 1 6 miss 2 0 sub 2 q 2 civ 1 fig 0 ev 21 by k11
+grid offers-lr2 pick 2 7 5r 5 0 sub 2 q 1 civ 1 fig 0 ev 52 by k11
+grid offers-lr2 pick 3 9 floor 19 0 sub 1 q 1 civ 0 fig 0 ev 70 by k3
+grid offers-lr2 pick 4 2 floor 18 0 sub 2 q 1 civ 1 fig 0 ev 52 by k2
+grid offers-lr2 pick 5 3 floor 20 0 sub 1 q 1 civ 0 fig 0 ev 60 by k1
+grid offers-lr2 pick 6 7 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k3
+grid offers-lr2 pick 7 6 5r 5 0 sub 1 q 1 civ 1 fig 0 ev 52 by k5
+grid offers-lr2 pick 8 2 repeat 18 1 sub 2 q 1 civ 1 fig 0 ev 52 by k4
+grid offers-lr2 pick 9 9 repeat 19 1 sub 2 q 1 civ 0 fig 0 ev 70 by k2
+grid offers-lr2 pick 10 3 repeat 20 1 sub 2 q 1 civ 0 fig 0 ev 60 by k1
+grid offers-lr2 pick 11 6 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by k3
+grid offers-lr2 pick 12 7 repeat 16 1 sub 1 q 2 civ 1 fig 0 ev 6 by k5
+grid offers-lr2 guard 6 none
+grid offers-lr2 guard 7 none
+grid offers-lr2 guard 2 none
+grid offers-lr2 guard 3 none
+grid offers-lr2 counts 12 0 0 4 applied 1
+grid offers-lr2 dungeon 2 2 0 0 5 1 2
+grid offers-lr2 dungeon 3 5 0 0 5 3 1
+grid offers-lr2 dungeon 4 5 0 0 0 0 1
+grid offers-lr2 dungeon 5 5 1 3 2 3 1
+grid offers-lr2 dungeon 6 3 0 0 5 6 1
+grid offers-lr2 dungeon 7 3 0 0 5 9 1
+grid offers-lr2 dungeon 9 1 5 4 5 12 2
+grid offers-lr2 prize 1 2 3 2 0 1 0 1 0 52
+grid offers-lr2 prize 2 2 3 2 0 1 0 1 0 52
+grid offers-lr2 prize 3 3 3 1 0 1 0 0 0 60
+grid offers-lr2 prize 4 3 3 2 0 1 0 0 0 60
+grid offers-lr2 prize 5 5 2 0 3 0 50 0 0 0
+grid offers-lr2 prize 6 6 3 2 0 2 0 1 0 21
+grid offers-lr2 prize 7 6 3 1 0 1 0 1 0 52
+grid offers-lr2 prize 8 6 3 2 0 2 0 1 0 5
+grid offers-lr2 prize 9 7 3 2 0 1 0 1 0 52
+grid offers-lr2 prize 10 7 3 1 0 2 0 1 0 6
+grid offers-lr2 prize 11 7 3 1 0 2 0 1 0 6
+grid offers-lr2 prize 12 9 3 1 0 1 0 0 0 70
+grid offers-lr2 prize 13 9 3 2 0 1 0 0 0 70
+grid offers-lr2 report floor_item = 1
+grid offers-lr2 report findable_prizes = 12
+grid offers-lr2 report floor_findables = 12/0/0/4
+grid repeat F 0
+grid repeat need 3
+grid repeat rec 1 1
+grid repeat misses 1 -
+grid repeat offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid repeat pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid repeat pick 2 1 repeat 16 1 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid repeat pick 3 1 repeat 16 2 sub 1 q 2 civ 1 fig 0 ev 5 by only
+grid repeat guard 1 none
+grid repeat counts 3 0 0 1 applied 1
+grid repeat dungeon 1 3 0 0 5 1 1
+grid repeat prize 1 1 3 2 0 2 0 1 0 5
+grid repeat prize 2 1 3 2 0 2 0 1 0 5
+grid repeat prize 3 1 3 1 0 2 0 1 0 5
+grid repeat report floor_item = 1
+grid repeat report findable_prizes = 3
+grid repeat report floor_findables = 3/0/0/1
+grid repeat-lr1 F 0
+grid repeat-lr1 need 3
+grid repeat-lr1 rec 1 1
+grid repeat-lr1 misses 1 -
+grid repeat-lr1 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid repeat-lr1 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid repeat-lr1 guard 1 none
+grid repeat-lr1 counts 1 2 0 1 applied 1
+grid repeat-lr1 dungeon 1 3 0 0 5 1 1
+grid repeat-lr1 prize 1 1 3 2 0 2 0 1 0 5
+grid repeat-lr1 report floor_item = 1
+grid repeat-lr1 report findable_prizes = 1
+grid repeat-lr1 report floor_findables = 1/2/0/1
+grid repeat-max F 0
+grid repeat-max need 4
+grid repeat-max rec 1 1
+grid repeat-max misses 1 -
+grid repeat-max offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid repeat-max pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid repeat-max pick 2 1 repeat 16 1 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid repeat-max guard 1 none
+grid repeat-max counts 2 2 0 1 applied 1
+grid repeat-max dungeon 1 3 0 0 5 1 1
+grid repeat-max prize 1 1 3 2 0 2 0 1 0 5
+grid repeat-max prize 2 1 3 2 0 2 0 1 0 5
+grid repeat-max report floor_item = 1
+grid repeat-max report findable_prizes = 2
+grid repeat-max report floor_findables = 2/2/0/1
+grid quiet-lr0 F 0
+grid quiet-lr0 need 4
+grid quiet-lr0 misses 1 -
+grid quiet-lr0 counts 0 4 0 0 applied 0
+grid quiet-lr0 dungeon 1 5 0 0 0 0 1
+grid quiet-lr0 report floor_item = 0
+grid quiet-lr0 report findable_prizes = 0
+grid quiet-lr0 report floor_findables = 0/4/0/0
+grid quiet-lr1 F 0
+grid quiet-lr1 need 4
+grid quiet-lr1 misses 1 -
+grid quiet-lr1 offer 1 20 aa q 1 civ 0 ev 1 caster 0
+grid quiet-lr1 pick 1 1 floor 20 0 sub 1 q 1 civ 0 fig 0 ev 1 by only
+grid quiet-lr1 guard 1 none
+grid quiet-lr1 counts 1 3 0 1 applied 1
+grid quiet-lr1 dungeon 1 5 0 0 5 1 1
+grid quiet-lr1 prize 1 1 3 1 0 1 0 0 0 1
+grid quiet-lr1 report floor_item = 1
+grid quiet-lr1 report findable_prizes = 1
+grid quiet-lr1 report floor_findables = 1/3/0/1
+grid quiet-origin F 0
+grid quiet-origin need 2
+grid quiet-origin misses 1 -
+grid quiet-origin offer 1 20 aa q 1 civ 0 ev 3 caster 0
+grid quiet-origin misses 2 -
+grid quiet-origin offer 2 20 aa q 1 civ 0 ev 2 caster 0
+grid quiet-origin pick 1 1 floor 20 0 sub 1 q 1 civ 0 fig 0 ev 3 by site
+grid quiet-origin pick 2 2 floor 20 0 sub 1 q 1 civ 0 fig 0 ev 2 by k1
+grid quiet-origin guard 1 none
+grid quiet-origin guard 2 none
+grid quiet-origin counts 2 0 0 2 applied 1
+grid quiet-origin dungeon 1 5 0 0 5 1 1
+grid quiet-origin dungeon 2 5 0 0 5 2 1
+grid quiet-origin prize 1 1 3 1 0 1 0 0 0 3
+grid quiet-origin prize 2 2 3 1 0 1 0 0 0 2
+grid quiet-origin report floor_item = 1
+grid quiet-origin report findable_prizes = 2
+grid quiet-origin report floor_findables = 2/0/0/2
+grid k1 F 0
+grid k1 need 2
+grid k1 rec 1 1
+grid k1 rec 2 1
+grid k1 misses 1 -
+grid k1 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k1 misses 2 -
+grid k1 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k1 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid k1 pick 2 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k1
+grid k1 guard 1 none
+grid k1 guard 2 none
+grid k1 counts 2 0 0 2 applied 1
+grid k1 dungeon 1 3 0 0 5 1 1
+grid k1 dungeon 2 3 0 0 5 2 1
+grid k1 prize 1 1 3 2 0 2 0 1 0 5
+grid k1 prize 2 2 3 1 0 2 0 1 0 6
+grid k1 report floor_item = 1
+grid k1 report findable_prizes = 2
+grid k1 report floor_findables = 2/0/0/2
+grid k2 F 0
+grid k2 need 1
+grid k2 rec 1 1
+grid k2 misses 1 -
+grid k2 offer 1 20 aa q 1 civ 0 ev 1 caster 0
+grid k2 misses 2 -
+grid k2 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k2 pick 1 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 5 by k2
+grid k2 guard 2 none
+grid k2 counts 1 0 0 1 applied 1
+grid k2 dungeon 1 5 0 0 0 0 1
+grid k2 dungeon 2 3 0 0 5 1 1
+grid k2 prize 1 2 3 1 0 2 0 1 0 5
+grid k2 report floor_item = 1
+grid k2 report findable_prizes = 1
+grid k2 report floor_findables = 1/0/0/1
+grid k3 F 0
+grid k3 need 2
+grid k3 rec 1 1
+grid k3 rec 2 1
+grid k3 rec 3 1
+grid k3 misses 1 -
+grid k3 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k3 misses 2 -
+grid k3 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k3 misses 3 -
+grid k3 offer 3 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k3 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid k3 pick 2 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k3
+grid k3 guard 1 none
+grid k3 guard 3 none
+grid k3 counts 2 0 0 2 applied 1
+grid k3 dungeon 1 3 0 0 5 1 1
+grid k3 dungeon 2 3 0 0 0 0 1
+grid k3 dungeon 3 3 0 0 5 2 1
+grid k3 prize 1 1 3 2 0 2 0 1 0 5
+grid k3 prize 2 3 3 1 0 2 0 1 0 6
+grid k3 report floor_item = 1
+grid k3 report findable_prizes = 2
+grid k3 report floor_findables = 2/0/0/2
+grid k4 F 0
+grid k4 need 1
+grid k4 misses 1 -
+grid k4 offer 1 17 1/1/0/0/0 q 1 civ 1 ev 10 caster 0
+grid k4 misses 2 -
+grid k4 offer 2 17 1/1/0/0/0 q 1 civ 1 ev 11 caster 0
+grid k4 pick 1 2 floor 17 0 sub 1 q 1 civ 1 fig 0 ev 11 by k4
+grid k4 counts 1 0 0 0 applied 1
+grid k4 dungeon 1 5 1 1 0 0 1
+grid k4 dungeon 2 5 1 2 5 1 1
+grid k4 prize 1 2 3 1 0 1 0 1 0 11
+grid k4 report floor_item = 1
+grid k4 report findable_prizes = 1
+grid k4 report floor_findables = 1/0/0/0
+grid k5 F 0
+grid k5 need 2
+grid k5 rec 1 1
+grid k5 rec 2 1
+grid k5 rec 3 1
+grid k5 misses 1 -
+grid k5 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k5 misses 2 -
+grid k5 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k5 misses 3 -
+grid k5 offer 3 16 1/1/0/0/0 q 2 civ 1 ev 7 caster 0
+grid k5 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid k5 pick 2 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by k5
+grid k5 guard 1 none
+grid k5 guard 3 none
+grid k5 counts 2 0 0 2 applied 1
+grid k5 dungeon 1 3 0 0 5 1 1
+grid k5 dungeon 2 3 0 0 0 0 1
+grid k5 dungeon 3 3 0 0 5 2 1
+grid k5 prize 1 1 3 2 0 2 0 1 0 5
+grid k5 prize 2 3 3 1 0 2 0 1 0 7
+grid k5 report floor_item = 1
+grid k5 report findable_prizes = 2
+grid k5 report floor_findables = 2/0/0/2
+grid k6 F 0
+grid k6 need 2
+grid k6 rec 1 1
+grid k6 rec 2 1
+grid k6 rec 3 1
+grid k6 misses 1 -
+grid k6 offer 1 18 aa q 1 civ 1 ev 50 caster 0
+grid k6 misses 2 -
+grid k6 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k6 misses 3 -
+grid k6 offer 3 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k6 misses 4 -
+grid k6 offer 4 16 1/1/1000/0/0 q 2 civ 1 ev 7 caster 0
+grid k6 pick 1 4 floor 16 0 sub 3 q 2 civ 1 fig 0 ev 7 by k6
+grid k6 pick 2 1 floor 18 0 sub 1 q 1 civ 1 fig 0 ev 50 by k7
+grid k6 guard 4 none
+grid k6 guard 1 none
+grid k6 counts 2 0 0 2 applied 1
+grid k6 dungeon 1 2 0 0 5 1 1
+grid k6 dungeon 2 3 0 0 0 0 1
+grid k6 dungeon 3 3 0 0 0 0 1
+grid k6 dungeon 4 3 0 0 5 2 1
+grid k6 prize 1 1 3 1 0 1 0 1 0 50
+grid k6 prize 2 4 3 3 0 2 0 1 0 7
+grid k6 report floor_item = 1
+grid k6 report findable_prizes = 2
+grid k6 report floor_findables = 2/0/0/2
+grid k8 F 1
+grid k8 need 1
+grid k8 rec 1 1
+grid k8 rec 2 1
+grid k8 misses 2 -
+grid k8 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k8 misses 3 -
+grid k8 offer 3 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k8 pick 1 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k8
+grid k8 guard 3 none
+grid k8 counts 1 0 0 1 applied 1
+grid k8 dungeon 2 3 0 0 5 1 1
+grid k8 dungeon 3 3 0 0 5 2 1
+grid k8 prize 1 2 3 1 0 2 0 1 0 21
+grid k8 prize 2 3 3 1 0 2 0 1 0 6
+grid k8 report floor_item = 1
+grid k8 report findable_prizes = 2
+grid k8 report floor_findables = 1/0/0/1
+grid k9 F 0
+grid k9 need 1
+grid k9 rec 1 1
+grid k9 rec 2 1
+grid k9 misses 1 -
+grid k9 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k9 misses 2 -
+grid k9 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k9 pick 1 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k9
+grid k9 guard 2 g0 1
+grid k9 counts 1 0 1 0 applied 1
+grid k9 dungeon 1 3 0 0 0 0 1
+grid k9 dungeon 2 3 6 1 5 1 2
+grid k9 prize 1 2 3 1 0 2 0 1 0 6
+grid k9 report floor_item = 1
+grid k9 report findable_prizes = 1
+grid k9 report floor_findables = 1/0/1/0
+grid k9-off F 0
+grid k9-off need 1
+grid k9-off rec 1 1
+grid k9-off rec 2 1
+grid k9-off misses 1 -
+grid k9-off offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k9-off misses 2 -
+grid k9-off offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k9-off pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid k9-off counts 1 0 0 0 applied 1
+grid k9-off dungeon 1 3 0 0 5 1 1
+grid k9-off dungeon 2 3 0 0 0 0 1
+grid k9-off prize 1 1 3 2 0 2 0 1 0 5
+grid k9-off report floor_item = 1
+grid k9-off report findable_prizes = 1
+grid k9-off report floor_findables = 1/0/0/0
+grid k10 F 0
+grid k10 need 1
+grid k10 rec 1 1
+grid k10 rec 2 1
+grid k10 misses 1 -
+grid k10 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k10 misses 2 -
+grid k10 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k10 pick 1 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k10
+grid k10 guard 2 none
+grid k10 counts 1 0 0 1 applied 1
+grid k10 dungeon 1 3 0 0 6 1 1
+grid k10 dungeon 2 3 0 0 5 2 1
+grid k10 prize 1 1 4 1 0 0 5 0 0 5
+grid k10 prize 2 2 3 1 0 2 0 1 0 6
+grid k10 report floor_item = 1
+grid k10 report findable_prizes = 1
+grid k10 report floor_findables = 1/0/0/1
+grid k11 F 0
+grid k11 need 1
+grid k11 rec 1 1
+grid k11 rec 2 1
+grid k11 misses 2 -
+grid k11 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid k11 misses 3 2:1
+grid k11 offer 3 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k11 pick 1 3 miss 2 0 sub 2 q 2 civ 1 fig 0 ev 21 by k11
+grid k11 guard 3 none
+grid k11 counts 1 0 0 1 applied 1
+grid k11 dungeon 2 3 0 0 0 0 1
+grid k11 dungeon 3 3 0 0 5 1 1
+grid k11 prize 1 3 3 2 0 2 0 1 0 21
+grid k11 report floor_item = 1
+grid k11 report findable_prizes = 1
+grid k11 report floor_findables = 1/0/0/1
+grid k12 F 0
+grid k12 need 1
+grid k12 rec 1 2
+grid k12 rec 2 1
+grid k12 misses 3 2:1
+grid k12 offer 3 16 1/1/0/0/0 q 2 civ 2 ev 5 caster 0
+grid k12 misses 4 5:2
+grid k12 offer 4 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid k12 pick 1 4 miss 5 0 sub 1 q 1 civ 1 fig 0 ev 52 by k12
+grid k12 guard 4 none
+grid k12 counts 1 0 0 1 applied 1
+grid k12 dungeon 2 2 0 0 0 0 2
+grid k12 dungeon 3 3 0 0 0 0 1
+grid k12 dungeon 4 3 0 0 5 1 1
+grid k12 prize 1 4 3 1 0 1 0 1 0 52
+grid k12 report floor_item = 1
+grid k12 report findable_prizes = 1
+grid k12 report floor_findables = 1/0/0/1
+grid lesser-max F 0
+grid lesser-max need 3
+grid lesser-max rec 1 1
+grid lesser-max rec 2 1
+grid lesser-max misses 1 -
+grid lesser-max offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid lesser-max misses 2 -
+grid lesser-max offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid lesser-max pick 1 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by only
+grid lesser-max guard 2 none
+grid lesser-max counts 1 2 0 1 applied 1
+grid lesser-max dungeon 1 3 0 0 6 1 1
+grid lesser-max dungeon 2 3 0 0 5 2 1
+grid lesser-max prize 1 1 4 1 0 0 5 0 0 5
+grid lesser-max prize 2 2 3 1 0 2 0 1 0 6
+grid lesser-max report floor_item = 1
+grid lesser-max report findable_prizes = 1
+grid lesser-max report floor_findables = 1/2/0/1
+grid goal-cache F 0
+grid goal-cache need 1
+grid goal-cache rec 1 1
+grid goal-cache misses 1 -
+grid goal-cache offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid goal-cache pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by only
+grid goal-cache guard 1 none
+grid goal-cache counts 1 0 0 1 applied 1
+grid goal-cache dungeon 1 3 0 0 6 1 1
+grid goal-cache prize 1 1 4 1 0 0 5 0 0 5
+grid goal-cache prize 2 1 3 2 0 2 0 1 0 5
+grid goal-cache report floor_item = 1
+grid goal-cache report findable_prizes = 1
+grid goal-cache report floor_findables = 1/0/0/1
+grid guards F 0
+grid guards need 3
+grid guards rec 1 1
+grid guards rec 2 1
+grid guards rec 3 1
+grid guards misses 1 -
+grid guards offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid guards misses 2 -
+grid guards offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid guards misses 3 -
+grid guards offer 3 16 1/1/0/0/0 q 2 civ 1 ev 7 caster 0
+grid guards pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid guards pick 2 3 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 7 by k5
+grid guards pick 3 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k1
+grid guards guard 1 g0 1
+grid guards guard 3 g3 1
+grid guards guard 2 g2 1
+grid guards counts 3 0 3 0 applied 1
+grid guards dungeon 1 3 6 1 5 1 2
+grid guards dungeon 2 3 6 1 5 2 2
+grid guards dungeon 3 3 6 1 5 3 2
+grid guards prize 1 1 3 2 0 2 0 1 0 5
+grid guards prize 2 2 3 1 0 2 0 1 0 6
+grid guards prize 3 3 3 1 0 2 0 1 0 7
+grid guards report floor_item = 1
+grid guards report findable_prizes = 3
+grid guards report floor_findables = 3/0/3/0
+grid guards-g1 F 0
+grid guards-g1 need 2
+grid guards-g1 rec 1 1
+grid guards-g1 rec 2 1
+grid guards-g1 misses 1 -
+grid guards-g1 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid guards-g1 misses 2 -
+grid guards-g1 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid guards-g1 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by k9
+grid guards-g1 pick 2 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k1
+grid guards-g1 guard 1 g1 1
+grid guards-g1 guard 2 none
+grid guards-g1 counts 2 0 1 1 applied 1
+grid guards-g1 dungeon 1 3 6 1 5 1 2
+grid guards-g1 dungeon 2 3 0 0 5 2 1
+grid guards-g1 prize 1 1 3 2 0 2 0 1 0 5
+grid guards-g1 prize 2 2 3 1 0 2 0 1 0 6
+grid guards-g1 report floor_item = 1
+grid guards-g1 report findable_prizes = 2
+grid guards-g1 report floor_findables = 2/0/1/1
+grid guards-g1-fg1 F 0
+grid guards-g1-fg1 need 2
+grid guards-g1-fg1 rec 1 1
+grid guards-g1-fg1 rec 2 1
+grid guards-g1-fg1 misses 1 -
+grid guards-g1-fg1 offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid guards-g1-fg1 misses 2 -
+grid guards-g1-fg1 offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid guards-g1-fg1 pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid guards-g1-fg1 pick 2 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k1
+grid guards-g1-fg1 guard 1 none
+grid guards-g1-fg1 guard 2 none
+grid guards-g1-fg1 counts 2 0 0 2 applied 1
+grid guards-g1-fg1 dungeon 1 3 0 0 5 1 1
+grid guards-g1-fg1 dungeon 2 3 0 0 5 2 1
+grid guards-g1-fg1 prize 1 1 3 2 0 2 0 1 0 5
+grid guards-g1-fg1 prize 2 2 3 1 0 2 0 1 0 6
+grid guards-g1-fg1 report floor_item = 1
+grid guards-g1-fg1 report findable_prizes = 2
+grid guards-g1-fg1 report floor_findables = 2/0/0/2
+grid guards-two F 0
+grid guards-two need 2
+grid guards-two rec 1 1
+grid guards-two rec 2 1
+grid guards-two misses 1 -
+grid guards-two offer 1 16 1/1/0/0/0 q 2 civ 1 ev 5 caster 0
+grid guards-two misses 2 -
+grid guards-two offer 2 16 1/1/0/0/0 q 2 civ 1 ev 6 caster 0
+grid guards-two pick 1 1 floor 16 0 sub 2 q 2 civ 1 fig 0 ev 5 by site
+grid guards-two pick 2 2 floor 16 0 sub 1 q 2 civ 1 fig 0 ev 6 by k1
+grid guards-two guard 1 g0 3
+grid guards-two guard 2 g0 1
+grid guards-two counts 2 0 2 0 applied 1
+grid guards-two dungeon 1 3 6 3 5 1 2
+grid guards-two dungeon 2 3 6 1 5 2 2
+grid guards-two prize 1 1 3 2 0 2 0 1 0 5
+grid guards-two prize 2 2 3 1 0 2 0 1 0 6
+grid guards-two report floor_item = 1
+grid guards-two report findable_prizes = 2
+grid guards-two report floor_findables = 2/0/2/0
+grid guards-inhabited F 0
+grid guards-inhabited need 1
+grid guards-inhabited misses 1 -
+grid guards-inhabited offer 1 17 1/1/0/0/0 q 1 civ 2 ev 10 caster 0
+grid guards-inhabited pick 1 1 floor 17 0 sub 1 q 1 civ 2 fig 0 ev 10 by only
+grid guards-inhabited counts 1 0 0 0 applied 1
+grid guards-inhabited dungeon 1 5 1 1 5 1 1
+grid guards-inhabited prize 1 1 3 1 0 1 0 2 0 10
+grid guards-inhabited report floor_item = 1
+grid guards-inhabited report findable_prizes = 1
+grid guards-inhabited report floor_findables = 1/0/0/0
+hgrid base counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-cast hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+hgrid t1-cast counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-cult hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+hgrid t1-cult counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-hidden hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+hgrid t1-hidden counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-ended hook t1 g7:801 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+hgrid t1-ended counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-allended hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+hgrid t1-allended counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-god0 hook t1 g4:20 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb1 fl0 p 0,1,0,0
+hgrid t1-god0 counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-lost hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,0,0,0
+hgrid t1-lost counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-cast-off hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+hgrid t1-cast-off counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t1-a2 counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0
+hgrid t16 hook t16 g4:11 t8:3 site 140 town 0 cell 1,20,10 y200 e150 fb0 fl0 p 140,6,151
+hgrid t16 counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t16-off hook t16 g4:10 t8:4 site 141 town 0 cell 1,12,10 y250 e153 fb0 fl0 p 141,2,0
+hgrid t16-off counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t16-both hook t16 g4:10 t8:4 site 141 town 0 cell 1,12,10 y250 e153 fb0 fl0 p 141,2,154
+hgrid t16-both counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t21-ruin hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,12,3
+hgrid t21-ruin counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t21-ruin-off hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y800 e211 fb0 fl0 p 10,12,2
+hgrid t21-ruin-off hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,12,3
+hgrid t21-ruin-off counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t21-event hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y800 e211 fb0 fl0 p 11,30,3
+hgrid t21-event counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t21-standing hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y800 e211 fb0 fl0 p 10,20,2
+hgrid t21-standing hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,30,3
+hgrid t21-standing counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid fcap hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+hgrid fcap hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+hgrid fcap counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid fcap-off hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+hgrid fcap-off hook t9 g3:3 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb0 fl0 p 800,5
+hgrid fcap-off hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+hgrid fcap-off counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid fcap-shipped hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+hgrid fcap-shipped hook t9 g3:3 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb0 fl0 p 800,5
+hgrid fcap-shipped hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+hgrid fcap-shipped counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid fcap-giver hook t1 g7:800 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+hgrid fcap-giver hook t9 g3:3 t9:121 site 121 town 0 cell 3,86,86 y550 e92 fb0 fl0 p 801,5
+hgrid fcap-giver counts capped 2 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t23 hook t23 g7:1400 t9:241 site 241 town 0 cell 2,64,60 y450 e232 fb0 fl0 p 3,2,1501
+hgrid t23 counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t23-off hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+hgrid t23-off counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t23-dup hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+hgrid t23-dup counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t23-dup-off hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y450 e232 fb0 fl0 p 3,2,1501
+hgrid t23-dup-off counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+hgrid t25-a1 counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0
+case floor-small-0-512 floor F 0 need 16 added 16 short 0 guarded 14 unguarded 0 applied 1
+case floor-small-0-512 pick 1 s88 floor 16 r0 sub 5 q 2 civ 4 fig 29 ev 361
+case floor-small-0-512 pick 2 s29 floor 16 r0 sub 3 q 2 civ 3 fig 0 ev 457
+case floor-small-0-512 pick 3 s129 5r 5 r0 sub 2 q 1 civ 2 fig 39 ev 398
+case floor-small-0-512 pick 4 s22 floor 18 r0 sub 1 q 1 civ 3 fig 0 ev 345
+case floor-small-0-512 pick 5 s142 floor 16 r0 sub 2 q 2 civ 1 fig 0 ev 563
+case floor-small-0-512 pick 6 s109 5r 5 r0 sub 1 q 1 civ 4 fig 25 ev 268
+case floor-small-0-512 pick 7 s7 floor 17 r0 sub 2 q 2 civ 3 fig 0 ev 102
+case floor-small-0-512 pick 8 s27 floor 16 r0 sub 2 q 1 civ 1 fig 0 ev 400
+case floor-small-0-512 pick 9 s36 floor 16 r0 sub 4 q 1 civ 6 fig 0 ev 516
+case floor-small-0-512 pick 10 s132 5r 5 r0 sub 2 q 1 civ 2 fig 39 ev 398
+case floor-small-0-512 pick 11 s106 5r 5 r0 sub 2 q 1 civ 4 fig 25 ev 268
+case floor-small-0-512 pick 12 s40 5r 5 r0 sub 2 q 1 civ 2 fig 39 ev 398
+case floor-small-0-512 pick 13 s1 floor 20 r0 sub 2 q 1 civ 0 fig 0 ev 5
+case floor-small-0-512 pick 14 s21 floor 20 r0 sub 2 q 1 civ 0 fig 0 ev 315
+case floor-small-0-512 pick 15 s26 floor 20 r0 sub 2 q 1 civ 0 fig 0 ev 394
+case floor-small-0-512 pick 16 s35 floor 20 r0 sub 1 q 1 civ 0 fig 0 ev 507
+case floor-small-0-512 guard s88 g0 b5
+case floor-small-0-512 guard s29 g0 b4
+case floor-small-0-512 guard s129 g1 b1
+case floor-small-0-512 guard s22 g2 b5
+case floor-small-0-512 guard s142 g2 b5
+case floor-small-0-512 guard s109 g2 b5
+case floor-small-0-512 guard s7 g2 b5
+case floor-small-0-512 guard s27 g2 b1
+case floor-small-0-512 guard s132 g2 b5
+case floor-small-0-512 guard s106 g2 b5
+case floor-small-0-512 guard s1 g2 b1
+case floor-small-0-512 guard s21 g2 b5
+case floor-small-0-512 guard s26 g2 b4
+case floor-small-0-512 guard s35 g2 b5
+case floor-small-0-512 rows dungeon 23 dungeon_prize 25 quest_hook 19 quest_hook_param 38
+case floor-small-0-512 table dungeon da611c5018fc726330bc71539ed25c0cb96bffb635229e0f36035a42e977a1c8
+case floor-small-0-512 table dungeon_prize a6f978f37ecde3252a7cf26cd205d018e6978cd055c688263c1372e3c682ce61
+case floor-small-0-512 table quest_hook d2418bb01ab91af444e94046320ee47b622590eda112582e96e0a45f7882799d
+case floor-small-0-512 table quest_hook_param dc82ed9a4e00179ddf315d2a1cdff141f09e30d0d051169a11882a31a091eb3a
+case floor-small-0-512 [derived_sites]
+case floor-small-0-512 battles = 32
+case floor-small-0-512 battlefields = 32
+case floor-small-0-512 battlefields_at_pass = 0
+case floor-small-0-512 battlefields_beside_road_permille = 187
+case floor-small-0-512 barrows = 30
+case floor-small-0-512 tombs = 28/25/3
+case floor-small-0-512 burial_grounds = 8/9
+case floor-small-0-512 graves = 1
+case floor-small-0-512 ruins = 15
+case floor-small-0-512 placement_fallbacks = 14
+case floor-small-0-512 resting_artifacts = 1/1
+case floor-small-0-512 dungeons = 23
+case floor-small-0-512 dungeons_with_content = 20
+case floor-small-0-512 dungeons_by_origin = 3/4/10/1/5
+case floor-small-0-512 dungeon_inhabitants = 6/2/0/0/1/0/14/0
+case floor-small-0-512 dungeon_goals = 4/0/0/3/0/7/9
+case floor-small-0-512 dungeon_levels_p50 = 2
+case floor-small-0-512 dens = 0/0
+case floor-small-0-512 lost_artifacts = 0/0/0/0
+case floor-small-0-512 fallen_temples = 0
+case floor-small-0-512 prizes = 25
+case floor-small-0-512 prizes_by_kind = 0/0/16/9
+case floor-small-0-512 prize_items_by_class = 3/10/1/1/1
+case floor-small-0-512 prize_items_by_quality = 12/4/0
+case floor-small-0-512 prize_caches_by_kind = 4/0/4/1/0
+case floor-small-0-512 prize_cache_worth = 834/74/400
+case floor-small-0-512 dungeons_with_prize = 826
+case floor-small-0-512 floor_item = 1
+case floor-small-0-512 findable_prizes = 16
+case floor-small-0-512 floor_findables = 16/0/14/0
+case floor-small-0-512 event_site_rows = 108
+case floor-small-0-512 [quest_hooks]
+case floor-small-0-512 templates = 25
+case floor-small-0-512 hooks = 19
+case floor-small-0-512 templates_present = 7
+case floor-small-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6
+case floor-small-0-512 by_class = 9/4/6
+case floor-small-0-512 givers = 5/11/3/0
+case floor-small-0-512 fallback = 0
+case floor-small-0-512 capped = 11
+case floor-small-0-512 floor_added = 0
+case floor-small-0-512 floor_short = 0
+case floor-small-0-512 variety_short = 0
+case floor-small-0-512 dungeons_hooked = 12
+case floor-small-0-512 prize_dungeons = 16
+case floor-small-0-512 prize_dungeons_unhooked = 8
+case floor-small-0-512 findables = 19
+case floor-small-0-512 findables_hooked = 11
+case floor-small-0-512 findable_prizes_hooked = 8/16
+case floor-small-0-512 meta prizes.barrow_arms 0
+case floor-small-0-512 meta prizes.cache_famine 550
+case floor-small-0-512 meta prizes.cache_fled 650
+case floor-small-0-512 meta prizes.cache_left 350
+case floor-small-0-512 meta prizes.cache_overrun 800
+case floor-small-0-512 meta prizes.cache_plague 800
+case floor-small-0-512 meta prizes.cache_sacked 500
+case floor-small-0-512 meta prizes.caster_staff 0
+case floor-small-0-512 meta prizes.den_max_cells 8
+case floor-small-0-512 meta prizes.den_menace_min 10
+case floor-small-0-512 meta prizes.ended_temple_relics 1
+case floor-small-0-512 meta prizes.floor_added 16
+case floor-small-0-512 meta prizes.floor_applied 1
+case floor-small-0-512 meta prizes.floor_findables 16
+case floor-small-0-512 meta prizes.floor_guard 2
+case floor-small-0-512 meta prizes.floor_guarded 14
+case floor-small-0-512 meta prizes.floor_item 1
+case floor-small-0-512 meta prizes.floor_last_resort 2
+case floor-small-0-512 meta prizes.floor_quality 1
+case floor-small-0-512 meta prizes.floor_raid_count 10
+case floor-small-0-512 meta prizes.floor_raid_dead 60
+case floor-small-0-512 meta prizes.floor_realm_of_record 1
+case floor-small-0-512 meta prizes.floor_regalia_weight 4
+case floor-small-0-512 meta prizes.floor_relic_weight 3
+case floor-small-0-512 meta prizes.floor_short 0
+case floor-small-0-512 meta prizes.floor_staff_weight 3
+case floor-small-0-512 meta prizes.floor_unguarded 0
+case floor-small-0-512 meta prizes.grave_goods 100
+case floor-small-0-512 meta prizes.grave_worth_permille 20
+case floor-small-0-512 meta prizes.leavings 800
+case floor-small-0-512 meta prizes.leavings_worth_permille 250
+case floor-small-0-512 meta prizes.lesser_max 3
+case floor-small-0-512 meta prizes.long_reign_years 50
+case floor-small-0-512 meta prizes.lure_cells 192
+case floor-small-0-512 meta prizes.lure_neighbours 1
+case floor-small-0-512 meta prizes.mine_smith 0
+case floor-small-0-512 meta prizes.offerings 200
+case floor-small-0-512 meta prizes.offerings_worth 150
+case floor-small-0-512 meta prizes.order_arms 0
+case floor-small-0-512 meta prizes.ore 500
+case floor-small-0-512 meta prizes.ore_lost 900
+case floor-small-0-512 meta prizes.ore_worth_per_level 400
+case floor-small-0-512 meta prizes.regalia 0
+case floor-small-0-512 meta prizes.sanctum_relic 0
+case floor-small-0-512 meta prizes.smithwork 0
+case floor-small-0-512 meta prizes.spoils 0
+case floor-small-0-512 meta prizes.temple_relic 0
+case floor-small-0-512 meta prizes.tower_staff 0
+case floor-small-0-512 meta prizes.town_worth_permille 50
+case floor-small-0-512 meta prizes.worth_max 1000000
+case floor-small-0-512 meta chronicles.no_place 0
+case floor-small-0-512 meta chronicles.survived 0
+case floor-small-0-512 meta hooks.annals 1
+case floor-small-0-512 meta hooks.annals_min_years 100
+case floor-small-0-512 meta hooks.books_oldest_first 1
+case floor-small-0-512 meta hooks.capped 11
+case floor-small-0-512 meta hooks.claim_years 500
+case floor-small-0-512 meta hooks.faction_cap 3
+case floor-small-0-512 meta hooks.fallback 0
+case floor-small-0-512 meta hooks.floor 1
+case floor-small-0-512 meta hooks.floor_added 0
+case floor-small-0-512 meta hooks.floor_hooks 10
+case floor-small-0-512 meta hooks.floor_short 0
+case floor-small-0-512 meta hooks.floor_templates 4
+case floor-small-0-512 meta hooks.lair_raid_first 1
+case floor-small-0-512 meta hooks.near_cells 128
+case floor-small-0-512 meta hooks.plunder 1
+case floor-small-0-512 meta hooks.relic_cast_out_cult 1
+case floor-small-0-512 meta hooks.road_one_per_ruin 1
+case floor-small-0-512 meta hooks.roll_min_battles 1
+case floor-small-0-512 meta hooks.rolls 1
+case floor-small-0-512 meta hooks.skipped 0
+case floor-small-0-512 meta hooks.variety_short 0
+case floor-small-1-512 floor F 2 need 14 added 14 short 0 guarded 6 unguarded 0 applied 1
+case floor-small-1-512 pick 1 s135 floor 16 r0 sub 3 q 2 civ 2 fig 0 ev 426
+case floor-small-1-512 pick 2 s10 floor 16 r0 sub 5 q 2 civ 1 fig 2 ev 143
+case floor-small-1-512 pick 3 s34 floor 17 r0 sub 1 q 2 civ 7 fig 0 ev 721
+case floor-small-1-512 pick 4 s11 floor 16 r0 sub 4 q 1 civ 1 fig 0 ev 165
+case floor-small-1-512 pick 5 s40 floor 16 r0 sub 3 q 2 civ 7 fig 0 ev 801
+case floor-small-1-512 pick 6 s132 floor 16 r0 sub 3 q 2 civ 2 fig 0 ev 417
+case floor-small-1-512 pick 7 s10 5r 5 r0 sub 2 q 1 civ 1 fig 14 ev 154
+case floor-small-1-512 pick 8 s34 repeat 17 r1 sub 2 q 2 civ 7 fig 0 ev 721
+case floor-small-1-512 pick 9 s132 repeat 16 r1 sub 2 q 2 civ 2 fig 0 ev 417
+case floor-small-1-512 pick 10 s40 repeat 16 r1 sub 3 q 2 civ 7 fig 0 ev 801
+case floor-small-1-512 pick 11 s11 5r 5 r0 sub 2 q 1 civ 1 fig 14 ev 154
+case floor-small-1-512 pick 12 s135 repeat 16 r1 sub 3 q 2 civ 2 fig 0 ev 426
+case floor-small-1-512 pick 13 s34 repeat 17 r2 sub 1 q 2 civ 7 fig 0 ev 721
+case floor-small-1-512 pick 14 s135 repeat 16 r2 sub 3 q 2 civ 2 fig 0 ev 426
+case floor-small-1-512 guard s135 g0 b5
+case floor-small-1-512 guard s10 g0 b1
+case floor-small-1-512 guard s34 g3 b5
+case floor-small-1-512 guard s11 g1 b4
+case floor-small-1-512 guard s40 g3 b5
+case floor-small-1-512 guard s132 g2 b5
+case floor-small-1-512 rows dungeon 16 dungeon_prize 20 quest_hook 24 quest_hook_param 47
+case floor-small-1-512 table dungeon 7c15c625d105e2428297c3095538c0f7fbff4a353afbf663030b1e7a19c79252
+case floor-small-1-512 table dungeon_prize bc3aa74953cc10304630e9f294b53156cdd13deb36cac0820eb06e0588bb6655
+case floor-small-1-512 table quest_hook 35d5a8c3b664ecfa1eac86279555189d8dacf1d0f800317d66259162b257acb9
+case floor-small-1-512 table quest_hook_param ec721fe657d3564567d27d9a25f81286f71a1ed4403e8e83e45d3cd1ee7279ee
+case floor-small-1-512 [derived_sites]
+case floor-small-1-512 battles = 66
+case floor-small-1-512 battlefields = 66
+case floor-small-1-512 battlefields_at_pass = 0
+case floor-small-1-512 battlefields_beside_road_permille = 303
+case floor-small-1-512 barrows = 63
+case floor-small-1-512 tombs = 46/40/6
+case floor-small-1-512 burial_grounds = 9/18
+case floor-small-1-512 graves = 0
+case floor-small-1-512 ruins = 11
+case floor-small-1-512 placement_fallbacks = 49
+case floor-small-1-512 resting_artifacts = 0/0
+case floor-small-1-512 dungeons = 16
+case floor-small-1-512 dungeons_with_content = 16
+case floor-small-1-512 dungeons_by_origin = 8/0/5/1/2
+case floor-small-1-512 dungeon_inhabitants = 5/0/0/0/1/3/6/1
+case floor-small-1-512 dungeon_goals = 3/2/0/5/0/2/4
+case floor-small-1-512 dungeon_levels_p50 = 2
+case floor-small-1-512 dens = 1/0
+case floor-small-1-512 lost_artifacts = 1/0/0/1
+case floor-small-1-512 fallen_temples = 0
+case floor-small-1-512 prizes = 20
+case floor-small-1-512 prizes_by_kind = 2/0/14/4
+case floor-small-1-512 prize_items_by_class = 2/4/6/1/1
+case floor-small-1-512 prize_items_by_quality = 3/11/0
+case floor-small-1-512 prize_caches_by_kind = 2/0/2/0/0
+case floor-small-1-512 prize_cache_worth = 708/119/420
+case floor-small-1-512 dungeons_with_prize = 812
+case floor-small-1-512 floor_item = 1
+case floor-small-1-512 findable_prizes = 16
+case floor-small-1-512 floor_findables = 14/0/6/0
+case floor-small-1-512 event_site_rows = 191
+case floor-small-1-512 [quest_hooks]
+case floor-small-1-512 templates = 25
+case floor-small-1-512 hooks = 24
+case floor-small-1-512 templates_present = 10
+case floor-small-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6
+case floor-small-1-512 by_class = 17/1/6
+case floor-small-1-512 givers = 8/12/4/0
+case floor-small-1-512 fallback = 1
+case floor-small-1-512 capped = 3
+case floor-small-1-512 floor_added = 0
+case floor-small-1-512 floor_short = 0
+case floor-small-1-512 variety_short = 0
+case floor-small-1-512 dungeons_hooked = 14
+case floor-small-1-512 prize_dungeons = 8
+case floor-small-1-512 prize_dungeons_unhooked = 0
+case floor-small-1-512 findables = 21
+case floor-small-1-512 findables_hooked = 19
+case floor-small-1-512 findable_prizes_hooked = 16/16
+case floor-small-1-512 meta prizes.barrow_arms 0
+case floor-small-1-512 meta prizes.cache_famine 550
+case floor-small-1-512 meta prizes.cache_fled 650
+case floor-small-1-512 meta prizes.cache_left 350
+case floor-small-1-512 meta prizes.cache_overrun 800
+case floor-small-1-512 meta prizes.cache_plague 800
+case floor-small-1-512 meta prizes.cache_sacked 500
+case floor-small-1-512 meta prizes.caster_staff 0
+case floor-small-1-512 meta prizes.den_max_cells 8
+case floor-small-1-512 meta prizes.den_menace_min 10
+case floor-small-1-512 meta prizes.ended_temple_relics 1
+case floor-small-1-512 meta prizes.floor_added 14
+case floor-small-1-512 meta prizes.floor_applied 1
+case floor-small-1-512 meta prizes.floor_findables 16
+case floor-small-1-512 meta prizes.floor_guard 2
+case floor-small-1-512 meta prizes.floor_guarded 6
+case floor-small-1-512 meta prizes.floor_item 1
+case floor-small-1-512 meta prizes.floor_last_resort 2
+case floor-small-1-512 meta prizes.floor_quality 1
+case floor-small-1-512 meta prizes.floor_raid_count 10
+case floor-small-1-512 meta prizes.floor_raid_dead 60
+case floor-small-1-512 meta prizes.floor_realm_of_record 1
+case floor-small-1-512 meta prizes.floor_regalia_weight 4
+case floor-small-1-512 meta prizes.floor_relic_weight 3
+case floor-small-1-512 meta prizes.floor_short 0
+case floor-small-1-512 meta prizes.floor_staff_weight 3
+case floor-small-1-512 meta prizes.floor_unguarded 0
+case floor-small-1-512 meta prizes.grave_goods 100
+case floor-small-1-512 meta prizes.grave_worth_permille 20
+case floor-small-1-512 meta prizes.leavings 800
+case floor-small-1-512 meta prizes.leavings_worth_permille 250
+case floor-small-1-512 meta prizes.lesser_max 3
+case floor-small-1-512 meta prizes.long_reign_years 50
+case floor-small-1-512 meta prizes.lure_cells 192
+case floor-small-1-512 meta prizes.lure_neighbours 1
+case floor-small-1-512 meta prizes.mine_smith 0
+case floor-small-1-512 meta prizes.offerings 200
+case floor-small-1-512 meta prizes.offerings_worth 150
+case floor-small-1-512 meta prizes.order_arms 0
+case floor-small-1-512 meta prizes.ore 500
+case floor-small-1-512 meta prizes.ore_lost 900
+case floor-small-1-512 meta prizes.ore_worth_per_level 400
+case floor-small-1-512 meta prizes.regalia 0
+case floor-small-1-512 meta prizes.sanctum_relic 0
+case floor-small-1-512 meta prizes.smithwork 0
+case floor-small-1-512 meta prizes.spoils 0
+case floor-small-1-512 meta prizes.temple_relic 0
+case floor-small-1-512 meta prizes.tower_staff 0
+case floor-small-1-512 meta prizes.town_worth_permille 50
+case floor-small-1-512 meta prizes.worth_max 1000000
+case floor-small-1-512 meta chronicles.no_place 0
+case floor-small-1-512 meta chronicles.survived 0
+case floor-small-1-512 meta hooks.annals 1
+case floor-small-1-512 meta hooks.annals_min_years 100
+case floor-small-1-512 meta hooks.books_oldest_first 1
+case floor-small-1-512 meta hooks.capped 3
+case floor-small-1-512 meta hooks.claim_years 500
+case floor-small-1-512 meta hooks.faction_cap 3
+case floor-small-1-512 meta hooks.fallback 1
+case floor-small-1-512 meta hooks.floor 1
+case floor-small-1-512 meta hooks.floor_added 0
+case floor-small-1-512 meta hooks.floor_hooks 10
+case floor-small-1-512 meta hooks.floor_short 0
+case floor-small-1-512 meta hooks.floor_templates 4
+case floor-small-1-512 meta hooks.lair_raid_first 1
+case floor-small-1-512 meta hooks.near_cells 128
+case floor-small-1-512 meta hooks.plunder 1
+case floor-small-1-512 meta hooks.relic_cast_out_cult 1
+case floor-small-1-512 meta hooks.road_one_per_ruin 1
+case floor-small-1-512 meta hooks.roll_min_battles 1
+case floor-small-1-512 meta hooks.rolls 1
+case floor-small-1-512 meta hooks.skipped 0
+case floor-small-1-512 meta hooks.variety_short 0
+case floor-small-2-512 floor F 1 need 15 added 15 short 0 guarded 6 unguarded 0 applied 1
+case floor-small-2-512 pick 1 s7 floor 16 r0 sub 5 q 1 civ 1 fig 2 ev 74
+case floor-small-2-512 pick 2 s10 floor 17 r0 sub 1 q 2 civ 5 fig 0 ev 264
+case floor-small-2-512 pick 3 s23 floor 17 r0 sub 2 q 1 civ 6 fig 0 ev 323
+case floor-small-2-512 pick 4 s22 floor 16 r0 sub 1 q 1 civ 6 fig 0 ev 290
+case floor-small-2-512 pick 5 s5 floor 20 r0 sub 1 q 1 civ 0 fig 0 ev 58
+case floor-small-2-512 pick 6 s21 floor 20 r0 sub 1 q 1 civ 0 fig 0 ev 285
+case floor-small-2-512 pick 7 s10 repeat 17 r1 sub 2 q 2 civ 5 fig 0 ev 264
+case floor-small-2-512 pick 8 s7 repeat 16 r1 sub 1 q 1 civ 1 fig 0 ev 74
+case floor-small-2-512 pick 9 s22 repeat 16 r1 sub 1 q 1 civ 6 fig 0 ev 290
+case floor-small-2-512 pick 10 s23 repeat 17 r1 sub 1 q 1 civ 6 fig 0 ev 323
+case floor-small-2-512 pick 11 s5 repeat 20 r1 sub 1 q 1 civ 0 fig 0 ev 58
+case floor-small-2-512 pick 12 s21 repeat 20 r1 sub 1 q 1 civ 0 fig 0 ev 285
+case floor-small-2-512 pick 13 s10 repeat 17 r2 sub 1 q 2 civ 5 fig 0 ev 264
+case floor-small-2-512 pick 14 s22 repeat 16 r2 sub 1 q 1 civ 6 fig 0 ev 290
+case floor-small-2-512 pick 15 s5 repeat 20 r2 sub 1 q 1 civ 0 fig 0 ev 58
+case floor-small-2-512 guard s7 g0 b4
+case floor-small-2-512 guard s10 g0 b5
+case floor-small-2-512 guard s23 g1 b1
+case floor-small-2-512 guard s22 g2 b5
+case floor-small-2-512 guard s5 g2 b5
+case floor-small-2-512 guard s21 g2 b1
+case floor-small-2-512 rows dungeon 11 dungeon_prize 18 quest_hook 16 quest_hook_param 29
+case floor-small-2-512 table dungeon 96318d8bb846df670e0edd73d24f4b83464801544d221199689925c714ab45db
+case floor-small-2-512 table dungeon_prize 35d5a1f1c37dc60934f891242a5a8c196d7b5f6e07a635c4eea681f8934d3e6e
+case floor-small-2-512 table quest_hook 8e1444e5da7d9c2dc5eaf3931ca3fda0341db8f55887bb4571b65ae3f030eeca
+case floor-small-2-512 table quest_hook_param 3f722b63edfca947212557e46f7e2989b615000f89fb1f3054e062b94d146938
+case floor-small-2-512 [derived_sites]
+case floor-small-2-512 battles = 5
+case floor-small-2-512 battlefields = 5
+case floor-small-2-512 battlefields_at_pass = 0
+case floor-small-2-512 battlefields_beside_road_permille = 400
+case floor-small-2-512 barrows = 4
+case floor-small-2-512 tombs = 12/11/1
+case floor-small-2-512 burial_grounds = 6/4
+case floor-small-2-512 graves = 0
+case floor-small-2-512 ruins = 12
+case floor-small-2-512 placement_fallbacks = 0
+case floor-small-2-512 resting_artifacts = 0/0
+case floor-small-2-512 dungeons = 11
+case floor-small-2-512 dungeons_with_content = 10
+case floor-small-2-512 dungeons_by_origin = 1/2/2/0/6
+case floor-small-2-512 dungeon_inhabitants = 2/0/0/2/0/0/7/0
+case floor-small-2-512 dungeon_goals = 1/1/0/1/2/4/2
+case floor-small-2-512 dungeon_levels_p50 = 2
+case floor-small-2-512 dens = 1/0
+case floor-small-2-512 lost_artifacts = 1/0/0/1
+case floor-small-2-512 fallen_temples = 0
+case floor-small-2-512 prizes = 18
+case floor-small-2-512 prizes_by_kind = 1/0/15/2
+case floor-small-2-512 prize_items_by_class = 12/2/0/0/1
+case floor-small-2-512 prize_items_by_quality = 12/3/0
+case floor-small-2-512 prize_caches_by_kind = 2/0/0/0/0
+case floor-small-2-512 prize_cache_worth = 9/2/7
+case floor-small-2-512 dungeons_with_prize = 909
+case floor-small-2-512 floor_item = 1
+case floor-small-2-512 findable_prizes = 16
+case floor-small-2-512 floor_findables = 15/0/6/0
+case floor-small-2-512 event_site_rows = 34
+case floor-small-2-512 [quest_hooks]
+case floor-small-2-512 templates = 25
+case floor-small-2-512 hooks = 16
+case floor-small-2-512 templates_present = 6
+case floor-small-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/6
+case floor-small-2-512 by_class = 6/4/6
+case floor-small-2-512 givers = 5/10/1/0
+case floor-small-2-512 fallback = 1
+case floor-small-2-512 capped = 1
+case floor-small-2-512 floor_added = 0
+case floor-small-2-512 floor_short = 0
+case floor-small-2-512 variety_short = 0
+case floor-small-2-512 dungeons_hooked = 9
+case floor-small-2-512 prize_dungeons = 7
+case floor-small-2-512 prize_dungeons_unhooked = 0
+case floor-small-2-512 findables = 17
+case floor-small-2-512 findables_hooked = 17
+case floor-small-2-512 findable_prizes_hooked = 16/16
+case floor-small-2-512 meta prizes.barrow_arms 0
+case floor-small-2-512 meta prizes.cache_famine 550
+case floor-small-2-512 meta prizes.cache_fled 650
+case floor-small-2-512 meta prizes.cache_left 350
+case floor-small-2-512 meta prizes.cache_overrun 800
+case floor-small-2-512 meta prizes.cache_plague 800
+case floor-small-2-512 meta prizes.cache_sacked 500
+case floor-small-2-512 meta prizes.caster_staff 0
+case floor-small-2-512 meta prizes.den_max_cells 8
+case floor-small-2-512 meta prizes.den_menace_min 10
+case floor-small-2-512 meta prizes.ended_temple_relics 1
+case floor-small-2-512 meta prizes.floor_added 15
+case floor-small-2-512 meta prizes.floor_applied 1
+case floor-small-2-512 meta prizes.floor_findables 16
+case floor-small-2-512 meta prizes.floor_guard 2
+case floor-small-2-512 meta prizes.floor_guarded 6
+case floor-small-2-512 meta prizes.floor_item 1
+case floor-small-2-512 meta prizes.floor_last_resort 2
+case floor-small-2-512 meta prizes.floor_quality 1
+case floor-small-2-512 meta prizes.floor_raid_count 10
+case floor-small-2-512 meta prizes.floor_raid_dead 60
+case floor-small-2-512 meta prizes.floor_realm_of_record 1
+case floor-small-2-512 meta prizes.floor_regalia_weight 4
+case floor-small-2-512 meta prizes.floor_relic_weight 3
+case floor-small-2-512 meta prizes.floor_short 0
+case floor-small-2-512 meta prizes.floor_staff_weight 3
+case floor-small-2-512 meta prizes.floor_unguarded 0
+case floor-small-2-512 meta prizes.grave_goods 100
+case floor-small-2-512 meta prizes.grave_worth_permille 20
+case floor-small-2-512 meta prizes.leavings 800
+case floor-small-2-512 meta prizes.leavings_worth_permille 250
+case floor-small-2-512 meta prizes.lesser_max 3
+case floor-small-2-512 meta prizes.long_reign_years 50
+case floor-small-2-512 meta prizes.lure_cells 192
+case floor-small-2-512 meta prizes.lure_neighbours 1
+case floor-small-2-512 meta prizes.mine_smith 0
+case floor-small-2-512 meta prizes.offerings 200
+case floor-small-2-512 meta prizes.offerings_worth 150
+case floor-small-2-512 meta prizes.order_arms 0
+case floor-small-2-512 meta prizes.ore 500
+case floor-small-2-512 meta prizes.ore_lost 900
+case floor-small-2-512 meta prizes.ore_worth_per_level 400
+case floor-small-2-512 meta prizes.regalia 0
+case floor-small-2-512 meta prizes.sanctum_relic 0
+case floor-small-2-512 meta prizes.smithwork 0
+case floor-small-2-512 meta prizes.spoils 0
+case floor-small-2-512 meta prizes.temple_relic 0
+case floor-small-2-512 meta prizes.tower_staff 0
+case floor-small-2-512 meta prizes.town_worth_permille 50
+case floor-small-2-512 meta prizes.worth_max 1000000
+case floor-small-2-512 meta chronicles.no_place 0
+case floor-small-2-512 meta chronicles.survived 0
+case floor-small-2-512 meta hooks.annals 1
+case floor-small-2-512 meta hooks.annals_min_years 100
+case floor-small-2-512 meta hooks.books_oldest_first 1
+case floor-small-2-512 meta hooks.capped 1
+case floor-small-2-512 meta hooks.claim_years 500
+case floor-small-2-512 meta hooks.faction_cap 3
+case floor-small-2-512 meta hooks.fallback 1
+case floor-small-2-512 meta hooks.floor 1
+case floor-small-2-512 meta hooks.floor_added 0
+case floor-small-2-512 meta hooks.floor_hooks 10
+case floor-small-2-512 meta hooks.floor_short 0
+case floor-small-2-512 meta hooks.floor_templates 4
+case floor-small-2-512 meta hooks.lair_raid_first 1
+case floor-small-2-512 meta hooks.near_cells 128
+case floor-small-2-512 meta hooks.plunder 1
+case floor-small-2-512 meta hooks.relic_cast_out_cult 1
+case floor-small-2-512 meta hooks.road_one_per_ruin 1
+case floor-small-2-512 meta hooks.roll_min_battles 1
+case floor-small-2-512 meta hooks.rolls 1
+case floor-small-2-512 meta hooks.skipped 0
+case floor-small-2-512 meta hooks.variety_short 0
+case floor-miss-0-512 floor F 0 need 6 added 6 short 0 guarded 5 unguarded 0 applied 1
+case floor-miss-0-512 pick 1 s33 miss 11 r0 sub 4 q 2 civ 0 fig 0 ev 490
+case floor-miss-0-512 pick 2 s88 floor 16 r0 sub 5 q 2 civ 4 fig 29 ev 361
+case floor-miss-0-512 pick 3 s29 floor 16 r0 sub 3 q 2 civ 3 fig 0 ev 457
+case floor-miss-0-512 pick 4 s129 5r 5 r0 sub 2 q 1 civ 2 fig 39 ev 398
+case floor-miss-0-512 pick 5 s22 floor 18 r0 sub 1 q 1 civ 3 fig 0 ev 345
+case floor-miss-0-512 pick 6 s142 floor 16 r0 sub 2 q 2 civ 1 fig 0 ev 563
+case floor-miss-0-512 guard s88 g0 b5
+case floor-miss-0-512 guard s29 g0 b4
+case floor-miss-0-512 guard s129 g1 b1
+case floor-miss-0-512 guard s22 g2 b5
+case floor-miss-0-512 guard s142 g2 b5
+case floor-miss-0-512 rows dungeon 23 dungeon_prize 15 quest_hook 19 quest_hook_param 38
+case floor-miss-0-512 table dungeon c993dcafb5cb1c89ce65f9029045714af52ebf37de6aab04f4d4f24e255a822b
+case floor-miss-0-512 table dungeon_prize a7f10b0097fae5531ac3ff9fba8e58db5d037a2497bf8f534e0da7c9165ef866
+case floor-miss-0-512 table quest_hook bb6aa346176db6cbf9b0e6792dc49bc4ebdaf15cb17ccb1b0b441834d87fd08c
+case floor-miss-0-512 table quest_hook_param 8aec967cf10a8c40cda231700e367e348bade54e7a16c2f7362e214268a7dabc
+case floor-miss-0-512 [derived_sites]
+case floor-miss-0-512 battles = 32
+case floor-miss-0-512 battlefields = 32
+case floor-miss-0-512 battlefields_at_pass = 0
+case floor-miss-0-512 battlefields_beside_road_permille = 187
+case floor-miss-0-512 barrows = 30
+case floor-miss-0-512 tombs = 28/25/3
+case floor-miss-0-512 burial_grounds = 8/9
+case floor-miss-0-512 graves = 1
+case floor-miss-0-512 ruins = 15
+case floor-miss-0-512 placement_fallbacks = 14
+case floor-miss-0-512 resting_artifacts = 1/1
+case floor-miss-0-512 dungeons = 23
+case floor-miss-0-512 dungeons_with_content = 16
+case floor-miss-0-512 dungeons_by_origin = 3/4/10/1/5
+case floor-miss-0-512 dungeon_inhabitants = 15/2/0/0/1/0/5/0
+case floor-miss-0-512 dungeon_goals = 8/0/0/3/0/3/9
+case floor-miss-0-512 dungeon_levels_p50 = 2
+case floor-miss-0-512 dens = 0/0
+case floor-miss-0-512 lost_artifacts = 0/0/0/0
+case floor-miss-0-512 fallen_temples = 0
+case floor-miss-0-512 prizes = 15
+case floor-miss-0-512 prizes_by_kind = 0/0/6/9
+case floor-miss-0-512 prize_items_by_class = 1/2/1/1/1
+case floor-miss-0-512 prize_items_by_quality = 2/4/0
+case floor-miss-0-512 prize_caches_by_kind = 4/0/4/1/0
+case floor-miss-0-512 prize_cache_worth = 834/74/400
+case floor-miss-0-512 dungeons_with_prize = 652
+case floor-miss-0-512 floor_item = 1
+case floor-miss-0-512 findable_prizes = 6
+case floor-miss-0-512 floor_findables = 6/0/5/0
+case floor-miss-0-512 event_site_rows = 108
+case floor-miss-0-512 [quest_hooks]
+case floor-miss-0-512 templates = 25
+case floor-miss-0-512 hooks = 19
+case floor-miss-0-512 templates_present = 7
+case floor-miss-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6
+case floor-miss-0-512 by_class = 9/4/6
+case floor-miss-0-512 givers = 5/11/3/0
+case floor-miss-0-512 fallback = 0
+case floor-miss-0-512 capped = 7
+case floor-miss-0-512 floor_added = 0
+case floor-miss-0-512 floor_short = 0
+case floor-miss-0-512 variety_short = 0
+case floor-miss-0-512 dungeons_hooked = 12
+case floor-miss-0-512 prize_dungeons = 12
+case floor-miss-0-512 prize_dungeons_unhooked = 4
+case floor-miss-0-512 findables = 9
+case floor-miss-0-512 findables_hooked = 9
+case floor-miss-0-512 findable_prizes_hooked = 6/6
+case floor-miss-0-512 meta prizes.barrow_arms 1
+case floor-miss-0-512 meta prizes.cache_famine 550
+case floor-miss-0-512 meta prizes.cache_fled 650
+case floor-miss-0-512 meta prizes.cache_left 350
+case floor-miss-0-512 meta prizes.cache_overrun 800
+case floor-miss-0-512 meta prizes.cache_plague 800
+case floor-miss-0-512 meta prizes.cache_sacked 500
+case floor-miss-0-512 meta prizes.caster_staff 1
+case floor-miss-0-512 meta prizes.den_max_cells 8
+case floor-miss-0-512 meta prizes.den_menace_min 10
+case floor-miss-0-512 meta prizes.ended_temple_relics 1
+case floor-miss-0-512 meta prizes.floor_added 6
+case floor-miss-0-512 meta prizes.floor_applied 1
+case floor-miss-0-512 meta prizes.floor_findables 6
+case floor-miss-0-512 meta prizes.floor_guard 2
+case floor-miss-0-512 meta prizes.floor_guarded 5
+case floor-miss-0-512 meta prizes.floor_item 1
+case floor-miss-0-512 meta prizes.floor_last_resort 2
+case floor-miss-0-512 meta prizes.floor_quality 1
+case floor-miss-0-512 meta prizes.floor_raid_count 10
+case floor-miss-0-512 meta prizes.floor_raid_dead 60
+case floor-miss-0-512 meta prizes.floor_realm_of_record 1
+case floor-miss-0-512 meta prizes.floor_regalia_weight 4
+case floor-miss-0-512 meta prizes.floor_relic_weight 3
+case floor-miss-0-512 meta prizes.floor_short 0
+case floor-miss-0-512 meta prizes.floor_staff_weight 3
+case floor-miss-0-512 meta prizes.floor_unguarded 0
+case floor-miss-0-512 meta prizes.grave_goods 100
+case floor-miss-0-512 meta prizes.grave_worth_permille 20
+case floor-miss-0-512 meta prizes.leavings 800
+case floor-miss-0-512 meta prizes.leavings_worth_permille 250
+case floor-miss-0-512 meta prizes.lesser_max 3
+case floor-miss-0-512 meta prizes.long_reign_years 50
+case floor-miss-0-512 meta prizes.lure_cells 192
+case floor-miss-0-512 meta prizes.lure_neighbours 1
+case floor-miss-0-512 meta prizes.mine_smith 1
+case floor-miss-0-512 meta prizes.offerings 200
+case floor-miss-0-512 meta prizes.offerings_worth 150
+case floor-miss-0-512 meta prizes.order_arms 1
+case floor-miss-0-512 meta prizes.ore 500
+case floor-miss-0-512 meta prizes.ore_lost 900
+case floor-miss-0-512 meta prizes.ore_worth_per_level 400
+case floor-miss-0-512 meta prizes.regalia 1
+case floor-miss-0-512 meta prizes.sanctum_relic 1
+case floor-miss-0-512 meta prizes.smithwork 1
+case floor-miss-0-512 meta prizes.spoils 1
+case floor-miss-0-512 meta prizes.temple_relic 1
+case floor-miss-0-512 meta prizes.tower_staff 1
+case floor-miss-0-512 meta prizes.town_worth_permille 50
+case floor-miss-0-512 meta prizes.worth_max 1000000
+case floor-miss-0-512 meta chronicles.no_place 0
+case floor-miss-0-512 meta chronicles.survived 0
+case floor-miss-0-512 meta hooks.annals 1
+case floor-miss-0-512 meta hooks.annals_min_years 100
+case floor-miss-0-512 meta hooks.books_oldest_first 1
+case floor-miss-0-512 meta hooks.capped 7
+case floor-miss-0-512 meta hooks.claim_years 500
+case floor-miss-0-512 meta hooks.faction_cap 3
+case floor-miss-0-512 meta hooks.fallback 0
+case floor-miss-0-512 meta hooks.floor 1
+case floor-miss-0-512 meta hooks.floor_added 0
+case floor-miss-0-512 meta hooks.floor_hooks 10
+case floor-miss-0-512 meta hooks.floor_short 0
+case floor-miss-0-512 meta hooks.floor_templates 4
+case floor-miss-0-512 meta hooks.lair_raid_first 1
+case floor-miss-0-512 meta hooks.near_cells 128
+case floor-miss-0-512 meta hooks.plunder 1
+case floor-miss-0-512 meta hooks.relic_cast_out_cult 1
+case floor-miss-0-512 meta hooks.road_one_per_ruin 1
+case floor-miss-0-512 meta hooks.roll_min_battles 1
+case floor-miss-0-512 meta hooks.rolls 1
+case floor-miss-0-512 meta hooks.skipped 0
+case floor-miss-0-512 meta hooks.variety_short 0
+case floor-miss-1-512 floor F 2 need 4 added 4 short 0 guarded 4 unguarded 0 applied 1
+case floor-miss-1-512 pick 1 s135 floor 16 r0 sub 3 q 2 civ 2 fig 0 ev 426
+case floor-miss-1-512 pick 2 s10 floor 16 r0 sub 5 q 2 civ 1 fig 2 ev 143
+case floor-miss-1-512 pick 3 s34 floor 17 r0 sub 1 q 2 civ 7 fig 0 ev 721
+case floor-miss-1-512 pick 4 s11 floor 16 r0 sub 4 q 1 civ 1 fig 0 ev 165
+case floor-miss-1-512 guard s135 g0 b5
+case floor-miss-1-512 guard s10 g0 b1
+case floor-miss-1-512 guard s34 g3 b5
+case floor-miss-1-512 guard s11 g1 b4
+case floor-miss-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 24 quest_hook_param 47
+case floor-miss-1-512 table dungeon 160ff15905e0fcd5707136a131161577ad94af43983a90d01c3097987ff8fa6c
+case floor-miss-1-512 table dungeon_prize 945351eeb4354acce15bfb886e692a2039bbe7f91a7b422274d94772e676cb3d
+case floor-miss-1-512 table quest_hook c5973cee6b5cba0d3b934865895d5cfd91d7113e9d43084f1a4c6b2751ca7d1c
+case floor-miss-1-512 table quest_hook_param c7344cbfe025050d9e4df8b6b58f3da7a6649b06261591556eb9eb088e0b6860
+case floor-miss-1-512 [derived_sites]
+case floor-miss-1-512 battles = 66
+case floor-miss-1-512 battlefields = 66
+case floor-miss-1-512 battlefields_at_pass = 0
+case floor-miss-1-512 battlefields_beside_road_permille = 303
+case floor-miss-1-512 barrows = 63
+case floor-miss-1-512 tombs = 46/40/6
+case floor-miss-1-512 burial_grounds = 9/18
+case floor-miss-1-512 graves = 0
+case floor-miss-1-512 ruins = 11
+case floor-miss-1-512 placement_fallbacks = 49
+case floor-miss-1-512 resting_artifacts = 0/0
+case floor-miss-1-512 dungeons = 16
+case floor-miss-1-512 dungeons_with_content = 16
+case floor-miss-1-512 dungeons_by_origin = 8/0/5/1/2
+case floor-miss-1-512 dungeon_inhabitants = 7/0/0/0/1/3/4/1
+case floor-miss-1-512 dungeon_goals = 3/2/0/5/0/2/4
+case floor-miss-1-512 dungeon_levels_p50 = 2
+case floor-miss-1-512 dens = 1/0
+case floor-miss-1-512 lost_artifacts = 1/0/0/1
+case floor-miss-1-512 fallen_temples = 0
+case floor-miss-1-512 prizes = 10
+case floor-miss-1-512 prizes_by_kind = 2/0/4/4
+case floor-miss-1-512 prize_items_by_class = 1/0/1/1/1
+case floor-miss-1-512 prize_items_by_quality = 1/3/0
+case floor-miss-1-512 prize_caches_by_kind = 2/0/2/0/0
+case floor-miss-1-512 prize_cache_worth = 708/119/420
+case floor-miss-1-512 dungeons_with_prize = 812
+case floor-miss-1-512 floor_item = 1
+case floor-miss-1-512 findable_prizes = 6
+case floor-miss-1-512 floor_findables = 4/0/4/0
+case floor-miss-1-512 event_site_rows = 191
+case floor-miss-1-512 [quest_hooks]
+case floor-miss-1-512 templates = 25
+case floor-miss-1-512 hooks = 24
+case floor-miss-1-512 templates_present = 10
+case floor-miss-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6
+case floor-miss-1-512 by_class = 17/1/6
+case floor-miss-1-512 givers = 8/12/4/0
+case floor-miss-1-512 fallback = 1
+case floor-miss-1-512 capped = 3
+case floor-miss-1-512 floor_added = 0
+case floor-miss-1-512 floor_short = 0
+case floor-miss-1-512 variety_short = 0
+case floor-miss-1-512 dungeons_hooked = 14
+case floor-miss-1-512 prize_dungeons = 8
+case floor-miss-1-512 prize_dungeons_unhooked = 0
+case floor-miss-1-512 findables = 11
+case floor-miss-1-512 findables_hooked = 9
+case floor-miss-1-512 findable_prizes_hooked = 6/6
+case floor-miss-1-512 meta prizes.barrow_arms 1
+case floor-miss-1-512 meta prizes.cache_famine 550
+case floor-miss-1-512 meta prizes.cache_fled 650
+case floor-miss-1-512 meta prizes.cache_left 350
+case floor-miss-1-512 meta prizes.cache_overrun 800
+case floor-miss-1-512 meta prizes.cache_plague 800
+case floor-miss-1-512 meta prizes.cache_sacked 500
+case floor-miss-1-512 meta prizes.caster_staff 1
+case floor-miss-1-512 meta prizes.den_max_cells 8
+case floor-miss-1-512 meta prizes.den_menace_min 10
+case floor-miss-1-512 meta prizes.ended_temple_relics 1
+case floor-miss-1-512 meta prizes.floor_added 4
+case floor-miss-1-512 meta prizes.floor_applied 1
+case floor-miss-1-512 meta prizes.floor_findables 6
+case floor-miss-1-512 meta prizes.floor_guard 2
+case floor-miss-1-512 meta prizes.floor_guarded 4
+case floor-miss-1-512 meta prizes.floor_item 1
+case floor-miss-1-512 meta prizes.floor_last_resort 2
+case floor-miss-1-512 meta prizes.floor_quality 1
+case floor-miss-1-512 meta prizes.floor_raid_count 10
+case floor-miss-1-512 meta prizes.floor_raid_dead 60
+case floor-miss-1-512 meta prizes.floor_realm_of_record 1
+case floor-miss-1-512 meta prizes.floor_regalia_weight 4
+case floor-miss-1-512 meta prizes.floor_relic_weight 3
+case floor-miss-1-512 meta prizes.floor_short 0
+case floor-miss-1-512 meta prizes.floor_staff_weight 3
+case floor-miss-1-512 meta prizes.floor_unguarded 0
+case floor-miss-1-512 meta prizes.grave_goods 100
+case floor-miss-1-512 meta prizes.grave_worth_permille 20
+case floor-miss-1-512 meta prizes.leavings 800
+case floor-miss-1-512 meta prizes.leavings_worth_permille 250
+case floor-miss-1-512 meta prizes.lesser_max 3
+case floor-miss-1-512 meta prizes.long_reign_years 50
+case floor-miss-1-512 meta prizes.lure_cells 192
+case floor-miss-1-512 meta prizes.lure_neighbours 1
+case floor-miss-1-512 meta prizes.mine_smith 1
+case floor-miss-1-512 meta prizes.offerings 200
+case floor-miss-1-512 meta prizes.offerings_worth 150
+case floor-miss-1-512 meta prizes.order_arms 1
+case floor-miss-1-512 meta prizes.ore 500
+case floor-miss-1-512 meta prizes.ore_lost 900
+case floor-miss-1-512 meta prizes.ore_worth_per_level 400
+case floor-miss-1-512 meta prizes.regalia 1
+case floor-miss-1-512 meta prizes.sanctum_relic 1
+case floor-miss-1-512 meta prizes.smithwork 1
+case floor-miss-1-512 meta prizes.spoils 1
+case floor-miss-1-512 meta prizes.temple_relic 1
+case floor-miss-1-512 meta prizes.tower_staff 1
+case floor-miss-1-512 meta prizes.town_worth_permille 50
+case floor-miss-1-512 meta prizes.worth_max 1000000
+case floor-miss-1-512 meta chronicles.no_place 0
+case floor-miss-1-512 meta chronicles.survived 0
+case floor-miss-1-512 meta hooks.annals 1
+case floor-miss-1-512 meta hooks.annals_min_years 100
+case floor-miss-1-512 meta hooks.books_oldest_first 1
+case floor-miss-1-512 meta hooks.capped 3
+case floor-miss-1-512 meta hooks.claim_years 500
+case floor-miss-1-512 meta hooks.faction_cap 3
+case floor-miss-1-512 meta hooks.fallback 1
+case floor-miss-1-512 meta hooks.floor 1
+case floor-miss-1-512 meta hooks.floor_added 0
+case floor-miss-1-512 meta hooks.floor_hooks 10
+case floor-miss-1-512 meta hooks.floor_short 0
+case floor-miss-1-512 meta hooks.floor_templates 4
+case floor-miss-1-512 meta hooks.lair_raid_first 1
+case floor-miss-1-512 meta hooks.near_cells 128
+case floor-miss-1-512 meta hooks.plunder 1
+case floor-miss-1-512 meta hooks.relic_cast_out_cult 1
+case floor-miss-1-512 meta hooks.road_one_per_ruin 1
+case floor-miss-1-512 meta hooks.roll_min_battles 1
+case floor-miss-1-512 meta hooks.rolls 1
+case floor-miss-1-512 meta hooks.skipped 0
+case floor-miss-1-512 meta hooks.variety_short 0
+case floor-miss-2-512 floor F 1 need 5 added 5 short 0 guarded 5 unguarded 0 applied 1
+case floor-miss-2-512 pick 1 s7 floor 16 r0 sub 5 q 1 civ 1 fig 2 ev 74
+case floor-miss-2-512 pick 2 s10 floor 17 r0 sub 1 q 2 civ 5 fig 0 ev 264
+case floor-miss-2-512 pick 3 s23 floor 17 r0 sub 2 q 1 civ 6 fig 0 ev 323
+case floor-miss-2-512 pick 4 s22 floor 16 r0 sub 1 q 1 civ 6 fig 0 ev 290
+case floor-miss-2-512 pick 5 s5 floor 20 r0 sub 1 q 1 civ 0 fig 0 ev 58
+case floor-miss-2-512 guard s7 g0 b4
+case floor-miss-2-512 guard s10 g0 b5
+case floor-miss-2-512 guard s23 g1 b1
+case floor-miss-2-512 guard s22 g2 b5
+case floor-miss-2-512 guard s5 g2 b5
+case floor-miss-2-512 rows dungeon 11 dungeon_prize 8 quest_hook 15 quest_hook_param 28
+case floor-miss-2-512 table dungeon f85744e30c9d84cf7324a6ba38443dd07cc3f61ec7dbb6bd75ae8978dcdfe952
+case floor-miss-2-512 table dungeon_prize 1f8187fa971ab2399b99588b47d3c6039445c7f294c3ba475e6c28350bd256fd
+case floor-miss-2-512 table quest_hook ea2398c55a1e95af8826b71c2d6191ab46a4e9526362d90efc0cd82d20324b70
+case floor-miss-2-512 table quest_hook_param 3bbd46c7484d724a2012a3b08b30751e1ed2c56d41c6a6d070389f2bf08e921d
+case floor-miss-2-512 [derived_sites]
+case floor-miss-2-512 battles = 5
+case floor-miss-2-512 battlefields = 5
+case floor-miss-2-512 battlefields_at_pass = 0
+case floor-miss-2-512 battlefields_beside_road_permille = 400
+case floor-miss-2-512 barrows = 4
+case floor-miss-2-512 tombs = 12/11/1
+case floor-miss-2-512 burial_grounds = 6/4
+case floor-miss-2-512 graves = 0
+case floor-miss-2-512 ruins = 12
+case floor-miss-2-512 placement_fallbacks = 0
+case floor-miss-2-512 resting_artifacts = 0/0
+case floor-miss-2-512 dungeons = 11
+case floor-miss-2-512 dungeons_with_content = 9
+case floor-miss-2-512 dungeons_by_origin = 1/2/2/0/6
+case floor-miss-2-512 dungeon_inhabitants = 3/0/0/2/0/0/6/0
+case floor-miss-2-512 dungeon_goals = 2/1/0/1/2/3/2
+case floor-miss-2-512 dungeon_levels_p50 = 2
+case floor-miss-2-512 dens = 1/0
+case floor-miss-2-512 lost_artifacts = 1/0/0/1
+case floor-miss-2-512 fallen_temples = 0
+case floor-miss-2-512 prizes = 8
+case floor-miss-2-512 prizes_by_kind = 1/0/5/2
+case floor-miss-2-512 prize_items_by_class = 3/1/0/0/1
+case floor-miss-2-512 prize_items_by_quality = 4/1/0
+case floor-miss-2-512 prize_caches_by_kind = 2/0/0/0/0
+case floor-miss-2-512 prize_cache_worth = 9/2/7
+case floor-miss-2-512 dungeons_with_prize = 818
+case floor-miss-2-512 floor_item = 1
+case floor-miss-2-512 findable_prizes = 6
+case floor-miss-2-512 floor_findables = 5/0/5/0
+case floor-miss-2-512 event_site_rows = 34
+case floor-miss-2-512 [quest_hooks]
+case floor-miss-2-512 templates = 25
+case floor-miss-2-512 hooks = 15
+case floor-miss-2-512 templates_present = 6
+case floor-miss-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/5
+case floor-miss-2-512 by_class = 6/4/5
+case floor-miss-2-512 givers = 5/9/1/0
+case floor-miss-2-512 fallback = 1
+case floor-miss-2-512 capped = 1
+case floor-miss-2-512 floor_added = 0
+case floor-miss-2-512 floor_short = 0
+case floor-miss-2-512 variety_short = 0
+case floor-miss-2-512 dungeons_hooked = 8
+case floor-miss-2-512 prize_dungeons = 6
+case floor-miss-2-512 prize_dungeons_unhooked = 0
+case floor-miss-2-512 findables = 7
+case floor-miss-2-512 findables_hooked = 7
+case floor-miss-2-512 findable_prizes_hooked = 6/6
+case floor-miss-2-512 meta prizes.barrow_arms 1
+case floor-miss-2-512 meta prizes.cache_famine 550
+case floor-miss-2-512 meta prizes.cache_fled 650
+case floor-miss-2-512 meta prizes.cache_left 350
+case floor-miss-2-512 meta prizes.cache_overrun 800
+case floor-miss-2-512 meta prizes.cache_plague 800
+case floor-miss-2-512 meta prizes.cache_sacked 500
+case floor-miss-2-512 meta prizes.caster_staff 1
+case floor-miss-2-512 meta prizes.den_max_cells 8
+case floor-miss-2-512 meta prizes.den_menace_min 10
+case floor-miss-2-512 meta prizes.ended_temple_relics 1
+case floor-miss-2-512 meta prizes.floor_added 5
+case floor-miss-2-512 meta prizes.floor_applied 1
+case floor-miss-2-512 meta prizes.floor_findables 6
+case floor-miss-2-512 meta prizes.floor_guard 2
+case floor-miss-2-512 meta prizes.floor_guarded 5
+case floor-miss-2-512 meta prizes.floor_item 1
+case floor-miss-2-512 meta prizes.floor_last_resort 2
+case floor-miss-2-512 meta prizes.floor_quality 1
+case floor-miss-2-512 meta prizes.floor_raid_count 10
+case floor-miss-2-512 meta prizes.floor_raid_dead 60
+case floor-miss-2-512 meta prizes.floor_realm_of_record 1
+case floor-miss-2-512 meta prizes.floor_regalia_weight 4
+case floor-miss-2-512 meta prizes.floor_relic_weight 3
+case floor-miss-2-512 meta prizes.floor_short 0
+case floor-miss-2-512 meta prizes.floor_staff_weight 3
+case floor-miss-2-512 meta prizes.floor_unguarded 0
+case floor-miss-2-512 meta prizes.grave_goods 100
+case floor-miss-2-512 meta prizes.grave_worth_permille 20
+case floor-miss-2-512 meta prizes.leavings 800
+case floor-miss-2-512 meta prizes.leavings_worth_permille 250
+case floor-miss-2-512 meta prizes.lesser_max 3
+case floor-miss-2-512 meta prizes.long_reign_years 50
+case floor-miss-2-512 meta prizes.lure_cells 192
+case floor-miss-2-512 meta prizes.lure_neighbours 1
+case floor-miss-2-512 meta prizes.mine_smith 1
+case floor-miss-2-512 meta prizes.offerings 200
+case floor-miss-2-512 meta prizes.offerings_worth 150
+case floor-miss-2-512 meta prizes.order_arms 1
+case floor-miss-2-512 meta prizes.ore 500
+case floor-miss-2-512 meta prizes.ore_lost 900
+case floor-miss-2-512 meta prizes.ore_worth_per_level 400
+case floor-miss-2-512 meta prizes.regalia 1
+case floor-miss-2-512 meta prizes.sanctum_relic 1
+case floor-miss-2-512 meta prizes.smithwork 1
+case floor-miss-2-512 meta prizes.spoils 1
+case floor-miss-2-512 meta prizes.temple_relic 1
+case floor-miss-2-512 meta prizes.tower_staff 1
+case floor-miss-2-512 meta prizes.town_worth_permille 50
+case floor-miss-2-512 meta prizes.worth_max 1000000
+case floor-miss-2-512 meta chronicles.no_place 0
+case floor-miss-2-512 meta chronicles.survived 0
+case floor-miss-2-512 meta hooks.annals 1
+case floor-miss-2-512 meta hooks.annals_min_years 100
+case floor-miss-2-512 meta hooks.books_oldest_first 1
+case floor-miss-2-512 meta hooks.capped 1
+case floor-miss-2-512 meta hooks.claim_years 500
+case floor-miss-2-512 meta hooks.faction_cap 3
+case floor-miss-2-512 meta hooks.fallback 1
+case floor-miss-2-512 meta hooks.floor 1
+case floor-miss-2-512 meta hooks.floor_added 0
+case floor-miss-2-512 meta hooks.floor_hooks 10
+case floor-miss-2-512 meta hooks.floor_short 0
+case floor-miss-2-512 meta hooks.floor_templates 4
+case floor-miss-2-512 meta hooks.lair_raid_first 1
+case floor-miss-2-512 meta hooks.near_cells 128
+case floor-miss-2-512 meta hooks.plunder 1
+case floor-miss-2-512 meta hooks.relic_cast_out_cult 1
+case floor-miss-2-512 meta hooks.road_one_per_ruin 1
+case floor-miss-2-512 meta hooks.roll_min_battles 1
+case floor-miss-2-512 meta hooks.rolls 1
+case floor-miss-2-512 meta hooks.skipped 0
+case floor-miss-2-512 meta hooks.variety_short 0
+case hooks-polish-0-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
+case hooks-polish-0-512 rows dungeon 23 dungeon_prize 14 quest_hook 27 quest_hook_param 40
+case hooks-polish-0-512 table dungeon 661a241de8bc4f4a5d5c7fa39973699b04f313bfef944c9e1254bebab6b83cb7
+case hooks-polish-0-512 table dungeon_prize 69be7f34ac2a8a7b06350054b9e4b0ba69f4b8eba31d8cd906c56a9bd201e26d
+case hooks-polish-0-512 table quest_hook ce5ae8c96db55b94f426af4e2b7b7e7806e1e219e0e9d96e42b634d6b63f3e84
+case hooks-polish-0-512 table quest_hook_param 1ec07d91aa6aba3db34a82f05f1bd8394f28ddbc04292e53fde6f4a903817bfd
+case hooks-polish-0-512 [derived_sites]
+case hooks-polish-0-512 battles = 32
+case hooks-polish-0-512 battlefields = 32
+case hooks-polish-0-512 battlefields_at_pass = 0
+case hooks-polish-0-512 battlefields_beside_road_permille = 187
+case hooks-polish-0-512 barrows = 30
+case hooks-polish-0-512 tombs = 28/25/3
+case hooks-polish-0-512 burial_grounds = 8/9
+case hooks-polish-0-512 graves = 1
+case hooks-polish-0-512 ruins = 15
+case hooks-polish-0-512 placement_fallbacks = 14
+case hooks-polish-0-512 resting_artifacts = 1/1
+case hooks-polish-0-512 dungeons = 23
+case hooks-polish-0-512 dungeons_with_content = 16
+case hooks-polish-0-512 dungeons_by_origin = 3/4/10/1/5
+case hooks-polish-0-512 dungeon_inhabitants = 20/2/0/0/1/0/0/0
+case hooks-polish-0-512 dungeon_goals = 7/0/0/3/0/0/13
+case hooks-polish-0-512 dungeon_levels_p50 = 1
+case hooks-polish-0-512 dens = 0/0
+case hooks-polish-0-512 lost_artifacts = 0/0/0/0
+case hooks-polish-0-512 fallen_temples = 0
+case hooks-polish-0-512 prizes = 14
+case hooks-polish-0-512 prizes_by_kind = 0/0/1/13
+case hooks-polish-0-512 prize_items_by_class = 0/0/0/1/0
+case hooks-polish-0-512 prize_items_by_quality = 0/1/0
+case hooks-polish-0-512 prize_caches_by_kind = 5/0/6/1/1
+case hooks-polish-0-512 prize_cache_worth = 1333/75/400
+case hooks-polish-0-512 dungeons_with_prize = 695
+case hooks-polish-0-512 floor_item = 0
+case hooks-polish-0-512 findable_prizes = 1
+case hooks-polish-0-512 floor_findables = 0/0/0/0
+case hooks-polish-0-512 event_site_rows = 108
+case hooks-polish-0-512 [quest_hooks]
+case hooks-polish-0-512 templates = 25
+case hooks-polish-0-512 hooks = 27
+case hooks-polish-0-512 templates_present = 7
+case hooks-polish-0-512 by_template = 0/0/0/0/0/0/0/1/0/0/0/0/0/0/0/2/0/2/0/0/3/7/1/0/11
+case hooks-polish-0-512 by_class = 12/4/11
+case hooks-polish-0-512 givers = 9/16/2/0
+case hooks-polish-0-512 fallback = 0
+case hooks-polish-0-512 capped = 16
+case hooks-polish-0-512 floor_added = 16
+case hooks-polish-0-512 floor_short = 173
+case hooks-polish-0-512 variety_short = 18
+case hooks-polish-0-512 dungeons_hooked = 14
+case hooks-polish-0-512 prize_dungeons = 13
+case hooks-polish-0-512 prize_dungeons_unhooked = 0
+case hooks-polish-0-512 findables = 4
+case hooks-polish-0-512 findables_hooked = 2
+case hooks-polish-0-512 findable_prizes_hooked = 1/1
+case hooks-polish-0-512 meta prizes.barrow_arms 1000
+case hooks-polish-0-512 meta prizes.cache_famine 1000
+case hooks-polish-0-512 meta prizes.cache_fled 1000
+case hooks-polish-0-512 meta prizes.cache_left 1000
+case hooks-polish-0-512 meta prizes.cache_overrun 1000
+case hooks-polish-0-512 meta prizes.cache_plague 1000
+case hooks-polish-0-512 meta prizes.cache_sacked 1000
+case hooks-polish-0-512 meta prizes.caster_staff 1000
+case hooks-polish-0-512 meta prizes.den_max_cells 8
+case hooks-polish-0-512 meta prizes.den_menace_min 10
+case hooks-polish-0-512 meta prizes.ended_temple_relics 1
+case hooks-polish-0-512 meta prizes.floor_added 0
+case hooks-polish-0-512 meta prizes.floor_applied 0
+case hooks-polish-0-512 meta prizes.floor_findables 0
+case hooks-polish-0-512 meta prizes.floor_guard 0
+case hooks-polish-0-512 meta prizes.floor_guarded 0
+case hooks-polish-0-512 meta prizes.floor_item 0
+case hooks-polish-0-512 meta prizes.floor_last_resort 0
+case hooks-polish-0-512 meta prizes.floor_quality 0
+case hooks-polish-0-512 meta prizes.floor_raid_count 0
+case hooks-polish-0-512 meta prizes.floor_raid_dead 0
+case hooks-polish-0-512 meta prizes.floor_realm_of_record 0
+case hooks-polish-0-512 meta prizes.floor_regalia_weight 0
+case hooks-polish-0-512 meta prizes.floor_relic_weight 0
+case hooks-polish-0-512 meta prizes.floor_short 0
+case hooks-polish-0-512 meta prizes.floor_staff_weight 0
+case hooks-polish-0-512 meta prizes.floor_unguarded 0
+case hooks-polish-0-512 meta prizes.grave_goods 1000
+case hooks-polish-0-512 meta prizes.grave_worth_permille 20
+case hooks-polish-0-512 meta prizes.leavings 1000
+case hooks-polish-0-512 meta prizes.leavings_worth_permille 250
+case hooks-polish-0-512 meta prizes.lesser_max 2
+case hooks-polish-0-512 meta prizes.long_reign_years 50
+case hooks-polish-0-512 meta prizes.lure_cells 96
+case hooks-polish-0-512 meta prizes.lure_neighbours 0
+case hooks-polish-0-512 meta prizes.mine_smith 1000
+case hooks-polish-0-512 meta prizes.offerings 1000
+case hooks-polish-0-512 meta prizes.offerings_worth 150
+case hooks-polish-0-512 meta prizes.order_arms 1000
+case hooks-polish-0-512 meta prizes.ore 1000
+case hooks-polish-0-512 meta prizes.ore_lost 1000
+case hooks-polish-0-512 meta prizes.ore_worth_per_level 400
+case hooks-polish-0-512 meta prizes.regalia 1000
+case hooks-polish-0-512 meta prizes.sanctum_relic 1000
+case hooks-polish-0-512 meta prizes.smithwork 1000
+case hooks-polish-0-512 meta prizes.spoils 1000
+case hooks-polish-0-512 meta prizes.temple_relic 1000
+case hooks-polish-0-512 meta prizes.tower_staff 1000
+case hooks-polish-0-512 meta prizes.town_worth_permille 50
+case hooks-polish-0-512 meta prizes.worth_max 1000000
+case hooks-polish-0-512 meta chronicles.no_place 0
+case hooks-polish-0-512 meta chronicles.survived 0
+case hooks-polish-0-512 meta hooks.annals 1
+case hooks-polish-0-512 meta hooks.annals_min_years 100
+case hooks-polish-0-512 meta hooks.books_oldest_first 1
+case hooks-polish-0-512 meta hooks.capped 16
+case hooks-polish-0-512 meta hooks.claim_years 500
+case hooks-polish-0-512 meta hooks.faction_cap 1
+case hooks-polish-0-512 meta hooks.fallback 0
+case hooks-polish-0-512 meta hooks.floor 1
+case hooks-polish-0-512 meta hooks.floor_added 16
+case hooks-polish-0-512 meta hooks.floor_hooks 200
+case hooks-polish-0-512 meta hooks.floor_short 173
+case hooks-polish-0-512 meta hooks.floor_templates 25
+case hooks-polish-0-512 meta hooks.lair_raid_first 1
+case hooks-polish-0-512 meta hooks.near_cells 128
+case hooks-polish-0-512 meta hooks.plunder 1
+case hooks-polish-0-512 meta hooks.relic_cast_out_cult 1
+case hooks-polish-0-512 meta hooks.road_one_per_ruin 1
+case hooks-polish-0-512 meta hooks.roll_min_battles 1
+case hooks-polish-0-512 meta hooks.rolls 1
+case hooks-polish-0-512 meta hooks.skipped 0
+case hooks-polish-0-512 meta hooks.variety_short 18
+case hooks-polish-1-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
+case hooks-polish-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 26 quest_hook_param 42
+case hooks-polish-1-512 table dungeon 3b4d00ce5f3656719684696df0ff95b240191446487de5852a7cbda9a28c6b29
+case hooks-polish-1-512 table dungeon_prize dac017b4e9f7c6e823cdf18b0ab38b9c1ea93547ecbad2bde1aceecc1c9c7953
+case hooks-polish-1-512 table quest_hook 7a234f457289d36c3bd97ddc3bfedfa139b430d741ef4ffc5a17e593991841c9
+case hooks-polish-1-512 table quest_hook_param 8ccaee5d5b1e882a3e9410ccae7a1ccab9e03cdb114e1b39b64054ae1a56e73e
+case hooks-polish-1-512 [derived_sites]
+case hooks-polish-1-512 battles = 66
+case hooks-polish-1-512 battlefields = 66
+case hooks-polish-1-512 battlefields_at_pass = 0
+case hooks-polish-1-512 battlefields_beside_road_permille = 303
+case hooks-polish-1-512 barrows = 63
+case hooks-polish-1-512 tombs = 46/40/6
+case hooks-polish-1-512 burial_grounds = 9/18
+case hooks-polish-1-512 graves = 0
+case hooks-polish-1-512 ruins = 11
+case hooks-polish-1-512 placement_fallbacks = 49
+case hooks-polish-1-512 resting_artifacts = 0/0
+case hooks-polish-1-512 dungeons = 16
+case hooks-polish-1-512 dungeons_with_content = 15
+case hooks-polish-1-512 dungeons_by_origin = 8/0/5/1/2
+case hooks-polish-1-512 dungeon_inhabitants = 11/0/0/0/1/3/0/1
+case hooks-polish-1-512 dungeon_goals = 4/2/0/5/0/0/5
+case hooks-polish-1-512 dungeon_levels_p50 = 2
+case hooks-polish-1-512 dens = 1/0
+case hooks-polish-1-512 lost_artifacts = 1/0/0/1
+case hooks-polish-1-512 fallen_temples = 0
+case hooks-polish-1-512 prizes = 10
+case hooks-polish-1-512 prizes_by_kind = 2/0/3/5
+case hooks-polish-1-512 prize_items_by_class = 2/0/0/1/0
+case hooks-polish-1-512 prize_items_by_quality = 2/1/0
+case hooks-polish-1-512 prize_caches_by_kind = 3/0/2/0/0
+case hooks-polish-1-512 prize_cache_worth = 730/119/420
+case hooks-polish-1-512 dungeons_with_prize = 750
+case hooks-polish-1-512 floor_item = 0
+case hooks-polish-1-512 findable_prizes = 5
+case hooks-polish-1-512 floor_findables = 0/0/0/0
+case hooks-polish-1-512 event_site_rows = 191
+case hooks-polish-1-512 [quest_hooks]
+case hooks-polish-1-512 templates = 25
+case hooks-polish-1-512 hooks = 26
+case hooks-polish-1-512 templates_present = 10
+case hooks-polish-1-512 by_template = 1/0/0/2/0/0/0/1/1/0/0/0/0/0/0/0/0/1/0/0/2/9/1/3/5
+case hooks-polish-1-512 by_class = 20/1/5
+case hooks-polish-1-512 givers = 11/12/3/0
+case hooks-polish-1-512 fallback = 2
+case hooks-polish-1-512 capped = 11
+case hooks-polish-1-512 floor_added = 11
+case hooks-polish-1-512 floor_short = 174
+case hooks-polish-1-512 variety_short = 15
+case hooks-polish-1-512 dungeons_hooked = 11
+case hooks-polish-1-512 prize_dungeons = 7
+case hooks-polish-1-512 prize_dungeons_unhooked = 0
+case hooks-polish-1-512 findables = 10
+case hooks-polish-1-512 findables_hooked = 6
+case hooks-polish-1-512 findable_prizes_hooked = 5/5
+case hooks-polish-1-512 meta prizes.barrow_arms 1000
+case hooks-polish-1-512 meta prizes.cache_famine 1000
+case hooks-polish-1-512 meta prizes.cache_fled 1000
+case hooks-polish-1-512 meta prizes.cache_left 1000
+case hooks-polish-1-512 meta prizes.cache_overrun 1000
+case hooks-polish-1-512 meta prizes.cache_plague 1000
+case hooks-polish-1-512 meta prizes.cache_sacked 1000
+case hooks-polish-1-512 meta prizes.caster_staff 1000
+case hooks-polish-1-512 meta prizes.den_max_cells 8
+case hooks-polish-1-512 meta prizes.den_menace_min 10
+case hooks-polish-1-512 meta prizes.ended_temple_relics 1
+case hooks-polish-1-512 meta prizes.floor_added 0
+case hooks-polish-1-512 meta prizes.floor_applied 0
+case hooks-polish-1-512 meta prizes.floor_findables 0
+case hooks-polish-1-512 meta prizes.floor_guard 0
+case hooks-polish-1-512 meta prizes.floor_guarded 0
+case hooks-polish-1-512 meta prizes.floor_item 0
+case hooks-polish-1-512 meta prizes.floor_last_resort 0
+case hooks-polish-1-512 meta prizes.floor_quality 0
+case hooks-polish-1-512 meta prizes.floor_raid_count 0
+case hooks-polish-1-512 meta prizes.floor_raid_dead 0
+case hooks-polish-1-512 meta prizes.floor_realm_of_record 0
+case hooks-polish-1-512 meta prizes.floor_regalia_weight 0
+case hooks-polish-1-512 meta prizes.floor_relic_weight 0
+case hooks-polish-1-512 meta prizes.floor_short 0
+case hooks-polish-1-512 meta prizes.floor_staff_weight 0
+case hooks-polish-1-512 meta prizes.floor_unguarded 0
+case hooks-polish-1-512 meta prizes.grave_goods 1000
+case hooks-polish-1-512 meta prizes.grave_worth_permille 20
+case hooks-polish-1-512 meta prizes.leavings 1000
+case hooks-polish-1-512 meta prizes.leavings_worth_permille 250
+case hooks-polish-1-512 meta prizes.lesser_max 2
+case hooks-polish-1-512 meta prizes.long_reign_years 50
+case hooks-polish-1-512 meta prizes.lure_cells 96
+case hooks-polish-1-512 meta prizes.lure_neighbours 0
+case hooks-polish-1-512 meta prizes.mine_smith 1000
+case hooks-polish-1-512 meta prizes.offerings 1000
+case hooks-polish-1-512 meta prizes.offerings_worth 150
+case hooks-polish-1-512 meta prizes.order_arms 1000
+case hooks-polish-1-512 meta prizes.ore 1000
+case hooks-polish-1-512 meta prizes.ore_lost 1000
+case hooks-polish-1-512 meta prizes.ore_worth_per_level 400
+case hooks-polish-1-512 meta prizes.regalia 1000
+case hooks-polish-1-512 meta prizes.sanctum_relic 1000
+case hooks-polish-1-512 meta prizes.smithwork 1000
+case hooks-polish-1-512 meta prizes.spoils 1000
+case hooks-polish-1-512 meta prizes.temple_relic 1000
+case hooks-polish-1-512 meta prizes.tower_staff 1000
+case hooks-polish-1-512 meta prizes.town_worth_permille 50
+case hooks-polish-1-512 meta prizes.worth_max 1000000
+case hooks-polish-1-512 meta chronicles.no_place 0
+case hooks-polish-1-512 meta chronicles.survived 0
+case hooks-polish-1-512 meta hooks.annals 1
+case hooks-polish-1-512 meta hooks.annals_min_years 100
+case hooks-polish-1-512 meta hooks.books_oldest_first 1
+case hooks-polish-1-512 meta hooks.capped 11
+case hooks-polish-1-512 meta hooks.claim_years 500
+case hooks-polish-1-512 meta hooks.faction_cap 1
+case hooks-polish-1-512 meta hooks.fallback 2
+case hooks-polish-1-512 meta hooks.floor 1
+case hooks-polish-1-512 meta hooks.floor_added 11
+case hooks-polish-1-512 meta hooks.floor_hooks 200
+case hooks-polish-1-512 meta hooks.floor_short 174
+case hooks-polish-1-512 meta hooks.floor_templates 25
+case hooks-polish-1-512 meta hooks.lair_raid_first 1
+case hooks-polish-1-512 meta hooks.near_cells 128
+case hooks-polish-1-512 meta hooks.plunder 1
+case hooks-polish-1-512 meta hooks.relic_cast_out_cult 1
+case hooks-polish-1-512 meta hooks.road_one_per_ruin 1
+case hooks-polish-1-512 meta hooks.roll_min_battles 1
+case hooks-polish-1-512 meta hooks.rolls 1
+case hooks-polish-1-512 meta hooks.skipped 0
+case hooks-polish-1-512 meta hooks.variety_short 15
+case hooks-polish-2-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
+case hooks-polish-2-512 rows dungeon 11 dungeon_prize 4 quest_hook 17 quest_hook_param 30
+case hooks-polish-2-512 table dungeon 18bd126b08a1505832b9f5a07ccf03f5cad7ed5e527d1b20db7d84a0319b3a56
+case hooks-polish-2-512 table dungeon_prize 97d6f6224602e6823f2badf9769d7aa889b7ec89df0c520f02e712a2ed830f2f
+case hooks-polish-2-512 table quest_hook 6c4167ad44a19bb01584db7f63b9e96e96d70ae9c0e93df76355623d1d20b770
+case hooks-polish-2-512 table quest_hook_param 8d01d81a2743b9ba18bd7b31ee9a2faf07e1382b39bea2f72296291cd5124f73
+case hooks-polish-2-512 [derived_sites]
+case hooks-polish-2-512 battles = 5
+case hooks-polish-2-512 battlefields = 5
+case hooks-polish-2-512 battlefields_at_pass = 0
+case hooks-polish-2-512 battlefields_beside_road_permille = 400
+case hooks-polish-2-512 barrows = 4
+case hooks-polish-2-512 tombs = 12/11/1
+case hooks-polish-2-512 burial_grounds = 6/4
+case hooks-polish-2-512 graves = 0
+case hooks-polish-2-512 ruins = 12
+case hooks-polish-2-512 placement_fallbacks = 0
+case hooks-polish-2-512 resting_artifacts = 0/0
+case hooks-polish-2-512 dungeons = 11
+case hooks-polish-2-512 dungeons_with_content = 7
+case hooks-polish-2-512 dungeons_by_origin = 1/2/2/0/6
+case hooks-polish-2-512 dungeon_inhabitants = 8/0/0/2/0/0/1/0
+case hooks-polish-2-512 dungeon_goals = 4/1/0/1/2/0/3
+case hooks-polish-2-512 dungeon_levels_p50 = 1
+case hooks-polish-2-512 dens = 1/0
+case hooks-polish-2-512 lost_artifacts = 1/0/0/1
+case hooks-polish-2-512 fallen_temples = 0
+case hooks-polish-2-512 prizes = 4
+case hooks-polish-2-512 prizes_by_kind = 1/0/0/3
+case hooks-polish-2-512 prize_items_by_class = 0/0/0/0/0
+case hooks-polish-2-512 prize_items_by_quality = 0/0/0
+case hooks-polish-2-512 prize_caches_by_kind = 3/0/0/0/0
+case hooks-polish-2-512 prize_cache_worth = 13/4/7
+case hooks-polish-2-512 dungeons_with_prize = 636
+case hooks-polish-2-512 floor_item = 0
+case hooks-polish-2-512 findable_prizes = 1
+case hooks-polish-2-512 floor_findables = 0/0/0/0
+case hooks-polish-2-512 event_site_rows = 34
+case hooks-polish-2-512 [quest_hooks]
+case hooks-polish-2-512 templates = 25
+case hooks-polish-2-512 hooks = 17
+case hooks-polish-2-512 templates_present = 7
+case hooks-polish-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/2/0/0/3/6/1/0/3
+case hooks-polish-2-512 by_class = 12/2/3
+case hooks-polish-2-512 givers = 9/7/1/0
+case hooks-polish-2-512 fallback = 1
+case hooks-polish-2-512 capped = 4
+case hooks-polish-2-512 floor_added = 7
+case hooks-polish-2-512 floor_short = 183
+case hooks-polish-2-512 variety_short = 18
+case hooks-polish-2-512 dungeons_hooked = 6
+case hooks-polish-2-512 prize_dungeons = 4
+case hooks-polish-2-512 prize_dungeons_unhooked = 0
+case hooks-polish-2-512 findables = 2
+case hooks-polish-2-512 findables_hooked = 2
+case hooks-polish-2-512 findable_prizes_hooked = 1/1
+case hooks-polish-2-512 meta prizes.barrow_arms 1000
+case hooks-polish-2-512 meta prizes.cache_famine 1000
+case hooks-polish-2-512 meta prizes.cache_fled 1000
+case hooks-polish-2-512 meta prizes.cache_left 1000
+case hooks-polish-2-512 meta prizes.cache_overrun 1000
+case hooks-polish-2-512 meta prizes.cache_plague 1000
+case hooks-polish-2-512 meta prizes.cache_sacked 1000
+case hooks-polish-2-512 meta prizes.caster_staff 1000
+case hooks-polish-2-512 meta prizes.den_max_cells 8
+case hooks-polish-2-512 meta prizes.den_menace_min 10
+case hooks-polish-2-512 meta prizes.ended_temple_relics 1
+case hooks-polish-2-512 meta prizes.floor_added 0
+case hooks-polish-2-512 meta prizes.floor_applied 0
+case hooks-polish-2-512 meta prizes.floor_findables 0
+case hooks-polish-2-512 meta prizes.floor_guard 0
+case hooks-polish-2-512 meta prizes.floor_guarded 0
+case hooks-polish-2-512 meta prizes.floor_item 0
+case hooks-polish-2-512 meta prizes.floor_last_resort 0
+case hooks-polish-2-512 meta prizes.floor_quality 0
+case hooks-polish-2-512 meta prizes.floor_raid_count 0
+case hooks-polish-2-512 meta prizes.floor_raid_dead 0
+case hooks-polish-2-512 meta prizes.floor_realm_of_record 0
+case hooks-polish-2-512 meta prizes.floor_regalia_weight 0
+case hooks-polish-2-512 meta prizes.floor_relic_weight 0
+case hooks-polish-2-512 meta prizes.floor_short 0
+case hooks-polish-2-512 meta prizes.floor_staff_weight 0
+case hooks-polish-2-512 meta prizes.floor_unguarded 0
+case hooks-polish-2-512 meta prizes.grave_goods 1000
+case hooks-polish-2-512 meta prizes.grave_worth_permille 20
+case hooks-polish-2-512 meta prizes.leavings 1000
+case hooks-polish-2-512 meta prizes.leavings_worth_permille 250
+case hooks-polish-2-512 meta prizes.lesser_max 2
+case hooks-polish-2-512 meta prizes.long_reign_years 50
+case hooks-polish-2-512 meta prizes.lure_cells 96
+case hooks-polish-2-512 meta prizes.lure_neighbours 0
+case hooks-polish-2-512 meta prizes.mine_smith 1000
+case hooks-polish-2-512 meta prizes.offerings 1000
+case hooks-polish-2-512 meta prizes.offerings_worth 150
+case hooks-polish-2-512 meta prizes.order_arms 1000
+case hooks-polish-2-512 meta prizes.ore 1000
+case hooks-polish-2-512 meta prizes.ore_lost 1000
+case hooks-polish-2-512 meta prizes.ore_worth_per_level 400
+case hooks-polish-2-512 meta prizes.regalia 1000
+case hooks-polish-2-512 meta prizes.sanctum_relic 1000
+case hooks-polish-2-512 meta prizes.smithwork 1000
+case hooks-polish-2-512 meta prizes.spoils 1000
+case hooks-polish-2-512 meta prizes.temple_relic 1000
+case hooks-polish-2-512 meta prizes.tower_staff 1000
+case hooks-polish-2-512 meta prizes.town_worth_permille 50
+case hooks-polish-2-512 meta prizes.worth_max 1000000
+case hooks-polish-2-512 meta chronicles.no_place 0
+case hooks-polish-2-512 meta chronicles.survived 0
+case hooks-polish-2-512 meta hooks.annals 1
+case hooks-polish-2-512 meta hooks.annals_min_years 100
+case hooks-polish-2-512 meta hooks.books_oldest_first 1
+case hooks-polish-2-512 meta hooks.capped 4
+case hooks-polish-2-512 meta hooks.claim_years 500
+case hooks-polish-2-512 meta hooks.faction_cap 1
+case hooks-polish-2-512 meta hooks.fallback 1
+case hooks-polish-2-512 meta hooks.floor 1
+case hooks-polish-2-512 meta hooks.floor_added 7
+case hooks-polish-2-512 meta hooks.floor_hooks 200
+case hooks-polish-2-512 meta hooks.floor_short 183
+case hooks-polish-2-512 meta hooks.floor_templates 25
+case hooks-polish-2-512 meta hooks.lair_raid_first 1
+case hooks-polish-2-512 meta hooks.near_cells 128
+case hooks-polish-2-512 meta hooks.plunder 1
+case hooks-polish-2-512 meta hooks.relic_cast_out_cult 1
+case hooks-polish-2-512 meta hooks.road_one_per_ruin 1
+case hooks-polish-2-512 meta hooks.roll_min_battles 1
+case hooks-polish-2-512 meta hooks.rolls 1
+case hooks-polish-2-512 meta hooks.skipped 0
+case hooks-polish-2-512 meta hooks.variety_short 18
+case shipped-0-1024 floor F 0 need 4 added 4 short 0 guarded 4 unguarded 0 applied 1
+case shipped-0-1024 pick 1 s14 floor 17 r0 sub 5 q 1 civ 1 fig 4 ev 78
+case shipped-0-1024 pick 2 s111 floor 16 r0 sub 4 q 2 civ 1 fig 0 ev 287
+case shipped-0-1024 pick 3 s23 5r 5 r0 sub 1 q 1 civ 1 fig 13 ev 87
+case shipped-0-1024 pick 4 s28 floor 18 r0 sub 1 q 1 civ 4 fig 0 ev 300
+case shipped-0-1024 guard s14 g0 b5
+case shipped-0-1024 guard s111 g0 b4
+case shipped-0-1024 guard s23 g0 b1
+case shipped-0-1024 guard s28 g2 b5
+case shipped-0-1024 rows dungeon 31 dungeon_prize 14 quest_hook 18 quest_hook_param 33
+case shipped-0-1024 table dungeon 11bbd6079cd06310c1dcfea02444012dc808099e9e60ed4d6558d3c73dcd027c
+case shipped-0-1024 table dungeon_prize 1f5856ac312579483d5928ad1867336b46999c313559433ff4cac6fc35388694
+case shipped-0-1024 table quest_hook 95b4d7fbc3f096850023d45bcbdd2a9b2cc8cd4a5ef12a1252c159fce0f0ecc7
+case shipped-0-1024 table quest_hook_param 714fa31109bd4679ab39e0e3ad1a3e69db8b550386364755c23c02cc3127c307
+case shipped-0-1024 [derived_sites]
+case shipped-0-1024 battles = 35
+case shipped-0-1024 battlefields = 35
+case shipped-0-1024 battlefields_at_pass = 0
+case shipped-0-1024 battlefields_beside_road_permille = 0
+case shipped-0-1024 barrows = 17
+case shipped-0-1024 tombs = 30/23/7
+case shipped-0-1024 burial_grounds = 8/8
+case shipped-0-1024 graves = 1
+case shipped-0-1024 ruins = 18
+case shipped-0-1024 placement_fallbacks = 6
+case shipped-0-1024 resting_artifacts = 1/1
+case shipped-0-1024 dungeons = 31
+case shipped-0-1024 dungeons_with_content = 16
+case shipped-0-1024 dungeons_by_origin = 4/5/7/0/15
+case shipped-0-1024 dungeon_inhabitants = 24/3/0/0/0/0/4/0
+case shipped-0-1024 dungeon_goals = 16/0/2/4/0/2/7
+case shipped-0-1024 dungeon_levels_p50 = 1
+case shipped-0-1024 dens = 0/0
+case shipped-0-1024 lost_artifacts = 0/0/0/0
+case shipped-0-1024 fallen_temples = 0
+case shipped-0-1024 prizes = 14
+case shipped-0-1024 prizes_by_kind = 0/2/4/8
+case shipped-0-1024 prize_items_by_class = 2/0/0/1/1
+case shipped-0-1024 prize_items_by_quality = 3/1/0
+case shipped-0-1024 prize_caches_by_kind = 5/1/1/1/0
+case shipped-0-1024 prize_cache_worth = 600/23/400
+case shipped-0-1024 dungeons_with_prize = 483
+case shipped-0-1024 floor_item = 1
+case shipped-0-1024 findable_prizes = 4
+case shipped-0-1024 floor_findables = 4/0/4/0
+case shipped-0-1024 event_site_rows = 103
+case shipped-0-1024 [quest_hooks]
+case shipped-0-1024 templates = 25
+case shipped-0-1024 hooks = 18
+case shipped-0-1024 templates_present = 6
+case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6
+case shipped-0-1024 by_class = 5/7/6
+case shipped-0-1024 givers = 5/10/3/0
+case shipped-0-1024 fallback = 0
+case shipped-0-1024 capped = 9
+case shipped-0-1024 floor_added = 0
+case shipped-0-1024 floor_short = 0
+case shipped-0-1024 variety_short = 0
+case shipped-0-1024 dungeons_hooked = 11
+case shipped-0-1024 prize_dungeons = 11
+case shipped-0-1024 prize_dungeons_unhooked = 3
+case shipped-0-1024 findables = 8
+case shipped-0-1024 findables_hooked = 7
+case shipped-0-1024 findable_prizes_hooked = 4/4
+case shipped-0-1024 meta prizes.barrow_arms 800
+case shipped-0-1024 meta prizes.cache_famine 550
+case shipped-0-1024 meta prizes.cache_fled 650
+case shipped-0-1024 meta prizes.cache_left 350
+case shipped-0-1024 meta prizes.cache_overrun 800
+case shipped-0-1024 meta prizes.cache_plague 800
+case shipped-0-1024 meta prizes.cache_sacked 500
+case shipped-0-1024 meta prizes.caster_staff 1000
+case shipped-0-1024 meta prizes.den_max_cells 8
+case shipped-0-1024 meta prizes.den_menace_min 10
+case shipped-0-1024 meta prizes.ended_temple_relics 1
+case shipped-0-1024 meta prizes.floor_added 4
+case shipped-0-1024 meta prizes.floor_applied 1
+case shipped-0-1024 meta prizes.floor_findables 4
+case shipped-0-1024 meta prizes.floor_guard 2
+case shipped-0-1024 meta prizes.floor_guarded 4
+case shipped-0-1024 meta prizes.floor_item 1
+case shipped-0-1024 meta prizes.floor_last_resort 2
+case shipped-0-1024 meta prizes.floor_quality 1
+case shipped-0-1024 meta prizes.floor_raid_count 10
+case shipped-0-1024 meta prizes.floor_raid_dead 60
+case shipped-0-1024 meta prizes.floor_realm_of_record 1
+case shipped-0-1024 meta prizes.floor_regalia_weight 4
+case shipped-0-1024 meta prizes.floor_relic_weight 3
+case shipped-0-1024 meta prizes.floor_short 0
+case shipped-0-1024 meta prizes.floor_staff_weight 3
+case shipped-0-1024 meta prizes.floor_unguarded 0
+case shipped-0-1024 meta prizes.grave_goods 100
+case shipped-0-1024 meta prizes.grave_worth_permille 20
+case shipped-0-1024 meta prizes.leavings 800
+case shipped-0-1024 meta prizes.leavings_worth_permille 250
+case shipped-0-1024 meta prizes.lesser_max 3
+case shipped-0-1024 meta prizes.long_reign_years 50
+case shipped-0-1024 meta prizes.lure_cells 192
+case shipped-0-1024 meta prizes.lure_neighbours 1
+case shipped-0-1024 meta prizes.mine_smith 1000
+case shipped-0-1024 meta prizes.offerings 200
+case shipped-0-1024 meta prizes.offerings_worth 150
+case shipped-0-1024 meta prizes.order_arms 900
+case shipped-0-1024 meta prizes.ore 500
+case shipped-0-1024 meta prizes.ore_lost 900
+case shipped-0-1024 meta prizes.ore_worth_per_level 400
+case shipped-0-1024 meta prizes.regalia 1000
+case shipped-0-1024 meta prizes.sanctum_relic 1000
+case shipped-0-1024 meta prizes.smithwork 1000
+case shipped-0-1024 meta prizes.spoils 1000
+case shipped-0-1024 meta prizes.temple_relic 1000
+case shipped-0-1024 meta prizes.tower_staff 1000
+case shipped-0-1024 meta prizes.town_worth_permille 50
+case shipped-0-1024 meta prizes.worth_max 1000000
+case shipped-0-1024 meta chronicles.no_place 0
+case shipped-0-1024 meta chronicles.survived 0
+case shipped-0-1024 meta hooks.annals 1
+case shipped-0-1024 meta hooks.annals_min_years 100
+case shipped-0-1024 meta hooks.books_oldest_first 1
+case shipped-0-1024 meta hooks.capped 9
+case shipped-0-1024 meta hooks.claim_years 500
+case shipped-0-1024 meta hooks.faction_cap 3
+case shipped-0-1024 meta hooks.fallback 0
+case shipped-0-1024 meta hooks.floor 1
+case shipped-0-1024 meta hooks.floor_added 0
+case shipped-0-1024 meta hooks.floor_hooks 10
+case shipped-0-1024 meta hooks.floor_short 0
+case shipped-0-1024 meta hooks.floor_templates 4
+case shipped-0-1024 meta hooks.lair_raid_first 1
+case shipped-0-1024 meta hooks.near_cells 128
+case shipped-0-1024 meta hooks.plunder 1
+case shipped-0-1024 meta hooks.relic_cast_out_cult 1
+case shipped-0-1024 meta hooks.road_one_per_ruin 1
+case shipped-0-1024 meta hooks.roll_min_battles 1
+case shipped-0-1024 meta hooks.rolls 1
+case shipped-0-1024 meta hooks.skipped 0
+case shipped-0-1024 meta hooks.variety_short 0
+case shipped-1-1024 floor F 2 need 2 added 2 short 0 guarded 2 unguarded 0 applied 1
+case shipped-1-1024 pick 1 s7 floor 17 r0 sub 5 q 1 civ 1 fig 17 ev 394
+case shipped-1-1024 pick 2 s199 floor 16 r0 sub 3 q 2 civ 8 fig 0 ev 856
+case shipped-1-1024 guard s7 g0 b5
+case shipped-1-1024 guard s199 g1 b1
+case shipped-1-1024 rows dungeon 37 dungeon_prize 18 quest_hook 30 quest_hook_param 60
+case shipped-1-1024 table dungeon 3125af5857849c740eb897af92f5682e9c02dce034e696baf4492d95ce7b26ac
+case shipped-1-1024 table dungeon_prize c0c0d443344b2f82f51df767fdb02a413edda58c09eb299d1e808b09a71ec734
+case shipped-1-1024 table quest_hook 8ffb694f27e83ca3f719f4d4dde8dfe8e64a8e3662649e94876f41dd78252527
+case shipped-1-1024 table quest_hook_param 460c459c8b4105cb3327bd1f6c146a7df00572c78515a95aba5f031441092c28
+case shipped-1-1024 [derived_sites]
+case shipped-1-1024 battles = 190
+case shipped-1-1024 battlefields = 190
+case shipped-1-1024 battlefields_at_pass = 0
+case shipped-1-1024 battlefields_beside_road_permille = 52
+case shipped-1-1024 barrows = 83
+case shipped-1-1024 tombs = 102/96/6
+case shipped-1-1024 burial_grounds = 18/11
+case shipped-1-1024 graves = 0
+case shipped-1-1024 ruins = 43
+case shipped-1-1024 placement_fallbacks = 0
+case shipped-1-1024 resting_artifacts = 0/0
+case shipped-1-1024 dungeons = 37
+case shipped-1-1024 dungeons_with_content = 29
+case shipped-1-1024 dungeons_by_origin = 10/2/16/0/9
+case shipped-1-1024 dungeon_inhabitants = 26/2/0/2/0/5/2/0
+case shipped-1-1024 dungeon_goals = 13/0/4/5/2/4/9
+case shipped-1-1024 dungeon_levels_p50 = 1
+case shipped-1-1024 dens = 0/0
+case shipped-1-1024 lost_artifacts = 0/0/0/0
+case shipped-1-1024 fallen_temples = 0
+case shipped-1-1024 prizes = 18
+case shipped-1-1024 prizes_by_kind = 0/4/4/10
+case shipped-1-1024 prize_items_by_class = 2/0/1/0/1
+case shipped-1-1024 prize_items_by_quality = 1/3/0
+case shipped-1-1024 prize_caches_by_kind = 4/2/3/1/0
+case shipped-1-1024 prize_cache_worth = 2738/100/1478
+case shipped-1-1024 dungeons_with_prize = 648
+case shipped-1-1024 floor_item = 1
+case shipped-1-1024 findable_prizes = 4
+case shipped-1-1024 floor_findables = 2/0/2/0
+case shipped-1-1024 event_site_rows = 425
+case shipped-1-1024 [quest_hooks]
+case shipped-1-1024 templates = 25
+case shipped-1-1024 hooks = 30
+case shipped-1-1024 templates_present = 12
+case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6
+case shipped-1-1024 by_class = 17/7/6
+case shipped-1-1024 givers = 9/16/4/1
+case shipped-1-1024 fallback = 1
+case shipped-1-1024 capped = 21
+case shipped-1-1024 floor_added = 0
+case shipped-1-1024 floor_short = 0
+case shipped-1-1024 variety_short = 0
+case shipped-1-1024 dungeons_hooked = 16
+case shipped-1-1024 prize_dungeons = 17
+case shipped-1-1024 prize_dungeons_unhooked = 9
+case shipped-1-1024 findables = 9
+case shipped-1-1024 findables_hooked = 7
+case shipped-1-1024 findable_prizes_hooked = 4/4
+case shipped-1-1024 meta prizes.barrow_arms 800
+case shipped-1-1024 meta prizes.cache_famine 550
+case shipped-1-1024 meta prizes.cache_fled 650
+case shipped-1-1024 meta prizes.cache_left 350
+case shipped-1-1024 meta prizes.cache_overrun 800
+case shipped-1-1024 meta prizes.cache_plague 800
+case shipped-1-1024 meta prizes.cache_sacked 500
+case shipped-1-1024 meta prizes.caster_staff 1000
+case shipped-1-1024 meta prizes.den_max_cells 8
+case shipped-1-1024 meta prizes.den_menace_min 10
+case shipped-1-1024 meta prizes.ended_temple_relics 1
+case shipped-1-1024 meta prizes.floor_added 2
+case shipped-1-1024 meta prizes.floor_applied 1
+case shipped-1-1024 meta prizes.floor_findables 4
+case shipped-1-1024 meta prizes.floor_guard 2
+case shipped-1-1024 meta prizes.floor_guarded 2
+case shipped-1-1024 meta prizes.floor_item 1
+case shipped-1-1024 meta prizes.floor_last_resort 2
+case shipped-1-1024 meta prizes.floor_quality 1
+case shipped-1-1024 meta prizes.floor_raid_count 10
+case shipped-1-1024 meta prizes.floor_raid_dead 60
+case shipped-1-1024 meta prizes.floor_realm_of_record 1
+case shipped-1-1024 meta prizes.floor_regalia_weight 4
+case shipped-1-1024 meta prizes.floor_relic_weight 3
+case shipped-1-1024 meta prizes.floor_short 0
+case shipped-1-1024 meta prizes.floor_staff_weight 3
+case shipped-1-1024 meta prizes.floor_unguarded 0
+case shipped-1-1024 meta prizes.grave_goods 100
+case shipped-1-1024 meta prizes.grave_worth_permille 20
+case shipped-1-1024 meta prizes.leavings 800
+case shipped-1-1024 meta prizes.leavings_worth_permille 250
+case shipped-1-1024 meta prizes.lesser_max 3
+case shipped-1-1024 meta prizes.long_reign_years 50
+case shipped-1-1024 meta prizes.lure_cells 192
+case shipped-1-1024 meta prizes.lure_neighbours 1
+case shipped-1-1024 meta prizes.mine_smith 1000
+case shipped-1-1024 meta prizes.offerings 200
+case shipped-1-1024 meta prizes.offerings_worth 150
+case shipped-1-1024 meta prizes.order_arms 900
+case shipped-1-1024 meta prizes.ore 500
+case shipped-1-1024 meta prizes.ore_lost 900
+case shipped-1-1024 meta prizes.ore_worth_per_level 400
+case shipped-1-1024 meta prizes.regalia 1000
+case shipped-1-1024 meta prizes.sanctum_relic 1000
+case shipped-1-1024 meta prizes.smithwork 1000
+case shipped-1-1024 meta prizes.spoils 1000
+case shipped-1-1024 meta prizes.temple_relic 1000
+case shipped-1-1024 meta prizes.tower_staff 1000
+case shipped-1-1024 meta prizes.town_worth_permille 50
+case shipped-1-1024 meta prizes.worth_max 1000000
+case shipped-1-1024 meta chronicles.no_place 0
+case shipped-1-1024 meta chronicles.survived 0
+case shipped-1-1024 meta hooks.annals 1
+case shipped-1-1024 meta hooks.annals_min_years 100
+case shipped-1-1024 meta hooks.books_oldest_first 1
+case shipped-1-1024 meta hooks.capped 21
+case shipped-1-1024 meta hooks.claim_years 500
+case shipped-1-1024 meta hooks.faction_cap 3
+case shipped-1-1024 meta hooks.fallback 1
+case shipped-1-1024 meta hooks.floor 1
+case shipped-1-1024 meta hooks.floor_added 0
+case shipped-1-1024 meta hooks.floor_hooks 10
+case shipped-1-1024 meta hooks.floor_short 0
+case shipped-1-1024 meta hooks.floor_templates 4
+case shipped-1-1024 meta hooks.lair_raid_first 1
+case shipped-1-1024 meta hooks.near_cells 128
+case shipped-1-1024 meta hooks.plunder 1
+case shipped-1-1024 meta hooks.relic_cast_out_cult 1
+case shipped-1-1024 meta hooks.road_one_per_ruin 1
+case shipped-1-1024 meta hooks.roll_min_battles 1
+case shipped-1-1024 meta hooks.rolls 1
+case shipped-1-1024 meta hooks.skipped 0
+case shipped-1-1024 meta hooks.variety_short 0
+case shipped-25-1024 floor F 0 need 4 added 4 short 0 guarded 4 unguarded 0 applied 1
+case shipped-25-1024 pick 1 s22 5r 5 r0 sub 1 q 1 civ 5 fig 42 ev 600
+case shipped-25-1024 pick 2 s19 floor 16 r0 sub 2 q 1 civ 6 fig 0 ev 345
+case shipped-25-1024 pick 3 s1 floor 17 r0 sub 1 q 3 civ 3 fig 0 ev 138
+case shipped-25-1024 pick 4 s2 floor 20 r0 sub 1 q 1 civ 0 fig 0 ev 49
+case shipped-25-1024 guard s22 g0 b4
+case shipped-25-1024 guard s19 g1 b5
+case shipped-25-1024 guard s1 g1 b1
+case shipped-25-1024 guard s2 g2 b1
+case shipped-25-1024 rows dungeon 9 dungeon_prize 8 quest_hook 10 quest_hook_param 19
+case shipped-25-1024 table dungeon 17d2e6a1b0315ea4161507bea6076052e8d53c6d4c44975dd5a81c2fb3c7c0d0
+case shipped-25-1024 table dungeon_prize 9257daab729441fa91f8d9f2735d58524ab8d882519115282518618e8230810a
+case shipped-25-1024 table quest_hook 508ee6f67ba48ca197bdd9b0577502075f5f07a5fb3426b02df83351be30c6e3
+case shipped-25-1024 table quest_hook_param ec69531783213c4307d7a57e11eb62b7897002f7853b172bd2de20d16cf59f25
+case shipped-25-1024 [derived_sites]
+case shipped-25-1024 battles = 9
+case shipped-25-1024 battlefields = 9
+case shipped-25-1024 battlefields_at_pass = 0
+case shipped-25-1024 battlefields_beside_road_permille = 0
+case shipped-25-1024 barrows = 1
+case shipped-25-1024 tombs = 26/21/5
+case shipped-25-1024 burial_grounds = 8/7
+case shipped-25-1024 graves = 0
+case shipped-25-1024 ruins = 5
+case shipped-25-1024 placement_fallbacks = 2
+case shipped-25-1024 resting_artifacts = 0/0
+case shipped-25-1024 dungeons = 9
+case shipped-25-1024 dungeons_with_content = 6
+case shipped-25-1024 dungeons_by_origin = 1/2/2/0/4
+case shipped-25-1024 dungeon_inhabitants = 4/0/1/0/0/0/4/0
+case shipped-25-1024 dungeon_goals = 4/0/0/1/0/1/3
+case shipped-25-1024 dungeon_levels_p50 = 2
+case shipped-25-1024 dens = 0/0
+case shipped-25-1024 lost_artifacts = 0/0/0/0
+case shipped-25-1024 fallen_temples = 0
+case shipped-25-1024 prizes = 8
+case shipped-25-1024 prizes_by_kind = 0/0/4/4
+case shipped-25-1024 prize_items_by_class = 3/1/0/0/0
+case shipped-25-1024 prize_items_by_quality = 3/0/1
+case shipped-25-1024 prize_caches_by_kind = 2/1/1/0/0
+case shipped-25-1024 prize_cache_worth = 126/27/55
+case shipped-25-1024 dungeons_with_prize = 555
+case shipped-25-1024 floor_item = 1
+case shipped-25-1024 findable_prizes = 4
+case shipped-25-1024 floor_findables = 4/0/4/0
+case shipped-25-1024 event_site_rows = 41
+case shipped-25-1024 [quest_hooks]
+case shipped-25-1024 templates = 25
+case shipped-25-1024 hooks = 10
+case shipped-25-1024 templates_present = 6
+case shipped-25-1024 by_template = 0/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/1/1/0/2/0/1/0/4
+case shipped-25-1024 by_class = 4/2/4
+case shipped-25-1024 givers = 3/6/1/0
+case shipped-25-1024 fallback = 0
+case shipped-25-1024 capped = 3
+case shipped-25-1024 floor_added = 0
+case shipped-25-1024 floor_short = 0
+case shipped-25-1024 variety_short = 0
+case shipped-25-1024 dungeons_hooked = 6
+case shipped-25-1024 prize_dungeons = 4
+case shipped-25-1024 prize_dungeons_unhooked = 0
+case shipped-25-1024 findables = 5
+case shipped-25-1024 findables_hooked = 5
+case shipped-25-1024 findable_prizes_hooked = 4/4
+case shipped-25-1024 meta prizes.barrow_arms 800
+case shipped-25-1024 meta prizes.cache_famine 550
+case shipped-25-1024 meta prizes.cache_fled 650
+case shipped-25-1024 meta prizes.cache_left 350
+case shipped-25-1024 meta prizes.cache_overrun 800
+case shipped-25-1024 meta prizes.cache_plague 800
+case shipped-25-1024 meta prizes.cache_sacked 500
+case shipped-25-1024 meta prizes.caster_staff 1000
+case shipped-25-1024 meta prizes.den_max_cells 8
+case shipped-25-1024 meta prizes.den_menace_min 10
+case shipped-25-1024 meta prizes.ended_temple_relics 1
+case shipped-25-1024 meta prizes.floor_added 4
+case shipped-25-1024 meta prizes.floor_applied 1
+case shipped-25-1024 meta prizes.floor_findables 4
+case shipped-25-1024 meta prizes.floor_guard 2
+case shipped-25-1024 meta prizes.floor_guarded 4
+case shipped-25-1024 meta prizes.floor_item 1
+case shipped-25-1024 meta prizes.floor_last_resort 2
+case shipped-25-1024 meta prizes.floor_quality 1
+case shipped-25-1024 meta prizes.floor_raid_count 10
+case shipped-25-1024 meta prizes.floor_raid_dead 60
+case shipped-25-1024 meta prizes.floor_realm_of_record 1
+case shipped-25-1024 meta prizes.floor_regalia_weight 4
+case shipped-25-1024 meta prizes.floor_relic_weight 3
+case shipped-25-1024 meta prizes.floor_short 0
+case shipped-25-1024 meta prizes.floor_staff_weight 3
+case shipped-25-1024 meta prizes.floor_unguarded 0
+case shipped-25-1024 meta prizes.grave_goods 100
+case shipped-25-1024 meta prizes.grave_worth_permille 20
+case shipped-25-1024 meta prizes.leavings 800
+case shipped-25-1024 meta prizes.leavings_worth_permille 250
+case shipped-25-1024 meta prizes.lesser_max 3
+case shipped-25-1024 meta prizes.long_reign_years 50
+case shipped-25-1024 meta prizes.lure_cells 192
+case shipped-25-1024 meta prizes.lure_neighbours 1
+case shipped-25-1024 meta prizes.mine_smith 1000
+case shipped-25-1024 meta prizes.offerings 200
+case shipped-25-1024 meta prizes.offerings_worth 150
+case shipped-25-1024 meta prizes.order_arms 900
+case shipped-25-1024 meta prizes.ore 500
+case shipped-25-1024 meta prizes.ore_lost 900
+case shipped-25-1024 meta prizes.ore_worth_per_level 400
+case shipped-25-1024 meta prizes.regalia 1000
+case shipped-25-1024 meta prizes.sanctum_relic 1000
+case shipped-25-1024 meta prizes.smithwork 1000
+case shipped-25-1024 meta prizes.spoils 1000
+case shipped-25-1024 meta prizes.temple_relic 1000
+case shipped-25-1024 meta prizes.tower_staff 1000
+case shipped-25-1024 meta prizes.town_worth_permille 50
+case shipped-25-1024 meta prizes.worth_max 1000000
+case shipped-25-1024 meta chronicles.no_place 0
+case shipped-25-1024 meta chronicles.survived 0
+case shipped-25-1024 meta hooks.annals 1
+case shipped-25-1024 meta hooks.annals_min_years 100
+case shipped-25-1024 meta hooks.books_oldest_first 1
+case shipped-25-1024 meta hooks.capped 3
+case shipped-25-1024 meta hooks.claim_years 500
+case shipped-25-1024 meta hooks.faction_cap 3
+case shipped-25-1024 meta hooks.fallback 0
+case shipped-25-1024 meta hooks.floor 1
+case shipped-25-1024 meta hooks.floor_added 0
+case shipped-25-1024 meta hooks.floor_hooks 10
+case shipped-25-1024 meta hooks.floor_short 0
+case shipped-25-1024 meta hooks.floor_templates 4
+case shipped-25-1024 meta hooks.lair_raid_first 1
+case shipped-25-1024 meta hooks.near_cells 128
+case shipped-25-1024 meta hooks.plunder 1
+case shipped-25-1024 meta hooks.relic_cast_out_cult 1
+case shipped-25-1024 meta hooks.road_one_per_ruin 1
+case shipped-25-1024 meta hooks.roll_min_battles 1
+case shipped-25-1024 meta hooks.rolls 1
+case shipped-25-1024 meta hooks.skipped 0
+case shipped-25-1024 meta hooks.variety_short 0

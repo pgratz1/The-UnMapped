@@ -1,0 +1,49 @@
+# P6-07b 14.3 floor-miss: derive.prizes with every item chance 1 per mille (misses carry the floor),
+# floor_findables 6, the other 44 fields shipped.
+# Written by worldgen/tests/reference/p6_07b_floor_reference.py fixtures (never from C++ output).
+[derive.prizes]
+lure_cells = 192
+lure_neighbours = 1
+den_max_cells = 8
+den_menace_min = 10
+ended_temple_relics = 1
+lesser_max = 3
+cache_sacked = 500
+cache_overrun = 800
+cache_plague = 800
+cache_famine = 550
+cache_left = 350
+cache_fled = 650
+order_arms = 1
+tower_staff = 1
+temple_relic = 1
+smithwork = 1
+leavings = 800
+spoils = 1
+ore = 500
+ore_lost = 900
+mine_smith = 1
+offerings = 200
+sanctum_relic = 1
+grave_goods = 100
+regalia = 1
+caster_staff = 1
+barrow_arms = 1
+town_worth_permille = 50
+leavings_worth_permille = 250
+ore_worth_per_level = 400
+offerings_worth = 150
+grave_worth_permille = 20
+worth_max = 1000000
+long_reign_years = 50
+floor_item = 1
+floor_findables = 6
+floor_guard = 2
+floor_realm_of_record = 1
+floor_relic_weight = 3
+floor_staff_weight = 3
+floor_regalia_weight = 4
+floor_quality = 1
+floor_raid_dead = 60
+floor_raid_count = 10
+floor_last_resort = 2

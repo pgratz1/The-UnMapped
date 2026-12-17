@@ -222,6 +222,8 @@ def tuning_for(name):
     """(derive.sites, derive.prizes) of a tuning name: shipped (game/data), small (the sites-small and prizes-small
     fixtures) or a data root."""
     if name == "shipped":
+        if V052:   # P6-07b reading FL-T1: the spec's shipped table (7.1), whatever game/data holds before integration
+            return s4.tuning_for("shipped"), shipped_tuning()
         return s4.tuning_for("shipped"), tuning_of_root(os.path.join(REPO, "game", "data"))
     if name == "small":
         return s4.tuning_for("small"), tuning_of_root(DATA_DIR)
@@ -289,6 +291,15 @@ def extend(w):
     w.hfrom = {}            # (artifact, seq) -> from_year
     w.figure_role8 = {}     # civ -> smallest smith id (built by facts())
     w.borders = set()       # round 2 (L-P11): region_border pairs (a, b), a < b
+    # P6-07b (use_052): the rows the floor of findables reads
+    w.sett_founder = {}     # settlement -> founder_civ
+    w.census_owner = {}     # settlement -> [(year, owner_civ)] ascending year
+    w.faith_rows = []       # relation rows of kind faith_of: (a_type, a_id, b_type, b_id, since, until or None)
+    w.office_from = {}      # figure -> office_from
+    w.capital_setts = set()  # settlements named by an event of kind settlement_founded, civ_seceded or capital_moved
+    w.mborn = {}            # monster -> born_event
+    w.raid_dead = {}        # monster_raid event -> its value `dead` (missing: 0)
+    w.kind_ids = dict(FLOOR_KIND_IDS)   # event kind key -> id (a world: its catalogue; a grid: the fixed ids)
     return w
 
 
@@ -333,6 +344,24 @@ def load_world(path):
         if "region_border" in tables:   # L-P11: read in a sorted, defined order
             for a, b in q("SELECT a, b FROM region_border ORDER BY a, b"):
                 w.borders.add((min(a, b), max(a, b)))
+        if "settlement" in tables and "event" in tables:   # P6-07b
+            w.kind_ids = {k: i for i, k in q("SELECT id, key FROM event_kind")}
+            for sid, fc in q("SELECT id, founder_civ FROM settlement ORDER BY id"):
+                w.sett_founder[sid] = fc
+            for sid, y, oc in q("SELECT settlement, year, owner_civ FROM settlement_census ORDER BY settlement, year"):
+                w.census_owner.setdefault(sid, []).append((y, oc))
+            w.faith_rows = [tuple(r) for r in q("SELECT a_type, a_id, b_type, b_id, since, until FROM relation WHERE "
+                                                "kind = 'faith_of' ORDER BY a_type, a_id, b_type, b_id, since")]
+            w.office_from = dict(q("SELECT id, office_from FROM figure ORDER BY id"))
+            caps = [w.kind_ids.get(k, -1) for k in ("settlement_founded", "civ_seceded", "capital_moved")]
+            w.capital_setts = {r[0] for r in q("SELECT DISTINCT settlement FROM event WHERE kind IN (?, ?, ?) AND "
+                                               "settlement != 0", tuple(caps))}
+            if "monster" in tables:
+                w.mborn = dict(q("SELECT id, born_event FROM monster ORDER BY id"))
+            raid = w.kind_ids.get("monster_raid", -1)
+            w.raid_dead = dict(q("SELECT v.event, v.value FROM event_value v JOIN event e ON e.id = v.event JOIN "
+                                 "event_kind_value k ON k.kind = e.kind AND k.seq = v.seq WHERE e.kind = ? AND "
+                                 "k.key = 'dead' ORDER BY v.event", (raid,)))
         if "dungeon_prize" in tables:
             w.stored_prizes = [tuple(r) for r in q("SELECT id, site, kind, subkind, ref, quality, worth, civ, figure, "
                                                    "source_event FROM dungeon_prize ORDER BY id")]
@@ -448,6 +477,13 @@ class Stage:
         self.floor = None        # round 2 (L-P10): (site, source) of the floor item
         self.floor_applied = 0
         self.floor_state = "off"
+        self.floor_counts = {}   # P6-07b 4.8: floor_added, floor_short, floor_guarded, floor_unguarded
+        self.floor_picks = []    # P6-07b: [dict(k, site, source, r, tier, row, decided, need)]
+        self.floor_guards = []   # P6-07b: [(site, group or None, beast)]
+        self.floor_F = 0         # P6-07b: findables after pass 1
+        self.floor_offer_log = {}   # P6-07b: site -> [(source, r, class weights or None)] of floor-only offers at r = 0
+        self.floor_recs = {}     # P6-07b: settlement -> rec(s) for each fallen fortress candidate
+        self.floor_misses = {}   # P6-07b: site -> ([(source, p)] of its misses in offer order, has 5r)
 
     def rows(self):
         return list(self.d.rows) + list(self.dens)
@@ -810,7 +846,10 @@ def derive(w, ts, tp, d=None):
         elif gtype == 0 and not held(w, sites, sid, d):
             st.yielded[sid] = []
         draft.append([sid, origin, itype, inh, gtype, goal, lesser_at, rows, tried, pre])
-    floor_item(w, st, tp, draft, sites, KZ)
+    if V052 and tp.get("floor_item", 0) == 1 and tp.get("floor_findables", 0) >= 1:
+        floor_findables(w, st, tp, draft, sites, KZ, fx)
+    else:
+        floor_item(w, st, tp, draft, sites, KZ)
     pid = 0
     for dr in draft:
         sid, origin, itype, inh, gtype, goal, lesser_at, rows = dr[:8]
@@ -918,6 +957,500 @@ def floor_fallen(w, st, tp, draft, sites, KZ):
     st.floor, st.floor_applied, st.floor_state = (sid, 16), 1, "fallen"
 
 
+# ---------------------------------------------------------------------------
+# P6-07b, the floor of findables (docs/specs/p6-07b-findable-floor.md r3, new P6-04a 8.5): use_052()
+# ---------------------------------------------------------------------------
+# Readings where the spec leaves a choice are FL-T1 to FL-Tn in docs/reviews/p6-07b-tests-notes.md.
+
+V052 = False
+FLOOR_KIND_IDS = {"settlement_founded": 3, "civ_seceded": 15, "capital_moved": 17, "monster_raid": 48}
+# 7.1: the ten fields appended after floor_item, (field, lo, hi, shipped); absent reads 0
+FIELDS_052_NEW = (("floor_findables", 0, 16, 4), ("floor_guard", 0, 2, 2), ("floor_realm_of_record", 0, 1, 1),
+                  ("floor_relic_weight", 0, 1000, 3), ("floor_staff_weight", 0, 1000, 3),
+                  ("floor_regalia_weight", 0, 1000, 4), ("floor_quality", 0, 1, 1), ("floor_raid_dead", 0, 1000000, 60),
+                  ("floor_raid_count", 0, 1000, 10), ("floor_last_resort", 0, 2, 2))
+FLOOR_COUNT_KEYS = ("floor_added", "floor_short", "floor_guarded", "floor_unguarded")   # 4.8, report order of 10
+SOURCE_FALLEN_ARMS, SOURCE_RAID_SPOILS, SOURCE_MINERS_ARMS, SOURCE_BATTLE_DEAD, SOURCE_SEEKERS_ARMS = 16, 17, 18, 19, 20
+FLOOR_GUARD_NONE, FLOOR_GUARD_REGION, FLOOR_GUARD_NEIGHBOURS = 0, 1, 2
+FLOOR_LAST_NONE, FLOOR_LAST_QUIET, FLOOR_LAST_REPEAT = 0, 1, 2
+SOURCE_WORDS_052 = {16: "fallen_arms", 17: "raid_spoils", 18: "miners_arms", 19: "battle_dead", 20: "seekers_arms"}
+KEY_NAMES = ("k1", "k2", "k3", "k4", "k5", "k6", "k7", "k8", "k9", "k10", "k11", "k12")
+
+
+def use_052():
+    """P6-07b: the 0.52.0 constants and rules (8.5 in place of 8.4 when floor_findables >= 1; 45 fields; 50 meta keys;
+    report v11's two lines)."""
+    global V052, VERSION, SCHEMA, REPORT_HEADER, FIELDS, FIELD_NAMES, OPTIONAL, META_PRIZES, DERIVED_KEYS
+    if V052:
+        return
+    V052 = True
+    VERSION, SCHEMA, REPORT_HEADER = "0.52.0", 28, "# worldgen report v11"
+    FIELDS = FIELDS + FIELDS_052_NEW
+    FIELD_NAMES = tuple(f[0] for f in FIELDS)
+    OPTIONAL = dict(OPTIONAL, **{f[0]: 0 for f in FIELDS_052_NEW})
+    META_PRIZES = tuple("prizes." + f for f in FIELD_NAMES) + (META_FLOOR_APPLIED,) + \
+        tuple("prizes." + k for k in FLOOR_COUNT_KEYS)
+    i = DERIVED_KEYS.index("floor_item") + 1
+    DERIVED_KEYS = DERIVED_KEYS[:i] + ("findable_prizes", "floor_findables") + DERIVED_KEYS[i:]
+
+
+# --- 4.2: what the realm had ---------------------------------------------------------------------------------------
+
+def faith_at(w, c, Y):
+    return any(at == 7 and bt == 3 and b == c and since <= Y and (until is None or until >= Y)
+               for at, _a, bt, b, since, until in w.faith_rows)
+
+
+def temple_by(w, c, Y):
+    return any(s["kind"] == 6 and s["civ"] == c and s.get("origin_year", 0) <= Y for s in w.sites.values())
+
+
+def caster_by(w, c, Y):
+    best = None
+    for fid in sorted(w.figures):
+        f = w.figures[fid]
+        of = w.office_from.get(fid, 0)
+        if f["role"] == 5 and f["civ"] == c and of <= Y and (best is None or of > best[0]):
+            best = (of, fid)
+    return best[1] if best else 0
+
+
+def is_capital(w, s):
+    return s in w.capital_setts
+
+
+def ruin_year(w, s):
+    S = w.settlements[s]
+    e = w.events.get(S["ruin_event"])
+    return e.year if e is not None else (S["ruined"] if S["ruined"] is not None else w.E)
+
+
+def rec_of(w, tp, s):
+    """4.2 rec(s), the realm of record of a fallen town."""
+    S = w.settlements[s]
+    if tp.get("floor_realm_of_record", 0) != 1 or S["owner"] != 0:
+        return S["owner"]
+    Ys = ruin_year(w, s)
+    last = 0
+    for y, oc in w.census_owner.get(s, ()):
+        if y <= Ys and oc != 0:
+            last = oc
+    return last if last else w.sett_founder.get(s, 0)
+
+
+def class_weights(w, tp, i, s, c, Y):
+    """4.2: the class weights [arms, armour, regalia, relic, staff] of source 16 or 17."""
+    return [1, 1, tp["floor_regalia_weight"] if i == SOURCE_FALLEN_ARMS and s and is_capital(w, s) else 0,
+            tp["floor_relic_weight"] if c != 0 and (faith_at(w, c, Y) or temple_by(w, c, Y)) else 0,
+            tp["floor_staff_weight"] if c != 0 and caster_by(w, c, Y) != 0 else 0]
+
+
+def class_draw(KZ, site, i, r, wts):
+    ks = [k for k in range(1, 6) if wts[k - 1] > 0]
+    return ks[weighted(s4.draw(KZ, 2, site, i, r), [wts[k - 1] for k in ks])]
+
+
+def item_aa(KZ, site, i, r):
+    return 1 + weighted(s4.draw(KZ, 2, site, i, r), [1, 1])
+
+
+def is_undead(w, itype, inh):
+    if itype == 5:
+        return True
+    if itype == 1:
+        m = w.monsters.get(inh)
+        return m is not None and w.wake.get(m["kind"], 0) == 2
+    if itype == 7:
+        return w.wake.get(inh, 0) == 2
+    return False
+
+
+def raids_at(w, site):
+    """The 48s naming in role monster a monster with lair_site = site, ascending id: [(event, monster)]."""
+    out = []
+    raid = w.kind_ids.get("monster_raid", 48)
+    for eid in sorted(w.events):
+        e = w.events[eid]
+        if e.kind != raid:
+            continue
+        for m in e.roles.get("monster", []):
+            if m in w.monsters and w.monsters[m]["lair"] == site:
+                out.append((eid, m))
+                break
+    return out
+
+
+def raids_of(w, m):
+    raid = w.kind_ids.get("monster_raid", 48)
+    return sum(1 for e in w.events.values() if e.kind == raid and m in e.roles.get("monster", []))
+
+
+def lair_origin(w, L):
+    """4.3 origin(L)."""
+    m = w.sites[L]["monster"]
+    if m in w.monsters:
+        return w.mborn.get(m, 0)
+    ms = [x for x in sorted(w.monsters) if w.monsters[x]["lair"] == L]
+    if ms:
+        return w.mborn.get(ms[0], 0)
+    return w.sites[L]["origin_event"]
+
+
+def floor_only(w, st, fx, tp, KZ, dr, sites):
+    """4.3 step 3: the floor-only source of the dungeon's kind as (i, base) or None; base = dict(civ, figure, event,
+    quality, wts or None, c, Y) from which the row of repeat index r is made."""
+    sid, origin = dr[0], dr[1]
+    s = sites[sid]
+    if origin == s4.ORIGIN_FORTRESS:
+        sett = s["settlement"]
+        S = w.settlements[sett]
+        c = rec_of(w, tp, sett)
+        Y = ruin_year(w, sett)
+        q = 1 + (1 if tp["floor_quality"] == 1 and (S["kind"] >= 3 or is_capital(w, sett)) else 0)
+        return SOURCE_FALLEN_ARMS, dict(civ=c, event=S["ruin_event"], quality=q, wts=class_weights(w, tp, 16, sett, c, Y),
+                                        c=c, Y=Y)
+    if s["kind"] == 1 and sid in w.sites and w.sites[sid]["settlement"] == 0:   # a pure lair
+        rs = raids_at(w, sid)
+        if rs:
+            x, m = rs[-1]
+            e = w.events[x]
+            c = e.role("civilization")
+            dead = w.raid_dead.get(x, 0)
+            q = 1 + (1 if tp["floor_raid_dead"] >= 1 and dead >= tp["floor_raid_dead"] else 0) + \
+                (1 if tp["floor_raid_count"] >= 1 and raids_of(w, m) >= tp["floor_raid_count"] else 0)
+            return SOURCE_RAID_SPOILS, dict(civ=c, event=x, quality=q, wts=class_weights(w, tp, 17, 0, c, e.year),
+                                            c=c, Y=e.year)
+        if tp["floor_last_resort"] >= 1:
+            return SOURCE_SEEKERS_ARMS, dict(civ=0, event=lair_origin(w, sid), quality=1, wts=None, c=0, Y=0)
+        return None
+    if origin == s4.ORIGIN_MINE:
+        ev = fx.last93.get(sid, 0) or w.sites[sid]["origin_event"]
+        return SOURCE_MINERS_ARMS, dict(civ=w.sites[sid]["civ"], event=ev, quality=1, wts=None, c=0, Y=0)
+    if s["kind"] == s4.SITE_BARROW:
+        return SOURCE_BATTLE_DEAD, dict(civ=0, event=s["origin_event"], quality=1, wts=None, c=0, Y=0)
+    return None
+
+
+def floor_row(KZ, sid, i, r, b):
+    """The prize row (without id) of floor-only source i at repeat index r."""
+    if b["wts"] is not None:
+        sub = class_draw(KZ, sid, i, r, b["wts"])
+        fig = caster_by_cached(b) if sub == 5 else 0
+    else:
+        sub, fig = item_aa(KZ, sid, i, r), 0
+    return (PRIZE_ITEM, sub, 0, b["quality"], 0, b["civ"], fig, b["event"])
+
+
+def caster_by_cached(b):
+    return b["caster"]
+
+
+def smithwork_of_record(w, fx, tp, KZ, dr, sites):
+    """4.3 step 2 (5r): (row, p) or None."""
+    if tp["floor_realm_of_record"] != 1 or dr[1] != s4.ORIGIN_FORTRESS:
+        return None
+    sett = sites[dr[0]]["settlement"]
+    if w.settlements[sett]["owner"] != 0:
+        return None
+    c = rec_of(w, tp, sett)
+    if c == 0:
+        return None
+    fg = forge(w, fx, c)
+    if fg is None or fg[2] == 0:
+        return None
+    dpt, smith, ev = fg
+    return (PRIZE_ITEM, item_aa(KZ, dr[0], 5, 0), 0, 1 + (dpt >= 2) + (dpt >= 3), 0, c, smith, ev), tp["smithwork"]
+
+
+class FloorDungeon:
+    """The floor's state of one candidate dungeon (a draft row)."""
+
+    def __init__(self, k, dr):
+        self.k = k
+        self.dr = dr
+        self.forced = {}      # source -> row (misses: their own row; 5r: its row at source 5)
+        self.floor_rows = []  # [(source, r, row)] of sources 16 to 20, ascending r per source
+        self.used = set()     # ("miss", i), ("5r",), ("floor", i, 0)
+        self.laid = 0
+
+
+def floor_findables(w, st, tp, draft, sites, KZ, fx):
+    """P6-07b 4 (new P6-04a 8.5): replaces 8.4 when floor_item is 1 and floor_findables >= 1."""
+    N = tp["floor_findables"]
+    lm = tp["lesser_max"]
+    F = sum(1 for dr in draft for r in dr[7] if r[0] in (PRIZE_ARTIFACT, PRIZE_ITEM))
+    st.floor_F = F
+    need = max(0, N - F)
+    counts = dict(floor_added=0, floor_short=0, floor_guarded=0, floor_unguarded=0)
+    st.floor_counts = counts
+    st.floor_state = "not_needed" if need == 0 else "floor"
+    if need == 0:
+        counts["floor_short"] = 0
+        st.floor, st.floor_applied = None, 0
+        return
+    regions_of = {dr[0]: sites[dr[0]]["region"] for dr in draft}
+    # the fixed parts of each eligible dungeon's offers
+    fds = {}
+    statics = {}
+    for k, dr in enumerate(draft):
+        if dr[8] is None:   # not eligible (goal from 7.1 items 1 and 2, held, or lesser_max 0)
+            continue
+        fd = FloorDungeon(k, dr)
+        fds[dr[0]] = fd
+        tried = dr[8]
+        nyield = sum(1 for t in tried if t[1])
+        misses = []
+        if nyield < lm:
+            for i, y, row, p in tried:
+                if not y and i in ITEM_SOURCES and p > 0 and row[7] != 0:
+                    misses.append((i, row, p))
+        misses.sort(key=lambda m: (-m[2], m[0]))
+        s5 = smithwork_of_record(w, fx, tp, KZ, dr, sites)
+        fo = floor_only(w, st, fx, tp, KZ, dr, sites)
+        if fo is not None:
+            i, b = fo
+            b["caster"] = caster_by(w, b["c"], b["Y"]) if b["c"] else 0
+            if b["event"] == 0:   # audit A1: an offer with source_event 0 is not an offer
+                fo = None
+        if fo is not None and fo[0] == SOURCE_FALLEN_ARMS:
+            st.floor_recs[sites[dr[0]]["settlement"]] = fo[1]["civ"]
+        statics[dr[0]] = (misses, s5, fo)
+        st.floor_offer_log[dr[0]] = [] if fo is None else [(fo[0], fo[1])]
+        st.floor_misses[dr[0]] = ([(i, p) for i, _row, p in misses], s5 is not None)
+
+    def lesser_rows(fd):
+        dr = fd.dr
+        keyed = []   # sources 1 to 15 that yield or are forced, in source-code order (5r at source 5's place)
+        for i, y, row, _p in dr[8]:
+            if y or i in fd.forced:
+                keyed.append((i, row if y else fd.forced[i]))
+        if 5 in fd.forced and not any(i == 5 for i, _y, _r, _p in dr[8]):
+            keyed.append((5, fd.forced[5]))
+        keyed.sort(key=lambda x: x[0])
+        out = [r for _i, r in keyed][:lm] if keyed else []
+        return out + [r for _i, _r, r in fd.floor_rows]
+
+    def next_offer(fd):
+        misses, s5, fo = statics[fd.dr[0]]
+        fl_n = {}
+        for i, _r, _row in fd.floor_rows:
+            fl_n[i] = fl_n.get(i, 0) + 1
+        order = []
+        if fo is not None and fo[0] in (16, 17):
+            row0 = floor_row(KZ, fd.dr[0], fo[0], 0, fo[1])
+            if row0[1] in (3, 4, 5):   # R8: a regalia, relic or staff of 16 or 17 at r = 0 comes first
+                order.append(("floor", fo[0], 0, row0, 0))
+        for i, row, p in misses:
+            order.append(("miss", i, 0, row, p))
+        if s5 is not None:
+            order.append(("5r", 5, 0, s5[0], s5[1]))
+        if fo is not None and not any(o[0] == "floor" for o in order):
+            order.append(("floor", fo[0], 0, floor_row(KZ, fd.dr[0], fo[0], 0, fo[1]), 0))
+        for o in order:
+            key = ("floor", o[1], 0) if o[0] == "floor" else ("miss", o[1]) if o[0] == "miss" else ("5r",)
+            if key not in fd.used:
+                return o
+        if fo is not None and tp["floor_last_resort"] == FLOOR_LAST_REPEAT:   # step 4: repeats
+            r = fl_n.get(fo[0], 0)
+            return ("repeat", fo[0], r, floor_row(KZ, fd.dr[0], fo[0], r, fo[1]), 0)
+        return None
+
+    # 4.6 the guard pool
+    def beast_weights(R):
+        out = {}
+        for b, c in beasts_at(w, R, w.E):
+            if w.beasts[b]["menace"] >= tp["den_menace_min"] and c > 0:
+                out[b] = cr.checked_mul(c, w.beasts[b]["menace"])
+        return out
+
+    def neighbours(R):
+        return sorted({b for a, b in w.borders if a == R} | {a for a, b in w.borders if b == R})
+
+    def guard_groups(R, given):
+        wr = beast_weights(R)
+        wn = {}
+        for Rn in neighbours(R):
+            for b, x in beast_weights(Rn).items():
+                wn[b] = cr.checked_add(wn.get(b, 0), x)
+        groups = []
+        fg = tp["floor_guard"]
+        for g in range(4):
+            if g in (1, 3) and fg != 2:
+                groups.append({})
+                continue
+            src = wr if g in (0, 2) else wn
+            groups.append({b: x for b, x in src.items() if x > 0 and ((b in given) == (g >= 2))})
+        return groups
+
+    def guardable(dr):
+        if tp["floor_guard"] == 0:
+            return True   # k9 is 0 for every dungeon
+        if dr[2] != 0:
+            return not is_undead(w, dr[2], dr[3])
+        return any(guard_groups(sites[dr[0]]["region"], set()))
+
+    laid = []   # [(site, source, row)]
+    given = set()
+    for pick in range(1, need + 1):
+        laid_d = {}
+        laid_r = {}
+        laid_sub = {}
+        laid_src = {}
+        laid_ev = set()
+        for sid, src, row in laid:
+            laid_d[sid] = laid_d.get(sid, 0) + 1
+            laid_r[regions_of[sid]] = laid_r.get(regions_of[sid], 0) + 1
+            laid_sub[row[1]] = laid_sub.get(row[1], 0) + 1
+            laid_src[src] = laid_src.get(src, 0) + 1
+            laid_ev.add(row[7])
+        scored = []
+        for sid in sorted(fds):
+            fd = fds[sid]
+            dr = fd.dr
+            cur = dr[7][:dr[9]] + lesser_rows(fd)
+            if len(lesser_rows(fd)) >= lm:
+                continue
+            o = next_offer(fd)
+            if o is None:
+                continue
+            kind, i, r, row, p = o
+            src = i
+            sub = row[1]
+            key = (laid_d.get(sid, 0), 1 if src == SOURCE_SEEKERS_ARMS else 0, 1 if row[7] in laid_ev else 0,
+                   1 if is_undead(w, dr[2], dr[3]) else 0, laid_r.get(regions_of[sid], 0),
+                   laid_sub.get(sub, 0) + (1 if sub in (1, 2) else 0), laid_src.get(src, 0),
+                   1 if any(x[0] in (PRIZE_ARTIFACT, PRIZE_ITEM) for x in cur) else 0,
+                   0 if guardable(dr) else 1, 1 if cur else 0,
+                   {"miss": 0, "5r": 1}.get(kind, 2), -p if kind in ("miss", "5r") else 0)
+            scored.append((key, sid, o))
+        if not scored:
+            break
+        scored.sort(key=lambda x: (x[0], x[1]))
+        key, sid, o = scored[0]
+        if len(scored) == 1:
+            decided = "only"
+        else:
+            k2 = scored[1][0]
+            j = next((n for n in range(12) if key[n] != k2[n]), None)
+            decided = KEY_NAMES[j] if j is not None else "site"
+        fd = fds[sid]
+        kind, i, r, row, p = o
+        if kind == "miss":
+            fd.used.add(("miss", i))
+            fd.forced[i] = row
+        elif kind == "5r":
+            fd.used.add(("5r",))
+            fd.forced[5] = row
+        else:
+            if kind == "floor":
+                fd.used.add(("floor", i, 0))
+            fd.floor_rows.append((i, r, row))
+        first = fd.laid == 0
+        fd.laid += 1
+        laid.append((sid, i, row))
+        counts["floor_added"] += 1
+        st.floor_picks.append(dict(k=pick, site=sid, source=i, kind=kind, r=r, row=row, decided=decided,
+                                   tier={"miss": 0, "5r": 1}.get(kind, 2)))
+        dr = fd.dr
+        if first and tp["floor_guard"] >= 1 and dr[2] == 0:
+            groups = guard_groups(sites[sid]["region"], given)
+            g = next((n for n in range(4) if groups[n]), None)
+            if g is None:
+                counts["floor_unguarded"] += 1
+                st.floor_guards.append((sid, None, 0))
+            else:
+                bs = sorted(groups[g])
+                b = bs[weighted(s4.draw(KZ, 4, sid, 0, g), [groups[g][x] for x in bs])]
+                dr[2], dr[3] = 6, b
+                given.add(b)
+                counts["floor_guarded"] += 1
+                st.floor_guards.append((sid, g, b))
+    for sid, fd in fds.items():
+        if fd.laid == 0:
+            continue
+        dr = fd.dr
+        less = lesser_rows(fd)
+        dr[7] = dr[7][:dr[9]] + less
+        dr[6] = dr[9] if less else None
+    F_after = sum(1 for dr in draft for r in dr[7] if r[0] in (PRIZE_ARTIFACT, PRIZE_ITEM))
+    counts["floor_short"] = max(0, N - F_after)
+    st.floor_applied = 1 if counts["floor_added"] > 0 else 0
+    st.floor = None
+    st.floor_need = need
+
+
+def floor_invariants(w, ts, tp, st):
+    """P6-07b 11 items 2, 5 (the parts one derivation can state) and 6 on the reference's own rows."""
+    bad = []
+    pz = st.prizes
+    F_after = sum(1 for p in pz if p[2] in (PRIZE_ARTIFACT, PRIZE_ITEM))
+    c = st.floor_counts
+    if F_after < tp["floor_findables"] and c.get("floor_short", 0) == 0:
+        bad.append("2: %d findables and floor_short 0" % F_after)
+    if c.get("floor_short", 0) != max(0, tp["floor_findables"] - F_after):
+        bad.append("2: floor_short %d, findables %d" % (c.get("floor_short", 0), F_after))
+    if c.get("floor_added", 0) != len(st.floor_picks):
+        bad.append("4.8: floor_added %d, picks %d" % (c.get("floor_added", 0), len(st.floor_picks)))
+    if st.floor_applied != (1 if c.get("floor_added", 0) > 0 else 0):
+        bad.append("4.8: floor_applied %d" % st.floor_applied)
+    for p in st.floor_picks:
+        row = p["row"]
+        if row[7] == 0:
+            bad.append("6: pick %d at s%d has source_event 0" % (p["k"], p["site"]))
+        if p["source"] in (18, 19, 20) and row[3] != 1:
+            bad.append("6: pick %d of source %d has quality %d" % (p["k"], p["source"], row[3]))
+        if not 1 <= row[3] <= 3:
+            bad.append("6: pick %d quality %d" % (p["k"], row[3]))
+        if row[1] == 5 and row[6] == 0 and p["kind"] != "miss":
+            bad.append("6: pick %d a staff with no figure" % p["k"])
+        if row[1] in (1, 2, 3, 4) and p["source"] in (16, 17) and row[6] != 0:
+            bad.append("6: pick %d of class %d names a figure" % (p["k"], row[1]))
+    for sid, g, _b in st.floor_guards:
+        if g is not None:
+            r = [x for x in st.dungeons if x[0] == sid][0]
+            if r[2] != 6:
+                bad.append("5: s%d guarded but inhabitant_type %d" % (sid, r[2]))
+    return bad
+
+
+def floor_grid_result_lines(name, w, ts, tp):
+    """The result lines of a floor grid (worldgen/tests/data/floor/grids.txt): F, need, rec, offers, picks with the
+    term that decided each, guards, counts, then the dungeon and prize rows and the two report lines."""
+    tag = "grid %s" % name
+    st = derive(w, ts, tp)
+    out = ["%s F %d" % (tag, st.floor_F), "%s need %d" % (tag, getattr(st, "floor_need", 0))]
+    for s in sorted(st.floor_recs):
+        out.append("%s rec %d %d" % (tag, s, st.floor_recs[s]))
+    for sid in sorted(st.floor_offer_log):
+        ms, has5r = st.floor_misses[sid]
+        out.append("%s misses %d %s%s" % (tag, sid, " ".join("%d:%d" % m for m in ms) or "-", " 5r" if has5r else ""))
+        for i, b in st.floor_offer_log[sid]:
+            out.append("%s offer %d %d %s q %d civ %d ev %d caster %d" % (
+                tag, sid, i, "/".join(str(x) for x in b["wts"]) if b["wts"] else "aa", b["quality"], b["civ"], b["event"],
+                b.get("caster", 0)))
+    for p in st.floor_picks:
+        row = p["row"]
+        out.append("%s pick %d %d %s %d %d sub %d q %d civ %d fig %d ev %d by %s" % (
+            tag, p["k"], p["site"], "5r" if p["kind"] == "5r" else p["kind"], p["source"], p["r"], row[1], row[3],
+            row[5], row[6], row[7], p["decided"]))
+    for sid, g, b in st.floor_guards:
+        out.append("%s guard %d %s" % (tag, sid, ("g%d %d" % (g, b)) if g is not None else "none"))
+    c = st.floor_counts
+    out.append("%s counts %s applied %d" % (tag, " ".join(str(c.get(k, 0)) for k in FLOOR_COUNT_KEYS), st.floor_applied))
+    for r in st.dungeons:
+        out.append("%s dungeon %s" % (tag, " ".join(str(v) for v in r)))
+    for r in st.prizes:
+        out.append("%s prize %s" % (tag, " ".join(str(v) for v in r)))
+    p = prize_problem(w, stored_of(st), tp, ts, meta_of(tp, st))
+    if p is not None:
+        raise SystemExit("grid %s: the reference's own rows fail its reader: %s" % (name, p))
+    for b in invariants(w, ts, tp, st):
+        raise SystemExit("grid %s: invariant: %s" % (name, b))
+    rl = derived_lines(w, st)
+    out += ["%s report %s" % (tag, ln) for ln in rl if ln.startswith(("findable_prizes", "floor_findables", "floor_item"))]
+    return out
+
+
 def levels(w, st, fx, sites, sid, origin, itype, gtype, a, bmd):
     """9 (amends P6-04 8.4), capped at LEVELS_MAX."""
     k = sites[sid]["kind"]
@@ -1010,6 +1543,9 @@ def meta_of(tp, st):
     """The 36 `prizes.*` meta keys this reference expects (L-P9, round 2)."""
     m = {"prizes." + n: str(tp.get(n, OPTIONAL.get(n, 0))) for n, _lo, _hi, _v in FIELDS}
     m[META_FLOOR_APPLIED] = str(st.floor_applied)
+    if V052:
+        for k in FLOOR_COUNT_KEYS:
+            m["prizes." + k] = str(st.floor_counts.get(k, 0))
     return m
 
 
@@ -1054,6 +1590,9 @@ def derived_lines(w, st):
                     "dungeons_with_prize = %d" % (sum(1 for r in st.dungeons if r[4] != 0) * 1000 // len(st.dungeons)
                                                   if st.dungeons else 0),
                     "floor_item = %d" % st.floor_applied]
+            if V052:
+                out += ["findable_prizes = %d" % sum(1 for p in pz if p[2] in (PRIZE_ARTIFACT, PRIZE_ITEM)),
+                        "floor_findables = %s" % "/".join(str(st.floor_counts.get(k, 0)) for k in FLOOR_COUNT_KEYS)]
         out.append(ln)
     return out
 
@@ -1134,7 +1673,7 @@ def _opt(v):
     return None if v in (None, "-") else int(v)
 
 
-def parse_grids(path=GRIDS):
+def parse_grids(path=GRIDS, base_tp=None):
     """[(name, World, sites tuning, prizes tuning, expects)] in file order; format at the head of grids.txt."""
     grids = []
     cur = None
@@ -1202,7 +1741,7 @@ def parse_grids(path=GRIDS):
             else:
                 w = extend(s4.World())
                 w.stages = ["history", "routes", "sites"]
-                cur = (rest[0], w, s4.shipped_tuning(), r1_tuning(), [])   # round 2: the grids' base is the r1 table
+                cur = (rest[0], w, s4.shipped_tuning(), dict(base_tp) if base_tp is not None else r1_tuning(), [])
             continue
         w, ts, tp, expects = cur[1], cur[2], cur[3], cur[4]
         if head == "size":
@@ -1235,11 +1774,14 @@ def parse_grids(path=GRIDS):
             w.settlements[sid] = dict(x=x, y=y, region=w.region[y * w.N + x], founded=g("founded"),
                                       ruined=_opt(kv.get("ruined")), ruin_event=g("ruin_event"), owner=g("owner"),
                                       kind=g("kind", 3))
+            w.sett_founder[sid] = g("founder", g("owner"))   # P6-07b: founder_civ (default: the owner)
             w.pop[sid] = g("population")
             w.sending[sid] = g("ending")
         elif head == "census":
             w.census.setdefault(g("settlement"), []).append((g("year"), g("population")))
             w.census[g("settlement")].sort()
+            w.census_owner.setdefault(g("settlement"), []).append((g("year"), g("owner")))   # P6-07b
+            w.census_owner[g("settlement")].sort()
         elif head == "site":
             sid, x, y = g("id"), g("x"), g("y")
             w.sites[sid] = dict(kind=g("kind"), region=w.region[y * w.N + x], x=x, y=y, settlement=g("settlement"),
@@ -1256,13 +1798,22 @@ def parse_grids(path=GRIDS):
                 elif k2 == "causes":
                     e.causes = sorted(int(x) for x in v.split(","))
             w.events[e.id] = e
+            if g("settlement") and e.kind in (FLOOR_KIND_IDS["settlement_founded"], FLOOR_KIND_IDS["civ_seceded"],
+                                              FLOOR_KIND_IDS["capital_moved"]):   # P6-07b: the event's settlement column
+                w.capital_setts.add(g("settlement"))
+            if e.kind == FLOOR_KIND_IDS["monster_raid"] and "dead" in e.values:
+                w.raid_dead[e.id] = e.values["dead"]
+        elif head == "faith":   # P6-07b: a relation row of kind faith_of, a following (7) of a realm (3)
+            w.faith_rows.append((g("a_type", 7), g("a"), g("b_type", 3), g("civ"), g("since"), _opt(kv.get("until"))))
         elif head == "figure":
             w.figures[g("id")] = dict(role=g("role"), status=g("status"), civ=g("civ"), died=_opt(kv.get("died")),
                                       death_event=g("death_event"), death_region=g("death_region"),
                                       death_settlement=g("death_settlement"))
+            w.office_from[g("id")] = g("office_from")   # P6-07b
         elif head == "monster":
             w.monsters[g("id")] = dict(kind=g("kind", 1), lair=g("lair"), status=g("status"), hoard=g("hoard"))
             w.mdeath[g("id")] = g("death_event")
+            w.mborn[g("id")] = g("born_event")   # P6-07b
         elif head == "monsterkind":
             w.wake[g("id")] = g("wake")
             w.kind_name[g("id")] = kv.get("name", "k%d" % g("id"))
@@ -1436,11 +1987,14 @@ def invariants(w, ts, tp, st):
             bad.append("S1: den s%d not above L" % r[0])
     # round 2 (L-P10): the floor item
     arts_items = [p for p in pz if p[2] in (PRIZE_ARTIFACT, PRIZE_ITEM)]
-    if st.floor_applied and (tp.get("floor_item", 0) != 1 or len(arts_items) != 1 or arts_items[0][2] != PRIZE_ITEM):
+    if V052 and tp.get("floor_findables", 0) >= 1:
+        bad += floor_invariants(w, ts, tp, st)
+    elif st.floor_applied and (tp.get("floor_item", 0) != 1 or len(arts_items) != 1 or arts_items[0][2] != PRIZE_ITEM):
         bad.append("floor: applied but the world holds %d artifact or item rows" % len(arts_items))
-    if tp.get("floor_item", 0) == 1 and not arts_items and st.floor_state != "no_pair":
+    if not (V052 and tp.get("floor_findables", 0) >= 1) and tp.get("floor_item", 0) == 1 and not arts_items and \
+            st.floor_state != "no_pair":
         bad.append("floor: no artifact or item and the floor did not apply (%s)" % st.floor_state)
-    if tp.get("floor_item", 0) == 1 and not arts_items:   # L-P10a: then no fallen fortress could take source 16
+    if not (V052 and tp.get("floor_findables", 0) >= 1) and tp.get("floor_item", 0) == 1 and not arts_items:   # L-P10a: then no fallen fortress could take source 16
         for r in st.dungeons:
             nl = sum(1 for p in pz if p[1] == r[0] and p[2] in (PRIZE_ITEM, PRIZE_CACHE))
             if r[1] == s4.ORIGIN_FORTRESS and r[4] in (0, 6) and nl < tp["lesser_max"]:
