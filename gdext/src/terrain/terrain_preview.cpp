@@ -1338,6 +1338,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     boulder_inputs_.seed = scene_.seed;
     boulder_inputs_.rock_look = look_.rock;
     rock_shapes_open();
+    boulder_inputs_.shapes = &rock_shapes_;  // V3D-14 r9 6.13: settled for the tilt
     rock_exclusion_ = terrain::RockExclusion{};
     if (boulders_on_) {
         rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};

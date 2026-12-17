@@ -108,17 +108,24 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
             past = std::min(past, std::max(0.0f, (**pc)[0]));
         }
     }
+    // r9: the place weight falls with the distance from the waterline in
+    // both directions (line: 1 on the line, 0 at the outer limit).
     float place = 0.0f;
+    float line = 0.0f;
     if (in_water) {
         w.margin = true;
-        place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f;
-    } else if (past <= BOG_MARGIN_DRY_M) {
-        w.margin = true;
-        place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f;
+        line = p.depth && *p.depth > 0.0f && p.inward ? 1.0f - smooth(BOG_IN_FULL_M, BOG_IN_END_M, *p.inward)
+               : p.depth && *p.depth > 0.0f      ? 0.0f
+                                                 : 1.0f;
+        place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f * line;
     } else if (past < reach) {
-        place = static_cast<float>(BOG_BANK_PM) / 1000.0f * (1.0f - smooth(BOG_FULL_M, reach, past));
+        w.margin = past <= BOG_MARGIN_DRY_M;
+        line = 1.0f - smooth(BOG_LINE_FULL_M, BOG_LINE_END_M, past);
+        const float bank = static_cast<float>(BOG_BANK_PM) / 1000.0f * (1.0f - smooth(BOG_FULL_M, reach, past));
+        place = static_cast<float>(BOG_MARGIN_PM) / 1000.0f * line + bank * (1.0f - line);
     }
     if (!(place > 0.0f)) {
+        w.margin = false;
         return w;
     }
     const float slope = w.margin ? 1.0f - smooth(BOG_MARGIN_SLOPE_FULL, BOG_MARGIN_SLOPE_END, p.slope)
@@ -126,17 +133,28 @@ BogWeight bog_weight(const BogPoint& p) noexcept {
     const float snow = p.overlay == 12 ? static_cast<float>(255 - p.blend) / 255.0f : 1.0f;
     const float boost = 1.0f + static_cast<float>(BOG_WET_BOOST_PM) / 1000.0f * wet;
     const float common = fast * place * slope * snow * boost;
-    const int floor_r = in_water ? BOG_WET_FLOOR_REED : (w.margin ? BOG_EDGE_FLOOR_REED : 0);
-    const int floor_s = in_water ? BOG_WET_FLOOR_SEDGE : (w.margin ? BOG_EDGE_FLOOR_SEDGE : 0);
+    // The floors: in full in the water, on the dry side by the line.
+    const float fl = in_water ? 1.0f : line;
+    const int floor_r = static_cast<int>(std::lround(static_cast<float>(in_water ? BOG_WET_FLOOR_REED : BOG_EDGE_FLOOR_REED) * fl));
+    const int floor_s = static_cast<int>(std::lround(static_cast<float>(in_water ? BOG_WET_FLOOR_SEDGE : BOG_EDGE_FLOOR_SEDGE) * fl));
     const float gr = static_cast<float>(std::max(floor_r, BOG_REED_GROUND[p.base])) / 1000.0f;
     const float gs = static_cast<float>(std::max(floor_s, BOG_SEDGE_GROUND[p.base])) / 1000.0f;
     const auto pm = [](float f) { return static_cast<int>(std::lround(f * 1000.0f)); };
     w.reed = pm(common * gr * (in_water ? reed_in : 1.0f));
     w.sedge = pm(common * gs * (in_water ? sedge_in : 1.0f));
+    const float near = place / (static_cast<float>(BOG_MARGIN_PM) / 1000.0f);
+    w.reed_near = std::clamp(pm(near * (in_water ? reed_in : 1.0f)), 0, 1000);
+    w.sedge_near = std::clamp(pm(near * (in_water ? sedge_in : 1.0f)), 0, 1000);
     return w;
 }
 
-int bog_patch_factor(int patch) noexcept { return ramp(std::clamp(patch, 0, 1000), {{380, 0}, {520, 1000}, {850, 2200}}); }
+int bog_patch_factor(int patch) noexcept { return ramp(std::clamp(patch, 0, 1000), {{300, 250}, {520, 1000}, {850, 1800}}); }
+
+int bog_clump_factor(int coarse, int fine, int near) noexcept {
+    near = std::clamp(near, 0, 1000);
+    const int patch = (near * std::clamp(coarse, 0, 1000) + (1000 - near) * std::clamp(fine, 0, 1000)) / 1000;
+    return 1000 + (bog_patch_factor(patch) - 1000) * near / 1000;
+}
 
 std::vector<BogPoint> bog_points(const CoverInputs& in, int i, int j) {
     std::vector<BogPoint> pts;
@@ -157,6 +175,7 @@ std::vector<BogPoint> bog_points(const CoverInputs& in, int i, int j) {
     // not a pool's outlet) in the cell and the reach around it; a chamfer
     // distance (3-4) on that grid.
     std::vector<float> dist;
+    std::vector<float> inward;
     int gx0 = 0, gy0 = 0, gw = 0, gh = 0;
     float s = 0.0f;
     if (m.grid.v > 1) {
@@ -171,43 +190,62 @@ std::vector<BogPoint> bog_points(const CoverInputs& in, int i, int j) {
         if (gw > 0 && gh > 0) {
             constexpr float FAR = 1.0e9f;
             dist.assign(static_cast<std::size_t>(gw) * static_cast<std::size_t>(gh), FAR);
+            // r9: and the distance in from the edge (to the nearest vertex
+            // with no water over its drawn ground; an outlet counts as water).
+            inward.assign(dist.size(), FAR);
             bool any = false;
+            bool any_dry = false;
             for (int y = 0; y < gh; ++y) {
                 for (int x = 0; x < gw; ++x) {
                     const std::int32_t lv = m.level_at_vertex(gx0 + x, gy0 + y);
-                    if (lv == NO_LEVEL || m.pool_outlet_at_vertex(gx0 + x, gy0 + y)) {
-                        continue;
+                    const bool outlet = lv != NO_LEVEL && m.pool_outlet_at_vertex(gx0 + x, gy0 + y);
+                    bool wet = false;
+                    if (lv != NO_LEVEL) {
+                        const float X = (static_cast<float>(gx0 + x) - half) * s;
+                        const float Z = (static_cast<float>(gy0 + y) - half) * s;
+                        wet = m.relief.map(static_cast<float>(lv) / 1000.0f) - ground_drawn(field, X, Z) > 0.02f;
                     }
-                    const float X = (static_cast<float>(gx0 + x) - half) * s;
-                    const float Z = (static_cast<float>(gy0 + y) - half) * s;
-                    if (m.relief.map(static_cast<float>(lv) / 1000.0f) - ground_drawn(field, X, Z) > 0.02f) {
+                    if (wet && !outlet) {
                         dist[at(gw, x, y)] = 0.0f;
                         any = true;
                     }
+                    if (!wet && !outlet) {
+                        inward[at(gw, x, y)] = 0.0f;
+                        any_dry = true;
+                    }
                 }
             }
-            if (!any) {
-                dist.clear();
-            } else {
+            const auto chamfer = [&](std::vector<float>& g) {
                 const float a = s;
                 const float d = s * 1.41421356f;
                 for (int y = 0; y < gh; ++y) {
                     for (int x = 0; x < gw; ++x) {
-                        float& c = dist[at(gw, x, y)];
-                        if (x > 0) c = std::min(c, dist[at(gw, x - 1, y)] + a);
-                        if (y > 0) c = std::min(c, dist[at(gw, x, y - 1)] + a);
-                        if (x > 0 && y > 0) c = std::min(c, dist[at(gw, x - 1, y - 1)] + d);
-                        if (x + 1 < gw && y > 0) c = std::min(c, dist[at(gw, x + 1, y - 1)] + d);
+                        float& c = g[at(gw, x, y)];
+                        if (x > 0) c = std::min(c, g[at(gw, x - 1, y)] + a);
+                        if (y > 0) c = std::min(c, g[at(gw, x, y - 1)] + a);
+                        if (x > 0 && y > 0) c = std::min(c, g[at(gw, x - 1, y - 1)] + d);
+                        if (x + 1 < gw && y > 0) c = std::min(c, g[at(gw, x + 1, y - 1)] + d);
                     }
                 }
                 for (int y = gh - 1; y >= 0; --y) {
                     for (int x = gw - 1; x >= 0; --x) {
-                        float& c = dist[at(gw, x, y)];
-                        if (x + 1 < gw) c = std::min(c, dist[at(gw, x + 1, y)] + a);
-                        if (y + 1 < gh) c = std::min(c, dist[at(gw, x, y + 1)] + a);
-                        if (x + 1 < gw && y + 1 < gh) c = std::min(c, dist[at(gw, x + 1, y + 1)] + d);
-                        if (x > 0 && y + 1 < gh) c = std::min(c, dist[at(gw, x - 1, y + 1)] + d);
+                        float& c = g[at(gw, x, y)];
+                        if (x + 1 < gw) c = std::min(c, g[at(gw, x + 1, y)] + a);
+                        if (y + 1 < gh) c = std::min(c, g[at(gw, x, y + 1)] + a);
+                        if (x + 1 < gw && y + 1 < gh) c = std::min(c, g[at(gw, x + 1, y + 1)] + d);
+                        if (x > 0 && y + 1 < gh) c = std::min(c, g[at(gw, x - 1, y + 1)] + d);
                     }
+                }
+            };
+            if (!any) {
+                dist.clear();
+                inward.clear();
+            } else {
+                chamfer(dist);
+                if (any_dry) {
+                    chamfer(inward);
+                } else {
+                    inward.clear();
                 }
             }
         }
@@ -256,18 +294,44 @@ std::vector<BogPoint> bog_points(const CoverInputs& in, int i, int j) {
             if (const std::optional<float> lv = m.water_level(field, Xc, Zc)) {
                 p.depth = *lv - ground_drawn(field, Xc, Zc);
             }
+            if (p.depth && *p.depth > 0.0f && !inward.empty()) {
+                const float half = static_cast<float>(m.grid.v / 2);
+                const int x = static_cast<int>(std::floor(Xc / s + half + 0.5f)) - gx0;
+                const int y = static_cast<int>(std::floor(Zc / s + half + 0.5f)) - gy0;
+                if (x >= 0 && y >= 0 && x < gw && y < gh) {
+                    const float dd = inward[at(gw, x, y)];
+                    if (dd < reach) {
+                        p.inward = std::max(0.0f, dd - 0.5f * s);
+                    }
+                }
+            }
             const int cx = coarse_index(static_cast<double>(Xc), static_cast<double>(L.origin), N);
             const int cy = coarse_index(static_cast<double>(Zc), static_cast<double>(L.origin), N);
             int wet = 0;
+            std::array<int, GROUND_TYPE_COUNT> seen{};
             for (int dy = -2; dy <= 2; ++dy) {
                 for (int dx = -2; dx <= 2; ++dx) {
                     const int x = std::clamp(cx + dx, 0, N - 1);
                     const int y = std::clamp(cy + dy, 0, N - 1);
                     const std::uint8_t t = in.cells->type[at(N, x, y)];
                     wet += t == 4 || t == 5 || t == 8 ? 1 : 0;
+                    if (t < GROUND_TYPE_COUNT) {
+                        ++seen[t];
+                    }
                 }
             }
             p.wet_pm = wet * 1000 / 25;
+            p.tint = p.base;
+            if (p.base == 13) {
+                p.tint = 14;
+                int best = 0;
+                for (int t = 1; t < GROUND_TYPE_COUNT; ++t) {
+                    if (t != 13 && seen[static_cast<std::size_t>(t)] > best) {
+                        best = seen[static_cast<std::size_t>(t)];
+                        p.tint = static_cast<std::uint8_t>(t);
+                    }
+                }
+            }
         }
     }
     return pts;
@@ -312,11 +376,15 @@ void append_bog_plants(const CoverInputs& in, int i, int j, const CoverV9& v9, c
                 if (wk <= 0) {
                     continue;
                 }
+                const int near = reed ? w.reed_near : w.sedge_near;
                 const int patch = cover_patch_keyed(in.seed, reed ? BOG_REED_PATCH_KEY : BOG_SEDGE_PATCH_KEY,
                                                     reed ? BOG_REED_PATCH_M : BOG_SEDGE_PATCH_M, Xc, Zc);
+                const int fine = near >= 1000 ? 0
+                                              : cover_patch_keyed(in.seed, reed ? BOG_REED_FINE_KEY : BOG_SEDGE_FINE_KEY,
+                                                                  reed ? BOG_REED_FINE_M : BOG_SEDGE_FINE_M, Xc, Zc);
                 std::uint64_t e = reed ? BOG_REED_Q8 : BOG_SEDGE_Q8;
                 e = e * static_cast<std::uint64_t>(wk) / 1000u;
-                e = e * static_cast<std::uint64_t>(bog_patch_factor(patch)) / 1000u;
+                e = e * static_cast<std::uint64_t>(bog_clump_factor(patch, fine, near)) / 1000u;
                 e = e * static_cast<std::uint64_t>(std::clamp(in.density_pm, 0, 2000)) / 1000u;
                 if (e == 0) {
                     continue;
@@ -387,9 +455,11 @@ void append_bog_plants(const CoverInputs& in, int i, int j, const CoverV9& v9, c
                     if (!reed) {
                         scale = scale * BOG_SEDGE_SIZE_PM / 1000u;
                     }
+                    // r9: smaller away from the waterline.
+                    scale = scale * static_cast<std::uint64_t>(BOG_FAR_SIZE_PM + (1000 - BOG_FAR_SIZE_PM) * near / 1000) / 1000u;
                     ci.tint = static_cast<std::uint8_t>((h >> 40) & 0xFF);
                     ci.fade = static_cast<std::uint8_t>((h >> 48) & 0xFF);
-                    ci.ground = ground;
+                    ci.ground = pts[at(COVER_CELL_TILES, u, v)].tint;  // r9: the land's colour, not the water's
                     ci.blight = static_cast<std::uint8_t>(std::clamp(c / 4, 0, 250));
                     if (!allowed.empty()) {
                         ci.cell = static_cast<std::uint8_t>(allowed[static_cast<std::size_t>((h >> 56) % allowed.size())]);

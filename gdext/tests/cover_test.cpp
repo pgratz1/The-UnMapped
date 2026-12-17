@@ -962,12 +962,16 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     p.land = true;
     p.base = 5;  // fen
     p.slope = 0.02f;
-    // Dry ground beside a pool's edge: the margin, reeds and sedges.
+    // Dry ground at a pool's edge: the margin, reeds and sedges (r9: full on
+    // the line, falling behind it).
+    p.still = 0.0f;
+    CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
     p.still = 0.5f;
     const BogWeight edge = bog_weight(p);
     CHECK(edge.margin);
-    CHECK(edge.reed == BOG_MARGIN_PM);
-    CHECK(edge.sedge == BOG_MARGIN_PM);
+    CHECK(edge.reed < BOG_MARGIN_PM);
+    CHECK(edge.reed > BOG_MARGIN_PM * 3 / 4);
+    CHECK(edge.sedge == edge.reed);
     // The bank behind it: less, gone at the reach.
     p.still = 3.0f;
     const BogWeight bank = bog_weight(p);
@@ -982,9 +986,11 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     p.still = 0.5f;
     CHECK(bog_weight(p).reed > edge.reed);
     p.wet_pm = 0;
-    // In the water: reeds to 0.40 m, sedges to 0.15 m, the shallow end full.
+    // In the water: reeds to 0.40 m, sedges to 0.15 m, the shallow end full
+    // (r9: near the edge).
     p.still = 0.0f;
     p.depth = 0.10f;
+    p.inward = 0.3f;
     CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
     CHECK(bog_weight(p).sedge > 0);
     p.depth = 0.20f;
@@ -994,6 +1000,7 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     CHECK(bog_weight(p).reed == 0);
     CHECK(bog_weight(p).sedge == 0);
     p.depth.reset();
+    p.inward.reset();
     // A slow stream: its margin in the water, nothing further in.
     BogPoint s;
     s.land = true;
@@ -1019,7 +1026,7 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     p.channel = std::array<float, 3>{3.0f, 0.5f, 4.0f};
     CHECK(bog_weight(p).reed == 0);
     p.channel = std::array<float, 3>{3.0f, 0.10f, 4.0f};  // a slow channel
-    CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
+    CHECK(bog_weight(p).reed == edge.reed);
     p.channel.reset();
     // Rock, scree, snow, rocky cells, rock or snow overlays, steep or painted ground: none.
     for (const std::uint8_t b : {std::uint8_t{9}, std::uint8_t{11}, std::uint8_t{12}, std::uint8_t{15}, std::uint8_t{16}}) {
@@ -1049,6 +1056,7 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     // the waterline both stand (the floors).
     r = p;
     r.base = 2;
+    r.still = 0.0f;
     CHECK(bog_weight(r).reed == BOG_MARGIN_PM * BOG_EDGE_FLOOR_REED / 1000);
     r.still = 3.0f;
     CHECK(bog_weight(r).reed == 0);
@@ -1058,9 +1066,86 @@ TEST_CASE("U330 (V3D-14 6.12) bog plants: the rule at a point (slow and fast wat
     none.land = true;
     none.base = 5;
     CHECK(bog_weight(none).reed == 0);
-    // Clumps with gaps.
-    CHECK(bog_patch_factor(0) == 0);
-    CHECK(bog_patch_factor(379) == 0);
+    // Clumps (r9: soft, no bare gaps).
+    CHECK(bog_patch_factor(0) == 250);
+    CHECK(bog_patch_factor(299) == 250);
     CHECK(bog_patch_factor(520) == 1000);
-    CHECK(bog_patch_factor(1000) == 2200);
+    CHECK(bog_patch_factor(1000) == 1800);
+}
+
+TEST_CASE("U340 (V3D-14 r9 6.12) bog plants: density falls with distance from the waterline, both ways; clumps soften away from it") {
+    BogPoint p;
+    p.land = true;
+    p.base = 5;  // fen
+    p.slope = 0.02f;
+    // Onto the bank: full on the line, then falling steadily to nothing at the reach.
+    int last = BOG_MARGIN_PM + 1;
+    int last_near = 1001;
+    for (float d = 0.0f; d <= BOG_REACH_M + 0.5f; d += 0.25f) {
+        p.still = d;
+        const BogWeight w = bog_weight(p);
+        CHECK(w.reed <= last);
+        CHECK(w.reed_near <= last_near);
+        if (d > BOG_LINE_FULL_M && d < BOG_REACH_M) {
+            CHECK(w.reed < last);
+        }
+        CHECK(w.margin == (w.reed > 0 && d <= BOG_MARGIN_DRY_M));
+        last = w.reed;
+        last_near = w.reed_near;
+    }
+    CHECK(last == 0);
+    p.still = 0.0f;
+    CHECK(bog_weight(p).reed_near == 1000);
+    p.still = 1.0f;
+    const BogWeight mid = bog_weight(p);
+    CHECK(mid.reed_near > 300);
+    CHECK(mid.reed_near < 900);
+    // No step at the margin's dry end (before r9: 3.0 to 0.7).
+    p.still = BOG_MARGIN_DRY_M - 0.01f;
+    const int in_margin = bog_weight(p).reed;
+    p.still = BOG_MARGIN_DRY_M + 0.01f;
+    CHECK(in_margin - bog_weight(p).reed < 60);
+    // Out into level water at a shallow depth: full near the edge, falling
+    // with the distance in, nothing at BOG_IN_END_M or with no edge in reach.
+    p.still = 0.0f;
+    p.depth = 0.08f;
+    last = BOG_MARGIN_PM + 1;
+    for (float in = 0.0f; in <= BOG_IN_END_M + 0.5f; in += 0.5f) {
+        p.inward = in;
+        const BogWeight w = bog_weight(p);
+        CHECK(w.margin == (w.reed > 0));
+        CHECK(w.reed <= last);
+        if (in > BOG_IN_FULL_M + 0.1f && in < BOG_IN_END_M) {
+            CHECK(w.reed < last);
+        }
+        last = w.reed;
+    }
+    CHECK(last == 0);
+    p.inward = 0.2f;
+    CHECK(bog_weight(p).reed == BOG_MARGIN_PM);
+    CHECK(bog_weight(p).reed_near == 1000);
+    p.inward = 3.0f;
+    const BogWeight out3 = bog_weight(p);
+    CHECK(out3.reed > 0);
+    CHECK(out3.reed < BOG_MARGIN_PM * 3 / 4);
+    CHECK(out3.reed_near < 750);
+    p.inward.reset();
+    CHECK(bog_weight(p).reed == 0);  // far out in a wide shallow lake: none
+    // Deeper water lowers the closeness too (and ends the sedges first).
+    p.inward = 0.2f;
+    p.depth = 0.30f;
+    CHECK(bog_weight(p).reed_near < 1000);
+    CHECK(bog_weight(p).sedge_near == 0);
+    // The clump factor: in full on the line (no bare ground), an even 1000 at
+    // the outer limit, its contrast falling between.
+    for (int patch = 0; patch <= 1000; patch += 50) {
+        CHECK(bog_clump_factor(patch, 0, 1000) == bog_patch_factor(patch));
+        CHECK(bog_clump_factor(patch, patch, 1000) >= 250);
+        CHECK(bog_clump_factor(patch, 1000 - patch, 0) == 1000);
+        const int full = std::abs(bog_clump_factor(patch, patch, 1000) - 1000);
+        const int half = std::abs(bog_clump_factor(patch, patch, 500) - 1000);
+        CHECK(half <= full / 2 + 1);
+    }
+    // A lone peak away from the line stays far below a peak on it.
+    CHECK(bog_clump_factor(1000, 1000, 250) < 1300);
 }
