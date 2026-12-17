@@ -2768,3 +2768,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Godot/C++ note: Godot has no way to read held keys by physical key with modifiers in one call, so Alt+letter is read from the key event and the held movement keys from `Input` each frame; key events with Alt held are kept from the movement keys by hand.
 - Status: as built in V3D-15, viewer code; for the design (section 8) when the game's rig is built.
 
+
+### Collision against the drawn mesh, and scripted input for pictures (V3D-15 r3, viewer engineer, 2026-12-17)
+
+- Finding: the flat walk's trunks clipped and the lake showed a straight cut because the flat camera's near plane was 1 m (VR's is 0.05 m); no collision radius could hide that. With the near plane at 0.05 m, collision must keep the eye at least the near plane's corner distance plus a margin from every drawn triangle (0.30 m), so circles round stems were replaced by slabs of each model's drawn bark (convex hulls every 0.25 m) and rocks by solids with a top to stand on. On the test world the eye's least distance to the drawn triangles, walking into 8 trees and up to 4 rocks from 16 directions at five places, is 0.314 to 0.320 m, and the walker stops at most 0.71 m short (one run in 181).
+- Proposal: the game's rig keeps the camera's near plane and the body's radius tied (`walk_clearance`), and any new collidable art (buildings, ruins, site plans of design section 7) brings its collision from its drawn LOD 0 the same way (slabs or solids from the mesh), not from hand-made shapes that can drift from the art.
+- Godot/C++ note: Godot has no way to feed key input to a running scene from outside under Xvfb without a tool such as xdotool (not installed, and a download is not allowed), so pictures taken "as a player" need a scripted input path inside the extension (`--walk-script`). In C++, `get_tree()` returns an incomplete type unless `scene_tree.hpp` is included by hand; GDScript callers never see such include-order errors.
+- Status: as built in V3D-15 r3, viewer code.

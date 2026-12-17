@@ -305,6 +305,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/fly_state_test.cpp
         tests/flat_walk_test.cpp
         tests/walk_collide_test.cpp
+        tests/walk_r3_test.cpp
         tests/ground_test.cpp
         tests/vegetation_test.cpp
         tests/meshes_test.cpp

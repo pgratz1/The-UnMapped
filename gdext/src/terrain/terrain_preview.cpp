@@ -424,6 +424,8 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 walk_opts_.shot_dir_given = true;
                 walk_opts_.shot_dir = to_utf8(args[++i]);
             }
+        } else if (arg == "--walk-script" && has_one) {
+            walk_opts_.script = to_utf8(args[++i]);  // r3: keys from a file (a --walk run)
         } else if (arg == "--walk-check") {
             // V3D-15 11.2: a --check run of T250 to T253 (check only).
         } else if (arg == "--size" && i + 2 < args.size()) {
@@ -1415,6 +1417,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     boulder_inputs_.seed = scene_.seed;
     boulder_inputs_.rock_look = look_.rock;
     rock_shapes_open();
+    walk_rock_points_open();  // V3D-15 r3
     boulder_inputs_.shapes = &rock_shapes_;  // V3D-14 r9 6.13: settled for the tilt
     rock_exclusion_ = terrain::RockExclusion{};
     if (boulders_on_) {
@@ -2604,7 +2607,8 @@ void TerrainPreview::publish_camera() {
 
 void TerrainPreview::show_status() {
     if (status_ != nullptr) {
-        godot::String text = status_text();
+        // V3D-15 r3 (item 6): walking or flying, the load and status lines only with F3.
+        godot::String text = walk_active_ && !hud_details_ ? godot::String() : status_text();
         if (!flash_text_.is_empty()) {
             text += (text.is_empty() ? godot::String() : godot::String("\n")) + flash_text_;  // V3D-15: a timed line
         }

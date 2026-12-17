@@ -853,9 +853,12 @@ message("---- the frame trace: ${_records} records of ${_records} frames, read b
 # --walk run refuses --check, spec 7): the scene's real walk driven at dt
 # 1/60 from the forest start, eight headings with W held (T250), the stem
 # circles against the drawn trees (T251), placements and tour stops (T252)
-# and the query's cost, enforced in release builds (T253).
-detail_check("1024 world, V3D-15 the walk (T250 to T253)" w1024 ${_expect} --walk-check --at-forest)
-foreach(_t T250 T251 T252 T253)
+# and the query's cost, enforced in release builds (T253); r3 (T280 to T284):
+# the near plane and the body's radius, the eye's clearance from the drawn
+# trees and rocks, jumps onto rocks within reach and not beyond, the eye over
+# deep water and the tour text with the texts hidden.
+detail_check("1024 world, V3D-15 the walk (T250 to T253, T280 to T284)" w1024 ${_expect} --walk-check --at-forest)
+foreach(_t T250 T251 T252 T253 T280 T281 T282 T283 T284)
     string(REGEX MATCHALL "[^\n]*${_t} [^\n]*" _lines "${STEP_OUTPUT}")
     foreach(_l IN LISTS _lines)
         message("---- ${_l}")

@@ -25,19 +25,20 @@ namespace unmapped::terrain {
 
 // --- 5. Constants ---------------------------------------------------------------------------
 inline constexpr double WALK_MPS = 4.3;
-inline constexpr double SPRINT_MPS = 5.6;
+inline constexpr double SPRINT_MPS = 8.5;   // r3 (Paul, 2026-12-17: "running/sprinting should be faster")
 inline constexpr double SNEAK_MPS = 1.3;
 inline constexpr double EYE_M = 1.7;        // = VR_FALLBACK_EYE
 inline constexpr double SNEAK_EYE_M = 1.4;
 inline constexpr double GRAVITY = 32.0;     // m/s^2
-inline constexpr double JUMP_MPS = 8.9;     // apex 1.24 m
+inline constexpr double JUMP_MPS = 9.8;     // r3: apex 1.50 m (was 8.9, 1.24 m)
 inline constexpr double FALL_MAX_MPS = 78.0;
 inline constexpr double H_TAU_GROUND = 0.05;
 inline constexpr double H_TAU_AIR = 0.30;
+inline constexpr double H_TAU_AIR_GAIN = 0.10;  // r3: in the air, speed gained towards the wish
 inline constexpr double STICK_DROP_M = 0.05;
 inline constexpr double STICK_SLOPE = 1.5;  // 56 degrees
 inline constexpr double VIEW_TAU = 0.05;
-inline constexpr double VIEW_MAX_BELOW = 0.35;
+inline constexpr double VIEW_MAX_BELOW = 0.65;  // r3: above STEP_UP_M, so a step onto a rock is smoothed, not cut
 inline constexpr double VIEW_MAX_ABOVE = 1.0;
 inline constexpr double EYE_TAU = 0.08;
 inline constexpr double DT_MAX = 0.05;
@@ -52,6 +53,16 @@ inline constexpr double WALK_ABOVE_MAX = 2.2;         // --above and tour stops 
 // The look keys (unchanged from the fly camera).
 inline constexpr double WALK_ARROW_YAW_DEG_PER_S = 90.0;
 inline constexpr double WALK_ARROW_PITCH_DEG_PER_S = 60.0;
+
+// r3 (Paul, 2026-12-17: "eyes should be above the water till we get
+// swimming working"): on the flat screen the eye stays about
+// FLAT_EYE_ABOVE_WATER_M above deep water. The feet stand on the larger of
+// the bed and level + FLAT_EYE_ABOVE_WATER_M - EYE_M, blended over
+// FLAT_WADE_BLEND_M (a smooth maximum), so wading into deep water lifts the
+// eye without a kink. VR keeps swim_support.
+inline constexpr double FLAT_EYE_ABOVE_WATER_M = 1.0;
+inline constexpr double FLAT_WADE_BLEND_M = 0.3;
+[[nodiscard]] double flat_wade_support(double ground, std::optional<double> level) noexcept;
 
 enum class WalkMode { walk, fly };
 
@@ -85,6 +96,7 @@ struct WalkState {
     // Feet and velocities.
     double x = 0.0;
     double f = 0.0;  // the feet's height
+    double ground_f = -1.0e30;  // r3: the feet's height when last on the ground (in the air, a rock below ground_f + STEP_UP_M does not block)
     double z = 0.0;
     double vx = 0.0, vz = 0.0, vy = 0.0;
     bool on_ground = true;
@@ -114,6 +126,10 @@ struct WalkWorld {
     CollideWorld collide;
     std::function<double(double, double)> ground;
     double bound = 1.0e9;
+    // r3: the collision cells round the feet are not built yet: no
+    // horizontal move this frame (the scene builds them on workers; a
+    // main-thread build was a visible hitch).
+    bool hold = false;
 };
 
 struct WalkEvents {
@@ -122,6 +138,8 @@ struct WalkEvents {
     bool escaped = false;       // a substep started inside a shape (nearest_free)
     bool latch_ended = false;
     double moved = 0.0;         // horizontal m this frame
+    bool held = false;          // r3: no horizontal move (WalkWorld::hold)
+    bool bumped = false;        // r3: a rise stopped by a branch or a rock above the head
 };
 
 // One frame (5): look, edges, then the walk or fly step. frame_dt is the
@@ -158,6 +176,7 @@ struct WalkOptions {
     bool no_collide = false;  // --no-collide
     bool shot_dir_given = false;
     std::string shot_dir;     // --shot-dir <dir>
+    std::string script;       // --walk-script <file> (r3)
 };
 // The runs that take _process's earlier branches (7), in the order they are
 // named in refusals.
@@ -168,6 +187,29 @@ inline constexpr const char* WALK_REFUSED_WITH[] = {"--vr", "--perf", "--perf-fr
 // first of WALK_REFUSED_WITH present), in the order --walk, --fullscreen,
 // --shot-dir, --no-collide. The run continues without it.
 [[nodiscard]] std::vector<std::string> refuse_walk_options(WalkOptions& o, const std::vector<std::string>& args, bool vr);
+// r3: --walk-script <file> (a --walk run, for pictures and checks by hand):
+// the run's keys come from the file, not the keyboard. One step a line, '#'
+// starts a comment:
+//   keys <frames> [w a s d e q space ctrl shift ...]   hold these for <frames> frames
+//   wait <frames>        no keys
+//   turn <deg>           yaw by <deg> (positive: right) in one frame
+//   pitch <deg>          pitch by <deg> (positive: up) in one frame
+//   aim tree|rock [n]    turn to the n-th nearest tree or rock solid (from 1), at its part at eye height
+//   press tree|rock [n]  the same, then W turned to it each frame until the walker stops (at most 900 frames)
+//   shot                 F2's picture
+//   tour                 B: the next tour stop
+//   quit                 end the run (after the pictures are written)
+struct WalkScriptStep {
+    enum class Op { keys, turn, pitch, aim, press, shot, tour, quit };
+    Op op = Op::keys;
+    int frames = 0;
+    WalkKeys keys;
+    double value = 0.0;
+    bool rock = false;  // aim: a rock (else a tree)
+};
+// The steps, or the first error as "line <n>: <what>" in *error.
+[[nodiscard]] std::vector<WalkScriptStep> parse_walk_script(const std::string& text, std::string* error);
+
 // F2's folder: <root>/out/vr/shots with root = UNMAPPED_BUILD_ROOT when set
 // and not empty, else <home>/.cache/the-unmapped.
 [[nodiscard]] std::string default_shot_dir(const std::string& build_root, const std::string& home);

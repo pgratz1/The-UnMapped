@@ -140,7 +140,7 @@ TEST_CASE("U381 speeds: walk, sprint (Ctrl, W twice), sneak; the fly list") {
     CHECK(hspeed(s) == doctest::Approx(4.3).epsilon(1e-3));
     k.ctrl = true;
     run(s, w, k, 1.0, 1.0 / 60.0);
-    CHECK(hspeed(s) == doctest::Approx(5.6).epsilon(1e-3));
+    CHECK(hspeed(s) == doctest::Approx(SPRINT_MPS).epsilon(1e-3));
     k.ctrl = false;
     k.shift = true;
     run(s, w, k, 1.0, 1.0 / 60.0);
@@ -155,7 +155,7 @@ TEST_CASE("U381 speeds: walk, sprint (Ctrl, W twice), sneak; the fly list") {
         run(t, w, WalkKeys{}, gap - 0.05, dt);
         run(t, w, on, 1.0, dt);
         CHECK(t.latch == (gap < 0.3));
-        CHECK(hspeed(t) == doctest::Approx(gap < 0.3 ? 5.6 : 4.3).epsilon(1e-3));
+        CHECK(hspeed(t) == doctest::Approx(gap < 0.3 ? SPRINT_MPS : WALK_MPS).epsilon(1e-3));
     }
     // The latch ends on W's release, on Shift and on a blocked substep.
     {
@@ -238,7 +238,7 @@ TEST_CASE("U383 the jump's apex, the fall's cap, the dt clamp") {
         walk_step(s, in, dt, w);
         apex = s.f;
         run(s, w, WalkKeys{}, 1.0, dt, [&](const WalkState& t) { apex = std::max(apex, t.f); });
-        CHECK(apex == doctest::Approx(1.24).epsilon(0.02 / 1.24));
+        CHECK(apex == doctest::Approx(1.50).epsilon(0.02 / 1.50));  // r3 (was 1.24)
         CHECK(s.on_ground);
     }
     WalkState s = standing(w);

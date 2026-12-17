@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <sstream>
 
 namespace unmapped::terrain {
 
@@ -12,7 +13,18 @@ constexpr double DEG = 3.14159265358979323846 / 180.0;
 
 double k_of(double dt, double tau) { return 1.0 - std::exp(-dt / tau); }
 
-double support_at(const WalkWorld& w, double x, double z) { return w.collide.support ? w.collide.support(x, z) : 0.0; }
+double support_at(const WalkWorld& w, double x, double z) { return feet_support(w.collide, x, z); }
+
+// r3: the body for collision: the feet, the climb (on the ground or in the
+// air) and the top (the higher of the eye over the feet and the camera).
+Body walk_body(const WalkState& s, const WalkWorld& w) {
+    Body b;
+    b.f = s.f;
+    b.climb = s.on_ground ? STEP_UP_M : std::max(AIR_CLIMB_M, s.ground_f + STEP_UP_M - s.f);
+    b.head = std::max(s.f + s.e, s.camera_y) + BODY_TOP_M;
+    b.r = w.collide.radius;
+    return b;
+}
 
 // 6: the filter starts at the feet (a placement, a jump, a fall, a mode change).
 void reset_view(WalkState& s) {
@@ -38,6 +50,7 @@ void look(WalkState& s, const WalkInput& in, double frame_dt) {
 void to_walk(WalkState& s, bool on_ground) {
     s.mode = WalkMode::walk;
     s.on_ground = on_ground;
+    s.ground_f = on_ground ? s.f : -1.0e30;
     s.vy = 0.0;
     // Fly's speed is not carried on foot.
     const double v = std::hypot(s.vx, s.vz);
@@ -80,18 +93,27 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
     const WalkVec2 dir = wish_direction(s.heading_deg, wish.forward, wish.right);
     const double speed = walk_speed(s, k);
     const double tx = dir.x * speed, tz = dir.z * speed;
-    const double decay = std::exp(-dt / (s.on_ground ? H_TAU_GROUND : H_TAU_AIR));
+    // r3: in the air a speed that grows towards the wish (after a stop
+    // against a rock) does so with H_TAU_AIR_GAIN; momentum still fades
+    // with H_TAU_AIR.
+    const bool gaining = std::hypot(tx, tz) > std::hypot(s.vx, s.vz) + 1e-9;
+    const double decay = std::exp(-dt / (s.on_ground ? H_TAU_GROUND : gaining ? H_TAU_AIR_GAIN : H_TAU_AIR));
     s.vx = tx + (s.vx - tx) * decay;
     s.vz = tz + (s.vz - tz) * decay;
     // 4. The horizontal move in substeps through resolve.
+    if (w.hold) {
+        s.vx = s.vz = 0.0;
+        ev.held = true;
+    }
     const double dx = s.vx * dt, dz = s.vz * dt;
     const double len = std::hypot(dx, dz);
     const int n = len > 0.0 ? static_cast<int>(std::ceil(len / SUBSTEP_M)) : 0;
     const double x0 = s.x, z0 = s.z;
+    const Body body = walk_body(s, w);
     for (int i = 0; i < n; ++i) {
         const WalkVec2 p{s.x, s.z};
         const WalkVec2 q{s.x + dx / n, s.z + dz / n};
-        const ResolveResult r = resolve(w.collide, p, q, s.f);
+        const ResolveResult r = resolve(w.collide, p, q, body);
         s.x = r.p.x;
         s.z = r.p.z;
         ev.escaped = ev.escaped || r.escaped;
@@ -104,13 +126,35 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
     s.x = std::clamp(s.x, -w.bound, w.bound);
     s.z = std::clamp(s.z, -w.bound, w.bound);
     const double moved = std::hypot(s.x - x0, s.z - z0);
+    if (n > 0 && dt > 0.0 && moved < len - 1e-9) {
+        // r3: a move cut short keeps only the speed it made (as Minecraft:
+        // pressed against a rock and jumping, the body rises without the
+        // walking speed and comes onto the top instead of flying past it).
+        s.vx = (s.x - x0) / dt;
+        s.vz = (s.z - z0) / dt;
+    }
     ev.moved = moved;
-    // 5. Vertical.
-    const double sup = support_at(w, s.x, s.z);
+    // 5. Vertical (held on the ground: the feet stay; r3).
+    const double sup = w.hold && s.on_ground ? s.f : support_at(w, s.x, s.z);
     if (!s.on_ground) {
         const double vy1 = std::max(s.vy - GRAVITY * dt, -FALL_MAX_MPS);
-        s.f += 0.5 * (s.vy + vy1) * dt;  // exact for constant gravity
-        s.vy = vy1;
+        const double f1 = s.f + 0.5 * (s.vy + vy1) * dt;  // exact for constant gravity
+        if (f1 > s.f && w.collide.shapes_at) {
+            // r3: a rise into a branch or a rock above stops there (the head bumps).
+            Body b = walk_body(s, w);
+            b.head += f1 - s.f;
+            b.f = f1;
+            if (!free_at(w.collide, WalkVec2{s.x, s.z}, b)) {
+                s.vy = 0.0;
+                ev.bumped = true;
+            } else {
+                s.f = f1;
+                s.vy = vy1;
+            }
+        } else {
+            s.f = f1;
+            s.vy = vy1;
+        }
         if (s.f <= sup) {
             s.f = sup;
             s.vy = 0.0;
@@ -123,6 +167,26 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
     } else {
         s.on_ground = false;  // a fall
         s.vy = 0.0;
+    }
+    // r3: a body that moved down (a fall, a step down) may now meet a branch
+    // or a rock's overhang at its new height: out of it, as from a placement.
+    // The climb is the frame's own (a step off a rock's edge is not a body
+    // inside the rock's next ledge); an escape that ends inside something
+    // else is not taken.
+    if (w.collide.shapes_at && s.f < body.f) {
+        Body nb = walk_body(s, w);
+        nb.climb = std::max(nb.climb, body.climb);
+        if (!free_at(w.collide, WalkVec2{s.x, s.z}, nb)) {
+            const ResolveResult r = resolve(w.collide, WalkVec2{s.x, s.z}, WalkVec2{s.x, s.z}, nb);
+            if (free_at(w.collide, r.p, nb)) {
+                s.x = r.p.x;
+                s.z = r.p.z;
+                ev.escaped = ev.escaped || r.escaped;
+            }
+        }
+    }
+    if (s.on_ground) {
+        s.ground_f = s.f;
     }
     // 6. The view.
     const double kv = k_of(dt, VIEW_TAU);
@@ -144,6 +208,18 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
 }
 
 }  // namespace
+
+double flat_wade_support(double ground, std::optional<double> level) noexcept {
+    if (!level) {
+        return ground;
+    }
+    const double deep = *level + FLAT_EYE_ABOVE_WATER_M - EYE_M;
+    // A smooth maximum (C1): exact where the two differ by FLAT_WADE_BLEND_M
+    // or more, above both by at most FLAT_WADE_BLEND_M / 4 where they meet
+    // (under the water).
+    const double gap = std::max(FLAT_WADE_BLEND_M - std::abs(ground - deep), 0.0);
+    return std::max(ground, deep) + gap * gap / (4.0 * FLAT_WADE_BLEND_M);
+}
 
 WalkWish walk_wish(const WalkKeys& k, WalkMode mode) noexcept {
     WalkWish w;
@@ -235,6 +311,70 @@ std::vector<std::string> refuse_walk_options(WalkOptions& o, const std::vector<s
     }
     refuse(o.no_collide, "--no-collide");
     return lines;
+}
+
+std::vector<WalkScriptStep> parse_walk_script(const std::string& text, std::string* error) {
+    std::vector<WalkScriptStep> out;
+    std::istringstream in(text);
+    std::string line;
+    int n = 0;
+    const auto fail = [&](const std::string& what) {
+        if (error != nullptr) {
+            *error = "line " + std::to_string(n) + ": " + what;
+        }
+        return std::vector<WalkScriptStep>{};
+    };
+    while (std::getline(in, line)) {
+        ++n;
+        if (const std::size_t h = line.find('#'); h != std::string::npos) {
+            line.erase(h);
+        }
+        std::istringstream words(line);
+        std::string op;
+        if (!(words >> op)) {
+            continue;
+        }
+        WalkScriptStep st;
+        if (op == "keys" || op == "wait") {
+            if (!(words >> st.frames) || st.frames < 1) {
+                return fail(op + " needs a frame count of 1 or more");
+            }
+            std::string k;
+            while (op == "keys" && words >> k) {
+                bool* key = k == "w" ? &st.keys.w : k == "a" ? &st.keys.a : k == "s" ? &st.keys.s : k == "d" ? &st.keys.d : k == "e" ? &st.keys.e
+                          : k == "q" ? &st.keys.q : k == "space" ? &st.keys.space : k == "ctrl" ? &st.keys.ctrl : k == "shift" ? &st.keys.shift : nullptr;
+                if (key == nullptr) {
+                    return fail("unknown key '" + k + "'");
+                }
+                *key = true;
+            }
+        } else if (op == "turn" || op == "pitch") {
+            st.op = op == "turn" ? WalkScriptStep::Op::turn : WalkScriptStep::Op::pitch;
+            if (!(words >> st.value)) {
+                return fail(op + " needs degrees");
+            }
+            st.frames = 1;
+        } else if (op == "aim" || op == "press") {
+            st.op = op == "aim" ? WalkScriptStep::Op::aim : WalkScriptStep::Op::press;
+            std::string what;
+            if (!(words >> what) || (what != "tree" && what != "rock")) {
+                return fail(op + " needs tree or rock");
+            }
+            st.rock = what == "rock";
+            int nth = 1;
+            if (words >> nth && nth < 1) {
+                return fail(op + "'s count starts at 1");
+            }
+            st.value = nth;
+            st.frames = 1;
+        } else if (op == "shot" || op == "tour" || op == "quit") {
+            st.op = op == "shot" ? WalkScriptStep::Op::shot : op == "tour" ? WalkScriptStep::Op::tour : WalkScriptStep::Op::quit;
+        } else {
+            return fail("unknown step '" + op + "'");
+        }
+        out.push_back(st);
+    }
+    return out;
 }
 
 std::string default_shot_dir(const std::string& build_root, const std::string& home) {
@@ -351,6 +491,7 @@ FreeResult place_walk(WalkState& s, double x, double z, const WalkWorld& w) {
     s.x = r.p.x;
     s.z = r.p.z;
     s.f = support_at(w, s.x, s.z);
+    s.ground_f = s.f;
     s.mode = WalkMode::walk;
     s.on_ground = true;
     s.vx = s.vz = s.vy = 0.0;
