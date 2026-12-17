@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 441, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 1, decided 442, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -20,7 +20,6 @@ None.
 
 | # | Question | Recommendation / what the build does now | Source | Answer |
 | --- | --- | --- | --- | --- |
-| Q-P6-04a-7 | After dungeon prizes, 93 of 200 worlds still hold three or fewer artifacts and lesser items in their dungeons, and the undead hold 74 of 109 dens and 36 of 60 carried relics. Raise the item chances and spread den tenants more evenly, or leave it? | Leave as built for now; revisit at the phase close (P6-10) with the quest hooks in place, which may change which dungeons matter. | `docs/reviews/p6-04a-dungeon-prizes-world-critic.md` F3, F6 | Open, deferred by Paul, 2026-12-15: "The first one is the one I'm most concerned about but I agree we can wait till we get the quest hooks setup." Put it to Paul again with numbers when P6-07 is in (confirmed by Paul, 2026-12-16). |
 | Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul has asked the author and is waiting (2026-12-16; the repository is already public) |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
@@ -41,6 +40,12 @@ Work the lead took from the answers (not questions): record a famine or plague i
 
 
 ## 2. Decided
+
+### Thin dungeon worlds (answered by Paul in the session, 2026-12-16)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-04a-7 | With the quest hooks in place: 93 of 200 worlds hold three or fewer relics and lesser items in their dungeons (26 hold one), 82% of dungeons have no inhabitant, and the undead hold 4 in 10 of the inhabited ones. Make a short follow-up stage after P6-07? | Yes: at least four relics or lesser items in every world, laid in dungeons a hook points at, guarded by beasts of the region where the dungeon is empty, with the critic's fixes to weak hooks; no change to history. | Paul, 2026-12-16: "Yes please go ahead". Built as stage P6-07b, before the rock layer. | `docs/reviews/p6-07-quest-hooks-world-critic.md`; proposals "A floor of four findable items (P6-07b)" |
 
 ### Design conversation, decisions of 2026-12-15 and 2026-12-16 (handed over by Paul on 2026-12-16)
 

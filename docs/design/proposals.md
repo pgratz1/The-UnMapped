@@ -2617,3 +2617,14 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Lead rulings. L-F1: a road whose two regions share no border row has no works cells and is traced, not refused. L-F2: a road row with one region only is allowed and traced; history never writes one.
 - Drawing, approved by Paul on 2026-12-16 ("Looks great!"): the ferry's dashes and the marks' edge rings stay as they are.
 - Status: built; nothing to decide.
+
+### A floor of four findable items (P6-07b), decided by Paul on 2026-12-16
+
+- Date: 2026-12-16
+- From: lead; decided by Paul ("Yes please go ahead")
+- Design section: 5 (What a dungeon holds, Quest hooks)
+- The measure, on 200 default worlds at 0.50.0: relics and lesser items in dungeons per world have a median of 4 and at most 31; 26 worlds hold one, 42 two and 25 three. 5,334 of 6,532 dungeons have no inhabitant, and every world has at least five empty dungeons with no prize.
+- The decision: every world holds at least four relics or lesser items in its dungeons (caches and books do not count). The added ones lie in dungeons that a quest hook points at, and a dungeon that is empty gets beasts of its region as guards, not more undead. Worlds at or above the floor get no added item. History does not change.
+- With it, the world critic's notes on weak hooks: a realm does not ask to recover an evil relic it cast out itself; one fallen town does not give several near-identical abandoned-road hooks; one faction does not fill the list.
+- It settles Q-P6-04a-7. Stage P6-07b, after P6-07 and before the rock layer P6-07a.
+- Status: decided; spec to be written.
