@@ -2004,7 +2004,9 @@ def invariant_failures(res):
             f.append("9: p%d two gates share a ray" % pid)
         if len(mids) < t["gates_min_" + kn]:
             free = [k for k in range(16) if k not in gate_rays and pl.b[k] > 0 and
-                    not bool(g.wet(np.array([O[0] + Wr[k][0]]), np.array([O[1] + Wr[k][1]]))[0])]
+                    not bool(g.wet(np.array([O[0] + Wr[k][0]]), np.array([O[1] + Wr[k][1]]))[0]) and
+                    not bool(g.open_water(np.array([O[0] + add(C, off(pl.b[k] + 16, k))[0]]),
+                                          np.array([O[1] + add(C, off(pl.b[k] + 16, k))[1]]))[0])]   # L-P19
             if free:
                 f.append("9: p%d has %d gates and a free ray %d" % (pid, len(mids), free[0]))
     # 2: footprints disjoint with a gap: every footprint point (vertex) is allowed for its own plan only

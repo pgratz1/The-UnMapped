@@ -45,10 +45,10 @@ _HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, _HERE)
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
 
-VERSION = "0.53.0"   # P6-07a (L-M1): schema 29, report v12; no rule here changes
-SCHEMA = 29
-REPORT_HEADER = "# worldgen report v12"
-SCHEMA_REFUSAL = "world schema version 27, this build reads 29"
+VERSION = "0.54.0"   # P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
+SCHEMA = 30
+REPORT_HEADER = "# worldgen report v13"
+SCHEMA_REFUSAL = "world schema version 27, this build reads 30"
 STREAM_COUNT = 165
 EMPTY_WORLD_PAGES = 69
 DDL_COUNT = 54
@@ -147,7 +147,7 @@ def use_052():
     if V052:
         return
     V052 = True
-    VERSION, REPORT_HEADER = "0.53.0", "# worldgen report v12"
+    VERSION, REPORT_HEADER = "0.54.0", "# worldgen report v13"
     FIELDS = FIELDS + FIELDS_052_NEW
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     NEW_052 = tuple(f[0] for f in FIELDS_052_NEW)
