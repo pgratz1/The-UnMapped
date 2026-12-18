@@ -626,3 +626,40 @@ expect s1 part 18 kind 7 use 11 race 5 width 0 ref 1 pts 6,-6;-6,-6;-6,6;6,6
 expect s1 cut 0 unplaced 0
 expect s1 gridstops 0 spike_emptied 0 seat_stage 3
 end
+
+# 25. A field gate never opens onto a shore (8.1, L-P19): human town (R 50), no road, k0 0, flat, no wall. A lake
+# (water 2) covers cell rows 0 to 6 (Y <= 111, u <= -25). North of C the walk stops at the lake edge: r_0 = 24. The
+# first field gate would be on ray 0 (smallest dist16(k, 0)); with L-P19 the point C + off(b_0 + 16, 0) = u -40 is
+# open water, so ray 0 is not free, and neither is any ray whose point 16 m beyond its build ring lies in the lake.
+# Walled (the town bit of the human kit): b_k = r_k - 4 = 20 22 30 46 ... 30 22. Ray 2: off(46, 2) = (33, -33), Y 103,
+# in the lake; ray 3: off(62, 3) = (57, -24), Y 112, dry. Rays 0, 1, 2, 14 and 15 are not free. First gate (none yet):
+# the smallest dist16(k, 0) among free rays is 3 (rays 3 and 13 tie, equal r, the smaller k); then the largest min
+# distance: ray 11 (8); then ray 7 (4 from both; ray 15 would tie but is not free). Gates 3, 7, 11, all field gates.
+grid field_gate_shore
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 99 -
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 R 50 Rcap 54 walled 1
+expect s1 ray 0 r 24 Rk 50
+expect s1 b 20 22 30 46 46 46 46 46 46 46 46 46 46 46 30 22
+expect s1 gates 3:f 7:f 11:f
+expect s1 count kind 4 3
+end

@@ -518,19 +518,18 @@ void Builder::lanes() {
             }
             const std::vector<PlanVec> seg{p, e};
             const Sampled sm = sample_polyline(seg);
+            // One pass in sample order (test notes' reading of 9.4, integration notes R-i1): the first
+            // sample that meets a laid street ends the lane joined; else, for a warren, the first sample
+            // inside the core ends it blind.
             for (std::size_t q = 1; q < sm.samples.size(); ++q) {
                 if (meets(sm.samples[q])) {
                     end = sm.samples[q];
                     joined = true;
                     break;
                 }
-            }
-            if (!end && warren) {
-                for (std::size_t q = 1; q < sm.samples.size(); ++q) {
-                    if (in_core(sm.samples[q])) {
-                        end = sm.samples[q];
-                        break;
-                    }
+                if (warren && in_core(sm.samples[q])) {
+                    end = sm.samples[q];
+                    break;
                 }
             }
             if (end) {

@@ -235,38 +235,8 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
         }
     }
     const std::span<const PlanPart> parts = index.parts(plan);
-    // 21 (L-P12): roads in force at Y_s, outside the footprint only.
+    // 21 (L-P12, L-P18): roads in force at Y_s across the whole box, under the plan's fills.
     {
-        const PlanPart* fp = nullptr;
-        for (const PlanPart& p : parts) {
-            if (p.kind == derive::PART_FOOTPRINT) {
-                fp = &p;
-                break;
-            }
-        }
-        const std::vector<PlanVec> foot = fp != nullptr ? to_vecs(fp->points) : std::vector<PlanVec>{};
-        const PlanVec c{row->cx, row->cy};
-        const auto in_foot = [&foot, c](PlanVec p) {
-            if (foot.size() != 16U) {
-                return false;
-            }
-            const auto sg = [](std::int64_t a) { return a > 0 ? 1 : (a < 0 ? -1 : 0); };
-            for (std::size_t k = 0; k < 16; ++k) {
-                const PlanVec a = foot[k], b = foot[(k + 1) % 16];
-                const std::int64_t a2 = derive::plan_cross(a - c, b - c);
-                if (a2 == 0) {
-                    continue;
-                }
-                const int s = sg(a2);
-                const int s1 = sg(derive::plan_cross(a - c, p - c));
-                const int s2 = sg(derive::plan_cross(b - a, p - a));
-                const int s3 = sg(derive::plan_cross(c - b, p - b));
-                if ((s1 == 0 || s1 == s) && (s2 == 0 || s2 == s) && (s3 == 0 || s3 == s)) {
-                    return true;
-                }
-            }
-            return false;
-        };
         const auto cell_centre = [n, o](std::int32_t cell) {
             return PlanVec{16 * (cell % n) + 8, 16 * (cell / n) + 8} - o;
         };
@@ -299,7 +269,7 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
                     for (std::int64_t py = qy - rad; py <= qy + rad; ++py) {
                         for (std::int64_t px = qx - rad; px <= qx + rad; ++px) {
                             if ((px - qx) * (px - qx) + (py - qy) * (py - qy) > rad * rad || px < 0 || py < 0 ||
-                                px >= cv.side || py >= cv.side || in_foot(cv.plan_of(px, py))) {
+                                px >= cv.side || py >= cv.side) {
                                 continue;
                             }
                             const auto at = static_cast<std::size_t>((py * cv.side + px) * 3);

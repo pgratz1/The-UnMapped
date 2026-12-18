@@ -94,10 +94,11 @@ std::vector<std::vector<PlanVec>> split_runs(const std::vector<PlanVec>& points,
         out.push_back(points);
         return out;
     }
+    // Vertices that share a sample (zero-length segments) are all kept (R-6).
     std::vector<std::uint8_t> is_vertex(total, 0);
     for (const std::size_t v : s.vertex_index) {
         if (v < total) {
-            is_vertex[v] = 1U;
+            ++is_vertex[v];
         }
     }
     // The order of positions: linear, or cyclic over all but the closing sample.
@@ -130,7 +131,7 @@ std::vector<std::vector<PlanVec>> split_runs(const std::vector<PlanVec>& points,
         if (q > p) {
             std::vector<PlanVec> run{s.samples[order[p]]};
             for (std::size_t m = p + 1; m < q; ++m) {
-                if (is_vertex[order[m]] != 0U) {
+                for (std::uint8_t c = 0; c < is_vertex[order[m]]; ++c) {
                     run.push_back(s.samples[order[m]]);
                 }
             }
@@ -335,12 +336,24 @@ void Builder::rays() {
     }
     // 7.3 spikes (L-P9): one pass over the walked values, all rays at once.
     const std::int64_t spike = in_.tuning.spike;
-    for (std::size_t k = 0; k < 16; ++k) {
-        std::int64_t r = wk_[k];
-        if (spike > 0) {
+    std::array<std::int64_t, 16> trimmed = wk_;
+    if (spike > 0) {
+        for (std::size_t k = 0; k < 16; ++k) {
             const std::int64_t side = wk_[(k + 15) % 16] + wk_[(k + 1) % 16];
-            r = std::min(r, side * spike / 2000 / 2 * 2);
+            trimmed[k] = std::min(wk_[k], side * spike / 2000 / 2 * 2);
         }
+        // Guard (L-P16): a trim that cuts the across-extent to under 3/5 is dropped.
+        std::int64_t across_w = 0, across_t = 0;
+        for (std::size_t k = 0; k < 8; ++k) {
+            across_w = std::max(across_w, wk_[k] + wk_[k + 8]);
+            across_t = std::max(across_t, trimmed[k] + trimmed[k + 8]);
+        }
+        if (5 * across_t < 3 * across_w) {
+            trimmed = wk_;
+        }
+    }
+    for (std::size_t k = 0; k < 16; ++k) {
+        const std::int64_t r = trimmed[k];
         r_[k] = r;
         out_.rays_cut += r < nominal[k] ? 1 : 0;
         v_[k] = c_ + plan_off(r, static_cast<std::int64_t>(k));
@@ -391,6 +404,12 @@ void Builder::build_ring() {
     }
 }
 
+// 8.1 (L-P19): dry land 16 m beyond the build ring, so a field gate never opens onto a shore.
+bool Builder::shore_clear(int k) const noexcept {
+    const PlanVec q = c_ + plan_off(b_[static_cast<std::size_t>(k)] + 16, k);
+    return in_map(q) && !open_water(q);
+}
+
 // 8.1 (L-P5): field gates up to gates_min_<kind> on free rays.
 void Builder::field_gates() {
     const std::int64_t want = in_.tuning.gates_min[static_cast<std::size_t>(ps_.kind - 1)];
@@ -399,7 +418,7 @@ void Builder::field_gates() {
         std::array<std::int64_t, 3> best_key{};
         for (int k = 0; k < 16; ++k) {
             const auto ku = static_cast<std::size_t>(k);
-            if (b_[ku] <= 0 || wet(w_[ku]) ||
+            if (b_[ku] <= 0 || wet(w_[ku]) || !shore_clear(k) ||
                 std::any_of(gates_.begin(), gates_.end(), [k](const Gate& g) { return g.ray == k; })) {
                 continue;
             }

@@ -65,6 +65,7 @@ private:
     [[nodiscard]] bool built(PlanVec p) const noexcept { return inside_star(c_, w_, p); }
     // 8, 9
     void build_ring();
+    [[nodiscard]] bool shore_clear(int k) const noexcept;
     void field_gates();
     void walls();
     void gates();

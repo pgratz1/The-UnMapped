@@ -845,7 +845,11 @@ def spikes(w, spike):
     """7.3 (L-P9): one pass over the walked values, all rays at once; `spike` 0 leaves them."""
     if spike == 0:
         return list(w)
-    return [min(w[k], ((w[(k - 1) % 16] + w[(k + 1) % 16]) * spike // 2000) // 2 * 2) for k in range(16)]
+    tr = [min(w[k], ((w[(k - 1) % 16] + w[(k + 1) % 16]) * spike // 2000) // 2 * 2) for k in range(16)]
+    # guard (L-P16): a trim that cuts the across-extent to under 3/5 is dropped for the whole plan
+    if 5 * max(tr[k] + tr[k + 8] for k in range(8)) < 3 * max(w[k] + w[k + 8] for k in range(8)):
+        return list(w)
+    return tr
 
 
 def field_gate_rays(entry_rays, b, dry, r, k0, gmin):
@@ -1062,6 +1066,11 @@ def plan_for(ctx, p):
         return list(g.river(*arr(S)))
     # 8.1 field gates
     dryW = [not box.at(box.wet, Wr[k], True) for k in range(16)]
+    for k in range(16):   # L-P19: dry land 16 m beyond the build ring (inside the map, not open water)
+        if dryW[k]:
+            Pq = add(C, off(b[k] + 16, k))
+            xq, yq = np.array([O[0] + Pq[0]], dtype=np.int64), np.array([O[1] + Pq[1]], dtype=np.int64)
+            dryW[k] = bool(g.in_map(xq, yq)[0]) and not bool(g.open_water(xq, yq)[0])
     for k in field_gate_rays([gt["ray"] for gt in gate_list], b, dryW, r_k, k0, t["gates_min_" + kn]):
         gate_list.append({"ray": k, "cls": 1, "ref": 0, "field": True, "harbours": []})
     gate_list.sort(key=lambda gt: gt["ray"])
@@ -2223,7 +2232,9 @@ def vector_lines():
         L.append("near %s %d,%d %d %d" % (";".join("%d,%d" % q for q in Q), P[0], P[1], cl, int(near_boundary(Q, P, cl == 1))))
     for wv, sp in (([46] * 16, 1350), ([44, 30, 46] + [46] * 13, 1350), ([46] * 8 + [20, 46, 22] + [46] * 5, 1350),
                    ([16, 16, 16, 4, 16, 4] + [16] * 10, 1350), ([40, 0, 40] + [40] * 13, 1000), ([40, 0, 40] + [40] * 13, 2000),
-                   ([40, 0, 40] + [40] * 13, 0), ([10, 2] * 8, 1350)):
+                   ([40, 0, 40] + [40] * 13, 0), ([10, 2] * 8, 1350),
+                   ([40] + [0] * 7 + [40] + [0] * 7, 1350), ([40, 4, 0, 0, 0, 0, 0, 0, 40] + [0] * 7, 1350),
+                   ([30, 30, 0, 30, 0, 30, 0, 30] + [30, 0, 30, 0, 30, 0, 30, 30], 1350)):
         L.append("spike %d %s | %s" % (sp, " ".join(map(str, wv)), " ".join(map(str, spikes(wv, sp)))))
     full = [46] * 16
     for entry, b, dry, r, k0, gm in (([4], full, [True] * 16, full, 4, 2), ([4], full, [True] * 16, full, 4, 3),
@@ -2526,8 +2537,7 @@ def draw_plan(w, res, sid, out, scale=2):
             rr = max(1, width * scale // 2)
             m = (((U - q[0]) * scale) ** 2 + ((Vv - q[1]) * scale) ** 2) <= rr * rr
             img[m] = rgb
-    # roads (L-P12): kinds 1 to 3 in force at Y_s, segments between chain cells not open water, outside the footprint
-    fp = poly_mask(pl.V) if not pl.empty else np.zeros(U.shape, dtype=bool)
+    # roads (L-P12): kinds 1 to 3 in force at Y_s, segments between chain cells not open water, across the whole box (L-P18)
     lox, hix, loy, hiy = O[0] + C[0] - half, O[0] + C[0] + half, O[1] + C[1] - half, O[1] + C[1] + half
     for rd in ctx.w.roads:
         if rd[1] not in (1, 2, 3) or not in_force_road(rd, pl.p.Y) or not rd[8]:
@@ -2543,7 +2553,7 @@ def draw_plan(w, res, sid, out, scale=2):
                 continue
             for q in samples([A, B])[0]:
                 rr = max(1, rw * scale // 2)
-                m = ((((U - q[0]) * scale) ** 2 + ((Vv - q[1]) * scale) ** 2) <= rr * rr) & ~fp
+                m = ((((U - q[0]) * scale) ** 2 + ((Vv - q[1]) * scale) ** 2) <= rr * rr)
                 img[m] = (130, 100, 70)
     rkey = dict(ctx.w.races)
     for pt in pl.parts:
@@ -2834,6 +2844,10 @@ def selfcheck(inputs=INPUTS):
     ok(norm2((24, 0)) <= st["straight_m"] ** 2 and norm2((32, 0)) > st["straight_m"] ** 2, "26: straight at (24, 0)")
     ok(((44 - st["wall_m"] - 4) // 2) * 2 == 36 and (44 * 500 // 1000) // 2 * 2 == 22, "26: lane r0 36, ring 22")
     ok(spikes([5, 0, 7], 0) == [5, 0, 7], "spike 0 leaves the values")
+    sl = [40] + [0] * 7 + [40] + [0] * 7   # L-P16: a sliver between two waters keeps its length
+    ok(spikes(sl, 1350) == sl, "L-P16: sliver kept (trim would give across 0)")
+    ok(spikes([40, 4, 0, 0, 0, 0, 0, 0, 40] + [0] * 7, 1350) == [40, 4, 0, 0, 0, 0, 0, 0, 40] + [0] * 7,
+       "L-P16: trim dropped when 5 across(trimmed) < 3 across(w)")
     ok(len(TUNING_FIELDS) == 74 and len(KIT_FIELDS) == 33 and len(META_KEYS) == 78, "15, 14, 16: field counts")
     # blob round trips
     import random
