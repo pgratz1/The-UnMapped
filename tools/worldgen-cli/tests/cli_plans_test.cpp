@@ -1,4 +1,4 @@
-// worldgen-cli and P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r2) 27.1 `worldgen-cli-tests-plans`:
+// worldgen-cli and P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r3a) 27.1 `worldgen-cli-tests-plans`:
 // `generate --until rock` and the full run (3), report v13 with and without [plans] (20), `render --plan` and
 // `render --composite map --plans` (21), and in the slow suite the identity of every 0.53.0 table, layer and history
 // report on shipped seeds 0 and 1 at 1024 (24 invariant 7, PN2; worldgen/tests/golden/p6-08-identity.txt).

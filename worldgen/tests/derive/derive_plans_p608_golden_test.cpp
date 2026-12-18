@@ -1,4 +1,4 @@
-// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r2), 27.1 `worldgen-tests-plans-golden` and 27.3: the
+// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r3a), 27.1 `worldgen-tests-plans-golden` and 27.3: the
 // stored plans of the golden cases against worldgen/tests/golden/p6-08-plans.txt, written by the test writer's reference
 // (worldgen/tests/reference/p6_08_plans_reference.py golden) from the spec alone on 0.53.0 input worlds. For each case:
 // the counts, the three table hashes (the `hash --detail` convention), the four `plans.*` counters, the `[plans]` lines of
@@ -48,9 +48,9 @@ std::vector<std::string> stored_lines(const std::string& name, const std::string
     const World w = load_world(path);
     const std::string c = "case " + name + " ";
     std::vector<std::string> out = {c + "plans " + d(static_cast<I64>(w.plan_rows.size())) + " parts " + d(static_cast<I64>(w.part_rows.size())),
-                                    c + "table plan_kit " + table_hash(w.kit_rows, 19), c + "table site_plan " + table_hash(w.plan_rows, 20),
+                                    c + "table plan_kit " + table_hash(w.kit_rows, 20), c + "table site_plan " + table_hash(w.plan_rows, 20),
                                     c + "table plan_part " + table_hash(w.part_rows, 8)};
-    for (const char* k : {"plans.empty", "plans.floor_walled", "plans.landmarks_unplaced", "plans.rays_cut"}) {
+    for (const char* k : {"plans.empty", "plans.floor_applied", "plans.landmarks_unplaced", "plans.rays_cut"}) {
         const auto it = w.meta.find(k);
         out.push_back(c + "meta " + k + " " + (it == w.meta.end() ? std::string("absent") : it->second));
     }
@@ -92,13 +92,16 @@ TEST_CASE("P6-08 27.3: plans-small seeds 0 to 4 at 512 are the golden's") {
     }
 }
 
-TEST_CASE("P6-08 27.3, 27.4: plans-crowd and plans-nowall seed 0 and plans-ferry seed 251 at 512 are the golden's") {
+TEST_CASE("P6-08 27.3, 27.4: plans-crowd, plans-nowall and plans-r2 seed 0 and plans-ferry seed 251 at 512 are the golden's") {
     P608A_REQUIRE_INTEGRATED();
     check_case("plans-crowd-0-512", p608api::generated(0, 512, p608api::plans_content("crowd"), "crowd-0"));
     check_case("plans-nowall-0-512", p608api::generated(0, 512, p608api::plans_content("nowall"), "nowall-0"));
     check_case("plans-ferry-251-512", p608api::generated(251, 512, p608api::plans_content("ferry"), "ferry-251"));
+    check_case("plans-r2-0-512", p608api::generated(0, 512, p608api::plans_content("r2"), "r2-0"));
     // the fixtures do what 27.4 asks of them
-    CHECK(golden_with("case plans-nowall-0-512 meta plans.floor_walled ") == std::vector<std::string>{"case plans-nowall-0-512 meta plans.floor_walled 1"});
+    CHECK(golden_with("case plans-nowall-0-512 meta plans.floor_applied ") == std::vector<std::string>{"case plans-nowall-0-512 meta plans.floor_applied 1"});
+    CHECK(golden_with("case plans-r2-0-512 field_gates = ") == std::vector<std::string>{"case plans-r2-0-512 field_gates = 0"});
+    CHECK(golden_with("case plans-r2-0-512 lanes = ") == std::vector<std::string>{"case plans-r2-0-512 lanes = 0"});
     CHECK(golden_with("case plans-ferry-251-512 landings = ") == std::vector<std::string>{"case plans-ferry-251-512 landings = 1"});
 }
 
@@ -109,7 +112,7 @@ TEST_CASE("P6-08 27.3: the engine's fact lines of the hand grids are the golden'
         const std::string n = l.substr(5, l.find(' ', 5) - 5);
         if (names.empty() || names.back() != n) names.push_back(n);
     }
-    REQUIRE(names.size() == 15U);
+    REQUIRE(names.size() == 24U);
     for (const std::string& n : names) {
         CAPTURE(n);
         const auto got = p608api::engine_grid_lines(n);

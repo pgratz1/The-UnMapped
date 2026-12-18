@@ -1,10 +1,10 @@
-// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r2), 27.1 `worldgen-tests-plans-property-a` and `-b`:
+// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r3a), 27.1 `worldgen-tests-plans-property-a` and `-b`:
 // shipped seeds 0 to 9 at 512 (seeds 0 to 4 in the suite of part a, 5 to 9 in part b) and the fixtures of 27.4: the
 // invariants of 24 with the port's independent scans (p608_f::scan_invariants: one plan per settlement that ever stood,
 // separation of neighbours' footprints, nothing built on open water or on a river without a bridge, walls on dry ground,
 // every built point inside its footprint, plots on no reserved cell and never overlapping), the reader's verdict, and
-// thread counts 1 and 4 giving the same three tables. Points within 1.5 m of the ring (reading R-21) and resampled
-// sub-segments on water (R-22) are counted as notes, not failures (docs/reviews/p6-08-tests-notes.md).
+// thread counts 1 and 4 giving the same three tables. The scans use the tolerances of spec r3a (2: near, 1.5 m; 24
+// invariant 3: a sample fails only when none of its eight neighbours passes) and check invariants 8 and 9.
 
 #include <doctest/doctest.h>
 
@@ -26,7 +26,7 @@ TEST_CASE("P6-08 24 (part b): shipped seeds 5 to 9 at 512 and the fixtures meet 
     check_world("plans-ferry-251", p608api::generated(251, 512, p608api::plans_content("ferry"), "ferry-251"), shipped_tuning());
     // F1: with no kit walled, the floor walls exactly one plan
     const World nw = load_world(p608api::generated(0, 512, p608api::plans_content("nowall"), "nowall-0"));
-    CHECK(nw.meta.at("plans.floor_walled") == "1");
+    CHECK(nw.meta.at("plans.floor_applied") == "1");
     I64 walled = 0;
     for (const auto& r : nw.plan_rows) walled += r[13].integer;
     CHECK(walled == 1);

@@ -13,9 +13,6 @@ namespace p608prop {
 
 using namespace p608_f;
 
-
-using namespace p608_f;
-
 inline void check_world(const std::string& name, const std::string& path, const Tuning& t) {
     CAPTURE(name);
     const World w = load_world(path);
@@ -23,7 +20,6 @@ inline void check_world(const std::string& name, const std::string& path, const 
     const Scan s = scan_invariants(w, t);
     CHECK(s.hard.empty());
     for (std::size_t i = 0; i < std::min<std::size_t>(s.hard.size(), 10); ++i) MESSAGE(s.hard[i]);
-    if (s.r21 + s.r22 > 0) MESSAGE(name << ": notes R-21 " << s.r21 << ", R-22 " << s.r22);
     CHECK(p608api::index_problem(path).empty());
     for (std::size_t i = 0; i < w.plan_rows.size(); ++i) CHECK(w.plan_rows[i][0].integer == static_cast<I64>(i + 1));
     for (const Part& p : w.parts) CHECK(encode_points(p.pts) == p.blob);   // canonical blobs
@@ -40,10 +36,10 @@ inline void check_threads(std::uint64_t seed, const std::string& tag) {
     const std::string a = p608api::generated(seed, 512, p608api::shipped(), tag);
     const std::string b = p608api::generated(seed, 512, p608api::shipped(), tag + "-t4", 4);
     const World wa = load_world(a), wb = load_world(b);
-    CHECK(table_hash(wa.kit_rows, 19) == table_hash(wb.kit_rows, 19));
+    CHECK(table_hash(wa.kit_rows, 20) == table_hash(wb.kit_rows, 20));
     CHECK(table_hash(wa.plan_rows, 20) == table_hash(wb.plan_rows, 20));
     CHECK(table_hash(wa.part_rows, 8) == table_hash(wb.part_rows, 8));
-    for (const char* k : {"plans.empty", "plans.floor_walled", "plans.landmarks_unplaced", "plans.rays_cut"}) CHECK(wa.meta.at(k) == wb.meta.at(k));
+    for (const char* k : {"plans.empty", "plans.floor_applied", "plans.landmarks_unplaced", "plans.rays_cut"}) CHECK(wa.meta.at(k) == wb.meta.at(k));
 }
 
 }  // namespace p608prop

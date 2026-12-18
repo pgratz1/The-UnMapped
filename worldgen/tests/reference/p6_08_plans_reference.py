@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The test writer's independent reference for P6-08, settlement plans (docs/specs/p6-08-settlement-plans.md r2;
+"""The test writer's independent reference for P6-08, settlement plans (docs/specs/p6-08-settlement-plans.md r3a;
 generator 0.54.0, schema 30, world report v13, 170 streams). Written from the spec text alone, never from the engine's
 code or output.
 
@@ -7,7 +7,7 @@ code or output.
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py identity [--check] [--inputs DIR] [--cli PATH]
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py vectors
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py fixtures
-    python3 -B worldgen/tests/reference/p6_08_plans_reference.py check-world DB [--tuning shipped|crowd|nowall|DIR] [--cli PATH]
+    python3 -B worldgen/tests/reference/p6_08_plans_reference.py check-world DB [--tuning small|crowd|nowall|ferry|r2|shipped|DIR] [--cli PATH]
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py census DIR [--jobs N] [--no-stone]
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py dump DB SETTLEMENT [--tuning ...]
     python3 -B worldgen/tests/reference/p6_08_plans_reference.py draw DB SETTLEMENT OUT.png [--scale S]
@@ -23,9 +23,10 @@ What it holds:
   - the hand grids of worldgen/tests/data/plans/grids.txt (inputs injected, each with hand-worked expects);
   - `check-world DB`: on a 0.53.0 or earlier world (no `plans` stage) it computes every plan and checks the invariants of
     24; on a 0.54.0 world it also compares the stored rows, parts, kits and meta with the recomputation;
-  - `census DIR`: the targets PN3 to PN11 of 25 over the worlds `*.db` of a folder (`--no-stone` for worlds without the
+  - `census DIR`: the targets PN1, PN3 to PN11 and PN13 of 25 over the worlds `*.db` of a folder (`--no-stone` for worlds without the
     rock stage: stone is then 0 and not compared).
-Readings where the spec is open are R-1 to R-n in docs/reviews/p6-08-tests-notes.md (marked `R-n` below).
+Readings where the spec is open are R-1 to R-n in docs/reviews/p6-08-tests-notes.md (marked `R-n` below); r3a wrote
+R-1 to R-23 into its text, and R-24 on are the r3 section of the notes.
 Integers only. Scalars are Python ints; numpy int64 arrays use `//` and `%` (floor division and its non-negative
 remainder, as the spec's div and mod); no value below reaches 2^62. Never regenerate a golden file to make a C++ test pass.
 """
@@ -57,7 +58,7 @@ GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08-plans.txt")
 IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08-identity.txt")
 DATA_DIR = os.path.join(REPO, "worldgen", "tests", "data", "plans")
 GRIDS = os.path.join(DATA_DIR, "grids.txt")
-OUT = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08", "tests")
+OUT = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08", "tests-r3")
 INPUTS = os.path.join(OUT, "in")
 CLI_053 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "build", "p6-08-tests", "linux-gcc-release",
                        "tools", "worldgen-cli", "worldgen-cli")
@@ -143,16 +144,17 @@ RACE_KEYS = ("dwarf", "elf", "faerie", "goblin", "human", "orc")
 KIT_FIELDS = (("size", 100, 1500), ) + tuple(("ray_%d" % i, 100, 2000) for i in range(16)) + (
     ("jitter", 0, 500), ("max_grade", 50, 3000), ("above", 50, 1000), ("weave", 0, 1), ("ring", 0, 900),
     ("grid", 0, 64), ("street", 2, 12), ("wall_kind", 0, 4), ("walled", 0, 31), ("wall_inset", 0, 16),
-    ("core", 100, 900), ("home_use", 2, 8), ("clear", 0, 1000), ("thin", 0, 96), ("square", 0, 2000))
+    ("core", 100, 900), ("home_use", 2, 8), ("clear", 0, 1000), ("thin", 0, 96), ("square", 0, 2000), ("lanes", 0, 8))
+assert len(KIT_FIELDS) == 33   # 14: 16 rays and 17 others
 KIT_NAMES = tuple(f[0] for f in KIT_FIELDS)
 _KIT_COLS = {   # 14, columns dwarf elf faerie goblin human orc
     "size": (900, 1000, 600, 900, 1000, 1000), "jitter": (60, 200, 100, 300, 80, 20),
     "max_grade": (1500, 600, 600, 800, 400, 350), "above": (300, 1000, 1000, 600, 1000, 1000),
-    "weave": (0, 1, 1, 1, 1, 0), "ring": (0, 650, 500, 0, 0, 0), "grid": (0, 0, 0, 0, 0, 24),
+    "weave": (0, 1, 1, 1, 1, 0), "ring": (0, 650, 500, 0, 500, 0), "grid": (0, 0, 0, 0, 0, 24),
     "street": (6, 5, 3, 4, 6, 8), "wall_kind": (2, 4, 0, 3, 2, 1), "walled": (28, 8, 0, 16, 28, 30),
     "wall_inset": (4, 6, 0, 2, 4, 2), "core": (500, 350, 500, 300, 350, 300), "home_use": (6, 2, 7, 8, 2, 2),
     "clear": (1000, 600, 0, 1000, 1000, 1000), "thin": (24, 48, 16, 24, 32, 40),
-    "square": (1000, 800, 600, 0, 1000, 1200)}
+    "square": (1000, 800, 600, 0, 1000, 1200), "lanes": (0, 2, 0, 1, 1, 0)}
 ORC_RAYS = (750, 812, 1061, 812) * 4
 
 
@@ -198,11 +200,16 @@ _T += [("decay_years_%d" % i, 0, 100000, v) for i, v in zip((1, 2, 3), (100, 500
 _T += [("decay_inner_%d" % i, 0, 1000, v) for i, v in zip((1, 2, 3, 4), (1000, 500, 0, 0))]
 _T += [("decay_outer_%d" % i, 0, 1000, v) for i, v in zip((1, 2, 3, 4), (1000, 700, 300, 0))]
 _T += [("floor_walled", 0, 1, 1)]
+_T += [("gates_min_" + k, 0, 8, v) for k, v in zip(KINDS, (0, 2, 3, 4, 2))]   # r3: 8.1
+_T += [("river_step_mm", 0, 100000, 5000), ("turn_mm", 0, 10000, 300), ("straight_m", 0, 64, 24),
+       ("spike", 0, 2000, 1350), ("grid_river_stop", 0, 1, 1), ("landmark_search", 0, 1, 1)]
 TUNING_FIELDS = tuple(_T)
 TUNING_NAMES = tuple(f[0] for f in TUNING_FIELDS)
-assert len(TUNING_FIELDS) == 63   # R-1: the table of 15 lists 63 fields; its text says 59
-COUNTERS = ("empty", "landmarks_unplaced", "floor_walled", "rays_cut")   # R-1: plans.floor_walled is both
-META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))   # 66 keys (R-1)
+assert len(TUNING_FIELDS) == 74   # 15: 63 of r2 and 11 new
+R3_FIELDS = tuple(n for n in TUNING_NAMES[63:])
+COUNTERS = ("empty", "landmarks_unplaced", "floor_applied", "rays_cut")   # 16: the counter is separate (R-1)
+META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))
+assert len(META_KEYS) == 78
 
 
 def shipped_tuning():
@@ -217,6 +224,8 @@ def tuning_problem(t):
             return "%s out of range" % n
         if n.startswith("sectors_") and t[n] not in (0, 4, 8):
             return "%s out of range" % n
+        if n == "spike" and 0 < t[n] < 1000:
+            return "spike out of range"
     return ""
 
 
@@ -240,6 +249,9 @@ FIXTURES = {   # 27.4: (tuning edits, kit edits); plans-ferry is the shipped val
     "crowd": (dict([("gap_m", 2)] + [("r_min_" + k, v) for k, v in zip(KINDS, (28, 46, 92, 140, 56))]), {}),
     "nowall": ({}, {key: {"walled": 0} for key in RACE_KEYS}),
     "ferry": ({}, {}),
+    # 27.4 plans-r2: every field new in r3 at 0, every kit's lanes 0 and the human ring 0: the r2 rules (but see R-24)
+    "r2": (dict((n, 0) for n in R3_FIELDS), dict([(key, {"lanes": 0}) for key in RACE_KEYS if key != "human"] +
+                                                [("human", {"lanes": 0, "ring": 0})])),
 }
 
 
@@ -475,27 +487,34 @@ class Ground:
         n = self.n
         px, py = X // 16, Y // 16
         out = np.zeros(X.shape, dtype=bool)
-        for dy in range(-3, 4):
-            for dx in range(-3, 4):
-                cx, cy = px + dx, py + dy
-                ok = (cx >= 0) & (cx < n) & (cy >= 0) & (cy < n)
-                cxc, cyc_ = np.clip(cx, 0, n - 1), np.clip(cy, 0, n - 1)
-                ok &= self.water[cyc_, cxc] == 1
-                if not ok.any():
-                    continue
-                ax, ay = 16 * cxc + 8, 16 * cyc_ + 8
-                bx, by = self.bx[cyc_, cxc], self.by[cyc_, cxc]
-                hw = self.hw[cyc_, cxc]
-                ux, uy = bx - ax, by - ay
-                L2 = ux * ux + uy * uy
-                qx, qy = X - ax, Y - ay
+        if X.size == 0:
+            return out
+        x0, x1 = max(0, int(px.min()) - 3), min(n - 1, int(px.max()) + 3)
+        y0, y1 = max(0, int(py.min()) - 3), min(n - 1, int(py.max()) + 3)
+        if x0 > x1 or y0 > y1 or not (self.water[y0:y1 + 1, x0:x1 + 1] == 1).any():
+            return out   # no river cell within reach (a shortcut only: the test below would find none)
+        ys, xs = np.nonzero(self.water[y0:y1 + 1, x0:x1 + 1] == 1)
+        for cy_, cx_ in zip((ys + y0).tolist(), (xs + x0).tolist()):   # each river cell, the points within 3 cells
+            sel = (np.abs(px - cx_) <= 3) & (np.abs(py - cy_) <= 3)
+            if not sel.any():
+                continue
+            Xs, Ys = X[sel], Y[sel]
+            ax, ay = 16 * cx_ + 8, 16 * cy_ + 8
+            bx, by = int(self.bx[cy_, cx_]), int(self.by[cy_, cx_])
+            hw = int(self.hw[cy_, cx_])
+            ux, uy = bx - ax, by - ay
+            L2 = ux * ux + uy * uy
+            qx, qy = Xs - ax, Ys - ay
+            if L2 == 0:
+                hit = (qx * qx + qy * qy) * 1000000 <= hw * hw
+            else:
                 t = qx * ux + qy * uy
                 pa = qx * qx + qy * qy
-                pb = (X - bx) ** 2 + (Y - by) ** 2
+                pb = (Xs - bx) ** 2 + (Ys - by) ** 2
                 cr = qx * uy - qy * ux
                 d2m = np.where(t <= 0, pa * L2, np.where(t >= L2, pb * L2, cr * cr))
-                hit = np.where(L2 == 0, pa * 1000000 <= hw * hw, d2m * 1000000 <= hw * hw * L2)
-                out |= ok & hit
+                hit = d2m * 1000000 <= hw * hw * L2
+            out[sel] |= hit
         return out
 
     def wet(self, X, Y):
@@ -546,7 +565,21 @@ def on_ring_arr(V, PX, PY):
 
 
 def inside1(V, C, P):
-    return bool(inside_arr(V, C, np.array([P[0]]), np.array([P[1]]))[0])
+    """7.4 for one point (Python integers)."""
+    for k in range(16):
+        a, b = V[k], V[(k + 1) % 16]
+        a2 = (a[0] - C[0]) * (b[1] - C[1]) - (a[1] - C[1]) * (b[0] - C[0])
+        if a2 == 0:
+            continue
+        c1 = (a[0] - C[0]) * (P[1] - C[1]) - (a[1] - C[1]) * (P[0] - C[0])
+        c2 = (b[0] - a[0]) * (P[1] - a[1]) - (b[1] - a[1]) * (P[0] - a[0])
+        c3 = (C[0] - b[0]) * (P[1] - b[1]) - (C[1] - b[1]) * (P[0] - b[0])
+        if a2 > 0:
+            if c1 >= 0 and c2 >= 0 and c3 >= 0:
+                return True
+        elif c1 <= 0 and c2 <= 0 and c3 <= 0:
+            return True
+    return False
 
 
 # --- 8: samples of a polyline ---------------------------------------------------------------------------------------
@@ -676,6 +709,12 @@ def prepass(w, t, kits, draws=None):
             if r[2] <= p.Y:
                 sh[r[1]] = r[3]
         p.shares = sorted(((r, v) for r, v in sh.items() if v > 0), key=lambda a: (-a[1], a[0]))
+        if p.F is None:   # 2 (r3): no founder and no owner: the first share race, else the smallest race id with a kit
+            if p.shares:
+                p.F = p.shares[0][0]
+            else:
+                p.F = min(r for r, key in ctx.race_key.items() if key in kits)
+            p.W = p.F
         if not p.shares:
             p.shares = [(p.W, 1000)]
         kn = KINDS[p.kind - 1]
@@ -802,22 +841,111 @@ def in_plot(cs, PX, PY):
     return m
 
 
+def spikes(w, spike):
+    """7.3 (L-P9): one pass over the walked values, all rays at once; `spike` 0 leaves them."""
+    if spike == 0:
+        return list(w)
+    return [min(w[k], ((w[(k - 1) % 16] + w[(k + 1) % 16]) * spike // 2000) // 2 * 2) for k in range(16)]
+
+
+def field_gate_rays(entry_rays, b, dry, r, k0, gmin):
+    """8.1 (L-P5): the rays of the field gates in the order they are added. dry[k]: W_k is dry."""
+    rays = list(entry_rays)
+    added = []
+    while len(rays) < gmin:
+        free = [k for k in range(16) if k not in rays and b[k] > 0 and dry[k]]
+        if not free:
+            break
+        if not rays:
+            k = min(free, key=lambda k: (cyc(k, k0), -r[k], k))
+        else:
+            k = min(free, key=lambda k: (-min(cyc(k, q) for q in rays), -r[k], k))
+        rays.append(k)
+        added.append(k)
+    return added
+
+
+def near_boundary(Q, P, closed=True):
+    """2: P is near (1.5 m) the boundary of the polygon (closed) or polyline Q."""
+    n = len(Q)
+    sides = [(Q[0], Q[0])] if n == 1 else [(Q[i], Q[(i + 1) % n]) for i in range(n if closed else n - 1)]
+    for A, B in sides:
+        L2 = norm2(sub(B, A))
+        tt = (P[0] - A[0]) * (B[0] - A[0]) + (P[1] - A[1]) * (B[1] - A[1])
+        if tt <= 0:
+            if 4 * norm2(sub(P, A)) <= 9:
+                return True
+        elif tt >= L2:
+            if 4 * norm2(sub(P, B)) <= 9:
+                return True
+        elif 4 * cross(sub(B, A), sub(P, A)) ** 2 <= 9 * L2:
+            return True
+    return False
+
+
+class Box:
+    """Per-plan masks over the integer plan points of the box C +- M (M = max r + 24): open water, river, built (8) and
+    the footprint. Only lookups: every value is the spec's test at that point (6, 7.4, 8)."""
+
+    def __init__(self, g, O, C, V, Wr, M):
+        self.x0, self.y0, self.M = C[0] - M, C[1] - M, M
+        u = np.arange(C[0] - M, C[0] + M + 1, dtype=np.int64)
+        v = np.arange(C[1] - M, C[1] + M + 1, dtype=np.int64)
+        UU, VV = np.meshgrid(u, v)
+        self.U, self.V = UU, VV
+        self.ow = g.open_water(O[0] + UU, O[1] + VV)
+        self.riv = g.river(O[0] + UU, O[1] + VV)
+        self.wet = self.ow | self.riv
+        self.built = inside_arr(Wr, C, UU, VV)
+        self.n = 2 * M + 1
+
+    def at(self, mask, P, out=False):
+        i, j = P[1] - self.y0, P[0] - self.x0
+        if 0 <= i < self.n and 0 <= j < self.n:
+            return bool(mask[i, j])
+        return out
+
+    def disc(self, S, width, extra=0):
+        """Box points q with 4|q - s|^2 <= (width + extra)^2 for a sample s of S."""
+        m = np.zeros(self.U.shape, dtype=bool)
+        if not S:
+            return m
+        ww = width + extra
+        R = ww // 2 + 1
+        q = np.array(S, dtype=np.int64)
+        for dy in range(-R, R + 1):
+            for dx in range(-R, R + 1):
+                if 4 * (dx * dx + dy * dy) > ww * ww:
+                    continue
+                i = q[:, 1] + dy - self.y0
+                j = q[:, 0] + dx - self.x0
+                ok = (i >= 0) & (i < self.n) & (j >= 0) & (j < self.n)
+                m[i[ok], j[ok]] = True
+        return m
+
+
 def plan_for(ctx, p):
     t, g, w = ctx.t, ctx.ground, ctx.w
     kF, kW = kit_of(ctx, p.F), kit_of(ctx, p.W)
     O = p.O
+    kn = KINDS[p.kind - 1]
     pl = Plan()
     pl.p = p
     pl.parts = []
     pl.cut = 0
     pl.unplaced = 0
     pl.empty = False
+    pl.spike_emptied = False
     pl.C = (0, 0)
     pl.k0 = 0
     pl.r = [0] * 16
+    pl.w = [0] * 16
     pl.weave_turns = []
     pl.placed = {}
     pl.below = []
+    pl.gates = []
+    pl.lane_log = []
+    pl.grid_river_stops = 0
     gap = t["gap_m"]
 
     def okpt(P):
@@ -866,21 +994,20 @@ def plan_for(ctx, p):
         roads = [e[3] for e in es if e[2] == 0]
         sites = [e for e in es if e[2] == 1]
         ref = min(roads) if roads else min(e[3] for e in sites)
-        gate_list.append({"ray": ray, "cls": max(e[1] for e in es), "ref": ref,
+        gate_list.append({"ray": ray, "cls": max(e[1] for e in es), "ref": ref, "field": False,
                           "harbours": sorted((e[3], e[4]) for e in sites)})
     k0 = min(entries, key=lambda e: (-e[1], e[2], e[3]))[0] if entries else 0   # R-4
     pl.k0 = k0
-    pl.gates = gate_list
-    # 7.3 rays
+    # 7.3 rays: walk, then spikes
     jit = kF["jitter"]
-    r_k, Rk_l = [], []
+    walk, Rk_l = [], []
     for k in range(16):
         dv = ctx.draws(p.id, k) if ctx.draws else draw(ctx.K_shape, p.id, k, 0, 0)
         jk = dv % (2 * jit + 1) - jit
         fk = min(max(kF["ray_%d" % ((k - k0) % 16)] + jk, 100), t["ray_cap"])
         Rk = (p.R * fk // 1000) // 2 * 2
         Rk_l.append(Rk)
-        rk_ = 0
+        wk = 0
         if Rk >= 2:
             rs = np.arange(2, Rk + 1, 2, dtype=np.int64)
             ox, oy = off_arr(rs, k)
@@ -891,27 +1018,30 @@ def plan_for(ctx, p):
                 (np.abs(hh - hprev) <= 2 * kF["max_grade"])
             bad = np.nonzero(~ok)[0]
             nok = len(rs) if len(bad) == 0 else int(bad[0])
-            rk_ = 2 * nok
-        r_k.append(rk_)
-        if rk_ < Rk:
-            pl.cut += 1
-    pl.r, pl.Rk = r_k, Rk_l
+            wk = 2 * nok
+        walk.append(wk)
+    r_k = spikes(walk, t["spike"])
+    pl.cut = sum(1 for k in range(16) if r_k[k] < Rk_l[k])   # cut after spikes (7.3)
+    pl.w, pl.r, pl.Rk = walk, r_k, Rk_l
     V = [add(C, off(r_k[k], k)) for k in range(16)]
     pl.V = V
     if all(r == 0 for r in r_k):
         pl.empty = True
+        pl.spike_emptied = any(x > 0 for x in walk)
         return finish(ctx, pl)
-    parts = pl.parts   # (kind, use, race, width, ref, points); refs of bridges filled later
+    parts = pl.parts   # [kind, use, race, width, ref, points]
     parts.append([1, 0, p.F, 0, 0, V])
     above = kF["above"]
     if above < 1000:
         parts.append([2, 0, p.F, 0, 0, [add(C, off((r_k[k] * above // 1000) // 2 * 2, k)) for k in range(16)]])
+    Kp = [add(C, off(r_k[k] * kF["core"] // 1000, k)) for k in range(16)]   # 7.4 core polygon
     # 8 build ring
     b = [r_k[k] if above == 1000 else (r_k[k] * above // 1000) // 2 * 2 for k in range(16)]
     if p.walled:
         b = [max(0, x - kW["wall_inset"]) for x in b]
     Wr = [add(C, off(b[k], k)) for k in range(16)]
     pl.b, pl.Wr = b, Wr
+    box = Box(g, O, C, V, Wr, max(r_k) + 24)
 
     def built(PX, PY):
         return inside_arr(Wr, C, PX, PY)
@@ -919,81 +1049,95 @@ def plan_for(ctx, p):
     def built1(P):
         return inside1(Wr, C, P)
 
+    def arr(S):
+        return np.array([q[0] for q in S], dtype=np.int64) + O[0], np.array([q[1] for q in S], dtype=np.int64) + O[1]
+
     def wet_s(S):
-        a = np.array([q[0] for q in S], dtype=np.int64) + O[0], np.array([q[1] for q in S], dtype=np.int64) + O[1]
-        return list(g.wet(*a))
+        return list(g.wet(*arr(S)))
 
     def ow_s(S):
-        a = np.array([q[0] for q in S], dtype=np.int64) + O[0], np.array([q[1] for q in S], dtype=np.int64) + O[1]
-        return list(g.open_water(*a))
+        return list(g.open_water(*arr(S)))
 
     def riv_s(S):
-        a = np.array([q[0] for q in S], dtype=np.int64) + O[0], np.array([q[1] for q in S], dtype=np.int64) + O[1]
-        return list(g.river(*a))
+        return list(g.river(*arr(S)))
+    # 8.1 field gates
+    dryW = [not box.at(box.wet, Wr[k], True) for k in range(16)]
+    for k in field_gate_rays([gt["ray"] for gt in gate_list], b, dryW, r_k, k0, t["gates_min_" + kn]):
+        gate_list.append({"ray": k, "cls": 1, "ref": 0, "field": True, "harbours": []})
+    gate_list.sort(key=lambda gt: gt["ray"])
+    pl.gates = gate_list
+    entry_rays = [gt["ray"] for gt in gate_list if not gt["field"]]
+    # walls
     walls = []
     if p.walled and not all(q == C for q in Wr):
         for run in split_closed(Wr + [Wr[0]], wet_s):
             walls.append([3, kW["wall_kind"], p.W, t["wall_m"], 0, run])
     parts += walls
-    # gates (8)
     st = kF["street"]
 
     def wid(cls):
         return st if cls == 2 else max(2, st - 2)
-    for gt in gate_list:
+    for gt in gate_list:   # 8.2
         k = gt["ray"]
         G = Wr[k]
         width = wid(gt["cls"])
         half = width // 2 + 1
         o = off(half, k + 4)
-        parts.append([4, gt["cls"], p.W, width, gt["ref"], [sub(G, o), add(G, o)]])   # R-5: width the main street's
+        parts.append([4, 3 if gt["field"] else gt["cls"], p.W, width, gt["ref"], [sub(G, o), add(G, o)]])   # R-5
     # 9.1 main streets
-    kn = KINDS[p.kind - 1]
     sq = (t["square_" + kn] * kF["square"] // 1000) // 2 * 2
     if sq < 6:
         sq = 0   # R-7: no square, stop = max(step, 2)
     step = t["step_m"]
     stop = max(step, sq // 2 + 2)
+    sm = t["straight_m"]
     raw = []   # (points, width, use, ref, closed)
     for gt in gate_list:
         k = gt["ray"]
         P0 = Wr[k]
         pts = [P0]
-        Pi = P0
+        Pi, d = P0, (k + 8) % 16
         i = 0
-        turns = []
-        while norm2(sub(C, Pi)) > stop * stop and i < p.Rcap // 4 + 8:
+        dirs = []
+        while True:
+            dd = norm2(sub(C, Pi))
+            if dd <= stop * stop or i >= p.Rcap // 4 + 8:
+                break
+            if sm > 0 and dd <= sm * sm and not any(ow_s(samples([Pi, C])[0])):
+                break   # L-P8: straight into the centre
             ks = bearing(sub(C, Pi))
             cands = [ks] + ([ks - 1, ks + 1] if kF["weave"] == 1 else [])
             best = None
+            hP = g.h1(O[0] + Pi[0], O[1] + Pi[1])
             for kk in cands:
+                kk %= 16
                 Q = add(Pi, off(step, kk))
-                if not built1(Q):
+                if not box.at(box.built, Q) or box.at(box.ow, Q, True):
                     continue
-                if bool(g.open_water(np.array([O[0] + Q[0]]), np.array([O[1] + Q[1]]))[0]):
+                if norm2(sub(C, Q)) > dd - step * step // 4:
                     continue
-                if norm2(sub(C, Q)) > norm2(sub(C, Pi)) - step * step // 4:
-                    continue
-                dh = abs(g.h1(O[0] + Q[0], O[1] + Q[1]) - g.h1(O[0] + Pi[0], O[1] + Pi[1]))
-                if best is None or dh < best[0]:
-                    best = (dh, Q, kk % 16)
+                key = abs(g.h1(O[0] + Q[0], O[1] + Q[1]) - hP) + t["turn_mm"] * cyc(kk, d) + \
+                    (t["river_step_mm"] if box.at(box.riv, Q) else 0)
+                if best is None or key < best[0]:
+                    best = (key, Q, kk)
             if best is None:
                 break
-            Pi = best[1]
-            turns.append(best[2])
+            Pi, d = best[1], best[2]
+            dirs.append(d)
             pts.append(Pi)
             i += 1
         if pts[-1] != C:
             pts.append(C)
-        if kF["weave"] == 1 and len(turns) >= 4:
-            pl.weave_turns.append(any(turns[a] != turns[a + 1] for a in range(len(turns) - 1)))
+        if kF["weave"] == 1 and len(dirs) >= 4:
+            prev = [(k + 8) % 16] + dirs[:-1]
+            pl.weave_turns.append(any(dirs[a] != prev[a] for a in range(len(dirs))))
         if len(pts) >= 2:
             raw.append((pts, wid(gt["cls"]), 1, gt["ref"], False))
         for sid, Q in gt["harbours"]:   # R-8: one quay lead per harbour of the gate, ref the harbour site
             Qh = sub(Q, O)
             if not inside1(V, C, Qh):
                 raw.append(([Qh, P0], st, 4, sid, False))
-    # 9.2 ring and grid
+    # 9.2 ring
     sw = max(2, st - 2)
     if kF["ring"] > 0 and p.R >= t["ring_min_m"]:
         rp = [add(C, off((b[k] * kF["ring"] // 1000) // 2 * 2, k)) for k in range(16)] + [None]
@@ -1003,45 +1147,23 @@ def plan_for(ctx, p):
             if q != ded[-1]:
                 ded.append(q)
         raw.append((ded, sw, 2, 0, True))
-    if kF["grid"] > 0:
-        gg = kF["grid"]
-        M = max(b)
-        J = M // gg
-        Me = M // 2 * 2
-        ts = np.arange(-Me, Me + 1, 2, dtype=np.int64)
-        for a in (k0, k0 + 4):
-            for j in range(-J, J + 1):
-                B = add(C, off(j * gg, a + 4))
-                ox, oy = off_arr(ts, a)
-                SX, SY = B[0] + ox, B[1] + oy
-                good = built(SX, SY) & ~g.open_water(O[0] + SX, O[1] + SY)
-                i = 0
-                L = len(ts)
-                while i < L:
-                    if not good[i]:
-                        i += 1
-                        continue
-                    jj = i
-                    while jj + 1 < L and good[jj + 1]:
-                        jj += 1
-                    if jj - i + 1 >= t["grid_min_run"]:
-                        raw.append(([(int(SX[i]), int(SY[i])), (int(SX[jj]), int(SY[jj]))], sw, 3, 0, False))
-                    i = jj + 1
-    # 9.3 split by open water; bridges
-    streets = []
-    for pts, width, use, ref, closed in raw:
+
+    # 9.3 split by open water
+    def split_street(pts, width, use, ref, closed):
         if closed:
             runs = split_closed(pts, ow_s) if len(pts) >= 2 else []
         else:
             S0, _ = samples(pts)
             runs = split_open(pts, ow_s(S0))
+        out = []
         for run in runs:
-            Sx, _ = samples(run)
-            if len(Sx) < 2:
-                continue   # a run under 2 samples is dropped (also a street of equal points, R-14)
-            streets.append([5, use, p.F, width, ref, run])
-    bridges = []
-    for si, s5 in enumerate(streets):
+            if len(samples(run)[0]) < 2:
+                continue   # a run under 2 samples is dropped (also a piece of equal points, R-14)
+            out.append([5, use, p.F, width, ref, run])
+        return out
+
+    def bridges_of(s5):
+        out = []
         Sx, _ = samples(s5[5])
         rv = riv_s(Sx)
         i = 0
@@ -1054,8 +1176,13 @@ def plan_for(ctx, p):
                 j += 1
             a = Sx[i - 1] if i > 0 else Sx[0]
             bb = Sx[j + 1] if j + 1 < len(Sx) else Sx[-1]
-            bridges.append((si, [6, s5[1], p.F, s5[3], 0, [a, bb]]))
+            out.append([6, s5[1], s5[2], s5[3], 0, [a, bb]])
             i = j + 1
+        return out
+    streets_a = []
+    for pts, width, use, ref, closed in raw:
+        streets_a += split_street(pts, width, use, ref, closed)
+    br_a = [bridges_of(s5) for s5 in streets_a]
     # 10 raster
     M2 = (max(r_k) + 8) // 2
     ii = np.arange(-M2, M2 + 1, dtype=np.int64)
@@ -1081,11 +1208,11 @@ def plan_for(ctx, p):
                 hit = (4 * ((px - q[:, 0]) ** 2 + (py - q[:, 1]) ** 2) <= width * width) & \
                     (np.abs(i_) <= M2) & (np.abs(j_) <= M2)
                 line[j_[hit] + M2, i_[hit] + M2] = True
-    for s5 in streets:
+    for s5, bl in zip(streets_a, br_a):   # (1) the streets of 9.1 and the ring, with their bridges
         mark(samples(s5[5])[0], s5[3])
-    for _si, b6 in bridges:
-        mark(samples(b6[5])[0], b6[3])
-    for wl in walls:
+        for b6 in bl:
+            mark(samples(b6[5])[0], b6[3])
+    for wl in walls:   # (2)
         mark(samples(wl[5])[0], t["wall_m"])
     plots = []   # [use, ref, race, corners, mask]
 
@@ -1095,7 +1222,7 @@ def plan_for(ctx, p):
             m |= pq[4]
         return m
 
-    def square_fits(cs):   # 11.1 (also the seat fallback)
+    def square_fits(cs):   # 11.1 (also the seat at the square's slot)
         if not all(built1(c) for c in cs):
             return None
         m = in_plot(cs, RX, RY)
@@ -1130,14 +1257,14 @@ def plan_for(ctx, p):
     use_of = {"burial": 16, "seat": 11, "temple": 12, "guild": 13, "order": 14, "library": 15}
     side_of = {"seat": t["seat_" + kn], "temple": t["temple_m"], "guild": t["guild_m"], "order": t["order_m"],
                "library": t["library_m"]}
-    slots = []
-    for rho in (t["slot_1"], t["slot_2"], t["slot_3"]):
-        for k in range(16):
-            slots.append((k, rho, add(C, off(r_k[k] * rho // 1000, k))))
-    gate_rays = [gt["ray"] for gt in gate_list]
 
-    def gdist(k):
-        return min(cyc(k, kg) for kg in gate_rays) if gate_rays else 8
+    def slot_list(rhos):
+        return [(k, rho, add(C, off(r_k[k] * rho // 1000, k))) for rho in rhos for k in range(16)]
+    slots1 = slot_list((t["slot_1"], t["slot_2"], t["slot_3"]))
+    slots2 = slot_list(range(100, 901, 50))
+
+    def gdist(k):   # entry gates only (r3, 11.2)
+        return min(cyc(k, kg) for kg in entry_rays) if entry_rays else 8
 
     def key(name, sl):
         k, rho, S = sl
@@ -1150,15 +1277,8 @@ def plan_for(ctx, p):
         if name == "order":
             return (gdist(k), -rho, k)
         return (-rho, k)
-    for name, ref, cc in lms:
-        race = p.F if name == "burial" else p.W
-        if name == "burial":
-            cs = plot_corners(cc, 8, 0)   # R-16
-            plots.append([16, ref, race, cs, in_plot(cs, RX, RY)])
-            continue
-        a0 = side_of[name]
-        sizes = [a for a in (a0, (3 * a0 // 4) // 2 * 2, (a0 // 2) // 2 * 2) if a >= 6]
-        done = False
+
+    def search(name, slots, sizes):
         for a in sizes:
             free = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
             fit = []
@@ -1174,44 +1294,184 @@ def plan_for(ctx, p):
                     continue
                 fit.append((key(name, sl), sl, cs, m))
             if fit:
-                best = min(fit, key=lambda f: f[0])
-                plots.append([use_of[name], ref, race, best[2], best[3]])
-                done = True
-                break
-        if not done and name == "seat" and square is not None:
-            plots.remove(square)
-            square = None
+                return min(fit, key=lambda f: f[0])
+        return None
+    pl.seat_stage = 0
+    for name, ref, cc in lms:
+        race = p.F if name == "burial" else p.W
+        if name == "burial":
+            cs = plot_corners(cc, 8, 0)   # R-16
+            plots.append([16, ref, race, cs, in_plot(cs, RX, RY)])
+            continue
+        a0 = side_of[name]
+        sizes = [a for a in (a0, (3 * a0 // 4) // 2 * 2, (a0 // 2) // 2 * 2) if a >= 6]
+        best = search(name, slots1, sizes)
+        stage = 1
+        if best is None and t["landmark_search"] == 1:   # L-P10: the wide search
+            best = search(name, slots2, sizes)
+            stage = 2
+        done = best is not None
+        if done:
+            plots.append([use_of[name], ref, race, best[2], best[3]])
+        elif name == "seat" and (square is not None or t["landmark_search"] == 1):   # stage 3
+            if square is not None:
+                plots.remove(square)
+                square = None
             for a in sizes:
                 cs = plot_corners(C, a // 2, k0)
                 m = square_fits(cs)
                 if m is not None:
                     plots.append([11, ref, race, cs, m])
                     done = True
+                    stage = 3
                     break
+        if name == "seat" and done:
+            pl.seat_stage = stage
         if not done:
             pl.unplaced += 1
     for pq in plots:
         if not all(built1(c) for c in pq[3]):
             pl.below.append(pq[0])
     pl.plots = plots
+    # 9.2 grid (L-P15: after the landmarks; it stops at plots and reserved cells), with 9.3 for its streets
+    raw_g = []
+    if kF["grid"] > 0:
+        gg = kF["grid"]
+        M = max(b)
+        J = M // gg
+        Me = M // 2 * 2
+        ts = np.arange(-Me, Me + 1, 2, dtype=np.int64)
+        for a in (k0, k0 + 4):
+            for j in range(-J, J + 1):
+                B = add(C, off(j * gg, a + 4))
+                ox, oy = off_arr(ts, a)
+                SX, SY = B[0] + ox, B[1] + oy
+                good = built(SX, SY) & ~g.open_water(O[0] + SX, O[1] + SY)
+                for pq in plots:
+                    good &= ~in_plot(pq[3], SX, SY)
+                good &= ~reserved_mask(ctx, p, O[0] + SX, O[1] + SY)
+                if t["grid_river_stop"] == 1 and j != 0:
+                    rv = g.river(O[0] + SX, O[1] + SY)
+                    if (good & rv).any():
+                        pl.grid_river_stops += 1
+                    good &= ~rv
+                i = 0
+                L = len(ts)
+                while i < L:
+                    if not good[i]:
+                        i += 1
+                        continue
+                    jj = i
+                    while jj + 1 < L and good[jj + 1]:
+                        jj += 1
+                    if jj - i + 1 >= t["grid_min_run"]:
+                        raw_g.append(([(int(SX[i]), int(SY[i])), (int(SX[jj]), int(SY[jj]))], sw, 3, 0, False))
+                    i = jj + 1
+    streets_g = []
+    for pts, width, use, ref, closed in raw_g:
+        streets_g += split_street(pts, width, use, ref, closed)
+    # 9.4 lanes (computed after 11.2; they see the plots and the grid)
+    lanes = []
+    nl = kF["lanes"]
+    if nl > 0:
+        wl = max(2, st - 2)
+        warren = kF["ring"] == 0
+        pp = np.array([(int(x), int(y)) for x, y in zip(RX[plot_mask()], RY[plot_mask()])],
+                      dtype=np.int64).reshape(-1, 2)
+        plot_near = box.disc([tuple(q) for q in pp], wl)   # not plot-clear
+        meet = np.zeros(box.U.shape, dtype=bool)
+        for s5 in streets_a + streets_g:   # the laid pieces (R-24: street parts, not bridges)
+            meet |= box.disc(samples(s5[5])[0], s5[3], 3)
+        ok_b = box.built & ~box.wet & ~plot_near
+
+        def ok1(q):
+            return box.at(ok_b, q)
+
+        def seg_ok(A, B):
+            return all(ok1(q) for q in samples([A, B])[0])
+        gate_rays = {gt["ray"] for gt in gate_list}
+        for i in range(16):
+            if i % nl:
+                continue
+            k = (k0 + i) % 16
+            if k in gate_rays or b[k] <= 0:
+                continue
+            r0 = ((b[k] - t["wall_m"] - wl) // 2) * 2
+            P0 = add(C, off(r0, k))
+            if r0 <= 0 or not ok1(P0) or box.at(meet, P0) or (warren and inside1(Kp, C, P0)):
+                pl.lane_log.append((i, "start", []))
+                continue
+            pts, Pi, d = [P0], P0, (k + 8) % 16
+            end, joined = None, False
+            ii_ = 0
+            while True:
+                if ii_ >= p.Rcap // 4 + 8:
+                    break
+                dd = norm2(sub(C, Pi))
+                if sm > 0 and dd <= sm * sm and seg_ok(Pi, C):
+                    seg_end, kk = C, d
+                else:
+                    ks = bearing(sub(C, Pi))
+                    cands = [ks] + ([ks - 1, ks + 1] if kF["weave"] == 1 else [])
+                    best = None
+                    hP = g.h1(O[0] + Pi[0], O[1] + Pi[1])
+                    for c_ in cands:
+                        c_ %= 16
+                        Q = add(Pi, off(step, c_))
+                        if norm2(sub(C, Q)) > dd - step * step // 4 or not seg_ok(Pi, Q):
+                            continue
+                        kq = abs(g.h1(O[0] + Q[0], O[1] + Q[1]) - hP) + t["turn_mm"] * cyc(c_, d)
+                        if best is None or kq < best[0]:
+                            best = (kq, Q, c_)
+                    if best is None:
+                        break
+                    seg_end, kk = best[1], best[2]
+                for q in samples([Pi, seg_end])[0][1:]:
+                    if box.at(meet, q):
+                        end, joined = q, True
+                        break
+                    if warren and inside1(Kp, C, q):
+                        end = q
+                        break
+                if end is not None:
+                    break
+                pts.append(seg_end)
+                Pi, d = seg_end, kk
+                ii_ += 1
+                if seg_end == C:
+                    break
+            lane = pts + ([end] if end is not None else [])
+            longe = norm2(sub(lane[-1], P0)) >= (2 * step) ** 2
+            if longe and (joined or warren):
+                lanes.append([5, 5, p.F, wl, 0, lane])
+                meet |= box.disc(samples(lane)[0], wl, 3)
+                pl.lane_log.append((i, "kept" if joined else "kept_blind", lane))
+            else:
+                pl.lane_log.append((i, "short" if not longe else "blind", lane))
+    pl.lanes = lanes
+    streets = streets_a + streets_g + lanes
+    bridges = []
+    for si, s5 in enumerate(streets):
+        if s5[1] == 5:
+            continue   # lanes skip 9.3
+        for b6 in (br_a[si] if si < len(streets_a) else bridges_of(s5)):
+            bridges.append((si, b6))
     # 12 districts
-    rc = kF["core"]
     nsec = t["sectors_" + kn]
     districts = []
     if nsec == 0:
         districts.append([8, kF["home_use"], p.F, 0, 0, list(V)])
     else:
-        corep = [add(C, off(r_k[k] * rc // 1000, k)) for k in range(16)]
-        districts.append([8, 5 if p.kind == 5 else 1, p.F, 0, 0, corep])
+        districts.append([8, 5 if p.kind == 5 else 1, p.F, 0, 0, list(Kp)])
         wsec = 16 // nsec
         races = sector_races(p.shares, nsec)
         for j in range(nsec):
             aj = k0 + j * wsec
-            poly = [V[(aj + q) % 16] for q in range(wsec + 1)] + [corep[(aj + wsec - q) % 16] for q in range(wsec + 1)]
+            poly = [V[(aj + q) % 16] for q in range(wsec + 1)] + [Kp[(aj + wsec - q) % 16] for q in range(wsec + 1)]
             race = races[j]
-            use = 3 if any((kg - aj) % 16 < wsec for kg in gate_rays) else kit_of(ctx, race)["home_use"]
+            use = 3 if any((kg - aj) % 16 < wsec for kg in entry_rays) else kit_of(ctx, race)["home_use"]
             districts.append([8, use, race, 0, 0, poly])
-    districts = [d for d in districts if any(q != d[5][0] for q in d[5])]
+    districts = [dd for dd in districts if any(q != dd[5][0] for q in dd[5])]
     # 13 quays, landings
     quays = []
     for gt in gate_list:
@@ -1238,7 +1498,6 @@ def plan_for(ctx, p):
             c0 = sub(cL, O)
             landings.append([10, 0, p.W, 0, r[0], [c0, add(c0, (8 * (Wc[0] - L[0]), 8 * (Wc[1] - L[1])))]])
     # order and seq (13)
-    nb = len(parts) + len(walls) * 0
     seq0 = len(parts)
     street_seq = [seq0 + 1 + i for i in range(len(streets))]
     parts += streets
@@ -1248,8 +1507,8 @@ def plan_for(ctx, p):
     for pq in plots:
         parts.append([7, pq[0], pq[2], 0, pq[1], pq[3]])
     parts += districts + quays + landings
-    del nb
     pl.streets, pl.bridges, pl.districts, pl.quays, pl.landings = streets, bridges, districts, quays, landings
+    pl.Kp = Kp
     return finish(ctx, pl)
 
 
@@ -1331,14 +1590,14 @@ def derive(w, t, kits, draws=None):
     res.used_races = used
     res.counters = {"empty": sum(1 for pl in plans if pl.empty),
                     "landmarks_unplaced": sum(pl.unplaced for pl in plans),
-                    "floor_walled": ctx.floor_applied, "rays_cut": sum(pl.cut for pl in plans)}
+                    "floor_applied": ctx.floor_applied, "rays_cut": sum(pl.cut for pl in plans)}
     return res
 
 
 def meta_values(t, res):
     m = {"plans." + k: v for k, v in t.items() if k in TUNING_NAMES}
     for k, v in res.counters.items():
-        m["plans." + k] = v   # R-1: plans.floor_walled holds the applied flag
+        m["plans." + k] = v
     return [(k, str(m[k])) for k in META_KEYS]
 
 
@@ -1369,14 +1628,15 @@ def plans_lines(w, res):
             "ruins = %d" % sum(1 for r in rows if r[14] >= 1),
             "by_kit = %s" % "/".join(str(sum(1 for r in rows if r[3] == k)) for k in kit_races),
             "two_kit = %d" % sum(1 for r in rows if r[3] != r[4]), "mixed = %d" % mixed, "walled = %d" % walled,
-            "gates = %d" % cnt(4), "streets = %d" % cnt(5), "bridges = %d" % cnt(6),
+            "gates = %d" % cnt(4), "field_gates = %d" % cnt(4, 3), "streets = %d" % cnt(5), "lanes = %d" % cnt(5, 5),
+            "bridges = %d" % cnt(6),
             "landmarks = %s" % "/".join(str(cnt(7, u)) for u in (10, 11, 12, 13, 14, 15, 16)),
             "landmarks_unplaced = %d" % c["landmarks_unplaced"],
             "across_p50 = %d" % (stand[(len(stand) - 1) // 2] if stand else 0),
             "across_max = %d" % (max(acr.values()) if acr else 0),
             "rays_cut_permille = %d" % (c["rays_cut"] * 1000 // (16 * nonempty) if nonempty else 0),
             "quays = %d" % cnt(9), "landings = %d" % cnt(10), "empty = %d" % c["empty"],
-            "floor_walled = %d" % c["floor_walled"], "parts = %d" % len(parts),
+            "floor_applied = %d" % c["floor_applied"], "parts = %d" % len(parts),
             "point_bytes = %d" % sum(len(pt[7]) for pt in parts)]
 
 
@@ -1447,7 +1707,7 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
     # PL3, PL4
     t = ref_res.ctx.t if ref_res is not None else shipped_tuning()
     lim = 2 * t["r_max_city"] + 256
-    uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2), 5: (1, 2, 3, 4), 6: (1, 2, 3, 4),
+    uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2, 3), 5: (1, 2, 3, 4, 5), 6: (1, 2, 3, 4),
             7: (10, 11, 12, 13, 14, 15, 16), 8: (1, 2, 3, 5, 6, 7, 8), 9: (0,), 10: (0,)}
     byplan = {}
     for pt in parts:
@@ -1487,10 +1747,15 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
         for pt in ps:
             k, u, ref = pt[2], pt[3], pt[6]
             good = True
-            if k == 4:
-                good = ref in road_ids or (ref in site_ids and site_ids[ref][1] == 10)
-            elif k == 5:
-                good = (ref in road_ids or (ref in site_ids and site_ids[ref][1] == 10)) if u in (1, 4) else ref == 0
+            if k == 4:   # a field gate (use 3) names 0
+                good = ref == 0 if u == 3 else (ref in road_ids or (ref in site_ids and site_ids[ref][1] == 10))
+            elif k == 5:   # a main street names its gate's ref, 0 from a field gate; a quay lead its harbour
+                if u == 1:
+                    good = ref == 0 or ref in road_ids or (ref in site_ids and site_ids[ref][1] == 10)
+                elif u == 4:
+                    good = ref in site_ids and site_ids[ref][1] == 10
+                else:
+                    good = ref == 0
             elif k == 6:
                 good = ref in seqs and seqs[ref][2] == 5
             elif k == 7:
@@ -1559,22 +1824,26 @@ def tuning_from_meta(meta, kit_rows, race_key):
 
 
 # --- invariants (24) ------------------------------------------------------------------------------------------------
-def ring_dist2(V, P):
-    """The squared distance (a float, for the note test only) from P to the closed ring V."""
-    best = None
-    for k in range(len(V)):
-        a, b = V[k], V[(k + 1) % len(V)]
-        dx, dy = b[0] - a[0], b[1] - a[1]
-        L2 = dx * dx + dy * dy
-        tt = 0.0 if L2 == 0 else max(0.0, min(1.0, ((P[0] - a[0]) * dx + (P[1] - a[1]) * dy) / L2))
-        ex, ey = a[0] + tt * dx - P[0], a[1] + tt * dy - P[1]
-        dd = ex * ex + ey * ey
-        best = dd if best is None or dd < best else best
-    return best
+def tolerant(bad_fn, S):
+    """24 invariant 3 (R-22): the samples of S that fail bad_fn and have no integer neighbour (of the eight) that passes."""
+    if not S:
+        return []
+    X = np.array([q[0] for q in S], dtype=np.int64)
+    Y = np.array([q[1] for q in S], dtype=np.int64)
+    bad = bad_fn(X, Y)
+    if not bad.any():
+        return []
+    rescued = np.zeros(X.shape, dtype=bool)
+    for dx in (-1, 0, 1):
+        for dy in (-1, 0, 1):
+            if dx or dy:
+                rescued |= ~bad_fn(X + dx, Y + dy)
+    return [S[i] for i in np.nonzero(bad & ~rescued)[0]]
 
 
 def invariant_failures(res):
-    """24 invariants 1 to 6 on a computed result with an independent scan (not the builder's own masks)."""
+    """24 invariants 1 to 9 on a computed result, scanned from the stored parts (not the builder's own masks), with the
+    tolerances of 2 (near, 1.5 m) and 24.3 (eight neighbours)."""
     f = []
     ctx = res.ctx
     g = ctx.ground
@@ -1584,7 +1853,7 @@ def invariant_failures(res):
         f.append("1: plans are not the settlements that ever stood")
     byplan = {}
     for pt in res.parts:
-        byplan.setdefault(pt[0], []).append((pt[2], pt[3], decode_points(pt[7]), pt[5]))
+        byplan.setdefault(pt[0], []).append((pt[1], pt[2], pt[3], decode_points(pt[7]), pt[5]))
     fps = {}
     for pl in res.plans:
         pid = pl.row[0]
@@ -1594,70 +1863,141 @@ def invariant_failures(res):
         p = pl.p
         O, C, V, Wr = p.O, pl.C, pl.V, pl.Wr
         fps[pid] = (p, pl)
-        for kind, use, pts, width in ps:
-            arr = lambda q: (np.array([a[0] for a in q], dtype=np.int64), np.array([a[1] for a in q], dtype=np.int64))  # noqa
-            if kind in (1, 2, 6, 8) or (kind == 5 and use in (1, 2, 3)) or (kind == 7 and use != 16):
-                X, Y = arr(pts)
-                ok = inside_arr(V, C, X, Y) | on_ring_arr(V, X, Y)
-                if not ok.all():
-                    # off() rounding beside a short ray (notes R-21): a point within 1.5 m of the ring is a note; for a
-                    # main street this is its gate point W_k = C + off(b_k, k) beside a short neighbour ray
-                    near = all(ring_dist2(V, (int(X[i]), int(Y[i]))) * 4 <= 9 for i in range(len(pts)) if not ok[i])
-                    tag = "4" if kind in (1, 5, 7) and not near else "R-21"
-                    f.append("%s: p%d kind %d use %d leaves the footprint" % (tag, pid, kind, use))
-            if kind in (5, 6) and use in (1, 2, 3) or (kind == 7 and use == 10):
-                X, Y = arr(pts)   # 24.4 speaks of points; samples between two built points may cut a corner (R-21)
-                if not (inside_arr(Wr, C, X, Y) | on_ring_arr(Wr, X, Y)).all():
-                    tag = "4" if kind in (5, 7) else "R-21"
-                    f.append("%s: p%d kind %d use %d is not built" % (tag, pid, kind, use))
-            if kind == 3:
-                X, Y = arr(pts)
-                if g.wet(O[0] + X, O[1] + Y).any():
-                    f.append("3: p%d wall point wet" % pid)
-                X, Y = arr(samples(pts)[0])
-                if g.wet(O[0] + X, O[1] + Y).any():
-                    f.append("R-22: p%d wall sample wet after resampling" % pid)
+
+        def owf(X, Y):
+            return g.open_water(O[0] + X, O[1] + Y)
+
+        def wetf(X, Y):
+            return g.wet(O[0] + X, O[1] + Y)
+        street_samples = {}
+        for seq, kind, use, pts, width in ps:
+            # 4: inside the footprint or near it; built or near the build ring
+            if kind in (1, 2, 6, 8) or (kind == 5 and use in (1, 2, 3, 5)) or (kind == 7 and use != 16):
+                for q in pts:
+                    if not inside1(V, C, q) and not near_boundary(V, q):
+                        f.append("4: p%d part %d kind %d use %d point %d,%d leaves the footprint" % (
+                            pid, seq, kind, use, q[0], q[1]))
+                        break
+            if (kind == 5 and use in (1, 2, 3, 5)) or kind == 6 or (kind == 7 and use == 10):
+                for q in pts:
+                    if not inside1(Wr, C, q) and not near_boundary(Wr, q):
+                        f.append("4: p%d part %d kind %d use %d point %d,%d is not built" % (
+                            pid, seq, kind, use, q[0], q[1]))
+                        break
+            # 3
+            if kind == 3 and tolerant(wetf, samples(pts)[0]):
+                f.append("3: p%d wall %d on wet ground" % (pid, seq))
+            if kind == 6 and use == 5:
+                f.append("3: p%d bridge %d of a lane" % (pid, seq))
             if kind == 5:
-                X, Y = arr(pts)
-                if g.open_water(O[0] + X, O[1] + Y).any():
-                    f.append("3: p%d street point on open water" % pid)
-                X, Y = arr(samples(pts)[0])
-                if g.open_water(O[0] + X, O[1] + Y).any():
-                    f.append("R-22: p%d street sample on open water after resampling" % pid)
-                rv = g.river(O[0] + X, O[1] + Y)
-                if rv.any():   # every river sample lies between the two points of a bridge, both samples of the street
-                    S5 = samples(pts)[0]
-                    pos = {q: i for i, q in reversed(list(enumerate(S5)))}
+                S5 = samples(pts)[0]
+                street_samples[seq] = (S5, width, use)
+                if use == 5:
+                    if tolerant(wetf, S5):
+                        f.append("3: p%d lane %d on wet ground" % (pid, seq))
+                    continue
+                if tolerant(owf, S5):
+                    f.append("3: p%d street %d on open water" % (pid, seq))
+                X = np.array([q[0] for q in S5], dtype=np.int64)
+                Y = np.array([q[1] for q in S5], dtype=np.int64)
+                rv = g.river(O[0] + X, O[1] + Y) & ~g.open_water(O[0] + X, O[1] + Y)
+                if rv.any():   # every river sample between the two points of a bridge of this street
                     spans = []
-                    for k2, u2, p2, w2 in ps:
-                        if k2 == 6 and p2[0] in pos and p2[1] in pos:
-                            spans.append((pos[p2[0]], max(i for i, q in enumerate(S5) if q == p2[1])))
-                    if any(rv[i] and not any(a <= i <= b for a, b in spans) for i in range(len(S5))):
-                        f.append("3: p%d street on a river without a bridge" % pid)
-        plots = [(use, pts) for kind, use, pts, _w in ps if kind == 7]
+                    for seq2, k2, u2, p2, w2 in ps:
+                        if k2 != 6 or len(p2) != 2:
+                            continue
+                        a = [i for i, q in enumerate(S5) if q == p2[0]]
+                        z = [i for i, q in enumerate(S5) if q == p2[1]]
+                        if a and z:
+                            spans.append((a[0], z[-1]))
+                    if any(rv[i] and not any(a <= i <= z for a, z in spans) for i in range(len(S5))):
+                        f.append("3: p%d street %d on a river without a bridge" % (pid, seq))
+        # 3, 5 on the raster points of the plots (10)
+        plots = [(seq, use, pts) for seq, kind, use, pts, _w in ps if kind == 7]
         M2 = (max(pl.r) + 8) // 2
         ii = np.arange(-M2, M2 + 1, dtype=np.int64)
         JJ, II = np.meshgrid(ii, ii, indexing="ij")
         RX, RY = C[0] + 2 * II, C[1] + 2 * JJ
         res_m = reserved_mask(ctx, p, O[0] + RX, O[1] + RY)
         wet = g.wet(O[0] + RX, O[1] + RY)
+        k0 = pl.row[12]
+
+        def at_square_slot(use, pts):   # a seat placed at the square's slot (11.2 stage 3), and the square itself
+            if use == 10:
+                return True
+            if use != 11:
+                return False
+            sx, sy = sum(q[0] for q in pts), sum(q[1] for q in pts)
+            if (sx, sy) != (4 * C[0], 4 * C[1]):
+                return False
+            return any(plot_corners(C, h, k0) == pts for h in range(3, 40))
         masks = []
-        for use, pts in plots:
+        for seq, use, pts in plots:
             m = in_plot(pts, RX, RY)
             if use != 16:   # R-20: the burial ground lies on its reserved cell by rule
                 if (m & wet).any():
                     f.append("3: p%d plot %d wet" % (pid, use))
                 if (m & res_m).any():
                     f.append("5: p%d plot %d on a reserved cell" % (pid, use))
-            masks.append((use, m))
+            masks.append((use, m, pts))
         for i in range(len(masks)):
             for j in range(i + 1, len(masks)):
-                if (masks[i][1] & masks[j][1]).any() and 16 not in (masks[i][0], masks[j][0]):
+                if 16 in (masks[i][0], masks[j][0]):
+                    continue
+                if (masks[i][1] & masks[j][1]).any():
                     f.append("5: p%d plots %d and %d overlap" % (pid, masks[i][0], masks[j][0]))
+        # 5: plots and streets (R-25): the raster points of a plot are not marked (10 (1)) by a street of 9.1 or the
+        # ring; no grid or lane sample lies inside a plot farther than 1.5 m from its edge. The square and a seat at
+        # the square's slot are exempt (streets meet there), and the burial ground.
+        for use, m, pts in masks:
+            if use == 16 or at_square_slot(use, pts) or not m.any():
+                continue
+            PX, PY = RX[m], RY[m]
+            for seq, (S5, width, su) in street_samples.items():
+                if su in (3, 5):
+                    for q in S5:
+                        if bool(in_plot(pts, np.array([q[0]]), np.array([q[1]]))[0]) and not near_boundary(pts, q):
+                            f.append("5: p%d plot %d holds a sample of street %d (use %d)" % (pid, use, seq, su))
+                            break
+                else:
+                    q = np.array(S5, dtype=np.int64)
+                    hit = False
+                    for a in range(len(PX)):
+                        if (4 * ((q[:, 0] - PX[a]) ** 2 + (q[:, 1] - PY[a]) ** 2) <= width * width).any():
+                            hit = True
+                            break
+                    if hit:
+                        f.append("5: p%d plot %d overlaps street %d (use %d)" % (pid, use, seq, su))
+        # 6
         kn = KINDS[p.kind - 1]
         lim = 2 * t["r_max_" + kn] * t["ray_cap"] // 1000
         if max(pl.r[k] + pl.r[k + 8] for k in range(8)) > lim:
             f.append("6: p%d across" % pid)
+        # 8: lanes join (a kit with a ring) and are at least two steps long
+        kF = kit_of(ctx, p.F)
+        step = t["step_m"]
+        for seq, (S5, width, su) in street_samples.items():
+            if su != 5:
+                continue
+            pts = next(x[3] for x in ps if x[0] == seq)
+            if norm2(sub(pts[-1], pts[0])) < (2 * step) ** 2:
+                f.append("8: p%d lane %d is short" % (pid, seq))
+            if kF["ring"] > 0:
+                q = pts[-1]
+                if not any(4 * norm2(sub(q, pp)) <= (w2 + 3) ** 2 for s2, (S2, w2, u2) in street_samples.items()
+                           if s2 < seq for pp in S2):
+                    f.append("8: p%d lane %d ends blind" % (pid, seq))
+        # 9: gates (from the gate parts: a gate's middle is W_k)
+        mids = [((pts[0][0] + pts[1][0]) // 2, (pts[0][1] + pts[1][1]) // 2) for _s, kind, _u, pts, _w in ps if kind == 4]
+        gate_rays = [k for k in range(16) if Wr[k] in mids and pl.b[k] > 0]
+        off_c = [m for m in mids if m != C]   # R-30: gates on rays with b_k 0 all lie at C
+        if len(set(off_c)) != len(off_c):
+            f.append("9: p%d two gates share a ray" % pid)
+        if len(mids) < t["gates_min_" + kn]:
+            free = [k for k in range(16) if k not in gate_rays and pl.b[k] > 0 and
+                    not bool(g.wet(np.array([O[0] + Wr[k][0]]), np.array([O[1] + Wr[k][1]]))[0])]
+            if free:
+                f.append("9: p%d has %d gates and a free ray %d" % (pid, len(mids), free[0]))
     # 2: footprints disjoint with a gap: every footprint point (vertex) is allowed for its own plan only
     for pid, (p, pl) in fps.items():
         for q in pl.V:
@@ -1674,7 +2014,7 @@ def invariant_failures(res):
 GOLDEN_CASES = ([("plans-small-%d-512" % s, "small", "shipped-%d-512" % s) for s in range(5)] +
                 [("shipped-%d-1024" % s, "small", "shipped-%d-1024" % s) for s in range(2)] +
                 [("plans-crowd-0-512", "crowd", "shipped-0-512"), ("plans-nowall-0-512", "nowall", "shipped-0-512"),
-                 ("plans-ferry-251-512", "ferry", "ferry-251-512")])
+                 ("plans-ferry-251-512", "ferry", "ferry-251-512"), ("plans-r2-0-512", "r2", "shipped-0-512")])
 IDENTITY_CASES = ("shipped-0-1024", "shipped-1-1024")
 READER_CASE = "plans-small-0-512"
 
@@ -1682,7 +2022,7 @@ READER_CASE = "plans-small-0-512"
 def world_lines(name, w, t, kits):
     res = derive(w, t, kits)
     out = ["case %s plans %d parts %d" % (name, len(res.rows), len(res.parts)),
-           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, 19)),
+           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, 20)),
            "case %s table site_plan %s" % (name, table_hash(res.rows, 20)),
            "case %s table plan_part %s" % (name, table_hash(res.parts, 8))]
     out += ["case %s meta plans.%s %d" % (name, k, v) for k, v in sorted(res.counters.items())]
@@ -1739,6 +2079,11 @@ def corruptions(w, res):
     p2 = [list(p) for p in parts]
     p2[nz][6] = 999999
     add("gate_ref", pt=p2)
+    fg = next((i for i, p in enumerate(parts) if p[2] == 4 and p[3] == 3), None)
+    if fg is not None:
+        p2 = [list(p) for p in parts]
+        p2[fg][6] = 1
+        add("field_gate_ref", pt=p2)
     m2 = dict(meta)
     m2["plans.rays_cut"] = str(int(m2["plans.rays_cut"]) + 1)
     add("meta_counter", mt=m2)
@@ -1773,7 +2118,7 @@ def reader_lines(w, res):
 
 
 def golden_text(inputs=INPUTS):
-    L = ["# P6-08 settlement plans: golden vectors (docs/specs/p6-08-settlement-plans.md r2, 27.3).",
+    L = ["# P6-08 settlement plans: golden vectors (docs/specs/p6-08-settlement-plans.md r3a, 27.3).",
          "# Written by worldgen/tests/reference/p6_08_plans_reference.py golden from the spec alone; never from C++",
          "# output. World cases from 0.53.0 input worlds (the stage reads only tables and layers that exist at 0.53.0):",
          "# `generate --seed S --map-size Z --data game/data` (plans-ferry: --data worldgen/tests/data/ferry).",
@@ -1788,7 +2133,7 @@ def golden_text(inputs=INPUTS):
     for key in RACE_KEYS:
         L.append("kit %s %s" % (key, " ".join(str(sk[key][n]) for n in KIT_NAMES)))
     L += ["field %s %d %d %d" % f for f in TUNING_FIELDS]
-    for fx in ("crowd", "nowall"):
+    for fx in ("crowd", "nowall", "r2"):
         L += ["fixture %s %s %d" % (fx, k, v) for k, v in sorted(FIXTURES[fx][0].items())]
         L += ["fixture %s kit %s %s %d" % (fx, key, k, v) for key, e in sorted(FIXTURES[fx][1].items())
               for k, v in sorted(e.items())]
@@ -1869,6 +2214,26 @@ def vector_lines():
         S, idx = samples(pts)
         L.append("samples %s %s | %s" % (";".join("%d,%d" % q for q in pts), ";".join("%d,%d" % q for q in S),
                                          ",".join(map(str, idx))))
+    for a, b in ((0, 0), (0, 8), (0, 9), (15, 0), (3, 12), (12, 3), (4, 13)):
+        L.append("dist16 %d %d %d" % (a, b, cyc(a, b)))
+    for Q, P, cl in (([(0, 0), (10, 0)], (5, 1), 0), ([(0, 0), (10, 0)], (5, 2), 0), ([(0, 0), (10, 0)], (11, 1), 0),
+                     ([(0, 0), (10, 0)], (12, 0), 0), ([(4, 4), (-4, 4), (-4, -4), (4, -4)], (0, 0), 1),
+                     ([(4, 4), (-4, 4), (-4, -4), (4, -4)], (5, 0), 1), ([(4, 4), (-4, 4), (-4, -4), (4, -4)], (3, 0), 1),
+                     ([(4, 4), (-4, 4), (-4, -4), (4, -4)], (2, 0), 1), ([(0, 0)], (1, 1), 0)):
+        L.append("near %s %d,%d %d %d" % (";".join("%d,%d" % q for q in Q), P[0], P[1], cl, int(near_boundary(Q, P, cl == 1))))
+    for wv, sp in (([46] * 16, 1350), ([44, 30, 46] + [46] * 13, 1350), ([46] * 8 + [20, 46, 22] + [46] * 5, 1350),
+                   ([16, 16, 16, 4, 16, 4] + [16] * 10, 1350), ([40, 0, 40] + [40] * 13, 1000), ([40, 0, 40] + [40] * 13, 2000),
+                   ([40, 0, 40] + [40] * 13, 0), ([10, 2] * 8, 1350)):
+        L.append("spike %d %s | %s" % (sp, " ".join(map(str, wv)), " ".join(map(str, spikes(wv, sp)))))
+    full = [46] * 16
+    for entry, b, dry, r, k0, gm in (([4], full, [True] * 16, full, 4, 2), ([4], full, [True] * 16, full, 4, 3),
+                                     ([], full, [True] * 16, full, 5, 4), ([4], full, [k != 12 for k in range(16)],
+                                     [46] * 11 + [40, 46, 44] + [46] * 2, 4, 2), ([0, 8], full, [True] * 16, full, 0, 0),
+                                     ([2], [0] * 8 + [46] * 8, [True] * 16, full, 2, 4), ([], full, [False] * 16, full, 0, 3),
+                                     ([], full, [True] * 16, full, 0, 16)):
+        L.append("fieldgates %s k0 %d min %d dry %s b0 %d r %s | %s" % (
+            ",".join(map(str, entry)) or "-", k0, gm, "".join("1" if d else "0" for d in dry), b[0],
+            " ".join(map(str, r)), ",".join(map(str, field_gate_rays(entry, b, dry, r, k0, gm))) or "-"))
     for seed in (0, 42):
         for s in (1, 7, 100):
             for k in (0, 1, 15):
@@ -1887,14 +2252,25 @@ def example_lines():
     j = 120 - 80
     f = min(max(1000 + j, 100), t["ray_cap"])
     L.append("example26 ray1 j %d f %d R1 %d off30 %d %d" % ((j, f, (46 * f // 1000) // 2 * 2) + off(30, 1)))
+    w = [44, 30, 46] + [46] * 5 + [20, 46, 22] + [46] * 5
+    rr = spikes(w, t["spike"])
+    L.append("example26 spike r1 %d r9 %d" % (rr[1], rr[9]))
+    dry = [k != 12 for k in range(16)]
+    rg = [46] * 16
+    rg[11], rg[13] = 40, 44
+    L.append("example26 fieldgate %s" % ",".join(map(str, field_gate_rays([4], [46] * 16, dry, rg, 4, t["gates_min_village"]))))
     P = (40, 0)
     ks = bearing(sub((0, 0), P))
     c = [add(P, off(8, kk)) for kk in (ks, ks - 1, ks + 1)]
     L.append("example26 street kstar %d cands %s progress %d dists %s" % (
         ks, " ".join("%d,%d" % q for q in c), norm2(P) - 64 // 4, " ".join(str(norm2(q)) for q in c)))
     dh = (400, 150, 150)
-    best = min(range(3), key=lambda i: (dh[i], i))
-    L.append("example26 street P1 %d,%d" % c[best])
+    keys = [dh[i] + t["turn_mm"] * cyc(bearing(sub(c[i], P)), 12) for i in range(3)]
+    best = min(range(3), key=lambda i: (keys[i], i))
+    L.append("example26 street keys %s P1 %d,%d" % ((" ".join(map(str, keys)),) + c[best]))
+    L.append("example26 straight %d %d" % (norm2((24, 0)), t["straight_m"] ** 2))
+    b6 = 44
+    L.append("example26 lane r0 %d ring %d" % (((b6 - t["wall_m"] - 4) // 2) * 2, (b6 * 500 // 1000) // 2 * 2))
     L.append("example26 sectors %s" % ",".join(map(str, sector_races([(5, 610), (1, 390)], 4))))
     L.append("example26 blob %s" % encode_points([(-3, 5), (4, 5)]).hex())
     return L
@@ -2010,6 +2386,14 @@ def grid_facts(gd, res):
         out.append("s%d R %d Rcap %d walled %d empty %d" % (s, pl.p.R, pl.p.Rcap, pl.p.walled, int(pl.empty)))
         out.append("s%d C %d,%d k0 %d" % (s, pl.C[0], pl.C[1], pl.k0))
         out.append("s%d r %s" % (s, " ".join(map(str, pl.r))))
+        out.append("s%d w %s" % (s, " ".join(map(str, pl.w))))
+        out.append("s%d gates %s" % (s, " ".join("%d:%s" % (gt["ray"], "f" if gt["field"] else gt["cls"])
+                                                 for gt in pl.gates) or "-"))
+        out.append("s%d lanes %s" % (s, " ".join("%d:%s" % e[:2] for e in pl.lane_log) or "-"))
+        for e in pl.lane_log:
+            out.append("s%d lane %d %s %s" % (s, e[0], e[1], ";".join("%d,%d" % q for q in e[2]) or "-"))
+        out.append("s%d gridstops %d spike_emptied %d seat_stage %d" % (
+            s, pl.grid_river_stops, int(pl.spike_emptied), getattr(pl, "seat_stage", 0)))
         for k in range(16):
             out.append("s%d ray %d r %d Rk %d" % (s, k, pl.r[k], pl.Rk[k] if hasattr(pl, "Rk") else 0))
         for kind in range(1, 11):
@@ -2022,8 +2406,8 @@ def grid_facts(gd, res):
             out.append("s%d part %d kind %d use %d race %d width %d ref %d pts %s" % (
                 s, i + 1, pt[0], pt[1], pt[2], pt[3], pt[4], ";".join("%d,%d" % q for q in pt[5])))
         out.append("s%d row %s" % (s, " ".join(str(v) for v in pl.row[:19])))
-    out.append("meta empty %d landmarks_unplaced %d floor_walled %d rays_cut %d" % (
-        res.counters["empty"], res.counters["landmarks_unplaced"], res.counters["floor_walled"],
+    out.append("meta empty %d landmarks_unplaced %d floor_applied %d rays_cut %d" % (
+        res.counters["empty"], res.counters["landmarks_unplaced"], res.counters["floor_applied"],
         res.counters["rays_cut"]))
     return out
 
@@ -2142,6 +2526,25 @@ def draw_plan(w, res, sid, out, scale=2):
             rr = max(1, width * scale // 2)
             m = (((U - q[0]) * scale) ** 2 + ((Vv - q[1]) * scale) ** 2) <= rr * rr
             img[m] = rgb
+    # roads (L-P12): kinds 1 to 3 in force at Y_s, segments between chain cells not open water, outside the footprint
+    fp = poly_mask(pl.V) if not pl.empty else np.zeros(U.shape, dtype=bool)
+    lox, hix, loy, hiy = O[0] + C[0] - half, O[0] + C[0] + half, O[1] + C[1] - half, O[1] + C[1] + half
+    for rd in ctx.w.roads:
+        if rd[1] not in (1, 2, 3) or not in_force_road(rd, pl.p.Y) or not rd[8]:
+            continue
+        ch = rd[8]
+        if not any(lox - 16 <= 16 * c[0] + 8 <= hix + 16 and loy - 16 <= 16 * c[1] + 8 <= hiy + 16 for c in ch):
+            continue
+        rw = 4 if rd[2] >= 2 else 2
+        for a, b2 in zip(ch, ch[1:]):
+            A = (16 * a[0] + 8 - O[0], 16 * a[1] + 8 - O[1])
+            B = (16 * b2[0] + 8 - O[0], 16 * b2[1] + 8 - O[1])
+            if g.open_water(np.array([A[0] + O[0], B[0] + O[0]]), np.array([A[1] + O[1], B[1] + O[1]])).any():
+                continue
+            for q in samples([A, B])[0]:
+                rr = max(1, rw * scale // 2)
+                m = ((((U - q[0]) * scale) ** 2 + ((Vv - q[1]) * scale) ** 2) <= rr * rr) & ~fp
+                img[m] = (130, 100, 70)
     rkey = dict(ctx.w.races)
     for pt in pl.parts:
         k, use, race, width, pts = pt[0], pt[1], pt[2], pt[3], pt[5]
@@ -2184,12 +2587,12 @@ def table_bytes(res):
     p = os.path.join(d, "t.db")
     c = sqlite3.connect(p)
     c.execute("PRAGMA page_size = 4096")
-    c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL) STRICT")  # noqa: E501
+    c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL) STRICT")  # noqa: E501
     c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL) STRICT")  # noqa: E501
     c.execute("CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY (plan, seq)) STRICT, WITHOUT ROWID")  # noqa: E501
     c.commit()
     base = c.execute("PRAGMA page_count").fetchone()[0]
-    c.executemany("INSERT INTO plan_kit VALUES (%s)" % ",".join("?" * 19), res.kit_rows)
+    c.executemany("INSERT INTO plan_kit VALUES (%s)" % ",".join("?" * 20), res.kit_rows)
     c.executemany("INSERT INTO site_plan VALUES (%s)" % ",".join("?" * 20), res.rows)
     c.executemany("INSERT INTO plan_part VALUES (?,?,?,?,?,?,?,?)", res.parts)
     c.commit()
@@ -2209,10 +2612,9 @@ def census_one(args):
     kv = dict(ln.split(" = ", 1) for ln in plans_lines(w, res)[1:])
     inv = invariant_failures(res)
     out = {"seed": w.seed, "plans": len(res.rows), "empty": res.counters["empty"],
-           "inv_hard": [x for x in inv if not x.startswith("R-")][:3],
-           "r21": sum(1 for x in inv if x.startswith("R-21")), "r22": sum(1 for x in inv if x.startswith("R-22")),
+           "inv_hard": inv[:3], "inv_n": len(inv),
            "unplaced": res.counters["landmarks_unplaced"], "cut": res.counters["rays_cut"],
-           "cut_permille": int(kv["rays_cut_permille"]), "floor": res.counters["floor_walled"],
+           "cut_permille": int(kv["rays_cut_permille"]), "floor": res.counters["floor_applied"],
            "bytes": table_bytes(res), "point_bytes": int(kv["point_bytes"])}
     towns, cities, slim, near = [], [], [0, 0], 0
     seats_cap, seats_placed, lm_total, cut_plans, nonempty = 0, 0, 0, 0, 0
@@ -2220,8 +2622,22 @@ def census_one(args):
     walled_any, seat_any, tg_any, ruin_exists, ruin_plan = 0, 0, 0, 0, 0
     weave = []
     smallest = {3: None, 4: None}
+    fg = {}        # PN13: kind -> [plans, field gates]
+    lanes = {}     # kit -> [standing towns and cities, lanes kept, dropped short, dropped blind]
+    gstops, spike_empty = 0, 0
     for pl in res.plans:
         p = pl.p
+        gstops += pl.grid_river_stops
+        spike_empty += int(pl.spike_emptied)
+        e = fg.setdefault(p.kind, [0, 0])
+        e[0] += 1
+        e[1] += sum(1 for gt in pl.gates if gt["field"])
+        if p.kind in (3, 4):
+            le = lanes.setdefault(pl.row[3], [0, 0, 0, 0])
+            le[1] += sum(1 for x in pl.lane_log if x[1] in ("kept", "kept_blind"))
+            le[2] += sum(1 for x in pl.lane_log if x[1] == "short")
+            le[3] += sum(1 for x in pl.lane_log if x[1] == "blind")
+            le[0] += int(p.standing and not pl.empty)
         if p.F != p.W:
             two_kit += 1
         if pl.empty:
@@ -2258,7 +2674,8 @@ def census_one(args):
                 "lm_total": lm_total, "cut_plans": cut_plans, "nonempty": nonempty, "mixed": (mixed_need, mixed_ok),
                 "two_kit": two_kit, "walled": walled_any, "seat": seat_any, "tg": tg_any,
                 "gates_largest": len(largest.gates) if largest else 0, "ruin_exists": ruin_exists,
-                "ruin_plan": ruin_plan, "weave": weave,
+                "ruin_plan": ruin_plan, "weave": weave, "fg": fg, "lanes": lanes, "gstops": gstops,
+                "spike_empty": spike_empty,
                 "founding_races": len({p.F for p in ctx.S}), "kits": len({pl.row[3] for pl in res.plans})})
     Os = [(p.O, p.id) for p in ctx.S]
     for i in range(len(Os)):
@@ -2291,10 +2708,9 @@ def census(folder, tname="shipped", jobs=3):
             return []
         o = ["## %s: %d worlds (seeds %d to %d)" % (name, len(ws), min(r["seed"] for r in ws), max(r["seed"] for r in ws))]
         hw_ = [r for r in ws if r["inv_hard"]]
-        o.append("PN1 worlds with a hard invariant failure %d%s; R-21 notes %d in %d worlds, R-22 notes %d in %d worlds" % (
-            len(hw_), (" (first: seed %d %s)" % (hw_[0]["seed"], hw_[0]["inv_hard"])) if hw_ else "",
-            sum(r["r21"] for r in ws), sum(1 for r in ws if r["r21"]), sum(r["r22"] for r in ws),
-            sum(1 for r in ws if r["r22"])))
+        o.append("PN1 worlds with an invariant failure %d, failures %d%s" % (
+            len(hw_), sum(r["inv_n"] for r in ws),
+            (" (first: seed %d %s)" % (hw_[0]["seed"], hw_[0]["inv_hard"])) if hw_ else ""))
         o.append("PN3 empty plans: total %d, worlds with any %d" % (sum(r["empty"] for r in ws),
                                                                      sum(1 for r in ws if r["empty"])))
         tw = [x for r in ws for x in r["towns"]]
@@ -2302,7 +2718,7 @@ def census(folder, tname="shipped", jobs=3):
         sl = [sum(r["slim"][0] for r in ws), sum(r["slim"][1] for r in ws)]
         st = [(r["smallest"][3], r["seed"]) for r in ws if r["smallest"][3]]
         sc = [(r["smallest"][4], r["seed"]) for r in ws if r["smallest"][4]]
-        o.append("PN4 across towns median %s (n %d), cities median %s (n %d); reach 60%% of 2R: %d of %d (%.1f%%); "
+        o.append("PN4 across towns median %s (n %d), cities median %s (n %d); reach 60%% of 2R: %d of %d (%.1f%%, bound 90); "
                  "smallest town %s, smallest city %s; anchor pairs < 300 m: %d" % (
                      median(tw), len(tw), median(ci), len(ci), sl[1], sl[0], 100 * sl[1] / max(1, sl[0]),
                      min(st) if st else None, min(sc) if sc else None, sum(r["near"] for r in ws)))
@@ -2321,7 +2737,7 @@ def census(folder, tname="shipped", jobs=3):
         o.append("PN8 plans with F != W (kit != owner_kit): %d" % sum(r["two_kit"] for r in ws))
         fl = ["walled", "seat", "tg"]
         o.append("PN9 worlds failing: walled %d, seat %d, temple-or-guild %d, gates<3 in largest %d, ruin plan "
-                 "missing %d; minimum gates in the largest plan %d (seed %d); floor_walled applied in %d" % (
+                 "missing %d; minimum gates in the largest plan %d (seed %d); floor_applied in %d" % (
                      sum(1 for r in ws if not r["walled"]), sum(1 for r in ws if not r["seat"]),
                      sum(1 for r in ws if not r["tg"]), sum(1 for r in ws if r["gates_largest"] < 3),
                      sum(1 for r in ws if r["ruin_exists"] and not r["ruin_plan"]),
@@ -2340,6 +2756,25 @@ def census(folder, tname="shipped", jobs=3):
                      median(cp), min(cp), max(cp), sum(r["cut_plans"] for r in ws), sum(r["nonempty"] for r in ws),
                      100 * sum(r["cut_plans"] for r in ws) / max(1, sum(r["nonempty"] for r in ws)), sum(wv), len(wv),
                      100 * sum(wv) / max(1, len(wv))))
+        fgk = {}
+        for r in ws:
+            for k, (n_, g_) in r["fg"].items():
+                e = fgk.setdefault(k, [0, 0])
+                e[0] += n_
+                e[1] += g_
+        o.append("PN13 field gates per plan by kind: %s" % ", ".join(
+            "%d: %.2f (%d plans)" % (k, e[1] / max(1, e[0]), e[0]) for k, e in sorted(fgk.items())))
+        lk = {}
+        for r in ws:
+            for k, v in r["lanes"].items():
+                e = lk.setdefault(k, [0, 0, 0, 0])
+                for i in range(4):
+                    e[i] += v[i]
+        o.append("PN13 lanes per standing town and city by kit: %s" % (", ".join(
+            "%s: %.2f kept, dropped short %d, blind %d (%d plans)" % (k, e[1] / max(1, e[0]), e[2], e[3], e[0])
+            for k, e in sorted(lk.items())) or "-"))
+        o.append("PN13 grid streets stopped at a river %d; plans emptied by spikes %d (expected 0)" % (
+            sum(r["gstops"] for r in ws), sum(r["spike_empty"] for r in ws)))
         by = [r["bytes"] for r in ws]
         o.append("PN11 three tables bytes median %s, max %d; point bytes median %s; plans median %s" % (
             median(by), max(by), median([r["point_bytes"] for r in ws]), median([r["plans"] for r in ws])))
@@ -2350,7 +2785,7 @@ def census(folder, tname="shipped", jobs=3):
 
 # --- fixtures -------------------------------------------------------------------------------------------------------
 def write_fixtures():
-    for fx in ("small", "crowd", "nowall", "ferry"):
+    for fx in ("small", "crowd", "nowall", "ferry", "r2"):
         base = os.path.join(DATA_DIR, fx)
         os.makedirs(os.path.join(base, "derive"), exist_ok=True)
         os.makedirs(os.path.join(base, "plan_kits"), exist_ok=True)
@@ -2387,6 +2822,19 @@ def selfcheck(inputs=INPUTS):
     ok((46 * 1040 // 1000) // 2 * 2 == 46, "26: R1")
     ok(encode_points([(-3, 5), (4, 5)]) == bytes.fromhex("02050a0e00"), "26: blob")
     ok(sector_races([(5, 610), (1, 390)], 4) == [5, 5, 1, 1], "26: sectors")
+    st = shipped_tuning()
+    wv = [44, 30, 46] + [46] * 5 + [20, 46, 22] + [46] * 5
+    ok(spikes(wv, st["spike"])[1] == 30 and spikes(wv, st["spike"])[9] == 28, "26: spikes r_1 30, r_9 28")
+    rg = [46] * 16
+    rg[11], rg[13] = 40, 44
+    ok(field_gate_rays([4], [46] * 16, [k != 12 for k in range(16)], rg, 4, st["gates_min_village"]) == [13],
+       "26: field gate on ray 13")
+    ok([150 + st["turn_mm"] * cyc(bearing(sub(q, (40, 0))), 12) for q in ((33, 3), (33, -3))] == [450, 450] and
+       cyc(bearing((-8, 0)), 12) == 0, "26: street keys 400 450 450")
+    ok(norm2((24, 0)) <= st["straight_m"] ** 2 and norm2((32, 0)) > st["straight_m"] ** 2, "26: straight at (24, 0)")
+    ok(((44 - st["wall_m"] - 4) // 2) * 2 == 36 and (44 * 500 // 1000) // 2 * 2 == 22, "26: lane r0 36, ring 22")
+    ok(spikes([5, 0, 7], 0) == [5, 0, 7], "spike 0 leaves the values")
+    ok(len(TUNING_FIELDS) == 74 and len(KIT_FIELDS) == 33 and len(META_KEYS) == 78, "15, 14, 16: field counts")
     # blob round trips
     import random
     rng = random.Random(1)

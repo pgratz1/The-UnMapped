@@ -82,7 +82,7 @@ inline wd::ContentSet with_fields(const wd::ContentSet& base, const std::string&
     REQUIRE_MESSAGE(used == edits.size(), kind << "." << id << ": a fixture field is not in the data");
     return c;
 }
-// 27.4 plans-small (the shipped content), plans-crowd, plans-nowall: the edits of worldgen/tests/data/plans/<name>/
+// 27.4 plans-small (the shipped content), plans-crowd, plans-nowall, plans-r2: the edits of worldgen/tests/data/plans/<name>/
 // applied to the shipped content; plans-ferry: the ferry data root of P6-06a. Before integration the data has no plan
 // fields, so each is its base content.
 inline const wd::ContentSet& plans_content(const std::string& name) {
@@ -90,7 +90,7 @@ inline const wd::ContentSet& plans_content(const std::string& name) {
     const auto it = cache.find(name);
     if (it != cache.end()) return it->second;
     wd::ContentSet c = name == "ferry" ? p606aapi::ferry_content() : shipped();
-    if (INTEGRATED && (name == "crowd" || name == "nowall")) {
+    if (INTEGRATED && (name == "crowd" || name == "nowall" || name == "r2")) {
         const std::string dir = p608_f::fixture_dir(name);
         const auto t = p608_f::read_ints(dir + "/derive/plans.toml");
         if (!t.empty()) c = with_fields(c, "derive", "plans", t);
@@ -104,14 +104,14 @@ inline const wd::ContentSet& plans_content(const std::string& name) {
 // The port's tuning and kits of a fixture (the shipped values with the fixture's edits).
 inline Tuning fixture_tuning(const std::string& name) {
     Tuning t = p608_f::shipped_tuning();
-    if (name == "crowd" || name == "nowall") {
+    if (name == "crowd" || name == "nowall" || name == "r2") {
         for (const auto& [k, v] : p608_f::read_ints(p608_f::fixture_dir(name) + "/derive/plans.toml")) t[k] = v;
     }
     return t;
 }
 inline std::map<std::string, p608_f::Kit> fixture_kits(const std::string& name) {
     auto kits = p608_f::shipped_kits();
-    if (name == "crowd" || name == "nowall") {
+    if (name == "crowd" || name == "nowall" || name == "r2") {
         for (const std::string& key : p608_f::race_keys()) {
             const std::string f = p608_f::fixture_dir(name) + "/plan_kits/" + key + ".toml";
             if (!std::filesystem::exists(f)) continue;

@@ -1,4 +1,4 @@
-// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r2), 27.1 `worldgen-tests-plans-unit`: the primitives of
+// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r3a), 27.1 `worldgen-tests-plans-unit`: the primitives of
 // 2, 4, 6, 7.4, 8, 12 and 13 with small hand-checked inputs, the port (p6_08_checks.hpp) against the golden file's vector
 // lines, the 26 example, and after integration the engine's plan_off, plan_bearing and blob codec on the same inputs.
 // The plan grammar's steps (centre search, ray stops, wall runs, street walk, ring, grid, bridges, slots, the seat
@@ -169,9 +169,14 @@ TEST_CASE("P6-08 6.2: separation at D = 16 with the shipped gap") {
 
 TEST_CASE("P6-08 26: the worked example with injected draws") {
     const std::vector<std::string> L = example_lines();
-    REQUIRE(L.size() == 6U);
+    REQUIRE(L.size() == 10U);
     CHECK(L[0] == "example26 R0 46 isqrt 47 R 46 Rcap 49");   // isqrt(2291) = 47, clamped to r_max_village 46
-    CHECK(L[5] == "example26 blob 02050a0e00");
+    CHECK(L[2] == "example26 spike r1 30 r9 28");
+    CHECK(L[3] == "example26 fieldgate 13");
+    CHECK(L[5] == "example26 street keys 400 450 450 P1 32,0");   // r2's key took (33, 3)
+    CHECK(L[6] == "example26 straight 576 576");
+    CHECK(L[7] == "example26 lane r0 36 ring 22");
+    CHECK(L[9] == "example26 blob 02050a0e00");
     CHECK(L == golden_with("example26 "));
 }
 
@@ -179,7 +184,7 @@ TEST_CASE("P6-08 27.3: for every vector kind the port writes, the golden file's 
     std::map<std::string, std::vector<std::string>> pk, gk;
     for (const std::string& l : vector_lines()) pk[word(l)].push_back(l);
     for (const std::string& l : golden_lines()) gk[word(l)].push_back(l);
-    REQUIRE(pk.size() == 11U);
+    REQUIRE(pk.size() == 15U);
     for (const auto& [k, lines] : pk) {
         CAPTURE(k);
         const std::vector<std::string>& g = gk[k];
@@ -216,9 +221,9 @@ TEST_CASE("P6-08 27.3: the golden's constant, stream, d16, kit_field, kit, field
     CHECK(golden_with("kit ") == kl);
     CHECK(golden_with("field ") == f);
     CHECK(golden_with("meta_key ") == mk);
-    CHECK(tuning_fields().size() == 63U);   // R-1: the table of 15 lists 63 fields (the text says 59)
-    CHECK(kit_fields().size() == 32U);      // R-1: 14 lists 32 fields (the text says 35)
-    CHECK(meta_keys().size() == 66U);       // R-1
+    CHECK(tuning_fields().size() == 74U);   // 15 (r3): 63 and 11 new
+    CHECK(kit_fields().size() == 33U);      // 14 (r3): 32 and `lanes`
+    CHECK(meta_keys().size() == 78U);       // 16 (r3): 74 fields and four counters
     CHECK(plans_order(shipped_tuning()).empty());
 }
 
@@ -226,7 +231,7 @@ TEST_CASE("P6-08 27.4: the fixture files differ from the shipped values exactly 
     std::vector<std::string> want;
     const Tuning ship = shipped_tuning();
     const auto ship_kits = shipped_kits();
-    for (const std::string fx : {"crowd", "nowall"}) {
+    for (const std::string fx : {"crowd", "nowall", "r2"}) {
         const auto t = read_ints(fixture_dir(fx) + "/derive/plans.toml");
         CHECK(t.size() == tuning_fields().size());
         for (const auto& [k, v] : t) {
@@ -260,6 +265,11 @@ TEST_CASE("P6-08 27.4: the fixture files differ from the shipped values exactly 
     for (const std::string& k : kinds()) CHECK(t.at("r_min_" + k) == t.at("r_max_" + k));
     CHECK(t.at("gap_m") == 2);
     for (const auto& [key, kit] : p608api::fixture_kits("nowall")) CHECK(kit.at("walled") == 0);
+    // r2: every field new in r3 at 0, every kit's lanes 0 and the human ring 0 (27.4)
+    const auto t2 = p608api::fixture_tuning("r2");
+    for (std::size_t i = 63; i < tuning_fields().size(); ++i) CHECK(t2.at(tuning_fields()[i].name) == 0);
+    for (const auto& [key, kit] : p608api::fixture_kits("r2")) CHECK(kit.at("lanes") == 0);
+    CHECK(p608api::fixture_kits("r2").at("human").at("ring") == 0);
 }
 
 TEST_CASE("P6-08 17: the engine's plan_off, plan_bearing and blob codec on the port's inputs") {

@@ -1,6 +1,6 @@
 #pragma once
 
-// P6-08 integration (docs/specs/p6-08-settlement-plans.md r2): the only file of the P6-08 tests that names the engineer's
+// P6-08 integration (docs/specs/p6-08-settlement-plans.md r3a): the only file of the P6-08 tests that names the engineer's
 // headers and functions. Compiled only with UNMAPPED_P608A_API (p6_08_api.hpp). Every library name below is taken from
 // the spec (15, 17) and marked GUESS where the spec does not give the exact signature; adapt this file only. Keep the
 // per-file-state cache of the index (P6-03: a reload per query cost a CI timeout).
@@ -30,7 +30,9 @@ namespace wi = worldgen::inspect;
     X(order_m) X(library_m) X(slot_1) X(slot_2) X(slot_3) X(wall_m) X(ring_min_m) X(grid_min_run) X(reach_m) X(river_hw_1)   \
     X(river_hw_2) X(river_hw_3) X(river_hw_4) X(river_hw_5) X(river_hw_6) X(river_hw_7) X(river_hw_8) X(river_hw_9)          \
     X(river_hw_10) X(river_hw_11) X(decay_years_1) X(decay_years_2) X(decay_years_3) X(decay_inner_1) X(decay_inner_2)      \
-    X(decay_inner_3) X(decay_inner_4) X(decay_outer_1) X(decay_outer_2) X(decay_outer_3) X(decay_outer_4) X(floor_walled)
+    X(decay_inner_3) X(decay_inner_4) X(decay_outer_1) X(decay_outer_2) X(decay_outer_3) X(decay_outer_4) X(floor_walled)   \
+    X(gates_min_hamlet) X(gates_min_village) X(gates_min_town) X(gates_min_city) X(gates_min_fortress) X(river_step_mm)      \
+    X(turn_mm) X(straight_m) X(spike) X(grid_river_stop) X(landmark_search)
 
 template <class T>
 inline Tuning from_plans_tuning(const T& r) {
@@ -52,7 +54,7 @@ inline std::map<std::string, p608_f::Kit> kits_of(const wd::ContentSet& content)
 #define P608A_K(f) m[#f] = static_cast<I64>(k.f);
         P608A_K(jitter) P608A_K(max_grade) P608A_K(above) P608A_K(weave) P608A_K(ring) P608A_K(grid) P608A_K(street)
         P608A_K(wall_kind) P608A_K(walled) P608A_K(wall_inset) P608A_K(core) P608A_K(home_use) P608A_K(clear) P608A_K(thin)
-        P608A_K(square)
+        P608A_K(square) P608A_K(lanes)   // GUESS: r3 adds `lanes` (14) as a member
 #undef P608A_K
         out[std::string(k.key)] = m;
     }

@@ -1,4 +1,4 @@
-// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r2), 27.1 `worldgen-tests-plans`: the data (14, 15) and
+// P6-08 settlement plans (docs/specs/p6-08-settlement-plans.md r3a), 27.1 `worldgen-tests-plans`: the data (14, 15) and
 // its checks `plan_kits_races` and `plans_order`, schema 30, the meta keys (16), the reader checks PL0 to PL7 (18) on
 // corrupt copies of a generated world with their exact messages and first-error order, and report v13 (20).
 //
@@ -77,6 +77,12 @@ std::vector<Corrupt> corruptions(const World& w) {
     out.push_back({"gate_one_point", "UPDATE plan_part SET points = x'" + hex(encode_points({gate.pts.front()})) + "'" + where(gate)});
     out.push_back({"no_footprint", "UPDATE plan_part SET kind = 8, use = 2" + where(fp)});
     out.push_back({"gate_ref", "UPDATE plan_part SET ref = 999999" + where(gate)});
+    for (const Part& p : w.parts) {   // r3: a field gate (use 3) must have ref 0 (PL5)
+        if (p.kind == 4 && p.use == 3) {
+            out.push_back({"field_gate_ref", "UPDATE plan_part SET ref = 1" + where(p)});
+            break;
+        }
+    }
     out.push_back({"meta_counter", "UPDATE meta SET value = '" + d(std::stoll(w.meta.at("plans.rays_cut")) + 1) + "' WHERE key = 'plans.rays_cut'"});
     Bytes rays30;
     for (const auto& r : w.kit_rows) {
@@ -131,7 +137,7 @@ TEST_CASE("P6-08 14, 15: the data checks plan_kits_races and plans_order give th
     }
 }
 
-TEST_CASE("P6-08 16: schema 30, the stage last in meta.stages, and the 66 meta keys") {
+TEST_CASE("P6-08 16: schema 30, the stage last in meta.stages, and the 78 meta keys") {
     P608A_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -184,9 +190,9 @@ TEST_CASE("P6-08 20: report v13 has [plans] last, with the keys in order; a worl
     for (std::string l; std::getline(in, l);) {
         if (!l.empty()) keys.push_back(l.substr(0, l.find(" = ")));
     }
-    CHECK(keys == std::vector<std::string>{"plans", "standing", "ruins", "by_kit", "two_kit", "mixed", "walled", "gates", "streets", "bridges",
-                                           "landmarks", "landmarks_unplaced", "across_p50", "across_max", "rays_cut_permille", "quays",
-                                           "landings", "empty", "floor_walled", "parts", "point_bytes"});
+    CHECK(keys == std::vector<std::string>{"plans", "standing", "ruins", "by_kit", "two_kit", "mixed", "walled", "gates", "field_gates", "streets",
+                                           "lanes", "bridges", "landmarks", "landmarks_unplaced", "across_p50", "across_max", "rays_cut_permille",
+                                           "quays", "landings", "empty", "floor_applied", "parts", "point_bytes"});
     const std::string before = p608api::generated_until(0, 512, p608api::shipped(), "until-rock-0", "rock");
     auto o2 = worldgen::db::WorldReader::open(before);
     REQUIRE(o2.ok());

@@ -20,6 +20,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <tuple>
 #include <utility>
 #include <vector>
 
@@ -189,6 +190,68 @@ inline bool river_channel(Pt P, Pt A, Pt B, I64 hw) {
 }
 
 // --- 4: the blob -------------------------------------------------------------------------------------------------------
+// 2 (r3): dist16, near (1.5 m: 4 d^2 <= 9), 7.3 spikes and 8.1 field gates.
+inline I64 dist16(I64 a, I64 b) {
+    const I64 x = floormod(a - b, 16);
+    return std::min(x, 16 - x);
+}
+inline bool near_boundary(const std::vector<Pt>& Q, Pt P, bool closed) {
+    const std::size_t n = Q.size();
+    std::vector<std::pair<Pt, Pt>> sides;
+    if (n == 1) sides.push_back({Q[0], Q[0]});
+    else
+        for (std::size_t i = 0; i < (closed ? n : n - 1); ++i) sides.push_back({Q[i], Q[(i + 1) % n]});
+    for (const auto& [A, B] : sides) {
+        const I64 L2 = norm2(sub(B, A));
+        const I64 tt = (P.first - A.first) * (B.first - A.first) + (P.second - A.second) * (B.second - A.second);
+        if (tt <= 0) {
+            if (4 * norm2(sub(P, A)) <= 9) return true;
+        } else if (tt >= L2) {
+            if (4 * norm2(sub(P, B)) <= 9) return true;
+        } else {
+            const I64 c = cross(sub(B, A), sub(P, A));
+            if (4 * c * c <= 9 * L2) return true;
+        }
+    }
+    return false;
+}
+inline std::vector<I64> spikes(const std::vector<I64>& w, I64 spike) {
+    if (spike == 0) return w;
+    std::vector<I64> r(16);
+    for (int k = 0; k < 16; ++k) r[static_cast<std::size_t>(k)] = std::min(w[static_cast<std::size_t>(k)],
+                                                                          ((w[static_cast<std::size_t>(k16(k - 1))] + w[static_cast<std::size_t>(k16(k + 1))]) * spike / 2000) / 2 * 2);
+    return r;
+}
+// 8.1: the rays of the field gates in the order added; dry[k]: W_k is dry.
+inline std::vector<I64> field_gate_rays(const std::vector<I64>& entry, const std::vector<I64>& b, const std::vector<bool>& dry,
+                                        const std::vector<I64>& r, I64 k0, I64 gmin) {
+    std::vector<I64> rays = entry, added;
+    while (static_cast<I64>(rays.size()) < gmin) {
+        I64 best = -1;
+        std::tuple<I64, I64, I64> bk{};
+        for (I64 k = 0; k < 16; ++k) {
+            const auto ku = static_cast<std::size_t>(k);
+            if (std::find(rays.begin(), rays.end(), k) != rays.end() || b[ku] <= 0 || !dry[ku]) continue;
+            I64 m = 0;
+            if (rays.empty()) m = dist16(k, k0);
+            else {
+                m = 99;
+                for (const I64 q : rays) m = std::min(m, dist16(k, q));
+                m = -m;
+            }
+            const std::tuple<I64, I64, I64> key{m, -r[ku], k};
+            if (best < 0 || key < bk) {
+                best = k;
+                bk = key;
+            }
+        }
+        if (best < 0) break;
+        rays.push_back(best);
+        added.push_back(best);
+    }
+    return added;
+}
+
 inline void leb(Bytes& b, U64 v) {
     do {
         std::uint8_t c = static_cast<std::uint8_t>(v & 0x7FU);
@@ -302,7 +365,8 @@ inline const std::vector<Field>& kit_fields() {   // (name, lo, hi); value unuse
         const std::vector<Field> rest = {{"jitter", 0, 500, 0},   {"max_grade", 50, 3000, 0}, {"above", 50, 1000, 0}, {"weave", 0, 1, 0},
                                          {"ring", 0, 900, 0},     {"grid", 0, 64, 0},         {"street", 2, 12, 0},   {"wall_kind", 0, 4, 0},
                                          {"walled", 0, 31, 0},    {"wall_inset", 0, 16, 0},   {"core", 100, 900, 0},  {"home_use", 2, 8, 0},
-                                         {"clear", 0, 1000, 0},   {"thin", 0, 96, 0},         {"square", 0, 2000, 0}};
+                                         {"clear", 0, 1000, 0},   {"thin", 0, 96, 0},         {"square", 0, 2000, 0},
+                                         {"lanes", 0, 8, 0}};
         v.insert(v.end(), rest.begin(), rest.end());
         return v;
     }();
@@ -312,11 +376,11 @@ using Kit = std::map<std::string, I64>;
 inline std::map<std::string, Kit> shipped_kits() {
     const std::map<std::string, std::array<I64, 6>> cols = {
         {"size", {900, 1000, 600, 900, 1000, 1000}},   {"jitter", {60, 200, 100, 300, 80, 20}},       {"max_grade", {1500, 600, 600, 800, 400, 350}},
-        {"above", {300, 1000, 1000, 600, 1000, 1000}}, {"weave", {0, 1, 1, 1, 1, 0}},                 {"ring", {0, 650, 500, 0, 0, 0}},
+        {"above", {300, 1000, 1000, 600, 1000, 1000}}, {"weave", {0, 1, 1, 1, 1, 0}},                 {"ring", {0, 650, 500, 0, 500, 0}},
         {"grid", {0, 0, 0, 0, 0, 24}},                 {"street", {6, 5, 3, 4, 6, 8}},                {"wall_kind", {2, 4, 0, 3, 2, 1}},
         {"walled", {28, 8, 0, 16, 28, 30}},            {"wall_inset", {4, 6, 0, 2, 4, 2}},            {"core", {500, 350, 500, 300, 350, 300}},
         {"home_use", {6, 2, 7, 8, 2, 2}},              {"clear", {1000, 600, 0, 1000, 1000, 1000}},   {"thin", {24, 48, 16, 24, 32, 40}},
-        {"square", {1000, 800, 600, 0, 1000, 1200}}};
+        {"square", {1000, 800, 600, 0, 1000, 1200}},   {"lanes", {0, 2, 0, 1, 1, 0}}};
     std::map<std::string, Kit> kits;
     for (std::size_t i = 0; i < 6; ++i) {
         Kit k;
@@ -362,6 +426,14 @@ inline const std::vector<Field>& tuning_fields() {
         for (std::size_t i = 0; i < 4; ++i) v.push_back({"decay_inner_" + std::to_string(i + 1), 0, 1000, di[i]});
         for (std::size_t i = 0; i < 4; ++i) v.push_back({"decay_outer_" + std::to_string(i + 1), 0, 1000, dout[i]});
         v.push_back({"floor_walled", 0, 1, 1});
+        const std::array<I64, 5> gmin = {0, 2, 3, 4, 2};   // r3: 8.1
+        for (std::size_t i = 0; i < 5; ++i) v.push_back({"gates_min_" + kinds()[i], 0, 8, gmin[i]});
+        v.push_back({"river_step_mm", 0, 100000, 5000});
+        v.push_back({"turn_mm", 0, 10000, 300});
+        v.push_back({"straight_m", 0, 64, 24});
+        v.push_back({"spike", 0, 2000, 1350});   // 0, or 1000 to 2000
+        v.push_back({"grid_river_stop", 0, 1, 1});
+        v.push_back({"landmark_search", 0, 1, 1});
         return v;
     }();
     return f;
@@ -372,11 +444,12 @@ inline Tuning shipped_tuning() {
     for (const Field& f : tuning_fields()) t[f.name] = f.value;
     return t;
 }
-// R-1: the 63 fields of 15 and the four counters, plans.floor_walled once: 66 keys in key order.
+// 16 (r3): the 74 fields of 15 and the four counters (`plans.floor_applied` is the counter, `plans.floor_walled` the
+// field): 78 keys in key order.
 inline std::vector<std::string> meta_keys() {
     std::set<std::string> s;
     for (const Field& f : tuning_fields()) s.insert("plans." + f.name);
-    for (const char* c : {"empty", "landmarks_unplaced", "floor_walled", "rays_cut"}) s.insert(std::string("plans.") + c);
+    for (const char* c : {"empty", "landmarks_unplaced", "floor_applied", "rays_cut"}) s.insert(std::string("plans.") + c);
     return {s.begin(), s.end()};
 }
 inline std::string plans_order(const Tuning& t) {
@@ -487,6 +560,79 @@ inline std::vector<std::string> vector_lines() {
         for (std::size_t i = 0; i < s.idx.size(); ++i) ix += (i ? "," : "") + d(static_cast<I64>(s.idx[i]));
         L.push_back("samples " + pts_text(p) + " " + pts_text(s.s) + " | " + ix);
     }
+    for (const Pt ab : std::vector<Pt>{{0, 0}, {0, 8}, {0, 9}, {15, 0}, {3, 12}, {12, 3}, {4, 13}})
+        L.push_back("dist16 " + d(ab.first) + " " + d(ab.second) + " " + d(dist16(ab.first, ab.second)));
+    {
+        const std::vector<Pt> seg = {{0, 0}, {10, 0}}, sq = {{4, 4}, {-4, 4}, {-4, -4}, {4, -4}}, one = {{0, 0}};
+        struct NV {
+            const std::vector<Pt>* Q;
+            Pt P;
+            int cl;
+        };
+        for (const NV& x : std::vector<NV>{{&seg, {5, 1}, 0}, {&seg, {5, 2}, 0}, {&seg, {11, 1}, 0}, {&seg, {12, 0}, 0}, {&sq, {0, 0}, 1},
+                                           {&sq, {5, 0}, 1},  {&sq, {3, 0}, 1},  {&sq, {2, 0}, 1},   {&one, {1, 1}, 0}})
+            L.push_back("near " + pts_text(*x.Q) + " " + d(x.P.first) + "," + d(x.P.second) + " " + d(x.cl) + " " +
+                        d(near_boundary(*x.Q, x.P, x.cl == 1) ? 1 : 0));
+    }
+    {
+        const auto rep16 = [](std::vector<I64> head, I64 v) {
+            while (head.size() < 16) head.push_back(v);
+            return head;
+        };
+        std::vector<I64> m9 = rep16({}, 46);
+        m9[8] = 20;
+        m9[10] = 22;
+        std::vector<I64> alt;
+        for (int i = 0; i < 8; ++i) {
+            alt.push_back(10);
+            alt.push_back(2);
+        }
+        for (const auto& [wv, sp] : std::vector<std::pair<std::vector<I64>, I64>>{
+                 {rep16({}, 46), 1350}, {rep16({44, 30, 46}, 46), 1350}, {m9, 1350}, {rep16({16, 16, 16, 4, 16, 4}, 16), 1350},
+                 {rep16({40, 0, 40}, 40), 1000}, {rep16({40, 0, 40}, 40), 2000}, {rep16({40, 0, 40}, 40), 0}, {alt, 1350}}) {
+            std::string a, b;
+            const auto r = spikes(wv, sp);
+            for (std::size_t i = 0; i < 16; ++i) {
+                a += (i ? " " : "") + d(wv[i]);
+                b += (i ? " " : "") + d(r[i]);
+            }
+            L.push_back("spike " + d(sp) + " " + a + " | " + b);
+        }
+        const std::vector<I64> full(16, 46);
+        const std::vector<bool> alldry(16, true), nodry(16, false);
+        std::vector<bool> no12(16, true);
+        no12[12] = false;
+        std::vector<I64> r1113(16, 46);
+        r1113[11] = 40;
+        r1113[13] = 44;
+        std::vector<I64> half(16, 46);
+        for (std::size_t i = 0; i < 8; ++i) half[i] = 0;
+        struct FV {
+            std::vector<I64> entry, b;
+            std::vector<bool> dry;
+            std::vector<I64> r;
+            I64 k0, gm;
+        };
+        for (const FV& x : std::vector<FV>{{{4}, full, alldry, full, 4, 2},
+                                           {{4}, full, alldry, full, 4, 3},
+                                           {{}, full, alldry, full, 5, 4},
+                                           {{4}, full, no12, r1113, 4, 2},
+                                           {{0, 8}, full, alldry, full, 0, 0},
+                                           {{2}, half, alldry, full, 2, 4},
+                                           {{}, full, nodry, full, 0, 3},
+                                           {{}, full, alldry, full, 0, 16}}) {
+            std::string en, dr, rr, out;
+            for (std::size_t i = 0; i < x.entry.size(); ++i) en += (i ? "," : "") + d(x.entry[i]);
+            for (std::size_t i = 0; i < 16; ++i) {
+                dr += x.dry[i] ? "1" : "0";
+                rr += (i ? " " : "") + d(x.r[i]);
+            }
+            const auto fg = field_gate_rays(x.entry, x.b, x.dry, x.r, x.k0, x.gm);
+            for (std::size_t i = 0; i < fg.size(); ++i) out += (i ? "," : "") + d(fg[i]);
+            L.push_back("fieldgates " + (en.empty() ? std::string("-") : en) + " k0 " + d(x.k0) + " min " + d(x.gm) + " dry " + dr + " b0 " +
+                        d(x.b[0]) + " r " + rr + " | " + (out.empty() ? std::string("-") : out));
+        }
+    }
     for (const U64 seed : {U64{0}, U64{42}}) {
         for (const U64 s : {U64{1}, U64{7}, U64{100}}) {
             for (const U64 k : {U64{0}, U64{1}, U64{15}})
@@ -506,6 +652,21 @@ inline std::vector<std::string> example_lines() {
     const I64 j = 40, f = std::min(std::max(1000 + j, I64{100}), I64{1080});
     const Pt o = off(30, 1);
     L.push_back("example26 ray1 j " + d(j) + " f " + d(f) + " R1 " + d((46 * f / 1000) / 2 * 2) + " off30 " + d(o.first) + " " + d(o.second));
+    const Tuning t = shipped_tuning();
+    {
+        std::vector<I64> w = {44, 30, 46, 46, 46, 46, 46, 46, 20, 46, 22, 46, 46, 46, 46, 46};
+        const auto rr = spikes(w, t.at("spike"));
+        L.push_back("example26 spike r1 " + d(rr[1]) + " r9 " + d(rr[9]));
+        std::vector<bool> dry(16, true);
+        dry[12] = false;
+        std::vector<I64> rg(16, 46);
+        rg[11] = 40;
+        rg[13] = 44;
+        const auto fg = field_gate_rays({4}, std::vector<I64>(16, 46), dry, rg, 4, t.at("gates_min_village"));
+        std::string s;
+        for (std::size_t i = 0; i < fg.size(); ++i) s += (i ? "," : "") + d(fg[i]);
+        L.push_back("example26 fieldgate " + s);
+    }
     const Pt P = {40, 0};
     const int ks = bearing(sub({0, 0}, P));
     std::vector<Pt> c;
@@ -514,11 +675,15 @@ inline std::vector<std::string> example_lines() {
                 d(c[2].first) + "," + d(c[2].second) + " progress " + d(norm2(P) - 64 / 4) + " dists " + d(norm2(c[0])) + " " + d(norm2(c[1])) + " " +
                 d(norm2(c[2])));
     const std::array<I64, 3> dh = {400, 150, 150};
+    std::array<I64, 3> keys{};
+    for (std::size_t i = 0; i < 3; ++i) keys[i] = dh[i] + t.at("turn_mm") * dist16(bearing(sub(c[i], P)), 12);
     std::size_t best = 0;
     for (std::size_t i = 1; i < 3; ++i) {
-        if (dh[i] < dh[best]) best = i;
+        if (keys[i] < keys[best]) best = i;
     }
-    L.push_back("example26 street P1 " + d(c[best].first) + "," + d(c[best].second));
+    L.push_back("example26 street keys " + d(keys[0]) + " " + d(keys[1]) + " " + d(keys[2]) + " P1 " + d(c[best].first) + "," + d(c[best].second));
+    L.push_back("example26 straight " + d(norm2({24, 0})) + " " + d(t.at("straight_m") * t.at("straight_m")));
+    L.push_back("example26 lane r0 " + d(((44 - t.at("wall_m") - 4) / 2) * 2) + " ring " + d((44 * 500 / 1000) / 2 * 2));
     const auto sr = sector_races({{5, 610}, {1, 390}}, 4);
     L.push_back("example26 sectors " + d(sr[0]) + "," + d(sr[1]) + "," + d(sr[2]) + "," + d(sr[3]));
     L.push_back("example26 blob " + hex(encode_points({{-3, 5}, {4, 5}})));
@@ -649,12 +814,34 @@ struct Ground {
     [[nodiscard]] bool wet(I64 X, I64 Y) const { return open_water(X, Y) || river(X, Y); }
 };
 
-// The independent scans of 24 on a stored world: returns the failures (hard), and counts the readings R-21 and R-22
-// (off() rounding beside a short ray; resampled sub-segments) separately.
+// The independent scans of 24 (r3a) on a stored world, with the tolerances of 2 (near: 1.5 m) and 24 invariant 3 (R-22:
+// a sample fails only when none of its eight integer neighbours passes). r_k, b_k and W_k are recovered from the stored
+// footprint and the stored kits (8: b_k from `above`, and `wall_inset` of the holder's kit when walled).
 struct Scan {
     std::vector<std::string> hard;
-    I64 r21 = 0, r22 = 0;
 };
+template <class Bad>
+inline bool tolerant_any(const Bad& bad, const std::vector<Pt>& S) {
+    for (const Pt q : S) {
+        if (!bad(q)) continue;
+        bool rescued = false;
+        for (I64 dx = -1; dx <= 1 && !rescued; ++dx) {
+            for (I64 dy = -1; dy <= 1 && !rescued; ++dy) {
+                if ((dx != 0 || dy != 0) && !bad({q.first + dx, q.second + dy})) rescued = true;
+            }
+        }
+        if (!rescued) return true;
+    }
+    return false;
+}
+inline std::vector<Pt> plot_corners(Pt S, I64 h, I64 ax) {
+    std::vector<Pt> out;
+    for (const Pt ab : std::array<Pt, 4>{Pt{1, 1}, {1, -1}, {-1, -1}, {-1, 1}}) {
+        const Pt u = off(ab.first * h, ax), v = off(ab.second * h, ax + 4);
+        out.push_back({S.first + u.first + v.first, S.second + u.second + v.second});
+    }
+    return out;
+}
 inline Scan scan_invariants(const World& w, const Tuning& t) {
     Scan out;
     const Ground g{w, t};
@@ -667,8 +854,8 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
     for (std::size_t i = 0; i < std::min(S.size(), w.plan_rows.size()); ++i) {
         if (w.plan_rows[i][2].integer != S[i] || w.plan_rows[i][0].integer != static_cast<I64>(i + 1)) out.hard.push_back("1: p" + d(static_cast<I64>(i + 1)));
     }
-    std::map<I64, std::array<I64, 3>> anchor;   // settlement -> x y
-    for (const auto& s : w.settlements) anchor[s[0]] = {s[1], s[2], 0};
+    std::map<I64, const std::vector<Cell>*> kit_by_race;
+    for (const auto& k : w.kit_rows) kit_by_race[k[0].integer] = &k;
     struct Fp {
         Pt O, C;
         std::vector<Pt> V;
@@ -681,105 +868,209 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         if (ps.empty()) continue;
         const Pt O = {16 * row[6].integer + 8, 16 * row[7].integer + 8};
         const Pt C = {row[9].integer, row[10].integer};
+        const I64 k0 = row[12].integer;
+        const bool walled = row[13].integer == 1;
         const std::vector<Pt>& V = ps[0]->pts;
         if (ps[0]->kind != 1 || V.size() != 16) {
             out.hard.push_back("p" + d(pid) + " footprint");
             continue;
         }
         fps.push_back({O, C, V, pid});
+        const auto kf = kit_by_race.find(row[3].integer), kw = kit_by_race.find(row[4].integer);
+        if (kf == kit_by_race.end() || kw == kit_by_race.end()) {
+            out.hard.push_back("p" + d(pid) + " kit missing");
+            continue;
+        }
+        const I64 above = (*kf->second)[6].integer, ring = (*kf->second)[8].integer, inset = (*kw->second)[13].integer;
+        std::vector<I64> r(16, -1), b(16, 0);
+        std::vector<Pt> Wr(16);
+        for (int k = 0; k < 16; ++k) {
+            const auto ku = static_cast<std::size_t>(k);
+            for (I64 x = 0; x <= 600; ++x) {
+                if (add(C, off(x, k)) == V[ku]) {
+                    r[ku] = x;
+                    break;
+                }
+            }
+            if (r[ku] < 0) {
+                out.hard.push_back("p" + d(pid) + " footprint vertex " + d(k) + " is no ray point");
+                r[ku] = 0;
+            }
+            b[ku] = above == 1000 ? r[ku] : (r[ku] * above / 1000) / 2 * 2;
+            if (walled) b[ku] = std::max<I64>(0, b[ku] - inset);
+            Wr[ku] = add(C, off(b[ku], k));
+        }
+        const auto wet_at = [&](Pt q) { return g.wet(O.first + q.first, O.second + q.second); };
+        const auto ow_at = [&](Pt q) { return g.open_water(O.first + q.first, O.second + q.second); };
         // reserved cells: every site with settlement != s but battlefields (the burial ground's first tomb is the plot's)
         std::set<Pt> reserved;
         for (const auto& s : w.sites) {
             if (s[1] != 11 && s[4] != row[2].integer) reserved.insert({s[2], s[3]});
         }
-        std::vector<std::pair<I64, std::vector<Pt>>> plots;
+        struct St {
+            std::vector<Pt> s;
+            I64 width, use;
+            const Part* p;
+        };
+        std::map<I64, St> streets;
+        std::vector<const Part*> plots;
         for (const Part* p : ps) {
-            const bool keep_in = p->kind == 1 || p->kind == 2 || p->kind == 6 || p->kind == 8 || (p->kind == 5 && p->use <= 3) || (p->kind == 7 && p->use != 16);
-            if (keep_in) {
+            const I64 kind = p->kind, use = p->use;
+            if (kind == 1 || kind == 2 || kind == 6 || kind == 8 || (kind == 5 && use != 4) || (kind == 7 && use != 16)) {
                 for (const Pt q : p->pts) {
-                    if (!inside(V, C, q) && !on_ring(V, q)) {
-                        if ((p->kind == 1 || p->kind == 5 || p->kind == 7) && ring_dist2_x4(V, q) > 9)
-                            out.hard.push_back("4: p" + d(pid) + " kind " + d(p->kind) + " point " + d(q.first) + "," + d(q.second) + " leaves the footprint");
-                        else
-                            ++out.r21;
+                    if (!inside(V, C, q) && !near_boundary(V, q, true)) {
+                        out.hard.push_back("4: p" + d(pid) + " part " + d(p->seq) + " point " + d(q.first) + "," + d(q.second) + " leaves the footprint");
                         break;
                     }
                 }
             }
-            if (p->kind == 3) {
+            if ((kind == 5 && use != 4) || kind == 6 || (kind == 7 && use == 10)) {
                 for (const Pt q : p->pts) {
-                    if (g.wet(O.first + q.first, O.second + q.second)) out.hard.push_back("3: p" + d(pid) + " wall point wet");
-                }
-                for (const Pt q : samples(p->pts).s) {
-                    if (g.wet(O.first + q.first, O.second + q.second)) {
-                        ++out.r22;
+                    if (!inside(Wr, C, q) && !near_boundary(Wr, q, true)) {
+                        out.hard.push_back("4: p" + d(pid) + " part " + d(p->seq) + " point " + d(q.first) + "," + d(q.second) + " is not built");
                         break;
                     }
                 }
             }
-            if (p->kind == 5) {
-                for (const Pt q : p->pts) {
-                    if (g.open_water(O.first + q.first, O.second + q.second)) out.hard.push_back("3: p" + d(pid) + " street point on open water");
-                }
-                const Sampled s5 = samples(p->pts);
-                std::vector<std::pair<std::size_t, std::size_t>> spans;
-                for (const Part* b : ps) {
-                    if (b->kind != 6 || b->ref != p->seq || b->pts.size() != 2) continue;
-                    std::size_t a = s5.s.size(), z = s5.s.size();
-                    for (std::size_t i = 0; i < s5.s.size(); ++i) {
-                        if (s5.s[i] == b->pts[0] && a == s5.s.size()) a = i;
-                        if (s5.s[i] == b->pts[1]) z = i;
-                    }
-                    if (a < s5.s.size() && z < s5.s.size()) spans.push_back({a, z});
-                }
-                bool r22 = false;
+            if (kind == 3 && tolerant_any(wet_at, samples(p->pts).s)) out.hard.push_back("3: p" + d(pid) + " wall " + d(p->seq) + " on wet ground");
+            if (kind == 6 && use == 5) out.hard.push_back("3: p" + d(pid) + " bridge " + d(p->seq) + " of a lane");
+            if (kind == 7) plots.push_back(p);
+            if (kind != 5) continue;
+            const Sampled s5 = samples(p->pts);
+            streets[p->seq] = {s5.s, p->width, use, p};
+            if (use == 5) {
+                if (tolerant_any(wet_at, s5.s)) out.hard.push_back("3: p" + d(pid) + " lane " + d(p->seq) + " on wet ground");
+                continue;
+            }
+            if (tolerant_any(ow_at, s5.s)) out.hard.push_back("3: p" + d(pid) + " street " + d(p->seq) + " on open water");
+            std::vector<std::pair<std::size_t, std::size_t>> spans;
+            for (const Part* br : ps) {
+                if (br->kind != 6 || br->pts.size() != 2) continue;
+                std::size_t a = s5.s.size(), z = s5.s.size();
                 for (std::size_t i = 0; i < s5.s.size(); ++i) {
-                    const I64 X = O.first + s5.s[i].first, Y = O.second + s5.s[i].second;
-                    if (g.open_water(X, Y)) r22 = true;
-                    if (!g.open_water(X, Y) && g.river(X, Y)) {
-                        bool covered = false;
-                        for (const auto& [a, z] : spans) covered = covered || (a <= i && i <= z);
-                        if (!covered) {
-                            out.hard.push_back("3: p" + d(pid) + " street " + d(p->seq) + " on a river without a bridge");
-                            break;
-                        }
+                    if (s5.s[i] == br->pts[0] && a == s5.s.size()) a = i;
+                    if (s5.s[i] == br->pts[1]) z = i;
+                }
+                if (a < s5.s.size() && z < s5.s.size()) spans.push_back({a, z});
+            }
+            for (std::size_t i = 0; i < s5.s.size(); ++i) {
+                const I64 X = O.first + s5.s[i].first, Y = O.second + s5.s[i].second;
+                if (!g.open_water(X, Y) && g.river(X, Y)) {
+                    bool covered = false;
+                    for (const auto& [a, z] : spans) covered = covered || (a <= i && i <= z);
+                    if (!covered) {
+                        out.hard.push_back("3: p" + d(pid) + " street " + d(p->seq) + " on a river without a bridge");
+                        break;
                     }
                 }
-                if (r22) ++out.r22;
             }
-            if (p->kind == 7) plots.push_back({p->use, p->pts});
         }
         // 3 and 5 on the raster points of plots (10): wet, reserved, overlap; R-20: the burial ground is exempt
         I64 maxr = 0;
-        for (const Pt v : V) maxr = std::max(maxr, isqrt(norm2(sub(v, C))) + 1);
-        const I64 M2 = (maxr + 8) / 2 + 1;
+        for (const I64 x : r) maxr = std::max(maxr, x);
+        const I64 M2 = (maxr + 8) / 2;
+        std::map<const Part*, std::vector<Pt>> raster;
         for (I64 j = -M2; j <= M2; ++j) {
             for (I64 i = -M2; i <= M2; ++i) {
                 const Pt q = {C.first + 2 * i, C.second + 2 * j};
-                std::vector<I64> holders;
-                for (const auto& [use, cs] : plots) {
-                    if (in_plot(cs, q)) holders.push_back(use);
+                std::vector<const Part*> holders;
+                for (const Part* pp : plots) {
+                    if (in_plot(pp->pts, q)) holders.push_back(pp);
                 }
                 if (holders.empty()) continue;
                 const I64 X = O.first + q.first, Y = O.second + q.second;
-                const bool burial_only = std::all_of(holders.begin(), holders.end(), [](I64 u) { return u == 16; });
-                if (!burial_only) {
-                    if (g.wet(X, Y)) out.hard.push_back("3: p" + d(pid) + " plot point wet");
-                    if (reserved.count({floordiv(X, 16), floordiv(Y, 16)}) != 0U) out.hard.push_back("5: p" + d(pid) + " plot point on a reserved cell");
-                }
                 I64 non_burial = 0;
-                for (const I64 u : holders) non_burial += u != 16;
+                for (const Part* pp : holders) {
+                    raster[pp].push_back(q);
+                    if (pp->use == 16) continue;
+                    ++non_burial;
+                    if (g.wet(X, Y)) out.hard.push_back("3: p" + d(pid) + " plot " + d(pp->use) + " wet");
+                    if (reserved.count({floordiv(X, 16), floordiv(Y, 16)}) != 0U) out.hard.push_back("5: p" + d(pid) + " plot " + d(pp->use) + " on a reserved cell");
+                }
                 if (non_burial >= 2) out.hard.push_back("5: p" + d(pid) + " plots overlap");
             }
         }
-        // 6: across
-        const I64 kind = [&] {
-            for (const auto& s : w.settlements) {
-                if (s[0] == row[2].integer) return s[6];
+        // 5 (R-25): a plot's raster points are not marked by a street of 9.1 or the ring; no grid or lane sample lies
+        // inside a plot farther than 1.5 m from its edge. Exempt: the square, a seat at the square's slot, the burial ground.
+        for (const Part* pp : plots) {
+            if (pp->use == 16 || pp->use == 10) continue;
+            if (pp->use == 11) {
+                I64 sx = 0, sy = 0;
+                for (const Pt q : pp->pts) {
+                    sx += q.first;
+                    sy += q.second;
+                }
+                bool slot = false;
+                if (sx == 4 * C.first && sy == 4 * C.second) {
+                    for (I64 h = 3; h < 40 && !slot; ++h) slot = plot_corners(C, h, k0) == pp->pts;
+                }
+                if (slot) continue;
             }
-            return I64{1};
-        }();
-        (void)kind;
+            const auto& rp = raster[pp];
+            if (rp.empty()) continue;
+            for (const auto& [seq, st] : streets) {
+                bool hit = false;
+                if (st.use == 3 || st.use == 5) {
+                    for (const Pt q : st.s) {
+                        if (in_plot(pp->pts, q) && !near_boundary(pp->pts, q, true)) {
+                            hit = true;
+                            break;
+                        }
+                    }
+                } else {
+                    for (const Pt a : rp) {
+                        for (const Pt q : st.s) {
+                            if (4 * norm2(sub(q, a)) <= st.width * st.width) {
+                                hit = true;
+                                break;
+                            }
+                        }
+                        if (hit) break;
+                    }
+                }
+                if (hit) out.hard.push_back("5: p" + d(pid) + " plot " + d(pp->use) + " meets street " + d(seq) + " (use " + d(st.use) + ")");
+            }
+        }
+        // 6: across
+        I64 kind = 1;
+        for (const auto& s : w.settlements) {
+            if (s[0] == row[2].integer) kind = s[6];
+        }
+        const std::string kn = kinds()[static_cast<std::size_t>(std::clamp<I64>(kind, 1, 5) - 1)];
+        I64 across = 0;
+        for (std::size_t k = 0; k < 8; ++k) across = std::max(across, r[k] + r[k + 8]);
+        if (across > 2 * t.at("r_max_" + kn) * t.at("ray_cap") / 1000) out.hard.push_back("6: p" + d(pid) + " across");
+        // 8: lanes at least two steps long, and joined in a kit with a ring
+        for (const auto& [seq, st] : streets) {
+            if (st.use != 5) continue;
+            const auto& pts = st.p->pts;
+            if (norm2(sub(pts.back(), pts.front())) < 4 * t.at("step_m") * t.at("step_m")) out.hard.push_back("8: p" + d(pid) + " lane " + d(seq) + " is short");
+            if (ring > 0) {
+                bool joined = false;
+                for (const auto& [s2, st2] : streets) {
+                    if (s2 >= seq) continue;
+                    for (const Pt q : st2.s) joined = joined || 4 * norm2(sub(pts.back(), q)) <= (st2.width + 3) * (st2.width + 3);
+                }
+                if (!joined) out.hard.push_back("8: p" + d(pid) + " lane " + d(seq) + " ends blind");
+            }
+        }
+        // 9: gates: the middle of a gate part is W_k; no two on one ray; fewer than gates_min only with no free ray
+        std::vector<Pt> mids;
+        for (const Part* p : ps) {
+            if (p->kind == 4 && p->pts.size() == 2)
+                mids.push_back({floordiv(p->pts[0].first + p->pts[1].first, 2), floordiv(p->pts[0].second + p->pts[1].second, 2)});
+        }
+        const std::set<Pt> mid_set(mids.begin(), mids.end());
+        const auto at_c = static_cast<std::size_t>(std::count(mids.begin(), mids.end(), C));   // R-30: b_k 0 puts W_k at C
+        if (mid_set.size() + (at_c > 1 ? at_c - 1 : 0) != mids.size()) out.hard.push_back("9: p" + d(pid) + " two gates share a ray");
+        if (static_cast<I64>(mids.size()) < t.at("gates_min_" + kn)) {
+            for (std::size_t k = 0; k < 16; ++k) {
+                if (b[k] > 0 && mid_set.count(Wr[k]) == 0U && !g.wet(O.first + Wr[k].first, O.second + Wr[k].second)) {
+                    out.hard.push_back("9: p" + d(pid) + " has " + d(static_cast<I64>(mids.size())) + " gates and a free ray " + d(static_cast<I64>(k)));
+                    break;
+                }
+            }
+        }
     }
     // 2: footprint vertices lie on their own side of every neighbour's bisector strip
     for (const Fp& a : fps) {
