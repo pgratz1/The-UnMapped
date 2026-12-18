@@ -1286,6 +1286,13 @@ bool TerrainPreview::build_real_models() {
                 vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count, &stem_counts);
                 vm.circles = terrain::trunk_circles(vm.stems, stem_counts, gl.trunk_r);  // V3D-15 6.4
                 vm.walk_profile = terrain::tree_profile(bark0_v, bark0_i);                // V3D-15 r3
+                if (sp.kind == terrain::STUMP_KIND || sp.kind == 4 || vm.walk_profile.top - vm.walk_profile.base <= terrain::LOW_WOOD_MAX_M) {
+                    // V3D-15 r5 (16.1): the solid of a stump or log.
+                    vm.wood_points = terrain::decimate_points(bark0_v, terrain::WOOD_POINT_CELL_M);
+                    for (const std::int32_t i : bark0_i) {
+                        vm.wood_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
+                    }
+                }
                 if (walk_keep_tris_) {
                     const double top = vm.walk_profile.base + terrain::TREE_PROFILE_M;
                     for (std::size_t t = 0; t + 3 <= bark0_i.size(); t += 3) {
@@ -1296,6 +1303,7 @@ bool TerrainPreview::build_real_models() {
                             vm.walk_tris.insert(vm.walk_tris.end(), {ta, tb, tc});
                         }
                     }
+                    vm.walk_tri_diam = terrain::bark_diameters(vm.walk_tris, {});  // r5: the checks' blocking wood
                 }
                 vm.foot[0].insert(vm.foot[0].end(), vm.stems.begin(), vm.stems.end());
                 for (const auto& q : vm.stems) {

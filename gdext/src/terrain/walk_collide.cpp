@@ -3,6 +3,7 @@
 #include <algorithm>
 #include <cmath>
 #include <map>
+#include <unordered_map>
 #include <utility>
 
 namespace unmapped::terrain {
@@ -44,6 +45,8 @@ const char* obstacle_word(ObstacleWhat what) noexcept {
             return "rock";
         case ObstacleWhat::marker:
             return "marker model";
+        case ObstacleWhat::wood:
+            return "stump or log";
     }
     return "tree";
 }
@@ -233,6 +236,46 @@ double feet_support(const CollideWorld& w, double x, double z) {
         }
     }
     return s;
+}
+
+double feet_support_below(const CollideWorld& w, double x, double z, double limit) {
+    double s = w.support ? w.support(x, z) : 0.0;
+    if (w.shapes_at) {
+        if (const std::vector<Shape>* list = w.shapes_at(x, z); list != nullptr) {
+            for (const Shape& sh : *list) {
+                if (sh.kind != Shape::Kind::rock || !sh.rock) {
+                    continue;
+                }
+                const double dx = x - sh.x, dz = z - sh.z;
+                if (dx * dx + dz * dz > sh.r * sh.r) {
+                    continue;
+                }
+                const double t = rock_top(*sh.rock, x, z);
+                if (t <= limit) {
+                    s = std::max(s, t);
+                }
+            }
+        }
+    }
+    return s;
+}
+
+double penetration(const CollideWorld& w, WalkVec2 q, const Body& b) {
+    if (!w.shapes_at) {
+        return 0.0;
+    }
+    const std::vector<Shape>* list = w.shapes_at(q.x, q.z);
+    if (list == nullptr) {
+        return 0.0;
+    }
+    double d = 0.0;
+    for (const Shape& s : *list) {
+        if (inside(s, q, b)) {
+            const WalkVec2 o = push_out(s, q, b);
+            d = std::max(d, std::hypot(o.x - q.x, o.z - q.z));
+        }
+    }
+    return d;
 }
 
 ResolveResult resolve(const CollideWorld& w, WalkVec2 p, WalkVec2 q, double f) { return resolve(w, p, q, body_at(f, w.radius)); }
@@ -724,7 +767,223 @@ std::vector<P3> clip_y(const std::vector<P3>& in, double y, bool keep_above) {
     return out;
 }
 
+// r5 (16.2): the bark's triangles in a grid of cubes, for the rays of bark_diameters.
+struct TriGrid {
+    double cell = 0.1;
+    std::unordered_map<std::uint64_t, std::vector<std::uint32_t>> cells;
+    static std::uint64_t key(long long i, long long j, long long k) noexcept {
+        return (static_cast<std::uint64_t>(i + 0x100000) << 42) ^ (static_cast<std::uint64_t>(j + 0x100000) << 21) ^ static_cast<std::uint64_t>(k + 0x100000);
+    }
+    [[nodiscard]] long long at(double x) const noexcept { return static_cast<long long>(std::floor(x / cell)); }
+};
+
+// Möller-Trumbore, two-sided: the ray's parameter at the triangle, or -1.
+double ray_triangle(const P3& o, const P3& d, const P3& a, const P3& b, const P3& c) noexcept {
+    const P3 e1{b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+    const P3 e2{c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+    const P3 p{d[1] * e2[2] - d[2] * e2[1], d[2] * e2[0] - d[0] * e2[2], d[0] * e2[1] - d[1] * e2[0]};
+    const double det = e1[0] * p[0] + e1[1] * p[1] + e1[2] * p[2];
+    if (std::abs(det) < 1e-14) {
+        return -1.0;
+    }
+    const double inv = 1.0 / det;
+    const P3 t{o[0] - a[0], o[1] - a[1], o[2] - a[2]};
+    const double u = (t[0] * p[0] + t[1] * p[1] + t[2] * p[2]) * inv;
+    if (u < 0.0 || u > 1.0) {
+        return -1.0;
+    }
+    const P3 q{t[1] * e1[2] - t[2] * e1[1], t[2] * e1[0] - t[0] * e1[2], t[0] * e1[1] - t[1] * e1[0]};
+    const double v = (d[0] * q[0] + d[1] * q[1] + d[2] * q[2]) * inv;
+    if (v < 0.0 || u + v > 1.0) {
+        return -1.0;
+    }
+    return (e2[0] * q[0] + e2[1] * q[1] + e2[2] * q[2]) * inv;
+}
+
 }  // namespace
+
+std::vector<float> bark_diameters(std::span<const std::array<float, 3>> v, std::span<const std::int32_t> idx, double max_d) {
+    const std::size_t tris = idx.empty() ? v.size() / 3 : idx.size() / 3;
+    std::vector<P3> tv(3 * tris);
+    for (std::size_t t = 0; t < tris; ++t) {
+        for (std::size_t c = 0; c < 3; ++c) {
+            const std::size_t i = idx.empty() ? 3 * t + c : static_cast<std::size_t>(idx[3 * t + c]);
+            tv[3 * t + c] = i < v.size() ? P3{static_cast<double>(v[i][0]), static_cast<double>(v[i][1]), static_cast<double>(v[i][2])} : P3{0.0, 0.0, 0.0};
+        }
+    }
+    TriGrid g;
+    g.cell = BARK_RAY_CELL_M;
+    for (std::size_t t = 0; t < tris; ++t) {
+        const P3& a = tv[3 * t];
+        const P3& b = tv[3 * t + 1];
+        const P3& c = tv[3 * t + 2];
+        const long long i0 = g.at(std::min({a[0], b[0], c[0]})), i1 = g.at(std::max({a[0], b[0], c[0]}));
+        const long long j0 = g.at(std::min({a[1], b[1], c[1]})), j1 = g.at(std::max({a[1], b[1], c[1]}));
+        const long long k0 = g.at(std::min({a[2], b[2], c[2]})), k1 = g.at(std::max({a[2], b[2], c[2]}));
+        if ((i1 - i0 + 1) * (j1 - j0 + 1) * (k1 - k0 + 1) > 4096) {
+            continue;  // a huge triangle (not bark of a branch): left out of the rays
+        }
+        for (long long i = i0; i <= i1; ++i) {
+            for (long long j = j0; j <= j1; ++j) {
+                for (long long k = k0; k <= k1; ++k) {
+                    g.cells[TriGrid::key(i, j, k)].push_back(static_cast<std::uint32_t>(t));
+                }
+            }
+        }
+    }
+    // The nearest hit of a ray from o along d (unit), within max_d; -1: none.
+    const auto cast = [&](const P3& o, const P3& d, std::size_t self) {
+        double best = -1.0;
+        std::uint64_t last = ~std::uint64_t{0};
+        const double step = 0.5 * g.cell;
+        for (double s = 0.0; s <= max_d + step; s += step) {
+            if (best >= 0.0 && s - step > best) {
+                break;
+            }
+            const std::uint64_t key = TriGrid::key(g.at(o[0] + d[0] * s), g.at(o[1] + d[1] * s), g.at(o[2] + d[2] * s));
+            if (key == last) {
+                continue;
+            }
+            last = key;
+            const auto it = g.cells.find(key);
+            if (it == g.cells.end()) {
+                continue;
+            }
+            for (const std::uint32_t t : it->second) {
+                if (t == self) {
+                    continue;
+                }
+                const double h = ray_triangle(o, d, tv[3 * t], tv[3 * t + 1], tv[3 * t + 2]);
+                if (h > 1e-4 && h <= max_d && (best < 0.0 || h < best)) {
+                    best = h;
+                }
+            }
+        }
+        return best;
+    };
+    std::vector<float> out(tris, 0.0f);
+    for (std::size_t t = 0; t < tris; ++t) {
+        const P3& a = tv[3 * t];
+        const P3& b = tv[3 * t + 1];
+        const P3& c = tv[3 * t + 2];
+        const P3 e1{b[0] - a[0], b[1] - a[1], b[2] - a[2]};
+        const P3 e2{c[0] - a[0], c[1] - a[1], c[2] - a[2]};
+        P3 n{e1[1] * e2[2] - e1[2] * e2[1], e1[2] * e2[0] - e1[0] * e2[2], e1[0] * e2[1] - e1[1] * e2[0]};
+        const double nl = std::sqrt(n[0] * n[0] + n[1] * n[1] + n[2] * n[2]);
+        if (nl <= 1e-14) {
+            continue;
+        }
+        n = {n[0] / nl, n[1] / nl, n[2] / nl};
+        const P3 o{(a[0] + b[0] + c[0]) / 3.0, (a[1] + b[1] + c[1]) / 3.0, (a[2] + b[2] + c[2]) / 3.0};
+        // Two directions across the normal.
+        P3 u = std::abs(n[1]) < 0.9 ? P3{-n[2], 0.0, n[0]} : P3{1.0, 0.0, 0.0};
+        const double ul = std::sqrt(u[0] * u[0] + u[1] * u[1] + u[2] * u[2]);
+        u = {u[0] / ul, u[1] / ul, u[2] / ul};
+        const P3 w{n[1] * u[2] - n[2] * u[1], n[2] * u[0] - n[0] * u[2], n[0] * u[1] - n[1] * u[0]};
+        // Inward (against the normal; glTF's outward winding), else outward
+        // (a mesh wound the other way): a cone of 5 rays, the median hit.
+        for (const double side : {-1.0, 1.0}) {
+            std::array<double, 5> hits{};
+            int nh = 0;
+            constexpr double TILT = 0.34;  // about 19 degrees
+            const std::array<P3, 5> tilt = {P3{0.0, 0.0, 0.0}, u, P3{-u[0], -u[1], -u[2]}, w, P3{-w[0], -w[1], -w[2]}};
+            for (std::size_t r = 0; r < 5; ++r) {
+                const double k = r == 0 ? 0.0 : TILT;
+                P3 d{side * n[0] + k * tilt[r][0], side * n[1] + k * tilt[r][1], side * n[2] + k * tilt[r][2]};
+                const double dl = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+                d = {d[0] / dl, d[1] / dl, d[2] / dl};
+                const double h = cast(o, d, t);
+                if (h >= 0.0) {
+                    hits[static_cast<std::size_t>(nh++)] = h * (r == 0 ? 1.0 : 1.0 / std::sqrt(1.0 + k * k));
+                }
+            }
+            if (nh >= 3) {
+                for (int i = 1; i < nh; ++i) {  // insertion sort (std::sort trips GCC's array-bounds warning here)
+                    for (int j = i; j > 0 && hits[static_cast<std::size_t>(j - 1)] > hits[static_cast<std::size_t>(j)]; --j) {
+                        std::swap(hits[static_cast<std::size_t>(j - 1)], hits[static_cast<std::size_t>(j)]);
+                    }
+                }
+                out[t] = static_cast<float>(hits[static_cast<std::size_t>(nh / 2)]);
+                break;
+            }
+        }
+    }
+    return out;
+}
+
+namespace {
+
+// A slab's points (x, z, the bark's diameter there) in pieces: 8-connected
+// cells of SLAB_CLUSTER_M (ordered: the same order every run), one convex
+// outline each, padded by OUTLINE_TOL_M; only points of diameter >= dmin.
+void slab_pieces(const std::vector<std::array<double, 3>>& sp, double dmin, double y0, std::vector<Slab>& out) {
+    std::map<std::pair<int, int>, int> cell;
+    std::vector<std::pair<int, int>> keys;
+    const auto key_of = [](const std::array<double, 3>& p) {
+        return std::pair<int, int>{static_cast<int>(std::floor(p[0] / SLAB_CLUSTER_M)), static_cast<int>(std::floor(p[1] / SLAB_CLUSTER_M))};
+    };
+    for (const auto& p : sp) {
+        if (p[2] >= dmin && cell.emplace(key_of(p), -1).second) {
+            keys.push_back(key_of(p));
+        }
+    }
+    if (keys.empty()) {
+        return;
+    }
+    int pieces = 0;
+    for (const auto& key : keys) {
+        if (cell[key] >= 0) {
+            continue;
+        }
+        std::vector<std::pair<int, int>> stack{key};
+        cell[key] = pieces;
+        while (!stack.empty()) {
+            const auto c = stack.back();
+            stack.pop_back();
+            for (int dz = -1; dz <= 1; ++dz) {
+                for (int dx = -1; dx <= 1; ++dx) {
+                    const auto it = cell.find({c.first + dx, c.second + dz});
+                    if (it != cell.end() && it->second < 0) {
+                        it->second = pieces;
+                        stack.push_back(it->first);
+                    }
+                }
+            }
+        }
+        ++pieces;
+    }
+    std::vector<std::vector<WalkVec2>> of(static_cast<std::size_t>(pieces));
+    for (const auto& p : sp) {
+        if (p[2] >= dmin) {
+            of[static_cast<std::size_t>(cell[key_of(p)])].push_back({p[0], p[1]});
+        }
+    }
+    for (auto& piece : of) {
+        double mx = 0.0, mz = 0.0;
+        for (const WalkVec2& p : piece) {
+            mx += p.x;
+            mz += p.z;
+        }
+        const double cnt = static_cast<double>(piece.size());
+        Slab sl;
+        sl.y0 = y0;
+        sl.y1 = y0 + SLAB_MODEL_M;
+        sl.o = convex_outline(std::move(piece), mx / cnt, mz / cnt, OUTLINE_TOL_M);
+        out.push_back(std::move(sl));
+    }
+}
+
+}  // namespace
+
+double thick_level_m(int k) noexcept { return THICK_LEVEL0_M * std::exp2(static_cast<double>(k) / THICK_LEVELS_PER_OCTAVE); }
+
+int thick_level(double model_thickness) noexcept {
+    if (!(model_thickness > 0.0)) {
+        return -1;
+    }
+    const double k = std::round(THICK_LEVELS_PER_OCTAVE * std::log2(model_thickness / THICK_LEVEL0_M));
+    return static_cast<int>(std::clamp(k, 0.0, static_cast<double>(THICK_LEVELS - 1)));
+}
 
 TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<const std::int32_t> idx, double height) {
     TreeProfile out;
@@ -732,12 +991,16 @@ TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<cons
         return out;
     }
     double lo = std::numeric_limits<double>::infinity();
+    double hi = -std::numeric_limits<double>::infinity();
     for (const auto& p : v) {
         lo = std::min(lo, static_cast<double>(p[1]));
+        hi = std::max(hi, static_cast<double>(p[1]));
     }
     out.base = lo;
+    out.top = hi;
+    const std::vector<float> diam = bark_diameters(v, idx);  // r5 (16.2)
     const int slabs = static_cast<int>(std::ceil(height / SLAB_MODEL_M));
-    std::vector<std::vector<std::array<double, 2>>> pts(static_cast<std::size_t>(slabs));
+    std::vector<std::vector<std::array<double, 3>>> pts(static_cast<std::size_t>(slabs));
     const std::size_t tris = idx.empty() ? v.size() / 3 : idx.size() / 3;
     const auto vert = [&](std::size_t t, int c) -> P3 {
         const std::size_t i = idx.empty() ? 3 * t + static_cast<std::size_t>(c) : static_cast<std::size_t>(idx[3 * t + static_cast<std::size_t>(c)]);
@@ -753,6 +1016,7 @@ TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<cons
         if (ylo >= lo + height || yhi > 1.0e29) {
             continue;
         }
+        const double d = static_cast<double>(diam[t]);
         const int k0 = std::max(0, static_cast<int>(std::floor((ylo - lo) / SLAB_MODEL_M)));
         const int k1 = std::min(slabs - 1, static_cast<int>(std::floor((yhi - lo) / SLAB_MODEL_M)));
         for (int k = k0; k <= k1; ++k) {
@@ -766,73 +1030,53 @@ TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<cons
                 const int n = std::max(1, static_cast<int>(std::ceil(len / SLAB_SAMPLE_M)));
                 for (int j = 0; j < n; ++j) {
                     const double u = static_cast<double>(j) / n;
-                    into.push_back({a[0] + u * (b[0] - a[0]), a[2] + u * (b[2] - a[2])});
+                    into.push_back({a[0] + u * (b[0] - a[0]), a[2] + u * (b[2] - a[2]), d});
                 }
             }
         }
     }
+    out.thick.resize(static_cast<std::size_t>(THICK_LEVELS));
     for (int k = 0; k < slabs; ++k) {
         const auto& sp = pts[static_cast<std::size_t>(k)];
         if (sp.empty()) {
             continue;
         }
-        // Pieces: 8-connected cells of SLAB_CLUSTER_M (ordered map: the same order every run).
-        std::map<std::pair<int, int>, int> cell;
-        std::vector<std::pair<int, int>> keys;
+        const double y0 = lo + SLAB_MODEL_M * k;
+        slab_pieces(sp, -1.0, y0, out.slabs);
+        double dmax = 0.0;
         for (const auto& p : sp) {
-            const std::pair<int, int> key{static_cast<int>(std::floor(p[0] / SLAB_CLUSTER_M)), static_cast<int>(std::floor(p[1] / SLAB_CLUSTER_M))};
-            if (cell.emplace(key, -1).second) {
-                keys.push_back(key);
-            }
+            dmax = std::max(dmax, p[2]);
         }
-        int pieces = 0;
-        for (const auto& key : keys) {
-            if (cell[key] >= 0) {
-                continue;
-            }
-            std::vector<std::pair<int, int>> stack{key};
-            cell[key] = pieces;
-            while (!stack.empty()) {
-                const auto c = stack.back();
-                stack.pop_back();
-                for (int dz = -1; dz <= 1; ++dz) {
-                    for (int dx = -1; dx <= 1; ++dx) {
-                        const auto it = cell.find({c.first + dx, c.second + dz});
-                        if (it != cell.end() && it->second < 0) {
-                            it->second = pieces;
-                            stack.push_back(it->first);
-                        }
-                    }
-                }
-            }
-            ++pieces;
-        }
-        std::vector<std::vector<WalkVec2>> of(static_cast<std::size_t>(pieces));
-        for (const auto& p : sp) {
-            const int pc = cell[{static_cast<int>(std::floor(p[0] / SLAB_CLUSTER_M)), static_cast<int>(std::floor(p[1] / SLAB_CLUSTER_M))}];
-            of[static_cast<std::size_t>(pc)].push_back({p[0], p[1]});
-        }
-        for (auto& piece : of) {
-            double mx = 0.0, mz = 0.0;
-            for (const WalkVec2& p : piece) {
-                mx += p.x;
-                mz += p.z;
-            }
-            const double cnt = static_cast<double>(piece.size());
-            Slab sl;
-            sl.y0 = lo + SLAB_MODEL_M * k;
-            sl.y1 = sl.y0 + SLAB_MODEL_M;
-            sl.o = convex_outline(std::move(piece), mx / cnt, mz / cnt, OUTLINE_TOL_M);
-            out.slabs.push_back(std::move(sl));
+        for (int l = 0; l < THICK_LEVELS && thick_level_m(l) <= dmax; ++l) {
+            slab_pieces(sp, thick_level_m(l), y0, out.thick[static_cast<std::size_t>(l)]);
         }
     }
     return out;
 }
 
-void place_tree_body(const TreeProfile& profile, const float* f, double ground, double ox, double oz, std::vector<Shape>& out) {
+double placed_bark_height(const TreeProfile& profile, const float* f) noexcept {
+    const double col = std::sqrt(static_cast<double>(f[1]) * static_cast<double>(f[1]) + static_cast<double>(f[5]) * static_cast<double>(f[5]) +
+                                 static_cast<double>(f[9]) * static_cast<double>(f[9]));
+    return (profile.top - profile.base) * col;
+}
+
+bool is_low_wood(const TreeProfile& profile, const float* f) noexcept {
+    return !profile.slabs.empty() && placed_bark_height(profile, f) <= LOW_WOOD_MAX_M;
+}
+const std::vector<Slab>& tree_slabs_for(const TreeProfile& profile, const float* f, double min_thick) noexcept {
+    if (!(min_thick > 0.0) || profile.thick.empty()) {
+        return profile.slabs;
+    }
+    const double stretch_h = std::max(std::hypot(static_cast<double>(f[0]), static_cast<double>(f[8])), std::hypot(static_cast<double>(f[2]), static_cast<double>(f[10])));
+    const int k = thick_level(min_thick / std::max(stretch_h, 1e-9));
+    return k < 0 ? profile.slabs : profile.thick[static_cast<std::size_t>(k)];
+}
+
+void place_tree_body(const TreeProfile& profile, const float* f, double ground, double ox, double oz, std::vector<Shape>& out, double min_thick) {
     const auto d = [f](int i) { return static_cast<double>(f[i]); };
     std::vector<Slab> slabs;
-    for (const Slab& m : profile.slabs) {
+    // r5 (16.2): only wood at least min_thick thick as placed.
+    for (const Slab& m : tree_slabs_for(profile, f, min_thick)) {
         const double ym = 0.5 * (m.y0 + m.y1);
         const double half_h = 0.5 * (m.y1 - m.y0);
         const double reach = m.o.reach;

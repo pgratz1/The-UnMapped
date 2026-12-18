@@ -46,7 +46,7 @@ struct WalkVec2 {
 };
 
 // What a shape stands for (the "moved out of a <what>" line).
-enum class ObstacleWhat : std::uint8_t { tree, boulder, rock, marker };  // marker: a marker model's part (r3, the walk through a ruin)
+enum class ObstacleWhat : std::uint8_t { tree, boulder, rock, marker, wood };  // marker: a marker model's part (r3, the walk through a ruin); wood: a stump or log (r5)
 [[nodiscard]] const char* obstacle_word(ObstacleWhat what) noexcept;
 
 // --- r3 (Paul's run of 2026-12-17): shapes that follow the drawn mesh over the body's height ---
@@ -89,6 +89,24 @@ inline constexpr std::array<double, 3> ROCK_POINT_CELLS = {1.0 / 12.0, 1.0 / 8.0
 inline constexpr double BOULDER_WALK_MIN_D_M = 0.35;
 // The level of ROCK_POINT_CELLS for a boulder of diameter d.
 [[nodiscard]] int rock_point_level(double d) noexcept;
+// r5 (16.1, 16.2; Paul's run of 2026-12-18): a tree-like model whose bark
+// stands at most LOW_WOOD_MAX_M high as placed is low wood, a solid to stand
+// on (its bark vertices decimated to WOOD_POINT_CELL_M, model space, and its
+// triangles); in taller ones only bark at least THICK_WOOD_M thick as placed
+// blocks. The thickness of the bark at a triangle is the median of five rays
+// cast from it into the wood (bark_diameters): a branch's or trunk's
+// diameter where it is. Profiles keep the slabs of bark at least
+// thick_level_m(k) thick for THICK_LEVELS levels (THICK_LEVELS_PER_OCTAVE a
+// doubling, from THICK_LEVEL0_M), and a placed tree takes the level nearest
+// THICK_WOOD_M over its horizontal scale (within 12 %).
+inline constexpr double LOW_WOOD_MAX_M = 2.5;
+inline constexpr double WOOD_POINT_CELL_M = 0.04;
+inline constexpr double THICK_WOOD_M = 0.25;
+inline constexpr double THICK_LEVEL0_M = 0.03;
+inline constexpr double THICK_LEVELS_PER_OCTAVE = 3.0;
+inline constexpr int THICK_LEVELS = 18;           // to about 1.7 m
+inline constexpr double BARK_RAY_CELL_M = 0.1;    // the rays' grid
+inline constexpr double BARK_RAY_MAX_M = 2.0;     // a ray that meets no bark within this: no hit
 inline constexpr double CRAG_POINT_CELL = 1.0e-4;  // r4: a crag prototype keeps every vertex (unit box; was 1/10)
 
 // What the body is at one moment: feet f, how far the feet may rise in one
@@ -137,8 +155,21 @@ struct Slab {
 // convex outline per piece, padded by OUTLINE_TOL_M. base: the bark's lowest point.
 struct TreeProfile {
     double base = 0.0;
+    double top = 0.0;  // r5: the bark's highest point (model space)
     std::vector<Slab> slabs;
+    // r5 (16.2): thick[k]: the slabs of the bark at least thick_level_m(k) thick.
+    std::vector<std::vector<Slab>> thick;
 };
+// r5 (16.2): per triangle (indices in threes; empty: the vertices in
+// threes), the bark's thickness there: the median of five rays (against the
+// winding's normal and 19 degrees round it; when fewer than three meet bark
+// within max_d, the same with the normal) to the nearest other triangle; 0
+// when neither gives three hits (a card, an open shell).
+[[nodiscard]] std::vector<float> bark_diameters(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices,
+                                                double max_d = BARK_RAY_MAX_M);
+[[nodiscard]] double thick_level_m(int k) noexcept;
+// The level nearest a model thickness (clamped to the levels; -1 for 0 or less).
+[[nodiscard]] int thick_level(double model_thickness) noexcept;
 [[nodiscard]] TreeProfile tree_profile(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices,
                                        double height = TREE_PROFILE_M);
 
@@ -200,6 +231,7 @@ struct Shape {
     std::shared_ptr<const RockBody> rock;
     double y_lo = -std::numeric_limits<double>::infinity();  // the heights the shape spans
     double y_hi = std::numeric_limits<double>::infinity();
+    int slot = -1;  // r5: the species slot of a tree or low wood (checks)
     [[nodiscard]] static Shape circle(double x, double z, double r, ObstacleWhat what = ObstacleWhat::tree);
     [[nodiscard]] static Shape footprint(double x, double z, const std::array<double, 16>& radii, ObstacleWhat what = ObstacleWhat::boulder);
     [[nodiscard]] static Shape rect(double x, double z, double ux, double uz, double hu, double hv, ObstacleWhat what = ObstacleWhat::rock);
@@ -247,6 +279,11 @@ struct CollideWorld {
 };
 // r3: what the feet stand on: the support, or a rock's drawn top where it is higher.
 [[nodiscard]] double feet_support(const CollideWorld& w, double x, double z);
+// r5 (16.3): the support, or the highest rock top at (x, z) that is at most `limit`.
+[[nodiscard]] double feet_support_below(const CollideWorld& w, double x, double z, double limit);
+// r5 (16.3): how far q must be pushed to leave every shape that holds it for
+// this body (0: free).
+[[nodiscard]] double penetration(const CollideWorld& w, WalkVec2 q, const Body& b);
 // r3: the body's clearance from the camera's near plane: the distance from
 // the eye to a corner of the near plane (near, vertical field of view,
 // width / height) plus CLEAR_MARGIN_M, at least CLEAR_MIN_M.
@@ -308,6 +345,15 @@ void place_trunk_circles(const TrunkCircles& circles, const float* f16, double o
 // padded by the slab's lean across its height; slabs
 // outside ground - TREE_BODY_BELOW_M to ground + TREE_BODY_ABOVE_M are left
 // out. Appends one tree shape (none when no slab is left).
-void place_tree_body(const TreeProfile& profile, const float* f16, double ground, double ox, double oz, std::vector<Shape>& out);
+// r5 (16.2): the profile's slabs of the bark at least min_thick thick as
+// placed by these 16 floats (0: all the bark).
+[[nodiscard]] const std::vector<Slab>& tree_slabs_for(const TreeProfile& profile, const float* f16, double min_thick) noexcept;
+// r5 (16.2): only bark at least min_thick thick as placed blocks (0: all of it).
+void place_tree_body(const TreeProfile& profile, const float* f16, double ground, double ox, double oz, std::vector<Shape>& out,
+                     double min_thick = THICK_WOOD_M);
+// r5 (16.1): the bark's height as placed by the 16 floats (the model height
+// times the vertical column's length); low wood when at most LOW_WOOD_MAX_M.
+[[nodiscard]] double placed_bark_height(const TreeProfile& profile, const float* f16) noexcept;
+[[nodiscard]] bool is_low_wood(const TreeProfile& profile, const float* f16) noexcept;
 
 }  // namespace unmapped::terrain

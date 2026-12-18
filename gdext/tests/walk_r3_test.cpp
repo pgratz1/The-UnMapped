@@ -263,7 +263,7 @@ TEST_CASE("U423 tree slabs follow the drawn mesh: lean, fork, flare; the eye kee
     for (const bool mirror : {false, true}) {
         const std::array<float, 16> f = transform(0.7, 1.15, mirror ? 0.06 : 0.0, 10.0, 0.0, -4.0, mirror);
         std::vector<Shape> shapes;
-        place_tree_body(prof, f.data(), 0.0, 10.0, -4.0, shapes);
+        place_tree_body(prof, f.data(), 0.0, 10.0, -4.0, shapes, 0.0);  // r5: all wood (the stems are under 0.25 m)
         REQUIRE(shapes.size() == 1);
         const std::vector<std::array<P3, 3>> tris = world_tris(m, f.data());
         const WalkWorld w = flat_world(&shapes, radius);
@@ -565,7 +565,7 @@ TEST_CASE("U430 --walk-script: steps, keys and errors") {
     CHECK_FALSE(aim[1].rock);
     CHECK(aim[1].value == 1.0);
     CHECK(parse_walk_script("aim bush\n", &error).empty());
-    CHECK(error == "line 1: aim needs tree or rock");
+    CHECK(error == "line 1: aim needs tree, rock or wood");
     const std::vector<WalkScriptStep> press = parse_walk_script("press tree 3\n", &error);
     REQUIRE(press.size() == 1);
     CHECK(press[0].op == WalkScriptStep::Op::press);
