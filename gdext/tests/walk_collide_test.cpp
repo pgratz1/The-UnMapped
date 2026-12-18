@@ -103,8 +103,8 @@ TEST_CASE("U389 resolve: into a trunk at every incidence, sliding, a wedge") {
     const WalkVec2 stuck = p;
     for (int f = 0; f < 60; ++f) {
         p = resolve(ww, p, {p.x + v * dt, p.z}, 0.0).p;
-        CHECK(p.x == stuck.x);
-        CHECK(p.z == stuck.z);
+        CHECK(std::abs(p.x - stuck.x) < 1e-6);  // stuck: no creep (the last bits may differ between machines)
+        CHECK(std::abs(p.z - stuck.z) < 1e-6);
         CHECK(free_at(ww, p));
     }
     for (int f = 0; f < 30; ++f) {
