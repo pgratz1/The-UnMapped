@@ -167,7 +167,23 @@ void TerrainPreview::vr_start() {
                 vr_test_stick_.push_back({static_cast<int>(f[0].to_int()), static_cast<int>(f[1].to_int()), f[2].to_float(), f[3].to_float()});
             }
         }
-        vr_test_inside_ = !vr_test_stick_.empty();
+        // r6 (16.5), test only: UNMAPPED_VR_TEST_RIGHT=<from>,<to>,<x>,<y>[;...]
+        // holds the right stick likewise; UNMAPPED_VR_TEST_LEAN=<from>,<to>,<dx>,<dz>
+        // moves the head in the room by (dx, dz) (rig space, m), ramped in
+        // from frame from to frame to and held after (a lean).
+        const auto parse4 = [](const char* name, std::vector<VrTestStick>& out) {
+            out.clear();
+            const godot::PackedStringArray items = godot::OS::get_singleton()->get_environment(name).split(";", false);
+            for (int64_t i = 0; i < items.size(); ++i) {
+                const godot::PackedStringArray f = items[i].split(",", false);
+                if (f.size() == 4 && f[0].is_valid_int() && f[1].is_valid_int() && f[2].is_valid_float() && f[3].is_valid_float()) {
+                    out.push_back({static_cast<int>(f[0].to_int()), static_cast<int>(f[1].to_int()), f[2].to_float(), f[3].to_float()});
+                }
+            }
+        };
+        parse4("UNMAPPED_VR_TEST_RIGHT", vr_test_right_);
+        parse4("UNMAPPED_VR_TEST_LEAN", vr_test_lean_);
+        vr_test_inside_ = !vr_test_stick_.empty() || !vr_test_right_.empty() || !vr_test_lean_.empty();
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
         for (int64_t i = 0; i < shots.size(); ++i) {
@@ -295,6 +311,18 @@ void TerrainPreview::vr_process(float dt) {
             in.left = terrain::VrStick{t.x, t.y};  // test only (r5)
         }
     }
+    for (const VrTestStick& t : vr_test_right_) {
+        if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
+            in.right = terrain::VrStick{t.x, t.y};  // test only (r6)
+        }
+    }
+    for (const VrTestStick& t : vr_test_lean_) {
+        if (vr_process_seen_ >= t.from) {
+            const double u = t.to > t.from ? std::min(1.0, static_cast<double>(vr_process_seen_ - t.from) / static_cast<double>(t.to - t.from)) : 1.0;
+            in.head.position.x += u * t.x;  // test only (r6): a lean in the room
+            in.head.position.z += u * t.y;
+        }
+    }
     // Test only: UNMAPPED_VR_TEST_TIME=<n>[,<m>...] holds the left X in those frames.
     in.x_left = in.x_left || (vr_focused_ && std::find(vr_test_time_frames_.begin(), vr_test_time_frames_.end(), vr_process_seen_) !=
                                                  vr_test_time_frames_.end());
@@ -356,6 +384,14 @@ void TerrainPreview::vr_process(float dt) {
         vr_col_holds_ += we.held ? 1u : 0u;
         vr_col_moved_ += we.moved;
         vr_col_lift_max_ = std::max(vr_col_lift_max_, vr_walk_.lift);
+        vr_col_pushed_ += we.pushed ? 1u : 0u;
+        vr_col_push_max_ = std::max(vr_col_push_max_, we.push);
+        vr_col_jumps_ += we.jumped ? 1u : 0u;
+        vr_col_landed_ += we.landed ? 1u : 0u;
+        vr_col_rise_max_ = std::max(vr_col_rise_max_, we.rise);
+        if (we.jumped || we.landed) {
+            godot::UtilityFunctions::print("TerrainPreview: vr: ", we.jumped ? "jump" : "landed", vr_test_inside_ ? (" [test: frame " + std::to_string(vr_process_seen_) + "]").c_str() : "");
+        }
         ev = we.ev;
         if (ev.back_to_start) {
             vr_collide_place(false);
@@ -399,7 +435,13 @@ void TerrainPreview::vr_process(float dt) {
             }
         }
     } else {
-        ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+        // --no-collide: V3D-11's step, with the jump (r6).
+        const terrain::VrWalkEvents we = terrain::vr_walk_step(vr_walk_, vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_, nullptr);
+        ev = we.ev;
+        vr_col_jumps_ += we.jumped ? 1u : 0u;
+        if (we.jumped || we.landed) {
+            godot::UtilityFunctions::print("TerrainPreview: vr: ", we.jumped ? "jump" : "landed");
+        }
     }
     if (ev.time_step) {
         step_time(1);  // V3D-14 10.3: left X, the next time preset
@@ -555,8 +597,8 @@ terrain::CollideWorld TerrainPreview::vr_collide_world() {
 void TerrainPreview::vr_collide_place(bool fresh) {
     // r5 (16.3): a placement builds its 3 x 3 cells on the main thread (as
     // the flat walk's) and stands the feet on what is there.
-    if (fresh) {
-        vr_walk_ = terrain::VrWalk{};
+    if (fresh || !vr_collide_) {
+        vr_walk_ = terrain::VrWalk{};  // r6: also ends a jump (--no-collide: the origin was put anew)
     }
     if (!vr_collide_ || !scene_.layout || vr_session_.head() == nullptr) {
         return;
@@ -584,16 +626,19 @@ void TerrainPreview::vr_collide_summary() {
         godot::UtilityFunctions::print("TerrainPreview: vr: collision: off (--no-collide)");
         return;
     }
-    char line[512];
+    char line[768];
     const double mean = vr_col_frames_ > 0 ? static_cast<double>(vr_col_usec_) / static_cast<double>(vr_col_frames_) / 1000.0 : 0.0;
     std::snprintf(line, sizeof line,
                   "vr: collision: %llu frames, moved %.2f m, lift at most %.2f m, blocked %llu frames, held %llu, the head inside a solid at a move's start %llu frames%s; cells %llu built "
-                  "(main thread %llu at placements, %llu while moving), per frame mean %.4f ms, max %.4f ms",
+                  "(main thread %llu at placements, %llu while moving), per frame mean %.4f ms, max %.4f ms; the head pushed back %llu frames (at most %.3f m a frame), "
+                  "jumps %llu (landed %llu), the feet's largest rise in one frame on foot %.2f m",
                   static_cast<unsigned long long>(vr_col_frames_), vr_col_moved_, vr_col_lift_max_, static_cast<unsigned long long>(vr_col_blocked_),
                   static_cast<unsigned long long>(vr_col_holds_), static_cast<unsigned long long>(vr_col_inside_),
                   vr_test_inside_ ? (std::string(" (test: after the step ") + std::to_string(vr_col_head_inside_) + " frames)").c_str() : "",
                   static_cast<unsigned long long>(walk_cells_built_), static_cast<unsigned long long>(walk_cells_main_),
-                  static_cast<unsigned long long>(vr_col_main_moving_), mean, static_cast<double>(vr_col_max_usec_) / 1000.0);
+                  static_cast<unsigned long long>(vr_col_main_moving_), mean, static_cast<double>(vr_col_max_usec_) / 1000.0,
+                  static_cast<unsigned long long>(vr_col_pushed_), vr_col_push_max_, static_cast<unsigned long long>(vr_col_jumps_),
+                  static_cast<unsigned long long>(vr_col_landed_), vr_col_rise_max_);
     godot::UtilityFunctions::print("TerrainPreview: ", line);
 }
 

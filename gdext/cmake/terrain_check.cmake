@@ -858,7 +858,7 @@ message("---- the frame trace: ${_records} records of ${_records} frames, read b
 # trees and rocks, jumps onto rocks within reach and not beyond, the eye over
 # deep water and the tour text with the texts hidden.
 detail_check("1024 world, V3D-15 the walk (T250 to T253, T280 to T284)" w1024 ${_expect} --walk-check --at-forest)
-foreach(_t T250 T251 T252 T253 T280 T281 T282 T283 T284 T287 T288 T289)
+foreach(_t T250 T251 T252 T253 T280 T281 T282 T283 T284 T287 T288 T289 T291)
     string(REGEX MATCHALL "[^\n]*${_t} [^\n]*" _lines "${STEP_OUTPUT}")
     foreach(_l IN LISTS _lines)
         message("---- ${_l}")
@@ -894,14 +894,20 @@ message("---- T255 the walk options refused with --vr by name; the VR run unchan
 # 0.1 ms. (b) Onto a 0.37 m stump 3 m north: the view lifted onto it. (c)
 # --no-collide: collision off.
 set(_vr1024 -- "${WORK_DIR}/w1024/world.db" --expect-terrain3d ${_expect} --look-v3d11 water --look-v3d12 mountains --vr --vr-eye 1.7)
-foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;" "stump;3652.8;6254.5;20,300,0,1;" "off;3646.9;6144.5;20,300,0,1;--no-collide")
+# r6 (16.5): (d) the same stump, walked to with the stick, then a lean of
+# 0.8 m north in the room: the rig pushed back, the head never inside; (e) a
+# jump on the right stick next to the 0.37 m stump: one jump, landed.
+foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;;UNMAPPED_VR_TEST_NONE=1" "stump;3652.8;6254.5;20,300,0,1;;UNMAPPED_VR_TEST_NONE=1"
+              "off;3646.9;6144.5;20,300,0,1;--no-collide;UNMAPPED_VR_TEST_NONE=1" "lean;3645.4;6133.6;20,250,0,1;;UNMAPPED_VR_TEST_LEAN=300,340,0,-0.8"
+              "jump;3652.8;6254.5;400,401,0,0;;UNMAPPED_VR_TEST_RIGHT=100,140,0,1")
     list(GET _case 0 _name)
     list(GET _case 1 _x)
     list(GET _case 2 _z)
     list(GET _case 3 _stick)
     list(GET _case 4 _extra)
+    list(GET _case 5 _env2)
     string(REPLACE "|" ";" _stick "${_stick}")  # several ranges
-    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 "UNMAPPED_VR_TEST_STICK=${_stick}"
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 "UNMAPPED_VR_TEST_STICK=${_stick}" "${_env2}"
         "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr1024} --vr-test-frames 440 --at-m ${_x} ${_z} --heading 0 ${_extra}
         RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
     if(_name STREQUAL "off")
@@ -911,7 +917,7 @@ foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;" "stump;3652.8;6254.5;
         endif()
         continue()
     endif()
-    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [0-9]+ frames, moved ([0-9.]+) m, lift at most ([0-9.]+) m, blocked ([0-9]+) frames, held [0-9]+, the head inside a solid at a move's start ([0-9]+) frames \\(test: after the step ([0-9]+) frames\\); cells [0-9]+ built \\(main thread [0-9]+ at placements, ([0-9]+) while moving\\), per frame mean ([0-9.]+) ms, max ([0-9.]+) ms)")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [0-9]+ frames, moved ([0-9.]+) m, lift at most ([0-9.]+) m, blocked ([0-9]+) frames, held [0-9]+, the head inside a solid at a move's start ([0-9]+) frames \\(test: after the step ([0-9]+) frames\\); cells [0-9]+ built \\(main thread [0-9]+ at placements, ([0-9]+) while moving\\), per frame mean ([0-9.]+) ms, max ([0-9.]+) ms; the head pushed back [0-9]+ frames \\(at most [0-9.]+ m a frame\\), jumps [0-9]+ \\(landed [0-9]+\\), the feet's largest rise in one frame on foot [0-9.]+ m)")
         message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
         message(FATAL_ERROR "terrain check: T290 (${_name}) no 'vr: collision:' summary line")
     endif()
@@ -923,6 +929,11 @@ foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;" "stump;3652.8;6254.5;
     set(_in1 "${CMAKE_MATCH_6}")
     set(_main "${CMAKE_MATCH_7}")
     set(_mean "${CMAKE_MATCH_8}")
+    # CMake keeps at most nine groups: r6's fields from a second match.
+    string(REGEX MATCH "pushed back ([0-9]+) frames .*, jumps ([0-9]+) \\(landed ([0-9]+)\\)" _r6 "${_line}")
+    set(_pushed "${CMAKE_MATCH_1}")
+    set(_jumps "${CMAKE_MATCH_2}")
+    set(_landed "${CMAKE_MATCH_3}")
     set(_ok TRUE)
     if(NOT _in0 EQUAL 0 OR NOT _in1 EQUAL 0 OR NOT _main EQUAL 0 OR _mean GREATER 0.1)
         set(_ok FALSE)
@@ -931,6 +942,12 @@ foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;" "stump;3652.8;6254.5;
         set(_ok FALSE)
     endif()
     if(_name STREQUAL "stump" AND _lift LESS 0.2)
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "lean" AND (_pushed LESS 1 OR _blocked LESS 1))
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "jump" AND (NOT _jumps EQUAL 1 OR NOT _landed EQUAL 1))
         set(_ok FALSE)
     endif()
     if(NOT _ok)

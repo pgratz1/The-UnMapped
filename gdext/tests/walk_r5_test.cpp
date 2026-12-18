@@ -239,7 +239,7 @@ TEST_CASE("U435 r5: thin branches do not block, the trunk and a heavy limb do, a
     CHECK(at(0.7, THICK_WOOD_M, {0.0, 0.3}));
     // Scaled to 2 the thin branch (0.16 m) still passes.
     CHECK(!at(2.0, THICK_WOOD_M, {2.0, 0.0}));
-    CHECK(pieces(1.0, THICK_WOOD_M) < pieces(1.0, 0.0));
+    // r6 (16.6): the stem's pieces stay and the limb is cut from them, so the count is not smaller.
     MESSAGE("U435 slabs per tree, all wood ", pieces(1.0, 0.0), ", thick wood ", pieces(1.0, THICK_WOOD_M));
 }
 
@@ -414,30 +414,7 @@ TEST_CASE("U437 r5: VR collision: blocked by a trunk, slides, steps onto a low r
             CHECK(max_drop <= VR_STEP_DOWN_MPS * dt + 1e-9);
         }
     }
-    // The room's movement is never blocked: the head walked into the trunk
-    // in the room stays there; the stick does not go deeper, but leads out.
-    {
-        std::vector<Shape> shapes = {Shape::circle(0.0, -2.0, 0.3)};
-        const CollideWorld w = vr_world(&shapes);
-        VrRig r;
-        for (int i = 0; i <= 20; ++i) {
-            r.in.head.position = {0.0, 1.7, -1.8 * i / 20.0};  // the player steps into it
-            const VrOrigin o = r.s.origin;
-            (void)vr_walk_step(r.w, r.s, r.in, dt, r.ground, r.cfg, r.start, &w);
-            CHECK(r.s.origin.x == o.x);
-            CHECK(r.s.origin.z == o.z);
-        }
-        CHECK(r.head().z == doctest::Approx(-1.8));
-        r.in.left = {0.0, 1.0};  // deeper: no move
-        VrWalkEvents ev = vr_walk_step(r.w, r.s, r.in, dt, r.ground, r.cfg, r.start, &w);
-        CHECK(ev.inside);
-        CHECK(r.head().z == doctest::Approx(-1.8));
-        r.in.left = {0.0, -1.0};  // out: moves
-        for (int i = 0; i < 72; ++i) {
-            ev = vr_walk_step(r.w, r.s, r.in, dt, r.ground, r.cfg, r.start, &w);
-        }
-        CHECK(r.head().z > -1.0);
-    }
+    // r6 (16.5): the room's movement is resolved too; U438 (walk_r6_test.cpp) covers it.
     // Flying passes through; landing (right A) on the 0.9 m rock stands on it.
     {
         std::vector<Shape> shapes = {Shape::circle(0.0, -2.0, 0.3), box_rock(-1.5, 1.5, -6.0, -4.0, 0.9)};

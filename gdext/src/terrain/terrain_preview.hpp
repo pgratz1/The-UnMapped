@@ -1602,6 +1602,10 @@ private:
         double x = 0.0, y = 0.0;
     };
     std::vector<VrTestStick> vr_test_stick_;  // UNMAPPED_VR_TEST_STICK (test only)
+    std::vector<VrTestStick> vr_test_right_;  // r6: UNMAPPED_VR_TEST_RIGHT, the right stick (test only)
+    std::vector<VrTestStick> vr_test_lean_;   // r6: UNMAPPED_VR_TEST_LEAN, the head's room offset x, z ramped in (test only)
+    std::uint64_t vr_col_pushed_ = 0, vr_col_jumps_ = 0, vr_col_landed_ = 0;  // r6
+    double vr_col_push_max_ = 0.0, vr_col_rise_max_ = 0.0;                    // r6
     bool vr_test_inside_ = false;             // with it: each frame, is the head inside a solid
     std::uint64_t vr_col_frames_ = 0, vr_col_usec_ = 0, vr_col_max_usec_ = 0, vr_col_blocked_ = 0, vr_col_inside_ = 0, vr_col_holds_ = 0;
     std::uint64_t vr_col_head_inside_ = 0, vr_col_main_moving_ = 0;

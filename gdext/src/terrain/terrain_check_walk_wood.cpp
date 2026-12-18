@@ -30,6 +30,7 @@ constexpr double DT = 1.0 / 60.0;
 constexpr double PI = 3.14159265358979323846;
 constexpr int WOOD_WANTED = 12;
 constexpr int TREES_WANTED = 20;
+constexpr double STEM_PASS_M = 0.15;  // r6 T291: closer to a tree's foot than this is through its stem
 
 godot::String gs(const std::string& t) { return godot::String::utf8(t.c_str(), static_cast<int64_t>(t.size())); }
 
@@ -355,9 +356,12 @@ void run_walk_wood_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
     }
     preview.walk_check_rules(true, terrain::THICK_WOOD_M);
     std::map<Key, terrain::Shape> after;
+    std::vector<terrain::WalkVec2> low_wood_at;  // r6 T291: stumps and logs are solids to stand on (16.1), not trees
     for (const terrain::Shape& s : shapes_near(preview, x0, z0, tree_radius)) {
         if (s.kind == terrain::Shape::Kind::tree) {
             after.emplace(Key{s.ox, s.oz}, s);
+        } else if (s.what == terrain::ObstacleWhat::wood) {
+            low_wood_at.push_back({s.ox, s.oz});
         }
     }
     const std::vector<Tri> blocking = preview.walk_mesh_triangles(x0, z0, tree_radius + 12.0, true);
@@ -484,6 +488,92 @@ void run_walk_wood_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
         }
     }
     (void)all_ok;
+
+    // --- T291 (r6, 16.6): the trunk of every tree slot blocks. For each
+    // slot with a tree (not low wood) round the start, the nearest one is
+    // walked into at its foot from 4 sides: the body's axis never comes
+    // within STEM_PASS_M of the foot, so a thin stem stops the walker or
+    // turns it aside; and every such tree has blocking wood at body height.
+    {
+        std::map<int, terrain::Shape> nearest;
+        for (const terrain::Shape& s : before_all) {
+            if (s.kind != terrain::Shape::Kind::tree || s.slot < 0 || s.slot >= terrain::SPECIES_SLOTS || !s.slabs) {
+                continue;
+            }
+            const auto it = nearest.find(s.slot);
+            const bool low = std::any_of(low_wood_at.begin(), low_wood_at.end(), [&](const terrain::WalkVec2& q) { return std::hypot(q.x - s.ox, q.z - s.oz) < 0.5; });
+            if (low) {
+                continue;
+            }
+            if (it == nearest.end() || std::hypot(s.ox - x0, s.oz - z0) < std::hypot(it->second.ox - x0, it->second.oz - z0)) {
+                nearest[s.slot] = s;
+            }
+        }
+        int t_slots = 0, t_runs = 0, kept = 0, no_trunk = 0;
+        double stem_min = 1e30;
+        std::string fail;
+        for (const auto& [slot, b4] : nearest) {
+            const double g = ground(b4.ox, b4.oz);
+            std::vector<const terrain::Slab*> stem;
+            for (const terrain::Slab& sl : *b4.slabs) {
+                if (sl.y1 > g + terrain::KNEE_M + 0.1 && sl.y0 < g + 1.8 && std::hypot(sl.o.cx - b4.ox, sl.o.cz - b4.oz) < 1.0) {
+                    stem.push_back(&sl);
+                }
+            }
+            if (stem.empty()) {
+                continue;  // no bark at body height near the foot (a bare-stemmed shrub's crown is higher)
+            }
+            ++t_slots;
+            const auto it = after.find({b4.ox, b4.oz});
+            bool trunk = false;
+            if (it != after.end() && it->second.slabs) {
+                for (const terrain::Slab& sl : *it->second.slabs) {
+                    trunk = trunk || (sl.y1 > g + terrain::KNEE_M + 0.1 && sl.y0 < g + 1.8 && std::hypot(sl.o.cx - b4.ox, sl.o.cz - b4.oz) < 1.0);
+                }
+            }
+            if (!trunk) {
+                ++no_trunk;
+                TerrainChecker::info(gs(fmt("T291 slot %d (%s) at %.1f %.1f: no blocking wood at body height (%zu r4 slabs there)", slot,
+                                            terrain::SPECIES[static_cast<std::size_t>(slot)].name, b4.ox, b4.oz, stem.size())));
+                if (fail.empty()) {
+                    fail = fmt("slot %d (%s) at %.1f %.1f: no blocking wood at body height", slot, terrain::SPECIES[static_cast<std::size_t>(slot)].name, b4.ox, b4.oz);
+                }
+            }
+            for (int k = 0; k < 4; ++k) {
+                const double a = 2.0 * PI * k / 4.0 + 0.2;
+                const double ux = -std::sin(a), uz = std::cos(a);
+                const terrain::FreeResult fr = preview.walk_check_place(b4.ox - ux * 3.0, b4.oz - uz * 3.0, std::fmod(a * 180.0 / PI + 180.0, 360.0));
+                if (!fr.found || fr.moved > 0.5) {
+                    continue;
+                }
+                ++t_runs;
+                bool entered = false;
+                for (int f = 0; f < 150; ++f) {
+                    terrain::WalkInput in;
+                    in.keys.w = true;
+                    std::uint64_t q = 0;
+                    (void)preview.walk_check_step(in, DT, q);
+                    const terrain::WalkState& w = preview.walk_state();
+                    // The stem stands at the foot (a slab's convex outline
+                    // may also hold a whorl of branches, which do not block).
+                    const double d = std::hypot(w.x - b4.ox, w.z - b4.oz);
+                    stem_min = std::min(stem_min, d);
+                    entered = entered || d < STEM_PASS_M;
+                }
+                kept += entered ? 0 : 1;
+                if (entered && fail.empty()) {  // passed through the stem
+                    fail = fmt("slot %d (%s) at %.1f %.1f direction %d: walked into its bark", slot, terrain::SPECIES[static_cast<std::size_t>(slot)].name, b4.ox, b4.oz, k);
+                }
+            }
+        }
+        const std::string t_line = fmt("%d tree slots within %.0f m, the nearest of each walked into from 4 sides: kept off the stem in %d of %d walks, "
+                                     "the axis at least %.3f m from the foot; %d with no blocking wood at body height",
+                                     t_slots, tree_radius, kept, t_runs, stem_min < 1e29 ? stem_min : -1.0, no_trunk);
+        c.check(t_slots >= 4 && t_runs > 0 && kept == t_runs && no_trunk == 0, "T291 the trunks of every tree slot block: " + gs(t_line));
+        if (!fail.empty()) {
+            TerrainChecker::info("T291 " + gs(fail));
+        }
+    }
 }
 
 }  // namespace unmapped

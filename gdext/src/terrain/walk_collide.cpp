@@ -916,7 +916,10 @@ namespace {
 // A slab's points (x, z, the bark's diameter there) in pieces: 8-connected
 // cells of SLAB_CLUSTER_M (ordered: the same order every run), one convex
 // outline each, padded by OUTLINE_TOL_M; only points of diameter >= dmin.
-void slab_pieces(const std::vector<std::array<double, 3>>& sp, double dmin, double y0, std::vector<Slab>& out) {
+// r6 (16.6): `piece_of` (when given) gets each cell's piece index (from 0,
+// in this call) and `counts` each piece's number of points.
+void slab_pieces(const std::vector<std::array<double, 3>>& sp, double dmin, double y0, std::vector<Slab>& out,
+                 std::map<std::pair<int, int>, int>* piece_of = nullptr, std::vector<int>* counts = nullptr) {
     std::map<std::pair<int, int>, int> cell;
     std::vector<std::pair<int, int>> keys;
     const auto key_of = [](const std::array<double, 3>& p) {
@@ -956,6 +959,15 @@ void slab_pieces(const std::vector<std::array<double, 3>>& sp, double dmin, doub
     for (const auto& p : sp) {
         if (p[2] >= dmin) {
             of[static_cast<std::size_t>(cell[key_of(p)])].push_back({p[0], p[1]});
+        }
+    }
+    if (piece_of != nullptr) {
+        *piece_of = cell;
+    }
+    if (counts != nullptr) {
+        counts->clear();
+        for (const auto& piece : of) {
+            counts->push_back(static_cast<int>(piece.size()));
         }
     }
     for (auto& piece : of) {
@@ -1036,6 +1048,18 @@ TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<cons
         }
     }
     out.thick.resize(static_cast<std::size_t>(THICK_LEVELS));
+    // r6 (16.6; Paul, 2026-12-18: "Trunks of trees, even medium/smaller ones,
+    // should still have collisions"): the stems block whatever their
+    // thickness; the thickness rule (16.2) applies to the rest of the bark.
+    // A stem starts as any bark within STEM_SEED_M of the lowest (a fir's
+    // branch tips may reach lower than its trunk's foot) and goes up slab by slab:
+    // the next slab's stem is its bark within STEM_FOLLOW_M of the stem's
+    // outline below (a lean of up to about 25 degrees is followed); a branch
+    // leaving it is cut off there (only its first STEM_FOLLOW_M stays with the
+    // stem), since its bark lies outside that band; above STEM_SEED_M a stem
+    // that ends does not start again.
+    std::vector<Slab> stem_prev;
+    int prev_k = -2;
     for (int k = 0; k < slabs; ++k) {
         const auto& sp = pts[static_cast<std::size_t>(k)];
         if (sp.empty()) {
@@ -1043,12 +1067,34 @@ TreeProfile tree_profile(std::span<const std::array<float, 3>> v, std::span<cons
         }
         const double y0 = lo + SLAB_MODEL_M * k;
         slab_pieces(sp, -1.0, y0, out.slabs);
-        double dmax = 0.0;
+        std::vector<std::array<double, 3>> stem, rest;
         for (const auto& p : sp) {
+            bool in_stem = y0 < lo + STEM_SEED_M;
+            if (prev_k == k - 1) {
+                for (const Slab& t : stem_prev) {
+                    if (outline_inside(t.o, WalkVec2{p[0], p[1]}, STEM_FOLLOW_M)) {
+                        in_stem = true;
+                        break;
+                    }
+                }
+            }
+            (in_stem ? stem : rest).push_back(p);
+        }
+        stem_prev.clear();
+        if (!stem.empty()) {
+            slab_pieces(stem, -1.0, y0, stem_prev);
+        }
+        prev_k = k;
+        double dmax = 0.0;
+        for (const auto& p : rest) {
             dmax = std::max(dmax, p[2]);
         }
-        for (int l = 0; l < THICK_LEVELS && thick_level_m(l) <= dmax; ++l) {
-            slab_pieces(sp, thick_level_m(l), y0, out.thick[static_cast<std::size_t>(l)]);
+        for (int l = 0; l < THICK_LEVELS; ++l) {
+            auto& level = out.thick[static_cast<std::size_t>(l)];
+            level.insert(level.end(), stem_prev.begin(), stem_prev.end());
+            if (!rest.empty() && thick_level_m(l) <= dmax) {
+                slab_pieces(rest, thick_level_m(l), y0, level);
+            }
         }
     }
     return out;

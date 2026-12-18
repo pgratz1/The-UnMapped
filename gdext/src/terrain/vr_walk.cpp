@@ -9,9 +9,11 @@ namespace {
 
 bool has_shapes(const CollideWorld* w) noexcept { return w != nullptr && static_cast<bool>(w->shapes_at); }
 
-// The feet on the ground at (x, z) or on a top at most `limit`.
-double feet_at(const CollideWorld& w, const VrGround& ground, double x, double z, double limit) {
-    return std::max(ground(x, z), feet_support_below(w, x, z, limit));
+// The feet on the ground at (x, z) or on a top at most `limit` (the ground
+// alone without a world).
+double feet_at(const CollideWorld* w, const VrGround& ground, double x, double z, double limit) {
+    const double g = ground(x, z);
+    return has_shapes(w) ? std::max(g, feet_support_below(*w, x, z, limit)) : g;
 }
 
 }  // namespace
@@ -31,9 +33,14 @@ double vr_lift_toward(double lift, double target, double dt) noexcept {
 void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGround& ground, const VrConfig& /*cfg*/, const CollideWorld* world) {
     state.origin.y -= walk.lift;
     walk.lift = 0.0;
+    walk.air = false;
+    walk.vy = 0.0;
+    walk.prev_local = head.position;
+    walk.prev_known = true;
     const VrVec3 h = origin_point(state.origin, head.position);
     const double g = ground(h.x, h.z);
     walk.feet = g;
+    walk.ground_f = g;
     walk.feet_known = true;
     if (!has_shapes(world) || state.fly) {
         return;
@@ -52,7 +59,8 @@ void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGro
     }
     const double gx = ground(x, z);
     state.origin.y += gx - g;  // the plain ground at the free place
-    walk.feet = feet_at(*world, ground, x, z, gx + STEP_UP_M);
+    walk.feet = feet_at(world, ground, x, z, gx + STEP_UP_M);
+    walk.ground_f = walk.feet;
     walk.lift = walk.feet - gx;
     state.origin.y += walk.lift;
 }
@@ -61,17 +69,33 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
                           const VrStart& start, const CollideWorld* world, bool hold) {
     VrWalkEvents out;
     const double dtc = std::clamp(dt, 0.0, VR_DT_MAX);
+    const bool collide = has_shapes(world);
     const VrOrigin before = state.origin;  // the lift included
-    // The head after the room's movement, before the sticks: last frame's origin.
+    // The head after the room's movement, before the sticks (last frame's
+    // origin), and (r6) where it was after last frame.
     const VrVec3 hp = origin_point(before, in.head.position);
+    const VrVec3 pw = walk.prev_known ? origin_point(before, walk.prev_local) : hp;
+    walk.prev_local = in.head.position;
+    walk.prev_known = true;
+    // r6 (16.5): the jump on the right stick pushed up, y dominant, with
+    // hysteresis; on foot only. Pulled down: nothing (kept for sneaking).
+    bool jump_press = false;
+    if (in.focused) {
+        const double ry = in.right.y;
+        if (walk.jump_armed && ry > VR_JUMP_ON && ry > std::abs(in.right.x)) {
+            walk.jump_armed = false;
+            jump_press = !state.fly && !walk.air;
+        } else if (!walk.jump_armed && ry < VR_JUMP_OFF) {
+            walk.jump_armed = true;
+        }
+    }
     state.origin.y -= walk.lift;
     out.ev = vr_step(state, in, dt, ground, cfg, start);
-    if (!has_shapes(world)) {
-        walk.lift = 0.0;
+    if (!collide && !walk.air && !jump_press && walk.lift == 0.0) {
         walk.feet_known = false;
-        return out;
+        return out;  // --no-collide: V3D-11's step
     }
-    out.collided = true;
+    out.collided = collide;
     const double off = foot_height(cfg, 0.0, in.head.position.y);  // the origin's height over the feet
     if (out.ev.back_to_start) {
         state.origin.y += walk.lift;  // vr_walk_place takes it off again
@@ -83,6 +107,8 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
             state.origin.y += walk.lift;  // the view keeps its height
         }
         walk.lift = 0.0;
+        walk.air = false;
+        walk.vy = 0.0;
         walk.feet = state.origin.y - off;
         walk.feet_known = true;
         return out;
@@ -92,27 +118,39 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         // Landing: on the highest top at most a step above the feet in flight (a cut, as before).
         const double flight_feet = before.y - off;
         const double g = ground(h.x, h.z);
-        walk.feet = feet_at(*world, ground, h.x, h.z, std::max(flight_feet, g) + STEP_UP_M);
+        walk.feet = feet_at(world, ground, h.x, h.z, std::max(flight_feet, g) + STEP_UP_M);
+        walk.ground_f = walk.feet;
         walk.feet_known = true;
         walk.lift = walk.feet - g;
         state.origin.y += walk.lift;
         return out;
     }
     if (!walk.feet_known) {
-        walk.feet = feet_at(*world, ground, hp.x, hp.z, ground(hp.x, hp.z) + STEP_UP_M);
+        walk.feet = feet_at(world, ground, pw.x, pw.z, ground(pw.x, pw.z) + STEP_UP_M);
+        walk.ground_f = walk.feet;
         walk.feet_known = true;
     }
-    // The stick's movement, resolved from hp.
-    const double dx = h.x - hp.x, dz = h.z - hp.z;
+    // r6 (16.5): the head's whole movement since last frame, the room's (a
+    // lean, a step in the room) and the sticks', resolved from where the head
+    // was: a lean into a solid is stopped there and slides along it, the rig
+    // moved back by what was cut (never more than the head moved).
+    const double dx = h.x - pw.x, dz = h.z - pw.z;
+    const double room = std::hypot(hp.x - pw.x, hp.z - pw.z);
     out.wanted = std::hypot(dx, dz);
-    WalkVec2 p{hp.x, hp.z};
-    if (hold) {
-        out.held = out.wanted > 0.0;
+    WalkVec2 p{pw.x, pw.z};
+    const double climb = walk.air ? std::max(AIR_CLIMB_M, walk.ground_f + STEP_UP_M - walk.feet) : STEP_UP_M;
+    const double body_top = before.y + in.head.position.y + BODY_TOP_M;
+    if (!collide) {
+        p = WalkVec2{h.x, h.z};
+    } else if (hold) {
+        // Cells not built yet: the room's movement only, the sticks wait.
+        p = WalkVec2{hp.x, hp.z};
+        out.held = std::hypot(h.x - hp.x, h.z - hp.z) > 0.0;
     } else if (out.wanted > 0.0) {
         Body b;
         b.f = walk.feet;
-        b.climb = STEP_UP_M;
-        b.head = before.y + in.head.position.y + BODY_TOP_M;
+        b.climb = climb;
+        b.head = body_top;
         b.r = world->radius;
         const int n = std::max(1, static_cast<int>(std::ceil(out.wanted / SUBSTEP_M)));
         const WalkVec2 d{dx / n, dz / n};
@@ -123,8 +161,8 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         for (int i = 0; i < n; ++i) {
             const WalkVec2 q{p.x + d.x, p.z + d.z};
             if (deep_inside(p)) {
-                // The head is inside a solid (the room's movement, or a late
-                // cell): a substep is taken only when it leads no deeper.
+                // The head is inside a solid (a late cell, a placement's
+                // edge): a substep is taken only when it leads no deeper.
                 if (penetration(*world, q, b) <= penetration(*world, p, b) + 1e-4) {
                     p = q;
                     continue;
@@ -135,16 +173,76 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
             p = r.p;
         }
     }
-    out.moved = std::hypot(p.x - hp.x, p.z - hp.z);
-    out.blocked = out.moved < out.wanted - 1e-6;
+    out.moved = std::hypot(p.x - pw.x, p.z - pw.z);
+    out.blocked = collide && !hold && out.moved < out.wanted - 1e-6;
+    out.push = std::hypot(p.x - h.x, p.z - h.z);
+    out.pushed = out.blocked && room > 1e-6;
     state.origin.x += p.x - h.x;
     state.origin.z += p.z - h.z;
     h.x = p.x;
     h.z = p.z;
-    // The feet: the ground, or a top at most a step above them; the view's lift smoothed.
     const double g = ground(h.x, h.z);
-    walk.feet = feet_at(*world, ground, h.x, h.z, walk.feet + STEP_UP_M);
-    walk.lift = vr_lift_toward(walk.lift, walk.feet - g, dtc);
+    const double f0 = walk.feet;
+    if (jump_press) {
+        walk.air = true;
+        walk.vy = JUMP_MPS;
+        walk.ground_f = walk.feet;
+        out.jumped = true;
+    }
+    if (walk.air) {
+        // The flat walk's jump (5): exact for constant gravity; a rise into a
+        // branch or a rock above stops there; it lands on the ground or a top
+        // at most AIR_CLIMB_M above where the frame's fall began, or (16.1's
+        // rim) on the lowest free height when the body comes down into a solid.
+        const double vy1 = std::max(walk.vy - GRAVITY * dtc, -FALL_MAX_MPS);
+        double f1 = walk.feet + 0.5 * (walk.vy + vy1) * dtc;
+        walk.vy = vy1;
+        const auto body_at_f = [&](double f) {
+            Body b;
+            b.f = f;
+            b.climb = AIR_CLIMB_M;
+            b.head = body_top + (f - f0);
+            b.r = world->radius;
+            return b;
+        };
+        if (collide && f1 > walk.feet && !free_at(*world, p, body_at_f(f1))) {
+            f1 = walk.feet;
+            walk.vy = 0.0;
+            out.bumped = true;
+        }
+        const double sup = feet_at(world, ground, h.x, h.z, walk.feet + AIR_CLIMB_M);
+        double land = -1.0e30;
+        if (f1 <= sup) {
+            land = sup;
+        } else if (collide && f1 < walk.feet && !free_at(*world, p, body_at_f(f1)) && free_at(*world, p, body_at_f(walk.feet))) {
+            double lo = f1, hi = walk.feet;
+            while (hi - lo > 0.01) {
+                const double mid = 0.5 * (lo + hi);
+                (free_at(*world, p, body_at_f(mid)) ? hi : lo) = mid;
+            }
+            land = hi;
+        }
+        if (land > -1.0e29) {
+            walk.feet = land;
+            walk.air = false;
+            walk.vy = 0.0;
+            walk.ground_f = land;
+            out.landed = true;
+        } else {
+            walk.feet = f1;
+        }
+    } else {
+        // The feet: the ground, or a top at most a step above them.
+        walk.feet = feet_at(world, ground, h.x, h.z, walk.feet + STEP_UP_M);
+        walk.ground_f = walk.feet;
+        out.rise = std::max(0.0, walk.feet - f0);
+    }
+    if (walk.air) {
+        // In the air the view follows the feet as they are.
+        walk.lift = walk.feet - (state.origin.y - off);
+    } else {
+        walk.lift = vr_lift_toward(walk.lift, walk.feet - g, dtc);
+    }
     state.origin.y += walk.lift;
     return out;
 }

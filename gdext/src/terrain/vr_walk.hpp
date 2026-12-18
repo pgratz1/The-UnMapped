@@ -3,12 +3,14 @@
 // V3D-15 r5 (16.3): collision in VR (docs/specs/v3d-15-flat-walk.md).
 //
 // Plain C++, no Godot types. vr_walk_step wraps V3D-11's vr_step: the
-// stick's movement on foot is resolved against the flat walk's collision
-// world (walk_collide.hpp: stop and slide at the head's ground point), the
-// room-scale movement of the head is never blocked or pushed back, and the
-// feet stand on rocks, stumps, logs and marker models up to a step high, the
-// view lifted with a smoothed, rate-limited lag. Flying passes through
-// everything. Without a collision world (--no-collide) it is vr_step.
+// head's whole movement on foot (the sticks' and, r6, the room's: leaning
+// and walking in the room) is resolved against the flat walk's collision
+// world (walk_collide.hpp: stop and slide at the head's ground point), so a
+// head leaning into a trunk or rock is pushed back by the rig; the feet stand
+// on rocks, stumps, logs and marker models up to a step high, the view lifted
+// with a smoothed, rate-limited lag; the right stick pushed up jumps (r6).
+// Flying passes through everything. Without a collision world
+// (--no-collide) it is vr_step, but for the jump.
 // TerrainPreview (terrain_preview_vr.cpp) supplies the world; the unit tests
 // (gdext/tests/walk_r5_test.cpp) use this file alone.
 
@@ -23,12 +25,28 @@ inline constexpr double VR_TOUCH_M = 0.02;   // a penetration up to this is touc
 inline constexpr double VR_STEP_TAU = 0.10;       // s: the lift's lag
 inline constexpr double VR_STEP_UP_MPS = 2.0;     // the lift's largest speed up
 inline constexpr double VR_STEP_DOWN_MPS = 3.0;   // and down (off a log or rock: a smooth descent, not a fall)
+// r6 (16.5): the jump on the right stick pushed up (y forward), on foot only:
+// above VR_JUMP_ON with y dominant (y > |x|, so a snap turn never jumps),
+// armed again below VR_JUMP_OFF (one push, one jump). The flat walk's jump
+// (JUMP_MPS, GRAVITY: apex 1.5 m). The right stick pulled down does nothing
+// on foot (kept for sneaking).
+inline constexpr double VR_JUMP_ON = 0.7;
+inline constexpr double VR_JUMP_OFF = 0.3;
 
 struct VrWalk {
     double lift = 0.0;         // the view's lift above the plain ground's height (smoothed)
     double feet = 0.0;         // the logical feet's height (ground or a top stood on)
     bool feet_known = false;   // false: the next step takes the ground under the head
     double placed_moved = 0.0; // the last placement's move out of a solid (m; 0: none)
+    // r6 (16.5): the head's place in the rig after last frame (its local
+    // position): the room's movement since is resolved with the stick's.
+    VrVec3 prev_local;
+    bool prev_known = false;
+    // r6 (16.5): the jump.
+    bool air = false;          // in a jump or a fall from it
+    double vy = 0.0;           // m/s, up positive
+    bool jump_armed = true;    // the right stick came back below VR_JUMP_OFF
+    double ground_f = 0.0;     // the feet when last standing (the air's climb, as the flat walk)
 };
 
 struct VrWalkEvents {
@@ -37,8 +55,14 @@ struct VrWalkEvents {
     bool held = false;       // stick movement waited for a cell (hold)
     bool blocked = false;    // the stick's movement was shortened
     bool inside = false;     // the head stood inside a solid at the start of the move
-    double wanted = 0.0;     // m the stick asked for this frame
+    double wanted = 0.0;     // m the sticks and the room asked for this frame
     double moved = 0.0;      // m it moved
+    bool pushed = false;     // r6: the room's movement (a lean) was shortened: the rig pushed back
+    double push = 0.0;       // r6: m the rig was moved back this frame
+    bool jumped = false;     // r6: a jump started
+    bool landed = false;     // r6: a jump ended on the ground or a top
+    bool bumped = false;     // r6: a rise stopped by a branch or a rock above the head
+    double rise = 0.0;       // r6: the feet's rise this frame on foot (m; the exit line's largest)
 };
 
 // One frame. `world` null or without shapes: vr_step unchanged (the lift is

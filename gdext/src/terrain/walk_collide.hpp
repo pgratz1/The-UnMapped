@@ -107,6 +107,12 @@ inline constexpr double THICK_LEVELS_PER_OCTAVE = 3.0;
 inline constexpr int THICK_LEVELS = 18;           // to about 1.7 m
 inline constexpr double BARK_RAY_CELL_M = 0.1;    // the rays' grid
 inline constexpr double BARK_RAY_MAX_M = 2.0;     // a ray that meets no bark within this: no hit
+// r6 (16.6): a tree's stems block whatever their thickness; a stem is
+// followed up from the lowest slab through the bark within this of the
+// stem's outline in the slab below (model space).
+inline constexpr double STEM_FOLLOW_M = 0.12;
+// ... starting from all bark within this of the bark's lowest point (model space).
+inline constexpr double STEM_SEED_M = 1.0;
 inline constexpr double CRAG_POINT_CELL = 1.0e-4;  // r4: a crag prototype keeps every vertex (unit box; was 1/10)
 
 // What the body is at one moment: feet f, how far the feet may rise in one
@@ -157,7 +163,8 @@ struct TreeProfile {
     double base = 0.0;
     double top = 0.0;  // r5: the bark's highest point (model space)
     std::vector<Slab> slabs;
-    // r5 (16.2): thick[k]: the slabs of the bark at least thick_level_m(k) thick.
+    // r5 (16.2): thick[k]: the slabs of the bark at least thick_level_m(k)
+    // thick; r6 (16.6): and every slab's stem pieces, whatever their thickness.
     std::vector<std::vector<Slab>> thick;
 };
 // r5 (16.2): per triangle (indices in threes; empty: the vertices in
