@@ -96,13 +96,19 @@ std::vector<std::vector<PlanVec>> split_runs(const std::vector<PlanVec>& points,
     }
     // Vertices that share a sample (zero-length segments) are all kept (R-6).
     std::vector<std::uint8_t> is_vertex(total, 0);
-    for (const std::size_t v : s.vertex_index) {
+    // The order of positions: linear, or cyclic over all but the closing sample.
+    const std::size_t len = closed ? total - 1 : total;
+    // A closed ring's vertices that sit at the closing sample's position (zero-length segments at the end) are the
+    // first sample's position again (the reference counts positions modulo the ring); the closing point itself is not.
+    for (std::size_t i = 0; i < s.vertex_index.size(); ++i) {
+        if (closed && i + 1 == s.vertex_index.size()) {
+            continue;
+        }
+        const std::size_t v = closed ? s.vertex_index[i] % len : s.vertex_index[i];
         if (v < total) {
             ++is_vertex[v];
         }
     }
-    // The order of positions: linear, or cyclic over all but the closing sample.
-    const std::size_t len = closed ? total - 1 : total;
     std::vector<std::size_t> order;
     order.reserve(len);
     if (closed) {

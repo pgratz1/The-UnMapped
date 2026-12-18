@@ -71,6 +71,18 @@ The pooled turn rate is 55.4%; half B alone is 54.7%, just under the 55% line (r
 - Could not be run end to end: `p6-07b-floor.txt` (its replay differs on a clean HEAD export too, and the 07a integration did not rerun it; constants only), `p6-02`, `p6-04a`, `p6-06a` and `p6-07-hooks` had their constant lines edited and were then checked with `golden --check` on 0.54.0 inputs (same). `p4-04-markers.txt`: header, meta and table lines; the markers C++ test output was not confirmed by the agent.
 - Validation-only: `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` and the pinned empty-world hashes in `db_determinism_test.cpp` and `stages_pipeline_test.cpp`, recorded after `world-hashes.sh local linux-gcc-release linux-clang-release` reported all 23 cases identical (6 files each). `expect` on `linux-gcc-release` is ok for all 23.
 
+## 6a. Defect found by `check-world` at 1024 and fixed
+
+Seed 4 at 1024, plan 47 (human town, walled): the stored wall part `plan_part (47, 4)` had 15 points, the reference 16 (three equal points at C against two). Cause: `split_runs` in `plans_frame.cpp` counted vertices that sit at the closing sample's position (zero-length segments at the end of a closed ring) at that index, which is never visited; the reference counts positions modulo the ring (R-6). Fixed: closed rings count `vertex_index % len` and skip the closing point. Reproduce before the fix: `worldgen-cli generate --seed 4 --map-size 1024 --data game/data` then `p6_08_plans_reference.py check-world <db> --tuning shipped`. After the fix: 0 failures on seeds 0 to 9 at 1024 (seed 4 re-checked) and 0 to 4 at 512; all 23 `world-hashes.sh expect` cases unchanged (no golden moved).
+
+## 6b. Run results
+
+- Full default suite, `linux-gcc-release`: 192 of 192 passed (2,321 s, under load). After the 6a fix only the six plans entries were rerun (all pass), and `world-hashes.sh expect` (23 ok).
+- `worldgen-tests-slow-plans`: timed out at 3,600 s under load (load average about 20 on 6 cores, a second validation run beside it); not a failure of a check. It needs a quiet machine.
+- Lint: self-test passed, scan 0 findings.
+- Cross-compiler: `linux-gcc-release` and `linux-clang-release` identical on all 23 cases (6 files each).
+- Time: `generate` seed 0 to 9 at 1024, 26.3 to 27.2 s of processor time, 10 to 11 s wall. `PlanIndex::load` was not timed (PN12 not measured).
+
 ## 7. Not done
 
 - Calibration used 38 worlds, not 100.
