@@ -31,7 +31,7 @@
 #include "p6_07b_api.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P607A_API 1
+#define UNMAPPED_P607A_API 1
 
 namespace p607aapi {
 

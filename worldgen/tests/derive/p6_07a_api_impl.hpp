@@ -22,27 +22,13 @@ namespace p607aapi {
 namespace wr = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-// GUESS: RockTuning has one int64 member per field of 8, named as the field.
-#define P607A_ROCK_FIELDS(X)                                                                                                     \
-    X(steer) X(reroll) X(floor) X(bare_share) X(boulder_share) X(buttress_share) X(pavement_share) X(jointed_share)          \
-    X(scree_share) X(bare_granite) X(bare_basalt) X(bare_banded) X(bare_limestone) X(boulder_granite) X(boulder_basalt)        \
-    X(boulder_banded) X(boulder_limestone) X(buttress_granite) X(buttress_basalt) X(buttress_banded) X(buttress_limestone)     \
-    X(pavement_granite) X(pavement_basalt) X(pavement_banded) X(pavement_limestone) X(jointed_granite) X(jointed_basalt)       \
-    X(jointed_banded) X(jointed_limestone) X(scree_granite) X(scree_basalt) X(scree_banded) X(scree_limestone) X(bare_steep)  \
-    X(boulder_steep) X(buttress_steep) X(pavement_steep) X(jointed_steep) X(scree_steep) X(granite_height) X(basalt_height)    \
-    X(banded_height) X(limestone_height) X(granite_ore) X(basalt_ore) X(banded_ore) X(limestone_ore) X(steer_min) X(steer_max) \
-    X(dens_low_share) X(dens_low_min) X(dens_low_max) X(dens_high_min) X(dens_high_max) X(rock_rise_mm) X(rock_height_mm)     \
-    X(floor_min_cells) X(floor_characters) X(floor_types)
-
 inline Tuning from_tuning(const wr::RockTuning& r) {
     Tuning t;
-#define P607A_PUT(f) t[#f] = static_cast<I64>(r.f);
-    P607A_ROCK_FIELDS(P607A_PUT)
-#undef P607A_PUT
+    for (std::size_t k = 0; k < wr::ROCK_FIELD_COUNT; ++k) t[wr::rock_fields()[k].name] = static_cast<I64>(wr::rock_field(r, k));
     return t;
 }
 inline Tuning engine_default_tuning() { return from_tuning(wr::RockTuning{}); }
-inline Tuning rock_tuning(const wd::ContentSet& content) { return from_tuning(wr::rock_tuning_from(content)); }   // GUESS
+inline Tuning rock_tuning(const wd::ContentSet& content) { return from_tuning(wr::rock_tuning_from(content)); }   
 inline std::vector<std::string> data_messages(const std::string& root) {
     const history_test::Load l = history_test::load_disk(std::filesystem::path(root));
     std::vector<std::string> out;
@@ -51,32 +37,32 @@ inline std::vector<std::string> data_messages(const std::string& root) {
     }
     return out;
 }
-inline I64 engine_lattice(I64 n) { return static_cast<I64>(wr::rock_lattice(static_cast<std::int32_t>(n))); }   // GUESS: int32 size
+inline I64 engine_lattice(I64 n) { return static_cast<I64>(wr::rock_lattice(n)); }   // GUESS: int32 size
 inline I64 engine_warp(std::uint64_t seed, int f, I64 X, I64 Y) { return static_cast<I64>(wr::rock_warp(seed, f, X, Y)); }
 inline std::pair<I64, I64> engine_site(std::uint64_t seed, I64 i, I64 j) {
-    const auto s = wr::rock_site(seed, static_cast<std::int32_t>(i), static_cast<std::int32_t>(j));   // GUESS: a pair (x, y)
-    return {static_cast<I64>(s.first), static_cast<I64>(s.second)};
+    const auto s = wr::rock_site(seed, i, j);
+    return {static_cast<I64>(s.x), static_cast<I64>(s.y)};
 }
 inline I64 engine_field_district(std::uint64_t seed, I64 n, I64 X, I64 Y) {
-    return static_cast<I64>(wr::rock_field_district(seed, static_cast<std::int32_t>(n), X, Y));
+    return static_cast<I64>(wr::rock_field_district(seed, n, X, Y));
 }
 inline std::vector<I64> engine_layer(std::uint64_t seed, I64 n) {
-    const auto l = wr::rock_layer(seed, static_cast<std::int32_t>(n));   // GUESS: a vector of u16 (F), or a struct with .cells
-    return std::vector<I64>(l.begin(), l.end());
+    const auto l = wr::rock_layer(seed, n);
+    return std::vector<I64>(l.values.begin(), l.values.end());
 }
 inline I64 engine_mid_rank(const std::vector<I64>& values, I64 v) {
     const std::vector<std::int64_t> x(values.begin(), values.end());
-    return static_cast<I64>(wr::rock_mid_rank(std::span<const std::int64_t>(x), v));   // GUESS
+    return static_cast<I64>(wr::rock_mid_rank(std::span<const std::int64_t>(x), v));   
 }
 inline I64 engine_pick(const std::vector<I64>& w, std::uint64_t h) {
     const std::vector<std::int64_t> x(w.begin(), w.end());
-    return static_cast<I64>(wr::rock_pick(std::span<const std::int64_t>(x), h));   // GUESS
+    return static_cast<I64>(wr::rock_pick(std::span<const std::int64_t>(x), h));   
 }
 inline std::optional<Tuning> engine_meta_tuning(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
     const worldgen::db::WorldReader& w = opened.value();
-    const auto t = wr::rock_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });   // GUESS: as marks
+    const auto t = wr::rock_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });
     if (t.bad_key) return std::nullopt;
     return from_tuning(t.tuning);
 }
@@ -155,13 +141,23 @@ inline std::string district_text(const p607a_f::Row& r) {
                              static_cast<int>(r[7]), static_cast<int>(r[8]), static_cast<int>(r[9])};
     return wi::rock_district_text(x);
 }
-// GUESS: a render_composite_rock(world, composite, scale) that returns the RGB buffer as render_composite_map does.
 inline std::optional<std::vector<std::uint8_t>> engine_composite(const std::string& path, bool by_type, std::uint32_t scale) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
-    auto rgb = wi::render_composite_rock(opened.value(), by_type ? wi::Composite::rock_type : wi::Composite::rock, scale);
-    if (!rgb.ok()) return std::nullopt;
-    return std::move(rgb.value());
+    const worldgen::db::WorldReader& w = opened.value();
+    auto elevation = w.read_layer("elevation");
+    auto water = w.read_layer("water");
+    auto river = w.read_layer("river");
+    auto flow = w.read_layer("flow_dir");
+    auto ri = wi::RockIndex::load(w);
+    if (!elevation.ok() || !ri.ok()) return std::nullopt;
+    try {
+        return wi::render_rock_composite(elevation.value().grid, water.ok() ? &water.value().grid : nullptr,
+                                         river.ok() ? &river.value().grid : nullptr, flow.ok() ? &flow.value().grid : nullptr,
+                                         ri.value(), by_type ? wi::Composite::rock_type : wi::Composite::rock, scale);
+    } catch (...) {
+        return std::nullopt;
+    }
 }
 inline std::vector<std::string> composite_names() {
     std::vector<std::string> out;
