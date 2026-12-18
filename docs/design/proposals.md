@@ -2689,7 +2689,8 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
   - a town held by another people has no veil, whoever founded it.
 - Split of the work: which towns are veiled and at what distance is data, derived with the plans (P6-08b, from the race's kit and the owner at the end of history); the fading, the signs and the exceptions are runtime work after P6. History does not change. The world viewer keeps showing everything.
 - For the runtime: the fade must be gentle in VR and must never place a building on the player; a quest giver or hook in a veiled town must come with a sign or a guide, so that no quest is impossible to reach.
-- Status: the idea decided; its details with Paul; P6-08b to spec the data.
+- Confirmed by Paul on 2026-12-17 ("Both faerie veil choices are fine"): a fallen faerie town loses its veil, and those who are welcome see a veiled town from farther off. The other details stand as proposed until the runtime work takes them up.
+- Status: decided; P6-08b to spec the data.
 
 ### WOODLAND: the author's confirmation, and its textures allowed (Paul, 2026-12-17)
 
