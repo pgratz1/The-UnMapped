@@ -1286,6 +1286,21 @@ std::optional<float> TerrainPreview::water_level_at(float X, float Z) const {
     return water_.water_level(scene_.field, X, Z);
 }
 
+std::optional<float> TerrainPreview::drawn_water_surface_at(float X, float Z) const {
+    std::optional<float> out = water_level_at(X, Z);
+    if (!water_new_ || water_.grid.v == 0) {
+        return out;
+    }
+    const terrain::PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
+    const terrain::NearPiece r = water_.nearest(v, false, true);
+    if (r.piece >= 0 && r.hit.r <= r.half) {
+        if (const std::optional<float> sf = water_.ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+            out = out ? std::max(*out, *sf) : *sf;
+        }
+    }
+    return out;
+}
+
 float TerrainPreview::floor_ground(float X, float Z) const {
     return terrain::fly_floor_ground(terrain::ground_top(scene_.field, X, Z), water_level_at(X, Z), terrain::GROUND_MARGIN);
 }

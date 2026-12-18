@@ -680,6 +680,9 @@ public:
     [[nodiscard]] bool water_new() const noexcept { return water_new_; }
     // 3.7's water_level on the drawn field (none without the new water).
     [[nodiscard]] std::optional<float> water_level_at(float X, float Z) const;
+    // V3D-15 r3 (engineer's aid): the highest drawn water surface at (X, Z):
+    // water_level_at, or a stream ribbon's surface where (X, Z) is on one.
+    [[nodiscard]] std::optional<float> drawn_water_surface_at(float X, float Z) const;
     // V3D-12 part 2: the water's nodes and material (null with the v3d11 look).
     [[nodiscard]] godot::Node3D* inland_water_node() const noexcept { return inland_water_; }
     [[nodiscard]] godot::MeshInstance3D* sea_node() const noexcept { return sea_; }
@@ -1017,10 +1020,10 @@ public:
     [[nodiscard]] terrain::WalkWorld walk_world();
     // One collision cell's shapes as the builder makes them (6.4), on the
     // calling thread; trees as drawn when trees are shown.
-    [[nodiscard]] std::vector<terrain::Shape> walk_build_cell(int cx, int cy, bool trees) const;
+    [[nodiscard]] std::vector<terrain::Shape> walk_build_cell(int cx, int cy, bool trees, bool markers = true) const;
     // r3: the cells cx0..cx1 x cy0..cy1 (inclusive) from one placement pass
     // over their neighbours, by key cy n + cx.
-    [[nodiscard]] std::map<int, std::vector<terrain::Shape>> walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees) const;
+    [[nodiscard]] std::map<int, std::vector<terrain::Shape>> walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees, bool markers = true) const;
     // r3 (checks): the drawn triangles (world) of what blocks within
     // `radius` of (X, Z): the bark of trees (LOD 0, the profiled height),
     // boulders and crag pieces, each with its owner's origin. Needs --walk-check.
@@ -1553,6 +1556,7 @@ private:
         int cell = -1;
         int cx = 0, cy = 0;
         bool trees = true;
+        bool markers = true;  // r3: the marker models are solids (markers_on_)
         std::uint64_t generation = 0;
         std::vector<terrain::Shape> out;
         std::uint64_t usec = 0;
@@ -1578,6 +1582,10 @@ private:
     std::uint64_t walk_cells_built_ = 0, walk_cells_main_ = 0, walk_cells_late_ = 0;
     std::vector<std::uint64_t> walk_build_usec_;
     std::uint64_t walk_query_count_ = 0, walk_query_usec_ = 0, walk_query_max_usec_ = 0;
+    // r3 (engineer's aid): the eye's least height over the drawn water while
+    // walking (drawn_water_surface_at), and where; printed by walk_print_summary.
+    double walk_water_clear_min_ = 1.0e30;
+    double walk_water_clear_x_ = 0.0, walk_water_clear_z_ = 0.0;
     std::uint64_t walk_late_usec_ = 0;  // this frame's late builds (excluded from the query time)
     std::uint64_t walk_place_build_usec_ = 0;
     double flat_shot_last_s_ = -1.0e9;

@@ -278,6 +278,17 @@ void TerrainPreview::walk_process(double delta) {
     if (ev.mode_changed) {
         walk_mode_line();
     }
+    if (walk_.mode == terrain::WalkMode::walk) {
+        // r3 (engineer's aid): the eye's least height over the drawn water.
+        if (const std::optional<float> wl = drawn_water_surface_at(static_cast<float>(walk_.x), static_cast<float>(walk_.z))) {
+            const double clear = walk_.camera_y - static_cast<double>(*wl);
+            if (clear < walk_water_clear_min_) {
+                walk_water_clear_min_ = clear;
+                walk_water_clear_x_ = walk_.x;
+                walk_water_clear_z_ = walk_.z;
+            }
+        }
+    }
     walk_apply();
     near_frame();
     markers_frame(fly_.x, fly_.y, fly_.z);
@@ -347,11 +358,11 @@ bool TerrainPreview::walk_script_frame(terrain::WalkInput& in) {
                     // The n-th nearest tree or rock round the walker (built here: a script, not play).
                     std::vector<std::array<double, 3>> found;  // distance, x, z
                     const std::array<int, 2> c = walk_cell_of(walk_.x, walk_.z);
-                    for (const auto& [key, shapes] : walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, true)) {
+                    for (const auto& [key, shapes] : walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, true, markers_on_)) {
                         (void)key;
                         for (const terrain::Shape& sh : shapes) {
                             const bool rock = sh.kind == terrain::Shape::Kind::rock;
-                            if (rock != st.rock || (!rock && sh.kind != terrain::Shape::Kind::tree)) {
+                            if (rock != st.rock || (!rock && sh.kind != terrain::Shape::Kind::tree) || sh.what == terrain::ObstacleWhat::marker) {
                                 continue;
                             }
                             double tx = sh.ox, tz = sh.oz;
@@ -558,6 +569,7 @@ void TerrainPreview::walk_view_key(char letter) {
         case 'X':
         case 'P':
         case 'O':
+        case 'M':  // r3: the marker models are solids only while shown
             walk_cells_clear();  // 6.4: what blocks may have changed
             if (walk_.mode == terrain::WalkMode::walk && !walk_opts_.no_collide) {
                 walk_build_around(walk_.x, walk_.z);  // r3: the view key's reload holds the frame anyway
@@ -625,8 +637,8 @@ void TerrainPreview::walk_rock_points_open() {
     }
 }
 
-std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool trees) const {
-    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(cx, cy, cx, cy, trees);
+std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool trees, bool markers) const {
+    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(cx, cy, cx, cy, trees, markers);
     if (block.empty()) {
         return {};
     }
@@ -638,7 +650,7 @@ namespace {
 constexpr double WALK_TREE_REACH_M = 6.0;
 }  // namespace
 
-std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees) const {
+std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees, bool markers) const {
     std::map<int, std::vector<terrain::Shape>> out;
     if (!scene_.layout) {
         return out;
@@ -747,6 +759,33 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
             }
         }
     }
+    // r3 (the walk through a ruin, 2026-12-17): the marker models (houses,
+    // ruin stubs and rings, walls, mounds) as solids like a rock: a low stub
+    // is stepped onto, a higher one blocks, any is stood on. Before, the
+    // walker passed into them and the eye could sit just over a stub's top.
+    if (markers && !scene_.field.heights.empty()) {
+        for (const terrain::Marker3D& m : markers_) {
+            if (!reaches(static_cast<double>(m.X), static_cast<double>(m.Z), terrain::marker_reach(m.rec))) {
+                continue;
+            }
+            for (const std::vector<std::array<double, 3>>& part : terrain::marker_solids(m, scene_.field.layout, scene_.field.heights)) {
+                if (part.empty() || !points_reach(part)) {
+                    continue;
+                }
+                double cx = 0.0, cz = 0.0;
+                for (const auto& q : part) {
+                    cx += q[0];
+                    cz += q[2];
+                }
+                cx /= static_cast<double>(part.size());
+                cz /= static_cast<double>(part.size());
+                std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(part, cx, cz, ground);
+                if (body) {
+                    all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::marker));
+                }
+            }
+        }
+    }
     for (int cy = cy0; cy <= cy1; ++cy) {
         for (int cx = cx0; cx <= cx1; ++cx) {
             const terrain::Vec2 c = terrain::cell_to_world(*scene_.layout, cx, cy);
@@ -804,6 +843,27 @@ std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double 
             }
             terrain::crag_instance(p, m);
             add(walk_crag_tris_[p.proto], m, static_cast<double>(p.fx), static_cast<double>(p.fz), terrain::ObstacleWhat::rock);
+        }
+    }
+    // r3: the marker models as drawn (relative to their anchors).
+    if (markers_on_ && !scene_.field.heights.empty()) {
+        for (const terrain::Marker3D& m : markers_) {
+            if (std::hypot(static_cast<double>(m.X) - X, static_cast<double>(m.Z) - Z) > radius + terrain::marker_reach(m.rec)) {
+                continue;
+            }
+            const terrain::MeshData mesh = terrain::build_marker_mesh(m, scene_.field.layout, scene_.field.heights);
+            const auto& p = mesh.positions;
+            const auto at = [&](std::size_t v) {
+                return std::array<double, 3>{static_cast<double>(m.X) + static_cast<double>(p[3 * v]), static_cast<double>(m.Y) + static_cast<double>(p[3 * v + 1]),
+                                             static_cast<double>(m.Z) + static_cast<double>(p[3 * v + 2])};
+            };
+            for (std::size_t v = 0; 3 * (v + 3) <= p.size(); v += 3) {
+                const std::array<double, 3> a = at(v), b = at(v + 1), c3 = at(v + 2);
+                if (!near_here(a[0], a[2]) && !near_here(b[0], b[2]) && !near_here(c3[0], c3[2])) {
+                    continue;
+                }
+                out.push_back(WalkTri{a, b, c3, static_cast<double>(m.X), static_cast<double>(m.Z), terrain::ObstacleWhat::marker});
+            }
         }
     }
     return out;
@@ -865,7 +925,7 @@ const std::vector<terrain::Shape>* TerrainPreview::walk_cell(int cx, int cy, boo
     // come here: an interactive walk waits for the workers, r3).
     const std::uint64_t t0 = now_usec();
     WalkCell cell;
-    cell.shapes = walk_build_cell(cx, cy, trees_visible_);
+    cell.shapes = walk_build_cell(cx, cy, trees_visible_, markers_on_);
     cell.used = ++walk_use_;
     const std::uint64_t us = now_usec() - t0;
     walk_late_usec_ += us;
@@ -911,7 +971,7 @@ void TerrainPreview::walk_build_around(double X, double Z) {
         return;
     }
     const std::uint64_t t0 = now_usec();
-    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, trees_visible_);
+    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, trees_visible_, markers_on_);
     for (auto& [key, shapes] : block) {
         if (walk_cells_.find(key) != walk_cells_.end()) {
             continue;
@@ -930,7 +990,7 @@ void TerrainPreview::walk_build_around(double X, double Z) {
 void TerrainPreview::walk_build_task(int index) {
     WalkBuild& b = walk_builds_[static_cast<std::size_t>(index)];
     const auto t0 = std::chrono::steady_clock::now();
-    b.out = walk_build_cell(b.cx, b.cy, b.trees);
+    b.out = walk_build_cell(b.cx, b.cy, b.trees, b.markers);
     b.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
 }
 
@@ -1005,6 +1065,7 @@ void TerrainPreview::walk_cells_frame() {
                 slot->cx = x;
                 slot->cy = y;
                 slot->trees = trees_visible_;
+                slot->markers = markers_on_;
                 slot->generation = walk_generation_;
                 const int index = static_cast<int>(slot - walk_builds_.data());
                 slot->task = pool->add_task(callable_mp(this, &TerrainPreview::walk_build_task).bind(index), false, "walk collision cell");
@@ -1054,6 +1115,14 @@ void TerrainPreview::walk_print_summary() {
                   walk_.walk_s, walk_.fly_s, static_cast<unsigned long long>(walk_cells_built_), static_cast<unsigned long long>(walk_cells_main_),
                   static_cast<unsigned long long>(walk_cells_late_), ms2(median).c_str(), ms2(max).c_str(),
                   ms2(mean).c_str(), ms2(walk_query_max_usec_).c_str());
+    godot::UtilityFunctions::print("TerrainPreview: ", buf);
+    if (walk_water_clear_min_ < 1.0e29) {
+        const std::array<int, 2> c = walk_cell_of(walk_water_clear_x_, walk_water_clear_z_);
+        std::snprintf(buf, sizeof buf, "walk: the eye's least height over drawn water %.2f m, at X %.1f Z %.1f (cell %d %d)", walk_water_clear_min_,
+                      walk_water_clear_x_, walk_water_clear_z_, c[0], c[1]);
+    } else {
+        std::snprintf(buf, sizeof buf, "walk: no drawn water walked over");
+    }
     godot::UtilityFunctions::print("TerrainPreview: ", buf);
     walk_.walk_s = walk_.fly_s = 0.0;  // once
 }

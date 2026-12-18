@@ -14,8 +14,10 @@
 #include <utility>
 #include <vector>
 
+#include "terrain/flat_walk.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/markers3d.hpp"
+#include "terrain/walk_collide.hpp"
 #include "worldgen/history/digest.hpp"
 #include "worldgen/inspect/markers.hpp"
 
@@ -652,4 +654,96 @@ TEST_CASE("U52 label declutter (beyond the spec)") {
     u.name = "\xC3\x89lan";
     u.kind_word = "x";
     CHECK(static_cast<double>(label_box(u, 0, 0, 10.0f, 0.0f, true).w) == doctest::Approx(static_cast<double>(4 * LABEL_CHAR_EM * 10.0f)));
+}
+
+// V3D-15 r3 (the walk through a ruin, 2026-12-17): before, the marker models
+// were not solids for the flat walk, so a walker passed into a ruin's stub
+// and the eye could sit 3 cm over its top (a grey plane over the view).
+TEST_CASE("U431 marker models are solids for the flat walk") {
+    const Layout layout = layout512();
+    const std::vector<float> flat = flat_grid();
+    const MarkerRecord recs[] = {ruin(MarkerKind::ruin, 7, 256, 256, 3, 4000), ruin(MarkerKind::old_ruin, 8, 256, 256, 4, 9000),
+                                 settlement(9, 256, 256, 4, 6000), site(MarkerKind::lair, 10, 256, 256), site(MarkerKind::mine, 11, 256, 256)};
+    for (const MarkerRecord& rec : recs) {
+        CAPTURE(rec.id);
+        const Marker3D m = placed(rec, flat);
+        const auto ground = [](double, double) { return 100.0; };
+        std::vector<Shape> shapes;
+        double reach = 0.0;
+        for (const auto& part : marker_solids(m, layout, flat)) {
+            REQUIRE(!part.empty());
+            double cx = 0.0, cz = 0.0;
+            for (const auto& q : part) {
+                cx += q[0];
+                cz += q[2];
+                reach = std::max(reach, std::hypot(q[0] - static_cast<double>(m.X), q[2] - static_cast<double>(m.Z)));
+            }
+            cx /= static_cast<double>(part.size());
+            cz /= static_cast<double>(part.size());
+            if (auto body = rock_body(part, cx, cz, ground)) {
+                shapes.push_back(Shape::rock_solid(std::move(body), ObstacleWhat::marker));
+            }
+        }
+        REQUIRE(!shapes.empty());
+        CHECK(reach <= marker_reach(rec));
+        // The drawn triangles (world).
+        const MeshData mesh = build_marker_mesh(m, layout, flat);
+        std::vector<std::array<std::array<double, 3>, 3>> tris;
+        for (std::size_t v = 0; 3 * (v + 3) <= mesh.positions.size(); v += 3) {
+            std::array<std::array<double, 3>, 3> t{};
+            for (std::size_t k = 0; k < 3; ++k) {
+                t[k] = {static_cast<double>(m.X) + static_cast<double>(mesh.positions[3 * (v + k)]),
+                        static_cast<double>(m.Y) + static_cast<double>(mesh.positions[3 * (v + k) + 1]),
+                        static_cast<double>(m.Z) + static_cast<double>(mesh.positions[3 * (v + k) + 2])};
+            }
+            tris.push_back(t);
+        }
+        const auto eye_clear = [&](const WalkState& s) {
+            const std::array<double, 3> p{s.x, s.camera_y, s.z};
+            double best = 1e30;
+            for (const auto& t : tris) {
+                best = std::min(best, point_triangle_distance(p, t[0], t[1], t[2]));
+            }
+            return best;
+        };
+        // The eye inside a solid's outline is above its top.
+        const auto eye_inside = [&](const WalkState& s) {
+            for (const Shape& sh : shapes) {
+                if (outline_holds(sh.rock->above.front(), WalkVec2{s.x, s.z}) && s.camera_y < rock_top(*sh.rock, s.x, s.z) + EYE_MIN_ABOVE) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        WalkWorld w;
+        w.collide.support = [](double, double) { return 100.0; };
+        w.collide.shapes_at = [&shapes](double, double) { return &shapes; };
+        w.ground = [](double, double) { return 100.0; };
+        w.bound = 1e6;
+        // Placed at each solid's centre: moved out, the eye clear of the model.
+        int inside = 0;
+        double low = 1e30;
+        for (std::size_t i = 0; i < shapes.size(); i += 3) {
+            WalkState s;
+            (void)place_walk(s, shapes[i].ox, shapes[i].oz, w);
+            inside += eye_inside(s) ? 1 : 0;
+            low = std::min(low, eye_clear(s));
+        }
+        // Walked into the model from 16 directions, 10 s each.
+        for (int k = 0; k < 16; ++k) {
+            const double a = 2.0 * 3.14159265358979323846 * k / 16.0;
+            WalkState s;
+            s.heading_deg = std::fmod(180.0 + 22.5 * k, 360.0);
+            (void)place_walk(s, static_cast<double>(m.X) + std::sin(a) * (reach + 4.0), static_cast<double>(m.Z) - std::cos(a) * (reach + 4.0), w);
+            WalkInput in;
+            in.keys.w = true;
+            for (int f = 0; f < 600; ++f) {
+                (void)walk_step(s, in, 1.0 / 60.0, w);
+                inside += eye_inside(s) ? 1 : 0;
+                low = std::min(low, eye_clear(s));
+            }
+        }
+        CHECK(inside == 0);
+        CHECK(low >= 0.30);
+    }
 }

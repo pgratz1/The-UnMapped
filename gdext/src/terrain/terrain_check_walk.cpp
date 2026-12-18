@@ -139,7 +139,7 @@ std::vector<Obstacle> obstacles_near(TerrainPreview& preview, double x0, double 
     for (auto& [key, shapes] : preview.walk_build_block(c[0] - k, c[1] - k, c[0] + k, c[1] + k, true)) {
         (void)key;
         for (const terrain::Shape& s : shapes) {
-            if (std::hypot(s.ox - x0, s.oz - z0) > radius || !seen.insert({s.ox, s.oz}).second) {
+            if (s.what == terrain::ObstacleWhat::marker || std::hypot(s.ox - x0, s.oz - z0) > radius || !seen.insert({s.ox, s.oz}).second) {
                 continue;
             }
             Obstacle o;
@@ -547,6 +547,93 @@ void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, d
         c.check(stepped && shown && text == "1/2 first stop" && size >= 40 && still && gone && second == "2/2 second stop",
                 "T284 the tour text with the texts hidden: '" + to_godot(text) + "', then '" + to_godot(second) + "', font " +
                     godot::String::num_int64(size) + ", shown at 7.9 s " + (still ? "yes" : "no") + ", gone at 9.6 s " + (gone ? "yes" : "no"));
+    }
+
+    // --- T286 (r3, the walk through a ruin, 2026-12-17): the marker models
+    // are solids. The nearest settlement or ruin model to the start, walked
+    // into from 16 directions (every other sprinting) and stood at its
+    // parts' centres: the eye at least 0.30 m from the model's triangles
+    // and never inside a part below its top + EYE_MIN_ABOVE.
+    {
+        const terrain::Marker3D* best = nullptr;
+        double best_d = 1e30;
+        for (const terrain::Marker3D& m : preview.markers()) {
+            const bool town = m.rec.kind == terrain::MarkerKind::settlement || m.rec.kind == terrain::MarkerKind::ruin ||
+                              m.rec.kind == terrain::MarkerKind::old_ruin;
+            const double d = std::hypot(static_cast<double>(m.X) - x0, static_cast<double>(m.Z) - z0);
+            if (town && d < best_d) {
+                best = &m;
+                best_d = d;
+            }
+        }
+        if (best == nullptr) {
+            TerrainChecker::info("T286 no settlement or ruin model in the world (the unit test U431 covers it)");
+        } else {
+            const terrain::Marker3D m = *best;
+            const double mx = static_cast<double>(m.X), mz = static_cast<double>(m.Z);
+            const double reach = terrain::marker_reach(m.rec);
+            std::vector<TerrainPreview::WalkTri> near_tris = preview.walk_mesh_triangles(mx, mz, reach + 8.0, false);
+            std::vector<TerrainPreview::WalkTri> own;
+            for (const auto& t : near_tris) {
+                if (t.what == terrain::ObstacleWhat::marker && t.ox == mx && t.oz == mz) {
+                    own.push_back(t);
+                }
+            }
+            const TriSet model_mesh(std::move(own));
+            // The model's solids, from the walk's own cells.
+            std::vector<terrain::Shape> solids;
+            {
+                const std::array<int, 2> mc = preview.walk_cell_of(mx, mz);
+                const int k = static_cast<int>(std::ceil(reach / 16.0));
+                std::set<std::pair<double, double>> seen;
+                for (auto& [key, shapes] : preview.walk_build_block(mc[0] - k, mc[1] - k, mc[0] + k, mc[1] + k, false)) {
+                    (void)key;
+                    for (const terrain::Shape& sh : shapes) {
+                        if (sh.what == terrain::ObstacleWhat::marker && sh.rock && seen.insert({sh.ox, sh.oz}).second &&
+                            std::hypot(sh.ox - mx, sh.oz - mz) <= reach) {
+                            solids.push_back(sh);
+                        }
+                    }
+                }
+            }
+            double low = 1e30;
+            int inside = 0, frames = 0, places = 0;
+            const auto look = [&]() {
+                const terrain::WalkState& w = preview.walk_state();
+                low = std::min(low, model_mesh.distance({w.x, w.camera_y, w.z}, 2.0));
+                for (const terrain::Shape& sh : solids) {
+                    if (terrain::outline_holds(sh.rock->above.front(), terrain::WalkVec2{w.x, w.z}) &&
+                        w.camera_y < terrain::rock_top(*sh.rock, w.x, w.z) + terrain::EYE_MIN_ABOVE) {
+                        ++inside;
+                        break;
+                    }
+                }
+            };
+            for (std::size_t i = 0; i < solids.size() && places < 24; i += std::max<std::size_t>(1, solids.size() / 24)) {
+                (void)preview.walk_check_place(solids[i].ox, solids[i].oz, 0.0);
+                look();
+                ++places;
+            }
+            for (int k = 0; k < 16; ++k) {
+                const double a = 2.0 * 3.14159265358979323846 * k / 16.0;
+                (void)preview.walk_check_place(mx + std::sin(a) * (reach + 4.0), mz - std::cos(a) * (reach + 4.0), std::fmod(180.0 + 22.5 * k, 360.0));
+                for (int f = 0; f < 480; ++f) {
+                    terrain::WalkInput in;
+                    in.keys.w = true;
+                    in.keys.ctrl = (k % 2) == 1;
+                    std::uint64_t q = 0;
+                    (void)preview.walk_check_step(in, R3_DT, q);
+                    look();
+                    ++frames;
+                }
+            }
+            const std::array<int, 2> mc = preview.walk_cell_of(mx, mz);
+            c.check(!solids.empty() && inside == 0 && low >= 0.30,
+                    "T286 the marker model '" + to_godot(m.rec.name) + "' (" + to_godot(m.rec.kind_word) + ", cell " + godot::String::num_int64(mc[0]) + " " +
+                        godot::String::num_int64(mc[1]) + "): " + godot::String::num_int64(static_cast<int64_t>(solids.size())) + " solids, " +
+                        godot::String::num_int64(places) + " placements and " + godot::String::num_int64(frames) + " frames walked into it, the eye inside a part " +
+                        godot::String::num_int64(inside) + " times, at least " + to_godot(fmt("%.2f", low)) + " m from its triangles");
+        }
     }
 }
 

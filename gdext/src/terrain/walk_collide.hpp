@@ -46,7 +46,7 @@ struct WalkVec2 {
 };
 
 // What a shape stands for (the "moved out of a <what>" line).
-enum class ObstacleWhat : std::uint8_t { tree, boulder, rock };
+enum class ObstacleWhat : std::uint8_t { tree, boulder, rock, marker };  // marker: a marker model's part (r3, the walk through a ruin)
 [[nodiscard]] const char* obstacle_word(ObstacleWhat what) noexcept;
 
 // --- r3 (Paul's run of 2026-12-17): shapes that follow the drawn mesh over the body's height ---

@@ -42,6 +42,8 @@ const char* obstacle_word(ObstacleWhat what) noexcept {
             return "boulder";
         case ObstacleWhat::rock:
             return "rock";
+        case ObstacleWhat::marker:
+            return "marker model";
     }
     return "tree";
 }

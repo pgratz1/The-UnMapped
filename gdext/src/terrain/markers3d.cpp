@@ -501,6 +501,7 @@ V3 operator+(V3 a, V3 b) { return {a.x + b.x, a.y + b.y, a.z + b.z}; }
 V3 operator-(V3 a, V3 b) { return {a.x - b.x, a.y - b.y, a.z - b.z}; }
 V3 operator*(V3 a, double s) { return {a.x * s, a.y * s, a.z * s}; }
 double dot(V3 a, V3 b) { return a.x * b.x + a.y * b.y + a.z * b.z; }
+double length(V3 a) { return std::sqrt(dot(a, a)); }
 V3 cross(V3 a, V3 b) { return {a.y * b.z - a.z * b.y, a.z * b.x - a.x * b.z, a.x * b.y - a.y * b.x}; }
 V3 normalize(V3 a) {
     const double l = std::sqrt(dot(a, a));
@@ -529,6 +530,20 @@ struct Builder {
     double Y = 0.0;
     double Z = 0.0;
     std::vector<GroundedPart>* parts = nullptr;
+    std::vector<std::vector<std::array<double, 3>>>* solids = nullptr;  // V3D-15 r3: marker_solids
+
+    // V3D-15 r3: points of the triangle (a, b, c) (relative) at most
+    // MARKER_SOLID_STEP_M apart along its edges, as world points.
+    void sample_triangle(V3 a, V3 b, V3 c, std::vector<std::array<double, 3>>& out) const {
+        const double e = std::max({length(b - a), length(c - a), length(c - b)});
+        const int n = std::max(1, static_cast<int>(std::ceil(e / MARKER_SOLID_STEP_M)));
+        for (int i = 0; i <= n; ++i) {
+            for (int j = 0; i + j <= n; ++j) {
+                const V3 p = a + (b - a) * (static_cast<double>(i) / n) + (c - a) * (static_cast<double>(j) / n);
+                out.push_back({X + p.x, Y + p.y, Z + p.z});
+            }
+        }
+    }
 
     void triangle(V3 a, V3 b, V3 c, V3 outward, std::uint32_t colour) {
         V3 n = cross(b - a, c - a);
@@ -602,6 +617,28 @@ struct Builder {
         const double y0 = g - static_cast<double>(SINK);
         const double y1 = g + h;
         prism(c, y0, y1, rgba(rgb));
+        if (solids != nullptr) {
+            // Tiles of at most MARKER_SOLID_TILE_M a side (a long wall is
+            // many small convex solids, not one large one).
+            const int nu = std::max(1, static_cast<int>(std::ceil(w / MARKER_SOLID_TILE_M)));
+            const int nv = std::max(1, static_cast<int>(std::ceil(d / MARKER_SOLID_TILE_M)));
+            const auto at = [&](double s, double t, double y) {
+                return V3{c[0].x + (c[1].x - c[0].x) * s + (c[3].x - c[0].x) * t, y, c[0].z + (c[1].z - c[0].z) * s + (c[3].z - c[0].z) * t};
+            };
+            for (int v = 0; v < nv; ++v) {
+                for (int u = 0; u < nu; ++u) {
+                    const double s0 = static_cast<double>(u) / nu, s1 = static_cast<double>(u + 1) / nu;
+                    const double t0 = static_cast<double>(v) / nv, t1 = static_cast<double>(v + 1) / nv;
+                    std::vector<std::array<double, 3>> pts;
+                    for (const V3& q : {at(s0, t0, y0), at(s1, t0, y0), at(s1, t1, y0), at(s0, t1, y0)}) {
+                        pts.push_back({X + q.x, Y + q.y, Z + q.z});
+                    }
+                    sample_triangle(at(s0, t0, y1), at(s1, t0, y1), at(s1, t1, y1), pts);
+                    sample_triangle(at(s0, t0, y1), at(s1, t1, y1), at(s0, t1, y1), pts);
+                    solids->push_back(std::move(pts));
+                }
+            }
+        }
         if (parts != nullptr) {
             GroundedPart part;
             for (std::size_t k = 0; k < 4; ++k) {
@@ -675,6 +712,7 @@ struct Builder {
             const double t = TAU * static_cast<double>(i) / static_cast<double>(sides);
             return centre + V3{rx * std::cos(phi) * std::cos(t), ry * std::sin(phi), rz * std::cos(phi) * std::sin(t)};
         };
+        std::vector<std::array<double, 3>> pts;
         for (int k = 0; k < rings; ++k) {
             for (int i = 0; i < sides; ++i) {
                 const V3 a = point(k, i);
@@ -689,7 +727,23 @@ struct Builder {
                     triangle(a, b, e, ((a + b + e) * (1.0 / 3.0)) - centre, colour);
                     triangle(a, e, d, ((a + e + d) * (1.0 / 3.0)) - centre, colour);
                 }
+                if (solids != nullptr && k >= rings / 2) {
+                    // V3D-15 r3: the upper rings (the faces looking up), densely.
+                    if (k == rings - 1) {
+                        sample_triangle(a, b, d, pts);
+                    } else {
+                        sample_triangle(a, b, e, pts);
+                        sample_triangle(a, e, d, pts);
+                    }
+                } else if (solids != nullptr) {
+                    for (const V3& q : {a, b, d, e}) {
+                        pts.push_back({X + q.x, Y + q.y, Z + q.z});
+                    }
+                }
             }
+        }
+        if (solids != nullptr) {
+            solids->push_back(std::move(pts));
         }
         if (parts != nullptr) {
             GroundedPart part;
@@ -880,6 +934,20 @@ MeshData build_marker_mesh(const Marker3D& marker, const Layout& layout, std::sp
               static_cast<double>(marker.Z), nullptr};
     build_into(b, marker);
     return std::move(b.mesh);
+}
+
+std::vector<std::vector<std::array<double, 3>>> marker_solids(const Marker3D& marker, const Layout& layout, std::span<const float> heights) {
+    std::vector<std::vector<std::array<double, 3>>> solids;
+    Builder b{MeshData{}, layout, heights, static_cast<double>(marker.X), static_cast<double>(marker.Y),
+              static_cast<double>(marker.Z), nullptr, &solids};
+    build_into(b, marker);
+    return solids;
+}
+
+double marker_reach(const MarkerRecord& rec) {
+    // The city wall stands at 16 e + 12 (+ 1 thick, its corners sqrt 2 out);
+    // the sites reach at most 19 m (a mine's spoil heap).
+    return std::sqrt(2.0) * (16.0 * static_cast<double>(marker_extent(rec)) + 14.0) + 12.0;
 }
 
 std::vector<GroundedPart> grounded_parts(const Marker3D& marker, const Layout& layout, std::span<const float> heights) {
