@@ -139,7 +139,25 @@ inline constexpr double MIST_GATE_SLOPE = 0.20;
 inline constexpr double MIST_NIGHT_FACTOR = 0.3;
 // 7.7 cuts applied (r12, MW1: the march cost 0.5 to 0.7 ms at 8 steps to 48 m): 5 steps to 32 m.
 inline constexpr double MIST_RANGE_M = 32.0;
-inline constexpr int MIST_STEPS = 5;
+// r15 (7.11; Paul's headset run of 2026-12-18: the mist moved with him): the
+// march samples world-fixed planes, x = k MIST_SLICE_M and z = k MIST_SLICE_M
+// (at most MIST_STEPS each, a ray's whole range), y = k MIST_SLICE_Y_M (at
+// most MIST_SLICE_Y_CAP), the three families weighted by dir^4 less
+// MIST_SLICE_W_CUT, normalised (was: 5 steps at fixed distances from the eye).
+inline constexpr int MIST_STEPS = 14;
+inline constexpr double MIST_SLICE_M = 2.5;
+inline constexpr double MIST_SLICE_Y_M = 0.4;
+inline constexpr int MIST_SLICE_Y_CAP = 10;
+inline constexpr double MIST_SLICE_W_CUT = 0.02;
+// A plain-C++ mirror of the shader's sample layout (the unit tests): each
+// sample's distance s along the ray and its weight (the family's weight
+// times the ray's length between its planes times the cap's fade).
+struct MistSample {
+    double s = 0.0;
+    double weight = 0.0;
+    int family = 0;  // 0 x, 1 z, 2 y
+};
+[[nodiscard]] std::vector<MistSample> mist_march_samples(const std::array<double, 3>& eye, const std::array<double, 3>& dir, double a, double b);
 inline constexpr std::uint64_t MIST_NOISE_KEY = 0x6D69737477697370ull;  // "mistwisp"
 inline constexpr int MIST_NOISE_SIZE = 64;
 inline constexpr int MIST_WINDOW = 128;          // texels (cells) a side

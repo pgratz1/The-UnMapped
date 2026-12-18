@@ -582,6 +582,7 @@ std::string low_fog_mist_shader_code(bool mist) {
         "uniform float mist_density = " + num(MIST_DENSITY) + ";\n"
         "uniform float mist_range = " + num(MIST_RANGE_M) + ";\n"
         "uniform int mist_steps = " + std::to_string(MIST_STEPS) + ";\n"
+        "uniform vec4 mist_slice = vec4(" + num(MIST_SLICE_M) + ", " + num(MIST_SLICE_Y_M) + ", " + std::to_string(MIST_SLICE_Y_CAP) + ".0, " + num(MIST_SLICE_W_CUT) + ");\n"
         "uniform vec3 mist_scale = vec3(" + num(MIST_PATCH_M) + ", " + num(MIST_DETAIL_M) + ", " + num(MIST_WARP_M) + ");\n"
         "uniform vec3 mist_gate = vec3(" + num(MIST_GATE_LOW) + ", " + num(MIST_GATE_HIGH) + ", " + num(MIST_GATE_SLOPE) + ");\n";
     const std::string anchor_u = "uniform float sky_haze_top = 0.4;\n";
@@ -593,6 +594,63 @@ std::string low_fog_mist_shader_code(bool mist) {
 // patches drift downwind at mist_speed and churn as the warp drifts slower
 // and sideways. The layer's own density is subtracted, so the two together
 // are max(layer, mist) along the ray.
+float mist_rho(vec3 eye, vec3 dir, float s) {
+	float t = unmapped_wind_time;
+	float nsz = 64.0;
+	vec3 p = eye + dir * s;
+	vec2 uv = (p.xz - mist_rect.xy) * mist_rect.z;
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+		return 0.0;  // r13: off the window (a stale one after a jump): no mist, not its edge's
+	}
+	vec4 c = textureLod(mist_tex, uv, 0.0);
+	float m = max(max(c.r * mist_time.x, c.g * mist_time.y), c.b * mist_time.z) * mist_weather;
+	float hh = p.y - (mist_base_y + c.a);
+	if (m <= 0.002 || hh < -0.5 || hh > 1.4 * mist_top) {
+		return 0.0;
+	}
+	// r13: the drift so far, summed on the CPU (mist_off, mist_off_w):
+	// v t jumped whenever the speed (the wind's strength, which follows
+	// the moods round the head) changed while t was large.
+	vec2 q = p.xz - mist_off;
+	vec2 qw = p.xz - mist_off_w;
+	vec2 wv = textureLod(mist_noise, qw / (mist_scale.z * nsz) + vec2(0.0, 0.013 * t / nsz), 0.0).rg - 0.5;
+	vec2 qq = q + 9.0 * wv;
+	float n = 0.7 * textureLod(mist_noise, qq / (mist_scale.x * nsz), 0.0).r
+		+ 0.3 * textureLod(mist_noise, qq / (mist_scale.y * nsz) + vec2(0.31 * p.y / nsz, 0.0), 0.0).g;
+	float thick = mist_top * (0.6 + 0.8 * n);
+	float rho = mist_density * m * smoothstep(-0.5, 0.4, hh) * (1.0 - smoothstep(0.35 * thick, thick, hh))
+		* smoothstep(mist_gate.x - mist_gate.z * m, mist_gate.y - mist_gate.z * m, n) * smoothstep(0.3, 2.0, s) * (1.0 - smoothstep(0.6 * mist_range, mist_range, s));
+	float rl = density * min(1.0, exp(-(p.y - top) / falloff)) * clamp((s - clear_near) / ramp, 0.0, 1.0);
+	return max(0.0, rho - rl);
+}
+
+// r15: the planes coord = k spacing met by the ray within [a, b] (e: the
+// eye's coord, d: dir's), each sample weighted by the ray's length between
+// planes; plane i (u_i = (s_i - a) / ds) weighs clamp(cap - u_i, 0, 1), so
+// the cap fades in and out as the eye moves.
+float mist_planes(vec3 eye, vec3 dir, float e, float d, float a, float b, float spacing, int cap) {
+	float ad = abs(d);
+	if (ad < 1e-4 || cap <= 0) {
+		return 0.0;
+	}
+	float ds = spacing / ad;
+	float ea = (e + d * a) / spacing;
+	float k0 = d > 0.0 ? ceil(ea) : floor(ea);
+	float s = (k0 * spacing - e) / d;
+	float u = (s - a) / ds;
+	float fc = float(cap);
+	float tau = 0.0;
+	for (int i = 0; i <= cap; i++) {
+		if (s > b || u >= fc) {
+			break;
+		}
+		tau += mist_rho(eye, dir, s) * ds * clamp(fc - u, 0.0, 1.0);
+		s += ds;
+		u += 1.0;
+	}
+	return tau;
+}
+
 float mist_tau(vec3 eye, vec3 dir, float lim) {
 	float b = min(lim, mist_range);
 	float a = 0.3;
@@ -607,41 +665,24 @@ float mist_tau(vec3 eye, vec3 dir, float lim) {
 	if (b <= a) {
 		return 0.0;
 	}
-	float t = unmapped_wind_time;
-	float nsz = 64.0;
+	// r15 (16.7 of V3D-15, 7.11 here; Paul's headset run of 2026-12-18:
+	// the mist moved with him): samples on world-fixed planes, not at fixed
+	// distances from the eye (those slid through the noise as the head
+	// moved). Three families of planes, x, z (every mist_slice.x m) and y
+	// (every mist_slice.y m), weighted by dir^4 less mist_slice.w, so a ray
+	// mostly takes one family and the blend is continuous.
+	vec3 w4 = dir * dir;
+	w4 = max(w4 * w4 - vec3(mist_slice.w), vec3(0.0));
+	w4 /= max(w4.x + w4.y + w4.z, 1e-6);
 	float tau = 0.0;
-	float fn = float(mist_steps);
-	for (int i = 0; i < mist_steps; i++) {
-		float f0 = float(i) / fn;
-		float f1 = float(i + 1) / fn;
-		float fm = (float(i) + 0.5) / fn;
-		float s = a + (b - a) * fm * fm;
-		float ds = (b - a) * (f1 * f1 - f0 * f0);
-		vec3 p = eye + dir * s;
-		vec2 uv = (p.xz - mist_rect.xy) * mist_rect.z;
-		if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
-			continue;  // r13: off the window (a stale one after a jump): no mist, not its edge's
-		}
-		vec4 c = textureLod(mist_tex, uv, 0.0);
-		float m = max(max(c.r * mist_time.x, c.g * mist_time.y), c.b * mist_time.z) * mist_weather;
-		float hh = p.y - (mist_base_y + c.a);
-		if (m <= 0.002 || hh < -0.5 || hh > 1.4 * mist_top) {
-			continue;
-		}
-		// r13: the drift so far, summed on the CPU (mist_off, mist_off_w):
-		// v t jumped whenever the speed (the wind's strength, which follows
-		// the moods round the head) changed while t was large.
-		vec2 q = p.xz - mist_off;
-		vec2 qw = p.xz - mist_off_w;
-		vec2 wv = textureLod(mist_noise, qw / (mist_scale.z * nsz) + vec2(0.0, 0.013 * t / nsz), 0.0).rg - 0.5;
-		vec2 qq = q + 9.0 * wv;
-		float n = 0.7 * textureLod(mist_noise, qq / (mist_scale.x * nsz), 0.0).r
-			+ 0.3 * textureLod(mist_noise, qq / (mist_scale.y * nsz) + vec2(0.31 * p.y / nsz, 0.0), 0.0).g;
-		float thick = mist_top * (0.6 + 0.8 * n);
-		float rho = mist_density * m * smoothstep(-0.5, 0.4, hh) * (1.0 - smoothstep(0.35 * thick, thick, hh))
-			* smoothstep(mist_gate.x - mist_gate.z * m, mist_gate.y - mist_gate.z * m, n) * smoothstep(0.3, 2.0, s) * (1.0 - smoothstep(0.6 * mist_range, mist_range, s));
-		float rl = density * min(1.0, exp(-(p.y - top) / falloff)) * clamp((s - clear_near) / ramp, 0.0, 1.0);
-		tau += max(0.0, rho - rl) * ds;
+	if (w4.x > 0.0) {
+		tau += w4.x * mist_planes(eye, dir, eye.x, dir.x, a, b, mist_slice.x, mist_steps);
+	}
+	if (w4.z > 0.0) {
+		tau += w4.z * mist_planes(eye, dir, eye.z, dir.z, a, b, mist_slice.x, mist_steps);
+	}
+	if (w4.y > 0.0) {
+		tau += w4.y * mist_planes(eye, dir, eye.y, dir.y, a, b, mist_slice.y, int(mist_slice.z));
 	}
 	return tau;
 }
@@ -692,6 +733,46 @@ std::optional<int> parse_wind_radius(std::string_view text) {
         return std::nullopt;
     }
     return v;
+}
+
+std::vector<MistSample> mist_march_samples(const std::array<double, 3>& eye, const std::array<double, 3>& dir, double a, double b) {
+    // As mist_tau and mist_planes in the shader (7.11).
+    std::vector<MistSample> out;
+    std::array<double, 3> w{};
+    double sum = 0.0;
+    for (int i = 0; i < 3; ++i) {
+        const double d2 = dir[static_cast<std::size_t>(i)] * dir[static_cast<std::size_t>(i)];
+        w[static_cast<std::size_t>(i)] = std::max(d2 * d2 - MIST_SLICE_W_CUT, 0.0);
+        sum += w[static_cast<std::size_t>(i)];
+    }
+    const struct {
+        int axis;
+        int family;
+        double spacing;
+        int cap;
+    } fam[3] = {{0, 0, MIST_SLICE_M, MIST_STEPS}, {2, 1, MIST_SLICE_M, MIST_STEPS}, {1, 2, MIST_SLICE_Y_M, MIST_SLICE_Y_CAP}};
+    for (const auto& f : fam) {
+        const double wf = w[static_cast<std::size_t>(f.axis)] / std::max(sum, 1e-6);
+        const double e = eye[static_cast<std::size_t>(f.axis)], d = dir[static_cast<std::size_t>(f.axis)];
+        if (!(wf > 0.0) || std::abs(d) < 1e-4) {
+            continue;
+        }
+        const double ds = f.spacing / std::abs(d);
+        const double ea = (e + d * a) / f.spacing;
+        const double k0 = d > 0.0 ? std::ceil(ea) : std::floor(ea);
+        double s = (k0 * f.spacing - e) / d;
+        double u = (s - a) / ds;
+        const double fc = static_cast<double>(f.cap);
+        for (int i = 0; i <= f.cap; ++i) {
+            if (s > b || u >= fc) {
+                break;
+            }
+            out.push_back({s, wf * ds * std::clamp(fc - u, 0.0, 1.0), f.family});
+            s += ds;
+            u += 1.0;
+        }
+    }
+    return out;
 }
 
 std::string wind_status_text(const WindStatus& s) {
