@@ -3,7 +3,7 @@
 // `worldgen-tests-floor-golden`; the suite `floor-slow` runs in `worldgen-tests-slow-floor`, 14.1 item 7).
 //
 // Runs now: the golden's constants, fields, absent values and keys against the spec's (p607b_f), the identity golden's
-// form. After integration (UNMAPPED_P607B_API, generator 0.52.0): the world cases floor-small, floor-miss and
+// form. After integration (UNMAPPED_P607B_API, generator 0.53.0): the world cases floor-small, floor-miss and
 // hooks-polish 0 to 2 at 512 (row counts, the four table hashes, both report blocks, the meta lines, the floor counts);
 // slow: shipped 0, 1 and 25 at 1024 (world cases), the identity golden on shipped 0, 1 and the F >= 4 seed at 1024, and
 // the invariants on shipped 3 at 2048.
@@ -88,13 +88,13 @@ void world_case(const std::string& name, const std::string& path) {
     CHECK(p607b_f::floor_count_problems(w).empty());
 }
 
-// The identity golden's lines of one case, from a 0.52.0 world (14.4): every `hash --detail` line but file, table meta
+// The identity golden's lines of one case, from a 0.53.0 world (14.4): every `hash --detail` line but file, table meta
 // and the four tables (dungeon and dungeon_prize kept for the F >= 4 world), then both history report hashes without the
 // generator_version line.
 std::vector<std::string> identity_lines(const std::string& name, const std::string& path, bool keep_dungeon) {
     std::vector<std::string> out;
     for (const std::string& l : p607b_f::detail_lines(path)) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
+        if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
             l.rfind("table quest_hook_param ", 0) == 0)
             continue;
         if (!keep_dungeon && (l.rfind("table dungeon ", 0) == 0 || l.rfind("table dungeon_prize ", 0) == 0)) continue;

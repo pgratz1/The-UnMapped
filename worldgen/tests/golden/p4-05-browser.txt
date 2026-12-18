@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.52.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.53.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -350,7 +350,7 @@ t3-browser table god 63d6278e4a2561fd135f983158de2e3d04a4f5ec43a2d576ba86d69317e
 t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta 7e8704a04a35bb0815a472451ec6c888a394e98d11c8faf5864040a38c2d2dc0
+t3-browser table meta 3957d49eac80f70e7efe95ce62c392dac4c0deb3908d5732b56cdae1d611f532
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
@@ -369,6 +369,7 @@ t3-browser table region_control cf01871740ed42f4f328748b931362bf413da5f569378ca8
 t3-browser table region_name 1eea2ba11e3dafff0aa9448a314245646f9d045c5de9669d117071bde4a7cb1d
 t3-browser table relation 5b40944f912af056afd27977f7100af9937b24fbbfcc6feb6593af3a511f1bd4
 t3-browser table road 5eb6da0e0e522104c6d50b0748e6893762f7f2c00a7163a46ccbb535bfd61a0d
+t3-browser table rock_district a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
 t3-browser table settlement 97e93d2b4e2b8cf35677444a5a87bbc8f07aa33fc51c5944af730d068c9f3ddb
 t3-browser table settlement_census 4c8ed6ffc1778912cb1d01ce736ca40be5438ea8a80b8a8ff68b0bb16fa706ba
 t3-browser table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485

@@ -230,7 +230,7 @@ TEST_CASE("cli P1-05 3, P1-00 X1: --until resources at 512: layers 12 to 18; gol
         CAPTURE(name);
         CHECK(dh.at(name) == hash);
     }
-    CHECK(dh.size() == hashes.size() + 1U);
+    CHECK(dh.size() == hashes.size() + 2U);   // region and, since P6-07a, rock_district
     CHECK(dh.count("region") == 1U);
 }
 

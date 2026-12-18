@@ -237,8 +237,8 @@ TEST_CASE("P4-02 4.5, invariant 7: available composites of the generated worlds"
     using wi::Composite;
     const wdb::WorldReader full = open_world(shipped_world(std::nullopt));
     CHECK(wi::available_composites(layers_of(full), true) ==
-          std::vector<Composite>{Composite::map, Composite::biomes, Composite::regions});
-    CHECK(wi::available_composites(layers_of(full), false) == std::vector<Composite>{Composite::map});
+          std::vector<Composite>{Composite::map, Composite::biomes, Composite::regions, Composite::rock, Composite::rock_type});   // P6-07a 14.2
+    CHECK(wi::available_composites(layers_of(full), false) == std::vector<Composite>{Composite::map, Composite::rock, Composite::rock_type});
     const wdb::WorldReader hyd = open_world(shipped_world(std::string("hydrology")));
     CHECK(wi::available_composites(layers_of(hyd), true) == std::vector<Composite>{Composite::map});
     const wdb::WorldReader pat = open_world(test_pattern_world());

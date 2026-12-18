@@ -44,7 +44,7 @@ inline constexpr bool INTEGRATED = true;
 #else
 inline constexpr bool INTEGRATED = false;
 #endif
-inline bool engine_is_051() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.52.0"); }   // P6-07b: no change of the P6-07 rules for the shipped tuning but the floor
+inline bool engine_is_051() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.53.0"); }   // P6-07b: no change of the P6-07 rules for the shipped tuning but the floor
 inline bool live() { return INTEGRATED && engine_is_051(); }
 
 // --- Worlds -----------------------------------------------------------------------------------------------------------

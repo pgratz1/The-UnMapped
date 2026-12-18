@@ -34,10 +34,10 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- the spec's values --------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.52.0";
-inline constexpr I64 SCHEMA = 28;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v11";
-inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 28";
+inline constexpr const char* VERSION = "0.53.0";
+inline constexpr I64 SCHEMA = 29;
+inline constexpr const char* REPORT_HEADER = "# worldgen report v12";
+inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 29";
 inline constexpr I64 STREAMS = 165;           // 17: no draw, no stream
 inline constexpr I64 EMPTY_WORLD_PAGES = 69;  // 9.1
 inline constexpr I64 DDL_STATEMENTS = 54;     // 9.1
@@ -118,7 +118,7 @@ inline const std::vector<Field>& fields() {   // 8.2, in file order
                                          {"roll_min_battles", 1, 1000, 1}, {"plunder", 0, 1, 1},          {"near_cells", 1, 1024, 128},
                                          {"claim_years", 0, 12000, 500}, {"floor", 0, 1, 1},             {"floor_hooks", 0, 1000, 10},
                                          {"floor_templates", 0, 25, 4},
-                                         // P6-07b 7.2 (0.52.0): the five polish fields, absent = 0 in a data root that lacks them
+                                         // P6-07b 7.2 (0.53.0): the five polish fields, absent = 0 in a data root that lacks them
                                          {"relic_cast_out_cult", 0, 1, 1}, {"lair_raid_first", 0, 1, 1}, {"road_one_per_ruin", 0, 1, 1},
                                          {"faction_cap", 0, 1000, 3}, {"books_oldest_first", 0, 1, 1}};
     return f;
@@ -852,7 +852,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || new_table_line(l)) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || new_table_line(l)) continue;
         if (moved_by_p607b(name + " " + l)) continue;
         out.push_back(name + " " + l);
     }

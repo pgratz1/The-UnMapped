@@ -984,7 +984,7 @@ def use_052():
     if V052:
         return
     V052 = True
-    VERSION, SCHEMA, REPORT_HEADER = "0.52.0", 28, "# worldgen report v11"
+    VERSION, SCHEMA, REPORT_HEADER = "0.53.0", 29, "# worldgen report v12"   # P6-07a (L-M1): constants only
     FIELDS = FIELDS + FIELDS_052_NEW
     FIELD_NAMES = tuple(f[0] for f in FIELDS)
     OPTIONAL = dict(OPTIONAL, **{f[0]: 0 for f in FIELDS_052_NEW})

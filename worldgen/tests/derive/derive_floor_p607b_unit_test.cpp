@@ -4,7 +4,7 @@
 //
 // Runs now: every grid's hand-worked `expect` line holds in the golden's result lines (written by the reference from
 // the spec), every grid has results, and the grids cover each item of 14.1 item 2 by name. After integration
-// (UNMAPPED_P607B_API, generator 0.52.0): derive_sites on each floor grid gives the golden's dungeon, prize and counts
+// (UNMAPPED_P607B_API, generator 0.53.0): derive_sites on each floor grid gives the golden's dungeon, prize and counts
 // lines, and derive_chronicles/derive_hooks on each hook grid the golden's hook and counts lines; A3's message.
 
 #include <doctest/doctest.h>

@@ -164,6 +164,8 @@ const std::vector<Expected>& expected_table() {
          {{0, "none"}}, Palette::ids},
         {"region", LayerGroup::regions, ElementType::u16, 0, 65535, false, 1, "", "region id of table region, 0 ocean",
          {{0, "none (ocean)"}}, Palette::ids},
+        {"rock_district", LayerGroup::terrain, ElementType::u16, 1, 65535, false, 1, "", "district id", {},
+         Palette::ids},   // P6-07a 14.1: entry 20
     };
     return t;
 }
@@ -181,7 +183,7 @@ const std::vector<std::pair<std::string_view, Palette>>& documented_palettes() {
         {"ore", Palette::score},             {"timber", Palette::score},
         {"fresh_water", Palette::score},     {"forage", Palette::score},
         {"habitability", Palette::score},    {"walk_area", Palette::ids},
-        {"region", Palette::ids},
+        {"region", Palette::ids},            {"rock_district", Palette::ids},
     };
     return m;
 }
@@ -245,8 +247,8 @@ TEST_CASE("P4-02 4.1: group enumerators and titles, out-of-range gives Other") {
 TEST_CASE("P4-02 4.2, invariant 1: 19 entries in layer id order, every field as the table") {
     const auto cat = wi::layer_catalogue();
     const auto& want = expected_table();
-    REQUIRE(cat.size() == 19U);
-    REQUIRE(want.size() == 19U);
+    REQUIRE(cat.size() == 20U);   // P6-07a 14.1: rock_district
+    REQUIRE(want.size() == 20U);
     std::set<std::string_view> names;
     for (std::size_t i = 0; i < cat.size(); ++i) {
         const wi::LayerSpec& s = cat[i];
@@ -280,7 +282,7 @@ TEST_CASE("P4-02 4.2, invariant 1: 19 entries in layer id order, every field as 
         // the range lies inside the catalogue type
         CHECK(s.min <= s.max);
     }
-    CHECK(names.size() == 19U);
+    CHECK(names.size() == 20U);
 }
 
 TEST_CASE("P4-02 4.2: the degree sign is the two UTF-8 bytes C2 B0") {
@@ -1155,7 +1157,7 @@ TEST_CASE("P4-02 4.6, invariant 4: region_name on unordered records gives a reco
 }
 
 TEST_CASE("P4-02 4.4: composite_description of an out-of-range value is empty") {
-    CHECK(wi::composite_description(static_cast<wi::Composite>(std::uint8_t{3})).empty());
+    CHECK(wi::composite_description(static_cast<wi::Composite>(std::uint8_t{5})).empty());
     CHECK(wi::composite_description(static_cast<wi::Composite>(std::uint8_t{255})).empty());
 }
 

@@ -33,7 +33,7 @@ std::vector<std::string> identity_detail(const std::string& path) {
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table land_mark ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0 || l.rfind("table dungeon ", 0) == 0 || l.rfind("table dungeon_prize ", 0) == 0) continue;   // P6-07: five new tables; P6-07b 11.1: the floor of findables moves the two dungeon tables on the thin roads-sea world
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table land_mark ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0 || l.rfind("table dungeon ", 0) == 0 || l.rfind("table dungeon_prize ", 0) == 0) continue;   // P6-07: five new tables; P6-07b 11.1: the floor of findables moves the two dungeon tables on the thin roads-sea world
         out.push_back(l);
     }
     return out;
@@ -45,7 +45,7 @@ std::vector<std::string> identity_of(const std::string& name) {
     for (const std::string& l : p606aapi::read_lines(p606aapi::identity_path())) {
         if (l.rfind(head, 0) != 0) continue;
         const std::string rest = l.substr(head.size());
-        if (rest.rfind("table dungeon ", 0) == 0 || rest.rfind("table dungeon_prize ", 0) == 0) continue;   // P6-07b 11.1: moved, the golden stays
+        if (rest.rfind("table layer ", 0) == 0 || rest.rfind("table dungeon ", 0) == 0 || rest.rfind("table dungeon_prize ", 0) == 0) continue;   // P6-07b 11.1: moved, the golden stays
         out.push_back(rest);
     }
     return out;

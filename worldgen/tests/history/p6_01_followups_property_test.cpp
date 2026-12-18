@@ -115,6 +115,8 @@ void check_i1(const std::string& path, const std::string& name) {
                                                      "god", "guild_kind", "layer", "monster_kind", "pass", "race",
                                                      "race_biome", "region", "region_biome", "region_border"};
         // P6-03 (0.45.0, schema 22): the schema line moves with table road, so only the layers and tables are kept.
+        // P6-07a (0.53.0, schema 29): the layer rock_district is new and table layer holds it, so neither is compared.
+        if (x.rfind("layer rock_district ", 0) == 0 || x.rfind("table layer ", 0) == 0) return false;
         if (x.rfind("layer ", 0) == 0) return true;
         if (x.rfind("table ", 0) != 0) return false;
         const std::size_t sp = x.find(' ', 6);
@@ -128,7 +130,7 @@ void check_i1(const std::string& path, const std::string& name) {
     for (const std::string& x : got) {
         if (kept(x)) got_kept.push_back(x);
     }
-    CHECK(want.size() == 35U);   // 36 with the schema line before P6-03
+    CHECK(want.size() == 34U);   // 35 before P6-07a (table layer left out); 36 with the schema line before P6-03
     CHECK(got_kept == want);
     const std::map<std::int64_t, std::string> ident = identity_templates();
     auto rows = r.table_rows("event_kind");

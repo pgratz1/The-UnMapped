@@ -32,10 +32,10 @@ import p6_03_routes_reference as rt          # noqa: E402
 import p6_05_land_marks_reference as mk      # noqa: E402
 
 REPO = os.path.normpath(os.path.join(_HERE, "..", "..", ".."))
-VERSION = "0.52.0"
-SCHEMA = 28
-REPORT_HEADER = "# worldgen report v11"
-SCHEMA_REFUSAL = "world schema version 26, this build reads 28"
+VERSION = "0.53.0"   # P6-07a (L-M1): schema 29, report v12, no rule here changes
+SCHEMA = 29
+REPORT_HEADER = "# worldgen report v12"
+SCHEMA_REFUSAL = "world schema version 26, this build reads 29"
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-06a-ferries.txt")
 IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-06a-identity.txt")
 FERRY_ROOT = os.path.join(REPO, "worldgen", "tests", "data", "ferry")

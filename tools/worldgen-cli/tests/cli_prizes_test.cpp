@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P604A_API)
-    return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0")));
+    return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.53.0")));
 #else
     return false;
 #endif
@@ -51,7 +51,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db, bool k
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ")) continue;
         bool later = false;
         for (const char* t : {"derived_site", "site_layout", "dungeon", "event_site", "dungeon_prize", "land_mark", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) {
             later = later || starts_with(line, "table " + std::string(t) + " ");
@@ -81,7 +81,7 @@ TEST_CASE("cli P6-04a 12, 15, 17 invariant 1: dungeon_prize in hash --detail, re
     const ProcessResult r = sb.cli({"report", "--db", u8(full)});
     INFO("stderr: ", r.err);
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(starts_with(r.out, "# worldgen report v11"));
+    CHECK(starts_with(r.out, "# worldgen report v12"));
     const auto lines = lines_of(r.out);
     std::size_t at = 0;
     while (at < lines.size() && !starts_with(lines[at], "dungeon_levels_p50 = ")) ++at;

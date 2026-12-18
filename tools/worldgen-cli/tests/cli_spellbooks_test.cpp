@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P606_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0"));
+    return worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.53.0"));
 #else
     return false;
 #endif
@@ -51,7 +51,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db, bool k
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ")) continue;
         if (!keep_spellbook && starts_with(line, "table spellbook ")) continue;
         if (starts_with(line, "table chronicle ") || starts_with(line, "table quest_")) continue;   // P6-07
         out.push_back(line);
@@ -98,7 +98,7 @@ TEST_CASE("cli P6-06 8, 11, 13 invariant 1: spellbook in hash --detail, report v
     const ProcessResult rm = sb.cli({"report", "--db", u8(marks)});
     REQUIRE(rf.exit_code == EXIT_OK);
     REQUIRE(rm.exit_code == EXIT_OK);
-    CHECK(starts_with(rf.out, "# worldgen report v11"));
+    CHECK(starts_with(rf.out, "# worldgen report v12"));
     const auto blk = block_of(rf.out, "spellbooks");
     REQUIRE(blk.size() == 9U);
     const std::vector<std::string> keys = {"books = ", "copies = ", "copies_by_place = ", "copies_by_state = ", "copies_per_book = ",

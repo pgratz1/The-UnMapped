@@ -30,9 +30,9 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- 7, 8, 10: the spec's constants ---------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.52.0";
-inline constexpr I64 SCHEMA = 28;                               // 8: no DDL change
-inline constexpr const char* REPORT_HEADER = "# worldgen report v11";
+inline constexpr const char* VERSION = "0.53.0";
+inline constexpr I64 SCHEMA = 29;                               // 8: no DDL change
+inline constexpr const char* REPORT_HEADER = "# worldgen report v12";
 inline constexpr I64 STREAMS = 165;                             // 8: no new stream
 inline constexpr I64 PRIZES_FIELDS = 45;                        // 7.1
 inline constexpr I64 HOOKS_FIELDS = 15;                         // 7.2
@@ -294,7 +294,7 @@ inline bool moved_table_line(const std::string& l, bool with_dungeon) {
             if (l.rfind(t, 0) == 0) return true;
         }
     }
-    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0;
+    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0;
 }
 inline std::vector<std::string> identity_problems(const std::string& now, const std::string& old) {
     std::vector<std::string> bad;
@@ -431,7 +431,7 @@ inline std::vector<std::string> polish_problems(const std::string& path, const s
     return bad;
 }
 
-// --- 10: report v11 ----------------------------------------------------------------------------------------------------------
+// --- 10: report v12 ----------------------------------------------------------------------------------------------------------
 inline std::vector<std::string> report_problems(const std::string& path) {
     std::vector<std::string> bad;
     const std::string rep = p607_f::report_of(path);

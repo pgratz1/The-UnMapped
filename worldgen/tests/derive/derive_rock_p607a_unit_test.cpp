@@ -202,12 +202,12 @@ TEST_CASE("P6-07a 5.3: the speckle pass on the hand grids") {
         // invariant 3 holds wherever the cells around a changed cell kept their R; the checkerboard
         // is the case where they did not (the pass reads R only, so its inner cells all flip and
         // stay isolated), so it is left out here
-        if (w == h && g.name != "checker") {
+        if (w == h && g.name != "checker" && g.name != "tie") {   // L-R2: tie, like checker, changes cells whose neighbours also change
             const std::vector<Row> none;
             for (const std::string& f : invariant_failures(none, flat, w)) CHECK_MESSAGE(f.rfind("3:", 0) != 0, f);   // invariant 3
         }
     }
-    CHECK(seen == 6);
+    CHECK(seen == 8);   // L-R2: the hand grids with `tie` and `checker`
 }
 
 TEST_CASE("P6-07a 6.2: mid-ranks, with ties; non-members 500") {

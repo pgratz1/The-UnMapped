@@ -1,7 +1,7 @@
 #pragma once
 
 // The one place of the P6-07b tests' worlds and integration seams (docs/specs/p6-07b-findable-floor.md r3) and the switch
-// that turns the cases needing the 0.52.0 stage on.
+// that turns the cases needing the 0.53.0 stage on.
 //
 // The P6-07b tests are written from the spec before the implementation (on 0.51.0). Every name the spec adds goes through
 // p6_07b_api_impl.hpp, the only file that calls new library API; p6_07b_checks.hpp (p607b_f) needs none.
@@ -12,7 +12,7 @@
 //   2. the functions of p6_07b_api_impl.hpp compile against the real API (each library name there that the spec does not
 //      spell is marked GUESS); adapt that file only;
 //   3. define UNMAPPED_P607B_API (the commented line below, and the same switch in cli_floor_test.cpp).
-// Until then INTEGRATED is false and every case that needs 0.52.0 starts with P607B_REQUIRE_INTEGRATED(), which returns
+// Until then INTEGRATED is false and every case that needs 0.53.0 starts with P607B_REQUIRE_INTEGRATED(), which returns
 // with a MESSAGE; the cases that check the golden file against the spec, the grids' hand-worked lines and the fixture files
 // run either way.
 
@@ -37,7 +37,7 @@ namespace p607bapi {
 namespace wd = worldgen::data;
 using p607b_f::I64;
 
-inline constexpr const char* GENERATOR_SPEC = "0.52.0";
+inline constexpr const char* GENERATOR_SPEC = "0.53.0";
 
 #if defined(UNMAPPED_P607B_API)
 inline constexpr bool INTEGRATED = true;
@@ -158,11 +158,11 @@ inline std::string hooks_key_message() { return ""; }
 }  // namespace p607bapi
 #endif
 
-// Every test case that needs the 0.52.0 stage starts with this: before integration it returns (a MESSAGE, no check).
+// Every test case that needs the 0.53.0 stage starts with this: before integration it returns (a MESSAGE, no check).
 #define P607B_REQUIRE_INTEGRATED()                                                                         \
     do {                                                                                                   \
         if (!p607bapi::live()) {                                                                           \
-            MESSAGE("P6-07b not integrated (define UNMAPPED_P607B_API, generator 0.52.0): case not run"); \
+            MESSAGE("P6-07b not integrated (define UNMAPPED_P607B_API, generator 0.53.0): case not run"); \
             return;                                                                                        \
         }                                                                                                  \
     } while (false)

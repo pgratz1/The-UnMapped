@@ -45,7 +45,7 @@ inline constexpr bool INTEGRATED = true;
 inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_049() {   // P6-06a (0.50.0): no spellbook change
-    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0"));
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.53.0"));
 }
 inline bool live() { return INTEGRATED && engine_is_049(); }
 

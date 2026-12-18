@@ -3,9 +3,9 @@
 // generated with the ten and five new fields at 0, the 0.51.0 rules) and on the fixtures of 14.3; determinism and
 // `--threads 1`.
 //
-// Every case needs generator 0.52.0 and UNMAPPED_P607B_API; before integration each returns with a MESSAGE. Invariant 4
+// Every case needs generator 0.53.0 and UNMAPPED_P607B_API; before integration each returns with a MESSAGE. Invariant 4
 // (the pick is the minimum of 4.4's key) is checked by the grids (unit test) and by the golden's picks, which the
-// reference recomputes; invariant 8 is left to the P6-04a and P6-07 property entries, which run on shipped 0.52.0 worlds
+// reference recomputes; invariant 8 is left to the P6-04a and P6-07 property entries, which run on shipped 0.53.0 worlds
 // (their 8.4-based recomputation does not apply to a floor world; see docs/reviews/p6-07b-tests-notes.md).
 
 #include <doctest/doctest.h>
