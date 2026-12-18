@@ -1,6 +1,6 @@
 # P6-07a Rock character
 
-Status: **r2, approved by the lead, 2026-12-17**, with the recommendations of section 21 and the rulings L-R1 (RC10), L-R2 (the speckle pass, 5.3) and L-R3 (RC8). Baseline: generator 0.52.0 (P6-07b), schema 28, world report v11, history report v23, 165 streams, 23 `world-hashes.sh` cases. This stage is generator **0.53.0**, schema **29** (one table, one layer), world report **v12**, history report v23 unchanged, **168** streams. It changes no history byte and no row of any table or layer that exists at 0.52.0 except `meta` (overview 5.2).
+Status: **r3, 2026-12-18, as built.** r2 (2026-12-17) was approved by the lead, with the recommendations of section 21 and the rulings L-R1 (RC10), L-R2 (the speckle pass, 5.3) and L-R3 (RC8); r3 records the code as merged (readings in 23), the lead's ruling on RC6 (17), the measured targets (17) and the open items (24). No calibration round was run: the shipped `game/data/derive/rock.toml` holds the values of section 8 unchanged. Baseline: generator 0.52.0 (P6-07b), schema 28, world report v11, history report v23, 165 streams, 23 `world-hashes.sh` cases. This stage is generator **0.53.0**, schema **29** (one table, one layer), world report **v12**, history report v23 unchanged, **168** streams. It changes no history byte and no row of any table or layer that exists at 0.52.0 except `meta` (overview 5.2).
 
 Read: P6-00 (3.1 row P6-07a, 3.2, 5, 6); proposals "A geology field is a world input the generator could own" and Paul's answers of 2026-12-15 (a stage of its own before P6-08); the 3D track's input of 2026-12-16 (proposals entry "The rock character layer: what the 3D view needs from P6-07a", on `v3d/14-atmosphere`); P6-05 (form); P1-05 (form of a stored layer); P0-02 7.3 (the layer codec); `gdext/src/terrain/crags.{hpp,cpp}` (`crag_geology`, `district_rock`, `joint_dir`).
 
@@ -269,7 +269,7 @@ Entry 20: `rock_district`, group Terrain, u16, 1 to 65535, palette `ids`, unit "
 
 1. Every cell has a district in 1 to L²; Σ cells = N²; rows 1 to L², gapless.
 2. The layer equals 5.3; every row equals 6 and 7 under the meta tuning (RK5, RK6).
-3. No cell whose four neighbours share another district (5.3).
+3. No cell whose four neighbours share another district (5.3). As built (r3, test reading R-17): since the pass reads R only, a pattern in R such as a checkerboard can leave a changed cell isolated, so this holds on the hand grids where it follows from 5.3 and on every measured world (`pieces_extra` at most 1, 17), but it is not a reader check; RK5 compares the layer with 5.3 itself.
 4. Identity (overview 5.2): every layer and table of 0.52.0 other than `meta` is byte-identical on the same seed and parameters; both history reports differ only in `generator_version`.
 5. Determinism: two runs and any thread count give the same bytes.
 
@@ -289,6 +289,30 @@ Entry 20: `rock_district`, group Terrain, u16, 1 to 65535, palette `ids`, unit "
 | RC10 | time | `generate` seed 0, release: at most 0.52.0 + 0.3 s processor time at 1024, + 1.2 s at 2048; `RockIndex::load` at most 100 ms at 1024 (L-R1: RK5 recomputes every cell; precompute sites and warp nodes) |
 
 Calibration: at most one round (a Sonnet agent) on the k fields and the two `rock_*_mm` fields for RC4, RC6 and RC8; a move changes only `rock_district` rows, the layer's rock counts and `meta`. Any other miss goes to the lead.
+
+### 17.1 Measured (r3, as built)
+
+No calibration round was run; the shipped values are those of 8. Sources: the integration census on the 0.53.0 worlds of seeds 0 to 199 at 1024 (after L-R2), validation's census of `rock.speckle_cells`, and, where marked r1, the engineer's and test writer's censuses on the same seeds before L-R2 (the speckle pass changes at most a dozen cells a world, so those shares and sizes stand).
+
+| # | Bound | A (0-99) | B (100-199) | Pooled | Verdict |
+| --- | --- | --- | --- | --- | --- |
+| RC1 | invariants on A, B, X | the integration census read the `[rock]` blocks of all 200 worlds of A and B, which `report` prints only after `RockIndex::load` (RK0 to RK6) passes; reference `check-world` 15 of 15 (seeds 0 to 9 at 1024, 0 to 4 at 512); at 2048 only seeds 0 and 3 were run (the slow suite and the engineer), not the set X | | | met; X reported as not run as a set |
+| RC2 | identity | `hash --detail` differs from 0.52.0 only in `file`, `schema`, `table meta`, `table layer`, `layer rock_district`, `table rock_district` (seeds 0 to 19); `p6-07a-identity.txt` reproduced | | | met |
+| RC3 | `pieces_extra` median 0, max 5 | | | median 0, max 1 | met (after L-R2; r1 gave median 6, max 12) |
+| RC3 | land district size median 1,200 to 2,000 | 1,593 (r1) | 1,593 (r1) | 1,593 | met |
+| (none) | `rock.speckle_cells` (reported) | | | min 0 (seed 72), median 6, max 12 (seed 160) | reported |
+| RC4 | every character and type 60 to 333 per mille of rock area | characters 163/153/237/97/147/201, types 307/279/283/129 (r1) | 162/148/235/94/156/203; 300/282/281/135 (r1) | | met |
+| RC4 | largest character and type at most 450 in 95% of worlds | 100%, 100% (max 377, 447; r1) | 100%, 100% (329, 406; r1) | | met |
+| RC5 | same character at most 150, same type at most 200 | 56, 131 (r1) | 58, 135 (r1) | 57, 133 | met (mean of per-world values: the report gives no pair counts to pool) |
+| RC6 | limestone low-H over high-H third at least 1.3, pooled over A | 1.43 | 1.14 | 1.28 | met on A, as the target reads (**restated** by the lead at integration: the bound is pooled over A only; B and the pooled figure are reported, not tuned) |
+| RC6 | basalt high-O over low-O third at least 1.2 | 1.34 (r1) | 1.33 (r1) | 1.34 | met |
+| RC7 | all 6 characters and 4 types among districts of 64 or more rock cells | 100 of 100 | 100 of 100 | | met |
+| RC7 | `floor_applied` > 0 in at most 10% (reported) | 0 | 0 | 0 | met; the floor never fires on shipped worlds (covered by `rock-forced`) |
+| RC8 | `rock_cells_permille` median 30 to 220 (**restated** by L-R3 from 200) | 205 (102 to 300) | 194 (97 to 302) | 197.5 | met |
+| RC9 | layer plus table at most 160 KB (1024), 640 KB (2048) | file growth 124 to 128 KB on 20 seeds (layer blob about 97 KB, table about 14 KB) | | | met; 468 KB at 2048 (seed 0) |
+| RC10 | +0.3 s at 1024, +1.2 s at 2048; `RockIndex::load` at most 100 ms | +0.04 s at 1024 (seed 0, 26.33 s), about +0.2 s at 2048; load 87 ms cold, 54 ms warm | | | met |
+
+Readings of the census (test writer R-14, R-16): RC6 sorts each world's rock districts by (H, id) and (O, id), takes the lowest and highest n div 3 and pools rock area over the worlds; RC3's district size is the median of `cells` over districts with land, pooled.
 
 ## 18. Tests
 
@@ -351,7 +375,51 @@ All six decided as recommended (lead, 2026-12-17).
 
 None. The shares are the 3D track's, and the steering and the floor follow the lead's leaning and Paul's "no boring worlds".
 
+## 23. As built (r3): code, readings and rulings
+
+Generator 0.53.0, schema 29, world report v12, history report v23 unchanged, 168 streams (166 to 168 appended at the end of the registry). Stage count 14; 20 layers; 56 tables (`DDL_ROCK_DISTRICT` last of 55 statements); an empty world is 71 pages (290,816 bytes). Full default suite 186 entries.
+
+### 23.1 Code beyond section 3
+
+- `worldgen/src/data/kinds_rock.cpp` (tuning id `derive.rock`, 59 required integer fields, data check `rock_shares`); `RockGeometry` in `rock.cpp` precomputes sites, warp nodes and the s table (L-R1); `rock_draw.cpp` holds `rock_cells_mask`, `rock_mid_rank`, `rock_pick`, `rock_density`, `rock_districts`.
+- `game/data/derive/rock.toml` is copied into the test data roots that hold a full `derive/` folder (`routes`, `marks`, `sites`, `geo`, `geo-small`, `ferry`); overlay roots are left alone.
+- `docs/specs/schema.md` gains the DDL and codes of 9.1 and the changelog row 29 (also rows 24 to 26, owed from earlier stages).
+- Viewer: `gdext/src/viewer/viewer_check_rock.*` (RC0, RC1), `CompositeLayers::rock`, `ViewerModel::rock_index()`; the headless check renders both composites on every world that has the layer.
+- Tests: an engineer test `worldgen/tests/p6_07a_engineer_test.cpp` in `worldgen-tests-other`; the test writer's port `worldgen/tests/derive/p6_07a_checks.hpp`; fixtures `worldgen/tests/data/rock/derive/rock.toml` (rock-small), `rock/plain/derive/rock.toml`, `rock/forced/derive/rock.toml`; hand grids `worldgen/tests/data/rock/grids.txt` (speckle grids including `tie` and `checker`, draw grids, floor grids). The reference also has the commands `identity`, `fixtures` and `census`.
+
+### 23.2 Readings (they change no rule of 5 to 7)
+
+1. **Features** (6.2): f_steep ranks S, f_height ranks H, f_ore ranks O.
+2. **Type floor stops** (7.2): the first missing type with no donor ends the type step, even when a later type would have one ("If there is none, stop" read literally; grid `floor_types_stop`). For characters stop and skip are the same.
+3. **Speckle pass** (5.3, L-R2): one pass over R on one thread after the threaded cell pass, written to a copy; ties in the majority to the smaller id. See invariant 3.
+4. **RockIndex** (10) also has `tuning()`, `speckle_cells()` and `floor_applied()`; `load` runs `rock_shares` on the meta tuning and returns `meta_value_invalid` when it fails. RK5 recomputes the layer on one thread.
+5. **Reader messages not in 11**: RK1 with a wrong `rock.lattice` names the first id (`r<first id> is out of place`), a missing last row `r<L²> is out of place`, a missing middle row the row found in its place; RK3 on a layer of the wrong type or size gives `(0, 0)`; a speckle count mismatch gives `rock.speckle_cells is <x>, the field gives <y>`, a floor count mismatch `rock.floor_applied is <x>, the rules give <y>`; missing input layers give `the world has no usable layers elevation, water and ore`. A missing or non-canonical `rock.*` key, or a `rock.lattice` other than L, is `meta_value_invalid`.
+6. **Composites** (14.2): availability keys on the layers `rock_district` and `water` (the rows are checked at render time through `RockIndex::load`); the base is the five-layer `map` composite with `flow_dir`; river cells are land, so they are tinted and bordered; the legend's `district border` swatch is grey (143, 143, 143).
+7. **Viewer** (14.3): both rock composites are drawn by cell at every zoom (the smooth map omits the borders the composite darkens); `; rock: <text>` comes after every other hover part, land marks included (check H6 extended).
+8. **Identity** (RC2, 18.3): `p6-07a-identity.txt` leaves out `table layer` as well as `file`, `schema` and `table meta`, since the `layer` table gains the new layer's row; older identity comparisons leave out `table layer`, `table rock_district` and `layer rock_district`. The history reports' identity at 0.53.0 is checked by the reference's `identity --check` and by `world-hashes.sh`, not in C++.
+9. **Older goldens** (L-M1): `p3-01-data`, `p3-07-report`, `p4-01-timeline`, `p4-05-browser` and `p4-04-markers` were re-recorded from their references; in `p6-02-roads`, `p6-06a-ferries`, `p6-07b-floor`, `p6-07-hooks` and `p6-04a-prizes` only the `constant` lines moved. Validation re-ran the roads, ferries, prizes, hooks and report references end to end and reproduced them; the floor golden is the exception noted in 24.
+
+### 23.3 Lead rulings
+
+- L-R1, L-R2 and L-R3 as in the header and the revision notes.
+- **RC6** (at integration): the limestone bound of 1.3 applies pooled over sample A, as the target reads; 1.14 on B and 1.28 pooled are reported and not tuned.
+
+## 24. Open after this stage
+
+For P6-10 or the next change to the rock stage:
+
+- **Audit advisories** (`docs/reviews/p6-07a-rock-character-audit.md`; none moves a byte; A2 is closed):
+  - A1: outside the map `RockGeometry::warp` returns 0 while `rock_warp` and `rock_field_district` compute the hashed warp, so the two can name different districts for an out-of-map point (inside the map they agree). Clamp X and Y in both or document the domain in `rock.hpp`; the 3D track should not sample `rock_field_district` outside 0..16N − 1 until then (19).
+  - A3: `rock_density` and `rock_smooth` use C++ `/`, exact only while the data checks keep numerators non-negative; use `rock_div`.
+  - A4: `in.layer` in `run_rock` is a span into values that are moved into the layer grid afterwards; safe as built, fragile to edit.
+  - A5: cross-compiler proof so far is GCC against Clang on five Linux presets and the thread experiment; MSVC rests on CI scope `stage`, and no hash case runs at 2048 (lattice 52). For the phase-end run.
+- **Reference**: `p6_07b_floor_reference.py golden --check` does not reproduce 35 `hgrid` lines of `p6-07b-floor.txt` (16 removed, 19 added); the same difference appears at 0.52.0, so it predates this stage. The C++ `-floor-golden` entry passes. Suspected cause: the order in which the floor and hooks references apply `use_052()` to the grid tuning defaults. For the test writer, P6-10.
+- **RC6 on B**: limestone's height steering is 1.14 on seeds 100 to 199; a later calibration of `limestone_height` may revisit it.
+- **Not run by the gate** on this stage: the full debug suites (only the rock, golden and partition entries ran on `linux-clang-release`, `linux-gcc-debug` and `linux-clang-debug`), the slow suites other than `-slow-rock`, and CI scope `full` (Windows debug, `gdext-windows`). The 2048 set X of RC1 was not run as a set.
+- **For the 3D track**: section 19 stands (load `RockIndex`, density and joint mapping, the seeded fallback for worlds before 0.53.0), with A1 above. `gdext-terrain-check` passed in this branch (621 s of 900).
+
 ## Revision notes
 
 - r1 (2026-12-17): first text.
 - r2 (2026-12-17): lead rulings after the test writer's census of 200 worlds. L-R2: the speckle pass cleaned almost nothing (extra pieces median 6, at most 12, all single cells at junctions or the map's edge), so it now cleans every cell without a 4-neighbour of its own district. L-R3: the upper bound of RC8 is 220.
+- r3 (2026-12-18): as built (generator 0.53.0, schema 29, world report v12). No calibration round; shipped values as in 8. Measured targets (17.1) with RC6 restated to sample A by the lead and RC8 as restated by L-R3; invariant 3 qualified (the pass reads R only); code, readings and rulings (23); open items (24).

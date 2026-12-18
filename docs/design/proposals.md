@@ -2690,3 +2690,24 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Split of the work: which towns are veiled and at what distance is data, derived with the plans (P6-08b, from the race's kit and the owner at the end of history); the fading, the signs and the exceptions are runtime work after P6. History does not change. The world viewer keeps showing everything.
 - For the runtime: the fade must be gentle in VR and must never place a building on the player; a quest giver or hook in a veiled town must come with a sign or a guide, so that no quest is impossible to reach.
 - Status: the idea decided; its details with Paul; P6-08b to spec the data.
+
+### WOODLAND: the author's confirmation, and its textures allowed (Paul, 2026-12-17)
+
+**Date:** 2026-12-17. **Decided by:** Paul. **Design section:** 12 (art sources; design doc at bd011ee4). **Questions:** Q-V3D-08-11 (closed), Q-V3D-08-9 (ruling lifted).
+
+- **The author's confirmation.** The author of the WOODLAND mod answered Paul in writing: "Permissions are open. I need to specify the license type on the mod page, but it's CC0/public domain. Of course, attribution is always welcome." The three vegetation sets that keep WOODLAND model shapes stay, and the author is credited.
+- **Textures.** The earlier ruling "no WOODLAND texture" (Q-V3D-08-9, 2026-11-29) is lifted. The mod's textures may be used as well as its model shapes, apart from any part the mod credits to another author (the mountain flower model is credited to someone else). The origin of the bark and leaf textures was never established, so it is checked before any texture is taken in; the general rule on textures (licence policy: CC0, CC BY or CC BY-SA only) still stands.
+- **For the 3D track, when it resumes:** set the three WOODLAND sets in the vegetation manifest to CC0 with the author's name and the confirmation date, and regenerate `game/assets/CREDITS.txt` so the author is credited. Nothing else has to change; the sets keep their Poly Haven bark and foliage unless the track wants the originals.
+- **Status:** accepted.
+
+### Schema 29: rock character per district (P6-07a), as built (2026-12-18)
+
+- Date: 2026-12-18
+- From: the lead, from spec `docs/specs/p6-07a-rock-character.md` r3 (Paul's decision of 2026-12-15: a stored layer of rock character, owned by the generator)
+- Design section: 6 (world file), 7 (derivation), 12 (the 3D world reads it)
+- What is stored: the layer `rock_district` (u16) and the table `rock_district` (schema 29), written by the derivation stage `rock` after `hooks`. Districts lie on a jittered 640 m lattice with warped borders. Each has a character (bare, boulder, buttress, pavement, jointed, scree), a rock type (granite, basalt, banded, limestone), a density and a joint direction. The shares are the 3D track's, lightly steered by steepness, height and ore; a district that would match its west or north neighbour is drawn once more; every world shows all six characters and all four types in its mountains (the floor, which no default world of 200 needed).
+- Readings: R-1, the stage runs at the end of the pipeline although it reads only geography, so `--until` and the stage lists of earlier stages are unchanged; R-2, every lattice square has a row, also with no cells; R-3, the speckle pass removes single cells only, at junctions and the map's edge too (lead ruling L-R2).
+- Lead rulings: L-R1 (the reader recomputes every cell; sites and warp nodes are precomputed), L-R2 (above), L-R3 (rock area per world, median 30 to 220 per mille).
+- For the design doc: section 6's table list gains `rock_district`; the 3D world takes district character, type, density and jointing from the world file and keeps its seeded field only for older worlds.
+- Status: built and merged at 0.53.0.
+

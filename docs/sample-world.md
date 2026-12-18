@@ -9,13 +9,13 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v11
+# worldgen report v12
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = f1d0787c8bd51c60acd9f9911a8afebeebe72e22625f352b61dc5323fcf4a503
+content_hash = 178d6047c5c2a63a5400be4d2a7a5dd13115d62b4d46df60c0e07a54ef1664cf
 format = the-unmapped-world
-generator_version = 0.52.0
+generator_version = 0.53.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -132,11 +132,73 @@ prizes.temple_relic = 1000
 prizes.tower_staff = 1000
 prizes.town_worth_permille = 50
 prizes.worth_max = 1000000
+rock.banded_height = 200
+rock.banded_ore = 0
+rock.bare_banded = 300
+rock.bare_basalt = 300
+rock.bare_granite = 400
+rock.bare_limestone = 0
+rock.bare_share = 180
+rock.bare_steep = -200
+rock.basalt_height = 0
+rock.basalt_ore = 600
+rock.boulder_banded = 150
+rock.boulder_basalt = 150
+rock.boulder_granite = 500
+rock.boulder_limestone = 200
+rock.boulder_share = 180
+rock.boulder_steep = -400
+rock.buttress_banded = 300
+rock.buttress_basalt = 350
+rock.buttress_granite = 250
+rock.buttress_limestone = 100
+rock.buttress_share = 220
+rock.buttress_steep = 500
+rock.dens_high_max = 1600
+rock.dens_high_min = 700
+rock.dens_low_max = 350
+rock.dens_low_min = 100
+rock.dens_low_share = 250
+rock.floor = 1
+rock.floor_applied = 0
+rock.floor_characters = 6
+rock.floor_min_cells = 64
+rock.floor_types = 4
+rock.granite_height = 100
+rock.granite_ore = -200
+rock.jointed_banded = 350
+rock.jointed_basalt = 300
+rock.jointed_granite = 250
+rock.jointed_limestone = 100
+rock.jointed_share = 130
+rock.jointed_steep = 300
+rock.lattice = 26
+rock.limestone_height = -600
+rock.limestone_ore = -300
+rock.pavement_banded = 300
+rock.pavement_basalt = 0
+rock.pavement_granite = 200
+rock.pavement_limestone = 500
+rock.pavement_share = 120
+rock.pavement_steep = -800
+rock.reroll = 1
+rock.rock_height_mm = 500000
+rock.rock_rise_mm = 6000
+rock.scree_banded = 250
+rock.scree_basalt = 300
+rock.scree_granite = 300
+rock.scree_limestone = 150
+rock.scree_share = 170
+rock.scree_steep = 600
+rock.speckle_cells = 12
+rock.steer = 1
+rock.steer_max = 2000
+rock.steer_min = 250
 routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 28
+schema_version = 29
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -150,7 +212,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock
 [tables]
 age = 6
 artifact = 7
@@ -180,8 +242,8 @@ figure = 91
 god = 15
 guild_kind = 6
 land_mark = 323
-layer = 19
-meta = 140
+layer = 20
+meta = 202
 monster = 13
 monster_kind = 9
 pass = 3
@@ -200,6 +262,7 @@ region_control = 41
 region_name = 3
 relation = 294
 road = 147
+rock_district = 676
 settlement = 95
 settlement_census = 1268
 settlement_race = 103
@@ -226,6 +289,7 @@ forage u8 1024x1024 codec=1 bytes=196390 min=0 max=255
 habitability u8 1024x1024 codec=1 bytes=255314 min=0 max=199
 walk_area u16 1024x1024 codec=1 bytes=24902 min=0 max=2
 region u16 1024x1024 codec=1 bytes=23636 min=0 max=51
+rock_district u16 1024x1024 codec=1 bytes=96148 min=1 max=676
 [geography]
 cells = 1048576
 land_cells = 419430
@@ -583,9 +647,25 @@ prize_dungeons_unhooked = 0
 findables = 7
 findables_hooked = 7
 findable_prizes_hooked = 4/4
+[rock]
+districts = 676
+lattice = 26
+land_districts = 310
+rock_districts = 169
+rock_cells_permille = 242
+by_character = 28/31/31/22/26/31
+character_area_permille = 125/170/166/109/195/232
+by_type = 53/47/42/27
+type_area_permille = 266/325/237/170
+same_character_pairs_permille = 40
+same_type_pairs_permille = 127
+density_p50 = 970
+speckle_cells = 12
+pieces_extra = 0
+floor_applied = 0
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-20b93e1769e79659be2da394221323a43d6e2c74d22d46bad10e3785286c2762
+959aa156dfe483cc81f8deb692476999421bec0e443ab807fbe2a1f542630e6e
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

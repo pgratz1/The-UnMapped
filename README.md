@@ -50,7 +50,7 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.52.0, schema 28, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.53.0, schema 29, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
@@ -63,7 +63,7 @@ What exists today:
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Now: P6 (overview spec [`p6-00`](docs/specs/p6-00-derivation-polish-overview.md)), which turns the recorded history into places: roads, dungeons and their prizes, marks on the land, placed spellbooks, ferry crossings, quest hooks and chronicles are done, with at least four relics or magic items to find in every world; the rock layer, settlement plans, more mythical creatures and site plans follow.
+Now: P6 (overview spec [`p6-00`](docs/specs/p6-00-derivation-polish-overview.md)), which turns the recorded history into places: roads, dungeons and their prizes, marks on the land, placed spellbooks, ferry crossings, quest hooks and chronicles are done, with at least four relics or magic items to find in every world, and the rock of every mountain district is stored (its character, rock type, density and jointing); settlement plans, more mythical creatures and site plans follow.
 
 ## Timeline
 
@@ -79,7 +79,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-13 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07; mountains on 2026-12-12). Next: V3D-14 atmosphere (sky, day and night, wind, weather). Open: frame time near the budget on a 2048 map; one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -92,11 +92,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v11
+# worldgen report v12
 [meta]
-content_hash = f1d0787c8bd51c60acd9f9911a8afebeebe72e22625f352b61dc5323fcf4a503
+content_hash = 178d6047c5c2a63a5400be4d2a7a5dd13115d62b4d46df60c0e07a54ef1664cf
 format = the-unmapped-world
-generator_version = 0.52.0
+generator_version = 0.53.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -107,11 +107,11 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-20b93e1769e79659be2da394221323a43d6e2c74d22d46bad10e3785286c2762
+959aa156dfe483cc81f8deb692476999421bec0e443ab807fbe2a1f542630e6e
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

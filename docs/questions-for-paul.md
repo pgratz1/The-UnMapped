@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 1, decided 448, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 449, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,9 +18,7 @@ None.
 
 ### Not blocking
 
-| # | Question | Recommendation / what the build does now | Source | Answer |
-| --- | --- | --- | --- | --- |
-| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul has asked the author and is waiting (2026-12-16; the repository is already public) |
+None.
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
@@ -279,6 +277,7 @@ Asked and answered in the laptop session; each spec records the question, the op
 | Q-V3D-04-6 | The banding of the rock on steep mountain faces in the 3D preview. | Left as built until the textures stage replaces the placeholder rock. | `docs/specs/v3d-04-look-pass.md`, "Paul's review" | Decided 2026-11-29: "The rock banding has already been addressed in the V3D revisions on my laptop". Closed; the fix arrives on `main` when the later `v3d/*` stages are merged. |
 | Q-V3D-07-1 to 4 | Real ground textures and the lighting pass: sources, the texture set, tinting to the 2D map, the light. | As recommended. | `docs/specs/v3d-07-real-textures-and-light.md` 16 | Decided 2026-11-28: recommendations accepted; CC0 only, Poly Haven first and ambientCG second; tuned after Paul's flight. |
 | Q-V3D-08-1 to 10 | Ground cover and real models: cover kinds, model sources, levels of detail, budgets, the WOODLAND source. | As recommended (1 to 6); 7 to 10 after the build. | `docs/specs/v3d-08-ground-cover-and-models.md` 19 and 20 | Decided 2026-11-28 and 2026-11-29: recommendations accepted; no WOODLAND texture is used, its model shapes may stay for now (Q-V3D-08-9). |
+| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission covers this use. | Wanted before a public release. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | Decided 2026-12-17: the author confirmed in writing that the mod is CC0/public domain, attribution welcome; the three sets stay and the author is credited. The same day Paul lifted the ruling "no WOODLAND texture" (Q-V3D-08-9): the mod's textures may be used too, apart from any part credited to another author, once the origin of a texture is checked. |
 | Q-V3D-09-1 to 6 | Vegetation variety and corrupted woods: which history counts as evil, gaps to fill, WOODLAND shapes, the asset budget, meadow flowers, lilac; and the licence policy. | As recommended. | `docs/specs/v3d-09-vegetation-variety.md` 17 | Decided 2026-11-29: recommendations accepted, except lilac at 5% of lowland shrubs; licences CC0, CC BY and CC BY-SA, recorded per asset; no non-commercial, no-derivatives or commercial-game-derived assets; one tree pack described as AI-generated was rejected. Corrected 2026-12-01: Paul meant that pack only, not AI-generated assets in general. Decided 2026-12-01: AI-generated textures and assets are allowed. |
 | Q-V3D-10-1 to 7 | The performance stage of the 3D track. | See the spec. | `docs/specs/v3d-10-*.md` (branch `v3d/10-spec`, not yet merged) | Decided 2026-11-29 in the second session; the spec records Paul's answers. |
 
