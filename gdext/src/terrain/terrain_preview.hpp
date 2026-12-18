@@ -170,6 +170,7 @@
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "terrain/vr_move.hpp"
+#include "terrain/vr_walk.hpp"
 #include "terrain/vr_session.hpp"
 #include "terrain/wind.hpp"
 #include "world_file.hpp"
@@ -345,6 +346,13 @@ struct VariantModel {
     terrain::TreeProfile walk_profile;
     std::vector<std::array<float, 3>> walk_points;
     std::vector<std::array<float, 3>> walk_tris;
+    // V3D-15 r5 (16.1): low wood (stumps, logs, any tree-like model low
+    // enough as placed) as a solid: LOD 0's bark vertices decimated to
+    // WOOD_POINT_CELL_M and its triangles (vertices in threes); kept for
+    // stumps, snags and models whose bark is at most LOW_WOOD_MAX_M high.
+    std::vector<std::array<float, 3>> wood_points;
+    std::vector<std::array<float, 3>> wood_tris;
+    std::vector<float> walk_tri_diam;  // r5: bark_diameters of walk_tris (trees; --walk-check only)
 };
 struct ImpostorClass {
     int cells = 0;
@@ -1032,7 +1040,9 @@ public:
         double ox = 0.0, oz = 0.0;
         terrain::ObstacleWhat what = terrain::ObstacleWhat::tree;
     };
-    [[nodiscard]] std::vector<WalkTri> walk_mesh_triangles(double X, double Z, double radius, bool trees = true) const;
+    // r5 (16.2): a tree's triangles only where its bark blocks (thick enough
+    // as placed, or the whole of a low wood), unless all_wood.
+    [[nodiscard]] std::vector<WalkTri> walk_mesh_triangles(double X, double Z, double radius, bool trees = true, bool all_wood = false) const;
     // Check only (point 8 of r3): every vegetation candidate within radius m
     // of (X, Z), with its kind, species, variant, bearing and LOD distances.
     [[nodiscard]] std::vector<std::string> walk_check_near_list(double X, double Z, double heading_deg, double radius) const;
@@ -1055,6 +1065,8 @@ public:
     terrain::FreeResult walk_check_place(double x, double z, double heading_deg);
     terrain::WalkEvents walk_check_step(const terrain::WalkInput& in, double dt, std::uint64_t& query_usec);
     void walk_check_fly(double x, double camera_y, double z);
+    // r5: the r4 rules (no low wood, every piece of bark blocks) or r5's; empties the cell cache.
+    void walk_check_rules(bool low_wood, double min_thick);
     // r4 (T287): the walker standing at (x, z) with its feet at f, on the ground, still.
     void walk_check_stand(double x, double z, double f, double heading_deg);
     // r13: moods, wind and mist brought to the view's place at once (a tour jump).
@@ -1577,6 +1589,27 @@ private:
     std::vector<std::vector<std::array<float, 3>>> walk_crag_points_;
     std::vector<std::vector<std::array<float, 3>>> walk_crag_tris_;
     bool walk_keep_tris_ = false;  // --walk-check
+    // r5 (16.1, 16.2): low wood as solids, and the least thickness of blocking
+    // wood (the checks set the r4 rules for their "before" figures).
+    bool walk_low_wood_ = true;
+    double walk_min_thick_ = terrain::THICK_WOOD_M;
+    // V3D-15 r5 (16.3): collision in VR (vr_walk.hpp): on in a --vr run
+    // without --no-collide; the walk's cells built round the head.
+    bool vr_collide_ = false;
+    terrain::VrWalk vr_walk_;
+    struct VrTestStick {
+        int from = 0, to = 0;
+        double x = 0.0, y = 0.0;
+    };
+    std::vector<VrTestStick> vr_test_stick_;  // UNMAPPED_VR_TEST_STICK (test only)
+    bool vr_test_inside_ = false;             // with it: each frame, is the head inside a solid
+    std::uint64_t vr_col_frames_ = 0, vr_col_usec_ = 0, vr_col_max_usec_ = 0, vr_col_blocked_ = 0, vr_col_inside_ = 0, vr_col_holds_ = 0;
+    std::uint64_t vr_col_head_inside_ = 0, vr_col_main_moving_ = 0;
+    double vr_col_moved_ = 0.0, vr_col_lift_max_ = 0.0;
+    std::array<bool, 3> walk_built_with_{true, true, true};  // trees, markers, boulders the cells were built with
+    [[nodiscard]] terrain::CollideWorld vr_collide_world();
+    void vr_collide_place(bool fresh);  // fresh: the state has no lift yet
+    void vr_collide_summary();
     std::optional<std::array<double, 2>> walk_probe_;  // --walk-probe
     bool walk_sync_ = false;       // checks: a missing cell is built on the main thread
     std::uint64_t walk_holds_ = 0; // frames held for a cell not yet built
@@ -1609,7 +1642,7 @@ private:
     void walk_view_key(char letter);
     void walk_mode_line();
     void walk_flash(const godot::String& text, double seconds);
-    void walk_cells_frame();
+    void walk_cells_frame(double X, double Z, double feet, bool flying);  // r5: also VR's head
     void walk_cells_clear();
     void walk_close();
     void walk_build_task(int index);

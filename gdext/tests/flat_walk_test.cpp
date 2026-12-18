@@ -479,7 +479,10 @@ TEST_CASE("U396 options, start and tour modes, the flat shot line") {
     for (const char* other : WALK_REFUSED_WITH) {
         WalkOptions x;
         x.no_collide = true;
-        CHECK(refuse_walk_options(x, {other}, false).size() == 1u);
+        // r5 (16.3): --no-collide is kept with --vr (it turns VR collision off).
+        const bool vr = std::string(other) == "--vr";
+        CHECK(refuse_walk_options(x, {other}, false).size() == (vr ? 0u : 1u));
+        CHECK(x.no_collide == vr);
     }
     CHECK(default_shot_dir("", "/home/u") == "/home/u/.cache/the-unmapped/out/vr/shots");
     CHECK(default_shot_dir("/fast/root", "/home/u") == "/fast/root/out/vr/shots");

@@ -51,6 +51,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/perf.cpp
     src/terrain/stereo_proxy.cpp
     src/terrain/vr_move.cpp
+    src/terrain/vr_walk.cpp
     src/props/prop_room_core.cpp
     src/terrain/frame_trace.cpp
 )
@@ -99,6 +100,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_walk.cpp
     src/terrain/terrain_check_walk.cpp
     src/terrain/terrain_check_walk_rocks.cpp
+    src/terrain/terrain_check_walk_wood.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
     src/props/prop_room.cpp
@@ -307,6 +309,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/flat_walk_test.cpp
         tests/walk_collide_test.cpp
         tests/walk_r3_test.cpp
+        tests/walk_r5_test.cpp
         tests/ground_test.cpp
         tests/vegetation_test.cpp
         tests/meshes_test.cpp

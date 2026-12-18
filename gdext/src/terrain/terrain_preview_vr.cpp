@@ -156,6 +156,18 @@ void TerrainPreview::vr_start() {
                 vr_test_time_frames_.push_back(static_cast<int>(times[i].to_int()));
             }
         }
+        // Test only (V3D-15 r5, 16.3): UNMAPPED_VR_TEST_STICK=<from>,<to>,<x>,<y>[;...]
+        // holds the left stick at (x, y) in frames from to to - 1, and checks
+        // each frame whether the head stands inside a solid.
+        vr_test_stick_.clear();
+        const godot::PackedStringArray sticks = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_STICK").split(";", false);
+        for (int64_t i = 0; i < sticks.size(); ++i) {
+            const godot::PackedStringArray f = sticks[i].split(",", false);
+            if (f.size() == 4 && f[0].is_valid_int() && f[1].is_valid_int() && f[2].is_valid_float() && f[3].is_valid_float()) {
+                vr_test_stick_.push_back({static_cast<int>(f[0].to_int()), static_cast<int>(f[1].to_int()), f[2].to_float(), f[3].to_float()});
+            }
+        }
+        vr_test_inside_ = !vr_test_stick_.empty();
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
         for (int64_t i = 0; i < shots.size(); ++i) {
@@ -221,6 +233,7 @@ void TerrainPreview::vr_place_start() {
             return wade_ground(X, Z);  // V3D-12 7
         };
         vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_session_.head()->get_transform()), ground, vr_.config);
+        vr_collide_place(true);  // r5 (16.3)
         vr_session_.origin()->set_position(godot::Vector3(static_cast<float>(vr_state_.origin.x), static_cast<float>(vr_state_.origin.y),
                                                 static_cast<float>(vr_state_.origin.z)));
         vr_session_.origin()->set_rotation(godot::Vector3(0.0f, static_cast<float>(vr_state_.origin.yaw), 0.0f));
@@ -277,6 +290,11 @@ void TerrainPreview::vr_process(float dt) {
         in.b = vr_session_.right()->is_button_pressed("by_button");
         in.x_left = vr_session_.left()->is_button_pressed("ax_button");  // V3D-14 10.3: the time of day
     }
+    for (const VrTestStick& t : vr_test_stick_) {
+        if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
+            in.left = terrain::VrStick{t.x, t.y};  // test only (r5)
+        }
+    }
     // Test only: UNMAPPED_VR_TEST_TIME=<n>[,<m>...] holds the left X in those frames.
     in.x_left = in.x_left || (vr_focused_ && std::find(vr_test_time_frames_.begin(), vr_test_time_frames_.end(), vr_process_seen_) !=
                                                  vr_test_time_frames_.end());
@@ -306,7 +324,83 @@ void TerrainPreview::vr_process(float dt) {
             tour_key_pending_ = 0;
         }
     }
-    const terrain::VrEvents ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+    terrain::VrEvents ev;
+    if (vr_collide_) {
+        // V3D-15 r5 (16.3): stick movement against the walk's solids.
+        if (walk_built_with_ != std::array<bool, 3>{trees_visible_, markers_on_, boulders_on_}) {
+            walk_cells_clear();  // what blocks changed (a view key)
+        }
+        const terrain::VrVec3 h0 = terrain::origin_point(vr_state_.origin, in.head.position);
+        walk_cells_frame(h0.x, h0.z, vr_walk_.feet, vr_state_.fly);
+        bool hold = false;
+        if (!vr_state_.fly && scene_.layout) {
+            const int n = scene_.layout->n;
+            for (const double ox : {-1.0, 0.0, 1.0}) {
+                for (const double oz : {-1.0, 0.0, 1.0}) {
+                    const std::array<int, 2> c = walk_cell_of(h0.x + ox, h0.z + oz);
+                    hold = hold || (c[0] >= 0 && c[1] >= 0 && c[0] < n && c[1] < n && walk_cells_.find(c[1] * n + c[0]) == walk_cells_.end());
+                }
+            }
+        }
+        const std::uint64_t main_before = walk_cells_main_;
+        const terrain::CollideWorld world = vr_collide_world();
+        const std::uint64_t t0 = now_usec();
+        const terrain::VrWalkEvents we = terrain::vr_walk_step(vr_walk_, vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_, &world, hold);
+        const std::uint64_t spent = now_usec() - t0;
+        vr_col_main_moving_ += walk_cells_main_ - main_before;  // none by design (cells come from workers)
+        ++vr_col_frames_;
+        vr_col_usec_ += spent;
+        vr_col_max_usec_ = std::max(vr_col_max_usec_, spent);
+        vr_col_blocked_ += we.blocked ? 1u : 0u;
+        vr_col_inside_ += we.inside ? 1u : 0u;
+        vr_col_holds_ += we.held ? 1u : 0u;
+        vr_col_moved_ += we.moved;
+        vr_col_lift_max_ = std::max(vr_col_lift_max_, vr_walk_.lift);
+        ev = we.ev;
+        if (ev.back_to_start) {
+            vr_collide_place(false);
+        }
+        if (vr_test_inside_ && !vr_state_.fly) {
+            const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, in.head.position);
+            terrain::Body b;
+            b.f = vr_walk_.feet;
+            b.climb = terrain::STEP_UP_M;  // as vr_walk_step's body
+            b.head = vr_state_.origin.y + in.head.position.y + terrain::BODY_TOP_M;
+            b.r = world.radius;
+            const terrain::Shape* holder = terrain::shape_holding(world, terrain::WalkVec2{h.x, h.z}, b);
+            if (holder != nullptr && terrain::penetration(world, terrain::WalkVec2{h.x, h.z}, b) <= terrain::VR_TOUCH_M) {
+                holder = nullptr;  // touching
+            }
+            if (holder != nullptr && vr_col_head_inside_ == 0) {
+                char line[400];
+                std::snprintf(line, sizeof line,
+                              "vr: test: frame %d the head inside a solid at %.3f %.3f, feet %.3f (ground %.3f), head %.3f: %s at %.2f %.2f (slot %d), penetration %.3f m; "
+                              "this frame wanted %.3f m, moved %.3f m%s",
+                              vr_process_seen_, h.x, h.z, b.f, wade_ground(h.x, h.z), b.head, terrain::obstacle_word(holder->what), holder->ox, holder->oz, holder->slot,
+                              terrain::penetration(world, terrain::WalkVec2{h.x, h.z}, b), we.wanted, we.moved, we.inside ? " (inside at its start)" : "");
+                godot::UtilityFunctions::print("TerrainPreview: ", line);
+            }
+            vr_col_head_inside_ += holder == nullptr ? 0u : 1u;
+            if (vr_process_seen_ % 40 == 0) {
+                char line[300];
+                std::snprintf(line, sizeof line, "vr: test: frame %d head at %.2f %.2f, feet %.3f (ground %.3f), lift %.3f%s", vr_process_seen_, h.x, h.z,
+                              vr_walk_.feet, wade_ground(h.x, h.z), vr_walk_.lift, we.blocked ? ", blocked" : "");
+                godot::UtilityFunctions::print("TerrainPreview: ", line);
+                if (we.blocked) {
+                    for (const double ahead : {0.02, 0.05, 0.1}) {
+                        if (const terrain::Shape* sh = terrain::shape_holding(world, terrain::WalkVec2{h.x, h.z - ahead}, b); sh != nullptr) {
+                            std::snprintf(line, sizeof line, "vr: test:   %.2f m north: %s at %.2f %.2f slot %d, kind %d, y %.3f to %.3f, r %.2f%s", ahead,
+                                          terrain::obstacle_word(sh->what), sh->ox, sh->oz, sh->slot, static_cast<int>(sh->kind), sh->y_lo, sh->y_hi, sh->r,
+                                          sh->rock ? (std::string(", top ") + std::to_string(terrain::rock_top(*sh->rock, h.x, h.z - ahead))).c_str() : "");
+                            godot::UtilityFunctions::print("TerrainPreview: ", line);
+                        }
+                    }
+                }
+            }
+        }
+    } else {
+        ev = terrain::vr_step(vr_state_, in, static_cast<double>(dt), ground, cfg, vr_start_);
+    }
     if (ev.time_step) {
         step_time(1);  // V3D-14 10.3: left X, the next time preset
     }
@@ -352,6 +446,7 @@ void TerrainPreview::vr_on_focussed() {
             return wade_ground(X, Z);  // V3D-12 7
         };
         vr_state_ = terrain::vr_start_state(vr_start_, pose_of(vr_session_.head()->get_transform()), ground, vr_.config);
+        vr_collide_place(true);  // r5 (16.3)
     }
     vr_focused_ = true;
     vr_was_focused_ = true;
@@ -446,10 +541,67 @@ void TerrainPreview::vr_drawn() {
     }
 }
 
+terrain::CollideWorld TerrainPreview::vr_collide_world() {
+    terrain::CollideWorld w;
+    w.support = [this](double X, double Z) { return wade_ground(X, Z); };
+    w.shapes_at = [this](double X, double Z) {
+        const std::array<int, 2> c = walk_cell_of(X, Z);
+        return walk_cell(c[0], c[1], false);  // never built here (16.3)
+    };
+    w.radius = terrain::VR_BODY_R_M;
+    return w;
+}
+
+void TerrainPreview::vr_collide_place(bool fresh) {
+    // r5 (16.3): a placement builds its 3 x 3 cells on the main thread (as
+    // the flat walk's) and stands the feet on what is there.
+    if (fresh) {
+        vr_walk_ = terrain::VrWalk{};
+    }
+    if (!vr_collide_ || !scene_.layout || vr_session_.head() == nullptr) {
+        return;
+    }
+    const terrain::VrPose head = pose_of(vr_session_.head()->get_transform());
+    const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, head.position);
+    walk_build_around(h.x, h.z);
+    const terrain::CollideWorld world = vr_collide_world();
+    terrain::VrConfig cfg = vr_.config;
+    cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
+    vr_walk_.placed_moved = 0.0;
+    terrain::vr_walk_place(vr_walk_, vr_state_, head, [this](double X, double Z) { return wade_ground(X, Z); }, cfg, &world);
+    if (vr_walk_.placed_moved > 0.0) {
+        char line[160];
+        std::snprintf(line, sizeof line, "vr: placed %.2f m from the start, out of a solid", vr_walk_.placed_moved);
+        godot::UtilityFunctions::print("TerrainPreview: ", line);
+    }
+}
+
+void TerrainPreview::vr_collide_summary() {
+    if (!vr_.vr) {
+        return;
+    }
+    if (!vr_collide_) {
+        godot::UtilityFunctions::print("TerrainPreview: vr: collision: off (--no-collide)");
+        return;
+    }
+    char line[512];
+    const double mean = vr_col_frames_ > 0 ? static_cast<double>(vr_col_usec_) / static_cast<double>(vr_col_frames_) / 1000.0 : 0.0;
+    std::snprintf(line, sizeof line,
+                  "vr: collision: %llu frames, moved %.2f m, lift at most %.2f m, blocked %llu frames, held %llu, the head inside a solid at a move's start %llu frames%s; cells %llu built "
+                  "(main thread %llu at placements, %llu while moving), per frame mean %.4f ms, max %.4f ms",
+                  static_cast<unsigned long long>(vr_col_frames_), vr_col_moved_, vr_col_lift_max_, static_cast<unsigned long long>(vr_col_blocked_),
+                  static_cast<unsigned long long>(vr_col_holds_), static_cast<unsigned long long>(vr_col_inside_),
+                  vr_test_inside_ ? (std::string(" (test: after the step ") + std::to_string(vr_col_head_inside_) + " frames)").c_str() : "",
+                  static_cast<unsigned long long>(walk_cells_built_), static_cast<unsigned long long>(walk_cells_main_),
+                  static_cast<unsigned long long>(vr_col_main_moving_), mean, static_cast<double>(vr_col_max_usec_) / 1000.0);
+    godot::UtilityFunctions::print("TerrainPreview: ", line);
+}
+
 void TerrainPreview::vr_print_summary() {
     if (vr_summary_printed_ || !vr_.vr) {
         return;
     }
+    vr_collide_summary();  // r5 (16.3)
     vr_summary_printed_ = true;
     terrain::VrSummary s;
     s.map = scene_.layout ? scene_.layout->n : 0;
@@ -836,6 +988,17 @@ void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose&
     vr_state_ = terrain::vr_start_state(start, head, ground, cfg);
     vr_state_.a_was = a_was;
     vr_state_.b_was = b_was;
+    vr_collide_place(true);  // r5 (16.3)
+    // r5: the atmosphere brought to the new place at once, as the flat tour
+    // does (before, the next frame's place update printed the status line
+    // after the tour line). The view node is the XR camera: the origin is
+    // moved first.
+    if (vr_session_.origin() != nullptr) {
+        const terrain::VrOrigin& o = vr_state_.origin;
+        vr_session_.origin()->set_position(godot::Vector3(static_cast<float>(o.x), static_cast<float>(o.y), static_cast<float>(o.z)));
+        vr_session_.origin()->set_rotation(godot::Vector3(0.0f, static_cast<float>(o.yaw), 0.0f));
+    }
+    atmosphere_after_jump();
     // The line from the head as placed.
     const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, head.position);
     const terrain::VrVec3 f = terrain::origin_direction(vr_state_.origin, head.forward);
