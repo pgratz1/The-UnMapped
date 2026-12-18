@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.52.0 (schema 28, world report format v11, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.54.0 (schema 30, world report format v13, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,13 +9,13 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v12
+# worldgen report v13
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = 178d6047c5c2a63a5400be4d2a7a5dd13115d62b4d46df60c0e07a54ef1664cf
+content_hash = 9e8cd3414d699e796b7f2575bb463226fcd32105a9c56baa30ea02d4f23eba18
 format = the-unmapped-world
-generator_version = 0.53.0
+generator_version = 0.54.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -82,6 +82,84 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
+plans.area_m2 = 8
+plans.decay_inner_1 = 1000
+plans.decay_inner_2 = 500
+plans.decay_inner_3 = 0
+plans.decay_inner_4 = 0
+plans.decay_outer_1 = 1000
+plans.decay_outer_2 = 700
+plans.decay_outer_3 = 300
+plans.decay_outer_4 = 0
+plans.decay_years_1 = 100
+plans.decay_years_2 = 500
+plans.decay_years_3 = 1500
+plans.empty = 0
+plans.floor_applied = 0
+plans.floor_walled = 1
+plans.gap_m = 4
+plans.gates_min_city = 4
+plans.gates_min_fortress = 2
+plans.gates_min_hamlet = 0
+plans.gates_min_town = 3
+plans.gates_min_village = 2
+plans.grid_min_run = 4
+plans.grid_river_stop = 1
+plans.guild_m = 12
+plans.landmark_search = 1
+plans.landmarks_unplaced = 0
+plans.library_m = 12
+plans.order_m = 16
+plans.r_max_city = 140
+plans.r_max_fortress = 56
+plans.r_max_hamlet = 28
+plans.r_max_town = 92
+plans.r_max_village = 46
+plans.r_min_city = 90
+plans.r_min_fortress = 30
+plans.r_min_hamlet = 16
+plans.r_min_town = 50
+plans.r_min_village = 25
+plans.ray_cap = 1080
+plans.rays_cut = 91
+plans.reach_m = 64
+plans.ring_min_m = 30
+plans.river_hw_1 = 1400
+plans.river_hw_10 = 32000
+plans.river_hw_11 = 32000
+plans.river_hw_2 = 2000
+plans.river_hw_3 = 2850
+plans.river_hw_4 = 4000
+plans.river_hw_5 = 5650
+plans.river_hw_6 = 8000
+plans.river_hw_7 = 11300
+plans.river_hw_8 = 16000
+plans.river_hw_9 = 22650
+plans.river_step_mm = 5000
+plans.seat_city = 32
+plans.seat_fortress = 24
+plans.seat_hamlet = 12
+plans.seat_town = 24
+plans.seat_village = 16
+plans.sectors_city = 8
+plans.sectors_fortress = 4
+plans.sectors_hamlet = 0
+plans.sectors_town = 4
+plans.sectors_village = 4
+plans.slot_1 = 250
+plans.slot_2 = 450
+plans.slot_3 = 650
+plans.spike = 1350
+plans.square_city = 30
+plans.square_fortress = 16
+plans.square_hamlet = 0
+plans.square_town = 20
+plans.square_village = 12
+plans.step_m = 8
+plans.straight_m = 24
+plans.temple_m = 16
+plans.turn_mm = 85
+plans.wall_m = 3
 prizes.barrow_arms = 800
 prizes.cache_famine = 550
 prizes.cache_fled = 650
@@ -198,7 +276,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 29
+schema_version = 30
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -212,7 +290,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans
 [tables]
 age = 6
 artifact = 7
@@ -243,11 +321,13 @@ god = 15
 guild_kind = 6
 land_mark = 323
 layer = 20
-meta = 202
+meta = 280
 monster = 13
 monster_kind = 9
 pass = 3
 phase = 22
+plan_kit = 6
+plan_part = 1624
 quest_hook = 17
 quest_hook_param = 40
 quest_template = 25
@@ -268,6 +348,7 @@ settlement_census = 1268
 settlement_race = 103
 site = 47
 site_layout = 182
+site_plan = 95
 spellbook = 11
 [layers]
 elevation i16 1024x1024 codec=1 bytes=1175180 min=-2306 max=19803
@@ -663,9 +744,33 @@ density_p50 = 970
 speckle_cells = 12
 pieces_extra = 0
 floor_applied = 0
+[plans]
+plans = 95
+standing = 86
+ruins = 9
+by_kit = 8/55/4/12/11/5
+two_kit = 1
+mixed = 2
+walled = 24
+gates = 251
+field_gates = 82
+streets = 557
+lanes = 237
+bridges = 86
+landmarks = 35/11/3/7/5/0/1
+landmarks_unplaced = 0
+across_p50 = 138
+across_max = 292
+rays_cut_permille = 59
+quays = 0
+landings = 0
+empty = 0
+floor_applied = 0
+parts = 1624
+point_bytes = 25669
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-959aa156dfe483cc81f8deb692476999421bec0e443ab807fbe2a1f542630e6e
+5ab1112c854a2f8be99bb72680de5b6831f7a0006dd7ebcaeb5a9614af292096
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
