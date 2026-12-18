@@ -173,7 +173,7 @@ TEST_CASE("P6-08 26: the worked example with injected draws") {
     CHECK(L[0] == "example26 R0 46 isqrt 47 R 46 Rcap 49");   // isqrt(2291) = 47, clamped to r_max_village 46
     CHECK(L[2] == "example26 spike r1 30 r9 28");
     CHECK(L[3] == "example26 fieldgate 13");
-    CHECK(L[5] == "example26 street keys 400 450 450 P1 32,0");   // r2's key took (33, 3)
+    CHECK(L[5] == "example26 street keys 400 235 235 P1 33,3");   // spec 26's text has turn_mm 300 (450, P1 32,0); calibrated turn_mm 85 gives 150 + 85
     CHECK(L[6] == "example26 straight 576 576");
     CHECK(L[7] == "example26 lane r0 36 ring 22");
     CHECK(L[9] == "example26 blob 02050a0e00");

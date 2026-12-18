@@ -109,7 +109,7 @@ TEST_CASE("cli 12.5: --detail of a test-pattern world") {
     const ProcessResult r = sb.cli({"hash", "--db", u8(world), "--detail"});
     REQUIRE(r.exit_code == EXIT_OK);
     const std::vector<std::string> lines = lines_of(r.out);
-    REQUIRE(lines.size() == 60);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; 41 tables since schema 18 (FA-03); 40 tables since schema 15 (P5-11 9)
+    REQUIRE(lines.size() == 63);  // P6-08 16: three tables;  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; 41 tables since schema 18 (FA-03); 40 tables since schema 15 (P5-11 9)
     const auto ramp = p004::ramp_cells();
     const auto hash = p004::hash_cells(42);
     const auto noise = p004::noise_cells(42);
@@ -125,9 +125,9 @@ TEST_CASE("cli 12.5: --detail of a test-pattern world") {
     for (std::size_t k = 0; k < want.size(); ++k) {
         CHECK(lines[2 + k] == "table " + want[k].first + " " + to_hex(want[k].second));
     }
-    CHECK(lines[57] == "layer test.ramp " + to_hex(p004::layer_hash_u8(256, 256, ramp)));   // schema 10: 34 tables
-    CHECK(lines[58] == "layer test.hash " + to_hex(p004::layer_hash_u8(256, 256, hash)));
-    CHECK(lines[59] == "layer test.noise " + to_hex(p004::layer_hash_i16(256, 256, noise)));
+    CHECK(lines[60] == "layer test.ramp " + to_hex(p004::layer_hash_u8(256, 256, ramp)));   // schema 10: 34 tables; 58 at schema 30 (P6-08: plan_kit, plan_part, site_plan)
+    CHECK(lines[61] == "layer test.hash " + to_hex(p004::layer_hash_u8(256, 256, hash)));
+    CHECK(lines[62] == "layer test.noise " + to_hex(p004::layer_hash_i16(256, 256, noise)));
 }
 
 TEST_CASE("cli 12.5: layer hash is codec-independent") {
@@ -145,11 +145,11 @@ TEST_CASE("cli 12.5: layer hash is codec-independent") {
     const ProcessResult r = sb.cli({"hash", "--db", u8(world), "--detail"});
     REQUIRE(r.exit_code == EXIT_OK);
     const std::vector<std::string> lines = lines_of(r.out);
-    REQUIRE(lines.size() == 59);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; thirty-seven tables since schema 15 (P5-08 9)
+    REQUIRE(lines.size() == 62);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; thirty-seven tables since schema 15 (P5-08 9)
     const std::string expected = to_hex(p004::layer_hash_i16(7, 5, cells));
     CHECK(lines[34] == "table pass " + to_hex(p004::empty_pass_table_hash()));
-    CHECK(lines[57] == "layer test.raw " + expected);   // schema 10: 34 tables
-    CHECK(lines[58] == "layer test.varint " + expected);
+    CHECK(lines[60] == "layer test.raw " + expected);   // schema 10: 34 tables
+    CHECK(lines[61] == "layer test.varint " + expected);
     CHECK(lines[31] == "table meta " + to_hex(p004::meta_table_hash(p004::meta_rows(9, "", "test_fixture"))));
 }
 

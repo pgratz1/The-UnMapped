@@ -46,7 +46,10 @@ inline std::vector<std::string> data_messages(const std::string& root) {
     const history_test::Load l = history_test::load_disk(std::filesystem::path(root));
     std::vector<std::string> out;
     if (!l.ok()) {
-        for (const auto& e : l.errors) out.push_back(e.message);
+        for (const auto& e : l.errors) {   // a data check's message is wrapped: check 'x' failed for 'k': <message>
+            const std::size_t at = e.message.find("': ");
+            out.push_back(e.message.rfind("check '", 0) == 0 && at != std::string::npos ? e.message.substr(at + 3) : e.message);
+        }
     } else {   // the cross-definition checks that need the whole content (plan_kits_races)
         for (const auto& e : worldgen::history::check_history_data(*l.content)) out.push_back(e.message);
     }

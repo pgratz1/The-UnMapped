@@ -220,6 +220,12 @@ inline std::vector<I64> spikes(const std::vector<I64>& w, I64 spike) {
     std::vector<I64> r(16);
     for (int k = 0; k < 16; ++k) r[static_cast<std::size_t>(k)] = std::min(w[static_cast<std::size_t>(k)],
                                                                           ((w[static_cast<std::size_t>(k16(k - 1))] + w[static_cast<std::size_t>(k16(k + 1))]) * spike / 2000) / 2 * 2);
+    I64 across_t = 0, across_w = 0;   // guard (L-P16): a trim that cuts the across-extent to under 3/5 is dropped for the whole plan
+    for (std::size_t k = 0; k < 8; ++k) {
+        across_t = std::max(across_t, r[k] + r[k + 8]);
+        across_w = std::max(across_w, w[k] + w[k + 8]);
+    }
+    if (5 * across_t < 3 * across_w) return w;
     return r;
 }
 // 8.1: the rays of the field gates in the order added; dry[k]: W_k is dry.
@@ -376,11 +382,11 @@ using Kit = std::map<std::string, I64>;
 inline std::map<std::string, Kit> shipped_kits() {
     const std::map<std::string, std::array<I64, 6>> cols = {
         {"size", {900, 1000, 600, 900, 1000, 1000}},   {"jitter", {60, 200, 100, 300, 80, 20}},       {"max_grade", {1500, 600, 600, 800, 400, 350}},
-        {"above", {300, 1000, 1000, 600, 1000, 1000}}, {"weave", {0, 1, 1, 1, 1, 0}},                 {"ring", {0, 650, 500, 0, 500, 0}},
+        {"above", {300, 1000, 1000, 600, 1000, 1000}}, {"weave", {0, 1, 1, 1, 1, 0}},                 {"ring", {0, 525, 500, 0, 500, 0}},
         {"grid", {0, 0, 0, 0, 0, 24}},                 {"street", {6, 5, 3, 4, 6, 8}},                {"wall_kind", {2, 4, 0, 3, 2, 1}},
         {"walled", {28, 8, 0, 16, 28, 30}},            {"wall_inset", {4, 6, 0, 2, 4, 2}},            {"core", {500, 350, 500, 300, 350, 300}},
         {"home_use", {6, 2, 7, 8, 2, 2}},              {"clear", {1000, 600, 0, 1000, 1000, 1000}},   {"thin", {24, 48, 16, 24, 32, 40}},
-        {"square", {1000, 800, 600, 0, 1000, 1200}},   {"lanes", {0, 2, 0, 1, 1, 0}}};
+        {"square", {500, 800, 600, 0, 1000, 1200}},   {"lanes", {0, 2, 0, 1, 1, 0}}};
     std::map<std::string, Kit> kits;
     for (std::size_t i = 0; i < 6; ++i) {
         Kit k;
@@ -429,7 +435,7 @@ inline const std::vector<Field>& tuning_fields() {
         const std::array<I64, 5> gmin = {0, 2, 3, 4, 2};   // r3: 8.1
         for (std::size_t i = 0; i < 5; ++i) v.push_back({"gates_min_" + kinds()[i], 0, 8, gmin[i]});
         v.push_back({"river_step_mm", 0, 100000, 5000});
-        v.push_back({"turn_mm", 0, 10000, 300});
+        v.push_back({"turn_mm", 0, 10000, 85});
         v.push_back({"straight_m", 0, 64, 24});
         v.push_back({"spike", 0, 2000, 1350});   // 0, or 1000 to 2000
         v.push_back({"grid_river_stop", 0, 1, 1});
@@ -1065,7 +1071,9 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         if (mid_set.size() + (at_c > 1 ? at_c - 1 : 0) != mids.size()) out.hard.push_back("9: p" + d(pid) + " two gates share a ray");
         if (static_cast<I64>(mids.size()) < t.at("gates_min_" + kn)) {
             for (std::size_t k = 0; k < 16; ++k) {
-                if (b[k] > 0 && mid_set.count(Wr[k]) == 0U && !g.wet(O.first + Wr[k].first, O.second + Wr[k].second)) {
+                const Pt shore = add(C, off(b[k] + 16, static_cast<I64>(k)));   // L-P19: dry land 16 m beyond the build ring
+                if (b[k] > 0 && mid_set.count(Wr[k]) == 0U && !g.wet(O.first + Wr[k].first, O.second + Wr[k].second) &&
+                    !g.open_water(O.first + shore.first, O.second + shore.second)) {
                     out.hard.push_back("9: p" + d(pid) + " has " + d(static_cast<I64>(mids.size())) + " gates and a free ray " + d(static_cast<I64>(k)));
                     break;
                 }

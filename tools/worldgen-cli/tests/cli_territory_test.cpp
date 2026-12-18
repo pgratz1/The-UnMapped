@@ -208,7 +208,7 @@ TEST_CASE("cli P4-01 13.6 item 11: usage errors, the year range and the help tex
         return out;
     };
     const std::string f = fold(h.out);
-    CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] "
+    CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] "
                       "[--markers [--faded] [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]"));
     CHECK(contains(h.out, "\n                      regions: the biomes composite with the borders of layer region "
                           "in black;\n"

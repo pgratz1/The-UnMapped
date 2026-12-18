@@ -39,7 +39,7 @@ namespace wd = worldgen::data;
 using p607a_f::I64;
 using p607a_f::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.53.0";
+inline constexpr const char* GENERATOR_SPEC = "0.54.0";
 
 #if defined(UNMAPPED_P607A_API)
 inline constexpr bool INTEGRATED = true;

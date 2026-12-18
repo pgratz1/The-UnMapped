@@ -27,7 +27,7 @@ namespace p504a_api {
 
 namespace wd = worldgen::data;
 
-inline constexpr const char* GENERATOR_SPEC = "0.53.0";  // P6-07b (no history change; P6-07: 0.51.0); P6-06a (no history change; P6-06: 0.49.0; P6-04a: 0.48.0; P6-05: 0.47.0; P6-04: 0.46.0; P6-03: 0.45.0)            // header
+inline constexpr const char* GENERATOR_SPEC = "0.54.0";  // P6-08 (no history change; P6-07a: 0.53.0); P6-07b (no history change; P6-07: 0.51.0); P6-06a (no history change; P6-06: 0.49.0; P6-04a: 0.48.0; P6-05: 0.47.0; P6-04: 0.46.0; P6-03: 0.45.0)            // header
 inline constexpr std::int64_t SCHEMA_SPEC = 14;                    // header (13 at 0.29.0)
 inline constexpr std::int64_t STREAMS_SPEC = 107;                   // 2: hist.alliances.renew, the 98th
 inline constexpr std::int64_t KINDS_SPEC = 148;   // 0.39.0 (FA-04 12.1); 135 at 0.37.0 (FA-03 11.1);

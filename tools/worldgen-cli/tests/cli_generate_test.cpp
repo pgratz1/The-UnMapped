@@ -348,10 +348,10 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
     // Schema 9 (P3-04 9.1, P5-12 7.2, P5-02 11.1): thirty-two tables, all empty but meta (17 rows).
     const std::vector<std::string> names = {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
                                             "event_kind", "event_kind_role", "event_kind_value", "event_participant",
-                                            "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
+                                            "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
                                             "race_biome", "race_relation", "region", "region_biome", "region_border",
                                             "region_control", "region_name", "relation", "road", "rock_district", "settlement",
-                                            "settlement_census", "settlement_race", "site", "site_layout", "spellbook"};
+                                            "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"};
     REQUIRE(tables.value().size() == names.size());
     for (std::size_t k = 0; k < names.size(); ++k) {
         CHECK(tables.value()[k].name == names[k]);
@@ -369,7 +369,7 @@ TEST_CASE("cli 12.2: empty world contents (P0-02 8)") {
     // and two key indexes, 18 pages (P3-03 5.1); schema version 7 the
     // thirteen history tables, 34 pages (P3-04 9.6); schema version 8 the
     // root of region_name, 35 pages (P5-12 12).
-    CHECK(fs::file_size(out) == 290816U)  /* P6-07a: 71 pages; P6-07: 70 pages */  /* P6-06: 63 pages; P6-04a: 62 pages */  /* P6-04: 60 pages; P6-03: 56 pages */;   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
+    CHECK(fs::file_size(out) == 307200U)  /* P6-08: 75 pages; P6-07a: 71 pages; P6-07: 70 pages */  /* P6-06: 63 pages; P6-04a: 62 pages */  /* P6-04: 60 pages; P6-03: 56 pages */;   // 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
 }
 
 TEST_CASE("cli 12.2: test pattern") {
