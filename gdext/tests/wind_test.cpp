@@ -88,9 +88,9 @@ TEST_CASE("U312 wind direction and strength") {
     MoodValues w{};
     CHECK(wind_strength_pm(w, WIND_BASE_PM, std::nullopt) == 250);
     // One division truncating toward zero over the sum in mood order.
-    w[mi(Mood::corrupt)] = 333;  // -150 -> -49.95
+    w[mi(Mood::corrupt)] = 333;  // -105 -> -34.965
     w[mi(Mood::steppe)] = 1;     // +300 -> 0.3
-    const std::int64_t sum = 333LL * -150 + 1LL * 300;
+    const std::int64_t sum = 333LL * -105 + 1LL * 300;
     CHECK(wind_strength_pm(w, 250, std::nullopt) == static_cast<int>(250 + sum / 1000));
     w = {};
     w[mi(Mood::steppe)] = 1000;
@@ -256,17 +256,17 @@ TEST_CASE("U401 sway and mist shader text") {
         CHECK((block.find("leaf_flutter") != std::string::npos) == (t == SwayTarget::leaf));
     }
     // 7.2's per-kind uniforms.
-    CHECK(sway_look(SwayClass::grass, false).amp == 0.14);
-    CHECK(sway_look(SwayClass::herb, false).amp == 0.08);
-    CHECK(sway_look(SwayClass::grass, false).freq == 1.3);
+    CHECK(sway_look(SwayClass::grass, false).amp == 0.28);
+    CHECK(sway_look(SwayClass::herb, false).amp == 0.16);
+    CHECK(sway_look(SwayClass::grass, false).freq == 0.78);
     CHECK(sway_look(SwayClass::tree, true).amp == 0.015);
     CHECK(sway_look(SwayClass::tree, true).h0 == 0.25);
     CHECK(sway_look(SwayClass::tree, true).freq == 0.35);
-    CHECK(sway_look(SwayClass::tree, true).flutter == 0.02);
+    CHECK(sway_look(SwayClass::tree, true).flutter == 0.16);
     CHECK(sway_look(SwayClass::tree, false).flutter == 0.0);
     CHECK(sway_look(SwayClass::shrub, true).amp == 0.04);
     CHECK(sway_look(SwayClass::shrub, true).freq == 0.6);
-    CHECK(sway_look(SwayClass::shrub, true).flutter == 0.015);
+    CHECK(sway_look(SwayClass::shrub, true).flutter == 0.10);
     CHECK(sway_look(SwayClass::dead, false).amp == 0.006);
     CHECK(sway_look(SwayClass::dead, false).h0 == 0.25);
     CHECK(sway_look(SwayClass::still, true).amp == 0.0);

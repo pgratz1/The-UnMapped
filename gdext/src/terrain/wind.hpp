@@ -55,9 +55,10 @@ struct SwayLook {
 [[nodiscard]] SwayClass cover_sway_class(int kind) noexcept;
 // Species kinds: 0, 1 tree; 2 shrub; DEAD_KIND dead; snags, stumps, rocks still.
 [[nodiscard]] SwayClass model_sway_class(int species_kind) noexcept;
-// 7.2's table; `leaf` gives the flutter of trees (0.02 m) and shrubs (0.015 m).
+// 7.2's table; `leaf` gives the flutter of trees (r13: 0.16 m) and shrubs (0.10 m).
 [[nodiscard]] SwayLook sway_look(SwayClass c, bool leaf) noexcept;
 
+inline constexpr double FLUTTER_HZ = 0.7;  // r13: the leaves' flutter (r12: 1.8 Hz, a shiver too small to see)
 inline constexpr int WIND_RADIUS_DEFAULT = 30;  // D, m (Q-V3D-14-3)
 inline constexpr int WIND_RADIUS_MAX = 60;
 inline constexpr double SWAY_FADE_M = 9.0;      // the fade band: the last 9 m of the reach

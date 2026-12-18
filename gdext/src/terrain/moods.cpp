@@ -296,11 +296,11 @@ MoodValues mood_weights(const MoodField& f, MoodKernelCache& cache, std::int64_t
 // Columns: fog end (m, or factor for steppe and high), fog begin, sun x,
 // ambient x, saturation delta, wind delta. As tuned in r6 (6.10).
 const std::array<MoodTarget, MOOD_COUNT> MOOD_TARGETS = {{
-    {700.0, 25.0, 0.50, 0.62, -0.26, -150},    // corrupt (r7: fog end 1,100 -> 700, begin 40 -> 25, saturation -0.18 -> -0.26)
+    {700.0, 25.0, 0.50, 0.62, -0.26, -105},    // corrupt (r13 wind -150 -> -105: with the canopy about 0.03 in the evil wood) (r7: fog end 1,100 -> 700, begin 40 -> 25, saturation -0.18 -> -0.26)
     {900.0, 20.0, 0.85, 1.00, -0.05, -100},    // mist
     {2500.0, 150.0, 0.75, 1.00, -0.06, 100},   // moor
     {1.6, 1.6, 1.00, 1.00, 0.0, 300},          // steppe (extends)
-    {1800.0, 60.0, 0.80, 0.85, -0.03, -200},   // canopy
+    {1800.0, 60.0, 0.80, 0.85, -0.03, -115},   // canopy (r13 wind -200 -> -115: a closed wood 0.135, alive)
     {1.5, 1.5, 1.05, 1.00, 0.04, 200},         // high (extends)
     {7000.0, 250.0, 1.00, 1.06, 0.06, 0},      // fairy_standin (r9 6.14: lighter; r6 fog end 3,000, begin 100, ambient 1.10, saturation +0.10)
 }};

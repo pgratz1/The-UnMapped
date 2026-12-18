@@ -201,7 +201,7 @@ void run_wind_checks(TerrainPreview& preview, TerrainChecker& c) {
         const bool dir_ok = d.code == want_code && std::abs(d.x - DX[wc] / len) < 1e-12 && std::abs(d.z - DZ[wc] / len) < 1e-12 &&
                             d.assumed == !(code && *code >= 0 && *code <= 7);
         place(preview, start);
-        static constexpr std::array<int, 7> DELTA = {-150, -100, 100, 300, -200, 200, 0};
+        static constexpr std::array<int, 7> DELTA = {-105, -100, 100, 300, -115, 200, 0};  // r13
         std::int64_t sum = 0;
         for (std::size_t m = 0; m < 7; ++m) {
             sum += static_cast<std::int64_t>(preview.mood_weights_applied()[m]) * DELTA[m];

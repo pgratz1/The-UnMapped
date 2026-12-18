@@ -118,14 +118,19 @@ SwayClass model_sway_class(int species_kind) noexcept {
 
 SwayLook sway_look(SwayClass c, bool leaf) noexcept {
     switch (c) {
+        // r13 (Paul's run, 2026-12-17: grass "a bit slower but bend more",
+        // leaves "barely visible as moving"): cover at 0.6 x the frequency and
+        // 2 x the bend (r12: 0.14 and 0.08 m at 1.3 Hz); the leaves' flutter
+        // 8 x on trees and about 7 x on shrubs at FLUTTER_HZ (r12: 0.02 and
+        // 0.015 m at 1.8 Hz); trunks and boughs as before.
         case SwayClass::grass:
-            return {0.14, 0.0, 1.3, 0.0};
+            return {0.28, 0.0, 0.78, 0.0};
         case SwayClass::herb:
-            return {0.08, 0.0, 1.3, 0.0};
+            return {0.16, 0.0, 0.78, 0.0};
         case SwayClass::tree:
-            return {0.015, 0.25, 0.35, leaf ? 0.02 : 0.0};
+            return {0.015, 0.25, 0.35, leaf ? 0.16 : 0.0};
         case SwayClass::shrub:
-            return {0.04, 0.0, 0.6, leaf ? 0.015 : 0.0};
+            return {0.04, 0.0, 0.6, leaf ? 0.10 : 0.0};
         case SwayClass::dead:
             return {0.006, 0.25, 0.35, 0.0};
         case SwayClass::still:
@@ -176,7 +181,7 @@ std::array<double, 3> sway_offset(const SwayInput& in) noexcept {
     d[2] = in.dir[1] * (w * b) + in.dir[0] * (w * c);
     if (in.look.flutter > 0.0) {
         d[1] += ws * in.look.flutter * fade * std::clamp(in.local_y / in.height, 0.0, 1.0) *
-                std::sin(TAU_D * (1.8 * in.t + in.p[0] * 0.9 + in.p[1] * 0.6 + in.p[2] * 1.3));
+                std::sin(TAU_D * (FLUTTER_HZ * in.t + in.p[0] * 0.9 + in.p[1] * 0.6 + in.p[2] * 1.3));
     }
     return d;
 }
@@ -243,7 +248,7 @@ std::string sway_glsl_block(SwayTarget target) {
         "\t\t\tfloat sw = sws * sa * sg * sfade * sh * sh;\n"
         "\t\t\tvec3 sd = vec3(unmapped_wind_dir.x, 0.0, unmapped_wind_dir.y) * (sw * sbw) + vec3(-unmapped_wind_dir.y, 0.0, unmapped_wind_dir.x) * (sw * sc);\n";
     if (target == SwayTarget::leaf) {
-        s += "\t\t\tsd.y += sws * leaf_flutter * sfade * clamp(VERTEX.y / sway_height, 0.0, 1.0) * sin(TAU * (1.8 * st + dot(sp, vec3(0.9, 0.6, 1.3))));\n";
+        s += "\t\t\tsd.y += sws * leaf_flutter * sfade * clamp(VERTEX.y / sway_height, 0.0, 1.0) * sin(TAU * (" + num(FLUTTER_HZ) + " * st + dot(sp, vec3(0.9, 0.6, 1.3))));\n";
     }
     s += cover ? "\t\t\tVERTEX += transpose(sb) * sd / dot(sb[0], sb[0]);\n" : "\t\t\tVERTEX += inverse(sb) * sd;\n";
     s += "\t\t}\n\t}\n";
