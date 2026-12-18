@@ -101,7 +101,7 @@ void run_walk_rock_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
         for (auto& [key, shapes] : preview.walk_build_block(cc[0] - k, cc[1] - k, cc[0] + k, cc[1] + k, false, false)) {
             (void)key;
             for (const terrain::Shape& s : shapes) {
-                if (s.kind != terrain::Shape::Kind::rock || !s.rock || s.what == terrain::ObstacleWhat::marker ||
+                if (s.kind != terrain::Shape::Kind::rock || !s.rock || s.what == terrain::ObstacleWhat::marker || s.what == terrain::ObstacleWhat::wood ||
                     std::hypot(s.ox - cx, s.oz - cz) > R || !seen.insert({s.ox, s.oz}).second) {
                     continue;
                 }

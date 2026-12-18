@@ -424,6 +424,15 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                 walk_opts_.shot_dir_given = true;
                 walk_opts_.shot_dir = to_utf8(args[++i]);
             }
+        } else if (arg == "--walk-rules" && has_one) {
+            // r5: pictures only: "r4" builds trees, stumps and logs as before 16.1 and 16.2.
+            const std::string r = to_utf8(args[++i]);
+            if (r == "r4") {
+                walk_low_wood_ = false;
+                walk_min_thick_ = 0.0;
+            } else if (r != "r5") {
+                refuse("--walk-rules " + args[i] + ": r4 or r5");
+            }
         } else if (arg == "--walk-script" && has_one) {
             walk_opts_.script = to_utf8(args[++i]);  // r3: keys from a file (a --walk run)
         } else if (arg == "--walk-probe" && i + 2 < args.size()) {

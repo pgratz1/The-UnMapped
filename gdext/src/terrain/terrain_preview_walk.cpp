@@ -80,6 +80,10 @@ void TerrainPreview::walk_options_done(const godot::PackedStringArray& /*args*/)
         hud_details_ = false;  // 8.2: the short HUD in interactive runs
     }
     walk_keep_tris_ = option_given("--walk-check");
+    vr_collide_ = vr_.vr && !walk_opts_.no_collide;  // r5 (16.3)
+    if (vr_.vr) {
+        godot::UtilityFunctions::print("TerrainPreview: vr: collision ", vr_collide_ ? "on" : "off (--no-collide)");
+    }
     walk_sync_ = !walk_active_;  // the checks build a missing cell where it is needed
     if ((walk_active_ || walk_keep_tris_) && camera_ != nullptr) {
         // r3: the near plane of 1 m cut whatever came nearer (a trunk, a
@@ -249,7 +253,7 @@ void TerrainPreview::walk_process(double delta) {
     pending_pitch_ = 0.0f;
     (void)walk_script_frame(in);
     boost_ = in.keys.ctrl || walk_.latch;
-    walk_cells_frame();
+    walk_cells_frame(walk_.x, walk_.z, walk_.f, walk_.mode != terrain::WalkMode::walk);
     terrain::WalkWorld world = walk_world();
     if (walk_.mode == terrain::WalkMode::walk && !walk_opts_.no_collide && scene_.layout) {
         // r3 (item 7): no main-thread build while walking: until the cells
@@ -362,6 +366,21 @@ bool TerrainPreview::walk_script_frame(terrain::WalkInput& in) {
                         (void)key;
                         for (const terrain::Shape& sh : shapes) {
                             const bool rock = sh.kind == terrain::Shape::Kind::rock;
+                            if (st.wood) {
+                                // r5: a stump or log, as low wood or (r4) as a stump's or snag's slabs.
+                                const bool low = sh.what == terrain::ObstacleWhat::wood;
+                                const bool slabbed = sh.kind == terrain::Shape::Kind::tree && sh.slot >= 0 && sh.slot < terrain::SPECIES_SLOTS &&
+                                                     (terrain::SPECIES[static_cast<std::size_t>(sh.slot)].kind == terrain::STUMP_KIND ||
+                                                      terrain::SPECIES[static_cast<std::size_t>(sh.slot)].kind == 4);
+                                if (!low && !slabbed) {
+                                    continue;
+                                }
+                                const double d = std::hypot(sh.ox - walk_.x, sh.oz - walk_.z);
+                                if (std::none_of(found.begin(), found.end(), [&](const auto& f) { return std::abs(f[0] - d) < 1e-6; })) {
+                                    found.push_back({d, sh.ox, sh.oz});
+                                }
+                                continue;
+                            }
                             if (rock != st.rock || (!rock && sh.kind != terrain::Shape::Kind::tree) || sh.what == terrain::ObstacleWhat::marker) {
                                 continue;
                             }
@@ -387,7 +406,7 @@ bool TerrainPreview::walk_script_frame(terrain::WalkInput& in) {
                     std::sort(found.begin(), found.end());
                     const auto nth = static_cast<std::size_t>(st.value) - 1;
                     if (nth >= found.size()) {
-                        godot::UtilityFunctions::print("walk: script finds no ", st.rock ? "rock" : "tree", " to aim at");
+                        godot::UtilityFunctions::print("walk: script finds no ", st.wood ? "stump or log" : st.rock ? "rock" : "tree", " to aim at");
                         ++walk_script_at_;
                         continue;
                     }
@@ -395,7 +414,7 @@ bool TerrainPreview::walk_script_frame(terrain::WalkInput& in) {
                     walk_script_last_ = {walk_.x, walk_.z};
                     walk_script_still_ = 0;
                     walk_script_left_ = press ? 900 : 1;
-                    godot::UtilityFunctions::print("walk: script aims at a ", st.rock ? "rock" : "tree", " ", found[nth][0], " m away");
+                    godot::UtilityFunctions::print("walk: script aims at a ", st.wood ? "stump or log" : st.rock ? "rock" : "tree", " ", found[nth][0], " m away (", found[nth][1], " ", found[nth][2], ")");
                 }
                 const double h = std::atan2(walk_script_target_[0] - walk_.x, -(walk_script_target_[1] - walk_.z)) * 180.0 / 3.14159265358979323846;
                 in.yaw_deg += std::remainder(h - walk_.heading_deg, 360.0);
@@ -594,7 +613,7 @@ void TerrainPreview::walk_rock_points_open() {
     }
     walk_crag_points_.clear();
     walk_crag_tris_.clear();
-    if (!walk_active_ && !walk_keep_tris_) {
+    if (!walk_active_ && !walk_keep_tris_ && !vr_collide_) {
         return;
     }
     // The boulder draw sets as rock_shapes_open: the placeholder shapes'
@@ -680,6 +699,7 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
     const auto ground = [this](double X, double Z) {
         return static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
     };
+    std::vector<std::array<double, 3>> pts, tri_pts;
     // Trees and snags as the near tier draws them: r3, the slabs of their bark.
     if (trees && scene_.vegetation && !no_trees_ && veg_inputs_.layout != nullptr) {
         float f[16];
@@ -698,10 +718,22 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
                 if (pick.out == NearPick::Out::none) {
                     continue;
                 }
+                if (walk_low_wood_ && pick.out == NearPick::Out::model && !pick.vm->wood_tris.empty() && terrain::is_low_wood(pick.vm->walk_profile, f)) {
+                    // r5 (16.1): a stump or log is a solid to stand on.
+                    terrain::transform_points(pick.vm->wood_points, f, pts);
+                    terrain::transform_points(pick.vm->wood_tris, f, tri_pts);
+                    std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, ox, oz, ground, tri_pts);
+                    if (body) {
+                        all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::wood));
+                        all.back().slot = pick.vm->slot;
+                    }
+                    continue;
+                }
                 if (pick.out == NearPick::Out::model && !pick.vm->walk_profile.slabs.empty()) {
                     const std::size_t before = all.size();
-                    terrain::place_tree_body(pick.vm->walk_profile, f, ground(ox, oz), ox, oz, all);
+                    terrain::place_tree_body(pick.vm->walk_profile, f, ground(ox, oz), ox, oz, all, walk_min_thick_);
                     if (all.size() > before) {
+                        all.back().slot = pick.vm->slot;
                         continue;
                     }
                 }
@@ -715,7 +747,6 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
     }
     // r3: every boulder as a solid from the ground to its drawn top (a low
     // one is stepped onto, a high one blocks, any is stood on).
-    std::vector<std::array<double, 3>> pts, tri_pts;
     std::vector<std::array<float, 3>> displaced;
     if (boulders_on_ && boulder_inputs_.layout != nullptr && boulder_inputs_.field != nullptr) {
         for (const terrain::Boulder& b : terrain::place_boulders(boulder_inputs_, x0, y0, x1, y1)) {
@@ -805,7 +836,7 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
     return out;
 }
 
-std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double X, double Z, double radius, bool trees) const {
+std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double X, double Z, double radius, bool trees, bool all_wood) const {
     std::vector<WalkTri> out;
     if (!scene_.layout) {
         return out;
@@ -833,7 +864,27 @@ std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double 
             }
             const NearPick pick = near_pick(veg_inputs_, species_world_, scene_.caps, models_, 0, cand, f);
             if (pick.out == NearPick::Out::model) {
-                add(pick.vm->walk_tris, f, static_cast<double>(cand.instance.x), static_cast<double>(cand.instance.z), terrain::ObstacleWhat::tree);
+                const terrain::TreeProfile& tp = pick.vm->walk_profile;
+                const bool low = walk_low_wood_ && !pick.vm->wood_tris.empty() && terrain::is_low_wood(tp, f);
+                double tmin = 0.0;  // model space: the level the profile takes for this instance (16.2)
+                if (!all_wood && !low && walk_min_thick_ > 0.0) {
+                    const double stretch = std::max(std::hypot(static_cast<double>(f[0]), static_cast<double>(f[8])), std::hypot(static_cast<double>(f[2]), static_cast<double>(f[10])));
+                    const int k = terrain::thick_level(walk_min_thick_ / std::max(stretch, 1e-9));
+                    tmin = k < 0 ? 0.0 : terrain::thick_level_m(k);
+                }
+                const auto& tris = pick.vm->walk_tris;
+                const auto& diam = pick.vm->walk_tri_diam;
+                if (tmin <= 0.0 || diam.size() * 3 != tris.size()) {
+                    add(tris, f, static_cast<double>(cand.instance.x), static_cast<double>(cand.instance.z), low ? terrain::ObstacleWhat::wood : terrain::ObstacleWhat::tree);
+                } else {
+                    std::vector<std::array<float, 3>> kept;
+                    for (std::size_t t = 0; t < diam.size(); ++t) {
+                        if (static_cast<double>(diam[t]) >= tmin) {
+                            kept.insert(kept.end(), {tris[3 * t], tris[3 * t + 1], tris[3 * t + 2]});
+                        }
+                    }
+                    add(kept, f, static_cast<double>(cand.instance.x), static_cast<double>(cand.instance.z), terrain::ObstacleWhat::tree);
+                }
             }
         }
     }
@@ -1010,7 +1061,7 @@ void TerrainPreview::walk_build_task(int index) {
     b.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
 }
 
-void TerrainPreview::walk_cells_frame() {
+void TerrainPreview::walk_cells_frame(double X, double Z, double feet, bool flying) {
     if (!scene_.layout) {
         return;
     }
@@ -1034,16 +1085,16 @@ void TerrainPreview::walk_cells_frame() {
     if (walk_opts_.no_collide) {
         return;
     }
-    if (walk_.mode != terrain::WalkMode::walk) {
+    if (flying) {
         // r3: flying low, the cells are made ready for landing (a double
         // Space or Shift down to the ground); higher, none are needed.
-        const double ground = static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(walk_.x), static_cast<float>(walk_.z)));
-        if (walk_.f - ground > WALK_PREFETCH_ABOVE_M) {
+        const double ground = static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(X), static_cast<float>(Z)));
+        if (feet - ground > WALK_PREFETCH_ABOVE_M) {
             return;  // finished tasks are still collected
         }
     }
     // The 5 x 5 cells round the feet, nearest first.
-    const std::array<int, 2> c = walk_cell_of(walk_.x, walk_.z);
+    const std::array<int, 2> c = walk_cell_of(X, Z);
     for (int ring = 0; ring <= WALK_AHEAD; ++ring) {
         for (int dy = -ring; dy <= ring; ++dy) {
             for (int dx = -ring; dx <= ring; ++dx) {
@@ -1102,6 +1153,7 @@ void TerrainPreview::walk_cells_frame() {
 void TerrainPreview::walk_cells_clear() {
     ++walk_generation_;  // running builds are dropped when they finish
     walk_cells_.clear();
+    walk_built_with_ = {trees_visible_, markers_on_, boulders_on_};
 }
 
 void TerrainPreview::walk_close() {
@@ -1237,6 +1289,12 @@ terrain::WalkEvents TerrainPreview::walk_check_step(const terrain::WalkInput& in
 }
 
 void TerrainPreview::walk_check_fly(double x, double camera_y, double z) { terrain::place_fly(walk_, x, camera_y, z, walk_world()); }
+
+void TerrainPreview::walk_check_rules(bool low_wood, double min_thick) {
+    walk_low_wood_ = low_wood;
+    walk_min_thick_ = min_thick;
+    walk_cells_clear();
+}
 
 // --- The tour text (r3, item 5) ------------------------------------------------------------
 

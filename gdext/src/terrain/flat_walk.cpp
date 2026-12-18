@@ -135,6 +135,7 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
     }
     ev.moved = moved;
     // 5. Vertical (held on the ground: the feet stay; r3).
+    const bool was_on_ground = s.on_ground;
     const double sup = w.hold && s.on_ground ? s.f : support_at(w, s.x, s.z);
     if (!s.on_ground) {
         const double vy1 = std::max(s.vy - GRAVITY * dt, -FALL_MAX_MPS);
@@ -176,6 +177,55 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
     if (w.collide.shapes_at && s.f < body.f) {
         Body nb = walk_body(s, w);
         nb.climb = std::max(nb.climb, body.climb);
+        const Shape* holder = was_on_ground ? nullptr : shape_holding(w.collide, WalkVec2{s.x, s.z}, nb);
+        if (holder != nullptr && holder->kind == Shape::Kind::rock && holder->rock) {
+            // r5 (16.1): falling beside a higher part of a stump, a log or a
+            // rock within the body's radius, the body lands on it (the
+            // lowest free height down to where the fall reached, found to
+            // 1 cm) instead of being pushed out sideways. Only a solid with
+            // a drawn top is landed on, never a tree's slabs.
+            Body hb = nb;
+            hb.head = nb.head + (body.f - s.f);
+            hb.f = body.f;
+            if (free_at(w.collide, WalkVec2{s.x, s.z}, hb)) {
+                double lo = s.f, hi = body.f;
+                while (hi - lo > 0.01) {
+                    const double mid = 0.5 * (lo + hi);
+                    Body mb = nb;
+                    mb.head = nb.head + (mid - s.f);
+                    mb.f = mid;
+                    (free_at(w.collide, WalkVec2{s.x, s.z}, mb) ? hi : lo) = mid;
+                }
+                // The feet stand on the solid's drawn top under the body (its
+                // highest within the radius, at most AIR_CLIMB_M above where
+                // the frame's fall began) when the body is free there.
+                double top = -1e30;
+                for (int a = 0; a <= 16; ++a) {
+                    const double kr = a == 0 ? 0.0 : (a <= 8 ? 0.5 : 1.0) * nb.r;
+                    const double ang = a * 0.7853981633974483;
+                    const double px = s.x + std::sin(ang) * kr, pz = s.z - std::cos(ang) * kr;
+                    const double hx = px - holder->x, hz = pz - holder->z;
+                    if (hx * hx + hz * hz <= holder->r * holder->r) {
+                        const double t = rock_top(*holder->rock, px, pz);
+                        if (t <= body.f + AIR_CLIMB_M && t > top) {
+                            top = t;
+                        }
+                    }
+                }
+                if (top >= hi) {
+                    Body tb = nb;
+                    tb.head = nb.head + (top - s.f);
+                    tb.f = top;
+                    hi = free_at(w.collide, WalkVec2{s.x, s.z}, tb) ? top : hi;
+                }
+                s.f = hi;
+                s.vy = 0.0;
+                s.on_ground = true;
+                ev.rim_landed = true;
+                nb = walk_body(s, w);
+                nb.climb = std::max(nb.climb, body.climb);
+            }
+        }
         if (!free_at(w.collide, WalkVec2{s.x, s.z}, nb)) {
             const ResolveResult r = resolve(w.collide, WalkVec2{s.x, s.z}, WalkVec2{s.x, s.z}, nb);
             if (free_at(w.collide, r.p, nb)) {
@@ -323,7 +373,24 @@ std::vector<std::string> refuse_walk_options(WalkOptions& o, const std::vector<s
         o.shot_dir_given = false;
         o.shot_dir.clear();
     }
-    refuse(o.no_collide, "--no-collide");
+    if (o.no_collide) {
+        // r5 (16.3): --no-collide also turns VR's collision off; it is refused only with the scripted runs.
+        const char* scripted = nullptr;
+        for (const char* name : WALK_REFUSED_WITH) {
+            if (std::string(name) == "--vr") {
+                continue;
+            }
+            for (const std::string& a : args) {
+                if (scripted == nullptr && a == name) {
+                    scripted = name;
+                }
+            }
+        }
+        if (scripted != nullptr) {
+            lines.push_back(std::string("--no-collide cannot be combined with ") + scripted);
+            o.no_collide = false;
+        }
+    }
     return lines;
 }
 
@@ -371,10 +438,11 @@ std::vector<WalkScriptStep> parse_walk_script(const std::string& text, std::stri
         } else if (op == "aim" || op == "press") {
             st.op = op == "aim" ? WalkScriptStep::Op::aim : WalkScriptStep::Op::press;
             std::string what;
-            if (!(words >> what) || (what != "tree" && what != "rock")) {
-                return fail(op + " needs tree or rock");
+            if (!(words >> what) || (what != "tree" && what != "rock" && what != "wood")) {
+                return fail(op + " needs tree, rock or wood");
             }
             st.rock = what == "rock";
+            st.wood = what == "wood";
             int nth = 1;
             if (words >> nth && nth < 1) {
                 return fail(op + "'s count starts at 1");

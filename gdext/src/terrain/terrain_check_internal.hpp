@@ -60,6 +60,8 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
 void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
 // V3D-15 r4: T287, walking across the tops of large rocks (terrain_check_walk_rocks.cpp).
 void run_walk_rock_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
+// V3D-15 r5: T288 stumps and logs to stand on, T289 thin wood that does not block (terrain_check_walk_wood.cpp).
+void run_walk_wood_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);

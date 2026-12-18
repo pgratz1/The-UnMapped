@@ -136,6 +136,7 @@ struct WalkEvents {
     bool mode_changed = false;  // the mode is now state.mode
     bool jumped = false;
     bool escaped = false;       // a substep started inside a shape (nearest_free)
+    bool rim_landed = false;    // r5 (16.1): a fall landed on a higher part within the body's radius
     bool latch_ended = false;
     double moved = 0.0;         // horizontal m this frame
     bool held = false;          // r3: no horizontal move (WalkWorld::hold)
@@ -185,7 +186,8 @@ inline constexpr const char* WALK_REFUSED_WITH[] = {"--vr", "--perf", "--perf-fr
 // Clears each given walk option that a run in args (or vr) excludes and
 // returns its line "<option> cannot be combined with <other>" (other: the
 // first of WALK_REFUSED_WITH present), in the order --walk, --fullscreen,
-// --shot-dir, --no-collide. The run continues without it.
+// --shot-dir, --no-collide (r5: --no-collide is kept with --vr, where it
+// turns VR collision off). The run continues without it.
 [[nodiscard]] std::vector<std::string> refuse_walk_options(WalkOptions& o, const std::vector<std::string>& args, bool vr);
 // r3: --walk-script <file> (a --walk run, for pictures and checks by hand):
 // the run's keys come from the file, not the keyboard. One step a line, '#'
@@ -206,6 +208,7 @@ struct WalkScriptStep {
     WalkKeys keys;
     double value = 0.0;
     bool rock = false;  // aim: a rock (else a tree)
+    bool wood = false;  // r5: aim at a stump or log (low wood, or under r4 a stump's or snag's tree shape)
 };
 // The steps, or the first error as "line <n>: <what>" in *error.
 [[nodiscard]] std::vector<WalkScriptStep> parse_walk_script(const std::string& text, std::string* error);

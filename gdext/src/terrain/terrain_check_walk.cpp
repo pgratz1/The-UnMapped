@@ -246,7 +246,7 @@ void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, d
         if (o.shape.kind == terrain::Shape::Kind::tree && trees < 8) {
             picked.push_back(o);
             ++trees;
-        } else if (o.shape.kind == terrain::Shape::Kind::rock && o.rise > terrain::STEP_UP_M + 0.2 && rocks < 4) {
+        } else if (o.shape.kind == terrain::Shape::Kind::rock && o.shape.what != terrain::ObstacleWhat::wood && o.rise > terrain::STEP_UP_M + 0.2 && rocks < 4) {
             picked.push_back(o);
             ++rocks;
         }
@@ -439,7 +439,7 @@ void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, d
     double err_max = 0.0;
     std::vector<Obstacle> wide = obstacles_near(preview, x0, z0, 64.0);
     for (const Obstacle& o : wide) {
-        if (o.shape.kind != terrain::Shape::Kind::rock || !o.shape.rock || o.shape.r > 4.0 || o.rise < 0.6) {
+        if (o.shape.kind != terrain::Shape::Kind::rock || !o.shape.rock || o.shape.what == terrain::ObstacleWhat::wood || o.shape.r > 4.0 || o.rise < 0.6) {  // r5: stumps and logs are T288's
             continue;
         }
         if (reach_rocks >= 4 && high_rocks >= 3) {
@@ -650,6 +650,10 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
         run_walk_rock_check(preview, c, x0, z0);  // r4: T287 alone
         return;
     }
+    if (preview.option_given("--walk-check-wood")) {
+        run_walk_wood_check(preview, c, x0, z0);  // r5: T288 and T289 alone
+        return;
+    }
 
     // --- T250 and T253: eight headings, 15 s each, W held, no jumps.
     constexpr double DT = 1.0 / 60.0;
@@ -781,7 +785,8 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
         for (int dy = -2; dy <= 2; ++dy) {
             for (int dx = -2; dx <= 2; ++dx) {
                 for (const terrain::Shape& s : preview.walk_build_cell(start_cell[0] + dx, start_cell[1] + dy, true)) {
-                    if (s.what != terrain::ObstacleWhat::tree || !in_area(s.ox, s.oz)) {
+                    // r5: a stump or log is low wood (16.1), its shape a rock solid at the same instance.
+                    if ((s.what != terrain::ObstacleWhat::tree && s.what != terrain::ObstacleWhat::wood) || !in_area(s.ox, s.oz)) {
                         continue;
                     }
                     bool seen = false;
@@ -867,6 +872,7 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
     }
     run_walk_checks_r3(preview, c, x0, z0);
     run_walk_rock_check(preview, c, x0, z0);  // r4
+    run_walk_wood_check(preview, c, x0, z0);  // r5
 }
 
 }  // namespace unmapped
