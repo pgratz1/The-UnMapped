@@ -68,7 +68,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
         // file, schema (its page count moves with the new table), meta and road differ by design
         // P6-04 (0.46.0): the stage sites after routes fills four tables of its own, so --until routes is no longer
         // the full run; the two runs agree on everything else
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ") || starts_with(line, "table road ") ||
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") || starts_with(line, "table road ") ||
             starts_with(line, "table derived_site ") || starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") ||
             starts_with(line, "table event_site ") || starts_with(line, "table land_mark ") ||
             starts_with(line, "table dungeon_prize ") || (starts_with(line, "table spellbook ") || starts_with(line, "table chronicle ") || starts_with(line, "table quest_"))) {   // P6-06: spellbooks after marks

@@ -294,7 +294,7 @@ inline bool moved_table_line(const std::string& l, bool with_dungeon) {
             if (l.rfind(t, 0) == 0) return true;
         }
     }
-    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0;
+    return l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0;
 }
 inline std::vector<std::string> identity_problems(const std::string& now, const std::string& old) {
     std::vector<std::string> bad;

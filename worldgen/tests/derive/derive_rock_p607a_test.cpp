@@ -206,7 +206,7 @@ TEST_CASE("P6-07a 9.3: the 62 meta keys echo the run's tuning and counts; a miss
     }
     CHECK(tuning_from_meta(w.meta) == t);
     CHECK(p607aapi::engine_meta_tuning(base_path()) == t);
-    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 1);   // 3: rock is the last stage
+    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 2);   // 3: rock is the last stage but the P6-08 plans
     for (const char* sql : {"DELETE FROM meta WHERE key = 'rock.floor_types'", "UPDATE meta SET value = '04' WHERE key = 'rock.floor_types'",
                             "UPDATE meta SET value = '+4' WHERE key = 'rock.floor_types'", "DELETE FROM meta WHERE key = 'rock.lattice'",
                             "UPDATE meta SET value = ' 13' WHERE key = 'rock.lattice'"}) {
@@ -294,7 +294,9 @@ TEST_CASE("P6-07a 13: report v12's [rock] block is the port's and comes last; ab
     const Result res = derive(w.seed, w.n, w.elev, w.water, w.ore, fixture_tuning("small"));
     std::string want;
     for (const std::string& l : rock_lines(res.rows, res.L, res.speckle, res.applied, res.F, w.n)) want += l + "\n";
-    CHECK(full.substr(at + 1) == want);   // last section
+    const std::size_t plans_at = full.find("\n[plans]\n", at + 1);   // P6-08: [plans] follows [rock]
+    REQUIRE(plans_at != std::string::npos);
+    CHECK(full.substr(at + 1, plans_at - at) == want);
     const std::string r = report_of(p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-hooks", "hooks"));
     CHECK(r.rfind(std::string(REPORT_HEADER) + "\n", 0) == 0);
     CHECK(r.find("[rock]") == std::string::npos);

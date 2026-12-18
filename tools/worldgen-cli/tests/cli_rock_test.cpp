@@ -65,7 +65,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") ||
-            starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ")) continue;
+            starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
         out.push_back(line);
     }
     return out;
@@ -98,7 +98,8 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until hooks skips rock; report v1
         const auto sa = a.value().stages(), sbs = b.value().stages();
         CHECK(std::find(sa.begin(), sa.end(), "rock") == sa.end());
         REQUIRE_FALSE(sbs.empty());
-        CHECK(sbs.back() == "rock");
+        CHECK(sbs.back() == "plans");   // P6-08: plans is the last stage
+        CHECK(std::find(sbs.begin(), sbs.end(), "rock") != sbs.end());
         CHECK_FALSE(a.value().read_layer("rock_district").ok());
         CHECK(b.value().read_layer("rock_district").ok());
     }
@@ -114,13 +115,15 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until hooks skips rock; report v1
     const p607a_f::Result res = p607a_f::derive(w.seed, w.n, w.elev, w.water, w.ore, *t);
     std::string want;
     for (const std::string& l : p607a_f::rock_lines(res.rows, res.L, res.speckle, res.applied, res.F, w.n)) want += l + "\n";
-    CHECK(rf.substr(at + 1) == want);
+    const std::size_t plans_at = rf.find("\n[plans]\n", at + 1);   // P6-08: [plans] follows [rock]
+    REQUIRE(plans_at != std::string::npos);
+    CHECK(rf.substr(at + 1, plans_at - at) == want);
     // every line before the block is the --until hooks report's but for the stage's meta, table and layer lines
     std::set<std::string> ls;
     for (const std::string& l : lines_of(rh)) ls.insert(l);
     for (const std::string& l : lines_of(rf.substr(0, at + 1))) {
         if (ls.count(l) != 0U) continue;
-        const bool known = starts_with(l, "rock.") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
+        const bool known = starts_with(l, "rock.") || starts_with(l, "plans.") || starts_with(l, "plan_") || starts_with(l, "site_plan") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
                            starts_with(l, "layer = ");
         CHECK_MESSAGE(known, "a line before [rock] that the --until hooks report lacks: " << l);
     }

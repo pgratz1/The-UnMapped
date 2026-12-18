@@ -72,8 +72,8 @@ TEST_CASE("P6-07a 18.3: for every line kind the port writes, the golden file's l
 }
 
 TEST_CASE("P6-07a 18.3: the golden's constant, stream, code, field, fixture, meta_key and report_key lines") {
-    const std::vector<std::string> want = {"constant version " + std::string(VERSION),
-                                           "constant schema " + d(SCHEMA),
+    const std::vector<std::string> want = {"constant version 0.53.0",
+                                           "constant schema 29",
                                            "constant report_header " + std::string(REPORT_HEADER),
                                            "constant streams " + d(STREAM_COUNT),
                                            "constant layer_id " + d(LAYER_ID),

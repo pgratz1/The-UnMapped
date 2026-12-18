@@ -51,7 +51,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db, bool k
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
         if (!keep_spellbook && starts_with(line, "table spellbook ")) continue;
         if (starts_with(line, "table chronicle ") || starts_with(line, "table quest_")) continue;   // P6-07
         out.push_back(line);

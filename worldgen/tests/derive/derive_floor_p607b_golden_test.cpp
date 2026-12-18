@@ -94,7 +94,7 @@ void world_case(const std::string& name, const std::string& path) {
 std::vector<std::string> identity_lines(const std::string& name, const std::string& path, bool keep_dungeon) {
     std::vector<std::string> out;
     for (const std::string& l : p607b_f::detail_lines(path)) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
+        if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
             l.rfind("table quest_hook_param ", 0) == 0)
             continue;
         if (!keep_dungeon && (l.rfind("table dungeon ", 0) == 0 || l.rfind("table dungeon_prize ", 0) == 0)) continue;

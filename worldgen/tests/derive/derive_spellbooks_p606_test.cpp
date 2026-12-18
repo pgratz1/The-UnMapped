@@ -127,7 +127,7 @@ TEST_CASE("P6-06 7, 16.1 item 1: bounds, SpellbooksTuning{} equal to the shipped
 TEST_CASE("P6-06 8.1, 8.3: schema 26, the eight meta keys in key order, a schema-25 copy refused") {
     P606_REQUIRE_INTEGRATED();
     const p606_f::WorldRows w = p606_f::read_world(base_path());
-    CHECK(w.meta.at("schema_version") == d(p606_f::SCHEMA + 3));   // P6-07 schema 28; P6-06a 2.7: schema 27 (the ferry code)
+    CHECK(w.meta.at("schema_version") == d(p606_f::SCHEMA + 4));   // P6-08 schema 30; P6-07 schema 28; P6-06a 2.7: schema 27 (the ferry code)
     CHECK(w.has_stage(p606_f::STAGE));
     CHECK(w.stages.back() == "plans");   // P6-07: hooks follows spellbooks   // 3: STAGE_NAMES gains it last
     REQUIRE(w.sb.has_value());

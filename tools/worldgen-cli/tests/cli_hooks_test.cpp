@@ -55,7 +55,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db, bool k
     REQUIRE(r.exit_code == EXIT_OK);
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ")) continue;
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
         bool is_new = false;
         for (const auto& t : new_tables()) is_new = is_new || starts_with(line, "table " + t + " ");
         if (!keep_new && is_new) continue;

@@ -595,7 +595,9 @@ inline std::vector<std::string> vector_lines() {
         }
         for (const auto& [wv, sp] : std::vector<std::pair<std::vector<I64>, I64>>{
                  {rep16({}, 46), 1350}, {rep16({44, 30, 46}, 46), 1350}, {m9, 1350}, {rep16({16, 16, 16, 4, 16, 4}, 16), 1350},
-                 {rep16({40, 0, 40}, 40), 1000}, {rep16({40, 0, 40}, 40), 2000}, {rep16({40, 0, 40}, 40), 0}, {alt, 1350}}) {
+                 {rep16({40, 0, 40}, 40), 1000}, {rep16({40, 0, 40}, 40), 2000}, {rep16({40, 0, 40}, 40), 0}, {alt, 1350},
+                 {std::vector<I64>{40, 0, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0}, 1350}, {std::vector<I64>{40, 4, 0, 0, 0, 0, 0, 0, 40, 0, 0, 0, 0, 0, 0, 0}, 1350},
+                 {std::vector<I64>{30, 30, 0, 30, 0, 30, 0, 30, 30, 0, 30, 0, 30, 0, 30, 30}, 1350}}) {
             std::string a, b;
             const auto r = spikes(wv, sp);
             for (std::size_t i = 0; i < 16; ++i) {
@@ -735,6 +737,7 @@ struct World {
     std::vector<I64> elev, water, river, flow;
     std::vector<std::vector<Cell>> kit_rows, plan_rows, part_rows;
     std::vector<Part> parts;
+    std::map<I64, std::vector<std::pair<I64, I64>>> census_kind;   // settlement -> (year, kind) ascending
     std::vector<std::array<I64, 10>> settlements;   // id x y founder_civ founded_year owner kind pop ruined(-1) ending
     std::vector<std::array<I64, 5>> sites;          // id kind x y settlement (both tables)
     std::map<std::string, I64> race_ids;            // key -> id
@@ -761,6 +764,9 @@ inline World load_world(const std::string& path) {
     w.water = dt::layer_ints(r, "water");
     w.river = dt::layer_ints(r, "river");
     w.flow = dt::layer_ints(r, "flow_dir");
+    if (dt::has_table(r, "settlement_census")) {
+        for (const auto& c : dt::rows(r, "settlement_census")) w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
+    }
     for (const auto& c : dt::rows(r, "settlement")) {   // id name x y region founder_civ founded_year founding_event owner kind status pop ruined_year ruin_event ending
         const auto ry = dt::On(c, 12);
         w.settlements.push_back({dt::I(c, 0), dt::I(c, 2), dt::I(c, 3), dt::I(c, 5), dt::I(c, 6), dt::I(c, 8), dt::I(c, 9), dt::I(c, 11), ry ? *ry : -1, dt::I(c, 14)});
@@ -794,7 +800,7 @@ struct Ground {
         return L[static_cast<std::size_t>(y * w.n + x)];
     }
     [[nodiscard]] bool open_water(I64 X, I64 Y) const {
-        if (X < 0 || Y < 0 || X > 16 * w.n - 1 || Y > 16 * w.n - 1) return true;
+        if (X < 0 || Y < 0 || X > 16 * w.n - 1 || Y > 16 * w.n - 1) return true;   // the reference's in_map: M = 16 n - 1
         return cell(floordiv(X, 16), floordiv(Y, 16), w.water) >= 2;
     }
     [[nodiscard]] bool river(I64 X, I64 Y) const {
@@ -1040,7 +1046,16 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         // 6: across
         I64 kind = 1;
         for (const auto& s : w.settlements) {
-            if (s[0] == row[2].integer) kind = s[6];
+            if (s[0] != row[2].integer) continue;
+            kind = s[6];
+            if (s[8] >= 0) {   // a ruin keeps the kind of its last census before the ruin (reference: Pre.kind)
+                const auto it = w.census_kind.find(s[0]);
+                if (it != w.census_kind.end()) {
+                    for (const auto& [yr, kd] : it->second) {
+                        if (yr < s[8]) kind = kd;
+                    }
+                }
+            }
         }
         const std::string kn = kinds()[static_cast<std::size_t>(std::clamp<I64>(kind, 1, 5) - 1)];
         I64 across = 0;
