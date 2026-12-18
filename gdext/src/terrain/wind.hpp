@@ -139,23 +139,47 @@ inline constexpr double MIST_GATE_SLOPE = 0.20;
 inline constexpr double MIST_NIGHT_FACTOR = 0.3;
 // 7.7 cuts applied (r12, MW1: the march cost 0.5 to 0.7 ms at 8 steps to 48 m): 5 steps to 32 m.
 inline constexpr double MIST_RANGE_M = 32.0;
-// r15 (7.11; Paul's headset run of 2026-12-18: the mist moved with him): the
-// march samples world-fixed planes, x = k MIST_SLICE_M and z = k MIST_SLICE_M
-// (at most MIST_STEPS each, a ray's whole range), y = k MIST_SLICE_Y_M (at
-// most MIST_SLICE_Y_CAP), the three families weighted by dir^4 less
-// MIST_SLICE_W_CUT, normalised (was: 5 steps at fixed distances from the eye).
-inline constexpr int MIST_STEPS = 14;
-inline constexpr double MIST_SLICE_M = 2.5;
-inline constexpr double MIST_SLICE_Y_M = 0.4;
-inline constexpr int MIST_SLICE_Y_CAP = 10;
-inline constexpr double MIST_SLICE_W_CUT = 0.02;
-// A plain-C++ mirror of the shader's sample layout (the unit tests): each
-// sample's distance s along the ray and its weight (the family's weight
-// times the ray's length between its planes times the cap's fade).
+// r16 (7.11; Paul's headset run of 2026-12-18, second: hard lines in the
+// mist). The march integrates over world-fixed intervals: the ray is cut by
+// planes x = k L, z = k L (L = MIST_FINE_M up to MIST_SPLIT_M from the eye,
+// MIST_COARSE_M beyond) or y = k MIST_SLICE_Y_M; each interval, clipped to
+// the ray's [a, b], takes the place weight and the noise at the point where
+// the ray meets the half-plane (k + 1/2) L (a point of the world) and the
+// column profile's exact mean over the heights the clipped interval spans
+// (mist_column_mean), times its clipped length. So the end of the ray (the
+// ground, the water) and the slab's top and floor move every weight
+// continuously, and the pattern stays fixed in the world. A ray takes the y
+// planes when it is steep (|dir.y| from MIST_Y_FROM to MIST_Y_FULL, blended),
+// else the x or the z planes by its larger horizontal part (blended over
+// +-MIST_XZ_BLEND of |dir.x| - |dir.z|). A family's intervals past its cap
+// (MIST_SLICE_Y_CAP for y) fade as clamp(cap - u, 0, 1).
+inline constexpr double MIST_FINE_M = 2.0;
+inline constexpr double MIST_COARSE_M = 6.0;
+inline constexpr double MIST_SPLIT_M = 8.0;
+inline constexpr double MIST_SLICE_Y_M = 0.5;
+inline constexpr int MIST_SLICE_Y_CAP = 16;  // 8 m of height: from the ceiling (the highest floor round the head) down to water lower than the shore
+inline constexpr double MIST_XZ_BLEND = 0.15;
+inline constexpr double MIST_Y_FROM = 0.14;
+inline constexpr double MIST_Y_FULL = 0.24;
+inline constexpr int MIST_XZ_MAX = 8;  // loop bounds (never reached within MIST_RANGE_M)
+inline constexpr int MIST_Y_MAX = 18;
+// The column profile: smoothstep(-0.5, 0.4, h) - smoothstep(0.35 t, t, h)
+// (h: the height over the mist's floor, t: the patch's thickness); its mean
+// over the heights h0 to h1 (exact: the smoothstep's integral is a quartic).
+[[nodiscard]] double mist_column(double h, double thick) noexcept;
+[[nodiscard]] double mist_column_mean(double h0, double h1, double thick) noexcept;
+// A plain-C++ mirror of the shader's layout (the unit tests): one entry per
+// interval: the sample's distance s along the ray (on a world-fixed
+// half-plane), the clipped interval [lo, hi] and the weight (the family's
+// weight times the cap's fade); the shader adds weight x rho(sample, column
+// mean over [lo, hi]) x (hi - lo).
 struct MistSample {
     double s = 0.0;
+    double lo = 0.0;
+    double hi = 0.0;
     double weight = 0.0;
-    int family = 0;  // 0 x, 1 z, 2 y
+    int family = 0;     // 0 x, 1 z, 2 y
+    double spacing = 0.0;
 };
 [[nodiscard]] std::vector<MistSample> mist_march_samples(const std::array<double, 3>& eye, const std::array<double, 3>& dir, double a, double b);
 inline constexpr std::uint64_t MIST_NOISE_KEY = 0x6D69737477697370ull;  // "mistwisp"

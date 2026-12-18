@@ -40,6 +40,9 @@ namespace unmapped {
 
 namespace {
 
+// r16: c6's cards each take a height of 1 +- COVER_CARD_VARY / 2 and are mirrored or not.
+constexpr float COVER_CARD_VARY = 0.4f;
+
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
 // 5.3. The instance origin is MODEL_MATRIX[3] (the multimesh's own node is
@@ -66,13 +69,27 @@ uniform float lean = 0.0;
 uniform float stretch = 0.0;
 uniform vec2 atlas_grid = vec2(1.0, 1.0);
 uniform float cell_gain[8];
+uniform float card_vary = 0.0;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 tint;
 varying float hfrac;
 varying flat vec2 atlas_offset;
 varying flat float cover_fade;
 varying flat float cover_shift;
+varying flat float card_flip;
 void vertex() {
+	// r16 (Paul's run of 2026-12-18: a meadow herb mirrored across an axis):
+	// c6's three cards (a star at 60 degrees) show one atlas cell, so from
+	// most sides two of them read as mirror images of each other. With
+	// card_vary each card (its index from its direction in the model) is
+	// mirrored or not and takes its own height, by a hash of the instance.
+	card_flip = 0.0;
+	if (card_vary > 0.0) {
+		float ck = mod(floor(atan(VERTEX.z, VERTEX.x) / 1.0471976 + 0.5), 3.0);
+		float ch = fract(INSTANCE_CUSTOM.y * (17.3 + 5.1 * ck) + INSTANCE_CUSTOM.x * (3.7 + 2.3 * ck) + 0.37 * ck);
+		card_flip = ch > 0.5 ? 1.0 : 0.0;
+		VERTEX.y *= 1.0 + card_vary * (fract(ch * 7.7) - 0.5);
+	}
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float d = distance(o, CAMERA_POSITION_WORLD);
 	float keep = clamp((cover_end - d) / (cover_end - cover_full), 0.0, 1.0);
@@ -111,7 +128,11 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3;
 #else
-	vec4 a = texture(albedo_tex, UV + atlas_offset);
+	vec2 cuv = UV;
+	if (card_flip > 0.5) {
+		cuv.x = 1.0 / atlas_grid.x - cuv.x;  // the card's cell mirrored (c6's cards span one cell)
+	}
+	vec4 a = texture(albedo_tex, cuv + atlas_offset);
 	// V3D-14 r10 (6.16): a texel far above its atlas's mean is held to
 	// luma_cap (the tint maps the mean onto the ground; c7's pale seed heads
 	// glowed at 3 to 4 times the ground). 0: no cap.
@@ -299,6 +320,7 @@ void TerrainPreview::cover_open() {
             gains.set(k, c == 6 ? static_cast<double>(c6_cell_gain_[static_cast<std::size_t>(k)]) : 1.0);
         }
         m->set_shader_parameter("cell_gain", gains);
+        m->set_shader_parameter("card_vary", c == 6 ? COVER_CARD_VARY : 0.0f);  // r16: c6's mirrored cards
         m->set_shader_parameter("up_bend", look[0]);
         m->set_shader_parameter("base_dark", look[1]);
         m->set_shader_parameter("lean", look[2]);

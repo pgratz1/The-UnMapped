@@ -18,6 +18,28 @@ double feet_at(const CollideWorld* w, const VrGround& ground, double x, double z
 
 }  // namespace
 
+WalkVec2 vr_outward(const CollideWorld& w, WalkVec2 p, const Body& b) {
+    // The sum of the unit pushes out of every solid holding p.
+    double x = 0.0, z = 0.0;
+    if (w.shapes_at) {
+        if (const std::vector<Shape>* list = w.shapes_at(p.x, p.z); list != nullptr) {
+            for (const Shape& s : *list) {
+                if (!inside(s, p, b)) {
+                    continue;
+                }
+                const WalkVec2 o = push_out(s, p, b);
+                const double l = std::hypot(o.x - p.x, o.z - p.z);
+                if (l > 1e-12) {
+                    x += (o.x - p.x) / l;
+                    z += (o.z - p.z) / l;
+                }
+            }
+        }
+    }
+    const double l = std::hypot(x, z);
+    return l > 1e-12 ? WalkVec2{x / l, z / l} : WalkVec2{0.0, 0.0};
+}
+
 double vr_lift_toward(double lift, double target, double dt) noexcept {
     const double d = target - lift;
     double step = d * (1.0 - std::exp(-std::max(dt, 0.0) / VR_STEP_TAU));
@@ -155,19 +177,31 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         const int n = std::max(1, static_cast<int>(std::ceil(out.wanted / SUBSTEP_M)));
         const WalkVec2 d{dx / n, dz / n};
         // Within VR_TOUCH_M of a solid's edge counts as touching it (resolve's
-        // own slop of a few mm), which resolve moves out of as in the flat walk.
-        const auto deep_inside = [&](WalkVec2 at) { return !free_at(*world, at, b) && penetration(*world, at, b) > VR_TOUCH_M; };
-        out.inside = deep_inside(p);
+        // own slop of a few mm).
+        out.inside = !free_at(*world, p, b) && penetration(*world, p, b) > VR_TOUCH_M;
         for (int i = 0; i < n; ++i) {
             const WalkVec2 q{p.x + d.x, p.z + d.z};
-            if (deep_inside(p)) {
-                // The head is inside a solid (a late cell, a placement's
-                // edge): a substep is taken only when it leads no deeper.
-                if (penetration(*world, q, b) <= penetration(*world, p, b) + 1e-4) {
+            if (!free_at(*world, p, b)) {
+                // r7 (16.5; Paul's run of 2026-12-18: pulling back out of a
+                // trunk stuck): the head touches or is in a solid (a lean
+                // last frame, the body's height changed since, a late cell).
+                // Only the part of the move into the solid is cut: a move
+                // away from it or along it is taken whole, so pulling the
+                // head back never moves the rig. (Before, a touching start
+                // went through resolve, which pushed the end point out, and
+                // a deeper one took a substep only when the penetration did
+                // not grow.)
+                const WalkVec2 nrm = vr_outward(*world, p, b);
+                const double dn = d.x * nrm.x + d.z * nrm.z;
+                if (dn >= 0.0) {
                     p = q;
                     continue;
                 }
-                break;
+                const WalkVec2 t{p.x + d.x - dn * nrm.x, p.z + d.z - dn * nrm.z};
+                if (penetration(*world, t, b) <= penetration(*world, p, b) + 1e-4) {
+                    p = t;
+                }
+                continue;
             }
             const ResolveResult r = resolve(*world, p, q, b);
             p = r.p;
@@ -237,8 +271,10 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         walk.ground_f = walk.feet;
         out.rise = std::max(0.0, walk.feet - f0);
     }
-    if (walk.air) {
-        // In the air the view follows the feet as they are.
+    if (walk.air || out.landed) {
+        // In the air the view follows the feet as they are; r7 (16.5a): so
+        // does the landing frame (the arc ends where the feet land, not
+        // eased in by the step lift's rate limit).
         walk.lift = walk.feet - (state.origin.y - off);
     } else {
         walk.lift = vr_lift_toward(walk.lift, walk.feet - g, dtc);

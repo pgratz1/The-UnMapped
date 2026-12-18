@@ -224,13 +224,13 @@ void TerrainPreview::mist_set_uniforms() {
         mist_noise_tex_ = godot::ImageTexture::create_from_image(
             godot::Image::create_from_data(terrain::MIST_NOISE_SIZE, terrain::MIST_NOISE_SIZE, false, godot::Image::FORMAT_RG8, bytes));
         low_fog_mat_->set_shader_parameter("mist_noise", mist_noise_tex_);
-        // Engineer's aid (tuning): UNMAPPED_MIST="top,density,range,steps,patch m,detail m,warp m".
+        // Engineer's aid (tuning): UNMAPPED_MIST="top,density,range,(unused),patch m,detail m,warp m".
         const godot::PackedStringArray a = godot::OS::get_singleton()->get_environment("UNMAPPED_MIST").split(",", false);
         if (a.size() >= 4) {
             low_fog_mat_->set_shader_parameter("mist_top", a[0].to_float());
             low_fog_mat_->set_shader_parameter("mist_density", a[1].to_float());
             low_fog_mat_->set_shader_parameter("mist_range", a[2].to_float());
-            low_fog_mat_->set_shader_parameter("mist_steps", static_cast<int>(a[3].to_int()));
+            // a[3] (steps) is unused since r16 (7.11: the march takes world-fixed intervals).
         }
         if (a.size() >= 7) {
             low_fog_mat_->set_shader_parameter("mist_scale", godot::Vector3(static_cast<float>(a[4].to_float()), static_cast<float>(a[5].to_float()),

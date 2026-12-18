@@ -397,6 +397,17 @@ void TerrainPreview::vr_process(float dt) {
             vr_collide_place(false);
         }
         if (vr_test_inside_ && !vr_state_.fly) {
+            // r7 (16.6), test only: the head's height each frame of a jump
+            // and the 12 frames after its landing, against the flat walk's arc.
+            vr_test_air_after_ = we.landed ? 12 : vr_walk_.air ? 0 : std::max(0, vr_test_air_after_ - 1);
+            if (vr_walk_.air || we.landed || vr_test_air_after_ > 0) {
+                char line[200];
+                std::snprintf(line, sizeof line, "vr: test: frame %d jump: dt %.5f, feet %.4f, head %.4f, vy %.3f, lift %.4f%s%s", vr_process_seen_, static_cast<double>(dt),
+                              vr_walk_.feet, vr_state_.origin.y + in.head.position.y, vr_walk_.vy, vr_walk_.lift, we.jumped ? ", jumped" : "", we.landed ? ", landed" : "");
+                godot::UtilityFunctions::print("TerrainPreview: ", line);
+            }
+        }
+        if (vr_test_inside_ && !vr_state_.fly) {
             const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, in.head.position);
             terrain::Body b;
             b.f = vr_walk_.feet;

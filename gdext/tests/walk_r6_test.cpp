@@ -12,6 +12,7 @@
 #include <functional>
 #include <map>
 #include <memory>
+#include <string>
 #include <vector>
 
 #include "terrain/flat_walk.hpp"
@@ -385,88 +386,325 @@ TEST_CASE("U440 r6: the stem of every tree blocks whatever its thickness; thin b
     }
 }
 
-TEST_CASE("U441 r15 (V3D-14 7.11): the low mist's samples are fixed in the world, not to the eye") {
-    // Two eyes on one ray towards a world point P, 4 m apart: the samples
-    // past the nearer one's start lie at the same world points with the same
-    // weights, so the mist there is the same seen from either.
-    const P3 dir0{0.55, -0.08, -0.83};
-    const double dl = std::sqrt(dir0[0] * dir0[0] + dir0[1] * dir0[1] + dir0[2] * dir0[2]);
-    const P3 dir{dir0[0] / dl, dir0[1] / dl, dir0[2] / dl};
-    const P3 e1{3017.3, 201.7, -1488.6};
-    const P3 e2{e1[0] + 4.0 * dir[0], e1[1] + 4.0 * dir[1], e1[2] + 4.0 * dir[2]};
-    const double b = 30.0;
-    const std::vector<MistSample> s1 = mist_march_samples(e1, dir, 0.3, b);
-    const std::vector<MistSample> s2 = mist_march_samples(e2, dir, 0.3, b - 4.0);
-    // World points keyed by family and position (mm).
-    const auto key = [&](const P3& e, const MistSample& m) {
-        return std::array<long long, 4>{m.family, std::llround((e[0] + dir[0] * m.s) * 1000.0), std::llround((e[1] + dir[1] * m.s) * 1000.0),
-                                        std::llround((e[2] + dir[2] * m.s) * 1000.0)};
+TEST_CASE("U441 r16 (V3D-14 7.11): the low mist's intervals are fixed in the world and its depth has no steps") {
+    // r15: samples on world-fixed planes (the mist no longer moved with the
+    // head). r16 (Paul's run of 2026-12-18: hard lines in the mist, a V on the
+    // lake): each world-fixed interval is clipped to the ray and takes the
+    // column's exact mean, so the depth is continuous in the ray's end and
+    // the slab's floor, and the pattern is still fixed in the world.
+    const auto unit = [](P3 d) {
+        const double l = std::sqrt(d[0] * d[0] + d[1] * d[1] + d[2] * d[2]);
+        return P3{d[0] / l, d[1] / l, d[2] / l};
     };
-    std::map<std::array<long long, 4>, double> from1;
-    for (const MistSample& m : s1) {
-        if (m.s >= 4.3 && m.s <= b) {
-            from1[key(e1, m)] = m.weight;
+    const auto at = [](const P3& e, const P3& d, double s) { return P3{e[0] + d[0] * s, e[1] + d[1] * s, e[2] + d[2] * s}; };
+    const auto coord = [](const P3& q, int family) { return family == 0 ? q[0] : family == 1 ? q[2] : q[1]; };
+    // 1. Two eyes 4 m apart on one ray: every interval that lies inside the
+    // part of the ray both share, in the same tier for both, is the same
+    // world interval with the same sample point and weight.
+    for (const P3 dir0 : {P3{0.55, -0.08, -0.83}, P3{-0.7, -0.1, 0.68}, P3{0.3, -0.5, 0.2}}) {
+        const P3 dir = unit(dir0);
+        const P3 e1{3017.3, 201.7, -1488.6};
+        const P3 e2 = at(e1, dir, 4.0);
+        const double b = 30.0;
+        const std::vector<MistSample> s1 = mist_march_samples(e1, dir, 0.3, b);
+        const std::vector<MistSample> s2 = mist_march_samples(e2, dir, 0.3, b - 4.0);
+        const auto key = [&](const P3& e, const MistSample& m) {
+            const P3 q = at(e, dir, m.s), l = at(e, dir, m.lo), h = at(e, dir, m.hi);
+            return std::array<long long, 8>{m.family, std::llround(m.spacing * 10.0), std::llround(q[0] * 1000.0), std::llround(q[1] * 1000.0),
+                                            std::llround(q[2] * 1000.0), std::llround(l[1] * 1000.0), std::llround(h[1] * 1000.0), std::llround(m.weight * 1.0e6)};
+        };
+        std::map<std::array<long long, 8>, int> from1;
+        for (const MistSample& m : s1) {
+            from1[key(e1, m)] += 1;
+        }
+        int same = 0, compared = 0;
+        for (const MistSample& m : s2) {
+            // Wholly in the shared part (from 4.3 m of the farther eye), in
+            // both ranges and, for x and z, in the same tier for both eyes;
+            // for y, short of the cap's fade from the nearer eye too.
+            const double lo1 = m.lo + 4.0, hi1 = m.hi + 4.0;
+            const double dc = std::abs(dir[m.family == 0 ? 0 : m.family == 1 ? 2 : 1]);
+            const bool whole = std::abs((m.hi - m.lo) - m.spacing / dc) < 1e-9;
+            const bool fine2 = m.hi <= MIST_SPLIT_M + 1e-9, fine1 = hi1 <= MIST_SPLIT_M + 1e-9;
+            const bool coarse2 = m.lo >= MIST_SPLIT_M - 1e-9, coarse1 = lo1 >= MIST_SPLIT_M - 1e-9;
+            const bool tier = m.family == 2 ? (lo1 - 0.3) * dc / m.spacing < MIST_SLICE_Y_CAP - 1.0 : (fine1 && fine2) || (coarse1 && coarse2);
+            if (!whole || lo1 < 0.3 || hi1 > b || !tier) {
+                continue;
+            }
+            ++compared;
+            same += from1.count(key(e2, m)) > 0 ? 1 : 0;
+        }
+        MESSAGE("U441 dir ", dir[0], " ", dir[1], " ", dir[2], ": ", same, " of ", compared, " whole intervals the same world intervals from both eyes");
+        CHECK(compared >= 1);
+        CHECK(same == compared);
+        // 2. Every sample lies on a world-fixed half-plane of its family.
+        for (const MistSample& m : s1) {
+            const double c = coord(at(e1, dir, m.s), m.family) / m.spacing - 0.5;
+            CHECK(std::abs(c - std::round(c)) < 1e-6);
+        }
+        // 3. The family weights sum to 1 and each family's intervals tile [a, b] once.
+        std::array<double, 3> len{}, w{};
+        for (const MistSample& m : s1) {
+            len[static_cast<std::size_t>(m.family)] += m.hi - m.lo;
+            w[static_cast<std::size_t>(m.family)] = std::max(w[static_cast<std::size_t>(m.family)], m.weight);
+        }
+        double wsum = 0.0;
+        for (int f = 0; f < 3; ++f) {
+            wsum += w[static_cast<std::size_t>(f)];
+            if (w[static_cast<std::size_t>(f)] > 0.0 && f < 2) {
+                CHECK(len[static_cast<std::size_t>(f)] == doctest::Approx(b - 0.3).epsilon(1e-9));
+            }
+        }
+        CHECK(wsum == doctest::Approx(1.0).epsilon(1e-9));
+    }
+    // 4. The column mean is the profile's mean (numerically) and the profile.
+    for (const double thick : {0.9, 1.5, 2.1}) {
+        for (const auto& hh : {std::array<double, 2>{-0.8, 0.1}, std::array<double, 2>{0.2, 0.6}, std::array<double, 2>{-0.3, 2.5}, std::array<double, 2>{1.9, 0.0},
+                               std::array<double, 2>{0.3, 0.3004}}) {
+            double sum = 0.0;
+            const int n = 4000;
+            for (int i = 0; i < n; ++i) {
+                sum += mist_column(hh[0] + (hh[1] - hh[0]) * (i + 0.5) / n, thick);
+            }
+            CHECK(mist_column_mean(hh[0], hh[1], thick) == doctest::Approx(sum / n).epsilon(1e-3));
         }
     }
-    int same = 0, compared = 0;
-    for (const MistSample& m : s2) {
-        if (m.s < 0.3 || m.s + 4.0 > b - 1e-6) {
-            continue;
-        }
-        ++compared;
-        const auto it = from1.find(key(e2, m));
-        if (it != from1.end() && std::abs(it->second - m.weight) < 1e-6) {
-            ++same;
-        }
-    }
-    CHECK(compared >= 6);
-    CHECK(same == compared);
-    // Every sample lies on its family's world plane.
-    for (const MistSample& m : s1) {
-        const int axis = m.family == 0 ? 0 : m.family == 1 ? 2 : 1;
-        const double spacing = m.family == 2 ? MIST_SLICE_Y_M : MIST_SLICE_M;
-        const double c = e1[static_cast<std::size_t>(axis)] + dir[static_cast<std::size_t>(axis)] * m.s;
-        CHECK(std::abs(c / spacing - std::round(c / spacing)) < 1e-6);
-    }
-    // A world-fixed field integrated from both eyes over the shared segment
-    // agrees; the r12 layout (5 steps at fixed distances from the eye) does not.
+    // 5. No steps: the optical depth of a world-fixed field with the column
+    // profile (floor at y 0, the eye 1.2 m up, rays falling to the ground)
+    // as the ray's end, or the floor, moves by 1 mm. r15's point samples
+    // dropped a whole spacing's weight when a plane crossed the end.
     const auto field = [](double x, double z) { return 0.5 + 0.5 * std::sin(x * 1.3) * std::cos(z * 0.9); };
-    double t1 = 0.0, t2 = 0.0;
-    for (const MistSample& m : s1) {
-        if (m.s >= 4.3) {
-            t1 += m.weight * field(e1[0] + dir[0] * m.s, e1[2] + dir[2] * m.s);
+    const auto tau = [&](const P3& e, const P3& d, double b, double floor_y) {
+        double t = 0.0;
+        for (const MistSample& m : mist_march_samples(e, d, 0.3, b)) {
+            const P3 q = at(e, d, m.s);
+            const double h0 = e[1] + d[1] * m.lo - floor_y, h1 = e[1] + d[1] * m.hi - floor_y;
+            t += m.weight * field(q[0], q[2]) * mist_column_mean(h0, h1, MIST_TOP_M) * (m.hi - m.lo);
         }
-    }
-    for (const MistSample& m : s2) {
-        if (m.s >= 0.3) {
-            t2 += m.weight * field(e2[0] + dir[0] * m.s, e2[2] + dir[2] * m.s);
-        }
-    }
-    CHECK(t1 == doctest::Approx(t2).epsilon(1e-6));
-    // The r12 layout (5 steps at fixed distances from the eye, over each
-    // eye's own range): no sample of the nearer eye is at a world point of
-    // the farther one's.
-    const auto old_points = [&](const P3& e, double bb) {
-        std::vector<P3> pts;
-        for (int i = 0; i < 5; ++i) {
-            const double fm = (i + 0.5) / 5.0;
-            const double s = 0.3 + (bb - 0.3) * fm * fm;
-            pts.push_back({e[0] + dir[0] * s, e[1] + dir[1] * s, e[2] + dir[2] * s});
-        }
-        return pts;
+        return t;
     };
-    int old_same = 0;
-    for (const P3& p : old_points(e2, b - 4.0)) {
-        for (const P3& q : old_points(e1, b)) {
-            old_same += std::abs(p[0] - q[0]) + std::abs(p[2] - q[2]) < 0.01 ? 1 : 0;
+    const auto tau_r15 = [&](const P3& e, const P3& d, double b, double floor_y) {
+        // r15: point samples on x planes every 2.5 m, each weighing a whole spacing.
+        double t = 0.0;
+        const double ds = 2.5 / std::abs(d[0]);
+        const double ea = (e[0] + d[0] * 0.3) / 2.5;
+        double s = ((d[0] > 0.0 ? std::ceil(ea) : std::floor(ea)) * 2.5 - e[0]) / d[0];
+        for (; s <= b; s += ds) {
+            const P3 q = at(e, d, s);
+            t += field(q[0], q[2]) * mist_column(q[1] - floor_y, MIST_TOP_M) * ds;
+        }
+        return t;
+    };
+    // Continuity: the largest change for 0.1 mm is about a tenth of that for
+    // 1 mm (a step would give the same for both).
+    const auto largest = [](const std::function<double(double)>& f, double from, double to, double h) {
+        double best = 0.0, prev = f(from);
+        for (double x = from + h; x < to; x += h) {
+            const double v = f(x);
+            best = std::max(best, std::abs(v - prev));
+            prev = v;
+        }
+        return best;
+    };
+    for (const P3 dir0 : {P3{0.9, -0.08, -0.3}, P3{0.6, -0.35, 0.55}, P3{0.2, -0.6, -0.3}}) {
+        const P3 dir = unit(dir0);
+        const P3 eye{811.4, 1.2, -2037.9};
+        const auto by_end = [&](double b) { return tau(eye, dir, b, 0.0); };
+        const auto by_end15 = [&](double b) { return tau_r15(eye, dir, b, 0.0); };
+        const auto by_floor = [&](double f) { return tau(eye, dir, 25.0, f); };
+        const double e1 = largest(by_end, 2.0, 30.0, 1e-3), e01 = largest(by_end, 2.0, 30.0, 1e-4);
+        const double r1 = largest(by_end15, 2.0, 30.0, 1e-3), r01 = largest(by_end15, 2.0, 30.0, 1e-4);
+        const double f1 = largest(by_floor, -0.6, 0.6, 1e-3), f01 = largest(by_floor, -0.6, 0.6, 1e-4);
+        MESSAGE("U441 dir ", dir[0], " ", dir[1], " ", dir[2], ": largest change of the depth for 1 mm and 0.1 mm of ray end ", e1, ", ", e01,
+                " (r15 layout ", r1, ", ", r01, "); of floor ", f1, ", ", f01);
+        CHECK(e01 <= 0.2 * e1 + 1e-9);
+        CHECK(f01 <= 0.2 * f1 + 1e-9);
+    }
+}
+
+TEST_CASE("U442 r7 (16.5): pulling the head back out of a solid never moves the rig") {
+    // Paul's headset run (2026-12-18, r6): leaning into a trunk pushed him
+    // back as it should, but pulling back out stuck a little ("the world came
+    // with me"). A lean 0.3 m past the touch, the head dipping 0.1 m as a
+    // lean does, then the same back in steps: while the head retreats the
+    // rig origin stays where the push left it, and the head is never inside.
+    const auto tree_shape = [](double lean_deg, double r, double flare) {
+        Mesh m;
+        const double t = std::tan(lean_deg * PI / 180.0);
+        add_tube(m, {0.0, 0.0, 0.0}, {0.0, 0.6, 0.0}, r + flare, 8, 16);
+        add_tube(m, {0.0, 0.0, 0.0}, {-4.0 * t, 4.0, 0.0}, r, 24, 16);
+        add_tube(m, {-1.6 * t, 1.6, 0.0}, {-1.8, 1.9, 0.3}, 0.15, 16, 10);  // a thick low branch to the west
+        const TreeProfile prof = tree_profile(m.v, m.i);
+        std::vector<Shape> out;
+        const std::array<float, 16> f = placed(1.0);
+        place_tree_body(prof, f.data(), 0.0, 0.0, 0.0, out, THICK_WOOD_M);
+        return out;
+    };
+    struct Case {
+        const char* name;
+        std::vector<Shape> shapes;
+        double angle;  // the lean's direction, degrees off north
+    };
+    std::vector<Case> cases;
+    cases.push_back({"circle", {Shape::circle(0.0, 0.0, 0.3)}, 0.0});
+    cases.push_back({"circle at an angle", {Shape::circle(0.0, 0.0, 0.3)}, 25.0});
+    cases.push_back({"leaning tree", tree_shape(12.0, 0.22, 0.08), 0.0});
+    cases.push_back({"leaning tree at an angle", tree_shape(12.0, 0.22, 0.08), -30.0});
+    cases.push_back({"rock", {box_rock(-0.8, 0.8, -0.4, 0.4, 1.2)}, 10.0});
+    for (Case& c : cases) {
+        VrRig r;
+        r.s.origin.z = 1.0;  // the head starts 1 m south of the solid's centre (the world origin)
+        const CollideWorld w = vr_world(&c.shapes);
+        (void)r.step(&w);
+        const double ux = std::sin(c.angle * PI / 180.0), uz = -std::cos(c.angle * PI / 180.0);
+        // Find the touch: the lean's length when the head is first pushed.
+        double touch = -1.0;
+        {
+            VrRig probe = r;
+            for (int i = 1; i <= 200 && touch < 0.0; ++i) {
+                const double d = 0.01 * i;
+                probe.in.head.position = {ux * d, 1.7, uz * d};
+                if (probe.step(&w).pushed) {
+                    touch = d;
+                }
+            }
+        }
+        REQUIRE_MESSAGE(touch > 0.0, c.name);
+        const double deepest = touch + 0.3;
+        int inside = 0;
+        const auto head_inside = [&](const VrRig& rr) {
+            const VrVec3 h = rr.head();
+            Body b;
+            b.f = rr.w.feet;
+            b.climb = STEP_UP_M;
+            b.head = rr.s.origin.y + rr.in.head.position.y + BODY_TOP_M;
+            b.r = w.radius;
+            return !free_at(w, WalkVec2{h.x, h.z}, b) && penetration(w, WalkVec2{h.x, h.z}, b) > VR_TOUCH_M;
+        };
+        for (int i = 0; i <= 30; ++i) {
+            const double d = deepest * std::min(i, 20) / 20.0;
+            r.in.head.position = {ux * d, 1.7 - 0.1 * d / deepest, uz * d};
+            const VrWalkEvents ev = r.step(&w);
+            inside += ev.inside || head_inside(r) ? 1 : 0;
+        }
+        CHECK_MESSAGE(inside == 0, c.name);
+        const double ox = r.s.origin.x, oz = r.s.origin.z;
+        CHECK_MESSAGE(std::hypot(ox, oz - 1.0) > 0.1, c.name);  // the lean was pushed back (less where it slid)
+        double drift = 0.0;
+        for (int i = 1; i <= 30; ++i) {
+            const double d = deepest * (1.0 - std::min(i, 20) / 20.0);
+            r.in.head.position = {ux * d, 1.7 - 0.1 * d / deepest, uz * d};
+            const VrWalkEvents ev = r.step(&w);
+            inside += ev.inside || head_inside(r) ? 1 : 0;
+            drift = std::max(drift, std::hypot(r.s.origin.x - ox, r.s.origin.z - oz));
+        }
+        MESSAGE("U442 ", std::string(c.name), ": touch at ", touch, " m, pushed back ", std::hypot(ox, oz - 1.0), " m, the rig moved ", drift, " m while the head retreated");
+        CHECK_MESSAGE(drift < 1e-9, c.name);
+        CHECK_MESSAGE(inside == 0, c.name);
+    }
+}
+
+TEST_CASE("U443 r7 (16.5a): the VR jump's view follows the flat walk's arc frame by frame, the landing frame too") {
+    // Paul (2026-12-18): "something about the arc doesn't quite seem right".
+    // The view in the air is the ballistic arc of JUMP_MPS and GRAVITY with
+    // no lag and no rate limit (the step lift's smoothing is for steps), and
+    // the landing frame puts it on the ground at once.
+    std::vector<Shape> none;
+    const CollideWorld w = vr_world(&none);
+    VrRig r;
+    (void)r.step(&w);
+    const double y0 = r.s.origin.y;
+    r.in.right = {0.0, 1.0};
+    int n = 0;
+    bool landed = false;
+    double worst = 0.0;
+    for (int i = 1; i <= 120 && !landed; ++i) {
+        const VrWalkEvents ev = r.step(&w);
+        r.in.right = {0.0, 0.0};
+        const double t = i * DT;
+        const double arc = std::max(0.0, JUMP_MPS * t - 0.5 * GRAVITY * t * t);
+        landed = ev.landed;
+        const double got = r.s.origin.y - y0;
+        worst = std::max(worst, std::abs(got - (landed ? 0.0 : arc)));
+        n = i;
+    }
+    MESSAGE("U443 the view against the arc: largest difference ", worst, " m over ", n, " frames (", n * DT, " s; the arc's ", 2.0 * JUMP_MPS / GRAVITY, " s)");
+    CHECK(landed);
+    CHECK(worst < 1e-9);
+    CHECK(n * DT == doctest::Approx(2.0 * JUMP_MPS / GRAVITY).epsilon(0.03));
+}
+
+TEST_CASE("U444 r7 (16.5a): a head inside a tree that moves away from it never moves the rig") {
+    // The body's height changes between frames (the head dips and rises, the
+    // feet follow the ground), so a lean resolved last frame can start this
+    // one inside other slabs of a tree. Heads placed inside leaning trees
+    // (with a flare and a thick branch at head height) at 16 bearings, three
+    // distances and two heights move out radially over 20 frames, rising: no
+    // frame whose move has no part against the push-out direction there moves
+    // the rig. r6's rule (a substep only when the penetration does not grow)
+    // moved it in 54 of these 576 retreats, by up to 0.03 m a frame.
+    int moved_cases = 0, cases = 0;
+    double worst = 0.0;
+    for (const double lean : {0.0, 15.0, 30.0}) {
+        for (const double flare : {0.0, 0.15}) {
+            Mesh m;
+            const double t = std::tan(lean * PI / 180.0);
+            add_tube(m, {0.0, 0.0, 0.0}, {0.0, 0.6, 0.0}, 0.2 + flare, 8, 16);
+            add_tube(m, {0.0, 0.0, 0.0}, {-4.0 * t, 4.0, 0.0}, 0.2, 24, 16);
+            add_tube(m, {-1.6 * t, 1.6, 0.0}, {-1.6 * t + 0.9, 1.95, 0.9}, 0.14, 16, 10);
+            const TreeProfile prof = tree_profile(m.v, m.i);
+            std::vector<Shape> shapes;
+            const std::array<float, 16> f = placed(1.0);
+            place_tree_body(prof, f.data(), 0.0, 0.0, 0.0, shapes, THICK_WOOD_M);
+            const CollideWorld w = vr_world(&shapes);
+            for (int a = 0; a < 16; ++a) {
+                for (const double r0 : {0.3, 0.4, 0.5}) {
+                    for (const double hy : {1.4, 1.7}) {
+                        const double ang = a * PI / 8.0;
+                        const double hx = r0 * std::cos(ang), hz = r0 * std::sin(ang);
+                        VrRig r;
+                        r.s.origin.x = hx;
+                        r.s.origin.z = hz;
+                        r.in.head.position = {0.0, hy, 0.0};
+                        (void)r.step(&w);
+                        double drift = 0.0;
+                        const auto nrm_at = [&](const VrRig& rr) {
+                            const VrVec3 h = rr.head();
+                            Body bb;
+                            bb.f = rr.w.feet; bb.climb = STEP_UP_M; bb.head = rr.s.origin.y + rr.in.head.position.y + BODY_TOP_M; bb.r = w.radius;
+                            double nx = 0.0, nz = 0.0;
+                            for (const Shape& s : shapes) {
+                                if (inside(s, WalkVec2{h.x, h.z}, bb)) {
+                                    const WalkVec2 o = push_out(s, WalkVec2{h.x, h.z}, bb);
+                                    const double l = std::hypot(o.x - h.x, o.z - h.z);
+                                    if (l > 1e-12) { nx += (o.x - h.x) / l; nz += (o.z - h.z) / l; }
+                                }
+                            }
+                            return std::array<double, 3>{nx, nz, std::hypot(nx, nz)};
+                        };
+                        for (int i = 1; i <= 20; ++i) {
+                            const std::array<double, 3> n0 = nrm_at(r);
+                            const double px = r.s.origin.x, pz = r.s.origin.z;
+                            const double d = 0.6 * i / 20.0;
+                            const VrVec3 prevl = r.in.head.position;
+                            r.in.head.position = {d * std::cos(ang), hy + (1.75 - hy) * i / 20.0, d * std::sin(ang)};
+                            const double mx = r.in.head.position.x - prevl.x, mz = r.in.head.position.z - prevl.z;
+                            (void)r.step(&w);
+                            if (n0[2] > 1e-9 && mx * n0[0] + mz * n0[1] >= 0.0) {
+                                drift = std::max(drift, std::hypot(r.s.origin.x - px, r.s.origin.z - pz));  // a frame moving away moved the rig
+                            }
+                        }
+                        ++cases;
+                        if (drift > 1e-6) {
+                            ++moved_cases;
+                            worst = std::max(worst, drift);
+                        }
+                    }
+                }
+            }
         }
     }
-    MESSAGE("U441 the shared segment from two eyes 4 m apart: world planes ", t1, " and ", t2, " (", same, " of ", compared,
-            " samples at the same world points); the r12 march ", old_same, " of 5");
-    // The weights sum to the ray's length (the planes cover it), within one spacing.
-    double wsum = 0.0;
-    for (const MistSample& m : s1) {
-        wsum += m.weight;
-    }
-    CHECK(std::abs(wsum - (b - 0.3)) < MIST_SLICE_M / std::min(std::abs(dir[0]), std::abs(dir[2])) + 1e-6);
+    MESSAGE("U444 retreats from inside a tree: ", moved_cases, " of ", cases, " moved the rig on a frame moving away, at most ", worst, " m");
+    CHECK(cases == 576);
+    CHECK(moved_cases == 0);
 }

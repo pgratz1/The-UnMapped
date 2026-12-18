@@ -74,6 +74,11 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
 // top at most STEP_UP_M above it, the lift applied at once (a cut).
 void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGround& ground, const VrConfig& cfg, const CollideWorld* world);
 
+// r7 (16.5): the unit direction out of the solids holding p (the sum of
+// their push-outs; zero when none holds it). A move from p with a part
+// against it has that part cut; the rest is taken.
+[[nodiscard]] WalkVec2 vr_outward(const CollideWorld& w, WalkVec2 p, const Body& b);
+
 // The lift's step towards `target` over dt (VR_STEP_TAU, rate-limited).
 [[nodiscard]] double vr_lift_toward(double lift, double target, double dt) noexcept;
 
