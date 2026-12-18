@@ -90,13 +90,15 @@ inline int bearing(Pt v) {
     }
     return bk;
 }
-inline I64 isqrt(I64 n) {
+inline I64 isqrt(I64 n) {   // floor(sqrt(n)) by binary search (the earlier Newton start overshot to n / 2 and stepped down by one)
     if (n <= 0) return 0;
-    I64 x = 1;
-    while ((x + 1) * (x + 1) <= n && x < 3037000499) x = std::max(x + 1, (x + n / x) / 2);
-    while (x * x > n) --x;
-    while ((x + 1) * (x + 1) <= n) ++x;
-    return x;
+    I64 lo = 0, hi = std::min<I64>(n, 3037000499);   // hi * hi fits in int64
+    while (lo < hi) {
+        const I64 mid = lo + (hi - lo + 1) / 2;
+        if (mid <= n / mid) lo = mid;
+        else hi = mid - 1;
+    }
+    return lo;
 }
 
 // --- 8: samples of a polyline ------------------------------------------------------------------------------------------
@@ -1030,8 +1032,23 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
                         }
                     }
                 } else {
+                    // Only street samples within width / 2 of the raster's bounding box can reach a raster point: the
+                    // others are left out before the pairwise test (the same result; P6-08 27.1 at 2048 spent its hour here).
+                    I64 x0 = rp[0].first, x1 = x0, y0 = rp[0].second, y1 = y0;
                     for (const Pt a : rp) {
-                        for (const Pt q : st.s) {
+                        x0 = std::min(x0, a.first);
+                        x1 = std::max(x1, a.first);
+                        y0 = std::min(y0, a.second);
+                        y1 = std::max(y1, a.second);
+                    }
+                    const I64 aw = st.width < 0 ? -st.width : st.width;
+                    const auto near_box = [&](Pt q) {
+                        const I64 ox = std::max<I64>({0, x0 - q.first, q.first - x1}), oy = std::max<I64>({0, y0 - q.second, q.second - y1});
+                        return 2 * ox <= aw && 2 * oy <= aw;
+                    };
+                    for (const Pt q : st.s) {
+                        if (!near_box(q)) continue;
+                        for (const Pt a : rp) {
                             if (4 * norm2(sub(q, a)) <= st.width * st.width) {
                                 hit = true;
                                 break;

@@ -25,6 +25,7 @@
 #include "cli_test_support.hpp"
 #include "p1_01_elevation_api.hpp"
 #include "p1_01_elevation_support.hpp"
+#include "worldgen/inspect/layer_catalogue.hpp"
 
 namespace {
 
@@ -111,7 +112,7 @@ TEST_CASE("cli P1-00 X1, P1-02 H9, P1-00 10.2, 10.3: generate --until hydrology 
     {
         const auto all = layer_lines(sb, sb.file("d.db"));
         const auto upto = layer_lines(sb, sb.file("h.db"));
-        REQUIRE(all.size() == 20U);
+        REQUIRE(all.size() == worldgen::inspect::layer_catalogue().size());
         REQUIRE(upto.size() == 8U);
         for (std::size_t i = 0; i < upto.size(); ++i) {
             CHECK(all[i] == upto[i]);
@@ -225,7 +226,7 @@ TEST_CASE("cli P1-00 X3 (slow): generate at 512, seeds 0 and 42, --threads 1, 2 
     // seed 42 against the reference.
     const auto lines = layer_lines(sb, sb.file("s42-1.db"));
     const std::map<std::string, std::string> g = golden_case("shipped-512-s42");
-    REQUIRE(lines.size() == 19U);  // the default run ends with regions (P1-06, layer 19)
+    REQUIRE(lines.size() == worldgen::inspect::layer_catalogue().size());  // the default run writes every catalogue layer
     for (std::size_t i = 1; i < 8U; ++i) {
         CAPTURE(lines[i].first);
         CHECK(lines[i].second == g.at(lines[i].first));

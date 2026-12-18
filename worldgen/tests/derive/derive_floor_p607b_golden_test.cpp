@@ -94,7 +94,7 @@ void world_case(const std::string& name, const std::string& path) {
 std::vector<std::string> identity_lines(const std::string& name, const std::string& path, bool keep_dungeon) {
     std::vector<std::string> out;
     for (const std::string& l : p607b_f::detail_lines(path)) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table quest_hook ", 0) == 0 ||
             l.rfind("table quest_hook_param ", 0) == 0)
             continue;
         if (!keep_dungeon && (l.rfind("table dungeon ", 0) == 0 || l.rfind("table dungeon_prize ", 0) == 0)) continue;
@@ -219,7 +219,14 @@ TEST_CASE("P6-07b 11 item 1, 14.4: the identity golden on shipped 0, 1 and the F
         const std::string& n = names[k];
         const auto seed = static_cast<std::uint64_t>(std::stoll(n.substr(8, n.find('-', 8) - 8)));   // shipped-<seed>-1024
         const std::string path = p607bapi::generated(seed, 1024, p607bapi::shipped(), n);
-        same_lines(identity_lines(n, path, k == 2), with_prefix(p607b_f::identity_golden(), n + " "), "identity " + n);
+        // `schema` (P6-07a: 29, P6-08: 30) and `table layer` (P6-07a: the rock_district layer's row) move by design in later
+        // stages; identity_lines leaves out `table layer`, and both lines are left out of the 0.51.0 golden here.
+        std::vector<std::string> want;
+        for (const std::string& l : with_prefix(p607b_f::identity_golden(), n + " ")) {
+            const std::string rest = l.substr(n.size() + 1);
+            if (rest.rfind("schema ", 0) != 0 && rest.rfind("table layer ", 0) != 0) want.push_back(l);
+        }
+        same_lines(identity_lines(n, path, k == 2), want, "identity " + n);
     }
 }
 
