@@ -1335,3 +1335,44 @@ TEST_CASE("U249 (V3D-13 4.10.5) the stilted dead trees stand on their ground lin
         CHECK(std::hypot(q[0], q[2]) == doctest::Approx(0.6f).epsilon(0.05));
     }
 }
+
+TEST_CASE("U451 r14 (7.10) no conifer shrub on open lowland grassland") {
+    SpeciesContext ctx;
+    ctx.seed = 42;
+    ctx.mask = all_mask();
+    int meadow_conifers = 0, heath_conifers = 0, meadow_drawn = 0;
+    for (const PlaceClass c : {PlaceClass::C, PlaceClass::H}) {
+        for (std::uint64_t i = 0; i < 20000; ++i) {
+            Instance in = inst(i, static_cast<std::uint32_t>(mix64(i / 40 + 9u)));
+            in.ground = 1;
+            in.poor = 217;
+            const SpeciesPick p = species_draw_v9(2, in, c, static_cast<std::int64_t>(i % 13), ctx);
+            meadow_drawn += p.slot >= 0 ? 1 : 0;
+            meadow_conifers += p.slot == 14 || p.slot == 6 ? 1 : 0;
+            CHECK(meadow_shrub(in, c));
+            // The same instance on heath keeps its class's row.
+            in.ground = 7;
+            CHECK(!meadow_shrub(in, c));
+            const SpeciesPick q = species_draw_v9(2, in, c, static_cast<std::int64_t>(i % 13), ctx);
+            heath_conifers += q.slot == 14 ? 1 : 0;
+            // Trees are untouched by the rule.
+            in.ground = 1;
+            Instance g7 = in;
+            g7.ground = 7;
+            CHECK(species_draw_v9(1, in, c, 3, ctx).slot == species_draw_v9(1, g7, c, 3, ctx).slot);
+        }
+    }
+    CHECK(meadow_drawn == 40000);
+    CHECK(meadow_conifers == 0);
+    CHECK(heath_conifers > 10000);
+    // On a mountain (the mountain rule set) and in A and M the dwarf pine stays.
+    Instance m = inst(5, 77);
+    m.ground = 1;
+    m.alpine = 1;
+    CHECK(!meadow_shrub(m, PlaceClass::H));
+    m.alpine = 0;
+    CHECK(!meadow_shrub(m, PlaceClass::A));
+    CHECK(!meadow_shrub(m, PlaceClass::M));
+    CHECK(!meadow_shrub(m, PlaceClass::L));
+    CHECK(!meadow_shrub(m, PlaceClass::W));
+}

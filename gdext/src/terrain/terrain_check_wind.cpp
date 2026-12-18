@@ -96,8 +96,7 @@ void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c) {
         }
     };
     for (const VariantModel& vm : preview.real_models().variants) {
-        const int kind = terrain::SPECIES[static_cast<std::size_t>(vm.slot)].kind;
-        const terrain::SwayClass cls = terrain::model_sway_class(kind);
+        const terrain::SwayClass cls = terrain::slot_sway_class(vm.slot);  // r14: by sway kind (7.10)
         for (std::size_t l = 0; l < vm.lods.size(); ++l) {
             const godot::Ref<godot::ArrayMesh>& mesh = vm.lods[l];
             if (mesh.is_null()) {
@@ -125,7 +124,9 @@ void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c) {
                     const float fr = m->get_shader_parameter("sway_freq");
                     const float reach = m->get_shader_parameter("sway_reach");
                     const float height = m->get_shader_parameter("sway_height");
+                    const float rigid = m->get_shader_parameter("sway_rigid");
                     if (std::abs(static_cast<double>(amp) - sl.amp) > 1e-6 || std::abs(static_cast<double>(h0) - sl.h0) > 1e-6 ||
+                        std::abs(static_cast<double>(rigid) - sl.rigid) > 1e-6 ||
                         std::abs(static_cast<double>(fr) - sl.freq) > 1e-6 ||
                         std::abs(static_cast<double>(reach) - terrain::impostor_reach_unit(vm.slot)) > 1e-3 || !(height > 0.05f)) {
                         fail(godot::String("slot ") + godot::String::num_int64(vm.slot) + " uniforms " + godot::String::num(amp, 4) + " " +

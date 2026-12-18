@@ -1757,6 +1757,10 @@ int dead_model(int c, std::uint64_t h, std::uint32_t mask, int living) {
 
 }  // namespace
 
+bool meadow_shrub(const Instance& in, PlaceClass cls) noexcept {
+    return in.ground == 1 /* grassland */ && in.alpine == 0 && (cls == PlaceClass::C || cls == PlaceClass::H);
+}
+
 SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::int64_t region, const SpeciesContext& ctx,
                             int c_eff) {
     SpeciesPick p;
@@ -1771,8 +1775,10 @@ SpeciesPick species_draw_v9(int kind, const Instance& in, PlaceClass cls, std::i
     }
     // V3D-13 4.10: near the tree line, small, stunted and dead conifers.
     const bool stunted = kind != 2 && in.alpine - 1 >= ALP_STUNTED_T;
+    // V3D-14 r14 (7.10): shrubs of open lowland grassland take L's row.
+    const PlaceClass row_cls = kind == 2 && meadow_shrub(in, cls) ? PlaceClass::L : cls;
     const std::array<std::uint16_t, SPECIES_SLOTS>& com =
-        stunted ? ALP_STUNTED_ROW : (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(cls)];
+        stunted ? ALP_STUNTED_ROW : (kind == 2 ? COMMUNITY.shrubs : COMMUNITY.trees)[static_cast<std::size_t>(row_cls)];
     std::array<std::uint64_t, SPECIES_SLOTS> w{};
     std::uint64_t total = 0;
     for (std::size_t s = 0; s < w.size(); ++s) {

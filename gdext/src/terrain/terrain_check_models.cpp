@@ -100,6 +100,7 @@ std::array<std::uint64_t, 8> far_counts(const TerrainPreview& preview) {
 
 // terrain_check_species.cpp (V3D-09).
 void run_v9_checks(TerrainPreview& preview, TerrainChecker& c);
+void run_meadow_shrub_check(TerrainPreview& preview, TerrainChecker& c);  // V3D-14 r14 T300
 // terrain_check_perf.cpp (V3D-10).
 void run_perf_checks(TerrainPreview& preview, TerrainChecker& c);
 void run_quality_key_check(TerrainPreview& preview, TerrainChecker& c);
@@ -171,6 +172,7 @@ private:
     void compare(TerrainPreview& preview) {
         if (preview.v9_on()) {
             run_v9_checks(preview, c_);  // V3D-09: T86 to T88, T90, T91, T93, T94
+            run_meadow_shrub_check(preview, c_);  // V3D-14 r14: T300
         }
         run_perf_checks(preview, c_);  // V3D-10: T99 and T102 (default), T100 (--look-v3d09 all)
         // T113 (headset feedback 2, K): every model within 10 m of the camera

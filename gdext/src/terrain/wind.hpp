@@ -43,12 +43,14 @@ inline constexpr int WIND_BASE_PM = 250;  // B_w until part 4 sets wind_base_pm 
 
 // --- 7.2 What sways ---------------------------------------------------------------------------
 
-enum class SwayClass : int { still = 0, grass, herb, tree, shrub, dead };
+// r14 (7.10): conifer and conifer_shrub, the stiff conifers' trees and shrubs.
+enum class SwayClass : int { still = 0, grass, herb, tree, shrub, dead, conifer, conifer_shrub };
 struct SwayLook {
     double amp = 0.0;      // cover: metres at the tip; models: per metre of the instance's height H
     double h0 = 0.0;       // the height fraction below which nothing moves
     double freq = 0.0;     // Hz
     double flutter = 0.0;  // leaves: metres (vertical); else 0
+    double rigid = 0.0;    // r14: 1 = the travelling phase and the gust read the instance origin, not the vertex (the plant moves as one)
 };
 // Cover kinds c0 to c11 (V3D-09): c0, c1, c7, c10, c11 grass; c2, c6, c8, c9
 // herbs; c3 litter, c4 twigs, c5 stones still.
@@ -57,6 +59,20 @@ struct SwayLook {
 [[nodiscard]] SwayClass model_sway_class(int species_kind) noexcept;
 // 7.2's table; `leaf` gives the flutter of trees (r13: 0.16 m) and shrubs (0.10 m).
 [[nodiscard]] SwayLook sway_look(SwayClass c, bool leaf) noexcept;
+
+// r14 (7.10, Paul's run of 2026-12-18: a conifer "is going to have less
+// movement than the more dangly birch style trees ... a slight swaying of the
+// tree overall, leaves following the trunk"): every species slot has a sway
+// kind. Stiff conifers bend as one from the foot (h0 0, no flutter, rigid
+// phase), slower and less than broadleaves; dangly broadleaves (birch,
+// aspen) and other broadleaves sway as r13; dead trees as r13; snags,
+// stumps and rocks are still.
+enum class SwayKind : int { still = 0, stiff_conifer, dangly_broadleaf, broadleaf, dead };
+[[nodiscard]] SwayKind slot_sway_kind(int slot) noexcept;
+[[nodiscard]] const char* sway_kind_name(SwayKind k) noexcept;
+// The class (7.2's row) of a slot's materials: its kind with its tree or
+// shrub size (conifer or conifer_shrub; tree or shrub; dead; still).
+[[nodiscard]] SwayClass slot_sway_class(int slot) noexcept;
 
 inline constexpr double FLUTTER_HZ = 0.7;  // r13: the leaves' flutter (r12: 1.8 Hz, a shiver too small to see)
 inline constexpr int WIND_RADIUS_DEFAULT = 30;  // D, m (Q-V3D-14-3)
