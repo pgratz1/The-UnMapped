@@ -9,6 +9,9 @@
 #include <new>
 #include <optional>
 #include <string>
+#include <array>
+#include <charconv>
+#include <span>
 #include <utility>
 #include <vector>
 
@@ -199,7 +202,17 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
             in.races = t.races;
             std::optional<std::vector<derive::PlanKit>> k = derive::plan_kits_from_rows(kits.value());
             if (!k) {
-                return db::Error{db::ErrorCode::corrupt_layer, "site_plan: kit rows cannot be read"};
+                std::int64_t bad = 0;   // PL6: a row that cannot be read is not canonical
+                for (const db::PlanKitRow& row : kits.value()) {
+                    if (!derive::plan_kits_from_rows(std::span<const db::PlanKitRow>(&row, 1))) {
+                        bad = row.race;
+                        break;
+                    }
+                }
+                std::array<char, 24> digits{};
+                const auto conv = std::to_chars(digits.data(), digits.data() + digits.size(), bad);
+                return db::Error{db::ErrorCode::corrupt_layer,
+                                 "site_plan: kit " + std::string(digits.data(), conv.ptr) + " differs"};
             }
             in.kits = std::move(*k);
             in.settlements = t.settlements;
