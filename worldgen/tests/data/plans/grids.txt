@@ -357,7 +357,7 @@ expect s1 count kind 9 1
 end
 
 # 13. The elven ring (9.2): elf town, R 50, jitter 0, not walled (elf walled 8: city only): b = 50; ring radius
-# (50 * 650 div 1000) div 2 * 2 = 32; off(32, k) = round(d_k / 32) (no halves): width max(2, 5 - 2) = 3, race 2.
+# (50 * 525 div 1000) div 2 * 2 = 26 (integration: the elf ring is 525); off(26, k) = rnd(26 d_k, 1024): width max(2, 5 - 2) = 3, race 2.
 # r3: three field gates (rays 0, 8, then 4 over 12 by the smaller k) and their main streets come first: the ring is
 # part 8 (footprint 1, gates 2 to 4, main streets 5 to 7).
 grid elf_ring
@@ -368,7 +368,7 @@ civ 1 2 99 -
 settlement 1 8 8 1 100 1 3 1000 - 0
 expect s1 b 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50
 expect s1 gates 0:f 4:f 8:f
-expect s1 part 8 kind 5 use 2 race 2 width 3 ref 0 pts 0,-32;12,-30;23,-23;30,-12;32,0;30,12;23,23;12,30;0,32;-12,30;-23,23;-30,12;-32,0;-30,-12;-23,-23;-12,-30;0,-32
+expect s1 part 8 kind 5 use 2 race 2 width 3 ref 0 pts 0,-26;10,-24;18,-18;24,-10;26,0;24,10;18,18;10,24;0,26;-10,24;-18,18;-24,10;-26,0;-24,-10;-18,-18;-10,-24;0,-26
 end
 
 # 14. The orc grid (9.2), and a grid run cut by a plot (L-P15): orc town, R 50, jitter 0, k0 0: Rk = 36 40 52 40 (x4)

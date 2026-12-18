@@ -23,7 +23,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608A_API 1   // (the same switch as worldgen/tests/derive/p6_08_api.hpp)
+#define UNMAPPED_P608A_API 1   // (the same switch as worldgen/tests/derive/p6_08_api.hpp)
 
 namespace {
 
@@ -122,13 +122,18 @@ TEST_CASE("cli P6-08 21: render --plan writes the box C +- (max r_k + 48) m at S
     for (const auto& v : ps[0]->pts) maxr = std::max(maxr, p608_f::isqrt(p608_f::norm2(p608_f::sub(v, C))) + 1);
     for (const int scale : {1, 2}) {
         CAPTURE(scale);
-        const fs::path out = sb.file("plan-" + std::to_string(scale));
-        fs::create_directories(out);
-        run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", std::to_string(scale), "--out", u8(out)});
-        std::vector<fs::path> pngs;
-        for (const auto& e : fs::directory_iterator(out)) pngs.push_back(e.path());
-        REQUIRE(pngs.size() == 1U);
-        CHECK(pngs[0].filename().string().find(".plan-" + p608_f::d(row[2].integer) + ".png") != std::string::npos);
+        // --out is a file path (output.cpp): scale 1 names its file, scale 2 takes the default `<stem>.plan-<id>.png`
+        fs::path png;
+        if (scale == 1) {
+            png = sb.file("plan-1.png");
+            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", "1", "--out", u8(png)});
+        } else {
+            png = sb.out_dir() / ("world.plan-" + p608_f::d(row[2].integer) + ".png");
+            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", std::to_string(scale)});
+        }
+        REQUIRE(fs::exists(png));
+        std::vector<fs::path> pngs{png};
+        CHECK(pngs[0].filename().string().find("plan-") != std::string::npos);
         const pngtest::Image img = pngtest::decode(read_bytes(u8(pngs[0])));
         REQUIRE(img.ok);
         // side = (2 * (max r_k + 48) + 1) * S, max r_k read back from the vertices within 1 m (rounding of off)

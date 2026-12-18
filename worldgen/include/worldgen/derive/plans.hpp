@@ -176,7 +176,7 @@ inline constexpr int DISTRICT_OLD_TOWN = 1, DISTRICT_HOMES = 2, DISTRICT_CRAFT =
 // --- 4: point blobs -------------------------------------------------------------------------
 [[nodiscard]] std::vector<std::uint8_t> encode_plan_points(std::span<const PlanVec> points);
 // nullopt for a blob that is not canonical (non-minimal varint, trailing
-// bytes, truncated, n = 0, or a value outside int32).
+// bytes, truncated, or a value outside int32); n = 0 gives an empty list.
 [[nodiscard]] std::optional<std::vector<PlanVec>> decode_plan_points(std::span<const std::uint8_t> blob);
 
 // --- 6: ground at sub-cell points -------------------------------------------------------------

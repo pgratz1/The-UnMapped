@@ -422,7 +422,7 @@ std::vector<std::uint8_t> encode_plan_points(std::span<const PlanVec> points) {
 std::optional<std::vector<PlanVec>> decode_plan_points(std::span<const std::uint8_t> blob) {
     std::size_t at = 0;
     const std::optional<std::uint64_t> n = get_varint(blob, at);
-    if (!n || *n == 0U || *n > blob.size()) {
+    if (!n || *n > blob.size()) {   // n = 0 decodes to an empty list (the test notes' reading; PL3 refuses an empty part)
         return std::nullopt;
     }
     std::vector<PlanVec> out;

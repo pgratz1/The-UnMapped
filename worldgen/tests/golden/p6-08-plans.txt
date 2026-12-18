@@ -59,8 +59,8 @@ kit_field clear 0 1000
 kit_field thin 0 96
 kit_field square 0 2000
 kit_field lanes 0 8
-kit dwarf 900 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 60 1500 300 0 0 0 6 2 28 4 500 6 1000 24 1000 0
-kit elf 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 200 600 1000 1 650 0 5 4 8 6 350 2 600 48 800 2
+kit dwarf 900 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 60 1500 300 0 0 0 6 2 28 4 500 6 1000 24 500 0
+kit elf 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 200 600 1000 1 525 0 5 4 8 6 350 2 600 48 800 2
 kit faerie 600 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 100 600 1000 1 500 0 3 0 0 0 500 7 0 16 600 0
 kit goblin 900 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 300 800 600 1 0 0 4 3 16 2 300 8 1000 24 0 1
 kit human 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 80 400 1000 1 500 0 6 2 28 4 350 2 1000 32 1000 1
@@ -134,7 +134,7 @@ field gates_min_town 0 8 3
 field gates_min_city 0 8 4
 field gates_min_fortress 0 8 2
 field river_step_mm 0 100000 5000
-field turn_mm 0 10000 300
+field turn_mm 0 10000 85
 field straight_m 0 64 24
 field spike 0 2000 1350
 field grid_river_stop 0 1 1
@@ -525,7 +525,10 @@ spike 1350 16 16 16 4 16 4 16 16 16 16 16 16 16 16 16 16 | 16 16 12 4 4 4 12 16 
 spike 1000 40 0 40 40 40 40 40 40 40 40 40 40 40 40 40 40 | 20 0 20 40 40 40 40 40 40 40 40 40 40 40 40 40
 spike 2000 40 0 40 40 40 40 40 40 40 40 40 40 40 40 40 40 | 40 0 40 40 40 40 40 40 40 40 40 40 40 40 40 40
 spike 0 40 0 40 40 40 40 40 40 40 40 40 40 40 40 40 40 | 40 0 40 40 40 40 40 40 40 40 40 40 40 40 40 40
-spike 1350 10 2 10 2 10 2 10 2 10 2 10 2 10 2 10 2 | 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+spike 1350 10 2 10 2 10 2 10 2 10 2 10 2 10 2 10 2 | 10 2 10 2 10 2 10 2 10 2 10 2 10 2 10 2
+spike 1350 40 0 0 0 0 0 0 0 40 0 0 0 0 0 0 0 | 40 0 0 0 0 0 0 0 40 0 0 0 0 0 0 0
+spike 1350 40 4 0 0 0 0 0 0 40 0 0 0 0 0 0 0 | 40 4 0 0 0 0 0 0 40 0 0 0 0 0 0 0
+spike 1350 30 30 0 30 0 30 0 30 30 0 30 0 30 0 30 30 | 30 20 0 0 0 0 0 20 20 0 0 0 0 0 20 30
 fieldgates 4 k0 4 min 2 dry 1111111111111111 b0 46 r 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 | 12
 fieldgates 4 k0 4 min 3 dry 1111111111111111 b0 46 r 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 | 12,0
 fieldgates - k0 5 min 4 dry 1111111111111111 b0 46 r 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 | 5,13,1,9
@@ -563,7 +566,7 @@ example26 ray1 j 40 f 1040 R1 46 off30 11 -28
 example26 spike r1 30 r9 28
 example26 fieldgate 13
 example26 street kstar 12 cands 32,0 33,3 33,-3 progress 1584 dists 1024 1098 1098
-example26 street keys 400 450 450 P1 32,0
+example26 street keys 400 235 235 P1 33,3
 example26 straight 576 576
 example26 lane r0 36 ring 22
 example26 sectors 5,5,1,1
@@ -1614,11 +1617,11 @@ grid elf_ring s1 r 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50
 grid elf_ring s1 w 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50
 grid elf_ring s1 gates 0:f 4:f 8:f
 grid elf_ring s1 lanes 2:short 6:short 10:short 12:short 14:short
-grid elf_ring s1 lane 2 short 31,-31;25,-25
-grid elf_ring s1 lane 6 short 31,31;25,25
-grid elf_ring s1 lane 10 short -31,31;-25,25
-grid elf_ring s1 lane 12 short -44,0;-36,0;-35,0
-grid elf_ring s1 lane 14 short -31,-31;-25,-25
+grid elf_ring s1 lane 2 short 31,-31;25,-25;20,-20
+grid elf_ring s1 lane 6 short 31,31;25,25;20,20
+grid elf_ring s1 lane 10 short -31,31;-25,25;-20,20
+grid elf_ring s1 lane 12 short -44,0;-36,0;-29,0
+grid elf_ring s1 lane 14 short -31,-31;-25,-25;-20,-20
 grid elf_ring s1 gridstops 0 spike_emptied 0 seat_stage 0
 grid elf_ring s1 ray 0 r 50 Rk 50
 grid elf_ring s1 ray 1 r 50 Rk 50
@@ -1656,7 +1659,7 @@ grid elf_ring s1 part 4 kind 4 use 3 race 2 width 3 ref 0 pts 2,50;-2,50
 grid elf_ring s1 part 5 kind 5 use 1 race 2 width 3 ref 0 pts 0,-50;0,-42;0,-34;0,-26;0,-18;0,0
 grid elf_ring s1 part 6 kind 5 use 1 race 2 width 3 ref 0 pts 50,0;42,0;34,0;26,0;18,0;0,0
 grid elf_ring s1 part 7 kind 5 use 1 race 2 width 3 ref 0 pts 0,50;0,42;0,34;0,26;0,18;0,0
-grid elf_ring s1 part 8 kind 5 use 2 race 2 width 3 ref 0 pts 0,-32;12,-30;23,-23;30,-12;32,0;30,12;23,23;12,30;0,32;-12,30;-23,23;-30,12;-32,0;-30,-12;-23,-23;-12,-30;0,-32
+grid elf_ring s1 part 8 kind 5 use 2 race 2 width 3 ref 0 pts 0,-26;10,-24;18,-18;24,-10;26,0;24,10;18,18;10,24;0,26;-10,24;-18,18;-24,10;-26,0;-24,-10;-18,-18;-10,-24;0,-26
 grid elf_ring s1 part 9 kind 7 use 10 race 2 width 0 ref 0 pts 8,-8;-8,-8;-8,8;8,8
 grid elf_ring s1 part 10 kind 8 use 1 race 2 width 0 ref 0 pts 0,-17;7,-16;12,-12;16,-7;17,0;16,7;12,12;7,16;0,17;-7,16;-12,12;-16,7;-17,0;-16,-7;-12,-12;-7,-16
 grid elf_ring s1 part 11 kind 8 use 2 race 2 width 0 ref 0 pts 0,-50;19,-46;35,-35;46,-19;50,0;17,0;16,-7;12,-12;7,-16;0,-17
@@ -2314,10 +2317,76 @@ grid seat_square_slot s1 part 18 kind 7 use 11 race 5 width 0 ref 1 pts 6,-6;-6,
 grid seat_square_slot s1 part 19 kind 8 use 2 race 5 width 0 ref 0 pts 0,-8;3,-7;6,-6;7,-3;8,0;7,3;6,6;3,7;0,8;-3,7;-6,6;-7,3;-8,0;-7,-3;-6,-6;-3,-7
 grid seat_square_slot s1 row 1 4 1 5 5 6000 8 8 1000 0 0 9 0 0 0 0 0 1000 32
 grid seat_square_slot meta empty 0 landmarks_unplaced 0 floor_applied 0 rays_cut 0
-case plans-small-0-512 plans 43 parts 556
-case plans-small-0-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+grid field_gate_shore s1 R 50 Rcap 54 walled 1 empty 0
+grid field_gate_shore s1 C 0,0 k0 0
+grid field_gate_shore s1 r 24 26 34 50 50 50 50 50 50 50 50 50 50 50 34 26
+grid field_gate_shore s1 w 24 26 34 50 50 50 50 50 50 50 50 50 50 50 34 26
+grid field_gate_shore s1 gates 3:f 7:f 11:f
+grid field_gate_shore s1 lanes 0:start 1:short 2:short 4:short 5:short 6:short 8:short 9:short 10:short 12:short 13:short 14:short 15:short
+grid field_gate_shore s1 lane 0 start -
+grid field_gate_shore s1 lane 1 short 5,-13
+grid field_gate_shore s1 lane 2 short 16,-16;14,-12
+grid field_gate_shore s1 lane 4 short 38,0;30,0;25,0
+grid field_gate_shore s1 lane 5 short 35,15;28,12;23,10
+grid field_gate_shore s1 lane 6 short 27,27;21,21;18,18
+grid field_gate_shore s1 lane 8 short 0,38;0,30;0,25
+grid field_gate_shore s1 lane 9 short -15,35;-12,28;-10,23
+grid field_gate_shore s1 lane 10 short -27,27;-21,21;-18,18
+grid field_gate_shore s1 lane 12 short -38,0;-30,0;-25,0
+grid field_gate_shore s1 lane 13 short -35,-15;-28,-12;-22,-9
+grid field_gate_shore s1 lane 14 short -16,-16;-10,-13
+grid field_gate_shore s1 lane 15 short -5,-13
+grid field_gate_shore s1 gridstops 0 spike_emptied 0 seat_stage 0
+grid field_gate_shore s1 ray 0 r 24 Rk 50
+grid field_gate_shore s1 ray 1 r 26 Rk 50
+grid field_gate_shore s1 ray 2 r 34 Rk 50
+grid field_gate_shore s1 ray 3 r 50 Rk 50
+grid field_gate_shore s1 ray 4 r 50 Rk 50
+grid field_gate_shore s1 ray 5 r 50 Rk 50
+grid field_gate_shore s1 ray 6 r 50 Rk 50
+grid field_gate_shore s1 ray 7 r 50 Rk 50
+grid field_gate_shore s1 ray 8 r 50 Rk 50
+grid field_gate_shore s1 ray 9 r 50 Rk 50
+grid field_gate_shore s1 ray 10 r 50 Rk 50
+grid field_gate_shore s1 ray 11 r 50 Rk 50
+grid field_gate_shore s1 ray 12 r 50 Rk 50
+grid field_gate_shore s1 ray 13 r 50 Rk 50
+grid field_gate_shore s1 ray 14 r 34 Rk 50
+grid field_gate_shore s1 ray 15 r 26 Rk 50
+grid field_gate_shore s1 count kind 1 1
+grid field_gate_shore s1 count kind 2 0
+grid field_gate_shore s1 count kind 3 1
+grid field_gate_shore s1 count kind 4 3
+grid field_gate_shore s1 count kind 5 4
+grid field_gate_shore s1 count kind 6 0
+grid field_gate_shore s1 count kind 7 1
+grid field_gate_shore s1 count kind 8 5
+grid field_gate_shore s1 count kind 9 0
+grid field_gate_shore s1 count kind 10 0
+grid field_gate_shore s1 below -
+grid field_gate_shore s1 cut 5 unplaced 0
+grid field_gate_shore s1 b 20 22 30 46 46 46 46 46 46 46 46 46 46 46 30 22
+grid field_gate_shore s1 part 1 kind 1 use 0 race 5 width 0 ref 0 pts 0,-24;10,-24;24,-24;46,-19;50,0;46,19;35,35;19,46;0,50;-19,46;-35,35;-46,19;-50,0;-46,-19;-24,-24;-10,-24
+grid field_gate_shore s1 part 2 kind 3 use 2 race 5 width 3 ref 0 pts 0,-20;8,-20;21,-21;42,-18;46,0;42,18;33,33;18,42;0,46;-18,42;-33,33;-42,18;-46,0;-42,-18;-21,-21;-8,-20;0,-20
+grid field_gate_shore s1 part 3 kind 4 use 3 race 5 width 4 ref 0 pts 41,-21;43,-15
+grid field_gate_shore s1 part 4 kind 4 use 3 race 5 width 4 ref 0 pts 21,41;15,43
+grid field_gate_shore s1 part 5 kind 4 use 3 race 5 width 4 ref 0 pts -41,21;-43,15
+grid field_gate_shore s1 part 6 kind 5 use 1 race 5 width 4 ref 0 pts 42,-18;35,-15;28,-12;21,-9;0,0
+grid field_gate_shore s1 part 7 kind 5 use 1 race 5 width 4 ref 0 pts 18,42;15,35;12,28;9,21;0,0
+grid field_gate_shore s1 part 8 kind 5 use 1 race 5 width 4 ref 0 pts -42,18;-35,15;-28,12;-21,9;0,0
+grid field_gate_shore s1 part 9 kind 5 use 2 race 5 width 4 ref 0 pts 0,-10;4,-9;10,-10;20,-8;22,0;20,8;16,16;8,20;0,22;-8,20;-16,16;-20,8;-22,0;-20,-8;-10,-10;-4,-9;0,-10
+grid field_gate_shore s1 part 10 kind 7 use 10 race 5 width 0 ref 0 pts 10,-10;-10,-10;-10,10;10,10
+grid field_gate_shore s1 part 11 kind 8 use 1 race 5 width 0 ref 0 pts 0,-8;3,-8;8,-8;16,-7;17,0;16,7;12,12;7,16;0,17;-7,16;-12,12;-16,7;-17,0;-16,-7;-8,-8;-3,-8
+grid field_gate_shore s1 part 12 kind 8 use 2 race 5 width 0 ref 0 pts 0,-24;10,-24;24,-24;46,-19;50,0;17,0;16,-7;8,-8;3,-8;0,-8
+grid field_gate_shore s1 part 13 kind 8 use 2 race 5 width 0 ref 0 pts 50,0;46,19;35,35;19,46;0,50;0,17;7,16;12,12;16,7;17,0
+grid field_gate_shore s1 part 14 kind 8 use 2 race 5 width 0 ref 0 pts 0,50;-19,46;-35,35;-46,19;-50,0;-17,0;-16,7;-12,12;-7,16;0,17
+grid field_gate_shore s1 part 15 kind 8 use 2 race 5 width 0 ref 0 pts -50,0;-46,-19;-24,-24;-10,-24;0,-24;0,-8;-3,-8;-8,-8;-16,-7;-17,0
+grid field_gate_shore s1 row 1 4 1 5 5 6000 8 8 1000 0 0 50 0 1 0 0 0 1000 32
+grid field_gate_shore meta empty 0 landmarks_unplaced 0 floor_applied 0 rays_cut 5
+case plans-small-0-512 plans 43 parts 562
+case plans-small-0-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-small-0-512 table site_plan 48e0e17e162c24ee58f56b361b19cd475608543200f6b2a23c2343b3c60cb014
-case plans-small-0-512 table plan_part 933483ccad61738da6e67705246104e626cc47b47fc5d8d0c1fa4187ba7d2038
+case plans-small-0-512 table plan_part ef6577bc428265e8c933009e9cdd673596b2dbfe1048140b188cc266bb54d0c3
 case plans-small-0-512 meta plans.empty 0
 case plans-small-0-512 meta plans.floor_applied 0
 case plans-small-0-512 meta plans.landmarks_unplaced 0
@@ -2331,8 +2400,8 @@ case plans-small-0-512 mixed = 7
 case plans-small-0-512 walled = 7
 case plans-small-0-512 gates = 84
 case plans-small-0-512 field_gates = 33
-case plans-small-0-512 streets = 145
-case plans-small-0-512 lanes = 29
+case plans-small-0-512 streets = 151
+case plans-small-0-512 lanes = 35
 case plans-small-0-512 bridges = 29
 case plans-small-0-512 landmarks = 19/6/2/12/1/0/0
 case plans-small-0-512 landmarks_unplaced = 0
@@ -2343,46 +2412,46 @@ case plans-small-0-512 quays = 0
 case plans-small-0-512 landings = 0
 case plans-small-0-512 empty = 0
 case plans-small-0-512 floor_applied = 0
-case plans-small-0-512 parts = 556
-case plans-small-0-512 point_bytes = 9128
-case plans-small-0-512 plan 1 s1 efa8b9fa8ec58ae33d1f9c958a5c8d613e9081b4ea95724199677d336beee268
-case plans-small-0-512 plan 2 s2 7ee2d95ad02c4ad12ec7c002343fadc4b86faa1f19d035f3709e999ded3a6f2a
-case plans-small-0-512 plan 3 s3 1b8b9ece3cb4048c3c82cd1993f01bd969543695492a52afc9a663bd674ab488
-case plans-small-0-512 plan 4 s4 814c21d484cc7062696fd1f55ff56cd817bda808be7909628608e36254b2f6ca
+case plans-small-0-512 parts = 562
+case plans-small-0-512 point_bytes = 9210
+case plans-small-0-512 plan 1 s1 fd1c58d2bf4ea2b0b5fee25314b8aa47f2117e80c9f272fc4f420929bd205192
+case plans-small-0-512 plan 2 s2 374585ea6b68dd719d5d1cdf260adbe1f51526cdfcf0a698c52b87eb26f21057
+case plans-small-0-512 plan 3 s3 540badd1b7e2c66fd471256d4648917cdc1a2f5541e10b0bb1dd77e44b7b4f9c
+case plans-small-0-512 plan 4 s4 f4f388c7151bfe244bb7b4d42ca9a9362522d14612b848986656081943cfeb13
 case plans-small-0-512 plan 5 s5 c95e21fa2fd45e2f2796bea489841a9de0d29862a4b02fe3611a0b894604cc79
-case plans-small-0-512 plan 6 s6 b8113714aac2b45d9d545ac1e6324b39d4947a0d9bc405bd80563236d0466716
-case plans-small-0-512 plan 7 s7 f968faa1c3856875b32d3f5b7b9a0ad3eec1002abaf1680f4c6abe1927aaf348
-case plans-small-0-512 plan 8 s8 f7346ff9e2f643ae3a17bfef2f1463660153dd652ba4267e401cb21146923f04
-case plans-small-0-512 plan 9 s9 8ad66ff08cf81fe2d43a844e8af9118f5e63124c8c7e36acc1298a63d1d2714b
+case plans-small-0-512 plan 6 s6 0f8280d267aceed66bcbd933610ede10ffd19f94b90e669b7825ea66a5fa51d0
+case plans-small-0-512 plan 7 s7 6f4ab2ec5a96edcf91d8c663894867bf8cd0d1b44368b62a94b2b6d2519bbe55
+case plans-small-0-512 plan 8 s8 d4e5d6a27104c8837ee3e16c3e4aefbe6d1f3005a063a37b693d58f2cc9018b3
+case plans-small-0-512 plan 9 s9 59b3d4f9db6f36b4b345f5f06c19d36a3d15b3704c27ee6f8c1dbcde437d7d7a
 case plans-small-0-512 plan 10 s10 c9df72baa67a709ab01621155e4ba3b8cda257fc2180b1b5123716e9247f868e
 case plans-small-0-512 plan 11 s11 792c0718d20af1d62d271ec37356b88e86c796c091201de1430163734e2da693
 case plans-small-0-512 plan 12 s12 995bc81489cc3af7cc620cf095413e321d04ae7974752d456a14d38300b410b2
 case plans-small-0-512 plan 13 s13 5b4671e0c0e83f51db7a55fb882af06fa8373653d6774d0b1c9c3403f7082c45
 case plans-small-0-512 plan 14 s14 165b9f2a123f6ce583d6b5fb4a077efab0fd093ec5cf0489bd67426db7f29a48
-case plans-small-0-512 plan 15 s15 cc898d9f24b657cab8729aeafc42a830f300ce685ac85d9f908a7460eae9b048
-case plans-small-0-512 plan 16 s16 0145d9d83fa7149b655422793a00c01eb5280fb2161250ee26fb631daf4e0c54
+case plans-small-0-512 plan 15 s15 5222e07db1c43d05c0c9f214cb9187d37e21df7ab597bb23f7d3ebb714315712
+case plans-small-0-512 plan 16 s16 c3868efbe9e7f8101b3111c99189ff05bb12b7bc432add7c763a259c7c99f1c5
 case plans-small-0-512 plan 17 s17 43ff403c0f1dd1bf2e908e1c20431e1c4f060ef6867db81628906819baaa729c
 case plans-small-0-512 plan 18 s18 2e803e20a0ccd87ba0ba996bbacdd8dab38f039bbca5409d13412055f1c54b5e
-case plans-small-0-512 plan 19 s19 3d3ce1573d40d168151c5e4be5fa02736d0ba21a359c8ea006f595502f21f8d7
+case plans-small-0-512 plan 19 s19 586e71ce073685b955a732fd46fd0eff551a24624479aef77a14ec615ef6724e
 case plans-small-0-512 plan 20 s20 1c9832ac74211f50095cb8c80434e8498ed5a6f1311159f3f85d3d408b82bfd9
-case plans-small-0-512 plan 21 s21 a02df19a5e7dd310693f3cd711afa58e6d09b3d5141e9198f5e6e25ab477d52e
-case plans-small-0-512 plan 22 s22 f504ee3110015b2ac9fcb21ab20ef33089b15d6482ad4483e9e73bba74733d35
-case plans-small-0-512 plan 23 s23 fe5db09daa898ce77e70fd8e1411afd576a7261871b5cbd03a70d555035ef1f8
-case plans-small-0-512 plan 24 s24 22f5c078007fa700fd5610955bbffcf09b1471f832776ca3ef429112aeac1233
-case plans-small-0-512 plan 25 s25 db78e14ce9713d3ae94398aa6c1ad72f7f29fe28ce1d39125ee4fc57f1b40823
-case plans-small-0-512 plan 26 s26 d03eeaa580d86676fa31bae0d922eb1792f7b43d2a24b15140b0b341a497bfb6
+case plans-small-0-512 plan 21 s21 9d933590dbec092ba385f6a1764d52b0e886d31a09ae4c7a301629adec3e32ab
+case plans-small-0-512 plan 22 s22 9711f8ed26337a96b41ca1abdfa4280e3204a90049230de3207d804b0fe6fff6
+case plans-small-0-512 plan 23 s23 f56dbef4d28ce9a08029534aeaed3bb36425bc0e99145d5982da93a82c2fbb31
+case plans-small-0-512 plan 24 s24 96a6ed5ff3a90bdf1078c3d29a53474e7fa31df3731c25dca336e76a26f41b00
+case plans-small-0-512 plan 25 s25 5176df7c23f32df8b4efe25019875eb5eed0b38d6b81b1f9ea571e88ddf3e8bb
+case plans-small-0-512 plan 26 s26 e33a3d4417d10d8d30ec7f39e6d770b3aa243279ed09aa5d4aa3e2e1e7f2967c
 case plans-small-0-512 plan 27 s27 eea4d8165b583cac457842f8fe2dbef4853315883cdba842758bb8652d26638e
 case plans-small-0-512 plan 28 s28 004c4460371de35ffd311e5575f057dd8de798ae1aafff914be6604660c90a86
 case plans-small-0-512 plan 29 s29 8f46dc4273a9737802c921b7da0bf1be3f160d68a42677b7a074d891423f2fba
-case plans-small-0-512 plan 30 s30 90419c9873b8173dbb05805193bae32437f3512dff6ac28ce0794b2f7a2749f0
+case plans-small-0-512 plan 30 s30 5640ffdce56d9c05b04b6bbf93a322a45662255c07e12ac255c74f4c0323d10a
 case plans-small-0-512 plan 31 s31 293d9a0df3430d6a21e9c4415f1490f3f35c17d75f1b7cea43ae738749fd925d
 case plans-small-0-512 plan 32 s32 7c1f88812edebd0e394ffbffedbefa9a2ffe66e61700a21b0bd4f7fbe5b0e267
 case plans-small-0-512 plan 33 s33 eaebb8b31c2ffda1409402279f0b3c572e43e62150c9b1685c32e5045bd272c9
 case plans-small-0-512 plan 34 s34 b802924e5646bd20ce017dcc80c208b93170a8bdb56294e1f09bd29d52410e36
 case plans-small-0-512 plan 35 s35 5e84cc0a097965f0d6bc65fd68ea443e8194ac753273a00e05d6a61b01e12385
 case plans-small-0-512 plan 36 s36 e1c4eb34a0854f795c973fec592b29d21cad7a40b66cba45d4014738c112d882
-case plans-small-0-512 plan 37 s37 c8022d382a690d94c8b8b66f492fe59ab930c4dcf61bb056e532c0ea14f40586
-case plans-small-0-512 plan 38 s38 7ea856f532554dc43e6f5f8e378f53a7d9d8ea450bae6dc76c30cf57d31ceb64
+case plans-small-0-512 plan 37 s37 8063d66a7e7e52743afd4398c59d36db1fe4e407781fa5e0b7ac727bc58267eb
+case plans-small-0-512 plan 38 s38 0424f259eea1b32443c7cbcbe08bc282467da553af443b68f116ba847ba042f1
 case plans-small-0-512 plan 39 s39 52ce70f13e6fd9b2c092bc5bdbc3ae6a5feda25c438f4e5affe46b1fbbdf2950
 case plans-small-0-512 plan 40 s40 97a8a674aa34f73e52c1f855571437024c5d5c9e5d51da36cafca32b781b2a93
 case plans-small-0-512 plan 41 s41 f90868b4343edfb493c7a03025ecd83072fcd52408fd57a60fe637d69e094a46
@@ -2450,10 +2519,10 @@ reader meta_counter site_plan: meta differs
 reader kit_rays_short site_plan: kit 1 differs
 reader kit_size_in_range site_plan: meta differs
 reader street_moved site_plan: p1 differs from the rules
-case plans-small-1-512 plans 56 parts 893
-case plans-small-1-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-small-1-512 plans 56 parts 909
+case plans-small-1-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-small-1-512 table site_plan 291ee1d268bcfb54623c194f83cfdb04ce8147ad5eba7db797f88a6edd1078cc
-case plans-small-1-512 table plan_part 7b991a0970fca1d1b2e88355a76e94ba3cefe121c3aff9cc68788bf34f3ba5ad
+case plans-small-1-512 table plan_part 3b872debb4904df21fb97b28bc1183f60b363de8fcb2a15570b8e9198e32160c
 case plans-small-1-512 meta plans.empty 0
 case plans-small-1-512 meta plans.floor_applied 0
 case plans-small-1-512 meta plans.landmarks_unplaced 0
@@ -2467,9 +2536,9 @@ case plans-small-1-512 mixed = 2
 case plans-small-1-512 walled = 8
 case plans-small-1-512 gates = 147
 case plans-small-1-512 field_gates = 54
-case plans-small-1-512 streets = 282
-case plans-small-1-512 lanes = 110
-case plans-small-1-512 bridges = 34
+case plans-small-1-512 streets = 299
+case plans-small-1-512 lanes = 128
+case plans-small-1-512 bridges = 33
 case plans-small-1-512 landmarks = 19/8/4/9/3/0/1
 case plans-small-1-512 landmarks_unplaced = 0
 case plans-small-1-512 across_p50 = 137
@@ -2479,64 +2548,64 @@ case plans-small-1-512 quays = 0
 case plans-small-1-512 landings = 0
 case plans-small-1-512 empty = 0
 case plans-small-1-512 floor_applied = 0
-case plans-small-1-512 parts = 893
-case plans-small-1-512 point_bytes = 14140
-case plans-small-1-512 plan 1 s1 187e0cc2c9b9f88670b48097b74d6c3fdfe58a0f9d4c50058ea1e7a97b32335d
-case plans-small-1-512 plan 2 s2 109f8d2ef05dcf9b94441243e99077f602b7653fd10b76a95ec243ff3af30c5f
-case plans-small-1-512 plan 3 s3 723b596702a8d21831fe44b3cde23b6d591ddee83740d1716e01101e8466eca5
-case plans-small-1-512 plan 4 s4 0e1a578b4afbc7ef7b5edd424e221d6b251c3172e51e8d730c1c8e92fa0329f3
-case plans-small-1-512 plan 5 s5 18c3405bd98db47def1290a3d371fb465c05cf1739ed8088b8fa9f777f6b1a39
-case plans-small-1-512 plan 6 s6 0f94b7ed3df453d2a1c73fe53a833f21133598ef3d481d77247336949ea5d6a4
-case plans-small-1-512 plan 7 s7 17ae5981163790dd3d1c8c3016a5afaf502028bdec10c7bcbad04c23f0e565ab
-case plans-small-1-512 plan 8 s8 08d36dcd1add2b3829efd9a184da5bf8c4c43b90ef843ee68ec3381c9278994a
+case plans-small-1-512 parts = 909
+case plans-small-1-512 point_bytes = 14366
+case plans-small-1-512 plan 1 s1 95b3f7acebc691a9cfd1a991f70fd8b5381149fcd6d8a338ff3628c830dc9614
+case plans-small-1-512 plan 2 s2 72a34ca1242e3b8dca1440ca68ef40ac096d15a1d846057a10038571e1986dc8
+case plans-small-1-512 plan 3 s3 b34f9c423258438331776632d730f13928ef431a5cdf8bbc2bd63f14e67129c5
+case plans-small-1-512 plan 4 s4 4e3dd53932c4a96a72846fb07d56d15b4f0ff8fe9c96fabb50dd13aaaa50ea3d
+case plans-small-1-512 plan 5 s5 49ad1003552b700bed812603d457bd6f7aa3e0d60d70c887b2a484b65323fcf9
+case plans-small-1-512 plan 6 s6 94e5e56f2318e5b4c422bc8ea2c907d1bdcc797308b15b3026b2b496cfef4753
+case plans-small-1-512 plan 7 s7 07d65160ed3cdcd884849de3af0fe6d747555cb3b38e7247675c2b30ae049b6c
+case plans-small-1-512 plan 8 s8 b65bd18a76407ce7441780a0078ec49b2e6771522a0489e1b0b36f75f01959df
 case plans-small-1-512 plan 9 s9 25bd556be8ec4b54b800392a56359ffebf9ab262769571928e332bd62a545c80
-case plans-small-1-512 plan 10 s10 00cda7c44616eb856679f4ea845d633ea4924d30c73134be01a01eb3dd7b900b
+case plans-small-1-512 plan 10 s10 9fecd7ddd038aa417aff315b3d0c8965b0ddeb5987d1370a4a0f82a41efd7c5f
 case plans-small-1-512 plan 11 s11 cfc1710d1b7e695e79ae71a05656f1b38c02cee4889554de9b60c2b29635a693
 case plans-small-1-512 plan 12 s12 703b960b601eb1a5b8beabc52e35b04e4f4d89c61c3a8b36a16e89e43788dca7
-case plans-small-1-512 plan 13 s13 1aef71e235e983cda96772c65be94b252e40a05284393952b00a1d12f29c9bea
-case plans-small-1-512 plan 14 s14 3de9ebc764231c030e11966ac329397672e839fc0a647ac3b0fb37a191ece0d6
-case plans-small-1-512 plan 15 s15 188d5e3675de93288e143fb6a0abf0a3c4bfe825ddb18b6d2c6c275442893b72
+case plans-small-1-512 plan 13 s13 31182890350d65aa8a6a91ebd5a46d368c3bb69b20dd103d894fa4adacb16056
+case plans-small-1-512 plan 14 s14 d4e5c235c0cb4d8cdf0d3619783c57c31104f03da749a3024b6c97a66dfd8638
+case plans-small-1-512 plan 15 s15 95b6b87c9783c38181baf3e697f722d39a5d80fd5ee29f36d619d1d33752b9e8
 case plans-small-1-512 plan 16 s16 6f0aff4940254331b6be6c9059c4063c3ffeb303e19b1b8ee7b72327101d2340
-case plans-small-1-512 plan 17 s17 825ba250ff66a532706deeb34f2b7d14e256a64c8730c93cc9491546cfe66f1f
+case plans-small-1-512 plan 17 s17 2e470d877f62c4791d1a24c2bac04718b2f0a4ae9f49d75d5c302ae44b5ec1bc
 case plans-small-1-512 plan 18 s18 8eb0b3ae8f1d0d887d4f3ee5b21fd4c3cb5aea344c3914446efcb7b628be92a5
-case plans-small-1-512 plan 19 s19 03f441e430901cab448b98ce4bb4d2d94179d61eee136419732ee7defd4366ed
+case plans-small-1-512 plan 19 s19 52eebda7acc46c241a7567e167273a5d8f946d611efe1483842fd8853507dee2
 case plans-small-1-512 plan 20 s20 aed1c863817c079e8e1b369f37bbd655aa697fc07323cd29edf76e7ddf51e50f
-case plans-small-1-512 plan 21 s21 69c59ea329191d6fd2af8bae6a07b5f26a64e4af02321328122ccf1127a575e1
-case plans-small-1-512 plan 22 s22 6ce24dbcfc81bfc7ae027eb7dab93c705f019f1d9a8e63f5d68bacebb81a9ba9
+case plans-small-1-512 plan 21 s21 6ae863976431192c7271daac5f6c22d49c9692b87c5e981a5da9e4535c1710c5
+case plans-small-1-512 plan 22 s22 47ed14c9ee78657eddeacd7e583e4fbccf60da5baa67a5a88be309144e63a259
 case plans-small-1-512 plan 23 s23 a3903426525d763d565234460507cffb240e0d51ad2c9ed641f38d1709e5f8e8
-case plans-small-1-512 plan 24 s24 a3adca67e38d0d4afcd3aee1234e87c4fb405062aa8a831513fe6c365787181d
-case plans-small-1-512 plan 25 s25 8978cfeaba284b7c8f31b27322fb00b47632aa0cc6e49f0cf762ac86bf569f2f
+case plans-small-1-512 plan 24 s24 943d3013c72c0b8fb20f639e51ee72e6100f125b29875104e4f740c8a0257eba
+case plans-small-1-512 plan 25 s25 458ddc673895d9bfb2278e4a74775fb1bbe04b2e650251115214997407af8039
 case plans-small-1-512 plan 26 s26 7bee470df0ff6789e1de45ce791b2ce25e3b9936989c83237b558b6187517f7f
-case plans-small-1-512 plan 27 s27 86df2c375049290abf1983c7558118ff92180da75364c44979433c6dd2dcc8ef
+case plans-small-1-512 plan 27 s27 787f040c372734f4571c876061cd6934609489e98d46d944efa5e832466c7709
 case plans-small-1-512 plan 28 s28 b6641073b11aec4f64dc14a3a68681ddb9ffefef7eb89a9816e950a8ee3cd33f
 case plans-small-1-512 plan 29 s29 257b9e04cf147ad2d5f9e50a43350c788789f4d97d8a268e35c3cddcc10fb57b
-case plans-small-1-512 plan 30 s30 e4b8baf4f09f5117d0332103a4cd2fbaac4ad954c16fabd001161c6d20456d3b
-case plans-small-1-512 plan 31 s31 9c19ebcabe32989c2570be65dbcf5bbca4f2ebaeb2d06aef61f1573b00e9197d
+case plans-small-1-512 plan 30 s30 0a06087b8f5409dba4b8daae84a9a239254aa8520d96b7e85e2d90c1b7861b3c
+case plans-small-1-512 plan 31 s31 9e6d1dd34bd2684a4e5ebf7c95bb506c9c50489ea5a04df7de261b5fe0e91c03
 case plans-small-1-512 plan 32 s32 b8df2faf15cb8f52d7e3ee0a38556bb215f7ec6a46cb3c18a9fe5395f003e1ba
-case plans-small-1-512 plan 33 s33 3c9eef6a71786e416b520161124c8285279b19e181ac34e2163140ac7b5bb53a
-case plans-small-1-512 plan 34 s34 b55767eabe10e30e301e85dedfc16c96b26eaadd53382641cc99a0685d2b4ab1
+case plans-small-1-512 plan 33 s33 1fb6e898a6e1f25365656e948dabc5611d9680ebe99a13f86bc6b25b064a0e9d
+case plans-small-1-512 plan 34 s34 0aa2e317e86e7413f87d3ab27aefbbcc209d18b33383a8f800e00242aca3b1a7
 case plans-small-1-512 plan 35 s35 0c563af68109ccdeac625d36a23e358cb3a015cefed741dd92f070b3e9d1f686
-case plans-small-1-512 plan 36 s36 2c2f3f40a96ec715747494970a60939d12b2a074107ae812377c19cb9ab2514b
-case plans-small-1-512 plan 37 s37 be1262c6414213cd74595e67e42cb26ebc9815cc898a44ff21ccb6e1c551919d
+case plans-small-1-512 plan 36 s36 64ef4751bcf3d59f1a5b24b8e10bd7efc54ec98d7e4e44e37561ca535d96d506
+case plans-small-1-512 plan 37 s37 50507a0a768abc6f7efe8aac47c9c949420a30348fdde156fa414daa1b02bce7
 case plans-small-1-512 plan 38 s38 e22489a24013fbec45fa434d8df7891372edb27f2225c653a703fbbf4df8aec3
 case plans-small-1-512 plan 39 s39 8a1a734ca16f5ec6d7bf3aa03ce50c441b2ce23a2432fc2834a6c080d9fe0a8b
 case plans-small-1-512 plan 40 s40 ddc3040a5e38fcef6bee2c98c63f6e39bc8d507d4bc4f1714741f870fec40a65
 case plans-small-1-512 plan 41 s41 6d8b58a1e9556a648b923f0196b20a3eca976b630e60f6c292ff13bad692a032
-case plans-small-1-512 plan 42 s42 c2aa5237539d76c3a3c1c9f59758564502adc10314f315e9655400ab5dea7325
-case plans-small-1-512 plan 43 s43 d2a567e6de6b1b28b3a3097cd580c49113966fcdea04257a2d4ba768324a02a7
+case plans-small-1-512 plan 42 s42 f7679a83f83364d212937f737cad69f5a8c686b0f7c66e2979a6ebdd8ef80ef1
+case plans-small-1-512 plan 43 s43 823c2c7b31e2976e0dda79a28833136bdf6410e4c502a70c780d570ad207e458
 case plans-small-1-512 plan 44 s44 491a06baffb41dfb640d8d80c528a453201b150dff0e0bfc70f5c720b6d81c5d
-case plans-small-1-512 plan 45 s45 f65314b39eaf34343f6cf14412655d3a4d91e799bf330ed8f2402aee840c93c8
-case plans-small-1-512 plan 46 s46 28f8db571d3a27f8a2564fd6d22ab10b6a46fc87a77a75704d322cee517df3bc
-case plans-small-1-512 plan 47 s47 71242f6e6380790c0035292aa998c9d02be8c51a9c7a5cc185fb6d0656125ebb
-case plans-small-1-512 plan 48 s48 10edb43e8d74c9b4d00a7a185481dfbb399bc77f4a2826e5ecf2bcc09301cacd
+case plans-small-1-512 plan 45 s45 282fc02884ce04dcfebc5c564c4e58cfa7804667d9a0b8829145ab02bf3fb750
+case plans-small-1-512 plan 46 s46 9e43f17dc1b043f0d0e040761b54f92707964138159d2f5e00d931d3f2d8fb62
+case plans-small-1-512 plan 47 s47 b521c73cdf079e84117c595d03f83580b312131365bd421f3cd61b8585773c68
+case plans-small-1-512 plan 48 s48 0201da274d42a60407dec4ff2a56d9de402519006b113076731dc7f3b614b460
 case plans-small-1-512 plan 49 s49 9a430ae45c7ed9db99966aa51cafa33cf15c6b2565aff3f79fe0b9fccd9baf19
 case plans-small-1-512 plan 50 s50 7eff836e6428b575020ea8d19027e39aec0787ca66b672faec33d7b891f12247
 case plans-small-1-512 plan 51 s51 d214831b057f5b6769f3a7eb06d1451aa15fa4278c3bb96b4461669f8f4ceeb2
 case plans-small-1-512 plan 52 s52 ad281163e76ff9bd2563fb6ec3ae88ae66a9bbef9624e458a8f7d52a4d573d84
-case plans-small-1-512 plan 53 s53 c2ac457e746c4b8f89f8b89b21d812b523490181bdf2a766596d0f88204ffb05
+case plans-small-1-512 plan 53 s53 ad4838a601496a6bd186bb6351adb34a0bbcfaa69a900404c6206065392079e3
 case plans-small-1-512 plan 54 s54 2febebb88d3b1bb171993db3eac94ce4b1325573413783ab8c0669b3b734890f
-case plans-small-1-512 plan 55 s55 ac43d1e61e97f5d9eb90e6f6c38f6f394f20624687f485bd294698c07d311efc
-case plans-small-1-512 plan 56 s56 c917c0c6bd0329e9daedb718ee22af644cb1ebf187b69cdc2cd3f02673571f39
+case plans-small-1-512 plan 55 s55 be5a4f2eab1e3443cfd6af3b155fb0438550abc3f4fcbbdb5641af3741ca64bd
+case plans-small-1-512 plan 56 s56 c4648e2b62c276b61f98643d8351c0b873bf93cdacd7ada25c0b01987af8b90f
 case plans-small-1-512 row 1 4 1 1 1 2879 407 134 1000 0 0 77 7 0 4 1 3 0 0 -2426176673723064020
 case plans-small-1-512 row 2 4 2 1 1 6000 453 193 1000 0 0 45 10 0 0 0 1 600 48 -6501150977443749981
 case plans-small-1-512 row 3 4 3 1 2 6000 396 225 1000 0 0 46 6 0 0 0 1 1000 24 -4904913466765379649
@@ -2593,10 +2662,10 @@ case plans-small-1-512 row 53 4 53 6 6 6000 118 281 1000 0 0 70 6 1 0 0 2 1000 4
 case plans-small-1-512 row 54 4 54 4 4 6000 407 388 1000 0 0 20 1 0 0 0 3 0 16 -3379928829069057143
 case plans-small-1-512 row 55 4 55 2 2 6000 277 422 1000 0 0 72 3 0 0 0 0 1000 24 -7983249916196149216
 case plans-small-1-512 row 56 4 56 2 2 6000 197 389 1000 0 0 74 13 0 0 0 1 1000 24 8070394672015487129
-case plans-small-2-512 plans 43 parts 597
-case plans-small-2-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-small-2-512 plans 43 parts 604
+case plans-small-2-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-small-2-512 table site_plan 670b788aac6148c8628977fd411b57be8c9bb4c9942a73734d509eb7e1b82469
-case plans-small-2-512 table plan_part 7865c706184e18deccc51d326b81cddd48505b5c3c2dca3dfca57e8d4c2f2a9b
+case plans-small-2-512 table plan_part 6bd1a337c18c28d4f9ed67ea63090a669dd78345157a6a39e7f7e43e88271d1c
 case plans-small-2-512 meta plans.empty 0
 case plans-small-2-512 meta plans.floor_applied 0
 case plans-small-2-512 meta plans.landmarks_unplaced 1
@@ -2610,8 +2679,8 @@ case plans-small-2-512 mixed = 2
 case plans-small-2-512 walled = 17
 case plans-small-2-512 gates = 92
 case plans-small-2-512 field_gates = 33
-case plans-small-2-512 streets = 161
-case plans-small-2-512 lanes = 15
+case plans-small-2-512 streets = 168
+case plans-small-2-512 lanes = 22
 case plans-small-2-512 bridges = 15
 case plans-small-2-512 landmarks = 26/5/2/7/3/0/0
 case plans-small-2-512 landmarks_unplaced = 1
@@ -2622,50 +2691,50 @@ case plans-small-2-512 quays = 0
 case plans-small-2-512 landings = 0
 case plans-small-2-512 empty = 0
 case plans-small-2-512 floor_applied = 0
-case plans-small-2-512 parts = 597
-case plans-small-2-512 point_bytes = 10060
-case plans-small-2-512 plan 1 s1 1c81e599fd7e8088b27c6d260284454c22b9f588ec26adae9c6698b84954f17c
-case plans-small-2-512 plan 2 s2 01100a98628ebbcac7d1055bde1b3f38f9e9b1427d747eb03faead32adb7d3dd
-case plans-small-2-512 plan 3 s3 c6e4f8a1c470757df26b06c15d0b5c771d4bf968a33028fb91f246c7827e7666
-case plans-small-2-512 plan 4 s4 53b9ea18fe64033476d539474b8e67daab57e312dbfaf758bcacf77fc3121984
-case plans-small-2-512 plan 5 s5 59372c5f97eb1691a1984ff5a5977deba35367b0f8691d3dfd6799cd22dd55fc
-case plans-small-2-512 plan 6 s6 ef122c23d9eb54418493b7137d00ca2045243a13ecfb6408203bf55c16d90d67
+case plans-small-2-512 parts = 604
+case plans-small-2-512 point_bytes = 10181
+case plans-small-2-512 plan 1 s1 bb5712ef9d584059d984de1b1316c35c742d69651452d1aa882366de33c81c51
+case plans-small-2-512 plan 2 s2 1d2e35badd1642d0550647fcb6c4c9d7eb05d11e8b04ef56ab39070af1b3d21b
+case plans-small-2-512 plan 3 s3 d5f323c0fabc626575843e152488a6364512dd82df00930ab61963338b663857
+case plans-small-2-512 plan 4 s4 597625e5054c705280cea155d71d1cc6266c71d4f6fb9a4ee93f602a5a8612c0
+case plans-small-2-512 plan 5 s5 8d1fa555408f42eae31a668440ae656b47f33441b627145c8e2aa3fee96c49d9
+case plans-small-2-512 plan 6 s6 64b724be1c1d7a2c1e5a321e214e8800b7b6bf817d43977c60b413021a20b822
 case plans-small-2-512 plan 7 s7 fa57943a6a0992b1f6258941ce4c820bfc2dc43376ee2599b5a942dd97335d88
 case plans-small-2-512 plan 8 s8 147968d606f449ba1c688160f77a25f892a79d412796158549abca9d0abdff4e
-case plans-small-2-512 plan 9 s9 70bd382cc37b9d2cbc1e4d1107c2363f8c50c8411bf9e5efbb0adb7afd48b8da
+case plans-small-2-512 plan 9 s9 5690cca68b1c22a461511a91cbea6ea5827bdbd2ce1d56f69afb73bd465c6da1
 case plans-small-2-512 plan 10 s10 20f6bdba002bcd97419494a8f18edf07bdd601de24eccc78ccf9051da832dddf
-case plans-small-2-512 plan 11 s11 9957e1960f0eb287c393441512b2e826ef192b7a7f5c9941c2e82a119a8b8475
-case plans-small-2-512 plan 12 s12 e20572be205b682a657a12d69d0ae942fc8014e1f05f542957dd074b13b70410
+case plans-small-2-512 plan 11 s11 221c0184b36402997a5f2a4926eb5b9e6778579119c5e28b12a01f172a03a611
+case plans-small-2-512 plan 12 s12 735c870f38476fb599f14eeec755d0b1c514ae0c6d324a4c29798314b18bb5a2
 case plans-small-2-512 plan 13 s13 beac7697880f0ad00d1e236988b647a2297c2ff4759eb21e9c1f567df392f45d
 case plans-small-2-512 plan 14 s14 d60ed09e826b606bf238c8de4e40faa45a17ddeed1284e98dd766f19c0a79c17
 case plans-small-2-512 plan 15 s15 68d0497de3fee0805850db5d2578890f9ce165cdc7e71334d9f10f57a6af737f
-case plans-small-2-512 plan 16 s16 fc938c3f8fec0fac5d3a61ee1b532ccd000547aaeceb6015b089e54195b29b7b
+case plans-small-2-512 plan 16 s16 73412d2588e4c27f9e81b060bc296f97d84ae93f3d4c88eb0246745fdba78b77
 case plans-small-2-512 plan 17 s17 15ebf32e55099d395f58d636a09823e1c90484380ea2ec6f84dccde43be30cc3
 case plans-small-2-512 plan 18 s18 f2c9f65fc934a4324f50017bb4f2e1ba1eb9c04a5553308241608f88456d6926
 case plans-small-2-512 plan 19 s19 9da0f2c5250ce7cfa9d234ac67c90089e3f9383b99ef78e902353dea4ff5e46a
 case plans-small-2-512 plan 20 s20 337705f688ca7d44b9019c7acbbf86dde65ed16bc3f3ee2b0f448703f1173dfe
-case plans-small-2-512 plan 21 s21 bc7d1f8c890654bebc0a8be60a2e2bbc3c93d96005c4cf3044f5028b3afb667b
+case plans-small-2-512 plan 21 s21 1bad3aad9620404638c97e42e8e02043d6a3b7f3890fe56b6704149121e631a0
 case plans-small-2-512 plan 22 s22 535765e54531c3bde2d396366e5cf37bd33cb12296d5856fa93c414bb626aee8
 case plans-small-2-512 plan 23 s23 c162a34f6e770dbb9c427abc683cae839c4c00dd8af32bb2f1a1caf4d3b7df6d
-case plans-small-2-512 plan 24 s24 c5ea1cb1e77c90844697e1af75abf83e77d6f8172375228f8edf44e3dc3bfdc4
-case plans-small-2-512 plan 25 s25 aea37047f5ec7d0c2c028bd86c4a216097d6c80433ad345f9f60d53537f5d7e1
+case plans-small-2-512 plan 24 s24 ef228f1e6219076224e8b422662b6c4908ae4ecf51a998ad37af45be1e29b3c0
+case plans-small-2-512 plan 25 s25 8575df9ff15c9cf3e40febd4f23f253169912cf3a30afa6d11413fef83d73057
 case plans-small-2-512 plan 26 s26 c5c0bbd9b6ed6dab01acd998ccfe89f4ef69c5a3c18bcc06df4e38b31924432f
-case plans-small-2-512 plan 27 s27 99f9cfa6b410579987209a94db017b2ad0c5435f6db2cb03c7a49d38a6c501dc
-case plans-small-2-512 plan 28 s28 3359fb4148bad3de0c02f2af8f845c587a384abb66c89c3f25584caada0c383e
-case plans-small-2-512 plan 29 s29 01e6bcd52e6f17164f1d2a3fcaab4df5091c171918a005bdf663ce113e3850a0
-case plans-small-2-512 plan 30 s30 89fee16d2a821d87d698538827b10aa37a2479d248496f7e6f536a3d664856a7
-case plans-small-2-512 plan 31 s31 df3432fbbca1d8f68f9d3711219ea5ae45e4aee1e10874a2beabe8202f6d5342
-case plans-small-2-512 plan 32 s32 f51de7030ebe45ec2f69f5082e21ead8ce6ca21fa9df9be570562a64979e4fc6
+case plans-small-2-512 plan 27 s27 535454fc0883d64b9c629f2c951fc47cf186c2b0d51696af466d18395dccaa34
+case plans-small-2-512 plan 28 s28 6fbcfa861ae3b117390287f96db63d05b3b7281f0902e1bef67b72a46b959ebb
+case plans-small-2-512 plan 29 s29 398070cd62cc31fae6612135e385c759e07dd200402aee1db2cb49493343273e
+case plans-small-2-512 plan 30 s30 ff38554e19b9a3ba12128fe87e751b63dd59ae43a65755de2ead4a8a2d7a5902
+case plans-small-2-512 plan 31 s31 24017821ea7922a087865d515185943cecae8b0f8669ba8569b2b6c61dbd6ee2
+case plans-small-2-512 plan 32 s32 69f1dc89100f67e73b0104045383eee97ad580f42fe0566ebcbb67ebb213c3c4
 case plans-small-2-512 plan 33 s33 f32f0c3e478cb054c236c756d19a333a6027d7aff3077d0a76a3da2b25678ff1
-case plans-small-2-512 plan 34 s34 eb4a7861e39adab97493e014a0d8d19f0ccd5149fd346575097f65483657aa40
-case plans-small-2-512 plan 35 s35 bc8ab511dcdf80008e5ad62a6a61ec4f79ca38901cfbb6466ef08ea5eb05ef3a
-case plans-small-2-512 plan 36 s36 6bfdf8f49286e3573cb0fa72e72559948d8d678f830afb54950df53db21dac32
+case plans-small-2-512 plan 34 s34 b6cf72eabd7685f85fe602139b4b0fec925417f3173e7213ed7e0ccdf37f8147
+case plans-small-2-512 plan 35 s35 c07f76a39e955984058d7983443d3468496582d1756ee6200d3b754836a42403
+case plans-small-2-512 plan 36 s36 4355f9d0a6313c36e83e49c4c16a7967cb33ffc76133d8cbbb6ea8479a33e367
 case plans-small-2-512 plan 37 s37 77d040adaf25fc441b6be1f7d2b544caae843830040364a119b174cc3c22ceaa
 case plans-small-2-512 plan 38 s38 8503d254f5c8eaa74bbb4c0ca85971608df897317cb25a3740013704f914264e
 case plans-small-2-512 plan 39 s39 15769eda7785b9e86dd4c293d4273c8a7410d13ace6bf03bb71f0b3a9fe5559e
-case plans-small-2-512 plan 40 s40 7b2524865383335ab0fbe036f9a57218ed80817e8116242822777c50f5cb85df
+case plans-small-2-512 plan 40 s40 c174d65688e690ac8bdd65ea4fd5349c3ab09c5b5987be5fc504504b11a459b2
 case plans-small-2-512 plan 41 s41 47e263c759219d91c8265fe74ce1a3080ff22b1fda37894e3a06ff1e96469b18
-case plans-small-2-512 plan 42 s42 cf4786236be154ddeddbcddb9f971387ac459a7ebf9b037662ccc08b1b402df6
+case plans-small-2-512 plan 42 s42 90660228b4a6c77c519c6f79cb1d14d8ed7fd28ce97a0818dc7fe5cf41557011
 case plans-small-2-512 plan 43 s43 544d2bbca7d7b49578d57393c89a6ca4dd9d10782e16b449edd5a1eee5e85b71
 case plans-small-2-512 row 1 4 1 1 1 6000 190 148 1000 0 0 76 3 0 0 0 2 600 48 8428636900218033627
 case plans-small-2-512 row 2 4 2 1 1 6000 237 131 1000 0 0 44 7 0 0 0 0 600 48 2159268322917143788
@@ -2710,10 +2779,10 @@ case plans-small-2-512 row 40 4 40 6 6 6000 233 164 1000 0 0 43 2 1 0 0 2 1000 4
 case plans-small-2-512 row 41 4 41 2 2 6000 285 386 1000 0 0 27 4 1 0 0 3 1000 24 8138832578176878236
 case plans-small-2-512 row 42 4 42 2 2 6000 274 418 1000 0 0 27 0 1 0 0 0 1000 24 2677248132335492900
 case plans-small-2-512 row 43 4 43 4 4 6000 418 212 1000 0 0 10 1 0 0 0 0 0 16 -2920350202616681004
-case plans-small-3-512 plans 66 parts 1001
-case plans-small-3-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-small-3-512 plans 66 parts 1021
+case plans-small-3-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-small-3-512 table site_plan 4a4b2cb053993337348b10a74933dd42b905d1e1332788b81dbc8ce59453f447
-case plans-small-3-512 table plan_part 780aae6484d3fd2fe9a70fcbe2c9a59a6b33b1ac958d8a2d5f06ed8251195c9f
+case plans-small-3-512 table plan_part dc6fd8a42298ef5325bd1e5e651adcffd18c3981a8191a506990a5e18520bc9c
 case plans-small-3-512 meta plans.empty 0
 case plans-small-3-512 meta plans.floor_applied 0
 case plans-small-3-512 meta plans.landmarks_unplaced 0
@@ -2727,10 +2796,10 @@ case plans-small-3-512 mixed = 5
 case plans-small-3-512 walled = 14
 case plans-small-3-512 gates = 152
 case plans-small-3-512 field_gates = 64
-case plans-small-3-512 streets = 314
-case plans-small-3-512 lanes = 99
+case plans-small-3-512 streets = 333
+case plans-small-3-512 lanes = 118
 case plans-small-3-512 bridges = 52
-case plans-small-3-512 landmarks = 27/8/5/9/5/1/2
+case plans-small-3-512 landmarks = 28/8/5/9/5/1/2
 case plans-small-3-512 landmarks_unplaced = 0
 case plans-small-3-512 across_p50 = 158
 case plans-small-3-512 across_max = 288
@@ -2739,70 +2808,70 @@ case plans-small-3-512 quays = 0
 case plans-small-3-512 landings = 0
 case plans-small-3-512 empty = 0
 case plans-small-3-512 floor_applied = 0
-case plans-small-3-512 parts = 1001
-case plans-small-3-512 point_bytes = 16183
-case plans-small-3-512 plan 1 s1 1edfd3ec7dfe4e1574163a7239fb929e73123e8e5d9f7567341137242f821c68
-case plans-small-3-512 plan 2 s2 560927c5b2c9eb30038c9010b0221320c3910a6c355072ad47764fd046f8e994
-case plans-small-3-512 plan 3 s3 6ccc1d444729d0206700f9b91d42d580e8a8150e10c9787ab565391aa9b8d5c7
-case plans-small-3-512 plan 4 s4 7515a897ff7616ebe4ffa1be5f94cac319582512e602945c6b9577bf528d235a
-case plans-small-3-512 plan 5 s5 a68a132965a050d556148a7193b79c95e769b372e87f10f22b25cfcfba714747
-case plans-small-3-512 plan 6 s6 447c2725427906abeaf2344008d0a77b2a1498041bc33986b51395634f645735
+case plans-small-3-512 parts = 1021
+case plans-small-3-512 point_bytes = 16503
+case plans-small-3-512 plan 1 s1 c6b71271d80270461b279e89a519455f83500860f7bf7247b7a13ee39fb9b25f
+case plans-small-3-512 plan 2 s2 2c30a56b008348dd38dd808992c001e5aa1ba063fb9be8f6bf2a900fcbb02bd8
+case plans-small-3-512 plan 3 s3 3a4d215f52b00373eb2daa84f760a00e127acdbb64cb5f14af1afcb48a71e6de
+case plans-small-3-512 plan 4 s4 dd5e31842d4b873a188ddd257cd26e6280209e3407c15e1e34f575a9773171a6
+case plans-small-3-512 plan 5 s5 be542087864939925593bfeba2e60a4fb1282c8f062f520c20891f61fe237dff
+case plans-small-3-512 plan 6 s6 fa836baf0f5d4fbe421e18ae45b5b3d831ab91d677a67cb36b7a04417abd7e9a
 case plans-small-3-512 plan 7 s7 4d5fead259d77dde0ba3ec41635903c0dbf99ceb7de9feba030148befa1771cd
-case plans-small-3-512 plan 8 s8 bbb1860b0a160450c11babd2169b1121fcf549fa7e9f5a95ce502cd6fbd5aa36
-case plans-small-3-512 plan 9 s9 e2207326fe8f6f0a55476c3a24f25dd8ce52585250df5432f6634367f1063d44
-case plans-small-3-512 plan 10 s10 1dc820f5c9302a25a260f95f3e69c0b521dada2dc83a4396a12d36ba632030c0
-case plans-small-3-512 plan 11 s11 2dd9ab3b7613cc017f90786755a905a597a94fe439eab40159afdcdbfb305594
-case plans-small-3-512 plan 12 s12 c2247c1e0657070fe5b21f03c8ca6959fc2f884ef342d48f50af80a43f3f6f05
-case plans-small-3-512 plan 13 s13 a2e9bb279574d2a1cb29520868fba84613505cfa5aafc5006ea55e9638f7f1d6
-case plans-small-3-512 plan 14 s14 7694309305cc38161c2ee528939a8b93d4f6f5716e646ea0441c7b5b1a745c27
-case plans-small-3-512 plan 15 s15 408b04231baa18b9b8857fea4eed20279fa82d7808d3f10a028d4269f6b186bf
+case plans-small-3-512 plan 8 s8 40a625a5396dbb8a3bc6803e8ef68e609606911a93a28197ae135c11d18a9ba0
+case plans-small-3-512 plan 9 s9 ee3d475efd08529ec6cd82ce2b363873d15e1849468f1c67a45d879c949640b0
+case plans-small-3-512 plan 10 s10 c34e9519d2ab8dab142602c14646da1667b3aecb00fef586bd2d7b08b0d96c21
+case plans-small-3-512 plan 11 s11 b7a18cfde1e6bbfea5b0fd1a7363d239e6314a856b792515e13cf5faf3cf6649
+case plans-small-3-512 plan 12 s12 e8c647cd71d2c73001aee1eea0c13becd41a6a6eac429fd5a4815e1ca7805ee1
+case plans-small-3-512 plan 13 s13 cf2a21299607210cb87ff735d302d3ed3ebc70c19ef598279190770f15c5c5cb
+case plans-small-3-512 plan 14 s14 d810eb6bfa8154b333908dca794a7efe1895da907d055ec5c2b1152edd075382
+case plans-small-3-512 plan 15 s15 56eee4af7af5e821a628df5ced6066d043314e9a5eedc6e6f9a393b9d66f94ca
 case plans-small-3-512 plan 16 s16 4810e45c23398e640ff99039ffabd0730daea0349dc96010e61f587c81e8e138
-case plans-small-3-512 plan 17 s17 74971dcf5a7b264ea0825f616afd3d7452ed5af7875001c97f5a451fe402f45a
-case plans-small-3-512 plan 18 s18 13e798eaed285451c668493d5fb1dbcb8b8b7e2d19a09b5d474183f14d9b610e
+case plans-small-3-512 plan 17 s17 e432ea7da658163e72aa1a7cd1de2d7368b7dda8828e0b3f2591b988cec4164a
+case plans-small-3-512 plan 18 s18 de641c92da06625b3417a9a5cb8b1385101d51ecc0830cadd427e83a72bbb650
 case plans-small-3-512 plan 19 s19 3bd6ea546e92859a939810a931bf5f7ef63ac9b9b8d59783fdd234aceecddcde
 case plans-small-3-512 plan 20 s20 29ab86bfb52d98a88c8d69e475ad59de9f7df1f6a693f28650577258c7efc925
-case plans-small-3-512 plan 21 s21 a6443da31038e2bfa9d43a591603da641562f61b3c6f59cbe2bcc0081e9839bd
-case plans-small-3-512 plan 22 s22 811d09157a5c8b7c747449a8575c6f100a5c367f98a22572971c15d954f06ce3
+case plans-small-3-512 plan 21 s21 4ee93f7672ad190843e6bcc7dccd42d739841f3b268f9845def55d9e1f1a7064
+case plans-small-3-512 plan 22 s22 442b06077d3b22ba34ffa6d382c3edfe95fd41ae81c6b365f24027aecb32a478
 case plans-small-3-512 plan 23 s23 2114704d9492acb5820783cb65668236ae62196f923f3e8362e3aca5a818a7ab
 case plans-small-3-512 plan 24 s24 02a87fe02881c5e85bd55242549c463c2ee80d4409e2cb3daccaec0bbff91145
 case plans-small-3-512 plan 25 s25 75e1ce48a320ff1c6cce0185c391ff0843544477ddc5aeb9a0678c30a79c0c4f
 case plans-small-3-512 plan 26 s26 00344cf6de60711370947417ae323b5d8b95bf5bb8a54b08434e4ed669f0e1e4
-case plans-small-3-512 plan 27 s27 adf31eb6da0d376272a3b57a688a61206219f4fc071369b282af60c2446a06f4
-case plans-small-3-512 plan 28 s28 bc0f68b8e24d30939b0914732fe8f684cba4c632f6fe85f80420863384d97ea3
-case plans-small-3-512 plan 29 s29 6846119f5ae50f5f2d6664e8b30d7a2407d74160996023cacfc984dd52c5fca8
-case plans-small-3-512 plan 30 s30 cd7588f388bba6b51a0eb4c7da2aa8f47ce12e89d19b7b2738d1f7d874c5284e
-case plans-small-3-512 plan 31 s31 fd5f6e8e062a9042281e30fdd7e4bb7325f530bf18c5c9190beef822edd4e2bf
-case plans-small-3-512 plan 32 s32 117fde721fb1cec54d631a3d82e5c154b9ed26c4721d30dc5983050b927e3d48
-case plans-small-3-512 plan 33 s33 c4f5ffbc802cebd111d7028529f9773f7bfa7510c3c7da8a3296f3c4f0911d2f
+case plans-small-3-512 plan 27 s27 743b24f705923a1aebc58796664b82ed25522a5c058936ebf36b76daf033cb93
+case plans-small-3-512 plan 28 s28 c1b8e1aa606d676051bcf1fad1a95cead0fe90ebc1634cff967a88ce7735189e
+case plans-small-3-512 plan 29 s29 753e223a81f1a55c01b5a32622e64af158da85cc2642890f48fc260fa5943803
+case plans-small-3-512 plan 30 s30 b0e312e86f226f5b2ef688a271e6a25d7a0977fdfde82d6989fb2247bf655ce1
+case plans-small-3-512 plan 31 s31 d4e56bf54896c59c88d56f736d77af640fdf1814efc35bbed50a0d19805fa6f3
+case plans-small-3-512 plan 32 s32 15dc6c8e58ebdb12ae95604aaaf9981b79f2514016ed2a11227131f6fe207dec
+case plans-small-3-512 plan 33 s33 fe031e90a4b8389c67b4e77a08b2d66fd529f7fd717ebd2edce4c363edf77e8c
 case plans-small-3-512 plan 34 s34 2a5ac4055eb63c350fc40e3a5dd9ab7864545abb18b23357c002532b3f1c3890
-case plans-small-3-512 plan 35 s35 cac90721a3310e4c7e6e297f3a4eb008e3d6681cf2ff0c18d444915178379b2b
+case plans-small-3-512 plan 35 s35 e47d1fa4be5d20ae9e51356de5cbfcce5c188655b4556525fe47dfae908baa0e
 case plans-small-3-512 plan 36 s36 3289676160acbda0a29df2dbcc365f416784eb99b7796942fd31e1cef4ce0d57
 case plans-small-3-512 plan 37 s37 2711429f67cb23049b04a14fda248e7e724ed77df7ea4e7cf90d82fbc147864a
-case plans-small-3-512 plan 38 s38 974923a643e702cba9ba8de9326315cebdf487ce91c7542a44b730a0076610e8
+case plans-small-3-512 plan 38 s38 c5b6784f4a5623e3887edf39e2281616f4728acb6a4f1f70503b2d4fdde3ab82
 case plans-small-3-512 plan 39 s39 85b11039c71abbc03c8134735138e2597f5e267b190ff8adc28238f1afd4437c
-case plans-small-3-512 plan 40 s40 5858fc4334e3ae706e3c4f7c7a751b8d0aa3906b7a55868b6de6f6d5a4875daa
+case plans-small-3-512 plan 40 s40 984bca04c97e00deb2aa86ee84ee71c97c14ef0cc00e1d2f0ae4f8e5b09484ff
 case plans-small-3-512 plan 41 s41 e082a20b82668e7249685ed2d94ad24cafa186bccb678db838c675365f3f3596
 case plans-small-3-512 plan 42 s42 3244b99a8384607e4b4b2bec83e8c0a67a5c1495bf80feabb9443ad24fe90e54
 case plans-small-3-512 plan 43 s43 04465f568fb04ddac627cc5f87cc90ecc5cb8fde92b755cd6ecaa1d06588c062
-case plans-small-3-512 plan 44 s44 08eb69d89736840aed5bd7b6863970fd13a2612ec3066d1f079700d4458e4db5
+case plans-small-3-512 plan 44 s44 ae3ecb20247cac4a1b8ab1904ff85c5c6ff1146a29c4bc2131576c9c50fd835e
 case plans-small-3-512 plan 45 s45 f9114888ff49e5ee82c5642c2fb683311e14e1afe94761a7be640eaf7375c2dd
 case plans-small-3-512 plan 46 s46 7f9d6193ca300b00c79f882930ed96a007513f1d5ff1afd4631ad65d50bcc673
 case plans-small-3-512 plan 47 s47 dcd91a722eb9109c5e9bb7102328d4967a6d3ede0c6f1935dc85e3aa00fcb642
 case plans-small-3-512 plan 48 s48 df6d318c626ca5f70baedb9b6c6f315d34d06642739f5ff531ba24a1cc216141
 case plans-small-3-512 plan 49 s49 2cd148c2f6aa759a0f459020b67d9558b79c5de515f765d80ddd2bdec7d49545
-case plans-small-3-512 plan 50 s50 a3c8b363b8fafda4ea677e1e8c22ac6187ea65ed0c8e1708a565a5fe4d1f8886
+case plans-small-3-512 plan 50 s50 ae77602185b78e324a039cc5700f672080139e4a76120c5d0f9687edfd1cf25a
 case plans-small-3-512 plan 51 s51 29675996223a26e000def2d11e5fc8ddbaf3fc8bad379eb603e3ba3d7ea6ac3c
-case plans-small-3-512 plan 52 s52 1a3ea238169f52b6d62504db62a3b1c2bd0cb8befce14c694cdfb8bc9dac164c
-case plans-small-3-512 plan 53 s53 3315a78bedb2c7b612e956f576c115102bd7056f9e88a193d641efa9a6666679
-case plans-small-3-512 plan 54 s54 28f3b9e30953eca0f673d5255db9c3ab22de481a0e70b73d9c77fff50f29c118
+case plans-small-3-512 plan 52 s52 ceada5914f03bdf9486e2072196f54963ad0f0a11d4969a259d411e74e7ff28e
+case plans-small-3-512 plan 53 s53 a4535d70bb41d021bc12b0c809c9c12da55c362989ae4e614112c4b492935ecd
+case plans-small-3-512 plan 54 s54 9d4b03fa83169f910c7cfd2a4cab8229ba4731a64f9cbb5c0bd0c9fcc9405f8e
 case plans-small-3-512 plan 55 s55 66a904e89171cb443d24823e4030ee3d18adcb636f37a9c7dcbe267cf1692ef2
 case plans-small-3-512 plan 56 s56 a04bf9044aa1f0efbbcc840f4e249290a40d1e9464a79e1b20b39ea3daa051a1
-case plans-small-3-512 plan 57 s57 9a0038a6422fe32701a2f733c5b1c355bb06f1cede82ff2d03287664032ebc21
+case plans-small-3-512 plan 57 s57 b03c839427d5e127a947a22a674088da2076ffa080da6c692ca7e940cd72db81
 case plans-small-3-512 plan 58 s58 b9c955980fff0a45b6468da14deb3efea185c60cc52e731d76d21f0308bdf7e2
 case plans-small-3-512 plan 59 s59 fa2aa4ac0d2bbec343a75ea905806485d1f1fdf08046135e609ea75cc613a43c
-case plans-small-3-512 plan 60 s60 fa448680a3128a9f16441a0253a84df8dac38c2ada43cc3b6efa6c78b505a495
+case plans-small-3-512 plan 60 s60 11434c1da2308751fa5537922fa90a1a75d67a339bf73b2aac9fdf3741230929
 case plans-small-3-512 plan 61 s61 0231c96bf0bdd2184beeee9d2e5c5801eff1cc3852cf2dfac16ea559a5867fed
-case plans-small-3-512 plan 62 s62 a59ed5e4e3394ef99a261141d5e9f076862300b093477669c3eb6f8ed3629dff
+case plans-small-3-512 plan 62 s62 b11578927b1e140e8d0237f9f43aac0e8c64b0a03a9dcd460135518764a28b38
 case plans-small-3-512 plan 63 s63 6fdc6540c85337640059cc800c1f42fa4be5bc16847fd8d452669159175b54c3
 case plans-small-3-512 plan 64 s64 24e40d60eaf12fe027af173c9d9399f05bf9fb88446913f048654e61a6a58084
 case plans-small-3-512 plan 65 s65 c9b7035805b0d365d905a3af1532661e8deecffba5918e8533c84196f90d4d3b
@@ -2873,10 +2942,10 @@ case plans-small-3-512 row 63 4 63 6 6 6000 322 453 1000 0 0 43 2 1 0 0 0 1000 4
 case plans-small-3-512 row 64 4 64 2 2 6000 327 191 1000 0 0 76 15 0 0 0 2 1000 24 -6070045108783479194
 case plans-small-3-512 row 65 4 65 2 2 6000 278 202 1000 0 0 75 11 0 0 0 1 1000 24 1311168165458889741
 case plans-small-3-512 row 66 4 66 2 2 6000 306 165 1000 0 0 72 2 0 0 0 1 1000 24 6840736491921718375
-case plans-small-4-512 plans 67 parts 1047
-case plans-small-4-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-small-4-512 plans 67 parts 1059
+case plans-small-4-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-small-4-512 table site_plan c2f01e81253ed2b20780bccd3957760a575b5772a2412d4ae1599e47f52de062
-case plans-small-4-512 table plan_part 8e233e78e755fead3590a0cf3df1627ed3259b2384be5775cdc80a3ee439b44d
+case plans-small-4-512 table plan_part 81a2c3ea7018cc39db65275c44bd4ba6c9cfb10e393f324f434b4de13ddaf608
 case plans-small-4-512 meta plans.empty 0
 case plans-small-4-512 meta plans.floor_applied 0
 case plans-small-4-512 meta plans.landmarks_unplaced 0
@@ -2890,9 +2959,9 @@ case plans-small-4-512 mixed = 14
 case plans-small-4-512 walled = 9
 case plans-small-4-512 gates = 170
 case plans-small-4-512 field_gates = 73
-case plans-small-4-512 streets = 302
-case plans-small-4-512 lanes = 102
-case plans-small-4-512 bridges = 68
+case plans-small-4-512 streets = 316
+case plans-small-4-512 lanes = 116
+case plans-small-4-512 bridges = 66
 case plans-small-4-512 landmarks = 26/9/5/7/7/0/0
 case plans-small-4-512 landmarks_unplaced = 0
 case plans-small-4-512 across_p50 = 136
@@ -2902,75 +2971,75 @@ case plans-small-4-512 quays = 0
 case plans-small-4-512 landings = 0
 case plans-small-4-512 empty = 0
 case plans-small-4-512 floor_applied = 0
-case plans-small-4-512 parts = 1047
-case plans-small-4-512 point_bytes = 16676
-case plans-small-4-512 plan 1 s1 c10d26b21fc40c275a1def1787d71ba096612d9c83a9226f83d48674b51af969
-case plans-small-4-512 plan 2 s2 cc548bf44c40f5a53940c2b54c28b76b0e7a02f8c7b1aad32d0369579aa47bc9
-case plans-small-4-512 plan 3 s3 f6efe08344c22c8076e85df162fd0e3f3e9ce294d51bee2f72ba66937cbdb389
-case plans-small-4-512 plan 4 s4 e637a38c89763f6800d514fc43e5abe5571003873219d3e1454ed156cf90d117
-case plans-small-4-512 plan 5 s5 258fb9b76db477c6b6d20e24ae67a20f099000cd6751dd35a040279ffe177e08
-case plans-small-4-512 plan 6 s6 11be11f5732561f865162d811683ae3df8e66e58fe7af5bbf760124bd04e7666
-case plans-small-4-512 plan 7 s7 d14e2b4ce1e4e5a2c966b2bc1f3d9252b2a1415181c808ebbe7f86fca13a185b
-case plans-small-4-512 plan 8 s8 0e2cb1d759ea16a6e705f96f4059e1d9279b8a9d9bc0d4a032071768884b2d32
-case plans-small-4-512 plan 9 s9 806b7f8c7b5ae94098d3636d90f849a6df8e868d3cec5752c8fe2f83092a89ca
+case plans-small-4-512 parts = 1059
+case plans-small-4-512 point_bytes = 16924
+case plans-small-4-512 plan 1 s1 26de70122d347337a945faaf7dccaf7481e8402d50c9a9d132b5f9174b7111f6
+case plans-small-4-512 plan 2 s2 595c86250e46b3482f9596bf3c8b9ca761bf5863f20e41e741cd7b78b9dc48f9
+case plans-small-4-512 plan 3 s3 89d1e589772b25859de672738043431c56a128785d92128fcadba60127c11c45
+case plans-small-4-512 plan 4 s4 35c2dd030db9b6aa0ed5c057f90dd67ad8d6e89449f567e376a7fe1572a0caeb
+case plans-small-4-512 plan 5 s5 059702717bab0c79a9decbc14f411cc3fb66cac7791397edecff09ae2972fd78
+case plans-small-4-512 plan 6 s6 9a3bc77d3107cb2577e11b09669cf1f4971907081cc90916f3ea7cb6c2a0e22c
+case plans-small-4-512 plan 7 s7 687213daee6fee954072a8728c40380106d3e0cec4a30b3664e846dd054da174
+case plans-small-4-512 plan 8 s8 e67cafced4962376f275827188a033771b11bb64535dc1437b91d203b8cbd67a
+case plans-small-4-512 plan 9 s9 284d5d56aa6efeb925a1b4411ff9b7648311af5d29be94971d3fb9ecb2a85bd3
 case plans-small-4-512 plan 10 s10 f551e32fc1bc3d39a0c2887dee8ee6a73ce8d27bf52666221d18713266e17413
-case plans-small-4-512 plan 11 s11 741a94165c0666e5be1c6a5befc7dc89077b8b6856e853d0de3531c9e9476a5b
-case plans-small-4-512 plan 12 s12 7db43c9d18d3dc8066a8ce4a26798baaaa0ef5762521d609d3cc8a6c5cea4a29
-case plans-small-4-512 plan 13 s13 a49aae66a9ec99958d11a07acef2c6211c42c8967fe132a926d496cbc151a070
+case plans-small-4-512 plan 11 s11 88017c2f53a26944e902840d0cc3f144f27e4fd3d98d4c0a1653f9ca11b89f71
+case plans-small-4-512 plan 12 s12 99abe888853d4fcaf203f4a62167c8d3ca614ba6f9c75a1426feaaec5e1d884c
+case plans-small-4-512 plan 13 s13 bccbc1072d6bf00392106207a158c3a69d8f68f568501e14cc57954b85b3087a
 case plans-small-4-512 plan 14 s14 78b2eb914a168a19f43e6668745c4e8efc95aeac1adf60b83e6aa91576d316fa
 case plans-small-4-512 plan 15 s15 4902383c74144f751f9cba58bfb75c62e51b38b34d55550193a777ea992910fe
-case plans-small-4-512 plan 16 s16 fa33d9305823766acf730836242ac77aa9eced00fbdc50677bd620702b7b9863
-case plans-small-4-512 plan 17 s17 c9acebae6cb5c541f3314c12401beeccd21986fc030dc581297fbbe81213e4b1
+case plans-small-4-512 plan 16 s16 c63306c8de18e38f9799819d7ea78c062f13ea685693fcac7a0a4f703353b25b
+case plans-small-4-512 plan 17 s17 b2a4812e13fef154f65cb09e0f3d2f92280e5aeb1ce3e4c2a45b55e8a7f8a2a4
 case plans-small-4-512 plan 18 s18 f94eaac01d7f835ef805bbf278a52307a09a57ba13a9177aee31d896004b1844
 case plans-small-4-512 plan 19 s19 139558c35f939b08618c9e1baea6a05608c96e52ab43e704dcd6b83e28bfdb81
 case plans-small-4-512 plan 20 s20 0b89d878087eae699f38c6710d6479cf25ed3e6037265af6d9bbd4e78c25c96e
-case plans-small-4-512 plan 21 s21 0e604f5a03c89688cc1d89d1350b8eda9b09d213c39d6728a8e4bf78d6799448
+case plans-small-4-512 plan 21 s21 4b3c42e021f8981209244e5738e7d99578acd84e6d182788d005403d86dcd443
 case plans-small-4-512 plan 22 s22 b5427e6d6ddc2637f86bb0205a8d311b525b4cfc745cede76f0138d28d3311e8
-case plans-small-4-512 plan 23 s23 ea6dc058ea7ad3054e84a0a8730d13c85ab34b0cd52045356832b7b0ef4c4ce2
-case plans-small-4-512 plan 24 s24 b33d589afc3669623e92a6f93c262db3a823b8d2d94ce8149ce329730c9027e1
-case plans-small-4-512 plan 25 s25 4ebbcb26de2eaae2dbdc982707b39562bac3cbdc1c32b3807e336dbefcbe70c3
-case plans-small-4-512 plan 26 s26 4e4994abd063e883b5ebd8dbaf6bfac5790aa2669bcf589bb913446dbd3ecfc9
-case plans-small-4-512 plan 27 s27 0377a5f0c890724ba038c6c77402cf678037c8735adbac48d96d7b556926bb0e
+case plans-small-4-512 plan 23 s23 0599ac298c352b23f68cfcd923562ae09453a8271299886f6d9850921606b766
+case plans-small-4-512 plan 24 s24 fa5fef5a3528d7570c972533bb7c99e47b6aac41595a575c49263c99982650a5
+case plans-small-4-512 plan 25 s25 8536842608e26c50279833cde625d1d6865ded6fcf0b5b6e8c33f9ae26c4f310
+case plans-small-4-512 plan 26 s26 f052f85b6db6e43a4b14a9017778688da0b3f6e78a44b7cbf68c19f4a7461b04
+case plans-small-4-512 plan 27 s27 31b2031225d3900c844882b0d6408af9f9e3c366362d89c639529272b485198b
 case plans-small-4-512 plan 28 s28 11a9089f865bb39233823d33c71e97690f18dfdbd0854cae1a0dbbc65823370a
-case plans-small-4-512 plan 29 s29 4ff448f8eea7ce3e2a62c5834d7f5ab8aa8585eee9ec8be7e234822d07898ed4
+case plans-small-4-512 plan 29 s29 cafaf36fe5c8e7ce03e6a0c25987d20978c9ef1875ce70868c57116eb4d753ad
 case plans-small-4-512 plan 30 s30 f6e9625fd36ecf61e6421294641ee2b379e044034eedfb896dfeec5467f52f82
 case plans-small-4-512 plan 31 s31 e995c76b0f6b94bd20e346765e3488c6cb54dacf2356993f91c737098e672a70
-case plans-small-4-512 plan 32 s32 91739f2f19299d89a5c586ecaaad368d8658404f1a3c91cc47072fcceb736bee
-case plans-small-4-512 plan 33 s33 39a0a643a2a10e09b773e02be8a4a0e3e02b27362c67094ed92b3335c634d669
-case plans-small-4-512 plan 34 s34 2342e87bc52a105f74181c61b710cf4c0b9a217eb12ce8369aaf17dec92e60c0
+case plans-small-4-512 plan 32 s32 ddc9ebe10a0087bdaed109095c0e95a7c6cb017cb9050f0f753dac85a017c975
+case plans-small-4-512 plan 33 s33 3b36b3f6f280579657a3154960a57d72e50388013fec961467998b15e922c6b2
+case plans-small-4-512 plan 34 s34 ad8a29e2347e6b3e698b3ed664b3b954dbd4ac740e6163ceee1d22702d503b3d
 case plans-small-4-512 plan 35 s35 0df810077d9d2d71ef13629fe22fb1f966fd73e7e007f5d931b0b269fa70d76a
 case plans-small-4-512 plan 36 s36 f0484229feea2bbd8219eac9f30df5fbf2ed5d230436676acb0d86e5258e2c12
 case plans-small-4-512 plan 37 s37 e9adc1f709dd8ee4b10d2e610af1d9759686926b0437f3f436abfa453b6ef435
 case plans-small-4-512 plan 38 s38 5f975b3cdd035798afed7f1322eacbb957e6c40739d0cf3ae2735639df073390
 case plans-small-4-512 plan 39 s39 3a4b0f5e9496c7159b750d099569e6f58556acba5898b156fe15e9f051eaa191
-case plans-small-4-512 plan 40 s40 b3b2144679765d0521af5fe0e0684bd19d4e4092b5422602f7984aec062eb6eb
-case plans-small-4-512 plan 41 s41 0c1b4f3a2f24e5286989d971fa775b9671c27d03dd5875521ecf1a1d2800a23f
-case plans-small-4-512 plan 42 s42 323de226095e14616dbc2bff24e7566afb706653e129c3f9fd2fda5d7ef4d44a
-case plans-small-4-512 plan 43 s43 9bbd24bde084eef98ffa90f232be82ee9331f64f59115aa90dc47e1a6255a9a0
-case plans-small-4-512 plan 44 s44 047dc73848be44de9738763a1550f8c6708ef7822ea7e61eb66d0e92baa3206a
+case plans-small-4-512 plan 40 s40 2aee43dc18f5b49bf6c7fe345734f4af803cf9e0048a1e1eeda43a3021148f65
+case plans-small-4-512 plan 41 s41 993dda0ee59fce623f90ef5a97e0cc7e34074976f733c03b1bb8dca80fad7032
+case plans-small-4-512 plan 42 s42 8dcb79ad718d2bfab76ade4622790f04c8aba97a4b161e2f38b20107b48fdab3
+case plans-small-4-512 plan 43 s43 ff01c155e342c29aa51b85c4124e10e376002d5697b3eaa94f1401e688405502
+case plans-small-4-512 plan 44 s44 de3c2e924ce8e75c6b5301e4f15691e3ee85861df8e05754838a402c056d2557
 case plans-small-4-512 plan 45 s45 60dd0137b70ef05d681a91b80f0de3c329cbd776cae8e1038c462f5f73f3d9bf
 case plans-small-4-512 plan 46 s46 a0e7ce7aa1535dbec7294580e74f301589a29afc08d94fd0f841db7cd2ac5b46
 case plans-small-4-512 plan 47 s47 cdebe33f09e409e4b50e4a923a1165826f7faf773649eb2e7ae5155708f191e2
-case plans-small-4-512 plan 48 s48 08c84ca407a3eadfbfe209403bcbaa61769d9afa4ffba95798107355664f089d
+case plans-small-4-512 plan 48 s48 3e54ce0155e579c43376c2a1820d1c37c338d722df294ffd2f0430e74fc080ec
 case plans-small-4-512 plan 49 s49 90fa938f77fb8430b0b1c804d9c41602ff4f33aa50ebf65b29fc76ed6ced0351
-case plans-small-4-512 plan 50 s50 f0db747970f25a62f77c365a75d4db00bf351bacfccc52ee3a141845751b9a85
-case plans-small-4-512 plan 51 s51 864c7992f78fe4112c3a69295b86d2e3a09e1202c6a4baf0472841befbc149f9
+case plans-small-4-512 plan 50 s50 a4a375a25c6904b3da09a344c3de860f139c34c6b0fb393e83e5b3cad4213be7
+case plans-small-4-512 plan 51 s51 6de4c7163b057f7c216ea50396f8d6cc4a823e82b826098e60c56ea0db163a9b
 case plans-small-4-512 plan 52 s52 f82f52f220d5d981cbf6c05161cd44d839bb3edd47f85375fe5c36198ace5bcc
 case plans-small-4-512 plan 53 s53 3c7853b7beed563303cfe57f799d75dac147ab3f12a32bf7a103e08a084024d3
 case plans-small-4-512 plan 54 s54 de4ffa46f30a2bf9d0e8a73098d8a898d7f3dac5cb6ca6b93d2d529db6dec9db
 case plans-small-4-512 plan 55 s55 67f669f093ec187cade7c276a933d062471b065a1099257e322f3349b86cd39a
-case plans-small-4-512 plan 56 s56 4207a8bffd3a538f33988516ab70a7a2bf0d3d25f243997da5f8a605a9dea005
-case plans-small-4-512 plan 57 s57 2f8256c38f01ddeec27be96b213af991e1c6a60a9405ff4572f90cf36b38c16f
+case plans-small-4-512 plan 56 s56 5002211bdf2b13b3239e19ff43e97298bedc9213fe86c3f06e9199f27ce48ca6
+case plans-small-4-512 plan 57 s57 02a54c2bc6dcc06d290da8c3b560dc7dacce1197c69795fdff225e627123c683
 case plans-small-4-512 plan 58 s58 7b02a2885fe5ec7813a6fc10d961426354f18055bd38fee2ca0dab7720ff18e8
-case plans-small-4-512 plan 59 s59 d899957c7f7c5e7f9075830aef8ff74cf0fa013ffc61c20105068c2bee654fe7
-case plans-small-4-512 plan 60 s60 fcc96065936143b0d10df7c10b3358f1a39fec4ca01d68141c1c488000fd2753
-case plans-small-4-512 plan 61 s61 91a22332ea4a5c0a25ef05553cbd1e2f41375e98702559f28d50218c0f8e88d8
-case plans-small-4-512 plan 62 s62 1054b4a29944aa9160c64e27b3fa71f99e38e8adcbbf9155875d63a62ba62363
+case plans-small-4-512 plan 59 s59 9ba523967b335e59c9ff808460467e96f7020ba1c0754e050a3ca338625c3015
+case plans-small-4-512 plan 60 s60 c09adf5eba68e8e2e10ade5f6008ef337f7eda2757e638bff35bf390e3882281
+case plans-small-4-512 plan 61 s61 0d307de5c5d9a2f66864b594ad3c2d4227f5567b5c69e5cef66c1c64619f9310
+case plans-small-4-512 plan 62 s62 422807b64882704221e02dd0bd0342a1b98a40351e7f3e3868ab9570ada14c9d
 case plans-small-4-512 plan 63 s63 3755e81bd287541d473c92c1a7b1d2f93cf9be7e9f8955468a0e0cbe3bb49df2
 case plans-small-4-512 plan 64 s64 fa65ad61e5ad163c572a86a3dac0c4eade98977eda978679c12bfaaa393a6623
-case plans-small-4-512 plan 65 s65 9ca48ad271123358e69e0be91006dcf69214b25c70f2c6a1cdf67c3320be01e0
+case plans-small-4-512 plan 65 s65 340243673951f2fa1798727bca86a744656301a49b78c8fa289a064137d1ae98
 case plans-small-4-512 plan 66 s66 d0418255b15d94d25e3999fc2066117c17690ae3c3c6a55a5ed0423c1ff50e0c
-case plans-small-4-512 plan 67 s67 b862e7b5f9d6316aac649c2ee6863b0cad811bf6d888c51519915958784829b4
+case plans-small-4-512 plan 67 s67 d25444ad52d06a97d4fe37eae60b0a89204e985d28a30d97ce4fe55868901fd1
 case plans-small-4-512 row 1 4 1 1 1 6000 122 374 1000 0 0 62 1 0 0 0 1 600 48 9000926638990042858
 case plans-small-4-512 row 2 4 2 1 1 4554 324 108 1000 0 0 75 10 0 3 1 3 0 14 -9202504023769296030
 case plans-small-4-512 row 3 4 3 1 1 6000 142 327 1000 0 0 36 7 0 0 0 3 600 48 8190945634522788406
@@ -3038,10 +3107,10 @@ case plans-small-4-512 row 64 4 64 4 4 5897 361 273 1000 0 0 16 9 0 2 6 0 0 11 -
 case plans-small-4-512 row 65 4 65 6 6 6000 472 269 1000 0 0 84 13 1 0 0 2 1000 40 -998875566063621729
 case plans-small-4-512 row 66 4 66 2 2 5673 371 348 1000 0 0 41 5 0 2 1 2 500 16 -8606427656789596919
 case plans-small-4-512 row 67 4 67 2 2 6000 187 369 1000 0 0 59 13 0 0 0 2 1000 24 -2593608249766340358
-case shipped-0-1024 plans 100 parts 1694
-case shipped-0-1024 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case shipped-0-1024 plans 100 parts 1712
+case shipped-0-1024 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case shipped-0-1024 table site_plan 039feeb0e7e2e942f2a91b8f49dab0fc62523bcb7f3d2300530c638d9a07b40b
-case shipped-0-1024 table plan_part 5260de89f3c765237d462fdf6af74f7e49bd5e3f522e351513ea5a6f201f903b
+case shipped-0-1024 table plan_part 6ab10b09c75be479a0811ecf786a9668510675369bfb48db5966a816ca88ed0a
 case shipped-0-1024 meta plans.empty 0
 case shipped-0-1024 meta plans.floor_applied 0
 case shipped-0-1024 meta plans.landmarks_unplaced 1
@@ -3055,9 +3124,9 @@ case shipped-0-1024 mixed = 8
 case shipped-0-1024 walled = 43
 case shipped-0-1024 gates = 247
 case shipped-0-1024 field_gates = 86
-case shipped-0-1024 streets = 545
-case shipped-0-1024 lanes = 134
-case shipped-0-1024 bridges = 95
+case shipped-0-1024 streets = 564
+case shipped-0-1024 lanes = 154
+case shipped-0-1024 bridges = 94
 case shipped-0-1024 landmarks = 66/9/4/6/3/0/0
 case shipped-0-1024 landmarks_unplaced = 1
 case shipped-0-1024 across_p50 = 124
@@ -3067,103 +3136,103 @@ case shipped-0-1024 quays = 3
 case shipped-0-1024 landings = 0
 case shipped-0-1024 empty = 0
 case shipped-0-1024 floor_applied = 0
-case shipped-0-1024 parts = 1694
-case shipped-0-1024 point_bytes = 27056
-case shipped-0-1024 plan 1 s1 82287b9900b920d99da3721337637ed28c795ad7c762818ffe45d7fee724ef41
-case shipped-0-1024 plan 2 s2 d02fee587590715466e8a3eea915f760b5b427c0642aae67776def827fcadb4c
-case shipped-0-1024 plan 3 s3 86a7c1ea53faa30020aa4d0bddb60102fcfba01a5e4830ce9e7fa58572c6de5d
-case shipped-0-1024 plan 4 s4 f4e303ec03670b7e6561548de5c387063a43ce09a77c084eba75d9f8d25521fb
-case shipped-0-1024 plan 5 s5 577cb8a8167c74cd2b41fedc231da7fb750e682ddf29f4f7dc5667eb6496a032
-case shipped-0-1024 plan 6 s6 d39c1ca8c20dca628057a132b0378583e269cbf8a4cfb494e7069c9590007b48
-case shipped-0-1024 plan 7 s7 098046dc97fbcab410898dde0bbdb97bfeecea9c8fd0304575c486842b123a2a
-case shipped-0-1024 plan 8 s8 d9492f408bcec93f9f02044e3f018e576c90cdfce8594894232b8fdb0b1c3bb9
-case shipped-0-1024 plan 9 s9 8d05765033f9257b68bbd19c7eaa0a1dcbc1cc705a9048e6491bcde1c7966483
+case shipped-0-1024 parts = 1712
+case shipped-0-1024 point_bytes = 27440
+case shipped-0-1024 plan 1 s1 29a810ae1698e6d157c90fcfe123fa5170d225058d65197d360e725ec58f14ba
+case shipped-0-1024 plan 2 s2 c57d9b46bf227283a90a2c1d27fcf9406f697bfaf7ebf4bd9110d7dfa5cbee86
+case shipped-0-1024 plan 3 s3 06c6184307aed74ab49d2849f24bfd55bddb6ba0c0bec9b43977adb128062fa1
+case shipped-0-1024 plan 4 s4 b83039d70d8d4e6b4f52289c71d694b5c81942c7b62c3369934f0a468958688c
+case shipped-0-1024 plan 5 s5 2daf942d391354b85a287a8b0d2505c5dc5137cbf8a24ec4f832efedabe458fc
+case shipped-0-1024 plan 6 s6 c9ecfedaed3e996f01f1e28fe6ccaf843fa20d7863a38c475b0e92c0ad4e0104
+case shipped-0-1024 plan 7 s7 d9d87567cdfb3b271352510e4b3ef7ccdbe94157d099f60a480f6dc214ff2d89
+case shipped-0-1024 plan 8 s8 a9ea3e806084993e8f5a14ebbeabbe4079c85d88ecfc82236c88c4095f56cda0
+case shipped-0-1024 plan 9 s9 db67b23ae0d7eb2c4dd968d8f99a61b7833ef1692db83db707981d3d1589bf45
 case shipped-0-1024 plan 10 s10 b6083f0abca19920fbcadd3c78af69d55f4fd400b2b50f77db2a63f5aa0e230e
-case shipped-0-1024 plan 11 s11 33a5fe52f1c96301b9dbfa647cbfd58c6abd45671ed619e5baf9d6c2d8a5b816
+case shipped-0-1024 plan 11 s11 5876c6bfe1cba4bdba7f8db9674d5a63e7283097cf5214850e32e2d966c95196
 case shipped-0-1024 plan 12 s12 765182268631fcc6df4170d6302a1308bdd032e36a0dbc3fa884abfebd1c20a9
 case shipped-0-1024 plan 13 s13 7550fe326a044cf2db12d0a8bb4048c988b82adbe741556b1a1d66337a673f69
-case shipped-0-1024 plan 14 s14 b85f9dcf36fb5c151abfdf6d762324e13db93784bbd3c03d9fbf7852240cd502
-case shipped-0-1024 plan 15 s15 c505a2c9a50639a0c772106aa9ed20db32d5a3c9ab3c82edf713c74a9bc81522
-case shipped-0-1024 plan 16 s16 021cf7ea20b79bafa74c5c45f761d0244f8bae5074f487cfb906682981af5e45
+case shipped-0-1024 plan 14 s14 e23e5ae824467b84733d451530d909385c3a461c2b8da5dc2e6660cf1f51a59b
+case shipped-0-1024 plan 15 s15 661d44660cc56ac88ba46c3aac0b1e0b1a0f20db85fee5ed802a982c9f5fb0ab
+case shipped-0-1024 plan 16 s16 821513d1712892aba7c4e3f449fe4cfc315408a3f4563d5f53c44540fbefb0b6
 case shipped-0-1024 plan 17 s17 5c6dca0e6907fcb23e2c90661673262eeb81eece7e5edfbd900932a0bcc53c5f
 case shipped-0-1024 plan 18 s18 c3683afb6f6d3a2b32c358c1f10b77de41fd15410942f08877e8ef33807b24f1
 case shipped-0-1024 plan 19 s19 c9bc2d2abc288a85ec463cdd0dfe9a36f258c980f4ad17cd83c376d8e5b11543
-case shipped-0-1024 plan 20 s20 5f6b1e891600c17007597092ad67ea82932f7145f52a6764770f333d11f0d7b6
-case shipped-0-1024 plan 21 s21 94dbb1946051540511a84c5f248ad8aec16ddbccdc411b8b33bcf40307dc4b14
-case shipped-0-1024 plan 22 s22 3e8de26bbfbf498a051b0a07c6ef2665f383b55eb083dc199c4fd96a2c63e07e
+case shipped-0-1024 plan 20 s20 a3a02f1b8b04aa4c0f294652489cb8b8061150ce226e9fe4de33843fc85ecbf5
+case shipped-0-1024 plan 21 s21 d9c2982addd5ad7662cc607374b48d497286d805136a5950da477ea482d2ab19
+case shipped-0-1024 plan 22 s22 0ef2b95785009110fae2020e4d2b3bbca24283c02a4cb938d10529db157a965a
 case shipped-0-1024 plan 23 s23 9737178f870e7b07e6b910bfbca62df497fb7201cd42173d56e80f4bf4551361
 case shipped-0-1024 plan 24 s24 d283627eae88047e55da0f2537d316632ea4de88c23c0d9e0b43704826427448
 case shipped-0-1024 plan 25 s25 f55be0d333068b6b14ff362eba873cd63b623266433a497b240ec50869842ae3
-case shipped-0-1024 plan 26 s26 b93c0383c3c05b35d3b39decf2968c2b6234c452019e54c74576470c78c0bafa
-case shipped-0-1024 plan 27 s27 03d42f63f31a2e25ae00a51081d853f0524e2dc2b4aa4bc3047c9077f4193f91
-case shipped-0-1024 plan 28 s28 5ed0bc94ca47bc24226afa6fff37ab0b691f2a125f0ad1d298b86988aff92b00
-case shipped-0-1024 plan 29 s29 38fceadf8e0fdda6312d983ea3b9e8761c3920b633f81d688b25b334bd3906ff
-case shipped-0-1024 plan 30 s30 212c993ae1a4ba90cb17052fdd68c4c352f4c731f473c025017dd1999887ad6c
-case shipped-0-1024 plan 31 s31 3630f1b2ecdcca644a737ebbf7a983ab02ec4bdcb8de5fa6e5f1e43016f517e1
-case shipped-0-1024 plan 32 s32 7ee05470fa0c49158c4e37c8a08df53dbac875c180c85236f76dcdecf924d8b9
-case shipped-0-1024 plan 33 s33 d2c555e447480fc752417e62d88302807340bfc0972d69889a91886bad81c131
-case shipped-0-1024 plan 34 s34 bbc4fe3e405a18373bcfdfb696f56e43e264c82ffd133d8f6543969e4b21c3b6
-case shipped-0-1024 plan 35 s35 68d44950bf27d1fb862850b48464cce9ad9a20687aed5b6e80bb4e2ede1a2c61
+case shipped-0-1024 plan 26 s26 8c234a2ea05e31df10a0c491ef80025c7da56a505fbe6c85118ee3b1b4b3debd
+case shipped-0-1024 plan 27 s27 680a48163ff75f2fe3ae1395f8a92d0405a21f117433b2fc2660827df5987f6e
+case shipped-0-1024 plan 28 s28 dbae22234942daeba8fe1425712a89b75058c364946643a554b47eddb0ac77bc
+case shipped-0-1024 plan 29 s29 5116bd3cadb80af9eab91481ae723d2433bffd8fa01306fa82d44b522bfe8ede
+case shipped-0-1024 plan 30 s30 2b1ddc6dfa71e1445310a3205dcf4906d38f95a629d5c7041a37997919952de7
+case shipped-0-1024 plan 31 s31 59ddc2c01b408b1bcdcb47571190eb2fe2f1fd450e8fcb8d40bbf451a7c7e006
+case shipped-0-1024 plan 32 s32 c48bd55347c96968476c3b9c0ca613872df262cb128766698c58bdd7af37b839
+case shipped-0-1024 plan 33 s33 2b5949b4228ddefacc7cdc1a4be7b29a9c3a99ab46cca487c5e89b51beb18fa5
+case shipped-0-1024 plan 34 s34 b9b5bfb68990372e89c6e746b546543c2633ecb595f13e64a6d66ecaf137a511
+case shipped-0-1024 plan 35 s35 a4a05fbe16b916f1358c4a72b35d40bd1b1b0da0847a97f84fb49f4d5b059997
 case shipped-0-1024 plan 36 s36 50e176ddb27dacf8ddd3b92a37ceb5980c0ff0fb518d5f0d7c0b2db56a23f22c
-case shipped-0-1024 plan 37 s37 caa8332fef30c4639a9d22b49a69c1210be9c7e9fc8c11473b5ecb67fd96c490
-case shipped-0-1024 plan 38 s38 b2c862f02a89fdea738b6b8e43ac6e57e7789f57a676f6b67fbeb844006d69b3
-case shipped-0-1024 plan 39 s39 0381860f9393b24baca821e428b59658dfd0a42f5b105d20a60059cac6d50c97
-case shipped-0-1024 plan 40 s40 8452a49a7253adbde5770abf2e8a356bd914920c83c74047bc1eab240e6713fe
+case shipped-0-1024 plan 37 s37 ba13b8d9cc1042e3ad6a90c278e71ebd5c8a14223a0473cd9909aca2d268cbe0
+case shipped-0-1024 plan 38 s38 c748bf24ca8263fdc91cd630222c0fd7e771fe40ff7797947b6921159daa9c8e
+case shipped-0-1024 plan 39 s39 c932a6afc5c56bcff8b6716494aec79f769d97684100a9ee579953268a1e5b2b
+case shipped-0-1024 plan 40 s40 78fd352b3c53603c2f3d28bfde1a4c013200bb3153003c9c2a7eb3913dd79a4e
 case shipped-0-1024 plan 41 s41 dfb1350fd89144dcd42e2cdab7373ed9e62e27067c303230b4157d1a285f8fbd
-case shipped-0-1024 plan 42 s42 c5a43d2b47f73a4b3e3b7eff0120d55329780e4e73852da55b3eab4c3e28293a
-case shipped-0-1024 plan 43 s43 4ebd44ac713ed43cdaf514e4be516bd500b39516090d7b44e507dc710f435337
+case shipped-0-1024 plan 42 s42 3948122e59d2852f5e995269b55678c744706a93731150afde7d4f05fe8a754f
+case shipped-0-1024 plan 43 s43 f0784f9c98af4d717676643eceaba1d9b1b759674721c73fd765daebf712e277
 case shipped-0-1024 plan 44 s44 3d05bc2fb60c5cca8ebc6bc01f07e9b31ce4039f83d448ec296cb6c80e05d145
-case shipped-0-1024 plan 45 s45 e718f50d2f7bef3a7a5edd3f5da862a3a432f0d9e26eef015e0dfee88a701ee8
-case shipped-0-1024 plan 46 s46 af045ccd23b36ce3766173c1fa3209300faabdb25f0ac4742c944df0073b8319
-case shipped-0-1024 plan 47 s47 88ecc69afe2ab6a41d819cc24cc7a8a92421716a0551ad0ee3a93ac95bb6a251
-case shipped-0-1024 plan 48 s48 25ef22ea8337e074ee4969cac39a55f8761d3f38b3feab3319a4eadf7f97c743
-case shipped-0-1024 plan 49 s49 6c688e8f03a70325b6caf2af7510cd6daa651d87d1e8fe0098029b6f0301c887
-case shipped-0-1024 plan 50 s50 0320ef5bf71649c82c32b376a0e67f3c9a7ac7ee7cb941b6f195bafd64c05edd
+case shipped-0-1024 plan 45 s45 c1462089e72a4f30cf1307e21a5d8d91901cc019a704c35e24fc00637aaf38b8
+case shipped-0-1024 plan 46 s46 57c7e5cff5853aefa6176074fea8d19c4b5464977a440004062b1ce29ff30c38
+case shipped-0-1024 plan 47 s47 3a28060e1c21459beb5a86b0dab85a9c660ad84eff4c4a07a35a26648015d6da
+case shipped-0-1024 plan 48 s48 e25f89adfdfe1a6587906d593b0c6b2bf5149f4375aa86971d8546e4d8d419ba
+case shipped-0-1024 plan 49 s49 ac0c639892cfd1a2c432d580f6d57c14fde61e98124919ea1a359a70f38f4af6
+case shipped-0-1024 plan 50 s50 971562051d7c55baabf9c1724b0860fe5bbeab35cda1f774ff4e27a727372b91
 case shipped-0-1024 plan 51 s51 8a4e826c65194e99c29c2a02328aa5bf76a834dedfd5b0598b5909d51f7c7dad
 case shipped-0-1024 plan 52 s52 eeeddc0b5f4cd54ff9bbd72216a21aa7e0f24ae6fcd72b8bafd53f4785152a65
 case shipped-0-1024 plan 53 s53 5e79b0e9108e70035a1adad6d219f84fc5e952e67af3755a428b5a68e66e1f9c
 case shipped-0-1024 plan 54 s54 8a349100f89f59acceebb9aa7dfa802f7f04d5ada21fe903f0b12e281199669c
-case shipped-0-1024 plan 55 s55 273603a0bd7ca052d55a2157e3c3a983b3c669dd21bd9543da691b76b7342c6b
+case shipped-0-1024 plan 55 s55 de06656e3c83ce3cec15ed9ca11dbd5fd5f0ab9cedbff35fa4a497e5c314b56c
 case shipped-0-1024 plan 56 s56 4d4d951f3006d4a8688b7ad3ede0ff9f4d864c4c7ea209e059e73c14862ac301
 case shipped-0-1024 plan 57 s57 40ad17423af5ec44b2c75bc90943a56c25db5030b456fbfd31a8143b9b8469f2
 case shipped-0-1024 plan 58 s58 fcf0118c1109465259ca7eb18d41599a38aa7e7b9fba881f8ad1e0648567bea8
-case shipped-0-1024 plan 59 s59 83ad206aa2c9261d87a2363c34620d8a503a702f1b256ca521a73ff595c4f175
-case shipped-0-1024 plan 60 s60 1e347edab0e82d3ca08c1e847cea6baa8d7b3cb3bdee1233a571a13788fc99d8
-case shipped-0-1024 plan 61 s61 3e4a1242afe3c74c7488971235af94dfbcfd4cc2b0a5ebccc5c12304dc801ece
-case shipped-0-1024 plan 62 s62 61ca2225cf924992a8317ea3ce525f1fe545294b7021af4c4fc2fec5380a9a63
-case shipped-0-1024 plan 63 s63 f33adad94b2eb179efc6a63a4b743aca0c47223d303fe3b1db74a2c8ff1f55da
+case shipped-0-1024 plan 59 s59 8b62877d0f034c2e57db5a179b5d98359fcfc55b4019089fc7eb948c3d14d4e4
+case shipped-0-1024 plan 60 s60 9fb32b906755aa035fc6a6e99f3fd8c2ef74cd6d3da77b1ea7d96e5a4e8bea1a
+case shipped-0-1024 plan 61 s61 5ef4a6929f8ddfe0da0a02f3c703500bc13678709de0b3969535d6adfe9841ab
+case shipped-0-1024 plan 62 s62 01907c4945271663ab335b58201c319fadd0322a2bae1e0b56ba179acf92186f
+case shipped-0-1024 plan 63 s63 02004b91634c4524084b22f73a085344e77475716b8e1773123701d99fc0b7a8
 case shipped-0-1024 plan 64 s64 4b1b4db1be2f863a03330370ae68c7a038134265b3e9b164738a33557ec82720
-case shipped-0-1024 plan 65 s65 9ba163d38acd2e3f865f52d187c7d4a6a1fc9a1831355f6a7be7cd6a48db467a
-case shipped-0-1024 plan 66 s66 3f3850e7724d87683223529510f02337fad652d32fd3c5ee034a9a17abdc39f6
-case shipped-0-1024 plan 67 s67 ec5a384c842256d63dee47f4c15eec501fefc89ae6536fcc89e430348ef26449
-case shipped-0-1024 plan 68 s68 0cde1be13807f5eef97569c6bed700a18caf3b9b2a2d27fa0ac2d1aec31f98cf
-case shipped-0-1024 plan 69 s69 0f99cfd4458b2d02d28550a5281cb86dec7f402446ced918a602e7b2cb99ac09
-case shipped-0-1024 plan 70 s70 57ca8d2b54e1ba5d44c408e03480d55ddc399a8ad2260ba20cde04ba6aa0734b
-case shipped-0-1024 plan 71 s71 84ecea70473a98cf7bd9408dabda6acc4cd648c2194f589aa459cce4a69562cc
-case shipped-0-1024 plan 72 s72 dcb7f94ef327a13ed8f9c920cc7a5abd60255d7227148746e96c5d602080fa31
-case shipped-0-1024 plan 73 s73 04e8786e0372f1d3de9b4dda4c151fc96c6385168610d3abbd2f602f59be216d
-case shipped-0-1024 plan 74 s74 1a512541c3e0ca24c052e28435e0cad2175f8d3bc4e8acfc64df24006ce230a8
+case shipped-0-1024 plan 65 s65 08edfede12159b82fe95e00b461f5dbc6cdea35091f30f0cd2bb5396362cef8e
+case shipped-0-1024 plan 66 s66 843765bffdc702e4cac56ac6c58f2fcdace0cb73f397cdc0b87c8b60ce022ba3
+case shipped-0-1024 plan 67 s67 c0bd8d4f56691b648f5214c8d151fb858609a9e4a3f30675ed2b2c9689414a31
+case shipped-0-1024 plan 68 s68 eca3ce8f97d52edccfdd5248a65a70c8cf4bb92e8bd64714d755c085714bb0f6
+case shipped-0-1024 plan 69 s69 b7f96830042c30fd1716bc7f76ef34bb1f45aa15648d4f5f901004bb29817ee8
+case shipped-0-1024 plan 70 s70 115695ea44db43bb99bb69266767a48f7589be4c4f25435c4f2368793c878bc7
+case shipped-0-1024 plan 71 s71 0fef791c8dec8139b74ceb626cc8abb056b3b430c7a9c3317562e41b7e6a2df3
+case shipped-0-1024 plan 72 s72 4c30c395aaafdc243d85672795499c631f12e486478f112b8f6f04ab1c4f6865
+case shipped-0-1024 plan 73 s73 c0fbebdf9c1478da90345d2c6bed950b4117a4841ee5ad3e8b0e15fadcf520d3
+case shipped-0-1024 plan 74 s74 82f8d667d3df800e023a4c52b0f8eae20623d86fe7f511b39fe857a99d9643e7
 case shipped-0-1024 plan 75 s75 d6245b2d744be65cd9127f224cc82d6d54a4833305f0679877c1ab649bd3997d
 case shipped-0-1024 plan 76 s76 a16e8cd55676c060a37793e6365b1266e5f1dd1d6ac3e2db681ffff7a657a0d9
-case shipped-0-1024 plan 77 s77 c91be31e166e4adccb5a74c3df0d9ce79de5bd453fa54a427ec15c052ddc6fc0
-case shipped-0-1024 plan 78 s78 e5d00f6d2e9776022888557a58ca83b2f69edcac684295bd02cfb9a174fa4502
+case shipped-0-1024 plan 77 s77 f2603e1e90c6e6df6218b1db9a5d5127179f73f58e5f0147f6b507e1aa6475d9
+case shipped-0-1024 plan 78 s78 5cb90279f0d816e25b2ebe0043164a54673e4a6fcda0961b1117ae4f59369541
 case shipped-0-1024 plan 79 s79 a2e50cc84dff502b41ecbf77f9e4d2ab7c49de14a535c2adc0027534cf75d130
 case shipped-0-1024 plan 80 s80 04745069b64544238dd9ec00c36cad12a821da3dc79924c6d40d6fd5ca914381
 case shipped-0-1024 plan 81 s81 8ff1e0fcde6bd9d5a4a6b3665e8a9c5e2489303e5c80e42f0bfc59faa1773ef8
-case shipped-0-1024 plan 82 s82 e7a19f78d63c0cc1c8978e3819bf785eadddb726143cdef2fab9ad47b8761af2
-case shipped-0-1024 plan 83 s83 62ca8c4f6660e8ecb07584e6bfdf9be8cbf59952cd61c63ea6bee331731ee37a
-case shipped-0-1024 plan 84 s84 c4ce63ef54d29110349c49ec3d7450c221b9a51f78e65d1fd243e97423b725e9
-case shipped-0-1024 plan 85 s85 fae22bc5dc382eb91d9dc59b8e5e7971c2a768c27f4d11b76ad43ae83dbb51ab
-case shipped-0-1024 plan 86 s86 ae8b04e2fc592e3f2f864bd365bcad5d613f3c91af474e5d028235afd920baa0
+case shipped-0-1024 plan 82 s82 a7a4cb8ac60e260e3fa882bde3a87c11ddc2038556b8b681044ddf227a4e9657
+case shipped-0-1024 plan 83 s83 3cd7f8c8cd4cac815dccf6be4e93b94d353a922ebd9374d45dd955673a4f9d9d
+case shipped-0-1024 plan 84 s84 49ef2294ada9e4cb70103e897509b74764c4418dae640f9af2cdff71f378fd12
+case shipped-0-1024 plan 85 s85 37fdfafd77b2c99c48678b8b24553bd6b3cc56877c050c838fcb3e9fa9705d8a
+case shipped-0-1024 plan 86 s86 23fe89b4678fb0c8ead37e85bb45c87cc5566754ee5dcf3f9df2c7799768c905
 case shipped-0-1024 plan 87 s87 d0bb341a05e9074f25d4348a78c74604de987ee16661548c86bb38243c0c9e51
 case shipped-0-1024 plan 88 s88 1c716a5bfb211cd4991a5ffb366d477974fe00784212cf94f242ed9444ae1868
 case shipped-0-1024 plan 89 s89 fd4dee576ad8f666aa617e32d39c91335b760dd4ef6f3a456d5f949d80db6a1f
-case shipped-0-1024 plan 90 s90 82fb843506d4f1f43eb1beb1927dbd72f7817baba03e9cad8c0af8dfdf62754d
-case shipped-0-1024 plan 91 s91 332d62e5ff489d46593c96a301d335260c0bf5c12c035cba922fc614433f02d1
-case shipped-0-1024 plan 92 s92 bc1400cdbe96ce186176b54e2e8ce22da47cfd2b5c81933797cdce6bb37a68a9
-case shipped-0-1024 plan 93 s93 d31cad93753f1b24ea673f3a82f6a8fccffedf91848f004cc34c42231075c05c
-case shipped-0-1024 plan 94 s94 2f29d65fdd6c6bf7a8e92f4c8dff3d32de49dafd94f3d2a7e3f6002bfb96a690
-case shipped-0-1024 plan 95 s95 490d918591a4b6942bc2b1f31b418a851127784a44430acb812ea21212ac80ac
+case shipped-0-1024 plan 90 s90 2a4935c5e1fdfd082826df77f575f47b5ff8c4e02640a48e00f1fbc88c695e2f
+case shipped-0-1024 plan 91 s91 0e3ade4dd7788e0e6ba9fe4992ca061445185e063d72b47d1cae3a7912f3fdac
+case shipped-0-1024 plan 92 s92 f56be05f828f6a3fba88f11d2fdbffb5933693f6b84354a8f6a644e67f02ae16
+case shipped-0-1024 plan 93 s93 e3f3a038a7af11ecde4c4a81fba09f290eb023a73f53fd131ab1b8c0ca1cbed7
+case shipped-0-1024 plan 94 s94 5e3c49fdda9676d9897478fd5e98a2c520ae03b0239e8700680927acd54a9bc1
+case shipped-0-1024 plan 95 s95 59bc64df5acf9dd7daa97c543ee4a89831067cea1daed7c68df5f6e9a0469e14
 case shipped-0-1024 plan 96 s96 9ba51a7630b36c540e85733abb0a29c2642dd273a3cd679801d07178d16458c4
 case shipped-0-1024 plan 97 s97 c81dc9c08fd7911be8aaf43627f4a99dd2faa26831c9fb9f16c616da6920ba64
 case shipped-0-1024 plan 98 s98 895bd5774d4b572ffaecc135f991c509359937904c858aea9b266944a9ad38be
@@ -3269,10 +3338,10 @@ case shipped-0-1024 row 97 4 97 6 6 6000 575 857 1000 0 0 72 4 1 0 0 1 1000 40 9
 case shipped-0-1024 row 98 4 98 6 6 6000 535 790 1000 0 0 46 7 1 0 0 1 1000 40 5063019052999206930
 case shipped-0-1024 row 99 4 99 6 6 6000 591 763 1000 0 0 45 9 1 0 0 1 1000 40 -9014551608258007969
 case shipped-0-1024 row 100 4 100 2 2 6000 750 383 1000 0 0 20 0 0 0 0 2 1000 24 -4994290606171039776
-case shipped-1-1024 plans 141 parts 2095
-case shipped-1-1024 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case shipped-1-1024 plans 141 parts 2136
+case shipped-1-1024 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case shipped-1-1024 table site_plan 588f14df3d259a9ddb849b4427aa273e02a2d965be341587818a5e722b320b8e
-case shipped-1-1024 table plan_part 7365abe40e6155201fdaf083bb0b959eb8888e770e9d836ca7cf2fc85d2d0873
+case shipped-1-1024 table plan_part 69fcf15ada43d101a07e6d880996e3efa10cc4233dd55a9ce8c06390ab5f3b27
 case shipped-1-1024 meta plans.empty 0
 case shipped-1-1024 meta plans.floor_applied 0
 case shipped-1-1024 meta plans.landmarks_unplaced 0
@@ -3286,8 +3355,8 @@ case shipped-1-1024 mixed = 25
 case shipped-1-1024 walled = 21
 case shipped-1-1024 gates = 350
 case shipped-1-1024 field_gates = 120
-case shipped-1-1024 streets = 580
-case shipped-1-1024 lanes = 111
+case shipped-1-1024 streets = 621
+case shipped-1-1024 lanes = 152
 case shipped-1-1024 bridges = 121
 case shipped-1-1024 landmarks = 47/14/4/8/6/0/2
 case shipped-1-1024 landmarks_unplaced = 0
@@ -3298,32 +3367,32 @@ case shipped-1-1024 quays = 0
 case shipped-1-1024 landings = 0
 case shipped-1-1024 empty = 0
 case shipped-1-1024 floor_applied = 0
-case shipped-1-1024 parts = 2095
-case shipped-1-1024 point_bytes = 33839
-case shipped-1-1024 plan 1 s1 950f938daa7ac3bf4b7e32b3f91a980f9c85af687f31ccc1c9f55a9796da1e16
-case shipped-1-1024 plan 2 s2 e8926668f4ab9da636266ae2f372f97438e8ca2ff89a6e1dca6b4c5305416203
-case shipped-1-1024 plan 3 s3 a324f0d1fc4d005214be3984542dfcecf13d51dbfbf4efb10da1e5c339ffb897
-case shipped-1-1024 plan 4 s4 4764a42d06dfd7a7f616080ad35227d7cc08a3fb80db7b00a8b40ed2371b4aeb
-case shipped-1-1024 plan 5 s5 f5d5c3d297ddf0c3426d3b984c717ba5cd5127aa498071fcefe616ca101a8095
-case shipped-1-1024 plan 6 s6 449333659758a7568edf93ee317d8d2cbdcaced9e7b0f46cc7d69a38ec897366
-case shipped-1-1024 plan 7 s7 d7443dfbb1792b937b82beb94c3392111a5db5fafd9ea94269db92e6aec07a90
-case shipped-1-1024 plan 8 s8 ded43d42a8d093086e98b03f6dddf8c9d4b480411cbd975678c7f68dda38b5e9
+case shipped-1-1024 parts = 2136
+case shipped-1-1024 point_bytes = 34349
+case shipped-1-1024 plan 1 s1 84f9c1d47720a4449a6cdc40515ffc5d730743c6092a6c0f924b3c3b99a0a956
+case shipped-1-1024 plan 2 s2 9f270de4d8274602691a386a77f3ca698171cfab5e4b3417e955848f8b072047
+case shipped-1-1024 plan 3 s3 e405be15b7bec5345fdc3c9f51b06a216f4898d50ede495d2837a4fda3abe109
+case shipped-1-1024 plan 4 s4 87345496e9de79d8b0b7e032500051408b21efd0fe1d2ac86adaada520692de5
+case shipped-1-1024 plan 5 s5 01a87e8855f762d93dafa6104d44982aea0d2f311d467ab62086e19960f487bc
+case shipped-1-1024 plan 6 s6 247208513812dbbd1e3845f61867f916d8125df9da5ba852fe8d0c57639d2cc8
+case shipped-1-1024 plan 7 s7 30ee3efb2d3e6357cd9946fd95c0eaacb8fe92f2185210614cc1bb2b6b1cb20b
+case shipped-1-1024 plan 8 s8 3ed090e03ff4af8303d14505341c55581844a6045cfe51fb748a44c33cfab9b8
 case shipped-1-1024 plan 9 s9 a2b12ee55c89a8fbd881d8f5c85709a66e0a9e1d7c88820942f730213d408969
-case shipped-1-1024 plan 10 s10 2372118ec5a96ec8a9a40ed2cd68e04d892a362b89deaee53ca1408926daf43e
+case shipped-1-1024 plan 10 s10 85c4e4234880b1bef211d94a9746f5b59d0904d78fc5b31595db1d209b5764ec
 case shipped-1-1024 plan 11 s11 ff84e1d732855419e04cfe4131a601e4b6c361c5f4239a74bf93d4bc2cff1ef4
-case shipped-1-1024 plan 12 s12 2d23778f7cb8664c4aee6d5db49551f28d862538015fdba9b1850a2d305ef5e2
-case shipped-1-1024 plan 13 s13 0b684feddc036dee4fd17f3ba867738e3faa61cac1efba44dd3532bdeadf2254
+case shipped-1-1024 plan 12 s12 ccda5e3ad92dbad03d8dfc4405ed3b72281aa9c9420d4f8ee8ae286c605c8b73
+case shipped-1-1024 plan 13 s13 15a900cfeef062cf6f6d3335b234c0e9305cc4d4c45cea105f6a279003018b5a
 case shipped-1-1024 plan 14 s14 dab0dc2017eb2b163d6542263e0139a788d2e5b3881abd588831d8cbb6c55be7
 case shipped-1-1024 plan 15 s15 524075ddcde965b618040faf84300b0a98df7b5d6151239910fc31d83a85a88d
 case shipped-1-1024 plan 16 s16 929daa6a9a9b3913e2e275182fc809e32a468ae496d64745cc423d0a47a6d0e5
-case shipped-1-1024 plan 17 s17 7331cae54d71e6e395cbe567ff4f2078eb74dc674acaee76849b1193c659a8aa
-case shipped-1-1024 plan 18 s18 2077a4aebd4402c192781bc647607b0cd8bb7de26b93d30af286c6ba5b5d831c
+case shipped-1-1024 plan 17 s17 eef17516d0c5b7dfb1de665004745849984b1d383422ae48ad614103f97400de
+case shipped-1-1024 plan 18 s18 ffc7fc3a95ee192f15de9547d87d070261a229af8aed8e2dc0b24bb44c60bf58
 case shipped-1-1024 plan 19 s19 4efe2caff5cbd66a4f51eb2512183148ebf9f7e8994db9b63386718cecbdd4c8
 case shipped-1-1024 plan 20 s20 3c77d420c8b9250e4f5bdfad463f35145114e1cdf9ef1ded4dae40bbe50da75c
-case shipped-1-1024 plan 21 s21 d0e1355f23ded183058522a0cac4b5b7cf2bdb9f828d7643ca08637e22fc4525
+case shipped-1-1024 plan 21 s21 90d71a8a43ae1d4dc69e14978988eec863ddb8adca4c860d51968db174152278
 case shipped-1-1024 plan 22 s22 b968635b78709e0e0c5ecd70045287833880eb3f390273520d192c02fcb8f7f5
 case shipped-1-1024 plan 23 s23 fff126bb08efd599177be1bc33d6dfd9d03a81f09374ced37483b13150cadc05
-case shipped-1-1024 plan 24 s24 db31eceb3f6bcbfbb34e00f40c548e85c897c4bf5112f5ea837c9be952940208
+case shipped-1-1024 plan 24 s24 c68decc7a093c96a5fb8e1ccd24fc21308b8fac3338d0044af919ade06d89921
 case shipped-1-1024 plan 25 s25 3fb21ed8cb852d4a5066fe0c5bf633babbfd73372ab90ace38e72a42dc742bbe
 case shipped-1-1024 plan 26 s26 2969becd96e2921a98dd6d2cd26f58b50b0733624b2315e5b57fcc893a5a8fc8
 case shipped-1-1024 plan 27 s27 2dc6f0fd87c8f2ff7366cf3cd99fd23d43b89c3fa08354b1e44978860f1bca49
@@ -3331,33 +3400,33 @@ case shipped-1-1024 plan 28 s28 2bd10192ffcb06d1641aabd39b3b4d0bbcd7f57ee86e7459
 case shipped-1-1024 plan 29 s29 8c845514a6b7c79368a2eaa0142d4f393189bfeaa71d483d6111e3424d14ae28
 case shipped-1-1024 plan 30 s30 f7f82fb5ef3e41b188ee20f0ee47c3baea8c3fbe09db9909090be29a71a77a5c
 case shipped-1-1024 plan 31 s31 19b4ec7b3c7ba258ca3efef27ea533442f6d6232870f13ed21ae66d527e62790
-case shipped-1-1024 plan 32 s32 ff0e2e39e60e49eb1aa00637e7ed6f0424a4f458cd8c25050608dde829833e54
-case shipped-1-1024 plan 33 s33 6fddf2f5cb6a91090636bbc8f3008af5615b71e1763060a8500695c229d6f68b
-case shipped-1-1024 plan 34 s34 981824c9d4fa267d53d6a68d2f451c6f949b31a26fdcc362b7af86194d2345f8
-case shipped-1-1024 plan 35 s35 313897aefc7bf68c6bac37c44f1777c71ee1bfaf92fa34548f4c23b93e552e69
-case shipped-1-1024 plan 36 s36 59cc97d55253ae5a61e5f455c4ce92218ceab8598273f9389b85029f6b08fd4e
+case shipped-1-1024 plan 32 s32 61c8078f080418ad229b61f2f5a6dbdf97348ae9d443177d11743d856e034159
+case shipped-1-1024 plan 33 s33 e5e80bf7f9b26b2e8852b2803c1dd8270f1906e47391a8bb8453ec9a3633e585
+case shipped-1-1024 plan 34 s34 41682cb095a22ebdcb644c9e14f0229f2d9ce90b1d23a0a275d4b87e1cc9d5e0
+case shipped-1-1024 plan 35 s35 1e290a8595876beea555f57a2bdcc5279caa778abb50aa4c77554dc048cc8208
+case shipped-1-1024 plan 36 s36 f6a18be72191121fbff8395eba79b34fd4f3fc7ddd2f9bbd7ae2d51ef17844b9
 case shipped-1-1024 plan 37 s37 04c8e2e49e0d895784aba54a9c8d51c54a340a98a9088c6008656eed39d348f0
 case shipped-1-1024 plan 38 s38 90ed24898443506fa8eada837271d30ba0bf9029b8a4418744e0bfc3dd017965
-case shipped-1-1024 plan 39 s39 0e2eebcd6a51de64b327cda6ef81a77c2cdf97f0e47a68f10d263135362cd134
-case shipped-1-1024 plan 40 s40 40f2212e8f41315ac0acc556ed14ef16440afd2ecd63703c0b630f20684f08c9
-case shipped-1-1024 plan 41 s41 1c88bebe13aa65479d8033a8b8ac19fa3591c066a239b4267c2005926efc8652
-case shipped-1-1024 plan 42 s42 94bab3f6337c9db4a25c3d10e16e39b19b6f081fd7b860fc6aaaac325bec1581
+case shipped-1-1024 plan 39 s39 c7effc5259fa719bbac600b20000259119d6dad748010d0c40274f22ce07e29b
+case shipped-1-1024 plan 40 s40 1b43e6f5dd2c2d7e788078ffd9e28e3f239bb54b4be37de29aa9ed1bdedf4432
+case shipped-1-1024 plan 41 s41 19db7b31c938537f0bb2459644b41a676d69518c24a1cc50418b188905c73cb3
+case shipped-1-1024 plan 42 s42 abfa86aa95f1364bbf1f38b13d0ccef75ed7ba3eca9af79308122f2abc42e8bc
 case shipped-1-1024 plan 43 s43 6cd9bc91ff8b110d7c756839c55bd2633d64573f26eaafbdc5e67eee1e2c5397
-case shipped-1-1024 plan 44 s44 5773bdc6690259355d222194e358fd21347100e82c81a23bd2c0dc58af09ea7e
+case shipped-1-1024 plan 44 s44 93a68e9a76f8348b9511959b863d21897abed7025f3f3d9aa0c3192bcf3436b8
 case shipped-1-1024 plan 45 s45 39f2635d62dd7115c12f5cbc6e69a7fe00b8079da9fd65ade685b614b3e13e60
 case shipped-1-1024 plan 46 s46 0944658ee329c4766bd36395837ec658d7a038e9b6a3ca7e41446c3078238f37
-case shipped-1-1024 plan 47 s47 9e2a46f128f884fd743ee0d189192c0fc299a5e64406e9248f3de996dce2c35d
+case shipped-1-1024 plan 47 s47 02fea78e1c6f7ebbd57e10fac094d2197425410c7a384bdadaca1a9dd6ba376e
 case shipped-1-1024 plan 48 s48 81e763834f6a1585283606bdd2e1d1f71fed2a0e22a05ea52215b788cfea8a6a
-case shipped-1-1024 plan 49 s49 cb1fd72a2e2510314d1a96c5a922d83761c6ed84fb16e1e1762c32d2f8989d7a
+case shipped-1-1024 plan 49 s49 7e5ddd04efda8571f86b0ecb3f9df185c79f0363eacd3dfe3ee35e28b0031a86
 case shipped-1-1024 plan 50 s50 905b6dd298e32380d11c0456ebaa6070958d3d467322b6c521bc37760c7e7136
-case shipped-1-1024 plan 51 s51 d69d4fe5a76a7ea8530e56605e82aa190907c0ea2b5627823634a903f78e3a00
+case shipped-1-1024 plan 51 s51 968fe8485f171d18c7033960701fd9b91614c3384141b4e245be291d35b6b7b1
 case shipped-1-1024 plan 52 s52 f9afb1295e2807911b9e24079101cefb33b93e86629f5d9dbac0ba94ffd250c4
 case shipped-1-1024 plan 53 s53 649894311c51ba17a5c64e06a8ef6b6af1eb7104b1f8eef7f5c2375dad758557
 case shipped-1-1024 plan 54 s54 c87c9e31d60980a811bcc0b4f6635a2a814be38585e646357af2530ebe5c267c
-case shipped-1-1024 plan 55 s55 0f2b087540765ec37d628af6a325ca26fac784072042bb22983f9e5f255b2675
-case shipped-1-1024 plan 56 s56 523361770f4987c300d37f915d5cde351bec33a2e9cac54c21b754f1758f5b92
+case shipped-1-1024 plan 55 s55 7234ad72922dafd3171ce139059c97af834da26c7337553aaa07cf8d183faa16
+case shipped-1-1024 plan 56 s56 b4a07d84fa8be75a6c1c0d21a71d2888ac9dcf5fb5ae28d5edfe8c0d3418d941
 case shipped-1-1024 plan 57 s57 6c5efcd9b116989a8f853db24e93417743e53e2d79328a592c26c3d214adea76
-case shipped-1-1024 plan 58 s58 27bbba786c572a96319d3b14cfa171ae9d3acc0c9fcc3321ca205bedd05c0d80
+case shipped-1-1024 plan 58 s58 e488470b4f8d9d7377d28bd60f4efd2a473635536f0182a035472fad90439edc
 case shipped-1-1024 plan 59 s59 4bd258e799450d77e1a81468e963142ef6c66c3941730952d2865f52239800f1
 case shipped-1-1024 plan 60 s60 95d118414b365a5a69051b388dea47611b0e305d4efe8db46706767601cd2f61
 case shipped-1-1024 plan 61 s61 f7a9c6a9341c156191dcdfef75e7f97baf347bed6d703828cef3bbbe1dabbf02
@@ -3367,60 +3436,60 @@ case shipped-1-1024 plan 64 s64 9261d470943d5531337b5091182b980b8466970234b4f9ee
 case shipped-1-1024 plan 65 s65 faa79a2adb335222d531f79db986c6d4d4919e12ffc2a84d241dd5c19570c806
 case shipped-1-1024 plan 66 s66 092e1897bc61f0522287e9837615d4fec283edb780cd13bcf0e7b4ba97caa131
 case shipped-1-1024 plan 67 s67 f907afb3b174906fd3e161de9dc5a63d2cbfbfe819758bec2326d3366531311b
-case shipped-1-1024 plan 68 s68 91b97002bb7b6889c9ccef52de4a222742e6aae1a54ee4278ad72bef84fe4b45
-case shipped-1-1024 plan 69 s69 c78eafaf8df681d580f34a70ec9070e6b3ff58a1b7b6f46b0228813b9312b5de
-case shipped-1-1024 plan 70 s70 db021c39fa65da41b30e46da1e2dbd719a6d5ae2e1f1d0d3e9add25e1ce44ad5
+case shipped-1-1024 plan 68 s68 fd60017f49539c3b480ce921ce435de82e15cd9a06f70a7608f6bda8c0d9a4d9
+case shipped-1-1024 plan 69 s69 e5ced7203d8a60056ab756a1bedae91411e83eebf034d7c016da586fc54b3719
+case shipped-1-1024 plan 70 s70 89ca15ea450eabcf8ce4f22bd886391d0a64c74c7e39c5960ac5345b6831ac09
 case shipped-1-1024 plan 71 s71 a457495ba52be32756361e73236440f0070d1f03c76b804d4596b9915ee6751c
-case shipped-1-1024 plan 72 s72 ed02f43fdbd82b8a3f76c839b690e947ac8d442559ff5dd454642a67dd674f2f
+case shipped-1-1024 plan 72 s72 bb3dd6f65e7a14f47f9d6b6283cb5a47e8257bc3129f5397b11074cfdbda782d
 case shipped-1-1024 plan 73 s73 ec68a62ebc9e287975f9f40d4eda64223d6611d515b73e290accec7c51736fe2
 case shipped-1-1024 plan 74 s74 caa193b73784bc31f1229caa52b8c91c6b447b26dc3862e5edf708f94751dcab
 case shipped-1-1024 plan 75 s75 f97f6e768c9b848ba529566cf803088d3fec8e8000ca29931f8e3336350a1d1b
 case shipped-1-1024 plan 76 s76 ff1181d800a0dbff0b8ade70535733c3c535c11becdfa0a7903e622e2f02f77f
 case shipped-1-1024 plan 77 s77 90b5a5dee6d550d902be391ea333b03f12f04055f937412ff078734936663a6f
 case shipped-1-1024 plan 78 s78 68c5314496c04181e6f07b8c63b9ab6edd3191b628be80b52833fa6f145c1702
-case shipped-1-1024 plan 79 s79 ed4005dfec58df6e14ddb15656f41db86a1fae2e2568f12b02056c6237716c0d
-case shipped-1-1024 plan 80 s80 f3cd05c59fdf6cd859d952afa88ede25cfb4870cc23d80b20123cac8b549053e
-case shipped-1-1024 plan 81 s81 8b53ba4f1f71eff6c3f9a42a5188e5fe98792a0a135c02437f449b6c49fe320a
-case shipped-1-1024 plan 82 s82 060bfdf2636e7435671d18be76c35a953389d896dbddcd21dbd93ff3ecd2aa43
-case shipped-1-1024 plan 83 s83 30d30b436ef94691ce56dccd86ffd2c32f2d8484f8b128c8fd7c3214931fc4ad
-case shipped-1-1024 plan 84 s84 98a594a2b06c11173a1bfd7319c82af1410432618901ad3f14d0cf3df45c3297
+case shipped-1-1024 plan 79 s79 1ef7b90d892df3796973cdd7f7da4611b19a0d2ac9d1e93ed163b42f74d2aaf4
+case shipped-1-1024 plan 80 s80 0e378a6237c2e8e69da3b67b002b209c51ba6da14d2e51f7a0c3fad299c82bb2
+case shipped-1-1024 plan 81 s81 4d8e897f5b1118ac1bb2d53f2d7e09424cfbe2ed504e8aa8495e6fd1fed0e590
+case shipped-1-1024 plan 82 s82 f89661cd152efb9627440f3ac89f6d76aecbd85a3b5b62a41af7d096f36ee944
+case shipped-1-1024 plan 83 s83 3c3f62a3d02651f5f2e91bd34e3750fe26bcc8ffad9e946d4b062ee81ca7fa72
+case shipped-1-1024 plan 84 s84 adc192f3fe80193a889dabe597e143e265fa8de0aa69132e34477d9bf33d1c04
 case shipped-1-1024 plan 85 s85 f0863fa770ee15710ab15391aa79932769e3747439bcdb3897e948b227af7df5
-case shipped-1-1024 plan 86 s86 2dff117d1c4f87fed0c7ead611172c1df529f9b585a55c2c0646b0b485dc0026
-case shipped-1-1024 plan 87 s87 2e118cac87b5d9df42ef23de248f1fbf4e9c13b4d39cdc0e6d339f46f64591f2
-case shipped-1-1024 plan 88 s88 c1cababc77f21fa81df2b4cd2eccd847e8963002f311d5e7698196b290d2a8fa
-case shipped-1-1024 plan 89 s89 367fb1dc91d3729958e4459caeba691473dc171eeadeba937d02d8ef410363ef
-case shipped-1-1024 plan 90 s90 7700a251ba273f14a0a34d2744380498bb6bd0954dceac250aef1a4553eb79fd
+case shipped-1-1024 plan 86 s86 5edf2837c5051d1842a6551c2d919989350eee2365afcd768e05d23d65510dd4
+case shipped-1-1024 plan 87 s87 785f79dd1d76dcaa412beac6bf5af04eb0dcc1eabddf1d50c6e1f40a2532bc8b
+case shipped-1-1024 plan 88 s88 da2fb3205ab201340bc575268ef2718d8c78ba2050f0abcfdf6c079f04f3a983
+case shipped-1-1024 plan 89 s89 2196f5e0404e03ccd8733fce55eefdb9394b465a10af96a3df1657f7322f1b9b
+case shipped-1-1024 plan 90 s90 912519274c0dd480139d379fdcc5dd4f57fecaacd5d119f1670ad42234513aa2
 case shipped-1-1024 plan 91 s91 dda06c8752b2fc3b523861f10f40ff1de5c5dd3c3b0071874e6f3447cb0105e2
 case shipped-1-1024 plan 92 s92 147d5344601114608debbda5f4bfa802546d87988bf4ba26e09a38996dba2171
 case shipped-1-1024 plan 93 s93 ee676da7f9773d9e12894d151b3a3661253f46f8fc7aae3cba418c8367c34f09
-case shipped-1-1024 plan 94 s94 4e7f42af15c6b929ae14ac415b8f4b30af746956408376e9c773da20cdfc967c
+case shipped-1-1024 plan 94 s94 4348f1c2dc9ae876e87ca0ca9b1b40e1f9100b925c9082cfefe3a35a059d5419
 case shipped-1-1024 plan 95 s95 ec1adfc8417badd1f6cf7a7e4eb0cc532c3e75acb17d085e456551d877cfe172
-case shipped-1-1024 plan 96 s96 26b5470465c82dd749421c3f53c4c45ab67bbe9253f211a617d3d3d53df588c6
+case shipped-1-1024 plan 96 s96 99fed046abca20f6e0187632a4259a34633733acb9f4b6384e0b2c34db581737
 case shipped-1-1024 plan 97 s97 89597148965cf99b135ee715cb4549072cc04ee640254c7e121d03e10942bdaa
-case shipped-1-1024 plan 98 s98 6f9f89d25148ee4eb2324bcb8a08997acb3269b284045353551169feeb1c8520
+case shipped-1-1024 plan 98 s98 27f533dbe617e9ab59187c0300d908808372cdaa202f681785f7b26afffb9c72
 case shipped-1-1024 plan 99 s99 4fed52c02b5bafb5609e23d96bd975cc9d6ecf643f960d9f0aab6b8222248c38
-case shipped-1-1024 plan 100 s100 c02a51518c785b2e4d1add1645dd8746da41139a919c08ff2777357458cc28c3
-case shipped-1-1024 plan 101 s101 904fd63cd213f58d038f9b9b0275d629f4a20e191a2fc4ca2422e2c15df7129b
+case shipped-1-1024 plan 100 s100 d1b97924e63cb01ae53d68f6f90e677f7075f59072c5778ba692580eba9b73fc
+case shipped-1-1024 plan 101 s101 ef3afa8f595669aacdefa8c911695c4b1761fd23146199f094965558e4189ad7
 case shipped-1-1024 plan 102 s102 bfe002751b2e25144bf33a384eac9b241037c2b1587d99f9d66dad3d7e840e1b
-case shipped-1-1024 plan 103 s103 906607b5bd3e78e5a8375155a74f6dcfb499907cf50406367e858b85c631c5e7
+case shipped-1-1024 plan 103 s103 d5a1c412acf06106d26ebf2a4331ba3e87d97bcb382fc11a0f28f5624bd7f9c4
 case shipped-1-1024 plan 104 s104 0c7b4e262db1b1f99d9276d99ba54024a83d6122201da5fed9edcfd3312adbb6
-case shipped-1-1024 plan 105 s105 513ccfd625d0176e09edeefb6bab33bf74a5d4ca39657c17d91e815a7ef45525
+case shipped-1-1024 plan 105 s105 ea5daa07c81391b5790a291bb580320ef0ba2ccec979062b8f42ba468d67c359
 case shipped-1-1024 plan 106 s106 455bc86dd8e7d2c3cdbc49a97a50787d3563c1987caf2e8e32861f3fe168030d
-case shipped-1-1024 plan 107 s107 f92d13636953e3251fb1c719bff0f5be06937fc748bf64617b1d5409bf53bd79
-case shipped-1-1024 plan 108 s108 b06457f003a9f2d17930f77c8cce7f819482d4a32f51a5d5c026d72ca1b69814
-case shipped-1-1024 plan 109 s109 afb04d7f2241f8930dbf9436061e0bba1f2b30141a78b3b7b0bfa6544583ce8c
-case shipped-1-1024 plan 110 s110 3529f4098d780eaeee399749f1769e5530eae39b8e1272ad53e536d7abd36d7d
-case shipped-1-1024 plan 111 s111 c8947ade6ca4944f6f43382e7d0d3ff8116aceaaaf81f3717f61fb7777f14063
-case shipped-1-1024 plan 112 s112 8c7ba4f65aa3cd719828681e8ff0a101ed383f157ef485fae27b54786d0fa02c
-case shipped-1-1024 plan 113 s113 4485db370622bbd5cae970e13f99b6708d2efa772449b6f3ac4ba2190e8befbb
-case shipped-1-1024 plan 114 s114 1cfecdc772a106deb80062c701b41bfff677021070fc7be83e545d53e8f5232c
+case shipped-1-1024 plan 107 s107 09ddf5d634d0d690c0c3d224792fa1ae95ba42d84fb9a2214e2c3bf4f45291f0
+case shipped-1-1024 plan 108 s108 f0e522959ea4ba3cdae4f9b91da1a654f348f8538c5f8dcfdf4c128bc776664f
+case shipped-1-1024 plan 109 s109 04fb1d5758c97f0ec97a7f47e2443329ef7db0073db18f8083af86344d32ed02
+case shipped-1-1024 plan 110 s110 192b2f8f5d30dce4db2056501df10ff6f3cd7c95b03952a80c5b572ea9aa9a42
+case shipped-1-1024 plan 111 s111 83bf6a188932b1ec4507fa0d48eea8a328709aa43401739be53c55766ec8b5ed
+case shipped-1-1024 plan 112 s112 e5252f0fa69feff281d8ac236118c394d891f7ea14d4b547d1a9ca3695f46005
+case shipped-1-1024 plan 113 s113 927863a2ce8fa9e81600b7623cb1c7d0b0584ed770ec2b996a44aec4efbd4c17
+case shipped-1-1024 plan 114 s114 cd18e2a1bad8014458dcfc5e4616bab2404a7902ffb74a980eb10848fda85870
 case shipped-1-1024 plan 115 s115 cf4529de89173b8c79cadf9e0e558c88271661e2cece1f31824cd47084c73049
-case shipped-1-1024 plan 116 s116 674335ce51b9e567516517b2cd7317e55019ecb660ce3b14d934f56aacda2cf1
-case shipped-1-1024 plan 117 s117 6c25d9d172ea0740e2e64abf4402787161c0cf5cfe33ac77f701b5be757528aa
+case shipped-1-1024 plan 116 s116 f880af7199ce4bb227298adcef8f1fba397afe78102dc45be0d0e148f34a082b
+case shipped-1-1024 plan 117 s117 1076416679d53dc113cffeadac691f12128ec86411118f64ad08c726bccdb5ea
 case shipped-1-1024 plan 118 s118 9977db14d4bfc6bbe5d5f3b8bc88fbd515a11768214d1a00c641027c0c44025d
 case shipped-1-1024 plan 119 s119 997b30f63fb5497289c4b5841c30ad06e1ec93ca420ba7a28d7d8040560c52f8
 case shipped-1-1024 plan 120 s120 fac69cc73b0d94e01b310a85c2d974524c17d3090b1dd1b4aa7eca369e772d9c
-case shipped-1-1024 plan 121 s121 50fe6a2ec1a44c682f0cb8fc8f2c6286fdd084435d4d43cfa143f8fd147fad0f
+case shipped-1-1024 plan 121 s121 52a56a4b6798b3967da26d662732a86159600d291cf87811c5297febb82b2102
 case shipped-1-1024 plan 122 s122 573c20d5440b61bfb7033f2acee3d0fa0ec7d520013b807705dd28949aae261a
 case shipped-1-1024 plan 123 s123 03282d52da0972b59bc42a6105dc6d4f502b5d41fe3460046e7493e8986f5003
 case shipped-1-1024 plan 124 s124 174a5347ad1d08ca0d39e1911580a1f1571a361e1e73ce8295c2b85a46ab5d14
@@ -3428,18 +3497,18 @@ case shipped-1-1024 plan 125 s125 6c519c51120280571cc31d660bf398387bb64e070b5544
 case shipped-1-1024 plan 126 s126 6954e0c86af776897db8ee203c3aeac1eb6e2dca0eb60aa474debb5e02eca362
 case shipped-1-1024 plan 127 s127 582ef9780e7b2d5b72ea41890c77495d6d10fb38d32cf55815691db97e1cc48e
 case shipped-1-1024 plan 128 s128 76c32df074c5798c4a4c89bbeeec8f2553e870218b2faf15fb8f4009aead57f1
-case shipped-1-1024 plan 129 s129 3cbf947289337de9797d0cb015cc22f9336ad4bfec2e11e336d83e4ea52b9ca9
-case shipped-1-1024 plan 130 s130 0ec6cac0fbd92f0098631f2cbb7d71ad8353cdde613328f8581ca0c66a89b1b7
+case shipped-1-1024 plan 129 s129 132d79b6ac7e0837ecbb314677e95756f816759ec0b876138703da291cd3c92e
+case shipped-1-1024 plan 130 s130 8c310d200a2f60561f0d226d1a0f10d981c6e6f6e473b83cf9ec07690a861a27
 case shipped-1-1024 plan 131 s131 8f13b1052577ef02e19fa2f26dd075d27b68b561c0fdaea984e1a62500c0bbb9
 case shipped-1-1024 plan 132 s132 11af90cc8114eca752782575a18390540228f989ce55149dd41594826b3e398f
 case shipped-1-1024 plan 133 s133 50af54f4791602632fdbdfedc98d8f87e6695d946e250f6d5da515dd2ecc96a5
 case shipped-1-1024 plan 134 s134 4e7fbb90ac9fbc7e791ab0513d9a12b28fbcf1a2c85d3793431fe3c18d4f36df
 case shipped-1-1024 plan 135 s135 1ab538ca49e23a6d399d0ce47d08c50ef865b2bf8fa3cebfea9740f16ec52566
 case shipped-1-1024 plan 136 s136 6a54e65fe61bfffa1b0846a284ca7368d6cc9d135cbb1ac0a227d96e80e0246e
-case shipped-1-1024 plan 137 s137 e0125df1a8fdc9acb2104c077aaf290188bd28b68f855653800448672508cac9
+case shipped-1-1024 plan 137 s137 8cc9866a7a1250548e46e4d89b5b02f2d31cf52031fe254510582c5a697d4479
 case shipped-1-1024 plan 138 s138 bd0bb93098f1d300878dd87625098bab9c44fc259528270093d8f78a936a37cc
 case shipped-1-1024 plan 139 s139 632b4a48bf915b2ae4a71723bc628a6b337f03efc1fd6c3ecb78afa29a457825
-case shipped-1-1024 plan 140 s140 de67215ee2daf46fc7ba42bee8e795ccad78a239d1842b0f1e2146bfdecd727f
+case shipped-1-1024 plan 140 s140 66bf29c07518612b3ad512886d14ed3341fe2f7b53478563f4ca8e7db23e9ed4
 case shipped-1-1024 plan 141 s141 82f1d8c4cdb82c5aae7772bfab0aa7663b40bbb6901eb06d44439cc26aa17eb3
 case shipped-1-1024 row 1 4 1 1 1 6000 427 356 1000 0 0 72 10 0 0 0 2 600 48 -2426176673723064020
 case shipped-1-1024 row 2 4 2 1 1 6000 362 367 1000 0 0 46 9 0 0 0 3 600 48 -6501150977443749981
@@ -3582,10 +3651,10 @@ case shipped-1-1024 row 138 4 138 6 6 6000 257 368 1000 0 0 46 1 1 0 0 3 1000 40
 case shipped-1-1024 row 139 4 139 1 1 5936 320 464 1000 0 0 19 2 0 1 3 0 600 48 3659389156506134934
 case shipped-1-1024 row 140 4 140 5 5 6000 175 426 1000 0 0 39 5 0 0 0 3 1000 32 6666750385718839096
 case shipped-1-1024 row 141 4 141 6 6 6000 233 554 1000 0 0 24 6 0 0 0 0 1000 40 1415955947057636375
-case plans-crowd-0-512 plans 43 parts 574
-case plans-crowd-0-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-crowd-0-512 plans 43 parts 586
+case plans-crowd-0-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-crowd-0-512 table site_plan 0d6cc0e7bfa22db5f515322161d5ba65c3d51baeeb861cc61c654e229bd53038
-case plans-crowd-0-512 table plan_part bc2c0d8340fb1a8e11818ca4d7597115a2c503b05b0175757cf14e23b53f0822
+case plans-crowd-0-512 table plan_part 4886a33b66198e33baa42dc770326d7c8622a8be2e7104c4ddde515b903c8d71
 case plans-crowd-0-512 meta plans.empty 0
 case plans-crowd-0-512 meta plans.floor_applied 0
 case plans-crowd-0-512 meta plans.landmarks_unplaced 0
@@ -3599,9 +3668,9 @@ case plans-crowd-0-512 mixed = 7
 case plans-crowd-0-512 walled = 7
 case plans-crowd-0-512 gates = 85
 case plans-crowd-0-512 field_gates = 33
-case plans-crowd-0-512 streets = 160
-case plans-crowd-0-512 lanes = 43
-case plans-crowd-0-512 bridges = 30
+case plans-crowd-0-512 streets = 171
+case plans-crowd-0-512 lanes = 54
+case plans-crowd-0-512 bridges = 31
 case plans-crowd-0-512 landmarks = 19/6/2/12/1/0/1
 case plans-crowd-0-512 landmarks_unplaced = 0
 case plans-crowd-0-512 across_p50 = 190
@@ -3611,46 +3680,46 @@ case plans-crowd-0-512 quays = 0
 case plans-crowd-0-512 landings = 0
 case plans-crowd-0-512 empty = 0
 case plans-crowd-0-512 floor_applied = 0
-case plans-crowd-0-512 parts = 574
-case plans-crowd-0-512 point_bytes = 9338
-case plans-crowd-0-512 plan 1 s1 3d985afa7052cfea46f3322173d27296471cb26561861b06c88b829a9119fea9
-case plans-crowd-0-512 plan 2 s2 7ad32a38f54c4dbccae378e983a22004be0266ee41e9530ed846a07065bbe37e
-case plans-crowd-0-512 plan 3 s3 6322eb54436cc49fd23589b2450912c279ad1fd093f4f4e9762f541a863095b6
-case plans-crowd-0-512 plan 4 s4 ef91c425f4d81ab7f0bd9b73644d829b29fba1df216fbc41bf59dd28bffdc300
+case plans-crowd-0-512 parts = 586
+case plans-crowd-0-512 point_bytes = 9476
+case plans-crowd-0-512 plan 1 s1 781bbc3aa36fdf1e957247c811d2087a6f3b5c73fe4b58e195db20691b1b55d9
+case plans-crowd-0-512 plan 2 s2 04e9ddb39cbb17d8fd253b73abb08cea297f001c3c322448214df74029b46afa
+case plans-crowd-0-512 plan 3 s3 e25e55c289900b5345feed81f1d33c311b2529a9da2047bced73a8abeb7a3f05
+case plans-crowd-0-512 plan 4 s4 590a019be7e49fdeb020a449f579de2602b94752ad433031b1b85daf3401e3b4
 case plans-crowd-0-512 plan 5 s5 1d576ee2a0a49f713aae66499ad6d7f6763286c2af67b37a1c8bf9c8fb1c5726
-case plans-crowd-0-512 plan 6 s6 ab07c5845a9afa5205fca40087f0ef5c38b2a6b90c50f25ec319fddc8b27d419
-case plans-crowd-0-512 plan 7 s7 4e8843ded07a3656fa504ca7c258359050ab05c440eb5fa713cbca844e40b760
-case plans-crowd-0-512 plan 8 s8 a67aed3b7abb764e530eee7ff6d3911111f027109bfc702d12de6ab273a19c55
-case plans-crowd-0-512 plan 9 s9 e065c3c06435dab323eadaadb063fea681cc711f7a640f8f1f910a89c81c62c9
+case plans-crowd-0-512 plan 6 s6 a936dc17096b68b6d21e9968b4206cfa6e2571af856135ae2bc4f4be1b13e6fe
+case plans-crowd-0-512 plan 7 s7 29253425a2280eb10269f13c21314eb60b43b35dc199ef714efacb9ae0d11f05
+case plans-crowd-0-512 plan 8 s8 5eea54cab19b16bbb16e1f1ad4a2b65859cbd6ca6f630c53a0cdb7398a10258b
+case plans-crowd-0-512 plan 9 s9 09ce74eaabe557f790aa5e36bb548a95bf5603526042f9f7a25802e6501d81a6
 case plans-crowd-0-512 plan 10 s10 8184a12231b3f545393f9101056cc013922c671549674dbd36b9345584980c8c
 case plans-crowd-0-512 plan 11 s11 38d8cdc131eb4dc269ca4894e1a1c90e2f312ec4596f7540bc006fd1446ce137
-case plans-crowd-0-512 plan 12 s12 cd6c0c5aaafae922d7cd768d881002ec17bbf2ae3988c3351df173aa5558cd99
+case plans-crowd-0-512 plan 12 s12 c5037f531e96d11fcd33b58d7818cc2191bac93174babd3d8902701a17b68540
 case plans-crowd-0-512 plan 13 s13 5b4671e0c0e83f51db7a55fb882af06fa8373653d6774d0b1c9c3403f7082c45
 case plans-crowd-0-512 plan 14 s14 165b9f2a123f6ce583d6b5fb4a077efab0fd093ec5cf0489bd67426db7f29a48
-case plans-crowd-0-512 plan 15 s15 cc898d9f24b657cab8729aeafc42a830f300ce685ac85d9f908a7460eae9b048
-case plans-crowd-0-512 plan 16 s16 0145d9d83fa7149b655422793a00c01eb5280fb2161250ee26fb631daf4e0c54
+case plans-crowd-0-512 plan 15 s15 5222e07db1c43d05c0c9f214cb9187d37e21df7ab597bb23f7d3ebb714315712
+case plans-crowd-0-512 plan 16 s16 c3868efbe9e7f8101b3111c99189ff05bb12b7bc432add7c763a259c7c99f1c5
 case plans-crowd-0-512 plan 17 s17 43ff403c0f1dd1bf2e908e1c20431e1c4f060ef6867db81628906819baaa729c
 case plans-crowd-0-512 plan 18 s18 2e803e20a0ccd87ba0ba996bbacdd8dab38f039bbca5409d13412055f1c54b5e
-case plans-crowd-0-512 plan 19 s19 3d3ce1573d40d168151c5e4be5fa02736d0ba21a359c8ea006f595502f21f8d7
+case plans-crowd-0-512 plan 19 s19 586e71ce073685b955a732fd46fd0eff551a24624479aef77a14ec615ef6724e
 case plans-crowd-0-512 plan 20 s20 d020c8077819e98c13f3a6cf8cb61e8dd103d8524d4f161ba981297fec95ee5d
-case plans-crowd-0-512 plan 21 s21 a02df19a5e7dd310693f3cd711afa58e6d09b3d5141e9198f5e6e25ab477d52e
-case plans-crowd-0-512 plan 22 s22 f504ee3110015b2ac9fcb21ab20ef33089b15d6482ad4483e9e73bba74733d35
-case plans-crowd-0-512 plan 23 s23 fe5db09daa898ce77e70fd8e1411afd576a7261871b5cbd03a70d555035ef1f8
-case plans-crowd-0-512 plan 24 s24 22f5c078007fa700fd5610955bbffcf09b1471f832776ca3ef429112aeac1233
-case plans-crowd-0-512 plan 25 s25 f4d16dc75daacbda44c369c00d3ab5bc9abcb2c3e107af2574ea9d8fdc22be88
-case plans-crowd-0-512 plan 26 s26 d03eeaa580d86676fa31bae0d922eb1792f7b43d2a24b15140b0b341a497bfb6
+case plans-crowd-0-512 plan 21 s21 9d933590dbec092ba385f6a1764d52b0e886d31a09ae4c7a301629adec3e32ab
+case plans-crowd-0-512 plan 22 s22 9711f8ed26337a96b41ca1abdfa4280e3204a90049230de3207d804b0fe6fff6
+case plans-crowd-0-512 plan 23 s23 f56dbef4d28ce9a08029534aeaed3bb36425bc0e99145d5982da93a82c2fbb31
+case plans-crowd-0-512 plan 24 s24 96a6ed5ff3a90bdf1078c3d29a53474e7fa31df3731c25dca336e76a26f41b00
+case plans-crowd-0-512 plan 25 s25 4d1dffaa8985a0d72d5456d66b817f83ee1a6c5b47d33fc45a02d4fcd3022e23
+case plans-crowd-0-512 plan 26 s26 e33a3d4417d10d8d30ec7f39e6d770b3aa243279ed09aa5d4aa3e2e1e7f2967c
 case plans-crowd-0-512 plan 27 s27 c2f31797a97223c5410d8ed8ec9fb46b2f32feecafcf9bf87c75938f1c58288a
 case plans-crowd-0-512 plan 28 s28 55c9a73dfc4ee879e798373a56ad60e4ceccd2cee5f6c669ac620acccc12c6fd
 case plans-crowd-0-512 plan 29 s29 70b1b5ee02c1010033a4b2621b9322f5e207a09c023393ee4319a5aad426c3d9
-case plans-crowd-0-512 plan 30 s30 640ad4fe11e32e1687250e630afca8819dd8ea87159c2cbd4cf66045ca669a71
+case plans-crowd-0-512 plan 30 s30 92bb9319cac76ac87c0aec59fb419246007cf52d77853ef58d2eb5118fe1e033
 case plans-crowd-0-512 plan 31 s31 293d9a0df3430d6a21e9c4415f1490f3f35c17d75f1b7cea43ae738749fd925d
 case plans-crowd-0-512 plan 32 s32 779aae4a3cb78f293c66e8d0a9ebb71e3d39dc3f72383a281817b6f2976be188
 case plans-crowd-0-512 plan 33 s33 f197d8e569133f791eb79879ab0f704615bd41aac840c4efd53246c92f4a7bc0
 case plans-crowd-0-512 plan 34 s34 37d9039dbfff13c387f7192da23b779f2c2ddb05c2739ddd0b0af0bc9d0c89fb
 case plans-crowd-0-512 plan 35 s35 27ea3fbbcd3a428be65b66473e05f580732476ed6e64f54f5cf230d0b15d70e6
-case plans-crowd-0-512 plan 36 s36 f2ad7bd2991fc40191dd80e400c17476d48d56acea1bbdddb4b693860a179de3
-case plans-crowd-0-512 plan 37 s37 c8022d382a690d94c8b8b66f492fe59ab930c4dcf61bb056e532c0ea14f40586
-case plans-crowd-0-512 plan 38 s38 7ea856f532554dc43e6f5f8e378f53a7d9d8ea450bae6dc76c30cf57d31ceb64
+case plans-crowd-0-512 plan 36 s36 c93b83ee23a3242074e3407b95818f027a45baa32f2af6a213aea69cd345cfe8
+case plans-crowd-0-512 plan 37 s37 8063d66a7e7e52743afd4398c59d36db1fe4e407781fa5e0b7ac727bc58267eb
+case plans-crowd-0-512 plan 38 s38 0424f259eea1b32443c7cbcbe08bc282467da553af443b68f116ba847ba042f1
 case plans-crowd-0-512 plan 39 s39 65d436a85f9e16a5afe8b4cfcc641f197ecf7efcd429c4de6b7360df653d3dae
 case plans-crowd-0-512 plan 40 s40 98a7f1520061f9280f2603c78e2bc70bd59a0605130ac92affa877890c425255
 case plans-crowd-0-512 plan 41 s41 d235ea1b83d36a069b6be4b4f4824bf2d00bd248a8df839976dce3e0b405d617
@@ -3699,10 +3768,10 @@ case plans-crowd-0-512 row 40 4 40 4 4 5931 394 92 1000 0 0 16 13 0 1 3 2 0 16 -
 case plans-crowd-0-512 row 41 4 41 1 1 6000 116 272 1000 0 0 28 0 0 0 0 0 600 48 7552483049144501964
 case plans-crowd-0-512 row 42 4 42 4 4 6000 420 157 1000 0 0 16 13 0 0 0 0 0 16 4943484486746094294
 case plans-crowd-0-512 row 43 4 43 2 2 6000 181 382 1000 0 0 41 15 0 0 0 0 1000 24 -139623176811195767
-case plans-nowall-0-512 plans 43 parts 549
-case plans-nowall-0-512 table plan_kit d249b051aa1e24b5859cb97b9fc709dc5e2ec0e8e688c5f6e833df23361d3cff
+case plans-nowall-0-512 plans 43 parts 555
+case plans-nowall-0-512 table plan_kit 1747ab4f85f0e208b22a287f5bdcc1c3acb6c7d7d7b7e1b518859532f8a0c3b5
 case plans-nowall-0-512 table site_plan 02ada65becfd75f2d66efc583cc4e21e0febe14112199330948f38f05cf2d389
-case plans-nowall-0-512 table plan_part edd7b81b1b0b322bb9a7191915837cf377fb2370d1813abcc91229dceae8e0c3
+case plans-nowall-0-512 table plan_part b545629976652b52fdfa602098fb275025bbb59b5b4f76a7d0b72189b80d7a00
 case plans-nowall-0-512 meta plans.empty 0
 case plans-nowall-0-512 meta plans.floor_applied 1
 case plans-nowall-0-512 meta plans.landmarks_unplaced 0
@@ -3716,8 +3785,8 @@ case plans-nowall-0-512 mixed = 7
 case plans-nowall-0-512 walled = 1
 case plans-nowall-0-512 gates = 84
 case plans-nowall-0-512 field_gates = 33
-case plans-nowall-0-512 streets = 145
-case plans-nowall-0-512 lanes = 29
+case plans-nowall-0-512 streets = 151
+case plans-nowall-0-512 lanes = 35
 case plans-nowall-0-512 bridges = 29
 case plans-nowall-0-512 landmarks = 20/6/2/12/1/0/0
 case plans-nowall-0-512 landmarks_unplaced = 0
@@ -3728,46 +3797,46 @@ case plans-nowall-0-512 quays = 0
 case plans-nowall-0-512 landings = 0
 case plans-nowall-0-512 empty = 0
 case plans-nowall-0-512 floor_applied = 1
-case plans-nowall-0-512 parts = 549
-case plans-nowall-0-512 point_bytes = 8923
-case plans-nowall-0-512 plan 1 s1 efa8b9fa8ec58ae33d1f9c958a5c8d613e9081b4ea95724199677d336beee268
-case plans-nowall-0-512 plan 2 s2 7ee2d95ad02c4ad12ec7c002343fadc4b86faa1f19d035f3709e999ded3a6f2a
-case plans-nowall-0-512 plan 3 s3 1b8b9ece3cb4048c3c82cd1993f01bd969543695492a52afc9a663bd674ab488
-case plans-nowall-0-512 plan 4 s4 814c21d484cc7062696fd1f55ff56cd817bda808be7909628608e36254b2f6ca
+case plans-nowall-0-512 parts = 555
+case plans-nowall-0-512 point_bytes = 9005
+case plans-nowall-0-512 plan 1 s1 fd1c58d2bf4ea2b0b5fee25314b8aa47f2117e80c9f272fc4f420929bd205192
+case plans-nowall-0-512 plan 2 s2 374585ea6b68dd719d5d1cdf260adbe1f51526cdfcf0a698c52b87eb26f21057
+case plans-nowall-0-512 plan 3 s3 540badd1b7e2c66fd471256d4648917cdc1a2f5541e10b0bb1dd77e44b7b4f9c
+case plans-nowall-0-512 plan 4 s4 f4f388c7151bfe244bb7b4d42ca9a9362522d14612b848986656081943cfeb13
 case plans-nowall-0-512 plan 5 s5 c95e21fa2fd45e2f2796bea489841a9de0d29862a4b02fe3611a0b894604cc79
-case plans-nowall-0-512 plan 6 s6 ef48add51d994678d32f63d725d5a9c91c58f0c21930e49e50ec693ca0019d46
-case plans-nowall-0-512 plan 7 s7 f968faa1c3856875b32d3f5b7b9a0ad3eec1002abaf1680f4c6abe1927aaf348
-case plans-nowall-0-512 plan 8 s8 f7346ff9e2f643ae3a17bfef2f1463660153dd652ba4267e401cb21146923f04
-case plans-nowall-0-512 plan 9 s9 8ad66ff08cf81fe2d43a844e8af9118f5e63124c8c7e36acc1298a63d1d2714b
+case plans-nowall-0-512 plan 6 s6 8f9b891eaa33714bd35b2f7f52dfd38aaa2a124bd2c8197bd865a8a38dc37f9a
+case plans-nowall-0-512 plan 7 s7 6f4ab2ec5a96edcf91d8c663894867bf8cd0d1b44368b62a94b2b6d2519bbe55
+case plans-nowall-0-512 plan 8 s8 d4e5d6a27104c8837ee3e16c3e4aefbe6d1f3005a063a37b693d58f2cc9018b3
+case plans-nowall-0-512 plan 9 s9 59b3d4f9db6f36b4b345f5f06c19d36a3d15b3704c27ee6f8c1dbcde437d7d7a
 case plans-nowall-0-512 plan 10 s10 c9df72baa67a709ab01621155e4ba3b8cda257fc2180b1b5123716e9247f868e
 case plans-nowall-0-512 plan 11 s11 792c0718d20af1d62d271ec37356b88e86c796c091201de1430163734e2da693
 case plans-nowall-0-512 plan 12 s12 995bc81489cc3af7cc620cf095413e321d04ae7974752d456a14d38300b410b2
 case plans-nowall-0-512 plan 13 s13 b129b9ec9f3db6f84beb68fadf186e18aeaf46d55dbcbd353eb8c104c79d9b01
-case plans-nowall-0-512 plan 14 s14 5afb43cc8fb9bc41370748a4d29e08bbc9ed651ff0a7139e151786fd9765344b
-case plans-nowall-0-512 plan 15 s15 841409f221e67cded5c35a75d986f558927cadadf94e4af16b6a4a051e42fe3a
-case plans-nowall-0-512 plan 16 s16 438fb5cb65c8dc38aee5712e392c69bdbd1740aef50a6a03c8b3c3a1f0044e96
+case plans-nowall-0-512 plan 14 s14 4f37d709700795394bff031a6a292a428963d1dad0d02c5cddfde249e26cd385
+case plans-nowall-0-512 plan 15 s15 f40e2f4a10a504fc899e54096b2306e27234d2ccda73b574ad57368d23cc5d1c
+case plans-nowall-0-512 plan 16 s16 9dba1fad6e37c7974645c007b29c7af59e5dc432ca76d6d8c8168f1ebc57e779
 case plans-nowall-0-512 plan 17 s17 43ff403c0f1dd1bf2e908e1c20431e1c4f060ef6867db81628906819baaa729c
 case plans-nowall-0-512 plan 18 s18 2e803e20a0ccd87ba0ba996bbacdd8dab38f039bbca5409d13412055f1c54b5e
-case plans-nowall-0-512 plan 19 s19 3d3ce1573d40d168151c5e4be5fa02736d0ba21a359c8ea006f595502f21f8d7
+case plans-nowall-0-512 plan 19 s19 586e71ce073685b955a732fd46fd0eff551a24624479aef77a14ec615ef6724e
 case plans-nowall-0-512 plan 20 s20 1c9832ac74211f50095cb8c80434e8498ed5a6f1311159f3f85d3d408b82bfd9
-case plans-nowall-0-512 plan 21 s21 a02df19a5e7dd310693f3cd711afa58e6d09b3d5141e9198f5e6e25ab477d52e
-case plans-nowall-0-512 plan 22 s22 f504ee3110015b2ac9fcb21ab20ef33089b15d6482ad4483e9e73bba74733d35
-case plans-nowall-0-512 plan 23 s23 fe5db09daa898ce77e70fd8e1411afd576a7261871b5cbd03a70d555035ef1f8
-case plans-nowall-0-512 plan 24 s24 22f5c078007fa700fd5610955bbffcf09b1471f832776ca3ef429112aeac1233
-case plans-nowall-0-512 plan 25 s25 db78e14ce9713d3ae94398aa6c1ad72f7f29fe28ce1d39125ee4fc57f1b40823
-case plans-nowall-0-512 plan 26 s26 d03eeaa580d86676fa31bae0d922eb1792f7b43d2a24b15140b0b341a497bfb6
+case plans-nowall-0-512 plan 21 s21 9d933590dbec092ba385f6a1764d52b0e886d31a09ae4c7a301629adec3e32ab
+case plans-nowall-0-512 plan 22 s22 9711f8ed26337a96b41ca1abdfa4280e3204a90049230de3207d804b0fe6fff6
+case plans-nowall-0-512 plan 23 s23 f56dbef4d28ce9a08029534aeaed3bb36425bc0e99145d5982da93a82c2fbb31
+case plans-nowall-0-512 plan 24 s24 96a6ed5ff3a90bdf1078c3d29a53474e7fa31df3731c25dca336e76a26f41b00
+case plans-nowall-0-512 plan 25 s25 5176df7c23f32df8b4efe25019875eb5eed0b38d6b81b1f9ea571e88ddf3e8bb
+case plans-nowall-0-512 plan 26 s26 e33a3d4417d10d8d30ec7f39e6d770b3aa243279ed09aa5d4aa3e2e1e7f2967c
 case plans-nowall-0-512 plan 27 s27 eea4d8165b583cac457842f8fe2dbef4853315883cdba842758bb8652d26638e
 case plans-nowall-0-512 plan 28 s28 004c4460371de35ffd311e5575f057dd8de798ae1aafff914be6604660c90a86
 case plans-nowall-0-512 plan 29 s29 8f46dc4273a9737802c921b7da0bf1be3f160d68a42677b7a074d891423f2fba
-case plans-nowall-0-512 plan 30 s30 90419c9873b8173dbb05805193bae32437f3512dff6ac28ce0794b2f7a2749f0
+case plans-nowall-0-512 plan 30 s30 5640ffdce56d9c05b04b6bbf93a322a45662255c07e12ac255c74f4c0323d10a
 case plans-nowall-0-512 plan 31 s31 00508ba0ce6c002ed749696d7f3a08ccdec1c97dfe493f5153bf8d87f301c1da
 case plans-nowall-0-512 plan 32 s32 7c1f88812edebd0e394ffbffedbefa9a2ffe66e61700a21b0bd4f7fbe5b0e267
 case plans-nowall-0-512 plan 33 s33 eaebb8b31c2ffda1409402279f0b3c572e43e62150c9b1685c32e5045bd272c9
 case plans-nowall-0-512 plan 34 s34 b802924e5646bd20ce017dcc80c208b93170a8bdb56294e1f09bd29d52410e36
 case plans-nowall-0-512 plan 35 s35 5e84cc0a097965f0d6bc65fd68ea443e8194ac753273a00e05d6a61b01e12385
 case plans-nowall-0-512 plan 36 s36 e1c4eb34a0854f795c973fec592b29d21cad7a40b66cba45d4014738c112d882
-case plans-nowall-0-512 plan 37 s37 c8022d382a690d94c8b8b66f492fe59ab930c4dcf61bb056e532c0ea14f40586
-case plans-nowall-0-512 plan 38 s38 7ea856f532554dc43e6f5f8e378f53a7d9d8ea450bae6dc76c30cf57d31ceb64
+case plans-nowall-0-512 plan 37 s37 8063d66a7e7e52743afd4398c59d36db1fe4e407781fa5e0b7ac727bc58267eb
+case plans-nowall-0-512 plan 38 s38 0424f259eea1b32443c7cbcbe08bc282467da553af443b68f116ba847ba042f1
 case plans-nowall-0-512 plan 39 s39 52ce70f13e6fd9b2c092bc5bdbc3ae6a5feda25c438f4e5affe46b1fbbdf2950
 case plans-nowall-0-512 plan 40 s40 97a8a674aa34f73e52c1f855571437024c5d5c9e5d51da36cafca32b781b2a93
 case plans-nowall-0-512 plan 41 s41 f90868b4343edfb493c7a03025ecd83072fcd52408fd57a60fe637d69e094a46
@@ -3816,14 +3885,14 @@ case plans-nowall-0-512 row 40 4 40 4 4 5931 394 92 1000 0 0 12 13 0 1 3 2 0 16 
 case plans-nowall-0-512 row 41 4 41 1 1 6000 116 272 1000 0 0 17 0 0 0 0 0 600 48 7552483049144501964
 case plans-nowall-0-512 row 42 4 42 4 4 6000 420 157 1000 0 0 13 12 0 0 0 0 0 16 4943484486746094294
 case plans-nowall-0-512 row 43 4 43 2 2 6000 181 382 1000 0 0 41 15 0 0 0 0 1000 24 -139623176811195767
-case plans-ferry-251-512 plans 67 parts 920
-case plans-ferry-251-512 table plan_kit 1a1e08b4517743493b51ca7b40166cba28095fe3ab87088f80f3ce74993fc204
+case plans-ferry-251-512 plans 67 parts 933
+case plans-ferry-251-512 table plan_kit 3ba8a095154671c09d67d0c923a108015acf4c14f03643f586ce3db053bd9f00
 case plans-ferry-251-512 table site_plan 8c82ebca289e9451b4d6f71973906e68bbaec7ddff1ea677a1d33ec7d8785a34
-case plans-ferry-251-512 table plan_part 7fc47ea13c3b168ac0280429e57f7b92da7cca4d4d1aacfaf4a769c06ddf795e
+case plans-ferry-251-512 table plan_part 75955ae51b1d6a0badd0c557010dcdced1cd81593b369b8aa32f0a2c77553e2e
 case plans-ferry-251-512 meta plans.empty 0
 case plans-ferry-251-512 meta plans.floor_applied 0
 case plans-ferry-251-512 meta plans.landmarks_unplaced 0
-case plans-ferry-251-512 meta plans.rays_cut 244
+case plans-ferry-251-512 meta plans.rays_cut 242
 case plans-ferry-251-512 plans = 67
 case plans-ferry-251-512 standing = 42
 case plans-ferry-251-512 ruins = 25
@@ -3833,79 +3902,79 @@ case plans-ferry-251-512 mixed = 6
 case plans-ferry-251-512 walled = 16
 case plans-ferry-251-512 gates = 151
 case plans-ferry-251-512 field_gates = 54
-case plans-ferry-251-512 streets = 239
-case plans-ferry-251-512 lanes = 64
-case plans-ferry-251-512 bridges = 36
-case plans-ferry-251-512 landmarks = 17/9/1/9/3/0/0
+case plans-ferry-251-512 streets = 253
+case plans-ferry-251-512 lanes = 78
+case plans-ferry-251-512 bridges = 33
+case plans-ferry-251-512 landmarks = 19/9/1/9/3/0/0
 case plans-ferry-251-512 landmarks_unplaced = 0
 case plans-ferry-251-512 across_p50 = 147
 case plans-ferry-251-512 across_max = 175
-case plans-ferry-251-512 rays_cut_permille = 227
+case plans-ferry-251-512 rays_cut_permille = 225
 case plans-ferry-251-512 quays = 0
 case plans-ferry-251-512 landings = 1
 case plans-ferry-251-512 empty = 0
 case plans-ferry-251-512 floor_applied = 0
-case plans-ferry-251-512 parts = 920
-case plans-ferry-251-512 point_bytes = 15376
-case plans-ferry-251-512 plan 1 s1 5f2304409912c4bd122ff6b0558d352ab18cafb0eeaad9510022fd49571772a4
-case plans-ferry-251-512 plan 2 s2 43dc62b6e892b4aff4bb3c75ea340f4fd062fbd33cc06429d6c066956809470f
-case plans-ferry-251-512 plan 3 s3 d5defb5fc6f3b88f11155874ba0bda347ac5ca3610313a641ccf4b9dab6f2561
-case plans-ferry-251-512 plan 4 s4 39f5adbbddd85fb30e27f63f71f3b3e10fbb7d6981f51f108a7d3ae543b6a06c
-case plans-ferry-251-512 plan 5 s5 ce49d09dfbb1ec89e0dc6c8101179cb5974f561163cc7ee4e2418e28d380daba
-case plans-ferry-251-512 plan 6 s6 652fa389dcbdb5821f13712e36d78c9bf1696e95f805a63f05dfe70db018337b
+case plans-ferry-251-512 parts = 933
+case plans-ferry-251-512 point_bytes = 15565
+case plans-ferry-251-512 plan 1 s1 628726604c2fda4559446203f628918658848680a7fa31a649600c450f1a5c4e
+case plans-ferry-251-512 plan 2 s2 0f84abcc0b41a30ef3cbd04da33948488656dea0ca86c1f446deb5fb5192c2fa
+case plans-ferry-251-512 plan 3 s3 4b89ce48d2add70cdfa5b117759db6aaf53b8e0b74f46c55e4f9871d2e500dbb
+case plans-ferry-251-512 plan 4 s4 9be333d511305f9383e7c9c4f2340864b88fa1ce0c49ab4b0e8ba3ac098aceba
+case plans-ferry-251-512 plan 5 s5 7da2984b4834e9bf261e03ab51916a305550b9cec06a559b0af8638d44da0fd2
+case plans-ferry-251-512 plan 6 s6 a6c7c1fb8bceb61ec2b30889c8a6d7ca2ea1d23055ee3dac136e08a5abfb0b8e
 case plans-ferry-251-512 plan 7 s7 98985723b8c5f8786c0ae1e790e085b1ae4ef2dd8fe35605f784f5940f188546
-case plans-ferry-251-512 plan 8 s8 f787cbb9a7d94347ef1ccfa030a196d1a06f217bb801558c9a7a9fd5bf1e0ab8
+case plans-ferry-251-512 plan 8 s8 16ccff9e3ef21406d9823a214895d35c408d2026649bc08697c279e1f6a18a6b
 case plans-ferry-251-512 plan 9 s9 7880e6a89dc49560406b91896c6dac7a14a8cd49dfefda75f4f574a6b92352dd
 case plans-ferry-251-512 plan 10 s10 7ebced8859ec53ef7965c3508f077d47296f5f3c602bbfb27ba00843a18663e5
-case plans-ferry-251-512 plan 11 s11 a7bb3be0b5da5ac0b83ef5cf13665b28db117eb32044e0675d63b838f2dbfde6
+case plans-ferry-251-512 plan 11 s11 eeec21df7794f19b9d423491dac953420b671e579a614d82c1146361e021b93e
 case plans-ferry-251-512 plan 12 s12 4d11ef70bcd7362072684a99d5fecb8363ce599cf6138e5138f1d14e1780c7b6
 case plans-ferry-251-512 plan 13 s13 fbb607295c17b0f1e3d3911d8c3c9ddffe5a8d8d35492eeaa2f80bf6c8ba4853
-case plans-ferry-251-512 plan 14 s14 ae02e3fcd65a63187c1f8daa20a6133bf77dfbf6bfa2422c6f78b54f3102f56e
-case plans-ferry-251-512 plan 15 s15 7041da0dcd6b2f6a0095a9c0cc65036d9d3cd7a357a9d25e466d28180bc7f4e8
-case plans-ferry-251-512 plan 16 s16 78b52ade7747a58469bef42b58d7af7431e49d5a5abd18816fd8d76abe3b9dd2
-case plans-ferry-251-512 plan 17 s17 60eda458fa7192bda3515020412cb3a487b14c0307fbe53686dc5a143114523a
-case plans-ferry-251-512 plan 18 s18 58de193a0a38d45e01eecb4b2b3e53f409976a602a01d1a74504d1284a7af691
-case plans-ferry-251-512 plan 19 s19 410cd8fd74d57f61e28ab1179db3f9f6dd70fa383829289c490dd685485825fe
+case plans-ferry-251-512 plan 14 s14 adcae14a9a1addcfb57ebb52e8077d1ddaa84a03b8ba499dbc33ba9dd9a55a2c
+case plans-ferry-251-512 plan 15 s15 f1265980c783a00259c50e110ff863b0c49009e090d50ba51babb7dc403a5d0e
+case plans-ferry-251-512 plan 16 s16 b868f4a4d97a595e9c508d6570ee03c0604cf5c60ab4c0a40e27288c39e9c599
+case plans-ferry-251-512 plan 17 s17 56b307ed612e685dd2b41358ff2a2bb897c7bb649e4fba1c90ab907d83ddc506
+case plans-ferry-251-512 plan 18 s18 3e10664b9d6511796dfd6ed89bbd7a18652e4ce6e9df1506ed1a277c6d376cff
+case plans-ferry-251-512 plan 19 s19 22ddb40d833231c587b9617fa62c8c507876a743deca4177c1da543e767a1170
 case plans-ferry-251-512 plan 20 s20 2b4963c72ee8c25905ead494cf865a011a480efc51ba90619cc170c49b9c29bb
 case plans-ferry-251-512 plan 21 s21 c0091642503551d3aea23ecdc474ca4a9fb9a15eca5c9810b4273b28a408d9be
 case plans-ferry-251-512 plan 22 s22 6b470a3ab68e0e0a583e3b79645b82e95f7bacfa80fd9e75d98e320f86c52b11
 case plans-ferry-251-512 plan 23 s23 e35c54126368c2f8c06588935c4eb908b673ddafe06f0cc055b1d92f13837037
-case plans-ferry-251-512 plan 24 s24 e79b71468f0143d8aebba1abd4c8915d049d0492a0805545f05832f1dc6194b6
+case plans-ferry-251-512 plan 24 s24 958869702a01aa717d54755b5c9f1342bb78d3b60007db2cef93dbc8a00e3b6d
 case plans-ferry-251-512 plan 25 s25 c2a11bcb0430b962e7b568e36a9519e4049d1d1bc861546b1c8a63cf8e2554c7
 case plans-ferry-251-512 plan 26 s26 43602f8f0568d3bdda4a9e81ee8a81e5f46dc8952293db0f30a48f0fc129294b
 case plans-ferry-251-512 plan 27 s27 a613ac73648a41bae1f94b1044ac3ede63fc78ae8b405f4f02e758459c914564
 case plans-ferry-251-512 plan 28 s28 303112c42af20fbaf87d59f15a332a51b9b820805acd39739aec19292f332029
-case plans-ferry-251-512 plan 29 s29 2bebbc8fa4c84e8b586a0891ef265a07bd3aacafc660ea02a434dc7cc90703bc
+case plans-ferry-251-512 plan 29 s29 6e072f60dcf423292855dd669bdfd45c5c856e74fced6005aaa2c0d229769d92
 case plans-ferry-251-512 plan 30 s30 a8c5e25b8abe6ffecb9fd5e71ad16083b7a27d5456f2ad4b083e071900d3ce9b
-case plans-ferry-251-512 plan 31 s31 6ee4b3fefa2089170fcb7c352eb045f2900cf0dc6ef34e103570c3146daa176d
-case plans-ferry-251-512 plan 32 s32 bc933a787b9569b1e8a283bc7f971401f7bf962204d7bcacc8fcc1114c16a64a
+case plans-ferry-251-512 plan 31 s31 a14871564f9ced0b01f99aa177d347c071d7b09b4a523eb619e959225462ff64
+case plans-ferry-251-512 plan 32 s32 33a73c20e9baa8b11dd7bdab302a25bd9cf7ec9c4f33d792346fbff19b75bd97
 case plans-ferry-251-512 plan 33 s33 fc15a512408c03c0c9d1364ad3195e0231df457d195554aba420f1b8cf8b62f2
 case plans-ferry-251-512 plan 34 s34 deaef9e60d7dad252b81b21558defc2cac99dca8383cd68da2e4cece6da395e5
-case plans-ferry-251-512 plan 35 s35 be41f1799a1470482bcf9fa822cb219924dce9e95779d86941f109638f641ccf
+case plans-ferry-251-512 plan 35 s35 8442994017c9ce04fc40d861fbdbdf3c24626a0697bfcbc9b821730bbbaea618
 case plans-ferry-251-512 plan 36 s36 acfece858601f8df162f1c98874af3521daea0bcc0d2fa88bd6449f0262a0c10
-case plans-ferry-251-512 plan 37 s37 072aea8e21d3c008a01742d743b7dea2792f3c004300cf59e651ab851fe26d1c
-case plans-ferry-251-512 plan 38 s38 80ae964192fb98411695390eaa886183dad5bebf0561fa60f3d0ed2df8bdaa61
-case plans-ferry-251-512 plan 39 s39 c6bf78b09fd4b98a14e4de873cdeaa6198d20bb37c3075951d9827a551679dad
+case plans-ferry-251-512 plan 37 s37 03c1dafb7d659a9cebf3e02b204356d71db721be989b12f91dd5920c6d0daae2
+case plans-ferry-251-512 plan 38 s38 b6b398bba2dc939553fad7b2aa77073fcd4b8599f773a3de1c68d7392c0b3286
+case plans-ferry-251-512 plan 39 s39 2f50b36f52b698c0609de81fcd89290d2ef70058e05e6cab66e5de1ae852b124
 case plans-ferry-251-512 plan 40 s40 7afb4936c1d71f4cd5b3e9bb529a9459704cd7f8a8b0a05c46fa73f164f5841d
 case plans-ferry-251-512 plan 41 s41 a63b640817a4bba070102b799fc8ce1b23e244a54408e4d4de5a78ed3ebf189f
-case plans-ferry-251-512 plan 42 s42 5eaadc14c1f0c6fc212bf620b4c65613398968dbcd4da16b44ff2da375840b1f
+case plans-ferry-251-512 plan 42 s42 347212a41cb6c6b3de34e5f50e04cd81ed65596cca4bfe3acc67270d464f0ea1
 case plans-ferry-251-512 plan 43 s43 4d4a8213214563fd81e1712d497e2d3fb8a299ccd432835f31a0e7c9c71de9fa
-case plans-ferry-251-512 plan 44 s44 c602376d05dd1fcffa26c585df0d5bb7a237521ac51599fa9a64c8edd141034f
+case plans-ferry-251-512 plan 44 s44 f90328725d1f8ee70105247cb5e0a787d086d16b42fa18525d5ab5d1b2cb3132
 case plans-ferry-251-512 plan 45 s45 fceffb8a851993b2c8c1380aafce894013023c5d49058892073f6212dfc211bc
-case plans-ferry-251-512 plan 46 s46 17e7edbf9a865bc63b13292e2a002b490953cc87720ee179f3b09e3f1547c20b
-case plans-ferry-251-512 plan 47 s47 e974e22d42257bfa333711797eae6abb4075386f03ecec4eda7b9f656dd525f4
+case plans-ferry-251-512 plan 46 s46 9635e52f1ef0652828ce13b1dc29f17a69a521dec89adf9a761858338989e66a
+case plans-ferry-251-512 plan 47 s47 f342be972b26e5fe86805e432aad16136e5887d438c5992e0ecfb92fa8858276
 case plans-ferry-251-512 plan 48 s48 a44fb4ba2465dac7837a851d4b538060f27816a84b9c8cf31b9ee413a2d1beeb
 case plans-ferry-251-512 plan 49 s49 8c6c9e4044bedeeb58bfba07560434894775c25cf365e3cdfac516f1f84ca74c
-case plans-ferry-251-512 plan 50 s50 443aa3ba4c8ce011314c7cbb0ddfa542dd073b74eaaf8b375245fd21e9780a37
+case plans-ferry-251-512 plan 50 s50 9136b207d8f691e48e4f27f5f23fd8ea4748d5f657f36287bdf44dd7b48adbf6
 case plans-ferry-251-512 plan 51 s51 922b3281c7f909f35b4789aec5f0b0e4a96521ca563629f836d9dbfbe44b4b80
 case plans-ferry-251-512 plan 52 s52 5d2bab27a6fed9102c2a71dd3b2040c2df7cab70b0089a9486342605b15cdc75
-case plans-ferry-251-512 plan 53 s53 e2d81b19c07d28c342d4f49d1604e8768a37186eec104df46fabfcef739a47b7
-case plans-ferry-251-512 plan 54 s54 a3dfe7c74f1e510cea1896bf5755b2de61772891e6a067816fafe75394d8a23b
+case plans-ferry-251-512 plan 53 s53 080e01e445044c80c3c39e0353606b32029e1644f4905e3ac47aa5d151f1adbd
+case plans-ferry-251-512 plan 54 s54 ddb121bb85e5a12614a5e78dbfedbb8c0b82e43e7bc6d0103f91d0d62503233d
 case plans-ferry-251-512 plan 55 s55 6a24e56bfd8081cfa2ab280b4a01bf4c603841133bd3f784592333d5aaccd867
-case plans-ferry-251-512 plan 56 s56 9da9bf98ad937df1dcfbae15e3d9a7a43a95644c1bab636ff934ed570e8ec9dc
-case plans-ferry-251-512 plan 57 s57 8c3fb8be0c4bd5b547a342bc7499701f24e540d8b2950fcfe954e1a4235604d7
-case plans-ferry-251-512 plan 58 s58 3be2072290053a57ab7bfbb9f4c436cdbb2b0870dc6a4fc7c7973dc2d97cb6d1
-case plans-ferry-251-512 plan 59 s59 f6457e3479b02912259e9492fb4e1aa1d8cdbea3fb4cdf5a08adb4e8c19812dd
+case plans-ferry-251-512 plan 56 s56 10ac24b11001c3af5fd77821a34ce2c85ec21018aea7b12671e0178df0b34f0e
+case plans-ferry-251-512 plan 57 s57 7d0034fa91b6983914f5f2d6e525836964e6f672eae88df5664259b5c56a852b
+case plans-ferry-251-512 plan 58 s58 c8bb643b093efef69bbeecfabf62bcf47557f1374f536bbd8f7ee3537ba1c8f7
+case plans-ferry-251-512 plan 59 s59 7ce8dfea74d919926b307f10319b6f8b6ea22c499d2c45c71b2c79b70dfcab8a
 case plans-ferry-251-512 plan 60 s60 5baec1beb44130dad30c6db58b6a9776aabe79ee43f1a07df0fe8fe5a05e696c
 case plans-ferry-251-512 plan 61 s61 2404de5238b59abe3bef58e8fe3fade0be089d6f4eae4ae7854487ce45463855
 case plans-ferry-251-512 plan 62 s62 c95b01ad25b3ab409922d088ad1112eb8993d45cc708c3934b4b4434ead39cf1
@@ -3982,9 +4051,9 @@ case plans-ferry-251-512 row 65 4 65 2 2 6000 274 162 1000 0 0 36 13 0 0 0 0 100
 case plans-ferry-251-512 row 66 4 66 2 2 6000 416 288 1000 0 0 32 0 0 0 0 2 1000 24 -2861150084592727806
 case plans-ferry-251-512 row 67 4 67 2 2 6000 379 198 1000 0 0 27 10 1 0 0 3 1000 24 7344577588351221324
 case plans-r2-0-512 plans 43 parts 444
-case plans-r2-0-512 table plan_kit 6a269c5bb6007844ce88bd914a1e9d9228b952af553641b28daf5ef2058d27c2
+case plans-r2-0-512 table plan_kit 405b23e7c87b6a3e15392866be64ed61ad4f20b4a56cf799babebe2d3a8c7388
 case plans-r2-0-512 table site_plan 48e0e17e162c24ee58f56b361b19cd475608543200f6b2a23c2343b3c60cb014
-case plans-r2-0-512 table plan_part 8c03c1c90c4f9803accefe8079ff0d33edd1fbf7592fc00dc045d0c104a990b1
+case plans-r2-0-512 table plan_part cf12e2f8b83790070773d9d1bddc26e1af670e605c25b2f006e2945fe424dd9c
 case plans-r2-0-512 meta plans.empty 0
 case plans-r2-0-512 meta plans.floor_applied 0
 case plans-r2-0-512 meta plans.landmarks_unplaced 0
@@ -4011,11 +4080,11 @@ case plans-r2-0-512 landings = 0
 case plans-r2-0-512 empty = 0
 case plans-r2-0-512 floor_applied = 0
 case plans-r2-0-512 parts = 444
-case plans-r2-0-512 point_bytes = 8369
-case plans-r2-0-512 plan 1 s1 bc34b32d14e0bddd645128ec856c213be57f6471ea21fc3d634fbbeff9a51682
-case plans-r2-0-512 plan 2 s2 641243b7e7fefdeffe84fcdbfb4a2635941dc23f58c86093910c54bd7e6b6b43
-case plans-r2-0-512 plan 3 s3 a6c5381a63f6c6031fc97b1e6f5725ff8bca4eabd64201de188b918244ff4d25
-case plans-r2-0-512 plan 4 s4 8b7a4d367bbcd2730cdb0caefe855839cb9cdfea3ecc6418b85be7b23b310288
+case plans-r2-0-512 point_bytes = 8373
+case plans-r2-0-512 plan 1 s1 2a14e4c33c037710219855015d2a1908cbd6a100ed77a0e32a2acb0c35eec661
+case plans-r2-0-512 plan 2 s2 f6b7931ba72adacdae4e3f69ee70de6764e589c203caf76332cd11ae6dce89e6
+case plans-r2-0-512 plan 3 s3 91cad0c15c557889f12253080e29c1988bc8cde1a084ac49935f23a547d4a54a
+case plans-r2-0-512 plan 4 s4 75f08f78557cb751d3916b78d3d5d3ad8f441963b3a2c355266d23a2b122c596
 case plans-r2-0-512 plan 5 s5 2fb61111e95fa00f28ef5a76cd7d1964bff937fac29b361afead8142b46114a2
 case plans-r2-0-512 plan 6 s6 423d1eb9e414e35578fddcbb9faf12fc5f6f09e238a2ae4c2993c97b56fe7fa2
 case plans-r2-0-512 plan 7 s7 5a1ade1f4e6019baf07592686763936354efcf9f71e74fc3d42c93c5e6910ed8
@@ -4024,10 +4093,10 @@ case plans-r2-0-512 plan 9 s9 706003e3e32d08c533341114e44688d737fb91f1946a1345c0
 case plans-r2-0-512 plan 10 s10 1a19127020b897b20a3d6d1f3dbebc70b46a7d26433db2afc0520e2a907fb0f2
 case plans-r2-0-512 plan 11 s11 78eb32d051a405365323d18e2ed3f721d4f07146299d04135e3aa8dca6eaeeff
 case plans-r2-0-512 plan 12 s12 819f0a4987f1d9c04d707878d1bfd41962b894d687bd3a181ef8254f775e78b0
-case plans-r2-0-512 plan 13 s13 cbb406efc3f636abb1171cb731be09c2b3e4f6fd092d0fd3bf004fad494f8e7e
-case plans-r2-0-512 plan 14 s14 92805b31f9b666a01c2da39dcd67e3b2d8f17fe2d9625de9c715d755a4a117a7
-case plans-r2-0-512 plan 15 s15 cc898d9f24b657cab8729aeafc42a830f300ce685ac85d9f908a7460eae9b048
-case plans-r2-0-512 plan 16 s16 360ea9c7536127a10bd1a48dbb4762cdea32a85f674e259c40581a8051983145
+case plans-r2-0-512 plan 13 s13 0ace7a20843a87a9cbf480426579269f9b9d4ca2d18ff671ac19b5f7542eb936
+case plans-r2-0-512 plan 14 s14 1e92e613f636254625a54cd03c689f2eec409ccb9d908fef659ec129a3ff9b0f
+case plans-r2-0-512 plan 15 s15 293d2b9189829be466c55a8e8c46567ca025c86159cdad454864da71599566c7
+case plans-r2-0-512 plan 16 s16 249f2defe1943cc881f474f548fb9b9f5a18d9acd3f870609ea952f05404d76d
 case plans-r2-0-512 plan 17 s17 c32d25254a5eee9d2a8354977fe1a871be839d762aed748f66c8a7d799bc40bf
 case plans-r2-0-512 plan 18 s18 c83dafec5ed03c7365687a42a58b1a744c9eb075d181b106bf137a685f4b5cc6
 case plans-r2-0-512 plan 19 s19 1f5da23bd0651606ce3e3aca186dfb8fc486db89fdd75d6085338c3486df05f3
@@ -4036,7 +4105,7 @@ case plans-r2-0-512 plan 21 s21 d7e56399396652df84c146af82a1e1b6ecb33d8b48187fb4
 case plans-r2-0-512 plan 22 s22 83b3301af699f50739119e7703dd987687ea79943c154524008285ee84c73a11
 case plans-r2-0-512 plan 23 s23 856639a8f1e329cdaaad9458ba7c3e69a8ffa6e2e41e273271cd2bbd680f904f
 case plans-r2-0-512 plan 24 s24 29c140e23813b1cc8ed4750123bdce5965255adc383f5b58d59f13a5f1d30f1f
-case plans-r2-0-512 plan 25 s25 b6e38cfa06aaed7266bcfe5280f30da419850beed14d85cdf5daf4aa91aaf789
+case plans-r2-0-512 plan 25 s25 cc9c8609a1444f33433cb339481ae6eab3c3d2f5b9f12320fa7ae6f7c911f2f2
 case plans-r2-0-512 plan 26 s26 7ba86b0d5b7c78bc0170ce7b78d7e73426bff36514e9a09aa69c4c86e9a199aa
 case plans-r2-0-512 plan 27 s27 eea4d8165b583cac457842f8fe2dbef4853315883cdba842758bb8652d26638e
 case plans-r2-0-512 plan 28 s28 77791dec9d0cd62e271ab62a225fc83e9b0de9a886f20ce7c7af67dc4d662777

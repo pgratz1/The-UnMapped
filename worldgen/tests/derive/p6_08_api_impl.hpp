@@ -12,6 +12,7 @@
 #include <vector>
 
 #include "../p3_01_history_support.hpp"
+#include "worldgen/history/data_checks.hpp"   // check_history_data: runs plan_kits_races (data_checks.cpp)
 #include "worldgen/derive/plans.hpp"        // plan_off, plan_bearing, plan_wet, encode_plan_points, decode_plan_points,
                                             // plans_tuning_from, plans_tuning_from_meta, plan_kits_from_rows (17)
 #include "worldgen/inspect/plan_index.hpp"  // PlanIndex, plan_part_word, decay_word, wall_kind_word (17)
@@ -21,42 +22,23 @@ namespace p608api {
 namespace wp = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-// GUESS: PlansTuning has one int64 member per field of 15, named as the field; port order of p608_f::tuning_fields().
-#define P608A_PLAN_FIELDS(X)                                                                                                   \
-    X(r_min_hamlet) X(r_min_village) X(r_min_town) X(r_min_city) X(r_min_fortress) X(r_max_hamlet) X(r_max_village)          \
-    X(r_max_town) X(r_max_city) X(r_max_fortress) X(area_m2) X(ray_cap) X(gap_m) X(step_m) X(sectors_hamlet) X(sectors_village) \
-    X(sectors_town) X(sectors_city) X(sectors_fortress) X(square_hamlet) X(square_village) X(square_town) X(square_city)     \
-    X(square_fortress) X(seat_hamlet) X(seat_village) X(seat_town) X(seat_city) X(seat_fortress) X(temple_m) X(guild_m)     \
-    X(order_m) X(library_m) X(slot_1) X(slot_2) X(slot_3) X(wall_m) X(ring_min_m) X(grid_min_run) X(reach_m) X(river_hw_1)   \
-    X(river_hw_2) X(river_hw_3) X(river_hw_4) X(river_hw_5) X(river_hw_6) X(river_hw_7) X(river_hw_8) X(river_hw_9)          \
-    X(river_hw_10) X(river_hw_11) X(decay_years_1) X(decay_years_2) X(decay_years_3) X(decay_inner_1) X(decay_inner_2)      \
-    X(decay_inner_3) X(decay_inner_4) X(decay_outer_1) X(decay_outer_2) X(decay_outer_3) X(decay_outer_4) X(floor_walled)   \
-    X(gates_min_hamlet) X(gates_min_village) X(gates_min_town) X(gates_min_city) X(gates_min_fortress) X(river_step_mm)      \
-    X(turn_mm) X(straight_m) X(spike) X(grid_river_stop) X(landmark_search)
-
+// Bound (integration): the fields in the table's order through plans_fields() and plans_field().
 template <class T>
 inline Tuning from_plans_tuning(const T& r) {
     Tuning t;
-#define P608A_PUT(f) t[#f] = static_cast<I64>(r.f);
-    P608A_PLAN_FIELDS(P608A_PUT)
-#undef P608A_PUT
+    const auto& f = wp::plans_fields();
+    for (std::size_t i = 0; i < f.size(); ++i) t[f[i].name] = static_cast<I64>(wp::plans_field(r, i));
     return t;
 }
-inline Tuning tuning_of(const wd::ContentSet& content) { return from_plans_tuning(wp::plans_tuning_from(content)); }   // GUESS
-// GUESS: plan_kits_from(content) gives a map or vector of PlanKit with a `key`, `rays` (16 values) and the other fields of
-// 14 as members named as the fields.
+inline Tuning tuning_of(const wd::ContentSet& content) { return from_plans_tuning(wp::plans_tuning_from(content)); }
+// Bound: the kits of the content through plan_kit_fields() and plan_kit_field() (size, ray_0 .. ray_15, then the rest).
 inline std::map<std::string, p608_f::Kit> kits_of(const wd::ContentSet& content) {
     std::map<std::string, p608_f::Kit> out;
+    const auto& f = wp::plan_kit_fields();
     for (const auto& k : wp::plan_kits_from(content)) {
         p608_f::Kit m;
-        m["size"] = k.size;
-        for (std::size_t i = 0; i < 16; ++i) m["ray_" + std::to_string(i)] = k.rays[i];
-#define P608A_K(f) m[#f] = static_cast<I64>(k.f);
-        P608A_K(jitter) P608A_K(max_grade) P608A_K(above) P608A_K(weave) P608A_K(ring) P608A_K(grid) P608A_K(street)
-        P608A_K(wall_kind) P608A_K(walled) P608A_K(wall_inset) P608A_K(core) P608A_K(home_use) P608A_K(clear) P608A_K(thin)
-        P608A_K(square) P608A_K(lanes)   // GUESS: r3 adds `lanes` (14) as a member
-#undef P608A_K
-        out[std::string(k.key)] = m;
+        for (std::size_t i = 0; i < f.size(); ++i) m[f[i].name] = static_cast<I64>(wp::plan_kit_field(k, i));
+        out[k.key] = m;
     }
     return out;
 }
@@ -65,6 +47,8 @@ inline std::vector<std::string> data_messages(const std::string& root) {
     std::vector<std::string> out;
     if (!l.ok()) {
         for (const auto& e : l.errors) out.push_back(e.message);
+    } else {   // the cross-definition checks that need the whole content (plan_kits_races)
+        for (const auto& e : worldgen::history::check_history_data(*l.content)) out.push_back(e.message);
     }
     return out;
 }
@@ -72,32 +56,32 @@ inline std::optional<Tuning> meta_tuning(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
     const worldgen::db::WorldReader& w = opened.value();
-    const auto t = wp::plans_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });   // GUESS: as rock
+    const auto t = wp::plans_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });
     if (t.bad_key) return std::nullopt;
     return from_plans_tuning(t.tuning);
 }
 inline std::string index_problem(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return opened.error().message;
-    auto hist = worldgen::history::load_history(opened.value());   // GUESS: the LoadedHistory PlanIndex::load takes
+    auto hist = worldgen::history::load_history(opened.value());
     auto idx = wi::PlanIndex::load(opened.value(), hist.ok() ? &hist.value() : nullptr);
     return idx.ok() ? std::string() : idx.error().message;
 }
 inline std::pair<I64, I64> engine_off(I64 r, I64 k) {
-    const auto o = wp::plan_off(static_cast<std::int32_t>(r), static_cast<int>(k));   // GUESS: a PlanPoint
-    return {o.u, o.v};
+    const auto o = wp::plan_off(r, k);
+    return {o.x, o.y};
 }
-inline int engine_bearing(I64 u, I64 v) { return wp::plan_bearing(static_cast<std::int32_t>(u), static_cast<std::int32_t>(v)); }
+inline int engine_bearing(I64 u, I64 v) { return wp::plan_bearing(wp::PlanVec{u, v}); }
 inline std::vector<std::uint8_t> engine_encode(const std::vector<p608_f::Pt>& pts) {
-    std::vector<wi::PlanPoint> p;
-    for (const auto& [u, v] : pts) p.push_back({static_cast<std::int32_t>(u), static_cast<std::int32_t>(v)});
-    return wp::encode_plan_points(p);   // GUESS: span in, bytes out
+    std::vector<wp::PlanVec> p;
+    for (const auto& [u, v] : pts) p.push_back({u, v});
+    return wp::encode_plan_points(p);
 }
 inline std::optional<std::vector<p608_f::Pt>> engine_decode(const std::vector<std::uint8_t>& b) {
-    const auto r = wp::decode_plan_points(std::span<const std::uint8_t>(b));   // GUESS: optional<vector<PlanPoint>>
+    const auto r = wp::decode_plan_points(std::span<const std::uint8_t>(b));
     if (!r) return std::nullopt;
     std::vector<p608_f::Pt> out;
-    for (const auto& q : *r) out.push_back({q.u, q.v});
+    for (const auto& q : *r) out.push_back({q.x, q.y});
     return out;
 }
 // GUESS: a ground view over a world file's layers (as P6-03's tests build one); left to the engineer.
@@ -124,7 +108,7 @@ inline const Loaded& cached_index(const std::string& path) {
         Loaded l;
         auto opened = worldgen::db::WorldReader::open(path);
         if (opened.ok()) {
-            auto hist = worldgen::history::load_history(opened.value());   // GUESS
+            auto hist = worldgen::history::load_history(opened.value());
             auto idx = wi::PlanIndex::load(opened.value(), hist.ok() ? &hist.value() : nullptr);
             if (idx.ok())
                 l.index = std::move(idx.value());

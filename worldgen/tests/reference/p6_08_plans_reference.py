@@ -150,11 +150,11 @@ KIT_NAMES = tuple(f[0] for f in KIT_FIELDS)
 _KIT_COLS = {   # 14, columns dwarf elf faerie goblin human orc
     "size": (900, 1000, 600, 900, 1000, 1000), "jitter": (60, 200, 100, 300, 80, 20),
     "max_grade": (1500, 600, 600, 800, 400, 350), "above": (300, 1000, 1000, 600, 1000, 1000),
-    "weave": (0, 1, 1, 1, 1, 0), "ring": (0, 650, 500, 0, 500, 0), "grid": (0, 0, 0, 0, 0, 24),
+    "weave": (0, 1, 1, 1, 1, 0), "ring": (0, 525, 500, 0, 500, 0), "grid": (0, 0, 0, 0, 0, 24),
     "street": (6, 5, 3, 4, 6, 8), "wall_kind": (2, 4, 0, 3, 2, 1), "walled": (28, 8, 0, 16, 28, 30),
     "wall_inset": (4, 6, 0, 2, 4, 2), "core": (500, 350, 500, 300, 350, 300), "home_use": (6, 2, 7, 8, 2, 2),
     "clear": (1000, 600, 0, 1000, 1000, 1000), "thin": (24, 48, 16, 24, 32, 40),
-    "square": (1000, 800, 600, 0, 1000, 1200), "lanes": (0, 2, 0, 1, 1, 0)}
+    "square": (500, 800, 600, 0, 1000, 1200), "lanes": (0, 2, 0, 1, 1, 0)}
 ORC_RAYS = (750, 812, 1061, 812) * 4
 
 
@@ -201,7 +201,7 @@ _T += [("decay_inner_%d" % i, 0, 1000, v) for i, v in zip((1, 2, 3, 4), (1000, 5
 _T += [("decay_outer_%d" % i, 0, 1000, v) for i, v in zip((1, 2, 3, 4), (1000, 700, 300, 0))]
 _T += [("floor_walled", 0, 1, 1)]
 _T += [("gates_min_" + k, 0, 8, v) for k, v in zip(KINDS, (0, 2, 3, 4, 2))]   # r3: 8.1
-_T += [("river_step_mm", 0, 100000, 5000), ("turn_mm", 0, 10000, 300), ("straight_m", 0, 64, 24),
+_T += [("river_step_mm", 0, 100000, 5000), ("turn_mm", 0, 10000, 85), ("straight_m", 0, 64, 24),
        ("spike", 0, 2000, 1350), ("grid_river_stop", 0, 1, 1), ("landmark_search", 0, 1, 1)]
 TUNING_FIELDS = tuple(_T)
 TUNING_NAMES = tuple(f[0] for f in TUNING_FIELDS)
@@ -2839,7 +2839,7 @@ def selfcheck(inputs=INPUTS):
     rg[11], rg[13] = 40, 44
     ok(field_gate_rays([4], [46] * 16, [k != 12 for k in range(16)], rg, 4, st["gates_min_village"]) == [13],
        "26: field gate on ray 13")
-    ok([150 + st["turn_mm"] * cyc(bearing(sub(q, (40, 0))), 12) for q in ((33, 3), (33, -3))] == [450, 450] and
+    ok([150 + st["turn_mm"] * cyc(bearing(sub(q, (40, 0))), 12) for q in ((33, 3), (33, -3))] == [150 + st["turn_mm"]] * 2 and
        cyc(bearing((-8, 0)), 12) == 0, "26: street keys 400 450 450")
     ok(norm2((24, 0)) <= st["straight_m"] ** 2 and norm2((32, 0)) > st["straight_m"] ** 2, "26: straight at (24, 0)")
     ok(((44 - st["wall_m"] - 4) // 2) * 2 == 36 and (44 * 500 // 1000) // 2 * 2 == 22, "26: lane r0 36, ring 22")

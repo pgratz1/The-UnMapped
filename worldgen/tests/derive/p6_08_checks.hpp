@@ -886,7 +886,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         std::vector<Pt> Wr(16);
         for (int k = 0; k < 16; ++k) {
             const auto ku = static_cast<std::size_t>(k);
-            for (I64 x = 0; x <= 600; ++x) {
+            for (I64 x = 0; x <= 600; x += 2) {   // r_k is always even: an odd x could match first (integration)
                 if (add(C, off(x, k)) == V[ku]) {
                     r[ku] = x;
                     break;

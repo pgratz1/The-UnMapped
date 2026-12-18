@@ -36,7 +36,7 @@
 #include "p6_08_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608A_API 1
+#define UNMAPPED_P608A_API 1
 
 namespace p608api {
 
