@@ -900,7 +900,7 @@ bool TerrainPreview::build_real_models() {
                 godot::Ref<godot::ShaderMaterial> two = m.bark->duplicate();
                 two->set_shader(kind == terrain::DEAD_KIND && bark_sway_shader2.is_valid() ? bark_sway_shader2 : model_shader2);
                 m.bark = two;
-            } else if (!is_cover && bark_sway_shader.is_valid() && terrain::model_sway_class(kind) != terrain::SwayClass::still) {
+            } else if (!is_cover && bark_sway_shader.is_valid() && terrain::slot_sway_class(a.slot) != terrain::SwayClass::still) {
                 godot::Ref<godot::ShaderMaterial> sw = m.bark;
                 sw->set_shader(bark_sway_shader);  // V3D-14 7.2: trees and shrubs
             }
@@ -992,12 +992,13 @@ bool TerrainPreview::build_real_models() {
                 c->set_shader_parameter("lod_in_impostor", in_imp);
                 c->set_shader_parameter("lod_out_impostor", out_imp);
                 if (sways && sway_slot >= 0) {
-                    const terrain::SwayLook sl = terrain::sway_look(terrain::model_sway_class(terrain::SPECIES[static_cast<std::size_t>(sway_slot)].kind), leafy);
+                    const terrain::SwayLook sl = terrain::sway_look(terrain::slot_sway_class(sway_slot), leafy);  // r14: by sway kind (7.10)
                     c->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
                     c->set_shader_parameter("sway_h0", static_cast<float>(sl.h0));
                     c->set_shader_parameter("sway_freq", static_cast<float>(sl.freq));
                     c->set_shader_parameter("sway_height", sway_top);
                     c->set_shader_parameter("sway_reach", static_cast<float>(terrain::impostor_reach_unit(sway_slot)));
+                    c->set_shader_parameter("sway_rigid", static_cast<float>(sl.rigid));
                     if (leafy) {
                         c->set_shader_parameter("leaf_flutter", static_cast<float>(sl.flutter));
                     }

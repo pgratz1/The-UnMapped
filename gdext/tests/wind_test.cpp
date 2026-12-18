@@ -541,3 +541,105 @@ TEST_CASE("U406 wind and mist options, keys and status") {
     CHECK(alt_hint('Z') == "view keys need Alt: Alt+Z wind");
     CHECK(std::string(HUD_ALT_KEYS).find(", Z wind, N mist") != std::string::npos);
 }
+
+TEST_CASE("U450 r14 (7.10) sway kinds: stiff conifers bend as one, less and slower than a birch") {
+    // The table of 7.10.
+    const std::vector<std::pair<int, SwayKind>> table = {
+        {0, SwayKind::broadleaf},         {1, SwayKind::dangly_broadleaf}, {2, SwayKind::stiff_conifer}, {3, SwayKind::stiff_conifer},
+        {4, SwayKind::stiff_conifer},     {5, SwayKind::broadleaf},        {6, SwayKind::stiff_conifer}, {7, SwayKind::broadleaf},
+        {8, SwayKind::still},             {9, SwayKind::still},            {10, SwayKind::still},        {11, SwayKind::still},
+        {12, SwayKind::still},            {13, SwayKind::stiff_conifer},   {14, SwayKind::stiff_conifer}, {15, SwayKind::broadleaf},
+        {16, SwayKind::broadleaf},        {17, SwayKind::dangly_broadleaf}, {18, SwayKind::stiff_conifer}, {19, SwayKind::dead},
+        {20, SwayKind::dead},             {21, SwayKind::dead},            {22, SwayKind::still},        {23, SwayKind::broadleaf},
+        {24, SwayKind::dead},             {25, SwayKind::dead},            {26, SwayKind::dead},         {27, SwayKind::dead},
+        {28, SwayKind::dead},
+    };
+    REQUIRE(table.size() == static_cast<std::size_t>(SPECIES_SLOTS));
+    for (const auto& [slot, k] : table) {
+        CHECK_MESSAGE(slot_sway_kind(slot) == k, "slot ", slot);
+    }
+    CHECK(slot_sway_kind(-1) == SwayKind::still);
+    CHECK(slot_sway_kind(SPECIES_SLOTS) == SwayKind::still);
+    CHECK(slot_sway_class(18) == SwayClass::conifer);
+    CHECK(slot_sway_class(14) == SwayClass::conifer_shrub);
+    CHECK(slot_sway_class(17) == SwayClass::tree);
+    CHECK(slot_sway_class(5) == SwayClass::shrub);
+    CHECK(slot_sway_class(26) == SwayClass::dead);
+    CHECK(slot_sway_class(22) == SwayClass::still);
+    CHECK(std::string(sway_kind_name(SwayKind::stiff_conifer)) == "stiff conifer");
+    // Broadleaves and dead trees keep r13's values; conifers: no flutter, rigid, from the foot.
+    CHECK(sway_look(slot_sway_class(17), true).amp == sway_look(SwayClass::tree, true).amp);
+    for (const SwayClass c : {SwayClass::conifer, SwayClass::conifer_shrub}) {
+        const SwayLook l = sway_look(c, true);
+        CHECK(l.flutter == 0.0);
+        CHECK(l.rigid == 1.0);
+        CHECK(l.h0 == 0.0);
+        CHECK(l.amp > 0.0);
+    }
+    CHECK(sway_look(SwayClass::tree, true).rigid == 0.0);
+    CHECK(sway_look(SwayClass::conifer, true).freq < sway_look(SwayClass::tree, true).freq);
+    CHECK(sway_look(SwayClass::conifer_shrub, true).freq < sway_look(SwayClass::shrub, true).freq);
+    // A conifer moves as one: two points at one height and different places
+    // in the crown take the same offset; it grows with the square of the height.
+    SwayInput a;
+    a.dir = {std::sqrt(0.5), -std::sqrt(0.5)};
+    a.reach = 30.0;
+    a.look = sway_look(SwayClass::conifer, true);
+    a.model = true;
+    a.height = 10.0;
+    a.h_world = 10.0;
+    a.o = {100.0, 30.0, 80.0};
+    a.head = {95.0, 31.7, 85.0};
+    a.strength = 0.25;
+    a.u = 0.3;
+    for (double t = 0.0; t < 20.0; t += 0.37) {
+        a.t = t;
+        a.local_y = 8.0;
+        a.p = {98.5, 38.0, 81.0};
+        SwayInput b = a;
+        b.p = {101.7, 38.0, 78.6};
+        CHECK(sway_offset(a) == sway_offset(b));
+        const std::array<double, 3> top = sway_offset(a);
+        SwayInput half = a;
+        half.local_y = 4.0;
+        const std::array<double, 3> mid = sway_offset(half);
+        CHECK(mid[0] == doctest::Approx(top[0] / 4.0));
+        CHECK(mid[2] == doctest::Approx(top[2] / 4.0));
+        CHECK(top[1] == 0.0);
+        SwayInput foot = a;
+        foot.local_y = 0.0;
+        CHECK(sway_offset(foot) == std::array<double, 3>{0.0, 0.0, 0.0});
+    }
+    // At equal height and strength the conifer's top travels less than a
+    // birch's along the wind (largest over a minute at a gust peak's place).
+    auto travel = [](SwayClass c) {
+        SwayInput in;
+        in.dir = {1.0, 0.0};
+        in.reach = 30.0;
+        in.look = sway_look(c, false);
+        in.model = true;
+        in.height = 10.0;
+        in.h_world = 10.0;
+        in.local_y = 10.0;
+        in.strength = 0.25;
+        double lo = 1e9, hi = -1e9;
+        for (double t = 0.0; t < 60.0; t += 0.01) {
+            in.t = t;
+            const double x = sway_offset(in)[0];
+            lo = std::min(lo, x);
+            hi = std::max(hi, x);
+        }
+        return hi - lo;
+    };
+    const double conifer = travel(SwayClass::conifer);
+    const double birch = travel(SwayClass::tree);
+    MESSAGE("10 m top travel at s 0.25: conifer ", conifer, " m, birch ", birch, " m");
+    CHECK(conifer < 0.75 * birch);
+    CHECK(conifer > 0.01);
+    // The shader takes the phase at the origin for models only.
+    CHECK(sway_glsl_declarations(SwayTarget::leaf).find("uniform float sway_rigid") != std::string::npos);
+    CHECK(sway_glsl_declarations(SwayTarget::bark).find("uniform float sway_rigid") != std::string::npos);
+    CHECK(sway_glsl_declarations(SwayTarget::cover).find("sway_rigid") == std::string::npos);
+    CHECK(sway_glsl_block(SwayTarget::bark).find("mix(sp.xz, so.xz, sway_rigid)") != std::string::npos);
+    CHECK(sway_glsl_block(SwayTarget::cover).find("float sx = dot(sp.xz, unmapped_wind_dir)") != std::string::npos);
+}

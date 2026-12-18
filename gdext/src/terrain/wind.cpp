@@ -133,10 +133,83 @@ SwayLook sway_look(SwayClass c, bool leaf) noexcept {
             return {0.04, 0.0, 0.6, leaf ? 0.10 : 0.0};
         case SwayClass::dead:
             return {0.006, 0.25, 0.35, 0.0};
+        // r14 (7.10): a stiff conifer bends as one from its foot (h0 0, the
+        // offset growing with the square of the height), its needles rigid
+        // with the stem (no flutter, the phase of the origin), two thirds of
+        // a broadleaf's bough per metre at 0.7 x its frequency; a conifer
+        // shrub (dwarf pine, juniper) half a broadleaf shrub's.
+        case SwayClass::conifer:
+            return {0.010, 0.0, 0.25, 0.0, 1.0};
+        case SwayClass::conifer_shrub:
+            return {0.020, 0.0, 0.40, 0.0, 1.0};
         case SwayClass::still:
             break;
     }
     return {};
+}
+
+SwayKind slot_sway_kind(int slot) noexcept {
+    if (slot < 0 || slot >= SPECIES_SLOTS) {
+        return SwayKind::still;
+    }
+    switch (slot) {
+        case 2:   // spruce
+        case 3:   // pine
+        case 4:   // young spruce
+        case 6:   // juniper
+        case 13:  // small pine
+        case 14:  // dwarf pine
+        case 18:  // fir
+            return SwayKind::stiff_conifer;
+        case 1:   // aspen
+        case 17:  // silver birch
+            return SwayKind::dangly_broadleaf;
+        default:
+            break;
+    }
+    switch (SPECIES[static_cast<std::size_t>(slot)].kind) {
+        case 0:
+        case 1:
+        case 2:
+            return SwayKind::broadleaf;
+        case DEAD_KIND:
+            return SwayKind::dead;
+        default:
+            return SwayKind::still;
+    }
+}
+
+const char* sway_kind_name(SwayKind k) noexcept {
+    switch (k) {
+        case SwayKind::stiff_conifer:
+            return "stiff conifer";
+        case SwayKind::dangly_broadleaf:
+            return "dangly broadleaf";
+        case SwayKind::broadleaf:
+            return "broadleaf";
+        case SwayKind::dead:
+            return "dead";
+        case SwayKind::still:
+            break;
+    }
+    return "still";
+}
+
+SwayClass slot_sway_class(int slot) noexcept {
+    const SwayKind k = slot_sway_kind(slot);
+    const bool shrub = slot >= 0 && slot < SPECIES_SLOTS && SPECIES[static_cast<std::size_t>(slot)].kind == 2;
+    switch (k) {
+        case SwayKind::stiff_conifer:
+            return shrub ? SwayClass::conifer_shrub : SwayClass::conifer;
+        case SwayKind::dangly_broadleaf:
+        case SwayKind::broadleaf:
+            return shrub ? SwayClass::shrub : SwayClass::tree;
+        case SwayKind::dead:
+            return SwayClass::dead;
+        case SwayKind::still:
+            break;
+    }
+    return SwayClass::still;
 }
 
 double impostor_reach_unit(int slot) noexcept {
@@ -171,7 +244,9 @@ std::array<double, 3> sway_offset(const SwayInput& in) noexcept {
     }
     const double h0 = in.look.h0;
     const double h = std::clamp((in.local_y / in.height - h0) / (1.0 - h0), 0.0, 1.0);
-    const double x = in.p[0] * in.dir[0] + in.p[2] * in.dir[1];
+    // r14: a rigid plant takes its phase and gust at its origin.
+    const std::array<double, 3>& q = in.look.rigid > 0.5 ? in.o : in.p;
+    const double x = q[0] * in.dir[0] + q[2] * in.dir[1];
     const double g = sway_gust(x, in.t);
     const double b = 0.35 + 0.65 * std::sin(TAU_D * (in.look.freq * in.t - x / 8.0 + 0.5 * in.u));
     const double c = 0.30 * std::sin(TAU_D * (1.7 * in.look.freq * in.t + in.u));
@@ -200,6 +275,9 @@ std::string sway_glsl_declarations(SwayTarget target) {
         "uniform float sway_freq = 1.0;\n"
         "uniform float sway_height = 1.0;\n"
         "uniform float sway_reach = 0.0;\n";
+    if (target != SwayTarget::cover) {
+        s += "uniform float sway_rigid = 0.0;\n";  // r14 (7.10): 1 for stiff conifers
+    }
     if (target == SwayTarget::leaf) {
         s += "uniform float leaf_flutter = 0.0;\n";
     }
@@ -239,8 +317,9 @@ std::string sway_glsl_block(SwayTarget target) {
             "\t\t\tfloat su = float(shx & 65535u) / 65535.0;\n"
             "\t\t\tfloat sa = sway_amp * sway_height * length(MODEL_MATRIX[1].xyz);\n";
     }
+    // r14 (7.10): models take the phase at mix(vertex, origin, sway_rigid).
+    s += cover ? "\t\t\tfloat sx = dot(sp.xz, unmapped_wind_dir);\n" : "\t\t\tfloat sx = dot(mix(sp.xz, so.xz, sway_rigid), unmapped_wind_dir);\n";
     s +=
-        "\t\t\tfloat sx = dot(sp.xz, unmapped_wind_dir);\n"
         "\t\t\tfloat st = unmapped_wind_time;\n"
         "\t\t\tfloat sg = 0.75 + 0.25 * sin(TAU * (0.11 * st - sx / 37.0));\n"
         "\t\t\tfloat sbw = 0.35 + 0.65 * sin(TAU * (sway_freq * st - sx / 8.0 + 0.5 * su));\n"
