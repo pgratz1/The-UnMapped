@@ -1722,6 +1722,14 @@ godot::Array ViewerModel::get_marker_legend() const {
             rgb_of(worldgen::inspect::land_mark_pixel(land, 5, true, false)));
         ground(land);
     }
+    // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
+    // on and the world has plans.
+    if (plans_shown_ && plans_ && plans_->has_plans()) {
+        for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_plot_legend()) {
+            row(r.label.c_str(), "land mark", rgb_of(r.colour));
+            ground(land);
+        }
+    }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
     }

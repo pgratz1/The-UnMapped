@@ -963,6 +963,11 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
                               "ravaged mark", "refuge mark", "corrupted mark", "old mark (1500 years or more)"}) {
         rows.emplace_back(label);
     }
+    // P6-08 21 (L-P20): the plot rows (the Plans box on; every history world has plans).
+    for (const char* label : {"seat plot", "temple plot", "guild house plot", "order house plot", "library plot",
+                              "other plot", "square", "burial ground"}) {
+        rows.emplace_back(label);
+    }
     if (artifacts) {
         rows.emplace_back("artifact");  // P5-11 11.2 item 1
     }

@@ -157,12 +157,28 @@ struct PlanBox {
 // `scale` pixels per cell.
 void draw_plan_outlines(std::vector<std::uint8_t>& rgb, std::uint32_t width, std::uint32_t height,
                         std::uint32_t scale, const PlanIndex& index);
-// The colours of 21 (for the legend and the viewer).
+// The colours of 21, the one table for `render --plan`, its legend and the
+// viewer.
+inline constexpr Rgb PLAN_FOOTPRINT{230, 220, 190}, PLAN_SURFACE{200, 180, 140}, PLAN_RIVER{40, 90, 170},
+    PLAN_STREET{90, 70, 50}, PLAN_BRIDGE{60, 60, 60}, PLAN_WALL{40, 35, 30}, PLAN_GATE{230, 200, 60},
+    PLAN_QUAY{120, 90, 60}, PLAN_OUTLINE{60, 50, 40}, PLAN_ROAD{130, 100, 70};
+// Plot fills by use (L-P20): seat (11) (140, 40, 40), temple (12)
+// (120, 70, 160), guild house (13) (210, 120, 40), order house (14)
+// (30, 110, 110), library (15) (200, 90, 140), square (10) (210, 200, 170),
+// burial ground (16) (90, 90, 100), any other plot (110, 60, 40).
+inline constexpr Rgb PLAN_PLOT_SEAT{140, 40, 40}, PLAN_PLOT_TEMPLE{120, 70, 160}, PLAN_PLOT_GUILD{210, 120, 40},
+    PLAN_PLOT_ORDER{30, 110, 110}, PLAN_PLOT_LIBRARY{200, 90, 140}, PLAN_PLOT_SQUARE{210, 200, 170},
+    PLAN_PLOT_BURIAL{90, 90, 100}, PLAN_PLOT_OTHER{110, 60, 40};
+[[nodiscard]] Rgb plan_plot_colour(int use) noexcept;
 [[nodiscard]] Rgb plan_race_colour(std::string_view race_key) noexcept;
 struct PlanLegendRow {
     std::string label;
     Rgb colour;
 };
+// The plot rows: seat, temple, guild house, order house and library plots,
+// any other plot, square, burial ground (L-P20; the viewer's key list).
+[[nodiscard]] std::vector<PlanLegendRow> plan_plot_legend();
+// Every row of 21: the parts, the plot rows, `road` and the races.
 [[nodiscard]] std::vector<PlanLegendRow> plan_legend();
 
 }  // namespace worldgen::inspect

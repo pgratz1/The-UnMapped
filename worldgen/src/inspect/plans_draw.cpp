@@ -20,9 +20,9 @@ namespace {
 
 using derive::PlanVec;
 
-constexpr Rgb FOOTPRINT{230, 220, 190}, SURFACE{200, 180, 140}, RIVER{40, 90, 170}, STREET{90, 70, 50},
-    BRIDGE{60, 60, 60}, WALL{40, 35, 30}, GATE{230, 200, 60}, PLOT{110, 60, 40}, SQUARE{210, 200, 170},
-    BURIAL{90, 90, 100}, QUAY{120, 90, 60}, OUTLINE{60, 50, 40}, ROAD{130, 100, 70};
+constexpr Rgb FOOTPRINT = PLAN_FOOTPRINT, SURFACE = PLAN_SURFACE, RIVER = PLAN_RIVER, STREET = PLAN_STREET,
+              BRIDGE = PLAN_BRIDGE, WALL = PLAN_WALL, GATE = PLAN_GATE, QUAY = PLAN_QUAY, OUTLINE = PLAN_OUTLINE,
+              ROAD = PLAN_ROAD;
 
 int sgn(std::int64_t a) noexcept {
     return a > 0 ? 1 : (a < 0 ? -1 : 0);
@@ -171,14 +171,41 @@ Rgb plan_race_colour(std::string_view key) noexcept {
     return Rgb{128, 128, 128};
 }
 
+Rgb plan_plot_colour(int use) noexcept {
+    switch (use) {
+        case derive::PLOT_SQUARE: return PLAN_PLOT_SQUARE;
+        case derive::PLOT_SEAT: return PLAN_PLOT_SEAT;
+        case derive::PLOT_TEMPLE: return PLAN_PLOT_TEMPLE;
+        case derive::PLOT_GUILD: return PLAN_PLOT_GUILD;
+        case derive::PLOT_ORDER: return PLAN_PLOT_ORDER;
+        case derive::PLOT_LIBRARY: return PLAN_PLOT_LIBRARY;
+        case derive::PLOT_BURIAL: return PLAN_PLOT_BURIAL;
+        default: return PLAN_PLOT_OTHER;
+    }
+}
+
+std::vector<PlanLegendRow> plan_plot_legend() {
+    return {{"seat plot", PLAN_PLOT_SEAT},       {"temple plot", PLAN_PLOT_TEMPLE},
+            {"guild house plot", PLAN_PLOT_GUILD}, {"order house plot", PLAN_PLOT_ORDER},
+            {"library plot", PLAN_PLOT_LIBRARY},   {"other plot", PLAN_PLOT_OTHER},
+            {"square", PLAN_PLOT_SQUARE},          {"burial ground", PLAN_PLOT_BURIAL}};
+}
+
 std::vector<PlanLegendRow> plan_legend() {
-    return {{"footprint", FOOTPRINT}, {"surface", SURFACE},     {"river", RIVER},
-            {"street", STREET},       {"bridge", BRIDGE},       {"wall", WALL},
-            {"gate", GATE},           {"plot", PLOT},           {"square", SQUARE},
-            {"burial ground", BURIAL}, {"quay or landing", QUAY}, {"road", ROAD}, {"dwarf", plan_race_colour("dwarf")},
-            {"elf", plan_race_colour("elf")}, {"faerie", plan_race_colour("faerie")},
-            {"goblin", plan_race_colour("goblin")}, {"human", plan_race_colour("human")},
-            {"orc", plan_race_colour("orc")}, {"other race", plan_race_colour("")}};
+    std::vector<PlanLegendRow> out = {{"footprint", FOOTPRINT}, {"surface", SURFACE}, {"river", RIVER},
+                                      {"street", STREET},       {"bridge", BRIDGE},   {"wall", WALL},
+                                      {"gate", GATE}};
+    for (PlanLegendRow& r : plan_plot_legend()) {
+        out.push_back(std::move(r));
+    }
+    const std::vector<PlanLegendRow> rest = {
+        {"quay or landing", QUAY},           {"road", ROAD},
+        {"dwarf", plan_race_colour("dwarf")}, {"elf", plan_race_colour("elf")},
+        {"faerie", plan_race_colour("faerie")}, {"goblin", plan_race_colour("goblin")},
+        {"human", plan_race_colour("human")}, {"orc", plan_race_colour("orc")},
+        {"other race", plan_race_colour("")}};
+    out.insert(out.end(), rest.begin(), rest.end());
+    return out;
 }
 
 PlanBox plan_box(const PlanRow& row, const PlanIndex& index) {
@@ -301,8 +328,7 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
     pass(derive::PART_WALL, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, WALL, strong); });
     pass(derive::PART_GATE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, GATE, 16); });
     pass(derive::PART_PLOT, [&](const PlanPart& p) {
-        const Rgb c = p.use == derive::PLOT_SQUARE ? SQUARE : (p.use == derive::PLOT_BURIAL ? BURIAL : PLOT);
-        cv.fill(to_vecs(p.points), c, strong, false);
+        cv.fill(to_vecs(p.points), plan_plot_colour(p.use), strong, false);
     });
     pass(derive::PART_QUAY, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16); });
     pass(derive::PART_LANDING, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16); });
