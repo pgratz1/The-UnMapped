@@ -1,9 +1,9 @@
 // P6-07b findable floor and hook polish (docs/specs/p6-07b-findable-floor.md r3) 14.1 items 1, 4 and 5, CTest entry
 // `worldgen-tests-floor`: the data (the ten prizes and five hooks fields, bounds, absent = 0, shipped values,
 // PrizesTuning{} and HooksTuning{} equal to the shipped files, the fixture files of 14.3), the reader (F1 to F3, C1 with
-// missing keys, a 0.51.0-rules world read without error) and world report v11's three lines.
+// missing keys, a 0.51.0-rules world read without error) and world report v12's three lines.
 //
-// The fixture case runs now. Every other case needs generator 0.52.0 and UNMAPPED_P607B_API (p6_07b_api.hpp); before
+// The fixture case runs now. Every other case needs generator 0.53.0 and UNMAPPED_P607B_API (p6_07b_api.hpp); before
 // integration each returns with a MESSAGE.
 
 #include <doctest/doctest.h>
@@ -246,12 +246,12 @@ TEST_CASE("P6-07b 8, 9.2 C1, 11 item 1: a world with the 0.51.0 rules and withou
     const std::string stripped = corrupt_of(old, "c1-missing", sql);
     CHECK(first_problem(old).empty());
     CHECK(first_problem(stripped).empty());
-    // 10: a 0.51.0 world printed by 0.52.0 shows 0/0/0/0
+    // 10: a 0.51.0 world printed by 0.53.0 shows 0/0/0/0
     const auto ds = p607_f::report_block(p607_f::report_of(stripped), "derived_sites");
     CHECK(std::count(ds.begin(), ds.end(), "floor_findables = 0/0/0/0") == 1);
 }
 
-TEST_CASE("P6-07b 10: world report v11, the three new lines from the stored rows") {
+TEST_CASE("P6-07b 10: world report v12, the three new lines from the stored rows") {
     P607B_REQUIRE_INTEGRATED();
     for (const std::string& path : {floor_world(), p607bapi::generated(1, 512, p607bapi::hooks_polish(), "polish-1")}) {
         CAPTURE(path);

@@ -1,4 +1,4 @@
-# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.52.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
+# P4-04 marker golden values (docs/specs/p4-04-markers.md 10.3), generator 0.53.0, glyphs and colours of P4-05 12.1 F3 and F5, towers and old ruins of P5-06 11.4 and 25.1 (e).
 # Written by worldgen/tests/reference/p4_markers_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges) and T2 (t2-markers).
@@ -1154,7 +1154,7 @@ t2-markers table god 6cb9d25f62b4d3b98e72b16831878ed6de55db41a03c16e3a45eb86e1b0
 t2-markers table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t2-markers table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t2-markers table meta dab1c6fec2788f540f3f579a1e26eee90e9faf3f15fe9e179b9f3551cb1b26f0
+t2-markers table meta 1c6f0511ef294d313a440e8fb6f6143d53ccd97cd5aaa5583d3a72de8c67682b
 t2-markers table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t2-markers table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t2-markers table pass bd648d270bb6d891d6add37e417c3e62252c5981dd7e2ab61c2f352e4cbdc7ef
@@ -1173,6 +1173,7 @@ t2-markers table region_control 45b4bcdd2ed08fdfa7d22264dec56187c956d174531bc462
 t2-markers table region_name f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485
 t2-markers table relation cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t2-markers table road 5eb6da0e0e522104c6d50b0748e6893762f7f2c00a7163a46ccbb535bfd61a0d
+t2-markers table rock_district a111f275cc2e7588000001d300a31e76336d15b9d314cd1a1d8f3d3556975eed
 t2-markers table settlement b2e5513056f95a3224c4a5e141fbb49a99e0858f588613cc5d8640765e5624a2
 t2-markers table settlement_census 400d8b98f6a1d880106680ab5a36b3da651172ce491246a8a9a6187fd2f12ba4
 t2-markers table settlement_race f13ee6ed54ea2aae9fc49a9faeb5da6e8ddef0e12ed5d30d35a624ae813e0485

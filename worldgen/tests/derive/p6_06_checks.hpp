@@ -383,7 +383,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table spellbook ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table spellbook ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0) continue;
         out.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {

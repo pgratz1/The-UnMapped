@@ -44,9 +44,9 @@ import p6_07_hooks_reference as hk  # noqa: E402
 pr.use_052()
 hk.use_052()
 
-VERSION = "0.52.0"
-SCHEMA = 28
-REPORT_HEADER = "# worldgen report v11"
+VERSION = "0.53.0"   # P6-07a (L-M1): schema 29, report v12, 168 streams; no rule here changes
+SCHEMA = 29
+REPORT_HEADER = "# worldgen report v12"
 STREAM_COUNT = 165
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-07b-floor.txt")
 IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-07b-identity.txt")

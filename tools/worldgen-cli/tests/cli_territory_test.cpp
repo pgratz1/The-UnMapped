@@ -187,7 +187,7 @@ TEST_CASE("cli P4-01 13.6 item 11: usage errors, the year range and the help tex
     CHECK(file_exists(sb.out_dir() / "world.territory-2000.png"));
     // an unknown composite lists territory
     check_usage(sb.cli({"render", "--db", path, "--composite", "realms"}),
-                "invalid --composite 'realms'; expected map, biomes, regions, territory");
+                "invalid --composite 'realms'; expected map, biomes, regions, rock, rock_type, territory");
     // render --help: the lines of section 7, exactly
     const ProcessResult h = sb.cli({"render", "--help"});
     CHECK(h.exit_code == EXIT_OK);
@@ -212,6 +212,8 @@ TEST_CASE("cli P4-01 13.6 item 11: usage errors, the year range and the help tex
                       "[--markers [--faded] [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]"));
     CHECK(contains(h.out, "\n                      regions: the biomes composite with the borders of layer region "
                           "in black;\n"
+                          "                      rock, rock_type: the map tinted by rock character or rock type per "
+                          "district;\n"
                           "                      territory: the regions composite with each region held in the "
                           "year in the\n"
                           "                      colour of its holder (needs the history)\n"));

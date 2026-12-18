@@ -37,9 +37,9 @@ using I64 = std::int64_t;
 using p604_f::d;
 
 // --- constants (L-P1, 12.2) -----------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.52.0";
-inline constexpr I64 SCHEMA = 28;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v11";
+inline constexpr const char* VERSION = "0.53.0";
+inline constexpr I64 SCHEMA = 29;
+inline constexpr const char* REPORT_HEADER = "# worldgen report v12";
 inline constexpr const char* STREAM_PRIZE = "derive.sites.prize";
 inline constexpr I64 STREAM_PRIZE_NUMBER = 165;
 inline constexpr I64 SITE_DEN = 16;
@@ -67,7 +67,7 @@ inline const std::vector<Field>& fields() {   // 10, in file order; shipped: the
         {"leavings_worth_permille", 0, 1000, 250}, {"ore_worth_per_level", 1, 100000, 400}, {"offerings_worth", 1, 100000, 150},
         {"grave_worth_permille", 0, 1000, 20}, {"worth_max", 1, 1000000000, 1000000}, {"long_reign_years", 1, 1000, 50},
         {"floor_item", 0, 1, 1},
-        // P6-07b 7.1 (0.52.0): the ten fields of the floor of findables; absent = 0 (absent_fields below)
+        // P6-07b 7.1 (0.53.0): the ten fields of the floor of findables; absent = 0 (absent_fields below)
         {"floor_findables", 0, 16, 4}, {"floor_guard", 0, 2, 2}, {"floor_realm_of_record", 0, 1, 1}, {"floor_relic_weight", 0, 1000, 3},
         {"floor_staff_weight", 0, 1000, 3}, {"floor_regalia_weight", 0, 1000, 4}, {"floor_quality", 0, 1, 1},
         {"floor_raid_dead", 0, 1000000, 60}, {"floor_raid_count", 0, 1000, 10}, {"floor_last_resort", 0, 2, 2}};
@@ -572,7 +572,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool moved = false;
         for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
         if (!moved) out.push_back(name + " " + l);

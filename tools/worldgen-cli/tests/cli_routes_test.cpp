@@ -31,7 +31,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P603_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.52.0")));   // P6-04, P6-05, P6-04a: no route change
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.53.0")));   // P6-04, P6-05, P6-04a: no route change
 #else
     return false;
 #endif
@@ -68,7 +68,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
         // file, schema (its page count moves with the new table), meta and road differ by design
         // P6-04 (0.46.0): the stage sites after routes fills four tables of its own, so --until routes is no longer
         // the full run; the two runs agree on everything else
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table road ") ||
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "layer rock_district ") || starts_with(line, "table road ") ||
             starts_with(line, "table derived_site ") || starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") ||
             starts_with(line, "table event_site ") || starts_with(line, "table land_mark ") ||
             starts_with(line, "table dungeon_prize ") || (starts_with(line, "table spellbook ") || starts_with(line, "table chronicle ") || starts_with(line, "table quest_"))) {   // P6-06: spellbooks after marks
@@ -113,8 +113,8 @@ TEST_CASE("cli P6-03 3, 16: --until history and --until routes; report v4 with [
         CHECK(p603_f::read_road_table(a.value()) == p603_f::read_road_table(b.value()));
     }
     const std::string rh = report_of(sb, hist), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v11\n"));
-    CHECK(starts_with(rf, "# worldgen report v11\n"));
+    CHECK(starts_with(rh, "# worldgen report v12\n"));
+    CHECK(starts_with(rf, "# worldgen report v12\n"));
     CHECK(rh.find("[routes]") == std::string::npos);
     const std::size_t at = rf.find("\n[routes]\n");
     REQUIRE(at != std::string::npos);

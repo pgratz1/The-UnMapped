@@ -111,7 +111,7 @@ TEST_CASE("cli P1-00 X1, P1-02 H9, P1-00 10.2, 10.3: generate --until hydrology 
     {
         const auto all = layer_lines(sb, sb.file("d.db"));
         const auto upto = layer_lines(sb, sb.file("h.db"));
-        REQUIRE(all.size() == 19U);
+        REQUIRE(all.size() == 20U);
         REQUIRE(upto.size() == 8U);
         for (std::size_t i = 0; i < upto.size(); ++i) {
             CHECK(all[i] == upto[i]);

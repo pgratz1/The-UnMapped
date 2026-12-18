@@ -3,7 +3,7 @@
 // [derived_sites] lines after `floor_item` and the new [quest_hooks] line after `findables_hooked`, and a default world
 // holds at least four findables with `floor_short` 0 (FF1).
 //
-// Every case needs generator 0.52.0 and the switch UNMAPPED_P607B_API (worldgen/tests/derive/p6_07b_api.hpp); before
+// Every case needs generator 0.53.0 and the switch UNMAPPED_P607B_API (worldgen/tests/derive/p6_07b_api.hpp); before
 // integration each returns with a MESSAGE.
 
 #include <doctest/doctest.h>
@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607B_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.52.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.53.0");
 #else
     return false;
 #endif
@@ -31,7 +31,7 @@ bool integrated() {
 #define P607B_CLI_REQUIRE_INTEGRATED()                                                               \
     do {                                                                                             \
         if (!integrated()) {                                                                         \
-            MESSAGE("P6-07b not integrated (UNMAPPED_P607B_API, generator 0.52.0): case not run");   \
+            MESSAGE("P6-07b not integrated (UNMAPPED_P607B_API, generator 0.53.0): case not run");   \
             return;                                                                                  \
         }                                                                                            \
     } while (false)
@@ -61,7 +61,7 @@ long long after_eq(const std::string& line) { return std::stoll(line.substr(line
 
 TEST_SUITE("floor") {
 
-TEST_CASE("cli P6-07b 8, 10, 12 FF1: no new table, report v11's three lines, a default world with at least four findables") {
+TEST_CASE("cli P6-07b 8, 10, 12 FF1: no new table, report v12's three lines, a default world with at least four findables") {
     P607B_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const fs::path db = sb.generate({"--out", u8(sb.file("w.db")), "--data", u8(fs::path(UNMAPPED_TEST_SOURCE_ROOT) / "game" / "data"), "--seed", "4",
@@ -73,7 +73,7 @@ TEST_CASE("cli P6-07b 8, 10, 12 FF1: no new table, report v11's three lines, a d
     }
     const ProcessResult r = sb.cli({"report", "--db", u8(db)});
     REQUIRE(r.exit_code == EXIT_OK);
-    CHECK(starts_with(r.out, "# worldgen report v11"));
+    CHECK(starts_with(r.out, "# worldgen report v12"));
     const auto ds = block_of(r.out, "derived_sites");
     const std::size_t fi = index_of(ds, "floor_item = ");
     REQUIRE(fi + 2 < ds.size());
