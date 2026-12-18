@@ -582,7 +582,7 @@ Shape Shape::rock_solid(std::shared_ptr<const RockBody> body, ObstacleWhat what)
     s.what = what;
     s.x = s.ox = body->cx;
     s.z = s.oz = body->cz;
-    s.r = body->above.empty() ? 0.0 : body->above.front().reach;
+    s.r = std::max(body->above.empty() ? 0.0 : body->above.front().reach, body->top_reach);  // r4: the top's triangles reach past the hull
     s.y_lo = body->base;
     s.y_hi = body->top;
     s.rock = std::move(body);
@@ -898,8 +898,24 @@ void transform_points(std::span<const std::array<float, 3>> model, const float* 
     }
 }
 
+double triangle_vertical_hit(const std::array<double, 3>& a, const std::array<double, 3>& b, const std::array<double, 3>& c, double x,
+                             double z) noexcept {
+    const double d = (b[2] - c[2]) * (a[0] - c[0]) + (c[0] - b[0]) * (a[2] - c[2]);
+    if (std::abs(d) < 1e-12) {
+        return -std::numeric_limits<double>::infinity();
+    }
+    const double l1 = ((b[2] - c[2]) * (x - c[0]) + (c[0] - b[0]) * (z - c[2])) / d;
+    const double l2 = ((c[2] - a[2]) * (x - c[0]) + (a[0] - c[0]) * (z - c[2])) / d;
+    const double l3 = 1.0 - l1 - l2;
+    constexpr double E = -1e-9;
+    if (l1 < E || l2 < E || l3 < E) {
+        return -std::numeric_limits<double>::infinity();
+    }
+    return l1 * a[1] + l2 * b[1] + l3 * c[1];
+}
+
 std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>> points, double cx, double cz,
-                                          const std::function<double(double, double)>& ground) {
+                                          const std::function<double(double, double)>& ground, std::span<const std::array<double, 3>> tris) {
     std::vector<std::array<double, 3>> kept;
     double rise = -std::numeric_limits<double>::infinity();
     // The ground is read only where a point could be under it: below the
@@ -944,8 +960,63 @@ std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>>
         }
         b->above[k] = convex_outline(std::move(pts), cx, cz, OUTLINE_TOL_M);
     }
-    // The top: the highest point in each bin of a grid over the outline.
     const double reach = b->above.front().reach;
+    if (!tris.empty()) {
+        // r4: the top is the drawn mesh itself: the highest of its
+        // triangles over a point (the winding is not read: a mirrored
+        // instance turns it), relative to (cx, base, cz), in buckets of a
+        // square grid.
+        for (std::size_t t = 0; t + 3 <= tris.size(); t += 3) {
+            const auto& A = tris[t];
+            const auto& B = tris[t + 1];
+            const auto& C = tris[t + 2];
+            const double ny = (B[2] - A[2]) * (C[0] - A[0]) - (B[0] - A[0]) * (C[2] - A[2]);
+            if (std::abs(ny) <= 1e-12 || std::max({A[1], B[1], C[1]}) < b->base) {
+                continue;  // vertical (no height over any point), or wholly buried
+            }
+            std::array<float, 9> f{};
+            for (int v = 0; v < 3; ++v) {
+                const auto& P = v == 0 ? A : v == 1 ? B : C;
+                f[static_cast<std::size_t>(3 * v)] = static_cast<float>(P[0] - cx);
+                f[static_cast<std::size_t>(3 * v + 1)] = static_cast<float>(P[1] - b->base);
+                f[static_cast<std::size_t>(3 * v + 2)] = static_cast<float>(P[2] - cz);
+            }
+            b->up.push_back(f);
+            for (const auto* P : {&A, &B, &C}) {
+                b->top_reach = std::max(b->top_reach, std::hypot((*P)[0] - cx, (*P)[2] - cz));
+            }
+        }
+        const double treach = std::max(reach, b->top_reach);
+        b->tb = std::max(0.25, treach / 12.0);
+        b->tn = std::max(1, static_cast<int>(std::ceil(2.0 * treach / b->tb)));
+        b->tx0 = -0.5 * b->tb * b->tn;
+        const auto cells = static_cast<std::size_t>(b->tn) * static_cast<std::size_t>(b->tn);
+        std::vector<std::vector<std::uint32_t>> lists(cells);
+        for (std::size_t t = 0; t < b->up.size(); ++t) {
+            const auto& f = b->up[t];
+            const double x0 = std::min({f[0], f[3], f[6]}), x1 = std::max({f[0], f[3], f[6]});
+            const double z0 = std::min({f[2], f[5], f[8]}), z1 = std::max({f[2], f[5], f[8]});
+            const int i0 = std::clamp(static_cast<int>(std::floor((x0 - b->tx0) / b->tb)), 0, b->tn - 1);
+            const int i1 = std::clamp(static_cast<int>(std::floor((x1 - b->tx0) / b->tb)), 0, b->tn - 1);
+            const int j0 = std::clamp(static_cast<int>(std::floor((z0 - b->tx0) / b->tb)), 0, b->tn - 1);
+            const int j1 = std::clamp(static_cast<int>(std::floor((z1 - b->tx0) / b->tb)), 0, b->tn - 1);
+            for (int j = j0; j <= j1; ++j) {
+                for (int i = i0; i <= i1; ++i) {
+                    lists[static_cast<std::size_t>(j) * static_cast<std::size_t>(b->tn) + static_cast<std::size_t>(i)].push_back(static_cast<std::uint32_t>(t));
+                }
+            }
+        }
+        b->tstart.assign(cells + 1, 0);
+        for (std::size_t k = 0; k < cells; ++k) {
+            b->tstart[k + 1] = b->tstart[k] + static_cast<std::uint32_t>(lists[k].size());
+        }
+        b->tidx.reserve(b->tstart[cells]);
+        for (const auto& l : lists) {
+            b->tidx.insert(b->tidx.end(), l.begin(), l.end());
+        }
+        return b;
+    }
+    // The top: the highest point in each bin of a grid over the outline.
     b->g = std::clamp(reach / 10.0, 0.06, 0.2);
     b->gw = b->gh = std::max(1, static_cast<int>(std::ceil(2.0 * reach / b->g)));
     b->gx0 = cx - 0.5 * b->g * b->gw;
@@ -991,7 +1062,43 @@ std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>>
     return b;
 }
 
+namespace {
+// The height of an up-facing local triangle over (x, z), with a small
+// tolerance on its edges (float vertices: no hairline gap between neighbours).
+double up_hit(const std::array<float, 9>& f, double x, double z) noexcept {
+    const double ax = f[0], ay = f[1], az = f[2], bx = f[3], by = f[4], bz = f[5], cx = f[6], cy = f[7], cz = f[8];
+    const double d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+    if (std::abs(d) < 1e-12) {
+        return -std::numeric_limits<double>::infinity();
+    }
+    const double l1 = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d;
+    const double l2 = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d;
+    const double l3 = 1.0 - l1 - l2;
+    constexpr double E = -1e-4;
+    if (l1 < E || l2 < E || l3 < E) {
+        return -std::numeric_limits<double>::infinity();
+    }
+    return l1 * ay + l2 * by + l3 * cy;
+}
+}  // namespace
+
 double rock_top(const RockBody& b, double x, double z) noexcept {
+    if (!b.up.empty()) {
+        // r4: the highest drawn triangle over (x, z).
+        const double lx = x - b.cx, lz = z - b.cz;
+        const int i = static_cast<int>(std::floor((lx - b.tx0) / b.tb)), j = static_cast<int>(std::floor((lz - b.tx0) / b.tb));
+        if (i < 0 || j < 0 || i >= b.tn || j >= b.tn) {
+            return -std::numeric_limits<double>::infinity();
+        }
+        const std::size_t k = static_cast<std::size_t>(j) * static_cast<std::size_t>(b.tn) + static_cast<std::size_t>(i);
+        double best = -std::numeric_limits<double>::infinity();
+        for (std::uint32_t q = b.tstart[k]; q < b.tstart[k + 1]; ++q) {
+            const auto& f = b.up[b.tidx[q]];
+            const double y = up_hit(f, lx, lz);
+            best = std::max(best, y);
+        }
+        return std::isfinite(best) ? best + b.base : best;
+    }
     if (b.above.empty() || !outline_holds(b.above.front(), WalkVec2{x, z})) {
         return -std::numeric_limits<double>::infinity();
     }

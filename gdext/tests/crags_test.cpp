@@ -853,3 +853,27 @@ TEST_CASE("U225 r13: ordered by camera key, nothing in sight left out after the 
     CHECK(drawn_cam[0] * 3 < drawn_reach[0]);
     CHECK(drawn_cam[1] <= drawn_reach[1]);
 }
+
+TEST_CASE("U433 crag_displace: the shader's per-instance displacement, radial and bounded") {
+    using namespace unmapped::terrain;
+    const float bound = CRAG_VAR_AMP * 1.4f * 1.35f + 1e-5f;
+    int moved = 0;
+    for (int i = 0; i < 200; ++i) {
+        const std::array<float, 3> v = {0.5f * std::sin(0.37f * static_cast<float>(i)), 0.35f + 0.4f * std::cos(0.21f * static_cast<float>(i)),
+                                        0.5f * std::cos(0.53f * static_cast<float>(i))};
+        const std::uint32_t lh = crag_hash(static_cast<float>(i) * 3.7f, -static_cast<float>(i) * 1.3f);
+        const std::array<float, 3> d = crag_displace(v, lh);
+        CHECK(crag_displace(v, lh) == d);
+        const float dx = d[0] - v[0], dy = d[1] - v[1], dz = d[2] - v[2];
+        const float len = std::sqrt(dx * dx + dy * dy + dz * dz);
+        CHECK(len <= bound);
+        moved += len > 0.01f ? 1 : 0;
+        // Radial from (0, 0.35, 0): the move is along the vertex's direction from there.
+        const float rx = v[0], ry = v[1] - 0.35f, rz = v[2];
+        const float rl = std::sqrt(rx * rx + ry * ry + rz * rz);
+        if (rl > 0.05f && len > 1e-4f) {
+            CHECK(std::abs((dx * rx + dy * ry + dz * rz) / (len * rl)) > 0.999f);
+        }
+    }
+    CHECK(moved > 100);
+}

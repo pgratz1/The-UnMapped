@@ -89,7 +89,7 @@ inline constexpr std::array<double, 3> ROCK_POINT_CELLS = {1.0 / 12.0, 1.0 / 8.0
 inline constexpr double BOULDER_WALK_MIN_D_M = 0.35;
 // The level of ROCK_POINT_CELLS for a boulder of diameter d.
 [[nodiscard]] int rock_point_level(double d) noexcept;
-inline constexpr double CRAG_POINT_CELL = 1.0 / 10.0;  // ... for a crag prototype (unit box)    // points this far under the drawn ground still count (as rock_footprint)
+inline constexpr double CRAG_POINT_CELL = 1.0e-4;  // r4: a crag prototype keeps every vertex (unit box; was 1/10)
 
 // What the body is at one moment: feet f, how far the feet may rise in one
 // substep (climb), the body's top (head) and radius r.
@@ -152,13 +152,31 @@ struct RockBody {
     double gx0 = 0.0, gz0 = 0.0, g = 0.1;  // the height grid: bin (i, j) centred at (gx0 + (i + 0.5) g, gz0 + (j + 0.5) g)
     int gw = 0, gh = 0;
     std::vector<float> h;  // the highest point in each bin; NaN for none
+    // r4: built from triangles, the top is exact: the triangles that are
+    // not vertical (local to (cx, base, cz)) in buckets of tb m (tn x tn from tx0, both
+    // axes), CSR lists tstart / tidx; the bin grid is then empty.
+    std::vector<std::array<float, 9>> up;
+    double top_reach = 0.0;  // the farthest triangle vertex from (cx, cz): rock_top reads no hull then
+    double tx0 = 0.0, tb = 1.0;
+    int tn = 0;
+    std::vector<std::uint32_t> tstart, tidx;
 };
 // The rock of world points (the mesh's vertices, as drawn), centred at
 // (cx, cz): points more than ROCK_BURIED_M under ground(x, z) are left out;
 // null when what is left rises less than ROCK_MIN_RISE_M above the ground.
+// r4 (Paul's fall through a crag, 2026-12-17): with `tris` (the drawn
+// mesh's world triangles, vertices in threes) the top is the drawn mesh's
+// triangles (rock_top exact), not a grid of the vertices: a crag's
+// vertices lie metres apart, so the grid's interpolation cut through ridges
+// (the feet up to 2.8 m inside the drawn rock) and floated off edges.
 [[nodiscard]] std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>> points, double cx, double cz,
-                                                        const std::function<double(double, double)>& ground);
-// The rock's drawn top at (x, z): -infinity off the rock (outside above[0]).
+                                                        const std::function<double(double, double)>& ground,
+                                                        std::span<const std::array<double, 3>> tris = {});
+// The height where the vertical line through (x, z) meets the triangle (-infinity: it does not).
+[[nodiscard]] double triangle_vertical_hit(const std::array<double, 3>& a, const std::array<double, 3>& b, const std::array<double, 3>& c, double x,
+                                           double z) noexcept;
+// The rock's drawn top at (x, z): -infinity off the rock (outside above[0];
+// r4: with triangles, where no triangle stands over the point).
 [[nodiscard]] double rock_top(const RockBody& b, double x, double z) noexcept;
 // The points of a mesh kept for rock_body: one per cube of side `cell`
 // (the first met), in input order.

@@ -98,6 +98,7 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_foot.cpp
     src/terrain/terrain_preview_walk.cpp
     src/terrain/terrain_check_walk.cpp
+    src/terrain/terrain_check_walk_rocks.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
     src/props/prop_room.cpp

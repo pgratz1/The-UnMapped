@@ -2775,3 +2775,9 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Proposal: the game's rig keeps the camera's near plane and the body's radius tied (`walk_clearance`), and any new collidable art (buildings, ruins, site plans of design section 7) brings its collision from its drawn LOD 0 the same way (slabs or solids from the mesh), not from hand-made shapes that can drift from the art.
 - Godot/C++ note: Godot has no way to feed key input to a running scene from outside under Xvfb without a tool such as xdotool (not installed, and a download is not allowed), so pictures taken "as a player" need a scripted input path inside the extension (`--walk-script`). In C++, `get_tree()` returns an incomplete type unless `scene_tree.hpp` is included by hand; GDScript callers never see such include-order errors.
 - Status: as built in V3D-15 r3, viewer code.
+
+### Shader displacement and CPU collision must share one definition (V3D-15 r4, viewer engineer, 2026-12-17)
+
+- Finding: Paul fell into a crag because the crag shader moves every vertex by a keyed noise (up to 1.5 m on an 11 m piece) and the walk's solids were built from the undisplaced mesh. Godot gives no way to read back what a vertex shader drew, so the CPU side now carries a C++ copy of the GLSL (`crag_displace`, float arithmetic as the shader's); the same holds for the mist drift, which the shader computed as speed x clock and which jumped whenever the speed changed (now summed on the CPU and passed in).
+- Proposal: any per-instance shape change that matters for collision, placement or the eye (rock variation, wind sway of large parts, terrain relief) is defined once in C++ and the shader text is generated from it or checked against it by a unit test on sample values; time-integrated motion is integrated on the CPU and passed as an offset, never as rate x global clock.
+- Status: as built in V3D-15 r4 and V3D-14 r13, viewer code.

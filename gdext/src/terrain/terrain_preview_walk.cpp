@@ -608,9 +608,7 @@ void TerrainPreview::walk_rock_points_open() {
         for (std::size_t l = 0; l < terrain::ROCK_POINT_CELLS.size(); ++l) {
             walk_rock_points_[static_cast<std::size_t>(shape)][l] = terrain::decimate_points(v, terrain::ROCK_POINT_CELLS[l]);
         }
-        if (walk_keep_tris_) {
-            walk_rock_tris_[static_cast<std::size_t>(shape)] = v;
-        }
+        walk_rock_tris_[static_cast<std::size_t>(shape)] = v;  // r4: the top grid reads the triangles
     }
     for (int set = terrain::BOULDER_SHAPES; set < terrain::BOULDER_SETS; ++set) {
         const VariantModel* vm = models_.variant(10 + set - terrain::BOULDER_SHAPES, 0);
@@ -630,10 +628,9 @@ void TerrainPreview::walk_rock_points_open() {
         for (std::size_t i = 0; i + 3 <= m.positions.size(); i += 3) {
             v.push_back({m.positions[i], m.positions[i + 1], m.positions[i + 2]});
         }
+        // r4: every vertex (a crag's are metres apart as placed; decimated, the hull fell short of the drawn rim).
         walk_crag_points_[static_cast<std::size_t>(p)] = terrain::decimate_points(v, terrain::CRAG_POINT_CELL);
-        if (walk_keep_tris_) {
-            walk_crag_tris_[static_cast<std::size_t>(p)] = v;
-        }
+        walk_crag_tris_[static_cast<std::size_t>(p)] = v;  // r4: the top grid reads the triangles
     }
 }
 
@@ -718,7 +715,8 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
     }
     // r3: every boulder as a solid from the ground to its drawn top (a low
     // one is stepped onto, a high one blocks, any is stood on).
-    std::vector<std::array<double, 3>> pts;
+    std::vector<std::array<double, 3>> pts, tri_pts;
+    std::vector<std::array<float, 3>> displaced;
     if (boulders_on_ && boulder_inputs_.layout != nullptr && boulder_inputs_.field != nullptr) {
         for (const terrain::Boulder& b : terrain::place_boulders(boulder_inputs_, x0, y0, x1, y1)) {
             if (static_cast<double>(b.d) < terrain::BOULDER_WALK_MIN_D_M || !reaches(static_cast<double>(b.x), static_cast<double>(b.z), static_cast<double>(b.d))) {
@@ -734,7 +732,8 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
             if (!points_reach(pts)) {
                 continue;
             }
-            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(b.x), static_cast<double>(b.z), ground);
+            terrain::transform_points(walk_rock_tris_[static_cast<std::size_t>(set)], m.data(), tri_pts);
+            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(b.x), static_cast<double>(b.z), ground, tri_pts);
             if (body) {
                 all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::boulder));
             }
@@ -749,11 +748,22 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
                 continue;
             }
             terrain::crag_instance(p, m);
-            terrain::transform_points(walk_crag_points_[p.proto], m, pts);
+            // r4: displaced as the crag shader draws it (crag_displace).
+            const std::uint32_t lh = terrain::crag_hash(p.origin[0], p.origin[2]);
+            displaced.clear();
+            for (const auto& v : walk_crag_points_[p.proto]) {
+                displaced.push_back(terrain::crag_displace(v, lh));
+            }
+            terrain::transform_points(displaced, m, pts);
             if (!points_reach(pts)) {
                 continue;
             }
-            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(p.fx), static_cast<double>(p.fz), ground);
+            displaced.clear();
+            for (const auto& v : walk_crag_tris_[p.proto]) {
+                displaced.push_back(terrain::crag_displace(v, lh));
+            }
+            terrain::transform_points(displaced, m, tri_pts);
+            std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, static_cast<double>(p.fx), static_cast<double>(p.fz), ground, tri_pts);
             if (body) {
                 all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::rock));
             }
@@ -842,7 +852,13 @@ std::vector<TerrainPreview::WalkTri> TerrainPreview::walk_mesh_triangles(double 
                 continue;
             }
             terrain::crag_instance(p, m);
-            add(walk_crag_tris_[p.proto], m, static_cast<double>(p.fx), static_cast<double>(p.fz), terrain::ObstacleWhat::rock);
+            const std::uint32_t lh = terrain::crag_hash(p.origin[0], p.origin[2]);
+            std::vector<std::array<float, 3>> disp;
+            disp.reserve(walk_crag_tris_[p.proto].size());
+            for (const auto& v : walk_crag_tris_[p.proto]) {
+                disp.push_back(terrain::crag_displace(v, lh));
+            }
+            add(disp, m, static_cast<double>(p.fx), static_cast<double>(p.fz), terrain::ObstacleWhat::rock);
         }
     }
     // r3: the marker models as drawn (relative to their anchors).
@@ -1128,6 +1144,81 @@ void TerrainPreview::walk_print_summary() {
 }
 
 // --- Check hooks (T250 to T253) ----------------------------------------------------------
+
+std::vector<std::string> TerrainPreview::walk_check_rocks_at(double X, double Z, double r) const {
+    std::vector<std::string> out;
+    if (!scene_.layout || walk_crag_tris_.size() != static_cast<std::size_t>(terrain::CRAG_PROTOS)) {
+        return out;
+    }
+    const std::array<int, 2> c = walk_cell_of(X, Z);
+    const int n = scene_.layout->n;
+    const int x0 = std::max(c[0] - 2, 0), y0 = std::max(c[1] - 2, 0), x1 = std::min(c[0] + 3, n), y1 = std::min(c[1] + 3, n);
+    char buf[400];
+    const auto top_of = [&](const std::vector<std::array<float, 3>>& model, const float* m, std::uint32_t lh, bool disp) {
+        std::vector<std::array<float, 3>> d;
+        for (const auto& v : model) {
+            d.push_back(disp ? terrain::crag_displace(v, lh) : v);
+        }
+        std::vector<std::array<double, 3>> w;
+        terrain::transform_points(d, m, w);
+        double top = -1e30;
+        int hits = 0;
+        for (std::size_t i = 0; i + 3 <= w.size(); i += 3) {
+            const double y = terrain::triangle_vertical_hit(w[i], w[i + 1], w[i + 2], X, Z);
+            if (std::isfinite(y)) {
+                top = std::max(top, y);
+                ++hits;
+            }
+        }
+        return std::pair<double, int>{top, hits};
+    };
+    if (rock_exclusion_.crags != nullptr) {
+        const terrain::CragIndex index(*rock_exclusion_.crags, rock_exclusion_.crag_small, x0, y0, x1, y1);
+        float m[terrain::CRAG_FLOATS];
+        for (const terrain::CragPiece& p : index.pieces()) {
+            if (std::hypot(static_cast<double>(p.fx) - X, static_cast<double>(p.fz) - Z) > r) {
+                continue;
+            }
+            terrain::crag_instance(p, m);
+            const auto [top, hits] = top_of(walk_crag_tris_[p.proto], m, terrain::crag_hash(p.origin[0], p.origin[2]), true);
+            const auto [top0, hits0] = top_of(walk_crag_tris_[p.proto], m, 0, false);
+            std::snprintf(buf, sizeof buf, "crag piece at %.1f %.1f class %d form %d proto %d size %.2f origin y %.2f ground %.2f top (basis) %.2f; over the point: %d hits, top %.2f (undisplaced %d, %.2f)",
+                          static_cast<double>(p.fx), static_cast<double>(p.fz), static_cast<int>(p.cls), static_cast<int>(p.form), static_cast<int>(p.proto),
+                          static_cast<double>(p.size), static_cast<double>(p.origin[1]), static_cast<double>(p.ground), static_cast<double>(p.origin[1] + p.basis[4]),
+                          hits, top, hits0, top0);
+            out.emplace_back(buf);
+        }
+    }
+    if (boulder_inputs_.layout != nullptr && boulder_inputs_.field != nullptr) {
+        for (const terrain::Boulder& b : terrain::place_boulders(boulder_inputs_, x0, y0, x1, y1)) {
+            if (std::hypot(static_cast<double>(b.x) - X, static_cast<double>(b.z) - Z) > r) {
+                continue;
+            }
+            const int set = terrain::boulder_set(b, rock_shapes_);
+            const std::vector<float> m = terrain::boulder_buffer(std::span<const terrain::Boulder>(&b, 1));
+            const auto [top, hits] = top_of(walk_rock_tris_[static_cast<std::size_t>(set)], m.data(), 0, false);
+            std::snprintf(buf, sizeof buf, "boulder at %.1f %.1f d %.2f set %d; over the point: %d hits, top %.2f", static_cast<double>(b.x), static_cast<double>(b.z),
+                          static_cast<double>(b.d), set, hits, top);
+            out.emplace_back(buf);
+        }
+    }
+    return out;
+}
+
+void TerrainPreview::walk_check_stand(double x, double z, double f, double heading_deg) {
+    walk_.mode = terrain::WalkMode::walk;
+    walk_.x = x;
+    walk_.z = z;
+    walk_.f = walk_.ground_f = f;
+    walk_.vx = walk_.vz = walk_.vy = 0.0;
+    walk_.on_ground = true;
+    walk_.latch = false;
+    walk_.heading_deg = heading_deg;
+    walk_.pitch_deg = 0.0;
+    walk_.s1 = walk_.s2 = f;
+    walk_.camera_y = f + walk_.e;
+    walk_apply();
+}
 
 terrain::FreeResult TerrainPreview::walk_check_place(double x, double z, double heading_deg) {
     walk_.heading_deg = heading_deg;

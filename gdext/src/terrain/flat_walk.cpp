@@ -182,6 +182,20 @@ void walk_move(WalkState& s, const WalkInput& in, double dt, const WalkWorld& w,
                 s.x = r.p.x;
                 s.z = r.p.z;
                 ev.escaped = ev.escaped || r.escaped;
+                // r4: the feet follow the place escaped to: onto a higher
+                // top (a rock's within the climb), never under it; down
+                // onto a lower one within the ground sticking, else a fall.
+                const double up = support_at(w, s.x, s.z);
+                if (up > s.f) {
+                    s.f = up;
+                    s.vy = 0.0;
+                    s.on_ground = true;
+                } else if (s.on_ground && s.f - up <= STICK_DROP_M) {
+                    s.f = up;
+                } else if (s.on_ground) {
+                    s.on_ground = false;
+                    s.vy = 0.0;
+                }
             }
         }
     }

@@ -646,6 +646,10 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
     const std::array<int, 2> start_cell = preview.walk_cell_of(x0, z0);
     TerrainChecker::info(godot::String("walk check from cell ") + godot::String::num_int64(start_cell[0]) + " " +
                          godot::String::num_int64(start_cell[1]));
+    if (preview.option_given("--walk-check-rocks")) {
+        run_walk_rock_check(preview, c, x0, z0);  // r4: T287 alone
+        return;
+    }
 
     // --- T250 and T253: eight headings, 15 s each, W held, no jumps.
     constexpr double DT = 1.0 / 60.0;
@@ -862,6 +866,7 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
         c.check(modes, "T252 a tour of a walk, a fly (--above 30) and a walk (--above 2.2) stop gives:" + to_godot(got));
     }
     run_walk_checks_r3(preview, c, x0, z0);
+    run_walk_rock_check(preview, c, x0, z0);  // r4
 }
 
 }  // namespace unmapped

@@ -1055,6 +1055,12 @@ public:
     terrain::FreeResult walk_check_place(double x, double z, double heading_deg);
     terrain::WalkEvents walk_check_step(const terrain::WalkInput& in, double dt, std::uint64_t& query_usec);
     void walk_check_fly(double x, double camera_y, double z);
+    // r4 (T287): the walker standing at (x, z) with its feet at f, on the ground, still.
+    void walk_check_stand(double x, double z, double f, double heading_deg);
+    // r4 diagnosis: every crag piece (any class) and boulder within r m of (x, z), with the drawn top over the point.
+    [[nodiscard]] std::vector<std::string> walk_check_rocks_at(double x, double z, double r) const;
+    // r4: --walk-probe X Z (world metres; T287 walks the rock there first).
+    [[nodiscard]] const std::optional<std::array<double, 2>>& walk_probe() const noexcept { return walk_probe_; }
     // A tour stop's placement (5): walk or fly.
     void walk_tour_place(const terrain::TourPlace& p);
     // The 3 x 3 main-thread builds of placements: count and the last's time.
@@ -1569,6 +1575,7 @@ private:
     std::vector<std::vector<std::array<float, 3>>> walk_crag_points_;
     std::vector<std::vector<std::array<float, 3>>> walk_crag_tris_;
     bool walk_keep_tris_ = false;  // --walk-check
+    std::optional<std::array<double, 2>> walk_probe_;  // --walk-probe
     bool walk_sync_ = false;       // checks: a missing cell is built on the main thread
     std::uint64_t walk_holds_ = 0; // frames held for a cell not yet built
     godot::Label* tour_label_ = nullptr;

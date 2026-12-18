@@ -571,3 +571,65 @@ TEST_CASE("U430 --walk-script: steps, keys and errors") {
     CHECK(press[0].op == WalkScriptStep::Op::press);
     CHECK(press[0].value == 3.0);
 }
+
+TEST_CASE("U432 r4: a rock of few large triangles is stood on at its drawn surface, never inside it, and walked off") {
+    // A ridge (a crag's shape at its scale: vertices metres apart): 6 m
+    // long, 3 m wide, its foot 0.2 m under the ground, the ridge 1.2 m high.
+    const std::array<P3, 6> v = {P3{-1.5, -0.2, -3.0}, P3{1.5, -0.2, -3.0}, P3{1.5, -0.2, 3.0}, P3{-1.5, -0.2, 3.0}, P3{0.0, 1.2, -3.0}, P3{0.0, 1.2, 3.0}};
+    const int faces[][3] = {{0, 4, 5}, {0, 5, 3}, {1, 2, 5}, {1, 5, 4}, {0, 1, 4}, {3, 5, 2}, {0, 3, 2}, {0, 2, 1}};
+    std::vector<P3> tris;
+    for (const auto& f : faces) {
+        for (const int k : f) {
+            tris.push_back(v[static_cast<std::size_t>(k)]);
+        }
+    }
+    const std::vector<P3> pts(v.begin(), v.end());
+    const std::function<double(double, double)> ground = [](double, double) { return 0.0; };
+    const auto drawn = [&](double x, double z) {
+        double top = -1e30;
+        for (std::size_t k = 0; k + 3 <= tris.size(); k += 3) {
+            top = std::max(top, triangle_vertical_hit(tris[k], tris[k + 1], tris[k + 2], x, z));
+        }
+        return top;
+    };
+    // The vertices alone do not give the ridge's top between its ends (the defect of r3).
+    const std::shared_ptr<const RockBody> old = rock_body(pts, 0.0, 0.0, ground);
+    REQUIRE(old);
+    CHECK(!(rock_top(*old, 0.0, 0.0) > drawn(0.0, 0.0) - 0.1));
+    // With the triangles the top is the drawn surface, also past the vertices' hull.
+    const std::shared_ptr<const RockBody> rock = rock_body(pts, 0.0, 0.0, ground, tris);
+    REQUIRE(rock);
+    for (double x = -1.4; x <= 1.4; x += 0.1) {
+        for (double z = -2.9; z <= 2.9; z += 0.3) {
+            CHECK(rock_top(*rock, x, z) == doctest::Approx(drawn(x, z)).epsilon(1e-5));
+        }
+    }
+    CHECK(!std::isfinite(rock_top(*rock, 1.6, 0.0)));
+    // Stood on the ridge and walked off across it from 8 headings: the feet
+    // never under the drawn surface and, on it, at most 0.1 m above it; off
+    // its foot on the ground.
+    std::vector<Shape> shapes = {Shape::rock_solid(rock)};
+    const WalkWorld w = flat_world(&shapes);
+    for (int k = 0; k < 8; ++k) {
+        WalkState s;
+        s.x = 0.0;
+        s.z = 0.0;
+        s.f = s.ground_f = s.s1 = s.s2 = feet_support(w.collide, 0.0, 0.0);
+        CHECK(s.f == doctest::Approx(1.2).epsilon(1e-6));
+        s.heading_deg = 45.0 * k + 10.0;
+        double below = 0.0, above = 0.0;
+        WalkKeys keys;
+        keys.w = true;
+        run(s, w, keys, 2.0, 1.0 / 60.0, [&](const WalkState& st) {
+            const double d = std::max(drawn(st.x, st.z), 0.0);
+            below = std::max(below, d - st.f);
+            if (st.on_ground) {
+                above = std::max(above, st.f - d);
+            }
+        });
+        CHECK(below <= 1e-6);
+        CHECK(above <= 0.1);
+        CHECK(s.on_ground);
+        CHECK(s.f == doctest::Approx(0.0).epsilon(1e-9));
+    }
+}

@@ -426,6 +426,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--walk-script" && has_one) {
             walk_opts_.script = to_utf8(args[++i]);  // r3: keys from a file (a --walk run)
+        } else if (arg == "--walk-probe" && i + 2 < args.size()) {
+            // r4: a check-only point (world X Z) whose rock T287 walks first.
+            walk_probe_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
+            i += 2;
         } else if (arg == "--walk-check") {
             // V3D-15 11.2: a --check run of T250 to T253 (check only).
         } else if (arg == "--size" && i + 2 < args.size()) {

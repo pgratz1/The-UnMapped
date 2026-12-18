@@ -1268,10 +1268,8 @@ bool TerrainPreview::build_real_models() {
                 vm.rock_samples = terrain::rock_samples(foot_points[0]);
                 // V3D-15 r3: the rock as the walk stands on it (unit diameter).
                 vm.walk_points = terrain::decimate_points(foot_points[0], terrain::ROCK_POINT_CELL);
-                if (walk_keep_tris_) {
-                    for (const std::int32_t i : bark0_i) {
-                        vm.walk_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
-                    }
+                for (const std::int32_t i : bark0_i) {  // r4: the top grid reads the triangles
+                    vm.walk_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
                 }
             } else if (sp.kind != 2) {
                 // Trees, snags, dead trees and stumps (shrubs stand as before).

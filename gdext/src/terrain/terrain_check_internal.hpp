@@ -58,6 +58,8 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
                                                    TerrainChecker& c);
 // V3D-09 T92 (terrain_check_species.cpp): key X, one synchronous reopen.
 void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
+// V3D-15 r4: T287, walking across the tops of large rocks (terrain_check_walk_rocks.cpp).
+void run_walk_rock_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);
