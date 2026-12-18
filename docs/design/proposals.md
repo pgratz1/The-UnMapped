@@ -2662,3 +2662,12 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - P6-08a Creatures of place: a derivation stage after the settlement plans (P6-08) and before the site plans (P6-09), so that layouts are designed around who lives there. It places creatures as dungeon inhabitants and wilderness dwellers after history is finished; no history byte changes.
 - P6-09a New named monsters: three or four kinds that act in history (candidates: hydra, griffin, hag, lake serpent), which raid, hoard and are slain by heroes as dragons are. It comes at the end of the phase, before the phase close (P6-10). It reopens history, which P6-02 had closed, so every world changes and the balance targets are measured again.
 - Status: decided; specs to be written.
+
+### WOODLAND: the author's confirmation, and its textures allowed (Paul, 2026-12-17)
+
+**Date:** 2026-12-17. **Decided by:** Paul. **Design section:** 12 (art sources; design doc at bd011ee4). **Questions:** Q-V3D-08-11 (closed), Q-V3D-08-9 (ruling lifted).
+
+- **The author's confirmation.** The author of the WOODLAND mod answered Paul in writing: "Permissions are open. I need to specify the license type on the mod page, but it's CC0/public domain. Of course, attribution is always welcome." The three vegetation sets that keep WOODLAND model shapes stay, and the author is credited.
+- **Textures.** The earlier ruling "no WOODLAND texture" (Q-V3D-08-9, 2026-11-29) is lifted. The mod's textures may be used as well as its model shapes, apart from any part the mod credits to another author (the mountain flower model is credited to someone else). The origin of the bark and leaf textures was never established, so it is checked before any texture is taken in; the general rule on textures (licence policy: CC0, CC BY or CC BY-SA only) still stands.
+- **For the 3D track, when it resumes:** set the three WOODLAND sets in the vegetation manifest to CC0 with the author's name and the confirmation date, and regenerate `game/assets/CREDITS.txt` so the author is credited. Nothing else has to change; the sets keep their Poly Haven bark and foliage unless the track wants the originals.
+- **Status:** accepted.
