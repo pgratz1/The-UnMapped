@@ -1,0 +1,35 @@
+# P6-08 27.4 plans-r2: the goblin kit (14), written by p6_08_plans_reference.py fixtures.
+[plan_kit.goblin]
+size = 900
+ray_0 = 1000
+ray_1 = 1000
+ray_2 = 1000
+ray_3 = 1000
+ray_4 = 1000
+ray_5 = 1000
+ray_6 = 1000
+ray_7 = 1000
+ray_8 = 1000
+ray_9 = 1000
+ray_10 = 1000
+ray_11 = 1000
+ray_12 = 1000
+ray_13 = 1000
+ray_14 = 1000
+ray_15 = 1000
+jitter = 300
+max_grade = 800
+above = 600
+weave = 1
+ring = 0
+grid = 0
+street = 4
+wall_kind = 3
+walled = 16
+wall_inset = 2
+core = 300
+home_use = 8
+clear = 1000
+thin = 24
+square = 0
+lanes = 0

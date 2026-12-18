@@ -1,0 +1,628 @@
+# P6-08 hand grids (docs/specs/p6-08-settlement-plans.md r3a, 27.1 and 27.4: "hand grids for 6 to 12"). Grids 1 to 15
+# were worked for r2 and re-worked for r3a where a rule moved them (notes in each); grids 16 to 24 are new in r3.
+# Read by worldgen/tests/reference/p6_08_plans_reference.py (selfcheck, golden) and by the C++ unit test through the
+# adapter's plan_for seam. Every `expect` line was worked by hand from the spec text before the reference ran; the
+# working is in the comments. The reference prints facts (see grid_facts); an expect passes when a fact equals it or
+# starts with it followed by a space.
+#
+# Format, one block per grid:
+#   grid <name> ... end
+#   n <N>                 map size in cells (map metres 0 .. 16N - 1)
+#   E <year>              the history's end year (default 6000)
+#   fill <layer> <v>      a layer filled with one value (elevation dm, water 0..3, river class, flow_dir D8 or 8)
+#   <layer> v v v ...     one row of a layer (N values), rows from y = 0 down; overrides fill
+#   race <id> <key>       race rows (default: 1 dwarf, 2 elf, 3 faerie, 4 goblin, 5 human, 6 orc)
+#   settlement id x y founder_civ founded_year owner_civ kind population ruined_year|- ending
+#   census settlement year owner_civ kind population
+#   share settlement race year share
+#   civ id race capital ended_year|-
+#   site id kind x y settlement origin_year ended_year|-
+#   dsite id kind x y settlement origin_year origin_event
+#   figure id role death_event death_settlement
+#   road id kind width from to built_year ended_year|- trace x,y;x,y;...   (the chain from `from`)
+#   kit <race key> <field> <value> ...     edits of the shipped kit (14)
+#   tuning <field> <value> ...             edits of the shipped tuning (15)
+#   draw <settlement> <k> <value>          the injected draw(K_shape, s, k, 0, 0); unlisted draws are 0
+#   expect <fact>
+# Unless a grid says otherwise: elevation 10 (400 mm everywhere, flat), water 0, river 0, flow_dir 8.
+
+# 1. A human hamlet on flat ground, no roads (7, 11.2 seat, 12 one district).
+# pop 100: isqrt(100*8*1000 div 3142) = isqrt(254) = 15 -> clamp 16; R = 16; Rcap = 16*1080 div 1000 = 17.
+# jitter 0, so f = 1000 and Rk = 16 on every ray; flat, inside the map, no neighbour: r_k = 16, no cut.
+# floor_walled 0 and human walled 28 has no hamlet bit: not walled; b_k = r_k = 16.
+# hamlet square 0: none. Seat (civ 1, capital 1, not ended, the owner): side 12; flat, so the key (-h, rho, k)
+# takes rho 250, k 0: S = C + off(16*250 div 1000 = 4, 0) = (0, -4); h 6 axis 0: corners (6,-10) (-6,-10) (-6,2) (6,2).
+# District: sectors_hamlet 0: one polygon, the footprint, use home_use(human) 2, race 5.
+# Row: clear_inner = 1000 * 1000 div 1000 = 1000, clear_outer = thin 32.
+grid hamlet_flat
+n 16
+fill elevation 10
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 R 16 Rcap 17 walled 0 empty 0
+expect s1 C 0,0 k0 0
+expect s1 r 16 16 16 16 16 16 16 16 16 16 16 16 16 16 16 16
+expect s1 cut 0 unplaced 0
+expect s1 part 1 kind 1 use 0 race 5 width 0 ref 0 pts 0,-16;6,-15;11,-11;15,-6;16,0;15,6;11,11;6,15;0,16;-6,15;-11,11;-15,6;-16,0;-15,-6;-11,-11;-6,-15
+expect s1 part 2 kind 7 use 11 race 5 width 0 ref 1 pts 6,-10;-6,-10;-6,2;6,2
+expect s1 part 3 kind 8 use 2 race 5 width 0 ref 0
+expect s1 count kind 8 1
+expect s1 row 1 4 1 5 5 6000 8 8 1000 0 0 16 0 0 0 0 0 1000 32
+expect meta empty 0 landmarks_unplaced 0 floor_applied 0 rays_cut 0
+end
+
+# 2. Centre search (7.1): the anchor cell (8, 8) is lake. O = (136, 136); every candidate of r = 4 and those of
+# r = 8 with k = 0..3 stay in cell (8, 8) (x 128..143, y 128..143): off(8,1) = (3,-7), off(8,2) = (6,-6),
+# off(8,3) = (7,-3). k = 4: off(8,4) = (8,0) -> (144, 136), cell (9, 8), dry: C = (8, 0).
+# West ray k 12 from map x 144: P_2 = (142, 136) is lake: r_12 = 0, a cut. East ray k 4: x 146..160, dry: r_4 = 16.
+grid centre_in_lake
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 1 -
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 2 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 C 8,0 k0 0
+expect s1 ray 12 r 0 Rk 16
+expect s1 ray 4 r 16 Rk 16
+end
+
+# 3. Grade stop (7.3): elevation 10 (400 mm) for x <= 9, 200 (8000 mm) for x >= 10. A human village (pop 900, R 46
+# as in 26), jitter 0: Rk = 46. Between the centres of cells 9 and 10 (X 152..168) h = 400 + 475 fx (y does not
+# matter). East ray k 4 from X 136: r = 16 reaches X 152 (h 400); r = 18, X 154, fx 2, h 1350: |1350 - 400| = 950 >
+# 2 * 400: r_4 = 16, a cut. Ray k 3: off(20,3).x = 18 (X 154, h 1350), off(18,3).x = 17 (X 153, h 875: step 475 ok),
+# off(22,3).x = 20 (X 156, fx 4, h 2300): |2300 - 1350| = 950 > 800: r_3 = 20.
+grid grade_stop
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 1 -
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+elevation 10 10 10 10 10 10 10 10 10 10 200 200 200 200 200 200
+settlement 1 8 8 1 100 1 2 900 - 0
+expect s1 R 46 Rcap 49 walled 0
+expect s1 ray 4 r 16 Rk 46
+expect s1 ray 3 r 20 Rk 46
+expect s1 ray 12 r 46 Rk 46
+end
+
+# 4. Separation (6): two human hamlets two cells apart, O1 = (136, 136), O2 = (168, 136), D = 32 < 2 (17 + 48) + 4.
+# East ray of s1: f = (32 - r)^2 - r^2 = 1024 - 64 r >= gap * D = 128 -> r <= 14: r_4 = 14 (Rk 16), likewise s2's
+# west ray. The two hamlets bind each other only on those rays and their neighbours.
+grid neighbours
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 1 100 - 0
+settlement 2 10 8 1 100 1 1 100 - 0
+expect s1 ray 4 r 14 Rk 16
+expect s2 ray 12 r 14 Rk 16
+expect s1 ray 12 r 16 Rk 16
+end
+
+# 5. Map edge (7.3): a hamlet at cell (0, 8), O = (8, 136). West ray: r = 8 reaches X 0; r = 10 is outside: r_12 = 8.
+grid map_edge
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 1 -
+settlement 1 0 8 1 100 1 1 100 - 0
+expect s1 ray 12 r 8 Rk 16
+expect s1 ray 4 r 16 Rk 16
+end
+
+# 6. A road, a gate, a main street, the square and the sectors of 26 (7.2, 8, 9.1, 11.1, 12).
+# Village s1 at (8, 8): R 46, Rcap 49, jitter 0. Road r1 east to hamlet s2 at (14, 8): exit cell j with 16 j >= 49 + 16
+# = 65: j 5, (13, 8); ray bearing(80, 0) = 4 = k0. s2 is D = 96 away: east f = 9216 - 192 r >= 384 -> r <= 46: no cut.
+# Not walled (village, floor 0): b = r = 46. Gate G_4 = (46, 0), class 2, width street 6, half 4, off(4, 8) = (0, 4).
+# Main street: sq = 12, stop = max(8, 8) = 8; flat, so k* each time: (46,0) (38,0) (30,0) (22,0) (14,0) (6,0) then C.
+# Square side 12 axis 4: off(6,4) = (6,0), off(6,8) = (0,6), off(-6,8) = (0,-6) (rnd(-6144,1024) = -6): corners
+# (6,6) (6,-6) (-6,-6) (-6,6). No seat (the civilization's capital is s2).
+# Sectors (26): shares human 610, elf 390: races 5 5 2 2; a_j = 4, 8, 12, 0; the gate ray 4 is in sector 0: craft (3);
+# sector 1 human homes (2); sectors 2 and 3 elf homes (2). Core use 1 (village).
+# r3: gates_min_village 2 adds a field gate (8.1) on the free ray of largest min dist16 to ray 4: ray 12, class 1,
+# width max(2, 6 - 2) = 4, half 3, off(3, 0) = (0, -3) (rnd(-3072, 1024) = -3): (-46,3) (-46,-3), use 3, ref 0. Main
+# streets end straight (L-P8, straight_m 24): from (46,0) k* = 12 = d_0, key 0, to (38,0), (30,0), (22,0); there
+# 22^2 = 484 <= 576 and the line to C is dry: (46,0) (38,0) (30,0) (22,0) (0,0); the field gate's street likewise
+# from (-46,0). Ring (R 46 >= 30, human ring 500): radius (46 * 500 div 1000) div 2 * 2 = 22, off(22, k) = (0,-22)
+# (8,-20) (16,-16) (20,-8) (22,0) ..., width 4. Lanes (n 1) start at ((46 - 3 - 4) div 2) * 2 = 38 and meet the ring
+# 3.5 m short of it, about 12.5 m in: under 16 m, all dropped (26's example). The field gate makes no craft quarter.
+# Parts: footprint 1, gates 2 (ray 4) and 3 (ray 12), main streets 4 and 5, ring 6, square 7, core 8, sectors 9 to 12.
+grid road_gate_street
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 2 -
+settlement 1 8 8 1 100 1 2 900 - 0
+settlement 2 14 8 1 100 1 1 100 - 0
+share 1 5 100 610
+share 1 2 100 390
+road 1 1 2 1 2 200 - 1 8,8;9,8;10,8;11,8;12,8;13,8;14,8
+expect s1 C 0,0 k0 4
+expect s1 r 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46
+expect s1 gates 4:2 12:f
+expect s1 part 2 kind 4 use 2 race 5 width 6 ref 1 pts 46,-4;46,4
+expect s1 part 3 kind 4 use 3 race 5 width 4 ref 0 pts -46,3;-46,-3
+expect s1 part 4 kind 5 use 1 race 5 width 6 ref 1 pts 46,0;38,0;30,0;22,0;0,0
+expect s1 part 5 kind 5 use 1 race 5 width 4 ref 0 pts -46,0;-38,0;-30,0;-22,0;0,0
+expect s1 part 6 kind 5 use 2 race 5 width 4 ref 0 pts 0,-22;8,-20;16,-16;20,-8;22,0;20,8;16,16;8,20;0,22;-8,20;-16,16;-20,8;-22,0;-20,-8;-16,-16;-8,-20;0,-22
+expect s1 count kind 5 3
+expect s1 part 7 kind 7 use 10 race 5 width 0 ref 0 pts 6,6;6,-6;-6,-6;-6,6
+expect s1 part 8 kind 8 use 1 race 5
+expect s1 part 9 kind 8 use 3 race 5
+expect s1 part 10 kind 8 use 2 race 5
+expect s1 part 11 kind 8 use 2 race 2
+expect s1 part 12 kind 8 use 2 race 2
+end
+
+# 7. A walled town across a river: two wall runs and a bridge (8, 9.3). Town s1 pop 1000: isqrt(2546) = 50, R 50,
+# Rcap 54, walled (human town bit), inset 4: b = 46. River: column x = 10 of water 1, flowing south (code 2), class 1:
+# hw 1400 mm, so river points are X 167..169 (u 31..33). The ring of radius 46 crosses u 31..33 twice: two wall parts.
+# Road east to s2 at (15, 8): exit cell (13, 8) (16 * 5 = 80 >= 70); ray 4. Main street from G_4 = (46, 0); town square
+# 20 -> stop = 12: (46,0) (38,0) (30,0) (22,0) (14,0) (6,0) then C. Its samples u = 33, 32, 31 are river: one bridge
+# from the sample before (34, 0) to the one after (30, 0); width 6; ref the street's seq. Parts: footprint 1, walls 2
+# and 3, gate 4, street 5, bridge 6.
+# r3: gates_min_town 3 adds field gates on ray 12 (dist16 8 from ray 4) and then on rays 0 or 8 (min dist 4 each, equal
+# r 50): the smaller k, 0. Gates in ray order: 0 (field, part 4), 4 (road, part 5), 12 (field, part 6). The road's
+# street ends straight from (22,0) (L-P8); from (38,0) the candidates (31,3) and (31,-3) are river (+5000 mm and a
+# turn), (30,0) is not: (46,0) (38,0) (30,0) (22,0) (0,0). Its samples u 33, 32, 31 are river: one bridge (34,0)
+# (30,0). Streets: main 0 (7), main 4 (8), main 12 (9), ring at 22 (10; dry); lanes are dropped (short, or blind at
+# the river on rays 3 and 5); the bridge is part 11 with ref 8.
+grid wall_river
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 2 -
+fill flow_dir 2
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 1 0 0 0 0 0
+fill river 1
+settlement 1 8 8 1 100 1 3 1000 - 0
+settlement 2 15 8 1 100 1 1 100 - 0
+road 1 1 2 1 2 200 - 1 8,8;9,8;10,8;11,8;12,8;13,8;14,8;15,8
+expect s1 R 50 Rcap 54 walled 1
+expect s1 b 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46 46
+expect s1 count kind 3 2
+expect s1 gates 0:f 4:2 12:f
+expect s1 part 5 kind 4 use 2 race 5 width 6 ref 1
+expect s1 part 8 kind 5 use 1 race 5 width 6 ref 1 pts 46,0;38,0;30,0;22,0;0,0
+expect s1 part 11 kind 6 use 1 race 5 width 6 ref 8 pts 34,0;30,0
+expect s1 count kind 6 1
+end
+
+# 8. Floor F1 (5.3) with a tie, and decay (13). Human kits with walled 0, so no plan is walled. Candidates: standing at E
+# with wall_kind(W) > 0: s1 and s2, equal R 16: the smaller id, s1. s3, a ruin with R 46, is not a candidate.
+# s3 ruined in 5000: Y = 4999; census 4000: owner 1, village, 900. Age 6000 - 5000 = 1000: band 1 + (100 <= 1000)
+# + (500 <= 1000) = 3; clear_inner = 1000 * 0 div 1000 = 0; clear_outer = 32 * 300 div 1000 = 9; ruin = ending 2.
+grid floor_tie_decay
+n 24
+kit human jitter 0 walled 0
+civ 1 5 99 -
+settlement 1 4 4 1 100 1 1 100 - 0
+settlement 2 18 4 1 100 1 1 100 - 0
+settlement 3 12 16 1 100 1 1 50 5000 2
+census 3 4000 1 2 900
+expect s1 R 16 Rcap 17 walled 1
+expect s2 R 16 Rcap 17 walled 0
+expect s3 R 46 Rcap 49 walled 0
+expect s3 row 3 4 3 5 5 4999 12 16 1000 0 0 46 0 0 3 2 0 0 9
+expect meta empty 0 landmarks_unplaced 0 floor_applied 1
+end
+
+# 9. Floor F1 with no candidate: one faerie hamlet (wall_kind 0): nothing changes, plans.floor_walled 0.
+# R0 16, size 600: R = 9, Rcap = 9; jitter 0 gives -100 (the draw 0 mod 201 - 100): f 900, Rk = 8.
+grid floor_none
+n 16
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 R 9 Rcap 9 walled 0
+expect meta empty 0 landmarks_unplaced 0 floor_applied 0
+end
+
+# 10. The seat fallback (11.2). Village s1 (R 46, square 12 at C axis 0, i.e. [-6, 6] squared). Slots at rho 100,
+# 110, 120 lie 4 or 5 m from C: every seat plot (sides 16, 12, 8) holds a raster point of the square: none fits.
+# The square is removed and the seat tried at (C, axis 0) at side 16: corners (8,-8) (-8,-8) (-8,8) (8,8), placed.
+# Parts: footprint 1, seat 2 (no square part), core and four sectors.
+# r3: landmark_search 0 keeps this the r2 rule (no wide search; stage 3 runs because the square was placed). Field
+# gates on rays 0 and 8 (8.1) and their main streets, and the ring at 22, come first: footprint 1, gates 2 and 3,
+# streets 4 and 5, ring 6; the seat is part 7. The square test ignores streets, so the main streets through C do not
+# stop it.
+grid seat_fallback
+n 16
+kit human jitter 0
+tuning floor_walled 0 slot_1 100 slot_2 110 slot_3 120 landmark_search 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 2 900 - 0
+expect s1 part 7 kind 7 use 11 race 5 width 0 ref 1 pts 8,-8;-8,-8;-8,8;8,8
+expect s1 gridstops 0 spike_emptied 0 seat_stage 3
+expect s1 count kind 7 1
+expect s1 cut 0 unplaced 0
+end
+
+# 11. Ferry landings (13). Lake (water 2) at x 6..9 of row 8 and its neighbours; road r1 of trace 4 from s1 (3, 8) to
+# s2 (12, 8) over (6,8)..(9,8). La = (5, 8), first water (6, 8); Lb = (10, 8), last water (9, 8) (reading R-18).
+# s1: centre(La) - O = (88 - 56, 0) = (32, 0) within max r + 64; stage (32,0) (40,0). s2: (168 - 200, 0) = (-32, 0),
+# facing west: (-32,0) (-40,0). race W (R-17), ref the road.
+grid ferry_landing
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 99 -
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 2 2 2 2 0 0 0 0 0 0
+water 0 0 0 0 0 0 2 2 2 2 0 0 0 0 0 0
+water 0 0 0 0 0 0 2 2 2 2 0 0 0 0 0 0
+water 0 0 0 0 0 0 2 2 2 2 0 0 0 0 0 0
+water 0 0 0 0 0 0 2 2 2 2 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 3 8 1 100 1 1 100 - 0
+settlement 2 12 8 1 100 1 1 100 - 0
+road 1 1 2 1 2 200 - 4 3,8;4,8;5,8;6,8;7,8;8,8;9,8;10,8;11,8;12,8
+expect s1 count kind 10 1
+expect s1 part 5 kind 10 use 0 race 5 width 0 ref 1 pts 32,0;40,0
+expect s2 count kind 10 1
+expect s2 part 5 kind 10 use 0 race 5 width 0 ref 1 pts -32,0;-40,0
+end
+
+# 12. A harbour: gate, quay lead, main street and quay (7.2, 9.1, 13). Ocean (water 3) for y >= 12. Hamlet s1 (8, 8),
+# harbour site 1 at (8, 11): Q = (136, 184), Q - O = (0, 48): ray 8, class 2, ref site 1; k0 = 8. Rk 16 (the ocean
+# starts at Y 192): G_8 = W_8 = (0, 16). Gate width 6, half 4, off(4, 12) = (-4, 0): (4,16) (-4,16).
+# Main street: square_hamlet 0 -> stop 8: (0,16) (0,8) then C. Quay lead ((0,48) is outside): (0,48) (0,16), width 6,
+# ref the harbour (R-8). Quay: the first ocean 8-neighbour of (8, 11) in the order E, SE, ...: SE (9, 12): (0,48) (8,56).
+# Parts: footprint 1, gate 2, main street 3, quay lead 4, seat?, district, quay last.
+# r3: the main street ends straight at once (16^2 = 256 <= 24^2, the line dry): (0,16) (0,0). gates_min_hamlet 0.
+grid harbour_quay
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 99 -
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+water 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+water 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+water 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3 3
+settlement 1 8 8 1 100 1 1 100 - 0
+site 1 10 8 11 1 100 -
+expect s1 C 0,0 k0 8
+expect s1 part 2 kind 4 use 2 race 5 width 6 ref 1 pts 4,16;-4,16
+expect s1 part 3 kind 5 use 1 race 5 width 6 ref 1 pts 0,16;0,0
+expect s1 part 4 kind 5 use 4 race 5 width 6 ref 1 pts 0,48;0,16
+expect s1 count kind 9 1
+end
+
+# 13. The elven ring (9.2): elf town, R 50, jitter 0, not walled (elf walled 8: city only): b = 50; ring radius
+# (50 * 650 div 1000) div 2 * 2 = 32; off(32, k) = round(d_k / 32) (no halves): width max(2, 5 - 2) = 3, race 2.
+# r3: three field gates (rays 0, 8, then 4 over 12 by the smaller k) and their main streets come first: the ring is
+# part 8 (footprint 1, gates 2 to 4, main streets 5 to 7).
+grid elf_ring
+n 16
+kit elf jitter 0
+tuning floor_walled 0
+civ 1 2 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 b 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50 50
+expect s1 gates 0:f 4:f 8:f
+expect s1 part 8 kind 5 use 2 race 2 width 3 ref 0 pts 0,-32;12,-30;23,-23;30,-12;32,0;30,12;23,23;12,30;0,32;-12,30;-23,23;-30,12;-32,0;-30,-12;-23,-23;-12,-30;0,-32
+end
+
+# 14. The orc grid (9.2), and a grid run cut by a plot (L-P15): orc town, R 50, jitter 0, k0 0: Rk = 36 40 52 40 (x4)
+# (750, 812, 1061, 812); walled (orc 30 has the town bit), inset 2: b = 34 38 50 38 (x4). M = 50, J = 2, g = 24.
+# r3: three field gates on rays 0, 8 and 4 (4 and 12 tie at min dist 4 and equal r 36: the smaller k), class 1, width
+# max(2, 8 - 2) = 6. The square (town 20 * 1200 div 1000 = 24, h 12, axis 0: [-12, 12] squared) is placed before the
+# grid, and the grid stops at it (L-P15). Direction 0 (north): x = -24, 0, 24 are built from y = -34 to 34; x = +-48
+# lie outside. Samples run t = -34 .. 34, point (x, -t). x = +-24 miss the square: (x,34)-(x,-34). x = 0 is cut by the
+# square (|y| <= 12, the closed plot test): (0,34)-(0,14) and (0,-14)-(0,-34). Direction 4 (east), y = -24, 0, 24:
+# (-34,-24)-(34,-24); (-34,0)-(-14,0) and (14,0)-(34,0); (-34,24)-(34,24). Width 6, race 6, ref 0. Main streets from
+# (0,-34): stop max(8, 14) = 14; 34^2 > 24^2: (0,-26); 26^2 > 576: (0,-18); 324 <= 576 and dry: straight to C.
+# Parts: footprint 1, wall 2, gates 3 to 5, main streets 6 to 8, grid 9 to 16, square 17.
+grid orc_grid
+n 16
+kit orc jitter 0
+tuning floor_walled 0
+civ 1 6 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 b 34 38 50 38 34 38 50 38 34 38 50 38 34 38 50 38
+expect s1 R 50 Rcap 54 walled 1
+expect s1 gates 0:f 4:f 8:f
+expect s1 part 6 kind 5 use 1 race 6 width 6 ref 0 pts 0,-34;0,-26;0,-18;0,0
+expect s1 part 9 kind 5 use 3 race 6 width 6 ref 0 pts -24,34;-24,-34
+expect s1 part 10 kind 5 use 3 race 6 width 6 ref 0 pts 0,34;0,14
+expect s1 part 11 kind 5 use 3 race 6 width 6 ref 0 pts 0,-14;0,-34
+expect s1 part 12 kind 5 use 3 race 6 width 6 ref 0 pts 24,34;24,-34
+expect s1 part 13 kind 5 use 3 race 6 width 6 ref 0 pts -34,-24;34,-24
+expect s1 part 14 kind 5 use 3 race 6 width 6 ref 0 pts -34,0;-14,0
+expect s1 part 15 kind 5 use 3 race 6 width 6 ref 0 pts 14,0;34,0
+expect s1 part 16 kind 5 use 3 race 6 width 6 ref 0 pts -34,24;34,24
+expect s1 part 17 kind 7 use 10 race 6 width 0 ref 0 pts 12,-12;-12,-12;-12,12;12,12
+expect s1 count kind 5 11
+end
+
+# 15. The dwarven gate court (7.4, 8, L-P2): dwarf town, size 900: R0 50, R 45; jitter 0: Rk = 44; flat: r = 44.
+# Surface radius (44 * 300 div 1000) div 2 * 2 = 12; walled (dwarf 28 has the town bit), inset 4: b = 8.
+grid dwarf_court
+n 16
+kit dwarf jitter 0
+tuning floor_walled 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 R 45 Rcap 48 walled 1
+expect s1 r 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44 44
+expect s1 b 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8
+expect s1 part 2 kind 2 use 0 race 1 width 0 ref 0 pts 0,-12;5,-11;8,-8;11,-5;12,0;11,5;8,8;5,11;0,12;-5,11;-8,8;-11,5;-12,0;-11,-5;-8,-8;-5,-11
+end
+
+# ---- r3 (16 to 24) ----
+
+# 16. Field gates with a tie (8.1): human town (R 50, walled, b = 46), no road, k0 0. A lake (water 2) from cell x 11
+# (X >= 176, u >= 40) cuts the east rays: r_4 < 50. Gates: none yet -> the smallest dist16(k, 0): ray 0; then the
+# largest min dist: ray 8 (8); then rays 4 and 12 tie at 4: the larger r_k, ray 12 (r_12 = 50 > r_4).
+grid field_gate_tie
+n 16
+kit human jitter 0
+tuning floor_walled 0
+civ 1 5 99 -
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 2 2 2 2 2
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 R 50 Rcap 54 walled 1
+expect s1 ray 12 r 50 Rk 50
+expect s1 ray 4 r 38 Rk 50
+expect s1 gates 0:f 8:f 12:f
+expect s1 count kind 4 3
+end
+
+# 17. A lane that joins the ring (9.4): human town, R 50, walled, b 46, kit ring 300: ring radius (46 * 300 div 1000)
+# div 2 * 2 = 12, off(12, 12) = (-12, 0). Field gates on rays 0, 8, 4 (tie with 12 by the smaller k). Square 20 at C
+# (axis 0, [-10, 10] squared). The lane of ray 12 (i 12, no gate): r0 = ((46 - 3 - 4) div 2) * 2 = 38, P_0 = (-38,0),
+# d_0 = 4. (-30,0), (-22,0) by k* = 4 (key 0); at (-22,0) 484 <= 576, but the straight line to C passes within 2 m of
+# the square's raster point (-10,0) at (-12,0): not plot-clear. Candidate k* 4: (-14,0), its samples clear (4 m from
+# (-10,0)). Scanning (-21,0) .. (-14,0): (-15,0) is 3 m from the ring sample (-12,0): 4 * 9 = 36 <= (4 + 3)^2 = 49,
+# (-16,0) is 4 m (64 > 49): the lane ends joined at (-15,0); 23 m >= 16: kept.
+grid lane_ring
+n 16
+kit human jitter 0 ring 300
+tuning floor_walled 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gates 0:f 4:f 8:f
+expect s1 lane 12 kept -38,0;-30,0;-22,0;-15,0
+end
+
+# 18. A ring kit's blind lane dropped, at a river bank (9.4, L-P7): as 17, with a river along cell column 7 (u = -16,
+# hw 1.4 m: river at u -17 .. -15). The lane of ray 12 reaches (-22,0) (16 m); the step to (-14,0) and the candidates
+# k* +- 1 cross the river, the straight line too: the lane stops blind at (-22,0), 16 m long (256 >= 256) but not joined
+# and the kit has a ring: dropped. The wall is cut twice by the river; the square and ring stay dry.
+grid lane_blind_river
+n 16
+kit human jitter 0 ring 300
+tuning floor_walled 0
+civ 1 5 99 -
+fill flow_dir 2
+fill river 1
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 1 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 lane 12 blind -38,0;-30,0;-22,0
+expect s1 count kind 3 2
+end
+
+# 19. A goblin warren lane kept blind at the core (9.4): goblin city (pop 3000: R0 clamp 97 to 90..140 = 97? no:
+# isqrt(3000 * 8000 div 3142) = isqrt(7638) = 87 -> 90), size 900: R 81, Rcap 87; jitter 0: Rk 80, flat, r 80.
+# Not walled (goblin walled 16: fortress only). above 600: b = (80 * 600 div 1000) div 2 * 2 = 48. Core 300: K radius
+# 24, off(24, 2) = (17,-17). gates_min_city 4: field gates 0, 8, 4 (tie with 12, smaller k), 12. Warren (ring 0),
+# lanes every ray, street 4: w = 2. Lane i 2, ray 2: r0 = ((48 - 3 - 2) div 2) * 2 = 42, P_0 = off(42, 2) = (30,-30),
+# d_0 = 10 = k*: (24,-24), (18,-18) (the straight rule needs 576 >= 648: no); the segment to (12,-12) has the sample
+# (17,-17), a vertex of K: inside, so the lane ends there, blind. |(-13, 13)|^2 = 338 >= 256: kept (a warren).
+grid goblin_warren
+n 16
+kit goblin jitter 0
+tuning floor_walled 0
+civ 1 4 99 -
+settlement 1 8 8 1 100 1 4 3000 - 0
+expect s1 R 81 Rcap 87 walled 0
+expect s1 gates 0:f 4:f 8:f 12:f
+expect s1 lane 2 kept_blind 30,-30;24,-24;18,-18;17,-17
+end
+
+# 20. A grid stopped at a river, the centre street bridged (9.2, L-P7): the orc town of 14 with a river along cell row
+# 9 flowing east (v = 16, hw 1.4 m: v 15 .. 17). Grid streets j != 0 stop at river samples: x = -24 and 24 lose the
+# sample y = 16 (14 and 18 are 2 m off): (x,34)-(x,18) and (x,14)-(x,-34); two lines stopped (gridstops 2). x = 0
+# (j = 0) keeps its river samples: (0,34)-(0,14) gets a bridge (0,18)-(0,14) (the samples before and after y 17 .. 15).
+# The rows y = -24, 0, 24 are dry. The south main street (0,34) (0,26) (0,18) (0,0) also gets a bridge (0,18)-(0,14).
+# Parts: footprint 1, walls 2 and 3 (cut by the river), gates 4 to 6, main streets 7 to 9, grid 10 to 19 (x -24: 10,
+# 11; x 0: 12, 13; x 24: 14, 15; rows: 16, 17, 18, 19), bridges 20 (street 9) and 21 (street 12), square 22.
+grid orc_grid_river
+n 16
+kit orc jitter 0
+tuning floor_walled 0
+civ 1 6 99 -
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+fill flow_dir 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gates 0:f 4:f 8:f
+expect s1 count kind 3 2
+expect s1 part 9 kind 5 use 1 race 6 width 6 ref 0 pts 0,34;0,26;0,18;0,0
+expect s1 part 10 kind 5 use 3 race 6 width 6 ref 0 pts -24,34;-24,18
+expect s1 part 11 kind 5 use 3 race 6 width 6 ref 0 pts -24,14;-24,-34
+expect s1 part 12 kind 5 use 3 race 6 width 6 ref 0 pts 0,34;0,14
+expect s1 part 20 kind 6 use 1 race 6 width 6 ref 9 pts 0,18;0,14
+expect s1 part 21 kind 6 use 3 race 6 width 6 ref 12 pts 0,18;0,14
+expect s1 count kind 6 2
+expect s1 gridstops 2
+end
+
+# 21. A spike trimmed (7.3, L-P9): human hamlet (R 16), jitter 0, kit rays 3 and 5 at 300: Rk_3 = Rk_5 = (16 * 300
+# div 1000) div 2 * 2 = 4; the rest 16. Walked: 16 16 16 4 16 4 16 ...: r_4 = min(16, ((4 + 4) * 1350 div 2000) div 2
+# * 2) = min(16, 5 div 2 * 2) = 4; r_2 = min(16, ((16 + 4) * 1350 div 2000 = 13) div 2 * 2 = 12) = 12, r_6 likewise;
+# r_3 = min(4, (32 * 1350 div 2000 = 21) -> 20) = 4. Cut rays (r_k < Rk): 2, 4, 6.
+grid spike
+n 16
+kit human jitter 0 ray_3 300 ray_5 300
+tuning floor_walled 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 w 16 16 16 4 16 4 16 16 16 16 16 16 16 16 16 16
+expect s1 r 16 16 12 4 4 4 12 16 16 16 16 16 16 16 16 16
+expect s1 cut 3 unplaced 0
+end
+
+# 22. The wide landmark search (11.2 stage 2, L-P10): human hamlet (R 16, no square, no gate, no ring), seat 12, slots
+# 860, 880, 900: S at 13, 14, 14 m, so every slot plot (sides 12, 8, 6), aligned with its ray, reaches past the
+# footprint (16 m): stage 1 fails. Stage 2: rho 100 .. 900, side 12 first; flat, so the key (-h, rho, k) takes rho 100,
+# k 0: S = C + off(16 * 100 div 1000 = 1, 0) = (0,-1); corners (0,-1) + off(+-6, 0) + off(+-6, 4): (6,-7) (-6,-7)
+# (-6,5) (6,5), all built; every raster point free.
+grid seat_wide
+n 16
+kit human jitter 0
+tuning floor_walled 0 slot_1 860 slot_2 880 slot_3 900
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 part 2 kind 7 use 11 race 5 width 0 ref 1 pts 6,-7;-6,-7;-6,5;6,5
+expect s1 cut 0 unplaced 0
+expect s1 gridstops 0 spike_emptied 0 seat_stage 2
+end
+
+# 23. The seat on a missing square's slot (11.2 stage 3 with no square): human hamlet, kit size 600: R 9, Rk 8, r 8;
+# not walled (floor off). gates_min_hamlet 8: field gates 0, 8, 4, 12 (4 over 12 by k), then 2, 6, 10, 14 (min dist 2,
+# smaller k first): eight main streets of width 4 into C (each from W_k = off(8, k) to C). No square (hamlet square
+# 0). Every slot of stages 1 and 2 (S within 7 m of C) meets a street's marked raster points: none fits. Stage 3 runs
+# (landmark_search 1): the square test at C, axis 0, ignores streets: side 12 has corners (+-6, +-6), which are the
+# footprint's vertices on rays 2, 6, 10 and 14 (off(8, 2) = (6, -6)), so inside (closed): placed. Parts: footprint 1, gates 2 to 9, streets 10 to 17,
+# seat 18.
+grid seat_square_slot
+n 16
+kit human jitter 0 size 600
+tuning floor_walled 0 gates_min_hamlet 8
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 1 100 - 0
+expect s1 R 9 Rcap 9 walled 0
+expect s1 gates 0:f 2:f 4:f 6:f 8:f 10:f 12:f 14:f
+expect s1 part 18 kind 7 use 11 race 5 width 0 ref 1 pts 6,-6;-6,-6;-6,6;6,6
+expect s1 cut 0 unplaced 0
+expect s1 gridstops 0 spike_emptied 0 seat_stage 3
+end

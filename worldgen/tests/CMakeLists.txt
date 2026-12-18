@@ -771,6 +771,11 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_rock_p607a_unit_test.cpp
     derive/derive_rock_p607a_golden_test.cpp
     derive/derive_rock_p607a_property_test.cpp
+    derive/derive_plans_p608_test.cpp
+    derive/derive_plans_p608_unit_test.cpp
+    derive/derive_plans_p608_golden_test.cpp
+    derive/derive_plans_p608_property_a_test.cpp
+    derive/derive_plans_p608_property_b_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -1070,6 +1075,11 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD rock-unit 20 "*derive_rock_p607a_unit_test.cpp"
     SHARD rock-golden 40 "*derive_rock_p607a_golden_test.cpp"
     SHARD rock-property 80 "*derive_rock_p607a_property_test.cpp"
+    SHARD plans 40 "*derive_plans_p608_test.cpp"
+    SHARD plans-unit 20 "*derive_plans_p608_unit_test.cpp"
+    SHARD plans-golden 40 "*derive_plans_p608_golden_test.cpp"
+    SHARD plans-property-a 80 "*derive_plans_p608_property_a_test.cpp"
+    SHARD plans-property-b 80 "*derive_plans_p608_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1119,5 +1129,6 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-hooks 1800 "hooks-slow" "*derive_hooks_p607_golden_test.cpp"
     SLOW slow-floor 1800 "floor-slow" "*derive_floor_p607b_golden_test.cpp"
     SLOW slow-rock 1800 "rock-slow" "*derive_rock_p607a_property_test.cpp,*derive_rock_p607a_golden_test.cpp"
+    SLOW slow-plans 1800 "plans-slow" "*derive_plans_p608_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )
