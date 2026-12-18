@@ -104,20 +104,20 @@ TEST_CASE("cli 12.4: test-pattern world") {
     for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer",
                           "meta", "monster", "monster_kind", "pass", "phase", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
-                          "region_control", "region_name", "relation", "road", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "spellbook"}) {
+                          "region_control", "region_name", "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "spellbook"}) {
         const std::string n(t);
         tables.push_back(n + " = " + (n == "layer" ? "3" : n == "meta" ? "17" : "0"));
     }
     for (std::size_t k = 0; k < tables.size(); ++k) {
         CHECK(lines[20 + k] == tables[k]);
     }
-    CHECK(lines[74] == "[layers]");   // P6-03: road; schema 15: 40 tables
-    CHECK(starts_with(lines[75], "test.ramp u8 256x256 codec=1 bytes="));
-    CHECK(lines[75].substr(lines[75].size() - 14) == " min=0 max=255");
-    CHECK(lines[75] == layer_line("test.ramp", "u8", p004::ramp_cells()));
-    CHECK(lines[76] == layer_line("test.hash", "u8", p004::hash_cells(0)));
-    CHECK(lines[77] == layer_line("test.noise", "i16", p004::noise_cells(0)));
-    MESSAGE("seed-0 pattern report layer lines:\n", lines[75], "\n", lines[76], "\n", lines[77]);
+    CHECK(lines[75] == "[layers]");   // P6-03: road; schema 15: 40 tables
+    CHECK(starts_with(lines[76], "test.ramp u8 256x256 codec=1 bytes="));
+    CHECK(lines[76].substr(lines[76].size() - 14) == " min=0 max=255");
+    CHECK(lines[76] == layer_line("test.ramp", "u8", p004::ramp_cells()));
+    CHECK(lines[77] == layer_line("test.hash", "u8", p004::hash_cells(0)));
+    CHECK(lines[78] == layer_line("test.noise", "i16", p004::noise_cells(0)));
+    MESSAGE("seed-0 pattern report layer lines:\n", lines[76], "\n", lines[77], "\n", lines[78]);
 }
 
 TEST_CASE("cli 12.4: --out writes the same bytes as stdout") {
