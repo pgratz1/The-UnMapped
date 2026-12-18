@@ -1222,7 +1222,7 @@ Still open:
 * [x] **Sourced and AI-generated art.** Decided: both are a lasting base alongside the generators.
 * [x] **Streaming lessons from the 3D track.** Decided: accepted as guidance.
 * [x] **Biome signatures as data.** Decided: the design stands; moving the 3D preview's constants into the biome files is owed work of the 3D track.
-* [ ] **The WOODLAND author's confirmation.** Three vegetation sets in the 3D preview keep model shapes from the WOODLAND mod. Paul has asked its author for written confirmation, which is wanted before any public release; the sets are replaced if it does not come.
+* [x] **The WOODLAND author's confirmation.** Three vegetation sets in the 3D preview keep model shapes from the WOODLAND mod. Decided: its author confirmed in writing on December 17, 2026 that the mod is CC0, with attribution welcome, so the sets stay and the author is credited.
 * [x] **Headset figures.** Decided: SteamVR asks for 2368 by 2536 per eye on the Quest 3. The VR quality level renders at 0.87 of that, about 2064 by 2208 per eye, at 90 Hz, and the budget is measured there.
 * [x] **Where large art files live.** Decided: art is published as versioned archives outside the repository, pinned by digest and fetched by a script, as section 7 sets out.
 * [x] **Recorded rulers per realm.** Decided: "typically three to eight" stands. Measured over 2,274 realms, the median is 3.5 and just over half of realms have three to eight.
