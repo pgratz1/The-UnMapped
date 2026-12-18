@@ -169,6 +169,11 @@ inline constexpr double LOW_FOG_FALLOFF_M = 5.0;
 inline constexpr double LOW_FOG_CLEAR_M = 6.0;
 inline constexpr double LOW_FOG_RAMP_M = 14.0;   // the fog reaches full density over this far past the clear distance
 inline constexpr double LOW_FOG_MAX_ALPHA = 0.92;
+// r13 (Paul, 2026-12-17: a hard haze edge at the horizon): the sky takes
+// the layer's haze of a ray LOW_FOG_HORIZON_DIP (dir.y) under the
+// horizontal, fading out over LOW_FOG_HORIZON_SPAN of dir.y above it.
+inline constexpr double LOW_FOG_HORIZON_DIP = 0.01;
+inline constexpr double LOW_FOG_HORIZON_SPAN = 0.10;
 inline constexpr int LOW_GROUND_PERMILLE = 250;  // the low ground: this quantile of the drawn ground within the mood radius
 // r7 6.11: the sky's haze follows the combined fog: the extra share of fog
 // the moods give at SKY_HAZE_REF_M over the base's, times SKY_HAZE_GAIN.

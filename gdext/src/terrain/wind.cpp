@@ -491,6 +491,8 @@ std::string low_fog_mist_shader_code(bool mist) {
         "uniform float mist_weather = 1.0;\n"
         "uniform float mist_speed = 0.5;\n"
         "uniform vec2 mist_dir = vec2(0.0, -1.0);\n"
+        "uniform vec2 mist_off = vec2(0.0);\n"
+        "uniform vec2 mist_off_w = vec2(0.0);\n"
         "uniform vec3 mist_colour : source_color = vec3(0.6);\n"
         "uniform float mist_top = " + num(MIST_TOP_M) + ";\n"
         "uniform float mist_density = " + num(MIST_DENSITY) + ";\n"
@@ -522,8 +524,6 @@ float mist_tau(vec3 eye, vec3 dir, float lim) {
 		return 0.0;
 	}
 	float t = unmapped_wind_time;
-	float v = mist_speed;
-	vec2 perp = vec2(-mist_dir.y, mist_dir.x);
 	float nsz = 64.0;
 	float tau = 0.0;
 	float fn = float(mist_steps);
@@ -534,14 +534,21 @@ float mist_tau(vec3 eye, vec3 dir, float lim) {
 		float s = a + (b - a) * fm * fm;
 		float ds = (b - a) * (f1 * f1 - f0 * f0);
 		vec3 p = eye + dir * s;
-		vec4 c = textureLod(mist_tex, (p.xz - mist_rect.xy) * mist_rect.z, 0.0);
+		vec2 uv = (p.xz - mist_rect.xy) * mist_rect.z;
+		if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) {
+			continue;  // r13: off the window (a stale one after a jump): no mist, not its edge's
+		}
+		vec4 c = textureLod(mist_tex, uv, 0.0);
 		float m = max(max(c.r * mist_time.x, c.g * mist_time.y), c.b * mist_time.z) * mist_weather;
 		float hh = p.y - (mist_base_y + c.a);
 		if (m <= 0.002 || hh < -0.5 || hh > 1.4 * mist_top) {
 			continue;
 		}
-		vec2 q = p.xz - mist_dir * v * t;
-		vec2 qw = p.xz - mist_dir * 0.6 * v * t + perp * 0.15 * v * t;
+		// r13: the drift so far, summed on the CPU (mist_off, mist_off_w):
+		// v t jumped whenever the speed (the wind's strength, which follows
+		// the moods round the head) changed while t was large.
+		vec2 q = p.xz - mist_off;
+		vec2 qw = p.xz - mist_off_w;
 		vec2 wv = textureLod(mist_noise, qw / (mist_scale.z * nsz) + vec2(0.0, 0.013 * t / nsz), 0.0).rg - 0.5;
 		vec2 qq = q + 9.0 * wv;
 		float n = 0.7 * textureLod(mist_noise, qq / (mist_scale.x * nsz), 0.0).r

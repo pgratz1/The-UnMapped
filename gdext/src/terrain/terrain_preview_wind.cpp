@@ -248,8 +248,36 @@ void TerrainPreview::mist_set_uniforms() {
     low_fog_mat_->set_shader_parameter("mist_time", godot::Vector3(static_cast<float>(f.bog) / 1000.0f, static_cast<float>(f.evil) / 1000.0f,
                                                                    static_cast<float>(f.water) / 1000.0f));
     low_fog_mat_->set_shader_parameter("mist_weather", static_cast<float>(mist_weather_pm_) / 1000.0f);
-    low_fog_mat_->set_shader_parameter("mist_speed", static_cast<float>(0.25 + static_cast<double>(wind_strength_now_) / 1000.0));
+    const double v = 0.25 + static_cast<double>(wind_strength_now_) / 1000.0;
+    low_fog_mat_->set_shader_parameter("mist_speed", static_cast<float>(v));
     low_fog_mat_->set_shader_parameter("mist_dir", godot::Vector2(static_cast<float>(wind_dir_.x), static_cast<float>(wind_dir_.z)));
+    {
+        // r13 (Paul's run in the fen): the drift is summed here, speed times
+        // the clock's step, so a change of speed (the wind's strength follows
+        // the moods round the head) changes how fast the wisps move, not
+        // where they are; v t moved them by the change of v times the whole
+        // clock (0.1 m/s at 300 s: 30 m). A clock that stands still or is
+        // set back starts again at v t (screenshots and checks: as before).
+        const double t = static_cast<double>(clock_value_);
+        const std::array<double, 2> d = {static_cast<double>(wind_dir_.x), static_cast<double>(wind_dir_.z)};
+        const std::array<double, 2> w = {0.6 * d[0] + 0.15 * d[1], 0.6 * d[1] - 0.15 * d[0]};  // 0.6 dir - 0.15 perp, perp = (-d.z, d.x)
+        if (!mist_drift_set_ || t < mist_drift_t_ || t == mist_drift_t_) {
+            if (!mist_drift_set_ || t != mist_drift_t_) {
+                mist_off_ = {d[0] * v * t, d[1] * v * t};
+                mist_off_w_ = {w[0] * v * t, w[1] * v * t};
+            }
+        } else {
+            const double dt = t - mist_drift_t_;
+            mist_off_[0] += d[0] * v * dt;
+            mist_off_[1] += d[1] * v * dt;
+            mist_off_w_[0] += w[0] * v * dt;
+            mist_off_w_[1] += w[1] * v * dt;
+        }
+        mist_drift_set_ = true;
+        mist_drift_t_ = t;
+        low_fog_mat_->set_shader_parameter("mist_off", godot::Vector2(static_cast<float>(mist_off_[0]), static_cast<float>(mist_off_[1])));
+        low_fog_mat_->set_shader_parameter("mist_off_w", godot::Vector2(static_cast<float>(mist_off_w_[0]), static_cast<float>(mist_off_w_[1])));
+    }
     // Night (7.5): the combined fog colour times 0.6 + 0.4 x the light level.
     const terrain::MoodLook ml = mood_look_now();
     double k0 = terrain::MIST_NIGHT_FACTOR;

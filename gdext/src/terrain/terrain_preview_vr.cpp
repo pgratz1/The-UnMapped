@@ -782,6 +782,7 @@ bool TerrainPreview::tour_step_flat(int direction) {
         // V3D-15 5: a walk stop (no --above, or above <= 2.2) or a fly stop
         // (also in the walk check, r3 T284).
         walk_tour_place(p);
+        atmosphere_after_jump();  // r13: the status line names the new place's mist
         const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, walk_.heading_deg);
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
         status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
@@ -805,6 +806,7 @@ bool TerrainPreview::tour_step_flat(int direction) {
     terrain::step(fly_, terrain::FlyInput{}, 0.0f, [this](float X, float Z) { return terrain::ground_top(scene_.field, X, Z); },
                   16.0f * static_cast<float>(scene_.layout->n));
     apply_camera();
+    atmosphere_after_jump();
     const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, static_cast<double>(fly_.heading_deg));
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
     status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));

@@ -525,6 +525,8 @@ uniform float ramp = 14.0;
 uniform float max_alpha = 0.92;
 uniform float sky_haze = 0.0;
 uniform float sky_haze_top = 0.4;
+uniform float horizon_dip = 0.01;
+uniform float horizon_span = 0.10;
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy, 1.0, 1.0);
@@ -572,6 +574,18 @@ void fragment() {
 	if (sky && sky_haze > 0.0) {
 		float h = sky_haze * mix(sky_haze_top, 1.0, exp(-max(dir.y, 0.0) / 0.25));
 		a = 1.0 - (1.0 - a) * (1.0 - h);
+	}
+	if (sky && density > 0.0 && horizon_span > 0.0) {
+		// r13 (Paul, 2026-12-17: a hard edge at the horizon): the far
+		// ground just under the horizon lies in the layer along kilometres
+		// of its ray, the sky just over it not at all, so the haze ended in
+		// a line. The sky takes the haze of a ray horizon_dip under the
+		// horizontal (as far as the sky), fading out over horizon_span of
+		// dir.y above it.
+		vec3 hd = normalize(vec3(dir.x, -horizon_dip, dir.z));
+		float hp = 0.5 * layer_path(eye.y, hd.y, clear_near, clear_near + ramp) + layer_path(eye.y, hd.y, clear_near + ramp, dist);
+		float ah = 1.0 - exp(-density * hp);
+		a = max(a, ah * (1.0 - smoothstep(0.0, horizon_span, dir.y)));
 	}
 	ALBEDO = fog_colour;
 	ALPHA = min(a, max_alpha);

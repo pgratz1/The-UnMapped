@@ -1057,6 +1057,8 @@ public:
     void walk_check_fly(double x, double camera_y, double z);
     // r4 (T287): the walker standing at (x, z) with its feet at f, on the ground, still.
     void walk_check_stand(double x, double z, double f, double heading_deg);
+    // r13: moods, wind and mist brought to the view's place at once (a tour jump).
+    void atmosphere_after_jump();
     // r4 diagnosis: every crag piece (any class) and boulder within r m of (x, z), with the drawn top over the point.
     [[nodiscard]] std::vector<std::string> walk_check_rocks_at(double x, double z, double r) const;
     // r4: --walk-probe X Z (world metres; T287 walks the rock there first).
@@ -1839,6 +1841,11 @@ private:
     double low_fog_top_ = 0.0;
     bool fairy_motes_on_ = true;               // --fairy-motes
     std::optional<double> wind_time_opt_;      // --wind-time (R4)
+    // r13: the mist's drift summed per frame (mist_set_uniforms).
+    bool mist_drift_set_ = false;
+    double mist_drift_t_ = 0.0;
+    std::array<double, 2> mist_off_{0.0, 0.0};
+    std::array<double, 2> mist_off_w_{0.0, 0.0};
     double clock_since_open_ = 0.0;
     bool clock_set_ = false;
     float clock_value_ = 0.0f;

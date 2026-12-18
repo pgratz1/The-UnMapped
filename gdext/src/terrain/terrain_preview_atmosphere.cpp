@@ -395,6 +395,18 @@ void TerrainPreview::apply_mood_light() {
     }
 }
 
+void TerrainPreview::atmosphere_after_jump() {
+    // r13 (Paul's tour, 2026-12-17): after a jump the moods, the wind and the
+    // mist window are brought to the new place at once (the window built on
+    // this thread), so the status line printed with the jump and the first
+    // frame there name and draw the new place's mist, not the old one's.
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), true);
+        wind_update(view->get_global_position(), true);
+        low_fog_update(view->get_global_position());
+    }
+}
+
 void TerrainPreview::mood_frame() {
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
         mood_update(view->get_global_position(), false);
@@ -684,7 +696,7 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
                 const std::string mode(godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").utf8().get_data());
                 if (mode == "n") {  // the noise and the place weight at the hit point
                     code.replace(at, 28,
-                                 "\tvec3 hp = eye + dir * min(dist, 200.0);\n\tvec2 hq = hp.xz - mist_dir * mist_speed * unmapped_wind_time;\n"
+                                 "\tvec3 hp = eye + dir * min(dist, 200.0);\n\tvec2 hq = hp.xz - mist_off;\n"
                                  "\tvec4 hc = textureLod(mist_tex, (hp.xz - mist_rect.xy) * mist_rect.z, 0.0);\n"
                                  "\tALBEDO = vec3(textureLod(mist_noise, hq / (mist_scale.x * 64.0), 0.0).r, max(max(hc.r * mist_time.x, hc.g * mist_time.y), hc.b * mist_time.z), 0.0);\n\tALPHA = 1.0;");
                 } else {
@@ -717,6 +729,8 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     low_fog_mat_->set_shader_parameter("max_alpha", static_cast<float>(terrain::LOW_FOG_MAX_ALPHA));
     low_fog_mat_->set_shader_parameter("sky_haze", static_cast<float>(ml.sky_haze));
     low_fog_mat_->set_shader_parameter("sky_haze_top", static_cast<float>(terrain::SKY_HAZE_TOP));
+    low_fog_mat_->set_shader_parameter("horizon_dip", static_cast<float>(terrain::LOW_FOG_HORIZON_DIP));
+    low_fog_mat_->set_shader_parameter("horizon_span", static_cast<float>(terrain::LOW_FOG_HORIZON_SPAN));
     mist_set_uniforms();
     if (!low_fog_->is_visible()) {
         low_fog_->set_visible(true);
