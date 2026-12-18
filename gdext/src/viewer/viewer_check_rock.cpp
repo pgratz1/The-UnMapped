@@ -216,7 +216,8 @@ void check_rock(ViewerScreen& screen, const ViewerCheckOptions& options, const C
         expect(false, "RC1 the rock cell has a district");
         return;
     }
-    const std::string tail = "; rock: " + wi::rock_district_text(*d);
+    // P6-08 22: the plan part follows the rock part.
+    const std::string tail = "; rock: " + wi::rock_district_text(*d) + to_utf8(model->describe_plans(x, y));
     const bool ends = text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     const bool words = text.find(std::string(wi::rock_character_word(d->character))) != std::string::npos &&
                        text.find(std::string(wi::rock_type_word(d->rock_type))) != std::string::npos;

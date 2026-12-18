@@ -47,6 +47,8 @@
 #include "worldgen/history/data_checks.hpp"
 #include "worldgen/history/params.hpp"
 #include "worldgen/history/timeline.hpp"
+#include "worldgen/derive/plans.hpp"
+#include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hashes.hpp"
@@ -190,8 +192,9 @@ constexpr std::string_view GENERATE_USAGE =
     "Prints the absolute path of the written file.\n";
 
 constexpr std::string_view RENDER_USAGE =
-    "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] [--markers [--faded]\n"
+    "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] [--markers [--faded]\n"
     "                           [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]\n"
+    "       worldgen-cli render --db PATH --plan ID [--scale S] [--out PATH] [--force] [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --layer NAME        layer to render\n"
@@ -208,6 +211,9 @@ constexpr std::string_view RENDER_USAGE =
     "                      image (needs the history)\n"
     "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"
     "  --no-land-marks     with --markers: leave out the land marks (drawn by default)\n"
+    "  --plans             with --composite map: every settlement plan's footprint outline\n"
+    "  --plan ID           the plan of settlement ID, S pixels per metre (1 to 8, default 2);\n"
+    "                      default output <db file stem>.plan-<ID>.png\n"
     "  --out PATH          output PNG (default <build root>/out/<db file stem>.<layer>.png,\n"
     "                      <db file stem>.<composite>.png for --composite, or\n"
     "                      <db file stem>.territory-<year>.png for territory, with -<year>.markers.png for --markers)\n"
@@ -767,6 +773,8 @@ const CommandSpec RENDER{
         {"markers", false},
         {"faded", false},
         {"no-land-marks", false},
+        {"plan", true},
+        {"plans", false},
     },
 };
 
@@ -881,9 +889,99 @@ std::string composite_name_list() {
     return names;
 }
 
+// P6-08 21: render --plan <settlement id> [--scale S].
+Exit run_render_plan(const Options& options, const Progress& progress, const std::string& db_path) {
+    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "plans"}) {
+        if (options.has(other)) {
+            usage_error("--" + std::string(other) + " does not apply to --plan");
+        }
+    }
+    const std::string& plan_text = *options.value("plan");
+    const std::uint64_t settlement = parse_integer_option("plan", plan_text);
+    std::uint32_t scale = inspect::DEFAULT_PLAN_SCALE;
+    if (const std::string* text = options.value("scale")) {
+        const std::uint64_t v = parse_integer_option("scale", *text);
+        if (v < inspect::MIN_PLAN_SCALE || v > inspect::MAX_PLAN_SCALE) {
+            usage_error("invalid --scale '" + *text + "'; expected 1 to 8 with --plan");
+        }
+        scale = static_cast<std::uint32_t>(v);
+    }
+    const db::WorldReader world = open_world(db_path, progress);
+    progress.note("reading the history");
+    db::Result<worldgen::history::LoadedHistory> h = worldgen::history::load_history(world);
+    if (!h.ok()) {
+        fail_with(h.error());
+    }
+    progress.note("reading the plans");
+    db::Result<inspect::PlanIndex> pi = inspect::PlanIndex::load(world, &h.value());
+    if (!pi.ok()) {
+        fail_with(pi.error());
+    }
+    const inspect::PlanIndex& index = pi.value();
+    const inspect::PlanRow* row =
+        settlement <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? index.of_settlement(static_cast<std::int64_t>(settlement))
+                                                            : nullptr;
+    if (row == nullptr) {
+        throw Failure(Exit::input, "world file '" + world.path() + "' has no plan of settlement " + plan_text);
+    }
+    const db::LayerGrid elevation = read_render_layer(world, "elevation", progress);
+    const db::LayerGrid water = read_render_layer(world, "water", progress);
+    const db::LayerGrid river = read_render_layer(world, "river", progress);
+    const db::LayerGrid flow_dir = read_render_layer(world, "flow_dir", progress);
+    const auto* e = elevation.get_if<std::int16_t>();
+    const auto* w = water.get_if<std::uint8_t>();
+    const auto* r = river.get_if<std::uint8_t>();
+    const auto* f = flow_dir.get_if<std::uint8_t>();
+    if (e == nullptr || w == nullptr || r == nullptr || f == nullptr) {
+        throw Failure(Exit::input, "cannot render the plan: the ground layers have the wrong types");
+    }
+    const worldgen::derive::PlansMeta meta =
+        worldgen::derive::plans_tuning_from_meta([&world](const std::string& key) { return world.meta(key); });
+    if (meta.bad_key) {
+        throw Failure(Exit::input, "world file has no valid meta key '" + *meta.bad_key + "' (stage plans)");
+    }
+    worldgen::derive::PlanGround ground;
+    ground.n = static_cast<std::int64_t>(elevation.width);
+    ground.elevation = *e;
+    ground.water = *w;
+    ground.river = *r;
+    ground.flow_dir = *f;
+    ground.river_hw = meta.tuning.river_hw;
+    const std::vector<std::uint8_t> map = inspect::render_composite_map(elevation, &water, &river, &flow_dir, 1);
+    const std::int64_t side = inspect::plan_box(*row, index).side * std::int64_t{scale};
+    if (static_cast<std::uint64_t>(side) * static_cast<std::uint64_t>(side) * 3U > MAX_PNG_RAW_BYTES) {
+        usage_error("the plan image is too large to write; use a smaller --scale");
+    }
+    std::string out;
+    if (const std::string* path = options.value("out")) {
+        out = *path;
+    } else {
+        const std::string stem = db::path_to_utf8(db::path_from_utf8(db_path).stem());
+        out = db::path_to_utf8(db::path_from_utf8(default_output_dir()) /
+                               db::path_from_utf8(stem + ".plan-" + plan_text + ".png"));
+    }
+    const bool force = options.flag("force");
+    check_output_location(out, force);
+    progress.note("rendering plan p" + db::format_i64(row->id) + ", " + db::format_i64(side) + " x " +
+                  db::format_i64(side) + " pixels");
+    const std::vector<std::uint8_t> rgb = inspect::render_plan(index, row->id, map, ground, scale);
+    std::vector<std::uint8_t> png;
+    const int n = static_cast<int>(side);
+    if (stbi_write_png_to_func(append_png_bytes, &png, n, n, 3, rgb.data(), n * 3) == 0) {
+        throw Failure(Exit::output, "encoding the PNG image failed");
+    }
+    progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
+    write_file_atomically(out, png, force);
+    print_out(absolute_utf8(out) + "\n");
+    return Exit::success;
+}
+
 Exit run_render(const Options& options) {
     const Progress progress(options.flag("verbose"));
     const std::string& db_path = required(options, "render", "db");
+    if (options.value("plan") != nullptr) {
+        return run_render_plan(options, progress, db_path);
+    }
     // Exactly one of --layer and --composite (P0-04 amendment 16b).
     const std::string* layer_option = options.value("layer");
     const std::string* composite_option = options.value("composite");
@@ -930,6 +1028,11 @@ Exit run_render(const Options& options) {
     const bool no_land_marks = options.flag("no-land-marks");
     if (no_land_marks && !markers) {
         usage_error("--no-land-marks applies to --markers only");
+    }
+    // P6-08 21: --plans over the composite map.
+    const bool plans_overlay = options.flag("plans");
+    if (plans_overlay && (composite_option == nullptr || *composite_option != "map")) {
+        usage_error("--plans applies to --composite map only");
     }
     // --year (P0-04 amendments 23 and 24): territory or markers; its range is
     // judged once the history is read.
@@ -1115,6 +1218,18 @@ Exit run_render(const Options& options) {
             colours = read_biome_colours(world, progress);
         }
         rgb = inspect::render_rgb(grid, chosen, scale, colours);
+    }
+    if (plans_overlay) {
+        progress.note("reading the plans");
+        db::Result<worldgen::history::LoadedHistory> ph = worldgen::history::load_history(world);
+        if (!ph.ok()) {
+            fail_with(ph.error());
+        }
+        db::Result<inspect::PlanIndex> pi = inspect::PlanIndex::load(world, &ph.value());
+        if (!pi.ok()) {
+            fail_with(pi.error());
+        }
+        inspect::draw_plan_outlines(rgb, grid.width, grid.height, scale, pi.value());
     }
     if (markers) {
         // P4-04 7: the markers of year Y over the rendered image.

@@ -67,6 +67,9 @@ struct HistoryKeys {
     std::int64_t quest_hook = 0;
     Pair quest_hook_param{0, 0};
     std::int64_t rock_district = 0;  // schema 29 (P6-07a)
+    std::int64_t plan_kit = 0;  // schema 30 (P6-08)
+    std::int64_t site_plan = 0;
+    Pair plan_part{0, 0};
 };
 
 struct WriterState {

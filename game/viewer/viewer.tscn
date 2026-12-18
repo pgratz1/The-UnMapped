@@ -205,6 +205,14 @@ button_pressed = true
 tooltip_text = "Ground marked by history: battlefields, plague, famine, sacked towns, ruins, ravaged land, refuges and corrupted woods, tinted from the year they were made; marks 1500 years old or more at half strength"
 text = "Land marks"
 
+[node name="MarkPlans" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Settlement plans: each settlement's footprint, walls, gates, streets, landmark plots and quarters as it last stood; drawn in full from zoom 6, as outlines below it"
+text = "Plans"
+
 [node name="MarkArtifacts" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

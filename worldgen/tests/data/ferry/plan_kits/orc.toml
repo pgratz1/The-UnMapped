@@ -1,0 +1,35 @@
+# Settlement plan kit of the orc (spec P6-08 14). Generator 0.54.0. Read by
+# the derivation stage `plans` only. Rays are counted from the plan axis.
+[plan_kit.orc]
+size = 1000
+ray_0 = 750
+ray_1 = 812
+ray_2 = 1061
+ray_3 = 812
+ray_4 = 750
+ray_5 = 812
+ray_6 = 1061
+ray_7 = 812
+ray_8 = 750
+ray_9 = 812
+ray_10 = 1061
+ray_11 = 812
+ray_12 = 750
+ray_13 = 812
+ray_14 = 1061
+ray_15 = 812
+jitter = 20
+max_grade = 350
+above = 1000
+weave = 0
+ring = 0
+grid = 24
+street = 8
+wall_kind = 1
+walled = 30
+wall_inset = 2
+core = 300
+home_use = 2
+clear = 1000
+thin = 40
+square = 1200

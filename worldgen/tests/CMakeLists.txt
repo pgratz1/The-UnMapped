@@ -891,6 +891,7 @@ target_sources(worldgen-tests PRIVATE
     p6_07_engineer_test.cpp  # P6-07: the generator engineer's checks of the catalogue, the readers and one world
     p6_07b_engineer_test.cpp  # P6-07b: the generator engineer's checks of the tuning fields, A3, A7 and one world
     p6_07a_engineer_test.cpp  # P6-07a: the generator engineer's checks of the arithmetic of the rock districts
+    p6_08_engineer_test.cpp  # P6-08: the generator engineer's checks of the plan arithmetic
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds

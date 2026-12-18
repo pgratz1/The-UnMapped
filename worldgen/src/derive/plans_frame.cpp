@@ -1,0 +1,542 @@
+// P6-08 7 to 9 (spec docs/specs/p6-08-settlement-plans.md): the centre, the
+// entries and the axis, the rays and the footprint, the build ring, walls,
+// gates, main, ring and grid streets, the open-water split and the bridges.
+
+#include <algorithm>
+#include <array>
+#include <cstddef>
+#include <cstdint>
+#include <limits>
+#include <span>
+#include <utility>
+#include <vector>
+
+#include "worldgen/core/error.hpp"
+#include "worldgen/core/hash.hpp"
+#include "worldgen/core/streams.hpp"
+#include "worldgen/db/schema.hpp"
+#include "worldgen/history/draw.hpp"
+#include "plans_internal.hpp"
+
+namespace worldgen::derive::plans_detail {
+
+namespace {
+
+const PlanKit& kit_of(std::span<const PlanKit> kits, std::int64_t race) {
+    const auto it =
+        std::lower_bound(kits.begin(), kits.end(), race, [](const PlanKit& k, std::int64_t v) { return k.race < v; });
+    if (it == kits.end() || it->race != race) {
+        throw FatalError("plans: no kit for race " + db::format_i64(race));
+    }
+    return *it;
+}
+
+PlanVec centre_of_cell(std::int64_t cell, std::int64_t n) noexcept {
+    return PlanVec{16 * (cell % n) + 8, 16 * (cell / n) + 8};
+}
+
+bool in_force(std::int64_t origin, const std::optional<std::int64_t>& ended, std::int64_t y) noexcept {
+    return origin <= y && (!ended || y < *ended);
+}
+
+}  // namespace
+
+Sampled sample_polyline(std::span<const PlanVec> points) {
+    Sampled s;
+    s.vertex_index.resize(points.size(), 0);
+    if (points.empty()) {
+        return s;
+    }
+    for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+        s.vertex_index[i] = s.samples.size();
+        const PlanVec d = points[i + 1] - points[i];
+        const std::int64_t ni = std::max(d.x < 0 ? -d.x : d.x, d.y < 0 ? -d.y : d.y);
+        if (ni < 1) {
+            continue;  // a zero-length segment is skipped
+        }
+        for (std::int64_t t = 0; t < ni; ++t) {
+            s.samples.push_back(points[i] + PlanVec{plan_rnd(d.x * t, ni), plan_rnd(d.y * t, ni)});
+        }
+    }
+    s.vertex_index.back() = s.samples.size();
+    s.samples.push_back(points.back());
+    return s;
+}
+
+namespace {
+
+// 8 and 9.3: the runs of samples that are not `bad`, each with at least two
+// samples, as (first sample, the vertices strictly inside, last sample).
+// closed: points end with their first point and the runs wrap around,
+// starting after the first bad sample. No bad sample: the points unchanged.
+template <class Bad>
+std::vector<std::vector<PlanVec>> split_runs(const std::vector<PlanVec>& points, bool closed, const Bad& bad) {
+    std::vector<std::vector<PlanVec>> out;
+    const Sampled s = sample_polyline(points);
+    const std::size_t total = s.samples.size();
+    std::vector<std::uint8_t> is_bad(total, 0);
+    bool any = false;
+    for (std::size_t i = 0; i < total; ++i) {
+        is_bad[i] = bad(s.samples[i]) ? 1U : 0U;
+        any = any || is_bad[i] != 0U;
+    }
+    if (!any) {
+        out.push_back(points);
+        return out;
+    }
+    std::vector<std::uint8_t> is_vertex(total, 0);
+    for (const std::size_t v : s.vertex_index) {
+        if (v < total) {
+            is_vertex[v] = 1U;
+        }
+    }
+    // The order of positions: linear, or cyclic over all but the closing sample.
+    const std::size_t len = closed ? total - 1 : total;
+    std::vector<std::size_t> order;
+    order.reserve(len);
+    if (closed) {
+        std::size_t first_bad = 0;
+        while (first_bad < len && is_bad[first_bad] == 0U) {
+            ++first_bad;
+        }
+        for (std::size_t p = 1; p <= len; ++p) {
+            order.push_back((first_bad + p) % len);
+        }
+    } else {
+        for (std::size_t p = 0; p < len; ++p) {
+            order.push_back(p);
+        }
+    }
+    std::size_t p = 0;
+    while (p < order.size()) {
+        if (is_bad[order[p]] != 0U) {
+            ++p;
+            continue;
+        }
+        std::size_t q = p;
+        while (q + 1 < order.size() && is_bad[order[q + 1]] == 0U) {
+            ++q;
+        }
+        if (q > p) {
+            std::vector<PlanVec> run{s.samples[order[p]]};
+            for (std::size_t m = p + 1; m < q; ++m) {
+                if (is_vertex[order[m]] != 0U) {
+                    run.push_back(s.samples[order[m]]);
+                }
+            }
+            run.push_back(s.samples[order[q]]);
+            out.push_back(std::move(run));
+        }
+        p = q + 1;
+    }
+    return out;
+}
+
+}  // namespace
+
+Builder::Builder(const PlanInputs& in, const PlanPrepass& pre, std::size_t k)
+    : in_(in),
+      pre_(pre),
+      ps_(pre.plans.at(k)),
+      f_(kit_of(in.kits, ps_.founder_race)),
+      w_kit_(kit_of(in.kits, ps_.owner_race)),
+      o_{16 * ps_.x + 8, 16 * ps_.y + 8} {
+    const std::int64_t gap = in_.tuning.gap_m;
+    for (const PlanSettlement& t : pre_.plans) {
+        if (t.id == ps_.id) {
+            continue;
+        }
+        const PlanVec ot{16 * t.x + 8, 16 * t.y + 8};
+        const std::int64_t d = plan_isqrt(plan_len2(ot - o_));
+        if (d < 2 * (ps_.rcap + 48) + gap) {
+            neighbours_.emplace_back(ot, d);
+        }
+    }
+    const auto it = std::lower_bound(in_.burial_first.begin(), in_.burial_first.end(),
+                                     std::make_pair(ps_.id, std::int64_t{0}));
+    if (it != in_.burial_first.end() && it->first == ps_.id) {
+        burial_tomb_ = it->second;
+        const auto d = std::lower_bound(in_.derived_sites.begin(), in_.derived_sites.end(), burial_tomb_,
+                                        [](const db::DerivedSiteRow& r, std::int64_t v) { return r.id < v; });
+        if (d != in_.derived_sites.end() && d->id == burial_tomb_ && d->x >= 0 && d->y >= 0 && d->x < in_.n &&
+            d->y < in_.n) {
+            burial_cell_ = d->y * in_.n + d->x;
+        } else {
+            burial_tomb_ = 0;
+        }
+    }
+}
+
+// --- 6 at plan units -----------------------------------------------------------------------------
+
+std::int64_t Builder::h(PlanVec p) const noexcept {
+    return plan_height_mm(in_.ground, o_.x + p.x, o_.y + p.y);
+}
+
+bool Builder::open_water(PlanVec p) const noexcept {
+    return plan_open_water(in_.ground, o_.x + p.x, o_.y + p.y);
+}
+
+bool Builder::river(PlanVec p) const noexcept {
+    return plan_river(in_.ground, o_.x + p.x, o_.y + p.y);
+}
+
+bool Builder::in_map(PlanVec p) const noexcept {
+    const std::int64_t x = o_.x + p.x, y = o_.y + p.y, side = 16 * in_.n;
+    return x >= 0 && y >= 0 && x <= side - 1 && y <= side - 1;
+}
+
+bool Builder::allowed(PlanVec p) const noexcept {
+    const PlanVec m = o_ + p;
+    const std::int64_t own = plan_len2(m - o_);
+    for (const auto& [ot, d] : neighbours_) {
+        if (plan_len2(m - ot) - own < in_.tuning.gap_m * d) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// --- 7 -----------------------------------------------------------------------------------------------
+
+bool Builder::find_centre() {
+    const auto ok = [this](PlanVec p) { return in_map(p) && !wet(p) && allowed(p); };
+    if (ok(PlanVec{})) {
+        c_ = PlanVec{};
+        return true;
+    }
+    for (std::int64_t r = 4; r <= 48; r += 4) {
+        for (int k = 0; k < 16; ++k) {
+            const PlanVec p = plan_off(r, k);
+            if (ok(p)) {
+                c_ = p;
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+void Builder::entries() {
+    struct Entry {
+        int ray = 0, cls = 0;
+        std::int64_t road = 0, site = 0;
+        PlanVec quay{};
+    };
+    std::vector<Entry> list;
+    const PlanVec centre = o_ + c_;
+    const std::int64_t reach = (ps_.rcap + 16) * (ps_.rcap + 16);
+    for (const PlanRoad& r : in_.roads) {  // ascending id
+        if ((r.from_settlement != ps_.id && r.to_settlement != ps_.id) || r.kind < 1 || r.kind > 3 ||
+            !in_force(r.built_year, r.ended_year, ps_.year) || r.cells.empty()) {
+            continue;
+        }
+        std::vector<std::int32_t> chain = r.cells;
+        if (r.from_settlement != ps_.id) {
+            std::reverse(chain.begin(), chain.end());
+        }
+        PlanVec xe = centre_of_cell(chain.back(), in_.n);
+        for (std::size_t j = 1; j < chain.size(); ++j) {
+            const PlanVec c = centre_of_cell(chain[j], in_.n);
+            if (plan_len2(c - centre) >= reach) {
+                xe = c;
+                break;
+            }
+        }
+        list.push_back(Entry{plan_bearing(xe - centre), r.width, r.id, 0, {}});
+    }
+    for (const db::SiteRow& s : in_.sites) {  // ascending id
+        if (s.kind != 10 || s.settlement != ps_.id || !in_force(s.origin_year, s.ended_year, ps_.year)) {
+            continue;
+        }
+        const PlanVec q{16 * s.x + 8, 16 * s.y + 8};
+        list.push_back(Entry{plan_bearing(q - centre), 2, 0, s.id, q - o_});
+    }
+    // gates by ray
+    for (const Entry& e : list) {
+        auto it = std::find_if(gates_.begin(), gates_.end(), [&e](const Gate& g) { return g.ray == e.ray; });
+        if (it == gates_.end()) {
+            gates_.push_back(Gate{e.ray, 0, 0, {}});
+            it = std::prev(gates_.end());
+        }
+        it->cls = std::max(it->cls, e.cls);
+        if (e.site != 0) {
+            it->harbours.emplace_back(e.site, e.quay);
+        }
+    }
+    for (Gate& g : gates_) {
+        std::int64_t road = 0, site = 0;
+        for (const Entry& e : list) {
+            if (e.ray != g.ray) continue;
+            if (e.road != 0 && (road == 0 || e.road < road)) road = e.road;
+            if (e.site != 0 && (site == 0 || e.site < site)) site = e.site;
+        }
+        g.ref = road != 0 ? road : site;
+        std::stable_sort(g.harbours.begin(), g.harbours.end(),
+                  [](const auto& a, const auto& b) { return a.first < b.first; });
+    }
+    std::stable_sort(gates_.begin(), gates_.end(), [](const Gate& a, const Gate& b) { return a.ray < b.ray; });
+    // axis: largest class, then smallest road id, then smallest site id
+    const Entry* best = nullptr;
+    static constexpr std::int64_t NONE = std::numeric_limits<std::int64_t>::max();
+    for (const Entry& e : list) {
+        if (best == nullptr) {
+            best = &e;
+            continue;
+        }
+        const auto key = [](const Entry& x) {
+            return std::array<std::int64_t, 3>{-x.cls, x.road != 0 ? x.road : NONE, x.site != 0 ? x.site : NONE};
+        };
+        if (key(e) < key(*best)) {
+            best = &e;
+        }
+    }
+    k0_ = best != nullptr ? best->ray : 0;
+}
+
+void Builder::rays() {
+    const std::uint64_t key = stream_key(in_.seed, streams::derive_plans_shape);
+    const std::int64_t span = 2 * f_.jitter + 1;
+    const std::int64_t grade = 2 * f_.max_grade;
+    for (int k = 0; k < 16; ++k) {
+        const std::uint64_t u = history::draw(key, encode_i64(ps_.id), static_cast<std::uint64_t>(k), 0, 0);
+        const std::int64_t j = static_cast<std::int64_t>(u % static_cast<std::uint64_t>(span)) - f_.jitter;
+        const std::int64_t f =
+            std::clamp(f_.ray[plan_dir(k - k0_)] + j, std::int64_t{100}, in_.tuning.ray_cap);
+        const std::int64_t rk = ps_.r * f / 1000 / 2 * 2;
+        std::int64_t best = 0;
+        std::int64_t prev_h = h(c_);
+        for (std::int64_t r = 2; r <= rk; r += 2) {
+            const PlanVec p = c_ + plan_off(r, k);
+            if (!in_map(p) || open_water(p) || !allowed(p)) {
+                break;
+            }
+            const std::int64_t hp = h(p);
+            const std::int64_t dh = hp - prev_h;
+            if ((dh < 0 ? -dh : dh) > grade) {
+                break;
+            }
+            prev_h = hp;
+            best = r;
+        }
+        r_[static_cast<std::size_t>(k)] = best;
+        out_.rays_cut += best < rk ? 1 : 0;
+        v_[static_cast<std::size_t>(k)] = c_ + plan_off(best, k);
+    }
+}
+
+bool Builder::inside_star(PlanVec c, const std::array<PlanVec, 16>& v, PlanVec p) noexcept {
+    // The result is an OR over the sixteen triangles, so the order in which
+    // they are tried does not change it: start at the triangle whose ray is
+    // nearest p's bearing, and skip a triangle whose bounding box misses p.
+    const auto sgn = [](std::int64_t a) { return a > 0 ? 1 : (a < 0 ? -1 : 0); };
+    const std::int64_t first = plan_bearing(p - c);
+    for (std::int64_t step = 0; step < 16; ++step) {
+        // first, first - 1, first + 1, first - 2, ... (cyclic)
+        const std::int64_t off = (step % 2 == 0) ? step / 2 : -(step + 1) / 2;
+        const auto k = static_cast<std::size_t>(plan_mod(first + off, 16));
+        const PlanVec a = v[k], b = v[(k + 1) % 16];
+        if (p.x < std::min({c.x, a.x, b.x}) || p.x > std::max({c.x, a.x, b.x}) || p.y < std::min({c.y, a.y, b.y}) ||
+            p.y > std::max({c.y, a.y, b.y})) {
+            continue;
+        }
+        const std::int64_t a2 = plan_cross(a - c, b - c);
+        if (a2 == 0) {
+            continue;
+        }
+        const int s = sgn(a2);
+        const int s1 = sgn(plan_cross(a - c, p - c));
+        const int s2 = sgn(plan_cross(b - a, p - a));
+        const int s3 = sgn(plan_cross(c - b, p - b));
+        if ((s1 == 0 || s1 == s) && (s2 == 0 || s2 == s) && (s3 == 0 || s3 == s)) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// --- 8 ---------------------------------------------------------------------------------------------
+
+void Builder::build_ring() {
+    for (std::size_t k = 0; k < 16; ++k) {
+        std::int64_t b = f_.above == 1000 ? r_[k] : r_[k] * f_.above / 1000 / 2 * 2;
+        if (ps_.walled) {
+            b = std::max<std::int64_t>(0, b - w_kit_.wall_inset);
+        }
+        b_[k] = b;
+        w_[k] = c_ + plan_off(b, static_cast<std::int64_t>(k));
+    }
+}
+
+void Builder::walls() {
+    if (!ps_.walled) {
+        return;
+    }
+    if (std::all_of(w_.begin(), w_.end(), [this](PlanVec p) { return p == c_; })) {
+        return;
+    }
+    std::vector<PlanVec> ring(w_.begin(), w_.end());
+    ring.push_back(w_[0]);
+    for (std::vector<PlanVec>& run : split_runs(ring, true, [this](PlanVec p) { return wet(p); })) {
+        walls_.push_back(Line{std::move(run), static_cast<int>(w_kit_.wall_kind), in_.tuning.wall_m, 0,
+                              ps_.owner_race});
+    }
+}
+
+std::int64_t Builder::main_width(int cls) const noexcept {
+    return cls >= 2 ? f_.street : std::max<std::int64_t>(2, f_.street - 2);
+}
+
+void Builder::gates() {
+    for (const Gate& g : gates_) {
+        const std::int64_t width = main_width(g.cls);
+        const std::int64_t half = width / 2 + 1;
+        const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
+        const std::vector<PlanVec> pts{gk - plan_off(half, g.ray + 4), gk + plan_off(half, g.ray + 4)};
+        add_part(PART_GATE, g.cls, ps_.owner_race, width, g.ref, pts);
+    }
+}
+
+// --- 9 ---------------------------------------------------------------------------------------------
+
+std::vector<PlanVec> Builder::walk_main(PlanVec g) const {
+    const std::int64_t step = in_.tuning.step_m;
+    const std::int64_t stop = std::max(step, sq_ / 2 + 2);
+    std::vector<PlanVec> pts{g};
+    PlanVec p = g;
+    std::int64_t i = 0;
+    while (plan_len2(c_ - p) > stop * stop && i < ps_.rcap / 4 + 8) {
+        const int ks = plan_bearing(c_ - p);
+        std::array<int, 3> cand{ks, ks - 1, ks + 1};
+        const int count = f_.weave == 1 ? 3 : 1;
+        const std::int64_t limit = plan_len2(c_ - p) - step * step / 4;
+        const std::int64_t hp = h(p);
+        bool found = false;
+        PlanVec best{};
+        std::int64_t best_dh = 0;
+        for (int c = 0; c < count; ++c) {
+            const PlanVec q = p + plan_off(step, cand[static_cast<std::size_t>(c)]);
+            if (!built(q) || open_water(q) || plan_len2(c_ - q) > limit) {
+                continue;
+            }
+            std::int64_t dh = h(q) - hp;
+            dh = dh < 0 ? -dh : dh;
+            if (!found || dh < best_dh) {
+                found = true;
+                best = q;
+                best_dh = dh;
+            }
+        }
+        if (!found) {
+            break;
+        }
+        p = best;
+        pts.push_back(p);
+        ++i;
+    }
+    if (pts.back() != c_) {
+        pts.push_back(c_);
+    }
+    return pts;
+}
+
+void Builder::store_street(const std::vector<PlanVec>& pts, bool closed, int use, std::int64_t width,
+                           std::int64_t ref) {
+    if (pts.size() < 2) {
+        return;
+    }
+    for (std::vector<PlanVec>& run : split_runs(pts, closed, [this](PlanVec p) { return open_water(p); })) {
+        if (run.size() < 2) {
+            continue;
+        }
+        streets_.push_back(Line{std::move(run), use, width, ref, ps_.founder_race});
+    }
+}
+
+void Builder::streets() {
+    // 11.1's nominal square side (the main streets stop at its edge).
+    const std::int64_t sq = in_.tuning.square[static_cast<std::size_t>(ps_.kind - 1)] * f_.square / 1000 / 2 * 2;
+    sq_ = sq >= 6 ? sq : 0;
+    for (const Gate& g : gates_) {
+        const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
+        store_street(walk_main(gk), false, STREET_MAIN, main_width(g.cls), g.ref);
+        for (const auto& [site, q] : g.harbours) {
+            if (!inside(q)) {
+                store_street({q, gk}, false, STREET_QUAY, main_width(2), site);
+            }
+        }
+    }
+    const std::int64_t side_w = std::max<std::int64_t>(2, f_.street - 2);
+    if (f_.ring > 0 && ps_.r >= in_.tuning.ring_min_m) {
+        std::vector<PlanVec> ring;
+        for (std::size_t k = 0; k <= 16; ++k) {
+            const PlanVec p = c_ + plan_off(b_[k % 16] * f_.ring / 1000 / 2 * 2, static_cast<std::int64_t>(k % 16));
+            if (ring.empty() || ring.back() != p) {
+                ring.push_back(p);
+            }
+        }
+        if (ring.size() >= 3) {
+            store_street(ring, true, STREET_RING, side_w, 0);
+        }
+    }
+    if (f_.grid > 0) {
+        const std::int64_t g = f_.grid;
+        const std::int64_t m = *std::max_element(b_.begin(), b_.end());
+        const std::int64_t j_max = m / g;
+        const std::int64_t me = m / 2 * 2;
+        for (const int a : {k0_, k0_ + 4}) {
+            for (std::int64_t j = -j_max; j <= j_max; ++j) {
+                const PlanVec base = c_ + plan_off(j * g, a + 4);
+                std::int64_t run_start = 0, run_len = 0;
+                PlanVec first{}, last{};
+                const auto flush = [&]() {
+                    if (run_len >= in_.tuning.grid_min_run) {
+                        store_street({first, last}, false, STREET_GRID, side_w, 0);
+                    }
+                    run_len = 0;
+                };
+                for (std::int64_t t = -me; t <= me; t += 2) {
+                    const PlanVec q = base + plan_off(t, a);
+                    if (built(q) && !open_water(q)) {
+                        if (run_len == 0) {
+                            first = q;
+                            run_start = t;
+                        }
+                        last = q;
+                        ++run_len;
+                    } else {
+                        flush();
+                    }
+                }
+                flush();
+                (void)run_start;
+            }
+        }
+    }
+}
+
+void Builder::bridges() {
+    for (std::size_t si = 0; si < streets_.size(); ++si) {
+        const Line& st = streets_[si];
+        const Sampled s = sample_polyline(st.points);
+        const std::size_t n = s.samples.size();
+        std::size_t i = 0;
+        while (i < n) {
+            if (!river(s.samples[i])) {
+                ++i;
+                continue;
+            }
+            std::size_t j = i;
+            while (j + 1 < n && river(s.samples[j + 1])) {
+                ++j;
+            }
+            const PlanVec a = i > 0 ? s.samples[i - 1] : s.samples[0];
+            const PlanVec b = j + 1 < n ? s.samples[j + 1] : s.samples[n - 1];
+            // ref: the street's index here; made the street's seq at assembly
+            bridges_.push_back(Line{{a, b}, st.use, st.width, static_cast<std::int64_t>(si), st.race});
+            i = j + 1;
+        }
+    }
+}
+
+}  // namespace worldgen::derive::plans_detail

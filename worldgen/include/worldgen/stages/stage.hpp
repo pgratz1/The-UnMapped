@@ -179,6 +179,10 @@ public:
     void write_quest_hook_param(const db::QuestHookParamRow& row);
     // schema 29 (P6-07a 9.1): the table of the stage rock.
     void write_rock_district(const db::RockDistrictTableRow& row);
+    // schema 30 (P6-08 16): the tables of the stage plans.
+    void write_plan_kit(const db::PlanKitRow& row);
+    void write_site_plan(const db::SitePlanRow& row);
+    void write_plan_part(const db::PlanPartRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -227,6 +231,10 @@ public:
     [[nodiscard]] std::span<const db::DungeonTableRow> dungeons() const noexcept;
     [[nodiscard]] std::span<const db::DungeonPrizeRow> dungeon_prizes() const noexcept;
     [[nodiscard]] std::span<const db::SpellbookTableRow> spellbooks() const noexcept;
+    // P6-08 2: the rows of tables settlement_race (history) and rock_district
+    // (rock), as written.
+    [[nodiscard]] std::span<const db::SettlementRaceRow> settlement_races() const noexcept;
+    [[nodiscard]] std::span<const db::RockDistrictTableRow> rock_districts() const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -249,9 +257,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 14> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 15> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "hooks",   "rock",
+    "marks",     "spellbooks", "hooks",   "rock",   "plans",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

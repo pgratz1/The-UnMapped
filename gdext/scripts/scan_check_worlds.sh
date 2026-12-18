@@ -58,6 +58,8 @@
 #                                 a ruined settlement)
 #   hook_<key>                    P6-07 Q4 (a quest_hook row of the template <key>, one word per
 #                                 template present, in template order)
+#   mixed_plan two_kit_plan walled   P6-08 U3 (world report [plans]: mixed, two_kit and walled
+#                                 above 0)
 #   chronicle_left chronicle_plundered chronicle_carried
 #                                 Q3 (a chronicle row of state 2, 3 or 4)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
@@ -201,6 +203,9 @@ PY
   [ "$(lm by_source 11)" -gt 0 ] 2>/dev/null && f="$f mark_blight"
   [ "$(lm by_source 13)" -gt 0 ] 2>/dev/null && f="$f mark_dark_sanctum"
   [ "$(lm by_source 15)" -gt 0 ] 2>/dev/null && f="$f mark_relic"
+  [ "$(wv mixed)" -gt 0 ] 2>/dev/null && f="$f mixed_plan"
+  [ "$(wv two_kit)" -gt 0 ] 2>/dev/null && f="$f two_kit_plan"
+  [ "$(wv walled)" -gt 0 ] 2>/dev/null && f="$f walled"
   set -- $derived
   [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
   [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"

@@ -813,6 +813,53 @@ Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldRea
     });
 }
 
+// Schema 30 (P6-08 16).
+Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world) {
+    return read_rows<PlanKitRow>(world, PLAN_KIT_TABLE, [](Columns& c) {
+        PlanKitRow r;
+        r.race = c.integer();
+        r.key = c.text();
+        r.size = c.integer();
+        r.rays = c.blob();
+        std::int64_t* const rest[15] = {&r.jitter, &r.max_grade, &r.above,      &r.weave, &r.ring,
+                                        &r.grid,   &r.street,    &r.wall_kind,  &r.walled, &r.wall_inset,
+                                        &r.core,   &r.home_use,  &r.clear,      &r.thin,  &r.square};
+        for (std::int64_t* v : rest) {
+            *v = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world) {
+    return read_rows<SitePlanRow>(world, SITE_PLAN_TABLE, [](Columns& c) {
+        SitePlanRow r;
+        std::int64_t* const all[20] = {&r.id,         &r.owner_type, &r.owner_id, &r.kit,         &r.owner_kit,
+                                       &r.year,       &r.anchor_x,   &r.anchor_y, &r.unit,        &r.cx,
+                                       &r.cy,         &r.radius,     &r.axis,     &r.walled,      &r.decay,
+                                       &r.ruin,       &r.stone,      &r.clear_inner, &r.clear_outer, &r.layout_seed};
+        for (std::int64_t* v : all) {
+            *v = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world) {
+    return read_rows<PlanPartRow>(world, PLAN_PART_TABLE, [](Columns& c) {
+        PlanPartRow r;
+        r.plan = c.integer();
+        r.seq = c.integer();
+        r.kind = c.integer();
+        r.use = c.integer();
+        r.race = c.integer();
+        r.width = c.integer();
+        r.ref = c.integer();
+        r.points = c.blob();
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {
