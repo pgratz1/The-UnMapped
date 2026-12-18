@@ -433,6 +433,16 @@ inline constexpr std::uint16_t COAST_NONE = 255;
 // The same from a mask (non-zero = ocean), n * n.
 [[nodiscard]] std::vector<std::uint16_t> coast_distance_mask(int n, std::span<const std::uint8_t> ocean);
 
+// V3D-14 r14 (7.10, Paul's run of 2026-12-18: a dark dwarf pine alone in a
+// lakeside meadow among birches "seems maybe out of place in this biome"):
+// a shrub on open lowland grassland (ground 1, no mountain rule, class C or
+// H, which grassland reaches by its poor-timber flag or the coast) takes the
+// shrubs of class L (bush, lilac) instead of its class's row, so the conifer
+// shrubs (dwarf pine, juniper) stay on heath, moor, steppe, mountains, the
+// coast's other grounds and wood edges. Positions, counts, trees and the
+// province and stand draws' keys are unchanged; only these shrubs' species.
+[[nodiscard]] bool meadow_shrub(const Instance& in, PlaceClass cls) noexcept;
+
 // 5.2: the communities, per mille, [class][slot]; each non-empty row sums
 // to 1000 (shrubs of class X: none drawn, all 0).
 struct Community {

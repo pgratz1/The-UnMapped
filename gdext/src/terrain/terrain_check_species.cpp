@@ -39,6 +39,7 @@
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
 #include "terrain/vegetation.hpp"
+#include "terrain/wind.hpp"
 #include "worldgen/core/sha256.hpp"
 
 namespace unmapped {
@@ -695,6 +696,42 @@ void run_v9_checks(TerrainPreview& preview, TerrainChecker& c) {
                 std::string(terrain::HUD_KEYS_V3D14).find(", X corruption") != std::string::npos &&
                 preview.species_bench_line().rfind("corruption: sources ", 0) == 0 && preview.species_bench_line().find("; species: sets per tile mean ") != std::string::npos,
             "T94 status, key and bench lines: " + gs(preview.species_status_line()) + " | " + gs(preview.species_bench_line()));
+}
+
+// T300 (V3D-14 r14, 7.10): over the whole map, no conifer shrub (dwarf pine,
+// juniper) is drawn on open lowland grassland (meadow_shrub), and some are
+// still drawn elsewhere when the map has heath, moor, steppe or mountains.
+void run_meadow_shrub_check(TerrainPreview& preview, TerrainChecker& c) {
+    const TerrainScene& scene = preview.scene();
+    const terrain::SpeciesWorld& world = preview.species_world();
+    if (!scene.v9 || world.veg == nullptr || !scene.layout) {
+        TerrainChecker::info("T300: no v9 species in this run");
+        return;
+    }
+    const int n = scene.layout->n;
+    std::uint64_t shrubs = 0, meadow = 0, meadow_conifer = 0, conifer = 0;
+    for (const terrain::Candidate& cand : terrain::place_candidates(*world.veg, 0, 0, n, n)) {
+        if (cand.kind != 2) {
+            continue;
+        }
+        const terrain::SpeciesPick p = terrain::species_pick_capped(world, scene.caps, cand);
+        if (!p.drawn || p.slot < 0) {
+            continue;
+        }
+        ++shrubs;
+        const std::array<int, 2> cell = terrain::instance_cell(*scene.layout, cand.instance);
+        const std::size_t i = static_cast<std::size_t>(cell[1]) * static_cast<std::size_t>(n) + static_cast<std::size_t>(cell[0]);
+        const terrain::PlaceClass cls = terrain::place_class(cand.instance, world.coast.empty() ? terrain::COAST_NONE : world.coast[i]);
+        const bool is_conifer = terrain::slot_sway_kind(p.slot) == terrain::SwayKind::stiff_conifer;
+        conifer += is_conifer ? 1u : 0u;
+        if (terrain::meadow_shrub(cand.instance, cls)) {
+            ++meadow;
+            meadow_conifer += is_conifer ? 1u : 0u;
+        }
+    }
+    c.check(meadow_conifer == 0 && (shrubs == meadow || conifer > 0),
+            "T300 conifer shrubs on open lowland grassland: " + num(meadow_conifer) + " of " + num(meadow) + " meadow shrubs; conifer shrubs elsewhere " +
+                num(conifer) + " of " + num(shrubs) + " shrubs");
 }
 
 // T92 (spec T83), in run c (synchronous, one reopen): key X turns the

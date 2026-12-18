@@ -827,6 +827,7 @@ bool TerrainPreview::build_real_models() {
         std::array<double, 3> leaf_mean{};
         std::array<double, 3> leafy_mean{};  // foliage texels only (headset feedback 1)
         bool leafy = false;
+        bool needle_atlas = false;  // V3D-14 r14 (7.10): the whole leaf atlas takes the foliage tint
     };
     std::vector<MatSet> mats(manifest->assets.size());
     godot::Ref<godot::Shader> model_shader2;
@@ -848,7 +849,10 @@ bool TerrainPreview::build_real_models() {
         auto B = [&fb](terrain::ModelRole r) -> const godot::PackedByteArray& { return fb.bytes[static_cast<std::size_t>(r)]; };
         const bool is_cover = a.cover >= 0;
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
-        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
+        // V3D-14 r14 (7.10): a stiff conifer's foliage takes the needles'
+        // colour whatever its size (the dwarf pine is a shrub, kind 2).
+        const bool conifer = !is_cover && terrain::slot_sway_kind(a.slot) == terrain::SwayKind::stiff_conifer;
+        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : (kind == 1 || conifer) ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
         MatSet& m = mats[ai];
         m.built = true;
@@ -868,11 +872,20 @@ bool TerrainPreview::build_real_models() {
             }
             m.leafy = true;
             const std::array<float, 3> tint = is_cover ? std::array<float, 3>{1.0f, 1.0f, 1.0f} : terrain::model_tint(m.leaf_mean, leaf_map, TINT_K_FOLIAGE);
+            // V3D-14 r14 (7.10): a leaf atlas whose mean is no greener than
+            // red or blue (the WOODLAND pine shrub's and small pine's olive
+            // needles, g/max(r, b) 0.95) fails the shader's leafy test almost
+            // everywhere, so it took the bark's tint and drew nearly black
+            // (albedo luma about 0.05 against the other conifers' 0.056 x
+            // their lift). Such an atlas takes the foliage tint on every
+            // texel: bark_tint = tint. The birch (1.02) and every other atlas
+            // keep the per-texel test.
+            m.needle_atlas = !is_cover && m.leaf_mean[1] < std::max(m.leaf_mean[0], m.leaf_mean[2]);
             if (is_cover) {
                 godot::Ref<godot::StandardMaterial3D> lm = material(lt, ln, {}, tint, true);
                 m.leaf = lm;
             } else {
-                m.leaf = foliage(lt, ln, tint, terrain::model_tint(a.bark_rgb, bark_map, TINT_K), m.leaf_mean, false);
+                m.leaf = foliage(lt, ln, tint, m.needle_atlas ? tint : terrain::model_tint(a.bark_rgb, bark_map, TINT_K), m.leaf_mean, false);
             }
             m.hull_leaf = plain(m.leaf_mean, tint);
             if (is_cover) {
@@ -1031,7 +1044,10 @@ bool TerrainPreview::build_real_models() {
         const MatSet& m = mats[owner];
         const bool first_of_slot = !is_cover && (models_.mask & (1u << static_cast<unsigned>(a.slot))) == 0;
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
-        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
+        // V3D-14 r14 (7.10): a stiff conifer's foliage takes the needles'
+        // colour whatever its size (the dwarf pine is a shrub, kind 2).
+        const bool conifer = !is_cover && terrain::slot_sway_kind(a.slot) == terrain::SwayKind::stiff_conifer;
+        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : (kind == 1 || conifer) ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
         if (!is_cover) {
             packs.insert(a.is_woodland() ? a.set : a.title.empty() ? a.source + ":" + a.name : a.title);
@@ -1063,7 +1079,7 @@ bool TerrainPreview::build_real_models() {
             // bark material's albedo colour is sRGB-encoded and so clamped at
             // 1; the card's bark tint is clamped the same way.
             for (std::size_t k = 0; k < 3; ++k) {
-                impostor_bark[k] = std::min(impostor_bark[k], 1.0f);
+                impostor_bark[k] = std::min(m.needle_atlas ? impostor_tint[k] : impostor_bark[k], 1.0f);  // r14: a needle atlas, as its leaves
                 if (kind == terrain::DEAD_KIND) {
                     impostor_tint[k] = impostor_bark[k];
                 }

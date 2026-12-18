@@ -10,6 +10,8 @@
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -312,6 +314,28 @@ void TerrainPreview::species_open() {
     }
     scene_.caps = terrain::build_tile_caps(species_world_);
     scene_.caps_usec = now_usec() - t0;
+    // Engineer's aid (V3D-14 r14): UNMAPPED_SPECIES_NEAR="cx cy r" prints
+    // every tree and shrub candidate within r cells of (cx, cy) with its
+    // slot, ground, place class and place flags.
+    if (const char* near = std::getenv("UNMAPPED_SPECIES_NEAR")) {
+        int cx = 0, cy = 0, r = 0;
+        if (std::sscanf(near, "%d %d %d", &cx, &cy, &r) == 3) {
+            for (const terrain::Candidate& c : terrain::place_candidates(veg_inputs_, cx - r, cy - r, cx + r + 1, cy + r + 1)) {
+                if (c.kind > 2) {
+                    continue;
+                }
+                const std::array<int, 2> cell = terrain::instance_cell(layout, c.instance);
+                const std::size_t i = static_cast<std::size_t>(cell[1]) * static_cast<std::size_t>(layout.n) + static_cast<std::size_t>(cell[0]);
+                const terrain::SpeciesPick pk = terrain::species_pick_capped(species_world_, scene_.caps, c);
+                const terrain::PlaceClass cls = terrain::place_class(c.instance, scene_.coast.empty() ? terrain::COAST_NONE : scene_.coast[i]);
+                godot::UtilityFunctions::print("TerrainPreview: [aid: species near] cell ", cell[0], " ", cell[1], " x ", c.instance.x, " z ", c.instance.z,
+                                               " kind ", c.kind, " slot ", pk.slot, pk.slot >= 0 ? godot::String(" ") + terrain::SPECIES[static_cast<std::size_t>(pk.slot)].name : godot::String(),
+                                               " drawn ", pk.drawn ? 1 : 0, " ground ", c.instance.ground, " class ", godot::String::chr(terrain::place_class_letter(cls)),
+                                               " poor ", c.instance.poor, " steep ", c.instance.steep, " river ", c.instance.river, " elev ", c.instance.elevation_dm,
+                                               " coast ", scene_.coast.empty() ? 255 : scene_.coast[i], " scale ", c.instance.scale_pm);
+            }
+        }
+    }
 }
 
 const VariantModel* RealModelSet::clear_branches(const terrain::VegetationInputs& veg, const terrain::TileCapTable& caps, const terrain::Instance& in,
