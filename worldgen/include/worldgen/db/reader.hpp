@@ -282,5 +282,9 @@ private:
 [[nodiscard]] Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldReader& world);
 // Schema 29 (P6-07a 9.1): table rock_district, ascending id.
 [[nodiscard]] Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldReader& world);
+// Schema 30 (P6-08 16): the tables plan_kit, site_plan and plan_part, key order.
+[[nodiscard]] Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

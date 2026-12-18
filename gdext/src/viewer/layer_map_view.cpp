@@ -744,6 +744,15 @@ godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
     return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
 }
 
+void LayerMapView::set_plan_shapes(std::shared_ptr<const std::vector<PlanShape>> shapes, bool shown) {
+    if (shapes == plan_shapes_ && shown == plans_shown_) {
+        return;
+    }
+    plan_shapes_ = std::move(shapes);
+    plans_shown_ = shown;
+    queue_redraw();
+}
+
 void LayerMapView::set_route_strokes(const std::vector<RouteStroke>& strokes) {
     const bool same = strokes.size() == route_strokes_.size() &&
                       std::equal(strokes.begin(), strokes.end(), route_strokes_.begin(),
@@ -975,6 +984,7 @@ void LayerMapView::_draw() {
             draw_polyline(points, item.colour, item.width, true);
         }
     }
+    draw_plans();  // P6-08 22: above land marks and routes, below the mask and the markers
     // P4-05 6.2 item 1: the dimming mask, when it fits the image.
     if (mask_size_ == image_size_) {
         for (const Tile& tile : mask_tiles_) {
@@ -1272,6 +1282,61 @@ LayerMapView::RouteWidths LayerMapView::route_widths(double zoom) noexcept {
     w.dash_on = 8.0F * grow;
     w.dash_off = 4.0F * grow;
     return w;
+}
+
+void LayerMapView::draw_plans() {
+    if (!plans_shown() || tiles_.empty()) {
+        return;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const bool full = zoom_ >= PLAN_ZOOM;
+    const godot::Vector2 size = get_size();
+    const float vx0 = -offset_.x / z - 1.0F, vy0 = -offset_.y / z - 1.0F;
+    const float vx1 = (size.x - offset_.x) / z + 1.0F, vy1 = (size.y - offset_.y) / z + 1.0F;
+    godot::PackedVector2Array points;
+    for (const PlanShape& s : *plan_shapes_) {
+        if ((s.kind == PlanShape::Kind::outline) == full || s.x.size() < 2 || s.x1 < vx0 || s.x0 > vx1 || s.y1 < vy0 ||
+            s.y0 > vy1) {
+            continue;
+        }
+        points.resize(static_cast<int64_t>(s.x.size()));
+        godot::Vector2* w = points.ptrw();
+        for (std::size_t i = 0; i < s.x.size(); ++i) {
+            w[i] = godot::Vector2(offset_.x + s.x[i] * z, offset_.y + s.y[i] * z);
+        }
+        godot::Color c = colour_of(s.colour);
+        c.a = s.alpha;
+        switch (s.kind) {
+            case PlanShape::Kind::outline:
+                points.push_back(points[0]);
+                draw_polyline(points, c, 1.0F, false);
+                break;
+            case PlanShape::Kind::fill:
+                if (s.x.size() >= 3) {
+                    if (s.hatch) {
+                        c = c.darkened(0.25F);
+                    }
+                    // a fan from the first point (spec 21: polygons by their triangles)
+                    for (std::size_t i = 1; i + 1 < s.x.size(); ++i) {
+                        const godot::Vector2 e1 = w[i] - w[0], e2 = w[i + 1] - w[0];
+                        if (std::abs(e1.x * e2.y - e1.y * e2.x) < 0.01F) {
+                            continue;  // a degenerate triangle
+                        }
+                        godot::PackedVector2Array tri;
+                        tri.push_back(w[0]);
+                        tri.push_back(w[i]);
+                        tri.push_back(w[i + 1]);
+                        godot::PackedColorArray cols;
+                        cols.push_back(c);
+                        draw_polygon(tri, cols);
+                    }
+                }
+                break;
+            case PlanShape::Kind::line:
+                draw_polyline(points, c, std::max(1.0F, s.width_m * z / 16.0F), true);
+                break;
+        }
+    }
 }
 
 std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const {

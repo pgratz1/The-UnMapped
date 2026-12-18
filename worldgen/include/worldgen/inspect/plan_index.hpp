@@ -1,0 +1,168 @@
+#pragma once
+
+// P6-08 17: PlanIndex, the one library reader of the settlement plans of a
+// world (tables plan_kit, site_plan and plan_part). Every consumer (the world
+// report, render, the viewer, the 3D track, P6-08a, P6-09) loads it through
+// PlanIndex::load, so every consumer gives the same first error. Indexes are
+// sorted vectors; no unordered container.
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "worldgen/db/reader.hpp"
+#include "worldgen/db/result.hpp"
+#include "worldgen/derive/plans.hpp"
+#include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/route_index.hpp"
+
+namespace worldgen::history {
+struct LoadedHistory;
+}
+
+namespace worldgen::inspect {
+
+struct PlanPoint {
+    std::int32_t u = 0, v = 0;
+    friend bool operator==(const PlanPoint&, const PlanPoint&) = default;
+};
+struct PlanPart {
+    std::int64_t plan = 0;
+    int seq = 0, kind = 0, use = 0;
+    std::int64_t race = 0;
+    int width = 0;
+    std::int64_t ref = 0;
+    std::vector<PlanPoint> points;
+    friend bool operator==(const PlanPart&, const PlanPart&) = default;
+};
+struct PlanRow {
+    std::int64_t id = 0;
+    int owner_type = 0;
+    std::int64_t owner_id = 0, kit = 0, owner_kit = 0, year = 0;
+    std::int32_t anchor_x = 0, anchor_y = 0, unit = 0, cx = 0, cy = 0, radius = 0, axis = 0;
+    int walled = 0, decay = 0, ruin = 0, stone = 0, clear_inner = 0, clear_outer = 0;
+    std::int64_t layout_seed = 0;
+    friend bool operator==(const PlanRow&, const PlanRow&) = default;
+};
+
+class PlanIndex {
+public:
+    // Reads the three tables, the meta keys of 16 (meta_value_invalid for a
+    // missing or invalid key in a world that ran plans), and, in a world that
+    // ran plans, the layers elevation, water, river, flow_dir and
+    // rock_district, the tables rock_district, road and derived_site and,
+    // through history, the history tables; runs plan_tables_problem (PL7
+    // recomputes every plan) and returns its first error (corrupt_layer).
+    // history may be null only when the world did not run plans.
+    [[nodiscard]] static db::Result<PlanIndex> load(const db::WorldReader& world,
+                                                    const history::LoadedHistory* history);
+    // A test seam: rows already checked, on a map n cells wide. Kits are the
+    // shipped values (none known: below() is false).
+    [[nodiscard]] static PlanIndex from_rows(std::vector<PlanRow> rows, std::vector<PlanPart> parts, std::int32_t n);
+
+    [[nodiscard]] bool has_plans() const noexcept { return has_plans_; }
+    [[nodiscard]] std::int32_t map_size() const noexcept { return n_; }
+    [[nodiscard]] const std::vector<PlanRow>& rows() const noexcept { return rows_; }  // ascending id
+    [[nodiscard]] const PlanRow* row(std::int64_t id) const noexcept;
+    [[nodiscard]] const PlanRow* of_settlement(std::int64_t s) const noexcept;  // nullptr none
+    [[nodiscard]] std::span<const PlanPart> parts(std::int64_t plan) const noexcept;  // seq order
+    // Plans whose footprint holds the cell centre, ascending id.
+    [[nodiscard]] std::vector<std::int64_t> at_cell(std::int32_t x, std::int32_t y) const;
+    // 7.4 at map metres (X, Y).
+    [[nodiscard]] bool inside(std::int64_t plan, std::int32_t x, std::int32_t y) const;
+    // 11.2: a plot whose four corners are not all built, of a plan whose
+    // founder kit has above < 1000 (a hall below ground).
+    [[nodiscard]] bool below(const PlanPart& plot) const;
+    // The settlement kind at the plan year (1 hamlet .. 5 fortress; 0 for an
+    // index from from_rows).
+    [[nodiscard]] int kind(std::int64_t plan) const noexcept;
+    // 20: max over k = 0..7 of isqrt(|V_k - V_{k+8}|^2) of the footprint; 0
+    // for an empty plan.
+    [[nodiscard]] std::int64_t across(std::int64_t plan) const;
+    // The race key of a race id ("" unknown).
+    [[nodiscard]] std::string_view race_key(std::int64_t race) const noexcept;
+    [[nodiscard]] const std::vector<db::PlanKitRow>& kits() const noexcept { return kits_; }
+    [[nodiscard]] const derive::PlansCounters& counters() const noexcept { return counters_; }
+    // The r3 diagnostics of PL7's recomputation (25 PN13); empty from from_rows.
+    [[nodiscard]] const derive::PlansStats& stats() const noexcept { return stats_; }
+
+private:
+    std::vector<PlanRow> rows_;
+    std::vector<PlanPart> parts_;                          // (plan, seq) order
+    std::vector<std::pair<std::size_t, std::size_t>> span_;  // per plan (by id - 1): [first, end) in parts_
+    std::vector<std::pair<std::int64_t, std::int64_t>> by_settlement_;  // (settlement, plan), ascending
+    std::vector<int> kinds_;                                // per plan (by id - 1)
+    std::vector<db::PlanKitRow> kits_;                      // ascending race
+    std::vector<std::pair<std::int64_t, std::string>> race_keys_;  // ascending id
+    derive::PlansCounters counters_;
+    derive::PlansStats stats_;
+    std::int32_t n_ = 0;
+    bool has_plans_ = false;
+};
+
+// 17: the words of the codes.
+// plan_part_word: "footprint", "surface", "wall", "gate", "street", "bridge",
+// "plot", "district", "quay", "landing stage" for kinds 1 to 10; "" otherwise.
+[[nodiscard]] std::string_view plan_part_word(int kind) noexcept;
+// plan_use_word: the word of a use of a part kind (16's table): "palisade",
+// "stone", "earth bank", "hedge"; "trail", "road"; "main", "ring", "grid",
+// "quay lead"; "square", "seat", "temple", "guild house", "order house",
+// "library", "burial ground"; "old town", "homes", "craft", "keep", "below",
+// "grove", "warren"; "" otherwise.
+[[nodiscard]] std::string_view plan_use_word(int kind, int use) noexcept;
+[[nodiscard]] std::string_view wall_kind_word(int wall_kind) noexcept;  // "palisade", "stone", "earth bank", "hedge"
+[[nodiscard]] std::string_view decay_word(int decay) noexcept;  // "", "fresh", "weathered", "old", "ancient"
+// The settlement ending of a ruin plan (site_plan.ruin): "sacked", "overrun",
+// "plague", "famine", "left", "fled" for 1 to 6; "" otherwise.
+[[nodiscard]] std::string_view plan_ruin_word(int ruin) noexcept;
+// A plot (4 corners, plan units) holds the plan point (u, v), edges included.
+[[nodiscard]] bool plan_plot_holds(const PlanPart& plot, std::int64_t u, std::int64_t v) noexcept;
+// "human town plan, across 184 m, stone walls, 3 gates, quarters: human 2, elf 2"
+// (an empty plan: "human town plan, empty"; no wall: "unwalled"; the races by
+// key; quarters are the districts other than the core, by count descending,
+// then race id).
+[[nodiscard]] std::string plan_text(const PlanRow& row, const PlanIndex& index);
+
+// P6-08 20: the section [plans] of the world report v13, with its header line.
+[[nodiscard]] db::Result<std::string> plans_section(const db::WorldReader& world);
+
+// --- 21: drawing ---------------------------------------------------------------------------------
+inline constexpr std::uint32_t MIN_PLAN_SCALE = 1, MAX_PLAN_SCALE = 8, DEFAULT_PLAN_SCALE = 2;
+// The box of a plan in map metres: C +- (max r_k + 48), as (x0, y0, side).
+struct PlanBox {
+    std::int64_t x0 = 0, y0 = 0, side = 0;
+};
+[[nodiscard]] PlanBox plan_box(const PlanRow& row, const PlanIndex& index);
+// 21: the picture of one plan at `scale` pixels per metre: width = height =
+// box side x scale; `map_rgb` the composite map at scale 1 (n x n x 3), the
+// river test of 6 through `ground`. FatalError for an unknown plan or a scale
+// outside 1..8.
+[[nodiscard]] std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
+                                                    std::span<const std::uint8_t> map_rgb,
+                                                    const derive::PlanGround& ground, std::uint32_t scale);
+// The same with the roads of 21 (L-P12): every row of kinds 1 to 3 in force
+// at the plan's year with a chain cell in the box, drawn outside the
+// footprint in (130, 100, 70), 4 m (width 2) or 2 m (width 1) wide; `roads`
+// in ascending id (RoadIndex::rows()).
+[[nodiscard]] std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
+                                                    std::span<const std::uint8_t> map_rgb,
+                                                    const derive::PlanGround& ground, std::uint32_t scale,
+                                                    std::span<const RoadRow> roads);
+// 21: every footprint outline, 1 px (60, 50, 40), over an image of the map at
+// `scale` pixels per cell.
+void draw_plan_outlines(std::vector<std::uint8_t>& rgb, std::uint32_t width, std::uint32_t height,
+                        std::uint32_t scale, const PlanIndex& index);
+// The colours of 21 (for the legend and the viewer).
+[[nodiscard]] Rgb plan_race_colour(std::string_view race_key) noexcept;
+struct PlanLegendRow {
+    std::string label;
+    Rgb colour;
+};
+[[nodiscard]] std::vector<PlanLegendRow> plan_legend();
+
+}  // namespace worldgen::inspect

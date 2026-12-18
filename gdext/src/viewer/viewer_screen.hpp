@@ -191,6 +191,7 @@ public:
     [[nodiscard]] godot::CheckBox* mark_tombs() const noexcept { return mark_tombs_; }
     [[nodiscard]] godot::CheckBox* mark_dens() const noexcept { return mark_dens_; }
     [[nodiscard]] godot::CheckBox* mark_land_marks() const noexcept { return mark_land_marks_; }
+    [[nodiscard]] godot::CheckBox* mark_plans() const noexcept { return mark_plans_; }  // P6-08 22
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -264,6 +265,7 @@ private:
     void push_markers();
     void push_routes();  // P6-03 18: the model's route overlay to the map view
     void push_land_marks();  // P6-05 16: the model's land-mark overlay to the map view
+    void push_plans();  // P6-08 22: the model's plan shapes to the map view
     void update_marker_controls();
     void show_hover_text();
     void apply_view_options();
@@ -393,6 +395,7 @@ private:
     godot::CheckBox* mark_tombs_ = nullptr;         // P6-04 17: tombs, barrows and graves
     godot::CheckBox* mark_dens_ = nullptr;          // P6-04a 16
     godot::CheckBox* mark_land_marks_ = nullptr;    // P6-05 16
+    godot::CheckBox* mark_plans_ = nullptr;         // P6-08 22
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -509,6 +512,8 @@ private:
     bool check_expect_old_road_ = false;
     bool check_expect_ferry_ = false;
     bool check_expect_rock_ = false;  // P6-07a 14.3
+    bool check_expect_plans_ = false;       // P6-08 22
+    bool check_expect_mixed_plan_ = false;  // P6-08 22
     bool check_expect_ruin_books_ = false;  // P6-06a 4.1
     bool check_expect_sites_ = false;  // P6-04 17
     bool check_expect_tomb_ = false;

@@ -567,6 +567,15 @@ inline constexpr std::string_view DERIVE_HOOKS_ID = "hooks";
 // check rock_shares.
 inline constexpr std::string_view DERIVE_ROCK_ID = "rock";
 [[nodiscard]] Schema derive_rock_schema();
+// P6-08 15: the fixed id `plans` of kind derive (63 required fields), with the
+// checks plans_order and plans_values.
+inline constexpr std::string_view DERIVE_PLANS_ID = "plans";
+[[nodiscard]] Schema derive_plans_schema();
+// P6-08 14: kind plan_kit (plan_kits/), required, open ids (the race keys),
+// 32 required integer fields, with the check plan_kit_values. Every race
+// definition must have a kit (plan_kits_races, run with the history data
+// checks).
+[[nodiscard]] Schema plan_kit_schema();
 // P6-07 8.1: kind quest_hook (quest_hooks/), required, open ids (the template
 // keys), with the kind check quest_hook_catalogue.
 inline constexpr std::string_view QUEST_HOOK_KIND = "quest_hook";

@@ -30,6 +30,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -47,6 +48,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include "viewer/browser_state.hpp"
+#include "viewer/plan_shapes.hpp"
 #include "viewer/history_state.hpp"
 #include "viewer/playback_state.hpp"
 #include "viewer/smooth_map.hpp"
@@ -215,6 +217,18 @@ public:
     // P6-07a 14.3: the rock part of a cell's hover, "; rock: <district
     // text>", the last part of describe_cell; empty without rock districts.
     [[nodiscard]] godot::String describe_rock(int64_t x, int64_t y) const;
+    // P6-08 22: the plan part of a cell's hover, after the rock part: for
+    // each plan whose footprint holds the cell centre "; plan: <plan_text>"
+    // (", <decay word>, <ending word>" for a ruin) and, on a plot, "; <use
+    // word>: <site or civilization name>"; empty without plans.
+    [[nodiscard]] godot::String describe_plans(int64_t x, int64_t y) const;
+    // P6-08 22: the plans as the model read them (nullptr when the world has
+    // none or they failed to load), their shapes and the Plans box.
+    [[nodiscard]] const worldgen::inspect::PlanIndex* plan_index() const noexcept {
+        return plans_ ? &*plans_ : nullptr;
+    }
+    [[nodiscard]] std::shared_ptr<const std::vector<PlanShape>> plan_shapes() const { return plan_shapes_; }
+    [[nodiscard]] bool plans_shown() const noexcept { return plans_shown_; }
     // P6-07a 14.3: the rock districts as the model read them (nullptr when
     // the world has none or they failed to load).
     [[nodiscard]] const worldgen::inspect::RockIndex* rock_index() const noexcept {
@@ -560,6 +574,9 @@ private:
     std::vector<std::optional<worldgen::inspect::Composite>> composites_;
     HistoryState history_;
     std::optional<worldgen::inspect::RockIndex> rock_;  // P6-07a 14.3
+    std::optional<worldgen::inspect::PlanIndex> plans_;  // P6-08 22
+    std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;
+    bool plans_shown_ = true;
     BrowserState browser_;
     BrowserTimings browser_timings_;
     PlaybackState playback_;

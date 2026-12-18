@@ -6,6 +6,7 @@
 #include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/spellbook_index.hpp"
 #include "worldgen/inspect/hook_index.hpp"
+#include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
 
 #include <algorithm>
@@ -59,7 +60,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V12;
+        out += REPORT_HEADER_V13;
         out += '\n';
 
         out += "[meta]\n";
@@ -384,6 +385,14 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return rock.error();
             }
             out += rock.value();
+        }
+        // P6-08 20: [plans] last.
+        if (std::find(stages.begin(), stages.end(), "plans") != stages.end()) {
+            db::Result<std::string> plans = plans_section(world);
+            if (!plans.ok()) {
+                return plans.error();
+            }
+            out += plans.value();
         }
         return out;
     } catch (const std::bad_alloc&) {

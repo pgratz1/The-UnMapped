@@ -652,7 +652,7 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-roads --expect-pass-improved --expect-trail --expect-old-road
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-burial-offset
-    --expect-den --expect-lesser --expect-rock ${_hooks_90})
+    --expect-den --expect-lesser --expect-rock --expect-plans ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-plundered ${_hooks_272})

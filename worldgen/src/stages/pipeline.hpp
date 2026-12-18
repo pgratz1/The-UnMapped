@@ -91,6 +91,10 @@ public:
         std::vector<db::DungeonTableRow> dungeons;
         std::vector<db::DungeonPrizeRow> dungeon_prizes;
         std::vector<db::SpellbookTableRow> spellbooks;
+        // P6-08 2: the residents' shares and the rock districts the stage
+        // plans reads.
+        std::vector<db::SettlementRaceRow> settlement_races;
+        std::vector<db::RockDistrictTableRow> rock_districts;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

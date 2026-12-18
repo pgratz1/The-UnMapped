@@ -1470,6 +1470,58 @@ void StageWriter::write_rock_district(const RockDistrictTableRow& row) {
     state_->history_keys.rock_district = row.id;
 }
 
+// Schema 30 (P6-08 16).
+void StageWriter::write_plan_kit(const PlanKitRow& row) {
+    require_open(state_, "write_plan_kit");
+    require_next_id("write_plan_kit", "plan_kit", row.race, state_->history_keys.plan_kit);
+    const std::int64_t ints[16] = {row.jitter, row.max_grade, row.above,     row.weave,  row.ring,
+                                   row.grid,   row.street,    row.wall_kind, row.walled, row.wall_inset,
+                                   row.core,   row.home_use,  row.clear,     row.thin,   row.square,
+                                   row.lanes};
+    insert_row(state_->db.get(),
+               "INSERT INTO plan_kit (race, key, size, rays, jitter, max_grade, above, weave, ring, grid, street, "
+               "wall_kind, walled, wall_inset, core, home_use, clear, thin, square, lanes) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+               5, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.race);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(3, row.size);
+                   if (rc == SQLITE_OK) rc = stmt.bind_blob(4, row.rays);
+                   return rc;
+               },
+               "plan_kit row " + format_i64(row.race));
+    state_->history_keys.plan_kit = row.race;
+}
+
+void StageWriter::write_site_plan(const SitePlanRow& row) {
+    require_open(state_, "write_site_plan");
+    require_next_id("write_site_plan", "site_plan", row.id, state_->history_keys.site_plan);
+    const std::int64_t ints[20] = {row.id,         row.owner_type, row.owner_id, row.kit,         row.owner_kit,
+                                   row.year,       row.anchor_x,   row.anchor_y, row.unit,        row.cx,
+                                   row.cy,         row.radius,     row.axis,     row.walled,      row.decay,
+                                   row.ruin,       row.stone,      row.clear_inner, row.clear_outer, row.layout_seed};
+    insert_row(state_->db.get(),
+               "INSERT INTO site_plan (id, owner_type, owner_id, kit, owner_kit, year, anchor_x, anchor_y, unit, cx, "
+               "cy, radius, axis, walled, decay, ruin, stone, clear_inner, clear_outer, layout_seed) VALUES (?1, ?2, "
+               "?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+               1, ints, NO_TEXT, "site_plan row " + format_i64(row.id));
+    state_->history_keys.site_plan = row.id;
+}
+
+void StageWriter::write_plan_part(const PlanPartRow& row) {
+    require_open(state_, "write_plan_part");
+    const std::pair<std::int64_t, std::int64_t> key{row.plan, row.seq};
+    require_next_pair("write_plan_part", key, state_->history_keys.plan_part);
+    const std::int64_t ints[7] = {row.plan, row.seq, row.kind, row.use, row.race, row.width, row.ref};
+    insert_row(state_->db.get(),
+               "INSERT INTO plan_part (plan, seq, kind, use, race, width, ref, points) VALUES (?1, ?2, ?3, ?4, ?5, "
+               "?6, ?7, ?8)",
+               1, ints, [&row](detail::Statement& stmt) { return stmt.bind_blob(8, row.points); },
+               "plan_part row " + key_text(key));
+    state_->history_keys.plan_part = key;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

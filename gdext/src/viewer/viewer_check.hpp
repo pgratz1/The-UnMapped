@@ -146,6 +146,11 @@ struct ViewerCheckOptions {
     // P6-07a 14.3: --expect-rock: RC0 and RC1 must find the rock districts
     // (they run on every world that has them).
     bool expect_rock = false;
+    // P6-08 22: --expect-plans: U0 to U2 must find the plans (they run on
+    // every world that has them); --expect-mixed-plan: U3 must find a plan
+    // whose districts name two races (otherwise it is reported).
+    bool expect_plans = false;
+    bool expect_mixed_plan = false;
     // P6-06a 4.1: --expect-ruin-books: C4 must find a copy left in a ruin
     // drawn at E (otherwise it is reported); the spellbook checks run alone
     // on a world given only this (the ruin-books world).
