@@ -821,9 +821,10 @@ Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world) {
         r.key = c.text();
         r.size = c.integer();
         r.rays = c.blob();
-        std::int64_t* const rest[15] = {&r.jitter, &r.max_grade, &r.above,      &r.weave, &r.ring,
-                                        &r.grid,   &r.street,    &r.wall_kind,  &r.walled, &r.wall_inset,
-                                        &r.core,   &r.home_use,  &r.clear,      &r.thin,  &r.square};
+        std::int64_t* const rest[16] = {&r.jitter, &r.max_grade, &r.above,     &r.weave,  &r.ring,
+                                        &r.grid,   &r.street,    &r.wall_kind, &r.walled, &r.wall_inset,
+                                        &r.core,   &r.home_use,  &r.clear,     &r.thin,   &r.square,
+                                        &r.lanes};
         for (std::int64_t* v : rest) {
             *v = c.integer();
         }

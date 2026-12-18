@@ -232,7 +232,9 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
                                   in.burial_first.end());
             w.inputs = &in;
         }
-        if (const std::optional<std::string> bad = derive::plan_tables_problem(kits.value(), plans.value(), parts.value(), w)) {
+        derive::PlansStats stats;
+        if (const std::optional<std::string> bad =
+                derive::plan_tables_problem(kits.value(), plans.value(), parts.value(), w, &stats)) {
             return db::Error{db::ErrorCode::corrupt_layer, *bad};
         }
         std::vector<PlanRow> rows;
@@ -249,6 +251,7 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
         ix.has_plans_ = w.plans_ran;
         ix.kits_ = std::move(kits).value();
         ix.counters_ = w.meta.counters;
+        ix.stats_ = std::move(stats);
         if (history != nullptr) {
             for (const db::RaceRow& r : history->tables.races) {
                 ix.race_keys_.emplace_back(r.id, r.key);
@@ -441,11 +444,15 @@ std::string_view wall_kind_word(int wall_kind) noexcept {
 std::string_view plan_use_word(int kind, int use) noexcept {
     switch (kind) {
         case derive::PART_WALL: return wall_kind_word(use);
-        case derive::PART_GATE:
-        case derive::PART_BRIDGE: return use == 1 ? "trail" : (use == 2 ? "road" : std::string_view());
-        case derive::PART_STREET: {
-            static constexpr std::array<std::string_view, 4> W{"main", "ring", "grid", "quay lead"};
-            return use >= 1 && use <= 4 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
+        case derive::PART_GATE: {
+            static constexpr std::array<std::string_view, 3> W{"trail", "road", "field gate"};
+            return use >= 1 && use <= 3 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
+        }
+        case derive::PART_STREET:
+        case derive::PART_BRIDGE: {  // a bridge has its street's use (1 to 4)
+            static constexpr std::array<std::string_view, 5> W{"main", "ring", "grid", "quay lead", "lane"};
+            const int top = kind == derive::PART_BRIDGE ? 4 : 5;
+            return use >= 1 && use <= top ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
         case derive::PART_PLOT: {
             static constexpr std::array<std::string_view, 7> W{"square",      "seat",    "temple",       "guild house",

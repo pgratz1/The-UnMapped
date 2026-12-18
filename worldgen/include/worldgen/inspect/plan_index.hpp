@@ -19,6 +19,7 @@
 #include "worldgen/db/result.hpp"
 #include "worldgen/derive/plans.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/inspect/route_index.hpp"
 
 namespace worldgen::history {
 struct LoadedHistory;
@@ -87,6 +88,8 @@ public:
     [[nodiscard]] std::string_view race_key(std::int64_t race) const noexcept;
     [[nodiscard]] const std::vector<db::PlanKitRow>& kits() const noexcept { return kits_; }
     [[nodiscard]] const derive::PlansCounters& counters() const noexcept { return counters_; }
+    // The r3 diagnostics of PL7's recomputation (25 PN13); empty from from_rows.
+    [[nodiscard]] const derive::PlansStats& stats() const noexcept { return stats_; }
 
 private:
     std::vector<PlanRow> rows_;
@@ -97,6 +100,7 @@ private:
     std::vector<db::PlanKitRow> kits_;                      // ascending race
     std::vector<std::pair<std::int64_t, std::string>> race_keys_;  // ascending id
     derive::PlansCounters counters_;
+    derive::PlansStats stats_;
     std::int32_t n_ = 0;
     bool has_plans_ = false;
 };
@@ -141,6 +145,14 @@ struct PlanBox {
 [[nodiscard]] std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
                                                     std::span<const std::uint8_t> map_rgb,
                                                     const derive::PlanGround& ground, std::uint32_t scale);
+// The same with the roads of 21 (L-P12): every row of kinds 1 to 3 in force
+// at the plan's year with a chain cell in the box, drawn outside the
+// footprint in (130, 100, 70), 4 m (width 2) or 2 m (width 1) wide; `roads`
+// in ascending id (RoadIndex::rows()).
+[[nodiscard]] std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
+                                                    std::span<const std::uint8_t> map_rgb,
+                                                    const derive::PlanGround& ground, std::uint32_t scale,
+                                                    std::span<const RoadRow> roads);
 // 21: every footprint outline, 1 px (60, 50, 40), over an image of the map at
 // `scale` pixels per cell.
 void draw_plan_outlines(std::vector<std::uint8_t>& rgb, std::uint32_t width, std::uint32_t height,

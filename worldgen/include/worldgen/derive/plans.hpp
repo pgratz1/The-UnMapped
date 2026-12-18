@@ -79,6 +79,7 @@ struct PlanKit {
     std::int64_t jitter = 0, max_grade = 400, above = 1000, weave = 0, ring = 0, grid = 0, street = 6;
     std::int64_t wall_kind = 0, walled = 0, wall_inset = 0, core = 350, home_use = 2, clear = 1000, thin = 32;
     std::int64_t square = 1000;
+    std::int64_t lanes = 0;  // r3 (9.4): 0 none, else every n-th ray from the axis
     friend bool operator==(const PlanKit&, const PlanKit&) = default;
 };
 // The kit fields in file order (size, ray_0 .. ray_15, jitter, ..., square)
@@ -87,7 +88,7 @@ struct PlanFieldSpec {
     std::string name;
     std::int64_t min = 0, max = 0;
 };
-inline constexpr std::size_t PLAN_KIT_FIELD_COUNT = 32;
+inline constexpr std::size_t PLAN_KIT_FIELD_COUNT = 33;
 [[nodiscard]] const std::array<PlanFieldSpec, PLAN_KIT_FIELD_COUNT>& plan_kit_fields();
 [[nodiscard]] std::int64_t plan_kit_field(const PlanKit& k, std::size_t i) noexcept;
 void set_plan_kit_field(PlanKit& k, std::size_t i, std::int64_t v) noexcept;
@@ -114,14 +115,20 @@ struct PlansTuning {
     std::array<std::int64_t, 3> decay_years{100, 500, 1500};
     std::array<std::int64_t, 4> decay_inner{1000, 500, 0, 0}, decay_outer{1000, 700, 300, 0};
     std::int64_t floor_walled = 1;
+    // r3 (L-P5 to L-P10): 8.1, 9.1, 7.3, 9.2, 11.2.
+    std::array<std::int64_t, PLAN_KINDS> gates_min{0, 2, 3, 4, 2};
+    std::int64_t river_step_mm = 5000, turn_mm = 300, straight_m = 24, spike = 1350, grid_river_stop = 1,
+                 landmark_search = 1;
     friend bool operator==(const PlansTuning&, const PlansTuning&) = default;
 };
 // 15: the fields in the table's order (r_min_<kind>, r_max_<kind> per kind,
 // area_m2, ray_cap, gap_m, step_m, sectors_<kind>, square_<kind>,
 // seat_<kind>, temple_m .. library_m, slot_1 .. slot_3, wall_m, ring_min_m,
 // grid_min_run, reach_m, river_hw_1 .. _11, decay_years_1 .. _3,
-// decay_inner_1 .. _4, decay_outer_1 .. _4, floor_walled): 63 fields.
-inline constexpr std::size_t PLANS_FIELD_COUNT = 63;
+// decay_inner_1 .. _4, decay_outer_1 .. _4, floor_walled, then the r3 fields
+// gates_min_<kind>, river_step_mm, turn_mm, straight_m, spike,
+// grid_river_stop, landmark_search): 74 fields.
+inline constexpr std::size_t PLANS_FIELD_COUNT = 74;
 [[nodiscard]] const std::array<PlanFieldSpec, PLANS_FIELD_COUNT>& plans_fields();
 [[nodiscard]] std::int64_t plans_field(const PlansTuning& t, std::size_t k) noexcept;
 void set_plans_field(PlansTuning& t, std::size_t k, std::int64_t v) noexcept;
@@ -136,11 +143,11 @@ void set_plans_field(PlansTuning& t, std::size_t k, std::int64_t v) noexcept;
 inline constexpr std::string_view PLANS_META_PREFIX = "plans.";
 inline constexpr std::string_view PLANS_META_EMPTY = "plans.empty";
 inline constexpr std::string_view PLANS_META_UNPLACED = "plans.landmarks_unplaced";
-inline constexpr std::string_view PLANS_META_FLOOR = "plans.floor_walled";
+inline constexpr std::string_view PLANS_META_FLOOR = "plans.floor_applied";
 inline constexpr std::string_view PLANS_META_RAYS_CUT = "plans.rays_cut";
 [[nodiscard]] std::string plans_meta_key(std::size_t k);
 struct PlansCounters {
-    std::int64_t empty = 0, landmarks_unplaced = 0, floor_walled = 0, rays_cut = 0;
+    std::int64_t empty = 0, landmarks_unplaced = 0, floor_applied = 0, rays_cut = 0;
     friend bool operator==(const PlansCounters&, const PlansCounters&) = default;
 };
 struct PlansMeta {
@@ -157,7 +164,8 @@ inline constexpr std::int64_t PLAN_OWNER_SETTLEMENT = 4;
 inline constexpr std::int64_t PLAN_UNIT_MM = 1000;
 inline constexpr int PART_FOOTPRINT = 1, PART_SURFACE = 2, PART_WALL = 3, PART_GATE = 4, PART_STREET = 5,
                      PART_BRIDGE = 6, PART_PLOT = 7, PART_DISTRICT = 8, PART_QUAY = 9, PART_LANDING = 10;
-inline constexpr int STREET_MAIN = 1, STREET_RING = 2, STREET_GRID = 3, STREET_QUAY = 4;
+inline constexpr int STREET_MAIN = 1, STREET_RING = 2, STREET_GRID = 3, STREET_QUAY = 4, STREET_LANE = 5;
+inline constexpr int GATE_TRAIL = 1, GATE_ROAD = 2, GATE_FIELD = 3;
 inline constexpr int PLOT_SQUARE = 10, PLOT_SEAT = 11, PLOT_TEMPLE = 12, PLOT_GUILD = 13, PLOT_ORDER = 14,
                      PLOT_LIBRARY = 15, PLOT_BURIAL = 16;
 inline constexpr int DISTRICT_OLD_TOWN = 1, DISTRICT_HOMES = 2, DISTRICT_CRAFT = 3, DISTRICT_KEEP = 5,
@@ -242,7 +250,7 @@ struct PlanSettlement {
 };
 struct PlanPrepass {
     std::vector<PlanSettlement> plans;  // ascending id; plan id = index + 1
-    std::int64_t floor_walled = 0;
+    std::int64_t floor_applied = 0;  // the counter plans.floor_applied (5.3)
     // (cell, settlement) of every site but battlefields, ascending.
     std::vector<std::pair<std::int64_t, std::int64_t>> reserved;
 };
@@ -253,6 +261,16 @@ struct PlanResult {
     std::vector<db::PlanPartRow> parts;  // seq order
     bool empty = false;
     std::int64_t rays_cut = 0, unplaced = 0;
+    // r3 diagnostics (25 PN13), not stored: lanes started and kept or dropped
+    // (short: the length rule; blind: a ring kit's lane that met no street),
+    // grid runs ended by a river (L-P7), a plan emptied by spikes (L-P9).
+    std::int64_t lanes_kept = 0, lanes_short = 0, lanes_blind = 0, grid_river_stops = 0;
+    bool spike_emptied = false;
+};
+// The diagnostics of PlanResult summed by kit (in.kits order), not stored.
+struct PlansStats {
+    std::vector<std::int64_t> kit_race, lanes_kept, lanes_short, lanes_blind;
+    std::int64_t grid_river_stops = 0, spike_emptied = 0, plans_with_cut = 0;
 };
 // 7 to 13: plan k of the pre-pass (index into pre.plans).
 [[nodiscard]] PlanResult plan_for(const PlanInputs& in, const PlanPrepass& pre, std::size_t k);
@@ -261,6 +279,7 @@ struct PlansOutput {
     std::vector<db::PlanKitRow> kits;  // one per race row with a kit, ascending race id
     std::vector<PlanResult> plans;     // ascending id
     PlansCounters counters;
+    PlansStats stats;
 };
 // Every plan, on up to `threads` threads; the output does not depend on it.
 [[nodiscard]] PlansOutput derive_plans(const PlanInputs& in, std::uint32_t threads = 1);
@@ -282,7 +301,8 @@ struct PlanCheckWorld {
 [[nodiscard]] std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> kits,
                                                              std::span<const db::SitePlanRow> plans,
                                                              std::span<const db::PlanPartRow> parts,
-                                                             const PlanCheckWorld& world);
+                                                             const PlanCheckWorld& world,
+                                                             PlansStats* stats = nullptr);  // PL7's diagnostics
 
 // --- template definition ----------------------------------------------------------------------
 namespace plans_detail {
@@ -303,7 +323,7 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
     }
     const std::string keys[4] = {std::string(PLANS_META_EMPTY), std::string(PLANS_META_UNPLACED),
                                  std::string(PLANS_META_FLOOR), std::string(PLANS_META_RAYS_CUT)};
-    std::int64_t* out[4] = {&r.counters.empty, &r.counters.landmarks_unplaced, &r.counters.floor_walled,
+    std::int64_t* out[4] = {&r.counters.empty, &r.counters.landmarks_unplaced, &r.counters.floor_applied,
                             &r.counters.rays_cut};
     for (int i = 0; i < 4; ++i) {
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(keys[i]));

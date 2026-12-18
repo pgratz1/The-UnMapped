@@ -39,6 +39,16 @@ bool in_force(std::int64_t origin, const std::optional<std::int64_t>& ended, std
     return origin <= y && (!ended || y < *ended);
 }
 
+// 2: the cyclic distance of two directions, 0 to 8.
+std::int64_t dist16(std::int64_t a, std::int64_t b) noexcept {
+    const std::int64_t d = plan_mod(a - b, 16);
+    return std::min(d, 16 - d);
+}
+
+std::int64_t abs64(std::int64_t a) noexcept {
+    return a < 0 ? -a : a;
+}
+
 }  // namespace
 
 Sampled sample_polyline(std::span<const PlanVec> points) {
@@ -256,7 +266,7 @@ void Builder::entries() {
     for (const Entry& e : list) {
         auto it = std::find_if(gates_.begin(), gates_.end(), [&e](const Gate& g) { return g.ray == e.ray; });
         if (it == gates_.end()) {
-            gates_.push_back(Gate{e.ray, 0, 0, {}});
+            gates_.push_back(Gate{e.ray, 0, false, 0, {}});
             it = std::prev(gates_.end());
         }
         it->cls = std::max(it->cls, e.cls);
@@ -298,6 +308,7 @@ void Builder::rays() {
     const std::uint64_t key = stream_key(in_.seed, streams::derive_plans_shape);
     const std::int64_t span = 2 * f_.jitter + 1;
     const std::int64_t grade = 2 * f_.max_grade;
+    std::array<std::int64_t, 16> nominal{};
     for (int k = 0; k < 16; ++k) {
         const std::uint64_t u = history::draw(key, encode_i64(ps_.id), static_cast<std::uint64_t>(k), 0, 0);
         const std::int64_t j = static_cast<std::int64_t>(u % static_cast<std::uint64_t>(span)) - f_.jitter;
@@ -319,9 +330,20 @@ void Builder::rays() {
             prev_h = hp;
             best = r;
         }
-        r_[static_cast<std::size_t>(k)] = best;
-        out_.rays_cut += best < rk ? 1 : 0;
-        v_[static_cast<std::size_t>(k)] = c_ + plan_off(best, k);
+        wk_[static_cast<std::size_t>(k)] = best;
+        nominal[static_cast<std::size_t>(k)] = rk;
+    }
+    // 7.3 spikes (L-P9): one pass over the walked values, all rays at once.
+    const std::int64_t spike = in_.tuning.spike;
+    for (std::size_t k = 0; k < 16; ++k) {
+        std::int64_t r = wk_[k];
+        if (spike > 0) {
+            const std::int64_t side = wk_[(k + 15) % 16] + wk_[(k + 1) % 16];
+            r = std::min(r, side * spike / 2000 / 2 * 2);
+        }
+        r_[k] = r;
+        out_.rays_cut += r < nominal[k] ? 1 : 0;
+        v_[k] = c_ + plan_off(r, static_cast<std::int64_t>(k));
     }
 }
 
@@ -365,7 +387,48 @@ void Builder::build_ring() {
         }
         b_[k] = b;
         w_[k] = c_ + plan_off(b, static_cast<std::int64_t>(k));
+        k_[k] = c_ + plan_off(r_[k] * f_.core / 1000, static_cast<std::int64_t>(k));
     }
+}
+
+// 8.1 (L-P5): field gates up to gates_min_<kind> on free rays.
+void Builder::field_gates() {
+    const std::int64_t want = in_.tuning.gates_min[static_cast<std::size_t>(ps_.kind - 1)];
+    while (static_cast<std::int64_t>(gates_.size()) < want) {
+        int best = -1;
+        std::array<std::int64_t, 3> best_key{};
+        for (int k = 0; k < 16; ++k) {
+            const auto ku = static_cast<std::size_t>(k);
+            if (b_[ku] <= 0 || wet(w_[ku]) ||
+                std::any_of(gates_.begin(), gates_.end(), [k](const Gate& g) { return g.ray == k; })) {
+                continue;
+            }
+            std::int64_t first = 0;
+            if (gates_.empty()) {
+                first = dist16(k, k0_);
+            } else {
+                std::int64_t m = 8;
+                for (const Gate& g : gates_) {
+                    m = std::min(m, dist16(k, g.ray));
+                }
+                first = -m;
+            }
+            const std::array<std::int64_t, 3> key{first, -r_[ku], k};
+            if (best < 0 || key < best_key) {
+                best = k;
+                best_key = key;
+            }
+        }
+        if (best < 0) {
+            break;  // the free rays ran out
+        }
+        gates_.push_back(Gate{best, GATE_TRAIL, true, 0, {}});
+    }
+    std::stable_sort(gates_.begin(), gates_.end(), [](const Gate& a, const Gate& b) { return a.ray < b.ray; });
+}
+
+bool Builder::entry_gate_on(int ray) const noexcept {
+    return std::any_of(gates_.begin(), gates_.end(), [ray](const Gate& g) { return !g.field && g.ray == ray; });
 }
 
 void Builder::walls() {
@@ -393,46 +456,62 @@ void Builder::gates() {
         const std::int64_t half = width / 2 + 1;
         const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
         const std::vector<PlanVec> pts{gk - plan_off(half, g.ray + 4), gk + plan_off(half, g.ray + 4)};
-        add_part(PART_GATE, g.cls, ps_.owner_race, width, g.ref, pts);
+        add_part(PART_GATE, g.field ? GATE_FIELD : g.cls, ps_.owner_race, width, g.ref, pts);
     }
 }
 
 // --- 9 ---------------------------------------------------------------------------------------------
 
-std::vector<PlanVec> Builder::walk_main(PlanVec g) const {
-    const std::int64_t step = in_.tuning.step_m;
+std::vector<PlanVec> Builder::walk_main(PlanVec g, int ray) const {
+    const PlansTuning& t = in_.tuning;
+    const std::int64_t step = t.step_m;
     const std::int64_t stop = std::max(step, sq_ / 2 + 2);
     std::vector<PlanVec> pts{g};
     PlanVec p = g;
-    std::int64_t i = 0;
-    while (plan_len2(c_ - p) > stop * stop && i < ps_.rcap / 4 + 8) {
+    std::int64_t d = ray + 8;  // the inward direction
+    for (std::int64_t i = 0;; ++i) {
+        // 1. the stop radius or the step cap
+        if (plan_len2(c_ - p) <= stop * stop || i >= ps_.rcap / 4 + 8) {
+            break;
+        }
+        // 2. straight finish (L-P8)
+        if (t.straight_m > 0 && plan_len2(c_ - p) <= t.straight_m * t.straight_m) {
+            const std::vector<PlanVec> seg{p, c_};
+            const Sampled sm = sample_polyline(seg);
+            if (std::none_of(sm.samples.begin(), sm.samples.end(), [this](PlanVec q) { return open_water(q); })) {
+                break;
+            }
+        }
+        // 3, 4. candidates and their keys
         const int ks = plan_bearing(c_ - p);
-        std::array<int, 3> cand{ks, ks - 1, ks + 1};
+        const std::array<int, 3> cand{ks, ks - 1, ks + 1};
         const int count = f_.weave == 1 ? 3 : 1;
         const std::int64_t limit = plan_len2(c_ - p) - step * step / 4;
         const std::int64_t hp = h(p);
         bool found = false;
         PlanVec best{};
-        std::int64_t best_dh = 0;
+        std::int64_t best_key = 0, best_dir = 0;
         for (int c = 0; c < count; ++c) {
-            const PlanVec q = p + plan_off(step, cand[static_cast<std::size_t>(c)]);
+            const int kc = cand[static_cast<std::size_t>(c)];
+            const PlanVec q = p + plan_off(step, kc);
             if (!built(q) || open_water(q) || plan_len2(c_ - q) > limit) {
                 continue;
             }
-            std::int64_t dh = h(q) - hp;
-            dh = dh < 0 ? -dh : dh;
-            if (!found || dh < best_dh) {
+            const std::int64_t key =
+                abs64(h(q) - hp) + t.turn_mm * dist16(kc, d) + (t.river_step_mm > 0 && river(q) ? t.river_step_mm : 0);
+            if (!found || key < best_key) {
                 found = true;
                 best = q;
-                best_dh = dh;
+                best_key = key;
+                best_dir = kc;
             }
         }
         if (!found) {
             break;
         }
         p = best;
+        d = best_dir;
         pts.push_back(p);
-        ++i;
     }
     if (pts.back() != c_) {
         pts.push_back(c_);
@@ -446,8 +525,9 @@ void Builder::store_street(const std::vector<PlanVec>& pts, bool closed, int use
         return;
     }
     for (std::vector<PlanVec>& run : split_runs(pts, closed, [this](PlanVec p) { return open_water(p); })) {
-        if (run.size() < 2) {
-            continue;
+        if (run.size() < 2 ||
+            std::all_of(run.begin(), run.end(), [&run](PlanVec p) { return p == run.front(); })) {
+            continue;  // 9.3 (R-14): a piece whose points are all equal is dropped
         }
         streets_.push_back(Line{std::move(run), use, width, ref, ps_.founder_race});
     }
@@ -459,7 +539,7 @@ void Builder::streets() {
     sq_ = sq >= 6 ? sq : 0;
     for (const Gate& g : gates_) {
         const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
-        store_street(walk_main(gk), false, STREET_MAIN, main_width(g.cls), g.ref);
+        store_street(walk_main(gk, g.ray), false, STREET_MAIN, main_width(g.cls), g.ref);
         for (const auto& [site, q] : g.harbours) {
             if (!inside(q)) {
                 store_street({q, gk}, false, STREET_QUAY, main_width(2), site);
@@ -479,44 +559,56 @@ void Builder::streets() {
             store_street(ring, true, STREET_RING, side_w, 0);
         }
     }
-    if (f_.grid > 0) {
-        const std::int64_t g = f_.grid;
-        const std::int64_t m = *std::max_element(b_.begin(), b_.end());
-        const std::int64_t j_max = m / g;
-        const std::int64_t me = m / 2 * 2;
-        for (const int a : {k0_, k0_ + 4}) {
-            for (std::int64_t j = -j_max; j <= j_max; ++j) {
-                const PlanVec base = c_ + plan_off(j * g, a + 4);
-                std::int64_t run_start = 0, run_len = 0;
-                PlanVec first{}, last{};
-                const auto flush = [&]() {
-                    if (run_len >= in_.tuning.grid_min_run) {
-                        store_street({first, last}, false, STREET_GRID, side_w, 0);
-                    }
-                    run_len = 0;
-                };
-                for (std::int64_t t = -me; t <= me; t += 2) {
-                    const PlanVec q = base + plan_off(t, a);
-                    if (built(q) && !open_water(q)) {
-                        if (run_len == 0) {
-                            first = q;
-                            run_start = t;
-                        }
-                        last = q;
-                        ++run_len;
-                    } else {
-                        flush();
-                    }
+}
+
+// 9.2 grid (laid after 11.2, L-P15): usable samples are built, not open water,
+// not river off the centre lines (L-P7), in no placed plot and on no reserved
+// cell.
+void Builder::grid() {
+    grid_first_ = streets_.size();
+    if (f_.grid <= 0) {
+        return;
+    }
+    const std::int64_t side_w = std::max<std::int64_t>(2, f_.street - 2);
+    const std::int64_t g = f_.grid;
+    const std::int64_t m = *std::max_element(b_.begin(), b_.end());
+    const std::int64_t j_max = m / g;
+    const std::int64_t me = m / 2 * 2;
+    const bool river_stop = in_.tuning.grid_river_stop == 1;
+    for (const int a : {k0_, k0_ + 4}) {
+        for (std::int64_t j = -j_max; j <= j_max; ++j) {
+            const PlanVec base = c_ + plan_off(j * g, a + 4);
+            std::int64_t run_len = 0;
+            PlanVec first{}, last{};
+            const auto flush = [&]() {
+                if (run_len >= in_.tuning.grid_min_run) {
+                    store_street({first, last}, false, STREET_GRID, side_w, 0);
                 }
-                flush();
-                (void)run_start;
+                run_len = 0;
+            };
+            for (std::int64_t t = -me; t <= me; t += 2) {
+                const PlanVec q = base + plan_off(t, a);
+                const bool base_ok = built(q) && !open_water(q);
+                const bool river_hit = base_ok && river_stop && j != 0 && river(q);
+                const bool usable = base_ok && !river_hit && !in_any_plot(q) && !reserved_cell_at(q);
+                out_.grid_river_stops += river_hit && run_len > 0 ? 1 : 0;
+                if (usable) {
+                    if (run_len == 0) {
+                        first = q;
+                    }
+                    last = q;
+                    ++run_len;
+                } else {
+                    flush();
+                }
             }
+            flush();
         }
     }
 }
 
-void Builder::bridges() {
-    for (std::size_t si = 0; si < streets_.size(); ++si) {
+void Builder::bridges_from(std::size_t first_street) {
+    for (std::size_t si = first_street; si < streets_.size(); ++si) {
         const Line& st = streets_[si];
         const Sampled s = sample_polyline(st.points);
         const std::size_t n = s.samples.size();

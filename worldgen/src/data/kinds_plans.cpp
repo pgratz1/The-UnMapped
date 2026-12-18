@@ -1,6 +1,6 @@
-// P6-08 14 and 15 (generator 0.54.0): the data kind plan_kit (32 required
+// P6-08 14 and 15 (generator 0.54.0): the data kind plan_kit (33 required
 // integer fields, with the check plan_kit_values) and the tuning definition
-// derive.plans (63 required integer fields, with the checks plans_order and
+// derive.plans (74 required integer fields, with the checks plans_order and
 // plans_values; every failing message joined by "; ").
 
 #include <cstddef>

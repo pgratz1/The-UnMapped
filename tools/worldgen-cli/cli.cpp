@@ -918,6 +918,12 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
         fail_with(pi.error());
     }
     const inspect::PlanIndex& index = pi.value();
+    // 21 (L-P12): the roads, through the one reader of table road.
+    progress.note("reading the routes");
+    db::Result<inspect::RoadIndex> roads = inspect::RoadIndex::load(world, &h.value());
+    if (!roads.ok()) {
+        fail_with(roads.error());
+    }
     const inspect::PlanRow* row =
         settlement <= static_cast<std::uint64_t>(std::numeric_limits<std::int64_t>::max()) ? index.of_settlement(static_cast<std::int64_t>(settlement))
                                                             : nullptr;
@@ -964,7 +970,7 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
     check_output_location(out, force);
     progress.note("rendering plan p" + db::format_i64(row->id) + ", " + db::format_i64(side) + " x " +
                   db::format_i64(side) + " pixels");
-    const std::vector<std::uint8_t> rgb = inspect::render_plan(index, row->id, map, ground, scale);
+    const std::vector<std::uint8_t> rgb = inspect::render_plan(index, row->id, map, ground, scale, roads.value().rows());
     std::vector<std::uint8_t> png;
     const int n = static_cast<int>(side);
     if (stbi_write_png_to_func(append_png_bytes, &png, n, n, 3, rgb.data(), n * 3) == 0) {

@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -71,6 +72,45 @@ void Builder::mark_disc(PlanVec q, std::int64_t w) {
     }
 }
 
+bool Builder::reserved_cell_at(PlanVec p) const noexcept {
+    const std::int64_t n = in_.n;
+    const PlanVec m = o_ + p;
+    const std::int64_t cx = plan_div(m.x, 16), cy = plan_div(m.y, 16);
+    if (cx < 0 || cy < 0 || cx >= n || cy >= n) {
+        return false;
+    }
+    const std::int64_t cell = cy * n + cx;
+    if (cell == burial_cell_) {
+        return true;
+    }
+    auto it = std::lower_bound(pre_.reserved.begin(), pre_.reserved.end(),
+                               std::make_pair(cell, std::numeric_limits<std::int64_t>::min()));
+    for (; it != pre_.reserved.end() && it->first == cell; ++it) {
+        if (it->second != ps_.id) {
+            return true;
+        }
+    }
+    return false;
+}
+
+bool Builder::in_any_plot(PlanVec p) const noexcept {
+    return std::any_of(plots_.begin(), plots_.end(), [p](const Plot& q) { return in_plot(q.c, p); });
+}
+
+// 10 (1): the samples of streets_[first_street..] and bridges_[first_bridge..].
+void Builder::mark_lines(std::size_t first_street, std::size_t first_bridge) {
+    for (std::size_t i = first_street; i < streets_.size(); ++i) {
+        for (const PlanVec q : sample_polyline(streets_[i].points).samples) {
+            mark_disc(q, streets_[i].width);
+        }
+    }
+    for (std::size_t i = first_bridge; i < bridges_.size(); ++i) {
+        for (const PlanVec q : sample_polyline(bridges_[i].points).samples) {
+            mark_disc(q, bridges_[i].width);
+        }
+    }
+}
+
 void Builder::raster() {
     m2_ = (*std::max_element(r_.begin(), r_.end()) + 8) / 2;
     side_ = 2 * m2_ + 1;
@@ -80,7 +120,6 @@ void Builder::raster() {
     r_reserved_.assign(count, 0);
     r_mark_.assign(count, 0);
     r_plot_.assign(count, 0);
-    const std::int64_t n = in_.n;
     // The river channels of each cell the raster covers, gathered once per
     // cell: plan_river at a point is "some channel of its cell's 7 x 7
     // neighbourhood holds it", so the result is the same.
@@ -115,30 +154,10 @@ void Builder::raster() {
                 }
             }
             r_dry_[r] = wet_p ? 0U : 1U;
-            const PlanVec m = o_ + p;
-            const std::int64_t cx = plan_div(m.x, 16), cy = plan_div(m.y, 16);
-            if (cx >= 0 && cy >= 0 && cx < n && cy < n) {
-                const std::int64_t cell = cy * n + cx;
-                bool res = cell == burial_cell_;
-                auto it = std::lower_bound(pre_.reserved.begin(), pre_.reserved.end(),
-                                           std::make_pair(cell, std::numeric_limits<std::int64_t>::min()));
-                for (; !res && it != pre_.reserved.end() && it->first == cell; ++it) {
-                    res = it->second != ps_.id;
-                }
-                r_reserved_[r] = res ? 1U : 0U;
-            }
+            r_reserved_[r] = reserved_cell_at(p) ? 1U : 0U;
         }
     }
-    for (const Line& s : streets_) {
-        for (const PlanVec q : sample_polyline(s.points).samples) {
-            mark_disc(q, s.width);
-        }
-    }
-    for (const Line& s : bridges_) {
-        for (const PlanVec q : sample_polyline(s.points).samples) {
-            mark_disc(q, s.width);
-        }
-    }
+    mark_lines(0, 0);
     for (const Line& s : walls_) {
         for (const PlanVec q : sample_polyline(s.points).samples) {
             mark_disc(q, in_.tuning.wall_m);
@@ -226,8 +245,8 @@ void Builder::square() {
     }
 }
 
-bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t race) {
-    const PlansTuning& t = in_.tuning;
+bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t race,
+                         std::span<const std::int64_t> rhos) {
     for (const std::int64_t side : {a, a * 3 / 4 / 2 * 2, a / 2 / 2 * 2}) {
         if (side < 6) {
             continue;
@@ -235,8 +254,7 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
         bool found = false;
         std::array<std::int64_t, 3> best_key{};
         Plot best;
-        for (std::size_t pi = 0; pi < 3; ++pi) {
-            const std::int64_t rho = t.slot[pi];
+        for (const std::int64_t rho : rhos) {
             for (int k = 0; k < 16; ++k) {
                 const PlanVec s = c_ + plan_off(r_[static_cast<std::size_t>(k)] * rho / 1000, k);
                 Plot p = square_plot(s, side, k);
@@ -247,9 +265,9 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
                 if (!corners || !plot_points_all(p, [this](std::size_t r, PlanVec) { return free_at(r); })) {
                     continue;
                 }
-                std::int64_t gate_d = 8;
-                if (!gates_.empty()) {
-                    for (const Gate& g : gates_) {
+                std::int64_t gate_d = 8;  // entry gates only (11.2)
+                for (const Gate& g : gates_) {
+                    if (!g.field) {
                         gate_d = std::min(gate_d, cyc(k, g.ray));
                     }
                 }
@@ -281,9 +299,36 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
     return false;
 }
 
+// 11.2 stage 3: the seat at the square's slot, by the square test of 11.1.
+bool Builder::place_at_square(std::int64_t a, std::int64_t ref, std::int64_t race) {
+    for (const std::int64_t side : {a, a * 3 / 4 / 2 * 2, a / 2 / 2 * 2}) {
+        if (side < 6) {
+            continue;
+        }
+        Plot p = square_plot(c_, side, k0_);
+        if (square_fits(p)) {
+            p.use = PLOT_SEAT;
+            p.ref = ref;
+            p.race = race;
+            p.owner = next_owner_++;
+            mark_plot(p, p.owner);
+            plots_.push_back(p);
+            return true;
+        }
+    }
+    return false;
+}
+
 void Builder::landmarks() {
     const PlansTuning& t = in_.tuning;
     const std::int64_t y = ps_.year;
+    const std::array<std::int64_t, 3> slots = t.slot;
+    static constexpr std::array<std::int64_t, 17> WIDE = {100, 150, 200, 250, 300, 350, 400, 450, 500,
+                                                          550, 600, 650, 700, 750, 800, 850, 900};
+    const bool wide = t.landmark_search == 1;
+    const auto place = [&](int use, std::int64_t side, std::int64_t ref, std::int64_t race) {
+        return place_slot(use, side, ref, race, slots) || (wide && place_slot(use, side, ref, race, WIDE));
+    };
     // 16: the burial ground
     if (burial_tomb_ != 0) {
         const auto d = std::lower_bound(in_.derived_sites.begin(), in_.derived_sites.end(), burial_tomb_,
@@ -299,7 +344,7 @@ void Builder::landmarks() {
             plots_.push_back(p);
         }
     }
-    // 11: the seat
+    // 11: the seat (R-15: the smallest-id civilization)
     std::int64_t seat_civ = 0;
     for (const db::CivilizationRow& c : in_.civilizations) {  // ascending id
         if (c.capital == ps_.id && (!ps_.standing || (!c.ended_year && c.id == ps_.owner))) {
@@ -308,35 +353,20 @@ void Builder::landmarks() {
         }
     }
     const auto kind = static_cast<std::size_t>(ps_.kind - 1);
-    if (seat_civ != 0) {
-        if (!place_slot(PLOT_SEAT, t.seat[kind], seat_civ, ps_.owner_race)) {
-            bool placed = false;
-            if (square_owner_ != 0) {
-                unmark_plot(square_owner_);
-                plots_.erase(std::remove_if(plots_.begin(), plots_.end(),
-                                            [this](const Plot& p) { return p.owner == square_owner_; }),
-                             plots_.end());
-                square_owner_ = 0;
-                const std::int64_t a = t.seat[kind];
-                for (const std::int64_t side : {a, a * 3 / 4 / 2 * 2, a / 2 / 2 * 2}) {
-                    if (side < 6) {
-                        continue;
-                    }
-                    Plot p = square_plot(c_, side, k0_);
-                    if (square_fits(p)) {
-                        p.use = PLOT_SEAT;
-                        p.ref = seat_civ;
-                        p.race = ps_.owner_race;
-                        p.owner = next_owner_++;
-                        mark_plot(p, p.owner);
-                        plots_.push_back(p);
-                        placed = true;
-                        break;
-                    }
-                }
-            }
-            out_.unplaced += placed ? 0 : 1;
+    if (seat_civ != 0 && !place(PLOT_SEAT, t.seat[kind], seat_civ, ps_.owner_race)) {
+        bool placed = false;
+        if (square_owner_ != 0) {
+            // stage 3: the square is removed first and stays removed if the seat fails
+            unmark_plot(square_owner_);
+            plots_.erase(std::remove_if(plots_.begin(), plots_.end(),
+                                        [this](const Plot& p) { return p.owner == square_owner_; }),
+                         plots_.end());
+            square_owner_ = 0;
+            placed = place_at_square(t.seat[kind], seat_civ, ps_.owner_race);
+        } else if (wide) {
+            placed = place_at_square(t.seat[kind], seat_civ, ps_.owner_race);
         }
+        out_.unplaced += placed ? 0 : 1;
     }
     // 12 to 15: temples, guild houses, order houses, libraries
     const std::array<std::pair<int, int>, 4> kinds{{{6, PLOT_TEMPLE}, {8, PLOT_GUILD}, {9, PLOT_ORDER}, {4, PLOT_LIBRARY}}};
@@ -346,17 +376,194 @@ void Builder::landmarks() {
             if (s.kind != kinds[q].first || s.settlement != ps_.id || !in_force(s.origin_year, s.ended_year, y)) {
                 continue;
             }
-            if (!place_slot(kinds[q].second, sides[q], s.id, ps_.owner_race)) {
+            if (!place(kinds[q].second, sides[q], s.id, ps_.owner_race)) {
                 ++out_.unplaced;
             }
         }
     }
 }
 
+// --- 9.4 lanes (L-P6) --------------------------------------------------------------------------------
+
+bool Builder::plot_clear(PlanVec q, std::int64_t w) const noexcept {
+    const PlanVec d = q - c_;
+    const std::int64_t lo_i = std::max(-m2_, plan_div(d.x - w, 2) - 1), hi_i = std::min(m2_, plan_div(d.x + w, 2) + 1);
+    const std::int64_t lo_j = std::max(-m2_, plan_div(d.y - w, 2) - 1), hi_j = std::min(m2_, plan_div(d.y + w, 2) + 1);
+    for (std::int64_t j = lo_j; j <= hi_j; ++j) {
+        for (std::int64_t i = lo_i; i <= hi_i; ++i) {
+            if (r_plot_[ri(i, j)] != 0 && 4 * plan_len2(c_ + PlanVec{2 * i, 2 * j} - q) <= w * w) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+namespace {
+
+// The samples of the laid streets in buckets of 16 m about the centre, for
+// the meet test of 9.4 (a boolean "any", so the bucket order is immaterial).
+class LaidSamples {
+public:
+    explicit LaidSamples(std::int64_t half) : half_(plan_div(half, 16) + 1), side_(2 * half_ + 1) {
+        buckets_.resize(static_cast<std::size_t>(side_ * side_));
+    }
+    void add(PlanVec rel, std::int64_t w) {
+        const std::int64_t bx = plan_div(rel.x, 16) + half_, by = plan_div(rel.y, 16) + half_;
+        if (bx < 0 || by < 0 || bx >= side_ || by >= side_) {
+            return;  // too far from every built point to meet a lane
+        }
+        buckets_[static_cast<std::size_t>(by * side_ + bx)].push_back({rel, w});
+    }
+    [[nodiscard]] bool meets(PlanVec rel) const {
+        const std::int64_t bx = plan_div(rel.x, 16) + half_, by = plan_div(rel.y, 16) + half_;
+        for (std::int64_t y = by - 1; y <= by + 1; ++y) {
+            for (std::int64_t x = bx - 1; x <= bx + 1; ++x) {
+                if (x < 0 || y < 0 || x >= side_ || y >= side_) {
+                    continue;
+                }
+                for (const auto& [p, w] : buckets_[static_cast<std::size_t>(y * side_ + x)]) {
+                    if (4 * plan_len2(rel - p) <= (w + 3) * (w + 3)) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+private:
+    std::int64_t half_, side_;
+    std::vector<std::vector<std::pair<PlanVec, std::int64_t>>> buckets_;
+};
+
+}  // namespace
+
+void Builder::lanes() {
+    const std::int64_t n = f_.lanes;
+    if (n <= 0) {
+        return;
+    }
+    const PlansTuning& t = in_.tuning;
+    const std::int64_t w = std::max<std::int64_t>(2, f_.street - 2);
+    const std::int64_t step = t.step_m;
+    const bool warren = f_.ring == 0;
+    LaidSamples laid(*std::max_element(r_.begin(), r_.end()) + 32);
+    const auto lay = [&laid, this](const Line& l) {
+        for (const PlanVec q : sample_polyline(l.points).samples) {
+            laid.add(q - c_, l.width);
+        }
+    };
+    for (const Line& l : streets_) {
+        lay(l);
+    }
+    const auto meets = [&laid, this](PlanVec q) { return laid.meets(q - c_); };
+    const auto clear_seg = [this, w](PlanVec a, PlanVec b) {
+        const std::vector<PlanVec> seg{a, b};
+        const Sampled sm = sample_polyline(seg);
+        return std::all_of(sm.samples.begin(), sm.samples.end(),
+                           [this, w](PlanVec q) { return built(q) && !wet(q) && plot_clear(q, w); });
+    };
+    for (std::int64_t i = 0; i < 16; ++i) {
+        const int k = static_cast<int>(plan_mod(k0_ + i, 16));
+        const auto ku = static_cast<std::size_t>(k);
+        if (i % n != 0 || b_[ku] <= 0 ||
+            std::any_of(gates_.begin(), gates_.end(), [k](const Gate& g) { return g.ray == k; })) {
+            continue;
+        }
+        const std::int64_t r0 = plan_div(b_[ku] - t.wall_m - w, 2) * 2;
+        if (r0 <= 0) {
+            continue;
+        }
+        const PlanVec p0 = c_ + plan_off(r0, k);
+        if (!built(p0) || wet(p0) || !plot_clear(p0, w) || meets(p0) || (warren && in_core(p0))) {
+            continue;
+        }
+        std::vector<PlanVec> pts{p0};
+        PlanVec p = p0;
+        std::int64_t d = k + 8;
+        bool joined = false;
+        std::optional<PlanVec> end;
+        for (std::int64_t it = 0; it < ps_.rcap / 4 + 8; ++it) {
+            PlanVec e{};
+            std::int64_t kd = d;
+            if (t.straight_m > 0 && plan_len2(c_ - p) <= t.straight_m * t.straight_m && clear_seg(p, c_)) {
+                e = c_;
+            } else {
+                const int ks = plan_bearing(c_ - p);
+                const std::array<int, 3> cand{ks, ks - 1, ks + 1};
+                const int count = f_.weave == 1 ? 3 : 1;
+                const std::int64_t limit = plan_len2(c_ - p) - step * step / 4;
+                const std::int64_t hp = h(p);
+                bool found = false;
+                std::int64_t best_key = 0;
+                for (int c = 0; c < count; ++c) {
+                    const int kc = cand[static_cast<std::size_t>(c)];
+                    const PlanVec q = p + plan_off(step, kc);
+                    if (plan_len2(c_ - q) > limit || !clear_seg(p, q)) {
+                        continue;
+                    }
+                    const std::int64_t dh = h(q) - hp;
+                    const std::int64_t key = (dh < 0 ? -dh : dh) + t.turn_mm * cyc(kc, d);
+                    if (!found || key < best_key) {
+                        found = true;
+                        best_key = key;
+                        e = q;
+                        kd = kc;
+                    }
+                }
+                if (!found) {
+                    break;
+                }
+            }
+            const std::vector<PlanVec> seg{p, e};
+            const Sampled sm = sample_polyline(seg);
+            for (std::size_t q = 1; q < sm.samples.size(); ++q) {
+                if (meets(sm.samples[q])) {
+                    end = sm.samples[q];
+                    joined = true;
+                    break;
+                }
+            }
+            if (!end && warren) {
+                for (std::size_t q = 1; q < sm.samples.size(); ++q) {
+                    if (in_core(sm.samples[q])) {
+                        end = sm.samples[q];
+                        break;
+                    }
+                }
+            }
+            if (end) {
+                break;
+            }
+            p = e;
+            d = kd;
+            pts.push_back(e);
+            if (e == c_) {
+                break;
+            }
+        }
+        if (end) {
+            pts.push_back(*end);
+        }
+        if (plan_len2(pts.back() - p0) < (2 * step) * (2 * step)) {
+            ++out_.lanes_short;
+            continue;
+        }
+        if (!(joined || warren)) {
+            ++out_.lanes_blind;
+            continue;
+        }
+        ++out_.lanes_kept;
+        streets_.push_back(Line{std::move(pts), STREET_LANE, w, 0, ps_.founder_race});
+        lay(streets_.back());
+        mark_lines(streets_.size() - 1, bridges_.size());
+    }
+}
+
 // --- 12 --------------------------------------------------------------------------------------------
 
 void Builder::districts() {
-    const std::int64_t rho_c = f_.core;
     const std::int64_t n = in_.tuning.sectors[static_cast<std::size_t>(ps_.kind - 1)];
     const auto kit_home = [this](std::int64_t race) {
         const auto it = std::lower_bound(in_.kits.begin(), in_.kits.end(), race,
@@ -367,10 +574,7 @@ void Builder::districts() {
         add_part(PART_DISTRICT, static_cast<int>(f_.home_use), ps_.founder_race, 0, 0, v_);
         return;
     }
-    std::array<PlanVec, 16> core{};
-    for (std::size_t k = 0; k < 16; ++k) {
-        core[k] = c_ + plan_off(r_[k] * rho_c / 1000, static_cast<std::int64_t>(k));
-    }
+    const std::array<PlanVec, 16>& core = k_;
     add_part(PART_DISTRICT, ps_.kind == 5 ? DISTRICT_KEEP : DISTRICT_OLD_TOWN, ps_.founder_race, 0, 0, core);
     // races of the sectors (largest remainder)
     const std::vector<std::pair<std::int64_t, std::int64_t>>& shares = ps_.shares;
@@ -411,7 +615,7 @@ void Builder::districts() {
                                                                                  : ps_.founder_race;
         bool craft = false;
         for (const Gate& g : gates_) {
-            craft = craft || plan_mod(g.ray - a, 16) < w;
+            craft = craft || (!g.field && plan_mod(g.ray - a, 16) < w);
         }
         add_part(PART_DISTRICT, craft ? DISTRICT_CRAFT : static_cast<int>(kit_home(race)), race, 0, 0, poly);
     }
@@ -421,8 +625,14 @@ void Builder::districts() {
 
 void Builder::quays_and_landings() {
     const std::int64_t n = in_.n;
+    std::vector<std::pair<std::int64_t, PlanVec>> harbours;
     for (const Gate& g : gates_) {
-        for (const auto& [site, q] : g.harbours) {
+        harbours.insert(harbours.end(), g.harbours.begin(), g.harbours.end());
+    }
+    std::stable_sort(harbours.begin(), harbours.end(),
+                     [](const auto& a, const auto& b) { return a.first < b.first; });
+    {
+        for (const auto& [site, q] : harbours) {
             const PlanVec qm = q + o_;
             const std::int64_t cx = plan_div(qm.x, 16), cy = plan_div(qm.y, 16);
             for (std::size_t d = 0; d < 8; ++d) {
@@ -431,7 +641,7 @@ void Builder::quays_and_landings() {
                     continue;
                 }
                 const std::vector<PlanVec> pts{q, q + PlanVec{8 * geo::D8_DX[d], 8 * geo::D8_DY[d]}};
-                add_part(PART_QUAY, 0, ps_.founder_race, 0, site, pts);
+                add_part(PART_QUAY, 0, ps_.owner_race, 0, site, pts);
                 break;
             }
         }
@@ -451,7 +661,7 @@ void Builder::quays_and_landings() {
         }
         const PlanVec dw{wcell % n - l % n, wcell / n - l / n};
         const std::vector<PlanVec> pts{lc - o_, lc - o_ + PlanVec{8 * dw.x, 8 * dw.y}};
-        add_part(PART_LANDING, 0, ps_.founder_race, 0, r.id, pts);
+        add_part(PART_LANDING, 0, ps_.owner_race, 0, r.id, pts);
     }
 }
 
@@ -535,19 +745,30 @@ PlanResult Builder::build() {
     const bool empty = !has_centre_ || std::all_of(r_.begin(), r_.end(), [](std::int64_t r) { return r == 0; });
     if (empty) {
         out_.empty = true;
+        out_.spike_emptied =
+            has_centre_ && std::any_of(wk_.begin(), wk_.end(), [](std::int64_t r) { return r > 0; });
         if (!has_centre_) {
             c_ = PlanVec{};
         }
         row_values();
         return std::move(out_);
     }
+    // 5.5: the order within a plan
     build_ring();
+    field_gates();
     walls();
     streets();
-    bridges();
+    bridges_from(0);
     raster();
     square();
     landmarks();
+    {
+        const std::size_t first_bridge = bridges_.size();
+        grid();
+        bridges_from(grid_first_);
+        mark_lines(grid_first_, first_bridge);
+    }
+    lanes();
     // assembly in seq order (13)
     add_part(PART_FOOTPRINT, 0, ps_.founder_race, 0, 0, v_);
     if (f_.above < 1000) {

@@ -1474,13 +1474,14 @@ void StageWriter::write_rock_district(const RockDistrictTableRow& row) {
 void StageWriter::write_plan_kit(const PlanKitRow& row) {
     require_open(state_, "write_plan_kit");
     require_next_id("write_plan_kit", "plan_kit", row.race, state_->history_keys.plan_kit);
-    const std::int64_t ints[15] = {row.jitter,    row.max_grade, row.above,      row.weave, row.ring,
-                                   row.grid,      row.street,    row.wall_kind,  row.walled, row.wall_inset,
-                                   row.core,      row.home_use,  row.clear,      row.thin,  row.square};
+    const std::int64_t ints[16] = {row.jitter, row.max_grade, row.above,     row.weave,  row.ring,
+                                   row.grid,   row.street,    row.wall_kind, row.walled, row.wall_inset,
+                                   row.core,   row.home_use,  row.clear,     row.thin,   row.square,
+                                   row.lanes};
     insert_row(state_->db.get(),
                "INSERT INTO plan_kit (race, key, size, rays, jitter, max_grade, above, weave, ring, grid, street, "
-               "wall_kind, walled, wall_inset, core, home_use, clear, thin, square) VALUES (?1, ?2, ?3, ?4, ?5, ?6, "
-               "?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19)",
+               "wall_kind, walled, wall_inset, core, home_use, clear, thin, square, lanes) VALUES (?1, ?2, ?3, ?4, "
+               "?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
                5, ints,
                [&row](detail::Statement& stmt) {
                    int rc = stmt.bind_int64(1, row.race);

@@ -67,7 +67,8 @@ bool kit_canonical(const db::PlanKitRow& r, std::span<const db::RaceRow> races) 
 
 std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> kits,
                                                std::span<const db::SitePlanRow> plans,
-                                               std::span<const db::PlanPartRow> parts, const PlanCheckWorld& w) {
+                                               std::span<const db::PlanPartRow> parts, const PlanCheckWorld& w,
+                                               PlansStats* stats) {
     // PL0
     if (!w.plans_ran) {
         if (!kits.empty() || !plans.empty() || !parts.empty()) {
@@ -197,10 +198,12 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             const db::PlanPartRow& r = parts[i];
             bool ok = true;
             switch (r.kind) {
-                case PART_GATE: ok = road(r.ref) || site_of_kind(r.ref, 10); break;
+                case PART_GATE:
+                    ok = r.use == GATE_FIELD ? r.ref == 0 : (road(r.ref) || site_of_kind(r.ref, 10));
+                    break;
                 case PART_STREET:
-                    if (r.use == STREET_MAIN) {
-                        ok = road(r.ref) || site_of_kind(r.ref, 10);
+                    if (r.use == STREET_MAIN) {  // 0 from a field gate
+                        ok = r.ref == 0 || road(r.ref) || site_of_kind(r.ref, 10);
                     } else if (r.use == STREET_QUAY) {
                         ok = site_of_kind(r.ref, 10);
                     } else {
@@ -261,6 +264,9 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         again = derive_plans(in, 1);
     } catch (const FatalError&) {
         return problem(pid(plans.empty() ? 1 : plans.front().id) + " differs from the rules");
+    }
+    if (stats != nullptr) {
+        *stats = again.stats;
     }
     if (!(again.counters == w.meta.counters)) {
         return problem("meta differs");

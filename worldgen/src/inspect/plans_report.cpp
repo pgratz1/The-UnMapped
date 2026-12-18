@@ -31,7 +31,8 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
             return raw.error();
         }
         const auto num = [](std::int64_t v) { return db::format_i64(v); };
-        std::int64_t standing = 0, ruins = 0, two_kit = 0, mixed = 0, walled = 0, gates = 0, streets = 0, bridges = 0,
+        std::int64_t standing = 0, ruins = 0, two_kit = 0, mixed = 0, walled = 0, gates = 0, field_gates = 0, streets = 0,
+                     lanes = 0, bridges = 0,
                      quays = 0, landings = 0, non_empty = 0, across_max = 0;
         std::array<std::int64_t, 7> landmarks{};
         std::vector<std::pair<std::int64_t, std::int64_t>> by_kit;  // (race, count)
@@ -52,8 +53,14 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
             for (const PlanPart& p : ps) {
                 switch (p.kind) {
                     case derive::PART_WALL: wall = true; break;
-                    case derive::PART_GATE: ++gates; break;
-                    case derive::PART_STREET: ++streets; break;
+                    case derive::PART_GATE:
+                        ++gates;
+                        field_gates += p.use == derive::GATE_FIELD ? 1 : 0;
+                        break;
+                    case derive::PART_STREET:
+                        ++streets;
+                        lanes += p.use == derive::STREET_LANE ? 1 : 0;
+                        break;
                     case derive::PART_BRIDGE: ++bridges; break;
                     case derive::PART_QUAY: ++quays; break;
                     case derive::PART_LANDING: ++landings; break;
@@ -102,7 +109,9 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         line("mixed", num(mixed));
         line("walled", num(walled));
         line("gates", num(gates));
+        line("field_gates", num(field_gates));
         line("streets", num(streets));
+        line("lanes", num(lanes));
         line("bridges", num(bridges));
         std::string lm;
         for (std::size_t i = 0; i < landmarks.size(); ++i) {
@@ -116,7 +125,7 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         line("quays", num(quays));
         line("landings", num(landings));
         line("empty", num(m.empty));
-        line("floor_walled", num(m.floor_walled));
+        line("floor_applied", num(m.floor_applied));
         line("parts", num(static_cast<std::int64_t>(raw.value().size())));
         line("point_bytes", num(point_bytes));
         return out;

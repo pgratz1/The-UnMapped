@@ -31,6 +31,7 @@ struct Line {
 struct Gate {
     int ray = 0;
     int cls = 0;
+    bool field = false;  // 8.1: a field gate (class 1, ref 0)
     std::int64_t ref = 0;
     std::vector<std::pair<std::int64_t, PlanVec>> harbours;  // (site id, quay centre in plan units), ascending id
 };
@@ -64,14 +65,24 @@ private:
     [[nodiscard]] bool built(PlanVec p) const noexcept { return inside_star(c_, w_, p); }
     // 8, 9
     void build_ring();
+    void field_gates();
     void walls();
     void gates();
     void streets();
-    void bridges();
+    void grid();
+    void bridges_from(std::size_t first_street);
     [[nodiscard]] std::int64_t main_width(int cls) const noexcept;
     void store_street(const std::vector<PlanVec>& pts, bool closed, int use, std::int64_t width, std::int64_t ref);
-    [[nodiscard]] std::vector<PlanVec> walk_main(PlanVec g) const;
+    [[nodiscard]] std::vector<PlanVec> walk_main(PlanVec g, int ray) const;
+    [[nodiscard]] bool entry_gate_on(int ray) const noexcept;
+    // 9.4
+    void lanes();
+    [[nodiscard]] bool plot_clear(PlanVec q, std::int64_t w) const noexcept;
+    [[nodiscard]] bool in_core(PlanVec p) const noexcept { return inside_star(c_, k_, p); }
     // 10, 11
+    [[nodiscard]] bool reserved_cell_at(PlanVec p) const noexcept;
+    [[nodiscard]] bool in_any_plot(PlanVec p) const noexcept;
+    void mark_lines(std::size_t first_street, std::size_t first_bridge);
     void raster();
     [[nodiscard]] std::size_t ri(std::int64_t i, std::int64_t j) const noexcept;
     void mark_disc(PlanVec q, std::int64_t w);
@@ -84,7 +95,9 @@ private:
     [[nodiscard]] bool square_fits(const Plot& p) const;
     void square();
     void landmarks();
-    bool place_slot(int use, std::int64_t side, std::int64_t ref, std::int64_t race);
+    bool place_slot(int use, std::int64_t side, std::int64_t ref, std::int64_t race,
+                    std::span<const std::int64_t> rhos);
+    bool place_at_square(std::int64_t side, std::int64_t ref, std::int64_t race);
     // 12, 13
     void districts();
     void quays_and_landings();
@@ -107,8 +120,9 @@ private:
     bool has_centre_ = false;
     int k0_ = 0;
     std::vector<Gate> gates_;
-    std::array<std::int64_t, 16> r_{}, b_{};
-    std::array<PlanVec, 16> v_{}, w_{};
+    std::array<std::int64_t, 16> wk_{}, r_{}, b_{};  // walked, after spikes, build ring
+    std::array<PlanVec, 16> v_{}, w_{}, k_{};         // footprint, build ring, core
+    std::size_t grid_first_ = 0;                       // index of the first grid street in streets_
     std::int64_t sq_ = 0;  // nominal square side (0 none)
     std::vector<Line> walls_, streets_, bridges_;
     std::vector<std::int64_t> street_seq_;  // seq of each stored street

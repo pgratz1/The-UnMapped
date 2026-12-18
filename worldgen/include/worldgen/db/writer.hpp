@@ -675,7 +675,7 @@ struct PlanKitRow {
     std::int64_t size = 0;
     std::vector<std::uint8_t> rays;  // 16 u16 little-endian
     std::int64_t jitter = 0, max_grade = 0, above = 0, weave = 0, ring = 0, grid = 0, street = 0, wall_kind = 0,
-                 walled = 0, wall_inset = 0, core = 0, home_use = 0, clear = 0, thin = 0, square = 0;
+                 walled = 0, wall_inset = 0, core = 0, home_use = 0, clear = 0, thin = 0, square = 0, lanes = 0;
 
     friend bool operator==(const PlanKitRow&, const PlanKitRow&) = default;
 };

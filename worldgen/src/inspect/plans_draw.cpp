@@ -22,7 +22,7 @@ using derive::PlanVec;
 
 constexpr Rgb FOOTPRINT{230, 220, 190}, SURFACE{200, 180, 140}, RIVER{40, 90, 170}, STREET{90, 70, 50},
     BRIDGE{60, 60, 60}, WALL{40, 35, 30}, GATE{230, 200, 60}, PLOT{110, 60, 40}, SQUARE{210, 200, 170},
-    BURIAL{90, 90, 100}, QUAY{120, 90, 60}, OUTLINE{60, 50, 40};
+    BURIAL{90, 90, 100}, QUAY{120, 90, 60}, OUTLINE{60, 50, 40}, ROAD{130, 100, 70};
 
 int sgn(std::int64_t a) noexcept {
     return a > 0 ? 1 : (a < 0 ? -1 : 0);
@@ -175,7 +175,7 @@ std::vector<PlanLegendRow> plan_legend() {
     return {{"footprint", FOOTPRINT}, {"surface", SURFACE},     {"river", RIVER},
             {"street", STREET},       {"bridge", BRIDGE},       {"wall", WALL},
             {"gate", GATE},           {"plot", PLOT},           {"square", SQUARE},
-            {"burial ground", BURIAL}, {"quay or landing", QUAY}, {"dwarf", plan_race_colour("dwarf")},
+            {"burial ground", BURIAL}, {"quay or landing", QUAY}, {"road", ROAD}, {"dwarf", plan_race_colour("dwarf")},
             {"elf", plan_race_colour("elf")}, {"faerie", plan_race_colour("faerie")},
             {"goblin", plan_race_colour("goblin")}, {"human", plan_race_colour("human")},
             {"orc", plan_race_colour("orc")}, {"other race", plan_race_colour("")}};
@@ -192,6 +192,12 @@ PlanBox plan_box(const PlanRow& row, const PlanIndex& index) {
 
 std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::uint8_t> map_rgb,
                                       const derive::PlanGround& ground, std::uint32_t scale) {
+    return render_plan(index, plan, map_rgb, ground, scale, {});
+}
+
+std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::uint8_t> map_rgb,
+                                      const derive::PlanGround& ground, std::uint32_t scale,
+                                      std::span<const RoadRow> roads) {
     const PlanRow* row = index.row(plan);
     if (row == nullptr) {
         throw FatalError("render: no plan " + db::format_i64(plan));
@@ -229,6 +235,83 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
         }
     }
     const std::span<const PlanPart> parts = index.parts(plan);
+    // 21 (L-P12): roads in force at Y_s, outside the footprint only.
+    {
+        const PlanPart* fp = nullptr;
+        for (const PlanPart& p : parts) {
+            if (p.kind == derive::PART_FOOTPRINT) {
+                fp = &p;
+                break;
+            }
+        }
+        const std::vector<PlanVec> foot = fp != nullptr ? to_vecs(fp->points) : std::vector<PlanVec>{};
+        const PlanVec c{row->cx, row->cy};
+        const auto in_foot = [&foot, c](PlanVec p) {
+            if (foot.size() != 16U) {
+                return false;
+            }
+            const auto sg = [](std::int64_t a) { return a > 0 ? 1 : (a < 0 ? -1 : 0); };
+            for (std::size_t k = 0; k < 16; ++k) {
+                const PlanVec a = foot[k], b = foot[(k + 1) % 16];
+                const std::int64_t a2 = derive::plan_cross(a - c, b - c);
+                if (a2 == 0) {
+                    continue;
+                }
+                const int s = sg(a2);
+                const int s1 = sg(derive::plan_cross(a - c, p - c));
+                const int s2 = sg(derive::plan_cross(b - a, p - a));
+                const int s3 = sg(derive::plan_cross(c - b, p - b));
+                if ((s1 == 0 || s1 == s) && (s2 == 0 || s2 == s) && (s3 == 0 || s3 == s)) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        const auto cell_centre = [n, o](std::int32_t cell) {
+            return PlanVec{16 * (cell % n) + 8, 16 * (cell / n) + 8} - o;
+        };
+        const auto open = [&ground](std::int32_t cell) {
+            const std::uint8_t w = ground.water[static_cast<std::size_t>(cell)];
+            return w == 2U || w == 3U;
+        };
+        const std::int64_t bx0 = box.x0, by0 = box.y0, bx1 = box.x0 + box.side - 1, by1 = box.y0 + box.side - 1;
+        for (const RoadRow& r : roads) {
+            if (r.kind < 1 || r.kind > 3 || r.built_year > row->year || (r.ended_year && *r.ended_year <= row->year)) {
+                continue;
+            }
+            const bool in_box = std::any_of(r.cells.begin(), r.cells.end(), [&](std::int32_t cell) {
+                const std::int64_t x = 16 * (cell % n) + 8, y = 16 * (cell / n) + 8;
+                return x >= bx0 && x <= bx1 && y >= by0 && y <= by1;
+            });
+            if (!in_box) {
+                continue;
+            }
+            const std::int64_t width = r.width >= 2 ? 4 : 2;
+            const std::int64_t rad = std::max<std::int64_t>(1, width * scale / 2);
+            for (std::size_t i = 0; i + 1 < r.cells.size(); ++i) {
+                if (open(r.cells[i]) || open(r.cells[i + 1])) {
+                    continue;
+                }
+                const std::vector<PlanVec> seg{cell_centre(r.cells[i]), cell_centre(r.cells[i + 1])};
+                for (const PlanVec q : samples_of(seg)) {
+                    const std::int64_t qx = (q.x - cv.origin.x) * scale + scale / 2;
+                    const std::int64_t qy = (q.y - cv.origin.y) * scale + scale / 2;
+                    for (std::int64_t py = qy - rad; py <= qy + rad; ++py) {
+                        for (std::int64_t px = qx - rad; px <= qx + rad; ++px) {
+                            if ((px - qx) * (px - qx) + (py - qy) * (py - qy) > rad * rad || px < 0 || py < 0 ||
+                                px >= cv.side || py >= cv.side || in_foot(cv.plan_of(px, py))) {
+                                continue;
+                            }
+                            const auto at = static_cast<std::size_t>((py * cv.side + px) * 3);
+                            cv.rgb[at] = ROAD.r;
+                            cv.rgb[at + 1] = ROAD.g;
+                            cv.rgb[at + 2] = ROAD.b;
+                        }
+                    }
+                }
+            }
+        }
+    }
     const std::int64_t strong = row->decay >= 2 ? 10 : 16;
     const auto pass = [&](int kind, const auto& fn) {
         for (const PlanPart& p : parts) {
