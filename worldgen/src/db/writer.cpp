@@ -1480,14 +1480,19 @@ void StageWriter::write_plan_kit(const PlanKitRow& row) {
                                    row.lanes};
     insert_row(state_->db.get(),
                "INSERT INTO plan_kit (race, key, size, rays, jitter, max_grade, above, weave, ring, grid, street, "
-               "wall_kind, walled, wall_inset, core, home_use, clear, thin, square, lanes) VALUES (?1, ?2, ?3, ?4, "
-               "?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)",
+               "wall_kind, walled, wall_inset, core, home_use, clear, thin, square, lanes, lot_w, lot_d, civic, "
+               "tunnel) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, "
+               "?19, ?20, ?21, ?22, ?23, ?24)",
                5, ints,
                [&row](detail::Statement& stmt) {
                    int rc = stmt.bind_int64(1, row.race);
                    if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
                    if (rc == SQLITE_OK) rc = stmt.bind_int64(3, row.size);
                    if (rc == SQLITE_OK) rc = stmt.bind_blob(4, row.rays);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(21, row.lot_w);  // schema 31 (P6-08b 15.1)
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(22, row.lot_d);
+                   if (rc == SQLITE_OK) rc = stmt.bind_blob(23, row.civic);
+                   if (rc == SQLITE_OK) rc = stmt.bind_int64(24, row.tunnel);
                    return rc;
                },
                "plan_kit row " + format_i64(row.race));

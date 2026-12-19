@@ -57,8 +57,18 @@ std::array<PlanFieldSpec, PLAN_KIT_FIELD_COUNT> make_kit_fields() {
     add("thin", 0, 96);
     add("square", 0, 2000);
     add("lanes", 0, 8);
+    // P6-08b 12: optional, absent values give the 0.54.0 rule.
+    const auto opt = [&f, &k](std::string name, std::int64_t lo, std::int64_t hi, std::int64_t absent) {
+        f[k++] = PlanFieldSpec{std::move(name), lo, hi, true, absent, false};
+    };
+    opt("lot_w", 0, 24, 0);
+    opt("lot_d", 4, 32, 12);
+    for (int i = 1; i <= 6; ++i) {
+        opt("civic_" + db::format_i64(i), 0, 23, 0);
+    }
+    opt("tunnel", 0, 8, 0);
     if (k != PLAN_KIT_FIELD_COUNT) {
-        fatal("plans: the kit field table does not hold 33 fields");
+        fatal("plans: the kit field table does not hold 42 fields");
     }
     return f;
 }
@@ -70,7 +80,12 @@ std::int64_t* kit_ptr(PlanKit& t, std::size_t k) noexcept {
                                     &t.grid,   &t.street,    &t.wall_kind, &t.walled, &t.wall_inset,
                                     &t.core,   &t.home_use,  &t.clear,     &t.thin,   &t.square,
                                     &t.lanes};
-    return k - 17 < 16 ? rest[k - 17] : nullptr;
+    if (k - 17 < 16) return rest[k - 17];
+    k -= 33;
+    if (k == 0) return &t.lot_w;
+    if (k == 1) return &t.lot_d;
+    if (k < 8) return &t.civic[k - 2];
+    return k == 8 ? &t.tunnel : nullptr;
 }
 
 std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
@@ -129,8 +144,29 @@ std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
     add("spike", 0, 2000);
     add("grid_river_stop", 0, 1);
     add("landmark_search", 0, 1);
+    // P6-08b 13: optional, absent values give the 0.54.0 rule.
+    const auto opt = [&f, &k](std::string name, std::int64_t lo, std::int64_t hi, std::int64_t absent,
+                              bool off = false) { f[k++] = PlanFieldSpec{std::move(name), lo, hi, true, absent, off}; };
+    opt("frontage", 0, 1, 0);
+    opt("front_m", 1, 8, 3);
+    opt("front_step_m", 2, 16, 4);
+    opt("access_max_m", 0, 64, 0);
+    for (const std::string_view n : KIND_NAMES) {
+        opt("square_floor_" + std::string(n), 0, 60, 0);
+    }
+    for (const std::string_view n : KIND_NAMES) {
+        opt("civic_" + std::string(n), 0, 6, 0);
+    }
+    for (const std::string_view n : {"market_m", "hall_m", "inn_m", "well_m", "smithy_m", "granary_m", "wayshrine_m"}) {
+        opt(std::string(n), 6, 48, 6);
+    }
+    opt("sliver_permille", 0, 1000, 0);
+    opt("centre_step_m", 4, 32, 16);
+    opt("centre_max_m", 48, 128, 48);
+    opt("gate_shore_m", 16, 64, 0, true);  // absent: the sentinel 0 (4.2)
+    opt("lot_run_max", 1, 32, 8);
     if (k != PLANS_FIELD_COUNT) {
-        fatal("plans: the tuning field table does not hold 74 fields");
+        fatal("plans: the tuning field table does not hold 100 fields");
     }
     return f;
 }
@@ -169,7 +205,20 @@ std::int64_t* plans_ptr(PlansTuning& t, std::size_t k) noexcept {
     k -= 5;
     std::int64_t* const r3[6] = {&t.river_step_mm, &t.turn_mm, &t.straight_m, &t.spike, &t.grid_river_stop,
                                  &t.landmark_search};
-    return k < 6 ? r3[k] : nullptr;
+    if (k < 6) return r3[k];
+    k -= 6;
+    std::int64_t* const b4[4] = {&t.frontage, &t.front_m, &t.front_step_m, &t.access_max_m};
+    if (k < 4) return b4[k];
+    k -= 4;
+    if (k < 5) return &t.square_floor[k];
+    k -= 5;
+    if (k < 5) return &t.civic[k];
+    k -= 5;
+    if (k < 7) return &t.civic_m[k];
+    k -= 7;
+    std::int64_t* const b5[5] = {&t.sliver_permille, &t.centre_step_m, &t.centre_max_m, &t.gate_shore_m,
+                                 &t.lot_run_max};
+    return k < 5 ? b5[k] : nullptr;
 }
 
 void put_varint(std::vector<std::uint8_t>& out, std::uint64_t v) {
@@ -280,6 +329,29 @@ std::optional<std::string> plan_kit_values_problem(const PlanKit& k) {
     if (k.home_use != 2 && k.home_use != 6 && k.home_use != 7 && k.home_use != 8) {
         add("plan_kit: home_use is not 2, 6, 7 or 8");
     }
+    // P6-08b 12
+    if (k.lot_w != 0 && (k.lot_w < 4 || k.lot_w > 24)) {
+        add("plan_kit: lot_w is not 0 or 4 to 24");
+    }
+    for (std::size_t i = 0; i < k.civic.size(); ++i) {
+        const std::int64_t u = k.civic[i];
+        if (u != 0 && (u < PLOT_MARKET || u > PLOT_WAYSHRINE)) {
+            add("plan_kit: civic_" + db::format_i64(static_cast<std::int64_t>(i) + 1) + " is not 0 or 17 to 23");
+        }
+    }
+    for (std::size_t i = 0; i < k.civic.size(); ++i) {
+        bool twice = false;
+        for (std::size_t j = 0; j < i; ++j) {
+            twice = twice || (k.civic[i] != 0 && k.civic[j] == k.civic[i]);
+        }
+        if (twice) {
+            add("plan_kit: civic uses are not distinct");
+            break;
+        }
+    }
+    if (k.tunnel != 0 && (k.tunnel < 2 || k.tunnel > 8)) {
+        add("plan_kit: tunnel is not 0 or 2 to 8");
+    }
     if (out.empty()) {
         return std::nullopt;
     }
@@ -360,6 +432,9 @@ std::optional<std::string> plans_order_problem(const PlansTuning& t) {
             break;
         }
     }
+    if (t.centre_step_m > t.centre_max_m) {
+        add("plans: centre_step_m is above centre_max_m");
+    }
     if (out.empty()) {
         return std::nullopt;
     }
@@ -398,9 +473,11 @@ bool plan_use_valid(int kind, int use) noexcept {
         case PART_LANDING: return use == 0;
         case PART_WALL: return use >= 1 && use <= 4;
         case PART_GATE: return use >= GATE_TRAIL && use <= GATE_FIELD;
-        case PART_STREET: return use >= STREET_MAIN && use <= STREET_LANE;
+        case PART_STREET: return use >= STREET_MAIN && use <= STREET_ACCESS;
         case PART_BRIDGE: return use >= STREET_MAIN && use <= STREET_QUAY;
-        case PART_PLOT: return use >= 10 && use <= 16;
+        case PART_PLOT: return use >= 10 && use <= PLOT_WAYSHRINE;
+        case PART_TUNNEL: return use == TUNNEL_HALL;
+        case PART_LOT_ROW: return use >= 1;
         case PART_DISTRICT: return use == 1 || use == 2 || use == 3 || (use >= 5 && use <= 8);
         default: return false;
     }
@@ -643,6 +720,13 @@ std::vector<db::PlanKitRow> plan_kit_rows(std::span<const PlanKit> kits, std::sp
         r.thin = k.thin;
         r.square = k.square;
         r.lanes = k.lanes;
+        r.lot_w = k.lot_w;
+        r.lot_d = k.lot_d;
+        for (const std::int64_t v : k.civic) {
+            r.civic.push_back(static_cast<std::uint8_t>(static_cast<std::uint64_t>(v) & 0xFFU));
+            r.civic.push_back(static_cast<std::uint8_t>((static_cast<std::uint64_t>(v) >> 8U) & 0xFFU));
+        }
+        r.tunnel = k.tunnel;
         out.push_back(std::move(r));
     }
     return out;
@@ -651,7 +735,7 @@ std::vector<db::PlanKitRow> plan_kit_rows(std::span<const PlanKit> kits, std::sp
 std::optional<std::vector<PlanKit>> plan_kits_from_rows(std::span<const db::PlanKitRow> rows) {
     std::vector<PlanKit> out;
     for (const db::PlanKitRow& r : rows) {
-        if (r.rays.size() != 32U) {
+        if (r.rays.size() != 32U || r.civic.size() != 12U) {
             return std::nullopt;
         }
         PlanKit k;
@@ -677,6 +761,12 @@ std::optional<std::vector<PlanKit>> plan_kits_from_rows(std::span<const db::Plan
         k.thin = r.thin;
         k.square = r.square;
         k.lanes = r.lanes;
+        k.lot_w = r.lot_w;
+        k.lot_d = r.lot_d;
+        for (std::size_t i = 0; i < 6; ++i) {
+            k.civic[i] = std::int64_t{r.civic[2 * i]} | (std::int64_t{r.civic[2 * i + 1]} << 8);
+        }
+        k.tunnel = r.tunnel;
         out.push_back(std::move(k));
     }
     std::stable_sort(out.begin(), out.end(), [](const PlanKit& a, const PlanKit& b) { return a.race < b.race; });
@@ -716,6 +806,11 @@ PlansOutput derive_plans(const PlanInputs& in, std::uint32_t threads) {
         out.counters.empty += p.empty ? 1 : 0;
         out.counters.landmarks_unplaced += p.unplaced;
         out.counters.rays_cut += p.rays_cut;
+        out.counters.recentred += p.recentred;
+        out.counters.landmarks_by_access += p.by_access;
+        out.counters.landmarks_unreached += p.unreached;
+        out.counters.civic_unplaced += p.civic_unplaced;
+        out.counters.floor_missed += p.floor_missed;
     }
     return out;
 }
@@ -797,7 +892,18 @@ derive::PlanInputs plan_inputs_from(StageContext& context) {
     const std::int64_t n = context.map_size();
     in.seed = context.seed();
     in.n = n;
-    in.end_year = context.history_params().span;  // E (as the stage marks reads it)
+    // E (P6-08b 9, A4): through plans_end_year, the one reader of the key
+    // history_end_year, which the writer sets from param.history_span (P3-04 9.4).
+    {
+        const std::string span = db::format_i64(context.history_params().span);
+        const std::optional<std::int64_t> e = derive::plans_end_year([&span](const std::string& key) {
+            return key == db::META_HISTORY_END_YEAR ? std::optional<std::string>(span) : std::nullopt;
+        });
+        if (!e) {
+            throw FatalError("plans: input precondition: no history end year");
+        }
+        in.end_year = *e;
+    }
     in.tuning = derive::plans_tuning_from(context.content());
     in.ground.n = n;
     in.ground.elevation = layer_span<std::int16_t>(context, "elevation", n);
@@ -877,6 +983,11 @@ void run_plans(StageContext& context) {
     context.set_meta_integer(derive::PLANS_META_UNPLACED, out.counters.landmarks_unplaced);
     context.set_meta_integer(derive::PLANS_META_FLOOR, out.counters.floor_applied);
     context.set_meta_integer(derive::PLANS_META_RAYS_CUT, out.counters.rays_cut);
+    context.set_meta_integer(derive::PLANS_META_RECENTRED, out.counters.recentred);
+    context.set_meta_integer(derive::PLANS_META_BY_ACCESS, out.counters.landmarks_by_access);
+    context.set_meta_integer(derive::PLANS_META_UNREACHED, out.counters.landmarks_unreached);
+    context.set_meta_integer(derive::PLANS_META_CIVIC_UNPLACED, out.counters.civic_unplaced);
+    context.set_meta_integer(derive::PLANS_META_FLOOR_MISSED, out.counters.floor_missed);
 }
 
 }  // namespace worldgen::stages

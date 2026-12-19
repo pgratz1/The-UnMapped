@@ -828,6 +828,10 @@ Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world) {
         for (std::int64_t* v : rest) {
             *v = c.integer();
         }
+        r.lot_w = c.integer();  // schema 31 (P6-08b 15.1)
+        r.lot_d = c.integer();
+        r.civic = c.blob();
+        r.tunnel = c.integer();
         return r;
     });
 }

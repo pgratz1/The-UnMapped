@@ -1,4 +1,4 @@
-# Settlement plans (spec P6-08 15). Generator 0.54.0. Read by the
+# Settlement plans (spec P6-08 15). Generator 0.55.0. Read by the
 # derivation stage `plans` only; they change nothing but the tables plan_kit,
 # site_plan and plan_part and their meta keys.
 [derive.plans]
@@ -76,3 +76,31 @@ straight_m = 24
 spike = 1350
 grid_river_stop = 1
 landmark_search = 1
+# P6-08b 13: fronting, the square floor, civic plots, recentring, field
+# gates off shores, lot rows.
+frontage = 1
+front_m = 3
+front_step_m = 4
+access_max_m = 32
+square_floor_hamlet = 0
+square_floor_village = 10
+square_floor_town = 16
+square_floor_city = 24
+square_floor_fortress = 12
+civic_hamlet = 0
+civic_village = 1
+civic_town = 3
+civic_city = 5
+civic_fortress = 2
+market_m = 14
+hall_m = 14
+inn_m = 10
+well_m = 6
+smithy_m = 10
+granary_m = 10
+wayshrine_m = 6
+sliver_permille = 500
+centre_step_m = 16
+centre_max_m = 80
+gate_shore_m = 32
+lot_run_max = 8
