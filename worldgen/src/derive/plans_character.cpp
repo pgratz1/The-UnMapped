@@ -288,8 +288,10 @@ void Builder::arcs() {
                         }
                         piece.push_back(sm.samples[q]);
                         Line l{std::move(piece), STREET_ARC, w, 0, ps_.founder_race};
-                        for (std::size_t m = p; m <= q; ++m) {
-                            mark_disc(sm.samples[m], w);
+                        // 10.3 step 4: the piece's samples are marked (integration reading R-2: the samples of the
+                        // stored piece, as a reader recomputes them, not the arc's samples p..q)
+                        for (const PlanVec m : sample_polyline(l.points).samples) {
+                            mark_disc(m, w);
                         }
                         index_line(l);
                         laid.push_back(std::move(l));
@@ -325,16 +327,25 @@ void Builder::galleries() {
             const PlanVec a = w_[ku];
             const std::vector<PlanVec> seg{a, c_ + plan_off(e, k)};
             const Sampled sm = sample_polyline(seg);
+            const auto bad = [this](PlanVec s) {
+                return (!inside(s) && !plan_within_polygon(s, v_, 3)) || open_water(s) ||
+                       std::any_of(plots_.begin(), plots_.end(),
+                                   [s](const Plot& q) { return q.below && plan_strictly_inside(q.c, s); });
+            };
+            std::size_t good = 0;  // samples before the first bad one
+            while (good < sm.samples.size() && !bad(sm.samples[good])) {
+                ++good;
+            }
+            // Integration reading R-4: the stored gallery (A_k, end) is sampled anew by its readers (invariant 19), and
+            // those samples may differ from the long segment's; the end steps back to the farthest good sample whose
+            // stored segment has only good samples.
             std::optional<PlanVec> end;
-            for (const PlanVec s : sm.samples) {
-                const bool bad = (!inside(s) && !plan_within_polygon(s, v_, 3)) || open_water(s) ||
-                                 std::any_of(plots_.begin(), plots_.end(), [s](const Plot& q) {
-                                     return q.below && plan_strictly_inside(q.c, s);
-                                 });
-                if (bad) {
+            for (std::size_t i = good; i-- > 0;) {
+                const std::vector<PlanVec> own = sample_polyline(std::vector<PlanVec>{a, sm.samples[i]}).samples;
+                if (std::none_of(own.begin(), own.end(), bad)) {
+                    end = sm.samples[i];
                     break;
                 }
-                end = s;
             }
             if (!end) {
                 continue;
@@ -450,6 +461,34 @@ void Builder::dwelling_floor() {
     if (in_.tuning.dwelling_floor != 1 || ps_.kind < 2 || ps_.kind > 5 || !dwelling_kit || dwellings_now() > 0) {
         return;
     }
+    // Lead ruling L-C13: when the floor finds no space, the plan's local guild halls (use 32) are removed, last placed
+    // first, and the floor is tried again after each removal. A removed hall's access lane and tunnel leave with it
+    // (their raster marks and street samples stay, as for the square in P6-08c 17 (A4)); it counts as unplaced.
+    while (!dwelling_floor_once()) {
+        std::size_t at = plots_.size();
+        for (std::size_t i = plots_.size(); i-- > 0;) {
+            if (plots_[i].use == PLOT_GUILD_HALL) {
+                at = i;
+                break;
+            }
+        }
+        if (at == plots_.size()) {
+            ++out_.dwelling_missed;
+            return;
+        }
+        const int owner = plots_[at].owner;
+        plots_.erase(plots_.begin() + static_cast<std::ptrdiff_t>(at));
+        const auto drop = [owner](std::vector<Line>& v) {
+            v.erase(std::remove_if(v.begin(), v.end(), [owner](const Line& l) { return l.ref == owner; }), v.end());
+        };
+        drop(access_);
+        drop(tunnels_);
+        unmark_plot(owner);
+        ++out_.guild_hall_unplaced;
+    }
+}
+
+bool Builder::dwelling_floor_once() {
     if (f_.lot_w > 0) {
         const std::array<std::pair<std::int64_t, std::int64_t>, 2> sizes{
             {{f_.lot_w, f_.lot_d}, {std::max<std::int64_t>(4, f_.lot_w / 2 / 2 * 2), std::max<std::int64_t>(4, f_.lot_d / 2)}}};
@@ -501,7 +540,7 @@ void Builder::dwelling_floor() {
                             PlanVec{plan_rnd(row.c[0].x + row.c[1].x, 2), plan_rnd(row.c[0].y + row.c[1].y, 2)});
                         mark_plot(lot, next_owner_++);
                         lots_.push_back(row);
-                        return;
+                        return true;
                     }
                 }
             }
@@ -519,11 +558,11 @@ void Builder::dwelling_floor() {
             }
             if (!kept.empty()) {
                 trunks_.push_back(TrunkRing{j, std::move(kept)});
-                return;
+                return true;
             }
         }
     }
-    ++out_.dwelling_missed;
+    return false;
 }
 
 // --- 10.8: warren loops ---------------------------------------------------------------------------

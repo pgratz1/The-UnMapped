@@ -401,11 +401,12 @@ def kit_columns_055(k):
 # are in docs/reviews/p6-08c-tests-notes.md.
 V056 = False
 # (name, lo, hi, absent, dwarf, elf, faerie, goblin, human, orc), the column order of 15.2
-_K056 = (("terrace_mm", 0, 20000, 0, (0, 2500, 0, 0, 0, 0)), ("gate_only_mm", 0, 100000, 0, (12000, 0, 0, 0, 0, 0)),
+# shipped values as calibrated in integration (gate_only_mm 38500 by L-C12, goblin arc_2 350, faerie trunk_gap_m 8)
+_K056 = (("terrace_mm", 0, 20000, 0, (0, 2500, 0, 0, 0, 0)), ("gate_only_mm", 0, 100000, 0, (38500, 0, 0, 0, 0, 0)),
          ("gate_only_m", 4, 32, 8, (8,) * 6), ("court_m2k", 0, 2000, 0, (340, 0, 0, 0, 0, 0)),
          ("court_max", 100, 950, 950, (700, 950, 950, 950, 950, 950)), ("galleries", 0, 16, 0, (8, 0, 0, 0, 0, 0)),
-         ("arc", 0, 900, 0, (0, 0, 0, 600, 0, 0)), ("arc_2", 0, 900, 0, (0, 0, 0, 850, 0, 0)),
-         ("tunnel_loops", 0, 1, 0, (0, 0, 0, 1, 0, 0)), ("trunk_gap_m", 0, 32, 0, (0, 0, 10, 0, 0, 0)),
+         ("arc", 0, 900, 0, (0, 0, 0, 600, 0, 0)), ("arc_2", 0, 900, 0, (0, 0, 0, 350, 0, 0)),
+         ("tunnel_loops", 0, 1, 0, (0, 0, 0, 1, 0, 0)), ("trunk_gap_m", 0, 32, 0, (0, 0, 8, 0, 0, 0)),
          ("trunk_m", 1, 8, 2, (2, 2, 3, 2, 2, 2)), ("tower_every", 0, 8, 0, (0, 0, 0, 0, 4, 2)),
          ("tower_m", 4, 12, 6, (6,) * 6), ("grid_main", 0, 1, 0, (0, 0, 0, 0, 0, 1)),
          ("veil_m", 0, 200, 0, (0, 0, 20, 0, 0, 0)), ("veil_welcome_m", 0, 1000, 0, (0, 0, 150, 0, 0, 0)),
@@ -432,7 +433,7 @@ _T056 += [("shops_" + k, 0, 8, 0, v) for k, v in zip(KINDS, (0, 0, 1, 3, 1))]
 assert len(_T056) == 40
 TUNING_ABSENT.update({n: a for n, _lo, _hi, a, _v in _T056})
 COUNTERS_056 = ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced",
-                "shop_missed")
+                "shop_missed", "needle_undone")   # L-C10, L-C14: needle_undone stored (meta key 157)
 GREAT_WORDS = {1: "keep", 2: "great hall", 3: "high house", 4: "moot tree", 5: "great burrow", 6: "chieftain's hall"}
 USE_WORDS_056 = {24: "shrine", 25: "sanctum", 26: "harbour house", 27: "old seat", 28: "mine head", 29: "chapter house",
                  30: "great building", 31: "governing house", 32: "guild hall"}
@@ -497,7 +498,7 @@ def use_056():
     META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))
     FIXTURES = FIXTURES_056
     M_USES = M_USES_056
-    assert len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 156
+    assert len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 157
 
 
 def kit_problem_056(k):
@@ -2383,7 +2384,10 @@ def plan_for(ctx, p):
         if name == "burial":
             cs = plot_corners(cc, 8, 0)   # R-16
             bur_pieces = laid_now() + [b6 for bl in br_a for b6 in bl]   # R-6: the bridges laid so far count
-            if frontage and not (street_clear(cs, bur_pieces) and dry1(cs)):   # L-B1, R-3: no street crosses it
+            def on_tower(c2):   # integration reading R-3 (impl note 5): a stored tower is a plot (C-1); never under it
+                smk = sub_mask(c2)
+                return smk is not None and any((smk[1] & tw[4][smk[0]]).any() for tw in towers)
+            if frontage and not (street_clear(cs, bur_pieces) and dry1(cs) and not on_tower(cs)):   # L-B1, R-3
                 bs = 16   # R-2 (integration): shifts r = 2, 4, ..., 16 m: the burial ground stands at or beside its tomb cell
                 found = None
                 pm = plot_mask()
@@ -2559,6 +2563,10 @@ def plan_for(ctx, p):
         streets_g += split_street(pts, width, use, ref, closed)
     for s5 in streets_g:   # 10 (1): grid samples marked once laid (L-P15)
         mark(samples(s5[5])[0], s5[3])
+    if V056:   # integration: 10 (1) marks the bridge samples of 9.3 too, the grid's included (as the generator does)
+        for s5 in streets_g:
+            for b6 in bridges_of(s5):
+                mark(samples(b6[5])[0], b6[3])
     # 9.4 lanes (computed after 11.2; they see the plots and the grid)
     lanes = []
     lane_k = []   # P6-08c 10.3: the ray of each kept lane's P_0
@@ -2726,15 +2734,18 @@ def plan_for(ctx, p):
                     continue
                 E_ = add(C, off(ek, k))
                 Sx = samples([A, E_])[0]
-                end = None
-                for q in Sx:
+
+                def bad_g(q):
                     X1, Y1 = np.array([q[0]], dtype=np.int64), np.array([q[1]], dtype=np.int64)
-                    bad = (not inside1(V, C, q) and not near_boundary(V, q)) or \
+                    return (not inside1(V, C, q) and not near_boundary(V, q)) or \
                         bool(g.open_water(O[0] + X1, O[1] + Y1)[0]) or \
                         any(strictly_in_arr(pq[3], X1, Y1)[0] for pq in bel_plots)
-                    if bad:
-                        break
-                    end = q
+                good = 0
+                while good < len(Sx) and not bad_g(Sx[good]):
+                    good += 1
+                # integration reading R-4: the end steps back until the stored segment's own samples are all good
+                end = next((Sx[i] for i in range(good - 1, -1, -1)
+                            if not any(bad_g(q) for q in samples([A, Sx[i]])[0])), None)
                 if end is None:
                     continue
                 L = isqrt(norm2(sub(end, A)))
@@ -2894,7 +2905,7 @@ def plan_for(ctx, p):
     pl.dwelling_missed = 0
     floor_ring = []
     dwell = sum(lr[1] for lr in lot_rows + below_rows) + sum(len(tr[5]) for tr in trunk_rings)
-    if V056 and ABS(t, "dwelling_floor") == 1 and 2 <= p.kind <= 5 and (lw > 0 or tg_ > 0) and dwell == 0:
+    while V056 and ABS(t, "dwelling_floor") == 1 and 2 <= p.kind <= 5 and (lw > 0 or tg_ > 0) and dwell == 0:
         found = None
         basec[0] = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
         if lw > 0:
@@ -2937,8 +2948,20 @@ def plan_for(ctx, p):
         elif tg_ > 0:
             floor_ring = trunk_rings_of(False)
             found = floor_ring or None
-        if not found:
+        if found:
+            break
+        # L-C13: the local guild halls leave, last placed first, and the floor is tried again; a removed hall's lane
+        # and tunnel leave with it (their marks stay in `line` and in all_laid, as the square's in 17 (A4))
+        halls = [pq for pq in plots if pq[0] == 32]
+        if not halls:
             pl.dwelling_missed = 1
+            break
+        gone = halls[-1]
+        del plots[next(i for i, pq in enumerate(plots) if pq is gone)]
+        acc[:] = [ln for ln in acc if ln[4] is not gone]
+        tunnels[:] = [ln for ln in tunnels if ln[4] is not gone]
+        pl.guild_hall_unplaced += 1
+        pl.plot_log.append((32, gone[1], "-", "removed for the dwelling floor"))
     # P6-08c 10.8 loops
     loops = []
     if KABS(kF, "tunnel_loops") == 1 and below_ok:
@@ -3289,8 +3312,9 @@ def derive(w, t, kits, draws=None):
                              "dwelling_missed": sum(getattr(pl, "dwelling_missed", 0) for pl in plans),
                              "gov_missed": sum(getattr(pl, "gov_missed", 0) for pl in plans),
                              "guild_hall_unplaced": sum(getattr(pl, "guild_hall_unplaced", 0) for pl in plans),
-                             "shop_missed": sum(getattr(pl, "shop_missed", 0) for pl in plans)})
-        res.needle_undone = sum(getattr(pl, "needle_undone", 0) for pl in plans)   # L-C9: counted, not stored (C-25)
+                             "shop_missed": sum(getattr(pl, "shop_missed", 0) for pl in plans),
+                             "needle_undone": sum(getattr(pl, "needle_undone", 0) for pl in plans)})   # L-C10
+        res.needle_undone = res.counters["needle_undone"]
     return res
 
 
@@ -5696,7 +5720,8 @@ def invariant_failures_056(res):
                 if not dry_quad(g, O, pt[5]):
                     f.append("18: p%d part %d (kind %d) has a wet metre" % (pid, i + 1, pt[0]))
         # 19
-        bel = [pt for pt in parts if pt[0] == 7 and not all(inside1(Wr, C, c) for c in pt[5])]
+        # integration: the burial ground is a surface plot by rule (R-20), never a hall below (as the C++ check)
+        bel = [pt for pt in parts if pt[0] == 7 and pt[1] != 16 and not all(inside1(Wr, C, c) for c in pt[5])]
         for i, pt in enumerate(parts):
             if pt[0] == 11 and pt[1] == 3:
                 A, E_ = pt[5]
@@ -5859,7 +5884,8 @@ def plans_lines_r4(res, rows, parts, kinds_at):
             "governing = %d" % cnt(7, 31), "gov_missed = %d" % c["gov_missed"], "guild_halls = %d" % cnt(7, 32),
             "guild_hall_unplaced = %d" % c["guild_hall_unplaced"],
             "shop_rows = %d" % sum(1 for pt in parts if pt[2] == 12 and pt[5] == 1),
-            "shops = %d" % sum(pt[3] for pt in parts if pt[2] == 12 and pt[5] == 1), "shop_missed = %d" % c["shop_missed"]]
+            "shops = %d" % sum(pt[3] for pt in parts if pt[2] == 12 and pt[5] == 1), "shop_missed = %d" % c["shop_missed"],
+            "needle_undone = %d" % c["needle_undone"]]   # L-C10
 
 
 # --- P6-08c vectors and the 24.1 example ------------------------------------------------------------------------------
@@ -6092,7 +6118,7 @@ def corruptions_056(w, res):
     m2["plans.empty"] = str(int(meta["plans.empty"]) + 1)
     add_("meta_empty", mt=m2)
     for cn in ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred", "gov_missed",
-               "guild_hall_unplaced", "shop_missed"):
+               "guild_hall_unplaced", "shop_missed", "needle_undone"):
         m2 = dict(meta)
         m2["plans." + cn] = str(int(meta["plans." + cn]) + 1)
         add_("meta_" + cn, mt=m2)
@@ -6544,7 +6570,7 @@ def selfcheck_056(inputs=INPUTS):
     ex = example24c_lines()
     for k, want in EXAMPLE24C.items():
         ok(want in ex, "24.1 %s: want '%s', got %s" % (k, want, ex))
-    ok(len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 156, "12, 13: field counts (r4)")
+    ok(len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 157, "12, 13: field counts (r4)")
     ok(kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=500)) == "", "r4 12: gate_only_mm 500 accepted")
     ok("gate_only_mm" in kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=499)), "r4 12: gate_only_mm 499 refused")
     ok(kit_problem(dict(shipped_kits()["human"], gov_m=22)) == "plan_kit: gov_m is above great_m", "r4 12: gov_m order")

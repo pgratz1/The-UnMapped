@@ -222,6 +222,7 @@ private:
     void trunk_mark(PlanVec p);
     void trunk_rings();
     void dwelling_floor();
+    [[nodiscard]] bool dwelling_floor_once();
     void loops();
     void terraces();
     [[nodiscard]] std::int64_t dwellings_now() const noexcept;

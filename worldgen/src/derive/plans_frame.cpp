@@ -473,7 +473,6 @@ void Builder::needle_cap() {
         return;
     }
     const auto anchor_holds = [this]() { return inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3); };
-    const bool held = anchor_holds();
     const std::array<std::int64_t, 16> r_before = r_;
     const std::array<PlanVec, 16> v_before = v_;
     const std::int64_t cut_before = out_.rays_cut;
@@ -493,8 +492,8 @@ void Builder::needle_cap() {
     }
     out_.needle_capped = changed ? 1 : 0;
     // Lead ruling L-C9: the cap may never put the anchor outside its footprint (invariant 15 has no exemption).
-    // When the anchor held before the cap and does not after it, the cap is undone and counted.
-    if (changed && held && !anchor_holds()) {
+    // When the capped footprint does not hold the anchor, the cap is undone and counted (integration reading R-1).
+    if (changed && !anchor_holds()) {
         r_ = r_before;
         v_ = v_before;
         out_.rays_cut = cut_before;
