@@ -191,7 +191,15 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
             const history::HistoryTables& t = history->tables;
             in.seed = world.seed();
             in.n = n;
-            in.end_year = t.end_year;
+            // P6-08b 9 (A4): E through plans_end_year; PL0 compares it with the tables'.
+            const std::optional<std::int64_t> end_e =
+                derive::plans_end_year([&world](const std::string& key) { return world.meta(key); });
+            if (!end_e) {
+                return db::Error{db::ErrorCode::meta_value_invalid,
+                                 "world file has no valid meta key 'history_end_year' (stage plans)"};
+            }
+            in.end_year = *end_e;
+            w.history_end_year = t.end_year;
             in.tuning = w.meta.tuning;
             in.ground.n = n;
             in.ground.elevation = elevation;
@@ -264,6 +272,7 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
         ix.has_plans_ = w.plans_ran;
         ix.kits_ = std::move(kits).value();
         ix.counters_ = w.meta.counters;
+        ix.front_m_ = w.plans_ran ? w.meta.tuning.front_m : 3;
         ix.stats_ = std::move(stats);
         if (history != nullptr) {
             for (const db::RaceRow& r : history->tables.races) {
@@ -444,9 +453,10 @@ std::string_view PlanIndex::race_key(std::int64_t race) const noexcept {
 // --- words ---------------------------------------------------------------------------------------
 
 std::string_view plan_part_word(int kind) noexcept {
-    static constexpr std::array<std::string_view, 10> WORDS{"footprint", "surface", "wall",  "gate",  "street",
-                                                            "bridge",    "plot",    "district", "quay", "landing stage"};
-    return kind >= 1 && kind <= 10 ? WORDS[static_cast<std::size_t>(kind - 1)] : std::string_view();
+    static constexpr std::array<std::string_view, 12> WORDS{"footprint", "surface", "wall",  "gate",  "street",
+                                                            "bridge",    "plot",    "district", "quay", "landing stage",
+                                                            "tunnel",    "lot row"};
+    return kind >= 1 && kind <= 12 ? WORDS[static_cast<std::size_t>(kind - 1)] : std::string_view();
 }
 
 std::string_view wall_kind_word(int wall_kind) noexcept {
@@ -463,19 +473,21 @@ std::string_view plan_use_word(int kind, int use) noexcept {
         }
         case derive::PART_STREET:
         case derive::PART_BRIDGE: {  // a bridge has its street's use (1 to 4)
-            static constexpr std::array<std::string_view, 5> W{"main", "ring", "grid", "quay lead", "lane"};
-            const int top = kind == derive::PART_BRIDGE ? 4 : 5;
+            static constexpr std::array<std::string_view, 6> W{"main", "ring", "grid", "quay lead", "lane", "access"};
+            const int top = kind == derive::PART_BRIDGE ? 4 : 6;
             return use >= 1 && use <= top ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
         case derive::PART_PLOT: {
-            static constexpr std::array<std::string_view, 7> W{"square",      "seat",    "temple",       "guild house",
-                                                               "order house", "library", "burial ground"};
-            return use >= 10 && use <= 16 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
+            static constexpr std::array<std::string_view, 14> W{
+                "square", "seat", "temple", "guild house", "order house", "library", "burial ground",
+                "market", "hall", "inn",    "well",        "smithy",      "granary", "wayshrine"};
+            return use >= 10 && use <= 23 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
         }
         case derive::PART_DISTRICT: {
             static constexpr std::array<std::string_view, 8> W{"old town", "homes", "craft", "", "keep", "below", "grove", "warren"};
             return use >= 1 && use <= 8 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
+        case derive::PART_TUNNEL: return use == derive::TUNNEL_HALL ? std::string_view("hall tunnel") : std::string_view();
         default: return {};
     }
 }
@@ -542,6 +554,20 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
     }
     out += wall != 0 ? std::string(wall_kind_word(wall)) + " walls" : std::string("unwalled");
     out += ", " + db::format_i64(gates) + (gates == 1 ? " gate" : " gates");
+    // P6-08b 16: lots and civic uses, before the quarters
+    const std::int64_t lot_count = index.lots(row.id);
+    if (lot_count > 0) {
+        out += ", " + db::format_i64(lot_count) + " lots";
+    }
+    std::string civic;
+    for (const PlanPart& p : ps) {
+        if (p.kind == derive::PART_PLOT && p.use >= derive::PLOT_MARKET && p.use <= derive::PLOT_WAYSHRINE) {
+            civic += (civic.empty() ? "" : ",") + std::string(plan_use_word(p.kind, p.use));
+        }
+    }
+    if (!civic.empty()) {
+        out += ", civic: " + civic;
+    }
     std::stable_sort(quarters.begin(), quarters.end(), [](const auto& a, const auto& b) {
         return a.second != b.second ? a.second > b.second : a.first < b.first;
     });
@@ -553,6 +579,116 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
         }
     }
     return out;
+}
+
+}  // namespace worldgen::inspect
+
+namespace worldgen::inspect {
+
+// --- P6-08b 16 ------------------------------------------------------------------------------------
+
+std::int64_t PlanIndex::lots(std::int64_t plan) const {
+    std::int64_t n = 0;
+    for (const PlanPart& p : parts(plan)) {
+        n += p.kind == derive::PART_LOT_ROW ? p.use : 0;
+    }
+    return n;
+}
+
+const PlanPart* PlanIndex::tunnel_of(std::int64_t plan, int plot_seq) const {
+    for (const PlanPart& p : parts(plan)) {
+        if (p.kind == derive::PART_TUNNEL && p.use == derive::TUNNEL_HALL && p.ref == plot_seq) {
+            return &p;
+        }
+    }
+    return nullptr;
+}
+
+derive::PlanReach PlanIndex::reach(std::int64_t plan, int plot_seq) const {
+    const PlanRow* r = row(plan);
+    const std::span<const PlanPart> ps = parts(plan);
+    if (r == nullptr || plot_seq < 1 || static_cast<std::size_t>(plot_seq) > ps.size()) {
+        return derive::PlanReach::none;
+    }
+    std::vector<derive::PlanShape> shapes;
+    shapes.reserve(ps.size());
+    for (const PlanPart& p : ps) {
+        derive::PlanShape s;
+        s.kind = p.kind;
+        s.use = p.use;
+        s.width = p.width;
+        s.ref = p.ref;
+        for (const PlanPoint& v : p.points) {
+            s.points.push_back(derive::PlanVec{v.u, v.v});
+        }
+        s.below = p.kind == derive::PART_PLOT && below(p);
+        shapes.push_back(std::move(s));
+    }
+    return derive::plan_plot_reach(shapes, static_cast<std::size_t>(plot_seq - 1), derive::PlanVec{r->cx, r->cy},
+                                   front_m_);
+}
+
+bool PlanIndex::fronts(std::int64_t plan, int plot_seq) const {
+    return reach(plan, plot_seq) != derive::PlanReach::none;
+}
+
+std::vector<std::array<PlanPoint, 4>> lot_quads(const PlanPart& lot_row) {
+    std::vector<std::array<PlanPoint, 4>> out;
+    if (lot_row.kind != derive::PART_LOT_ROW || lot_row.points.size() != 4U || lot_row.use < 1) {
+        return out;
+    }
+    const std::int64_t n = lot_row.use;
+    const auto at = [&lot_row](std::size_t i) { return derive::PlanVec{lot_row.points[i].u, lot_row.points[i].v}; };
+    const derive::PlanVec f0 = at(0), f1 = at(1), b0 = at(3), b1 = at(2);
+    const auto lerp = [n](derive::PlanVec a, derive::PlanVec b, std::int64_t i) {
+        return PlanPoint{static_cast<std::int32_t>(a.x + derive::plan_rnd((b.x - a.x) * i, n)),
+                         static_cast<std::int32_t>(a.y + derive::plan_rnd((b.y - a.y) * i, n))};
+    };
+    for (std::int64_t i = 0; i < n; ++i) {
+        out.push_back({lerp(f0, f1, i), lerp(f0, f1, i + 1), lerp(b0, b1, i + 1), lerp(b0, b1, i)});
+    }
+    return out;
+}
+
+PlanDecayStyle plan_decay_style(int decay) noexcept {
+    PlanDecayStyle s;
+    switch (decay) {
+        case 1:
+            s.fill16 = 12;
+            s.plot16 = 12;
+            s.wall_mod = 6;
+            s.wall_keep_lt = 5;
+            break;
+        case 2:
+            s.fill16 = 8;
+            s.plot16 = 8;
+            s.wall_mod = 3;
+            s.wall_keep_lt = 2;
+            s.street16 = 12;
+            s.plot_outline = true;
+            break;
+        case 3:
+            s.fill16 = 0;
+            s.plot16 = 16;
+            s.wall_mod = 2;
+            s.wall_keep_lt = 1;
+            s.street_dotted = true;
+            s.plots_filled = false;
+            s.plot_outline = true;
+            break;
+        case 4:
+            s.fill16 = 0;
+            s.plot16 = 8;
+            s.wall_mod = 4;
+            s.wall_keep_lt = 1;
+            s.streets = false;
+            s.plots_filled = false;
+            s.plot_outline = true;
+            s.lot_outline16 = 8;
+            break;
+        default: break;
+    }
+    return s;
 }
 
 }  // namespace worldgen::inspect

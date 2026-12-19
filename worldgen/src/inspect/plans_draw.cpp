@@ -121,13 +121,21 @@ struct Canvas {
             }
         }
     }
-    void line(const std::vector<PlanVec>& points, std::int64_t width, Rgb c, std::int64_t a) {
+    // Lines by the samples of P6-08 8 as discs of radius width/2 pixels; a
+    // sample i is drawn when keep(i) (P6-08b 8.3: dashes and decay).
+    template <class Keep>
+    void line(const std::vector<PlanVec>& points, std::int64_t width, Rgb c, std::int64_t a, const Keep& keep) {
         const std::int64_t r = std::max<std::int64_t>(1, width * scale / 2);
         if (stamp.empty()) {
             stamp.assign(static_cast<std::size_t>(side * side), 0);
         }
         ++line_id;
-        for (const PlanVec q : samples_of(points)) {
+        const std::vector<PlanVec> ss = samples_of(points);
+        for (std::size_t si = 0; si < ss.size(); ++si) {
+            if (!keep(static_cast<std::int64_t>(si))) {
+                continue;
+            }
+            const PlanVec q = ss[si];
             const std::int64_t cx = (q.x - origin.x) * scale + scale / 2, cy = (q.y - origin.y) * scale + scale / 2;
             for (std::int64_t py = cy - r; py <= cy + r; ++py) {
                 for (std::int64_t px = cx - r; px <= cx + r; ++px) {
@@ -141,6 +149,84 @@ struct Canvas {
                     }
                     stamp[at] = line_id;
                     blend(px, py, c, a);
+                }
+            }
+        }
+    }
+    // P6-08b 8: a thin polyline of `px` pixels: between the pixel centres of
+    // consecutive samples i, i + 1 with keep(i), a Bresenham run of px x px
+    // squares, each pixel blended once.
+    template <class Keep>
+    void stroke(const std::vector<PlanVec>& points, std::int64_t px, Rgb c, std::int64_t a, const Keep& keep) {
+        if (stamp.empty()) {
+            stamp.assign(static_cast<std::size_t>(side * side), 0);
+        }
+        ++line_id;
+        const std::vector<PlanVec> ss = samples_of(points);
+        const auto put = [&](std::int64_t x, std::int64_t y) {
+            for (std::int64_t dy = 0; dy < px; ++dy) {
+                for (std::int64_t dx = 0; dx < px; ++dx) {
+                    const std::int64_t qx = x + dx - px / 2, qy = y + dy - px / 2;
+                    if (qx < 0 || qy < 0 || qx >= side || qy >= side) {
+                        continue;
+                    }
+                    const auto at = static_cast<std::size_t>(qy * side + qx);
+                    if (stamp[at] == line_id) {
+                        continue;
+                    }
+                    stamp[at] = line_id;
+                    blend(qx, qy, c, a);
+                }
+            }
+        };
+        for (std::size_t si = 0; si + 1 < ss.size(); ++si) {
+            if (!keep(static_cast<std::int64_t>(si))) {
+                continue;
+            }
+            std::int64_t x0 = (ss[si].x - origin.x) * scale + scale / 2, y0 = (ss[si].y - origin.y) * scale + scale / 2;
+            const std::int64_t x1 = (ss[si + 1].x - origin.x) * scale + scale / 2;
+            const std::int64_t y1 = (ss[si + 1].y - origin.y) * scale + scale / 2;
+            const std::int64_t dx = x1 > x0 ? x1 - x0 : x0 - x1, dy = -(y1 > y0 ? y1 - y0 : y0 - y1);
+            const std::int64_t sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
+            std::int64_t err = dx + dy;
+            while (true) {
+                put(x0, y0);
+                if (x0 == x1 && y0 == y1) {
+                    break;
+                }
+                const std::int64_t e2 = 2 * err;
+                if (e2 >= dy) {
+                    err += dy;
+                    x0 += sx;
+                }
+                if (e2 <= dx) {
+                    err += dx;
+                    y0 += sy;
+                }
+            }
+        }
+    }
+    // P6-08b 8.1: hatching of a warren district only where it lies inside the surface polygon.
+    void hatch_within(const std::vector<PlanVec>& poly, const std::vector<PlanVec>& clip) {
+        if (poly.size() < 3) {
+            return;
+        }
+        std::int64_t lx = poly[0].x, hx = lx, ly = poly[0].y, hy = ly;
+        for (const PlanVec v : poly) {
+            lx = std::min(lx, v.x);
+            hx = std::max(hx, v.x);
+            ly = std::min(ly, v.y);
+            hy = std::max(hy, v.y);
+        }
+        const std::int64_t px0 = std::max<std::int64_t>(0, (lx - origin.x) * scale);
+        const std::int64_t px1 = std::min(side - 1, (hx - origin.x + 1) * scale - 1);
+        const std::int64_t py0 = std::max<std::int64_t>(0, (ly - origin.y) * scale);
+        const std::int64_t py1 = std::min(side - 1, (hy - origin.y + 1) * scale - 1);
+        for (std::int64_t py = py0; py <= py1; ++py) {
+            for (std::int64_t px = px0; px <= px1; ++px) {
+                const PlanVec q = plan_of(px, py);
+                if (derive::plan_mod(px + py, 4) == 0 && in_polygon(poly, q) && in_polygon(clip, q)) {
+                    blend(px, py, Rgb{40, 40, 40}, 8);
                 }
             }
         }
@@ -180,6 +266,13 @@ Rgb plan_plot_colour(int use) noexcept {
         case derive::PLOT_ORDER: return PLAN_PLOT_ORDER;
         case derive::PLOT_LIBRARY: return PLAN_PLOT_LIBRARY;
         case derive::PLOT_BURIAL: return PLAN_PLOT_BURIAL;
+        case derive::PLOT_MARKET: return PLAN_PLOT_MARKET;
+        case derive::PLOT_HALL: return PLAN_PLOT_HALL;
+        case derive::PLOT_INN: return PLAN_PLOT_INN;
+        case derive::PLOT_WELL: return PLAN_PLOT_WELL;
+        case derive::PLOT_SMITHY: return PLAN_PLOT_SMITHY;
+        case derive::PLOT_GRANARY: return PLAN_PLOT_GRANARY;
+        case derive::PLOT_WAYSHRINE: return PLAN_PLOT_WAYSHRINE;
         default: return PLAN_PLOT_OTHER;
     }
 }
@@ -188,13 +281,19 @@ std::vector<PlanLegendRow> plan_plot_legend() {
     return {{"seat plot", PLAN_PLOT_SEAT},       {"temple plot", PLAN_PLOT_TEMPLE},
             {"guild house plot", PLAN_PLOT_GUILD}, {"order house plot", PLAN_PLOT_ORDER},
             {"library plot", PLAN_PLOT_LIBRARY},   {"other plot", PLAN_PLOT_OTHER},
-            {"square", PLAN_PLOT_SQUARE},          {"burial ground", PLAN_PLOT_BURIAL}};
+            {"square", PLAN_PLOT_SQUARE},          {"burial ground", PLAN_PLOT_BURIAL},
+            {"market", PLAN_PLOT_MARKET},          {"hall", PLAN_PLOT_HALL},
+            {"inn", PLAN_PLOT_INN},                {"well", PLAN_PLOT_WELL},
+            {"smithy", PLAN_PLOT_SMITHY},          {"granary", PLAN_PLOT_GRANARY},
+            {"wayshrine", PLAN_PLOT_WAYSHRINE}};
 }
 
 std::vector<PlanLegendRow> plan_legend() {
     std::vector<PlanLegendRow> out = {{"footprint", FOOTPRINT}, {"surface", SURFACE}, {"river", RIVER},
                                       {"street", STREET},       {"bridge", BRIDGE},   {"wall", WALL},
-                                      {"gate", GATE}};
+                                      {"gate", GATE},           {"lot row", PLAN_LOT_OUTLINE},
+                                      {"access lane", PLAN_ACCESS}, {"tunnel", PLAN_TUNNEL},
+                                      {"hall below", PLAN_TUNNEL},  {"below", PLAN_BELOW}};
     for (PlanLegendRow& r : plan_plot_legend()) {
         out.push_back(std::move(r));
     }
@@ -309,7 +408,8 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
             }
         }
     }
-    const std::int64_t strong = row->decay >= 2 ? 10 : 16;
+    // P6-08b 8: the parts in drawing order, ruins by decay (8.3).
+    const PlanDecayStyle st = plan_decay_style(row->decay);
     const auto pass = [&](int kind, const auto& fn) {
         for (const PlanPart& p : parts) {
             if (p.kind == kind) {
@@ -317,21 +417,86 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
             }
         }
     };
+    const auto closed = [](std::vector<PlanVec> v) {
+        if (!v.empty()) {
+            v.push_back(v.front());
+        }
+        return v;
+    };
+    const auto every = [](std::int64_t) { return true; };
+    const auto dashed = [](std::int64_t i) { return derive::plan_mod(i / 3, 2) == 0; };
+    std::vector<PlanVec> surface;
+    pass(derive::PART_SURFACE, [&](const PlanPart& p) { surface = to_vecs(p.points); });
     pass(derive::PART_FOOTPRINT, [&](const PlanPart& p) { cv.fill(to_vecs(p.points), FOOTPRINT, 3, false); });
     pass(derive::PART_SURFACE, [&](const PlanPart& p) { cv.fill(to_vecs(p.points), SURFACE, 6, false); });
     pass(derive::PART_DISTRICT, [&](const PlanPart& p) {
-        cv.fill(to_vecs(p.points), plan_race_colour(index.race_key(p.race)), 5,
-                p.use == derive::DISTRICT_BELOW || p.use == derive::DISTRICT_WARREN);
+        const std::vector<PlanVec> poly = to_vecs(p.points);
+        if (p.use == derive::DISTRICT_BELOW) {
+            cv.stroke(closed(poly), 1, PLAN_BELOW, 16, dashed);
+            return;
+        }
+        const Rgb colour = plan_race_colour(index.race_key(p.race));
+        if (p.use == derive::DISTRICT_WARREN) {
+            if (!surface.empty()) {
+                cv.hatch_within(poly, surface);
+            }
+            cv.stroke(closed(poly), 1, PLAN_WARREN, 16, every);
+            return;
+        }
+        if (st.fill16 > 0) {
+            cv.fill(poly, colour, 5 * st.fill16 / 16, false);
+        } else {
+            cv.stroke(closed(poly), 1, colour, 16, every);
+        }
     });
-    pass(derive::PART_STREET, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, STREET, 16); });
-    pass(derive::PART_BRIDGE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, BRIDGE, 16); });
-    pass(derive::PART_WALL, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, WALL, strong); });
-    pass(derive::PART_GATE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, GATE, 16); });
+    pass(derive::PART_LOT_ROW, [&](const PlanPart& p) {
+        const std::vector<PlanVec> poly = to_vecs(p.points);
+        const Rgb colour = plan_race_colour(index.race_key(p.race));
+        if (st.fill16 > 0) {
+            cv.fill(poly, colour, PLAN_LOT_FILL16 * st.fill16 / 16, false);
+        }
+        cv.stroke(closed(poly), 1, PLAN_LOT_OUTLINE, st.lot_outline16, every);
+        const std::vector<std::array<PlanPoint, 4>> lots = lot_quads(p);
+        for (std::size_t i = 1; i < lots.size(); ++i) {  // dividers
+            cv.stroke({PlanVec{lots[i][0].u, lots[i][0].v}, PlanVec{lots[i][3].u, lots[i][3].v}}, 1, PLAN_LOT_OUTLINE,
+                      st.lot_outline16, every);
+        }
+    });
+    pass(derive::PART_STREET, [&](const PlanPart& p) {
+        if (!st.streets) {
+            return;
+        }
+        const Rgb colour = p.use == derive::STREET_ACCESS ? PLAN_ACCESS : STREET;
+        if (st.street_dotted) {
+            cv.line(to_vecs(p.points), p.width, colour, st.street16, dashed);
+        } else {
+            cv.line(to_vecs(p.points), p.width, colour, st.street16, every);
+        }
+    });
+    pass(derive::PART_BRIDGE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, BRIDGE, 16, every); });
+    pass(derive::PART_WALL, [&](const PlanPart& p) {
+        const std::int64_t mod = st.wall_mod, keep = st.wall_keep_lt;
+        cv.line(to_vecs(p.points), p.width, WALL, 16,
+                [mod, keep](std::int64_t i) { return derive::plan_mod(i / 6, mod) < keep; });
+    });
+    pass(derive::PART_GATE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, GATE, 16, every); });
     pass(derive::PART_PLOT, [&](const PlanPart& p) {
-        cv.fill(to_vecs(p.points), plan_plot_colour(p.use), strong, false);
+        const std::vector<PlanVec> poly = to_vecs(p.points);
+        const Rgb colour = plan_plot_colour(p.use);
+        if (index.below(p)) {
+            cv.stroke(closed(poly), 2, colour, st.plot16, every);
+            return;
+        }
+        if (st.plots_filled) {
+            cv.fill(poly, colour, st.plot16, false);
+        }
+        if (st.plot_outline) {
+            cv.stroke(closed(poly), 1, colour, st.plots_filled ? 16 : st.plot16, every);
+        }
     });
-    pass(derive::PART_QUAY, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16); });
-    pass(derive::PART_LANDING, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16); });
+    pass(derive::PART_TUNNEL, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, PLAN_TUNNEL, 16, dashed); });
+    pass(derive::PART_QUAY, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16, every); });
+    pass(derive::PART_LANDING, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16, every); });
     return cv.rgb;
 }
 

@@ -60,9 +60,12 @@ inline constexpr std::string_view REPORT_HEADER_V11 = "# worldgen report v11";
 // format build_report emits.
 inline constexpr std::string_view REPORT_HEADER_V12 = "# worldgen report v12";
 // First line of format v13, without its line feed (P6-08 20): v12 with the
-// section [plans] appended last when meta.stages holds plans. This is the
-// format build_report emits.
+// section [plans] appended last when meta.stages holds plans.
 inline constexpr std::string_view REPORT_HEADER_V13 = "# worldgen report v13";
+// First line of format v14, without its line feed (P6-08b 19): v13 with
+// twelve lines appended at the end of [plans]. This is the format
+// build_report emits.
+inline constexpr std::string_view REPORT_HEADER_V14 = "# worldgen report v14";
 
 // Text escaped for a report line (P0-04 7): a backslash becomes "\\", each
 // control byte (0x00-0x1F, 0x7F) becomes "\xHH" with upper-case hex, every
