@@ -47,7 +47,11 @@ Within [B] the floor square (6.1) is a surface plot with an access lane; a squar
 
 ## 6. Goldens
 
-(filled in below)
+- `p6-08b-plans.txt` re-recorded from the reference (`--055 golden`, `golden --check` same, `selfcheck` 0 failures) after the calibration and R-1 to R-11.
+- P6-08 tests: the switch moved to 0.55.0 and the superseded cases retired (`P608_RETIRED_AT_055`): P6-08 14/15 shipped data, 16 schema 30 and 78 meta keys, 18 reader texts, 20 report v13, the four golden world and grid cases, and the CLI report v13 case. P6-08's unit and property cases still run on the 0.55.0 stage; `plans-054` of P6-08b holds 0.54.0's plans byte for byte. `p6-08-plans.txt` is unchanged.
+- Older goldens by L-M1 (commit 43e338a9): p3-01-data, p3-07-report, p4-01-timeline, p4-04-markers, p4-05-browser, p6-07a-rock re-recorded from their references; p6-02, p6-04a, p6-06a, p6-07, p6-07b constant lines only (their `golden` command needs input worlds; the 0.54.0 precedent changed only those lines). No non-version line moved. The 35 `hgrid` lines of p6-07b-floor are untouched.
+- Older C++ test constants at 0.55.0 (commit 62703a2a), with the empty-world and test-pattern hashes, the p0_04 plan_kit DDL, and the ferry data root's plans and kits copied from `game/data`.
+- p0/p1/p3-worlds.txt re-recorded after `world-hashes.sh local linux-gcc-release linux-clang-release`: all 23 cases identical; `expect` passes.
 
 ## 7. Calibration and census
 
@@ -87,3 +91,7 @@ Census at the calibrated values, seeds 0 to 99 (A) and 100 to 199 (B) at 1024, r
 Misses: PB3 and PB4 (hard) by two towns in A and one in B, and by 8 and 9 villages: sliver plans and goblin towns too narrow for the floor's last resort (L-B7 counts below); PB8 at 85% against 98%: goblin towns (84% with 12 lots) and villages at 4 lots are bound by room, not lot size (k2 and k3 give the same goblin count at 4 x 6). Reported, not looped (cap of four sweeps).
 
 L-B7 (kit/kind/standing, plans of a floor kind without a square), pooled: dwarf fortress 3/5/1 346 and 3/5/0 31; goblin 2/5/1 9, 2/2 10, 2/3/1 2; faerie 4/2 7; human 5/2/1 1; orc 6/2/1 5; dwarf 3/2 2, 3/3/1 1.
+
+## 8. For the spec's as-built revision
+
+5.2.1 a square-front slot's axis is the square's own (R-1); the burial ground's search, its bridges and its own lane (L-B1, R-2, R-4, R-6); the 1 m dry test for plots and lots (R-3, L-B6); lots tested as stored rows that front their street (R-5, R-7); `gate_shore_m` absent 16 and the segment test above 16 (R-8); PL0 unreachable from a file (R-9); tunnels with `frontage` 0 (R-10); no zero-length access lane (R-11); PL6 range failures read `meta differs`; `PlanIndex::fronts` covers lot rows; invariant 10 includes the burial ground; the calibrated `lot_w` and `lot_d` of 15; the PB3, PB4 and PB8 misses of section 7 and L-B7 for P6-08c.
