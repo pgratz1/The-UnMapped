@@ -39,7 +39,7 @@
 #include "p6_08c_checks.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608C_API 1
+#define UNMAPPED_P608C_API 1
 
 namespace p608capi {
 

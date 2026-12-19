@@ -27,7 +27,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608C_API 1   // (the same switch as worldgen/tests/derive/p6_08c_api.hpp)
+#define UNMAPPED_P608C_API 1   // (the same switch as worldgen/tests/derive/p6_08c_api.hpp)
 
 namespace {
 
@@ -201,11 +201,12 @@ TEST_CASE("cli P6-08c 8: render --plan draws a gate-only hold, a plan with below
                 below = r[2].integer;
         }
     }
-    int drawn = 0;
+    int drawn = 0, role = 0;
     for (const std::int64_t s : {gate_only, below, veiled, trade}) {
+        ++role;   // integration: one plan may serve two roles, so each role draws its own file
         if (s < 0) continue;
         CAPTURE(s);
-        const fs::path png = sb.file("plan-" + pc::d(s) + ".png");
+        const fs::path png = sb.file("plan-" + pc::d(role) + "-" + pc::d(s) + ".png");
         run_ok(sb, {"render", "--db", u8(db), "--plan", pc::d(s), "--scale", "1", "--out", u8(png)});
         const pngtest::Image img = pngtest::decode(read_bytes(u8(png)));
         REQUIRE(img.ok);

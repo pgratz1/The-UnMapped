@@ -771,7 +771,7 @@ inline World load_world(const std::string& path) {
     if (dt::has_table(r, "settlement_census")) {
         for (const auto& c : dt::rows(r, "settlement_census")) {
             w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
-            w.census_pop[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 4));
+            w.census_pop[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 5));
         }
     }
     for (const auto& c : dt::rows(r, "settlement")) {   // id name x y region founder_civ founded_year founding_event owner kind status pop ruined_year ruin_event ending

@@ -12,6 +12,7 @@ using namespace p608bprop;
 TEST_SUITE("derive") {
 
 TEST_CASE("P6-08b 22 (part b): shipped seeds 5 to 9 at 512 meet invariants 1 to 15; seed 5 is the same at 1 and 4 threads") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 5; seed < 10; ++seed) {
         const std::string tag = "shipped-" + std::to_string(seed);
@@ -21,6 +22,7 @@ TEST_CASE("P6-08b 22 (part b): shipped seeds 5 to 9 at 512 meet invariants 1 to 
 }
 
 TEST_CASE("P6-08b 22, 25.4 (part b): the fixtures meet their invariants") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     check_world("plans-054-0", p608bapi::generated(0, 512, p608bapi::plans_content("054"), "054-0"), false);
     check_world("plans-frontage-off-0", p608bapi::generated(0, 512, p608bapi::plans_content("frontage-off"), "frontage-off-0"));

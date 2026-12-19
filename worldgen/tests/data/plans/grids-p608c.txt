@@ -710,7 +710,7 @@ end
 # tunnel.
 grid c26_mountain
 n 16
-kit dwarf jitter 0
+kit dwarf jitter 0 gate_only_mm 12000
 tuning floor_walled 0 sliver_permille 0 needle_permille 0
 civ 1 1 99 -
 elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410

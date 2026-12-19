@@ -280,6 +280,7 @@ TEST_CASE("P6-08b 12: plan_kit_values refuses lot_w 1 to 3, tunnel 1, a civic us
 }
 
 TEST_CASE("P6-08b 15, 16: schema 31, the 109 meta keys, the 24-column kit table with a 12-byte civic blob, the meta tuning") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -306,6 +307,7 @@ TEST_CASE("P6-08b 15, 16: schema 31, the 109 meta keys, the 24-column kit table 
 }
 
 TEST_CASE("P6-08b 9, 17: PL0, PL3, PL5, PL6 (A1) and PL7 on corrupt copies give the golden's first error") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     const World w = load_world(reader_world());
     const auto cs = corruptions(w);
@@ -326,6 +328,7 @@ TEST_CASE("P6-08b 9, 17: PL0, PL3, PL5, PL6 (A1) and PL7 on corrupt copies give 
 }
 
 TEST_CASE("P6-08b 19: report v14 appends the twelve lines to [plans] in order, the v13 lines unchanged") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     auto opened = worldgen::db::WorldReader::open(reader_world());
     REQUIRE(opened.ok());
@@ -374,6 +377,7 @@ TEST_CASE("P6-08b 8.2, 16: part and use words and the legend's new rows") {
 }
 
 TEST_CASE("P6-08b 16: PlanIndex lots, tunnel_of and fronts agree with the stored parts and the port") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     const World w = load_world(path);

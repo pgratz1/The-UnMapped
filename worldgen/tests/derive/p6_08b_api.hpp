@@ -47,7 +47,7 @@ using p608_f::I64;
 using p608_f::Pt;
 using p608_f::Tuning;
 
-inline constexpr const char* GENERATOR_SPEC = "0.55.0";
+inline constexpr const char* GENERATOR_SPEC = "0.56.0";   // P6-08c integration: the P6-08b cases run on the 0.56.0 stage
 
 #if defined(UNMAPPED_P608B_API)
 inline constexpr bool INTEGRATED = true;
@@ -56,6 +56,7 @@ inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_055() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
 inline bool live() { return INTEGRATED && engine_is_055(); }
+inline bool retired_056() { return worldgen::GENERATOR_VERSION != std::string_view("0.55.0"); }   // P6-08c integration
 
 // --- Fixtures (25.4) ---------------------------------------------------------------------------------------------------
 inline const std::vector<std::string>& fixtures() {
@@ -202,7 +203,18 @@ inline std::optional<std::vector<std::string>> engine_grid_lines(const std::stri
 }  // namespace p608bapi
 #endif
 
-// Every test case that needs the 0.55.0 stage starts with this: before integration it returns (a MESSAGE, no check).
+// P6-08c integration: the cases that hold the 0.55.0 shipped data, schema 31, report v14, the P6-08b reader texts, the
+// P6-08b golden worlds or the scans of invariants 1 to 15 under the 0.55.0 rules are superseded at 0.56.0 by the P6-08c
+// tests (plans-055 holds the plans that do not move, L-C7; the P6-08c scans run invariants 1 to 26) and are retired.
+#define P608B_RETIRED_AT_056()                                                       \
+    do {                                                                             \
+        if (p608bapi::retired_056()) {                                               \
+            MESSAGE("P6-08b case superseded at 0.56.0 by the P6-08c tests: not run"); \
+            return;                                                                  \
+        }                                                                            \
+    } while (false)
+
+// Every test case that needs the 0.56.0 stage starts with this: before integration it returns (a MESSAGE, no check).
 #define P608B_REQUIRE_INTEGRATED()                                                                          \
     do {                                                                                                    \
         if (!p608bapi::live()) {                                                                            \

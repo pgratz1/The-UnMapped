@@ -14,6 +14,7 @@ using namespace p608bprop;
 TEST_SUITE("derive") {
 
 TEST_CASE("P6-08b 22 (part a): shipped seeds 0 to 4 at 512 meet invariants 1 to 15; seed 0 is the same at 1 and 4 threads") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     I64 lot_rows = 0, tunnels = 0, below = 0;
     for (std::uint64_t seed = 0; seed < 5; ++seed) {

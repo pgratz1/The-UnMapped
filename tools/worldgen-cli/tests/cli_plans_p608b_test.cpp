@@ -33,11 +33,19 @@ namespace pb = p608b_f;
 
 bool integrated() {
 #if defined(UNMAPPED_P608B_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.55.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.56.0");   // P6-08c integration
 #else
     return false;
 #endif
 }
+// P6-08c integration: superseded at 0.56.0 by cli_plans_p608c_test.cpp (identity against 0.55.0, report v15).
+#define P608B_CLI_RETIRED_AT_056()                                                          \
+    do {                                                                                    \
+        if (worldgen::GENERATOR_VERSION != std::string_view("0.55.0")) {                    \
+            MESSAGE("P6-08b case superseded at 0.56.0 by the P6-08c tests: not run");       \
+            return;                                                                         \
+        }                                                                                   \
+    } while (false)
 #define P608B_CLI_REQUIRE_INTEGRATED()                                                               \
     do {                                                                                             \
         if (!integrated()) {                                                                         \
@@ -72,6 +80,7 @@ std::map<std::string, std::string> plans_block(const std::string& report) {
 TEST_SUITE("plans") {
 
 TEST_CASE("cli P6-08b 19: report v14's new [plans] lines agree with the stored tables and meta") {
+    P608B_CLI_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const fs::path db = make(sb, "world");
@@ -151,6 +160,7 @@ TEST_CASE("cli P6-08b 8: render --plan draws a ruin of decay 3 or 4 and a dwarf 
 TEST_SUITE("plans-p608b-cli-slow" * doctest::skip()) {
 
 TEST_CASE("cli P6-08b 25.3 (slow): shipped seeds 0 and 1 at 1024 keep every 0.54.0 table but the plan tables, every layer and both history reports") {
+    P608B_CLI_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const std::vector<std::string> want = pb::identity_lines_b();

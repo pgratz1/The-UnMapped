@@ -112,12 +112,14 @@ TEST_CASE("P6-08b 25.3 (golden file): every case has its lines, plans-054 equals
 }
 
 TEST_CASE("P6-08b 25.3: plans-small seeds 0 to 4 at 512 are the golden's") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 5; ++seed)
         check_case("plans-small-" + std::to_string(seed) + "-512", p608bapi::generated(seed, 512, p608bapi::plans_content("small"), "small-" + std::to_string(seed)));
 }
 
 TEST_CASE("P6-08b 25.3, 25.4: plans-054, -frontage-off, -floor seed 0, plans-sliver seed 1 and plans-ferry seed 251 at 512 are the golden's") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     const std::string p054 = p608bapi::generated(0, 512, p608bapi::plans_content("054"), "054-0");
     check_case("plans-054-0-512", p054);
@@ -133,6 +135,7 @@ TEST_CASE("P6-08b 25.3, 25.4: plans-054, -frontage-off, -floor seed 0, plans-sli
 }
 
 TEST_CASE("P6-08b 25.3: the engine's fact lines of the hand grids are the golden's") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     std::vector<std::string> names;
     for (const std::string& l : golden_b("grid ")) {
@@ -155,6 +158,7 @@ TEST_CASE("P6-08b 25.3: the engine's fact lines of the hand grids are the golden
 TEST_SUITE("plans-p608b-slow" * doctest::skip()) {
 
 TEST_CASE("P6-08b 25.3 (slow): shipped seeds 0 and 1 at 1024 are the golden's") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     // The identity of every non-plan table, layer and both history reports against 0.54.0 (p6-08b-identity.txt) is
     // checked by cli_plans_p608b_test.cpp on the same worlds.
     P608B_REQUIRE_INTEGRATED();
@@ -165,6 +169,7 @@ TEST_CASE("P6-08b 25.3 (slow): shipped seeds 0 and 1 at 1024 are the golden's") 
 }
 
 TEST_CASE("P6-08b 25.1 (slow): seed 3 at 2048 meets invariants 1 to 15") {
+    P608B_RETIRED_AT_056();   // P6-08c integration: superseded at 0.56.0
     P608B_REQUIRE_INTEGRATED();
     const std::string path = p608bapi::generated(3, 2048, p608api::shipped(), "shipped-3-2048", 4);
     const World w = load_world(path);

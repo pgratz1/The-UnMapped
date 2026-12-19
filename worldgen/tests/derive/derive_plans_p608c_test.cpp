@@ -1,6 +1,6 @@
 // P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r4, L-C1 to L-C9), 25.6
 // `worldgen-tests-plans-p608c`: the data (22 kit fields, 40 tuning fields, ranges, absent defaults; r4 adds gov_m,
-// guild_halls, shops and 23 tuning fields, gate_only_mm 500, the gov_m and guild-hall order checks), schema 32, the 156
+// guild_halls, shops and 23 tuning fields, gate_only_mm 500, the gov_m and guild-hall order checks), schema 32, the 157
 // meta keys, the reader changes PL0 (A2 guard), PL2, PL3, PL5 (A3), PL6 and the split of 17 (`load` runs PL0 to PL6,
 // `verify` runs PL7) on corrupt copies with the golden file's exact first errors, report v15 (19), the words and the
 // PlanIndex readers of 16.
@@ -171,7 +171,7 @@ std::vector<Corrupt> corruptions(const World& w) {
     out.push_back({"meta_rmin_above_rmax", meta_set("plans.r_min_town", d(rmax + 2))});
     out.push_back({"meta_key_missing", "DELETE FROM meta WHERE key = 'plans.great_missed'"});
     out.push_back({"meta_empty", bump("plans.empty")});
-    for (const char* cn : {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred", "gov_missed", "guild_hall_unplaced", "shop_missed"})
+    for (const char* cn : {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred", "gov_missed", "guild_hall_unplaced", "shop_missed", "needle_undone"})
         out.push_back({std::string("meta_") + cn, bump(std::string("plans.") + cn)});
     out.push_back({"meta_guild_halls_order", meta_set("plans.guild_halls_town", d(std::stoll(w.meta.at("plans.guild_halls_max_town")) + 1))});
     I64 dwarf = -1, human = -1;
@@ -211,14 +211,14 @@ std::vector<Corrupt> corruptions(const World& w) {
 
 TEST_SUITE("derive") {
 
-TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 156 meta keys in key order, the constants") {
+TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 157 meta keys in key order, the constants") {
     CHECK(golden_c("kit_field ").size() == 64U);
     CHECK(golden_c("field ").size() == 140U);
-    CHECK(golden_c("meta_key ").size() == 156U);
+    CHECK(golden_c("meta_key ").size() == 157U);
     std::set<std::string> keys;
     for (const std::string& f : fields_of("field ")) keys.insert("plans." + f);
     for (const std::string& c : counters_c()) keys.insert("plans." + c);
-    CHECK(keys.size() == 156U);
+    CHECK(keys.size() == 157U);
     CHECK(std::vector<std::string>(keys.begin(), keys.end()) == fields_of("meta_key "));
     // the 100 fields of P6-08b and its 42 kit fields keep their names and order at the head of the lists (13)
     const auto f = fields_of("field ");
@@ -233,7 +233,7 @@ TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 156 me
     CHECK(kit_col_c("gov_m") == 43U);
     CHECK(kit_col_c("guild_halls") == 44U);
     CHECK(kit_col_c("shops") == 45U);
-    CHECK(counters_c().size() == 16U);
+    CHECK(counters_c().size() == 17U);
     CHECK(kit_col_c("terrace_mm") == 24U);
     CHECK(kit_col_c("galleries") == 29U);
     CHECK(kit_col_c("great") == 41U);
@@ -326,7 +326,13 @@ TEST_CASE("P6-08c 12, 13: the shipped data gives the golden's fields and kits; p
         REQUIRE(t.count(n) == 1U);
         CHECK(t.at(n) == v);
     }
-    CHECK(p608capi::field_names("derive") == fields_of("field "));
+    {   // integration: the spec gives no order for the tuning table (the engine pairs r_min_<kind> and r_max_<kind>); compare as sets
+        auto a = p608capi::field_names("derive");
+        auto b = fields_of("field ");
+        std::sort(a.begin(), a.end());
+        std::sort(b.begin(), b.end());
+        CHECK(a == b);
+    }
     CHECK(p608capi::field_names("plan_kit") == fields_of("kit_field "));
     const auto kits = p608api::kits_of(p608api::shipped());
     for (const std::string& l : golden_c("kit_c ")) {   // kit_c <race> <the 22 new fields in order>
@@ -463,7 +469,7 @@ TEST_CASE("P6-08c 12: plan_kit_values refuses the [C] values and combinations, e
     }
 }
 
-TEST_CASE("P6-08c 15, 16: schema 32, the 156 meta keys, the 46-column kit table, 23-column site_plan (form last), the meta tuning") {
+TEST_CASE("P6-08c 15, 16: schema 32, the 157 meta keys, the 46-column kit table, 23-column site_plan (form last), the meta tuning") {
     P608C_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -578,12 +584,12 @@ TEST_CASE("P6-08c 19: report v15 appends the thirteen [C] lines and r4's ten to 
         if (eq == std::string::npos) continue;
         want.push_back(l.substr(std::string("case plans-small-0-512 ").size(), eq - std::string("case plans-small-0-512 ").size()));
     }
-    REQUIRE(want.size() == 58U);
+    REQUIRE(want.size() == 59U);
     CHECK(keys == want);
-    const std::vector<std::string> tail(want.end() - 23, want.end());
+    const std::vector<std::string> tail(want.end() - 24, want.end());
     CHECK(tail == std::vector<std::string>{"terraces", "trunks", "towers", "arcs", "galleries", "lots_below", "dwellings_p50_town", "gate_only", "needle_capped",
                                            "great_missed", "dwelling_missed", "veiled", "landmarks_more", "hill", "mountain", "mountain_p_standing", "governing",
-                                           "gov_missed", "guild_halls", "guild_hall_unplaced", "shop_rows", "shops", "shop_missed"});
+                                           "gov_missed", "guild_halls", "guild_hall_unplaced", "shop_rows", "shops", "shop_missed", "needle_undone"});
 }
 
 TEST_CASE("P6-08c 16, 10.7.4, 10.7.5, 10.2 (d): part and use words, plan_great_word, plan_gov_word, plan_form_word") {

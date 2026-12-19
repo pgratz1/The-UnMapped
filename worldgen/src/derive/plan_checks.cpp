@@ -137,7 +137,9 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                         has_id(in.races, p.kit) && has_id(in.races, p.owner_kit) &&
                         // P6-08c 17: the veil
                         p.veil >= 0 && p.veil_welcome >= p.veil && (decay == 0 || (p.veil == 0 && p.veil_welcome == 0)) &&
-                        (p.veil != 0 || p.veil_welcome == 0);
+                        (p.veil != 0 || p.veil_welcome == 0) &&
+                        // P6-08c r4 PL2: form in 0..2 (integration: out of range is a bad value, as the reference)
+                        p.form >= FORM_NONE && p.form <= FORM_MOUNTAIN;
         if (!ok) {
             return problem(pid(p.id) + " has a bad value");
         }
@@ -417,6 +419,25 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         const std::vector<db::PlanKitRow> expect = plan_kit_rows(in.kits, in.races);
         if (expect.size() != kits.size()) {
             return problem("kit " + db::format_i64(kits.empty() ? 0 : kits.back().race) + " differs");
+        }
+    }
+    // PL6: every counter key present and valid; plans.empty equals the plans with no part (integration,
+    // as the reference's C-5).
+    if (w.meta.counters_bad) {
+        return problem("meta differs");
+    }
+    {
+        std::vector<std::uint8_t> has_part(plans.size() + 1, 0);
+        for (const db::PlanPartRow& r : parts) {
+            if (r.plan >= 1 && r.plan <= static_cast<std::int64_t>(plans.size())) {
+                has_part[static_cast<std::size_t>(r.plan)] = 1;
+            }
+        }
+        const auto empty = std::count_if(plans.begin(), plans.end(), [&has_part](const db::SitePlanRow& p) {
+            return has_part[static_cast<std::size_t>(p.id)] == 0U;
+        });
+        if (static_cast<std::int64_t>(empty) != w.meta.counters.empty) {
+            return problem("meta differs");
         }
     }
     // PL6 (P6-08c r4): plans.gate_only equals the number of plans of form 2.

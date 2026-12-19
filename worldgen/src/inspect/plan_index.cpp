@@ -164,10 +164,8 @@ db::Result<PlanIndex> PlanIndex::load_checked(const db::WorldReader& world, cons
         derive::PlanInputs in;
         if (w.plans_ran) {
             w.meta = derive::plans_tuning_from_meta([&world](const std::string& key) { return world.meta(key); });
-            if (w.meta.bad_key) {
-                return db::Error{db::ErrorCode::meta_value_invalid,
-                                 "world file has no valid meta key '" + *w.meta.bad_key + "' (stage plans)"};
-            }
+            // P6-08c 17 (integration): a plans key missing or not valid is PL0's or PL6's "meta differs"
+            // (PlansMeta::tuning_bad, counters_bad), found in its place in the checks.
             if (history == nullptr) {
                 return db::Error{db::ErrorCode::corrupt_layer, "site_plan: the world has no history for the plans"};
             }

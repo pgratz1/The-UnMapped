@@ -71,7 +71,7 @@ inline std::size_t kit_col_c(const std::string& name) {
     return static_cast<std::size_t>(std::find(c.begin(), c.end(), name) - c.begin());
 }
 inline const std::vector<std::string>& new_counters_c() {
-    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced", "shop_missed"};
+    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced", "shop_missed", "needle_undone"};
     return c;
 }
 inline const std::vector<std::string>& counters_c() {
@@ -470,7 +470,11 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
             bool on_ray = false;
             for (int k = 0; k < 16 && !on_ray; ++k) {
                 const auto ku = static_cast<std::size_t>(k);
-                if (v.Wr[ku] != A) continue;
+                // integration: the view cannot always rebuild W_k (the court of 10.2 (a)); A must be a point
+                // C + off(b, k) of ray k with b even and at most r_k, as W_k is (the reference checks W_k itself)
+                bool a_on_k = v.Wr[ku] == A;
+                for (I64 b = 0; !a_on_k && b <= v.r[ku]; b += 2) a_on_k = add(v.C, off(b, k)) == A;
+                if (!a_on_k) continue;
                 const Pt end = add(v.C, off(((v.r[ku] - 2) / 2) * 2, k));
                 const auto S = samples({A, end}).s;
                 on_ray = std::find(S.begin(), S.end(), E) != S.end();

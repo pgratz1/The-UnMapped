@@ -227,6 +227,9 @@ struct PlansMeta {
     // P6-08b 9 (A1): the tuning read from meta fails plans_order or
     // plans_values; PL6 then gives "meta differs" before PL7 runs.
     bool tuning_bad = false;
+    // P6-08c 17 (integration): a counter key missing or not valid; PL6 gives "meta differs" (a tuning key missing or
+    // not valid sets tuning_bad, PL0's "meta differs").
+    bool counters_bad = false;
 };
 // meta(key) gives the text, nullopt when absent.
 template <class MetaFn>
@@ -508,8 +511,11 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(key));
         const PlanFieldSpec& f = plans_fields()[k];
         if (!v) {
-            r.bad_key = key;
-            return r;
+            if (!r.bad_key) {
+                r.bad_key = key;
+            }
+            r.tuning_bad = true;   // P6-08c 17: PL0 "meta differs" (integration)
+            continue;
         }
         if ((*v < f.min || *v > f.max) && !(f.off && *v == f.absent)) {
             r.tuning_bad = true;   // P6-08b PL6: a value out of range is `meta differs`
@@ -535,8 +541,11 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
     for (std::size_t i = 0; i < PLANS_COUNTER_COUNT; ++i) {
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(keys[i]));
         if (!v || *v < 0 || (i == 2 && *v > 1)) {
-            r.bad_key = keys[i];
-            return r;
+            if (!r.bad_key) {
+                r.bad_key = keys[i];
+            }
+            r.counters_bad = true;   // P6-08c 17: PL6 "meta differs" (integration)
+            continue;
         }
         *out[i] = *v;
     }
