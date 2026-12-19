@@ -10,6 +10,7 @@
 #include <cstdlib>
 #include <iostream>
 #include <map>
+#include <optional>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -20,6 +21,26 @@
 #include "worldgen/inspect/plan_index.hpp"
 
 namespace {
+
+// An environment variable, portably (MSVC deprecates std::getenv, C4996).
+std::optional<std::string> engineer_env(const char* name) {
+#if defined(_MSC_VER)
+    char* value = nullptr;
+    std::size_t len = 0;
+    if (_dupenv_s(&value, &len, name) != 0 || value == nullptr) {
+        return std::nullopt;
+    }
+    std::string out(value);
+    std::free(value);
+    return out;
+#else
+    const char* value = std::getenv(name);
+    if (value == nullptr) {
+        return std::nullopt;
+    }
+    return std::string(value);
+#endif
+}
 
 namespace wd = worldgen::derive;
 namespace wi = worldgen::inspect;
@@ -35,11 +56,11 @@ std::vector<wd::PlanVec> vecs(const std::vector<wi::PlanPoint>& p) {
 }  // namespace
 
 TEST_CASE("p6-08b engineer: measure worlds") {
-    const char* env = std::getenv("UNMAPPED_P608B_WORLDS");
-    if (env == nullptr) {
+    const std::optional<std::string> env = engineer_env("UNMAPPED_P608B_WORLDS");
+    if (!env) {
         return;
     }
-    std::stringstream list(env);
+    std::stringstream list(*env);
     std::string path;
     while (std::getline(list, path, ':')) {
         auto opened = worldgen::db::WorldReader::open(path);
@@ -93,7 +114,7 @@ TEST_CASE("p6-08b engineer: measure worlds") {
                         const bool plot = o.kind == wd::PART_PLOT && o.use != wd::PLOT_SQUARE && !ix.below(o);
                         const bool lot = o.kind == wd::PART_LOT_ROW;
                         if ((plot || lot) && wd::plan_strictly_inside(vecs(o.points), q)) {
-                            if (!counted && std::getenv("UNMAPPED_P608B_DETAIL") != nullptr) {
+                            if (!counted && engineer_env("UNMAPPED_P608B_DETAIL").has_value()) {
                                 std::cout << "  cross plan " << r.id << " kind " << ix.kind(r.id) << " kit " << r.kit
                                           << " decay " << r.decay << " part " << p.seq << " k" << p.kind << " u"
                                           << p.use << " in " << o.seq << " k" << o.kind << " u" << o.use << " at "
