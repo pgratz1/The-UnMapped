@@ -23,7 +23,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.54.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0");
 #else
     return false;
 #endif
@@ -96,7 +96,7 @@ TEST_CASE("cli P6-07 9, 13, 15 invariant 1: the five tables in hash --detail, re
     const ProcessResult ru = sb.cli({"report", "--db", u8(until)});
     REQUIRE(rf.exit_code == EXIT_OK);
     REQUIRE(ru.exit_code == EXIT_OK);
-    CHECK(starts_with(rf.out, "# worldgen report v13"));
+    CHECK(starts_with(rf.out, "# worldgen report v14"));
     const auto ch = block_of(rf.out, "chronicles");
     REQUIRE(ch.size() == 6U);
     const std::vector<std::string> ck = {"chronicles = ", "by_kind = ", "by_state = ", "in_dungeons = ", "survived = "};

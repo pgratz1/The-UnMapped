@@ -31,7 +31,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P605_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.54.0")));   // P6-04a: no mark moves
+    return worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0")));   // P6-04a: no mark moves
 #else
     return false;
 #endif
@@ -96,8 +96,8 @@ TEST_CASE("cli P6-05 3, 13, 17 invariant 5: --until sites and --until marks; rep
         CHECK(detail_of(sb, full) == detail_of(sb, dflt));
     }
     const std::string rs = report_of(sb, sites), rf = report_of(sb, full);
-    CHECK(starts_with(rs, "# worldgen report v13\n"));
-    CHECK(starts_with(rf, "# worldgen report v13\n"));
+    CHECK(starts_with(rs, "# worldgen report v14\n"));
+    CHECK(starts_with(rf, "# worldgen report v14\n"));
     CHECK(rs.find("[land_marks]") == std::string::npos);
     const std::size_t at = rf.find("\n[land_marks]\n");
     REQUIRE(at != std::string::npos);

@@ -492,10 +492,10 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     REQUIRE_FALSE(bytes.empty());
     CHECK(dbtest::read_file(dir.file("content.db")) == bytes);
     // The empty world of seed 0 with the content hash of no data, generator
-    // 0.54.0 (schema version 30; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
+    // 0.55.0 (schema version 30; P6-08: 75 pages, bytes moved by meta and the three plan tables; 0.53.0: schema 29; P6-07b: bytes moved only by meta; P6-07: five hook tables, 70 pages; bytes moved only by meta and the new tables). The CLI case empty-seed-0 of P0-04 section 9 carries the content
     // hash of the shipped data since the `worldgen` kind was registered
     // (P0-03 amendment 17), so it differs from this value.
-    CHECK(worldgen::sha256_hex(bytes) == "50eb86e1df1eef853d3c1f77c5fde8caffbeadcd5ba361a47585435846740565");
+    CHECK(worldgen::sha256_hex(bytes) == "d2e121c28317ea112ca242de79226df0231ed01cd3573c4f26f722bed5eaa8f9");
     // The test pattern at several thread counts: identical bytes.
     worldgen::WorldParams t;
     t.seed = 0;
@@ -508,7 +508,7 @@ TEST_CASE("generate P1-00 10.1: --until none and every thread count give the P0 
     const auto tp = dbtest::read_file(dir.file("tp1.db"));
     CHECK(dbtest::read_file(dir.file("tp2.db")) == tp);
     CHECK(dbtest::read_file(dir.file("tp5.db")) == tp);
-    CHECK(worldgen::sha256_hex(tp) == "3a2f965eb62623f745f6c0f2a119cd596809afbe7d9105d0deca11591b581e90");  // content hash of no data, generator 0.54.0 (schema 30)
+    CHECK(worldgen::sha256_hex(tp) == "cb338d8f73acbee27db60df70d5ed763b34dc49824f2a60be6049d860feb2a07");  // content hash of no data, generator 0.55.0 (schema 31)
 }
 
 TEST_CASE("generate: an unusable stage limit, or a content hash that does not match, is fatal and leaves nothing") {

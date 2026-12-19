@@ -116,7 +116,7 @@ TEST_CASE("P6-07a 16 invariant 4, 17 RC2 (slow): seeds 0 and 1 at 1024 keep ever
         std::istringstream in(worldgen::inspect::format_detail(file.value(), det.value()));
         for (std::string l; std::getline(in, l);) {
             bool drop = false;
-            // P6-08 (0.54.0): the three plan tables of a later stage are not this stage's
+            // P6-08 (0.55.0): the three plan tables of a later stage are not this stage's
             for (const char* p : {"file ", "schema ", "table meta ", "table layer ", "table rock_district ", "layer rock_district ", "table plan_kit ",
                                   "table site_plan ", "table plan_part "})
                 drop = drop || l.rfind(p, 0) == 0;

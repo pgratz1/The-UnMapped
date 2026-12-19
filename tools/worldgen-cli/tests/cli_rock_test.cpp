@@ -30,7 +30,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P607A_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.54.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.55.0");
 #else
     return false;
 #endif
@@ -104,8 +104,8 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until hooks skips rock; report v1
         CHECK(b.value().read_layer("rock_district").ok());
     }
     const std::string rh = report_of(sb, hooks), rf = report_of(sb, full);
-    CHECK(starts_with(rh, "# worldgen report v13\n"));
-    CHECK(starts_with(rf, "# worldgen report v13\n"));
+    CHECK(starts_with(rh, "# worldgen report v14\n"));
+    CHECK(starts_with(rf, "# worldgen report v14\n"));
     CHECK(rh.find("[rock]") == std::string::npos);
     const std::size_t at = rf.find("\n[rock]\n");
     REQUIRE(at != std::string::npos);

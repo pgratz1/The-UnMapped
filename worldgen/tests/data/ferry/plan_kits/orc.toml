@@ -1,4 +1,4 @@
-# Settlement plan kit of the orc (spec P6-08 14). Generator 0.54.0. Read by
+# Settlement plan kit of the orc (spec P6-08 14). Generator 0.55.0. Read by
 # the derivation stage `plans` only. Rays are counted from the plan axis.
 [plan_kit.orc]
 size = 1000
@@ -34,3 +34,13 @@ clear = 1000
 thin = 40
 square = 1200
 lanes = 0
+# P6-08b 12: house lots, civic plots in order, hall tunnels.
+lot_w = 6
+lot_d = 10
+civic_1 = 18
+civic_2 = 21
+civic_3 = 17
+civic_4 = 20
+civic_5 = 22
+civic_6 = 19
+tunnel = 0

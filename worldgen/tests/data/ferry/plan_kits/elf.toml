@@ -1,4 +1,4 @@
-# Settlement plan kit of the elf (spec P6-08 14). Generator 0.54.0. Read by
+# Settlement plan kit of the elf (spec P6-08 14). Generator 0.55.0. Read by
 # the derivation stage `plans` only. Rays are counted from the plan axis.
 [plan_kit.elf]
 size = 1000
@@ -34,3 +34,13 @@ clear = 600
 thin = 48
 square = 800
 lanes = 2
+# P6-08b 12: house lots, civic plots in order, hall tunnels.
+lot_w = 8
+lot_d = 12
+civic_1 = 18
+civic_2 = 20
+civic_3 = 17
+civic_4 = 23
+civic_5 = 19
+civic_6 = 0
+tunnel = 0

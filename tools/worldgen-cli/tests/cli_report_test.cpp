@@ -59,7 +59,7 @@ TEST_CASE("cli 12.4: escaping in meta values (test-only world)") {
         return world;
     };
     auto report_with_line = [](const std::string& line) {
-        std::string s = "# worldgen report v13\n[meta]\n";
+        std::string s = "# worldgen report v14\n[meta]\n";
         for (const auto& [k, v] : cli_meta_rows(0)) {
             s += v.empty() ? k + " =\n" : k + " = " + v + "\n";
         }
@@ -96,7 +96,7 @@ TEST_CASE("cli 12.4: test-pattern world") {
     const std::vector<std::string> lines = lines_of(r.out);
     REQUIRE(lines.size() == 82);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; FA-03 12.1: guild_kind; 17 meta rows and 37 tables since schema 15 (P5-08 9)
     CHECK(r.out.back() == '\n');
-    CHECK(lines[0] == "# worldgen report v13");
+    CHECK(lines[0] == "# worldgen report v14");
     CHECK(lines[1] == "[meta]");
     CHECK(lines[18] == "stages = test_pattern");
     CHECK(lines[19] == "[tables]");
