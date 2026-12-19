@@ -61,3 +61,6 @@ veil_welcome_m = 0
 lot_vary = 3
 great = 3
 great_m = 16
+gov_m = 12
+guild_halls = 1
+shops = 1

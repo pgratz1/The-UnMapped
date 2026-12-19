@@ -172,6 +172,8 @@ def shipped_kits():
             k.update({f[0]: f[4][i] for f in _K056})
             if key == "orc":
                 k["grid"] = 30
+            if key == "faerie":   # r4 (10.15): well, market, hall, wayshrine (the market glade)
+                k.update({"civic_%d" % (j + 1): v for j, v in enumerate((20, 17, 18, 23, 0, 0))})
         kits[key] = k
     return kits
 
@@ -264,6 +266,10 @@ def plans_order(t):
         out.append("plans: river half widths descend")
     if V055 and ABS(t, "centre_step_m") > ABS(t, "centre_max_m"):   # P6-08b 13
         out.append("plans: centre_step_m is above centre_max_m")
+    if V056:   # P6-08c r4 13: one check per kind, in kind order
+        for k in KINDS:
+            if ABS(t, "guild_halls_" + k) > ABS(t, "guild_halls_max_" + k):
+                out.append("plans: guild_halls_%s is above guild_halls_max_%s" % (k, k))
     return "; ".join(out)
 
 
@@ -404,8 +410,11 @@ _K056 = (("terrace_mm", 0, 20000, 0, (0, 2500, 0, 0, 0, 0)), ("gate_only_mm", 0,
          ("tower_m", 4, 12, 6, (6,) * 6), ("grid_main", 0, 1, 0, (0, 0, 0, 0, 0, 1)),
          ("veil_m", 0, 200, 0, (0, 0, 20, 0, 0, 0)), ("veil_welcome_m", 0, 1000, 0, (0, 0, 150, 0, 0, 0)),
          ("lot_vary", 0, 8, 0, (0, 3, 0, 0, 2, 0)), ("great", 0, 6, 0, (2, 3, 4, 5, 1, 6)),
-         ("great_m", 6, 48, 16, (20, 16, 12, 14, 20, 20)))
-assert len(_K056) == 19
+         ("great_m", 6, 48, 16, (20, 16, 12, 14, 20, 20)),
+         # r4 (10.7.5, 10.14, 10.15)
+         ("gov_m", 6, 48, 12, (14, 12, 8, 10, 14, 14)), ("guild_halls", 0, 1, 0, (1, 1, 0, 1, 1, 1)),
+         ("shops", 0, 1, 0, (1, 1, 0, 1, 1, 1)))
+assert len(_K056) == 22
 KIT_NAMES_056 = tuple(f[0] for f in _K056)
 KIT_ABSENT.update({f[0]: f[3] for f in _K056})   # absent at 0.55.0 too: every [C] step is then a no-op
 _T056 = [("terrace_max", 0, 16, 0, 8), ("trunk_keep", 0, 1000, 0, 700)]
@@ -414,19 +423,31 @@ _T056 += [("chapter_max", 0, 8, 0, 2)]
 _T056 += [("great_" + k, 0, 1, 0, v) for k, v in zip(KINDS, (0, 0, 0, 1, 1))]
 _T056 += [("seat_near_permille", 0, 1000, 0, 400), ("needle_permille", 0, 10000, 0, 2500), ("needle_floor_m", 4, 64, 16, 16),
           ("dwelling_floor", 0, 1, 0, 1)]
-assert len(_T056) == 17
+# r4 (10.7.5, 10.14, 10.15), in the order of 13's table
+_T056 += [("gov_" + k, 0, 1, 0, v) for k, v in zip(KINDS, (0, 0, 1, 0, 0))]
+_T056 += [("guild_halls_" + k, 0, 4, 0, v) for k, v in zip(KINDS, (0, 0, 1, 2, 1))]
+_T056 += [("guild_halls_max_" + k, 0, 8, 0, v) for k, v in zip(KINDS, (0, 0, 2, 4, 2))]
+_T056 += [("guild_hall_pop", 500, 20000, 3000, 3000), ("guild_hall_m", 6, 48, 6, 10), ("shop_m", 0, 200, 0, 40)]
+_T056 += [("shops_" + k, 0, 8, 0, v) for k, v in zip(KINDS, (0, 0, 1, 3, 1))]
+assert len(_T056) == 40
 TUNING_ABSENT.update({n: a for n, _lo, _hi, a, _v in _T056})
-COUNTERS_056 = ("gate_only", "needle_capped", "great_missed", "dwelling_missed")
+COUNTERS_056 = ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced",
+                "shop_missed")
 GREAT_WORDS = {1: "keep", 2: "great hall", 3: "high house", 4: "moot tree", 5: "great burrow", 6: "chieftain's hall"}
 USE_WORDS_056 = {24: "shrine", 25: "sanctum", 26: "harbour house", 27: "old seat", 28: "mine head", 29: "chapter house",
-                 30: "great building"}
-M_USES_056 = (11, 12, 13, 27, 30)   # 3: [C] adds the old seat and the great building to M
+                 30: "great building", 31: "governing house", 32: "guild hall"}
+GOV_WORDS = {1: "reeve's hall", 2: "thane's hall", 3: "warden's house", 4: "elder's bower", 5: "boss's den",
+             6: "war chief's lodge"}   # r4 10.7.5 `plan_gov_word`
+FORM_WORDS = {1: "hill", 2: "mountain"}   # r4 10.2 (d) `plan_form_word`
+M_USES_056 = (11, 12, 13, 27, 30, 31)   # 3: [C] adds the old seat and the great building to M; r4 the governing house
 STREAMS_056 = (("derive.plans.trunk", 171), ("derive.plans.lot", 172))
 # 25.6 fixtures: (tuning edits, kit edits); "055" removes every [C] field and restores orc grid 24 (goblin above stays 600)
 FIXTURES_056 = {
     "small": ({}, {}),
     "055": (dict((n, a) for n, _lo, _hi, a, _v in _T056), dict((key, dict([(f[0], f[3]) for f in _K056] +
-                                                                           ([("grid", 24)] if key == "orc" else [])))
+                                                                           ([("grid", 24)] if key == "orc" else []) +
+                                                                           ([("civic_2", 18), ("civic_3", 23), ("civic_4", 17)]
+                                                                            if key == "faerie" else [])))
                                                               for key in RACE_KEYS)),
     # C-21: steeper ground does not exist in a shipped world on demand, so the gate-only fixture lowers the bound until
     # some dwarf holds of the small worlds pass it (and keeps galleries and courts)
@@ -434,8 +455,13 @@ FIXTURES_056 = {
     # C-22: the veil fixture gives the elf and human kits a veil too, so that a plan held by another people is tested
     "veil": ({}, {"human": {"veil_m": 30, "veil_welcome_m": 60}}),
     # great buildings in towns too, more chapter houses, small landmark sides so that more history rows find room
-    "great": ({"great_town": 1, "great_village": 1, "chapter_max": 8, "shrine_m": 6, "sanctum_m": 6, "harbour_m": 6,
+    # r4: towns keep `great_town` 0, so they take governing houses (10.7.5); villages get great buildings
+    "great": ({"great_village": 1, "chapter_max": 8, "shrine_m": 6, "sanctum_m": 6, "harbour_m": 6,
                "mine_m": 6, "chapter_m": 6}, {}),
+    # r4 (25.6a) trade: more guild halls per head, shop rows only by the floor in towns (shop_m 1 leaves (s2) almost
+    # nothing), larger floors, and halls and shops in villages too
+    "trade": ({"guild_hall_pop": 1000, "shop_m": 1, "shops_town": 3, "shops_city": 6, "guild_halls_village": 1,
+               "guild_halls_max_village": 1, "shops_village": 1}, {}),
     # the needle cap on every plan of fill below 900 (sliver bound raised, cap tight)
     "needle": ({"sliver_permille": 900, "needle_permille": 1000, "needle_floor_m": 4}, {}),
     # the dwelling floor: lots too long to fit (lot_w 24, lot_d 32) and faerie rings never kept (trunk_keep 0)
@@ -443,7 +469,7 @@ FIXTURES_056 = {
                                   "orc": {"lot_w": 24, "lot_d": 32}, "goblin": {"lot_w": 24, "lot_d": 32}}),
 }
 FIXTURE_DIRS_056 = {"small": "p608c-small", "055": "p608c-055", "gate-only": "p608c-gate-only", "veil": "p608c-veil",
-                    "great": "p608c-great", "needle": "p608c-needle", "floor": "p608c-floor"}
+                    "great": "p608c-great", "needle": "p608c-needle", "floor": "p608c-floor", "trade": "p608c-trade"}
 
 
 def use_056():
@@ -471,7 +497,7 @@ def use_056():
     META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))
     FIXTURES = FIXTURES_056
     M_USES = M_USES_056
-    assert len(KIT_FIELDS) == 61 and len(TUNING_FIELDS) == 117 and len(META_KEYS) == 130
+    assert len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 156
 
 
 def kit_problem_056(k):
@@ -479,7 +505,7 @@ def kit_problem_056(k):
     for n, lo, hi, _a, _v in _K056:
         if not lo <= KABS(k, n) <= hi:
             return "plan_kit: %s is not in range" % n
-    for n, lo in (("terrace_mm", 1000), ("gate_only_mm", 2000), ("arc", 200), ("arc_2", 200), ("trunk_gap_m", 4),
+    for n, lo in (("terrace_mm", 1000), ("gate_only_mm", 500), ("arc", 200), ("arc_2", 200), ("trunk_gap_m", 4),
                   ("court_m2k", 10)):
         if 0 < KABS(k, n) < lo:
             return "plan_kit: %s is not 0 or at least %d" % (n, lo)
@@ -493,17 +519,34 @@ def kit_problem_056(k):
         return "plan_kit: galleries is not allowed for this kit"
     if KABS(k, "veil_m") > 0 and KABS(k, "veil_welcome_m") < KABS(k, "veil_m"):
         return "plan_kit: veil_welcome_m is not at least veil_m"
+    if KABS(k, "gov_m") > KABS(k, "great_m"):   # r4 12
+        return "plan_kit: gov_m is above great_m"
     return ""
 
 
 def kit_columns_056(k):
-    """15.2: the 19 new plan_kit columns after `tunnel`."""
+    """15.2: the 22 new plan_kit columns after `tunnel` (r4: 19 + gov_m, guild_halls, shops)."""
     return tuple(KABS(k, n) for n in KIT_NAMES_056)
 
 
 def great_word(code):
     """10.7.4 `plan_great_word`: empty for 0 or out of range."""
     return GREAT_WORDS.get(code, "")
+
+
+def gov_word(code):
+    """r4 10.7.5 `plan_gov_word`: empty for 0 or out of range."""
+    return GOV_WORDS.get(code, "")
+
+
+def form_word(form):
+    """r4 10.2 (d) `plan_form_word`: empty for 0 or out of range."""
+    return FORM_WORDS.get(form, "")
+
+
+def n_guild_halls(kit_gh, gh_kind, gh_max, P, pop):
+    """r4 10.14: n_g, no draw."""
+    return 0 if kit_gh == 0 else min(gh_max, gh_kind + P // pop)
 
 
 # --- 4: the blob ----------------------------------------------------------------------------------------------------
@@ -1465,9 +1508,13 @@ def plan_for(ctx, p):
         cap = max(m_ * ABS(t, "needle_permille") // 1000, ABS(t, "needle_floor_m")) // 2 * 2
         r2 = [min(x, cap) for x in r_k]
         if r2 != list(r_k):
-            pl.needle_capped = 1
-            r_k = r2
-            V = [add(C, off(r_k[k], k)) for k in range(16)]
+            V2 = [add(C, off(r2[k], k)) for k in range(16)]
+            if inside1(V2, C, (0, 0)) or near_boundary(V2, (0, 0)):
+                pl.needle_capped = 1
+                r_k = r2
+                V = V2
+            else:   # L-C9 (reading C-25): the cap may never put the anchor outside its footprint; undone and counted
+                pl.needle_undone = 1
     pl.C = C
     OC = add(O, C)
     pl.k0 = k0
@@ -1495,9 +1542,13 @@ def plan_for(ctx, p):
         b = [max(0, x - kW["wall_inset"]) for x in b]
     Wr = [add(C, off(b[k], k)) for k in range(16)]
     pl.gate_only = 0
-    if above < 1000 and KABS(kF, "gate_only_mm") > 0:   # P6-08c 10.2 (b)
-        hs = [g.h1(O[0] + C[0], O[1] + C[1])] + [g.h1(O[0] + Wr[k][0], O[1] + Wr[k][1]) for k in range(16) if b[k] > 0]
-        if max(hs) - min(hs) >= KABS(kF, "gate_only_mm"):
+    pl.form = 0
+    if above < 1000 and KABS(kF, "gate_only_mm") > 0:   # P6-08c 10.2 (b), r4: relief over C and the 16 V_k (after 10.9)
+        hs = [g.h1(O[0] + C[0], O[1] + C[1])] + [g.h1(O[0] + V[k][0], O[1] + V[k][1]) for k in range(16)]
+        pl.relief = max(hs) - min(hs)
+        pl.form = 1   # r4 10.2 (d): hill unless gate-only
+        if pl.relief >= KABS(kF, "gate_only_mm"):
+            pl.form = 2
             pl.gate_only = 1
             b = [min(x, KABS(kF, "gate_only_m")) for x in b]
             Wr = [add(C, off(b[k], k)) for k in range(16)]
@@ -1749,6 +1800,14 @@ def plan_for(ctx, p):
         r_ = sub_mask(cs)
         return r_ is None or not (r_[1] & ~free[r_[0]]).any()
 
+    def inmap1(cs):
+        """r4 L-C1: every integer metre point of the closed quadrilateral is inside the map."""
+        x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
+        y0, y1 = min(c[1] for c in cs), max(c[1] for c in cs)
+        XX, YY = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.int64), np.arange(y0, y1 + 1, dtype=np.int64))
+        m = in_quad3(cs, XX, YY)
+        return not m.any() or bool(g.in_map(O[0] + XX[m], O[1] + YY[m]).all())
+
     def dry1(cs):
         """Integration reading R-3 (lead ruling L-B6): no integer point of the closed quadrilateral is wet."""
         x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
@@ -1899,7 +1958,7 @@ def plan_for(ctx, p):
         """5.2.2 and 6.2 keys of a frontage slot."""
         d2 = norm2(sub(S, C))
         sk = 0 if sqf else 1
-        if use in (11, 27, 30) and V056:
+        if use in (11, 27, 30, 31) and V056:
             return (band(S, sqf), -hS(S), d2, idx)
         if use == 11:
             return (-hS(S), d2, idx)
@@ -1921,7 +1980,7 @@ def plan_for(ctx, p):
             return (gdist(beta(S)), -d2, idx)
         if use in (15, 22):
             return (-d2, idx)
-        if use in (17, 20):
+        if use in (17, 20, 32):   # r4 10.14: a guild hall takes the market's keys
             return (sk, d2, idx)
         if use == 18:
             return (sk, -hS(S), idx)
@@ -1931,7 +1990,7 @@ def plan_for(ctx, p):
         """P6-08 11.2 keys of a ray slot (uses 11 to 15); 6.2 with rho for |S - C|^2 and k for beta (17 to 23); the slot's
         list index last (B-8)."""
         k, rho, S, i = sl
-        if use in (11, 30) and V056:
+        if use in (11, 30, 31) and V056:
             return (band(S, False), -hS(S), rho, k, i)
         if use == 11:
             return (-hS(S), rho, k, i)
@@ -1955,7 +2014,7 @@ def plan_for(ctx, p):
             return (gdist(k), -rho, k, i)
         if use == 15:
             return (-rho, k, i)
-        if use in (17, 20):
+        if use in (17, 20, 32):
             return (1, rho, k, k, i)
         if use == 18:
             return (1, -hS(S), k, i)
@@ -2230,9 +2289,9 @@ def plan_for(ctx, p):
                 cand.append((1, wseq, Wr[k], k, None))
         for use_t, ref_t, S, ax, own_gate in cand:
             cs = plot_corners(S, tm // 2, ax)
-            if not all(inside1(V, C, c) for c in cs) or not dry1(cs) or not street_clear(cs, streets_a):
-                pl.tower_log.append((use_t, ax, "foot" if not all(inside1(V, C, c) for c in cs) else
-                                     ("wet" if not dry1(cs) else "street")))
+            # r4 L-C1: corners need not lie inside the footprint; every metre point inside the map and dry
+            if not inmap1(cs) or not dry1(cs) or not street_clear(cs, streets_a):
+                pl.tower_log.append((use_t, ax, "map" if not inmap1(cs) else ("wet" if not dry1(cs) else "street")))
                 continue
             r_ = sub_mask(cs)
             if r_ is not None and (r_[1] & (r_res[r_[0]] | plot_mask()[r_[0]])).any():
@@ -2394,15 +2453,48 @@ def plan_for(ctx, p):
             pl.seat_stage = stage
         if not done:
             pl.unplaced += 1
-    pl.great_missed = 0
-    if V056 and ABS(t, "great_" + kn) == 1 and KABS(kF, "great") > 0 and \
-            not any(11 <= pq[0] <= 15 or 24 <= pq[0] <= 29 for pq in plots):   # P6-08c 10.7.4
-        got = find_plot(30, KABS(kF, "great_m"), (1,))
+    def gov_search(use, a0):
+        """r4 10.7.6: 5.2 stages 1 and 2 as a use in M with the seat's keys and bands, then (frontage 1, reading C-26)
+        the last resort at side 6 over every raster point; no stage 3."""
+        got = find_plot(use, a0, (1,))
+        if got is not None or not frontage:
+            return got
+        free = free_now()
+        order = sorted((band((int(RX[j_, i_]), int(RY[j_, i_])), False),
+                        int((RX[j_, i_] - C[0]) ** 2 + (RY[j_, i_] - C[1]) ** 2), j_ * RX.shape[1] + i_, j_, i_)
+                       for j_, i_ in zip(*np.nonzero(free)))
+        for _b, _d2, _o, j_, i_ in order:
+            S = (int(RX[j_, i_]), int(RY[j_, i_]))
+            cs = plot_corners(S, 3, k0)
+            if surface_fit(cs, free):
+                lane = access_lane(cs, (1,), None)
+                if lane is not None:
+                    return cs, False, lane, None, 4
+            elif below_ok and below_fit(cs, free):
+                tn = tunnel_for(cs)
+                if tn is not None:
+                    return cs, True, None, tn, 4
+        return None
+    pl.great_missed = pl.gov_missed = 0
+    pl.gov_stage = 0
+    gov_have = any(pq[0] in (11, 27) for pq in plots)   # r4 10.7.4: the governing building is a seat or an old seat
+    g_code = KABS(kF, "great")
+    if V056 and ABS(t, "great_" + kn) == 1 and g_code > 0 and not gov_have:   # P6-08c 10.7.4 (r4)
+        got = gov_search(30, KABS(kF, "great_m"))
         if got is None:
             pl.great_missed = 1
-            pl.plot_log.append((30, KABS(kF, "great"), "-", "unplaced"))
+            pl.plot_log.append((30, g_code, "-", "unplaced"))
         else:
-            accept(30, KABS(kF, "great"), p.F, got[0], got[1], got[2], got[3])
+            accept(30, g_code, p.F, got[0], got[1], got[2], got[3])
+            pl.gov_stage = got[4]
+    elif V056 and ABS(t, "gov_" + kn) == 1 and ABS(t, "great_" + kn) == 0 and g_code > 0 and not gov_have:   # r4 10.7.5
+        got = gov_search(31, KABS(kF, "gov_m"))
+        if got is None:
+            pl.gov_missed = 1
+            pl.plot_log.append((31, g_code, "-", "unplaced"))
+        else:
+            accept(31, g_code, p.F, got[0], got[1], got[2], got[3])
+            pl.gov_stage = got[4]
     # P6-08b 6.2 civic plots
     civ_list = [KABS(kF, "civic_%d" % i) for i in range(1, 7)]
     civ_list = [u for u in civ_list if u != 0]
@@ -2413,6 +2505,17 @@ def plan_for(ctx, p):
             pl.plot_log.append((u, 0, "-", "unplaced"))
         else:
             accept(u, 0, p.F, got[0], got[1], got[2], got[3])
+    pl.guild_hall_unplaced, pl.n_g = 0, 0
+    if V056:   # r4 10.14: local guild halls, searched as civic plots with the market's keys
+        pl.n_g = n_guild_halls(KABS(kF, "guild_halls"), ABS(t, "guild_halls_" + kn), ABS(t, "guild_halls_max_" + kn),
+                               p.pop, ABS(t, "guild_hall_pop"))
+        for i_g in range(1, pl.n_g + 1):
+            got = find_plot(32, ABS(t, "guild_hall_m"), (1, 2))
+            if got is None:
+                pl.guild_hall_unplaced += 1
+                pl.plot_log.append((32, i_g, "-", "unplaced"))
+            else:
+                accept(32, i_g, p.F, got[0], got[1], got[2], got[3])
     for pq in plots:
         if not all(built1(c) for c in pq[3]):
             pl.below.append(pq[0])
@@ -2983,15 +3086,46 @@ def plan_for(ctx, p):
     parts += terraces + trunk_rings + floor_ring
     for tw in towers:
         parts.append([15, tw[0], tw[2], 0, tw[1], tw[3]])
+    # r4 10.15 shop rows: a mark on lot rows already stored (it moves no geometry and changes no parts order, so it is
+    # applied here, on the final order of 14)
+    pl.shop_missed = 0
+    f_sh = ABS(t, "shops_" + kn) if V056 else 0
+    shm = ABS(t, "shop_m") if V056 else 0
+    if V056 and KABS(kF, "shops") == 1 and shm > 0 and f_sh >= 1:
+        sq_ = sqh[0][3] if sqh[0] is not None else None
+        Cq = (rnd(sq_[0][0] + sq_[2][0], 2), rnd(sq_[0][1] + sq_[2][1], 2)) if sq_ is not None else C
+        rows_ = [(i, pt) for i, pt in enumerate(parts) if pt[0] == 12]
+        rest = []
+        n_s = 0
+        for pos, (i, pt) in enumerate(rows_):
+            ref_pt = parts[pt[4] - 1]
+            Mf = (rnd(pt[5][0][0] + pt[5][1][0], 2), rnd(pt[5][0][1] + pt[5][1][1], 2))
+            d2 = norm2(sub(Mf, Cq))
+            main_or_gal = (ref_pt[0] == 5 and ref_pt[1] == 1) or (ref_pt[0] == 11 and ref_pt[1] == 3)
+            s1 = ref_pt[0] == 5 and sq_ is not None and fronts_square(pt[5], sq_, fm)
+            s2 = main_or_gal and d2 <= shm * shm
+            if s1 or s2:
+                pt[3] = 1
+                n_s += 1
+            else:
+                rest.append((0 if main_or_gal else 1, d2, pos, pt))
+        rest.sort(key=lambda x: x[:3])
+        for _c, _d, _p, pt in rest:
+            if n_s >= f_sh:
+                break
+            pt[3] = 1
+            n_s += 1
+        if n_s < f_sh:
+            pl.shop_missed = 1
     pl.loops, pl.below_rows, pl.floor_rows, pl.terraces = loops, below_rows, floor_rows, terraces
     pl.trunk_rings, pl.floor_ring = trunk_rings, floor_ring
     pl.streets, pl.bridges, pl.districts, pl.quays, pl.landings = streets, bridges, districts, quays, landings
     pl.tunnels, pl.access, pl.lot_rows = tunnels, acc, lot_rows
     pl.Kp = Kp
-    pl.by_access = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 24 <= pt[1] <= 30)
+    pl.by_access = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 24 <= pt[1] <= 32)
                        and part_fronts(parts, i, C, Wr, fm) and not part_fronts(parts, i, C, Wr, fm, no_access=True)
                        and any(q[0] == 5 and q[1] == 6 and q[4] == i + 1 for q in parts))
-    pl.unreached = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 30)
+    pl.unreached = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 32)
                        and not part_fronts(parts, i, C, Wr, fm))
     return finish(ctx, pl)
 
@@ -3104,6 +3238,7 @@ def finish(ctx, pl):
     if V056:   # P6-08c 11: the faerie veil of the owner kit, standing plans only
         veil = KABS(kW, "veil_m") if decay == 0 and not pl.empty else 0
         pl.row += [veil, max(veil, KABS(kW, "veil_welcome_m")) if veil > 0 else 0]
+        pl.row += [0 if pl.empty else getattr(pl, "form", 0)]   # r4 10.2 (d)
     return pl
 
 
@@ -3151,7 +3286,11 @@ def derive(w, t, kits, draws=None):
         res.counters.update({"gate_only": sum(getattr(pl, "gate_only", 0) for pl in plans),
                              "needle_capped": sum(getattr(pl, "needle_capped", 0) for pl in plans),
                              "great_missed": sum(getattr(pl, "great_missed", 0) for pl in plans),
-                             "dwelling_missed": sum(getattr(pl, "dwelling_missed", 0) for pl in plans)})
+                             "dwelling_missed": sum(getattr(pl, "dwelling_missed", 0) for pl in plans),
+                             "gov_missed": sum(getattr(pl, "gov_missed", 0) for pl in plans),
+                             "guild_hall_unplaced": sum(getattr(pl, "guild_hall_unplaced", 0) for pl in plans),
+                             "shop_missed": sum(getattr(pl, "shop_missed", 0) for pl in plans)})
+        res.needle_undone = sum(getattr(pl, "needle_undone", 0) for pl in plans)   # L-C9: counted, not stored (C-25)
     return res
 
 
@@ -3413,7 +3552,7 @@ def tuning_from_meta(meta, kit_rows, race_key):
     for kr in kit_rows:
         if len(kr[3]) != 32:
             return None
-        if V055 and (len(kr) != (43 if V056 else 24) or len(kr[22]) != 12):
+        if V055 and (len(kr) != (46 if V056 else 24) or len(kr[22]) != 12):
             return None
         rays = struct.unpack("<16H", kr[3])
         k = {"size": kr[2]}
@@ -3431,8 +3570,8 @@ def kit_dict_of_row(kr):
     d["lot_w"], d["lot_d"], d["tunnel"] = kr[20], kr[21], kr[23]
     civ = struct.unpack("<6H", bytes(kr[22]))
     d.update({"civic_%d" % (i + 1): civ[i] for i in range(6)})
-    if V056 and len(kr) == 43:
-        d.update(dict(zip(KIT_NAMES_056, kr[24:43])))
+    if V056 and len(kr) == 46:
+        d.update(dict(zip(KIT_NAMES_056, kr[24:46])))
     return d
 
 
@@ -3647,8 +3786,8 @@ READER_CASE = "plans-small-0-512"
 def world_lines(name, w, t, kits):
     res = derive(w, t, kits)
     out = ["case %s plans %d parts %d" % (name, len(res.rows), len(res.parts)),
-           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, (43 if V056 else 24) if V055 else 20)),
-           "case %s table site_plan %s" % (name, table_hash(res.rows, 22 if V056 else 20)),
+           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, (46 if V056 else 24) if V055 else 20)),
+           "case %s table site_plan %s" % (name, table_hash(res.rows, 23 if V056 else 20)),
            "case %s table plan_part %s" % (name, table_hash(res.parts, 8))]
     out += ["case %s meta plans.%s %d" % (name, k, v) for k, v in sorted(res.counters.items())]
     out += ["case %s %s" % (name, ln) for ln in plans_lines(w, res)[1:]]
@@ -4085,6 +4224,7 @@ def grid_facts_056(s, pl):
     """P6-08c facts of one plan (25.6 hand grids)."""
     out = ["s%d a_s %d" % (s, getattr(pl, "a_s", 0)), "s%d gate_only %d" % (s, getattr(pl, "gate_only", 0)),
            "s%d needle_capped %d" % (s, getattr(pl, "needle_capped", 0)),
+           "s%d needle_undone %d" % (s, getattr(pl, "needle_undone", 0)),
            "s%d great_missed %d" % (s, getattr(pl, "great_missed", 0)),
            "s%d dwelling_missed %d" % (s, getattr(pl, "dwelling_missed", 0)),
            "s%d veil %d %d" % (s, pl.row[20], pl.row[21])]
@@ -4104,6 +4244,9 @@ def grid_facts_056(s, pl):
     out.append("s%d towers gate %d wall %d" % (s, sum(1 for pt in parts if pt[0] == 15 and pt[1] == 2),
                                                sum(1 for pt in parts if pt[0] == 15 and pt[1] == 1)))
     out.append("s%d arcs %d" % (s, sum(1 for pt in parts if pt[0] == 5 and pt[1] == 7)))
+    V_ = getattr(pl, "V", None)
+    out.append("s%d part_beyond_footprint %d" % (s, int(V_ is not None and any(
+        not inside1(V_, pl.C, c) and not near_boundary(V_, c) for pt in parts if pt[0] == 15 for c in pt[5]))))
     out += ["s%d tower %d ray %d %s" % ((s,) + e) for e in getattr(pl, "tower_log", [])]
     sizes = set()
     for pt in parts:   # axis-aligned street lot rows: lot width and depth
@@ -4114,8 +4257,26 @@ def grid_facts_056(s, pl):
     out.append("s%d lot_sizes %s" % (s, " ".join("%d,%d" % z for z in sorted(sizes)) or "-"))
     sqs = [pt for pt in parts if pt[0] == 7 and pt[1] == 10]
     for pt in parts:
-        if pt[0] == 7 and pt[1] in (11, 27, 30):
+        if pt[0] == 7 and pt[1] in (11, 27, 30, 31):
             out.append("s%d seat %d by_square %d" % (s, pt[1], int(bool(sqs) and fronts_square(pt[5], sqs[0][5], 3))))
+    # r4 facts
+    out.append("s%d form %d relief %d" % (s, pl.row[22], getattr(pl, "relief", -1)))
+    out.append("s%d gov_stage %d gov_missed %d" % (s, getattr(pl, "gov_stage", 0), getattr(pl, "gov_missed", 0)))
+    out.append("s%d guild_halls n_g %d placed %d unplaced %d" % (s, getattr(pl, "n_g", 0),
+                                                                 sum(1 for pt in parts if pt[0] == 7 and pt[1] == 32),
+                                                                 getattr(pl, "guild_hall_unplaced", 0)))
+    lr_ = [(i + 1, pt) for i, pt in enumerate(parts) if pt[0] == 12]
+    out.append("s%d shop_rows %s shop_missed %d" % (s, ",".join(str(q) for q, pt in lr_ if pt[3] == 1) or "-",
+                                                    getattr(pl, "shop_missed", 0)))
+    sqp = [pt for pt in parts if pt[0] == 7 and pt[1] == 10]
+    sq_ = sqp[0][5] if sqp else None
+    Cq = (rnd(sq_[0][0] + sq_[2][0], 2), rnd(sq_[0][1] + sq_[2][1], 2)) if sq_ is not None else pl.C
+    for q, pt in lr_:
+        rp = parts[pt[4] - 1]
+        Mf = (rnd(pt[5][0][0] + pt[5][1][0], 2), rnd(pt[5][0][1] + pt[5][1][1], 2))
+        cls = 0 if (rp[0] == 5 and rp[1] == 1) or (rp[0] == 11 and rp[1] == 3) else 1
+        s1 = int(rp[0] == 5 and sq_ is not None and fronts_square(pt[5], sq_, 3))
+        out.append("s%d lot_row %d class %d d2 %d s1 %d shop %d" % (s, q, cls, norm2(sub(Mf, Cq)), s1, pt[3]))
     for k_, pts in getattr(pl, "lstreets", []):
         out.append("s%d lstreet %d %s" % (s, k_, ";".join("%d,%d" % q for q in pts)))
     return out
@@ -4300,7 +4461,7 @@ def table_bytes(res):
     c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL%s) STRICT" % (
         (", lot_w INTEGER NOT NULL, lot_d INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL" if V055 else "") +
         "".join(", %s INTEGER NOT NULL" % n for n in (KIT_NAMES_056 if V056 else ()))))  # noqa: E501
-    c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL%s) STRICT" % (", veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL" if V056 else ""))  # noqa: E501
+    c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL%s) STRICT" % (", veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL" if V056 else ""))  # noqa: E501
     c.execute("CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY (plan, seq)) STRICT, WITHOUT ROWID")  # noqa: E501
     c.commit()
     base = c.execute("PRAGMA page_count").fetchone()[0]
@@ -4665,7 +4826,7 @@ def invariant_failures_055(res):
         # 11
         if front:
             for i, pt in enumerate(parts):
-                if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 30) and not part_fronts(parts, i, C, Wr, fm):
+                if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 32) and not part_fronts(parts, i, C, Wr, fm):
                     f.append("11: p%d plot %d (use %d) does not front" % (pid, i + 1, pt[1]))
         # 12
         lots = [(i, pt) for i, pt in enumerate(parts) if pt[0] == 12]
@@ -4718,9 +4879,8 @@ def invariant_failures_055(res):
                 f.append("14: p%d below plot %d has no tunnel chain to C" % (pid, i + 1))
         # 15
         if pl.recentred:
-            # reading C-24: the needle cap (10.9) runs after recentring and shrinks the footprint, so a capped plan may
-            # lose its anchor; the anchor test applies to plans the cap left alone (needs a lead ruling)
-            if not getattr(pl, "needle_capped", False) and not (inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))):
+            # L-C9: no exemption (the reading C-24 skip is withdrawn; the cap is undone where it would lose the anchor)
+            if not (inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))):
                 f.append("15: p%d recentred off its anchor" % pid)
             if not pl.fill > pl.f0:
                 f.append("15: p%d fill did not grow" % pid)
@@ -5269,6 +5429,14 @@ def meta_tuning_056(meta):
     return full
 
 
+def plan_kind(w, st):
+    """The plan's settlement kind: the settlement's, or for a ruin its last census row before the ruin year (7.1)."""
+    if st[8] is None:
+        return st[6]
+    prev = [r for r in w.census if r[0] == st[0] and r[1] < st[8]]
+    return prev[-1][3] if prev else st[6]
+
+
 def plan_stone(w, st):
     if w.rock_rows is not None and "rock_district" in w.layers:
         n = isqrt(len(w.layers["rock_district"]))
@@ -5304,11 +5472,15 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
     # PL2 (C-7: decay and stone from the meta tuning, the history and the rock layer, without recomputing a plan)
     st_by = {st[0]: st for st in w.settlements}
     races = {r[0] for r in w.races}
+    kit_by = {kr[0]: kit_dict_of_row(kr) for kr in kit_rows if len(kr) == 46}   # r4 PL2: form (a short row is PL6's)
+    byplan0 = {}
+    for pt in parts:
+        byplan0.setdefault(pt[0], []).append(pt)
     for r in rows:
         st = st_by[r[2]]
         standing = st[8] is None
         Y = w.E if standing else st[8] - 1
-        bad = len(r) != 22 or r[8] != 1000 or not 0 <= r[12] <= 15 or r[13] not in (0, 1) or r[5] != Y or \
+        bad = len(r) != 23 or r[8] != 1000 or not 0 <= r[12] <= 15 or r[13] not in (0, 1) or r[5] != Y or \
             r[3] not in races or r[4] not in races or not 0 <= r[15] <= 6
         bad = bad or (standing and (r[14] != 0 or r[15] != 0)) or (not standing and (r[14] < 1 or r[15] != st[9]))
         if not bad and not standing:
@@ -5317,12 +5489,19 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
             bad = r[16] != plan_stone(w, st)
         if not bad:   # [C] veil
             bad = r[20] < 0 or r[21] < r[20] or (r[14] > 0 and (r[20] or r[21])) or (r[20] == 0 and r[21] != 0)
+        if not bad:   # r4 form in 0..2
+            bad = not 0 <= r[22] <= 2
         if bad:
             return P + "p%d has a bad value" % r[0]
+        kf = kit_by.get(r[3])
+        if kf is not None and r[22] > 0 and (kf.get("gate_only_mm", 0) == 0 or kf["above"] >= 1000):
+            return P + "p%d form differs" % r[0]
+        if r[22] == 2 and any(pt[2] in (3, 15) for pt in byplan0.get(r[0], [])):
+            return P + "p%d gate-only plan has a wall" % r[0]
     # PL3, PL4
     lim = 2 * t["r_max_city"] + 256
     uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2, 3), 5: (1, 2, 3, 4, 5, 6, 7), 6: (1, 2, 3, 4),
-            7: tuple(range(10, 31)), 8: (1, 2, 3, 5, 6, 7, 8), 9: (0,), 10: (0,), 11: (1, 2, 3),
+            7: tuple(range(10, 33)), 8: (1, 2, 3, 5, 6, 7, 8), 9: (0,), 10: (0,), 11: (1, 2, 3),
             12: tuple(range(1, t["lot_run_max"] + 1)), 13: (1,), 15: (1, 2)}
     byplan = {}
     for pt in parts:
@@ -5332,7 +5511,7 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
         for i, pt in enumerate(ps):
             k = pt[2]
             ok = pt[1] == i + 1 and 1 <= k <= 15 and (pt[3] >= 1 if k == 14 else pt[3] in uses.get(k, ())) and \
-                ((pt[5] > 0) if (3 <= k <= 6 or k in (11, 14)) else pt[5] == 0)
+                ((pt[5] > 0) if (3 <= k <= 6 or k in (11, 14)) else (pt[5] in (0, 1) if k == 12 else pt[5] == 0))
             pts = decode_points(pt[7]) if ok else None
             if pts is None:
                 ok = False
@@ -5362,10 +5541,12 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
     site_ids = {s_[0]: s_ for s_ in w.sites}
     civ_ids = {c[0] for c in w.civs}
     fac_ids = {f_[0] for f_ in getattr(w, "factions", [])}
-    kit_great = {kr[0]: kr[41] for kr in kit_rows if len(kr) == 43}
+    kit_great = {kr[0]: kr[41] for kr in kit_rows if len(kr) == 46}
     for r in rows:
         ps = byplan.get(r[0], [])
         npart = len(ps)
+        gh_max = t["guild_halls_max_" + KINDS[plan_kind(w, st_by[r[2]]) - 1]]
+        gh_seen = set()
         chap = {a_ for a_, b_, _s, _u in getattr(w, "chapters", []) if b_ == r[2]}
 
         def part(ref):
@@ -5403,7 +5584,10 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
                     good = ref in civ_ids
                 elif u == 29:
                     good = ref in fac_ids and ref in chap
-                else:
+                elif u == 32:   # r4: 1..guild_halls_max_<kind>, each at most once per plan
+                    good = 1 <= ref <= gh_max and ref not in gh_seen
+                    gh_seen.add(ref)
+                else:   # 30, r4 31: the founder kit's `great` (>= 1)
                     good = ref >= 1 and ref == kit_great.get(r[3], -1)
             elif k == 9:
                 good = site_is(ref, 10)
@@ -5428,7 +5612,7 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
     for kr in kit_rows:
         k = {"size": kr[2]}
         good = rkey.get(kr[0]) == kr[1] and isinstance(kr[3], (bytes, bytearray)) and len(kr[3]) == 32
-        good = good and len(kr) == 43 and isinstance(kr[22], (bytes, bytearray)) and len(kr[22]) == 12
+        good = good and len(kr) == 46 and isinstance(kr[22], (bytes, bytearray)) and len(kr[22]) == 12
         if good:
             k.update({"ray_%d" % i: v for i, v in enumerate(struct.unpack("<16H", kr[3]))})
             k.update(kit_dict_of_row(kr))
@@ -5442,6 +5626,8 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
             return P + "meta differs"
     # C-5: of the counters, load compares only `plans.empty` (the plans with no parts); the rest need the recomputation
     if meta["plans.empty"] != str(sum(1 for r in rows if not byplan.get(r[0]))):
+        return P + "meta differs"
+    if meta["plans.gate_only"] != str(sum(1 for r in rows if r[22] == 2)):   # r4 PL6
         return P + "meta differs"
     if not verify:
         return ""
@@ -5475,10 +5661,15 @@ def invariant_failures_056(res):
     ctx = res.ctx
     g, t = ctx.ground, ctx.t
     front = ABS(t, "frontage") == 1
-    missing_dw, missing_great = 0, 0
+    missing_dw, missing_great, missing_gov, gh_short, shop_short, form2 = 0, 0, 0, 0, 0, 0
     for pl in res.plans:
         pid, p = pl.row[0], pl.p
         kW, kF = kit_of(ctx, p.W), kit_of(ctx, p.F)
+        # 17 (r4): the stored form
+        form_kit = KABS(kF, "gate_only_mm") > 0 and kF["above"] < 1000
+        if pl.row[22] not in ((1, 2) if (form_kit and not pl.empty) else (0,)):
+            f.append("17: p%d form %d" % (pid, pl.row[22]))
+        form2 += int(pl.row[22] == 2)
         # 16
         vw = KABS(kW, "veil_m") if (pl.row[14] == 0 and not pl.empty) else 0
         want = (vw, max(vw, KABS(kW, "veil_welcome_m")) if vw > 0 else 0)
@@ -5491,6 +5682,8 @@ def invariant_failures_056(res):
         kn = KINDS[p.kind - 1]
         walls = [pt for pt in parts if pt[0] == 3]
         # 17
+        if pl.row[22] == 2 and any(pt[0] in (3, 15) for pt in parts):
+            f.append("17: p%d mountain plan with a wall or tower" % pid)
         if getattr(pl, "gate_only", 0):
             if walls:
                 f.append("17: p%d gate-only with a wall" % pid)
@@ -5521,9 +5714,13 @@ def invariant_failures_056(res):
         if tws and not walls:
             f.append("20: p%d towers with no wall" % pid)
         streets = [pt for pt in parts if pt[0] == 5]
-        for i, pt in tws:
-            if not all(inside1(V, C, c) for c in pt[5]):
-                f.append("20: p%d tower %d outside the footprint" % (pid, i + 1))
+        for i, pt in tws:   # r4 L-C1: every metre point inside the map (dry is 18); corners may leave the footprint
+            x0, x1 = min(c[0] for c in pt[5]), max(c[0] for c in pt[5])
+            y0, y1 = min(c[1] for c in pt[5]), max(c[1] for c in pt[5])
+            XX, YY = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.int64), np.arange(y0, y1 + 1, dtype=np.int64))
+            mq = in_quad3(pt[5], XX, YY)
+            if mq.any() and not g.in_map(O[0] + XX[mq], O[1] + YY[mq]).all():
+                f.append("20: p%d tower %d leaves the map" % (pid, i + 1))
             if not _clear(pt[5], streets):
                 f.append("20: p%d tower %d crossed by a street" % (pid, i + 1))
         if len(tws) >= 2:
@@ -5541,14 +5738,65 @@ def invariant_failures_056(res):
             dw = sum(pt[1] for pt in parts if pt[0] == 12) + sum(len(pt[5]) for pt in parts if pt[0] == 14)
             if dw == 0:
                 missing_dw += 1
-        # 22
+        # 22 (r4): the governing building is a seat or an old seat
         uses = [pt[1] for pt in parts if pt[0] == 7]
-        hist = any(11 <= u <= 15 or 24 <= u <= 29 for u in uses)
-        if ABS(t, "great_" + kn) == 1 and KABS(kF, "great") > 0 and not hist and 30 not in uses:
+        govb = 11 in uses or 27 in uses
+        g_code = KABS(kF, "great")
+        great_k = ABS(t, "great_" + kn) == 1 and g_code > 0
+        gov_k = ABS(t, "gov_" + kn) == 1 and ABS(t, "great_" + kn) == 0 and g_code > 0
+        if great_k and not govb and 30 not in uses:
             missing_great += 1
+        if uses.count(30) > 1 or (30 in uses and (not great_k or govb)):
+            f.append("22: p%d great building on a plan that may not have one" % pid)
         for pt in parts:
-            if pt[0] == 7 and pt[1] == 30 and (hist or pt[4] != KABS(kF, "great")):
-                f.append("22: p%d great building beside a history landmark or with ref %d" % (pid, pt[4]))
+            if pt[0] == 7 and pt[1] == 30 and pt[4] != g_code:
+                f.append("22: p%d great building with ref %d" % (pid, pt[4]))
+        # 24 (r4) governing house
+        if gov_k and not govb and 31 not in uses:
+            missing_gov += 1
+        if uses.count(31) > 1 or (31 in uses and (not gov_k or govb)):
+            f.append("24: p%d governing house on a plan that may not have one" % pid)
+        if 30 in uses and 31 in uses:
+            f.append("24: p%d both a great building and a governing house" % pid)
+        for pt in parts:
+            if pt[0] == 7 and pt[1] == 31 and pt[4] != g_code:
+                f.append("24: p%d governing house with ref %d" % (pid, pt[4]))
+        # 25 (r4) guild halls
+        n_g = n_guild_halls(KABS(kF, "guild_halls"), ABS(t, "guild_halls_" + kn), ABS(t, "guild_halls_max_" + kn), p.pop,
+                            ABS(t, "guild_hall_pop"))
+        gh = [pt[4] for pt in parts if pt[0] == 7 and pt[1] == 32]
+        if len(set(gh)) != len(gh) or any(not 1 <= x <= n_g for x in gh):
+            f.append("25: p%d guild hall refs %s, n_g %d" % (pid, gh, n_g))
+        gh_short += n_g - len(gh)
+        # 26 (r4) shop rows
+        rows_ = [(i, pt) for i, pt in enumerate(parts) if pt[0] == 12]
+        f_sh = ABS(t, "shops_" + kn)
+        applies = KABS(kF, "shops") == 1 and ABS(t, "shop_m") > 0 and f_sh >= 1
+        if not applies:
+            if any(pt[3] != 0 for _i, pt in rows_):
+                f.append("26: p%d shop row where 10.15 does not apply" % pid)
+        else:
+            sqp = [pt for pt in parts if pt[0] == 7 and pt[1] == 10]
+            sq_ = sqp[0][5] if sqp else None
+            Cq = (rnd(sq_[0][0] + sq_[2][0], 2), rnd(sq_[0][1] + sq_[2][1], 2)) if sq_ is not None else C
+            shm = ABS(t, "shop_m")
+            place, rest = [], []
+            for pos, (i, pt) in enumerate(rows_):
+                rp = parts[pt[4] - 1]
+                Mf = (rnd(pt[5][0][0] + pt[5][1][0], 2), rnd(pt[5][0][1] + pt[5][1][1], 2))
+                d2 = norm2(sub(Mf, Cq))
+                mg = (rp[0] == 5 and rp[1] == 1) or (rp[0] == 11 and rp[1] == 3)
+                if (rp[0] == 5 and sq_ is not None and fronts_square(pt[5], sq_, ABS(t, "front_m"))) or (mg and d2 <= shm * shm):
+                    place.append(i)
+                else:
+                    rest.append(((0 if mg else 1, d2, pos), i))
+            rest.sort()
+            want = set(place) | {i for _k, i in rest[:max(0, f_sh - len(place))]}
+            got = {i for i, pt in rows_ if pt[3] == 1}
+            if got != want:
+                f.append("26: p%d shop rows %s, want %s" % (pid, sorted(got), sorted(want)))
+            if len(want) < f_sh:
+                shop_short += 1
         # 23
         for i, pt in enumerate(parts):
             if pt[0] == 5 and pt[1] == 7:
@@ -5563,6 +5811,14 @@ def invariant_failures_056(res):
         f.append("21: %d plans without a dwelling, dwelling_missed %d" % (missing_dw, c.get("dwelling_missed", 0)))
     if missing_great != c.get("great_missed", 0):
         f.append("22: %d plans without a great building, great_missed %d" % (missing_great, c.get("great_missed", 0)))
+    if missing_gov != c.get("gov_missed", 0):
+        f.append("24: %d plans without a governing house, gov_missed %d" % (missing_gov, c.get("gov_missed", 0)))
+    if gh_short != c.get("guild_hall_unplaced", 0):
+        f.append("25: guild halls short %d, guild_hall_unplaced %d" % (gh_short, c.get("guild_hall_unplaced", 0)))
+    if shop_short != c.get("shop_missed", 0):
+        f.append("26: plans short of shop rows %d, shop_missed %d" % (shop_short, c.get("shop_missed", 0)))
+    if form2 != c.get("gate_only", 0):
+        f.append("17: form-2 plans %d, gate_only %d" % (form2, c.get("gate_only", 0)))
     return f
 
 
@@ -5589,7 +5845,21 @@ def plans_lines_v15(res, rows, parts, kinds_at):
             "gate_only = %d" % c["gate_only"], "needle_capped = %d" % c["needle_capped"],
             "great_missed = %d" % c["great_missed"], "dwelling_missed = %d" % c["dwelling_missed"],
             "veiled = %d" % sum(1 for r in rows if r[20] > 0),
-            "landmarks_more = %s" % "/".join(str(cnt(7, u)) for u in range(24, 31))]
+            "landmarks_more = %s" % "/".join(str(cnt(7, u)) for u in range(24, 31))] + plans_lines_r4(res, rows, parts,
+                                                                                                         kinds_at)
+
+
+def plans_lines_r4(res, rows, parts, kinds_at):
+    """r4 19: ten lines after `landmarks_more`."""
+    c = res.counters
+    cnt = lambda k, u=None: sum(1 for pt in parts if pt[2] == k and (u is None or pt[3] == u))  # noqa: E731
+    sf = [r for r in rows if r[14] == 0 and 3 <= kinds_at[r[0]] <= 5 and r[22] > 0]
+    return ["hill = %d" % sum(1 for r in rows if r[22] == 1), "mountain = %d" % sum(1 for r in rows if r[22] == 2),
+            "mountain_p_standing = %d" % (sum(1 for r in sf if r[22] == 2) * 1000 // len(sf) if sf else 0),
+            "governing = %d" % cnt(7, 31), "gov_missed = %d" % c["gov_missed"], "guild_halls = %d" % cnt(7, 32),
+            "guild_hall_unplaced = %d" % c["guild_hall_unplaced"],
+            "shop_rows = %d" % sum(1 for pt in parts if pt[2] == 12 and pt[5] == 1),
+            "shops = %d" % sum(pt[3] for pt in parts if pt[2] == 12 and pt[5] == 1), "shop_missed = %d" % c["shop_missed"]]
 
 
 # --- P6-08c vectors and the 24.1 example ------------------------------------------------------------------------------
@@ -5651,6 +5921,22 @@ def vector_lines_056():
         L.append("trunk_draw seed 0 s %d j %d i %d x %d mod %d kept700 %d" % (s_, j, ip, x, x % 1000, int(x % 1000 < 700)))
     for code in range(0, 8):
         L.append("great_word %d %s" % (code, great_word(code) or "-"))
+    for code in range(0, 8):   # r4
+        L.append("gov_word %d %s" % (code, gov_word(code) or "-"))
+    for fm_ in range(0, 4):
+        L.append("form_word %d %s" % (fm_, form_word(fm_) or "-"))
+    st = shipped_tuning()
+    for kn in KINDS:   # r4 10.14 n_g with the shipped tuning, kit guild_halls 1 and 0
+        for P_ in (0, 2999, 3000, 5999, 6000, 9000, 100000):
+            L.append("guild_halls %s P %d n_g %d kit0 %d" % (
+                kn, P_, n_guild_halls(1, st["guild_halls_" + kn], st["guild_halls_max_" + kn], P_, st["guild_hall_pop"]),
+                n_guild_halls(0, st["guild_halls_" + kn], st["guild_halls_max_" + kn], P_, st["guild_hall_pop"])))
+    for Mf, Cq, shm in (((24, 32), (0, 0), 40), ((24, 33), (0, 0), 40), ((0, 0), (0, 0), 40), ((-40, 0), (0, 0), 40),
+                        ((-41, 0), (0, 0), 40), ((10, 10), (3, -5), 1), ((50, 0), (10, 0), 40)):
+        L.append("shop_s2 M %d,%d Cq %d,%d shop_m %d d2 %d s2 %d" % (Mf + Cq + (shm, norm2(sub(Mf, Cq)),
+                                                                           int(norm2(sub(Mf, Cq)) <= shm * shm))))
+    for c0, c2 in (((10, 10), (20, 20)), ((-7, 3), (6, -8)), ((-1, -1), (0, 0)), ((5, 5), (-6, -6))):
+        L.append("square_centre c0 %d,%d c2 %d,%d Cq %d,%d" % (c0 + c2 + (rnd(c0[0] + c2[0], 2), rnd(c0[1] + c2[1], 2))))
     for key in RACE_KEYS:
         L.append("kit_c %s %s" % (key, " ".join(str(v) for v in kit_columns_056(shipped_kits()[key]))))
     return L
@@ -5724,7 +6010,10 @@ def corruptions_056(w, res):
     add_("arc_ref", pt=with_part(i_st, use=7, ref=parts[i_st][1]))
     i_pl = first(lambda p: p[2] == 7 and 17 <= p[3] <= 23)
     if i_pl is not None:
-        add_("plot_use_31", pt=with_part(i_pl, use=31))
+        add_("plot_use_33", pt=with_part(i_pl, use=33))   # r4: 31 and 32 are valid uses now
+        add_("gov_ref", pt=with_part(i_pl, use=31, ref=99))
+        add_("guild_ref_0", pt=with_part(i_pl, use=32, ref=0))
+        add_("guild_ref_above_max", pt=with_part(i_pl, use=32, ref=9))
         add_("great_ref", pt=with_part(i_pl, use=30, ref=99))
         add_("chapter_ref", pt=with_part(i_pl, use=29, ref=10 ** 6))
         add_("shrine_ref", pt=with_part(i_pl, use=24, ref=10 ** 6))
@@ -5732,6 +6021,36 @@ def corruptions_056(w, res):
         add_("civic_use_changed", pt=with_part(i_pl, use=17 if parts[i_pl][3] != 17 else 18))
         q = decode_points(parts[i_pl][7])
         add_("plot_moved", pt=with_part(i_pl, points=encode_points([(x + 2, y) for x, y in q])))
+    # r4: a repeated guild hall ref (two plots of one plan named hall 1)
+    pl_two = next((pid for pid in sorted({p[0] for p in parts})
+                   if sum(1 for p in parts if p[0] == pid and p[2] == 7 and (17 <= p[3] <= 23 or p[3] == 32)) >= 2), None)
+    if pl_two is not None:
+        ii = [i for i, p in enumerate(parts) if p[0] == pl_two and p[2] == 7 and (17 <= p[3] <= 23 or p[3] == 32)][:2]
+        p2 = [list(p) for p in parts]
+        for i in ii:
+            p2[i][3], p2[i][6] = 32, 1
+        add_("guild_ref_repeat", pt=[tuple(p) for p in p2])
+    i_lw = first(lambda p: p[2] == 12)
+    if i_lw is not None:
+        add_("lot_width_2", pt=with_part(i_lw, width=2))
+    i_sh = first(lambda p: p[2] == 12 and p[5] == 1)
+    if i_sh is not None:   # a verify-only corruption: load passes, verify fails
+        add_("shop_width_cleared", pt=with_part(i_sh, width=0))
+    i_ns = first(lambda p: p[2] == 12 and p[5] == 0)
+    if i_ns is not None:   # a shop flag on a row that may not be one
+        add_("shop_width_set", pt=with_part(i_ns, width=1))
+    # r4 form (PL2)
+    add_("form_3", rw=with_row(stand, 22, 3))
+    flat_i = next((i for i, r in enumerate(rows) if r[22] == 0 and any(p[0] == r[0] for p in parts)), None)
+    if flat_i is not None:
+        add_("form_on_flat_kit", rw=with_row(flat_i, 22, 1))
+    hill_i = next((i for i, r in enumerate(rows) if r[22] == 1), None)
+    if hill_i is not None:
+        pid = rows[hill_i][0]
+        ig = first(lambda p: p[0] == pid and p[2] in (3, 15))
+        if ig is None:   # no wall: its first gate made a wall part; PL2 runs before PL3
+            ig = first(lambda p: p[0] == pid and p[2] == 4)
+        add_("form_2_with_wall", rw=with_row(hill_i, 22, 2), pt=with_part(ig, kind=3) if ig is not None else None)
     i_tn = first(lambda p: p[2] == 11)
     if i_tn is not None:
         add_("tunnel_use_4", pt=with_part(i_tn, use=4))
@@ -5772,7 +6091,8 @@ def corruptions_056(w, res):
     m2 = dict(meta)
     m2["plans.empty"] = str(int(meta["plans.empty"]) + 1)
     add_("meta_empty", mt=m2)
-    for cn in ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred"):
+    for cn in ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred", "gov_missed",
+               "guild_hall_unplaced", "shop_missed"):
         m2 = dict(meta)
         m2["plans." + cn] = str(int(meta["plans." + cn]) + 1)
         add_("meta_" + cn, mt=m2)
@@ -5781,8 +6101,16 @@ def corruptions_056(w, res):
         k2 = [list(k) for k in kr]
         k2[race_i][col] = v
         return [tuple(k) for k in k2]
+    m2 = dict(meta)
+    m2["plans.guild_halls_town"] = str(int(meta["plans.guild_halls_max_town"]) + 1)
+    add_("meta_guild_halls_order", mt=m2)
     di = next(i for i, k in enumerate(kr) if k[1] == "dwarf")
     hi = next(i for i, k in enumerate(kr) if k[1] == "human")
+    add_("kit_gov_above_great", kt=kit_edit(hi, 43, kr[hi][42] + 2))
+    add_("kit_gate_only_499", kt=kit_edit(di, 25, 499))
+    add_("kit_gate_only_500", kt=kit_edit(di, 25, 500))
+    add_("kit_guild_halls_2", kt=kit_edit(hi, 44, 2))
+    add_("kit_shops_2", kt=kit_edit(hi, 45, 2))
     add_("kit_galleries_3", kt=kit_edit(di, 29, 3))
     add_("kit_court_above_1000", kt=kit_edit(hi, 27, 340))
     add_("kit_arc_2_alone", kt=kit_edit(hi, 31, 500))
@@ -5834,12 +6162,14 @@ GOLDEN_CASES_056 = ([("plans-small-%d-512" % s, "small", "shipped-%d-512" % s) f
                     [("plans-055-0-512", "055", "shipped-0-512"), ("plans-gate-only-0-512", "gate-only", "shipped-0-512"),
                      ("plans-veil-0-512", "veil", "shipped-0-512"), ("plans-great-0-512", "great", "shipped-0-512"),
                      ("plans-needle-4-512", "needle", "shipped-4-512"), ("plans-floor-0-512", "floor", "shipped-0-512"),
+                     ("plans-trade-1-512", "trade", "shipped-1-512"),
                      ("plans-ferry-251-512", "small", "ferry-251-512")])
 READER_CASE_056 = "plans-small-0-512"
 
 
 def golden_text_056(inputs=INPUTS):
-    L = ["# P6-08c kit character and the faerie veil [C]: golden vectors (docs/specs/p6-08b-richer-race-kits.md r3, 25.6).",
+    L = ["# P6-08c kit character and the faerie veil [C]: golden vectors (docs/specs/p6-08b-richer-race-kits.md r4, 25.6,",
+         "# 25.6a; lead rulings L-C1 to L-C9).",
          "# Written by worldgen/tests/reference/p6_08_plans_reference.py --056 golden from the spec alone; never from",
          "# C++ output. World cases from 0.55.0 input worlds (the stage reads only tables and layers that do not change):",
          "# `generate --seed S --map-size Z --data game/data` with the 0.55.0 CLI (plans-ferry: --data worldgen/tests/data/",
@@ -5856,7 +6186,7 @@ def golden_text_056(inputs=INPUTS):
     L += ["field %s %d %d %d" % f_ for f_ in TUNING_FIELDS]
     L += ["absent %s %d" % (n, TUNING_ABSENT[n]) for n, *_ in _T056]
     L += ["absent_kit %s %d" % (n, KIT_ABSENT[n]) for n in KIT_NAMES_056]
-    for fx in ("gate-only", "veil", "great", "needle", "floor"):
+    for fx in ("gate-only", "veil", "great", "needle", "floor", "trade"):
         L += ["fixture %s %s %d" % (fx, k, v) for k, v in sorted(FIXTURES[fx][0].items())]
         L += ["fixture %s kit %s %s %d" % (fx, key, k, v) for key, e in sorted(FIXTURES[fx][1].items())
               for k, v in sorted(e.items())]
@@ -5972,14 +6302,52 @@ def census_one_056(res, w):
                 inc("dfort")
                 if 10 not in uses:
                     o.setdefault("dfort_nosq", []).append(p.id)
-            if kf == "dwarf" and p.kind in (3, 5):
+            if kf == "dwarf" and 3 <= p.kind <= 5 and not pl.empty:   # r4 PC6: kinds 3 to 5, form 2
                 inc("dhold")
-                inc("dhold_gate", getattr(pl, "gate_only", 0))
-            if kf == "dwarf" and p.pop >= 4000 and not getattr(pl, "gate_only", 0) and not pl.empty:
+                inc("dhold_gate", int(pl.row[22] == 2))
+                o.setdefault("dwarf_relief", []).append(getattr(pl, "relief", 0))
+                if pl.row[22] == 2:   # PC6 r4: a mountain plan has a square, a governing building, civic plots, a dwelling
+                    inc("mtn")
+                    inc("mtn_full", int(10 in uses and any(u in uses for u in (11, 27, 30, 31)) and dw >= 1))
+                    if p.kind in (3, 5):
+                        inc("mtn_tf")
+                        inc("mtn_tf_shop", int(any(pt[0] == 12 and pt[3] == 1 and parts[pt[4] - 1][0] == 11
+                                                   for pt in parts)))
+            if kf == "dwarf" and p.pop >= 4000 and pl.row[22] == 1:   # r4 PC14: hill plans
                 o.setdefault("dwarf_big_across", []).append(across)
-            if p.kind in (4, 5):
+            if p.kind in (4, 5) and not pl.empty:
                 inc("cf")
                 inc("cf_lm", int(hist))
+                if not any(u in uses for u in (11, 27, 30)):   # r4 PC15 (hard)
+                    o.setdefault("cf_nogov", []).append(p.id)
+                inc("cf_seat", int(11 in uses or 27 in uses))
+            if p.kind == 3 and not pl.empty:   # r4 PC22 (hard)
+                inc("town")
+                if not any(u in uses for u in (11, 27, 31)):
+                    o.setdefault("town_nogov", []).append((p.id, int(10 in uses)))
+            kF_ = kit_of(ctx, p.F)
+            if KABS(kF_, "guild_halls") == 1 and 3 <= p.kind <= 5 and not pl.empty:   # r4 PC23
+                need = 2 if p.kind == 4 else 1
+                gh = uses.count(32)
+                inc("gh_%d" % p.kind)
+                inc("gh_ok_%d" % p.kind, int(gh >= need))
+                if gh < need and p.kind in (3, 4):
+                    inc("gh_short_tc")
+                o.setdefault("ng_dist", []).append((p.kind, getattr(pl, "n_g", 0), gh))
+            if KABS(kF_, "shops") == 1 and 3 <= p.kind <= 5 and not pl.empty:   # r4 PC24
+                need = 3 if p.kind == 4 else 1
+                nrows = sum(1 for pt in parts if pt[0] == 12)
+                nsh = sum(1 for pt in parts if pt[0] == 12 and pt[3] == 1)
+                inc("sh_%d" % p.kind)
+                inc("sh_ok_%d" % p.kind, int(nsh >= min(need, nrows)))
+                inc("sh_full_%d" % p.kind, int(nsh >= need))
+                if nrows < need:
+                    o.setdefault("sh_fewrows", []).append(p.id)
+                inc("shop_lots", sum(pt[1] for pt in parts if pt[0] == 12 and pt[3] == 1))
+                inc("all_lots", sum(pt[1] for pt in parts if pt[0] == 12))
+            if kf == "faerie" and p.kind in (3, 4) and not pl.empty:   # r4 PC25
+                inc("fae_tc")
+                inc("fae_market", int(17 in uses))
             if kf == "goblin" and p.kind in (3, 4):
                 inc("gob_tc")
                 inc("gob_arc", int(any(pt[0] == 5 and pt[1] == 7 for pt in parts)))
@@ -5992,7 +6360,7 @@ def census_one_056(res, w):
             if p.kind == 3 and kf in ("faerie", "human") and not pl.empty:
                 acr.setdefault(kf, []).append(across)
             if kf in ("human", "orc") and p.kind == 4:
-                o.setdefault("ho_city_uses", []).append(len({u for u in uses if 11 <= u <= 15 or 17 <= u <= 30}))
+                o.setdefault("ho_city_uses", []).append(len({u for u in uses if 11 <= u <= 15 or 17 <= u <= 32}))
             if kw == "faerie" and not pl.empty:
                 inc("fae_held")
             olds = [c_ for c_ in w.civs if c_[2] == p.id and ((c_[3] is not None and c_[3] <= p.Y) or c_[0] != p.owner)]
@@ -6004,7 +6372,9 @@ def census_one_056(res, w):
                 inc("mine_q")
                 inc("mine_head", int(28 in uses))
             if not pl.empty and (poor is None or (p.pop, -p.id) > (poor[0], -poor[1])):
-                poor = (p.pop, p.id, 10 in uses, len({u for u in uses if 17 <= u <= 23}), dw, hist)
+                poor = (p.pop, p.id, 10 in uses, len({u for u in uses if 17 <= u <= 23}), dw, hist,
+                        any(u in uses for u in (11, 27, 30, 31)), uses.count(32),
+                        sum(1 for pt in parts if pt[0] == 12 and pt[3] == 1), 17 in uses, kf)
         if kf == "elf" and not pl.empty and KABS(kit_of(ctx, p.F), "terrace_mm") > 0:
             O, C = p.O, pl.C
             hs = [g.h1(O[0] + C[0], O[1] + C[1])] + [g.h1(O[0] + pl.Wr[k][0], O[1] + pl.Wr[k][1])
@@ -6023,12 +6393,16 @@ def census_one_056(res, w):
                     inc("pc1_ok", int(bool(ok_)))
         if not pl.empty:
             for pt in parts:
-                if pt[0] == 7 and pt[1] in (11, 27, 30):
+                if pt[0] == 7 and pt[1] in (11, 27, 30, 31):
                     inc("seat_n")
                     sqs = [q for q in parts if q[0] == 7 and q[1] == 10]
                     cx = sum(q[0] for q in pt[5]) // 4, sum(q[1] for q in pt[5]) // 4
                     near = norm2(sub(cx, pl.C)) * 10 ** 6 <= (ABS(t, "seat_near_permille") * p.R) ** 2
-                    inc("seat_near", int(near or bool(sqs and fronts_square(pt[5], sqs[0][5], ABS(t, "front_m")))))
+                    nr = int(near or bool(sqs and fronts_square(pt[5], sqs[0][5], ABS(t, "front_m"))))
+                    inc("seat_near", nr)
+                    if pt[1] == 31:
+                        inc("gov_n")
+                        inc("gov_near", nr)
             if kf in ("elf", "human"):
                 kk = kit_of(ctx, p.F)
                 for pt in parts:
@@ -6053,6 +6427,8 @@ def census_one_056(res, w):
     o["civ_uses"] = len(civ_uses)
     o["counters"] = {k: res.counters[k] for k in COUNTERS_056}
     o["veiled"] = sum(1 for r in res.rows if r[20] > 0)
+    o["needle_undone"] = getattr(res, "needle_undone", 0)
+    o["form"] = (sum(1 for r in res.rows if r[22] == 1), sum(1 for r in res.rows if r[22] == 2))
     return o
 
 
@@ -6064,7 +6440,7 @@ def census_block_056(ws):
         return "%d/%d (%.1f%%)" % (tot(a), tot(b), 100.0 * tot(a) / max(1, tot(b)))
     o = []
     bad = [r for r in ws if r["c56"]["inv056"]]
-    o.append("PC-inv invariants 16 to 23: worlds failing %d%s" % (
+    o.append("PC-inv invariants 16 to 27: worlds failing %d%s" % (
         len(bad), (" (first: seed %d %s)" % (bad[0]["seed"], bad[0]["c56"]["inv056"][:3])) if bad else ""))
     nodw = [(r["seed"], s_) for r in ws for s_ in r["c56"].get("tc_nodw", [])]
     o.append("PC12 standing towns and cities with no dwelling %d (hard 0)%s; villages with a dwelling %s" % (
@@ -6076,9 +6452,20 @@ def census_block_056(ws):
                 kf, sum(1 for x in xs if x >= 12), len(xs), 100.0 * sum(1 for x in xs if x >= 12) / len(xs), median(xs),
                 min(xs)))
     nosq = [(r["seed"], s_) for r in ws for s_ in r["c56"].get("dfort_nosq", [])]
-    o.append("PC6 standing dwarven fortresses without a square %d of %d%s; worlds with more than one %d; gate-only %s" % (
-        len(nosq), tot("dfort"), (" " + str(nosq[:10])) if nosq else "",
-        sum(1 for r in ws if len(r["c56"].get("dfort_nosq", [])) > 1), pct("dhold_gate", "dhold")))
+    o.append("PC6 standing dwarven fortresses without a square %d of %d%s; worlds with more than one %d; gate-only "
+             "(form 2) of standing dwarf kinds 3-5 %s (65-85%%); per world %s" % (
+                 len(nosq), tot("dfort"), (" " + str(nosq[:10])) if nosq else "",
+                 sum(1 for r in ws if len(r["c56"].get("dfort_nosq", [])) > 1), pct("dhold_gate", "dhold"),
+                 " ".join("s%d:%d/%d" % (r["seed"], r["c56"]["c"].get("dhold_gate", 0), r["c56"]["c"].get("dhold", 0))
+                          for r in ws)))
+    o.append("PC6 mountain plans with square, governing building and a dwelling %s; mountain towns and holds with a below "
+             "shop row %s (95%%)" % (pct("mtn_full", "mtn"), pct("mtn_tf_shop", "mtn_tf")))
+    rl = sorted(x for r in ws for x in r["c56"].get("dwarf_relief", []))
+    if rl:
+        qi = len(rl) * 250 // 1000
+        o.append("10.13 quantile: relief of standing dwarf plans kinds 3-5 N %d, R_%d = %d -> gate_only_mm %d; deciles %s" % (
+            len(rl), qi, rl[qi], min(max(rl[qi] // 500 * 500, 500), 100000),
+            ",".join(str(rl[len(rl) * d // 10]) for d in range(10))))
     o.append("PC1 grid-kit main streets along the grid %s" % pct("pc1_ok", "pc1_n"))
     o.append("PC2 goblin towns and cities with an arc %s" % pct("gob_arc", "gob_tc"))
     o.append("PC3 faerie plans kind 2-4 with >= 6 trunks %s" % pct("fae6", "fae"))
@@ -6095,11 +6482,15 @@ def census_block_056(ws):
         pct("towers_orc", "walled_orc"), pct("towers_human", "walled_human")))
     o.append("PC11 not computed by the reference (C-19)")
     o.append("PC13 goblin cities across >= 60 m %s" % pct("gob_city60", "gob_city"))
-    o.append("PC14 dwarven plans of population >= 4000 not gate-only: across median %s" % median(
-        [x for r in ws for x in r["c56"].get("dwarf_big_across", [])]))
-    o.append("PC15 standing cities and fortresses with a landmark or great building %s; great_missed %d" % (
-        pct("cf_lm", "cf"), sum(r["c56"]["counters"]["great_missed"] for r in ws)))
-    o.append("PC16 seats, old seats and great buildings by the square %s" % pct("seat_near", "seat_n"))
+    hb = [x for r in ws for x in r["c56"].get("dwarf_big_across", [])]
+    o.append("PC14 dwarven hill plans (form 1) of population >= 4000: %d, across median %s" % (len(hb), median(hb)))
+    cfn = [(r["seed"], s_) for r in ws for s_ in r["c56"].get("cf_nogov", [])]
+    o.append("PC15 standing cities and fortresses without a plot of use 11, 27 or 30: %d (hard 0)%s; with a history "
+             "landmark %s; governed from a seat or old seat %s; great_missed %d" % (
+                 len(cfn), (" " + str(cfn[:10])) if cfn else "", pct("cf_lm", "cf"), pct("cf_seat", "cf"),
+                 sum(r["c56"]["counters"]["great_missed"] for r in ws)))
+    o.append("PC16 seats, old seats, great buildings and governing houses by the square %s; governing houses alone %s" % (
+        pct("seat_near", "seat_n"), pct("gov_near", "gov_n")))
     o.append("PC17 plans with a mine that have a mine head %s" % pct("mine_head", "mine_q"))
     o.append("PC18 elf and human lot rows of varied size %s" % pct("vary_diff", "vary_n"))
     o.append("PC19 plans with fill < 250 %s; needle_capped %d" % (pct("fill250", "fill_n"),
@@ -6108,11 +6499,38 @@ def census_block_056(ws):
     pw = [r["c56"]["poor"] for r in ws if r["c56"]["poor"]]
     if pw:
         o.append("PC21 largest standing plans: with a square %d/%d, civic uses min %d, dwellings min %d, landmark %d/%d; "
-                 "distinct civic uses per world min %d" % (
+                 "distinct civic uses per world min %d; governing building %d/%d, a guild hall %d/%d, a shop row or "
+                 "(faerie) a market %d/%d" % (
                      sum(1 for x in pw if x[2]), len(pw), min(x[3] for x in pw), min(x[4] for x in pw),
-                     sum(1 for x in pw if x[5]), len(pw), min(r["c56"]["civ_uses"] for r in ws)))
-    o.append("counters gate_only %d needle_capped %d great_missed %d dwelling_missed %d" % tuple(
-        sum(r["c56"]["counters"][k] for r in ws) for k in COUNTERS_056))
+                     sum(1 for x in pw if x[5]), len(pw), min(r["c56"]["civ_uses"] for r in ws),
+                     sum(1 for x in pw if x[6]), len(pw), sum(1 for x in pw if x[7] >= 1), len(pw),
+                     sum(1 for x in pw if (x[9] if x[10] == "faerie" else x[8] >= 1)), len(pw)))
+    tn = [(r["seed"], s_) for r in ws for s_ in r["c56"].get("town_nogov", [])]
+    o.append("PC22 standing towns without a plot of use 11, 27 or 31: %d of %d (hard 0)%s; gov_missed per sample %s" % (
+        len(tn), tot("town"), (" " + str(tn[:10]) + " (id, has square)") if tn else "",
+        " ".join(str(r["c56"]["counters"]["gov_missed"]) for r in ws)))
+    o.append("PC23 guild halls (kits with guild_halls 1): towns >= 1 %s, cities >= 2 %s, fortresses >= 1 %s; worlds with "
+             "more than one town or city short %d; guild_hall_unplaced %d" % (
+                 pct("gh_ok_3", "gh_3"), pct("gh_ok_4", "gh_4"), pct("gh_ok_5", "gh_5"),
+                 sum(1 for r in ws if r["c56"]["c"].get("gh_short_tc", 0) > 1),
+                 sum(r["c56"]["counters"]["guild_hall_unplaced"] for r in ws)))
+    dist = {}
+    for r in ws:
+        for kd, ng, gh in r["c56"].get("ng_dist", []):
+            dist[(kd, ng, gh)] = dist.get((kd, ng, gh), 0) + 1
+    o.append("PC23 (kind, n_g, placed): %s" % " ".join("%d,%d,%d:%d" % (k + (v,)) for k, v in sorted(dist.items())))
+    few = [(r["seed"], s_) for r in ws for s_ in r["c56"].get("sh_fewrows", [])]
+    o.append("PC24 shop rows (kits with shops 1): where lot rows allow towns %s, cities %s, fortresses %s (hard); with the "
+             "full floor towns %s, cities %s, fortresses %s; plans with fewer lot rows than the floor %d%s; shop lots %s; "
+             "shop_missed %d" % (
+                 pct("sh_ok_3", "sh_3"), pct("sh_ok_4", "sh_4"), pct("sh_ok_5", "sh_5"), pct("sh_full_3", "sh_3"),
+                 pct("sh_full_4", "sh_4"), pct("sh_full_5", "sh_5"), len(few), (" " + str(few[:10])) if few else "",
+                 pct("shop_lots", "all_lots"), sum(r["c56"]["counters"]["shop_missed"] for r in ws)))
+    o.append("PC25 faerie towns and cities with a market %s" % pct("fae_market", "fae_tc"))
+    o.append("PC26 forms hill %d mountain %d (invariant 17 above)" % (sum(r["c56"]["form"][0] for r in ws),
+                                                                     sum(r["c56"]["form"][1] for r in ws)))
+    o.append("L-C9 needle caps undone for the anchor %d" % sum(r["c56"]["needle_undone"] for r in ws))
+    o.append("counters " + " ".join("%s %d" % (k, sum(r["c56"]["counters"][k] for r in ws)) for k in COUNTERS_056))
     return o
 
 
@@ -6126,7 +6544,16 @@ def selfcheck_056(inputs=INPUTS):
     ex = example24c_lines()
     for k, want in EXAMPLE24C.items():
         ok(want in ex, "24.1 %s: want '%s', got %s" % (k, want, ex))
-    ok(len(KIT_FIELDS) == 61 and len(TUNING_FIELDS) == 117 and len(META_KEYS) == 130, "12, 13: field counts")
+    ok(len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 156, "12, 13: field counts (r4)")
+    ok(kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=500)) == "", "r4 12: gate_only_mm 500 accepted")
+    ok("gate_only_mm" in kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=499)), "r4 12: gate_only_mm 499 refused")
+    ok(kit_problem(dict(shipped_kits()["human"], gov_m=22)) == "plan_kit: gov_m is above great_m", "r4 12: gov_m order")
+    ok(plans_order(dict(shipped_tuning(), guild_halls_town=3)) == "plans: guild_halls_town is above guild_halls_max_town",
+       "r4 13: guild hall order check")
+    ok([n_guild_halls(1, 2, 4, P_, 3000) for P_ in (2999, 3000, 5999, 6000, 9000)] == [2, 3, 3, 4, 4], "r4 10.14 city")
+    ok([n_guild_halls(1, 1, 2, P_, 3000) for P_ in (0, 2999, 3000, 10 ** 6)] == [1, 1, 2, 2], "r4 10.14 town")
+    ok(n_guild_halls(0, 1, 2, 9000, 3000) == 0, "r4 10.14 faerie kit")
+    ok(shipped_kits()["faerie"]["civic_2"] == 17, "r4 12: faerie market second")
     dw = shipped_kits()["dwarf"]
     ok(kit_problem(dw) == "", "shipped dwarf kit passes: %s" % kit_problem(dw))
     for key in RACE_KEYS:
@@ -6134,7 +6561,7 @@ def selfcheck_056(inputs=INPUTS):
     for edit, field in (({"galleries": 3}, "galleries"), ({"terrace_mm": 999}, "terrace_mm"), ({"arc": 100}, "arc"),
                         ({"arc_2": 600, "arc": 0}, "arc_2"), ({"court_max": 200}, "court_m2k"),
                         ({"veil_m": 30, "veil_welcome_m": 20}, "veil_welcome_m"), ({"great": 7}, "great"),
-                        ({"trunk_gap_m": 3}, "trunk_gap_m"), ({"gate_only_mm": 1000}, "gate_only_mm")):
+                        ({"trunk_gap_m": 3}, "trunk_gap_m"), ({"gate_only_mm": 499}, "gate_only_mm")):
         msg = kit_problem(dict(dw, **edit))
         ok(field in msg, "12: %s refused naming the field: '%s'" % (edit, msg))
     ok(kit_problem(dict(shipped_kits()["human"], galleries=8)) != "", "12: galleries only for a below kit")
