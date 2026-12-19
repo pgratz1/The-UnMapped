@@ -552,8 +552,14 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
         }
         if (!rows.empty()) {
             std::set<Pt> reserved;   // sites of other settlements but battlefields, and this settlement's burial ground
+            // integration: the burial ground's cell is its tomb's (the ref of the plot of use 16), not every tomb of the
+            // settlement (a caster's tomb may lie at its tower; P6-08 5.4, the engine and the reference)
+            I64 burial_tomb = -1;
+            for (const Part* q : v.parts) {
+                if (q->kind == 7 && q->use == 16) burial_tomb = q->ref;
+            }
             for (const auto& s : w.sites) {
-                if ((s[1] != 11 && s[4] != row[2].integer) || (s[1] == 13 && s[4] == row[2].integer)) reserved.insert({s[2], s[3]});
+                if ((s[1] != 11 && s[4] != row[2].integer) || (s[1] == 13 && s[0] == burial_tomb)) reserved.insert({s[2], s[3]});
             }
             std::map<Pt, int> count;   // raster points strictly inside a plot (not the burial ground) or a lot row
             const auto raster = [&](const std::vector<Pt>& cs, auto&& fn) {

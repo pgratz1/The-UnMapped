@@ -132,13 +132,13 @@ struct PlansTuning {
     std::int64_t river_step_mm = 5000, turn_mm = 300, straight_m = 24, spike = 1350, grid_river_stop = 1,
                  landmark_search = 1;
     // P6-08b 13 (optional fields; the defaults are the absent values, which
-    // give the 0.54.0 rule). gate_shore_m 0 is the absent sentinel (4.2: the
-    // 0.54.0 point test at 16 m alone).
+    // give the 0.54.0 rule). gate_shore_m absent is 16 (4.2: the 0.54.0 point
+    // test at 16 m alone; integration R-8).
     std::int64_t frontage = 0, front_m = 3, front_step_m = 4, access_max_m = 0;
     std::array<std::int64_t, PLAN_KINDS> square_floor{0, 0, 0, 0, 0}, civic{0, 0, 0, 0, 0};
     // market_m, hall_m, inn_m, well_m, smithy_m, granary_m, wayshrine_m (uses 17 to 23)
     std::array<std::int64_t, 7> civic_m{6, 6, 6, 6, 6, 6, 6};
-    std::int64_t sliver_permille = 0, centre_step_m = 16, centre_max_m = 48, gate_shore_m = 0, lot_run_max = 8;
+    std::int64_t sliver_permille = 0, centre_step_m = 16, centre_max_m = 48, gate_shore_m = 16, lot_run_max = 8;
     friend bool operator==(const PlansTuning&, const PlansTuning&) = default;
 };
 // 15: the fields in the table's order (r_min_<kind>, r_max_<kind> per kind,
@@ -412,9 +412,12 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
         const std::string key = plans_meta_key(k);
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(key));
         const PlanFieldSpec& f = plans_fields()[k];
-        if (!v || ((*v < f.min || *v > f.max) && !(f.off && *v == f.absent))) {
+        if (!v) {
             r.bad_key = key;
             return r;
+        }
+        if ((*v < f.min || *v > f.max) && !(f.off && *v == f.absent)) {
+            r.tuning_bad = true;   // P6-08b PL6: a value out of range is `meta differs`
         }
         set_plans_field(r.tuning, k, *v);
     }
@@ -435,7 +438,7 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
         }
         *out[i] = *v;
     }
-    r.tuning_bad = plans_order_problem(r.tuning).has_value() || plans_values_problem(r.tuning).has_value();
+    r.tuning_bad = r.tuning_bad || plans_order_problem(r.tuning).has_value() || plans_values_problem(r.tuning).has_value();
     return r;
 }
 

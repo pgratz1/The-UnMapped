@@ -99,6 +99,7 @@ std::vector<Corrupt> corruptions(const World& w) {
 TEST_SUITE("derive") {
 
 TEST_CASE("P6-08 14, 15: the shipped data holds the port's kits and tuning") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     CHECK(p608api::tuning_of(p608api::shipped()) == shipped_tuning());
     CHECK(p608api::kits_of(p608api::shipped()) == shipped_kits());
@@ -138,6 +139,7 @@ TEST_CASE("P6-08 14, 15: the data checks plan_kits_races and plans_order give th
 }
 
 TEST_CASE("P6-08 16: schema 30, the stage last in meta.stages, and the 78 meta keys") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -158,6 +160,7 @@ TEST_CASE("P6-08 16: schema 30, the stage last in meta.stages, and the 78 meta k
 }
 
 TEST_CASE("P6-08 18: PL0 to PL7 on corrupt copies give the golden's first error") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     const World w = load_world(reader_world());
     const auto cs = corruptions(w);
@@ -175,6 +178,7 @@ TEST_CASE("P6-08 18: PL0 to PL7 on corrupt copies give the golden's first error"
 }
 
 TEST_CASE("P6-08 20: report v13 has [plans] last, with the keys in order; a world run --until rock has none") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     auto opened = worldgen::db::WorldReader::open(reader_world());
     REQUIRE(opened.ok());

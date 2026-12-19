@@ -35,6 +35,7 @@
 
 #include "p6_08_api.hpp"
 #include "p6_08b_checks.hpp"
+#include "worldgen/derive/plans.hpp"
 #include "worldgen/version.hpp"
 
 #define UNMAPPED_P608B_API 1
@@ -80,6 +81,17 @@ inline const std::vector<std::string>& new_kit_fields() {
 
 // A content set with the named fields of definition <id> of data kind <kind> removed (13: an absent optional field gives
 // the earlier rule).
+inline std::int64_t absent_value(const std::string& kind, const std::string& name) {
+    const auto pick = [&name](const auto& fields) -> std::int64_t {
+        for (const auto& f : fields) {
+            if (f.name == name) return f.absent;
+        }
+        FAIL("no field " << name);
+        return 0;
+    };
+    return kind == "derive" ? pick(worldgen::derive::plans_fields()) : pick(worldgen::derive::plan_kit_fields());
+}
+
 inline wd::ContentSet without_fields(const wd::ContentSet& base, const std::string& kind, const std::string& id, const std::vector<std::string>& names) {
     wd::ContentSet c = base;
     const std::set<std::string> drop(names.begin(), names.end());
@@ -92,7 +104,13 @@ inline wd::ContentSet without_fields(const wd::ContentSet& base, const std::stri
             wd::Record r;
             for (std::size_t i = 0; i < def.record.size(); ++i) {
                 const std::string name(def.record.name_at(i));
-                if (drop.count(name) == 0U) r.add(name, def.record.value_at(i));
+                if (drop.count(name) == 0U) {
+                    r.add(name, def.record.value_at(i));
+                } else {
+                    // integration: a parsed record holds an absent optional field at its absent value (P6-08b 12;
+                    // data loader), so dropping the field means writing that value, not removing the name
+                    r.add(name, wd::Value::integer(absent_value(kind, name)));
+                }
             }
             def.record = std::move(r);
         }

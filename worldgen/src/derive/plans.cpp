@@ -163,7 +163,7 @@ std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
     opt("sliver_permille", 0, 1000, 0);
     opt("centre_step_m", 4, 32, 16);
     opt("centre_max_m", 48, 128, 48);
-    opt("gate_shore_m", 16, 64, 0, true);  // absent: the sentinel 0 (4.2)
+    opt("gate_shore_m", 16, 64, 16);  // absent 16 (4.2; integration R-8: 16 is the 0.54.0 point test)
     opt("lot_run_max", 1, 32, 8);
     if (k != PLANS_FIELD_COUNT) {
         fatal("plans: the tuning field table does not hold 100 fields");

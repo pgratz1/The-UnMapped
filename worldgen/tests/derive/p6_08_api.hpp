@@ -53,6 +53,7 @@ inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_054() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
 inline bool live() { return INTEGRATED && engine_is_054(); }
+inline bool retired_055() { return worldgen::GENERATOR_VERSION != std::string_view("0.54.0"); }   // P6-08b integration
 
 // --- Worlds -------------------------------------------------------------------------------------------------------------
 inline const wd::ContentSet& shipped() { return p607bapi::shipped(); }
@@ -183,6 +184,17 @@ inline std::vector<std::string> words() { return {}; }
 #endif
 
 // Every test case that needs the 0.54.0 stage starts with this: before integration it returns (a MESSAGE, no check).
+// P6-08b integration: the cases that hold the 0.54.0 shipped data, schema 30, report v13, the P6-08 reader texts or
+// worlds of 0.54.0 rules are superseded at 0.55.0 by the P6-08b tests (plans-054 holds 0.54.0's plans byte for byte)
+// and are retired; P6-08's unit and property cases still run on the 0.55.0 stage.
+#define P608_RETIRED_AT_055()                                                                                \
+    do {                                                                          \
+        if (p608api::retired_055()) {                                                  \
+            MESSAGE("P6-08 case superseded at 0.55.0 by the P6-08b tests: not run");  \
+            return;                                                                \
+        }                                                                          \
+    } while (false)
+
 #define P608A_REQUIRE_INTEGRATED()                                                                         \
     do {                                                                                                   \
         if (!p608api::live()) {                                                                            \

@@ -136,6 +136,25 @@ std::vector<std::vector<PlanVec>> reach_samples(std::span<const PlanShape> parts
 PlanReach plot_reach(std::span<const PlanShape> parts, const std::vector<std::vector<PlanVec>>& samples,
                      std::size_t plot, PlanVec c, std::int64_t front_m) {
     const PlanShape& q = parts[plot];
+    if (q.kind == PART_LOT_ROW && q.points.size() == 4U) {
+        // 3: a lot row fronts the street its ref names, and is street-clear
+        const std::size_t r = static_cast<std::size_t>(q.ref);
+        if (q.ref < 1 || r > parts.size() || parts[r - 1].kind != PART_STREET ||
+            !plan_fronts_line(q.points, samples[r - 1], parts[r - 1].width, front_m)) {
+            return PlanReach::none;
+        }
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            if (parts[i].kind != PART_STREET) {
+                continue;
+            }
+            for (const PlanVec s : samples[i]) {
+                if (plan_strictly_inside(q.points, s)) {
+                    return PlanReach::none;
+                }
+            }
+        }
+        return PlanReach::direct;
+    }
     if (q.kind != PART_PLOT || q.points.size() != 4U) {
         return PlanReach::none;
     }
@@ -688,8 +707,9 @@ bool Builder::place_rays(int use, std::int64_t a, std::int64_t ref, std::int64_t
             if (!slot_fits(s.plot, below_kit_)) {
                 continue;
             }
-            if (!frontage_) {
-                commit_plot(s.plot, use, ref, race, std::nullopt, std::nullopt);
+            if (!frontage_) {   // integration R-10: a below plot's tunnel when one is found
+                std::optional<Line> tunnel = below_kit_ && s.plot.below ? find_tunnel(s.plot) : std::nullopt;
+                commit_plot(s.plot, use, ref, race, std::nullopt, std::move(tunnel));
                 return true;
             }
             if (s.plot.below) {

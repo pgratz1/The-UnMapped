@@ -1591,7 +1591,7 @@ def plan_for(ctx, p):
         for j, m in enumerate(mids):
             for sq_, S in tgt:
                 d2 = (S[:, 0] - m[0]) ** 2 + (S[:, 1] - m[1]) ** 2
-                for i_ in np.nonzero(d2 <= amax * amax)[0].tolist():
+                for i_ in np.nonzero((d2 > 0) & (d2 <= amax * amax))[0].tolist():   # R-11: a lane of length 0 is none
                     rows.append((int(d2[i_]), j, sq_, i_))
         rows.sort()
         tdict = dict(tgt)

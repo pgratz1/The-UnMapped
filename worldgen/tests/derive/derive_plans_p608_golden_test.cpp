@@ -86,6 +86,7 @@ void check_case(const std::string& name, const std::string& path) {
 TEST_SUITE("derive") {
 
 TEST_CASE("P6-08 27.3: plans-small seeds 0 to 4 at 512 are the golden's") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     for (std::uint64_t seed = 0; seed < 5; ++seed) {
         check_case("plans-small-" + std::to_string(seed) + "-512", p608api::generated(seed, 512, p608api::plans_content("small"), "small-" + std::to_string(seed)));
@@ -93,6 +94,7 @@ TEST_CASE("P6-08 27.3: plans-small seeds 0 to 4 at 512 are the golden's") {
 }
 
 TEST_CASE("P6-08 27.3, 27.4: plans-crowd, plans-nowall and plans-r2 seed 0 and plans-ferry seed 251 at 512 are the golden's") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     check_case("plans-crowd-0-512", p608api::generated(0, 512, p608api::plans_content("crowd"), "crowd-0"));
     check_case("plans-nowall-0-512", p608api::generated(0, 512, p608api::plans_content("nowall"), "nowall-0"));
@@ -106,6 +108,7 @@ TEST_CASE("P6-08 27.3, 27.4: plans-crowd, plans-nowall and plans-r2 seed 0 and p
 }
 
 TEST_CASE("P6-08 27.3: the engine's fact lines of the hand grids are the golden's") {
+    P608_RETIRED_AT_055();
     P608A_REQUIRE_INTEGRATED();
     std::vector<std::string> names;
     for (const std::string& l : golden_with("grid ")) {
@@ -129,6 +132,7 @@ TEST_CASE("P6-08 27.3: the engine's fact lines of the hand grids are the golden'
 TEST_SUITE("plans-slow" * doctest::skip()) {
 
 TEST_CASE("P6-08 27.3 (slow): shipped seeds 0 and 1 at 1024 are the golden's") {
+    P608_RETIRED_AT_055();
     // The identity of every 0.53.0 table and layer and of both history reports (24 invariant 7, PN2) is checked by
     // cli_plans_test.cpp, which runs `hash --detail` and `report --history` on the same worlds.
     P608A_REQUIRE_INTEGRATED();

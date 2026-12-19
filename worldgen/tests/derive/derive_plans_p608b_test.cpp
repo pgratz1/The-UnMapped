@@ -94,9 +94,10 @@ std::vector<Corrupt> corruptions(const World& w) {
     out.push_back({"kit_rays_short", "UPDATE plan_kit SET rays = x'" + hex(rays30) + "' WHERE race = " + d(kit0)});
     out.push_back({"kit_size_in_range", "UPDATE plan_kit SET size = 500 WHERE race = " + d(kit0)});
     out.push_back({"street_moved", "UPDATE plan_part SET points = x'" + hex(encode_points(moved)) + "'" + where(street)});
-    // corruptions_055. end_year: the reference moves the history tables' end year by +1; here the meta key moves by -1
-    // (the same mismatch, read by plans_end_year against the tables; notes B-16).
-    out.push_back({"end_year", meta_set("history_end_year", d(w.E - 1))});
+    // corruptions_055. end_year: the reference moves the history tables' end year by +1. In a world file both E of
+    // plans_end_year and the tables' end year read meta history_end_year, and the world reader refuses a value that
+    // differs from param.history_span before any plan check, so PL0 cannot be reached from a file (integration R-9):
+    // the case is checked by the reference only.
     out.push_back({"kind_13", "UPDATE plan_part SET kind = 13" + where(gate)});
     const auto first_in_plan = [&](I64 plan, I64 kind) {
         const Part* p = first_of([plan, kind](const Part& q) { return q.plan == plan && q.kind == kind; });
@@ -311,7 +312,8 @@ TEST_CASE("P6-08b 9, 17: PL0, PL3, PL5, PL6 (A1) and PL7 on corrupt copies give 
     const std::vector<std::string> want = golden_b("reader ");
     std::map<std::string, std::string> by_name;
     for (const std::string& l : want) by_name[l.substr(7, l.find(' ', 7) - 7)] = l;
-    CHECK(cs.size() == want.size());
+    CHECK(cs.size() + 1U == want.size());   // integration R-9: the golden's end_year case is the reference's only
+    CHECK(by_name.count("end_year") == 1U);
     dbtest::TempDir tmp("p608b-reader");
     for (const Corrupt& c : cs) {
         CAPTURE(c.name);

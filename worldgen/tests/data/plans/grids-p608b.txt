@@ -94,7 +94,7 @@ end
 # (-38,-17), use 4. Race: the district race at the front midpoint, every share human: 5.
 grid b_temple_front_lots
 n 16
-kit human jitter 0 ring 0 lanes 0 square 0
+kit human jitter 0 ring 0 lanes 0 square 0 lot_w 8 lot_d 14
 tuning floor_walled 0 sliver_permille 0 civic_village 0 temple_m 16
 civ 1 5 2 -
 settlement 1 8 8 1 100 1 2 900 - 0
@@ -121,7 +121,7 @@ end
 # south run of 3 gives 2 + 1.
 grid b_lot_run_max
 n 16
-kit human jitter 0 ring 0 lanes 0 square 0
+kit human jitter 0 ring 0 lanes 0 square 0 lot_w 8 lot_d 14
 tuning floor_walled 0 sliver_permille 0 civic_village 0 temple_m 16 lot_run_max 2
 civ 1 5 2 -
 settlement 1 8 8 1 100 1 2 900 - 0

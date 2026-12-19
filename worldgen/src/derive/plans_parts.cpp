@@ -265,12 +265,11 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
             }
         }
         if (found) {
-            best.use = use;
-            best.ref = ref;
-            best.race = race;
-            best.owner = next_owner_++;
-            mark_plot(best, best.owner);
-            plots_.push_back(best);
+            // P6-08b 5.4 with frontage 0 (integration R-10): a below plot of a tunnel kit gets its tunnel at
+            // placement when one is found; the placement does not depend on it
+            best.below = !std::all_of(best.c.begin(), best.c.end(), [this](PlanVec v) { return built(v); });
+            std::optional<Line> tunnel = below_kit_ && best.below ? find_tunnel(best) : std::nullopt;
+            commit_plot(best, use, ref, race, std::nullopt, std::move(tunnel));
             return true;
         }
     }

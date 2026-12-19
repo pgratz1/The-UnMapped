@@ -36,6 +36,16 @@ bool integrated() {
     return false;
 #endif
 }
+bool retired_055() { return worldgen::GENERATOR_VERSION != std::string_view("0.54.0"); }
+// P6-08b integration: superseded at 0.55.0 by cli_plans_p608b_test.cpp (report v14); retired.
+#define P608_RETIRED_AT_055()                                                           \
+    do {                                                                          \
+        if (retired_055()) {                                                  \
+            MESSAGE("P6-08 case superseded at 0.55.0 by the P6-08b tests: not run");  \
+            return;                                                                \
+        }                                                                          \
+    } while (false)
+
 #define P608A_CLI_REQUIRE_INTEGRATED()                                                              \
     do {                                                                                            \
         if (!integrated()) {                                                                        \
@@ -75,6 +85,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
 TEST_SUITE("plans") {
 
 TEST_CASE("cli P6-08 3, 20, 24 invariant 7: --until rock skips plans; report v13 with [plans] last only on the full run") {
+    P608_RETIRED_AT_055();
     P608A_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const fs::path rock = make(sb, "rock", "rock");

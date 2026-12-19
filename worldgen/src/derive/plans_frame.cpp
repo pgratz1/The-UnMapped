@@ -476,16 +476,17 @@ void Builder::build_ring() {
 }
 
 // 8.1 (L-P19): dry land 16 m beyond the build ring, so a field gate never opens onto a shore.
-// P6-08b 4.2: with gate_shore_m given, the point at b_k + gate_shore_m and
-// every sample of the segment from W_k to it are dry of open water.
+// P6-08b 4.2: the point at b_k + gate_shore_m is dry of open water, and with
+// gate_shore_m above 16 so is every sample of the segment from W_k to it
+// (integration R-8: absent reads 16, the 0.54.0 point test alone).
 bool Builder::shore_clear(int k) const noexcept {
     const std::int64_t gs = in_.tuning.gate_shore_m;
     const auto ku = static_cast<std::size_t>(k);
-    const PlanVec q = c_ + plan_off(b_[ku] + (gs > 0 ? gs : 16), k);
+    const PlanVec q = c_ + plan_off(b_[ku] + gs, k);
     if (!in_map(q) || open_water(q)) {
         return false;
     }
-    if (gs == 0) {
+    if (gs <= 16) {
         return true;
     }
     const std::vector<PlanVec> seg{w_[ku], q};
