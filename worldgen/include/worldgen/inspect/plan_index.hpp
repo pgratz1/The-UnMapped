@@ -90,6 +90,17 @@ public:
     [[nodiscard]] const derive::PlansCounters& counters() const noexcept { return counters_; }
     // The r3 diagnostics of PL7's recomputation (25 PN13); empty from from_rows.
     [[nodiscard]] const derive::PlansStats& stats() const noexcept { return stats_; }
+    // P6-08b 16: the lots of a plan (the sum of the uses of its lot rows).
+    [[nodiscard]] std::int64_t lots(std::int64_t plan) const;
+    // The hall tunnel (kind 11, use 1) of a plot; nullptr none.
+    [[nodiscard]] const PlanPart* tunnel_of(std::int64_t plan, int plot_seq) const;
+    // 3: the plot of seq plot_seq fronts by its class (on the stored parts;
+    // the square and the burial ground always do).
+    [[nodiscard]] bool fronts(std::int64_t plan, int plot_seq) const;
+    // 3: how it fronts (none, direct, access lane, tunnel chain).
+    [[nodiscard]] derive::PlanReach reach(std::int64_t plan, int plot_seq) const;
+    // The tuning value front_m of the world (3 from from_rows).
+    [[nodiscard]] std::int64_t front_m() const noexcept { return front_m_; }
 
 private:
     std::vector<PlanRow> rows_;
@@ -103,17 +114,25 @@ private:
     derive::PlansStats stats_;
     std::int32_t n_ = 0;
     bool has_plans_ = false;
+    std::int64_t front_m_ = 3;
 };
+
+// P6-08b 7: the lots of a lot row (kind 12), in order, each as four corners:
+// lot i of n has its front from i/n to (i + 1)/n of the front edge (points 0
+// to 1) and its back likewise of the back edge (points 3 to 2), by rnd.
+[[nodiscard]] std::vector<std::array<PlanPoint, 4>> lot_quads(const PlanPart& lot_row);
 
 // 17: the words of the codes.
 // plan_part_word: "footprint", "surface", "wall", "gate", "street", "bridge",
-// "plot", "district", "quay", "landing stage" for kinds 1 to 10; "" otherwise.
+// "plot", "district", "quay", "landing stage", "tunnel", "lot row" for kinds 1
+// to 12; "" otherwise.
 [[nodiscard]] std::string_view plan_part_word(int kind) noexcept;
 // plan_use_word: the word of a use of a part kind (16's table): "palisade",
 // "stone", "earth bank", "hedge"; "trail", "road"; "main", "ring", "grid",
-// "quay lead"; "square", "seat", "temple", "guild house", "order house",
-// "library", "burial ground"; "old town", "homes", "craft", "keep", "below",
-// "grove", "warren"; "" otherwise.
+// "quay lead", "lane", "access"; "square", "seat", "temple", "guild house",
+// "order house", "library", "burial ground", "market", "hall", "inn", "well",
+// "smithy", "granary", "wayshrine"; "old town", "homes", "craft", "keep",
+// "below", "grove", "warren"; "hall tunnel" (kind 11 use 1); "" otherwise.
 [[nodiscard]] std::string_view plan_use_word(int kind, int use) noexcept;
 [[nodiscard]] std::string_view wall_kind_word(int wall_kind) noexcept;  // "palisade", "stone", "earth bank", "hedge"
 [[nodiscard]] std::string_view decay_word(int decay) noexcept;  // "", "fresh", "weathered", "old", "ancient"
@@ -122,13 +141,16 @@ private:
 [[nodiscard]] std::string_view plan_ruin_word(int ruin) noexcept;
 // A plot (4 corners, plan units) holds the plan point (u, v), edges included.
 [[nodiscard]] bool plan_plot_holds(const PlanPart& plot, std::int64_t u, std::int64_t v) noexcept;
-// "human town plan, across 184 m, stone walls, 3 gates, quarters: human 2, elf 2"
+// "human town plan, across 184 m, stone walls, 3 gates, 112 lots, civic: market,hall,inn,
+// quarters: human 2, elf 2" (P6-08b 16: ", <n> lots" when n > 0 and ", civic: <words>"
+// in seq order, ','-joined, when any, before the quarters)
 // (an empty plan: "human town plan, empty"; no wall: "unwalled"; the races by
 // key; quarters are the districts other than the core, by count descending,
 // then race id).
 [[nodiscard]] std::string plan_text(const PlanRow& row, const PlanIndex& index);
 
-// P6-08 20: the section [plans] of the world report v13, with its header line.
+// P6-08 20: the section [plans] of the world report v13 (P6-08b 19: v14, twelve
+// lines appended), with its header line.
 [[nodiscard]] db::Result<std::string> plans_section(const db::WorldReader& world);
 
 // --- 21: drawing ---------------------------------------------------------------------------------
@@ -169,6 +191,32 @@ inline constexpr Rgb PLAN_FOOTPRINT{230, 220, 190}, PLAN_SURFACE{200, 180, 140},
 inline constexpr Rgb PLAN_PLOT_SEAT{140, 40, 40}, PLAN_PLOT_TEMPLE{120, 70, 160}, PLAN_PLOT_GUILD{210, 120, 40},
     PLAN_PLOT_ORDER{30, 110, 110}, PLAN_PLOT_LIBRARY{200, 90, 140}, PLAN_PLOT_SQUARE{210, 200, 170},
     PLAN_PLOT_BURIAL{90, 90, 100}, PLAN_PLOT_OTHER{110, 60, 40};
+// P6-08b 8.1: civic plots (17 to 23), lot rows, access lanes, tunnels, halls
+// below and the district outlines of below (6) and warren (8).
+inline constexpr Rgb PLAN_PLOT_MARKET{200, 170, 90}, PLAN_PLOT_HALL{160, 90, 60}, PLAN_PLOT_INN{170, 120, 80},
+    PLAN_PLOT_WELL{70, 130, 190}, PLAN_PLOT_SMITHY{80, 80, 90}, PLAN_PLOT_GRANARY{190, 160, 60},
+    PLAN_PLOT_WAYSHRINE{150, 150, 200};
+inline constexpr Rgb PLAN_LOT_OUTLINE{60, 50, 40}, PLAN_ACCESS{90, 70, 50}, PLAN_TUNNEL{70, 55, 95},
+    PLAN_BELOW{70, 55, 95}, PLAN_WARREN{120, 130, 60};
+// 8.1: a lot row is filled at 7/16 of its district race colour (times the
+// decay's fill16 / 16).
+inline constexpr int PLAN_LOT_FILL16 = 7;
+// 8.3: ruins by decay (0 to 4). fill16: district and lot fills (x / 16; 0
+// none, then 1 px outlines); plot16: plot fill or outline strength; walls
+// are drawn at sample i when (i div 6) mod wall_mod < wall_keep_lt; streets
+// at street16 / 16, dotted ((i div 3) mod 2 = 0) when street_dotted, not at
+// all when !streets (bridges are kept); plots filled when plots_filled, with
+// an outline when plot_outline. lot16: lot fill; lot outline at lot_outline16.
+struct PlanDecayStyle {
+    int fill16 = 16, plot16 = 16;
+    int wall_mod = 1, wall_keep_lt = 1;
+    bool street_dotted = false, streets = true;
+    bool plots_filled = true;
+    int street16 = 16;
+    bool plot_outline = false;
+    int lot_outline16 = 16;
+};
+[[nodiscard]] PlanDecayStyle plan_decay_style(int decay) noexcept;
 [[nodiscard]] Rgb plan_plot_colour(int use) noexcept;
 [[nodiscard]] Rgb plan_race_colour(std::string_view race_key) noexcept;
 struct PlanLegendRow {
@@ -176,9 +224,12 @@ struct PlanLegendRow {
     Rgb colour;
 };
 // The plot rows: seat, temple, guild house, order house and library plots,
-// any other plot, square, burial ground (L-P20; the viewer's key list).
+// any other plot, square, burial ground (L-P20; the viewer's key list), then
+// (P6-08b 8.2) market, hall, inn, well, smithy, granary, wayshrine.
 [[nodiscard]] std::vector<PlanLegendRow> plan_plot_legend();
-// Every row of 21: the parts, the plot rows, `road` and the races.
+// Every row of 21: the parts, the plot rows, `road` and the races; P6-08b
+// 8.2 adds `lot row`, `access lane`, `tunnel`, `hall below` and `below`
+// after `gate`.
 [[nodiscard]] std::vector<PlanLegendRow> plan_legend();
 
 }  // namespace worldgen::inspect

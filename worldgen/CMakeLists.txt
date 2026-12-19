@@ -178,6 +178,7 @@ add_library(worldgen STATIC
     src/derive/plans_ground.cpp
     src/derive/plans_frame.cpp
     src/derive/plans_parts.cpp
+    src/derive/plans_access.cpp
     src/derive/plan_checks.cpp
     src/inspect/plan_index.cpp
     src/inspect/plans_report.cpp

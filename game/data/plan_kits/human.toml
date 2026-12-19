@@ -1,4 +1,4 @@
-# Settlement plan kit of the human (spec P6-08 14). Generator 0.54.0. Read by
+# Settlement plan kit of the human (spec P6-08 14). Generator 0.55.0. Read by
 # the derivation stage `plans` only. Rays are counted from the plan axis.
 [plan_kit.human]
 size = 1000
@@ -34,3 +34,13 @@ clear = 1000
 thin = 32
 square = 1000
 lanes = 1
+# P6-08b 12: house lots, civic plots in order, hall tunnels.
+lot_w = 8
+lot_d = 14
+civic_1 = 17
+civic_2 = 18
+civic_3 = 19
+civic_4 = 21
+civic_5 = 20
+civic_6 = 22
+tunnel = 0

@@ -1,4 +1,4 @@
-# Settlement plan kit of the goblin (spec P6-08 14). Generator 0.54.0. Read by
+# Settlement plan kit of the goblin (spec P6-08 14). Generator 0.55.0. Read by
 # the derivation stage `plans` only. Rays are counted from the plan axis.
 [plan_kit.goblin]
 size = 900
@@ -34,3 +34,13 @@ clear = 1000
 thin = 24
 square = 0
 lanes = 1
+# P6-08b 12: house lots, civic plots in order, hall tunnels.
+lot_w = 6
+lot_d = 8
+civic_1 = 17
+civic_2 = 21
+civic_3 = 22
+civic_4 = 20
+civic_5 = 18
+civic_6 = 0
+tunnel = 2

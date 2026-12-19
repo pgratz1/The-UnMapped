@@ -1,4 +1,4 @@
-# Settlement plan kit of the faerie (spec P6-08 14). Generator 0.54.0. Read by
+# Settlement plan kit of the faerie (spec P6-08 14). Generator 0.55.0. Read by
 # the derivation stage `plans` only. Rays are counted from the plan axis.
 [plan_kit.faerie]
 size = 600
@@ -34,3 +34,13 @@ clear = 0
 thin = 16
 square = 600
 lanes = 0
+# P6-08b 12: house lots, civic plots in order, hall tunnels.
+lot_w = 0
+lot_d = 8
+civic_1 = 20
+civic_2 = 18
+civic_3 = 23
+civic_4 = 17
+civic_5 = 0
+civic_6 = 0
+tunnel = 0

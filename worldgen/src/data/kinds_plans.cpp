@@ -1,4 +1,5 @@
-// P6-08 14 and 15 (generator 0.54.0): the data kind plan_kit (33 required
+// P6-08 14 and 15 (generator 0.54.0; P6-08b 12, 13 at 0.55.0: nine and 26
+// optional fields): the data kind plan_kit (33 required
 // integer fields, with the check plan_kit_values) and the tuning definition
 // derive.plans (74 required integer fields, with the checks plans_order and
 // plans_values; every failing message joined by "; ").
@@ -14,10 +15,26 @@
 
 namespace worldgen::data {
 
+namespace {
+
+// P6-08b 12, 13: an optional field takes its absent value (the 0.54.0 rule);
+// an "off" field's absent value is a sentinel outside its range.
+Field field_of(const derive::PlanFieldSpec& f) {
+    if (!f.optional) {
+        return Field::required(f.name, Type::integer(f.min, f.max));
+    }
+    if (f.off) {
+        return Field::optional_off(f.name, Type::integer(f.min, f.max), Value::integer(f.absent));
+    }
+    return Field::optional(f.name, Type::integer(f.min, f.max), Value::integer(f.absent));
+}
+
+}  // namespace
+
 Schema derive_plans_schema() {
     std::vector<Field> fields;
     for (const derive::PlanFieldSpec& f : derive::plans_fields()) {
-        fields.push_back(Field::required(f.name, Type::integer(f.min, f.max)));
+        fields.push_back(field_of(f));
     }
     const auto tuning = [](const Record& r) {
         derive::PlansTuning t;
@@ -36,7 +53,7 @@ Schema derive_plans_schema() {
 Schema plan_kit_schema() {
     std::vector<Field> fields;
     for (const derive::PlanFieldSpec& f : derive::plan_kit_fields()) {
-        fields.push_back(Field::required(f.name, Type::integer(f.min, f.max)));
+        fields.push_back(field_of(f));
     }
     std::vector<Check> checks{
         Check{"plan_kit_values",

@@ -88,6 +88,10 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         return problem("the world has no inputs for the plans");
     }
     const PlanInputs& in = *w.inputs;
+    // PL0 (P6-08b 9, A4): E read through plans_end_year equals the history tables' end year.
+    if (w.history_end_year && *w.history_end_year != in.end_year) {
+        return problem("end year differs");
+    }
     // PL1: ever-stood settlements, ascending id
     std::vector<const db::SettlementRow*> stood;
     for (const db::SettlementRow& s : in.settlements) {
@@ -139,9 +143,12 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             const db::PlanPartRow& r = parts[i];
             const bool order = r.plan >= 1 && r.plan <= static_cast<std::int64_t>(plans.size()) &&
                                (r.plan == prev_plan ? r.seq == prev_seq + 1 : (r.plan > prev_plan && r.seq == 1));
-            const bool kind_ok = r.kind >= 1 && r.kind <= 10 &&
-                                 plan_use_valid(static_cast<int>(r.kind), static_cast<int>(r.use));
-            const bool width_ok = (r.kind >= PART_WALL && r.kind <= PART_BRIDGE) ? r.width >= 1 : r.width == 0;
+            const bool kind_ok = r.kind >= 1 && r.kind <= PART_LOT_ROW &&
+                                 plan_use_valid(static_cast<int>(r.kind), static_cast<int>(r.use)) &&
+                                 (r.kind != PART_LOT_ROW || r.use <= in.tuning.lot_run_max);
+            const bool width_ok = ((r.kind >= PART_WALL && r.kind <= PART_BRIDGE) || r.kind == PART_TUNNEL)
+                                      ? r.width >= 1
+                                      : r.width == 0;
             std::optional<std::vector<PlanVec>> pts = decode_plan_points(r.points);
             bool pts_ok = pts.has_value();
             if (pts_ok) {
@@ -149,7 +156,9 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                 switch (r.kind) {
                     case PART_FOOTPRINT:
                     case PART_SURFACE: pts_ok = n == 16U; break;
-                    case PART_PLOT: pts_ok = n == 4U; break;
+                    case PART_PLOT:
+                    case PART_LOT_ROW: pts_ok = n == 4U; break;
+                    case PART_TUNNEL: pts_ok = n == 2U; break;
                     case PART_DISTRICT: pts_ok = n >= 3U; break;
                     case PART_GATE:
                     case PART_BRIDGE:
@@ -194,6 +203,17 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             const db::SiteRow* s = find_id(in.sites, id);
             return s != nullptr && (kind == 0 || s->kind == kind);
         };
+        // P6-08b: the part of seq `ref` in the plan of parts[i], nullptr when none.
+        const auto in_plan = [&parts](std::size_t i, std::int64_t ref) -> const db::PlanPartRow* {
+            const db::PlanPartRow& r = parts[i];
+            const std::int64_t first = static_cast<std::int64_t>(i) - (r.seq - 1);
+            const std::int64_t at = first + ref - 1;
+            if (ref < 1 || at < 0 || at >= static_cast<std::int64_t>(parts.size()) ||
+                parts[static_cast<std::size_t>(at)].plan != r.plan) {
+                return nullptr;
+            }
+            return &parts[static_cast<std::size_t>(at)];
+        };
         for (std::size_t i = 0; i < parts.size(); ++i) {
             const db::PlanPartRow& r = parts[i];
             bool ok = true;
@@ -206,6 +226,9 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                         ok = r.ref == 0 || road(r.ref) || site_of_kind(r.ref, 10);
                     } else if (r.use == STREET_QUAY) {
                         ok = site_of_kind(r.ref, 10);
+                    } else if (r.use == STREET_ACCESS) {
+                        const db::PlanPartRow* p = in_plan(i, r.ref);
+                        ok = p != nullptr && p->kind == PART_PLOT;
                     } else {
                         ok = r.ref == 0;
                     }
@@ -226,6 +249,13 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                         case PLOT_GUILD: ok = site_of_kind(r.ref, 8); break;
                         case PLOT_ORDER: ok = site_of_kind(r.ref, 9); break;
                         case PLOT_LIBRARY: ok = site_of_kind(r.ref, 4); break;
+                        case PLOT_MARKET:
+                        case PLOT_HALL:
+                        case PLOT_INN:
+                        case PLOT_WELL:
+                        case PLOT_SMITHY:
+                        case PLOT_GRANARY:
+                        case PLOT_WAYSHRINE: ok = r.ref == 0; break;
                         default: {
                             const db::DerivedSiteRow* d = find_id(in.derived_sites, r.ref);
                             ok = d != nullptr && d->kind == 13;
@@ -234,6 +264,18 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                     }
                     break;
                 case PART_QUAY: ok = site_of_kind(r.ref, 10); break;
+                case PART_TUNNEL: {
+                    const db::PlanPartRow* p = in_plan(i, r.ref);
+                    ok = p != nullptr && p->kind == PART_PLOT;
+                    break;
+                }
+                case PART_LOT_ROW: {
+                    const db::PlanPartRow* p = in_plan(i, r.ref);
+                    ok = p != nullptr && p->kind == PART_STREET &&
+                         (p->use == STREET_MAIN || p->use == STREET_RING || p->use == STREET_GRID ||
+                          p->use == STREET_LANE);
+                    break;
+                }
                 case PART_LANDING: ok = road(r.ref); break;
                 default: ok = r.ref == 0; break;
             }
@@ -252,6 +294,10 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         if (kits[i].race <= kits[i - 1].race) {
             return problem("kit " + db::format_i64(kits[i].race) + " differs");
         }
+    }
+    // PL6 (A1): the meta tuning passes plans_order and plans_values.
+    if (w.meta.tuning_bad) {
+        return problem("meta differs");
     }
     {
         const std::vector<db::PlanKitRow> expect = plan_kit_rows(in.kits, in.races);
