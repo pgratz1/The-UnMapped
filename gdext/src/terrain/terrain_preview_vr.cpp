@@ -149,6 +149,13 @@ void TerrainPreview::vr_start() {
             vr_test_look_rate_ = std::clamp(look[1].to_float(), 0.0, 1000.0);
             godot::UtilityFunctions::print("TerrainPreview: vr: [test: the view swings +-", vr_test_look_amp_, " deg at ", vr_test_look_rate_, " deg/s]");
         }
+        vr_test_weather_frames_.clear();
+        const godot::PackedStringArray wsteps = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_WEATHER").split(",", false);
+        for (int64_t i = 0; i < wsteps.size(); ++i) {
+            if (wsteps[i].is_valid_int()) {
+                vr_test_weather_frames_.push_back(static_cast<int>(wsteps[i].to_int()));  // test only (V3D-14 10.3 r17)
+            }
+        }
         vr_test_time_frames_.clear();
         const godot::PackedStringArray times = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_TIME").split(",", false);
         for (int64_t i = 0; i < times.size(); ++i) {
@@ -305,6 +312,7 @@ void TerrainPreview::vr_process(float dt) {
         in.a = vr_session_.right()->is_button_pressed("ax_button");
         in.b = vr_session_.right()->is_button_pressed("by_button");
         in.x_left = vr_session_.left()->is_button_pressed("ax_button");  // V3D-14 10.3: the time of day
+        in.trigger_left = static_cast<double>(vr_session_.left()->get_float("trigger"));  // V3D-14 10.3 (r17): the weather
     }
     for (const VrTestStick& t : vr_test_stick_) {
         if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
@@ -326,6 +334,9 @@ void TerrainPreview::vr_process(float dt) {
     // Test only: UNMAPPED_VR_TEST_TIME=<n>[,<m>...] holds the left X in those frames.
     in.x_left = in.x_left || (vr_focused_ && std::find(vr_test_time_frames_.begin(), vr_test_time_frames_.end(), vr_process_seen_) !=
                                                  vr_test_time_frames_.end());
+    if (vr_focused_ && std::find(vr_test_weather_frames_.begin(), vr_test_weather_frames_.end(), vr_process_seen_) != vr_test_weather_frames_.end()) {
+        in.trigger_left = 1.0;  // test only: UNMAPPED_VR_TEST_WEATHER=<n>[,<m>...]
+    }
     // Headset feedback 4 (Q): the left Y button takes a picture.
     {
         bool shot_held = vr_focused_ && vr_session_.left()->is_button_pressed("by_button");
@@ -456,6 +467,9 @@ void TerrainPreview::vr_process(float dt) {
     }
     if (ev.time_step) {
         step_time(1);  // V3D-14 10.3: left X, the next time preset
+    }
+    if (ev.weather_step) {
+        step_weather(1);  // V3D-14 10.3 (r17): the left trigger, the next weather
     }
     if (tour_step != terrain::TourStep::none) {
         vr_tour_step(tour_step, in.head);
@@ -991,6 +1005,7 @@ bool TerrainPreview::tour_step_flat(int direction) {
         // (also in the walk check, r3 T284).
         walk_tour_place(p);
         atmosphere_after_jump();  // r13: the status line names the new place's mist
+        trace_state_event("tour place " + std::to_string(tour_pos_ + 1));  // V3D-14 r17 (10.5)
         const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, walk_.heading_deg);
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
         status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
@@ -1015,6 +1030,7 @@ bool TerrainPreview::tour_step_flat(int direction) {
                   16.0f * static_cast<float>(scene_.layout->n));
     apply_camera();
     atmosphere_after_jump();
+    trace_state_event("tour place " + std::to_string(tour_pos_ + 1));  // V3D-14 r17 (10.5)
     const std::string line = terrain::tour_line(tour_pos_, count, p.label, p.cx, p.cy, static_cast<double>(fly_.heading_deg));
     godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
     status_lines_.push_back(to_godot(terrain::tour_panel_text(tour_pos_, count, p.label)));
@@ -1055,6 +1071,7 @@ void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose&
         vr_session_.origin()->set_rotation(godot::Vector3(0.0f, static_cast<float>(o.yaw), 0.0f));
     }
     atmosphere_after_jump();
+    trace_state_event("tour place " + std::to_string(tour_pos_ + 1));  // V3D-14 r17 (10.5)
     // The line from the head as placed.
     const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, head.position);
     const terrain::VrVec3 f = terrain::origin_direction(vr_state_.origin, head.forward);

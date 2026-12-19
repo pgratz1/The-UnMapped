@@ -31,8 +31,12 @@
 
 namespace unmapped::terrain {
 
-inline constexpr int TRACE_VERSION = 1;
-inline constexpr std::size_t TRACE_RECORD_BYTES = 80;
+// V3D-14 r17 (10.5): version 2 adds the frame's draw calls, primitives and
+// objects, the state line in force, the motes and the precipitation drops
+// after v1's 80 bytes; version 1 files still read (those fields 0).
+inline constexpr int TRACE_VERSION = 2;
+inline constexpr std::size_t TRACE_RECORD_BYTES = 100;
+inline constexpr std::size_t TRACE_RECORD_BYTES_V1 = 80;
 inline constexpr const char* TRACE_MAGIC = "UNMAPPED-TRACE";
 inline constexpr const char* TRACE_PREFIX = "UNMAPPED-VR-TRACE: ";
 inline constexpr const char* REPLAY_PREFIX = "UNMAPPED-REPLAY: ";
@@ -59,6 +63,10 @@ struct TraceRecord {
     std::uint8_t flags = 0;
     TraceMode mode = TraceMode::flat;
     std::int16_t tour = -1;  // the tour place shown last, -1 none
+    // v2 (V3D-14 r17): Godot's RENDERING_INFO_TOTAL_*_IN_FRAME of the frame.
+    std::uint32_t calls = 0, primitives = 0, objects = 0;
+    std::uint16_t state = 0;  // the state line in force (10.5 r17)
+    std::uint16_t fireflies = 0, sparkles = 0, precip = 0;
 
     [[nodiscard]] bool counted() const noexcept { return (flags & (TRACE_SETTLED | TRACE_FOCUSED)) == (TRACE_SETTLED | TRACE_FOCUSED); }
     [[nodiscard]] std::uint64_t own_us() const noexcept { return main_us + render_cpu_us > gpu_us ? main_us + render_cpu_us : gpu_us; }
@@ -66,7 +74,7 @@ struct TraceRecord {
 };
 
 void encode_trace_record(const TraceRecord& r, unsigned char* out);  // TRACE_RECORD_BYTES
-[[nodiscard]] TraceRecord decode_trace_record(const unsigned char* in);
+[[nodiscard]] TraceRecord decode_trace_record(const unsigned char* in, int version = TRACE_VERSION);
 
 struct TraceHeader {
     int version = TRACE_VERSION;
@@ -94,7 +102,43 @@ struct TraceFile {
     std::vector<TraceRecord> records;
     std::size_t trailing_bytes = 0;  // a part record at the end (a cut write)
     std::string error;               // empty when read
+    // V3D-14 r17: the state lines of the run (not in the file: the writer's
+    // process fills them before the summary), listed at its end.
+    std::vector<std::string> states;
 };
+
+// --- V3D-14 r17 (10.5): state and sample lines ------------------------------------------------
+
+struct TraceState {
+    std::string quality;          // "vr"
+    int lod_scale_pm = 1000, impostor_scale_pm = 1000;
+    int cover_radius_m = 0, near_radius_m = 0, far_end_m = 0;
+    int shadow_distance_m = 0, shadow_splits = 0, shadow_split1_pm = 0, shadow_atlas = 0;
+    bool veg_shadows = true, ssao = true;
+    int render_scale_pm = 1000;   // the quality's
+    double viewport_scale = 1.0;  // as the viewport holds it
+    std::string scaling_mode;     // "bilinear", "fsr" ...
+    int msaa = 0;                 // samples, 0 off
+    std::string screen_aa;        // "off", "fxaa", "smaa"
+    bool taa = false;
+    int eye_w = 0, eye_h = 0;     // the XR interface's render target (the window when flat)
+    std::string view;             // "vr", "vr proxy", "flat"
+    std::string time;             // "13:32"
+    std::string weather;          // "clear"
+    int wind_pm = 0;
+    int fireflies = 0, sparkles = 0, precip = 0;
+};
+// "quality vr (lod scale 0.50, ...), eye 2368 x 2536 (vr proxy), time 13:32, weather clear, wind 0.25, motes 0/0, precip 0"
+[[nodiscard]] std::string trace_state_text(const TraceState& s);
+struct TraceSampleSum {
+    std::uint32_t frames = 0;
+    std::uint64_t gpu_us = 0, gpu_max_us = 0;
+    std::uint64_t calls = 0, primitives = 0, objects = 0;
+    void add(const TraceRecord& r) noexcept;
+};
+// "gpu mean 7.71 ms, max 9.10 ms; calls 2210, primitives 3.42 M, objects 1890 (means of 90 frames)"
+[[nodiscard]] std::string trace_sample_text(const TraceSampleSum& s);
+inline constexpr std::uint32_t TRACE_SAMPLE_FRAMES = 90;
 [[nodiscard]] TraceFile parse_trace(std::string_view bytes);
 [[nodiscard]] TraceFile read_trace_file(const std::string& path);
 

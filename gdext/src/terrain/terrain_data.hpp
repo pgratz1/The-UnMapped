@@ -241,7 +241,7 @@ inline constexpr const char* HUD_KEYS_V3D14 =
 inline constexpr const char* HUD_KEYS =
     "WASD move, mouse look, Space jump (twice: fly; flying: up), Shift sneak (flying: down), Ctrl or W twice sprint, wheel fly speed, B tour, N marker, Y time of day, F1 or H text, F2 picture, F3 details, F11 full screen, Esc frees the mouse";
 inline constexpr const char* HUD_ALT_KEYS =
-    "Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, Z wind, N mist";
+    "Alt+ R start, T trees, G ground, J detail, K textures, L light, V models, C cover, F fog, X corruption, P quality, O water, I moods, M markers, Z wind, N mist, U weather";
 // The mouse line under it (Paul, 2026-11-29).
 inline constexpr const char* HUD_MOUSE =
     "mouse looks (Esc frees the cursor, a click in the view captures it); hold the right button and left-click to show what is under the pointer";

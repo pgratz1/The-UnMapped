@@ -768,12 +768,13 @@ The edge pictures show what is left: r15's straight plane lines (terraces in the
 
 ### 8.1 Kinds and the choice
 
-`--weather auto|clear|overcast|rain|storm|snow` (default `auto`). Key U and the VR button of 10.3 step through clear, overcast, rain, storm, snow, then back to clear; Shift+U backward. Stepping leaves `auto`.
+`--weather auto|clear|light-clouds|overcast|rain|storm|snow` (default `auto`). r17: the kinds are a spectrum, clear, **light clouds** (Paul, 2026-12-18), overcast, then rain, storm and snow. Alt+U (the flat walk; bare U in the VR mirror window) and the VR control of 10.3 step through clear, light clouds, overcast, rain, storm, snow, then back to clear; Alt+Shift+U backward. Stepping leaves `auto`.
 
 **`auto` (normative, integer):** at open, the start cell's kernel means (6.2 with R = 480 m) of `rainfall` r (mm/yr) and `temperature` T (tenths of °C) choose the weather once for the run:
 
 - u = (uint32(mix64(world_seed_hash ^ WEATHER_KEY ^ (start_x << 16 | start_y))) × 1000) >> 32, with `WEATHER_KEY` = 0x7765617468657221 ("weather!") and world_seed_hash the `meta` seed key's hash as V3D-02's other keyed draws use it (to be confirmed by the engineer).
 - Band by r: < 500, 500 to 899, 900 to 1499, ≥ 1500. Shares per mille (clear, overcast, rain, storm): (600, 300, 100, 0), (400, 350, 200, 50), (250, 350, 300, 100), (150, 300, 400, 150). The kind is the first whose cumulative share exceeds u.
+- r17 (light clouds): the shares become (clear, light clouds, overcast, rain, storm): (400, 250, 250, 100, 0), (250, 200, 300, 200, 50), (150, 150, 300, 300, 100), (100, 100, 250, 400, 150); each band still sums to 1000, and the fair kinds (clear and light clouds together) keep r1's clear share less 50 per mille, given to light clouds out of overcast.
 - Rain or storm with T ≤ 0 becomes snow (a storm keeps its wind).
 
 `rainfall` and `temperature` are annual means (P1-03 3); the viewer reads them as the day's tendency (proposals entry (c)). Without either layer, `auto` gives clear and says so.
@@ -783,12 +784,15 @@ The edge pictures show what is left: r15's straight plane lines (terraces in the
 | Weather | Sun × | Ambient × | Shadow opacity | Cloud cover | Fog end V_b | Fog begin B_b | Wind base | Precipitation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | clear | 1.00 | 1.00 | 1.0 | 0.15 | 16,000 m (`FOG8_END`) | 400 m | 250 | none |
+| light clouds (r17) | 0.95 | 1.00 | 0.90 | 0.50 | 14,000 m | 400 m | 300 | none |
 | overcast | 0.30 | 1.15 | 0.35 | 0.95 | 9,000 m | 300 m | 400 | none |
 | rain | 0.20 | 1.00 | 0.25 | 1.00 | 5,000 m | 200 m | 600 | rain |
 | storm | 0.12 | 0.85 | 0.20 | 1.00 | 3,000 m | 100 m | 1000 | heavy rain, lightning (8.5) |
 | snow | 0.25 | 1.10 | 0.30 | 1.00 | 2,500 m | 100 m | 350 | snow |
 
 Under full cloud cover the sky shader greys the gradient toward the horizon colour × 0.9 and hides sun disc, moon and stars; the sun's light keeps its direction (shadows soften by the opacity).
+
+r17 columns added (starting points, tuned on pictures): **grey** g, the share by which the sky, the clouds and the fog colour turn to an even grey (clear and light clouds 0: their clouds keep r5's look with the pink at dusk Paul likes; overcast, rain, storm and snow 1); **sky ×**, the grey sky's brightness against the horizon's (overcast 0.90, rain 0.75, storm 0.55, snow 0.95); **mist ×**, `mist_weather_pm` of 7.5 (clear, light clouds 1000; overcast 900; rain 600; storm 250; snow 500); **saturation −** (0, 0, 0.10, 0.14, 0.18, 0.12). The grey hides the sun disc, the moon and the stars by (1 − g) and the warm glow by (1 − g); cover ≥ 0.95 draws the cloud shader over the whole sky above 5°, so the overcast sky keeps the clouds' coarse texture in grey. `--look-v3d13 weather` keeps r16's picture: cover `CLOUD_COVER_FAIR` 0.30 and every factor 1.
 
 ### 8.3 Snow high up
 
@@ -800,9 +804,13 @@ One `GPUParticles3D` "Precipitation" per kind (rain, snow), **never a child of t
 
 Particles are not a pure function of the inputs (GPU simulation timing). Every picture the terrain check hashes or measures is taken with `--precip off`; the precipitation checks (T191) read the node's properties and position, never pixels.
 
+**r17, as to be built (replaces the `GPUParticles3D` above):** precipitation is drawn like the fairy motes (6.14), one `MultiMeshInstance3D` per kind ("Rain", "Snow"), children of the preview, never of the camera or head. Each 16 m world cell (`anchor_cells`, 5 × 5 round the head's anchor cell, so 80 × 80 m) holds a fixed list of drops at keyed places (`anchor_key(RAIN_KEY or SNOW_KEY, cell, id)`), each with its own phase; a drop falls down a fixed column from 16 m above the drawn ground at its place to the ground, its height `fract(phase + t v / 16)` of the column on the stage clock t (R4), drifted downwind by the time it has fallen. So every drop is a function of its world place, the clock and the options only: it does not move with the head, both eyes see the same drops, and a picture at a fixed `--wind-time` is repeatable (no GPU simulation). The buffer is rebuilt only when the head enters another anchor cell; the amount (rain 1 − σ, snow σ, times the canopy factor) is a uniform, each drop drawn when its own keyed threshold is under it, so the drops of a lighter rain are a subset of a heavier one's and nothing is rebuilt when σ or the canopy changes. Per cell at the full amount: rain 240, storm 480, snow 200 (8.4's 6,000, 12,000 and 5,000 over the 25 cells), halved at quality `vr` (8.7's first cut, taken from the start). Rain streaks 12 mm × 0.5 m along the velocity (7 m/s down, s × 3 m/s along the wind), alpha 0.25, drawn to 40 m from the head centre and faded over the last 12 m; snow flakes 15 mm soft discs, 0.9 m/s down, drift s × 1.5 m/s and a keyed wobble of 0.3 m, to 28 m. Neither is drawn nearer than 0.3 m to the head centre; both are never smaller than 1.5 pixels of the eye (the light spread wider, as the motes). Unshaded, depth tested, no depth write, fogged; their colour follows the light level of 5.3 and the weather's grey.
+
+**Canopy:** under trees the amount is times (1 − 0.75 × W'_canopy / 1000) at the head (6.3's canopy weight, 0 at its 35 m height), so under a dense wood about a quarter of the rain still drips through; a drop is not tested against individual crowns. **Height:** with the head more than 40 m above the drawn ground nothing is drawn (flying over the land; 8.3's σ still holds below). `--precip off` hides both. Because drops are a function of the inputs, the terrain check may take pictures with precipitation on; the default checks keep `--precip off`.
+
 ### 8.5 Lightning (storm only; rare and soft)
 
-Off with `--lightning off`; on by default in storms (Q-V3D-14-7). Schedule on the wind clock: the k-th flash at t_k = t_{k−1} + 45 + (mix64(world_seed_hash ^ LIGHTNING_KEY ^ k) mod 76) seconds (45 to 120 s; t_0 = 20 s), `LIGHTNING_KEY` 0x6C696768746E696E ("lightnin"). A flash raises the ambient energy by at most +0.35 and the sky's brightness by +0.3: a rise of 0.15 s, a hold of 0.1 s, a fall of 0.6 s (smoothstep), never a white screen; no second flash within 45 s; no thunder (no sound in this stage). With a frozen wind clock (every check run) no flash occurs.
+Off with `--lightning off`; on by default in storms (Q-V3D-14-7). Schedule on the wind clock: the k-th flash at t_k = t_{k−1} + 45 + (mix64(world_seed_hash ^ LIGHTNING_KEY ^ k) mod 76) seconds (45 to 120 s; t_0 = 20 s), `LIGHTNING_KEY` 0x6C696768746E696E ("lightnin"). A flash raises the ambient energy by at most +0.35 and the sky's brightness by +0.3: a rise of 0.15 s, a hold of 0.1 s, a fall of 0.6 s (smoothstep), never a white screen; no second flash within 45 s; no thunder (no sound in this stage). With a frozen wind clock (every check run) no flash occurs. r17: the flash raises the environment's ambient energy by 0.35 × f and its background energy multiplier by 0.3 × f (f the envelope, 0 to 1), so the sky brightens without a redraw of its radiance and no pixel goes to white; with `--wind-time` given the clock is fixed and no flash occurs either.
 
 ### 8.6 Stereo and comfort
 
@@ -811,6 +819,14 @@ Rain and snow are world objects seen by both eyes at their true depth; the emitt
 ### 8.7 Cost cap (part 4)
 
 **≤ +0.5 ms own median and ≤ +0.5 ms p99** at 2048 in VR in a storm (heaviest case); clear and overcast ≤ +0.1 ms. First cut: amounts halved at `vr`; second: streak length 0.5 → 0.35 m.
+
+**r18, as built (part 4):** `gdext/src/terrain/weather.{hpp,cpp}` (no Godot types) and `terrain_preview_weather.cpp`. Tuned on pictures (`~/.cache/the-unmapped/out/v3d14/r18/p1/sheet-*.png`, snow `p3/sheet-snow.png`): snow 400 drops a cell (200 at `vr`; 200 read as a few dots), flakes 40 mm (15 mm were under two pixels at 10 m), the flake's soft edge `exp(-1.2 r²)`; rain as in 8.4 r17. Grey weather turns the sky's gradient branch on (`atm_on`), so an afternoon overcast is grey and not Godot's procedural blue. The terrain check runs earlier checks with `--weather clear --precip off`, and T190's expected strength starts from the weather's wind base.
+
+Cost through the stereo proxy (2368 × 2536 an eye, `--quality vr`, 1024 world, GPU mean of `--gpu-view`, two runs each; Paul's SteamVR may have been running, so indicative): meadow `572 246` storm 7.45 ms against 6.95 with `--precip off` (+0.5, at the cap; p10 +0.7), rain 7.35, snow 7.4, clear 7.5; fen `565 252` at dusk with mist on: storm 6.85 against 6.95 off (no difference within noise), rain 6.85, snow 7.0, clear 6.7; dense wood `880 660` (canopy 0.25 of the drops): storm 6.7 against 6.7 off. Overcast and light clouds change only uniforms (no measurable cost). The second cut of 8.7 (streaks 0.35 m) is not taken.
+
+Trace v2, example lines (proxy run with the trigger hook at frames 200 and 320):
+`UNMAPPED-VR-TRACE: state 1 at frame 198 (weather step): quality vr (lod scale 0.50, impostor scale 0.80, cover radius 88 m, near radius 1536 m, far end 4000 m, shadows 400 m, 2 splits, first 50 per mille, atlas 8192, plant shadows, no ssao, render scale 0.87 set, viewport scale 0.87 bilinear, msaa off, screen aa off, taa off), eye 1024 x 1024 (vr proxy), time 13:32, weather rain, wind 0.60, motes 0/0, precip 2904`;
+`UNMAPPED-VR-TRACE: worst own 2 at 5.02 s: own 7.2 ms (...); calls 2012, primitives 0.95 M, objects 2130, motes 0/0, precip 5808, state 2`.
 
 ## 9. Interplay with earlier stages
 
@@ -853,7 +869,7 @@ Environment: `UNMAPPED_ATMOSPHERE=off` = `--look-v3d13 all`. Refusals follow V3D
 
 Y next time preset, Shift+Y previous; U next weather, Shift+U previous; I moods on and off; Z wind on and off. These letters are unused today (the preview binds W, A, S, D, E, Q, R, T, G, J, K, L, V, X, C, O, F, P, M, N, B, H). `HUD_KEYS` gains `, Y time, U weather, I moods, Z wind`.
 
-r11: V3D-15 4 put every look key behind Alt (I is Alt+I there; Alt+R, T, G, J, K, L, V, C, F, X, P, O, I, M are taken). Part 3 binds **Alt+Z** sway on and off and **Alt+N** mist on and off (each prints its status line); a bare Z or N press behaves as V3D-15's bare look letters (`view keys need Alt: Alt+Z wind`; bare N stays the marker jump). `HUD_ALT_KEYS` gains `, Z wind, N mist`. Part 4's U follows the same rule when built. No new VR control: Paul compares variants by launch options (12.4).
+r11: V3D-15 4 put every look key behind Alt (I is Alt+I there; Alt+R, T, G, J, K, L, V, C, F, X, P, O, I, M are taken). Part 3 binds **Alt+Z** sway on and off and **Alt+N** mist on and off (each prints its status line); a bare Z or N press behaves as V3D-15's bare look letters (`view keys need Alt: Alt+Z wind`; bare N stays the marker jump). `HUD_ALT_KEYS` gains `, Z wind, N mist`. Part 4's U follows the same rule when built. No new VR control: Paul compares variants by launch options (12.4). r17 (part 4): **Alt+U** next weather, **Alt+Shift+U** previous, in the flat walk; bare U and Shift+U in the VR mirror window (its keys are bare); a bare U in the walk shows `view keys need Alt: Alt+U weather`. `HUD_ALT_KEYS` gains `, U weather`. Each step prints the status line (R8).
 
 ### 10.3 VR controls
 
@@ -864,17 +880,21 @@ Existing (unchanged): left stick walk, left grip run, right stick x snap turn, r
 | **left X** (`ax_button` on the left controller), press edge | next time preset (5.1) |
 | **left trigger** (`trigger` on the left controller) rising above 0.8, re-armed below 0.3 | next weather (8.1) |
 
-The right trigger stays free (the design's point-and-trigger casting). Both new inputs are ignored while the session is not focussed (V3D-11 3.3), and each change prints its status line (R8) so the mirror window and the log show it. That Godot's default action map gives `ax_button` and `trigger` on the left Touch controller under SteamVR is to be confirmed (W98). `VrInput` gains `x_left` and `trigger_left`; `VrEvents` gains `time_step` and `weather_step`.
+The right trigger stays free (the design's point-and-trigger casting). Both new inputs are ignored while the session is not focussed (V3D-11 3.3), and each change prints its status line (R8) so the mirror window and the log show it. That Godot's default action map gives `ax_button` and `trigger` on the left Touch controller under SteamVR is to be confirmed (W98). `VrInput` gains `x_left` and `trigger_left`; `VrEvents` gains `time_step` and `weather_step`. r17: `VrState` gains `trigger_armed` (true at the start): the step happens when the trigger rises above 0.8 while armed, which disarms it; it re-arms below 0.3. Test hook (the time's twin): `UNMAPPED_VR_TEST_WEATHER=<n>[,<m>...]` holds the left trigger at 1 in those frames.
 
 ### 10.4 Status line
 
 `atmosphere: time 13:32 (afternoon, sun 210/39), weather rain (auto: 1130 mm, 6.4 C), wind 0.60 toward NE to 30 m; moods corrupt 0.62, mist 0.00, moor 0.00, steppe 0.00, canopy 0.41, high 0.00, fairy (stand-in) 0.00; fog depth to 1100 m` (weights as two-decimal fractions, truncated, as `corruption_fraction`). Variants: `atmosphere: V3D-13 (--look-v3d13 all)`; `fairy (stand-in) none` with no faerie land; `wind direction assumed`. Printed at open, on every key or button change, and when any mood weight crosses a multiple of 0.25 (not every frame).
+
+r17, the weather item after the time: `weather rain (auto: 1130 mm, 6.4 C)`, `weather rain (auto: no climate layers)` (then clear), `weather overcast` (stepped or given), `weather as V3D-13` (`--look-v3d13 weather`); with rain or storm and σ > 0 at the head `, snow 0.40 here`; `, precip off` and, in a storm, `, lightning off` when switched off. σ crossing a multiple of 0.25 prints the line as the moods do.
 
 r11, part 3 items after the weather: `wind 0.35 toward NE to 30 m` (s / 1000 truncated, D), `, shadows still` with `--wind-shadows off`, `wind off`; then `mist 0.80 (bog)`, `mist none` or `mist off` (7.5); a mist value crossing a multiple of 0.25 prints the line as the moods do.
 
 ### 10.5 Trace and bench
 
 The frame trace record format is unchanged (V3D-12 trace v1); each atmosphere change adds a log line `UNMAPPED-VR-TRACE: atmosphere at frame <n>: <status>`, so a replay can be run with the same options. `--bench` gains one line in V3D-07 10.3's form: `UNMAPPED-TERRAIN-BENCH: atmosphere: base <ms>, +sky <ms>, +moods <ms>, +wind <ms>, +mist <ms>, +weather <ms> (300 frames each, mean; max <ms>)` with weather storm for the last (r11: `+mist` added; `+wind` at `--wind-strength 1000`; a part not built prints `-`).
+
+**r17, the headset trace's state lines (Goal: explain the headset's 12 to 13.5 ms GPU at tour place 8 against the proxy's 7.7 ms).** The trace record becomes version 2, 100 bytes: v1's 80 bytes, then the frame's draw calls, primitives (triangles drawn) and objects in frame (Godot's `RENDERING_INFO_TOTAL_*_IN_FRAME`, read once a frame), the index of the state line in force, the fireflies and sparkles drawn and the precipitation drops in reach (16-bit each). v1 files still read (the new fields 0). A **state line** `UNMAPPED-VR-TRACE: state <k> at frame <n> (<why>): quality vr (lod scale 0.50, impostor scale ..., cover radius 88 m, near radius ... m, shadows 1500 m, 2 splits, first 50 per mille, atlas 8192, render scale 1.00 set, viewport scale 1.00 bilinear, msaa 2x, screen aa fxaa, taa off), eye 2368 x 2536 (the XR interface's render target), time 13:32, weather clear, wind 0.25, motes 0/0, precip 0` is printed at the start, at every tour arrival and every time or weather step, and kept in memory; 90 frames after each (one second at 90 Hz) a **sample line** `UNMAPPED-VR-TRACE: sample <k> at frame <n> (<why> + 90 frames): gpu mean 7.71 ms, max 9.10 ms; calls 2210, primitives 3.42 M, objects 1890 (means of the 90 frames)` follows. At the end, each `worst own` and `worst interval` line of the summary gains `; calls ..., primitives ... M, objects ..., state <k>`, and the summary lists the state lines again, so a headset log and a proxy log of the same tour compare line by line. Cost: three counter reads and a few stores a frame (well under 10 µs); the strings are built only at the events.
 
 ## 11. Budget summary (2048, VR, own time)
 
@@ -909,6 +929,14 @@ Load time added: ≤ 0.2 s at 2048 (faerie facts and the first kernel cells). Me
 | U316 | precipitation anchor: emitter centre is the head's 16 m cell centre; moving within a cell does not move it; crossing an edge moves it by exactly 16 m |
 | U317 | VR inputs: left X press edge steps time once per press; left trigger hysteresis (0.85, 0.5, 0.85 gives one step; 0.85, 0.2, 0.85 gives two); unfocused ignored; right A, right B and left Y keep their events (V3D-11 U134 to U140 and the feedback tests still pass) |
 | U318 | options and status: every option of 10.1 and its refusal text; `--look-v3d13` lists; `UNMAPPED_ATMOSPHERE=off`; the status line of 10.4 on a hand state, with and without faerie land |
+| U460 (r17, `gdext/tests/weather_test.cpp`; U460 to U467) | the weather table of 8.2 with light clouds: names, parse and refusal (`--weather x: auto, clear, light-clouds, overcast, rain, storm, snow`), step forward and back through six kinds, every row's values; `--look-v3d13 weather` gives r16's base |
+| U461 | 8.1 r17 shares: each band sums to 1000, the band edges, the cumulative choice at u 0, 399, 400, 649, 650, 999 in the first band |
+| U462 | the precipitation drop: its place is a function of cell, id, clock and wind only (two head positions give the same world point for every drop of a shared cell, as U441); falling within the column; drift downwind; the amount threshold gives subsets |
+| U463 | the canopy factor and the height cut-off; counts per cell at flat and vr |
+| U464 | the VR trigger hysteresis of 10.3 (0.85, 0.5, 0.85: one step; 0.85, 0.2, 0.85: two; unfocused: none) |
+| U465 | the status items of 10.4 r17 |
+| U466 | the trace v2 record: encode and decode round trip; a v1 file still reads; the summary's incident lines carry calls, primitives, objects and state |
+| U467 | the state and sample line texts on hand values |
 | U330 to U333 (r8, `gdext/tests/shadow_fit_test.cpp`) | the light roll zeroes y·head and keeps the axes orthonormal; it holds within 64 m and is set again past it; Godot's float fit at a still head 10 km out moves the grid more than 0.05 texel in more than half of 120 frames, near the origin in none; with the roll the y grid does not move at four times and four places |
 | U334 (r8) | the vr quality has two splits, atlas 8192 and first split 50 per mille, with texels under 1 cm and 2 cm at the snow pose; the flat qualities keep 4096 and 100 |
 | U400 (r11, `wind_test.cpp`; U400 to U406) | sway mirror of 7.3 in doubles: fade 1 to R − 9, 0 from R, monotone, R = min(D, R_imp) with R_imp 56.4 / 30.1 m (vr) and 112.8 / 60.2 m (flat) from `lod_switch`; offset exactly 0 at s 0, D 0, h ≤ h₀ and h = 0; bound 1.05 s A + s × flutter over 10,000 keyed samples; g(x + 4.07 Δt, t + Δt) = g(x, t); the same offset for two meshes sharing O, H, P (the swap) |
@@ -1046,3 +1074,5 @@ r11, part 3: wind strength, cell channels, time factors and the head's mist valu
 - r13 (2026-12-17), Paul's flat-screen run (viewer engineer): 7.9 (the haze's edge at the horizon, the mist's drift summed on the CPU, the status after a tour jump, sway values).
 - r15 (2026-12-18), Paul's headset run (viewer engineer): 7.11 (the mist's march on world-fixed planes; U441).
 - r16 (2026-12-18), Paul's second headset run (viewer engineer): 7.12 (the march integrates over world-fixed intervals: no hard lines; U441 restated; edges and cost measured).
+- r17 (2026-12-18), part 4 restated for building (viewer engineer, Paul's decisions of 2026-12-18): light clouds between clear and overcast (8.1, 8.2), the new shares, the grey, sky, mist and saturation columns, precipitation as world-anchored keyed drops on the stage clock instead of `GPUParticles3D` (8.4), the canopy factor and height cut-off, the flash on ambient and background energy (8.5), Alt+U (10.2), the trigger's arming (10.3), the weather status items (10.4), the trace's v2 record with state and sample lines for the headset's GPU puzzle (10.5), U460 to U467.
+- r18 (2026-12-18), part 4 as built (viewer engineer): snow density and flake size tuned on pictures, grey weather on the sky's gradient branch, costs measured through the stereo proxy, trace v2 example lines (8.7).

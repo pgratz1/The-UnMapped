@@ -111,6 +111,7 @@ struct VrInput {
     bool a = false;           // right A (ax_button) held
     bool b = false;           // right B (by_button) held
     bool x_left = false;      // V3D-14 10.3: left X (ax_button) held
+    double trigger_left = 0.0;  // V3D-14 10.3 (r17): the left trigger, 0 to 1
     bool focused = false;     // movement is ignored otherwise (5.2)
     VrPose head;
     VrPose hand;              // the left controller (--vr-move hand)
@@ -132,6 +133,7 @@ struct VrState {
     bool a_was = false;
     bool b_was = false;
     bool x_was = false;       // V3D-14 10.3
+    bool trigger_armed = true;  // V3D-14 10.3 (r17): the left trigger's hysteresis
 };
 
 // What a step did (for the caller's lines and the tests).
@@ -141,6 +143,7 @@ struct VrEvents {
     bool fly_left = false;
     bool back_to_start = false;
     bool time_step = false;   // V3D-14 10.3: the left X's press edge (next time preset)
+    bool weather_step = false;  // V3D-14 10.3 (r17): the left trigger above 0.8 while armed (next weather)
 };
 
 using VrGround = std::function<double(double, double)>;

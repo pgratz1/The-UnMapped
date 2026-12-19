@@ -1,0 +1,485 @@
+// Spec V3D-14 part 4 (8, r17): the weather's plain parts. See weather.hpp.
+
+#include "terrain/weather.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+
+#include "terrain/moods.hpp"
+#include "terrain/vegetation.hpp"
+
+namespace unmapped::terrain {
+
+namespace {
+
+std::int64_t isqrt_i64(std::int64_t v) noexcept {
+    if (v <= 0) {
+        return 0;
+    }
+    auto r = static_cast<std::int64_t>(std::sqrt(static_cast<double>(v)));
+    while (r * r > v) {
+        --r;
+    }
+    while ((r + 1) * (r + 1) <= v) {
+        ++r;
+    }
+    return r;
+}
+
+template <typename T>
+std::optional<std::int64_t> kernel_mean(std::span<const T> layer, int n, int x, int y, int radius_m) {
+    if (n <= 0 || layer.size() != static_cast<std::size_t>(n) * static_cast<std::size_t>(n) || radius_m <= 0) {
+        return std::nullopt;
+    }
+    const int reach = radius_m / 16 + 1;
+    std::int64_t sw = 0;
+    std::int64_t sv = 0;
+    for (int qy = y - reach; qy <= y + reach; ++qy) {
+        for (int qx = x - reach; qx <= x + reach; ++qx) {
+            if (qx < 0 || qy < 0 || qx >= n || qy >= n) {
+                continue;
+            }
+            const std::int64_t dx = 16 * static_cast<std::int64_t>(qx - x);
+            const std::int64_t dy = 16 * static_cast<std::int64_t>(qy - y);
+            const std::int64_t d = isqrt_i64(dx * dx + dy * dy);
+            if (d >= radius_m) {
+                continue;
+            }
+            const std::int64_t w = radius_m - d;
+            sw += w;
+            sv += w * static_cast<std::int64_t>(layer[static_cast<std::size_t>(qy) * static_cast<std::size_t>(n) + static_cast<std::size_t>(qx)]);
+        }
+    }
+    if (sw == 0) {
+        return std::nullopt;
+    }
+    return sv / sw;
+}
+
+double frac01(std::uint64_t bits16) noexcept { return static_cast<double>(bits16 & 0xFFFFu) / 65536.0; }
+
+double smooth(double e0, double e1, double x) noexcept {
+    const double t = std::clamp((x - e0) / (e1 - e0), 0.0, 1.0);
+    return t * t * (3.0 - 2.0 * t);
+}
+
+}  // namespace
+
+// --- 8.2 ----------------------------------------------------------------------------------------
+
+// Starting points of 8.2 (r17 columns: grey, sky, saturation drop); tuned
+// on pictures, the revision note records changes.
+const std::array<WeatherRow, WEATHER_COUNT> WEATHER_TABLE = {{
+    {"clear", "clear", 1.00, 1.00, 1.00, 0.15, 16000, 400, 250, 1000, Precip::none, 0.0, 1.00, 0.00},
+    {"light-clouds", "light clouds", 0.95, 1.00, 0.90, 0.50, 14000, 400, 300, 1000, Precip::none, 0.0, 1.00, 0.00},
+    {"overcast", "overcast", 0.30, 1.15, 0.35, 0.95, 9000, 300, 400, 900, Precip::none, 1.0, 0.90, 0.10},
+    {"rain", "rain", 0.20, 1.00, 0.25, 1.00, 5000, 200, 600, 600, Precip::rain, 1.0, 0.75, 0.14},
+    {"storm", "storm", 0.12, 0.85, 0.20, 1.00, 3000, 100, 1000, 250, Precip::heavy, 1.0, 0.55, 0.18},
+    {"snow", "snow", 0.25, 1.10, 0.30, 1.00, 2500, 100, 350, 500, Precip::snow, 1.0, 0.95, 0.12},
+}};
+
+const WeatherRow& weather_row(Weather w) noexcept {
+    const int i = std::clamp(static_cast<int>(w), 0, WEATHER_COUNT - 1);
+    return WEATHER_TABLE[static_cast<std::size_t>(i)];
+}
+
+const char* weather_name(Weather w) noexcept { return weather_row(w).name; }
+const char* weather_word(Weather w) noexcept { return weather_row(w).word; }
+
+std::optional<int> parse_weather(std::string_view text) noexcept {
+    if (text == "auto") {
+        return -1;
+    }
+    for (int i = 0; i < WEATHER_COUNT; ++i) {
+        if (text == WEATHER_TABLE[static_cast<std::size_t>(i)].name) {
+            return i;
+        }
+    }
+    return std::nullopt;
+}
+
+Weather weather_step(Weather w, int dir) noexcept {
+    const int i = static_cast<int>(w);
+    const int next = ((i + (dir < 0 ? -1 : 1)) % WEATHER_COUNT + WEATHER_COUNT) % WEATHER_COUNT;
+    return static_cast<Weather>(next);
+}
+
+// --- 8.1 ----------------------------------------------------------------------------------------
+
+int weather_u(std::uint64_t seed, int x, int y) noexcept {
+    const std::uint64_t xy = (static_cast<std::uint64_t>(static_cast<std::uint32_t>(x)) << 16) | static_cast<std::uint32_t>(y);
+    const auto h = static_cast<std::uint32_t>(mix64(seed ^ WEATHER_KEY ^ xy));
+    return static_cast<int>((static_cast<std::uint64_t>(h) * 1000u) >> 32);
+}
+
+int rainfall_band(std::int64_t rain_mm) noexcept {
+    if (rain_mm < 500) {
+        return 0;
+    }
+    if (rain_mm < 900) {
+        return 1;
+    }
+    if (rain_mm < 1500) {
+        return 2;
+    }
+    return 3;
+}
+
+Weather weather_from_climate(int u, std::int64_t rain_mm, std::int64_t temp_tenths) noexcept {
+    const auto& shares = WEATHER_SHARES[static_cast<std::size_t>(rainfall_band(rain_mm))];
+    static constexpr std::array<Weather, 5> KINDS = {Weather::clear, Weather::light_clouds, Weather::overcast, Weather::rain, Weather::storm};
+    int cum = 0;
+    Weather k = Weather::storm;
+    for (std::size_t i = 0; i < shares.size(); ++i) {
+        cum += shares[i];
+        if (cum > u) {
+            k = KINDS[i];
+            break;
+        }
+    }
+    if ((k == Weather::rain || k == Weather::storm) && temp_tenths <= 0) {
+        k = Weather::snow;
+    }
+    return k;
+}
+
+std::optional<std::int64_t> layer_kernel_mean(std::span<const std::uint16_t> layer, int n, int x, int y, int radius_m) {
+    return kernel_mean(layer, n, x, y, radius_m);
+}
+
+std::optional<std::int64_t> layer_kernel_mean(std::span<const std::int16_t> layer, int n, int x, int y, int radius_m) {
+    return kernel_mean(layer, n, x, y, radius_m);
+}
+
+WeatherAuto weather_auto(std::uint64_t seed, int n, int x, int y, std::span<const std::uint16_t> rainfall, std::span<const std::int16_t> temperature) {
+    WeatherAuto a;
+    a.u = weather_u(seed, x, y);
+    const std::optional<std::int64_t> r = layer_kernel_mean(rainfall, n, x, y, WEATHER_KERNEL_M);
+    const std::optional<std::int64_t> t = layer_kernel_mean(temperature, n, x, y, WEATHER_KERNEL_M);
+    if (!r || !t) {
+        return a;  // clear, and the status says so
+    }
+    a.layers = true;
+    a.rain_mm = *r;
+    a.temp_tenths = *t;
+    a.kind = weather_from_climate(a.u, *r, *t);
+    a.from_storm = a.kind == Weather::snow && weather_from_climate(a.u, *r, 1) == Weather::storm;
+    return a;
+}
+
+// --- 8.2 applied -----------------------------------------------------------------------------------
+
+double luma(const Rgb& c) noexcept { return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]; }
+
+Rgb grey_toward(const Rgb& c, double L, double g) noexcept {
+    Rgb out{};
+    for (std::size_t i = 0; i < 3; ++i) {
+        out[i] = std::clamp(c[i] + (L - c[i]) * g, 0.0, 1.0);
+    }
+    return out;
+}
+
+void weather_apply_base(MoodBase& b, const WeatherRow& w, bool clouds_on) {
+    b.fog_end = static_cast<double>(w.fog_end);
+    b.fog_begin = static_cast<double>(w.fog_begin);
+    b.sun_energy *= w.sun;
+    b.ambient_energy *= w.ambient;
+    b.cloud_cover = clouds_on ? w.cloud_cover : 0.0;
+    if (w.grey > 0.0) {
+        const double L = luma(b.fog) * w.sky;
+        b.fog = grey_toward(b.fog, L, w.grey);
+        b.zenith = grey_toward(b.zenith, L * 0.92, w.grey);
+    }
+    b.saturation = std::max(0.0, b.saturation - w.saturation_drop);
+}
+
+void weather_apply_sky(SkyUniforms& u, const WeatherRow& w, bool clouds_on) {
+    u.cloud_cover = clouds_on ? w.cloud_cover : 0.0;
+    u.cloud_threshold = cloud_threshold(u.cloud_cover);
+    if (w.grey <= 0.0) {
+        return;
+    }
+    const double g = w.grey;
+    u.atm_on = true;  // the gradient branch: V3D-13's procedural formula has no grey
+    const double L = luma(u.horizon) * w.sky;
+    u.top = grey_toward(u.top, L * 0.92, g);
+    u.horizon = grey_toward(u.horizon, L, g);
+    u.sun_disc *= 1.0 - g;
+    u.glow *= 1.0 - g;
+    u.moon *= 1.0 - g;
+    u.stars *= 1.0 - g;
+    u.sun_sky *= 1.0 - 0.8 * g;
+    u.cloud_lit = grey_toward(u.cloud_lit, std::min(1.0, L * 1.10), g);
+    u.cloud_shade = grey_toward(u.cloud_shade, L * 0.70, g);
+    u.cloud_haze = u.horizon;
+}
+
+// --- 8.3 --------------------------------------------------------------------------------------------
+
+std::optional<std::int64_t> temperature_at(std::span<const std::int16_t> layer, int n, std::int64_t x_mm, std::int64_t z_mm) {
+    if (n < 2 || layer.size() != static_cast<std::size_t>(n) * static_cast<std::size_t>(n)) {
+        return std::nullopt;
+    }
+    const MoodCell c = mood_cell(x_mm, z_mm, n);
+    const auto at = [&](int i, int j) {
+        return static_cast<std::int64_t>(layer[static_cast<std::size_t>(j) * static_cast<std::size_t>(n) + static_cast<std::size_t>(i)]);
+    };
+    constexpr std::int64_t S = 16000;
+    const std::int64_t v = at(c.i0, c.j0) * (S - c.fx) * (S - c.fz) + at(c.i0 + 1, c.j0) * c.fx * (S - c.fz) +
+                           at(c.i0, c.j0 + 1) * (S - c.fx) * c.fz + at(c.i0 + 1, c.j0 + 1) * c.fx * c.fz;
+    return v / (S * S);
+}
+
+int snow_share_pm(std::int64_t temp_tenths, std::int64_t above_mm) noexcept {
+    const std::int64_t th = temp_tenths - std::max<std::int64_t>(0, above_mm) * 65 / 1000000;
+    return static_cast<int>(std::clamp<std::int64_t>((10 - th) * 50, 0, 1000));
+}
+
+// --- 8.4 --------------------------------------------------------------------------------------------
+
+int precip_per_cell(Precip p, bool vr) noexcept {
+    int n = 0;
+    switch (p) {
+        case Precip::rain:
+            n = RAIN_PER_CELL;
+            break;
+        case Precip::heavy:
+            n = STORM_PER_CELL;
+            break;
+        case Precip::snow:
+            n = SNOW_PER_CELL;
+            break;
+        case Precip::none:
+            break;
+    }
+    return vr ? n / 2 : n;
+}
+
+int precip_canopy_pm(int canopy_w) noexcept { return 1000 - CANOPY_CUT_PM * std::clamp(canopy_w, 0, 1000) / 1000; }
+
+PrecipAmounts precip_amounts(const WeatherRow& w, int sigma_pm, int canopy_w, std::int64_t above_mm, bool on) noexcept {
+    PrecipAmounts a;
+    if (w.precip == Precip::none) {
+        return a;
+    }
+    const int sigma = w.precip == Precip::snow ? 1000 : std::clamp(sigma_pm, 0, 1000);
+    a.sigma_pm = sigma;
+    a.rain_kind = w.precip == Precip::snow ? Precip::none : w.precip;
+    if (!on || above_mm > static_cast<std::int64_t>(PRECIP_HIDE_ABOVE_M * 1000.0)) {
+        return a;
+    }
+    const int canopy = precip_canopy_pm(canopy_w);
+    if (a.rain_kind != Precip::none) {
+        a.rain_pm = (1000 - sigma) * canopy / 1000;
+    }
+    a.snow_pm = sigma * canopy / 1000;
+    return a;
+}
+
+void cell_drops(AnchorCell c, int n, std::uint64_t key, int per_cell, std::vector<Drop>& out) {
+    const std::int64_t x0 = anchor_corner_mm(c.x, n);
+    const std::int64_t z0 = anchor_corner_mm(c.y, n);
+    for (int id = 0; id < per_cell; ++id) {
+        const std::uint64_t k = anchor_key(key, c, static_cast<std::uint32_t>(id));
+        const std::array<std::int64_t, 2> off = anchor_offset_mm(k);
+        Drop d;
+        d.x_mm = x0 + off[0];
+        d.z_mm = z0 + off[1];
+        d.phase = static_cast<float>(frac01(k >> 32));
+        d.threshold = static_cast<float>(frac01(k >> 48));
+        const std::uint64_t k2 = mix64(k ^ 0x776F62626C655F31ull);  // "wobble_1"
+        d.wob_a = static_cast<float>(frac01(k2));
+        d.wob_b = static_cast<float>(frac01(k2 >> 16));
+        out.push_back(d);
+    }
+}
+
+std::vector<AnchorCell> precip_cells(AnchorCell head, int n) { return anchor_cells(head, PRECIP_REACH_CELLS, n); }
+
+DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept {
+    DropPlace p;
+    const double v = static_cast<double>(d.phase) + t * speed / PRECIP_COLUMN_M;
+    p.fall = v - std::floor(v);
+    const double fallen = p.fall * PRECIP_COLUMN_M / speed;
+    p.x = static_cast<double>(d.x_mm) / 1000.0 + drift[0] * fallen;
+    p.z = static_cast<double>(d.z_mm) / 1000.0 + drift[1] * fallen;
+    p.y = ground_y + PRECIP_COLUMN_M * (1.0 - p.fall);
+    if (snow) {
+        constexpr double TAU = 6.283185307179586;
+        p.x += SNOW_WOBBLE_M * std::sin(TAU * (t / (3.0 + 2.0 * static_cast<double>(d.wob_a)) + static_cast<double>(d.wob_a)));
+        p.z += SNOW_WOBBLE_M * std::cos(TAU * (t / (3.7 + 2.0 * static_cast<double>(d.wob_b)) + static_cast<double>(d.wob_b)));
+    }
+    return p;
+}
+
+std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow) noexcept {
+    const double k = static_cast<double>(std::clamp(strength_pm, 0, 1000)) / 1000.0 * (snow ? SNOW_DRIFT_MPS : RAIN_SLANT_MPS);
+    return {dir[0] * k, dir[1] * k};
+}
+
+namespace {
+
+// Rain streaks and snow flakes. Each instance is a drop's column (its
+// transform's origin: x, the drawn ground or water, z); its place on the
+// column is a function of the stage clock and its phase (custom data: phase,
+// threshold, two wobble phases), so it is world-anchored and the same in both
+// eyes (8.4 r17, mirrored by drop_place). Streaks face each eye about the
+// fall direction; flakes face each eye.
+constexpr const char* PRECIP_SHADER = R"(shader_type spatial;
+render_mode unshaded, blend_mix, depth_draw_never, cull_disabled, shadows_disabled, skip_vertex_transform;
+
+global uniform float unmapped_wind_time;
+global uniform vec3 unmapped_camera;
+uniform bool snow = false;
+uniform float amount = 1.0;
+uniform float speed = 7.0;
+uniform float column = 16.0;
+uniform vec2 drift = vec2(0.0);
+uniform float wobble = 0.3;
+uniform float radius = 40.0;
+uniform float fade = 12.0;
+uniform float near_cut = 0.3;
+uniform float min_angle = 0.00066;
+uniform float width = 0.012;
+uniform float streak = 0.5;
+uniform vec3 colour : source_color = vec3(0.7);
+uniform float alpha = 0.25;
+
+varying float v_a;
+varying vec2 quad;
+
+void vertex() {
+	vec4 cd = INSTANCE_CUSTOM;
+	vec3 base = MODEL_MATRIX[3].xyz;
+	float t = unmapped_wind_time;
+	float f = fract(cd.x + t * speed / column);
+	float fallen = f * column / speed;
+	vec3 c = vec3(base.x + drift.x * fallen, base.y + column * (1.0 - f), base.z + drift.y * fallen);
+	if (snow) {
+		float tau = 6.2831853;
+		c.x += wobble * sin(tau * (t / (3.0 + 2.0 * cd.z) + cd.z));
+		c.z += wobble * cos(tau * (t / (3.7 + 2.0 * cd.w) + cd.w));
+	}
+	float d = distance(c, unmapped_camera);
+	float a = (1.0 - smoothstep(radius - fade, radius, d)) * smoothstep(near_cut, near_cut + 0.4, d);
+	a *= smoothstep(0.0, 0.06, f);              // born at the column's top
+	a *= cd.y < amount ? 1.0 : 0.0;             // the amount: a keyed subset
+	vec3 vc = (VIEW_MATRIX * vec4(c, 1.0)).xyz;
+	float w = max(width, max(-vc.z, 0.0) * min_angle);
+	float b = a * width / w;
+	float s = b > 0.002 ? w : 0.0;
+	quad = VERTEX.xy * 2.0;
+	if (snow) {
+		VERTEX = vc + vec3(VERTEX.xy * s, 0.0);
+	} else {
+		vec3 vel = normalize(vec3(drift.x, -speed, drift.y));
+		vec3 va = normalize((VIEW_MATRIX * vec4(vel, 0.0)).xyz);
+		vec3 side = cross(va, normalize(vc));
+		side = length(side) > 1e-4 ? normalize(side) : vec3(1.0, 0.0, 0.0);
+		VERTEX = vc + va * (VERTEX.y * (s > 0.0 ? streak : 0.0)) + side * (VERTEX.x * s);
+	}
+	v_a = b;
+}
+
+void fragment() {
+	ALBEDO = colour;
+	if (snow) {
+		float r2 = dot(quad, quad);
+		ALPHA = alpha * v_a * exp(-r2 * 1.2) * (1.0 - smoothstep(0.6, 1.0, r2));
+	} else {
+		float across = 1.0 - quad.x * quad.x;
+		float along = 1.0 - smoothstep(0.5, 1.0, abs(quad.y));
+		ALPHA = alpha * v_a * across * along;
+	}
+}
+)";
+
+}  // namespace
+
+const char* precip_shader_code() noexcept { return PRECIP_SHADER; }
+
+// --- 8.5 --------------------------------------------------------------------------------------------
+
+int lightning_gap_s(std::uint64_t seed, std::uint64_t k) noexcept {
+    return LIGHTNING_GAP_MIN_S + static_cast<int>(mix64(seed ^ LIGHTNING_KEY ^ k) % static_cast<std::uint64_t>(LIGHTNING_GAP_SPAN));
+}
+
+double lightning_time(std::uint64_t seed, std::uint64_t k) noexcept {
+    double t = LIGHTNING_FIRST_S;
+    for (std::uint64_t i = 1; i <= k; ++i) {
+        t += static_cast<double>(lightning_gap_s(seed, i));
+    }
+    return t;
+}
+
+double lightning_envelope(std::uint64_t seed, double t, bool frozen) noexcept {
+    if (frozen || t < LIGHTNING_FIRST_S) {
+        return 0.0;
+    }
+    double tk = LIGHTNING_FIRST_S;
+    for (std::uint64_t k = 1;; ++k) {
+        const double next = tk + static_cast<double>(lightning_gap_s(seed, k));
+        if (next > t) {
+            break;
+        }
+        tk = next;
+    }
+    const double a = t - tk;
+    if (a < FLASH_RISE_S) {
+        return smooth(0.0, FLASH_RISE_S, a);
+    }
+    if (a < FLASH_RISE_S + FLASH_HOLD_S) {
+        return 1.0;
+    }
+    if (a < FLASH_RISE_S + FLASH_HOLD_S + FLASH_FALL_S) {
+        return 1.0 - smooth(FLASH_RISE_S + FLASH_HOLD_S, FLASH_RISE_S + FLASH_HOLD_S + FLASH_FALL_S, a);
+    }
+    return 0.0;
+}
+
+// --- 10.4 --------------------------------------------------------------------------------------------
+
+std::string tenths_c(std::int64_t tenths) {
+    const bool neg = tenths < 0;
+    const std::int64_t a = neg ? -tenths : tenths;
+    return std::string(neg ? "-" : "") + std::to_string(a / 10) + "." + std::to_string(a % 10) + " C";
+}
+
+std::string weather_status_text(const WeatherStatus& s) {
+    if (s.as_v3d13) {
+        return "weather as V3D-13";
+    }
+    std::string out = std::string("weather ") + weather_word(s.kind);
+    if (s.from_auto) {
+        out += s.layers ? " (auto: " + std::to_string(s.rain_mm) + " mm, " + tenths_c(s.temp_tenths) + ")" : " (auto: no climate layers)";
+    }
+    const Precip p = weather_row(s.kind).precip;
+    if ((p == Precip::rain || p == Precip::heavy) && s.sigma_pm > 0) {
+        char buf[32];
+        std::snprintf(buf, sizeof buf, ", snow %d.%02d here", s.sigma_pm / 1000, (s.sigma_pm % 1000) / 10);
+        out += buf;
+    }
+    if (p != Precip::none && s.precip_off) {
+        out += ", precip off";
+    }
+    if (s.kind == Weather::storm && s.lightning_off) {
+        out += ", lightning off";
+    }
+    return out;
+}
+
+// --- 10.3 --------------------------------------------------------------------------------------------
+
+bool trigger_step(bool& armed, double value, bool focused) noexcept {
+    if (armed && value > TRIGGER_ON) {
+        armed = false;
+        return focused;
+    }
+    if (!armed && value < TRIGGER_OFF) {
+        armed = true;
+    }
+    return false;
+}
+
+}  // namespace unmapped::terrain

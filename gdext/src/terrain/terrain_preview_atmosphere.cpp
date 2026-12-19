@@ -159,7 +159,10 @@ void TerrainPreview::apply_atmosphere() {
         }
     }
     const terrain::SkyState st = sky_state_now();
-    const terrain::SkyUniforms u = terrain::sky_uniforms(st, stars_opt_, clouds_opt_);
+    terrain::SkyUniforms u = terrain::sky_uniforms(st, stars_opt_, clouds_opt_);
+    if (const terrain::WeatherRow* w = weather_now()) {
+        terrain::weather_apply_sky(u, *w, clouds_opt_);  // V3D-14 8.2 (r17)
+    }
     if (u.atm_on) {
         sky_mat_->set_shader_parameter("sky_top_color", srgb(u.top));
         sky_mat_->set_shader_parameter("sky_horizon_color", srgb(u.horizon));
@@ -220,6 +223,7 @@ std::string TerrainPreview::atmosphere_status() const {
     ms.faeries = fairy_.faeries;
     s.moods = terrain::mood_status_text(ms);
     s.wind_mist = wind_mist_status();  // part 3 (r11)
+    s.weather = weather_status();      // part 4 (r17)
     return terrain::atmosphere_status_line(s);
 }
 
@@ -280,10 +284,14 @@ void TerrainPreview::step_time(int dir) {
         return;
     }
     set_time_minutes(terrain::time_step(time_minutes_, dir));
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        precip_update(view->get_global_position(), true);  // the drops' colour follows the light
+    }
     const std::string line = atmosphere_status();
     status_lines_.push_back(gs(line));
     show_status();
     print_atmosphere_status();
+    trace_state_event("time step");
 }
 
 // --- V3D-14 part 2: place moods ------------------------------------------------------------
@@ -335,6 +343,9 @@ terrain::MoodBase TerrainPreview::mood_base_now() const {
     }
     b.saturation = static_cast<double>(terrain::GRADE_SATURATION);
     b.cloud_cover = clouds_opt_ ? terrain::CLOUD_COVER_FAIR : 0.0;
+    if (const terrain::WeatherRow* w = weather_now()) {
+        terrain::weather_apply_base(b, *w, clouds_opt_);  // V3D-14 8.2 (r17); --look-v3d13 weather keeps r16's base
+    }
     return b;
 }
 
@@ -384,14 +395,14 @@ void TerrainPreview::apply_mood_light() {
         sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(ml.sun_energy));
     }
     if (moon_ != nullptr) {
-        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(sky_state_now().moon_energy * ml.sun_factor));
+        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(sky_state_now().moon_energy * ml.sun_factor * weather_sun_factor()));
     }
     auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
     const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
     if (env.is_valid()) {
         env->set_ambient_light_color(godot::Color(static_cast<float>(ml.ambient_colour[0]), static_cast<float>(ml.ambient_colour[1]),
                                                   static_cast<float>(ml.ambient_colour[2])));
-        env->set_ambient_light_energy(static_cast<float>(ml.ambient_energy));
+        env->set_ambient_light_energy(static_cast<float>(ml.ambient_energy + terrain::FLASH_AMBIENT_ADD * flash_));  // 8.5: a flash on top
     }
 }
 

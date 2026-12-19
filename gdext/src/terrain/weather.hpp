@@ -1,0 +1,233 @@
+#pragma once
+
+// Spec V3D-14 (atmosphere), part 4: weather (8, r17). Plain C++ (no Godot
+// types), part of unmapped_terrain_core, so the unit tests (U460 to U467)
+// link it without Godot. The scene side is terrain_preview_weather.cpp.
+//
+// The choice (8.1), the snow share (8.3), the drop lists and the canopy
+// factor (8.4) and the lightning schedule (8.5) are integers (R2); the
+// weather table's factors and the drop's place on its column are doubles
+// that drive rendering only. Nothing reaches a world file.
+
+#include <array>
+#include <cstdint>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <vector>
+
+#include "terrain/atmosphere.hpp"
+#include "terrain/motes.hpp"
+
+namespace unmapped::terrain {
+
+struct MoodBase;
+
+// --- 8.1, 8.2 Kinds and their values ----------------------------------------------------------
+
+// The step order of Alt+U and the left trigger (r17: a spectrum).
+enum class Weather : int { clear = 0, light_clouds = 1, overcast = 2, rain = 3, storm = 4, snow = 5 };
+inline constexpr int WEATHER_COUNT = 6;
+enum class Precip : int { none = 0, rain = 1, heavy = 2, snow = 3 };
+
+struct WeatherRow {
+    const char* name;      // the option value: "light-clouds"
+    const char* word;      // the status word: "light clouds"
+    double sun;            // times the casting light's energy (sun and moon)
+    double ambient;        // times the ambient energy
+    double shadow_opacity; // times the casting light's shadow opacity
+    double cloud_cover;    // the sky's cover (the moor mood adds to it)
+    int fog_end;           // m: the base V_b of 6.5
+    int fog_begin;         // m: B_b
+    int wind_base_pm;      // B_w of 7.1
+    int mist_pm;           // M_w of 7.5
+    Precip precip;
+    double grey;           // r17: the share by which sky, clouds and fog turn grey
+    double sky;            // r17: the grey sky's brightness against the horizon's luma
+    double saturation_drop;  // r17: off the grade's saturation
+};
+extern const std::array<WeatherRow, WEATHER_COUNT> WEATHER_TABLE;
+[[nodiscard]] const WeatherRow& weather_row(Weather w) noexcept;
+[[nodiscard]] const char* weather_name(Weather w) noexcept;
+[[nodiscard]] const char* weather_word(Weather w) noexcept;
+// --weather: -1 auto, else the kind's index; nullopt refused.
+[[nodiscard]] std::optional<int> parse_weather(std::string_view text) noexcept;
+inline constexpr const char* WEATHER_REFUSAL = ": auto, clear, light-clouds, overcast, rain, storm, snow";
+// The next kind (dir > 0) or the previous one, wrapping.
+[[nodiscard]] Weather weather_step(Weather w, int dir) noexcept;
+
+// --- 8.1 auto ---------------------------------------------------------------------------------
+
+inline constexpr std::uint64_t WEATHER_KEY = 0x7765617468657221ull;  // "weather!"
+inline constexpr int WEATHER_KERNEL_M = 480;
+// (clear, light clouds, overcast, rain, storm) per mille, per rainfall band.
+inline constexpr std::array<std::array<int, 5>, 4> WEATHER_SHARES = {{
+    {400, 250, 250, 100, 0},
+    {250, 200, 300, 200, 50},
+    {150, 150, 300, 300, 100},
+    {100, 100, 250, 400, 150},
+}};
+// u = (uint32(mix64(seed ^ WEATHER_KEY ^ (x << 16 | y))) * 1000) >> 32.
+[[nodiscard]] int weather_u(std::uint64_t seed, int x, int y) noexcept;
+// Band by r: < 500, 500 to 899, 900 to 1499, >= 1500.
+[[nodiscard]] int rainfall_band(std::int64_t rain_mm) noexcept;
+// The first kind whose cumulative share exceeds u; rain or storm at T <= 0
+// (tenths of a degree) becomes snow.
+[[nodiscard]] Weather weather_from_climate(int u, std::int64_t rain_mm, std::int64_t temp_tenths) noexcept;
+// 6.2's kernel mean of a layer at cell (x, y): cells q with centre distance
+// d = isqrt((16 dx)^2 + (16 dy)^2) < R, weight R - d, inside the map,
+// sum w v / sum w truncating; nullopt when the layer is not n * n.
+[[nodiscard]] std::optional<std::int64_t> layer_kernel_mean(std::span<const std::uint16_t> layer, int n, int x, int y, int radius_m);
+[[nodiscard]] std::optional<std::int64_t> layer_kernel_mean(std::span<const std::int16_t> layer, int n, int x, int y, int radius_m);
+struct WeatherAuto {
+    Weather kind = Weather::clear;
+    bool layers = false;     // both layers present
+    std::int64_t rain_mm = 0;
+    std::int64_t temp_tenths = 0;
+    int u = 0;
+    bool from_storm = false;  // a storm turned to snow (T <= 0): it keeps its wind
+};
+[[nodiscard]] WeatherAuto weather_auto(std::uint64_t seed, int n, int x, int y, std::span<const std::uint16_t> rainfall,
+                                       std::span<const std::int16_t> temperature);
+
+// --- 8.2 applied --------------------------------------------------------------------------------
+
+// The base of 6.5 under a weather: fog end and begin, the light factors, the
+// cover (0 with clouds off), the grey of the fog and zenith colours, the
+// saturation.
+void weather_apply_base(MoodBase& b, const WeatherRow& w, bool clouds_on);
+// The sky's uniforms under a weather (8.2 r17): the cover, the grey of the
+// gradient and the clouds, the discs, glow and stars hidden by the grey.
+void weather_apply_sky(SkyUniforms& u, const WeatherRow& w, bool clouds_on);
+// A colour turned toward the grey of luma L by g.
+[[nodiscard]] Rgb grey_toward(const Rgb& c, double L, double g) noexcept;
+[[nodiscard]] double luma(const Rgb& c) noexcept;
+
+// --- 8.3 Snow high up -----------------------------------------------------------------------------
+
+// The temperature layer bilinear at a head position (mm in the viewer's
+// frame; 6.3's cell and weights), tenths of a degree, truncating; nullopt
+// without the layer.
+[[nodiscard]] std::optional<std::int64_t> temperature_at(std::span<const std::int16_t> layer, int n, std::int64_t x_mm, std::int64_t z_mm);
+// sigma per mille: T_h = T - 6.5 C per km above the drawn ground (tenths:
+// above_mm * 65 / 1,000,000, truncating; 0 below ground); clamp((10 - T_h) * 50, 0, 1000).
+[[nodiscard]] int snow_share_pm(std::int64_t temp_tenths, std::int64_t above_mm) noexcept;
+
+// --- 8.4 Precipitation (r17: keyed drops on the stage clock) --------------------------------------
+
+inline constexpr std::uint64_t RAIN_KEY = 0x7261696E64726F70ull;  // "raindrop"
+inline constexpr std::uint64_t SNOW_KEY = 0x736E6F77666C616Bull;  // "snowflak"
+inline constexpr int PRECIP_REACH_CELLS = 2;    // 5 x 5 cells: 80 x 80 m
+inline constexpr int RAIN_PER_CELL = 240;        // 6,000 over 25 cells
+inline constexpr int STORM_PER_CELL = 480;       // 12,000
+inline constexpr int SNOW_PER_CELL = 400;        // 10,000 (r18: 200 read as a few dots)
+inline constexpr double PRECIP_COLUMN_M = 16.0;  // from the ground up
+inline constexpr double RAIN_SPEED_MPS = 7.0;
+inline constexpr double RAIN_SLANT_MPS = 3.0;    // times s / 1000 along the wind
+inline constexpr double SNOW_SPEED_MPS = 0.9;
+inline constexpr double SNOW_DRIFT_MPS = 1.5;
+inline constexpr double SNOW_WOBBLE_M = 0.3;
+inline constexpr double RAIN_WIDTH_M = 0.012;
+inline constexpr double RAIN_LENGTH_M = 0.5;
+inline constexpr double RAIN_ALPHA = 0.25;
+inline constexpr double SNOW_SIZE_M = 0.04;
+inline constexpr double SNOW_ALPHA = 0.85;
+inline constexpr double RAIN_RADIUS_M = 40.0;
+inline constexpr double RAIN_FADE_M = 12.0;
+inline constexpr double SNOW_RADIUS_M = 28.0;
+inline constexpr double SNOW_FADE_M = 8.0;
+inline constexpr double PRECIP_NEAR_M = 0.3;
+inline constexpr double PRECIP_MIN_PIXELS = 1.5;
+inline constexpr double PRECIP_MIN_ANGLE_VR = 0.00066;  // rad: 1.5 pixels of the Quest 3 eye
+inline constexpr double PRECIP_HIDE_ABOVE_M = 40.0;
+inline constexpr int CANOPY_CUT_PM = 750;  // under W'_canopy 1000 a quarter still falls
+
+// Drops per 16 m cell at the full amount; halved at quality vr (8.7).
+[[nodiscard]] int precip_per_cell(Precip p, bool vr) noexcept;
+// The canopy factor per mille: 1000 - CANOPY_CUT_PM * w / 1000.
+[[nodiscard]] int precip_canopy_pm(int canopy_w) noexcept;
+struct PrecipAmounts {
+    int rain_pm = 0;  // the share of the rain system's drops drawn
+    int snow_pm = 0;
+    Precip rain_kind = Precip::none;  // rain or heavy
+    int sigma_pm = 0;
+};
+// The amounts at the head: rain and storm (1000 - sigma) and sigma, snow
+// sigma 1000; times the canopy factor; 0 when off or above the cut-off.
+[[nodiscard]] PrecipAmounts precip_amounts(const WeatherRow& w, int sigma_pm, int canopy_w, std::int64_t above_mm, bool on) noexcept;
+
+struct Drop {
+    std::int64_t x_mm = 0, z_mm = 0;  // its column, the viewer's frame
+    float phase = 0.0f;      // [0, 1): where on the column at t 0
+    float threshold = 0.0f;  // [0, 1): drawn when the amount is above it
+    float wob_a = 0.0f, wob_b = 0.0f;  // [0, 1): the snow's wobble phases
+};
+// The drops of one cell: ids 0 to per_cell - 1 of anchor_key(key, cell, id).
+void cell_drops(AnchorCell c, int n, std::uint64_t key, int per_cell, std::vector<Drop>& out);
+// The cells round the head's anchor cell, row-major.
+[[nodiscard]] std::vector<AnchorCell> precip_cells(AnchorCell head, int n);
+
+// The shader's place of a drop at clock t (doubles; the shader does the
+// same in float): its column from ground + PRECIP_COLUMN_M down to ground,
+// y = ground + column (1 - f), f = fract(phase + t v / column); drifted by
+// drift (m/s, x and z) times the time it has fallen, f column / v; snow
+// also wobbles.
+struct DropPlace {
+    double x = 0.0, y = 0.0, z = 0.0;
+    double fall = 0.0;  // f
+};
+[[nodiscard]] DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept;
+// The drift (m/s) of a system: the wind's unit direction times s / 1000
+// times the slant (rain) or the drift (snow).
+[[nodiscard]] std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow) noexcept;
+
+// The rain and snow shaders (spatial; unmapped_wind_time and unmapped_camera only).
+[[nodiscard]] const char* precip_shader_code() noexcept;
+
+// --- 8.5 Lightning --------------------------------------------------------------------------------
+
+inline constexpr std::uint64_t LIGHTNING_KEY = 0x6C696768746E696Eull;  // "lightnin"
+inline constexpr double LIGHTNING_FIRST_S = 20.0;
+inline constexpr int LIGHTNING_GAP_MIN_S = 45;
+inline constexpr int LIGHTNING_GAP_SPAN = 76;   // 45 to 120 s
+inline constexpr double FLASH_RISE_S = 0.15;
+inline constexpr double FLASH_HOLD_S = 0.10;
+inline constexpr double FLASH_FALL_S = 0.60;
+inline constexpr double FLASH_AMBIENT_ADD = 0.35;
+inline constexpr double FLASH_SKY_ADD = 0.30;
+// The gap before flash k (k >= 1): 45 + mix64(seed ^ LIGHTNING_KEY ^ k) mod 76.
+[[nodiscard]] int lightning_gap_s(std::uint64_t seed, std::uint64_t k) noexcept;
+// t_k: t_0 = 20 s, t_k = t_{k-1} + gap(k).
+[[nodiscard]] double lightning_time(std::uint64_t seed, std::uint64_t k) noexcept;
+// The envelope (0 to 1) at clock t: the last flash at or before t, rise
+// (smoothstep), hold, fall (smoothstep); 0 outside, and 0 when frozen.
+[[nodiscard]] double lightning_envelope(std::uint64_t seed, double t, bool frozen) noexcept;
+
+// --- 10.4 Status ------------------------------------------------------------------------------------
+
+struct WeatherStatus {
+    bool as_v3d13 = false;
+    Weather kind = Weather::clear;
+    bool from_auto = false;
+    bool layers = false;
+    std::int64_t rain_mm = 0;
+    std::int64_t temp_tenths = 0;
+    int sigma_pm = 0;  // shown with rain or storm when > 0
+    bool precip_off = false;
+    bool lightning_off = false;
+};
+// "weather rain (auto: 1130 mm, 6.4 C), snow 0.40 here"; "weather as V3D-13".
+[[nodiscard]] std::string weather_status_text(const WeatherStatus& s);
+// "6.4 C", "-0.5 C" from tenths.
+[[nodiscard]] std::string tenths_c(std::int64_t tenths);
+
+// --- 10.3 The left trigger ----------------------------------------------------------------------------
+
+inline constexpr double TRIGGER_ON = 0.8;
+inline constexpr double TRIGGER_OFF = 0.3;
+// One frame: true on a step; armed follows the hysteresis. Unfocused: no
+// step, the arming still follows (so a held trigger does not fire on focus).
+[[nodiscard]] bool trigger_step(bool& armed, double value, bool focused) noexcept;
+
+}  // namespace unmapped::terrain

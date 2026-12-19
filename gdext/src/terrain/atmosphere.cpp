@@ -759,6 +759,9 @@ std::string atmosphere_status_line(const AtmosphereStatus& s) {
             out += ", light V3D-06 (the time does not move the sun)";
         }
     }
+    if (!s.weather.empty()) {
+        out += ", " + s.weather;
+    }
     if (!s.wind_mist.empty()) {
         out += ", " + s.wind_mist;
     }

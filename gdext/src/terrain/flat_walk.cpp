@@ -502,6 +502,7 @@ const char* alt_key_name(char letter) noexcept {
         case 'M': return "markers";
         case 'Z': return "wind";   // V3D-14 10.2 (r11)
         case 'N': return "mist";   // V3D-14 10.2 (r11); bare N stays the marker jump
+        case 'U': return "weather";  // V3D-14 10.2 (r17)
         default: return nullptr;
     }
 }

@@ -477,6 +477,11 @@ void TerrainPreview::walk_key(const godot::InputEventKey& key) {
         // Alt + letter: the view keys (Ctrl and Shift are not tested, so
         // Alt with Ctrl held while sprinting works). Alt + an F key is the
         // desktop's.
+        if (letter == 'U') {
+            step_weather(key.is_shift_pressed() ? -1 : 1);  // V3D-14 10.2 (r17): Alt+U, Alt+Shift+U
+            get_viewport()->set_input_as_handled();
+            return;
+        }
         if (letter != 0 && terrain::alt_key_name(letter) != nullptr) {
             walk_view_key(letter);
             get_viewport()->set_input_as_handled();

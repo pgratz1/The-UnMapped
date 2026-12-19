@@ -2790,3 +2790,10 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Question for Paul: keep one arc for both rigs, or give VR an Earth-like one (for example 9.8 m/s² with apex 1.0 m: 4.4 m/s, 0.9 s in the air; or apex 0.6 m: 3.4 m/s, 0.7 s)? Interim: unchanged.
 - Godot/C++ note: shader text is assembled from C++ strings, so a GLSL error shows only when Godot compiles it at run time; the mist's layout and profile have C++ mirrors (`mist_march_samples`, `mist_column_mean`) so the unit tests exercise the arithmetic without Godot.
 - Status: mist as built in V3D-14 r16 (7.12); jump question open.
+
+## V3D-14 part 4: weather as built (viewer engineer, 2026-12-18)
+
+- Finding: Godot's `GPUParticles3D` simulates on the GPU from the node's own clock and place, so its drops cannot be a function of the world place and a shared clock; precipitation is drawn as keyed, world-anchored `MultiMesh` drops animated in the vertex shader on the stage clock (spec 8.4 r17), like the fairy motes. Both eyes see the same drops, pictures are repeatable at a fixed `--wind-time`, and the whole layout has a plain-C++ mirror (`drop_place`) under unit test. Proposal: later falling or drifting effects (ash, spores, embers, leaves) use the same pattern.
+- Godot/C++ note: the render counters (`RenderingServer::get_rendering_info`) are totals for the last drawn frame across all viewports; reading three of them a frame costs microseconds. Godot gives no per-eye split, so the trace's calls, primitives and objects are both eyes together.
+- Question for Paul: snow at 400 drops a cell (200 in VR) and 40 mm flakes reads as light snowfall in the flat pictures; heavier snow costs about as much as storm rain. Keep it light, or go heavier? Interim: light.
+- Question for Paul: clear's cloud cover is 0.15 as the spec says (r16's fair look was 0.30); light clouds now sits at 0.50. Is clear too bare? Interim: 0.15.

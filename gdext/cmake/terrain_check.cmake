@@ -161,7 +161,8 @@ set(_off --ground-detail off --no-boulders ${_old})
 # water runs below draw the rock relief.
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water --look-v3d12 mountains ${ARGN})
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water --look-v3d12 mountains
+        --weather clear --precip off ${ARGN})  # V3D-14 r17: earlier checks at clear weather; a run's own --weather wins
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
@@ -242,7 +243,7 @@ foreach(_t "ok    T180 sun, moon" "ok    T181 the sky shader holds" "ok    T181 
         message(FATAL_ERROR "terrain check: V3D-14 no '${_t}'")
     endif()
 endforeach()
-if(NOT STEP_OUTPUT MATCHES "TerrainPreview: atmosphere: time 23:00 \\(night, sun 342/-32\\), wind [0-9.]+ toward [A-Z]+ to 30 m, mist [a-z0-9. ()]+; moods corrupt [0-9.]+, mist [0-9.]+, moor [0-9.]+, steppe [0-9.]+, canopy [0-9.]+, high [0-9.]+, fairy \\(stand-in\\) none; fog depth to [0-9]+ m")
+if(NOT STEP_OUTPUT MATCHES "TerrainPreview: atmosphere: time 23:00 \\(night, sun 342/-32\\), weather clear, wind [0-9.]+ toward [A-Z]+ to 30 m, mist [a-z0-9. ()]+; moods corrupt [0-9.]+, mist [0-9.]+, moor [0-9.]+, steppe [0-9.]+, canopy [0-9.]+, high [0-9.]+, fairy \\(stand-in\\) none; fog depth to [0-9]+ m")
     message(FATAL_ERROR "terrain check: V3D-14 R8 no atmosphere status line at open")
 endif()
 # V3D-14 part 2 on the same run (the geography-only world: no corruption grid, no faeries).
@@ -263,6 +264,15 @@ foreach(_t "ok    T184 the viewer's mood weights" "ok    T185 fog end at the cor
         message(FATAL_ERROR "terrain check: V3D-14 part 2 no '${_t}'")
     endif()
 endforeach()
+# V3D-14 part 4 (r17): T191 and T192 (the run names --lightning: check_weather runs).
+detail_check("1024 world, weather (V3D-14 T191, T192)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --time noon
+    --weather auto --precip on --lightning off)
+foreach(_t "ok    T192 auto: weather " "ok    T192 the six weathers" "ok    T191 rain: node under the preview" "ok    T191 snow: the snow node alone")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 part 4 no '${_t}'")
+    endif()
+endforeach()
 detail_check("1024 world, --look-v3d13 all (V3D-14 T179)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --look-v3d13 all)
 string(FIND "${STEP_OUTPUT}" "ok    T179 no Moon light" _at)
 if(_at LESS 0)
@@ -271,13 +281,14 @@ endif()
 execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
     -- "${WORK_DIR}/w512/world.db" --check "${WORK_DIR}/w512" --expect-terrain3d ${_expect} ${_off}
     --time 24:00 --look-v3d13 sky,trees --stars yes --clouds x --moods fog --mood-radius 600 --fog-mode exp --fairy-motes x --wind-time 4000
-    --wind x --wind-strength 1001 --wind-radius 61 --wind-shadows x --mist x
+    --wind x --wind-strength 1001 --wind-radius 61 --wind-shadows x --mist x --weather x --precip x --lightning x
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
 foreach(_text "--time 24:00: HH:MM (00:00 to 23:59) or dawn, morning, noon, afternoon, dusk, twilight, night"
               "--look-v3d13 sky,trees: all, or a comma list of sky, time, moods, wind, mist, weather" "--stars yes: on or off" "--clouds x: on or off"
               "--moods fog: on, off, or a comma list of corrupt, mist, moor, steppe, canopy, high, fairy_standin" "--mood-radius 600: 64 to 512"
               "--fog-mode exp: depth or volumetric" "--fairy-motes x: on or off" "--wind-time 4000: 0 to 3600"
-              "--wind x: on or off" "--wind-strength 1001: auto or 0 to 1000" "--wind-radius 61: 0 to 60" "--wind-shadows x: on or off" "--mist x: on or off")
+              "--wind x: on or off" "--wind-strength 1001: auto or 0 to 1000" "--wind-radius 61: 0 to 60" "--wind-shadows x: on or off" "--mist x: on or off"
+              "--weather x: auto, clear, light-clouds, overcast, rain, storm, snow" "--precip x: on or off" "--lightning x: on or off")
     string(FIND "${_err}${_out}" "${_text}" _at)
     if(_rc EQUAL 0 OR _at LESS 0)
         message("${_out}\n[stderr]\n${_err}")

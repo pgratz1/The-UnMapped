@@ -224,7 +224,7 @@ TEST_CASE("trace: head motion and the late frames by turn-rate and speed band") 
     CHECK(h.turn_late[0] == 0);
     CHECK(h.speed_late[0] == late);
     CHECK(h.speed_frames[2] > 150);  // the walk at 3 m/s
-    const std::string text = trace_summary_text(TraceFile{TraceHeader{}, v, 0, {}});
+    const std::string text = trace_summary_text(TraceFile{TraceHeader{}, v, 0, {}, {}});
     CHECK(text.find("UNMAPPED-VR-TRACE: by turn rate (deg/s): 0-15 late 0/") != std::string::npos);
     CHECK(text.find("90-180 late " + std::to_string(late) + "/") != std::string::npos);
     CHECK(text.find("worst interval 1 at ") != std::string::npos);
@@ -235,11 +235,11 @@ TEST_CASE("U262 trace: the summary names the user's --relief, not the drawn scal
     TraceHeader h;
     h.map = 2048;
     h.relief = 0.4;  // k at --relief 1, as every trace since P1-07 records it
-    const std::string one = trace_summary_text(TraceFile{h, {}, 0, {}});
+    const std::string one = trace_summary_text(TraceFile{h, {}, 0, {}, {}});
     CHECK(one.find("map 2048, relief 1, quality") != std::string::npos);
     CHECK(one.find("relief 0.4") == std::string::npos);
     h.relief = 0.6;
-    CHECK(trace_summary_text(TraceFile{h, {}, 0, {}}).find(", relief 1.5, ") != std::string::npos);
+    CHECK(trace_summary_text(TraceFile{h, {}, 0, {}, {}}).find(", relief 1.5, ") != std::string::npos);
     CHECK(trace_relief_label(0.16) == "0.4");
 }
 

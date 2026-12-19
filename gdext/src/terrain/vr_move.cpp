@@ -1,6 +1,7 @@
 // V3D-11 the VR viewer's movement core and options (vr_move.hpp).
 
 #include "terrain/vr_move.hpp"
+#include "terrain/weather.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -166,6 +167,7 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     state.a_was = in.a;
     state.b_was = in.b;
     state.x_was = in.x_left;
+    ev.weather_step = trigger_step(state.trigger_armed, in.trigger_left, in.focused);  // V3D-14 10.3 (r17)
     // The height follows the ground under the head (also when the player
     // walks in the room without the sticks).
     const VrVec3 h = origin_point(o, in.head.position);

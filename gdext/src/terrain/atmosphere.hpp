@@ -237,6 +237,7 @@ struct AtmosphereStatus {
     double fog_end_m = 16000.0;
     std::string moods;  // part 2: moods.hpp's mood_status_text, before the fog (empty: none)
     std::string wind_mist;  // part 3 (r11): "wind ..., mist ..." after the time (empty: none)
+    std::string weather;    // part 4 (r17): "weather ..." after the time, before the wind (empty: none)
 };
 // "atmosphere: time 13:32 (afternoon, sun 210/39); fog depth to 16000 m",
 // "atmosphere: V3D-13 (--look-v3d13 all)", and with --look-v3d13 time

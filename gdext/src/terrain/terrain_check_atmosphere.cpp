@@ -15,6 +15,8 @@
 #include <godot_cpp/classes/directional_light3d.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/environment.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
+#include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/procedural_sky_material.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/shader.hpp>
@@ -26,11 +28,13 @@
 
 #include "terrain/shadow_fit.hpp"
 #include "terrain/atmosphere.hpp"
+#include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/moods.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/weather.hpp"
 
 namespace unmapped {
 
@@ -120,7 +124,7 @@ void check_v3d13(TerrainPreview& preview, TerrainChecker& c) {
 
 
 // The check's own base of 6.5 for a sky state (5.3's row, V3D-08's fog).
-terrain::MoodBase own_base(const terrain::SkyState& st, bool clouds) {
+terrain::MoodBase own_base(const terrain::WeatherRow* weather, const terrain::SkyState& st, bool clouds) {
     terrain::MoodBase b;
     b.fog_end = static_cast<double>(terrain::FOG8_END);
     b.fog_begin = static_cast<double>(terrain::FOG8_BEGIN);
@@ -132,6 +136,9 @@ terrain::MoodBase own_base(const terrain::SkyState& st, bool clouds) {
     b.ambient_colour = st.light.ambient_colour;
     b.saturation = static_cast<double>(terrain::GRADE_SATURATION);
     b.cloud_cover = clouds ? terrain::CLOUD_COVER_FAIR : 0.0;
+    if (weather != nullptr) {
+        terrain::weather_apply_base(b, *weather, clouds);  // part 4 (8.2 r17)
+    }
     return b;
 }
 
@@ -357,7 +364,7 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
         const std::string what = p.what;
         if (what == "corruption peak" && env != nullptr && preview.fog_on()) {
             at_head(p);
-            const terrain::MoodLook ml = terrain::mood_combine(own_base(st, preview.option_given("--clouds") ? false : true), preview.mood_weights_applied());
+            const terrain::MoodLook ml = terrain::mood_combine(own_base(preview.weather_now(), st, preview.option_given("--clouds") ? false : true), preview.mood_weights_applied());
             c.check(env->get_fog_depth_end() == static_cast<float>(ml.fog_end) && preview.mood_weights_applied()[0] > 0,
                     "T185 fog end at the corruption peak " + num(static_cast<double>(env->get_fog_depth_end())) + " m equals 6.5's (corrupt " +
                         godot::String::num_int64(preview.mood_weights_applied()[0]) + ")");
@@ -399,7 +406,7 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
             preview.set_moods_off(saved | (1u << terrain::mi(terrain::Mood::mist)));
             at_head(p);
             terrain::MoodValues w = preview.mood_weights_applied();
-            const terrain::MoodLook ml = terrain::mood_combine(own_base(st, true), w);
+            const terrain::MoodLook ml = terrain::mood_combine(own_base(preview.weather_now(), st, true), w);
             preview.low_fog_update(godot::Vector3(static_cast<float>(centre(p.x)), 0.0f, static_cast<float>(centre(p.y))));
             c.check(w[1] == 0 && env->get_fog_height_density() == 0.0f && env->get_fog_depth_end() == static_cast<float>(ml.fog_end) &&
                         (w != terrain::MoodValues{} || (env->get_fog_depth_end() == terrain::FOG8_END && !preview.low_fog_visible())),
@@ -503,6 +510,124 @@ void check_moods(TerrainPreview& preview, TerrainChecker& c) {
     }
 }
 
+
+// Part 4 (8, r17): T191 (the precipitation nodes, no pixels) and T192 (each
+// weather's values; auto's choice).
+void check_weather(TerrainPreview& preview, TerrainChecker& c) {
+    // On foot at the view's place (the check's camera may fly higher than
+    // the 40 m cut-off of 8.4).
+    const godot::Vector3 view = preview.view_position();
+    const godot::Vector3 head(view.x, terrain::ground_top(preview.scene().field, view.x, view.z) + 1.7f, view.z);
+    const int n = preview.scene().layout ? preview.scene().layout->n : 0;
+    const terrain::Weather given = preview.weather_kind();
+    // T192: auto is the core's choice at the start cell from the layers' kernels.
+    if (preview.weather_from_auto()) {
+        const terrain::WeatherAuto& a = preview.weather_auto_info();
+        const bool ok = !a.layers ? given == terrain::Weather::clear : given == terrain::weather_from_climate(a.u, a.rain_mm, a.temp_tenths);
+        c.check(ok && preview.weather_status().find("(auto: ") != std::string::npos,
+                "T192 auto: " + godot::String::utf8(preview.weather_status().c_str()) + ", u " + godot::String::num_int64(a.u));
+    }
+    // T192: each weather's environment values (8.2).
+    godot::Environment* env = environment(preview);
+    int bad = 0;
+    godot::String first;
+    for (int k = 0; k < terrain::WEATHER_COUNT; ++k) {
+        const auto w = static_cast<terrain::Weather>(k);
+        preview.set_weather(w);
+        const terrain::WeatherRow& row = terrain::weather_row(w);
+        const terrain::MoodLook ml = terrain::mood_combine(own_base(&row, preview.sky_state_now(), !preview.option_given("--clouds")), preview.mood_weights_applied());
+        godot::DirectionalLight3D* sun = preview.sun_light();
+        const bool fog_ok = env == nullptr || !preview.fog_on() || std::abs(static_cast<double>(env->get_fog_depth_end()) - ml.fog_end) < 0.5;
+        const bool sun_ok = sun == nullptr || !sun->has_shadow() ||
+                            std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_SHADOW_OPACITY)) - row.shadow_opacity) < 1e-4 ||
+                            std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_SHADOW_OPACITY)) - row.shadow_opacity * static_cast<double>(terrain::SHADOW_OPACITY9)) < 1e-4;
+        const bool status_ok = preview.weather_status().rfind(std::string("weather ") + row.word, 0) == 0;
+        const godot::Ref<godot::ShaderMaterial> mat = preview.atmosphere_sky_material();
+        const bool cover_ok = !mat.is_valid() || std::abs(param_f(mat, "atm_cloud_cover") - ml.cloud_cover) < 1e-6;
+        if (!(fog_ok && sun_ok && status_ok && cover_ok)) {
+            ++bad;
+            if (first.is_empty()) {
+                first = godot::String(row.name) + (fog_ok ? "" : " fog") + (sun_ok ? "" : " shadow") + (status_ok ? "" : " status") + (cover_ok ? "" : " cover");
+            }
+        }
+    }
+    c.check(bad == 0, "T192 the six weathers' fog end, shadow opacity, cloud cover and status (8.2)" + (first.is_empty() ? godot::String() : " (first: " + first + ")"));
+    // T191: rain and snow nodes: children of the preview, world-anchored drops.
+    preview.set_weather(terrain::Weather::rain);
+    preview.precip_update(head, true);
+    godot::MultiMeshInstance3D* rain = preview.rain_node();
+    const terrain::PrecipAmounts& am = preview.precip_now();
+    const bool vr = preview.quality_level() == terrain::Quality::vr;
+    if (preview.option_given("--precip") && !preview.option_given("--look-v3d13")) {
+        const bool off = am.rain_pm == 0 && am.snow_pm == 0;
+        bool anchored = true;
+        std::string why;
+        if (!off && rain != nullptr) {
+            godot::Node* cam = preview.get_viewport() != nullptr ? preview.get_viewport()->get_camera_3d() : nullptr;
+            anchored = rain->get_parent() == &preview && (cam == nullptr || !cam->is_ancestor_of(rain));
+            const godot::Ref<godot::MultiMesh> mm = rain->get_multimesh();
+            const int per = terrain::precip_per_cell(am.rain_kind, vr);
+            const terrain::AnchorCell hc = terrain::anchor_head_cell(std::llround(static_cast<double>(head.x) * 1000.0), std::llround(static_cast<double>(head.z) * 1000.0), n);
+            const auto cells = terrain::precip_cells(hc, n);
+            const bool count_ok = mm.is_valid() && mm->is_using_custom_data() && mm->get_instance_count() == static_cast<int32_t>(cells.size()) * per;
+            // The head cell's drops are at their keyed places; moving the head one
+            // cell keeps them (the same world points in both builds, U462 in the scene).
+            std::vector<terrain::Drop> drops;
+            terrain::cell_drops(hc, n, terrain::RAIN_KEY, per, drops);
+            const auto has = [&](const godot::Ref<godot::MultiMesh>& m, const terrain::Drop& d) {
+                const float X = static_cast<float>(static_cast<double>(d.x_mm) / 1000.0);
+                const float Z = static_cast<float>(static_cast<double>(d.z_mm) / 1000.0);
+                // The buffer, not get_instance_transform: headless that gives the identity (T18).
+                const godot::PackedFloat32Array b = m->get_buffer();
+                for (int64_t i = 0; i + 15 < b.size(); i += 16) {
+                    if (b[i + 3] == X && b[i + 11] == Z) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            bool kept = count_ok && !drops.empty() && has(mm, drops[0]) && has(mm, drops.back());
+            const float centre = static_cast<float>(static_cast<double>(terrain::anchor_corner_mm(hc.x, n) + 8000) / 1000.0);
+            const godot::Vector3 moved(centre + 16.0f, head.y, head.z);
+            preview.precip_update(moved, true);
+            const terrain::AnchorCell hc2 = preview.precip_cell();
+            kept = kept && hc2.x == std::min(hc.x + 1, n - 1) && has(rain->get_multimesh(), drops[0]) && has(rain->get_multimesh(), drops.back());
+            preview.precip_update(head, true);
+            why = std::string(count_ok ? "" : " count") + (kept ? "" : " not kept");
+            anchored = anchored && count_ok && kept;
+        }
+        const bool amounts = off || am.rain_pm == (1000 - am.sigma_pm) * terrain::precip_canopy_pm(preview.mood_weights_applied()[terrain::mi(terrain::Mood::canopy)]) / 1000;
+        c.check(!preview.precip_option() ? off : (rain != nullptr && rain->is_visible() && anchored && amounts),
+                "T191 rain: node under the preview, keyed drops kept across a cell, amount " + godot::String::num_int64(am.rain_pm) + " per mille, snow share " +
+                    godot::String::num_int64(am.sigma_pm) + (why.empty() ? godot::String() : godot::String::utf8(why.c_str())));
+        // Snow: the snow node only.
+        preview.set_weather(terrain::Weather::snow);
+        preview.precip_update(head, true);
+        const terrain::PrecipAmounts& sn = preview.precip_now();
+        const bool snow_ok = !preview.precip_option() || (preview.snow_node() != nullptr && preview.snow_node()->is_visible() && sn.sigma_pm == 1000 &&
+                                                         (preview.rain_node() == nullptr || !preview.rain_node()->is_visible()));
+        c.check(snow_ok, "T191 snow: the snow node alone, share 1000");
+        // 8.3 at a cold cell: sigma > 0 under rain.
+        const std::vector<std::int16_t>& temp = preview.scene().temperature;
+        int coldest = -1;
+        for (std::size_t i = 0; i < temp.size(); ++i) {
+            if (coldest < 0 || temp[i] < temp[static_cast<std::size_t>(coldest)]) {
+                coldest = static_cast<int>(i);
+            }
+        }
+        if (coldest >= 0 && n > 0 && temp[static_cast<std::size_t>(coldest)] <= -10) {
+            preview.set_weather(terrain::Weather::rain);
+            const float X = static_cast<float>(static_cast<double>(terrain::anchor_corner_mm(coldest % n, n) + 8000) / 1000.0);
+            const float Z = static_cast<float>(static_cast<double>(terrain::anchor_corner_mm(coldest / n, n) + 8000) / 1000.0);
+            const float g = terrain::ground_top(preview.scene().field, X, Z);
+            preview.precip_update(godot::Vector3(X, g + 1.7f, Z), true);
+            c.check(preview.precip_now().sigma_pm > 0, "T191 rain at the coldest cell falls as snow: share " + godot::String::num_int64(preview.precip_now().sigma_pm));
+        }
+    }
+    preview.set_weather(given);
+    preview.precip_update(view, true);
+}
+
 }  // namespace
 
 bool atmosphere_run(const TerrainPreview& preview) {
@@ -591,14 +716,15 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
             fail(bad180, at + godot::String("sun direction against sun_direction(t)"));
         }
         // Part 2: the moods at the start act on the light (6.5); with every weight 0 the base.
-        const terrain::MoodLook ml = terrain::mood_combine(own_base(st, !preview.option_given("--clouds")), preview.mood_weights_applied());
+        const terrain::MoodLook ml = terrain::mood_combine(own_base(preview.weather_now(), st, !preview.option_given("--clouds")), preview.mood_weights_applied());
         if (std::abs(static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) - ml.sun_energy) > 1e-6 ||
             !near_colour(sun->get_color(), terrain::Rgb{st.light.sun_colour[0] * ml.sun_tint[0], st.light.sun_colour[1] * ml.sun_tint[1], st.light.sun_colour[2] * ml.sun_tint[2]}, 1e-6) ||
             sun->is_visible() != st.sun_visible) {
             fail(bad180, at + godot::String("sun energy, colour or visibility"));
         }
         if (!near3(travel(moon), {-dir[0], -dir[1], -dir[2]}, 1e-5) || moon->is_visible() != st.moon_visible ||
-            std::abs(static_cast<double>(moon->get_param(godot::Light3D::PARAM_ENERGY)) - st.moon_energy * ml.sun_factor) > 1e-6) {
+            std::abs(static_cast<double>(moon->get_param(godot::Light3D::PARAM_ENERGY)) - st.moon_energy * ml.sun_factor *
+                                                                                                    (preview.weather_now() != nullptr ? preview.weather_now()->sun : 1.0)) > 1e-6) {
             fail(bad180, at + godot::String("moon direction, energy or visibility"));
         }
         const bool shadows = sun->has_shadow() || moon->has_shadow();
@@ -630,7 +756,10 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
             fail(bad180, at + godot::String("ambient"));
         }
         // T181: the sky material's parameters equal the core's.
-        const terrain::SkyUniforms u = terrain::sky_uniforms(st, true, true);
+        terrain::SkyUniforms u = terrain::sky_uniforms(st, true, true);
+        if (const terrain::WeatherRow* w = preview.weather_now()) {
+            terrain::weather_apply_sky(u, *w, true);
+        }
         const godot::Vector3 sd = mat->get_shader_parameter("atm_sun_dir");
         const godot::Vector3 md = mat->get_shader_parameter("atm_moon_dir");
         if (static_cast<bool>(mat->get_shader_parameter("atm_on")) != u.atm_on || !near3(sd, u.sun_toward, 1e-6) || !near3(md, u.moon_toward, 1e-6) ||
@@ -682,6 +811,9 @@ void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c) {
     const std::string want = "atmosphere: time " + terrain::time_text(saved);
     c.check(status.rfind(want, 0) == 0, "T180 status: " + godot::String::utf8(status.c_str()));
     run_wind_checks(preview, c);  // part 3 (r11)
+    if (preview.option_given("--lightning")) {
+        check_weather(preview, c);  // part 4 (r17): the run that names --lightning
+    }
 }
 
 }  // namespace unmapped

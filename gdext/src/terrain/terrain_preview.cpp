@@ -927,6 +927,22 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--time " + text + godot::String(terrain::TIME_REFUSAL));
             }
+        } else if (arg == "--weather") {
+            // V3D-14 8.1 (r17).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> w = terrain::parse_weather(to_utf8(text))) {
+                weather_opt_ = *w;
+            } else {
+                refuse("--weather " + text + godot::String(terrain::WEATHER_REFUSAL));
+            }
+        } else if (arg == "--precip" || arg == "--lightning") {
+            // V3D-14 8.4, 8.5.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                (arg == "--precip" ? precip_opt_ : lightning_opt_) = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
         } else if (arg == "--look-v3d13") {
             // V3D-14 10.1 (R3).
             const godot::String text = has_one ? args[++i] : godot::String();
@@ -1201,6 +1217,8 @@ void TerrainPreview::read_optional_layer(const char* name, const char* type, std
         scene_.timber = *grid.get_if<std::uint8_t>();
     } else if (key == "temperature") {
         scene_.temperature = *grid.get_if<std::int16_t>();
+    } else if (key == "rainfall") {
+        scene_.rainfall = *grid.get_if<std::uint16_t>();  // V3D-14 8.1
     } else if (key == "flow_accum") {
         scene_.flow_accum = *grid.get_if<std::uint32_t>();
     } else if (key == "lake") {
@@ -1262,6 +1280,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     read_optional_layer("flow_dir", "u8", notes);
     read_optional_layer("timber", "u8", notes);
     read_optional_layer("temperature", "i16", notes);
+    read_optional_layer("rainfall", "u16", notes);  // V3D-14 8.1: the weather's choice
     read_optional_layer("flow_accum", "u32", notes);  // V3D-12 3.1 (W76)
     read_optional_layer("lake", "u32", notes);
     water_read_wind();  // W77
@@ -1539,6 +1558,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     apply_light();
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
+    weather_open();  // V3D-14 8.1: the weather at the start cell (once per run)
     mood_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 6.3: the moods at the start
     wind_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 7: the strength and the mist window at the start
     mood_probe();
@@ -2277,7 +2297,7 @@ void TerrainPreview::apply_light() {
         moon_->set_basis(godot::Basis::looking_at(md, std::abs(md.y) > 0.999f ? godot::Vector3(0.0f, 0.0f, 1.0f) : godot::Vector3(0.0f, 1.0f, 0.0f)));
         moon_->set_color(godot::Color(static_cast<float>(terrain::MOON_COLOUR[0]), static_cast<float>(terrain::MOON_COLOUR[1]),
                                       static_cast<float>(terrain::MOON_COLOUR[2])));
-        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor));  // V3D-14 6.5
+        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor * weather_sun_factor()));  // V3D-14 6.5, 8.2
         moon_->set_shadow(l7.shadows && moon_casts);
         if (l7.shadows && moon_casts) {
             moon_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
@@ -2289,7 +2309,7 @@ void TerrainPreview::apply_light() {
             moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             moon_->set_blend_splits(true);
             moon_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
-            moon_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, (look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f) * static_cast<float>(weather_shadow_factor()));
         }
     }
     if (sun_ != nullptr) {
@@ -2318,7 +2338,7 @@ void TerrainPreview::apply_light() {
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             sun_->set_blend_splits(true);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
-            sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, (look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f) * static_cast<float>(weather_shadow_factor()));  // V3D-14 8.2
         }
     }
     // V3D-14 6.13: the casting light rolled about its axis (a new direction
@@ -2947,11 +2967,17 @@ void TerrainPreview::bench_effect_frame() {
         atmo_bench_keys_ = {moods_key_on_, wind_key_on_, mist_key_on_};
         atmo_bench_strength_ = wind_strength_opt_;
         look13_.sky = look13_.time = true;
+        look13_.weather = true;  // r17: +weather is its own figure (a storm)
         moods_key_on_ = wind_key_on_ = mist_key_on_ = false;
     }
-    if (effect_index_ >= 5 && effect_index_ <= 9) {
+    if (effect_index_ >= 5 && effect_index_ <= 10) {
         if (effect_index_ == 6) {
             look13_ = atmo_bench_saved_;
+            look13_.weather = true;
+        } else if (effect_index_ == 10) {
+            look13_.weather = atmo_bench_saved_.weather;
+            atmo_bench_weather_ = weather_;
+            weather_ = terrain::Weather::storm;
         } else if (effect_index_ == 7) {
             moods_key_on_ = atmo_bench_keys_[0];
         } else if (effect_index_ == 8) {
@@ -2960,12 +2986,14 @@ void TerrainPreview::bench_effect_frame() {
         } else if (effect_index_ == 9) {
             mist_key_on_ = atmo_bench_keys_[2];
         }
+        weather_apply_values();
         apply_light();
         apply_fog();
         if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
             mood_update(view->get_global_position(), true);
             wind_update(view->get_global_position(), true);
             low_fog_update(view->get_global_position());
+            precip_update(view->get_global_position(), true);
         }
         effect_frames_ = 0;
         frame_usec_.clear();
@@ -2973,12 +3001,21 @@ void TerrainPreview::bench_effect_frame() {
         return;
     }
     wind_strength_opt_ = atmo_bench_strength_;
+    weather_ = atmo_bench_weather_;
+    weather_apply_values();
+    apply_light();
+    apply_fog();
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), true);
+        precip_update(view->get_global_position(), true);
+    }
     godot::RenderingServer::get_singleton()->disconnect("frame_post_draw",
                                                         callable_mp(this, &TerrainPreview::bench_effect_frame));
     const auto part = [this](std::size_t i) { return look13_.all() ? godot::String("-") : ms(effect_means_[i]); };
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: atmosphere: base ", ms(effect_means_[5]), ", +sky ", ms(effect_means_[6]),
                                    ", +moods ", part(7), ", +wind ", wind_built() ? ms(effect_means_[8]) : godot::String("-"), ", +mist ",
-                                   mist_built() ? ms(effect_means_[9]) : godot::String("-"), ", +weather - (300 frames each, mean; max ",
+                                   mist_built() ? ms(effect_means_[9]) : godot::String("-"), ", +weather ",
+                                   look13_.weather ? godot::String("-") : ms(effect_means_[10]), " (300 frames each, mean; max ",
                                    ms(*std::max_element(effect_maxes_.begin() + 5, effect_maxes_.end())), ")");
     // V3D-03 12.2: the tiers line once the near tier has settled, then the
     // forest flights, then V3D-01's flight.
@@ -3045,6 +3082,7 @@ void TerrainPreview::_process(double delta) {
     shadow_roll_frame();  // V3D-14 6.13
     mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
     motes_frame();  // V3D-14 6.14: fairy motes round the head centre
+    weather_frame();  // V3D-14 8.4, 8.5: rain and snow round the head centre, the storm's flash
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
@@ -3237,6 +3275,9 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 break;
             case godot::KEY_Y:
                 step_time(key->is_shift_pressed() ? -1 : 1);  // V3D-14 10.2
+                break;
+            case godot::KEY_U:
+                step_weather(key->is_shift_pressed() ? -1 : 1);  // V3D-14 10.2 (r17): bare in the VR mirror window
                 break;
             case godot::KEY_I:
                 toggle_moods();  // V3D-14 10.2

@@ -173,6 +173,7 @@
 #include "terrain/vr_walk.hpp"
 #include "terrain/vr_session.hpp"
 #include "terrain/wind.hpp"
+#include "terrain/weather.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -189,6 +190,7 @@ struct TerrainScene {
     std::vector<std::uint8_t> flow_dir;      // empty when absent
     std::vector<std::uint8_t> timber;        // empty when absent
     std::vector<std::int16_t> temperature;   // empty when absent
+    std::vector<std::uint16_t> rainfall;     // empty when absent (V3D-14 8.1, mm a year)
     std::vector<std::uint32_t> flow_accum;   // empty when absent (V3D-12 3.1)
     std::vector<std::uint32_t> lake;         // empty when absent (V3D-12 3.1)
     std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
@@ -1492,6 +1494,15 @@ private:
     void trace_open();
     void trace_frame(const terrain::VrFrame& f, bool drawn);
     void trace_finish();
+    // V3D-14 r17 (10.5): the state lines (at the start, each tour arrival,
+    // time or weather step) and the sample 90 frames after each.
+    std::vector<std::string> trace_states_;
+    std::uint16_t trace_state_ = 0;
+    terrain::TraceSampleSum trace_sample_;
+    std::string trace_sample_why_;
+    bool trace_sampling_ = false;
+    std::uint32_t trace_sample_state_ = 0;
+    void trace_state_event(const std::string& why);
     // UNMAPPED_VR_TEST_LOOK=<amplitude deg>,<deg per s> (test only, the
     // stereo proxy has no tracked head): the view swings left and right
     // about the origin's yaw as a turning head would.
@@ -1743,6 +1754,7 @@ private:
     terrain::LookV3d13 atmo_bench_saved_;
     std::array<bool, 3> atmo_bench_keys_{true, true, true};  // moods, wind, mist keys (r11)
     std::optional<int> atmo_bench_strength_;
+    terrain::Weather atmo_bench_weather_ = terrain::Weather::clear;  // r17
     void atmosphere_ready();
     void apply_atmosphere();  // the sky material and its uniforms; the lights are apply_light's
     void set_sky_ground(const godot::Color& c);
@@ -1900,6 +1912,62 @@ private:
     int motes_radius_ = 0;
     std::array<int, 2> mote_counts_{0, 0};
     std::array<float, 2> motes_fog_{-1.0f, 0.0f};
+public:
+    // V3D-14 part 4 (8, r17): weather (terrain_preview_weather.cpp). The
+    // check reads these.
+    [[nodiscard]] const terrain::WeatherRow* weather_now() const noexcept;  // nullptr with --look-v3d13 weather
+    [[nodiscard]] terrain::Weather weather_kind() const noexcept { return weather_; }
+    [[nodiscard]] bool weather_from_auto() const noexcept { return weather_auto_; }
+    [[nodiscard]] const terrain::WeatherAuto& weather_auto_info() const noexcept { return weather_auto_info_; }
+    [[nodiscard]] const terrain::PrecipAmounts& precip_now() const noexcept { return precip_now_; }
+    [[nodiscard]] godot::MultiMeshInstance3D* rain_node() const noexcept { return precip_[0].node; }
+    [[nodiscard]] godot::MultiMeshInstance3D* snow_node() const noexcept { return precip_[1].node; }
+    [[nodiscard]] terrain::AnchorCell precip_cell() const noexcept { return precip_cell_; }
+    [[nodiscard]] int precip_drops_in_reach() const noexcept;
+    [[nodiscard]] double lightning_now() const noexcept { return flash_; }
+    [[nodiscard]] bool precip_option() const noexcept { return precip_opt_; }
+    [[nodiscard]] int wind_base() const noexcept { return wind_base_pm_; }
+    [[nodiscard]] std::string weather_status() const;
+    void step_weather(int dir);
+    void set_weather(terrain::Weather w);
+    void precip_update(const godot::Vector3& head, bool force);
+private:
+    int weather_opt_ = -1;           // --weather: -1 auto
+    bool precip_opt_ = true;         // --precip
+    bool lightning_opt_ = true;      // --lightning
+    terrain::Weather weather_ = terrain::Weather::clear;
+    bool weather_auto_ = true;       // the kind came from auto (until a step)
+    bool weather_chosen_ = false;
+    terrain::WeatherAuto weather_auto_info_;
+    terrain::PrecipAmounts precip_now_;
+    int precip_quarter_ = -1;
+    double flash_ = 0.0;
+    struct PrecipSystem {
+        godot::MultiMeshInstance3D* node = nullptr;
+        godot::Ref<godot::MultiMesh> mm;
+        godot::Ref<godot::ShaderMaterial> mat;
+        int per_cell = 0;
+        std::array<float, 8> uniforms{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // amount, drift x, z, colour r g b, min angle
+    };
+    std::array<PrecipSystem, 2> precip_{};  // rain, snow
+    terrain::AnchorCell precip_cell_{-1, -1};
+    struct PrecipCellCache {
+        terrain::AnchorCell cell;
+        int kind = 0;  // 0 rain, 1 snow
+        int per_cell = 0;
+        std::vector<float> data;  // 16 floats a drop, as the MultiMesh buffer
+        float lo_y = 0.0f, hi_y = 0.0f;
+    };
+    std::vector<PrecipCellCache> precip_cache_;  // at most 64, oldest first
+    void weather_open();
+    void weather_apply_values();
+    void weather_frame();
+    void precip_hide();
+    void precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell);
+    void precip_set_uniforms(int kind);
+    [[nodiscard]] double weather_sun_factor() const noexcept;
+    [[nodiscard]] double weather_shadow_factor() const noexcept;
+    std::vector<int> vr_test_weather_frames_;  // UNMAPPED_VR_TEST_WEATHER (test only): frames the left trigger is pulled
     [[nodiscard]] float sun_energy_base() const;
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap

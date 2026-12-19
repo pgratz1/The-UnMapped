@@ -207,7 +207,7 @@ void run_wind_checks(TerrainPreview& preview, TerrainChecker& c) {
         for (std::size_t m = 0; m < 7; ++m) {
             sum += static_cast<std::int64_t>(preview.mood_weights_applied()[m]) * DELTA[m];
         }
-        const int own = preview.option_given("--wind-strength") ? preview.wind_strength_pm() : static_cast<int>(std::clamp<std::int64_t>(250 + sum / 1000, 0, 1000));
+        const int own = preview.option_given("--wind-strength") ? preview.wind_strength_pm() : static_cast<int>(std::clamp<std::int64_t>(preview.wind_base() + sum / 1000, 0, 1000));  // r17: the weather's base
         const std::array<float, 5> g = preview.wind_globals();
         const bool globals = g[0] == (preview.wind_on() ? static_cast<float>(own) / 1000.0f : 0.0f) && g[1] == static_cast<float>(preview.wind_radius()) &&
                              g[2] == (preview.wind_shadows() ? 1.0f : 0.0f) && g[3] == static_cast<float>(d.x) && g[4] == static_cast<float>(d.z);
