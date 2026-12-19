@@ -50,7 +50,7 @@ inline constexpr I64 STREAMS_SPEC = 164;                                  // 11
 inline constexpr const char* STREAM_PLACE = "derive.sites.place";         // 11, stream 163
 inline constexpr const char* STREAM_LAYOUT = "derive.sites.layout";       // 11, stream 164
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v5";  // 15
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v14";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v15";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header
 inline constexpr I64 LEVELS_MAX = 4;                                      // 8.4
 
 #if defined(UNMAPPED_P604_API)

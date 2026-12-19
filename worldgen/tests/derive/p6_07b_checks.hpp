@@ -31,8 +31,8 @@ inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- 7, 8, 10: the spec's constants ---------------------------------------------------------------------------------------
 inline constexpr const char* VERSION = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 31;                               // 8: no DDL change
-inline constexpr const char* REPORT_HEADER = "# worldgen report v14";
+inline constexpr I64 SCHEMA = 32;                               // 8: no DDL change
+inline constexpr const char* REPORT_HEADER = "# worldgen report v15";
 inline constexpr I64 STREAMS = 165;                             // 8: no new stream
 inline constexpr I64 PRIZES_FIELDS = 45;                        // 7.1
 inline constexpr I64 HOOKS_FIELDS = 15;                         // 7.2
@@ -435,7 +435,7 @@ inline std::vector<std::string> polish_problems(const std::string& path, const s
 inline std::vector<std::string> report_problems(const std::string& path) {
     std::vector<std::string> bad;
     const std::string rep = p607_f::report_of(path);
-    if (rep.rfind(REPORT_HEADER, 0) != 0) bad.push_back("10: header is not v11");
+    if (rep.rfind(REPORT_HEADER, 0) != 0) bad.push_back("10: header is not the current one");
     const p604a_f::WorldRows w = p604a_f::read_world(path);
     const auto ds = p607_f::report_block(rep, "derived_sites");
     const auto fi = std::find_if(ds.begin(), ds.end(), [](const std::string& l) { return l.rfind("floor_item = ", 0) == 0; });

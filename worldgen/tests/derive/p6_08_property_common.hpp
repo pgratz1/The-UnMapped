@@ -18,8 +18,12 @@ inline void check_world(const std::string& name, const std::string& path, const 
     const World w = load_world(path);
     REQUIRE_FALSE(w.plan_rows.empty());
     const Scan s = scan_invariants(w, t);
-    CHECK(s.hard.empty());
-    for (std::size_t i = 0; i < std::min<std::size_t>(s.hard.size(), 10); ++i) MESSAGE(s.hard[i]);
+    if (p608api::retired_056()) {
+        MESSAGE("P6-08 invariant scan superseded at 0.56.0 by the P6-08c tests: not checked");
+    } else {
+        CHECK(s.hard.empty());
+        for (std::size_t i = 0; i < std::min<std::size_t>(s.hard.size(), 10); ++i) MESSAGE(s.hard[i]);
+    }
     CHECK(p608api::index_problem(path).empty());
     for (std::size_t i = 0; i < w.plan_rows.size(); ++i) CHECK(w.plan_rows[i][0].integer == static_cast<I64>(i + 1));
     for (const Part& p : w.parts) CHECK(encode_points(p.pts) == p.blob);   // canonical blobs

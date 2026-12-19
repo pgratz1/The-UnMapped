@@ -859,7 +859,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(r.error().message == "world schema version 4, this build reads 32");
     }
     SUBCASE("meta.schema_version 23, 7 and 4") {   // 23: above this build's 22 (P6-03)
-        CHECK(open_code(variant("msv32.db", "UPDATE meta SET value = '32' WHERE key = 'schema_version'")) ==   // P6-06a: above 28
+        CHECK(open_code(variant("msv33.db", "UPDATE meta SET value = '33' WHERE key = 'schema_version'")) ==   // P6-06a: above 28
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("msv7.db", "UPDATE meta SET value = '7' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));

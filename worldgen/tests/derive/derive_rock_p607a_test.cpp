@@ -188,7 +188,7 @@ TEST_CASE("P6-07a 9.1: the table exists, and a schema-28 copy is refused") {
     const std::string path = copy_of("schema28", "UPDATE meta SET value = '28' WHERE key = 'schema_version'; PRAGMA user_version = 28");
     auto r = worldgen::db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 28, this build reads 31") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 28, this build reads 32") != std::string::npos);
 }
 
 TEST_CASE("P6-07a 9.3: the 62 meta keys echo the run's tuning and counts; a missing or non-canonical key is refused") {

@@ -44,7 +44,7 @@ inline constexpr I64 SCHEMA_SPEC = 22;                              // 13.1
 inline constexpr I64 STREAMS_SPEC = 162;                            // 12
 inline constexpr const char* STREAM_NAME = "derive.routes.wander";  // 12, stream 162
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v4";
-inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v14";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header (v5 at 0.46.0, v4 at 0.45.0)
+inline constexpr const char* REPORT_HEADER_NOW = "# worldgen report v15";   // P6-06a 2.8 (v8 at 0.49.0)   // P6-06 11 (v7 at 0.48.0)   // P6-04a 15 (v6 at 0.47.0)   // P6-05 13: the current header (v5 at 0.46.0, v4 at 0.45.0)
 inline constexpr I64 EMPTY_WORLD_PAGES = 56;                        // 13.1
 inline constexpr I64 BRIDGE_CLASS = 3;                              // 2
 

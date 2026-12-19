@@ -54,6 +54,9 @@ inline constexpr bool INTEGRATED = false;
 inline bool engine_is_054() { return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC); }
 inline bool live() { return INTEGRATED && engine_is_054(); }
 inline bool retired_055() { return worldgen::GENERATOR_VERSION != std::string_view("0.54.0"); }   // P6-08b integration
+// P6-08c integration: P6-08 invariants 4 and 5 do not know the [C] parts (elf terraces, hill courts, arcs, use 7);
+// the P6-08c tests check every plan against invariants 1 to 27 of P6-08b r4 instead.
+inline bool retired_056() { return worldgen::GENERATOR_VERSION != std::string_view("0.54.0") && worldgen::GENERATOR_VERSION != std::string_view("0.55.0"); }
 
 // --- Worlds -------------------------------------------------------------------------------------------------------------
 inline const wd::ContentSet& shipped() { return p607bapi::shipped(); }
