@@ -102,6 +102,17 @@ Counters (A; B): `gate_only` 568; 598, `needle_capped` 21; 16, `great_missed` 2;
 
 Seed 0 at 1024, release, back to back: 26.76 s processor against 26.72 s at 0.55.0 (+0.04 s); file 7,221,248 against 7,196,672 bytes; plan tables 139 KB against 115 KB. Seed 3 at 512 identical with 1 and 6 threads.
 
-## 9. For the as-built revision
+## 9. Suite and final checks
+
+- Full `ctest --preset linux-gcc-release`: 182 of 204 passed on the first run. The 22 failures were stale pins of schema 31 and report v14 in older tests, the P6-08 invariant scan, the timeline golden and the world goldens. All were fixed and the 22 entries rerun green.
+  - The L-M1 re-record of `p4-01-timeline.txt` had changed its year, static and territory lines although history is unchanged, so the C++ test failed. Those lines are restored from 0.55.0; only the fixture table lines move.
+  - The P6-08 invariants 4 and 5 do not know the [C] parts (elf terrace streets, goblin arcs), so that scan is retired at 0.56.0. The P6-08c tests check invariants 1 to 27 instead.
+- Lint self-test and scan clean (304 files, 0 findings). The release builds of GCC and Clang give no warnings.
+- `world-hashes.sh local linux-gcc-release linux-clang-release`: all 23 cases identical. `p0`, `p1` and `p3-worlds.txt` were re-recorded from it, and `expect` passes.
+- `report --db` with verify on seed 0 at 1024: 0.57 s, against 0.55 s at 0.55.0. `render --composite map --plans` takes 0.22 s in all, so `PlanIndex::load` is not timed separately.
+- CI refuses a tampered plan in CTest entry `worldgen-cli-tests-plans-p608c`, case "cli P6-08c 17" (`report --db` with a plot moved by 2 m), in the `build` job of every scope.
+- **Open:** `worldgen-tests-slow-plans-p608c` (91 s) fails on seed 3 at 2048. The test's invariant 11/14 scan finds plan 475 (goblin kit, human owner), plot 24 (use 21, corners (13,11) to (23,21)): its corners leave `Wr`, it does not front, and it has no tunnel. The reference's check-world gives 0 failures on the same world, and the engine's verify passes. So the test view's `Wr` or fronting disagrees with the reference's for this plot. This is for the test writer; it is not shown to be a generator defect.
+
+## 10. For the as-built revision
 
 R-1 to R-5; the field order of the kit and tuning records (unspecified); the PL2 message for a bad `form`; PL0 continues past a bad key; the gallery end rule; the grid bridge marks; the hard misses above and the goblin dwelling target.
