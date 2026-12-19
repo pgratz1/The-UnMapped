@@ -1,6 +1,6 @@
 #pragma once
 
-// P6-08c integration (docs/specs/p6-08b-richer-race-kits.md r3, 16 and 17): the only file of the P6-08c tests that names
+// P6-08c integration (docs/specs/p6-08b-richer-race-kits.md r4, 16 and 17): the only file of the P6-08c tests that names
 // the engineer's new functions. Compiled only with UNMAPPED_P608C_API (p6_08c_api.hpp). The names are the spec's (16); the
 // exact signatures are marked GUESS where the spec does not give them. Adapt this file only.
 
@@ -19,7 +19,8 @@ namespace p608capi {
 namespace wp = worldgen::derive;
 namespace wi = worldgen::inspect;
 
-// 17: PlanIndex::verify(const db::WorldReader&, const history::LoadedHistory*) after a successful load.
+// 17: PlanIndex::verify(const db::WorldReader&, const history::LoadedHistory*) after a successful load; L-C3: it returns
+// db::Status (Result<Ok>), so ok() and error().message are its whole use here.
 inline std::string index_verify(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return opened.error().message;
@@ -35,10 +36,15 @@ inline I64 index_lots_below(const std::string& path, I64 plan) { return static_c
 inline I64 index_dwellings(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).dwellings(plan)); }
 inline bool index_below_lot(const std::string& path, I64 plan, I64 seq) { return p608api::idx(path).below_lot(plan, static_cast<int>(seq)); }
 inline std::string great_word(int code) { return std::string(wi::plan_great_word(code)); }   // GUESS: namespace inspect
+inline std::string gov_word(int code) { return std::string(wi::plan_gov_word(code)); }        // r4 16
+inline std::string form_word(int form) { return std::string(wi::plan_form_word(form)); }      // r4 16
+inline I64 index_form(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).form(plan)); }   // GUESS: PlanIndex::form
+inline I64 index_guild_halls(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).guild_halls(plan)); }
+inline I64 index_shops(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).shops(plan)); }
 inline std::vector<std::string> use_words_c() {
     std::vector<std::string> out = {std::string(wi::plan_use_word(5, 7))};
     for (int u = 1; u <= 3; ++u) out.emplace_back(wi::plan_use_word(11, u));
-    for (int u = 24; u <= 30; ++u) out.emplace_back(wi::plan_use_word(7, u));
+    for (int u = 24; u <= 32; ++u) out.emplace_back(wi::plan_use_word(7, u));   // r4: 31, 32
     return out;
 }
 inline std::vector<std::string> part_words_c() {

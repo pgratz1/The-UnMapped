@@ -741,6 +741,7 @@ struct World {
     std::vector<std::vector<Cell>> kit_rows, plan_rows, part_rows;
     std::vector<Part> parts;
     std::map<I64, std::vector<std::pair<I64, I64>>> census_kind;   // settlement -> (year, kind) ascending
+    std::map<I64, std::vector<std::pair<I64, I64>>> census_pop;    // settlement -> (year, pop) ascending (P6-08c r4 10.14)
     std::vector<std::array<I64, 10>> settlements;   // id x y founder_civ founded_year owner kind pop ruined(-1) ending
     std::vector<std::array<I64, 5>> sites;          // id kind x y settlement (both tables)
     std::map<std::string, I64> race_ids;            // key -> id
@@ -768,7 +769,10 @@ inline World load_world(const std::string& path) {
     w.river = dt::layer_ints(r, "river");
     w.flow = dt::layer_ints(r, "flow_dir");
     if (dt::has_table(r, "settlement_census")) {
-        for (const auto& c : dt::rows(r, "settlement_census")) w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
+        for (const auto& c : dt::rows(r, "settlement_census")) {
+            w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
+            w.census_pop[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 4));
+        }
     }
     for (const auto& c : dt::rows(r, "settlement")) {   // id name x y region founder_civ founded_year founding_event owner kind status pop ruined_year ruin_event ending
         const auto ry = dt::On(c, 12);

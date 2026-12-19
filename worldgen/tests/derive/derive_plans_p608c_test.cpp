@@ -1,5 +1,6 @@
-// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r3), 25.6
-// `worldgen-tests-plans-p608c`: the data (19 kit fields, 17 tuning fields, ranges, absent defaults), schema 32, the 130
+// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r4, L-C1 to L-C9), 25.6
+// `worldgen-tests-plans-p608c`: the data (22 kit fields, 40 tuning fields, ranges, absent defaults; r4 adds gov_m,
+// guild_halls, shops and 23 tuning fields, gate_only_mm 500, the gov_m and guild-hall order checks), schema 32, the 156
 // meta keys, the reader changes PL0 (A2 guard), PL2, PL3, PL5 (A3), PL6 and the split of 17 (`load` runs PL0 to PL6,
 // `verify` runs PL7) on corrupt copies with the golden file's exact first errors, report v15 (19), the words and the
 // PlanIndex readers of 16.
@@ -8,7 +9,8 @@
 // stored world by SQL; the expected messages are the golden file's `reader <name> load|verify <message>` lines ("-" for
 // none). Two of the reference's cases cannot be made in a world file and are the reference's only: `end_year` (R-9: the
 // world reader refuses a history_end_year that differs from param.history_span; checked here by the A1 case) and
-// `kit_short` (a kit row with 42 columns cannot be stored in a 43-column table). Every case that reads an engine world
+// `kit_short` (a kit row with 42 columns cannot be stored in a 46-column table). r4 adds the corruptions of uses 31 and 32,
+// a lot row's width, the shop flag (`shop_width_cleared` is verify-only), the form column and the r4 kit and meta fields. Every case that reads an engine world
 // needs generator 0.56.0 and UNMAPPED_P608C_API; the cases on the golden and fixture files run now.
 
 #include <algorithm>
@@ -91,7 +93,10 @@ std::vector<Corrupt> corruptions(const World& w) {
     out.push_back({"street_use_8", "UPDATE plan_part SET use = 8" + where(*st)});
     out.push_back({"arc_ref", "UPDATE plan_part SET use = 7, ref = " + d(st->seq) + where(*st)});
     if (const Part* pl = first_of([](const Part& p) { return p.kind == 7 && p.use >= 17 && p.use <= 23; })) {
-        out.push_back({"plot_use_31", "UPDATE plan_part SET use = 31" + where(*pl)});
+        out.push_back({"plot_use_33", "UPDATE plan_part SET use = 33" + where(*pl)});   // r4: 31 and 32 are valid uses
+        out.push_back({"gov_ref", "UPDATE plan_part SET use = 31, ref = 99" + where(*pl)});
+        out.push_back({"guild_ref_0", "UPDATE plan_part SET use = 32, ref = 0" + where(*pl)});
+        out.push_back({"guild_ref_above_max", "UPDATE plan_part SET use = 32, ref = 9" + where(*pl)});
         out.push_back({"great_ref", "UPDATE plan_part SET use = 30, ref = 99" + where(*pl)});
         out.push_back({"chapter_ref", "UPDATE plan_part SET use = 29, ref = 1000000" + where(*pl)});
         out.push_back({"shrine_ref", "UPDATE plan_part SET use = 24, ref = 1000000" + where(*pl)});
@@ -100,6 +105,41 @@ std::vector<Corrupt> corruptions(const World& w) {
         std::vector<Pt> q = pl->pts;
         for (Pt& x : q) x.first += 2;
         out.push_back({"plot_moved", "UPDATE plan_part SET points = x'" + hex(encode_points(q)) + "'" + where(*pl)});
+    }
+    // r4: a repeated guild hall ref (the first two plots of uses 17 to 23 or 32 of the first plan holding two)
+    {
+        std::map<I64, std::vector<const Part*>> by_plan;
+        for (const Part& p : w.parts) {
+            if (p.kind == 7 && ((p.use >= 17 && p.use <= 23) || p.use == 32)) by_plan[p.plan].push_back(&p);
+        }
+        for (const auto& [pid, v] : by_plan) {
+            if (v.size() < 2U) continue;
+            out.push_back({"guild_ref_repeat", "UPDATE plan_part SET use = 32, ref = 1 WHERE plan = " + d(pid) + " AND seq IN (" + d(v[0]->seq) + ", " + d(v[1]->seq) + ")"});
+            break;
+        }
+    }
+    if (const Part* lw = first_of([](const Part& p) { return p.kind == 12; })) out.push_back({"lot_width_2", "UPDATE plan_part SET width = 2" + where(*lw)});
+    if (const Part* sh = first_of([](const Part& p) { return p.kind == 12 && p.width == 1; }))
+        out.push_back({"shop_width_cleared", "UPDATE plan_part SET width = 0" + where(*sh)});   // verify-only
+    if (const Part* ns = first_of([](const Part& p) { return p.kind == 12 && p.width == 0; }))
+        out.push_back({"shop_width_set", "UPDATE plan_part SET width = 1" + where(*ns)});
+    // r4: the form column (PL2)
+    out.push_back({"form_3", "UPDATE site_plan SET form = 3" + row_where(*stand)});
+    for (const auto& r : w.plan_rows) {
+        if (r[22].integer == 0 && !w.parts_of(r[0].integer).empty()) {
+            out.push_back({"form_on_flat_kit", "UPDATE site_plan SET form = 1" + row_where(r)});
+            break;
+        }
+    }
+    for (const auto& r : w.plan_rows) {
+        if (r[22].integer != 1) continue;
+        const I64 pid = r[0].integer;
+        const Part* ig = first_of([pid](const Part& p) { return p.plan == pid && (p.kind == 3 || p.kind == 15); });
+        if (ig == nullptr) ig = first_of([pid](const Part& p) { return p.plan == pid && p.kind == 4; });   // no wall: its first gate becomes one
+        std::string q = "UPDATE site_plan SET form = 2" + row_where(r);
+        if (ig != nullptr) q += "; UPDATE plan_part SET kind = 3" + where(*ig);
+        out.push_back({"form_2_with_wall", q});
+        break;
     }
     if (const Part* tn = first_of([](const Part& p) { return p.kind == 11; })) {
         out.push_back({"tunnel_use_4", "UPDATE plan_part SET use = 4" + where(*tn)});
@@ -131,8 +171,9 @@ std::vector<Corrupt> corruptions(const World& w) {
     out.push_back({"meta_rmin_above_rmax", meta_set("plans.r_min_town", d(rmax + 2))});
     out.push_back({"meta_key_missing", "DELETE FROM meta WHERE key = 'plans.great_missed'"});
     out.push_back({"meta_empty", bump("plans.empty")});
-    for (const char* cn : {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred"})
+    for (const char* cn : {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "recentred", "gov_missed", "guild_hall_unplaced", "shop_missed"})
         out.push_back({std::string("meta_") + cn, bump(std::string("plans.") + cn)});
+    out.push_back({"meta_guild_halls_order", meta_set("plans.guild_halls_town", d(std::stoll(w.meta.at("plans.guild_halls_max_town")) + 1))});
     I64 dwarf = -1, human = -1;
     for (const auto& k : w.kit_rows) {
         if (k[1].bytes == "dwarf") dwarf = k[0].integer;
@@ -141,6 +182,15 @@ std::vector<Corrupt> corruptions(const World& w) {
     REQUIRE(dwarf >= 0);
     REQUIRE(human >= 0);
     const auto kit_set = [](const std::string& col, I64 v, I64 race) { return "UPDATE plan_kit SET " + col + " = " + d(v) + " WHERE race = " + d(race); };
+    I64 human_great_m = 0;
+    for (const auto& k : w.kit_rows) {
+        if (k[0].integer == human) human_great_m = k[kit_col_c("great_m")].integer;
+    }
+    out.push_back({"kit_gov_above_great", kit_set("gov_m", human_great_m + 2, human)});   // r4
+    out.push_back({"kit_gate_only_499", kit_set("gate_only_mm", 499, dwarf)});
+    out.push_back({"kit_gate_only_500", kit_set("gate_only_mm", 500, dwarf)});
+    out.push_back({"kit_guild_halls_2", kit_set("guild_halls", 2, human)});
+    out.push_back({"kit_shops_2", kit_set("shops", 2, human)});
     out.push_back({"kit_galleries_3", kit_set("galleries", 3, dwarf)});
     out.push_back({"kit_court_above_1000", kit_set("court_m2k", 340, human)});
     out.push_back({"kit_arc_2_alone", kit_set("arc_2", 500, human)});
@@ -161,23 +211,29 @@ std::vector<Corrupt> corruptions(const World& w) {
 
 TEST_SUITE("derive") {
 
-TEST_CASE("P6-08c 12, 13 (golden file): 61 kit fields, 117 tuning fields, 130 meta keys in key order, the constants") {
-    CHECK(golden_c("kit_field ").size() == 61U);
-    CHECK(golden_c("field ").size() == 117U);
-    CHECK(golden_c("meta_key ").size() == 130U);
+TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 156 meta keys in key order, the constants") {
+    CHECK(golden_c("kit_field ").size() == 64U);
+    CHECK(golden_c("field ").size() == 140U);
+    CHECK(golden_c("meta_key ").size() == 156U);
     std::set<std::string> keys;
     for (const std::string& f : fields_of("field ")) keys.insert("plans." + f);
     for (const std::string& c : counters_c()) keys.insert("plans." + c);
-    CHECK(keys.size() == 130U);
+    CHECK(keys.size() == 156U);
     CHECK(std::vector<std::string>(keys.begin(), keys.end()) == fields_of("meta_key "));
     // the 100 fields of P6-08b and its 42 kit fields keep their names and order at the head of the lists (13)
     const auto f = fields_of("field ");
     const auto kf = fields_of("kit_field ");
-    REQUIRE(f.size() == 117U);
-    REQUIRE(kf.size() == 61U);
-    for (std::size_t i = 0; i < 17; ++i) CHECK(f[100 + i] == new_tuning_fields_c()[i]);
-    for (std::size_t i = 0; i < 19; ++i) CHECK(kf[42 + i] == new_kit_fields_c()[i]);
-    CHECK(kit_columns_c().size() == 43U);
+    REQUIRE(f.size() == 140U);
+    REQUIRE(kf.size() == 64U);
+    REQUIRE(new_tuning_fields_c().size() == 40U);
+    REQUIRE(new_kit_fields_c().size() == 22U);
+    for (std::size_t i = 0; i < 40; ++i) CHECK(f[100 + i] == new_tuning_fields_c()[i]);
+    for (std::size_t i = 0; i < 22; ++i) CHECK(kf[42 + i] == new_kit_fields_c()[i]);
+    CHECK(kit_columns_c().size() == 46U);
+    CHECK(kit_col_c("gov_m") == 43U);
+    CHECK(kit_col_c("guild_halls") == 44U);
+    CHECK(kit_col_c("shops") == 45U);
+    CHECK(counters_c().size() == 16U);
     CHECK(kit_col_c("terrace_mm") == 24U);
     CHECK(kit_col_c("galleries") == 29U);
     CHECK(kit_col_c("great") == 41U);
@@ -186,8 +242,19 @@ TEST_CASE("P6-08c 12, 13 (golden file): 61 kit fields, 117 tuning fields, 130 me
                                                               "constant streams 172"});
     CHECK(golden_c("stream ") == std::vector<std::string>{"stream derive.plans.shape 169", "stream derive.plans.layout 170", "stream derive.plans.trunk 171",
                                                             "stream derive.plans.lot 172"});
-    CHECK(golden_c("absent ").size() == 17U);
-    CHECK(golden_c("absent_kit ").size() == 19U);
+    CHECK(golden_c("absent ").size() == 40U);
+    CHECK(golden_c("absent_kit ").size() == 22U);
+    // r4 shipped values (13): towns governed, guild halls and shop rows in towns, cities and fortresses
+    const auto shipped_of = [&](const std::string& n) {
+        for (const std::string& l : golden_c("field " + n + " ")) return static_cast<I64>(std::stoll(l.substr(l.rfind(' ') + 1)));
+        return I64{-1};
+    };
+    CHECK(shipped_of("gov_town") == 1);
+    CHECK(shipped_of("gov_city") == 0);
+    CHECK(shipped_of("guild_hall_pop") == 3000);
+    CHECK(shipped_of("guild_halls_max_city") == 4);
+    CHECK(shipped_of("shop_m") == 40);
+    CHECK(shipped_of("shops_city") == 3);
 }
 
 TEST_CASE("P6-08c 25.6 (fixture files): each fixture holds the shipped values with the golden's edits; p608c-055 lacks every [C] field") {
@@ -212,10 +279,15 @@ TEST_CASE("P6-08c 25.6 (fixture files): each fixture holds the shipped values wi
                 for (const std::string& n : new_kit_fields_c()) CHECK(k.count(n) == 0U);
                 if (key == "orc") CHECK(k.at("grid") == 24);       // the 0.55.0 values (25.6)
                 if (key == "goblin") CHECK(k.at("above") == 600);
+                if (key == "faerie") {   // r4: the 0.55.0 civic list
+                    CHECK(k.at("civic_2") == 18);
+                    CHECK(k.at("civic_3") == 23);
+                    CHECK(k.at("civic_4") == 17);
+                }
             }
             continue;
         }
-        CHECK(t.size() == 117U);
+        CHECK(t.size() == 140U);
         std::map<std::string, I64> want = shipped;
         for (const std::string& l : golden_c("fixture " + fx + " ")) {
             std::istringstream in(l.substr(9 + fx.size()));
@@ -229,7 +301,7 @@ TEST_CASE("P6-08c 25.6 (fixture files): each fixture holds the shipped values wi
         CHECK(std::map<std::string, I64>(t.begin(), t.end()) == want);
         for (const auto& [key, k] : kits) {
             CAPTURE(key);
-            CHECK(k.size() == 61U);
+            CHECK(k.size() == 64U);
             for (const std::string& l : golden_c("fixture " + fx + " kit " + key + " ")) {
                 std::istringstream in(l.substr(14 + fx.size() + key.size()));
                 std::string n;
@@ -257,7 +329,7 @@ TEST_CASE("P6-08c 12, 13: the shipped data gives the golden's fields and kits; p
     CHECK(p608capi::field_names("derive") == fields_of("field "));
     CHECK(p608capi::field_names("plan_kit") == fields_of("kit_field "));
     const auto kits = p608api::kits_of(p608api::shipped());
-    for (const std::string& l : golden_c("kit_c ")) {   // kit_c <race> <the 19 new fields in order>
+    for (const std::string& l : golden_c("kit_c ")) {   // kit_c <race> <the 22 new fields in order>
         std::istringstream in(l.substr(6));
         std::string race;
         in >> race;
@@ -336,7 +408,7 @@ TEST_CASE("P6-08c 12: plan_kit_values refuses the [C] values and combinations, e
     };
     const std::vector<Bad> bad = {
         {"human", "terrace_mm", {{"terrace_mm", "999"}}},       {"human", "terrace_mm", {{"terrace_mm", "20001"}}},
-        {"dwarf", "gate_only_mm", {{"gate_only_mm", "1999"}}},  {"human", "arc", {{"arc", "199"}}},
+        {"dwarf", "gate_only_mm", {{"gate_only_mm", "499"}}},   {"human", "arc", {{"arc", "199"}}},   // r4: 0 or 500..100000
         {"human", "arc", {{"arc", "901"}}},                     {"human", "arc_2", {{"arc", "0"}, {"arc_2", "500"}}},
         {"goblin", "arc_2", {{"arc", "600"}, {"arc_2", "600"}}}, {"faerie", "trunk_gap_m", {{"trunk_gap_m", "3"}}},
         {"faerie", "trunk_gap_m", {{"trunk_gap_m", "33"}}},     {"dwarf", "court_m2k", {{"court_m2k", "9"}}},
@@ -344,6 +416,9 @@ TEST_CASE("P6-08c 12: plan_kit_values refuses the [C] values and combinations, e
         {"dwarf", "court_max", {{"court_max", "200"}}},         // court_max below above
         {"dwarf", "galleries", {{"galleries", "3"}}},           {"human", "galleries", {{"galleries", "2"}}},     // not a below kit
         {"human", "great", {{"great", "7"}}},                   {"human", "veil_welcome_m", {{"veil_m", "50"}, {"veil_welcome_m", "20"}}},
+        {"human", "gov_m", {{"great_m", "16"}, {"gov_m", "18"}}},   // r4: plan_kit: gov_m is above great_m
+        {"human", "gov_m", {{"gov_m", "5"}}},                       {"human", "gov_m", {{"gov_m", "49"}}},
+        {"human", "guild_halls", {{"guild_halls", "2"}}},           {"human", "shops", {{"shops", "2"}}},
     };
     for (const Bad& b : bad) {
         CAPTURE(b.kit);
@@ -357,16 +432,38 @@ TEST_CASE("P6-08c 12: plan_kit_values refuses the [C] values and combinations, e
         {"human", {{"terrace_mm", "0"}}},  {"human", {{"terrace_mm", "1000"}}}, {"human", {{"terrace_mm", "20000"}}}, {"dwarf", {{"gate_only_mm", "2000"}}},
         {"goblin", {{"arc", "200"}, {"arc_2", "900"}}}, {"faerie", {{"trunk_gap_m", "4"}}}, {"faerie", {{"trunk_gap_m", "32"}}},
         {"dwarf", {{"court_m2k", "10"}}}, {"dwarf", {{"galleries", "16"}}}, {"human", {{"great", "0"}}}, {"human", {{"great", "6"}}},
-        {"human", {{"veil_m", "50"}, {"veil_welcome_m", "50"}}}};
+        {"human", {{"veil_m", "50"}, {"veil_welcome_m", "50"}}}, {"dwarf", {{"gate_only_mm", "500"}}}, {"dwarf", {{"gate_only_mm", "0"}}},
+        {"human", {{"great_m", "16"}, {"gov_m", "16"}}}, {"human", {{"guild_halls", "0"}}}, {"human", {{"shops", "0"}}}};
     for (const auto& [kit, kv] : good) {
         CAPTURE(kit);
         CAPTURE(kv.front().first);
         CHECK(with(kit, kv).empty());
     }
     CHECK(p608api::data_messages(root.string()).empty());
+    // r4: the order check of guild_halls_<kind> against guild_halls_max_<kind>, for one kind
+    {
+        const fs::path file = root / "derive" / "plans.toml";
+        std::string text;
+        {
+            std::ifstream in(file, std::ios::binary);
+            std::stringstream ss;
+            ss << in.rdbuf();
+            text = ss.str();
+        }
+        const std::string keep = text;
+        const std::size_t a2 = text.find("\nguild_halls_town = ");
+        REQUIRE(a2 != std::string::npos);
+        const std::size_t b2 = text.find('\n', a2 + 1);
+        text = text.substr(0, a2 + 1) + "guild_halls_town = 3" + text.substr(b2);   // max_town is 2
+        { std::ofstream(file, std::ios::binary) << text; }
+        const auto msgs = p608api::data_messages(root.string());
+        { std::ofstream(file, std::ios::binary) << keep; }
+        REQUIRE_FALSE(msgs.empty());
+        CHECK(msgs.front().find("guild_halls_town is above guild_halls_max_town") != std::string::npos);
+    }
 }
 
-TEST_CASE("P6-08c 15, 16: schema 32, the 130 meta keys, the 43-column kit table, 22-column site_plan, the meta tuning") {
+TEST_CASE("P6-08c 15, 16: schema 32, the 156 meta keys, the 46-column kit table, 23-column site_plan (form last), the meta tuning") {
     P608C_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -379,8 +476,27 @@ TEST_CASE("P6-08c 15, 16: schema 32, the 130 meta keys, the 43-column kit table,
         if (k.rfind("plans.", 0) == 0) keys.push_back(k);
     }
     CHECK(keys == fields_of("meta_key "));
-    for (const auto& r : w.kit_rows) CHECK(r.size() == 43U);
-    for (const auto& r : w.plan_rows) CHECK(r.size() == 22U);
+    for (const auto& r : w.kit_rows) CHECK(r.size() == 46U);
+    for (const auto& r : w.plan_rows) CHECK(r.size() == 23U);
+    {   // r4: the DDL names site_plan.form last and the three kit columns after great_m
+        const auto ddl_of = [&](const std::string& table) {
+            sqlite3* db = nullptr;
+            REQUIRE(sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK);
+            sqlite3_stmt* st = nullptr;
+            REQUIRE(sqlite3_prepare_v2(db, ("SELECT sql FROM sqlite_master WHERE name = '" + table + "'").c_str(), -1, &st, nullptr) == SQLITE_OK);
+            std::string out;
+            if (sqlite3_step(st) == SQLITE_ROW) out = reinterpret_cast<const char*>(sqlite3_column_text(st, 0));
+            sqlite3_finalize(st);
+            sqlite3_close(db);
+            return out;
+        };
+        const std::string ddl_plan = ddl_of("site_plan"), ddl_kit = ddl_of("plan_kit");
+        CHECK(ddl_plan.find("form INTEGER NOT NULL") != std::string::npos);
+        CHECK(ddl_plan.find("veil_welcome INTEGER NOT NULL") < ddl_plan.find("form INTEGER NOT NULL"));
+        CHECK(ddl_kit.find("great_m INTEGER NOT NULL") < ddl_kit.find("gov_m INTEGER NOT NULL"));
+        CHECK(ddl_kit.find("gov_m INTEGER NOT NULL") < ddl_kit.find("guild_halls INTEGER NOT NULL"));
+        CHECK(ddl_kit.find("guild_halls INTEGER NOT NULL") < ddl_kit.find("shops INTEGER NOT NULL"));
+    }
     const auto t = p608api::meta_tuning(path);
     REQUIRE(t.has_value());
     CHECK(*t == p608api::tuning_of(p608api::shipped()));
@@ -418,6 +534,15 @@ TEST_CASE("P6-08c 17: `load` runs PL0 to PL6 and `verify` PL7; each corrupt copy
         if (lp.empty() && !vp.empty()) ++verify_only;
     }
     CHECK(verify_only > 0U);   // the split is seen: a corruption only PL7 finds (moved plot, a counter)
+    // r4: a shop row's width set from 1 to 0 passes load and fails verify; the r4 PL2, PL3 and PL5 cases fail load
+    if (load_want.count("shop_width_cleared") != 0U) {
+        CHECK(load_want["shop_width_cleared"].empty());
+        CHECK_FALSE(verify_want["shop_width_cleared"].empty());
+    }
+    for (const char* n : {"form_3", "form_on_flat_kit", "form_2_with_wall", "plot_use_33", "lot_width_2", "gov_ref", "guild_ref_0", "guild_ref_above_max", "guild_ref_repeat"}) {
+        CAPTURE(n);
+        if (load_want.count(n) != 0U) CHECK_FALSE(load_want[n].empty());
+    }
 }
 
 TEST_CASE("P6-08c 17 A1: a world file whose history_end_year differs from param.history_span is refused by the world reader") {
@@ -430,7 +555,7 @@ TEST_CASE("P6-08c 17 A1: a world file whose history_end_year differs from param.
     CHECK_FALSE(p608api::index_problem(copy).empty());
 }
 
-TEST_CASE("P6-08c 19: report v15 appends the thirteen lines to [plans] in order, the v14 lines unchanged") {
+TEST_CASE("P6-08c 19: report v15 appends the thirteen [C] lines and r4's ten to [plans] in order, the v14 lines unchanged") {
     P608C_REQUIRE_INTEGRATED();
     auto opened = worldgen::db::WorldReader::open(reader_world());
     REQUIRE(opened.ok());
@@ -453,14 +578,15 @@ TEST_CASE("P6-08c 19: report v15 appends the thirteen lines to [plans] in order,
         if (eq == std::string::npos) continue;
         want.push_back(l.substr(std::string("case plans-small-0-512 ").size(), eq - std::string("case plans-small-0-512 ").size()));
     }
-    REQUIRE(want.size() == 48U);
+    REQUIRE(want.size() == 58U);
     CHECK(keys == want);
-    const std::vector<std::string> tail(want.end() - 13, want.end());
+    const std::vector<std::string> tail(want.end() - 23, want.end());
     CHECK(tail == std::vector<std::string>{"terraces", "trunks", "towers", "arcs", "galleries", "lots_below", "dwellings_p50_town", "gate_only", "needle_capped",
-                                           "great_missed", "dwelling_missed", "veiled", "landmarks_more"});
+                                           "great_missed", "dwelling_missed", "veiled", "landmarks_more", "hill", "mountain", "mountain_p_standing", "governing",
+                                           "gov_missed", "guild_halls", "guild_hall_unplaced", "shop_rows", "shops", "shop_missed"});
 }
 
-TEST_CASE("P6-08c 16, 10.7.4: part and use words, plan_great_word") {
+TEST_CASE("P6-08c 16, 10.7.4, 10.7.5, 10.2 (d): part and use words, plan_great_word, plan_gov_word, plan_form_word") {
     P608C_REQUIRE_INTEGRATED();
     CHECK(p608capi::part_words_c() == std::vector<std::string>{"terrace", "trunk ring", "tower"});
     std::vector<std::string> uw = {"arc", "hall tunnel", "loop", "gallery"};
@@ -473,6 +599,23 @@ TEST_CASE("P6-08c 16, 10.7.4: part and use words, plan_great_word") {
         std::string word = l.substr(11 + std::to_string(code).size() + 1);
         CAPTURE(code);
         CHECK(p608capi::great_word(code) == (word == "-" ? std::string() : word));
+    }
+    for (const std::string& l : golden_c("gov_word ")) {   // r4
+        std::istringstream in(l.substr(9));
+        int code = 0;
+        in >> code;
+        const std::string word = l.substr(9 + std::to_string(code).size() + 1);
+        CAPTURE(code);
+        CHECK(p608capi::gov_word(code) == (word == "-" ? std::string() : word));
+    }
+    REQUIRE(golden_c("form_word ").size() == 4U);
+    for (const std::string& l : golden_c("form_word ")) {
+        std::istringstream in(l.substr(10));
+        int code = 0;
+        in >> code;
+        const std::string word = l.substr(10 + std::to_string(code).size() + 1);
+        CAPTURE(code);
+        CHECK(p608capi::form_word(code) == (word == "-" ? std::string() : word));
     }
 }
 
@@ -502,6 +645,45 @@ TEST_CASE("P6-08c 16: PlanIndex veil, veil_welcome, lots_below, dwellings, below
     }
     CHECK(veiled > 0U);
     CHECK(great > 0U);
+}
+
+TEST_CASE("P6-08c r4 16: PlanIndex form, guild_halls, shops agree with the stored rows; plan_text names the governing house, halls, shops and form") {
+    P608C_REQUIRE_INTEGRATED();
+    const std::string& path = reader_world();
+    const World w = load_world(path);
+    std::size_t governed = 0, halls = 0, shops = 0;
+    for (const auto& r : w.plan_rows) {
+        const I64 pid = r[0].integer;
+        CAPTURE(pid);
+        CHECK(p608capi::index_form(path, pid) == r[22].integer);
+        const auto ps = w.parts_of(pid);
+        I64 g = 0, n = 0;
+        std::string gov;
+        for (const Part* p : ps) {
+            if (p->kind == 7 && p->use == 32) ++g;
+            if (p->kind == 12 && p->width == 1) n += p->use;
+            if (p->kind == 7 && p->use == 31) gov = p608capi::gov_word(static_cast<int>(p->ref));
+        }
+        CHECK(p608capi::index_guild_halls(path, pid) == g);
+        CHECK(p608capi::index_shops(path, pid) == n);
+        const std::string text = p608capi::plan_text_of(path, pid);
+        if (!gov.empty()) {
+            ++governed;
+            CHECK(text.find(", " + gov) != std::string::npos);
+        }
+        if (g > 0) {
+            ++halls;
+            CHECK(text.find(g == 1 ? std::string(", 1 guild hall") : ", " + d(g) + " guild halls") != std::string::npos);
+        }
+        if (n > 0) {
+            ++shops;
+            CHECK(text.find(", " + d(n) + " shops") != std::string::npos);
+        }
+        if (r[22].integer > 0) CHECK(text.find(", " + p608capi::form_word(static_cast<int>(r[22].integer)) + " ") != std::string::npos);
+    }
+    CHECK(governed > 0U);
+    CHECK(halls > 0U);
+    CHECK(shops > 0U);
 }
 
 }  // TEST_SUITE

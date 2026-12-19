@@ -1,6 +1,6 @@
 #pragma once
 
-// The one place of the P6-08c tests' worlds and integration seams (docs/specs/p6-08b-richer-race-kits.md r3, part [C])
+// The one place of the P6-08c tests' worlds and integration seams (docs/specs/p6-08b-richer-race-kits.md r4, part [C], L-C1 to L-C9)
 // and the switch that turns the cases needing the 0.56.0 stage on.
 //
 // The P6-08c tests are written from the spec before the implementation (on 0.55.0). Every name the spec adds (16) goes
@@ -60,7 +60,7 @@ inline bool live() { return INTEGRATED && engine_is_056(); }
 
 // --- Fixtures (25.6) ---------------------------------------------------------------------------------------------------
 inline const std::vector<std::string>& fixtures() {
-    static const std::vector<std::string> f = {"small", "055", "gate-only", "veil", "great", "needle", "floor"};
+    static const std::vector<std::string> f = {"small", "055", "gate-only", "veil", "great", "needle", "floor", "trade"};   // r4: trade
     return f;
 }
 inline std::string fixture_root(const std::string& fx) { return p608_f::fixture_dir("p608c-" + fx); }
@@ -71,8 +71,8 @@ inline std::map<std::string, p608_f::Kit> fixture_kits(const std::string& fx) {
     return kits;
 }
 
-// 25.6: the fixture applied to the shipped content. plans-small is the shipped content; plans-055 drops the [C] fields and
-// sets orc `grid` back to 24 (the 0.55.0 value; goblin `above` is 600 in both); the others replace fields by the fixture's
+// 25.6: the fixture applied to the shipped content. plans-small is the shipped content; plans-055 drops the [C] fields,
+// restores the faerie civic list 18, 23, 17 (r4 changed it to 20, 17, 18, 23) and sets orc `grid` back to 24 (the 0.55.0 value; goblin `above` is 600 in both); the others replace fields by the fixture's
 // values. "ferry": P6-08's ferry root. Before integration the data has no [C] field, so each is its base content.
 inline const wd::ContentSet& plans_content(const std::string& fx) {
     static std::map<std::string, wd::ContentSet> cache;
@@ -83,6 +83,7 @@ inline const wd::ContentSet& plans_content(const std::string& fx) {
         c = p608bapi::without_fields(c, "derive", "plans", p608c_f::new_tuning_fields_c());
         for (const std::string& key : p608_f::race_keys()) c = p608bapi::without_fields(c, "plan_kit", key, p608c_f::new_kit_fields_c());
         c = p608api::with_fields(c, "plan_kit", "orc", p608_f::Kit{{"grid", 24}});
+        c = p608api::with_fields(c, "plan_kit", "faerie", p608_f::Kit{{"civic_2", 18}, {"civic_3", 23}, {"civic_4", 17}});   // r4: the 0.55.0 list
     } else if (INTEGRATED && fx != "small" && fx != "ferry") {
         c = p608api::with_fields(c, "derive", "plans", fixture_tuning(fx));
         for (const auto& [key, k] : fixture_kits(fx)) c = p608api::with_fields(c, "plan_kit", key, k);
@@ -104,7 +105,7 @@ inline const std::vector<GoldenCase>& golden_cases() {
         {"plans-small-3-512", "small", 3, 512},       {"plans-small-4-512", "small", 4, 512},     {"shipped-0-1024", "small", 0, 1024},
         {"shipped-1-1024", "small", 1, 1024},         {"plans-055-0-512", "055", 0, 512},         {"plans-gate-only-0-512", "gate-only", 0, 512},
         {"plans-veil-0-512", "veil", 0, 512},         {"plans-great-0-512", "great", 0, 512},     {"plans-needle-4-512", "needle", 4, 512},
-        {"plans-floor-0-512", "floor", 0, 512},       {"plans-ferry-251-512", "ferry", 251, 512}};
+        {"plans-floor-0-512", "floor", 0, 512},       {"plans-trade-1-512", "trade", 1, 512},     {"plans-ferry-251-512", "ferry", 251, 512}};
     return c;
 }
 inline std::string golden_world(const GoldenCase& g) {
@@ -173,7 +174,10 @@ inline const std::vector<GridSpec>& grids_c() {
 
 // --- Integration: the functions p6_08c_api_impl.hpp defines ----------------------------------------------------------------
 //
-// index_verify: PlanIndex::load then PlanIndex::verify(world, history) (17); "" when both pass, else the first error.
+// index_verify: PlanIndex::load then PlanIndex::verify(world, history) (17; L-C3: verify returns db::Status); "" when both
+//   pass, else the first error.
+// r4: index_form, index_guild_halls, index_shops (PlanIndex::form, guild_halls, shops); gov_word (plan_gov_word, 10.7.5);
+//   form_word (plan_form_word, 10.2 (d)); use_words_c covers (7, 24..32).
 // index_veil, index_veil_welcome, index_lots_below, index_dwellings, index_below_lot: the [C] PlanIndex additions (16).
 // great_word: plan_great_word(code) (10.7.4). use_words_c: plan_use_word for (5, 7), (11, 1..3), (7, 24..30).
 // part_words_c: plan_part_word(13..15). plan_text_of: plan_text(plan) of the index.
@@ -187,6 +191,11 @@ inline I64 index_lots_below(const std::string& path, I64 plan);
 inline I64 index_dwellings(const std::string& path, I64 plan);
 inline bool index_below_lot(const std::string& path, I64 plan, I64 seq);
 inline std::string great_word(int code);
+inline std::string gov_word(int code);
+inline std::string form_word(int form);
+inline I64 index_form(const std::string& path, I64 plan);
+inline I64 index_guild_halls(const std::string& path, I64 plan);
+inline I64 index_shops(const std::string& path, I64 plan);
 inline std::vector<std::string> use_words_c();
 inline std::vector<std::string> part_words_c();
 inline std::string plan_text_of(const std::string& path, I64 plan);
@@ -207,6 +216,11 @@ inline I64 index_lots_below(const std::string&, I64) { return -1; }
 inline I64 index_dwellings(const std::string&, I64) { return -1; }
 inline bool index_below_lot(const std::string&, I64, I64) { return false; }
 inline std::string great_word(int) { return {}; }
+inline std::string gov_word(int) { return {}; }
+inline std::string form_word(int) { return {}; }
+inline I64 index_form(const std::string&, I64) { return -1; }
+inline I64 index_guild_halls(const std::string&, I64) { return -1; }
+inline I64 index_shops(const std::string&, I64) { return -1; }
 inline std::vector<std::string> use_words_c() { return {}; }
 inline std::vector<std::string> part_words_c() { return {}; }
 inline std::string plan_text_of(const std::string&, I64) { return {}; }

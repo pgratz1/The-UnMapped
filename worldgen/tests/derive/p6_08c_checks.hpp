@@ -1,11 +1,14 @@
 #pragma once
 
-// P6-08c kit character and the faerie veil, part [C] (docs/specs/p6-08b-richer-race-kits.md r3): the test writer's C++
+// P6-08c kit character and the faerie veil, part [C] (docs/specs/p6-08b-richer-race-kits.md r4, with the lead's rulings
+// L-C1 to L-C9): the test writer's C++
 // port of the reference's [C] primitives (worldgen/tests/reference/p6_08_plans_reference.py `--056`), written from the
 // spec, never from the engine's code. It extends p6_08b_checks.hpp (namespace p608b_f) and uses only library API that
 // exists before P6-08c (the world reader, stream_key, history::draw).
 //
-// What is ported: the kit's 43 columns and the four new counters (12, 13), the court of 10.2 (a), the seat bands of
+// r4 adds: the kit's 46 columns, the 40 [C] tuning fields and the seven [C] counters, the form column (10.2 (d)), the
+// governing house (10.7.5), guild halls (10.14), shop rows (10.15), towers under L-C1 and invariants 17, 20, 22, 24 to 26.
+// What is ported: the kit's columns and the new counters (12, 13), the court of 10.2 (a), the seat bands of
 // 10.7.3, the L-street of 10.6, the needle cap of 10.9, the lot sizes of 10.11 with true draws of stream 172 and the
 // trunk keep draws of stream 171 (the golden file's vector and 24.1 lines), the build ring of a stored plan (reading C-8),
 // and the independent scans of invariants 16 to 23 (22) over a stored world, besides the [C] rules for the scans of 4, 5
@@ -36,14 +39,24 @@ inline constexpr I64 STREAM_COUNT_C = 172;   // 171 derive.plans.trunk, 172 deri
 inline const std::vector<std::string>& new_kit_fields_c() {
     static const std::vector<std::string> n = {"terrace_mm", "gate_only_mm", "gate_only_m", "court_m2k", "court_max", "galleries", "arc",
                                                "arc_2",      "tunnel_loops", "trunk_gap_m", "trunk_m",   "tower_every", "tower_m", "grid_main",
-                                               "veil_m",     "veil_welcome_m", "lot_vary",  "great",     "great_m"};
+                                               "veil_m",     "veil_welcome_m", "lot_vary",  "great",     "great_m",
+                                               "gov_m",      "guild_halls",  "shops"};   // r4
     return n;
 }
 inline const std::vector<std::string>& new_tuning_fields_c() {
     static const std::vector<std::string> n = {"terrace_max", "trunk_keep",   "shrine_m",    "sanctum_m",   "harbour_m",          "mine_m",
                                                "chapter_m",   "chapter_max",  "great_hamlet", "great_village", "great_town",       "great_city",
                                                "great_fortress", "seat_near_permille", "needle_permille", "needle_floor_m", "dwelling_floor"};
-    return n;
+    static const std::vector<std::string> all = [] {   // r4, in the order of 13's table
+        std::vector<std::string> v = n;
+        for (const char* pre : {"gov_", "guild_halls_", "guild_halls_max_"}) {
+            for (const std::string& k : kinds()) v.push_back(pre + k);
+        }
+        for (const char* f : {"guild_hall_pop", "guild_hall_m", "shop_m"}) v.emplace_back(f);
+        for (const std::string& k : kinds()) v.push_back("shops_" + k);
+        return v;
+    }();
+    return all;
 }
 inline const std::vector<std::string>& kit_columns_c() {
     static const std::vector<std::string> c = [] {
@@ -58,7 +71,7 @@ inline std::size_t kit_col_c(const std::string& name) {
     return static_cast<std::size_t>(std::find(c.begin(), c.end(), name) - c.begin());
 }
 inline const std::vector<std::string>& new_counters_c() {
-    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed"};
+    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced", "shop_missed"};
     return c;
 }
 inline const std::vector<std::string>& counters_c() {
@@ -73,10 +86,21 @@ inline const std::vector<std::string>& great_words_c() {   // 10.7.4: g = 1 .. 6
     static const std::vector<std::string> w = {"keep", "great hall", "high house", "moot tree", "great burrow", "chieftain's hall"};
     return w;
 }
-inline const std::vector<std::string>& landmark_words_c() {   // uses 24 to 30
-    static const std::vector<std::string> w = {"shrine", "sanctum", "harbour house", "old seat", "mine head", "chapter house", "great building"};
+inline const std::vector<std::string>& landmark_words_c() {   // uses 24 to 32 (r4: 31, 32)
+    static const std::vector<std::string> w = {"shrine",       "sanctum",        "harbour house",   "old seat", "mine head",
+                                               "chapter house", "great building", "governing house", "guild hall"};
     return w;
 }
+inline const std::vector<std::string>& gov_words_c() {   // r4 10.7.5: g = 1 .. 6
+    static const std::vector<std::string> w = {"reeve's hall", "thane's hall", "warden's house", "elder's bower", "boss's den", "war chief's lodge"};
+    return w;
+}
+inline const std::vector<std::string>& form_words_c() {   // r4 10.2 (d): 1, 2
+    static const std::vector<std::string> w = {"hill", "mountain"};
+    return w;
+}
+// r4 10.14: the number of guild halls, no draw.
+inline I64 n_guild_halls(I64 kit_gh, I64 gh_kind, I64 gh_max, I64 P, I64 pop) { return kit_gh == 0 ? 0 : std::min(gh_max, gh_kind + P / pop); }
 
 // --- the golden files ---------------------------------------------------------------------------------------------------
 inline std::vector<std::string> golden_lines_c() {
@@ -216,6 +240,36 @@ inline std::vector<std::string> vector_lines_c() {
     }
     return L;
 }
+// r4: the shipped value of a tuning field from the golden's `field <name> <lo> <hi> <value>` lines.
+inline I64 golden_field(const std::string& name) {
+    for (const std::string& l : golden_c("field " + name + " ")) {
+        const std::size_t at = l.rfind(' ');
+        return static_cast<I64>(std::stoll(l.substr(at + 1)));
+    }
+    return I64{-1};
+}
+// r4 vector lines: n_g with the shipped tuning (10.14), rule (s2) (10.15) and the square centre C_q.
+inline std::vector<std::string> vector_lines_r4() {
+    std::vector<std::string> L;
+    const I64 pop = golden_field("guild_hall_pop");
+    for (const std::string& kn : kinds()) {
+        const I64 a = golden_field("guild_halls_" + kn), mx = golden_field("guild_halls_max_" + kn);
+        for (const I64 P : {0, 2999, 3000, 5999, 6000, 9000, 100000})
+            L.push_back("guild_halls " + kn + " P " + d(P) + " n_g " + d(n_guild_halls(1, a, mx, P, pop)) + " kit0 " + d(n_guild_halls(0, a, mx, P, pop)));
+    }
+    struct S2 {
+        Pt M, Cq;
+        I64 shm;
+    };
+    for (const S2& x : std::vector<S2>{{{24, 32}, {0, 0}, 40}, {{24, 33}, {0, 0}, 40}, {{0, 0}, {0, 0}, 40}, {{-40, 0}, {0, 0}, 40},
+                                       {{-41, 0}, {0, 0}, 40}, {{10, 10}, {3, -5}, 1}, {{50, 0}, {10, 0}, 40}}) {
+        const I64 d2 = norm2(sub(x.M, x.Cq));
+        L.push_back("shop_s2 M " + pt_text(x.M) + " Cq " + pt_text(x.Cq) + " shop_m " + d(x.shm) + " d2 " + d(d2) + " s2 " + d(d2 <= x.shm * x.shm ? 1 : 0));
+    }
+    for (const auto& [c0, c2] : std::vector<std::pair<Pt, Pt>>{{{10, 10}, {20, 20}}, {{-7, 3}, {6, -8}}, {{-1, -1}, {0, 0}}, {{5, 5}, {-6, -6}}})
+        L.push_back("square_centre c0 " + pt_text(c0) + " c2 " + pt_text(c2) + " Cq " + pt_text({rnd(c0.first + c2.first, 2), rnd(c0.second + c2.second, 2)}));
+    return L;
+}
 inline std::vector<std::string> example24c_lines() {
     const I64 a = court_a_s(5770, 50, 340, 300, 700);
     const I64 Rc = isqrt(5770 * 340 / 3142);
@@ -248,6 +302,7 @@ struct KitView {
     }
 };
 inline bool gate_only_plan(const KitView& kv, const std::vector<Cell>& row, const std::vector<const Part*>& parts, Pt C) {
+    if (row.size() > 22U) return row[22].integer == 2;   // r4: the stored form (10.2 (d)); 2 is a mountain (gate-only) hold
     const I64 F = row[3].integer;
     if (kv.get(F, "gate_only_mm") <= 0 || kv.get(F, "above", 1000) >= 1000 || row[13].integer != 1) return false;
     const Part* surf = nullptr;
@@ -291,11 +346,30 @@ inline RingFn ring_c(const World& w) {
     };
 }
 
-// --- 22: invariants 16 to 23 on a stored world ----------------------------------------------------------------------------
+// The population a plan is drawn for: the settlement's, or a ruin's last census before its ruin (as plan_kind).
+inline I64 plan_pop(const World& w, I64 settlement) {
+    for (const auto& s : w.settlements) {
+        if (s[0] != settlement) continue;
+        I64 pop = s[7];
+        if (s[8] >= 0) {
+            const auto it = w.census_pop.find(s[0]);
+            if (it != w.census_pop.end()) {
+                for (const auto& [yr, pp] : it->second) {
+                    if (yr < s[8]) pop = pp;
+                }
+            }
+        }
+        return pop;
+    }
+    return 0;
+}
+
+// --- 22: invariants 16 to 26 on a stored world ----------------------------------------------------------------------------
 struct Scan056 {
     std::vector<std::string> hard;
     I64 veiled = 0, gate_only = 0, galleries = 0, towers = 0, arcs = 0, terraces = 0, trunks = 0, great = 0, below_rows = 0;
     I64 dwelling_short = 0, great_short = 0;
+    I64 hill = 0, mountain = 0, governing = 0, guild_halls = 0, shop_rows = 0, gov_short = 0, guild_short = 0, shop_short = 0;   // r4
 };
 inline bool quad_dry(const Ground& g, Pt O, const std::vector<Pt>& cs) {
     const Box b = box_of(cs, 0);
@@ -327,10 +401,16 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
         // 16: the veil from the owner kit, standing and not empty
         const I64 vw = (decay == 0 && !empty) ? kv.get(W, "veil_m") : 0;
         const I64 vwel = vw > 0 ? std::max(vw, kv.get(W, "veil_welcome_m")) : 0;
-        if (row.size() < 22U) {
+        if (row.size() < 23U) {
             out.hard.push_back("16: " + P + " site_plan row has " + d(static_cast<I64>(row.size())) + " columns");
             continue;
         }
+        // 17 (r4): the stored form, 1 or 2 exactly when the founder kit has a gate-only rule and the plan is not empty
+        const I64 form = row[22].integer;
+        const bool form_kit = kv.get(F, "gate_only_mm") > 0 && kv.get(F, "above", 1000) < 1000;
+        if (form_kit && !empty ? (form != 1 && form != 2) : form != 0) out.hard.push_back("17: " + P + " form " + d(form));
+        out.hill += form == 1 ? 1 : 0;
+        out.mountain += form == 2 ? 1 : 0;
         if (row[20].integer != vw || row[21].integer != vwel)
             out.hard.push_back("16: " + P + " veil " + d(row[20].integer) + " " + d(row[21].integer) + ", want " + d(vw) + " " + d(vwel));
         out.veiled += row[20].integer > 0 ? 1 : 0;
@@ -349,8 +429,25 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
         const std::string kn = kinds()[static_cast<std::size_t>(kind - 1)];
         bool walls = false;
         for (const Part* p : ps) walls = walls || p->kind == 3;
-        // 17: gate-only plans have no wall and a build ring within gate_only_m (C-8 recognises them)
-        if (gate_only_plan(kv, row, ps, v.C)) ++out.gate_only;
+        // 17: a mountain (gate-only) plan has no wall and no tower, and its build ring is within gate_only_m
+        if (form == 2) {
+            ++out.gate_only;
+            for (const Part* p : ps) {
+                if (p->kind == 3 || p->kind == 15) {
+                    out.hard.push_back("17: " + P + " mountain plan with a wall or tower");
+                    break;
+                }
+            }
+            const I64 lim = kv.get(F, "gate_only_m", 8);
+            for (int k = 0; k < 16; ++k) {
+                bool ok = false;
+                for (I64 x = 0; x <= lim && !ok; ++x) ok = add(v.C, off(x, k)) == v.Wr[static_cast<std::size_t>(k)];
+                if (!ok) {
+                    out.hard.push_back("17: " + P + " gate-only build ring beyond gate_only_m");
+                    break;
+                }
+            }
+        }
         // 18: dry at every metre: towers, lot rows, and plots when frontage is 1
         for (const Part* p : ps) {
             if (p->kind == 15 || p->kind == 12 || (front && p->kind == 7 && p->use != 16)) {
@@ -397,9 +494,17 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
         if (!tws.empty() && !walls) out.hard.push_back("20: " + P + " towers with no wall");
         std::map<Pt, int> tcount;
         for (const Part* p : tws) {
-            bool in_v = true;
-            for (const Pt c : p->pts) in_v = in_v && inside(v.V, v.C, c);
-            if (!in_v) out.hard.push_back("20: " + P + " tower " + d(p->seq) + " outside the footprint");
+            // L-C1: corners may leave the footprint; every metre point of the tower is inside the map (dry is 18)
+            const Box mb = box_of(p->pts, 0);
+            bool in_map = true;
+            for (I64 y = mb.y0; y <= mb.y1 && in_map; ++y) {
+                for (I64 x = mb.x0; x <= mb.x1 && in_map; ++x) {
+                    if (!in_quad3(p->pts, {x, y})) continue;
+                    const I64 X = v.O.first + x, Y = v.O.second + y;
+                    in_map = X >= 0 && Y >= 0 && X <= 16 * w.n - 1 && Y <= 16 * w.n - 1;
+                }
+            }
+            if (!in_map) out.hard.push_back("20: " + P + " tower " + d(p->seq) + " leaves the map");
             if (!clear_of_streets(v, p->pts)) out.hard.push_back("20: " + P + " tower " + d(p->seq) + " crossed by a street");
             const Box b = box_of(p->pts, 0);
             const I64 ys = v.C.second - 2 * floordiv(v.C.second - b.y0, 2), xs = v.C.first - 2 * floordiv(v.C.first - b.x0, 2);
@@ -418,20 +523,82 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
         // 21: the dwelling floor
         const bool dwelling_kit = kv.get(F, "lot_w") > 0 || kv.get(F, "trunk_gap_m") > 0;
         if (floor_on && kind >= 2 && kind <= 5 && dwelling_kit && dwellings_of(ps) == 0) ++out.dwelling_short;
-        // 22: the great building
-        bool hist = false, great = false;
+        // 22 (r4): the governing building is a seat or an old seat; a great building only where none stands
+        std::vector<I64> uses;
         for (const Part* p : ps) {
-            if (p->kind != 7) continue;
-            hist = hist || (p->use >= 11 && p->use <= 15) || (p->use >= 24 && p->use <= 29);
-            great = great || p->use == 30;
+            if (p->kind == 7) uses.push_back(p->use);
         }
+        const auto n_use = [&](I64 u) { return static_cast<I64>(std::count(uses.begin(), uses.end(), u)); };
+        const bool govb = n_use(11) > 0 || n_use(27) > 0;
+        const I64 g_code = kv.get(F, "great");
+        const bool great_k = meta_int(w, "plans.great_" + kn, 0) == 1 && g_code > 0;
+        const bool gov_k = meta_int(w, "plans.gov_" + kn, 0) == 1 && meta_int(w, "plans.great_" + kn, 0) == 0 && g_code > 0;
+        out.great += n_use(30);
+        out.governing += n_use(31);
+        if (great_k && !govb && n_use(30) == 0) ++out.great_short;
+        if (n_use(30) > 1 || (n_use(30) == 1 && (!great_k || govb))) out.hard.push_back("22: " + P + " great building on a plan that may not have one");
+        // 24 (r4): the governing house
+        if (gov_k && !govb && n_use(31) == 0) ++out.gov_short;
+        if (n_use(31) > 1 || (n_use(31) == 1 && (!gov_k || govb))) out.hard.push_back("24: " + P + " governing house on a plan that may not have one");
+        if (n_use(30) > 0 && n_use(31) > 0) out.hard.push_back("24: " + P + " both a great building and a governing house");
         for (const Part* p : ps) {
-            if (p->kind == 7 && p->use == 30) {
-                ++out.great;
-                if (hist || p->ref != kv.get(F, "great")) out.hard.push_back("22: " + P + " great building beside a history landmark or with ref " + d(p->ref));
+            if (p->kind == 7 && p->use == 30 && p->ref != g_code) out.hard.push_back("22: " + P + " great building with ref " + d(p->ref));
+            if (p->kind == 7 && p->use == 31 && p->ref != g_code) out.hard.push_back("24: " + P + " governing house with ref " + d(p->ref));
+        }
+        // 25 (r4): guild halls, refs 1 .. n_g, each once
+        const I64 n_g = n_guild_halls(kv.get(F, "guild_halls"), meta_int(w, "plans.guild_halls_" + kn, 0), meta_int(w, "plans.guild_halls_max_" + kn, 0),
+                                      plan_pop(w, row[2].integer), std::max<I64>(1, meta_int(w, "plans.guild_hall_pop", 3000)));
+        std::set<I64> gh;
+        I64 n_gh = 0;
+        for (const Part* p : ps) {
+            if (p->kind != 7 || p->use != 32) continue;
+            ++n_gh;
+            if (p->ref < 1 || p->ref > n_g || !gh.insert(p->ref).second) out.hard.push_back("25: " + P + " guild hall ref " + d(p->ref) + ", n_g " + d(n_g));
+        }
+        out.guild_halls += n_gh;
+        out.guild_short += n_g - n_gh;
+        // 26 (r4): shop rows, exactly the set 10.15 gives
+        std::vector<const Part*> lrows;
+        for (const Part* p : ps) {
+            if (p->kind == 12) lrows.push_back(p);
+        }
+        const I64 f_sh = meta_int(w, "plans.shops_" + kn, 0), shm = meta_int(w, "plans.shop_m", 0);
+        const bool applies = kv.get(F, "shops") == 1 && shm > 0 && f_sh >= 1;
+        std::set<I64> got;
+        for (const Part* p : lrows) {
+            if (p->width == 1) got.insert(p->seq);
+            out.shop_rows += p->width == 1 ? 1 : 0;
+        }
+        if (!applies) {
+            if (!got.empty()) out.hard.push_back("26: " + P + " shop row where 10.15 does not apply");
+        } else {
+            const Part* sq = nullptr;
+            for (const Part* p : ps) {
+                if (p->kind == 7 && p->use == 10 && sq == nullptr) sq = p;
             }
+            const Pt Cq = sq != nullptr ? Pt{rnd(sq->pts[0].first + sq->pts[2].first, 2), rnd(sq->pts[0].second + sq->pts[2].second, 2)} : v.C;
+            const I64 fm = meta_int(w, "plans.front_m", 3);
+            std::set<I64> want;
+            std::vector<std::pair<std::array<I64, 3>, I64>> rest;
+            for (std::size_t pos = 0; pos < lrows.size(); ++pos) {
+                const Part* p = lrows[pos];
+                if (p->ref < 1 || p->ref > static_cast<I64>(ps.size()) || p->pts.size() < 2U) continue;
+                const Part* rp = ps[static_cast<std::size_t>(p->ref - 1)];
+                const Pt M = {rnd(p->pts[0].first + p->pts[1].first, 2), rnd(p->pts[0].second + p->pts[1].second, 2)};
+                const I64 d2 = norm2(sub(M, Cq));
+                const bool mg = (rp->kind == 5 && rp->use == 1) || (rp->kind == 11 && rp->use == 3);
+                if ((rp->kind == 5 && sq != nullptr && fronts_square(p->pts, sq->pts, fm)) || (mg && d2 <= shm * shm)) {
+                    want.insert(p->seq);
+                } else {
+                    rest.push_back({{mg ? 0 : 1, d2, static_cast<I64>(pos)}, p->seq});
+                }
+            }
+            std::sort(rest.begin(), rest.end());
+            const I64 more = std::max<I64>(0, f_sh - static_cast<I64>(want.size()));
+            for (std::size_t i = 0; i < rest.size() && static_cast<I64>(i) < more; ++i) want.insert(rest[i].second);
+            if (got != want) out.hard.push_back("26: " + P + " shop rows differ from 10.15's set");
+            if (static_cast<I64>(want.size()) < f_sh) ++out.shop_short;
         }
-        if (meta_int(w, "plans.great_" + kn, 0) == 1 && kv.get(F, "great") > 0 && !hist && !great) ++out.great_short;
         // 23: arcs
         for (const Part* p : ps) {
             if (p->kind == 13) ++out.terraces;
@@ -452,9 +619,12 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
     const I64 dm = meta_int(w, "plans.dwelling_missed", 0), gm = meta_int(w, "plans.great_missed", 0), go = meta_int(w, "plans.gate_only", 0);
     if (out.dwelling_short != dm) out.hard.push_back("21: " + d(out.dwelling_short) + " plans without a dwelling, dwelling_missed " + d(dm));
     if (out.great_short != gm) out.hard.push_back("22: " + d(out.great_short) + " plans without a great building, great_missed " + d(gm));
-    // 17: a walled plan with no wall part and a ring within gate_only_m is gate-only; an unwalled gate-only plan cannot be
-    // told apart from a small ring in a stored world, so the counter bounds the walled ones only (reading C-8)
-    if (out.gate_only > go) out.hard.push_back("17: " + d(out.gate_only) + " walled gate-only plans recognised, gate_only " + d(go) + " (reading C-8)");
+    // 17 (r4): the counter is the number of form-2 plans
+    if (out.mountain != go) out.hard.push_back("17: form-2 plans " + d(out.mountain) + ", gate_only " + d(go));
+    const I64 gv = meta_int(w, "plans.gov_missed", 0), gu = meta_int(w, "plans.guild_hall_unplaced", 0), sm = meta_int(w, "plans.shop_missed", 0);
+    if (out.gov_short != gv) out.hard.push_back("24: " + d(out.gov_short) + " plans without a governing house, gov_missed " + d(gv));
+    if (out.guild_short != gu) out.hard.push_back("25: guild halls short " + d(out.guild_short) + ", guild_hall_unplaced " + d(gu));
+    if (out.shop_short != sm) out.hard.push_back("26: plans short of shop rows " + d(out.shop_short) + ", shop_missed " + d(sm));
     return out;
 }
 

@@ -1,11 +1,12 @@
-// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r3), 25.6
+// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r4, L-C1 to L-C9), 25.6
 // `worldgen-tests-plans-p608c-golden`: the stored plans of the golden cases against worldgen/tests/golden/p6-08c-plans.txt,
 // written by the test writer's reference (p6_08_plans_reference.py --056 golden) from the spec alone on 0.55.0 input
-// worlds. For each case: the counts, the three table hashes (`hash --detail` convention; plan_kit with 43 columns,
-// site_plan with 22), the thirteen `plans.*` counters, the `[plans]` lines of report v15, one hash per plan over its parts,
+// worlds. For each case: the counts, the three table hashes (`hash --detail` convention; plan_kit with 46 columns,
+// site_plan with 23), the sixteen `plans.*` counters, the `[plans]` lines of report v15, one hash per plan over its parts,
 // and every `site_plan` row. plans-055 must equal 0.55.0's plans (the P6-08b golden's plans-small-0-512) in every plan the
 // golden does not list as `differs_055` (reading C-9: the below square of 10.2 (c) and the landmarks 24 to 29 of 10.7.2
-// have no switch, so two plans move), with veil and veil_welcome 0. The hand grids' fact lines are compared when the grid
+// have no switch, so two plans move), with veil, veil_welcome and form 0 (L-C7: the fixture is not byte-equal to 0.55.0 as
+// a whole; the comparison is per plan). r4 adds the case plans-trade-1-512. The hand grids' fact lines are compared when the grid
 // seam of p6_08c_api_impl.hpp is bound. The 1024 cases and seed 3 at 2048 are in the slow suite `plans-p608c-slow`.
 
 #include <algorithm>
@@ -47,7 +48,7 @@ std::vector<std::string> stored_lines(const std::string& name, const std::string
     const World w = load_world(path);
     const std::string c = "case " + name + " ";
     std::vector<std::string> out = {c + "plans " + d(static_cast<I64>(w.plan_rows.size())) + " parts " + d(static_cast<I64>(w.part_rows.size())),
-                                    c + "table plan_kit " + table_hash(w.kit_rows, 43), c + "table site_plan " + table_hash(w.plan_rows, 22),
+                                    c + "table plan_kit " + table_hash(w.kit_rows, 46), c + "table site_plan " + table_hash(w.plan_rows, 23),
                                     c + "table plan_part " + table_hash(w.part_rows, 8)};
     std::vector<std::string> keys;
     for (const std::string& k : counters_c()) keys.push_back("plans." + k);
@@ -136,11 +137,12 @@ TEST_CASE("P6-08c 25.6 (golden file): every case has its lines, plans-055 agains
         std::vector<I64> va, vb;
         for (I64 x = 0; a >> x;) va.push_back(x);
         for (I64 x = 0; b >> x;) vb.push_back(x);
-        REQUIRE(va.size() == 22U);
+        REQUIRE(va.size() == 23U);
         REQUIRE(vb.size() == 20U);
         CHECK(std::vector<I64>(va.begin(), va.begin() + 20) == vb);
         CHECK(va[20] == 0);
         CHECK(va[21] == 0);
+        CHECK(va[22] == 0);   // r4: form 0 when gate_only_mm is absent
         ++same;
     }
     CHECK(same + skip.size() == p55.size());
@@ -180,7 +182,7 @@ TEST_CASE("P6-08c 25.6: the engine's fact lines of the hand grids are the golden
 
 TEST_SUITE("plans-p608c-slow" * doctest::skip()) {
 
-TEST_CASE("P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 are the golden's and meet invariants 1 to 23") {
+TEST_CASE("P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 are the golden's and meet invariants 1 to 26") {
     // The identity of every non-plan table, layer and both history reports against 0.55.0 (p6-08c-identity.txt) is
     // checked by cli_plans_p608c_test.cpp on the same worlds.
     P608C_REQUIRE_INTEGRATED();
@@ -192,7 +194,7 @@ TEST_CASE("P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 are the golden's an
     }
 }
 
-TEST_CASE("P6-08c 25.6 (slow): seed 3 at 2048 meets invariants 1 to 23 and verify passes") {
+TEST_CASE("P6-08c 25.6 (slow): seed 3 at 2048 meets invariants 1 to 26 and verify passes") {
     P608C_REQUIRE_INTEGRATED();
     p608cprop::check_world("shipped-3-2048", p608capi::generated(3, 2048, p608api::shipped(), "shipped-3-2048", 4));
 }

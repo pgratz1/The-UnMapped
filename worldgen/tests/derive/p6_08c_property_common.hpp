@@ -1,7 +1,7 @@
 #pragma once
 
 // P6-08c property tests' shared checks (derive_plans_p608c_property_a_test.cpp and _b_, and the slow suite of the golden
-// test file): invariants 1 to 23 with an independent scan, `verify`, the stored columns, and the thread checks.
+// test file): invariants 1 to 26 with an independent scan, `verify`, the stored columns, and the thread checks.
 
 #include <algorithm>
 #include <string>
@@ -21,7 +21,9 @@ inline void report(const std::vector<std::string>& v, const char* what) {
 
 // Invariants 1 to 9 (P6-08's scan with the [C] rules of p6_08c_checks.hpp: the build ring from the stored surface, arcs
 // tested as lanes, below squares), 10 to 15 (P6-08b's scan with Rules055::c056) and 16 to 23; `load` and `verify` pass;
-// canonical blobs; plan_kit has 43 columns and site_plan 22; PlanIndex's [C] readers agree with the stored parts.
+// canonical blobs; plan_kit has 46 columns and site_plan 23 (r4); PlanIndex's [C] readers agree with the stored parts.
+// r4: invariant 15 is hard at 0.56.0 (L-C9), and 16 to 26 include the form (17), towers in the map (20, L-C1), the
+// governing building (22, 24), guild halls (25) and shop rows (26).
 // `binding_c` false: the fixture plans-055, held to invariants 1 to 15 and 18 (25.6).
 inline Scan056 check_world(const std::string& name, const std::string& path, bool binding_c = true) {
     CAPTURE(name);
@@ -38,7 +40,7 @@ inline Scan056 check_world(const std::string& name, const std::string& path, boo
     const Scan056 c = scan_invariants_056(w, t);
     if (binding_c) {
         CHECK(c.hard.empty());
-        report(c.hard, "16-23");
+        report(c.hard, "16-26");
     } else {
         std::vector<std::string> eighteen;
         for (const std::string& m : c.hard) {
@@ -51,10 +53,11 @@ inline Scan056 check_world(const std::string& name, const std::string& path, boo
     const std::string v = p608capi::index_verify(path);
     CHECK_MESSAGE(v.empty(), "verify: " << v);
     for (const Part& p : w.parts) CHECK(encode_points(p.pts) == p.blob);
-    for (const auto& k : w.kit_rows) CHECK(k.size() == 43U);
+    for (const auto& k : w.kit_rows) CHECK(k.size() == 46U);
     for (const auto& r : w.plan_rows) {
-        CHECK(r.size() == 22U);
+        CHECK(r.size() == 23U);
         const I64 pid = r[0].integer;
+        CHECK(p608capi::index_form(path, pid) == r[22].integer);
         CHECK(p608capi::index_veil(path, pid) == r[20].integer);
         CHECK(p608capi::index_veil_welcome(path, pid) == r[21].integer);
         const auto ps = w.parts_of(pid);
@@ -74,8 +77,8 @@ inline void check_threads(std::uint64_t seed, const std::string& tag) {
     const std::string a = p608capi::generated(seed, 512, p608api::shipped(), tag);
     const std::string b = p608capi::generated(seed, 512, p608api::shipped(), tag + "-t4", 4);
     const World wa = load_world(a), wb = load_world(b);
-    CHECK(table_hash(wa.kit_rows, 43) == table_hash(wb.kit_rows, 43));
-    CHECK(table_hash(wa.plan_rows, 22) == table_hash(wb.plan_rows, 22));
+    CHECK(table_hash(wa.kit_rows, 46) == table_hash(wb.kit_rows, 46));
+    CHECK(table_hash(wa.plan_rows, 23) == table_hash(wb.plan_rows, 23));
     CHECK(table_hash(wa.part_rows, 8) == table_hash(wb.part_rows, 8));
     for (const std::string& c : counters_c()) CHECK(wa.meta.at("plans." + c) == wb.meta.at("plans." + c));
 }

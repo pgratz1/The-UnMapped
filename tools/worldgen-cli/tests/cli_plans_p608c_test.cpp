@@ -1,7 +1,8 @@
-// worldgen-cli and P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r3) 25.6
-// `worldgen-cli-tests-plans-p608c`: report v15's thirteen new [plans] lines against the stored tables and meta (19);
+// worldgen-cli and P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r4) 25.6
+// `worldgen-cli-tests-plans-p608c`: report v15's thirteen [C] and ten r4 [plans] lines against the stored tables and meta (19);
 // `report --db` on a copy with one plan point moved fails with `verify`'s message (17: the world report runs PL7); `render
-// --plan` on a gate-only hold, a plan with below lot rows and a veiled plan; and in the slow suite `plans-p608c-cli-slow`
+// --plan` on a gate-only hold, a plan with below lot rows and a veiled plan, and (r4) a town with shop rows, a guild hall
+// and a governing house; and in the slow suite `plans-p608c-cli-slow`
 // the identity of every table, layer and history report but meta and the three plan tables on shipped seeds 0 and 1 at
 // 1024 against 0.55.0 (worldgen/tests/golden/p6-08c-identity.txt).
 //
@@ -84,7 +85,7 @@ void sql(const fs::path& path, const std::string& text) {
 
 TEST_SUITE("plans") {
 
-TEST_CASE("cli P6-08c 19: report v15's thirteen new [plans] lines agree with the stored tables and meta") {
+TEST_CASE("cli P6-08c 19: report v15's thirteen [C] lines and r4's ten [plans] lines agree with the stored tables and meta") {
     P608C_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const fs::path db = make(sb, "world");
@@ -94,6 +95,7 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen new [plans] lines agree with the
     const pc::World w = pc::load_world(u8(db));
     std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, below = 0, veiled = 0;
     std::vector<std::int64_t> more(7, 0);
+    std::int64_t governing = 0, halls = 0, shop_rows = 0, shops = 0, hill = 0, mountain = 0, standing_formed = 0, standing_mountain = 0;   // r4
     for (const pc::Part& p : w.parts) {
         terraces += p.kind == 13;
         trunks += p.kind == 14 ? static_cast<std::int64_t>(p.pts.size()) : 0;
@@ -101,10 +103,21 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen new [plans] lines agree with the
         arcs += p.kind == 5 && p.use == 7;
         galleries += p.kind == 11 && p.use == 3;
         if (p.kind == 7 && p.use >= 24 && p.use <= 30) ++more[static_cast<std::size_t>(p.use - 24)];
+        governing += p.kind == 7 && p.use == 31;
+        halls += p.kind == 7 && p.use == 32;
+        shop_rows += p.kind == 12 && p.width == 1;
+        shops += p.kind == 12 && p.width == 1 ? p.use : 0;
     }
     std::vector<std::int64_t> town;
     for (const auto& r : w.plan_rows) {
         veiled += r[20].integer > 0;
+        hill += r[22].integer == 1;
+        mountain += r[22].integer == 2;
+        const std::int64_t kd = pc::plan_kind(w, r[2].integer);
+        if (r[14].integer == 0 && kd >= 3 && kd <= 5 && r[22].integer > 0) {
+            ++standing_formed;
+            standing_mountain += r[22].integer == 2;
+        }
         const auto ps = w.parts_of(r[0].integer);
         for (const pc::Part* p : ps) {
             if (p->kind == 12 && p->ref >= 1 && p->ref <= static_cast<std::int64_t>(ps.size()) && ps[static_cast<std::size_t>(p->ref - 1)]->kind == 11) below += p->use;
@@ -124,6 +137,16 @@ TEST_CASE("cli P6-08c 19: report v15's thirteen new [plans] lines agree with the
     CHECK(kv.at("veiled") == pc::d(veiled));
     CHECK(kv.at("landmarks_more") == mv);
     for (const std::string& k : pc::new_counters_c()) CHECK(kv.at(k) == w.meta.at("plans." + k));
+    CHECK(kv.at("hill") == pc::d(hill));   // r4
+    CHECK(kv.at("mountain") == pc::d(mountain));
+    CHECK(kv.at("mountain_p_standing") == pc::d(standing_formed > 0 ? standing_mountain * 1000 / standing_formed : 0));
+    CHECK(kv.at("governing") == pc::d(governing));
+    CHECK(kv.at("guild_halls") == pc::d(halls));
+    CHECK(kv.at("shop_rows") == pc::d(shop_rows));
+    CHECK(kv.at("shops") == pc::d(shops));
+    CHECK(governing > 0);
+    CHECK(halls > 0);
+    CHECK(shop_rows > 0);
 }
 
 TEST_CASE("cli P6-08c 17: report --db refuses a copy with one plot moved by 2 m (PL7, run by verify), with load's exit code") {
@@ -154,17 +177,24 @@ TEST_CASE("cli P6-08c 17: report --db refuses a copy with one plot moved by 2 m 
     CHECK(r2.exit_code == r.exit_code);
 }
 
-TEST_CASE("cli P6-08c 8: render --plan draws a gate-only hold, a plan with below lot rows and a veiled plan") {
+TEST_CASE("cli P6-08c 8: render --plan draws a gate-only hold, a plan with below lot rows, a veiled plan and a governed town with shops") {
     P608C_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     const fs::path db = make(sb, "world", 0, 512);
     const pc::World w = pc::load_world(u8(db));
     const pc::KitView kv(w);
-    std::int64_t gate_only = -1, below = -1, veiled = -1;
+    std::int64_t gate_only = -1, below = -1, veiled = -1, trade = -1;
     for (const auto& r : w.plan_rows) {
         const auto ps = w.parts_of(r[0].integer);
         if (ps.empty()) continue;
         if (veiled < 0 && r[20].integer > 0) veiled = r[2].integer;
+        bool shop = false, hall = false, gov = false;   // r4: a town with all three
+        for (const pc::Part* p : ps) {
+            shop = shop || (p->kind == 12 && p->width == 1);
+            hall = hall || (p->kind == 7 && p->use == 32);
+            gov = gov || (p->kind == 7 && p->use == 31);
+        }
+        if (trade < 0 && shop && hall && gov) trade = r[2].integer;
         if (gate_only < 0 && pc::gate_only_plan(kv, r, ps, {r[9].integer, r[10].integer})) gate_only = r[2].integer;
         for (const pc::Part* p : ps) {
             if (below < 0 && p->kind == 12 && p->ref >= 1 && p->ref <= static_cast<std::int64_t>(ps.size()) && ps[static_cast<std::size_t>(p->ref - 1)]->kind == 11)
@@ -172,7 +202,7 @@ TEST_CASE("cli P6-08c 8: render --plan draws a gate-only hold, a plan with below
         }
     }
     int drawn = 0;
-    for (const std::int64_t s : {gate_only, below, veiled}) {
+    for (const std::int64_t s : {gate_only, below, veiled, trade}) {
         if (s < 0) continue;
         CAPTURE(s);
         const fs::path png = sb.file("plan-" + pc::d(s) + ".png");
@@ -182,9 +212,10 @@ TEST_CASE("cli P6-08c 8: render --plan draws a gate-only hold, a plan with below
         CHECK(img.width > 0);
         ++drawn;
     }
-    if (gate_only < 0 || below < 0 || veiled < 0)
-        MESSAGE("seed 0 at 512 lacks " << (gate_only < 0 ? "a gate-only hold " : "") << (below < 0 ? "below lot rows " : "") << (veiled < 0 ? "a veiled plan" : ""));
-    CHECK(drawn == 3);   // the golden's plans-small-0-512 has 3 gate-only plans, 7 veiled plans and galleries with below lots
+    if (gate_only < 0 || below < 0 || veiled < 0 || trade < 0)
+        MESSAGE("seed 0 at 512 lacks " << (gate_only < 0 ? "a gate-only hold " : "") << (below < 0 ? "below lot rows " : "") << (veiled < 0 ? "a veiled plan " : "")
+                                       << (trade < 0 ? "a governed town with shops and a guild hall" : ""));
+    CHECK(drawn == 4);   // the golden's plans-small-0-512 has 3 gate-only plans, 7 veiled plans and galleries with below lots
 }
 
 }  // TEST_SUITE

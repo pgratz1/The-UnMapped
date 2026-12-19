@@ -1,4 +1,4 @@
-// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r3), 25.6
+// P6-08c kit character and the faerie veil [C] (docs/specs/p6-08b-richer-race-kits.md r4, L-C1 to L-C9), 25.6
 // `worldgen-tests-plans-p608c-unit`: the court a_s at its clamp bounds and the 24.1 example (10.2 (a)), the seat bands 0, 1,
 // 2 and n = 0 (10.7.3), the L-street with the 24.1 example, a tie in dot and a street that starts at C (10.6), the needle
 // cap (10.9), the lot variation with true draws of stream 172 (10.11) and the trunk keep draws of stream 171 (10.4), and
@@ -11,6 +11,10 @@
 // held by the hand grids C1 to C19 of data/plans/grids-p608c.txt: their `expect` lines (the facts each grid is for) must be
 // among the golden's grid lines (checked here, now), and the engine's fact lines of every grid are compared with the
 // golden's by the golden test through the grid seam (engine_grid_lines) once it is bound.
+// r4 adds: n_g (10.14) at its population thresholds, rule (s2) and the square centre (10.15) against the golden's
+// `guild_halls`, `shop_s2` and `square_centre` lines, and the grids c20 to c26 (spec C13 to C15 and the governing,
+// guild-hall and form cases; spec C16 is c09) with their hand-worked facts; c11 shows L-C9 (the cap undone for the
+// anchor) and c09 L-C1 (a tower beyond the footprint).
 
 #include <algorithm>
 #include <set>
@@ -48,6 +52,28 @@ TEST_CASE("P6-08c 10.2, 10.4, 10.6, 10.7.3, 10.9, 10.11 (port): the port's vecto
         CHECK(got[i] == want[i]);
     }
     CHECK(example24c_lines() == golden_c("example24c "));
+}
+
+TEST_CASE("P6-08c r4 10.14, 10.15 (port): n_g, rule (s2) and the square centre are the golden's") {
+    CHECK(vector_lines_r4() == [] {
+        std::vector<std::string> out;
+        for (const char* p : {"guild_halls ", "shop_s2 ", "square_centre "}) {
+            for (const std::string& l : golden_c(p)) out.push_back(l);
+        }
+        return out;
+    }());
+    CHECK(golden_c("guild_halls ").size() == 35U);
+}
+
+TEST_CASE("P6-08c r4 10.14: n_g = min(max, base + P div pop), 0 when the kit has no guild halls") {
+    // shipped: town base 1, max 2; city base 2, max 4; fortress base 1, max 2; pop 3000
+    CHECK(n_guild_halls(1, 1, 2, 2999, 3000) == 1);
+    CHECK(n_guild_halls(1, 1, 2, 3000, 3000) == 2);
+    CHECK(n_guild_halls(1, 1, 2, 100000, 3000) == 2);
+    CHECK(n_guild_halls(1, 2, 4, 5999, 3000) == 3);
+    CHECK(n_guild_halls(1, 2, 4, 6000, 3000) == 4);
+    CHECK(n_guild_halls(0, 2, 4, 6000, 3000) == 0);   // faerie (kit guild_halls 0)
+    CHECK(n_guild_halls(1, 0, 0, 9000, 3000) == 0);   // hamlets and villages (max 0)
 }
 
 TEST_CASE("P6-08c 24.1: the worked example's stated numbers") {
@@ -116,7 +142,7 @@ TEST_CASE("P6-08c 10.11, 10.4: lot sizes vary by +-lot_vary from one draw of str
 
 TEST_CASE("P6-08c 25.6 (hand grids): every grid's stated facts are among the golden's lines for it") {
     const auto& grids = p608capi::grids_c();
-    REQUIRE(grids.size() >= 19U);
+    REQUIRE(grids.size() >= 40U);
     std::set<std::string> names;
     for (const auto& g : grids) {
         CAPTURE(g.name);
@@ -134,6 +160,11 @@ TEST_CASE("P6-08c 25.6 (hand grids): every grid's stated facts are among the gol
     for (const char* n : {"c01_access_square", "c02_tunnel_next_pair", "c03_cut_bridge", "c04_lstreet_river", "c05_arc_plot", "c06_terrace", "c07_gallery",
                           "c08_floor_lot", "c09_tower_wet", "c10_seat_band", "c11_needle", "c12_below_square"})
         CHECK(names.count(n) == 1U);
+    // r4: spec C13 to C15 (C16 is c09), the governing cases, guild halls by population and the dwarf forms
+    for (const char* n : {"c20_gov_square_front", "c21_gov_last_resort", "c22_shop_floor", "c24a_city_seat", "c24b_city_old_seat", "c24c_city_temple",
+                          "c24d_town_temple", "c24e_capital_town", "c24f_both_kinds", "c25a_city_6000", "c25b_town_2999", "c25c_town_3000",
+                          "c25d_faerie_town", "c26_mountain", "c26b_hill", "c26c_mountain_at_bound", "c26d_hill_above_bound", "c11c_needle_kept"})
+        CHECK(names.count(n) == 1U);
 }
 
 TEST_CASE("P6-08c 25.6 (hand grids, hand-worked facts): C4 L-streets, C9 tower stores, C10 the seat by the square, C11 the cap, C12 a below square") {
@@ -144,16 +175,37 @@ TEST_CASE("P6-08c 25.6 (hand grids, hand-worked facts): C4 L-streets, C9 tower s
     CHECK(has("c04_lstreet_river", "s1 lstreet 0 0,-34;0,0"));
     CHECK(has("c04_lstreet_river", "s1 lstreet 4 34,0;0,0"));
     CHECK(has("c04_lstreet_river", "s1 lstreet 8 0,34;0,0"));
-    CHECK(has("c09_tower_wet", "s1 towers gate 5 wall 1"));
-    CHECK(has("c09_tower_wet", "s1 tower 2 ray 0 stored"));
+    CHECK(has("c09_tower_wet", "s1 tower 2 ray 4 wet"));       // spec C16: the lake cell refuses the first slot
+    CHECK(has("c09_tower_wet", "s1 tower 2 ray 4 stored"));    // and the shifted one is stored
+    CHECK(has("c09_tower_wet", "s1 part_beyond_footprint 1")); // L-C1: a corner beyond the footprint is allowed
     CHECK(has("c10_seat_band", "s1 seat 11 by_square 1"));
-    CHECK(has("c11_needle", "s1 needle_capped 1"));
+    CHECK(has("c11_needle", "s1 needle_capped 0"));            // L-C9: the cap would lose the anchor and is undone
+    CHECK(has("c11_needle", "s1 needle_undone 1"));
+    CHECK(has("c11c_needle_kept", "s1 needle_capped 1"));
     CHECK(has("c11b_needle_off", "s1 needle_capped 0"));
     CHECK(has("c12_below_square", "s1 present below_square 1"));
     CHECK(has("c14_gate_only", "s1 gate_only 1"));
     CHECK(has("c15_veil", "s1 veil 20 150"));
     CHECK(has("c15b_veil_owner", "s1 veil 0 0"));
     CHECK(has("c15c_veil_ruin", "s1 veil 0 0"));
+    // r4
+    CHECK(has("c20_gov_square_front", "s1 seat 31 by_square 1"));
+    CHECK(has("c21_gov_last_resort", "s1 gov_stage 4 gov_missed 0"));
+    CHECK(has("c21b_gov_missed", "s1 gov_stage 0 gov_missed 1"));
+    CHECK(has("c22_shop_floor", "s1 shop_rows 21,22,23,25 shop_missed 0"));   // 25 (d2 565) before 23 and 24 (596 each), 23 before 24 by position
+    CHECK(has("c22b_shop_off", "s1 shop_rows - shop_missed 0"));
+    CHECK(has("c24d_town_temple", "s1 plot 31 1 surface direct"));
+    CHECK(has("c24e_capital_town", "s1 gov_stage 0 gov_missed 0"));
+    CHECK(has("c24f_both_kinds", "s1 present great 1"));
+    CHECK(has("c25a_city_6000", "s1 guild_halls n_g 4 placed 4 unplaced 0"));
+    CHECK(has("c25b_town_2999", "s1 guild_halls n_g 1 placed 1 unplaced 0"));
+    CHECK(has("c25c_town_3000", "s1 guild_halls n_g 2 placed 2 unplaced 0"));
+    CHECK(has("c25d_faerie_town", "s1 guild_halls n_g 0 placed 0 unplaced 0"));
+    CHECK(has("c26_mountain", "s1 form 2 relief 16000"));
+    CHECK(has("c26_mountain", "s1 present wall 0"));
+    CHECK(has("c26b_hill", "s1 form 1 relief 0"));
+    CHECK(has("c26c_mountain_at_bound", "s1 form 2 relief 16000"));
+    CHECK(has("c26d_hill_above_bound", "s1 form 1 relief 16000"));
 }
 
 }  // TEST_SUITE

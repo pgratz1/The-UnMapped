@@ -351,7 +351,7 @@ inline std::vector<std::string> example24_lines() {
 // --- 3 on stored parts (`PlanIndex::fronts`) and the scans of 22 -----------------------------------------------------------
 inline constexpr std::array<I64, 3> M_USES = {11, 12, 13};   // seat, temple, guild house
 inline bool m_use(I64 u, bool c056 = false) {   // P6-08c 3: the old seat (27) and the great building (30) join M
-    return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end() || (c056 && (u == 27 || u == 30));
+    return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end() || (c056 && (u == 27 || u == 30 || u == 31));   // r4: 31
 }
 // P6-08c: the rules of 0.56.0 for the scans of 10 to 15 (p6_08c_checks.hpp sets them).
 using RingFn = std::function<bool(const std::vector<Cell>& row, const std::vector<const Part*>& parts, Pt C, const std::vector<I64>& r,
@@ -558,7 +558,7 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t, const Rules0
         if (front) {
             for (std::size_t i = 0; i < v.parts.size(); ++i) {
                 const Part* q = v.parts[i];
-                if (q->kind == 7 && ((q->use >= 11 && q->use <= 15) || (q->use >= 17 && q->use <= (c056 ? 30 : 27))) && !part_fronts(v, i, fm, c056))
+                if (q->kind == 7 && ((q->use >= 11 && q->use <= 15) || (q->use >= 17 && q->use <= (c056 ? 32 : 27))) && !part_fronts(v, i, fm, c056))
                     out.hard.push_back("11: " + P + " plot " + d(static_cast<I64>(i + 1)) + " (use " + d(q->use) + ") does not front");
             }
         }
@@ -663,7 +663,8 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t, const Rules0
                 out.hard.push_back("14: " + P + " below plot " + d(static_cast<I64>(i + 1)) + " has no tunnel chain to C");
         }
         // 15: the anchor in the footprint (a stored world does not show which plans were recentred: B-26)
-        if (!inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true)) out.soft.push_back("15: " + P + " footprint does not hold its anchor");
+        // P6-08c r4 L-C9: no exemption at 0.56.0 (the needle cap is undone when the anchor would fall outside)
+        if (!inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true)) (c056 ? out.hard : out.soft).push_back("15: " + P + " footprint does not hold its anchor");
     }
     const I64 fmiss = meta_int(w, "plans.floor_missed", 0), cun = meta_int(w, "plans.civic_unplaced", 0), unr = meta_int(w, "plans.landmarks_unreached", 0);
     if (out.floor_short > fmiss) out.hard.push_back("13: " + d(out.floor_short) + " plans of a floor kind without a square, floor_missed " + d(fmiss));
