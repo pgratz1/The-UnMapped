@@ -597,6 +597,24 @@ void TerrainPreview::water_surface_open() {
         water_counts_.triangles += d.indices.size() / 3;
         return node;
     };
+    {
+        // V3D-12 r22: channel edges faded out over open water (the measure).
+        std::int64_t open = 0, bed = 0;
+        float ox = 0.0f, oz = 0.0f;
+        for (const TileWork& w : work) {
+            if (open == 0 && w.inland[0].open_edges > 0) {
+                ox = w.inland[0].open_edge_x;
+                oz = w.inland[0].open_edge_z;
+            }
+            open += w.inland[0].open_edges;
+            bed += w.inland[0].open_edges_bed;
+        }
+        water_open_edges_ = open;
+        godot::UtilityFunctions::print("TerrainPreview: water: r22 channel edge vertices faded over open water (over ", godot::String::num(terrain::OPEN_EDGE_M, 2),
+                                       " m deep) ", open, ", of them in the bed ", bed, open > 0 ? godot::String(", first at X ") + godot::String::num(ox, 1) + " Z " + godot::String::num(oz, 1) : godot::String(),
+                                       "; channel joints where the stained flag changes ", water_model().stain_switches, " (largest step of the stained share at a main-stem joint ",
+                                       godot::String::num(water_model().stain_joint_step, 3), ")");
+    }
     for (std::size_t t = 0; t < work.size(); ++t) {
         TileWork& w = work[t];
         for (int lod = 0; lod < 2; ++lod) {

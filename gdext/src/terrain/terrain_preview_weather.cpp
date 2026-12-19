@@ -13,6 +13,7 @@
 #include <cstring>
 #include <limits>
 
+#include <godot_cpp/classes/engine.hpp>
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/environment.hpp>
 #include <godot_cpp/classes/image.hpp>
@@ -45,6 +46,7 @@ std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec()
 std::int64_t to_mm(float v) { return static_cast<std::int64_t>(std::llround(static_cast<double>(v) * 1000.0)); }
 
 constexpr std::size_t PRECIP_CACHE_MAX = 64;
+constexpr int PRECIP_WARM_FRAMES = 12;  // r22: frames the drop shader is drawn (amount 0) after the world opens
 // r20 (8.4): the height map under the drops: 1 m a texel, the drops' cells
 // and a margin for the drift (a blizzard's flakes travel up to 28 m).
 constexpr double HMAP_STEP_M = 1.0;
@@ -69,7 +71,8 @@ TerrainPreview::SectionTime::~SectionTime() {
     const std::uint64_t us = now_usec() - t0;
     if (us >= 300) {
         char line[160];
-        std::snprintf(line, sizeof line, "TerrainPreview: time: %s %.2f ms", name, static_cast<double>(us) / 1000.0);
+        std::snprintf(line, sizeof line, "TerrainPreview: time: %s %.2f ms (frame %llu)", name, static_cast<double>(us) / 1000.0,
+                      static_cast<unsigned long long>(godot::Engine::get_singleton()->get_process_frames()));
         godot::UtilityFunctions::print(line);
     }
 }
@@ -105,6 +108,17 @@ void TerrainPreview::weather_open() {
     precip_cell_ = terrain::AnchorCell{-1, -1};
     precip_close();
     precip_quarter_ = -1;
+    precip_make_systems();
+    if (low_fog_ == nullptr && scene_.layout && fog_on()) {
+        // r22 (C): the low-fog pass made now and drawn as a no-op while the
+        // drops' shader warms (low_fog_update hides it after).
+        low_fog_make();
+        low_fog_mat_->set_shader_parameter("density", 0.0f);
+        low_fog_mat_->set_shader_parameter("sky_haze", 0.0f);
+        low_fog_mat_->set_shader_parameter("mist_on", false);
+        low_fog_->set_visible(true);
+        low_fog_warm_frames_ = PRECIP_WARM_FRAMES;
+    }
     weather_apply_values();
     apply_light();
     apply_fog();
@@ -182,6 +196,19 @@ std::string TerrainPreview::weather_status() const {
 }
 
 void TerrainPreview::weather_frame() {
+    if (low_fog_warm_frames_ > 0 && --low_fog_warm_frames_ == 0) {
+        if (godot::Node3D* v = view_node(); v != nullptr && v->is_inside_tree()) {
+            low_fog_update(v->get_global_position());  // r22: hidden unless wanted
+        }
+    }
+    if (precip_warm_frames_ > 0 && --precip_warm_frames_ == 0) {
+        // r22 (8.4): the warm-up is over: the systems as the weather wants them.
+        for (PrecipSystem& s : precip_) {
+            if (s.per_cell == 0 && s.node != nullptr) {
+                s.node->set_visible(false);
+            }
+        }
+    }
     godot::Node3D* view = view_node();
     if (view != nullptr && view->is_inside_tree()) {
         precip_update(view->get_global_position(), false);
@@ -217,6 +244,9 @@ int TerrainPreview::precip_drops_in_reach() const noexcept {
 }
 
 void TerrainPreview::precip_hide() {
+    if (precip_warm_frames_ > 0) {
+        return;  // r22: drawn (amount 0) while the shader warms
+    }
     for (PrecipSystem& s : precip_) {
         if (s.node != nullptr && s.node->is_visible()) {
             s.node->set_visible(false);
@@ -243,6 +273,7 @@ void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
         sigma = t ? terrain::snow_share_pm(*t, above_mm) : 0;
     }
     const int canopy = mood_applied_[terrain::mi(terrain::Mood::canopy)];
+    const SectionTime st_a("precip amounts");
     precip_now_ = terrain::precip_amounts(*w, sigma, canopy, above_mm, precip_opt_);
     // R8, 10.4 r17: the status when sigma crosses a multiple of 0.25.
     const int q = w->precip == terrain::Precip::snow ? 4 : precip_now_.sigma_pm / 250;
@@ -292,6 +323,7 @@ void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
         if (force || !(cell == precip_cell_) || per_cell != s.per_cell || s.node == nullptr || !s.node->is_visible()) {
             precip_rebuild(k, cell, per_cell);
         }
+        const SectionTime st_u(k == 0 ? "precip_set_uniforms rain" : "precip_set_uniforms snow");
         precip_set_uniforms(k);
     }
     precip_cell_ = cell;
@@ -366,6 +398,7 @@ void TerrainPreview::precip_set_uniforms(int kind) {
 void TerrainPreview::precip_map_start(terrain::AnchorCell cell) {
     precip_job_.busy = true;
     precip_job_.cell = cell;
+    precip_job_.vr = quality_ == terrain::Quality::vr;
     if (scripted_) {
         precip_map_task();
         precip_job_.task = -1;
@@ -408,6 +441,15 @@ void TerrainPreview::precip_map_task() {
     };
     precip_job_.map = terrain::build_precip_map(x0, z0, HMAP_STEP_M, N, ground, tris);
     precip_job_.tris = tris.size();
+    // r22: the drops of the map's cells, both kinds, the most a cell holds.
+    precip_job_.cells.clear();
+    for (const terrain::AnchorCell& c : terrain::precip_cells(cell, n)) {
+        for (int kind = 0; kind < 2; ++kind) {
+            PrecipCellCache e;
+            precip_cell_data(c, kind, precip_max_per_cell(kind, precip_job_.vr), e);
+            precip_job_.cells.push_back(std::move(e));
+        }
+    }
     precip_job_.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
 }
 
@@ -450,6 +492,17 @@ bool TerrainPreview::precip_map_collect(bool wait) {
     precip_hmap_hi_ = m.hi;
     precip_hmap_cell_ = precip_job_.cell;
     precip_hmap_usec_ = precip_job_.usec;
+    // r22: the cells' drops into the cache (replacing the same cell and kind; oldest out first).
+    for (PrecipCellCache& e : precip_job_.cells) {
+        precip_cache_.erase(std::remove_if(precip_cache_.begin(), precip_cache_.end(),
+                                           [&](const PrecipCellCache& o) { return o.cell == e.cell && o.kind == e.kind; }),
+                            precip_cache_.end());
+        precip_cache_.push_back(std::move(e));
+    }
+    precip_job_.cells.clear();
+    if (precip_cache_.size() > PRECIP_CACHE_MAX) {
+        precip_cache_.erase(precip_cache_.begin(), precip_cache_.begin() + static_cast<std::ptrdiff_t>(precip_cache_.size() - PRECIP_CACHE_MAX));
+    }
     return true;
 }
 
@@ -461,15 +514,61 @@ void TerrainPreview::precip_close() {
     precip_hmap_cell_ = terrain::AnchorCell{-1, -1};
 }
 
-void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell) {
-    const SectionTime st_all(kind == 0 ? "precip_rebuild rain" : "precip_rebuild snow");
-    PrecipSystem& s = precip_[static_cast<std::size_t>(kind)];
-    const bool snow = kind == 1;
+int TerrainPreview::precip_max_per_cell(int kind, bool vr) noexcept {
+    return kind == 0 ? std::max(terrain::precip_per_cell(terrain::Precip::rain, vr), terrain::precip_per_cell(terrain::Precip::heavy, vr))
+                     : std::max(terrain::snow_per_cell(false, vr), terrain::snow_per_cell(true, vr));
+}
+
+void TerrainPreview::precip_cell_data(terrain::AnchorCell c, int kind, int count, PrecipCellCache& e) const {
     const int n = scene_.layout->n;
-    if (s.node == nullptr) {
-        godot::Ref<godot::Shader> shader;
-        shader.instantiate();
-        shader->set_code(terrain::precip_shader_code());
+    std::vector<terrain::Drop> drops;
+    drops.reserve(static_cast<std::size_t>(count));
+    terrain::cell_drops(c, n, kind == 1 ? terrain::SNOW_KEY : terrain::RAIN_KEY, count, drops);
+    e.cell = c;
+    e.kind = kind;
+    e.per_cell = count;
+    e.data.resize(drops.size() * 16);
+    e.lo_y = std::numeric_limits<float>::max();
+    e.hi_y = -std::numeric_limits<float>::max();
+    for (std::size_t i = 0; i < drops.size(); ++i) {
+        const terrain::Drop& d = drops[i];
+        const auto X = static_cast<float>(static_cast<double>(d.x_mm) / 1000.0);
+        const auto Z = static_cast<float>(static_cast<double>(d.z_mm) / 1000.0);
+        // The column ends on the drawn ground, a water surface or the sea.
+        float Y = std::max(terrain::SEA_LEVEL_M, terrain::ground_top(scene_.field, X, Z));
+        if (const std::optional<float> wl = water_level_at(X, Z)) {
+            Y = std::max(Y, *wl);
+        }
+        float* p = e.data.data() + i * 16;
+        p[0] = 1.0f; p[1] = 0.0f; p[2] = 0.0f; p[3] = X;
+        p[4] = 0.0f; p[5] = 1.0f; p[6] = 0.0f; p[7] = Y;
+        p[8] = 0.0f; p[9] = 0.0f; p[10] = 1.0f; p[11] = Z;
+        p[12] = d.phase;
+        p[13] = d.threshold;
+        p[14] = d.wob_a;
+        p[15] = d.wob_b;
+        e.lo_y = std::min(e.lo_y, Y);
+        e.hi_y = std::max(e.hi_y, Y);
+    }
+}
+
+void TerrainPreview::precip_make_systems() {
+    if (precip_[0].node != nullptr || !scene_.layout) {
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    shader->set_code(terrain::precip_shader_code());
+    // A one-texel stand-in for the height map until the first is in (the
+    // pipeline does not depend on the texture; the uniform set does).
+    godot::PackedByteArray texel;
+    texel.resize(8);
+    texel.fill(0);
+    const godot::Ref<godot::ImageTexture> stand_in = godot::ImageTexture::create_from_image(godot::Image::create_from_data(1, 1, false, godot::Image::FORMAT_RGF, texel));
+    const float g = terrain::ground_top(scene_.field, start_.x, start_.z);
+    for (int kind = 0; kind < 2; ++kind) {
+        PrecipSystem& s = precip_[static_cast<std::size_t>(kind)];
+        const bool snow = kind == 1;
         s.mat.instantiate();
         s.mat->set_shader(shader);
         s.mat->set_shader_parameter("snow", snow);
@@ -482,6 +581,9 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
         s.mat->set_shader_parameter("width", snow ? terrain::SNOW_SIZE_M : terrain::RAIN_WIDTH_M);
         s.mat->set_shader_parameter("streak", terrain::RAIN_LENGTH_M);
         s.mat->set_shader_parameter("alpha", snow ? terrain::SNOW_ALPHA : terrain::RAIN_ALPHA);
+        s.mat->set_shader_parameter("hmap", stand_in);
+        s.mat->set_shader_parameter("hmap_near", stand_in);
+        s.mat->set_shader_parameter("amount", 0.0f);  // the warm-up draws nothing
         s.uniforms.fill(-1.0f);
         godot::Ref<godot::QuadMesh> quad;
         quad.instantiate();
@@ -490,65 +592,46 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
         s.mm->set_transform_format(godot::MultiMesh::TRANSFORM_3D);
         s.mm->set_use_custom_data(true);
         s.mm->set_mesh(quad);
+        // The warm-up's one drop at the start (amount 0: none shown).
+        godot::PackedFloat32Array one;
+        one.resize(16);
+        float* p = one.ptrw();
+        const float d[16] = {1.0f, 0.0f, 0.0f, start_.x, 0.0f, 1.0f, 0.0f, g, 0.0f, 0.0f, 1.0f, start_.z, 0.5f, 0.99f, 0.5f, 0.5f};
+        std::copy(std::begin(d), std::end(d), p);
+        s.mm->set_instance_count(1);
+        s.mm->set_buffer(one);
         s.node = memnew(godot::MultiMeshInstance3D);
         s.node->set_name(snow ? "Snow" : "Rain");
         s.node->set_multimesh(s.mm);
         s.node->set_material_override(s.mat);
         s.node->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+        s.node->set_custom_aabb(godot::AABB(godot::Vector3(-1.0e5f, -1.0e4f, -1.0e5f), godot::Vector3(2.0e5f, 2.0e4f, 2.0e5f)));
+        s.node->set_visible(true);
+        s.per_cell = 0;
         add_child(s.node);  // R6: never under the camera or head
     }
+    precip_warm_frames_ = PRECIP_WARM_FRAMES;
+}
+
+void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell) {
+    const SectionTime st_all(kind == 0 ? "precip_rebuild rain" : "precip_rebuild snow");
+    precip_make_systems();
+    PrecipSystem& s = precip_[static_cast<std::size_t>(kind)];
+    const int n = scene_.layout->n;
     s.per_cell = per_cell;
     const std::vector<terrain::AnchorCell> cells = terrain::precip_cells(cell, n);
     const auto cached = [&](terrain::AnchorCell c) {
         return std::find_if(precip_cache_.begin(), precip_cache_.end(),
-                            [&](const PrecipCellCache& e) { return e.cell == c && e.kind == kind && e.per_cell == per_cell; });
+                            [&](const PrecipCellCache& e) { return e.cell == c && e.kind == kind && e.per_cell >= per_cell; });
     };
-    const auto in_cells = [&](const PrecipCellCache& e) {
-        return e.kind == kind && e.per_cell == per_cell && std::find(cells.begin(), cells.end(), e.cell) != cells.end();
-    };
-    std::size_t missing = 0;
+    // r22: the map's job lays out its cells' drops; a cell missing here (a
+    // test placing the drops by hand) is laid out now.
     for (const terrain::AnchorCell& c : cells) {
-        missing += cached(c) == precip_cache_.end() ? 1u : 0u;
-    }
-    // Make room: the oldest entries not among this rebuild's cells go first.
-    for (auto it = precip_cache_.begin(); it != precip_cache_.end() && precip_cache_.size() + missing > PRECIP_CACHE_MAX;) {
-        it = in_cells(*it) ? it + 1 : precip_cache_.erase(it);
-    }
-    std::vector<terrain::Drop> drops;
-    for (const terrain::AnchorCell& c : cells) {
-        if (cached(c) != precip_cache_.end()) {
-            continue;
+        if (cached(c) == precip_cache_.end()) {
+            PrecipCellCache e;
+            precip_cell_data(c, kind, std::max(per_cell, precip_max_per_cell(kind, quality_ == terrain::Quality::vr)), e);
+            precip_cache_.push_back(std::move(e));
         }
-        drops.clear();
-        terrain::cell_drops(c, n, snow ? terrain::SNOW_KEY : terrain::RAIN_KEY, per_cell, drops);
-        PrecipCellCache e;
-        e.cell = c;
-        e.kind = kind;
-        e.per_cell = per_cell;
-        e.data.resize(drops.size() * 16);
-        e.lo_y = std::numeric_limits<float>::max();
-        e.hi_y = -std::numeric_limits<float>::max();
-        for (std::size_t i = 0; i < drops.size(); ++i) {
-            const terrain::Drop& d = drops[i];
-            const auto X = static_cast<float>(static_cast<double>(d.x_mm) / 1000.0);
-            const auto Z = static_cast<float>(static_cast<double>(d.z_mm) / 1000.0);
-            // The column ends on the drawn ground, a water surface or the sea.
-            float Y = std::max(terrain::SEA_LEVEL_M, terrain::ground_top(scene_.field, X, Z));
-            if (const std::optional<float> wl = water_level_at(X, Z)) {
-                Y = std::max(Y, *wl);
-            }
-            float* p = e.data.data() + i * 16;
-            p[0] = 1.0f; p[1] = 0.0f; p[2] = 0.0f; p[3] = X;
-            p[4] = 0.0f; p[5] = 1.0f; p[6] = 0.0f; p[7] = Y;
-            p[8] = 0.0f; p[9] = 0.0f; p[10] = 1.0f; p[11] = Z;
-            p[12] = d.phase;
-            p[13] = d.threshold;
-            p[14] = d.wob_a;
-            p[15] = d.wob_b;
-            e.lo_y = std::min(e.lo_y, Y);
-            e.hi_y = std::max(e.hi_y, Y);
-        }
-        precip_cache_.push_back(std::move(e));
     }
     std::vector<const PrecipCellCache*> parts;
     parts.reserve(cells.size());
@@ -557,9 +640,11 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
             parts.push_back(&*it);
         }
     }
+    // A cell's first per_cell drops (the drops are keyed by their number).
+    const std::size_t take = static_cast<std::size_t>(per_cell) * 16;
     std::size_t total = 0;
     for (const PrecipCellCache* e : parts) {
-        total += e->data.size();
+        total += std::min(take, e->data.size());
     }
     godot::PackedFloat32Array buf;
     buf.resize(static_cast<int64_t>(total));
@@ -567,8 +652,9 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
     float lo_y = std::numeric_limits<float>::max();
     float hi_y = -std::numeric_limits<float>::max();
     for (const PrecipCellCache* e : parts) {
-        std::copy(e->data.begin(), e->data.end(), w);
-        w += e->data.size();
+        const std::size_t k = std::min(take, e->data.size());
+        std::copy(e->data.begin(), e->data.begin() + static_cast<std::ptrdiff_t>(k), w);
+        w += k;
         lo_y = std::min(lo_y, e->lo_y);
         hi_y = std::max(hi_y, e->hi_y);
     }

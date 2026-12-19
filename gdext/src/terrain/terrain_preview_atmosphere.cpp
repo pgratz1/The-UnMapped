@@ -425,8 +425,12 @@ void TerrainPreview::atmosphere_after_jump() {
             mood_update(view->get_global_position(), true);
         }
         {
+            // r22 (C): the new place's mist window on a worker (it was built
+            // on this thread: 5 to 8 ms in a jump's frame); until it is in, no
+            // mist (the old window does not reach the new place). Scripted
+            // runs and checks still build it at once.
             const SectionTime st("jump wind_update");
-            wind_update(view->get_global_position(), true);
+            wind_update(view->get_global_position(), scripted_ || check_run_ != nullptr);
         }
         {
             const SectionTime st("jump low_fog_update");
@@ -701,6 +705,48 @@ double TerrainPreview::low_ground_at(float x, float z) {
 
 bool TerrainPreview::low_fog_visible() const { return low_fog_ != nullptr && low_fog_->is_visible(); }
 
+void TerrainPreview::low_fog_make() {
+    // V3D-14 r22 (C): made when the world opens (weather_open) and drawn as
+    // a no-op (density, haze and mist off) for its first frames, so the first
+    // place that wants low fog or mist (a tour jump) neither compiles the
+    // shader on this thread (16 ms) nor builds its pipeline.
+    if (low_fog_ != nullptr) {
+        return;
+    }
+    godot::Ref<godot::Shader> shader;
+    shader.instantiate();
+    std::string code = terrain::low_fog_mist_shader_code(mist_built());  // 7.5: the march, or part 2's text
+    if (mist_built() && !godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").is_empty()) {
+        // Engineer's aid (tuning): the mist's optical depth as grey, opaque.
+        const std::size_t at = code.find("\tALPHA = min(a, max_alpha);");
+        if (at != std::string::npos) {
+            const std::string mode(godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").utf8().get_data());
+            if (mode == "n") {  // the noise and the place weight at the hit point
+                code.replace(at, 28,
+                             "\tvec3 hp = eye + dir * min(dist, 200.0);\n\tvec2 hq = hp.xz - mist_off;\n"
+                             "\tvec4 hc = textureLod(mist_tex, (hp.xz - mist_rect.xy) * mist_rect.z, 0.0);\n"
+                             "\tALBEDO = vec3(textureLod(mist_noise, hq / (mist_scale.x * 64.0), 0.0).r, max(max(hc.r * mist_time.x, hc.g * mist_time.y), hc.b * mist_time.z), 0.0);\n\tALPHA = 1.0;");
+            } else {
+                code.replace(at, 28, "\tALBEDO = vec3(mist_on ? 1.0 - exp(-mist_tau(eye, dir, dist)) : 0.0, tl > 0.0 ? 0.3 : 0.0, 0.0);\n\tALPHA = 1.0;");
+            }
+        }
+    }
+    shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
+    low_fog_mat_.instantiate();
+    low_fog_mat_->set_shader(shader);
+    low_fog_mat_->set_render_priority(126);  // after every other transparent surface but the fairy motes (6.14), which fog themselves
+    godot::Ref<godot::QuadMesh> quad;
+    quad.instantiate();
+    quad->set_size(godot::Vector2(2.0f, 2.0f));
+    low_fog_ = memnew(godot::MeshInstance3D);
+    low_fog_->set_name("LowFog");
+    low_fog_->set_mesh(quad);
+    low_fog_->set_material_override(low_fog_mat_);
+    low_fog_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
+    low_fog_->set_custom_aabb(godot::AABB(godot::Vector3(-1.0e6f, -1.0e5f, -1.0e6f), godot::Vector3(2.0e6f, 2.0e5f, 2.0e6f)));
+    add_child(low_fog_);
+}
+
 void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     // The pass is drawn only while a mood asks for low fog or sky haze, so
     // with every weight 0 (and with --moods off) nothing changes.
@@ -709,45 +755,12 @@ void TerrainPreview::low_fog_update(const godot::Vector3& head) {
     const bool mist_wants = mist_on() && mist_near_ > 0 && mist_window_.valid();
     const bool want = fog_on() && (ml.low_fog > 0.0 || ml.sky_haze > 0.0 || mist_wants) && scene_.layout;
     if (!want) {
-        if (low_fog_ != nullptr && low_fog_->is_visible()) {
+        if (low_fog_ != nullptr && low_fog_->is_visible() && low_fog_warm_frames_ <= 0) {
             low_fog_->set_visible(false);
         }
         return;
     }
-    if (low_fog_ == nullptr) {
-        godot::Ref<godot::Shader> shader;
-        shader.instantiate();
-        std::string code = terrain::low_fog_mist_shader_code(mist_built());  // 7.5: the march, or part 2's text
-        if (mist_built() && !godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").is_empty()) {
-            // Engineer's aid (tuning): the mist's optical depth as grey, opaque.
-            const std::size_t at = code.find("\tALPHA = min(a, max_alpha);");
-            if (at != std::string::npos) {
-                const std::string mode(godot::OS::get_singleton()->get_environment("UNMAPPED_MIST_DEBUG").utf8().get_data());
-                if (mode == "n") {  // the noise and the place weight at the hit point
-                    code.replace(at, 28,
-                                 "\tvec3 hp = eye + dir * min(dist, 200.0);\n\tvec2 hq = hp.xz - mist_off;\n"
-                                 "\tvec4 hc = textureLod(mist_tex, (hp.xz - mist_rect.xy) * mist_rect.z, 0.0);\n"
-                                 "\tALBEDO = vec3(textureLod(mist_noise, hq / (mist_scale.x * 64.0), 0.0).r, max(max(hc.r * mist_time.x, hc.g * mist_time.y), hc.b * mist_time.z), 0.0);\n\tALPHA = 1.0;");
-                } else {
-                    code.replace(at, 28, "\tALBEDO = vec3(mist_on ? 1.0 - exp(-mist_tau(eye, dir, dist)) : 0.0, tl > 0.0 ? 0.3 : 0.0, 0.0);\n\tALPHA = 1.0;");
-                }
-            }
-        }
-        shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
-        low_fog_mat_.instantiate();
-        low_fog_mat_->set_shader(shader);
-        low_fog_mat_->set_render_priority(126);  // after every other transparent surface but the fairy motes (6.14), which fog themselves
-        godot::Ref<godot::QuadMesh> quad;
-        quad.instantiate();
-        quad->set_size(godot::Vector2(2.0f, 2.0f));
-        low_fog_ = memnew(godot::MeshInstance3D);
-        low_fog_->set_name("LowFog");
-        low_fog_->set_mesh(quad);
-        low_fog_->set_material_override(low_fog_mat_);
-        low_fog_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
-        low_fog_->set_custom_aabb(godot::AABB(godot::Vector3(-1.0e6f, -1.0e5f, -1.0e6f), godot::Vector3(2.0e6f, 2.0e5f, 2.0e6f)));
-        add_child(low_fog_);
-    }
+    low_fog_make();
     low_fog_top_ = low_ground_at(head.x, head.z) + terrain::LOW_FOG_TOP_M;
     low_fog_mat_->set_shader_parameter("fog_colour", godot::Color(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2])));
     low_fog_mat_->set_shader_parameter("density", static_cast<float>(ml.low_fog));

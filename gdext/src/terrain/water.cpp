@@ -1,4 +1,5 @@
 #include "terrain/water.hpp"
+#include "terrain/water_edges.hpp"
 
 #include <algorithm>
 #include <charconv>
@@ -1257,6 +1258,15 @@ float WaterModel::channel_white(std::uint32_t piece, const PieceHit& h) const no
     }
     const float f = static_cast<float>(static_cast<double>(h.j * h.b + h.a) / static_cast<double>(4 * h.b));
     return piece_white_in[piece] + std::clamp(f, 0.0f, 1.0f) * (piece_white_out[piece] - piece_white_in[piece]);
+}
+
+// V3D-12 r22: the stained share along a channel piece (0 clear, 1 stained).
+float WaterModel::channel_stain(std::uint32_t piece, const PieceHit& h) const noexcept {
+    if (piece >= piece_stain_in.size()) {
+        return 0.0f;
+    }
+    const float f = static_cast<float>(static_cast<double>(h.j * h.b + h.a) / static_cast<double>(4 * h.b));
+    return piece_stain_in[piece] + std::clamp(f, 0.0f, 1.0f) * (piece_stain_out[piece] - piece_stain_in[piece]);
 }
 
 bool WaterModel::rocky_at(float X, float Z) const noexcept {
@@ -3590,6 +3600,8 @@ WaterModel build_water_model(const WaterBuild& b_in) {
         const std::size_t np = m.net.pieces.size();
         m.piece_white_in.assign(np, 0.0f);
         m.piece_white_out.assign(np, 0.0f);
+        m.piece_stain_in.assign(np, 0.0f);
+        m.piece_stain_out.assign(np, 0.0f);
         std::vector<float> raw(np, 0.0f);
         std::vector<std::int32_t> up(np, -1);
         std::vector<std::int32_t> dn(np, -1);
@@ -3615,24 +3627,46 @@ WaterModel build_water_model(const WaterBuild& b_in) {
                 }
             }
         }
-        for (int pass = 0; pass < 2; ++pass) {
-            std::vector<float> sm(raw);
+        // V3D-12 r22: the stained share (5.2) the same way, so a stream whose
+        // pieces alternate between stained and clear (along a fen's edge)
+        // changes colour smoothly along its length instead of in straight
+        // lines between the grid's vertices at each piece's end.
+        std::vector<float> stain(np, 0.0f);
+        for (std::size_t i = 0; i < np; ++i) {
+            stain[i] = m.net.pieces[i].stained ? 1.0f : 0.0f;
+        }
+        auto smooth_ends = [&](std::vector<float>& v, std::vector<float>& v_in, std::vector<float>& v_out) {
+            for (int pass = 0; pass < 2; ++pass) {
+                std::vector<float> sm(v);
+                for (std::size_t i = 0; i < np; ++i) {
+                    if (!m.net.pieces[i].is_channel()) {
+                        continue;
+                    }
+                    const float a = up[i] >= 0 ? v[static_cast<std::size_t>(up[i])] : v[i];
+                    const float c = dn[i] >= 0 ? v[static_cast<std::size_t>(dn[i])] : v[i];
+                    sm[i] = 0.25f * a + 0.5f * v[i] + 0.25f * c;
+                }
+                v.swap(sm);
+            }
             for (std::size_t i = 0; i < np; ++i) {
                 if (!m.net.pieces[i].is_channel()) {
                     continue;
                 }
-                const float a = up[i] >= 0 ? raw[static_cast<std::size_t>(up[i])] : raw[i];
-                const float c = dn[i] >= 0 ? raw[static_cast<std::size_t>(dn[i])] : raw[i];
-                sm[i] = 0.25f * a + 0.5f * raw[i] + 0.25f * c;
+                v_in[i] = up[i] >= 0 ? 0.5f * (v[i] + v[static_cast<std::size_t>(up[i])]) : v[i];
+                v_out[i] = dn[i] >= 0 ? 0.5f * (v[i] + v[static_cast<std::size_t>(dn[i])]) : v[i];
             }
-            raw.swap(sm);
-        }
+        };
+        smooth_ends(raw, m.piece_white_in, m.piece_white_out);
         for (std::size_t i = 0; i < np; ++i) {
-            if (!m.net.pieces[i].is_channel()) {
-                continue;
+            if (m.net.pieces[i].is_channel() && dn[i] >= 0 && m.net.pieces[static_cast<std::size_t>(dn[i])].stained != m.net.pieces[i].stained) {
+                ++m.stain_switches;
             }
-            m.piece_white_in[i] = up[i] >= 0 ? 0.5f * (raw[i] + raw[static_cast<std::size_t>(up[i])]) : raw[i];
-            m.piece_white_out[i] = dn[i] >= 0 ? 0.5f * (raw[i] + raw[static_cast<std::size_t>(dn[i])]) : raw[i];
+        }
+        smooth_ends(stain, m.piece_stain_in, m.piece_stain_out);
+        for (std::size_t i = 0; i < np; ++i) {
+            if (m.net.pieces[i].is_channel() && dn[i] >= 0 && up[static_cast<std::size_t>(dn[i])] == static_cast<std::int32_t>(i)) {  // main-stem joints
+                m.stain_joint_step = std::max(m.stain_joint_step, std::fabs(m.piece_stain_out[i] - m.piece_stain_in[static_cast<std::size_t>(dn[i])]));
+            }
         }
     }
     // r4 (finding 1): the flow coordinate along the net, downstream first.
@@ -3984,7 +4018,21 @@ int surface_tiles(const WaterModel& m) noexcept {
 
 InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf) {
     InlandVertex out;
-    const std::int32_t w = m.level_at_vertex(xf, zf);
+    std::int32_t w = m.level_at_vertex(xf, zf);
+    if (w == NO_LEVEL && m.carve) {
+        // V3D-12 r22 (3.7 amended, drawing only): the inland mesh draws a
+        // channel's level out to hc + channel_level_reach_mm (1.5 s, more
+        // than a diagonal step), so every vertex of its bed has all eight
+        // neighbours drawn and the alpha-0 edge vertices lie past the bed,
+        // under the bank; with hc + s an edge vertex could stand in the bed
+        // and the surface faded out across open water along the grid's
+        // lines. The level grid (water_level, water_cover, the ribbons'
+        // meeting with other water) keeps hc + s.
+        const NearPiece rp = m.nearest(m.vertex_mm(xf, zf), true, false);
+        if (rp.piece >= 0 && rp.hit.r <= rp.half + channel_level_reach_mm(m.grid.s_mm) && m.lake_of_vertex(xf, zf) < 0 && !m.pool_at_vertex(xf, zf)) {
+            w = static_cast<std::int32_t>(level_at(m.net.pieces[static_cast<std::size_t>(rp.piece)], rp.hit));
+        }
+    }
     if (w == NO_LEVEL) {
         return out;
     }
@@ -4045,9 +4093,14 @@ InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf,
     const PointMm& A = p.p[static_cast<std::size_t>(np.hit.j)];
     const PointMm& B = p.p[static_cast<std::size_t>(np.hit.j + 1)];
     const auto t = unit(B.x - A.x, B.z - A.z);
-    out.custom0 = {t[0], t[1], static_cast<float>(river_speed_mms(p.cls)) / 1000.0f,
-                   static_cast<float>(p.stained ? SurfaceKind::stained_river : SurfaceKind::river)};
+    // r22 (water): every channel vertex is of kind river; its stained share is the
+    // smooth weight `stain` (UV2.y), not the piece's kind, which switched in
+    // a straight line where two pieces met (and passed through the stained
+    // lake kind on a triangle that mixed them).
+    out.custom0 = {t[0], t[1], static_cast<float>(river_speed_mms(p.cls)) / 1000.0f, static_cast<float>(SurfaceKind::river)};
+    out.stain = m.channel_stain(static_cast<std::uint32_t>(np.piece), np.hit);
     out.drawn = true;
+    out.past_bed = static_cast<float>(np.hit.r - np.half) / 1000.0f;
     out.white = m.channel_white(static_cast<std::uint32_t>(np.piece), np.hit);  // r6: riffles
     out.white = std::max(out.white, m.joint_foam(static_cast<float>(v.x) / 1000.0f, static_cast<float>(v.z) / 1000.0f));  // r14: a white stream in
     const float q = static_cast<float>(static_cast<double>(np.hit.j * np.hit.b + np.hit.a) / static_cast<double>(4 * np.hit.b));
@@ -4144,9 +4197,19 @@ WaterMeshData inland_tile(const WaterModel& m, const FieldMm& uncarved, int tx, 
         out.positions.push_back(static_cast<float>(v.z) / 1000.0f);
         out.custom0.insert(out.custom0.end(), w.custom0.begin(), w.custom0.end());
         out.alpha.push_back(w.pool ? w.alpha : w.alpha * inland_edge_alpha(level, ground, edge));
+        if (lod == 0 && !w.pool && edge && w.alpha > EDGE_ALPHA_ZERO && level - ground > OPEN_EDGE_M &&
+            (c + 1 < cols || x1 == m.grid.v - 1) && (r + 1 < rows || z1 == m.grid.v - 1)) {
+            if (out.open_edges == 0) {
+                const PointMm q = m.vertex_mm(x0 + c * step, z0 + r * step);
+                out.open_edge_x = static_cast<float>(q.x) / 1000.0f;
+                out.open_edge_z = static_cast<float>(q.z) / 1000.0f;
+            }
+            ++out.open_edges;
+            out.open_edges_bed += w.past_bed <= 0.0f ? 1 : 0;
+        }
         // r3 A and D: UV = (thickness, the sea's look); r4: signed.
         out.uv.insert(out.uv.end(), {level - ground, w.sea});
-        out.uv2.insert(out.uv2.end(), {0.0f, 0.0f});
+        out.uv2.insert(out.uv2.end(), {0.0f, w.stain});  // r22 (water): UV2.y the channel's stained share
         out.white.push_back(w.white);
         out.edge.push_back(0.0f);
         // r10 (item 1): COLOR.b 1 at a pool's outlet: the shader holds the
@@ -7493,6 +7556,7 @@ varying float v_edge;
 varying float v_rim;
 varying float v_stone;
 varying float v_mud;
+varying float v_stain;
 varying float v_far;
 
 // r4: the ground on the drawn triangulation at world XZ; ok false outside the atlas.
@@ -7658,6 +7722,7 @@ void vertex() {
     v_rim = 0.0;
     v_stone = 0.0;
     v_mud = 0.0;
+    v_stain = 0.0;
     v_far = 1.0;
     if (sea) {
         c0 = vec4(wind, 0.0, -1.0);
@@ -7669,6 +7734,9 @@ void vertex() {
         v_white = COLOR.r;
         v_edge = COLOR.g;
         v_rim = COLOR.b;
+        if (CUSTOM0.w > 0.5 && CUSTOM0.w < 3.5) {
+            v_stain = clamp(UV2.y, 0.0, 1.0);  // r22 (water): a channel's stained share
+        }
         if (CUSTOM0.w > 3.5) {
             v_base = UV2.y;
             v_mud = clamp(fract(UV2.x) / 0.4, 0.0, 1.0);  // r14: MUD_UV_SPAN
@@ -7765,8 +7833,10 @@ void fragment() {
         sh = st ? stained_shallow : lake_shallow; dp = st ? stained_deep : lake_deep; len = st ? 1.0 : 2.0;
         dir = wind; sc1 = 7.0; sp1 = 0.05; sc2 = 19.0; sp2 = 0.03; strength = 0.15; rough = 0.04;
     } else if (!ribbon) {
-        bool st = kind > 2.5;
-        sh = st ? stained_shallow : river_shallow; dp = st ? stained_deep : river_deep; len = st ? 1.0 : 1.5;
+        // V3D-12 r22: the stained share a smooth weight along the stream
+        // (v_stain), not the kind (a stained river's 3 is no longer drawn).
+        float st = max(v_stain, kind > 2.5 ? 1.0 : 0.0);
+        sh = mix(river_shallow, stained_shallow, st); dp = mix(river_deep, stained_deep, st); len = mix(1.5, 1.0, st);
         dir = c0.xy; sc1 = 5.0; sp1 = c0.z; sc2 = 13.0; sp2 = 0.6 * c0.z; strength = 0.25; rough = 0.10;
     } else {
         bool st = kbase > 4.5 && kbase < 5.5;

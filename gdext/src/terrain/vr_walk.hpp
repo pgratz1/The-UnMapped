@@ -33,6 +33,21 @@ inline constexpr double VR_STEP_DOWN_MPS = 3.0;   // and down (off a log or rock
 // VR_STEP_UP_MPS left the eye up to 1.5 m inside the rock. One step up is
 // still eased whole.
 inline constexpr double VR_LIFT_LAG_M = STEP_UP_M;
+// r11 (16.11; Paul's headset run of 2026-12-19 after r10, seated, the eye
+// about 1.15 m over the feet: "I seemed to sink in and get pushed back"):
+// the view's feet are the feet less an ease that only a step makes. A rise
+// of the feet steeper than a walkable rock slope (ROCK_SLOPE_MAX times the
+// frame's horizontal move) is a step: its excess is eased (VR_STEP_TAU,
+// VR_STEP_UP_MPS, at most VR_LIFT_LAG_M); a climb along a rock or the
+// ground is followed exactly, so running up or across a rock never leaves
+// the view behind; a drop likewise eases down (VR_STEP_DOWN_MPS). The ease
+// never puts the eye lower than VR_EYE_CLEAR_M over any surface the feet
+// could stand on within VR_EYE_CLEAR_R_M of the head (ground and rock tops
+// up to a step over the feet: higher rock is a wall the body keeps off), so
+// the eye never enters a rock it climbs onto; it never lifts the view above
+// the feet (a player crouching in the room keeps his height).
+inline constexpr double VR_EYE_CLEAR_M = 0.15;
+inline constexpr double VR_EYE_CLEAR_R_M = 0.35;
 // r6 (16.5): the jump on the right stick pushed up (y forward), on foot only:
 // above VR_JUMP_ON with y dominant (y > |x|, so a snap turn never jumps),
 // armed again below VR_JUMP_OFF (one push, one jump). The flat walk's jump
@@ -55,6 +70,9 @@ struct VrWalk {
     double vy = 0.0;           // m/s, up positive
     bool jump_armed = true;    // the right stick came back below VR_JUMP_OFF
     double ground_f = 0.0;     // the feet when last standing (the air's climb, as the flat walk)
+    // r11 (16.11): the view's feet are feet - ease (positive: the view below
+    // the feet after a step up; negative: above them after a step down).
+    double ease = 0.0;
 };
 
 struct VrWalkEvents {
@@ -71,6 +89,8 @@ struct VrWalkEvents {
     bool landed = false;     // r6: a jump ended on the ground or a top
     bool bumped = false;     // r6: a rise stopped by a branch or a rock above the head
     double rise = 0.0;       // r6: the feet's rise this frame on foot (m; the exit line's largest)
+    bool rim = false;        // r11: stepping down, the feet held where the body fits (16.11)
+    bool placed = false;     // r11: a landing from flight inside a solid was a placement
 };
 
 // One frame. `world` null or without shapes: vr_step unchanged (the lift is
@@ -89,5 +109,10 @@ void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGro
 
 // The lift's step towards `target` over dt (VR_STEP_TAU, rate-limited).
 [[nodiscard]] double vr_lift_toward(double lift, double target, double dt) noexcept;
+
+// r11 (16.11): the highest surface the feet could stand on (ground, rock tops
+// at most `limit`) at (x, z) and on two rings round it out to
+// VR_EYE_CLEAR_R_M.
+[[nodiscard]] double vr_surface_near(const CollideWorld& w, const VrGround& ground, double x, double z, double limit);
 
 }  // namespace unmapped::terrain

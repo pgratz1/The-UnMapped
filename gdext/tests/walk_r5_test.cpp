@@ -394,7 +394,8 @@ TEST_CASE("U437 r5: VR collision: blocked by a trunk, slides, steps onto a low r
             CHECK(r.head().z < -2.5);
             CHECK(r.w.feet == doctest::Approx(h).epsilon(1e-6));
             CHECK(r.s.origin.y == doctest::Approx(h).epsilon(1e-3));
-            CHECK(max_rise <= VR_STEP_UP_MPS * dt + 1e-9);
+            // r11 (16.11): the part of a frame's rise a walkable slope allows is followed at once.
+            CHECK(max_rise <= VR_STEP_UP_MPS * dt + ROCK_SLOPE_MAX * VR_WALK_MPS * dt + 0.01 + 1e-9);
             CHECK(max_rise > 0.0);
         } else {
             CHECK(r.head().z >= -1.5 + VR_BODY_R_M - 0.02);
@@ -411,7 +412,7 @@ TEST_CASE("U437 r5: VR collision: blocked by a trunk, slides, steps onto a low r
             }
             CHECK(r.head().z < -4.5);
             CHECK(r.s.origin.y == doctest::Approx(0.0));
-            CHECK(max_drop <= VR_STEP_DOWN_MPS * dt + 1e-9);
+            CHECK(max_drop <= VR_STEP_DOWN_MPS * dt + ROCK_SLOPE_MAX * VR_WALK_MPS * dt + 0.01 + 1e-9);
         }
     }
     // r6 (16.5): the room's movement is resolved too; U438 (walk_r6_test.cpp) covers it.

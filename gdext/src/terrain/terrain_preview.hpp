@@ -1624,6 +1624,10 @@ private:
     std::vector<VrTestStick> vr_test_stick_;  // UNMAPPED_VR_TEST_STICK (test only)
     std::vector<VrTestStick> vr_test_right_;  // r6: UNMAPPED_VR_TEST_RIGHT, the right stick (test only)
     std::vector<VrTestStick> vr_test_lean_;   // r6: UNMAPPED_VR_TEST_LEAN, the head's room offset x, z ramped in (test only)
+    int vr_place_pending_ = 0;  // V3D-15 r11: a tour's placement waits for its cells (frames waited + 1; 0 none)
+    static constexpr int VR_PLACE_WAIT_FRAMES = 45;
+    std::vector<VrTestStick> vr_test_a_;      // V3D-15 r11: UNMAPPED_VR_TEST_A=<from>,<to>,1,0 (test only: right A held, fly mode)
+    std::vector<VrTestStick> vr_test_grip_;   // V3D-15 r11: UNMAPPED_VR_TEST_GRIP=<from>,<to>,<grip>,0 (test only: run)
     // r9 (16.8), test only: the drawn rock triangles round the first test
     // frame's head, and the feet's depth under a drawn rock surface.
     std::vector<WalkTri> vr_test_rock_tris_;
@@ -2005,7 +2009,14 @@ private:
         bool busy = false;
         std::int64_t task = -1;
         terrain::AnchorCell cell{-1, -1};
+        bool vr = false;
         terrain::PrecipMap map;
+        // r22 (8.4): the drops of the map's cells, both kinds, at the most a
+        // cell of either kind holds (a kind's set for a smaller count is the
+        // first drops of it: the drops are keyed by their number), built on
+        // the worker with the map; before, a rebuild laid them out and read
+        // the ground under each on the main thread (22 ms at the first rain).
+        std::vector<PrecipCellCache> cells;
         std::uint64_t usec = 0;
         std::size_t tris = 0;
     };
@@ -2030,6 +2041,23 @@ private:
     void weather_frame();
     void precip_hide();
     void precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell);
+    // r22 (8.4): one drop shader for both systems, made with the nodes when
+    // the world opens and drawn (one drop, amount 0) for the first
+    // PRECIP_WARM_FRAMES frames, so the first rain neither compiles a shader
+    // nor builds a pipeline (Paul's run: a render-thread frame of 112 ms).
+    void precip_make_systems();
+    void low_fog_make();
+    void vr_tour_panel_warm();  // r22 (C): the tour panel's glyphs at the start  // r22 (C): the low-fog pass made at the world's opening
+    int low_fog_warm_frames_ = 0;
+    std::int64_t water_open_edges_ = -1;  // V3D-12 r22: the measure of the last build
+    int precip_warm_frames_ = 0;
+    // The drops of cell c of a kind (count of them) with the ground under each (any thread).
+    void precip_cell_data(terrain::AnchorCell c, int kind, int count, PrecipCellCache& out) const;
+    [[nodiscard]] static int precip_max_per_cell(int kind, bool vr) noexcept;
+    // r22 (10.5): the trace writes a state line when the drops in reach
+    // change by themselves (a new place's map in, the amount moving).
+    int trace_drops_last_ = -1;
+    std::uint64_t trace_drops_us_ = 0;
     void precip_set_uniforms(int kind);
     [[nodiscard]] double weather_sun_factor() const noexcept;
     [[nodiscard]] double weather_shadow_factor() const noexcept;

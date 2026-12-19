@@ -52,9 +52,22 @@ double vr_lift_toward(double lift, double target, double dt) noexcept {
     return lift;
 }
 
+double vr_surface_near(const CollideWorld& w, const VrGround& ground, double x, double z, double limit) {
+    double s = feet_at(&w, ground, x, z, limit);
+    constexpr double S = 0.70710678118654752440;
+    constexpr double DIRS[8][2] = {{1.0, 0.0}, {S, S}, {0.0, 1.0}, {-S, S}, {-1.0, 0.0}, {-S, -S}, {0.0, -1.0}, {S, -S}};
+    for (const double r : {0.5 * VR_EYE_CLEAR_R_M, VR_EYE_CLEAR_R_M}) {
+        for (const auto& d : DIRS) {
+            s = std::max(s, feet_at(&w, ground, x + d[0] * r, z + d[1] * r, limit));
+        }
+    }
+    return s;
+}
+
 void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGround& ground, const VrConfig& /*cfg*/, const CollideWorld* world) {
     state.origin.y -= walk.lift;
     walk.lift = 0.0;
+    walk.ease = 0.0;
     walk.air = false;
     walk.vy = 0.0;
     walk.prev_local = head.position;
@@ -135,6 +148,7 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
             state.origin.y += walk.lift;  // the view keeps its height
         }
         walk.lift = 0.0;
+        walk.ease = 0.0;
         walk.air = false;
         walk.vy = 0.0;
         walk.feet = state.origin.y - off;
@@ -149,6 +163,24 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         walk.feet = feet_at(world, ground, h.x, h.z, std::max(flight_feet, g) + STEP_UP_M);
         walk.ground_f = walk.feet;
         walk.feet_known = true;
+        walk.ease = 0.0;
+        if (collide) {
+            // r11 (16.11; Paul's run of 2026-12-19: flying low through a crag
+            // piece and landing there left him standing on the ground inside
+            // it, the eye 2.5 m under its top, until he walked out): a landing
+            // inside a solid is a placement (the nearest free place, as the
+            // start's), not a cut into the rock.
+            Body b;
+            b.f = walk.feet;
+            b.climb = STEP_UP_M;
+            b.head = walk.feet + off + in.head.position.y + BODY_TOP_M;
+            b.r = world->radius;
+            if (!free_at(*world, WalkVec2{h.x, h.z}, b) && penetration(*world, WalkVec2{h.x, h.z}, b) > VR_TOUCH_M) {
+                vr_walk_place(walk, state, in.head, ground, cfg, world);
+                out.placed = true;
+                return out;
+            }
+        }
         walk.lift = walk.feet - g;
         state.origin.y += walk.lift;
         return out;
@@ -213,6 +245,7 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
             p = r.p;
         }
     }
+    const double g0 = collide ? ground(pw.x, pw.z) : 0.0;  // r11: the plain ground under the head where the move began
     out.moved = std::hypot(p.x - pw.x, p.z - pw.z);
     out.blocked = collide && !hold && out.moved < out.wanted - 1e-6;
     out.push = std::hypot(p.x - h.x, p.z - h.z);
@@ -280,7 +313,34 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         walk.ground_f = walk.feet;
     } else {
         // The feet: the ground, or a top at most a step above them.
-        walk.feet = feet_at(world, ground, h.x, h.z, walk.feet + STEP_UP_M);
+        double nf = feet_at(world, ground, h.x, h.z, walk.feet + STEP_UP_M);
+        if (collide && nf < walk.feet - 1e-6) {
+            // r11 (16.11): stepping down, the feet go no lower than the body
+            // fits: down a rock's side steeper than a step over the body's
+            // radius, or past the edge of a top into a gap narrower than the
+            // body, the support under the head point lay lower than where
+            // the body is free, and the next move started inside the rock
+            // above the new feet (T294: 6 to 8 per cent of the frames). The
+            // jump's landing has the same rim rule (16.1).
+            const auto body_at_f = [&](double f) {
+                Body b;
+                b.f = f;
+                b.climb = STEP_UP_M;
+                b.head = body_top + (f - f0);
+                b.r = world->radius;
+                return b;
+            };
+            if (!free_at(*world, p, body_at_f(nf)) && free_at(*world, p, body_at_f(walk.feet))) {
+                double lo = nf, hi = walk.feet;
+                while (hi - lo > 0.005) {
+                    const double mid = 0.5 * (lo + hi);
+                    (free_at(*world, p, body_at_f(mid)) ? hi : lo) = mid;
+                }
+                nf = hi;
+                out.rim = true;
+            }
+        }
+        walk.feet = nf;
         walk.ground_f = walk.feet;
         out.rise = std::max(0.0, walk.feet - f0);
     }
@@ -288,12 +348,36 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         // In the air the view follows the feet as they are; r7 (16.5a): so
         // does the landing frame (the arc ends where the feet land, not
         // eased in by the step lift's rate limit).
+        walk.ease = 0.0;
         walk.lift = walk.feet - (state.origin.y - off);
-    } else {
+    } else if (!collide) {
+        // --no-collide after a jump: the lift eases back to the ground.
+        walk.ease = 0.0;
         walk.lift = vr_lift_toward(walk.lift, walk.feet - g, dtc);
-        // r10 (16.9): the view's feet (the ground-following origin plus the
-        // lift) at most VR_LIFT_LAG_M below the feet.
-        walk.lift = std::max(walk.lift, walk.feet - (state.origin.y - off) - VR_LIFT_LAG_M);
+    } else {
+        // r11 (16.11): the view's feet are the feet less the ease of steps.
+        // (r10 smoothed the lift over the plain ground, so feet held level on
+        // a rock top over falling ground counted as a rise and the view sank
+        // up to VR_LIFT_LAG_M; with a seated player's eye 1.15 m over the
+        // feet that is half his height.)
+        double e = walk.ease;
+        const bool plain = f0 <= g0 + 1e-3 && walk.feet <= g + 1e-3;  // on the ground before and after
+        if (!plain && !hold) {
+            const double allow = ROCK_SLOPE_MAX * out.moved + 0.01;
+            const double rise = walk.feet - f0;
+            e += rise > allow ? rise - allow : rise < -allow ? rise + allow : 0.0;
+        }
+        e = -vr_lift_toward(-e, 0.0, dtc);  // toward 0 (up to VR_STEP_UP_MPS, down VR_STEP_DOWN_MPS)
+        e = std::min(e, VR_LIFT_LAG_M);
+        if (e > 0.0) {
+            // The eye at least VR_EYE_CLEAR_M over what the feet could stand
+            // on round the head; never above the feet for it.
+            const double eye_over_feet = off + in.head.position.y;  // the eye over the view's feet
+            const double floor_feet = vr_surface_near(*world, ground, h.x, h.z, walk.feet + STEP_UP_M) + VR_EYE_CLEAR_M - eye_over_feet;
+            e = std::min(e, std::max(0.0, walk.feet - floor_feet));
+        }
+        walk.ease = e;
+        walk.lift = (walk.feet - e) - (state.origin.y - off);
     }
     state.origin.y += walk.lift;
     return out;

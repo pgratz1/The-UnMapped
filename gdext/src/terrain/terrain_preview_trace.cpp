@@ -256,6 +256,18 @@ void TerrainPreview::trace_frame(const terrain::VrFrame& f, bool drawn) {
     r.sparkles = static_cast<std::uint16_t>(std::clamp(mote_counts_[1], 0, 65535));
     r.precip = static_cast<std::uint16_t>(std::clamp(precip_drops_in_reach(), 0, 65535));
     trace_->add(r);
+    // r22 (10.5): a state line when the drops in reach change by themselves
+    // (none to some or back, or by a quarter), at most two a second; before,
+    // a tour jump's line read "precip 0" and the drops that came with the new
+    // place's map a moment later went unrecorded.
+    if (!trace_states_.empty()) {
+        const int drops = static_cast<int>(r.precip);
+        const int last = static_cast<int>(trace_states_.back().precip);
+        if (drops != last && now >= trace_drops_us_ + 500000 && ((last == 0) != (drops == 0) || std::abs(drops - last) * 4 >= std::max(last, 1))) {
+            trace_drops_us_ = now;
+            trace_state_event("drops");
+        }
+    }
     if (trace_sampling_) {
         trace_sample_.add(r);
         if (trace_sample_.frames >= terrain::TRACE_SAMPLE_FRAMES) {

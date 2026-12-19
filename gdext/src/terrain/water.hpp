@@ -494,6 +494,10 @@ struct WaterModel {
     // r6: a channel's q at its in-node and out-node (index by piece; 0 for ribbons).
     std::vector<float> piece_white_in;
     std::vector<float> piece_white_out;
+    std::vector<float> piece_stain_in;   // r22 (water): the stained share at P_0 and P_4 (smoothed along the net)
+    std::vector<float> piece_stain_out;
+    std::int64_t stain_switches = 0;  // r22 (water): channel joints where the stained flag changes (each a straight colour line before r22 (water))
+    float stain_joint_step = 0.0f;    // r22 (water): the largest step of the stained share at a joint (0: continuous)
     // r6.4: per coarse cell, 1 where the ground is rock, scree or alpine.
     std::vector<std::uint8_t> rocky;
     std::uint64_t seed = 0;
@@ -681,6 +685,7 @@ struct WaterModel {
     [[nodiscard]] SunkBed sunk_bed(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6: q of a channel piece at h (in-node to out-node along the piece).
     [[nodiscard]] float channel_white(std::uint32_t piece, const PieceHit& h) const noexcept;
+    [[nodiscard]] float channel_stain(std::uint32_t piece, const PieceHit& h) const noexcept;  // r22 (water)
     // r6.4: rock, scree or alpine ground under (X, Z) m.
     [[nodiscard]] bool rocky_at(float X, float Z) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
@@ -855,6 +860,14 @@ struct WaterMeshData {
     std::vector<float> rim;
     std::vector<WhiteSec> white_secs;
     std::vector<float> fill;  // r11: the sheet's fill depth allowed at each vertex (m; empty for other meshes)
+    // V3D-12 r22 (inland LOD 0 only, a measure): channel edge vertices drawn
+    // with alpha 0 over open water (the level more than OPEN_EDGE_M over the
+    // carved ground), which fade the surface out along the grid's lines; of
+    // them inside the bed (r <= hc); the first one's place.
+    std::int64_t open_edges = 0;
+    std::int64_t open_edges_bed = 0;
+    float open_edge_x = 0.0f;
+    float open_edge_z = 0.0f;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -896,7 +909,14 @@ struct InlandVertex {
     float alpha = 1.0f;
     std::array<float, 4> custom0{};
     float white = 0.0f;  // r6: q (channels; pools and lakes from the stream that runs in)
+    float past_bed = 0.0f;  // r22 (water): a channel vertex's r - hc (m)
+    float stain = 0.0f;     // r22 (water): a channel vertex's stained share (UV2.y)
 };
+inline constexpr float OPEN_EDGE_M = 0.05f;  // r22 (water): water this deep or more is open water
+// r22 (water) (3.7 amended): the inland mesh draws a channel's level out to
+// hc + this (1.5 s, more than the diagonal step s * sqrt 2); the level grid
+// keeps hc + s.
+[[nodiscard]] constexpr std::int64_t channel_level_reach_mm(std::int64_t s_mm) noexcept { return s_mm + s_mm / 2; }
 [[nodiscard]] InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf);
 // r4 (finding 2): the drawn ground under every inland surface, per pixel.
 // Tiles of `per` fine cells (64 m) that hold a level or a ribbon; each

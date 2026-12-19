@@ -204,6 +204,8 @@ void TerrainPreview::vr_start() {
         };
         parse4("UNMAPPED_VR_TEST_RIGHT", vr_test_right_);
         parse4("UNMAPPED_VR_TEST_LEAN", vr_test_lean_);
+        parse4("UNMAPPED_VR_TEST_GRIP", vr_test_grip_);
+        parse4("UNMAPPED_VR_TEST_A", vr_test_a_);  // V3D-15 r11: right A held (fly mode on its press)  // V3D-15 r11: the left grip held (a run)
         vr_test_inside_ = !vr_test_stick_.empty() || !vr_test_right_.empty() || !vr_test_lean_.empty();
         vr_test_shot_frames_.clear();
         const godot::PackedStringArray shots = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_SHOT").split(",", false);
@@ -256,6 +258,15 @@ void TerrainPreview::vr_place_start() {
     vr_start_.x = static_cast<double>(start_.x);
     vr_start_.z = static_cast<double>(start_.z);
     vr_start_.heading_deg = static_cast<double>(start_.heading_deg);
+    // V3D-15 r11, test only: UNMAPPED_VR_TEST_START=<x>,<z>,<heading> starts
+    // the proxy at a world point (Paul's routes are finer than a cell).
+    if (const godot::PackedStringArray f = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_START").split(",", false);
+        f.size() == 3 && f[0].is_valid_float() && f[1].is_valid_float() && f[2].is_valid_float() &&
+        godot::OS::get_singleton()->get_environment("UNMAPPED_VR_PROXY_TEST") == "1") {
+        vr_start_.x = f[0].to_float();
+        vr_start_.z = f[1].to_float();
+        vr_start_.heading_deg = f[2].to_float();
+    }
     if (opt_above_) {
         vr_start_.kind = terrain::VrStart::Kind::above;
         vr_start_.value = static_cast<double>(*opt_above_);
@@ -274,6 +285,7 @@ void TerrainPreview::vr_place_start() {
         vr_session_.origin()->set_position(godot::Vector3(static_cast<float>(vr_state_.origin.x), static_cast<float>(vr_state_.origin.y),
                                                 static_cast<float>(vr_state_.origin.z)));
         vr_session_.origin()->set_rotation(godot::Vector3(0.0f, static_cast<float>(vr_state_.origin.yaw), 0.0f));
+        vr_tour_panel_warm();  // r22 (C)
         start_.y = g + static_cast<float>(terrain::VR_FALLBACK_EYE);
         start_.pitch_deg = 0.0f;
         return;
@@ -331,6 +343,16 @@ void TerrainPreview::vr_process(float dt) {
     for (const VrTestStick& t : vr_test_stick_) {
         if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
             in.left = terrain::VrStick{t.x, t.y};  // test only (r5)
+        }
+    }
+    for (const VrTestStick& t : vr_test_grip_) {
+        if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
+            in.grip = t.x;  // test only (V3D-15 r11)
+        }
+    }
+    for (const VrTestStick& t : vr_test_a_) {
+        if (vr_focused_ && vr_process_seen_ >= t.from && vr_process_seen_ < t.to) {
+            in.a = true;  // test only (V3D-15 r11)
         }
     }
     for (const VrTestStick& t : vr_test_right_) {
@@ -391,7 +413,26 @@ void TerrainPreview::vr_process(float dt) {
         }
         const terrain::VrVec3 h0 = terrain::origin_point(vr_state_.origin, in.head.position);
         walk_cells_frame(h0.x, h0.z, vr_walk_.feet, vr_state_.fly);
-        bool hold = false;
+        if (vr_place_pending_ > 0 && scene_.layout) {
+            // r11: a tour's placement once its cells are in.
+            const int n = scene_.layout->n;
+            bool ready = true;
+            for (const double ox : {-16.0, 0.0, 16.0}) {
+                for (const double oz : {-16.0, 0.0, 16.0}) {
+                    const std::array<int, 2> c = walk_cell_of(h0.x + ox, h0.z + oz);
+                    ready = ready && !(c[0] >= 0 && c[1] >= 0 && c[0] < n && c[1] < n && walk_cells_.find(c[1] * n + c[0]) == walk_cells_.end());
+                }
+            }
+            if (ready || ++vr_place_pending_ > VR_PLACE_WAIT_FRAMES) {
+                const SectionTime st("tour vr_collide_place (later)");
+                vr_place_pending_ = 0;
+                vr_collide_place(true);
+                if (!vr_test_tour_frames_.empty()) {
+                    godot::UtilityFunctions::print("TerrainPreview: vr: [test: frame ", vr_process_seen_, ", the tour's placement", ready ? "" : " (waited too long)", "]");
+                }
+            }
+        }
+        bool hold = vr_place_pending_ > 0;
         if (!vr_state_.fly && scene_.layout) {
             const int n = scene_.layout->n;
             for (const double ox : {-1.0, 0.0, 1.0}) {
@@ -565,8 +606,14 @@ void TerrainPreview::vr_process(float dt) {
     fly_.y = static_cast<float>(h.y);
     fly_.z = static_cast<float>(h.z);
     publish_camera();
-    near_frame();
-    markers_frame(fly_.x, fly_.y, fly_.z);
+    {
+        const SectionTime st("vr near_frame");
+        near_frame();
+    }
+    {
+        const SectionTime st("vr markers_frame");
+        markers_frame(fly_.x, fly_.y, fly_.z);
+    }
 }
 
 void TerrainPreview::vr_on_focussed() {
@@ -1135,7 +1182,14 @@ void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose&
     vr_state_ = terrain::vr_start_state(start, head, ground, cfg);
     vr_state_.a_was = a_was;
     vr_state_.b_was = b_was;
-    {
+    if (vr_collide_ && !scripted_) {
+        // V3D-15 r11 (V3D-14 r22, C): the placement waits for the new place's
+        // collision cells from the workers (vr_process places once its 3 x 3
+        // cells are in, at most VR_PLACE_WAIT_FRAMES later; the sticks wait
+        // meanwhile); building them here took up to 15 ms of the jump's frame.
+        vr_walk_ = terrain::VrWalk{};
+        vr_place_pending_ = 1;
+    } else {
         const SectionTime st("tour vr_collide_place");
         vr_collide_place(true);  // r5 (16.3)
     }
@@ -1225,6 +1279,25 @@ void TerrainPreview::vr_readout_frame(bool click_held) {
     if (!readout_label_->is_visible()) {
         readout_label_->set_visible(true);
     }
+}
+
+void TerrainPreview::vr_tour_panel_warm() {
+    // V3D-14 r22 (C): the panel made at the start with every printable
+    // character, drawn far below for the first frames, so a tour jump's text
+    // shapes with glyphs already in the font's cache (a jump's frame spent up
+    // to 15 ms rasterizing the 64 px letters and their outline).
+    if (tour_panel_ != nullptr || tour_.empty()) {
+        return;
+    }
+    vr_tour_panel(std::string());
+    std::string all;
+    for (char ch = 32; ch < 127; ++ch) {
+        all += ch;
+    }
+    tour_panel_->set_text(to_godot(all));
+    tour_panel_->set_global_transform(godot::Transform3D(godot::Basis(), godot::Vector3(0.0f, -1.0e4f, 0.0f)));
+    tour_panel_->set_visible(true);
+    tour_panel_until_us_ = now_usec() + 300000;  // hidden by vr_process after
 }
 
 void TerrainPreview::vr_tour_panel(const std::string& text) {
