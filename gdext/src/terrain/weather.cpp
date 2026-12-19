@@ -386,20 +386,28 @@ void cell_drops(AnchorCell c, int n, std::uint64_t key, int per_cell, std::vecto
 
 std::vector<AnchorCell> precip_cells(AnchorCell head, int n) { return anchor_cells(head, PRECIP_REACH_CELLS, n); }
 
-DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept {
+DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& ground, double t, double speed, std::array<double, 2> drift, bool snow) {
     DropPlace p;
     const double v = static_cast<double>(d.phase) + t * speed / PRECIP_COLUMN_M;
     p.fall = v - std::floor(v);
     const double fallen = p.fall * PRECIP_COLUMN_M / speed;
     p.x = static_cast<double>(d.x_mm) / 1000.0 + drift[0] * fallen;
     p.z = static_cast<double>(d.z_mm) / 1000.0 + drift[1] * fallen;
-    p.y = ground_y + PRECIP_COLUMN_M * (1.0 - p.fall);
     if (snow) {
         constexpr double TAU = 6.283185307179586;
-        p.x += SNOW_WOBBLE_M * std::sin(TAU * (t / (3.0 + 2.0 * static_cast<double>(d.wob_a)) + static_cast<double>(d.wob_a)));
-        p.z += SNOW_WOBBLE_M * std::cos(TAU * (t / (3.7 + 2.0 * static_cast<double>(d.wob_b)) + static_cast<double>(d.wob_b)));
+        const double a = static_cast<double>(d.wob_a), b = static_cast<double>(d.wob_b), th = static_cast<double>(d.threshold);
+        p.x += SNOW_WOBBLE_M * std::sin(TAU * (t / (3.0 + 2.0 * a) + a));
+        p.z += SNOW_WOBBLE_M * std::cos(TAU * (t / (3.7 + 2.0 * b) + b));
+        // r20: the flutter (the shader's custom data: z = wob_a, w = wob_b, y = threshold).
+        p.x += SNOW_FLUTTER_M * std::sin(TAU * (t * (1.1 + 0.8 * b) + th));
+        p.z += SNOW_FLUTTER_M * std::cos(TAU * (t * (1.3 + 0.7 * a) + th));
     }
+    p.y = (ground ? ground(p.x, p.z) : 0.0) + PRECIP_COLUMN_M * (1.0 - p.fall);
     return p;
+}
+
+DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept {
+    return drop_place(d, [ground_y](double, double) { return ground_y; }, t, speed, drift, snow);
 }
 
 std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow, bool heavy) noexcept {
@@ -463,9 +471,15 @@ uniform float width = 0.012;
 uniform float streak = 0.5;
 uniform vec3 colour : source_color = vec3(0.7);
 uniform float alpha = 0.25;
+// r20: the ground (r) and a rock top's rise over it (g) under the drops.
+uniform bool use_hmap = false;
+uniform sampler2D hmap : filter_linear, repeat_disable;
+uniform vec4 hmap_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 varying float v_a;
 varying vec2 quad;
+varying float v_detail;
+varying float v_seed;
 
 void vertex() {
 	vec4 cd = INSTANCE_CUSTOM;
@@ -473,38 +487,94 @@ void vertex() {
 	float t = unmapped_wind_time;
 	float f = fract(cd.x + t * speed / column);
 	float fallen = f * column / speed;
-	vec3 c = vec3(base.x + drift.x * fallen, base.y + column * (1.0 - f), base.z + drift.y * fallen);
+	vec3 c = vec3(base.x + drift.x * fallen, 0.0, base.z + drift.y * fallen);
+	float tau = 6.2831853;
 	if (snow) {
-		float tau = 6.2831853;
 		c.x += wobble * sin(tau * (t / (3.0 + 2.0 * cd.z) + cd.z));
 		c.z += wobble * cos(tau * (t / (3.7 + 2.0 * cd.w) + cd.w));
+		// r20: a quick flutter on top of the slow wobble.
+		c.x += 0.04 * sin(tau * (t * (1.1 + 0.8 * cd.w) + cd.y));
+		c.z += 0.04 * cos(tau * (t * (1.3 + 0.7 * cd.z) + cd.y));
 	}
+	// r20 (8.4): the column stands on the ground under the drop's place now,
+	// not under where it started: a drop carried by the wind down or up a
+	// slope keeps its height over the ground and ends on it, and one that
+	// meets a rock's top or side ends there.
+	float g = base.y;
+	float rise = 0.0;
+	if (use_hmap) {
+		vec2 uv = ((c.xz - hmap_rect.xy) / hmap_rect.z + 0.5) / hmap_rect.w;
+		vec2 hr = textureLod(hmap, clamp(uv, vec2(0.0), vec2(1.0)), 0.0).rg;
+		g = hr.x;
+		rise = hr.y;
+	}
+	float above = column * (1.0 - f);
+	c.y = g + above;
 	float d = distance(c, unmapped_camera);
 	float a = (1.0 - smoothstep(radius - fade, radius, d)) * smoothstep(near_cut, near_cut + 0.4, d);
 	a *= smoothstep(0.0, 0.06, f);              // born at the column's top
 	a *= cd.y < amount ? 1.0 : 0.0;             // the amount: a keyed subset
+	a *= above >= rise ? 1.0 : 0.0;             // r20: ended on a rock
 	vec3 vc = (VIEW_MATRIX * vec4(c, 1.0)).xyz;
-	float w = max(width, max(-vc.z, 0.0) * min_angle);
-	float b = a * width / w;
-	float s = b > 0.002 ? w : 0.0;
 	quad = VERTEX.xy * 2.0;
+	v_seed = fract(cd.y * 7.31 + cd.z * 3.17);
 	if (snow) {
-		VERTEX = vc + vec3(VERTEX.xy * s, 0.0);
+		// r20 (Paul: flakes, not round dots): a size per flake (many small, a
+		// few large), the shape a soft six-armed star or an irregular clump
+		// near, a soft speck far; the flake turns about the view axis and
+		// flutters (seen edge-on now and then).
+		float k = 0.45 + 1.3 * cd.w * cd.w;
+		float wk = width * k;
+		float far_w = max(-vc.z, 0.0) * min_angle;
+		float w = max(wk, far_w);
+		float b = a * wk / w;
+		float s = b > 0.002 ? w : 0.0;
+		v_detail = clamp((wk / max(far_w, 1e-6) - 1.5) / 2.5, 0.0, 1.0);
+		float spin = (0.5 + 1.5 * cd.z) * (cd.w > 0.5 ? 1.0 : -1.0);
+		float ang = tau * cd.y * 5.0 + t * spin;
+		float edge = 0.3 + 0.7 * abs(cos(t * (1.2 + 1.8 * cd.w) + tau * cd.z));
+		vec2 q = VERTEX.xy;
+		q.x *= mix(1.0, edge, v_detail);
+		float cs = cos(ang), sn = sin(ang);
+		q = vec2(cs * q.x - sn * q.y, sn * q.x + cs * q.y);
+		VERTEX = vc + vec3(q * s, 0.0);
+		v_a = b;
 	} else {
+		float w = max(width, max(-vc.z, 0.0) * min_angle);
+		float b = a * width / w;
+		float s = b > 0.002 ? w : 0.0;
 		vec3 vel = normalize(vec3(drift.x, -speed, drift.y));
 		vec3 va = normalize((VIEW_MATRIX * vec4(vel, 0.0)).xyz);
 		vec3 side = cross(va, normalize(vc));
 		side = length(side) > 1e-4 ? normalize(side) : vec3(1.0, 0.0, 0.0);
 		VERTEX = vc + va * (VERTEX.y * (s > 0.0 ? streak : 0.0)) + side * (VERTEX.x * s);
+		v_detail = 0.0;
+		v_a = b;
 	}
-	v_a = b;
 }
 
 void fragment() {
 	ALBEDO = colour;
 	if (snow) {
 		float r2 = dot(quad, quad);
-		ALPHA = alpha * v_a * exp(-r2 * 1.2) * (1.0 - smoothstep(0.6, 1.0, r2));
+		float speck = exp(-r2 * 1.2) * (1.0 - smoothstep(0.6, 1.0, r2));
+		float shape = speck;
+		if (v_detail > 0.0) {
+			vec2 q = quad;
+			float r = sqrt(r2);
+			float d1 = abs(q.y);
+			float d2 = abs(0.866 * q.x - 0.5 * q.y);
+			float d3 = abs(0.866 * q.x + 0.5 * q.y);
+			float dm = min(d1, min(d2, d3));
+			float th = mix(0.07, 0.16, v_seed);
+			float arms = exp(-dm * dm / (th * th)) * (1.0 - smoothstep(0.45 + 0.4 * v_seed, 1.0, r));
+			float star = max(arms, exp(-r2 * 18.0));
+			vec2 o1 = q - vec2(0.22, 0.05), o2 = q - vec2(-0.18, 0.2), o3 = q - vec2(-0.05, -0.26);
+			float clump = max(exp(-dot(o1, o1) * 16.0), max(exp(-dot(o2, o2) * 22.0), exp(-dot(o3, o3) * 26.0)));
+			clump = max(clump, exp(-r2 * 12.0)) * (1.0 - smoothstep(0.6, 1.0, r2));
+			shape = mix(speck, v_seed < 0.5 ? star : clump, v_detail);
+		}
+		ALPHA = alpha * v_a * shape;
 	} else {
 		float across = 1.0 - quad.x * quad.x;
 		float along = 1.0 - smoothstep(0.5, 1.0, abs(quad.y));

@@ -81,7 +81,13 @@ void vr_walk_place(VrWalk& walk, VrState& state, const VrPose& head, const VrGro
     }
     const double gx = ground(x, z);
     state.origin.y += gx - g;  // the plain ground at the free place
-    walk.feet = feet_at(world, ground, x, z, gx + STEP_UP_M);
+    // r9 (16.8): nearest_free judged the body free standing on the free
+    // place's feet support (a rock top up to a step above the start's
+    // ground, which on a slope can be far above the ground there), so the
+    // feet stand on it; with a limit of a step over the ground there they
+    // took the ground under that rock and stood metres inside it.
+    const double limit = fr.found && fr.moved > 0.0 ? std::max(gx, feet_support(*world, x, z)) + 1e-6 : gx + STEP_UP_M;
+    walk.feet = feet_at(world, ground, x, z, limit);
     walk.ground_f = walk.feet;
     walk.lift = walk.feet - gx;
     state.origin.y += walk.lift;
@@ -265,6 +271,13 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         } else {
             walk.feet = f1;
         }
+    } else if (collide && hold) {
+        // r9 (16.8): cells are missing round the head, so the world here is
+        // not known: the feet keep their height (never below the ground).
+        // Before, the support was read from the missing cells as plain
+        // ground, and feet standing on a rock dropped into it.
+        walk.feet = std::max(walk.feet, g);
+        walk.ground_f = walk.feet;
     } else {
         // The feet: the ground, or a top at most a step above them.
         walk.feet = feet_at(world, ground, h.x, h.z, walk.feet + STEP_UP_M);

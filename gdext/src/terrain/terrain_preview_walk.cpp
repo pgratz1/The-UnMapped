@@ -726,7 +726,7 @@ std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int 
                     // r5 (16.1): a stump or log is a solid to stand on.
                     terrain::transform_points(pick.vm->wood_points, f, pts);
                     terrain::transform_points(pick.vm->wood_tris, f, tri_pts);
-                    std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, ox, oz, ground, tri_pts);
+                    std::shared_ptr<const terrain::RockBody> body = terrain::rock_body(pts, ox, oz, ground, tri_pts, false);
                     if (body) {
                         all.push_back(terrain::Shape::rock_solid(std::move(body), terrain::ObstacleWhat::wood));
                         all.back().slot = pick.vm->slot;
@@ -1027,6 +1027,12 @@ void TerrainPreview::walk_build_around(double X, double Z) {
     // thread; r3: in one placement pass over their neighbours.
     if (!scene_.layout) {
         return;
+    }
+    if (walk_built_with_ != std::array<bool, 3>{trees_visible_, markers_on_, boulders_on_}) {
+        // r9 (16.8): cells built now must not be cleared by the VR frame's
+        // check of what blocks (a world without markers dropped the
+        // placement's cells on the first frame, which then held).
+        walk_cells_clear();
     }
     const std::array<int, 2> c = walk_cell_of(X, Z);
     const int n = scene_.layout->n;

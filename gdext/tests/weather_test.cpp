@@ -217,7 +217,25 @@ TEST_CASE("U462 precipitation drops are world-anchored (8.4 r17)") {
     }
     // Snow wobbles within 0.3 m.
     const DropPlace s0 = drop_place(d, 0.0, 5.0, SNOW_SPEED_MPS, {0.0, 0.0}, true);
-    CHECK(std::abs(s0.x - static_cast<double>(d.x_mm) / 1000.0) <= SNOW_WOBBLE_M + 1e-9);
+    CHECK(std::abs(s0.x - static_cast<double>(d.x_mm) / 1000.0) <= SNOW_WOBBLE_M + SNOW_FLUTTER_M + 1e-9);  // r20: and the flutter
+    // r20 (8.4): on a 45 degree slope, with a blizzard's drift down or up it
+    // (28 m while falling 16 m), every drop stays between the ground under
+    // its place and the column's height over it, and ends on the ground.
+    for (const double dir : {1.0, -1.0}) {
+        const auto slope = [](double x, double) { return 100.0 - x; };  // falls toward +x at 45 degrees
+        const auto bd = precip_drift({dir, 0.0}, 1000, true, true);
+        double lowest = 1e9, highest = -1e9;
+        for (const Drop& x : da) {
+            for (double t = 0.0; t < 20.0; t += 0.37) {
+                const DropPlace p = drop_place(x, slope, t, BLIZZARD_SPEED_MPS, bd, true);
+                lowest = std::min(lowest, p.y - slope(p.x, p.z));
+                highest = std::max(highest, p.y - slope(p.x, p.z));
+            }
+        }
+        CHECK(lowest >= 0.0);
+        CHECK(lowest < 0.2);  // reaches the ground
+        CHECK(highest <= PRECIP_COLUMN_M + 1e-9);
+    }
     // Thresholds: a lighter amount draws a subset of a heavier one's drops.
     int at300 = 0, at700 = 0, sub = 0;
     for (const Drop& x : da) {
@@ -523,8 +541,8 @@ TEST_CASE("U468 r19: state changes, cloud drift, weather areas, snowstorm, tour 
     CHECK(trace_state_changes(a, b) == "atlas 4096, time 18:00, precip 5688");
     CHECK(trace_state_items(a).size() == 23);
     // 5.11: speeds, still with the wind off; the offset summed over the clock.
-    CHECK(cloud_speed_mps(250, true) == doctest::Approx(14.0));
-    CHECK(cloud_speed_mps(1000, true) == doctest::Approx(32.0));
+    CHECK(cloud_speed_mps(250, true) == doctest::Approx(21.0));  // r20: 12 + 36 s
+    CHECK(cloud_speed_mps(1000, true) == doctest::Approx(48.0));
     CHECK(cloud_speed_mps(1000, false) == 0.0);
     CloudDrift d;
     cloud_drift_step(d, 10.0, {0.0, -1.0}, 14.0);

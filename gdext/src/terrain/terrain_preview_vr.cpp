@@ -44,6 +44,12 @@ namespace unmapped {
 
 namespace {
 
+std::string fmt_m(double v) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%.3f", v);
+    return b;
+}
+
 godot::String to_godot(const std::string& text) { return godot::String::utf8(text.c_str(), static_cast<int64_t>(text.size())); }
 
 std::string to_utf8(const godot::String& text) {
@@ -439,6 +445,50 @@ void TerrainPreview::vr_process(float dt) {
                 godot::UtilityFunctions::print("TerrainPreview: ", line);
             }
             vr_col_head_inside_ += holder == nullptr ? 0u : 1u;
+            // r9 (16.8), test only: the feet against the drawn rocks (crag
+            // pieces and boulders within 40 m of the first test frame's
+            // head): inside one when an odd number of its surfaces stand above
+            // them; the depth is the nearest surface above.
+            if (!vr_test_rock_tris_made_) {
+                vr_test_rock_tris_made_ = true;
+                for (WalkTri& t : walk_mesh_triangles(h.x, h.z, 40.0, false)) {
+                    if (t.what == terrain::ObstacleWhat::rock || t.what == terrain::ObstacleWhat::boulder) {
+                        vr_test_rock_tris_.push_back(t);
+                    }
+                }
+            }
+            {
+                double depth = 0.0;
+                std::vector<std::array<double, 4>> per;  // ox, oz, count, nearest
+                for (const WalkTri& t : vr_test_rock_tris_) {
+                    const double y = terrain::triangle_vertical_hit(t.a, t.b, t.c, h.x, h.z);
+                    if (!std::isfinite(y) || y <= vr_walk_.feet + 1e-4) {
+                        continue;
+                    }
+                    auto it = std::find_if(per.begin(), per.end(), [&](const std::array<double, 4>& e) { return e[0] == t.ox && e[1] == t.oz; });
+                    if (it == per.end()) {
+                        per.push_back({t.ox, t.oz, 1.0, y});
+                    } else {
+                        (*it)[2] += 1.0;
+                        (*it)[3] = std::min((*it)[3], y);
+                    }
+                }
+                for (const auto& e : per) {
+                    if (static_cast<int>(e[2]) % 2 == 1) {
+                        depth = std::max(depth, e[3] - vr_walk_.feet);
+                    }
+                }
+                if (depth > 0.0) {
+                    ++vr_test_feet_under_;
+                    if (depth > vr_test_feet_under_max_ && depth > 0.10) {
+                        char line[240];
+                        std::snprintf(line, sizeof line, "vr: test: frame %d the feet %.3f m under a drawn rock at %.3f %.3f (feet %.3f, ground %.3f)", vr_process_seen_, depth, h.x,
+                                      h.z, vr_walk_.feet, wade_ground(h.x, h.z));
+                        godot::UtilityFunctions::print("TerrainPreview: ", line);
+                    }
+                    vr_test_feet_under_max_ = std::max(vr_test_feet_under_max_, depth);
+                }
+            }
             if (vr_process_seen_ % 40 == 0) {
                 char line[300];
                 std::snprintf(line, sizeof line, "vr: test: frame %d head at %.2f %.2f, feet %.3f (ground %.3f), lift %.3f%s", vr_process_seen_, h.x, h.z,
@@ -640,6 +690,12 @@ void TerrainPreview::vr_collide_place(bool fresh) {
         char line[160];
         std::snprintf(line, sizeof line, "vr: placed %.2f m from the start, out of a solid", vr_walk_.placed_moved);
         godot::UtilityFunctions::print("TerrainPreview: ", line);
+        if (vr_test_inside_) {
+            const terrain::VrVec3 h2 = terrain::origin_point(vr_state_.origin, head.position);
+            std::snprintf(line, sizeof line, "vr: test: placed at %.3f %.3f: feet %.3f, ground %.3f, feet support %.3f, lift %.3f", h2.x, h2.z, vr_walk_.feet,
+                          wade_ground(h2.x, h2.z), terrain::feet_support(world, h2.x, h2.z), vr_walk_.lift);
+            godot::UtilityFunctions::print("TerrainPreview: ", line);
+        }
     }
 }
 
@@ -659,7 +715,8 @@ void TerrainPreview::vr_collide_summary() {
                   "jumps %llu (landed %llu), the feet's largest rise in one frame on foot %.2f m",
                   static_cast<unsigned long long>(vr_col_frames_), vr_col_moved_, vr_col_lift_max_, static_cast<unsigned long long>(vr_col_blocked_),
                   static_cast<unsigned long long>(vr_col_holds_), static_cast<unsigned long long>(vr_col_inside_),
-                  vr_test_inside_ ? (std::string(" (test: after the step ") + std::to_string(vr_col_head_inside_) + " frames)").c_str() : "",
+                  vr_test_inside_ ? (std::string(" (test: after the step ") + std::to_string(vr_col_head_inside_) + " frames; the feet under a drawn rock " +
+                                     std::to_string(vr_test_feet_under_) + " frames, at most " + fmt_m(vr_test_feet_under_max_) + " m)").c_str() : "",
                   static_cast<unsigned long long>(walk_cells_built_), static_cast<unsigned long long>(walk_cells_main_),
                   static_cast<unsigned long long>(vr_col_main_moving_), mean, static_cast<double>(vr_col_max_usec_) / 1000.0,
                   static_cast<unsigned long long>(vr_col_pushed_), vr_col_push_max_, static_cast<unsigned long long>(vr_col_jumps_),

@@ -639,6 +639,7 @@ void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, d
 }
 
 void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
+void run_walk_jump_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
 
 void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
     const TerrainScene& scene = preview.scene();
@@ -647,6 +648,10 @@ void run_walk_checks(TerrainPreview& preview, TerrainChecker& c) {
     const std::array<int, 2> start_cell = preview.walk_cell_of(x0, z0);
     TerrainChecker::info(godot::String("walk check from cell ") + godot::String::num_int64(start_cell[0]) + " " +
                          godot::String::num_int64(start_cell[1]));
+    if (preview.option_given("--walk-check-jump")) {
+        run_walk_jump_check(preview, c, x0, z0);  // r9: T292 alone
+        return;
+    }
     if (preview.option_given("--walk-check-rocks")) {
         run_walk_rock_check(preview, c, x0, z0);  // r4: T287 alone
         return;

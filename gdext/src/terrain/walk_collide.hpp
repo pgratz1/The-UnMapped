@@ -209,7 +209,10 @@ struct RockBody {
 // (the feet up to 2.8 m inside the drawn rock) and floated off edges.
 [[nodiscard]] std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>> points, double cx, double cz,
                                                         const std::function<double(double, double)>& ground,
-                                                        std::span<const std::array<double, 3>> tris = {});
+                                                        std::span<const std::array<double, 3>> tris = {}, bool crossings = true);
+// r9 (V3D-15 16.8): with `tris` and `crossings` the outlines also hold the
+// points where the triangles cross each level (large crag pieces); a stump
+// or log passes false (its vertices are dense, r5's outlines stand).
 // The height where the vertical line through (x, z) meets the triangle (-infinity: it does not).
 [[nodiscard]] double triangle_vertical_hit(const std::array<double, 3>& a, const std::array<double, 3>& b, const std::array<double, 3>& c, double x,
                                            double z) noexcept;

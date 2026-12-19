@@ -8,15 +8,19 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
 #include <limits>
 
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/environment.hpp>
+#include <godot_cpp/classes/image.hpp>
+#include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/quad_mesh.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
+#include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -32,9 +36,15 @@ namespace {
 
 godot::String gs(const std::string& s) { return godot::String::utf8(s.c_str()); }
 
+std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
+
 std::int64_t to_mm(float v) { return static_cast<std::int64_t>(std::llround(static_cast<double>(v) * 1000.0)); }
 
 constexpr std::size_t PRECIP_CACHE_MAX = 64;
+// r20 (8.4): the height map under the drops: 1 m a texel, the drops' cells
+// and a margin for the drift (a blizzard's flakes travel up to 28 m).
+constexpr double HMAP_STEP_M = 1.0;
+constexpr double HMAP_MARGIN_M = 32.0;
 
 }  // namespace
 
@@ -67,6 +77,7 @@ void TerrainPreview::weather_open() {
     }
     precip_cache_.clear();
     precip_cell_ = terrain::AnchorCell{-1, -1};
+    precip_hmap_cell_ = terrain::AnchorCell{-1, -1};
     precip_quarter_ = -1;
     weather_apply_values();
     apply_light();
@@ -216,6 +227,9 @@ void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
     }
     const terrain::AnchorCell cell = terrain::anchor_head_cell(x_mm, z_mm, n);
     const bool vr = quality_ == terrain::Quality::vr;
+    if (force || !(cell == precip_hmap_cell_) || precip_hmap_.is_null()) {
+        precip_height_map(cell);
+    }
     for (int k = 0; k < 2; ++k) {
         PrecipSystem& s = precip_[static_cast<std::size_t>(k)];
         const int amount = k == 0 ? precip_now_.rain_pm : precip_now_.snow_pm;
@@ -287,6 +301,76 @@ void TerrainPreview::precip_set_uniforms(int kind) {
         s.mat->set_shader_parameter("width", want[8]);  // r19: a blizzard's flakes are larger
     }
     s.uniforms = want;
+}
+
+void TerrainPreview::precip_height_map(terrain::AnchorCell cell) {
+    // r20 (8.4; Paul's headset run of 2026-12-19 at 520 501: drops ended in
+    // mid-air or passed into the slope). Red: the ground a drop ends on (the
+    // drawn ground, a water surface or the sea); green: how far a rock's drawn
+    // top stands over it (the walk's collision cells where they are built:
+    // the walk and VR; 0 elsewhere). One pass when the head enters another
+    // anchor cell, shared by rain and snow.
+    const std::uint64_t t0 = now_usec();
+    const int n = scene_.layout->n;
+    const double x0 = static_cast<double>(terrain::anchor_corner_mm(cell.x - terrain::PRECIP_REACH_CELLS, n)) / 1000.0 - HMAP_MARGIN_M;
+    const double z0 = static_cast<double>(terrain::anchor_corner_mm(cell.y - terrain::PRECIP_REACH_CELLS, n)) / 1000.0 - HMAP_MARGIN_M;
+    const int N = static_cast<int>(std::lround((16.0 * (2 * terrain::PRECIP_REACH_CELLS + 1) + 2.0 * HMAP_MARGIN_M) / HMAP_STEP_M)) + 1;
+    godot::PackedByteArray bytes;
+    bytes.resize(static_cast<int64_t>(N) * N * 8);
+    auto* out = reinterpret_cast<float*>(bytes.ptrw());
+    float lo = std::numeric_limits<float>::max(), hi = -std::numeric_limits<float>::max();
+    std::array<int, 2> list_cell{-1, -1};
+    const std::vector<terrain::Shape>* list = nullptr;
+    for (int j = 0; j < N; ++j) {
+        const double Z = z0 + j * HMAP_STEP_M;
+        for (int i = 0; i < N; ++i) {
+            const double X = x0 + i * HMAP_STEP_M;
+            const auto fx = static_cast<float>(X), fz = static_cast<float>(Z);
+            float g = std::max(terrain::SEA_LEVEL_M, terrain::ground_top(scene_.field, fx, fz));
+            if (const std::optional<float> wl = water_level_at(fx, fz)) {
+                g = std::max(g, *wl);
+            }
+            double top = -std::numeric_limits<double>::infinity();
+            const std::array<int, 2> wc = walk_cell_of(X, Z);
+            if (wc != list_cell) {
+                list_cell = wc;
+                list = walk_cell(wc[0], wc[1], false);  // never built here
+            }
+            if (list != nullptr) {
+                for (const terrain::Shape& sh : *list) {
+                    if (sh.kind != terrain::Shape::Kind::rock || !sh.rock || sh.what == terrain::ObstacleWhat::wood) {
+                        continue;
+                    }
+                    const double dx = X - sh.x, dz = Z - sh.z;
+                    if (dx * dx + dz * dz <= sh.r * sh.r) {
+                        top = std::max(top, terrain::rock_top(*sh.rock, X, Z));
+                    }
+                }
+            }
+            const float rise = std::isfinite(top) ? std::max(0.0f, static_cast<float>(top) - g) : 0.0f;
+            out[2 * (static_cast<std::size_t>(j) * static_cast<std::size_t>(N) + static_cast<std::size_t>(i))] = g;
+            out[2 * (static_cast<std::size_t>(j) * static_cast<std::size_t>(N) + static_cast<std::size_t>(i)) + 1] = rise;
+            lo = std::min(lo, g);
+            hi = std::max(hi, g + rise);
+        }
+    }
+    const godot::Ref<godot::Image> img = godot::Image::create_from_data(N, N, false, godot::Image::FORMAT_RGF, bytes);
+    const bool first = precip_hmap_.is_null();
+    if (precip_hmap_.is_valid() && precip_hmap_->get_width() == N && precip_hmap_->get_height() == N) {
+        precip_hmap_->update(img);
+    } else {
+        precip_hmap_ = godot::ImageTexture::create_from_image(img);
+    }
+    if (first) {
+        char line[160];
+        std::snprintf(line, sizeof line, "TerrainPreview: precip: height map %d x %d at 1 m in %.2f ms", N, N, static_cast<double>(now_usec() - t0) / 1000.0);
+        godot::UtilityFunctions::print(line);
+    }
+    precip_hmap_rect_ = {static_cast<float>(x0), static_cast<float>(z0), static_cast<float>(HMAP_STEP_M), static_cast<float>(N)};
+    precip_hmap_lo_ = lo;
+    precip_hmap_hi_ = hi;
+    precip_hmap_cell_ = cell;
+    precip_hmap_usec_ = now_usec() - t0;
 }
 
 void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell) {
@@ -406,6 +490,14 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
     const float x0 = static_cast<float>(static_cast<double>(terrain::anchor_corner_mm(cell.x - terrain::PRECIP_REACH_CELLS, n)) / 1000.0) - 30.0f;
     const float z0 = static_cast<float>(static_cast<double>(terrain::anchor_corner_mm(cell.y - terrain::PRECIP_REACH_CELLS, n)) / 1000.0) - 30.0f;
     const float side = 16.0f * static_cast<float>(2 * terrain::PRECIP_REACH_CELLS + 1) + 60.0f;
+    if (precip_hmap_.is_valid()) {
+        // r20: the drops end on the height map's ground or rock tops, wherever the drift took them.
+        lo_y = std::min(lo_y, precip_hmap_lo_);
+        hi_y = std::max(hi_y, precip_hmap_hi_);
+        s.mat->set_shader_parameter("hmap", precip_hmap_);
+        s.mat->set_shader_parameter("hmap_rect", godot::Vector4(precip_hmap_rect_[0], precip_hmap_rect_[1], precip_hmap_rect_[2], precip_hmap_rect_[3]));
+        s.mat->set_shader_parameter("use_hmap", true);
+    }
     if (total > 0) {
         s.node->set_custom_aabb(godot::AABB(godot::Vector3(x0, lo_y - 1.0f, z0),
                                             godot::Vector3(side, hi_y - lo_y + static_cast<float>(terrain::PRECIP_COLUMN_M) + 2.0f, side)));

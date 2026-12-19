@@ -313,6 +313,7 @@ if(UNMAPPED_BUILD_TESTS)
         tests/walk_r3_test.cpp
         tests/walk_r5_test.cpp
         tests/walk_r6_test.cpp
+        tests/walk_r9_test.cpp
         tests/ground_test.cpp
         tests/vegetation_test.cpp
         tests/meshes_test.cpp

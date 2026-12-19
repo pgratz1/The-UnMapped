@@ -1204,8 +1204,14 @@ double triangle_vertical_hit(const std::array<double, 3>& a, const std::array<do
     return l1 * a[1] + l2 * b[1] + l3 * c[1];
 }
 
+namespace {
+// r9 (V3D-15 16.8): the triangles' level crossings in a rock's outlines.
+constexpr double ROCK_CROSS_MIN_M = 0.25;
+constexpr double ROCK_CROSS_STRIDE = 2.0;
+}  // namespace
+
 std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>> points, double cx, double cz,
-                                          const std::function<double(double, double)>& ground, std::span<const std::array<double, 3>> tris) {
+                                          const std::function<double(double, double)>& ground, std::span<const std::array<double, 3>> tris, bool crossings) {
     std::vector<std::array<double, 3>> kept;
     double rise = -std::numeric_limits<double>::infinity();
     // The ground is read only where a point could be under it: below the
@@ -1240,6 +1246,85 @@ std::shared_ptr<const RockBody> rock_body(std::span<const std::array<double, 3>>
     for (const auto& p : kept) {
         const auto k = std::min(levels - 1, static_cast<std::size_t>(std::floor((p[1] - b->base) / ROCK_LEVEL_M)));
         by_level[k].push_back({p[0], p[2]});
+    }
+    // r9 (V3D-15 16.8; Paul's fall into a crag at 520 501): with the drawn
+    // triangles, what stands above level k is the triangles clipped to that
+    // level, not their vertices alone. A large crag's vertices lie metres
+    // apart, so the hull of the vertices above a level missed the band where
+    // a face crosses it (up to metres): the body passed into the rock's side
+    // below a top higher than a step, the feet then took the ground under it
+    // (VR, which never rises more than a step) and stood inside the rock. Each
+    // triangle adds, per level its span crosses, the points where its edges
+    // cross that level; an edge from a buried vertex to a kept one adds the
+    // point where it leaves the ground (bisection), so the rim where a rock
+    // emerges from a slope is held too.
+    if (!tris.empty() && crossings) {
+        const auto add = [&](double x, double y, double z) {
+            if (y < b->base - 1e-9 || y > b->top + 1e-9) {
+                return;
+            }
+            const auto k = std::min(levels - 1, static_cast<std::size_t>(std::max(0.0, std::floor((y - b->base) / ROCK_LEVEL_M + 1e-9))));
+            by_level[k].push_back({x, z});
+        };
+        const auto kept_at = [&](const std::array<double, 3>& P) {
+            if (!ground) {
+                return true;
+            }
+            const double g = P[1] > g0 + far + 0.1 ? g0 : ground(P[0], P[2]);
+            return P[1] >= g - ROCK_BURIED_M;
+        };
+        for (std::size_t t = 0; t + 3 <= tris.size(); t += 3) {
+            const std::array<const std::array<double, 3>*, 3> v = {&tris[t], &tris[t + 1], &tris[t + 2]};
+            const double lo = std::min({(*v[0])[1], (*v[1])[1], (*v[2])[1]});
+            const double hi = std::max({(*v[0])[1], (*v[1])[1], (*v[2])[1]});
+            if (hi < b->base) {
+                continue;
+            }
+            std::array<bool, 3> keep{};
+            for (int i = 0; i < 3; ++i) {
+                keep[static_cast<std::size_t>(i)] = kept_at(*v[static_cast<std::size_t>(i)]);
+            }
+            if (!keep[0] && !keep[1] && !keep[2]) {
+                continue;
+            }
+            for (int e = 0; e < 3; ++e) {
+                const std::array<double, 3>& A = *v[static_cast<std::size_t>(e)];
+                const std::array<double, 3>& B = *v[static_cast<std::size_t>((e + 1) % 3)];
+                const bool ka = keep[static_cast<std::size_t>(e)], kb = keep[static_cast<std::size_t>((e + 1) % 3)];
+                // The kept part of the edge: [u0, u1] of A + u (B - A).
+                double u0 = 0.0, u1 = 1.0;
+                if (ka != kb) {
+                    double lo_u = 0.0, hi_u = 1.0;  // ka: kept at lo_u
+                    for (int it = 0; it < 12; ++it) {
+                        const double m = 0.5 * (lo_u + hi_u);
+                        const std::array<double, 3> P = {A[0] + m * (B[0] - A[0]), A[1] + m * (B[1] - A[1]), A[2] + m * (B[2] - A[2])};
+                        ((kept_at(P) == ka) ? lo_u : hi_u) = m;
+                    }
+                    const double u = ka ? lo_u : hi_u;
+                    (ka ? u1 : u0) = u;
+                    add(A[0] + u * (B[0] - A[0]), A[1] + u * (B[1] - A[1]), A[2] + u * (B[2] - A[2]));
+                } else if (!ka) {
+                    continue;
+                }
+                const double ya = A[1] + u0 * (B[1] - A[1]), yb = A[1] + u1 * (B[1] - A[1]);
+                const double ylo = std::min(ya, yb), yhi = std::max(ya, yb);
+                // An edge shorter than ROCK_CROSS_MIN_M across adds nothing
+                // the hull of its ends misses by more than that; the rest add
+                // a crossing every ROCK_CROSS_STRIDE levels (the cost of the
+                // build and of the queries stays near r8's).
+                const double run = std::hypot(B[0] - A[0], B[2] - A[2]) * (u1 - u0);
+                if (yhi - ylo < 1e-9 || run < ROCK_CROSS_MIN_M) {
+                    continue;
+                }
+                const double k0 = std::ceil((std::max(ylo, b->base) - b->base) / ROCK_LEVEL_M - 1e-9);
+                for (double k = k0; b->base + k * ROCK_LEVEL_M <= yhi && k < static_cast<double>(levels); k += ROCK_CROSS_STRIDE) {
+                    const double y = b->base + k * ROCK_LEVEL_M;
+                    const double u = (y - A[1]) / (B[1] - A[1]);
+                    add(A[0] + u * (B[0] - A[0]), y, A[2] + u * (B[2] - A[2]));
+                }
+            }
+            (void)lo;
+        }
     }
     // What stands above level k: its own points and the outline above it.
     b->above.assign(levels, Outline{});

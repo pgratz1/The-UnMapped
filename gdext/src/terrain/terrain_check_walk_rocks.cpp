@@ -22,6 +22,7 @@
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/vr_walk.hpp"
 
 namespace unmapped {
 
@@ -277,6 +278,249 @@ void run_walk_rock_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
     }
     if (!worst_float.empty()) {
         TerrainChecker::info("T287 highest above the surface: " + gs(worst_float));
+    }
+}
+
+// V3D-15 r9 (Paul's headset run of 2026-12-19: fell into rocks at cells 519
+// and 520, 501 of seed 42 at 1024): T292, walking and jumping into and over
+// the large rocks round a place (--walk-probe X Z, else the start). Every
+// rock (crag piece or boulder at least JUMP_RISE_M over the ground) within
+// JUMP_RADIUS_M is approached from 8 directions from outside its reach, W
+// held (sprint on odd ones) and a jump every 40 frames, for 300 frames; every
+// frame the feet are compared with every drawn rock near them: the feet must
+// never be more than BELOW_MAX_M inside a drawn rock.
+namespace {
+constexpr double JUMP_RADIUS_M = 24.0;
+constexpr double JUMP_RISE_M = 0.6;
+}  // namespace
+
+void run_walk_jump_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0) {
+    const TerrainScene& scene = preview.scene();
+    const std::optional<std::array<double, 2>> probe_at = preview.walk_probe();
+    const double cx = probe_at ? (*probe_at)[0] : x0, cz = probe_at ? (*probe_at)[1] : z0;
+    const auto ground = [&](double x, double z) {
+        return static_cast<double>(terrain::ground_drawn(scene.field, static_cast<float>(x), static_cast<float>(z)));
+    };
+    const std::array<int, 2> cc = preview.walk_cell_of(cx, cz);
+    const int k = static_cast<int>(std::ceil(JUMP_RADIUS_M / 16.0)) + 1;
+    std::vector<terrain::Shape> rocks;
+    std::set<std::pair<double, double>> seen;
+    for (auto& [key, shapes] : preview.walk_build_block(cc[0] - k, cc[1] - k, cc[0] + k, cc[1] + k, false, false)) {
+        (void)key;
+        for (const terrain::Shape& s : shapes) {
+            if (s.kind != terrain::Shape::Kind::rock || !s.rock || s.what == terrain::ObstacleWhat::marker || s.what == terrain::ObstacleWhat::wood ||
+                std::hypot(s.ox - cx, s.oz - cz) > JUMP_RADIUS_M || !seen.insert({s.ox, s.oz}).second) {
+                continue;
+            }
+            rocks.push_back(s);
+        }
+    }
+    std::sort(rocks.begin(), rocks.end(), [&](const terrain::Shape& a, const terrain::Shape& b) {
+        return std::hypot(a.ox - cx, a.oz - cz) < std::hypot(b.ox - cx, b.oz - cz);
+    });
+    const std::vector<TerrainPreview::WalkTri> mesh = preview.walk_mesh_triangles(cx, cz, JUMP_RADIUS_M + 30.0, false);
+    std::map<std::pair<double, double>, RockRun> by_rock;
+    for (const TerrainPreview::WalkTri& t : mesh) {
+        if (t.what == terrain::ObstacleWhat::rock || t.what == terrain::ObstacleWhat::boulder) {
+            by_rock[{t.ox, t.oz}].tris.push_back(&t);
+        }
+    }
+    // The rise: the highest drawn vertex over the ground under it (on steep
+    // ground the ground at a piece's centre says little).
+    const auto rise_of = [&](const terrain::Shape& r) {
+        double hi = 0.0;
+        const auto it = by_rock.find({r.ox, r.oz});
+        if (it != by_rock.end()) {
+            for (const TerrainPreview::WalkTri* t : it->second.tris) {
+                for (const auto* v : {&t->a, &t->b, &t->c}) {
+                    hi = std::max(hi, (*v)[1] - ground((*v)[0], (*v)[2]));
+                }
+            }
+        }
+        return hi;
+    };
+    rocks.erase(std::remove_if(rocks.begin(), rocks.end(), [&](const terrain::Shape& r) { return rise_of(r) < JUMP_RISE_M; }), rocks.end());
+    double below_max = 0.0;
+    int runs = 0, frames = 0, inside_frames = 0, jumps = 0, on_rock = 0, n_crag = 0, n_boulder = 0;
+    double rise_hi = 0.0;
+    std::string worst;
+    std::map<std::pair<double, double>, double> per_rock;
+    for (const terrain::Shape& r : rocks) {
+        const double rise = rise_of(r);
+        rise_hi = std::max(rise_hi, rise);
+        TerrainChecker::info(gs(fmt("T292 %s at %.2f %.2f: reach %.2f m, base %.2f, top %.2f, ground at its centre %.2f, rise %.2f m, %d drawn triangles", terrain::obstacle_word(r.what),
+                                    r.ox, r.oz, r.r, r.rock->base, r.rock->top, ground(r.ox, r.oz), rise,
+                                    by_rock.count({r.ox, r.oz}) ? static_cast<int>(by_rock[{r.ox, r.oz}].tris.size()) : 0)));
+        ++(r.what == terrain::ObstacleWhat::rock ? n_crag : n_boulder);
+        const double R = r.r + 2.5;
+        for (int d = 0; d < 8; ++d) {
+            const double a = 2.0 * 3.14159265358979323846 * d / 8.0;
+            const double sx = r.ox + std::sin(a) * R, sz = r.oz - std::cos(a) * R;
+            // Heading towards the rock's centre (0 north, -Z; clockwise).
+            const double heading = std::fmod(180.0 + 45.0 * d, 360.0);
+            (void)preview.walk_check_place(sx, sz, heading);
+            ++runs;
+            for (int f = 0; f < 300; ++f) {
+                terrain::WalkInput in;
+                in.keys.w = true;
+                in.keys.ctrl = (d % 2) == 1;
+                in.keys.space = (f % 40) == 20;
+                jumps += in.keys.space ? 1 : 0;
+                std::uint64_t q = 0;
+                (void)preview.walk_check_step(in, DT, q);
+                const terrain::WalkState& w = preview.walk_state();
+                ++frames;
+                bool any_over = false;
+                for (auto& [o, rr] : by_rock) {
+                    if (std::abs(o.first - w.x) > 16.0 || std::abs(o.second - w.z) > 16.0) {
+                        continue;
+                    }
+                    const Probe p = probe(rr, w.x, w.z, w.f);
+                    any_over = any_over || (p.over && !p.inside && w.on_ground && p.below > ground(w.x, w.z) + 0.05 && w.f - p.below < 0.05);
+                    if (!p.inside) {
+                        continue;
+                    }
+                    ++inside_frames;
+                    per_rock[o] = std::max(per_rock[o], p.depth);
+                    if (p.depth > below_max) {
+                        below_max = p.depth;
+                        worst = fmt("rock at %.2f %.2f (approached the %s at %.1f %.1f from direction %d), frame %d: feet %.3f m under the drawn surface at %.2f %.2f, feet %.2f, "
+                                    "ground %.2f%s",
+                                    o.first, o.second, terrain::obstacle_word(r.what), r.ox, r.oz, d, f, p.depth, w.x, w.z, w.f, ground(w.x, w.z),
+                                    w.on_ground ? "" : " (in the air)");
+                    }
+                }
+                on_rock += any_over ? 1 : 0;
+            }
+        }
+    }
+    // The VR walk's step (vr_walk_step, as terrain_preview_vr.cpp drives it,
+    // with the scene's collision world at the VR body's radius): the same
+    // approaches with the left stick forward (run on odd ones), the right
+    // stick pushed up every 50 frames (a jump), the head bobbing in the room
+    // (0.2 m forward and back, crouching 0.5 m) as when jumping about.
+    double vr_below = 0.0;
+    int vr_inside = 0, vr_frames = 0, vr_jumps = 0, vr_on_rock = 0;
+    std::string vr_worst;
+    double vr_worst_x = 0.0, vr_worst_z = 0.0, vr_worst_f = 0.0;
+    int vr_debug_lines = 0;
+    {
+        terrain::CollideWorld world = preview.walk_world().collide;
+        world.radius = terrain::VR_BODY_R_M;
+        const terrain::VrGround vg = world.support;
+        terrain::VrConfig cfg;
+        cfg.eye = 1.7;
+        constexpr double VDT = 1.0 / 90.0;
+        for (const terrain::Shape& r : rocks) {
+            const double R = r.r + 2.5;
+            for (int d = 0; d < 8; ++d) {
+                const double a = 2.0 * 3.14159265358979323846 * d / 8.0;
+                terrain::VrStart st;
+                st.x = r.ox + std::sin(a) * R;
+                st.z = r.oz - std::cos(a) * R;
+                st.heading_deg = std::fmod(180.0 + 45.0 * d, 360.0);
+                terrain::VrPose head;
+                head.position = {0.0, 1.7, 0.0};
+                terrain::VrState vs = terrain::vr_start_state(st, head, vg, cfg);
+                terrain::VrWalk vw;
+                terrain::vr_walk_place(vw, vs, head, vg, cfg, &world);
+                double prev_feet = vw.feet, prev_x = st.x, prev_z = st.z;
+                double run_below = 0.0;
+                bool vr_debug_done = false;
+                for (int f = 0; f < 450; ++f) {
+                    terrain::VrInput in;
+                    in.focused = true;
+                    in.left = {0.0, (d % 2) == 1 ? 1.0 : 0.6};
+                    const bool jump = (f % 50) >= 25 && (f % 50) < 28;
+                    in.right = {0.0, jump ? 1.0 : 0.0};
+                    const double t = f * VDT;
+                    in.head.position = {0.0, 1.7 - 0.25 * (1.0 - std::cos(t * 2.1)), -0.2 * std::sin(t * 1.3)};
+                    const terrain::VrWalkEvents ev = terrain::vr_walk_step(vw, vs, in, VDT, vg, cfg, st, &world, false);
+                    vr_jumps += ev.jumped ? 1 : 0;
+                    ++vr_frames;
+                    const terrain::VrVec3 h = terrain::origin_point(vs.origin, in.head.position);
+                    bool any_over = false;
+                    for (auto& [o, rr] : by_rock) {
+                        if (std::abs(o.first - h.x) > 16.0 || std::abs(o.second - h.z) > 16.0) {
+                            continue;
+                        }
+                        const Probe p = probe(rr, h.x, h.z, vw.feet);
+                        any_over = any_over || (p.over && !p.inside && !vw.air && p.below > ground(h.x, h.z) + 0.05 && vw.feet - p.below < 0.05);
+                        if (!p.inside) {
+                            continue;
+                        }
+                        ++vr_inside;
+                        run_below = std::max(run_below, p.depth);
+                        if (p.depth > vr_below) {
+                            vr_below = p.depth;
+                            vr_worst_x = h.x;
+                            vr_worst_z = h.z;
+                            vr_worst_f = vw.feet;
+                            vr_worst = fmt("rock at %.2f %.2f (approached the %s at %.1f %.1f from direction %d), frame %d: feet %.3f m under the drawn surface at %.2f %.2f, "
+                                           "feet %.2f, ground %.2f%s%s",
+                                           o.first, o.second, terrain::obstacle_word(r.what), r.ox, r.oz, d, f, p.depth, h.x, h.z, vw.feet, ground(h.x, h.z),
+                                           vw.air ? " (in the air)" : "", ev.landed ? " (landed)" : "");
+                        }
+                    }
+                    vr_on_rock += any_over ? 1 : 0;
+                    if (vr_debug_lines < 6 && run_below > BELOW_MAX_M && !vr_debug_done) {
+                        vr_debug_done = true;
+                        ++vr_debug_lines;
+                        TerrainChecker::info(gs(fmt("T292 (VR) first deep frame %d dir %d: head %.3f %.3f feet %.3f (before %.3f) air %d vy %.2f ground %.3f; jumped %d landed %d "
+                                                    "blocked %d inside %d bumped %d wanted %.3f moved %.3f; previous head %.3f %.3f",
+                                                    f, d, h.x, h.z, vw.feet, prev_feet, vw.air ? 1 : 0, vw.vy, vg(h.x, h.z), ev.jumped, ev.landed, ev.blocked, ev.inside,
+                                                    ev.bumped, ev.wanted, ev.moved, prev_x, prev_z)));
+                    }
+                    prev_feet = vw.feet;
+                    prev_x = h.x;
+                    prev_z = h.z;
+                }
+            }
+        }
+    }
+    const std::string vr_line = fmt("the VR walk's step, %d frames with %d jumps: standing on a rock %d frames; feet inside a drawn rock in %d frames, at most %.3f m", vr_frames,
+                                    vr_jumps, vr_on_rock, vr_inside, vr_below);
+    c.check(!rocks.empty() && vr_below <= BELOW_MAX_M, "T292 (VR) walking and jumping into the rocks of a place: " + gs(vr_line));
+    if (!vr_worst.empty()) {
+        TerrainChecker::info("T292 (VR) deepest: " + gs(vr_worst));
+        // Diagnosis: what is over that point.
+        const terrain::WalkWorld ww = preview.walk_world();
+        for (auto& [o, rr] : by_rock) {
+            std::string hits;
+            for (const TerrainPreview::WalkTri* t : rr.tris) {
+                const double y = terrain::triangle_vertical_hit(t->a, t->b, t->c, vr_worst_x, vr_worst_z);
+                if (std::isfinite(y)) {
+                    hits += fmt(" %.2f", y);
+                }
+            }
+            if (hits.empty()) {
+                continue;
+            }
+            std::string shape;
+            if (const std::vector<terrain::Shape>* list = ww.collide.shapes_at(vr_worst_x, vr_worst_z); list != nullptr) {
+                for (const terrain::Shape& sh : *list) {
+                    if (sh.rock && sh.ox == o.first && sh.oz == o.second) {
+                        terrain::Body bb = terrain::body_at(vr_worst_f, terrain::VR_BODY_R_M);
+                        shape = fmt(" shape: top here %.2f, base %.2f top %.2f, holds for the body at the feet %d, levels %d", terrain::rock_top(*sh.rock, vr_worst_x, vr_worst_z),
+                                    sh.rock->base, sh.rock->top, terrain::inside(sh, terrain::WalkVec2{vr_worst_x, vr_worst_z}, bb) ? 1 : 0,
+                                    static_cast<int>(sh.rock->above.size()));
+                    }
+                }
+            }
+            TerrainChecker::info(gs(fmt("T292 (VR)   rock at %.2f %.2f: drawn surfaces at%s;%s", o.first, o.second, hits.c_str(), shape.empty() ? " no shape in the cell list" : shape.c_str())));
+        }
+    }
+    for (const auto& [o, depth] : per_rock) {
+        if (depth > BELOW_MAX_M) {
+            TerrainChecker::info(gs(fmt("T292 rock at %.2f %.2f: the feet up to %.3f m inside it", o.first, o.second, depth)));
+        }
+    }
+    const std::string line = fmt("%d rocks round %.1f %.1f (%d crag pieces, %d boulders, up to %.1f m high, within %.0f m), %d walks with %d jumps, %d frames: standing on a "
+                                 "rock %d frames; feet inside a drawn rock in %d frames, at most %.3f m",
+                                 static_cast<int>(rocks.size()), cx, cz, n_crag, n_boulder, rise_hi, JUMP_RADIUS_M, runs, jumps, frames, on_rock, inside_frames, below_max);
+    c.check(!rocks.empty() && below_max <= BELOW_MAX_M, "T292 walking and jumping into the rocks of a place: " + gs(line));
+    if (!worst.empty()) {
+        TerrainChecker::info("T292 deepest: " + gs(worst));
     }
 }
 

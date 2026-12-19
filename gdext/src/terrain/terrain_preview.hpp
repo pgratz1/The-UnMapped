@@ -1616,6 +1616,12 @@ private:
     std::vector<VrTestStick> vr_test_stick_;  // UNMAPPED_VR_TEST_STICK (test only)
     std::vector<VrTestStick> vr_test_right_;  // r6: UNMAPPED_VR_TEST_RIGHT, the right stick (test only)
     std::vector<VrTestStick> vr_test_lean_;   // r6: UNMAPPED_VR_TEST_LEAN, the head's room offset x, z ramped in (test only)
+    // r9 (16.8), test only: the drawn rock triangles round the first test
+    // frame's head, and the feet's depth under a drawn rock surface.
+    std::vector<WalkTri> vr_test_rock_tris_;
+    bool vr_test_rock_tris_made_ = false;
+    std::uint64_t vr_test_feet_under_ = 0;
+    double vr_test_feet_under_max_ = 0.0;
     int vr_test_air_after_ = 0;  // r7 (16.6), test only: frames after a landing still traced
     std::uint64_t vr_col_pushed_ = 0, vr_col_jumps_ = 0, vr_col_landed_ = 0;  // r6
     double vr_col_push_max_ = 0.0, vr_col_rise_max_ = 0.0;                    // r6
@@ -1972,6 +1978,17 @@ private:
         float lo_y = 0.0f, hi_y = 0.0f;
     };
     std::vector<PrecipCellCache> precip_cache_;  // at most 64, oldest first
+    // V3D-14 r20 (8.4): the ground (red: the drawn ground, water or sea) and
+    // the rise of a rock's drawn top over it (green) under the drops, 1 m a
+    // texel over the drops' cells and the drift's margin; the shaders read it
+    // at each drop's place, so a drop falls to the ground under it wherever
+    // the wind has carried it, and ends on a rock's top or side.
+    godot::Ref<godot::ImageTexture> precip_hmap_;
+    std::array<float, 4> precip_hmap_rect_{0.0f, 0.0f, 1.0f, 1.0f};  // x0, z0, step, texels a side
+    float precip_hmap_lo_ = 0.0f, precip_hmap_hi_ = 0.0f;
+    terrain::AnchorCell precip_hmap_cell_{-1, -1};
+    std::uint64_t precip_hmap_usec_ = 0;
+    void precip_height_map(terrain::AnchorCell cell);
     void weather_open();
     void weather_apply_values();
     void weather_frame();

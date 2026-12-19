@@ -105,13 +105,17 @@ gen_command(_c1 w512 generate --seed 43 --map-size 512 --data "${DATA_DIR}" --ou
 gen_command(_c2 w1024 generate --seed 1 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w1024/world.db")
 gen_command(_c3 elev generate --seed 43 --map-size 512 --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
 gen_command(_c4 pattern generate --seed 42 --test-pattern --out "${WORK_DIR}/pattern/world.db")
+# V3D-15 r9 (16.8): the place where Paul fell into rocks (seed 42 at 1024,
+# cells 519 and 520, 501; geography only: its rocks are those of his world).
+file(MAKE_DIRECTORY "${WORK_DIR}/w42")
+gen_command(_c5 w42 generate --seed 42 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w42/world.db")
 string(TIMESTAMP _g0 "%s" UTC)
-execute_process(${_c1} ${_c2} ${_c3} ${_c4}
+execute_process(${_c1} ${_c2} ${_c3} ${_c4} ${_c5}
     RESULTS_VARIABLE _gen_rc OUTPUT_VARIABLE _gen_out ERROR_VARIABLE _gen_err TIMEOUT 150)
 string(TIMESTAMP _g1 "%s" UTC)
 math(EXPR _gsecs "${_g1} - ${_g0}")
 message("---- generate seed 43 512 every stage, seed 1 1024 until regions, seed 43 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
-foreach(_w w512 w1024 elev pattern)
+foreach(_w w512 w1024 elev pattern w42)
     if(EXISTS "${WORK_DIR}/${_w}/generate.log")
         file(READ "${WORK_DIR}/${_w}/generate.log" _log)
         message("[${_w}] ${_log}")
@@ -125,7 +129,7 @@ foreach(_rc IN LISTS _gen_rc)
         message(FATAL_ERROR "terrain check: generating the worlds failed (exit codes ${_gen_rc})")
     endif()
 endforeach()
-foreach(_w w512 w1024 elev pattern)
+foreach(_w w512 w1024 elev pattern w42)
     if(NOT EXISTS "${WORK_DIR}/${_w}/world.db")
         message(FATAL_ERROR "terrain check: ${_w}/world.db was not written")
     endif()
@@ -928,7 +932,7 @@ foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;;UNMAPPED_VR_TEST_NONE=
         endif()
         continue()
     endif()
-    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [0-9]+ frames, moved ([0-9.]+) m, lift at most ([0-9.]+) m, blocked ([0-9]+) frames, held [0-9]+, the head inside a solid at a move's start ([0-9]+) frames \\(test: after the step ([0-9]+) frames\\); cells [0-9]+ built \\(main thread [0-9]+ at placements, ([0-9]+) while moving\\), per frame mean ([0-9.]+) ms, max ([0-9.]+) ms; the head pushed back [0-9]+ frames \\(at most [0-9.]+ m a frame\\), jumps [0-9]+ \\(landed [0-9]+\\), the feet's largest rise in one frame on foot [0-9.]+ m)")
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [0-9]+ frames, moved ([0-9.]+) m, lift at most ([0-9.]+) m, blocked ([0-9]+) frames, held [0-9]+, the head inside a solid at a move's start ([0-9]+) frames \\(test: after the step ([0-9]+) frames[^)]*\\); cells [0-9]+ built \\(main thread [0-9]+ at placements, ([0-9]+) while moving\\), per frame mean ([0-9.]+) ms, max ([0-9.]+) ms; the head pushed back [0-9]+ frames \\(at most [0-9.]+ m a frame\\), jumps [0-9]+ \\(landed [0-9]+\\), the feet's largest rise in one frame on foot [0-9.]+ m)")
         message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
         message(FATAL_ERROR "terrain check: T290 (${_name}) no 'vr: collision:' summary line")
     endif()
@@ -967,3 +971,38 @@ foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;;UNMAPPED_VR_TEST_NONE=
     endif()
     message("---- T290 VR collision (${_name}): ${_line}")
 endforeach()
+
+# T292 (V3D-15 r9, 16.8): the rocks where Paul fell in (seed 42 at 1024,
+# cells 519 and 520, 501), at the default looks (as he saw them). (a) The
+# check run: every rock within 24 m of 116 -176 approached from 8 sides,
+# walking with a jump every 40 frames, by the flat walk and by the VR walk's
+# step (vr_walk_step with the scene's collision world, the head bobbing):
+# the feet never more than 0.10 m inside a drawn rock. (b) Through the
+# stereo proxy: placed at 128.34 -183.01 (inside a large crag's drawn rim),
+# the stick toward the rocks with a jump every 50 frames: the feet never more
+# than 0.10 m under a drawn rock (the run's own measure).
+run_step("terrain check, T292 the rocks at 520 501" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/w42/world.db" --check "${WORK_DIR}/w42" --expect-terrain3d ${_expect} --weather clear --precip off
+    --walk-check --walk-check-jump --walk-probe 116 -176 --at 520 501)
+if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
+    message(FATAL_ERROR "terrain check: T292 did not pass")
+endif()
+string(REGEX MATCHALL "[^\n]*T292 [^\n]*" _lines "${STEP_OUTPUT}")
+foreach(_l IN LISTS _lines)
+    message("---- ${_l}")
+endforeach()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 "UNMAPPED_VR_TEST_STICK=20,420,0,1"
+    "UNMAPPED_VR_TEST_RIGHT=100,103,0,1;150,153,0,1;200,203,0,1;250,253,0,1;300,303,0,1;350,353,0,1"
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn -- "${WORK_DIR}/w42/world.db" --expect-terrain3d ${_expect}
+    --weather clear --precip off --vr --vr-eye 1.7 --vr-test-frames 440 --at-m 128.34 -183.01 --heading 305
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [^\n]*the feet under a drawn rock ([0-9]+) frames, at most ([0-9.]+) m[^\n]*)")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T292 (proxy) no 'vr: collision:' line with the feet's measure")
+endif()
+set(_line "${CMAKE_MATCH_1}")
+if(CMAKE_MATCH_3 GREATER 0.10)
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: T292 (proxy) the feet under a drawn rock: ${_line}")
+endif()
+message("---- T292 VR collision through the proxy at 128.34 -183.01: ${_line}")

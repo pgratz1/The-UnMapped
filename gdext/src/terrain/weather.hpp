@@ -11,6 +11,7 @@
 
 #include <array>
 #include <cstdint>
+#include <functional>
 #include <optional>
 #include <span>
 #include <string>
@@ -221,6 +222,14 @@ struct DropPlace {
     double fall = 0.0;  // f
 };
 [[nodiscard]] DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept;
+// r20 (Paul's headset run of 2026-12-19: drops ended in mid-air or passed
+// into a slope): the column stands on the ground under the drop's place at
+// t (after the drift and wobble), y = ground(x, z) + column (1 - f), as the
+// shader reads it from its height map; `ground` null: 0.
+[[nodiscard]] DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& ground, double t, double speed, std::array<double, 2> drift,
+                                   bool snow);
+// r20: a snow flake's quick flutter on top of the slow wobble (m).
+inline constexpr double SNOW_FLUTTER_M = 0.04;
 // The drift (m/s) of a system: the wind's unit direction times s / 1000
 // times the slant (rain) or the drift (snow).
 [[nodiscard]] std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow, bool heavy = false) noexcept;
@@ -230,10 +239,10 @@ struct DropPlace {
 
 // --- 5.11 Cloud drift (r19) -----------------------------------------------------------------------
 
-// The clouds' speed on their plane, m/s: 8 + 24 s / 1000 (s the wind's
+// The clouds' speed on their plane, m/s: 12 + 36 s / 1000 (r20; r19 8 + 24) (s the wind's
 // strength per mille, clamped to 0 to 1000); 0 when the wind is off.
-inline constexpr double CLOUD_SPEED_BASE_MPS = 8.0;
-inline constexpr double CLOUD_SPEED_WIND_MPS = 24.0;
+inline constexpr double CLOUD_SPEED_BASE_MPS = 12.0;  // r20: 1.5 times r19 (Paul: too slow)
+inline constexpr double CLOUD_SPEED_WIND_MPS = 36.0;
 [[nodiscard]] double cloud_speed_mps(int strength_pm, bool wind_on) noexcept;
 // The offset (km on the cloud plane, the sky shader's units) summed over
 // the stage clock: a step forward adds dir v (t - t0) / 1000; a clock that
