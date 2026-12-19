@@ -1,6 +1,6 @@
 # P6-08b Richer race kits
 
-Status: **r2**. The sections marked **[B]** are as built and merged as stage P6-08b: generator **0.55.0**, schema **31**, world report **v14**, history report v23 unchanged, 170 streams, 23 `world-hashes.sh` cases. The sections marked **[C]** are the plan of the next stage, **P6-08c** (0.56.0, schema 32, world report v15, 171 streams), not built, amended only by what P6-08b taught. Baseline of [B]: generator 0.54.0 (P6-08 r4, as built), schema 30, world report v13. This text extends `docs/specs/p6-08-settlement-plans.md` (called **P6-08** below; "P6-08 9.4" means its section 9.4). Every rule of P6-08 holds unless a section here replaces it. It changes no history byte and no table or layer but `meta`, `plan_kit`, `site_plan` and `plan_part`.
+Status: **r3**. The sections marked **[B]** are as built and merged as stage P6-08b: generator **0.55.0**, schema **31**, world report **v14**, history report v23 unchanged, 170 streams, 23 `world-hashes.sh` cases. The sections marked **[C]** specify the next stage, **P6-08c** (generator **0.56.0**, schema **32**, world report **v15**, **172** streams), for an engineer and an independent test writer. The sections marked **[D]** specify the drawing stage **P6-08d** (no world byte changes), proposed as a split in section 0. Baseline of [C]: generator 0.55.0 as merged (`125cf395`). Baseline of [B]: generator 0.54.0 (P6-08 r4, as built), schema 30, world report v13. This text extends `docs/specs/p6-08-settlement-plans.md` (called **P6-08** below; "P6-08 9.4" means its section 9.4). Every rule of P6-08 holds unless a section here replaces it. It changes no history byte and no table or layer but `meta`, `plan_kit`, `site_plan` and `plan_part`.
 
 Read: P6-08 (all; its 31 (a) is the list of work), `docs/reviews/p6-08-settlement-plans-world-critic.md` (F1 to F6), `docs/reviews/p6-08-settlement-plans-audit.md` (A1, A2, A4), proposals "The faerie veil" and "Schema 30: settlement plans (P6-08)", design section 7 ("Style of built places", "Cities and villages"). For [B] as built: `docs/reviews/p6-08b-integration-notes.md` (readings R-1 to R-11), `p6-08b-impl-notes.md`, `p6-08b-tests-notes.md`, `p6-08b-richer-race-kits-audit.md`, `-validation.md`, `-world-critic.md`, `p6-08b-viewer-notes.md`; the lead's rulings L-B1 to L-B16 are in section 29.
 
@@ -8,22 +8,27 @@ Read: P6-08 (all; its 31 (a) is the list of work), `docs/reviews/p6-08-settlemen
 
 The work is two kinds of change. The **frame rules** (street access, a floor for plain towns, house lots, footprint quality, drawing, the audit advisories) touch every plan of every kit and needed one calibration round together. The **kit character** (terraces, gate-only holds, warren arcs and loops, trunk rings, wall towers, grid-true orc streets, old seats and more landmark kinds, the faerie veil) adds parts per kit and reads the lots and frontage of the first. Each half has its own review images and world critic.
 
-The lead took the split (27, point 1). Two stages, merged in order:
+The lead took the split (27, point 1). Stages, merged in order:
 
 | Stage | Sections | Generator | Schema | World report | Streams |
 |---|---|---|---|---|---|
 | **P6-08b** frame rules (merged) | marked **[B]**, with tunnels to halls below (needed by rule 1) | 0.55.0 | 31 | v14 | 170 |
-| **P6-08c** kit character and veil (planned) | marked **[C]** | 0.56.0 | 32 | v15 | 171 |
+| **P6-08c** kit character, dwellings, great buildings, veil | marked **[C]** | 0.56.0 | 32 | v15 | 172 |
+| **P6-08d** drawing polish (proposed split, 27b point 1) | marked **[D]** | 0.56.0 (no world change) | 32 | v15 | 172 |
 
-Sections without a mark apply to both.
+Sections without a mark apply to all.
 
-Not here: buildings, interiors, clutter (runtime, from the plan and `layout_seed`); site plans (P6-09); creatures (P6-08a); the quay lead that tangles into the ring at the water (P6-10, 31).
+**P6-08c in one line**: every people gets dwellings (lots above, halls below along galleries, trunk rings), dwarven holds get a court sized by population, gate-only holds in steep ground and squares below, every city and hold gets a great building where history left it none and the seat stands by the square, goblin warrens get arcs and loops and lose their needles, orcs get grid-true main streets, humans and orcs wall towers, elves terraces and varied lots, faeries the veil; `PlanIndex::load` stops recomputing the plans and the audit's advisories are closed. Every rule in [C] changes only `meta`, `plan_kit`, `site_plan` and `plan_part`; no history byte moves.
+
+**Why split off P6-08d.** The world-byte work of [C] is as large as P6-08b was (one calibration round, its own world critic). The drawing items (legend panel, ruins of decay 1 and 2, ruin marks, thin tunnels) change no world byte, need no calibration, sit in `worldgen/src/inspect/` and `gdext/`, and can be built and reviewed by the viewer engineer while P6-08c is in validation. Every code they draw is fixed by this text, so P6-08d can start from it. The new parts of P6-08c are drawn in P6-08c itself with the plain styles of 8.1, so its world critic sees them. If the lead keeps one stage, [D] simply joins [C] (27b, point 1). A smaller cut of [C] itself is possible (dwellings, holds and great buildings first; street character second) but would cost a second schema bump; not recommended.
+
+Not here: buildings, interiors, clutter (runtime, from the plan and `layout_seed`); site plans (P6-09); creatures (P6-08a); the quay lead that tangles into the ring at the water (P6-10, 31); plots for lairs, outposts, wild towers, derived sites and hidden cults (10.7.1).
 
 # Part 1. Rules
 
 ## 1. Purpose
 
-Plans become places a crowd can use. Every landmark and civic plot fronts a street or the square (rule 1). Every town and city has a square and civic plots whatever history left it (rule 2). House lots line the streets (rule 3). Halls below ground join the gate by tunnels. Footprints no longer collapse to slivers where the anchor sits on a shore (rule 6). Nothing stands on wet ground (L-B6). The 2D drawing shows below-ground parts, tunnels and ruins by decay (rule 7). Then each people gets its own character [C]: elven terraces, dwarven gate-only holds, goblin warren arcs and loops, faerie trunk rings, orc wall towers and grid-true main streets, old seats and more landmark kinds, and the faerie veil as data for the runtime.
+Plans become places a crowd can use. Every landmark and civic plot fronts a street or the square (rule 1). Every town and city has a square and civic plots whatever history left it (rule 2). House lots line the streets (rule 3). Halls below ground join the gate by tunnels. Footprints no longer collapse to slivers where the anchor sits on a shore (rule 6). Nothing stands on wet ground (L-B6). The 2D drawing shows below-ground parts, tunnels and ruins by decay (rule 7). Then each people gets its own character [C]: dwellings for every people (house lots, dwarven halls below along galleries, faerie trunk rings), dwarven courts sized by population and gate-only holds with squares below, a great building in every city and hold and the seat by the square, elven terraces and varied lots, goblin warren arcs and loops without needles, orc grid-true main streets, human and orc wall towers, old seats and more landmark kinds from history, and the faerie veil as data for the runtime. The drawing gets a legend, ruins that read as ruins and thin tunnels [D].
 
 ## 2. Terms (additions to P6-08 2)
 
@@ -41,18 +46,18 @@ Plans become places a crowd can use. Every landmark and civic plot fronts a stre
 
 **Definition.** A quadrilateral Q (a plot or a lot row) **fronts** a street piece L of width w when some sample q of L is within (w + 2 × `front_m`)/2 of Q's boundary (2, n = w + 2 `front_m`) and Q is street-clear. Q **fronts the square** when Q is not the square and the two quadrilaterals are within `front_m` of each other: some corner of Q is within `front_m` (n = 2 `front_m`) of a side of the square, or some corner of the square is within `front_m` of a side of Q. (Two disjoint convex quadrilaterals reach their least distance at a vertex of one against a side of the other, so the test is exact.) The library's `plan_fronts_line` tests the distance only; the street-clear half is the caller's (slot fit, `plan_plot_reach`).
 
-**Fronting by class.** With M = {11 seat, 12 temple, 13 guild house}:
+**Fronting by class.** With M = {11 seat, 12 temple, 13 guild house} ([C]: also 27 old seat and 30 great building):
 
 | Plot | It fronts when |
 |---|---|
 | surface plot of a use in M | it fronts a main street (use 1) or the square, or it is the end of an **access lane** (5.3) whose far end is a main-street sample or lies within 1.5 of the square |
-| surface plot of any other use but 10 and 16 | it fronts a street of use 1, 2, 3, 5 or 6, or the square |
+| surface plot of any other use but 10 and 16 | it fronts a street of use 1, 2, 3, 5 or 6 ([C] or 7, an arc), or the square |
 | below plot (any use) | it is the end of a tunnel chain (5.4) that reaches C |
 | lot row | it fronts the street named by its `ref` (7, R-7) |
 
 The square (10) and the burial ground (16) are exempt from fronting: the square is where streets meet, and the burial ground stands at or beside its tomb's cell (5.6). The burial ground is **not** exempt from invariant 10: no street, lane or tunnel crosses it (L-B1). It gets an access lane when one is valid (5.3); that is reported, not bound.
 
-A **direct** fronting is one by a street piece or the square that is not the plot's own access lane. A plot's own access lane (use 6 with `ref` its seq) is lane access, never direct, whatever the plot's use (L-B3); another plot's access lane may front a plot outside M directly. Both counters are computed on the stored parts with `plan_plot_reach` (the reader's function): `plans.landmarks_by_access` counts placed plots of uses 11 to 15 ([C] and 24 to 27) that front only by their own access lane; `plans.landmarks_unreached` counts placed plots of uses 11 to 15 and 17 to 23 ([C] and 24 to 27) that do not front at all (0 by construction; a hard target).
+A **direct** fronting is one by a street piece or the square that is not the plot's own access lane. A plot's own access lane (use 6 with `ref` its seq) is lane access, never direct, whatever the plot's use (L-B3); another plot's access lane may front a plot outside M directly. Both counters are computed on the stored parts with `plan_plot_reach` (the reader's function): `plans.landmarks_by_access` counts placed plots of uses 11 to 15 ([C] and 24 to 30) that front only by their own access lane; `plans.landmarks_unreached` counts placed plots of uses 11 to 15 and 17 to 23 ([C] and 24 to 30) that do not front at all (0 by construction; a hard target).
 
 ## 4. Footprint quality (rule 6) [B]
 
@@ -76,7 +81,7 @@ P6-08 8.1 (L-P19) tests the point C + off(b_k + 16, k). The 16 becomes the tunin
 
 ### 5.1 Order within a plan (replaces P6-08 5.5)
 
-7.1, **4.1**, 7.2, 7.3, 7.4, 8 (build ring; field gates 8.1 with **4.2**; walls; gates), 9.1 main streets (with **10.6** for grid kits [C]), 9.2 ring, 9.3 splitting at open water for main and ring streets, raster marking 10 (1) and (2) (**towers 10.5 marked here** [C]), 11.1 square, **6.1 square floor**, 11.2 landmarks as **5.2** (with access lanes 5.3 and tunnels 5.4 laid at each placement, the burial ground by **5.6**), **6.2 civic plots**, 9.2 grid with 9.3 splitting, 9.4 lanes, **10.3 arcs** [C], **7 lots**, **10.4 trunk rings** [C], **10.8 loops** [C], **10.1 terraces** [C], then the stored **bridges**, 12 districts, 13 row values, quays and landings.
+7.1, **4.1**, 7.2, 7.3, 7.4, 8 (build ring; field gates 8.1 with **4.2**; walls; gates), 9.1 main streets, 9.2 ring, 9.3 splitting at open water for main and ring streets, raster marking 10 (1) and (2), 11.1 square, **6.1 square floor**, 11.2 landmarks as **5.2** (with access lanes 5.3 and tunnels 5.4 laid at each placement, the burial ground by **5.6**), **6.2 civic plots**, 9.2 grid with 9.3 splitting, 9.4 lanes, **7 lots**, then the stored **bridges**, 12 districts, 13 row values, quays and landings. [C] inserts its steps into this order as 10.0 states.
 
 The raster marks of bridges are made as in 0.54.0, from the streets of 9.1 to 9.3 and the grid. The stored bridge parts are computed last from the final street pieces, because 5.2 stage 3 may cut a main street (5.5). With no cut, every bridge part equals 0.54.0's, in the same order.
 
@@ -114,7 +119,7 @@ For frontage slots, the keys of P6-08 11.2 with ρ replaced by |S − C|² (and 
 | 13 guild | min over entry gates of dist16(β, k_g) (8 without), \|S − C\|², index |
 | 14 order | min dist16(β, k_g) (8 without), −\|S − C\|², index |
 | 15 library | −\|S − C\|², index |
-| 17 to 27 | 6.2 and 10.7 |
+| 17 to 30 | 6.2 and 10.7 |
 
 ### 5.3 Access lanes
 
@@ -175,7 +180,7 @@ Ray slots use the keys of the use's row with ρ for |S − C|², k for β and 1 
 
 **Grain.** A **lot row** is a run of up to `lot_run_max` equal lots along one straight chord of one street, on one side, stored as one part: kind **12**, a quadrilateral (front start, front end, back end, back start), `use` = the number of lots n (1..`lot_run_max`), width 0, `ref` = the seq of the street piece, race = the district race at the front midpoint (below). Lot i of n (i = 0..n − 1) is the quadrilateral whose front runs from rnd-interpolation at i/n to (i + 1)/n of the front edge (points 0 to 1), and whose back likewise of the back edge (points 3 to 2) (`lot_quads`). One row costs about 25 bytes; a lot each would cost about four times as much.
 
-**Rule.** The founder kit's `lot_w` = 0: no lots. Else, after 9.4 (and [C] 10.3), for each street piece in seq order of use 1, 2, 3 or 5 (not quay leads, not access lanes; a closed ring street is taken as a polyline), width w, with `lot_w` and `lot_d` of the founder kit:
+**Rule.** The founder kit's `lot_w` = 0: no lots. Else, after 9.4 (and [C] 10.3), for each street piece in seq order of use 1, 2, 3 or 5 ([C] or 7) (not quay leads, not access lanes; a closed ring street is taken as a polyline), width w, with `lot_w` and `lot_d` of the founder kit ([C] varied per chord side by 10.11):
 
 1. **Chords**: with vertices P_0..P_n, skip zero-length segments; a chord is a maximal run of consecutive segments of equal bearing, from its first vertex A to its last B. d = bearing(B − A), L = isqrt(|B − A|²), n_s = L div `lot_w`; skip when n_s = 0.
 2. For σ = +4 (right of A→B) then −4, and l = 0..n_s − 1: F_l = A + (rnd((B − A)_x × l × `lot_w`, L), rnd((B − A)_y × l × `lot_w`, L)); e = (w + 1) div 2 + 1; lot l = (F_l + off(e, d + σ), F_{l+1} + off(e, d + σ), F_{l+1} + off(e + `lot_d`, d + σ), F_l + off(e + `lot_d`, d + σ)).
@@ -186,7 +191,9 @@ Ray slots use the keys of the use's row with ρ for |S − C|², k for β and 1 
 
 Lots are placed for ruins too (they are foundations under decay). They never cross a wall (wall samples are marked), a plot, a gate's street, a lane or water.
 
-**Shipped values** (12): elf 8 × 12, goblin 4 × 6, orc 6 × 10, human 6 × 12 (`lot_w` × `lot_d`, calibrated), dwarf 8 × 10, faerie none. The dwarf kit ships `lot_w` 8, but no dwarf plan had a lot row in any measured world (the critic's 121 plans on seeds 0 to 11; the validation census of 200 worlds). The cause is not traced; see 30 (a).
+**Shipped values** (12): elf 8 × 12, goblin 4 × 6, orc 6 × 10, human 6 × 12 (`lot_w` × `lot_d`, calibrated), dwarf 8 × 10, faerie none. The dwarf kit ships `lot_w` 8, but no dwarf plan had a lot row in any measured world (the critic's 121 plans on seeds 0 to 11; the validation census of 200 worlds).
+
+**Why no dwarf plan has a lot row (traced for r3; no defect).** It is geometry, not code. `Builder::lots` (`plans_access.cpp`) tests every corner of a lot with `built()`, which is `inside_star(C, W, p)`, the build ring of P6-08 8. For the dwarf kit (`above` 300, `wall_inset` 4, walled) the build ring is b_k = (r_k × 300 div 1000) div 2 × 2 − 4: about 5 to 13 m for a fortress (R_s = 27 to 50 m) and up to about 21 m for a town. The dwarf kit has `ring` 0, `grid` 0 and `lanes` 0, so its only street pieces are the main streets from the gates on that ring to C, each about b_k long and running into the square. A lot's back corners lie e + `lot_d` = (6 + 1) div 2 + 1 + 10 = **14 m** from the street's centre line, so at any distance t from C along a radial street they lie at least 14 m from C, outside a court of radius 5 to 21 m except right at C, where the square, the civic plots and the street marks already hold the raster. So no lot passes. [C] keeps rule 7 for the surface unchanged (a court made larger by 10.2 (a) may now take a few) and gives dwarves their dwellings below ground along galleries (10.10).
 
 ## 8. Drawing (rule 7) [B]
 
@@ -203,14 +210,17 @@ Lots are placed for ruins too (they are foundations under decay). They never cro
 | district of use 6 (below) | no fill; outline dashed as tunnels | (70, 55, 95) `PLAN_BELOW` |
 | district of use 8 (warren) | hatched only inside the surface polygon; outline elsewhere | (120, 130, 60) `PLAN_WARREN` |
 | plots 17 to 23 | fill | market (200, 170, 90), hall (160, 90, 60), inn (170, 120, 80), well (70, 130, 190), smithy (80, 80, 90), granary (190, 160, 60), wayshrine (150, 150, 200) (`PLAN_PLOT_MARKET` to `PLAN_PLOT_WAYSHRINE`) |
-| [C] terrace (13) | 1 px line, dash 6 on 2 | (110, 130, 80) |
-| [C] trunk ring (14) | each point a disc of diameter width | (60, 100, 40) |
-| [C] tower (15) | fill | (40, 35, 30) |
-| [C] plots 24 to 27 | fill | shrine (160, 140, 200), sanctum (90, 60, 120), harbour house (90, 120, 150), old seat (110, 70, 70) |
+| [C] arc (5, use 7) | as a street at its width | the street colour of 21 |
+| [C] gallery (11, use 3) | as a tunnel (dashed, 8.1 row "tunnel"; [D] 8.5 thin) | (70, 55, 95) `PLAN_TUNNEL` |
+| [C] below lot row (12 with a tunnel `ref`) | no fill; 1 px outline dashed as tunnels; dividers dashed | (70, 55, 95) `PLAN_BELOW` |
+| [C] terrace (13) | 1 px line, dash 6 on 2 | (110, 130, 80) `PLAN_TERRACE` |
+| [C] trunk ring (14) | each point a disc of diameter width | (60, 100, 40) `PLAN_TRUNK` |
+| [C] tower (15) | fill | (40, 35, 30) `PLAN_TOWER` |
+| [C] plots 24 to 30 | fill (below: outline as 8.1 "below plot") | shrine (160, 140, 200), sanctum (90, 60, 120), harbour house (90, 120, 150), old seat (110, 70, 70), mine head (120, 100, 70), chapter house (150, 110, 140), great building (130, 40, 40) (`PLAN_PLOT_SHRINE` to `PLAN_PLOT_GREAT`) |
 
 ### 8.2 Legend
 
-`plan_legend` gains, after `gate`, the rows `lot row`, `access lane`, `tunnel`, `hall below`, `below`. `plan_plot_legend` gains, after its P6-08 rows (seat, temple, guild house, order house, library, any other plot, square, burial ground), the rows `market`, `hall`, `inn`, `well`, `smithy`, `granary`, `wayshrine`. [C] adds `terrace`, `trunk`, `tower`, `shrine`, `sanctum`, `harbour house`, `old seat`.
+`plan_legend` gains, after `gate`, the rows `lot row`, `access lane`, `tunnel`, `hall below`, `below`. `plan_plot_legend` gains, after its P6-08 rows (seat, temple, guild house, order house, library, any other plot, square, burial ground), the rows `market`, `hall`, `inn`, `well`, `smithy`, `granary`, `wayshrine`. [C] adds to `plan_legend`, after `below`: `arc`, `gallery`, `lots below`, `terrace`, `trunk`, `tower`; and to `plan_plot_legend`, after `wayshrine`: `shrine`, `sanctum`, `harbour house`, `old seat`, `mine head`, `chapter house`, `great building`.
 
 ### 8.3 Ruins by decay (replaces "decay ≥ 2 draws walls and plots at 10/16")
 
@@ -234,6 +244,23 @@ The 16 m map cells that are river made lots seem to sit on water although no sto
 - The viewer, from `PLAN_ZOOM` with the Plans box on, cuts the map's river lines out of every visible plan box (clipped per segment) and draws each plan's channels of P6-08 6 that cross its box, clipped to the box, as `PLAN_RIVER` (40, 90, 170) bands of width 2 × hw with round ends, built at load from the elevation, water, river and flow-direction layers and the meta tuning. They are drawn with the map's rivers, below the routes and the plans. With `--raster-lines` the raster tiles keep their blue river cells (that option restores per-cell drawing by design).
 - The reference's `draw_plan` already coloured its background by height and water and drew only the true band; no golden pins plan pixels or legend text.
 
+### 8.5 Drawing polish [D]
+
+All of 8.5 changes pictures only; no world byte, table or golden world hash moves. Colours stay in the one table of `plan_index.hpp`, read by `render --plan`, `render --composite map --plans` and the viewer.
+
+**(a) Ruins of decay 1 and 2** (replaces those two rows of 8.3; rows 0, 3 and 4 unchanged; `PlanDecayStyle` needs no new field):
+
+| decay | district and lot fills (fill16) | walls drawn where | streets | plots |
+|---|---|---|---|---|
+| 1 fresh | × 8/16 | (i div 6) mod 6 < 5 | street16 10 | filled × 10/16, outline |
+| 2 weathered | × 4/16 | (i div 6) mod 3 < 2 | dotted ((i div 3) mod 2 = 0), street16 10 | filled × 6/16, outline |
+
+**(b) Ruin mark.** A plan with decay ≥ 1 gets a cross centred at C, drawn last, at full strength, in pixels whatever the scale: the pixels (x, y) with |x − X_c| = |y − Y_c| ≤ 6 (X_c, Y_c the pixel of C), each widened to a disc of radius 1 px. Colour by `site_plan.ruin` (the ending): 1 sacked or 2 overrun `PLAN_RUIN_VIOLENT` (170, 40, 30); 3 plague or 4 famine `PLAN_RUIN_BLIGHT` (110, 130, 60); any other `PLAN_RUIN_LEFT` (110, 110, 110). The viewer draws the same cross with arms of 6 screen pixels and lines 2 screen pixels wide.
+
+**(c) Thin tunnels.** Tunnels and galleries (kind 11) are drawn at samples i with (i div 3) mod 2 = 0 as discs of radius **1 px** whatever their `width` (was width/2 m). The viewer draws them as dashed lines 2 screen pixels wide with the same pattern in sample units. Below lot rows keep the 1 px dashed outline.
+
+**(d) Legend panel in `render --plan`.** Rows: walk `plan_legend()` then `plan_plot_legend()` and keep each row whose thing occurs in the plan (a part of that kind and use; `hall below` when a below plot exists; `below` when a district of use 6 exists; `lot row` for a surface lot row, `lots below` for a below one); then one row `<race key> quarter` per distinct district race in the plan, in race id order, with that race's colour. Each row has a swatch: a filled 8 × 8 px box in the row's fill colour, or for a line row (streets, access lane, arc, tunnel, gallery, terrace, wall) a 2 px horizontal line across the box in its colour. Text: a 5 × 7 px font of lower-case ASCII letters, digits, space, apostrophe and hyphen, advance 6 px, held once in the library (`plan_font_5x7`, its bitmaps the engineer's; no golden pins them), colour (30, 30, 30). Layout, integer pixels: swatch of row i at (5, 5 + 10 i), its text at (16, 5 + 10 i); panel W = 20 + 6 × (longest word in characters), H = 6 + 10 × rows; panel drawn at (2, 2) with fill (250, 248, 240) blended at 13/16 over the picture and a 1 px outline `PLAN_LOT_OUTLINE`. When W > picture width div 2 or H > picture height − 4, the canvas is widened on the right by W + 4 px filled with (250, 248, 240), and the panel is drawn at (picture width + 2, 2). Option `--no-legend` omits it. The viewer keeps its key list (20), which already reads the same rows.
+
 ## 9. Audit advisories [B]
 
 - **A1.** `plans_tuning_from_meta` runs `plans_order_problem` and `plans_values_problem` (and the new order check of 13) on the meta tuning, and a plans value out of range is flagged too; any failure makes PL6 return `meta differs`, before PL7 runs. No `std::clamp` sees `r_min` > `r_max`. (A generic meta error for an out-of-range plans value was a defect fixed in integration.)
@@ -246,25 +273,61 @@ None of the three changes a world byte.
 
 ## 10. Per-kit parts
 
-Every [C] plot, lot and tower is subject to the dry-at-every-metre test of 2 (R-3, L-B6), as the [B] ones are.
+Every [C] plot, lot row and tower is subject to the dry-at-every-metre test of 2 (R-3, L-B6), as the [B] ones are, and every [C] plot and lot row to fronting (3) and no-crossing (invariant 10). Every new kit and tuning field is optional; with all of them absent (fixture `p608c-055`, 25.4) each step below does nothing and the plan equals 0.55.0's in every column but the new `site_plan` columns, which are 0.
+
+### 10.0 Order within a plan [C] (replaces 5.1's list when `frontage` = 1; with `frontage` 0 the same [C] steps run at the same places within P6-08's order)
+
+1. 7.1 centre, **4.1** recentring, 7.2 entries, 7.3 rays.
+2. **10.9** needle cap.
+3. 7.4 footprint and core; 8 build ring with **10.2 (a)** court by population and **10.2 (b)** gate-only; field gates 8.1 with 4.2; walls; gates.
+4. 9.1 main streets with **10.6** L-streets; 9.2 ring; 9.3.
+5. Raster marking 10 (1) streets, (2) walls; then **10.5** towers, each tested (it needs the streets for street-clear) and, when stored, marked as a plot (10 (3)).
+6. 11.1 square; 6.1 square floor with **10.2 (c)**.
+7. 11.2 landmarks by 5.2 with the list of **10.7.2** and the seat bands of **10.7.3**; then **10.7.4** great building.
+8. 6.2 civic plots.
+9. 9.2 grid with 9.3; 9.4 lanes; **10.3** arcs.
+10. **10.10.1** galleries.
+11. 7 surface lots with **10.11**; **10.10.2** below lots.
+12. **10.4** trunk rings.
+13. **10.12** dwelling floor.
+14. **10.8** loops; **10.1** terraces.
+15. Stored bridges (5.1), 12 districts, 13 row values, quays and landings, **11** veil.
 
 ### 10.1 Elven terraces
 
-Kit `terrace_mm` = T > 0. Levels L_j = h(C) + j × T for integers j. On each ray k with b_k > 0, walk r = 2, 4, ..., b_k with P_r = C + off(r, k), P_0 = C; ray k **crosses** level j at the smallest r where (h(P_{r−2}) − L_j) and (h(P_r) − L_j) differ in sign or h(P_r) = L_j; the crossing point is P_r. For each j, the rays that cross it form cyclic runs of consecutive rays; a run of at least 3 rays is a terrace part (kind 13) with its crossing points in ray order (all 16: a closed line, first point repeated). Parts in order of (|j|, j < 0 first, the run's first ray, where a full ring starts at ray 0); at most `terrace_max` parts. Use 1, width 0, ref = j, race F_s. Terraces cross streets, plots and lots freely: they are where the ground is cut and levelled.
+Kit `terrace_mm` = T > 0. Levels L_j = h(C) + j × T for integers j. On each ray k with b_k > 0, walk r = 2, 4, ..., b_k with P_r = C + off(r, k), P_0 = C; ray k **crosses** level j at the smallest r where (h(P_{r−2}) − L_j) and (h(P_r) − L_j) differ in sign or h(P_r) = L_j; the crossing point is P_r. For each j, the rays that cross it form cyclic runs of consecutive rays; a run of at least 3 rays is a terrace part (kind 13) with its crossing points in ray order (all 16: a closed line, first point repeated). Parts in order of (|j|, j < 0 first, the run's first ray, where a full ring starts at ray 0); at most `terrace_max` parts. Use 1, width 0, ref = j, race F_s. j = 0 is skipped (C lies on level 0). Terraces cross streets, plots and lots freely: they are where the ground is cut and levelled. Applies to the founder kit's `terrace_mm`, standing or ruined. h is P6-08 6's height in true millimetres. A run is "consecutive" in ray order k = 0..15 cyclically; with a run's crossing points equal consecutive points are kept once, and a run left with fewer than 3 distinct points is dropped.
 
-### 10.2 Dwarven gate-only holds, and squares and civic plots below
+### 10.2 Dwarven holds: court by population, gate-only holds, squares below
 
-Founder kit `gate_only_mm` > 0 and `above` < 1000: **relief** = max − min of h over C and the build-ring points W_k with b_k > 0. When relief ≥ `gate_only_mm`, the plan is **gate-only**: after the build ring of P6-08 8 is computed, b_k = min(b_k, `gate_only_m`) for every k, no wall part is stored (`walled` keeps its pre-pass value: the gate is cut in rock), and the surface polygon is the build ring (points W_k). The square and every plot are then below plots joined by tunnels. Counter `plans.gate_only`.
+A **below kit** is a founder kit with `above` < 1000 and `tunnel` > 0 (2). Shipped: dwarf and goblin.
 
-Amended by P6-08b (L-B7, L-B11): 377 dwarven fortresses in 200 worlds (346 of them standing) had no square, because the [B] floor square is a surface plot with an access lane and a dwarven court has no room for one. So for **every** founder kit with `above` < 1000 and `tunnel` > 0, gate-only or not, 6.1 steps (ii) to (iv) accept a below slot with a tunnel (5.4) in place of an access lane, and civic plots that find no surface slot take a below slot with a tunnel (6.2 already allows this for ray slots). Target: every standing dwarven fortress has a square (PC6).
+**(a) Court by population.** Founder kit with `above` < 1000 and `court_m2k` > 0. With P the population of P6-08 7.1 step 2 (the one R0 is computed from):
+
+```
+Rc  = isqrt(P × court_m2k div 3142)                       // m; court_m2k = m² of court per 1000 people
+a_s = clamp(Rc × 1000 div max(R_s, 1), above(F), court_max(F))   // per mille, < 1000 by the range of court_max
+```
+
+`above`(F) is replaced by a_s in P6-08 7.4 (the surface S_k) and 8 (the build ring b_k = (r_k × a_s div 1000) div 2 × 2, then − `wall_inset`(W_s) when walled). Whether the kit is a below kit still reads the kit's `above`. `court_m2k` = 0 (absent): a_s = `above`(F), the 0.55.0 rule. Example: a hold of 5,770 people with R_s = 50 and `court_m2k` 340: Rc = isqrt(5770 × 340 div 3142) = isqrt(624) = 24; a_s = clamp(24000 div 50, 300, 700) = 480, so b_k ≈ 0.48 r_k − 4 (0.55.0: 0.3 r_k − 4).
+
+**(b) Gate-only holds.** Founder kit `gate_only_mm` > 0 and `above` < 1000: after (a), **relief** = max − min of h over C and the build-ring points W_k with b_k > 0 (0 when there are none). When relief ≥ `gate_only_mm`, the plan is **gate-only**: b_k = min(b_k, `gate_only_m`) for every k (after the wall inset), W_k recomputed, the surface polygon is the build ring (points W_k), and no wall part is stored (`walled` keeps its pre-pass value: the gate is cut in rock, so the towers of 10.5 do not apply). Gates, main streets and the gate court lie within the small ring as P6-08 8 says; the square and every plot are then below plots joined by tunnels (c), and the dwellings are below lots (10.10). Counter `plans.gate_only` (plans made gate-only). Paul: a hold "could also just be all underground but the gate itself".
+
+**(c) Squares and civic plots below** (L-B7, L-B11: 377 dwarven fortresses in 200 worlds, 346 standing, had no square, because the [B] floor square is a surface plot with an access lane and a dwarven court has no room for one). For a below kit with `frontage` 1, 6.1 runs its steps (i) to (iv) as [B] with one change in steps (iii) and (iv): a slot whose corners are not all built but are inside the footprint is accepted as a **below square** when it fits (5.2, below form) and a tunnel is found for it (5.4); a slot whose corners are all built still needs an access lane to a main street. Keys and order unchanged. A below square is a plot of use 10 whose corners are not all built; its tunnel is use 1 with ref the square's seq. It counts as a square for PB3, PC6 and invariant 13, and binds invariant 14 like any below plot. Civic plots need no change: 6.2 with `frontage` 1 already uses 5.2 stage 2 (c), a below ray slot with a tunnel. With `frontage` 0 nothing changes. Target PC6.
 
 ### 10.3 Goblin warren arcs (fixes the spoked wheel)
 
-Kit `arc` = α > 0. After 9.4, a **spoke** is a ray that carries a gate or the start of a kept lane. For each pair of cyclically consecutive spokes k_a, k_b (k_b after k_a clockwise) with 1 ≤ (k_b − k_a) mod 16 ≤ 4: the arc is P_k = C + off((b_k × α div 1000) div 2 × 2, k) for k = k_a..k_b. It is stored when every sample is built, dry and plot-clear (P6-08 9.4) and it has two distinct points: kind 5, use 2, width max(2, `street` − 2), ref 0, race F_s, after the lanes; its samples are marked. Arcs are laid street pieces for lots (7). The kit stays a warren (`ring` 0) for 9.4.
+Founder kit `arc` = α1 and `arc_2` = α2 (each 0 or 200..900; α2 > 0 needs α1 > 0 and α2 ≠ α1). For each non-zero α in the order (α1, α2), after 9.4 (and after the arcs of the earlier α):
+
+1. **Spokes**: the rays k that carry a gate (8) or the first point P_0 of a kept lane (9.4), as a sorted set of distinct rays. Fewer than 2 spokes: no arcs for this α.
+2. For each spoke k_a in ascending order, k_b = the next spoke in ascending order, wrapping to the first. When 1 ≤ (k_b − k_a) mod 16 ≤ 4: the arc's vertices are P_k = C + off((b_k × α div 1000) div 2 × 2, k) for k = k_a, k_a + 1, ..., k_b (mod 16), equal consecutive points kept once.
+3. Sample the arc (P6-08 8). A sample is **valid** when it is built, dry and plot-clear (P6-08 9.4). Each maximal run of at least 4 consecutive valid samples is stored as one piece, built like a wall run (P6-08 8): its first sample, every vertex P_k whose sample index lies strictly inside the run, its last sample.
+4. A piece is kind 5, **use 7 (arc)**, width max(2, `street`(F) − 2), ref 0, race F_s; its samples are marked on the raster at once (P6-08 10 (1)), so the next arc and the lots see it.
+
+Arcs are laid street pieces for lots (7) and fronting (3). They are not laid streets for 9.4 (lanes are laid before them) and have no bridge (they are dry). The kit stays a warren (`ring` 0) for 9.4. Shipped goblin: α1 600, α2 850 (calibrated, 10.13).
 
 ### 10.4 Faerie trunk rings
 
-Kit `trunk_gap_m` = g > 0. Rings j = 1, 2, ... while j × g ≤ max b_k. Positions: for i = 0..15, C + off(j g, i); for j ≥ 3 also, between i and i + 1, the point (rnd(A_x + B_x, 2), rnd(A_y + B_y, 2)) of the two neighbours, giving 32 positions in angular order. A position is kept when it is built, dry, on no reserved cell, unmarked, and draw(K_trunk, s, j, i', 0) mod 1000 < `trunk_keep` (i' the position's index 0..15 or 0..31), with K_trunk = stream_key(seed, "derive.plans.trunk") (stream **171**). Each ring with a kept position is one part: kind 14, points the kept positions in order (a point list), use j, width `trunk_m`, ref 0, race F_s. Kept positions are marked with radius `trunk_m`/2, so later parts avoid them. Faeries have `lot_w` 0: they live in the trunks.
+Founder kit `trunk_gap_m` = g > 0. Rings j = 1, 2, ... while j × g ≤ max b_k. Positions: for i = 0..15, A_i = C + off(j g, i); for j ≥ 3 also, between A_i and A_{i+1} (indices mod 16), the point (rnd(A_i.x + A_{i+1}.x, 2), rnd(A_i.y + A_{i+1}.y, 2)), giving 32 positions in angular order (A_0, mid_0, A_1, mid_1, ...); i' is the position's index, 0..15 or 0..31. A position p is **free for a trunk** when built(p), dry(p), its cell is not reserved, and every raster point q with 4|q − p|² ≤ `trunk_m`², and the raster point C + 2 × (rnd((p − C).x, 2), rnd((p − C).y, 2)), is unmarked and owned by no plot or lot row. It is **kept** when it is free and as_u64(draw(K_trunk, s, j, i', 0)) mod 1000 < `trunk_keep`, with K_trunk = stream_key(seed, "derive.plans.trunk") (stream **171**). Positions are tested in ring order, then position order; each kept position marks those raster points at once (P6-08 10 (1)), so a later position, ring or part avoids it. Each ring with a kept position is one part: kind 14, points the kept positions in order (a point list), use j, width `trunk_m`, ref 0, race F_s. Applies standing or ruined. Faeries have `lot_w` 0: they live in the trunks; each kept position is one **dwelling** (10.10).
 
 ### 10.5 Wall towers
 
@@ -272,28 +335,147 @@ Owner kit (W_s: the owner built the walls) `tower_every` = n > 0, and the plan h
 - **Gate towers**: for each gate on ray k whose point G_k is within 1.5 of a stored wall sample: two towers centred at G_k ± off(half + `tower_m` div 2, k + 4), half as P6-08 8.2. Use 2, ref = the gate's seq.
 - **Wall towers**: for k with (k − k0) mod n = 0, no gate on ray k, b_k > 0, and W_k a sample of a stored wall run: a tower centred at W_k. Use 1, ref = the wall part's seq.
 
-A tower is a square of side `tower_m`, axis k, corners in plot order; kind 15, width 0, race W_s. Towers are laid after the walls and marked on the raster (5.1), so plots and lots avoid them; a tower that is not dry at every metre is not stored. Order: gates by ray, two towers each (+ then −), then wall towers by ray.
+A tower is a square of side `tower_m`, axis k, corners in plot order (P6-08 11.1 with h = `tower_m` div 2); kind 15, width 0, race W_s. A tower is **stored** when its four corners are inside the footprint (Z = V), it is dry at every metre (2), street-clear (2), no raster point in it is reserved or already owned by a plot or an earlier tower, and its centre is not within `tower_m` (n = 2 `tower_m`) of a stored gate part's segment other than its own gate. Wall marks do not block it: it stands on the wall. Towers are tested after the main and ring streets are laid and marked, and stored towers are marked on the raster as plots (10 (3)) with a fresh owner each (10.0 step 5), so the square, plots, grid, lanes, arcs and lots avoid them. Order: gates by ray, two towers each (+ then −), then wall towers by ray. A gate-only plan has no wall part and so no tower. Shipped: orc `tower_every` 2, human 4 (Paul, question 4 of 28); human walls are `wall_kind` 2 (stone), so every walled human plan qualifies.
 
 ### 10.6 Orc main streets that follow the grid
 
-Founder kit `grid_main` = 1 and `grid` > 0: before the walk of P6-08 9.1, try an **L-street**: of the four grid directions {k0, k0 + 4, k0 + 8, k0 + 12}, a1 = the one maximising (C − G_k)·(dx, dy) (ties to the smaller index in that list), a2 = the one of the two perpendicular to a1 maximising the same; L1 = rnd((C − G_k)·(dx_{a1}, dy_{a1}), 1024); corner Q = G_k + off(L1, a1). The street is G_k, Q, C (Q dropped if equal to either). It is taken when every sample is built and not open water (rivers are bridged); else the walk of 9.1 runs as before. So every orc main street is one or two legs along the grid, and the two legs to C lie on the grid streets through the centre.
+Founder kit `grid_main` = 1 and `grid` > 0: before the walk of P6-08 9.1, for each gate on ray k (point G_k), try an **L-street**. (DX[a], DY[a]) is direction a of P6-08's off table (off(r, a) = (rnd(r DX[a], 1024), rnd(r DY[a], 1024))), and dot_a = (C − G_k)·(DX[a], DY[a]). Of the list (k0, k0 + 4, k0 + 8, k0 + 12) (mod 16), a1 = the direction with the largest dot_a (ties to the earlier in the list); a2 = of (a1 + 4, a1 + 12), the one with the larger dot_a (ties to a1 + 4). L1 = plan_rnd(dot_{a1}, 1024), corner Q = G_k + off(L1, a1). The street's points are G_k, Q, C, with Q dropped when it equals G_k or C, and C dropped when it equals G_k (a street of one point is not stored, as 9.1). It is **taken** when every sample (8) is built and not open water (rivers are bridged by 9.3); else the walk of 9.1 runs as before. Width, use, ref and race as 9.1. Q − C is perpendicular to a1, so the second leg lies on the grid street through C in direction a2; the first leg runs parallel to the grid. a2 is recorded for the test PC1 only (no field stores it). Shipped orc `grid` changes from 24 to **30** (calibrated, 10.13): with 6 m grid streets and 10 m lots (e = 4), lots from both sides of a block fit only when g ≥ 2 × (4 + 10) + 2 = 30, so a 24 m block took one row (critic F4: "a single pair of lots in a corner").
 
-### 10.7 Old seats and more landmark kinds
+### 10.7 Great buildings: what history gives, the seat by the square, and a floor
 
-The landmark list of P6-08 11.2 is extended, after the library:
+The world critic found 34 of 43 cities with no seat, temple or guild house (F2) and seats in far corners (F7). 10.7 adds every building history records at a settlement, moves the seat to the square, and gives every city and hold that still has none one great building of its people.
+
+#### 10.7.1 What history gives a plot
+
+At 0.55.0 (P6-08 11.2) these rows give a plot: the realm whose capital is s (seat 11, when s is a ruin or the realm has not ended and owns s), sites of kind 6 (temple 12), 8 (guild house 13), 9 (order seat, order house 14) and 4 with `settlement` s (library 15), each in force at Y_s, and the first tomb of s's burial ground (16). The other sources, and what [C] does with them:
+
+| Source (P6-08 11.2 names the tables) | [C] |
+|---|---|
+| site kind 3 mine, `settlement` s, in force at Y_s | **28 mine head** |
+| site kind 5 shrine, `settlement` s, in force | **24 shrine** |
+| site kind 7 sanctum (or refuge), `settlement` s, in force | **25 sanctum** |
+| site kind 10 harbour of a gate of s (P6-08 7.2) | **26 harbour house** |
+| a realm with `capital` = s that does not get the seat | **27 old seat** |
+| relation `chapter` (a = faction of kind 2 guild or 3 order, b = s) in force at Y_s, whose faction's `seat` site is not at s | **29 chapter house** (at most `chapter_max` per plan) |
+| site kinds 1 lair, 2 outpost | none: monster sites, not buildings of the town's people; they lie outside towns or in ruins after the plan year (P6-09) |
+| site kind 4 with `settlement` 0 (wild tower), kinds 7 and 9 with `settlement` 0 (wild refuge, wild order seat) | none: not in a town |
+| derived sites 11 to 16 but the burial ground (battlefield, barrow, grave, ruin, den) | none: outside towns or under them (P6-09) |
+| relation `hidden_in` (a hidden cult in s) | none: hidden by nature; the runtime may put it in a lot |
+| factions of kind 1 (cults) | none of their own: their shrines, temples and sanctums are sites above |
+
+"In force at Y_s" for a site: `origin_year` ≤ Y_s and (`ended_year` is null or Y_s < `ended_year`); for a relation: `since` ≤ Y_s and (`until` is null or Y_s < `until`).
+
+#### 10.7.2 The extended landmark list
+
+The landmark list of P6-08 11.2 is extended, after the library, in this order (each row's instances in the order given):
 
 | Use | Landmark | When | Side (m) | ref | race | Keys (frontage slots) |
 |---|---|---|---|---|---|---|
-| 24 | shrine | sites of kind 5, `settlement` s, in force, ascending id | `shrine_m` | site | W_s | \|S − C\|², index |
-| 25 | sanctum | sites of kind 7, `settlement` s, in force, ascending id | `sanctum_m` | site | W_s | −\|S − C\|², index |
-| 26 | harbour house | each harbour merged into a gate (P6-08 7.2), ascending site id | `harbour_m` | site | W_s | dist16(β, k_g of its gate), \|S − G_g\|², index |
-| 27 | old seat | the smallest-id civilization c with `capital` = s that is not the seat's civilization (11.2) and ended at or before Y_s | (seat_kind[kind] × 3 div 4) div 2 × 2 | civ | race of c | −h(S), \|S − C\|², index |
+| 24 | shrine | sites of kind 5, `settlement` s, in force at Y_s, ascending id | `shrine_m` | site | W_s | \|S − C\|², index |
+| 25 | sanctum | sites of kind 7, `settlement` s, in force at Y_s, ascending id | `sanctum_m` | site | W_s | −\|S − C\|², index |
+| 26 | harbour house | each harbour merged into an entry gate (P6-08 7.2), ascending site id | `harbour_m` | site | W_s | dist16(β, k_g of its gate), \|S − G_g\|², index |
+| 27 | old seat | every civilization c, ascending id, with `capital` = s that does not get the seat (11.2): c ended at or before Y_s, or s is standing and c does not own it at Y_s; at most one (the smallest id) | (seat_kind[kind] × 3 div 4) div 2 × 2 | civ | race of c | band, −h(S), \|S − C\|², index |
+| 28 | mine head | sites of kind 3, `settlement` s, in force at Y_s, ascending id | `mine_m` | site | W_s | dist16(β, k_m), −\|S − C\|², index |
+| 29 | chapter house | chapter rows as 10.7.1, ascending faction id, at most `chapter_max` | `chapter_m` | faction | W_s | min over entry gates of dist16(β, k_g) (8 without), \|S − C\|², index |
 
-Uses 24 to 27 are not in M: they front any street or the square.
+k_m = bearing(centre of the mine's cell − (O_s + C)), 0 for a zero vector: the mine head faces its mine. A faction's `seat` (FA-03, FA-04) is its final house or seat site; a chapter row is skipped when that site's `settlement` is s (its house plot stands for it). Ray-slot keys (5.2 stage 2) are the row's keys with ρ for |S − C|², k for β, then k, as 6.2 says. Uses 24 to 26, 28 and 29 front any street or the square; 27 and 30 are in M (3). A below kit may place any of them below with a tunnel (5.2 stage 2 (c)).
+
+#### 10.7.3 The seat by the square (critic F7)
+
+Tuning `seat_near_permille` = n (0..1000, absent 0). For uses 11 (seat), 27 (old seat) and 30 (great building), every candidate gets a **band** placed first in its keys:
+
+- band 0: a square-front slot (5.2.1);
+- band 1: any other slot with |S − C|² × 10⁶ ≤ (n × R_s)²;
+- band 2: otherwise.
+
+So the seat takes a slot on the square when one fits, else a slot within n per mille of R_s from C, else the old keys. With n = 0 every slot has band 0 and the keys are 0.55.0's. Ray slots (5.2 stage 2) get band 1 or 2 by the same distance test. Stage 3 (the seat on the square's slot) is unchanged. Shipped n = 400.
+
+#### 10.7.4 A great building where history left none
+
+Tuning `great_<kind>` (0 or 1 per settlement kind, absent 0) and founder kit `great` = g (0..6, absent 0), `great_m` (6..48, absent 16). After the landmark list (11.2 and 10.7.2), a plan of a kind with `great_<kind>` = 1, with g > 0, on which **no plot of uses 11 to 15 or 24 to 29 was placed**, gets one plot of **use 30, great building**: searched as the seat (5.2 stages 1 and 2 with the seat's keys and bands; no stage 3) at side `great_m`(F) and the smaller sizes of 5.2, ref = g, race F_s. Not placed: `plans.great_missed` += 1. It applies to ruins too (a ruin keeps its last standing year's plan). The word comes from g:
+
+| g | word | shipped kit | `great_m` |
+|---|---|---|---|
+| 1 | keep | human | 20 |
+| 2 | great hall | dwarf (mostly below) | 20 |
+| 3 | high house | elf | 16 |
+| 4 | moot tree | faerie | 12 |
+| 5 | great burrow | goblin | 14 |
+| 6 | chieftain's hall | orc | 20 |
+
+Shipped `great_<kind>`: hamlet 0, village 0, town 0, city 1, fortress 1 (question 1 of 28b). So no city and no hold is only houses.
 
 ### 10.8 Goblin warren loops
 
-Founder kit `tunnel_loops` = 1: after the lots, for each below plot P in placement order: the other below plots Q with no tunnel yet between P and Q; pairs (m_j of P, m_i of Q) sorted by (|m_j − m_i|², Q's seq, j, i); the first valid one (5.4's validity, with P and Q excluded from the obstacle test) gives a tunnel of use 2 (loop), ref = P's seq. At most one loop per plot.
+Founder kit `tunnel_loops` = 1 (and a below kit): after the dwelling floor (10.0 step 14), for each below plot P in placement order: the other below plots Q such that no loop joins P and Q yet and Q's hall tunnel (use 1) does not end on P's hall tunnel or P's on Q's; pairs (m_j of P, m_i of Q) with 0 < |m_j − m_i|² ≤ `access_max_m`² sorted by (|m_j − m_i|², Q's seq, j, i); the first valid one (5.4's validity, with P and Q excluded from the obstacle test) gives a tunnel of use 2 (loop), points (m_j, m_i), width `tunnel`(F), ref = P's seq, race F_s. At most one loop starts at each plot. A plan with fewer than three below plots gets no loop.
+
+### 10.9 Needle cap (critic F5)
+
+The 0.55.0 needles (goblin hold seed 4 settlement 34, about 12 m by 100 m) are plans whose spike trim was dropped by P6-08's guard (L-P16, a sliver between two waters keeps its length) and whose recentring found nothing better. Tuning `needle_permille` (0 or 1000..10000, absent 0) and `needle_floor_m` (4..64, absent 16). After 4.1 has fixed C and the rays, when `needle_permille` > 0, `sliver_permille` > 0 and fill(C) < `sliver_permille`:
+
+```
+m   = the 8th smallest of the 16 r_k (index 7 of the ascending list)
+cap = (max(m × needle_permille div 1000, needle_floor_m)) div 2 × 2
+r_k = min(r_k, cap) for every k;  V_k = C + off(r_k, k)
+```
+
+`plans.needle_capped` += 1 when some r_k changed. The cap runs before 7.4, so the core, the build ring and every later part follow the capped rays; entries, axis and gates of 7.2 are unchanged. A capped ray counts as cut (PN10) when r_k < Rk. Invariant 15 compares the fill before the cap with f0. Shipped 2500 and 16, so a needle becomes a compact plan at most 16 m or 2.5 lower medians in any direction.
+
+### 10.10 Dwellings, galleries and lots below
+
+**Dwellings** of a plan = the sum of the uses (lot counts) of its kind-12 parts + the number of points of its kind-14 parts. A **dwelling kit** is a founder kit with `lot_w` > 0 or `trunk_gap_m` > 0 (shipped: all six).
+
+#### 10.10.1 Galleries
+
+Founder kit `galleries` = n ∈ {0, 1, 2, 4, 8, 16} (absent 0), a below kit with `lot_w` > 0. w = 16 div n. For j = 0..n − 1:
+
+1. Candidates o = 0..w − 1, ray k = k0 + j w + o (mod 16). Start A_k = W_k (the build ring point after 10.2), end E_k = C + off(e_k, k) with e_k = ((r_k − 2) div 2) × 2. Void when e_k ≤ b_k + `lot_w`(F).
+2. Sample (A_k, E_k) (P6-08 8). The gallery runs from A_k to the last sample before the first sample that is outside the footprint and not near its boundary, or open water, or strictly inside a below plot. Its length L = isqrt(|end − A_k|²).
+3. The candidate with the largest L wins (ties: the smaller o). It is stored when L ≥ `lot_w`(F): kind **11**, **use 3 (gallery)**, points (A_k, end), width `tunnel`(F), ref 0, race F_s.
+
+A gallery opens from the court's edge (a door in the court's rock wall) and runs out under the claim. It is not marked on the raster: like a tunnel it lies below ground and may pass under the wall, streets and surface plots. Galleries on distinct rays from the build ring outward cannot cross.
+
+#### 10.10.2 Lots below
+
+After the surface lots (7), for each gallery in part order: rule 7 steps 1 to 4 on the gallery as one chord from A = its first point to B = its last, with e = (`tunnel`(F) + 1) div 2 + 1, the founder kit's `lot_w` and `lot_d` (varied by 10.11 with line key 4096 + the gallery's 0-based index), and this acceptance test in place of step 3's: Q_l is acceptable when its four corners are inside the footprint (Z = V); every raster point in Q_l (closed test) is inside, **not built** (outside the surface polygon), dry, on no reserved cell, unmarked, and owned by no plot or by the current run only; Q_l is dry at every metre (2) and street-clear (2); and it fronts the gallery by 3 (n = `tunnel` + 2 `front_m`). Rows are kind 12 with **ref = the gallery's seq**, use = lot count, race = the district race at the front midpoint (7). A **below lot row** is a kind-12 part whose ref is a kind-11 part. They are dwelling halls below ground (dwarves: halls in rows along the gallery). Shipped dwarf `galleries` 8 with lots 8 × 10.
+
+### 10.11 Lot sizes that vary (elves, humans)
+
+Founder kit `lot_vary` = v (0..8, absent 0). For each line (a street piece, or a gallery), chord c (0-based, in chord order of rule 7 step 1) and side (index 0 for σ = +4, 1 for σ = −4), with the **line key** p = the 0-based position of the street piece among the kind-5 parts in the final parts order (14), or 4096 + the 0-based gallery index:
+
+```
+x   = as_u64(draw(K_lot, s, p, c, side))            K_lot = stream_key(seed, "derive.plans.lot")  (stream 172)
+lw' = max(4, lot_w + (x mod (2v + 1)) − v)
+ld' = max(4, lot_d + ((x div (2v + 1)) mod (2v + 1)) − v)
+```
+
+Rule 7 runs on that chord side with lw' and ld' (n_s = L div lw'). Rows of one run keep equal lots (`lot_quads` unchanged), so sizes vary between rows on different chords and sides, not within a row (no storage change; 27b point 8). With v = 0 no draw is made and lw' = `lot_w`, ld' = `lot_d`. The final parts order of kind 5 is fixed when step 7 runs (no street piece is added later). Shipped elf 3 (lots 5 to 11 by 9 to 15 m), human 2 (4 to 8 by 10 to 14 m), others 0.
+
+### 10.12 Dwelling floor (no town without dwellings)
+
+Tuning `dwelling_floor` (0..1, absent 0, shipped 1). For a plan of kind 2 to 5 (any decay) of a dwelling kit whose dwellings are 0 after 10.4:
+
+- (a) Founder `lot_w` > 0: sizes (lot_w, lot_d), then (max(4, (lot_w div 2) div 2 × 2), max(4, lot_d div 2)). For each size in turn, lines in order: street pieces of use 1, 2, 3, 5 or 7 in parts order, then galleries in part order. On a line with samples q_0..q_m (m ≥ 4) and width w, for t = 0, 2, 4, ... ≤ m: d = bearing(q_{min(t+2, m)} − q_{max(t−2, 0)}) (zero vector: skip t); for σ = +4 then −4: e = (w + 1) div 2 + 1, F_a = q_t + off(−(lw div 2), d), F_b = F_a + off(lw, d), Q = (F_a + off(e, d + σ), F_b + off(e, d + σ), F_b + off(e + ld, d + σ), F_a + off(e + ld, d + σ)). The first Q acceptable by rule 7 step 3 (street piece; Q itself as the row) or by 10.10.2 (gallery) is stored as a lot row of use 1 with ref the line. Stop at the first.
+- (b) Else, founder `trunk_gap_m` > 0: rings j = 1, 2, ... while j g ≤ max b_k, positions as 10.4 tested for "free for a trunk" without the keep draw; the first ring with at least one free position is stored with all its free positions (kind 14, use j), marked as 10.4.
+- Nothing found: `plans.dwelling_missed` += 1.
+
+The floor lot row comes after every other lot row in the parts order; the floor trunk ring after every other trunk ring (14). Target PC12.
+
+### 10.13 Calibration [C]
+
+One round of at most three sweeps on seeds 0 to 37 at 1024, each sweep varying the fields below together; take the first value set that meets the targets named, in the listed order of preference; a miss after three sweeps goes to the lead with the numbers, not a fourth sweep.
+
+| Field | Values tried (shipped first) | Targets |
+|---|---|---|
+| goblin `arc`, `arc_2` | (600, 850), (600, 350), (500, 0) | PC2, PC12 (goblin towns) |
+| goblin `above` | 600, 700, 800 | PC12 (goblin), PC13 |
+| faerie `trunk_gap_m`, tuning `trunk_keep` | (10, 700), (8, 700), (8, 850) | PC3, PC12 (faerie) |
+| elf `terrace_mm` | 2500, 2000 | PC8 |
+| dwarf `court_m2k` | 340, 260, 420 | PC14 |
+| dwarf `gate_only_mm` | 12000, 8000, 16000 | PC6 (gate-only share) |
+| orc `grid` | 30, 32 | PC20, PC1 |
+
+Every other field keeps the shipped value of 12 and 13.
 
 ## 11. The faerie veil (rule 5)
 
@@ -302,13 +484,13 @@ Two columns of `site_plan` (15.2), metres from the footprint boundary (a point i
 - `veil` = `veil_m` of the **owner** kit W_s when the plan stands at E (decay 0) and that value is > 0; else 0.
 - `veil_welcome` = max(`veil`, `veil_welcome_m` of the owner kit) when `veil` > 0; else 0.
 
-So a faerie-held living town is veiled whoever founded it; a town of faerie founders held by another people is not; a fallen faerie town has no veil (proposals, Paul's confirmation of 2026-12-17). The runtime shows the town to a player within `veil` m, and to a welcome player within `veil_welcome` m; who is welcome is the runtime's. The 2D viewer shows everything, as now.
+An empty plan (P6-08 7.1) has both 0. The veil does not depend on `frontage` and changes no part. So a faerie-held living town is veiled whoever founded it; a town of faerie founders held by another people is not; a fallen faerie town has no veil (proposals "The faerie veil", Paul's confirmation of 2026-12-17). Shipped faerie `veil_m` 20, `veil_welcome_m` 150; every other kit 0. The runtime shows the town to a player within `veil` m, and to a welcome player within `veil_welcome` m; who is welcome is the runtime's. The 2D viewer shows everything, as now.
 
 # Part 3. Data
 
 ## 12. Kit fields (`plan_kit`), additions
 
-Every new field is **optional**; absent gives the 0.54.0 rule (the value in the "absent" column). The data check `plan_kit_values` adds: `lot_w` 0 or 4..24; each `civic_i` 0 or 17..23, the non-zero ones distinct; `tunnel` 0 or 2..8 (1 is refused); [C] `terrace_mm` 0 or 1000..20000, `gate_only_mm` 0 or 2000..100000, `arc` 0 or 200..900, `trunk_gap_m` 0 or 4..32. The content hash includes the defaults of absent fields (as P6-04a). A test file that leaves a field out writes the field's absent value, as the data loader does.
+Every new field is **optional**; absent gives the 0.54.0 rule ([C]: the 0.55.0 rule) (the value in the "absent" column). The data check `plan_kit_values` adds: `lot_w` 0 or 4..24; each `civic_i` 0 or 17..23, the non-zero ones distinct; `tunnel` 0 or 2..8 (1 is refused); [C] `terrace_mm` 0 or 1000..20000, `gate_only_mm` 0 or 2000..100000, `arc` and `arc_2` each 0 or 200..900, `arc_2` > 0 only with `arc` > 0 and `arc_2` ≠ `arc`, `trunk_gap_m` 0 or 4..32, `court_m2k` 0 or 10..2000, `court_m2k` > 0 only with `above` < 1000 and `court_max` ≥ `above`, `galleries` in {0, 1, 2, 4, 8, 16} and > 0 only for a below kit with `lot_w` > 0, `great` 0..6, `veil_welcome_m` ≥ `veil_m` when `veil_m` > 0. Messages: `plan_kit: <field> is not ...` in the style of the [B] checks. The content hash includes the defaults of absent fields (as P6-04a). A test file that leaves a field out writes the field's absent value, as the data loader does.
 
 | Field | Range | Absent | dwarf | elf | faerie | goblin | human | orc |
 |---|---|---|---|---|---|---|---|---|
@@ -316,22 +498,31 @@ Every new field is **optional**; absent gives the 0.54.0 rule (the value in the 
 | [B] `lot_d` (m) | 4–32 | 12 | 10 | **12** | 8 | **6** | **12** | **10** |
 | [B] `civic_1`..`civic_6` (use) | 0, 17–23 | 0 | 18 21 17 22 20 19 | 18 20 17 23 19 0 | 20 18 23 17 0 0 | 17 21 22 20 18 0 | 17 18 19 21 20 22 | 18 21 17 20 22 19 |
 | [B] `tunnel` (m) | 0, 2–8 | 0 | 4 | 0 | 0 | 2 | 0 | 0 |
-| [C] `terrace_mm` | 0, 1000–20000 | 0 | 0 | 2500 | 0 | 0 | 0 | 0 |
-| [C] `gate_only_mm` | 0, 2000–100000 | 0 | 12000 | 0 | 0 | 0 | 0 | 0 |
+| [C] `terrace_mm` (10.1) | 0, 1000–20000 | 0 | 0 | 2500 | 0 | 0 | 0 | 0 |
+| [C] `gate_only_mm` (10.2 b) | 0, 2000–100000 | 0 | 12000 | 0 | 0 | 0 | 0 | 0 |
 | [C] `gate_only_m` | 4–32 | 8 | 8 | 8 | 8 | 8 | 8 | 8 |
-| [C] `arc` (per mille) | 0, 200–900 | 0 | 0 | 0 | 0 | 600 | 0 | 0 |
-| [C] `tunnel_loops` | 0–1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
-| [C] `trunk_gap_m` | 0, 4–32 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
+| [C] `court_m2k` (10.2 a; m² per 1000 people) | 0, 10–2000 | 0 | 340 | 0 | 0 | 0 | 0 | 0 |
+| [C] `court_max` (per mille) | 100–950 | 950 | 700 | 950 | 950 | 950 | 950 | 950 |
+| [C] `galleries` (10.10) | 0, 1, 2, 4, 8, 16 | 0 | 8 | 0 | 0 | 0 | 0 | 0 |
+| [C] `arc` (per mille, 10.3) | 0, 200–900 | 0 | 0 | 0 | 0 | 600 | 0 | 0 |
+| [C] `arc_2` (per mille) | 0, 200–900 | 0 | 0 | 0 | 0 | 850 | 0 | 0 |
+| [C] `tunnel_loops` (10.8) | 0–1 | 0 | 0 | 0 | 0 | 1 | 0 | 0 |
+| [C] `trunk_gap_m` (10.4) | 0, 4–32 | 0 | 0 | 0 | 10 | 0 | 0 | 0 |
 | [C] `trunk_m` | 1–8 | 2 | 2 | 2 | 3 | 2 | 2 | 2 |
-| [C] `tower_every` (rays) | 0–8 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
+| [C] `tower_every` (rays, 10.5) | 0–8 | 0 | 0 | 0 | 0 | 0 | 4 | 2 |
 | [C] `tower_m` | 4–12 | 6 | 6 | 6 | 6 | 6 | 6 | 6 |
-| [C] `grid_main` | 0–1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
-| [C] `veil_m` | 0–200 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
+| [C] `grid_main` (10.6) | 0–1 | 0 | 0 | 0 | 0 | 0 | 0 | 1 |
+| [C] `veil_m` (11) | 0–200 | 0 | 0 | 0 | 20 | 0 | 0 | 0 |
 | [C] `veil_welcome_m` | 0–1000 | 0 | 0 | 0 | 150 | 0 | 0 | 0 |
+| [C] `lot_vary` (m, 10.11) | 0–8 | 0 | 0 | 3 | 0 | 0 | 2 | 0 |
+| [C] `great` (word code, 10.7.4) | 0–6 | 0 | 2 | 3 | 4 | 5 | 1 | 6 |
+| [C] `great_m` | 6–48 | 16 | 20 | 16 | 12 | 14 | 20 | 20 |
+
+**[C] changes to shipped values of existing fields** (data only; the fields and their ranges are P6-08's): orc `grid` 24 → **30** (10.6); goblin `above` 600 is calibrated over 600, 700, 800 (10.13) so that goblin towns have room for lots and goblin cities are wider than 60 m (PC12, PC13). Every other existing value is unchanged.
 
 The bold [B] values are those of the calibration round (integration notes 7, sweep k3): they give lots of 48 to 72 m² and keep the town lot counts of a sweep with shallower lots. The human `tower_every` 4 is Paul's answer to question 4 (28).
 
-Kit field count: 33 + 9 [B] = **42**; + 12 [C] = **54**. Civic lists read: humans market, hall, inn, smithy, well, granary; orcs a war hall first, smithy, market, well, granary, inn; elves hall, well (spring), market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (halls mostly below); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market (question 1). A village takes the first entry, a town the first three, a city the first five, a fortress the first two. Faerie towns stay at `size` 600 (question 2). Goblins have `square` 0; the floor (6.1) still gives every goblin town and city a square at `square_floor_<kind>` (question 3).
+Kit field count: 33 + 9 [B] = **42**; + 19 [C] = **61**. Civic lists read: humans market, hall, inn, smithy, well, granary; orcs a war hall first, smithy, market, well, granary, inn; elves hall, well (spring), market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (halls mostly below); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market (question 1). A village takes the first entry, a town the first three, a city the first five, a fortress the first two. Faerie towns stay at `size` 600 (question 2). Goblins have `square` 0; the floor (6.1) still gives every goblin town and city a square at `square_floor_<kind>` (question 3).
 
 ## 13. Tuning `derive.plans`, additions
 
@@ -351,15 +542,21 @@ All optional; absent gives the 0.54.0 rule.
 | [B] `centre_max_m` | 48–128 | 48 | 80 |
 | [B] `gate_shore_m` (4.2) | 16–64 | 16 | 32 |
 | [B] `lot_run_max` (7) | 1–32 | 8 | 8 |
-| [C] `terrace_max` | 0–16 | 0 | 8 |
-| [C] `trunk_keep` (per mille) | 0–1000 | 0 | 700 |
-| [C] `shrine_m`, `sanctum_m`, `harbour_m` | 6–48 | 6 | 8, 12, 12 |
+| [C] `terrace_max` (10.1) | 0–16 | 0 | 8 |
+| [C] `trunk_keep` (per mille, 10.4) | 0–1000 | 0 | 700 |
+| [C] `shrine_m`, `sanctum_m`, `harbour_m`, `mine_m`, `chapter_m` (10.7.2) | 6–48 | 6 | 8, 12, 12, 10, 10 |
+| [C] `chapter_max` (10.7.2) | 0–8 | 0 | 2 |
+| [C] `great_<kind>` (10.7.4) | 0–1 | 0 | hamlet 0, village 0, town 0, city 1, fortress 1 |
+| [C] `seat_near_permille` (10.7.3) | 0–1000 | 0 | 400 |
+| [C] `needle_permille` (10.9; 0 off) | 0, 1000–10000 | 0 | 2500 |
+| [C] `needle_floor_m` | 4–64 | 16 | 16 |
+| [C] `dwelling_floor` (10.12) | 0–1 | 0 | 1 |
 
-The calibration round left every [B] field of this table at its r1 value. The burial ground's search radius of 5.6 (16 m) is a constant, not a field.
+The calibration round left every [B] field of this table at its r1 value. The burial ground's search radius of 5.6 (16 m) is a constant, not a field. `trunk_keep` is calibrated in 10.13.
 
-Field count: 74 + 26 [B] = **100**; + 5 [C] = **105**. New order check (`plans_order`): `plans: centre_step_m is above centre_max_m`. Inside the ranges it cannot fire (4 to 32 against 48 to 128); it stays as a data check and needs no test of its own (L-B5). No new value check beyond the ranges.
+Field count: 74 + 26 [B] = **100**; + 17 [C] = **117**. New order check (`plans_order`): `plans: centre_step_m is above centre_max_m`. Inside the ranges it cannot fire (4 to 32 against 48 to 128); it stays as a data check and needs no test of its own (L-B5). No new value check beyond the ranges ([C] adds none either).
 
-**Meta keys**: `plans.<field>` for every field, and the counters: P6-08's four, plus [B] `plans.recentred`, `plans.landmarks_by_access`, `plans.landmarks_unreached`, `plans.civic_unplaced`, `plans.floor_missed`, and [C] `plans.gate_only`. P6-08b: 100 + 9 = **109** keys; P6-08c: 105 + 10 = **115**.
+**Meta keys**: `plans.<field>` for every field, and the counters: P6-08's four, plus [B] `plans.recentred`, `plans.landmarks_by_access`, `plans.landmarks_unreached`, `plans.civic_unplaced`, `plans.floor_missed`, and [C] `plans.gate_only`, `plans.needle_capped`, `plans.great_missed`, `plans.dwelling_missed`. P6-08b: 100 + 9 = **109** keys; P6-08c: 117 + 13 = **130**.
 
 # Part 4. Schema, reader, checks
 
@@ -367,15 +564,15 @@ Field count: 74 + 26 [B] = **100**; + 5 [C] = **105**. New order check (`plans_o
 
 | `kind` | Part | Points | `use` | `width` | `ref` |
 |---|---|---|---|---|---|
-| 5 | street | polyline | **6 access** (word `access`) | as streets | the served plot's seq |
-| 7 | plot | polygon, 4 | **17 market, 18 hall, 19 inn, 20 well, 21 smithy, 22 granary, 23 wayshrine** [B]; **24 shrine, 25 sanctum, 26 harbour house, 27 old seat** [C] | 0 | 0 (17–23); site id (24–26); civilization id (27) |
-| 11 | tunnel [B] | 2 | 1 hall tunnel (word `hall tunnel`), 2 loop [C] | `tunnel` of the kit | the served plot's seq (use 1), the first plot's seq (use 2) |
-| 12 | lot row [B] | polygon, 4 | the number of lots, 1..`lot_run_max` | 0 | the street's seq |
-| 13 | terrace [C] | polyline, ≥ 3 (closed when first = last) | 1 | 0 | level index j (any integer) |
+| 5 | street | polyline | **6 access** (word `access`) [B]; **7 arc** (word `arc`) [C] | as streets | the served plot's seq (6); 0 (7) |
+| 7 | plot | polygon, 4 | **17 market, 18 hall, 19 inn, 20 well, 21 smithy, 22 granary, 23 wayshrine** [B]; **24 shrine, 25 sanctum, 26 harbour house, 27 old seat, 28 mine head, 29 chapter house, 30 great building** [C] | 0 | 0 (17–23); site id (24–26, 28); civilization id (27); faction id (29); the founder kit's `great` code 1..6 (30) |
+| 11 | tunnel [B] | 2 | 1 hall tunnel (word `hall tunnel`), [C] 2 loop (`loop`), 3 gallery (`gallery`) | `tunnel` of the kit | the served plot's seq (use 1), the first plot's seq (use 2), 0 (use 3) |
+| 12 | lot row [B] | polygon, 4 | the number of lots, 1..`lot_run_max` | 0 | the street's seq ([C] or the gallery's seq: a below lot row) |
+| 13 | terrace [C] | polyline, ≥ 3 distinct points (closed when first = last) | 1 | 0 | level index j ≠ 0 (any other integer) |
 | 14 | trunk ring [C] | point list, ≥ 1 | ring index j ≥ 1 | `trunk_m` | 0 |
 | 15 | tower [C] | polygon, 4 | 1 wall tower, 2 gate tower | 0 | wall seq (1), gate seq (2) |
 
-**Parts order** (replaces P6-08 13's): kinds 1 to 10 as P6-08 (streets: main by gate ray with their quay leads, ring pieces, [C] arcs, grid, lanes, then access lanes in placement order; then bridges from the final streets; plots in placement order, the square re-placed by 5.5 after the seat; districts, quays, landings), then 11 tunnels (placement order, [C] loops after hall tunnels), 12 lot rows (7's order: street, chord, side, l), [C] 13 terraces, 14 trunk rings, 15 towers. New kinds come after 10 so that a plan with none of them keeps 0.54.0's seq. The stage checks that each plot's seq is in step and fails otherwise.
+**Parts order** (replaces P6-08 13's): kinds 1 to 10 as P6-08 (streets: main by gate ray with their quay leads, ring pieces, [C] arcs (α1 then α2, each in spoke order, runs in sample order), grid, lanes, then access lanes in placement order; then bridges from the final streets; plots in placement order (towers are not plots), the square re-placed by 5.5 after the seat; districts, quays, landings), then 11 tunnels (hall tunnels in placement order, [C] then loops, then galleries in j order), 12 lot rows (7's order: street, chord, side, l; [C] then below lot rows: gallery, side, l; then a floor row of 10.12), [C] 13 terraces, 14 trunk rings (ring order, then a floor ring of 10.12), 15 towers (10.5's order). New kinds come after 10 so that a plan with none of them keeps 0.54.0's seq. The stage checks that each plot's seq is in step and fails otherwise.
 
 ## 15. Schema
 
@@ -389,9 +586,9 @@ CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size 
 
 ### 15.2 Schema 32 [C]
 
-`plan_kit` gains, after `tunnel`: `terrace_mm, gate_only_mm, gate_only_m, arc, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m` (INTEGER NOT NULL each). `site_plan` gains, last: `veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL`. `plan_part` gains the codes of 14 [C]. Schema 32; readers refuse 31.
+`plan_kit` gains, after `tunnel`, in this order: `terrace_mm, gate_only_mm, gate_only_m, court_m2k, court_max, galleries, arc, arc_2, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m, lot_vary, great, great_m` (INTEGER NOT NULL each, 19 columns). `site_plan` gains, last: `veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL`. `plan_part` DDL unchanged; it gains the codes of 14 [C]. `SCHEMA_VERSION`, `user_version`, `meta.schema_version` 32; readers refuse 31. **Why a bump**: two tables change their DDL and new `kind`, `use` and `ref` meanings are contract values a schema-31 reader would refuse or misread. Rows of `plan_kit` stay one per race in race order; rows of `site_plan` and `plan_part` keep their P6-08 order.
 
-`schema.md` gains the DDL, the codes and a changelog row for each.
+`schema.md` gains the DDL, the codes and a changelog row for each. At merge the lead adds the proposals entry "Schema 32: kit character and dwellings (P6-08c)" (hard rule 7).
 
 ## 16. Library (additions to P6-08 17)
 
@@ -422,27 +619,48 @@ struct PlanDecayStyle {          // 8.3; walls drawn at sample i when (i div 6) 
 };
 PlanDecayStyle plan_decay_style(int decay) noexcept;   // the table of 8.3
 ```
-The colour constants of 8.1 are in the same header. `PlanRow` gains `veil` and `veil_welcome` [C]. `plan_use_word` gains `access` (5, 6), `market` .. `wayshrine`, `hall tunnel` (11, 1), [C] `shrine`, `sanctum`, `harbour house`, `old seat`; `plan_part_word` gains `tunnel`, `lot row`, [C] `terrace`, `trunk ring`, `tower`. `plan_text` appends, before the quarters: `, <n> lots` when n > 0, `, civic: <words in seq order, ','-joined>` when any; [C] `, veiled <veil> m` when `veil` > 0. Every consumer still loads through `PlanIndex`.
+The colour constants of 8.1 are in the same header. `PlanRow` gains `veil` and `veil_welcome` [C]. `plan_use_word` gains `access` (5, 6), `market` .. `wayshrine`, `hall tunnel` (11, 1), [C] `arc` (5, 7), `loop` (11, 2), `gallery` (11, 3), `shrine`, `sanctum`, `harbour house`, `old seat`, `mine head`, `chapter house`, `great building` (7, 30); `plan_part_word` gains `tunnel`, `lot row`, [C] `terrace`, `trunk ring`, `tower`. `plan_text` appends, before the quarters: `, <n> lots` when n > 0 ([C]: n = `lots(plan)`, surface and below, followed by ` (<m> below)` when `lots_below(plan)` = m > 0), `, civic: <words in seq order, ','-joined>` when any; [C] `, <t> trunks` when t > 0, `, <word>` for a great building (the word of its ref, 10.7.4), `, veiled <veil> m` when `veil` > 0. Every consumer still loads through `PlanIndex`.
+
+[C] additions to `PlanIndex`:
+```cpp
+std::int64_t lots_below(std::int64_t plan) const;     // sum of uses of below lot rows (10.10.2)
+std::int64_t dwellings(std::int64_t plan) const;      // 10.10: lots(plan) + trunk points
+bool below_lot(std::int64_t plan, int seq) const;     // a kind-12 part whose ref is a kind-11 part
+// 17: PL7, the recomputation, moved out of load. On success stats() holds its diagnostics
+// (empty after load alone). Same error texts as load's PL7 of 0.55.0.
+db::Result<void> verify(const db::WorldReader& world, const history::LoadedHistory* history);
+```
+and the free function `std::string_view plan_great_word(int code)` (10.7.4; empty for 0 or out of range).
+
+[C] test seam in `worldgen/derive/plans.hpp` (25.6): `derive::PlanGridResult derive_plan_on_grid(const PlanGrid& grid)` builds the one plan of a hand grid (the facts the reference's grid format holds: map size, elevation, water, river class and flow direction, reserved cells, the settlement's kind, population, founder and owner kits, year, decay, entries and landmark sources, the kit rows and the tuning) and returns its `site_plan` row, `plan_part` rows and counters. The stage does not call it.
 
 ## 17. Reader checks (changes to P6-08 18)
 
 | # | Change |
 |---|---|
-| PL0 | [B] after PL0's kit check and before PL1: the end year read by `plans_end_year` equals the history tables' end year: `end year differs` (A4, L-B4; unreachable from a world file, R-9) |
+| PL0 | [B] after PL0's kit check and before PL1: the end year read by `plans_end_year` equals the history tables' end year: `end year differs` (A4, L-B4; unreachable from a world file, R-9). [C] then (audit A2): when any `plans.*` tuning key of meta is out of range or fails `plans_order` or `plans_values`, `meta differs`, before PL1 |
 | PL2 | [C] `veil` ≥ 0 and `veil_welcome` ≥ `veil`; both 0 when decay > 0; `veil_welcome` 0 when `veil` is 0 |
-| PL3 | kinds 1 to 12 [B] (1 to 15 [C]); uses as 14 (kind 12: 1..`plans.lot_run_max` from meta); widths as 14; point counts as 14 |
-| PL5 | refs as 14: access lane and tunnel → a kind-7 part of the same plan; lot row → a kind-5 part of use 1, 2, 3 or 5 (or [C] an arc, use 2); [C] tower → kind 3 (use 1) or kind 4 (use 2); plots 24 to 26 → sites of kind 5, 7, 10; 27 → a civilization |
-| PL6 | kit rows: the new columns in range (12), `plan_kit_values` and `civic` 12 bytes; meta: range, then `plans_order` and `plans_values` (A1), any failure `meta differs`; the new counters match |
-| PL7 | every plan equals 4 to 7 and P6-08 5 to 13 recomputed under the meta tuning and the kit rows ([C] 4 to 11); all nine counters are compared |
+| PL3 | kinds 1 to 12 [B] (1 to 15 [C]); uses as 14 (kind 5: 1 to 7; kind 7: 10 to 30; kind 11: 1 to 3; kind 12: 1..`plans.lot_run_max` from meta); widths as 14; point counts as 14 |
+| PL5 | refs as 14, each tested against 1..(number of parts of the plan) **before** any index is formed (audit A3): access lane and tunnel of use 1 or 2 → a kind-7 part of the same plan; gallery → 0; lot row → a kind-5 part of use 1, 2, 3, 5 or [C] 7, or [C] a kind-11 part of use 3; [C] tower → kind 3 (use 1) or kind 4 (use 2); plots 24, 25, 26, 28 → sites of kind 5, 7, 10, 3 with `settlement` = the plan's settlement; 27 → a civilization; 29 → a faction with a `chapter` row whose b is the plan's settlement; 30 → the founder kit's `great` (≥ 1) |
+| PL6 | kit rows: the new columns in range (12), `plan_kit_values` and `civic` 12 bytes; meta: the 130 keys present; the counters match the stored parts where they can be counted (`gate_only`, `needle_capped`, `great_missed` and `dwelling_missed` are compared by PL7 only) |
+| PL7 | every plan equals 4 to 7 and P6-08 5 to 13 recomputed under the meta tuning and the kit rows ([C] 4 to 11); all counters ([C] thirteen) are compared |
 
-In [B], PL7 runs in `PlanIndex::load` (27, point 5). In [C] it moves out of `load` to `check-world` and the tests (L-B14): `PlanIndex::load` runs PL0 to PL6, and the full check with PL7 stays available to the reader tests and the reference.
+In [B], PL7 runs in `PlanIndex::load` (27, point 5). **[C] (L-B14):** `PlanIndex::load` runs PL0 (with the A2 guard), PL1 to PL6, in that order, first error wins; it no longer recomputes the plans, and `stats()` is empty after it. PL7 is `PlanIndex::verify` (16), run after a successful `load`, with the same message texts and first-error rule. Who runs it:
+
+- `worldgen-cli report --db <world>` (the world report), for every world with plans, after loading; a PL7 failure gives the error code `load` gives for a bad plan row (`ErrorCode::corrupt_layer`, as built) with the same message prefix, and `report` exits as it does for a `load` failure. `world-hashes.sh` runs `report --db` for every case on every preset in CI, so a tampered plan is refused in CI.
+- The reader tests (corrupt copies, exact messages) and the property tests (every world they generate).
+- The reference's `check-world`.
+
+`render`, `hash`, the viewer and the 3D track call `load` only. A corruption PL0 to PL6 do not see (a moved point, a changed use within range) is found by `verify` alone; the tests in 25.6 pin that split. A1 (the stage reads E from the history span, `PlanIndex` from meta `history_end_year`) stays as built: the world reader refuses a file where they differ (R-9), and that reader check is the guarantee; a [C] test pins it (25.6). A4: when 5.5 removes the square, its access lane and its tunnel, if it has them, are removed with it (their raster marks stay), and `seq_of_owner` throws `FatalError("plans: part of a removed plot")` when an owner is missing, so the case that cannot happen today fails loudly if it ever does. A5 (MSVC, debug and asan presets) is covered by the merge gate: validation's `world-hashes.sh local` over the five Linux presets and CI scope `stage` on the exact commit.
 
 ## 18. Determinism notes (for the auditor)
 
 - Integers only. New products: fill's area2 ≤ 16 × 400² at the extreme tuning (`r_max` 200, ray cap 2000), × 10⁶ ≈ 2.6 × 10¹², inside int64. Within-tests with vectors of at most 850 m (|v|² ≤ 7.2 × 10⁵): 4 cross² ≤ 4 × (7.2 × 10⁵)² ≈ 2.1 × 10¹²; n² L2 ≤ 28² × 7.2 × 10⁵ ≈ 5.7 × 10⁸. Lot interpolation (B − A) × l × `lot_w` is at most a few 10⁵.
 - `div` and `rnd` on negative numerators through `plan_div` and `plan_rnd` (access and tunnel midpoints, lot interpolation, the lot row midpoint, `lot_quads`). Every `/` or `%` in the new code has a numerator that cannot be negative.
 - Every choice ends in an index or id: recentring (candidate index, strict comparison), frontage slots (candidate index), access lanes (d², edge, piece, sample), tunnels (d², edge, target), lots (street seq, chord, side, l), the burial search (r, k), [C] arcs (ray), trunks (ring, position), towers (gate ray, then ray), L-streets (list order of grid directions), terraces (|j|, sign, ray).
-- One new stream, [C] 171 `derive.plans.trunk`, keyed (settlement id, ring, position, 0). P6-08b adds none.
+- [C] two new streams: 171 `derive.plans.trunk`, keyed (settlement id, ring, position, 0), and 172 `derive.plans.lot`, keyed (settlement id, line key, chord, side) (10.11); both read as unsigned 64-bit, so `mod` and `div` see no negative value. P6-08b adds none. 172 streams after P6-08c.
+- [C] new products: Rc's P × `court_m2k` ≤ 10⁶ × 2000 = 2 × 10⁹; the seat band |S − C|² × 10⁶ ≤ 7.2 × 10⁵ × 10⁶ = 7.2 × 10¹¹ and (n R_s)² ≤ (1000 × 400)² = 1.6 × 10¹¹; the L-street dot product ≤ 850 × 1024 × 2; all inside int64. `m × needle_permille` ≤ 2000 × 10⁴. Negative offsets (off(−(lw div 2), d), the L-street rnd) go through `plan_rnd` and `plan_div`.
+- [C] every new choice ends in an index: galleries (j, then L, then o), below lots (gallery, side, l), arcs (α order, spoke, sample run), towers (gate ray, sign, ray), chapter houses (faction id), mine heads and the other landmarks (site id, then the candidate index), the great building (as the seat), the dwelling floor (size, line, t, σ; ring, position), loops (P's seq, d², Q's seq, j, i).
 - Caches: street samples are bucketed in 16 m cells about C. Queries use the quadrilateral's bounding box with margin 0 for street-clear and 8 + `front_m` for fronting (street widths are at most 12). Out-of-grid samples and queries clamp to the same edge buckets. The buckets are rebuilt after the 5.5 cut, and grid streets and lanes are added as they are laid, so the cached answer equals the scan over all samples.
 - Plans stay independent given the pre-pass; recentring reads only the pre-pass anchors and its own rays, and the wider neighbour filter (4.1) is exact. Thread count changes nothing (audit: `hash --detail` identical at 1, 3 and 6 threads and between GCC and Clang).
 
@@ -465,7 +683,22 @@ lot_rows = <kind 12 parts>
 lots = <sum of uses of kind 12>
 lots_p50_town = <lower median of lots over standing plans of kind 3, a town with no lot counting 0; 0 with none>
 ```
-[C] v15 appends: `terraces`, `trunks` (sum of points of kind 14), `towers`, `gate_only` (meta), `veiled` (plans with veil > 0), `landmarks_more = <shrine>/<sanctum>/<harbour house>/<old seat>`.
+[C] v15: header `# worldgen report v15`; every v14 line unchanged; appended at the end of `[plans]`, in this order:
+```
+terraces = <kind 13 parts>
+trunks = <sum of points of kind 14>
+towers = <kind 15 parts>
+arcs = <street parts of use 7>
+galleries = <kind 11 parts of use 3>
+lots_below = <sum of uses of below lot rows>
+dwellings_p50_town = <lower median of dwellings over standing plans of kind 3, a town with none counting 0; 0 with none>
+gate_only = <meta>
+needle_capped = <meta>
+great_missed = <meta>
+dwelling_missed = <meta>
+veiled = <plans with veil > 0>
+landmarks_more = <24>/<25>/<26>/<27>/<28>/<29>/<30>   (plots of each use)
+```
 
 ## 20. The 2D viewer
 
@@ -473,7 +706,7 @@ lots_p50_town = <lower median of lots over standing plans of kind 3, a town with
 
 **Key list**: while the Plans box is on, the rows `lot row`, `access lane`, `tunnel`, `hall below`, `below` (from `plan_legend()`) come first, then the 15 rows of `plan_plot_legend()`.
 
-**Hover** (`ViewerModel::describe_plans`): on a lot row `; lots: <n> (<race key>)`; on a civic plot `; <use word>`; on a below plot ` (below)` after its use word (and after its name when it has one, so `; seat: <name>` is unchanged); `plan_text` supplies `, <n> lots` and `, civic: ...`. [C] on a veiled plan `, veiled <veil> m`.
+**Hover** (`ViewerModel::describe_plans`): on a lot row `; lots: <n> (<race key>)`; on a civic plot `; <use word>`; on a below plot ` (below)` after its use word (and after its name when it has one, so `; seat: <name>` is unchanged); `plan_text` supplies `, <n> lots` and `, civic: ...`. [C] on a below lot row `; lots below: <n> (<race key>)`; on a trunk ring `; trunks: <points>`; on a tower `; tower`; on a gallery `; gallery`; on an arc `; arc`; on plots 24 to 26 and 28 `; <use word>: <site name>`; on 27 `; old seat: <civilization name>`; on 29 `; chapter house: <faction name>`; on 30 `; <great word>` (10.7.4); `plan_text` supplies the [C] items of 16 (`(<m> below)`, `, <t> trunks`, the great word, `, veiled <veil> m`).
 
 **Headless checks**, on the existing check worlds (seed 90, 272, 161, 39 at 512, with the ferry and ruin-books worlds):
 - **U4** (`--expect-lots`, seed 90): a standing town's hover holds `, <n> lots` with n = `PlanIndex::lots`, the viewer's index agrees, and a lot row's hover names `; lots: <n> (<race>)`.
@@ -482,9 +715,13 @@ lots_p50_town = <lower median of lots over standing plans of kind 3, a town with
 - **U7**: a ruin of decay 3 or 4 covers less wall area than the same plan drawn at decay 0 (through the seam). Witnesses on seed 161 (decay 4), seed 39 and the ferry world (decay 3); the other worlds have no walled ruin of decay 3 or 4 and print a note.
 - **L-B12**: at zoom 12, centred on a plan whose box holds a river band, no map river segment lies inside the box (0 on every world; 41 with the cut switched off, so the check detects the defect).
 - **Z4** hides the plans while it measures river widths at zoom 512, since a plan box there takes the line out.
-- [C] **U8** (`--expect-veil`): a veiled faerie plan's hover names its veil.
+- [C] **U8** (`--expect-veil`): a veiled faerie plan's hover names its veil, and `PlanIndex::veil` agrees.
+- [C] **U9** (`--expect-below-lots`): a dwarf plan's hover holds `, <n> lots (<m> below)` with n = `PlanIndex::lots`, m = `lots_below` > 0, and a below lot row's hover names `; lots below:`; the row has no fill shape and one dashed outline.
+- [C] **U10** (`--expect-great`): a standing city's hover names a landmark of uses 11 to 15 or 24 to 30; when it is a great building, the word matches `plan_great_word` of its ref.
+- [C] **U11**: a faerie plan's hover names `, <t> trunks` with t > 0 (a note when no check world has one).
+- [D] **U12**: a ruin of decay 1 is drawn with street strength 10/16 (through the seam `plan_part_shapes`); **U13**: every ruin has one ruin-mark shape at C in the colour of its ending; **U14**: a tunnel shape is 2 screen pixels wide at zoom 12 and at zoom 48.
 
-The scan script gains the witnesses `access_lane`, `tunnel`, `recentred` (from the v14 `[plans]` lines); [C] `veiled`, `gate_only`, `trunk_ring`.
+The scan script gains the witnesses `access_lane`, `tunnel`, `recentred` (from the v14 `[plans]` lines); [C] `veiled`, `gate_only`, `trunk_ring`, `below_lots`, `great_building`, `chapter_house`, `mine_head`, `tower`, `terrace`, `old_seat`, `arc` (from the v15 lines and the parts). The check worlds stay seed 90, 272, 161 and 39 at 512 where they hold the witnesses U8 to U11 need; a missing witness is found with `scan_check_worlds.sh` and its seed added as a check world.
 
 ## 21. For the 3D track (updates P6-08 23)
 
@@ -495,10 +732,13 @@ The scan script gains the witnesses `access_lane`, `tunnel`, `recentred` (from t
 - **Ground**: level streets, access lanes, plots, lots and the square.
 - Recentred plans (4.1) moved their centre, rays and every part; the anchor did not move. `gdext-terrain-check` passed at 0.55.0.
 
-[C] planned:
-- For a gate-only hold the surface shows only the gate. Terraces (kind 13) are cut lines between levels: the ground on the side of C is levelled to the line's level L_j = h(C) + j × T (ref = j; h(C) from `plan_height_mm`).
-- **Trunk rings** (kind 14) are the living trees faeries live in, of diameter `width`; clearing stays 0 for faeries. **Towers** (kind 15) stand on the wall.
+[C]:
+- For a gate-only hold the surface shows only the gate and its small court. Terraces (kind 13) are cut lines between levels: the ground on the side of C is levelled to the line's level L_j = h(C) + j × T (ref = j; h(C) from `plan_height_mm`).
+- **Dwellings below**: a below lot row (kind 12 whose ref is a gallery) holds one dwelling hall per lot (`lot_quads`), an interior reached from its gallery; galleries (kind 11, use 3) are passages from the court's edge. Nothing of them shows on the surface.
+- **Trunk rings** (kind 14) are the living trees faeries live in, each point one dwelling tree of diameter `width`; clearing stays 0 for faeries. **Towers** (kind 15) stand on the wall.
+- **Great building** (use 30): one building of the founder's kind named by its ref (keep, great hall, high house, moot tree, great burrow, chieftain's hall). Mine head, chapter house, shrine, sanctum, harbour house and old seat: one building each by use.
 - **Veil**: the runtime fades a plan in when the player is within `veil` m of the footprint (`veil_welcome` for a welcome player); `veil` 0 means always visible. The trees of the plan's ground stay visible outside the veil.
+- `gdext-terrain-check` must stay green at 0.56.0; a terrain check hash that moves only because plan parts moved is re-recorded by the 3D track's rule, with the reason in the validation notes.
 
 # Part 6. Invariants, targets, tests
 
@@ -506,15 +746,20 @@ The scan script gains the witnesses `access_lane`, `tunnel`, `recentred` (from t
 
 P6-08 invariants 1 to 9 hold, with invariant 5's exemption for a seat on the square's slot withdrawn (5.5), access lanes tested in invariant 5 like grid streets and lanes (5.3), and invariant 9 using `gate_shore_m` (4.2). Invariants 10, 11 and 14 bind only with `frontage` 1.
 
-10. **No crossing**: no sample of a street piece (uses 1 to 6) or bridge lies strictly inside a plot other than the square (the burial ground included, L-B1), or inside a lot row. Tunnels and [C] terraces are exempt.
-11. **Fronting**: every placed plot of uses 11 to 15 and 17 to 23 ([C] and 24 to 27) fronts by its class (3); `plans.landmarks_unreached` = 0.
-12. **Lots**: lot rows do not overlap one another or any plot (no raster point strictly inside two of them); no raster point of a lot row is wet or on a reserved cell (a burial ground's reserved cell is its own tomb's, 5.6); every lot row fronts its `ref` street (3); its four corners are built.
-13. **Floor**: every plan of a kind with `square_floor_<kind>` ≥ 6 has a square, or is counted in `plans.floor_missed`; every plan has min(`civic_<kind>`, list length) civic plots, or the shortfall is counted in `plans.civic_unplaced`.
+10. **No crossing**: no sample of a street piece (uses 1 to 6, [C] and 7) or bridge lies strictly inside a plot other than the square (the burial ground included, L-B1), or inside a lot row, or [C] inside a tower. Tunnels (all uses) and [C] terraces are exempt.
+11. **Fronting**: every placed plot of uses 11 to 15 and 17 to 23 ([C] and 24 to 30) fronts by its class (3); `plans.landmarks_unreached` = 0.
+12. **Lots**: lot rows do not overlap one another, any plot or [C] any tower (no raster point strictly inside two of them); no raster point of a lot row is wet or on a reserved cell (a burial ground's reserved cell is its own tomb's, 5.6); every lot row fronts its `ref` line (3; [C] a below lot row its gallery, at n = `tunnel` + 2 `front_m`); a surface lot row's four corners are built; [C] a below lot row's corners are inside the footprint and none of its raster points is built.
+13. **Floor**: every plan of a kind with `square_floor_<kind>` ≥ 6 has a square ([C] a below square counts), or is counted in `plans.floor_missed`; every plan has min(`civic_<kind>`, list length) civic plots, or the shortfall is counted in `plans.civic_unplaced`.
 14. **Tunnels**: every tunnel lies inside its footprint or near it; every below plot has a tunnel chain ending at C.
-15. **Anchor**: a recentred plan's footprint holds (0, 0) or is near it there; its fill is larger than f0. A stored world does not show which plans were recentred, so the C++ scan reports (does not fail) a plan whose footprint misses its anchor; the invariant is bound by the golden's per-plan hashes and by the reference's `check-world`.
-16. [C] **Veil**: veil > 0 exactly for standing plans whose owner kit has `veil_m` > 0.
-17. [C] **Gate-only**: a gate-only plan has no wall part and every r on its build ring ≤ `gate_only_m`.
-18. **Dry** (L-B6, R-3): with `frontage` 1, every plot (every use, below plots and the burial ground included) and, always, every lot row is dry at every metre (2). [C] towers likewise.
+15. **Anchor**: a recentred plan's footprint holds (0, 0) or is near it there; its fill is larger than f0 ([C] the fill before the needle cap of 10.9). A stored world does not show which plans were recentred, so the C++ scan reports (does not fail) a plan whose footprint misses its anchor; the invariant is bound by the golden's per-plan hashes and by the reference's `check-world`.
+16. [C] **Veil**: veil > 0 exactly for standing plans whose owner kit has `veil_m` > 0, and then veil = that `veil_m` and veil_welcome = max(veil, the owner kit's `veil_welcome_m`).
+17. [C] **Gate-only**: a gate-only plan has no wall part and every r on its build ring ≤ `gate_only_m`. A stored world does not mark gate-only plans, so the invariant is bound by `check-world`, the golden's per-plan hashes and PL7 (`verify`); the C++ scan does not test it.
+18. **Dry** (L-B6, R-3): with `frontage` 1, every plot (every use, below plots and the burial ground included) and, always, every lot row is dry at every metre (2). [C] towers and below lot rows likewise.
+19. [C] **Galleries**: every gallery's first point is a build-ring point W_k of its plan, its second lies on the same ray, every sample is inside the footprint or near it and not open water, and none lies strictly inside a below plot.
+20. [C] **Towers**: every tower's corners are inside the footprint, it is street-clear, and no two towers overlap (no raster point strictly inside both); a plan with no wall part has no tower.
+21. [C] **Dwellings**: with `dwelling_floor` 1, every plan of kind 2 to 5 of a dwelling kit has at least one dwelling or is counted in `plans.dwelling_missed`.
+22. [C] **Great building**: with `great_<kind>` = 1 and the founder kit's `great` > 0, a plan has a plot of uses 11 to 15 or 24 to 30, or is counted in `plans.great_missed`; a use-30 plot exists only on a plan with no plot of uses 11 to 15 or 24 to 29, and its ref is the founder kit's `great`.
+23. [C] **Arcs**: every arc piece has at least 2 distinct points and every sample built and dry (no crossing is invariant 10).
 
 ## 23. Targets (1024 defaults; A = seeds 0–99, B = 100–199, each measured; X = 2048 seeds 0–9, reported)
 
@@ -524,13 +769,13 @@ Restated from P6-08 25 (only those that change):
 
 | # | Target | Bound |
 |---|---|---|
-| PN1 | invariants 1 to 15 and 18 (17 [C]) | hard, every world of A, B, X |
-| PN2 | identity | `hash --detail` differs from 0.54.0 only in `file`, `schema`, `table meta`, `table plan_kit`, `table site_plan`, `table plan_part` (the same for 0.56.0 against 0.55.0) |
+| PN1 | invariants 1 to 15 and 18 ([C] 1 to 23) | hard, every world of A, B, X |
+| PN2 | identity | `hash --detail` differs from 0.54.0 only in `file`, `schema`, `table meta`, `table plan_kit`, `table site_plan`, `table plan_part` ([C]: the same lines, and only those, against 0.55.0; both history reports identical) |
 | PN4 | size | as P6-08; the reach share (60% of 2 R_s) at least 92% pooled (0.54.0: 92.5%, 92.9%; recentring may only raise it) |
 | PN5 | seats | seat placed in ≥ 99% of capitals' plans pooled; unplaced landmarks ≤ 2% pooled (unchanged) |
 | PN10 | rays cut | median `rays_cut_permille` **50 to 500** (L-B13; was 80 to 500): recentring moves a centre away from water, neighbours and slopes, so fewer rays are cut; plans with a cut ray ≥ 20% and weaving streets that turn as P6-08 |
-| PN11 | file | three tables ≤ **384 KB** median at 1024 and ≤ **640 KB** in any world (was 256 and 400) |
-| PN12 | time | `generate` seed 0 release: ≤ 0.54.0 + 1.5 s processor at 1024; `PlanIndex::load` ≤ **300 ms** at 1024 for P6-08b (L-B14; was 200 ms); P6-08c moves PL7 out of `load` (17) and states its own bound |
+| PN11 | file | three tables ≤ **384 KB** median at 1024 and ≤ **640 KB** in any world (was 256 and 400). [C]: ≤ **256 KB** median and ≤ **400 KB** in any world of A and B (0.55.0: 132 KB and 204 KB) |
+| PN12 | time | `generate` seed 0 release: ≤ 0.54.0 + 1.5 s processor at 1024; `PlanIndex::load` ≤ **300 ms** at 1024 for P6-08b (L-B14; was 200 ms). [C]: `generate` ≤ 0.55.0 + 1.0 s processor at seed 0, 1024, release, measured back to back on one machine; `PlanIndex::load` (no PL7) ≤ **150 ms** on each of seeds 0 to 9 at 1024; `report --db` with `verify` ≤ 0.55.0's `report --db` + 1.5 s wall at seed 0, 1024 |
 
 New (B for P6-08b, C for P6-08c):
 
@@ -549,19 +794,33 @@ New (B for P6-08b, C for P6-08c):
 | PB11 | recentred plans | reported; plans whose fill fell by recentring 0 (invariant 15) |
 | PB12 | unplaced burial grounds (5.6) | ≤ 5% of those due, pooled (L-B1) |
 | PB13 | plots and lot rows with a wet metre point (invariant 18) | 0, hard (L-B6) |
-| PC1 | main streets of grid kits along grid directions (every segment's bearing in {k0, k0+4, k0+8, k0+12}, or the last segment within dist16 1) | ≥ 90% pooled |
-| PC2 | standing goblin towns and cities with ≥ 1 arc | ≥ 90% pooled |
-| PC3 | standing faerie plans with ≥ 6 trunks | ≥ 95% pooled |
-| PC4 | faerie towns smaller | median across of standing faerie towns ≤ 70% of human towns' (pooled) |
-| PC5 | veil | hard by invariant 16; veiled plans per world reported |
-| PC6 | dwarven holds: gate-only share reported; every below plot with a tunnel chain (hard, invariant 14); every standing dwarven fortress with a square (10.2) | |
-| PC7 | human and orc cities: distinct landmark and civic uses per standing city | median ≥ 6 (0.54.0: none above 3 in the critic's ten worlds) |
-| PC8 | elf plans with relief ≥ 2 `terrace_mm` that have a terrace | ≥ 80% pooled |
-| PC9 | standing former capitals (10.7) with an old seat placed | ≥ 95% pooled |
-| PC10 | walled orc plans with ≥ 4 towers | ≥ 95% pooled |
-| PC11 | **races distinct** (proxy): per plan the 8 flags (wall part, ring street, grid street, below plot or tunnel, lot width ≤ 8 m (front length div count), trunk ring, terrace, blind lane); for every pair of kits both founding standing plans of kind 2 to 4 in a world, their modal flag vectors differ in ≥ 2 flags | 100% of pairs in A and B |
+[C] targets. "Pooled" is A and B together; each is measured on A and B separately and reported for both. "Across" of a plan is max over k = 0..7 of (b_k + b_{k+8}) of its build ring, recomputed by the reference (the surface polygon's points W_k for a below kit, the build ring otherwise).
 
-Calibration ([B], done): one round of three sweeps on the kit lot sizes, seeds 0 to 37 (integration notes 7). The tuning fields kept their r1 values. [C]: `arc`, `trunk_gap_m`, `trunk_keep`, `terrace_mm` for PC2, PC3, PC8. Any other miss goes to the lead.
+| # | Target | Bound |
+|---|---|---|
+| PC1 | main streets of grid kits along grid directions (every segment's bearing in {k0, k0+4, k0+8, k0+12}, or the last segment within dist16 1) | ≥ 90% pooled |
+| PC2 | standing goblin towns and cities with ≥ 1 arc (use 7) | ≥ 90% pooled |
+| PC3 | standing faerie plans of kind 2 to 4 with ≥ 6 trunks | ≥ 95% pooled |
+| PC4 | faerie towns smaller | median across of standing faerie towns ≤ 70% of human towns' (pooled) |
+| PC5 | veil | hard by invariant 16; veiled plans per world reported; every sample with a standing faerie-held plan has a veiled plan |
+| PC6 | dwarven holds | standing dwarven fortresses (founder kit dwarf, kind 5) with a square (surface or below) **≥ 99.9% pooled, and no world with more than one without** (0.55.0: 178 and 168 without); gate-only plans **10% to 60%** of standing dwarven towns and fortresses pooled (calibrated, 10.13); every below plot with a tunnel chain (hard, invariant 14) |
+| PC7 | human and orc cities: distinct landmark and civic uses (11 to 15, 17 to 30) per standing city | median ≥ 6 (0.54.0: none above 3 in the critic's ten worlds) |
+| PC8 | elf plans with relief ≥ 2 `terrace_mm` (max − min of h over C and the W_k) that have a terrace | ≥ 80% pooled |
+| PC9 | standing plans with a realm that qualifies for an old seat (10.7.2) that have one placed | ≥ 95% pooled |
+| PC10 | towers | walled orc plans with ≥ 4 towers ≥ 95% pooled; walled human plans with ≥ 2 towers ≥ 90% pooled |
+| PC11 | **races distinct** (proxy): per plan 9 flags (wall part; ring street use 2; grid street use 3; below plot or tunnel; narrow lots: the first surface lot row's front length div its count ≤ 5 m; trunk ring; terrace; arc use 7; below lot row); for every pair of kits both founding standing plans of kind 2 to 4 in a world, their modal flag vectors differ in ≥ 2 flags | 100% of pairs in A and B |
+| PC12 | **dwellings** (10.10) | standing towns and cities with no dwelling: **0 in A and 0 in B** (hard for this stage; a miss goes to the lead with the plan ids); standing villages with ≥ 1 dwelling ≥ 99% pooled; standing towns with ≥ 12 dwellings, by founder kit: human, orc, elf ≥ 80%, goblin ≥ 90% (0.55.0: 84.0% and 82.8% with ≥ 12 lots), dwarf ≥ 90%, faerie ≥ 80%, each pooled |
+| PC13 | goblin cities wider | standing goblin cities with across ≥ 60 m: ≥ 95% pooled |
+| PC14 | dwarven courts by population | median across of standing dwarven plans of population ≥ 4,000 that are not gate-only: ≥ 36 m (the critic's hold of 5,770 had a court about 30 m across) |
+| PC15 | **great buildings** | standing cities and fortresses with a plot of uses 11 to 15 or 24 to 30: ≥ 99% pooled (critic, 0.55.0: 9 of 43 cities); `great_missed` reported; cities with a history landmark (11 to 15, 24 to 29) reported |
+| PC16 | the seat by the square | placed seats, old seats and great buildings that front the square or have their centre within `seat_near_permille` × R_s of C: ≥ 90% pooled |
+| PC17 | mine heads | standing plans with a mine site (kind 3, `settlement` s) in force at Y_s that have a mine head: ≥ 90% pooled; chapter houses per world reported |
+| PC18 | lots that vary | lot rows of the elf and human kits whose lot width (front length div count) or depth differs from the kit's `lot_w` or `lot_d`: ≥ 60% pooled |
+| PC19 | needles | plans with fill < 250 ≤ 0.5% pooled (PB6 carried); the critic's needle (seed 4 at 1024, settlement 34) has max r_k ≤ max(2.5 × its lower median r, 16); `needle_capped` reported |
+| PC20 | orc lots per block | median lots of standing orc towns ≥ 1.5 × the 0.55.0 median on the same seeds (validation measures both) |
+| PC21 | **poorest plan and world** (Paul's principle; PB9 restated) | the poorest world's largest standing plan has a square, ≥ 3 civic uses, ≥ 20 dwellings and a plot of uses 11 to 15 or 24 to 30; ≥ 4 distinct civic uses in the world; for every kit founding a standing town in a sample, its town minimum of dwellings ≥ 1 (PC12); reported: the minimum of each, and the poorest plan per kit and kind with its settlement id |
+
+PB1 to PB13 hold for [C] as stated for [B], with PB8 replaced by PC12, and PN3 to PN13 as restated. **Slivers and plans below the floor** (30 (a)): after the needle cap (10.9) and the below squares (10.2 (c)), the remaining misses are accepted within PB3 and PB4 as L-B9 restated them (≥ 99.9% of standing towns and cities and ≥ 99.5% of villages with a square and the civic floor, no world with more than one town or city below it); no further last-resort rule is added, since the 0.55.0 misses (2 towns and 8 villages in A, 1 and 9 in B) are plans with no free 6 m square anywhere on their built ground. [C] validation also measures, as reported values, X (2048 seeds 0 to 9: PN1, PN11, PC12) and PB7 (lots and dwellings per standing plan by kit and kind: median and minimum), which 0.55.0 left unmeasured. Calibration ([B], done): one round of three sweeps on the kit lot sizes, seeds 0 to 37 (integration notes 7). The tuning fields kept their r1 values. [C]: 10.13. Any other miss goes to the lead.
 
 ### 23.2 As measured at 0.55.0
 
@@ -618,6 +877,14 @@ c_0 = S + (−8, 0) + (0, −8) = **(32, −20)**, c_1 = S + (−8, 0) + (0, 8) 
 - row 2: points (36, 4), (20, 4), (20, 18), (36, 18), use 2.
 Blob of row 1: n = 4 → `04`; (60, 4) → zigzag 120, 8 → `78 08`; Δ (−16, 0) → 31, 0 → `1F 00`; Δ (0, 14) → 0, 28 → `00 1C`; Δ (16, 0) → 32, 0 → `20 00`: **`04 78 08 1F 00 00 1C 20 00`** (9 bytes). `lot_quads` splits row 1 (n = 2) at i/n of each edge: front x = 60 + rnd(−16 × 1, 2) = 60 − 8 = 52, back likewise, so lot 0 = (60, 4), (52, 4), (52, 18), (60, 18) and lot 1 = (52, 4), (44, 4), (44, 18), (52, 18), the lots of step 2.
 
+### 24.1 [C] example: court, lot variation, L-street (arithmetic exact)
+
+Court (10.2 (a)): above, with P = 5,770, R_s = 50, `court_m2k` 340: Rc = 24, a_s = 480. On a ray with r_k = 52 and the wall inset 4: b_k = (52 × 480 div 1000) div 2 × 2 − 4 = (24960 div 1000 = 24) div 2 × 2 − 4 = 24 − 4 = **20** (0.55.0: (15 div 2) × 2 − 4 = 14 − 4 = 10).
+
+Lot variation (10.11), elf v = 3: with a draw x = 1,000,003 (any value; the test writer takes the true draw from the reference): x mod 7 = 1,000,003 − 7 × 142,857 = 1,000,003 − 999,999 = 4, so lw' = max(4, 8 + 4 − 3) = **9**; x div 7 = 142,857, 142,857 mod 7 = 142,857 − 7 × 20,408 = 1, so ld' = max(4, 12 + 1 − 3) = **10**.
+
+L-street (10.6) with k0 = 0: DX/DY of directions 0, 4, 8, 12 are (0, −1024), (1024, 0), (0, 1024), (−1024, 0). G_k = (30, −40), C = (0, 0): C − G_k = (−30, 40); dot = −40960, −30720, 40960, 30720, so a1 = 8 (south, +y); of a1 + 4 = 12 (dot 30720) and a1 + 12 = 4 (dot −30720), a2 = 12. L1 = plan_rnd(40960, 1024) = 40; Q = G_k + off(40, 8) = (30, −40) + (0, 40) = **(30, 0)**. The street is (30, −40), (30, 0), (0, 0): south along x = 30, then west along the grid street y = 0 through C.
+
 ## 25. Tests
 
 ### 25.1 CTest entries (as registered)
@@ -650,11 +917,46 @@ Registered as `SHARD` lines (`plans-p608b`, `-unit`, `-golden`, `-property-a`, `
 
 ### 25.4 Fixtures
 
-`worldgen/tests/data/plans/`: `p608b-small` (the shipped content, the world cases' plans-small), **`p608b-054`** (shipped data with every field of 12 and 13 absent: `site_plan` and `plan_part` equal 0.54.0's byte for byte; `plan_kit` differs only in the new columns' defaults; held to P6-08's invariants 1 to 9 only), `p608b-frontage-off` (`frontage` 0 with lots and civic on), `p608b-floor` (narrow towns so that 6.1 steps (iii) and (iv) fire), `p608b-sliver` (a tuning and seed where recentring fires, with a tie). Hand grids B1 to B6 in `grids-p608b.txt` (not `grids.txt`), among them `b_temple_front_lots` and `b_lot_run_max`, which pin `lot_w` 8 and `lot_d` 14. Not built: an access lane to the square, a tunnel blocked by a hall, a 5.5 cut over a bridge (30 (a)). The ferry data root's plans and kits are copied from `game/data`. [C] `plans-gate-only` (dwarf relief), `plans-veil` (a faerie town held by elves, a faerie ruin), grids for an L-street over a river, an arc blocked by a plot, a terrace ring.
+`worldgen/tests/data/plans/`: `p608b-small` (the shipped content, the world cases' plans-small), **`p608b-054`** (shipped data with every field of 12 and 13 absent: `site_plan` and `plan_part` equal 0.54.0's byte for byte; `plan_kit` differs only in the new columns' defaults; held to P6-08's invariants 1 to 9 only), `p608b-frontage-off` (`frontage` 0 with lots and civic on), `p608b-floor` (narrow towns so that 6.1 steps (iii) and (iv) fire), `p608b-sliver` (a tuning and seed where recentring fires, with a tie). Hand grids B1 to B6 in `grids-p608b.txt` (not `grids.txt`), among them `b_temple_front_lots` and `b_lot_run_max`, which pin `lot_w` 8 and `lot_d` 14. Not built: an access lane to the square, a tunnel blocked by a hall, a 5.5 cut over a bridge (30 (a)). The ferry data root's plans and kits are copied from `game/data`. The [C] fixtures are in 25.6.
 
 ### 25.5 Hash cases
 
-No case was added: the 23 cases are identical across the five Linux presets and match the golden world files. [C]: no case is added if validation finds across the cases a gate-only hold, a trunk ring, a tower, a terrace, a veiled plan and an old seat; a missing witness adds one case.
+No case was added: the 23 cases are identical across the five Linux presets and match the golden world files. [C]: no case is added if validation finds across the 23 cases each of: a gate-only hold, a below lot row, a below square, a trunk ring, a tower, a terrace, an arc, a veiled plan, an old seat, a mine head, a chapter house, a great building, a capped needle and a dwelling-floor row; the missing witnesses are gathered into at most one new case (seed found by a scan at 1024), recorded by validation.
+
+### 25.6 Tests for P6-08c [C]
+
+**Entries** (registered as `SHARD` lines `plans-p608c`, `-unit`, `-golden`, `-property-a`, `-property-b`, CLI `plans-p608c`, and `SLOW slow-plans-p608c`):
+
+| Entry | Content |
+|---|---|
+| `worldgen-tests-plans-p608c` | `derive_plans_p608c_test.cpp`: data (the 19 kit fields and 17 tuning fields, ranges, absent defaults, the [C] `plan_kit_values` checks each with its message, content hash with defaults), schema 32 refusal of 31, the 130 meta keys, PL2, PL3, PL5 (each new ref rule; A3: a ref of 2⁶² gives the PL5 message with no abort on the debug and asan presets), PL6, the A2 guard (an out-of-range `plans.r_max_city` near INT64_MAX gives `meta differs` from `load` with no abort under UBSan), `load` without PL7 and `verify` (a corruption that only PL7 sees: `load` passes, `verify` fails with the exact message; a PL0 to PL6 corruption fails in `load`), A1 (a world file whose `history_end_year` differs from `param.history_span` is refused by the world reader), A4 (through a seam or the reference's construction: a removed square's lane and tunnel are gone), report v15 lines |
+| `worldgen-tests-plans-p608c-unit` | `derive_plans_p608c_unit_test.cpp`: court a_s at the clamp bounds and the 24.1 example; gate-only relief at the bound and one below; below square in steps (iii) and (iv); arcs: spokes, the gap bound 4, runs of ≥ 4 samples, α2; trunk positions 16 and 32, the keep test, marking; towers: gate pair, wall towers by `tower_every`, the five refusal tests; L-street: the 24.1 example, a tie in dot, the fallback walk; landmark list 24 to 29 with their sources and the in-force test at both ends; seat bands 0, 1, 2 and n = 0; the great building (placed, not placed when any landmark exists, missed); needle cap at fill just below and at `sliver_permille`; galleries (candidate choice, cut by a hall, void); below lots acceptance; lot variation (24.1); dwelling floor (a) and (b) and the miss; loops; terraces (a full ring, a run of 3, j = 0 skipped) |
+| `worldgen-tests-plans-p608c-golden` | `derive_plans_p608c_golden_test.cpp`: the golden file `p6-08c-plans.txt` (every case has its lines; `plans-055` equals 0.55.0's plan rows in every column but the new ones; the hand grids through `engine_grid_lines`; the fixtures; the world cases) |
+| `worldgen-tests-plans-p608c-property-a` | shipped seeds 0 to 4 at 512: invariants 1 to 23 with an independent scan; `verify` passes; seed 0 equal at 1 and 4 threads |
+| `worldgen-tests-plans-p608c-property-b` | shipped seeds 5 to 9 at 512 and every [C] fixture; seed 5 at 1 and 4 threads |
+| `worldgen-tests-slow-plans-p608c` | label `slow`, suite `plans-p608c-slow` in the golden test file: shipped seeds 0 and 1 at 1024 and seed 3 at 2048 (invariants 1 to 23, `verify`). **Bound 30 minutes alone on `linux-gcc-release`** (the [B] entry took 132 s); if it passes 20 minutes the 2048 case moves to its own entry `-slow-plans-p608c-b` |
+| `worldgen-cli-tests-plans-p608c` | `cli_plans_p608c_test.cpp`: report v15 lines against the stored tables and meta; `report --db` on a copy with one plan point moved fails as 17 says; `render --plan` on a gate-only hold, a plan with below lot rows and a veiled plan. Its slow suite `plans-p608c-cli-slow` (identity of every non-plan table, every layer and both history reports against 0.55.0 on shipped seeds 0 and 1 at 1024) runs in `worldgen-cli-tests-slow-other` |
+
+Adapter `worldgen/tests/derive/p6_08c_api.hpp` with `p6_08c_api_impl.hpp` (switch `UNMAPPED_P608C_API`), checks `p6_08c_checks.hpp` (extends `scan_invariants` with invariants 16 to 23), helpers `p6_08c_property_common.hpp`. No new case goes into the long debug entries named in CLAUDE.md (`-figures-property`, `-orders-fa04a-property-a`, `-close-property-a`, `-guilds-fa03a-property-a`).
+
+**The grid seam.** The adapters bind `p608bapi::engine_grid_lines(name)` and `p608capi::engine_grid_lines(name)` to the library seam `derive_plan_on_grid` (16): they parse the named grid from `grids-p608b.txt` or `grids-p608c.txt` (the reference's grid format), call the seam and format the plan's rows as the reference's `grid` command prints them. Then the [B] hand grids B1 to B6 and the [C] grids are compared in C++, not by the reference alone.
+
+**Fixtures** (`worldgen/tests/data/plans/`):
+- `p608c-small`: the shipped content (the world cases' plans-small).
+- `p608c-055`: shipped data with every [C] field of 12 and 13 absent and the existing values as 0.55.0 (orc `grid` 24, goblin `above` 600): `plan_part` equals 0.55.0's byte for byte, `site_plan` equals it in every column but `veil` and `veil_welcome` (0), `plan_kit` differs only in the new columns' defaults; held to invariants 1 to 15 and 18.
+- `p608c-gate-only`: a dwarf hold on relief ≥ `gate_only_mm` (gate-only, below square, galleries, below lots) beside one on flat ground (court by population).
+- `p608c-veil`: a standing faerie town held by elves (veil 0), a standing faerie-held town founded by humans (veiled), a faerie ruin (veil 0).
+- `p608c-great`: a city with no history landmark (great building), a former capital of an ended realm (old seat), a town with a guild chapter and none of its house (chapter house), a hold with a mine (mine head), a shrine and a harbour.
+- `p608c-needle`: the critic's needle reproduced (a plan squeezed between two waters with the guard dropping its trim).
+- `p608c-floor`: a town whose streets leave no room for a full lot (dwelling floor (a) at half size) and a faerie village whose keep draws keep nothing (floor (b)).
+
+**Hand grids** in `grids-p608c.txt`, one fact each: C1 an access lane to the square (carried from [B]); C2 a tunnel blocked by a hall, which takes the next pair (carried); C3 a 5.5 cut over a bridge (carried); C4 an L-street over a river (bridged); C5 an arc blocked by a plot (two runs); C6 a terrace ring (full ring, closed); C7 a gallery cut by a hall, with below lots on both sides; C8 the dwelling floor's single lot; C9 a wall tower refused on a wet metre and a gate pair stored; C10 the seat bands: a square-front slot chosen over a higher far corner; C11 the needle cap; C12 a below square at step (iii).
+
+**Reference.** `p6_08_plans_reference.py --056` (`use_056()`), commands as 25.2 plus the [C] census lines (PC1 to PC21, PN11, PN12's file part) and `check-world` with invariants 1 to 23. The golden `worldgen/tests/golden/p6-08c-plans.txt` comes from the reference only: vectors (court, bands, L-street, lot variation with true draws of stream 172, trunk keep draws of stream 171, needle cap), the 24.1 example, the hand grids C1 to C12, the reader lines of 17, the 117 fields, 61 kit fields, 130 meta keys, absent values, and world cases: plans-small seeds 0 to 4 at 512, shipped seeds 0 and 1 at 1024, plans-055, and the fixtures of this section. `worldgen/tests/golden/p6-08c-identity.txt`, recorded with the 0.55.0 CLI: every `hash --detail` line but `file`, `schema`, `table meta` and the three plan tables, and both history reports, of shipped seeds 0 and 1 at 1024. Older goldens move by L-M1 only (version, schema, report header, `table meta`, and the data content hash in `p3-01-data.txt` and its dependants); no other line may move.
+
+### 25.7 Tests for P6-08d [D]
+
+`worldgen-tests-plans-p608d` (`derive_plans_p608d_test.cpp`): `plan_decay_style` rows 1 and 2 of 8.5 (a); the ruin mark's pixels and colour per ending on a picture rendered from a fixture plan; tunnels 2 px wide at scale 2 and 8; the legend panel: its rows for a plan with known parts (row count and order), its box inside the picture or the widened canvas by the rule of 8.5 (d), `--no-legend`. `worldgen-cli-tests-plans-p608d`: `render --plan` output size with and without the widening. Viewer checks U12 to U14 (20). No world byte moves: `world-hashes.sh expect` against the 0.56.0 goldens passes unchanged.
 
 # Part 7. Proposals, open points, questions
 
@@ -676,8 +978,27 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 8. **An access lane from a main street counts as fronting a main street** for the seat, temples and guild houses (3); the direct share is a soft target (PB5 85%). Taken; measured 99.9% direct.
 9. **The burial ground** exempt from fronting; it gets an access lane when one fits. Taken, and L-B1 binds it by invariant 10 (5.6).
 10. **Floor squares and civic plots on ruins**: a ruin keeps its last standing year's plan, floor included. Taken.
-11. **Court size by population** for dwarves (critic F3) is not done here. Revisit at P6-08c (critic's F3 again at 0.55.0) or P6-10.
+11. **Court size by population** for dwarves (critic F3) is not done here. Revisit at P6-08c (critic's F3 again at 0.55.0) or P6-10. Taken into [C] as 10.2 (a).
 12. **Goblin spoke count by population** is not done; arcs give the ring. Revisit after the P6-08c images.
+
+### 27b. Open points for the lead on P6-08c [C] and P6-08d [D] (r3), each with a recommendation
+
+**Lead, 2026-12-19:** every point below is accepted as recommended. P6-08d (drawing polish, sections marked [D]) is split off and built while P6-08c is in validation. The questions of 28b are built as recommended while Paul decides; each is a kit value or a data word.
+
+1. **Split off P6-08d** (drawing polish, no world change), section 0. Recommend: take it; the viewer engineer builds [D] while [C] is in validation.
+2. **Two new streams** (171 `derive.plans.trunk`, 172 `derive.plans.lot`) instead of one shared stream. Recommend: two, one per purpose, as every earlier stage did.
+3. **Shipped values of existing fields change**: orc `grid` 24 → 30 (10.6, so lots fit both sides of a block) and goblin `above` calibrated over 600 to 800 (10.13). Recommend: accept; they are data, and only plan tables move.
+4. **Arcs get their own street use 7** (r2 had use 2, the ring's). Recommend: use 7, so the report, PC2 and PC11 can tell an arc from a ring and readers need no geometry to do so.
+5. **PL7 lives in `report`** (17), so CI refuses a tampered plan through `world-hashes.sh`; `load` stays cheap for the viewer and the 3D track. Recommend: accept; `render` and the viewer do not verify.
+6. **Needle cap only for plans with fill below `sliver_permille`** (10.9); it overrides P6-08's guard (L-P16) for those plans only. Recommend: accept; a long arm on a plan of good fill is terrain character and stays.
+7. **Chapter house skip rule** reads the faction's final `seat` (10.7.2): a guild whose house moved away from s before Y_s may show both an old house (13) and a chapter house (29) in s. Recommend: accept as rare; a site-to-faction column would be a history change.
+8. **Lot sizes vary between rows, not within a row** (10.11): within a row would need per-lot widths in storage. Recommend: accept for P6-08c.
+9. **Below lots count as lots** (`PlanIndex::lots`, `plan_text`, U4) and the term "dwellings" adds trunks; PB8 becomes PC12 by kit. Recommend: accept.
+10. **The dwelling floor and the great building apply to ruins** as the square floor does (a ruin keeps its last standing year's plan). Recommend: accept.
+11. **Audit A1 stays as built** (17): the stage reads E from the span, the reader from meta; the world reader's refusal (R-9) is the guarantee, pinned by a test. Recommend: accept.
+12. **History rows that give no plot** (10.7.1: lairs, outposts, wild towers, derived sites, hidden cults). Recommend: P6-09 for sites, the runtime for hidden cults.
+13. **Slivers below the floor** are accepted under PB3 and PB4 (L-B9) with no new last-resort rule (23.1). Recommend: accept.
+14. **PC12's "0 standing towns and cities without a dwelling" is hard for this stage**; a miss stops the merge and goes back to the engineer with the plan ids. Recommend: hard, as Paul's "no boring worlds" asks.
 
 ## 28. Questions for Paul
 
@@ -687,6 +1008,12 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 2. **Faerie town size**: faerie plans stay at 600 per mille of a human plan's radius, and the target is a faerie town's median across at most 70% of a human town's (PC4).
 3. **Goblin squares**: goblins have no square by kit, but the floor gives every goblin town and city one (a muster ring in a warren).
 4. **Wall towers**: orcs get a tower every other ray and at each gate; human stone walls get one every fourth ray and at each gate.
+
+### 28b. Questions for Paul on P6-08c (r3; rows to add to `docs/questions-for-paul.md`)
+
+1. **Q-P6-08c-1 Great buildings, which places.** A city or a hold (keep or fortress) that history left with no seat, temple, guild house, order house, library, shrine, sanctum, harbour house, old seat, mine head or chapter house gets one great building of its people (10.7.4). Should towns get one too? *Recommendation:* cities and holds only, so that in a town a landmark still means history happened there.
+2. **Q-P6-08c-2 Names of the great buildings.** Humans a keep, dwarves a great hall (mostly below), elves a high house, faeries a moot tree, goblins a great burrow, orcs a chieftain's hall. *Recommendation:* as listed; any word can change in the data without touching the rules.
+3. **Q-P6-08c-3 Where dwarves live.** Dwarves live below ground in rows of halls along galleries that open from the court's edge, eight galleries a hold; the surface shows the court, larger for a larger hold (about 40 m across for a hold of 5,770 people instead of 30 m), and in steep ground only the gate (between a tenth and a half of dwarven holds and towns). *Recommendation:* as described.
 
 ## 29. Lead rulings (binding)
 
@@ -718,6 +1045,8 @@ After validation and the world critic (2026-12-19):
 
 ### (a) For P6-08c
 
+r3 takes every item below into [C] or [D]: the critic's wish list (1) as 10.10, 10.4, 10.2 (a) and (b), 10.12; (2) as 10.7; (3) as 8.5 (d); (4) as 10.6, 10.5 and orc `grid` 30; (5) as 10.1 and 10.11; (6) as 10.3, 10.9 and goblin `above`; (7) as 8.5 (a) and (b); (8) as 8.5 (c). L-B7 and L-B11 as 10.2 (c). The missing dwarf lots: traced in 7, answered by 10.10. Slivers and the plans below the floor: 10.9 and the accepted bound of 23.1. Goblin room: 10.3 and PC12. PL7 and the audit's A1 to A5: 17. The three uncovered hand grids and `engine_grid_lines`: 25.6. The ring street that could cross a seat at C and the burial radius as a field: kept as they are (not seen in 200 worlds; the constant stays). X and PB7: measured as reported values (23.1). The list as written at r2:
+
 - The [C] sections of this text: 10.1 to 10.8, 11, the [C] rows of 12 to 17, 19 to 22, PC1 to PC11, and the [C] fixtures of 25.4.
 - The world critic's ranked wish list: (1) lots for faeries and dwarves: dwellings on trunk rings, dwarf halls and blocks below with a gate-only court, and a court size that fits the population (a hold of 5,770 people has a court about 30 m across); (2) the seat, temples and guild houses where history knows them (34 of 43 cities in the critic's sample show none) and the seat near the square, not in a far corner (F7); (3) a legend inside the plan picture (square, civic uses, tunnels, below, district wedges); (4) orc grid-true main streets and more houses per block, gate towers; (5) elf terraces and lot sizes that vary; (6) a goblin warren layout so that goblin holds are not needles and goblin cities are bigger than 60 m; (7) ruins of decay 1 and 2 drawn with lower contrast (they read as standing towns), and a mark for ruins of known ending; (8) thinner tunnels, drawn at a fixed few-pixel width.
 - L-B7 and L-B11: 377 dwarven fortresses without a square (346 standing); squares and civic plots below with tunnels (10.2).
@@ -733,7 +1062,8 @@ After validation and the world critic (2026-12-19):
 ### (b) For P6-10
 
 - L-B15: one served chain so that every reference (hooks, prizes, floor) reproduces its golden at the current version; `p6_07b_floor_reference.py` still does not reproduce the 35 `hgrid` lines.
-- Court size by population (27, point 11) if P6-08c does not take it.
+- Court size by population (27, point 11): taken by P6-08c (10.2 (a)).
+- Plots for lairs, outposts, wild towers and derived sites in or by a town (10.7.1): P6-09.
 - The quay lead that tangles into the ring at the water (P6-08 31).
 
 ### (c) For the 3D track
@@ -755,3 +1085,12 @@ Section 21 as built: buildings from lot rows (`lot_quads`, facing the front edge
   - Section 25: entries as registered, the slow entry's 132 s, the retired P6-08 cases, the fixture directories, the uncovered hand grids, the golden contents, no hash case added.
   - [C] amended: 10.2 squares and civic plots below for every tunnel kit (L-B7, L-B11); PL7 out of `load` (17, L-B14); dry test for [C] plots and towers (10); PC6 a square in every dwarven fortress.
   - New sections 29 (lead rulings L-B1 to L-B16) and 30 (open after this stage).
+- r3 (2026-12-19): [C] made complete for P6-08c, from section 30 (a), the world critic's findings and wish list, the audit's five advisories and validation finding 3; [B] rules unchanged. Changes:
+  - Status and section 0: P6-08c's scope in one line; the proposed split of the drawing into P6-08d [D] with the reason; 172 streams.
+  - Section 7: the cause of the missing dwarf lots traced (the dwarf court is 5 to 21 m in radius, its only streets are main streets into the square, and a lot's back corners lie 14 m from a street; geometry, not a defect).
+  - Part 2 rewritten: 10.0 the order of the [C] steps; 10.2 courts by population (`court_m2k`, `court_max`), gate-only holds after the court, below squares in 6.1 steps (iii) and (iv); 10.3 arcs as street use 7 in runs, with a second ring `arc_2`; 10.4 the trunk test made exact; 10.5 the tower tests; 10.6 the L-street with the off table and orc `grid` 30; 10.7 what history gives a plot (mine head 28, chapter house 29 added; old seat widened to a realm that lost its capital), the seat bands (`seat_near_permille`) and the great building (use 30, kit `great`, `great_m`, tuning `great_<kind>`); 10.9 the needle cap; 10.10 dwellings, galleries (tunnel use 3) and below lot rows; 10.11 lot variation (stream 172); 10.12 the dwelling floor; 10.13 calibration; 11 the veil completed.
+  - 8.1 and 8.2: the new parts' styles and legend rows; 8.5 [D] decay 1 and 2, ruin marks, thin tunnels, the legend panel.
+  - 12 to 17: 19 kit fields (61 in all), 17 tuning fields (117), 4 counters, 130 meta keys; codes and parts order; schema 32 column order; `PlanIndex::lots_below`, `dwellings`, `below_lot`, `verify`; PL7 moved to `verify`, run by `report`; the A2 guard in PL0, the A3 order in PL5, the A4 removal and `FatalError`, A1 recorded with a test, A5 by the gate.
+  - 18 to 22: streams and products; report v15 lines; viewer hover and checks U8 to U14; 3D notes; invariants 16 to 23.
+  - 23: PN1, PN2, PN11 (256 and 400 KB), PN12 (`load` 150 ms, `generate` + 1.0 s, `report` + 1.5 s) restated; PC1 to PC21 with bounds; the slivers' accepted bound; X and PB7 to be measured.
+  - 24.1 a worked example of the court, the lot variation and the L-street; 25.6 and 25.7 the tests, fixtures, hand grids C1 to C12 and the grid seam; 27b open points and 28b questions for Paul; 30 (a) mapped to the sections that take each item.

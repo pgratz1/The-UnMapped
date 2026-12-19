@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 453, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 3, decided 453, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,7 +18,11 @@ None.
 
 ### Not blocking
 
-None.
+| Id | Question | Recommendation | Answer | Source |
+|---|---|---|---|---|
+| Q-P6-08c-1 | A city or a dwarven hold that history left with no seat, temple, guild house or other landmark gets one great building of its people, so that no city is only houses. Should towns get one too? | Cities and holds only, so that in a town a landmark still means history happened there. | | spec `p6-08b-richer-race-kits.md` 28b |
+| Q-P6-08c-2 | What is each people's great building called? Humans a keep, dwarves a great hall (mostly below ground), elves a high house, faeries a moot tree, goblins a great burrow, orcs a chieftain's hall. | As listed. | | spec `p6-08b-richer-race-kits.md` 28b |
+| Q-P6-08c-3 | Where do dwarves live? Below ground, in rows of halls along eight galleries that open from the court's edge; the surface shows the court, larger for a larger hold (about 40 m across for 5,770 people instead of 30 m), and in steep ground only the gate (between a tenth and a half of dwarven holds and towns). | As described. | | spec `p6-08b-richer-race-kits.md` 28b |
 
 ## 2. Decided
 
