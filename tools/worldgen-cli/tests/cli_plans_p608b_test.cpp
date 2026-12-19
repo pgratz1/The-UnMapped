@@ -24,7 +24,7 @@
 #include "worldgen/db/reader.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608B_API 1   // (the same switch as worldgen/tests/derive/p6_08b_api.hpp)
+#define UNMAPPED_P608B_API 1   // (the same switch as worldgen/tests/derive/p6_08b_api.hpp)
 
 namespace {
 

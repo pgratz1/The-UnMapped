@@ -253,6 +253,11 @@ enum class PlanReach { none, direct, access, tunnel };
 // square and the burial ground are exempt and give direct.
 [[nodiscard]] PlanReach plan_plot_reach(std::span<const PlanShape> parts, std::size_t plot, PlanVec c,
                                         std::int64_t front_m);
+// 8 and 9.3 (P6-08b 9 A2): the runs of a line with every sample bad removed,
+// as the stage splits walls and streets; a test seam. all_bad false: no sample
+// is bad, so the points come back unchanged.
+[[nodiscard]] std::vector<std::vector<PlanVec>> plan_split_runs(const std::vector<PlanVec>& points, bool closed,
+                                                                bool all_bad);
 // 9 (A4): the history's end year E from the meta key history_end_year (P6-05
 // L-K3); nullopt when missing or not canonical. The one reader of E for the
 // stage and PlanIndex::load.

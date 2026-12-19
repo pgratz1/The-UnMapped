@@ -202,8 +202,9 @@ bool Builder::square_fits(const Plot& p) const {
         }
     }
     return plot_points_all(p, [this](std::size_t r, PlanVec q) {
-        return built(q) && r_dry_[r] != 0U && r_reserved_[r] == 0U && r_plot_[r] == 0;
-    });
+               return built(q) && r_dry_[r] != 0U && r_reserved_[r] == 0U && r_plot_[r] == 0;
+           }) &&
+           (!frontage_ || dry_1m(p.c));  // R-3 (L-B6)
 }
 
 void Builder::square() {

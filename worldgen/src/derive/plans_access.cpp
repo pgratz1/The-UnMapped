@@ -330,6 +330,19 @@ bool Builder::street_clear(const std::array<PlanVec, 4>& q) const {
                        [&q](const StreetSample& s) { return plan_strictly_inside(q, s.p); });
 }
 
+bool Builder::dry_1m(const std::array<PlanVec, 4>& q) const {
+    const auto [lo, hi] = box_of(q, 0);
+    for (std::int64_t y = lo.y; y <= hi.y; ++y) {
+        for (std::int64_t x = lo.x; x <= hi.x; ++x) {
+            const PlanVec p{x, y};
+            if (plan_in_quad(q, p) && wet(p)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
 bool Builder::fronts_uses(const std::array<PlanVec, 4>& q, unsigned mask) const {
     const std::int64_t f = in_.tuning.front_m;
     const auto [lo, hi] = box_of(q, 8 + f);  // street width at most 12: (12 + 2f)/2 < 8 + f
@@ -388,7 +401,8 @@ bool Builder::slot_fits(Plot& p, bool below_ok) const {
         return false;
     }
     p.below = !all_built;
-    return plot_points_all(p, [this](std::size_t r, PlanVec) { return free_at(r); }) && street_clear(p.c);
+    return plot_points_all(p, [this](std::size_t r, PlanVec) { return free_at(r); }) && street_clear(p.c) &&
+           dry_1m(p.c);
 }
 
 std::int64_t Builder::gate_dist(std::int64_t beta) const noexcept {
@@ -547,8 +561,10 @@ std::optional<Line> Builder::find_access(const Plot& p, unsigned mask, bool squa
     for (const Pair& pr : pairs) {
         const std::vector<PlanVec> seg{mids[static_cast<std::size_t>(pr.j)], pr.q};
         const Sampled sm = sample_polyline(seg);
-        const bool ok = std::all_of(sm.samples.begin(), sm.samples.end(), [this](PlanVec s) {
-            if (!built(s) || wet(s) || reserved_cell_at(s)) {
+        // Integration reading R-4: the lane does not pass strictly inside the plot it serves either (invariant 10
+        // binds every plot); it starts on that plot's edge midpoint, which is not strictly inside.
+        const bool ok = std::all_of(sm.samples.begin(), sm.samples.end(), [this, &p](PlanVec s) {
+            if (!built(s) || wet(s) || reserved_cell_at(s) || plan_strictly_inside(p.c, s)) {
                 return false;
             }
             return std::none_of(plots_.begin(), plots_.end(),
@@ -850,8 +866,23 @@ void Builder::landmarks_b() {
                                         [](const db::DerivedSiteRow& r, std::int64_t v) { return r.id < v; });
         const PlanVec centre = PlanVec{16 * d->x + 8, 16 * d->y + 8} - o_;
         if (d->origin_year <= y && inside(centre)) {
+            // invariant 10 (lead ruling L-B1): no street through it. Integration reading R-2: when the plot on the
+            // tomb's cell is crossed, it moves by off(r, k), r = 2, 4, 6, k = 0..15, to the first place with built
+            // corners, street-clear and on no other plot's raster point (the tomb's cell centre stays inside it).
             Plot p = square_plot(centre, 16, 0);
-            if (street_clear(p.c)) {  // invariant 10 (impl note 18): no street through it
+            bool ok = street_clear(p.c);
+            for (std::int64_t r = 2; !ok && r <= 6; r += 2) {
+                for (int k = 0; !ok && k < 16; ++k) {
+                    Plot q = square_plot(centre + plan_off(r, k), 16, 0);
+                    if (std::all_of(q.c.begin(), q.c.end(), [this](PlanVec v) { return built(v); }) &&
+                        street_clear(q.c) &&
+                        plot_points_all(q, [this](std::size_t ri0, PlanVec) { return r_plot_[ri0] == 0; })) {
+                        p = q;
+                        ok = true;
+                    }
+                }
+            }
+            if (ok) {
                 std::optional<Line> lane = find_access(p, MAIN_RING, true);
                 commit_plot(p, PLOT_BURIAL, burial_tomb_, ps_.founder_race, std::move(lane), std::nullopt);
             } else {
@@ -1047,6 +1078,7 @@ void Builder::lots() {
                                return r_inside_[r] != 0U && r_dry_[r] != 0U && r_reserved_[r] == 0U &&
                                       r_mark_[r] == 0U && (r_plot_[r] == 0 || (cur != 0 && r_plot_[r] == cur));
                            });
+                    fits = fits && dry_1m(lot.c);  // R-3 (L-B6)
                     if (!fits) {
                         if (run_len > 0) {
                             flush();

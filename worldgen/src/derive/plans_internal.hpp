@@ -141,6 +141,9 @@ private:
     void index_streets();
     void index_line(const Line& l);
     [[nodiscard]] bool street_clear(const std::array<PlanVec, 4>& q) const;
+    // Integration reading R-3 (lead ruling L-B6): no integer point of the closed
+    // quadrilateral is wet (plan_wet, the 3D track's rule).
+    [[nodiscard]] bool dry_1m(const std::array<PlanVec, 4>& q) const;
     [[nodiscard]] bool fronts_uses(const std::array<PlanVec, 4>& q, unsigned mask) const;
     [[nodiscard]] const Plot* square_now() const noexcept;
     [[nodiscard]] bool fronts_square_now(const std::array<PlanVec, 4>& q) const;

@@ -734,3 +734,11 @@ void Builder::bridges_from(std::size_t first_street) {
 }
 
 }  // namespace worldgen::derive::plans_detail
+
+namespace worldgen::derive {
+
+std::vector<std::vector<PlanVec>> plan_split_runs(const std::vector<PlanVec>& points, bool closed, bool all_bad) {
+    return plans_detail::split_runs(points, closed, [all_bad](PlanVec) { return all_bad; });
+}
+
+}  // namespace worldgen::derive

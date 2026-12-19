@@ -1542,6 +1542,14 @@ def plan_for(ctx, p):
         r_ = sub_mask(cs)
         return r_ is None or not (r_[1] & ~free[r_[0]]).any()
 
+    def dry1(cs):
+        """Integration reading R-3 (lead ruling L-B6): no integer point of the closed quadrilateral is wet."""
+        x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
+        y0, y1 = min(c[1] for c in cs), max(c[1] for c in cs)
+        XX, YY = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.int64), np.arange(y0, y1 + 1, dtype=np.int64))
+        m = in_quad3(cs, XX, YY)
+        return not (m.any() and g.wet(O[0] + XX[m], O[1] + YY[m]).any())
+
     def laid_now():
         return streets_a + acc
 
@@ -1592,6 +1600,8 @@ def plan_for(ctx, p):
             if not built(X, Y).all() or g.wet(O[0] + X, O[1] + Y).any() or res_arr(X, Y).any():
                 continue
             if any(strictly_in_arr(pq[3], X, Y).any() for pq in plots if pq is not excl):
+                continue
+            if strictly_in_arr(cs, X, Y).any():   # R-4 (integration): not through the plot it serves (invariant 10)
                 continue
             return [5, 6, p.F, max(2, st - 2), None, [mids[j], q]]
         return None
@@ -1650,12 +1660,14 @@ def plan_for(ctx, p):
         m = in_plot(cs, RX, RY)
         if (m & ~(r_built & r_dry & ~r_res & ~plot_mask())).any():
             return None
+        if frontage and not dry1(cs):   # R-3 (L-B6)
+            return None
         return m
 
     def surface_fit(cs, free):
         """5.2: corners built, raster free, street-clear (street-clear only under frontage 1, B-5)."""
         return all(built1(c) for c in cs) and raster_free(cs, free) and \
-            (not frontage or street_clear(cs, laid_now()))
+            (not frontage or (street_clear(cs, laid_now()) and dry1(cs)))
 
     def beta(S):
         v = sub(S, C)
@@ -1722,10 +1734,11 @@ def plan_for(ctx, p):
             while m_ * fstep <= lim:
                 taus += [m_ * fstep, -m_ * fstep]
                 m_ += 1
+            aq = sqr[5]["axis"]   # R-1 (integration): the placed square's own axis (spec 5.2.1 names k0)
             for j in range(4):
-                s_ = k0 + 4 * j
+                s_ = aq + 4 * j
                 for tau in taus:
-                    out.append((add(add(Cq, off(sq_p // 2 + 1 + a // 2, s_)), off(tau, s_ + 4)), k0 % 16, None))
+                    out.append((add(add(Cq, off(sq_p // 2 + 1 + a // 2, s_)), off(tau, s_ + 4)), aq % 16, None))
         for pc in laid_now():
             if pc[1] not in uses:
                 continue
@@ -1772,7 +1785,7 @@ def plan_for(ctx, p):
                     bel = True
                 else:
                     continue
-                if not raster_free(cs, free) or not street_clear(cs, laid_now()):
+                if not raster_free(cs, free) or not street_clear(cs, laid_now()) or not dry1(cs):
                     continue
                 fit.append((ray_key(use, sl), cs, bel))
             fit.sort(key=lambda f: f[0])
@@ -1965,6 +1978,25 @@ def plan_for(ctx, p):
         use = use_of[name]
         if name == "burial":
             cs = plot_corners(cc, 8, 0)   # R-16
+            if frontage and not street_clear(cs, laid_now()):   # L-B1: no street crosses it (invariant 10); unplaced
+                bs = 6   # R-2 (integration): shifts r = 2, 4, 6 keep the tomb's cell centre inside the plot
+                found = None
+                pm = plot_mask()
+                for r_ in range(2, bs + 1, 2):
+                    for k_ in range(16):
+                        c2 = plot_corners(add(cc, off(r_, k_)), 8, 0)
+                        smk = sub_mask(c2)
+                        if all(built1(c) for c in c2) and street_clear(c2, laid_now()) and \
+                                (smk is None or not (smk[1] & pm[smk[0]]).any()):
+                            found = c2
+                            break
+                    if found:
+                        break
+                if found is None:
+                    pl.unplaced += 1
+                    pl.plot_log.append((16, ref, "surface", "unplaced"))
+                    continue
+                cs = found
             pq = place(16, ref, race, cs, {"below": False, "lane": None, "tunnel": None})
             lane = access_lane(cs, (1, 2), pq)   # 5.3: reported, not bound
             if lane is not None:
@@ -2200,6 +2232,7 @@ def plan_for(ctx, p):
                                 own = owner[sl_]
                                 allow = base[sl_] & ((own == 0) | ((own == cur) if run else False))
                                 ok = not (m & ~allow).any()
+                        ok = ok and dry1(q)   # R-3 (L-B6)
                         if ok:
                             if not run:
                                 cur = next_id
@@ -3850,8 +3883,8 @@ def invariant_failures_055(res):
         O, C, V, Wr = p.O, pl.C, pl.V, pl.Wr
         parts = pl.parts
         kn = KINDS[p.kind - 1]
-        # B-28: the burial ground (16) is exempt as from fronting (3): it stands on its tomb's cell without search
-        quads = [(i, pt) for i, pt in enumerate(parts) if (pt[0] == 7 and pt[1] not in (10, 16)) or pt[0] == 12]
+        # L-B1 (withdraws B-28): invariant 10 binds the burial ground too; only the square is exempt
+        quads = [(i, pt) for i, pt in enumerate(parts) if (pt[0] == 7 and pt[1] != 10) or pt[0] == 12]
         lines_ = [(i, np.array(samples(pt[5])[0], dtype=np.int64).reshape(-1, 2)) for i, pt in enumerate(parts)
                   if pt[0] == 6 or (pt[0] == 5 and 1 <= pt[1] <= 6)]
         # 10
@@ -4261,6 +4294,37 @@ def census_one_055(res, w):
                                      np.array([q[1] for q in S_], dtype=np.int64) + pl.p.O[1]).any():
                 sh += 1
     o["shore_gates"] = sh
+    # integration (L-B1, L-B6, L-B7): burial grounds due and unplaced; floor misses by founder kit; parts on wet ground
+    bur_due, bur_un, fmiss, wet = 0, 0, {}, {}
+    for pl in res.plans:
+        if pl.empty:
+            continue
+        p = pl.p
+        bur_due += sum(1 for e in pl.plot_log if e[0] == 16)
+        bur_un += sum(1 for e in pl.plot_log if e[0] == 16 and e[3] == "unplaced")
+        uses = [pt[1] for pt in pl.parts if pt[0] == 7]
+        kn = KINDS[p.kind - 1]
+        if ABS(t, "square_floor_" + kn) >= 6 and 10 not in uses:
+            k_ = (pl.row[3], p.kind, int(p.standing))
+            fmiss[k_] = fmiss.get(k_, 0) + 1
+        for pt in pl.parts:
+            if pt[0] not in (7, 12):
+                continue
+            cs = pt[5]
+            x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
+            y0, y1 = min(c[1] for c in cs), max(c[1] for c in cs)
+            XX, YY = np.meshgrid(np.arange(x0, x1 + 1, dtype=np.int64), np.arange(y0, y1 + 1, dtype=np.int64))
+            m = in_quad3(cs, XX, YY)
+            cat = "lot" if pt[0] == 12 else ("burial" if pt[1] == 16 else ("civic" if 17 <= pt[1] <= 23 else
+                                                                            ("square" if pt[1] == 10 else "plot")))
+            e = wet.setdefault(cat, [0, 0, 0])
+            e[0] += 1
+            if m.any():
+                ww = ctx.ground.wet(p.O[0] + XX[m], p.O[1] + YY[m])
+                if ww.any():
+                    e[1] += 1
+                    e[2] += int(ww.sum())
+    o.update({"bur_due": bur_due, "bur_un": bur_un, "fmiss": fmiss, "wet": wet})
     return o
 
 
@@ -4310,6 +4374,29 @@ def census_block_055(ws):
                                min(r["largest"][2] for r in rr), min(r["civ_uses"] for r in rr)))
     o.append("PB10 field gates with open water within gate_shore_m: %d" % sum(r["shore_gates"] for r in rr))
     o.append("PB11 recentred plans %d; fill fell %d" % (sum(r["recentred"] for r in rr), sum(r["fell"] for r in rr)))
+    bd, bu = sum(r["bur_due"] for r in rr), sum(r["bur_un"] for r in rr)
+    o.append("L-B1 burial grounds due %d, unplaced %d (%.2f%%)" % (bd, bu, 100 * bu / max(1, bd)))
+    fm = {}
+    for r in rr:
+        for k, v in r["fmiss"].items():
+            fm[k] = fm.get(k, 0) + v
+    o.append("L-B7 plans of a floor kind without a square (kit, kind, standing): %s" % (
+        ", ".join("%d/%d/%d %d" % (k + (v,)) for k, v in sorted(fm.items())) or "none"))
+    wt = {}
+    for r in rr:
+        for k, v in r["wet"].items():
+            e = wt.setdefault(k, [0, 0, 0])
+            for i in range(3):
+                e[i] += v[i]
+    o.append("L-B6 parts with a wet 1 m point (parts, wet parts, wet points): %s" % ", ".join(
+        "%s %d/%d/%d" % ((k,) + tuple(v)) for k, v in sorted(wt.items())))
+    lt = {}
+    for r in rr:
+        for k, v in r["lots_by"].items():
+            lt.setdefault(k, []).extend(v)
+    o.append("LOTS12 standing towns (kind 3) with >= 12 lots by kit: %s" % ", ".join(
+        "%d: %d of %d, median %s" % (k[0], sum(1 for x in v if x >= 12), len(v), median(v))
+        for k, v in sorted(lt.items()) if k[1] == 3))
     return o
 
 
