@@ -48,6 +48,7 @@ struct PlanRow {
     int walled = 0, decay = 0, ruin = 0, stone = 0, clear_inner = 0, clear_outer = 0;
     std::int64_t layout_seed = 0;
     std::int64_t veil = 0, veil_welcome = 0;  // P6-08c 11
+    std::int64_t form = 0;                    // P6-08c r4 10.2 (d): 0, 1 hill, 2 mountain
     friend bool operator==(const PlanRow&, const PlanRow&) = default;
 };
 
@@ -114,6 +115,12 @@ public:
     [[nodiscard]] bool below_lot(std::int64_t plan, int seq) const;
     [[nodiscard]] std::int64_t veil(std::int64_t plan) const;
     [[nodiscard]] std::int64_t veil_welcome(std::int64_t plan) const;
+    // P6-08c r4 16: site_plan.form; the lots of shop rows (kind 12, width 1);
+    // whether part seq is a shop row; the plots of use 32.
+    [[nodiscard]] std::int64_t form(std::int64_t plan) const;
+    [[nodiscard]] std::int64_t shops(std::int64_t plan) const;
+    [[nodiscard]] bool shop_row(std::int64_t plan, int seq) const;
+    [[nodiscard]] std::int64_t guild_halls(std::int64_t plan) const;
 
 private:
     [[nodiscard]] static db::Result<PlanIndex> load_checked(const db::WorldReader& world,
@@ -151,6 +158,10 @@ private:
 [[nodiscard]] std::string_view plan_use_word(int kind, int use) noexcept;
 // P6-08c 10.7.4: the word of a great building code 1..6 ("" for 0 or out of range).
 [[nodiscard]] std::string_view plan_great_word(int code) noexcept;
+// P6-08c r4 10.7.5: the word of a governing house code 1..6 ("" for 0 or out of range).
+[[nodiscard]] std::string_view plan_gov_word(int code) noexcept;
+// P6-08c r4 10.2 (d): "hill" (1), "mountain" (2); "" otherwise.
+[[nodiscard]] std::string_view plan_form_word(int form) noexcept;
 [[nodiscard]] std::string_view wall_kind_word(int wall_kind) noexcept;  // "palisade", "stone", "earth bank", "hedge"
 [[nodiscard]] std::string_view decay_word(int decay) noexcept;  // "", "fresh", "weathered", "old", "ancient"
 // The settlement ending of a ruin plan (site_plan.ruin): "sacked", "overrun",

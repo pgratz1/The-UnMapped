@@ -90,6 +90,8 @@ struct PlanKit {
     std::int64_t terrace_mm = 0, gate_only_mm = 0, gate_only_m = 8, court_m2k = 0, court_max = 950, galleries = 0,
                  arc = 0, arc_2 = 0, tunnel_loops = 0, trunk_gap_m = 0, trunk_m = 2, tower_every = 0, tower_m = 6,
                  grid_main = 0, veil_m = 0, veil_welcome_m = 0, lot_vary = 0, great = 0, great_m = 16;
+    // P6-08c r4 12: the governing house's side, local guild halls, shop rows.
+    std::int64_t gov_m = 12, guild_halls = 0, shops = 0;
     friend bool operator==(const PlanKit&, const PlanKit&) = default;
 };
 // The kit fields in file order (size, ray_0 .. ray_15, jitter, ..., square)
@@ -104,8 +106,9 @@ struct PlanFieldSpec {
     bool off = false;
 };
 // The 33 fields of P6-08, then the 9 of P6-08b 12: lot_w, lot_d, civic_1 ..
-// civic_6, tunnel; then the 19 of P6-08c 12 (terrace_mm .. great_m).
-inline constexpr std::size_t PLAN_KIT_FIELD_COUNT = 61;
+// civic_6, tunnel; then the 19 of P6-08c 12 (terrace_mm .. great_m); then
+// the 3 of P6-08c r4 (gov_m, guild_halls, shops).
+inline constexpr std::size_t PLAN_KIT_FIELD_COUNT = 64;
 [[nodiscard]] const std::array<PlanFieldSpec, PLAN_KIT_FIELD_COUNT>& plan_kit_fields();
 [[nodiscard]] std::int64_t plan_kit_field(const PlanKit& k, std::size_t i) noexcept;
 void set_plan_kit_field(PlanKit& k, std::size_t i, std::int64_t v) noexcept;
@@ -151,6 +154,11 @@ struct PlansTuning {
     std::int64_t chapter_max = 0;
     std::array<std::int64_t, PLAN_KINDS> great{0, 0, 0, 0, 0};
     std::int64_t seat_near_permille = 0, needle_permille = 0, needle_floor_m = 16, dwelling_floor = 0;
+    // P6-08c r4 13: governing houses, local guild halls, shop rows.
+    std::array<std::int64_t, PLAN_KINDS> gov{0, 0, 0, 0, 0}, guild_halls{0, 0, 0, 0, 0},
+        guild_halls_max{0, 0, 0, 0, 0};
+    std::int64_t guild_hall_pop = 3000, guild_hall_m = 6, shop_m = 0;
+    std::array<std::int64_t, PLAN_KINDS> shops{0, 0, 0, 0, 0};
     friend bool operator==(const PlansTuning&, const PlansTuning&) = default;
 };
 // 15: the fields in the table's order (r_min_<kind>, r_max_<kind> per kind,
@@ -165,8 +173,10 @@ struct PlansTuning {
 // gate_shore_m, lot_run_max: 100 fields; then P6-08c 13: terrace_max,
 // trunk_keep, shrine_m, sanctum_m, harbour_m, mine_m, chapter_m, chapter_max,
 // great_<kind>, seat_near_permille, needle_permille, needle_floor_m,
-// dwelling_floor: 117 fields.
-inline constexpr std::size_t PLANS_FIELD_COUNT = 117;
+// dwelling_floor: 117 fields; then P6-08c r4 13: gov_<kind>,
+// guild_halls_<kind>, guild_halls_max_<kind>, guild_hall_pop, guild_hall_m,
+// shop_m, shops_<kind>: 140 fields.
+inline constexpr std::size_t PLANS_FIELD_COUNT = 140;
 [[nodiscard]] const std::array<PlanFieldSpec, PLANS_FIELD_COUNT>& plans_fields();
 [[nodiscard]] std::int64_t plans_field(const PlansTuning& t, std::size_t k) noexcept;
 void set_plans_field(PlansTuning& t, std::size_t k, std::int64_t v) noexcept;
@@ -194,13 +204,20 @@ inline constexpr std::string_view PLANS_META_GATE_ONLY = "plans.gate_only";
 inline constexpr std::string_view PLANS_META_NEEDLE_CAPPED = "plans.needle_capped";
 inline constexpr std::string_view PLANS_META_GREAT_MISSED = "plans.great_missed";
 inline constexpr std::string_view PLANS_META_DWELLING_MISSED = "plans.dwelling_missed";
-inline constexpr std::size_t PLANS_COUNTER_COUNT = 13;
+// P6-08c r4 13: three more counters; and lead ruling L-C9: plans whose needle
+// cap was undone because it put the anchor outside the footprint.
+inline constexpr std::string_view PLANS_META_GOV_MISSED = "plans.gov_missed";
+inline constexpr std::string_view PLANS_META_GUILD_HALL_UNPLACED = "plans.guild_hall_unplaced";
+inline constexpr std::string_view PLANS_META_SHOP_MISSED = "plans.shop_missed";
+inline constexpr std::string_view PLANS_META_NEEDLE_UNDONE = "plans.needle_undone";
+inline constexpr std::size_t PLANS_COUNTER_COUNT = 17;
 [[nodiscard]] std::string plans_meta_key(std::size_t k);
 struct PlansCounters {
     std::int64_t empty = 0, landmarks_unplaced = 0, floor_applied = 0, rays_cut = 0;
     std::int64_t recentred = 0, landmarks_by_access = 0, landmarks_unreached = 0, civic_unplaced = 0,
                  floor_missed = 0;
     std::int64_t gate_only = 0, needle_capped = 0, great_missed = 0, dwelling_missed = 0;  // P6-08c
+    std::int64_t gov_missed = 0, guild_hall_unplaced = 0, shop_missed = 0, needle_undone = 0;  // r4, L-C9
     friend bool operator==(const PlansCounters&, const PlansCounters&) = default;
 };
 struct PlansMeta {
@@ -237,6 +254,10 @@ inline constexpr int TUNNEL_HALL = 1;
 inline constexpr int STREET_ARC = 7;
 inline constexpr int PLOT_SHRINE = 24, PLOT_SANCTUM = 25, PLOT_HARBOUR = 26, PLOT_OLD_SEAT = 27, PLOT_MINE = 28,
                      PLOT_CHAPTER = 29, PLOT_GREAT = 30;
+// P6-08c r4 14: plot uses 31 governing house and 32 guild hall; a lot row of
+// width 1 is a shop row; site_plan.form 0 none, 1 hill, 2 mountain.
+inline constexpr int PLOT_GOV = 31, PLOT_GUILD_HALL = 32;
+inline constexpr int FORM_NONE = 0, FORM_HILL = 1, FORM_MOUNTAIN = 2;
 inline constexpr int TUNNEL_LOOP = 2, TUNNEL_GALLERY = 3;
 inline constexpr int PART_TERRACE = 13, PART_TRUNK = 14, PART_TOWER = 15;
 inline constexpr int TOWER_WALL = 1, TOWER_GATE = 2;
@@ -389,6 +410,7 @@ struct PlanResult {
     std::int64_t recentred = 0, by_access = 0, unreached = 0, civic_unplaced = 0, floor_missed = 0;
     // P6-08c counters of this plan (13).
     std::int64_t gate_only = 0, needle_capped = 0, great_missed = 0, dwelling_missed = 0;
+    std::int64_t gov_missed = 0, guild_hall_unplaced = 0, shop_missed = 0, needle_undone = 0;  // r4, L-C9
     // r3 diagnostics (25 PN13), not stored: lanes started and kept or dropped
     // (short: the length rule; blind: a ring kit's lane that met no street),
     // grid runs ended by a river (L-P7), a plan emptied by spikes (L-P9).
@@ -500,12 +522,16 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
         std::string(PLANS_META_UNREACHED),   std::string(PLANS_META_CIVIC_UNPLACED),
         std::string(PLANS_META_FLOOR_MISSED), std::string(PLANS_META_GATE_ONLY),
         std::string(PLANS_META_NEEDLE_CAPPED), std::string(PLANS_META_GREAT_MISSED),
-        std::string(PLANS_META_DWELLING_MISSED)};
+        std::string(PLANS_META_DWELLING_MISSED), std::string(PLANS_META_GOV_MISSED),
+        std::string(PLANS_META_GUILD_HALL_UNPLACED), std::string(PLANS_META_SHOP_MISSED),
+        std::string(PLANS_META_NEEDLE_UNDONE)};
     std::int64_t* out[PLANS_COUNTER_COUNT] = {
         &r.counters.empty,     &r.counters.landmarks_unplaced,  &r.counters.floor_applied,
         &r.counters.rays_cut,  &r.counters.recentred,           &r.counters.landmarks_by_access,
         &r.counters.landmarks_unreached, &r.counters.civic_unplaced, &r.counters.floor_missed,
-        &r.counters.gate_only, &r.counters.needle_capped, &r.counters.great_missed, &r.counters.dwelling_missed};
+        &r.counters.gate_only, &r.counters.needle_capped, &r.counters.great_missed, &r.counters.dwelling_missed,
+        &r.counters.gov_missed, &r.counters.guild_hall_unplaced, &r.counters.shop_missed,
+        &r.counters.needle_undone};
     for (std::size_t i = 0; i < PLANS_COUNTER_COUNT; ++i) {
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(keys[i]));
         if (!v || *v < 0 || (i == 2 && *v > 1)) {

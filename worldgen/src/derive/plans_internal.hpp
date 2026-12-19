@@ -55,6 +55,7 @@ struct LotRow {
     std::size_t street = 0;   // index into streets_ (or galleries_ when below)
     std::int64_t race = 0;
     bool below = false;       // P6-08c 10.10.2: a below lot row along galleries_[street]
+    bool shop = false;        // P6-08c r4 10.15: a shop row (stored with width 1)
 };
 
 // P6-08c 10.4: a trunk ring before assembly.
@@ -204,7 +205,13 @@ private:
     [[nodiscard]] bool try_tower(Plot p, int use, std::size_t ref, int own_gate);
     [[nodiscard]] std::int64_t band(PlanVec s, bool square_front) const noexcept;
     [[nodiscard]] std::vector<ExtraLandmark> extra_landmarks(std::int64_t seat_civ) const;
-    [[nodiscard]] bool has_history_landmark() const noexcept;
+    // P6-08c r4 10.7.4 to 10.7.6, 10.14, 10.15
+    [[nodiscard]] bool has_governing() const noexcept;
+    bool governing_search(int use, std::int64_t a, std::int64_t ref, std::int64_t race);
+    bool governing_last_resort(int use, std::int64_t ref, std::int64_t race);
+    void great_and_gov();
+    void guild_halls();
+    void shop_rows();
     void arcs();
     void galleries();
     void lay_rows(const std::vector<PlanVec>& points, std::int64_t width, std::int64_t line_key, bool below,
@@ -267,6 +274,7 @@ private:
     std::array<std::int64_t, 16> nominal_{};  // R_k of 7.3 (a capped ray counts as cut, 10.9)
     std::int64_t above_ = 1000;               // a_s of 10.2 (a), the kit's above otherwise
     bool gate_only_ = false;                  // 10.2 (b)
+    std::int64_t form_ = FORM_NONE;           // r4 10.2 (d)
     std::vector<int> lane_rays_;              // rays of the kept lanes (10.3 spokes)
     std::vector<Line> loops_, galleries_;     // tunnels of uses 2 (ref = P's owner) and 3
     std::vector<TrunkRing> trunks_;

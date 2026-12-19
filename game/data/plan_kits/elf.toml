@@ -65,3 +65,7 @@ veil_welcome_m = 0
 lot_vary = 3
 great = 3
 great_m = 16
+# P6-08c r4 12: the governing house's side, local guild halls, shop rows.
+gov_m = 12
+guild_halls = 1
+shops = 1

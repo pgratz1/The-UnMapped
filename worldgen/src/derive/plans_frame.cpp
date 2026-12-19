@@ -472,6 +472,11 @@ void Builder::needle_cap() {
     if (t.needle_permille <= 0 || t.sliver_permille <= 0 || fill_now() >= t.sliver_permille) {
         return;
     }
+    const auto anchor_holds = [this]() { return inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3); };
+    const bool held = anchor_holds();
+    const std::array<std::int64_t, 16> r_before = r_;
+    const std::array<PlanVec, 16> v_before = v_;
+    const std::int64_t cut_before = out_.rays_cut;
     std::array<std::int64_t, 16> sorted = r_;
     std::stable_sort(sorted.begin(), sorted.end());
     const std::int64_t m = sorted[7];
@@ -487,6 +492,15 @@ void Builder::needle_cap() {
         }
     }
     out_.needle_capped = changed ? 1 : 0;
+    // Lead ruling L-C9: the cap may never put the anchor outside its footprint (invariant 15 has no exemption).
+    // When the anchor held before the cap and does not after it, the cap is undone and counted.
+    if (changed && held && !anchor_holds()) {
+        r_ = r_before;
+        v_ = v_before;
+        out_.rays_cut = cut_before;
+        out_.needle_capped = 0;
+        out_.needle_undone = 1;
+    }
 }
 
 // --- 8 ---------------------------------------------------------------------------------------------
@@ -515,17 +529,18 @@ void Builder::court_and_gate_only() {
     if (f_.gate_only_mm <= 0 || f_.above >= 1000) {
         return;
     }
+    // r4 (D1): the relief over C and the 16 footprint points V_k (after the needle cap); 10.2 (d) the form.
     std::int64_t lo = h(c_), hi = lo;
     for (std::size_t k = 0; k < 16; ++k) {
-        if (b_[k] > 0) {
-            const std::int64_t hk = h(w_[k]);
-            lo = std::min(lo, hk);
-            hi = std::max(hi, hk);
-        }
+        const std::int64_t hk = h(v_[k]);
+        lo = std::min(lo, hk);
+        hi = std::max(hi, hk);
     }
+    form_ = FORM_HILL;
     if (hi - lo < f_.gate_only_mm) {
         return;
     }
+    form_ = FORM_MOUNTAIN;
     gate_only_ = true;
     out_.gate_only = 1;
     for (std::size_t k = 0; k < 16; ++k) {

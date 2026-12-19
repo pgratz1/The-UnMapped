@@ -373,9 +373,7 @@ void Builder::landmarks() {
             ++out_.unplaced;
         }
     }
-    if (t.great[kind] == 1 && f_.great > 0 && !has_history_landmark()) {
-        out_.great_missed += place(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race) ? 0 : 1;
-    }
+    great_and_gov();  // r4 10.7.4, 10.7.5
 }
 
 // --- 9.4 lanes (L-P6) --------------------------------------------------------------------------------
@@ -653,7 +651,10 @@ void Builder::add_part(int kind, int use, std::int64_t race, std::int64_t width,
     row.kind = kind;
     row.use = use;
     row.race = race;
-    row.width = (kind >= PART_WALL && kind <= PART_BRIDGE) || kind == PART_TUNNEL || kind == PART_TRUNK ? width : 0;
+    row.width = (kind >= PART_WALL && kind <= PART_BRIDGE) || kind == PART_TUNNEL || kind == PART_TRUNK ||
+                        kind == PART_LOT_ROW  // r4 10.15: width 1 a shop row
+                    ? width
+                    : 0;
     row.ref = ref;
     row.points = encode_plan_points(pts);
     out_.parts.push_back(std::move(row));
@@ -707,6 +708,7 @@ void Builder::row_values() {
     // P6-08c 11: the veil of the owner kit while the plan stands at E
     r.veil = !out_.empty && decay == 0 && w_kit_.veil_m > 0 ? w_kit_.veil_m : 0;
     r.veil_welcome = r.veil > 0 ? std::max(r.veil, w_kit_.veil_welcome_m) : 0;
+    r.form = out_.empty ? FORM_NONE : form_;  // r4 10.2 (d)
 }
 
 PlanResult Builder::build() {
@@ -750,6 +752,7 @@ PlanResult Builder::build() {
         landmarks();
     }
     civic();              // 8: P6-08b 6.2
+    guild_halls();        // r4 10.14
     {                     // 9
         const std::size_t first_bridge = bridges_.size();
         grid();
@@ -774,6 +777,7 @@ PlanResult Builder::build() {
     }
     trunk_rings();        // 12: 10.4
     dwelling_floor();     // 13: 10.12
+    shop_rows();          // r4 10.15
     loops();              // 14: 10.8
     terraces();           // 10.1
     // P6-08b 5.1: bridges from the final street pieces (their raster marks
@@ -842,7 +846,7 @@ PlanResult Builder::build() {
     }
     for (const LotRow& r : lots_) {
         const std::int64_t ref = (r.below ? first_gallery : first_street) + static_cast<std::int64_t>(r.street);
-        add_part(PART_LOT_ROW, static_cast<int>(r.n), r.race, 0, ref, r.c);
+        add_part(PART_LOT_ROW, static_cast<int>(r.n), r.race, r.shop ? 1 : 0, ref, r.c);  // r4: width 1 a shop row
     }
     for (const auto& [j, pts] : terraces_) {
         add_part(PART_TERRACE, 1, ps_.founder_race, 0, j, pts);

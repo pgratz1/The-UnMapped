@@ -47,7 +47,7 @@ tunnel = 4
 # P6-08c 12: kit character (terraces, holds, arcs, trunks, towers, L-streets,
 # the veil, varied lots, great buildings).
 terrace_mm = 0
-gate_only_mm = 12000
+gate_only_mm = 38500
 gate_only_m = 8
 court_m2k = 340
 court_max = 700
@@ -65,3 +65,7 @@ veil_welcome_m = 0
 lot_vary = 0
 great = 2
 great_m = 20
+# P6-08c r4 12: the governing house's side, local guild halls, shop rows.
+gov_m = 14
+guild_halls = 1
+shops = 1

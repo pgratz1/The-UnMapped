@@ -49,6 +49,9 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, lots_below = 0, veiled = 0;
         std::array<std::int64_t, 7> more{};  // uses 24 to 30
         std::vector<std::int64_t> town_dwellings;
+        // P6-08c r4 19
+        std::int64_t hill = 0, mountain = 0, formed_standing = 0, mountain_standing = 0, governing = 0, guild_halls = 0,
+                     shop_rows = 0, shops = 0;
         std::vector<std::pair<std::int64_t, std::int64_t>> by_kit;  // (race, count)
         for (const db::PlanKitRow& k : ix.kits()) {
             by_kit.emplace_back(k.race, 0);
@@ -90,6 +93,8 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
                     case derive::PART_LOT_ROW:
                         ++lot_rows;
                         lots += p.use;
+                        shop_rows += p.width == 1 ? 1 : 0;
+                        shops += p.width == 1 ? p.use : 0;
                         break;
                     case derive::PART_PLOT:
                         if (p.use >= derive::PLOT_SQUARE && p.use <= derive::PLOT_BURIAL) {
@@ -98,6 +103,10 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
                             ++civic[static_cast<std::size_t>(p.use - derive::PLOT_MARKET)];
                         } else if (p.use >= derive::PLOT_SHRINE && p.use <= derive::PLOT_GREAT) {
                             ++more[static_cast<std::size_t>(p.use - derive::PLOT_SHRINE)];
+                        } else if (p.use == derive::PLOT_GOV) {
+                            ++governing;
+                        } else if (p.use == derive::PLOT_GUILD_HALL) {
+                            ++guild_halls;
                         }
                         break;
                     case derive::PART_DISTRICT:
@@ -113,6 +122,12 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
             const std::int64_t a = ix.across(r.id);
             across_max = std::max(across_max, a);
             const int kind = ix.kind(r.id);
+            hill += r.form == derive::FORM_HILL ? 1 : 0;
+            mountain += r.form == derive::FORM_MOUNTAIN ? 1 : 0;
+            if (r.decay == 0 && kind >= 3 && kind <= 5 && r.form > 0) {
+                ++formed_standing;
+                mountain_standing += r.form == derive::FORM_MOUNTAIN ? 1 : 0;
+            }
             if (r.decay == 0 && (kind == 3 || kind == 4)) {
                 across.push_back(a);
             }
@@ -203,6 +218,18 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
             mo += (i == 0 ? "" : "/") + num(more[i]);
         }
         line("landmarks_more", mo);
+        // P6-08c r4 19, still v15; then lead ruling L-C9's line
+        line("hill", num(hill));
+        line("mountain", num(mountain));
+        line("mountain_p_standing", num(formed_standing == 0 ? 0 : mountain_standing * 1000 / formed_standing));
+        line("governing", num(governing));
+        line("gov_missed", num(m.gov_missed));
+        line("guild_halls", num(guild_halls));
+        line("guild_hall_unplaced", num(m.guild_hall_unplaced));
+        line("shop_rows", num(shop_rows));
+        line("shops", num(shops));
+        line("shop_missed", num(m.shop_missed));
+        line("needle_undone", num(m.needle_undone));
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the plans report"};

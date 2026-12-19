@@ -114,8 +114,9 @@ std::vector<PlanVec> plan_samples(std::span<const PlanVec> points) {
 
 namespace {
 
-bool is_m(int use) noexcept {  // P6-08c 3: 27 and 30 join M
-    return use == PLOT_SEAT || use == PLOT_TEMPLE || use == PLOT_GUILD || use == PLOT_OLD_SEAT || use == PLOT_GREAT;
+bool is_m(int use) noexcept {  // P6-08c 3: 27 and 30 join M; r4 (D7): and 31
+    return use == PLOT_SEAT || use == PLOT_TEMPLE || use == PLOT_GUILD || use == PLOT_OLD_SEAT || use == PLOT_GREAT ||
+           use == PLOT_GOV;
 }
 
 bool contains(std::span<const PlanVec> s, PlanVec p) noexcept {
@@ -456,7 +457,8 @@ std::array<std::int64_t, 4> Builder::frontage_key(int use, PlanVec s, bool squar
     switch (use) {
         case PLOT_SEAT:
         case PLOT_OLD_SEAT:
-        case PLOT_GREAT: return {band(s, square_front), -h(s), d2, index};
+        case PLOT_GREAT:
+        case PLOT_GOV: return {band(s, square_front), -h(s), d2, index};
         case PLOT_SHRINE: return {d2, index, 0, 0};
         case PLOT_SANCTUM: return {-d2, index, 0, 0};
         case PLOT_HARBOUR: return {cyc(beta, key_kg_), plan_len2(s - key_g_), index, 0};
@@ -467,7 +469,8 @@ std::array<std::int64_t, 4> Builder::frontage_key(int use, PlanVec s, bool squar
         case PLOT_ORDER: return {gate_dist(beta), -d2, index, 0};
         case PLOT_LIBRARY: return {-d2, index, 0, 0};
         case PLOT_MARKET:
-        case PLOT_WELL: return {sqf, d2, index, 0};
+        case PLOT_WELL:
+        case PLOT_GUILD_HALL: return {sqf, d2, index, 0};  // r4 10.14: the market's keys
         case PLOT_HALL: return {sqf, -h(s), index, 0};
         case PLOT_INN:
         case PLOT_SMITHY:
@@ -484,7 +487,8 @@ std::array<std::int64_t, 4> Builder::ray_key(int use, PlanVec s, std::int64_t rh
     switch (use) {
         case PLOT_SEAT:
         case PLOT_OLD_SEAT:
-        case PLOT_GREAT: {
+        case PLOT_GREAT:
+        case PLOT_GOV: {
             // P6-08c 10.7.3: ray slots get band 1 or 2 (0 with n = 0); with n = 0 the 0.55.0 keys
             const std::int64_t b = band(s, false);
             return in_.tuning.seat_near_permille == 0 ? std::array<std::int64_t, 4>{-h(s), rho, k, 0}
@@ -500,7 +504,8 @@ std::array<std::int64_t, 4> Builder::ray_key(int use, PlanVec s, std::int64_t rh
         case PLOT_ORDER: return {gate_dist(k), -rho, k, 0};
         case PLOT_LIBRARY: return {-rho, k, 0, 0};
         case PLOT_MARKET:
-        case PLOT_WELL: return {1, rho, k, 0};
+        case PLOT_WELL:
+        case PLOT_GUILD_HALL: return {1, rho, k, 0};
         case PLOT_HALL: return {1, -h(s), k, 0};
         case PLOT_INN:
         case PLOT_SMITHY:
@@ -1066,12 +1071,149 @@ void Builder::landmarks_b() {
             ++out_.unplaced;
         }
     }
-    if (t.great[kind] == 1 && f_.great > 0 && !has_history_landmark()) {
-        const bool placed = place_frontage(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race) ||
-                            place_rays(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race, t.slot, MAIN_ONLY) ||
-                            (wide && place_rays(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race, WIDE, MAIN_ONLY));
-        out_.great_missed += placed ? 0 : 1;
+    great_and_gov();
+}
+
+// --- P6-08c r4 10.7.4 to 10.7.6: the great building and the governing house -------------------------
+
+bool Builder::has_governing() const noexcept {
+    return std::any_of(plots_.begin(), plots_.end(),
+                       [](const Plot& p) { return p.use == PLOT_SEAT || p.use == PLOT_OLD_SEAT; });
+}
+
+// 10.7.6 step 3: side 6 at every raster point inside the footprint, keys (band, |p - C|^2, raster order); the
+// first slot that fits and gets an access lane to a main street or the square, or below a tunnel.
+bool Builder::governing_last_resort(int use, std::int64_t ref, std::int64_t race) {
+    std::vector<Slot> slots;
+    std::int64_t index = 0;
+    for (std::int64_t j = -m2_; j <= m2_; ++j) {
+        for (std::int64_t i = -m2_; i <= m2_; ++i) {
+            const PlanVec p = c_ + PlanVec{2 * i, 2 * j};
+            if (r_inside_[ri(i, j)] != 0U) {
+                Slot slot;
+                slot.plot = square_plot(p, 6, k0_);
+                slot.index = index;
+                slot.key = {band(p, false), plan_len2(p - c_), index, 0};
+                slots.push_back(slot);
+            }
+            ++index;
+        }
     }
+    sort_slots(slots);
+    for (Slot& s : slots) {
+        if (!slot_fits(s.plot, below_kit_)) {
+            continue;
+        }
+        if (s.plot.below) {
+            if (std::optional<Line> t = find_tunnel(s.plot)) {
+                commit_plot(s.plot, use, ref, race, std::nullopt, std::move(t));
+                return true;
+            }
+            continue;
+        }
+        if (std::optional<Line> l = find_access(s.plot, MAIN_ONLY, true)) {
+            commit_plot(s.plot, use, ref, race, std::move(l), std::nullopt);
+            return true;
+        }
+    }
+    return false;
+}
+
+// 10.7.6 (frontage 1): 5.2 stage 1 at each size, 5.2 stage 2 at each size, then the last resort.
+bool Builder::governing_search(int use, std::int64_t a, std::int64_t ref, std::int64_t race) {
+    const PlansTuning& t = in_.tuning;
+    const bool wide = t.landmark_search == 1;
+    return place_frontage(use, a, ref, race) || place_rays(use, a, ref, race, t.slot, MAIN_ONLY) ||
+           (wide && place_rays(use, a, ref, race, WIDE, MAIN_ONLY)) || governing_last_resort(use, ref, race);
+}
+
+// 10.7.4 and 10.7.5, after the landmark list; with frontage 0 the search is P6-08 11.2's stages 1 and 2
+// (impl note r4-2).
+void Builder::great_and_gov() {
+    const PlansTuning& t = in_.tuning;
+    const auto kind = static_cast<std::size_t>(ps_.kind - 1);
+    if (f_.great <= 0 || has_governing()) {
+        return;
+    }
+    const bool wide = t.landmark_search == 1;
+    const auto search = [&](int use, std::int64_t a) {
+        if (frontage_) {
+            return governing_search(use, a, f_.great, ps_.founder_race);
+        }
+        return place_slot(use, a, f_.great, ps_.founder_race, t.slot) ||
+               (wide && place_slot(use, a, f_.great, ps_.founder_race, WIDE));
+    };
+    if (t.great[kind] == 1) {
+        out_.great_missed += search(PLOT_GREAT, f_.great_m) ? 0 : 1;
+    } else if (t.gov[kind] == 1) {
+        out_.gov_missed += search(PLOT_GOV, f_.gov_m) ? 0 : 1;
+    }
+}
+
+// --- P6-08c r4 10.14: local guild halls --------------------------------------------------------------
+
+void Builder::guild_halls() {
+    const PlansTuning& t = in_.tuning;
+    if (f_.guild_halls == 0) {
+        return;
+    }
+    const auto kind = static_cast<std::size_t>(ps_.kind - 1);
+    const std::int64_t n_g = std::min(t.guild_halls_max[kind],
+                                      t.guild_halls[kind] + ps_.population / std::max<std::int64_t>(1, t.guild_hall_pop));
+    const bool wide = t.landmark_search == 1;
+    const std::int64_t a = t.guild_hall_m;
+    for (std::int64_t i = 1; i <= n_g; ++i) {
+        const bool placed = (frontage_ && place_frontage(PLOT_GUILD_HALL, a, i, ps_.founder_race)) ||
+                            place_rays(PLOT_GUILD_HALL, a, i, ps_.founder_race, t.slot, MAIN_RING) ||
+                            (wide && place_rays(PLOT_GUILD_HALL, a, i, ps_.founder_race, WIDE, MAIN_RING));
+        out_.guild_hall_unplaced += placed ? 0 : 1;
+    }
+}
+
+// --- P6-08c r4 10.15: shop rows -----------------------------------------------------------------------
+
+void Builder::shop_rows() {
+    const PlansTuning& t = in_.tuning;
+    const auto kind = static_cast<std::size_t>(ps_.kind - 1);
+    const std::int64_t f = t.shops[kind];
+    if (f_.shops != 1 || t.shop_m <= 0 || f < 1) {
+        return;
+    }
+    const Plot* sq = square_now();
+    const PlanVec cq = sq == nullptr ? c_
+                                     : PlanVec{plan_rnd(sq->c[0].x + sq->c[2].x, 2), plan_rnd(sq->c[0].y + sq->c[2].y, 2)};
+    struct Cand {
+        std::int64_t cls = 0, d2 = 0;
+        std::size_t pos = 0;
+    };
+    std::vector<Cand> rest;
+    std::int64_t n_s = 0;
+    for (std::size_t i = 0; i < lots_.size(); ++i) {
+        LotRow& r = lots_[i];
+        const PlanVec m{plan_rnd(r.c[0].x + r.c[1].x, 2), plan_rnd(r.c[0].y + r.c[1].y, 2)};
+        const std::int64_t d2 = plan_len2(m - cq);
+        const bool main = r.below || streets_[r.street].use == STREET_MAIN;  // a below row's ref is a gallery
+        const bool s1 = !r.below && sq != nullptr && plan_fronts_square(r.c, sq->c, t.front_m);
+        const bool s2 = main && d2 <= t.shop_m * t.shop_m;
+        r.shop = s1 || s2;
+        if (r.shop) {
+            ++n_s;
+        } else {
+            rest.push_back(Cand{main ? 0 : 1, d2, i});
+        }
+    }
+    if (n_s < f) {
+        std::stable_sort(rest.begin(), rest.end(), [](const Cand& a, const Cand& b) {
+            return std::array<std::int64_t, 2>{a.cls, a.d2} < std::array<std::int64_t, 2>{b.cls, b.d2} ||
+                   (std::array<std::int64_t, 2>{a.cls, a.d2} == std::array<std::int64_t, 2>{b.cls, b.d2} &&
+                    a.pos < b.pos);
+        });
+        for (std::size_t q = 0; q < rest.size() && n_s < f; ++q) {
+            lots_[rest[q].pos].shop = true;
+            ++n_s;
+        }
+    }
+    out_.shop_missed = n_s < f ? 1 : 0;
 }
 
 // --- 6.2: civic plots -----------------------------------------------------------------------------
@@ -1292,8 +1434,8 @@ void Builder::reach_counts() {
     const std::vector<std::vector<PlanVec>> samples = reach_samples(shapes);
     for (std::size_t i = 0; i < shapes.size(); ++i) {
         const int u = shapes[i].use;
-        // P6-08c 3: uses 24 to 30 join both counters
-        const bool lm = (u >= PLOT_SEAT && u <= PLOT_LIBRARY) || (u >= PLOT_SHRINE && u <= PLOT_GREAT);
+        // P6-08c 3: uses 24 to 30 join both counters; r4 (D7): to 32
+        const bool lm = (u >= PLOT_SEAT && u <= PLOT_LIBRARY) || (u >= PLOT_SHRINE && u <= PLOT_GUILD_HALL);
         if (shapes[i].kind != PART_PLOT || !(lm || (u >= PLOT_MARKET && u <= PLOT_WAYSHRINE))) {
             continue;
         }

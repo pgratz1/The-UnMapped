@@ -64,6 +64,7 @@ PlanRow row_of(const db::SitePlanRow& r) {
     p.layout_seed = r.layout_seed;
     p.veil = r.veil;
     p.veil_welcome = r.veil_welcome;
+    p.form = r.form;
     return p;
 }
 
@@ -411,15 +412,17 @@ bool PlanIndex::below(const PlanPart& plot) const {
         return false;
     }
     // P6-08c 10.2: the build ring from the stored surface part s_k (the court a_s
-    // or the gate-only ring); minus the wall inset when the plan has a wall part.
+    // or the gate-only ring); minus the wall inset when the plan is walled.
+    // r4 (lead ruling L-C4): by the stored walled flag, as the stage does, so a
+    // walled plan whose wall runs were all wet still subtracts it; a gate-only
+    // plan (form 2) stores its build ring as the surface, so it subtracts none.
     const std::span<const PlanPart> ps = parts(plot.plan);
     const derive::PlanVec c{r->cx, r->cy};
     const auto surface = std::find_if(ps.begin(), ps.end(), [](const PlanPart& p) { return p.kind == derive::PART_SURFACE; });
     if (surface == ps.end() || surface->points.size() != 16U) {
         return true;  // no surface: everything is below
     }
-    const bool walled = r->walled == 1 &&
-                        std::any_of(ps.begin(), ps.end(), [](const PlanPart& p) { return p.kind == derive::PART_WALL; });
+    const bool walled = r->walled == 1 && r->form != derive::FORM_MOUNTAIN;
     const auto ok = std::find_if(kits_.begin(), kits_.end(), [r](const db::PlanKitRow& q) { return q.race == r->owner_kit; });
     const std::int64_t inset = walled && ok != kits_.end() ? ok->wall_inset : 0;
     std::array<derive::PlanVec, 16> w{};
@@ -500,11 +503,12 @@ std::string_view plan_use_word(int kind, int use) noexcept {
             return use >= 1 && use <= top ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
         case derive::PART_PLOT: {
-            static constexpr std::array<std::string_view, 21> W{
+            static constexpr std::array<std::string_view, 23> W{
                 "square",  "seat",   "temple",  "guild house",   "order house", "library",   "burial ground",
                 "market",  "hall",   "inn",     "well",          "smithy",      "granary",   "wayshrine",
-                "shrine",  "sanctum", "harbour house", "old seat", "mine head",  "chapter house", "great building"};
-            return use >= 10 && use <= 30 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
+                "shrine",  "sanctum", "harbour house", "old seat", "mine head",  "chapter house", "great building",
+                "governing house", "guild hall"};
+            return use >= 10 && use <= 32 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
         }
         case derive::PART_DISTRICT: {
             static constexpr std::array<std::string_view, 8> W{"old town", "homes", "craft", "", "keep", "below", "grove", "warren"};
@@ -527,6 +531,17 @@ std::string_view plan_great_word(int code) noexcept {
     static constexpr std::array<std::string_view, 6> W{"keep",      "great hall",   "high house",
                                                        "moot tree", "great burrow", "chieftain's hall"};
     return code >= 1 && code <= 6 ? W[static_cast<std::size_t>(code - 1)] : std::string_view();
+}
+
+std::string_view plan_gov_word(int code) noexcept {
+    static constexpr std::array<std::string_view, 6> W{"reeve's hall",   "thane's hall", "warden's house",
+                                                       "elder's bower", "boss's den",   "war chief's lodge"};
+    return code >= 1 && code <= 6 ? W[static_cast<std::size_t>(code - 1)] : std::string_view();
+}
+
+std::string_view plan_form_word(int form) noexcept {
+    return form == derive::FORM_HILL ? std::string_view("hill")
+                                     : (form == derive::FORM_MOUNTAIN ? std::string_view("mountain") : std::string_view());
 }
 
 std::string_view decay_word(int decay) noexcept {
@@ -622,6 +637,25 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
             out += ", " + std::string(plan_great_word(static_cast<int>(p.ref)));
         }
     }
+    // P6-08c r4 16: the governing house, guild halls, shops and the form
+    for (const PlanPart& p : ps) {
+        if (p.kind == derive::PART_PLOT && p.use == derive::PLOT_GOV) {
+            out += ", " + std::string(plan_gov_word(static_cast<int>(p.ref)));
+        }
+    }
+    const std::int64_t halls = index.guild_halls(row.id);
+    if (halls > 0) {
+        out += ", " + db::format_i64(halls) + (halls == 1 ? " guild hall" : " guild halls");
+    }
+    const std::int64_t shop_lots = index.shops(row.id);
+    if (shop_lots > 0) {
+        out += ", " + db::format_i64(shop_lots) + " shops";
+    }
+    if (row.form > 0) {
+        const int k = index.kind(row.id);
+        out += ", " + std::string(plan_form_word(static_cast<int>(row.form))) + " " + std::string(index.race_key(row.kit)) +
+               " " + std::string(k == 5 ? std::string_view("hold") : kind_word(k));
+    }
     if (row.veil > 0) {
         out += ", veiled " + db::format_i64(row.veil) + " m";
     }
@@ -679,6 +713,35 @@ std::int64_t PlanIndex::dwellings(std::int64_t plan) const {
     std::int64_t n = lots(plan);
     for (const PlanPart& p : parts(plan)) {
         n += p.kind == derive::PART_TRUNK ? static_cast<std::int64_t>(p.points.size()) : 0;
+    }
+    return n;
+}
+
+// --- P6-08c r4 16 ---------------------------------------------------------------------------------
+
+std::int64_t PlanIndex::form(std::int64_t plan) const {
+    const PlanRow* r = row(plan);
+    return r == nullptr ? 0 : r->form;
+}
+
+bool PlanIndex::shop_row(std::int64_t plan, int seq) const {
+    const std::span<const PlanPart> ps = parts(plan);
+    return seq >= 1 && static_cast<std::size_t>(seq) <= ps.size() &&
+           ps[static_cast<std::size_t>(seq - 1)].kind == derive::PART_LOT_ROW && ps[static_cast<std::size_t>(seq - 1)].width == 1;
+}
+
+std::int64_t PlanIndex::shops(std::int64_t plan) const {
+    std::int64_t n = 0;
+    for (const PlanPart& p : parts(plan)) {
+        n += p.kind == derive::PART_LOT_ROW && p.width == 1 ? p.use : 0;
+    }
+    return n;
+}
+
+std::int64_t PlanIndex::guild_halls(std::int64_t plan) const {
+    std::int64_t n = 0;
+    for (const PlanPart& p : parts(plan)) {
+        n += p.kind == derive::PART_PLOT && p.use == derive::PLOT_GUILD_HALL ? 1 : 0;
     }
     return n;
 }

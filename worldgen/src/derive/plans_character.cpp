@@ -55,9 +55,21 @@ std::array<PlanVec, 4> mids_of(const Plot& p) {
 // --- 10.5: wall towers ----------------------------------------------------------------------------
 
 bool Builder::try_tower(Plot p, int use, std::size_t ref, int own_gate) {
+    // r4 (lead ruling L-C1): the tower is centred on its wall vertex and may project past the footprint; every
+    // integer metre point of the closed tower is inside the map and dry. The raster tests below see only the
+    // tower's raster points that lie on the plan's raster (plot_points_all clamps to it).
+    std::int64_t lx = p.c[0].x, hx = lx, ly = p.c[0].y, hy = ly;
     for (const PlanVec v : p.c) {
-        if (!inside(v)) {
-            return false;
+        lx = std::min(lx, v.x);
+        hx = std::max(hx, v.x);
+        ly = std::min(ly, v.y);
+        hy = std::max(hy, v.y);
+    }
+    for (std::int64_t y = ly; y <= hy; ++y) {
+        for (std::int64_t x = lx; x <= hx; ++x) {
+            if (plan_in_quad(p.c, PlanVec{x, y}) && !in_map(PlanVec{x, y})) {
+                return false;
+            }
         }
     }
     if (!dry_1m(p.c) || !street_clear(p.c)) {
@@ -218,12 +230,6 @@ std::vector<ExtraLandmark> Builder::extra_landmarks(std::int64_t seat_civ) const
         }
     }
     return out;
-}
-
-bool Builder::has_history_landmark() const noexcept {
-    return std::any_of(plots_.begin(), plots_.end(), [](const Plot& p) {
-        return (p.use >= PLOT_SEAT && p.use <= PLOT_LIBRARY) || (p.use >= PLOT_SHRINE && p.use <= PLOT_CHAPTER);
-    });
 }
 
 // --- 10.3: warren arcs ------------------------------------------------------------------------------

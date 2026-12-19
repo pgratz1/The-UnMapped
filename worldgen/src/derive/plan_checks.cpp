@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cstddef>
 #include <cstdint>
+#include <iterator>
 #include <optional>
 #include <span>
 #include <string>
@@ -141,6 +142,30 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             return problem(pid(p.id) + " has a bad value");
         }
     }
+    // PL2 (P6-08c r4): the form. A plan of form 2 has no wall part and no tower; the per-plan flags come from a
+    // scan of the part rows' plan and kind columns only (PL3 checks their order after).
+    {
+        std::vector<std::uint8_t> walls(plans.size() + 1, 0);
+        for (const db::PlanPartRow& r : parts) {
+            if (r.plan >= 1 && r.plan <= static_cast<std::int64_t>(plans.size()) &&
+                (r.kind == PART_WALL || r.kind == PART_TOWER)) {
+                walls[static_cast<std::size_t>(r.plan)] = 1;
+            }
+        }
+        for (const db::SitePlanRow& p : plans) {
+            const PlanKit* kit = nullptr;
+            for (const PlanKit& k : in.kits) {
+                kit = k.race == p.kit ? &k : kit;
+            }
+            const bool formless = kit == nullptr || kit->gate_only_mm == 0 || kit->above >= 1000;
+            if (p.form < FORM_NONE || p.form > FORM_MOUNTAIN || (formless && p.form != FORM_NONE)) {
+                return problem(pid(p.id) + " form differs");
+            }
+            if (p.form == FORM_MOUNTAIN && walls[static_cast<std::size_t>(p.id)] != 0U) {
+                return problem(pid(p.id) + " gate-only plan has a wall");
+            }
+        }
+    }
     // PL3
     const std::int64_t bound = 2 * in.tuning.r_max[3] + 256;
     std::vector<std::vector<PlanVec>> decoded(parts.size());
@@ -156,7 +181,7 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             const bool width_ok = ((r.kind >= PART_WALL && r.kind <= PART_BRIDGE) || r.kind == PART_TUNNEL ||
                                    r.kind == PART_TRUNK)
                                       ? r.width >= 1
-                                      : r.width == 0;
+                                      : (r.width == 0 || (r.kind == PART_LOT_ROW && r.width == 1));  // r4: a shop row
             std::optional<std::vector<PlanVec>> pts = decode_plan_points(r.points);
             bool pts_ok = pts.has_value();
             if (pts_ok) {
@@ -258,6 +283,21 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             }
             return 0;
         };
+        // r4: the settlement kind of each plan at its year (as the pre-pass reads it), for the bound of use 32;
+        // and the refs of use 32 seen so far in the current plan.
+        const auto kind_of = [&in, &stood](std::int64_t plan) -> std::int64_t {
+            const db::SettlementRow& s = *stood[static_cast<std::size_t>(plan - 1)];
+            if (!s.ruined_year) {
+                return s.kind;
+            }
+            const auto lo = std::lower_bound(in.census.begin(), in.census.end(), std::make_pair(s.id, *s.ruined_year),
+                                             [](const db::SettlementCensusRow& c, std::pair<std::int64_t, std::int64_t> k) {
+                                                 return std::make_pair(c.settlement, c.year) < k;
+                                             });
+            return lo != in.census.begin() && std::prev(lo)->settlement == s.id ? std::prev(lo)->kind : s.kind;
+        };
+        std::int64_t halls_plan = 0;
+        std::vector<std::int64_t> halls_seen;
         for (std::size_t i = 0; i < parts.size(); ++i) {
             const db::PlanPartRow& r = parts[i];
             bool ok = true;
@@ -303,9 +343,23 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                         case PLOT_MINE: ok = site_here(r.ref, 3, r.plan); break;
                         case PLOT_OLD_SEAT: ok = has_id(in.civilizations, r.ref); break;
                         case PLOT_CHAPTER: ok = chapter_here(r.ref, r.plan); break;
-                        case PLOT_GREAT: {
+                        case PLOT_GREAT:
+                        case PLOT_GOV: {  // r4: 31 also names the founder kit's great code
                             const std::int64_t g = great_of(r.plan);
                             ok = g >= 1 && r.ref == g;
+                            break;
+                        }
+                        case PLOT_GUILD_HALL: {  // r4: 1..guild_halls_max_<kind>, each once per plan
+                            const std::int64_t kd = kind_of(r.plan);
+                            const std::int64_t top =
+                                kd >= 1 && kd <= PLAN_KINDS ? in.tuning.guild_halls_max[static_cast<std::size_t>(kd - 1)] : 0;
+                            if (r.plan != halls_plan) {
+                                halls_plan = r.plan;
+                                halls_seen.clear();
+                            }
+                            ok = r.ref >= 1 && r.ref <= top &&
+                                 std::find(halls_seen.begin(), halls_seen.end(), r.ref) == halls_seen.end();
+                            halls_seen.push_back(r.ref);
                             break;
                         }
                         default: {
@@ -363,6 +417,14 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         const std::vector<db::PlanKitRow> expect = plan_kit_rows(in.kits, in.races);
         if (expect.size() != kits.size()) {
             return problem("kit " + db::format_i64(kits.empty() ? 0 : kits.back().race) + " differs");
+        }
+    }
+    // PL6 (P6-08c r4): plans.gate_only equals the number of plans of form 2.
+    {
+        const auto mountains = std::count_if(plans.begin(), plans.end(),
+                                             [](const db::SitePlanRow& p) { return p.form == FORM_MOUNTAIN; });
+        if (static_cast<std::int64_t>(mountains) != w.meta.counters.gate_only) {
+            return problem("meta differs");
         }
     }
     // P6-08c 17 (L-B14): PL7 runs only when asked (PlanIndex::verify)

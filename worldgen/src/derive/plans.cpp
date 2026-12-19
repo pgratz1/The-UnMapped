@@ -89,8 +89,12 @@ std::array<PlanFieldSpec, PLAN_KIT_FIELD_COUNT> make_kit_fields() {
     opt("lot_vary", 0, 8, 0);
     opt("great", 0, 6, 0);
     opt("great_m", 6, 48, 16);
+    // P6-08c r4 12
+    opt("gov_m", 6, 48, 12);
+    opt("guild_halls", 0, 1, 0);
+    opt("shops", 0, 1, 0);
     if (k != PLAN_KIT_FIELD_COUNT) {
-        fatal("plans: the kit field table does not hold 61 fields");
+        fatal("plans: the kit field table does not hold 64 fields");
     }
     return f;
 }
@@ -113,7 +117,10 @@ std::int64_t* kit_ptr(PlanKit& t, std::size_t k) noexcept {
                                    &t.galleries,  &t.arc,          &t.arc_2,       &t.tunnel_loops, &t.trunk_gap_m,
                                    &t.trunk_m,    &t.tower_every,  &t.tower_m,     &t.grid_main,   &t.veil_m,
                                    &t.veil_welcome_m, &t.lot_vary, &t.great,       &t.great_m};
-    return k < 19 ? c19[k] : nullptr;
+    if (k < 19) return c19[k];
+    k -= 19;
+    std::int64_t* const r4[3] = {&t.gov_m, &t.guild_halls, &t.shops};  // P6-08c r4
+    return k < 3 ? r4[k] : nullptr;
 }
 
 std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
@@ -207,8 +214,24 @@ std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
     opt("needle_permille", 0, 10000, 0);  // 0 or 1000 to 10000: plans_values refuses the gap
     opt("needle_floor_m", 4, 64, 16);
     opt("dwelling_floor", 0, 1, 0);
+    // P6-08c r4 13
+    for (const std::string_view n : KIND_NAMES) {
+        opt("gov_" + std::string(n), 0, 1, 0);
+    }
+    for (const std::string_view n : KIND_NAMES) {
+        opt("guild_halls_" + std::string(n), 0, 4, 0);
+    }
+    for (const std::string_view n : KIND_NAMES) {
+        opt("guild_halls_max_" + std::string(n), 0, 8, 0);
+    }
+    opt("guild_hall_pop", 500, 20000, 3000);
+    opt("guild_hall_m", 6, 48, 6);
+    opt("shop_m", 0, 200, 0);
+    for (const std::string_view n : KIND_NAMES) {
+        opt("shops_" + std::string(n), 0, 8, 0);
+    }
     if (k != PLANS_FIELD_COUNT) {
-        fatal("plans: the tuning field table does not hold 117 fields");
+        fatal("plans: the tuning field table does not hold 140 fields");
     }
     return f;
 }
@@ -271,7 +294,19 @@ std::int64_t* plans_ptr(PlansTuning& t, std::size_t k) noexcept {
     if (k < 5) return &t.great[k];
     k -= 5;
     std::int64_t* const c4[4] = {&t.seat_near_permille, &t.needle_permille, &t.needle_floor_m, &t.dwelling_floor};
-    return k < 4 ? c4[k] : nullptr;
+    if (k < 4) return c4[k];
+    k -= 4;
+    // P6-08c r4 13
+    if (k < 5) return &t.gov[k];
+    k -= 5;
+    if (k < 5) return &t.guild_halls[k];
+    k -= 5;
+    if (k < 5) return &t.guild_halls_max[k];
+    k -= 5;
+    std::int64_t* const r4[3] = {&t.guild_hall_pop, &t.guild_hall_m, &t.shop_m};
+    if (k < 3) return r4[k];
+    k -= 3;
+    return k < 5 ? &t.shops[k] : nullptr;
 }
 
 void put_varint(std::vector<std::uint8_t>& out, std::uint64_t v) {
@@ -412,7 +447,7 @@ std::optional<std::string> plan_kit_values_problem(const PlanKit& k) {
         }
     };
     gap(k.terrace_mm, 1000, 20000, "terrace_mm");
-    gap(k.gate_only_mm, 2000, 100000, "gate_only_mm");
+    gap(k.gate_only_mm, 500, 100000, "gate_only_mm");  // r4: 500 (was 2000)
     gap(k.arc, 200, 900, "arc");
     gap(k.arc_2, 200, 900, "arc_2");
     if (k.arc_2 > 0 && (k.arc == 0 || k.arc_2 == k.arc)) {
@@ -432,6 +467,9 @@ std::optional<std::string> plan_kit_values_problem(const PlanKit& k) {
     }
     if (k.veil_m > 0 && k.veil_welcome_m < k.veil_m) {
         add("plan_kit: veil_welcome_m is not at least veil_m");
+    }
+    if (k.gov_m > k.great_m) {  // P6-08c r4 12
+        add("plan_kit: gov_m is above great_m");
     }
     if (out.empty()) {
         return std::nullopt;
@@ -516,6 +554,12 @@ std::optional<std::string> plans_order_problem(const PlansTuning& t) {
     if (t.centre_step_m > t.centre_max_m) {
         add("plans: centre_step_m is above centre_max_m");
     }
+    for (std::size_t i = 0; i < KIND_NAMES.size(); ++i) {  // P6-08c r4 10.14
+        if (t.guild_halls[i] > t.guild_halls_max[i]) {
+            add("plans: guild_halls_" + std::string(KIND_NAMES[i]) + " is above guild_halls_max_" +
+                std::string(KIND_NAMES[i]));
+        }
+    }
     if (out.empty()) {
         return std::nullopt;
     }
@@ -559,7 +603,7 @@ bool plan_use_valid(int kind, int use) noexcept {
         case PART_GATE: return use >= GATE_TRAIL && use <= GATE_FIELD;
         case PART_STREET: return use >= STREET_MAIN && use <= STREET_ARC;
         case PART_BRIDGE: return use >= STREET_MAIN && use <= STREET_QUAY;
-        case PART_PLOT: return use >= 10 && use <= PLOT_GREAT;
+        case PART_PLOT: return use >= 10 && use <= PLOT_GUILD_HALL;  // P6-08c r4: 31, 32
         case PART_TUNNEL: return use >= TUNNEL_HALL && use <= TUNNEL_GALLERY;
         case PART_LOT_ROW: return use >= 1;
         case PART_TERRACE: return use == 1;
@@ -833,6 +877,9 @@ std::vector<db::PlanKitRow> plan_kit_rows(std::span<const PlanKit> kits, std::sp
         r.lot_vary = k.lot_vary;
         r.great = k.great;
         r.great_m = k.great_m;
+        r.gov_m = k.gov_m;  // P6-08c r4
+        r.guild_halls = k.guild_halls;
+        r.shops = k.shops;
         out.push_back(std::move(r));
     }
     return out;
@@ -892,6 +939,9 @@ std::optional<std::vector<PlanKit>> plan_kits_from_rows(std::span<const db::Plan
         k.lot_vary = r.lot_vary;
         k.great = r.great;
         k.great_m = r.great_m;
+        k.gov_m = r.gov_m;  // P6-08c r4
+        k.guild_halls = r.guild_halls;
+        k.shops = r.shops;
         out.push_back(std::move(k));
     }
     std::stable_sort(out.begin(), out.end(), [](const PlanKit& a, const PlanKit& b) { return a.race < b.race; });
@@ -940,6 +990,10 @@ PlansOutput derive_plans(const PlanInputs& in, std::uint32_t threads) {
         out.counters.needle_capped += p.needle_capped;
         out.counters.great_missed += p.great_missed;
         out.counters.dwelling_missed += p.dwelling_missed;
+        out.counters.gov_missed += p.gov_missed;
+        out.counters.guild_hall_unplaced += p.guild_hall_unplaced;
+        out.counters.shop_missed += p.shop_missed;
+        out.counters.needle_undone += p.needle_undone;
     }
     return out;
 }
@@ -993,6 +1047,10 @@ PlanGridResult derive_plan_on_grid(const PlanGrid& g) {
         out.counters.needle_capped = p.needle_capped;
         out.counters.great_missed = p.great_missed;
         out.counters.dwelling_missed = p.dwelling_missed;
+        out.counters.gov_missed = p.gov_missed;
+        out.counters.guild_hall_unplaced = p.guild_hall_unplaced;
+        out.counters.shop_missed = p.shop_missed;
+        out.counters.needle_undone = p.needle_undone;
         break;
     }
     return out;
@@ -1177,6 +1235,10 @@ void run_plans(StageContext& context) {
     context.set_meta_integer(derive::PLANS_META_NEEDLE_CAPPED, out.counters.needle_capped);
     context.set_meta_integer(derive::PLANS_META_GREAT_MISSED, out.counters.great_missed);
     context.set_meta_integer(derive::PLANS_META_DWELLING_MISSED, out.counters.dwelling_missed);
+    context.set_meta_integer(derive::PLANS_META_GOV_MISSED, out.counters.gov_missed);
+    context.set_meta_integer(derive::PLANS_META_GUILD_HALL_UNPLACED, out.counters.guild_hall_unplaced);
+    context.set_meta_integer(derive::PLANS_META_SHOP_MISSED, out.counters.shop_missed);
+    context.set_meta_integer(derive::PLANS_META_NEEDLE_UNDONE, out.counters.needle_undone);
 }
 
 }  // namespace worldgen::stages
