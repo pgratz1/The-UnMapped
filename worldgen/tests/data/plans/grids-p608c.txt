@@ -1,0 +1,803 @@
+# P6-08c hand grids (docs/specs/p6-08b-richer-race-kits.md r3, 25.6). Format: the head of grids.txt (P6-08), read by
+# worldgen/tests/reference/p6_08_plans_reference.py --056 (selfcheck, golden) and by the C++ unit test through the
+# adapter's engine_grid_lines seam. Every grid runs on the shipped 0.56.0 tuning and kits with the edits listed.
+# Besides the facts of 0.55.0 (grids-p608b.txt) the reference prints at 0.56.0: `s<id> a_s|gate_only|needle_capped|
+# great_missed|dwelling_missed <v>`, `s<id> veil <veil> <welcome>`, `s<id> present <tag> 0|1` (tags wall, tower, arc,
+# gallery, loop, terrace, trunk, great, below_square, lot_below, lstreet), `s<id> dwellings N`, `s<id> towers gate N
+# wall N`, `s<id> arcs N`, `s<id> lot_sizes w,d ...` (axis-aligned street lot rows), `s<id> seat <use> by_square 0|1`
+# and `s<id> lstreet <ray> <points>` for each L-street taken. Expects marked (hand) were worked from the spec text
+# before the reference ran, with the working in the comments; the others state the one fact the grid is for, at the
+# level of presence or count, and were checked against the spec after the reference ran (tests notes, C-20).
+# Unless a grid says otherwise: elevation 10 (400 mm everywhere, flat), water 0, river 0, flow_dir 8.
+
+# C1. An access lane to the square (6.1, carried from [B]): a human town with no kit square (square 0), so the floor
+# places one; frontage 1 gives it a lane to a main street when it does not front one directly.
+grid c01_access_square
+n 16
+kit human jitter 0 square 0
+tuning floor_walled 0 sliver_permille 0 civic_town 0 needle_permille 0 great_town 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 present great 0
+end
+
+# C2. A tunnel blocked by a hall takes the next pair (5.4, carried): the dwarf town of grid 15 (dwarf_court) with a
+# temple, a guild house and a library, all below with tunnels (b 8: no surface room). (hand) Three below plots, three
+# hall tunnels, no gallery and no loop (dwarf `galleries` 0 here, `tunnel_loops` 0).
+grid c02_tunnel_next_pair
+n 16
+kit dwarf jitter 0 galleries 0 court_m2k 0
+tuning floor_walled 0 sliver_permille 0 civic_town 0 square_floor_town 0 needle_permille 0 great_town 0 dwelling_floor 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+site 7 6 8 8 1 100 -
+site 8 8 8 8 1 100 -
+site 9 4 8 8 1 100 -
+expect s1 b 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8
+expect s1 plot 12 7 below tunnel
+expect s1 plot 13 8 below tunnel
+expect s1 present gallery 0
+expect s1 present loop 0
+end
+
+# C3. A 5.5 cut over a bridge (carried): grid 20 (orc_grid_river) with the seat of a capital at the square's slot.
+# The river along cell row 9 is bridged on the south main street; the seat at C cuts the streets that enter it.
+grid c03_cut_bridge
+n 16
+kit orc jitter 0 grid_main 0 grid 24 tower_every 0
+tuning floor_walled 0 needle_permille 0 great_town 0
+civ 1 6 1 -
+fill flow_dir 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 present lstreet 0
+expect s1 present tower 0
+end
+
+# C4. An L-street over a river, bridged (10.6, 9.3): grid 20 at the shipped orc kit (grid 30, grid_main 1). (hand) Orc
+# town R 50, b 34 38 50 38 ... (grid 14), k0 0, gates 0, 4, 8 at G = (0,-34), (34,0), (0,34). For gate 8: C - G =
+# (0,-34); dot over (0, 4, 8, 12): 34816, 0, -34816, 0 -> a1 0, L1 = rnd(34816, 1024) = 34, Q = G + off(34, 0) =
+# (0,0) = C, dropped: points (0,34) (0,0). Every sample is built (b_8 = 34) and none is open water (the river is
+# not open water): taken. Gates 0 and 4 likewise: (0,-34) (0,0) and (34,0) (0,0). The river samples y 17 .. 15 of
+# street 8 get a bridge (9.3).
+grid c04_lstreet_river
+n 16
+kit orc jitter 0
+tuning floor_walled 0 needle_permille 0 great_town 0
+civ 1 6 99 -
+fill flow_dir 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1 1
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+river 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gates 0:f 4:f 8:f
+expect s1 lstreet 0 0,-34;0,0
+expect s1 lstreet 4 34,0;0,0
+expect s1 lstreet 8 0,34;0,0
+expect s1 has kind 5 use 1 race 6 width 6 ref 0 pts 0,34;0,0
+expect s1 present lstreet 1
+end
+
+# C5. An arc blocked by a plot (10.3, two runs): a goblin city (grid goblin_warren: R 81, gates 0, 4, 8, 12, not
+# walled) with a temple standing on an arc's line. Arcs are laid between spokes 4 or fewer rays apart.
+grid c05_arc_plot
+n 16
+kit goblin jitter 0 arc_2 0
+tuning floor_walled 0 needle_permille 0 great_city 0
+civ 1 4 99 -
+settlement 1 8 8 1 100 1 4 3000 - 0
+site 7 6 8 8 1 100 -
+expect s1 gates 0:f 4:f 8:f 12:f
+expect s1 present arc 1
+end
+
+# C6. A terrace ring (10.1): an elf town on an even slope of 4 m per 16 m cell to the east, terrace_mm 2500. (hand)
+# h rises 0.25 m per metre east: levels j = +-1 lie 10 m east and west of C. Every ray k with an east or west
+# component crosses some level within b_k (b >= 16 m on every ray on this ground); rays 0 and 8 (north, south) stay
+# on level 0 and cross none, so no level is crossed by all 16 rays and each terrace is a run (|j|, j < 0 first).
+grid c06_terrace
+n 16
+kit elf jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 great_town 0
+civ 1 2 99 -
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 present terrace 1
+end
+
+# C6b. The same town on flat ground: no level other than 0 is crossed, and j = 0 is skipped: no terrace. (hand)
+grid c06b_terrace_flat
+n 16
+kit elf jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 great_town 0
+civ 1 2 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 present terrace 0
+end
+
+# C7. A gallery cut by a hall, with below lots on both sides (10.10): the dwarf town of C2 at the shipped kit
+# (galleries 8, court by population 340) with a temple below. (hand) court_m2k 340, P 1000: Rc = isqrt(108) = 10,
+# a_s = clamp(10000 div 45 = 222, 300, 700) = 300: b 8 as 0.55.0.
+grid c07_gallery
+n 16
+kit dwarf jitter 0
+tuning floor_walled 0 sliver_permille 0 civic_town 0 needle_permille 0 great_town 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+site 7 6 8 8 1 100 -
+expect s1 a_s 300
+expect s1 b 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8 8
+expect s1 present gallery 1
+expect s1 present lot_below 1
+end
+
+# C8. The dwelling floor's single lot (10.12 (a)): a human village whose lots do not fit at lot_w 30 (no rule-7 row
+# on a street of a small village) but fit at the floor's half size 14 by lot_d div 2. (hand) dwellings 1 by one row of
+# use 1; dwelling_missed 0.
+grid c08_floor_lot
+n 16
+kit human jitter 0 lot_w 30 lot_d 24 lot_vary 0
+tuning floor_walled 0 sliver_permille 0 civic_village 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 2 600 - 0
+expect s1 dwellings 1
+expect s1 dwelling_missed 0
+end
+
+# C9 (r4: also the spec's C16, L-C1). Wall towers that project past the footprint, and a neighbour refused on a wet
+# metre: a walled human town (b 46 after the inset 4, footprint r 50) with tower_m 12 (half 6). Field gates on rays 0,
+# 4 and 8; a gate tower stands at G_k +- off(half + 6, k + 4). The east gate G_4 = (46, 0) (world 182, 136): its + tower
+# is centred at (46, 9) and covers y 3 .. 15, metres in cell row 9 (world y 144..159); cell (11, 9) is a lake, so that
+# tower is refused `wet`, and the - tower (y -15 .. -3) is stored. The wall tower on ray 12 is centred on W_12 (-46, 0)
+# and spans x -52 .. -40, past V_12 (-50, 0): stored under L-C1 (r3 refused it for its corners). (hand)
+grid c09_tower_wet
+n 16
+kit human jitter 0 tower_m 12
+tuning floor_walled 0 sliver_permille 0 civic_town 0 needle_permille 0 great_town 0
+civ 1 5 99 -
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 2 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 tower 2 ray 4 wet
+expect s1 tower 2 ray 4 stored
+expect s1 tower 1 ray 12 stored
+expect s1 part_beyond_footprint 1
+end
+
+# C10. The seat bands (10.7.3): a capital human town on a slope rising to the south (the 0.55.0 key -h put the seat
+# at the high far corner). With seat_near_permille 400 a square-front slot has band 0 and is chosen.
+grid c10_seat_band
+n 16
+kit human jitter 0 ring 0
+tuning floor_walled 0 sliver_permille 0 civic_town 0 needle_permille 0 great_town 0
+civ 1 5 1 -
+elevation 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100 100
+elevation 160 160 160 160 160 160 160 160 160 160 160 160 160 160 160 160
+elevation 220 220 220 220 220 220 220 220 220 220 220 220 220 220 220 220
+elevation 280 280 280 280 280 280 280 280 280 280 280 280 280 280 280 280
+elevation 340 340 340 340 340 340 340 340 340 340 340 340 340 340 340 340
+elevation 400 400 400 400 400 400 400 400 400 400 400 400 400 400 400 400
+elevation 460 460 460 460 460 460 460 460 460 460 460 460 460 460 460 460
+elevation 520 520 520 520 520 520 520 520 520 520 520 520 520 520 520 520
+elevation 580 580 580 580 580 580 580 580 580 580 580 580 580 580 580 580
+elevation 640 640 640 640 640 640 640 640 640 640 640 640 640 640 640 640
+elevation 700 700 700 700 700 700 700 700 700 700 700 700 700 700 700 700
+elevation 760 760 760 760 760 760 760 760 760 760 760 760 760 760 760 760
+elevation 820 820 820 820 820 820 820 820 820 820 820 820 820 820 820 820
+elevation 880 880 880 880 880 880 880 880 880 880 880 880 880 880 880 880
+elevation 940 940 940 940 940 940 940 940 940 940 940 940 940 940 940 940
+elevation 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000 1000
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 seat 11 by_square 1
+expect s1 present great 0
+end
+
+# C11. The needle cap (10.9): a human town on a land strip three cells wide (rows 7 to 9) between two waters; the
+# east and west rays run long, the others end at the shore. fill(C) is far below sliver_permille, so with
+# needle_permille 1000 and needle_floor_m 4 the cap is the median ray (index 7 of 16 ascending), which is short, and the
+# long rays are capped: needle_capped 1. (hand)
+grid c11_needle
+n 16
+kit human jitter 0
+tuning floor_walled 0 needle_permille 1000 needle_floor_m 4 civic_town 0 great_town 0
+civ 1 5 99 -
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 needle_capped 0
+expect s1 needle_undone 1
+end
+
+# C11c (r4, L-C9). The same strip with recentring held to one ring of 32 m candidates, which does not beat the anchor
+# (strict improvement only), so C stays at the anchor: the capped footprint keeps (0, 0) and the cap stands.
+grid c11c_needle_kept
+n 16
+kit human jitter 0
+tuning floor_walled 0 needle_permille 1000 needle_floor_m 4 civic_town 0 great_town 0 centre_step_m 32 centre_max_m 48
+civ 1 5 99 -
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 needle_capped 1
+expect s1 needle_undone 0
+end
+
+# C11b. The same strip with needle_permille 0 (absent): no cap. (hand)
+grid c11b_needle_off
+n 16
+kit human jitter 0
+tuning floor_walled 0 needle_permille 0 civic_town 0 great_town 0
+civ 1 5 99 -
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 needle_capped 0
+end
+
+# C12. A below square at step (iii) (10.2 (c)): the dwarf town of grid 15 with the town square floor on: its court
+# (b 8) has no room for a surface square with an access lane, so step (iii) takes a slot inside the footprint, not
+# built, with a tunnel.
+grid c12_below_square
+n 16
+kit dwarf jitter 0 court_m2k 0 galleries 0
+tuning floor_walled 0 sliver_permille 0 civic_fortress 0 needle_permille 0 great_fortress 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 5 300 - 0
+expect s1 present below_square 1
+end
+
+# ---- further [C] grids (not in 25.6's list; one fact each) ----
+
+# C13. Court by population (10.2 (a)): grid 15's dwarf town with court_m2k 2000. (hand) Rc = isqrt(1000 * 2000 div
+# 3142) = isqrt(636) = 25; a_s = clamp(25000 div 45 = 555, 300, 700) = 555; b = (44 * 555 div 1000 = 24) div 2 * 2 -
+# 4 = 20 on every ray.
+grid c13_court
+n 16
+kit dwarf jitter 0 court_m2k 2000
+tuning floor_walled 0 sliver_permille 0 civic_town 0 square_floor_town 0 needle_permille 0 great_town 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 R 45 Rcap 48 walled 1
+expect s1 a_s 555
+expect s1 b 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20 20
+end
+
+# C14. A gate-only hold (10.2 (b)): grid 15's dwarf town on a slope of 4 m per cell to the east, gate_only_mm 2000,
+# gate_only_m 4. (hand) relief over C and W_k (8 m from C) is at least 8 m x 0.25 = 2 m on the east and west rays: >=
+# 2000: gate-only; b = min(8, 4) = 4 on every ray; no wall part and so no tower; counter gate_only 1.
+grid c14_gate_only
+n 16
+kit dwarf jitter 0 court_m2k 0 gate_only_mm 2000 gate_only_m 4
+tuning floor_walled 0 sliver_permille 0 civic_town 0 needle_permille 0 great_town 0
+civ 1 1 99 -
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+elevation 100 200 300 400 500 600 700 800 900 1000 1100 1200 1300 1400 1500 1600
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gate_only 1
+expect s1 b 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4 4
+expect s1 present wall 0
+expect s1 present tower 0
+expect meta gate_only 1
+end
+
+# C15. The veil (11): a standing faerie-held village: veil 20, welcome 150 (shipped faerie kit). (hand)
+grid c15_veil
+n 16
+kit faerie jitter 0
+tuning needle_permille 0
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 2 600 - 0
+expect s1 veil 20 150
+end
+
+# C15b. A faerie-founded village held by humans: the owner kit has veil_m 0: veil 0 0. (hand)
+grid c15b_veil_owner
+n 16
+kit faerie jitter 0
+tuning needle_permille 0
+civ 1 3 99 -
+civ 2 5 99 -
+settlement 1 8 8 1 100 2 2 600 - 0
+census 1 100 2 2 600
+expect s1 veil 0 0
+end
+
+# C15c. A faerie ruin: decay > 0: veil 0 0. (hand)
+grid c15c_veil_ruin
+n 16
+kit faerie jitter 0
+tuning needle_permille 0
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 2 600 500 1
+expect s1 veil 0 0
+end
+
+# C16. A great building (10.7.4): a human city (great_city 1, human great 1) that is no capital and has no history
+# site: one plot of use 30, ref 1, great_missed 0. (hand)
+grid c16_great
+n 16
+kit human jitter 0
+tuning floor_walled 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 4 4000 - 0
+expect s1 present great 1
+expect s1 great_missed 0
+end
+
+# C16b. The same city as its realm's capital: the seat (use 11) is placed, so no great building. (hand)
+grid c16b_great_seat
+n 16
+kit human jitter 0
+tuning floor_walled 0 needle_permille 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 4 4000 - 0
+expect s1 present great 0
+expect s1 great_missed 0
+end
+
+# C17. Faerie trunk rings and the floor ring (10.4, 10.12 (b)): a faerie village with trunk_keep 0: no ring is kept
+# by the draws, so the floor stores the first ring with a free position. (hand) present trunk 1, dwelling_missed 0.
+grid c17_trunk_floor
+n 16
+kit faerie jitter 0
+tuning needle_permille 0 trunk_keep 0
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 2 600 - 0
+expect s1 present trunk 1
+expect s1 dwelling_missed 0
+end
+
+# C17b. The same with dwelling_floor 0: no trunk at all. (hand)
+grid c17b_trunk_none
+n 16
+kit faerie jitter 0
+tuning needle_permille 0 trunk_keep 0 dwelling_floor 0
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 2 600 - 0
+expect s1 present trunk 0
+expect s1 dwellings 0
+end
+
+# C18. Lot sizes with lot_vary 0 (10.11): grid B3's village without the temple; every axis lot is 8 by 14. (hand)
+grid c18_lot_fixed
+n 16
+kit human jitter 0 ring 0 lanes 0 square 0 lot_w 8 lot_d 14 lot_vary 0
+tuning floor_walled 0 sliver_permille 0 civic_village 0 needle_permille 0
+civ 1 5 2 -
+settlement 1 8 8 1 100 1 2 900 - 0
+settlement 2 14 8 1 100 1 1 100 - 0
+share 1 5 100 1000
+road 1 1 2 1 2 200 - 1 8,8;9,8;10,8;11,8;12,8;13,8;14,8
+expect s1 lot_sizes 8,14
+end
+
+# C19. Towers at the shipped orc kit (10.5): the orc town of grid 14 (r 36 40 52 ..., b 34 38 50 ..., wall inset 2,
+# gates 0, 4, 8, tower_every 2, tower_m 6). (hand) A tower of side 6 centred on W_k reaches 3 m beyond the wall on its
+# outer side, and the footprint lies only 2 m beyond it on the axis rays (r - b = 2), so no wall tower has its four
+# corners inside V; the gate towers reach farther still. No tower is stored: the spec as written gives orcs no towers
+# at the shipped values (reading C-23; PC10 asks for >= 4 on walled orc plans).
+grid c19_towers_orc
+n 16
+kit orc jitter 0 grid_main 0
+tuning floor_walled 0 needle_permille 0 great_town 0
+civ 1 6 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gates 0:f 4:f 8:f
+expect s1 present tower 1
+end
+
+# ---- r4 grids (spec 25.6a: C13 is c20, C14 is c21, C15 is c22, C16 is c09 above). Facts added at r4:
+# `s<id> form F relief R`, `s<id> gov_stage N gov_missed M` (1 frontage slot, 2 ray slot, 4 last resort),
+# `s<id> guild_halls n_g N placed P unplaced U`, `s<id> shop_rows <seqs> shop_missed M`, `s<id> lot_row <seq> class C
+# d2 D s1 0|1 shop 0|1`, `s<id> needle_undone N` and `s<id> part_beyond_footprint 0|1`.
+
+# C20 (spec C13). A governing house on a square-front slot (band 0) over a nearer ray slot (10.7.3, 10.7.6): a human
+# town that is no capital, with its square at C; a governing house of 8 m (gov_m 8) fits on the square's front and
+# fronts the square. (hand: band 0 sorts first, so a slot on
+# the square wins whenever one fits.)
+grid c20_gov_square_front
+n 16
+kit human jitter 0 gov_m 8
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 seat 31 by_square 1
+expect s1 gov_stage 1
+expect s1 present great 0
+end
+
+# C21 (spec C14). The governing search's last resort (10.7.6 step 3): a small human town (r_max_town 30) whose
+# governing house is 48 m (gov_m 48, great_m 48): sizes 48, 36 and 24 find no frontage or ray slot, so the last
+# resort places a 6 m house at the first raster point in (band, |p - C|^2, raster order) that fits and gets an access
+# lane.
+grid c21_gov_last_resort
+n 16
+kit human jitter 0 great_m 48 gov_m 48
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 r_max_town 30 civic_town 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gov_stage 4 gov_missed 0
+expect s1 plot 31 1 surface lane
+end
+
+# C21b. The same town with a lake over every cell but the centre: no slot fits anywhere, gov_missed 1.
+grid c21b_gov_missed
+n 16
+kit human jitter 0 great_m 48 gov_m 48
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 r_max_town 30 civic_town 0 guild_halls_town 0
+civ 1 5 99 -
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 0 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+water 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 gov_stage 0 gov_missed 1
+end
+
+# C22 (spec C15). The shop floor's promotion order with a distance tie (10.15 step 2): a symmetric human town with
+# shop_m 1 (rule (s2) takes nothing) and shops_town 4; rows that front the square are shop rows by (s1); the rest are
+# promoted in (class, |M - C_q|^2, position): of two rows at equal class and distance the earlier position goes first.
+grid c22_shop_floor
+n 16
+kit human jitter 0 lot_vary 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 shop_m 1 shops_town 4
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 shop_rows 21,22,23,25 shop_missed 0
+expect s1 lot_row 25 class 1 d2 565 s1 0 shop 1
+expect s1 lot_row 23 class 1 d2 596 s1 0 shop 1
+expect s1 lot_row 24 class 1 d2 596 s1 0 shop 0
+end
+
+# C22b. shop_m 0: 10.15 does not apply, no shop row. (hand)
+grid c22b_shop_off
+n 16
+kit human jitter 0 lot_vary 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 shop_m 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 shop_rows - shop_missed 0
+end
+
+# C22c. A village: shops_village 0, no shop row; no guild hall (guild_halls_village 0); no governing house. (hand)
+grid c22c_village
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 2 300 - 0
+expect s1 shop_rows - shop_missed 0
+expect s1 guild_halls n_g 0 placed 0 unplaced 0
+expect s1 gov_stage 0 gov_missed 0
+end
+
+# C24. The governing building (10.7.4, 10.7.5). (hand) a: a city that is its realm's capital: the seat, no great
+# building. b: a city whose founding realm (its capital) has ended, held by another realm: the old seat governs, no
+# great building. c: a city with only a temple: a great building beside it. d: a town with a temple: a governing house.
+# e: a capital town: no governing house. f: great_town 1 and gov_town 1: the great building only.
+grid c24a_city_seat
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 4 4000 - 0
+expect s1 plot 11 1
+expect s1 present great 0
+end
+
+grid c24b_city_old_seat
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 1 3000
+civ 2 5 99 -
+settlement 1 8 8 1 100 2 4 4000 - 0
+expect s1 plot 27 1
+expect s1 present great 0
+end
+
+grid c24c_city_temple
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 4 4000 - 0
+site 7 6 8 8 1 100 -
+expect s1 plot 12 7
+expect s1 present great 1
+end
+
+grid c24d_town_temple
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+site 7 6 8 8 1 100 -
+expect s1 plot 12 7
+expect s1 plot 31 1
+end
+
+grid c24e_capital_town
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 1 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 plot 11 1
+expect s1 gov_stage 0 gov_missed 0
+end
+
+grid c24f_both_kinds
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0 great_town 1
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 1000 - 0
+expect s1 present great 1
+expect s1 gov_stage 1 gov_missed 0
+end
+
+# C25. Guild halls by population (10.14), with the shipped tuning: a: a human city of 6,000 (n_g = min(4, 2 + 2) = 4);
+# b: a human town of 2,999 (n_g 1); c: a human town of 3,000 (n_g 2); d: a faerie town (kit guild_halls 0: n_g 0).
+# (hand) The counts n_g; the placements are the reference's.
+grid c25a_city_6000
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 4 6000 - 0
+expect s1 guild_halls n_g 4
+end
+
+grid c25b_town_2999
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 2999 - 0
+expect s1 guild_halls n_g 1
+end
+
+grid c25c_town_3000
+n 16
+kit human jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 5 99 -
+settlement 1 8 8 1 100 1 3 3000 - 0
+expect s1 guild_halls n_g 2
+end
+
+grid c25d_faerie_town
+n 16
+kit faerie jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 3 99 -
+settlement 1 8 8 1 100 1 3 600 - 0
+expect s1 guild_halls n_g 0 placed 0 unplaced 0
+expect s1 plot 17 0
+end
+
+# C26. Hill and mountain holds (10.2 (b), (d); r4 relief over C and V_k). A dwarf fortress of 1,000 people (R 30) on
+# ground flat over cells 7 to 9 (the build ring stays within 17 m of C) and 16 m higher (elevation 410 against 10)
+# beyond: (hand) relief over the W_k is under 1 m (r3: a hill hold), relief over the V_k (30 m from C, in the high
+# ring) is about 15 m >= gate_only_mm 12000: a mountain hold (form 2), no wall, no tower, its guild hall below with a
+# tunnel.
+grid c26_mountain
+n 16
+kit dwarf jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 1 99 -
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+settlement 1 8 8 1 100 1 5 1000 - 0
+expect s1 form 2 relief 16000
+expect s1 gate_only 1
+expect s1 present wall 0
+expect s1 present tower 0
+expect s1 plot 32 1 below tunnel
+end
+
+# C26c, C26d. The bound of 10.2 (b) on the same ground: gate_only_mm equal to the relief (16000) gives a mountain
+# hold, one more (16001) a hill hold. (hand)
+grid c26c_mountain_at_bound
+n 16
+kit dwarf jitter 0 gate_only_mm 16000
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 1 99 -
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+settlement 1 8 8 1 100 1 5 1000 - 0
+expect s1 form 2 relief 16000
+end
+
+grid c26d_hill_above_bound
+n 16
+kit dwarf jitter 0 gate_only_mm 16001
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 1 99 -
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 10 10 10 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+elevation 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410 410
+settlement 1 8 8 1 100 1 5 1000 - 0
+expect s1 form 1 relief 16000
+expect s1 gate_only 0
+end
+
+# C26b. The same hold on flat ground: a hill hold (form 1), its court sized by population. (hand)
+grid c26b_hill
+n 16
+kit dwarf jitter 0
+tuning floor_walled 0 sliver_permille 0 needle_permille 0
+civ 1 1 99 -
+settlement 1 8 8 1 100 1 5 1000 - 0
+expect s1 form 1 relief 0
+expect s1 gate_only 0
+expect s1 present wall 1
+end

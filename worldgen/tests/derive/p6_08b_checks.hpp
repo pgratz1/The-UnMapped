@@ -17,6 +17,7 @@
 
 #include <algorithm>
 #include <array>
+#include <functional>
 #include <cstdint>
 #include <map>
 #include <set>
@@ -349,7 +350,16 @@ inline std::vector<std::string> example24_lines() {
 
 // --- 3 on stored parts (`PlanIndex::fronts`) and the scans of 22 -----------------------------------------------------------
 inline constexpr std::array<I64, 3> M_USES = {11, 12, 13};   // seat, temple, guild house
-inline bool m_use(I64 u) { return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end(); }
+inline bool m_use(I64 u, bool c056 = false) {   // P6-08c 3: the old seat (27) and the great building (30) join M
+    return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end() || (c056 && (u == 27 || u == 30 || u == 31));   // r4: 31
+}
+// P6-08c: the rules of 0.56.0 for the scans of 10 to 15 (p6_08c_checks.hpp sets them).
+using RingFn = std::function<bool(const std::vector<Cell>& row, const std::vector<const Part*>& parts, Pt C, const std::vector<I64>& r,
+                                  std::vector<I64>& b)>;
+struct Rules055 {
+    bool c056 = false;   // kinds 13 to 15, arcs, uses 24 to 30, below lot rows along galleries
+    RingFn ring;         // the build ring when `above` alone does not give it (10.2)
+};
 
 struct PlanView {   // one stored plan with its ring
     I64 id = 0;
@@ -380,12 +390,14 @@ inline bool clear_of_streets(PlanView& v, const std::vector<Pt>& cs) {
     }
     return true;
 }
-inline bool part_fronts(PlanView& v, std::size_t i, I64 fm) {
+inline bool part_fronts(PlanView& v, std::size_t i, I64 fm, bool c056 = false) {
     const Part* pt = v.parts[i];
     const I64 seq = static_cast<I64>(i + 1);
     if (pt->kind == 12) {
         if (pt->ref < 1 || pt->ref > static_cast<I64>(v.parts.size())) return false;
         const Part* st = v.parts[static_cast<std::size_t>(pt->ref - 1)];
+        if (c056 && st->kind == 11 && st->use == 3)   // P6-08c 10.10.2: a below row fronts its gallery
+            return fronts_line(pt->pts, v.S(st), st->width, fm) && clear_of_streets(v, pt->pts);
         return st->kind == 5 && fronts_line(pt->pts, v.S(st), st->width, fm) && clear_of_streets(v, pt->pts);
     }
     if (pt->kind != 7) return false;
@@ -416,7 +428,8 @@ inline bool part_fronts(PlanView& v, std::size_t i, I64 fm) {
     if (!clear_of_streets(v, cs)) return false;
     for (const Part* q : v.parts) {
         if (q->kind != 5) continue;
-        const bool ok = m_use(use) ? q->use == 1 : (q->use == 1 || q->use == 2 || q->use == 3 || q->use == 5 || q->use == 6);
+        const bool ok = m_use(use, c056) ? q->use == 1
+                                         : (q->use == 1 || q->use == 2 || q->use == 3 || q->use == 5 || q->use == 6 || (c056 && q->use == 7));
         if (ok && fronts_line(cs, v.S(q), q->width, fm)) return true;
     }
     const Part* sq = nullptr;
@@ -427,7 +440,7 @@ inline bool part_fronts(PlanView& v, std::size_t i, I64 fm) {
         }
     }
     if (sq != nullptr && fronts_square(cs, sq->pts, fm)) return true;
-    if (m_use(use)) {   // the end of its own access lane on a main street or at the square
+    if (m_use(use, c056)) {   // the end of its own access lane on a main street or at the square
         for (const Part* q : v.parts) {
             if (q->kind != 5 || q->use != 6 || q->ref != seq) continue;
             const Pt far = q->pts.back();
@@ -450,7 +463,7 @@ struct Scan055 {
 
 // The ring of a stored plan as p608_f::scan_invariants recovers it (r_k from the footprint, b_k from `above` and
 // `wall_inset`).
-inline bool ring_of(const World& w, const std::vector<Cell>& row, PlanView& v) {
+inline bool ring_of(const World& w, const std::vector<Cell>& row, PlanView& v, const RingFn& ring = {}) {
     std::map<I64, const std::vector<Cell>*> kit_by_race;
     for (const auto& k : w.kit_rows) kit_by_race[k[0].integer] = &k;
     const auto kf = kit_by_race.find(row[3].integer), kw = kit_by_race.find(row[4].integer);
@@ -471,6 +484,12 @@ inline bool ring_of(const World& w, const std::vector<Cell>& row, PlanView& v) {
         if (walled) b = std::max<I64>(0, b - inset);
         v.Wr[ku] = add(v.C, off(b, k));
     }
+    if (ring) {
+        std::vector<I64> b(16, 0);
+        if (ring(row, v.parts, v.C, v.r, b)) {
+            for (int k = 0; k < 16; ++k) v.Wr[static_cast<std::size_t>(k)] = add(v.C, off(b[static_cast<std::size_t>(k)], k));
+        }
+    }
     return true;
 }
 inline I64 plan_kind(const World& w, I64 settlement) {
@@ -490,7 +509,8 @@ inline I64 plan_kind(const World& w, I64 settlement) {
     return std::clamp<I64>(kind, 1, 5);
 }
 
-inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
+inline Scan055 scan_invariants_055(const World& w, const Tuning& t, const Rules055& rules = {}) {
+    const bool c056 = rules.c056;
     Scan055 out;
     const Ground g{w, t};
     const I64 fm = meta_int(w, "plans.front_m", 3);
@@ -507,7 +527,7 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
         v.O = {16 * row[6].integer + 8, 16 * row[7].integer + 8};
         v.C = {row[9].integer, row[10].integer};
         v.V = v.parts[0]->pts;
-        if (!ring_of(w, row, v)) {
+        if (!ring_of(w, row, v, rules.ring)) {
             out.hard.push_back("p" + d(pid) + " footprint or kit");
             continue;
         }
@@ -517,12 +537,12 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
         if (front) {
             for (std::size_t i = 0; i < v.parts.size(); ++i) {
                 const Part* q = v.parts[i];
-                if (!((q->kind == 7 && q->use != 10 && q->use != 16) || q->kind == 12)) continue;   // B-28: burial ground exempt
+                if (!((q->kind == 7 && q->use != 10 && q->use != 16) || q->kind == 12 || (c056 && q->kind == 15))) continue;   // B-28: burial ground exempt
                 const Box b = box_of(q->pts, 0);
                 bool hit = false;
                 for (std::size_t j = 0; j < v.parts.size() && !hit; ++j) {
                     const Part* l = v.parts[j];
-                    if (!(l->kind == 6 || (l->kind == 5 && l->use >= 1 && l->use <= 6))) continue;
+                    if (!(l->kind == 6 || (l->kind == 5 && l->use >= 1 && l->use <= (c056 ? 7 : 6)))) continue;
                     for (const Pt s : v.S(l)) {
                         if (b.has(s) && strictly_in(q->pts, s)) {
                             out.hard.push_back("10: " + P + " part " + d(static_cast<I64>(i + 1)) + " (kind " + d(q->kind) + " use " + d(q->use) +
@@ -538,7 +558,7 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
         if (front) {
             for (std::size_t i = 0; i < v.parts.size(); ++i) {
                 const Part* q = v.parts[i];
-                if (q->kind == 7 && ((q->use >= 11 && q->use <= 15) || (q->use >= 17 && q->use <= 27)) && !part_fronts(v, i, fm))
+                if (q->kind == 7 && ((q->use >= 11 && q->use <= 15) || (q->use >= 17 && q->use <= (c056 ? 32 : 27))) && !part_fronts(v, i, fm, c056))
                     out.hard.push_back("11: " + P + " plot " + d(static_cast<I64>(i + 1)) + " (use " + d(q->use) + ") does not front");
             }
         }
@@ -570,7 +590,7 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
                 }
             };
             for (const Part* q : v.parts) {
-                if (q->kind == 7 && q->use != 16) raster(q->pts, [&](Pt p) {
+                if ((q->kind == 7 && q->use != 16) || (c056 && q->kind == 15)) raster(q->pts, [&](Pt p) {
                         if (strictly_in(q->pts, p)) ++count[p];
                     });
             }
@@ -592,8 +612,19 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
                     }
                 });
                 if (bad) out.hard.push_back("12: " + P + " lot row " + d(static_cast<I64>(i + 1)) + " on wet ground or a reserved cell");
-                if (!part_fronts(v, i, fm)) out.hard.push_back("12: " + P + " lot row " + d(static_cast<I64>(i + 1)) + " does not front its street");
-                if (!all_built(v, q->pts)) out.hard.push_back("12: " + P + " lot row " + d(static_cast<I64>(i + 1)) + " has a corner not built");
+                if (!part_fronts(v, i, fm, c056)) out.hard.push_back("12: " + P + " lot row " + d(static_cast<I64>(i + 1)) + " does not front its line");
+                const bool below_row = c056 && q->ref >= 1 && q->ref <= static_cast<I64>(v.parts.size()) && v.parts[static_cast<std::size_t>(q->ref - 1)]->kind == 11;
+                if (below_row) {   // P6-08c: corners in the footprint, no raster point built
+                    bool out_v = false, built = false;
+                    for (const Pt c : q->pts) out_v = out_v || !inside(v.V, v.C, c);
+                    raster(q->pts, [&](Pt p) {
+                        if (in_quad3(q->pts, p) && inside(v.Wr, v.C, p)) built = true;
+                    });
+                    if (out_v) out.hard.push_back("12: " + P + " below lot row " + d(static_cast<I64>(i + 1)) + " has a corner outside the footprint");
+                    if (built) out.hard.push_back("12: " + P + " below lot row " + d(static_cast<I64>(i + 1)) + " has a built point");
+                } else if (!all_built(v, q->pts)) {
+                    out.hard.push_back("12: " + P + " lot row " + d(static_cast<I64>(i + 1)) + " has a corner not built");
+                }
             }
             for (const Pt p : lot_pts) {
                 if (count[p] >= 2) {
@@ -628,11 +659,12 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t) {
                     }
                 }
             }
-            if (front && q->kind == 7 && q->use != 16 && !all_built(v, q->pts) && !part_fronts(v, i, fm))
+            if (front && q->kind == 7 && q->use != 16 && !all_built(v, q->pts) && !part_fronts(v, i, fm, c056))
                 out.hard.push_back("14: " + P + " below plot " + d(static_cast<I64>(i + 1)) + " has no tunnel chain to C");
         }
         // 15: the anchor in the footprint (a stored world does not show which plans were recentred: B-26)
-        if (!inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true)) out.soft.push_back("15: " + P + " footprint does not hold its anchor");
+        // P6-08c r4 L-C9: no exemption at 0.56.0 (the needle cap is undone when the anchor would fall outside)
+        if (!inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true)) (c056 ? out.hard : out.soft).push_back("15: " + P + " footprint does not hold its anchor");
     }
     const I64 fmiss = meta_int(w, "plans.floor_missed", 0), cun = meta_int(w, "plans.civic_unplaced", 0), unr = meta_int(w, "plans.landmarks_unreached", 0);
     if (out.floor_short > fmiss) out.hard.push_back("13: " + d(out.floor_short) + " plans of a floor kind without a square, floor_missed " + d(fmiss));

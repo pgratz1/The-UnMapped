@@ -12,6 +12,7 @@
 // per-plan hashes and the hand grids (docs/reviews/p6-08-tests-notes.md, "What the C++ side checks").
 
 #include <algorithm>
+#include <functional>
 #include <array>
 #include <cstdint>
 #include <fstream>
@@ -740,6 +741,7 @@ struct World {
     std::vector<std::vector<Cell>> kit_rows, plan_rows, part_rows;
     std::vector<Part> parts;
     std::map<I64, std::vector<std::pair<I64, I64>>> census_kind;   // settlement -> (year, kind) ascending
+    std::map<I64, std::vector<std::pair<I64, I64>>> census_pop;    // settlement -> (year, pop) ascending (P6-08c r4 10.14)
     std::vector<std::array<I64, 10>> settlements;   // id x y founder_civ founded_year owner kind pop ruined(-1) ending
     std::vector<std::array<I64, 5>> sites;          // id kind x y settlement (both tables)
     std::map<std::string, I64> race_ids;            // key -> id
@@ -767,7 +769,10 @@ inline World load_world(const std::string& path) {
     w.river = dt::layer_ints(r, "river");
     w.flow = dt::layer_ints(r, "flow_dir");
     if (dt::has_table(r, "settlement_census")) {
-        for (const auto& c : dt::rows(r, "settlement_census")) w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
+        for (const auto& c : dt::rows(r, "settlement_census")) {
+            w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
+            w.census_pop[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 4));
+        }
     }
     for (const auto& c : dt::rows(r, "settlement")) {   // id name x y region founder_civ founded_year founding_event owner kind status pop ruined_year ruin_event ending
         const auto ry = dt::On(c, 12);
@@ -861,6 +866,14 @@ struct ScanRules {
     bool seat_slot_exempt = true;   // P6-08b 5.5: withdrawn when frontage is 1
     bool access_as_lane = false;    // P6-08b: an access lane (use 6) ends on its plot's edge, tested as a lane (B-22)
     I64 gate_shore = 16;            // P6-08b 4.2: gate_shore_m; above 16 the segment to it must also miss open water
+    // P6-08c (p6_08c_checks.hpp): the build ring of a plan when `above` alone does not give it (10.2 (a) court by
+    // population, (b) gate-only); sets b and returns true, or returns false for the rule above. Arcs (kind 5 use 7) are
+    // tested like lanes in 5 (C-11), and a below square (10.2 (c)) is not held to 4's built test.
+    std::function<bool(const std::vector<Cell>& row, const std::vector<const Part*>& parts, Pt C, const std::vector<I64>& r,
+                       std::vector<I64>& b)>
+        ring;
+    bool arc_as_lane = false;
+    bool below_square = false;
 };
 inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& rules = {}) {
     Scan out;
@@ -920,6 +933,9 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
             if (walled) b[ku] = std::max<I64>(0, b[ku] - inset);
             Wr[ku] = add(C, off(b[ku], k));
         }
+        if (rules.ring && rules.ring(row, ps, C, r, b)) {
+            for (int k = 0; k < 16; ++k) Wr[static_cast<std::size_t>(k)] = add(C, off(b[static_cast<std::size_t>(k)], k));
+        }
         const auto wet_at = [&](Pt q) { return g.wet(O.first + q.first, O.second + q.second); };
         const auto ow_at = [&](Pt q) { return g.open_water(O.first + q.first, O.second + q.second); };
         // reserved cells: every site with settlement != s but battlefields (the burial ground's first tomb is the plot's)
@@ -944,7 +960,11 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
                     }
                 }
             }
-            if ((kind == 5 && use != 4) || kind == 6 || (kind == 7 && use == 10)) {
+            bool below_sq = false;
+            if (rules.below_square && kind == 7 && use == 10) {
+                for (const Pt q : p->pts) below_sq = below_sq || !inside(Wr, C, q);
+            }
+            if (((kind == 5 && use != 4) || kind == 6 || (kind == 7 && use == 10)) && !below_sq) {
                 for (const Pt q : p->pts) {
                     if (!inside(Wr, C, q) && !near_boundary(Wr, q, true)) {
                         out.hard.push_back("4: p" + d(pid) + " part " + d(p->seq) + " point " + d(q.first) + "," + d(q.second) + " is not built");
@@ -1030,7 +1050,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
             if (rp.empty()) continue;
             for (const auto& [seq, st] : streets) {
                 bool hit = false;
-                if (st.use == 3 || st.use == 5 || (rules.access_as_lane && st.use == 6)) {
+                if (st.use == 3 || st.use == 5 || (rules.access_as_lane && st.use == 6) || (rules.arc_as_lane && st.use == 7)) {
                     for (const Pt q : st.s) {
                         if (in_plot(pp->pts, q) && !near_boundary(pp->pts, q, true)) {
                             hit = true;
