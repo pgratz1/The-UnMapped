@@ -335,11 +335,12 @@ struct GoldenCase {
 };
 
 constexpr std::array<GoldenCase, 5> GOLDEN_CASES = {{
-    {"empty-phrase", 0, "The Unmapped", "55baa8f8a17973f057858c57c20d14b20f88a255698bddbc474b096fa6184120"},
-    {"empty-seed-0", 0, nullptr, "d2e121c28317ea112ca242de79226df0231ed01cd3573c4f26f722bed5eaa8f9"},
-    {"empty-seed-1", 1, nullptr, "a3535629f4014e0301685b12d15f2d01fe0516023956a9d02c02415ee2aa8201"},
-    {"empty-seed-42", 42, nullptr, "44126a1f96b7a5ecdfb243b6ad94fdf01607518b4f536a4ec8064308de97a710"},
-    {"empty-seed-max", 18446744073709551615ULL, nullptr, "b1c9011a713f98ae3d33b7779fc48d8dfa182e7f7802c63150a08343b2b02fc2"},
+    // P6-08c (L-M1): re-recorded at 0.56.0, schema 32 (values observed from the built 0.56.0 library, which the plan table DDL moved)
+    {"empty-phrase", 0, "The Unmapped", "c519175ce9d3888f7aab92571d27071a6b8546fc90fcbd6547bcf4cffa0210e5"},
+    {"empty-seed-0", 0, nullptr, "7bac7716b74d52a306873657b796b87731a4f3c5fe66f49ed3324a1a93b2906f"},
+    {"empty-seed-1", 1, nullptr, "1d9f279cddca9714fcbdcdc88906fede46e80e0f6f085edaa4903112bf2f0bb6"},
+    {"empty-seed-42", 42, nullptr, "d2dffa3b4ccab4cc5ece0e766e0f1f45b6832bc2b044e4492ae0a1eed3164d5d"},
+    {"empty-seed-max", 18446744073709551615ULL, nullptr, "0def4ab4401a8c6d7879fcc926ceb321e615d6a09147a6c8f5df5da14015edc9"},
 }};
 
 constexpr bool golden_pending() {
