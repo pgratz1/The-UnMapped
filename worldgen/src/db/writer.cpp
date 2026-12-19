@@ -1481,8 +1481,8 @@ void StageWriter::write_plan_kit(const PlanKitRow& row) {
     insert_row(state_->db.get(),
                "INSERT INTO plan_kit (race, key, size, rays, jitter, max_grade, above, weave, ring, grid, street, "
                "wall_kind, walled, wall_inset, core, home_use, clear, thin, square, lanes, lot_w, lot_d, civic, "
-               "tunnel, terrace_mm, gate_only_mm, gate_only_m, court_m2k, court_max, galleries, arc, arc_2, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m, lot_vary, great, great_m) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, "
-               "?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43)",
+               "tunnel, terrace_mm, gate_only_mm, gate_only_m, court_m2k, court_max, galleries, arc, arc_2, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m, lot_vary, great, great_m, gov_m, guild_halls, shops) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, "
+               "?19, ?20, ?21, ?22, ?23, ?24, ?25, ?26, ?27, ?28, ?29, ?30, ?31, ?32, ?33, ?34, ?35, ?36, ?37, ?38, ?39, ?40, ?41, ?42, ?43, ?44, ?45, ?46)",
                5, ints,
                [&row](detail::Statement& stmt) {
                    int rc = stmt.bind_int64(1, row.race);
@@ -1493,8 +1493,8 @@ void StageWriter::write_plan_kit(const PlanKitRow& row) {
                    if (rc == SQLITE_OK) rc = stmt.bind_int64(22, row.lot_d);
                    if (rc == SQLITE_OK) rc = stmt.bind_blob(23, row.civic);
                    if (rc == SQLITE_OK) rc = stmt.bind_int64(24, row.tunnel);
-                   const std::int64_t more[19] = {row.terrace_mm, row.gate_only_mm, row.gate_only_m, row.court_m2k, row.court_max, row.galleries, row.arc, row.arc_2, row.tunnel_loops, row.trunk_gap_m, row.trunk_m, row.tower_every, row.tower_m, row.grid_main, row.veil_m, row.veil_welcome_m, row.lot_vary, row.great, row.great_m};  // schema 32
-                   for (int i = 0; i < 19 && rc == SQLITE_OK; ++i) {
+                   const std::int64_t more[22] = {row.terrace_mm, row.gate_only_mm, row.gate_only_m, row.court_m2k, row.court_max, row.galleries, row.arc, row.arc_2, row.tunnel_loops, row.trunk_gap_m, row.trunk_m, row.tower_every, row.tower_m, row.grid_main, row.veil_m, row.veil_welcome_m, row.lot_vary, row.great, row.great_m, row.gov_m, row.guild_halls, row.shops};  // schema 32 (r4: 22)
+                   for (int i = 0; i < 22 && rc == SQLITE_OK; ++i) {
                        rc = stmt.bind_int64(25 + i, more[i]);
                    }
                    return rc;
@@ -1506,16 +1506,16 @@ void StageWriter::write_plan_kit(const PlanKitRow& row) {
 void StageWriter::write_site_plan(const SitePlanRow& row) {
     require_open(state_, "write_site_plan");
     require_next_id("write_site_plan", "site_plan", row.id, state_->history_keys.site_plan);
-    const std::int64_t ints[22] = {row.id,         row.owner_type, row.owner_id, row.kit,         row.owner_kit,
+    const std::int64_t ints[23] = {row.id,         row.owner_type, row.owner_id, row.kit,         row.owner_kit,
                                    row.year,       row.anchor_x,   row.anchor_y, row.unit,        row.cx,
                                    row.cy,         row.radius,     row.axis,     row.walled,      row.decay,
                                    row.ruin,       row.stone,      row.clear_inner, row.clear_outer, row.layout_seed,
-                                   row.veil,       row.veil_welcome};
+                                   row.veil,       row.veil_welcome, row.form};
     insert_row(state_->db.get(),
                "INSERT INTO site_plan (id, owner_type, owner_id, kit, owner_kit, year, anchor_x, anchor_y, unit, cx, "
-               "cy, radius, axis, walled, decay, ruin, stone, clear_inner, clear_outer, layout_seed, veil, veil_welcome) "
+               "cy, radius, axis, walled, decay, ruin, stone, clear_inner, clear_outer, layout_seed, veil, veil_welcome, form) "
                "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, "
-               "?21, ?22)",
+               "?21, ?22, ?23)",
                1, ints, NO_TEXT, "site_plan row " + format_i64(row.id));
     state_->history_keys.site_plan = row.id;
 }

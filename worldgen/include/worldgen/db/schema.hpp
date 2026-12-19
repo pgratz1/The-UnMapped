@@ -426,14 +426,15 @@ inline constexpr std::string_view DDL_PLAN_KIT =
     "galleries INTEGER NOT NULL, arc INTEGER NOT NULL, arc_2 INTEGER NOT NULL, tunnel_loops INTEGER NOT NULL, "
     "trunk_gap_m INTEGER NOT NULL, trunk_m INTEGER NOT NULL, tower_every INTEGER NOT NULL, tower_m INTEGER NOT "
     "NULL, grid_main INTEGER NOT NULL, veil_m INTEGER NOT NULL, veil_welcome_m INTEGER NOT NULL, lot_vary INTEGER "
-    "NOT NULL, great INTEGER NOT NULL, great_m INTEGER NOT NULL) STRICT";
+    "NOT NULL, great INTEGER NOT NULL, great_m INTEGER NOT NULL, gov_m INTEGER NOT NULL, guild_halls INTEGER NOT "
+    "NULL, shops INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_SITE_PLAN =
     "CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit "
     "INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y "
     "INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, "
     "axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER "
     "NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL, veil INTEGER "
-    "NOT NULL, veil_welcome INTEGER NOT NULL) STRICT";
+    "NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_PLAN_PART =
     "CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT "
     "NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY "
