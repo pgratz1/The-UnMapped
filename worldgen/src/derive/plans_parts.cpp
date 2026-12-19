@@ -12,10 +12,12 @@
 #include <utility>
 #include <vector>
 
+#include "worldgen/core/error.hpp"
 #include "worldgen/core/hash.hpp"
 #include "worldgen/core/streams.hpp"
 #include "worldgen/geo/grid.hpp"
 #include "worldgen/history/draw.hpp"
+#include "worldgen/db/schema.hpp"
 #include "plans_internal.hpp"
 
 namespace worldgen::derive::plans_detail {
@@ -165,28 +167,6 @@ void Builder::raster() {
     }
 }
 
-template <class Pred>
-bool Builder::plot_points_all(const Plot& p, const Pred& pred) const {
-    std::int64_t lx = p.c[0].x, hx = lx, ly = p.c[0].y, hy = ly;
-    for (const PlanVec v : p.c) {
-        lx = std::min(lx, v.x);
-        hx = std::max(hx, v.x);
-        ly = std::min(ly, v.y);
-        hy = std::max(hy, v.y);
-    }
-    const std::int64_t lo_i = std::max(-m2_, plan_div(lx - c_.x + 1, 2)), hi_i = std::min(m2_, plan_div(hx - c_.x, 2));
-    const std::int64_t lo_j = std::max(-m2_, plan_div(ly - c_.y + 1, 2)), hi_j = std::min(m2_, plan_div(hy - c_.y, 2));
-    for (std::int64_t j = lo_j; j <= hi_j; ++j) {
-        for (std::int64_t i = lo_i; i <= hi_i; ++i) {
-            const PlanVec q = c_ + PlanVec{2 * i, 2 * j};
-            if (in_plot(p.c, q) && !pred(ri(i, j), q)) {
-                return false;
-            }
-        }
-    }
-    return true;
-}
-
 void Builder::mark_plot(const Plot& p, int owner) {
     (void)plot_points_all(p, [this, owner](std::size_t r, PlanVec) {
         r_plot_[r] = owner;
@@ -209,6 +189,9 @@ Plot Builder::square_plot(PlanVec centre, std::int64_t side, int axis) {
     const PlanVec a = plan_off(hh, axis), b = plan_off(hh, axis + 4);
     Plot p;
     p.c = {centre + a + b, centre + a - b, centre - a - b, centre - a + b};
+    p.centre = centre;
+    p.axis = axis;
+    p.side = side;
     return p;
 }
 
@@ -233,13 +216,7 @@ void Builder::square() {
         }
         Plot p = square_plot(c_, side, k0_);
         if (square_fits(p)) {
-            p.use = PLOT_SQUARE;
-            p.ref = 0;
-            p.race = ps_.founder_race;
-            p.owner = next_owner_++;
-            mark_plot(p, p.owner);
-            square_owner_ = p.owner;
-            plots_.push_back(p);
+            commit_plot(p, PLOT_SQUARE, 0, ps_.founder_race, std::nullopt, std::nullopt);
             return;
         }
     }
@@ -575,31 +552,7 @@ void Builder::districts() {
     }
     const std::array<PlanVec, 16>& core = k_;
     add_part(PART_DISTRICT, ps_.kind == 5 ? DISTRICT_KEEP : DISTRICT_OLD_TOWN, ps_.founder_race, 0, 0, core);
-    // races of the sectors (largest remainder)
-    const std::vector<std::pair<std::int64_t, std::int64_t>>& shares = ps_.shares;
-    std::vector<std::int64_t> count(shares.size(), 0);
-    std::int64_t given = 0;
-    for (std::size_t i = 0; i < shares.size(); ++i) {
-        count[i] = shares[i].second * n / 1000;
-        given += count[i];
-    }
-    std::vector<std::size_t> by_rem(shares.size());
-    for (std::size_t i = 0; i < by_rem.size(); ++i) {
-        by_rem[i] = i;
-    }
-    std::stable_sort(by_rem.begin(), by_rem.end(), [&shares, n](std::size_t a, std::size_t b) {
-        return (shares[a].second * n) % 1000 > (shares[b].second * n) % 1000;
-    });
-    for (std::size_t q = 0; given < n && !by_rem.empty(); q = (q + 1) % by_rem.size()) {
-        ++count[by_rem[q]];
-        ++given;
-    }
-    std::vector<std::int64_t> race_of;
-    for (std::size_t i = 0; i < shares.size(); ++i) {
-        for (std::int64_t c = 0; c < count[i]; ++c) {
-            race_of.push_back(shares[i].first);
-        }
-    }
+    sector_races();  // races of the sectors (largest remainder)
     const std::int64_t w = 16 / n;
     for (std::int64_t j = 0; j < n; ++j) {
         const std::int64_t a = k0_ + j * w;
@@ -610,8 +563,7 @@ void Builder::districts() {
         for (std::int64_t k = a + w; k >= a; --k) {
             poly.push_back(core[plan_dir(k)]);
         }
-        const std::int64_t race = static_cast<std::size_t>(j) < race_of.size() ? race_of[static_cast<std::size_t>(j)]
-                                                                                 : ps_.founder_race;
+        const std::int64_t race = sector_race_[static_cast<std::size_t>(j)];
         bool craft = false;
         for (const Gate& g : gates_) {
             craft = craft || (!g.field && plan_mod(g.ray - a, 16) < w);
@@ -682,7 +634,7 @@ void Builder::add_part(int kind, int use, std::int64_t race, std::int64_t width,
     row.kind = kind;
     row.use = use;
     row.race = race;
-    row.width = kind >= PART_WALL && kind <= PART_BRIDGE ? width : 0;
+    row.width = (kind >= PART_WALL && kind <= PART_BRIDGE) || kind == PART_TUNNEL ? width : 0;
     row.ref = ref;
     row.points = encode_plan_points(pts);
     out_.parts.push_back(std::move(row));
@@ -736,12 +688,18 @@ void Builder::row_values() {
 }
 
 PlanResult Builder::build() {
+    frontage_ = in_.tuning.frontage == 1;
+    below_kit_ = f_.above < 1000 && f_.tunnel > 0;
     has_centre_ = find_centre();
     if (has_centre_) {
         entries();
         rays();
     }
-    const bool empty = !has_centre_ || std::all_of(r_.begin(), r_.end(), [](std::int64_t r) { return r == 0; });
+    bool empty = !has_centre_ || std::all_of(r_.begin(), r_.end(), [](std::int64_t r) { return r == 0; });
+    if (!empty) {
+        recentre();  // P6-08b 4.1
+        empty = std::all_of(r_.begin(), r_.end(), [](std::int64_t r) { return r == 0; });
+    }
     if (empty) {
         out_.empty = true;
         out_.spike_emptied =
@@ -759,16 +717,46 @@ PlanResult Builder::build() {
     streets();
     bridges_from(0);
     raster();
+    index_streets();
     square();
-    landmarks();
+    floor_square(false);  // P6-08b 6.1
+    if (frontage_) {
+        landmarks_b();    // P6-08b 5.2 to 5.5
+    } else {
+        landmarks();
+    }
+    civic();              // P6-08b 6.2
     {
         const std::size_t first_bridge = bridges_.size();
         grid();
         bridges_from(grid_first_);
         mark_lines(grid_first_, first_bridge);
+        for (std::size_t i = grid_first_; i < streets_.size(); ++i) {
+            index_line(streets_[i]);
+        }
     }
     lanes();
-    // assembly in seq order (13)
+    for (std::size_t i = grid_first_; i < streets_.size(); ++i) {
+        if (streets_[i].use == STREET_LANE) {
+            index_line(streets_[i]);
+        }
+    }
+    sector_races();
+    lots();  // P6-08b 7
+    // P6-08b 5.1: bridges from the final street pieces (their raster marks
+    // were made from the streets of 9.1 to 9.3 and the grid, as before).
+    bridges_.clear();
+    bridges_from(0);
+    // assembly in seq order (13, P6-08b 14)
+    std::vector<std::int64_t> plot_seq;  // by plot index
+    const auto seq_of_owner = [this, &plot_seq](std::int64_t owner) {
+        for (std::size_t i = 0; i < plots_.size(); ++i) {
+            if (plots_[i].owner == owner) {
+                return plot_seq[i];
+            }
+        }
+        return std::int64_t{0};
+    };
     add_part(PART_FOOTPRINT, 0, ps_.founder_race, 0, 0, v_);
     if (f_.above < 1000) {
         std::array<PlanVec, 16> s{};
@@ -782,17 +770,38 @@ PlanResult Builder::build() {
     }
     gates();
     const std::int64_t first_street = static_cast<std::int64_t>(out_.parts.size()) + 1;
+    {
+        const std::int64_t next = first_street + static_cast<std::int64_t>(streets_.size()) +
+                                  static_cast<std::int64_t>(access_.size()) + static_cast<std::int64_t>(bridges_.size());
+        for (std::size_t i = 0; i < plots_.size(); ++i) {
+            plot_seq.push_back(next + static_cast<std::int64_t>(i));
+        }
+    }
     for (const Line& l : streets_) {
         add_part(PART_STREET, l.use, l.race, l.width, l.ref, l.points);
     }
+    for (const Line& l : access_) {
+        add_part(PART_STREET, l.use, l.race, l.width, seq_of_owner(l.ref), l.points);
+    }
     for (const Line& l : bridges_) {
         add_part(PART_BRIDGE, l.use, l.race, l.width, first_street + l.ref, l.points);
+    }
+    if (!plots_.empty() && static_cast<std::int64_t>(out_.parts.size()) + 1 != plot_seq.front()) {
+        throw FatalError("plans: plot seq out of step in plan " + db::format_i64(ps_.plan));
     }
     for (const Plot& p : plots_) {
         add_part(PART_PLOT, p.use, p.race, 0, p.ref, p.c);
     }
     districts();
     quays_and_landings();
+    for (const Line& l : tunnels_) {
+        add_part(PART_TUNNEL, l.use, l.race, l.width, seq_of_owner(l.ref), l.points);
+    }
+    for (const LotRow& r : lots_) {
+        add_part(PART_LOT_ROW, static_cast<int>(r.n), r.race, 0, first_street + static_cast<std::int64_t>(r.street),
+                 r.c);
+    }
+    reach_counts();
     row_values();
     return std::move(out_);
 }

@@ -6,6 +6,7 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -41,7 +42,41 @@ struct Plot {
     int use = 0;
     std::int64_t ref = 0, race = 0;
     int owner = 0;  // raster mark id
+    bool below = false;  // P6-08b 2: corners not all built (a hall below)
+    PlanVec centre;      // square_plot's centre, axis and side
+    int axis = 0;
+    std::int64_t side = 0;
 };
+
+// P6-08b 7: a lot row (kind 12) before assembly.
+struct LotRow {
+    std::array<PlanVec, 4> c{};
+    std::int64_t n = 0;       // lots in the row
+    std::size_t street = 0;   // index into streets_
+    std::int64_t race = 0;
+};
+
+// P6-08b: a candidate slot of 5.2 (frontage or ray) with its sort key.
+struct Slot {
+    Plot plot;
+    std::array<std::int64_t, 4> key{};
+    std::int64_t index = 0;     // generation index (the last tie-break)
+    bool square_front = false;  // made from the square (5.2.1)
+    std::size_t piece = 0;      // street-front: index into streets_
+};
+
+// P6-08b: one street sample in the buckets of the street-clear and fronting tests.
+struct StreetSample {
+    PlanVec p;
+    int use = 0;
+    std::int64_t width = 0;
+};
+
+// P6-08b 3: the samples of every street and tunnel part, and the fronting
+// test of one plot over them (plans_access.cpp).
+[[nodiscard]] std::vector<std::vector<PlanVec>> reach_samples(std::span<const PlanShape> parts);
+[[nodiscard]] PlanReach plot_reach(std::span<const PlanShape> parts, const std::vector<std::vector<PlanVec>>& samples,
+                                   std::size_t plot, PlanVec c, std::int64_t front_m);
 
 class Builder {
 public:
@@ -60,6 +95,9 @@ private:
     bool find_centre();
     void entries();
     void rays();
+    // P6-08b 4.1
+    void recentre();
+    [[nodiscard]] std::int64_t fill_now() const noexcept;
     [[nodiscard]] static bool inside_star(PlanVec c, const std::array<PlanVec, 16>& v, PlanVec p) noexcept;
     [[nodiscard]] bool inside(PlanVec p) const noexcept { return inside_star(c_, v_, p); }
     [[nodiscard]] bool built(PlanVec p) const noexcept { return inside_star(c_, w_, p); }
@@ -99,6 +137,37 @@ private:
     bool place_slot(int use, std::int64_t side, std::int64_t ref, std::int64_t race,
                     std::span<const std::int64_t> rhos);
     bool place_at_square(std::int64_t side, std::int64_t ref, std::int64_t race);
+    // P6-08b 5 to 7 (plans_access.cpp)
+    void index_streets();
+    void index_line(const Line& l);
+    [[nodiscard]] bool street_clear(const std::array<PlanVec, 4>& q) const;
+    [[nodiscard]] bool fronts_uses(const std::array<PlanVec, 4>& q, unsigned mask) const;
+    [[nodiscard]] const Plot* square_now() const noexcept;
+    [[nodiscard]] bool fronts_square_now(const std::array<PlanVec, 4>& q) const;
+    [[nodiscard]] bool fronts_piece(const Slot& s) const;
+    [[nodiscard]] bool fronts_class(const std::array<PlanVec, 4>& q, int use) const;
+    [[nodiscard]] bool slot_fits(Plot& p, bool below_ok) const;
+    [[nodiscard]] std::int64_t gate_dist(std::int64_t beta) const noexcept;
+    [[nodiscard]] std::array<std::int64_t, 4> frontage_key(int use, PlanVec s, bool square_front,
+                                                           std::int64_t index) const;
+    [[nodiscard]] std::array<std::int64_t, 4> ray_key(int use, PlanVec s, std::int64_t rho, int k) const;
+    [[nodiscard]] std::vector<Slot> frontage_slots(int use, std::int64_t a, unsigned mask, bool square_front) const;
+    [[nodiscard]] std::optional<Line> find_access(const Plot& p, unsigned mask, bool square_target) const;
+    [[nodiscard]] std::optional<Line> find_tunnel(const Plot& p) const;
+    void commit_plot(Plot p, int use, std::int64_t ref, std::int64_t race, std::optional<Line> lane,
+                     std::optional<Line> tunnel);
+    bool place_frontage(int use, std::int64_t a, std::int64_t ref, std::int64_t race);
+    bool place_rays(int use, std::int64_t a, std::int64_t ref, std::int64_t race, std::span<const std::int64_t> rhos,
+                    unsigned lane_mask);
+    void floor_square(bool after_cut);
+    bool floor_steps(std::span<const std::int64_t> sizes, bool at_centre);
+    void cut_main_streets(const Plot& seat);
+    void landmarks_b();
+    void civic();
+    void lots();
+    [[nodiscard]] std::int64_t district_race(PlanVec p) const;
+    void sector_races();
+    void reach_counts();
     // 12, 13
     void districts();
     void quays_and_landings();
@@ -134,6 +203,38 @@ private:
     std::vector<Plot> plots_;  // placement order (the square removed when the seat takes its place)
     int next_owner_ = 1;
     int square_owner_ = 0;
+    // P6-08b
+    bool frontage_ = false;   // tuning frontage = 1
+    bool below_kit_ = false;  // founder kit above < 1000 and tunnel > 0 (2)
+    std::vector<Line> access_;   // access lanes (use 6), ref = the served plot's owner id
+    std::vector<Line> tunnels_;  // hall tunnels (kind 11), ref = the served plot's owner id
+    std::vector<LotRow> lots_;
+    std::vector<std::int64_t> sector_race_;  // race of sector j (12), empty with no sectors
+    std::int64_t sectors_ = 0;
+    std::int64_t sb_half_ = 0, sb_side_ = 0;  // street sample buckets of 16 m about C
+    std::vector<std::vector<StreetSample>> sbuckets_;
 };
+
+template <class Pred>
+bool Builder::plot_points_all(const Plot& p, const Pred& pred) const {
+    std::int64_t lx = p.c[0].x, hx = lx, ly = p.c[0].y, hy = ly;
+    for (const PlanVec v : p.c) {
+        lx = std::min(lx, v.x);
+        hx = std::max(hx, v.x);
+        ly = std::min(ly, v.y);
+        hy = std::max(hy, v.y);
+    }
+    const std::int64_t lo_i = std::max(-m2_, plan_div(lx - c_.x + 1, 2)), hi_i = std::min(m2_, plan_div(hx - c_.x, 2));
+    const std::int64_t lo_j = std::max(-m2_, plan_div(ly - c_.y + 1, 2)), hi_j = std::min(m2_, plan_div(hy - c_.y, 2));
+    for (std::int64_t j = lo_j; j <= hi_j; ++j) {
+        for (std::int64_t i = lo_i; i <= hi_i; ++i) {
+            const PlanVec q = c_ + PlanVec{2 * i, 2 * j};
+            if (plan_in_quad(p.c, q) && !pred(ri(i, j), q)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
 
 }  // namespace worldgen::derive::plans_detail

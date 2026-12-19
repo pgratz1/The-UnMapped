@@ -84,6 +84,10 @@ std::vector<std::vector<PlanVec>> split_runs(const std::vector<PlanVec>& points,
     std::vector<std::vector<PlanVec>> out;
     const Sampled s = sample_polyline(points);
     const std::size_t total = s.samples.size();
+    if (closed && total < 2) {
+        out.push_back(points);  // P6-08b 9 (A2): a closed line of under two samples is returned unchanged
+        return out;
+    }
     std::vector<std::uint8_t> is_bad(total, 0);
     bool any = false;
     for (std::size_t i = 0; i < total; ++i) {
@@ -159,13 +163,15 @@ Builder::Builder(const PlanInputs& in, const PlanPrepass& pre, std::size_t k)
       w_kit_(kit_of(in.kits, ps_.owner_race)),
       o_{16 * ps_.x + 8, 16 * ps_.y + 8} {
     const std::int64_t gap = in_.tuning.gap_m;
+    // P6-08b 4.1: the filter covers every recentring candidate.
+    const std::int64_t reach = std::max<std::int64_t>(48, in_.tuning.centre_max_m);
     for (const PlanSettlement& t : pre_.plans) {
         if (t.id == ps_.id) {
             continue;
         }
         const PlanVec ot{16 * t.x + 8, 16 * t.y + 8};
         const std::int64_t d = plan_isqrt(plan_len2(ot - o_));
-        if (d < 2 * (ps_.rcap + 48) + gap) {
+        if (d < 2 * (ps_.rcap + reach) + gap) {
             neighbours_.emplace_back(ot, d);
         }
     }
@@ -396,6 +402,65 @@ bool Builder::inside_star(PlanVec c, const std::array<PlanVec, 16>& v, PlanVec p
     return false;
 }
 
+// --- P6-08b 4.1: recentring ------------------------------------------------------------------------
+
+std::int64_t Builder::fill_now() const noexcept {
+    return plan_fill(c_, v_, ps_.r);
+}
+
+void Builder::recentre() {
+    const std::int64_t f0 = fill_now();
+    const PlansTuning& t = in_.tuning;
+    if (t.sliver_permille == 0 || f0 >= t.sliver_permille) {
+        return;
+    }
+    struct State {
+        PlanVec c;
+        std::vector<Gate> gates;
+        int k0 = 0;
+        std::array<std::int64_t, 16> wk{}, r{};
+        std::array<PlanVec, 16> v{};
+        std::int64_t rays_cut = 0;
+    };
+    const auto save = [this]() { return State{c_, gates_, k0_, wk_, r_, v_, out_.rays_cut}; };
+    const State first = save();
+    State best = first;
+    std::int64_t best_fill = f0;
+    bool moved = false;
+    for (std::int64_t r = t.centre_step_m; r <= t.centre_max_m; r += t.centre_step_m) {
+        for (int k = 0; k < 16; ++k) {
+            const PlanVec p = plan_off(r, k);
+            if (p == first.c || !in_map(p) || wet(p) || !allowed(p)) {
+                continue;
+            }
+            c_ = p;
+            gates_.clear();
+            out_.rays_cut = 0;
+            entries();
+            rays();
+            // the anchor cell's centre stays in its own town
+            const bool holds = inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3);
+            if (!holds) {
+                continue;
+            }
+            const std::int64_t f = fill_now();
+            if (f > best_fill) {
+                best_fill = f;
+                best = save();
+                moved = true;
+            }
+        }
+    }
+    c_ = best.c;
+    gates_ = best.gates;
+    k0_ = best.k0;
+    wk_ = best.wk;
+    r_ = best.r;
+    v_ = best.v;
+    out_.rays_cut = best.rays_cut;
+    out_.recentred = moved ? 1 : 0;
+}
+
 // --- 8 ---------------------------------------------------------------------------------------------
 
 void Builder::build_ring() {
@@ -411,9 +476,21 @@ void Builder::build_ring() {
 }
 
 // 8.1 (L-P19): dry land 16 m beyond the build ring, so a field gate never opens onto a shore.
+// P6-08b 4.2: with gate_shore_m given, the point at b_k + gate_shore_m and
+// every sample of the segment from W_k to it are dry of open water.
 bool Builder::shore_clear(int k) const noexcept {
-    const PlanVec q = c_ + plan_off(b_[static_cast<std::size_t>(k)] + 16, k);
-    return in_map(q) && !open_water(q);
+    const std::int64_t gs = in_.tuning.gate_shore_m;
+    const auto ku = static_cast<std::size_t>(k);
+    const PlanVec q = c_ + plan_off(b_[ku] + (gs > 0 ? gs : 16), k);
+    if (!in_map(q) || open_water(q)) {
+        return false;
+    }
+    if (gs == 0) {
+        return true;
+    }
+    const std::vector<PlanVec> seg{w_[ku], q};
+    const Sampled sm = sample_polyline(seg);
+    return std::none_of(sm.samples.begin(), sm.samples.end(), [this](PlanVec p) { return open_water(p); });
 }
 
 // 8.1 (L-P5): field gates up to gates_min_<kind> on free rays.
