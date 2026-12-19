@@ -51,4 +51,39 @@ Within [B] the floor square (6.1) is a surface plot with an access lane; a squar
 
 ## 7. Calibration and census
 
-(filled in below)
+Calibration (lead's step 6: kit values only, seeds 0 to 37, reference census with `--tuning <dir>`; three sweeps of four allowed):
+
+| sweep | elf lot_w x lot_d | goblin | orc | human | towns >= 12 lots elf / goblin / human / orc | PB8 |
+|---|---|---|---|---|---|---|
+| shipped by the engineer | 12 x 14 | 6 x 8 | 10 x 12 | 8 x 14 | 90/154, 528/1152, 231/280, 49/117 | - |
+| k1 | 10 x 12 | 5 x 6 | 8 x 10 | 8 x 14 | 125/154, 806/1152, 231/280, 83/117 | 69.9% |
+| k2 | 8 x 10 | 4 x 6 | 6 x 8 | 6 x 10 | 143/154, 959/1152, 279/280, 115/117 | 87.4% |
+| **k3 (shipped)** | **8 x 12** | **4 x 6** | **6 x 10** | **6 x 12** | 139/154, 959/1152, 276/280, 114/117 | 85.6% |
+
+k3 keeps k2's counts with deeper plots (lots of 48 to 72 m^2 rather than 24 to 60). Burial search: shifts up to 16 m (`bs` 16 in both), unplaced 3 of 70 at seeds 0 to 37. Floor sizes unchanged: the floor misses outside dwarven fortresses are sliver plans (R 18 to 27 m) where the last resort, side 6 with an access lane, finds no room. Dwarf and faerie kits unchanged.
+
+Census at the calibrated values, seeds 0 to 99 (A) and 100 to 199 (B) at 1024, reference census on the stored inputs:
+
+| target | bound | A | B |
+|---|---|---|---|
+| PN1, PB2 invariants 1 to 15 | 0, hard | 0 | 0 |
+| PN4 reach 60% of 2R | >= 92% pooled | 100.0% | 100.0% |
+| PN5 seats / landmarks unplaced | >= 99% / <= 2% | 99.91% / 0.39% | 100% / 0.23% |
+| PN11 three tables median / max | <= 384 / 640 KB | 132 / 204 KB | 132 / 188 KB |
+| PB1 landmarks_unreached | 0, hard | 0 | 0 |
+| PB3 towns, cities with a square | 100%, hard | towns 4529/4531, cities 303/303 | 4718/4719, 311/311 |
+| PB3 villages with a square | >= 98% pooled | 99.7% | 99.7% |
+| PB4 civic plots: villages, towns, cities | 100%, hard | 2720/2728, 4529/4531, 303/303 | 2824/2833, 4719/4719, 311/311 |
+| PB5 uses 11 to 13 fronting directly | >= 85% pooled | 99.9% | 99.9% |
+| PB6 fill < 500 / < 250 | <= 10% / <= 0.5% | 0.45% / 0.28% | 0.36% / 0.23% |
+| PB8 poorest plan at its lot floor | >= 98% pooled | 85.7% | 84.4% |
+| PB9 poorest world: square, civic uses, lots, distinct civic | 1, 3, 20, 4 | 1, 3, 31, 6 | 1, 3, 30, 6 |
+| PB10 shore gates | 0, hard | 0 | 0 |
+| PB11 recentred, fill fell | reported, 0 | 1807, 0 | 1785, 0 |
+| L-B1 burial grounds unplaced | <= 5% (lead) | 6/176 (3.4%) | 4/168 (2.4%) |
+| L-B6 parts with a wet 1 m point | 0 | 0 of 154,089 | 0 of 155,147 |
+| towns >= 12 lots elf / goblin / human / orc | lead's aim | 365/398, 2588/3079, 660/673, 313/326 | 350/392, 2675/3231, 669/686, 328/344 |
+
+Misses: PB3 and PB4 (hard) by two towns in A and one in B, and by 8 and 9 villages: sliver plans and goblin towns too narrow for the floor's last resort (L-B7 counts below); PB8 at 85% against 98%: goblin towns (84% with 12 lots) and villages at 4 lots are bound by room, not lot size (k2 and k3 give the same goblin count at 4 x 6). Reported, not looped (cap of four sweeps).
+
+L-B7 (kit/kind/standing, plans of a floor kind without a square), pooled: dwarf fortress 3/5/1 346 and 3/5/0 31; goblin 2/5/1 9, 2/2 10, 2/3/1 2; faerie 4/2 7; human 5/2/1 1; orc 6/2/1 5; dwarf 3/2 2, 3/3/1 1.
