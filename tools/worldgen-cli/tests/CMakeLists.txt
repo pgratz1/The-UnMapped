@@ -177,6 +177,9 @@ target_sources(worldgen-cli-tests PRIVATE cli_floor_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_rock_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_plans_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_plans_p608b_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_plans_p608c_test.cpp)
+# cli_plans_p608c_test.cpp edits a world copy by SQL (P6-08c 17)
+target_link_libraries(worldgen-cli-tests PRIVATE unmapped::sqlite3)
 target_compile_definitions(worldgen-cli-tests PRIVATE
     UNMAPPED_P1_07_IDENTITY_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/worldgen/tests/golden/p1-07-identity.txt"
 )
@@ -204,6 +207,7 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD rock 20 "*cli_rock_test.cpp"
     SHARD plans 20 "*cli_plans_test.cpp"
     SHARD plans-p608b 20 "*cli_plans_p608b_test.cpp"
+    SHARD plans-p608c 20 "*cli_plans_p608c_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.
