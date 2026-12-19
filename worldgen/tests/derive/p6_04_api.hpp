@@ -60,10 +60,10 @@ inline constexpr bool INTEGRATED = false;
 #endif
 // P6-04a (0.48.0) adds dens (kind 16), link 4 and the prize goals: the dungeon rows and the den rows are no longer
 // P6-04's; the rows of invariant 2 are (p604_rows in p6_04_checks.hpp).
-inline bool engine_has_prizes() { return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0"))); }
+inline bool engine_has_prizes() { return (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || worldgen::GENERATOR_VERSION == std::string_view("0.56.0")))); }
 inline bool engine_is_046() {   // P6-05 (0.47.0) changes no derived site row
     return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0")));   // P6-04a: rows up to L unchanged (invariant 2)
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || worldgen::GENERATOR_VERSION == std::string_view("0.56.0"))));   // P6-04a: rows up to L unchanged (invariant 2)
 }
 
 // --- Worlds: the shipped data, P6-02's roads-small (the sites-small fixture's history, 23.4) and roads-sea ----------

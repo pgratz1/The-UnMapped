@@ -34,7 +34,7 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- the spec's values --------------------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.55.0";
+inline constexpr const char* VERSION = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
 inline constexpr I64 SCHEMA = 31;
 inline constexpr const char* REPORT_HEADER = "# worldgen report v14";
 inline constexpr const char* SCHEMA_REFUSAL = "world schema version 27, this build reads 31";

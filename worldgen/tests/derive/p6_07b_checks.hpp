@@ -30,7 +30,7 @@ using I64 = std::int64_t;
 inline std::string d(I64 v) { return std::to_string(v); }
 
 // --- 7, 8, 10: the spec's constants ---------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.55.0";
+inline constexpr const char* VERSION = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
 inline constexpr I64 SCHEMA = 31;                               // 8: no DDL change
 inline constexpr const char* REPORT_HEADER = "# worldgen report v14";
 inline constexpr I64 STREAMS = 165;                             // 8: no new stream

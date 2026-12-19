@@ -55,7 +55,7 @@ inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_045() {   // P6-04 (0.46.0) and P6-05 (0.47.0) change no route
     return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.46.0") ||
-           worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0")));
+           worldgen::GENERATOR_VERSION == std::string_view("0.47.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || worldgen::GENERATOR_VERSION == std::string_view("0.56.0"))));
 }
 
 // --- Worlds (P6-02's content sets: the shipped data and the roads-small and roads-sea edits of history.roads) -----

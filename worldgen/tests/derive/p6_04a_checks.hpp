@@ -37,7 +37,7 @@ using I64 = std::int64_t;
 using p604_f::d;
 
 // --- constants (L-P1, 12.2) -----------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.55.0";
+inline constexpr const char* VERSION = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
 inline constexpr I64 SCHEMA = 31;
 inline constexpr const char* REPORT_HEADER = "# worldgen report v14";
 inline constexpr const char* STREAM_PRIZE = "derive.sites.prize";

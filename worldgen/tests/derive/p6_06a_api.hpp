@@ -50,7 +50,7 @@ namespace fs = std::filesystem;
 using I64 = std::int64_t;
 using I32 = std::int32_t;
 
-inline constexpr const char* GENERATOR_SPEC = "0.55.0";                                    // 1
+inline constexpr const char* GENERATOR_SPEC = "0.56.0";                                    // P6-08c (no history change; P6-08b: 0.55.0); 1
 inline constexpr I64 SCHEMA_SPEC = 31;                                                     // 2.7
 inline constexpr const char* SCHEMA_REFUSAL = "world schema version 26, this build reads 31";   // 2.7
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v14";                 // 2.8
