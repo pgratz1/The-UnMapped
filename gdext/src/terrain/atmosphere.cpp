@@ -254,6 +254,11 @@ uniform vec3 atm_cloud_shade : source_color = vec3(0.45);
 uniform float atm_cloud_threshold = 1.0;
 uniform vec3 atm_cloud_haze : source_color = vec3(0.65);
 uniform vec2 atm_cloud_light = vec2(0.0, 1.0);
+// r19 (5.11): the clouds' drift with the wind, km on the cloud plane, summed
+// on the CPU over the stage clock. A global, so setting it each frame
+// changes no material and never redraws the radiance (the clouds are drawn
+// in the view only).
+global uniform vec2 unmapped_cloud_off;
 
 uint atm_hash(uvec3 v) {
 	uint h = v.x * 2376512323u ^ v.y * 3625334849u ^ v.z * 3407524639u;
@@ -326,7 +331,7 @@ float atm_star_field(vec3 d) {
 	return sum;
 }
 
-// r5: static clouds on a plane CLOUD_HEIGHT above the eye, seen by the view
+// r5: clouds on a plane CLOUD_HEIGHT above the eye, seen by the view
 // direction only (at infinity: no parallax between the eyes, no swimming
 // with the head). Cover is the share of the sky with n > atm_cloud_threshold.
 // r6: five octaves, so the edges break up into wisps; an octave fades to its
@@ -359,7 +364,7 @@ float atm_cloud_coarse(vec2 p) {
 }
 
 vec4 atm_clouds(vec3 d) {
-	vec2 p = d.xz / d.y * 2.0;  // cells of 1,000 m on a plane 2,000 m up
+	vec2 p = d.xz / d.y * 2.0 - unmapped_cloud_off;  // cells of 1,000 m on a plane 2,000 m up; r19: drifted downwind
 	float per_pixel = 0.0024 / (d.y * d.y);  // plane units per pixel of about 0.07 degrees
 	float n = atm_cloud_noise(p, per_pixel);
 	float t = atm_cloud_threshold;

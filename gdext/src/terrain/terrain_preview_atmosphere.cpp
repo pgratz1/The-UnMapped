@@ -412,9 +412,17 @@ void TerrainPreview::atmosphere_after_jump() {
     // this thread), so the status line printed with the jump and the first
     // frame there name and draw the new place's mist, not the old one's.
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        // r19 (8.1): while the weather is auto, the new place's area chooses it.
+        if (weather_choose_auto(view->get_global_position())) {
+            weather_apply_values();
+            apply_light();
+            apply_fog();
+            precip_quarter_ = -1;
+        }
         mood_update(view->get_global_position(), true);
         wind_update(view->get_global_position(), true);
         low_fog_update(view->get_global_position());
+        precip_update(view->get_global_position(), true);
     }
 }
 

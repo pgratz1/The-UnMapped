@@ -190,9 +190,10 @@ void TerrainPreview::trace_state_event(const std::string& why) {
     s.fireflies = mote_counts_[0];
     s.sparkles = mote_counts_[1];
     s.precip = precip_drops_in_reach();
-    const std::string text = terrain::trace_state_text(s);
+    // r19 (10.5): state 0 in full, later states as their changes since the one before.
+    const std::string text = trace_states_.empty() ? terrain::trace_state_text(s) : terrain::trace_state_changes(trace_states_.back(), s);
     trace_state_ = static_cast<std::uint16_t>(trace_states_.size());
-    trace_states_.push_back(text);
+    trace_states_.push_back(s);
     godot::UtilityFunctions::print(terrain::TRACE_PREFIX, "state ", static_cast<int64_t>(trace_state_), " at frame ", static_cast<int64_t>(trace_frame_),
                                    " (", to_godot(why), "): ", to_godot(text));
     trace_sample_ = terrain::TraceSampleSum{};

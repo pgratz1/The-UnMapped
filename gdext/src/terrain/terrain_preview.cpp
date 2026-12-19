@@ -258,6 +258,9 @@ void TerrainPreview::_ready() {
                                                                                 0.0f);
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_SHADOWS_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
                                                                                 1.0f);
+            // V3D-14 5.11 (r19): the clouds' drift, km on the cloud plane.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(CLOUD_OFF_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
+                                                                                godot::Vector2());
             camera_global_added = true;
         }
     }
@@ -3083,6 +3086,7 @@ void TerrainPreview::_process(double delta) {
     mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
     motes_frame();  // V3D-14 6.14: fairy motes round the head centre
     weather_frame();  // V3D-14 8.4, 8.5: rain and snow round the head centre, the storm's flash
+    cloud_drift_frame();  // V3D-14 5.11 (r19): the clouds move with the wind
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {

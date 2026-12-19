@@ -27,9 +27,12 @@ struct MoodBase;
 // --- 8.1, 8.2 Kinds and their values ----------------------------------------------------------
 
 // The step order of Alt+U and the left trigger (r17: a spectrum).
-enum class Weather : int { clear = 0, light_clouds = 1, overcast = 2, rain = 3, storm = 4, snow = 5 };
-inline constexpr int WEATHER_COUNT = 6;
-enum class Precip : int { none = 0, rain = 1, heavy = 2, snow = 3 };
+// r19: snowstorm, a storm that falls as snow (Paul, 2026-12-18: "it could
+// be heavier in a snowstorm"), last in the step order.
+enum class Weather : int { clear = 0, light_clouds = 1, overcast = 2, rain = 3, storm = 4, snow = 5, snowstorm = 6 };
+inline constexpr int WEATHER_COUNT = 7;
+// r19: blizzard, the snowstorm's heavy, wind-driven snow.
+enum class Precip : int { none = 0, rain = 1, heavy = 2, snow = 3, blizzard = 4 };
 
 struct WeatherRow {
     const char* name;      // the option value: "light-clouds"
@@ -53,7 +56,7 @@ extern const std::array<WeatherRow, WEATHER_COUNT> WEATHER_TABLE;
 [[nodiscard]] const char* weather_word(Weather w) noexcept;
 // --weather: -1 auto, else the kind's index; nullopt refused.
 [[nodiscard]] std::optional<int> parse_weather(std::string_view text) noexcept;
-inline constexpr const char* WEATHER_REFUSAL = ": auto, clear, light-clouds, overcast, rain, storm, snow";
+inline constexpr const char* WEATHER_REFUSAL = ": auto, clear, light-clouds, overcast, rain, storm, snow, snowstorm";
 // The next kind (dir > 0) or the previous one, wrapping.
 [[nodiscard]] Weather weather_step(Weather w, int dir) noexcept;
 
@@ -61,35 +64,66 @@ inline constexpr const char* WEATHER_REFUSAL = ": auto, clear, light-clouds, ove
 
 inline constexpr std::uint64_t WEATHER_KEY = 0x7765617468657221ull;  // "weather!"
 inline constexpr int WEATHER_KERNEL_M = 480;
-// (clear, light clouds, overcast, rain, storm) per mille, per rainfall band.
+// (clear, light clouds, overcast, rain, storm) per mille, per rainfall band
+// (r19: storm under 10 % but in the wettest band, the fair kinds the most
+// common below 1500 mm).
 inline constexpr std::array<std::array<int, 5>, 4> WEATHER_SHARES = {{
-    {400, 250, 250, 100, 0},
-    {250, 200, 300, 200, 50},
-    {150, 150, 300, 300, 100},
-    {100, 100, 250, 400, 150},
+    {450, 300, 180, 70, 0},
+    {330, 280, 220, 130, 40},
+    {220, 230, 250, 220, 80},
+    {120, 150, 250, 330, 150},
 }};
 // u = (uint32(mix64(seed ^ WEATHER_KEY ^ (x << 16 | y))) * 1000) >> 32.
 [[nodiscard]] int weather_u(std::uint64_t seed, int x, int y) noexcept;
 // Band by r: < 500, 500 to 899, 900 to 1499, >= 1500.
 [[nodiscard]] int rainfall_band(std::int64_t rain_mm) noexcept;
-// The first kind whose cumulative share exceeds u; rain or storm at T <= 0
-// (tenths of a degree) becomes snow.
+// The first kind whose cumulative share exceeds u; at T <= 0 (tenths of a
+// degree) rain becomes snow and storm becomes snowstorm (r19).
 [[nodiscard]] Weather weather_from_climate(int u, std::int64_t rain_mm, std::int64_t temp_tenths) noexcept;
 // 6.2's kernel mean of a layer at cell (x, y): cells q with centre distance
 // d = isqrt((16 dx)^2 + (16 dy)^2) < R, weight R - d, inside the map,
 // sum w v / sum w truncating; nullopt when the layer is not n * n.
 [[nodiscard]] std::optional<std::int64_t> layer_kernel_mean(std::span<const std::uint16_t> layer, int n, int x, int y, int radius_m);
 [[nodiscard]] std::optional<std::int64_t> layer_kernel_mean(std::span<const std::int16_t> layer, int n, int x, int y, int radius_m);
+
+// r19 (Paul's headset run of 2026-12-18: storm at every stop): the area
+// whose weather a place takes. A cell of a land region (region id > 0)
+// takes its region; the sea (id 0) and a world without a region layer
+// take a block of WEATHER_BLOCK_CELLS x WEATHER_BLOCK_CELLS cells.
+inline constexpr int WEATHER_BLOCK_CELLS = 64;  // 1,024 m
+inline constexpr std::uint64_t WEATHER_REGION_TAG = 0x7265670000000000ull;  // "reg" in the top bytes
+struct WeatherArea {
+    bool region = false;
+    int id = 0;          // the region id (region)
+    int bx = 0, by = 0;  // the block (else)
+};
+[[nodiscard]] WeatherArea weather_area(std::span<const std::uint16_t> region, int n, int x, int y) noexcept;
+// u of an area: a region's mix64(seed ^ WEATHER_KEY ^ WEATHER_REGION_TAG ^ id),
+// a block's weather_u(seed, bx, by); both (uint32(h) * 1000) >> 32.
+[[nodiscard]] int weather_area_u(std::uint64_t seed, const WeatherArea& a) noexcept;
+// The sums of rainfall and temperature and the cell count per region id
+// (index = id), one pass over the map; empty without the three layers.
+struct WeatherRegionSums {
+    std::vector<std::int64_t> rain, temp, cells;
+};
+[[nodiscard]] WeatherRegionSums weather_region_sums(std::span<const std::uint16_t> region, std::span<const std::uint16_t> rainfall,
+                                                    std::span<const std::int16_t> temperature);
 struct WeatherAuto {
     Weather kind = Weather::clear;
-    bool layers = false;     // both layers present
-    std::int64_t rain_mm = 0;
-    std::int64_t temp_tenths = 0;
+    bool layers = false;     // both climate layers present
+    WeatherArea area;
+    std::int64_t rain_mm = 0;      // the area's mean, truncating
+    std::int64_t temp_tenths = 0;  // the area's mean, truncating toward zero
     int u = 0;
-    bool from_storm = false;  // a storm turned to snow (T <= 0): it keeps its wind
 };
+// The kind of the area holding cell (x, y): its u and the means of the
+// two layers over its cells (a region from `sums`, a block over its cells
+// inside the map).
 [[nodiscard]] WeatherAuto weather_auto(std::uint64_t seed, int n, int x, int y, std::span<const std::uint16_t> rainfall,
-                                       std::span<const std::int16_t> temperature);
+                                       std::span<const std::int16_t> temperature, std::span<const std::uint16_t> region,
+                                       const WeatherRegionSums& sums);
+// "region 6" or "block 8 3".
+[[nodiscard]] std::string weather_area_text(const WeatherArea& a);
 
 // --- 8.2 applied --------------------------------------------------------------------------------
 
@@ -127,6 +161,14 @@ inline constexpr double RAIN_SPEED_MPS = 7.0;
 inline constexpr double RAIN_SLANT_MPS = 3.0;    // times s / 1000 along the wind
 inline constexpr double SNOW_SPEED_MPS = 0.9;
 inline constexpr double SNOW_DRIFT_MPS = 1.5;
+// r19: the snowstorm's snow (Precip::blizzard, and the snow share of a
+// storm at height): five times the drops, larger flakes, falling faster
+// and driven harder (tuned on pictures: 1000 a cell with 40 mm flakes read
+// as a few more dots than plain snow).
+inline constexpr int BLIZZARD_PER_CELL = 2000;
+inline constexpr double BLIZZARD_SIZE_M = 0.06;
+inline constexpr double BLIZZARD_SPEED_MPS = 2.0;
+inline constexpr double BLIZZARD_DRIFT_MPS = 3.5;
 inline constexpr double SNOW_WOBBLE_M = 0.3;
 inline constexpr double RAIN_WIDTH_M = 0.012;
 inline constexpr double RAIN_LENGTH_M = 0.5;
@@ -152,9 +194,10 @@ struct PrecipAmounts {
     int snow_pm = 0;
     Precip rain_kind = Precip::none;  // rain or heavy
     int sigma_pm = 0;
+    bool snow_heavy = false;  // r19: storm or snowstorm: the snow falls as a blizzard
 };
 // The amounts at the head: rain and storm (1000 - sigma) and sigma, snow
-// sigma 1000; times the canopy factor; 0 when off or above the cut-off.
+// and snowstorm sigma 1000; times the canopy factor; 0 when off or above the cut-off.
 [[nodiscard]] PrecipAmounts precip_amounts(const WeatherRow& w, int sigma_pm, int canopy_w, std::int64_t above_mm, bool on) noexcept;
 
 struct Drop {
@@ -180,7 +223,28 @@ struct DropPlace {
 [[nodiscard]] DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept;
 // The drift (m/s) of a system: the wind's unit direction times s / 1000
 // times the slant (rain) or the drift (snow).
-[[nodiscard]] std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow) noexcept;
+[[nodiscard]] std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow, bool heavy = false) noexcept;
+// r19: the snow system's drops per cell and fall speed (heavy: a blizzard).
+[[nodiscard]] int snow_per_cell(bool heavy, bool vr) noexcept;
+[[nodiscard]] double snow_speed(bool heavy) noexcept;
+
+// --- 5.11 Cloud drift (r19) -----------------------------------------------------------------------
+
+// The clouds' speed on their plane, m/s: 8 + 24 s / 1000 (s the wind's
+// strength per mille, clamped to 0 to 1000); 0 when the wind is off.
+inline constexpr double CLOUD_SPEED_BASE_MPS = 8.0;
+inline constexpr double CLOUD_SPEED_WIND_MPS = 24.0;
+[[nodiscard]] double cloud_speed_mps(int strength_pm, bool wind_on) noexcept;
+// The offset (km on the cloud plane, the sky shader's units) summed over
+// the stage clock: a step forward adds dir v (t - t0) / 1000; a clock that
+// stands or is set back (or the first call) sets dir v t / 1000. So a change
+// of speed changes how fast the clouds move, never where they are.
+struct CloudDrift {
+    bool set = false;
+    double t = 0.0;
+    std::array<double, 2> off{0.0, 0.0};
+};
+void cloud_drift_step(CloudDrift& d, double t, std::array<double, 2> dir, double speed_mps) noexcept;
 
 // The rain and snow shaders (spatial; unmapped_wind_time and unmapped_camera only).
 [[nodiscard]] const char* precip_shader_code() noexcept;
@@ -213,6 +277,7 @@ struct WeatherStatus {
     bool layers = false;
     std::int64_t rain_mm = 0;
     std::int64_t temp_tenths = 0;
+    std::string area;  // r19: "region 6", shown with auto
     int sigma_pm = 0;  // shown with rain or storm when > 0
     bool precip_off = false;
     bool lightning_off = false;

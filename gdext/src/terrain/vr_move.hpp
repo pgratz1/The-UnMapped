@@ -16,6 +16,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace unmapped::terrain {
@@ -225,7 +226,18 @@ enum class ShotLine { vr, flat };
 // "--". At most VR_TOUR_MAX places.
 inline constexpr int VR_TOUR_MAX = 64;
 inline constexpr double VR_TOUR_HOLD_SECONDS = 1.0;   // B held this long: back one place
-inline constexpr double VR_TOUR_PANEL_SECONDS = 4.0;  // the label panel's time in view
+// r19 (V3D-15 15.5; Paul's headset run of 2026-12-18: the long labels went
+// before he could read them): the tour text's time in view, VR's panel and
+// the flat view's text alike: TOUR_TEXT_MIN_SECONDS, plus
+// TOUR_TEXT_PER_WORD_SECONDS for each word of the shown text ("n/N label")
+// past TOUR_TEXT_FREE_WORDS, at most TOUR_TEXT_MAX_SECONDS; shown again at
+// every arrival at a stop (the same stop too).
+inline constexpr double TOUR_TEXT_MIN_SECONDS = 8.0;
+inline constexpr double TOUR_TEXT_PER_WORD_SECONDS = 0.4;
+inline constexpr int TOUR_TEXT_FREE_WORDS = 12;
+inline constexpr double TOUR_TEXT_MAX_SECONDS = 30.0;
+[[nodiscard]] int text_word_count(std::string_view text) noexcept;
+[[nodiscard]] double tour_text_seconds(std::string_view text) noexcept;
 struct TourPlace {
     std::string label;
     int cx = 0;

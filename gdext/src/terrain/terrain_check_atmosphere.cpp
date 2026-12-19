@@ -527,6 +527,63 @@ void check_weather(TerrainPreview& preview, TerrainChecker& c) {
         c.check(ok && preview.weather_status().find("(auto: ") != std::string::npos,
                 "T192 auto: " + godot::String::utf8(preview.weather_status().c_str()) + ", u " + godot::String::num_int64(a.u));
     }
+    // T193 (r19, 8.1): auto over a 20 x 20 grid of places varies by area, is
+    // one kind over an area, and storm (with snowstorm) is under 10 % of the
+    // places outside the wettest band. The distribution is printed.
+    if (n > 0 && !preview.scene().rainfall.empty() && !preview.scene().temperature.empty()) {
+        const auto& sc = preview.scene();
+        const terrain::WeatherRegionSums sums = terrain::weather_region_sums(sc.region, sc.rainfall, sc.temperature);
+        std::array<int, terrain::WEATHER_COUNT> all{};
+        std::array<int, terrain::WEATHER_COUNT> land{};
+        int places = 0;
+        int land_places = 0;
+        int ordinary = 0;
+        int ordinary_storm = 0;
+        int area_mixed = 0;
+        std::vector<std::pair<std::uint64_t, int>> seen;  // area key, kind
+        for (int gy = 0; gy < 20; ++gy) {
+            for (int gx = 0; gx < 20; ++gx) {
+                const int x = (2 * gx + 1) * n / 40;
+                const int y = (2 * gy + 1) * n / 40;
+                const terrain::WeatherAuto a = terrain::weather_auto(sc.seed, n, x, y, sc.rainfall, sc.temperature, sc.region, sums);
+                const int k = static_cast<int>(a.kind);
+                ++places;
+                ++all[static_cast<std::size_t>(k)];
+                if (a.area.region) {
+                    ++land_places;
+                    ++land[static_cast<std::size_t>(k)];
+                }
+                if (terrain::rainfall_band(a.rain_mm) < 3) {
+                    ++ordinary;
+                    ordinary_storm += a.kind == terrain::Weather::storm || a.kind == terrain::Weather::snowstorm ? 1 : 0;
+                }
+                const std::uint64_t key = a.area.region ? (std::uint64_t{1} << 40) | static_cast<std::uint64_t>(a.area.id)
+                                                        : (static_cast<std::uint64_t>(a.area.bx) << 20) | static_cast<std::uint64_t>(a.area.by);
+                const auto it = std::find_if(seen.begin(), seen.end(), [&](const auto& e) { return e.first == key; });
+                if (it == seen.end()) {
+                    seen.emplace_back(key, k);
+                } else {
+                    area_mixed += it->second != k ? 1 : 0;
+                }
+            }
+        }
+        const auto dist = [](const std::array<int, terrain::WEATHER_COUNT>& v) {
+            std::string out;
+            for (int k = 0; k < terrain::WEATHER_COUNT; ++k) {
+                out += (k > 0 ? ", " : "") + std::string(terrain::weather_word(static_cast<terrain::Weather>(k))) + " " + std::to_string(v[static_cast<std::size_t>(k)]);
+            }
+            return out;
+        };
+        int kinds = 0;
+        for (const int v : all) {
+            kinds += v > 0 ? 1 : 0;
+        }
+        const bool ok = area_mixed == 0 && kinds >= 2 && ordinary_storm * 10 < std::max(ordinary, 1);
+        c.check(ok, "T193 auto over 400 places: " + godot::String::utf8(dist(all).c_str()) + "; on land (" + godot::String::num_int64(land_places) +
+                        "): " + godot::String::utf8(dist(land).c_str()) + "; areas " + godot::String::num_int64(static_cast<int64_t>(seen.size())) +
+                        ", storm outside the wettest band " + godot::String::num_int64(ordinary_storm) + "/" + godot::String::num_int64(ordinary) +
+                        ", areas of two kinds " + godot::String::num_int64(area_mixed));
+    }
     // T192: each weather's environment values (8.2).
     godot::Environment* env = environment(preview);
     int bad = 0;

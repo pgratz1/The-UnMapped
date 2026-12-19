@@ -578,6 +578,24 @@ std::string tour_line(int index, int count, const std::string& label, int cell_x
            std::to_string(cell_y) + ", heading " + std::to_string(h);
 }
 
+int text_word_count(std::string_view text) noexcept {
+    int words = 0;
+    bool in = false;
+    for (const char ch : text) {
+        const bool space = ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
+        if (!space && !in) {
+            ++words;
+        }
+        in = !space;
+    }
+    return words;
+}
+
+double tour_text_seconds(std::string_view text) noexcept {
+    const int extra = std::max(0, text_word_count(text) - TOUR_TEXT_FREE_WORDS);
+    return std::min(TOUR_TEXT_MAX_SECONDS, TOUR_TEXT_MIN_SECONDS + TOUR_TEXT_PER_WORD_SECONDS * static_cast<double>(extra));
+}
+
 std::string tour_panel_text(int index, int count, const std::string& label) {
     return std::to_string(index + 1) + "/" + std::to_string(count) + " " + label;
 }

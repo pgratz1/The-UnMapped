@@ -1011,6 +1011,7 @@ public:
     static constexpr const char* WIND_STRENGTH_GLOBAL = "unmapped_wind_strength";
     static constexpr const char* WIND_RADIUS_GLOBAL = "unmapped_wind_radius";
     static constexpr const char* WIND_SHADOWS_GLOBAL = "unmapped_wind_shadows";
+    static constexpr const char* CLOUD_OFF_GLOBAL = "unmapped_cloud_off";  // V3D-14 5.11 (r19): the clouds' drift (km)
     [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
@@ -1496,7 +1497,7 @@ private:
     void trace_finish();
     // V3D-14 r17 (10.5): the state lines (at the start, each tour arrival,
     // time or weather step) and the sample 90 frames after each.
-    std::vector<std::string> trace_states_;
+    std::vector<terrain::TraceState> trace_states_;
     std::uint16_t trace_state_ = 0;
     terrain::TraceSampleSum trace_sample_;
     std::string trace_sample_why_;
@@ -1900,6 +1901,7 @@ private:
     bool clock_set_ = false;
     float clock_value_ = 0.0f;
     void stage_clock_frame(double delta);
+    [[nodiscard]] std::array<double, 2> cloud_offset() const noexcept { return cloud_drift_.off; }  // r19 (5.11)
     void motes_frame();
     void motes_hide();
     void motes_rebuild(terrain::AnchorCell cell, const terrain::MoteCaps& caps);
@@ -1939,6 +1941,17 @@ private:
     bool weather_auto_ = true;       // the kind came from auto (until a step)
     bool weather_chosen_ = false;
     terrain::WeatherAuto weather_auto_info_;
+    terrain::WeatherRegionSums weather_sums_;  // r19: per region, made at the first auto choice
+    bool weather_sums_made_ = false;
+    // r19 (5.11): the clouds' drift and the offset last given to the global.
+    terrain::CloudDrift cloud_drift_;
+    std::array<float, 2> cloud_off_set_{0.0f, 0.0f};
+    bool cloud_off_sent_ = false;
+    void cloud_drift_frame();
+    // r19 (8.1): auto at the head's area; true when the kind changed.
+    bool weather_choose_auto(const godot::Vector3& at);
+    // r19 (10.5): the tour text's time on screen for its label.
+    double tour_text_seconds_ = 8.0;
     terrain::PrecipAmounts precip_now_;
     int precip_quarter_ = -1;
     double flash_ = 0.0;
@@ -1947,7 +1960,7 @@ private:
         godot::Ref<godot::MultiMesh> mm;
         godot::Ref<godot::ShaderMaterial> mat;
         int per_cell = 0;
-        std::array<float, 8> uniforms{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // amount, drift x, z, colour r g b, min angle
+        std::array<float, 9> uniforms{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // amount, drift x, z, colour r g b, min angle, speed, width (r19)
     };
     std::array<PrecipSystem, 2> precip_{};  // rain, snow
     terrain::AnchorCell precip_cell_{-1, -1};

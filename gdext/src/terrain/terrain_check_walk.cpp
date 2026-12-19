@@ -537,9 +537,10 @@ void run_walk_checks_r3(TerrainPreview& preview, TerrainChecker& c, double x0, d
         const std::string text = preview.tour_text_now();
         godot::Label* label = preview.tour_label();
         const int size = label != nullptr ? label->get_theme_font_size("font_size") : 0;
-        preview.walk_check_tour_age(7.9);
+        const double secs = terrain::tour_text_seconds(text);  // r19: 8 s for a short text
+        preview.walk_check_tour_age(secs - 0.1);
         const bool still = preview.tour_text_shown();
-        preview.walk_check_tour_age(9.6);
+        preview.walk_check_tour_age(secs + 1.6);
         const bool gone = !preview.tour_text_shown();
         preview.walk_check_tour_step(1);
         const std::string second = preview.tour_text_now();

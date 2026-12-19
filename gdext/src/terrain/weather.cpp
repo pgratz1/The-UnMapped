@@ -77,6 +77,8 @@ const std::array<WeatherRow, WEATHER_COUNT> WEATHER_TABLE = {{
     {"rain", "rain", 0.20, 1.00, 0.25, 1.00, 5000, 200, 600, 600, Precip::rain, 1.0, 0.75, 0.14},
     {"storm", "storm", 0.12, 0.85, 0.20, 1.00, 3000, 100, 1000, 250, Precip::heavy, 1.0, 0.55, 0.18},
     {"snow", "snow", 0.25, 1.10, 0.30, 1.00, 2500, 100, 350, 500, Precip::snow, 1.0, 0.95, 0.12},
+    // r19: a storm that falls as snow; the storm's wind, a closer haze.
+    {"snowstorm", "snowstorm", 0.15, 1.00, 0.22, 1.00, 1500, 60, 1000, 250, Precip::blizzard, 1.0, 0.75, 0.15},
 }};
 
 const WeatherRow& weather_row(Weather w) noexcept {
@@ -138,8 +140,12 @@ Weather weather_from_climate(int u, std::int64_t rain_mm, std::int64_t temp_tent
             break;
         }
     }
-    if ((k == Weather::rain || k == Weather::storm) && temp_tenths <= 0) {
-        k = Weather::snow;
+    if (temp_tenths <= 0) {
+        if (k == Weather::rain) {
+            k = Weather::snow;
+        } else if (k == Weather::storm) {
+            k = Weather::snowstorm;  // r19
+        }
     }
     return k;
 }
@@ -152,20 +158,98 @@ std::optional<std::int64_t> layer_kernel_mean(std::span<const std::int16_t> laye
     return kernel_mean(layer, n, x, y, radius_m);
 }
 
-WeatherAuto weather_auto(std::uint64_t seed, int n, int x, int y, std::span<const std::uint16_t> rainfall, std::span<const std::int16_t> temperature) {
+WeatherArea weather_area(std::span<const std::uint16_t> region, int n, int x, int y) noexcept {
+    WeatherArea a;
+    const bool have = n > 0 && region.size() == static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
+    if (have && x >= 0 && y >= 0 && x < n && y < n) {
+        const int id = region[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)];
+        if (id > 0) {
+            a.region = true;
+            a.id = id;
+            return a;
+        }
+    }
+    a.bx = std::max(x, 0) / WEATHER_BLOCK_CELLS;
+    a.by = std::max(y, 0) / WEATHER_BLOCK_CELLS;
+    return a;
+}
+
+int weather_area_u(std::uint64_t seed, const WeatherArea& a) noexcept {
+    if (!a.region) {
+        return weather_u(seed, a.bx, a.by);
+    }
+    const auto h = static_cast<std::uint32_t>(mix64(seed ^ WEATHER_KEY ^ WEATHER_REGION_TAG ^ static_cast<std::uint64_t>(a.id)));
+    return static_cast<int>((static_cast<std::uint64_t>(h) * 1000u) >> 32);
+}
+
+WeatherRegionSums weather_region_sums(std::span<const std::uint16_t> region, std::span<const std::uint16_t> rainfall,
+                                      std::span<const std::int16_t> temperature) {
+    WeatherRegionSums s;
+    if (region.empty() || region.size() != rainfall.size() || region.size() != temperature.size()) {
+        return s;
+    }
+    std::uint16_t top = 0;
+    for (const std::uint16_t r : region) {
+        top = std::max(top, r);
+    }
+    const std::size_t m = static_cast<std::size_t>(top) + 1;
+    s.rain.assign(m, 0);
+    s.temp.assign(m, 0);
+    s.cells.assign(m, 0);
+    for (std::size_t i = 0; i < region.size(); ++i) {
+        const std::size_t r = region[i];
+        s.rain[r] += rainfall[i];
+        s.temp[r] += temperature[i];
+        s.cells[r] += 1;
+    }
+    return s;
+}
+
+WeatherAuto weather_auto(std::uint64_t seed, int n, int x, int y, std::span<const std::uint16_t> rainfall, std::span<const std::int16_t> temperature,
+                         std::span<const std::uint16_t> region, const WeatherRegionSums& sums) {
     WeatherAuto a;
-    a.u = weather_u(seed, x, y);
-    const std::optional<std::int64_t> r = layer_kernel_mean(rainfall, n, x, y, WEATHER_KERNEL_M);
-    const std::optional<std::int64_t> t = layer_kernel_mean(temperature, n, x, y, WEATHER_KERNEL_M);
-    if (!r || !t) {
+    a.area = weather_area(region, n, x, y);
+    a.u = weather_area_u(seed, a.area);
+    const std::size_t nn = n > 0 ? static_cast<std::size_t>(n) * static_cast<std::size_t>(n) : 0;
+    if (nn == 0 || rainfall.size() != nn || temperature.size() != nn) {
         return a;  // clear, and the status says so
     }
+    std::int64_t sr = 0;
+    std::int64_t st = 0;
+    std::int64_t c = 0;
+    const auto id = static_cast<std::size_t>(a.area.id);
+    if (a.area.region && id < sums.cells.size() && sums.cells[id] > 0) {
+        sr = sums.rain[id];
+        st = sums.temp[id];
+        c = sums.cells[id];
+    } else {
+        if (a.area.region) {
+            a.area = WeatherArea{false, 0, x / WEATHER_BLOCK_CELLS, y / WEATHER_BLOCK_CELLS};  // no sums: the block
+            a.u = weather_area_u(seed, a.area);
+        }
+        const int x0 = a.area.bx * WEATHER_BLOCK_CELLS;
+        const int y0 = a.area.by * WEATHER_BLOCK_CELLS;
+        for (int qy = y0; qy < std::min(y0 + WEATHER_BLOCK_CELLS, n); ++qy) {
+            for (int qx = x0; qx < std::min(x0 + WEATHER_BLOCK_CELLS, n); ++qx) {
+                const std::size_t i = static_cast<std::size_t>(qy) * static_cast<std::size_t>(n) + static_cast<std::size_t>(qx);
+                sr += rainfall[i];
+                st += temperature[i];
+                ++c;
+            }
+        }
+    }
+    if (c == 0) {
+        return a;
+    }
     a.layers = true;
-    a.rain_mm = *r;
-    a.temp_tenths = *t;
-    a.kind = weather_from_climate(a.u, *r, *t);
-    a.from_storm = a.kind == Weather::snow && weather_from_climate(a.u, *r, 1) == Weather::storm;
+    a.rain_mm = sr / c;
+    a.temp_tenths = st / c;
+    a.kind = weather_from_climate(a.u, a.rain_mm, a.temp_tenths);
     return a;
+}
+
+std::string weather_area_text(const WeatherArea& a) {
+    return a.region ? "region " + std::to_string(a.id) : "block " + std::to_string(a.bx) + " " + std::to_string(a.by);
 }
 
 // --- 8.2 applied -----------------------------------------------------------------------------------
@@ -250,6 +334,9 @@ int precip_per_cell(Precip p, bool vr) noexcept {
         case Precip::snow:
             n = SNOW_PER_CELL;
             break;
+        case Precip::blizzard:
+            n = BLIZZARD_PER_CELL;
+            break;
         case Precip::none:
             break;
     }
@@ -263,9 +350,11 @@ PrecipAmounts precip_amounts(const WeatherRow& w, int sigma_pm, int canopy_w, st
     if (w.precip == Precip::none) {
         return a;
     }
-    const int sigma = w.precip == Precip::snow ? 1000 : std::clamp(sigma_pm, 0, 1000);
+    const bool all_snow = w.precip == Precip::snow || w.precip == Precip::blizzard;
+    const int sigma = all_snow ? 1000 : std::clamp(sigma_pm, 0, 1000);
     a.sigma_pm = sigma;
-    a.rain_kind = w.precip == Precip::snow ? Precip::none : w.precip;
+    a.rain_kind = all_snow ? Precip::none : w.precip;
+    a.snow_heavy = w.precip == Precip::heavy || w.precip == Precip::blizzard;  // r19
     if (!on || above_mm > static_cast<std::int64_t>(PRECIP_HIDE_ABOVE_M * 1000.0)) {
         return a;
     }
@@ -313,9 +402,38 @@ DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std
     return p;
 }
 
-std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow) noexcept {
-    const double k = static_cast<double>(std::clamp(strength_pm, 0, 1000)) / 1000.0 * (snow ? SNOW_DRIFT_MPS : RAIN_SLANT_MPS);
+std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow, bool heavy) noexcept {
+    const double m = snow ? (heavy ? BLIZZARD_DRIFT_MPS : SNOW_DRIFT_MPS) : RAIN_SLANT_MPS;
+    const double k = static_cast<double>(std::clamp(strength_pm, 0, 1000)) / 1000.0 * m;
     return {dir[0] * k, dir[1] * k};
+}
+
+int snow_per_cell(bool heavy, bool vr) noexcept { return precip_per_cell(heavy ? Precip::blizzard : Precip::snow, vr); }
+
+double snow_speed(bool heavy) noexcept { return heavy ? BLIZZARD_SPEED_MPS : SNOW_SPEED_MPS; }
+
+// --- 5.11 (r19) ---------------------------------------------------------------------------------------
+
+double cloud_speed_mps(int strength_pm, bool wind_on) noexcept {
+    if (!wind_on) {
+        return 0.0;
+    }
+    return CLOUD_SPEED_BASE_MPS + CLOUD_SPEED_WIND_MPS * static_cast<double>(std::clamp(strength_pm, 0, 1000)) / 1000.0;
+}
+
+void cloud_drift_step(CloudDrift& d, double t, std::array<double, 2> dir, double speed_mps) noexcept {
+    const double k = speed_mps / 1000.0;
+    if (!d.set || t <= d.t) {
+        if (!d.set || t != d.t) {
+            d.off = {dir[0] * k * t, dir[1] * k * t};
+        }
+    } else {
+        const double dt = t - d.t;
+        d.off[0] += dir[0] * k * dt;
+        d.off[1] += dir[1] * k * dt;
+    }
+    d.set = true;
+    d.t = t;
 }
 
 namespace {
@@ -452,7 +570,8 @@ std::string weather_status_text(const WeatherStatus& s) {
     }
     std::string out = std::string("weather ") + weather_word(s.kind);
     if (s.from_auto) {
-        out += s.layers ? " (auto: " + std::to_string(s.rain_mm) + " mm, " + tenths_c(s.temp_tenths) + ")" : " (auto: no climate layers)";
+        const std::string area = s.area.empty() ? std::string() : s.area + ", ";
+        out += s.layers ? " (auto: " + area + std::to_string(s.rain_mm) + " mm, " + tenths_c(s.temp_tenths) + ")" : " (auto: no climate layers)";
     }
     const Precip p = weather_row(s.kind).precip;
     if ((p == Precip::rain || p == Precip::heavy) && s.sigma_pm > 0) {

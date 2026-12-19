@@ -27,6 +27,7 @@
 #include <string>
 #include <string_view>
 #include <thread>
+#include <utility>
 #include <vector>
 
 namespace unmapped::terrain {
@@ -97,18 +98,6 @@ struct TraceHeader {
 // "end\n"; newlines in values become spaces.
 [[nodiscard]] std::string trace_header_text(const TraceHeader& h);
 
-struct TraceFile {
-    TraceHeader header;
-    std::vector<TraceRecord> records;
-    std::size_t trailing_bytes = 0;  // a part record at the end (a cut write)
-    std::string error;               // empty when read
-    // V3D-14 r17: the state lines of the run (not in the file: the writer's
-    // process fills them before the summary), listed at its end.
-    std::vector<std::string> states;
-};
-
-// --- V3D-14 r17 (10.5): state and sample lines ------------------------------------------------
-
 struct TraceState {
     std::string quality;          // "vr"
     int lod_scale_pm = 1000, impostor_scale_pm = 1000;
@@ -130,6 +119,28 @@ struct TraceState {
 };
 // "quality vr (lod scale 0.50, ...), eye 2368 x 2536 (vr proxy), time 13:32, weather clear, wind 0.25, motes 0/0, precip 0"
 [[nodiscard]] std::string trace_state_text(const TraceState& s);
+// r19 (10.5): the state as items, in the order of trace_state_text: key and
+// text ("time" -> "time 18:00"); and the items of `now` that differ from
+// `before`, joined by ", " ("time 18:00, precip 5688"), or "no change".
+[[nodiscard]] std::vector<std::pair<std::string, std::string>> trace_state_items(const TraceState& s);
+[[nodiscard]] std::string trace_state_changes(const TraceState& before, const TraceState& now);
+
+
+struct TraceFile {
+    TraceHeader header;
+    std::vector<TraceRecord> records;
+    std::size_t trailing_bytes = 0;  // a part record at the end (a cut write)
+    std::string error;               // empty when read
+    // V3D-14 r17: the states of the run (not in the file: the writer's
+    // process fills them before the summary). r19: the summary lists state 0
+    // in full and then only the states a worst line refers to, each as its
+    // changes since the state listed before it.
+    std::vector<TraceState> states;
+};
+
+// --- V3D-14 r17 (10.5): state and sample lines ------------------------------------------------
+
+
 struct TraceSampleSum {
     std::uint32_t frames = 0;
     std::uint64_t gpu_us = 0, gpu_max_us = 0;

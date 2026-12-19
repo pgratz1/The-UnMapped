@@ -53,8 +53,7 @@ std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec()
 constexpr std::size_t WALK_CACHE_CELLS = 64;  // 6.4
 constexpr double WALK_PREFETCH_ABOVE_M = 64.0; // r3: flying this low, the cells round the feet are built too
 constexpr double WALK_HOLD_REACH_M = 1.0;      // r3: the cells of points this near the feet must be built to move
-constexpr double TOUR_TEXT_SECONDS = 8.0;      // r3 (item 5): the tour text's time on screen, then
-constexpr double TOUR_TEXT_FADE_SECONDS = 1.5; // its fade
+constexpr double TOUR_TEXT_FADE_SECONDS = 1.5; // r3 (item 5): the tour text's fade (r19: its time is terrain::tour_text_seconds)
 constexpr int WALK_AHEAD = 2;                 // the 5 x 5 cells round the player
 
 std::string ms2(std::uint64_t usec) {
@@ -1330,6 +1329,7 @@ void TerrainPreview::flat_tour_text(const std::string& text) {
     tour_label_->set_modulate(godot::Color(1.0f, 1.0f, 1.0f, 1.0f));
     tour_label_->set_visible(true);  // shown with the texts hidden too (F1, H, --hud off)
     tour_label_since_us_ = now_usec();
+    tour_text_seconds_ = terrain::tour_text_seconds(text);  // r19: by length, 8 to 30 s
 }
 
 void TerrainPreview::flat_tour_text_frame() {
@@ -1337,11 +1337,11 @@ void TerrainPreview::flat_tour_text_frame() {
         return;
     }
     const double t = static_cast<double>(now_usec() - tour_label_since_us_) * 1.0e-6;
-    if (t >= TOUR_TEXT_SECONDS + TOUR_TEXT_FADE_SECONDS) {
+    if (t >= tour_text_seconds_ + TOUR_TEXT_FADE_SECONDS) {
         tour_label_->set_visible(false);
         return;
     }
-    const double a = t <= TOUR_TEXT_SECONDS ? 1.0 : 1.0 - (t - TOUR_TEXT_SECONDS) / TOUR_TEXT_FADE_SECONDS;
+    const double a = t <= tour_text_seconds_ ? 1.0 : 1.0 - (t - tour_text_seconds_) / TOUR_TEXT_FADE_SECONDS;
     tour_label_->set_modulate(godot::Color(1.0f, 1.0f, 1.0f, static_cast<float>(a)));
 }
 

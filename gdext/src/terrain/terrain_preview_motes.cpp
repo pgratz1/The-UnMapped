@@ -44,6 +44,21 @@ void TerrainPreview::stage_clock_frame(double delta) {
     }
 }
 
+void TerrainPreview::cloud_drift_frame() {
+    // 5.11 (r19): the offset summed over the clock's steps at the wind's
+    // present speed (no jump when the strength changes); still with the
+    // wind off (--wind off, Alt+Z, --look-v3d13 wind) and when the clock
+    // stands (--wind-time, scripted pictures, checks).
+    const double v = terrain::cloud_speed_mps(wind_strength_now_, wind_on());
+    terrain::cloud_drift_step(cloud_drift_, static_cast<double>(clock_value_), {static_cast<double>(wind_dir_.x), static_cast<double>(wind_dir_.z)}, v);
+    const std::array<float, 2> off = {static_cast<float>(cloud_drift_.off[0]), static_cast<float>(cloud_drift_.off[1])};
+    if (!cloud_off_sent_ || off != cloud_off_set_) {
+        cloud_off_sent_ = true;
+        cloud_off_set_ = off;
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(CLOUD_OFF_GLOBAL, godot::Vector2(off[0], off[1]));
+    }
+}
+
 void TerrainPreview::motes_frame() {
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
         motes_update(view->get_global_position(), false);

@@ -24,8 +24,8 @@
 using namespace unmapped::terrain;
 
 TEST_CASE("U460 weather table, names, parse, refusal and steps (8.1, 8.2 r17)") {
-    CHECK(WEATHER_COUNT == 6);
-    const char* names[] = {"clear", "light-clouds", "overcast", "rain", "storm", "snow"};
+    CHECK(WEATHER_COUNT == 7);
+    const char* names[] = {"clear", "light-clouds", "overcast", "rain", "storm", "snow", "snowstorm"};
     for (int i = 0; i < WEATHER_COUNT; ++i) {
         CHECK(parse_weather(names[i]) == i);
         CHECK(std::string(weather_name(static_cast<Weather>(i))) == names[i]);
@@ -33,7 +33,7 @@ TEST_CASE("U460 weather table, names, parse, refusal and steps (8.1, 8.2 r17)") 
     CHECK(parse_weather("auto") == -1);
     CHECK_FALSE(parse_weather("x").has_value());
     CHECK_FALSE(parse_weather("light").has_value());
-    CHECK(std::string("--weather x") + WEATHER_REFUSAL == "--weather x: auto, clear, light-clouds, overcast, rain, storm, snow");
+    CHECK(std::string("--weather x") + WEATHER_REFUSAL == "--weather x: auto, clear, light-clouds, overcast, rain, storm, snow, snowstorm");
     CHECK(std::string(weather_word(Weather::light_clouds)) == "light clouds");
     // The spectrum: forward through all six and back.
     Weather w = Weather::clear;
@@ -41,7 +41,7 @@ TEST_CASE("U460 weather table, names, parse, refusal and steps (8.1, 8.2 r17)") 
         w = weather_step(w, 1);
         CHECK(static_cast<int>(w) == i % WEATHER_COUNT);
     }
-    CHECK(weather_step(Weather::clear, -1) == Weather::snow);
+    CHECK(weather_step(Weather::clear, -1) == Weather::snowstorm);  // r19
     CHECK(weather_step(Weather::light_clouds, -1) == Weather::clear);
     // Rows: clear and light clouds bright and without precipitation or grey;
     // the cover rises along the spectrum to overcast.
@@ -62,6 +62,8 @@ TEST_CASE("U460 weather table, names, parse, refusal and steps (8.1, 8.2 r17)") 
     CHECK(weather_row(Weather::rain).precip == Precip::rain);
     CHECK(weather_row(Weather::storm).precip == Precip::heavy);
     CHECK(weather_row(Weather::snow).precip == Precip::snow);
+    CHECK(weather_row(Weather::snowstorm).precip == Precip::blizzard);  // r19
+    CHECK(weather_row(Weather::snowstorm).wind_base_pm == 1000);
     CHECK(weather_row(Weather::storm).wind_base_pm == 1000);
     CHECK(weather_row(Weather::rain).fog_end == 5000);
     // The base of 6.5 under a weather; the sky's grey hides discs and stars.
@@ -119,16 +121,24 @@ TEST_CASE("U461 auto: shares, bands, cumulative choice, snow (8.1 r17)") {
     CHECK(rainfall_band(900) == 2);
     CHECK(rainfall_band(1499) == 2);
     CHECK(rainfall_band(1500) == 3);
+    // r19 shares (450, 300, 180, 70, 0) in the driest band.
     CHECK(weather_from_climate(0, 300, 100) == Weather::clear);
-    CHECK(weather_from_climate(399, 300, 100) == Weather::clear);
-    CHECK(weather_from_climate(400, 300, 100) == Weather::light_clouds);
-    CHECK(weather_from_climate(649, 300, 100) == Weather::light_clouds);
-    CHECK(weather_from_climate(650, 300, 100) == Weather::overcast);
-    CHECK(weather_from_climate(900, 300, 100) == Weather::rain);
+    CHECK(weather_from_climate(449, 300, 100) == Weather::clear);
+    CHECK(weather_from_climate(450, 300, 100) == Weather::light_clouds);
+    CHECK(weather_from_climate(749, 300, 100) == Weather::light_clouds);
+    CHECK(weather_from_climate(750, 300, 100) == Weather::overcast);
+    CHECK(weather_from_climate(930, 300, 100) == Weather::rain);
     CHECK(weather_from_climate(999, 300, 100) == Weather::rain);  // no storm in the driest band
+    CHECK(weather_from_climate(959, 800, 100) == Weather::rain);
+    CHECK(weather_from_climate(960, 800, 100) == Weather::storm);  // 40 per mille at 500 to 899 mm
     CHECK(weather_from_climate(999, 1600, 100) == Weather::storm);
-    CHECK(weather_from_climate(999, 1600, 0) == Weather::snow);
-    CHECK(weather_from_climate(900, 300, -5) == Weather::snow);
+    CHECK(weather_from_climate(999, 1600, 0) == Weather::snowstorm);  // r19
+    CHECK(weather_from_climate(930, 300, -5) == Weather::snow);
+    // r19: storm under 10 % below the wettest band, the fair kinds the most common there.
+    for (std::size_t b = 0; b < 3; ++b) {
+        CHECK(WEATHER_SHARES[b][4] < 100);
+        CHECK(WEATHER_SHARES[b][0] + WEATHER_SHARES[b][1] > std::max({WEATHER_SHARES[b][2], WEATHER_SHARES[b][3]}));
+    }
     CHECK(weather_from_climate(0, 1600, -50) == Weather::clear);
     // u from the key.
     const std::uint64_t seed = 42;
@@ -147,11 +157,14 @@ TEST_CASE("U461 auto: shares, bands, cumulative choice, snow (8.1 r17)") {
     const auto m = layer_kernel_mean(std::span<const std::int16_t>(temp), n, 10, 10, WEATHER_KERNEL_M);
     REQUIRE(m.has_value());
     CHECK(*m < 64);
-    const WeatherAuto a = weather_auto(seed, n, 30, 30, rain, temp);
+    // r19: no region layer: the 64-cell block, its means.
+    const WeatherAuto a = weather_auto(seed, n, 30, 30, rain, temp, {}, WeatherRegionSums{});
     CHECK(a.layers);
+    CHECK_FALSE(a.area.region);
     CHECK(a.rain_mm == 1200);
+    CHECK(a.u == weather_u(seed, 0, 0));
     CHECK(a.kind == weather_from_climate(a.u, 1200, a.temp_tenths));
-    const WeatherAuto none = weather_auto(seed, n, 30, 30, {}, temp);
+    const WeatherAuto none = weather_auto(seed, n, 30, 30, {}, temp, {}, WeatherRegionSums{});
     CHECK_FALSE(none.layers);
     CHECK(none.kind == Weather::clear);
 }
@@ -232,6 +245,12 @@ TEST_CASE("U463 amounts, canopy, height, counts (8.3, 8.4 r17)") {
     CHECK(precip_per_cell(Precip::heavy, true) == 240);
     CHECK(precip_per_cell(Precip::snow, true) == 200);
     CHECK(precip_per_cell(Precip::none, false) == 0);
+    CHECK(precip_per_cell(Precip::blizzard, false) == 2000);  // r19
+    CHECK(precip_per_cell(Precip::blizzard, true) == 1000);
+    CHECK(snow_per_cell(true, true) == 1000);
+    CHECK(snow_per_cell(false, true) == 200);
+    CHECK(snow_speed(true) == BLIZZARD_SPEED_MPS);
+    CHECK(snow_speed(false) == SNOW_SPEED_MPS);
     CHECK(precip_canopy_pm(0) == 1000);
     CHECK(precip_canopy_pm(1000) == 250);
     CHECK(precip_canopy_pm(500) == 625);
@@ -260,6 +279,15 @@ TEST_CASE("U463 amounts, canopy, height, counts (8.3, 8.4 r17)") {
     CHECK(a.snow_pm == 1000);
     CHECK(a.rain_pm == 0);
     CHECK(a.sigma_pm == 1000);
+    CHECK_FALSE(a.snow_heavy);
+    a = precip_amounts(weather_row(Weather::snowstorm), 0, 0, 1700, true);  // r19
+    CHECK(a.snow_pm == 1000);
+    CHECK(a.rain_pm == 0);
+    CHECK(a.snow_heavy);
+    a = precip_amounts(weather_row(Weather::storm), 300, 0, 1700, true);  // a storm at height: its snow is a blizzard
+    CHECK(a.snow_pm == 300);
+    CHECK(a.rain_pm == 700);
+    CHECK(a.snow_heavy);
     a = precip_amounts(weather_row(Weather::overcast), 0, 0, 1700, true);
     CHECK(a.rain_pm == 0);
     CHECK(a.snow_pm == 0);
@@ -343,6 +371,9 @@ TEST_CASE("U465 status items of 10.4 r17") {
     CHECK(weather_status_text(s) == "weather rain (auto: 1130 mm, 6.4 C)");
     s.sigma_pm = 400;
     CHECK(weather_status_text(s) == "weather rain (auto: 1130 mm, 6.4 C), snow 0.40 here");
+    s.area = "region 6";  // r19
+    CHECK(weather_status_text(s) == "weather rain (auto: region 6, 1130 mm, 6.4 C), snow 0.40 here");
+    s.area.clear();
     s.layers = false;
     s.kind = Weather::clear;
     CHECK(weather_status_text(s) == "weather clear (auto: no climate layers)");
@@ -419,11 +450,22 @@ TEST_CASE("U466 trace v2 record, v1 still read, incident lines carry the counter
     TraceFile f2 = parse_trace(b2);
     CHECK(f2.error.empty());
     REQUIRE(f2.records.size() == 5);
-    f2.states = {"quality vr (...)", "quality vr (..), weather rain"};
+    // r19: state 0 in full, then only the states a worst line names, as changes.
+    TraceState st;
+    st.quality = "vr";
+    st.time = "13:32";
+    st.weather = "clear";
+    f2.states = {st, st, st, st};
+    f2.states[1].time = "18:00";
+    f2.states[3].time = "18:00";
+    f2.states[3].weather = "rain";
     const std::string sum = trace_summary_text(f2);
     CHECK(sum.find("worst own 1 at") != std::string::npos);
     CHECK(sum.find("calls 2210, primitives 3.42 M, objects 1890, motes 24/14, precip 3000, state 3") != std::string::npos);
-    CHECK(sum.find("UNMAPPED-VR-TRACE: state 1: quality vr (..), weather rain\n") != std::string::npos);
+    CHECK(sum.find("UNMAPPED-VR-TRACE: state 0: " + trace_state_text(st) + "\n") != std::string::npos);
+    CHECK(sum.find("UNMAPPED-VR-TRACE: state 3 (since state 0): time 18:00, weather rain\n") != std::string::npos);
+    CHECK(sum.find("state 1") == std::string::npos);
+    CHECK(sum.find("state 2") == std::string::npos);
 }
 
 TEST_CASE("U467 state and sample line texts (10.5 r17)") {
@@ -463,4 +505,87 @@ TEST_CASE("U467 state and sample line texts (10.5 r17)") {
         sum.add(r);
     }
     CHECK(trace_sample_text(sum) == "gpu mean 7.72 ms, max 9.10 ms; calls 2210, primitives 3.42 M, objects 1890 (means of 90 frames)");
+}
+
+TEST_CASE("U468 r19: state changes, cloud drift, weather areas, snowstorm, tour text time") {
+    // 10.5: the changes since the state before.
+    TraceState a;
+    a.quality = "vr";
+    a.time = "13:32";
+    a.weather = "storm";
+    a.wind_pm = 1000;
+    TraceState b = a;
+    CHECK(trace_state_changes(a, b) == "no change");
+    b.time = "18:00";
+    b.precip = 5688;
+    CHECK(trace_state_changes(a, b) == "time 18:00, precip 5688");
+    b.shadow_atlas = 4096;
+    CHECK(trace_state_changes(a, b) == "atlas 4096, time 18:00, precip 5688");
+    CHECK(trace_state_items(a).size() == 23);
+    // 5.11: speeds, still with the wind off; the offset summed over the clock.
+    CHECK(cloud_speed_mps(250, true) == doctest::Approx(14.0));
+    CHECK(cloud_speed_mps(1000, true) == doctest::Approx(32.0));
+    CHECK(cloud_speed_mps(1000, false) == 0.0);
+    CloudDrift d;
+    cloud_drift_step(d, 10.0, {0.0, -1.0}, 14.0);
+    CHECK(d.off[1] == doctest::Approx(-0.14));  // the first step: v t
+    cloud_drift_step(d, 20.0, {0.0, -1.0}, 32.0);
+    CHECK(d.off[1] == doctest::Approx(-0.14 - 0.32));  // a change of speed: no jump
+    cloud_drift_step(d, 20.0, {0.0, -1.0}, 32.0);
+    CHECK(d.off[1] == doctest::Approx(-0.46));  // the clock stands: still
+    cloud_drift_step(d, 5.0, {0.0, -1.0}, 32.0);
+    CHECK(d.off[1] == doctest::Approx(-0.16));  // set back: v t
+    CloudDrift frozen;
+    cloud_drift_step(frozen, 0.0, {0.0, -1.0}, 32.0);
+    CHECK(frozen.off[0] == 0.0);
+    CHECK(frozen.off[1] == 0.0);
+    // 8.1: a region's cells share one u and the region's means; the sea (id 0) takes blocks.
+    const int n = 128;
+    std::vector<std::uint16_t> region(static_cast<std::size_t>(n * n), 0);
+    std::vector<std::uint16_t> rain(static_cast<std::size_t>(n * n), 700);
+    std::vector<std::int16_t> temp(static_cast<std::size_t>(n * n), 80);
+    for (int y = 10; y < 50; ++y) {
+        for (int x = 10; x < 90; ++x) {
+            const auto i = static_cast<std::size_t>(y * n + x);
+            region[i] = 3;
+            rain[i] = static_cast<std::uint16_t>(x < 50 ? 1000 : 2000);
+        }
+    }
+    const WeatherRegionSums sums = weather_region_sums(region, rain, temp);
+    REQUIRE(sums.cells.size() == 4);
+    CHECK(sums.cells[3] == 40 * 80);
+    const std::uint64_t seed = 42;
+    const WeatherAuto r1 = weather_auto(seed, n, 12, 12, rain, temp, region, sums);
+    const WeatherAuto r2 = weather_auto(seed, n, 88, 48, rain, temp, region, sums);
+    CHECK(r1.area.region);
+    CHECK(r1.area.id == 3);
+    CHECK(r1.u == r2.u);
+    CHECK(r1.kind == r2.kind);
+    CHECK(r1.rain_mm == 1500);
+    CHECK(r1.u == weather_area_u(seed, WeatherArea{true, 3, 0, 0}));
+    CHECK(weather_area_text(r1.area) == "region 3");
+    const WeatherAuto s1 = weather_auto(seed, n, 100, 100, rain, temp, region, sums);
+    CHECK_FALSE(s1.area.region);
+    CHECK(s1.area.bx == 1);
+    CHECK(s1.area.by == 1);
+    CHECK(weather_area_text(s1.area) == "block 1 1");
+    CHECK(s1.rain_mm == 700);
+    // Over many regions the kinds vary and storm stays rare at ordinary rainfall.
+    std::array<int, WEATHER_COUNT> count{};
+    for (int id = 1; id <= 400; ++id) {
+        const int u = weather_area_u(seed, WeatherArea{true, id, 0, 0});
+        ++count[static_cast<std::size_t>(weather_from_climate(u, 700, 80))];
+    }
+    CHECK(count[0] + count[1] > 200);
+    CHECK(count[4] < 40);
+    // Tour text: 8 s up to 12 words, 0.4 s a word beyond, at most 30 s.
+    CHECK(text_word_count("1/8 1 Meadow, auto weather") == 5);
+    CHECK(tour_text_seconds("1/2 first stop") == 8.0);
+    CHECK(tour_text_seconds("a b c d e f g h i j k l") == 8.0);
+    CHECK(tour_text_seconds("a b c d e f g h i j k l m n m") == doctest::Approx(9.2));
+    std::string many;
+    for (int i = 0; i < 100; ++i) {
+        many += "word ";
+    }
+    CHECK(tour_text_seconds(many) == 30.0);
 }

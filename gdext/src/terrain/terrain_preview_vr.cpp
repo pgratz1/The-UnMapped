@@ -1113,7 +1113,7 @@ void TerrainPreview::vr_tour_panel(const std::string& text) {
     tour_panel_->set_global_transform(godot::Transform3D(godot::Basis(godot::Vector3(0.0f, 1.0f, 0.0f), static_cast<float>(yaw)), at));
     tour_panel_->set_text(to_godot(text));
     tour_panel_->set_visible(true);
-    tour_panel_until_us_ = now_usec() + static_cast<std::uint64_t>(terrain::VR_TOUR_PANEL_SECONDS * 1.0e6);
+    tour_panel_until_us_ = now_usec() + static_cast<std::uint64_t>(terrain::tour_text_seconds(text) * 1.0e6);  // r19
     if (!vr_test_tour_frames_.empty()) {
         // Test only: where the panel stands against the head.
         const godot::Vector3 head = vr_session_.head()->get_global_transform().origin;

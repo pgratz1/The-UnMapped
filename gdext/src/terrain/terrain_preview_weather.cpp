@@ -53,17 +53,15 @@ double TerrainPreview::weather_shadow_factor() const noexcept {
 }
 
 void TerrainPreview::weather_open() {
-    // 8.1: once per run, at the start cell (a reopen keeps the choice).
+    // 8.1: at the start cell (a reopen keeps the choice); r19: and again at
+    // each jump while the weather is auto (weather_choose_auto).
     if (!weather_chosen_ && scene_.layout) {
         if (weather_opt_ >= 0) {
             weather_ = static_cast<terrain::Weather>(weather_opt_);
             weather_auto_ = false;
         } else {
-            const int n = scene_.layout->n;
-            const terrain::AnchorCell c = terrain::anchor_head_cell(to_mm(start_.x), to_mm(start_.z), n);
-            weather_auto_info_ = terrain::weather_auto(scene_.seed, n, c.x, c.y, scene_.rainfall, scene_.temperature);
-            weather_ = weather_auto_info_.kind;
             weather_auto_ = true;
+            weather_choose_auto(godot::Vector3(start_.x, 0.0f, start_.z));
         }
         weather_chosen_ = true;
     }
@@ -75,13 +73,28 @@ void TerrainPreview::weather_open() {
     apply_fog();
 }
 
+bool TerrainPreview::weather_choose_auto(const godot::Vector3& at) {
+    // r19 (8.1): the area (land region, else a 64-cell block) holding the
+    // place chooses; the region sums are made once (one pass over the map).
+    if (!weather_auto_ || !scene_.layout) {
+        return false;
+    }
+    if (!weather_sums_made_) {
+        weather_sums_ = terrain::weather_region_sums(scene_.region, scene_.rainfall, scene_.temperature);
+        weather_sums_made_ = true;
+    }
+    const int n = scene_.layout->n;
+    const terrain::AnchorCell c = terrain::anchor_head_cell(to_mm(at.x), to_mm(at.z), n);
+    const terrain::Weather before = weather_;
+    weather_auto_info_ = terrain::weather_auto(scene_.seed, n, c.x, c.y, scene_.rainfall, scene_.temperature, scene_.region, weather_sums_);
+    weather_ = weather_auto_info_.kind;
+    return weather_ != before;
+}
+
 void TerrainPreview::weather_apply_values() {
     // 8.2's wind base (7.1) and mist (7.5): the one input each that part 4 sets.
     const terrain::WeatherRow* w = weather_now();
-    wind_base_pm_ = w != nullptr ? w->wind_base_pm : terrain::WIND_BASE_PM;
-    if (w != nullptr && weather_auto_ && weather_auto_info_.from_storm && weather_ == terrain::Weather::snow) {
-        wind_base_pm_ = terrain::weather_row(terrain::Weather::storm).wind_base_pm;  // 8.1: a storm turned to snow keeps its wind
-    }
+    wind_base_pm_ = w != nullptr ? w->wind_base_pm : terrain::WIND_BASE_PM;  // r19: a storm turned to snow is the snowstorm, with the storm's wind
     mist_weather_pm_ = w != nullptr ? w->mist_pm : 1000;
 }
 
@@ -123,6 +136,7 @@ std::string TerrainPreview::weather_status() const {
     s.layers = weather_auto_info_.layers;
     s.rain_mm = weather_auto_info_.rain_mm;
     s.temp_tenths = weather_auto_info_.temp_tenths;
+    s.area = weather_auto_ ? terrain::weather_area_text(weather_auto_info_.area) : std::string();
     s.sigma_pm = precip_now_.sigma_pm;
     s.precip_off = !precip_opt_;
     s.lightning_off = !lightning_opt_;
@@ -205,7 +219,7 @@ void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
     for (int k = 0; k < 2; ++k) {
         PrecipSystem& s = precip_[static_cast<std::size_t>(k)];
         const int amount = k == 0 ? precip_now_.rain_pm : precip_now_.snow_pm;
-        const int per_cell = terrain::precip_per_cell(k == 0 ? precip_now_.rain_kind : terrain::Precip::snow, vr);
+        const int per_cell = k == 0 ? terrain::precip_per_cell(precip_now_.rain_kind, vr) : terrain::snow_per_cell(precip_now_.snow_heavy, vr);  // r19
         if (amount <= 0 || per_cell <= 0) {
             if (s.node != nullptr && s.node->is_visible()) {
                 s.node->set_visible(false);
@@ -230,7 +244,8 @@ void TerrainPreview::precip_set_uniforms(int kind) {
     // The drift from the wind (strength in steps of 50 per mille, so the
     // drops do not creep while the moods change the strength).
     const int strength = wind_strength_now_ / 50 * 50;
-    const std::array<double, 2> drift = terrain::precip_drift({wind_dir_.x, wind_dir_.z}, strength, snow);
+    const std::array<double, 2> drift = terrain::precip_drift({wind_dir_.x, wind_dir_.z}, strength, snow, snow && precip_now_.snow_heavy);
+    const double speed = snow ? terrain::snow_speed(precip_now_.snow_heavy) : terrain::RAIN_SPEED_MPS;  // r19: a blizzard falls faster
     // The colour follows the light level and the weather's grey (8.4 r17).
     const terrain::MoodLook ml = mood_look_now();
     const double lvl = time_moves_sun() ? terrain::mood_light_level(sky_state_now().light) : 1.0;
@@ -246,8 +261,10 @@ void TerrainPreview::precip_set_uniforms(int kind) {
             min_angle = std::max(min_angle, terrain::PRECIP_MIN_PIXELS * static_cast<double>(camera_->get_fov()) * 3.14159265358979323846 / 180.0 / h);
         }
     }
-    const std::array<float, 8> want = {static_cast<float>(amount) / 1000.0f, static_cast<float>(drift[0]), static_cast<float>(drift[1]),
-                                       static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2]), static_cast<float>(min_angle), 0.0f};
+    const std::array<float, 9> want = {static_cast<float>(amount) / 1000.0f, static_cast<float>(drift[0]), static_cast<float>(drift[1]),
+                                       static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2]), static_cast<float>(min_angle),
+                                       static_cast<float>(speed),
+                                       static_cast<float>(snow ? (precip_now_.snow_heavy ? terrain::BLIZZARD_SIZE_M : terrain::SNOW_SIZE_M) : terrain::RAIN_WIDTH_M)};
     if (want == s.uniforms) {
         return;
     }
@@ -262,6 +279,12 @@ void TerrainPreview::precip_set_uniforms(int kind) {
     }
     if (want[6] != s.uniforms[6]) {
         s.mat->set_shader_parameter("min_angle", want[6]);
+    }
+    if (want[7] != s.uniforms[7]) {
+        s.mat->set_shader_parameter("speed", want[7]);
+    }
+    if (want[8] != s.uniforms[8]) {
+        s.mat->set_shader_parameter("width", want[8]);  // r19: a blizzard's flakes are larger
     }
     s.uniforms = want;
 }

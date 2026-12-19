@@ -677,8 +677,27 @@ std::string trace_summary_text(const TraceFile& file) {
     const TraceHistogram h = trace_histogram(recs);
     s += band_line("by turn rate (deg/s)", TURN_BANDS, h.turn_frames, h.turn_late, h.turn_own);
     s += band_line("by speed (m/s)", SPEED_BANDS, h.speed_frames, h.speed_late, h.speed_own);
-    for (std::size_t k = 0; k < file.states.size(); ++k) {
-        s += std::string(TRACE_PREFIX) + "state " + std::to_string(k) + ": " + file.states[k] + "\n";
+    // r19: state 0 in full, then the states a worst line names, each as its
+    // changes since the one listed before it.
+    if (!file.states.empty()) {
+        std::vector<std::size_t> named;
+        for (const TraceMetric metric : {TraceMetric::interval, TraceMetric::own}) {
+            for (const TraceIncident& inc : trace_incidents(recs, metric)) {
+                const std::size_t k = recs[inc.worst].state;
+                if (k > 0 && k < file.states.size()) {
+                    named.push_back(k);
+                }
+            }
+        }
+        std::sort(named.begin(), named.end());
+        named.erase(std::unique(named.begin(), named.end()), named.end());
+        s += std::string(TRACE_PREFIX) + "state 0: " + trace_state_text(file.states[0]) + "\n";
+        std::size_t prev = 0;
+        for (const std::size_t k : named) {
+            s += std::string(TRACE_PREFIX) + "state " + std::to_string(k) + " (since state " + std::to_string(prev) + "): " +
+                 trace_state_changes(file.states[prev], file.states[k]) + "\n";
+            prev = k;
+        }
     }
     return s;
 }
@@ -1022,18 +1041,57 @@ std::string per_mille_2(int pm) {
 
 }  // namespace
 
+std::vector<std::pair<std::string, std::string>> trace_state_items(const TraceState& s) {
+    std::vector<std::pair<std::string, std::string>> v;
+    v.emplace_back("quality", "quality " + s.quality);
+    v.emplace_back("lod scale", "lod scale " + per_mille_2(s.lod_scale_pm));
+    v.emplace_back("impostor scale", "impostor scale " + per_mille_2(s.impostor_scale_pm));
+    v.emplace_back("cover radius", "cover radius " + std::to_string(s.cover_radius_m) + " m");
+    v.emplace_back("near radius", "near radius " + std::to_string(s.near_radius_m) + " m");
+    v.emplace_back("far end", "far end " + std::to_string(s.far_end_m) + " m");
+    v.emplace_back("shadows", "shadows " + std::to_string(s.shadow_distance_m) + " m");
+    v.emplace_back("splits", std::to_string(s.shadow_splits) + " splits");
+    v.emplace_back("first", "first " + std::to_string(s.shadow_split1_pm) + " per mille");
+    v.emplace_back("atlas", "atlas " + std::to_string(s.shadow_atlas));
+    v.emplace_back("plant shadows", s.veg_shadows ? "plant shadows" : "no plant shadows");
+    v.emplace_back("ssao", s.ssao ? "ssao" : "no ssao");
+    v.emplace_back("render scale", "render scale " + per_mille_2(s.render_scale_pm) + " set");
+    v.emplace_back("viewport scale", "viewport scale " + fmt("%.2f", s.viewport_scale) + " " + s.scaling_mode);
+    v.emplace_back("msaa", "msaa " + (s.msaa > 0 ? std::to_string(s.msaa) + "x" : std::string("off")));
+    v.emplace_back("screen aa", "screen aa " + s.screen_aa);
+    v.emplace_back("taa", std::string("taa ") + (s.taa ? "on" : "off"));
+    v.emplace_back("eye", "eye " + std::to_string(s.eye_w) + " x " + std::to_string(s.eye_h) + " (" + s.view + ")");
+    v.emplace_back("time", "time " + s.time);
+    v.emplace_back("weather", "weather " + s.weather);
+    v.emplace_back("wind", "wind " + per_mille_2(s.wind_pm));
+    v.emplace_back("motes", "motes " + std::to_string(s.fireflies) + "/" + std::to_string(s.sparkles));
+    v.emplace_back("precip", "precip " + std::to_string(s.precip));
+    return v;
+}
+
 std::string trace_state_text(const TraceState& s) {
-    std::string out = "quality " + s.quality + " (lod scale " + per_mille_2(s.lod_scale_pm) + ", impostor scale " + per_mille_2(s.impostor_scale_pm) +
-                      ", cover radius " + std::to_string(s.cover_radius_m) + " m, near radius " + std::to_string(s.near_radius_m) + " m, far end " +
-                      std::to_string(s.far_end_m) + " m, shadows " + std::to_string(s.shadow_distance_m) + " m, " + std::to_string(s.shadow_splits) +
-                      " splits, first " + std::to_string(s.shadow_split1_pm) + " per mille, atlas " + std::to_string(s.shadow_atlas) +
-                      (s.veg_shadows ? ", plant shadows" : ", no plant shadows") + (s.ssao ? ", ssao" : ", no ssao") + ", render scale " +
-                      per_mille_2(s.render_scale_pm) + " set, viewport scale " + fmt("%.2f", s.viewport_scale) + " " + s.scaling_mode + ", msaa " +
-                      (s.msaa > 0 ? std::to_string(s.msaa) + "x" : std::string("off")) + ", screen aa " + s.screen_aa + ", taa " +
-                      (s.taa ? "on" : "off") + "), eye " + std::to_string(s.eye_w) + " x " + std::to_string(s.eye_h) + " (" + s.view + "), time " + s.time +
-                      ", weather " + s.weather + ", wind " + per_mille_2(s.wind_pm) + ", motes " + std::to_string(s.fireflies) + "/" +
-                      std::to_string(s.sparkles) + ", precip " + std::to_string(s.precip);
+    // "quality vr (the quality's items), eye ..., time ..., ..."
+    const auto items = trace_state_items(s);
+    std::string out = items[0].second + " (";
+    for (std::size_t i = 1; i < items.size(); ++i) {
+        if (items[i].first == "eye") {
+            out += ")";
+        }
+        out += (i == 1 ? "" : ", ") + items[i].second;
+    }
     return out;
+}
+
+std::string trace_state_changes(const TraceState& before, const TraceState& now) {
+    const auto a = trace_state_items(before);
+    const auto b = trace_state_items(now);
+    std::string out;
+    for (std::size_t i = 0; i < b.size() && i < a.size(); ++i) {
+        if (a[i].second != b[i].second) {
+            out += (out.empty() ? "" : ", ") + b[i].second;
+        }
+    }
+    return out.empty() ? "no change" : out;
 }
 
 void TraceSampleSum::add(const TraceRecord& r) noexcept {
