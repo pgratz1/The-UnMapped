@@ -867,15 +867,27 @@ void Builder::landmarks_b() {
         const PlanVec centre = PlanVec{16 * d->x + 8, 16 * d->y + 8} - o_;
         if (d->origin_year <= y && inside(centre)) {
             // invariant 10 (lead ruling L-B1): no street through it. Integration reading R-2: when the plot on the
-            // tomb's cell is crossed, it moves by off(r, k), r = 2, 4, 6, k = 0..15, to the first place with built
-            // corners, street-clear and on no other plot's raster point (the tomb's cell centre stays inside it).
+            // tomb's cell is crossed (or wet, R-3), it moves by off(r, k), r = 2, 4, ..., 16, k = 0..15, to the first
+            // place with built corners, street-clear, dry and on no other plot's raster point: at or beside its tomb.
+            // Integration reading R-6: the bridges of the streets laid so far count as streets here (the burial
+            // ground has no raster test, and a bridge is a chord that may leave its street's samples).
+            // With R-3 (L-B6) it is also dry at every integer point.
+            const auto clear = [this](const std::array<PlanVec, 4>& c) {
+                if (!street_clear(c) || !dry_1m(c)) {
+                    return false;
+                }
+                return std::none_of(bridges_.begin(), bridges_.end(), [&c](const Line& b) {
+                    const std::vector<PlanVec> bs = sample_polyline(b.points).samples;
+                    return std::any_of(bs.begin(), bs.end(), [&c](PlanVec s) { return plan_strictly_inside(c, s); });
+                });
+            };
             Plot p = square_plot(centre, 16, 0);
-            bool ok = street_clear(p.c);
-            for (std::int64_t r = 2; !ok && r <= 6; r += 2) {
+            bool ok = clear(p.c);
+            for (std::int64_t r = 2; !ok && r <= 16; r += 2) {
                 for (int k = 0; !ok && k < 16; ++k) {
                     Plot q = square_plot(centre + plan_off(r, k), 16, 0);
                     if (std::all_of(q.c.begin(), q.c.end(), [this](PlanVec v) { return built(v); }) &&
-                        street_clear(q.c) &&
+                        clear(q.c) &&
                         plot_points_all(q, [this](std::size_t ri0, PlanVec) { return r_plot_[ri0] == 0; })) {
                         p = q;
                         ok = true;
@@ -1022,6 +1034,9 @@ void Builder::lots() {
         if (st.use != STREET_MAIN && st.use != STREET_RING && st.use != STREET_GRID && st.use != STREET_LANE) {
             continue;
         }
+        // Integration reading R-7: a chord of equal D16 bearing may leave its street (a kinked run), so the row as
+        // stored must also front the street piece (3), as invariant 12 asks.
+        const std::vector<PlanVec> st_samples = sample_polyline(st.points).samples;
         // chords: maximal runs of non-zero segments of equal bearing
         std::vector<std::pair<PlanVec, PlanVec>> chords;
         int bearing = -1;
@@ -1069,8 +1084,12 @@ void Builder::lots() {
                     run_len = 0;
                 };
                 for (std::int64_t l = 0; l < ns; ++l) {
+                    // Integration reading R-5: the tests are made on the row as it would be stored if it ended with
+                    // lot l (from the first lot of its row, F_rs, to F_{l+1}); the stored row is not exactly the union
+                    // of its lots (rnd), so a row could otherwise hold a wet, reserved or street sample point.
+                    const std::int64_t rs = run_len > 0 ? run_first + run_len / run_max * run_max : l;
                     Plot lot;
-                    lot.c = {f_at(l) + near, f_at(l + 1) + near, f_at(l + 1) + far, f_at(l) + far};
+                    lot.c = {f_at(rs) + near, f_at(l + 1) + near, f_at(l + 1) + far, f_at(rs) + far};
                     const int cur = run;
                     bool fits = std::all_of(lot.c.begin(), lot.c.end(), [this](PlanVec v) { return built(v); }) &&
                                 street_clear(lot.c);
@@ -1079,6 +1098,7 @@ void Builder::lots() {
                                       r_mark_[r] == 0U && (r_plot_[r] == 0 || (cur != 0 && r_plot_[r] == cur));
                            });
                     fits = fits && dry_1m(lot.c);  // R-3 (L-B6)
+                    fits = fits && plan_fronts_line(lot.c, st_samples, st.width, in_.tuning.front_m);  // R-7
                     if (!fits) {
                         if (run_len > 0) {
                             flush();

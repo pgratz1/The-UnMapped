@@ -31,7 +31,7 @@ using namespace clitest;
 
 bool integrated() {
 #if defined(UNMAPPED_P608A_API)
-    return worldgen::GENERATOR_VERSION == std::string_view("0.54.0");
+    return worldgen::GENERATOR_VERSION == std::string_view("0.55.0");   // P6-08b integration
 #else
     return false;
 #endif

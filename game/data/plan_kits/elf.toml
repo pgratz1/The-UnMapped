@@ -35,8 +35,8 @@ thin = 48
 square = 800
 lanes = 2
 # P6-08b 12: house lots, civic plots in order, hall tunnels.
-lot_w = 12
-lot_d = 14
+lot_w = 8
+lot_d = 12
 civic_1 = 18
 civic_2 = 20
 civic_3 = 17

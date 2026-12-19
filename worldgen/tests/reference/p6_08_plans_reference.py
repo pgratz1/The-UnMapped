@@ -316,7 +316,8 @@ V055 = False
 KIT_FIELDS_055 = KIT_FIELDS + (("lot_w", 0, 24), ("lot_d", 4, 32)) + tuple(("civic_%d" % i, 0, 23) for i in range(1, 7)) + (
     ("tunnel", 0, 8),)
 KIT_ABSENT = dict([("lot_w", 0), ("lot_d", 12), ("tunnel", 0)] + [("civic_%d" % i, 0) for i in range(1, 7)])
-_KIT_COLS_055 = {"lot_w": (8, 12, 0, 6, 8, 10), "lot_d": (10, 14, 8, 8, 14, 12), "tunnel": (4, 0, 0, 2, 0, 0)}
+_KIT_COLS_055 = {"lot_w": (8, 8, 0, 4, 6, 6), "lot_d": (10, 12, 8, 6, 12, 10),   # calibrated at integration (k3)
+                 "tunnel": (4, 0, 0, 2, 0, 0)}
 CIVIC_055 = {"dwarf": (18, 21, 17, 22, 20, 19), "elf": (18, 20, 17, 23, 19, 0), "faerie": (20, 18, 23, 17, 0, 0),
              "goblin": (17, 21, 22, 20, 18, 0), "human": (17, 18, 19, 21, 20, 22), "orc": (18, 21, 17, 20, 22, 19)}
 CIVIC_WORDS = {17: "market", 18: "hall", 19: "inn", 20: "well", 21: "smithy", 22: "granary", 23: "wayshrine"}
@@ -1978,15 +1979,16 @@ def plan_for(ctx, p):
         use = use_of[name]
         if name == "burial":
             cs = plot_corners(cc, 8, 0)   # R-16
-            if frontage and not street_clear(cs, laid_now()):   # L-B1: no street crosses it (invariant 10); unplaced
-                bs = 6   # R-2 (integration): shifts r = 2, 4, 6 keep the tomb's cell centre inside the plot
+            bur_pieces = laid_now() + [b6 for bl in br_a for b6 in bl]   # R-6: the bridges laid so far count
+            if frontage and not (street_clear(cs, bur_pieces) and dry1(cs)):   # L-B1, R-3: no street crosses it
+                bs = 16   # R-2 (integration): shifts r = 2, 4, ..., 16 m: the burial ground stands at or beside its tomb cell
                 found = None
                 pm = plot_mask()
                 for r_ in range(2, bs + 1, 2):
                     for k_ in range(16):
                         c2 = plot_corners(add(cc, off(r_, k_)), 8, 0)
                         smk = sub_mask(c2)
-                        if all(built1(c) for c in c2) and street_clear(c2, laid_now()) and \
+                        if all(built1(c) for c in c2) and street_clear(c2, bur_pieces) and dry1(c2) and \
                                 (smk is None or not (smk[1] & pm[smk[0]]).any()):
                             found = c2
                             break
@@ -2224,6 +2226,9 @@ def plan_for(ctx, p):
                             mid = (rnd(pts[0][0] + pts[1][0], 2), rnd(pts[0][1] + pts[1][1], 2))
                             lot_rows.append([12, len(ch), district_race(mid), 0, pc, pts])
                     for l, q in enumerate(lots):
+                        # R-5 (integration): test the row as stored if it ended with lot l (F_rs to F_{l+1})
+                        rs = run[0] + len(run) // runmax * runmax if run else l
+                        q = [add(F[rs], o1), add(F[l + 1], o1), add(F[l + 1], o2), add(F[rs], o2)]
                         ok = all(built1(c) for c in q) and street_clear(q, all_laid)
                         if ok:
                             r_ = sub_mask(q, quad3=True)
@@ -2233,6 +2238,7 @@ def plan_for(ctx, p):
                                 allow = base[sl_] & ((own == 0) | ((own == cur) if run else False))
                                 ok = not (m & ~allow).any()
                         ok = ok and dry1(q)   # R-3 (L-B6)
+                        ok = ok and fronts_line(q, samples(pc[5])[0], pc[3], ABS(t, "front_m"))   # R-7
                         if ok:
                             if not run:
                                 cur = next_id
