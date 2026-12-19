@@ -4,10 +4,10 @@
 # (raid-dead, refuge-years, stack), and the drawing canvases of 15.6 at the end of both files. The world case
 # is the world of seed 57 at 1024 (shipped data; history and geography do not change in P6-06a) replayed
 # with the `ferry` root's derive.routes.
-constant version 0.54.0
-constant schema 30
-constant report_header # worldgen report v13
-constant schema_refusal world schema version 26, this build reads 30
+constant version 0.55.0
+constant schema 31
+constant report_header # worldgen report v14
+constant schema_refusal world schema version 26, this build reads 31
 constant trace_ferry 4
 constant shared_ferry 8
 constant crossing_ferry 3

@@ -5,9 +5,9 @@
 # of seed 25 (identical history, sites and prizes rows); the stage changes no other byte (11.1), so these are its
 # exact input. Table hashes as the earlier goldens. Grid lines: `grid` the floor grids (floor/grids.txt),
 # `hgrid` the hook grids (floor/hooks-grids.txt).
-constant version 0.54.0
-constant schema 30
-constant report_header # worldgen report v13
+constant version 0.55.0
+constant schema 31
+constant report_header # worldgen report v14
 constant streams 165
 constant prizes_fields 45
 constant hooks_fields 15

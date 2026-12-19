@@ -44,7 +44,7 @@ import p6_07_hooks_reference as hk  # noqa: E402
 pr.use_052()
 hk.use_052()
 
-VERSION = "0.54.0"   # P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
+VERSION = "0.55.0"   # P6-08b (L-M1): schema 31 (P6-08: 0.54.0, 30); P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
 SCHEMA = 30
 REPORT_HEADER = "# worldgen report v13"
 STREAM_COUNT = 165

@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.54.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.55.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -350,12 +350,12 @@ t3-browser table god 63d6278e4a2561fd135f983158de2e3d04a4f5ec43a2d576ba86d69317e
 t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta 81bb1794df5d675046dcf581518ac21a7192b84cd3ecc3da824493a9f5d43e1e
+t3-browser table meta 8727054cfbda9c4d8e13cc37a18f1c7672d86cb8d7c3b60cc448e3a28c0ad73f
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t3-browser table phase dff8c64bc16c5debaa0d96df25ca38a99f93f7a324724368b4be64dccfaa7745
-t3-browser table plan_kit 0c27700c82d333aa295692f1814040a962d7bc530253af661d97635dd5ed7af9
+t3-browser table plan_kit cbb032642036ec7043fa4529f06c9c9d8b12fa70ea6799a19ca8321a808d86fa
 t3-browser table plan_part 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table quest_hook a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 t3-browser table quest_hook_param 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
