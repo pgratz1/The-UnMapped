@@ -99,3 +99,80 @@ Spec `docs/specs/p6-08b-richer-race-kits.md` r3, the [C] sections and the unmark
 
    Also check `p3-01-data.txt` and `p4-01-timeline.txt`, since the data content hash moves.
 5. Time `-slow-plans-p608c`. If it passes 20 minutes, move the 2048 case to `-slow-plans-p608c-b` (25.6).
+
+## r4 delta (spec r4, lead rulings L-C1 to L-C9)
+
+### Coverage
+
+- **Reference** (`p6_08_plans_reference.py --056`). It follows r4 and the rulings:
+  - relief over C and the 16 V_k after the needle cap, and `site_plan.form` (23 columns);
+  - `gate_only_mm` 0 or 500..100000;
+  - the governing house (use 31) with the search of 10.7.6, stages 1, 2 and the last resort;
+  - guild halls (use 32, n_g of 10.14);
+  - shop rows (`width` 1, rules (s1), (s2) and the floor of 10.15);
+  - the faerie civic list 20, 17, 18, 23;
+  - 64 kit fields, 140 tuning fields, 16 counters, 156 meta keys and report v15's ten r4 lines;
+  - towers under L-C1 (beyond the footprint, in the map, dry, clear of gates, streets, plots and towers);
+  - L-C9: the needle cap is undone when the capped footprint would lose the anchor, and invariant 15 has no exemption.
+  - The `--055` and 0.54.0 modes still reproduce their goldens.
+- **Fixtures**:
+  - `p608c-trade` is new: guild halls per 1,000 people, shop rows only by the floor, halls and shops in villages; golden case `plans-trade-1-512`.
+  - `p608c-great` keeps `great_town` 0, so its towns take governing houses.
+  - `p608c-055` also restores the faerie civic list 18, 23, 17.
+- **Hand grids** (`grids-p608c.txt`):
+  - c09 is spec C16 under L-C1: a 12 m tower refused by a lake cell, then stored shifted, with a corner beyond the footprint.
+  - c11 shows L-C9 (cap undone). c11c is a cap that keeps the anchor. c19 now stores towers.
+  - c20 is spec C13 (governing house on the square).
+  - c21 is spec C14 (last resort, stage 4). c21b is a house missed.
+  - c22 is spec C15 (the shop floor's order with a distance tie). c22b has shop_m 0. c22c is a village.
+  - c24a to c24f are the governing building: a capital city, an old seat, a temple city, a temple town, a capital town, and great and gov both set.
+  - c25a to c25d are n_g at 6,000, 2,999 and 3,000 people, and a faerie town.
+  - c26 is a mountain hold on hand relief (form 2, no wall, a below guild hall).
+  - c26b is a hill hold. c26c and c26d set gate_only_mm at the relief and one above it.
+- **Golden**: `p6-08c-plans.txt` is re-recorded from the reference (12,257 lines). It holds the r4 vectors (`gov_word`, `form_word`, `guild_halls`, `shop_s2`, `square_centre`) and the r4 reader lines.
+- **C++ tests**:
+  - data: 64, 140 and 156 counts; the r4 shipped values; ranges; gate_only_mm 499 refused and 500 accepted; `gov_m is above great_m`; the guild-hall order message.
+  - schema DDL: `form` last, and the three kit columns after `great_m`.
+  - reader: corruptions of uses 31 to 33, the guild refs, `lot_width_2`, `shop_width_cleared` (load passes, verify fails), `shop_width_set`, the form cases, three meta counters, `meta_guild_halls_order`, and five kit cases.
+  - report: the 23 [C] keys in order.
+  - words: `plan_gov_word` and `plan_form_word`.
+  - PlanIndex: `form`, `guild_halls` and `shops`, and the `plan_text` items.
+  - unit: n_g, (s2) and C_q against the golden; hand-worked grid facts.
+  - property: the scan of invariants 16 to 26, with 17 (the form), 20 (L-C1 in the map), 22, 24, 25 and 26 exact. Invariant 15 is hard at 0.56.0.
+  - CLI: the ten r4 report lines; `render --plan` on a governed town with shops and a hall.
+  - CMake is unchanged (no new file); both partition checks pass.
+
+### What ran (r4)
+
+- `--056 selfcheck`: 0 failures. `--055 golden --check` and the 0.54.0 `golden --check`: same.
+- `--056 fixtures` and `--056 golden`.
+- Invariants 1 to 26 on every 512 golden case (plans-055 on 1 to 15 and 18): none fail. The needle cap was undone in plans-small-1, plans-needle-4 (2) and plans-trade-1.
+- `--056 census` on seeds 0 to 9 at 512 (0.55.0 inputs), with no invariant failure:
+  - **PC6** mountain (form 2) 39 of 39 standing dwarf plans, against 65 to 85%. The 10.13 quantile gives `gate_only_mm` 34,500 in place of 12,000; this is for calibration.
+  - **PC15** great_missed 1, in seed 7 (plan 59).
+  - **PC16** 83.1% overall against 90%; governing houses alone 96.9%.
+  - **PC22**: every town governed.
+  - **PC23** fortresses with a guild hall 94%; guild_hall_unplaced 3.
+  - **PC24**: hard 100%; shop_missed 6, all in plans with fewer lot rows than the floor.
+  - **PC26** hill 3, mountain 44.
+- Release build of the worktree; the `plans-p608c` entries (integrated cases skip) and both partition checks pass.
+
+### Readings (r4)
+
+- **C-25 (needs the lead).** L-C9 is applied literally. The cap is undone whenever the capped footprint does not hold (0, 0), inside or near the boundary, on any plan. r4 defines no counter or report line for it, so the count is in the census only (`needle_undone`). Recommend a counter `plans.needle_undone` in a later revision if the lead wants it visible.
+- **C-26.** The governing search's last resort (10.7.6 step 3) runs only with `frontage` 1. With `frontage` 0, P6-08's slot search alone applies, as for every other plot.
+- **C-27.** The last resort requires an access lane even for a slot that fronts a street directly. Its scan over free raster points is in (band, d², raster order), which is the same as scanning every point.
+- **C-28.** Shop rows are marked after every part is placed (the final ordering). This is the same as step 13, since no later step adds or moves a lot row.
+- **C-29.** PL2's form-against-kit check needs the 46-column kit row. A short kit row is left to PL6.
+- **C-30.** `form_2_with_wall`: when the hill plan chosen has no wall part, its first gate is turned into a wall part (PL2 runs before PL3, so PL2's message is the first error).
+- **C-31.** Invariant 26 is checked exactly: the stored shop set equals the set 10.15 gives. The spec's wording ("or more") allows more rows; the rule gives exactly that set.
+- **C-32.** PL5's bound for a guild hall ref (1..`guild_halls_max_<kind>`) uses the plan's kind: the settlement's, or for a ruin its last census before the ruin.
+- **C-33.** The shipped `gate_only_mm` stays 12,000 until the quantile rule of 10.13 is run on the engine. The census prints the quantile value; integration re-records the golden with the shipped value.
+- **C-34.** Grid names do not follow the spec's numbering: spec C13 to C15 are c20 to c22 and spec C16 is c09.
+
+### What integration must do (r4, in addition to the list above)
+
+1. Bind the r4 names in `p6_08c_api_impl.hpp`: `plan_gov_word`, `plan_form_word`, `PlanIndex::form`, `guild_halls` and `shops` (marked GUESS where the spec does not give a signature). `verify` returns `db::Status` (L-C3); `index_verify` already reads only `ok()` and `error().message`.
+2. The grid seam must print the r4 facts as well (`form`, `relief`, `gov_stage`, `guild_halls`, `shop_rows`, `lot_row`, `needle_undone`, `part_beyond_footprint`, and `seat 31`).
+3. If the shipped `gate_only_mm` or another r4 value is calibrated, re-record `p6-08c-plans.txt` from the reference with that value (`--056 golden --inputs <0.55.0 worlds>`), never from engine output.
+4. `p6_08_checks.hpp` now also reads the census population (`World::census_pop`), and `p6_08b_checks.hpp` makes invariant 15 hard under `Rules055::c056` and admits uses 31 and 32 in invariant 11.
