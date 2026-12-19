@@ -30,8 +30,10 @@
 #include <cstddef>
 #include <cstdint>
 #include <map>
+#include <memory>
 #include <optional>
 #include <string>
+#include <utility>
 #include <string_view>
 #include <vector>
 
@@ -46,6 +48,7 @@
 #include <godot_cpp/variant/packed_string_array.hpp>
 
 #include "viewer/browser_state.hpp"
+#include "viewer/plan_shapes.hpp"
 #include "viewer/history_state.hpp"
 #include "viewer/playback_state.hpp"
 #include "viewer/smooth_map.hpp"
@@ -211,6 +214,26 @@ public:
     // P6-05 16: the land-mark part of a hover at (x, y) ("; marked: ..."),
     // which the screen appends to a marker's text; describe_cell has it.
     [[nodiscard]] godot::String describe_land_marks(int64_t x, int64_t y) const;
+    // P6-07a 14.3: the rock part of a cell's hover, "; rock: <district
+    // text>", the last part of describe_cell; empty without rock districts.
+    [[nodiscard]] godot::String describe_rock(int64_t x, int64_t y) const;
+    // P6-08 22: the plan part of a cell's hover, after the rock part: for
+    // each plan whose footprint holds the cell centre "; plan: <plan_text>"
+    // (", <decay word>, <ending word>" for a ruin) and, on a plot, "; <use
+    // word>: <site or civilization name>"; empty without plans.
+    [[nodiscard]] godot::String describe_plans(int64_t x, int64_t y) const;
+    // P6-08 22: the plans as the model read them (nullptr when the world has
+    // none or they failed to load), their shapes and the Plans box.
+    [[nodiscard]] const worldgen::inspect::PlanIndex* plan_index() const noexcept {
+        return plans_ ? &*plans_ : nullptr;
+    }
+    [[nodiscard]] std::shared_ptr<const std::vector<PlanShape>> plan_shapes() const { return plan_shapes_; }
+    [[nodiscard]] bool plans_shown() const noexcept { return plans_shown_; }
+    // P6-07a 14.3: the rock districts as the model read them (nullptr when
+    // the world has none or they failed to load).
+    [[nodiscard]] const worldgen::inspect::RockIndex* rock_index() const noexcept {
+        return rock_ ? &*rock_ : nullptr;
+    }
     // Array of Dictionary {label, colours, glyph} (8.6).
     [[nodiscard]] godot::Array get_marker_legend() const;
     // The fill of the key list's settlement icons, 0xRRGGBB (8.6).
@@ -336,6 +359,30 @@ public:
     // P6-06 12: the book and copy lines of a figure's entry (get_figure_block
     // ends with them), per book of the figure ascending id; empty when none.
     [[nodiscard]] std::vector<godot::Dictionary> book_lines(int64_t figure) const;
+    // P6-07 14: the pieces (text, link target) of a hook's line.
+    [[nodiscard]] std::vector<std::pair<std::string, std::string>> hook_pieces(
+        const worldgen::inspect::HookEntry& hook) const;
+    // --- Quest hooks and chronicles (spec P6-07 14) ---------------------------
+    // The Hooks tab: Array of Dictionaries in display order: a heading
+    // {heading: title, templ, count} per template with rows, in template
+    // order, then its lines {text, links (as get_civilization_block), hook:
+    // id, templ}, ascending hook id. A line reads "<giver> -> <target> at
+    // <place> (<year>)" (" at <place>" left out when the target is the place's
+    // site) and ends " [floor]" for a floor row; the giver and
+    // target select their entity (an entity with no browser entry, a
+    // monster, race, road or chronicle, and a derived site, is a link to the
+    // hook's cell), the place is a cell link.
+    [[nodiscard]] godot::Array get_hook_lines() const;
+    // The line of one hook in that form (empty for an id the index lacks).
+    [[nodiscard]] godot::Dictionary get_hook_line(int64_t hook) const;
+    // The lines a civilization's entry ends with: "annals: <place> (<x>,
+    // <y>), <state word>" (the place a cell link) when it has annals.
+    [[nodiscard]] godot::Array get_civilization_tail(int64_t civilization) const;
+    // The lines a faction's entry ends with: for an order with a roll,
+    // "roll of battles: <n> battles, <place>, <state word>"; then, when
+    // hooks name the faction (HookIndex::of_entity(7, id)), "hooks:" and one
+    // line per hook ("  " and the Hooks tab's form).
+    [[nodiscard]] godot::Array get_faction_tail(int64_t faction) const;
     // Whether follow_link would follow a target of this form (c, s, rg, e, f).
     [[nodiscard]] bool can_follow_link(const godot::String& target) const;
     bool browser_back();
@@ -526,6 +573,10 @@ private:
     // Per composite view: the composite, or nullopt for territory (first).
     std::vector<std::optional<worldgen::inspect::Composite>> composites_;
     HistoryState history_;
+    std::optional<worldgen::inspect::RockIndex> rock_;  // P6-07a 14.3
+    std::optional<worldgen::inspect::PlanIndex> plans_;  // P6-08 22
+    std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;
+    bool plans_shown_ = true;
     BrowserState browser_;
     BrowserTimings browser_timings_;
     PlaybackState playback_;

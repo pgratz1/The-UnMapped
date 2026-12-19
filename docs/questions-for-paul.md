@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 441, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 453, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,29 +18,40 @@ None.
 
 ### Not blocking
 
-| # | Question | Recommendation / what the build does now | Source | Answer |
-| --- | --- | --- | --- | --- |
-| Q-P6-04a-7 | After dungeon prizes, 93 of 200 worlds still hold three or fewer artifacts and lesser items in their dungeons, and the undead hold 74 of 109 dens and 36 of 60 carried relics. Raise the item chances and spread den tenants more evenly, or leave it? | Leave as built for now; revisit at the phase close (P6-10) with the quest hooks in place, which may change which dungeons matter. | `docs/reviews/p6-04a-dungeon-prizes-world-critic.md` F3, F6 | Open, deferred by Paul, 2026-12-15: "The first one is the one I'm most concerned about but I agree we can wait till we get the quest hooks setup." Put it to Paul again with numbers when P6-07 is in (confirmed by Paul, 2026-12-16). |
-| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission for the model shapes covers this use (three vegetation sets keep WOODLAND geometry; no WOODLAND texture is used). | Not needed for the merge; wanted before a public release. The sets can be replaced if it does not come. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | open; Paul has asked the author and is waiting (2026-12-16; the repository is already public) |
-
-(2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
-
-(2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
-
-(2026-11-28: Paul answered the seven questions of P5-11 artifacts; the rows are in section 2.)
-
-(2026-11-27: Paul answered the five questions of P5-08 pantheon and cults; the rows are in section 2.)
-
-(2026-11-26: Paul answered the five questions of P5-07 mountain depths; the rows are in section 2.)
-
-(2026-11-25: Paul answered the two rows on monsters and lairs and on spoils; they are in section 2.)
-
-Work the lead took from the answers (not questions): record a famine or plague in a large world's summary when its impact is significant (Q-P5-01-1), in the next stage that changes the report; recording a movie on Windows stays untested until a Windows machine is at hand (Q-P4-06-7).
-
----
-
+None.
 
 ## 2. Decided
+
+### P6-08b richer race kits (answered by Paul in the session, 2026-12-18)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08b-1 | Which civic buildings does each people have (a village gets the first, a town three, a city five)? Humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (mostly below ground); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market. | As listed. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-2 | How big is a faerie town against a human one? Faerie plans are 600 per mille of a human plan's radius, about a third of the area. | Keep 600. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-3 | Goblins build no square by their kit. Should every goblin town and city still get one (a muster ring in the warren), as the floor for plain towns asks? | Yes. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-4 | Orc walls get towers. Should human stone walls have towers too (one every fourth ray and at each gate)? | Yes. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+
+### P6-08 settlement plans (answered by Paul in the session, 2026-12-17)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08-1 | May a town span a river, with bridges, or should it keep to one bank? | Span it. | Paul, 2026-12-17: "Definitely let is span organically if possible." | `docs/specs/p6-08-settlement-plans.md` 30; proposals "Settlement plans (P6-08)" |
+| Q-P6-08-2 | Do the six layouts fit each people (round human towns, irregular hedged elven ones, square orc camps on a grid, dwarven gate courts over a hold below, goblin warrens, small faerie tree rings)? | Yes, with pictures once the first plans are drawn. | Paul: "I think so yes." | same |
+| Q-P6-08-3 | Does a dwarven hold show about 30% of its radius above ground, as a walled gate court? | Yes. | Paul: "sounds reasonable, could also just be all underground but the gate itself." The lead's reading: the court in this stage; P6-08b lets a hold in steep ground show only its gate. | same |
+| Q-P6-08-4 | Are the faeries the only people who fell no trees inside their settlements? | Yes. | Paul: "agreed." | same |
+
+### More mythical and magical creatures (answered by Paul in the session, 2026-12-17)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08a-1 | Add creatures tied to their place (ghouls at battlefields, tree-guardians in old forests, hydras in fens, griffins on mountains, constructs in towers, gargoyles in fallen temples and others), placed after history, as a stage between the settlement plans and the site plans? | Yes: stage P6-08a, no change to history; some creatures are not enemies. | Paul, 2026-12-17: "These sound great, I agree with your recommendations". | proposals "More mythical and magical creatures (P6-08a, P6-09a)" |
+| Q-P6-09a-1 | Add three or four new named monsters that act in history (hydra, griffin, hag, lake serpent), though this reopens history and changes every world? | Yes, at the end of the phase: stage P6-09a, before the phase close, with the balance measured again. | Paul, 2026-12-17: as above. | same entry |
+
+### Thin dungeon worlds (answered by Paul in the session, 2026-12-16)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-04a-7 | With the quest hooks in place: 93 of 200 worlds hold three or fewer relics and lesser items in their dungeons (26 hold one), 82% of dungeons have no inhabitant, and the undead hold 4 in 10 of the inhabited ones. Make a short follow-up stage after P6-07? | Yes: at least four relics or lesser items in every world, laid in dungeons a hook points at, guarded by beasts of the region where the dungeon is empty, with the critic's fixes to weak hooks; no change to history. | Paul, 2026-12-16: "Yes please go ahead". Built as stage P6-07b, before the rock layer. | `docs/reviews/p6-07-quest-hooks-world-critic.md`; proposals "A floor of four findable items (P6-07b)" |
 
 ### Design conversation, decisions of 2026-12-15 and 2026-12-16 (handed over by Paul on 2026-12-16)
 
@@ -258,6 +269,7 @@ Asked and answered in the laptop session; each spec records the question, the op
 | Q-V3D-04-6 | The banding of the rock on steep mountain faces in the 3D preview. | Left as built until the textures stage replaces the placeholder rock. | `docs/specs/v3d-04-look-pass.md`, "Paul's review" | Decided 2026-11-29: "The rock banding has already been addressed in the V3D revisions on my laptop". Closed; the fix arrives on `main` when the later `v3d/*` stages are merged. |
 | Q-V3D-07-1 to 4 | Real ground textures and the lighting pass: sources, the texture set, tinting to the 2D map, the light. | As recommended. | `docs/specs/v3d-07-real-textures-and-light.md` 16 | Decided 2026-11-28: recommendations accepted; CC0 only, Poly Haven first and ambientCG second; tuned after Paul's flight. |
 | Q-V3D-08-1 to 10 | Ground cover and real models: cover kinds, model sources, levels of detail, budgets, the WOODLAND source. | As recommended (1 to 6); 7 to 10 after the build. | `docs/specs/v3d-08-ground-cover-and-models.md` 19 and 20 | Decided 2026-11-28 and 2026-11-29: recommendations accepted; no WOODLAND texture is used, its model shapes may stay for now (Q-V3D-08-9). |
+| Q-V3D-08-11 | Written confirmation from the WOODLAND author that the permission covers this use. | Wanted before a public release. | `docs/specs/v3d-08-ground-cover-and-models.md` 20, `v3d-09-vegetation-variety.md` 17 | Decided 2026-12-17: the author confirmed in writing that the mod is CC0/public domain, attribution welcome; the three sets stay and the author is credited. The same day Paul lifted the ruling "no WOODLAND texture" (Q-V3D-08-9): the mod's textures may be used too, apart from any part credited to another author, once the origin of a texture is checked. |
 | Q-V3D-09-1 to 6 | Vegetation variety and corrupted woods: which history counts as evil, gaps to fill, WOODLAND shapes, the asset budget, meadow flowers, lilac; and the licence policy. | As recommended. | `docs/specs/v3d-09-vegetation-variety.md` 17 | Decided 2026-11-29: recommendations accepted, except lilac at 5% of lowland shrubs; licences CC0, CC BY and CC BY-SA, recorded per asset; no non-commercial, no-derivatives or commercial-game-derived assets; one tree pack described as AI-generated was rejected. Corrected 2026-12-01: Paul meant that pack only, not AI-generated assets in general. Decided 2026-12-01: AI-generated textures and assets are allowed. |
 | Q-V3D-10-1 to 7 | The performance stage of the 3D track. | See the spec. | `docs/specs/v3d-10-*.md` (branch `v3d/10-spec`, not yet merged) | Decided 2026-11-29 in the second session; the spec records Paul's answers. |
 

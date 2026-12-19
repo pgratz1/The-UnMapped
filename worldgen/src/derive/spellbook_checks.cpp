@@ -14,6 +14,7 @@
 
 #include "derive/spellbooks_internal.hpp"
 #include "worldgen/core/error.hpp"
+#include "worldgen/derive/places.hpp"
 #include "worldgen/derive/sites.hpp"
 #include "worldgen/derive/spellbooks.hpp"
 
@@ -54,6 +55,10 @@ std::optional<std::string> problem(std::span<const db::SpellbookTableRow> rows, 
     }
     static const SpellbooksInput NONE{};
     const SpellbooksInput& in = input != nullptr ? *input : NONE;
+    if (input != nullptr) {  // P6-07 10.1 (audit A5): the key order before the first lookup
+        check_place_world(PlaceWorld{in.settlements, in.civilizations, in.events, in.event_participants, in.sites,
+                                     in.derived_sites});
+    }
     const auto site_exists = [&in](std::int64_t s) {
         return by_id(in.sites, s) != nullptr || by_id(in.derived_sites, s) != nullptr;
     };

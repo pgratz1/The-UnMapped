@@ -1,0 +1,959 @@
+# P6-07a rock character: golden vectors (docs/specs/p6-07a-rock-character.md r1, 18.3).
+# Written by worldgen/tests/reference/p6_07a_rock_reference.py golden from the spec alone; never from C++
+# output. World cases from 0.52.0 input worlds (the stage reads only the layers elevation, water and ore, which
+# exist at 0.52.0, so a 0.52.0 world is its exact input): `generate --seed S --map-size Z --data game/data`.
+# rock-small (18.4) holds the shipped values, so its worlds are the shipped worlds at 512.
+constant version 0.53.0
+constant schema 29
+constant report_header # worldgen report v14
+constant streams 168
+constant layer_id 20
+constant all_composites 5
+constant square_m 640
+constant jitter_min_m 128
+constant jitter_span_m 384
+constant warp_m 120
+constant warp_wave_m 400
+stream derive.rock.site 166
+stream derive.rock.warp 167
+stream derive.rock.draw 168
+code character 0 bare 200 190 170
+code character 1 boulder 150 120 90
+code character 2 buttress 170 60 50
+code character 3 pavement 220 210 110
+code character 4 jointed 70 90 170
+code character 5 scree 125 125 125
+code type 0 granite 210 140 150
+code type 1 basalt 50 50 60
+code type 2 banded 180 150 60
+code type 3 limestone 235 235 215
+code composite rock 3 rock character by district, shaded by slope
+code composite rock_type 4 rock type by district, shaded by slope
+field steer 0 1 1
+field reroll 0 1 1
+field floor 0 1 1
+field bare_share 0 1000 180
+field boulder_share 0 1000 180
+field buttress_share 0 1000 220
+field pavement_share 0 1000 120
+field jointed_share 0 1000 130
+field scree_share 0 1000 170
+field bare_granite 0 1000 400
+field bare_basalt 0 1000 300
+field bare_banded 0 1000 300
+field bare_limestone 0 1000 0
+field boulder_granite 0 1000 500
+field boulder_basalt 0 1000 150
+field boulder_banded 0 1000 150
+field boulder_limestone 0 1000 200
+field buttress_granite 0 1000 250
+field buttress_basalt 0 1000 350
+field buttress_banded 0 1000 300
+field buttress_limestone 0 1000 100
+field pavement_granite 0 1000 200
+field pavement_basalt 0 1000 0
+field pavement_banded 0 1000 300
+field pavement_limestone 0 1000 500
+field jointed_granite 0 1000 250
+field jointed_basalt 0 1000 300
+field jointed_banded 0 1000 350
+field jointed_limestone 0 1000 100
+field scree_granite 0 1000 300
+field scree_basalt 0 1000 300
+field scree_banded 0 1000 250
+field scree_limestone 0 1000 150
+field bare_steep -2000 2000 -200
+field boulder_steep -2000 2000 -400
+field buttress_steep -2000 2000 500
+field pavement_steep -2000 2000 -800
+field jointed_steep -2000 2000 300
+field scree_steep -2000 2000 600
+field granite_height -2000 2000 100
+field basalt_height -2000 2000 0
+field banded_height -2000 2000 200
+field limestone_height -2000 2000 -600
+field granite_ore -2000 2000 -200
+field basalt_ore -2000 2000 600
+field banded_ore -2000 2000 0
+field limestone_ore -2000 2000 -300
+field steer_min 1 1000 250
+field steer_max 1000 10000 2000
+field dens_low_share 1 999 250
+field dens_low_min 0 4000 100
+field dens_low_max 0 4000 350
+field dens_high_min 0 4000 700
+field dens_high_max 0 4000 1600
+field rock_rise_mm 1 1000000 6000
+field rock_height_mm 0 2000000 500000
+field floor_min_cells 1 1600 64
+field floor_characters 0 6 6
+field floor_types 0 4 4
+fixture plain floor 0
+fixture plain reroll 0
+fixture plain steer 0
+fixture forced bare_share 1000
+fixture forced boulder_share 0
+fixture forced buttress_share 0
+fixture forced floor_min_cells 1
+fixture forced jointed_share 0
+fixture forced pavement_share 0
+fixture forced scree_share 0
+meta_key rock.banded_height
+meta_key rock.banded_ore
+meta_key rock.bare_banded
+meta_key rock.bare_basalt
+meta_key rock.bare_granite
+meta_key rock.bare_limestone
+meta_key rock.bare_share
+meta_key rock.bare_steep
+meta_key rock.basalt_height
+meta_key rock.basalt_ore
+meta_key rock.boulder_banded
+meta_key rock.boulder_basalt
+meta_key rock.boulder_granite
+meta_key rock.boulder_limestone
+meta_key rock.boulder_share
+meta_key rock.boulder_steep
+meta_key rock.buttress_banded
+meta_key rock.buttress_basalt
+meta_key rock.buttress_granite
+meta_key rock.buttress_limestone
+meta_key rock.buttress_share
+meta_key rock.buttress_steep
+meta_key rock.dens_high_max
+meta_key rock.dens_high_min
+meta_key rock.dens_low_max
+meta_key rock.dens_low_min
+meta_key rock.dens_low_share
+meta_key rock.floor
+meta_key rock.floor_applied
+meta_key rock.floor_characters
+meta_key rock.floor_min_cells
+meta_key rock.floor_types
+meta_key rock.granite_height
+meta_key rock.granite_ore
+meta_key rock.jointed_banded
+meta_key rock.jointed_basalt
+meta_key rock.jointed_granite
+meta_key rock.jointed_limestone
+meta_key rock.jointed_share
+meta_key rock.jointed_steep
+meta_key rock.lattice
+meta_key rock.limestone_height
+meta_key rock.limestone_ore
+meta_key rock.pavement_banded
+meta_key rock.pavement_basalt
+meta_key rock.pavement_granite
+meta_key rock.pavement_limestone
+meta_key rock.pavement_share
+meta_key rock.pavement_steep
+meta_key rock.reroll
+meta_key rock.rock_height_mm
+meta_key rock.rock_rise_mm
+meta_key rock.scree_banded
+meta_key rock.scree_basalt
+meta_key rock.scree_granite
+meta_key rock.scree_limestone
+meta_key rock.scree_share
+meta_key rock.scree_steep
+meta_key rock.speckle_cells
+meta_key rock.steer
+meta_key rock.steer_max
+meta_key rock.steer_min
+report_key districts
+report_key lattice
+report_key land_districts
+report_key rock_districts
+report_key rock_cells_permille
+report_key by_character
+report_key character_area_permille
+report_key by_type
+report_key type_area_permille
+report_key same_character_pairs_permille
+report_key same_type_pairs_permille
+report_key density_p50
+report_key speckle_cells
+report_key pieces_extra
+report_key floor_applied
+rock_shares shipped : ok
+rock_shares character_sum : rock: character shares sum to 1001, expected 1000
+rock_shares type_sum : rock: scree types sum to 1001, expected 1000
+rock_shares two_rows : rock: bare types sum to 600, expected 1000; rock: pavement types sum to 999, expected 1000
+rock_shares density_equal : rock: density bounds out of order
+rock_shares density_touch : ok
+rock_shares density_order : rock: density bounds out of order
+rock_shares all_three : rock: character shares sum to 820, expected 1000; rock: jointed types sum to 700, expected 1000; rock: density bounds out of order
+s 0 0
+s 1 0
+s 2 0
+s 3 0
+s 4 1
+s 5 1
+s 6 2
+s 7 3
+s 8 4
+s 9 6
+s 10 7
+s 11 9
+s 12 10
+s 13 12
+s 14 14
+s 15 16
+s 16 19
+s 17 21
+s 18 24
+s 19 26
+s 20 29
+s 21 32
+s 22 35
+s 23 39
+s 24 42
+s 25 46
+s 26 49
+s 27 53
+s 28 57
+s 29 61
+s 30 65
+s 31 69
+s 32 74
+s 33 79
+s 34 83
+s 35 88
+s 36 93
+s 37 98
+s 38 103
+s 39 109
+s 40 114
+s 41 120
+s 42 125
+s 43 131
+s 44 137
+s 45 143
+s 46 150
+s 47 156
+s 48 162
+s 49 169
+s 50 176
+s 51 182
+s 52 189
+s 53 196
+s 54 203
+s 55 211
+s 56 218
+s 57 225
+s 58 233
+s 59 241
+s 60 248
+s 61 256
+s 62 264
+s 63 272
+s 64 281
+s 65 289
+s 66 297
+s 67 306
+s 68 314
+s 69 323
+s 70 332
+s 71 341
+s 72 350
+s 73 359
+s 74 368
+s 75 378
+s 76 387
+s 77 396
+s 78 406
+s 79 416
+s 80 425
+s 81 435
+s 82 445
+s 83 455
+s 84 466
+s 85 476
+s 86 486
+s 87 497
+s 88 507
+s 89 518
+s 90 528
+s 91 539
+s 92 550
+s 93 561
+s 94 572
+s 95 583
+s 96 594
+s 97 605
+s 98 617
+s 99 628
+s 100 640
+s 101 651
+s 102 663
+s 103 674
+s 104 686
+s 105 698
+s 106 710
+s 107 722
+s 108 734
+s 109 746
+s 110 758
+s 111 771
+s 112 783
+s 113 795
+s 114 808
+s 115 821
+s 116 833
+s 117 846
+s 118 859
+s 119 871
+s 120 884
+s 121 897
+s 122 910
+s 123 923
+s 124 936
+s 125 950
+s 126 963
+s 127 976
+s 128 989
+s 129 1003
+s 130 1016
+s 131 1030
+s 132 1043
+s 133 1057
+s 134 1071
+s 135 1084
+s 136 1098
+s 137 1112
+s 138 1126
+s 139 1140
+s 140 1154
+s 141 1168
+s 142 1182
+s 143 1196
+s 144 1210
+s 145 1224
+s 146 1238
+s 147 1252
+s 148 1267
+s 149 1281
+s 150 1296
+s 151 1310
+s 152 1324
+s 153 1339
+s 154 1353
+s 155 1368
+s 156 1383
+s 157 1397
+s 158 1412
+s 159 1427
+s 160 1441
+s 161 1456
+s 162 1471
+s 163 1486
+s 164 1501
+s 165 1515
+s 166 1530
+s 167 1545
+s 168 1560
+s 169 1575
+s 170 1590
+s 171 1605
+s 172 1620
+s 173 1635
+s 174 1650
+s 175 1666
+s 176 1681
+s 177 1696
+s 178 1711
+s 179 1726
+s 180 1741
+s 181 1757
+s 182 1772
+s 183 1787
+s 184 1802
+s 185 1818
+s 186 1833
+s 187 1848
+s 188 1863
+s 189 1879
+s 190 1894
+s 191 1909
+s 192 1925
+s 193 1940
+s 194 1955
+s 195 1971
+s 196 1986
+s 197 2001
+s 198 2017
+s 199 2032
+s 200 2048
+s 201 2063
+s 202 2078
+s 203 2094
+s 204 2109
+s 205 2124
+s 206 2140
+s 207 2155
+s 208 2170
+s 209 2186
+s 210 2201
+s 211 2216
+s 212 2232
+s 213 2247
+s 214 2262
+s 215 2277
+s 216 2293
+s 217 2308
+s 218 2323
+s 219 2338
+s 220 2354
+s 221 2369
+s 222 2384
+s 223 2399
+s 224 2414
+s 225 2430
+s 226 2445
+s 227 2460
+s 228 2475
+s 229 2490
+s 230 2505
+s 231 2520
+s 232 2535
+s 233 2550
+s 234 2565
+s 235 2580
+s 236 2594
+s 237 2609
+s 238 2624
+s 239 2639
+s 240 2654
+s 241 2668
+s 242 2683
+s 243 2698
+s 244 2712
+s 245 2727
+s 246 2742
+s 247 2756
+s 248 2771
+s 249 2785
+s 250 2800
+s 251 2814
+s 252 2828
+s 253 2843
+s 254 2857
+s 255 2871
+s 256 2885
+s 257 2899
+s 258 2913
+s 259 2927
+s 260 2941
+s 261 2955
+s 262 2969
+s 263 2983
+s 264 2997
+s 265 3011
+s 266 3024
+s 267 3038
+s 268 3052
+s 269 3065
+s 270 3079
+s 271 3092
+s 272 3106
+s 273 3119
+s 274 3132
+s 275 3146
+s 276 3159
+s 277 3172
+s 278 3185
+s 279 3198
+s 280 3211
+s 281 3224
+s 282 3236
+s 283 3249
+s 284 3262
+s 285 3274
+s 286 3287
+s 287 3300
+s 288 3312
+s 289 3324
+s 290 3337
+s 291 3349
+s 292 3361
+s 293 3373
+s 294 3385
+s 295 3397
+s 296 3409
+s 297 3421
+s 298 3432
+s 299 3444
+s 300 3456
+s 301 3467
+s 302 3478
+s 303 3490
+s 304 3501
+s 305 3512
+s 306 3523
+s 307 3534
+s 308 3545
+s 309 3556
+s 310 3567
+s 311 3577
+s 312 3588
+s 313 3598
+s 314 3609
+s 315 3619
+s 316 3629
+s 317 3640
+s 318 3650
+s 319 3660
+s 320 3670
+s 321 3679
+s 322 3689
+s 323 3699
+s 324 3708
+s 325 3718
+s 326 3727
+s 327 3736
+s 328 3745
+s 329 3754
+s 330 3763
+s 331 3772
+s 332 3781
+s 333 3789
+s 334 3798
+s 335 3806
+s 336 3814
+s 337 3823
+s 338 3831
+s 339 3839
+s 340 3847
+s 341 3854
+s 342 3862
+s 343 3870
+s 344 3877
+s 345 3884
+s 346 3892
+s 347 3899
+s 348 3906
+s 349 3913
+s 350 3920
+s 351 3926
+s 352 3933
+s 353 3939
+s 354 3945
+s 355 3952
+s 356 3958
+s 357 3964
+s 358 3970
+s 359 3975
+s 360 3981
+s 361 3986
+s 362 3992
+s 363 3997
+s 364 4002
+s 365 4007
+s 366 4012
+s 367 4016
+s 368 4021
+s 369 4026
+s 370 4030
+s 371 4034
+s 372 4038
+s 373 4042
+s 374 4046
+s 375 4050
+s 376 4053
+s 377 4056
+s 378 4060
+s 379 4063
+s 380 4066
+s 381 4069
+s 382 4071
+s 383 4074
+s 384 4076
+s 385 4079
+s 386 4081
+s 387 4083
+s 388 4085
+s 389 4086
+s 390 4088
+s 391 4089
+s 392 4091
+s 393 4092
+s 394 4093
+s 395 4094
+s 396 4094
+s 397 4095
+s 398 4095
+s 399 4095
+keys 0 2709804380428489373 2318648226524293716 14658368855483253824
+node 0 0 0 -53 78
+node 0 1 0 -91 -3
+node 0 0 1 70 11
+node 0 5 7 -106 58
+node 0 20 20 -3 72
+node 0 41 41 -16 -76
+site 0 0 0 325 241
+site 0 1 0 1074 195
+site 0 0 1 363 1000
+site 0 12 12 8060 7935
+site 0 25 25 16279 16468
+site 0 7 19 4755 12644
+field 0 512 0 0 -53 78 0 78 1
+field 0 512 8 8 -53 78 0 86 1
+field 0 512 639 639 23 19 662 658 14
+field 0 512 640 640 24 19 664 659 14
+field 0 512 1608 600 -2 49 1606 649 3
+field 0 512 4000 4001 -74 22 3926 4023 85
+field 0 512 8191 8191 10 47 8191 8191 169
+field 0 512 8191 0 -40 11 8151 11 13
+field 0 512 0 8191 -37 -56 0 8135 157
+field 0 512 399 400 -55 -74 344 326 1
+field 0 512 400 399 -55 -74 345 325 1
+field 0 1024 0 0 -53 78 0 78 1
+field 0 1024 8 8 -53 78 0 86 1
+field 0 1024 639 639 23 19 662 658 27
+field 0 1024 640 640 24 19 664 659 27
+field 0 1024 1608 600 -2 49 1606 649 3
+field 0 1024 4000 4001 -74 22 3926 4023 163
+field 0 1024 8191 8191 10 47 8201 8238 325
+field 0 1024 8191 0 -40 11 8151 11 13
+field 0 1024 0 8191 -37 -56 0 8135 339
+field 0 1024 12345 6789 -18 -73 12327 6716 280
+field 0 1024 16383 16383 -16 -75 16367 16308 676
+field 0 1024 16383 0 -21 108 16362 108 26
+field 0 1024 399 400 -55 -74 344 326 1
+field 0 1024 400 399 -55 -74 345 325 1
+field 0 1024 10000 3 27 59 10027 62 16
+keys 42 15807003088938662971 5534393963824615104 9827214316855548380
+node 42 0 0 -18 113
+node 42 1 0 -64 -110
+node 42 0 1 -45 -47
+node 42 5 7 -43 -111
+node 42 20 20 87 11
+node 42 41 41 -89 -30
+site 42 0 0 461 147
+site 42 1 0 1020 209
+site 42 0 1 338 1083
+site 42 12 12 8025 7821
+site 42 25 25 16313 16206
+site 42 7 19 4633 12540
+field 42 512 0 0 -18 113 0 113 1
+field 42 512 8 8 -18 113 0 121 1
+field 42 512 639 639 -10 48 629 687 15
+field 42 512 640 640 -10 49 630 689 15
+field 42 512 1608 600 65 71 1673 671 16
+field 42 512 4000 4001 26 52 4026 4053 85
+field 42 512 8191 8191 18 -11 8191 8180 169
+field 42 512 8191 0 -66 48 8125 48 13
+field 42 512 0 8191 -27 91 0 8191 157
+field 42 512 399 400 -94 40 305 440 1
+field 42 512 400 399 -94 40 306 439 1
+field 42 1024 0 0 -18 113 0 113 1
+field 42 1024 8 8 -18 113 0 121 1
+field 42 1024 639 639 -10 48 629 687 28
+field 42 1024 640 640 -10 49 630 689 28
+field 42 1024 1608 600 65 71 1673 671 29
+field 42 1024 4000 4001 26 52 4026 4053 163
+field 42 1024 8191 8191 18 -11 8209 8180 325
+field 42 1024 8191 0 -66 48 8125 48 13
+field 42 1024 0 8191 -27 91 0 8282 313
+field 42 1024 12345 6789 -112 51 12233 6840 279
+field 42 1024 16383 16383 -87 -30 16296 16353 676
+field 42 1024 16383 0 20 -54 16383 0 26
+field 42 1024 399 400 -94 40 305 440 1
+field 42 1024 400 399 -94 40 306 439 1
+field 42 1024 10000 3 -63 -89 9937 0 16
+lattice 1 1
+lattice 40 1
+lattice 41 2
+lattice 512 13
+lattice 1024 26
+lattice 2048 52
+lattice 4096 103
+rank 0 0 0 0 0 0 120 300 300 610 : 300 300 300 300 300 300 650 800 800 950
+rank 5 : 500
+rank 7 7 : 500 500
+rank 3 1 2 : 833 166 500
+rank -5 0 5 5 5 9 : 83 250 583 583 583 916
+pick 167400 154800 258500 86400 143650 205700 : 0 0
+pick 167400 154800 258500 86400 143650 205700 : 600000 3
+pick 167400 154800 258500 86400 143650 205700 : 1016449 5
+pick 167400 154800 258500 86400 143650 205700 : 1016450 0
+pick 167400 154800 258500 86400 143650 205700 : 167399 0
+pick 167400 154800 258500 86400 143650 205700 : 167400 1
+pick 0 5 0 5 : 0 1
+pick 0 5 0 5 : 4 1
+pick 0 5 0 5 : 5 3
+pick 0 5 0 5 : 9 3
+pick 0 5 0 5 : 10 1
+pick 1 : 0 0
+pick 1 : 7 0
+pick 1 : 18446744073709551615 0
+pick 400 300 300 0 : 18446744073709551615 1
+pick 400 300 300 0 : 699 1
+pick 400 300 300 0 : 700 2
+pick 400 300 300 0 : 999 2
+density 0 100
+density 120 220
+density 249 349
+density 250 700
+density 640 1168
+density 999 1598
+weights_character 0 198000 216000 165000 168000 110500 119000
+weights_character 1 197820 215820 165000 167880 110500 119000
+weights_character 250 189000 198000 192500 144000 120250 144500
+weights_character 499 180000 180000 219780 120000 129870 169830
+weights_character 500 180000 180000 220000 120000 130000 170000
+weights_character 501 179820 179820 220000 119880 130000 170000
+weights_character 850 167400 154800 258500 86400 143650 205700
+weights_character 999 162000 144000 274780 72000 149370 220830
+weights_type 0 500 500 400000 300000 300000 0
+weights_type 0 0 999 340000 389700 270000 0
+weights_type 0 999 0 459600 210000 329700 0
+weights_type 0 999 999 380000 389700 329700 0
+weights_type 0 0 0 420000 210000 270000 0
+weights_type 0 250 750 370000 345000 285000 0
+weights_type 1 500 500 500000 150000 150000 200000
+weights_type 1 0 999 425000 194850 135000 230000
+weights_type 1 999 0 574500 105000 164850 170000
+weights_type 1 999 999 475000 194850 164850 110000
+weights_type 1 0 0 525000 105000 135000 290000
+weights_type 1 250 750 462500 172500 142500 215000
+weights_type 2 500 500 250000 350000 300000 100000
+weights_type 2 0 999 212500 454650 270000 115000
+weights_type 2 999 0 287250 245000 329700 85000
+weights_type 2 999 999 237500 454650 329700 55000
+weights_type 2 0 0 262500 245000 270000 145000
+weights_type 2 250 750 231250 402500 285000 107500
+weights_type 3 500 500 200000 0 300000 500000
+weights_type 3 0 999 170000 0 270000 575000
+weights_type 3 999 0 229800 0 329700 425000
+weights_type 3 999 999 190000 0 329700 275000
+weights_type 3 0 0 210000 0 270000 725000
+weights_type 3 250 750 185000 0 285000 537500
+weights_type 4 500 500 250000 300000 350000 100000
+weights_type 4 0 999 212500 389700 315000 115000
+weights_type 4 999 0 287250 210000 384650 85000
+weights_type 4 999 999 237500 389700 384650 55000
+weights_type 4 0 0 262500 210000 315000 145000
+weights_type 4 250 750 231250 345000 332500 107500
+weights_type 5 500 500 300000 300000 250000 150000
+weights_type 5 0 999 255000 389700 225000 172500
+weights_type 5 999 0 344700 210000 274750 127500
+weights_type 5 999 999 285000 389700 274750 82500
+weights_type 5 0 0 315000 210000 225000 217500
+weights_type 5 250 750 277500 345000 237500 161250
+example54 warp 60 -45 point 1668 555 square 2 0 district 29
+example54 candidate 2 1140 300 343809
+example54 candidate 3 1410 400 90589
+example54 candidate 4 2120 200 330329
+example54 candidate 28 940 790 585209
+example54 candidate 29 1730 780 54469
+example54 candidate 30 2048 768 189769
+grid single speckle 1 F 1 1 1 / 1 1 1 / 1 1 1
+grid corner speckle 1 F 1 1 1 / 1 1 1 / 1 1 1
+grid edge speckle 1 F 1 1 1 / 1 1 1
+grid mixed speckle 1 F 1 1 2 2 / 1 1 2 2 / 1 1 2 2
+grid pair speckle 0 F 1 1 1 1 / 1 2 2 1 / 1 1 1 1
+grid two_specks speckle 2 F 1 1 1 1 1 / 1 1 1 1 1 / 1 1 1 1 1
+grid tie speckle 3 F 5 5 5 / 5 3 5 / 5 5 5
+grid checker speckle 25 F 2 1 2 1 2 / 1 2 1 2 1 / 2 1 2 1 2 / 1 2 1 2 1 / 2 1 2 1 2
+grid reroll applied 0 rows 0 1 100 0 / 1 0 700 5 / 0 2 1598 359 / 2 1 349 0
+grid steer_example applied 0 rows 3 2 220 47
+grid type_steer applied 0 rows 1 0 100 0
+grid clamp applied 0 rows 2 0 100 0
+grid floor_characters applied 5 rows 4 0 1168 47 / 2 0 100 0 / 0 0 100 0 / 3 0 100 0 / 0 0 100 0 / 1 1 100 0 / 0 0 100 0 / 5 0 100 0 / 0 0 100 0
+grid floor_no_donor applied 0 rows 0 0 100 0 / 0 0 100 0 / 0 0 100 0 / 0 0 100 0
+grid floor_types_stop applied 0 rows 3 0 100 0 / 3 0 100 0 / 3 0 100 0 / 3 0 100 0
+grid floor_types applied 2 rows 0 0 100 0 / 0 0 100 0 / 0 2 100 0 / 0 1 100 0
+case rock-small-0-512 rows 169
+case rock-small-0-512 table rock_district f246ca5309b3d1744a5e3dc8b54ef1a3355acc16bf180fb317397a7a987d70e1
+case rock-small-0-512 layer rock_district 341a1a2d1f3a40034647b76c49d88f1e97cbf42c39e13e01ba1bc21c4cf58e8d
+case rock-small-0-512 meta rock.floor_applied 0
+case rock-small-0-512 meta rock.lattice 13
+case rock-small-0-512 meta rock.speckle_cells 2
+case rock-small-0-512 districts = 169
+case rock-small-0-512 lattice = 13
+case rock-small-0-512 land_districts = 102
+case rock-small-0-512 rock_districts = 83
+case rock-small-0-512 rock_cells_permille = 384
+case rock-small-0-512 by_character = 13/18/16/13/8/15
+case rock-small-0-512 character_area_permille = 182/173/183/207/80/172
+case rock-small-0-512 by_type = 26/17/24/16
+case rock-small-0-512 type_area_permille = 288/295/302/112
+case rock-small-0-512 same_character_pairs_permille = 39
+case rock-small-0-512 same_type_pairs_permille = 71
+case rock-small-0-512 density_p50 = 1003
+case rock-small-0-512 speckle_cells = 2
+case rock-small-0-512 pieces_extra = 0
+case rock-small-0-512 floor_applied = 0
+case rock-small-0-512 row 1 325 241 1707 0 0 4 0 1390 310
+case rock-small-0-512 row 15 863 1107 1488 0 0 0 1 228 330
+case rock-small-0-512 row 84 3462 4251 1166 1166 1147 5 1 898 299
+case rock-small-0-512 row 169 8060 7935 1151 0 0 5 1 1578 344
+reader pass - : ok
+reader rk0_no_stage - : rock_district: rows or layer in a world without rock
+reader rk0_no_rows - : rock_district: the world ran rock but has no rows or no layer
+reader rk1_gap r5 : rock_district: r6 is out of place
+reader rk1_tail r169 : rock_district: r169 is out of place
+reader rk2_character r7 : rock_district: r7 has a bad value
+reader rk2_type r7 : rock_district: r7 has a bad value
+reader rk2_density_high r7 : rock_district: r7 has a bad value
+reader rk2_density_low r7 : rock_district: r7 has a bad value
+reader rk2_joint r7 : rock_district: r7 has a bad value
+reader rk2_site r7 : rock_district: r7 has a bad value
+reader rk2_rock_over_land r7 : rock_district: r7 has a bad value
+reader rk3_zero (3, 2) : rock_district: layer has a bad value at (3, 2)
+reader rk3_over (3, 2) : rock_district: layer has a bad value at (3, 2)
+reader rk4_cells r7 : rock_district: r7 has bad counts
+reader rk5_cell (40, 0) : rock_district: layer differs from the field at (40, 0)
+reader rk6_joint r7 : rock_district: r7 has bad values
+reader rk6_meta_steer - : rock_district: r7 has bad values
+case rock-small-1-512 rows 169
+case rock-small-1-512 table rock_district 163773c178eb6257d37723c61185032b98b7ef8230db2285f5215b4e19d12f09
+case rock-small-1-512 layer rock_district 2bfc6cbaad86ebf9660e39a48933c50de382b74b36e472c7d6d9d5670f0b9d04
+case rock-small-1-512 meta rock.floor_applied 0
+case rock-small-1-512 meta rock.lattice 13
+case rock-small-1-512 meta rock.speckle_cells 1
+case rock-small-1-512 districts = 169
+case rock-small-1-512 lattice = 13
+case rock-small-1-512 land_districts = 90
+case rock-small-1-512 rock_districts = 40
+case rock-small-1-512 rock_cells_permille = 165
+case rock-small-1-512 by_character = 6/6/12/5/2/9
+case rock-small-1-512 character_area_permille = 214/164/331/90/19/180
+case rock-small-1-512 by_type = 12/13/11/4
+case rock-small-1-512 type_area_permille = 267/376/311/45
+case rock-small-1-512 same_character_pairs_permille = 113
+case rock-small-1-512 same_type_pairs_permille = 68
+case rock-small-1-512 density_p50 = 1115
+case rock-small-1-512 speckle_cells = 1
+case rock-small-1-512 pieces_extra = 0
+case rock-small-1-512 floor_applied = 0
+case rock-small-1-512 row 1 248 374 1421 0 0 1 0 798 192
+case rock-small-1-512 row 15 1037 781 1155 0 0 1 3 1435 274
+case rock-small-1-512 row 84 3363 4273 1647 1647 1041 1 2 1224 212
+case rock-small-1-512 row 169 7999 8059 1115 0 0 4 1 840 112
+case rock-small-2-512 rows 169
+case rock-small-2-512 table rock_district 9d3752d4e181cf53b764ac1d2e4eb8ad061d256d884db79ab15c2c51a431e290
+case rock-small-2-512 layer rock_district 3102e874e6926bf41a92762d412b37190af0f38dccbf58c5c7ff6c55baf82ad2
+case rock-small-2-512 meta rock.floor_applied 0
+case rock-small-2-512 meta rock.lattice 13
+case rock-small-2-512 meta rock.speckle_cells 4
+case rock-small-2-512 districts = 169
+case rock-small-2-512 lattice = 13
+case rock-small-2-512 land_districts = 97
+case rock-small-2-512 rock_districts = 88
+case rock-small-2-512 rock_cells_permille = 411
+case rock-small-2-512 by_character = 14/13/20/12/17/12
+case rock-small-2-512 character_area_permille = 159/135/220/88/246/148
+case rock-small-2-512 by_type = 26/24/27/11
+case rock-small-2-512 type_area_permille = 229/346/286/137
+case rock-small-2-512 same_character_pairs_permille = 49
+case rock-small-2-512 same_type_pairs_permille = 105
+case rock-small-2-512 density_p50 = 1019
+case rock-small-2-512 speckle_cells = 4
+case rock-small-2-512 pieces_extra = 0
+case rock-small-2-512 floor_applied = 0
+case rock-small-2-512 row 1 172 267 1544 0 0 3 0 1278 115
+case rock-small-2-512 row 15 873 1128 1523 0 0 0 0 1363 55
+case rock-small-2-512 row 84 3434 4324 2038 2038 520 4 2 1082 204
+case rock-small-2-512 row 169 8136 8034 609 0 0 0 1 1334 100
+case rock-small-3-512 rows 169
+case rock-small-3-512 table rock_district f9338f138b1badec45b680eadb472efc374a39d8975ecd94a8a8d308e3e90203
+case rock-small-3-512 layer rock_district 203673b7e090c57a88b8f4399000411901aaeaf391bb6492976da0e89316e05b
+case rock-small-3-512 meta rock.floor_applied 0
+case rock-small-3-512 meta rock.lattice 13
+case rock-small-3-512 meta rock.speckle_cells 0
+case rock-small-3-512 districts = 169
+case rock-small-3-512 lattice = 13
+case rock-small-3-512 land_districts = 91
+case rock-small-3-512 rock_districts = 59
+case rock-small-3-512 rock_cells_permille = 317
+case rock-small-3-512 by_character = 11/8/14/10/7/9
+case rock-small-3-512 character_area_permille = 135/162/172/143/125/259
+case rock-small-3-512 by_type = 18/13/16/12
+case rock-small-3-512 type_area_permille = 286/239/200/273
+case rock-small-3-512 same_character_pairs_permille = 22
+case rock-small-3-512 same_type_pairs_permille = 123
+case rock-small-3-512 density_p50 = 974
+case rock-small-3-512 speckle_cells = 0
+case rock-small-3-512 pieces_extra = 0
+case rock-small-3-512 floor_applied = 0
+case rock-small-3-512 row 1 276 220 1808 0 0 2 1 249 110
+case rock-small-3-512 row 15 916 1123 1857 0 0 1 3 956 235
+case rock-small-3-512 row 84 3414 4325 1906 1906 164 1 3 901 38
+case rock-small-3-512 row 169 8138 8116 611 0 0 5 0 815 34
+case rock-small-4-512 rows 169
+case rock-small-4-512 table rock_district f4adddcd7411ebf0c0bd22af1d3ff7af1396616d8316b6bfc3e7b308e16e8b2e
+case rock-small-4-512 layer rock_district 54b752c0e0b8e697dd93df07341ffef619d0e943516995247e694f6d56485cfb
+case rock-small-4-512 meta rock.floor_applied 1
+case rock-small-4-512 meta rock.lattice 13
+case rock-small-4-512 meta rock.speckle_cells 3
+case rock-small-4-512 districts = 169
+case rock-small-4-512 lattice = 13
+case rock-small-4-512 land_districts = 91
+case rock-small-4-512 rock_districts = 44
+case rock-small-4-512 rock_cells_permille = 205
+case rock-small-4-512 by_character = 9/3/12/5/6/9
+case rock-small-4-512 character_area_permille = 243/99/232/76/52/295
+case rock-small-4-512 by_type = 12/14/12/6
+case rock-small-4-512 type_area_permille = 291/298/326/83
+case rock-small-4-512 same_character_pairs_permille = 118
+case rock-small-4-512 same_type_pairs_permille = 101
+case rock-small-4-512 density_p50 = 1106
+case rock-small-4-512 speckle_cells = 3
+case rock-small-4-512 pieces_extra = 0
+case rock-small-4-512 floor_applied = 1
+case rock-small-4-512 row 1 147 255 1050 0 0 5 1 225 319
+case rock-small-4-512 row 15 873 1124 1531 0 0 2 2 1530 193
+case rock-small-4-512 row 84 3517 4117 1954 1954 0 0 1 1043 134
+case rock-small-4-512 row 169 7853 8152 838 0 0 4 3 1037 192
+case shipped-0-1024 rows 676
+case shipped-0-1024 table rock_district b7967f05378248f3ae4023449949f16e1a12a3d26e394585675c7a70c7454925
+case shipped-0-1024 layer rock_district e05884a38c841baba9037cf7843527a0927c5c9338b7f5ade7a2f8967be095b2
+case shipped-0-1024 meta rock.floor_applied 0
+case shipped-0-1024 meta rock.lattice 26
+case shipped-0-1024 meta rock.speckle_cells 5
+case shipped-0-1024 districts = 676
+case shipped-0-1024 lattice = 26
+case shipped-0-1024 land_districts = 343
+case shipped-0-1024 rock_districts = 179
+case shipped-0-1024 rock_cells_permille = 226
+case shipped-0-1024 by_character = 35/24/46/23/19/32
+case shipped-0-1024 character_area_permille = 244/106/241/105/105/196
+case shipped-0-1024 by_type = 51/49/52/27
+case shipped-0-1024 type_area_permille = 270/277/335/117
+case shipped-0-1024 same_character_pairs_permille = 69
+case shipped-0-1024 same_type_pairs_permille = 169
+case shipped-0-1024 density_p50 = 937
+case shipped-0-1024 speckle_cells = 5
+case shipped-0-1024 pieces_extra = 0
+case shipped-0-1024 floor_applied = 0
+case shipped-0-1024 row 1 325 241 1707 0 0 4 0 1390 310
+case shipped-0-1024 row 28 863 1107 1488 0 0 0 1 228 330
+case shipped-0-1024 row 338 16350 8084 945 0 0 4 1 1292 123
+case shipped-0-1024 row 676 16279 16468 367 0 0 5 2 113 101
+case shipped-1-1024 rows 676
+case shipped-1-1024 table rock_district a396d843fcb689cb294f7527ffae9e5ed8b3f1587e2f2ce6b8de8ab5c282b34a
+case shipped-1-1024 layer rock_district d07d19522e376f208c8c4abcfff9749faecc126f6ecb1d5cbdad316cca81e548
+case shipped-1-1024 meta rock.floor_applied 0
+case shipped-1-1024 meta rock.lattice 26
+case shipped-1-1024 meta rock.speckle_cells 4
+case shipped-1-1024 districts = 676
+case shipped-1-1024 lattice = 26
+case shipped-1-1024 land_districts = 311
+case shipped-1-1024 rock_districts = 114
+case shipped-1-1024 rock_cells_permille = 166
+case shipped-1-1024 by_character = 23/18/27/8/18/20
+case shipped-1-1024 character_area_permille = 241/185/270/31/119/150
+case shipped-1-1024 by_type = 40/33/28/13
+case shipped-1-1024 type_area_permille = 305/322/291/80
+case shipped-1-1024 same_character_pairs_permille = 62
+case shipped-1-1024 same_type_pairs_permille = 135
+case shipped-1-1024 density_p50 = 1006
+case shipped-1-1024 speckle_cells = 4
+case shipped-1-1024 pieces_extra = 0
+case shipped-1-1024 floor_applied = 0
+case shipped-1-1024 row 1 248 374 1421 0 0 1 0 798 192
+case shipped-1-1024 row 28 1037 781 1155 0 0 1 3 1435 274
+case shipped-1-1024 row 338 16150 8084 845 0 0 4 1 947 151
+case shipped-1-1024 row 676 16447 16330 158 0 0 4 2 1236 81

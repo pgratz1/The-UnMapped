@@ -4,6 +4,8 @@
 #include <array>
 #include <cmath>
 #include <cstring>
+#include <utility>
+#include <vector>
 
 #include <godot_cpp/classes/font.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
@@ -744,6 +746,15 @@ godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
     return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
 }
 
+void LayerMapView::set_plan_shapes(std::shared_ptr<const std::vector<PlanShape>> shapes, bool shown) {
+    if (shapes == plan_shapes_ && shown == plans_shown_) {
+        return;
+    }
+    plan_shapes_ = std::move(shapes);
+    plans_shown_ = shown;
+    queue_redraw();
+}
+
 void LayerMapView::set_route_strokes(const std::vector<RouteStroke>& strokes) {
     const bool same = strokes.size() == route_strokes_.size() &&
                       std::equal(strokes.begin(), strokes.end(), route_strokes_.begin(),
@@ -954,6 +965,7 @@ void LayerMapView::_draw() {
         std::copy(item.points.begin(), item.points.end(), points.ptrw());
         draw_polyline(points, item.colour, item.width, true);
     }
+    draw_plan_rivers();  // P6-08b L-B12: the plans' own river bands, with the map's rivers
     // P6-06a 15.1: the land marks' edge rings in the smooth map, under the
     // routes.
     for (const MarkRingDrawItem& item : mark_ring_draw_items()) {
@@ -975,6 +987,7 @@ void LayerMapView::_draw() {
             draw_polyline(points, item.colour, item.width, true);
         }
     }
+    draw_plans();  // P6-08 22: above land marks and routes, below the mask and the markers
     // P4-05 6.2 item 1: the dimming mask, when it fits the image.
     if (mask_size_ == image_size_) {
         for (const Tile& tile : mask_tiles_) {
@@ -1274,6 +1287,66 @@ LayerMapView::RouteWidths LayerMapView::route_widths(double zoom) noexcept {
     return w;
 }
 
+void LayerMapView::draw_plans() {
+    if (!plans_shown() || tiles_.empty()) {
+        return;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const bool full = zoom_ >= PLAN_ZOOM;
+    const godot::Vector2 size = get_size();
+    const float vx0 = -offset_.x / z - 1.0F, vy0 = -offset_.y / z - 1.0F;
+    const float vx1 = (size.x - offset_.x) / z + 1.0F, vy1 = (size.y - offset_.y) / z + 1.0F;
+    godot::PackedVector2Array points;
+    for (const PlanShape& s : *plan_shapes_) {
+        if (s.kind == PlanShape::Kind::river || s.kind == PlanShape::Kind::box) {
+            continue;  // drawn with the map's rivers (L-B12)
+        }
+        if ((s.kind == PlanShape::Kind::outline) == full || s.x.size() < 2 || s.x1 < vx0 || s.x0 > vx1 || s.y1 < vy0 ||
+            s.y0 > vy1) {
+            continue;
+        }
+        points.resize(static_cast<int64_t>(s.x.size()));
+        godot::Vector2* w = points.ptrw();
+        for (std::size_t i = 0; i < s.x.size(); ++i) {
+            w[i] = godot::Vector2(offset_.x + s.x[i] * z, offset_.y + s.y[i] * z);
+        }
+        godot::Color c = colour_of(s.colour);
+        c.a = s.alpha;
+        switch (s.kind) {
+            case PlanShape::Kind::outline:
+                points.push_back(points[0]);
+                draw_polyline(points, c, 1.0F, false);
+                break;
+            case PlanShape::Kind::fill:
+                if (s.x.size() >= 3) {
+                    // a fan from the first point (spec 21: polygons by their triangles)
+                    for (std::size_t i = 1; i + 1 < s.x.size(); ++i) {
+                        const godot::Vector2 e1 = w[i] - w[0], e2 = w[i + 1] - w[0];
+                        if (std::abs(e1.x * e2.y - e1.y * e2.x) < 0.01F) {
+                            continue;  // a degenerate triangle
+                        }
+                        godot::PackedVector2Array tri;
+                        tri.push_back(w[0]);
+                        tri.push_back(w[i]);
+                        tri.push_back(w[i + 1]);
+                        godot::PackedColorArray cols;
+                        cols.push_back(c);
+                        draw_polygon(tri, cols);
+                    }
+                }
+                break;
+            case PlanShape::Kind::line:
+                draw_polyline(points, c,
+                              s.width_m > 0.0F ? std::max(1.0F, s.width_m * z / 16.0F) : std::max(1.0F, s.width_px),
+                              true);
+                break;
+            case PlanShape::Kind::river:
+            case PlanShape::Kind::box:
+                break;
+        }
+    }
+}
+
 std::vector<LayerMapView::RouteDrawItem> LayerMapView::route_draw_items() const {
     using worldgen::inspect::Rgb;
     std::vector<RouteDrawItem> out;
@@ -1519,6 +1592,7 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::river_draw_items() const 
     const float vy1 = (size.y - offset_.y) / z + margin;
     std::vector<godot::Vector2> points;
     std::vector<uint8_t> wet;
+    const std::vector<godot::Rect2> boxes = plan_river_boxes();  // P6-08b L-B12
     for (const RiverStroke& s : rivers_) {
         const RouteGeometry* g = s.geometry.get();
         if (g == nullptr || g->x.empty() || g->x1 < vx0 || g->x0 > vx1 || g->y1 < vy0 || g->y0 > vy1) {
@@ -1532,10 +1606,117 @@ std::vector<LayerMapView::RouteDrawItem> LayerMapView::river_draw_items() const 
         item.style = RouteStyle::sea;  // not a route; river_draw_items only
         item.width = river_width_px(s.river_class, zoom_);
         item.colour = colour_of(worldgen::inspect::composite_river_colour(s.river_class));
-        item.points = points;
-        out.push_back(std::move(item));
+        if (boxes.empty()) {
+            item.points = points;
+            out.push_back(std::move(item));
+            continue;
+        }
+        // P6-08b L-B12: the parts of the line outside every plan box, run by run.
+        std::vector<godot::Vector2> run;
+        const auto flush = [&]() {
+            if (run.size() >= 2U) {
+                RouteDrawItem piece = item;
+                piece.points = run;
+                out.push_back(std::move(piece));
+            }
+            run.clear();
+        };
+        for (std::size_t i = 0; i + 1 < points.size(); ++i) {
+            const godot::Vector2 a = points[i], b = points[i + 1];
+            // The parameter intervals of a..b inside the boxes, then their complement.
+            std::vector<std::pair<float, float>> cut;
+            for (const godot::Rect2& r : boxes) {
+                float t0 = 0.0F, t1 = 1.0F;
+                bool hit = true;
+                const godot::Vector2 dv = b - a;
+                const std::array<std::pair<float, float>, 4> pq = {
+                    std::pair{-dv.x, a.x - r.position.x}, std::pair{dv.x, r.position.x + r.size.x - a.x},
+                    std::pair{-dv.y, a.y - r.position.y}, std::pair{dv.y, r.position.y + r.size.y - a.y}};
+                for (const auto& [pp, qq] : pq) {
+                    if (pp == 0.0F) {
+                        hit = hit && qq >= 0.0F;
+                    } else if (pp < 0.0F) {
+                        t0 = std::max(t0, qq / pp);
+                    } else {
+                        t1 = std::min(t1, qq / pp);
+                    }
+                }
+                if (hit && t0 < t1) {
+                    cut.emplace_back(t0, t1);
+                }
+            }
+            std::sort(cut.begin(), cut.end());
+            float t = 0.0F;
+            for (const auto& [c0, c1] : cut) {
+                if (c1 <= t) {
+                    continue;
+                }
+                if (c0 > t) {
+                    if (run.empty()) {
+                        run.push_back(a + (b - a) * t);
+                    }
+                    run.push_back(a + (b - a) * c0);
+                }
+                flush();
+                t = c1;
+            }
+            if (t < 1.0F) {
+                if (run.empty()) {
+                    run.push_back(a + (b - a) * t);
+                }
+                run.push_back(b);
+            }
+        }
+        flush();
     }
     return out;
+}
+
+std::vector<godot::Rect2> LayerMapView::plan_river_boxes() const {
+    std::vector<godot::Rect2> out;
+    if (!plans_shown() || zoom_ < PLAN_ZOOM) {
+        return out;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const godot::Vector2 size = get_size();
+    const godot::Rect2 view(godot::Vector2(), size);
+    for (const PlanShape& s : *plan_shapes_) {
+        if (s.kind != PlanShape::Kind::box || s.x.size() < 2U) {
+            continue;
+        }
+        const godot::Vector2 from(offset_.x + s.x0 * z, offset_.y + s.y0 * z);
+        const godot::Vector2 to(offset_.x + s.x1 * z, offset_.y + s.y1 * z);
+        const godot::Rect2 r(from, to - from);
+        if (r.intersects(view)) {
+            out.push_back(r);
+        }
+    }
+    return out;
+}
+
+void LayerMapView::draw_plan_rivers() {
+    if (!plans_shown() || zoom_ < PLAN_ZOOM || tiles_.empty()) {
+        return;
+    }
+    const auto z = static_cast<float>(zoom_);
+    const godot::Vector2 size = get_size();
+    const float vx0 = -offset_.x / z - 1.0F, vy0 = -offset_.y / z - 1.0F;
+    const float vx1 = (size.x - offset_.x) / z + 1.0F, vy1 = (size.y - offset_.y) / z + 1.0F;
+    for (const PlanShape& s : *plan_shapes_) {
+        if (s.kind != PlanShape::Kind::river || s.x.size() < 2U || s.x1 < vx0 || s.x0 > vx1 || s.y1 < vy0 ||
+            s.y0 > vy1) {
+            continue;
+        }
+        const godot::Color c = colour_of(s.colour);
+        const float w = std::max(1.0F, s.width_m * z / 16.0F);
+        const godot::Vector2 a(offset_.x + s.x[0] * z, offset_.y + s.y[0] * z);
+        const godot::Vector2 b(offset_.x + s.x[1] * z, offset_.y + s.y[1] * z);
+        if (a != b) {
+            draw_line(a, b, c, w, true);
+        }
+        draw_circle(a, w / 2.0F, c);  // the round ends of the band's discs
+        draw_circle(b, w / 2.0F, c);
+    }
 }
 
 // --- Highlight (P4-05 6.2) -----------------------------------------------------

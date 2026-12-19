@@ -332,7 +332,7 @@ TEST_CASE("cli P4-04 10.5 item 2: usage errors and the help text") {
                           "                      image (needs the history)\n"
                           "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"));
     const std::string f = fold(h.out);
-    CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME) [--year Y] "
+    CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] "
                       "[--markers [--faded] [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]"));
     CHECK(contains(f, "--year Y with --composite territory or --markers: the year, 0 to the history's end year"));
     CHECK(contains(f, ", with -<year>.markers.png for --markers"));

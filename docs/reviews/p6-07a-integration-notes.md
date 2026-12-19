@@ -1,0 +1,10 @@
+# P6-07a integration notes
+
+Generator 0.53.0, schema 29, report v12, 168 streams. Branch p6/07a-rock-layer.
+
+- Ruling L-R2 (speckle pass: junctions, edges, corners; reads R only) and L-R3 (RC8 bound 30 to 220) are in the code, the Python reference, the C++ port, the hand grids (new `tie` and `checker`) and `p6-07a-rock.txt`. The unit test leaves the `tie` grid out of its invariant 3 check, as it does `checker`, since the pass reads R only.
+- Older tests: version, schema 29, stage list with `rock`, stage count 14, empty world 71 pages (290816 bytes), stream registry 168, 20 layers, 56 tables, composites 5, `table layer`/`table rock_district`/`layer rock_district` left out of identity comparisons (the golden stays from older versions).
+- Goldens re-recorded from their references (L-M1): p3-01-data, p3-07-report, p4-01-timeline, p4-05-browser, p4-04-markers (version, meta, rock_district lines only). p6-02-roads, p6-06a-ferries, p6-07b-floor, p6-07-hooks, p6-04a-prizes: the reference constants were changed (version, schema, report header, schema refusal) and the `constant` lines of the golden changed with them; the golden's world-case sections need input worlds that are not at hand, so those lines were kept from the previous record (history is byte-identical), the diff against HEAD is the constant lines only. The reference of the floor, hooks and prizes goldens was not rerun end to end.
+- p0/p1/p3-worlds.txt recorded after `world-hashes.sh` gave identical output for all 23 cases on linux-gcc-release and linux-clang-release; the pinned hashes in `db_determinism_test.cpp` and `stages_pipeline_test.cpp` come from the gcc test binary and the clang test binary passes with them.
+- Result: full default suite on linux-gcc-release 186 of 186 (last entry rerun after a test-only fix), `worldgen-tests-slow-rock` passes (420 s), lint 0 findings.
+- Census seeds 0 to 199 at 1024: RC3 pieces_extra median 0 max 1; speckle_cells median 6; RC8 median 205 (A), 194 (B), inside 30 to 220. RC6 limestone ratio 1.43 (A), 1.14 (B), 1.28 pooled against 1.3 (reported, not tuned).

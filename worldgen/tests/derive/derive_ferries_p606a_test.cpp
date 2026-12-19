@@ -212,7 +212,7 @@ TEST_CASE("P6-06a 2.6, 3.2: out-of-range ferry_permille and raid values are refu
 
 // --- 2.7: version, schema, meta ---------------------------------------------------------------------------------------
 
-TEST_CASE("P6-06a 2.7: the library is generator 0.50.0 and schema 27") {
+TEST_CASE("P6-06a 2.7: the library is the current generator and schema") {
     P606A_REQUIRE_INTEGRATED();
     CHECK(std::string_view(worldgen::GENERATOR_VERSION) == p606aapi::GENERATOR_SPEC);
     CHECK(p606aapi::engine_schema_version() == p606aapi::SCHEMA_SPEC);

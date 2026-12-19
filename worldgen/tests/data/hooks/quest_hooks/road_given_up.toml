@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.road_given_up]
+number = 21
+title = "A road given up"
+form = "find"
+cap = 3

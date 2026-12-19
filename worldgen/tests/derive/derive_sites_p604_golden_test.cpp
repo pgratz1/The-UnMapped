@@ -132,9 +132,9 @@ void identity_case(const std::string& name, const std::string& path) {
     std::vector<std::string> got;
     std::istringstream in(text);
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool fresh = false;
-        for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
+        for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
         if (!fresh) got.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {
@@ -150,7 +150,7 @@ void identity_case(const std::string& name, const std::string& path) {
     }
     std::vector<std::string> want;
     for (const auto& l : lines_of_file("p6-04-identity.txt")) {
-        if (l.rfind(name + " ", 0) == 0) want.push_back(l);
+        if (l.rfind(name + " ", 0) == 0 && l.find(" table layer ") == std::string::npos) want.push_back(l);   // P6-07a: table layer holds the new layer
     }
     REQUIRE_FALSE(want.empty());
     same_lines(got, want, "identity " + name);

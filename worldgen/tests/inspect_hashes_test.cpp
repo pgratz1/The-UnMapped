@@ -177,10 +177,10 @@ TEST_CASE("hashes 8: table meta by hand for other meta contents") {
     REQUIRE(worldgen::generate_world(p, out, Overwrite::refuse).ok());
     const auto d = detail_hashes(open_world(out));
     REQUIRE(d.ok());
-    REQUIRE(d.value().tables.size() == 49);   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // P6-03 13.1: road;   // schema 18: guild_kind (FA-03 12.1);  // schema 15: 37 tables (P5-03 16.1)
-    CHECK(d.value().tables[28].digest ==
+    REQUIRE(d.value().tables.size() == 58);   // P6-08 16: plan_kit, plan_part, site_plan;   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // P6-03 13.1: road;   // schema 18: guild_kind (FA-03 12.1);  // schema 15: 37 tables (P5-03 16.1)
+    CHECK(d.value().tables[29].digest ==
           p004::meta_table_hash(p004::meta_rows(ps.seed, ps.phrase, "test_pattern", "512")));
-    CHECK(d.value().tables[31].digest == p004::pass_table_hash({}));
+    CHECK(d.value().tables[32].digest == p004::pass_table_hash({}));
 }
 
 TEST_CASE("hashes 8, 12.5: detail hashes of a test-pattern world") {
@@ -198,11 +198,11 @@ TEST_CASE("hashes 8, 12.5: detail hashes of a test-pattern world") {
         {2, "test.hash", 256, 256, "u8", worldgen::db::encode_layer_blob(p004::grid_of(256, 256, hash))},
         {3, "test.noise", 256, 256, "i16", worldgen::db::encode_layer_blob(p004::grid_of(256, 256, noise))},
     };
-    REQUIRE(d.value().tables.size() == 49);   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // P6-03 13.1: road;   // schema 18: guild_kind (FA-03 12.1);  // schema 15: 37 tables (P5-03 16.1)
-    CHECK(d.value().tables[27].digest == p004::layer_table_hash(rows));
-    CHECK(d.value().tables[31].name == "pass");
-    CHECK(d.value().tables[31].digest == p004::pass_table_hash({}));  // a test-pattern world: empty
-    CHECK(d.value().tables[28].digest == p004::meta_table_hash(p004::meta_rows(0, "", "test_pattern")));
+    REQUIRE(d.value().tables.size() == 58);   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // P6-03 13.1: road;   // schema 18: guild_kind (FA-03 12.1);  // schema 15: 37 tables (P5-03 16.1)
+    CHECK(d.value().tables[28].digest == p004::layer_table_hash(rows));
+    CHECK(d.value().tables[32].name == "pass");
+    CHECK(d.value().tables[32].digest == p004::pass_table_hash({}));  // a test-pattern world: empty
+    CHECK(d.value().tables[29].digest == p004::meta_table_hash(p004::meta_rows(0, "", "test_pattern")));
     REQUIRE(d.value().layers.size() == 3);
     CHECK(d.value().layers[0].name == "test.ramp");
     CHECK(d.value().layers[0].digest == p004::layer_hash_u8(256, 256, ramp));
@@ -298,7 +298,7 @@ TEST_CASE("hashes 8: REAL values and tables without a primary key are errors") {
         REQUIRE(worldgen::db::testing::execute_on_file(out, "ANALYZE").ok());
         const auto d = detail_hashes(open_world(out));
         REQUIRE(d.ok());
-        const std::vector<std::string> names = {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind", "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "race", "race_biome", "race_relation", "region", "region_biome", "region_border", "region_control", "region_name", "relation", "road", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "spellbook"};
+        const std::vector<std::string> names = {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind", "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome", "race_relation", "region", "region_biome", "region_border", "region_control", "region_name", "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"};
         REQUIRE(d.value().tables.size() == names.size());
         for (std::size_t k = 0; k < names.size(); ++k) {
             CHECK(d.value().tables[k].name == names[k]);
@@ -329,19 +329,19 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
 
     const auto tables = w.tables();
     REQUIRE(tables.ok());
-    REQUIRE(tables.value().size() == 49);   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // schema 18;  // schema 10 (P5-03 16.1)
+    REQUIRE(tables.value().size() == 58);   // P6-06 8.1: spellbook;   // P6-04a 12.1: dungeon_prize;   // P6-05 9.1: land_mark;   // P6-04 12.1: four tables;   // schema 18;  // schema 10 (P5-03 16.1)
     CHECK(tables.value()[0].name == "age");
     CHECK(tables.value()[0].row_count == 0U);
     CHECK(tables.value()[6].name == "biome");
     CHECK(tables.value()[6].row_count == 0U);
-    CHECK(tables.value()[9].name == "climate");
-    CHECK(tables.value()[9].row_count == 0U);
-    CHECK(tables.value()[27].name == "layer");   // P6-05: land_mark before it;   // schema 18: guild_kind before it
-    CHECK(tables.value()[27].row_count == 3U);
-    CHECK(tables.value()[28].name == "meta");
-    CHECK(tables.value()[28].row_count == 17U);
-    CHECK(tables.value()[31].name == "pass");
-    CHECK(tables.value()[31].row_count == 0U);
+    CHECK(tables.value()[10].name == "climate");
+    CHECK(tables.value()[10].row_count == 0U);
+    CHECK(tables.value()[28].name == "layer");   // P6-05: land_mark before it;   // schema 18: guild_kind before it
+    CHECK(tables.value()[28].row_count == 3U);
+    CHECK(tables.value()[29].name == "meta");
+    CHECK(tables.value()[29].row_count == 17U);
+    CHECK(tables.value()[32].name == "pass");
+    CHECK(tables.value()[32].row_count == 0U);
 
     CHECK(w.table_columns("meta").value() == std::vector<std::string>{"key", "value"});
     CHECK(w.table_columns("layer").value() ==
@@ -384,6 +384,8 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
         {text("index"), text("sqlite_autoindex_guild_kind_1"), text("guild_kind"), null_value()},   // FA-03 12.1
         {text("index"), text("sqlite_autoindex_layer_1"), text("layer"), null_value()},
         {text("index"), text("sqlite_autoindex_monster_kind_1"), text("monster_kind"), null_value()},
+        {text("index"), text("sqlite_autoindex_plan_kit_1"), text("plan_kit"), null_value()},   // P6-08 16
+        {text("index"), text("sqlite_autoindex_quest_template_1"), text("quest_template"), null_value()},   // P6-07 9.1
         {text("index"), text("sqlite_autoindex_race_1"), text("race"), null_value()},
         {text("table"), text("age"), text("age"), text(p004::DDL_AGE)},
         {text("table"), text("artifact"), text("artifact"), text(p004::DDL_ARTIFACT)},   // P5-11 9
@@ -393,6 +395,7 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
         {text("table"), text("beast_population"), text("beast_population"), text(p004::DDL_BEAST_POPULATION)},
         {text("table"), text("biome"), text("biome"), text(p004::DDL_BIOME)},
         {text("table"), text("book"), text("book"), text(p004::DDL_BOOK)},   // P5-06 9.3
+        {text("table"), text("chronicle"), text("chronicle"), text(p004::DDL_CHRONICLE)},   // P6-07 9.1
         {text("table"), text("civilization"), text("civilization"), text(p004::DDL_CIVILIZATION)},
         {text("table"), text("climate"), text("climate"), text(p004::DDL_CLIMATE)},
         {text("table"), text("culture"), text("culture"), text(p004::DDL_CULTURE)},
@@ -418,6 +421,12 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
         {text("table"), text("monster_kind"), text("monster_kind"), text(p004::DDL_MONSTER_KIND)},
         {text("table"), text("pass"), text("pass"), text(p004::DDL_PASS)},
         {text("table"), text("phase"), text("phase"), text(p004::DDL_PHASE)},
+        {text("table"), text("plan_kit"), text("plan_kit"), text(p004::DDL_PLAN_KIT)},   // P6-08 16
+        {text("table"), text("plan_part"), text("plan_part"), text(p004::DDL_PLAN_PART)},
+        {text("table"), text("quest_hook"), text("quest_hook"), text(p004::DDL_QUEST_HOOK)},   // P6-07 9.1
+        {text("table"), text("quest_hook_param"), text("quest_hook_param"), text(p004::DDL_QUEST_HOOK_PARAM)},
+        {text("table"), text("quest_template"), text("quest_template"), text(p004::DDL_QUEST_TEMPLATE)},
+        {text("table"), text("quest_template_param"), text("quest_template_param"), text(p004::DDL_QUEST_TEMPLATE_PARAM)},
         {text("table"), text("race"), text("race"), text(p004::DDL_RACE)},
         {text("table"), text("race_biome"), text("race_biome"), text(p004::DDL_RACE_BIOME)},
         {text("table"), text("race_relation"), text("race_relation"), text(p004::DDL_RACE_RELATION)},   // P5-03 16.1
@@ -428,11 +437,13 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
         {text("table"), text("region_name"), text("region_name"), text(p004::DDL_REGION_NAME)},
         {text("table"), text("relation"), text("relation"), text(p004::DDL_RELATION)},
         {text("table"), text("road"), text("road"), text(p004::DDL_ROAD)},   // P6-03 13.1
+        {text("table"), text("rock_district"), text("rock_district"), text(p004::DDL_ROCK_DISTRICT)},   // P6-07a 9.1
         {text("table"), text("settlement"), text("settlement"), text(p004::DDL_SETTLEMENT)},
         {text("table"), text("settlement_census"), text("settlement_census"), text(p004::DDL_SETTLEMENT_CENSUS)},
         {text("table"), text("settlement_race"), text("settlement_race"), text(p004::DDL_SETTLEMENT_RACE)},
         {text("table"), text("site"), text("site"), text(p004::DDL_SITE)},
         {text("table"), text("site_layout"), text("site_layout"), text(p004::DDL_SITE_LAYOUT)},   // P6-04 12.1
+        {text("table"), text("site_plan"), text("site_plan"), text(p004::DDL_SITE_PLAN)},   // P6-08 16
         {text("table"), text("spellbook"), text("spellbook"), text(p004::DDL_SPELLBOOK)},   // P6-06 8.1
     };
     CHECK(schema.value() == expected_schema);
@@ -444,7 +455,7 @@ TEST_CASE("reader raw rows (P0-02 amendment 10): tables, columns, keys, rows") {
                  ++visited;
              })
                 .ok());
-    CHECK(visited == 58);  // P6-06 8.1: spellbook (no automatic index);  // P6-04a 12.1: dungeon_prize (no automatic index);  // P6-05 9.1: land_mark (no automatic index);  // P6-04 12.1: four tables, no automatic index;  // P6-03: road (no automatic index); 41 tables and 9 automatic indexes (schema 18: guild_kind and its key index)
+    CHECK(visited == 69);  // P6-06 8.1: spellbook (no automatic index);  // P6-04a 12.1: dungeon_prize (no automatic index);  // P6-05 9.1: land_mark (no automatic index);  // P6-04 12.1: four tables, no automatic index;  // P6-03: road (no automatic index); 41 tables and 9 automatic indexes (schema 18: guild_kind and its key index)
     CHECK(std::string(worldgen::db::sqlite_library_version()) == sqlite3_libversion());
 }
 
@@ -492,9 +503,9 @@ TEST_CASE("reader raw rows: primary-key order with BINARY collation, composite k
     e.col_blob(std::vector<std::uint8_t>{0x00});
     const auto d = detail_hashes(w);
     REQUIRE(d.ok());
-    REQUIRE(d.value().tables.size() == 50);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; schema 18 (41 tables) and pair
-    CHECK(d.value().tables[31].name == "pair");   // P6-05: land_mark before it;   // guild_kind before it (schema 18)
-    CHECK(d.value().tables[31].digest == e.digest());   // the same index as the name above (a stale 23 after part 2)
+    REQUIRE(d.value().tables.size() == 59);  // P6-06 8.1: spellbook;  // P6-04a 12.1: dungeon_prize;  // P6-05 9.1: land_mark;  // P6-04 12.1: four tables;  // P6-03: road; schema 18 (41 tables) and pair
+    CHECK(d.value().tables[32].name == "pair");   // P6-05: land_mark before it;   // guild_kind before it (schema 18)
+    CHECK(d.value().tables[32].digest == e.digest());   // the same index as the name above (a stale 23 after part 2)
     // The schema hash now covers the new table too (and is no longer the P0 one).
     CHECK(d.value().schema != p004::p0_schema_hash());
 }

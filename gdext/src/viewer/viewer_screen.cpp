@@ -299,6 +299,7 @@ void ViewerScreen::_ready() {
     mark_tombs_ = require<godot::CheckBox>("MarkTombs");
     mark_dens_ = require<godot::CheckBox>("MarkDens");
     mark_land_marks_ = require<godot::CheckBox>("MarkLandMarks");
+    mark_plans_ = require<godot::CheckBox>("MarkPlans");  // P6-08 22
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
     right_pane_ = require<godot::TabContainer>("RightPane");
     browser_back_ = require<godot::Button>("BrowserBack");
@@ -310,6 +311,7 @@ void ViewerScreen::_ready() {
     god_list_ = require<godot::Tree>("GodList");
     artifact_list_ = require<godot::Tree>("ArtifactList");
     faction_list_ = require<godot::Tree>("FactionList");  // FA-03 13.4
+    hook_list_ = require<godot::RichTextLabel>("HookList");  // P6-07 14
     search_results_ = require<godot::ItemList>("SearchResults");
     event_scope_ = require<godot::OptionButton>("EventScope");
     event_group_ = require<godot::OptionButton>("EventGroup");
@@ -327,7 +329,7 @@ void ViewerScreen::_ready() {
     ticker_ = require<godot::Control>("Ticker");
     ticker_lines_ = require<godot::Control>("TickerLines");
     wired_ = right_pane_ != nullptr && browser_back_ != nullptr && browser_forward_ != nullptr &&
-             browser_search_ != nullptr && entity_tabs_ != nullptr && civ_list_ != nullptr && figure_list_ != nullptr && god_list_ != nullptr && artifact_list_ != nullptr &&
+             browser_search_ != nullptr && entity_tabs_ != nullptr && civ_list_ != nullptr && figure_list_ != nullptr && god_list_ != nullptr && artifact_list_ != nullptr && hook_list_ != nullptr &&
              search_results_ != nullptr && event_scope_ != nullptr && event_group_ != nullptr &&
              event_all_ != nullptr && event_from_ != nullptr && event_to_ != nullptr &&
              event_this_year_ != nullptr && follow_toggle_ != nullptr && follow_first_ != nullptr &&
@@ -335,7 +337,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && mark_plans_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -399,6 +401,8 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("dens")));
         mark_land_marks_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("land_marks")));
+        mark_plans_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("plans")));
         update_marker_controls();
         year_slider_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_slider_changed));
         year_field_->connect("value_changed", callable_mp(this, &ViewerScreen::on_year_field_changed));
@@ -525,6 +529,14 @@ void ViewerScreen::_ready() {
             check_expect_old_road_ = true;
         } else if (arg == "--expect-ferry") {
             check_expect_ferry_ = true;
+        } else if (arg == "--expect-rock") {  // P6-07a 14.3
+            check_expect_rock_ = true;
+        } else if (arg == "--expect-plans") {  // P6-08 22
+            check_expect_plans_ = true;
+        } else if (arg == "--expect-mixed-plan") {  // P6-08 22
+            check_expect_mixed_plan_ = true;
+        } else if (arg == "--expect-lots") {  // P6-08b 20
+            check_expect_lots_ = true;
         } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
             check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
@@ -541,6 +553,8 @@ void ViewerScreen::_ready() {
             check_expect_den_ = true;
         } else if (arg == "--expect-plundered") {  // P6-06 12
             check_expect_plundered_ = true;
+        } else if (arg == "--expect-hook" && i + 1 < args.size()) {  // P6-07 14: Q4, repeatable
+            check_expect_hooks_.push_back(args[++i]);
         } else if (arg == "--expect-carried") {
             check_expect_carried_ = true;
         } else if (arg == "--expect-lesser") {
@@ -745,6 +759,10 @@ void ViewerScreen::run_check_deferred() {
     options.expect_sea_route = check_expect_sea_route_;
     options.expect_old_road = check_expect_old_road_;
     options.expect_ferry = check_expect_ferry_;
+    options.expect_rock = check_expect_rock_;
+    options.expect_plans = check_expect_plans_;
+    options.expect_mixed_plan = check_expect_mixed_plan_;
+    options.expect_lots = check_expect_lots_;
     options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;
@@ -753,6 +771,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_restless = check_expect_restless_;
     options.expect_den = check_expect_den_;
     options.expect_plundered = check_expect_plundered_;
+    options.expect_hooks = check_expect_hooks_;
     options.expect_carried = check_expect_carried_;
     options.expect_lesser = check_expect_lesser_;
     options.expect_land_marks = check_expect_land_marks_;
@@ -872,6 +891,11 @@ void ViewerScreen::push_land_marks() {
     map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size(), h.mark_rings(), h.mark_slots());
 }
 
+void ViewerScreen::push_plans() {
+    // P6-08 22: the plans above the land marks and routes, below the markers.
+    map_view_->set_plan_shapes(model_->plan_shapes(), model_->plans_shown() && model_->get_markers_enabled());
+}
+
 void ViewerScreen::push_routes() {
     // P6-03 18: the routes drawn into the map's cells, under the glyphs.
     const HistoryState& h = model_->history_state();
@@ -891,11 +915,13 @@ void ViewerScreen::on_markers_changed() {
 void ViewerScreen::on_markers_toggled(bool on) {
     model_->set_markers_enabled(on);
     update_marker_controls();
+    push_plans();
 }
 
 void ViewerScreen::on_marker_option_toggled(bool on, const godot::String& name) {
     model_->set_marker_option(name, on);
     update_marker_controls();
+    push_plans();
 }
 
 void ViewerScreen::update_marker_controls() {
@@ -906,7 +932,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 18> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 19> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -924,7 +950,8 @@ void ViewerScreen::update_marker_controls() {
          {mark_battlefields_, "battlefields"},  // P6-04 17: derived sites, not kinds of history's sites
          {mark_tombs_, "tombs"},
          {mark_dens_, "dens"},  // P6-04a 16
-         {mark_land_marks_, "land_marks"}}};  // P6-05 16
+         {mark_land_marks_, "land_marks"},  // P6-05 16
+         {mark_plans_, "plans"}}};  // P6-08 22
     const bool sites = enabled && model_->get_marker_option("sites");
     for (const auto& [box, name] : boxes) {
         // Without markers the boxes show the defaults (8.2: faded off).
@@ -1121,6 +1148,7 @@ void ViewerScreen::on_view_selected(int64_t index) {
     }
     push_land_marks();  // P6-05 16: likewise
     push_routes();  // P6-03 18: before the image, so its tiles are uploaded once
+    push_plans();  // P6-08 22
     map_view_->set_smooth_map(model_->smooth_map(index));  // P6-05b: uploaded with the image
     map_view_->set_river_strokes(model_->river_strokes_of(index));
     map_view_->set_image(model_->get_view_image(index));
@@ -1344,6 +1372,14 @@ void ViewerScreen::_unhandled_key_input(const godot::Ref<godot::InputEvent>& eve
             } else {
                 model_->browser_back();
             }
+            get_viewport()->set_input_as_handled();
+        }
+        return;
+    }
+    // P6-07 14: H opens the Hooks tab.
+    if (key->get_keycode() == godot::KEY_H && !key->is_shift_pressed() && !key->is_echo()) {
+        if (model_->get_browser_available()) {
+            open_hooks_tab();
             get_viewport()->set_input_as_handled();
         }
         return;

@@ -622,6 +622,81 @@ struct SpellbookTableRow {
     friend bool operator==(const SpellbookTableRow&, const SpellbookTableRow&) = default;
 };
 
+// The rows of the tables of P6-07 9.1 (schema 28), columns in declared order.
+// quest_template: class 1 ready, 2 tension, 3 prize talk; target_type 0 varies.
+struct QuestTemplateRow {
+    std::int64_t id = 0;
+    std::string key, title, form;
+    std::int64_t cls = 0, target_type = 0, cap = 0;
+
+    friend bool operator==(const QuestTemplateRow&, const QuestTemplateRow&) = default;
+};
+// quest_template_param: column template is templ.
+struct QuestTemplateParamRow {
+    std::int64_t templ = 0, seq = 0;
+    std::string key;
+    std::int64_t type = 0;
+
+    friend bool operator==(const QuestTemplateParamRow&, const QuestTemplateParamRow&) = default;
+};
+// chronicle: kind 1 annals, 2 roll; state 1 kept ... 4 carried.
+struct ChronicleRow {
+    std::int64_t id = 0, kind = 0, subject_type = 0, subject = 0, from_year = 0, to_year = 0, events = 0;
+    std::int64_t state = 0, site = 0, settlement = 0, from_site = 0, event = 0;
+
+    friend bool operator==(const ChronicleRow&, const ChronicleRow&) = default;
+};
+// quest_hook: column template is templ.
+struct QuestHookRow {
+    std::int64_t id = 0, templ = 0, giver_type = 0, giver_id = 0, target_type = 0, target_id = 0;
+    std::int64_t site = 0, settlement = 0, region = 0, x = 0, y = 0, year = 0, event = 0, fallback = 0, floor = 0;
+
+    friend bool operator==(const QuestHookRow&, const QuestHookRow&) = default;
+};
+struct QuestHookParamRow {
+    std::int64_t hook = 0, seq = 0, value = 0;
+
+    friend bool operator==(const QuestHookParamRow&, const QuestHookParamRow&) = default;
+};
+
+// One row of table rock_district (P6-07a 9.1, schema 29), columns in
+// declared order.
+struct RockDistrictTableRow {
+    std::int64_t id = 0, site_x = 0, site_y = 0, cells = 0, land_cells = 0, rock_cells = 0, character = 0,
+                 rock_type = 0, density = 0, joint = 0;
+
+    friend bool operator==(const RockDistrictTableRow&, const RockDistrictTableRow&) = default;
+};
+
+// The rows of the tables of P6-08 16 (schema 30), columns in declared order.
+struct PlanKitRow {
+    std::int64_t race = 0;
+    std::string key;
+    std::int64_t size = 0;
+    std::vector<std::uint8_t> rays;  // 16 u16 little-endian
+    std::int64_t jitter = 0, max_grade = 0, above = 0, weave = 0, ring = 0, grid = 0, street = 0, wall_kind = 0,
+                 walled = 0, wall_inset = 0, core = 0, home_use = 0, clear = 0, thin = 0, square = 0, lanes = 0;
+    // Schema 31 (P6-08b 15.1)
+    std::int64_t lot_w = 0, lot_d = 0;
+    std::vector<std::uint8_t> civic;  // 6 u16 little-endian
+    std::int64_t tunnel = 0;
+
+    friend bool operator==(const PlanKitRow&, const PlanKitRow&) = default;
+};
+struct SitePlanRow {
+    std::int64_t id = 0, owner_type = 0, owner_id = 0, kit = 0, owner_kit = 0, year = 0, anchor_x = 0, anchor_y = 0,
+                 unit = 0, cx = 0, cy = 0, radius = 0, axis = 0, walled = 0, decay = 0, ruin = 0, stone = 0,
+                 clear_inner = 0, clear_outer = 0, layout_seed = 0;
+
+    friend bool operator==(const SitePlanRow&, const SitePlanRow&) = default;
+};
+struct PlanPartRow {
+    std::int64_t plan = 0, seq = 0, kind = 0, use = 0, race = 0, width = 0, ref = 0;
+    std::vector<std::uint8_t> points;
+
+    friend bool operator==(const PlanPartRow&, const PlanPartRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -800,6 +875,21 @@ public:
     void write_dungeon_prize(const DungeonPrizeRow& row);
     // Schema 26 (P6-06 8.1): spellbook ascending id, 1, 2, ...
     void write_spellbook(const SpellbookTableRow& row);
+    // Schema 28 (P6-07 9.1): quest_template ascending id 1, 2, ...;
+    // quest_template_param and quest_hook_param ascending (template, seq) and
+    // (hook, seq); chronicle and quest_hook ascending id 1, 2, ...
+    void write_quest_template(const QuestTemplateRow& row);
+    void write_quest_template_param(const QuestTemplateParamRow& row);
+    void write_chronicle(const ChronicleRow& row);
+    void write_quest_hook(const QuestHookRow& row);
+    void write_quest_hook_param(const QuestHookParamRow& row);
+    // Schema 29 (P6-07a 9.1): rock_district ascending id, 1, 2, ...
+    void write_rock_district(const RockDistrictTableRow& row);
+    // Schema 30 (P6-08 16): plan_kit ascending race, site_plan ascending id,
+    // plan_part ascending (plan, seq).
+    void write_plan_kit(const PlanKitRow& row);
+    void write_site_plan(const SitePlanRow& row);
+    void write_plan_part(const PlanPartRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

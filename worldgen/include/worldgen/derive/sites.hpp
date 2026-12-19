@@ -104,6 +104,18 @@ inline constexpr int SOURCE_BARROW_ARMS = 15;
 inline constexpr int PRIZE_SOURCE_COUNT = 15;  // the sources tried by 8.1
 // L-P10a: "arms of the fallen", laid only by the floor's second step, never tried by 8.1.
 inline constexpr int SOURCE_FALLEN_ARMS = 16;
+// P6-07b 4.3: the other floor-only sources, tried only by the floor of findables.
+inline constexpr int SOURCE_RAID_SPOILS = 17;
+inline constexpr int SOURCE_MINERS_ARMS = 18;
+inline constexpr int SOURCE_BATTLE_DEAD = 19;
+inline constexpr int SOURCE_SEEKERS_ARMS = 20;
+// P6-07b 7.1: the values of floor_guard and floor_last_resort.
+inline constexpr std::int64_t FLOOR_GUARD_NONE = 0;
+inline constexpr std::int64_t FLOOR_GUARD_REGION = 1;
+inline constexpr std::int64_t FLOOR_GUARD_NEIGHBOURS = 2;
+inline constexpr std::int64_t FLOOR_LAST_NONE = 0;
+inline constexpr std::int64_t FLOOR_LAST_QUIET = 1;
+inline constexpr std::int64_t FLOOR_LAST_REPEAT = 2;
 
 // 12.4: the meta keys written by the stage.
 inline constexpr std::string_view META_SITES_BARROW_MIN_DEAD = "sites.barrow_min_dead";
@@ -116,6 +128,11 @@ inline constexpr std::string_view META_SITES_DEN_FALLBACKS = "sites.den_fallback
 inline constexpr std::string_view META_PRIZES_PREFIX = "prizes.";
 // P6-04a L-P10: 1 when the floor item was laid (0 or 1).
 inline constexpr std::string_view META_PRIZES_FLOOR_APPLIED = "prizes.floor_applied";
+// P6-07b 4.8: the counts of the floor of findables (a missing key reads 0).
+inline constexpr std::string_view META_PRIZES_FLOOR_ADDED = "prizes.floor_added";
+inline constexpr std::string_view META_PRIZES_FLOOR_SHORT = "prizes.floor_short";
+inline constexpr std::string_view META_PRIZES_FLOOR_GUARDED = "prizes.floor_guarded";
+inline constexpr std::string_view META_PRIZES_FLOOR_UNGUARDED = "prizes.floor_unguarded";
 
 // 10: tuning derive.sites; the defaults equal the shipped file.
 struct SitesTuning {
@@ -160,15 +177,31 @@ struct PrizesTuning {
     std::int64_t worth_max = 1000000;
     std::int64_t long_reign_years = 50;
     std::int64_t floor_item = 1;  // L-P10; absent from a data file = 0
+    // P6-07b 7.1: the floor of findables; each absent from a data file (and
+    // from meta) = 0. Every field but floor_findables is read only when
+    // floor_findables >= 1.
+    std::int64_t floor_findables = 4;
+    std::int64_t floor_guard = 2;
+    std::int64_t floor_realm_of_record = 1;
+    std::int64_t floor_relic_weight = 3;
+    std::int64_t floor_staff_weight = 3;
+    std::int64_t floor_regalia_weight = 4;
+    std::int64_t floor_quality = 1;
+    std::int64_t floor_raid_dead = 60;
+    std::int64_t floor_raid_count = 10;
+    std::int64_t floor_last_resort = 2;
     friend bool operator==(const PrizesTuning&, const PrizesTuning&) = default;
 };
 // One field of PrizesTuning: its name, its range (10) and its member.
+// late: a field of P6-07b 7.1, whose meta key may be missing (reads 0).
 struct PrizesField {
     std::string_view name;
     std::int64_t min = 0, max = 0;
     std::int64_t PrizesTuning::*member = nullptr;
+    bool late = false;
 };
-// The 35 fields in the table's order (lure_neighbours after lure_cells, floor_item last).
+// The 45 fields in the table's order (lure_neighbours after lure_cells,
+// floor_item, then the ten fields of P6-07b 7.1).
 [[nodiscard]] std::span<const PrizesField> prizes_fields() noexcept;
 // The definition derive.prizes of the content; FatalError when absent.
 [[nodiscard]] PrizesTuning prizes_tuning_from(const data::ContentSet& content);
@@ -325,6 +358,8 @@ struct SitesResult {
     std::vector<db::EventSiteTableRow> links;
     std::vector<db::DungeonPrizeRow> prizes;  // P6-04a 7 and 8
     bool floor_applied = false;               // L-P10
+    // P6-07b 4.8: prizes.floor_added, _short, _guarded, _unguarded.
+    std::int64_t floor_added = 0, floor_short = 0, floor_guarded = 0, floor_unguarded = 0;
     std::int64_t fallbacks = 0;            // P6-04 rows placed at level 1 to 3
     std::int64_t den_fallbacks = 0;        // P6-04a 5.2: dens placed at level 1 to 3
     std::vector<int> levels;               // by derived row: the level (-1 for a ruin, no search)
@@ -352,6 +387,8 @@ struct SiteCheckWorld {
     std::int64_t barrow_min_dead = 0;              // meta sites.barrow_min_dead
     PrizesTuning prizes;                           // P6-04a: meta prizes.<field>
     std::int64_t floor_applied = 0;                // L-P10: meta prizes.floor_applied
+    // P6-07b 4.8: meta prizes.floor_added, _short, _guarded, _unguarded (missing = 0).
+    std::int64_t floor_added = 0, floor_short = 0, floor_guarded = 0, floor_unguarded = 0;
     std::span<const db::RegionBorderRow> region_borders;  // L-P11: table region_border
 };
 [[nodiscard]] std::optional<std::string> site_tables_problem(const SiteTables& tables, const SiteCheckWorld& world,

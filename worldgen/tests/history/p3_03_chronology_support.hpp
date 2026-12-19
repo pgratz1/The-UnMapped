@@ -74,7 +74,7 @@ inline constexpr std::int64_t ONE_RAW = std::int64_t{1} << 32;
 // and running VACUUM INTO with the vendored 3.54.1 amalgamation (page size
 // 4096, the defines of extern/CMakeLists.txt); the engineer's confirmation
 // on the real writer is still due. Every test reads the figure from here.
-inline constexpr std::int64_t EMPTY_WORLD_PAGES = 63;   // P6-06 8.1 (schema 26: spellbook); P6-04a 12.1 (schema 25: dungeon_prize); P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);   // FA-03 L-G1 (schema 18: guild_kind and its index);   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);  // 18 at schema 6; 34 from schema 7 (P3-04 9.6); 43 at schema 9 (P5-02 11.1 r1)
+inline constexpr std::int64_t EMPTY_WORLD_PAGES = 75;   // P6-07 9.1 (schema 28: five hook tables)   // P6-06 8.1 (schema 26: spellbook); P6-04a 12.1 (schema 25: dungeon_prize); P6-05 9.1 (schema 24: land_mark); P6-04 12.1 (schema 23: four tables); P6-03 13.1 (schema 22: road);   // FA-03 L-G1 (schema 18: guild_kind and its index);   // P5-11 (schema 15: three tables);   // 45 at schema 10 (P5-03 16.1: two tables);  // 18 at schema 6; 34 from schema 7 (P3-04 9.6); 43 at schema 9 (P5-02 11.1 r1)
 inline constexpr std::int64_t EMPTY_WORLD_BYTES = EMPTY_WORLD_PAGES * 4096;
 
 inline const std::vector<std::string>& six() {

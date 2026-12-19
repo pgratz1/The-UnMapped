@@ -295,7 +295,7 @@ std::string read_lods(const std::filesystem::path& file, std::array<LodStats, 2>
 }  // namespace
 
 TEST_CASE("U230 (V3D-13 part 2) every vegetation model's LOD 1 against its LOD 0: area and bounds") {
-    const std::filesystem::path root = std::filesystem::path(UNMAPPED_SOURCE_DIR) / "game" / "assets" / "vegetation";
+    const std::filesystem::path root = std::filesystem::path(UNMAPPED_ART_DIR) / "vegetation";
     REQUIRE(std::filesystem::is_directory(root));
     std::vector<std::filesystem::path> files;
     for (const auto& d : std::filesystem::directory_iterator(root)) {

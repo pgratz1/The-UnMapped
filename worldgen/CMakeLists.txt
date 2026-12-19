@@ -36,6 +36,9 @@ add_library(worldgen STATIC
     src/data/kinds_history.cpp
     src/data/kinds_orders.cpp
     src/data/kinds_roads.cpp
+    src/data/kinds_hooks.cpp
+    src/data/kinds_rock.cpp
+    src/data/kinds_plans.cpp
     src/data/kinds_names.cpp
     src/data/load_error.cpp
     src/data/schema.cpp
@@ -154,12 +157,32 @@ add_library(worldgen STATIC
     src/derive/places.cpp
     src/derive/spellbook_checks.cpp
     src/derive/spellbooks.cpp
+    src/derive/chronicles.cpp
+    src/derive/hook_checks.cpp
+    src/derive/hooks.cpp
+    src/derive/hooks_templates.cpp
     src/derive/mark_checks.cpp
     src/inspect/land_mark_index.cpp
     src/inspect/marks_report.cpp
     src/inspect/spellbook_index.cpp
     src/inspect/spellbooks_report.cpp
+    src/inspect/hook_index.cpp
+    src/inspect/hooks_report.cpp
+    src/derive/rock.cpp
+    src/derive/rock_checks.cpp
+    src/derive/rock_draw.cpp
+    src/inspect/rock_index.cpp
+    src/inspect/rock_report.cpp
     src/inspect/marks_draw.cpp
+    src/derive/plans.cpp
+    src/derive/plans_ground.cpp
+    src/derive/plans_frame.cpp
+    src/derive/plans_parts.cpp
+    src/derive/plans_access.cpp
+    src/derive/plan_checks.cpp
+    src/inspect/plan_index.cpp
+    src/inspect/plans_report.cpp
+    src/inspect/plans_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

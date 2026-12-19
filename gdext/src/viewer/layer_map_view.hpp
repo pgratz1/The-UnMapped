@@ -83,6 +83,7 @@
 #include <godot_cpp/variant/vector2.hpp>
 #include <godot_cpp/variant/vector2i.hpp>
 
+#include "viewer/plan_shapes.hpp"
 #include "viewer/route_strokes.hpp"
 #include "viewer/smooth_map.hpp"
 
@@ -186,6 +187,13 @@ public:
     // P6-05a: the routes as strokes, drawn in screen space at or above
     // VECTOR_ZOOM (in place of the overlay's cells). C++ only.
     void set_route_strokes(const std::vector<RouteStroke>& strokes);
+    // P6-08 22: the settlement plans, drawn above the land marks and routes
+    // and below the markers: from PLAN_ZOOM pixels per cell every fill and
+    // line of spec 21 (widths scaled by the zoom), below it the footprint
+    // outlines only. nullptr or shown false draws none.
+    void set_plan_shapes(std::shared_ptr<const std::vector<PlanShape>> shapes, bool shown);
+    [[nodiscard]] bool plans_shown() const noexcept { return plans_shown_ && plan_shapes_ != nullptr; }
+    static constexpr double PLAN_ZOOM = 6.0;
     // Whether the routes are drawn in screen space now (zoom at or above
     // VECTOR_ZOOM and strokes given); the tiles then leave out the overlay.
     [[nodiscard]] bool routes_in_screen_space() const noexcept {
@@ -382,6 +390,14 @@ private:
     bool zoom_animating_ = false;
     void stop_zoom_animation();
     std::vector<RouteStroke> route_strokes_;
+    std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;  // P6-08 22
+    bool plans_shown_ = true;
+    void draw_plans();
+    // P6-08b L-B12: at the plan zoom with the Plans box on, the screen boxes
+    // of the visible plans (the map's river lines are not drawn inside them)
+    // and the plans' own river bands at their true width.
+    [[nodiscard]] std::vector<godot::Rect2> plan_river_boxes() const;
+    void draw_plan_rivers();
     bool tiles_vector_ = false;
     bool screen_space_routes_ = true;  // the tiles were last made without the route overlay
     std::vector<uint32_t> route_cells_;  // P6-03 18

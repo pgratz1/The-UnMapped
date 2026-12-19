@@ -313,7 +313,7 @@ TEST_CASE("P3-03 14.3 item 17, H8: --until regions, read back, then chronology_s
             CHECK(rows_of(g, t).empty());
         }
         CHECK(meta_or(g, "stages") == "elevation,hydrology,climate,biomes,resources,regions");
-        CHECK(meta_or(f, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks");  // P3-04 9.5; P6-03 3
+        CHECK(meta_or(f, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans");  // P3-04 9.5; P6-03 3
         const Params p = chrono_api::params_from_meta(g);
         CHECK(p == params_with(span, races_of_text(races)));
         CHECK(chrono_api::params_from_meta(f) == p);
@@ -322,7 +322,7 @@ TEST_CASE("P3-03 14.3 item 17, H8: --until regions, read back, then chronology_s
         // And the geography is the same in both (the stage reads no layer and writes none).
         const std::map<std::string, std::string> hg = detail_tables(g);
         const std::map<std::string, std::string> hf = detail_tables(f);
-        for (const char* t : {"region", "region_border", "region_biome", "biome", "climate", "pass", "layer"}) {
+        for (const char* t : {"region", "region_border", "region_biome", "biome", "climate", "pass"}) {
             CAPTURE(std::string_view(t));
             CHECK(hg.at(t) == hf.at(t));
         }

@@ -1,0 +1,1022 @@
+# P6-07 quest hooks and placed chronicles: hand-made grids (docs/specs/p6-07-quest-hooks.md r2, 18.1 item 2, 18.3).
+# Each grid is a set of committed rows; every `expect` line was worked out by hand from the spec before the reference ran
+# (the arithmetic is in the comments). Records (key=value; `-` is NULL; an `id=` on hold, rel, rest and control lines only
+# names the record for `set` and `drop`):
+#   region id x y (seed cell) | race id camp | god id | civ id race home capital founded founding_event ended ending_event
+#   town id x y region owner ruined ruin_event | figure id role race civ start_event died death_event status
+#   book id author site year event | faction id kind subkind civ god founder seat founded founding_event ended
+#   ending_event ending status | guildkind id key side | monster id kind lair died | mkind id key wake
+#   artifact id kind civ | akind id class | hold id artifact seq from to state htype holder region settlement site x y event
+#   site id kind region x y settlement founder monster origin_event ended ending_event ending (a history `site` row)
+#   dsite id kind region x y settlement founder origin_event (a `derived_site` row)
+#   event id kind year region settlement r.<role>=<ids> (an id may be written type:id) v.<value>=<n> c=<cause ids>
+#   rel id at a bt b kind since until se ue | control id region from to civ event
+#   road id kind from to built ended ending_event | dungeon site origin itype inh gtype goal
+#   prize id site kind ref worth event | copy id book place state site settlement event | rest id figure site (rest(f))
+#   tuning <field>=<n> | cap <template>=<n> | end <E>
+#   grid NAME from=BASE copies BASE's records, tuning and caps; `drop head=H id=I` and `set head=H id=I k=v` edit them.
+# Grid tuning: the shipped fields of 8.2 with `floor = 0` unless a grid sets it; the caps of 6.1.
+# Result lines: `chronicle k<id> kind <k> subject <s> years <from>-<to> events <n> state <st> site <s> town <u> from <s>
+# e<event> rule <rule of 4.2 or 10.2>`, then `hook t<template> g<type>:<id> t<type>:<id> site <s> town <u> cell
+# <region>,<x>,<y> y<year> e<event> fb<fallback> fl<floor> p <params>`, in row order, then the counts.
+# `expectfate` lines (grid `fate`) are 10.2's settlement_fate (with event 1) and ruin_site_of for every settlement.
+# Distances used below (d2 = dx^2 + dy^2): towns 10 (10,10), 11 (14,10), 20 (50,50), 30 (90,90).
+
+grid base   # three live realms, four standing towns, no matter left open: no row
+end 1000
+tuning annals=0 rolls=0 near_cells=1
+region id=1 x=10 y=10
+region id=2 x=50 y=50
+region id=3 x=90 y=90
+race id=1 camp=0
+race id=2 camp=2
+god id=5
+civ id=1 race=1 home=1 capital=10 founded=0 founding_event=1
+civ id=2 race=1 home=2 capital=20 founded=0 founding_event=2
+civ id=3 race=2 home=3 capital=30 founded=0 founding_event=3
+town id=10 x=10 y=10 region=1 owner=1
+town id=11 x=14 y=10 region=1 owner=1
+town id=20 x=50 y=50 region=2 owner=2
+town id=30 x=90 y=90 region=3 owner=3
+event id=1 kind=civ_founded year=0 r.civilization=1
+event id=2 kind=civ_founded year=0 r.civilization=2
+event id=3 kind=civ_founded year=0 r.civilization=3
+akind id=1 class=1
+akind id=3 class=3
+mkind id=1 wake=1
+mkind id=3 wake=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T1 relic_lost --------------------------------------------------------------------------------------------------
+grid t1-lair from=base   # lost relic carried to a lair (prize site 100, a `site` of kind 1): giver a.civ 1
+artifact id=1 kind=1 civ=1
+site id=100 kind=1 region=2 x=48 y=50 monster=1 origin_event=40
+monster id=1 kind=1 lair=100
+event id=40 kind=monster_appeared year=100 r.monster=1
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=42 kind=artifact_lost year=500 r.artifact=1
+hold id=h1 artifact=1 seq=1 from=100 to=500 state=1 htype=3 holder=1 event=41
+hold id=h2 artifact=1 seq=2 from=500 state=4 region=2 x=47 y=49 event=42
+dungeon site=100 origin=2 itype=1 inh=1 gtype=1 goal=1
+prize id=1 site=100 kind=1 ref=1 worth=50 event=42
+expect hook t1 g3:1 t10:1 site 100 town 0 cell 2,48,50 y500 e42 fb0 fl0 p 100,0,1,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-civ-ended from=t1-lair   # a.civ ended, last keeper (1) ended too: N((48,50), 0) = 20 (d2 4)
+set head=civ id=1 ended=900
+expect hook t1 g4:20 t10:1 site 100 town 0 cell 2,48,50 y500 e42 fb1 fl0 p 100,0,1,1
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-keeper from=t1-civ-ended   # the latest kept holding's holder (2) is live: natural giver, no fallback
+set head=hold id=h1 holder=2
+expect hook t1 g3:2 t10:1 site 100 town 0 cell 2,48,50 y500 e42 fb0 fl0 p 100,0,1,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-cell from=t1-lair   # no prize: the holding's cell, site 0; carried 0, monster 0
+drop head=prize id=1
+expect hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,0,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-cast from=t1-cell   # the holding's event is a 119: cast_out 1
+set head=event id=42 kind=artifact_cast_out
+expect hook t1 g3:1 t10:1 site 0 town 0 cell 2,47,49 y500 e42 fb0 fl0 p 0,1,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-den from=t1-cell   # a den (derived site, kind 16) of beasts: carried 0 (not a `site` row), monster 0 (itype 6)
+dsite id=200 kind=16 region=2 x=46 y=46 origin_event=42
+dungeon site=200 itype=6 inh=3
+prize id=2 site=200 kind=1 ref=1 worth=50 event=42
+expect hook t1 g3:1 t10:1 site 200 town 0 cell 2,46,46 y500 e42 fb0 fl0 p 200,0,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t1-found from=t1-lair   # the open holding is not lost (kept again): no T1; the prize row left at the lair gives T25
+set head=hold id=h2 state=1 htype=3 holder=1   # (no row of 1 to 24 points at 100; giver N((48,50), 0) = 20, d2 4)
+expect hook t25 g4:20 t9:100 site 100 town 0 cell 2,48,50 y500 e42 fb0 fl0 p 1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T2 relic_hoarded -----------------------------------------------------------------------------------------------
+grid t2 from=base
+artifact id=1 kind=1 civ=1
+monster id=1 kind=1 lair=100
+site id=100 kind=1 region=2 x=48 y=50 monster=1 origin_event=40
+event id=40 kind=monster_appeared year=100 r.monster=1
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=43 kind=artifact_hoarded year=600 r.artifact=1 r.monster=1 r.civilization=2
+hold id=h1 artifact=1 seq=1 from=100 to=600 state=1 htype=3 holder=1 event=41
+hold id=h2 artifact=1 seq=2 from=600 state=3 htype=8 holder=1 region=2 site=100 x=48 y=50 event=43
+expect hook t2 g3:1 t10:1 site 100 town 0 cell 2,48,50 y600 e43 fb0 fl0 p 1,100
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t2-first-civ from=t2   # a.civ ended: the first civilization of the hoarding (2) gives
+set head=civ id=1 ended=900
+expect hook t2 g3:2 t10:1 site 100 town 0 cell 2,48,50 y600 e43 fb0 fl0 p 1,100
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t2-dead from=t2   # the hoarder is dead: no row
+set head=monster id=1 died=800
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T3 regalia_held ------------------------------------------------------------------------------------------------
+grid t3 from=base   # regalia of 1 kept by 2; latest 112 by taker 2 with year <= 400 is e45 (e46 is later)
+artifact id=1 kind=3 civ=1
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=44 kind=artifact_taken year=300 r.artifact=1 r.taker=2 r.from=1
+event id=45 kind=artifact_taken year=400 r.artifact=1 r.taker=2 r.from=1
+event id=46 kind=artifact_taken year=450 r.artifact=1 r.taker=2 r.from=1
+hold id=h1 artifact=1 seq=1 from=100 to=400 state=1 htype=3 holder=1 event=41
+hold id=h2 artifact=1 seq=2 from=400 state=1 htype=3 holder=2 event=44
+expect hook t3 g3:1 t10:1 site 0 town 20 cell 2,50,50 y400 e45 fb0 fl0 p 2,45
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t3-class from=t3   # class 1 (arms): no row
+set head=akind id=3 class=1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t3-own from=t3   # kept by its own realm: no row
+set head=hold id=h2 holder=1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t3-noseat from=t3   # the keeper's capital fell: the seat cell is its home region's seed cell
+set head=town id=20 ruined=900
+expect hook t3 g3:1 t10:1 site 0 town 0 cell 2,50,50 y400 e45 fb0 fl0 p 2,45
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t3-notaken from=t3   # no 112 by the keeper up to the holding's year: the holding's event (e44, made a 111 here)
+drop head=event id=44
+drop head=event id=45
+event id=44 kind=artifact_made year=300 r.artifact=1
+expect hook t3 g3:1 t10:1 site 0 town 20 cell 2,50,50 y300 e44 fb0 fl0 p 2,44
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t3-keeper-ended from=t3   # the keeper is no live realm: no row
+set head=civ id=2 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T4 corrupt_court -----------------------------------------------------------------------------------------------
+grid t4 from=base   # 117s naming a and realm 1 since the holding (year >= 100): e50, e51; latest e51. e52 names realm 2
+artifact id=1 kind=1 civ=1
+figure id=500 role=1 civ=1
+event id=41 kind=artifact_made year=100 r.artifact=1
+event id=50 kind=artifact_corrupted year=200 r.artifact=1 r.civilization=1 v.deed=7
+event id=51 kind=artifact_corrupted year=300 r.artifact=1 r.civilization=1 v.deed=7
+event id=52 kind=artifact_corrupted year=350 r.artifact=1 r.civilization=2 v.deed=7
+event id=60 kind=came_to_rule year=250 r.figure=500 r.civilization=1
+hold id=h1 artifact=1 seq=1 from=100 state=1 htype=3 holder=1 event=41
+rel id=r1 at=6 a=500 bt=3 b=1 kind=ruled since=250 se=60
+expect hook t4 g3:1 t10:1 site 0 town 10 cell 1,10,10 y300 e51 fb0 fl0 p 500,51
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t4-before from=t4   # held only from 320: no 117 of realm 1 since: no row
+set head=hold id=h1 from=320
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t4-noruler from=t4   # no ruled row in force: ruler 0
+drop head=rel id=r1
+expect hook t4 g3:1 t10:1 site 0 town 10 cell 1,10,10 y300 e51 fb0 fl0 p 0,51
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T5 forsworn_hero -----------------------------------------------------------------------------------------------
+grid t5 from=base   # latest event naming (6, 600) with a region: e63 (region 3); e64 has region 0
+figure id=600 role=4 status=2 civ=1
+artifact id=1 kind=1 civ=1
+artifact id=2 kind=1 civ=1
+event id=61 kind=bearer_corrupted year=200 region=2 r.artifact=1 r.figure=600 r.civilization=1
+event id=63 kind=hero_slain year=300 region=3 r.figure=600
+event id=64 kind=came_to_rule year=350 r.figure=600
+hold id=a1 artifact=1 seq=1 from=200 state=2 htype=6 holder=600 event=61
+hold id=a2 artifact=2 seq=1 from=210 state=2 htype=6 holder=600 event=61
+expect hook t5 g3:1 t6:600 site 0 town 0 cell 3,90,90 y200 e61 fb0 fl0 p 1,61,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t5-dead from=t5
+set head=figure id=600 died=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t5-status from=t5
+set head=figure id=600 status=1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t5-realm-ended from=t5   # f.civ ended: N((90,90), 0) = 30
+set head=civ id=1 ended=900
+expect hook t5 g4:30 t6:600 site 0 town 0 cell 3,90,90 y200 e61 fb1 fl0 p 1,61,1
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T6 dark_blade_rest ---------------------------------------------------------------------------------------------
+grid t6 from=base   # buried dark blade (two 118s) at its prize tomb 210; giver N((40,40), 0): 20 (200) < 11 (1576)
+artifact id=1 kind=1 civ=1
+figure id=700 role=3 status=3 civ=1 died=400
+event id=71 kind=bearer_corrupted year=300 r.artifact=1 r.figure=700
+event id=72 kind=bearer_corrupted year=350 r.artifact=1 r.figure=700
+event id=73 kind=artifact_buried year=400 r.artifact=1 r.figure=700
+hold id=h1 artifact=1 seq=1 from=300 to=400 state=2 htype=6 holder=700 event=71
+hold id=h2 artifact=1 seq=2 from=400 state=5 htype=6 holder=700 region=2 x=40 y=40 event=73
+dsite id=210 kind=13 region=2 x=40 y=40 origin_event=73
+dungeon site=210 origin=1 itype=5 inh=700
+prize id=3 site=210 kind=1 ref=1 worth=80 event=73
+expect hook t6 g4:20 t9:210 site 210 town 0 cell 2,40,40 y400 e73 fb1 fl0 p 1,700,2
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t6-rest from=t6   # no prize: rest(700) = 210 gives the same row
+drop head=prize id=3
+rest id=x1 figure=700 site=210
+expect hook t6 g4:20 t9:210 site 210 town 0 cell 2,40,40 y400 e73 fb1 fl0 p 1,700,2
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t6-none from=t6-rest   # no prize and no resting place: skipped; the tomb is no T6 target, so T24 hooks it
+drop head=rest id=x1
+expect hook t24 g4:20 t9:210 site 210 town 0 cell 2,40,40 y400 e73 fb0 fl0 p 700,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0
+
+grid t6-notdark from=t6   # no 118: no T6; the restless dead at 210 give T24 (which points at the prize dungeon)
+drop head=event id=71
+drop head=event id=72
+event id=71 kind=artifact_made year=300 r.artifact=1
+expect hook t24 g4:20 t9:210 site 210 town 0 cell 2,40,40 y400 e73 fb0 fl0 p 700,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T7 sealed_horror -----------------------------------------------------------------------------------------------
+grid t7 from=base   # deep horror woken (e80) then sealed (e81, a 95): giver the first civilization of e81 (3)
+monster id=2 kind=3 lair=110
+site id=110 kind=1 region=3 x=85 y=85 monster=2 origin_event=80
+event id=80 kind=deep_woken year=300 settlement=30 r.monster=2 r.civilization=3 r.lair=110
+event id=81 kind=deep_sealed year=310 settlement=30 r.civilization=3 r.monster=2 r.lair=110
+expect hook t7 g3:3 t8:2 site 110 town 0 cell 3,85,85 y310 e81 fb0 fl0 p 110,30,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t7-lost from=t7   # a later hold_lost: the latest is a 96: no row
+event id=82 kind=hold_lost year=320 r.monster=2 r.civilization=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t7-warren from=t7   # a 99: warren 1
+set head=event id=81 kind=warren_sealed
+expect hook t7 g3:3 t8:2 site 110 town 0 cell 3,85,85 y310 e81 fb0 fl0 p 110,30,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t7-owner from=t7   # sealer ended and the hold's owner is the same ended realm: N((85,85), 0) = 30 (d2 50)
+set head=civ id=3 ended=900
+expect hook t7 g4:30 t8:2 site 110 town 0 cell 3,85,85 y310 e81 fb1 fl0 p 110,30,0
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t7-owner2 from=t7-owner   # the hold now belongs to live realm 2: the owner gives
+set head=town id=30 owner=2
+expect hook t7 g3:2 t8:2 site 110 town 0 cell 3,85,85 y310 e81 fb0 fl0 p 110,30,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t7-shut from=t7   # its lair is closed: no row
+set head=site id=110 ended=500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T8 hidden_cult_town --------------------------------------------------------------------------------------------
+grid t8 from=base
+faction id=800 kind=1 god=5
+event id=90 kind=cult_hidden year=500 r.faction=800 r.god=5 r.civilization=2 r.settlement=20
+rel id=r8 at=7 a=800 bt=4 b=20 kind=hidden_in since=500 se=90
+expect hook t8 g3:2 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb0 fl0 p 800,5
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t8-fallback from=t8   # owner ended: N((50,50), X = 20) excludes the target town: 11 (2896) < 10 (3200) = 30 (3200)
+set head=civ id=2 ended=900
+expect hook t8 g4:11 t4:20 site 0 town 20 cell 2,50,50 y500 e90 fb1 fl0 p 800,5
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t8-ended from=t8   # the following ended: no row
+set head=faction id=800 ended=700
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t8-closed from=t8   # the row closed: no row
+set head=rel id=r8 until=800 ue=95
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T9 hidden_cult_sanctum -----------------------------------------------------------------------------------------
+grid t9 from=base
+faction id=800 kind=1 god=5
+site id=120 kind=7 region=3 x=88 y=88 founder=3 origin_event=91
+event id=91 kind=cult_suppressed year=600 r.faction=800 r.god=5 r.civilization=3 r.sanctum=120
+expect hook t9 g3:3 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb0 fl0 p 800,5
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t9-fallback from=t9   # suppressor ended: N((88,88), 0) = 30 (d2 8)
+set head=civ id=3 ended=900
+expect hook t9 g4:30 t9:120 site 120 town 0 cell 3,88,88 y600 e91 fb1 fl0 p 800,5
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t9-origin from=t9   # origin is a 131 with refuge 0: neither T9 nor T10
+drop head=event id=91
+event id=91 kind=cult_uncovered year=600 r.faction=800 r.god=5 r.civilization=3 r.site=120 v.refuge=0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T10 cult_exiles ------------------------------------------------------------------------------------------------
+grid t10 from=base
+faction id=800 kind=1 god=5
+site id=121 kind=7 region=2 x=52 y=52 origin_event=92
+event id=92 kind=cult_uncovered year=700 r.faction=800 r.god=5 r.civilization=2 r.settlement=20 r.site=121 v.refuge=1
+expect hook t10 g3:2 t9:121 site 121 town 0 cell 2,52,52 y700 e92 fb0 fl0 p 800,20,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t10-scatter from=t10   # refuge 0 (scattered): no row
+set head=event id=92 v.refuge=0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t10-closed from=t10   # the refuge closed: no row
+set head=site id=121 ended=800
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t10-realm from=t10   # the realm that cast them out ended: no row (no fallback: r live is a condition)
+set head=civ id=2 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T11 dark_deed_wrong --------------------------------------------------------------------------------------------
+grid t11 from=base   # deed 3: the betrayed realm 2 gives against the betrayer 1, at 1's seat
+event id=100 kind=artifact_corrupted year=500 r.artifact=1 r.civilization=1 v.deed=3
+event id=101 kind=alliance_betrayed year=500 r.betrayer=1 r.betrayed=2 c=100
+expect hook t11 g3:2 t3:1 site 0 town 10 cell 1,10,10 y500 e101 fb0 fl0 p 3,100,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-nodeed from=t11   # no deed event citing the corruption: skipped
+drop head=event id=101
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 1 variety_short 0 no_place 0 survived 0
+
+grid t11-betrayed-ended from=t11
+set head=civ id=2 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-expel from=base   # deed 4: people of race 2 expelled from town 11; the live race-2 realm with a capital (3) gives
+event id=100 kind=artifact_corrupted year=500 r.artifact=1 r.civilization=1 v.deed=4
+event id=102 kind=people_expelled year=500 r.settlement=11 r.civilization=1 r.race=2 c=100
+expect hook t11 g3:3 t4:11 site 0 town 11 cell 1,14,10 y500 e102 fb0 fl0 p 4,100,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-expel-fallback from=t11-expel   # no realm of race 2: N((14,10), X = 11) = 10 (d2 16)
+set head=civ id=3 race=1
+expect hook t11 g4:10 t4:11 site 0 town 11 cell 1,14,10 y500 e102 fb1 fl0 p 4,100,2
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-suppress from=base   # deed 5: the suppressed following gives
+faction id=800 kind=1 god=5
+event id=100 kind=artifact_corrupted year=500 r.artifact=1 r.civilization=1 v.deed=5
+event id=103 kind=cult_suppressed year=500 r.faction=800 r.god=5 r.civilization=1 c=100
+expect hook t11 g7:800 t3:1 site 0 town 10 cell 1,10,10 y500 e103 fb0 fl0 p 5,100,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-exile from=base   # deed 6: the exiled figure gives
+figure id=900 role=3 status=1 civ=1
+event id=100 kind=artifact_corrupted year=500 r.artifact=1 r.civilization=1 v.deed=6
+event id=104 kind=exiled year=500 r.figure=900 r.civilization=1 r.host=2 c=100
+expect hook t11 g6:900 t3:1 site 0 town 10 cell 1,10,10 y500 e104 fb0 fl0 p 6,100,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-exile-dead from=t11-exile
+set head=figure id=900 died=800
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t11-tyranny from=t11-exile   # deed 7 is left out (no row, no skip)
+set head=event id=100 v.deed=7
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T12 to T14 orders, rolls R1 to R3 ------------------------------------------------------------------------------
+grid t12 from=base   # order in exile with host 2 (capital 20): roll R2 carried to 20 from seat 130
+tuning rolls=1
+faction id=1000 kind=3 civ=1 status=4 founded=100 founding_event=110
+site id=130 kind=9 region=1 x=12 y=12 settlement=10 origin_event=110 ended=800 ending_event=113
+event id=110 kind=order_founded year=100 r.order=1000 r.civilization=1 r.site=130
+event id=111 kind=order_fought year=200 r.order=1000 r.civilization=1 r.enemy=2
+event id=113 kind=order_seat_lost year=800 r.order=1000 r.civilization=1 r.former=130 v.outcome=0
+event id=114 kind=order_bereft year=800 r.order=1000 r.civilization=1 r.former=130 r.host=2 v.outcome=1
+rel id=r12 at=7 a=1000 bt=3 b=2 kind=serves since=800 se=114
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 1 state 4 site 0 town 20 from 130 e114 rule R2
+expect hook t12 g7:1000 t9:130 site 130 town 10 cell 1,12,12 y800 e114 fb0 fl0 p 2,1,1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t12-nocap from=t12   # the host has no capital: R3, the seat closed in a standing town: F4 left at 130 (event its ending)
+set head=town id=20 ruined=900
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 1 state 2 site 130 town 10 from 0 e113 rule R3F4
+expect hook t12 g7:1000 t9:130 site 130 town 10 cell 1,12,12 y800 e114 fb0 fl0 p 2,1,1
+expect hook t22 g7:1000 t12:1 site 130 town 10 cell 1,12,12 y800 e113 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t12-nohost from=t12   # no serves row: no T12; the roll is R3F4 as above
+drop head=rel id=r12
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 1 state 2 site 130 town 10 from 0 e113 rule R3F4
+expect hook t22 g7:1000 t12:1 site 130 town 10 cell 1,12,12 y800 e113 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t12-norolls from=t12   # rolls 0: no chronicle, chronicle parameter 0
+tuning rolls=0
+expect hook t12 g7:1000 t9:130 site 130 town 10 cell 1,12,12 y800 e114 fb0 fl0 p 2,1,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t12-sacked from=t12-nohost   # the seat's town was sacked by 3 (capital 30): R3F1, plundered to 30 from 130
+set head=town id=10 ruined=700 ruin_event=115
+event id=115 kind=sacked year=700 r.attacker=3 r.defender=1
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 1 state 3 site 0 town 30 from 130 e115 rule R3F1
+expect hook t22 g7:1000 t12:1 site 0 town 30 cell 3,90,90 y700 e115 fb0 fl0 p 3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t12-lost from=t12-sacked   # the sacker's capital fell: F2, state 2 at the seat with its event e113; survived 1
+set head=town id=30 ruined=900
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 1 state 2 site 130 town 10 from 0 e113 rule R3F2
+expect hook t22 g7:1000 t12:1 site 130 town 10 cell 1,12,12 y800 e113 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 1
+
+grid r1 from=base   # an order serving at an open seat: R1 kept; no battle in the roll before e111
+tuning rolls=1
+faction id=1000 kind=3 civ=1 status=1 founded=100 founding_event=110
+site id=130 kind=9 region=1 x=12 y=12 settlement=10 origin_event=110
+event id=110 kind=order_founded year=100 r.order=1000 r.civilization=1 r.site=130
+event id=111 kind=order_fought year=200 r.order=1000 r.civilization=1 r.enemy=2
+event id=112 kind=order_fought year=300 r.order=1000 r.civilization=1 r.enemy=2
+expect chronicle k1 kind 2 subject 1000 years 100-1000 events 2 state 1 site 130 town 10 from 0 e110 rule R1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid r1-min from=r1   # roll_min_battles 3: no roll
+tuning roll_min_battles=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid r1-noseat from=r1   # the seat's origin is no 136 or 138: L = 0, no roll, chronicles.no_place 1
+event id=109 kind=battle year=100
+set head=site id=130 origin_event=109
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 1 survived 0
+
+grid t13 from=base   # an order keeping watch at its open seat 131, sworn to the site
+tuning rolls=1
+faction id=1001 kind=3 civ=1 status=5 founded=100 founding_event=120
+site id=131 kind=9 region=1 x=12 y=12 origin_event=120
+event id=120 kind=order_founded year=100 r.order=1001 r.site=131
+event id=121 kind=order_bereft year=700 r.order=1001 v.outcome=0
+rel id=r13 at=7 a=1001 bt=9 b=131 kind=sworn since=100 se=120
+expect hook t13 g7:1001 t9:131 site 131 town 0 cell 1,12,12 y700 e121 fb0 fl0 p 9,131,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t13-closed from=t13   # its seat closed: no row
+set head=site id=131 ended=800
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t14 from=base   # a disbanded order (ending 3): T14 by its realm 2; its roll R3F4 left at the wild seat (keeper ended)
+tuning rolls=1
+faction id=1002 kind=3 civ=2 status=3 ending=3 founded=100 founding_event=130 ended=800 ending_event=133
+site id=132 kind=9 region=2 x=52 y=48 origin_event=130
+event id=130 kind=order_founded year=100 r.order=1002 r.site=132
+event id=131 kind=order_fought year=300 r.order=1002 r.civilization=2
+event id=133 kind=order_bereft year=800 r.order=1002 v.outcome=2
+expect chronicle k1 kind 2 subject 1002 years 100-800 events 1 state 2 site 132 town 0 from 0 e133 rule R3F4
+expect hook t14 g3:2 t9:132 site 132 town 0 cell 2,52,48 y800 e133 fb0 fl0 p 1002,1
+expect hook t22 g4:20 t12:1 site 132 town 0 cell 2,52,48 y800 e133 fb1 fl0 p 2
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T15 guild_barred -----------------------------------------------------------------------------------------------
+grid t15 from=base
+faction id=1100 kind=2 subkind=5 civ=2
+event id=140 kind=guild_driven_out year=500 r.civilization=1 r.guild=1100 r.settlement=11 v.motive=2
+expect hook t15 g7:1100 t3:1 site 0 town 10 cell 1,10,10 y500 e140 fb0 fl0 p 2,11
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t15-back from=t15   # the guild returned (a 133 in realm 1 after): no row
+event id=141 kind=chapter_opened year=800 r.guild=1100 r.civilization=1 r.settlement=10
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t15-sameyear from=t15-back   # a 133 in the driving-out's own year is not after it
+set head=event id=141 year=500
+expect hook t15 g7:1100 t3:1 site 0 town 10 cell 1,10,10 y500 e140 fb0 fl0 p 2,11
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T16 lair_near_town ---------------------------------------------------------------------------------------------
+grid t16 from=base   # lair (20,10): nearest town 11 (d2 36) < 10 (100); near 10 admits 36; latest raid on 11 is e151
+tuning near_cells=10
+monster id=3 kind=1 lair=140
+site id=140 kind=1 region=1 x=20 y=10 monster=3 origin_event=150
+event id=150 kind=monster_appeared year=200 r.monster=3
+event id=151 kind=monster_raid year=300 settlement=11 r.monster=3 r.civilization=1
+event id=152 kind=monster_raid year=400 settlement=10 r.monster=3 r.civilization=1
+expect hook t16 g4:11 t8:3 site 140 town 0 cell 1,20,10 y200 e150 fb0 fl0 p 140,6,151
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-edge from=t16   # near_cells 6: d2 36 = 6^2 admitted
+tuning near_cells=6
+expect hook t16 g4:11 t8:3 site 140 town 0 cell 1,20,10 y200 e150 fb0 fl0 p 140,6,151
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-far from=t16   # near_cells 5: 36 > 25, no row
+tuning near_cells=5
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-own from=t16   # the lair is on town 11 itself: the nearest other town is 10 (d2 100 <= 100), its raid e152
+set head=site id=140 settlement=11
+expect hook t16 g4:10 t8:3 site 140 town 11 cell 1,20,10 y200 e150 fb0 fl0 p 140,10,152
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-rank from=t16   # cap 1: lair 141 at (12,10) ties 10 and 11 at d2 4, takes 10; rank d2 4 < 36 keeps monster 4
+cap 16=1
+monster id=4 kind=1 lair=141
+site id=141 kind=1 region=1 x=12 y=10 monster=4 origin_event=153
+event id=153 kind=monster_appeared year=250 r.monster=4
+expect hook t16 g4:10 t8:4 site 141 town 0 cell 1,12,10 y250 e153 fb0 fl0 p 141,2,0
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-dead from=t16   # a dead monster: no row
+set head=monster id=3 died=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t16-t7 from=t16   # the monster is a sealed deep horror: a T7 row, and no T16 row for it
+set head=monster id=3 kind=3
+event id=154 kind=deep_sealed year=500 r.civilization=1 r.monster=3
+expect hook t7 g3:1 t8:3 site 140 town 0 cell 1,20,10 y500 e154 fb0 fl0 p 140,0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T17 heir_in_exile ----------------------------------------------------------------------------------------------
+grid t17 from=base   # claimant 1200 exiled to host 3 (capital 30); ruler at E of 1 is 1201
+figure id=1200 role=2 status=2 civ=1 start_event=160
+figure id=1201 role=1 civ=1
+event id=160 kind=came_to_rule year=300 r.figure=1201 r.civilization=1
+event id=161 kind=exiled year=400 r.figure=1200 r.civilization=1 r.host=3
+rel id=r17 at=6 a=1201 bt=3 b=1 kind=ruled since=300 se=160
+expect hook t17 g6:1200 t3:1 site 0 town 30 cell 3,90,90 y400 e161 fb0 fl0 p 3,1201
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t17-noexile from=t17   # no 82: its start event, no host, the realm's own seat
+drop head=event id=161
+expect hook t17 g6:1200 t3:1 site 0 town 10 cell 1,10,10 y300 e160 fb0 fl0 p 0,1201
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t17-hostgone from=t17   # the host ended: the claimed realm's seat
+set head=civ id=3 ended=900
+expect hook t17 g6:1200 t3:1 site 0 town 10 cell 1,10,10 y400 e161 fb0 fl0 p 3,1201
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t17-realm-ended from=t17   # the claimed realm ended: no row
+set head=civ id=1 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T18 claim_unpressed (each condition of 6.2 and each row of 6.3) ------------------------------------------------
+grid t18 from=base   # claim e170 of 1 on 2's region 2 (held by 2), 300 years old at E
+event id=170 kind=claim year=700 region=2 r.claimant=1 r.holder=2
+control id=c2 region=2 from=0 civ=2
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-a from=t18   # (a) the holder ended (housekeeping, absorb, conquest)
+set head=civ id=2 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-b-edge from=t18   # (b) exactly claim_years old: kept
+set head=event id=170 year=500
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y500 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-b-old from=t18   # (b) 501 years old: no row
+set head=event id=170 year=499
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-c from=t18   # (c) a claim_dropped caused by e170 (declare with no allowed goal)
+event id=171 kind=claim_dropped year=800 r.claimant=1 r.holder=2 c=170
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-d-defender from=t18   # (d) the defender's claim: 2 declares war on 1 (drop_pair clears both ways), not citing e170
+event id=172 kind=war_declared year=800 r.attacker=2 r.defender=1
+rel id=w1 a=2 b=1 kind=war since=800 until=900 se=172 ue=173
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-d-before from=t18-d-defender   # (d) a war row opened before the claim does not clear it
+set head=rel id=w1 since=600 se=160 until=650 ue=161
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-superseded from=t18   # (d) goal moved: fresh claim e174 replaces e170 and the 21 cites e174 only; both cleared
+event id=174 kind=claim year=800 region=2 r.claimant=1 r.holder=2 c=170
+event id=175 kind=war_declared year=800 r.attacker=1 r.defender=2 c=174
+rel id=w1 a=1 b=2 kind=war since=800 until=900 se=175 ue=176
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-join from=t18   # (d) the claimant joins a war against the holder as an ally (a joined war row)
+event id=180 kind=ally_joined_war year=850 r.ally=1 r.enemy=2
+rel id=w1 a=1 b=2 kind=war since=850 se=180
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-e-after from=t18   # (e) an alliance formed after the claim (forgive), lapsed since
+rel id=a1 a=1 b=2 kind=alliance since=800 until=900 se=181 ue=182
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-e-inforce from=t18   # (e) an alliance from before the claim still in force at E
+rel id=a1 a=2 b=1 kind=alliance since=100 se=100
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-e-old from=t18   # (e) an alliance that ended before the claim: kept
+rel id=a1 a=1 b=2 kind=alliance since=100 until=400 se=100 ue=101
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-f-overlord from=t18   # (f) the claimant submitted to the holder after the claim (bond ended before E, so (g) not)
+event id=185 kind=vassal_submitted year=800 r.vassal=1 r.overlord=2
+rel id=v1 a=1 b=2 kind=vassal since=800 until=900 se=185 ue=186
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-f-ally from=t18   # (f) the claimant submitted to 3, an ally of the holder at the submission
+event id=185 kind=vassal_submitted year=800 r.vassal=1 r.overlord=3
+rel id=v1 a=1 b=3 kind=vassal since=800 until=900 se=185 ue=186
+rel id=a1 a=2 b=3 kind=alliance since=600 se=150 until=950 ue=187
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-f-ally-after from=t18-f-ally   # (f) the alliance with the overlord opened after the submission: not in force at it
+set head=rel id=a1 since=850 se=188 until=950 ue=189
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-f-vassal from=t18   # (f) the claimant submitted to 3 whose vassal (in force at the submission) is the holder
+event id=185 kind=vassal_submitted year=800 r.vassal=1 r.overlord=3
+rel id=v1 a=1 b=3 kind=vassal since=800 until=900 se=185 ue=186
+rel id=v2 a=2 b=3 kind=vassal since=100 until=950 se=150 ue=187
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-f-before from=t18-f-overlord   # (f) a submission before the claim does not clear it
+set head=event id=185 year=600
+set head=rel id=v1 since=600 until=650 se=165 ue=166
+event id=165 kind=vassal_submitted year=600 r.vassal=1 r.overlord=2
+drop head=event id=185
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-g-overlord from=t18   # (g) both vassals of 3 at E (bonds older than the claim, no 121 after it)
+rel id=v1 a=1 b=3 kind=vassal since=100 se=150
+rel id=v2 a=2 b=3 kind=vassal since=100 se=151
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-g-ally from=t18   # (g) the claimant's overlord 3 is allied to the holder at E
+rel id=v1 a=1 b=3 kind=vassal since=100 se=150
+rel id=a1 a=2 b=3 kind=alliance since=100 se=151
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-g-direct from=t18   # (g) a vassal bond between the two in force at E
+rel id=v1 a=2 b=1 kind=vassal since=100 se=150
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-lost from=t18   # the holder no longer holds the region: no target, no row
+set head=control id=c2 to=800
+control id=c3 region=2 from=800 civ=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-towns from=base   # a 39 on towns 21 (ruined) and 20 (standing, 2's): the first standing town owned by 2
+town id=21 x=52 y=52 region=2 owner=2 ruined=600
+event id=177 kind=claim_settlements year=700 r.claimant=1 r.holder=2 r.settlement=21,20
+expect hook t18 g3:1 t4:20 site 0 town 20 cell 2,50,50 y700 e177 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-cap from=t18   # cap 1: the newer claim e178 of 3 on 2 ranks first
+cap 18=1
+event id=178 kind=claim year=800 region=2 r.claimant=3 r.holder=2
+expect hook t18 g3:3 t5:2 site 0 town 0 cell 2,50,50 y800 e178 fb0 fl0 p 2
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t18-dup from=t18   # an older claim e169 of 1 on the same region: duplicates keep the larger event id, e170
+event id=169 kind=claim year=650 region=2 r.claimant=1 r.holder=2
+expect hook t18 g3:1 t5:2 site 0 town 0 cell 2,50,50 y700 e170 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T19 vassal_grievance -------------------------------------------------------------------------------------------
+grid t19 from=base   # 2 vassal of 1 since 500: tribute e191 (1); the refusal e192 is not counted
+event id=190 kind=vassal_submitted year=500 r.vassal=2 r.overlord=1
+event id=191 kind=vassal_tribute year=600 r.payer=2 r.payee=1
+event id=192 kind=vassal_refused year=700 r.vassal=2 r.overlord=1 v.counted=0
+rel id=v1 a=2 b=1 kind=vassal since=500 se=190
+expect hook t19 g3:2 t3:1 site 0 town 10 cell 1,10,10 y600 e191 fb0 fl0 p 1,190
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t19-counted from=t19   # a counted refusal is later: grievance 2
+set head=event id=192 v.counted=1
+expect hook t19 g3:2 t3:1 site 0 town 10 cell 1,10,10 y700 e192 fb0 fl0 p 2,190
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t19-rebel from=t19   # a rebellion later still: grievance 3
+event id=193 kind=vassal_rebelled year=800 r.rebel=2 r.overlord=1
+expect hook t19 g3:2 t3:1 site 0 town 10 cell 1,10,10 y800 e193 fb0 fl0 p 3,190
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t19-before from=t19   # the tribute's year is before the bond: no grievance, no row
+set head=event id=191 year=400
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t19-ended from=t19
+set head=civ id=1 ended=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T20 hero_lost --------------------------------------------------------------------------------------------------
+grid t20 from=base   # hero 1300 slain by monster 5 (alive at lair 150), who hoards the hero's blade 3 (also a T2 row)
+monster id=5 kind=1 lair=150
+site id=150 kind=1 region=3 x=80 y=80 monster=5 origin_event=200
+figure id=1300 role=4 status=4 civ=3 died=500
+artifact id=3 kind=1 civ=3
+event id=200 kind=monster_appeared year=100 r.monster=5
+event id=201 kind=artifact_made year=300 r.artifact=3
+event id=202 kind=hero_slain year=500 r.figure=1300 r.civilization=3 r.monster=5
+hold id=a3h1 artifact=3 seq=1 from=300 to=500 state=2 htype=6 holder=1300 event=201
+hold id=a3h2 artifact=3 seq=2 from=500 state=3 htype=8 holder=5 site=150 region=3 x=80 y=80 event=202
+expect hook t2 g3:3 t10:3 site 150 town 0 cell 3,80,80 y500 e202 fb0 fl0 p 5,150
+expect hook t20 g3:3 t9:150 site 150 town 0 cell 3,80,80 y500 e202 fb0 fl0 p 1300,5,3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t20-dead from=t20   # the monster died since: neither row
+set head=monster id=5 died=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t20-noblade from=t20   # the blade was never the hero's: artifact 0
+set head=hold id=a3h1 holder=1299
+expect hook t2 g3:3 t10:3 site 150 town 0 cell 3,80,80 y500 e202 fb0 fl0 p 5,150
+expect hook t20 g3:3 t9:150 site 150 town 0 cell 3,80,80 y500 e202 fb0 fl0 p 1300,5,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T21 road_given_up ----------------------------------------------------------------------------------------------
+grid t21 from=base   # road 1 from 10 to 20 abandoned in 800; built with 2 bridges
+road id=1 kind=1 from=10 to=20 built=210 ended=800 ending_event=211
+event id=210 kind=road_built year=300 r.builder=1 r.from=4:10 r.to=20 v.bridges=2
+event id=211 kind=road_abandoned year=800
+expect hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y800 e211 fb0 fl0 p 10,20,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-b from=t21   # the from town fell: the to town gives
+set head=town id=10 ruined=900
+expect hook t21 g4:20 t11:1 site 0 town 20 cell 2,50,50 y800 e211 fb0 fl0 p 10,20,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-none from=t21-b   # both fell: no row
+set head=town id=20 ruined=900
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-noend from=t21   # no ending event: the built event
+set head=road id=1 ending_event=0
+expect hook t21 g4:10 t11:1 site 0 town 10 cell 1,10,10 y300 e210 fb0 fl0 p 10,20,2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-rank from=t21   # cap 1: road 2 has 3 bridges and ranks first
+cap 21=1
+road id=2 kind=2 from=11 to=30 built=212 ended=700 ending_event=213
+event id=212 kind=road_built year=300 r.builder=1 r.from=4:11 r.to=30 v.bridges=3
+event id=213 kind=road_abandoned year=700
+expect hook t21 g4:11 t11:2 site 0 town 11 cell 1,14,10 y700 e213 fb0 fl0 p 11,30,3
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t21-trail from=t21   # kind 3 (trail): no row
+set head=road id=1 kind=3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- Annals S1 to S4, T22 -------------------------------------------------------------------------------------------
+grid annals from=base   # every realm 1000 years with a standing capital: S3 kept, one event each
+tuning annals=1
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-sacked from=annals   # 10 sacked by 2 (capital 20 stands): annals are never plundered (L-H7), S4 left in ruin 230 with the ruin event e220; T22 by realm 1
+set head=town id=10 ruined=600 ruin_event=220
+event id=220 kind=sacked year=600 r.attacker=2 r.defender=1
+dsite id=230 kind=15 region=1 x=10 y=10 settlement=10 origin_event=220
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 2 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 230 town 10 cell 1,10,10 y600 e220 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-lost from=annals-sacked   # the sacker ended: still S4 in the ruin 230 (annals are never plundered, so never lost; L-H7), survived 0
+set head=civ id=2 ended=900
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
+expect chronicle k2 kind 1 subject 2 years 0-900 events 2 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 230 town 10 cell 1,10,10 y600 e220 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-ruined from=annals   # 10 abandoned (not sacked): S4 at its ruin 231 with the ruin event
+set head=town id=10 ruined=600 ruin_event=221
+event id=221 kind=settlement_abandoned year=600
+dsite id=231 kind=15 region=1 x=10 y=10 settlement=10 origin_event=221
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 2 site 231 town 10 from 0 e221 rule S4
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 231 town 10 cell 1,10,10 y600 e221 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-conquered from=annals   # realm 1 conquered in 600, its capital standing under 2: S3 kept at 10, span 0-600
+set head=civ id=1 ended=600 ending_event=222
+set head=town id=10 owner=2
+event id=222 kind=civ_conquered year=600
+expect chronicle k1 kind 1 subject 1 years 0-600 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-short from=annals   # realm 3 founded in 950 (50 years) and realm 2 with no capital: no annals for them
+set head=civ id=3 founded=950
+set head=civ id=2 capital=0
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-noplunder from=annals-sacked   # plunder 0: the same S4 at the ruin with the sack event (annals ignore plunder, L-H7)
+tuning plunder=0
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 2 state 2 site 230 town 10 from 0 e220 rule S4
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 2 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 230 town 10 cell 1,10,10 y600 e220 fb0 fl0 p 2
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid annals-giver from=annals-ruined   # the subject realm ended: N at the ruin cell (10,10), X = 0: town 11 (d2 16)
+set head=civ id=1 ended=900
+expect chronicle k1 kind 1 subject 1 years 0-900 events 1 state 2 site 231 town 10 from 0 e221 rule S4
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g4:11 t12:1 site 231 town 10 cell 1,10,10 y600 e221 fb1 fl0 p 2
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T23 book_sought (G1 to G3 and the fallback) --------------------------------------------------------------------
+grid t23 from=base   # copy 2 entombed at the tomb dungeon 240; the caster served bright realm 1: G2 gives the college
+guildkind id=2 key=college side=1
+guildkind id=4 key=coven side=2
+faction id=1400 kind=2 subkind=2
+faction id=1401 kind=2 subkind=4
+figure id=1500 role=5 status=3 died=500 civ=1 race=1
+site id=160 kind=4 region=2 x=60 y=60 ended=400 origin_event=229
+dsite id=240 kind=13 region=2 x=62 y=60 origin_event=231
+event id=229 kind=tower_founded year=250 r.figure=1500
+event id=230 kind=book_written year=300 r.figure=1500 r.civilization=1 r.site=160
+event id=231 kind=figure_died year=500 r.figure=1500
+book id=1 author=1500 site=160 year=300 event=230
+copy id=1 book=1 place=1 state=2 site=160 event=230
+copy id=2 book=1 place=2 state=4 site=240 event=231
+dungeon site=240 origin=1 gtype=3 goal=1
+expect hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-g1 from=t23   # G1: the author founded the coven
+set head=faction id=1401 founder=1500
+expect hook t23 g7:1401 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-dark from=t23   # G2: the realm served is of a dark race: the coven
+set head=civ id=1 race=2
+expect hook t23 g7:1401 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-norealm from=t23   # G2: no realm served: the caster's own race (2, dark)
+set head=figure id=1500 civ=0 race=2
+expect hook t23 g7:1401 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-g3 from=t23   # G3: both guild kinds of side 0; houses 170 (d2 104) and 171 (d2 2): the coven's house is nearest
+set head=guildkind id=2 side=0
+set head=guildkind id=4 side=0
+site id=170 kind=8 region=2 x=60 y=70 origin_event=232
+site id=171 kind=8 region=3 x=63 y=61 origin_event=233
+event id=232 kind=guild_founded year=100 r.guild=1400
+event id=233 kind=guild_founded year=100 r.guild=1401
+expect hook t23 g7:1401 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-fallback from=t23-g3   # G3 finds no house (both closed): N((62,60), 0) = 20 (d2 244)
+set head=site id=170 ended=900
+set head=site id=171 ended=900
+expect hook t23 g4:20 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb1 fl0 p 2,1,1500
+expect counts capped 0 fallback 1 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-left from=t23   # the left copy at the fallen tower counts once the tower is a dungeon
+dungeon site=160 origin=5
+expect hook t23 g7:1400 t9:160 site 160 town 0 cell 2,60,60 y300 e230 fb0 fl0 p 1,1,1500
+expect hook t23 g7:1400 t9:240 site 240 town 0 cell 2,62,60 y500 e231 fb0 fl0 p 2,1,1500
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t23-kept from=t23   # a kept copy at a dungeon is not lost: no row
+set head=copy id=2 state=1
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T24 restless_dead ----------------------------------------------------------------------------------------------
+grid t24 from=base   # restless dead with no figure (rule c) at barrow 250: N((86,90), 0) = 30 (d2 16), no fallback
+dsite id=250 kind=12 region=3 x=86 y=90 origin_event=240
+event id=240 kind=battle year=400
+dungeon site=250 origin=1 itype=5 inh=0
+expect hook t24 g4:30 t9:250 site 250 town 0 cell 3,86,90 y400 e240 fb0 fl0 p 0,0
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t24-dead from=t24   # the dead is figure 1600, buried with artifact 4
+set head=dungeon id=250 inh=1600
+figure id=1600 role=3 status=4 civ=3 died=400
+artifact id=4 kind=1 civ=3
+event id=241 kind=artifact_buried year=400 r.artifact=4 r.figure=1600
+hold id=h4 artifact=4 seq=1 from=400 state=5 htype=6 holder=1600 region=3 x=86 y=90 event=241
+expect hook t24 g4:30 t9:250 site 250 town 0 cell 3,86,90 y400 e240 fb0 fl0 p 1600,4
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- T25 prize_talk -------------------------------------------------------------------------------------------------
+grid t25 from=base   # dungeon 260: hoard 11 (q 1) beats cache 10 (q 2); dungeon 261: item 12 (q 0) ranks first
+dsite id=260 kind=15 region=1 x=20 y=20 origin_event=250
+dsite id=261 kind=15 region=2 x=55 y=55 origin_event=251
+event id=250 kind=settlement_abandoned year=300
+event id=251 kind=settlement_abandoned year=400
+dungeon site=260 origin=3
+dungeon site=261 origin=3
+prize id=10 site=260 kind=4 worth=50 event=250
+prize id=11 site=260 kind=2 worth=90 event=250
+prize id=12 site=261 kind=3 worth=10 event=251
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl0 p 11
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl0 p 12
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t25-cap from=t25   # cap 1: the findable's dungeon 261 (q 0)
+cap 25=1
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl0 p 12
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t25-tie from=t25-cap   # item 13 (worth 10) at 260: ranks (0,-10,260) and (0,-10,261) tie on worth; the smaller site wins
+prize id=13 site=260 kind=3 worth=10 event=250
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl0 p 13
+expect counts capped 1 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid t25-pointed from=t25   # the restless dead at 260 give a T24 row, so talk of a prize goes to 261 only
+set head=dungeon id=260 itype=5
+expect hook t24 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl0 p 0,0
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl0 p 12
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- The floor (7.2) ------------------------------------------------------------------------------------------------
+grid floor from=t25   # T25 cap 0: n 0, K 0. Variety: T25 261 (i), then annals k1 as T22 (ii); K 2 < 3: variety_short 1.
+tuning floor=1 floor_hooks=4 floor_templates=3 annals=1   # count: T25 260 (step 2), then annals k2 (step 3)
+cap 25=0
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 0 town 10 cell 1,10,10 y0 e1 fb0 fl1 p 1
+expect hook t22 g3:2 t12:2 site 0 town 20 cell 2,50,50 y0 e2 fb0 fl1 p 1
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl1 p 11
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl1 p 12
+expect counts capped 2 fallback 0 floor_added 4 floor_short 0 skipped 0 variety_short 1 no_place 0 survived 0
+
+grid floor-short from=floor   # floor_hooks 10: steps 2 and 3 run dry after annals k3: floor_short 5
+tuning floor_hooks=10
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 0 town 10 cell 1,10,10 y0 e1 fb0 fl1 p 1
+expect hook t22 g3:2 t12:2 site 0 town 20 cell 2,50,50 y0 e2 fb0 fl1 p 1
+expect hook t22 g3:3 t12:3 site 0 town 30 cell 3,90,90 y0 e3 fb0 fl1 p 1
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl1 p 11
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl1 p 12
+expect counts capped 2 fallback 0 floor_added 5 floor_short 5 skipped 0 variety_short 1 no_place 0 survived 0
+
+grid floor-regular from=floor   # T25 regular (cap 6): K 1, n 2; variety adds annals k1 (K 2); count adds annals k2 (n 4)
+cap 25=6
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t22 g3:1 t12:1 site 0 town 10 cell 1,10,10 y0 e1 fb0 fl1 p 1
+expect hook t22 g3:2 t12:2 site 0 town 20 cell 2,50,50 y0 e2 fb0 fl1 p 1
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl0 p 11
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl0 p 12
+expect counts capped 0 fallback 0 floor_added 2 floor_short 0 skipped 0 variety_short 1 no_place 0 survived 0
+
+grid floor-met from=floor-regular   # floor_hooks 2, floor_templates 1: met after 7.1, no floor row
+tuning floor_hooks=2 floor_templates=1
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect hook t25 g4:11 t9:260 site 260 town 0 cell 1,20,20 y300 e250 fb0 fl0 p 11
+expect hook t25 g4:20 t9:261 site 261 town 0 cell 2,55,55 y400 e251 fb0 fl0 p 12
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+grid floor-off from=floor   # floor 0: no floor row; T25's two candidates are capped at 0
+tuning floor=0
+expect chronicle k1 kind 1 subject 1 years 0-1000 events 1 state 1 site 0 town 10 from 0 e1 rule S3
+expect chronicle k2 kind 1 subject 2 years 0-1000 events 1 state 1 site 0 town 20 from 0 e2 rule S3
+expect chronicle k3 kind 1 subject 3 years 0-1000 events 1 state 1 site 0 town 30 from 0 e3 rule S3
+expect counts capped 2 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+
+# ---- 10.2 settlement_fate and ruin_site_of --------------------------------------------------------------------------
+grid fate from=base   # 40 sacked by 2 (S1; ruin sites 270 and 271: the smaller); 41 sacked by 3, ended (S2); 42 abandoned
+set head=civ id=3 ended=900   # (S4); 43 ruined with no ruin event (S4, the given event 1)
+town id=40 x=30 y=30 region=1 owner=1 ruined=600 ruin_event=300
+town id=41 x=32 y=30 region=1 owner=1 ruined=600 ruin_event=301
+town id=42 x=34 y=30 region=1 owner=1 ruined=600 ruin_event=302
+town id=43 x=36 y=30 region=1 owner=1 ruined=500
+event id=300 kind=sacked year=600 r.attacker=2 r.defender=1
+event id=301 kind=sacked year=600 r.attacker=3 r.defender=1
+event id=302 kind=settlement_abandoned year=600
+dsite id=271 kind=15 region=1 x=30 y=30 settlement=40 origin_event=300
+dsite id=270 kind=15 region=1 x=30 y=30 settlement=40 origin_event=300
+expect counts capped 0 fallback 0 floor_added 0 floor_short 0 skipped 0 variety_short 0 no_place 0 survived 0
+expectfate fate u10 plunder 1 rule S3 state 1 site 0 town 10 from 0 e1 lost 0
+expectfate fate u10 plunder 0 rule S3 state 1 site 0 town 10 from 0 e1 lost 0
+expectfate ruin_site_of u10 0
+expectfate fate u11 plunder 1 rule S3 state 1 site 0 town 11 from 0 e1 lost 0
+expectfate fate u11 plunder 0 rule S3 state 1 site 0 town 11 from 0 e1 lost 0
+expectfate ruin_site_of u11 0
+expectfate fate u20 plunder 1 rule S3 state 1 site 0 town 20 from 0 e1 lost 0
+expectfate fate u20 plunder 0 rule S3 state 1 site 0 town 20 from 0 e1 lost 0
+expectfate ruin_site_of u20 0
+expectfate fate u30 plunder 1 rule S3 state 1 site 0 town 30 from 0 e1 lost 0
+expectfate fate u30 plunder 0 rule S3 state 1 site 0 town 30 from 0 e1 lost 0
+expectfate ruin_site_of u30 0
+expectfate fate u40 plunder 1 rule S1 state 3 site 0 town 20 from 270 e300 lost 0
+expectfate fate u40 plunder 0 rule S4 state 2 site 270 town 40 from 0 e300 lost 0
+expectfate ruin_site_of u40 270
+expectfate fate u41 plunder 1 rule S2 state 2 site 0 town 41 from 0 e301 lost 1
+expectfate fate u41 plunder 0 rule S4 state 2 site 0 town 41 from 0 e301 lost 0
+expectfate ruin_site_of u41 0
+expectfate fate u42 plunder 1 rule S4 state 2 site 0 town 42 from 0 e302 lost 0
+expectfate fate u42 plunder 0 rule S4 state 2 site 0 town 42 from 0 e302 lost 0
+expectfate ruin_site_of u42 0
+expectfate fate u43 plunder 1 rule S4 state 2 site 0 town 43 from 0 e1 lost 0
+expectfate fate u43 plunder 0 rule S4 state 2 site 0 town 43 from 0 e1 lost 0
+expectfate ruin_site_of u43 0

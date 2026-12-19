@@ -82,6 +82,7 @@ bool in_force(const db::RelationRow& r, std::int64_t year) {
 }  // namespace
 
 BookFacts::BookFacts(const SpellbooksInput& input) : in(input), catalogue_(history::compiled_event_catalogue()) {
+    check_place_world(place_world());  // P6-07 10.1 (audit A5): before the first lookup
     for (const db::BookRow& b : in.books) {
         std::int64_t& last = last_book_[b.author];
         last = std::max(last, b.id);

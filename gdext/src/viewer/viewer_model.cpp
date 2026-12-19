@@ -23,6 +23,9 @@
 #include "worldgen/history/event_catalogue.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/render.hpp"
+#include "worldgen/derive/plans.hpp"
+#include "worldgen/inspect/plan_index.hpp"
+#include "worldgen/inspect/rock_index.hpp"
 
 namespace unmapped {
 
@@ -82,6 +85,9 @@ void ViewerModel::reset_views() {
     legend_.clear();
     selected_ = -1;
     history_.reset();
+    rock_.reset();
+    plans_.reset();
+    plan_shapes_.reset();
     timings_ = {};
     marker_timings_ = {};
     marker_order_.clear();
@@ -114,7 +120,33 @@ bool ViewerModel::open_world(const godot::String& path) {
     // The history, read once (P4-03 3.1); the territory view first among
     // the composites when it loaded and the composite regions is available.
     if (const worldgen::db::WorldReader* reader = world_->reader()) {
+        // P6-07a 14.3: the rock districts, through the one reader of them;
+        // a failure leaves the rock composites unshowable and the rest working.
+        worldgen::db::Result<worldgen::inspect::RockIndex> rock = worldgen::inspect::RockIndex::load(*reader);
+        if (rock.ok()) {
+            if (rock.value().has_rock()) {
+                rock_.emplace(std::move(rock).value());
+            }
+        } else {
+            godot::UtilityFunctions::push_warning(godot::String("rock districts not read: ") +
+                                                  godot::String::utf8(rock.error().message.c_str()));
+        }
         history_.load(*reader);
+        // P6-08 22: the plans, through the one reader of them (it needs the
+        // history); a failure leaves the plans undrawn and the rest working.
+        if (history_.loaded()) {
+            worldgen::db::Result<worldgen::inspect::PlanIndex> plans =
+                worldgen::inspect::PlanIndex::load(*reader, &history_.history());
+            if (plans.ok()) {
+                if (plans.value().has_plans() && !plans.value().rows().empty()) {
+                    plans_.emplace(std::move(plans).value());
+                    // P6-08b L-B12: the shapes, with the river bands, once the layers are listed (below).
+                }
+            } else {
+                godot::UtilityFunctions::push_warning(godot::String("settlement plans not read: ") +
+                                                      godot::String::utf8(plans.error().message.c_str()));
+            }
+        }
         rebuild_marker_order();  // P4-04 8.1: the markers of E, computed by load
         // P4-05 5.1: the browser, once history and markers are loaded; its
         // failure leaves both working.
@@ -138,6 +170,31 @@ bool ViewerModel::open_world(const godot::String& path) {
     layers_.resize(static_cast<std::size_t>(get_layer_count()));
     images_.resize(static_cast<std::size_t>(get_view_count()));
     smooth_.resize(static_cast<std::size_t>(get_view_count()));
+    if (plans_) {
+        const worldgen::db::WorldReader* reader = world_->reader();
+        // P6-08b L-B12: the plan's own river band from the ground of spec 6.
+        std::optional<worldgen::derive::PlanGround> ground;
+        const worldgen::db::LayerGrid* e = layer_grid("elevation");
+        const worldgen::db::LayerGrid* w = layer_grid("water");
+        const worldgen::db::LayerGrid* rv = layer_grid("river");
+        const worldgen::db::LayerGrid* f = layer_grid("flow_dir");
+        const auto* ec = e != nullptr ? e->get_if<std::int16_t>() : nullptr;
+        const auto* wc = w != nullptr ? w->get_if<std::uint8_t>() : nullptr;
+        const auto* rc = rv != nullptr ? rv->get_if<std::uint8_t>() : nullptr;
+        const auto* fc = f != nullptr ? f->get_if<std::uint8_t>() : nullptr;
+        const worldgen::derive::PlansMeta meta = worldgen::derive::plans_tuning_from_meta(
+            [reader](const std::string& key) { return reader->meta(key); });
+        if (ec != nullptr && wc != nullptr && rc != nullptr && fc != nullptr && !meta.bad_key) {
+            ground.emplace();
+            ground->n = static_cast<std::int64_t>(e->width);
+            ground->elevation = *ec;
+            ground->water = *wc;
+            ground->river = *rc;
+            ground->flow_dir = *fc;
+            ground->river_hw = meta.tuning.river_hw;
+        }
+        plan_shapes_ = build_plan_shapes(*plans_, ground ? &*ground : nullptr);
+    }
     emit_signal("world_opened", path);
     if (get_view_count() > 0) {
         select_view(0);
@@ -280,6 +337,9 @@ bool ViewerModel::build_image(int64_t view_index) {
     parts.water = grid("water");
     parts.river = grid("river");
     parts.flow_dir = grid("flow_dir");
+    parts.rock = rock_ ? &*rock_ : nullptr;  // P6-07a 14.3
+    const bool rock_view =
+        composite == worldgen::inspect::Composite::rock || composite == worldgen::inspect::Composite::rock_type;
     if (failed) {
         return false;  // error_* set by decode_layer
     }
@@ -291,6 +351,9 @@ bool ViewerModel::build_image(int64_t view_index) {
         return false;
     }
     images_[v] = image;
+    if (rock_view) {
+        return true;  // P6-07a 14.3: drawn by cell at every zoom (no smooth map)
+    }
     // P6-05b: the smooth map, without rivers and borders (none if it fails).
     try {
         auto smooth = std::make_shared<SmoothMap>();
@@ -484,6 +547,10 @@ godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool 
     }
     // P6-05 16: the land marks covering the cell at the year shown.
     text += history_.land_mark_text(x, y);
+    // P6-07a 14.3: the cell's rock district, last.
+    text += to_utf8(describe_rock(x, y));
+    // P6-08 22: the plans holding the cell, last.
+    text += to_utf8(describe_plans(x, y));
     error_code_ = saved_code;
     error_message_ = saved_message;
     return to_godot(text);
@@ -1068,6 +1135,9 @@ bool ViewerModel::get_marker_option(const godot::String& name) const {
     if (!history_.markers_available()) {
         return false;
     }
+    if (name == "plans") {  // P6-08 22: kept by the model, not a marker option of the library
+        return plans_shown_;
+    }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
     bool* value = nullptr;
     return option_ref(options, name, value) && *value;
@@ -1076,6 +1146,10 @@ bool ViewerModel::get_marker_option(const godot::String& name) const {
 bool ViewerModel::set_marker_option(const godot::String& name, bool on) {
     if (!history_.markers_available()) {
         return false;
+    }
+    if (name == "plans") {  // P6-08 22
+        plans_shown_ = on;
+        return true;
     }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
     bool* value = nullptr;
@@ -1389,6 +1463,76 @@ godot::String ViewerModel::describe_land_marks(int64_t x, int64_t y) const {
     return to_godot(history_.land_mark_text(x, y));
 }
 
+godot::String ViewerModel::describe_rock(int64_t x, int64_t y) const {
+    if (!rock_ || x < 0 || y < 0 || x >= rock_->map_size() || y >= rock_->map_size()) {
+        return {};
+    }
+    const worldgen::inspect::RockDistrict* d = rock_->at_cell(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+    return d != nullptr ? to_godot("; rock: " + worldgen::inspect::rock_district_text(*d)) : godot::String();
+}
+
+godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
+    namespace wi = worldgen::inspect;
+    if (!plans_ || !history_.loaded() || x < 0 || y < 0 || x >= plans_->map_size() || y >= plans_->map_size()) {
+        return {};
+    }
+    const worldgen::history::HistoryTables& t = history_.history().tables;
+    std::string text;
+    const std::int64_t mx = 16 * x + 8, my = 16 * y + 8;
+    for (const std::int64_t id : plans_->at_cell(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y))) {
+        const wi::PlanRow* row = plans_->row(id);
+        text += "; plan: " + wi::plan_text(*row, *plans_);
+        if (row->decay >= 1) {
+            text += ", " + std::string(wi::decay_word(row->decay));
+            const std::string_view ending = wi::plan_ruin_word(row->ruin);
+            if (!ending.empty()) {
+                text += ", " + std::string(ending);
+            }
+        }
+        const std::int64_t u = mx - (16 * std::int64_t{row->anchor_x} + 8);
+        const std::int64_t v = my - (16 * std::int64_t{row->anchor_y} + 8);
+        for (const wi::PlanPart& p : plans_->parts(id)) {
+            // A plot is named when it covers some point of the hovered cell
+            // (2 m steps): the hover has cell resolution, and a small plot
+            // need not hold the cell's centre.
+            // P6-08b 20: lot rows (four corners) are named the same way.
+            const bool lot_row = p.kind == worldgen::derive::PART_LOT_ROW;
+            bool covers = false;
+            for (std::int64_t dv = -7; dv <= 7 && !covers && (p.kind == worldgen::derive::PART_PLOT || lot_row);
+                 dv += 2) {
+                for (std::int64_t du = -7; du <= 7 && !covers; du += 2) {
+                    covers = wi::plan_plot_holds(p, u + du, v + dv);
+                }
+            }
+            if (!covers) {
+                continue;
+            }
+            if (lot_row) {  // P6-08b 20: "; lots: <n> (<race key>)"
+                text += "; lots: " + std::to_string(p.use) + " (" + std::string(plans_->race_key(p.race)) + ")";
+                continue;
+            }
+            std::string name;
+            if (p.use == worldgen::derive::PLOT_SEAT) {
+                const auto c = std::find_if(t.civilizations.begin(), t.civilizations.end(),
+                                            [&p](const worldgen::db::CivilizationRow& r) { return r.id == p.ref; });
+                name = c != t.civilizations.end() ? c->name : std::string();
+            } else if (p.use != worldgen::derive::PLOT_SQUARE && p.use != worldgen::derive::PLOT_BURIAL) {
+                const auto st = std::find_if(t.sites.begin(), t.sites.end(),
+                                             [&p](const worldgen::db::SiteRow& r) { return r.id == p.ref; });
+                name = st != t.sites.end() ? st->name : std::string();
+            }
+            text += "; " + std::string(wi::plan_use_word(p.kind, p.use));
+            if (!name.empty()) {
+                text += ": " + name;
+            }
+            if (plans_->below(p)) {  // P6-08b 20: "; <use word> (below)"
+                text += " (below)";
+            }
+        }
+    }
+    return to_godot(text);
+}
+
 godot::String ViewerModel::describe_marker(int64_t index) const {
     if (index < 0 || static_cast<std::size_t>(index) >= marker_order_.size() || !history_.loaded()) {
         return {};
@@ -1430,6 +1574,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
     } else if (ref.type == MarkerType::site) {
         text = site_marker_text(history_, m.sites[ref.index]);
         text += history_.books_text(m.sites[ref.index].site);  // P6-06 12
+        text += history_.quest_site_text(m.sites[ref.index].site);  // P6-07 14
     } else if (ref.type == MarkerType::artifact) {
         text = history_.artifact_text(m.artifacts[ref.index].artifact);  // P5-11 11.2 item 2
         text += history_.fallen_temple_text(m.artifacts[ref.index].artifact);  // P6-04a 16
@@ -1460,6 +1605,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             text += history_.roads_text(s.settlement);        // P6-02 14.4
             text += history_.settlement_faith_text(s.settlement);  // P5-08: its shrines and temples
             text += history_.plundered_books_text(s.settlement);  // P6-06 12
+            text += history_.quest_settlement_text(s.settlement);  // P6-07 14
         } else {
             // P5-06 25.1 (e): a status 3 entry of type faded is an old ruin.
             const char* word = ref.type != MarkerType::faded ? ", ruin of a "
@@ -1472,7 +1618,8 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
             // P6-04 17: the ruin's dungeon; P6-06a 4.1: books left in the ruin.
             // Both start with "; ", so the cause sentence loses its full stop
             // before them ("were lost; books: ...", not "were lost.; books").
-            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement);
+            const std::string tail = history_.ruin_dungeon_text(s.settlement) + history_.left_books_text(s.settlement) +
+                                     history_.quest_settlement_text(s.settlement);  // P6-07 14
             if (!tail.empty() && !text.empty() && text.back() == '.') {
                 text.pop_back();
             }
@@ -1610,6 +1757,22 @@ godot::Array ViewerModel::get_marker_legend() const {
             rgb_of(worldgen::inspect::land_mark_pixel(land, 5, true, false)));
         ground(land);
     }
+    // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
+    // on and the world has plans.
+    if (plans_shown_ && plans_ && plans_->has_plans()) {
+        // P6-08b 8.2: the new part rows, then the plot rows (civic plots last).
+        for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_legend()) {
+            if (r.label == "lot row" || r.label == "access lane" || r.label == "tunnel" || r.label == "hall below" ||
+                r.label == "below") {
+                row(r.label.c_str(), "land mark", rgb_of(r.colour));
+                ground(land);
+            }
+        }
+        for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_plot_legend()) {
+            row(r.label.c_str(), "land mark", rgb_of(r.colour));
+            ground(land);
+        }
+    }
     if (options.artifacts) {  // P5-11 11.2 item 1
         row("artifact", "artifact", rgb_of(worldgen::inspect::MARKER_ARTIFACT));
     }
@@ -1678,6 +1841,8 @@ void ViewerModel::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_marker_glyph", "name"), &ViewerModel::get_marker_glyph);
     ClassDB::bind_method(D_METHOD("describe_marker", "index"), &ViewerModel::describe_marker);
     ClassDB::bind_method(D_METHOD("describe_land_marks", "x", "y"), &ViewerModel::describe_land_marks);
+    ClassDB::bind_method(D_METHOD("describe_rock", "x", "y"), &ViewerModel::describe_rock);
+    ClassDB::bind_method(D_METHOD("describe_plans", "x", "y"), &ViewerModel::describe_plans);
     ClassDB::bind_method(D_METHOD("get_marker_legend"), &ViewerModel::get_marker_legend);
 
     ADD_SIGNAL(MethodInfo("world_opened", PropertyInfo(Variant::STRING, "path")));

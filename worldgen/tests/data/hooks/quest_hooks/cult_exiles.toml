@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.cult_exiles]
+number = 10
+title = "The cult's exiles"
+form = "clear"
+cap = 64

@@ -184,12 +184,12 @@ void check_golden_world(const Sandbox& sb, const std::string& name, const std::v
             tables.push_back(l.substr(6, l.find(' ', 6) - 6));
         }
     }
-    CHECK(tables == std::vector<std::string>{"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
+    CHECK(tables == std::vector<std::string>{"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
                                              "event_kind", "event_kind_role", "event_kind_value", "event_participant",
-                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "race",
+                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
                                              "race_biome", "race_relation", "region", "region_biome", "region_border",
-                                             "region_control", "region_name", "relation", "road", "settlement",
-                                             "settlement_census", "settlement_race", "site", "site_layout", "spellbook"});
+                                             "region_control", "region_name", "relation", "road", "rock_district", "settlement",
+                                             "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"});
     for (const std::string& want : golden_table_lines(name)) {
         CAPTURE(want);
         CHECK(contains(detail, "\n" + want + "\n"));
@@ -224,7 +224,7 @@ TEST_CASE("cli P3-03 4.3, 14.1 item 12: --until chronology ends meta.stages in c
     const fs::path b =
         sb.generate({"--seed", "42", "--map-size", "512", "--until", "chronology", "--out", u8(sb.file("until.db"))});
     CHECK(read_bytes(a) != read_bytes(b));
-    CHECK(meta_of(a, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks");  // P6-03 3
+    CHECK(meta_of(a, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans");  // P6-03 3
     CHECK(meta_of(b, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology");
     // --until regions: the five tables exist and are empty; the keys are recorded.
     const fs::path g =
@@ -246,7 +246,7 @@ TEST_CASE("cli P3-03 4.3, 14.1 item 12: --until history is accepted (P3-04 9.5);
     const ProcessResult u = sb.cli({"generate", "--seed", "1", "--until", "chronicle", "--out", u8(out)});
     CHECK(u.exit_code == EXIT_USAGE);
     CHECK(u.err == "worldgen-cli: error: unknown stage 'chronicle' given to --until; expected none or a stage name "
-                   "(elevation, hydrology, climate, biomes, resources, regions, chronology, history, routes, sites, marks, spellbooks)\n" +
+                   "(elevation, hydrology, climate, biomes, resources, regions, chronology, history, routes, sites, marks, spellbooks, hooks, rock, plans)\n" +
                        std::string(GENERATE_HINT));
     CHECK_FALSE(file_exists(out));
 }
@@ -387,7 +387,7 @@ TEST_CASE("cli P3-03 4.2, 14.1 item 8: each setting value reaches its meta key")
     CHECK(contains(meta, "\nparam.civs_per_race = auto\nparam.divine_activity = normal\nparam.divine_script =\n"
                          "param.event_intensity = normal\nparam.history_detail = normal\nparam.history_span = 6000\n"
                          "param.map_size = 1024\nparam.monster_pressure = normal\nparam.races = " +
-                             std::string(ALL_RACES) + "\nschema_version = 27\n"));
+                             std::string(ALL_RACES) + "\nschema_version = 31\n"));
 }
 
 TEST_CASE("cli P3-03 4.1, P3-01 8.2 test 7: file values are recorded, and a flag wins over its file key") {

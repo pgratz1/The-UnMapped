@@ -37,9 +37,9 @@ using I64 = std::int64_t;
 using p604_f::d;
 
 // --- constants (L-P1, 12.2) -----------------------------------------------------------------------------------------
-inline constexpr const char* VERSION = "0.48.0";
-inline constexpr I64 SCHEMA = 25;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v7";
+inline constexpr const char* VERSION = "0.55.0";
+inline constexpr I64 SCHEMA = 31;
+inline constexpr const char* REPORT_HEADER = "# worldgen report v14";
 inline constexpr const char* STREAM_PRIZE = "derive.sites.prize";
 inline constexpr I64 STREAM_PRIZE_NUMBER = 165;
 inline constexpr I64 SITE_DEN = 16;
@@ -47,7 +47,7 @@ inline constexpr I64 GLYPH_DEN = 33;
 inline constexpr std::array<int, 3> MARKER_DEN = {139, 90, 43};
 inline constexpr const char* META_DEN = "sites.den_fallbacks";
 inline constexpr const char* META_FLOOR_APPLIED = "prizes.floor_applied";   // round 2, L-P10
-inline constexpr I64 META_PRIZES = 36;   // L-P9 and round 2: a `prizes.<field>` key per field and prizes.floor_applied
+inline constexpr I64 META_PRIZES = 50;   // 36 at 0.51.0; P6-07b adds the ten floor fields and floor_added, _short, _guarded, _unguarded   // L-P9 and round 2: a `prizes.<field>` key per field and prizes.floor_applied
 inline constexpr I64 LINK_CARRIED = 4;
 inline constexpr I64 LEVELS_MAX = 4;
 
@@ -66,12 +66,19 @@ inline const std::vector<Field>& fields() {   // 10, in file order; shipped: the
         {"regalia", 0, 1000, 1000}, {"caster_staff", 0, 1000, 1000}, {"barrow_arms", 0, 1000, 800}, {"town_worth_permille", 0, 1000, 50},
         {"leavings_worth_permille", 0, 1000, 250}, {"ore_worth_per_level", 1, 100000, 400}, {"offerings_worth", 1, 100000, 150},
         {"grave_worth_permille", 0, 1000, 20}, {"worth_max", 1, 1000000000, 1000000}, {"long_reign_years", 1, 1000, 50},
-        {"floor_item", 0, 1, 1}};
+        {"floor_item", 0, 1, 1},
+        // P6-07b 7.1 (0.53.0): the ten fields of the floor of findables; absent = 0 (absent_fields below)
+        {"floor_findables", 0, 16, 4}, {"floor_guard", 0, 2, 2}, {"floor_realm_of_record", 0, 1, 1}, {"floor_relic_weight", 0, 1000, 3},
+        {"floor_staff_weight", 0, 1000, 3}, {"floor_regalia_weight", 0, 1000, 4}, {"floor_quality", 0, 1, 1},
+        {"floor_raid_dead", 0, 1000000, 60}, {"floor_raid_count", 0, 1000, 10}, {"floor_last_resort", 0, 2, 2}};
     return f;
 }
 // Round 2: the two optional fields and their value when absent (the earlier rule).
 inline const std::map<std::string, I64>& absent_fields() {
-    static const std::map<std::string, I64> a = {{"lure_neighbours", 0}, {"floor_item", 0}};
+    static const std::map<std::string, I64> a = {{"lure_neighbours", 0}, {"floor_item", 0},
+        // P6-07b 7.1: the ten fields of the floor of findables read 0 when absent (the 0.51.0 rule)
+        {"floor_findables", 0}, {"floor_guard", 0}, {"floor_realm_of_record", 0}, {"floor_relic_weight", 0}, {"floor_staff_weight", 0},
+        {"floor_regalia_weight", 0}, {"floor_quality", 0}, {"floor_raid_dead", 0}, {"floor_raid_count", 0}, {"floor_last_resort", 0}};
     return a;
 }
 inline bool is_round2_field(const std::string& name) { return absent_fields().count(name) != 0U; }
@@ -508,10 +515,13 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
             items += p[2] == 3 ? 1U : 0U;
         }
         if (fa->second != "0" && fa->second != "1") bad.push_back("meta prizes.floor_applied is " + fa->second);
-        if (fa->second == "1" && (item != "1" || arts != 0U || items != 1U)) bad.push_back("floor applied beside " + std::to_string(arts) + " artifacts and " + std::to_string(items) + " items");
+        // P6-07b: under floor_findables >= 1 (8.5) the floor adds up to four items and the 8.4 shape does not apply
+        const auto ff = w.meta.find("prizes.floor_findables");
+        const bool r084 = ff == w.meta.end() || ff->second == "0";
+        if (r084 && fa->second == "1" && (item != "1" || arts != 0U || items != 1U)) bad.push_back("floor applied beside " + std::to_string(arts) + " artifacts and " + std::to_string(items) + " items");
         // L-P10a (the floor's second step): with floor_item 1 a world holding no artifact and no item row has no
         // fallen-fortress dungeon (origin 3) with goal none or a cache goal below lesser_max (reading R2a-1)
-        if (item == "1" && arts == 0U && items == 0U && t.count("lesser_max") != 0U) {
+        if (r084 && item == "1" && arts == 0U && items == 0U && t.count("lesser_max") != 0U) {
             for (const GRow& g : w.dg) {
                 if (g[1] != 3 || (g[4] != 0 && g[4] != 6)) continue;
                 I64 lesser = 0;
@@ -562,9 +572,9 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool moved = false;
-        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "spellbook"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
+        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) moved = moved || l.rfind("table " + std::string(t) + " ", 0) == 0;
         if (!moved) out.push_back(name + " " + l);
     }
     const WorldRows w = read_world(path);

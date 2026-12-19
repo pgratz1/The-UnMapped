@@ -49,6 +49,9 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
+#include "viewer/viewer_check_rock.hpp"
+#include "viewer/viewer_check_plans.hpp"
+#include "viewer/viewer_check_hooks.hpp"
 #include "viewer/viewer_check_spellbooks.hpp"
 #include "viewer/viewer_check_layout.hpp"
 #include "viewer/viewer_check_zoom.hpp"
@@ -735,21 +738,21 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
         if (held_x >= 0 && free_x >= 0) {
             screen.hover_cell(held_x, held_y);
             const godot::String held_text = screen.cell_label()->get_text();
-            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)), "H6 held cell: " + held_text);
+            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell: " + held_text);
             screen.hover_cell(free_x, free_y);
             const godot::String free_text = screen.cell_label()->get_text();
-            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y)), "H6 free cell: " + free_text);
+            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y) + model->describe_rock(free_x, free_y) + model->describe_plans(free_x, free_y)), "H6 free cell: " + free_text);
             // P5-06 12: a year before E names the realm's recorded ruler
             // (Timeline::ruler_at counts a reign to E exclusive, so at E
             // itself every reign reads unrecorded).
             screen.hover_cell(held_x, held_y);
             model->set_year(model->get_end_year() - 1);
             const godot::String ruled_text = screen.cell_label()->get_text();
-            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)),
+            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)),
                          "H6 held cell at E - 1 names its ruler: " + ruled_text);
             model->set_year(0);  // the screen refreshes the description of the hovered cell
             const godot::String at_zero = screen.cell_label()->get_text();
-            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
+            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
             screen.hover_cell(-1, -1);
             check.expect(screen.cell_label()->get_text() == "Point at the map to inspect a cell.",
                          "H6 leaving the map shows the prompt again");
@@ -958,6 +961,13 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
     // P6-05 16: the land-mark rows (the box on; every history world has marks).
     for (const char* label : {"battlefield mark", "plague mark", "famine mark", "sacked mark", "ruin mark",
                               "ravaged mark", "refuge mark", "corrupted mark", "old mark (1500 years or more)"}) {
+        rows.emplace_back(label);
+    }
+    // P6-08 21 (L-P20): the plot rows (the Plans box on; every history world has plans).
+    // P6-08b 8.2: the new part rows first, the civic plots after the P6-08 plots.
+    for (const char* label : {"lot row", "access lane", "tunnel", "hall below", "below", "seat plot", "temple plot",
+                              "guild house plot", "order house plot", "library plot", "other plot", "square",
+                              "burial ground", "market", "hall", "inn", "well", "smithy", "granary", "wayshrine"}) {
         rows.emplace_back(label);
     }
     if (artifacts) {
@@ -1753,7 +1763,7 @@ void check_towers(Checker& check, ViewerScreen& screen, const LibraryWorld& lib)
         }
         const std::string want = row->name + (library ? " (library of " : " (tower of ") + figure + "), since " +
                                  std::to_string(row->origin_year) +
-                                 model->history_state().books_text(id);  // P6-06 12 (C1 checks it)
+                                 (model->history_state().books_text(id) + model->history_state().quest_site_text(id));  // P6-06 12 (C1 checks it)
         const godot::String text = model->describe_marker(i);
         if (to_utf8(text) != want && wrong.empty()) {
             wrong = "describe_marker of site " + std::to_string(id) + ": '" + to_utf8(text) + "', expected '" + want + "'";
@@ -1842,7 +1852,7 @@ void check_ended_tower(Checker& check, ViewerScreen& screen, const ViewerCheckOp
     };
     LayerMapView* view = screen.map_view();
     model->set_year(ended - 1);
-    want += model->history_state().books_text(row->id);  // P6-06 12 (C1 checks it)
+    want += (model->history_state().books_text(row->id) + model->history_state().quest_site_text(row->id));  // P6-06 12 (C1 checks it)
     const int64_t before = entry_of();
     std::string wrong;
     if (before < 0) {
@@ -1983,12 +1993,12 @@ void check_library(Checker& check, ViewerScreen& screen, int64_t site_id) {
             } else if (at.x < 0 || city_at.x < 0 || at.x != city_at.x - 7 * g || at.y != city_at.y - 7 * g) {
                 wrong = "drawn at " + to_utf8(godot::String(godot::Variant(at))) + ", its city at " +
                         to_utf8(godot::String(godot::Variant(city_at))) + ", glyph cell " + std::to_string(g);
-            } else if (to_utf8(model->describe_marker(library)) != want_text + model->history_state().books_text(row->id)) {
+            } else if (to_utf8(model->describe_marker(library)) != want_text + (model->history_state().books_text(row->id) + model->history_state().quest_site_text(row->id))) {
                 wrong = "hover text '" + to_utf8(model->describe_marker(library)) + "'";
             } else {
                 send_motion(screen, godot::Vector2(static_cast<float>(at.x), static_cast<float>(at.y)));
                 if (view->get_hovered_marker() != library ||
-                    to_utf8(screen.cell_label()->get_text()) != want_text + model->history_state().books_text(row->id)) {
+                    to_utf8(screen.cell_label()->get_text()) != want_text + (model->history_state().books_text(row->id) + model->history_state().quest_site_text(row->id))) {
                     wrong = "the mouse over it shows '" + to_utf8(screen.cell_label()->get_text()) + "'";
                 }
                 screen.hover_cell(-1, -1);
@@ -2334,7 +2344,7 @@ void check_pantheon_markers(Checker& check, ViewerScreen& screen, const ViewerCh
         for (const int64_t y : {row->origin_year, last}) {
             model->set_year(y);
             const std::string want = expected_faith_text(h, *row, y) + model->history_state().dungeon_text(row->id) +
-                                     model->history_state().books_text(row->id);  // P6-06 12
+                                     (model->history_state().books_text(row->id) + model->history_state().quest_site_text(row->id));  // P6-06 12
             const int64_t i = marker_entry(model, "site", row->id);
             if (i < 0) {
                 wrong = "no entry in " + std::to_string(y);
@@ -3003,7 +3013,7 @@ void check_faiths(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             const int64_t faction = event_role(v, refuge->origin_event, "faction");
             model->set_year(y);
             const std::string want = expected_faith_text(h, *refuge, y) + model->history_state().dungeon_text(refuge->id) +
-                                     model->history_state().books_text(refuge->id);  // P6-06 12
+                                     (model->history_state().books_text(refuge->id) + model->history_state().quest_site_text(refuge->id));  // P6-06 12
             const int64_t i = marker_entry(model, "site", refuge->id);
             std::string wrong;
             if (i < 0) {
@@ -3397,7 +3407,7 @@ void check_artifact_browser(Checker& check, ViewerScreen& screen, const ViewerCh
                         to_utf8(row->get_text(2)) + "', expected ar" + std::to_string(a.id) + " '" + a.name + "' " + state;
             }
         }
-        const bool tabs = screen.entity_tabs()->get_tab_count() == 5 && screen.entity_tabs()->get_tab_title(3) == "Artifacts";
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 6 && screen.entity_tabs()->get_tab_title(3) == "Artifacts";
         check.expect(wrong.empty() && i == static_cast<int64_t>(h.tables.artifacts.size()) && tabs &&
                          (i > 0 || !options.expect_artifacts),
                      "B17 the Artifacts tab (fourth) lists the " + num(static_cast<int64_t>(h.tables.artifacts.size())) +
@@ -4544,7 +4554,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
                 // books): parts that start with "; " follow the cause without
                 // its full stop.
                 const std::string tail = model->history_state().ruin_dungeon_text(id) +
-                                         model->history_state().left_books_text(id);
+                                         model->history_state().left_books_text(id) +
+                                         model->history_state().quest_settlement_text(id);  // P6-07 14
                 if (!tail.empty() && !cause.empty() && cause.back() == '.') {
                     cause.pop_back();
                 }
@@ -4555,7 +4566,8 @@ void check_markers(Checker& check, ViewerScreen& screen, const ViewerCheckOption
             return r.name + ", " + r.kind + (is_capital ? " (capital)" : "") + " of " + civ_name(r.owner) + ", " +
                    r.status + ", population " + std::to_string(r.population) + " recorded in " +
                    std::to_string(m->since) + ", founded in " + std::to_string(r.founded) + hidden_suffix(id) +
-                   guild_suffix(id) + order_suffix(id) + faith_suffix(id);
+                   guild_suffix(id) + order_suffix(id) + faith_suffix(id) +
+                   model->history_state().quest_settlement_text(id);  // P6-07 14 (Q3 checks it)
         };
         const std::array<std::pair<const char*, int64_t>, 3> cases{
             {{"standing", standing}, {"standing", capital}, {"ruin", ruin}}};
@@ -5149,7 +5161,7 @@ void check_guilds(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             check.expect(false, "K0 guild house si" + num(house) + " has no entry in " + num(end));
         } else {
             const godot::Dictionary m = model->get_markers()[i];
-            const std::string want = house_text(house, end) + model->history_state().books_text(house);  // P6-06 12
+            const std::string want = house_text(house, end) + (model->history_state().books_text(house) + model->history_state().quest_site_text(house));  // P6-06 12
             const bool entry = godot::String(m["glyph"]) == "guild house" && int64_t(m["fill"]) == house_fill &&
                                int64_t(m["offset_x"]) == 7 && int64_t(m["offset_y"]) == -7 && int64_t(m["site_kind"]) == 8;
             const std::string text = to_utf8(model->describe_marker(i));
@@ -5698,7 +5710,8 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         } else if (o != 0 && state_at(o, y) == "keeping watch") {
             text += ", keeping watch";
         }
-        return text;
+        // P6-07 14: at E the hooks and chronicles of the seat follow.
+        return text + (model->get_year() == y && y == model->get_end_year() ? model->history_state().quest_site_text(site) : std::string());
     };
     const auto orders_text = [&](int64_t u, int64_t y) {
         std::string text;
@@ -6068,9 +6081,12 @@ void check_orders(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
             const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string("(no entry)");
             const std::string want = seat_text(seat, end);
             const std::string tail = ", keeping watch";
+            // P6-07 14: the seat's hooks and chronicles follow the words.
+            const std::string quest = model->history_state().quest_site_text(seat);
+            const std::string base = text.size() >= quest.size() ? text.substr(0, text.size() - quest.size()) : text;
             check.expect(wrong.empty() && row != nullptr && to_utf8(row->get_text(2)) == "keeping watch" && i >= 0 &&
-                             text == want && text.size() > tail.size() &&
-                             text.compare(text.size() - tail.size(), tail.size(), tail) == 0,
+                             text == want && base.size() > tail.size() &&
+                             base.compare(base.size() - tail.size(), tail.size(), tail) == 0,
                          "O2 fa" + num(o) + " keeps watch in " + num(end) + ": its row says so and its seat si" + num(seat) +
                              " is drawn with hover '" + to_godot(want) + "'" +
                              (text == want ? godot::String() : ": hover '" + to_godot(text) + "'") +
@@ -7891,7 +7907,11 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
     const auto dungeon_want = [&](const worldgen::inspect::DungeonRow& d) {
         return expected_dungeon_text(h, *own, d);  // P6-04a 16: with the prizes
     };
-    const auto ends_with = [](const std::string& text, const std::string& tail) {
+    // P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
+    // compared here is the hover's before them.
+    const auto ends_with = [](const std::string& full, const std::string& tail) {
+        const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+        const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
         return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     };
 
@@ -8072,6 +8092,8 @@ void check_sites(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
             if (notable > 4) {
                 want += "; and " + std::to_string(notable - 4) + " more";
             }
+            // P6-07 14 (Q2 checks it): the hooks and chronicles of the ground's tombs.
+            want += model->history_state().hooks_sites_text(ground) + model->history_state().chronicles_sites_text(ground);
             const std::string hover = hover_of(entry_of(first->id));
             if (hover != want) {
                 wrong = "hover '" + hover + "', expected '" + want + "'";
@@ -8357,7 +8379,11 @@ void check_prizes(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         return index >= 0 ? to_utf8(model->describe_marker(index)) : std::string();
     };
     const auto rgb = [](worldgen::inspect::Rgb c) { return (int64_t{c.r} << 16) | (int64_t{c.g} << 8) | int64_t{c.b}; };
-    const auto ends_with = [](const std::string& text, const std::string& tail) {
+    // P6-07 14: a hover's hooks and chronicles (Q2, Q3) come last; the end
+    // compared here is the hover's before them.
+    const auto ends_with = [](const std::string& full, const std::string& tail) {
+        const std::size_t cut = std::min(full.find("; hooks: "), full.find("; chronicles: "));
+        const std::string text = cut == std::string::npos ? full : full.substr(0, cut);
         return text.size() >= tail.size() && text.compare(text.size() - tail.size(), tail.size(), tail) == 0;
     };
     const auto cell_target = [N](int64_t x, int64_t y) { return "cell" + std::to_string(y * N + x); };
@@ -8436,7 +8462,8 @@ void check_prizes(Checker& check, ViewerScreen& screen, const ViewerCheckOptions
         const bool cast_out = e != nullptr && cast != nullptr && e->row.kind == cast->id;
         want += " where " + check_name_of(v, EntityType::artifact, key, "artifact") + " was " +
                 (cast_out ? "cast out" : "lost") + ", " + std::to_string(den->origin_year) +
-                (d != nullptr ? expected_dungeon_text(h, *own, *d) : std::string());
+                (d != nullptr ? expected_dungeon_text(h, *own, *d) : std::string()) +
+                model->history_state().quest_site_text(den->id);  // P6-07 14 (Q2 checks it)
         const int64_t index = entry_of(den->id);
         const std::string hover = hover_of(index);
         if (key == 0 || d == nullptr) {
@@ -9691,6 +9718,18 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         model->has_history()) {
         // P6-06 12: C0 to C3.
         check_spellbooks(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if ((!options.expect_hooks.empty() || options.expect_history == "loaded") && model->has_history()) {
+        // P6-07 14: Q0 to Q4.
+        check_hooks(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if (options.expect_rock || model->rock_index() != nullptr) {
+        // P6-07a 14.3: RC0 and RC1.
+        check_rock(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if (options.expect_plans || model->plan_index() != nullptr) {
+        // P6-08 22: U0 to U3.
+        check_plans(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {
         // P6-06a follow-up: W0 to W2, the screen fits the window (last: it

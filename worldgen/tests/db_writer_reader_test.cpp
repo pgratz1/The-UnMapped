@@ -93,7 +93,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
     return {
         {"content_hash", EMPTY_SHA256},
         {"format", "the-unmapped-world"},
-        {"generator_version", "0.50.0"},
+        {"generator_version", "0.55.0"},
         {"history_end_year", "6000"},
         {"param.civs_per_race", "auto"},
         {"param.divine_activity", "normal"},
@@ -104,7 +104,7 @@ Rows expected_empty_meta(const std::string& seed_text, const std::string& phrase
         {"param.map_size", "1024"},
         {"param.monster_pressure", "normal"},
         {"param.races", "elf,goblin,dwarf,faerie,human,orc"},
-        {"schema_version", "27"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; P6-04 12.1; P6-05 9
+        {"schema_version", "31"},   // P6-06a 2.7; P6-06 8.1; P6-04a 12.1; P5-03 16.1; P5-04 9.2; FA-02 12.1; P6-04 12.1; P6-05 9
         {"seed", seed_text},
         {"seed_phrase", phrase},
         {"stages", ""},
@@ -136,7 +136,7 @@ void check_header(const std::string& path) {
     CHECK(dbtest::be32(b, 52) == 0);  // largest root page (auto-vacuum)
     CHECK(dbtest::be32(b, 56) == 1);  // text encoding UTF-8
     CHECK(dbtest::be32(b, 60) == static_cast<std::uint32_t>(worldgen::db::SCHEMA_VERSION));  // user version
-    CHECK(dbtest::be32(b, 60) == 27);  // schema 27 (P6-06a; 26 at P6-06; 25 at P6-04a; 24 at P6-05; 23 at P6-04)
+    CHECK(dbtest::be32(b, 60) == 31);  // schema 28 (P6-06a; 26 at P6-06; 25 at P6-04a; 24 at P6-05; 23 at P6-04)
     CHECK(dbtest::be32(b, 64) == 0);           // incremental vacuum
     CHECK(dbtest::be32(b, 68) == 0x554E4D50U);  // application id "UNMP"
     CHECK(b[68] == 'U');
@@ -216,7 +216,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     // the thirteen history tables, the key index of event_kind and two
     // sqlite_schema leaf pages, so 34 (P3-04 9.6); schema version 8 adds the
     // root page of table region_name, so 35 (P5-12 12).
-    CHECK(dbtest::read_file(path).size() == 258048);   // 63 pages at schema 26 (P6-06: spellbook); 62 pages at schema 25 (P6-04a: dungeon_prize); 61 pages at schema 24 (P6-05: land_mark); 60 pages at schema 23 (P6-04: four tables); 56 pages at schema 22 (P6-03: road); 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03 16.1; P5-03a 12 item 5): 184,320 bytes
+    CHECK(dbtest::read_file(path).size() == 307200)  /* P6-08: 75 pages; P6-07a: 71 pages; P6-07: 70 pages */;   // 63 pages at schema 26 (P6-06: spellbook); 62 pages at schema 25 (P6-04a: dungeon_prize); 61 pages at schema 24 (P6-05: land_mark); 60 pages at schema 23 (P6-04: four tables); 56 pages at schema 22 (P6-03: road); 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03 16.1; P5-03a 12 item 5): 184,320 bytes
 
     dbtest::SqliteFile db(path);
     REQUIRE(db.ok());
@@ -231,11 +231,13 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
                         {"index", "sqlite_autoindex_guild_kind_1", "guild_kind"},
                         {"index", "sqlite_autoindex_layer_1", "layer"},
                         {"index", "sqlite_autoindex_monster_kind_1", "monster_kind"},
+                        {"index", "sqlite_autoindex_plan_kit_1", "plan_kit"},   // P6-08 16
+                        {"index", "sqlite_autoindex_quest_template_1", "quest_template"},
                         {"index", "sqlite_autoindex_race_1", "race"}};
-    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
+    for (const char* t : {"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause", "event_kind",
                           "event_kind_role", "event_kind_value", "event_participant", "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer",
-                          "meta", "monster", "monster_kind", "pass", "phase", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
-                          "region_control", "region_name", "relation", "road", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "spellbook"}) {
+                          "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race", "race_biome", "race_relation", "region", "region_biome", "region_border",
+                          "region_control", "region_name", "relation", "road", "rock_district", "settlement", "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"}) {
         want_schema.push_back({"table", t, t});
     }
     CHECK(schema == want_schema);
@@ -263,7 +265,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(worldgen::db::DDL_CLIMATE == std::string_view(SPEC_DDL_CLIMATE));
     CHECK(db.rows("SELECT count(*) FROM biome") == Rows{{"0"}});
     CHECK(db.rows("SELECT count(*) FROM climate") == Rows{{"0"}});
-    CHECK(worldgen::db::SCHEMA_VERSION == 27);
+    CHECK(worldgen::db::SCHEMA_VERSION == 31);
 
     // meta: exactly 17 rows (8 history keys since schema 6, P3-03 4.2;
     // history_end_year since schema 7, P3-04 9.4), in key order, all TEXT.
@@ -274,7 +276,7 @@ TEST_CASE("empty world for seed 0: tables, meta rows and values as in section 8 
     CHECK(db.rows("SELECT count(*) FROM layer") == Rows{{"0"}});
     // Pragmas agree with the header.
     CHECK(db.rows("PRAGMA application_id") == Rows{{"1431194960"}});
-    CHECK(db.rows("PRAGMA user_version") == Rows{{"27"}});
+    CHECK(db.rows("PRAGMA user_version") == Rows{{"31"}});
     CHECK(db.rows("PRAGMA page_size") == Rows{{"4096"}});
     CHECK(db.rows("PRAGMA encoding") == Rows{{"UTF-8"}});
     CHECK(db.rows("PRAGMA auto_vacuum") == Rows{{"0"}});
@@ -292,8 +294,8 @@ TEST_CASE("empty world through the reader (9)") {
     REQUIRE_MESSAGE(opened.ok(), (opened.ok() ? std::string() : opened.error().message));
     const WorldReader& reader = opened.value();
     CHECK(reader.seed() == 0);
-    CHECK(reader.schema_version() == 27);
-    CHECK(reader.generator_version() == "0.50.0");
+    CHECK(reader.schema_version() == 31);
+    CHECK(reader.generator_version() == "0.55.0");
     CHECK(reader.seed_phrase().empty());
     CHECK(reader.map_size() == 1024);
     CHECK(reader.stages().empty());
@@ -813,51 +815,51 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
         CHECK(open_code(path) == name(ErrorCode::not_world));
         CHECK(dbtest::dir_entries(dir.path()) == before);
     }
-    SUBCASE("user_version 28") {   // a version above this build's (27, P6-06a 2.7; 26 at P6-06 8.1; 25 at P6-04a; 24 at P6-05)
-        const auto r = WorldReader::open(variant("uv28.db", "PRAGMA user_version = 28"));
+    SUBCASE("user_version 32") {   // a version above this build's (28, P6-06a 2.7; 26 at P6-06 8.1; 25 at P6-04a; 24 at P6-05)
+        const auto r = WorldReader::open(variant("uv32.db", "PRAGMA user_version = 32"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
         // "world schema version X, this build reads Y"
-        CHECK(r.error().message == "world schema version 28, this build reads 27");
+        CHECK(r.error().message == "world schema version 32, this build reads 31");
     }
     SUBCASE("user_version 19: a schema-19 (0.39.0) world is refused (P1-07 6.1, 10.2 T5)") {
         const auto r = WorldReader::open(variant("uv19.db", "PRAGMA user_version = 19"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 19, this build reads 27");
+        CHECK(r.error().message == "world schema version 19, this build reads 31");
     }
     SUBCASE("user_version 8: a schema-8 (0.22.0) world is refused (P5-02 11.1)") {
         const auto r = WorldReader::open(variant("uv8.db", "PRAGMA user_version = 8"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 8, this build reads 27");
+        CHECK(r.error().message == "world schema version 8, this build reads 31");
     }
     SUBCASE("user_version 7: a schema-7 (0.14.0 to 0.21.0) world is refused (P3-04 r21 23.4)") {
         const auto r = WorldReader::open(variant("uv7.db", "PRAGMA user_version = 7"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 7, this build reads 27");
+        CHECK(r.error().message == "world schema version 7, this build reads 31");
     }
     SUBCASE("user_version 6: a schema-6 (0.13.0) world is refused (P3-04 9.5)") {
         const auto r = WorldReader::open(variant("uv6.db", "PRAGMA user_version = 6"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 6, this build reads 27");
+        CHECK(r.error().message == "world schema version 6, this build reads 31");
     }
     SUBCASE("user_version 5: a schema-5 (0.11.0 to 0.12.0) world is refused (P3-03 4.4)") {
         const auto r = WorldReader::open(variant("uv5.db", "PRAGMA user_version = 5"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 5, this build reads 27");
+        CHECK(r.error().message == "world schema version 5, this build reads 31");
     }
     SUBCASE("user_version 4: a schema-4 (0.9.0 to 0.10.0) world is refused (P0-02 amendment 17)") {
         const auto r = WorldReader::open(variant("uv4.db", "PRAGMA user_version = 4"));
         REQUIRE_FALSE(r.ok());
         CHECK(r.code() == ErrorCode::unsupported_schema_version);
-        CHECK(r.error().message == "world schema version 4, this build reads 27");
+        CHECK(r.error().message == "world schema version 4, this build reads 31");
     }
     SUBCASE("meta.schema_version 23, 7 and 4") {   // 23: above this build's 22 (P6-03)
-        CHECK(open_code(variant("msv28.db", "UPDATE meta SET value = '28' WHERE key = 'schema_version'")) ==   // P6-06a: above 27
+        CHECK(open_code(variant("msv32.db", "UPDATE meta SET value = '32' WHERE key = 'schema_version'")) ==   // P6-06a: above 28
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("msv7.db", "UPDATE meta SET value = '7' WHERE key = 'schema_version'")) ==
               name(ErrorCode::unsupported_schema_version));
@@ -954,7 +956,7 @@ TEST_CASE("reader errors are distinct and in the order of section 9 (12.2, 14.2)
     SUBCASE("validation order: the earlier check wins") {
         CHECK(open_code(variant("o1.db", "PRAGMA application_id = 1; PRAGMA user_version = 10")) ==
               name(ErrorCode::not_world));
-        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 28; DELETE FROM meta WHERE key = 'seed'")) ==
+        CHECK(open_code(variant("o2.db", "PRAGMA user_version = 32; DELETE FROM meta WHERE key = 'seed'")) ==
               name(ErrorCode::unsupported_schema_version));
         CHECK(open_code(variant("o3.db", "DELETE FROM meta WHERE key = 'seed'; UPDATE meta SET value = '7' WHERE key "
                                          "= 'param.map_size'")) == name(ErrorCode::meta_key_missing));

@@ -1311,10 +1311,11 @@ void check_browser(ViewerScreen& screen, const ViewerCheckOptions& options, cons
                 problem = problem.empty() ? "row " + std::to_string(rows) + " '" + to_utf8(row->get_text(0)) + "'" : problem;
             }
         }
-        const bool tabs = screen.entity_tabs()->get_tab_count() == 5 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
+        const bool tabs = screen.entity_tabs()->get_tab_count() == 6 && screen.entity_tabs()->get_tab_title(1) == "Figures" &&
                           screen.entity_tabs()->get_tab_title(2) == "Gods" &&  // P5-08 11.2
                           screen.entity_tabs()->get_tab_title(3) == "Artifacts" &&  // P5-11 11.2
-                          screen.entity_tabs()->get_tab_title(4) == "Factions";  // FA-03 13.4
+                          screen.entity_tabs()->get_tab_title(4) == "Factions" &&  // FA-03 13.4
+                          screen.entity_tabs()->get_tab_title(5) == "Hooks";  // P6-07 14
         expect(problem.empty() && rows == static_cast<int64_t>(figures.size()) && rows > 0 && tabs,
                "B14 the Figures tab lists the " + num(rows) + " figures of the index (" +
                    num(static_cast<int64_t>(figures.size())) + "), ascending id, by display name" +

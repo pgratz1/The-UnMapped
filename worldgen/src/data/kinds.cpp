@@ -677,7 +677,18 @@ KindRegistry builtin_kinds() {
                                           IdSchema{std::string(DERIVE_PRIZES_ID), derive_prizes_schema()},  // P6-04a 10
                                           IdSchema{std::string(DERIVE_SPELLBOOKS_ID),
                                                    derive_spellbooks_schema()},  // P6-06 7
+                                          IdSchema{std::string(DERIVE_HOOKS_ID), derive_hooks_schema()},  // P6-07 8.2
+                                          IdSchema{std::string(DERIVE_ROCK_ID), derive_rock_schema()},  // P6-07a 8
+                                          IdSchema{std::string(DERIVE_PLANS_ID), derive_plans_schema()},  // P6-08 15
                                       }));
+    // P6-07 8.1 (generator 0.51.0): kind quest_hook, required, open ids, with
+    // its kind check.
+    Kind quest_hook{std::string(QUEST_HOOK_KIND), std::string(QUEST_HOOK_DIRECTORY), true, quest_hook_schema()};
+    quest_hook.kind_checks = quest_hook_kind_checks();
+    registry.add(std::move(quest_hook));
+    // P6-08 14 (generator 0.54.0): kind plan_kit, required, open ids (the race
+    // keys).
+    registry.add(Kind{"plan_kit", "plan_kits", true, plan_kit_schema()});
     return registry;
 }
 

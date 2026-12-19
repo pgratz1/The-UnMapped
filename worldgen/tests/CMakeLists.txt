@@ -757,6 +757,30 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_ferries_p606a_unit_test.cpp
     derive/derive_ferries_p606a_golden_test.cpp
     derive/derive_ferries_p606a_property_test.cpp
+    derive/derive_hooks_p607_test.cpp
+    derive/derive_hooks_p607_unit_test.cpp
+    derive/derive_hooks_p607_golden_test.cpp
+    derive/derive_hooks_p607_property_a_test.cpp
+    derive/derive_hooks_p607_property_b_test.cpp
+    derive/derive_hooks_p607_property_c_test.cpp
+    derive/derive_floor_p607b_test.cpp
+    derive/derive_floor_p607b_unit_test.cpp
+    derive/derive_floor_p607b_golden_test.cpp
+    derive/derive_floor_p607b_property_test.cpp
+    derive/derive_rock_p607a_test.cpp
+    derive/derive_rock_p607a_unit_test.cpp
+    derive/derive_rock_p607a_golden_test.cpp
+    derive/derive_rock_p607a_property_test.cpp
+    derive/derive_plans_p608_test.cpp
+    derive/derive_plans_p608_unit_test.cpp
+    derive/derive_plans_p608_golden_test.cpp
+    derive/derive_plans_p608_property_a_test.cpp
+    derive/derive_plans_p608_property_b_test.cpp
+    derive/derive_plans_p608b_test.cpp
+    derive/derive_plans_p608b_unit_test.cpp
+    derive/derive_plans_p608b_golden_test.cpp
+    derive/derive_plans_p608b_property_a_test.cpp
+    derive/derive_plans_p608b_property_b_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -874,6 +898,11 @@ target_sources(worldgen-tests PRIVATE
     p6_04a_engineer_test.cpp  # P6-04a: the generator engineer's smoke checks and invariants on one world
     p6_06_engineer_test.cpp  # P6-06: the generator engineer's smoke checks and invariants on one world
     p6_06a_engineer_test.cpp  # P6-06a: the generator engineer's checks of the ferry search, the drawing and the marks
+    p6_07_engineer_test.cpp  # P6-07: the generator engineer's checks of the catalogue, the readers and one world
+    p6_07b_engineer_test.cpp  # P6-07b: the generator engineer's checks of the tuning fields, A3, A7 and one world
+    p6_07a_engineer_test.cpp  # P6-07a: the generator engineer's checks of the arithmetic of the rock districts
+    p6_08_engineer_test.cpp  # P6-08: the generator engineer's checks of the plan arithmetic
+    p6_08b_engineer_test.cpp  # P6-08b: the generator engineer's measurement of worlds (env UNMAPPED_P608B_WORLDS)
 )
 # P1-07 mountain height (spec docs/specs/p1-07-mountain-height.md 10.2 T2 to
 # T5): the height unit, the catalogue texts, report v3 (a property over seeds
@@ -1038,6 +1067,30 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD ferries-unit 20 "*derive_ferries_p606a_unit_test.cpp"
     SHARD ferries-golden 40 "*derive_ferries_p606a_golden_test.cpp"
     SHARD ferries-property 80 "*derive_ferries_p606a_property_test.cpp"
+    SHARD hooks 60 "*derive_hooks_p607_test.cpp"
+    SHARD hooks-unit 20 "*derive_hooks_p607_unit_test.cpp"
+    SHARD hooks-golden 40 "*derive_hooks_p607_golden_test.cpp"
+    SHARD hooks-property-a 80 "*derive_hooks_p607_property_a_test.cpp"
+    SHARD hooks-property-b 80 "*derive_hooks_p607_property_b_test.cpp"
+    SHARD hooks-property-c 80 "*derive_hooks_p607_property_c_test.cpp"
+    SHARD floor 40 "*derive_floor_p607b_test.cpp"
+    SHARD floor-unit 20 "*derive_floor_p607b_unit_test.cpp"
+    SHARD floor-golden 40 "*derive_floor_p607b_golden_test.cpp"
+    SHARD floor-property 80 "*derive_floor_p607b_property_test.cpp"
+    SHARD rock 40 "*derive_rock_p607a_test.cpp"
+    SHARD rock-unit 20 "*derive_rock_p607a_unit_test.cpp"
+    SHARD rock-golden 40 "*derive_rock_p607a_golden_test.cpp"
+    SHARD rock-property 80 "*derive_rock_p607a_property_test.cpp"
+    SHARD plans 40 "*derive_plans_p608_test.cpp"
+    SHARD plans-unit 20 "*derive_plans_p608_unit_test.cpp"
+    SHARD plans-golden 40 "*derive_plans_p608_golden_test.cpp"
+    SHARD plans-property-a 80 "*derive_plans_p608_property_a_test.cpp"
+    SHARD plans-property-b 80 "*derive_plans_p608_property_b_test.cpp"
+    SHARD plans-p608b 40 "*derive_plans_p608b_test.cpp"
+    SHARD plans-p608b-unit 20 "*derive_plans_p608b_unit_test.cpp"
+    SHARD plans-p608b-golden 40 "*derive_plans_p608b_golden_test.cpp"
+    SHARD plans-p608b-property-a 80 "*derive_plans_p608b_property_a_test.cpp"
+    SHARD plans-p608b-property-b 80 "*derive_plans_p608b_property_b_test.cpp"
     REST other 13
     # The *-slow suites (label slow; ctest --preset <p>-slow). Costs: seconds
     # per file group under linux-gcc-release, measured 2026-11-21 at 0.18.0
@@ -1084,5 +1137,10 @@ unmapped_add_doctest_shards(worldgen-tests
     SLOW slow-prizes 1800 "prizes-slow" "*derive_prizes_p604a_property_b_test.cpp,*derive_prizes_p604a_golden_test.cpp"
     SLOW slow-spellbooks 1800 "spellbooks-slow" "*derive_spellbooks_p606_property_b_test.cpp,*derive_spellbooks_p606_golden_test.cpp"
     SLOW slow-ferries 1800 "ferries-slow" "*derive_ferries_p606a_golden_test.cpp"
+    SLOW slow-hooks 1800 "hooks-slow" "*derive_hooks_p607_golden_test.cpp"
+    SLOW slow-floor 1800 "floor-slow" "*derive_floor_p607b_golden_test.cpp"
+    SLOW slow-rock 1800 "rock-slow" "*derive_rock_p607a_property_test.cpp,*derive_rock_p607a_golden_test.cpp"
+    SLOW slow-plans 1800 "plans-slow" "*derive_plans_p608_golden_test.cpp"
+    SLOW slow-plans-p608b 1800 "plans-p608b-slow" "*derive_plans_p608b_golden_test.cpp"
     SLOW_REST slow-other 10 "*-slow"
 )

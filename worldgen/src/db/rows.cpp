@@ -722,6 +722,149 @@ Result<std::vector<DungeonPrizeRow>> read_dungeon_prize_rows(const WorldReader& 
         return r;
     });
 }
+// Schema 28 (P6-07 9.1).
+Result<std::vector<QuestTemplateRow>> read_quest_template_rows(const WorldReader& world) {
+    return read_rows<QuestTemplateRow>(world, QUEST_TEMPLATE_TABLE, [](Columns& c) {
+        QuestTemplateRow r;
+        r.id = c.integer();
+        r.key = c.text();
+        r.title = c.text();
+        r.form = c.text();
+        r.cls = c.integer();
+        r.target_type = c.integer();
+        r.cap = c.integer();
+        return r;
+    });
+}
+Result<std::vector<QuestTemplateParamRow>> read_quest_template_param_rows(const WorldReader& world) {
+    return read_rows<QuestTemplateParamRow>(world, QUEST_TEMPLATE_PARAM_TABLE, [](Columns& c) {
+        QuestTemplateParamRow r;
+        r.templ = c.integer();
+        r.seq = c.integer();
+        r.key = c.text();
+        r.type = c.integer();
+        return r;
+    });
+}
+Result<std::vector<ChronicleRow>> read_chronicle_rows(const WorldReader& world) {
+    return read_rows<ChronicleRow>(world, CHRONICLE_TABLE, [](Columns& c) {
+        ChronicleRow r;
+        r.id = c.integer();
+        r.kind = c.integer();
+        r.subject_type = c.integer();
+        r.subject = c.integer();
+        r.from_year = c.integer();
+        r.to_year = c.integer();
+        r.events = c.integer();
+        r.state = c.integer();
+        r.site = c.integer();
+        r.settlement = c.integer();
+        r.from_site = c.integer();
+        r.event = c.integer();
+        return r;
+    });
+}
+Result<std::vector<QuestHookRow>> read_quest_hook_rows(const WorldReader& world) {
+    return read_rows<QuestHookRow>(world, QUEST_HOOK_TABLE, [](Columns& c) {
+        QuestHookRow r;
+        r.id = c.integer();
+        r.templ = c.integer();
+        r.giver_type = c.integer();
+        r.giver_id = c.integer();
+        r.target_type = c.integer();
+        r.target_id = c.integer();
+        r.site = c.integer();
+        r.settlement = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.year = c.integer();
+        r.event = c.integer();
+        r.fallback = c.integer();
+        r.floor = c.integer();
+        return r;
+    });
+}
+Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldReader& world) {
+    return read_rows<QuestHookParamRow>(world, QUEST_HOOK_PARAM_TABLE, [](Columns& c) {
+        QuestHookParamRow r;
+        r.hook = c.integer();
+        r.seq = c.integer();
+        r.value = c.integer();
+        return r;
+    });
+}
+
+// Schema 29 (P6-07a 9.1).
+Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldReader& world) {
+    return read_rows<RockDistrictTableRow>(world, ROCK_DISTRICT_TABLE, [](Columns& c) {
+        RockDistrictTableRow r;
+        r.id = c.integer();
+        r.site_x = c.integer();
+        r.site_y = c.integer();
+        r.cells = c.integer();
+        r.land_cells = c.integer();
+        r.rock_cells = c.integer();
+        r.character = c.integer();
+        r.rock_type = c.integer();
+        r.density = c.integer();
+        r.joint = c.integer();
+        return r;
+    });
+}
+
+// Schema 30 (P6-08 16).
+Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world) {
+    return read_rows<PlanKitRow>(world, PLAN_KIT_TABLE, [](Columns& c) {
+        PlanKitRow r;
+        r.race = c.integer();
+        r.key = c.text();
+        r.size = c.integer();
+        r.rays = c.blob();
+        std::int64_t* const rest[16] = {&r.jitter, &r.max_grade, &r.above,     &r.weave,  &r.ring,
+                                        &r.grid,   &r.street,    &r.wall_kind, &r.walled, &r.wall_inset,
+                                        &r.core,   &r.home_use,  &r.clear,     &r.thin,   &r.square,
+                                        &r.lanes};
+        for (std::int64_t* v : rest) {
+            *v = c.integer();
+        }
+        r.lot_w = c.integer();  // schema 31 (P6-08b 15.1)
+        r.lot_d = c.integer();
+        r.civic = c.blob();
+        r.tunnel = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world) {
+    return read_rows<SitePlanRow>(world, SITE_PLAN_TABLE, [](Columns& c) {
+        SitePlanRow r;
+        std::int64_t* const all[20] = {&r.id,         &r.owner_type, &r.owner_id, &r.kit,         &r.owner_kit,
+                                       &r.year,       &r.anchor_x,   &r.anchor_y, &r.unit,        &r.cx,
+                                       &r.cy,         &r.radius,     &r.axis,     &r.walled,      &r.decay,
+                                       &r.ruin,       &r.stone,      &r.clear_inner, &r.clear_outer, &r.layout_seed};
+        for (std::int64_t* v : all) {
+            *v = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world) {
+    return read_rows<PlanPartRow>(world, PLAN_PART_TABLE, [](Columns& c) {
+        PlanPartRow r;
+        r.plan = c.integer();
+        r.seq = c.integer();
+        r.kind = c.integer();
+        r.use = c.integer();
+        r.race = c.integer();
+        r.width = c.integer();
+        r.ref = c.integer();
+        r.points = c.blob();
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {

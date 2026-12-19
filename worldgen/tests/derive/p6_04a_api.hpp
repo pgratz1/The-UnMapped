@@ -55,7 +55,7 @@ inline constexpr bool INTEGRATED = true;
 inline constexpr bool INTEGRATED = false;
 #endif
 inline bool engine_is_048() {   // P6-06 (0.49.0) changes no table of P6-04a
-    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || worldgen::GENERATOR_VERSION == std::string_view("0.50.0");
+    return worldgen::GENERATOR_VERSION == std::string_view(GENERATOR_SPEC) || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || worldgen::GENERATOR_VERSION == std::string_view("0.55.0"));
 }
 inline bool live() { return INTEGRATED && engine_is_048(); }
 #if defined(UNMAPPED_P604A_R2)
@@ -102,6 +102,10 @@ inline const wd::ContentSet& prizes_small() {
         if (ROUND2) {
             for (const auto& [k, v] : p604a_f::absent_fields()) edits.emplace(k, v);
         }
+        // P6-07b 7.1, 14.4: prizes-small keeps the 0.51.0 rules, the ten floor fields absent = 0
+        for (const char* n : {"floor_findables", "floor_guard", "floor_realm_of_record", "floor_relic_weight", "floor_staff_weight",
+                              "floor_regalia_weight", "floor_quality", "floor_raid_dead", "floor_raid_count", "floor_last_resort"})
+            edits.emplace(n, 0);
         return with_prizes(p604api::sites_small(), edits);
     }();
     return c;

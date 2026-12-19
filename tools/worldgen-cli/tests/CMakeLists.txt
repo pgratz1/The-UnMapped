@@ -172,6 +172,11 @@ target_sources(worldgen-cli-tests PRIVATE cli_marks_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_prizes_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_spellbooks_test.cpp)
 target_sources(worldgen-cli-tests PRIVATE cli_ferries_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_hooks_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_floor_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_rock_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_plans_test.cpp)
+target_sources(worldgen-cli-tests PRIVATE cli_plans_p608b_test.cpp)
 target_compile_definitions(worldgen-cli-tests PRIVATE
     UNMAPPED_P1_07_IDENTITY_GOLDEN_PATH="${PROJECT_SOURCE_DIR}/worldgen/tests/golden/p1-07-identity.txt"
 )
@@ -194,6 +199,11 @@ unmapped_add_doctest_shards(worldgen-cli-tests
     SHARD prizes 20 "*cli_prizes_test.cpp"
     SHARD spellbooks 20 "*cli_spellbooks_test.cpp"
     SHARD ferries 20 "*cli_ferries_test.cpp"
+    SHARD hooks 20 "*cli_hooks_test.cpp"
+    SHARD floor 20 "*cli_floor_test.cpp"
+    SHARD rock 20 "*cli_rock_test.cpp"
+    SHARD plans 20 "*cli_plans_test.cpp"
+    SHARD plans-p608b 20 "*cli_plans_p608b_test.cpp"
     REST other 10
     # The *-slow suites (label slow), as for worldgen-tests; costs measured
     # 2026-11-21 at 0.18.0.

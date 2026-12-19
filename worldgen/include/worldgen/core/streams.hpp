@@ -257,8 +257,15 @@ inline constexpr std::string_view derive_sites_place = "derive.sites.place";
 inline constexpr std::string_view derive_sites_layout = "derive.sites.layout";
 // P6-04a 11 (stream 165): the prizes and den tenants of the dungeons.
 inline constexpr std::string_view derive_sites_prize = "derive.sites.prize";
+// P6-07a 2 (streams 166 to 168): the rock districts' sites, warp and draws.
+inline constexpr std::string_view derive_rock_site = "derive.rock.site";
+inline constexpr std::string_view derive_rock_warp = "derive.rock.warp";
+inline constexpr std::string_view derive_rock_draw = "derive.rock.draw";
+// P6-08 2 (streams 169 and 170): the plans' ray jitter and layout seeds.
+inline constexpr std::string_view derive_plans_shape = "derive.plans.shape";
+inline constexpr std::string_view derive_plans_layout = "derive.plans.layout";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 165> all_stream_names = {
+inline constexpr std::array<std::string_view, 170> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -424,6 +431,11 @@ inline constexpr std::array<std::string_view, 165> all_stream_names = {
     derive_sites_place,
     derive_sites_layout,
     derive_sites_prize,
+    derive_rock_site,
+    derive_rock_warp,
+    derive_rock_draw,
+    derive_plans_shape,
+    derive_plans_layout,
 };
 
 }  // namespace worldgen::streams

@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.dark_blade_rest]
+number = 6
+title = "Where the dark blade rests"
+form = "recover"
+cap = 64

@@ -200,10 +200,10 @@ TEST_CASE("cli P1-06 3, P1-00 X1: the default run at 512 writes ids 1 to 19 and 
     auto rd = worldgen::db::WorldReader::open(u8(w.full));
     REQUIRE(rd.ok());
     CHECK(rd.value().stages() == std::vector<std::string>{"elevation", "hydrology", "climate", "biomes", "resources",
-                                                          "regions", "chronology", "history", "routes", "sites", "marks", "spellbooks"});  // P3-04 9.5; P6-03 3
+                                                          "regions", "chronology", "history", "routes", "sites", "marks", "spellbooks", "hooks", "rock", "plans"});  // P3-04 9.5; P6-03 3
     const auto infos = rd.value().layers();
     REQUIRE(infos.ok());
-    REQUIRE(infos.value().size() == 19U);
+    REQUIRE(infos.value().size() == 20U);
     CHECK(infos.value()[18].name == "region");
     CHECK(infos.value()[18].id == 19);
     const auto gold = golden_case(UNMAPPED_P1_06_GOLDEN_PATH, "shipped-512-s0");
@@ -220,14 +220,14 @@ TEST_CASE("cli P1-06 3, P1-00 X1: the default run at 512 writes ids 1 to 19 and 
         }
         hex[l[0] + " " + l[1]] = l[2];
     }
-    CHECK(tables == std::vector<std::string>{"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
+    CHECK(tables == std::vector<std::string>{"age", "artifact", "artifact_holding", "artifact_kind", "beast", "beast_population", "biome", "book", "chronicle", "civilization", "climate", "culture", "derived_site", "dungeon", "dungeon_prize", "event", "event_cause",
                                              "event_kind", "event_kind_role", "event_kind_value", "event_participant",
-                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "race",
+                                             "event_site", "event_value", "faction", "figure", "god", "guild_kind", "land_mark", "layer", "meta", "monster", "monster_kind", "pass", "phase", "plan_kit", "plan_part", "quest_hook", "quest_hook_param", "quest_template", "quest_template_param", "race",
                                              "race_biome", "race_relation", "region", "region_biome", "region_border",
-                                             "region_control", "region_name", "relation", "road", "settlement",
-                                             "settlement_census", "settlement_race", "site", "site_layout", "spellbook"});
+                                             "region_control", "region_name", "relation", "road", "rock_district", "settlement",
+                                             "settlement_census", "settlement_race", "site", "site_layout", "site_plan", "spellbook"});
     REQUIRE_FALSE(layers.empty());
-    CHECK(layers.back() == "region");
+    CHECK(layers.back() == "rock_district");
     CHECK(hex["layer region"] == gold.at("region"));
     CHECK(hex["table region"] == gold.at("table_region"));
     CHECK(hex["table region_biome"] == gold.at("table_region_biome"));
@@ -259,7 +259,8 @@ TEST_CASE("cli P1-06 3, P1-00 X1: the default run at 512 writes ids 1 to 19 and 
             "table site",         "table race_relation",     "table settlement_race",
             "table book",         "table figure",       "table faction",
             "table artifact_kind", "table artifact", "table artifact_holding", "table guild_kind",
-            "table road", "table derived_site", "table site_layout", "table dungeon", "table dungeon_prize", "table event_site", "table land_mark", "table spellbook"};   // P6-06 8.1   // P6-04a 12.1   // P6-05 9.1   // P6-04 12.1   // P6-03 13.1   // FA-03 12.1; P5-06 9.1, 9.3   // chronology (P3-03) and
+            "table road", "table derived_site", "table site_layout", "table dungeon", "table dungeon_prize", "table event_site", "table land_mark", "table spellbook",
+            "table quest_template", "table quest_template_param", "table chronicle", "table quest_hook", "table quest_hook_param", "table rock_district", "table plan_kit", "table plan_part", "table site_plan", "table layer", "layer rock_district"};   // P6-06 8.1   // P6-04a 12.1   // P6-05 9.1   // P6-04 12.1   // P6-03 13.1   // FA-03 12.1; P5-06 9.1, 9.3   // chronology (P3-03) and
                                                                                    // history (P3-04, P5-12, P5-02, P5-03)
         if (key.rfind("file ", 0) == 0U || key == "table meta" || later.count(key) != 0U) {
             continue;
@@ -298,7 +299,7 @@ TEST_CASE("cli P1-06 9: report: the eight region keys close [geography], with th
     CHECK(contains(r.out, "\nrace = 6\nrace_biome = 48\nrace_relation = "));   // P5-03 16.1
     CHECK(contains(r.out, "\nregion = 14\nregion_biome = "));
     CHECK(contains(r.out, "\nregion_border = 18\n"));
-    CHECK(contains(r.out, "\nschema_version = 27\n"));
+    CHECK(contains(r.out, "\nschema_version = 31\n"));
 }
 
 TEST_CASE("cli P1-06 10.3: --until resources leaves the three tables empty and no region keys") {
@@ -310,10 +311,10 @@ TEST_CASE("cli P1-06 10.3: --until resources leaves the three tables empty and n
     // --until none: every table empty, 35 pages (143360 bytes) since schema 8 (P5-12 12).
     const fs::path e = w.sb.file("none.db");
     generate(w.sb, w.data, {"--until", "none"}, e);
-    CHECK(read_bytes(e).size() == 258048U)  /* P6-06: 63 pages; P6-04a: 62 pages */;  // P6-04 12.1: 60 pages;   // 56 pages at schema 22 (P6-03: road); 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
+    CHECK(read_bytes(e).size() == 307200U)  /* P6-08: 75 pages; P6-07a: 71 pages; P6-07: 70 pages */  /* P6-06: 63 pages; P6-04a: 62 pages */;  // P6-04 12.1: 60 pages;   // 56 pages at schema 22 (P6-03: road); 55 pages at schema 18 (FA-03 L-G1); 47 pages at schema 12 (P5-06; 45 pages at schema 10) at schema 10 (P5-03a 12 item 5)
     const ProcessResult re = w.sb.cli({"report", "--db", u8(e)});
     REQUIRE(re.exit_code == EXIT_OK);
-    CHECK(contains(re.out, "\n[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\ncivilization = 0\nclimate = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nlayer = 0\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\n"
+    CHECK(contains(re.out, "\n[tables]\nage = 0\nartifact = 0\nartifact_holding = 0\nartifact_kind = 0\nbeast = 0\nbeast_population = 0\nbiome = 0\nbook = 0\nchronicle = 0\ncivilization = 0\nclimate = 0\nculture = 0\nderived_site = 0\ndungeon = 0\ndungeon_prize = 0\nevent = 0\nevent_cause = 0\nevent_kind = 0\nevent_kind_role = 0\nevent_kind_value = 0\nevent_participant = 0\nevent_site = 0\nevent_value = 0\nfaction = 0\nfigure = 0\ngod = 0\nguild_kind = 0\nland_mark = 0\nlayer = 0\nmeta = 17\nmonster = 0\nmonster_kind = 0\npass = 0\nphase = 0\nplan_kit = 0\nplan_part = 0\nquest_hook = 0\nquest_hook_param = 0\nquest_template = 0\nquest_template_param = 0\nrace = 0\nrace_biome = 0\nrace_relation = 0\nregion = 0\n"
                            "region_biome = 0\nregion_border = 0\n"));
 }
 
@@ -465,7 +466,7 @@ TEST_CASE("cli P0-02 amendment 17, 10.1 test 6: a version 4 world is refused by 
         CAPTURE(args[0]);
         const ProcessResult r = w.sb.cli(args);
         CHECK(r.exit_code == EXIT_INPUT);
-        CHECK(contains(r.err, "world schema version 4, this build reads 27"));
+        CHECK(contains(r.err, "world schema version 4, this build reads 31"));
         CHECK(r.out.empty());
     }
     // Plain `hash` hashes the bytes without opening the world (P0-04 8).

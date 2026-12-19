@@ -1,0 +1,279 @@
+# P6-07a rock character (docs/specs/p6-07a-rock-character.md r1): hand grids of the test writer, each with hand-worked
+# expected lines. Read by worldgen/tests/reference/p6_07a_rock_reference.py and by the C++ port (p6_07a_checks.hpp).
+#
+# grid speckle <name>: R rows (the raw field, row 0 north), then the hand-worked F rows of 5.3 and the count of changed
+#   cells.
+# grid draws <name> <L>: the draws of 6.4 and the floor of 7 on a lattice of L x L districts with
+#   set <field> <value>                 edits of the shipped tuning (8)
+#   district <id> <rock_cells> <f_steep> <f_height> <f_ore>   (a district not listed: 0 500 500 500)
+#   draw <i> <j> <k> <hash>             the injected hash_at3(K_draw, i, j, k) (not listed: 0)
+#   expect <id> <character> <rock_type> <density> <joint>     hand-worked, every district
+#   applied <floor_applied>
+# Shipped character weights at fac 1000 run 180000, 360000, 580000, 700000, 830000, 1000000.
+
+grid speckle single
+R 1 1 1
+R 1 2 1
+R 1 1 1
+F 1 1 1
+F 1 1 1
+F 1 1 1
+speckle 1
+end
+
+# a corner cell has two neighbours inside the map, both another district: it takes it (L-R2)
+grid speckle corner
+R 2 1 1
+R 1 1 1
+R 1 1 1
+F 1 1 1
+F 1 1 1
+F 1 1 1
+speckle 1
+end
+
+# a top-edge cell has three neighbours inside the map (L-R2)
+grid speckle edge
+R 1 2 1
+R 1 1 1
+F 1 1 1
+F 1 1 1
+speckle 1
+end
+
+# the 3 at a junction of districts 1 and 2: neighbours 1, 1, 1, 2 give 1 (three against one)
+grid speckle mixed
+R 1 1 2 2
+R 1 3 2 2
+R 1 1 2 2
+F 1 1 2 2
+F 1 1 2 2
+F 1 1 2 2
+speckle 1
+end
+
+# a fragment of two cells stays (each holds its neighbour's value)
+grid speckle pair
+R 1 1 1 1
+R 1 2 2 1
+R 1 1 1 1
+F 1 1 1 1
+F 1 2 2 1
+F 1 1 1 1
+speckle 0
+end
+
+grid speckle two_specks
+R 1 1 1 1 1
+R 1 2 1 2 1
+R 1 1 1 1 1
+F 1 1 1 1 1
+F 1 1 1 1 1
+F 1 1 1 1 1
+speckle 2
+end
+
+# a two-two tie: the middle 9 has 5 above and below, 3 left and right: ties to the smallest id, 3. The two 3s at the
+# edges hold no 3 among their neighbours (5, 5, 9) and take 5. The 5s keep (each has a 5 beside it).
+grid speckle tie
+R 5 5 5
+R 3 9 3
+R 5 5 5
+F 5 5 5
+F 5 3 5
+F 5 5 5
+speckle 3
+end
+
+# the pass reads R only: in a checkerboard every cell has only neighbours of the other value, so every cell flips
+# (an in-place pass would not)
+grid speckle checker
+R 1 2 1 2 1
+R 2 1 2 1 2
+R 1 2 1 2 1
+R 2 1 2 1 2
+R 1 2 1 2 1
+F 2 1 2 1 2
+F 1 2 1 2 1
+F 2 1 2 1 2
+F 1 2 1 2 1
+F 2 1 2 1 2
+speckle 25
+end
+
+# 6.4 reroll: d2 bare like its west, rerolled to boulder (k 4); d3 bare like its north, rerolled to bare and kept; d3's
+# basalt like its north, rerolled (k 5) to banded; density at u 0, 250, 999, 249; joint 725 mod 360 = 5, 360 -> 0
+grid draws reroll 2
+set steer 0
+set floor 0
+draw 0 0 1 500000
+draw 1 0 0 100000
+draw 1 0 4 200000
+draw 1 0 2 250
+draw 1 0 3 725
+draw 0 1 0 1000005
+draw 0 1 4 0
+draw 0 1 1 450000
+draw 0 1 5 999999
+draw 0 1 2 999
+draw 0 1 3 359
+draw 1 1 0 360000
+draw 1 1 1 250000
+draw 1 1 2 249
+draw 1 1 3 360
+expect 1 0 1 100 0
+expect 2 1 0 700 5
+expect 3 0 2 1598 359
+expect 4 2 1 349 0
+applied 0
+end
+
+# 6.3: the spec's example (f_steep 850, r 600,000 gives pavement); pavement's basalt weight 0 is skipped at r 200,000
+grid draws steer_example 1
+set reroll 0
+set floor 0
+district 1 0 850 500 500
+draw 0 0 0 600000
+draw 0 0 1 200000
+draw 0 0 2 120
+draw 0 0 3 47
+expect 1 3 2 220 47
+applied 0
+end
+
+# 6.3 floor division of a negative numerator: limestone fac = 1000 + (-299400 + 150000) div 1000 = 850 (truncation 851);
+# weights 574500 105000 164850 170000, T 1014350, so h = 1014350 is r 0 (granite); with 851 it would be limestone
+grid draws type_steer 1
+set reroll 0
+set floor 0
+set bare_share 0
+set boulder_share 1000
+set buttress_share 0
+set pavement_share 0
+set jointed_share 0
+set scree_share 0
+district 1 0 500 999 0
+draw 0 0 1 1014350
+expect 1 1 0 100 0
+applied 0
+end
+
+# 6.3 clamps: bare 1000 - 1000 = 0 -> steer_min 250; boulder 2000 -> steer_max 1500; T 877500, r 315000 -> buttress
+grid draws clamp 1
+set reroll 0
+set floor 0
+set bare_steep 2000
+set boulder_steep -2000
+set steer_max 1500
+district 1 0 0 500 500
+draw 0 0 0 2947500
+expect 1 2 0 100 0
+applied 0
+end
+
+# 7.1: every district bare; E = {1, 2, 4, 5, 6, 8, 9} (3 has 50 rock cells, 7 none); donors by largest count, then
+# rock cells, then id: 6 -> boulder (type by k 6: 600000 -> basalt), 2 (tie with 4) -> buttress, 4 -> pavement,
+# 1 -> jointed, 8 -> scree; density and joint of 1 unchanged
+grid draws floor_characters 3
+set steer 0
+set reroll 0
+set floor_types 0
+set bare_share 1000
+set boulder_share 0
+set buttress_share 0
+set pavement_share 0
+set jointed_share 0
+set scree_share 0
+district 1 100 500 500 500
+district 2 200 500 500 500
+district 3 50 500 500 500
+district 4 200 500 500 500
+district 5 64 500 500 500
+district 6 300 500 500 500
+district 7 0 500 500 500
+district 8 70 500 500 500
+district 9 64 500 500 500
+draw 0 0 2 640
+draw 0 0 3 47
+draw 2 1 6 600000
+expect 1 4 0 1168 47
+expect 2 2 0 100 0
+expect 3 0 0 100 0
+expect 4 3 0 100 0
+expect 5 0 0 100 0
+expect 6 1 1 100 0
+expect 7 0 0 100 0
+expect 8 5 0 100 0
+expect 9 0 0 100 0
+applied 5
+end
+
+# 7: E = {1} alone, so no character or type has a donor (count >= 2): both steps stop at once
+grid draws floor_no_donor 2
+set steer 0
+set reroll 0
+set bare_share 1000
+set boulder_share 0
+set buttress_share 0
+set pavement_share 0
+set jointed_share 0
+set scree_share 0
+district 1 100 500 500 500
+district 2 10 500 500 500
+district 3 10 500 500 500
+district 4 10 500 500 500
+expect 1 0 0 100 0
+expect 2 0 0 100 0
+expect 3 0 0 100 0
+expect 4 0 0 100 0
+applied 0
+end
+
+# 7.2: four granite pavements; basalt is the first missing type and pavement's basalt base is 0, so no donor: the type
+# step stops (R-2), and banded, which has a donor, is not reached
+grid draws floor_types_stop 2
+set steer 0
+set reroll 0
+set floor_characters 0
+set bare_share 0
+set boulder_share 0
+set buttress_share 0
+set pavement_share 1000
+set jointed_share 0
+set scree_share 0
+set pavement_granite 700
+set pavement_basalt 0
+set pavement_banded 300
+set pavement_limestone 0
+district 1 100 500 500 500
+district 2 100 500 500 500
+district 3 100 500 500 500
+district 4 100 500 500 500
+expect 1 3 0 100 0
+expect 2 3 0 100 0
+expect 3 3 0 100 0
+expect 4 3 0 100 0
+applied 0
+end
+
+# 7.2: four granite bares; basalt to 4 (most rock cells), banded to 3, limestone has base 0 in bare: stop; 2 applied
+grid draws floor_types 2
+set steer 0
+set reroll 0
+set floor_characters 0
+set bare_share 1000
+set boulder_share 0
+set buttress_share 0
+set pavement_share 0
+set jointed_share 0
+set scree_share 0
+district 1 100 500 500 500
+district 2 200 500 500 500
+district 3 300 500 500 500
+district 4 400 500 500 500
+expect 1 0 0 100 0
+expect 2 0 0 100 0
+expect 3 0 2 100 0
+expect 4 0 1 100 0
+applied 2
+end

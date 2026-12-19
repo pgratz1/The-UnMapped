@@ -50,19 +50,21 @@ The full design is in [`docs/design/design.md`](docs/design/design.md).
 
 ## Status
 
-The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.50.0, schema 27, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
+The project is in the world generator prototype, phase P6 (Derivation and polish), the last of P0 to P6. P0 to P5 and the factions stage are done and approved. The generator is at version 0.55.0, schema 31, history report format v23. The record of every merged stage is in [`CHANGELOG.md`](CHANGELOG.md).
 
 What exists today:
 
 - **Geography.** Elevation, rivers, climate, biomes, resources and regions, on a 512, 1024 or 2048 cell map.
 - **History.** Six races awaken in turn and found civilizations that grow, split, claim land and fight wars. Monsters, alliances and trade, named rulers, generals, heroes and casters, fifteen gods with cults, named artifacts, and the roads, harbours and sea routes that peoples build are all part of the record. A default world has about 1,000 events.
 - **Places derived from history.** Roads traced over the ground; battlefields, barrows, tombs and burial grounds where the record puts them; and dungeon records (a fallen fortress, a lair, a deep mine, a tomb with something inside) with the inhabitant and the prize history left there. History also marks the land: battlefields, plague and famine pits, sacked and ruined places, ground ravaged by monsters, hidden refuges and corrupted woods. Every spellbook its casters wrote lies somewhere in the world: in a tower, a tomb, a guild house, a temple, or the capital of whoever sacked the library.
+- **Town plans.** Every settlement that ever stood has a plan stored in the world file: its outline on the ground, walls and gates where its people build them, main streets that follow the land and the roads that arrive, lanes, bridges, quarters, rows of house lots along the streets, a square, and plots for the seat, temples, guild houses and the market, hall, inn or smithy of an ordinary town. Every building plot stands on a street or the square and no street runs through one. Each of the six races builds by its own kit (dwarves show a walled gate court above ground, with halls below joined to it by tunnels). `worldgen-cli render --plan <settlement>` draws one.
+- **Quest hooks.** Reasons to set out, read from the same record: a relic carried off to a lair, a horror sealed under a lost hold, a hidden cult, an heir in exile, an order that still keeps its watch. A world has about 24, each with someone who asks and a place to go. Realms leave their annals and knightly orders their rolls of battles, kept in a capital or lying in its ruins.
 - **A history report** (`worldgen-cli report --history`) that reads the history as text.
 - **A 2D viewer** in Godot: layers, territory by year, markers, a browser of civilizations and events, and a history movie.
 - **A 3D terrain preview** on Terrain3D: a world flown over, with scanned ground textures, tree species by place, ground cover, woods corrupted by the history, and markers.
 - **Identical worlds** on Linux and Windows with GCC, Clang and MSVC, checked in CI.
 
-Now: P6 (overview spec [`p6-00`](docs/specs/p6-00-derivation-polish-overview.md)), which turns the recorded history into places: roads, dungeons and their prizes, marks on the land, placed spellbooks and ferry crossings are done; quest hooks and chronicles, the rock layer, and settlement and site plans follow.
+Now: P6 (overview spec [`p6-00`](docs/specs/p6-00-derivation-polish-overview.md)), which turns the recorded history into places: roads, dungeons and their prizes, marks on the land, placed spellbooks, ferry crossings, quest hooks and chronicles are done, with at least four relics or magic items to find in every world, and the rock of every mountain district is stored (its character, rock type, density and jointing), and every settlement has a street plan with its buildings on the streets; more character per race in the town plans, more mythical creatures and site plans follow.
 
 ## Timeline
 
@@ -78,7 +80,7 @@ The work is the world generator prototype: seven phases, P0 to P6, that deliver 
 | **P5 History depth** | Monsters, race relations, alliances, figures, depths, gods and cults, artifacts | All stages merged 2026-11-29, artifact follow-ups and the dark deed on 2026-11-30; approved by Paul 2026-12-01 |
 | **3D terrain track** | A world flown over in 3D on Terrain3D | In progress since 2026-11-27; V3D-01 to V3D-13 merged (performance for VR on 2026-11-30; the VR viewer, the prop room and water on 2026-12-07; mountains on 2026-12-12). Next: V3D-14 atmosphere (sky, day and night, wind, weather). Open: frame time near the budget on a 2048 map; one driver hang at the flat level with headset resolution on a 2048 map. An asset generation test (2026-12-02): 25 of 30 AI-generated props judged usable in the headset ([report](docs/reviews/asset-generation-test.md)). |
 | **Factions** | Vassalage, faiths, the six guilds, knightly orders | Vassalage merged 2026-12-02, its follow-ups 2026-12-03, faiths 2026-12-04, the six guilds 2026-12-06, guild follow-ups and knightly orders 2026-12-07, orders in battle 2026-12-09, the stage close 2026-12-09; approved by Paul 2026-12-09 |
-| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; ten stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16 |
+| **P6 Derivation and polish** | Sites, dungeons, quest hooks and spellbooks derived from history; settings on the command line | Started 2026-12-09; stages P6-01 to P6-10; P6-01 carried follow-ups merged 2026-12-10; P6-02 roads, passes and the sea merged 2026-12-11; P6-03 road network merged 2026-12-13; P6-04 sites and dungeon records and P6-05 land marks merged 2026-12-14; P6-04a dungeon prizes merged 2026-12-15; P6-06 spellbooks and P6-06a ferries and mark sizes merged 2026-12-16; P6-07 quest hooks and chronicles merged 2026-12-17; P6-07b the findable floor merged 2026-12-17; P6-07a rock character merged 2026-12-18; P6-08 settlement plans merged 2026-12-18; P6-08b town plans on their streets merged 2026-12-19 |
 
 Game milestones: 0 Geography generator (met 2026-11-19); 1 History generator (in progress); 2 Walkable terrain; 3 VR parity; 4 Biomes and wilderness; 5 Settlements; 6 Dungeons; 7 Core play; 8 History in play; 9 Voice dialogue; 10 Spell research (2 to 10 not started). The full milestone text is in the changelog.
 
@@ -91,11 +93,11 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v9
+# worldgen report v14
 [meta]
-content_hash = e30a11fd6cc500cb8e15ef0dfc8f8940328765646e3918f201247ec4020803c2
+content_hash = 618ac62c108e0eacafd61be746e56b7215be45bbd8e419d73f65ff7ca350ccd1
 format = the-unmapped-world
-generator_version = 0.50.0
+generator_version = 0.55.0
 history_end_year = 6000
 param.civs_per_race = auto
 param.divine_activity = normal
@@ -106,11 +108,11 @@ param.history_span = 6000
 param.map_size = 1024
 param.monster_pressure = normal
 param.races = elf,goblin,dwarf,faerie,human,orc
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans
 ...
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-741bfc3012febe0f5e86a575d1959a615a4551141617b5642643ac418a7137d8
+766a1b4d763d05b9eaa2951b26cf8ff298ef02db3b7ca99aff6050cf5f644363
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png

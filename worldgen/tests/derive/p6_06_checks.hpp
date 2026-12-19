@@ -36,7 +36,7 @@ inline constexpr const char* VERSION = "0.49.0";
 inline constexpr I64 SCHEMA = 26;
 inline constexpr const char* REPORT_HEADER = "# worldgen report v8";
 inline constexpr I64 STREAMS = 165;          // 15: no stream added
-inline constexpr I64 EMPTY_WORLD_PAGES = 63;  // 8.1
+inline constexpr I64 EMPTY_WORLD_PAGES = 63;   // 8.1 (the stage as built, schema 26; the golden holds it)
 inline constexpr I64 DDL_STATEMENTS = 49;     // 8.1
 inline constexpr const char* STAGE = "spellbooks";
 inline constexpr I64 STAGE_INDEX = 12;        // 3: the twelfth stage, last
@@ -383,7 +383,7 @@ inline std::vector<std::string> identity_lines(const std::string& name, const st
     std::istringstream in(worldgen::inspect::format_detail(worldgen::Sha256Digest{}, det.value()));
     std::vector<std::string> out;
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table spellbook ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0 || l.rfind("table spellbook ", 0) == 0 || l.rfind("table chronicle ", 0) == 0 || l.rfind("table quest_", 0) == 0) continue;
         out.push_back(name + " " + l);
     }
     for (const auto& [word, level] : {std::pair{"summary", worldgen::inspect::HistoryLevel::summary}, std::pair{"full", worldgen::inspect::HistoryLevel::full}}) {

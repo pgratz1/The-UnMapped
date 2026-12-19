@@ -1,0 +1,47 @@
+# P6-08 settlement plans: determinism audit
+
+Determinism auditor, 2026-12-18. Branch `p6/08-settlement-plans` at `ea18e5dd`. Generator 0.54.0, schema 30, streams 169 `derive.plans.shape` and 170 `derive.plans.layout`. Scope: `git diff dd19b651...HEAD -- worldgen/src worldgen/include tools/worldgen-cli/src game/data`, drawing (`plans_draw.cpp`, `gdext/`) excluded.
+
+## Verdict
+
+**Pass.** No blocking finding. Six advisories below; none can change a world byte as the code and shipped data stand.
+
+## Blocking findings
+
+None.
+
+## Advisories
+
+**A1. The reader's PL7 runs the stage on meta tuning that is range-checked only.** `plans_tuning_from_meta` (`worldgen/include/worldgen/derive/plans.hpp` 316 to 338) checks each `plans.*` key against its field range, but not `plans_order` or `plans_values` (`worldgen/src/derive/plans.cpp` 482 to 518). A hand-edited world with `plans.r_min_<kind>` above `plans.r_max_<kind>` reaches `std::clamp(..., t.r_min[ki], t.r_max[ki])` in `plans_prepass` (`plans.cpp` 702), whose precondition is then violated: undefined behaviour, and an abort under `_GLIBCXX_ASSERTIONS` on the debug and asan presets, where a reader should return `meta differs`. The stage is safe, since the data checks refuse such tuning at load. Fix: run `plans_order_problem` and `plans_values_problem` on the meta tuning in `plans_tuning_from_meta` (or at the start of PL6), and report them as a bad meta key.
+
+**A2. `split_runs` divides by zero for a closed ring of one sample.** `plans_frame.cpp` 100 and 107: with `closed` and a single sample, `len` is 0 and `vertex_index[i] % len` is undefined. Neither caller can reach it today: `walls()` returns first when every build-ring point is the centre (463), and the ring street is stored only with at least three deduplicated points, so two of them differ (583). Fix: return the points unchanged when `closed && total < 2`, so a later caller cannot hit it.
+
+**A3. Two caches whose equivalence rests on unstated bounds (checked, safe).**
+- Lane buckets (`LaidSamples`, `plans_parts.cpp` 406 to 438). The meet test is `4|q - p|² ≤ (w + 3)²`, a radius of at most 7.5 m for the widest street (`street` ≤ 12 in the kit range), so the 3 x 3 neighbourhood of 16 m buckets always holds every sample that can meet. Every query sample is built (`p0`, and samples of segments that passed `clear_seg` or the straight finish), so it lies within max b_k + 1 m of C. A laid sample that can meet it lies within max r_k + 9 m, inside the bucket range of max r_k + 32 m. So skipping samples beyond that range changes no result. The bound breaks only if a street could be wider than 29 m. Suggest a `static_assert` or comment that ties the bucket size to the `street` maximum.
+- Raster river and inside tests (`raster()`, `plans_parts.cpp` 123 to 159). `chans[nc]` holds the channels of the 7 x 7 cells around the point's own cell (`plan_div(q, 16)`, the same cell `plan_river` uses), with the same map-edge rule in `channel_at`. The test is an OR, so it equals `plan_river`. The `r_inside_` shortcut `4(i² + j²) ≤ max |V_k - C|²` is exact: each triangle (C, V_k, V_k+1) lies in the disc of that radius by convexity, boundary included. `inside_star`'s bounding-box skip and bearing-first order leave an OR over the same triangles. All other calls (`wet`, `inside`, `built`, `in_core`) are uncached.
+
+**A4. The end year is read from two places.** The stage uses `context.history_params().span` (`plans.cpp` 939), while `PlanIndex::load` uses `history->tables.end_year` (`plan_index.cpp` 194). This is the same pattern as P6-05's audit A1 and the earlier derive stages. They agree by construction today; a later change to either would show only as PL7 failures.
+
+**A5. The closed-ring vertex fix (`1acc471a`) is correct, and the same pattern does not occur elsewhere.** `split_runs` is the only user of `Sampled::vertex_index` in `worldgen/` and `gdext/`. Closed rings now count a vertex on the closing sample at position 0 and skip the closing point itself. Zero-length segments in the middle of a ring still keep their duplicates (R-6). For open lines, vertices on the last sample are still collapsed into the run's end point. No open line in the stage can carry such vertices: `walk_main` and lanes always move by at least one step, grid runs need `grid_min_run` ≥ 2 distinct samples, and a quay lead with equal ends is dropped by the all-equal rule. This is noted only so that a future open line with repeated end points is checked against the reference.
+
+**A6. Exceptions in worker threads.** `derive_plans` runs plans in blocks of 16 through `run_blocks`, which rethrows the lowest failing block's exception after every worker ends (`worldgen/core/parallel.hpp`). Within a block, plans run in ascending order. So a fatal error (for example `kit_of`) gives the same message at any thread count. No action needed; recorded for coverage.
+
+## What was checked
+
+- **Floating point and platform math:** none in the stage, the reader checks, `PlanIndex`, the report section or the data kinds (grep and lint). The geometry is int64 throughout. Bounds checked against spec 19: the river test ≤ about 5 × 10¹² (channels are only those of the point's own 7 x 7 neighbourhood), heights × 256, the street key, `allowed` ≤ 2.1 × 10⁹ at 2048, spike `(w + w) × 2000`, and cross products in `inside_star` and `in_plot` over raster-sized vectors. No narrowing reaches a stored value. The `layout_seed` mapping from u64 to i64 is well defined (`plans_parts.cpp` 735).
+- **Floor division:** every division or remainder that can see a negative value goes through `plan_div`, `plan_mod` or `plan_rnd`: `plan_off` with negative r (grid `j * g`), `plan_dir` with k of -1 to 23, `dist16`/`cyc`, raster and bucket indices, `plot_points_all`'s ceiling (`plan_div(a + 1, 2)`), the lane's `r0`, and `plan_height_mm`'s `x - 8`. Plain `/` and `%` are used only on values that cannot be negative (populations, radii, permilles, cell indices).
+- **Orders and ties:** every sort is `std::stable_sort` on a total key, or on pairs. `plan_bearing` breaks ties to the smaller k with a strict `>`. The axis key `(-class, road or max, site or max)` is unique. Field gates are keyed `(first, -r, k)`. The walk and lane candidates are taken in a fixed order with a strict `<`. `place_slot`'s keys can tie only on identical slots (same k, same offset), and the first in loop order is kept. Districts use a stable largest-remainder order. Quays sort by site id. Seats take the smallest civilization id.
+- **Unordered, pointer and address dependence:** no unordered container. Pointers are used only as handles (`best = &e`, `r - rows_.data()`), never as keys.
+- **Draws:** only `history::draw` with stored ids. Stream 169 uses `(settlement id, ray)` and stream 170 uses `(0, settlement id)`. Both are registered once in `streams.hpp` (170 names). There is no `Rng` and no sequential generator; the lint rule `history-sequential-rng` covers `worldgen/src/derive/`.
+- **Threads:** each plan reads only `PlanInputs` and the pre-pass (const). It writes its own `out.plans[k]`. Counters and statistics are summed in plan order afterwards. PL7 recomputes with one thread.
+- **Uninitialised data:** every field of `SitePlanRow` (20) and `PlanPartRow` is assigned. `PlanVec`, `Plot`, `Line`, `Gate` and the key arrays are value-initialised.
+- **Database:** `plan_kit` is written by race (PK), `site_plan` by id (PK), and `plan_part` by (plan, seq) (WITHOUT ROWID). The writer enforces ascending keys. There are no timestamps and no REAL columns. Blobs are minimal LEB128 with zigzag (the decoder refuses non-minimal or trailing bytes). Kit rays are explicit little-endian u16. The 74 tuning keys and 4 counters are written to meta.
+- **Reader checks:** PL7 rebuilds `PlanInputs` from the file: the tuning comes from the `plans.*` meta keys and the kits from the `plan_kit` rows (not the shipped data). The seed, layers, history tables, roads (through `plan_roads_from`, the stage's own path) and burial grounds come from `SiteIndex::burial_settlement`, which uses the same rule as the stage (a tomb whose figure has role 1, the smallest id per settlement).
+- **Pre-pass inputs:** `settlement_race` rows are in key order (settlement, race, year), and the share merge takes the last year ≤ Y_s per race in either order. The census lookup uses (settlement, year) key order.
+
+## What I ran
+
+- `python3 -B tools/lint/determinism_lint.py --self-test`: passed (27 snippet files). Scan: 302 C++ files, 18 CMake files, 0 findings. I did not extend the lint. The hazards above (a `std::clamp` precondition and a modulo by a computed zero) are not constructs a pattern rule can tell apart from safe uses.
+- Build of `worldgen-cli` with `linux-gcc-release` into `~/.cache/the-unmapped/build/p6-08-audit/linux-gcc-release` from this worktree at `ea18e5dd` (clean tree).
+- Seed 3 at 512 and seed 4 at 1024, each generated with `--threads 1`, `--threads 3` and the default (6). `hash --detail` was identical across all three for both worlds (80 lines). The plan tables at 1024: `plan_kit 3ba8a095…`, `plan_part 67738ee5…`, `site_plan a99c2861…`. Files are in `~/.cache/the-unmapped/out/p6-08/audit/`.
+- Not rerun here: the cross-compiler comparison. The integration notes 6b record `linux-gcc-release` and `linux-clang-release` identical on all 23 hash cases, and the impl notes record gcc against clang-debug on seeds 0 to 19 at 1024. MSVC comes from CI scope `stage`.

@@ -1,0 +1,7 @@
+# P6-07 8.1 (generator 0.51.0): quest hook template 16. The rule is code
+# (spec 6.2); data gives the viewer's title, the runtime's form and the cap of 7.1.
+[quest_hook.lair_near_town]
+number = 16
+title = "A lair near a town"
+form = "clear"
+cap = 24

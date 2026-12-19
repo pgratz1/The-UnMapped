@@ -2618,6 +2618,133 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Drawing, approved by Paul on 2026-12-16 ("Looks great!"): the ferry's dashes and the marks' edge rings stay as they are.
 - Status: built; nothing to decide.
 
+### Schema 28: quest hooks and placed chronicles (P6-07), as built (2026-12-17)
+
+- Date: 2026-12-17
+- Raised by: the lead, at the merge of P6-07 (hard rule 7)
+- Design section: 5 (Quest hooks), 6, 7, 9
+- Five tables, written by the stage `hooks` after `spellbooks`: `quest_template (id, key, title, form, class, target_type, cap)`, `quest_template_param (template, seq, key, type)`, `chronicle (id, kind, subject_type, subject, from_year, to_year, events, state, site, settlement, from_site, event)`, `quest_hook (id, template, giver_type, giver_id, target_type, target_id, site, settlement, region, x, y, year, event, fallback, floor)` and `quest_hook_param (hook, seq, value)`. World report v10. History is unchanged.
+- Against the design's table of section 6, `quest_hook` gains `giver_type`, the place columns, the year and the event, and its `params` are rows of a child table; `chronicle` is new.
+- Lead rulings L-H1 to L-H7 are in the spec. At the merge: L-H8, the file's growth bound is restated from 16 KB to 32 KB (measured 28 KB in every world: five new tables); L-H9, talk of a prize reaches its cap of 6 in 78% of worlds and stays as built; L-H10, the hash case `p6-hooks-1024` (seed 85) is the twenty-third case, and the template `forsworn_hero` (4 worlds in 200) stays in no case.
+- Status: built; nothing to decide. The thin worlds are settled by the next entry (P6-07b).
+
+### A floor of four findable items (P6-07b), decided by Paul on 2026-12-16
+
+- Date: 2026-12-16
+- From: lead; decided by Paul ("Yes please go ahead")
+- Design section: 5 (What a dungeon holds, Quest hooks)
+- The measure, on 200 default worlds at 0.50.0: relics and lesser items in dungeons per world have a median of 4 and at most 31; 26 worlds hold one, 42 two and 25 three. 5,334 of 6,532 dungeons have no inhabitant, and every world has at least five empty dungeons with no prize.
+- The decision: every world holds at least four relics or lesser items in its dungeons (caches and books do not count). The added ones lie in dungeons that a quest hook points at, and a dungeon that is empty gets beasts of its region as guards, not more undead. Worlds at or above the floor get no added item. History does not change.
+- With it, the world critic's notes on weak hooks: a realm does not ask to recover an evil relic it cast out itself; one fallen town does not give several near-identical abandoned-road hooks; one faction does not fill the list.
+- It settles Q-P6-04a-7. Stage P6-07b, after P6-07 and before the rock layer P6-07a.
+- As built (generator 0.52.0, schema 28 unchanged, world report v11): 93 of 200 default worlds needed the floor and got 201 items, so every world holds at least four; 99.5% of the empty dungeons among them are guarded, and the undead fall from 44.2% to 37.9% of inhabited dungeons. Five item sources (16 to 20) exist for the floor only. Nineteen meta keys are new (`prizes.floor_*`, `hooks.*`), no table and no stream.
+- Lead rulings R1 to R10 are in spec `docs/specs/p6-07b-findable-floor.md`. At the merge, L-K1: a faction is named by at most three hooks, templates taken in number order, so a later template can lose its only row (`cult_exiles` in 30 of 200 worlds against 38); accepted, since the same cult already has three hooks.
+- Design text it touches: section 5, "What a dungeon holds" (the floor of four, guards from the region's beasts).
+- Status: built.
+
+### More mythical and magical creatures (P6-08a, P6-09a), decided by Paul on 2026-12-17
+
+- Date: 2026-12-17
+- From: Paul ("we'll need more variety than that. We should think of more mythical and magical monsters to add to the world in places where it makes sense"); list and order proposed by the lead, agreed by Paul ("These sound great, I agree with your recommendations")
+- Design section: 4 (Peoples, beasts and monsters), 5 (Dungeons, What a dungeon holds), 13
+- Problem: the beasts are wolves, bears, boar, deer and giant spiders, and the monsters trolls, ogres, giants, wyverns, dragons, undead and three deep horrors. Little of it is magical, and the guards P6-07b adds are only wolves, bears and giant spiders.
+- Principle: each creature is tied to the thing that explains why it is there. The agreed list, as a starting point for the spec:
+  - old battlefields and barrows: ghouls, barrow-wights, carrion birds grown too large;
+  - corrupted woods and blighted land: twisted trees that walk, beasts warped by the blight;
+  - old forests, faerie ones above all: tree-guardians, unicorns, a white stag, will-o'-the-wisps;
+  - fens and marshes: hydras, hags, the drowned dead;
+  - high mountains: griffins, rocs, stone-skinned basilisks;
+  - lakes, rivers and coasts: water-horses, lake serpents;
+  - abandoned towers of casters: bound elementals, animated armour, failed experiments;
+  - fallen temples and shrines: gargoyles, a guardian the god left behind;
+  - where an evil relic lies: creatures slowly changed by it.
+- Not every creature is an enemy: a unicorn or a tree-guardian may be something the player is glad to find.
+- P6-08a Creatures of place: a derivation stage after the settlement plans (P6-08) and before the site plans (P6-09), so that layouts are designed around who lives there. It places creatures as dungeon inhabitants and wilderness dwellers after history is finished; no history byte changes.
+- P6-09a New named monsters: three or four kinds that act in history (candidates: hydra, griffin, hag, lake serpent), which raid, hoard and are slain by heroes as dragons are. It comes at the end of the phase, before the phase close (P6-10). It reopens history, which P6-02 had closed, so every world changes and the balance targets are measured again.
+- Status: decided; specs to be written.
+
+### Settlement plans (P6-08), Paul's answers of 2026-12-17
+
+- Date: 2026-12-17
+- From: lead (spec `docs/specs/p6-08-settlement-plans.md` r2); answers by Paul in the session (Q-P6-08-1 to 4)
+- Design section: 7 (Style of built places, Cities and villages), 6 (schema 30)
+- A town may span a river, as organically as the ground allows: the footprint grows over both banks, streets cross where they lead, and a bridge stands where a street crosses. Lakes and the sea still stop a town.
+- The six layouts of the spec's section 14 are approved as each people's form.
+- Dwarves: a walled gate court above ground (about 30% of the hold's radius) with the hold below. Paul added that a hold could be all underground but for the gate. Lead's reading: both occur; P6-08b lets a hold in steep ground show only its gate, and a hold on gentler land keeps the court.
+- Faeries alone fell no trees inside their settlements.
+- The schema and the readings P-1 to P-4 are in the spec's section 28.
+- Status: in work.
+
+### The faerie veil: faerie towns are hidden from the player too (Paul, 2026-12-17)
+
+- Date: 2026-12-17
+- From: Paul ("I think we want to keep them being smaller than other races so their towns will reflect that as well. Maybe some way to make them difficult for the player to find just like they are for in battles would be good, maybe they can make them invisible until you are right on top of them?"); details proposed by the lead
+- Design section: 4 (Peoples), 5 ("Defence and concealment"), 7 (Cities and villages), 9 (faeries "shy and hard to find"), open question "Faeries in play"
+- Decided: faeries stay smaller than the other peoples and their towns with them (the kit's `size` is 600 per mille of a human town's). A faerie town is hard for the player to find, as it is for armies in history.
+- Proposed form, a **veil**: from outside, the player sees only forest where the town stands, until within a short distance (about 20 m from its edge to begin with); then the town fades in. The details below are the lead's, open to Paul:
+  - signs that let an attentive player find it: a trail that gives out among the trees, lights between the trunks at dusk, music, a wood that is denser and stranger than the rest;
+  - those who are welcome see it from farther off: a faerie player, one the elves or the faeries trust, or one led there by a guide or a quest;
+  - the player's map shows a faerie town only once found;
+  - a faerie ruin has no veil: the magic went with its people, so the ruin stands in plain sight;
+  - a town held by another people has no veil, whoever founded it.
+- Split of the work: which towns are veiled and at what distance is data, derived with the plans (P6-08b, from the race's kit and the owner at the end of history); the fading, the signs and the exceptions are runtime work after P6. History does not change. The world viewer keeps showing everything.
+- For the runtime: the fade must be gentle in VR and must never place a building on the player; a quest giver or hook in a veiled town must come with a sign or a guide, so that no quest is impossible to reach.
+- Confirmed by Paul on 2026-12-17 ("Both faerie veil choices are fine"): a fallen faerie town loses its veil, and those who are welcome see a veiled town from farther off. The other details stand as proposed until the runtime work takes them up.
+- Status: decided; P6-08b to spec the data.
+
+### WOODLAND: the author's confirmation, and its textures allowed (Paul, 2026-12-17)
+
+**Date:** 2026-12-17. **Decided by:** Paul. **Design section:** 12 (art sources; design doc at bd011ee4). **Questions:** Q-V3D-08-11 (closed), Q-V3D-08-9 (ruling lifted).
+
+- **The author's confirmation.** The author of the WOODLAND mod answered Paul in writing: "Permissions are open. I need to specify the license type on the mod page, but it's CC0/public domain. Of course, attribution is always welcome." The three vegetation sets that keep WOODLAND model shapes stay, and the author is credited.
+- **Textures.** The earlier ruling "no WOODLAND texture" (Q-V3D-08-9, 2026-11-29) is lifted. The mod's textures may be used as well as its model shapes, apart from any part the mod credits to another author (the mountain flower model is credited to someone else). The origin of the bark and leaf textures was never established, so it is checked before any texture is taken in; the general rule on textures (licence policy: CC0, CC BY or CC BY-SA only) still stands.
+- **For the 3D track, when it resumes:** set the three WOODLAND sets in the vegetation manifest to CC0 with the author's name and the confirmation date, and regenerate `game/assets/CREDITS.txt` so the author is credited. Nothing else has to change; the sets keep their Poly Haven bark and foliage unless the track wants the originals.
+- **Status:** accepted.
+
+### Schema 29: rock character per district (P6-07a), as built (2026-12-18)
+
+- Date: 2026-12-18
+- From: the lead, from spec `docs/specs/p6-07a-rock-character.md` r3 (Paul's decision of 2026-12-15: a stored layer of rock character, owned by the generator)
+- Design section: 6 (world file), 7 (derivation), 12 (the 3D world reads it)
+- What is stored: the layer `rock_district` (u16) and the table `rock_district` (schema 29), written by the derivation stage `rock` after `hooks`. Districts lie on a jittered 640 m lattice with warped borders. Each has a character (bare, boulder, buttress, pavement, jointed, scree), a rock type (granite, basalt, banded, limestone), a density and a joint direction. The shares are the 3D track's, lightly steered by steepness, height and ore; a district that would match its west or north neighbour is drawn once more; every world shows all six characters and all four types in its mountains (the floor, which no default world of 200 needed).
+- Readings: R-1, the stage runs at the end of the pipeline although it reads only geography, so `--until` and the stage lists of earlier stages are unchanged; R-2, every lattice square has a row, also with no cells; R-3, the speckle pass removes single cells only, at junctions and the map's edge too (lead ruling L-R2).
+- Lead rulings: L-R1 (the reader recomputes every cell; sites and warp nodes are precomputed), L-R2 (above), L-R3 (rock area per world, median 30 to 220 per mille).
+- For the design doc: section 6's table list gains `rock_district`; the 3D world takes district character, type, density and jointing from the world file and keeps its seeded field only for older worlds.
+- Status: built and merged at 0.53.0.
+
+### Schema 30: settlement plans (P6-08), as built (2026-12-18)
+
+- From: lead (spec `docs/specs/p6-08-settlement-plans.md` r4, as built, with lead rulings L-P1 to L-P20; Paul's Q-P6-08-1 to 4 and his answers of 2026-12-17 and 2026-12-18)
+- Design section: 6 (world file), 7 (settlement and site plans), 12 (the 3D world builds towns from them)
+- What is stored: three tables (schema 30). `plan_kit` is an echo of the new data kind `plan_kit` (`game/data/plan_kits/`, one kit per race); `site_plan` holds one row per settlement that ever stood, at its last standing year; `plan_part` holds outlines in integer metres from the anchor cell, as varint blobs. The derivation stage `plans` writes them after `rock` (streams 169 and 170; tuning `game/data/derive/plans.toml`).
+- The grammar, one for six kits: a footprint of 16 rays stopped by open water, a neighbour's half and steep ground, with spikes trimmed; walls by the owner's kit; gates on the traced roads and harbours, and field gates up to a minimum per kind, never onto a shore; main streets that weave with the ground, keep off rivers and run straight into the centre; ring, grid streets and lanes by kit; bridges over rivers; the founder's old town and residents' quarters by share; landmark plots for seat, temples, guild houses, order houses, library and burial ground; quays and ferry landings; clearing, building stone from the rock layer, and decay classes for ruins.
+- Against the overview's sketch: `site_plan` gains `owner_kit`, `year`, `cx`, `cy`, `radius`, `axis`, `walled`, `ruin`, `stone` and `layout_seed`; `plan_part` gains `race`, `width` and `ref`.
+- Readings: P-1, the footprint is the claim and the surface polygon the built area of a mostly underground people (a dwarven hold shows a walled gate court); P-2, rivers run through towns under bridges, lakes and the sea stop them; P-3, a seat stands at a realm's end capital and at a ruined capital; P-4, the stone is the anchor district's rock type.
+- Calibrated: `turn_mm` 85, elf `ring` 525, dwarf `square` 500.
+- Decided on 2026-12-18 (Paul, on the first plan pictures: "roads can't go through buildings and important buildings shouldn't be back away from the roads"; the world critic measured that no street crosses a landmark plot, but 145 of 331 landmark plots touch no street and no square, and 83% of standing towns have no landmark). The follow-up P6-08b, richer race kits, opens with: every landmark plot fronts a street or the square, and seat, temples and guild houses front a main street or the square; every town and city has a square and a few civic plots even where history left it no seat, temple or guild; house lots line the streets; dwarven halls below ground are drawn as outlines and joined to the gate by tunnels; ruins are drawn as ruins. The lead ruled that P6-08 merges as the frame and P6-08b changes `plan_part` rows only.
+- For the design doc: section 6's table list gains `plan_kit`, `site_plan` and `plan_part`; section 7 may say that a plan is stored per settlement as outlines, that each race builds by its kit, and that the 3D world builds the town from the plan and the `layout_seed`.
+- Status: built and merged at 0.54.0; P6-08b to follow before P6-08a.
+
+### Richer race kits (P6-08b), Paul's answers of 2026-12-18
+
+- From: lead (spec `docs/specs/p6-08b-richer-race-kits.md` r1, section 28); answers by Paul in the session (Q-P6-08b-1 to 4): "The recommendations are all good."
+- Design section: 7 (settlement plans)
+- Civic buildings per people, in order (a village gets the first, a town three, a city five): humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn, mostly below ground; goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market.
+- A faerie plan keeps 600 per mille of a human plan's radius, about a third of the area.
+- Every goblin town and city gets a square (a muster ring in the warren) from the floor for plain towns, although the goblin kit builds none.
+- Human stone walls get towers, one every fourth ray and at each gate (with the orc wall towers, in P6-08c).
+- The lead split the stage: P6-08b frame rules (street access, the floor for plain towns, house lots, footprint quality, tunnels to halls below, drawing; generator 0.55.0, schema 31) and P6-08c kit character and the faerie veil (0.56.0, schema 32).
+- Status: decided; built as recommended.
+
+### Schema 31: town plans on their streets (P6-08b), as built (2026-12-19)
+
+- From: lead (spec `docs/specs/p6-08b-richer-race-kits.md` r2, as built, with lead rulings L-B1 to L-B16; Paul's Q-P6-08b-1 to 4 and his rule of 2026-12-18)
+- Design section: 6 (world file), 7 (settlement plans), 12 (the 3D world builds towns from them)
+- Settlement plans now serve the people in them. Every landmark and civic plot fronts a street or the square; the seat, temples and guild houses front a main street or the square, directly or by a short access lane from one; halls below ground (dwarves, goblins) are joined to the gate court by tunnels (Paul, 2026-12-18: "roads can't go through buildings and important buildings shouldn't be back away from the roads"). No street, lane or lot crosses a plot, the burial ground included; the burial ground stands on its tomb's cell or up to 16 m beside it. Nothing stands on wet ground at any metre. Every village, town and city has a square and civic plots from its founder's kit (market, hall, inn, well, smithy, granary, wayshrine; one, three or five by size, two for a fortress), whatever history left it, with a few sliver and goblin plans and the dwarven fortresses short (P6-08c); a ruin keeps them. House lots line the streets, stored as rows of equal lots along one straight stretch of street: elves 8 × 12 m, goblins 4 × 6, orcs 6 × 10, humans 6 × 12. A town whose anchor sits on a shore is recentred up to 80 m when its footprint would cover under half its disc; the anchor stays in the town. Field gates keep 32 m from water. The 2D drawing shows halls below and tunnels as outlines, ruins by decay, and the river in a town at its true width. Schema 31: `plan_kit` gains `lot_w`, `lot_d`, `civic`, `tunnel`; new part kinds tunnel (11) and lot row (12); plot uses 17 to 23; street use 6 access. No history byte changes; only `meta` and the three plan tables move; no new stream. Next, P6-08c: elven terraces on the contours, dwarven holds in steep ground that show only their gate with squares and civic halls below, goblin warren arcs and tunnel loops, faerie trunk rings, orc and human wall towers and orc main streets that follow the grid, an old seat at a former capital and plots for shrines, sanctums and harbour houses, and the faerie veil as two distances per plan (`site_plan.veil`, `veil_welcome`), zero for a ruin or a town held by another people; schema 32, one new stream 171 `derive.plans.trunk`.
+- Lead rulings worth the design's notice: a burial ground is never crossed by a street and may go unplaced where no clear spot lies within 16 m (3.4% and 2.4% of those due); the floor of a square and civic plots holds for 99.96% of towns and cities and 99.7% of villages, the rest being slivers with no room; a plan picture draws a river only at its true width.
+- For the design doc: section 7 may say that every building plot stands on a street or the square, that an ordinary town has a square and the civic buildings of its people, that house lots are stored as rows along the streets (buildings themselves are the runtime's, from the plan and its `layout_seed`), and that halls below ground are reached by tunnels from the gate court.
+- Status: built and merged at 0.55.0; P6-08c (kit character and the faerie veil) follows.
+
 ### An enchantment or mood layer in the world file (V3D-14)
 
 - Date: 2026-12-12

@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 27;  // P6-06a 2.7: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)
+inline constexpr std::int64_t SCHEMA_VERSION = 31;  // P6-08b 15.1: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -376,6 +376,66 @@ inline constexpr std::string_view DDL_SPELLBOOK =
     "NULL) STRICT";
 inline constexpr std::string_view SPELLBOOK_TABLE = "spellbook";
 
+// DDL of the tables of P6-07 9.1 (schema version 28), executed after
+// spellbook: the quest templates (an echo of the data kind quest_hook and the
+// compiled parameter lists), the placed chronicles and the quest hooks,
+// written by the stage hooks only.
+inline constexpr std::string_view DDL_QUEST_TEMPLATE =
+    "CREATE TABLE quest_template (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, title TEXT NOT NULL, form TEXT "
+    "NOT NULL, class INTEGER NOT NULL, target_type INTEGER NOT NULL, cap INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_TEMPLATE_PARAM =
+    "CREATE TABLE quest_template_param (template INTEGER NOT NULL, seq INTEGER NOT NULL, key TEXT NOT NULL, type "
+    "INTEGER NOT NULL, PRIMARY KEY (template, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_CHRONICLE =
+    "CREATE TABLE chronicle (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, subject_type INTEGER NOT NULL, subject "
+    "INTEGER NOT NULL, from_year INTEGER NOT NULL, to_year INTEGER NOT NULL, events INTEGER NOT NULL, state INTEGER "
+    "NOT NULL, site INTEGER NOT NULL, settlement INTEGER NOT NULL, from_site INTEGER NOT NULL, event INTEGER NOT "
+    "NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_HOOK =
+    "CREATE TABLE quest_hook (id INTEGER PRIMARY KEY, template INTEGER NOT NULL, giver_type INTEGER NOT NULL, "
+    "giver_id INTEGER NOT NULL, target_type INTEGER NOT NULL, target_id INTEGER NOT NULL, site INTEGER NOT NULL, "
+    "settlement INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, year INTEGER NOT "
+    "NULL, event INTEGER NOT NULL, fallback INTEGER NOT NULL, floor INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_QUEST_HOOK_PARAM =
+    "CREATE TABLE quest_hook_param (hook INTEGER NOT NULL, seq INTEGER NOT NULL, value INTEGER NOT NULL, PRIMARY KEY "
+    "(hook, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view QUEST_TEMPLATE_TABLE = "quest_template";
+inline constexpr std::string_view QUEST_TEMPLATE_PARAM_TABLE = "quest_template_param";
+inline constexpr std::string_view CHRONICLE_TABLE = "chronicle";
+inline constexpr std::string_view QUEST_HOOK_TABLE = "quest_hook";
+inline constexpr std::string_view QUEST_HOOK_PARAM_TABLE = "quest_hook_param";
+
+// DDL of the table of P6-07a 9.1 (schema version 29), executed after
+// quest_hook_param: the rock districts, written by the stage rock only.
+inline constexpr std::string_view DDL_ROCK_DISTRICT =
+    "CREATE TABLE rock_district (id INTEGER PRIMARY KEY, site_x INTEGER NOT NULL, site_y INTEGER NOT NULL, cells "
+    "INTEGER NOT NULL, land_cells INTEGER NOT NULL, rock_cells INTEGER NOT NULL, character INTEGER NOT NULL, "
+    "rock_type INTEGER NOT NULL, density INTEGER NOT NULL, joint INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view ROCK_DISTRICT_TABLE = "rock_district";
+
+// DDL of the tables of P6-08 16 (schema version 30), executed after
+// rock_district: the settlement plans, written by the stage plans only.
+inline constexpr std::string_view DDL_PLAN_KIT =
+    "CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB "
+    "NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, "
+    "ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled "
+    "INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER "
+    "NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL, lot_w INTEGER NOT NULL, lot_d "
+    "INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_SITE_PLAN =
+    "CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit "
+    "INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y "
+    "INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, "
+    "axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER "
+    "NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_PLAN_PART =
+    "CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT "
+    "NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY "
+    "(plan, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view PLAN_KIT_TABLE = "plan_kit";
+inline constexpr std::string_view SITE_PLAN_TABLE = "site_plan";
+inline constexpr std::string_view PLAN_PART_TABLE = "plan_part";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -385,8 +445,10 @@ inline constexpr std::string_view SPELLBOOK_TABLE = "spellbook";
 // then faction; schema 15: then artifact_kind, artifact, artifact_holding;
 // schema 18: then guild_kind; schema 22: then road; schema 23: then
 // derived_site, site_layout, dungeon, event_site; schema 24: then land_mark;
-// schema 25: then dungeon_prize; schema 26: then spellbook).
-inline constexpr std::array<std::string_view, 49> DDL_STATEMENTS = {
+// schema 25: then dungeon_prize; schema 26: then spellbook; schema 28: then
+// quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param;
+// schema 29: then rock_district; schema 30: then plan_kit, site_plan, plan_part).
+inline constexpr std::array<std::string_view, 58> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -403,7 +465,10 @@ inline constexpr std::array<std::string_view, 49> DDL_STATEMENTS = {
     DDL_ARTIFACT_HOLDING, DDL_GUILD_KIND, DDL_ROAD,
     DDL_DERIVED_SITE,   DDL_SITE_LAYOUT,     DDL_DUNGEON,
     DDL_EVENT_SITE,     DDL_LAND_MARK,       DDL_DUNGEON_PRIZE,
-    DDL_SPELLBOOK};
+    DDL_SPELLBOOK,      DDL_QUEST_TEMPLATE,  DDL_QUEST_TEMPLATE_PARAM,
+    DDL_CHRONICLE,      DDL_QUEST_HOOK,      DDL_QUEST_HOOK_PARAM,
+    DDL_ROCK_DISTRICT,  DDL_PLAN_KIT,        DDL_SITE_PLAN,
+    DDL_PLAN_PART};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

@@ -1,0 +1,6 @@
+# P6-07 fixture template (18.3)
+[quest_hook.heir_in_exile]
+number = 17
+title = "An heir in exile"
+form = "deliver"
+cap = 16

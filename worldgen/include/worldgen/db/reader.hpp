@@ -274,5 +274,17 @@ private:
 [[nodiscard]] Result<std::vector<DungeonPrizeRow>> read_dungeon_prize_rows(const WorldReader& world);
 // Schema 26 (P6-06 8.1): table spellbook, ascending id.
 [[nodiscard]] Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world);
+// Schema 28 (P6-07 9.1): the five tables of the stage hooks, in key order.
+[[nodiscard]] Result<std::vector<QuestTemplateRow>> read_quest_template_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestTemplateParamRow>> read_quest_template_param_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<ChronicleRow>> read_chronicle_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestHookRow>> read_quest_hook_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<QuestHookParamRow>> read_quest_hook_param_rows(const WorldReader& world);
+// Schema 29 (P6-07a 9.1): table rock_district, ascending id.
+[[nodiscard]] Result<std::vector<RockDistrictTableRow>> read_rock_district_rows(const WorldReader& world);
+// Schema 30 (P6-08 16): the tables plan_kit, site_plan and plan_part, key order.
+[[nodiscard]] Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

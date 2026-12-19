@@ -1,0 +1,35 @@
+# P6-08 27.4 plans-r2: the elf kit (14), written by p6_08_plans_reference.py fixtures.
+[plan_kit.elf]
+size = 1000
+ray_0 = 1000
+ray_1 = 1000
+ray_2 = 1000
+ray_3 = 1000
+ray_4 = 1000
+ray_5 = 1000
+ray_6 = 1000
+ray_7 = 1000
+ray_8 = 1000
+ray_9 = 1000
+ray_10 = 1000
+ray_11 = 1000
+ray_12 = 1000
+ray_13 = 1000
+ray_14 = 1000
+ray_15 = 1000
+jitter = 200
+max_grade = 600
+above = 1000
+weave = 1
+ring = 525
+grid = 0
+street = 5
+wall_kind = 4
+walled = 8
+wall_inset = 6
+core = 350
+home_use = 2
+clear = 600
+thin = 48
+square = 800
+lanes = 0

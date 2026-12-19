@@ -56,6 +56,14 @@
 #   book_plundered                C3 (a spellbook row of state 3, plundered to a capital)
 #   book_left_ruin                C4 (P6-06a 4.1: a spellbook row of state 2 whose site belongs to
 #                                 a ruined settlement)
+#   hook_<key>                    P6-07 Q4 (a quest_hook row of the template <key>, one word per
+#                                 template present, in template order)
+#   mixed_plan two_kit_plan walled   P6-08 U3 (world report [plans]: mixed, two_kit and walled
+#                                 above 0)
+#   access_lane tunnel recentred  P6-08b 20 (world report [plans]: access_lanes, tunnels and
+#                                 recentred above 0)
+#   chronicle_left chronicle_plundered chronicle_carried
+#                                 Q3 (a chronicle row of state 2, 3 or 4)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
 #                                 shipped data no world has one, so scan with the data root
 #                                 worldgen/tests/data/ferry)
@@ -114,6 +122,14 @@ if db.execute("SELECT count(*) FROM spellbook WHERE state = 3").fetchone()[0]:
 if db.execute("SELECT count(*) FROM spellbook b JOIN site s ON s.id = b.site JOIN settlement t ON t.id = s.settlement "
               "WHERE b.state = 2 AND t.status IN (3, 4)").fetchone()[0]:
     words.append("book_left_ruin")
+# P6-07 14: a quest_hook row of each template (Q4), chronicles left,
+# plundered and carried (states 2 to 4; Q3).
+for (key,) in db.execute("SELECT t.key FROM quest_template t WHERE EXISTS "
+                         "(SELECT 1 FROM quest_hook h WHERE h.template = t.id) ORDER BY t.id"):
+    words.append("hook_" + key)
+for st, w in ((2, "chronicle_left"), (3, "chronicle_plundered"), (4, "chronicle_carried")):
+    if db.execute("SELECT count(*) FROM chronicle WHERE state = ?", (st,)).fetchone()[0]:
+        words.append(w)
 print(largest, near, *words)
 PY
 )
@@ -189,6 +205,12 @@ PY
   [ "$(lm by_source 11)" -gt 0 ] 2>/dev/null && f="$f mark_blight"
   [ "$(lm by_source 13)" -gt 0 ] 2>/dev/null && f="$f mark_dark_sanctum"
   [ "$(lm by_source 15)" -gt 0 ] 2>/dev/null && f="$f mark_relic"
+  [ "$(wv mixed)" -gt 0 ] 2>/dev/null && f="$f mixed_plan"
+  [ "$(wv two_kit)" -gt 0 ] 2>/dev/null && f="$f two_kit_plan"
+  [ "$(wv walled)" -gt 0 ] 2>/dev/null && f="$f walled"
+  [ "$(wv access_lanes)" -gt 0 ] 2>/dev/null && f="$f access_lane"
+  [ "$(wv tunnels)" -gt 0 ] 2>/dev/null && f="$f tunnel"
+  [ "$(wv recentred)" -gt 0 ] 2>/dev/null && f="$f recentred"
   set -- $derived
   [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
   [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"

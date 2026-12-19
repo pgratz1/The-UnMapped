@@ -75,7 +75,7 @@ struct LayerSpec {
     Palette palette = Palette::gray;              // the registered palette (--palette auto)
 };
 
-// The 19 entries, in layer id order (P1-00 3).
+// The 20 entries, in layer id order (P1-00 3; P6-07a 9.2: rock_district, id 20).
 [[nodiscard]] std::span<const LayerSpec> layer_catalogue() noexcept;
 
 // The entry of a layer name (exact case), or nullptr when unknown.
