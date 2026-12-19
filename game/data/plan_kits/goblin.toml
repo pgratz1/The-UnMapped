@@ -51,7 +51,8 @@ gate_only_mm = 0
 gate_only_m = 8
 court_m2k = 0
 court_max = 950
-galleries = 0
+galleries = 4
+# (fix round, lead ruling L-C17: warren halls below in rows along four galleries)
 arc = 600
 arc_2 = 350
 tunnel_loops = 1
