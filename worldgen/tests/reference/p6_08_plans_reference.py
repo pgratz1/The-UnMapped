@@ -401,10 +401,11 @@ def kit_columns_055(k):
 # are in docs/reviews/p6-08c-tests-notes.md.
 V056 = False
 # (name, lo, hi, absent, dwarf, elf, faerie, goblin, human, orc), the column order of 15.2
-# shipped values as calibrated in integration (gate_only_mm 38500 by L-C12, goblin arc_2 350, faerie trunk_gap_m 8)
+# shipped values as calibrated in integration (gate_only_mm 38500 by L-C12, goblin arc_2 350, faerie trunk_gap_m 8;
+# fix round L-C17: goblin galleries 4)
 _K056 = (("terrace_mm", 0, 20000, 0, (0, 2500, 0, 0, 0, 0)), ("gate_only_mm", 0, 100000, 0, (38500, 0, 0, 0, 0, 0)),
          ("gate_only_m", 4, 32, 8, (8,) * 6), ("court_m2k", 0, 2000, 0, (340, 0, 0, 0, 0, 0)),
-         ("court_max", 100, 950, 950, (700, 950, 950, 950, 950, 950)), ("galleries", 0, 16, 0, (8, 0, 0, 0, 0, 0)),
+         ("court_max", 100, 950, 950, (700, 950, 950, 950, 950, 950)), ("galleries", 0, 16, 0, (8, 0, 0, 4, 0, 0)),
          ("arc", 0, 900, 0, (0, 0, 0, 600, 0, 0)), ("arc_2", 0, 900, 0, (0, 0, 0, 350, 0, 0)),
          ("tunnel_loops", 0, 1, 0, (0, 0, 0, 1, 0, 0)), ("trunk_gap_m", 0, 32, 0, (0, 0, 8, 0, 0, 0)),
          ("trunk_m", 1, 8, 2, (2, 2, 3, 2, 2, 2)), ("tower_every", 0, 8, 0, (0, 0, 0, 0, 4, 2)),
@@ -1760,6 +1761,9 @@ def plan_for(ctx, p):
     acc = []     # P6-08b 5.3: access lanes in placement order
     tunnels = []  # P6-08b 5.4: tunnels in placement order
     sqh = [None]  # the square plot, if placed
+    # Lead ruling L-C16: the governing building searched again in 10.0 step 13, after the grid, lanes, arcs, galleries
+    # and lots: every laid piece counts, lot rows are obstacles, and a below plot holds no gallery sample
+    late = {"on": False, "pieces": [], "gal": [], "lots": [], "owner": None}
     frontage = ABS(t, "frontage") == 1
     fm, fstep, amax = ABS(t, "front_m"), ABS(t, "front_step_m"), ABS(t, "access_max_m")
     tun_w = KABS(kF, "tunnel")
@@ -1783,7 +1787,19 @@ def plan_for(ctx, p):
         return m
 
     def free_now():
-        return r_inside & r_dry & ~r_res & ~line & ~plot_mask()
+        f_ = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
+        if late["on"]:
+            f_ &= late["owner"] == 0
+        return f_
+
+    def gal_clear(cs):
+        if not late["on"]:
+            return True
+        for gl in late["gal"]:
+            S = samp(gl)
+            if strictly_in_arr(cs, S[:, 0], S[:, 1]).any():
+                return False
+        return True
 
     def sub_mask(cs, quad3=False):
         xs = [c[0] for c in cs]
@@ -1818,7 +1834,7 @@ def plan_for(ctx, p):
         return not (m.any() and g.wet(O[0] + XX[m], O[1] + YY[m]).any())
 
     def laid_now():
-        return streets_a + acc
+        return (late["pieces"] if late["on"] else streets_a) + acc
 
     def street_clear(cs, pieces):
         x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
@@ -1831,7 +1847,7 @@ def plan_for(ctx, p):
         return True
 
     def fronts_direct(cs, use, pieces):
-        uses = (1,) if use in M_USES else (1, 2, 3, 5, 6)
+        uses = (1,) if use in M_USES else (1, 2, 3, 5, 6, 7)   # 7: arcs (laid only by L-C16's time)
         for pc in pieces:
             if pc[1] in uses and fronts_line(cs, samp(pc), pc[3], fm):
                 return True
@@ -1850,7 +1866,7 @@ def plan_for(ctx, p):
         if with_square and sqh[0] is not None:
             q4 = sqh[0][3]
             tgt.append((0, np.array(samples(q4 + [q4[0]])[0], dtype=np.int64)))
-        for i, pc in enumerate(streets_a):   # piece seq order; access lanes are never targets
+        for i, pc in enumerate(late["pieces"] if late["on"] else streets_a):   # piece order; access lanes are never targets
             if pc[1] in uses:
                 tgt.append((i + 1, samp(pc)))
         rows = []
@@ -1869,6 +1885,8 @@ def plan_for(ctx, p):
             if any(strictly_in_arr(pq[3], X, Y).any() for pq in plots + towers if pq is not excl):   # C-1: towers too
                 continue
             if strictly_in_arr(cs, X, Y).any():   # R-4 (integration): not through the plot it serves (invariant 10)
+                continue
+            if late["on"] and any(strictly_in_arr(lq, X, Y).any() for lq in late["lots"]):   # L-C16: nor a lot row
                 continue
             return [5, 6, p.F, max(2, st - 2), None, [mids[j], q]]
         return None
@@ -2089,6 +2107,8 @@ def plan_for(ctx, p):
                     continue
                 if not raster_free(cs, free) or not street_clear(cs, laid_now()) or not dry1(cs):
                     continue
+                if bel and not gal_clear(cs):
+                    continue
                 fit.append((ray_key(use, sl), cs, bel))
             fit.sort(key=lambda f: f[0])
             for _kk, cs, bel in fit:
@@ -2170,7 +2190,7 @@ def plan_for(ctx, p):
 
     def below_fit(cs, free):
         return not all(built1(c) for c in cs) and all(inside1(V, C, c) for c in cs) and raster_free(cs, free) and \
-            street_clear(cs, laid_now()) and dry1(cs)
+            street_clear(cs, laid_now()) and dry1(cs) and gal_clear(cs)
 
     def floor_square(after_cut):
         """6.1: the square floor; after_cut skips step (i)."""
@@ -2481,11 +2501,14 @@ def plan_for(ctx, p):
         return None
     pl.great_missed = pl.gov_missed = 0
     pl.gov_stage = 0
+    pl.gov_pending = 0
     gov_have = any(pq[0] in (11, 27) for pq in plots)   # r4 10.7.4: the governing building is a seat or an old seat
     g_code = KABS(kF, "great")
     if V056 and ABS(t, "great_" + kn) == 1 and g_code > 0 and not gov_have:   # P6-08c 10.7.4 (r4)
         got = gov_search(30, KABS(kF, "great_m"))
-        if got is None:
+        if got is None and frontage:   # L-C16: the miss waits for 10.0 step 13
+            pl.gov_pending = 30
+        elif got is None:
             pl.great_missed = 1
             pl.plot_log.append((30, g_code, "-", "unplaced"))
         else:
@@ -2493,7 +2516,9 @@ def plan_for(ctx, p):
             pl.gov_stage = got[4]
     elif V056 and ABS(t, "gov_" + kn) == 1 and ABS(t, "great_" + kn) == 0 and g_code > 0 and not gov_have:   # r4 10.7.5
         got = gov_search(31, KABS(kF, "gov_m"))
-        if got is None:
+        if got is None and frontage:   # L-C16
+            pl.gov_pending = 31
+        elif got is None:
             pl.gov_missed = 1
             pl.plot_log.append((31, g_code, "-", "unplaced"))
         else:
@@ -2901,11 +2926,14 @@ def plan_for(ctx, p):
         return rings
     if tg_ > 0:
         trunk_rings = trunk_rings_of(True)
-    # P6-08c 10.12 dwelling floor
+    # P6-08c 10.12 dwelling floor, with lead ruling L-C16 (10.0 step 13)
     pl.dwelling_missed = 0
     floor_ring = []
     dwell = sum(lr[1] for lr in lot_rows + below_rows) + sum(len(tr[5]) for tr in trunk_rings)
-    while V056 and ABS(t, "dwelling_floor") == 1 and 2 <= p.kind <= 5 and (lw > 0 or tg_ > 0) and dwell == 0:
+    dw_due = V056 and ABS(t, "dwelling_floor") == 1 and 2 <= p.kind <= 5 and (lw > 0 or tg_ > 0)
+
+    def floor_once():
+        nonlocal floor_ring
         found = None
         basec[0] = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
         if lw > 0:
@@ -2948,20 +2976,111 @@ def plan_for(ctx, p):
         elif tg_ > 0:
             floor_ring = trunk_rings_of(False)
             found = floor_ring or None
-        if found:
-            break
-        # L-C13: the local guild halls leave, last placed first, and the floor is tried again; a removed hall's lane
-        # and tunnel leave with it (their marks stay in `line` and in all_laid, as the square's in 17 (A4))
-        halls = [pq for pq in plots if pq[0] == 32]
-        if not halls:
-            pl.dwelling_missed = 1
-            break
-        gone = halls[-1]
+        return bool(found)
+
+    def removable(v):
+        """L-C16 (fix round R-7): not while a plot that stays fronts its access lane or a tunnel that stays ends on its
+        tunnel."""
+        mine = set()
+        for tn in tunnels:
+            if tn[4] is v:
+                mine |= set(samples(tn[5])[0])
+        for tn in tunnels:
+            if tn[4] is not v and tn[5][-1] != C and tn[5][-1] in mine:
+                return False
+        for ln in acc:
+            if ln[4] is v:
+                S = samples(ln[5])[0]
+                if any(pq is not v and not pq[5].get("below") and fronts_line(pq[3], S, ln[3], fm) for pq in plots):
+                    return False
+        return True
+
+    def drop_plot(gone, why):
+        """A removed plot's lane and tunnel leave with it; their marks stay in `line` (17 (A4)); R-8: the pieces a lot
+        must keep clear of are those that stay."""
+        nonlocal all_laid
         del plots[next(i for i, pq in enumerate(plots) if pq is gone)]
         acc[:] = [ln for ln in acc if ln[4] is not gone]
         tunnels[:] = [ln for ln in tunnels if ln[4] is not gone]
-        pl.guild_hall_unplaced += 1
-        pl.plot_log.append((32, gone[1], "-", "removed for the dwelling floor"))
+        all_laid = line_pieces + acc
+        pl.plot_log.append((gone[0], gone[1], "-", why))
+
+    def room_victim(full_):
+        """L-C16: 1. local guild halls, last placed first; for a town, city or hold 2. civic plots, last placed first,
+        down to one; 3. landmarks other than seat, old seat and temple, last placed first."""
+        for pq in reversed(list(plots)):
+            if pq[0] == 32 and removable(pq):
+                drop_plot(pq, "removed for room")
+                pl.guild_hall_unplaced += 1
+                return True
+        if not full_:
+            return False
+        if sum(1 for pq in plots if 17 <= pq[0] <= 23) > 1:
+            for pq in reversed(list(plots)):
+                if 17 <= pq[0] <= 23 and removable(pq):
+                    drop_plot(pq, "removed for room")
+                    pl.civic_unplaced += 1
+                    return True
+        for pq in reversed(list(plots)):
+            if pq[0] in (13, 14, 15, 16, 24, 25, 26, 28, 29) and removable(pq):
+                drop_plot(pq, "removed for room")
+                pl.unplaced += 1
+                return True
+        return False
+
+    def gov_resort(use):
+        """L-C16's last resort: side 6 at the free raster points, keys (|p - C_q|^2, raster order), C_q the placed
+        square's centre (10.15) or C; the first that fits and fronts as a plot not in M, gets a lane to a main or ring
+        street or the square, or below a tunnel."""
+        free = free_now()
+        sq_ = sqh[0]
+        Cq = C if sq_ is None else (rnd(sq_[3][0][0] + sq_[3][2][0], 2), rnd(sq_[3][0][1] + sq_[3][2][1], 2))
+        order = sorted((int((RX[j_, i_] - Cq[0]) ** 2 + (RY[j_, i_] - Cq[1]) ** 2), j_ * RX.shape[1] + i_, j_, i_)
+                       for j_, i_ in zip(*np.nonzero(free)))
+        for _d2, _o, j_, i_ in order:
+            S = (int(RX[j_, i_]), int(RY[j_, i_]))
+            cs = plot_corners(S, 3, k0)
+            if surface_fit(cs, free):
+                if fronts_direct(cs, 17, laid_now()):
+                    return cs, False, None, None, 6
+                lane = access_lane(cs, (1, 2), None)
+                if lane is not None:
+                    return cs, False, lane, None, 6
+            elif below_ok and below_fit(cs, free):
+                tn = tunnel_for(cs)
+                if tn is not None:
+                    return cs, True, None, tn, 6
+        return None
+
+    dw_short = dw_due and dwell == 0 and not floor_once()
+    full = frontage and 3 <= p.kind <= 5
+    if pl.gov_pending:
+        use_g = pl.gov_pending
+        late.update({"on": True, "pieces": line_pieces, "gal": list(galleries),
+                     "lots": [lr[5] for lr in lot_rows + below_rows + floor_rows], "owner": owner})
+        got = None
+        while got is None and room_victim(full):
+            got = gov_search(use_g, KABS(kF, "great_m" if use_g == 30 else "gov_m"))
+            if got is not None:
+                got = got[:4] + (5,)
+        if got is None:
+            got = gov_resort(use_g)
+        late["on"] = False
+        if got is None:
+            if use_g == 30:
+                pl.great_missed = 1
+            else:
+                pl.gov_missed = 1
+            pl.plot_log.append((use_g, g_code, "-", "unplaced"))
+        else:
+            accept(use_g, g_code, p.F, got[0], got[1], got[2], got[3])
+            pl.gov_stage = got[4]
+        pl.below = [pq[0] for pq in plots if not all(built1(c) for c in pq[3])]
+    if dw_short:
+        while not floor_once():
+            if not room_victim(full):
+                pl.dwelling_missed = 1
+                break
     # P6-08c 10.8 loops
     loops = []
     if KABS(kF, "tunnel_loops") == 1 and below_ok:
@@ -3186,14 +3305,15 @@ def part_fronts(parts, i, C, Wr, fm, no_access=False):
         return False
     if no_access:   # B-12: fronting with the plot's own access lane taken away
         streets = [q for q in streets if not (q[1] == 6 and q[4] == seq)]
-    uses = (1,) if use in M_USES else (1, 2, 3, 5, 6, 7)
+    mcls = use in M_USES and use not in (30, 31)   # L-C16 (fix round R-6): 30 and 31 front as plots not in M
+    uses = (1,) if mcls else (1, 2, 3, 5, 6, 7)
     for q in streets:
         if q[1] in uses and fronts_line(cs, samples(q[5])[0], q[3], fm):
             return True
     sqs = [q for q in parts if q[0] == 7 and q[1] == 10]
     if sqs and fronts_square(cs, sqs[0][5], fm):
         return True
-    if use in M_USES and not no_access:
+    if mcls and not no_access:
         for q in streets:
             if q[1] == 6 and q[4] == seq:
                 far = q[5][-1]

@@ -221,8 +221,14 @@ private:
     [[nodiscard]] bool trunk_free(PlanVec p) const;
     void trunk_mark(PlanVec p);
     void trunk_rings();
-    void dwelling_floor();
     [[nodiscard]] bool dwelling_floor_once();
+    // P6-08c lead ruling L-C16: room for a missing floor (the governing building, a dwelling)
+    void floors_with_room();
+    [[nodiscard]] bool room_victim(bool full);
+    [[nodiscard]] bool removable(const Plot& v) const;
+    void remove_plot(std::size_t at);
+    bool governing_room_resort(int use, std::int64_t ref, std::int64_t race);
+    [[nodiscard]] bool gallery_clear(const Plot& p) const;
     void loops();
     void terraces();
     [[nodiscard]] std::int64_t dwellings_now() const noexcept;
@@ -282,6 +288,7 @@ private:
     std::vector<Tower> towers_;
     std::vector<std::pair<std::int64_t, std::vector<PlanVec>>> terraces_;  // (j, points)
     int key_kg_ = 0, key_km_ = 0;  // the key context of uses 26 and 28
+    int gov_pending_ = 0;          // L-C16: use 30 or 31 that 10.7.4 or 10.7.5 did not place (frontage 1), 0 none
     PlanVec key_g_{};
 };
 

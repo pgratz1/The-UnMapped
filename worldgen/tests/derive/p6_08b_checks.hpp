@@ -351,7 +351,9 @@ inline std::vector<std::string> example24_lines() {
 // --- 3 on stored parts (`PlanIndex::fronts`) and the scans of 22 -----------------------------------------------------------
 inline constexpr std::array<I64, 3> M_USES = {11, 12, 13};   // seat, temple, guild house
 inline bool m_use(I64 u, bool c056 = false) {   // P6-08c 3: the old seat (27) and the great building (30) join M
-    return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end() || (c056 && (u == 27 || u == 30 || u == 31));   // r4: 31
+    // P6-08c lead ruling L-C16 (fix round reading R-6): the great building (30) and the governing house (31) front by the
+    // class of a plot not in M, since the governing building's last resort may place them so
+    return std::find(M_USES.begin(), M_USES.end(), u) != M_USES.end() || (c056 && u == 27);
 }
 // P6-08c: the rules of 0.56.0 for the scans of 10 to 15 (p6_08c_checks.hpp sets them).
 using RingFn = std::function<bool(const std::vector<Cell>& row, const std::vector<const Part*>& parts, Pt C, const std::vector<I64>& r,

@@ -334,9 +334,14 @@ inline RingFn ring_c(const World& w) {
         b.assign(16, 0);
         for (int k = 0; k < 16; ++k) {
             const auto ku = static_cast<std::size_t>(k);
+            // Lead ruling L-C18 (fix round): the surface radius is (r_k x a_s div 1000) div 2 x 2 (P6-08 8, P6-08c 10.2),
+            // an even number, and off() can give the same point for two radii (seed 3 at 2048, plan 475, ray 6: 35 and
+            // 36), so the even radius is sought first; an odd one only when no even radius gives the point.
             I64 s = -1;
-            for (I64 x = 0; x <= std::max<I64>(r[ku], 0) + 2 && s < 0; x += 1) {
-                if (add(C, off(x, k)) == surf->pts[ku]) s = x;
+            for (I64 step : {I64{2}, I64{1}}) {
+                for (I64 x = 0; x <= std::max<I64>(r[ku], 0) + 2 && s < 0; x += step) {
+                    if (add(C, off(x, k)) == surf->pts[ku]) s = x;
+                }
             }
             if (s < 0) return false;
             b[ku] = (!gate_only && row[13].integer == 1) ? std::max<I64>(0, s - inset) : s;

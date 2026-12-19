@@ -456,36 +456,115 @@ std::int64_t Builder::dwellings_now() const noexcept {
 
 // --- 10.12: the dwelling floor ----------------------------------------------------------------------
 
-void Builder::dwelling_floor() {
+// Lead ruling L-C16 (10.0 step 13). After the ordinary dwelling floor, a plan short of its governing building (a
+// 10.7.4 or 10.7.5 miss, frontage 1) or of a dwelling gives room, retrying the missing floor after each removal: 1.
+// local guild halls, last placed first (L-C13); for a town, city or hold also 2. civic plots, last placed first, down
+// to one; 3. landmark plots that are not seat, old seat or temple, last placed first. Never the square, the
+// governing building, walls, gates or streets. The governing building comes first; if it still misses, its last
+// resort (governing_room_resort). Without frontage only step 1 applies, to the dwelling floor (L-C13 as built).
+void Builder::floors_with_room() {
     const bool dwelling_kit = f_.lot_w > 0 || f_.trunk_gap_m > 0;
-    if (in_.tuning.dwelling_floor != 1 || ps_.kind < 2 || ps_.kind > 5 || !dwelling_kit || dwellings_now() > 0) {
-        return;
+    const bool dw_due = in_.tuning.dwelling_floor == 1 && ps_.kind >= 2 && ps_.kind <= 5 && dwelling_kit;
+    const bool dw_short = dw_due && dwellings_now() == 0 && !dwelling_floor_once();
+    const bool full = frontage_ && ps_.kind >= 3 && ps_.kind <= 5;
+    if (gov_pending_ != 0) {
+        const int use = gov_pending_;
+        const std::int64_t a = use == PLOT_GREAT ? f_.great_m : f_.gov_m;
+        bool placed = false;
+        while (!placed && room_victim(full)) {
+            placed = governing_search(use, a, f_.great, ps_.founder_race);
+        }
+        if (!placed) {
+            placed = governing_room_resort(use, f_.great, ps_.founder_race);
+        }
+        if (!placed) {
+            ++(use == PLOT_GREAT ? out_.great_missed : out_.gov_missed);
+        }
     }
-    // Lead ruling L-C13: when the floor finds no space, the plan's local guild halls (use 32) are removed, last placed
-    // first, and the floor is tried again after each removal. A removed hall's access lane and tunnel leave with it
-    // (their raster marks and street samples stay, as for the square in P6-08c 17 (A4)); it counts as unplaced.
-    while (!dwelling_floor_once()) {
-        std::size_t at = plots_.size();
-        for (std::size_t i = plots_.size(); i-- > 0;) {
-            if (plots_[i].use == PLOT_GUILD_HALL) {
-                at = i;
-                break;
+    if (dw_short) {
+        while (!dwelling_floor_once()) {
+            if (!room_victim(full)) {
+                ++out_.dwelling_missed;
+                return;
             }
         }
-        if (at == plots_.size()) {
-            ++out_.dwelling_missed;
-            return;
-        }
-        const int owner = plots_[at].owner;
-        plots_.erase(plots_.begin() + static_cast<std::ptrdiff_t>(at));
-        const auto drop = [owner](std::vector<Line>& v) {
-            v.erase(std::remove_if(v.begin(), v.end(), [owner](const Line& l) { return l.ref == owner; }), v.end());
-        };
-        drop(access_);
-        drop(tunnels_);
-        unmark_plot(owner);
-        ++out_.guild_hall_unplaced;
     }
+}
+
+// L-C16: a plot is passed over while a plot that stays fronts its access lane or a tunnel that stays ends on its
+// tunnel (fix round reading R-7), so a removal never leaves another plot without its access (invariants 11, 14).
+bool Builder::removable(const Plot& v) const {
+    std::vector<PlanVec> mine;
+    for (const Line& t : tunnels_) {
+        if (t.ref == v.owner) {
+            const std::vector<PlanVec> q = sample_polyline(t.points).samples;
+            mine.insert(mine.end(), q.begin(), q.end());
+        }
+    }
+    for (const Line& t : tunnels_) {
+        if (t.ref == v.owner || t.points.empty() || t.points.back() == c_) {
+            continue;
+        }
+        if (std::find(mine.begin(), mine.end(), t.points.back()) != mine.end()) {
+            return false;
+        }
+    }
+    for (const Line& l : access_) {
+        if (l.ref != v.owner) {
+            continue;
+        }
+        const std::vector<PlanVec> q = sample_polyline(l.points).samples;
+        for (const Plot& p : plots_) {
+            if (p.owner != v.owner && !p.below && plan_fronts_line(p.c, q, l.width, in_.tuning.front_m)) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+// A removed plot's access lane and tunnel leave with it; their raster marks stay (as for the square, P6-08c 17 (A4)),
+// and the street index is rebuilt from the pieces that stay (fix round reading R-8).
+void Builder::remove_plot(std::size_t at) {
+    const int owner = plots_[at].owner;
+    plots_.erase(plots_.begin() + static_cast<std::ptrdiff_t>(at));
+    const auto drop = [owner](std::vector<Line>& v) {
+        v.erase(std::remove_if(v.begin(), v.end(), [owner](const Line& l) { return l.ref == owner; }), v.end());
+    };
+    drop(access_);
+    drop(tunnels_);
+    unmark_plot(owner);
+    index_streets();
+}
+
+bool Builder::room_victim(bool full) {
+    const auto take_last = [this](const auto& pred, std::int64_t& counter) {
+        for (std::size_t i = plots_.size(); i-- > 0;) {
+            if (pred(plots_[i].use) && removable(plots_[i])) {
+                remove_plot(i);
+                ++counter;
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto civic_use = [](int u) { return u >= PLOT_MARKET && u <= PLOT_WAYSHRINE; };
+    if (take_last([](int u) { return u == PLOT_GUILD_HALL; }, out_.guild_hall_unplaced)) {
+        return true;
+    }
+    if (!full) {
+        return false;
+    }
+    if (std::count_if(plots_.begin(), plots_.end(), [&civic_use](const Plot& p) { return civic_use(p.use); }) > 1 &&
+        take_last(civic_use, out_.civic_unplaced)) {
+        return true;
+    }
+    return take_last(
+        [](int u) {
+            return u == PLOT_GUILD || u == PLOT_ORDER || u == PLOT_LIBRARY || u == PLOT_BURIAL ||
+                   (u >= PLOT_SHRINE && u <= PLOT_CHAPTER && u != PLOT_OLD_SEAT);
+        },
+        out_.unplaced);
 }
 
 bool Builder::dwelling_floor_once() {

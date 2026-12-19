@@ -208,7 +208,9 @@ PlanReach plot_reach(std::span<const PlanShape> parts, const std::vector<std::ve
             }
         }
     }
-    const bool m = is_m(q.use);
+    // Lead ruling L-C16 (fix round reading R-6): the great building and the governing house front by the class of a
+    // plot not in M, since the last resort may place them so; a plot placed as a use in M fronts by that class too.
+    const bool m = is_m(q.use) && q.use != PLOT_GREAT && q.use != PLOT_GOV;
     const PlanShape* square = nullptr;
     for (std::size_t i = 0; i < parts.size(); ++i) {
         if (i != plot && parts[i].kind == PART_PLOT && parts[i].use == PLOT_SQUARE && parts[i].points.size() == 4U) {
@@ -267,6 +269,9 @@ constexpr unsigned bit(int use) noexcept {
 }
 constexpr unsigned MAIN_ONLY = bit(STREET_MAIN);
 constexpr unsigned MAIN_RING = bit(STREET_MAIN) | bit(STREET_RING);
+// 3: the streets a plot not in M fronts (L-C16: the last resort of the governing building fronts as such a plot)
+constexpr unsigned ANY_FRONT = bit(STREET_MAIN) | bit(STREET_RING) | bit(STREET_GRID) | bit(STREET_LANE) |
+                               bit(STREET_ACCESS) | bit(STREET_ARC);
 
 std::int64_t cyc(std::int64_t a, std::int64_t b) noexcept {
     const std::int64_t d = plan_mod(a - b, 16);
@@ -425,8 +430,20 @@ bool Builder::slot_fits(Plot& p, bool below_ok) const {
         return false;
     }
     p.below = !all_built;
+    // L-C16: a below plot placed after the galleries (10.10.1) holds no gallery sample (invariant 19)
     return plot_points_all(p, [this](std::size_t r, PlanVec) { return free_at(r); }) && street_clear(p.c) &&
-           dry_1m(p.c);
+           dry_1m(p.c) && (!p.below || gallery_clear(p));
+}
+
+bool Builder::gallery_clear(const Plot& p) const {
+    for (const Line& g : galleries_) {
+        for (const PlanVec s : sample_polyline(g.points).samples) {
+            if (plan_strictly_inside(p.c, s)) {
+                return false;
+            }
+        }
+    }
+    return true;
 }
 
 std::int64_t Builder::gate_dist(std::int64_t beta) const noexcept {
@@ -627,7 +644,9 @@ std::optional<Line> Builder::find_access(const Plot& p, unsigned mask, bool squa
             return std::none_of(plots_.begin(), plots_.end(),
                                 [s](const Plot& o) { return plan_strictly_inside(o.c, s); }) &&
                    std::none_of(towers_.begin(), towers_.end(),  // P6-08c invariant 10: no street inside a tower
-                                [s](const Tower& o) { return plan_strictly_inside(o.plot.c, s); });
+                                [s](const Tower& o) { return plan_strictly_inside(o.plot.c, s); }) &&
+                   std::none_of(lots_.begin(), lots_.end(),  // L-C16: a lane laid after the lots crosses none
+                                [s](const LotRow& o) { return plan_strictly_inside(o.c, s); });
         });
         if (ok) {
             return Line{seg, STREET_ACCESS, std::max<std::int64_t>(2, f_.street - 2), 0, ps_.founder_race};
@@ -1143,11 +1162,70 @@ void Builder::great_and_gov() {
         return place_slot(use, a, f_.great, ps_.founder_race, t.slot) ||
                (wide && place_slot(use, a, f_.great, ps_.founder_race, WIDE));
     };
+    // L-C16: with frontage 1 a miss waits for 10.0 step 13 (floors_with_room), which counts it if it stays
+    const auto miss = [this](int use, std::int64_t& counter) {
+        if (frontage_) {
+            gov_pending_ = use;
+        } else {
+            ++counter;
+        }
+    };
     if (t.great[kind] == 1) {
-        out_.great_missed += search(PLOT_GREAT, f_.great_m) ? 0 : 1;
+        if (!search(PLOT_GREAT, f_.great_m)) {
+            miss(PLOT_GREAT, out_.great_missed);
+        }
     } else if (t.gov[kind] == 1) {
-        out_.gov_missed += search(PLOT_GOV, f_.gov_m) ? 0 : 1;
+        if (!search(PLOT_GOV, f_.gov_m)) {
+            miss(PLOT_GOV, out_.gov_missed);
+        }
     }
+}
+
+// Lead ruling L-C16, the last resort of the governing building: side 6 at every raster point inside the footprint,
+// keys (|p - C_q|^2, raster order) with C_q the placed square's centre (10.15) or C; the first slot that fits and
+// fronts any street or the square as a plot not in M (3), or gets an access lane to a main or ring street or the
+// square (6.2), or below a tunnel (5.4), is taken.
+bool Builder::governing_room_resort(int use, std::int64_t ref, std::int64_t race) {
+    const Plot* sq = square_now();
+    const PlanVec cq = sq == nullptr ? c_
+                                     : PlanVec{plan_rnd(sq->c[0].x + sq->c[2].x, 2), plan_rnd(sq->c[0].y + sq->c[2].y, 2)};
+    std::vector<Slot> slots;
+    std::int64_t index = 0;
+    for (std::int64_t j = -m2_; j <= m2_; ++j) {
+        for (std::int64_t i = -m2_; i <= m2_; ++i) {
+            const PlanVec p = c_ + PlanVec{2 * i, 2 * j};
+            if (r_inside_[ri(i, j)] != 0U) {
+                Slot slot;
+                slot.plot = square_plot(p, 6, k0_);
+                slot.index = index;
+                slot.key = {plan_len2(p - cq), index, 0, 0};
+                slots.push_back(slot);
+            }
+            ++index;
+        }
+    }
+    sort_slots(slots);
+    for (Slot& s : slots) {
+        if (!slot_fits(s.plot, below_kit_)) {
+            continue;
+        }
+        if (s.plot.below) {
+            if (std::optional<Line> t = find_tunnel(s.plot)) {
+                commit_plot(s.plot, use, ref, race, std::nullopt, std::move(t));
+                return true;
+            }
+            continue;
+        }
+        if (fronts_square_now(s.plot.c) || fronts_uses(s.plot.c, ANY_FRONT)) {
+            commit_plot(s.plot, use, ref, race, std::nullopt, std::nullopt);
+            return true;
+        }
+        if (std::optional<Line> l = find_access(s.plot, MAIN_RING, true)) {
+            commit_plot(s.plot, use, ref, race, std::move(l), std::nullopt);
+            return true;
+        }
+    }
+    return false;
 }
 
 // --- P6-08c r4 10.14: local guild halls --------------------------------------------------------------

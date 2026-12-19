@@ -776,7 +776,7 @@ PlanResult Builder::build() {
         lay_rows(galleries_[g].points, galleries_[g].width, 4096 + static_cast<std::int64_t>(g), true, g);
     }
     trunk_rings();        // 12: 10.4
-    dwelling_floor();     // 13: 10.12
+    floors_with_room();   // 13: 10.12 with lead ruling L-C16 (the governing building first)
     shop_rows();          // r4 10.15
     loops();              // 14: 10.8
     terraces();           // 10.1
