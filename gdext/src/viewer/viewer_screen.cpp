@@ -535,6 +535,8 @@ void ViewerScreen::_ready() {
             check_expect_plans_ = true;
         } else if (arg == "--expect-mixed-plan") {  // P6-08 22
             check_expect_mixed_plan_ = true;
+        } else if (arg == "--expect-lots") {  // P6-08b 20
+            check_expect_lots_ = true;
         } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
             check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
@@ -760,6 +762,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_rock = check_expect_rock_;
     options.expect_plans = check_expect_plans_;
     options.expect_mixed_plan = check_expect_mixed_plan_;
+    options.expect_lots = check_expect_lots_;
     options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;

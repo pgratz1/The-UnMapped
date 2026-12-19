@@ -393,6 +393,11 @@ private:
     std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;  // P6-08 22
     bool plans_shown_ = true;
     void draw_plans();
+    // P6-08b L-B12: at the plan zoom with the Plans box on, the screen boxes
+    // of the visible plans (the map's river lines are not drawn inside them)
+    // and the plans' own river bands at their true width.
+    [[nodiscard]] std::vector<godot::Rect2> plan_river_boxes() const;
+    void draw_plan_rivers();
     bool tiles_vector_ = false;
     bool screen_space_routes_ = true;  // the tiles were last made without the route overlay
     std::vector<uint32_t> route_cells_;  // P6-03 18

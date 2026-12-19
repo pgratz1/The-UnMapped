@@ -352,7 +352,10 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
     const godot::Vector2 mid_cell(std::floor(mid_point.x), std::floor(mid_point.y));
     
     // Z4: rivers as lines from VECTOR_ZOOM, of one width at zoom 4 and the largest.
+    // The plans are hidden for it: at the plan zoom a plan box takes the
+    // map's river line out (P6-08b L-B12, checked by check_plans).
     {
+        view->set_plan_shapes(model->plan_shapes(), false);
         view->centre_on(mid_cell, LayerMapView::VECTOR_ZOOM * 0.75);
         const bool below = view->river_draw_items().empty() && !view->smooth_shown();
         float widths[2] = {0.0F, 0.0F};
@@ -382,6 +385,7 @@ void check_smooth_map(ViewerScreen& screen, const CheckExpect& expect) {
                    num(widths[0]) + " and " + num(widths[1]) + " px (want " + num(want[0]) + " and " + num(want[1]) + ", doubled at the largest" +
                    (thick ? "" : ": not doubled") + ") within " +
                    num(off[0]) + " and " + num(off[1]) + " px of its point");
+        view->set_plan_shapes(model->plan_shapes(), model->plans_shown() && model->get_markers_enabled());
     }
     // Z5: fills and borders in the shader from VECTOR_ZOOM; the smooth
     // image keeps no black border cell of the raster.

@@ -964,8 +964,10 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
         rows.emplace_back(label);
     }
     // P6-08 21 (L-P20): the plot rows (the Plans box on; every history world has plans).
-    for (const char* label : {"seat plot", "temple plot", "guild house plot", "order house plot", "library plot",
-                              "other plot", "square", "burial ground"}) {
+    // P6-08b 8.2: the new part rows first, the civic plots after the P6-08 plots.
+    for (const char* label : {"lot row", "access lane", "tunnel", "hall below", "below", "seat plot", "temple plot",
+                              "guild house plot", "order house plot", "library plot", "other plot", "square",
+                              "burial ground", "market", "hall", "inn", "well", "smithy", "granary", "wayshrine"}) {
         rows.emplace_back(label);
     }
     if (artifacts) {

@@ -161,8 +161,13 @@ struct PlanBox {
 };
 [[nodiscard]] PlanBox plan_box(const PlanRow& row, const PlanIndex& index);
 // 21: the picture of one plan at `scale` pixels per metre: width = height =
-// box side x scale; `map_rgb` the composite map at scale 1 (n x n x 3), the
-// river test of 6 through `ground`. FatalError for an unknown plan or a scale
+// box side x scale; `map_rgb` the map at scale 1 (n x n x 3), the
+// river test of 6 through `ground`. P6-08b L-B12: `map_rgb` is the bare
+// composite map (render_composite_map_bare: a river cell, water 1, is drawn
+// as the land it lies on, its own hypsometric colour with its hillshade),
+// so the only river in the picture is the plan's band at its true half
+// width (plan_river outside open water); lakes and sea as the map draws
+// them. FatalError for an unknown plan or a scale
 // outside 1..8.
 [[nodiscard]] std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
                                                     std::span<const std::uint8_t> map_rgb,

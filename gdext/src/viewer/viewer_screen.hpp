@@ -514,6 +514,7 @@ private:
     bool check_expect_rock_ = false;  // P6-07a 14.3
     bool check_expect_plans_ = false;       // P6-08 22
     bool check_expect_mixed_plan_ = false;  // P6-08 22
+    bool check_expect_lots_ = false;        // P6-08b 20
     bool check_expect_ruin_books_ = false;  // P6-06a 4.1
     bool check_expect_sites_ = false;  // P6-04 17
     bool check_expect_tomb_ = false;

@@ -140,7 +140,7 @@ bool ViewerModel::open_world(const godot::String& path) {
             if (plans.ok()) {
                 if (plans.value().has_plans() && !plans.value().rows().empty()) {
                     plans_.emplace(std::move(plans).value());
-                    plan_shapes_ = build_plan_shapes(*plans_);
+                    // P6-08b L-B12: the shapes, with the river bands, once the layers are listed (below).
                 }
             } else {
                 godot::UtilityFunctions::push_warning(godot::String("settlement plans not read: ") +
@@ -170,6 +170,31 @@ bool ViewerModel::open_world(const godot::String& path) {
     layers_.resize(static_cast<std::size_t>(get_layer_count()));
     images_.resize(static_cast<std::size_t>(get_view_count()));
     smooth_.resize(static_cast<std::size_t>(get_view_count()));
+    if (plans_) {
+        const worldgen::db::WorldReader* reader = world_->reader();
+        // P6-08b L-B12: the plan's own river band from the ground of spec 6.
+        std::optional<worldgen::derive::PlanGround> ground;
+        const worldgen::db::LayerGrid* e = layer_grid("elevation");
+        const worldgen::db::LayerGrid* w = layer_grid("water");
+        const worldgen::db::LayerGrid* rv = layer_grid("river");
+        const worldgen::db::LayerGrid* f = layer_grid("flow_dir");
+        const auto* ec = e != nullptr ? e->get_if<std::int16_t>() : nullptr;
+        const auto* wc = w != nullptr ? w->get_if<std::uint8_t>() : nullptr;
+        const auto* rc = rv != nullptr ? rv->get_if<std::uint8_t>() : nullptr;
+        const auto* fc = f != nullptr ? f->get_if<std::uint8_t>() : nullptr;
+        const worldgen::derive::PlansMeta meta = worldgen::derive::plans_tuning_from_meta(
+            [reader](const std::string& key) { return reader->meta(key); });
+        if (ec != nullptr && wc != nullptr && rc != nullptr && fc != nullptr && !meta.bad_key) {
+            ground.emplace();
+            ground->n = static_cast<std::int64_t>(e->width);
+            ground->elevation = *ec;
+            ground->water = *wc;
+            ground->river = *rc;
+            ground->flow_dir = *fc;
+            ground->river_hw = meta.tuning.river_hw;
+        }
+        plan_shapes_ = build_plan_shapes(*plans_, ground ? &*ground : nullptr);
+    }
     emit_signal("world_opened", path);
     if (get_view_count() > 0) {
         select_view(0);
@@ -1470,13 +1495,20 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
             // A plot is named when it covers some point of the hovered cell
             // (2 m steps): the hover has cell resolution, and a small plot
             // need not hold the cell's centre.
+            // P6-08b 20: lot rows (four corners) are named the same way.
+            const bool lot_row = p.kind == worldgen::derive::PART_LOT_ROW;
             bool covers = false;
-            for (std::int64_t dv = -7; dv <= 7 && !covers && p.kind == worldgen::derive::PART_PLOT; dv += 2) {
+            for (std::int64_t dv = -7; dv <= 7 && !covers && (p.kind == worldgen::derive::PART_PLOT || lot_row);
+                 dv += 2) {
                 for (std::int64_t du = -7; du <= 7 && !covers; du += 2) {
                     covers = wi::plan_plot_holds(p, u + du, v + dv);
                 }
             }
             if (!covers) {
+                continue;
+            }
+            if (lot_row) {  // P6-08b 20: "; lots: <n> (<race key>)"
+                text += "; lots: " + std::to_string(p.use) + " (" + std::string(plans_->race_key(p.race)) + ")";
                 continue;
             }
             std::string name;
@@ -1492,6 +1524,9 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
             text += "; " + std::string(wi::plan_use_word(p.kind, p.use));
             if (!name.empty()) {
                 text += ": " + name;
+            }
+            if (plans_->below(p)) {  // P6-08b 20: "; <use word> (below)"
+                text += " (below)";
             }
         }
     }
@@ -1725,6 +1760,14 @@ godot::Array ViewerModel::get_marker_legend() const {
     // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
     // on and the world has plans.
     if (plans_shown_ && plans_ && plans_->has_plans()) {
+        // P6-08b 8.2: the new part rows, then the plot rows (civic plots last).
+        for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_legend()) {
+            if (r.label == "lot row" || r.label == "access lane" || r.label == "tunnel" || r.label == "hall below" ||
+                r.label == "below") {
+                row(r.label.c_str(), "land mark", rgb_of(r.colour));
+                ground(land);
+            }
+        }
         for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_plot_legend()) {
             row(r.label.c_str(), "land mark", rgb_of(r.colour));
             ground(land);

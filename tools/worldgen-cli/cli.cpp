@@ -953,7 +953,10 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
     ground.river = *r;
     ground.flow_dir = *f;
     ground.river_hw = meta.tuning.river_hw;
-    const std::vector<std::uint8_t> map = inspect::render_composite_map(elevation, &water, &river, &flow_dir, 1);
+    // P6-08b L-B12: the background is the bare composite map (P6-05b), so a
+    // 16 m river cell shows the land it lies on and the river is only the
+    // plan's own band at its true half width (render_plan, plan_river).
+    const std::vector<std::uint8_t> map = inspect::render_composite_map_bare(elevation, &water, 1);
     const std::int64_t side = inspect::plan_box(*row, index).side * std::int64_t{scale};
     if (static_cast<std::uint64_t>(side) * static_cast<std::uint64_t>(side) * 3U > MAX_PNG_RAW_BYTES) {
         usage_error("the plan image is too large to write; use a smaller --scale");

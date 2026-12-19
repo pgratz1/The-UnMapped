@@ -1,9 +1,11 @@
 #include "viewer/viewer_check_plans.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
+#include <memory>
 #include <optional>
 #include <string>
 #include <utility>
@@ -14,6 +16,7 @@
 #include <godot_cpp/variant/utility_functions.hpp>
 
 #include "viewer/layer_map_view.hpp"
+#include "viewer/plan_shapes.hpp"
 #include "viewer/viewer_model.hpp"
 #include "viewer/viewer_screen.hpp"
 #include "worldgen/db/reader.hpp"
@@ -107,6 +110,213 @@ std::vector<std::pair<std::int32_t, std::int32_t>> plot_cells(const wi::PlanRow&
 std::string hover(ViewerScreen& screen, std::int32_t x, std::int32_t y) {
     screen.hover_cell(x, y);
     return to_utf8(screen.cell_label()->get_text());
+}
+
+// A hover inside a plan's footprint, within 2 cells of its anchor, that
+// holds `want`; the last text read.
+bool hover_holds(ViewerScreen& screen, const wi::PlanIndex& own, const wi::PlanRow& r, const std::string& want,
+                 std::string& text) {
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        for (std::int32_t dx = -2; dx <= 2; ++dx) {
+            const std::int32_t x = r.anchor_x + dx, y = r.anchor_y + dy;
+            if (x < 0 || y < 0 || x >= own.map_size() || y >= own.map_size() || !own.inside(r.id, 16 * x + 8, 16 * y + 8)) {
+                continue;
+            }
+            text = hover(screen, x, y);
+            if (text.find(want) != std::string::npos) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
+
+// P6-08b 20: U4 to U7.
+void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect,
+                       const wi::PlanIndex& own, const wi::PlanIndex& shown, const std::vector<PlanShape>& shapes) {
+    namespace d = worldgen::derive;
+    // U4: a standing town's lot count, in its hover (plan_text ", <n> lots"), equals PlanIndex::lots.
+    {
+        const wi::PlanRow* town = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.decay == 0 && own.lots(r.id) > 0 && (town == nullptr || (own.kind(r.id) == 3 && own.kind(town->id) != 3))) {
+                town = &r;
+            }
+        }
+        if (town == nullptr) {
+            expect(!options.expect_lots, "U4 a standing town with lots: none");
+            if (!options.expect_lots) {
+                godot::UtilityFunctions::print("U4 note: the world has no standing plan with lots");
+            }
+        } else {
+            const std::int64_t n = own.lots(town->id);
+            std::string text;
+            const bool named = hover_holds(screen, own, *town, ", " + std::to_string(n) + " lots", text);
+            expect(named && shown.lots(town->id) == n,
+                   "U4 plan p" + to_godot(std::to_string(town->id)) + ": the viewer's lot count equals PlanIndex::lots (" +
+                       to_godot(std::to_string(n)) + "): " + to_godot(text));
+            // The hover of a lot row: "; lots: <n> (<race key>)".
+            bool lot_named = false;
+            std::string lot_text, lot_want;
+            for (const wi::PlanPart& p : own.parts(town->id)) {
+                if (p.kind != d::PART_LOT_ROW) {
+                    continue;
+                }
+                lot_want = "; lots: " + std::to_string(p.use) + " (" + std::string(own.race_key(p.race)) + ")";
+                for (const auto& [x, y] : plot_cells(*town, p)) {
+                    lot_text = hover(screen, x, y);
+                    if (lot_text.find(lot_want) != std::string::npos) {
+                        lot_named = true;
+                        break;
+                    }
+                }
+                break;
+            }
+            expect(lot_named, "U4 a lot row's hover names '" + to_godot(lot_want) + "': " + to_godot(lot_text));
+        }
+    }
+    // U5: a standing town's hover names a civic plot ("; <use word>", not below).
+    {
+        bool found = false, named = false;
+        std::string text, word;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.decay != 0) {
+                continue;
+            }
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                if (p.kind != d::PART_PLOT || p.use < d::PLOT_MARKET || p.use > d::PLOT_WAYSHRINE || own.below(p)) {
+                    continue;
+                }
+                found = true;
+                word = std::string(wi::plan_use_word(p.kind, p.use));
+                const std::string want = "; " + word;
+                for (const auto& [x, y] : plot_cells(r, p)) {
+                    text = hover(screen, x, y);
+                    for (std::size_t at = text.find(want); at != std::string::npos && !named; at = text.find(want, at + 1)) {
+                        const std::size_t end = at + want.size();
+                        named = end == text.size() || text[end] == ';';
+                    }
+                    if (named) {
+                        break;
+                    }
+                }
+                break;
+            }
+            if (named) {
+                break;
+            }
+        }
+        if (found || options.expect_lots) {
+            expect(named, "U5 a standing town's hover names its civic plot '" + to_godot(word) + "': " + to_godot(text));
+        } else {
+            godot::UtilityFunctions::print("U5 note: the world has no standing civic plot");
+        }
+    }
+    // U6: a below plot draws no fill, only its outline (and its hover says "(below)").
+    {
+        std::size_t below = 0, filled = 0, outlined = 0;
+        for (const wi::PlanRow& r : shown.rows()) {
+            for (const wi::PlanPart& p : shown.parts(r.id)) {
+                if (p.kind != d::PART_PLOT || !shown.below(p)) {
+                    continue;
+                }
+                ++below;
+                for (const PlanShape& sh : shapes) {
+                    if (sh.plan == r.id && sh.seq == p.seq && sh.part_kind == d::PART_PLOT) {
+                        filled += sh.kind == PlanShape::Kind::fill ? 1U : 0U;
+                        outlined += sh.kind == PlanShape::Kind::line ? 1U : 0U;
+                    }
+                }
+            }
+        }
+        if (below == 0) {
+            godot::UtilityFunctions::print("U6 note: the world has no plot below ground");
+        } else {
+            expect(filled == 0 && outlined == below,
+                   "U6 the " + to_godot(std::to_string(below)) + " plots below ground draw no fill (" +
+                       to_godot(std::to_string(filled)) + ") and one outline each (" +
+                       to_godot(std::to_string(outlined)) + ")");
+        }
+    }
+    // L-B12: at the plan zoom no river line of the map is drawn inside a plan
+    // box that holds a river band (the band takes its place).
+    {
+        godot::Ref<ViewerModel> model = screen.get_model();
+        LayerMapView* view = screen.map_view();
+        const PlanShape* band = nullptr;
+        const PlanShape* box = nullptr;
+        for (const PlanShape& sh : shapes) {
+            if (sh.kind == PlanShape::Kind::river && band == nullptr) {
+                band = &sh;
+            }
+        }
+        for (const PlanShape& sh : shapes) {
+            if (band != nullptr && sh.kind == PlanShape::Kind::box && sh.plan == band->plan) {
+                box = &sh;
+            }
+        }
+        const int64_t before = model->get_selected_view();
+        const int64_t territory = model->get_territory_view();
+        if (box == nullptr || territory < 0 || !model->select_view(territory)) {
+            godot::UtilityFunctions::print("L-B12 note: no plan with a river band, or no territory view");
+        } else {
+            const double z = 2.0 * LayerMapView::PLAN_ZOOM;
+            const godot::Vector2 centre((box->x0 + box->x1) / 2.0F, (box->y0 + box->y1) / 2.0F);
+            view->centre_on(godot::Vector2(std::floor(centre.x), std::floor(centre.y)), z);
+            const godot::Vector2 o = view->get_shown_rect().position;
+            const auto zf = static_cast<float>(z);
+            const godot::Rect2 r(o + godot::Vector2(box->x0, box->y0) * zf + godot::Vector2(1.0F, 1.0F),
+                                 godot::Vector2(box->x1 - box->x0, box->y1 - box->y0) * zf - godot::Vector2(2.0F, 2.0F));
+            std::size_t inside = 0, items = 0;
+            for (const auto& item : view->river_draw_items()) {
+                ++items;
+                for (std::size_t i = 0; i + 1 < item.points.size(); ++i) {
+                    inside += r.has_point((item.points[i] + item.points[i + 1]) / 2.0F) ? 1U : 0U;
+                }
+            }
+            expect(inside == 0 && view->plans_shown(),
+                   "L-B12 plan p" + to_godot(std::to_string(box->plan)) + ": no map river line inside its box at zoom " +
+                       to_godot(std::to_string(static_cast<int>(z))) + " (" + to_godot(std::to_string(inside)) +
+                       " segments inside, " + to_godot(std::to_string(items)) + " river lines drawn)");
+            model->select_view(before);
+            view->fit_to_view();
+        }
+    }
+    // U7: a ruin of decay 3 or 4 draws fewer wall pixels than the same plan at decay 0 (test seam).
+    {
+        const wi::PlanRow* ruin = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.decay < 3) {
+                continue;
+            }
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                ruin = p.kind == d::PART_WALL ? &r : ruin;
+            }
+            if (ruin != nullptr) {
+                break;
+            }
+        }
+        if (ruin == nullptr) {
+            godot::UtilityFunctions::print("U7 note: the world has no walled ruin of decay 3 or 4");
+        } else {
+            double now = 0.0, whole = 0.0;
+            for (const wi::PlanPart& p : own.parts(ruin->id)) {
+                if (p.kind != d::PART_WALL) {
+                    continue;
+                }
+                for (const PlanShape& sh : plan_part_shapes(own, *ruin, p, ruin->decay)) {
+                    now += plan_shape_cover_m2(sh);
+                }
+                for (const PlanShape& sh : plan_part_shapes(own, *ruin, p, 0)) {
+                    whole += plan_shape_cover_m2(sh);
+                }
+            }
+            expect(now < whole, "U7 ruin p" + to_godot(std::to_string(ruin->id)) + " (decay " +
+                                    to_godot(std::to_string(ruin->decay)) + ") draws walls over " +
+                                    to_godot(std::to_string(static_cast<std::int64_t>(now))) + " m2 against " +
+                                    to_godot(std::to_string(static_cast<std::int64_t>(whole))) + " at decay 0");
+        }
+    }
 }
 
 }  // namespace
@@ -251,6 +461,9 @@ void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const 
             godot::UtilityFunctions::print("U3 note: the world has no mixed plan");
         }
     }
+    const std::shared_ptr<const std::vector<PlanShape>> shapes = model->plan_shapes();
+    const std::vector<PlanShape> none;
+    check_plans_p608b(screen, options, expect, own, *shown, shapes ? *shapes : none);
     screen.hover_cell(-1, -1);
 }
 

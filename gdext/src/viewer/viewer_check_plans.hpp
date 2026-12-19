@@ -22,6 +22,13 @@ class ViewerScreen;
 // word.
 // U3: a plan whose districts name two races: its hover lists two races
 // after "quarters: " (fails only with --expect-mixed-plan, else reported).
+// P6-08b 20: U4 (--expect-lots: must find a standing town with lots) the lot
+// count in a standing town's hover equals PlanIndex::lots, and a lot row's
+// hover names "; lots: <n> (<race key>)"; U5 a standing town's hover names
+// a civic plot; U6 a plot below ground draws no fill, only its outline; U7
+// a walled ruin of decay 3 or 4 draws less wall than the same plan drawn at
+// decay 0 (plan_part_shapes). U5 to U7 report a missing witness as a note
+// (U5 fails with --expect-lots).
 void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped

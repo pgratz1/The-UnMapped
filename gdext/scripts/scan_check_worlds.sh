@@ -60,6 +60,8 @@
 #                                 template present, in template order)
 #   mixed_plan two_kit_plan walled   P6-08 U3 (world report [plans]: mixed, two_kit and walled
 #                                 above 0)
+#   access_lane tunnel recentred  P6-08b 20 (world report [plans]: access_lanes, tunnels and
+#                                 recentred above 0)
 #   chronicle_left chronicle_plundered chronicle_carried
 #                                 Q3 (a chronicle row of state 2, 3 or 4)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
@@ -206,6 +208,9 @@ PY
   [ "$(wv mixed)" -gt 0 ] 2>/dev/null && f="$f mixed_plan"
   [ "$(wv two_kit)" -gt 0 ] 2>/dev/null && f="$f two_kit_plan"
   [ "$(wv walled)" -gt 0 ] 2>/dev/null && f="$f walled"
+  [ "$(wv access_lanes)" -gt 0 ] 2>/dev/null && f="$f access_lane"
+  [ "$(wv tunnels)" -gt 0 ] 2>/dev/null && f="$f tunnel"
+  [ "$(wv recentred)" -gt 0 ] 2>/dev/null && f="$f recentred"
   set -- $derived
   [ "${1:-0}" -ge 7 ] 2>/dev/null && f="$f site_group:$1"
   [ "${2:-0}" -gt 0 ] 2>/dev/null && f="$f burial_offset"
