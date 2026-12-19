@@ -1,4 +1,5 @@
-// P6-08 20: the section [plans] of the world report v13.
+// P6-08 20: the section [plans] of the world report v13 (P6-08b v14, P6-08c v15).
+// P6-08c 17: PlanIndex::verify (PL7) runs here, so report --db refuses a tampered plan.
 
 #include <algorithm>
 #include <array>
@@ -25,6 +26,12 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         if (!index.ok()) {
             return index.error();
         }
+        if (index.value().has_plans()) {
+            const db::Status verified = index.value().verify(world, &loaded.value());
+            if (!verified.ok()) {
+                return verified.error();
+            }
+        }
         const PlanIndex& ix = index.value();
         db::Result<std::vector<db::PlanPartRow>> raw = db::read_plan_part_rows(world);
         if (!raw.ok()) {
@@ -38,6 +45,10 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         std::array<std::int64_t, 7> civic{};  // P6-08b 19: uses 17 to 23
         std::int64_t access_lanes = 0, tunnels = 0, lot_rows = 0, lots = 0;
         std::vector<std::int64_t> town_lots;
+        // P6-08c 19
+        std::int64_t terraces = 0, trunks = 0, towers = 0, arcs = 0, galleries = 0, lots_below = 0, veiled = 0;
+        std::array<std::int64_t, 7> more{};  // uses 24 to 30
+        std::vector<std::int64_t> town_dwellings;
         std::vector<std::pair<std::int64_t, std::int64_t>> by_kit;  // (race, count)
         for (const db::PlanKitRow& k : ix.kits()) {
             by_kit.emplace_back(k.race, 0);
@@ -64,11 +75,18 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
                         ++streets;
                         lanes += p.use == derive::STREET_LANE ? 1 : 0;
                         access_lanes += p.use == derive::STREET_ACCESS ? 1 : 0;
+                        arcs += p.use == derive::STREET_ARC ? 1 : 0;
                         break;
+                    case derive::PART_TERRACE: ++terraces; break;
+                    case derive::PART_TRUNK: trunks += static_cast<std::int64_t>(p.points.size()); break;
+                    case derive::PART_TOWER: ++towers; break;
                     case derive::PART_BRIDGE: ++bridges; break;
                     case derive::PART_QUAY: ++quays; break;
                     case derive::PART_LANDING: ++landings; break;
-                    case derive::PART_TUNNEL: ++tunnels; break;
+                    case derive::PART_TUNNEL:
+                        ++tunnels;
+                        galleries += p.use == derive::TUNNEL_GALLERY ? 1 : 0;
+                        break;
                     case derive::PART_LOT_ROW:
                         ++lot_rows;
                         lots += p.use;
@@ -78,6 +96,8 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
                             ++landmarks[static_cast<std::size_t>(p.use - derive::PLOT_SQUARE)];
                         } else if (p.use >= derive::PLOT_MARKET && p.use <= derive::PLOT_WAYSHRINE) {
                             ++civic[static_cast<std::size_t>(p.use - derive::PLOT_MARKET)];
+                        } else if (p.use >= derive::PLOT_SHRINE && p.use <= derive::PLOT_GREAT) {
+                            ++more[static_cast<std::size_t>(p.use - derive::PLOT_SHRINE)];
                         }
                         break;
                     case derive::PART_DISTRICT:
@@ -98,7 +118,10 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
             }
             if (r.decay == 0 && kind == 3) {
                 town_lots.push_back(ix.lots(r.id));
+                town_dwellings.push_back(ix.dwellings(r.id));
             }
+            lots_below += ix.lots_below(r.id);
+            veiled += r.veil > 0 ? 1 : 0;
         }
         std::stable_sort(across.begin(), across.end());
         const std::int64_t p50 = across.empty() ? 0 : across[(across.size() - 1) / 2];
@@ -160,6 +183,26 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         line("lot_rows", num(lot_rows));
         line("lots", num(lots));
         line("lots_p50_town", num(town_lots.empty() ? 0 : town_lots[(town_lots.size() - 1) / 2]));
+        // P6-08c 19: the v15 lines
+        std::stable_sort(town_dwellings.begin(), town_dwellings.end());
+        line("terraces", num(terraces));
+        line("trunks", num(trunks));
+        line("towers", num(towers));
+        line("arcs", num(arcs));
+        line("galleries", num(galleries));
+        line("lots_below", num(lots_below));
+        line("dwellings_p50_town",
+             num(town_dwellings.empty() ? 0 : town_dwellings[(town_dwellings.size() - 1) / 2]));
+        line("gate_only", num(m.gate_only));
+        line("needle_capped", num(m.needle_capped));
+        line("great_missed", num(m.great_missed));
+        line("dwelling_missed", num(m.dwelling_missed));
+        line("veiled", num(veiled));
+        std::string mo;
+        for (std::size_t i = 0; i < more.size(); ++i) {
+            mo += (i == 0 ? "" : "/") + num(more[i]);
+        }
+        line("landmarks_more", mo);
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the plans report"};

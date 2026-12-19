@@ -16,7 +16,10 @@
 #include <utility>
 #include <vector>
 
+#include "worldgen/core/hash.hpp"
+#include "worldgen/core/streams.hpp"
 #include "worldgen/derive/plans.hpp"
+#include "worldgen/history/draw.hpp"
 #include "plans_internal.hpp"
 
 namespace worldgen::derive {
@@ -111,8 +114,8 @@ std::vector<PlanVec> plan_samples(std::span<const PlanVec> points) {
 
 namespace {
 
-bool is_m(int use) noexcept {
-    return use == PLOT_SEAT || use == PLOT_TEMPLE || use == PLOT_GUILD;
+bool is_m(int use) noexcept {  // P6-08c 3: 27 and 30 join M
+    return use == PLOT_SEAT || use == PLOT_TEMPLE || use == PLOT_GUILD || use == PLOT_OLD_SEAT || use == PLOT_GREAT;
 }
 
 bool contains(std::span<const PlanVec> s, PlanVec p) noexcept {
@@ -137,9 +140,9 @@ PlanReach plot_reach(std::span<const PlanShape> parts, const std::vector<std::ve
                      std::size_t plot, PlanVec c, std::int64_t front_m) {
     const PlanShape& q = parts[plot];
     if (q.kind == PART_LOT_ROW && q.points.size() == 4U) {
-        // 3: a lot row fronts the street its ref names, and is street-clear
+        // 3: a lot row fronts the street (P6-08c: or the gallery) its ref names, and is street-clear
         const std::size_t r = static_cast<std::size_t>(q.ref);
-        if (q.ref < 1 || r > parts.size() || parts[r - 1].kind != PART_STREET ||
+        if (q.ref < 1 || r > parts.size() || (parts[r - 1].kind != PART_STREET && parts[r - 1].kind != PART_TUNNEL) ||
             !plan_fronts_line(q.points, samples[r - 1], parts[r - 1].width, front_m)) {
             return PlanReach::none;
         }
@@ -217,7 +220,8 @@ PlanReach plot_reach(std::span<const PlanShape> parts, const std::vector<std::ve
     }
     const auto direct_use = [m](int u) {
         return m ? u == STREET_MAIN
-                 : (u == STREET_MAIN || u == STREET_RING || u == STREET_GRID || u == STREET_LANE || u == STREET_ACCESS);
+                 : (u == STREET_MAIN || u == STREET_RING || u == STREET_GRID || u == STREET_LANE || u == STREET_ACCESS ||
+                    u == STREET_ARC);
     };
     for (std::size_t i = 0; i < parts.size(); ++i) {
         if (parts[i].kind == PART_STREET && direct_use(parts[i].use) &&
@@ -396,7 +400,7 @@ bool Builder::fronts_square_now(const std::array<PlanVec, 4>& q) const {
 bool Builder::fronts_class(const std::array<PlanVec, 4>& q, int use) const {
     const unsigned mask = is_m(use) ? MAIN_ONLY
                                     : (bit(STREET_MAIN) | bit(STREET_RING) | bit(STREET_GRID) | bit(STREET_LANE) |
-                                       bit(STREET_ACCESS));
+                                       bit(STREET_ACCESS) | bit(STREET_ARC));
     return fronts_square_now(q) || fronts_uses(q, mask);
 }
 
@@ -435,12 +439,29 @@ std::int64_t Builder::gate_dist(std::int64_t beta) const noexcept {
 }
 
 // 5.2.2 and 6.2: the keys of a frontage slot (and of floor step (ii), use 10).
+// P6-08c 10.7.3: the band of a candidate of uses 11, 27 and 30.
+std::int64_t Builder::band(PlanVec s, bool square_front) const noexcept {
+    const std::int64_t n = in_.tuning.seat_near_permille;
+    if (n == 0 || square_front) {
+        return 0;
+    }
+    const std::int64_t nr = n * ps_.r;
+    return plan_len2(s - c_) * 1000000 <= nr * nr ? 1 : 2;
+}
+
 std::array<std::int64_t, 4> Builder::frontage_key(int use, PlanVec s, bool square_front, std::int64_t index) const {
     const std::int64_t d2 = plan_len2(s - c_);
     const std::int64_t beta = s == c_ ? 0 : plan_bearing(s - c_);
     const std::int64_t sqf = square_front ? 0 : 1;
     switch (use) {
-        case PLOT_SEAT: return {-h(s), d2, index, 0};
+        case PLOT_SEAT:
+        case PLOT_OLD_SEAT:
+        case PLOT_GREAT: return {band(s, square_front), -h(s), d2, index};
+        case PLOT_SHRINE: return {d2, index, 0, 0};
+        case PLOT_SANCTUM: return {-d2, index, 0, 0};
+        case PLOT_HARBOUR: return {cyc(beta, key_kg_), plan_len2(s - key_g_), index, 0};
+        case PLOT_MINE: return {cyc(beta, key_km_), -d2, index, 0};
+        case PLOT_CHAPTER: return {gate_dist(beta), d2, index, 0};
         case PLOT_TEMPLE: return {d2, index, 0, 0};
         case PLOT_GUILD: return {gate_dist(beta), d2, index, 0};
         case PLOT_ORDER: return {gate_dist(beta), -d2, index, 0};
@@ -461,7 +482,19 @@ std::array<std::int64_t, 4> Builder::frontage_key(int use, PlanVec s, bool squar
 std::array<std::int64_t, 4> Builder::ray_key(int use, PlanVec s, std::int64_t rho, int k) const {
     const std::int64_t d2 = plan_len2(s - c_);
     switch (use) {
-        case PLOT_SEAT: return {-h(s), rho, k, 0};
+        case PLOT_SEAT:
+        case PLOT_OLD_SEAT:
+        case PLOT_GREAT: {
+            // P6-08c 10.7.3: ray slots get band 1 or 2 (0 with n = 0); with n = 0 the 0.55.0 keys
+            const std::int64_t b = band(s, false);
+            return in_.tuning.seat_near_permille == 0 ? std::array<std::int64_t, 4>{-h(s), rho, k, 0}
+                                                      : std::array<std::int64_t, 4>{b, -h(s), rho, k};
+        }
+        case PLOT_SHRINE: return {rho, k, 0, 0};
+        case PLOT_SANCTUM: return {-rho, k, 0, 0};
+        case PLOT_HARBOUR: return {cyc(k, key_kg_), plan_len2(s - key_g_), k, 0};
+        case PLOT_MINE: return {cyc(k, key_km_), -rho, k, 0};
+        case PLOT_CHAPTER: return {gate_dist(k), rho, k, 0};
         case PLOT_TEMPLE: return {d2, k, 0, 0};
         case PLOT_GUILD: return {gate_dist(k), d2, k, 0};
         case PLOT_ORDER: return {gate_dist(k), -rho, k, 0};
@@ -587,7 +620,9 @@ std::optional<Line> Builder::find_access(const Plot& p, unsigned mask, bool squa
                 return false;
             }
             return std::none_of(plots_.begin(), plots_.end(),
-                                [s](const Plot& o) { return plan_strictly_inside(o.c, s); });
+                                [s](const Plot& o) { return plan_strictly_inside(o.c, s); }) &&
+                   std::none_of(towers_.begin(), towers_.end(),  // P6-08c invariant 10: no street inside a tower
+                                [s](const Tower& o) { return plan_strictly_inside(o.plot.c, s); });
         });
         if (ok) {
             return Line{seg, STREET_ACCESS, std::max<std::int64_t>(2, f_.street - 2), 0, ps_.founder_race};
@@ -769,11 +804,7 @@ bool Builder::floor_steps(std::span<const std::int64_t> sizes, bool at_centre) {
         }
         sort_slots(slots);
         for (Slot& s : slots) {
-            if (!slot_fits(s.plot, false) || s.plot.below) {
-                continue;
-            }
-            if (std::optional<Line> l = find_access(s.plot, MAIN_ONLY, false)) {
-                commit_plot(s.plot, PLOT_SQUARE, 0, race, std::move(l), std::nullopt);
+            if (try_floor_slot(s)) {
                 return true;
             }
         }
@@ -796,14 +827,35 @@ bool Builder::floor_steps(std::span<const std::int64_t> sizes, bool at_centre) {
         }
         sort_slots(slots);
         for (Slot& s : slots) {
-            if (!slot_fits(s.plot, false) || s.plot.below) {
-                continue;
-            }
-            if (std::optional<Line> l = find_access(s.plot, MAIN_ONLY, false)) {
-                commit_plot(s.plot, PLOT_SQUARE, 0, race, std::move(l), std::nullopt);
+            if (try_floor_slot(s)) {
                 return true;
             }
         }
+    }
+    return false;
+}
+
+// 6.1 steps (iii) and (iv): a surface slot with an access lane to a main
+// street; P6-08c 10.2 (c): for a below kit with frontage, a slot inside the
+// footprint but not all built is a below square with a tunnel.
+bool Builder::try_floor_slot(Slot& s) {
+    const bool below_ok = below_kit_ && frontage_;
+    if (!slot_fits(s.plot, below_ok)) {
+        return false;
+    }
+    if (s.plot.below) {
+        if (!below_ok) {
+            return false;
+        }
+        if (std::optional<Line> t = find_tunnel(s.plot)) {
+            commit_plot(s.plot, PLOT_SQUARE, 0, ps_.founder_race, std::nullopt, std::move(t));
+            return true;
+        }
+        return false;
+    }
+    if (std::optional<Line> l = find_access(s.plot, MAIN_ONLY, false)) {
+        commit_plot(s.plot, PLOT_SQUARE, 0, ps_.founder_race, std::move(l), std::nullopt);
+        return true;
     }
     return false;
 }
@@ -896,6 +948,15 @@ void Builder::landmarks_b() {
                 if (!street_clear(c) || !dry_1m(c)) {
                     return false;
                 }
+                // P6-08c (impl note): nor on a tower
+                Plot probe;
+                probe.c = c;
+                if (!plot_points_all(probe, [this](std::size_t ri0, PlanVec) {
+                        return std::none_of(towers_.begin(), towers_.end(),
+                                            [this, ri0](const Tower& tw) { return r_plot_[ri0] == tw.plot.owner; });
+                    })) {
+                    return false;
+                }
                 return std::none_of(bridges_.begin(), bridges_.end(), [&c](const Line& b) {
                     const std::vector<PlanVec> bs = sample_polyline(b.points).samples;
                     return std::any_of(bs.begin(), bs.end(), [&c](PlanVec s) { return plan_strictly_inside(c, s); });
@@ -933,6 +994,8 @@ void Builder::landmarks_b() {
     if (seat_civ != 0 && !place(PLOT_SEAT, t.seat[kind], seat_civ, ps_.owner_race)) {
         bool placed = false;
         std::optional<std::pair<std::size_t, Plot>> old;
+        // P6-08c 17 (A4): the square's access lane and tunnel leave with it (their raster marks stay)
+        std::vector<std::pair<std::size_t, Line>> old_lanes, old_tunnels;
         if (square_owner_ != 0) {
             for (std::size_t i = 0; i < plots_.size(); ++i) {
                 if (plots_[i].owner == square_owner_) {
@@ -941,6 +1004,17 @@ void Builder::landmarks_b() {
                     break;
                 }
             }
+            const auto take = [this](std::vector<Line>& v, std::vector<std::pair<std::size_t, Line>>& out) {
+                for (std::size_t i = v.size(); i-- > 0;) {
+                    if (v[i].ref == square_owner_) {
+                        out.emplace_back(i, v[i]);
+                        v.erase(v.begin() + static_cast<std::ptrdiff_t>(i));
+                    }
+                }
+                std::reverse(out.begin(), out.end());
+            };
+            take(access_, old_lanes);
+            take(tunnels_, old_tunnels);
             unmark_plot(square_owner_);
             square_owner_ = 0;
             placed = place_at_square(t.seat[kind], seat_civ, ps_.owner_race);
@@ -957,6 +1031,17 @@ void Builder::landmarks_b() {
             plots_.insert(plots_.begin() + static_cast<std::ptrdiff_t>(old->first), old->second);
             mark_plot(old->second, old->second.owner);
             square_owner_ = old->second.owner;
+            for (auto& [i, l] : old_lanes) {
+                access_.insert(access_.begin() + static_cast<std::ptrdiff_t>(i), l);
+            }
+            for (auto& [i, l] : old_tunnels) {
+                tunnels_.insert(tunnels_.begin() + static_cast<std::ptrdiff_t>(i), l);
+            }
+            if (!old_lanes.empty()) {
+                index_streets();
+            }
+        } else if (!old_lanes.empty()) {
+            index_streets();
         }
         out_.unplaced += placed ? 0 : 1;
     }
@@ -971,6 +1056,21 @@ void Builder::landmarks_b() {
                 ++out_.unplaced;
             }
         }
+    }
+    // P6-08c 10.7.2: the extended list, then 10.7.4 the great building
+    for (const ExtraLandmark& e : extra_landmarks(seat_civ)) {
+        key_kg_ = e.kg;
+        key_g_ = e.g;
+        key_km_ = e.km;
+        if (!place(e.use, e.side, e.ref, e.race)) {
+            ++out_.unplaced;
+        }
+    }
+    if (t.great[kind] == 1 && f_.great > 0 && !has_history_landmark()) {
+        const bool placed = place_frontage(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race) ||
+                            place_rays(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race, t.slot, MAIN_ONLY) ||
+                            (wide && place_rays(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race, WIDE, MAIN_ONLY));
+        out_.great_missed += placed ? 0 : 1;
     }
 }
 
@@ -1044,97 +1144,127 @@ std::int64_t Builder::district_race(PlanVec p) const {
 }
 
 void Builder::lots() {
-    const std::int64_t lw = f_.lot_w, ld = f_.lot_d;
-    if (lw <= 0) {
+    if (f_.lot_w <= 0) {
         return;
     }
-    const std::int64_t run_max = in_.tuning.lot_run_max;
     for (std::size_t si = 0; si < streets_.size(); ++si) {
-        const Line& st = streets_[si];
-        if (st.use != STREET_MAIN && st.use != STREET_RING && st.use != STREET_GRID && st.use != STREET_LANE) {
+        const int u = streets_[si].use;
+        if (u != STREET_MAIN && u != STREET_RING && u != STREET_GRID && u != STREET_LANE && u != STREET_ARC) {
             continue;
         }
-        // Integration reading R-7: a chord of equal D16 bearing may leave its street (a kinked run), so the row as
-        // stored must also front the street piece (3), as invariant 12 asks.
-        const std::vector<PlanVec> st_samples = sample_polyline(st.points).samples;
-        // chords: maximal runs of non-zero segments of equal bearing
-        std::vector<std::pair<PlanVec, PlanVec>> chords;
-        int bearing = -1;
-        for (std::size_t v = 0; v + 1 < st.points.size(); ++v) {
-            const PlanVec d = st.points[v + 1] - st.points[v];
-            if (d == PlanVec{}) {
-                continue;
-            }
-            const int b = plan_bearing(d);
-            if (!chords.empty() && b == bearing) {
-                chords.back().second = st.points[v + 1];
-            } else {
-                chords.emplace_back(st.points[v], st.points[v + 1]);
-                bearing = b;
-            }
+        // P6-08c 10.11: the line key is the piece's position among the kind-5 parts (streets_ comes first)
+        lay_rows(streets_[si].points, streets_[si].width, static_cast<std::int64_t>(si), false, si);
+    }
+}
+
+// 7 step 3 (surface) or P6-08c 10.10.2 (below): the acceptance of a lot
+// quadrilateral; cur is the raster owner of the current run (0 none).
+bool Builder::lot_fits(const Plot& lot, int cur, bool below, const std::vector<PlanVec>& line_samples,
+                       std::int64_t width) const {
+    for (const PlanVec v : lot.c) {
+        if (below ? !inside(v) : !built(v)) {
+            return false;
         }
-        const std::int64_t e = (st.width + 1) / 2 + 1;
-        for (const auto& [a, b] : chords) {
-            const PlanVec ab = b - a;
-            const std::int64_t len = plan_isqrt(plan_len2(ab));
+    }
+    if (!street_clear(lot.c)) {
+        return false;
+    }
+    if (!plot_points_all(lot, [this, cur, below](std::size_t r, PlanVec q) {
+            return r_inside_[r] != 0U && (!below || !built(q)) && r_dry_[r] != 0U && r_reserved_[r] == 0U &&
+                   r_mark_[r] == 0U && (r_plot_[r] == 0 || (cur != 0 && r_plot_[r] == cur));
+        })) {
+        return false;
+    }
+    // R-3 (L-B6); R-7: the row fronts its line (a gallery at n = tunnel + 2 front_m)
+    return dry_1m(lot.c) && plan_fronts_line(lot.c, line_samples, width, in_.tuning.front_m);
+}
+
+// 7 steps 1 to 4 on one line (a street piece, or P6-08c a gallery).
+void Builder::lay_rows(const std::vector<PlanVec>& points, std::int64_t width, std::int64_t line_key, bool below,
+                       std::size_t line) {
+    const std::int64_t run_max = in_.tuning.lot_run_max;
+    const std::int64_t v = f_.lot_vary;
+    const std::uint64_t lot_key = v > 0 ? stream_key(in_.seed, streams::derive_plans_lot) : 0U;
+    // Integration reading R-7: a chord of equal D16 bearing may leave its street (a kinked run), so the row as
+    // stored must also front the street piece (3), as invariant 12 asks.
+    const std::vector<PlanVec> line_samples = sample_polyline(points).samples;
+    // chords: maximal runs of non-zero segments of equal bearing
+    std::vector<std::pair<PlanVec, PlanVec>> chords;
+    int bearing = -1;
+    for (std::size_t q = 0; q + 1 < points.size(); ++q) {
+        const PlanVec d = points[q + 1] - points[q];
+        if (d == PlanVec{}) {
+            continue;
+        }
+        const int b = plan_bearing(d);
+        if (!chords.empty() && b == bearing) {
+            chords.back().second = points[q + 1];
+        } else {
+            chords.emplace_back(points[q], points[q + 1]);
+            bearing = b;
+        }
+    }
+    const std::int64_t e = (width + 1) / 2 + 1;
+    for (std::size_t ci = 0; ci < chords.size(); ++ci) {
+        const auto& [a, b] = chords[ci];
+        const PlanVec ab = b - a;
+        const std::int64_t len = plan_isqrt(plan_len2(ab));
+        const int d = plan_bearing(ab);
+        for (const int sigma : {4, -4}) {
+            std::int64_t lw = f_.lot_w, ld = f_.lot_d;
+            if (v > 0) {  // P6-08c 10.11
+                const std::uint64_t x = history::draw(lot_key, encode_i64(ps_.id), encode_i64(line_key),
+                                                      static_cast<std::uint64_t>(ci), sigma == 4 ? 0U : 1U);
+                const auto span = static_cast<std::uint64_t>(2 * v + 1);
+                lw = std::max<std::int64_t>(4, f_.lot_w + static_cast<std::int64_t>(x % span) - v);
+                ld = std::max<std::int64_t>(4, f_.lot_d + static_cast<std::int64_t>((x / span) % span) - v);
+            }
             const std::int64_t ns = len / lw;
             if (ns == 0) {
                 continue;
             }
-            const int d = plan_bearing(ab);
             const auto f_at = [&](std::int64_t l) {
                 return a + PlanVec{plan_rnd(ab.x * l * lw, len), plan_rnd(ab.y * l * lw, len)};
             };
-            for (const int sigma : {4, -4}) {
-                const PlanVec near = plan_off(e, d + sigma), far = plan_off(e + ld, d + sigma);
-                int run = 0;               // raster owner of the current run (0: none)
-                std::int64_t run_first = 0, run_len = 0;
-                const auto flush = [&]() {
-                    for (std::int64_t l0 = run_first; l0 < run_first + run_len; l0 += run_max) {
-                        const std::int64_t last = std::min(run_first + run_len, l0 + run_max) - 1;
-                        LotRow row;
-                        row.c = {f_at(l0) + near, f_at(last + 1) + near, f_at(last + 1) + far, f_at(l0) + far};
-                        row.n = last - l0 + 1;
-                        row.street = si;
-                        row.race = district_race(PlanVec{plan_rnd(row.c[0].x + row.c[1].x, 2),
-                                                         plan_rnd(row.c[0].y + row.c[1].y, 2)});
-                        lots_.push_back(row);
-                    }
-                    run = 0;
-                    run_len = 0;
-                };
-                for (std::int64_t l = 0; l < ns; ++l) {
-                    // Integration reading R-5: the tests are made on the row as it would be stored if it ended with
-                    // lot l (from the first lot of its row, F_rs, to F_{l+1}); the stored row is not exactly the union
-                    // of its lots (rnd), so a row could otherwise hold a wet, reserved or street sample point.
-                    const std::int64_t rs = run_len > 0 ? run_first + run_len / run_max * run_max : l;
-                    Plot lot;
-                    lot.c = {f_at(rs) + near, f_at(l + 1) + near, f_at(l + 1) + far, f_at(rs) + far};
-                    const int cur = run;
-                    bool fits = std::all_of(lot.c.begin(), lot.c.end(), [this](PlanVec v) { return built(v); }) &&
-                                street_clear(lot.c);
-                    fits = fits && plot_points_all(lot, [this, cur](std::size_t r, PlanVec) {
-                               return r_inside_[r] != 0U && r_dry_[r] != 0U && r_reserved_[r] == 0U &&
-                                      r_mark_[r] == 0U && (r_plot_[r] == 0 || (cur != 0 && r_plot_[r] == cur));
-                           });
-                    fits = fits && dry_1m(lot.c);  // R-3 (L-B6)
-                    fits = fits && plan_fronts_line(lot.c, st_samples, st.width, in_.tuning.front_m);  // R-7
-                    if (!fits) {
-                        if (run_len > 0) {
-                            flush();
-                        }
-                        continue;
-                    }
-                    if (run == 0) {
-                        run = next_owner_++;
-                        run_first = l;
-                    }
-                    mark_plot(lot, run);
-                    ++run_len;
+            const PlanVec near = plan_off(e, d + sigma), far = plan_off(e + ld, d + sigma);
+            int run = 0;  // raster owner of the current run (0: none)
+            std::int64_t run_first = 0, run_len = 0;
+            const auto flush = [&]() {
+                for (std::int64_t l0 = run_first; l0 < run_first + run_len; l0 += run_max) {
+                    const std::int64_t last = std::min(run_first + run_len, l0 + run_max) - 1;
+                    LotRow row;
+                    row.c = {f_at(l0) + near, f_at(last + 1) + near, f_at(last + 1) + far, f_at(l0) + far};
+                    row.n = last - l0 + 1;
+                    row.street = line;
+                    row.below = below;
+                    row.race = district_race(
+                        PlanVec{plan_rnd(row.c[0].x + row.c[1].x, 2), plan_rnd(row.c[0].y + row.c[1].y, 2)});
+                    lots_.push_back(row);
                 }
-                if (run_len > 0) {
-                    flush();
+                run = 0;
+                run_len = 0;
+            };
+            for (std::int64_t l = 0; l < ns; ++l) {
+                // Integration reading R-5: the tests are made on the row as it would be stored if it ended with
+                // lot l (from the first lot of its row, F_rs, to F_{l+1}).
+                const std::int64_t rs = run_len > 0 ? run_first + run_len / run_max * run_max : l;
+                Plot lot;
+                lot.c = {f_at(rs) + near, f_at(l + 1) + near, f_at(l + 1) + far, f_at(rs) + far};
+                if (!lot_fits(lot, run, below, line_samples, width)) {
+                    if (run_len > 0) {
+                        flush();
+                    }
+                    continue;
                 }
+                if (run == 0) {
+                    run = next_owner_++;
+                    run_first = l;
+                }
+                mark_plot(lot, run);
+                ++run_len;
+            }
+            if (run_len > 0) {
+                flush();
             }
         }
     }
@@ -1162,12 +1292,14 @@ void Builder::reach_counts() {
     const std::vector<std::vector<PlanVec>> samples = reach_samples(shapes);
     for (std::size_t i = 0; i < shapes.size(); ++i) {
         const int u = shapes[i].use;
-        if (shapes[i].kind != PART_PLOT || !((u >= PLOT_SEAT && u <= PLOT_LIBRARY) || (u >= PLOT_MARKET && u <= PLOT_WAYSHRINE))) {
+        // P6-08c 3: uses 24 to 30 join both counters
+        const bool lm = (u >= PLOT_SEAT && u <= PLOT_LIBRARY) || (u >= PLOT_SHRINE && u <= PLOT_GREAT);
+        if (shapes[i].kind != PART_PLOT || !(lm || (u >= PLOT_MARKET && u <= PLOT_WAYSHRINE))) {
             continue;
         }
         const PlanReach reach = plot_reach(shapes, samples, i, c_, in_.tuning.front_m);
         out_.unreached += reach == PlanReach::none ? 1 : 0;
-        out_.by_access += reach == PlanReach::access && u <= PLOT_LIBRARY ? 1 : 0;
+        out_.by_access += reach == PlanReach::access && lm ? 1 : 0;
     }
 }
 

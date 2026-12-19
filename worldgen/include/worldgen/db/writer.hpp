@@ -680,6 +680,10 @@ struct PlanKitRow {
     std::int64_t lot_w = 0, lot_d = 0;
     std::vector<std::uint8_t> civic;  // 6 u16 little-endian
     std::int64_t tunnel = 0;
+    // Schema 32 (P6-08c 15.2)
+    std::int64_t terrace_mm = 0, gate_only_mm = 0, gate_only_m = 0, court_m2k = 0, court_max = 0, galleries = 0,
+                 arc = 0, arc_2 = 0, tunnel_loops = 0, trunk_gap_m = 0, trunk_m = 0, tower_every = 0, tower_m = 0,
+                 grid_main = 0, veil_m = 0, veil_welcome_m = 0, lot_vary = 0, great = 0, great_m = 0;
 
     friend bool operator==(const PlanKitRow&, const PlanKitRow&) = default;
 };
@@ -687,6 +691,7 @@ struct SitePlanRow {
     std::int64_t id = 0, owner_type = 0, owner_id = 0, kit = 0, owner_kit = 0, year = 0, anchor_x = 0, anchor_y = 0,
                  unit = 0, cx = 0, cy = 0, radius = 0, axis = 0, walled = 0, decay = 0, ruin = 0, stone = 0,
                  clear_inner = 0, clear_outer = 0, layout_seed = 0;
+    std::int64_t veil = 0, veil_welcome = 0;  // schema 32 (P6-08c 15.2)
 
     friend bool operator==(const SitePlanRow&, const SitePlanRow&) = default;
 };

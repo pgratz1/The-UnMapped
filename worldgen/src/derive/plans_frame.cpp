@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <cstdint>
 #include <limits>
+#include <optional>
 #include <span>
 #include <utility>
 #include <vector>
@@ -370,6 +371,7 @@ void Builder::rays() {
         out_.rays_cut += r < nominal[k] ? 1 : 0;
         v_[k] = c_ + plan_off(r, static_cast<std::int64_t>(k));
     }
+    nominal_ = nominal;
 }
 
 bool Builder::inside_star(PlanVec c, const std::array<PlanVec, 16>& v, PlanVec p) noexcept {
@@ -421,8 +423,9 @@ void Builder::recentre() {
         std::array<std::int64_t, 16> wk{}, r{};
         std::array<PlanVec, 16> v{};
         std::int64_t rays_cut = 0;
+        std::array<std::int64_t, 16> nominal{};
     };
-    const auto save = [this]() { return State{c_, gates_, k0_, wk_, r_, v_, out_.rays_cut}; };
+    const auto save = [this]() { return State{c_, gates_, k0_, wk_, r_, v_, out_.rays_cut, nominal_}; };
     const State first = save();
     State best = first;
     std::int64_t best_fill = f0;
@@ -458,20 +461,76 @@ void Builder::recentre() {
     r_ = best.r;
     v_ = best.v;
     out_.rays_cut = best.rays_cut;
+    nominal_ = best.nominal;
     out_.recentred = moved ? 1 : 0;
+}
+
+// --- P6-08c 10.9: the needle cap ------------------------------------------------------------------
+
+void Builder::needle_cap() {
+    const PlansTuning& t = in_.tuning;
+    if (t.needle_permille <= 0 || t.sliver_permille <= 0 || fill_now() >= t.sliver_permille) {
+        return;
+    }
+    std::array<std::int64_t, 16> sorted = r_;
+    std::stable_sort(sorted.begin(), sorted.end());
+    const std::int64_t m = sorted[7];
+    const std::int64_t cap = std::max(m * t.needle_permille / 1000, t.needle_floor_m) / 2 * 2;
+    bool changed = false;
+    for (std::size_t k = 0; k < 16; ++k) {
+        if (r_[k] > cap) {
+            const bool was_cut = r_[k] < nominal_[k];
+            r_[k] = cap;
+            changed = true;
+            out_.rays_cut += !was_cut && r_[k] < nominal_[k] ? 1 : 0;
+            v_[k] = c_ + plan_off(r_[k], static_cast<std::int64_t>(k));
+        }
+    }
+    out_.needle_capped = changed ? 1 : 0;
 }
 
 // --- 8 ---------------------------------------------------------------------------------------------
 
 void Builder::build_ring() {
+    // P6-08c 10.2 (a): the court by population.
+    above_ = f_.above;
+    if (f_.above < 1000 && f_.court_m2k > 0) {
+        const std::int64_t rc = plan_isqrt(ps_.population * f_.court_m2k / 3142);
+        above_ = std::clamp(rc * 1000 / std::max<std::int64_t>(ps_.r, 1), f_.above, f_.court_max);
+    }
     for (std::size_t k = 0; k < 16; ++k) {
-        std::int64_t b = f_.above == 1000 ? r_[k] : r_[k] * f_.above / 1000 / 2 * 2;
+        std::int64_t b = above_ == 1000 ? r_[k] : r_[k] * above_ / 1000 / 2 * 2;
         if (ps_.walled) {
             b = std::max<std::int64_t>(0, b - w_kit_.wall_inset);
         }
         b_[k] = b;
         w_[k] = c_ + plan_off(b, static_cast<std::int64_t>(k));
         k_[k] = c_ + plan_off(r_[k] * f_.core / 1000, static_cast<std::int64_t>(k));
+    }
+    court_and_gate_only();
+}
+
+// P6-08c 10.2 (b): a hold on steep ground is only its gate.
+void Builder::court_and_gate_only() {
+    if (f_.gate_only_mm <= 0 || f_.above >= 1000) {
+        return;
+    }
+    std::int64_t lo = h(c_), hi = lo;
+    for (std::size_t k = 0; k < 16; ++k) {
+        if (b_[k] > 0) {
+            const std::int64_t hk = h(w_[k]);
+            lo = std::min(lo, hk);
+            hi = std::max(hi, hk);
+        }
+    }
+    if (hi - lo < f_.gate_only_mm) {
+        return;
+    }
+    gate_only_ = true;
+    out_.gate_only = 1;
+    for (std::size_t k = 0; k < 16; ++k) {
+        b_[k] = std::min(b_[k], f_.gate_only_m);
+        w_[k] = c_ + plan_off(b_[k], static_cast<std::int64_t>(k));
     }
 }
 
@@ -535,7 +594,7 @@ bool Builder::entry_gate_on(int ray) const noexcept {
 }
 
 void Builder::walls() {
-    if (!ps_.walled) {
+    if (!ps_.walled || gate_only_) {  // P6-08c 10.2 (b): the gate is cut in rock
         return;
     }
     if (std::all_of(w_.begin(), w_.end(), [this](PlanVec p) { return p == c_; })) {
@@ -622,6 +681,38 @@ std::vector<PlanVec> Builder::walk_main(PlanVec g, int ray) const {
     return pts;
 }
 
+// P6-08c 10.6: G, the corner Q on the grid direction a1 through C, then C.
+std::optional<std::vector<PlanVec>> Builder::l_street(PlanVec g) const {
+    const PlanVec to_c = c_ - g;
+    int a1 = k0_;
+    std::int64_t best = 0;
+    for (int i = 0; i < 4; ++i) {
+        const int a = static_cast<int>(plan_mod(k0_ + 4 * i, 16));
+        const std::size_t d = plan_dir(a);
+        const std::int64_t dot = to_c.x * D16_DX[d] + to_c.y * D16_DY[d];
+        if (i == 0 || dot > best) {
+            a1 = a;
+            best = dot;
+        }
+    }
+    const PlanVec q = g + plan_off(plan_rnd(best, 1024), a1);
+    std::vector<PlanVec> pts{g};
+    if (q != g && q != c_) {
+        pts.push_back(q);
+    }
+    if (c_ != g) {
+        pts.push_back(c_);
+    }
+    if (pts.size() < 2U) {
+        return std::nullopt;
+    }
+    const Sampled sm = sample_polyline(pts);
+    if (!std::all_of(sm.samples.begin(), sm.samples.end(), [this](PlanVec p) { return built(p) && !open_water(p); })) {
+        return std::nullopt;
+    }
+    return pts;
+}
+
 void Builder::store_street(const std::vector<PlanVec>& pts, bool closed, int use, std::int64_t width,
                            std::int64_t ref) {
     if (pts.size() < 2) {
@@ -642,7 +733,12 @@ void Builder::streets() {
     sq_ = sq >= 6 ? sq : 0;
     for (const Gate& g : gates_) {
         const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
-        store_street(walk_main(gk, g.ray), false, STREET_MAIN, main_width(g.cls), g.ref);
+        // P6-08c 10.6: an L-street along the grid when it is laid on built dry ground
+        std::optional<std::vector<PlanVec>> l;
+        if (f_.grid_main == 1 && f_.grid > 0) {
+            l = l_street(gk);
+        }
+        store_street(l ? *l : walk_main(gk, g.ray), false, STREET_MAIN, main_width(g.cls), g.ref);
         for (const auto& [site, q] : g.harbours) {
             if (!inside(q)) {
                 store_street({q, gk}, false, STREET_QUAY, main_width(2), site);

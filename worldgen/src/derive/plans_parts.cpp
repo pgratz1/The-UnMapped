@@ -96,7 +96,8 @@ bool Builder::reserved_cell_at(PlanVec p) const noexcept {
 }
 
 bool Builder::in_any_plot(PlanVec p) const noexcept {
-    return std::any_of(plots_.begin(), plots_.end(), [p](const Plot& q) { return in_plot(q.c, p); });
+    return std::any_of(plots_.begin(), plots_.end(), [p](const Plot& q) { return in_plot(q.c, p); }) ||
+           std::any_of(towers_.begin(), towers_.end(), [p](const Tower& q) { return in_plot(q.plot.c, p); });
 }
 
 // 10 (1): the samples of streets_[first_street..] and bridges_[first_bridge..].
@@ -230,7 +231,7 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
             continue;
         }
         bool found = false;
-        std::array<std::int64_t, 3> best_key{};
+        std::array<std::int64_t, 4> best_key{};
         Plot best;
         for (const std::int64_t rho : rhos) {
             for (int k = 0; k < 16; ++k) {
@@ -249,13 +250,18 @@ bool Builder::place_slot(int use, std::int64_t a, std::int64_t ref, std::int64_t
                         gate_d = std::min(gate_d, cyc(k, g.ray));
                     }
                 }
-                std::array<std::int64_t, 3> key{};
+                std::array<std::int64_t, 4> key{};
                 switch (use) {
-                    case PLOT_SEAT: key = {-h(s), rho, k}; break;
-                    case PLOT_TEMPLE: key = {plan_len2(s - c_), k, 0}; break;
-                    case PLOT_GUILD: key = {gate_d, plan_len2(s - c_), k}; break;
-                    case PLOT_ORDER: key = {gate_d, -rho, k}; break;
-                    default: key = {-rho, k, 0}; break;
+                    case PLOT_SEAT: key = {-h(s), rho, k, 0}; break;
+                    case PLOT_TEMPLE: key = {plan_len2(s - c_), k, 0, 0}; break;
+                    case PLOT_GUILD: key = {gate_d, plan_len2(s - c_), k, 0}; break;
+                    case PLOT_ORDER: key = {gate_d, -rho, k, 0}; break;
+                    case PLOT_LIBRARY:
+                    case PLOT_BURIAL: key = {-rho, k, 0, 0}; break;
+                    default: key = ray_key(use, s, rho, k); break;  // P6-08c 10.7.2 and 10.7.4
+                }
+                if (use == PLOT_SEAT && in_.tuning.seat_near_permille > 0) {  // 10.7.3
+                    key = {band(s, false), -h(s), rho, k};
                 }
                 if (!found || key < best_key) {
                     found = true;
@@ -357,6 +363,18 @@ void Builder::landmarks() {
                 ++out_.unplaced;
             }
         }
+    }
+    // P6-08c 10.7.2 and 10.7.4 (frontage 0: P6-08 11.2's stages 1 and 2)
+    for (const ExtraLandmark& e : extra_landmarks(seat_civ)) {
+        key_kg_ = e.kg;
+        key_g_ = e.g;
+        key_km_ = e.km;
+        if (!place(e.use, e.side, e.ref, e.race)) {
+            ++out_.unplaced;
+        }
+    }
+    if (t.great[kind] == 1 && f_.great > 0 && !has_history_landmark()) {
+        out_.great_missed += place(PLOT_GREAT, f_.great_m, f_.great, ps_.founder_race) ? 0 : 1;
     }
 }
 
@@ -531,6 +549,7 @@ void Builder::lanes() {
             continue;
         }
         ++out_.lanes_kept;
+        lane_rays_.push_back(k);  // P6-08c 10.3: a spoke
         streets_.push_back(Line{std::move(pts), STREET_LANE, w, 0, ps_.founder_race});
         lay(streets_.back());
         mark_lines(streets_.size() - 1, bridges_.size());
@@ -634,7 +653,7 @@ void Builder::add_part(int kind, int use, std::int64_t race, std::int64_t width,
     row.kind = kind;
     row.use = use;
     row.race = race;
-    row.width = (kind >= PART_WALL && kind <= PART_BRIDGE) || kind == PART_TUNNEL ? width : 0;
+    row.width = (kind >= PART_WALL && kind <= PART_BRIDGE) || kind == PART_TUNNEL || kind == PART_TRUNK ? width : 0;
     row.ref = ref;
     row.points = encode_plan_points(pts);
     out_.parts.push_back(std::move(row));
@@ -685,6 +704,9 @@ void Builder::row_values() {
     r.clear_outer = w_kit_.thin * outer / 1000;
     const std::uint64_t u = history::draw(stream_key(in_.seed, streams::derive_plans_layout), 0, encode_i64(ps_.id), 0, 0);
     r.layout_seed = u < (std::uint64_t{1} << 63U) ? static_cast<std::int64_t>(u) : -static_cast<std::int64_t>(~u) - 1;
+    // P6-08c 11: the veil of the owner kit while the plan stands at E
+    r.veil = !out_.empty && decay == 0 && w_kit_.veil_m > 0 ? w_kit_.veil_m : 0;
+    r.veil_welcome = r.veil > 0 ? std::max(r.veil, w_kit_.veil_welcome_m) : 0;
 }
 
 PlanResult Builder::build() {
@@ -710,23 +732,25 @@ PlanResult Builder::build() {
         row_values();
         return std::move(out_);
     }
-    // 5.5: the order within a plan
-    build_ring();
+    // P6-08c 10.0: the order within a plan
+    needle_cap();         // 2
+    build_ring();         // 3: with the court (10.2 a) and gate-only (10.2 b)
     field_gates();
     walls();
-    streets();
+    streets();            // 4: with L-streets (10.6)
     bridges_from(0);
-    raster();
+    raster();             // 5
     index_streets();
-    square();
-    floor_square(false);  // P6-08b 6.1
+    towers();             // 10.5
+    square();             // 6
+    floor_square(false);  // P6-08b 6.1 with 10.2 (c)
     if (frontage_) {
-        landmarks_b();    // P6-08b 5.2 to 5.5
+        landmarks_b();    // 7: P6-08b 5.2 to 5.5, 10.7
     } else {
         landmarks();
     }
-    civic();              // P6-08b 6.2
-    {
+    civic();              // 8: P6-08b 6.2
+    {                     // 9
         const std::size_t first_bridge = bridges_.size();
         grid();
         bridges_from(grid_first_);
@@ -741,13 +765,22 @@ PlanResult Builder::build() {
             index_line(streets_[i]);
         }
     }
+    arcs();               // 10.3
+    galleries();          // 10: 10.10.1
     sector_races();
-    lots();  // P6-08b 7
+    lots();               // 11: P6-08b 7 with 10.11
+    for (std::size_t g = 0; g < galleries_.size(); ++g) {  // 10.10.2
+        lay_rows(galleries_[g].points, galleries_[g].width, 4096 + static_cast<std::int64_t>(g), true, g);
+    }
+    trunk_rings();        // 12: 10.4
+    dwelling_floor();     // 13: 10.12
+    loops();              // 14: 10.8
+    terraces();           // 10.1
     // P6-08b 5.1: bridges from the final street pieces (their raster marks
     // were made from the streets of 9.1 to 9.3 and the grid, as before).
     bridges_.clear();
     bridges_from(0);
-    // assembly in seq order (13, P6-08b 14)
+    // assembly in seq order (13, P6-08b 14, P6-08c 14)
     std::vector<std::int64_t> plot_seq;  // by plot index
     const auto seq_of_owner = [this, &plot_seq](std::int64_t owner) {
         for (std::size_t i = 0; i < plots_.size(); ++i) {
@@ -755,19 +788,22 @@ PlanResult Builder::build() {
                 return plot_seq[i];
             }
         }
-        return std::int64_t{0};
+        throw FatalError("plans: part of a removed plot");  // P6-08c 17 (A4)
     };
     add_part(PART_FOOTPRINT, 0, ps_.founder_race, 0, 0, v_);
     if (f_.above < 1000) {
         std::array<PlanVec, 16> s{};
         for (std::size_t k = 0; k < 16; ++k) {
-            s[k] = c_ + plan_off(r_[k] * f_.above / 1000 / 2 * 2, static_cast<std::int64_t>(k));
+            // P6-08c 10.2: the court a_s; a gate-only plan's surface is its build ring
+            s[k] = gate_only_ ? w_[k] : c_ + plan_off(r_[k] * above_ / 1000 / 2 * 2, static_cast<std::int64_t>(k));
         }
         add_part(PART_SURFACE, 0, ps_.founder_race, 0, 0, s);
     }
+    const std::int64_t first_wall = static_cast<std::int64_t>(out_.parts.size()) + 1;
     for (const Line& l : walls_) {
         add_part(PART_WALL, l.use, l.race, l.width, 0, l.points);
     }
+    const std::int64_t first_gate = static_cast<std::int64_t>(out_.parts.size()) + 1;
     gates();
     const std::int64_t first_street = static_cast<std::int64_t>(out_.parts.size()) + 1;
     {
@@ -797,9 +833,26 @@ PlanResult Builder::build() {
     for (const Line& l : tunnels_) {
         add_part(PART_TUNNEL, l.use, l.race, l.width, seq_of_owner(l.ref), l.points);
     }
+    for (const Line& l : loops_) {
+        add_part(PART_TUNNEL, l.use, l.race, l.width, seq_of_owner(l.ref), l.points);
+    }
+    const std::int64_t first_gallery = static_cast<std::int64_t>(out_.parts.size()) + 1;
+    for (const Line& l : galleries_) {
+        add_part(PART_TUNNEL, l.use, l.race, l.width, 0, l.points);
+    }
     for (const LotRow& r : lots_) {
-        add_part(PART_LOT_ROW, static_cast<int>(r.n), r.race, 0, first_street + static_cast<std::int64_t>(r.street),
-                 r.c);
+        const std::int64_t ref = (r.below ? first_gallery : first_street) + static_cast<std::int64_t>(r.street);
+        add_part(PART_LOT_ROW, static_cast<int>(r.n), r.race, 0, ref, r.c);
+    }
+    for (const auto& [j, pts] : terraces_) {
+        add_part(PART_TERRACE, 1, ps_.founder_race, 0, j, pts);
+    }
+    for (const TrunkRing& t : trunks_) {
+        add_part(PART_TRUNK, static_cast<int>(t.j), ps_.founder_race, f_.trunk_m, 0, t.points);
+    }
+    for (const Tower& t : towers_) {
+        const std::int64_t ref = (t.use == TOWER_GATE ? first_gate : first_wall) + static_cast<std::int64_t>(t.ref);
+        add_part(PART_TOWER, t.use, ps_.owner_race, 0, ref, t.plot.c);
     }
     reach_counts();
     row_values();

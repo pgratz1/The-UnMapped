@@ -62,6 +62,8 @@ PlanRow row_of(const db::SitePlanRow& r) {
     p.clear_inner = static_cast<int>(r.clear_inner);
     p.clear_outer = static_cast<int>(r.clear_outer);
     p.layout_seed = r.layout_seed;
+    p.veil = r.veil;
+    p.veil_welcome = r.veil_welcome;
     return p;
 }
 
@@ -121,6 +123,20 @@ bool star_inside(derive::PlanVec c, const std::array<derive::PlanVec, 16>& v, de
 }  // namespace
 
 db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const history::LoadedHistory* history) {
+    return load_checked(world, history, false);
+}
+
+db::Status PlanIndex::verify(const db::WorldReader& world, const history::LoadedHistory* history) {
+    db::Result<PlanIndex> again = load_checked(world, history, true);
+    if (!again.ok()) {
+        return again.error();
+    }
+    stats_ = std::move(again).value().stats_;
+    return db::Ok{};
+}
+
+db::Result<PlanIndex> PlanIndex::load_checked(const db::WorldReader& world, const history::LoadedHistory* history,
+                                              bool recompute) {
     try {
         db::Result<std::vector<db::PlanKitRow>> kits = db::read_plan_kit_rows(world);
         if (!kits.ok()) {
@@ -136,6 +152,7 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
         }
         const std::vector<std::string> stages = world.stages();
         derive::PlanCheckWorld w;
+        w.recompute = recompute;
         w.plans_ran = std::find(stages.begin(), stages.end(), "plans") != stages.end();
         const std::int64_t n = static_cast<std::int64_t>(world.map_size());
         // Storage behind the spans of the inputs.
@@ -228,6 +245,8 @@ db::Result<PlanIndex> PlanIndex::load(const db::WorldReader& world, const histor
             in.settlement_races = t.settlement_races;
             in.civilizations = t.civilizations;
             in.sites = t.sites;
+            in.relations = t.relations;  // P6-08c 10.7.2
+            in.factions = t.factions;
             in.derived_sites = derived;
             in.rock_layer = rock_layer;
             for (const db::RockDistrictTableRow& r : rock.value()) {
@@ -391,28 +410,31 @@ bool PlanIndex::below(const PlanPart& plot) const {
     if (kit == kits_.end() || kit->above >= 1000) {
         return false;
     }
-    // the build ring: b_k = r_k * above / 1000, even, minus the wall inset when walled
+    // P6-08c 10.2: the build ring from the stored surface part s_k (the court a_s
+    // or the gate-only ring); minus the wall inset when the plan has a wall part.
     const std::span<const PlanPart> ps = parts(plot.plan);
-    const std::array<derive::PlanVec, 16> v = footprint_of(ps);
     const derive::PlanVec c{r->cx, r->cy};
+    const auto surface = std::find_if(ps.begin(), ps.end(), [](const PlanPart& p) { return p.kind == derive::PART_SURFACE; });
+    if (surface == ps.end() || surface->points.size() != 16U) {
+        return true;  // no surface: everything is below
+    }
+    const bool walled = r->walled == 1 &&
+                        std::any_of(ps.begin(), ps.end(), [](const PlanPart& p) { return p.kind == derive::PART_WALL; });
+    const auto ok = std::find_if(kits_.begin(), kits_.end(), [r](const db::PlanKitRow& q) { return q.race == r->owner_kit; });
+    const std::int64_t inset = walled && ok != kits_.end() ? ok->wall_inset : 0;
     std::array<derive::PlanVec, 16> w{};
     for (std::size_t k = 0; k < 16; ++k) {
-        const std::int64_t rk = derive::plan_isqrt(derive::plan_len2(v[k] - c));
-        // r_k is a multiple of 2 along a D16 direction; recover it from the stored point
+        const derive::PlanVec sv{surface->points[k].u, surface->points[k].v};
+        const std::int64_t sk = derive::plan_isqrt(derive::plan_len2(sv - c));
+        // s_k is even along a D16 direction; recover it from the stored point
         std::int64_t best = 0;
-        for (std::int64_t q = rk + 2; q >= 0 && q >= rk - 4; --q) {
-            if (c + derive::plan_off(q, static_cast<std::int64_t>(k)) == v[k]) {
+        for (std::int64_t q = sk + 2; q >= 0 && q >= sk - 4; --q) {
+            if (c + derive::plan_off(q, static_cast<std::int64_t>(k)) == sv) {
                 best = q;
                 break;
             }
         }
-        std::int64_t b = best * kit->above / 1000 / 2 * 2;
-        if (r->walled == 1) {
-            const auto ok = std::find_if(kits_.begin(), kits_.end(),
-                                         [r](const db::PlanKitRow& q) { return q.race == r->owner_kit; });
-            b = std::max<std::int64_t>(0, b - (ok != kits_.end() ? ok->wall_inset : 0));
-        }
-        w[k] = c + derive::plan_off(b, static_cast<std::int64_t>(k));
+        w[k] = c + derive::plan_off(std::max<std::int64_t>(0, best - inset), static_cast<std::int64_t>(k));
     }
     for (const PlanPoint& p : plot.points) {
         if (!star_inside(c, w, derive::PlanVec{p.u, p.v})) {
@@ -453,10 +475,10 @@ std::string_view PlanIndex::race_key(std::int64_t race) const noexcept {
 // --- words ---------------------------------------------------------------------------------------
 
 std::string_view plan_part_word(int kind) noexcept {
-    static constexpr std::array<std::string_view, 12> WORDS{"footprint", "surface", "wall",  "gate",  "street",
-                                                            "bridge",    "plot",    "district", "quay", "landing stage",
-                                                            "tunnel",    "lot row"};
-    return kind >= 1 && kind <= 12 ? WORDS[static_cast<std::size_t>(kind - 1)] : std::string_view();
+    static constexpr std::array<std::string_view, 15> WORDS{
+        "footprint", "surface", "wall",    "gate",       "street", "bridge", "plot",  "district",
+        "quay",      "landing stage", "tunnel", "lot row", "terrace", "trunk ring", "tower"};
+    return kind >= 1 && kind <= 15 ? WORDS[static_cast<std::size_t>(kind - 1)] : std::string_view();
 }
 
 std::string_view wall_kind_word(int wall_kind) noexcept {
@@ -473,23 +495,38 @@ std::string_view plan_use_word(int kind, int use) noexcept {
         }
         case derive::PART_STREET:
         case derive::PART_BRIDGE: {  // a bridge has its street's use (1 to 4)
-            static constexpr std::array<std::string_view, 6> W{"main", "ring", "grid", "quay lead", "lane", "access"};
-            const int top = kind == derive::PART_BRIDGE ? 4 : 6;
+            static constexpr std::array<std::string_view, 7> W{"main", "ring", "grid", "quay lead", "lane", "access", "arc"};
+            const int top = kind == derive::PART_BRIDGE ? 4 : 7;
             return use >= 1 && use <= top ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
         case derive::PART_PLOT: {
-            static constexpr std::array<std::string_view, 14> W{
-                "square", "seat", "temple", "guild house", "order house", "library", "burial ground",
-                "market", "hall", "inn",    "well",        "smithy",      "granary", "wayshrine"};
-            return use >= 10 && use <= 23 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
+            static constexpr std::array<std::string_view, 21> W{
+                "square",  "seat",   "temple",  "guild house",   "order house", "library",   "burial ground",
+                "market",  "hall",   "inn",     "well",          "smithy",      "granary",   "wayshrine",
+                "shrine",  "sanctum", "harbour house", "old seat", "mine head",  "chapter house", "great building"};
+            return use >= 10 && use <= 30 ? W[static_cast<std::size_t>(use - 10)] : std::string_view();
         }
         case derive::PART_DISTRICT: {
             static constexpr std::array<std::string_view, 8> W{"old town", "homes", "craft", "", "keep", "below", "grove", "warren"};
             return use >= 1 && use <= 8 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
-        case derive::PART_TUNNEL: return use == derive::TUNNEL_HALL ? std::string_view("hall tunnel") : std::string_view();
+        case derive::PART_TUNNEL: {
+            static constexpr std::array<std::string_view, 3> W{"hall tunnel", "loop", "gallery"};
+            return use >= 1 && use <= 3 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
+        }
+        case derive::PART_TERRACE: return use == 1 ? std::string_view("terrace") : std::string_view();
+        case derive::PART_TOWER: {
+            static constexpr std::array<std::string_view, 2> W{"wall tower", "gate tower"};
+            return use >= 1 && use <= 2 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
+        }
         default: return {};
     }
+}
+
+std::string_view plan_great_word(int code) noexcept {
+    static constexpr std::array<std::string_view, 6> W{"keep",      "great hall",   "high house",
+                                                       "moot tree", "great burrow", "chieftain's hall"};
+    return code >= 1 && code <= 6 ? W[static_cast<std::size_t>(code - 1)] : std::string_view();
 }
 
 std::string_view decay_word(int decay) noexcept {
@@ -558,6 +595,10 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
     const std::int64_t lot_count = index.lots(row.id);
     if (lot_count > 0) {
         out += ", " + db::format_i64(lot_count) + " lots";
+        const std::int64_t below = index.lots_below(row.id);  // P6-08c 16
+        if (below > 0) {
+            out += " (" + db::format_i64(below) + " below)";
+        }
     }
     std::string civic;
     for (const PlanPart& p : ps) {
@@ -567,6 +608,22 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
     }
     if (!civic.empty()) {
         out += ", civic: " + civic;
+    }
+    // P6-08c 16: trunks, the great building, the veil
+    std::int64_t trunks = 0;
+    for (const PlanPart& p : ps) {
+        trunks += p.kind == derive::PART_TRUNK ? static_cast<std::int64_t>(p.points.size()) : 0;
+    }
+    if (trunks > 0) {
+        out += ", " + db::format_i64(trunks) + " trunks";
+    }
+    for (const PlanPart& p : ps) {
+        if (p.kind == derive::PART_PLOT && p.use == derive::PLOT_GREAT) {
+            out += ", " + std::string(plan_great_word(static_cast<int>(p.ref)));
+        }
+    }
+    if (row.veil > 0) {
+        out += ", veiled " + db::format_i64(row.veil) + " m";
     }
     std::stable_sort(quarters.begin(), quarters.end(), [](const auto& a, const auto& b) {
         return a.second != b.second ? a.second > b.second : a.first < b.first;
@@ -593,6 +650,47 @@ std::int64_t PlanIndex::lots(std::int64_t plan) const {
         n += p.kind == derive::PART_LOT_ROW ? p.use : 0;
     }
     return n;
+}
+
+// --- P6-08c 16 ------------------------------------------------------------------------------------
+
+bool PlanIndex::below_lot(std::int64_t plan, int seq) const {
+    const std::span<const PlanPart> ps = parts(plan);
+    if (seq < 1 || static_cast<std::size_t>(seq) > ps.size()) {
+        return false;
+    }
+    const PlanPart& p = ps[static_cast<std::size_t>(seq - 1)];
+    if (p.kind != derive::PART_LOT_ROW || p.ref < 1 || static_cast<std::size_t>(p.ref) > ps.size()) {
+        return false;
+    }
+    return ps[static_cast<std::size_t>(p.ref - 1)].kind == derive::PART_TUNNEL;
+}
+
+std::int64_t PlanIndex::lots_below(std::int64_t plan) const {
+    std::int64_t n = 0;
+    const std::span<const PlanPart> ps = parts(plan);
+    for (std::size_t i = 0; i < ps.size(); ++i) {
+        n += below_lot(plan, static_cast<int>(i + 1)) ? ps[i].use : 0;
+    }
+    return n;
+}
+
+std::int64_t PlanIndex::dwellings(std::int64_t plan) const {
+    std::int64_t n = lots(plan);
+    for (const PlanPart& p : parts(plan)) {
+        n += p.kind == derive::PART_TRUNK ? static_cast<std::int64_t>(p.points.size()) : 0;
+    }
+    return n;
+}
+
+std::int64_t PlanIndex::veil(std::int64_t plan) const {
+    const PlanRow* r = row(plan);
+    return r == nullptr ? 0 : r->veil;
+}
+
+std::int64_t PlanIndex::veil_welcome(std::int64_t plan) const {
+    const PlanRow* r = row(plan);
+    return r == nullptr ? 0 : r->veil_welcome;
 }
 
 const PlanPart* PlanIndex::tunnel_of(std::int64_t plan, int plot_seq) const {

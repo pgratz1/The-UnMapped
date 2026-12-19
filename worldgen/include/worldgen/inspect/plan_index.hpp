@@ -47,6 +47,7 @@ struct PlanRow {
     std::int32_t anchor_x = 0, anchor_y = 0, unit = 0, cx = 0, cy = 0, radius = 0, axis = 0;
     int walled = 0, decay = 0, ruin = 0, stone = 0, clear_inner = 0, clear_outer = 0;
     std::int64_t layout_seed = 0;
+    std::int64_t veil = 0, veil_welcome = 0;  // P6-08c 11
     friend bool operator==(const PlanRow&, const PlanRow&) = default;
 };
 
@@ -56,11 +57,16 @@ public:
     // missing or invalid key in a world that ran plans), and, in a world that
     // ran plans, the layers elevation, water, river, flow_dir and
     // rock_district, the tables rock_district, road and derived_site and,
-    // through history, the history tables; runs plan_tables_problem (PL7
-    // recomputes every plan) and returns its first error (corrupt_layer).
-    // history may be null only when the world did not run plans.
+    // through history, the history tables; runs plan_tables_problem PL0 to
+    // PL6 (P6-08c 17, L-B14: no recomputation; stats() is empty after it) and
+    // returns its first error (corrupt_layer). history may be null only when
+    // the world did not run plans.
     [[nodiscard]] static db::Result<PlanIndex> load(const db::WorldReader& world,
                                                     const history::LoadedHistory* history);
+    // P6-08c 17: PL7, the recomputation, run after a successful load (by
+    // report --db, the reader tests and the reference). On success stats()
+    // holds its diagnostics. Same error texts as 0.55.0's load.
+    [[nodiscard]] db::Status verify(const db::WorldReader& world, const history::LoadedHistory* history);
     // A test seam: rows already checked, on a map n cells wide. Kits are the
     // shipped values (none known: below() is false).
     [[nodiscard]] static PlanIndex from_rows(std::vector<PlanRow> rows, std::vector<PlanPart> parts, std::int32_t n);
@@ -101,8 +107,17 @@ public:
     [[nodiscard]] derive::PlanReach reach(std::int64_t plan, int plot_seq) const;
     // The tuning value front_m of the world (3 from from_rows).
     [[nodiscard]] std::int64_t front_m() const noexcept { return front_m_; }
+    // P6-08c 16: the lots of below lot rows (10.10.2), the dwellings (lots
+    // and trunk points, 10.10), whether part seq is a below lot row, the veil.
+    [[nodiscard]] std::int64_t lots_below(std::int64_t plan) const;
+    [[nodiscard]] std::int64_t dwellings(std::int64_t plan) const;
+    [[nodiscard]] bool below_lot(std::int64_t plan, int seq) const;
+    [[nodiscard]] std::int64_t veil(std::int64_t plan) const;
+    [[nodiscard]] std::int64_t veil_welcome(std::int64_t plan) const;
 
 private:
+    [[nodiscard]] static db::Result<PlanIndex> load_checked(const db::WorldReader& world,
+                                                            const history::LoadedHistory* history, bool recompute);
     std::vector<PlanRow> rows_;
     std::vector<PlanPart> parts_;                          // (plan, seq) order
     std::vector<std::pair<std::size_t, std::size_t>> span_;  // per plan (by id - 1): [first, end) in parts_
@@ -134,6 +149,8 @@ private:
 // "smithy", "granary", "wayshrine"; "old town", "homes", "craft", "keep",
 // "below", "grove", "warren"; "hall tunnel" (kind 11 use 1); "" otherwise.
 [[nodiscard]] std::string_view plan_use_word(int kind, int use) noexcept;
+// P6-08c 10.7.4: the word of a great building code 1..6 ("" for 0 or out of range).
+[[nodiscard]] std::string_view plan_great_word(int code) noexcept;
 [[nodiscard]] std::string_view wall_kind_word(int wall_kind) noexcept;  // "palisade", "stone", "earth bank", "hedge"
 [[nodiscard]] std::string_view decay_word(int decay) noexcept;  // "", "fresh", "weathered", "old", "ancient"
 // The settlement ending of a ruin plan (site_plan.ruin): "sacked", "overrun",
@@ -203,6 +220,12 @@ inline constexpr Rgb PLAN_PLOT_MARKET{200, 170, 90}, PLAN_PLOT_HALL{160, 90, 60}
     PLAN_PLOT_WAYSHRINE{150, 150, 200};
 inline constexpr Rgb PLAN_LOT_OUTLINE{60, 50, 40}, PLAN_ACCESS{90, 70, 50}, PLAN_TUNNEL{70, 55, 95},
     PLAN_BELOW{70, 55, 95}, PLAN_WARREN{120, 130, 60};
+// P6-08c (plain styles of 8.1): terraces, trunk rings, towers and the plots
+// of uses 24 to 30.
+inline constexpr Rgb PLAN_TERRACE{110, 130, 80}, PLAN_TRUNK{60, 100, 40}, PLAN_TOWER{40, 35, 30};
+inline constexpr Rgb PLAN_PLOT_SHRINE{160, 140, 200}, PLAN_PLOT_SANCTUM{90, 60, 120}, PLAN_PLOT_HARBOUR{90, 120, 150},
+    PLAN_PLOT_OLD_SEAT{110, 70, 70}, PLAN_PLOT_MINE{120, 100, 70}, PLAN_PLOT_CHAPTER{150, 110, 140},
+    PLAN_PLOT_GREAT{130, 40, 40};
 // 8.1: a lot row is filled at 7/16 of its district race colour (times the
 // decay's fill16 / 16).
 inline constexpr int PLAN_LOT_FILL16 = 7;

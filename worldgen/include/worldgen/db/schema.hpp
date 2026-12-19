@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 31;  // P6-08b 15.1: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))))
+inline constexpr std::int64_t SCHEMA_VERSION = 32;  // P6-08c 15.2: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road))))))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -421,13 +421,19 @@ inline constexpr std::string_view DDL_PLAN_KIT =
     "ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled "
     "INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER "
     "NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL, lot_w INTEGER NOT NULL, lot_d "
-    "INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL) STRICT";
+    "INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL, terrace_mm INTEGER NOT NULL, gate_only_mm "
+    "INTEGER NOT NULL, gate_only_m INTEGER NOT NULL, court_m2k INTEGER NOT NULL, court_max INTEGER NOT NULL, "
+    "galleries INTEGER NOT NULL, arc INTEGER NOT NULL, arc_2 INTEGER NOT NULL, tunnel_loops INTEGER NOT NULL, "
+    "trunk_gap_m INTEGER NOT NULL, trunk_m INTEGER NOT NULL, tower_every INTEGER NOT NULL, tower_m INTEGER NOT "
+    "NULL, grid_main INTEGER NOT NULL, veil_m INTEGER NOT NULL, veil_welcome_m INTEGER NOT NULL, lot_vary INTEGER "
+    "NOT NULL, great INTEGER NOT NULL, great_m INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_SITE_PLAN =
     "CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit "
     "INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y "
     "INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, "
     "axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER "
-    "NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL) STRICT";
+    "NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL, veil INTEGER "
+    "NOT NULL, veil_welcome INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_PLAN_PART =
     "CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT "
     "NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY "

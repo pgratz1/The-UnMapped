@@ -264,8 +264,11 @@ inline constexpr std::string_view derive_rock_draw = "derive.rock.draw";
 // P6-08 2 (streams 169 and 170): the plans' ray jitter and layout seeds.
 inline constexpr std::string_view derive_plans_shape = "derive.plans.shape";
 inline constexpr std::string_view derive_plans_layout = "derive.plans.layout";
+// P6-08c 10.4 and 10.11 (streams 171 and 172): the trunk keep draws and the lot sizes.
+inline constexpr std::string_view derive_plans_trunk = "derive.plans.trunk";
+inline constexpr std::string_view derive_plans_lot = "derive.plans.lot";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 170> all_stream_names = {
+inline constexpr std::array<std::string_view, 172> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -436,6 +439,8 @@ inline constexpr std::array<std::string_view, 170> all_stream_names = {
     derive_rock_draw,
     derive_plans_shape,
     derive_plans_layout,
+    derive_plans_trunk,
+    derive_plans_lot,
 };
 
 }  // namespace worldgen::streams

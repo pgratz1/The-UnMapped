@@ -67,8 +67,30 @@ std::array<PlanFieldSpec, PLAN_KIT_FIELD_COUNT> make_kit_fields() {
         opt("civic_" + db::format_i64(i), 0, 23, 0);
     }
     opt("tunnel", 0, 8, 0);
+    // P6-08c 12: optional, absent values give the 0.55.0 rule. A range with a
+    // gap ("0, 1000 to 20000") is the loader's 0..max; plan_kit_values refuses
+    // the gap.
+    opt("terrace_mm", 0, 20000, 0);
+    opt("gate_only_mm", 0, 100000, 0);
+    opt("gate_only_m", 4, 32, 8);
+    opt("court_m2k", 0, 2000, 0);
+    opt("court_max", 100, 950, 950);
+    opt("galleries", 0, 16, 0);
+    opt("arc", 0, 900, 0);
+    opt("arc_2", 0, 900, 0);
+    opt("tunnel_loops", 0, 1, 0);
+    opt("trunk_gap_m", 0, 32, 0);
+    opt("trunk_m", 1, 8, 2);
+    opt("tower_every", 0, 8, 0);
+    opt("tower_m", 4, 12, 6);
+    opt("grid_main", 0, 1, 0);
+    opt("veil_m", 0, 200, 0);
+    opt("veil_welcome_m", 0, 1000, 0);
+    opt("lot_vary", 0, 8, 0);
+    opt("great", 0, 6, 0);
+    opt("great_m", 6, 48, 16);
     if (k != PLAN_KIT_FIELD_COUNT) {
-        fatal("plans: the kit field table does not hold 42 fields");
+        fatal("plans: the kit field table does not hold 61 fields");
     }
     return f;
 }
@@ -85,7 +107,13 @@ std::int64_t* kit_ptr(PlanKit& t, std::size_t k) noexcept {
     if (k == 0) return &t.lot_w;
     if (k == 1) return &t.lot_d;
     if (k < 8) return &t.civic[k - 2];
-    return k == 8 ? &t.tunnel : nullptr;
+    if (k == 8) return &t.tunnel;
+    k -= 9;
+    std::int64_t* const c19[19] = {&t.terrace_mm, &t.gate_only_mm, &t.gate_only_m, &t.court_m2k,   &t.court_max,
+                                   &t.galleries,  &t.arc,          &t.arc_2,       &t.tunnel_loops, &t.trunk_gap_m,
+                                   &t.trunk_m,    &t.tower_every,  &t.tower_m,     &t.grid_main,   &t.veil_m,
+                                   &t.veil_welcome_m, &t.lot_vary, &t.great,       &t.great_m};
+    return k < 19 ? c19[k] : nullptr;
 }
 
 std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
@@ -165,8 +193,22 @@ std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
     opt("centre_max_m", 48, 128, 48);
     opt("gate_shore_m", 16, 64, 16);  // absent 16 (4.2; integration R-8: 16 is the 0.54.0 point test)
     opt("lot_run_max", 1, 32, 8);
+    // P6-08c 13: optional, absent values give the 0.55.0 rule.
+    opt("terrace_max", 0, 16, 0);
+    opt("trunk_keep", 0, 1000, 0);
+    for (const std::string_view n : {"shrine_m", "sanctum_m", "harbour_m", "mine_m", "chapter_m"}) {
+        opt(std::string(n), 6, 48, 6);
+    }
+    opt("chapter_max", 0, 8, 0);
+    for (const std::string_view n : KIND_NAMES) {
+        opt("great_" + std::string(n), 0, 1, 0);
+    }
+    opt("seat_near_permille", 0, 1000, 0);
+    opt("needle_permille", 0, 10000, 0);  // 0 or 1000 to 10000: plans_values refuses the gap
+    opt("needle_floor_m", 4, 64, 16);
+    opt("dwelling_floor", 0, 1, 0);
     if (k != PLANS_FIELD_COUNT) {
-        fatal("plans: the tuning field table does not hold 100 fields");
+        fatal("plans: the tuning field table does not hold 117 fields");
     }
     return f;
 }
@@ -218,7 +260,18 @@ std::int64_t* plans_ptr(PlansTuning& t, std::size_t k) noexcept {
     k -= 7;
     std::int64_t* const b5[5] = {&t.sliver_permille, &t.centre_step_m, &t.centre_max_m, &t.gate_shore_m,
                                  &t.lot_run_max};
-    return k < 5 ? b5[k] : nullptr;
+    if (k < 5) return b5[k];
+    k -= 5;
+    if (k < 2) return k == 0 ? &t.terrace_max : &t.trunk_keep;
+    k -= 2;
+    if (k < 5) return &t.more_m[k];
+    k -= 5;
+    if (k == 0) return &t.chapter_max;
+    k -= 1;
+    if (k < 5) return &t.great[k];
+    k -= 5;
+    std::int64_t* const c4[4] = {&t.seat_near_permille, &t.needle_permille, &t.needle_floor_m, &t.dwelling_floor};
+    return k < 4 ? c4[k] : nullptr;
 }
 
 void put_varint(std::vector<std::uint8_t>& out, std::uint64_t v) {
@@ -352,6 +405,34 @@ std::optional<std::string> plan_kit_values_problem(const PlanKit& k) {
     if (k.tunnel != 0 && (k.tunnel < 2 || k.tunnel > 8)) {
         add("plan_kit: tunnel is not 0 or 2 to 8");
     }
+    // P6-08c 12
+    const auto gap = [&add](std::int64_t v, std::int64_t lo, std::int64_t hi, const std::string& name) {
+        if (v != 0 && (v < lo || v > hi)) {
+            add("plan_kit: " + name + " is not 0 or " + db::format_i64(lo) + " to " + db::format_i64(hi));
+        }
+    };
+    gap(k.terrace_mm, 1000, 20000, "terrace_mm");
+    gap(k.gate_only_mm, 2000, 100000, "gate_only_mm");
+    gap(k.arc, 200, 900, "arc");
+    gap(k.arc_2, 200, 900, "arc_2");
+    if (k.arc_2 > 0 && (k.arc == 0 || k.arc_2 == k.arc)) {
+        add("plan_kit: arc_2 is not 0 with arc 0 or equal to arc");
+    }
+    gap(k.trunk_gap_m, 4, 32, "trunk_gap_m");
+    gap(k.court_m2k, 10, 2000, "court_m2k");
+    if (k.court_m2k > 0 && (k.above >= 1000 || k.court_max < k.above)) {
+        add("plan_kit: court_m2k is not 0 with above 1000 or court_max below above");
+    }
+    if (k.galleries != 0 && k.galleries != 1 && k.galleries != 2 && k.galleries != 4 && k.galleries != 8 &&
+        k.galleries != 16) {
+        add("plan_kit: galleries is not 0, 1, 2, 4, 8 or 16");
+    }
+    if (k.galleries > 0 && !(k.above < 1000 && k.tunnel > 0 && k.lot_w > 0)) {
+        add("plan_kit: galleries is not 0 for a kit without halls below and lots");
+    }
+    if (k.veil_m > 0 && k.veil_welcome_m < k.veil_m) {
+        add("plan_kit: veil_welcome_m is not at least veil_m");
+    }
     if (out.empty()) {
         return std::nullopt;
     }
@@ -450,6 +531,9 @@ std::optional<std::string> plans_values_problem(const PlansTuning& t) {
     if (t.spike != 0 && t.spike < 1000) {
         return "plans: spike is not 0 or 1000 to 2000";
     }
+    if (t.needle_permille != 0 && t.needle_permille < 1000) {  // P6-08c 13 (impl note 2)
+        return "plans: needle_permille is not 0 or 1000 to 10000";
+    }
     return std::nullopt;
 }
 
@@ -473,11 +557,14 @@ bool plan_use_valid(int kind, int use) noexcept {
         case PART_LANDING: return use == 0;
         case PART_WALL: return use >= 1 && use <= 4;
         case PART_GATE: return use >= GATE_TRAIL && use <= GATE_FIELD;
-        case PART_STREET: return use >= STREET_MAIN && use <= STREET_ACCESS;
+        case PART_STREET: return use >= STREET_MAIN && use <= STREET_ARC;
         case PART_BRIDGE: return use >= STREET_MAIN && use <= STREET_QUAY;
-        case PART_PLOT: return use >= 10 && use <= PLOT_WAYSHRINE;
-        case PART_TUNNEL: return use == TUNNEL_HALL;
+        case PART_PLOT: return use >= 10 && use <= PLOT_GREAT;
+        case PART_TUNNEL: return use >= TUNNEL_HALL && use <= TUNNEL_GALLERY;
         case PART_LOT_ROW: return use >= 1;
+        case PART_TERRACE: return use == 1;
+        case PART_TRUNK: return use >= 1;
+        case PART_TOWER: return use == TOWER_WALL || use == TOWER_GATE;
         case PART_DISTRICT: return use == 1 || use == 2 || use == 3 || (use >= 5 && use <= 8);
         default: return false;
     }
@@ -727,6 +814,25 @@ std::vector<db::PlanKitRow> plan_kit_rows(std::span<const PlanKit> kits, std::sp
             r.civic.push_back(static_cast<std::uint8_t>((static_cast<std::uint64_t>(v) >> 8U) & 0xFFU));
         }
         r.tunnel = k.tunnel;
+        r.terrace_mm = k.terrace_mm;
+        r.gate_only_mm = k.gate_only_mm;
+        r.gate_only_m = k.gate_only_m;
+        r.court_m2k = k.court_m2k;
+        r.court_max = k.court_max;
+        r.galleries = k.galleries;
+        r.arc = k.arc;
+        r.arc_2 = k.arc_2;
+        r.tunnel_loops = k.tunnel_loops;
+        r.trunk_gap_m = k.trunk_gap_m;
+        r.trunk_m = k.trunk_m;
+        r.tower_every = k.tower_every;
+        r.tower_m = k.tower_m;
+        r.grid_main = k.grid_main;
+        r.veil_m = k.veil_m;
+        r.veil_welcome_m = k.veil_welcome_m;
+        r.lot_vary = k.lot_vary;
+        r.great = k.great;
+        r.great_m = k.great_m;
         out.push_back(std::move(r));
     }
     return out;
@@ -767,6 +873,25 @@ std::optional<std::vector<PlanKit>> plan_kits_from_rows(std::span<const db::Plan
             k.civic[i] = std::int64_t{r.civic[2 * i]} | (std::int64_t{r.civic[2 * i + 1]} << 8);
         }
         k.tunnel = r.tunnel;
+        k.terrace_mm = r.terrace_mm;
+        k.gate_only_mm = r.gate_only_mm;
+        k.gate_only_m = r.gate_only_m;
+        k.court_m2k = r.court_m2k;
+        k.court_max = r.court_max;
+        k.galleries = r.galleries;
+        k.arc = r.arc;
+        k.arc_2 = r.arc_2;
+        k.tunnel_loops = r.tunnel_loops;
+        k.trunk_gap_m = r.trunk_gap_m;
+        k.trunk_m = r.trunk_m;
+        k.tower_every = r.tower_every;
+        k.tower_m = r.tower_m;
+        k.grid_main = r.grid_main;
+        k.veil_m = r.veil_m;
+        k.veil_welcome_m = r.veil_welcome_m;
+        k.lot_vary = r.lot_vary;
+        k.great = r.great;
+        k.great_m = r.great_m;
         out.push_back(std::move(k));
     }
     std::stable_sort(out.begin(), out.end(), [](const PlanKit& a, const PlanKit& b) { return a.race < b.race; });
@@ -811,6 +936,64 @@ PlansOutput derive_plans(const PlanInputs& in, std::uint32_t threads) {
         out.counters.landmarks_unreached += p.unreached;
         out.counters.civic_unplaced += p.civic_unplaced;
         out.counters.floor_missed += p.floor_missed;
+        out.counters.gate_only += p.gate_only;
+        out.counters.needle_capped += p.needle_capped;
+        out.counters.great_missed += p.great_missed;
+        out.counters.dwelling_missed += p.dwelling_missed;
+    }
+    return out;
+}
+
+PlanGridResult derive_plan_on_grid(const PlanGrid& g) {
+    PlanInputs in;
+    in.seed = g.seed;
+    in.n = g.n;
+    in.end_year = g.end_year;
+    in.tuning = g.tuning;
+    in.ground.n = g.n;
+    in.ground.elevation = g.elevation;
+    in.ground.water = g.water;
+    in.ground.river = g.river;
+    in.ground.flow_dir = g.flow_dir;
+    in.ground.river_hw = g.tuning.river_hw;
+    in.kits = g.kits;
+    in.races = g.races;
+    in.settlements = g.settlements;
+    in.census = g.census;
+    in.settlement_races = g.settlement_races;
+    in.civilizations = g.civilizations;
+    in.sites = g.sites;
+    in.derived_sites = g.derived_sites;
+    in.roads = g.roads;
+    in.rock_layer = g.rock_layer;
+    in.rock_type = g.rock_type;
+    in.burial_first = g.burial_first;
+    in.relations = g.relations;
+    in.factions = g.factions;
+    PlanGridResult out;
+    const PlanPrepass pre = plans_prepass(in);
+    for (std::size_t k = 0; k < pre.plans.size(); ++k) {
+        if (pre.plans[k].id != g.settlement) {
+            continue;
+        }
+        const PlanResult p = plan_for(in, pre, k);
+        out.found = true;
+        out.row = p.row;
+        out.parts = p.parts;
+        out.counters.empty = p.empty ? 1 : 0;
+        out.counters.landmarks_unplaced = p.unplaced;
+        out.counters.floor_applied = pre.floor_applied;
+        out.counters.rays_cut = p.rays_cut;
+        out.counters.recentred = p.recentred;
+        out.counters.landmarks_by_access = p.by_access;
+        out.counters.landmarks_unreached = p.unreached;
+        out.counters.civic_unplaced = p.civic_unplaced;
+        out.counters.floor_missed = p.floor_missed;
+        out.counters.gate_only = p.gate_only;
+        out.counters.needle_capped = p.needle_capped;
+        out.counters.great_missed = p.great_missed;
+        out.counters.dwelling_missed = p.dwelling_missed;
+        break;
     }
     return out;
 }
@@ -919,6 +1102,8 @@ derive::PlanInputs plan_inputs_from(StageContext& context) {
     in.civilizations = context.civilizations();
     in.sites = context.sites();
     in.derived_sites = context.derived_sites();
+    in.relations = context.relations();
+    in.factions = context.factions();
     in.rock_layer = layer_span<std::uint16_t>(context, "rock_district", n);
     for (const db::RockDistrictTableRow& r : context.rock_districts()) {
         in.rock_type.push_back(r.rock_type);
@@ -988,6 +1173,10 @@ void run_plans(StageContext& context) {
     context.set_meta_integer(derive::PLANS_META_UNREACHED, out.counters.landmarks_unreached);
     context.set_meta_integer(derive::PLANS_META_CIVIC_UNPLACED, out.counters.civic_unplaced);
     context.set_meta_integer(derive::PLANS_META_FLOOR_MISSED, out.counters.floor_missed);
+    context.set_meta_integer(derive::PLANS_META_GATE_ONLY, out.counters.gate_only);
+    context.set_meta_integer(derive::PLANS_META_NEEDLE_CAPPED, out.counters.needle_capped);
+    context.set_meta_integer(derive::PLANS_META_GREAT_MISSED, out.counters.great_missed);
+    context.set_meta_integer(derive::PLANS_META_DWELLING_MISSED, out.counters.dwelling_missed);
 }
 
 }  // namespace worldgen::stages

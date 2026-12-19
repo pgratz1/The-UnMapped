@@ -832,6 +832,10 @@ Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world) {
         r.lot_d = c.integer();
         r.civic = c.blob();
         r.tunnel = c.integer();
+        std::int64_t* const more[19] = {&r.terrace_mm, &r.gate_only_mm, &r.gate_only_m, &r.court_m2k, &r.court_max, &r.galleries, &r.arc, &r.arc_2, &r.tunnel_loops, &r.trunk_gap_m, &r.trunk_m, &r.tower_every, &r.tower_m, &r.grid_main, &r.veil_m, &r.veil_welcome_m, &r.lot_vary, &r.great, &r.great_m};  // schema 32 (P6-08c 15.2)
+        for (std::int64_t* v : more) {
+            *v = c.integer();
+        }
         return r;
     });
 }
@@ -846,6 +850,8 @@ Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world) {
         for (std::int64_t* v : all) {
             *v = c.integer();
         }
+        r.veil = c.integer();  // schema 32 (P6-08c 15.2)
+        r.veil_welcome = c.integer();
         return r;
     });
 }

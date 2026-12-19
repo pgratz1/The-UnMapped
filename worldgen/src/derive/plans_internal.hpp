@@ -52,8 +52,32 @@ struct Plot {
 struct LotRow {
     std::array<PlanVec, 4> c{};
     std::int64_t n = 0;       // lots in the row
-    std::size_t street = 0;   // index into streets_
+    std::size_t street = 0;   // index into streets_ (or galleries_ when below)
     std::int64_t race = 0;
+    bool below = false;       // P6-08c 10.10.2: a below lot row along galleries_[street]
+};
+
+// P6-08c 10.4: a trunk ring before assembly.
+struct TrunkRing {
+    std::int64_t j = 0;
+    std::vector<PlanVec> points;
+};
+
+// P6-08c 10.5: a tower before assembly; ref is an index into gates_ (use 2)
+// or walls_ (use 1), made a seq at assembly.
+struct Tower {
+    Plot plot;
+    int use = 0;
+    std::size_t ref = 0;
+};
+
+// P6-08c 10.7.2: one landmark of the extended list, with its key context.
+struct ExtraLandmark {
+    int use = 0;
+    std::int64_t side = 0, ref = 0, race = 0;
+    int kg = 0;    // 26: the gate's ray
+    PlanVec g{};   // 26: the gate's point G_g
+    int km = 0;    // 28: the mine's bearing
 };
 
 // P6-08b: a candidate slot of 5.2 (frontage or ray) with its sort key.
@@ -164,6 +188,7 @@ private:
                     unsigned lane_mask);
     void floor_square(bool after_cut);
     bool floor_steps(std::span<const std::int64_t> sizes, bool at_centre);
+    bool try_floor_slot(Slot& s);
     void cut_main_streets(const Plot& seat);
     void landmarks_b();
     void civic();
@@ -171,6 +196,28 @@ private:
     [[nodiscard]] std::int64_t district_race(PlanVec p) const;
     void sector_races();
     void reach_counts();
+    // P6-08c 10
+    void needle_cap();
+    void court_and_gate_only();
+    [[nodiscard]] std::optional<std::vector<PlanVec>> l_street(PlanVec g) const;
+    void towers();
+    [[nodiscard]] bool try_tower(Plot p, int use, std::size_t ref, int own_gate);
+    [[nodiscard]] std::int64_t band(PlanVec s, bool square_front) const noexcept;
+    [[nodiscard]] std::vector<ExtraLandmark> extra_landmarks(std::int64_t seat_civ) const;
+    [[nodiscard]] bool has_history_landmark() const noexcept;
+    void arcs();
+    void galleries();
+    void lay_rows(const std::vector<PlanVec>& points, std::int64_t width, std::int64_t line_key, bool below,
+                  std::size_t line);
+    [[nodiscard]] bool lot_fits(const Plot& lot, int cur, bool below, const std::vector<PlanVec>& line_samples,
+                                std::int64_t width) const;
+    [[nodiscard]] bool trunk_free(PlanVec p) const;
+    void trunk_mark(PlanVec p);
+    void trunk_rings();
+    void dwelling_floor();
+    void loops();
+    void terraces();
+    [[nodiscard]] std::int64_t dwellings_now() const noexcept;
     // 12, 13
     void districts();
     void quays_and_landings();
@@ -216,6 +263,17 @@ private:
     std::int64_t sectors_ = 0;
     std::int64_t sb_half_ = 0, sb_side_ = 0;  // street sample buckets of 16 m about C
     std::vector<std::vector<StreetSample>> sbuckets_;
+    // P6-08c
+    std::array<std::int64_t, 16> nominal_{};  // R_k of 7.3 (a capped ray counts as cut, 10.9)
+    std::int64_t above_ = 1000;               // a_s of 10.2 (a), the kit's above otherwise
+    bool gate_only_ = false;                  // 10.2 (b)
+    std::vector<int> lane_rays_;              // rays of the kept lanes (10.3 spokes)
+    std::vector<Line> loops_, galleries_;     // tunnels of uses 2 (ref = P's owner) and 3
+    std::vector<TrunkRing> trunks_;
+    std::vector<Tower> towers_;
+    std::vector<std::pair<std::int64_t, std::vector<PlanVec>>> terraces_;  // (j, points)
+    int key_kg_ = 0, key_km_ = 0;  // the key context of uses 26 and 28
+    PlanVec key_g_{};
 };
 
 template <class Pred>

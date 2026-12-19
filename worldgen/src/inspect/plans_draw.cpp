@@ -273,6 +273,13 @@ Rgb plan_plot_colour(int use) noexcept {
         case derive::PLOT_SMITHY: return PLAN_PLOT_SMITHY;
         case derive::PLOT_GRANARY: return PLAN_PLOT_GRANARY;
         case derive::PLOT_WAYSHRINE: return PLAN_PLOT_WAYSHRINE;
+        case derive::PLOT_SHRINE: return PLAN_PLOT_SHRINE;
+        case derive::PLOT_SANCTUM: return PLAN_PLOT_SANCTUM;
+        case derive::PLOT_HARBOUR: return PLAN_PLOT_HARBOUR;
+        case derive::PLOT_OLD_SEAT: return PLAN_PLOT_OLD_SEAT;
+        case derive::PLOT_MINE: return PLAN_PLOT_MINE;
+        case derive::PLOT_CHAPTER: return PLAN_PLOT_CHAPTER;
+        case derive::PLOT_GREAT: return PLAN_PLOT_GREAT;
         default: return PLAN_PLOT_OTHER;
     }
 }
@@ -285,7 +292,10 @@ std::vector<PlanLegendRow> plan_plot_legend() {
             {"market", PLAN_PLOT_MARKET},          {"hall", PLAN_PLOT_HALL},
             {"inn", PLAN_PLOT_INN},                {"well", PLAN_PLOT_WELL},
             {"smithy", PLAN_PLOT_SMITHY},          {"granary", PLAN_PLOT_GRANARY},
-            {"wayshrine", PLAN_PLOT_WAYSHRINE}};
+            {"wayshrine", PLAN_PLOT_WAYSHRINE},    {"shrine", PLAN_PLOT_SHRINE},
+            {"sanctum", PLAN_PLOT_SANCTUM},        {"harbour house", PLAN_PLOT_HARBOUR},
+            {"old seat", PLAN_PLOT_OLD_SEAT},      {"mine head", PLAN_PLOT_MINE},
+            {"chapter house", PLAN_PLOT_CHAPTER},  {"great building", PLAN_PLOT_GREAT}};
 }
 
 std::vector<PlanLegendRow> plan_legend() {
@@ -293,7 +303,10 @@ std::vector<PlanLegendRow> plan_legend() {
                                       {"street", STREET},       {"bridge", BRIDGE},   {"wall", WALL},
                                       {"gate", GATE},           {"lot row", PLAN_LOT_OUTLINE},
                                       {"access lane", PLAN_ACCESS}, {"tunnel", PLAN_TUNNEL},
-                                      {"hall below", PLAN_TUNNEL},  {"below", PLAN_BELOW}};
+                                      {"hall below", PLAN_TUNNEL},  {"below", PLAN_BELOW},
+                                      {"arc", STREET},              {"gallery", PLAN_TUNNEL},
+                                      {"lots below", PLAN_BELOW},   {"terrace", PLAN_TERRACE},
+                                      {"trunk", PLAN_TRUNK},        {"tower", PLAN_TOWER}};
     for (PlanLegendRow& r : plan_plot_legend()) {
         out.push_back(std::move(r));
     }
@@ -449,8 +462,15 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
             cv.stroke(closed(poly), 1, colour, 16, every);
         }
     });
+    pass(derive::PART_TERRACE, [&](const PlanPart& p) {  // P6-08c: 1 px, dash 6 on 2
+        cv.line(to_vecs(p.points), 1, PLAN_TERRACE, 16, [](std::int64_t i) { return derive::plan_mod(i, 8) < 6; });
+    });
     pass(derive::PART_LOT_ROW, [&](const PlanPart& p) {
         const std::vector<PlanVec> poly = to_vecs(p.points);
+        if (index.below_lot(p.plan, static_cast<int>(p.seq))) {  // P6-08c: a below lot row, dashed outline
+            cv.stroke(closed(poly), 1, PLAN_BELOW, st.lot_outline16, dashed);
+            return;
+        }
         const Rgb colour = plan_race_colour(index.race_key(p.race));
         if (st.fill16 > 0) {
             cv.fill(poly, colour, PLAN_LOT_FILL16 * st.fill16 / 16, false);
@@ -495,6 +515,16 @@ std::vector<std::uint8_t> render_plan(const PlanIndex& index, std::int64_t plan,
         }
     });
     pass(derive::PART_TUNNEL, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, PLAN_TUNNEL, 16, dashed); });
+    pass(derive::PART_TRUNK, [&](const PlanPart& p) {  // P6-08c: a disc of the trunk's width at each point
+        for (const PlanPoint& q : p.points) {
+            std::vector<PlanVec> disc;
+            for (std::int64_t k = 0; k < 16; ++k) {
+                disc.push_back(PlanVec{q.u, q.v} + derive::plan_off(std::max<std::int64_t>(1, p.width / 2), k));
+            }
+            cv.fill(disc, PLAN_TRUNK, st.plot16, false);
+        }
+    });
+    pass(derive::PART_TOWER, [&](const PlanPart& p) { cv.fill(to_vecs(p.points), PLAN_TOWER, 16, false); });
     pass(derive::PART_QUAY, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16, every); });
     pass(derive::PART_LANDING, [&](const PlanPart& p) { cv.line(to_vecs(p.points), 3, QUAY, 16, every); });
     return cv.rgb;

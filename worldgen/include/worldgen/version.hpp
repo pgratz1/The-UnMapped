@@ -101,8 +101,9 @@ namespace worldgen {
 // character, schema 29, history rows unchanged); 0.53.0 until P6-08
 // (settlement plans, schema 30, history rows unchanged); 0.54.0 until P6-08b
 // (frame rules of the richer race kits, schema 31, history rows unchanged);
-// now 0.55.0.
-inline constexpr std::string_view GENERATOR_VERSION = "0.55.0";
+// 0.55.0 until P6-08c (kit character and the faerie veil, schema 32, history
+// rows unchanged); now 0.56.0.
+inline constexpr std::string_view GENERATOR_VERSION = "0.56.0";
 
 // Returns GENERATOR_VERSION (P0-02 5.5). A world is only guaranteed
 // reproducible under the same generator version (design doc section 4).
