@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 449, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 4, decided 449, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,7 +18,12 @@ None.
 
 ### Not blocking
 
-None.
+| Id | Question | Recommendation | Answer | Source |
+|---|---|---|---|---|
+| Q-P6-08b-1 | Which civic buildings does each people have (a village gets the first, a town three, a city five)? Humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (mostly below ground); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market. | As listed. | | spec `p6-08b-richer-race-kits.md` 28 |
+| Q-P6-08b-2 | How big is a faerie town against a human one? Faerie plans are 600 per mille of a human plan's radius, about a third of the area. | Keep 600. | | spec `p6-08b-richer-race-kits.md` 28 |
+| Q-P6-08b-3 | Goblins build no square by their kit. Should every goblin town and city still get one (a muster ring in the warren), as the floor for plain towns asks? | Yes. | | spec `p6-08b-richer-race-kits.md` 28 |
+| Q-P6-08b-4 | Orc walls get towers. Should human stone walls have towers too (one every fourth ray and at each gate)? | Yes. | | spec `p6-08b-richer-race-kits.md` 28 |
 
 (2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
 
