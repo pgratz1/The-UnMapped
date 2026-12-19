@@ -218,6 +218,7 @@ void TerrainPreview::_exit_tree() {
     vr_session_.drop();
     cover_close();
     mist_close();  // V3D-14 7.5
+    precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
     near_close();
     crags_close();
 }
@@ -711,6 +712,13 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
             replay_window_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
             i += 2;
+        } else if (arg == "--readout") {
+            // V3D-15 r10 (16.10): the position readout at the start.
+            if (has_one && (args[i + 1] == "on" || args[i + 1] == "off")) {
+                readout_on_ = args[++i] == "on";
+            } else {
+                refuse("--readout needs on or off");
+            }
         } else if (arg == "--tour") {
             if (!has_one || args[i + 1].begins_with("--")) {
                 refuse("--tour needs a file");
@@ -1160,6 +1168,7 @@ void TerrainPreview::clear_world() {
     walk_close();  // V3D-15 6.4
     cover_close();
     mist_close();  // V3D-14 7.5
+    precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
     near_close();
     crags_close();
     markers_close();
@@ -2710,6 +2719,13 @@ void TerrainPreview::update_hud() {
     }
     if (!pick_line_.empty()) {
         text += "\n" + to_godot(pick_line_);
+    }
+    if (readout_on_ && camera_ != nullptr) {
+        // V3D-15 r10 (16.10): the readout's line (the F3 details show the cell too).
+        const godot::Vector3 c = camera_->get_global_position();
+        const godot::Vector3 f = -camera_->get_global_transform().basis.get_column(2);
+        const double heading = std::atan2(static_cast<double>(f.x), -static_cast<double>(f.z)) * 180.0 / 3.14159265358979323846;
+        text += "\n" + to_godot(readout_line(static_cast<double>(c.x), static_cast<double>(c.y), static_cast<double>(c.z), heading));
     }
     hud_->set_text(text);
 }

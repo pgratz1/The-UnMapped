@@ -213,21 +213,82 @@ void cell_drops(AnchorCell c, int n, std::uint64_t key, int per_cell, std::vecto
 [[nodiscard]] std::vector<AnchorCell> precip_cells(AnchorCell head, int n);
 
 // The shader's place of a drop at clock t (doubles; the shader does the
-// same in float): its column from ground + PRECIP_COLUMN_M down to ground,
-// y = ground + column (1 - f), f = fract(phase + t v / column); drifted by
-// drift (m/s, x and z) times the time it has fallen, f column / v; snow
-// also wobbles.
+// same in float).
+//
+// r21 (V3D-14 8.4; Paul's headset run of 2026-12-19: snow "coming down and
+// then shooting back up" over a ridge, and drops not reaching the ground):
+// a drop lives T = column / speed seconds, f = fract(phase + t / T) of the
+// way through its life. It ends at its own place (x_mm, z_mm) and starts
+// upwind of it by the drift times T, so the ground under the head is reached
+// by the drops of the cells round it, whatever the wind (before, it started
+// there and drifted up to 28 m downwind: upwind of the head nothing reached
+// the ground). Snow wobbles and flutters on top (the wobble at the moment
+// each place is passed). Its height falls in a straight line, at a constant
+// speed through one life, from its top to the surface at its end: top = the
+// higher of that surface plus the column and every sampled surface along its
+// path plus DROP_TOP_CLEAR_M; so it never rises within a life (r20 set it a
+// column over the ground under its place: carried up a slope steeper than
+// its fall it rose). It is hidden from the first path sample it has passed
+// under the surface (it met a slope or a rock on its way) until its life
+// ends, so it never comes out of the far side of a ridge or rock; between
+// samples a drop under the surface is hidden by the depth test; the next
+// life starts at its top and fades in. The surface is the height map's (precip_map_surface): the drawn ground
+// or water, or a drawn rock's top.
+//
+// The drift a life takes is the one in force when it began (PrecipDrift):
+// a change of the wind never moves a falling drop sideways or up.
+inline constexpr int DROP_PATH_SAMPLES = 8;       // the path's surface samples, s = k / 8
+inline constexpr double DROP_TOP_CLEAR_M = 0.5;   // the top over every sampled surface
+inline constexpr double DROP_SURFACE_EPS_M = 0.02;
+struct PrecipDrift {
+    std::array<double, 2> a{0.0, 0.0};  // lives begun before t_switch
+    std::array<double, 2> b{0.0, 0.0};  // lives begun from t_switch on
+    double t_switch = -1.0e30;
+    [[nodiscard]] std::array<double, 2> at(double life_start) const noexcept { return life_start < t_switch ? a : b; }
+};
+// The wind's new drift for the lives beginning from t on, taken only when
+// every life begun before the last switch has ended (t >= t_switch + life);
+// `reset` (a weather step, the first call) takes it at once.
+void precip_drift_update(PrecipDrift& d, std::array<double, 2> target, double t, double life_s, bool reset) noexcept;
 struct DropPlace {
     double x = 0.0, y = 0.0, z = 0.0;
     double fall = 0.0;  // f
+    bool shown = true;  // r21: false from meeting the surface to the life's end
+    double top = 0.0, end = 0.0;  // r21: the life's top and its end's surface
 };
 [[nodiscard]] DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept;
-// r20 (Paul's headset run of 2026-12-19: drops ended in mid-air or passed
-// into a slope): the column stands on the ground under the drop's place at
-// t (after the drift and wobble), y = ground(x, z) + column (1 - f), as the
-// shader reads it from its height map; `ground` null: 0.
-[[nodiscard]] DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& ground, double t, double speed, std::array<double, 2> drift,
+[[nodiscard]] DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& surface, double t, double speed, std::array<double, 2> drift,
                                    bool snow);
+[[nodiscard]] DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& surface, double t, double speed, const PrecipDrift& drift,
+                                   bool snow);
+
+// r21 (8.4): the height map under the drops (built off the main thread):
+// n x n texels `step` metres apart, texel (i, j) centred on (x0 + i step,
+// z0 + j step); per texel the ground (the drawn ground, water or the sea;
+// read bilinearly, as the shader's linear sampler does) and the top of a
+// drawn rock where one covers the whole texel (read nearest; NO_ROCK where
+// none: a texel a rock only partly covers stays the ground's, so a drop by a
+// rock's side falls past it to the ground rather than ending in the air
+// beside it, and is hidden by the rock where it passes into it).
+inline constexpr float PRECIP_NO_ROCK = -1.0e4f;
+struct PrecipMap {
+    double x0 = 0.0, z0 = 0.0, step = 1.0;
+    int n = 0;
+    std::vector<float> rg;  // 2 per texel, row-major (j, i): ground, rock top
+    float lo = 0.0f, hi = 0.0f;
+};
+struct PrecipTri {
+    std::array<double, 3> a, b, c;
+};
+// ground(x, z) per texel centre; the rock tops from the triangles (their
+// highest crossing of a vertical line), sampled at the texel's centre, edge
+// midpoints and corners: a texel's rock top is the lowest of those nine, and
+// none unless all nine meet a triangle.
+[[nodiscard]] PrecipMap build_precip_map(double x0, double z0, double step, int n, const std::function<double(double, double)>& ground,
+                                         std::span<const PrecipTri> tris);
+// The surface the shader reads at (x, z): max(bilinear ground, nearest rock
+// top), the texture's edge clamped.
+[[nodiscard]] double precip_map_surface(const PrecipMap& m, double x, double z) noexcept;
 // r20: a snow flake's quick flutter on top of the slow wobble (m).
 inline constexpr double SNOW_FLUTTER_M = 0.04;
 // The drift (m/s) of a system: the wind's unit direction times s / 1000

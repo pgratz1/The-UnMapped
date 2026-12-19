@@ -204,8 +204,8 @@ TEST_CASE("U462 precipitation drops are world-anchored (8.4 r17)") {
         CHECK(p1.x == p2.x);
         CHECK(p1.y >= 100.0);
         CHECK(p1.y <= 100.0 + PRECIP_COLUMN_M);
-        CHECK(p1.x >= static_cast<double>(d.x_mm) / 1000.0);  // downwind only
-        CHECK(p1.x <= static_cast<double>(d.x_mm) / 1000.0 + 1.8 * PRECIP_COLUMN_M / RAIN_SPEED_MPS + 1e-9);
+        CHECK(p1.x <= static_cast<double>(d.x_mm) / 1000.0 + 1e-9);  // r21: from upwind, ending at its place
+        CHECK(p1.x >= static_cast<double>(d.x_mm) / 1000.0 - 1.8 * PRECIP_COLUMN_M / RAIN_SPEED_MPS - 1e-9);
         CHECK(p1.z == doctest::Approx(static_cast<double>(d.z_mm) / 1000.0));
     }
     // Falling: a short step later the drop is lower (or has wrapped to the top).
@@ -218,24 +218,6 @@ TEST_CASE("U462 precipitation drops are world-anchored (8.4 r17)") {
     // Snow wobbles within 0.3 m.
     const DropPlace s0 = drop_place(d, 0.0, 5.0, SNOW_SPEED_MPS, {0.0, 0.0}, true);
     CHECK(std::abs(s0.x - static_cast<double>(d.x_mm) / 1000.0) <= SNOW_WOBBLE_M + SNOW_FLUTTER_M + 1e-9);  // r20: and the flutter
-    // r20 (8.4): on a 45 degree slope, with a blizzard's drift down or up it
-    // (28 m while falling 16 m), every drop stays between the ground under
-    // its place and the column's height over it, and ends on the ground.
-    for (const double dir : {1.0, -1.0}) {
-        const auto slope = [](double x, double) { return 100.0 - x; };  // falls toward +x at 45 degrees
-        const auto bd = precip_drift({dir, 0.0}, 1000, true, true);
-        double lowest = 1e9, highest = -1e9;
-        for (const Drop& x : da) {
-            for (double t = 0.0; t < 20.0; t += 0.37) {
-                const DropPlace p = drop_place(x, slope, t, BLIZZARD_SPEED_MPS, bd, true);
-                lowest = std::min(lowest, p.y - slope(p.x, p.z));
-                highest = std::max(highest, p.y - slope(p.x, p.z));
-            }
-        }
-        CHECK(lowest >= 0.0);
-        CHECK(lowest < 0.2);  // reaches the ground
-        CHECK(highest <= PRECIP_COLUMN_M + 1e-9);
-    }
     // Thresholds: a lighter amount draws a subset of a heavier one's drops.
     int at300 = 0, at700 = 0, sub = 0;
     for (const Drop& x : da) {
@@ -606,4 +588,116 @@ TEST_CASE("U468 r19: state changes, cloud drift, weather areas, snowstorm, tour 
         many += "word ";
     }
     CHECK(tour_text_seconds(many) == 30.0);
+}
+
+// V3D-14 r21 (8.4; Paul's headset run of 2026-12-19: snow "coming down and
+// then shooting back up" over a ridge at 521 516, drops not reaching the
+// ground at 519 501): a drop never rises or jumps within a life, is hidden
+// from meeting the surface to its life's end, and a drop shown at its life's
+// end is on the surface; on a ridge, read from the height map as the shader
+// reads it, across the maps of neighbouring anchor cells, and through a
+// change of the wind.
+TEST_CASE("U472 r21: drops fall to the surface without rising, on a ridge and across anchor cells") {
+    const int n = 256;
+    const AnchorCell cell = anchor_head_cell(1000, 2000, n);
+    std::vector<Drop> drops;
+    cell_drops(cell, n, SNOW_KEY, 160, drops);
+    double cx = 0.0;
+    for (const Drop& d : drops) {
+        cx += static_cast<double>(d.x_mm) / 1000.0;
+    }
+    cx /= static_cast<double>(drops.size());
+    // A ridge along z through the cell: flanks of slope 2.5, 30 m high, and
+    // a 4 m rock block on its crest (the drawn triangles of a box).
+    const auto ridge = [cx](double x, double) { return 100.0 + 30.0 * std::max(0.0, 1.0 - std::abs(x - cx) / 12.0); };
+    std::vector<PrecipTri> box;
+    {
+        const double x0 = cx - 2.0, x1 = cx + 2.0, y0 = 120.0, y1 = 134.0;
+        const double zc = static_cast<double>(drops[0].z_mm) / 1000.0, z0 = zc - 3.0, z1 = zc + 3.0;
+        const std::array<double, 3> A{x0, y1, z0}, B{x1, y1, z0}, C{x1, y1, z1}, D{x0, y1, z1}, E{x0, y0, z0}, F{x1, y0, z0}, G{x1, y0, z1}, H{x0, y0, z1};
+        box = {{A, B, C}, {A, C, D}, {E, F, B}, {E, B, A}, {F, G, C}, {F, C, B}, {G, H, D}, {G, D, C}, {H, E, A}, {H, A, D}};
+    }
+    // The maps of this cell and of its east neighbour (the shader's sampling).
+    const auto map_of = [&](AnchorCell c) {
+        const double x0 = static_cast<double>(anchor_corner_mm(c.x - PRECIP_REACH_CELLS, n)) / 1000.0 - 32.0;
+        const double z0 = static_cast<double>(anchor_corner_mm(c.y - PRECIP_REACH_CELLS, n)) / 1000.0 - 32.0;
+        return build_precip_map(x0, z0, 1.0, 145, ridge, box);
+    };
+    const PrecipMap ma = map_of(cell), mb = map_of(AnchorCell{cell.x + 1, cell.y});
+    const auto sa = [&](double x, double z) { return precip_map_surface(ma, x, z); };
+    const auto sb = [&](double x, double z) { return precip_map_surface(mb, x, z); };
+    // The rock's top is read where it covers whole texels, not at its rim.
+    CHECK(sa(cx, static_cast<double>(drops[0].z_mm) / 1000.0) == doctest::Approx(134.0));
+    CHECK(sa(cx + 2.4, static_cast<double>(drops[0].z_mm) / 1000.0) < 130.0);
+    int rose = 0, jumped = 0, reshown = 0, under = 0, lives = 0, landed = 0, met = 0, map_differs = 0, shown_n = 0;
+    double worst_end = 0.0;
+    for (const bool snow : {true, false}) {
+        for (const double dir : {1.0, -1.0}) {
+            const double speed = snow ? BLIZZARD_SPEED_MPS : RAIN_SPEED_MPS;
+            const auto target = precip_drift({dir, 0.0}, 1000, snow, true);
+            PrecipDrift pd;
+            precip_drift_update(pd, target, 0.0, PRECIP_COLUMN_M / speed, true);
+            for (std::size_t i = 0; i < drops.size(); i += 4) {
+                const Drop& d = drops[i];
+                DropPlace prev;
+                bool have = false;
+                bool hidden_seen = false;
+                PrecipDrift pdl = pd;
+                for (double t = 0.0; t < 30.0; t += 0.01) {
+                    if (std::abs(t - 11.0) < 0.005) {
+                        // The wind turns: lives begun from now take the new drift.
+                        precip_drift_update(pdl, {-target[0] * 0.5, 0.7}, t, PRECIP_COLUMN_M / speed, false);
+                    }
+                    const DropPlace p = drop_place(d, sa, t, speed, pdl, snow);
+                    if (std::abs(p.y - drop_place(d, sb, t, speed, pdl, snow).y) > 1e-4) {
+                        ++map_differs;
+                    }
+                    if (have && p.fall > prev.fall) {  // the same life
+                        rose += p.y > prev.y + 1e-9 ? 1 : 0;
+                        jumped += std::hypot(p.x - prev.x, p.z - prev.z) > 0.01 * (std::hypot(target[0], target[1]) + 3.0) + 1e-6 ? 1 : 0;
+                        reshown += (hidden_seen && p.shown) ? 1 : 0;
+                    } else {
+                        if (have) {
+                            ++lives;
+                            if (prev.shown) {
+                                ++landed;
+                                // At the life's very end it is on the surface there.
+                                const double life = PRECIP_COLUMN_M / speed;
+                                const DropPlace e = drop_place(d, sa, t - 0.01 + (1.0 - prev.fall) * life - 1e-7, speed, pdl, snow);
+                                worst_end = std::max(worst_end, std::abs(e.y - sa(e.x, e.z)));
+                            } else {
+                                ++met;
+                            }
+                        }
+                        hidden_seen = false;
+                        if (have) {
+                            CHECK(p.shown);  // born shown, above every sampled surface
+                        }
+                        CHECK(p.top >= p.end + PRECIP_COLUMN_M);
+                    }
+                    if (p.shown && p.y < sa(p.x, p.z) - 0.5) {
+                        ++under;  // between samples under the surface (the depth test hides it), more than 0.5 m
+                    }
+                    shown_n += p.shown ? 1 : 0;
+                    hidden_seen = hidden_seen || !p.shown;
+                    prev = p;
+                    have = true;
+                }
+            }
+        }
+    }
+    INFO("lives " << lives << ", landed " << landed << ", met the surface on the way " << met << ", worst end " << worst_end << ", shown samples " << shown_n
+                    << ", of them more than 0.5 m under the surface " << under);
+    CHECK(rose == 0);
+    CHECK(jumped == 0);
+    CHECK(reshown == 0);
+    CHECK(under * 20 < shown_n);  // a drop that runs into the ridge between two samples is hidden by the depth test there
+    CHECK(map_differs == 0);
+    CHECK(lives > 100);
+    CHECK(landed > lives / 2);
+    CHECK(worst_end < 0.01);  // shown to its end: it ends on the surface
+    // Flat ground: the column of before (ground + column (1 - f)), from upwind.
+    const DropPlace q = drop_place(drops[0], 50.0, 3.0, SNOW_SPEED_MPS, {0.0, 0.0}, false);
+    CHECK(q.y == doctest::Approx(50.0 + PRECIP_COLUMN_M * (1.0 - q.fall)));
+    CHECK(q.shown);
 }

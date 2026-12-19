@@ -291,6 +291,9 @@ VrWalkEvents vr_walk_step(VrWalk& walk, VrState& state, const VrInput& in, doubl
         walk.lift = walk.feet - (state.origin.y - off);
     } else {
         walk.lift = vr_lift_toward(walk.lift, walk.feet - g, dtc);
+        // r10 (16.9): the view's feet (the ground-following origin plus the
+        // lift) at most VR_LIFT_LAG_M below the feet.
+        walk.lift = std::max(walk.lift, walk.feet - (state.origin.y - off) - VR_LIFT_LAG_M);
     }
     state.origin.y += walk.lift;
     return out;

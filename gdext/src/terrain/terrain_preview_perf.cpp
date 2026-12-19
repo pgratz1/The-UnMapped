@@ -135,6 +135,7 @@ bool TerrainPreview::cycle_quality() {
     if (scene_.tiers) {
         cover_close();
         mist_close();  // V3D-14 7.5
+        precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
         near_close();
         near_open();
         cover_open();

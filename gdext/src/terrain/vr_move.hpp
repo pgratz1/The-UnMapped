@@ -270,6 +270,14 @@ struct TourGate {
 // "tour <i>/<n> <label>: cell <cx> <cy>, heading <h>" (i from 1; the head's
 // cell and whole-degree heading as found after the move).
 [[nodiscard]] std::string tour_line(int index, int count, const std::string& label, int cell_x, int cell_y, double heading_deg);
+
+// V3D-15 r10 (16.10): the position readout, one line low in the view, fixed
+// to the head (VR; the flat view adds it to its HUD), updated every
+// READOUT_PERIOD_S; off at the start, --readout on|off, the left thumbstick's
+// click toggles it in VR. "cell 520 501, 2.4 m above the ground, heading
+// 136, snowstorm" (the heading 0 to 359, rounded; the height to 0.1 m).
+inline constexpr double READOUT_PERIOD_S = 0.25;
+[[nodiscard]] std::string readout_text(int cell_x, int cell_y, double above_m, double heading_deg, const std::string& weather);
 // The panel's text, "<i>/<n> <label>".
 [[nodiscard]] std::string tour_panel_text(int index, int count, const std::string& label);
 

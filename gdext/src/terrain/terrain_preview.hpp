@@ -1431,6 +1431,14 @@ private:
     int tour_key_pending_ = 0;           // VR: +1 or -1 from the keys, taken by the next frame
     std::vector<int> vr_test_tour_frames_;  // UNMAPPED_VR_TEST_TOUR (test only): frames B is held
     godot::Label3D* tour_panel_ = nullptr;
+    // V3D-15 r10 (16.10): the position readout (--readout, the left thumbstick's click).
+    bool readout_on_ = false;
+    godot::Label3D* readout_label_ = nullptr;
+    std::uint64_t readout_next_us_ = 0;
+    bool readout_click_was_ = false;
+    std::vector<int> vr_test_readout_frames_;  // UNMAPPED_VR_TEST_READOUT (test only): frames the click is held
+    void vr_readout_frame(bool click_held);
+    [[nodiscard]] std::string readout_line(double x, double eye_y, double z, double heading_deg) const;
     std::uint64_t tour_panel_until_us_ = 0;
     void tour_load();                    // at the options: read and parse the file (refusals)
     void tour_check_cells();             // at the world's opening: every place on the map
@@ -1966,7 +1974,9 @@ private:
         godot::Ref<godot::MultiMesh> mm;
         godot::Ref<godot::ShaderMaterial> mat;
         int per_cell = 0;
-        std::array<float, 9> uniforms{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // amount, drift x, z, colour r g b, min angle, speed, width (r19)
+        std::array<float, 12> uniforms{};  // amount, drift a x z, colour r g b, min angle, speed, width (r19), drift b x z, t_switch (r21)
+        terrain::PrecipDrift drift;        // r21 (8.4): the drift a life takes is the one in force when it began
+        bool drift_reset = true;
     };
     std::array<PrecipSystem, 2> precip_{};  // rain, snow
     terrain::AnchorCell precip_cell_{-1, -1};
@@ -1978,17 +1988,43 @@ private:
         float lo_y = 0.0f, hi_y = 0.0f;
     };
     std::vector<PrecipCellCache> precip_cache_;  // at most 64, oldest first
-    // V3D-14 r20 (8.4): the ground (red: the drawn ground, water or sea) and
-    // the rise of a rock's drawn top over it (green) under the drops, 1 m a
-    // texel over the drops' cells and the drift's margin; the shaders read it
-    // at each drop's place, so a drop falls to the ground under it wherever
-    // the wind has carried it, and ends on a rock's top or side.
+    // V3D-14 r21 (8.4): the height map under the drops (terrain::PrecipMap:
+    // the ground, and the drawn rocks' tops), 1 m a texel over the drops'
+    // cells and the drift's margin, built on a worker thread when the head
+    // enters another anchor cell (r20 built it on the main thread from the
+    // walk's collision cells: 2 ms at each weather step and jump, and no rock
+    // tops where no cells were built). The drop set follows the map: it moves
+    // to a new cell when that cell's map is in (until then the old cell's set
+    // and map stay; after a jump, no drops until it is in).
     godot::Ref<godot::ImageTexture> precip_hmap_;
     std::array<float, 4> precip_hmap_rect_{0.0f, 0.0f, 1.0f, 1.0f};  // x0, z0, step, texels a side
     float precip_hmap_lo_ = 0.0f, precip_hmap_hi_ = 0.0f;
     terrain::AnchorCell precip_hmap_cell_{-1, -1};
     std::uint64_t precip_hmap_usec_ = 0;
-    void precip_height_map(terrain::AnchorCell cell);
+    struct PrecipMapJob {
+        bool busy = false;
+        std::int64_t task = -1;
+        terrain::AnchorCell cell{-1, -1};
+        terrain::PrecipMap map;
+        std::uint64_t usec = 0;
+        std::size_t tris = 0;
+    };
+    PrecipMapJob precip_job_;
+    void precip_map_task();
+    void precip_map_start(terrain::AnchorCell cell);
+    bool precip_map_collect(bool wait);
+    void precip_close();  // waits for the map's task (with mist_close: before the field changes)
+    // r21 (by hand: UNMAPPED_SECTION_TIMES=1): a main-thread section's time
+    // printed when over 0.3 ms (finding a hitch's cause).
+    struct SectionTime {
+        const char* name;
+        std::uint64_t t0;
+        bool on;
+        explicit SectionTime(const char* n);
+        ~SectionTime();
+        SectionTime(const SectionTime&) = delete;
+        SectionTime& operator=(const SectionTime&) = delete;
+    };
     void weather_open();
     void weather_apply_values();
     void weather_frame();

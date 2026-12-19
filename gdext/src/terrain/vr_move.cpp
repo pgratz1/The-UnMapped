@@ -600,4 +600,12 @@ std::string tour_panel_text(int index, int count, const std::string& label) {
     return std::to_string(index + 1) + "/" + std::to_string(count) + " " + label;
 }
 
+std::string readout_text(int cell_x, int cell_y, double above_m, double heading_deg, const std::string& weather) {
+    long h = std::lround(heading_deg) % 360;
+    h = h < 0 ? h + 360 : h;
+    char buf[200];
+    std::snprintf(buf, sizeof buf, "cell %d %d, %.1f m above the ground, heading %ld, %s", cell_x, cell_y, std::abs(above_m) < 0.05 ? 0.0 : above_m, h, weather.c_str());
+    return buf;
+}
+
 }  // namespace unmapped::terrain

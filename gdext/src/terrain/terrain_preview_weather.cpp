@@ -8,7 +8,9 @@
 
 #include <algorithm>
 #include <cmath>
+#include <chrono>
 #include <cstdio>
+#include <cstring>
 #include <limits>
 
 #include <godot_cpp/classes/camera3d.hpp>
@@ -17,11 +19,13 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/quad_mesh.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/worker_thread_pool.hpp>
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
 
@@ -45,8 +49,30 @@ constexpr std::size_t PRECIP_CACHE_MAX = 64;
 // and a margin for the drift (a blizzard's flakes travel up to 28 m).
 constexpr double HMAP_STEP_M = 1.0;
 constexpr double HMAP_MARGIN_M = 32.0;
+// r21: the rock tops are read this far from the anchor cell's centre (the
+// rain's radius 40 m, the head anywhere in the 16 m cell).
+constexpr double PRECIP_ROCK_REACH_M = 52.0;
+
+bool section_times_on() {
+    static const bool on = godot::OS::get_singleton()->get_environment("UNMAPPED_SECTION_TIMES") == "1";
+    return on;
+}
 
 }  // namespace
+
+TerrainPreview::SectionTime::SectionTime(const char* n) : name(n), t0(now_usec()), on(section_times_on()) {}
+
+TerrainPreview::SectionTime::~SectionTime() {
+    if (!on) {
+        return;
+    }
+    const std::uint64_t us = now_usec() - t0;
+    if (us >= 300) {
+        char line[160];
+        std::snprintf(line, sizeof line, "TerrainPreview: time: %s %.2f ms", name, static_cast<double>(us) / 1000.0);
+        godot::UtilityFunctions::print(line);
+    }
+}
 
 const terrain::WeatherRow* TerrainPreview::weather_now() const noexcept {
     return look13_.weather ? nullptr : &terrain::weather_row(weather_);
@@ -77,7 +103,7 @@ void TerrainPreview::weather_open() {
     }
     precip_cache_.clear();
     precip_cell_ = terrain::AnchorCell{-1, -1};
-    precip_hmap_cell_ = terrain::AnchorCell{-1, -1};
+    precip_close();
     precip_quarter_ = -1;
     weather_apply_values();
     apply_light();
@@ -110,6 +136,7 @@ void TerrainPreview::weather_apply_values() {
 }
 
 void TerrainPreview::set_weather(terrain::Weather w) {
+    const SectionTime st_all("set_weather");
     weather_ = w;
     weather_auto_ = false;
     weather_chosen_ = true;
@@ -198,6 +225,7 @@ void TerrainPreview::precip_hide() {
 }
 
 void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
+    const SectionTime st_all("precip_update");
     const terrain::WeatherRow* w = weather_now();
     if (w == nullptr || w->precip == terrain::Precip::none || !scene_.layout) {
         precip_now_ = terrain::PrecipAmounts{};
@@ -225,11 +253,32 @@ void TerrainPreview::precip_update(const godot::Vector3& head, bool force) {
             print_atmosphere_status();
         }
     }
-    const terrain::AnchorCell cell = terrain::anchor_head_cell(x_mm, z_mm, n);
+    const terrain::AnchorCell head_cell = terrain::anchor_head_cell(x_mm, z_mm, n);
     const bool vr = quality_ == terrain::Quality::vr;
-    if (force || !(cell == precip_hmap_cell_) || precip_hmap_.is_null()) {
-        precip_height_map(cell);
+    // r21 (8.4): the height map comes from a worker (scripted runs: at once,
+    // so their pictures are the same every run); the drops follow the map's cell.
+    const bool fresh = precip_map_collect(scripted_);
+    if (!(head_cell == precip_hmap_cell_) && !(precip_job_.busy && precip_job_.cell == head_cell)) {
+        if (!precip_job_.busy) {
+            precip_map_start(head_cell);
+            if (scripted_ && precip_map_collect(true)) {
+                force = true;
+            }
+        }
     }
+    const terrain::AnchorCell cell = precip_hmap_cell_;
+    if (precip_hmap_.is_null() || std::abs(cell.x - head_cell.x) > 1 || std::abs(cell.y - head_cell.y) > 1) {
+        precip_hide();  // after a jump: none until the new place's map is in
+        precip_cell_ = terrain::AnchorCell{-1, -1};
+        return;
+    }
+    if (force) {
+        // A weather or time step or a jump: the drift is taken at once (the
+        // drops are laid out anew anyway); a new map cell alone is no step.
+        precip_[0].drift_reset = true;
+        precip_[1].drift_reset = true;
+    }
+    force = force || fresh;
     for (int k = 0; k < 2; ++k) {
         PrecipSystem& s = precip_[static_cast<std::size_t>(k)];
         const int amount = k == 0 ? precip_now_.rain_pm : precip_now_.snow_pm;
@@ -260,6 +309,10 @@ void TerrainPreview::precip_set_uniforms(int kind) {
     const int strength = wind_strength_now_ / 50 * 50;
     const std::array<double, 2> drift = terrain::precip_drift({wind_dir_.x, wind_dir_.z}, strength, snow, snow && precip_now_.snow_heavy);
     const double speed = snow ? terrain::snow_speed(precip_now_.snow_heavy) : terrain::RAIN_SPEED_MPS;  // r19: a blizzard falls faster
+    // r21 (8.4): a new drift is taken by the lives that begin after it, once
+    // every life begun before the last change has ended.
+    terrain::precip_drift_update(s.drift, drift, static_cast<double>(clock_value_), terrain::PRECIP_COLUMN_M / speed, s.drift_reset);
+    s.drift_reset = false;
     // The colour follows the light level and the weather's grey (8.4 r17).
     const terrain::MoodLook ml = mood_look_now();
     const double lvl = time_moves_sun() ? terrain::mood_light_level(sky_state_now().light) : 1.0;
@@ -275,10 +328,11 @@ void TerrainPreview::precip_set_uniforms(int kind) {
             min_angle = std::max(min_angle, terrain::PRECIP_MIN_PIXELS * static_cast<double>(camera_->get_fov()) * 3.14159265358979323846 / 180.0 / h);
         }
     }
-    const std::array<float, 9> want = {static_cast<float>(amount) / 1000.0f, static_cast<float>(drift[0]), static_cast<float>(drift[1]),
-                                       static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2]), static_cast<float>(min_angle),
-                                       static_cast<float>(speed),
-                                       static_cast<float>(snow ? (precip_now_.snow_heavy ? terrain::BLIZZARD_SIZE_M : terrain::SNOW_SIZE_M) : terrain::RAIN_WIDTH_M)};
+    const std::array<float, 12> want = {static_cast<float>(amount) / 1000.0f, static_cast<float>(s.drift.a[0]), static_cast<float>(s.drift.a[1]),
+                                        static_cast<float>(c[0]), static_cast<float>(c[1]), static_cast<float>(c[2]), static_cast<float>(min_angle),
+                                        static_cast<float>(speed),
+                                        static_cast<float>(snow ? (precip_now_.snow_heavy ? terrain::BLIZZARD_SIZE_M : terrain::SNOW_SIZE_M) : terrain::RAIN_WIDTH_M),
+                                        static_cast<float>(s.drift.b[0]), static_cast<float>(s.drift.b[1]), static_cast<float>(std::max(s.drift.t_switch, -1.0e30))};
     if (want == s.uniforms) {
         return;
     }
@@ -286,7 +340,13 @@ void TerrainPreview::precip_set_uniforms(int kind) {
         s.mat->set_shader_parameter("amount", want[0]);
     }
     if (want[1] != s.uniforms[1] || want[2] != s.uniforms[2]) {
-        s.mat->set_shader_parameter("drift", godot::Vector2(want[1], want[2]));
+        s.mat->set_shader_parameter("drift_a", godot::Vector2(want[1], want[2]));
+    }
+    if (want[9] != s.uniforms[9] || want[10] != s.uniforms[10]) {
+        s.mat->set_shader_parameter("drift_b", godot::Vector2(want[9], want[10]));
+    }
+    if (want[11] != s.uniforms[11]) {
+        s.mat->set_shader_parameter("t_switch", want[11]);
     }
     if (want[3] != s.uniforms[3] || want[4] != s.uniforms[4] || want[5] != s.uniforms[5]) {
         s.mat->set_shader_parameter("colour", godot::Color(want[3], want[4], want[5]));
@@ -303,77 +363,106 @@ void TerrainPreview::precip_set_uniforms(int kind) {
     s.uniforms = want;
 }
 
-void TerrainPreview::precip_height_map(terrain::AnchorCell cell) {
-    // r20 (8.4; Paul's headset run of 2026-12-19 at 520 501: drops ended in
-    // mid-air or passed into the slope). Red: the ground a drop ends on (the
-    // drawn ground, a water surface or the sea); green: how far a rock's drawn
-    // top stands over it (the walk's collision cells where they are built:
-    // the walk and VR; 0 elsewhere). One pass when the head enters another
-    // anchor cell, shared by rain and snow.
-    const std::uint64_t t0 = now_usec();
+void TerrainPreview::precip_map_start(terrain::AnchorCell cell) {
+    precip_job_.busy = true;
+    precip_job_.cell = cell;
+    if (scripted_) {
+        precip_map_task();
+        precip_job_.task = -1;
+        return;
+    }
+    precip_job_.task = godot::WorkerThreadPool::get_singleton()->add_task(callable_mp(this, &TerrainPreview::precip_map_task), false, "drops' height map");
+}
+
+void TerrainPreview::precip_map_task() {
+    // r21 (8.4): on a worker (reads the field, the water model and the rock
+    // placement, all fixed while a world is open; precip_close waits before
+    // they change). The ground: the drawn ground, a water surface or the sea;
+    // the rocks: the drawn triangles of the boulders, the large and medium
+    // crag pieces and the markers (houses, walls, ruins) round the map.
+    const auto t0 = std::chrono::steady_clock::now();
+    const terrain::AnchorCell cell = precip_job_.cell;
     const int n = scene_.layout->n;
     const double x0 = static_cast<double>(terrain::anchor_corner_mm(cell.x - terrain::PRECIP_REACH_CELLS, n)) / 1000.0 - HMAP_MARGIN_M;
     const double z0 = static_cast<double>(terrain::anchor_corner_mm(cell.y - terrain::PRECIP_REACH_CELLS, n)) / 1000.0 - HMAP_MARGIN_M;
     const int N = static_cast<int>(std::lround((16.0 * (2 * terrain::PRECIP_REACH_CELLS + 1) + 2.0 * HMAP_MARGIN_M) / HMAP_STEP_M)) + 1;
-    godot::PackedByteArray bytes;
-    bytes.resize(static_cast<int64_t>(N) * N * 8);
-    auto* out = reinterpret_cast<float*>(bytes.ptrw());
-    float lo = std::numeric_limits<float>::max(), hi = -std::numeric_limits<float>::max();
-    std::array<int, 2> list_cell{-1, -1};
-    const std::vector<terrain::Shape>* list = nullptr;
-    for (int j = 0; j < N; ++j) {
-        const double Z = z0 + j * HMAP_STEP_M;
-        for (int i = 0; i < N; ++i) {
-            const double X = x0 + i * HMAP_STEP_M;
-            const auto fx = static_cast<float>(X), fz = static_cast<float>(Z);
-            float g = std::max(terrain::SEA_LEVEL_M, terrain::ground_top(scene_.field, fx, fz));
-            if (const std::optional<float> wl = water_level_at(fx, fz)) {
-                g = std::max(g, *wl);
-            }
-            double top = -std::numeric_limits<double>::infinity();
-            const std::array<int, 2> wc = walk_cell_of(X, Z);
-            if (wc != list_cell) {
-                list_cell = wc;
-                list = walk_cell(wc[0], wc[1], false);  // never built here
-            }
-            if (list != nullptr) {
-                for (const terrain::Shape& sh : *list) {
-                    if (sh.kind != terrain::Shape::Kind::rock || !sh.rock || sh.what == terrain::ObstacleWhat::wood) {
-                        continue;
-                    }
-                    const double dx = X - sh.x, dz = Z - sh.z;
-                    if (dx * dx + dz * dz <= sh.r * sh.r) {
-                        top = std::max(top, terrain::rock_top(*sh.rock, X, Z));
-                    }
-                }
-            }
-            const float rise = std::isfinite(top) ? std::max(0.0f, static_cast<float>(top) - g) : 0.0f;
-            out[2 * (static_cast<std::size_t>(j) * static_cast<std::size_t>(N) + static_cast<std::size_t>(i))] = g;
-            out[2 * (static_cast<std::size_t>(j) * static_cast<std::size_t>(N) + static_cast<std::size_t>(i)) + 1] = rise;
-            lo = std::min(lo, g);
-            hi = std::max(hi, g + rise);
+    const double half = 0.5 * HMAP_STEP_M * (N - 1);
+    // The rocks within PRECIP_ROCK_REACH_M of the cell's centre: where the
+    // drops are drawn (the radius round a head in the cell, 40 m for rain);
+    // beyond it a drop falls to the ground (into a rock, where the depth test
+    // hides it). The whole map's rocks were up to 1.2 million triangles and
+    // half a second.
+    std::vector<terrain::PrecipTri> tris;
+    for (const WalkTri& t : walk_mesh_triangles(x0 + half, z0 + half, PRECIP_ROCK_REACH_M, false)) {
+        if (t.what == terrain::ObstacleWhat::rock || t.what == terrain::ObstacleWhat::boulder || t.what == terrain::ObstacleWhat::marker) {
+            tris.push_back(terrain::PrecipTri{t.a, t.b, t.c});
         }
     }
-    const godot::Ref<godot::Image> img = godot::Image::create_from_data(N, N, false, godot::Image::FORMAT_RGF, bytes);
+    const auto ground = [this](double X, double Z) {
+        const auto fx = static_cast<float>(X), fz = static_cast<float>(Z);
+        float g = std::max(terrain::SEA_LEVEL_M, terrain::ground_top(scene_.field, fx, fz));
+        if (const std::optional<float> wl = water_level_at(fx, fz)) {
+            g = std::max(g, *wl);
+        }
+        return static_cast<double>(g);
+    };
+    precip_job_.map = terrain::build_precip_map(x0, z0, HMAP_STEP_M, N, ground, tris);
+    precip_job_.tris = tris.size();
+    precip_job_.usec = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::microseconds>(std::chrono::steady_clock::now() - t0).count());
+}
+
+bool TerrainPreview::precip_map_collect(bool wait) {
+    if (!precip_job_.busy) {
+        return false;
+    }
+    godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
+    if (precip_job_.task >= 0) {
+        if (!wait && !pool->is_task_completed(precip_job_.task)) {
+            return false;
+        }
+        pool->wait_for_task_completion(precip_job_.task);
+        precip_job_.task = -1;
+    }
+    precip_job_.busy = false;
+    const SectionTime st_all("precip_map_collect");
+    const terrain::PrecipMap& m = precip_job_.map;
+    if (m.n <= 0) {
+        return false;
+    }
+    godot::PackedByteArray bytes;
+    bytes.resize(static_cast<int64_t>(m.rg.size() * sizeof(float)));
+    std::memcpy(bytes.ptrw(), m.rg.data(), m.rg.size() * sizeof(float));
+    const godot::Ref<godot::Image> img = godot::Image::create_from_data(m.n, m.n, false, godot::Image::FORMAT_RGF, bytes);
     const bool first = precip_hmap_.is_null();
-    if (precip_hmap_.is_valid() && precip_hmap_->get_width() == N && precip_hmap_->get_height() == N) {
+    if (precip_hmap_.is_valid() && precip_hmap_->get_width() == m.n && precip_hmap_->get_height() == m.n) {
         precip_hmap_->update(img);
     } else {
         precip_hmap_ = godot::ImageTexture::create_from_image(img);
     }
     if (first) {
-        char line[160];
-        std::snprintf(line, sizeof line, "TerrainPreview: precip: height map %d x %d at 1 m in %.2f ms", N, N, static_cast<double>(now_usec() - t0) / 1000.0);
+        char line[200];
+        std::snprintf(line, sizeof line, "TerrainPreview: precip: height map %d x %d at 1 m, %zu rock triangles, in %.2f ms (a worker)", m.n, m.n, precip_job_.tris,
+                      static_cast<double>(precip_job_.usec) / 1000.0);
         godot::UtilityFunctions::print(line);
     }
-    precip_hmap_rect_ = {static_cast<float>(x0), static_cast<float>(z0), static_cast<float>(HMAP_STEP_M), static_cast<float>(N)};
-    precip_hmap_lo_ = lo;
-    precip_hmap_hi_ = hi;
-    precip_hmap_cell_ = cell;
-    precip_hmap_usec_ = now_usec() - t0;
+    precip_hmap_rect_ = {static_cast<float>(m.x0), static_cast<float>(m.z0), static_cast<float>(m.step), static_cast<float>(m.n)};
+    precip_hmap_lo_ = m.lo;
+    precip_hmap_hi_ = m.hi;
+    precip_hmap_cell_ = precip_job_.cell;
+    precip_hmap_usec_ = precip_job_.usec;
+    return true;
+}
+
+void TerrainPreview::precip_close() {
+    if (precip_job_.busy && precip_job_.task >= 0) {
+        godot::WorkerThreadPool::get_singleton()->wait_for_task_completion(precip_job_.task);
+    }
+    precip_job_ = PrecipMapJob{};
+    precip_hmap_cell_ = terrain::AnchorCell{-1, -1};
 }
 
 void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell) {
+    const SectionTime st_all(kind == 0 ? "precip_rebuild rain" : "precip_rebuild snow");
     PrecipSystem& s = precip_[static_cast<std::size_t>(kind)];
     const bool snow = kind == 1;
     const int n = scene_.layout->n;
@@ -495,6 +584,7 @@ void TerrainPreview::precip_rebuild(int kind, terrain::AnchorCell cell, int per_
         lo_y = std::min(lo_y, precip_hmap_lo_);
         hi_y = std::max(hi_y, precip_hmap_hi_);
         s.mat->set_shader_parameter("hmap", precip_hmap_);
+        s.mat->set_shader_parameter("hmap_near", precip_hmap_);
         s.mat->set_shader_parameter("hmap_rect", godot::Vector4(precip_hmap_rect_[0], precip_hmap_rect_[1], precip_hmap_rect_[2], precip_hmap_rect_[3]));
         s.mat->set_shader_parameter("use_hmap", true);
     }

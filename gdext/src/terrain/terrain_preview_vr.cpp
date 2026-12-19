@@ -155,6 +155,14 @@ void TerrainPreview::vr_start() {
             vr_test_look_rate_ = std::clamp(look[1].to_float(), 0.0, 1000.0);
             godot::UtilityFunctions::print("TerrainPreview: vr: [test: the view swings +-", vr_test_look_amp_, " deg at ", vr_test_look_rate_, " deg/s]");
         }
+        // Test only (V3D-15 r10): UNMAPPED_VR_TEST_READOUT=<n>[,<m>...] holds the left thumbstick's click.
+        vr_test_readout_frames_.clear();
+        const godot::PackedStringArray rsteps = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_READOUT").split(",", false);
+        for (int64_t i = 0; i < rsteps.size(); ++i) {
+            if (rsteps[i].is_valid_int()) {
+                vr_test_readout_frames_.push_back(static_cast<int>(rsteps[i].to_int()));
+            }
+        }
         vr_test_weather_frames_.clear();
         const godot::PackedStringArray wsteps = godot::OS::get_singleton()->get_environment("UNMAPPED_VR_TEST_WEATHER").split(",", false);
         for (int64_t i = 0; i < wsteps.size(); ++i) {
@@ -342,6 +350,12 @@ void TerrainPreview::vr_process(float dt) {
                                                  vr_test_time_frames_.end());
     if (vr_focused_ && std::find(vr_test_weather_frames_.begin(), vr_test_weather_frames_.end(), vr_process_seen_) != vr_test_weather_frames_.end()) {
         in.trigger_left = 1.0;  // test only: UNMAPPED_VR_TEST_WEATHER=<n>[,<m>...]
+    }
+    // V3D-15 r10 (16.10): the left thumbstick's click toggles the position readout.
+    {
+        bool click = vr_focused_ && vr_session_.left() != nullptr && vr_session_.left()->is_button_pressed("primary_click");
+        click = click || std::find(vr_test_readout_frames_.begin(), vr_test_readout_frames_.end(), vr_process_seen_) != vr_test_readout_frames_.end();
+        vr_readout_frame(click);
     }
     // Headset feedback 4 (Q): the left Y button takes a picture.
     {
@@ -680,7 +694,10 @@ void TerrainPreview::vr_collide_place(bool fresh) {
     }
     const terrain::VrPose head = pose_of(vr_session_.head()->get_transform());
     const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, head.position);
-    walk_build_around(h.x, h.z);
+    {
+        const SectionTime st("walk_build_around");
+        walk_build_around(h.x, h.z);
+    }
     const terrain::CollideWorld world = vr_collide_world();
     terrain::VrConfig cfg = vr_.config;
     cfg.bound = 16.0 * static_cast<double>(scene_.layout->n);
@@ -1097,6 +1114,7 @@ bool TerrainPreview::tour_step_flat(int direction) {
 }
 
 void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose& head) {
+    const SectionTime st_all("vr_tour_step");
     if (tour_.empty() || !scene_.layout) {
         return;
     }
@@ -1117,7 +1135,10 @@ void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose&
     vr_state_ = terrain::vr_start_state(start, head, ground, cfg);
     vr_state_.a_was = a_was;
     vr_state_.b_was = b_was;
-    vr_collide_place(true);  // r5 (16.3)
+    {
+        const SectionTime st("tour vr_collide_place");
+        vr_collide_place(true);  // r5 (16.3)
+    }
     // r5: the atmosphere brought to the new place at once, as the flat tour
     // does (before, the next frame's place update printed the status line
     // after the tour line). The view node is the XR camera: the origin is
@@ -1139,6 +1160,71 @@ void TerrainPreview::vr_tour_step(terrain::TourStep step, const terrain::VrPose&
         vr_session_.right()->trigger_haptic_pulse("haptic", 0.0, 0.5, 0.08, 0.0);  // a short pulse on the right controller
     }
     vr_tour_panel(terrain::tour_panel_text(tour_pos_, count, p.label));
+}
+
+std::string TerrainPreview::readout_line(double x, double eye_y, double z, double heading_deg) const {
+    if (!scene_.layout) {
+        return {};
+    }
+    const terrain::CellHit cell = terrain::world_to_cell(*scene_.layout, static_cast<float>(x), static_cast<float>(z));
+    const double g = static_cast<double>(terrain::ground_drawn(scene_.field, static_cast<float>(x), static_cast<float>(z)));
+    return terrain::readout_text(cell.x, cell.y, eye_y - g, heading_deg, terrain::weather_name(weather_));
+}
+
+void TerrainPreview::vr_readout_frame(bool click_held) {
+    // V3D-15 r10 (16.10): a press of the left thumbstick toggles it; shown, the
+    // line is a child of the head (fixed in the view), 0.9 m ahead and 0.3 m
+    // down, its text made anew every READOUT_PERIOD_S.
+    const bool press = click_held && !readout_click_was_;
+    readout_click_was_ = click_held;
+    if (press) {
+        readout_on_ = !readout_on_;
+        readout_next_us_ = 0;
+        godot::UtilityFunctions::print("TerrainPreview: vr: readout ", readout_on_ ? "on" : "off",
+                                       vr_test_readout_frames_.empty() ? "" : (" [test: frame " + std::to_string(vr_process_seen_) + "]").c_str());
+    }
+    godot::Node3D* head = vr_session_.head();
+    if (head == nullptr || !scene_.layout) {
+        return;
+    }
+    if (!readout_on_) {
+        if (readout_label_ != nullptr && readout_label_->is_visible()) {
+            readout_label_->set_visible(false);
+        }
+        return;
+    }
+    if (readout_label_ == nullptr) {
+        readout_label_ = memnew(godot::Label3D);
+        readout_label_->set_name("Readout");
+        readout_label_->set_font_size(40);
+        readout_label_->set_pixel_size(0.0006f);  // letters about 2 cm high at 0.9 m
+        readout_label_->set_outline_size(10);
+        readout_label_->set_modulate(godot::Color(0.92f, 0.96f, 1.0f));
+        readout_label_->set_outline_modulate(godot::Color(0.0f, 0.0f, 0.0f, 0.85f));
+        readout_label_->set_draw_flag(godot::Label3D::FLAG_DISABLE_DEPTH_TEST, true);
+        readout_label_->set_draw_flag(godot::Label3D::FLAG_DOUBLE_SIDED, false);
+        readout_label_->set_render_priority(100);
+        readout_label_->set_outline_render_priority(99);
+        readout_label_->set_layer_mask(TOUR_PANEL_LAYER);
+        head->add_child(readout_label_);
+        readout_label_->set_position(godot::Vector3(0.0f, -0.30f, -0.9f));
+        readout_label_->set_rotation(godot::Vector3(0.28f, 0.0f, 0.0f));  // tilted up toward the eye
+    }
+    const std::uint64_t now = now_usec();
+    if (now >= readout_next_us_) {
+        readout_next_us_ = now + static_cast<std::uint64_t>(terrain::READOUT_PERIOD_S * 1.0e6);
+        const godot::Transform3D local = head->get_transform();
+        const terrain::VrVec3 h = terrain::origin_point(vr_state_.origin, vec(local.origin));
+        const terrain::VrVec3 f = terrain::origin_direction(vr_state_.origin, vec(-local.basis.get_column(2)));
+        const std::string text = readout_line(h.x, h.y, h.z, terrain::vr_heading_deg(f));
+        readout_label_->set_text(to_godot(text));
+        if (!vr_test_readout_frames_.empty() && vr_process_seen_ % 40 == 0) {
+            godot::UtilityFunctions::print("TerrainPreview: vr: [test: frame ", vr_process_seen_, " readout: ", to_godot(text), "]");
+        }
+    }
+    if (!readout_label_->is_visible()) {
+        readout_label_->set_visible(true);
+    }
 }
 
 void TerrainPreview::vr_tour_panel(const std::string& text) {

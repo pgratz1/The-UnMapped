@@ -1,10 +1,12 @@
 // Spec V3D-14 part 4 (8, r17): the weather's plain parts. See weather.hpp.
 
 #include "terrain/weather.hpp"
+#include "terrain/walk_collide.hpp"
 
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <limits>
 
 #include "terrain/moods.hpp"
 #include "terrain/vegetation.hpp"
@@ -386,28 +388,156 @@ void cell_drops(AnchorCell c, int n, std::uint64_t key, int per_cell, std::vecto
 
 std::vector<AnchorCell> precip_cells(AnchorCell head, int n) { return anchor_cells(head, PRECIP_REACH_CELLS, n); }
 
-DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& ground, double t, double speed, std::array<double, 2> drift, bool snow) {
-    DropPlace p;
-    const double v = static_cast<double>(d.phase) + t * speed / PRECIP_COLUMN_M;
-    p.fall = v - std::floor(v);
-    const double fallen = p.fall * PRECIP_COLUMN_M / speed;
-    p.x = static_cast<double>(d.x_mm) / 1000.0 + drift[0] * fallen;
-    p.z = static_cast<double>(d.z_mm) / 1000.0 + drift[1] * fallen;
-    if (snow) {
-        constexpr double TAU = 6.283185307179586;
-        const double a = static_cast<double>(d.wob_a), b = static_cast<double>(d.wob_b), th = static_cast<double>(d.threshold);
-        p.x += SNOW_WOBBLE_M * std::sin(TAU * (t / (3.0 + 2.0 * a) + a));
-        p.z += SNOW_WOBBLE_M * std::cos(TAU * (t / (3.7 + 2.0 * b) + b));
-        // r20: the flutter (the shader's custom data: z = wob_a, w = wob_b, y = threshold).
-        p.x += SNOW_FLUTTER_M * std::sin(TAU * (t * (1.1 + 0.8 * b) + th));
-        p.z += SNOW_FLUTTER_M * std::cos(TAU * (t * (1.3 + 0.7 * a) + th));
+namespace {
+
+// A snow drop's wobble and flutter at clock t (the shader's custom data: z =
+// wob_a, w = wob_b, y = threshold).
+std::array<double, 2> drop_wobble(const Drop& d, double t) noexcept {
+    constexpr double TAU = 6.283185307179586;
+    const double a = static_cast<double>(d.wob_a), b = static_cast<double>(d.wob_b), th = static_cast<double>(d.threshold);
+    return {SNOW_WOBBLE_M * std::sin(TAU * (t / (3.0 + 2.0 * a) + a)) + SNOW_FLUTTER_M * std::sin(TAU * (t * (1.1 + 0.8 * b) + th)),
+            SNOW_WOBBLE_M * std::cos(TAU * (t / (3.7 + 2.0 * b) + b)) + SNOW_FLUTTER_M * std::cos(TAU * (t * (1.3 + 0.7 * a) + th))};
+}
+
+}  // namespace
+
+void precip_drift_update(PrecipDrift& d, std::array<double, 2> target, double t, double life_s, bool reset) noexcept {
+    if (reset) {
+        d.a = target;
+        d.b = target;
+        d.t_switch = -1.0e30;
+        return;
     }
-    p.y = (ground ? ground(p.x, p.z) : 0.0) + PRECIP_COLUMN_M * (1.0 - p.fall);
+    if (target == d.b || t < d.t_switch + life_s) {
+        return;
+    }
+    d.a = d.b;
+    d.b = target;
+    d.t_switch = t;
+}
+
+DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& surface, double t, double speed, const PrecipDrift& drift, bool snow) {
+    DropPlace p;
+    const double life = PRECIP_COLUMN_M / speed;
+    const double v = static_cast<double>(d.phase) + t / life;
+    const double f = v - std::floor(v);
+    p.fall = f;
+    const std::array<double, 2> dr = drift.at(t - f * life);
+    const double bx = static_cast<double>(d.x_mm) / 1000.0, bz = static_cast<double>(d.z_mm) / 1000.0;
+    // The place at s of the life (the clock then t - (f - s) life).
+    const auto at = [&](double s) {
+        std::array<double, 2> q = {bx + dr[0] * life * (s - 1.0), bz + dr[1] * life * (s - 1.0)};
+        if (snow) {
+            const std::array<double, 2> w = drop_wobble(d, t - (f - s) * life);
+            q[0] += w[0];
+            q[1] += w[1];
+        }
+        return q;
+    };
+    const auto surf = [&](const std::array<double, 2>& q) { return surface ? surface(q[0], q[1]) : 0.0; };
+    const double end = surf(at(1.0));
+    double top = end + PRECIP_COLUMN_M;
+    std::array<double, DROP_PATH_SAMPLES> sk{};
+    for (int k = 0; k < DROP_PATH_SAMPLES; ++k) {
+        sk[static_cast<std::size_t>(k)] = surf(at(static_cast<double>(k) / DROP_PATH_SAMPLES));
+        top = std::max(top, sk[static_cast<std::size_t>(k)] + DROP_TOP_CLEAR_M);
+    }
+    const auto height = [&](double s) { return top - (top - end) * s; };
+    const std::array<double, 2> q = at(f);
+    p.x = q[0];
+    p.z = q[1];
+    p.y = height(f);
+    p.top = top;
+    p.end = end;
+    p.shown = true;
+    for (int k = 0; k < DROP_PATH_SAMPLES; ++k) {
+        const double s = static_cast<double>(k) / DROP_PATH_SAMPLES;
+        if (s <= f && height(s) < sk[static_cast<std::size_t>(k)] - DROP_SURFACE_EPS_M) {
+            p.shown = false;
+        }
+    }
     return p;
+}
+
+DropPlace drop_place(const Drop& d, const std::function<double(double, double)>& surface, double t, double speed, std::array<double, 2> drift, bool snow) {
+    PrecipDrift pd;
+    pd.a = drift;
+    pd.b = drift;
+    return drop_place(d, surface, t, speed, pd, snow);
 }
 
 DropPlace drop_place(const Drop& d, double ground_y, double t, double speed, std::array<double, 2> drift, bool snow) noexcept {
     return drop_place(d, [ground_y](double, double) { return ground_y; }, t, speed, drift, snow);
+}
+
+PrecipMap build_precip_map(double x0, double z0, double step, int n, const std::function<double(double, double)>& ground, std::span<const PrecipTri> tris) {
+    PrecipMap m;
+    m.x0 = x0;
+    m.z0 = z0;
+    m.step = step;
+    m.n = n;
+    const auto N = static_cast<std::size_t>(n);
+    m.rg.assign(2 * N * N, 0.0f);
+    // The rock tops at the half-step points: point (u, w) at (x0 + (u - 1) step / 2, ...), u = 0 .. 2n.
+    const std::size_t M = 2 * N + 1;
+    std::vector<float> top(M * M, PRECIP_NO_ROCK);
+    const double h = 0.5 * step;
+    const double px0 = x0 - h, pz0 = z0 - h;
+    for (const PrecipTri& t : tris) {
+        const double xa = std::min({t.a[0], t.b[0], t.c[0]}), xb = std::max({t.a[0], t.b[0], t.c[0]});
+        const double za = std::min({t.a[2], t.b[2], t.c[2]}), zb = std::max({t.a[2], t.b[2], t.c[2]});
+        const auto u0 = static_cast<long>(std::ceil((xa - px0) / h)), u1 = static_cast<long>(std::floor((xb - px0) / h));
+        const auto w0 = static_cast<long>(std::ceil((za - pz0) / h)), w1 = static_cast<long>(std::floor((zb - pz0) / h));
+        for (long w = std::max(0L, w0); w <= std::min(static_cast<long>(M) - 1, w1); ++w) {
+            for (long u = std::max(0L, u0); u <= std::min(static_cast<long>(M) - 1, u1); ++u) {
+                const double y = triangle_vertical_hit(t.a, t.b, t.c, px0 + static_cast<double>(u) * h, pz0 + static_cast<double>(w) * h);
+                if (std::isfinite(y)) {
+                    float& o = top[static_cast<std::size_t>(w) * M + static_cast<std::size_t>(u)];
+                    o = std::max(o, static_cast<float>(y));
+                }
+            }
+        }
+    }
+    m.lo = std::numeric_limits<float>::max();
+    m.hi = -std::numeric_limits<float>::max();
+    for (std::size_t j = 0; j < N; ++j) {
+        for (std::size_t i = 0; i < N; ++i) {
+            const auto g = static_cast<float>(ground(x0 + static_cast<double>(i) * step, z0 + static_cast<double>(j) * step));
+            float r = std::numeric_limits<float>::max();
+            for (std::size_t dw = 0; dw < 3; ++dw) {
+                for (std::size_t du = 0; du < 3; ++du) {
+                    r = std::min(r, top[(2 * j + dw) * M + 2 * i + du]);
+                }
+            }
+            if (r <= g) {
+                r = PRECIP_NO_ROCK;
+            }
+            m.rg[2 * (j * N + i)] = g;
+            m.rg[2 * (j * N + i) + 1] = r;
+            m.lo = std::min(m.lo, g);
+            m.hi = std::max(m.hi, std::max(g, r));
+        }
+    }
+    return m;
+}
+
+double precip_map_surface(const PrecipMap& m, double x, double z) noexcept {
+    if (m.n <= 0) {
+        return 0.0;
+    }
+    // As the shader: uv = ((p - x0) / step + 0.5) / n, clamped to [0, 1];
+    // linear: the texel centres round it, edge-clamped; nearest: the texel holding it.
+    const double fx = std::clamp((x - m.x0) / m.step, -0.5, static_cast<double>(m.n) - 0.5);
+    const double fz = std::clamp((z - m.z0) / m.step, -0.5, static_cast<double>(m.n) - 0.5);
+    const auto cl = [&](long i) { return static_cast<std::size_t>(std::clamp(i, 0L, static_cast<long>(m.n) - 1)); };
+    const auto i0 = static_cast<long>(std::floor(fx)), j0 = static_cast<long>(std::floor(fz));
+    const double ax = fx - static_cast<double>(i0), az = fz - static_cast<double>(j0);
+    const auto N = static_cast<std::size_t>(m.n);
+    const auto G = [&](long i, long j) { return static_cast<double>(m.rg[2 * (cl(j) * N + cl(i))]); };
+    const double g = (1.0 - az) * ((1.0 - ax) * G(i0, j0) + ax * G(i0 + 1, j0)) + az * ((1.0 - ax) * G(i0, j0 + 1) + ax * G(i0 + 1, j0 + 1));
+    const auto ni = static_cast<long>(std::floor(fx + 0.5)), nj = static_cast<long>(std::floor(fz + 0.5));
+    const double r = static_cast<double>(m.rg[2 * (cl(nj) * N + cl(ni)) + 1]);
+    return std::max(g, r);
 }
 
 std::array<double, 2> precip_drift(std::array<double, 2> dir, int strength_pm, bool snow, bool heavy) noexcept {
@@ -461,7 +591,10 @@ uniform bool snow = false;
 uniform float amount = 1.0;
 uniform float speed = 7.0;
 uniform float column = 16.0;
-uniform vec2 drift = vec2(0.0);
+// r21 (8.4): a life takes the drift in force when it began (drift_a before t_switch).
+uniform vec2 drift_a = vec2(0.0);
+uniform vec2 drift_b = vec2(0.0);
+uniform float t_switch = -1.0e30;
 uniform float wobble = 0.3;
 uniform float radius = 40.0;
 uniform float fade = 12.0;
@@ -471,9 +604,11 @@ uniform float width = 0.012;
 uniform float streak = 0.5;
 uniform vec3 colour : source_color = vec3(0.7);
 uniform float alpha = 0.25;
-// r20: the ground (r) and a rock top's rise over it (g) under the drops.
+// r21: the ground (r, read linearly) and a drawn rock's top where one covers
+// a whole texel (g, read nearest) under the drops (precip_map_surface).
 uniform bool use_hmap = false;
 uniform sampler2D hmap : filter_linear, repeat_disable;
+uniform sampler2D hmap_near : filter_nearest, repeat_disable;
 uniform vec4 hmap_rect = vec4(0.0, 0.0, 1.0, 1.0);
 
 varying float v_a;
@@ -481,40 +616,58 @@ varying vec2 quad;
 varying float v_detail;
 varying float v_seed;
 
+float surface(vec2 p, float fallback) {
+	if (!use_hmap) {
+		return fallback;
+	}
+	vec2 uv = clamp(((p - hmap_rect.xy) / hmap_rect.z + 0.5) / hmap_rect.w, vec2(0.0), vec2(1.0));
+	return max(textureLod(hmap, uv, 0.0).r, textureLod(hmap_near, uv, 0.0).g);
+}
+
+vec2 wob(vec4 cd, float t) {
+	float tau = 6.2831853;
+	return vec2(wobble * sin(tau * (t / (3.0 + 2.0 * cd.z) + cd.z)) + 0.04 * sin(tau * (t * (1.1 + 0.8 * cd.w) + cd.y)),
+	            wobble * cos(tau * (t / (3.7 + 2.0 * cd.w) + cd.w)) + 0.04 * cos(tau * (t * (1.3 + 0.7 * cd.z) + cd.y)));
+}
+
 void vertex() {
 	vec4 cd = INSTANCE_CUSTOM;
 	vec3 base = MODEL_MATRIX[3].xyz;
 	float t = unmapped_wind_time;
-	float f = fract(cd.x + t * speed / column);
-	float fallen = f * column / speed;
-	vec3 c = vec3(base.x + drift.x * fallen, 0.0, base.z + drift.y * fallen);
 	float tau = 6.2831853;
-	if (snow) {
-		c.x += wobble * sin(tau * (t / (3.0 + 2.0 * cd.z) + cd.z));
-		c.z += wobble * cos(tau * (t / (3.7 + 2.0 * cd.w) + cd.w));
-		// r20: a quick flutter on top of the slow wobble.
-		c.x += 0.04 * sin(tau * (t * (1.1 + 0.8 * cd.w) + cd.y));
-		c.z += 0.04 * cos(tau * (t * (1.3 + 0.7 * cd.z) + cd.y));
+	// r21 (8.4, drop_place): a life of T seconds ends at the drop's own place
+	// and starts upwind of it; its height falls in a straight line from its
+	// top to the surface at its end, never rising; it is hidden from the first
+	// passed path sample under the surface to the life's end.
+	float life = column / speed;
+	float f = fract(cd.x + t / life);
+	vec2 dr = (t - f * life) < t_switch ? drift_a : drift_b;
+	vec2 b2 = base.xz - dr * life;
+	vec2 pe = base.xz + (snow ? wob(cd, t + (1.0 - f) * life) : vec2(0.0));
+	float s_end = surface(pe, base.y);
+	float top = s_end + column;
+	float sk[8];
+	for (int k = 0; k < 8; k++) {
+		float s = float(k) / 8.0;
+		vec2 pk = b2 + dr * life * s + (snow ? wob(cd, t - (f - s) * life) : vec2(0.0));
+		sk[k] = surface(pk, base.y);
+		top = max(top, sk[k] + 0.5);
 	}
-	// r20 (8.4): the column stands on the ground under the drop's place now,
-	// not under where it started: a drop carried by the wind down or up a
-	// slope keeps its height over the ground and ends on it, and one that
-	// meets a rock's top or side ends there.
-	float g = base.y;
-	float rise = 0.0;
-	if (use_hmap) {
-		vec2 uv = ((c.xz - hmap_rect.xy) / hmap_rect.z + 0.5) / hmap_rect.w;
-		vec2 hr = textureLod(hmap, clamp(uv, vec2(0.0), vec2(1.0)), 0.0).rg;
-		g = hr.x;
-		rise = hr.y;
+	vec2 pf = b2 + dr * life * f + (snow ? wob(cd, t) : vec2(0.0));
+	float y = top - (top - s_end) * f;
+	float shown = 1.0;
+	for (int k = 0; k < 8; k++) {
+		float s = float(k) / 8.0;
+		if (s <= f && top - (top - s_end) * s < sk[k] - 0.02) {
+			shown = 0.0;
+		}
 	}
-	float above = column * (1.0 - f);
-	c.y = g + above;
+	vec3 c = vec3(pf.x, y, pf.y);
 	float d = distance(c, unmapped_camera);
 	float a = (1.0 - smoothstep(radius - fade, radius, d)) * smoothstep(near_cut, near_cut + 0.4, d);
 	a *= smoothstep(0.0, 0.06, f);              // born at the column's top
 	a *= cd.y < amount ? 1.0 : 0.0;             // the amount: a keyed subset
-	a *= above >= rise ? 1.0 : 0.0;             // r20: ended on a rock
+	a *= shown;                                  // r21: met the surface: ended
 	vec3 vc = (VIEW_MATRIX * vec4(c, 1.0)).xyz;
 	quad = VERTEX.xy * 2.0;
 	v_seed = fract(cd.y * 7.31 + cd.z * 3.17);
@@ -543,7 +696,7 @@ void vertex() {
 		float w = max(width, max(-vc.z, 0.0) * min_angle);
 		float b = a * width / w;
 		float s = b > 0.002 ? w : 0.0;
-		vec3 vel = normalize(vec3(drift.x, -speed, drift.y));
+		vec3 vel = normalize(vec3(dr.x, -(top - s_end) / life, dr.y));  // r21: the life's own fall
 		vec3 va = normalize((VIEW_MATRIX * vec4(vel, 0.0)).xyz);
 		vec3 side = cross(va, normalize(vc));
 		side = length(side) > 1e-4 ? normalize(side) : vec3(1.0, 0.0, 0.0);

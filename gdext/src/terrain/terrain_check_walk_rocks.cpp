@@ -10,8 +10,10 @@
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <functional>
 #include <limits>
 #include <map>
+#include <optional>
 #include <set>
 #include <string>
 #include <utility>
@@ -294,6 +296,186 @@ constexpr double JUMP_RADIUS_M = 24.0;
 constexpr double JUMP_RISE_M = 0.6;
 }  // namespace
 
+// V3D-15 r10 (Paul's headset run of 2026-12-19 at 520 500: running off one
+// boulder toward the one below him he ended inside it and was slowly pushed
+// back out; walking or jumping did not do it): T293, from the top of every
+// large rock round the place toward each neighbour, at every speed (the flat
+// walk and sprint, the VR walk and run with the grip), three headings a
+// neighbour. Every frame the body's centre line (0.3 m and 1.0 m over the
+// feet) and the eye are tested against the drawn rocks: a point inside a
+// drawn rock counts by how far it is from leaving it sideways; the eye must
+// never be more than EYE_IN_MAX_M inside, the body BODY_IN_MAX_M.
+namespace {
+constexpr double EYE_IN_MAX_M = 0.10;  // the outlines hold the drawn rock to about this (a level hull of 0.1 m levels and 0.2 m crossings)
+constexpr double BODY_IN_MAX_M = 0.10;
+constexpr double TOP_RISE_M = 0.3;
+
+// Inside the rock's drawn triangles at (x, y, z): an odd number of surfaces above.
+bool in_rock(const RockRun& r, double x, double y, double z) { return probe(r, x, z, y).inside; }
+
+// How far (m, sideways) a point inside a drawn rock is from its outside: 0 outside.
+double side_depth(const std::map<std::pair<double, double>, RockRun>& rocks, double x, double y, double z) {
+    double worst = 0.0;
+    for (const auto& [o, rr] : rocks) {
+        if (std::abs(o.first - x) > 16.0 || std::abs(o.second - z) > 16.0 || !in_rock(rr, x, y, z)) {
+            continue;
+        }
+        double best = 1.5;
+        for (int k = 0; k < 16; ++k) {
+            const double a = 2.0 * 3.14159265358979323846 * k / 16.0;
+            for (double d = 0.02; d < best; d += 0.02) {
+                if (!in_rock(rr, x + std::sin(a) * d, y, z - std::cos(a) * d)) {
+                    best = d;
+                    break;
+                }
+            }
+        }
+        worst = std::max(worst, best);
+    }
+    return worst;
+}
+}  // namespace
+
+void run_walk_rocktop_runs(TerrainPreview& preview, TerrainChecker& c, const std::vector<terrain::Shape>& rocks,
+                           std::map<std::pair<double, double>, RockRun>& by_rock, const std::function<double(double, double)>& ground) {
+    terrain::CollideWorld world = preview.walk_world().collide;
+    world.radius = terrain::VR_BODY_R_M;
+    const terrain::VrGround vg = world.support;
+    terrain::VrConfig cfg;
+    cfg.eye = 1.7;
+    constexpr double VDT = 1.0 / 90.0;
+    const char* mode_word[4] = {"flat walk", "flat sprint", "VR walk", "VR run"};
+    std::array<double, 4> eye_max{}, body_max{};
+    std::array<int, 4> runs{}, eye_frames{}, body_frames{};
+    std::array<std::string, 4> worst, worst_body;
+    struct Start {
+        double x, z, f;
+        std::string what;
+        std::vector<std::pair<double, std::string>> headings;  // heading, toward
+    };
+    std::vector<Start> starts;
+    if (const std::optional<std::array<double, 2>> pr = preview.walk_probe()) {
+        // Paul's place: every 15 degrees from the probe point, on what holds it.
+        Start s0{(*pr)[0], (*pr)[1], terrain::feet_support(world, (*pr)[0], (*pr)[1]), "probe point", {}};
+        for (int k = 0; k < 24; ++k) {
+            s0.headings.emplace_back(15.0 * k, "");
+        }
+        starts.push_back(std::move(s0));
+    }
+    for (const terrain::Shape& r : rocks) {
+        const auto rit = by_rock.find({r.ox, r.oz});
+        if (rit == by_rock.end()) {
+            continue;
+        }
+        // The top: the highest drawn surface over the rock (0.2 m bins).
+        double sx = r.ox, sz = r.oz, best = -1e30;
+        for (double z = r.oz - r.r; z <= r.oz + r.r; z += 0.2) {
+            for (double x = r.ox - r.r; x <= r.ox + r.r; x += 0.2) {
+                const Probe p = probe(rit->second, x, z, 1e9);
+                if (p.over && p.below > best) {
+                    best = p.below;
+                    sx = x;
+                    sz = z;
+                }
+            }
+        }
+        if (best - ground(sx, sz) < TOP_RISE_M) {
+            continue;
+        }
+        Start s1{sx, sz, std::max(terrain::feet_support(world, sx, sz), best), fmt("top of the %s at %.1f %.1f", terrain::obstacle_word(r.what), r.ox, r.oz), {}};
+        for (const terrain::Shape& q : rocks) {
+            if (&q == &r || std::hypot(q.ox - r.ox, q.oz - r.oz) > r.r + q.r + 6.0) {
+                continue;
+            }
+            const double toward = std::atan2(q.ox - sx, -(q.oz - sz)) * 180.0 / 3.14159265358979323846;
+            for (const double off : {-15.0, 0.0, 15.0}) {
+                s1.headings.emplace_back(std::fmod(toward + off + 720.0, 360.0), fmt("%.1f %.1f", q.ox, q.oz));
+            }
+        }
+        starts.push_back(std::move(s1));
+    }
+    int tops = 0;
+    for (const Start& st0 : starts) {
+        const double sx = st0.x, sz = st0.z, f0 = st0.f;
+        ++tops;
+        for (const auto& [heading, toward_txt] : st0.headings) {
+                for (int mode = 0; mode < 4; ++mode) {
+                    ++runs[static_cast<std::size_t>(mode)];
+                    const auto look = [&](int f, double x, double z, double feet, double eye, bool air) {
+                        const double de = side_depth(by_rock, x, eye, z);
+                        // The body above what a step climbs (a rock under feet + STEP_UP_M is stepped onto).
+                        const double db = std::max(side_depth(by_rock, x, feet + terrain::STEP_UP_M + 0.1, z), side_depth(by_rock, x, feet + 1.2, z));
+                        const auto m = static_cast<std::size_t>(mode);
+                        eye_frames[m] += de > EYE_IN_MAX_M ? 1 : 0;
+                        body_frames[m] += db > BODY_IN_MAX_M ? 1 : 0;
+                        if (de > eye_max[m] || db > body_max[m]) {
+                            (de > eye_max[m] ? worst[m] : worst_body[m]) = fmt("from the %s (%.2f %.2f, feet %.2f) heading %.0f%s%s, frame %d at %.2f %.2f: feet %.2f, eye %.2f, ground %.2f%s: eye %.2f m, body %.2f m inside",
+                                           st0.what.c_str(), sx, sz, f0, heading, toward_txt.empty() ? "" : " toward ", toward_txt.c_str(), f, x, z, feet, eye, ground(x, z),
+                                           air ? " (in the air)" : "", de, db);
+                        }
+                        eye_max[m] = std::max(eye_max[m], de);
+                        body_max[m] = std::max(body_max[m], db);
+                    };
+                    if (mode < 2) {
+                        preview.walk_check_stand(sx, sz, f0, heading);
+                        for (int f = 0; f < 120; ++f) {
+                            terrain::WalkInput in;
+                            in.keys.w = true;
+                            in.keys.ctrl = mode == 1;
+                            std::uint64_t qu = 0;
+                            (void)preview.walk_check_step(in, DT, qu);
+                            const terrain::WalkState& w = preview.walk_state();
+                            look(f, w.x, w.z, w.f, w.camera_y, !w.on_ground);
+                        }
+                    } else {
+                        terrain::VrStart st;
+                        st.x = sx;
+                        st.z = sz;
+                        st.heading_deg = heading;
+                        terrain::VrPose head;
+                        head.position = {0.0, 1.7, 0.0};
+                        terrain::VrState vs = terrain::vr_start_state(st, head, vg, cfg);
+                        terrain::VrWalk vw;
+                        terrain::vr_walk_place(vw, vs, head, vg, cfg, &world);
+                        // Stood on the top (a placement would look for a free place on the ground).
+                        const double g0 = vg(sx, sz);
+                        vs.origin.y += (f0 - g0) - vw.lift;
+                        vw.feet = f0;
+                        vw.ground_f = f0;
+                        vw.lift = f0 - g0;
+                        for (int f = 0; f < 180; ++f) {
+                            terrain::VrInput in;
+                            in.focused = true;
+                            in.left = {0.0, 1.0};
+                            in.grip = mode == 3 ? 1.0 : 0.0;
+                            in.head.position = {0.0, 1.7, 0.0};
+                            (void)terrain::vr_walk_step(vw, vs, in, VDT, vg, cfg, st, &world, false);
+                            const terrain::VrVec3 h = terrain::origin_point(vs.origin, in.head.position);
+                            look(f, h.x, h.z, vw.feet, h.y, vw.air);
+                        }
+                    }
+                }
+        }
+    }
+    bool ok = tops > 0;
+    for (std::size_t m = 0; m < 4; ++m) {
+        const std::string line = fmt("%s, %d runs from %d rock tops: the eye inside a drawn rock (more than %.2f m) %d frames, at most %.3f m; the body (more than %.2f m, above a step) %d frames, "
+                                     "at most %.3f m",
+                                     mode_word[m], runs[m], tops, EYE_IN_MAX_M, eye_frames[m], eye_max[m], BODY_IN_MAX_M, body_frames[m], body_max[m]);
+        (void)0;
+        const bool good = eye_max[m] <= EYE_IN_MAX_M && body_max[m] <= BODY_IN_MAX_M;
+        ok = ok && good;
+        c.check(tops > 0 && good, "T293 off a rock's top into the next (" + gs(mode_word[m]) + "): " + gs(line));
+        if (!worst[m].empty()) {
+            TerrainChecker::info("T293 deepest eye (" + gs(mode_word[m]) + "): " + gs(worst[m]));
+        }
+        if (!worst_body[m].empty()) {
+            TerrainChecker::info("T293 deepest body (" + gs(mode_word[m]) + "): " + gs(worst_body[m]));
+        }
+    }
+    (void)ok;
+}
+
 void run_walk_jump_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0) {
     const TerrainScene& scene = preview.scene();
     const std::optional<std::array<double, 2>> probe_at = preview.walk_probe();
@@ -431,6 +613,7 @@ void run_walk_jump_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
                     terrain::VrInput in;
                     in.focused = true;
                     in.left = {0.0, (d % 2) == 1 ? 1.0 : 0.6};
+                    in.grip = (d % 2) == 1 ? 1.0 : 0.0;  // r10: run (the grip) on odd ones; before, every VR approach walked
                     const bool jump = (f % 50) >= 25 && (f % 50) < 28;
                     in.right = {0.0, jump ? 1.0 : 0.0};
                     const double t = f * VDT;
@@ -510,6 +693,7 @@ void run_walk_jump_check(TerrainPreview& preview, TerrainChecker& c, double x0, 
             TerrainChecker::info(gs(fmt("T292 (VR)   rock at %.2f %.2f: drawn surfaces at%s;%s", o.first, o.second, hits.c_str(), shape.empty() ? " no shape in the cell list" : shape.c_str())));
         }
     }
+    run_walk_rocktop_runs(preview, c, rocks, by_rock, ground);
     for (const auto& [o, depth] : per_rock) {
         if (depth > BELOW_MAX_M) {
             TerrainChecker::info(gs(fmt("T292 rock at %.2f %.2f: the feet up to %.3f m inside it", o.first, o.second, depth)));

@@ -353,6 +353,7 @@ terrain::MoodLook TerrainPreview::mood_look_now() const { return terrain::mood_c
 
 void TerrainPreview::moods_open() {
     mist_close();  // V3D-14 7.5: the window task reads the field
+    precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
     mood_field_ = terrain::MoodField{};
     mood_cache_.clear();
     mood_w_ = terrain::MoodValues{};
@@ -419,9 +420,18 @@ void TerrainPreview::atmosphere_after_jump() {
             apply_fog();
             precip_quarter_ = -1;
         }
-        mood_update(view->get_global_position(), true);
-        wind_update(view->get_global_position(), true);
-        low_fog_update(view->get_global_position());
+        {
+            const SectionTime st("jump mood_update");
+            mood_update(view->get_global_position(), true);
+        }
+        {
+            const SectionTime st("jump wind_update");
+            wind_update(view->get_global_position(), true);
+        }
+        {
+            const SectionTime st("jump low_fog_update");
+            low_fog_update(view->get_global_position());
+        }
         precip_update(view->get_global_position(), true);
     }
 }

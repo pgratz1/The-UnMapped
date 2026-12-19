@@ -617,7 +617,9 @@ void TerrainPreview::walk_rock_points_open() {
     }
     walk_crag_points_.clear();
     walk_crag_tris_.clear();
-    if (!walk_active_ && !walk_keep_tris_ && !vr_collide_) {
+    // V3D-14 r21: the precipitation's rock map reads the triangles too
+    // (8.4 r21), so they are kept whenever precipitation can be drawn.
+    if (!walk_active_ && !walk_keep_tris_ && !vr_collide_ && !precip_opt_) {
         return;
     }
     // The boulder draw sets as rock_shapes_open: the placeholder shapes'
@@ -668,6 +670,9 @@ std::vector<terrain::Shape> TerrainPreview::walk_build_cell(int cx, int cy, bool
 namespace {
 // A tree's trunk slabs reach at most this far from its foot (a lean of 0.5 over 9 m, and the flare).
 constexpr double WALK_TREE_REACH_M = 6.0;
+// r10 (V3D-15 16.9): a placement builds on the main thread only the cells this near the feet.
+constexpr double WALK_PLACE_NOW_M = 3.0;
+using Vec2Cell = std::array<int, 2>;
 }  // namespace
 
 std::map<int, std::vector<terrain::Shape>> TerrainPreview::walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees, bool markers) const {
@@ -1048,17 +1053,39 @@ void TerrainPreview::walk_build_around(double X, double Z) {
         return;
     }
     const std::uint64_t t0 = now_usec();
-    std::map<int, std::vector<terrain::Shape>> block = walk_build_block(c[0] - 1, c[1] - 1, c[0] + 1, c[1] + 1, trees_visible_, markers_on_);
-    for (auto& [key, shapes] : block) {
-        if (walk_cells_.find(key) != walk_cells_.end()) {
-            continue;
+    // r10 (V3D-15 16.9; Paul's tour of 2026-12-19: a jump to the rocky slope
+    // held the main thread 57 ms, 35 of them building the 3 x 3 cells here
+    // since r9's heavier rock outlines): only the cells within
+    // WALK_PLACE_NOW_M of the feet are built now (what the placement's free
+    // place and the first frames' moves read: usually one cell, at most a
+    // 2 x 2 block); the rest come from the workers in the next frames (the VR
+    // walk holds the sticks while a cell within 1 m is missing).
+    const Vec2Cell lo = walk_cell_of(X - WALK_PLACE_NOW_M, Z - WALK_PLACE_NOW_M);
+    const Vec2Cell hi = walk_cell_of(X + WALK_PLACE_NOW_M, Z + WALK_PLACE_NOW_M);
+    int bx0 = n, by0 = n, bx1 = -1, by1 = -1;
+    for (int y = std::min(lo[1], hi[1]); y <= std::max(lo[1], hi[1]); ++y) {
+        for (int x = std::min(lo[0], hi[0]); x <= std::max(lo[0], hi[0]); ++x) {
+            if (x >= 0 && y >= 0 && x < n && y < n && walk_cells_.find(y * n + x) == walk_cells_.end()) {
+                bx0 = std::min(bx0, x);
+                by0 = std::min(by0, y);
+                bx1 = std::max(bx1, x);
+                by1 = std::max(by1, y);
+            }
         }
-        WalkCell cell;
-        cell.shapes = std::move(shapes);
-        cell.used = ++walk_use_;
-        walk_cells_.emplace(key, std::move(cell));
-        ++walk_cells_built_;
-        ++walk_cells_main_;
+    }
+    if (bx1 >= 0) {
+        std::map<int, std::vector<terrain::Shape>> block = walk_build_block(bx0, by0, bx1, by1, trees_visible_, markers_on_);
+        for (auto& [key, shapes] : block) {
+            if (walk_cells_.find(key) != walk_cells_.end()) {
+                continue;
+            }
+            WalkCell cell;
+            cell.shapes = std::move(shapes);
+            cell.used = ++walk_use_;
+            walk_cells_.emplace(key, std::move(cell));
+            ++walk_cells_built_;
+            ++walk_cells_main_;
+        }
     }
     walk_place_build_usec_ = now_usec() - t0;
     walk_build_usec_.push_back(walk_place_build_usec_);

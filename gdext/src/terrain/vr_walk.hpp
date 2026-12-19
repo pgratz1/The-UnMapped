@@ -25,6 +25,14 @@ inline constexpr double VR_TOUCH_M = 0.02;   // a penetration up to this is touc
 inline constexpr double VR_STEP_TAU = 0.10;       // s: the lift's lag
 inline constexpr double VR_STEP_UP_MPS = 2.0;     // the lift's largest speed up
 inline constexpr double VR_STEP_DOWN_MPS = 3.0;   // and down (off a log or rock: a smooth descent, not a fall)
+// r10 (16.9; Paul's headset run of 2026-12-19 at 520 500: running onto a
+// rock flush with a slope he sank into it and was slowly pushed back out):
+// the view never lags more than this below the feet. Running over a rock top
+// while the ground under it falls away, the lift must grow as fast as the run
+// times the slope (6 m/s over a slope of 1: 6 m/s), and its rate limit of
+// VR_STEP_UP_MPS left the eye up to 1.5 m inside the rock. One step up is
+// still eased whole.
+inline constexpr double VR_LIFT_LAG_M = STEP_UP_M;
 // r6 (16.5): the jump on the right stick pushed up (y forward), on foot only:
 // above VR_JUMP_ON with y dominant (y > |x|, so a snap turn never jumps),
 // armed again below VR_JUMP_OFF (one push, one jump). The flat walk's jump
