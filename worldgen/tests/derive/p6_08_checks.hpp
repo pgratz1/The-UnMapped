@@ -856,7 +856,13 @@ inline std::vector<Pt> plot_corners(Pt S, I64 h, I64 ax) {
     }
     return out;
 }
-inline Scan scan_invariants(const World& w, const Tuning& t) {
+// The rules P6-08b changes in invariants 5 and 9 (P6-08b 22): the defaults are P6-08's.
+struct ScanRules {
+    bool seat_slot_exempt = true;   // P6-08b 5.5: withdrawn when frontage is 1
+    bool access_as_lane = false;    // P6-08b: an access lane (use 6) ends on its plot's edge, tested as a lane (B-22)
+    I64 gate_shore = 16;            // P6-08b 4.2: gate_shore_m; above 16 the segment to it must also miss open water
+};
+inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& rules = {}) {
     Scan out;
     const Ground g{w, t};
     // 1: one plan per settlement that ever stood, in id order
@@ -1008,7 +1014,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         // inside a plot farther than 1.5 m from its edge. Exempt: the square, a seat at the square's slot, the burial ground.
         for (const Part* pp : plots) {
             if (pp->use == 16 || pp->use == 10) continue;
-            if (pp->use == 11) {
+            if (pp->use == 11 && rules.seat_slot_exempt) {
                 I64 sx = 0, sy = 0;
                 for (const Pt q : pp->pts) {
                     sx += q.first;
@@ -1024,7 +1030,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
             if (rp.empty()) continue;
             for (const auto& [seq, st] : streets) {
                 bool hit = false;
-                if (st.use == 3 || st.use == 5) {
+                if (st.use == 3 || st.use == 5 || (rules.access_as_lane && st.use == 6)) {
                     for (const Pt q : st.s) {
                         if (in_plot(pp->pts, q) && !near_boundary(pp->pts, q, true)) {
                             hit = true;
@@ -1103,9 +1109,13 @@ inline Scan scan_invariants(const World& w, const Tuning& t) {
         if (mid_set.size() + (at_c > 1 ? at_c - 1 : 0) != mids.size()) out.hard.push_back("9: p" + d(pid) + " two gates share a ray");
         if (static_cast<I64>(mids.size()) < t.at("gates_min_" + kn)) {
             for (std::size_t k = 0; k < 16; ++k) {
-                const Pt shore = add(C, off(b[k] + 16, static_cast<I64>(k)));   // L-P19: dry land 16 m beyond the build ring
+                const Pt shore = add(C, off(b[k] + rules.gate_shore, static_cast<I64>(k)));   // L-P19: dry land beyond the build ring
+                bool seg_wet = false;
+                if (rules.gate_shore > 16) {
+                    for (const Pt q : samples({Wr[k], shore}).s) seg_wet = seg_wet || g.open_water(O.first + q.first, O.second + q.second);
+                }
                 if (b[k] > 0 && mid_set.count(Wr[k]) == 0U && !g.wet(O.first + Wr[k].first, O.second + Wr[k].second) &&
-                    !g.open_water(O.first + shore.first, O.second + shore.second)) {
+                    !g.open_water(O.first + shore.first, O.second + shore.second) && !seg_wet) {
                     out.hard.push_back("9: p" + d(pid) + " has " + d(static_cast<I64>(mids.size())) + " gates and a free ray " + d(static_cast<I64>(k)));
                     break;
                 }

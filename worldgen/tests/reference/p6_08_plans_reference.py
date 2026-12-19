@@ -165,6 +165,9 @@ def shipped_kits():
         rays = ORC_RAYS if key == "orc" else (1000,) * 16
         for j in range(16):
             k["ray_%d" % j] = rays[j]
+        if V055:   # P6-08b 12
+            k.update({n: v[i] for n, v in _KIT_COLS_055.items()})
+            k.update({"civic_%d" % (j + 1): CIVIC_055[key][j] for j in range(6)})
         kits[key] = k
     return kits
 
@@ -181,6 +184,16 @@ def kit_problem(k):
             return "grid out of range"
         if n == "home_use" and v not in (2, 6, 7, 8):
             return "home_use out of range"
+        if n == "lot_w" and v != 0 and v < 4:   # P6-08b 12: plan_kit_values
+            return "lot_w out of range"
+        if n == "tunnel" and v == 1:   # B-3: the range "0, 2-8"
+            return "tunnel out of range"
+        if n.startswith("civic_") and v != 0 and v < 17:
+            return "%s out of range" % n
+    if V055:
+        civ = [k["civic_%d" % i] for i in range(1, 7) if k["civic_%d" % i] != 0]
+        if len(set(civ)) != len(civ):
+            return "civic entries are not distinct"
     return ""
 
 
@@ -241,6 +254,8 @@ def plans_order(t):
         out.append("plans: decay years are not ascending")
     if any(t["river_hw_%d" % i] > t["river_hw_%d" % (i + 1)] for i in range(1, 11)):
         out.append("plans: river half widths descend")
+    if V055 and ABS(t, "centre_step_m") > ABS(t, "centre_max_m"):   # P6-08b 13
+        out.append("plans: centre_step_m is above centre_max_m")
     return "; ".join(out)
 
 
@@ -277,6 +292,9 @@ def tuning_for(name):
     if os.path.exists(p):
         with open(p, "rb") as f:
             d = tomllib.load(f)
+        if V055:   # a data root: [derive.plans]; a new field absent from it takes its absent value (13)
+            d = d.get("derive", {}).get("plans", d)
+            t.update(TUNING_ABSENT)
         t.update({k: v for k, v in d.items() if k in TUNING_NAMES})
     kd = os.path.join(name, "plan_kits")
     if os.path.isdir(kd):
@@ -284,8 +302,82 @@ def tuning_for(name):
             with open(os.path.join(kd, fn), "rb") as f:
                 d = tomllib.load(f)
             for key, v in d.get("plan_kit", {}).items():
+                if V055:
+                    kits.setdefault(key, {}).update(KIT_ABSENT)
                 kits.setdefault(key, {}).update(v)
     return t, kits
+
+
+# --- P6-08b (docs/specs/p6-08b-richer-race-kits.md r1, the [B] sections): generator 0.55.0, schema 31, report v14 -------
+# use_055() switches the module to 0.55.0. Every new field is optional and its absent value gives the 0.54.0 rule (12, 13),
+# so one grammar serves both: plan_for reads a new field through ABS/KABS, which give the absent value when the field is
+# not in the tuning or kit (the 0.54.0 tables have none of them). Readings B-n are in docs/reviews/p6-08b-tests-notes.md.
+V055 = False
+KIT_FIELDS_055 = KIT_FIELDS + (("lot_w", 0, 24), ("lot_d", 4, 32)) + tuple(("civic_%d" % i, 0, 23) for i in range(1, 7)) + (
+    ("tunnel", 0, 8),)
+KIT_ABSENT = dict([("lot_w", 0), ("lot_d", 12), ("tunnel", 0)] + [("civic_%d" % i, 0) for i in range(1, 7)])
+_KIT_COLS_055 = {"lot_w": (8, 12, 0, 6, 8, 10), "lot_d": (10, 14, 8, 8, 14, 12), "tunnel": (4, 0, 0, 2, 0, 0)}
+CIVIC_055 = {"dwarf": (18, 21, 17, 22, 20, 19), "elf": (18, 20, 17, 23, 19, 0), "faerie": (20, 18, 23, 17, 0, 0),
+             "goblin": (17, 21, 22, 20, 18, 0), "human": (17, 18, 19, 21, 20, 22), "orc": (18, 21, 17, 20, 22, 19)}
+CIVIC_WORDS = {17: "market", 18: "hall", 19: "inn", 20: "well", 21: "smithy", 22: "granary", 23: "wayshrine"}
+_T055 = [("frontage", 0, 1, 0, 1), ("front_m", 1, 8, 3, 3), ("front_step_m", 2, 16, 4, 4), ("access_max_m", 0, 64, 0, 32)]
+_T055 += [("square_floor_" + k, 0, 60, 0, v) for k, v in zip(KINDS, (0, 10, 16, 24, 12))]
+_T055 += [("civic_" + k, 0, 6, 0, v) for k, v in zip(KINDS, (0, 1, 3, 5, 2))]
+_T055 += [(CIVIC_WORDS[u] + "_m", 6, 48, 6, v) for u, v in zip(range(17, 24), (14, 14, 10, 6, 10, 10, 6))]
+_T055 += [("sliver_permille", 0, 1000, 0, 500), ("centre_step_m", 4, 32, 16, 16), ("centre_max_m", 48, 128, 48, 80),
+          ("gate_shore_m", 16, 64, 16, 32), ("lot_run_max", 1, 32, 8, 8)]
+assert len(_T055) == 26
+TUNING_ABSENT = {n: a for n, _lo, _hi, a, _v in _T055}
+COUNTERS_055 = ("recentred", "landmarks_by_access", "landmarks_unreached", "civic_unplaced", "floor_missed")
+FIXTURES_055 = {   # 25.4 of P6-08b: (tuning edits, kit edits); "054" removes every new field (absent values)
+    "small": ({}, {}),
+    "054": (dict(TUNING_ABSENT), {key: dict(KIT_ABSENT) for key in RACE_KEYS}),
+    "frontage-off": ({"frontage": 0}, {}),
+    # narrow towns (B-17): a square floor larger than the room by the main streets, so that 6.1 steps (iii) and (iv) fire
+    "floor": ({"square_floor_village": 30, "square_floor_town": 40, "square_floor_city": 48, "square_floor_fortress": 30,
+               "access_max_m": 64}, {}),
+    # recentring on more plans (B-18): a high sliver bound and a fine candidate step
+    "sliver": ({"sliver_permille": 800, "centre_step_m": 8, "centre_max_m": 128}, {}),
+}
+
+
+def ABS(t, name):
+    return t[name] if name in t else TUNING_ABSENT[name]
+
+
+def KABS(k, name):
+    return k[name] if name in k else KIT_ABSENT[name]
+
+
+def use_055():
+    """Switch the module to generator 0.55.0 (P6-08b [B])."""
+    global V055, VERSION, SCHEMA, REPORT_HEADER, GOLDEN, IDENTITY, OUT, INPUTS, KIT_FIELDS, KIT_NAMES, TUNING_FIELDS
+    global TUNING_NAMES, COUNTERS, META_KEYS, FIXTURES, GRIDS, CLI_053
+    if V055:
+        return
+    V055 = True
+    VERSION, SCHEMA, REPORT_HEADER = "0.55.0", 31, "# worldgen report v14"
+    GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08b-plans.txt")
+    IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08b-identity.txt")
+    GRIDS = os.path.join(DATA_DIR, "grids-p608b.txt")
+    OUT = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "out", "p6-08b", "tests")
+    INPUTS = os.path.join(OUT, "in")
+    CLI_053 = os.path.join(os.path.expanduser("~"), ".cache", "the-unmapped", "build", "p6-08", "linux-gcc-release",
+                           "tools", "worldgen-cli", "worldgen-cli")   # the 0.54.0 CLI (read only)
+    KIT_FIELDS = KIT_FIELDS_055
+    KIT_NAMES = tuple(f[0] for f in KIT_FIELDS)
+    TUNING_FIELDS = TUNING_FIELDS + tuple((n, lo, hi, v) for n, lo, hi, _a, v in _T055)
+    TUNING_NAMES = tuple(f[0] for f in TUNING_FIELDS)
+    COUNTERS = COUNTERS + COUNTERS_055
+    META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))
+    FIXTURES = FIXTURES_055
+    assert len(KIT_FIELDS) == 42 and len(TUNING_FIELDS) == 100 and len(META_KEYS) == 109
+
+
+def kit_columns_055(k):
+    """15.1: the four new plan_kit columns: lot_w, lot_d, civic (six u16 LE), tunnel."""
+    civ = b"".join(struct.pack("<H", KABS(k, "civic_%d" % i)) for i in range(1, 7))
+    return (KABS(k, "lot_w"), KABS(k, "lot_d"), civ, KABS(k, "tunnel"))
 
 
 # --- 4: the blob ----------------------------------------------------------------------------------------------------
@@ -400,6 +492,11 @@ def load_world(path):
         w.stages = w.meta.get("stages", "").split(",")
         w.version = w.meta.get("generator_version", "")
         w.E = int(w.meta["history_end_year"])   # P6-05 L-K3
+        try:   # P6-08b A4: the history tables' end year (one past the last phase's end year), for PL0
+            r_ = c.execute("SELECT MAX(end_year) FROM phase").fetchone()
+            w.E_tables = None if r_ is None or r_[0] is None else int(r_[0]) + 1
+        except sqlite3.Error:
+            w.E_tables = None
         w.layers = {}
         for name, data in c.execute("SELECT name, data FROM layer ORDER BY id"):
             if name in LAYERS:
@@ -737,7 +834,7 @@ def prepass(w, t, kits, draws=None):
     Os = np.array([p.O for p in S], dtype=np.int64).reshape(-1, 2)
     for i, p in enumerate(S):
         d2 = (Os[:, 0] - p.O[0]) ** 2 + (Os[:, 1] - p.O[1]) ** 2
-        lim = 2 * (p.Rcap + 48) + gap
+        lim = 2 * (p.Rcap + max(48, ABS(t, "centre_max_m"))) + gap   # P6-08b 4.1: the wider filter
         nb = []
         for j in np.nonzero(d2 < (lim + 1) ** 2)[0]:
             if j == i:
@@ -928,46 +1025,145 @@ class Box:
         return m
 
 
-def plan_for(ctx, p):
-    t, g, w = ctx.t, ctx.ground, ctx.w
-    kF, kW = kit_of(ctx, p.F), kit_of(ctx, p.W)
-    O = p.O
-    kn = KINDS[p.kind - 1]
-    pl = Plan()
-    pl.p = p
-    pl.parts = []
-    pl.cut = 0
-    pl.unplaced = 0
-    pl.empty = False
-    pl.spike_emptied = False
-    pl.C = (0, 0)
-    pl.k0 = 0
-    pl.r = [0] * 16
-    pl.w = [0] * 16
-    pl.weave_turns = []
-    pl.placed = {}
-    pl.below = []
-    pl.gates = []
-    pl.lane_log = []
-    pl.grid_river_stops = 0
-    gap = t["gap_m"]
+# --- P6-08b primitives (2, 7) -----------------------------------------------------------------------------------------
+M_USES = (11, 12, 13)   # P6-08b 3: seat, temple, guild house
 
-    def okpt(P):
-        X, Y = O[0] + P[0], O[1] + P[1]
-        a = np.array([X]), np.array([Y])
-        return bool(g.in_map(*a)[0] and not g.wet(*a)[0] and allowed(p, *a, gap)[0])
-    # 7.1
-    C = None
-    for P in [(0, 0)] + [off(r, k) for r in range(4, 49, 4) for k in range(16)]:
-        if okpt(P):
-            C = P
-            break
-    if C is None:
-        pl.empty = True
-        return finish(ctx, pl)
-    pl.C = C
+
+def within(P, A, B, n):
+    """P6-08b 2: P is within D (2D = n) of the segment (A, B)."""
+    L2 = norm2(sub(B, A))
+    tt = (P[0] - A[0]) * (B[0] - A[0]) + (P[1] - A[1]) * (B[1] - A[1])
+    if tt <= 0:
+        return 4 * norm2(sub(P, A)) <= n * n
+    if tt >= L2:
+        return 4 * norm2(sub(P, B)) <= n * n
+    return 4 * cross(sub(B, A), sub(P, A)) ** 2 <= n * n * L2
+
+
+def within_arr(X, Y, A, B, n):
+    ux, uy = B[0] - A[0], B[1] - A[1]
+    L2 = ux * ux + uy * uy
+    qx, qy = X - A[0], Y - A[1]
+    tt = qx * ux + qy * uy
+    pa = qx * qx + qy * qy
+    pb = (X - B[0]) ** 2 + (Y - B[1]) ** 2
+    cr = ux * qy - uy * qx
+    return np.where(tt <= 0, 4 * pa <= n * n, np.where(tt >= L2, 4 * pb <= n * n, 4 * cr * cr <= n * n * L2))
+
+
+def within_poly_arr(X, Y, Q, n, closed=True):
+    m = np.zeros(np.asarray(X).shape, dtype=bool)
+    k = len(Q)
+    for i in range(k if closed else k - 1):
+        m |= within_arr(X, Y, Q[i], Q[(i + 1) % k], n)
+    return m
+
+
+def plan_fill(C, V, R):
+    """P6-08b 2: fill(C) of a footprint about C."""
+    if R == 0:
+        return 1000
+    a2 = sum(cross(sub(V[k], C), sub(V[(k + 1) % 16], C)) for k in range(16))
+    return a2 * 1000000 // (6284 * R * R)
+
+
+def midpoints(cs):
+    return [(rnd(cs[j][0] + cs[(j + 1) % 4][0], 2), rnd(cs[j][1] + cs[(j + 1) % 4][1], 2)) for j in range(4)]
+
+
+def strictly_in_arr(cs, X, Y):
+    """P6-08b 2: inside the closed quadrilateral and not within 1.5 of its boundary."""
+    m = in_plot(cs, X, Y)
+    if not m.any():
+        return m
+    return m & ~within_poly_arr(X, Y, cs, 3)
+
+
+def fronts_line(cs, S, w, fm):
+    """P6-08b 3 (distance part): some sample of S within (w + 2 front_m)/2 of the quadrilateral's boundary."""
+    S = np.asarray(S, dtype=np.int64).reshape(-1, 2)
+    if len(S) == 0:
+        return False
+    return bool(within_poly_arr(S[:, 0], S[:, 1], cs, w + 2 * fm).any())
+
+
+def fronts_square(cs, sq, fm):
+    """P6-08b 3: two quadrilaterals within front_m of each other (corner against side, both ways)."""
+    n = 2 * fm
+    for a, b in ((cs, sq), (sq, cs)):
+        for c in a:
+            for i in range(4):
+                if within(c, b[i], b[(i + 1) % 4], n):
+                    return True
+    return False
+
+
+def in_quad3(cs, X, Y):
+    """7: the closed test with the orientation taken from the first three corners."""
+    a2 = cross(sub(cs[1], cs[0]), sub(cs[2], cs[0]))
+    sg = 1 if a2 > 0 else -1
+    m = np.ones(np.asarray(X).shape, dtype=bool)
+    for i in range(4):
+        a, b = cs[i], cs[(i + 1) % 4]
+        m &= ((b[0] - a[0]) * (Y - a[1]) - (b[1] - a[1]) * (X - a[0])) * sg >= 0
+    return m
+
+
+def lot_quads(pts, n):
+    """P6-08b 7 (`PlanIndex::lot_quads`): lot i of a row of n, front and back edges split by rnd-interpolation."""
+    fs, fe, be, bs = pts
+    out = []
+    for i in range(n):
+        f0 = (fs[0] + rnd((fe[0] - fs[0]) * i, n), fs[1] + rnd((fe[1] - fs[1]) * i, n))
+        f1 = (fs[0] + rnd((fe[0] - fs[0]) * (i + 1), n), fs[1] + rnd((fe[1] - fs[1]) * (i + 1), n))
+        b0 = (bs[0] + rnd((be[0] - bs[0]) * i, n), bs[1] + rnd((be[1] - bs[1]) * i, n))
+        b1 = (bs[0] + rnd((be[0] - bs[0]) * (i + 1), n), bs[1] + rnd((be[1] - bs[1]) * (i + 1), n))
+        out.append([f0, f1, b1, b0])
+    return out
+
+
+def chords(pts):
+    """P6-08b 7 step 1: maximal runs of consecutive non-zero segments of equal bearing, as (A, B)."""
+    segs = [(pts[i], pts[i + 1]) for i in range(len(pts) - 1) if pts[i] != pts[i + 1]]
+    out, i = [], 0
+    while i < len(segs):
+        bb = bearing(sub(segs[i][1], segs[i][0]))
+        j = i
+        while j + 1 < len(segs) and bearing(sub(segs[j + 1][1], segs[j + 1][0])) == bb:
+            j += 1
+        out.append((segs[i][0], segs[j][1]))
+        i = j + 1
+    return out
+
+
+def lot_geometry(A, B, lw, ld, w, sg):
+    """P6-08b 7 step 2 for one side sg (+4, -4): (F list, d, lot quads)."""
+    v = sub(B, A)
+    d = bearing(v)
+    L = isqrt(norm2(v))
+    ns = L // lw
+    F = [add(A, (rnd(v[0] * l * lw, L), rnd(v[1] * l * lw, L))) for l in range(ns + 1)] if ns else []
+    e = (w + 1) // 2 + 1
+    o1, o2 = off(e, d + sg), off(e + ld, d + sg)
+    lots = [[add(F[l], o1), add(F[l + 1], o1), add(F[l + 1], o2), add(F[l], o2)] for l in range(ns)]
+    return F, d, o1, o2, lots
+
+
+def split_runs_closed_short(pts):
+    """Audit A2: a closed line with fewer than two samples comes back unchanged (the reference's split_closed is only
+    called on rings of 17 points; this is the rule the C++ unit test asks of `split_runs`)."""
+    S, _ = samples(pts)
+    if len(S) < 2:
+        return [list(pts)]
+    return None
+
+
+def geometry(ctx, p, C):
+    """7.2 entries and axis, 7.3 rays (walk, spikes) at centre C (P6-08b 4.1 calls it at every candidate)."""
+    t, g = ctx.t, ctx.ground
+    kF = kit_of(ctx, p.F)
+    O = p.O
     OC = add(O, C)
-    # 7.2 entries
     entries = []   # (ray, cls, is_site, id, Q)
     for r in sorted(ctx.roads_of.get(p.id, []), key=lambda r: r[0]):
         if r[1] not in (1, 2, 3) or not in_force_road(r, p.Y) or not r[8]:
@@ -1001,9 +1197,8 @@ def plan_for(ctx, p):
         gate_list.append({"ray": ray, "cls": max(e[1] for e in es), "ref": ref, "field": False,
                           "harbours": sorted((e[3], e[4]) for e in sites)})
     k0 = min(entries, key=lambda e: (-e[1], e[2], e[3]))[0] if entries else 0   # R-4
-    pl.k0 = k0
-    # 7.3 rays: walk, then spikes
     jit = kF["jitter"]
+    gap = t["gap_m"]
     walk, Rk_l = [], []
     for k in range(16):
         dv = ctx.draws(p.id, k) if ctx.draws else draw(ctx.K_shape, p.id, k, 0, 0)
@@ -1025,9 +1220,85 @@ def plan_for(ctx, p):
             wk = 2 * nok
         walk.append(wk)
     r_k = spikes(walk, t["spike"])
+    V = [add(C, off(r_k[k], k)) for k in range(16)]
+    return gate_list, k0, walk, r_k, Rk_l, V
+
+
+def plan_for(ctx, p):
+    t, g, w = ctx.t, ctx.ground, ctx.w
+    kF, kW = kit_of(ctx, p.F), kit_of(ctx, p.W)
+    O = p.O
+    kn = KINDS[p.kind - 1]
+    pl = Plan()
+    pl.p = p
+    pl.parts = []
+    pl.cut = 0
+    pl.unplaced = 0
+    pl.empty = False
+    pl.spike_emptied = False
+    pl.C = (0, 0)
+    pl.k0 = 0
+    pl.r = [0] * 16
+    pl.w = [0] * 16
+    pl.weave_turns = []
+    pl.placed = {}
+    pl.below = []
+    pl.gates = []
+    pl.lane_log = []
+    pl.grid_river_stops = 0
+    # P6-08b
+    pl.C0, pl.f0, pl.fill, pl.recentred = None, None, None, 0
+    pl.by_access, pl.civic_unplaced, pl.floor_missed, pl.floor_step = 0, 0, 0, 0
+    pl.cut_streets, pl.seat_stage, pl.plot_log = 0, 0, []
+    gap = t["gap_m"]
+
+    def okpt(P):
+        X, Y = O[0] + P[0], O[1] + P[1]
+        a = np.array([X]), np.array([Y])
+        return bool(g.in_map(*a)[0] and not g.wet(*a)[0] and allowed(p, *a, gap)[0])
+    # 7.1
+    C = None
+    for P in [(0, 0)] + [off(r, k) for r in range(4, 49, 4) for k in range(16)]:
+        if okpt(P):
+            C = P
+            break
+    if C is None:
+        pl.empty = True
+        return finish(ctx, pl)
+    pl.C0 = C
+    gate_list, k0, walk, r_k, Rk_l, V = geometry(ctx, p, C)
+    # P6-08b 4.1 recentring
+    if not all(x == 0 for x in r_k):
+        f0 = plan_fill(C, V, p.R)
+        pl.f0 = pl.fill = f0
+        sl_ = ABS(t, "sliver_permille")
+        if sl_ > 0 and f0 < sl_:
+            best = (f0, C, (gate_list, k0, walk, r_k, Rk_l, V), 0)
+            step_c, cmax = ABS(t, "centre_step_m"), ABS(t, "centre_max_m")
+            idx, r = 0, step_c
+            while r <= cmax:
+                for k in range(16):
+                    idx += 1
+                    P = off(r, k)
+                    if P == C or not okpt(P):
+                        continue
+                    gg = geometry(ctx, p, P)
+                    Vp = gg[5]
+                    if not (inside1(Vp, P, (0, 0)) or near_boundary(Vp, (0, 0))):
+                        continue
+                    f = plan_fill(P, Vp, p.R)
+                    if f > best[0]:
+                        best = (f, P, gg, idx)
+                r += step_c
+            if best[1] != C:
+                C = best[1]
+                gate_list, k0, walk, r_k, Rk_l, V = best[2]
+                pl.recentred, pl.fill, pl.recentre_idx = 1, best[0], best[3]
+    pl.C = C
+    OC = add(O, C)
+    pl.k0 = k0
     pl.cut = sum(1 for k in range(16) if r_k[k] < Rk_l[k])   # cut after spikes (7.3)
     pl.w, pl.r, pl.Rk = walk, r_k, Rk_l
-    V = [add(C, off(r_k[k], k)) for k in range(16)]
     pl.V = V
     if all(r == 0 for r in r_k):
         pl.empty = True
@@ -1064,13 +1335,16 @@ def plan_for(ctx, p):
 
     def riv_s(S):
         return list(g.river(*arr(S)))
-    # 8.1 field gates
+    # 8.1 field gates (P6-08b 4.2: gate_shore_m; B-1: the segment test only when it is above 16)
+    gs = ABS(t, "gate_shore_m")
     dryW = [not box.at(box.wet, Wr[k], True) for k in range(16)]
-    for k in range(16):   # L-P19: dry land 16 m beyond the build ring (inside the map, not open water)
+    for k in range(16):   # L-P19: dry land beyond the build ring (inside the map, not open water)
         if dryW[k]:
-            Pq = add(C, off(b[k] + 16, k))
+            Pq = add(C, off(b[k] + gs, k))
             xq, yq = np.array([O[0] + Pq[0]], dtype=np.int64), np.array([O[1] + Pq[1]], dtype=np.int64)
             dryW[k] = bool(g.in_map(xq, yq)[0]) and not bool(g.open_water(xq, yq)[0])
+            if dryW[k] and gs > 16:
+                dryW[k] = not any(ow_s(samples([Wr[k], Pq])[0]))
     for k in field_gate_rays([gt["ray"] for gt in gate_list], b, dryW, r_k, k0, t["gates_min_" + kn]):
         gate_list.append({"ray": k, "cls": 1, "ref": 0, "field": True, "harbours": []})
     gate_list.sort(key=lambda gt: gt["ray"])
@@ -1223,13 +1497,152 @@ def plan_for(ctx, p):
             mark(samples(b6[5])[0], b6[3])
     for wl in walls:   # (2)
         mark(samples(wl[5])[0], t["wall_m"])
-    plots = []   # [use, ref, race, corners, mask]
+    plots = []   # [use, ref, race, corners, mask, extra]
+    acc = []     # P6-08b 5.3: access lanes in placement order
+    tunnels = []  # P6-08b 5.4: tunnels in placement order
+    sqh = [None]  # the square plot, if placed
+    frontage = ABS(t, "frontage") == 1
+    fm, fstep, amax = ABS(t, "front_m"), ABS(t, "front_step_m"), ABS(t, "access_max_m")
+    tun_w = KABS(kF, "tunnel")
+    below_ok = above < 1000 and tun_w > 0   # P6-08b 2: only such a kit places below plots under frontage 1
+
+    def res_arr(X, Y):
+        return reserved_mask(ctx, p, O[0] + X, O[1] + Y)
+    _sc = {}
+
+    def samp(part):
+        e = _sc.get(id(part))
+        if e is None or e[0] is not part or e[1] != part[5]:
+            e = (part, list(part[5]), np.array(samples(part[5])[0], dtype=np.int64).reshape(-1, 2))
+            _sc[id(part)] = e
+        return e[2]
 
     def plot_mask():
         m = np.zeros(RX.shape, dtype=bool)
         for pq in plots:
             m |= pq[4]
         return m
+
+    def free_now():
+        return r_inside & r_dry & ~r_res & ~line & ~plot_mask()
+
+    def sub_mask(cs, quad3=False):
+        xs = [c[0] for c in cs]
+        ys = [c[1] for c in cs]
+        i0 = max(0, -((C[0] - min(xs)) // 2) + M2)
+        i1 = min(2 * M2, (max(xs) - C[0]) // 2 + M2)
+        j0 = max(0, -((C[1] - min(ys)) // 2) + M2)
+        j1 = min(2 * M2, (max(ys) - C[1]) // 2 + M2)
+        if i0 > i1 or j0 > j1:
+            return None
+        sl = (slice(j0, j1 + 1), slice(i0, i1 + 1))
+        return sl, (in_quad3 if quad3 else in_plot)(cs, RX[sl], RY[sl])
+
+    def raster_free(cs, free):
+        r_ = sub_mask(cs)
+        return r_ is None or not (r_[1] & ~free[r_[0]]).any()
+
+    def laid_now():
+        return streets_a + acc
+
+    def street_clear(cs, pieces):
+        x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
+        y0, y1 = min(c[1] for c in cs), max(c[1] for c in cs)
+        for pc in pieces:
+            S = samp(pc)
+            sel = (S[:, 0] >= x0) & (S[:, 0] <= x1) & (S[:, 1] >= y0) & (S[:, 1] <= y1)
+            if sel.any() and strictly_in_arr(cs, S[sel, 0], S[sel, 1]).any():
+                return False
+        return True
+
+    def fronts_direct(cs, use, pieces):
+        uses = (1,) if use in M_USES else (1, 2, 3, 5, 6)
+        for pc in pieces:
+            if pc[1] in uses and fronts_line(cs, samp(pc), pc[3], fm):
+                return True
+        return sqh[0] is not None and fronts_square(cs, sqh[0][3], fm)
+
+    def seg_arr(A, B):
+        S = samples([A, B])[0]
+        return np.array([q[0] for q in S], dtype=np.int64), np.array([q[1] for q in S], dtype=np.int64)
+
+    def access_lane(cs, uses, excl, with_square=True):
+        """5.3: the first valid pair (edge midpoint, target sample), or None."""
+        if amax <= 0:
+            return None
+        mids = midpoints(cs)
+        tgt = []
+        if with_square and sqh[0] is not None:
+            q4 = sqh[0][3]
+            tgt.append((0, np.array(samples(q4 + [q4[0]])[0], dtype=np.int64)))
+        for i, pc in enumerate(streets_a):   # piece seq order; access lanes are never targets
+            if pc[1] in uses:
+                tgt.append((i + 1, samp(pc)))
+        rows = []
+        for j, m in enumerate(mids):
+            for sq_, S in tgt:
+                d2 = (S[:, 0] - m[0]) ** 2 + (S[:, 1] - m[1]) ** 2
+                for i_ in np.nonzero(d2 <= amax * amax)[0].tolist():
+                    rows.append((int(d2[i_]), j, sq_, i_))
+        rows.sort()
+        tdict = dict(tgt)
+        for d2, j, sq_, i_ in rows:
+            q = (int(tdict[sq_][i_][0]), int(tdict[sq_][i_][1]))
+            X, Y = seg_arr(mids[j], q)
+            if not built(X, Y).all() or g.wet(O[0] + X, O[1] + Y).any() or res_arr(X, Y).any():
+                continue
+            if any(strictly_in_arr(pq[3], X, Y).any() for pq in plots if pq is not excl):
+                continue
+            return [5, 6, p.F, max(2, st - 2), None, [mids[j], q]]
+        return None
+
+    def tunnel_for(cs):
+        """5.4: the first valid pair (edge midpoint, C or a sample of an earlier tunnel), or None."""
+        mids = midpoints(cs)
+        tg = [C]
+        for tn in tunnels:
+            tg += samples(tn[5])[0]
+        T = np.array(tg, dtype=np.int64)
+        rows = []
+        for j, m in enumerate(mids):
+            d2 = (T[:, 0] - m[0]) ** 2 + (T[:, 1] - m[1]) ** 2
+            rows += [(int(d2[i_]), j, i_) for i_ in range(len(T))]
+        rows.sort()
+        belows = [pq for pq in plots if pq[5].get("below")]
+        for d2, j, i_ in rows:
+            q = tg[i_]
+            X, Y = seg_arr(mids[j], q)
+            if not (inside_arr(V, C, X, Y) | within_poly_arr(X, Y, V, 3)).all():
+                continue
+            if g.open_water(O[0] + X, O[1] + Y).any():
+                continue
+            if any(strictly_in_arr(pq[3], X, Y).any() for pq in belows):
+                continue
+            return [11, 1, p.F, tun_w, None, [mids[j], q]]
+        return None
+
+    def place(use, ref, race, cs, ex):
+        m = np.zeros(RX.shape, dtype=bool)
+        r_ = sub_mask(cs)
+        if r_ is not None:
+            m[r_[0]] = r_[1]
+        pq = [use, ref, race, cs, m, ex]
+        plots.append(pq)
+        return pq
+
+    def accept(use, ref, race, cs, bel, lane, tn, **extra):
+        ex = {"below": bel, "lane": lane, "tunnel": tn}
+        ex.update(extra)
+        pq = place(use, ref, race, cs, ex)
+        if lane is not None:
+            lane[4] = pq
+            acc.append(lane)
+            mark(samples(lane[5])[0], lane[3])
+        if tn is not None:
+            tn[4] = pq
+            tunnels.append(tn)
+        pl.plot_log.append((use, ref, "below" if bel else "surface", "lane" if lane else ("tunnel" if tn else "direct")))
+        return pq
 
     def square_fits(cs):   # 11.1 (also the seat at the square's slot)
         if not all(built1(c) for c in cs):
@@ -1238,18 +1651,299 @@ def plan_for(ctx, p):
         if (m & ~(r_built & r_dry & ~r_res & ~plot_mask())).any():
             return None
         return m
-    square = None
+
+    def surface_fit(cs, free):
+        """5.2: corners built, raster free, street-clear (street-clear only under frontage 1, B-5)."""
+        return all(built1(c) for c in cs) and raster_free(cs, free) and \
+            (not frontage or street_clear(cs, laid_now()))
+
+    def beta(S):
+        v = sub(S, C)
+        return bearing(v) if v != (0, 0) else 0
+
+    def hS(S):
+        return g.h1(O[0] + S[0], O[1] + S[1])
+
+    def gdist(k):   # entry gates only (r3, 11.2)
+        return min(cyc(k, kg) for kg in entry_rays) if entry_rays else 8
+
+    def front_key(use, S, idx, sqf):
+        """5.2.2 and 6.2 keys of a frontage slot."""
+        d2 = norm2(sub(S, C))
+        sk = 0 if sqf else 1
+        if use == 11:
+            return (-hS(S), d2, idx)
+        if use in (12, 10):
+            return (d2, idx)
+        if use == 13:
+            return (gdist(beta(S)), d2, idx)
+        if use in (14, 19, 21, 23):
+            return (gdist(beta(S)), -d2, idx)
+        if use in (15, 22):
+            return (-d2, idx)
+        if use in (17, 20):
+            return (sk, d2, idx)
+        if use == 18:
+            return (sk, -hS(S), idx)
+        raise Fatal("no key for use %d" % use)
+
+    def ray_key(use, sl):
+        """P6-08 11.2 keys of a ray slot (uses 11 to 15); 6.2 with rho for |S - C|^2 and k for beta (17 to 23); the slot's
+        list index last (B-8)."""
+        k, rho, S, i = sl
+        if use == 11:
+            return (-hS(S), rho, k, i)
+        if use == 12:
+            return (norm2(sub(S, C)), k, rho, i)
+        if use == 13:
+            return (gdist(k), norm2(sub(S, C)), k, rho, i)
+        if use == 14:
+            return (gdist(k), -rho, k, i)
+        if use == 15:
+            return (-rho, k, i)
+        if use in (17, 20):
+            return (1, rho, k, k, i)
+        if use == 18:
+            return (1, -hS(S), k, i)
+        if use in (19, 21, 23):
+            return (gdist(k), -rho, k, k, i)
+        if use == 22:
+            return (-rho, k, k, i)
+        raise Fatal("no key for use %d" % use)
+
+    def frontage_slots(a, uses, square_front=True):
+        """5.2.1: (centre, axis, source) in candidate order; source None for a square front."""
+        out = []
+        sqr = sqh[0]
+        if square_front and sqr is not None:
+            sq_p, Cq = sqr[5]["side"], sqr[5]["C"]
+            lim = max(0, (sq_p - a) // 2)
+            taus, m_ = [0], 1
+            while m_ * fstep <= lim:
+                taus += [m_ * fstep, -m_ * fstep]
+                m_ += 1
+            for j in range(4):
+                s_ = k0 + 4 * j
+                for tau in taus:
+                    out.append((add(add(Cq, off(sq_p // 2 + 1 + a // 2, s_)), off(tau, s_ + 4)), k0 % 16, None))
+        for pc in laid_now():
+            if pc[1] not in uses:
+                continue
+            Sx = samples(pc[5])[0]
+            m = len(Sx) - 1
+            if m < 4:
+                continue
+            e = (pc[3] + 1) // 2 + 1 + a // 2
+            for tt in range(0, m + 1, fstep):
+                v = sub(Sx[min(tt + 2, m)], Sx[max(tt - 2, 0)])
+                if v == (0, 0):
+                    continue
+                d = bearing(v)
+                for sg in (4, -4):
+                    out.append((add(Sx[tt], off(e, d + sg)), d, pc))
+        return out
+
+    def frontage_pick(use, a, uses, free, square_front=True):
+        best = None
+        for idx, (S, ax, src) in enumerate(frontage_slots(a, uses, square_front)):
+            cs = plot_corners(S, a // 2, ax)
+            if not surface_fit(cs, free):
+                continue
+            if src is None:
+                if not fronts_square(cs, sqh[0][3], fm):
+                    continue
+            elif not fronts_line(cs, samp(src), src[3], fm):
+                continue
+            kk = front_key(use, S, idx, src is None)
+            if best is None or kk < best[0]:
+                best = (kk, cs, S, ax)
+        return best
+
+    def ray_pick(use, slots, sizes, lane_uses):
+        """5.2 stage 2 under frontage 1: fitting slots in key order, the first that fronts, gets a lane or a tunnel."""
+        for a in sizes:
+            free = free_now()
+            fit = []
+            for sl in slots:
+                cs = plot_corners(sl[2], a // 2, sl[0])
+                if all(built1(c) for c in cs):
+                    bel = False
+                elif below_ok and all(inside1(V, C, c) for c in cs):
+                    bel = True
+                else:
+                    continue
+                if not raster_free(cs, free) or not street_clear(cs, laid_now()):
+                    continue
+                fit.append((ray_key(use, sl), cs, bel))
+            fit.sort(key=lambda f: f[0])
+            for _kk, cs, bel in fit:
+                if not bel:
+                    if fronts_direct(cs, use, laid_now()):
+                        return cs, bel, None, None
+                    lane = access_lane(cs, lane_uses, None)
+                    if lane is not None:
+                        return cs, bel, lane, None
+                else:
+                    tn = tunnel_for(cs)
+                    if tn is not None:
+                        return cs, bel, None, tn
+        return None
+
+    def search054(use, slots, sizes):
+        """P6-08 11.2 stages 1 and 2 (frontage 0): the preferred fitting slot at the first size that has one."""
+        for a in sizes:
+            free = free_now()
+            fit = []
+            for sl in slots:
+                cs = plot_corners(sl[2], a // 2, sl[0])
+                if above == 1000:
+                    if not all(built1(c) for c in cs):
+                        continue
+                elif not all(inside1(V, C, c) for c in cs):
+                    continue
+                if not raster_free(cs, free):
+                    continue
+                fit.append((ray_key(use, sl), cs))
+            if fit:
+                return min(fit, key=lambda f: f[0])[1]
+        return None
+
+    def sizes_of(a0):
+        return [a for a in (a0, (3 * a0 // 4) // 2 * 2, (a0 // 2) // 2 * 2) if a >= 6]
+
+    def slot_list(rhos):
+        out = []
+        for rho in rhos:
+            for k in range(16):
+                out.append((k, rho, add(C, off(r_k[k] * rho // 1000, k)), len(out)))
+        return out
+    slots1 = slot_list((t["slot_1"], t["slot_2"], t["slot_3"]))
+    slots2 = slot_list(range(100, 901, 50))
+
+    def find_plot(use, a0, lane_uses):
+        """5.2 stages 1 and 2 (6.2 likewise): (cs, below, lane, tunnel) or None."""
+        sizes = sizes_of(a0)
+        if not frontage:
+            cs, stg = search054(use, slots1, sizes), 1
+            if cs is None and t["landmark_search"] == 1:
+                cs, stg = search054(use, slots2, sizes), 2
+            if cs is None:
+                return None
+            bel = not all(built1(c) for c in cs)
+            tn = tunnel_for(cs) if bel and tun_w > 0 else None   # B-21: 5.4 at each placement, not binding
+            return cs, bel, None, tn, stg
+        fuses = (1,) if use in M_USES else (1, 2)
+        for a in sizes:
+            got = frontage_pick(use, a, fuses, free_now())
+            if got is not None:
+                return got[1], False, None, None, 1
+        got = ray_pick(use, slots1, sizes, lane_uses)
+        if got is not None:
+            return got + (2,)
+        if t["landmark_search"] == 1:
+            got = ray_pick(use, slots2, sizes, lane_uses)
+            if got is not None:
+                return got + (2,)
+        return None
+
+    def place_square(cs, S, a, ax, step_no, lane=None):
+        pq = accept(10, 0, p.F, cs, False, lane, None, C=S, side=a, axis=ax % 16, floor=step_no)
+        sqh[0] = pq
+        return pq
+
+    def floor_square(after_cut):
+        """6.1: the square floor; after_cut skips step (i)."""
+        fl = ABS(t, "square_floor_" + kn)
+        if fl < 6:
+            return
+        a0 = max(sq, fl)
+        sizes = [a0]
+        for x in ((3 * a0 // 4) // 2 * 2, (a0 // 2) // 2 * 2):
+            if x >= fl // 2 and x >= 6 and x not in sizes:
+                sizes.append(x)
+        if 6 not in sizes:
+            sizes.append(6)
+        if not after_cut:   # (i)
+            for a in sizes:
+                cs = plot_corners(C, a // 2, k0)
+                if square_fits(cs) is not None:
+                    place_square(cs, C, a, k0, 1)
+                    pl.floor_step = 1
+                    return
+        for a in sizes:   # (ii)
+            got = frontage_pick(10, a, (1,), free_now(), square_front=False)
+            if got is not None:
+                place_square(got[1], got[2], a, got[3], 2)
+                pl.floor_step = 2
+                return
+        for a in sizes:   # (iii)
+            free = free_now()
+            fit = []
+            for k_, rho, S, i_ in slots2:
+                cs = plot_corners(S, a // 2, k_)
+                if surface_fit(cs, free):
+                    fit.append(((norm2(sub(S, C)), k_, rho, i_), cs, S, k_))
+            fit.sort(key=lambda f: f[0])
+            for _kk, cs, S, k_ in fit:
+                lane = access_lane(cs, (1,), None, with_square=False)
+                if lane is not None:
+                    place_square(cs, S, a, k_, 3, lane)
+                    pl.floor_step = 3
+                    return
+        free = free_now()   # (iv): side 6, every raster point in (j, i) order
+        order = sorted(((int((RX[j_, i_] - C[0]) ** 2 + (RY[j_, i_] - C[1]) ** 2), j_ * RX.shape[1] + i_, j_, i_)
+                        for j_, i_ in zip(*np.nonzero(free))), key=lambda x: (x[0], x[1]))
+        for _d2, _o, j_, i_ in order:
+            S = (int(RX[j_, i_]), int(RY[j_, i_]))
+            cs = plot_corners(S, 3, k0)
+            if not surface_fit(cs, free):
+                continue
+            lane = access_lane(cs, (1,), None, with_square=False)
+            if lane is not None:
+                place_square(cs, S, 6, k0, 4, lane)
+                pl.floor_step = 4
+                return
+        pl.floor_missed += 1
+
+    def cut_main(seat_cs):
+        """5.5: every main street is cut at the seat."""
+        out = []
+        for pc in streets_a:
+            if pc[1] != 1:
+                out.append(pc)
+                continue
+            Sx, idx = samples(pc[5])
+            ins = in_plot(seat_cs, np.array([q[0] for q in Sx], dtype=np.int64), np.array([q[1] for q in Sx], dtype=np.int64))
+            hits = np.nonzero(ins)[0]
+            if len(hits) == 0:
+                out.append(pc)
+                continue
+            i0 = int(hits[0])
+            pl.cut_streets += 1
+            new = [pc[5][v] for v in range(len(pc[5])) if idx[v] < i0 - 1]
+            if i0 >= 1:
+                new.append(Sx[i0 - 1])
+            ded = []
+            for q in new:
+                if not ded or q != ded[-1]:
+                    ded.append(q)
+            if len(set(ded)) >= 2:
+                out.append([5, 1, pc[2], pc[3], pc[4], ded])
+        streets_a[:] = out
+
+    # 11.1 square
     if sq >= 6:
         for a in (sq, (3 * sq // 4) // 2 * 2, (sq // 2) // 2 * 2):
             if a < 6:
                 continue
             cs = plot_corners(C, a // 2, k0)
-            m = square_fits(cs)
-            if m is not None:
-                square = [10, 0, p.F, cs, m]
-                plots.append(square)
+            if square_fits(cs) is not None:
+                place_square(cs, C, a, k0, 0)
                 break
-    # 11.2
+    # P6-08b 6.1 square floor
+    if sqh[0] is None:
+        floor_square(False)
+    # 11.2 landmarks (P6-08b 5.2)
     lms = []
     bt = ctx.burial.get(p.id)
     if bt is not None and bt[5] <= p.Y:
@@ -1266,78 +1960,67 @@ def plan_for(ctx, p):
     use_of = {"burial": 16, "seat": 11, "temple": 12, "guild": 13, "order": 14, "library": 15}
     side_of = {"seat": t["seat_" + kn], "temple": t["temple_m"], "guild": t["guild_m"], "order": t["order_m"],
                "library": t["library_m"]}
-
-    def slot_list(rhos):
-        return [(k, rho, add(C, off(r_k[k] * rho // 1000, k))) for rho in rhos for k in range(16)]
-    slots1 = slot_list((t["slot_1"], t["slot_2"], t["slot_3"]))
-    slots2 = slot_list(range(100, 901, 50))
-
-    def gdist(k):   # entry gates only (r3, 11.2)
-        return min(cyc(k, kg) for kg in entry_rays) if entry_rays else 8
-
-    def key(name, sl):
-        k, rho, S = sl
-        if name == "seat":
-            return (-g.h1(O[0] + S[0], O[1] + S[1]), rho, k)
-        if name == "temple":
-            return (norm2(sub(S, C)), k, rho)
-        if name == "guild":
-            return (gdist(k), norm2(sub(S, C)), k, rho)
-        if name == "order":
-            return (gdist(k), -rho, k)
-        return (-rho, k)
-
-    def search(name, slots, sizes):
-        for a in sizes:
-            free = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
-            fit = []
-            for sl in slots:
-                cs = plot_corners(sl[2], a // 2, sl[0])
-                if above == 1000:
-                    if not all(built1(c) for c in cs):
-                        continue
-                elif not all(inside1(V, C, c) for c in cs):
-                    continue
-                m = in_plot(cs, RX, RY)
-                if (m & ~free).any():
-                    continue
-                fit.append((key(name, sl), sl, cs, m))
-            if fit:
-                return min(fit, key=lambda f: f[0])
-        return None
-    pl.seat_stage = 0
     for name, ref, cc in lms:
         race = p.F if name == "burial" else p.W
+        use = use_of[name]
         if name == "burial":
             cs = plot_corners(cc, 8, 0)   # R-16
-            plots.append([16, ref, race, cs, in_plot(cs, RX, RY)])
+            pq = place(16, ref, race, cs, {"below": False, "lane": None, "tunnel": None})
+            lane = access_lane(cs, (1, 2), pq)   # 5.3: reported, not bound
+            if lane is not None:
+                lane[4] = pq
+                pq[5]["lane"] = lane
+                acc.append(lane)
+                mark(samples(lane[5])[0], lane[3])
+            pl.plot_log.append((16, ref, "surface", "lane" if lane else "none"))
             continue
-        a0 = side_of[name]
-        sizes = [a for a in (a0, (3 * a0 // 4) // 2 * 2, (a0 // 2) // 2 * 2) if a >= 6]
-        best = search(name, slots1, sizes)
+        lane_uses = (1,) if use in M_USES else (1, 2)
+        got = find_plot(use, side_of[name], lane_uses)
+        done = got is not None
         stage = 1
-        if best is None and t["landmark_search"] == 1:   # L-P10: the wide search
-            best = search(name, slots2, sizes)
-            stage = 2
-        done = best is not None
         if done:
-            plots.append([use_of[name], ref, race, best[2], best[3]])
-        elif name == "seat" and (square is not None or t["landmark_search"] == 1):   # stage 3
-            if square is not None:
-                plots.remove(square)
-                square = None
+            accept(use, ref, race, got[0], got[1], got[2], got[3])
+            stage = got[4]
+        elif name == "seat" and (sqh[0] is not None or t["landmark_search"] == 1):   # stage 3
+            sizes = sizes_of(side_of[name])
+            removed, at = None, None
+            sqr = sqh[0]
+            if sqr is not None and (not frontage or (sqr[5]["C"] == C and sqr[5]["axis"] == k0 % 16)):
+                removed, at = sqr, plots.index(sqr)   # B-6: under frontage 1 only a square at the square's slot
+                plots.remove(sqr)
+                sqh[0] = None
+                if sqr[5].get("lane") is not None:   # its lane goes with it (a lane serves a placed plot)
+                    acc.remove(sqr[5]["lane"])
             for a in sizes:
                 cs = plot_corners(C, a // 2, k0)
-                m = square_fits(cs)
-                if m is not None:
-                    plots.append([11, ref, race, cs, m])
-                    done = True
-                    stage = 3
+                if square_fits(cs) is not None:
+                    accept(11, ref, race, cs, False, None, None)
+                    done, stage = True, 3
                     break
+            if frontage:
+                if done:
+                    cut_main(cs)   # 5.5
+                    if removed is not None:
+                        floor_square(True)
+                elif removed is not None:   # 5.5: restored at C with its old size and re-marked
+                    plots.insert(at, removed)
+                    sqh[0] = removed
+                    if removed[5].get("lane") is not None:
+                        acc.append(removed[5]["lane"])
         if name == "seat" and done:
             pl.seat_stage = stage
         if not done:
             pl.unplaced += 1
+    # P6-08b 6.2 civic plots
+    civ_list = [KABS(kF, "civic_%d" % i) for i in range(1, 7)]
+    civ_list = [u for u in civ_list if u != 0]
+    for u in civ_list[:min(ABS(t, "civic_" + kn), len(civ_list))]:
+        got = find_plot(u, ABS(t, CIVIC_WORDS[u] + "_m"), (1, 2))
+        if got is None:
+            pl.civic_unplaced += 1
+            pl.plot_log.append((u, 0, "-", "unplaced"))
+        else:
+            accept(u, 0, p.F, got[0], got[1], got[2], got[3])
     for pq in plots:
         if not all(built1(c) for c in pq[3]):
             pl.below.append(pq[0])
@@ -1379,6 +2062,8 @@ def plan_for(ctx, p):
     streets_g = []
     for pts, width, use, ref, closed in raw_g:
         streets_g += split_street(pts, width, use, ref, closed)
+    for s5 in streets_g:   # 10 (1): grid samples marked once laid (L-P15)
+        mark(samples(s5[5])[0], s5[3])
     # 9.4 lanes (computed after 11.2; they see the plots and the grid)
     lanes = []
     nl = kF["lanes"]
@@ -1389,7 +2074,7 @@ def plan_for(ctx, p):
                       dtype=np.int64).reshape(-1, 2)
         plot_near = box.disc([tuple(q) for q in pp], wl)   # not plot-clear
         meet = np.zeros(box.U.shape, dtype=bool)
-        for s5 in streets_a + streets_g:   # the laid pieces (R-24: street parts, not bridges)
+        for s5 in streets_a + streets_g:   # the laid pieces (R-24: street parts, not bridges; not access lanes)
             meet |= box.disc(samples(s5[5])[0], s5[3], 3)
         ok_b = box.built & ~box.wet & ~plot_near
 
@@ -1454,33 +2139,90 @@ def plan_for(ctx, p):
             if longe and (joined or warren):
                 lanes.append([5, 5, p.F, wl, 0, lane])
                 meet |= box.disc(samples(lane)[0], wl, 3)
+                mark(samples(lane)[0], wl)   # 10 (1): a kept lane is marked
                 pl.lane_log.append((i, "kept" if joined else "kept_blind", lane))
             else:
                 pl.lane_log.append((i, "short" if not longe else "blind", lane))
     pl.lanes = lanes
-    streets = streets_a + streets_g + lanes
-    bridges = []
-    for si, s5 in enumerate(streets):
-        if s5[1] == 5:
-            continue   # lanes skip 9.3
-        for b6 in (br_a[si] if si < len(streets_a) else bridges_of(s5)):
-            bridges.append((si, b6))
-    # 12 districts
+    # 12 districts (before the lots: a lot row's race is the district race at its front midpoint)
     nsec = t["sectors_" + kn]
     districts = []
+    sec_races, wsec = [], 16
     if nsec == 0:
         districts.append([8, kF["home_use"], p.F, 0, 0, list(V)])
     else:
         districts.append([8, 5 if p.kind == 5 else 1, p.F, 0, 0, list(Kp)])
         wsec = 16 // nsec
-        races = sector_races(p.shares, nsec)
+        sec_races = sector_races(p.shares, nsec)
         for j in range(nsec):
             aj = k0 + j * wsec
             poly = [V[(aj + q) % 16] for q in range(wsec + 1)] + [Kp[(aj + wsec - q) % 16] for q in range(wsec + 1)]
-            race = races[j]
+            race = sec_races[j]
             use = 3 if any((kg - aj) % 16 < wsec for kg in entry_rays) else kit_of(ctx, race)["home_use"]
             districts.append([8, use, race, 0, 0, poly])
     districts = [dd for dd in districts if any(q != dd[5][0] for q in dd[5])]
+
+    def district_race(P):
+        if nsec == 0 or P == C or inside1(Kp, C, P):
+            return p.F
+        return sec_races[((bearing(sub(P, C)) - k0) % 16) // wsec]
+    # P6-08b 7 lots
+    lot_rows = []
+    lw, ld = KABS(kF, "lot_w"), KABS(kF, "lot_d")
+    pl.lot_runs = []
+    if lw > 0:
+        runmax = ABS(t, "lot_run_max")
+        owner = np.zeros(RX.shape, dtype=np.int64)
+        base = r_inside & r_dry & ~r_res & ~line & ~plot_mask()
+        all_laid = streets_a + streets_g + lanes + acc
+        next_id = 1
+        for pc in streets_a + streets_g + lanes:   # seq order; access lanes come after and carry no lots
+            if pc[1] not in (1, 2, 3, 5):
+                continue
+            for A, B in chords(pc[5]):
+                for sg in (4, -4):
+                    F, _d, o1, o2, lots = lot_geometry(A, B, lw, ld, pc[3], sg)
+                    run, cur = [], 0
+
+                    def flush(run):
+                        for c0 in range(0, len(run), runmax):
+                            ch = run[c0:c0 + runmax]
+                            l0, l1 = ch[0], ch[-1]
+                            pts = [add(F[l0], o1), add(F[l1 + 1], o1), add(F[l1 + 1], o2), add(F[l0], o2)]
+                            mid = (rnd(pts[0][0] + pts[1][0], 2), rnd(pts[0][1] + pts[1][1], 2))
+                            lot_rows.append([12, len(ch), district_race(mid), 0, pc, pts])
+                    for l, q in enumerate(lots):
+                        ok = all(built1(c) for c in q) and street_clear(q, all_laid)
+                        if ok:
+                            r_ = sub_mask(q, quad3=True)
+                            if r_ is not None:
+                                sl_, m = r_
+                                own = owner[sl_]
+                                allow = base[sl_] & ((own == 0) | ((own == cur) if run else False))
+                                ok = not (m & ~allow).any()
+                        if ok:
+                            if not run:
+                                cur = next_id
+                                next_id += 1
+                            if r_ is not None:
+                                owner[sl_][m] = cur
+                            run.append(l)
+                        else:
+                            if run:
+                                pl.lot_runs.append(list(run))
+                            flush(run)
+                            run = []
+                    if run:
+                        pl.lot_runs.append(list(run))
+                    flush(run)
+    # bridges, from the final street pieces (5.1: after a 5.5 cut)
+    streets = streets_a + streets_g + lanes + acc
+    bridges = []
+    for si, s5 in enumerate(streets):
+        if s5[1] in (5, 6):
+            continue   # lanes skip 9.3; access lanes are dry
+        for b6 in bridges_of(s5):
+            bridges.append((si, b6))
     # 13 quays, landings
     quays = []
     for gt in gate_list:
@@ -1506,19 +2248,94 @@ def plan_for(ctx, p):
         if norm2(sub(cL, OC)) <= (mr + t["reach_m"]) ** 2:
             c0 = sub(cL, O)
             landings.append([10, 0, p.W, 0, r[0], [c0, add(c0, (8 * (Wc[0] - L[0]), 8 * (Wc[1] - L[1])))]])
-    # order and seq (13)
+    # order and seq (13; P6-08b 14)
     seq0 = len(parts)
-    street_seq = [seq0 + 1 + i for i in range(len(streets))]
+    street_seq = {id(s5): seq0 + 1 + i for i, s5 in enumerate(streets)}
+    plot_seq = {id(pq): seq0 + len(streets) + len(bridges) + 1 + i for i, pq in enumerate(plots)}
+    for s5 in streets:
+        if s5[1] == 6:
+            s5[4] = plot_seq[id(s5[4])]
     parts += streets
     for si, b6 in bridges:
-        b6[4] = street_seq[si]
+        b6[4] = street_seq[id(streets[si])]
         parts.append(b6)
     for pq in plots:
         parts.append([7, pq[0], pq[2], 0, pq[1], pq[3]])
     parts += districts + quays + landings
+    for tn in tunnels:
+        tn[4] = plot_seq[id(tn[4])]
+        parts.append(tn)
+    for lr in lot_rows:
+        lr[4] = street_seq[id(lr[4])]
+        parts.append(lr)
     pl.streets, pl.bridges, pl.districts, pl.quays, pl.landings = streets, bridges, districts, quays, landings
+    pl.tunnels, pl.access, pl.lot_rows = tunnels, acc, lot_rows
     pl.Kp = Kp
+    pl.by_access = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 24 <= pt[1] <= 27)
+                       and part_fronts(parts, i, C, Wr, fm) and not part_fronts(parts, i, C, Wr, fm, no_access=True)
+                       and any(q[0] == 5 and q[1] == 6 and q[4] == i + 1 for q in parts))
+    pl.unreached = sum(1 for i, pt in enumerate(parts) if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 27)
+                       and not part_fronts(parts, i, C, Wr, fm))
     return finish(ctx, pl)
+
+
+def part_fronts(parts, i, C, Wr, fm, no_access=False):
+    """P6-08b 3 on stored parts (`PlanIndex::fronts`): parts as [kind, use, race, width, ref, points], seq = index + 1."""
+    pt = parts[i]
+    seq = i + 1
+    if pt[0] == 12:
+        st = parts[pt[4] - 1] if 1 <= pt[4] <= len(parts) else None
+        streets = [q for q in parts if q[0] == 5]
+        return st is not None and st[0] == 5 and fronts_line(pt[5], samples(st[5])[0], st[3], fm) and \
+            _clear(pt[5], streets)
+    if pt[0] != 7:
+        return False
+    use, cs = pt[1], pt[5]
+    if use in (10, 16):
+        return True
+    if not all(inside1(Wr, C, c) for c in cs):   # a below plot: a tunnel chain to C
+        tn = [q for q in parts if q[0] == 11 and q[1] == 1 and q[4] == seq]
+        if not tn:
+            return False
+        cur = parts.index(tn[0])
+        for _ in range(len(parts)):
+            end = parts[cur][5][-1]
+            if end == C:
+                return True
+            nxt = next((j for j in range(cur) if parts[j][0] == 11 and end in samples(parts[j][5])[0]), None)
+            if nxt is None:
+                return False
+            cur = nxt
+        return False
+    streets = [q for q in parts if q[0] == 5]
+    if not _clear(cs, streets):
+        return False
+    if no_access:   # B-12: fronting with the plot's own access lane taken away
+        streets = [q for q in streets if not (q[1] == 6 and q[4] == seq)]
+    uses = (1,) if use in M_USES else (1, 2, 3, 5, 6)
+    for q in streets:
+        if q[1] in uses and fronts_line(cs, samples(q[5])[0], q[3], fm):
+            return True
+    sqs = [q for q in parts if q[0] == 7 and q[1] == 10]
+    if sqs and fronts_square(cs, sqs[0][5], fm):
+        return True
+    if use in M_USES and not no_access:
+        for q in streets:
+            if q[1] == 6 and q[4] == seq:
+                far = q[5][-1]
+                if any(far in samples(m[5])[0] for m in streets if m[1] == 1):
+                    return True
+                if sqs and near_boundary(sqs[0][5], far):
+                    return True
+    return False
+
+
+def _clear(cs, streets):
+    for q in streets:
+        S = np.array(samples(q[5])[0], dtype=np.int64).reshape(-1, 2)
+        if strictly_in_arr(cs, S[:, 0], S[:, 1]).any():
+            return False
+    return True
 
 
 def ferry_cells(ctx, chain):
@@ -1595,11 +2412,21 @@ def derive(w, t, kits, draws=None):
         if key in kits:
             k = kits[key]
             rays = b"".join(struct.pack("<H", k["ray_%d" % i]) for i in range(16))
-            res.kit_rows.append((rid, key, k["size"], rays) + tuple(k[n] for n in KIT_NAMES[17:]))
+            if V055:   # P6-08b 15.1: 24 columns
+                res.kit_rows.append((rid, key, k["size"], rays) + tuple(k[n] for n in KIT_NAMES[17:33]) +
+                                    kit_columns_055(k))
+            else:
+                res.kit_rows.append((rid, key, k["size"], rays) + tuple(k[n] for n in KIT_NAMES[17:]))
     res.used_races = used
     res.counters = {"empty": sum(1 for pl in plans if pl.empty),
                     "landmarks_unplaced": sum(pl.unplaced for pl in plans),
                     "floor_applied": ctx.floor_applied, "rays_cut": sum(pl.cut for pl in plans)}
+    if V055:
+        res.counters.update({"recentred": sum(pl.recentred for pl in plans),
+                             "landmarks_by_access": sum(getattr(pl, "by_access", 0) for pl in plans),
+                             "landmarks_unreached": sum(getattr(pl, "unreached", 0) for pl in plans),
+                             "civic_unplaced": sum(pl.civic_unplaced for pl in plans),
+                             "floor_missed": sum(pl.floor_missed for pl in plans)})
     return res
 
 
@@ -1646,7 +2473,26 @@ def plans_lines(w, res):
             "rays_cut_permille = %d" % (c["rays_cut"] * 1000 // (16 * nonempty) if nonempty else 0),
             "quays = %d" % cnt(9), "landings = %d" % cnt(10), "empty = %d" % c["empty"],
             "floor_applied = %d" % c["floor_applied"], "parts = %d" % len(parts),
-            "point_bytes = %d" % sum(len(pt[7]) for pt in parts)]
+            "point_bytes = %d" % sum(len(pt[7]) for pt in parts)] + (plans_lines_v14(res, rows, parts, kinds_at)
+                                                                    if V055 else [])
+
+
+def plans_lines_v14(res, rows, parts, kinds_at):
+    """P6-08b 19: the lines appended to [plans] in report v14."""
+    c = res.counters
+    cnt = lambda k, u=None: sum(1 for pt in parts if pt[2] == k and (u is None or pt[3] == u))  # noqa: E731
+    lots = {}
+    for pt in parts:
+        if pt[2] == 12:
+            lots[pt[0]] = lots.get(pt[0], 0) + pt[3]
+    town = sorted(lots.get(r[0], 0) for r in rows if r[14] == 0 and kinds_at[r[0]] == 3)
+    return ["recentred = %d" % c["recentred"], "squares = %d" % cnt(7, 10),
+            "civic = %s" % "/".join(str(cnt(7, u)) for u in range(17, 24)),
+            "civic_unplaced = %d" % c["civic_unplaced"], "floor_missed = %d" % c["floor_missed"],
+            "access_lanes = %d" % cnt(5, 6), "landmarks_by_access = %d" % c["landmarks_by_access"],
+            "landmarks_unreached = %d" % c["landmarks_unreached"], "tunnels = %d" % cnt(11),
+            "lot_rows = %d" % cnt(12), "lots = %d" % sum(lots.values()),
+            "lots_p50_town = %d" % (town[(len(town) - 1) // 2] if town else 0)]
 
 
 # --- table hashes as `hash --detail` (P0-04) ------------------------------------------------------------------------
@@ -1690,6 +2536,8 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
         for race in (r[3], r[4]):
             if race not in have:
                 return P + "no kit for race %d" % race
+    if V055 and getattr(w, "E_tables", None) is not None and w.E != w.E_tables:   # PL0 (A4; B-16)
+        return P + "end year differs"
     # PL1
     S = [st[0] for st in w.settlements if st[4] <= w.E and (st[8] is None or st[4] < st[8])]
     for i, r in enumerate(rows):
@@ -1718,14 +2566,21 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
     lim = 2 * t["r_max_city"] + 256
     uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2, 3), 5: (1, 2, 3, 4, 5), 6: (1, 2, 3, 4),
             7: (10, 11, 12, 13, 14, 15, 16), 8: (1, 2, 3, 5, 6, 7, 8), 9: (0,), 10: (0,)}
+    kmax = 10
+    if V055:   # P6-08b 14, 17 PL3
+        kmax = 12
+        uses[5] = (1, 2, 3, 4, 5, 6)
+        uses[7] = tuple(range(10, 17)) + tuple(range(17, 24))
+        uses[11] = (1,)
+        uses[12] = tuple(range(1, t["lot_run_max"] + 1)) if "lot_run_max" in t else (1, 2, 3, 4, 5, 6, 7, 8)
     byplan = {}
     for pt in parts:
         byplan.setdefault(pt[0], []).append(pt)
     for r in rows:
         ps = byplan.get(r[0], [])
         for i, pt in enumerate(ps):
-            ok = pt[1] == i + 1 and 1 <= pt[2] <= 10 and pt[3] in uses.get(pt[2], ()) and \
-                ((pt[5] > 0) if 3 <= pt[2] <= 6 else pt[5] == 0)
+            ok = pt[1] == i + 1 and 1 <= pt[2] <= kmax and pt[3] in uses.get(pt[2], ()) and \
+                ((pt[5] > 0) if (3 <= pt[2] <= 6 or pt[2] == 11) else pt[5] == 0)
             pts = decode_points(pt[7]) if ok else None
             if pts is None:
                 ok = False
@@ -1733,11 +2588,11 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
                 n = len(pts)
                 if pt[2] in (1, 2):
                     ok = n == 16
-                elif pt[2] == 7:
+                elif pt[2] in (7, 12):
                     ok = n == 4
                 elif pt[2] == 8:
                     ok = n >= 3
-                elif pt[2] in (4, 6, 9, 10):
+                elif pt[2] in (4, 6, 9, 10, 11):
                     ok = n == 2
                 else:
                     ok = n >= 2
@@ -1763,6 +2618,8 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
                     good = ref == 0 or ref in road_ids or (ref in site_ids and site_ids[ref][1] == 10)
                 elif u == 4:
                     good = ref in site_ids and site_ids[ref][1] == 10
+                elif u == 6:   # P6-08b PL5: an access lane names a plot of its plan
+                    good = ref in seqs and seqs[ref][2] == 7
                 else:
                     good = ref == 0
             elif k == 6:
@@ -1771,11 +2628,15 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
                 good = {10: ref == 0, 11: ref in civ_ids, 12: ref in site_ids and site_ids[ref][1] == 6,
                         13: ref in site_ids and site_ids[ref][1] == 8, 14: ref in site_ids and site_ids[ref][1] == 9,
                         15: ref in site_ids and site_ids[ref][1] == 4,
-                        16: any(d[0] == ref and d[1] == 13 for d in w.dsites)}[u]
+                        16: any(d[0] == ref and d[1] == 13 for d in w.dsites)}[u] if u <= 16 else ref == 0
             elif k == 9:
                 good = ref in site_ids and site_ids[ref][1] == 10
             elif k == 10:
                 good = ref in road_ids and road_ids[ref][7] == 4
+            elif k == 11:
+                good = ref in seqs and seqs[ref][2] == 7
+            elif k == 12:
+                good = ref in seqs and seqs[ref][2] == 5 and seqs[ref][3] in (1, 2, 3, 5)
             else:
                 good = ref == 0
             if not good:
@@ -1786,9 +2647,11 @@ def tables_problem(w, stages, meta, kit_rows, rows, parts, recompute):
     for kr in kit_rows:
         k = {"size": kr[2]}
         good = rkey.get(kr[0]) == kr[1] and isinstance(kr[3], (bytes, bytearray)) and len(kr[3]) == 32
+        if good and V055:
+            good = len(kr) == 24 and isinstance(kr[22], (bytes, bytearray)) and len(kr[22]) == 12
         if good:
             k.update({"ray_%d" % i: v for i, v in enumerate(struct.unpack("<16H", kr[3]))})
-            k.update(dict(zip(KIT_NAMES[17:], kr[4:])))
+            k.update(kit_dict_of_row(kr))
             good = kit_problem(k) == ""
         if not good:
             return P + "kit %d differs" % kr[0]
@@ -1824,12 +2687,25 @@ def tuning_from_meta(meta, kit_rows, race_key):
     for kr in kit_rows:
         if len(kr[3]) != 32:
             return None
+        if V055 and (len(kr) != 24 or len(kr[22]) != 12):
+            return None
         rays = struct.unpack("<16H", kr[3])
         k = {"size": kr[2]}
         k.update({"ray_%d" % i: rays[i] for i in range(16)})
-        k.update(dict(zip(KIT_NAMES[17:], kr[4:])))
+        k.update(kit_dict_of_row(kr))
         kits[kr[1]] = k
     return t, kits
+
+
+def kit_dict_of_row(kr):
+    """The kit fields after the rays from a plan_kit row (20 columns at schema 30, 24 at 31)."""
+    if not V055:
+        return dict(zip(KIT_NAMES[17:], kr[4:]))
+    d = dict(zip(KIT_NAMES[17:33], kr[4:20]))
+    d["lot_w"], d["lot_d"], d["tunnel"] = kr[20], kr[21], kr[23]
+    civ = struct.unpack("<6H", bytes(kr[22]))
+    d.update({"civic_%d" % (i + 1): civ[i] for i in range(6)})
+    return d
 
 
 # --- invariants (24) ------------------------------------------------------------------------------------------------
@@ -1934,7 +2810,7 @@ def invariant_failures(res):
         def at_square_slot(use, pts):   # a seat placed at the square's slot (11.2 stage 3), and the square itself
             if use == 10:
                 return True
-            if use != 11:
+            if use != 11 or (V055 and ABS(t, "frontage") == 1):   # P6-08b 5.5: the exemption is withdrawn
                 return False
             sx, sy = sum(q[0] for q in pts), sum(q[1] for q in pts)
             if (sx, sy) != (4 * C[0], 4 * C[1]):
@@ -1963,7 +2839,7 @@ def invariant_failures(res):
                 continue
             PX, PY = RX[m], RY[m]
             for seq, (S5, width, su) in street_samples.items():
-                if su in (3, 5):
+                if su in (3, 5, 6):   # P6-08b: an access lane ends on its plot's edge (B-22)
                     for q in S5:
                         if bool(in_plot(pts, np.array([q[0]]), np.array([q[1]]))[0]) and not near_boundary(pts, q):
                             f.append("5: p%d plot %d holds a sample of street %d (use %d)" % (pid, use, seq, su))
@@ -2003,10 +2879,19 @@ def invariant_failures(res):
         if len(set(off_c)) != len(off_c):
             f.append("9: p%d two gates share a ray" % pid)
         if len(mids) < t["gates_min_" + kn]:
+            gsh = ABS(t, "gate_shore_m")   # P6-08b 4.2
+
+            def seg_ow(A, B):
+                S_ = samples([A, B])[0]
+                return bool(g.open_water(np.array([q[0] for q in S_], dtype=np.int64) + O[0],
+                                         np.array([q[1] for q in S_], dtype=np.int64) + O[1]).any())
             free = [k for k in range(16) if k not in gate_rays and pl.b[k] > 0 and
                     not bool(g.wet(np.array([O[0] + Wr[k][0]]), np.array([O[1] + Wr[k][1]]))[0]) and
-                    not bool(g.open_water(np.array([O[0] + add(C, off(pl.b[k] + 16, k))[0]]),
-                                          np.array([O[1] + add(C, off(pl.b[k] + 16, k))[1]]))[0])]   # L-P19
+                    bool(g.in_map(np.array([O[0] + add(C, off(pl.b[k] + gsh, k))[0]]),
+                                  np.array([O[1] + add(C, off(pl.b[k] + gsh, k))[1]]))[0]) and
+                    not bool(g.open_water(np.array([O[0] + add(C, off(pl.b[k] + gsh, k))[0]]),
+                                          np.array([O[1] + add(C, off(pl.b[k] + gsh, k))[1]]))[0]) and
+                    not (gsh > 16 and seg_ow(Wr[k], add(C, off(pl.b[k] + gsh, k))))]   # L-P19
             if free:
                 f.append("9: p%d has %d gates and a free ray %d" % (pid, len(mids), free[0]))
     # 2: footprints disjoint with a gap: every footprint point (vertex) is allowed for its own plan only
@@ -2033,7 +2918,7 @@ READER_CASE = "plans-small-0-512"
 def world_lines(name, w, t, kits):
     res = derive(w, t, kits)
     out = ["case %s plans %d parts %d" % (name, len(res.rows), len(res.parts)),
-           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, 20)),
+           "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, 24 if V055 else 20)),
            "case %s table site_plan %s" % (name, table_hash(res.rows, 20)),
            "case %s table plan_part %s" % (name, table_hash(res.parts, 8))]
     out += ["case %s meta plans.%s %d" % (name, k, v) for k, v in sorted(res.counters.items())]
@@ -2169,15 +3054,25 @@ def detail_lines(path, cli):
     return [ln for ln in r.stdout.splitlines() if not ln.startswith(drop)]
 
 
-def identity_text(inputs=INPUTS, cli=CLI_053):
-    L = ["# P6-08 identity golden (docs/specs/p6-08-settlement-plans.md 24 invariant 7, 25 PN2, 27.3).",
-         "# Recorded from generator 0.53.0 (schema 29) before the P6-08 change, with worldgen-cli 0.53.0",
-         "# linux-gcc-release built from the p6/08-tests worktree: generate --seed S --map-size 1024 --data game/data,",
-         "# S = 0 and 1, then `hash --db <world> --detail` without `file`, `schema` and `table meta`. A 0.54.0 world gives",
-         "# these lines once its three new lines (`table plan_kit`, `table site_plan`, `table plan_part`) are left out.",
-         "# Each line: <case> <hash --detail line>, then <case> history <level> <sha256 of `report --history --level",
-         "# <level>` without its generator_version line>. Never re-recorded from a later generator. The lines `table",
-         "# rock_district` and `layer rock_district` move if the rock stage's speckle rule changes before P6-08 merges."]
+def identity_text(inputs=INPUTS, cli=None):
+    cli = cli or CLI_053
+    if V055:
+        L = ["# P6-08b identity golden (docs/specs/p6-08b-richer-race-kits.md 23 PN2, 25.3).",
+             "# Recorded from generator 0.54.0 (schema 30) before the P6-08b change, with worldgen-cli 0.54.0",
+             "# linux-gcc-release built from the p6/08 worktree: generate --seed S --map-size 1024 --data game/data,",
+             "# S = 0 and 1, then `hash --db <world> --detail` without `file`, `schema`, `table meta`, `table plan_kit`,",
+             "# `table site_plan` and `table plan_part`. A 0.55.0 world gives these lines once those six are left out.",
+             "# Each line: <case> <hash --detail line>, then <case> history <level> <sha256 of `report --history --level",
+             "# <level>` without its generator_version line>. Never re-recorded from a later generator."]
+    else:
+        L = ["# P6-08 identity golden (docs/specs/p6-08-settlement-plans.md 24 invariant 7, 25 PN2, 27.3).",
+             "# Recorded from generator 0.53.0 (schema 29) before the P6-08 change, with worldgen-cli 0.53.0",
+             "# linux-gcc-release built from the p6/08-tests worktree: generate --seed S --map-size 1024 --data game/data,",
+             "# S = 0 and 1, then `hash --db <world> --detail` without `file`, `schema` and `table meta`. A 0.54.0 world gives",
+             "# these lines once its three new lines (`table plan_kit`, `table site_plan`, `table plan_part`) are left out.",
+             "# Each line: <case> <hash --detail line>, then <case> history <level> <sha256 of `report --history --level",
+             "# <level>` without its generator_version line>. Never re-recorded from a later generator. The lines `table",
+             "# rock_district` and `layer rock_district` move if the rock stage's speckle rule changes before P6-08 merges."]
     for name in IDENTITY_CASES:
         path = os.path.join(inputs, name + ".db")
         for ln in detail_lines(path, cli):
@@ -2290,8 +3185,9 @@ def example_lines():
 
 
 # --- hand grids -----------------------------------------------------------------------------------------------------
-def parse_grids(path=GRIDS):
+def parse_grids(path=None):
     """Blocks `grid <name>` ... `end`; see the file's head for the format."""
+    path = path or GRIDS
     grids, cur = [], None
     with open(path, encoding="ascii") as f:
         for raw in f:
@@ -2409,8 +3305,19 @@ def grid_facts(gd, res):
             s, pl.grid_river_stops, int(pl.spike_emptied), getattr(pl, "seat_stage", 0)))
         for k in range(16):
             out.append("s%d ray %d r %d Rk %d" % (s, k, pl.r[k], pl.Rk[k] if hasattr(pl, "Rk") else 0))
-        for kind in range(1, 11):
+        for kind in range(1, 13 if V055 else 11):
             out.append("s%d count kind %d %d" % (s, kind, sum(1 for pt in pl.parts if pt[0] == kind)))
+        if V055 and not pl.empty:
+            for pt in pl.parts:
+                out.append("s%d has kind %d use %d race %d width %d ref %d pts %s" % (
+                    s, pt[0], pt[1], pt[2], pt[3], pt[4], ";".join("%d,%d" % q for q in pt[5])))
+            out.append("s%d fill f0 %s fill %s recentred %d" % (s, pl.f0, pl.fill, pl.recentred))
+            out.append("s%d floor_step %d floor_missed %d civic_unplaced %d cut_streets %d" % (
+                s, pl.floor_step, pl.floor_missed, pl.civic_unplaced, pl.cut_streets))
+            for e in pl.plot_log:
+                out.append("s%d plot %d %d %s %s" % ((s,) + e))
+            out.append("s%d lot_runs %s" % (s, " ".join(",".join(map(str, r)) for r in getattr(pl, "lot_runs", []))
+                                            or "-"))
         out.append("s%d below %s" % (s, ",".join(map(str, pl.below)) or "-"))
         out.append("s%d cut %d unplaced %d" % (s, pl.cut, pl.unplaced))
         if hasattr(pl, "b"):
@@ -2422,6 +3329,8 @@ def grid_facts(gd, res):
     out.append("meta empty %d landmarks_unplaced %d floor_applied %d rays_cut %d" % (
         res.counters["empty"], res.counters["landmarks_unplaced"], res.counters["floor_applied"],
         res.counters["rays_cut"]))
+    if V055 and "recentred" in res.counters:
+        out.append("meta " + " ".join("%s %d" % (k, res.counters[k]) for k in COUNTERS_055))
     return out
 
 
@@ -2450,7 +3359,7 @@ def check_world(path, tname, cli=None):
     w = load_world(path)
     t, kits = tuning_for(tname)
     res = derive(w, t, kits)
-    fails = invariant_failures(res)
+    fails = invariant_failures(res) + (invariant_failures_055(res) if V055 else [])
     if w.stored is not None:
         kr, rows, parts = w.stored
         mine = (res.kit_rows, res.rows, res.parts)
@@ -2600,12 +3509,13 @@ def table_bytes(res):
     p = os.path.join(d, "t.db")
     c = sqlite3.connect(p)
     c.execute("PRAGMA page_size = 4096")
-    c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL) STRICT")  # noqa: E501
+    c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL%s) STRICT" % (
+        ", lot_w INTEGER NOT NULL, lot_d INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL" if V055 else ""))  # noqa: E501
     c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL) STRICT")  # noqa: E501
     c.execute("CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY (plan, seq)) STRICT, WITHOUT ROWID")  # noqa: E501
     c.commit()
     base = c.execute("PRAGMA page_count").fetchone()[0]
-    c.executemany("INSERT INTO plan_kit VALUES (%s)" % ",".join("?" * 20), res.kit_rows)
+    c.executemany("INSERT INTO plan_kit VALUES (%s)" % ",".join("?" * len(res.kit_rows[0] if res.kit_rows else [0] * 20)), res.kit_rows)
     c.executemany("INSERT INTO site_plan VALUES (%s)" % ",".join("?" * 20), res.rows)
     c.executemany("INSERT INTO plan_part VALUES (?,?,?,?,?,?,?,?)", res.parts)
     c.commit()
@@ -2617,7 +3527,9 @@ def table_bytes(res):
 
 
 def census_one(args):
-    path, tname = args
+    path, tname = args[:2]
+    if len(args) > 2 and args[2]:   # a worker process starts from the module's defaults (forkserver)
+        use_055()
     w = load_world(path)
     t, kits = tuning_for(tname)
     res = derive(w, t, kits)
@@ -2696,6 +3608,8 @@ def census_one(args):
             if norm2(sub(Os[i][0], Os[j][0])) < 300 * 300:
                 near += 1
     out["near"] = near
+    if V055:
+        out["b"] = census_one_055(res, w)
     return out
 
 
@@ -2712,7 +3626,7 @@ def census(folder, tname="shipped", jobs=3):
     paths = sorted((os.path.join(folder, f) for f in os.listdir(folder) if f.endswith(".db") and f.startswith("w")),
                    key=lambda p: (len(p), p))
     with multiprocessing.Pool(jobs) as pool:
-        res = pool.map(census_one, [(p, tname) for p in paths])
+        res = pool.map(census_one, [(p, tname, V055) for p in paths])
     A = [r for r in res if r["seed"] < 100]
     B = [r for r in res if r["seed"] >= 100]
 
@@ -2791,6 +3705,8 @@ def census(folder, tname="shipped", jobs=3):
         by = [r["bytes"] for r in ws]
         o.append("PN11 three tables bytes median %s, max %d; point bytes median %s; plans median %s" % (
             median(by), max(by), median([r["point_bytes"] for r in ws]), median([r["plans"] for r in ws])))
+        if V055:
+            o += census_block_055(ws)
         return o
     print("\n".join(block("A", A) + block("B", B) + block("pooled", res)))
     return 0
@@ -2917,16 +3833,573 @@ def selfcheck(inputs=INPUTS):
     return 1 if fails else 0
 
 
+# --- P6-08b: invariants 10 to 15 (22) -------------------------------------------------------------------------------
+def invariant_failures_055(res):
+    """P6-08b 22 invariants 10 to 15 on a computed result, scanned from the parts (the builder's masks are not read).
+    10, 11 and 14 bind only with `frontage` 1 (B-21: with 0 the landmark stages are P6-08's)."""
+    f = []
+    ctx = res.ctx
+    g, t = ctx.ground, ctx.t
+    fm = ABS(t, "front_m")
+    front = ABS(t, "frontage") == 1
+    floor_short, civ_short = 0, 0
+    for pl in res.plans:
+        if pl.empty:
+            continue
+        pid, p = pl.row[0], pl.p
+        O, C, V, Wr = p.O, pl.C, pl.V, pl.Wr
+        parts = pl.parts
+        kn = KINDS[p.kind - 1]
+        # B-28: the burial ground (16) is exempt as from fronting (3): it stands on its tomb's cell without search
+        quads = [(i, pt) for i, pt in enumerate(parts) if (pt[0] == 7 and pt[1] not in (10, 16)) or pt[0] == 12]
+        lines_ = [(i, np.array(samples(pt[5])[0], dtype=np.int64).reshape(-1, 2)) for i, pt in enumerate(parts)
+                  if pt[0] == 6 or (pt[0] == 5 and 1 <= pt[1] <= 6)]
+        # 10
+        if front:
+            for i, q in quads:
+                cs = q[5]
+                x0, x1 = min(c[0] for c in cs), max(c[0] for c in cs)
+                y0, y1 = min(c[1] for c in cs), max(c[1] for c in cs)
+                for j, S in lines_:
+                    sel = (S[:, 0] >= x0) & (S[:, 0] <= x1) & (S[:, 1] >= y0) & (S[:, 1] <= y1)
+                    if sel.any() and strictly_in_arr(cs, S[sel, 0], S[sel, 1]).any():
+                        f.append("10: p%d part %d (kind %d use %d) holds a sample of part %d" % (
+                            pid, i + 1, q[0], q[1], j + 1))
+                        break
+        # 11
+        if front:
+            for i, pt in enumerate(parts):
+                if pt[0] == 7 and (11 <= pt[1] <= 15 or 17 <= pt[1] <= 27) and not part_fronts(parts, i, C, Wr, fm):
+                    f.append("11: p%d plot %d (use %d) does not front" % (pid, i + 1, pt[1]))
+        # 12
+        lots = [(i, pt) for i, pt in enumerate(parts) if pt[0] == 12]
+        if lots:
+            M2 = (max(pl.r) + 8) // 2
+            ii = np.arange(-M2, M2 + 1, dtype=np.int64)
+            JJ, II = np.meshgrid(ii, ii, indexing="ij")
+            RX, RY = C[0] + 2 * II, C[1] + 2 * JJ
+            bad = g.wet(O[0] + RX, O[1] + RY) | reserved_mask(ctx, p, O[0] + RX, O[1] + RY)
+            cnt = np.zeros(RX.shape, dtype=np.int64)
+            lot_any = np.zeros(RX.shape, dtype=bool)
+            for i, pt in enumerate(parts):
+                if pt[0] == 7 and pt[1] != 16:
+                    cnt += strictly_in_arr(pt[5], RX, RY)
+            for i, pt in lots:
+                sm_ = strictly_in_arr(pt[5], RX, RY)
+                cnt += sm_
+                lot_any |= sm_
+                if (in_quad3(pt[5], RX, RY) & bad).any():
+                    f.append("12: p%d lot row %d on wet ground or a reserved cell" % (pid, i + 1))
+                if not part_fronts(parts, i, C, Wr, fm):
+                    f.append("12: p%d lot row %d does not front its street" % (pid, i + 1))
+                if not all(inside1(Wr, C, c) for c in pt[5]):
+                    f.append("12: p%d lot row %d has a corner not built" % (pid, i + 1))
+            if (lot_any & (cnt >= 2)).any():
+                f.append("12: p%d lot rows overlap" % pid)
+        # 13
+        uses = [pt[1] for pt in parts if pt[0] == 7]
+        if ABS(t, "square_floor_" + kn) >= 6 and 10 not in uses:
+            floor_short += 1
+        civ_list = [KABS(kit_of(ctx, p.F), "civic_%d" % i) for i in range(1, 7)]
+        civ_list = [u for u in civ_list if u]
+        civ_short += min(ABS(t, "civic_" + kn), len(civ_list)) - sum(1 for u in uses if 17 <= u <= 23)
+        # 14
+        for i, pt in enumerate(parts):
+            if pt[0] == 11:
+                for q in samples(pt[5])[0]:
+                    if not inside1(V, C, q) and not near_boundary(V, q):
+                        f.append("14: p%d tunnel %d leaves the footprint" % (pid, i + 1))
+                        break
+            if front and pt[0] == 7 and pt[1] != 16 and not all(inside1(Wr, C, c) for c in pt[5]) and \
+                    not part_fronts(parts, i, C, Wr, fm):
+                f.append("14: p%d below plot %d has no tunnel chain to C" % (pid, i + 1))
+        # 15
+        if pl.recentred:
+            if not (inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))):
+                f.append("15: p%d recentred off its anchor" % pid)
+            if not pl.fill > pl.f0:
+                f.append("15: p%d fill did not grow" % pid)
+    c = res.counters
+    if floor_short > c.get("floor_missed", 0):
+        f.append("13: %d plans of a floor kind without a square, floor_missed %d" % (floor_short, c.get("floor_missed", 0)))
+    if civ_short != c.get("civic_unplaced", 0):
+        f.append("13: civic shortfall %d, civic_unplaced %d" % (civ_short, c.get("civic_unplaced", 0)))
+    if front and c.get("landmarks_unreached", 0):
+        f.append("11: landmarks_unreached %d" % c["landmarks_unreached"])
+    return f
+
+
+# --- P6-08b vectors and the worked example (24) -----------------------------------------------------------------------
+def vector_lines_055():
+    L = []
+    for P, A, B, n in (((-3, 4), (0, 0), (10, 0), 10), ((-3, 4), (0, 0), (10, 0), 9), ((13, 4), (0, 0), (10, 0), 10),
+                       ((13, 4), (0, 0), (10, 0), 9), ((5, 3), (0, 0), (10, 0), 6), ((5, 3), (0, 0), (10, 0), 5),
+                       ((0, 0), (0, 0), (10, 0), 0), ((40, 0), (32, -4), (48, -4), 12), ((40, 0), (32, -4), (48, -4), 7),
+                       ((7, 7), (0, 0), (0, 0), 20), ((7, 7), (0, 0), (0, 0), 19), ((3, 9), (0, 0), (8, 8), 6)):
+        L.append("within %d,%d %d,%d %d,%d %d %d" % (P + A + B + (n, int(within(P, A, B, n)))))
+    st = samples([(60, 0), (20, 0)])[0]
+    for y in (4, 6, 7):   # a plot whose near edge is y m from a street of width 6, front_m 3 (n 12: bound y = 6)
+        cs = plot_corners((40, -(y + 8)), 8, 12)
+        L.append("fronts_line edge %d %s %d" % (y, ";".join("%d,%d" % q for q in cs), int(fronts_line(cs, st, 6, 3))))
+    sq = plot_corners((0, 0), 4, 0)
+    for gap in (2, 3, 4):
+        cs = plot_corners((4 + gap + 4, 0), 4, 0)
+        L.append("fronts_square gap %d %d" % (gap, int(fronts_square(cs, sq, 3))))
+    cs = plot_corners((4 + 3 + 4, 9), 4, 0)   # corner of one against a side of the other, offset along the side
+    L.append("fronts_square offset %d" % int(fronts_square(cs, sq, 3)))
+    for R in (16, 46, 80, 140):
+        full = [off(R, k) for k in range(16)]
+        half = [off(R if k <= 8 else 0, k) for k in range(16)]
+        L.append("fill R %d full %d half %d zeroR %d" % (R, plan_fill((0, 0), full, R), plan_fill((0, 0), half, R),
+                                                          plan_fill((0, 0), full, 0)))
+    for cs in ([(32, -20), (32, -4), (48, -4), (48, -20)], [(0, 0), (3, 0), (3, 5), (0, 5)], [(-7, -3), (7, -3), (7, 3), (-7, 3)]):
+        L.append("midpoints %s %s" % (";".join("%d,%d" % q for q in cs), ";".join("%d,%d" % q for q in midpoints(cs))))
+    cs = [(32, -20), (32, -4), (48, -4), (48, -20)]
+    for P in ((40, -12), (40, -4), (40, -5), (40, -6), (31, -12), (33, -12), (34, -12)):
+        L.append("strictly_inside %d,%d %d" % (P + (int(strictly_in_arr(cs, np.array([P[0]]), np.array([P[1]]))[0]),)))
+    for pts in ([(0, 0), (8, 0), (16, 0), (16, 8)], [(0, 0), (0, 0), (5, 0), (9, 0), (9, 0), (9, 3)],
+                [(0, 0), (10, 4), (20, 8), (20, 8), (30, 12)], [(4, 4)]):
+        L.append("chords %s %s" % (";".join("%d,%d" % q for q in pts),
+                                   " ".join("%d,%d>%d,%d" % (a + b) for a, b in chords(pts)) or "-"))
+    for A, B, lw, ld, w, sg in (((60, 0), (20, 0), 8, 14, 6, -4), ((60, 0), (20, 0), 8, 14, 6, 4),
+                                ((0, 0), (30, 30), 8, 10, 4, 4), ((0, 0), (7, 0), 8, 10, 4, 4)):
+        F, d, o1, o2, lots = lot_geometry(A, B, lw, ld, w, sg)
+        L.append("lots %d,%d %d,%d w %d d %d street %d side %d | d %d e %d,%d %d,%d F %s | %s" % (
+            A + B + (lw, ld, w, sg, d) + o1 + o2 + (";".join("%d,%d" % q for q in F) or "-",
+                                                    " ".join(";".join("%d,%d" % q for q in lt) for lt in lots) or "-")))
+    for pts, n in (([(60, 4), (44, 4), (44, 18), (60, 18)], 2), ([(0, 0), (-25, 0), (-25, 12), (0, 12)], 3),
+                   ([(0, 0), (17, 7), (13, 17), (-4, 10)], 4), ([(5, 5), (13, 5), (13, 15), (5, 15)], 1)):
+        L.append("lot_quads %s n %d | %s" % (";".join("%d,%d" % q for q in pts), n,
+                                              " ".join(";".join("%d,%d" % q for q in lt) for lt in lot_quads(pts, n))))
+    for key in RACE_KEYS:
+        L.append("kit_civic %s %s" % (key, kit_columns_055(shipped_kits()[key])[2].hex()))
+    L.append("split_runs_closed_one_sample %s" % ("unchanged" if split_runs_closed_short([(3, 3), (3, 3)]) == [[(3, 3), (3, 3)]]
+                                                    else "changed"))
+    return L
+
+
+def example24_lines():
+    """P6-08b 24, every stated number recomputed."""
+    L = []
+    A, B = (60, 0), (20, 0)
+    S, idx = samples([A, B])
+    L.append("example24 samples n %d q0 %d,%d q20 %d,%d q39 %d,%d last %d,%d" % (
+        (len(S) - 1,) + S[0] + S[20] + S[39] + S[-1]))
+    m = len(S) - 1
+    d = bearing(sub(S[min(22, m)], S[max(18, 0)]))
+    a, w = 16, 6
+    e = (w + 1) // 2 + 1 + a // 2
+    Sc = add(S[20], off(e, d + 4))
+    cs = plot_corners(Sc, a // 2, d)
+    L.append("example24 slot d %d e %d off %d,%d S %d,%d corners %s" % (
+        (d, e) + off(e, d + 4) + Sc + (";".join("%d,%d" % q for q in cs),)))
+    L.append("example24 offs %d,%d %d,%d %d,%d %d,%d" % (off(8, 12) + off(-8, 12) + off(8, 0) + off(-8, 0)))
+    P_, A_, B_ = S[20], cs[1], cs[2]
+    L2 = norm2(sub(B_, A_))
+    tt = (P_[0] - A_[0]) * (B_[0] - A_[0]) + (P_[1] - A_[1]) * (B_[1] - A_[1])
+    cr = cross(sub(B_, A_), sub(P_, A_))
+    n = w + 2 * 3
+    L.append("example24 fronting L2 %d t %d cross %d lhs %d rhs %d fronts %d clear %d" % (
+        L2, tt, cr, 4 * cr * cr, n * n * L2, int(fronts_line(cs, S, w, 3)),
+        int(not strictly_in_arr(cs, np.array([q[0] for q in S]), np.array([q[1] for q in S])).any())))
+    F, dd, o1, o2, lots = lot_geometry(A, B, 8, 14, w, -4)
+    L.append("example24 lots L %d ns %d e %d o1 %d,%d o2 %d,%d lot0 %s" % (
+        (isqrt(norm2(sub(B, A))), len(lots), (w + 1) // 2 + 1) + o1 + o2 + (";".join("%d,%d" % q for q in lots[0]),)))
+    row1 = [add(F[0], o1), add(F[2], o1), add(F[2], o2), add(F[0], o2)]
+    row2 = [add(F[3], o1), add(F[5], o1), add(F[5], o2), add(F[3], o2)]
+    q52 = (52, 0)
+    L.append("example24 row1 %s row2 %s fronts %d within %d" % (
+        ";".join("%d,%d" % q for q in row1), ";".join("%d,%d" % q for q in row2), int(fronts_line(row1, S, w, 3)),
+        int(within(q52, row1[0], row1[1], n))))
+    blob = encode_points(row1)
+    L.append("example24 blob %s bytes %d" % (blob.hex(" ").upper(), len(blob)))
+    L.append("example24 lot_quads %s" % " ".join(";".join("%d,%d" % q for q in lt) for lt in lot_quads(row1, 2)))
+    return L
+
+
+EXAMPLE24 = {   # the numbers spec 24 states
+    "samples": "example24 samples n 40 q0 60,0 q20 40,0 q39 21,0 last 20,0",
+    "slot": "example24 slot d 12 e 12 off 0,-12 S 40,-12 corners 32,-20;32,-4;48,-4;48,-20",
+    "offs": "example24 offs -8,0 8,0 0,-8 0,8",
+    "fronting": "example24 fronting L2 256 t 128 cross 64 lhs 16384 rhs 36864 fronts 1 clear 1",
+    "lots": "example24 lots L 40 ns 5 e 4 o1 0,4 o2 0,18 lot0 60,4;52,4;52,18;60,18",
+    "rows": "example24 row1 60,4;44,4;44,18;60,18 row2 36,4;20,4;20,18;36,18 fronts 1 within 1",
+    "blob": "example24 blob 04 78 08 1F 00 00 1C 20 00 bytes 9",
+    "quads": "example24 lot_quads 60,4;52,4;52,18;60,18 52,4;44,4;44,18;52,18",
+}
+
+
+# --- P6-08b reader corruptions (17) ---------------------------------------------------------------------------------
+def corruptions_055(w, res):
+    out = []
+    for c in corruptions(w, res):
+        if c[0] == "kind_11":   # kind 11 is a tunnel at schema 31
+            continue
+        out.append((c[0], w) + c[1:])
+    meta = dict(meta_values(res.ctx.t, res))
+    stages = list(w.stages) + ["plans"]
+    rows = [tuple(r) for r in res.rows]
+    parts = [list(p) for p in res.parts]
+    kr = [tuple(k) for k in res.kit_rows]
+
+    def add_(name, ww=None, mt=None, kt=None, pt=None):
+        out.append((name, ww or w, stages, mt or meta, kt or kr, rows, [tuple(p) for p in (pt or parts)]))
+
+    class W2:
+        pass
+    w2 = W2()
+    w2.__dict__.update(w.__dict__)
+    w2.E_tables = w.E + 1
+    add_("end_year", ww=w2)
+    nz = next(i for i, p in enumerate(parts) if p[2] == 4)
+    p2 = [list(p) for p in parts]
+    p2[nz][2] = 13
+    add_("kind_13", pt=p2)
+    lr = next((i for i, p in enumerate(parts) if p[2] == 12), None)
+    tn = next((i for i, p in enumerate(parts) if p[2] == 11), None)
+    al = next((i for i, p in enumerate(parts) if p[2] == 5 and p[3] == 6), None)
+    cv = next((i for i, p in enumerate(parts) if p[2] == 7 and 17 <= p[3] <= 23), None)
+    if lr is not None:
+        p2 = [list(p) for p in parts]
+        p2[lr][3] = res.ctx.t["lot_run_max"] + 1
+        add_("lot_use_high", pt=p2)
+        p2 = [list(p) for p in parts]
+        p2[lr][5] = 2
+        add_("lot_width", pt=p2)
+        p2 = [list(p) for p in parts]
+        plan = parts[lr][0]
+        p2[lr][6] = next(p[1] for p in parts if p[0] == plan and p[2] == 7)
+        add_("lot_ref_plot", pt=p2)
+        p2 = [list(p) for p in parts]
+        q = decode_points(p2[lr][7])
+        p2[lr][7] = encode_points([(x + 2, y) for x, y in q])
+        add_("lot_moved", pt=p2)
+    if tn is not None:
+        p2 = [list(p) for p in parts]
+        p2[tn][5] = 0
+        add_("tunnel_width0", pt=p2)
+        p2 = [list(p) for p in parts]
+        q = decode_points(p2[tn][7])
+        p2[tn][7] = encode_points(q + [q[-1]])
+        add_("tunnel_three_points", pt=p2)
+        p2 = [list(p) for p in parts]
+        plan = parts[tn][0]
+        p2[tn][6] = next(p[1] for p in parts if p[0] == plan and p[2] == 5)
+        add_("tunnel_ref_street", pt=p2)
+    if al is not None:
+        p2 = [list(p) for p in parts]
+        plan = parts[al][0]
+        p2[al][6] = next(p[1] for p in parts if p[0] == plan and p[2] == 1)
+        add_("access_ref_footprint", pt=p2)
+    if cv is not None:
+        p2 = [list(p) for p in parts]
+        p2[cv][6] = 1
+        add_("civic_ref", pt=p2)
+    k2 = [tuple(k) for k in kr]
+    k2[0] = k2[0][:22] + (bytes(k2[0][22])[:10],) + k2[0][23:]
+    add_("kit_civic_short", kt=k2)
+    k2 = [tuple(k) for k in kr]
+    k2[0] = k2[0][:23] + (1,)
+    add_("kit_tunnel_1", kt=k2)
+    k2 = [tuple(k) for k in kr]
+    civ = list(struct.unpack("<6H", bytes(k2[0][22])))
+    civ[1] = civ[0] if civ[0] else 17
+    civ[0] = civ[0] or 17
+    k2[0] = k2[0][:22] + (struct.pack("<6H", *civ),) + k2[0][23:]
+    add_("kit_civic_dup", kt=k2)
+    m2 = dict(meta)
+    m2["plans.r_min_town"], m2["plans.r_max_town"] = str(int(meta["plans.r_max_town"]) + 2), meta["plans.r_max_town"]
+    add_("meta_rmin_above_rmax", mt=m2)
+    m2 = dict(meta)
+    m2["plans.centre_step_m"] = "33"
+    add_("meta_centre_step_range", mt=m2)
+    m2 = dict(meta)
+    m2["plans.recentred"] = str(int(m2["plans.recentred"]) + 1)
+    add_("meta_recentred", mt=m2)
+    m2 = dict(meta)
+    m2["plans.lot_run_max"] = "33"
+    add_("meta_lot_run_max_range", mt=m2)
+    return out
+
+
+def reader_lines_055(w, res):
+    out = []
+    for name, ww, st, mt, kt, rw, pt in corruptions_055(w, res):
+        def rec():
+            tk = tuning_from_meta(mt, kt, None)
+            if tk is None:
+                return None
+            return derive(ww, tk[0], tk[1])
+        out.append("reader %s %s" % (name, tables_problem(ww, st, mt, kt, rw, pt, rec)))
+    return out
+
+
+# --- P6-08b golden ----------------------------------------------------------------------------------------------------
+GOLDEN_CASES_055 = ([("plans-small-%d-512" % s, "small", "shipped-%d-512" % s) for s in range(5)] +
+                    [("shipped-%d-1024" % s, "small", "shipped-%d-1024" % s) for s in range(2)] +
+                    [("plans-054-0-512", "054", "shipped-0-512"), ("plans-frontage-off-0-512", "frontage-off", "shipped-0-512"),
+                     ("plans-floor-0-512", "floor", "shipped-0-512"), ("plans-sliver-1-512", "sliver", "shipped-1-512"),
+                     ("plans-ferry-251-512", "small", "ferry-251-512")])
+FIXTURE_DIRS_055 = {"small": "p608b-small", "054": "p608b-054", "frontage-off": "p608b-frontage-off",
+                    "floor": "p608b-floor", "sliver": "p608b-sliver"}
+
+
+def golden_text_055(inputs=INPUTS):
+    L = ["# P6-08b richer race kits [B]: golden vectors (docs/specs/p6-08b-richer-race-kits.md r1, 25.3).",
+         "# Written by worldgen/tests/reference/p6_08_plans_reference.py --055 golden from the spec alone; never from",
+         "# C++ output. World cases from 0.54.0 input worlds (the stage reads only tables and layers that exist at",
+         "# 0.54.0): `generate --seed S --map-size Z --data game/data` (plans-ferry: --data worldgen/tests/data/ferry).",
+         "# plans-small holds the shipped 0.55.0 values (data root worldgen/tests/data/plans/p608b-small); plans-054",
+         "# holds every new field absent and must equal 0.54.0 (25.4). Readings B-n: docs/reviews/p6-08b-tests-notes.md.",
+         "constant version %s" % VERSION, "constant schema %d" % SCHEMA, "constant report_header %s" % REPORT_HEADER,
+         "constant streams %d" % STREAM_COUNT]
+    L += ["kit_field %s %d %d" % f for f in KIT_FIELDS]
+    sk = shipped_kits()
+    for key in RACE_KEYS:
+        L.append("kit %s %s" % (key, " ".join(str(sk[key][n]) for n in KIT_NAMES)))
+    L += ["field %s %d %d %d" % f for f in TUNING_FIELDS]
+    L += ["absent %s %d" % (n, TUNING_ABSENT[n]) for n, *_ in _T055]
+    L += ["absent_kit %s %d" % (n, KIT_ABSENT[n]) for n in KIT_NAMES[33:]]
+    for fx in ("frontage-off", "floor", "sliver"):
+        L += ["fixture %s %s %d" % (fx, k, v) for k, v in sorted(FIXTURES[fx][0].items())]
+    L += ["meta_key %s" % k for k in META_KEYS]
+    L += vector_lines_055() + example24_lines() + grid_lines()
+    for name, tname, inp in GOLDEN_CASES_055:
+        path = os.path.join(inputs, inp + ".db")
+        if not os.path.exists(path):
+            raise Fatal("missing input world %s" % path)
+        w = load_world(path)
+        t, kits = tuning_for(tname)
+        lines, res = world_lines(name, w, t, kits)
+        L += lines
+        if name == READER_CASE:
+            L += reader_lines_055(w, res)
+        if name == "plans-054-0-512":   # 25.4: equal to the stored 0.54.0 tables
+            kr, rows, parts = w.stored
+            norm = lambda xs: [tuple(bytes(v) if isinstance(v, (bytes, bytearray, memoryview)) else v for v in x)  # noqa
+                               for x in xs]
+            L.append("case %s equals_054 site_plan %d plan_part %d" % (
+                name, int(norm(rows) == norm(res.rows)), int(norm(parts) == norm(res.parts))))
+    return "\n".join(L) + "\n"
+
+
+# --- P6-08b census (23) -----------------------------------------------------------------------------------------------
+def census_one_055(res, w):
+    """PB1 to PB11, PN11 for one world."""
+    ctx, t = res.ctx, res.ctx.t
+    o = {"unreached": res.counters["landmarks_unreached"], "inv055": invariant_failures_055(res),
+         "recentred": res.counters["recentred"], "floor_missed": res.counters["floor_missed"],
+         "civic_unplaced": res.counters["civic_unplaced"]}
+    sq = {}       # kind -> [standing plans, with a square]
+    civ = {}      # kind -> [standing plans, with enough civic plots]
+    direct, by_lane = 0, 0
+    fill_lt500, fill_lt250, nplans, fell = 0, 0, 0, 0
+    lots_by = {}  # (kit, kind) -> [lots per standing plan]
+    poor_plan = [0, 0]   # PB8 [plans tested, plans at the floor]
+    poor_min = {}
+    civ_uses = set()
+    largest = None
+    for pl in res.plans:
+        if pl.empty:
+            continue
+        p = pl.p
+        nplans += 1
+        f_ = plan_fill(pl.C, pl.V, p.R)
+        fill_lt500 += f_ < 500
+        fill_lt250 += f_ < 250
+        fell += pl.recentred and pl.fill <= pl.f0
+        uses = [pt[1] for pt in pl.parts if pt[0] == 7]
+        civ_uses |= {u for u in uses if 17 <= u <= 23}
+        nlots = sum(pt[1] for pt in pl.parts if pt[0] == 12)
+        if p.standing:
+            e = sq.setdefault(p.kind, [0, 0])
+            e[0] += 1
+            e[1] += 10 in uses
+            need = {2: 1, 3: 3, 4: 5}.get(p.kind)
+            if need is not None:
+                cl = [KABS(kit_of(ctx, p.F), "civic_%d" % i) for i in range(1, 7)]
+                need = min(need, len([u for u in cl if u]))
+                e = civ.setdefault(p.kind, [0, 0])
+                e[0] += 1
+                e[1] += sum(1 for u in uses if 17 <= u <= 23) >= need
+            lots_by.setdefault((pl.row[3], p.kind), []).append(nlots)
+            fl = {2: 4, 3: 12, 4: 30}.get(p.kind)
+            if fl is not None and KABS(kit_of(ctx, p.F), "lot_w") > 0:
+                poor_plan[0] += 1
+                poor_plan[1] += nlots >= fl
+                k_ = (pl.row[3], p.kind)
+                poor_min[k_] = min(poor_min.get(k_, nlots), nlots)
+            if largest is None or (p.R, -p.id) > (largest.p.R, -largest.p.id):
+                largest = pl
+        for i, pt in enumerate(pl.parts):
+            if pt[0] == 7 and pt[1] in (11, 12, 13):
+                if part_fronts(pl.parts, i, pl.C, pl.Wr, ABS(t, "front_m"), no_access=True):
+                    direct += 1
+                else:
+                    by_lane += 1
+    o.update({"sq": sq, "civ": civ, "direct": direct, "by_lane": by_lane, "fill500": fill_lt500, "fill250": fill_lt250,
+              "nplans": nplans, "fell": fell, "lots_by": lots_by, "poor_plan": poor_plan, "poor_min": poor_min,
+              "civ_uses": len(civ_uses)})
+    if largest is not None:
+        uses = [pt[1] for pt in largest.parts if pt[0] == 7]
+        o["largest"] = (int(10 in uses), len({u for u in uses if 17 <= u <= 23}),
+                        sum(pt[1] for pt in largest.parts if pt[0] == 12))
+    else:
+        o["largest"] = (0, 0, 0)
+    sh = 0   # PB10: field gates with open water within gate_shore_m beyond the ring
+    gsh = ABS(t, "gate_shore_m")
+    for pl in res.plans:
+        if pl.empty:
+            continue
+        for gt in pl.gates:
+            if not gt["field"]:
+                continue
+            k = gt["ray"]
+            Pq = add(pl.C, off(pl.b[k] + gsh, k))
+            S_ = samples([pl.Wr[k], Pq])[0]
+            if ctx.ground.open_water(np.array([q[0] for q in S_], dtype=np.int64) + pl.p.O[0],
+                                     np.array([q[1] for q in S_], dtype=np.int64) + pl.p.O[1]).any():
+                sh += 1
+    o["shore_gates"] = sh
+    return o
+
+
+def census_block_055(ws):
+    o = []
+    rr = [r["b"] for r in ws]
+    o.append("PN1/PB2 invariants 10-15: worlds failing %d, failures %d%s" % (
+        sum(1 for r in rr if r["inv055"]), sum(len(r["inv055"]) for r in rr),
+        (" (first %s)" % next(r["inv055"][:2] for r in rr if r["inv055"])) if any(r["inv055"] for r in rr) else ""))
+    o.append("PB1 landmarks_unreached total %d, worlds with any %d" % (
+        sum(r["unreached"] for r in rr), sum(1 for r in rr if r["unreached"])))
+    sq, civ = {}, {}
+    for r in rr:
+        for k, v in r["sq"].items():
+            e = sq.setdefault(k, [0, 0])
+            e[0] += v[0]
+            e[1] += v[1]
+        for k, v in r["civ"].items():
+            e = civ.setdefault(k, [0, 0])
+            e[0] += v[0]
+            e[1] += v[1]
+    o.append("PB3 standing plans with a square by kind: %s; floor_missed total %d" % (
+        ", ".join("%d: %d of %d" % (k, e[1], e[0]) for k, e in sorted(sq.items())), sum(r["floor_missed"] for r in rr)))
+    o.append("PB4 standing plans with enough civic plots by kind: %s; civic_unplaced total %d" % (
+        ", ".join("%d: %d of %d" % (k, e[1], e[0]) for k, e in sorted(civ.items())), sum(r["civic_unplaced"] for r in rr)))
+    d_, l_ = sum(r["direct"] for r in rr), sum(r["by_lane"] for r in rr)
+    o.append("PB5 seats, temples, guild houses fronting directly %d of %d (%.1f%%)" % (d_, d_ + l_, 100 * d_ / max(1, d_ + l_)))
+    n_ = sum(r["nplans"] for r in rr)
+    o.append("PB6 plans with fill < 500: %d of %d (%.2f%%), < 250: %d (%.2f%%)" % (
+        sum(r["fill500"] for r in rr), n_, 100 * sum(r["fill500"] for r in rr) / max(1, n_), sum(r["fill250"] for r in rr),
+        100 * sum(r["fill250"] for r in rr) / max(1, n_)))
+    lb = {}
+    for r in rr:
+        for k, v in r["lots_by"].items():
+            lb.setdefault(k, []).extend(v)
+    o.append("PB7 lots per standing plan (kit, kind): %s" % ", ".join(
+        "%d/%d median %s min %d" % (k[0], k[1], median(v), min(v)) for k, v in sorted(lb.items())))
+    pp = [sum(r["poor_plan"][0] for r in rr), sum(r["poor_plan"][1] for r in rr)]
+    pm = {}
+    for r in rr:
+        for k, v in r["poor_min"].items():
+            pm[k] = min(pm.get(k, v), v)
+    o.append("PB8 plans at their lot floor %d of %d (%.2f%%); minimum by (kit, kind) %s" % (
+        pp[1], pp[0], 100 * pp[1] / max(1, pp[0]), ", ".join("%d/%d %d" % (k + (v,)) for k, v in sorted(pm.items()))))
+    o.append("PB9 poorest world: largest plan square min %d, civic uses min %d, lots min %d; distinct civic uses in a "
+             "world min %d" % (min(r["largest"][0] for r in rr), min(r["largest"][1] for r in rr),
+                               min(r["largest"][2] for r in rr), min(r["civ_uses"] for r in rr)))
+    o.append("PB10 field gates with open water within gate_shore_m: %d" % sum(r["shore_gates"] for r in rr))
+    o.append("PB11 recentred plans %d; fill fell %d" % (sum(r["recentred"] for r in rr), sum(r["fell"] for r in rr)))
+    return o
+
+
+# --- P6-08b fixtures (25.4) -----------------------------------------------------------------------------------------
+def write_fixtures_055():
+    for fx, dname in FIXTURE_DIRS_055.items():
+        base = os.path.join(DATA_DIR, dname)
+        os.makedirs(os.path.join(base, "derive"), exist_ok=True)
+        os.makedirs(os.path.join(base, "plan_kits"), exist_ok=True)
+        t, kits = fixture_tuning(fx), fixture_kits(fx)
+        names = TUNING_NAMES[:74] if fx == "054" else TUNING_NAMES
+        knames = KIT_NAMES[:33] if fx == "054" else KIT_NAMES
+        with open(os.path.join(base, "derive", "plans.toml"), "w", encoding="ascii", newline="\n") as f:
+            f.write("# P6-08b 25.4 plans-%s: derive.plans (P6-08 15, P6-08b 13), written by p6_08_plans_reference.py "
+                    "--055 fixtures.\n" % fx)
+            f.write('[derive.plans]\n')
+            for n in names:
+                f.write("%s = %d\n" % (n, t[n]))
+        for key in RACE_KEYS:
+            with open(os.path.join(base, "plan_kits", key + ".toml"), "w", encoding="ascii", newline="\n") as f:
+                f.write("# P6-08b 25.4 plans-%s: the %s kit (P6-08 14, P6-08b 12), written by p6_08_plans_reference.py "
+                        "--055 fixtures.\n" % (fx, key))
+                f.write("[plan_kit.%s]\n" % key)
+                for n in knames:
+                    f.write("%s = %d\n" % (n, kits[key][n]))
+    return 0
+
+
+# --- P6-08b selfcheck -------------------------------------------------------------------------------------------------
+def selfcheck_055(inputs=INPUTS):
+    fails = []
+
+    def ok(c, what):
+        if not c:
+            fails.append(what)
+    ex = example24_lines()
+    for k, want in EXAMPLE24.items():
+        ok(want in ex, "24 %s: want '%s', got %s" % (k, want, [x for x in ex if x.startswith(want.split(" ")[0] + " " +
+                                                                                        want.split(" ")[1])]))
+    ok(within((-3, 4), (0, 0), (10, 0), 10) and not within((-3, 4), (0, 0), (10, 0), 9), "within t <= 0")
+    ok(within((13, 4), (0, 0), (10, 0), 10) and not within((13, 4), (0, 0), (10, 0), 9), "within t >= L2")
+    ok(within((5, 3), (0, 0), (10, 0), 6) and not within((5, 3), (0, 0), (10, 0), 5), "within between")
+    for R in (16, 46, 80, 140):
+        ok(abs(plan_fill((0, 0), [off(R, k) for k in range(16)], R) - 974) <= 6, "2: full 16-gon fill near 974 at %d" % R)
+    ok(plan_fill((0, 0), [off(46, k) for k in range(16)], 0) == 1000, "fill R 0")
+    ok(len(KIT_FIELDS) == 42 and len(TUNING_FIELDS) == 100 and len(META_KEYS) == 109, "12, 13: field counts")
+    ok(plans_order(dict(shipped_tuning(), centre_step_m=60, centre_max_m=48)) ==
+       "plans: centre_step_m is above centre_max_m", "13: order check (B-23: unreachable inside the ranges)")
+    ok(kit_problem(dict(shipped_kits()["dwarf"], tunnel=1)) != "", "B-3: tunnel 1 refused")
+    ok(kit_problem(dict(shipped_kits()["dwarf"], civic_2=18)) != "", "12: civic entries distinct")
+    ok(kit_problem(dict(shipped_kits()["dwarf"], lot_w=3)) != "", "12: lot_w 3 refused")
+    ok(split_runs_closed_short([(3, 3), (3, 3)]) == [[(3, 3), (3, 3)]], "A2")
+    path = os.path.join(inputs, "shipped-0-512.db")
+    if os.path.exists(path):
+        w = load_world(path)
+        t, kits = tuning_for("054")
+        res = derive(w, t, kits)
+        kr, rows, parts = w.stored
+        norm = lambda xs: [tuple(bytes(v) if isinstance(v, (bytes, bytearray, memoryview)) else v for v in x)  # noqa
+                           for x in xs]
+        ok(norm(rows) == norm(res.rows) and norm(parts) == norm(res.parts), "25.4: plans-054 equals 0.54.0")
+        t, kits = tuning_for("small")
+        res = derive(w, t, kits)
+        inv = [x for x in invariant_failures(res) + invariant_failures_055(res) if not x.startswith("R-")]
+        ok(not inv, "shipped-0-512 invariants at 0.55.0: %s" % inv[:6])
+        msg = tables_problem(w, list(w.stages) + ["plans"], dict(meta_values(t, res)), res.kit_rows, res.rows,
+                             res.parts, lambda: res)
+        ok(msg == "", "own rows pass the reader: %s" % msg)
+    else:
+        fails.append("no input %s" % path)
+    fails += grid_failures() if os.path.exists(GRIDS) else ["no grids file %s" % GRIDS]
+    for f in fails[:60]:
+        print("FAIL " + f)
+    print("selfcheck 0.55.0: %d failures" % len(fails))
+    return 1 if fails else 0
+
+
 def main(argv):
     if not argv:
         print(__doc__)
         return 2
+    if "--055" in argv:   # P6-08b: generator 0.55.0
+        use_055()
+        argv = [a for a in argv if a != "--055"]
     cmd = argv[0]
     inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else INPUTS
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "small"
     try:
         if cmd == "golden":
-            text = golden_text(inputs)
+            text = golden_text_055(inputs) if V055 else golden_text(inputs)
             if "--check" in argv:
                 with open(GOLDEN, encoding="ascii") as f:
                     same = f.read() == text
@@ -2947,10 +4420,11 @@ def main(argv):
                 f.write(text)
             return 0
         if cmd == "vectors":
-            sys.stdout.write("\n".join(vector_lines() + example_lines() + grid_lines()) + "\n")
+            extra = vector_lines_055() + example24_lines() if V055 else []
+            sys.stdout.write("\n".join(vector_lines() + example_lines() + extra + grid_lines()) + "\n")
             return 0
         if cmd == "fixtures":
-            return write_fixtures()
+            return write_fixtures_055() if V055 else write_fixtures()
         if cmd == "check-world":
             cli = argv[argv.index("--cli") + 1] if "--cli" in argv else None
             return check_world(argv[1], tname, cli)
@@ -2967,7 +4441,7 @@ def main(argv):
             jobs = int(argv[argv.index("--jobs") + 1]) if "--jobs" in argv else 3
             return census(argv[1], tname, jobs)
         if cmd == "selfcheck":
-            return selfcheck(inputs)
+            return selfcheck_055(inputs) if V055 else selfcheck(inputs)
     except Fatal as e:
         print("fatal: %s" % e)
         return 3
