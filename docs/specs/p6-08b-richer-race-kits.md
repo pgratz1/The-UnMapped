@@ -574,6 +574,8 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 
 ## 28. Questions for Paul (each with a recommendation)
 
+**Answered by Paul, 2026-12-18:** "The recommendations are all good." All four stand as recommended (question 4, human wall towers, is a [C] value).
+
 1. **Civic buildings per people** (12): humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (mostly below ground); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market. A village takes the first, a town three, a city five. Recommend: as listed.
 2. **Faerie town size**: faerie plans stay at 600 per mille of a human plan's radius (about a third of the area), and the target is a faerie town's median across at most 70% of a human town's. Recommend: keep 600.
 3. **Goblin squares**: goblins have no square by kit, but the floor gives every goblin town and city one (a muster ring in a warren). Recommend: yes, as the floor requires.

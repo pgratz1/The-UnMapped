@@ -2724,3 +2724,14 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Decided on 2026-12-18 (Paul, on the first plan pictures: "roads can't go through buildings and important buildings shouldn't be back away from the roads"; the world critic measured that no street crosses a landmark plot, but 145 of 331 landmark plots touch no street and no square, and 83% of standing towns have no landmark). The follow-up P6-08b, richer race kits, opens with: every landmark plot fronts a street or the square, and seat, temples and guild houses front a main street or the square; every town and city has a square and a few civic plots even where history left it no seat, temple or guild; house lots line the streets; dwarven halls below ground are drawn as outlines and joined to the gate by tunnels; ruins are drawn as ruins. The lead ruled that P6-08 merges as the frame and P6-08b changes `plan_part` rows only.
 - For the design doc: section 6's table list gains `plan_kit`, `site_plan` and `plan_part`; section 7 may say that a plan is stored per settlement as outlines, that each race builds by its kit, and that the 3D world builds the town from the plan and the `layout_seed`.
 - Status: built and merged at 0.54.0; P6-08b to follow before P6-08a.
+
+### Richer race kits (P6-08b), Paul's answers of 2026-12-18
+
+- From: lead (spec `docs/specs/p6-08b-richer-race-kits.md` r1, section 28); answers by Paul in the session (Q-P6-08b-1 to 4): "The recommendations are all good."
+- Design section: 7 (settlement plans)
+- Civic buildings per people, in order (a village gets the first, a town three, a city five): humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn, mostly below ground; goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market.
+- A faerie plan keeps 600 per mille of a human plan's radius, about a third of the area.
+- Every goblin town and city gets a square (a muster ring in the warren) from the floor for plain towns, although the goblin kit builds none.
+- Human stone walls get towers, one every fourth ray and at each gate (with the orc wall towers, in P6-08c).
+- The lead split the stage: P6-08b frame rules (street access, the floor for plain towns, house lots, footprint quality, tunnels to halls below, drawing; generator 0.55.0, schema 31) and P6-08c kit character and the faerie veil (0.56.0, schema 32).
+- Status: decided; built as recommended.

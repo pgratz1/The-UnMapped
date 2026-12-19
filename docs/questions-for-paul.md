@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 4, decided 449, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 453, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,31 +18,18 @@ None.
 
 ### Not blocking
 
-| Id | Question | Recommendation | Answer | Source |
-|---|---|---|---|---|
-| Q-P6-08b-1 | Which civic buildings does each people have (a village gets the first, a town three, a city five)? Humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (mostly below ground); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market. | As listed. | | spec `p6-08b-richer-race-kits.md` 28 |
-| Q-P6-08b-2 | How big is a faerie town against a human one? Faerie plans are 600 per mille of a human plan's radius, about a third of the area. | Keep 600. | | spec `p6-08b-richer-race-kits.md` 28 |
-| Q-P6-08b-3 | Goblins build no square by their kit. Should every goblin town and city still get one (a muster ring in the warren), as the floor for plain towns asks? | Yes. | | spec `p6-08b-richer-race-kits.md` 28 |
-| Q-P6-08b-4 | Orc walls get towers. Should human stone walls have towers too (one every fourth ray and at each gate)? | Yes. | | spec `p6-08b-richer-race-kits.md` 28 |
-
-(2026-11-30: Paul answered Q-P5-11a-5 to -8 and Q-P5-11b-1 to -5; the rows are in section 2.)
-
-(2026-11-29: Paul answered Q-P5-11a-1 to -4 and closed Q-V3D-04-6; the rows are in section 2.)
-
-(2026-11-28: Paul answered the seven questions of P5-11 artifacts; the rows are in section 2.)
-
-(2026-11-27: Paul answered the five questions of P5-08 pantheon and cults; the rows are in section 2.)
-
-(2026-11-26: Paul answered the five questions of P5-07 mountain depths; the rows are in section 2.)
-
-(2026-11-25: Paul answered the two rows on monsters and lairs and on spoils; they are in section 2.)
-
-Work the lead took from the answers (not questions): record a famine or plague in a large world's summary when its impact is significant (Q-P5-01-1), in the next stage that changes the report; recording a movie on Windows stays untested until a Windows machine is at hand (Q-P4-06-7).
-
----
-
+None.
 
 ## 2. Decided
+
+### P6-08b richer race kits (answered by Paul in the session, 2026-12-18)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08b-1 | Which civic buildings does each people have (a village gets the first, a town three, a city five)? Humans market, hall, inn, smithy, well, granary; orcs war hall, smithy, market, well, granary, inn; elves hall, well, market, wayshrine, inn; dwarves hall, smithy, market, granary, well, inn (mostly below ground); goblins market, smithy, granary, well, hall; faeries well, hall, wayshrine, market. | As listed. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-2 | How big is a faerie town against a human one? Faerie plans are 600 per mille of a human plan's radius, about a third of the area. | Keep 600. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-3 | Goblins build no square by their kit. Should every goblin town and city still get one (a muster ring in the warren), as the floor for plain towns asks? | Yes. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
+| Q-P6-08b-4 | Orc walls get towers. Should human stone walls have towers too (one every fourth ray and at each gate)? | Yes. | Paul, 2026-12-18: "The recommendations are all good." | `docs/specs/p6-08b-richer-race-kits.md` 28; proposals "Richer race kits (P6-08b), Paul's answers" |
 
 ### P6-08 settlement plans (answered by Paul in the session, 2026-12-17)
 
