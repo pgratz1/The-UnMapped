@@ -145,7 +145,7 @@ TEST_CASE("cli P6-08b 8: render --plan draws a ruin of decay 3 or 4 and a dwarf 
         if (s < 0) continue;
         CAPTURE(s);
         const fs::path png = sb.file("plan-" + pb::d(s) + ".png");
-        run_ok(sb, {"render", "--db", u8(db), "--plan", pb::d(s), "--scale", "1", "--out", u8(png)});
+        run_ok(sb, {"render", "--db", u8(db), "--plan", pb::d(s), "--scale", "1", "--no-legend", "--out", u8(png)});
         const pngtest::Image img = pngtest::decode(read_bytes(u8(png)));
         REQUIRE(img.ok);
         CHECK(img.width == img.height);

@@ -209,7 +209,7 @@ struct PlanBox {
                                                     const derive::PlanGround& ground, std::uint32_t scale,
                                                     std::span<const RoadRow> roads);
 // 21: every footprint outline, 1 px (60, 50, 40), over an image of the map at
-// `scale` pixels per cell.
+// `scale` pixels per cell; width and height are the map's in cells.
 void draw_plan_outlines(std::vector<std::uint8_t>& rgb, std::uint32_t width, std::uint32_t height,
                         std::uint32_t scale, const PlanIndex& index);
 // The colours of 21, the one table for `render --plan`, its legend and the
@@ -233,10 +233,29 @@ inline constexpr Rgb PLAN_LOT_OUTLINE{60, 50, 40}, PLAN_ACCESS{90, 70, 50}, PLAN
     PLAN_BELOW{70, 55, 95}, PLAN_WARREN{120, 130, 60};
 // P6-08c (plain styles of 8.1): terraces, trunk rings, towers and the plots
 // of uses 24 to 30.
-inline constexpr Rgb PLAN_TERRACE{110, 130, 80}, PLAN_TRUNK{60, 100, 40}, PLAN_TOWER{40, 35, 30};
+inline constexpr Rgb PLAN_TERRACE{60, 85, 40}, PLAN_TRUNK{60, 100, 40}, PLAN_TOWER{40, 35, 30};
 inline constexpr Rgb PLAN_PLOT_SHRINE{160, 140, 200}, PLAN_PLOT_SANCTUM{90, 60, 120}, PLAN_PLOT_HARBOUR{90, 120, 150},
     PLAN_PLOT_OLD_SEAT{110, 70, 70}, PLAN_PLOT_MINE{120, 100, 70}, PLAN_PLOT_CHAPTER{150, 110, 140},
     PLAN_PLOT_GREAT{130, 40, 40};
+// P6-08c r4 8.1: the governing house (31), the local guild hall (32) and the
+// outline of a shop row (kind 12, width 1).
+inline constexpr Rgb PLAN_PLOT_GOV{160, 70, 55}, PLAN_PLOT_GUILD_HALL{175, 135, 70}, PLAN_SHOP{200, 120, 40};
+// P6-08d (8.5): the edge drawn round the governing plots (seat, old seat,
+// great building, governing house) so that they read first; the veil rings
+// (11; veil solid, welcome dashed); the ruin marks by ending (8.5 (b)).
+inline constexpr Rgb PLAN_GOVERNING_EDGE{30, 20, 15}, PLAN_VEIL{150, 70, 170}, PLAN_VEIL_WELCOME{190, 140, 210};
+inline constexpr Rgb PLAN_RUIN_VIOLENT{170, 40, 30}, PLAN_RUIN_BLIGHT{110, 130, 60}, PLAN_RUIN_LEFT{110, 110, 110};
+// Things below ground (halls below, below lot rows, the below district) are
+// a light tone at PLAN_BELOW_FILL16 / 16 under their dashed outline (8.5,
+// P6-08d: "outline plus a lighter tone"); the below district at 3/16.
+inline constexpr Rgb PLAN_BELOW_TONE{235, 230, 245};
+inline constexpr int PLAN_BELOW_FILL16 = 8;
+// A hall below is tinted by its use: (use colour + 3 x tone) div 4.
+[[nodiscard]] constexpr Rgb plan_below_tint(Rgb use) noexcept {
+    return Rgb{static_cast<std::uint8_t>((use.r + 3 * PLAN_BELOW_TONE.r) / 4),
+               static_cast<std::uint8_t>((use.g + 3 * PLAN_BELOW_TONE.g) / 4),
+               static_cast<std::uint8_t>((use.b + 3 * PLAN_BELOW_TONE.b) / 4)};
+}
 // 8.1: a lot row is filled at 7/16 of its district race colour (times the
 // decay's fill16 / 16).
 inline constexpr int PLAN_LOT_FILL16 = 7;
@@ -257,6 +276,14 @@ struct PlanDecayStyle {
 };
 [[nodiscard]] PlanDecayStyle plan_decay_style(int decay) noexcept;
 [[nodiscard]] Rgb plan_plot_colour(int use) noexcept;
+// P6-08d: the plots drawn with PLAN_GOVERNING_EDGE (uses 11, 27, 30, 31).
+[[nodiscard]] bool plan_governing_plot(int use) noexcept;
+// 8.5 (b): the colour of the ruin mark of a plan's ending (site_plan.ruin).
+[[nodiscard]] Rgb plan_ruin_colour(int ruin) noexcept;
+// P6-08c 11: the ring at `dist` metres outside a footprint (plan units): each
+// vertex V moved away from C along C->V by dist, rounded (integer only).
+[[nodiscard]] std::vector<PlanPoint> plan_veil_ring(const std::vector<PlanPoint>& footprint, PlanPoint c,
+                                                    std::int64_t dist);
 [[nodiscard]] Rgb plan_race_colour(std::string_view race_key) noexcept;
 struct PlanLegendRow {
     std::string label;
@@ -270,5 +297,42 @@ struct PlanLegendRow {
 // 8.2 adds `lot row`, `access lane`, `tunnel`, `hall below` and `below`
 // after `gate`.
 [[nodiscard]] std::vector<PlanLegendRow> plan_legend();
+// 8.5 (d): how a legend row's swatch is drawn: a filled box, a 2 px line
+// across the box, an outlined box with a light fill (things below ground), an
+// outlined box (veil rings), a hatched box (guild halls) or a cross (the ruin mark).
+enum class PlanSwatch : std::uint8_t { fill = 0, line = 1, below = 2, ring = 3, hatch = 4, cross = 5 };
+struct PlanPanelRow {
+    std::string label;
+    Rgb colour;
+    PlanSwatch swatch = PlanSwatch::fill;
+};
+// 8.5 (d): the rows of the legend panel of one plan: the rows of
+// plan_legend() whose thing occurs in the plan (river and road when drawn),
+// then "<race key> quarter" per district race in race id order, then (P6-08d)
+// "veil <m> m" and "welcome <m> m" for a veiled plan and "<ending> ruin" (or
+// "ruin") for a ruin.
+[[nodiscard]] std::vector<PlanPanelRow> plan_panel_rows(const PlanIndex& index, std::int64_t plan, bool river_drawn,
+                                                        bool road_drawn);
+// 8.5 (d): the 5 x 7 font of the panel: lower-case ASCII letters, digits,
+// space, apostrophe and hyphen; seven rows of five bits (bit 4 the left
+// column). Any other character gives a blank glyph.
+[[nodiscard]] std::array<std::uint8_t, 7> plan_font_5x7(char c) noexcept;
+
+// P6-08d: a whole plan picture with its options. width x height x 3 RGB.
+struct PlanPictureOptions {
+    bool legend = true;  // 8.5 (d), --no-legend
+    bool veil = true;    // P6-08c 11: the two veil rings, --no-veil
+};
+struct PlanPicture {
+    std::vector<std::uint8_t> rgb;
+    std::uint32_t width = 0, height = 0;
+};
+// render_plan's picture with the ruin mark (8.5 (b)), the veil rings and the
+// legend panel (8.5 (d)): the panel lies at (2, 2) over the picture, or on a
+// strip added on the right when it does not fit (then width > height).
+[[nodiscard]] PlanPicture render_plan_picture(const PlanIndex& index, std::int64_t plan,
+                                              std::span<const std::uint8_t> map_rgb, const derive::PlanGround& ground,
+                                              std::uint32_t scale, std::span<const RoadRow> roads,
+                                              const PlanPictureOptions& options);
 
 }  // namespace worldgen::inspect

@@ -194,7 +194,7 @@ constexpr std::string_view GENERATE_USAGE =
 constexpr std::string_view RENDER_USAGE =
     "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] [--markers [--faded]\n"
     "                           [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]\n"
-    "       worldgen-cli render --db PATH --plan ID [--scale S] [--out PATH] [--force] [--verbose]\n"
+    "       worldgen-cli render --db PATH --plan ID [--scale S] [--no-legend] [--no-veil] [--out PATH] [--force] [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --layer NAME        layer to render\n"
@@ -214,6 +214,8 @@ constexpr std::string_view RENDER_USAGE =
     "  --plans             with --composite map: every settlement plan's footprint outline\n"
     "  --plan ID           the plan of settlement ID, S pixels per metre (1 to 8, default 2);\n"
     "                      default output <db file stem>.plan-<ID>.png\n"
+    "  --no-legend         with --plan: leave out the legend panel of the things in the plan\n"
+    "  --no-veil           with --plan: leave out the two veil rings of a veiled faerie plan\n"
     "  --out PATH          output PNG (default <build root>/out/<db file stem>.<layer>.png,\n"
     "                      <db file stem>.<composite>.png for --composite, or\n"
     "                      <db file stem>.territory-<year>.png for territory, with -<year>.markers.png for --markers)\n"
@@ -775,6 +777,8 @@ const CommandSpec RENDER{
         {"no-land-marks", false},
         {"plan", true},
         {"plans", false},
+        {"no-legend", false},
+        {"no-veil", false},
     },
 };
 
@@ -973,10 +977,15 @@ Exit run_render_plan(const Options& options, const Progress& progress, const std
     check_output_location(out, force);
     progress.note("rendering plan p" + db::format_i64(row->id) + ", " + db::format_i64(side) + " x " +
                   db::format_i64(side) + " pixels");
-    const std::vector<std::uint8_t> rgb = inspect::render_plan(index, row->id, map, ground, scale, roads.value().rows());
+    // P6-08d: the legend panel (8.5 (d)) and the veil rings (P6-08c 11), each switchable.
+    inspect::PlanPictureOptions picture_options;
+    picture_options.legend = !options.flag("no-legend");
+    picture_options.veil = !options.flag("no-veil");
+    const inspect::PlanPicture pic =
+        inspect::render_plan_picture(index, row->id, map, ground, scale, roads.value().rows(), picture_options);
     std::vector<std::uint8_t> png;
-    const int n = static_cast<int>(side);
-    if (stbi_write_png_to_func(append_png_bytes, &png, n, n, 3, rgb.data(), n * 3) == 0) {
+    const int pw = static_cast<int>(pic.width), ph = static_cast<int>(pic.height);
+    if (stbi_write_png_to_func(append_png_bytes, &png, pw, ph, 3, pic.rgb.data(), pw * 3) == 0) {
         throw Failure(Exit::output, "encoding the PNG image failed");
     }
     progress.note("writing '" + out + "' (" + format_u64(png.size()) + " bytes)");
@@ -990,6 +999,11 @@ Exit run_render(const Options& options) {
     const std::string& db_path = required(options, "render", "db");
     if (options.value("plan") != nullptr) {
         return run_render_plan(options, progress, db_path);
+    }
+    for (const std::string_view only : {"no-legend", "no-veil"}) {  // P6-08d
+        if (options.has(only)) {
+            usage_error("--" + std::string(only) + " applies to --plan only");
+        }
     }
     // Exactly one of --layer and --composite (P0-04 amendment 16b).
     const std::string* layer_option = options.value("layer");

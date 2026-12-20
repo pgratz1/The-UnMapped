@@ -356,8 +356,9 @@ TEST_CASE("P6-08b 8.3: plan_decay_style gives the table of 8.3") {
     // {fill16, plot16, wall_mod, wall_keep_lt, street_dotted, streets, plots_filled} (B-27: wall_mod and wall_keep_lt read
     // as "(i div 6) mod wall_mod < wall_keep_lt"; decay 0 keeps every sample)
     CHECK(p608bapi::decay_style(0) == std::vector<I64>{16, 16, 1, 1, 0, 1, 1});
-    CHECK(p608bapi::decay_style(1) == std::vector<I64>{12, 12, 6, 5, 0, 1, 1});
-    CHECK(p608bapi::decay_style(2) == std::vector<I64>{8, 8, 3, 2, 0, 1, 1});
+    // P6-08d: rows 1 and 2 as replaced by 8.5 (a) [D] (fill16 8 and 4, plots 10/16 and 6/16, decay 2 dotted streets)
+    CHECK(p608bapi::decay_style(1) == std::vector<I64>{8, 10, 6, 5, 0, 1, 1});
+    CHECK(p608bapi::decay_style(2) == std::vector<I64>{4, 6, 3, 2, 1, 1, 1});
     CHECK(p608bapi::decay_style(3) == std::vector<I64>{0, 16, 2, 1, 1, 1, 0});   // "outline only": at full strength (B-27)
     CHECK(p608bapi::decay_style(4) == std::vector<I64>{0, 8, 4, 1, 0, 0, 0});
 }

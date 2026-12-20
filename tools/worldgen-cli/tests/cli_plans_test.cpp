@@ -137,10 +137,10 @@ TEST_CASE("cli P6-08 21: render --plan writes the box C +- (max r_k + 48) m at S
         fs::path png;
         if (scale == 1) {
             png = sb.file("plan-1.png");
-            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", "1", "--out", u8(png)});
+            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", "1", "--no-legend", "--out", u8(png)});
         } else {
             png = sb.out_dir() / ("world.plan-" + p608_f::d(row[2].integer) + ".png");
-            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", std::to_string(scale)});
+            run_ok(sb, {"render", "--db", u8(db), "--plan", p608_f::d(row[2].integer), "--scale", std::to_string(scale), "--no-legend"});  // P6-08d: the square picture without the panel
         }
         REQUIRE(fs::exists(png));
         std::vector<fs::path> pngs{png};

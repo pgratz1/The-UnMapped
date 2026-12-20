@@ -812,18 +812,21 @@ std::vector<std::array<PlanPoint, 4>> lot_quads(const PlanPart& lot_row) {
 PlanDecayStyle plan_decay_style(int decay) noexcept {
     PlanDecayStyle s;
     switch (decay) {
-        case 1:
-            s.fill16 = 12;
-            s.plot16 = 12;
+        case 1:  // P6-08b 8.5 (a) [D]: fresh
+            s.fill16 = 8;
+            s.plot16 = 10;
             s.wall_mod = 6;
             s.wall_keep_lt = 5;
+            s.street16 = 10;
+            s.plot_outline = true;
             break;
-        case 2:
-            s.fill16 = 8;
-            s.plot16 = 8;
+        case 2:  // 8.5 (a) [D]: weathered
+            s.fill16 = 4;
+            s.plot16 = 6;
             s.wall_mod = 3;
             s.wall_keep_lt = 2;
-            s.street16 = 12;
+            s.street16 = 10;
+            s.street_dotted = true;
             s.plot_outline = true;
             break;
         case 3:
