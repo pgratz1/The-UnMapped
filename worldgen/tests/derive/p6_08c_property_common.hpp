@@ -54,9 +54,19 @@ inline Scan056 check_world(const std::string& name, const std::string& path, boo
     CHECK_MESSAGE(v.empty(), "verify: " << v);
     for (const Part& p : w.parts) CHECK(encode_points(p.pts) == p.blob);
     for (const auto& k : w.kit_rows) CHECK(k.size() == 46U);
+    // r5 (10.16.6): the sliver counters are the plans per value 1 to 5 (an empty plan has sliver 0)
+    if (binding_c) {
+        const char* names[5] = {"sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed"};
+        for (std::size_t i = 0; i < 5; ++i) {
+            CAPTURE(names[i]);
+            CHECK(c.sliver[i + 1] == meta_int(w, std::string("plans.") + names[i], -1));
+        }
+    }
     for (const auto& r : w.plan_rows) {
-        CHECK(r.size() == 23U);
+        CHECK(r.size() == 24U);   // r5: sliver last
         const I64 pid = r[0].integer;
+        CHECK(p608capi::index_sliver(path, pid) == r[23].integer);
+        if (w.parts_of(pid).empty()) CHECK(r[23].integer == 0);
         CHECK(p608capi::index_form(path, pid) == r[22].integer);
         CHECK(p608capi::index_veil(path, pid) == r[20].integer);
         CHECK(p608capi::index_veil_welcome(path, pid) == r[21].integer);
@@ -78,7 +88,7 @@ inline void check_threads(std::uint64_t seed, const std::string& tag) {
     const std::string b = p608capi::generated(seed, 512, p608api::shipped(), tag + "-t4", 4);
     const World wa = load_world(a), wb = load_world(b);
     CHECK(table_hash(wa.kit_rows, 46) == table_hash(wb.kit_rows, 46));
-    CHECK(table_hash(wa.plan_rows, 23) == table_hash(wb.plan_rows, 23));
+    CHECK(table_hash(wa.plan_rows, 24) == table_hash(wb.plan_rows, 24));
     CHECK(table_hash(wa.part_rows, 8) == table_hash(wb.part_rows, 8));
     for (const std::string& c : counters_c()) CHECK(wa.meta.at("plans." + c) == wb.meta.at("plans." + c));
 }

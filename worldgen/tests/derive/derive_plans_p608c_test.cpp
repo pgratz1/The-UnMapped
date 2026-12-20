@@ -207,33 +207,98 @@ std::vector<Corrupt> corruptions(const World& w) {
     return out;
 }
 
+// r5 (25.6b): corruptions_r5 of the reference, in its order, on the r5 reader world (READER5_CASE: plans-small seed 1 at
+// 512, which holds a plan with sliver 1 and a link).
+const std::string& reader5_world() {
+    static const std::string p = p608capi::generated(1, 512, p608capi::plans_content("small"), "small-1");
+    return p;
+}
+I64 floor_half(I64 v) { return v >= 0 ? v / 2 : -((-v + 1) / 2); }
+std::vector<Corrupt> corruptions_r5(const World& w) {
+    std::vector<Corrupt> out;
+    const auto where = [](const Part& p) { return " WHERE plan = " + d(p.plan) + " AND seq = " + d(p.seq); };
+    const auto row_where = [](I64 id) { return " WHERE id = " + d(id); };
+    const auto pts_sql = [&](const Part& p, const std::vector<Pt>& v) { return "UPDATE plan_part SET points = x'" + hex(encode_points(v)) + "'" + where(p); };
+    const Part* link = nullptr;
+    for (const Part& p : w.parts) {
+        if (link == nullptr && p.kind == 5 && p.use == 8) link = &p;
+    }
+    REQUIRE(link != nullptr);
+    const std::vector<Cell>* lrow = nullptr;
+    const std::vector<Cell>* stand = nullptr;
+    const std::vector<Cell>* empty = nullptr;
+    for (const auto& r : w.plan_rows) {
+        const bool has = !w.parts_of(r[0].integer).empty();
+        if (r[0].integer == link->plan) lrow = &r;
+        if (stand == nullptr && r[23].integer == 0 && has) stand = &r;
+        if (empty == nullptr && !has) empty = &r;
+    }
+    REQUIRE(lrow != nullptr);
+    REQUIRE(stand != nullptr);
+    const I64 lid = (*lrow)[0].integer, sid = (*lrow)[2].integer;
+    const Pt G = link->pts.front();
+    out.push_back({"sliver_6", "UPDATE site_plan SET sliver = 6" + row_where(lid)});
+    if (empty != nullptr) out.push_back({"sliver_on_empty", "UPDATE site_plan SET sliver = 1" + row_where((*empty)[0].integer)});
+    out.push_back({"sliver_far", "UPDATE site_plan SET cx = 242, cy = 0" + row_where(lid)});
+    const Part* fp = nullptr;
+    for (const Part* p : w.parts_of((*stand)[0].integer)) {
+        if (fp == nullptr && p->kind == 1) fp = p;
+    }
+    REQUIRE(fp != nullptr);
+    std::vector<Pt> thin;
+    const I64 c0x = (*stand)[9].integer, c0y = (*stand)[10].integer;
+    for (int k = 0; k < 16; ++k) thin.push_back(Pt{c0x + (k == 4 ? 2 : k == 12 ? -2 : 0), c0y});
+    out.push_back({"sliver0_fails", pts_sql(*fp, thin)});
+    out.push_back({"link_use_9", "UPDATE plan_part SET use = 9" + where(*link)});
+    out.push_back({"link_3_points", pts_sql(*link, {G, Pt{floor_half(G.first), floor_half(G.second)}, Pt{0, 0}})});
+    out.push_back({"link_not_origin", pts_sql(*link, {G, Pt{1, 0}})});
+    const Part* main_st = nullptr;
+    for (const Part* p : w.parts_of(lid)) {
+        if (main_st == nullptr && p->kind == 5 && p->use == 1) main_st = p;
+    }
+    REQUIRE(main_st != nullptr);
+    out.push_back({"two_links", "UPDATE plan_part SET use = 8, points = x'" + hex(link->blob) + "'" + where(*main_st)});
+    out.push_back({"link_on_sliver_0", "UPDATE site_plan SET sliver = 0" + row_where(lid)});
+    out.push_back({"link_foreign_road", "UPDATE plan_part SET ref = (SELECT id FROM road WHERE from_settlement != " + d(sid) + " AND to_settlement != " + d(sid) +
+                                            " ORDER BY id LIMIT 1)" + where(*link)});
+    out.push_back({"meta_sliver_moved", "UPDATE meta SET value = '" + d(std::stoll(w.meta.at("plans.sliver_moved")) + 1) + "' WHERE key = 'plans.sliver_moved'"});
+    out.push_back({"link_point_moved", pts_sql(*link, {Pt{G.first + 2, G.second}, Pt{0, 0}})});
+    for (const Part& p : w.parts) {
+        if (p.kind == 6 && p.use != 8) {
+            out.push_back({"bridge_use_8", "UPDATE plan_part SET use = 8" + where(p)});
+            break;
+        }
+    }
+    return out;
+}
+
 }  // namespace
 
 TEST_SUITE("derive") {
 
-TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 157 meta keys in key order, the constants") {
+TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 150 tuning fields, 172 meta keys in key order, the constants") {
     CHECK(golden_c("kit_field ").size() == 64U);
-    CHECK(golden_c("field ").size() == 140U);
-    CHECK(golden_c("meta_key ").size() == 157U);
+    CHECK(golden_c("field ").size() == 150U);   // r5: 140 + 10
+    CHECK(golden_c("meta_key ").size() == 172U);
     std::set<std::string> keys;
     for (const std::string& f : fields_of("field ")) keys.insert("plans." + f);
     for (const std::string& c : counters_c()) keys.insert("plans." + c);
-    CHECK(keys.size() == 157U);
+    CHECK(keys.size() == 172U);
     CHECK(std::vector<std::string>(keys.begin(), keys.end()) == fields_of("meta_key "));
     // the 100 fields of P6-08b and its 42 kit fields keep their names and order at the head of the lists (13)
     const auto f = fields_of("field ");
     const auto kf = fields_of("kit_field ");
-    REQUIRE(f.size() == 140U);
+    REQUIRE(f.size() == 150U);
     REQUIRE(kf.size() == 64U);
-    REQUIRE(new_tuning_fields_c().size() == 40U);
+    REQUIRE(new_tuning_fields_c().size() == 50U);
     REQUIRE(new_kit_fields_c().size() == 22U);
-    for (std::size_t i = 0; i < 40; ++i) CHECK(f[100 + i] == new_tuning_fields_c()[i]);
+    for (std::size_t i = 0; i < 50; ++i) CHECK(f[100 + i] == new_tuning_fields_c()[i]);
     for (std::size_t i = 0; i < 22; ++i) CHECK(kf[42 + i] == new_kit_fields_c()[i]);
     CHECK(kit_columns_c().size() == 46U);
     CHECK(kit_col_c("gov_m") == 43U);
     CHECK(kit_col_c("guild_halls") == 44U);
     CHECK(kit_col_c("shops") == 45U);
-    CHECK(counters_c().size() == 17U);
+    CHECK(counters_c().size() == 22U);   // r5: the five sliver counters
     CHECK(kit_col_c("terrace_mm") == 24U);
     CHECK(kit_col_c("galleries") == 29U);
     CHECK(kit_col_c("great") == 41U);
@@ -242,7 +307,7 @@ TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 157 me
                                                               "constant streams 172"});
     CHECK(golden_c("stream ") == std::vector<std::string>{"stream derive.plans.shape 169", "stream derive.plans.layout 170", "stream derive.plans.trunk 171",
                                                             "stream derive.plans.lot 172"});
-    CHECK(golden_c("absent ").size() == 40U);
+    CHECK(golden_c("absent ").size() == 50U);
     CHECK(golden_c("absent_kit ").size() == 22U);
     // r4 shipped values (13): towns governed, guild halls and shop rows in towns, cities and fortresses
     const auto shipped_of = [&](const std::string& n) {
@@ -255,6 +320,21 @@ TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 140 tuning fields, 157 me
     CHECK(shipped_of("guild_halls_max_city") == 4);
     CHECK(shipped_of("shop_m") == 40);
     CHECK(shipped_of("shops_city") == 3);
+    // r5 shipped values (10.16.7)
+    CHECK(shipped_of("sliver_fill_permille") == 250);
+    CHECK(shipped_of("sliver_across_hamlet") == 0);
+    CHECK(shipped_of("sliver_across_village") == 24);
+    CHECK(shipped_of("sliver_across_town") == 40);
+    CHECK(shipped_of("sliver_across_city") == 64);
+    CHECK(shipped_of("sliver_across_fortress") == 40);
+    CHECK(shipped_of("sliver_move_max_m") == 240);
+    CHECK(shipped_of("sliver_grade_max") == 4000);
+    CHECK(shipped_of("sliver_old_ruins") == 1);
+    CHECK(shipped_of("sliver_floor_permille") == 600);
+    for (const std::string& n : r5_tuning_fields_c()) {   // absent 0: the r4 plan
+        CAPTURE(n);
+        CHECK(golden_c("absent " + n + " ") == std::vector<std::string>{"absent " + n + " 0"});
+    }
 }
 
 TEST_CASE("P6-08c 25.6 (fixture files): each fixture holds the shipped values with the golden's edits; p608c-055 lacks every [C] field") {
@@ -287,8 +367,14 @@ TEST_CASE("P6-08c 25.6 (fixture files): each fixture holds the shipped values wi
             }
             continue;
         }
-        CHECK(t.size() == 140U);
+        CHECK(t.size() == (fx == "sliver-off" ? 140U : 150U));   // r5: sliver-off lacks the ten r5 fields
         std::map<std::string, I64> want = shipped;
+        if (fx == "sliver-off") {
+            for (const std::string& n : r5_tuning_fields_c()) {
+                CHECK(t.count(n) == 0U);
+                want.erase(n);
+            }
+        }
         for (const std::string& l : golden_c("fixture " + fx + " ")) {
             std::istringstream in(l.substr(9 + fx.size()));
             std::string n;
@@ -469,7 +555,7 @@ TEST_CASE("P6-08c 12: plan_kit_values refuses the [C] values and combinations, e
     }
 }
 
-TEST_CASE("P6-08c 15, 16: schema 32, the 157 meta keys, the 46-column kit table, 23-column site_plan (form last), the meta tuning") {
+TEST_CASE("P6-08c 15, 16: schema 32, the 172 meta keys, the 46-column kit table, 24-column site_plan (form, then r5 sliver, last), the meta tuning") {
     P608C_REQUIRE_INTEGRATED();
     const std::string& path = reader_world();
     auto opened = worldgen::db::WorldReader::open(path);
@@ -483,8 +569,8 @@ TEST_CASE("P6-08c 15, 16: schema 32, the 157 meta keys, the 46-column kit table,
     }
     CHECK(keys == fields_of("meta_key "));
     for (const auto& r : w.kit_rows) CHECK(r.size() == 46U);
-    for (const auto& r : w.plan_rows) CHECK(r.size() == 23U);
-    {   // r4: the DDL names site_plan.form last and the three kit columns after great_m
+    for (const auto& r : w.plan_rows) CHECK(r.size() == 24U);   // r5: sliver last
+    {   // r4: the DDL names site_plan.form and (r5) sliver last, and the three kit columns after great_m
         const auto ddl_of = [&](const std::string& table) {
             sqlite3* db = nullptr;
             REQUIRE(sqlite3_open_v2(path.c_str(), &db, SQLITE_OPEN_READONLY, nullptr) == SQLITE_OK);
@@ -499,6 +585,8 @@ TEST_CASE("P6-08c 15, 16: schema 32, the 157 meta keys, the 46-column kit table,
         const std::string ddl_plan = ddl_of("site_plan"), ddl_kit = ddl_of("plan_kit");
         CHECK(ddl_plan.find("form INTEGER NOT NULL") != std::string::npos);
         CHECK(ddl_plan.find("veil_welcome INTEGER NOT NULL") < ddl_plan.find("form INTEGER NOT NULL"));
+        CHECK(ddl_plan.find("form INTEGER NOT NULL") < ddl_plan.find("sliver INTEGER NOT NULL"));
+        CHECK(ddl_plan.find("sliver INTEGER NOT NULL") != std::string::npos);
         CHECK(ddl_kit.find("great_m INTEGER NOT NULL") < ddl_kit.find("gov_m INTEGER NOT NULL"));
         CHECK(ddl_kit.find("gov_m INTEGER NOT NULL") < ddl_kit.find("guild_halls INTEGER NOT NULL"));
         CHECK(ddl_kit.find("guild_halls INTEGER NOT NULL") < ddl_kit.find("shops INTEGER NOT NULL"));
@@ -584,12 +672,101 @@ TEST_CASE("P6-08c 19: report v15 appends the thirteen [C] lines and r4's ten to 
         if (eq == std::string::npos) continue;
         want.push_back(l.substr(std::string("case plans-small-0-512 ").size(), eq - std::string("case plans-small-0-512 ").size()));
     }
-    REQUIRE(want.size() == 59U);
+    REQUIRE(want.size() == 67U);   // r5: eight lines at the end
     CHECK(keys == want);
-    const std::vector<std::string> tail(want.end() - 24, want.end());
+    const std::vector<std::string> tail(want.end() - 32, want.end());
     CHECK(tail == std::vector<std::string>{"terraces", "trunks", "towers", "arcs", "galleries", "lots_below", "dwellings_p50_town", "gate_only", "needle_capped",
                                            "great_missed", "dwelling_missed", "veiled", "landmarks_more", "hill", "mountain", "mountain_p_standing", "governing",
-                                           "gov_missed", "guild_halls", "guild_hall_unplaced", "shop_rows", "shops", "shop_missed", "needle_undone"});
+                                           "gov_missed", "guild_halls", "guild_hall_unplaced", "shop_rows", "shops", "shop_missed", "needle_undone",
+                                           "sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed", "links", "moved_far",
+                                           "moved_max"});
+}
+
+TEST_CASE("P6-08c r5 17 (25.6b): the sliver and link corruptions give the golden's reader5 first errors from load and verify") {
+    P608C_REQUIRE_INTEGRATED();
+    const World w = load_world(reader5_world());
+    const auto cs = corruptions_r5(w);
+    std::map<std::string, std::string> load_want, verify_want;
+    for (const std::string& l : golden_c("reader5 ")) {
+        std::istringstream in(l.substr(8));
+        std::string name, which;
+        in >> name >> which;
+        const std::string msg = l.substr(8 + name.size() + 1 + which.size() + 1);
+        (which == "load" ? load_want : verify_want)[name] = msg == "-" ? "" : msg;
+    }
+    CHECK(cs.size() == load_want.size());
+    dbtest::TempDir tmp("p608c-reader5");
+    for (const Corrupt& c : cs) {
+        CAPTURE(c.name);
+        REQUIRE(load_want.count(c.name) == 1U);
+        const std::string copy = tmp.file(c.name + ".db");
+        fs::copy_file(fs::path(reader5_world()), fs::path(copy));
+        sql(copy, c.sql);
+        CHECK(p608api::index_problem(copy) == load_want[c.name]);
+        CHECK(p608capi::index_verify(copy) == verify_want[c.name]);
+    }
+    for (const char* n : {"link_point_moved"}) {   // load passes, verify finds it
+        CAPTURE(n);
+        if (load_want.count(n) == 0U) continue;
+        CHECK(load_want[n].empty());
+        CHECK_FALSE(verify_want[n].empty());
+    }
+}
+
+TEST_CASE("P6-08c r5 16 (10.16.6): PlanIndex sliver, link_of, moved_m agree with the stored rows; plan_text names a move and a floor shape; words") {
+    P608C_REQUIRE_INTEGRATED();
+    CHECK(p608capi::link_word(5) == "link");
+    CHECK(p608capi::sliver_word(0).empty());
+    for (int v = 1; v <= 5; ++v) {
+        CAPTURE(v);
+        CHECK_FALSE(p608capi::sliver_word(v).empty());
+    }
+    const std::string& path = reader5_world();
+    const World w = load_world(path);
+    std::size_t moved = 0;
+    for (const auto& r : w.plan_rows) {
+        const I64 pid = r[0].integer;
+        CAPTURE(pid);
+        CHECK(p608capi::index_sliver(path, pid) == r[23].integer);
+        bool link = false;
+        for (const Part* p : w.parts_of(pid)) link = link || (p->kind == 5 && p->use == 8);
+        CHECK(p608capi::index_has_link(path, pid) == link);
+        const I64 cx = r[9].integer, cy = r[10].integer;
+        const I64 m = p608capi::index_moved_m(path, pid);
+        CHECK(m * m <= cx * cx + cy * cy);
+        CHECK((m + 1) * (m + 1) > cx * cx + cy * cy);
+        const std::string text = p608capi::plan_text_of(path, pid);
+        if (r[23].integer >= 1 && r[23].integer <= 4) {
+            ++moved;
+            if (m > 0) CHECK(text.find(", moved " + d(m) + " m") != std::string::npos);
+        }
+        if (r[23].integer == 4) CHECK(text.find(", floor shape") != std::string::npos);
+    }
+    CHECK(moved > 0U);
+}
+
+TEST_CASE("P6-08c r5 10.16.1: plan_sliver_test gives the golden's sliver_test vectors") {
+    P608C_REQUIRE_INTEGRATED();
+    const auto lines = golden_c("sliver_test ");
+    REQUIRE_FALSE(lines.empty());
+    for (const std::string& l : lines) {
+        CAPTURE(l);
+        // sliver_test <name> c <x> <y> r <R> across <a> fill_min <f> v <x,y;...16> -> <fill> <across> <need> <passes>
+        std::istringstream in(l.substr(12));
+        std::string name, tok;
+        I64 cx = 0, cy = 0, R = 0, a = 0, f = 0;
+        std::string vs;
+        in >> name >> tok >> cx >> cy >> tok >> R >> tok >> a >> tok >> f >> tok >> vs >> tok;
+        std::array<I64, 4> want{};
+        in >> want[0] >> want[1] >> want[2] >> want[3];
+        std::vector<std::pair<I64, I64>> v;
+        std::istringstream vin(vs);
+        for (std::string pt; std::getline(vin, pt, ';');) {
+            const std::size_t comma = pt.find(',');
+            v.emplace_back(std::stoll(pt.substr(0, comma)), std::stoll(pt.substr(comma + 1)));
+        }
+        CHECK(p608capi::sliver_test(v, {cx, cy}, R, a, f) == want);
+    }
 }
 
 TEST_CASE("P6-08c 16, 10.7.4, 10.7.5, 10.2 (d): part and use words, plan_great_word, plan_gov_word, plan_form_word") {

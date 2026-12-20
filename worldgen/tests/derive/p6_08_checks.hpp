@@ -738,6 +738,7 @@ struct World {
     std::vector<std::string> stages;
     std::map<std::string, std::string> meta;
     std::vector<I64> elev, water, river, flow;
+    std::vector<I64> region;   // P6-08c r5: the `region` layer (10.16.2 test 2)
     std::vector<std::vector<Cell>> kit_rows, plan_rows, part_rows;
     std::vector<Part> parts;
     std::map<I64, std::vector<std::pair<I64, I64>>> census_kind;   // settlement -> (year, kind) ascending
@@ -768,6 +769,7 @@ inline World load_world(const std::string& path) {
     w.water = dt::layer_ints(r, "water");
     w.river = dt::layer_ints(r, "river");
     w.flow = dt::layer_ints(r, "flow_dir");
+    w.region = dt::layer_ints(r, "region");
     if (dt::has_table(r, "settlement_census")) {
         for (const auto& c : dt::rows(r, "settlement_census")) {
             w.census_kind[dt::I(c, 0)].emplace_back(dt::I(c, 1), dt::I(c, 3));
@@ -892,7 +894,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
     struct Fp {
         Pt O, C;
         std::vector<Pt> V;
-        I64 id;
+        I64 id, sid, sliver;
     };
     std::vector<Fp> fps;
     for (const auto& row : w.plan_rows) {
@@ -908,7 +910,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
             out.hard.push_back("p" + d(pid) + " footprint");
             continue;
         }
-        fps.push_back({O, C, V, pid});
+        fps.push_back({O, C, V, pid, row[2].integer, row.size() > 23U ? row[23].integer : 0});
         const auto kf = kit_by_race.find(row[3].integer), kw = kit_by_race.find(row[4].integer);
         if (kf == kit_by_race.end() || kw == kit_by_race.end()) {
             out.hard.push_back("p" + d(pid) + " kit missing");
@@ -952,7 +954,8 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
         std::vector<const Part*> plots;
         for (const Part* p : ps) {
             const I64 kind = p->kind, use = p->use;
-            if (kind == 1 || kind == 2 || kind == 6 || kind == 8 || (kind == 5 && use != 4) || (kind == 7 && use != 16)) {
+            // P6-08c r5 10.16.4: the link (street and bridges of use 8) is exempt, like a quay lead
+            if (kind == 1 || kind == 2 || (kind == 6 && use != 8) || kind == 8 || (kind == 5 && use != 4 && use != 8) || (kind == 7 && use != 16)) {
                 for (const Pt q : p->pts) {
                     if (!inside(V, C, q) && !near_boundary(V, q, true)) {
                         out.hard.push_back("4: p" + d(pid) + " part " + d(p->seq) + " point " + d(q.first) + "," + d(q.second) + " leaves the footprint");
@@ -964,7 +967,7 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
             if (rules.below_square && kind == 7 && use == 10) {
                 for (const Pt q : p->pts) below_sq = below_sq || !inside(Wr, C, q);
             }
-            if (((kind == 5 && use != 4) || kind == 6 || (kind == 7 && use == 10)) && !below_sq) {
+            if (((kind == 5 && use != 4 && use != 8) || (kind == 6 && use != 8) || (kind == 7 && use == 10)) && !below_sq) {
                 for (const Pt q : p->pts) {
                     if (!inside(Wr, C, q) && !near_boundary(Wr, q, true)) {
                         out.hard.push_back("4: p" + d(pid) + " part " + d(p->seq) + " point " + d(q.first) + "," + d(q.second) + " is not built");
@@ -1142,10 +1145,17 @@ inline Scan scan_invariants(const World& w, const Tuning& t, const ScanRules& ru
             }
         }
     }
-    // 2: footprint vertices lie on their own side of every neighbour's bisector strip
+    // 2: footprint vertices lie on their own side of every neighbour's bisector strip; P6-08c r5 (10.16.4) amends it: a plan
+    // with sliver 3, or 4 when sliver_old_ruins is 1, may overlap an old ruin (ruined in or before its founding year)
+    std::map<I64, std::pair<I64, I64>> founded_ruined;
+    for (const auto& s : w.settlements) founded_ruined[s[0]] = {s[4], s[8]};
+    const I64 old_ruins = w.meta.count("plans.sliver_old_ruins") != 0U ? std::stoll(w.meta.at("plans.sliver_old_ruins")) : 0;
     for (const Fp& a : fps) {
+        const bool relaxed = a.sliver == 3 || (a.sliver == 4 && old_ruins == 1);
         for (const Fp& b : fps) {
             if (a.id == b.id) continue;
+            const I64 ruined = founded_ruined[b.sid].second;
+            if (relaxed && ruined >= 0 && ruined <= founded_ruined[a.sid].first) continue;
             const I64 D = isqrt(norm2(sub(a.O, b.O)));
             for (const Pt v : a.V) {
                 const Pt P = add(a.O, v);

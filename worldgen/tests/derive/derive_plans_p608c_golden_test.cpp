@@ -13,6 +13,7 @@
 #include <set>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 #include <doctest/doctest.h>
@@ -48,7 +49,7 @@ std::vector<std::string> stored_lines(const std::string& name, const std::string
     const World w = load_world(path);
     const std::string c = "case " + name + " ";
     std::vector<std::string> out = {c + "plans " + d(static_cast<I64>(w.plan_rows.size())) + " parts " + d(static_cast<I64>(w.part_rows.size())),
-                                    c + "table plan_kit " + table_hash(w.kit_rows, 46), c + "table site_plan " + table_hash(w.plan_rows, 23),
+                                    c + "table plan_kit " + table_hash(w.kit_rows, 46), c + "table site_plan " + table_hash(w.plan_rows, 24),
                                     c + "table plan_part " + table_hash(w.part_rows, 8)};
     std::vector<std::string> keys;
     for (const std::string& k : counters_c()) keys.push_back("plans." + k);
@@ -137,12 +138,13 @@ TEST_CASE("P6-08c 25.6 (golden file): every case has its lines, plans-055 agains
         std::vector<I64> va, vb;
         for (I64 x = 0; a >> x;) va.push_back(x);
         for (I64 x = 0; b >> x;) vb.push_back(x);
-        REQUIRE(va.size() == 23U);
+        REQUIRE(va.size() == 24U);   // r5: sliver last
         REQUIRE(vb.size() == 20U);
         CHECK(std::vector<I64>(va.begin(), va.begin() + 20) == vb);
         CHECK(va[20] == 0);
         CHECK(va[21] == 0);
         CHECK(va[22] == 0);   // r4: form 0 when gate_only_mm is absent
+        CHECK(va[23] == 0);   // r5: sliver 0 when the r5 fields are absent
         ++same;
     }
     CHECK(same + skip.size() == p55.size());
@@ -202,6 +204,26 @@ TEST_CASE("P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 are the golden's an
 TEST_CASE("P6-08c 25.6 (slow): seed 3 at 2048 meets invariants 1 to 26 and verify passes") {
     P608C_REQUIRE_INTEGRATED();
     p608cprop::check_world("shipped-3-2048", p608capi::generated(3, 2048, p608api::shipped(), "shipped-3-2048", 4));
+}
+
+TEST_CASE("P6-08c r5 25.6b (slow): the former slivers of seeds 53 and 146 at 1024 are moved, meet invariants 1 to 29, and none fails") {
+    // settlements 53/27 (a goblin town on a spit before r5) and 146/116 (a dwarf hill hold)
+    P608C_REQUIRE_INTEGRATED();
+    for (const auto& [seed, sid] : {std::pair<std::uint64_t, I64>{53, 27}, std::pair<std::uint64_t, I64>{146, 116}}) {
+        CAPTURE(seed);
+        const std::string path = p608capi::generated(seed, 1024, p608api::shipped(), "sliver-" + std::to_string(seed) + "-1024", 4);
+        const Scan056 c = p608cprop::check_world("sliver-" + std::to_string(seed), path);
+        CHECK(c.sliver[5] == 0);
+        CHECK(c.sliver[1] + c.sliver[2] + c.sliver[3] + c.sliver[4] > 0);
+        const World w = load_world(path);
+        const std::vector<Cell>* row = nullptr;   // the plan of settlement `sid` (owner_id)
+        for (const auto& r : w.plan_rows) {
+            if (r[2].integer == sid) row = &r;
+        }
+        REQUIRE(row != nullptr);
+        CHECK((*row)[23].integer >= 1);
+        CHECK((*row)[23].integer <= 4);
+    }
 }
 
 }  // TEST_SUITE

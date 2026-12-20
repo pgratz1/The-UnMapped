@@ -182,6 +182,25 @@ TEST_CASE("P6-08c 25.6 (hand grids, hand-worked facts): C4 L-streets, C9 tower s
     CHECK(has("c11_needle", "s1 needle_capped 0"));            // L-C9: the cap would lose the anchor and is undone
     CHECK(has("c11_needle", "s1 needle_undone 1"));
     CHECK(has("c11c_needle_kept", "s1 needle_capped 1"));
+    // r5 25.6b: one grid per ladder step, the failed case and its twin with r5 off, and a gate court that is no sliver
+    CHECK(has("r5_c17_spit_moved", "s1 sliver 1"));
+    CHECK(has("r5_c17_spit_moved", "s1 link 1"));
+    CHECK(has("r5_c18_moved_anchor_in", "s1 sliver 1"));
+    CHECK(has("r5_c18_moved_anchor_in", "s1 link 0"));
+    CHECK(has("r5_c19_steep_3000", "s1 sliver 2"));
+    CHECK(has("r5_c20_old_ruin", "s1 sliver 3"));
+    CHECK(has("r5_c21_floor_lake", "s1 sliver 4"));
+    CHECK(has("r5_c22_failed", "s1 sliver 5"));
+    CHECK(has("r5_c22b_off", "s1 sliver 0"));
+    CHECK(has("r5_c23_gate_court", "s1 sliver 0"));
+    CHECK(has("r5_c23_gate_court", "s1 gate_only 1"));
+    {   // C22: a failed plan keeps its step-0 plan, so its rays are those of the same grid with r5 off
+        std::vector<std::string> a, b;
+        for (const std::string& l : golden_c("grid r5_c22_failed s1 r ")) a.push_back(l.substr(std::string("grid r5_c22_failed ").size()));
+        for (const std::string& l : golden_c("grid r5_c22b_off s1 r ")) b.push_back(l.substr(std::string("grid r5_c22b_off ").size()));
+        CHECK_FALSE(a.empty());
+        CHECK(a == b);
+    }
     CHECK(has("c11b_needle_off", "s1 needle_capped 0"));
     CHECK(has("c12_below_square", "s1 present below_square 1"));
     CHECK(has("c14_gate_only", "s1 gate_only 1"));

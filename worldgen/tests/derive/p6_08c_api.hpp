@@ -21,6 +21,7 @@
 // Until then INTEGRATED is false and every case that needs 0.56.0 starts with P608C_REQUIRE_INTEGRATED(), which returns
 // with a MESSAGE; the cases that check the port against the golden file and the fixture files run either way.
 
+#include <array>
 #include <cstdint>
 #include <filesystem>
 #include <fstream>
@@ -60,7 +61,8 @@ inline bool live() { return INTEGRATED && engine_is_056(); }
 
 // --- Fixtures (25.6) ---------------------------------------------------------------------------------------------------
 inline const std::vector<std::string>& fixtures() {
-    static const std::vector<std::string> f = {"small", "055", "gate-only", "veil", "great", "needle", "floor", "trade"};   // r4: trade
+    static const std::vector<std::string> f = {"small", "055", "gate-only", "veil", "great", "needle", "floor", "trade",
+                                                     "sliver-off"};   // r4: trade; r5: sliver-off
     return f;
 }
 inline std::string fixture_root(const std::string& fx) { return p608_f::fixture_dir("p608c-" + fx); }
@@ -84,6 +86,8 @@ inline const wd::ContentSet& plans_content(const std::string& fx) {
         for (const std::string& key : p608_f::race_keys()) c = p608bapi::without_fields(c, "plan_kit", key, p608c_f::new_kit_fields_c());
         c = p608api::with_fields(c, "plan_kit", "orc", p608_f::Kit{{"grid", 24}});
         c = p608api::with_fields(c, "plan_kit", "faerie", p608_f::Kit{{"civic_2", 18}, {"civic_3", 23}, {"civic_4", 17}});   // r4: the 0.55.0 list
+    } else if (INTEGRATED && fx == "sliver-off") {   // r5 25.6b: the shipped data with the ten r5 fields absent
+        c = p608bapi::without_fields(c, "derive", "plans", p608c_f::r5_tuning_fields_c());
     } else if (INTEGRATED && fx != "small" && fx != "ferry") {
         c = p608api::with_fields(c, "derive", "plans", fixture_tuning(fx));
         for (const auto& [key, k] : fixture_kits(fx)) c = p608api::with_fields(c, "plan_kit", key, k);
@@ -143,7 +147,7 @@ inline std::vector<GridSpec> parse_grids(const std::string& path) {
             cur = nullptr;
         } else if (cur == nullptr) {
             FAIL("grids: a line outside a grid: " << ln);
-        } else if (tok[0] == "elevation" || tok[0] == "water" || tok[0] == "river" || tok[0] == "flow_dir") {
+        } else if (tok[0] == "elevation" || tok[0] == "water" || tok[0] == "river" || tok[0] == "flow_dir" || tok[0] == "region") {
             std::vector<I64> r;
             for (std::size_t i = 1; i < tok.size(); ++i) r.push_back(std::stoll(tok[i]));
             cur->rows[tok[0]].push_back(r);
@@ -201,6 +205,14 @@ inline std::vector<std::string> part_words_c();
 inline std::string plan_text_of(const std::string& path, I64 plan);
 inline std::vector<std::string> field_names(const std::string& kind);
 inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec& grid);
+// r5 (10.16, 16): PlanIndex::sliver, link_of (present or not), moved_m; plan_sliver_word; plan_use_word(5 or 6, 8);
+// plan_sliver_test on 16 points about c: {fill, across, need, passes}.
+inline I64 index_sliver(const std::string& path, I64 plan);
+inline bool index_has_link(const std::string& path, I64 plan);
+inline I64 index_moved_m(const std::string& path, I64 plan);
+inline std::string sliver_word(int v);
+inline std::string link_word(int kind);
+inline std::array<I64, 4> sliver_test(const std::vector<std::pair<I64, I64>>& v, std::pair<I64, I64> c, I64 r, I64 across_kind, I64 fill_min);
 
 }  // namespace p608capi
 
@@ -226,6 +238,12 @@ inline std::vector<std::string> part_words_c() { return {}; }
 inline std::string plan_text_of(const std::string&, I64) { return {}; }
 inline std::vector<std::string> field_names(const std::string&) { return {}; }
 inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec&) { return std::nullopt; }
+inline I64 index_sliver(const std::string&, I64) { return -1; }
+inline bool index_has_link(const std::string&, I64) { return false; }
+inline I64 index_moved_m(const std::string&, I64) { return -1; }
+inline std::string sliver_word(int) { return {}; }
+inline std::string link_word(int) { return {}; }
+inline std::array<I64, 4> sliver_test(const std::vector<std::pair<I64, I64>>&, std::pair<I64, I64>, I64, I64, I64) { return {}; }
 }  // namespace p608capi
 #endif
 
