@@ -205,6 +205,22 @@ button_pressed = true
 tooltip_text = "Ground marked by history: battlefields, plague, famine, sacked towns, ruins, ravaged land, refuges and corrupted woods, tinted from the year they were made; marks 1500 years old or more at half strength"
 text = "Land marks"
 
+[node name="MarkMoods" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Land moods: corrupted, enchanted and hallowed ground and the fae foci, from the year each began; the dead heart of a blight dotted"
+text = "Land moods"
+
+[node name="MarkCreatures" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
+unique_name_in_owner = true
+layout_mode = 2
+focus_mode = 0
+button_pressed = true
+tooltip_text = "Creatures of place: beasts, spirits, fey and other creatures tied to the place that explains them, coloured by temper (hostile, wary, friendly)"
+text = "Creatures"
+
 [node name="MarkPlans" type="CheckBox" parent="Split/SidebarScroll/Sidebar/MarkerBoxes"]
 unique_name_in_owner = true
 layout_mode = 2

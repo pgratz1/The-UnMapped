@@ -49,6 +49,7 @@
 
 #include "viewer/browser_state.hpp"
 #include "viewer/viewer_check_browser.hpp"
+#include "viewer/viewer_check_creatures.hpp"
 #include "viewer/viewer_check_rock.hpp"
 #include "viewer/viewer_check_plans.hpp"
 #include "viewer/viewer_check_hooks.hpp"
@@ -738,21 +739,21 @@ void check_with_history(Checker& check, ViewerScreen& screen, const ViewerCheckO
         if (held_x >= 0 && free_x >= 0) {
             screen.hover_cell(held_x, held_y);
             const godot::String held_text = screen.cell_label()->get_text();
-            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell: " + held_text);
+            check.expect(held_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_land_moods(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell: " + held_text);
             screen.hover_cell(free_x, free_y);
             const godot::String free_text = screen.cell_label()->get_text();
-            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y) + model->describe_rock(free_x, free_y) + model->describe_plans(free_x, free_y)), "H6 free cell: " + free_text);
+            check.expect(free_text.ends_with(expected_suffix(free_x, free_y) + model->describe_land_marks(free_x, free_y) + model->describe_land_moods(free_x, free_y) + model->describe_rock(free_x, free_y) + model->describe_plans(free_x, free_y)), "H6 free cell: " + free_text);
             // P5-06 12: a year before E names the realm's recorded ruler
             // (Timeline::ruler_at counts a reign to E exclusive, so at E
             // itself every reign reads unrecorded).
             screen.hover_cell(held_x, held_y);
             model->set_year(model->get_end_year() - 1);
             const godot::String ruled_text = screen.cell_label()->get_text();
-            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)),
+            check.expect(ruled_text.contains(", ruled by ") && ruled_text.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_land_moods(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)),
                          "H6 held cell at E - 1 names its ruler: " + ruled_text);
             model->set_year(0);  // the screen refreshes the description of the hovered cell
             const godot::String at_zero = screen.cell_label()->get_text();
-            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
+            check.expect(at_zero.ends_with(expected_suffix(held_x, held_y) + model->describe_land_marks(held_x, held_y) + model->describe_land_moods(held_x, held_y) + model->describe_rock(held_x, held_y) + model->describe_plans(held_x, held_y)), "H6 held cell at year 0: " + at_zero);
             screen.hover_cell(-1, -1);
             check.expect(screen.cell_label()->get_text() == "Point at the map to inspect a cell.",
                          "H6 leaving the map shows the prompt again");
@@ -963,6 +964,12 @@ std::vector<std::string> expected_marker_legend(bool faded, bool events, bool pa
                               "ravaged mark", "refuge mark", "corrupted mark", "old mark (1500 years or more)"}) {
         rows.emplace_back(label);
     }
+    // P6-08a 19: the mood and creature rows (both boxes on; every history
+    // check world has moods and creatures).
+    for (const char* label : {"corrupted ground", "enchanted ground", "hallowed ground", "blighted waste", "fae focus",
+                              "hostile creature", "wary creature", "friendly creature"}) {
+        rows.emplace_back(label);
+    }
     // P6-08 21 (L-P20): the plot rows (the Plans box on; every history world has plans).
     // P6-08b 8.2: the new part rows first, the civic plots after the P6-08 plots.
     // P6-08c 8.2: the [C] part rows after "below", the [C] and r4 plot rows last.
@@ -1071,6 +1078,44 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
             }
         }
     }
+    // P6-08a 18: the foci holding at Y, then the creature places shown at Y
+    // (14.2: from the latest of their event's year and their site's origin).
+    if (hs.markers_available() && hs.markers_enabled()) {
+        const worldgen::inspect::LandMoodIndex* moods = hs.land_mood_index();
+        if (moods != nullptr && hs.marker_options().moods) {
+            for (const int64_t id : moods->foci()) {
+                const worldgen::inspect::LandMoodRow* f = moods->row(id);
+                if (f->from_year <= hs.year() && (!f->to_year || hs.year() < *f->to_year)) {
+                    row("focus", id, f->x, f->y, "focus", rgb(worldgen::inspect::MOOD_COLOUR_ENCHANTED), false, true);
+                }
+            }
+        }
+        const worldgen::inspect::CreatureIndex* cr = hs.creature_index();
+        if (cr != nullptr && hs.marker_options().creatures) {
+            for (const auto& p : cr->places()) {
+                int64_t from = 0;
+                if (const auto* e = hs.history().view.event(p.event); e != nullptr) {
+                    from = std::max<int64_t>(from, e->row.year);
+                }
+                if (p.site != 0 && hs.site_index() != nullptr) {
+                    if (const auto* sr = hs.site_index()->row(p.site); sr != nullptr) {
+                        from = std::max<int64_t>(from, sr->origin_year);
+                    }
+                }
+                if (from > hs.year()) {
+                    continue;
+                }
+                const auto* k = cr->kind(p.kind);
+                const int temper = k != nullptr ? k->temper : 1;
+                const int64_t off = p.site != 0 ? worldgen::inspect::CREATURE_SITE_OFFSET : 0;
+                row("creature", p.id, p.x + off, p.y + off, "creature",
+                    rgb(temper == 3   ? worldgen::inspect::CREATURE_FRIENDLY
+                        : temper == 2 ? worldgen::inspect::CREATURE_WARY
+                                      : worldgen::inspect::CREATURE_HOSTILE),
+                    false, true);
+            }
+        }
+    }
     for (const auto& p : m.passes) {
         row("pass", p.pass, p.x, p.y, "pass", -1, false, false);
     }
@@ -1163,6 +1208,14 @@ godot::Ref<godot::Image> image_with_markers(const godot::Ref<godot::Image>& view
         // P6-05 16 M28: the land marks first, under everything, as render
         // --markers draws them whatever the viewer's Land marks box says
         // (the route checks run with the box off).
+        // P6-08a 18 M30: the land moods under the land marks, as render
+        // --markers draws them whatever the viewer's boxes say.
+        if (const worldgen::inspect::LandMoodIndex* moods = model.history_state().land_mood_index(); moods != nullptr) {
+            worldgen::inspect::draw_land_moods(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
+                                               static_cast<std::uint32_t>(view->get_width()),
+                                               static_cast<std::uint32_t>(view->get_height()), 1U, *moods,
+                                               model.history_state().year(), worldgen::inspect::MarkerOptions{});
+        }
         if (const worldgen::inspect::LandMarkIndex* marks = model.history_state().land_mark_index(); marks != nullptr) {
             worldgen::inspect::draw_land_marks(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
                                                static_cast<std::uint32_t>(view->get_width()),
@@ -1177,6 +1230,15 @@ godot::Ref<godot::Image> image_with_markers(const godot::Ref<godot::Image>& view
         model.history_state().draw_site_markers(
             std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
             static_cast<std::uint32_t>(view->get_width()), static_cast<std::uint32_t>(view->get_height()));
+        // P6-08a 18 M30: the foci and creature glyphs between the derived
+        // sites and the markers.
+        if (model.history_state().land_mood_index() != nullptr && model.history_state().creature_index() != nullptr) {
+            worldgen::inspect::draw_creature_glyphs(
+                std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
+                static_cast<std::uint32_t>(view->get_width()), static_cast<std::uint32_t>(view->get_height()), 1U,
+                *model.history_state().land_mood_index(), *model.history_state().creature_index(),
+                model.history_state().year(), worldgen::inspect::MarkerOptions{});
+        }
         worldgen::inspect::draw_markers(std::span<std::uint8_t>(data.ptrw(), static_cast<std::size_t>(data.size())),
                                         static_cast<std::uint32_t>(view->get_width()),
                                         static_cast<std::uint32_t>(view->get_height()), 1U,
@@ -7353,6 +7415,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
 
     screen.choose_view(model->get_territory_view());
     screen.mark_land_marks()->set_pressed(false);  // the overlay is compared cell by cell
+    screen.mark_moods()->set_pressed(false);  // P6-08a 19: likewise the land moods
     view->fit_to_view();
     model->set_year(year);
     std::string wrong;
@@ -7631,6 +7694,7 @@ void check_ferry(Checker& check, ViewerScreen& screen, const ViewerCheckOptions&
                                                 (old_wrong.empty() ? godot::String() : ": " + to_godot(old_wrong)));
         }
     }
+    screen.mark_moods()->set_pressed(true);
     screen.mark_land_marks()->set_pressed(true);
     model->set_year(start_year);
 }
@@ -7747,7 +7811,7 @@ std::string expected_dungeon_text(const worldgen::history::LoadedHistory& h, con
     if (also.size() > 3) {
         t += " and " + std::to_string(also.size() - 3) + " more";
     }
-    return t;
+    return t + expected_occupant_text(d.site);  // P6-08a 19
 }
 
 // --- P6-04 17: S0 to S3 and M27 ----------------------------------------------
@@ -9391,6 +9455,7 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         godot::UtilityFunctions::print("UNMAPPED-CHECK: FAIL");
         return 1;
     }
+    set_creature_check_world(model->get_world_path());  // P6-08a 19: the dungeon texts' occupant part
 
     const int64_t layer_count = model->get_layer_count();
     const int64_t composite_count = model->get_composite_count();
@@ -9691,7 +9756,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         // P6-05 16: the route checks compare the tiles with the image cell by
         // cell, so they run with the land marks off (L0 checks the two together).
         screen.mark_land_marks()->set_pressed(false);
+        screen.mark_moods()->set_pressed(false);  // P6-08a 19: likewise the moods
         check_roads(check, screen, options);  // P6-02 14.4: R0 to R2, M25, B22; P6-03 18: R0, R3 to R5
+        screen.mark_moods()->set_pressed(true);
         screen.mark_land_marks()->set_pressed(true);
         if (options.expect_roads && options.expect_trail) {
             // P6-05a: Z0 to Z3, lines and markers by zoom.
@@ -9711,7 +9778,9 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_refuge_mark || options.expect_site_group || options.expect_burial_offset ||
          options.expect_history == "loaded") &&
         model->has_history()) {
+        screen.mark_moods()->set_pressed(false);  // P6-08a 19: L0 compares the tiles with the marks alone
         check_land_marks(check, screen, options);  // P6-05 16: L0 to L3, S5, S6, M28
+        screen.mark_moods()->set_pressed(true);
     }
     if ((options.expect_den || options.expect_carried || options.expect_lesser || options.expect_dungeon ||
          options.expect_history == "loaded") &&
@@ -9735,6 +9804,13 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
     if (options.expect_plans || model->plan_index() != nullptr) {
         // P6-08 22: U0 to U3.
         check_plans(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
+    }
+    if ((options.expect_moods || options.expect_fae_wood || options.expect_blight_core || options.expect_creatures ||
+         options.expect_successor || options.expect_crossing || options.expect_gentle ||
+         options.expect_history == "loaded") &&
+        model->has_history()) {
+        // P6-08a 19: MD0 to MD2, CR0 to CR3.
+        check_creatures(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {
         // P6-06a follow-up: W0 to W2, the screen fits the window (last: it

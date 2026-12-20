@@ -84,6 +84,10 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("site group");
         case worldgen::inspect::GLYPH_DEN:  // P6-04a 16
             return key.declining || key.capital ? std::string() : std::string("den");
+        case worldgen::inspect::GLYPH_CREATURE:  // P6-08a 18
+            return key.declining || key.capital ? std::string() : std::string("creature");
+        case worldgen::inspect::GLYPH_FOCUS:
+            return key.declining || key.capital ? std::string() : std::string("focus");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -98,6 +102,27 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
         name += " capital";
     }
     return name;
+}
+
+worldgen::inspect::Rgb mood_pixel(worldgen::inspect::Rgb base, std::uint8_t code) noexcept {
+    const auto blend = [](worldgen::inspect::Rgb c, worldgen::inspect::Rgb t, std::uint32_t a) {
+        const auto one = [a](std::uint8_t x, std::uint8_t y) {
+            return static_cast<std::uint8_t>((std::uint32_t{x} * (16U - a) + std::uint32_t{y} * a + 8U) / 16U);
+        };
+        return worldgen::inspect::Rgb{one(c.r, t.r), one(c.g, t.g), one(c.b, t.b)};
+    };
+    const unsigned tint = code & 0x0FU;
+    if (tint >= 1U && tint <= 6U) {
+        const unsigned mood = (tint - 1U) / 2U + 1U;
+        const worldgen::inspect::Rgb colour = mood == 1U   ? worldgen::inspect::MOOD_COLOUR_CORRUPTED
+                                              : mood == 2U ? worldgen::inspect::MOOD_COLOUR_ENCHANTED
+                                                           : worldgen::inspect::MOOD_COLOUR_HALLOWED;
+        base = blend(base, colour, (tint - 1U) % 2U == 0U ? 10U : 6U);
+    }
+    if ((code & 0x10U) != 0U) {
+        base = blend(base, worldgen::inspect::MOOD_COLOUR_CORE, 10U);
+    }
+    return base;
 }
 
 std::string figure_display_name(const worldgen::history::LoadedHistory& history, std::int64_t id) {
@@ -115,7 +140,8 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_ORDER_SEAT, worldgen::inspect::GLYPH_HARBOUR,
                                     worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
                                     worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE,
-                                    worldgen::inspect::GLYPH_SITE_GROUP, worldgen::inspect::GLYPH_DEN}) {
+                                    worldgen::inspect::GLYPH_SITE_GROUP, worldgen::inspect::GLYPH_DEN,
+                                    worldgen::inspect::GLYPH_CREATURE, worldgen::inspect::GLYPH_FOCUS}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }
@@ -184,6 +210,18 @@ void HistoryState::reset() {
     mark_rings_.clear();
     mark_slots_.clear();
     mark_key_ = {-1, -1, -1};
+    moods_.reset();
+    creatures_.reset();
+    moods_error_code_.clear();
+    moods_error_message_.clear();
+    creatures_error_code_.clear();
+    creatures_error_message_.clear();
+    mood_cells_.clear();
+    mood_codes_.clear();
+    mood_n_ = 0;
+    mood_key_ = {-1};
+    focus_current_.clear();
+    creature_current_.clear();
     spellbooks_.reset();
     spellbooks_error_code_.clear();
     spellbooks_error_message_.clear();
@@ -341,6 +379,46 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         spellbooks_error_code_ = "corrupt_layer";
         spellbooks_error_message_ = e.what();
     }
+    // P6-08a 19: the land moods after the land marks, then the creatures of
+    // place (LandMoodIndex::load, CreatureIndex::load); a failure leaves
+    // everything else as it is. CreatureIndex::load reads its inputs from the
+    // world itself, so the plans need not be loaded first.
+    try {
+        auto index = worldgen::inspect::LandMoodIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr,
+                                                            marks_ ? &*marks_ : nullptr);
+        if (!index.ok()) {
+            moods_error_code_ = worldgen::db::error_code_name(index.error().code);
+            moods_error_message_ = index.error().message;
+        } else {
+            moods_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        moods_.reset();
+        moods_error_code_ = "out_of_memory";
+        moods_error_message_ = "out of memory while reading the land moods";
+    } catch (const std::exception& e) {
+        moods_.reset();
+        moods_error_code_ = "corrupt_layer";
+        moods_error_message_ = e.what();
+    }
+    try {
+        auto index = worldgen::inspect::CreatureIndex::load(reader, &*history_, sites_ ? &*sites_ : nullptr,
+                                                            moods_ ? &*moods_ : nullptr, nullptr, nullptr, nullptr);
+        if (!index.ok()) {
+            creatures_error_code_ = worldgen::db::error_code_name(index.error().code);
+            creatures_error_message_ = index.error().message;
+        } else {
+            creatures_.emplace(std::move(index).value());
+        }
+    } catch (const std::bad_alloc&) {
+        creatures_.reset();
+        creatures_error_code_ = "out_of_memory";
+        creatures_error_message_ = "out of memory while reading the creatures";
+    } catch (const std::exception& e) {
+        creatures_.reset();
+        creatures_error_code_ = "corrupt_layer";
+        creatures_error_message_ = e.what();
+    }
     try {
         update_markers();
     } catch (const std::exception& e) {
@@ -373,6 +451,7 @@ void HistoryState::load(const worldgen::db::WorldReader& reader) {
         }
         update_routes();
         update_land_marks();
+        update_land_moods();
     } catch (const std::bad_alloc&) {
         roads_.reset();
         route_cells_.clear();
@@ -1115,6 +1194,16 @@ bool HistoryState::update_markers() {
         std::sort(grouped_ids_.begin(), grouped_ids_.end());
         derived_changed = true;
     }
+    // P6-08a 19: the foci and creature places of Y.
+    {
+        std::vector<std::int64_t> foci = foci_shown();
+        std::vector<std::int64_t> places = creatures_shown();
+        if (foci != focus_current_ || places != creature_current_) {
+            focus_current_ = std::move(foci);
+            creature_current_ = std::move(places);
+            derived_changed = true;
+        }
+    }
     const bool lists_changed = !same_markers(markers_scratch_, markers_current_);
     if (lists_changed) {
         std::swap(markers_scratch_, markers_current_);
@@ -1715,7 +1804,7 @@ std::string HistoryState::dungeon_text(std::int64_t site) const {
     if (more > 0) {
         text += " and " + std::to_string(more) + " more";
     }
-    return text;
+    return text + occupant_text(site);  // P6-08a 19: a tenant or successor creature place
 }
 
 std::string HistoryState::beast_plural(std::int64_t beast) const {
@@ -2035,6 +2124,209 @@ std::string HistoryState::land_mark_place_text(std::int64_t id) const {
     return std::string(worldgen::inspect::land_mark_word(m->kind)) + " at (" + std::to_string(m->x) + ", " +
            std::to_string(m->y) + ")" +
            (m->radius == 0 ? std::string(", the whole region") : ", " + std::to_string(m->radius) + " cells");
+}
+
+// --- P6-08a 18, 19: land moods and creatures of place ----------------------------
+
+bool HistoryState::land_moods_drawn() const noexcept {
+    return markers_available() && markers_enabled_ && marker_options_.moods && moods_.has_value() &&
+           !moods_->rows().empty() && moods_->map_size() > 0;
+}
+
+bool HistoryState::creatures_drawn() const noexcept {
+    return markers_available() && markers_enabled_ && marker_options_.creatures && creatures_.has_value() &&
+           !creatures_->places().empty();
+}
+
+void HistoryState::draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!land_moods_drawn()) {
+        return;
+    }
+    worldgen::inspect::draw_land_moods(rgb, width, height, 1U, *moods_, year_, marker_options_);
+}
+
+void HistoryState::draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const {
+    if (!markers_available() || !markers_enabled_ || !moods_ || !creatures_) {
+        return;
+    }
+    worldgen::inspect::draw_creature_glyphs(rgb, width, height, 1U, *moods_, *creatures_, year_, marker_options_);
+}
+
+bool HistoryState::update_land_moods() {
+    // The key: the ids of the rows holding at Y (rows of N2 and H2 end).
+    std::vector<std::int64_t> key{-1};
+    if (land_moods_drawn()) {
+        key = {1};
+        for (const worldgen::inspect::LandMoodRow& m : moods_->rows()) {
+            if (m.from_year <= year_ && (!m.to_year || year_ < *m.to_year)) {
+                key.push_back(m.id);
+            }
+        }
+    }
+    if (key == mood_key_) {
+        return false;
+    }
+    mood_key_ = key;
+    std::vector<std::uint32_t> cells;
+    std::vector<std::uint8_t> codes;
+    std::uint32_t n = 0;
+    if (key.front() == 1) {
+        n = static_cast<std::uint32_t>(moods_->map_size());
+        // Every code's pixel over black; the decoding is exact, as each
+        // differs from the others (checked here, a program invariant).
+        std::vector<std::pair<std::uint32_t, std::uint8_t>> table;
+        for (const std::uint8_t core : {std::uint8_t{0}, std::uint8_t{0x10}}) {
+            for (std::uint8_t tint = 0; tint <= 6; ++tint) {
+                const auto code = static_cast<std::uint8_t>(core | tint);
+                if (code == 0) {
+                    continue;
+                }
+                const worldgen::inspect::Rgb p = mood_pixel(worldgen::inspect::Rgb{0, 0, 0}, code);
+                const std::uint32_t packed = (std::uint32_t{p.r} << 16U) | (std::uint32_t{p.g} << 8U) | p.b;
+                for (const auto& e : table) {
+                    if (e.first == packed || packed == 0U) {
+                        throw std::runtime_error("the land-mood tints cannot be told apart over black");
+                    }
+                }
+                table.emplace_back(packed, code);
+            }
+        }
+        std::vector<std::uint8_t> scratch(std::size_t{n} * n * 3U, 0U);
+        worldgen::inspect::draw_land_moods(scratch, n, n, 1U, *moods_, year_, marker_options_);
+        for (std::size_t c = 0; c < std::size_t{n} * n; ++c) {
+            const std::uint32_t packed = (std::uint32_t{scratch[c * 3U]} << 16U) |
+                                         (std::uint32_t{scratch[c * 3U + 1U]} << 8U) | scratch[c * 3U + 2U];
+            if (packed == 0U) {
+                continue;
+            }
+            std::uint8_t code = 0;
+            for (const auto& e : table) {
+                if (e.first == packed) {
+                    code = e.second;
+                }
+            }
+            if (code == 0) {
+                throw std::runtime_error("draw_land_moods drew a colour the viewer cannot decode at cell " +
+                                         std::to_string(c));
+            }
+            cells.push_back(static_cast<std::uint32_t>(c));
+            codes.push_back(code);
+        }
+    }
+    const bool changed = cells != mood_cells_ || codes != mood_codes_ || n != mood_n_;
+    mood_cells_ = std::move(cells);
+    mood_codes_ = std::move(codes);
+    mood_n_ = n;
+    return changed;
+}
+
+std::string HistoryState::land_mood_text(std::int64_t x, std::int64_t y) const {
+    if (!land_moods_drawn()) {
+        return {};
+    }
+    const std::int64_t n = moods_->map_size();
+    if (x < 0 || y < 0 || x >= n || y >= n) {
+        return {};
+    }
+    const auto xi = static_cast<std::int32_t>(x), yi = static_cast<std::int32_t>(y);
+    const std::vector<std::int64_t> ids = moods_->at_cell(xi, yi, year_);
+    std::string text;
+    std::size_t shown = 0;
+    for (const std::int64_t id : ids) {
+        if (shown == 3) {
+            text += "; and " + std::to_string(ids.size() - shown) + " more";
+            break;
+        }
+        const worldgen::inspect::LandMoodRow* m = moods_->row(id);
+        if (m == nullptr) {
+            continue;
+        }
+        text += "; mood: " + std::string(worldgen::inspect::mood_word(m->mood)) + " (" +
+                std::string(worldgen::inspect::mood_source_word(m->source)) + ", " + std::to_string(m->from_year) +
+                (m->to_year ? " to " + std::to_string(*m->to_year) : std::string()) + ")";
+        ++shown;
+    }
+    if (moods_->mood_at(xi, yi, year_).core) {
+        text += "; blighted waste";
+    }
+    return text;
+}
+
+std::vector<std::int64_t> HistoryState::foci_shown() const {
+    std::vector<std::int64_t> out;
+    if (!land_moods_drawn()) {
+        return out;
+    }
+    for (const std::int64_t id : moods_->foci()) {
+        const worldgen::inspect::LandMoodRow* m = moods_->row(id);
+        if (m != nullptr && m->from_year <= year_ && (!m->to_year || year_ < *m->to_year)) {
+            out.push_back(id);
+        }
+    }
+    return out;
+}
+
+std::int64_t HistoryState::creature_from_year(std::int64_t id) const {
+    const worldgen::inspect::CreaturePlaceRow* p = creatures_ ? creatures_->place(id) : nullptr;
+    if (p == nullptr || !loaded()) {
+        return 0;
+    }
+    std::int64_t from = 0;
+    if (const worldgen::history::HistoryView::Event* e = history_->view.event(p->event); e != nullptr) {
+        from = std::max(from, e->row.year);
+    }
+    if (p->site != 0 && sites_) {
+        if (const worldgen::inspect::SiteRow* s = sites_->row(p->site); s != nullptr) {
+            from = std::max(from, s->origin_year);
+        }
+    }
+    return from;
+}
+
+std::vector<std::int64_t> HistoryState::creatures_shown() const {
+    std::vector<std::int64_t> out;
+    if (!creatures_drawn()) {
+        return out;
+    }
+    for (const worldgen::inspect::CreaturePlaceRow& p : creatures_->places()) {
+        if (creature_from_year(p.id) <= year_) {
+            out.push_back(p.id);
+        }
+    }
+    return out;
+}
+
+std::string HistoryState::focus_text(std::int64_t id) const {
+    const worldgen::inspect::LandMoodRow* m = moods_ ? moods_->row(id) : nullptr;
+    if (m == nullptr) {
+        return {};
+    }
+    std::string text = "fae " + std::string(worldgen::inspect::mood_source_word(m->source)) + " of the fae wood";
+    if (m->cause != 0) {
+        const std::optional<std::string> name = region_name(m->cause);
+        text += " of " + (name ? *name : "region " + std::to_string(m->cause));
+    }
+    return text + ", since " + std::to_string(m->from_year);
+}
+
+std::string HistoryState::creature_text(std::int64_t id) const {
+    const worldgen::inspect::CreaturePlaceRow* p = creatures_ ? creatures_->place(id) : nullptr;
+    if (p == nullptr || !moods_ || !sites_) {
+        return {};
+    }
+    return worldgen::inspect::creature_why_text(*creatures_, *sites_, *moods_, *p);
+}
+
+std::string HistoryState::occupant_text(std::int64_t site) const {
+    if (!creatures_ || !moods_ || !sites_) {
+        return {};
+    }
+    const worldgen::inspect::Occupant o = creatures_->occupant_of(site);
+    if (o.type != 8) {
+        return {};
+    }
+    const std::string why = creature_text(o.id);
+    return why.empty() ? std::string() : "; creatures: " + why;
 }
 
 // --- Spellbooks (spec P6-06 12) -----------------------------------------------

@@ -73,6 +73,13 @@
 #                                 plan with sliver 2)
 #   chronicle_left chronicle_plundered chronicle_carried
 #                                 Q3 (a chronicle row of state 2, 3 or 4)
+#   mood_corrupted mood_enchanted mood_hallowed fae_wood focus_ring focus_grove focus_spring blight_core
+#                                 P6-08a MD0 to MD2 (land_mood rows of mood 1 to 3, of source 8,
+#                                 13, 14, 15, and of source 1 with a core)
+#   creature_tenant creature_successor creature_haunt creature_wild creature_crossing
+#   creature_gentle creature_floor
+#                                 CR0 to CR3 (creature_place rows of role 1 to 5, of a kind with
+#                                 temper wary or friendly, of floor 1)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
 #                                 shipped data no world has one, so scan with the data root
 #                                 worldgen/tests/data/ferry)
@@ -163,6 +170,29 @@ for sql, w in (("SELECT count(*) FROM site_plan WHERE veil > 0", "veiled"),
 for st, w in ((2, "chronicle_left"), (3, "chronicle_plundered"), (4, "chronicle_carried")):
     if db.execute("SELECT count(*) FROM chronicle WHERE state = ?", (st,)).fetchone()[0]:
         words.append(w)
+# P6-08a 19: land moods and creatures of place (MD0 to MD2, CR0 to CR3).
+def has(sql, *a):
+    try:
+        return db.execute(sql, a).fetchone()[0] > 0
+    except sqlite3.Error:
+        return False
+for m, w in ((1, "mood_corrupted"), (2, "mood_enchanted"), (3, "mood_hallowed")):
+    if has("SELECT count(*) FROM land_mood WHERE mood = ?", m):
+        words.append(w)
+if has("SELECT count(*) FROM land_mood WHERE source = 8"):
+    words.append("fae_wood")
+for s, w in ((13, "focus_ring"), (14, "focus_grove"), (15, "focus_spring")):
+    if has("SELECT count(*) FROM land_mood WHERE source = ?", s):
+        words.append(w)
+if has("SELECT count(*) FROM land_mood WHERE source = 1 AND core > 0"):
+    words.append("blight_core")
+for r, w in ((1, "tenant"), (2, "successor"), (3, "haunt"), (4, "wild"), (5, "crossing")):
+    if has("SELECT count(*) FROM creature_place WHERE role = ?", r):
+        words.append("creature_" + w)
+if has("SELECT count(*) FROM creature_place p JOIN creature_kind k ON k.id = p.kind WHERE k.temper IN (2, 3)"):
+    words.append("creature_gentle")
+if has("SELECT count(*) FROM creature_place WHERE floor = 1"):
+    words.append("creature_floor")
 print(largest, near, *words)
 PY
 )

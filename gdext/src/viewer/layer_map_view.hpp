@@ -263,6 +263,11 @@ public:
     [[nodiscard]] std::vector<MarkRingDrawItem> mark_ring_draw_items() const;
     [[nodiscard]] const std::vector<MarkRing>& mark_rings() const noexcept { return mark_rings_; }
     [[nodiscard]] std::size_t mark_overlay_cells() const noexcept { return mark_cells_.size(); }
+    // P6-08a 18: the land-mood overlay (HistoryState::mood_cells and
+    // mood_codes), applied as mood_pixel before the land marks, in the tiles
+    // and in the smooth view's colour strip.
+    void set_mood_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& codes, uint32_t side);
+    [[nodiscard]] std::size_t mood_overlay_cells() const noexcept { return mood_cells_.size(); }
     // P6-05 15.1: whether the grouped form is shown at the current zoom.
     [[nodiscard]] bool site_groups_shown() const noexcept { return zoom_ < SITE_GROUP_ZOOM; }
     // The group labels _draw draws at the current zoom: (entry index, text),
@@ -407,6 +412,9 @@ private:
     std::vector<uint32_t> route_cells_;  // P6-03 18
     std::vector<uint8_t> route_rgb_;
     uint32_t route_side_ = 0;
+    std::vector<uint32_t> mood_cells_;  // P6-08a 18
+    std::vector<uint8_t> mood_codes_;
+    uint32_t mood_side_ = 0;
     std::vector<uint32_t> mark_cells_;  // P6-05 16
     std::vector<uint8_t> mark_tints_;
     std::vector<MarkRing> mark_rings_;     // P6-06a 15.1

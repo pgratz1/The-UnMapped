@@ -191,6 +191,8 @@ public:
     [[nodiscard]] godot::CheckBox* mark_tombs() const noexcept { return mark_tombs_; }
     [[nodiscard]] godot::CheckBox* mark_dens() const noexcept { return mark_dens_; }
     [[nodiscard]] godot::CheckBox* mark_land_marks() const noexcept { return mark_land_marks_; }
+    [[nodiscard]] godot::CheckBox* mark_moods() const noexcept { return mark_moods_; }          // P6-08a 19
+    [[nodiscard]] godot::CheckBox* mark_creatures() const noexcept { return mark_creatures_; }
     [[nodiscard]] godot::CheckBox* mark_plans() const noexcept { return mark_plans_; }  // P6-08 22
     [[nodiscard]] godot::CheckBox* mark_veil() const noexcept { return mark_veil_; }    // P6-08c 11
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
@@ -396,6 +398,8 @@ private:
     godot::CheckBox* mark_tombs_ = nullptr;         // P6-04 17: tombs, barrows and graves
     godot::CheckBox* mark_dens_ = nullptr;          // P6-04a 16
     godot::CheckBox* mark_land_marks_ = nullptr;    // P6-05 16
+    godot::CheckBox* mark_moods_ = nullptr;         // P6-08a 19
+    godot::CheckBox* mark_creatures_ = nullptr;
     godot::CheckBox* mark_plans_ = nullptr;         // P6-08 22
     godot::CheckBox* mark_veil_ = nullptr;          // P6-08c 11
     godot::ItemList* marker_legend_ = nullptr;
@@ -535,6 +539,13 @@ private:
     bool check_expect_carried_ = false;  // S8
     bool check_expect_lesser_ = false;   // S9
     bool check_expect_land_marks_ = false;  // P6-05 16
+    bool check_expect_moods_ = false;  // P6-08a 19
+    bool check_expect_fae_wood_ = false;
+    bool check_expect_blight_core_ = false;
+    bool check_expect_creatures_ = false;
+    bool check_expect_successor_ = false;
+    bool check_expect_crossing_ = false;
+    bool check_expect_gentle_ = false;
     bool check_expect_blight_mark_ = false;
     bool check_expect_region_mark_ = false;
     bool check_expect_refuge_mark_ = false;

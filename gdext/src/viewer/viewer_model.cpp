@@ -549,6 +549,8 @@ godot::String ViewerModel::describe_cell_with_routes(int64_t x, int64_t y, bool 
     }
     // P6-05 16: the land marks covering the cell at the year shown.
     text += history_.land_mark_text(x, y);
+    // P6-08a 19: the land moods holding the cell at the year shown.
+    text += history_.land_mood_text(x, y);
     // P6-07a 14.3: the cell's rock district, last.
     text += to_utf8(describe_rock(x, y));
     // P6-08 22: the plans holding the cell, last.
@@ -1098,6 +1100,10 @@ bool option_ref(worldgen::inspect::MarkerOptions& options, const godot::String& 
         out = &options.dens;
     } else if (name == "land_marks") {  // P6-05 16
         out = &options.land_marks;
+    } else if (name == "moods") {  // P6-08a 19: the land moods and the fae foci
+        out = &options.moods;
+    } else if (name == "creatures") {  // P6-08a 19
+        out = &options.creatures;
     } else {
         return false;
     }
@@ -1196,6 +1202,7 @@ void ViewerModel::update_markers() {
     bool marks_changed = false;
     try {
         marks_changed = history_.update_land_marks();
+        marks_changed = history_.update_land_moods() || marks_changed;  // P6-08a 19: the same signal
     } catch (const std::exception& e) {
         godot::UtilityFunctions::push_error(godot::String("ViewerModel: cannot draw the land marks: ") + e.what());
     }
@@ -1242,6 +1249,20 @@ void ViewerModel::rebuild_marker_order() {
         MarkerRef ref;
         ref.derived = true;
         ref.index = i;
+        marker_order_.push_back(ref);
+    }
+    // P6-08a 18: the fae foci, then the creature places, between the derived
+    // sites and the history glyphs (draw_creature_glyphs's place).
+    for (const std::int64_t id : history_.focus_markers()) {
+        MarkerRef ref;
+        ref.focus = true;
+        ref.mood_or_place = id;
+        marker_order_.push_back(ref);
+    }
+    for (const std::int64_t id : history_.creature_markers()) {
+        MarkerRef ref;
+        ref.creature = true;
+        ref.mood_or_place = id;
         marker_order_.push_back(ref);
     }
     for (std::size_t i = 0; i < m.passes.size(); ++i) {
@@ -1295,6 +1316,38 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["small"] = true;
         out["form"] = int64_t{1};  // drawn and hit below SITE_GROUP_ZOOM only
         out["count"] = static_cast<int64_t>(g.members.size());
+        return out;
+    }
+    if (ref.focus) {  // P6-08a 18: glyph 35 at the focus cell
+        const worldgen::inspect::LandMoodRow* row = history_.land_mood_index()->row(ref.mood_or_place);
+        out["type"] = "focus";
+        out["id"] = ref.mood_or_place;
+        out["x"] = row->x;
+        out["y"] = row->y;
+        out["glyph"] = "focus";
+        out["fill"] = rgb_of(worldgen::inspect::MOOD_COLOUR_ENCHANTED);
+        out["capital"] = false;
+        out["small"] = true;
+        return out;
+    }
+    if (ref.creature) {  // P6-08a 18: glyph 34, a place at a site at its cell + (6, 6)
+        const worldgen::inspect::CreatureIndex& index = *history_.creature_index();
+        const worldgen::inspect::CreaturePlaceRow* row = index.place(ref.mood_or_place);
+        const worldgen::inspect::CreatureKindRow* kind = index.kind(row->kind);
+        const int temper = kind != nullptr ? kind->temper : 1;
+        const int64_t off = row->site != 0 ? worldgen::inspect::CREATURE_SITE_OFFSET : 0;
+        out["type"] = "creature";
+        out["id"] = ref.mood_or_place;
+        out["x"] = row->x + off;
+        out["y"] = row->y + off;
+        out["cell_x"] = row->x;
+        out["cell_y"] = row->y;
+        out["glyph"] = "creature";
+        out["fill"] = rgb_of(temper == 3   ? worldgen::inspect::CREATURE_FRIENDLY
+                             : temper == 2 ? worldgen::inspect::CREATURE_WARY
+                                           : worldgen::inspect::CREATURE_HOSTILE);
+        out["capital"] = false;
+        out["small"] = true;
         return out;
     }
     if (ref.derived) {  // P6-04 16.1, 17
@@ -1470,6 +1523,10 @@ godot::Dictionary ViewerModel::get_marker_glyph(const godot::String& name) {
 
 godot::String ViewerModel::describe_land_marks(int64_t x, int64_t y) const {
     return to_godot(history_.land_mark_text(x, y));
+}
+
+godot::String ViewerModel::describe_land_moods(int64_t x, int64_t y) const {
+    return to_godot(history_.land_mood_text(x, y));
 }
 
 godot::String ViewerModel::describe_rock(int64_t x, int64_t y) const {
@@ -1662,6 +1719,12 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
     }
     if (ref.derived) {  // P6-04 17
         return to_godot(history_.derived_site_text(history_.derived_sites()[ref.index]));
+    }
+    if (ref.focus) {  // P6-08a 19
+        return to_godot(history_.focus_text(ref.mood_or_place));
+    }
+    if (ref.creature) {  // P6-08a 19
+        return to_godot(history_.creature_text(ref.mood_or_place));
     }
     if (ref.type == MarkerType::pass) {
         const auto& p = m.passes[ref.index];
@@ -1865,6 +1928,23 @@ godot::Array ViewerModel::get_marker_legend() const {
             rgb_of(worldgen::inspect::land_mark_pixel(land, 5, true, false)));
         ground(land);
     }
+    // P6-08a 19: the three moods (an edge tint on the map's land), the
+    // blighted waste, the fae focus and the three tempers.
+    if (options.moods && history_.land_mood_index() != nullptr && history_.land_mood_index()->has_moods()) {
+        for (int mood = 1; mood <= 3; ++mood) {
+            const std::string label = std::string(worldgen::inspect::mood_word(mood)) + " ground";
+            row(label.c_str(), "land mark", rgb_of(mood_pixel(land, static_cast<std::uint8_t>(1 + 2 * (mood - 1)))));
+            ground(land);
+        }
+        row("blighted waste", "land mark", rgb_of(mood_pixel(land, 0x10U)));
+        ground(land);
+        row("fae focus", "focus", rgb_of(worldgen::inspect::MOOD_COLOUR_ENCHANTED));
+    }
+    if (options.creatures && history_.creature_index() != nullptr && history_.creature_index()->has_creatures()) {
+        row("hostile creature", "creature", rgb_of(worldgen::inspect::CREATURE_HOSTILE));
+        row("wary creature", "creature", rgb_of(worldgen::inspect::CREATURE_WARY));
+        row("friendly creature", "creature", rgb_of(worldgen::inspect::CREATURE_FRIENDLY));
+    }
     // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
     // on and the world has plans.
     if (plans_shown_ && plans_ && plans_->has_plans()) {
@@ -1955,6 +2035,7 @@ void ViewerModel::_bind_methods() {
     ClassDB::bind_method(D_METHOD("get_marker_glyph", "name"), &ViewerModel::get_marker_glyph);
     ClassDB::bind_method(D_METHOD("describe_marker", "index"), &ViewerModel::describe_marker);
     ClassDB::bind_method(D_METHOD("describe_land_marks", "x", "y"), &ViewerModel::describe_land_marks);
+    ClassDB::bind_method(D_METHOD("describe_land_moods", "x", "y"), &ViewerModel::describe_land_moods);
     ClassDB::bind_method(D_METHOD("describe_rock", "x", "y"), &ViewerModel::describe_rock);
     ClassDB::bind_method(D_METHOD("describe_plans", "x", "y"), &ViewerModel::describe_plans);
     ClassDB::bind_method(D_METHOD("get_marker_legend"), &ViewerModel::get_marker_legend);

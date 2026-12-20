@@ -299,6 +299,8 @@ void ViewerScreen::_ready() {
     mark_tombs_ = require<godot::CheckBox>("MarkTombs");
     mark_dens_ = require<godot::CheckBox>("MarkDens");
     mark_land_marks_ = require<godot::CheckBox>("MarkLandMarks");
+    mark_moods_ = require<godot::CheckBox>("MarkMoods");          // P6-08a 19
+    mark_creatures_ = require<godot::CheckBox>("MarkCreatures");
     mark_plans_ = require<godot::CheckBox>("MarkPlans");  // P6-08 22
     mark_veil_ = require<godot::CheckBox>("MarkVeil");    // P6-08c 11
     marker_legend_ = require<godot::ItemList>("MarkerLegend");
@@ -338,7 +340,7 @@ void ViewerScreen::_ready() {
              play_speed_ != nullptr && play_skip_quiet_ != nullptr && ticker_ != nullptr && ticker_lines_ != nullptr &&
              markers_toggle_ != nullptr && mark_faded_ != nullptr && mark_events_ != nullptr &&
              mark_passes_ != nullptr && mark_sites_ != nullptr && mark_shrines_ != nullptr &&
-             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && mark_plans_ != nullptr && mark_veil_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
+             mark_temples_ != nullptr && mark_artifacts_ != nullptr && mark_guild_houses_ != nullptr && mark_order_seats_ != nullptr && mark_harbours_ != nullptr && mark_roads_ != nullptr && mark_trails_ != nullptr && mark_sea_routes_ != nullptr && mark_old_roads_ != nullptr && mark_battlefields_ != nullptr && mark_tombs_ != nullptr && mark_dens_ != nullptr && mark_land_marks_ != nullptr && mark_moods_ != nullptr && mark_creatures_ != nullptr && mark_plans_ != nullptr && mark_veil_ != nullptr && faction_list_ != nullptr && marker_legend_ != nullptr && open_button_ != nullptr && open_dialog_ != nullptr && file_label_ != nullptr && layer_list_ != nullptr &&
              meta_tree_ != nullptr && map_view_ != nullptr && status_label_ != nullptr && cell_label_ != nullptr &&
              legend_title_ != nullptr && legend_list_ != nullptr && year_slider_ != nullptr &&
              year_marks_ != nullptr && year_field_ != nullptr && year_label_ != nullptr && year_counts_ != nullptr;
@@ -402,6 +404,10 @@ void ViewerScreen::_ready() {
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("dens")));
         mark_land_marks_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("land_marks")));
+        mark_moods_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("moods")));
+        mark_creatures_->connect(
+            "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("creatures")));
         mark_plans_->connect(
             "toggled", callable_mp(this, &ViewerScreen::on_marker_option_toggled).bind(godot::String("plans")));
         mark_veil_->connect(
@@ -576,6 +582,20 @@ void ViewerScreen::_ready() {
             check_expect_lesser_ = true;
         } else if (arg == "--expect-land-marks") {  // P6-05 16
             check_expect_land_marks_ = true;
+        } else if (arg == "--expect-moods") {  // P6-08a 19
+            check_expect_moods_ = true;
+        } else if (arg == "--expect-fae-wood") {
+            check_expect_fae_wood_ = true;
+        } else if (arg == "--expect-blight-core") {
+            check_expect_blight_core_ = true;
+        } else if (arg == "--expect-creatures") {
+            check_expect_creatures_ = true;
+        } else if (arg == "--expect-successor") {
+            check_expect_successor_ = true;
+        } else if (arg == "--expect-crossing") {
+            check_expect_crossing_ = true;
+        } else if (arg == "--expect-gentle") {
+            check_expect_gentle_ = true;
         } else if (arg == "--expect-blight-mark") {  // P6-05 16
             check_expect_blight_mark_ = true;
         } else if (arg == "--expect-region-mark") {  // P6-05 16
@@ -796,6 +816,13 @@ void ViewerScreen::run_check_deferred() {
     options.expect_carried = check_expect_carried_;
     options.expect_lesser = check_expect_lesser_;
     options.expect_land_marks = check_expect_land_marks_;
+    options.expect_moods = check_expect_moods_;  // P6-08a 19
+    options.expect_fae_wood = check_expect_fae_wood_;
+    options.expect_blight_core = check_expect_blight_core_;
+    options.expect_creatures = check_expect_creatures_;
+    options.expect_successor = check_expect_successor_;
+    options.expect_crossing = check_expect_crossing_;
+    options.expect_gentle = check_expect_gentle_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
     options.expect_refuge_mark = check_expect_refuge_mark_;
@@ -909,6 +936,7 @@ void ViewerScreen::push_markers() {
 void ViewerScreen::push_land_marks() {
     // P6-05 16: the land marks tinted into the map's cells, under the routes.
     const HistoryState& h = model_->history_state();
+    map_view_->set_mood_overlay(h.mood_cells(), h.mood_codes(), h.mood_map_size());  // P6-08a 18: under the marks
     map_view_->set_mark_overlay(h.mark_cells(), h.mark_tints(), h.mark_map_size(), h.mark_rings(), h.mark_slots());
 }
 
@@ -954,7 +982,7 @@ void ViewerScreen::update_marker_controls() {
     const bool enabled = available && model_->get_markers_enabled();
     markers_toggle_->set_pressed_no_signal(enabled);
     markers_toggle_->set_disabled(!available);
-    const std::array<std::pair<godot::CheckBox*, const char*>, 20> boxes{
+    const std::array<std::pair<godot::CheckBox*, const char*>, 22> boxes{
         {{mark_faded_, "faded"},
          {mark_events_, "events"},
          {mark_passes_, "passes"},
@@ -973,6 +1001,8 @@ void ViewerScreen::update_marker_controls() {
          {mark_tombs_, "tombs"},
          {mark_dens_, "dens"},  // P6-04a 16
          {mark_land_marks_, "land_marks"},  // P6-05 16
+         {mark_moods_, "moods"},  // P6-08a 19
+         {mark_creatures_, "creatures"},
          {mark_plans_, "plans"},  // P6-08 22
          {mark_veil_, "veil"}}};  // P6-08c 11
     const bool sites = enabled && model_->get_marker_option("sites");

@@ -190,6 +190,18 @@ struct ViewerCheckOptions {
     // --expect-region-mark (L2), --expect-refuge-mark (L3),
     // --expect-site-group (S5), --expect-burial-offset (S6). Without them the
     // checks run on what the world has.
+    // P6-08a 19: --expect-moods (MD0), --expect-fae-wood (MD1),
+    // --expect-blight-core (MD2), --expect-creatures (CR0),
+    // --expect-successor (CR1), --expect-crossing (CR2), --expect-gentle
+    // (CR3). Without them the checks run on what the world has and report a
+    // missing witness as a note.
+    bool expect_moods = false;
+    bool expect_fae_wood = false;
+    bool expect_blight_core = false;
+    bool expect_creatures = false;
+    bool expect_successor = false;
+    bool expect_crossing = false;
+    bool expect_gentle = false;
     bool expect_land_marks = false;
     bool expect_blight_mark = false;
     bool expect_region_mark = false;

@@ -1,4 +1,5 @@
 #include "viewer/layer_map_view.hpp"
+#include "viewer/history_state.hpp"
 
 #include <algorithm>
 #include <array>
@@ -400,13 +401,30 @@ void LayerMapView::upload_tiles(bool changed_only) {
     // order), then (P6-03 18) the route overlay replaces its cells' bytes.
     const bool marks = !mark_cells_.empty() && mark_side_ == width && mark_side_ == height &&
                        mark_tints_.size() == mark_cells_.size() * 4U;
+    // P6-08a 18: the land moods under the land marks.
+    const bool moods = !mood_cells_.empty() && mood_side_ == width && mood_side_ == height &&
+                       mood_codes_.size() == mood_cells_.size();
     // P6-05a: at or above VECTOR_ZOOM the routes are drawn in screen space
     // and left out of the tiles.
     tiles_vector_ = routes_in_screen_space();
     const bool routes = !tiles_vector_ && !route_cells_.empty() && route_side_ == width && route_side_ == height &&
                         route_rgb_.size() == route_cells_.size() * 3U;
-    if (marks || routes) {
+    if (moods || marks || routes) {
         composed_.assign(bytes, bytes + width * height * 3U);
+    }
+    if (moods) {
+        for (std::size_t i = 0; i < mood_cells_.size(); ++i) {
+            const std::size_t at = static_cast<std::size_t>(mood_cells_[i]) * 3U;
+            if (at + 3U > composed_.size()) {
+                continue;
+            }
+            const worldgen::inspect::Rgb out = mood_pixel(
+                worldgen::inspect::Rgb{composed_[at], composed_[at + 1U], composed_[at + 2U]}, mood_codes_[i]);
+            composed_[at] = out.r;
+            composed_[at + 1U] = out.g;
+            composed_[at + 2U] = out.b;
+        }
+        bytes = composed_.data();
     }
     if (marks) {
         for (std::size_t i = 0; i < mark_cells_.size(); ++i) {
@@ -542,6 +560,20 @@ void LayerMapView::compose_smooth() {
         o[9] = static_cast<uint8_t>(group >> 8U);
         o[10] = 0;
         o[11] = 255;
+    }
+    // P6-08a 18: the land moods in the colour strip, before the land marks.
+    if (mood_side_ == m.width && mood_side_ == m.height && mood_codes_.size() == mood_cells_.size()) {
+        for (std::size_t k = 0; k < mood_cells_.size(); ++k) {
+            const std::size_t at = static_cast<std::size_t>(mood_cells_[k]) * 12U;
+            if (at + 12U > smooth_next_.size()) {
+                continue;
+            }
+            const worldgen::inspect::Rgb out = mood_pixel(
+                worldgen::inspect::Rgb{smooth_next_[at], smooth_next_[at + 1U], smooth_next_[at + 2U]}, mood_codes_[k]);
+            smooth_next_[at] = out.r;
+            smooth_next_[at + 1U] = out.g;
+            smooth_next_[at + 2U] = out.b;
+        }
     }
     if (mark_side_ == m.width && mark_side_ == m.height && mark_smooth_.size() == mark_cells_.size() * 4U) {
         for (std::size_t k = 0; k < mark_cells_.size(); ++k) {
@@ -798,6 +830,20 @@ void LayerMapView::set_route_overlay(const std::vector<uint32_t>& cells, const s
     route_cells_ = cells;
     route_rgb_ = rgb;
     route_side_ = side;
+    if (image_.is_valid() && !tiles_.empty()) {
+        upload_tiles(true);
+        queue_redraw();
+    }
+}
+
+void LayerMapView::set_mood_overlay(const std::vector<uint32_t>& cells, const std::vector<uint8_t>& codes,
+                                    uint32_t side) {
+    if (cells == mood_cells_ && codes == mood_codes_ && side == mood_side_) {
+        return;
+    }
+    mood_cells_ = cells;
+    mood_codes_ = codes;
+    mood_side_ = side;
     if (image_.is_valid() && !tiles_.empty()) {
         upload_tiles(true);
         queue_redraw();

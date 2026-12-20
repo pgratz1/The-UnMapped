@@ -97,7 +97,7 @@ void check_window_fit(ViewerScreen& screen, const CheckExpect& expect) {
         screen.mark_shrines(),     screen.mark_temples(),     screen.mark_guild_houses(), screen.mark_order_seats(),
         screen.mark_harbours(),    screen.mark_roads(),       screen.mark_trails(),      screen.mark_sea_routes(),
         screen.mark_old_roads(),   screen.mark_battlefields(), screen.mark_tombs(),       screen.mark_dens(),
-        screen.mark_land_marks(),  screen.mark_artifacts()};
+        screen.mark_land_marks(),  screen.mark_moods(),      screen.mark_creatures(),   screen.mark_artifacts()};
     std::vector<bool> was;
     for (godot::CheckBox* b : boxes) {
         was.push_back(b->is_pressed());

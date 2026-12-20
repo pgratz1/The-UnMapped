@@ -27,9 +27,11 @@
 
 #include "worldgen/db/reader.hpp"
 #include "worldgen/history/timeline.hpp"
+#include "worldgen/inspect/creature_index.hpp"
 #include "worldgen/inspect/geography.hpp"
 #include "worldgen/inspect/hook_index.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/layer_catalogue.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
@@ -66,6 +68,11 @@ struct TerritoryLayers {
 // nullopt for a key or name outside them.
 [[nodiscard]] std::string marker_glyph_name(worldgen::inspect::GlyphKey key);
 [[nodiscard]] std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view name);
+// P6-08a 18: the pixel of a land-mood overlay cell over base: code bits 0 to
+// 3 the tint (0 none; 1 + 2 (mood - 1) at 10 of 16, 2 + 2 (mood - 1) at 6 of
+// 16), bit 4 the blight core (MOOD_COLOUR_CORE at 10 of 16, after the tint),
+// each by draw_land_moods's blend (c (16 - a) + t a + 8) div 16.
+[[nodiscard]] worldgen::inspect::Rgb mood_pixel(worldgen::inspect::Rgb base, std::uint8_t code) noexcept;
 // P5-06 6.10: the display name of figure `id` (worldgen's
 // figure_display_name of its row), "figure <id>" when the world lacks it.
 [[nodiscard]] std::string figure_display_name(const worldgen::history::LoadedHistory& history, std::int64_t id);
@@ -456,6 +463,62 @@ public:
     // the whole region"; empty for an id the index lacks.
     [[nodiscard]] std::string land_mark_place_text(std::int64_t id) const;
 
+    // --- Land moods and creatures of place (spec P6-08a 18, 19) ---------------
+    // Through worldgen's readers (LandMoodIndex::load after the land marks,
+    // CreatureIndex::load after it); a failure leaves the rest loaded, with
+    // worldgen's code and message.
+    [[nodiscard]] const worldgen::inspect::LandMoodIndex* land_mood_index() const noexcept {
+        return moods_ ? &*moods_ : nullptr;
+    }
+    [[nodiscard]] const worldgen::inspect::CreatureIndex* creature_index() const noexcept {
+        return creatures_ ? &*creatures_ : nullptr;
+    }
+    [[nodiscard]] const std::string& moods_error_code() const noexcept { return moods_error_code_; }
+    [[nodiscard]] const std::string& moods_error_message() const noexcept { return moods_error_message_; }
+    [[nodiscard]] const std::string& creatures_error_code() const noexcept { return creatures_error_code_; }
+    [[nodiscard]] const std::string& creatures_error_message() const noexcept { return creatures_error_message_; }
+    // Moods drawn: markers available and on, the option moods on, an index
+    // with rows. Creatures drawn likewise with the option creatures.
+    [[nodiscard]] bool land_moods_drawn() const noexcept;
+    [[nodiscard]] bool creatures_drawn() const noexcept;
+    // worldgen's draw_land_moods for Y with the current options (scale 1);
+    // nothing when land_moods_drawn() is false.
+    void draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // worldgen's draw_creature_glyphs for Y with the current options (scale 1).
+    void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height) const;
+    // Recomputes the mood overlay of Y: draw_land_moods over a black buffer,
+    // each tinted cell decoded exactly into its mood_pixel code. True when
+    // the overlay differs from the one before.
+    bool update_land_moods();
+    [[nodiscard]] const std::vector<std::uint32_t>& mood_cells() const noexcept { return mood_cells_; }
+    [[nodiscard]] const std::vector<std::uint8_t>& mood_codes() const noexcept { return mood_codes_; }
+    [[nodiscard]] std::uint32_t mood_map_size() const noexcept { return mood_n_; }
+    // 19: "; mood: <mood word> (<source word>, <from_year>[ to <to_year>])"
+    // per row holding at Y over (x, y), ascending id, at most three, then
+    // "; and <k> more", then "; blighted waste" in a C1 core. Empty when
+    // moods are not drawn.
+    [[nodiscard]] std::string land_mood_text(std::int64_t x, std::int64_t y) const;
+    // The foci holding at Y (F1 to F3 rows), ascending id, while moods are drawn.
+    [[nodiscard]] std::vector<std::int64_t> foci_shown() const;
+    // The creature places shown at Y (14.2: from the latest of the year of
+    // event and the site's origin_year), ascending id, while creatures are drawn.
+    [[nodiscard]] std::vector<std::int64_t> creatures_shown() const;
+    // The foci and creature places of the current marker set (computed by
+    // update_markers with foci_shown and creatures_shown; a change of either
+    // is a change of the markers).
+    [[nodiscard]] const std::vector<std::int64_t>& focus_markers() const noexcept { return focus_current_; }
+    [[nodiscard]] const std::vector<std::int64_t>& creature_markers() const noexcept { return creature_current_; }
+    // The year from which place id is shown (14.2).
+    [[nodiscard]] std::int64_t creature_from_year(std::int64_t id) const;
+    // A focus glyph's hover: "fae <ring|grove|spring> of the fae wood of
+    // <region name at Y>, since <from_year>".
+    [[nodiscard]] std::string focus_text(std::int64_t id) const;
+    // A creature glyph's hover: worldgen's creature_why_text.
+    [[nodiscard]] std::string creature_text(std::int64_t id) const;
+    // 19: the occupant of a dungeon when it is a creature place (tenant or
+    // successor): "; creatures: <creature_why_text>"; empty otherwise.
+    [[nodiscard]] std::string occupant_text(std::int64_t site) const;
+
     // --- Spellbooks (spec P6-06 12) -------------------------------------------
     // The copies of the books through worldgen's one reader
     // (SpellbookIndex::load), read after the land marks. A failure leaves
@@ -620,6 +683,16 @@ private:
     // The overlay's key: (marks in force, old marks, drawn); -1 none yet.
     std::array<std::int64_t, 3> mark_key_{-1, -1, -1};
     // P6-06 12: the copies of the books.
+    std::optional<worldgen::inspect::LandMoodIndex> moods_;       // P6-08a 19
+    std::optional<worldgen::inspect::CreatureIndex> creatures_;
+    std::string moods_error_code_, moods_error_message_;
+    std::string creatures_error_code_, creatures_error_message_;
+    std::vector<std::uint32_t> mood_cells_;
+    std::vector<std::uint8_t> mood_codes_;
+    std::uint32_t mood_n_ = 0;
+    std::vector<std::int64_t> mood_key_{-1};
+    std::vector<std::int64_t> focus_current_;
+    std::vector<std::int64_t> creature_current_;
     std::optional<worldgen::inspect::SpellbookIndex> spellbooks_;
     std::string spellbooks_error_code_;
     std::string spellbooks_error_message_;

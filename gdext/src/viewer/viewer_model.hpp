@@ -214,6 +214,8 @@ public:
     // P6-05 16: the land-mark part of a hover at (x, y) ("; marked: ..."),
     // which the screen appends to a marker's text; describe_cell has it.
     [[nodiscard]] godot::String describe_land_marks(int64_t x, int64_t y) const;
+    // P6-08a 19: the land-mood part of a cell's hover at Y (HistoryState::land_mood_text).
+    [[nodiscard]] godot::String describe_land_moods(int64_t x, int64_t y) const;
     // P6-07a 14.3: the rock part of a cell's hover, "; rock: <district
     // text>", the last part of describe_cell; empty without rock districts.
     [[nodiscard]] godot::String describe_rock(int64_t x, int64_t y) const;
@@ -520,6 +522,11 @@ private:
         // P6-05 15.1: a group of derived sites; index into
         // HistoryState::site_groups().
         bool group = false;
+        // P6-08a 19: a fae focus (a land_mood row id) or a creature place (a
+        // creature_place id), id in mood_or_place.
+        bool focus = false;
+        bool creature = false;
+        std::int64_t mood_or_place = 0;
     };
     // Recomputes the marker set (HistoryState::update_markers), rebuilds the
     // draw order and emits markers_changed when it differs.
