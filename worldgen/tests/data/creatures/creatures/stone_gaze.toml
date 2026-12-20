@@ -1,0 +1,16 @@
+# creatures-small fixture kind (P6-08a 23.4): wild on rock and height, on coasts and lake shores, water any with mood none.
+[creature.stone_gaze]
+name = "Stone gaze"
+plural = "stone gazes"
+noun = "a stone gaze of the high rock"
+nature = "monster"
+temper = "hostile"
+might = 400
+group_min = 1
+group_max = 1
+places = [
+  { anchor = "wild", weight = 400, height_min = 20, rock = ["bare", "boulder", "buttress", "pavement", "jointed", "scree"], min_cells = 8 },
+  { anchor = "wild", weight = 300, water = "coast", min_cells = 8 },
+  { anchor = "wild", weight = 200, water = "lake_shore", min_cells = 4 },
+  { anchor = "wild", weight = 100, water = "any", mood = "none", min_cells = 200 },
+]

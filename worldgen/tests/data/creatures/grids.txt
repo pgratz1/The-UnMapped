@@ -1,0 +1,456 @@
+# P6-08a hand grids (docs/specs/p6-08a-creatures-of-place.md r1, 23.2 items 2, 3 and 6; 23.4). Read by
+# worldgen/tests/reference/p6_08a_creatures_reference.py (`grids`, `selfcheck`, `golden`). Every `expect` line was
+# worked out by hand from the spec before the reference ran (the working is in the comments).
+#
+# Defaults of a grid: n 16, E 1000, seed 1, region 1 everywhere with seed (0, 0), biome 4 grassland, elevation 100
+# (4 m), water, river, lake and timber 0, rock district 1 of character 0, races 1 faerie and 2 orc, the shipped tunings
+# of 11.2 and 11.3, no creature kind.
+#
+# Lines: n N | e E | seed S | fill LAYER V | rect LAYER X0 Y0 X1 Y1 V | cell LAYER X Y V | region ID SX SY |
+#   district ID CHAR | civ ID RACE | god ID CAMP | control REGION FROM TO|- CIV EVENT |
+#   settlement ID X Y FOUNDER FOUNDED FOUNDING_EVENT RUINED|- RUIN_EVENT | census SID YEAR OWNER |
+#   site ID KIND X Y SETTLEMENT ORIGIN_YEAR ORIGIN_EVENT ENDED|- ENDING_EVENT ENDING |
+#   dsite ID KIND X Y SETTLEMENT ORIGIN_YEAR ORIGIN_EVENT | dungeon SITE ORIGIN ITYPE INHABITANT |
+#   prize ID SITE KIND SUBKIND REF SOURCE_EVENT | artifact ID GOD KIND | akind ID CLASS |
+#   holding ARTIFACT SEQ FROM TO|- STATE X Y EVENT | event ID YEAR KIND REGION SETTLEMENT |
+#   part EVENT SEQ ROLE ETYPE ID | value EVENT KEY V | mark ID KIND REGION X Y RADIUS YEAR EVENT STRENGTH |
+#   faction ID GOD | road ID TRACE ENDED|- ENDING_EVENT X,Y ... | plan SETTLEMENT AX AY CX CY |
+#   mt FIELD V | ct FIELD V | kind KEY NATURE TEMPER GMIN GMAX WORLD_MAX | rule KEY field=value ... (lists with +)
+# expect mood ID MOOD SOURCE PARENT REGION X Y RADIUS CORE GROUND FROM TO|- EVENT CAUSE STRENGTH
+# expect place ID KIND ROLE ANCHOR RULE SITE REF REGION X Y COUNT EVENT MOOD FLOOR
+# expect meta KEY V
+
+# C1 cores per strength and the max(1, ...) of a small radius; C2 to C5 from their marks (4.1).
+# cores: 30 x 250 div 1000 = 7; 50 x 350 div 1000 = 17; 80 x 450 div 1000 = 36; 3 x 250 div 1000 = 0 -> 1.
+grid blight-cores
+event 11 100 92 1 0
+event 12 200 92 1 0
+event 13 300 92 1 0
+event 14 400 92 1 0
+event 15 500 43 1 0
+event 16 600 108 1 0
+event 17 700 96 1 0
+event 18 800 112 1 0
+god 9 2
+artifact 1 9 1
+holding 1 1 800 - 4 6 14 18
+mark 1 8 1 4 4 30 100 11 1
+mark 2 8 1 8 8 50 200 12 2
+mark 3 8 1 12 12 80 300 13 3
+mark 4 8 1 2 13 3 400 14 1
+mark 5 8 1 0 0 0 500 15 700
+mark 6 8 1 3 9 5 600 16 40
+mark 7 8 1 10 3 6 700 17 900
+mark 8 8 1 6 14 4 800 18 0
+expect mood 1 1 1 0 1 4 4 30 7 0 100 - 11 1 1
+expect mood 2 1 1 0 1 8 8 50 17 0 200 - 12 2 2
+expect mood 3 1 1 0 1 12 12 80 36 0 300 - 13 3 3
+expect mood 4 1 1 0 1 2 13 3 1 0 400 - 14 4 1
+expect mood 5 1 2 0 1 0 0 0 0 0 500 - 15 5 700
+expect mood 6 1 3 0 1 3 9 5 0 0 600 - 16 6 40
+expect mood 7 1 4 0 1 10 3 6 0 0 700 - 17 7 900
+expect mood 8 1 5 0 1 6 14 4 0 0 800 - 18 8 0
+expect meta moods.foci_short 0
+expect meta moods.bless_unplaced 0
+end
+
+# C6 skipped when the artifact's C5 has the site's cell; C6 from the open holding's from_year; C7; N5 for a good god
+# and for no god. Order (4.6): (5, mark 1), (6, a1, s101), (7, s104), (12, a3, s103), (12, a4, s103).
+grid relics-at-rest
+god 1 2
+god 2 0
+artifact 1 1 1
+artifact 2 1 1
+artifact 3 2 1
+artifact 4 0 1
+dsite 101 16 3 3 0 500 31
+dsite 102 16 10 10 0 600 32
+dsite 103 13 5 12 0 300 33
+dsite 104 13 13 2 0 900 34
+dungeon 101 5 0 0
+dungeon 102 5 0 0
+dungeon 103 1 0 0
+dungeon 104 1 5 7
+prize 1 101 1 3 1 41
+prize 2 102 1 3 2 42
+prize 3 103 1 3 3 43
+prize 4 103 1 3 4 44
+holding 1 1 100 450 1 3 3 40
+holding 1 2 450 - 3 3 3 41
+holding 2 1 600 - 4 10 10 42
+holding 3 1 700 - 3 5 12 43
+holding 4 1 800 - 3 5 12 44
+event 42 600 112 1 0
+mark 1 8 1 10 10 4 600 42 0
+expect mood 1 1 5 0 1 10 10 4 0 0 600 - 42 1 0
+expect mood 2 1 6 0 1 3 3 4 0 0 450 - 41 1 0
+expect mood 3 1 7 0 1 13 2 3 0 0 900 - 34 104 0
+expect mood 4 2 12 0 1 5 12 3 0 0 700 - 43 3 0
+expect mood 5 2 12 0 1 5 12 3 0 0 800 - 44 4 0
+end
+
+# N1 (4.2): region 2 held by faeries 100-300, by orcs 300-500, by faeries 500-E: Y_f = 200 + 500 = 700, S = 200 before
+# the third row, y* = 500 + (400 - 200) = 700, event 53. Region 1 held by faeries 0-500 then orcs: Y_f = 500,
+# y* = 0 + 400 = 400, event 54; the wood stays after the faeries leave. No foci (focus_max 0).
+grid fae-wood-years
+region 2 8 8
+rect region 8 0 15 15 2
+fill biome 3
+civ 1 1
+civ 2 2
+control 1 0 500 1 54
+control 1 500 - 2 55
+control 2 100 300 1 51
+control 2 300 500 2 52
+control 2 500 - 1 53
+mt focus_max 0
+expect mood 1 2 8 0 1 0 0 0 0 1 400 - 54 1 500
+expect mood 2 2 8 0 2 8 8 0 0 1 700 - 53 2 700
+end
+
+# Foci (4.4): W = {A (3, 3), B (12, 12)}, n = min(3, 1 + 2 div 1) = 3. A: rise 4000 mm (not a ring), timber 200 (a
+# grove), no water near. B: flat (a ring), a river at (13, 12) (a spring). j 0 ring -> B; j 1 grove -> A (cheb 9 > 4);
+# j 2 spring: B within the gap, then ring B, grove A, all within the gap -> stop, foci_short = 3 - 2 = 1.
+grid foci
+cell biome 3 3 3
+cell biome 12 12 3
+cell elevation 3 3 200
+cell timber 3 3 200
+cell water 13 12 1
+cell river 13 12 3
+civ 1 1
+control 1 0 - 1 61
+mt fae_wood_cells 2
+mt focus_max 3
+mt focus_cells 1
+mt focus_gap_cells 4
+expect mood 1 2 8 0 1 0 0 0 0 1 400 - 61 1 1000
+expect mood 2 2 13 1 1 12 12 2 0 0 400 - 61 1 0
+expect mood 3 2 14 1 1 3 3 2 0 0 400 - 61 1 0
+expect meta moods.foci_short 1
+end
+
+# N2 (4.3) and N3: town 1 ruined at 600 (span 500, radius 4 + isqrt(10) = 7, from 200, to 600); town 2 passes to orcs
+# in the census of 700 (span 1000, radius 4 + isqrt(20) = 8, from 100, to 700); town 3 too young (span 50); town 4
+# open and faerie (span 800, radius 8, from 300); town 5 founded by orcs; town 6 lost to orcs at 150 before its mood
+# began at 200 (T-9: no row). The refuge of town 4 is an N3; the refuge of town 5 is not.
+grid fae-towns
+civ 1 1
+civ 2 2
+settlement 1 2 2 1 100 71 600 81
+settlement 2 6 6 1 0 72 - 0
+settlement 3 10 10 1 950 73 - 0
+settlement 4 13 3 1 200 74 - 0
+settlement 5 3 12 2 0 75 - 0
+settlement 6 12 12 1 100 76 - 0
+census 2 0 1
+census 2 300 1
+census 2 700 2
+census 2 800 1
+census 4 200 1
+census 4 500 1
+census 6 100 1
+census 6 150 2
+event 77 400 42 1 4
+event 78 400 42 1 5
+mark 1 7 1 13 3 9 400 77 600
+mark 2 7 1 3 12 9 400 78 600
+expect mood 1 2 9 0 1 2 2 7 0 0 200 600 71 1 500
+expect mood 2 2 9 0 1 6 6 8 0 0 100 700 72 2 1000
+expect mood 3 2 9 0 1 13 3 8 0 0 300 - 74 4 800
+expect mood 4 2 10 0 1 13 3 9 0 0 400 - 77 1 600
+end
+
+# H1 to H3 (4.1, 4.5): shrine 1 good and not profane; shrine 2 profane; shrine 3 neutral. Temple 4 of a good god
+# suppressed at 600 (span 500, radius 4 + isqrt(5) = 6, from 400, to 600); temple 5 of a neutral god abandoned (ending
+# 4, to NULL; span 800, radius 6); temple 6 of an evil god; temple 7 too young. Blessing 101 by its settlement column,
+# 102 by its settlement participant, 103 unplaced, 104 by an evil god (no row, not counted). The god is the event's
+# `actor` (T-8).
+grid hallowed
+god 1 0
+god 2 1
+god 3 2
+faction 1 1
+faction 2 2
+faction 3 3
+settlement 1 2 13 2 0 0 - 0
+settlement 2 8 13 2 0 0 - 0
+event 91 100 104 1 0
+part 91 1 actor 2 1
+value 91 profane 0
+event 92 110 104 1 0
+part 92 1 actor 2 1
+value 92 profane 1
+event 93 120 104 1 0
+part 93 1 actor 2 2
+value 93 profane 0
+site 1 5 2 2 0 100 91 - 0 0
+site 2 5 4 2 0 110 92 - 0 0
+site 3 5 6 2 0 120 93 - 0 0
+event 94 100 105 1 0
+part 94 1 faction 7 1
+event 96 100 105 1 0
+part 96 1 faction 7 2
+event 97 0 105 1 0
+part 97 1 faction 7 3
+event 98 800 105 1 0
+part 98 1 faction 7 1
+site 4 6 2 8 0 100 94 600 95 8
+site 5 6 6 8 0 100 96 900 99 4
+site 6 6 10 8 0 0 97 - 0 0
+site 7 6 12 8 0 800 98 - 0 0
+event 101 300 100 1 1
+part 101 1 actor 2 1
+event 102 310 100 1 0
+part 102 1 actor 2 2
+part 102 2 settlement 4 2
+event 103 320 100 1 0
+part 103 1 actor 2 1
+event 104 330 100 1 1
+part 104 1 actor 2 3
+expect mood 1 3 16 0 1 2 2 6 0 0 100 - 91 1 0
+expect mood 2 3 17 0 1 2 8 6 0 0 400 600 94 4 500
+expect mood 3 3 17 0 1 6 8 6 0 0 400 - 96 5 800
+expect mood 4 3 18 0 1 2 13 6 0 0 300 - 101 101 0
+expect mood 5 3 18 0 1 8 13 6 0 0 310 - 102 102 0
+expect meta moods.bless_unplaced 1
+end
+
+# N4: an ended tower (span 700 - 200 = 500) and an open one (span 1000 - 900 = 100).
+grid towers
+site 1 4 5 5 0 200 111 700 112 0
+site 2 4 10 10 0 900 113 - 0 0
+expect mood 1 2 11 0 1 5 5 5 0 0 200 - 111 1 500
+expect mood 2 2 11 0 1 10 10 5 0 0 900 - 113 2 100
+end
+
+# Anchors and roles (5, 5.2, 6.2): every fill 1000 and one candidate kind per site, so no draw decides; group_min =
+# group_max. Kinds by key order: 1 crawler, 2 crow, 3 golem, 4 spook, 5 thrall, 6 wardn, 7 wight.
+#   s1 lair over a fortress (origin 3), beasts (type 6): successor golem, event h(s) = its ending 204.
+#   s2 lair (origin 5) with a drawn kind (type 7): only the undead wight -> removed (role 2), no place.
+#   s3 a named monster (type 1): never a candidate.
+#   s4 a fallen temple with a dungeon (class sanctum), faction 1 of god 1 (good): tenant wardn, event 207.
+#   s5 a tower whose last 109/110 is a 110: standing empty, a haunt (no dungeon), event = origin 208.
+#   s6 a tower taken up again (last is a 109): no anchor.
+#   s7 a mine of depth 2 (ended): crawler (strength_min 2), event 218. s8 depth 1: no candidate.
+#   s9, s10 two ended towers in one cell: s9 gets spook; s10's only kind is within cheb 0 of s9's place -> none.
+#   s11 within 3 cells of the standing town 1: not clear. s12 within 1 cell of town 2's plan centre (2 + 160 div 16,
+#   20) = (12, 20). s13 at (23, 28): town 3's plan centre is 28 + (-17 div 16) = 28 - 2 = 26 (floor), cheb 3 -> not
+#   clear (a truncating division would give 27, cheb 4, clear).
+#   d101 a battlefield of 500 dead: haunt crow (strength_min 400). d102 150 dead: none.
+#   d103 a den holding two evil artifacts: anchors 7 and 12; thrall's relic rule; ref the smaller artifact 1, event its
+#   prize's source event 216; tenant.
+grid anchors
+n 32
+god 1 0
+god 3 2
+faction 1 1
+artifact 1 3 1
+artifact 2 3 1
+akind 1 1
+ct town_clear_cells 4
+ct kind_gap_cells 0
+ct successor_permille 1000
+ct fill_battlefield 1000
+ct fill_fortress 1000
+ct fill_mine 1000
+ct fill_lair 1000
+ct fill_den 1000
+ct fill_temple 1000
+ct fill_sanctum 1000
+ct fill_tower 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind crawler monster hostile 2 2 0
+rule crawler anchor=mine weight=600 strength_min=2
+kind crow beast wary 2 2 0
+rule crow anchor=battlefield weight=800 strength_min=400
+kind golem construct hostile 1 1 0
+rule golem anchor=fortress weight=500
+kind spook spirit hostile 1 1 0
+rule spook anchor=tower weight=400
+kind thrall warped hostile 3 3 0
+rule thrall anchor=relic weight=1000
+kind wardn holy wary 1 1 0
+rule wardn anchor=temple weight=500 camp=not_evil
+kind wight undead hostile 1 1 0
+rule wight anchor=lair weight=300
+settlement 1 23 11 0 0 0 - 0
+settlement 2 2 20 0 0 0 - 0
+settlement 3 28 28 0 0 0 - 0
+plan 2 2 20 160 0
+plan 3 28 28 -17 0
+event 201 500 22 1 0
+value 201 winner_dead 300
+value 201 loser_dead 200
+event 202 510 22 1 0
+value 202 winner_dead 100
+value 202 loser_dead 50
+dsite 101 11 2 2 0 500 201
+dsite 102 11 6 2 0 510 202
+site 1 1 10 2 0 100 203 400 204 1
+dungeon 1 3 6 9
+site 2 1 14 2 0 100 205 - 0 0
+dungeon 2 5 7 2
+site 3 1 18 2 0 100 230 - 0 0
+dungeon 3 3 1 5
+event 206 100 105 1 0
+part 206 1 faction 7 1
+site 4 6 22 2 0 100 206 700 207 8
+dungeon 4 4 0 0
+site 5 4 26 2 0 300 208 - 0 0
+event 209 400 109 1 0
+part 209 3 site 9 5
+event 210 600 110 1 0
+part 210 1 site 9 5
+site 6 4 2 10 0 300 211 - 0 0
+event 212 400 110 1 0
+part 212 1 site 9 6
+event 213 500 109 1 0
+part 213 3 site 9 6
+site 7 3 10 10 0 100 217 500 218 5
+dungeon 7 2 0 0
+event 219 200 93 1 0
+part 219 2 site 9 7
+value 219 depth 1
+event 220 300 93 1 0
+part 220 2 site 9 7
+value 220 depth 2
+site 8 3 14 10 0 100 221 - 0 0
+dungeon 8 2 0 0
+event 222 200 93 1 0
+part 222 2 site 9 8
+value 222 depth 1
+site 9 4 18 10 0 100 223 200 224 0
+site 10 4 18 10 0 150 225 250 226 0
+site 11 4 22 10 0 100 227 200 228 0
+site 12 4 13 21 0 100 229 200 231 0
+site 13 4 23 28 0 100 232 200 233 0
+dsite 103 16 6 10 0 600 214
+dungeon 103 5 0 0
+prize 1 103 1 1 2 215
+prize 2 103 1 1 1 216
+holding 1 1 600 - 3 6 10 216
+holding 2 1 600 - 3 6 10 215
+expect place 1 3 2 4 1 1 0 1 10 2 1 204 0 0
+expect place 2 6 1 8 1 4 0 1 22 2 1 207 0 0
+expect place 3 4 3 11 1 5 0 1 26 2 1 208 0 0
+expect place 4 1 1 5 1 7 0 1 10 10 2 218 0 0
+expect place 5 4 3 11 1 9 0 1 18 10 1 224 0 0
+expect place 6 2 3 1 1 101 0 1 2 2 2 201 0 0
+expect place 7 5 1 12 1 103 1 1 6 10 3 216 0 0
+expect meta creatures.floor_added 0
+end
+
+# Broken bridges (5.1, 6.3): road 1 (ended) crosses lake, lake, land, river class 5, river class 3, land, sea x3:
+# runs [lake, lake] -> index 1 (2, 5); [river 5] -> (4, 5); river 3 is below bridge_river_class 4; [sea x3] -> index 1
+# (8, 5). Road 2 is a ferry road (trace 4, T-14); road 3 is open.
+grid bridges
+cell water 1 5 2
+cell water 2 5 2
+cell water 4 5 1
+cell river 4 5 5
+cell water 5 5 1
+cell river 5 5 3
+cell water 7 5 3
+cell water 8 5 3
+cell water 9 5 3
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_crossing 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind drowned undead hostile 1 1 0
+rule drowned anchor=crossing weight=600
+road 1 1 800 301 0,5 1,5 2,5 3,5 4,5 5,5 6,5 7,5 8,5 9,5 10,5
+road 2 4 900 302 0,6 1,5 2,5 3,5
+road 3 1 - 0 0,5 1,5 2,5 3,5
+expect place 1 1 5 14 1 0 1 1 2 5 1 301 0 0
+expect place 2 1 5 14 1 0 1 1 4 5 1 301 0 0
+expect place 3 1 5 14 1 0 1 1 8 5 1 301 0 0
+end
+
+# Wild patches (6.4): patch_cells 8, four patches. Patch 0: five fen cells, mean (11 div 5, 11 div 5) = (2, 2), itself
+# a member. Patch 1: four fen cells at (8,0), (10,0), (8,2), (10,2), mean (9, 1), all at squared distance 2 -> the
+# smallest index (8, 0). The place's event is 0 (mood 0).
+grid wild-rep
+cell biome 1 1 12
+cell biome 2 1 12
+cell biome 1 2 12
+cell biome 2 2 12
+cell biome 5 5 12
+cell biome 8 0 12
+cell biome 10 0 12
+cell biome 8 2 12
+cell biome 10 2 12
+ct patch_cells 8
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_wild 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind wisp spirit wary 1 1 0
+rule wisp anchor=wild weight=500 biomes=fen min_cells=4
+expect place 1 1 4 13 1 0 0 1 2 2 1 0 0 0
+expect place 2 1 4 13 1 0 0 1 8 0 1 0 0 0
+end
+
+# Cap (6.5): world_max 1 at n 16 gives cap 1 x max(1, 256 div 1048576) = 1: the second tomb finds no candidate.
+grid cap
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_tomb 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind solo beast hostile 1 1 1
+rule solo anchor=tomb weight=100
+dsite 101 13 2 2 0 10 401
+dsite 102 13 10 10 0 20 402
+expect place 1 1 3 3 1 101 0 1 2 2 1 401 0 0
+end
+
+# The floor (6.6): fill_tomb 0, so pass S places nothing. Kinds 1 brute (hostile, w500) and 2 seer (wary, w100).
+# 1st: kinds and gentle short; both kinds have no place, so gentle first: seer at d101 (count group_min 1).
+# 2nd: kinds short: brute (no place) first, at d102 (count 2). 3rd: places short (2 < 3) but U is empty: stop.
+grid floor
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_tomb 0
+ct floor_places 3
+ct floor_kinds 2
+ct floor_gentle 1
+kind brute monster hostile 2 4 0
+rule brute anchor=tomb weight=500
+kind seer spirit wary 1 3 0
+rule seer anchor=tomb weight=100
+dsite 101 13 2 2 0 10 501
+dsite 102 13 10 10 0 20 502
+expect place 1 2 3 3 1 101 0 1 2 2 1 501 0 1
+expect place 2 1 3 3 1 102 0 1 10 10 2 502 0 1
+expect meta creatures.floor_added 2
+expect meta creatures.floor_short_places 1
+expect meta creatures.floor_short_kinds 0
+expect meta creatures.floor_short_gentle 0
+end
+
+# A wild rule of mood blight_core (7.1): core max(1, 4 x 450 div 1000) = 1, five core cells, mean (8, 8); the place's
+# mood is the C1 row (md1) and its event the row's event 601.
+grid blight-core-wild
+ct patch_cells 16
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_wild 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+event 601 100 92 1 0
+mark 1 8 1 8 8 4 100 601 3
+kind hound warped hostile 1 1 0
+rule hound anchor=wild weight=800 mood=blight_core min_cells=1
+expect mood 1 1 1 0 1 8 8 4 1 0 100 - 601 1 3
+expect place 1 1 4 13 1 0 0 1 8 8 1 601 1 0
+end

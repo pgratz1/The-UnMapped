@@ -1,0 +1,18 @@
+# creatures-small fixture kind (P6-08a 23.4): temple, shrine, sanctum (camp and profane in every value) and tower.
+[creature.fane_ward]
+name = "Fane ward"
+plural = "fane wards"
+noun = "a ward left by a fallen fane"
+nature = "holy"
+temper = "wary"
+might = 300
+group_min = 1
+group_max = 1
+places = [
+  { anchor = "temple", weight = 500, camp = "not_evil" },
+  { anchor = "temple", weight = 200, camp = "neutral", prize = ["relic", "staff"] },
+  { anchor = "shrine", weight = 400, profane = "no", camp = "good" },
+  { anchor = "shrine", weight = 100, profane = "yes" },
+  { anchor = "sanctum", weight = 300, camp = "evil" },
+  { anchor = "tower", weight = 300 },
+]

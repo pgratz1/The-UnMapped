@@ -1,0 +1,28 @@
+# creatures-small fixture (P6-08a 23.4): high fills, every successor, a small clear radius and gap, and the floor raised
+# so that it runs.
+[derive.creatures]
+patch_cells = 16
+town_clear_cells = 8
+kind_gap_cells = 8
+fill_battlefield = 1000
+fill_barrow = 1000
+fill_tomb = 1000
+fill_fortress = 1000
+fill_mine = 1000
+fill_lair = 1000
+fill_den = 1000
+fill_temple = 1000
+fill_shrine = 1000
+fill_sanctum = 1000
+fill_tower = 1000
+fill_crossing = 1000
+fill_wild = 100
+successor_permille = 1000
+prize_fit_permille = 3000
+new_kind_permille = 2000
+river_class_min = 2
+lake_cells_min = 16
+bridge_river_class = 3
+floor_places = 150
+floor_kinds = 6
+floor_gentle = 20
