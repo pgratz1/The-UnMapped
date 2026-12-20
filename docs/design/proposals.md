@@ -2764,3 +2764,15 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - **Think of dwarven and goblin places in three dimensions.** "Their equivalent of an open square would be a great hall carved underground I think. Also their quarters can be in multiple levels below each other. This can all come later but something to think about."
 - The lead's reading, for P6-09 (site plans) or a later stage: a plan part below ground gains a level; the square of a below-ground people is a great carved hall (a tall chamber, the place of gathering and market), with the governing hall and civic halls opening off it; dwellings are stacked in levels joined by stairs and shafts; the mine's levels of P5-07 (depths 1 to 3, the sealed gate) continue downward from the same structure. As built at 0.56.0 everything below ground is one flat level: galleries with rows of halls, and a square below drawn as a plot.
 - Status: recorded; not scheduled. To be taken up when P6-09 is specified.
+
+### Schema 32: kit character, governed towns, the faerie veil and no slivers (P6-08c), as built (2026-12-20)
+
+- From: lead (spec `docs/specs/p6-08b-richer-race-kits.md` r6, as built, with lead rulings L-C1 to L-C24; Paul's Q-P6-08c-1 to 3 and his answers of 2026-12-19)
+- Design section: 6 (world file), 7 (settlement plans), 4 (peoples), 12 (the 3D world builds towns from them)
+- Schema: `site_plan` gains `form` (1 hill hold, 2 mountain hold), the two veil distances and `sliver` (0 none, 1 moved, 2 steep ground, 3 old ruins ignored, 4 compact floor, 5 failed); `plan_kit` gains the kit fields of the new rules; plot uses 24 to 32 (dwellings, great building, governing house, guild hall, shop rows) and street use 8 (the link). Generator 0.56.0, world report v15, streams 171 and 172.
+- Every city and hold has a great building of its people and every town a governing house, a guild or two and shops, whatever history recorded (Paul, 2026-12-19). Local guilds are not the six great guilds. Most dwarves live below ground: a mountain hold shows only its gate (about 70% of mountain holds), and hill dwarves, about a quarter, build above ground. No world is forced to have a hill hold. Mines stay attached to their holds.
+- The faerie veil is stored as two distances per faerie plan (seen at all, seen plainly); what the player sees is the runtime's.
+- A plan too narrow for its floors moves by up to 240 m and keeps a link street to its old gate, or takes steeper ground. A reader that levels ground under a town must follow the plan centre, not the settlement's cell.
+- Lead rulings worth the design's notice: the share of plans moved far counts only plans moved by the sliver rule (L-C23); a bridge has the use of its street, the link included (L-C24).
+- For the design doc: section 7 may say that every town is governed and has guilds and shops, name the governing houses and great buildings of the six peoples, describe hill and mountain holds, the veil's two distances and the rule that no plan is a sliver.
+- Status: built and merged at 0.56.0. Next: P6-08a creatures of place, then P6-09 site plans.
