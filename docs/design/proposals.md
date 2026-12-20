@@ -3013,3 +3013,8 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Still open (Q-D20-8, Q-D20-9): the moon and its phases, and which seasonal looks come first.
 - What it means for the build: (a) P6-08a's spec gains the land-mood table beside the creatures of place (a schema bump with that stage); (b) a derived sky table, the constellations and the order of the tides, needs a stage of its own in P6 (the lead proposes P6-08d, after P6-08a; neither changes history); (c) the 3D track's later sky stage reads that table, and its clock moves from one fixed spring day to the 210-day year; (d) the governing-house names are labels in data only, so no text shown to a player should depend on them yet.
 
+### Creatures of place and land moods (P6-08a), Paul's answers of 2026-12-20
+
+- Paul accepted every recommendation of the spec's section 27 (Q-P6-08a-1 to 5): the roster of 27 kinds ships as listed (names are data); a fitting creature may take over a dungeon that earlier stages left to unnamed beasts or a drawn monster kind, never one held by a named monster, a horror, a cult or the restless dead; the wild starts sparse, with a floor of 12 creature places of 6 kinds, one not hostile, in every world; quest hooks for creatures wait for P6-10; hallowed ground comes from shrines of good gods, long-standing temples of gods not evil and places such a god blessed, enchanted ground from woods the faeries held long (which stay enchanted after they lose them), standing faerie towns, refuges, casters' towers and good relics at rest, and blighted waste is the dead core of a blight.
+- Status: decided; the as-built entry follows at the merge.
+

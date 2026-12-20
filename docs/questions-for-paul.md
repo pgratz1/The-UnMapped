@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 480, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 485, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -24,6 +24,12 @@ None.
 | Q-D20-9 | Which seasonal looks come first (Paul: "visible seasons later, cheap ones first")? | None yet; the 3D track proposes a list when it takes up seasons | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
 
 ## 2. Decided
+
+### P6-08a creatures of place and land moods (answered by Paul in the session, 2026-12-20)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-P6-08a-1 to 5 | Ship the roster of 27 creature kinds (1); a fitting creature may take over a dungeon guarded by unnamed beasts or a drawn kind, about six times in ten, never over a named monster, a horror, a cult or the restless dead (2); start sparse in the wild, about 25 wild places in a 1024 world, with a floor of 12 places of 6 kinds, one not hostile (3); quest hooks for creatures wait for P6-10 (4); the sources of hallowed and enchanted ground and the blight's dead core as stated (5) | Yes to each, as stated | Paul, 2026-12-20: "I agree with your recommendations" | `docs/specs/p6-08a-creatures-of-place.md` 27 |
 
 ### The third digest's open questions (answered by Paul in the design conversation, 2026-12-20; design doc at 64d73ade)
 
