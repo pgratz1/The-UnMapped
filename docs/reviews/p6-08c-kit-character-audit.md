@@ -157,10 +157,10 @@ Auditor: determinism-auditor. Change: `59cfca2f..7829330a` on `p6/08c-audit2`. T
   - Modes N, G and R call `rays()`, whose draws are keyed by (s, k) on `derive.plans.shape` and do not depend on C. Mode F draws nothing.
   - No new stream: the stream count is still 172, and the table has no sequential generator.
 - **Candidate order and ties.**
-  - The list (`plans_frame.cpp` 626) is built in fixed loops (r ascending, then k = 0..15), with exact `PlanVec` equality for de-duplication.
+  - The list (`plans_frame.cpp` 630) is built in fixed loops (r ascending, then k = 0..15), with exact `PlanVec` equality for de-duplication.
   - The key `std::array{-fill, |P|², index}` is compared lexicographically, and the index makes it a total order. So no tie depends on container order.
   - Within a step, the smallest key wins. Steps run in the spec's order (a), (b) with m = 2000..`sliver_grade_max`, (c), (d).
-  - The link gate (`link_gate`, 595) takes the smallest |G_g|², then the smaller ray. This is correct whatever the order of `gates_`.
+  - The link gate (`link_gate`, 582) takes the smallest |G_g|², then the smaller ray. This is correct whatever the order of `gates_`.
 - **State between candidates.**
   - `save`/`restore` covers `c_`, `gates_`, `k0_`, `wk_`, `r_`, `nominal_`, `v_` and `rays_cut`.
   - For a link test, `build_ring` and `field_gates` write `above_`, `b_`, `w_`, `k_`, `form_`, `gate_only_` and `out_.gate_only`. The evaluation resets the last three, and 10.0 step 3 rewrites the others before any read. No part is stored and the raster is not marked during the ladder.
@@ -184,7 +184,7 @@ Auditor: determinism-auditor. Change: `59cfca2f..7829330a` on `p6/08c-audit2`. T
 
 ### Advisories
 
-**D-A1. PL2 runs `plan_fill` on `cx`, `cy` and `radius` that no earlier check bounds** (`plan_checks.cpp` 211). For a plan with `sliver` 0 or 5, nothing bounds `cx`, `cy` or `radius` before PL2 calls `plan_sliver_test`. PL1 (`plan_checks.cpp` 133) tests neither the centre nor the radius. On a hand-edited file with values near 2^31 or above, `plan_cross` and `6284 * r_s * r_s` (`plans_access.cpp` 41, 44) overflow `int64`, which is undefined behaviour. The reader's verdict on such a file could then in principle differ between compilers. The same applies to `moved_m` and the report's `x * x + y * y` (`plan_index.cpp` 899, `plans_report.cpp` 240), though those run only after a successful load. Generated worlds are not affected. Action: before PL2, bound `|cx|` and `|cy|` by the PL3 point bound, and `radius` by `r_max` of the kind (or require `radius` = R_s from the pre-pass).
+**D-A1. PL2 runs `plan_fill` on `cx`, `cy` and `radius` that no earlier check bounds** (`plan_checks.cpp` 211). For a plan with `sliver` 0 or 5, nothing bounds `cx`, `cy` or `radius` before PL2 calls `plan_sliver_test`. PL1 (`plan_checks.cpp` 133) tests neither the centre nor the radius. On a hand-edited file with values near 2^31 or above, `plan_cross` and `6284 * r_s * r_s` (`plans_access.cpp` 41, 44) overflow `int64`, which is undefined behaviour. The reader's verdict on such a file could then in principle differ between compilers. The same applies to `moved_m` and the report's `x * x + y * y` (`plan_index.cpp` 900, `plans_report.cpp` 240), though those run only after a successful load. Generated worlds are not affected. Action: before PL2, bound `|cx|` and `|cy|` by the PL3 point bound, and `radius` by `r_max` of the kind (or require `radius` = R_s from the pre-pass).
 
 **D-A2. The separation-filter argument of 4.1 and 10.16.2 is not exact by a fraction of a metre** (`plans_frame.cpp` 169).
 - The filter keeps t when floor(D) < 2 × (Rcap_s + reach) + gap.
