@@ -1,6 +1,6 @@
 # P6-08b Richer race kits
 
-Status: **r4** (2026-12-19: [C] amended for Paul's answers to Q-P6-08c-1 to 3 and the lead's rulings L-C1 to L-C6; [B] unchanged; [D] gains legend rows only; the r4 delta is listed at the end, "Revision notes"). The sections marked **[B]** are as built and merged as stage P6-08b: generator **0.55.0**, schema **31**, world report **v14**, history report v23 unchanged, 170 streams, 23 `world-hashes.sh` cases. The sections marked **[C]** specify the next stage, **P6-08c** (generator **0.56.0**, schema **32**, world report **v15**, **172** streams), for an engineer and an independent test writer. The sections marked **[D]** specify the drawing stage **P6-08d** (no world byte changes), proposed as a split in section 0. Baseline of [C]: generator 0.55.0 as merged (`125cf395`). Baseline of [B]: generator 0.54.0 (P6-08 r4, as built), schema 30, world report v13. This text extends `docs/specs/p6-08-settlement-plans.md` (called **P6-08** below; "P6-08 9.4" means its section 9.4). Every rule of P6-08 holds unless a section here replaces it. It changes no history byte and no table or layer but `meta`, `plan_kit`, `site_plan` and `plan_part`.
+Status: **r5** (2026-12-19: one rule added to [C], **no settlement plan may be a sliver** (10.16), after Paul's review of two sliver plans; the lead's L-C19 is withdrawn, so PC12, PC15 and PC22 are hard for every plan; the r5 delta is listed at the end, "Revision notes"; r4 of the same day amended [C] for Paul's answers to Q-P6-08c-1 to 3 and the lead's rulings L-C1 to L-C6; [B] unchanged; [D] gains legend rows only). The sections marked **[B]** are as built and merged as stage P6-08b: generator **0.55.0**, schema **31**, world report **v14**, history report v23 unchanged, 170 streams, 23 `world-hashes.sh` cases. The sections marked **[C]** specify the next stage, **P6-08c** (generator **0.56.0**, schema **32**, world report **v15**, **172** streams), for an engineer and an independent test writer. The sections marked **[D]** specify the drawing stage **P6-08d** (no world byte changes), proposed as a split in section 0. Baseline of [C]: generator 0.55.0 as merged (`125cf395`). Baseline of [B]: generator 0.54.0 (P6-08 r4, as built), schema 30, world report v13. This text extends `docs/specs/p6-08-settlement-plans.md` (called **P6-08** below; "P6-08 9.4" means its section 9.4). Every rule of P6-08 holds unless a section here replaces it. It changes no history byte and no table or layer but `meta`, `plan_kit`, `site_plan` and `plan_part`.
 
 Read: P6-08 (all; its 31 (a) is the list of work), `docs/reviews/p6-08-settlement-plans-world-critic.md` (F1 to F6), `docs/reviews/p6-08-settlement-plans-audit.md` (A1, A2, A4), proposals "The faerie veil" and "Schema 30: settlement plans (P6-08)", design section 7 ("Style of built places", "Cities and villages"). For [B] as built: `docs/reviews/p6-08b-integration-notes.md` (readings R-1 to R-11), `p6-08b-impl-notes.md`, `p6-08b-tests-notes.md`, `p6-08b-richer-race-kits-audit.md`, `-validation.md`, `-world-critic.md`, `p6-08b-viewer-notes.md`; the lead's rulings L-B1 to L-B16 are in section 29.
 
@@ -69,7 +69,9 @@ C0 = the centre of P6-08 7.1. Compute 7.2 and 7.3 at C0 and **f0** = fill(C0). W
 2. A candidate P (≠ C0) is **eligible** when it is dry, inside the map and allowed for s (P6-08 6), and, with 7.2 and 7.3 computed at P (entries, axis, rays, spikes and guard all from P), the point (0, 0) is inside the footprint about P or near its boundary (P6-08 2). The anchor cell's centre always stays in its own town.
 3. C = the eligible candidate with the largest fill, by a strict comparison in candidate order (so C0 and then the smaller index win every tie). C ≠ C0 adds 1 to `plans.recentred`. Everything that 7.2 and 7.3 write (C, gates, k0, the build ring, rays, spikes, the cut-ray count) is saved and restored between candidates.
 
-The jitter draws j_k are keyed by (s, k) (P6-08 7.3) and do not depend on C, so a candidate costs no draw. The separation filter of P6-08 6 tests other plans t with D_st < 2 × (Rcap_s + 48) + `gap_m`; it becomes 2 × (Rcap_s + max(48, `centre_max_m`)) + `gap_m`. The wider filter only adds plans that cannot bind any point within Rcap_s + 48 of O_s, so it changes no result for a plan that is not recentred.
+The anchor rule of step 2 binds every plan that the ladder of 10.16 (r5) leaves at step 0; a plan the ladder moves may leave its anchor outside and is then joined to it by a link (10.16.4).
+
+The jitter draws j_k are keyed by (s, k) (P6-08 7.3) and do not depend on C, so a candidate costs no draw. The separation filter of P6-08 6 tests other plans t with D_st < 2 × (Rcap_s + 48) + `gap_m`; it becomes 2 × (Rcap_s + max(48, `centre_max_m`)) + `gap_m` ([C] r5: 2 × (Rcap_s + max(48, `centre_max_m`, `sliver_move_max_m`)) + `gap_m`, 10.16.2). The wider filter only adds plans that cannot bind any point within Rcap_s + 48 of O_s, so it changes no result for a plan that is not recentred.
 
 **What moves.** Only plans with f0 < `sliver_permille`: their C, axis, rays, and every part built from them. The anchor, R_s, walled, kit, owner kit, year, decay, stone, clearing and `layout_seed` never move. P6-08 invariant 6 (across) still holds, since it bounds r_k, not C.
 
@@ -275,14 +277,14 @@ None of the three changes a world byte.
 
 ## 10. Per-kit parts
 
-Every [C] plot, lot row and tower is subject to the dry-at-every-metre test of 2 (R-3, L-B6), as the [B] ones are, and every [C] plot and lot row to fronting (3) and no-crossing (invariant 10). Every new kit and tuning field is optional; with all of them absent (fixture `p608c-055`, 25.4) each step below does nothing and the plan equals 0.55.0's in every column but the new `site_plan` columns, which are 0. This holds for the r4 fields too (10.2 (d), 10.7.5, 10.14, 10.15): with them absent there is no governing house, no guild hall, no shop row and `form` is 0.
+Every [C] plot, lot row and tower is subject to the dry-at-every-metre test of 2 (R-3, L-B6), as the [B] ones are, and every [C] plot and lot row to fronting (3) and no-crossing (invariant 10). Every new kit and tuning field is optional; with all of them absent (fixture `p608c-055`, 25.4) each step below does nothing and the plan equals 0.55.0's in every column but the new `site_plan` columns, which are 0. This holds for the r4 fields too (10.2 (d), 10.7.5, 10.14, 10.15): with them absent there is no governing house, no guild hall, no shop row and `form` is 0. And for the r5 fields (10.16): with them absent every plan passes the sliver test, `sliver` is 0, no link is stored, and the plan equals the r4 plan as integrated.
 
 ### 10.0 Order within a plan [C] (replaces 5.1's list when `frontage` = 1; with `frontage` 0 the same [C] steps run at the same places within P6-08's order)
 
 1. 7.1 centre, **4.1** recentring, 7.2 entries, 7.3 rays.
-2. **10.9** needle cap.
+2. **10.9** needle cap; then (r5) **10.16** sliver test and ladder (each candidate is evaluated through the frame of step 3 without storing parts or marking the raster; the chosen candidate's centre and rays feed step 3).
 3. 7.4 footprint and core; 8 build ring with **10.2 (a)** court by population and **10.2 (b)** gate-only (r4: relief over the footprint) and **10.2 (d)** the plan's `form`; field gates 8.1 with 4.2; walls; gates.
-4. 9.1 main streets with **10.6** L-streets; 9.2 ring; 9.3.
+4. 9.1 main streets with **10.6** L-streets, (r5) the **link** of 10.16.4 directly after the main street (and quay leads) of its gate; 9.2 ring; 9.3 (the link included).
 5. Raster marking 10 (1) streets, (2) walls; then **10.5** towers, each tested (it needs the streets for street-clear) and, when stored, marked as a plot (10 (3)).
 6. 11.1 square; 6.1 square floor with **10.2 (c)**.
 7. 11.2 landmarks by 5.2 with the list of **10.7.2** and the seat bands of **10.7.3**; then **10.7.4** great building; then (r4) **10.7.5** governing house.
@@ -460,7 +462,7 @@ cap = (max(m × needle_permille div 1000, needle_floor_m)) div 2 × 2
 r_k = min(r_k, cap) for every k;  V_k = C + off(r_k, k)
 ```
 
-`plans.needle_capped` += 1 when some r_k changed. The cap runs before 7.4, so the core, the build ring and every later part follow the capped rays; entries, axis and gates of 7.2 are unchanged. A capped ray counts as cut (PN10) when r_k < Rk. Invariant 15 compares the fill before the cap with f0. Shipped 2500 and 16, so a needle becomes a compact plan at most 16 m or 2.5 lower medians in any direction.
+`plans.needle_capped` += 1 when some r_k changed. **L-C9**: when, after the cap, (0, 0) is neither inside the capped footprint nor near its boundary, the cap is undone for that plan (it keeps its uncapped rays) and `plans.needle_undone` += 1 instead (L-C10). (r5) This is **step 0** of 10.16. Inside the ladder of 10.16 the cap is applied to a candidate on the same condition but never undone, and neither counter counts it. The cap runs before 7.4, so the core, the build ring and every later part follow the capped rays; entries, axis and gates of 7.2 are unchanged. A capped ray counts as cut (PN10) when r_k < Rk. Invariant 15 compares the fill before the cap with f0. Shipped 2500 and 16, so a needle becomes a compact plan at most 16 m or 2.5 lower medians in any direction.
 
 ### 10.10 Dwellings, galleries and lots below
 
@@ -553,6 +555,125 @@ The order of 14 is final when step 2 runs (the floor row of 10.12 is already pla
 
 Shipped: `shops` 1 for dwarf, elf, goblin, human and orc, 0 for faeries; `shop_m` 40; `shops_<kind>` hamlet 0, village 0, **town 1, city 3, fortress 1**. Villages get no shop rows (nothing new for villages, 10.7.5).
 
+### 10.16 No sliver plans (r5, new)
+
+Paul, 2026-12-19, on two sliver plans: "these need to be fixed". In 200 default worlds at 1024, eight plans are slivers (seed/settlement): 32/123, 40/67, 53/27, 85/21 (goblin towns), 58/132 (orc fortress), 108/96 (goblin fortress), 126/99 (goblin-built, orc-held fortress), 146/116 (dwarf hill hold). Each is needle-capped or two thin fans of 16 m, so walls, gates and main streets fill it; 53/27 is a line about 30 m long with fill 7 per mille, no square, no governing building and no dwelling (integration notes 11.1). The cause is the footprint of P6-08 7.3, which keeps whatever thin shape the rays leave; recentring (4.1, at most 80 m, anchor kept inside) and the needle cap (10.9) do not widen it. 10.16 tests every plan's footprint for room and, on a failure, finds room by a ladder of four steps. The lead's L-C19 (count slivers, at most 6 per 100 worlds) is withdrawn: PC12, PC15 and PC22 are hard for every plan.
+
+#### 10.16.1 The sliver test
+
+On a footprint V_0..V_15 about C (7.4) of a plan of kind `kind` and nominal radius R_s (P6-08 5):
+
+```
+fill   = fill(C)                                           // 2: per mille of the disc of R_s
+across = min over k = 0..7 of isqrt(|V_k − V_{k+8}|²)      // the narrowest width through C, m
+need   = min(sliver_across_<kind>, R_s)                    // m
+passes = fill ≥ sliver_fill_permille  and  across ≥ need
+```
+
+The test reads the **footprint** (part kind 1, the claim) only, never the surface polygon or the build ring. A mountain hold (10.2 (b)) shows only its gate court, which is small by design; its square, halls and dwellings lie below, inside the footprint, which is what the test measures. So a gate-only hold with a full footprint passes, and the gate court cap of 10.2 (b), applied later, does not enter the test. The same holds for every below kit (`above` < 1000).
+
+`need` is capped at R_s so that a full plan of any shipped kit passes: the smallest sum of opposite ray factors of a shipped kit is 1,460 per mille (orc, 750 + 750 − 2 × 20 jitter), above 1,000. An empty plan (P6-08 7.1) is not tested. With `sliver_fill_permille` 0 and every `sliver_across_<kind>` 0 every plan passes.
+
+Both measures are functions of the stored footprint points, `radius` and the meta tuning, so a reader can test them without recomputing the plan (invariant 28). The library function `plan_sliver_test` (16) computes them.
+
+#### 10.16.2 Candidates
+
+The **candidate list** L of plan s (built once, only for a plan that fails at step 0):
+
+- index 0: C_1, the centre after 4.1 (the one 10.9 used);
+- then, for r = `centre_step_m`, 2 × `centre_step_m`, ..., while r ≤ `sliver_move_max_m`, and for each r, k = 0..15: P = off(r, k) about the plan origin O = (0, 0) (the anchor cell's centre). A point equal to an earlier entry of L is skipped.
+
+|L| ≤ 1 + 16 × (`sliver_move_max_m` div `centre_step_m`): 241 with the shipped 240 and 16.
+
+An **old ruin for s** is a settlement t in S (P6-08 5) with `ruined_year` not null and `ruined_year` ≤ `founded_year` of s: it fell before s was founded, so s may be built over its ruins. This reads only settlement rows (pre-pass facts).
+
+A candidate P of index ≥ 1 is **placeable** in a mode μ (10.16.3) when all of:
+
+1. P is dry (P6-08 6) and inside the map;
+2. the cell of O_s + P has the same `region` layer value (P1-06) as the anchor cell (x_s, y_s);
+3. P is allowed for s (P6-08 6), where in a ruin-relaxed mode (R, and F with `sliver_old_ruins` 1) the old ruins for s are left out of the test;
+4. for every t in S, t ≠ s (old ruins for s left out in a ruin-relaxed mode): |O_s + P − O_t|² > R_t² (P is outside t's nominal disc).
+
+Index 0 is always placeable. Tests 3 and 4 are conjunctions over t, so their order does not matter; an implementation may skip a t by any exact distance bound. The separation filter of 4.1 becomes 2 × (Rcap_s + max(48, `centre_max_m`, `sliver_move_max_m`)) + `gap_m`; by 4.1's argument it only adds plans that cannot bind, so it changes no plan the ladder does not touch.
+
+#### 10.16.3 Evaluating a candidate
+
+Modes (m a per mille multiplier; `max_grade` of the founder kit F, P6-08 7.3):
+
+| Mode | Walk of a ray (P6-08 7.3) | Rays |
+|---|---|---|
+| **N** normal | as 7.3 | 7.3 (jitter, walk to Rk, spikes, guard); then 10.9 when its condition holds, **never undone** |
+| **G(m)** steep relaxed | as 7.3, but the grade test reads \|h(P_r') − h(P_{r'−2})\| ≤ 2 × `max_grade` × m div 1000 | as N |
+| **R** ruin-relaxed | as G(m*) with m* = `sliver_grade_max` when > 0, else 1000; the allowed test leaves out the old ruins for s | as N |
+| **F** floor shape | r = 2, 4, ..., R_f; stops only outside the map, on open water, or where not allowed for s (old ruins for s left out when `sliver_old_ruins` = 1); **no grade test** | r_k = w_k (the walked value, at most R_f) with R_f = ((R_s × `sliver_floor_permille` div 1000) div 2) × 2; no jitter, spikes, guard or cap |
+
+To **evaluate** P in mode μ: 7.2 at P (entries, axis k0: bearings from O_s + P), the rays of μ, V_k, 7.4, the build ring of 8 with 10.2 (a) and (b), field gates 8.1 with 4.2, and the gate points G_g of 8.2. Nothing is stored and the raster is not touched; everything is saved and restored between candidates, as in 4.1.
+
+P is **accepted** in μ when it is placeable in μ, its footprint passes the sliver test, and its link is valid or not needed (10.16.4). The **key** of an accepted P is (−fill, |P|², index), compared in that order, smaller first: the roomiest plan, then the one nearest its anchor, then candidate order (which fixes r, then k).
+
+The draws j_k are keyed by (s, k) and do not depend on C, and mode F draws nothing, so no candidate costs a draw. **No new stream** (172).
+
+#### 10.16.4 The link and the anchor
+
+Every traced road of s ends at the anchor cell's centre, plan point (0, 0) (P6-03). 7.2 is unchanged: every road in force at Y_s still gives an entry gate, on the ray from the plan's C towards its chain's exit point, and so every traced road still has its gate (P6-08 7.2, 8.2). A candidate **needs a link** when (0, 0) is neither inside its footprint nor near its boundary (P6-08 2).
+
+**Valid link gate**: a gate g of the candidate (entry or field, its point G_g of 8.2) such that no sample (P6-08 8) of the segment (G_g, (0, 0)) is open water, and no sample q with 4|q − G_g|² > 36 is built (8): the segment leaves the town at its gate and does not cross it. The **link gate** is the valid one with the smallest |G_g|², then the smaller ray. No valid gate: the link is not valid and the candidate is not accepted.
+
+**Stored link** (for the chosen candidate, when it needs one): a street, kind 5, **use 8 (word `link`)**, points (G_g, (0, 0)), width the main street width of g (9.1), ref the ref of g (a road id, or 0 for a field gate), race F_s. It is laid in 10.0 step 4 directly after the main street (and quay leads) of g, sampled by P6-08 8; 9.3 gives a bridge part (kind 6, use 8) for each run of river samples (it has no open-water sample by the validity test). Its samples are marked on the raster as a street (10 (1)), so towers, plots and lots keep off it.
+
+The link is a street piece for street-clear (2), the raster (10 (1)) and no-crossing (invariant 10). It is **not** a laid street for lanes (9.4), arcs (10.3), lot rows (7, 10.10.2, 10.12), shop rows (10.15), fronting (3) or the last resort of L-C16. It leaves the build ring and the footprint, as a quay lead does (P6-08 invariant 4). The allowed set of s is an intersection of half-planes (P6-08 6: f is linear in P), so a segment between two points allowed for s stays allowed: the link never enters another plan's footprint, but that of an old ruin in a ruin-relaxed plan.
+
+So a traveller on any road reaches the anchor cell and takes the link to a gate, usually the road's own gate, since its chain leaves from the anchor. A plan at step 0 needs no link (4.1 and L-C9 keep the anchor inside or near its footprint), except where P6-08 7.1 already put C off a wet anchor, as at 0.55.0; those plans get none.
+
+#### 10.16.5 The ladder
+
+For a non-empty plan whose step-0 footprint (C_1 and the rays as 4.1 and 10.9 left them, L-C9 included) **fails** the test, in this order, each step only when its field is on:
+
+| Step | Field | Candidates and mode |
+|---|---|---|
+| (a) move | `sliver_move_max_m` > 0 | indices ≥ 1, mode N |
+| (b) steep | `sliver_grade_max` > 0 | for m = 2000, 3000, ..., while m ≤ `sliver_grade_max` (one sub-step each, in that order): every index, mode G(m) |
+| (c) old ruins | `sliver_old_ruins` = 1 | every index, mode R |
+| (d) floor shape | `sliver_floor_permille` > 0 | every index, mode F |
+
+Within a step or sub-step, the accepted candidate of the smallest key is taken: C, the rays and everything 10.0 step 3 builds come from it. The first step or sub-step with an accepted candidate ends the ladder. When none accepts one, the plan keeps its step-0 centre and rays (the r4 plan) and is **failed**.
+
+Then 10.0 steps 3 to 15 run unchanged on the chosen C and rays (10.2 (b) and (d) decide `form` from the new footprint). `plans.recentred` (4.1), `plans.needle_capped` and `plans.needle_undone` (10.9) count step 0 only. `plans.rays_cut` counts the final rays: a ray of a mode-F plan is cut when r_k < R_f.
+
+The [B] and [C] rules after step 3 hold for every plan whatever its step, so fronting, no crossing and nothing wet hold after the remedy (invariants 10, 11, 18). The floors of 6.1, 6.2, 10.7.4, 10.7.5, 10.12 and L-C16 then find the room the test asks for.
+
+#### 10.16.6 What is stored
+
+`site_plan.sliver` (15.2, new column, last):
+
+| `sliver` | Meaning | Counter |
+|---|---|---|
+| 0 | passes at step 0, or the test is off, or the plan is empty | |
+| 1 | moved by step (a) | `plans.sliver_moved` |
+| 2 | step (b): ground steeper than the kit's grade, up to m div 1000 times it | `plans.sliver_steep` |
+| 3 | step (c): built over an old ruin's ground (and steep as (b) when `sliver_grade_max` > 0) | `plans.sliver_ruin` |
+| 4 | step (d): the floor shape | `plans.sliver_forced` |
+| 5 | failed: no step accepted a candidate; the r4 plan is kept | `plans.sliver_failed` |
+
+Each counter is the number of plans with that value. `cx`, `cy` and `axis` are those of the chosen candidate; |C|, the anchor's distance from the centre, is isqrt(cx² + cy²) and needs no column. A plan with `sliver` 2, 3 or 4 may have ground steeper than its kit's `max_grade` inside its footprint: the 3D track cuts terraces there (21). Why a column and not only counters: the 3D track and the viewer need to know per plan which plans stand on relaxed ground or were moved, and schema 32 is unmerged, so it is amended in place (15.2).
+
+#### 10.16.7 Shipped values and calibration
+
+| Field | Shipped | Reason |
+|---|---|---|
+| `sliver_fill_permille` | 250 | the PB6 line between a thin plan and a sliver |
+| `sliver_across_<kind>` (m) | hamlet 0, village 24, town 40, city 64, fortress 40 | room for the plan's floors side by side across its narrowest width: village square 10 + a street and one lot row (14); town square 16 + governing house 14 + a street and a goblin lot row (10); city square 24 + great building 20 + a street and a human lot row (20); fortress square 12 + great building 20 + a street and the wall inset (8) |
+| `sliver_move_max_m` | 240 | Paul accepts that a plan's centre moves while its map cell and history stay |
+| `sliver_grade_max` | 4000 | three sub-steps (2, 3 and 4 times the kit's grade) |
+| `sliver_old_ruins` | 1 | |
+| `sliver_floor_permille` | 600 | a full 16-gon at 0.6 R_s has fill about 350 and across about 1.2 R_s, so it passes both measures (24.2) |
+
+These values are derived, not measured. There is no sweep. Validation measures on A and B: the plans per step and per kit, the eight plans listed above each with its step, PC27 and PC28. If PC28 misses, the lead may change `sliver_across_<kind>` once, with the numbers; a miss after that is reported, not tuned further.
+
+#### 10.16.8 Cost
+
+A plan that passes at step 0 pays one test: 16 cross products, 8 squared distances and 8 isqrt. A failing plan evaluates at most (|L| − 1) + g × |L| + |L| + |L| candidates, g the number of sub-steps of (b): 240 + 3 × 241 + 241 + 241 = 1,445 with the shipped values, each a frame up to the gate points without raster work (about the work of a 4.1 candidate plus the build ring and gates). The widest field values (`centre_step_m` 4, `sliver_move_max_m` 400, `sliver_grade_max` 10000) give |L| = 1,601 and at most 1,600 + 9 × 1,601 + 2 × 1,601 = 19,211 evaluations for one plan; the data check does not forbid it, and PN12 is measured with the shipped values.
+
 ## 11. The faerie veil (rule 5)
 
 Two columns of `site_plan` (15.2), metres from the footprint boundary (a point inside the footprint is at distance 0):
@@ -637,12 +758,18 @@ All optional; absent gives the 0.54.0 rule.
 | [C] r4 `guild_hall_m` | 6–48 | 6 | 10 |
 | [C] r4 `shop_m` (10.15; 0 no shop rows) | 0–200 | 0 | 40 |
 | [C] r4 `shops_<kind>` (10.15) | 0–8 | 0 | hamlet 0, village 0, town 1, city 3, fortress 1 |
+| [C] r5 `sliver_fill_permille` (10.16.1; 0 off) | 0–1000 | 0 | 250 |
+| [C] r5 `sliver_across_<kind>` (m; 0 off) | 0–200 | 0 | hamlet 0, village 24, town 40, city 64, fortress 40 |
+| [C] r5 `sliver_move_max_m` (10.16.2; 0 no step (a)) | 0, 48–400 | 0 | 240 |
+| [C] r5 `sliver_grade_max` (per mille, 10.16.3; 0 no step (b)) | 0, 2000–10000 | 0 | 4000 |
+| [C] r5 `sliver_old_ruins` (0 no step (c)) | 0–1 | 0 | 1 |
+| [C] r5 `sliver_floor_permille` (0 no step (d)) | 0, 300–1000 | 0 | 600 |
 
 The calibration round left every [B] field of this table at its r1 value. The burial ground's search radius of 5.6 (16 m) is a constant, not a field. `trunk_keep` is calibrated in 10.13. The r4 fields are not calibrated: their counts are rules (Paul's "a guild or two", the lead's floors), and the resulting distributions are reported (PC23, PC24).
 
-Field count: 74 + 26 [B] = **100**; + 17 [C] = **117**; + 23 [C] r4 = **140**. New order check (`plans_order`): `plans: centre_step_m is above centre_max_m`. Inside the ranges it cannot fire (4 to 32 against 48 to 128); it stays as a data check and needs no test of its own (L-B5). [C] adds (L-C2) the two-part range of `needle_permille` (0 or 1000..10000), checked by `plans_values` as built (message in the integration notes), and (r4) the order check `plans: guild_halls_<kind> is above guild_halls_max_<kind>` (one per kind, in kind order; it can fire inside the ranges and gets a test).
+Field count: 74 + 26 [B] = **100**; + 17 [C] = **117**; + 23 [C] r4 = **140**. New order check (`plans_order`): `plans: centre_step_m is above centre_max_m`. Inside the ranges it cannot fire (4 to 32 against 48 to 128); it stays as a data check and needs no test of its own (L-B5). [C] adds (L-C2) the two-part range of `needle_permille` (0 or 1000..10000), checked by `plans_values` as built (message in the integration notes), and (r4) the order check `plans: guild_halls_<kind> is above guild_halls_max_<kind>` (one per kind, in kind order; it can fire inside the ranges and gets a test). r5 adds 10 fields (`sliver_across_<kind>` counts five): **150** fields; the two-part ranges of `sliver_move_max_m`, `sliver_grade_max` and `sliver_floor_permille` are checked by `plans_values` (message `plans: <field> is not 0 or <lo>..<hi>`), and the order check `plans: sliver_move_max_m is below centre_max_m` (only when `sliver_move_max_m` > 0; it can fire inside the ranges and gets a test).
 
-**Meta keys**: `plans.<field>` for every field, and the counters: P6-08's four, plus [B] `plans.recentred`, `plans.landmarks_by_access`, `plans.landmarks_unreached`, `plans.civic_unplaced`, `plans.floor_missed`, and [C] `plans.gate_only`, `plans.needle_capped`, `plans.great_missed`, `plans.dwelling_missed`, (r4) `plans.gov_missed`, `plans.guild_hall_unplaced`, `plans.shop_missed`. P6-08b: 100 + 9 = **109** keys; P6-08c r3: 117 + 13 = 130; **r4: 140 + 16 = 156**.
+**Meta keys**: `plans.<field>` for every field, and the counters: P6-08's four, plus [B] `plans.recentred`, `plans.landmarks_by_access`, `plans.landmarks_unreached`, `plans.civic_unplaced`, `plans.floor_missed`, and [C] `plans.gate_only`, `plans.needle_capped`, `plans.great_missed`, `plans.dwelling_missed`, (r4) `plans.gov_missed`, `plans.guild_hall_unplaced`, `plans.shop_missed`. P6-08b: 100 + 9 = **109** keys; P6-08c r3: 117 + 13 = 130; r4: 140 + 16 = 156; as integrated, with `plans.needle_undone` (L-C10): 157; **r5: 150 fields + 22 counters = 172**, the five new counters being `plans.sliver_moved`, `plans.sliver_steep`, `plans.sliver_ruin`, `plans.sliver_forced` and `plans.sliver_failed` (10.16.6).
 
 # Part 4. Schema, reader, checks
 
@@ -650,7 +777,8 @@ Field count: 74 + 26 [B] = **100**; + 17 [C] = **117**; + 23 [C] r4 = **140**. N
 
 | `kind` | Part | Points | `use` | `width` | `ref` |
 |---|---|---|---|---|---|
-| 5 | street | polyline | **6 access** (word `access`) [B]; **7 arc** (word `arc`) [C] | as streets | the served plot's seq (6); 0 (7) |
+| 5 | street | polyline | **6 access** (word `access`) [B]; **7 arc** (word `arc`) [C]; **8 link** (word `link`) [C] r5 | as streets | the served plot's seq (6); 0 (7); the link gate's ref, a road id or 0 (8) |
+| 6 | bridge | 2 | [C] r5 also **8** (a bridge on a link) | as streets | the street's seq |
 | 7 | plot | polygon, 4 | **17 market, 18 hall, 19 inn, 20 well, 21 smithy, 22 granary, 23 wayshrine** [B]; **24 shrine, 25 sanctum, 26 harbour house, 27 old seat, 28 mine head, 29 chapter house, 30 great building** [C]; **31 governing house, 32 guild hall** [C] r4 | 0 | 0 (17–23); site id (24–26, 28); civilization id (27); faction id (29); the founder kit's `great` code 1..6 (30, 31); the hall's ordinal i, 1..n_g (32) |
 | 11 | tunnel [B] | 2 | 1 hall tunnel (word `hall tunnel`), [C] 2 loop (`loop`), 3 gallery (`gallery`) | `tunnel` of the kit | the served plot's seq (use 1), the first plot's seq (use 2), 0 (use 3) |
 | 12 | lot row [B] | polygon, 4 | the number of lots, 1..`lot_run_max` | 0; [C] r4 **1 for a shop row** (10.15) | the street's seq ([C] or the gallery's seq: a below lot row) |
@@ -658,7 +786,7 @@ Field count: 74 + 26 [B] = **100**; + 17 [C] = **117**; + 23 [C] r4 = **140**. N
 | 14 | trunk ring [C] | point list, ≥ 1 | ring index j ≥ 1 | `trunk_m` | 0 |
 | 15 | tower [C] | polygon, 4 | 1 wall tower, 2 gate tower | 0 | wall seq (1), gate seq (2) |
 
-**Parts order** (replaces P6-08 13's): kinds 1 to 10 as P6-08 (streets: main by gate ray with their quay leads, ring pieces, [C] arcs (α1 then α2, each in spoke order, runs in sample order), grid, lanes, then access lanes in placement order; then bridges from the final streets; plots in placement order (towers are not plots), the square re-placed by 5.5 after the seat; districts, quays, landings), then 11 tunnels (hall tunnels in placement order, [C] then loops, then galleries in j order), 12 lot rows (7's order: street, chord, side, l; [C] then below lot rows: gallery, side, l; then a floor row of 10.12), [C] 13 terraces, 14 trunk rings (ring order, then a floor ring of 10.12), 15 towers (10.5's order). New kinds come after 10 so that a plan with none of them keeps 0.54.0's seq. The stage checks that each plot's seq is in step and fails otherwise.
+**Parts order** (replaces P6-08 13's): kinds 1 to 10 as P6-08 (streets: main by gate ray with their quay leads, [C] r5 the link directly after the main street and quay leads of its gate, ring pieces, [C] arcs (α1 then α2, each in spoke order, runs in sample order), grid, lanes, then access lanes in placement order; then bridges from the final streets; plots in placement order (towers are not plots), the square re-placed by 5.5 after the seat; districts, quays, landings), then 11 tunnels (hall tunnels in placement order, [C] then loops, then galleries in j order), 12 lot rows (7's order: street, chord, side, l; [C] then below lot rows: gallery, side, l; then a floor row of 10.12), [C] 13 terraces, 14 trunk rings (ring order, then a floor ring of 10.12), 15 towers (10.5's order). New kinds come after 10 so that a plan with none of them keeps 0.54.0's seq. The stage checks that each plot's seq is in step and fails otherwise.
 
 ## 15. Schema
 
@@ -672,7 +800,7 @@ CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size 
 
 ### 15.2 Schema 32 [C]
 
-`plan_kit` gains, after `tunnel`, in this order: `terrace_mm, gate_only_mm, gate_only_m, court_m2k, court_max, galleries, arc, arc_2, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m, lot_vary, great, great_m`, (r4) `gov_m, guild_halls, shops` (INTEGER NOT NULL each, 19 + 3 = **22** columns). `site_plan` gains, last: `veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL`, (r4) `form INTEGER NOT NULL` (10.2 (d): 0 none, 1 hill, 2 mountain). `plan_part` DDL unchanged; it gains the codes of 14 [C] (r4: plot uses 31 and 32, and `width` 1 on a lot row). **r4 needs no further schema bump**: schema 32 has never been merged or written by a released generator, so its DDL is amended in place; `SCHEMA_VERSION` stays 32. `SCHEMA_VERSION`, `user_version`, `meta.schema_version` 32; readers refuse 31. **Why a bump**: two tables change their DDL and new `kind`, `use` and `ref` meanings are contract values a schema-31 reader would refuse or misread. Rows of `plan_kit` stay one per race in race order; rows of `site_plan` and `plan_part` keep their P6-08 order.
+`plan_kit` gains, after `tunnel`, in this order: `terrace_mm, gate_only_mm, gate_only_m, court_m2k, court_max, galleries, arc, arc_2, tunnel_loops, trunk_gap_m, trunk_m, tower_every, tower_m, grid_main, veil_m, veil_welcome_m, lot_vary, great, great_m`, (r4) `gov_m, guild_halls, shops` (INTEGER NOT NULL each, 19 + 3 = **22** columns). `site_plan` gains, last: `veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL`, (r4) `form INTEGER NOT NULL` (10.2 (d): 0 none, 1 hill, 2 mountain), (r5) `sliver INTEGER NOT NULL` (10.16.6: 0 to 5). `plan_part` DDL unchanged; it gains the codes of 14 [C] (r4: plot uses 31 and 32, and `width` 1 on a lot row; r5: street use 8 link and bridge use 8). **r5, like r4, needs no further schema bump**: the one new column and the two new codes amend schema 32 in place, for the same reason. **r4 needs no further schema bump**: schema 32 has never been merged or written by a released generator, so its DDL is amended in place; `SCHEMA_VERSION` stays 32. `SCHEMA_VERSION`, `user_version`, `meta.schema_version` 32; readers refuse 31. **Why a bump**: two tables change their DDL and new `kind`, `use` and `ref` meanings are contract values a schema-31 reader would refuse or misread. Rows of `plan_kit` stay one per race in race order; rows of `site_plan` and `plan_part` keep their P6-08 order.
 
 `schema.md` gains the DDL, the codes and a changelog row for each. At merge the lead adds the proposals entry "Schema 32: kit character and dwellings (P6-08c)" (hard rule 7).
 
@@ -723,6 +851,19 @@ std::int64_t guild_halls(std::int64_t plan) const;    // plots of use 32
 ```
 and the free functions `std::string_view plan_great_word(int code)` (10.7.4; empty for 0 or out of range), (r4) `std::string_view plan_gov_word(int code)` (10.7.5; same rule) and `std::string_view plan_form_word(int form)` (`hill`, `mountain`; empty for 0 or out of range).
 
+[C] r5 additions:
+```cpp
+// worldgen/derive/plans.hpp (pure; used by the stage, the reader, PlanIndex and the scan)
+struct PlanSliverMeasure { std::int64_t fill, across, need; bool passes; };
+PlanSliverMeasure plan_sliver_test(std::span<const PlanPoint, 16> v, PlanPoint c, std::int64_t r_s,
+                                   std::int64_t across_kind, std::int64_t fill_min);   // 10.16.1
+// worldgen/inspect/plan_index.hpp
+std::int64_t sliver(std::int64_t plan) const;         // site_plan.sliver, 0..5
+const PlanPart* link_of(std::int64_t plan) const;     // its kind-5 use-8 part; nullptr none
+std::int64_t moved_m(std::int64_t plan) const;        // isqrt(cx² + cy²)
+```
+`PlanRow` gains `sliver`. `plan_use_word(5, 8)` and `plan_use_word(6, 8)` are `link`. `plan_text` appends, after the form item, `, moved <d> m` when `sliver` is 1 to 4 (d = `moved_m`), and `, floor shape` when `sliver` is 4. `plan_sliver_word(int)` gives `moved`, `steep`, `old ruin`, `floor shape`, `failed` for 1 to 5 (empty otherwise), for the report and the viewer.
+
 [C] test seam in `worldgen/derive/plans.hpp` (25.6): `derive::PlanGridResult derive_plan_on_grid(const PlanGrid& grid)` builds the one plan of a hand grid (the facts the reference's grid format holds: map size, elevation, water, river class and flow direction, reserved cells, the settlement's kind, population, founder and owner kits, year, decay, entries and landmark sources, the kit rows and the tuning) and returns its `site_plan` row, `plan_part` rows and counters. The stage does not call it.
 
 ## 17. Reader checks (changes to P6-08 18)
@@ -730,11 +871,11 @@ and the free functions `std::string_view plan_great_word(int code)` (10.7.4; emp
 | # | Change |
 |---|---|
 | PL0 | [B] after PL0's kit check and before PL1: the end year read by `plans_end_year` equals the history tables' end year: `end year differs` (A4, L-B4; unreachable from a world file, R-9). [C] then (audit A2): when any `plans.*` tuning key of meta is out of range or fails `plans_order` or `plans_values`, `meta differs`, before PL1 |
-| PL2 | [C] `veil` ≥ 0 and `veil_welcome` ≥ `veil`; both 0 when decay > 0; `veil_welcome` 0 when `veil` is 0. [C] r4: `form` in 0..2; `form` 0 when the founder kit's `gate_only_mm` is 0 or its `above` ≥ 1000 (message `form differs`); a plan of `form` 2 has no wall part (kind 3) and no tower (kind 15) (message `gate-only plan has a wall`) |
-| PL3 | kinds 1 to 12 [B] (1 to 15 [C]); uses as 14 (kind 5: 1 to 7; kind 7: 10 to 30, r4 10 to 32; kind 11: 1 to 3; kind 12: 1..`plans.lot_run_max` from meta); widths as 14 (r4: a kind-12 part has width 0 or 1); point counts as 14 |
-| PL5 | refs as 14, each tested against 1..(number of parts of the plan) **before** any index is formed (audit A3): access lane and tunnel of use 1 or 2 → a kind-7 part of the same plan; gallery → 0; lot row → a kind-5 part of use 1, 2, 3, 5 or [C] 7, or [C] a kind-11 part of use 3; [C] tower → kind 3 (use 1) or kind 4 (use 2); plots 24, 25, 26, 28 → sites of kind 5, 7, 10, 3 with `settlement` = the plan's settlement; 27 → a civilization; 29 → a faction with a `chapter` row whose b is the plan's settlement; 30 → the founder kit's `great` (≥ 1); r4: 31 → the founder kit's `great` (≥ 1); 32 → 1..`plans.guild_halls_max_<kind>` of the plan's kind, each value at most once per plan |
-| PL6 | kit rows: the new columns in range (12), `plan_kit_values` and `civic` 12 bytes; meta: the 130 keys present (r4: **156**); the counters match the stored parts where they can be counted (`needle_capped`, `great_missed`, `dwelling_missed`, r4 `gov_missed`, `guild_hall_unplaced` and `shop_missed` are compared by PL7 only; r4: `gate_only` now equals the number of plans with `form` 2, compared here, message `meta differs`) |
-| PL7 | every plan equals 4 to 7 and P6-08 5 to 13 recomputed under the meta tuning and the kit rows ([C] 4 to 11; r4 with 10.7.5, 10.7.6, 10.14, 10.15 and `form`); all counters ([C] thirteen; r4 **sixteen**) are compared |
+| PL2 | [C] `veil` ≥ 0 and `veil_welcome` ≥ `veil`; both 0 when decay > 0; `veil_welcome` 0 when `veil` is 0. [C] r4: `form` in 0..2; `form` 0 when the founder kit's `gate_only_mm` is 0 or its `above` ≥ 1000 (message `form differs`); a plan of `form` 2 has no wall part (kind 3) and no tower (kind 15) (message `gate-only plan has a wall`). [C] r5: `sliver` in 0..5, 0 on an empty plan; with `sliver` 1 to 4, cx² + cy² ≤ max(`plans.sliver_move_max_m`, `plans.centre_max_m`, 48)² (message `sliver differs`; the region test of 10.16.2 is left to PL7, so that `load` reads no layer); with `sliver` 1 to 5 the stored footprint fails or passes `plan_sliver_test` as the value says (5 fails, 1 to 4 pass), and with `sliver` 0 it passes (same message) |
+| PL3 | kinds 1 to 12 [B] (1 to 15 [C]); uses as 14 (kind 5: 1 to 7, r5 1 to 8; kind 6: r5 1 to 4 and 8; kind 7: 10 to 30, r4 10 to 32; kind 11: 1 to 3; kind 12: 1..`plans.lot_run_max` from meta); widths as 14 (r4: a kind-12 part has width 0 or 1); point counts as 14 (r5: a link has exactly 2 points, the last (0, 0); at most one link per plan, and none on a plan with `sliver` 0 or 5) |
+| PL5 | refs as 14, each tested against 1..(number of parts of the plan) **before** any index is formed (audit A3): access lane and tunnel of use 1 or 2 → a kind-7 part of the same plan; gallery → 0; lot row → a kind-5 part of use 1, 2, 3, 5 or [C] 7, or [C] a kind-11 part of use 3; [C] tower → kind 3 (use 1) or kind 4 (use 2); plots 24, 25, 26, 28 → sites of kind 5, 7, 10, 3 with `settlement` = the plan's settlement; 27 → a civilization; 29 → a faction with a `chapter` row whose b is the plan's settlement; 30 → the founder kit's `great` (≥ 1); r4: 31 → the founder kit's `great` (≥ 1); 32 → 1..`plans.guild_halls_max_<kind>` of the plan's kind, each value at most once per plan; r5: a link (5, 8) → 0 or a road of `RoadIndex::of_settlement` of the plan's settlement, as a main street's ref |
+| PL6 | kit rows: the new columns in range (12), `plan_kit_values` and `civic` 12 bytes; meta: the 130 keys present (r4: **156**); the counters match the stored parts where they can be counted (`needle_capped`, `great_missed`, `dwelling_missed`, r4 `gov_missed`, `guild_hall_unplaced` and `shop_missed` are compared by PL7 only; r4: `gate_only` now equals the number of plans with `form` 2, compared here, message `meta differs`; r5: **172** keys, and each of the five sliver counters equals the number of plans with its `sliver` value, compared here, message `meta differs`) |
+| PL7 | every plan equals 4 to 7 and P6-08 5 to 13 recomputed under the meta tuning and the kit rows ([C] 4 to 11; r4 with 10.7.5, 10.7.6, 10.14, 10.15 and `form`; r5 with the ladder of 10.16, which reads the `region` layer); all counters ([C] thirteen; r4 **sixteen**; as integrated seventeen; r5 **twenty-two**) are compared |
 
 In [B], PL7 runs in `PlanIndex::load` (27, point 5). **[C] (L-B14):** `PlanIndex::load` runs PL0 (with the A2 guard), PL1 to PL6, in that order, first error wins; it no longer recomputes the plans, and `stats()` is empty after it. PL7 is `PlanIndex::verify` (16), run after a successful `load`, with the same message texts and first-error rule. Who runs it:
 
@@ -754,6 +895,7 @@ In [B], PL7 runs in `PlanIndex::load` (27, point 5). **[C] (L-B14):** `PlanIndex
 - [C] new products: Rc's P × `court_m2k` ≤ 10⁶ × 2000 = 2 × 10⁹; the seat band |S − C|² × 10⁶ ≤ 7.2 × 10⁵ × 10⁶ = 7.2 × 10¹¹ and (n R_s)² ≤ (1000 × 400)² = 1.6 × 10¹¹; the L-street dot product ≤ 850 × 1024 × 2; all inside int64. `m × needle_permille` ≤ 2000 × 10⁴. Negative offsets (off(−(lw div 2), d), the L-street rnd) go through `plan_rnd` and `plan_div`.
 - [C] every new choice ends in an index: galleries (j, then L, then o), below lots (gallery, side, l), arcs (α order, spoke, sample run), towers (gate ray, sign, ray), chapter houses (faction id), mine heads and the other landmarks (site id, then the candidate index), the great building (as the seat), the dwelling floor (size, line, t, σ; ring, position), loops (P's seq, d², Q's seq, j, i).
 - Caches: street samples are bucketed in 16 m cells about C. Queries use the quadrilateral's bounding box with margin 0 for street-clear and 8 + `front_m` for fronting (street widths are at most 12). Out-of-grid samples and queries clamp to the same edge buckets. The buckets are rebuilt after the 5.5 cut, and grid streets and lanes are added as they are laid, so the cached answer equals the scan over all samples.
+- [C] r5 (10.16): no draw and no new stream; mode F draws nothing and the other modes reuse the (s, k) jitter. Products: |O_s + P − O_t|² and R_t² ≤ 2 × (16N)² ≈ 2.1 × 10⁹ at 2048; the relaxed grade 2 × `max_grade` × m ≤ 2 × 10⁴ × 10⁴; fill and across as above (across from isqrt of a squared distance ≤ 7.2 × 10⁵); R_s × `sliver_floor_permille` ≤ 400 × 1000. Every choice ends in an index: the ladder's steps in fixed order, sub-steps in m order, candidates by (−fill, |P|², index), the link gate by (|G_g|², ray). The ladder reads only pre-pass facts (O_t, R_t, `ruined_year`, `founded_year`) and the `region` layer, so plans stay independent and the thread count changes nothing.
 - Plans stay independent given the pre-pass; recentring reads only the pre-pass anchors and its own rays, and the wider neighbour filter (4.1) is exact. Thread count changes nothing (audit: `hash --detail` identical at 1, 3 and 6 threads and between GCC and Clang).
 
 # Part 5. Report, viewer, 3D
@@ -804,6 +946,17 @@ shop_rows = <kind 12 parts with width 1>
 shops = <sum of uses of kind 12 parts with width 1>
 shop_missed = <meta>
 ```
+r5 appends, still within v15, at the end of `[plans]` (after every line integration added), in this order:
+```
+sliver_moved = <meta>
+sliver_steep = <meta>
+sliver_ruin = <meta>
+sliver_forced = <meta>
+sliver_failed = <meta>
+links = <street parts of use 8>
+moved_far = <plans with cx² + cy² > 80²>
+moved_max = <largest isqrt(cx² + cy²) over plans with sliver 1 to 4; 0 with none>
+```
 
 ## 20. The 2D viewer
 
@@ -830,6 +983,8 @@ shop_missed = <meta>
 
 The scan script gains the witnesses `access_lane`, `tunnel`, `recentred` (from the v14 `[plans]` lines); [C] `veiled`, `gate_only`, `trunk_ring`, `below_lots`, `great_building`, `chapter_house`, `mine_head`, `tower`, `terrace`, `old_seat`, `arc` (from the v15 lines and the parts); r4 `governing_house`, `guild_hall`, `shop_row`, `hill_hold`, `mountain_hold`.
 
+[C] r5: the link (5, 8) is drawn in the main-street style, its bridges as bridges; hover on a link `; link`; `plan_text` supplies `, moved <d> m` and `, floor shape` (16). Check **U17** (`--expect-moved`): a plan with `sliver` 1 to 4 and a link has a hover naming `, moved <d> m` with d = `PlanIndex::moved_m`, and its link shape ends at the anchor cell's centre; a note when no check world holds one (the scan witness `moved_plan` finds a seed). Viewer engineer's work, with L-C6.
+
 By L-C6, the viewer's [C] work (drawing parts 13 to 15, arcs, galleries, lots below, the r4 plots and shop rows, the [C] hover texts and checks U8 to U11, U15 and U16) is the viewer engineer's after integration, together with P6-08d. The check worlds stay seed 90, 272, 161 and 39 at 512 where they hold the witnesses U8 to U11 need; a missing witness is found with `scan_check_worlds.sh` and its seed added as a check world.
 
 ## 21. For the 3D track (updates P6-08 23)
@@ -850,20 +1005,22 @@ By L-C6, the viewer's [C] work (drawing parts 13 to 15, arcs, galleries, lots be
 - (r4) **Hill and mountain holds** (`site_plan.form`): a mountain hold (2) shows its gate cut into the rock and the small gate court only, with no wall and no tower; a hill hold (1) shows its walled court above ground; both have their halls below.
 - (r4, L-C1) Towers stand centred on the wall and project outward past the footprint by up to half their side; their ground is dry at every metre and inside the map.
 - **Veil**: the runtime fades a plan in when the player is within `veil` m of the footprint (`veil_welcome` for a welcome player); `veil` 0 means always visible. The trees of the plan's ground stay visible outside the veil.
+- (r5) **Moved plans and the levelled pad**: the pad that V3D-06 levels under every place that ever stood must follow the plan's footprint about its centre (`cx`, `cy`), not the anchor cell: a plan with `sliver` 1 to 4 may stand up to `sliver_move_max_m` (240 m) from its cell, with the anchor outside its footprint. The link (kind 5, use 8) runs from a gate to the anchor cell's centre, where the traced roads end; level it as a road. Inside a moved plan's footprint the plan's own streets stand for any traced road chain that crosses it.
+- (r5) **Terraces on relaxed ground**: a plan with `sliver` 2, 3 or 4 may have ground steeper than its kit's `max_grade` (10.16.6); the track cuts terraces under its plots, lots and streets as it levels them. A plan with `sliver` 3 or 4 may overlap the plan of an old ruin (10.16.2): the newer plan wins, and the ruin's parts inside its footprint are old foundations at most.
 - `gdext-terrain-check` must stay green at 0.56.0; a terrain check hash that moves only because plan parts moved is re-recorded by the 3D track's rule, with the reason in the validation notes.
 
 # Part 6. Invariants, targets, tests
 
 ## 22. Invariants (every seed; additions to P6-08 24)
 
-P6-08 invariants 1 to 9 hold, with invariant 5's exemption for a seat on the square's slot withdrawn (5.5), access lanes tested in invariant 5 like grid streets and lanes (5.3), and invariant 9 using `gate_shore_m` (4.2). Invariants 10, 11 and 14 bind only with `frontage` 1.
+P6-08 invariants 1 to 9 hold, with invariant 5's exemption for a seat on the square's slot withdrawn (5.5), access lanes tested in invariant 5 like grid streets and lanes (5.3), and invariant 9 using `gate_shore_m` (4.2). Invariants 10, 11 and 14 bind only with `frontage` 1. [C] r5 amends two P6-08 invariants: **2** (footprints disjoint) holds except that a plan with `sliver` 3, or 4 with `sliver_old_ruins` 1, may overlap the footprint of an old ruin for it (10.16.2); **4** exempts the link (kind 5, use 8) and its bridges from inside and built, as it does quay leads; P6-08 invariant 3 binds the link as a street (no open-water sample, river runs under a bridge part).
 
-10. **No crossing**: no sample of a street piece (uses 1 to 6, [C] and 7) or bridge lies strictly inside a plot other than the square (the burial ground included, L-B1), or inside a lot row, or [C] inside a tower. Tunnels (all uses) and [C] terraces are exempt.
+10. **No crossing**: no sample of a street piece (uses 1 to 6, [C] and 7, r5 and 8) or bridge lies strictly inside a plot other than the square (the burial ground included, L-B1), or inside a lot row, or [C] inside a tower. Tunnels (all uses) and [C] terraces are exempt.
 11. **Fronting**: every placed plot of uses 11 to 15 and 17 to 23 ([C] and 24 to 30, r4 to 32) fronts by its class (3; 31 as a use in M); `plans.landmarks_unreached` = 0.
 12. **Lots**: lot rows do not overlap one another, any plot or [C] any tower (no raster point strictly inside two of them); no raster point of a lot row is wet or on a reserved cell (a burial ground's reserved cell is its own tomb's, 5.6); every lot row fronts its `ref` line (3; [C] a below lot row its gallery, at n = `tunnel` + 2 `front_m`); a surface lot row's four corners are built; [C] a below lot row's corners are inside the footprint and none of its raster points is built.
 13. **Floor**: every plan of a kind with `square_floor_<kind>` ≥ 6 has a square ([C] a below square counts), or is counted in `plans.floor_missed`; every plan has min(`civic_<kind>`, list length) civic plots, or the shortfall is counted in `plans.civic_unplaced`.
 14. **Tunnels**: every tunnel lies inside its footprint or near it; every below plot has a tunnel chain ending at C.
-15. **Anchor**: a recentred plan's footprint holds (0, 0) or is near it there; its fill is larger than f0 ([C] the fill before the needle cap of 10.9). A stored world does not show which plans were recentred, so the C++ scan reports (does not fail) a plan whose footprint misses its anchor; the invariant is bound by the golden's per-plan hashes and by the reference's `check-world`.
+15. **Anchor** ([C] r5 restated). (i) A plan with `sliver` 0 or 5: a recentred plan's footprint holds (0, 0) or is near it there; its fill is larger than f0 ([C] the fill before the needle cap of 10.9); a needle-capped plan holds (0, 0) or is near it (L-C9, no exemption). A stored world does not show which plans were recentred, so the C++ scan reports (does not fail) such a plan whose footprint misses its anchor; this half is bound by the golden's per-plan hashes and by the reference's `check-world`. (ii) A plan with `sliver` 1 to 4 (the scan reads it from the column and fails on a breach): C is inside its footprint; cx² + cy² ≤ max(`sliver_move_max_m`, `centre_max_m`, 48)²; the cell of O_s + C has the anchor cell's `region` value; and (0, 0) is inside its footprint or near its boundary, or the plan has its link (invariant 29). The anchor cell never moves.
 16. [C] **Veil**: veil > 0 exactly for standing plans whose owner kit has `veil_m` > 0, and then veil = that `veil_m` and veil_welcome = max(veil, the owner kit's `veil_welcome_m`).
 17. [C] **Gate-only** (r4 amended): a gate-only plan has no wall part and every r on its build ring ≤ `gate_only_m`. r4 stores `form` (10.2 (d)), so the C++ scan now tests: `form` 2 ⇒ no wall part and no tower; `form` > 0 only for a non-empty plan whose founder kit has `gate_only_mm` > 0 and `above` < 1000, and then always (form 0 is not allowed for such a plan); `plans.gate_only` = the number of form-2 plans. The ring bound and the relief test stay with `check-world`, the golden's per-plan hashes and PL7 (`verify`).
 18. **Dry** (L-B6, R-3): with `frontage` 1, every plot (every use, below plots and the burial ground included) and, always, every lot row is dry at every metre (2). [C] towers and below lot rows likewise.
@@ -876,6 +1033,8 @@ P6-08 invariants 1 to 9 hold, with invariant 5's exemption for a seat on the squ
 25. [C] r4 **Guild halls**: a plan's plots of use 32 have distinct refs in 1..n_g (10.14), none when the founder kit's `guild_halls` is 0; the plots placed plus the plan's shortfall equal n_g (the sum of shortfalls over the world is `plans.guild_hall_unplaced`, checked by PL7 and `check-world`; the scan checks refs and the bound n_g).
 26. [C] r4 **Shop rows**: `width` 1 only on kind-12 parts of a plan where 10.15 applies; there every lot row that meets (s1) or (s2) is a shop row, and every shop row meets (s1) or (s2), or is a floor promotion, and then every lot row the floor order places before it is a shop row too; with f = `shops_<kind>`, the plan has min(f, its number of lot rows) or more shop rows (fewer only when it has fewer than f lot rows, and then every lot row is a shop row and the plan counts in `plans.shop_missed`).
 27. [C] r4 **Every new plot** of uses 31 and 32 obeys invariants 10, 11, 14 (when below) and 18, as the [B] plots do.
+28. [C] r5 **No sliver**: every non-empty plan's stored footprint passes `plan_sliver_test` (10.16.1, with `radius`, the plan's kind and the meta tuning), or the plan has `sliver` 5; `sliver` is 0 on an empty plan; each of `plans.sliver_moved` .. `plans.sliver_failed` equals the number of plans with its value. With the shipped tuning `plans.sliver_failed` is 0 (PC27).
+29. [C] r5 **Link**: a plan has at most one street of use 8, and has one exactly when `sliver` is 1 to 4 and (0, 0) is neither inside its footprint nor near its boundary. Its two points are the midpoint of one of its gate parts (G_g of 8.2) and (0, 0); no sample is open water; every run of river samples lies under a bridge part of use 8; no sample q with 4|q − G_g|² > 36 is built; its ref is that gate's ref.
 
 ## 23. Targets (1024 defaults; A = seeds 0–99, B = 100–199, each measured; X = 2048 seeds 0–9, reported)
 
@@ -885,7 +1044,7 @@ Restated from P6-08 25 (only those that change):
 
 | # | Target | Bound |
 |---|---|---|
-| PN1 | invariants 1 to 15 and 18 ([C] 1 to 23; r4 1 to 27) | hard, every world of A, B, X |
+| PN1 | invariants 1 to 15 and 18 ([C] 1 to 23; r4 1 to 27; r5 1 to 29) | hard, every world of A, B, X |
 | PN2 | identity | `hash --detail` differs from 0.54.0 only in `file`, `schema`, `table meta`, `table plan_kit`, `table site_plan`, `table plan_part` ([C]: the same lines, and only those, against 0.55.0; both history reports identical) |
 | PN4 | size | as P6-08; the reach share (60% of 2 R_s) at least 92% pooled (0.54.0: 92.5%, 92.9%; recentring may only raise it) |
 | PN5 | seats | seat placed in ≥ 99% of capitals' plans pooled; unplaced landmarks ≤ 2% pooled (unchanged) |
@@ -940,8 +1099,13 @@ New (B for P6-08b, C for P6-08c):
 | PC24 | r4 **shop rows** | for the five kits with `shops` 1: standing towns and fortresses with ≥ 1 shop row and cities with ≥ 3: **hard where the plan has that many lot rows** (10.15 step 2 makes it so; invariant 26), and plans with fewer lot rows than the floor counted in `shop_missed` and reported with ids (towns: none expected, since PC12 gives every such town a lot row); shop lots as a share of lots per kind reported; standing dwarf towns and fortresses of `form` 2 with ≥ 1 below shop row ≥ 95% pooled |
 | PC25 | r4 **faerie markets** | standing faerie towns and cities with a market (17): as PB4 (≥ 99.9% pooled, no world with more than one short) |
 | PC26 | r4 **forms** | `form` > 0 exactly on non-empty dwarf-founded plans, and `gate_only` = the number of form-2 plans, in every world (hard, invariant 17 and PL6); the report's `hill`, `mountain` and `mountain_p_standing` lines agree with the census |
+| PC27 | r5 **no sliver** | plans with `sliver` 5 (`plans.sliver_failed`): **0 in every world of A and B, hard** (a miss goes to the lead with the plan ids, as PC12); each of the eight plans of 10.16 (32/123, 40/67, 53/27, 85/21, 58/132, 108/96, 126/99, 146/116) has `sliver` 1 to 4 and passes, reported with its step; X reported |
+| PC28 | r5 **moved plans** | plans with cx² + cy² > 80² (`moved_far`): **at most 1% of non-empty plans pooled** (a reported bound: a miss goes to the lead with the numbers, 10.16.7, and is not tuned in a loop); plans per ladder step and per founder kit, `moved_max`, and `sliver_forced` reported per sample |
+| PC29 | r5 **links** | every plan that needs a link has one (hard, invariant 29); links per world reported |
 
-PB1 to PB13 hold for [C] as stated for [B], with PB8 replaced by PC12, and PN3 to PN13 as restated. **Slivers and plans below the floor** (30 (a)): after the needle cap (10.9) and the below squares (10.2 (c)), the remaining misses are accepted within PB3 and PB4 as L-B9 restated them (≥ 99.9% of standing towns and cities and ≥ 99.5% of villages with a square and the civic floor, no world with more than one town or city below it); no further last-resort rule is added, since the 0.55.0 misses (2 towns and 8 villages in A, 1 and 9 in B) are plans with no free 6 m square anywhere on their built ground. [C] validation also measures, as reported values, X (2048 seeds 0 to 9: PN1, PN11, PC12) and PB7 (lots and dwellings per standing plan by kit and kind: median and minimum), which 0.55.0 left unmeasured. Calibration ([B], done): one round of three sweeps on the kit lot sizes, seeds 0 to 37 (integration notes 7). The tuning fields kept their r1 values. [C]: 10.13. Any other miss goes to the lead.
+**PC12, PC15 and PC22 are hard for every plan** (r5): L-C19, which exempted plans with fill below 250 per mille or a capped needle, is withdrawn. PC19's first bound and PB6's second become: plans with fill below `sliver_fill_permille` (250 shipped) 0 but those with `sliver` 5, which PC27 bounds at 0.
+
+PB1 to PB13 hold for [C] as stated for [B], with PB8 replaced by PC12, and PN3 to PN13 as restated. **Slivers and plans below the floor** (30 (a); r5 replaces the r3 text, which accepted them under PB3 and PB4 with no further rule): 10.16 gives every plan room for its floors, and PB3 and PB4 keep their L-B9 form (≥ 99.9% of standing towns and cities and ≥ 99.5% of villages with a square and the civic floor, no world with more than one town or city below it) for what the floors still miss in a plan of enough room. [C] validation also measures, as reported values, X (2048 seeds 0 to 9: PN1, PN11, PC12) and PB7 (lots and dwellings per standing plan by kit and kind: median and minimum), which 0.55.0 left unmeasured. Calibration ([B], done): one round of three sweeps on the kit lot sizes, seeds 0 to 37 (integration notes 7). The tuning fields kept their r1 values. [C]: 10.13. Any other miss goes to the lead.
 
 ### 23.2 As measured at 0.55.0
 
@@ -1005,6 +1169,14 @@ Court (10.2 (a)): above, with P = 5,770, R_s = 50, `court_m2k` 340: Rc = 24, a_s
 Lot variation (10.11), elf v = 3: with a draw x = 1,000,003 (any value; the test writer takes the true draw from the reference): x mod 7 = 1,000,003 − 7 × 142,857 = 1,000,003 − 999,999 = 4, so lw' = max(4, 8 + 4 − 3) = **9**; x div 7 = 142,857, 142,857 mod 7 = 142,857 − 7 × 20,408 = 1, so ld' = max(4, 12 + 1 − 3) = **10**.
 
 L-street (10.6) with k0 = 0: DX/DY of directions 0, 4, 8, 12 are (0, −1024), (1024, 0), (0, 1024), (−1024, 0). G_k = (30, −40), C = (0, 0): C − G_k = (−30, 40); dot = −40960, −30720, 40960, 30720, so a1 = 8 (south, +y); of a1 + 4 = 12 (dot 30720) and a1 + 12 = 4 (dot −30720), a2 = 12. L1 = plan_rnd(40960, 1024) = 40; Q = G_k + off(40, 8) = (30, −40) + (0, 40) = **(30, 0)**. The street is (30, −40), (30, 0), (0, 0): south along x = 30, then west along the grid street y = 0 through C.
+
+### 24.2 [C] r5 example: the sliver test and the floor shape (arithmetic exact)
+
+A town with R_s = 50, shipped tuning: need = min(40, 50) = 40, `sliver_fill_permille` 250. Offsets about C = (0, 0) by off of P6-08 2, with rnd(a, 1024) = (2a + 1024) div 2048.
+
+**A footprint of 16 equal rays r = 16** (a plan squeezed on all sides). 392 × 16 = 6,272: (12,544 + 1,024) div 2,048 = 13,568 div 2,048 = 6; −6,272: (−12,544 + 1,024) div 2,048 = −11,520 div 2,048 = −6 (floor of −5.625). Likewise 724 × 16 = 11,584 → ±11, 946 × 16 = 15,136 → ±15, 1,024 × 16 = 16,384 → 16 and −16 (33,792 div 2,048 = 16; −31,744 div 2,048 = −16). Points V_0..V_4 = (0, −16), (6, −15), (11, −11), (15, −6), (16, 0), and the rest by symmetry. cross(V_0, V_1) = 0 × (−15) − (−16) × 6 = 96; cross(V_1, V_2) = 6 × (−11) − (−15) × 11 = 99; cross(V_2, V_3) = 11 × (−6) − (−11) × 15 = 99; cross(V_3, V_4) = 15 × 0 − (−6) × 16 = 96; a quadrant gives 390, so area2 = 1,560. fill = 1,560 × 1,000,000 div (6,284 × 2,500) = 1,560,000,000 div 15,710,000 = **99**. across: k = 0: |(0, −16) − (0, 16)| = 32; k = 2: |(11, −11) − (−11, 11)|² = 22² + 22² = 968, isqrt = **31**; the minimum over k = 0..7 is 31. 99 < 250 and 31 < 40: it **fails**.
+
+**The floor shape** (10.16.3, mode F) at the same centre, nothing in the way: R_f = ((50 × 600 div 1000) div 2) × 2 = 30. 392 × 30 = 11,760 → (23,520 + 1,024) div 2,048 = 11 and (−23,520 + 1,024) div 2,048 = −22,496 div 2,048 = −11; 724 × 30 = 21,720 → 44,464 div 2,048 = 21 and −42,416 div 2,048 = −21; 946 × 30 = 28,380 → 57,784 div 2,048 = 28 and −55,736 div 2,048 = −28; 1,024 × 30 = 30,720 → 62,464 div 2,048 = 30 and −60,416 div 2,048 = −30. V_0..V_4 = (0, −30), (11, −28), (21, −21), (28, −11), (30, 0). cross: 0 × (−28) − (−30) × 11 = 330; 11 × (−21) − (−28) × 21 = 357; 21 × (−11) − (−21) × 28 = 357; 28 × 0 − (−11) × 30 = 330; a quadrant 1,374, area2 = 5,496. fill = 5,496,000,000 div 15,710,000 = **349**. across: k = 0 and 4: 60; k = 1 and 3: |(22, −56)|² = 3,620, isqrt 60; k = 2: |(42, −42)|² = 3,528, isqrt **59**. 349 ≥ 250 and 59 ≥ 40: it **passes**.
 
 ## 25. Tests
 
@@ -1085,6 +1257,18 @@ Adapter `worldgen/tests/derive/p6_08c_api.hpp` with `p6_08c_api_impl.hpp` (switc
 - Reference: `use_056()` follows r4; the golden gains the vectors of n_g, the shop rule and the relief over V_k, the hand grids C13 to C16, the r4 reader lines, 140 fields, 64 kit fields, 156 meta keys, and the census lines PC22 to PC26.
 - CLI: `report` v15's r4 lines against the tables and meta; `render --plan` on a mountain hold and on a town with a shop row.
 
+#### 25.6b r5 additions (same entries; no new entry)
+
+- `worldgen-tests-plans-p608c` adds: the 10 tuning fields, their ranges (each two-part range at its edges: 0 accepted, the value below `lo` refused, `lo` accepted) and absent values; the order check `plans: sliver_move_max_m is below centre_max_m` (fires at 64 against 80; silent at 0); the 172 meta keys; schema 32 DDL with `site_plan.sliver`; PL2 (`sliver` 6 refused; `sliver` 1 on an empty plan; `sliver` 1 with cx² + cy² past the bound; `sliver` 0 on a stored footprint that fails the test: `sliver differs`); PL3 (street use 8 and bridge use 8 accepted, use 9 refused; a link with 3 points, a link whose last point is not (0, 0), two links, a link on a plan with `sliver` 0); PL5 (a link ref naming a road not of the settlement); PL6 (`sliver_moved` differing from the count of `sliver` 1: `meta differs`); a `verify`-only corruption (a link point moved within the range: `load` passes, `verify` fails); the r5 report lines.
+- `worldgen-tests-plans-p608c-unit` adds: `plan_sliver_test` on the two footprints of 24.2 (fill 99, across 31, fails; fill 349, across 59, passes); fill at `sliver_fill_permille` and one below; across at `need` and one below; `need` capped at R_s; all fields 0 passes; the candidate list (order, count 241 at the shipped values, a duplicate skipped, |L| = 1 when `sliver_move_max_m` is 0); each placeable condition alone (wet, outside the map, another region, not allowed, inside a neighbour's R_t disc) and the old-ruin relaxation in modes R and F only (an old ruin is one with `ruined_year` ≤ s's `founded_year`; one year later it is not); the key (a fill tie broken by |P|², a distance tie by index); the link (a sample on open water refused, a built sample past 3 m refused, at exactly 3 m accepted, the nearest valid gate chosen, a tie by ray, a field gate's ref 0, a bridge of use 8 over a river run); mode N never undoes the cap (L-C9 at step 0 only); mode G's sub-steps in order 2000, 3000, 4000 and the first accepting one taken; mode F's 16-gon at R_f clipped by open water, with no grade test; a failed plan keeps its step-0 plan with `sliver` 5; the counters, and `recentred`, `needle_capped` and `needle_undone` counting step 0 only.
+- Property entries: invariants 1 to 29 with the scan (`p6_08c_checks.hpp` gains 28, 29, the half (ii) of 15, and the amended P6-08 invariants 2 and 4).
+- `worldgen-tests-slow-plans-p608c` adds shipped seeds **53** and **146** at 1024: invariants 1 to 29, `verify`, and settlements 27 and 116 have `sliver` 1 to 4 and pass the test. If the entry passes 20 minutes the 2048 case moves to `-slow-plans-p608c-b` (25.6).
+- Fixture **`p608c-sliver-off`**: the shipped data with the ten r5 fields absent: every plan equals the r4 plan as integrated (`sliver` 0 everywhere, no link), held to invariants 1 to 27.
+- Hand grids added to `grids-p608c.txt`, one fact each: **C17** step (a): a goblin town on a spit between two waters moved beyond 80 m, its anchor outside, with a link that crosses a river by a bridge; **C18** step (a) with the anchor still inside (no link); **C19** step (b): a plan on a steep valley side accepted at m = 3000 after 2000 fails (`sliver` 2); **C20** step (c): a plan accepted only by leaving out an old ruin's half (`sliver` 3), beside a ruin one year too young that still binds; **C21** step (d): the floor shape clipped by a lake (`sliver` 4); **C22** a plan whose every candidate fails: `sliver` 5 and the r4 plan kept; **C23** a mountain hold whose gate court is capped at `gate_only_m` and whose footprint passes: `sliver` 0 (the test reads the footprint, 10.16.1).
+- Reference: `use_056()` follows r5; the golden gains the vectors of `plan_sliver_test` (24.2 and the bounds), the candidate list, the link, the hand grids C17 to C23, the r5 reader lines, 150 fields, 172 meta keys, the census lines PC27 to PC29, and the world cases re-recorded. Validation runs `check-world --tuning shipped` on the eight worlds of 10.16 (seeds 32, 40, 53, 58, 85, 108, 126, 146 at 1024) besides its usual seeds.
+- CLI: `report` v15's r5 lines against the tables and meta; `render --plan` on a moved plan with its link (seed 53, settlement 27, in the CLI slow suite).
+- Hash cases (25.5): the witnesses gain a plan with `sliver` 1 and a link; if no case holds one it joins the at most one new case.
+
 ### 25.7 Tests for P6-08d [D]
 
 `worldgen-tests-plans-p608d` (`derive_plans_p608d_test.cpp`): `plan_decay_style` rows 1 and 2 of 8.5 (a); the ruin mark's pixels and colour per ending on a picture rendered from a fixture plan; tunnels 2 px wide at scale 2 and 8; the legend panel: its rows for a plan with known parts (row count and order), its box inside the picture or the widened canvas by the rule of 8.5 (d), `--no-legend`; (r4) the rows `shop row`, `governing house` and `guild hall` for a plan that has them. `worldgen-cli-tests-plans-p608d`: `render --plan` output size with and without the widening. Viewer checks U12 to U14 (20). No world byte moves: `world-hashes.sh expect` against the 0.56.0 goldens passes unchanged.
@@ -1097,7 +1281,7 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 
 ## 26b. Proposals entry for P6-08c (text for the lead at merge, r4)
 
-"Schema 32: kit character and dwellings (P6-08c)". Every people now has its dwellings: house lots along the streets for humans, orcs, elves and goblins, halls in rows along galleries below ground for dwarves, and the trees faeries live in, set in rings. Every town is governed whatever history says (Paul, 2026-12-19): a city or hold has its seat where history gives one and otherwise a great building of its people (a keep, great hall, high house, moot tree, great burrow or chieftain's hall); a town has its seat or a governing house (a reeve's hall, thane's hall, warden's house, elder's bower, boss's den or war chief's lodge), both by the square. Towns have one or two halls of local craft guilds and cities two to four, by population and without a draw; these are not chapters of the six great guilds of history. Lot rows on the square, and on main streets or dwarven galleries within 40 m of it, are shop rows (at least one in a town or hold, three in a city), and faerie towns have a market glade. Most dwarves are mountain dwarves whose holds show only a gate cut in the rock, with square, halls, guild halls, shops and dwellings below; about a quarter are hill dwarves with a walled court above ground sized by population; which a hold is follows the steepness of its ground, with no quota per world. Elves cut terraces on the contours and vary their lots; goblin warrens have arcs and loops and no needles; orc main streets follow the grid; human and orc walls have towers that project outward; history's shrines, sanctums, harbours, mines, guild chapters and former capitals each get a building. The faerie veil is two distances per plan. Schema 32: `plan_kit` gains 22 columns, `site_plan` gains `veil`, `veil_welcome` and `form` (0 none, 1 hill, 2 mountain); new part kinds terrace (13), trunk ring (14) and tower (15), street use 7 arc, tunnel uses loop and gallery, plot uses 24 to 32, and `width` 1 marks a shop row. No history byte changes; only `meta` and the three plan tables move; two new streams (171 `derive.plans.trunk`, 172 `derive.plans.lot`). For the design doc: section 7 may say that every town has a governing house, local guilds and shops; section 4 may name hill dwarves as the quarter of dwarves who build above ground.
+"Schema 32: kit character and dwellings (P6-08c)". Every people now has its dwellings: house lots along the streets for humans, orcs, elves and goblins, halls in rows along galleries below ground for dwarves, and the trees faeries live in, set in rings. Every town is governed whatever history says (Paul, 2026-12-19): a city or hold has its seat where history gives one and otherwise a great building of its people (a keep, great hall, high house, moot tree, great burrow or chieftain's hall); a town has its seat or a governing house (a reeve's hall, thane's hall, warden's house, elder's bower, boss's den or war chief's lodge), both by the square. Towns have one or two halls of local craft guilds and cities two to four, by population and without a draw; these are not chapters of the six great guilds of history. Lot rows on the square, and on main streets or dwarven galleries within 40 m of it, are shop rows (at least one in a town or hold, three in a city), and faerie towns have a market glade. Most dwarves are mountain dwarves whose holds show only a gate cut in the rock, with square, halls, guild halls, shops and dwellings below; about a quarter are hill dwarves with a walled court above ground sized by population; which a hold is follows the steepness of its ground, with no quota per world. Elves cut terraces on the contours and vary their lots; goblin warrens have arcs and loops and no needles; orc main streets follow the grid; human and orc walls have towers that project outward; history's shrines, sanctums, harbours, mines, guild chapters and former capitals each get a building. The faerie veil is two distances per plan. (r5) No plan is a sliver: a plan whose ground leaves too little room for its square, governing building and dwellings moves up to 240 m within its region (joined by a link street to its map cell, where its roads end), else takes steeper ground (terraced), else builds over a ruin older than itself, else takes a compact floor shape; the map cell and the history never move (Paul, 2026-12-19). Schema 32: `plan_kit` gains 22 columns, `site_plan` gains `veil`, `veil_welcome`, `form` (0 none, 1 hill, 2 mountain) and `sliver` (0 to 5, the ladder step); new part kinds terrace (13), trunk ring (14) and tower (15), street use 7 arc and use 8 link, tunnel uses loop and gallery, plot uses 24 to 32, and `width` 1 marks a shop row. No history byte changes; only `meta` and the three plan tables move; two new streams (171 `derive.plans.trunk`, 172 `derive.plans.lot`). For the design doc: section 7 may say that every town has a governing house, local guilds and shops; section 4 may name hill dwarves as the quarter of dwarves who build above ground.
 
 ## 27. Open points for the lead
 
@@ -1132,7 +1316,7 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 10. **The dwelling floor and the great building apply to ruins** as the square floor does (a ruin keeps its last standing year's plan). Recommend: accept.
 11. **Audit A1 stays as built** (17): the stage reads E from the span, the reader from meta; the world reader's refusal (R-9) is the guarantee, pinned by a test. Recommend: accept.
 12. **History rows that give no plot** (10.7.1: lairs, outposts, wild towers, derived sites, hidden cults). Recommend: P6-09 for sites, the runtime for hidden cults.
-13. **Slivers below the floor** are accepted under PB3 and PB4 (L-B9) with no new last-resort rule (23.1). Recommend: accept.
+13. **Slivers below the floor** are accepted under PB3 and PB4 (L-B9) with no new last-resort rule (23.1). Recommend: accept. (Superseded by r5: 10.16 and 27d.)
 14. **PC12's "0 standing towns and cities without a dwelling" is hard for this stage**; a miss stops the merge and goes back to the engineer with the plan ids. Recommend: hard, as Paul's "no boring worlds" asks.
 
 ### 27c. Open points for the lead on r4 [C], each with a recommendation
@@ -1148,6 +1332,19 @@ Settlement plans now serve the people in them. Every landmark and civic plot fro
 7. **Gate-only relief over the footprint, not the build ring** (10.2 (b)): it makes the decision independent of the court size and lets the quantile rule set `gate_only_mm` in one pass. This changes plans the engineer has already built under r3. Recommend: accept.
 8. **`gate_only_mm` range widened to 500..100000**: heights are at 40% since P1-07 and the 25th percentile of relief may fall below 2 m. Recommend: accept.
 9. **No schema bump for r4**: schema 32 has never been merged; its DDL is amended in place (15.2). Recommend: accept; validation and the integration notes record that 32 means r4's DDL.
+
+### 27d. Open points for the lead on r5 [C], each with a recommendation
+
+**Lead, 2026-12-19:** every point below is accepted as recommended. Paul saw two sliver plans and decided that slivers are fixed in this stage ("these need to be fixed"); he agreed to the ladder.
+
+1. **A column, not only counters** (`site_plan.sliver`, 10.16.6). The 3D track must know per plan which plans stand on relaxed ground (terraces) or away from their cell; counters cannot say which. Schema 32 is amended in place again (no bump). Recommend: accept.
+2. **The key is roomiest first** (−fill, then distance, then index, as the brief asked). The alternative, nearest ring first and then fill, keeps moved plans nearer their cells but may take a plan that barely passes. Recommend: roomiest first, with `moved_far` and `moved_max` reported (PC28); switch only if the critic finds moved towns too far from their markers.
+3. **The 2D marker stays at the anchor cell** (the history's place), so a moved plan's marker may lie outside its town, joined to it by the link. Recommend: keep for P6-08c; P6-10 decides whether markers follow `cx`, `cy`.
+4. **Traced roads still end at the anchor** (P6-03 is not touched, no history or route byte moves); the link joins anchor and gate. A road chain may cross a moved plan's footprint. Recommend: accept; the 3D track lets the plan's streets stand for the chain inside the footprint (21).
+5. **Step (c) lets a plan overlap an old ruin's plan** (one that fell before the newer town was founded), amending P6-08 invariant 2. Recommend: accept, as towns are built on old ruins; else set `sliver_old_ruins` 0 and step (c) is skipped.
+6. **The shipped thresholds are derived, not measured** (10.16.7). Recommend: accept with one validation census; the lead may change `sliver_across_<kind>` once if PC28 misses.
+7. **A failed plan keeps its r4 plan** (`sliver` 5) rather than the floor shape, with PC27 at 0 hard. Recommend: accept; a miss stops the merge and goes to the engineer with the ids, as PC12.
+8. **No link for plans that are not moved** but stand off a wet anchor (P6-08 7.1), as at 0.55.0. Recommend: accept; such a plan's anchor lies in water, where no road ends usefully, and adding links there would move plans the ladder does not touch.
 
 ## 28. Questions for Paul
 
@@ -1208,13 +1405,20 @@ Before integration (2026-12-19):
 - **L-C5** Faerie trunks (8 of 58 plans with fewer than 6): calibration on `trunk_gap_m` and the ring radii; target at least 95% of standing faerie villages and towns with 6 trunks (PC3, 10.13).
 - **L-C6** The viewer does not yet draw parts 13 to 15, arcs, galleries and lots below, and lacks the [C] hover texts and check U8: the viewer engineer's work after integration, together with P6-08d (20). r4's plots 31 and 32, shop rows, forms and checks U15 and U16 join that work.
 
+After the test writer's report, integration and the fix round (2026-12-19; full texts in the lead's rulings file, readings in `docs/reviews/p6-08c-integration-notes.md`; each is binding and goes into the as-built revision):
+- **L-C7, L-C8, L-C10 to L-C15, L-C17, L-C18** as recorded there (among them L-C10 and L-C14: `plans.needle_undone`, 157 meta keys before r5; L-C13: guild halls give way to the dwelling floor; L-C17: goblin `galleries` 4).
+- **L-C9** Invariant 15 has no exemption: a needle cap that puts the anchor outside is undone and counted (10.9). r5 keeps it for step 0; the ladder of 10.16 restates invariant 15 for moved plans.
+- **L-C16** The hard floors keep their priority order for a plan short of room (guild halls, civic plots down to one, other landmarks, then the governing building's last resort; integration notes 11.2 and R-6 to R-13).
+- **L-C19** (sliver plans counted, at most 6 per 100 worlds; PC12, PC15 and PC22 hard only for plans with fill ≥ 250 that are not needle-capped) is **withdrawn** by r5 after Paul's review ("these need to be fixed"). PC12, PC15 and PC22 are hard for every plan, and 10.16 removes the slivers (PC27).
+- **L-C20** **stands**: PC16 restated (governing houses at or next to the square at least 90%; seats and great buildings at least 60%), PC23 restated to 99%, PC21 stays reported with the world named by validation.
+
 General: where reference and implementation differ, the spec decides; where the spec is silent the simpler rule wins and is recorded as a numbered reading in `docs/reviews/p6-08c-integration-notes.md`. Golden values come from the reference only. Section 29 (L-B1 to L-B16) stays binding.
 
 ## 30. Open after this stage
 
 ### (a) For P6-08c
 
-r3 takes every item below into [C] or [D]: the critic's wish list (1) as 10.10, 10.4, 10.2 (a) and (b), 10.12; (2) as 10.7; (3) as 8.5 (d); (4) as 10.6, 10.5 and orc `grid` 30; (5) as 10.1 and 10.11; (6) as 10.3, 10.9 and goblin `above`; (7) as 8.5 (a) and (b); (8) as 8.5 (c). L-B7 and L-B11 as 10.2 (c). The missing dwarf lots: traced in 7, answered by 10.10. Slivers and the plans below the floor: 10.9 and the accepted bound of 23.1. Goblin room: 10.3 and PC12. PL7 and the audit's A1 to A5: 17. The three uncovered hand grids and `engine_grid_lines`: 25.6. The ring street that could cross a seat at C and the burial radius as a field: kept as they are (not seen in 200 worlds; the constant stays). X and PB7: measured as reported values (23.1). The list as written at r2:
+r3 takes every item below into [C] or [D]: the critic's wish list (1) as 10.10, 10.4, 10.2 (a) and (b), 10.12; (2) as 10.7; (3) as 8.5 (d); (4) as 10.6, 10.5 and orc `grid` 30; (5) as 10.1 and 10.11; (6) as 10.3, 10.9 and goblin `above`; (7) as 8.5 (a) and (b); (8) as 8.5 (c). L-B7 and L-B11 as 10.2 (c). The missing dwarf lots: traced in 7, answered by 10.10. Slivers and the plans below the floor: 10.9 and the accepted bound of 23.1 (r5: 10.16, with PC27 at 0). Goblin room: 10.3 and PC12. PL7 and the audit's A1 to A5: 17. The three uncovered hand grids and `engine_grid_lines`: 25.6. The ring street that could cross a seat at C and the burial radius as a field: kept as they are (not seen in 200 worlds; the constant stays). X and PB7: measured as reported values (23.1). The list as written at r2:
 
 - The [C] sections of this text: 10.1 to 10.8, 11, the [C] rows of 12 to 17, 19 to 22, PC1 to PC11, and the [C] fixtures of 25.4.
 - The world critic's ranked wish list: (1) lots for faeries and dwarves: dwellings on trunk rings, dwarf halls and blocks below with a gate-only court, and a court size that fits the population (a hold of 5,770 people has a court about 30 m across); (2) the seat, temples and guild houses where history knows them (34 of 43 cities in the critic's sample show none) and the seat near the square, not in a far corner (F7); (3) a legend inside the plan picture (square, civic uses, tunnels, below, district wedges); (4) orc grid-true main streets and more houses per block, gate towers; (5) elf terraces and lot sizes that vary; (6) a goblin warren layout so that goblin holds are not needles and goblin cities are bigger than 60 m; (7) ruins of decay 1 and 2 drawn with lower contrast (they read as standing towns), and a mark for ruins of known ending; (8) thinner tunnels, drawn at a fixed few-pixel width.
@@ -1289,3 +1493,28 @@ Section 21 as built: buildings from lot rows (`lot_quads`, facing the front edge
   | D18 | 8.1, 8.2, 20, 21 | Colours `PLAN_PLOT_GOV`, `PLAN_PLOT_GUILD_HALL`, `PLAN_SHOP`; legend rows `shop row`, `governing house`, `guild hall`; hover texts; viewer checks U10 amended, U15, U16 (viewer engineer, L-C6); 3D notes. |
   | D19 | 25.5, 25.6a | Hash-case witnesses; test additions to the existing entries, fixture `p608c-trade`, amended `p608c-great`, `p608c-gate-only` and `p608c-055`, hand grids C13 to C16, reference and golden contents. |
   | D20 | 26b, 27c, 28b, 29b | Proposals text for P6-08c, nine r4 open points, Paul's answers, rulings L-C1 to L-C6. |
+- r5 (2026-12-19): one rule added to [C] after Paul looked at two sliver plans ("these need to be fixed"): **no settlement plan may be a sliver** (10.16). L-C19 is withdrawn; L-C20 stands. [B] and [D] unchanged; no other [C] rule changes. Generator 0.56.0, schema 32 (amended in place again, no bump), world report v15 (lines appended), 172 streams (no new stream), no history byte changes.
+
+  **r5 delta for the engineer and the test writer** (everything else of r4 and of the integrated stage stands):
+
+  | # | Where | Change |
+  |---|---|---|
+  | E1 | 10.16.1, 16 | **Sliver test** on the stored footprint: fill ≥ `sliver_fill_permille` and across = min over k = 0..7 of isqrt(\|V_k − V_{k+8}\|²) ≥ need = min(`sliver_across_<kind>`, R_s). Reads the footprint only (a mountain hold's small gate court is not tested). Library `plan_sliver_test`. |
+  | E2 | 10.16.2 | Candidate list: index 0 = C_1 (after 4.1), then off(r, k) for r = `centre_step_m` .. `sliver_move_max_m`, k = 0..15 (241 shipped). Placeable: dry, inside the map, same `region` as the anchor cell, allowed for s, outside every other nominal disc R_t; old ruins for s (`ruined_year` ≤ s's `founded_year`) left out in ruin-relaxed modes. Separation filter widened to `sliver_move_max_m`. |
+  | E3 | 10.16.3 | Modes N, G(m), R, F; evaluation through the frame up to the gate points without parts or raster; accepted = placeable, passes, link valid or not needed; key (−fill, \|P\|², index). Mode N applies the needle cap without the L-C9 undo. |
+  | E4 | 10.16.4, 14 | **Link**: street kind 5, use 8, points (G_g, (0, 0)), when the anchor is neither inside the footprint nor near it; gate = valid gate (no open water, no built sample past 3 m) of smallest \|G_g\|², then ray; width of g's main street, ref g's ref; laid after g's main street; bridges use 8; marked on the raster; not a laid street for lanes, arcs, lots, shops, fronting or the L-C16 last resort. |
+  | E5 | 10.16.5, 10.0 | **Ladder** after 10.9 (step 2): (a) move, (b) steep m = 2000.. `sliver_grade_max` by 1000, (c) old ruins, (d) floor shape R_f; first accepting step wins; none: r4 plan kept, `sliver` 5. 4.1 and 10.9 counters count step 0; `rays_cut` on final rays (mode F: cut when r_k < R_f). |
+  | E6 | 10.16.6, 15.2 | New column **`site_plan.sliver`** (last, 0 to 5); `cx`, `cy`, `axis` move for `sliver` 1 to 4; five counters `plans.sliver_moved`, `_steep`, `_ruin`, `_forced`, `_failed`. |
+  | E7 | 4.1, 10.9 | 4.1's anchor rule binds plans left at step 0; 10.9 records L-C9 (undo and `needle_undone`) as step 0, never undone inside the ladder. |
+  | E8 | 13 | Ten tuning fields (`sliver_fill_permille`, `sliver_across_<kind>` ×5, `sliver_move_max_m`, `sliver_grade_max`, `sliver_old_ruins`, `sliver_floor_permille`), absent = off; **150** fields; two-part range checks; order check `plans: sliver_move_max_m is below centre_max_m`; **172** meta keys. |
+  | E9 | 14 | Street use 8 `link`, bridge use 8; parts order puts the link after its gate's main street and quay leads. |
+  | E10 | 16 | `PlanIndex::sliver`, `link_of`, `moved_m`; `PlanRow::sliver`; `plan_use_word(5 or 6, 8)` = `link`; `plan_sliver_word`; `plan_text` `, moved <d> m`, `, floor shape`. |
+  | E11 | 17 | PL2 `sliver` checks (`sliver differs`; region left to PL7); PL3 uses 8 and link shape; PL5 link ref; PL6 172 keys and the five counters against the column; PL7 with the ladder (reads `region`), twenty-two counters. |
+  | E12 | 18 | Products, no draw, choices ending in an index, independence of plans. |
+  | E13 | 19 | v15 gains eight lines: `sliver_moved` .. `sliver_failed`, `links`, `moved_far`, `moved_max`. |
+  | E14 | 20, 21 | Viewer: link drawn as a main street, hover `; link`, check U17 and witness `moved_plan` (viewer engineer, L-C6). 3D: pads follow the plan centre and footprint, links levelled as roads, terraces on `sliver` 2 to 4, overlap with an old ruin. |
+  | E15 | 22 | P6-08 invariants 2 (old-ruin overlap) and 4 (link exempt) amended; 10 covers use 8; **15 restated** (half (ii) for moved plans, scanned from the column); new **28** no sliver and **29** link. |
+  | E16 | 23 | PN1 invariants 1 to 29; new **PC27** (`sliver_failed` 0, hard; the eight plans pass), **PC28** (moved > 80 m at most 1% pooled, reported bound), **PC29** (links, hard); PC12, PC15, PC22 hard for every plan; PC19 and PB6 fill bounds become 0 outside `sliver` 5; the slivers paragraph of 23.1 replaced. |
+  | E17 | 24.2 | Worked example: the test on a 16-ray footprint of r 16 (fill 99, across 31, fails) and the floor shape R_f 30 (fill 349, across 59, passes). |
+  | E18 | 25.6b | Tests: data and reader cases, unit cases, invariants 28 and 29 in the scan, slow seeds 53 and 146 at 1024, fixture `p608c-sliver-off`, hand grids C17 to C23, golden and census additions, `check-world` on the eight worlds, CLI and hash-case witnesses. |
+  | E19 | 27b, 27d, 29b, 30 (a) | 27b point 13 superseded; eight r5 open points; L-C7 to L-C20 recorded, L-C19 withdrawn, L-C20 stands. |
