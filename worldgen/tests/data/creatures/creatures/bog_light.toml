@@ -1,0 +1,19 @@
+# creatures-small fixture kind (P6-08a 23.4): wild on rivers, lakes, blight cores, corrupted fens (water dry) and springs;
+# crossing.
+[creature.bog_light]
+name = "Bog light"
+plural = "bog lights"
+noun = "a bog light over still water"
+nature = "spirit"
+temper = "wary"
+might = 20
+group_min = 2
+group_max = 6
+places = [
+  { anchor = "wild", weight = 400, water = "river", min_cells = 4 },
+  { anchor = "wild", weight = 300, water = "lake", min_cells = 16 },
+  { anchor = "wild", weight = 200, mood = "blight_core", min_cells = 1 },
+  { anchor = "wild", weight = 100, mood = "corrupted", biomes = ["fen", "marsh"], water = "dry", min_cells = 8 },
+  { anchor = "wild", weight = 100, mood = "enchanted", focus = "spring", min_cells = 1 },
+  { anchor = "crossing", weight = 600 },
+]

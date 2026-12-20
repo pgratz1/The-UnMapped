@@ -1,0 +1,16 @@
+# creatures-small fixture kind (P6-08a 23.4): battlefield, barrow, tomb (prize) and den (mood corrupted).
+[creature.ash_wraith]
+name = "Ash wraith"
+plural = "ash wraiths"
+noun = "an ash wraith of the old field"
+nature = "undead"
+temper = "hostile"
+might = 100
+group_min = 1
+group_max = 2
+places = [
+  { anchor = "battlefield", weight = 500, strength_min = 10 },
+  { anchor = "barrow", weight = 300, strength_min = 1 },
+  { anchor = "tomb", weight = 300, prize = ["arms", "armour"] },
+  { anchor = "den", weight = 400, mood = "corrupted" },
+]

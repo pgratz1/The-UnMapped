@@ -1,0 +1,19 @@
+# creatures-small fixture kind (P6-08a 23.4): fortress (prize), mine (strength), lair (height), relic, crossing; cap 3.
+[creature.cave_thing]
+name = "Cave thing"
+plural = "cave things"
+noun = "a cave thing of the deep ways"
+nature = "monster"
+temper = "hostile"
+might = 200
+group_min = 2
+group_max = 4
+world_max = 3
+places = [
+  { anchor = "fortress", weight = 500, prize = ["coin", "jewels", "plate", "ore", "offerings", "hoard", "regalia"] },
+  { anchor = "mine", weight = 600, strength_min = 1 },
+  { anchor = "mine", weight = 300 },
+  { anchor = "lair", weight = 400, height_min = 0, height_max = 3000 },
+  { anchor = "relic", weight = 800 },
+  { anchor = "crossing", weight = 300 },
+]

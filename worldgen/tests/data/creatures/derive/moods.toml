@@ -1,0 +1,28 @@
+# creatures-small fixture (P6-08a 23.4): derive.moods with shorter years and more foci than the shipped values.
+[derive.moods]
+blight_core_permille_1 = 250
+blight_core_permille_2 = 350
+blight_core_permille_3 = 450
+relic_rest_radius = 4
+restless_radius = 3
+fae_wood_years = 100
+fae_wood_cells = 16
+fae_town_years = 50
+fae_town_base = 4
+fae_town_unit = 50
+fae_town_max = 16
+fae_refuge = 1
+tower_radius = 5
+relic_fair_radius = 3
+focus_cells = 100
+focus_max = 8
+focus_gap_cells = 6
+focus_radius = 2
+grove_timber_min = 180
+ring_rise_mm = 1500
+shrine_radius = 6
+temple_years = 100
+temple_base = 4
+temple_unit = 100
+temple_max = 12
+bless_radius = 6
