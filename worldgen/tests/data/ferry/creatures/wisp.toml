@@ -1,0 +1,15 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.wisp]
+name = "Wisp"
+plural = "wisps"
+noun = "a wisp over the fen water"
+nature = "spirit"
+temper = "wary"
+might = 50
+group_min = 2
+group_max = 6
+places = [
+    { anchor = "wild", weight = 500, biomes = ["fen", "marsh"], min_cells = 64 },
+    { anchor = "wild", weight = 400, mood = "enchanted", focus = "spring", min_cells = 1 },
+    { anchor = "crossing", weight = 200, biomes = ["fen", "marsh"] },
+]

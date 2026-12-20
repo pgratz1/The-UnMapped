@@ -303,8 +303,8 @@ TEST_CASE("P6-08c 12, 13 (golden file): 64 kit fields, 150 tuning fields, 172 me
     CHECK(kit_col_c("galleries") == 29U);
     CHECK(kit_col_c("great") == 41U);
     CHECK(kit_col_c("great_m") == 42U);
-    CHECK(golden_c("constant ") == std::vector<std::string>{"constant version 0.56.0", "constant schema 32", "constant report_header # worldgen report v15",
-                                                              "constant streams 172"});
+    CHECK(golden_c("constant ") == std::vector<std::string>{"constant version 0.57.0", "constant schema 33", "constant report_header # worldgen report v16",
+                                                              "constant streams 176"});   // P6-08a (L-M1)
     CHECK(golden_c("stream ") == std::vector<std::string>{"stream derive.plans.shape 169", "stream derive.plans.layout 170", "stream derive.plans.trunk 171",
                                                             "stream derive.plans.lot 172"});
     CHECK(golden_c("absent ").size() == 50U);
@@ -562,7 +562,7 @@ TEST_CASE("P6-08c 15, 16: schema 32, the 172 meta keys, the 46-column kit table,
     REQUIRE(opened.ok());
     CHECK(opened.value().schema_version() == SCHEMA_C);
     const World w = load_world(path);
-    CHECK(w.stages.back() == "plans");
+    CHECK(w.stages.back() == "creatures");
     std::vector<std::string> keys;
     for (const auto& [k, v] : w.meta) {
         if (k.rfind("plans.", 0) == 0) keys.push_back(k);

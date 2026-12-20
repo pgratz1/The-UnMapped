@@ -1,0 +1,14 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.carrion_crow]
+name = "Great carrion crow"
+plural = "great carrion crows"
+noun = "a carrion crow grown great on the dead"
+nature = "beast"
+temper = "wary"
+might = 80
+group_min = 6
+group_max = 20
+places = [
+    { anchor = "battlefield", weight = 800, strength_min = 200 },
+    { anchor = "fortress", weight = 100 },
+]

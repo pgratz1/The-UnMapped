@@ -6,10 +6,10 @@
 # ferry). plans-small holds the shipped 0.56.0 values (data root worldgen/tests/data/plans/p608c-small); plans-055
 # holds every [C] field absent and must equal 0.55.0's plan rows (25.6). Readings C-n:
 # docs/reviews/p6-08c-tests-notes.md.
-constant version 0.56.0
-constant schema 32
-constant report_header # worldgen report v15
-constant streams 172
+constant version 0.57.0
+constant schema 33
+constant report_header # worldgen report v16
+constant streams 176
 stream derive.plans.shape 169
 stream derive.plans.layout 170
 stream derive.plans.trunk 171

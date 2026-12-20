@@ -147,7 +147,7 @@ TEST_CASE("P6-08 16: schema 30, the stage last in meta.stages, and the 78 meta k
     CHECK(opened.value().schema_version() == SCHEMA);
     const World w = load_world(path);
     REQUIRE_FALSE(w.stages.empty());
-    CHECK(w.stages.back() == "plans");
+    CHECK(w.stages.back() == "creatures");
     std::vector<std::string> keys;
     for (const auto& [k, v] : w.meta) {
         if (k.rfind("plans.", 0) == 0) keys.push_back(k);

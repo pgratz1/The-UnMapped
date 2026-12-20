@@ -73,7 +73,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table plan_kit ") ||
-            starts_with(line, "table site_plan ") || starts_with(line, "table plan_part "))
+            starts_with(line, "table site_plan ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place "))
             continue;
         out.push_back(line);
     }

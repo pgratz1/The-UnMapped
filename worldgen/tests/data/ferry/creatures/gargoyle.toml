@@ -1,0 +1,15 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.gargoyle]
+name = "Gargoyle"
+plural = "gargoyles"
+noun = "a gargoyle of the fallen temple"
+nature = "construct"
+temper = "hostile"
+might = 1200
+group_min = 2
+group_max = 4
+places = [
+    { anchor = "temple", weight = 700 },
+    { anchor = "sanctum", weight = 300, camp = "not_evil" },
+    { anchor = "shrine", weight = 200, profane = "yes" },
+]

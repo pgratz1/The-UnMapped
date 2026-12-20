@@ -1,4 +1,4 @@
-# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.56.0.
+# P4-05 browser golden values (docs/specs/p4-05-browser.md 10.1), generator 0.57.0.
 # Written by worldgen/tests/reference/p4_browser_reference.py golden; never edited by hand.
 # Cases ascending: the world cases of tools/ci/world-hashes.sh with history, sample-42-1024 (generate
 # --seed 42 --map-size 1024), the P3-07 fixtures, T1 (t1-edges), T2 (t2-markers) and T3 (t3-browser).
@@ -332,6 +332,9 @@ t3-browser table book 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813
 t3-browser table chronicle 220dde27afee4d537cac96d85d6546f825153b90e828931b74e103807541bc42
 t3-browser table civilization ff8eb1296ce42e574d00e6119daea502ce83eb353647e09c7994e65b233322bd
 t3-browser table climate 35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b
+t3-browser table creature_kind 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
+t3-browser table creature_place 18d8d609947c6b82b9607704ae40d3317038e709238514de750b5c7411ba4c20
+t3-browser table creature_rule 35e3a6176b50da27fcb868bf840f0e76290bd9bf55c40545e67bac66353d0674
 t3-browser table culture fd0816b95065969b2085459e4c60e21f7378d3cd08480bf6c474b7dbde16a16a
 t3-browser table derived_site cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
 t3-browser table dungeon aae89fc0f03e2959ae4d701a80cc3915918c950b159f6abb6c92c1433b1a8534
@@ -349,8 +352,9 @@ t3-browser table figure 1023cd53096fa66c8a605b9cd21f77cb3f8cd12f855482b27c01e85c
 t3-browser table god 63d6278e4a2561fd135f983158de2e3d04a4f5ec43a2d576ba86d69317eea09a
 t3-browser table guild_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table land_mark cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8
+t3-browser table land_mood a4bd89d0c3e16ec03c5436d0b9b8eb1a934beeac808447459e5ee2f9a23e97d7
 t3-browser table layer 23d7f42b1cdc1f0d492ebd756ed0fe8003995dda554d99418d47a81813650207
-t3-browser table meta d387af1cb23667fa6adec0c9c73e57ed4ae67fa4fec20850b8a05450ff3b2997
+t3-browser table meta 6b5fa13f1660e66d7dc399a38c30e8b2d447ad846ddc28bb8c57f3aff3008efc
 t3-browser table monster 5fd1b79ebdef9619a57916a3bfc264b54d37a792659b3693f8ab36ec3ebce448
 t3-browser table monster_kind 6cc16abd70eefb90dc0ba0d14fb088630873b2c6ad943f7442356735984c35a3
 t3-browser table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819c92f2828f8

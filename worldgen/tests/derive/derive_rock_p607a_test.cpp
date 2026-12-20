@@ -188,7 +188,7 @@ TEST_CASE("P6-07a 9.1: the table exists, and a schema-28 copy is refused") {
     const std::string path = copy_of("schema28", "UPDATE meta SET value = '28' WHERE key = 'schema_version'; PRAGMA user_version = 28");
     auto r = worldgen::db::WorldReader::open(path);
     REQUIRE_FALSE(r.ok());
-    CHECK(r.error().message.find("world schema version 28, this build reads 32") != std::string::npos);
+    CHECK(r.error().message.find("world schema version 28, this build reads 33") != std::string::npos);
 }
 
 TEST_CASE("P6-07a 9.3: the 62 meta keys echo the run's tuning and counts; a missing or non-canonical key is refused") {
@@ -206,7 +206,7 @@ TEST_CASE("P6-07a 9.3: the 62 meta keys echo the run's tuning and counts; a miss
     }
     CHECK(tuning_from_meta(w.meta) == t);
     CHECK(p607aapi::engine_meta_tuning(base_path()) == t);
-    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 2);   // 3: rock is the last stage but the P6-08 plans
+    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 4);   // 3: rock is the last stage but the P6-08 plans and the P6-08a moods and creatures
     for (const char* sql : {"DELETE FROM meta WHERE key = 'rock.floor_types'", "UPDATE meta SET value = '04' WHERE key = 'rock.floor_types'",
                             "UPDATE meta SET value = '+4' WHERE key = 'rock.floor_types'", "DELETE FROM meta WHERE key = 'rock.lattice'",
                             "UPDATE meta SET value = ' 13' WHERE key = 'rock.lattice'"}) {

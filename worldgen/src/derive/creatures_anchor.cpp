@@ -329,7 +329,7 @@ private:
                             !cell_matches(cells_, in_, *r, c)) {
                             continue;
                         }
-                        const std::int64_t w = r->prize != 0 ? checked_mul(r->weight, t_.prize_fit_permille / 1000)
+                        const std::int64_t w = r->prize != 0 ? checked_mul(r->weight, t_.prize_fit_permille) / 1000
                                                              : r->weight;
                         if (!best || w > best->weight || (w == best->weight && r->seq < best->seq)) {
                             best = Raw{r->kind, r->seq, r->anchor, w, c, af.event, af.ref};
@@ -517,7 +517,7 @@ private:
 
     [[nodiscard]] std::int64_t effective(const Raw& r) const {
         const auto ki = static_cast<std::size_t>(r.kind - 1);
-        return counts_[ki] == 0 ? checked_mul(r.weight, t_.new_kind_permille / 1000) : r.weight;
+        return counts_[ki] == 0 ? checked_mul(r.weight, t_.new_kind_permille) / 1000 : r.weight;
     }
 
     [[nodiscard]] std::vector<Candidate> candidates(const Instance& inst) const {

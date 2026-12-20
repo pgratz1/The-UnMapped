@@ -588,12 +588,78 @@ private:
         }
     }
 
-    // H3: blessings by a god not evil, at a place.
+    // Lead ruling L-2 (c): the capital of civilization civ at year y, as the
+    // timeline and MarkerIndex::capital define it: the settlement of the
+    // last event (in id order) at or before y that sets civ's capital
+    // (settlement_founded by its founder, civ_seceded or capital_moved by its
+    // civilization), kept only when that settlement stood in y (founded at
+    // or before y and not ruined before y); 0 none.
+    struct CapitalEntry {
+        std::int64_t year = 0, settlement = 0;
+    };
+    [[nodiscard]] std::vector<std::pair<std::int64_t, CapitalEntry>> capital_entries() const {
+        const history::EventCatalogue& cat = history::compiled_event_catalogue();
+        constexpr std::array<std::pair<std::string_view, std::string_view>, 3> setters = {{
+            {"settlement_founded", "founder"}, {"civ_seceded", "civilization"}, {"capital_moved", "civilization"}}};
+        std::vector<std::pair<std::int64_t, std::int64_t>> role_of;  // (kind id, role seq)
+        for (const auto& [key, role] : setters) {
+            const history::KindDef* k = cat.find(key);
+            const history::RoleDef* r = k != nullptr ? k->find_role(role) : nullptr;
+            if (r != nullptr) {
+                role_of.emplace_back(k->id, r->seq);
+            }
+        }
+        const auto civ_type = static_cast<std::int64_t>(history::EntityType::civilization);
+        std::vector<std::pair<std::int64_t, CapitalEntry>> out;  // (civ, entry), events in id order
+        std::size_t p = 0;
+        const auto parts = in_.history->event_participants;
+        for (const db::EventRow& e : in_.history->events) {
+            while (p < parts.size() && parts[p].event < e.id) {
+                ++p;
+            }
+            if (e.settlement <= 0) {
+                continue;
+            }
+            std::int64_t seq = 0;
+            for (const auto& [kid, rs] : role_of) {
+                if (kid == e.kind) {
+                    seq = rs;
+                }
+            }
+            if (seq == 0) {
+                continue;
+            }
+            for (std::size_t i = p; i < parts.size() && parts[i].event == e.id; ++i) {
+                if (parts[i].role == seq && parts[i].entity_type == civ_type) {
+                    out.emplace_back(parts[i].entity_id, CapitalEntry{e.year, e.settlement});
+                }
+            }
+        }
+        return out;
+    }
+    [[nodiscard]] static std::int64_t capital_at(std::span<const std::pair<std::int64_t, CapitalEntry>> entries,
+                                                 std::int64_t civ, std::int64_t year) {
+        std::int64_t s = 0;
+        for (const auto& [c, entry] : entries) {
+            if (entry.year > year) {
+                break;  // events ascend in year
+            }
+            if (c == civ) {
+                s = entry.settlement;
+            }
+        }
+        return s;
+    }
+
+    // H3: blessings by a god not evil, at a place (lead ruling L-2: the
+    // settlement column, else the first settlement participant, else the
+    // blessed realm's capital at the event's year when it stood then).
     void blessings() {
         const history::KindDef* k = history::compiled_event_catalogue().find("divine_bless");
         if (k == nullptr) {
             return;
         }
+        const std::vector<std::pair<std::int64_t, CapitalEntry>> capitals = capital_entries();
         for (const db::EventRow& e : in_.history->events) {
             if (e.kind != k->id) {
                 continue;
@@ -602,7 +668,15 @@ private:
             if (facts_.camp(god) == 2) {
                 continue;
             }
-            const std::int64_t sid = e.settlement > 0 ? e.settlement : facts_.role_first(e, "settlement");
+            std::int64_t sid = e.settlement > 0 ? e.settlement : facts_.role_first(e, "settlement");
+            if (sid <= 0) {
+                const std::int64_t civ = facts_.role_first(e, "civilization");
+                const std::int64_t cap = civ > 0 ? capital_at(capitals, civ, e.year) : 0;
+                const db::SettlementRow* c = cap > 0 ? marks_detail::by_id(in_.history->settlements, cap) : nullptr;
+                if (c != nullptr && c->founded_year <= e.year && !(c->ruined_year && *c->ruined_year < e.year)) {
+                    sid = cap;
+                }
+            }
             const db::SettlementRow* s = sid > 0 ? marks_detail::by_id(in_.history->settlements, sid) : nullptr;
             if (s == nullptr) {
                 ++bless_unplaced_;

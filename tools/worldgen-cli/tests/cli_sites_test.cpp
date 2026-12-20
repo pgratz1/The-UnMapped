@@ -32,7 +32,7 @@ using namespace clitest;
 bool integrated() {
 #if defined(UNMAPPED_P604_API)
     return worldgen::GENERATOR_VERSION == std::string_view("0.46.0") || worldgen::GENERATOR_VERSION == std::string_view("0.47.0") ||
-           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || worldgen::GENERATOR_VERSION == std::string_view("0.56.0"))));   // P6-04a: rows up to L unchanged
+           (worldgen::GENERATOR_VERSION == std::string_view("0.48.0") || worldgen::GENERATOR_VERSION == std::string_view("0.49.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.50.0") || worldgen::GENERATOR_VERSION == std::string_view("0.51.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.55.0") || (worldgen::GENERATOR_VERSION == std::string_view("0.56.0") || worldgen::GENERATOR_VERSION == std::string_view("0.57.0")))));   // P6-04a: rows up to L unchanged
 #else
     return false;
 #endif
@@ -67,7 +67,7 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
         // file, schema, meta and the four tables of 12.1 differ by design
-        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") || starts_with(line, "table derived_site ") ||
+        if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") || starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") || starts_with(line, "table derived_site ") ||
             starts_with(line, "table site_layout ") || starts_with(line, "table dungeon ") || starts_with(line, "table event_site ") ||
             starts_with(line, "table dungeon_prize ") ||   // P6-04a: the stage's fifth table
             (starts_with(line, "table spellbook ") || starts_with(line, "table chronicle ") || starts_with(line, "table quest_"))) {   // P6-06: the stage spellbooks after marks
@@ -107,7 +107,7 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
             std::vector<std::string> v;
             for (const std::string& l : lines_of(out)) {
                 if (!starts_with(l, "file ") && !starts_with(l, "schema ") && !starts_with(l, "table meta ") &&
-                    !starts_with(l, "table land_mark ") && !starts_with(l, "table layer ") && !starts_with(l, "table rock_district ") && !starts_with(l, "table plan_kit ") && !starts_with(l, "table plan_part ") && !starts_with(l, "table site_plan ") && !starts_with(l, "layer rock_district ") && !starts_with(l, "table spellbook ") && !starts_with(l, "table chronicle ") && !starts_with(l, "table quest_")) {
+                    !starts_with(l, "table land_mark ") && !starts_with(l, "table layer ") && !starts_with(l, "table rock_district ") && !starts_with(l, "table plan_kit ") && !starts_with(l, "table plan_part ") && !starts_with(l, "table land_mood ") && !starts_with(l, "table creature_kind ") && !starts_with(l, "table creature_rule ") && !starts_with(l, "table creature_place ") && !starts_with(l, "table site_plan ") && !starts_with(l, "layer rock_district ") && !starts_with(l, "table spellbook ") && !starts_with(l, "table chronicle ") && !starts_with(l, "table quest_")) {
                     v.push_back(l);
                 }
             }
@@ -116,8 +116,8 @@ TEST_CASE("cli P6-04 3, 15: --until routes and --until sites; report v5 with [de
         CHECK(keep(a.out) == keep(b.out));
     }
     const std::string rr = report_of(sb, routes), rf = report_of(sb, full);
-    CHECK(starts_with(rr, "# worldgen report v15\n"));
-    CHECK(starts_with(rf, "# worldgen report v15\n"));
+    CHECK(starts_with(rr, "# worldgen report v16\n"));
+    CHECK(starts_with(rf, "# worldgen report v16\n"));
     CHECK(rr.find("[derived_sites]") == std::string::npos);
     const std::size_t at = rf.find("\n[derived_sites]\n");
     REQUIRE(at != std::string::npos);

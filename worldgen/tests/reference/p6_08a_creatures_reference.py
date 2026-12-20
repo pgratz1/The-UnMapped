@@ -235,10 +235,10 @@ ROSTER = [
     ("hydra", "Hydra", "monster", "hostile", 4000, 1, 1, 2,
      [_r("wild", 300, biomes=FEN, min_cells=512), _r("lair", 400, biomes=FEN)]),
     ("fen_hag", "Fen hag", "monster", "hostile", 1200, 1, 3, 0,
-     [_r("wild", 400, biomes=["fen", "wet_woodland"], min_cells=128), _r("sanctum", 200, biomes=["fen", "wet_woodland"]),
-      _r("fortress", 200, biomes=["fen"])]),
+     [_r("wild", 400, biomes=["fen", "marsh", "wet_woodland"], min_cells=128),
+      _r("sanctum", 200, biomes=["fen", "marsh", "wet_woodland"]), _r("fortress", 200, biomes=["fen", "marsh"])]),
     ("drowned_dead", "Drowned dead", "undead", "hostile", 500, 3, 8, 0,
-     [_r("crossing", 600), _r("battlefield", 400, biomes=["fen"], strength_min=500)]),
+     [_r("crossing", 600), _r("battlefield", 400, biomes=["fen", "marsh"], strength_min=500)]),
     ("griffin", "Griffin", "beast", "wary", 1800, 1, 3, 0,
      [_r("wild", 500, height_min=450, rock=["buttress", "bare", "jointed"], min_cells=32), _r("lair", 500, height_min=350)]),
     ("roc", "Roc", "beast", "hostile", 5000, 1, 1, 2,
@@ -451,6 +451,7 @@ class World:
         self.faction_god = {}
         self.holdings = []       # dict(artifact, seq, from, to, state, x, y, event)
         self.events = {}
+        self.kind_key = {}       # event kind -> key (lead ruling L-2: the capital-setting kinds)
         self.marks = []          # (id, kind, region, x, y, radius, year, event, strength)
         self.district_char = {}  # rock district id -> character
         self.rock_rise_mm, self.rock_height_mm = 6000, 500000
@@ -503,6 +504,7 @@ def load_world(path):
             w.god_camp = dict(q("SELECT id, camp FROM god"))
             role = {(k, s): n for k, s, n in q("SELECT kind, seq, role FROM event_kind_role")}
             vkey = {(k, s): n for k, s, n in q("SELECT kind, seq, key FROM event_kind_value")}
+            w.kind_key = dict(q("SELECT id, key FROM event_kind"))
             for eid, year, kind, reg, sett in q("SELECT id, year, kind, region, settlement FROM event ORDER BY id"):
                 w.events[eid] = Event(eid, year, kind, reg, sett)
             for eid, seq, r, et, ent in q("SELECT event, seq, role, entity_type, entity_id FROM event_participant ORDER BY event, seq"):
@@ -707,6 +709,26 @@ def temple_cult_god(w, s):
     return w.faction_god.get(f, 0) if f else 0
 
 
+CAPITAL_SETTERS = {"settlement_founded": "founder", "civ_seceded": "civilization", "capital_moved": "civilization"}
+
+
+def capital_at(w, civ, year):
+    """L-2: the capital of civ at year (the timeline's definition): the settlement of the last event, in id order, at or
+    before year that sets civ's capital (settlement_founded by its founder, civ_seceded or capital_moved by its
+    civilization, with a settlement); 0 none."""
+    cap = 0
+    for eid in sorted(w.events):
+        e = w.events[eid]
+        if e.year > year:
+            break
+        role = CAPITAL_SETTERS.get(w.kind_key.get(e.kind))
+        if role is None or not e.settlement or e.settlement <= 0:
+            continue
+        if any(r == role and et == 3 and ent == civ for _s, r, et, ent in e.parts):
+            cap = e.settlement
+    return cap
+
+
 def mood_intents(w, t, cells):
     """4.1 to 4.6: (rows, foci_short, bless_unplaced). A row: (id, mood, source, parent, region, x, y, radius, core,
     ground, from_year, to_year, event, cause, strength)."""
@@ -838,6 +860,13 @@ def mood_intents(w, t, cells):
                 if r == "settlement":
                     sid = ent
                     break
+        if not sid:
+            # lead ruling L-2 (c): the blessed realm's capital at the event's year, when it stood then
+            civ = next((ent for _s, _r, et, ent in e.parts if et == 3), 0)
+            cap = capital_at(w, civ, e.year) if civ else 0
+            c = w.settlements.get(cap)
+            if c is not None and c["founded"] <= e.year and not (c["ruined"] is not None and c["ruined"] < e.year):
+                sid = cap
         s = w.settlements.get(sid)
         if s is None:
             unplaced += 1
@@ -1017,7 +1046,9 @@ class Ctx:
         self.moods, self.foci_short, self.bless_unplaced = mood_intents(w, mt, self.cells)
         self.mf = MoodField(self.moods, self.cells, w.E)
         self._masks = {}
-        self.clear = self.clear_mask()
+        # 6.7: a place's region is >= 1 "by the clear and water rules"; a `water = "any"` rule would reach the sea, so
+        # a cell of region 0 is never usable (integration: engine reading E-5, the reference aligned).
+        self.clear = self.clear_mask() & (np.array(w.layers["region"], dtype=np.int64).reshape(w.N, w.N) > 0)
 
     def mask(self, rule):
         key = (rule["kind"], rule["seq"])
@@ -1200,12 +1231,12 @@ def rule_matches(ctx, rule, anc, i, pmask):
 
 
 def base_weight(ct, rule, prize_hit):
-    """6.1: weight x (prize_fit_permille div 1000 when the prize filter matched), T-12: the factor is `div 1000` itself."""
-    return rule["weight"] * (ct["prize_fit_permille"] // 1000 if prize_hit else 1)
+    """6.1: weight x prize_fit_permille div 1000 when the prize filter matched (lead ruling L-3: multiply, then divide)."""
+    return rule["weight"] * ct["prize_fit_permille"] // 1000 if prize_hit else rule["weight"]
 
 
 def effective(ct, w0, has_place):
-    return w0 * (1 if has_place else ct["new_kind_permille"] // 1000)
+    return w0 if has_place else w0 * ct["new_kind_permille"] // 1000   # L-3
 
 
 class Instance:

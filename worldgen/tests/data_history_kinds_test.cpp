@@ -230,7 +230,7 @@ void check_shipped_values(const wd::ContentSet& c) {
 TEST_CASE("P3-01 3-5: the production registry holds race, culture and history beside biome and worldgen") {
     const wd::KindRegistry r = wd::builtin_kinds();
     const auto& kinds = r.kinds();
-    REQUIRE(kinds.size() == 15U);   // P6-08 14: plan_kit; P6-03 11: derive; FA-03 10.2: guild
+    REQUIRE(kinds.size() == 16U);   // P6-08 14: plan_kit; P6-03 11: derive; FA-03 10.2: guild
     // Ascending name (P0-03 7.1): the encoding order of P3-01 7; from
     // generator 0.17.0 name_filter (P3-02 r5 11.2) and placename (P1-06 r3
     // 4.1) between history and race (P3-01 r8 (4)); from 0.23.0 beast (first)
@@ -238,46 +238,47 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(kinds[0].name == "artifact");   // P5-11 4.1 (0.31.0)
     CHECK(kinds[1].name == "beast");
     CHECK(kinds[2].name == "biome");
-    CHECK(kinds[3].name == "culture");
-    CHECK(kinds[4].name == "derive");   // P6-03 11 (0.45.0)
-    CHECK(kinds[5].name == "god");
-    CHECK(kinds[6].name == "guild");   // FA-03 10.2
-    CHECK(kinds[7].name == "history");
-    CHECK(kinds[8].name == "monster");
-    CHECK(kinds[9].name == "name_filter");
-    CHECK(kinds[10].name == "placename");
-    CHECK(kinds[11].name == "plan_kit");   // P6-08 14
-    CHECK(kinds[12].name == "quest_hook");   // P6-07 8
-    CHECK(kinds[13].name == "race");
-    CHECK(kinds[14].name == "worldgen");
+    CHECK(kinds[3].name == "creature");   // P6-08a 9 (0.57.0)
+    CHECK(kinds[4].name == "culture");
+    CHECK(kinds[5].name == "derive");   // P6-03 11 (0.45.0)
+    CHECK(kinds[6].name == "god");
+    CHECK(kinds[7].name == "guild");   // FA-03 10.2
+    CHECK(kinds[8].name == "history");
+    CHECK(kinds[9].name == "monster");
+    CHECK(kinds[10].name == "name_filter");
+    CHECK(kinds[11].name == "placename");
+    CHECK(kinds[12].name == "plan_kit");   // P6-08 14
+    CHECK(kinds[13].name == "quest_hook");   // P6-07 8
+    CHECK(kinds[14].name == "race");
+    CHECK(kinds[15].name == "worldgen");
     CHECK(kinds[0].directory == "artifacts");
     CHECK(kinds[0].required);
     CHECK_FALSE(kinds[0].has_fixed_ids());
     CHECK(kinds[1].directory == "beasts");
     CHECK(kinds[1].required);
     CHECK_FALSE(kinds[1].has_fixed_ids());
-    CHECK(kinds[8].directory == "monsters");
-    CHECK(kinds[8].required);
-    CHECK_FALSE(kinds[8].has_fixed_ids());
-    CHECK(kinds[9].directory == "name_filters");
+    CHECK(kinds[9].directory == "monsters");
     CHECK(kinds[9].required);
     CHECK_FALSE(kinds[9].has_fixed_ids());
-    CHECK(kinds[10].directory == "placenames");
+    CHECK(kinds[10].directory == "name_filters");
     CHECK(kinds[10].required);
     CHECK_FALSE(kinds[10].has_fixed_ids());
-    CHECK(kinds[11].directory == "plan_kits");   // P6-08 14
+    CHECK(kinds[11].directory == "placenames");
     CHECK(kinds[11].required);
     CHECK_FALSE(kinds[11].has_fixed_ids());
-    CHECK(kinds[12].directory == "quest_hooks");   // P6-07 8
+    CHECK(kinds[12].directory == "plan_kits");   // P6-08 14
     CHECK(kinds[12].required);
     CHECK_FALSE(kinds[12].has_fixed_ids());
+    CHECK(kinds[13].directory == "quest_hooks");   // P6-07 8
+    CHECK(kinds[13].required);
+    CHECK_FALSE(kinds[13].has_fixed_ids());
 
-    const wd::Kind& culture = kinds[3];
+    const wd::Kind& culture = kinds[4];
     CHECK(culture.directory == "cultures");
     CHECK(culture.required);
     CHECK_FALSE(culture.has_fixed_ids());
 
-    const wd::Kind& history = kinds[7];
+    const wd::Kind& history = kinds[8];
     CHECK(history.directory == "history");
     CHECK(history.required);
     REQUIRE(history.has_fixed_ids());
@@ -320,7 +321,7 @@ TEST_CASE("P3-01 3-5: the production registry holds race, culture and history be
     CHECK(history.schema_for("engine")->checks()[2].name == "engine_flare_min");
     CHECK(history.schema_for("engine")->checks()[3].name == "engine_phase_budget");
 
-    const wd::Kind& race = kinds[13];
+    const wd::Kind& race = kinds[14];
     CHECK(race.directory == "races");
     CHECK(race.required);
     CHECK_FALSE(race.has_fixed_ids());

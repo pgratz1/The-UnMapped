@@ -500,7 +500,7 @@ def use_056():
         return
     use_055()
     V056 = True
-    VERSION, SCHEMA, REPORT_HEADER, STREAM_COUNT = "0.56.0", 32, "# worldgen report v15", 172
+    VERSION, SCHEMA, REPORT_HEADER, STREAM_COUNT = "0.57.0", 33, "# worldgen report v16", 176   # P6-08a (L-M1) (P6-08c: 0.56.0, 32, v15, 172)
     STREAMS = STREAMS + STREAMS_056
     GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08c-plans.txt")
     IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08c-identity.txt")

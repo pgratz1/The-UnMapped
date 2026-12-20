@@ -13,8 +13,8 @@
 # gate: id, landing, gate), `B <n> <sha256>` (the built borders (a, b, event) at E), `table history <sha256>` (every
 # replayed history table), `stat <key> <value>` (14.1 item 6, readings T-R3, T-R4); `case <name> PENDING` when its
 # input is missing. A case is written only when the replay of its file gives 0 differences.
-constant version 0.56.0
-constant schema 32
+constant version 0.57.0
+constant schema 33
 constant header # worldgen history v23
 constant stream_count 165
 constant kind_count 148
@@ -30,7 +30,7 @@ constant SUMMARY_FIRST_ROADS_PINNED 4
 constant SUMMARY_ROADS_MAX 8
 constant SUMMARY_LINES_MAX 800
 constant ROAD_EVENTS_MAX 250
-constant EMPTY_WORLD_PAGES 75
+constant EMPTY_WORLD_PAGES 81
 constant gate_floor_permille 200
 streams hist.roads.build hist.roads.harbour hist.roads.voyage
 kind 142 road_built 1 1 roles builder:3:1-1,partner:3:0-1,from:4:1-1,to:4:1-1,region:5:2-16 values motive:1-4,borders:1-15,bridges:0-15,passes:0-15,cuts:0-15,works:0-3,telling:0-2,opener:0-10

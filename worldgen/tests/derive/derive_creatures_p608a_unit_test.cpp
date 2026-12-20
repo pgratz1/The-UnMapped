@@ -111,11 +111,11 @@ TEST_CASE("P6-08a 6.5: cap = world_max x max(1, N^2 div 1048576), none for world
     CHECK(cap_of(3, 1448) == std::optional<I64>(3));   // 1448^2 = 2096704 < 2 x 1048576
 }
 
-TEST_CASE("P6-08a 6.1 (T-12): the effective weight with prize_fit_permille and new_kind_permille as factors div 1000") {
+TEST_CASE("P6-08a 6.1 (lead ruling L-3): the effective weight, multiplying before each division by 1000") {
     const std::map<std::string, I64> t = golden_values("creatures");
     for (const auto& w : golden_rows("weight")) {
-        const I64 base = n_of(w[1]) * (w[2] == "1" ? t.at("prize_fit_permille") / 1000 : 1);
-        CHECK(d(base * (w[3] == "1" ? 1 : t.at("new_kind_permille") / 1000)) == w[4]);
+        const I64 base = w[2] == "1" ? n_of(w[1]) * t.at("prize_fit_permille") / 1000 : n_of(w[1]);
+        CHECK(d(w[3] == "1" ? base : base * t.at("new_kind_permille") / 1000) == w[4]);
     }
     CHECK(golden_rows("weight").size() == 5U);
 }

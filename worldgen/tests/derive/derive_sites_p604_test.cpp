@@ -245,7 +245,7 @@ TEST_CASE("P6-04 3, 23.2 item 2: an --until routes world has the four tables emp
     CHECK(a.meta.count(META_FALLBACKS) == 0U);
     const World& b = base();
     CHECK(b.has_stage("sites"));
-    CHECK(b.stages.back() == "plans");   // P6-07: hooks last; P6-06: spellbooks last; P6-05: the stage marks follows sites
+    CHECK(b.stages.back() == "creatures");   // P6-07: hooks last; P6-06: spellbooks last; P6-05: the stage marks follows sites
     REQUIRE(a.sites.size() == b.sites.size());
     for (const auto& [id, s] : a.sites) {
         const Site& t = b.sites.at(id);

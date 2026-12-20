@@ -38,7 +38,7 @@ inline std::vector<std::string> identity_lines(const std::string& path) {
     for (std::string l; std::getline(in, l);) {
         if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool fresh = false;
-        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param", "plan_kit", "plan_part", "site_plan"}) fresh = fresh || l.rfind("table " + std::string(t) + " ", 0) == 0;
+        for (const char* t : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param", "plan_kit", "plan_part", "site_plan", "land_mood", "creature_kind", "creature_rule", "creature_place"}) fresh = fresh || l.rfind("table " + std::string(t) + " ", 0) == 0;
         if (!fresh) out.push_back(l);
     }
     return out;

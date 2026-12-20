@@ -1,0 +1,13 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.selkie]
+name = "Selkie"
+plural = "selkies"
+noun = "a selkie of the grey shore"
+nature = "fey"
+temper = "wary"
+might = 300
+group_min = 1
+group_max = 4
+places = [
+    { anchor = "wild", weight = 500, water = "coast", min_cells = 32 },
+]

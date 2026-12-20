@@ -132,7 +132,7 @@ void identity_case(const std::string& name, const std::string& path) {
     std::vector<std::string> got;
     std::istringstream in(text);
     for (std::string l; std::getline(in, l);) {
-        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
+        if (l.rfind("file ", 0) == 0 || l.rfind("schema ", 0) == 0 || l.rfind("table meta ", 0) == 0 || l.rfind("table layer ", 0) == 0 || l.rfind("table rock_district ", 0) == 0 || l.rfind("table plan_kit ", 0) == 0 || l.rfind("table plan_part ", 0) == 0 || l.rfind("table land_mood ", 0) == 0 || l.rfind("table creature_kind ", 0) == 0 || l.rfind("table creature_rule ", 0) == 0 || l.rfind("table creature_place ", 0) == 0 || l.rfind("table site_plan ", 0) == 0 || l.rfind("layer rock_district ", 0) == 0) continue;
         bool fresh = false;
         for (const char* tb : {"derived_site", "site_layout", "dungeon", "dungeon_prize", "event_site", "land_mark", "spellbook", "quest_template", "quest_template_param", "chronicle", "quest_hook", "quest_hook_param"}) fresh = fresh || l.rfind("table " + std::string(tb) + " ", 0) == 0;
         if (!fresh) got.push_back(name + " " + l);

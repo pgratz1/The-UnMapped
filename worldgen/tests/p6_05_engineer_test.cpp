@@ -169,7 +169,7 @@ TEST_CASE("p6-05 engineer: invariants 1 to 7 on seed 0 at 512") {
     auto dfull = wi::detail_hashes(r), dsites = wi::detail_hashes(rs), dagain = wi::detail_hashes(ra);
     REQUIRE((dfull.ok() && dsites.ok() && dagain.ok()));
     for (const auto& t : dsites.value().tables) {
-        if (t.name == "meta" || t.name == "layer" || t.name == "rock_district" || t.name == "land_mark" || t.name == "spellbook" || t.name == "plan_kit" || t.name == "plan_part" || t.name == "site_plan" || t.name == "chronicle" || t.name.rfind("quest_", 0) == 0) continue;   // land_mark is empty until marks runs, spellbook until spellbooks (P6-06)
+        if (t.name == "meta" || t.name == "layer" || t.name == "rock_district" || t.name == "land_mark" || t.name == "spellbook" || t.name == "plan_kit" || t.name == "plan_part" || t.name == "land_mood" || t.name == "creature_kind" || t.name == "creature_rule" || t.name == "creature_place" || t.name == "site_plan" || t.name == "chronicle" || t.name.rfind("quest_", 0) == 0) continue;   // land_mark is empty until marks runs, spellbook until spellbooks (P6-06)
         const auto it = std::find_if(dfull.value().tables.begin(), dfull.value().tables.end(),
                                      [&t](const wi::NamedHash& x) { return x.name == t.name; });
         REQUIRE(it != dfull.value().tables.end());

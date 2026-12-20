@@ -37,7 +37,7 @@ namespace p607bapi {
 namespace wd = worldgen::data;
 using p607b_f::I64;
 
-inline constexpr const char* GENERATOR_SPEC = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
+inline constexpr const char* GENERATOR_SPEC = "0.57.0";   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
 
 #if defined(UNMAPPED_P607B_API)
 inline constexpr bool INTEGRATED = true;

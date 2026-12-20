@@ -204,10 +204,10 @@ roster rule 6 1 1 800 0 -1000 5000 0 0 0 0 0 0 0 0 200 64
 roster rule 6 2 4 100 0 -1000 5000 0 0 0 0 0 0 0 0 0 64
 roster rule 7 1 5 600 0 -1000 5000 0 0 0 0 0 0 0 0 0 64
 roster rule 8 1 14 600 0 -1000 5000 0 0 0 0 0 0 0 0 0 64
-roster rule 8 2 1 400 4096 -1000 5000 0 0 0 0 0 0 0 0 500 64
-roster rule 9 1 13 400 6144 -1000 5000 0 0 1 0 0 0 0 0 0 128
-roster rule 9 2 10 200 6144 -1000 5000 0 0 0 0 0 0 0 0 0 64
-roster rule 9 3 4 200 4096 -1000 5000 0 0 0 0 0 0 0 0 0 64
+roster rule 8 2 1 400 4128 -1000 5000 0 0 0 0 0 0 0 0 500 64
+roster rule 9 1 13 400 6176 -1000 5000 0 0 1 0 0 0 0 0 0 128
+roster rule 9 2 10 200 6176 -1000 5000 0 0 0 0 0 0 0 0 0 64
+roster rule 9 3 4 200 4128 -1000 5000 0 0 0 0 0 0 0 0 0 64
 roster rule 10 1 8 500 0 -1000 5000 0 0 0 0 0 4 0 1040 0 64
 roster rule 10 2 9 400 0 -1000 5000 0 0 0 0 0 1 1 0 0 64
 roster rule 10 3 13 100 0 -1000 5000 0 0 1 4 0 0 0 0 0 4
@@ -376,7 +376,7 @@ grid blight-core-wild creature_place 1 4b6f2cb4e99b2a68aebc4bf96018ffe46f5ed1057
 case creatures-small-0-512 land_mood 19 6b65e699c8a860b9e035bf7ee701049806cc2e3e2dacc47a2d76582c2fb62e70
 case creatures-small-0-512 creature_kind_numeric 6 e8461239170e2e9f8adf1c3b50700492ef440505d651100d451815926c71ee4a
 case creatures-small-0-512 creature_rule 30 ccf31ffc672747602b343b13b807c58a5e1686afae1ef40e4edf64615bdcfdb7
-case creatures-small-0-512 creature_place 150 9813dbf3e33c6dc2acd20d0a1321167e2c793a311d9469cd2a3ec78fd0e45d59
+case creatures-small-0-512 creature_place 150 7d323d11b4eb462e0685c709a005d6ee0f9659dd8e5bdd423d07c5b267fc4bb3
 case creatures-small-0-512 report [moods]
 case creatures-small-0-512 report moods = 19
 case creatures-small-0-512 report by_mood = 0/18/1
@@ -393,60 +393,60 @@ case creatures-small-0-512 report kinds = 6/30
 case creatures-small-0-512 report places = 150
 case creatures-small-0-512 report by_role = 3/0/15/121/11
 case creatures-small-0-512 report by_anchor = 11/1/0/1/0/2/0/0/1/0/2/0/121/11
-case creatures-small-0-512 report by_temper = 129/19/2
-case creatures-small-0-512 report by_nature = 0/117/12/16/2/0/0/3
+case creatures-small-0-512 report by_temper = 121/27/2
+case creatures-small-0-512 report by_nature = 0/109/12/24/2/0/0/3
 case creatures-small-0-512 report kinds_placed = 6
 case creatures-small-0-512 report undead_places = 12
 case creatures-small-0-512 report dungeons_occupied = 6/23
 case creatures-small-0-512 report dungeons_undead = 0
 case creatures-small-0-512 report mines_empty = 4/4
 case creatures-small-0-512 report lairs_empty = 3/5
-case creatures-small-0-512 report floor = 11/0/0/0
-case creatures-small-0-512 meta creatures.floor_added 11
+case creatures-small-0-512 report floor = 68/0/0/0
+case creatures-small-0-512 meta creatures.floor_added 68
 case creatures-small-0-512 meta creatures.floor_short_gentle 0
 case creatures-small-0-512 meta creatures.floor_short_kinds 0
 case creatures-small-0-512 meta creatures.floor_short_places 0
 case creatures-small-0-512 meta moods.bless_unplaced 0
 case creatures-small-0-512 meta moods.foci_short 0
-case creatures-small-1-512 land_mood 29 fd263920444e1efc3079a1f893be824b17bd335a9805080bcb3fea5cb92297ab
+case creatures-small-1-512 land_mood 33 6e26e95cc5a00d8679df65245cdf538ba4f18808361b445aafeddeacb764cc62
 case creatures-small-1-512 creature_kind_numeric 6 e8461239170e2e9f8adf1c3b50700492ef440505d651100d451815926c71ee4a
 case creatures-small-1-512 creature_rule 30 ccf31ffc672747602b343b13b807c58a5e1686afae1ef40e4edf64615bdcfdb7
-case creatures-small-1-512 creature_place 150 21dc59e9949c18208b019368330e07c3c160f33c3ef41e51e07837f8bd91e32a
+case creatures-small-1-512 creature_place 150 1a3cfed8640e43c8e0988db11e99e147db542fceb47aa692d5df912d706bea40
 case creatures-small-1-512 report [moods]
-case creatures-small-1-512 report moods = 29
-case creatures-small-1-512 report by_mood = 5/20/4
-case creatures-small-1-512 report by_source = 1/0/0/0/1/0/3/1/4/0/6/1/3/3/2/1/3/0
+case creatures-small-1-512 report moods = 33
+case creatures-small-1-512 report by_mood = 5/20/8
+case creatures-small-1-512 report by_source = 1/0/0/0/1/0/3/1/4/0/6/1/3/3/2/1/3/4
 case creatures-small-1-512 report region_moods = 1
 case creatures-small-1-512 report foci = 3/3/2
 case creatures-small-1-512 report blight_cores = 1/149
 case creatures-small-1-512 report ended = 0
-case creatures-small-1-512 report covered_land_permille = 24/82/6/102
+case creatures-small-1-512 report covered_land_permille = 24/82/7/103
 case creatures-small-1-512 report foci_short = 0
-case creatures-small-1-512 report bless_unplaced = 4
+case creatures-small-1-512 report bless_unplaced = 0
 case creatures-small-1-512 report [creatures]
 case creatures-small-1-512 report kinds = 6/30
 case creatures-small-1-512 report places = 150
 case creatures-small-1-512 report by_role = 3/0/13/128/6
 case creatures-small-1-512 report by_anchor = 6/2/0/2/0/1/0/1/0/0/4/0/128/6
-case creatures-small-1-512 report by_temper = 104/44/2
-case creatures-small-1-512 report by_nature = 0/96/8/39/2/0/0/5
+case creatures-small-1-512 report by_temper = 91/57/2
+case creatures-small-1-512 report by_nature = 0/83/8/52/2/0/0/5
 case creatures-small-1-512 report kinds_placed = 6
 case creatures-small-1-512 report undead_places = 8
 case creatures-small-1-512 report dungeons_occupied = 8/16
 case creatures-small-1-512 report dungeons_undead = 4
 case creatures-small-1-512 report mines_empty = 0/0
 case creatures-small-1-512 report lairs_empty = 0/2
-case creatures-small-1-512 report floor = 33/0/0/0
-case creatures-small-1-512 meta creatures.floor_added 33
+case creatures-small-1-512 report floor = 88/0/0/0
+case creatures-small-1-512 meta creatures.floor_added 88
 case creatures-small-1-512 meta creatures.floor_short_gentle 0
 case creatures-small-1-512 meta creatures.floor_short_kinds 0
 case creatures-small-1-512 meta creatures.floor_short_places 0
-case creatures-small-1-512 meta moods.bless_unplaced 4
+case creatures-small-1-512 meta moods.bless_unplaced 0
 case creatures-small-1-512 meta moods.foci_short 0
 case creatures-small-2-512 land_mood 17 805b0935efa925830c26aa03e35d97734d89844fd030d9ff0c731176acf23b76
 case creatures-small-2-512 creature_kind_numeric 6 e8461239170e2e9f8adf1c3b50700492ef440505d651100d451815926c71ee4a
 case creatures-small-2-512 creature_rule 30 ccf31ffc672747602b343b13b807c58a5e1686afae1ef40e4edf64615bdcfdb7
-case creatures-small-2-512 creature_place 980 28b45bdd41fc280677a8345550d3141f64045e7bfecd0e2a09642b2331755f2d
+case creatures-small-2-512 creature_place 448 71c50822d3df753067673df57cda64f033793f5b6bd786b306534710ba52b010
 case creatures-small-2-512 report [moods]
 case creatures-small-2-512 report moods = 17
 case creatures-small-2-512 report by_mood = 1/15/1
@@ -460,109 +460,109 @@ case creatures-small-2-512 report foci_short = 0
 case creatures-small-2-512 report bless_unplaced = 0
 case creatures-small-2-512 report [creatures]
 case creatures-small-2-512 report kinds = 6/30
-case creatures-small-2-512 report places = 980
-case creatures-small-2-512 report by_role = 3/0/1/972/4
-case creatures-small-2-512 report by_anchor = 0/0/0/1/0/2/0/0/0/0/1/0/972/4
-case creatures-small-2-512 report by_temper = 920/58/2
-case creatures-small-2-512 report by_nature = 0/920/0/57/2/0/0/1
+case creatures-small-2-512 report places = 448
+case creatures-small-2-512 report by_role = 3/0/1/440/4
+case creatures-small-2-512 report by_anchor = 0/0/0/1/0/2/0/0/0/0/1/0/440/4
+case creatures-small-2-512 report by_temper = 388/58/2
+case creatures-small-2-512 report by_nature = 0/388/0/57/2/0/0/1
 case creatures-small-2-512 report kinds_placed = 5
 case creatures-small-2-512 report undead_places = 0
 case creatures-small-2-512 report dungeons_occupied = 6/11
 case creatures-small-2-512 report dungeons_undead = 0
 case creatures-small-2-512 report mines_empty = 1/2
 case creatures-small-2-512 report lairs_empty = 2/6
-case creatures-small-2-512 report floor = 892/0/1/0
-case creatures-small-2-512 meta creatures.floor_added 892
+case creatures-small-2-512 report floor = 405/0/1/0
+case creatures-small-2-512 meta creatures.floor_added 405
 case creatures-small-2-512 meta creatures.floor_short_gentle 0
 case creatures-small-2-512 meta creatures.floor_short_kinds 1
 case creatures-small-2-512 meta creatures.floor_short_places 0
 case creatures-small-2-512 meta moods.bless_unplaced 0
 case creatures-small-2-512 meta moods.foci_short 0
-case creatures-small-3-512 land_mood 42 21b2dba9a9f9f5eb821c84edeb7b1f4b9174f5340d35ba6bde43eb007e07c440
+case creatures-small-3-512 land_mood 44 d7d9ae7796364b795a03451f23739930174a85ee0e74c7277e3660693a3cd58f
 case creatures-small-3-512 creature_kind_numeric 6 e8461239170e2e9f8adf1c3b50700492ef440505d651100d451815926c71ee4a
 case creatures-small-3-512 creature_rule 30 ccf31ffc672747602b343b13b807c58a5e1686afae1ef40e4edf64615bdcfdb7
-case creatures-small-3-512 creature_place 150 9fd65a12c8347d79ec64274a4bc53d7c9f3ab431d263c1d7f914b96e57aa158b
+case creatures-small-3-512 creature_place 150 adec6a0c8f108e7ff307d2e0905550ac7c0f91ab77b5a6cf1dfd835246596e6c
 case creatures-small-3-512 report [moods]
-case creatures-small-3-512 report moods = 42
-case creatures-small-3-512 report by_mood = 0/32/10
-case creatures-small-3-512 report by_source = 0/0/0/0/0/0/0/2/8/1/5/0/6/6/4/2/8/0
+case creatures-small-3-512 report moods = 44
+case creatures-small-3-512 report by_mood = 0/32/12
+case creatures-small-3-512 report by_source = 0/0/0/0/0/0/0/2/8/1/5/0/6/6/4/2/8/2
 case creatures-small-3-512 report region_moods = 2
 case creatures-small-3-512 report foci = 6/6/4
 case creatures-small-3-512 report blight_cores = 0/0
 case creatures-small-3-512 report ended = 7
 case creatures-small-3-512 report covered_land_permille = 0/80/10/88
 case creatures-small-3-512 report foci_short = 0
-case creatures-small-3-512 report bless_unplaced = 2
+case creatures-small-3-512 report bless_unplaced = 0
 case creatures-small-3-512 report [creatures]
 case creatures-small-3-512 report kinds = 6/30
 case creatures-small-3-512 report places = 150
 case creatures-small-3-512 report by_role = 3/0/19/115/13
 case creatures-small-3-512 report by_anchor = 11/2/0/0/0/3/0/2/2/0/2/0/115/13
-case creatures-small-3-512 report by_temper = 118/30/2
-case creatures-small-3-512 report by_nature = 0/105/13/24/2/0/0/6
+case creatures-small-3-512 report by_temper = 92/56/2
+case creatures-small-3-512 report by_nature = 0/79/13/50/2/0/0/6
 case creatures-small-3-512 report kinds_placed = 6
 case creatures-small-3-512 report undead_places = 13
 case creatures-small-3-512 report dungeons_occupied = 3/15
 case creatures-small-3-512 report dungeons_undead = 0
 case creatures-small-3-512 report mines_empty = 0/0
 case creatures-small-3-512 report lairs_empty = 1/4
-case creatures-small-3-512 report floor = 2/0/0/0
-case creatures-small-3-512 meta creatures.floor_added 2
+case creatures-small-3-512 report floor = 63/0/0/0
+case creatures-small-3-512 meta creatures.floor_added 63
 case creatures-small-3-512 meta creatures.floor_short_gentle 0
 case creatures-small-3-512 meta creatures.floor_short_kinds 0
 case creatures-small-3-512 meta creatures.floor_short_places 0
-case creatures-small-3-512 meta moods.bless_unplaced 2
+case creatures-small-3-512 meta moods.bless_unplaced 0
 case creatures-small-3-512 meta moods.foci_short 0
-case creatures-small-4-512 land_mood 16 15bba29f23249893956939293e4ec9259f2ee290fa2f7019000d749cdb1371a5
+case creatures-small-4-512 land_mood 20 bc1ea5dcd5e261a5d706afc05d04c333c03c930d5c6975d5c88b1dd2e087b375
 case creatures-small-4-512 creature_kind_numeric 6 e8461239170e2e9f8adf1c3b50700492ef440505d651100d451815926c71ee4a
 case creatures-small-4-512 creature_rule 30 ccf31ffc672747602b343b13b807c58a5e1686afae1ef40e4edf64615bdcfdb7
-case creatures-small-4-512 creature_place 150 f7ba7073bf869add31801aea1c88a87da389666f5d47c6afbfd93f0a0bdbca62
+case creatures-small-4-512 creature_place 150 e2c04802ceb6dbe2dc08853cc0307fc7f1abc6f098b4f52fb5d85040d3901c23
 case creatures-small-4-512 report [moods]
-case creatures-small-4-512 report moods = 16
-case creatures-small-4-512 report by_mood = 7/7/2
-case creatures-small-4-512 report by_source = 0/0/0/0/2/2/3/0/1/0/4/2/0/0/0/0/2/0
+case creatures-small-4-512 report moods = 20
+case creatures-small-4-512 report by_mood = 7/7/6
+case creatures-small-4-512 report by_source = 0/0/0/0/2/2/3/0/1/0/4/2/0/0/0/0/2/4
 case creatures-small-4-512 report region_moods = 0
 case creatures-small-4-512 report foci = 0/0/0
 case creatures-small-4-512 report blight_cores = 0/0
 case creatures-small-4-512 report ended = 1
-case creatures-small-4-512 report covered_land_permille = 1/6/2/9
+case creatures-small-4-512 report covered_land_permille = 1/6/4/11
 case creatures-small-4-512 report foci_short = 0
-case creatures-small-4-512 report bless_unplaced = 4
+case creatures-small-4-512 report bless_unplaced = 0
 case creatures-small-4-512 report [creatures]
 case creatures-small-4-512 report kinds = 6/30
 case creatures-small-4-512 report places = 150
 case creatures-small-4-512 report by_role = 2/0/10/132/6
 case creatures-small-4-512 report by_anchor = 3/3/0/1/0/1/0/0/1/0/3/0/132/6
-case creatures-small-4-512 report by_temper = 107/41/2
-case creatures-small-4-512 report by_nature = 0/101/6/37/2/0/0/4
+case creatures-small-4-512 report by_temper = 102/46/2
+case creatures-small-4-512 report by_nature = 0/96/6/42/2/0/0/4
 case creatures-small-4-512 report kinds_placed = 6
 case creatures-small-4-512 report undead_places = 6
 case creatures-small-4-512 report dungeons_occupied = 7/10
 case creatures-small-4-512 report dungeons_undead = 3
 case creatures-small-4-512 report mines_empty = 1/1
 case creatures-small-4-512 report lairs_empty = 0/2
-case creatures-small-4-512 report floor = 48/0/0/0
-case creatures-small-4-512 meta creatures.floor_added 48
+case creatures-small-4-512 report floor = 88/0/0/0
+case creatures-small-4-512 meta creatures.floor_added 88
 case creatures-small-4-512 meta creatures.floor_short_gentle 0
 case creatures-small-4-512 meta creatures.floor_short_kinds 0
 case creatures-small-4-512 meta creatures.floor_short_places 0
-case creatures-small-4-512 meta moods.bless_unplaced 4
+case creatures-small-4-512 meta moods.bless_unplaced 0
 case creatures-small-4-512 meta moods.foci_short 0
-case shipped-0-1024 land_mood 31 44cfb3abd24c97a0a5cc33ae76ec8dff4b8a6d6bdb943178204a135f9f3ab414
+case shipped-0-1024 land_mood 34 0147506480800e71bcb005e268a9ef7aba8febff809a50e5ef06f66e4184b0dc
 case shipped-0-1024 creature_kind_numeric 27 14e57c6166b187db98ff3d03fa2aa9f7e804c74ae378be5963f2227e62246799
-case shipped-0-1024 creature_rule 60 557e97c2d8b9144bca73c3830701b1714bea56af510f68e00809fa034496d62c
+case shipped-0-1024 creature_rule 60 58d2405cf464167af18dfa4121f0438d5b44aa496dcde71bc8092355a52fe46c
 case shipped-0-1024 creature_place 49 301f110760be78bc6be32c8797bf57df6dbe7476b5b3a66a75476db18ddb5bfb
 case shipped-0-1024 report [moods]
-case shipped-0-1024 report moods = 31
-case shipped-0-1024 report by_mood = 0/24/7
-case shipped-0-1024 report by_source = 0/0/0/0/0/0/0/2/6/0/8/0/4/2/2/3/4/0
+case shipped-0-1024 report moods = 34
+case shipped-0-1024 report by_mood = 0/24/10
+case shipped-0-1024 report by_source = 0/0/0/0/0/0/0/2/6/0/8/0/4/2/2/3/4/3
 case shipped-0-1024 report region_moods = 2
 case shipped-0-1024 report foci = 4/2/2
 case shipped-0-1024 report blight_cores = 0/0
 case shipped-0-1024 report ended = 1
 case shipped-0-1024 report covered_land_permille = 0/30/2/31
 case shipped-0-1024 report foci_short = 0
-case shipped-0-1024 report bless_unplaced = 3
+case shipped-0-1024 report bless_unplaced = 0
 case shipped-0-1024 report [creatures]
 case shipped-0-1024 report kinds = 27/60
 case shipped-0-1024 report places = 49
@@ -581,23 +581,23 @@ case shipped-0-1024 meta creatures.floor_added 0
 case shipped-0-1024 meta creatures.floor_short_gentle 0
 case shipped-0-1024 meta creatures.floor_short_kinds 0
 case shipped-0-1024 meta creatures.floor_short_places 0
-case shipped-0-1024 meta moods.bless_unplaced 3
+case shipped-0-1024 meta moods.bless_unplaced 0
 case shipped-0-1024 meta moods.foci_short 0
-case shipped-1-1024 land_mood 30 463ae387402b8d8d5645956297a7c0b4cfb206cc4e5fa4aa4c6096d446321983
+case shipped-1-1024 land_mood 36 e06b52cde20ef734b1e1df231ff0edcd23d57900433a08c7bc611c615d0b3a15
 case shipped-1-1024 creature_kind_numeric 27 14e57c6166b187db98ff3d03fa2aa9f7e804c74ae378be5963f2227e62246799
-case shipped-1-1024 creature_rule 60 557e97c2d8b9144bca73c3830701b1714bea56af510f68e00809fa034496d62c
+case shipped-1-1024 creature_rule 60 58d2405cf464167af18dfa4121f0438d5b44aa496dcde71bc8092355a52fe46c
 case shipped-1-1024 creature_place 71 824b6419c0195ddc6791d419af9e69a27abeac8722f28264a310f6a116452e2e
 case shipped-1-1024 report [moods]
-case shipped-1-1024 report moods = 30
-case shipped-1-1024 report by_mood = 7/18/5
-case shipped-1-1024 report by_source = 2/0/0/0/0/0/5/1/7/0/6/0/2/1/1/0/5/0
+case shipped-1-1024 report moods = 36
+case shipped-1-1024 report by_mood = 7/18/11
+case shipped-1-1024 report by_source = 2/0/0/0/0/0/5/1/7/0/6/0/2/1/1/0/5/6
 case shipped-1-1024 report region_moods = 1
 case shipped-1-1024 report foci = 2/1/1
 case shipped-1-1024 report blight_cores = 2/1050
 case shipped-1-1024 report ended = 2
-case shipped-1-1024 report covered_land_permille = 25/24/1/41
+case shipped-1-1024 report covered_land_permille = 25/24/2/42
 case shipped-1-1024 report foci_short = 0
-case shipped-1-1024 report bless_unplaced = 6
+case shipped-1-1024 report bless_unplaced = 0
 case shipped-1-1024 report [creatures]
 case shipped-1-1024 report kinds = 27/60
 case shipped-1-1024 report places = 71
@@ -616,5 +616,5 @@ case shipped-1-1024 meta creatures.floor_added 0
 case shipped-1-1024 meta creatures.floor_short_gentle 0
 case shipped-1-1024 meta creatures.floor_short_kinds 0
 case shipped-1-1024 meta creatures.floor_short_places 0
-case shipped-1-1024 meta moods.bless_unplaced 6
+case shipped-1-1024 meta moods.bless_unplaced 0
 case shipped-1-1024 meta moods.foci_short 0

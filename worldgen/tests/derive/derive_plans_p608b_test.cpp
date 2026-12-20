@@ -287,7 +287,7 @@ TEST_CASE("P6-08b 15, 16: schema 31, the 109 meta keys, the 24-column kit table 
     REQUIRE(opened.ok());
     CHECK(opened.value().schema_version() == SCHEMA_B);
     const World w = load_world(path);
-    CHECK(w.stages.back() == "plans");
+    CHECK(w.stages.back() == "creatures");
     std::vector<std::string> keys;
     for (const auto& [k, v] : w.meta) {
         if (k.rfind("plans.", 0) == 0) keys.push_back(k);

@@ -118,7 +118,7 @@ TEST_CASE("P6-07a 16 invariant 4, 17 RC2 (slow): seeds 0 and 1 at 1024 keep ever
             bool drop = false;
             // P6-08 (0.55.0): the three plan tables of a later stage are not this stage's
             for (const char* p : {"file ", "schema ", "table meta ", "table layer ", "table rock_district ", "layer rock_district ", "table plan_kit ",
-                                  "table site_plan ", "table plan_part "})
+                                  "table site_plan ", "table plan_part ", "table land_mood ", "table creature_kind ", "table creature_rule ", "table creature_place "})
                 drop = drop || l.rfind(p, 0) == 0;
             if (!drop) got.push_back(name + " " + l);
         }

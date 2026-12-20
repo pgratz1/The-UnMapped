@@ -13,12 +13,12 @@
 #include <string>
 #include <vector>
 
-#include "worldgen/derive/creatures.hpp"            // GUESS: CreaturesTuning, creatures_tuning_from(_meta) (11.3)
-#include "worldgen/derive/moods.hpp"                // GUESS: MoodsTuning, moods_tuning_from(_meta) (11.2)
+#include "worldgen/derive/creatures.hpp"            // bound: CreaturesTuning, creatures_tuning_from(_meta) (11.3)
+#include "worldgen/derive/moods.hpp"                // bound: MoodsTuning, moods_tuning_from(_meta) (11.2)
 #include "worldgen/history/timeline.hpp"            // load_history
-#include "worldgen/inspect/creature_index.hpp"      // GUESS: CreatureIndex, words, creature_why_text (14.2)
+#include "worldgen/inspect/creature_index.hpp"      // bound: CreatureIndex, words, creature_why_text (14.2)
 #include "worldgen/inspect/land_mark_index.hpp"
-#include "worldgen/inspect/land_mood_index.hpp"     // GUESS: LandMoodIndex, mood_covers, words (14.1)
+#include "worldgen/inspect/land_mood_index.hpp"     // bound: LandMoodIndex, mood_covers, words (14.1)
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/rock_index.hpp"
@@ -27,10 +27,10 @@
 
 namespace p608aapi {
 
-namespace wv = worldgen::derive;    // GUESS: the namespace of MoodsTuning and CreaturesTuning
+namespace wv = worldgen::derive;    // bound: the namespace of MoodsTuning and CreaturesTuning
 namespace wi = worldgen::inspect;
 
-// GUESS: the field names of MoodsTuning and CreaturesTuning are those of 11.2 and 11.3.
+// bound: the field names of MoodsTuning and CreaturesTuning are those of 11.2 and 11.3.
 inline std::map<std::string, I64> from_moods(const wv::MoodsTuning& t) {
     return {{"blight_core_permille_1", t.blight_core_permille_1}, {"blight_core_permille_2", t.blight_core_permille_2},
             {"blight_core_permille_3", t.blight_core_permille_3}, {"relic_rest_radius", t.relic_rest_radius},
@@ -52,15 +52,15 @@ inline std::map<std::string, I64> from_creatures(const wv::CreaturesTuning& t) {
             {"lake_cells_min", t.lake_cells_min}, {"bridge_river_class", t.bridge_river_class}, {"floor_places", t.floor_places},
             {"floor_kinds", t.floor_kinds}, {"floor_gentle", t.floor_gentle}};
 }
-inline std::map<std::string, I64> moods_tuning(const wd::ContentSet& content) { return from_moods(wv::moods_tuning_from(content)); }          // GUESS
-inline std::map<std::string, I64> creatures_tuning(const wd::ContentSet& content) { return from_creatures(wv::creatures_tuning_from(content)); }  // GUESS
+inline std::map<std::string, I64> moods_tuning(const wd::ContentSet& content) { return from_moods(wv::moods_tuning_from(content)); }          // bound
+inline std::map<std::string, I64> creatures_tuning(const wd::ContentSet& content) { return from_creatures(wv::creatures_tuning_from(content)); }  // bound
 inline std::map<std::string, I64> default_moods() { return from_moods(wv::MoodsTuning{}); }
 inline std::map<std::string, I64> default_creatures() { return from_creatures(wv::CreaturesTuning{}); }
 inline std::optional<std::map<std::string, I64>> meta_moods(const std::string& path) {
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
     const worldgen::db::WorldReader& w = opened.value();
-    const auto t = wv::moods_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });   // GUESS: as marks_tuning_from_meta
+    const auto t = wv::moods_meta_from([&w](const std::string& key) { return w.meta(key); });   // bound: as marks_tuning_from_meta
     if (t.bad_key) return std::nullopt;
     return from_moods(t.tuning);
 }
@@ -68,7 +68,7 @@ inline std::optional<std::map<std::string, I64>> meta_creatures(const std::strin
     auto opened = worldgen::db::WorldReader::open(path);
     if (!opened.ok()) return std::nullopt;
     const worldgen::db::WorldReader& w = opened.value();
-    const auto t = wv::creatures_tuning_from_meta([&w](const std::string& key) { return w.meta(key); });   // GUESS
+    const auto t = wv::creatures_meta_from([&w](const std::string& key) { return w.meta(key); });   // bound
     if (t.bad_key) return std::nullopt;
     return from_creatures(t.tuning);
 }
@@ -98,7 +98,7 @@ inline Loaded load_index(const std::string& path) {
     const worldgen::db::WorldReader& r = opened.value();
     auto h = worldgen::history::load_history(r);
     REQUIRE(h.ok());
-    auto sites = wi::SiteIndex::load(r, &h.value());           // GUESS: as the P6-05 adapter
+    auto sites = wi::SiteIndex::load(r, &h.value());           // bound: as the P6-05 adapter
     REQUIRE(sites.ok());
     auto marks = wi::LandMarkIndex::load(r, &h.value(), &sites.value());
     REQUIRE(marks.ok());
@@ -107,9 +107,9 @@ inline Loaded load_index(const std::string& path) {
         out.error = moods.error().message;
         return out;
     }
-    auto roads = wi::RoadIndex::load(r);                        // GUESS: the loader signatures of RoadIndex, RockIndex, PlanIndex
+    auto roads = wi::RoadIndex::load(r, &h.value());                        // bound: the loader signatures of RoadIndex, RockIndex, PlanIndex
     auto rock = wi::RockIndex::load(r);
-    auto plans = wi::PlanIndex::load(r);
+    auto plans = wi::PlanIndex::load(r, &h.value());
     REQUIRE(roads.ok());
     REQUIRE(rock.ok());
     REQUIRE(plans.ok());
@@ -217,7 +217,12 @@ inline std::vector<std::string> index_kind_keys(const std::string& path) {
 inline bool engine_covers(const p608a_f::MoodRow& m, std::int32_t x, std::int32_t y, const std::vector<I64>& region, const std::vector<I64>& biome,
                           const std::vector<I64>& woodland, std::int32_t n) {
     std::vector<std::uint16_t> r(region.begin(), region.end());
-    std::vector<std::uint8_t> b(biome.begin(), biome.end()), w(woodland.begin(), woodland.end());
+    // The engine reads woodland as a table by biome code (mood_woodland_table), the port per cell: build the table
+    // from the cells (the test's grids give every woodland cell its own biome code).
+    std::vector<std::uint8_t> b(biome.begin(), biome.end()), w(256, 0);
+    for (std::size_t i = 0; i < woodland.size() && i < biome.size(); ++i) {
+        if (woodland[i] != 0) w[static_cast<std::size_t>(biome[i]) & 255U] = 1;
+    }
     return wi::mood_covers(to_engine(m), x, y, std::span<const std::uint16_t>(r), std::span<const std::uint8_t>(b), std::span<const std::uint8_t>(w), n);
 }
 inline bool engine_core_covers(const p608a_f::MoodRow& m, std::int32_t x, std::int32_t y) { return wi::mood_core_covers(to_engine(m), x, y); }

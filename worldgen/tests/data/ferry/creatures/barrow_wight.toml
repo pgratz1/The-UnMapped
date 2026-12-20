@@ -1,0 +1,14 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.barrow_wight]
+name = "Barrow wight"
+plural = "barrow wights"
+noun = "a wight of the old barrows"
+nature = "undead"
+temper = "hostile"
+might = 600
+group_min = 1
+group_max = 3
+places = [
+    { anchor = "barrow", weight = 600, strength_min = 400 },
+    { anchor = "tomb", weight = 300 },
+]

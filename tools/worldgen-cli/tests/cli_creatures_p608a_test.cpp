@@ -21,7 +21,7 @@
 #include "worldgen/core/sha256.hpp"
 #include "worldgen/version.hpp"
 
-// #define UNMAPPED_P608A_API 1   // (the same switch as worldgen/tests/derive/p6_08a_api.hpp)
+#define UNMAPPED_P608A_API 1   // (the same switch as worldgen/tests/derive/p6_08a_api.hpp)
 
 namespace {
 
@@ -58,12 +58,6 @@ std::string run_ok(const Sandbox& sb, const std::vector<std::string>& args) {
     REQUIRE(r.exit_code == EXIT_OK);
     return r.out;
 }
-bool has_line(const std::string& text, const std::string& prefix) {
-    for (const std::string& l : lines_of(text)) {
-        if (starts_with(l, prefix)) return true;
-    }
-    return false;
-}
 std::vector<std::uint8_t> markers_png(const Sandbox& sb, const fs::path& db, const std::string& year, const std::vector<std::string>& extra,
                                       const std::string& name) {
     const fs::path dir = sb.file(name);
@@ -95,9 +89,15 @@ TEST_CASE("cli P6-08a 3, 13.4, 17: --until plans, moods and creatures write the 
     for (const char* t : {"table land_mood ", "table creature_kind ", "table creature_rule ", "table creature_place "}) {
         CAPTURE(t);
         const bool is_mood = std::string_view(t) == "table land_mood ";
-        CHECK(has_line(hf, t));
-        CHECK(has_line(hm, t) == is_mood);
-        CHECK_FALSE(has_line(hp, t));
+        // Every world holds every table (the schema is fixed): a stage that has not run leaves its tables empty, so
+        // their hash lines equal those of the world before it (integration reading I-2).
+        const auto line_of = [t](const std::string& text) {
+            const std::size_t at = text.find(t);
+            return at == std::string::npos ? std::string() : text.substr(at, text.find('\n', at) - at);
+        };
+        REQUIRE_FALSE(line_of(hp).empty());
+        CHECK((line_of(hm) != line_of(hp)) == is_mood);
+        CHECK(line_of(hf) != line_of(hp));
     }
     const std::string rp = run_ok(sb, {"report", "--db", u8(plans)}), rm = run_ok(sb, {"report", "--db", u8(moods)}),
                       rf = run_ok(sb, {"report", "--db", u8(full)});

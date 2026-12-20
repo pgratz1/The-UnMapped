@@ -30,9 +30,9 @@ namespace p608c_f {
 
 using namespace p608b_f;
 
-inline constexpr const char* VERSION_C = "0.56.0";
-inline constexpr I64 SCHEMA_C = 32;
-inline constexpr const char* REPORT_HEADER_C = "# worldgen report v15";
+inline constexpr const char* VERSION_C = "0.57.0";   // P6-08a (P6-08c: 0.56.0)
+inline constexpr I64 SCHEMA_C = 33;
+inline constexpr const char* REPORT_HEADER_C = "# worldgen report v16";
 inline constexpr I64 STREAM_COUNT_C = 172;   // 171 derive.plans.trunk, 172 derive.plans.lot (18)
 
 // --- 12, 13: the kit's 43 columns, the 13 counters ------------------------------------------------------------------------

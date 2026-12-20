@@ -46,9 +46,9 @@ inline std::size_t sz(I64 x) { return static_cast<std::size_t>(x); }
 inline std::string d(I64 x) { return std::to_string(x); }
 inline std::string u(U64 x) { return std::to_string(x); }
 
-inline constexpr const char* VERSION = "0.56.0";   // P6-08c (P6-08b: 0.55.0)
-inline constexpr I64 SCHEMA = 32;
-inline constexpr const char* REPORT_HEADER = "# worldgen report v15";
+inline constexpr const char* VERSION = "0.57.0";   // P6-08a (P6-08c: 0.56.0)   // P6-08c (P6-08b: 0.55.0)
+inline constexpr I64 SCHEMA = 33;
+inline constexpr const char* REPORT_HEADER = "# worldgen report v16";
 inline constexpr I64 STREAM_COUNT = 168;
 inline constexpr I64 LAYER_ID = 20;
 inline constexpr I64 ALL_COMPOSITES = 5;

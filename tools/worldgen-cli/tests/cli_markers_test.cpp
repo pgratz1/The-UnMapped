@@ -191,8 +191,9 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
     const fs::path out = sb.out_dir();
     const std::uint32_t N = 512;
     // territory, default year E = 6000
+    // P6-08a 18: --no-moods --no-creatures keep the P4-04 images, which carry no land mood or creature glyph
     {
-        const pngtest::Image img = run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers"},
+        const pngtest::Image img = run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers", "--no-moods", "--no-creatures"},
                                           out / "world.territory-6000.markers.png");
         CHECK(img.width == N);
         CHECK(img.height == N);
@@ -203,11 +204,11 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
     // territory at --year 0 and --faded at E
     {
         const pngtest::Image img =
-            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--year", "0", "--markers"},
+            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--year", "0", "--markers", "--no-moods", "--no-creatures"},
                    out / "world.territory-0.markers.png");
         CHECK(img.rgb == with_markers(db, library_territory(db, 0, 1), N, N, 1, 0, false));
         const pngtest::Image faded =
-            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers", "--faded"},
+            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers", "--no-moods", "--no-creatures", "--faded"},
                    out / "world.territory-6000.markers-faded.png");
         CHECK(faded.rgb == with_markers(db, library_territory(db, 6000, 1), N, N, 1, 6000, true));
         // --faded changes the image exactly when some faded or old ruin (P5-06 25.1 (e): 1500 years or more) at E is
@@ -233,7 +234,7 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
         for (const std::int64_t y : {std::int64_t{6000}, std::int64_t{0}}) {
             CAPTURE(y);
             std::vector<std::string> args = plain;
-            args.push_back("--markers");
+            args.push_back("--markers"); args.push_back("--no-moods"); args.push_back("--no-creatures");
             if (y == 0) {
                 args.push_back("--year");
                 args.push_back("0");
@@ -247,7 +248,7 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
     {
         const fs::path o2 = sb.file("t-s2.png");
         const pngtest::Image img =
-            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers", "--scale", "2", "--out", u8(o2)},
+            run_ok(sb, {"render", "--db", path, "--composite", "territory", "--markers", "--no-moods", "--no-creatures", "--scale", "2", "--out", u8(o2)},
                    o2);
         CHECK(img.width == 2 * N);
         CHECK(img.rgb == with_markers(db, library_territory(db, 6000, 2), N, N, 2, 6000, false));
@@ -266,7 +267,7 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
         const pngtest::Image under = run_ok(sb, {"render", "--db", path, "--composite", "regions", "--scale", "2",
                                                  "--out", u8(rp)}, rp);
         const pngtest::Image f2 = run_ok(sb, {"render", "--db", path, "--composite", "regions", "--year", "3000",
-                                              "--markers", "--faded", "--scale", "2", "--out", u8(rf)}, rf);
+                                              "--markers", "--no-moods", "--no-creatures", "--faded", "--scale", "2", "--out", u8(rf)}, rf);
         CHECK(f2.rgb == with_markers(db, under.rgb, N, N, 2, 3000, true));
         CHECK_FALSE(file_exists(out / "world.regions-3000.markers-faded.png"));
     }
@@ -274,12 +275,12 @@ TEST_CASE("cli P4-04 10.5 item 1: --markers over every image, default names, the
     {
         const fs::path present = out / "world.territory-6000.markers.png";
         const Bytes before = read_bytes(present);
-        const ProcessResult again = sb.cli({"render", "--db", path, "--composite", "territory", "--markers"});
+        const ProcessResult again = sb.cli({"render", "--db", path, "--composite", "territory", "--markers", "--no-moods", "--no-creatures"});
         CHECK(again.exit_code == EXIT_OUTPUT);
         CHECK(again.out.empty());
         CHECK(read_bytes(present) == before);
         const ProcessResult forced =
-            sb.cli({"render", "--db", path, "--composite", "territory", "--markers", "--year", "6000", "--force"});
+            sb.cli({"render", "--db", path, "--composite", "territory", "--markers", "--no-moods", "--no-creatures", "--year", "6000", "--force"});
         CHECK(forced.exit_code == EXIT_OK);
         CHECK(read_bytes(present) == before);
     }
@@ -333,7 +334,7 @@ TEST_CASE("cli P4-04 10.5 item 2: usage errors and the help text") {
                           "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"));
     const std::string f = fold(h.out);
     CHECK(contains(f, "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] "
-                      "[--markers [--faded] [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]"));
+                      "[--markers [--faded] [--no-land-marks] [--no-moods] [--no-creatures]] [--out PATH] [--scale N] [--force] [--verbose]"));
     CHECK(contains(f, "--year Y with --composite territory or --markers: the year, 0 to the history's end year"));
     CHECK(contains(f, ", with -<year>.markers.png for --markers"));
     // the new lines follow the --year lines

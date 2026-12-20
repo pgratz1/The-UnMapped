@@ -199,7 +199,7 @@ TEST_CASE("P6-07 9.1, 9.3: schema 28, the stage last, the eighteen meta keys, a 
     const p607_f::WorldRows w = p607_f::read_world(base_path());
     CHECK(w.meta.at("schema_version") == d(p607_f::SCHEMA));
     REQUIRE_FALSE(w.stages.empty());
-    CHECK(w.stages.back() == "plans");   // P6-07a: the stage rock follows hooks
+    CHECK(w.stages.back() == "creatures");   // P6-07a: the stage rock follows hooks
     CHECK(w.stages.at(static_cast<std::size_t>(p607_f::STAGE_INDEX - 1)) == p607_f::STAGE);
     CHECK(static_cast<I64>(w.stages.size()) == p607_f::STAGE_INDEX + 1);
     for (const std::string& k : p607_f::meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);

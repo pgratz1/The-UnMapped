@@ -1,0 +1,13 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.deep_crawler]
+name = "Deep crawler"
+plural = "deep crawlers"
+noun = "a crawler of the empty deeps"
+nature = "monster"
+temper = "hostile"
+might = 900
+group_min = 2
+group_max = 5
+places = [
+    { anchor = "mine", weight = 600 },
+]
