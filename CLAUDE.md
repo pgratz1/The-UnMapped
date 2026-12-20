@@ -262,6 +262,12 @@ It downloads the editor archive from the Godot release on GitHub, checks it and 
 
 Changing the Godot version means changing, together: the table above, `VERSION` in `tools/ci/fetch-godot.sh`, the digests file (renamed for the version), `UNMAPPED_GODOT_VERSION` and the editor names in `gdext/CMakeLists.txt`, and `gdext/README.md`.
 
+The art (terrain textures, vegetation models, rock materials; about 282 MB) is not in the repository since 2026-12-20: `game/assets/` holds only each set's `manifest.toml`, licence texts, `.gdignore` and `CREDITS.txt`. The files live in three zip archives pinned by SHA-512 in `tools/ci/art-archives.pin` and are installed once, like the editor, by `tools/ci/fetch-art.sh` into `~/.cache/the-unmapped/assets/` (`%LOCALAPPDATA%\the-unmapped\assets\`; `--art-dir DIR` with `-DUNMAPPED_ART_ROOT=DIR` for another folder; `--from FOLDER` takes archive files you already have). The build never downloads: a configure with `UNMAPPED_BUILD_GDEXT=ON` stops with that command when an archive is missing (`-DUNMAPPED_ART_SOURCE=checkout` reads `game/assets/` of an older branch instead). A build without the extension needs no art. CI's `gdext` jobs fetch with a cache keyed on the pin file; the `build` jobs do not.
+
+```
+tools/ci/fetch-art.sh
+```
+
 Build the extension and run every test, including the headless check:
 
 ```

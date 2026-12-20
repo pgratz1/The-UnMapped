@@ -1,8 +1,9 @@
 # Where the art comes from (docs/handoff-art-archives.md, gdext/README.md,
 # "Art archives"). Included by gdext/CMakeLists.txt.
 #
-#   UNMAPPED_ART_SOURCE  checkout (default while the art is still in git):
-#                          game/assets/ of the checkout.
+#   UNMAPPED_ART_SOURCE  fetched (default; the art has left the repository):
+#                        checkout: game/assets/ of the checkout (holds only the
+#                          manifests now; for a branch that still has the art).
 #                        fetched: the archives of tools/ci/art-archives.pin,
 #                          installed by tools/ci/fetch-art.sh under
 #                          UNMAPPED_ART_ROOT; the manifests, licence texts and
@@ -17,9 +18,9 @@
 # never downloads anything: a missing archive stops configure with the command
 # to run.
 
-set(UNMAPPED_ART_SOURCE "checkout" CACHE STRING
+set(UNMAPPED_ART_SOURCE "fetched" CACHE STRING
     "Where the art comes from: checkout (game/assets/) or fetched (tools/ci/fetch-art.sh)")
-set_property(CACHE UNMAPPED_ART_SOURCE PROPERTY STRINGS checkout fetched)
+set_property(CACHE UNMAPPED_ART_SOURCE PROPERTY STRINGS fetched checkout)
 
 if(WIN32)
     set(_art_root_default "$ENV{LOCALAPPDATA}/the-unmapped/assets")

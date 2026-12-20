@@ -24,14 +24,13 @@ Terrain3D v1.1.0-stable is vendored in `extern/terrain3d/` and built by our CMak
 
 ## Art archives
 
-The large art (about 271 MB: the terrain textures, the vegetation models and
-the rock materials) is moving out of the repository into versioned zip
+The large art (about 282 MB: the terrain textures, the vegetation models and
+the rock materials) lives outside the repository (since 2026-12-20) in versioned zip
 archives, one per set, pinned by SHA-512 in `tools/ci/art-archives.pin` and
 installed by `tools/ci/fetch-art.sh`, as the Godot editor is by
 `fetch-godot.sh`. The build never downloads. The licence manifests
 (`game/assets/<set>/manifest.toml`), licence texts, `.gdignore` files and
-`game/assets/CREDITS.txt` stay in git. Until the art is removed from
-`game/assets/` both sources work.
+`game/assets/CREDITS.txt` stay in git; `game/assets/` holds nothing else.
 
 - **Archive**: `unmapped-art-<set>-v<version>.zip` holds every file in a
   sub-folder of the set (`<set>/<folder>/...`), a folder
@@ -52,7 +51,7 @@ installed by `tools/ci/fetch-art.sh`, as the Godot editor is by
   `%LOCALAPPDATA%\the-unmapped\assets` on Windows). Installed and matching:
   nothing happens. Installed and different: it stops and touches nothing.
   `--from FOLDER` takes archive files from a local folder before any address.
-- **CMake**: `-DUNMAPPED_ART_SOURCE=checkout|fetched` (default `checkout`) and
+- **CMake**: `-DUNMAPPED_ART_SOURCE=checkout|fetched` (default `fetched`; `checkout` reads `game/assets/` of a branch that still has the art) and
   `-DUNMAPPED_ART_ROOT=<dir>` (where the script installed). With `fetched`,
   configure stops with the command to run when an archive is not installed,
   and the build assembles `<build>/art` (the checkout's manifests, licences and
@@ -60,8 +59,7 @@ installed by `tools/ci/fetch-art.sh`, as the Godot editor is by
   `assets/` and the unit tests read (`UNMAPPED_ART_DIR`). A build without
   `UNMAPPED_BUILD_GDEXT` needs no art.
 - **CI**: the `gdext` jobs have a cache and a fetch step keyed on the pin
-  file, switched off (`if: false`) until the addresses exist. The `build` jobs
-  never fetch art.
+  file, and pass `-DUNMAPPED_ART_ROOT`. The `build` jobs never fetch art.
 - **Generated props** (AI asset pipeline, baker licensed for research and
   evaluation only) will get an archive of their own, set name
   `props-generated`, not in the CC0/CC BY/CC BY-SA archives. Their manifest
