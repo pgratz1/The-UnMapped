@@ -666,7 +666,10 @@ inline Scan055 scan_invariants_055(const World& w, const Tuning& t, const Rules0
         }
         // 15: the anchor in the footprint (a stored world does not show which plans were recentred: B-26)
         // P6-08c r4 L-C9: no exemption at 0.56.0 (the needle cap is undone when the anchor would fall outside)
-        if (!inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true)) (c056 ? out.hard : out.soft).push_back("15: " + P + " footprint does not hold its anchor");
+        // P6-08c r5 10.16.4: 15 (i) binds sliver 0 and 5; a plan with sliver 1 to 4 has a link instead (15 (ii), p6_08c_checks)
+        const bool r5_moved = row.size() > 23U && row[23].integer >= 1 && row[23].integer <= 4;
+        if (!r5_moved && !inside(v.V, v.C, {0, 0}) && !near_boundary(v.V, {0, 0}, true))
+            (c056 ? out.hard : out.soft).push_back("15: " + P + " footprint does not hold its anchor");
     }
     const I64 fmiss = meta_int(w, "plans.floor_missed", 0), cun = meta_int(w, "plans.civic_unplaced", 0), unr = meta_int(w, "plans.landmarks_unreached", 0);
     if (out.floor_short > fmiss) out.hard.push_back("13: " + d(out.floor_short) + " plans of a floor kind without a square, floor_missed " + d(fmiss));

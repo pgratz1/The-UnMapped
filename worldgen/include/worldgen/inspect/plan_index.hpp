@@ -49,6 +49,7 @@ struct PlanRow {
     std::int64_t layout_seed = 0;
     std::int64_t veil = 0, veil_welcome = 0;  // P6-08c 11
     std::int64_t form = 0;                    // P6-08c r4 10.2 (d): 0, 1 hill, 2 mountain
+    std::int64_t sliver = 0;                  // P6-08c r5 10.16.6: 0 to 5
     friend bool operator==(const PlanRow&, const PlanRow&) = default;
 };
 
@@ -121,6 +122,10 @@ public:
     [[nodiscard]] std::int64_t shops(std::int64_t plan) const;
     [[nodiscard]] bool shop_row(std::int64_t plan, int seq) const;
     [[nodiscard]] std::int64_t guild_halls(std::int64_t plan) const;
+    // P6-08c r5 16
+    [[nodiscard]] std::int64_t sliver(std::int64_t plan) const;      // site_plan.sliver, 0..5
+    [[nodiscard]] const PlanPart* link_of(std::int64_t plan) const;  // its kind-5 use-8 part; nullptr none
+    [[nodiscard]] std::int64_t moved_m(std::int64_t plan) const;     // isqrt(cx^2 + cy^2)
 
 private:
     [[nodiscard]] static db::Result<PlanIndex> load_checked(const db::WorldReader& world,
@@ -162,6 +167,8 @@ private:
 [[nodiscard]] std::string_view plan_gov_word(int code) noexcept;
 // P6-08c r4 10.2 (d): "hill" (1), "mountain" (2); "" otherwise.
 [[nodiscard]] std::string_view plan_form_word(int form) noexcept;
+// P6-08c r5 16: "moved", "steep", "old ruin", "floor shape", "failed" for 1 to 5; empty otherwise.
+[[nodiscard]] std::string_view plan_sliver_word(int sliver) noexcept;
 [[nodiscard]] std::string_view wall_kind_word(int wall_kind) noexcept;  // "palisade", "stone", "earth bank", "hedge"
 [[nodiscard]] std::string_view decay_word(int decay) noexcept;  // "", "fresh", "weathered", "old", "ancient"
 // The settlement ending of a ruin plan (site_plan.ruin): "sacked", "overrun",

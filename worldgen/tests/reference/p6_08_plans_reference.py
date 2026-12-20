@@ -249,6 +249,9 @@ def tuning_problem(t):
             return "spike out of range"
         if n == "needle_permille" and 0 < t[n] < 1000:   # P6-08c 13: 0 or 1000..10000
             return "needle_permille out of range"
+        lo2 = {"sliver_move_max_m": 48, "sliver_grade_max": 2000, "sliver_floor_permille": 300}.get(n)   # r5 13
+        if lo2 is not None and 0 < t[n] < lo2:
+            return "%s out of range" % n
     return ""
 
 
@@ -270,6 +273,9 @@ def plans_order(t):
         for k in KINDS:
             if ABS(t, "guild_halls_" + k) > ABS(t, "guild_halls_max_" + k):
                 out.append("plans: guild_halls_%s is above guild_halls_max_%s" % (k, k))
+        mv = ABS(t, "sliver_move_max_m")   # r5 13: only when the field is above 0
+        if mv > 0 and mv < ABS(t, "centre_max_m"):
+            out.append("plans: sliver_move_max_m is below centre_max_m")
     return "; ".join(out)
 
 
@@ -432,9 +438,18 @@ _T056 += [("guild_halls_max_" + k, 0, 8, 0, v) for k, v in zip(KINDS, (0, 0, 2, 
 _T056 += [("guild_hall_pop", 500, 20000, 3000, 3000), ("guild_hall_m", 6, 48, 6, 10), ("shop_m", 0, 200, 0, 40)]
 _T056 += [("shops_" + k, 0, 8, 0, v) for k, v in zip(KINDS, (0, 0, 1, 3, 1))]
 assert len(_T056) == 40
+# r5 (10.16): the sliver test and its ladder, in the order of 13's table
+_T056 += [("sliver_fill_permille", 0, 1000, 0, 250)]
+_T056 += [("sliver_across_" + k, 0, 200, 0, v) for k, v in zip(KINDS, (0, 24, 40, 64, 40))]
+_T056 += [("sliver_move_max_m", 0, 400, 0, 240), ("sliver_grade_max", 0, 10000, 0, 4000), ("sliver_old_ruins", 0, 1, 0, 1),
+          ("sliver_floor_permille", 0, 1000, 0, 600)]
+assert len(_T056) == 50
+R5_FIELDS = tuple(f[0] for f in _T056[40:])
 TUNING_ABSENT.update({n: a for n, _lo, _hi, a, _v in _T056})
 COUNTERS_056 = ("gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced",
-                "shop_missed", "needle_undone")   # L-C10, L-C14: needle_undone stored (meta key 157)
+                "shop_missed", "needle_undone",   # L-C10, L-C14: needle_undone stored (meta key 157)
+                "sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed")   # r5 (10.16.6)
+SLIVER_WORDS = {1: "moved", 2: "steep", 3: "old ruin", 4: "floor shape", 5: "failed"}   # r5 `plan_sliver_word`
 GREAT_WORDS = {1: "keep", 2: "great hall", 3: "high house", 4: "moot tree", 5: "great burrow", 6: "chieftain's hall"}
 USE_WORDS_056 = {24: "shrine", 25: "sanctum", 26: "harbour house", 27: "old seat", 28: "mine head", 29: "chapter house",
                  30: "great building", 31: "governing house", 32: "guild hall"}
@@ -469,9 +484,12 @@ FIXTURES_056 = {
     # the dwelling floor: lots too long to fit (lot_w 24, lot_d 32) and faerie rings never kept (trunk_keep 0)
     "floor": ({"trunk_keep": 0}, {"human": {"lot_w": 24, "lot_d": 32}, "elf": {"lot_w": 24, "lot_d": 32, "lot_vary": 0},
                                   "orc": {"lot_w": 24, "lot_d": 32}, "goblin": {"lot_w": 24, "lot_d": 32}}),
+    # r5 25.6b: the shipped data with the ten r5 fields absent: every plan is the r4 plan as integrated
+    "sliver-off": (dict((f[0], f[3]) for f in _T056[40:]), {}),
 }
 FIXTURE_DIRS_056 = {"small": "p608c-small", "055": "p608c-055", "gate-only": "p608c-gate-only", "veil": "p608c-veil",
-                    "great": "p608c-great", "needle": "p608c-needle", "floor": "p608c-floor", "trade": "p608c-trade"}
+                    "great": "p608c-great", "needle": "p608c-needle", "floor": "p608c-floor", "trade": "p608c-trade",
+                    "sliver-off": "p608c-sliver-off"}
 
 
 def use_056():
@@ -499,7 +517,7 @@ def use_056():
     META_KEYS = tuple(sorted(set("plans." + n for n in TUNING_NAMES + COUNTERS)))
     FIXTURES = FIXTURES_056
     M_USES = M_USES_056
-    assert len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 157
+    assert len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 150 and len(META_KEYS) == 172
 
 
 def kit_problem_056(k):
@@ -650,7 +668,7 @@ def decode_chain(blob):
     return cells
 
 
-LAYERS = ("elevation", "water", "river", "flow_dir", "rock_district")
+LAYERS = ("elevation", "water", "river", "flow_dir", "rock_district", "region")
 
 
 def load_world(path):
@@ -966,6 +984,7 @@ def prepass(w, t, kits, draws=None):
         p.standing = ry is None
         p.Y = w.E if p.standing else ry - 1
         p.ruined_year, p.ending = ry, ending
+        p.fy = fy   # r5 10.16.2: an old ruin for p fell in or before this year
         p.kind, p.pop, p.owner = kind, pop, owner
         if not p.standing:
             prev = [r for r in census.get(sid, []) if r[1] < ry]
@@ -1009,15 +1028,26 @@ def prepass(w, t, kits, draws=None):
     Os = np.array([p.O for p in S], dtype=np.int64).reshape(-1, 2)
     for i, p in enumerate(S):
         d2 = (Os[:, 0] - p.O[0]) ** 2 + (Os[:, 1] - p.O[1]) ** 2
-        lim = 2 * (p.Rcap + max(48, ABS(t, "centre_max_m"))) + gap   # P6-08b 4.1: the wider filter
+        reach = max(48, ABS(t, "centre_max_m"), ABS(t, "sliver_move_max_m") if V056 else 0)
+        lim = 2 * (p.Rcap + reach) + gap   # P6-08b 4.1 and r5 10.16.2: the wider filter
         nb = []
         for j in np.nonzero(d2 < (lim + 1) ** 2)[0]:
             if j == i:
                 continue
             D = isqrt(int(d2[j]))
             if D < lim:
-                nb.append((S[j].O, D))
+                q = S[j]
+                nb.append((q.O, D, q.ruined_year is not None and q.ruined_year <= p.fy))   # r5: an old ruin for p
         p.nb = nb
+        # r5 10.16.2 test 4: the plans whose nominal disc a candidate within the move bound could reach (an exact
+        # skip: |P| <= move + 2 for every candidate, so a plan farther than R_t + move + 2 cannot bind)
+        mv = ABS(t, "sliver_move_max_m") if V056 else 0
+        p.discs = []
+        if mv > 0:
+            for j in range(len(S)):
+                if j != i and isqrt(int(d2[j])) <= S[j].R + mv + 2:
+                    q = S[j]
+                    p.discs.append((q.O, q.R, q.ruined_year is not None and q.ruined_year <= p.fy))
     # reserved cells (5.4) and burial grounds (P6-04 6.5)
     at = {}
     for s_ in w.sites:
@@ -1070,12 +1100,15 @@ def reserved_mask(ctx, p, X, Y):
     return m
 
 
-def allowed(p, X, Y, gap):
+def allowed(p, X, Y, gap, skip_old=False):
+    """6; r5 10.16.2: in a ruin-relaxed mode the old ruins for p are left out."""
     X = np.asarray(X, dtype=np.int64)
     Y = np.asarray(Y, dtype=np.int64)
     ok = np.ones(X.shape, dtype=bool)
     ds = (X - p.O[0]) ** 2 + (Y - p.O[1]) ** 2
-    for O, D in p.nb:
+    for O, D, old in p.nb:
+        if skip_old and old:
+            continue
         f = (X - O[0]) ** 2 + (Y - O[1]) ** 2 - ds
         ok &= f >= gap * D
     return ok
@@ -1336,8 +1369,10 @@ def split_runs_closed_short(pts):
     return None
 
 
-def geometry(ctx, p, C):
-    """7.2 entries and axis, 7.3 rays (walk, spikes) at centre C (P6-08b 4.1 calls it at every candidate)."""
+def geometry(ctx, p, C, gm=1000, skip_old=False, Rf=None):
+    """7.2 entries and axis, 7.3 rays (walk, spikes) at centre C (P6-08b 4.1 calls it at every candidate).
+    r5 10.16.3: gm the grade multiplier per mille (modes G and R), skip_old the ruin relaxation, Rf the floor shape's
+    radius (mode F: walk to Rf with no grade test, no jitter, spikes or guard; every nominal is Rf)."""
     t, g = ctx.t, ctx.ground
     kF = kit_of(ctx, p.F)
     O = p.O
@@ -1378,6 +1413,20 @@ def geometry(ctx, p, C):
     jit = kF["jitter"]
     gap = t["gap_m"]
     walk, Rk_l = [], []
+    if Rf is not None:   # mode F
+        for k in range(16):
+            wk = 0
+            if Rf >= 2:
+                rs = np.arange(2, Rf + 1, 2, dtype=np.int64)
+                ox, oy = off_arr(rs, k)
+                X, Y = O[0] + C[0] + ox, O[1] + C[1] + oy
+                ok = g.in_map(X, Y) & ~g.open_water(X, Y) & allowed(p, X, Y, gap, skip_old)
+                bad = np.nonzero(~ok)[0]
+                wk = 2 * (len(rs) if len(bad) == 0 else int(bad[0]))
+            walk.append(wk)
+            Rk_l.append(Rf)
+        V = [add(C, off(walk[k], k)) for k in range(16)]
+        return gate_list, k0, walk, list(walk), Rk_l, V
     for k in range(16):
         dv = ctx.draws(p.id, k) if ctx.draws else draw(ctx.K_shape, p.id, k, 0, 0)
         jk = dv % (2 * jit + 1) - jit
@@ -1391,8 +1440,8 @@ def geometry(ctx, p, C):
             X, Y = O[0] + C[0] + ox, O[1] + C[1] + oy
             hh = g.h(X, Y)
             hprev = np.concatenate(([g.h1(O[0] + C[0], O[1] + C[1])], hh[:-1]))
-            ok = g.in_map(X, Y) & ~g.open_water(X, Y) & allowed(p, X, Y, gap) & \
-                (np.abs(hh - hprev) <= 2 * kF["max_grade"])
+            ok = g.in_map(X, Y) & ~g.open_water(X, Y) & allowed(p, X, Y, gap, skip_old) & \
+                (np.abs(hh - hprev) <= 2 * kF["max_grade"] * gm // 1000)
             bad = np.nonzero(~ok)[0]
             nok = len(rs) if len(bad) == 0 else int(bad[0])
             wk = 2 * nok
@@ -1431,6 +1480,185 @@ def l_street_a2(G, C, k0):
             a1 = a
     b1, b2 = (a1 + 4) % 16, (a1 + 12) % 16
     return a1, (b2 if dot[b2] > dot[b1] else b1)
+
+
+# --- r5 10.16: no sliver plans --------------------------------------------------------------------------------------
+def sliver_measure(V, C, R, across_kind, fill_min):
+    """10.16.1 `plan_sliver_test`: (fill, across, need, passes)."""
+    fill = plan_fill(C, V, R)
+    across = min(isqrt(norm2(sub(V[k], V[k + 8]))) for k in range(8))
+    need = min(across_kind, R)
+    return fill, across, need, fill >= fill_min and across >= need
+
+
+def sliver_test(p, t, C, V):
+    return sliver_measure(V, C, p.R, ABS(t, "sliver_across_" + KINDS[p.kind - 1]), ABS(t, "sliver_fill_permille"))
+
+
+def sliver_candidates(t, C1):
+    """10.16.2: index 0 is C_1, then off(r, k) by ring and ray, an equal point skipped."""
+    L = [C1]
+    seen = {C1}
+    st, mv = ABS(t, "centre_step_m"), ABS(t, "sliver_move_max_m")
+    if mv > 0:
+        r = st
+        while r <= mv:
+            for k in range(16):
+                P = off(r, k)
+                if P not in seen:
+                    seen.add(P)
+                    L.append(P)
+            r += st
+    return L
+
+
+def region_of(ctx, X, Y):
+    rl = ctx.w.layers.get("region")
+    if rl is None:
+        return 0
+    return int(rl[(Y // 16) * ctx.n + X // 16])
+
+
+def sliver_placeable(ctx, p, P, relaxed):
+    """10.16.2 tests 1 to 4 for a candidate of index >= 1."""
+    g = ctx.ground
+    X, Y = p.O[0] + P[0], p.O[1] + P[1]
+    a = np.array([X]), np.array([Y])
+    if not bool(g.in_map(*a)[0]) or bool(g.wet(*a)[0]):
+        return False
+    if region_of(ctx, X, Y) != region_of(ctx, p.O[0], p.O[1]):
+        return False
+    if not bool(allowed(p, *a, ctx.t["gap_m"], relaxed)[0]):
+        return False
+    for O2, R2, old in p.discs:
+        if relaxed and old:
+            continue
+        if (X - O2[0]) ** 2 + (Y - O2[1]) ** 2 <= R2 * R2:
+            return False
+    return True
+
+
+def sliver_frame(ctx, p, C, r_k, V):
+    """10.16.3: the build ring of 8 with 10.2 (a) and (b) and the dry test of 8.1 with 4.2, for the link: (Wr, b, dry).
+    Nothing is stored."""
+    t, g = ctx.t, ctx.ground
+    kF, kW = kit_of(ctx, p.F), kit_of(ctx, p.W)
+    O = p.O
+    above = kF["above"]
+    a_s = above
+    if above < 1000 and KABS(kF, "court_m2k") > 0:
+        Rc = isqrt(p.pop * KABS(kF, "court_m2k") // 3142)
+        a_s = min(max(Rc * 1000 // max(p.R, 1), above), KABS(kF, "court_max"))
+    b = [r_k[k] if above == 1000 else (r_k[k] * a_s // 1000) // 2 * 2 for k in range(16)]
+    if p.walled:
+        b = [max(0, x - kW["wall_inset"]) for x in b]
+    if above < 1000 and KABS(kF, "gate_only_mm") > 0:
+        hs = [g.h1(O[0] + C[0], O[1] + C[1])] + [g.h1(O[0] + V[k][0], O[1] + V[k][1]) for k in range(16)]
+        if max(hs) - min(hs) >= KABS(kF, "gate_only_mm"):
+            b = [min(x, KABS(kF, "gate_only_m")) for x in b]
+    Wr = [add(C, off(b[k], k)) for k in range(16)]
+    gs = ABS(t, "gate_shore_m")
+
+    def one(P, f):
+        return bool(f(np.array([O[0] + P[0]], dtype=np.int64), np.array([O[1] + P[1]], dtype=np.int64))[0])
+    dryW = []
+    for k in range(16):
+        d = not one(Wr[k], g.wet)
+        if d:
+            Pq = add(C, off(b[k] + gs, k))
+            d = one(Pq, g.in_map) and not one(Pq, g.open_water)
+            if d and gs > 16:
+                d = not any(one(q, g.open_water) for q in samples([Wr[k], Pq])[0])
+        dryW.append(d)
+    return Wr, b, dryW
+
+
+def sliver_link_gate(ctx, p, C, Wr, gates):
+    """10.16.4: the valid gate of the smallest (|G_g|^2, ray), or None. gates: (ray, ref)."""
+    g = ctx.ground
+    O = p.O
+    best = None
+    for ray, ref in gates:
+        G = Wr[ray]
+        S = samples([G, (0, 0)])[0]
+        X = np.array([q[0] for q in S], dtype=np.int64)
+        Y = np.array([q[1] for q in S], dtype=np.int64)
+        if g.open_water(O[0] + X, O[1] + Y).any():
+            continue
+        far = 4 * ((X - G[0]) ** 2 + (Y - G[1]) ** 2) > 36
+        if (far & inside_arr(Wr, C, X, Y)).any():
+            continue
+        key = (norm2(G), ray)
+        if best is None or key < best[0]:
+            best = (key, ray, ref)
+    return best
+
+
+def sliver_ladder(ctx, p, C1, geom1):
+    """10.16.5: (value, C, geometry) of the first step that accepts a candidate, or None (failed)."""
+    t = ctx.t
+    kF = kit_of(ctx, p.F)
+    L = sliver_candidates(t, C1)
+
+    def evaluate(i, mode, m):
+        relaxed = mode == "R" or (mode == "F" and ABS(t, "sliver_old_ruins") == 1)
+        P = L[i]
+        if i > 0 and not sliver_placeable(ctx, p, P, relaxed):
+            return None
+        if mode == "F":
+            Rf = ((p.R * ABS(t, "sliver_floor_permille") // 1000) // 2) * 2
+            gg = geometry(ctx, p, P, 1000, relaxed, Rf)
+        else:
+            gm = m if mode == "G" else ((ABS(t, "sliver_grade_max") or 1000) if mode == "R" else 1000)
+            gg = list(geometry(ctx, p, P, gm, relaxed))
+            r_k, V = gg[3], gg[5]
+            if ABS(t, "needle_permille") > 0 and ABS(t, "sliver_permille") > 0 and \
+                    plan_fill(P, V, p.R) < ABS(t, "sliver_permille"):   # 10.9 on the candidate, never undone
+                m_ = sorted(r_k)[7]
+                cap = max(m_ * ABS(t, "needle_permille") // 1000, ABS(t, "needle_floor_m")) // 2 * 2
+                r2 = [min(x, cap) for x in r_k]
+                gg[3], gg[5] = r2, [add(P, off(r2[k], k)) for k in range(16)]
+            gg = tuple(gg)
+        V = gg[5]
+        fill, _a, _n, ok = sliver_test(p, t, P, V)
+        if not ok:
+            return None
+        if not (inside1(V, P, (0, 0)) or near_boundary(V, (0, 0))):   # 10.16.4: needs a link
+            if not sliver_link_ok(ctx, p, P, gg):
+                return None
+        return (-fill, norm2(P), i), gg
+
+    steps = []
+    if ABS(t, "sliver_move_max_m") > 0:
+        steps.append((1, "N", 1000, 1))
+    if ABS(t, "sliver_grade_max") > 0:
+        m = 2000
+        while m <= ABS(t, "sliver_grade_max"):
+            steps.append((2, "G", m, 0))
+            m += 1000
+    if ABS(t, "sliver_old_ruins") == 1:
+        steps.append((3, "R", 1000, 0))
+    if ABS(t, "sliver_floor_permille") > 0:
+        steps.append((4, "F", 1000, 0))
+    for value, mode, m, first in steps:
+        best = None
+        for i in range(first, len(L)):
+            e = evaluate(i, mode, m)
+            if e is not None and (best is None or e[0] < best[0]):
+                best = e
+        if best is not None:
+            return value, L[best[0][2]], best[1]
+    return None
+
+
+def sliver_link_ok(ctx, p, C, gg):
+    gate_list, k0, _walk, r_k, _Rk, V = gg
+    Wr, b, dryW = sliver_frame(ctx, p, C, r_k, V)
+    kn = KINDS[p.kind - 1]
+    rays = [gt["ray"] for gt in gate_list]
+    gates = [(gt["ray"], gt["ref"]) for gt in gate_list]
+    gates += [(k, 0) for k in field_gate_rays(rays, b, dryW, r_k, k0, ctx.t["gates_min_" + kn])]
+    return sliver_link_gate(ctx, p, C, Wr, gates) is not None
 
 
 def plan_for(ctx, p):
@@ -1517,6 +1745,13 @@ def plan_for(ctx, p):
                 V = V2
             else:   # L-C9 (reading C-25): the cap may never put the anchor outside its footprint; undone and counted
                 pl.needle_undone = 1
+    pl.sliver = 0
+    if V056 and not all(x == 0 for x in r_k) and not sliver_test(p, t, C, V)[3]:   # r5 10.16: the ladder
+        ch = sliver_ladder(ctx, p, C, (gate_list, k0, walk, r_k, Rk_l, V))
+        if ch is None:
+            pl.sliver = 5
+        else:
+            pl.sliver, C, (gate_list, k0, walk, r_k, Rk_l, V) = ch
     pl.C = C
     OC = add(O, C)
     pl.k0 = k0
@@ -1589,6 +1824,11 @@ def plan_for(ctx, p):
         gate_list.append({"ray": k, "cls": 1, "ref": 0, "field": True, "harbours": []})
     gate_list.sort(key=lambda gt: gt["ray"])
     pl.gates = gate_list
+    pl.link_ray = None   # r5 10.16.4: the link gate of a moved plan whose anchor is off its footprint
+    if V056 and 1 <= pl.sliver <= 4 and not (inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))):
+        lg = sliver_link_gate(ctx, p, C, Wr, [(gt["ray"], gt["ref"]) for gt in gate_list])
+        assert lg is not None, "r5: the chosen candidate's link gate"
+        pl.link_ray = lg[1]
     entry_rays = [gt["ray"] for gt in gate_list if not gt["field"]]
     # walls
     walls = []
@@ -1636,6 +1876,8 @@ def plan_for(ctx, p):
                 Qh = sub(Q, O)
                 if not inside1(V, C, Qh):
                     raw.append(([Qh, P0], st, 4, sid, False))
+            if k == pl.link_ray:   # r5 10.16.4: the link, after the gate's main street and quay leads
+                raw.append(([P0, (0, 0)], wid(gt["cls"]), 8, gt["ref"], False))
             continue
         pts = [P0]
         Pi, d = P0, (k + 8) % 16
@@ -1679,6 +1921,8 @@ def plan_for(ctx, p):
             Qh = sub(Q, O)
             if not inside1(V, C, Qh):
                 raw.append(([Qh, P0], st, 4, sid, False))
+        if k == pl.link_ray:   # r5 10.16.4: the link, after the gate's main street and quay leads
+            raw.append(([P0, (0, 0)], wid(gt["cls"]), 8, gt["ref"], False))
     # 9.2 ring
     sw = max(2, st - 2)
     if kF["ring"] > 0 and p.R >= t["ring_min_m"]:
@@ -2604,6 +2848,8 @@ def plan_for(ctx, p):
         plot_near = box.disc([tuple(q) for q in pp], wl)   # not plot-clear
         meet = np.zeros(box.U.shape, dtype=bool)
         for s5 in streets_a + streets_g:   # the laid pieces (R-24: street parts, not bridges; not access lanes)
+            if s5[1] == 8:
+                continue   # r5 10.16.4: the link is not a laid street for lanes
             meet |= box.disc(samples(s5[5])[0], s5[3], 3)
         ok_b = box.built & ~box.wet & ~plot_near
 
@@ -3382,6 +3628,7 @@ def finish(ctx, pl):
         veil = KABS(kW, "veil_m") if decay == 0 and not pl.empty else 0
         pl.row += [veil, max(veil, KABS(kW, "veil_welcome_m")) if veil > 0 else 0]
         pl.row += [0 if pl.empty else getattr(pl, "form", 0)]   # r4 10.2 (d)
+        pl.row += [0 if pl.empty else getattr(pl, "sliver", 0)]   # r5 10.16.6
     return pl
 
 
@@ -3435,6 +3682,8 @@ def derive(w, t, kits, draws=None):
                              "shop_missed": sum(getattr(pl, "shop_missed", 0) for pl in plans),
                              "needle_undone": sum(getattr(pl, "needle_undone", 0) for pl in plans)})   # L-C10
         res.needle_undone = res.counters["needle_undone"]
+        for v, name in enumerate(("sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed"), 1):
+            res.counters[name] = sum(1 for pl in plans if not pl.empty and getattr(pl, "sliver", 0) == v)
     return res
 
 
@@ -3768,14 +4017,16 @@ def invariant_failures(res):
         street_samples = {}
         for seq, kind, use, pts, width in ps:
             # 4: inside the footprint or near it; built or near the build ring
-            if kind in (1, 2, 6, 8) or (kind == 5 and use in (1, 2, 3, 5)) or (kind == 7 and use != 16):
+            if kind in (1, 2, 8) or (kind == 6 and use != 8) or (kind == 5 and use in (1, 2, 3, 5)) or \
+                    (kind == 7 and use != 16):   # r5: the link and its bridges are exempt, as quay leads
                 for q in pts:
                     if not inside1(V, C, q) and not near_boundary(V, q):
                         f.append("4: p%d part %d kind %d use %d point %d,%d leaves the footprint" % (
                             pid, seq, kind, use, q[0], q[1]))
                         break
             below_sq = V056 and kind == 7 and use == 10 and not all(inside1(Wr, C, q) for q in pts)   # 10.2 (c)
-            if ((kind == 5 and use in (1, 2, 3, 5)) or kind == 6 or (kind == 7 and use == 10)) and not below_sq:
+            if ((kind == 5 and use in (1, 2, 3, 5)) or (kind == 6 and use != 8) or (kind == 7 and use == 10)) and \
+                    not below_sq:
                 for q in pts:
                     if not inside1(Wr, C, q) and not near_boundary(Wr, q):
                         f.append("4: p%d part %d kind %d use %d point %d,%d is not built" % (
@@ -3910,7 +4161,9 @@ def invariant_failures(res):
     for pid, (p, pl) in fps.items():
         for q in pl.V:
             X, Y = p.O[0] + q[0], p.O[1] + q[1]
-            for O2, D in p.nb:
+            for O2, D, old in p.nb:
+                if V056 and old and (pl.row[23] == 3 or (pl.row[23] == 4 and ABS(t, "sliver_old_ruins") == 1)):
+                    continue   # r5: P6-08 invariant 2 amended (an old ruin's footprint may be overlapped)
                 d1 = (X - p.O[0]) ** 2 + (Y - p.O[1]) ** 2
                 d2 = (X - O2[0]) ** 2 + (Y - O2[1]) ** 2
                 if d2 - d1 < t["gap_m"] * D:
@@ -3931,7 +4184,7 @@ def world_lines(name, w, t, kits):
     res = derive(w, t, kits)
     out = ["case %s plans %d parts %d" % (name, len(res.rows), len(res.parts)),
            "case %s table plan_kit %s" % (name, table_hash(res.kit_rows, (46 if V056 else 24) if V055 else 20)),
-           "case %s table site_plan %s" % (name, table_hash(res.rows, 23 if V056 else 20)),
+           "case %s table site_plan %s" % (name, table_hash(res.rows, 24 if V056 else 20)),
            "case %s table plan_part %s" % (name, table_hash(res.parts, 8))]
     out += ["case %s meta plans.%s %d" % (name, k, v) for k, v in sorted(res.counters.items())]
     out += ["case %s %s" % (name, ln) for ln in plans_lines(w, res)[1:]]
@@ -4222,7 +4475,7 @@ def parse_grids(path=None):
                 grids.append(cur)
             elif tok[0] == "end":
                 cur = None
-            elif tok[0] in ("elevation", "water", "river", "flow_dir"):
+            elif tok[0] in ("elevation", "water", "river", "flow_dir", "region"):   # r5: region rows (10.16.2)
                 cur["rows"].setdefault(tok[0], []).append([int(x) for x in tok[1:]])
             elif tok[0] == "fill":
                 cur["layers"][tok[1]] = int(tok[2])
@@ -4277,7 +4530,7 @@ def grid_world(gd):
     w.stages = []
     w.races = gd["races"] or [(i + 1, k) for i, k in enumerate(RACE_KEYS)]
     w.layers = {}
-    for name in ("elevation", "water", "river", "flow_dir"):
+    for name in ("elevation", "water", "river", "flow_dir", "region"):
         if name in gd["rows"]:
             a = np.array(gd["rows"][name], dtype=np.int64)
             assert a.shape == (n, n), (gd["name"], name, a.shape)
@@ -4371,7 +4624,8 @@ def grid_facts_056(s, pl):
            "s%d needle_undone %d" % (s, getattr(pl, "needle_undone", 0)),
            "s%d great_missed %d" % (s, getattr(pl, "great_missed", 0)),
            "s%d dwelling_missed %d" % (s, getattr(pl, "dwelling_missed", 0)),
-           "s%d veil %d %d" % (s, pl.row[20], pl.row[21])]
+           "s%d veil %d %d" % (s, pl.row[20], pl.row[21]), "s%d sliver %d" % (s, pl.row[23]),
+           "s%d link %d" % (s, sum(1 for pt in ([] if pl.empty else pl.parts) if pt[0] == 5 and pt[1] == 8))]
     parts = [] if pl.empty else pl.parts
     plots = getattr(pl, "plots", [])
     below_rows = [pt for pt in parts if pt[0] == 12 and 1 <= pt[4] <= len(parts) and parts[pt[4] - 1][0] == 11]
@@ -4605,7 +4859,7 @@ def table_bytes(res):
     c.execute("CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, weave INTEGER NOT NULL, ring INTEGER NOT NULL, grid INTEGER NOT NULL, street INTEGER NOT NULL, wall_kind INTEGER NOT NULL, walled INTEGER NOT NULL, wall_inset INTEGER NOT NULL, core INTEGER NOT NULL, home_use INTEGER NOT NULL, clear INTEGER NOT NULL, thin INTEGER NOT NULL, square INTEGER NOT NULL, lanes INTEGER NOT NULL%s) STRICT" % (
         (", lot_w INTEGER NOT NULL, lot_d INTEGER NOT NULL, civic BLOB NOT NULL, tunnel INTEGER NOT NULL" if V055 else "") +
         "".join(", %s INTEGER NOT NULL" % n for n in (KIT_NAMES_056 if V056 else ()))))  # noqa: E501
-    c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL%s) STRICT" % (", veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL" if V056 else ""))  # noqa: E501
+    c.execute("CREATE TABLE site_plan (id INTEGER PRIMARY KEY, owner_type INTEGER NOT NULL, owner_id INTEGER NOT NULL, kit INTEGER NOT NULL, owner_kit INTEGER NOT NULL, year INTEGER NOT NULL, anchor_x INTEGER NOT NULL, anchor_y INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL%s) STRICT" % (", veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL, sliver INTEGER NOT NULL" if V056 else ""))  # noqa: E501
     c.execute("CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY (plan, seq)) STRICT, WITHOUT ROWID")  # noqa: E501
     c.commit()
     base = c.execute("PRAGMA page_count").fetchone()[0]
@@ -5022,7 +5276,7 @@ def invariant_failures_055(res):
                     not part_fronts(parts, i, C, Wr, fm):
                 f.append("14: p%d below plot %d has no tunnel chain to C" % (pid, i + 1))
         # 15
-        if pl.recentred:
+        if pl.recentred and (not V056 or pl.row[23] in (0, 5)):   # r5: half (i) binds sliver 0 and 5 only
             # L-C9: no exemption (the reading C-24 skip is withdrawn; the cap is undone where it would lose the anchor)
             if not (inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))):
                 f.append("15: p%d recentred off its anchor" % pid)
@@ -5624,7 +5878,7 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
         st = st_by[r[2]]
         standing = st[8] is None
         Y = w.E if standing else st[8] - 1
-        bad = len(r) != 23 or r[8] != 1000 or not 0 <= r[12] <= 15 or r[13] not in (0, 1) or r[5] != Y or \
+        bad = len(r) != 24 or r[8] != 1000 or not 0 <= r[12] <= 15 or r[13] not in (0, 1) or r[5] != Y or \
             r[3] not in races or r[4] not in races or not 0 <= r[15] <= 6
         bad = bad or (standing and (r[14] != 0 or r[15] != 0)) or (not standing and (r[14] < 1 or r[15] != st[9]))
         if not bad and not standing:
@@ -5642,9 +5896,24 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
             return P + "p%d form differs" % r[0]
         if r[22] == 2 and any(pt[2] in (3, 15) for pt in byplan0.get(r[0], [])):
             return P + "p%d gate-only plan has a wall" % r[0]
+    for r in rows:   # r5 PL2: sliver (a footprint PL3 cannot read is left to it)
+        ps = byplan0.get(r[0], [])
+        ok = 0 <= r[23] <= 5 and (ps or r[23] == 0)
+        if ok and 1 <= r[23] <= 4:
+            lim = max(t["sliver_move_max_m"], t["centre_max_m"], 48) + 1   # R-15
+            ok = r[9] * r[9] + r[10] * r[10] <= lim * lim
+        if ok and ps and ps[0][2] == 1:
+            V = decode_points(ps[0][7])
+            if V is not None and len(V) == 16:
+                kd = plan_kind(w, st_by[r[2]])
+                m = sliver_measure(V, (r[9], r[10]), r[11], t["sliver_across_" + KINDS[kd - 1]],
+                                   t["sliver_fill_permille"])
+                ok = m[3] == (r[23] != 5)
+        if not ok:
+            return P + "p%d sliver differs" % r[0]
     # PL3, PL4
     lim = 2 * t["r_max_city"] + 256
-    uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2, 3), 5: (1, 2, 3, 4, 5, 6, 7), 6: (1, 2, 3, 4),
+    uses = {1: (0,), 2: (0,), 3: (1, 2, 3, 4), 4: (1, 2, 3), 5: (1, 2, 3, 4, 5, 6, 7, 8), 6: (1, 2, 3, 4, 8),
             7: tuple(range(10, 33)), 8: (1, 2, 3, 5, 6, 7, 8), 9: (0,), 10: (0,), 11: (1, 2, 3),
             12: tuple(range(1, t["lot_run_max"] + 1)), 13: (1,), 15: (1, 2)}
     byplan = {}
@@ -5676,6 +5945,9 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
                 else:
                     ok = n >= 2
                 ok = ok and all(abs(u) <= lim and abs(v) <= lim for u, v in pts)
+                if ok and k == 5 and pt[3] == 8:   # r5: two points ending at (0, 0), sliver 1..4, one per plan
+                    ok = n == 2 and pts[1] == (0, 0) and 1 <= r[23] <= 4 and \
+                        sum(1 for q in ps[:i] if q[2] == 5 and q[3] == 8) == 0
             if not ok:
                 return P + "p%d part %d is malformed" % (r[0], pt[1] if pt[1] == i + 1 else i + 1)
         if ps and (ps[0][2] != 1 or any(pt[2] == 1 for pt in ps[1:])):
@@ -5709,12 +5981,15 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
                     good = ref == 0 or ref in road_ids or site_is(ref, 10)
                 elif u == 4:
                     good = site_is(ref, 10)
+                elif u == 8:   # r5: 0, or a road or harbour of the plan's settlement
+                    rd = road_ids.get(ref)
+                    good = ref == 0 or (rd is not None and r[2] in (rd[3], rd[4])) or site_is(ref, 10, here=True)
                 elif u == 6:
                     good = part(ref) is not None and part(ref)[2] == 7
                 else:
                     good = ref == 0
             elif k == 6:
-                good = part(ref) is not None and part(ref)[2] == 5
+                good = part(ref) is not None and part(ref)[2] == 5 and part(ref)[3] == u   # P6-08 9.3: use the street's use
             elif k == 7:
                 if u <= 16:
                     good = {10: ref == 0, 11: ref in civ_ids, 12: site_is(ref, 6), 13: site_is(ref, 8),
@@ -5773,6 +6048,9 @@ def tables_problem_056(w, stages, meta, kit_rows, rows, parts, recompute, verify
         return P + "meta differs"
     if meta["plans.gate_only"] != str(sum(1 for r in rows if r[22] == 2)):   # r4 PL6
         return P + "meta differs"
+    for v, name in enumerate(("sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed"), 1):
+        if meta["plans." + name] != str(sum(1 for r in rows if r[23] == v)):   # r5 PL6
+            return P + "meta differs"
     if not verify:
         return ""
     # PL7 (verify)
@@ -5828,6 +6106,7 @@ def invariant_failures_056(res):
         # 17
         if pl.row[22] == 2 and any(pt[0] in (3, 15) for pt in parts):
             f.append("17: p%d mountain plan with a wall or tower" % pid)
+        f += sliver_invariants(ctx, pl)
         if getattr(pl, "gate_only", 0):
             if walls:
                 f.append("17: p%d gate-only with a wall" % pid)
@@ -5967,6 +6246,51 @@ def invariant_failures_056(res):
     return f
 
 
+def sliver_invariants(ctx, pl):
+    """r5: invariant 15 half (ii), 28 (the test) and 29 (the link) for one non-empty plan."""
+    f = []
+    t, g, p = ctx.t, ctx.ground, pl.p
+    pid, sv = pl.row[0], pl.row[23]
+    C, V, Wr = pl.C, pl.V, pl.Wr
+    O = p.O
+    parts = pl.parts
+    if not 0 <= sv <= 5:
+        f.append("28: p%d sliver %d" % (pid, sv))
+    if sliver_test(p, t, C, V)[3] == (sv == 5):
+        f.append("28: p%d sliver %d and the test %s" % (pid, sv, "passes" if sv == 5 else "fails"))
+    anchor_in = inside1(V, C, (0, 0)) or near_boundary(V, (0, 0))
+    links = [i for i, pt in enumerate(parts) if pt[0] == 5 and pt[1] == 8]
+    if 1 <= sv <= 4:   # 15 (ii); the bound as read in R-15 (off(r, k) may lie up to 1 m beyond r)
+        lim = max(ABS(t, "sliver_move_max_m"), ABS(t, "centre_max_m"), 48) + 1
+        if not inside1(V, C, C):
+            f.append("15: p%d C outside its footprint" % pid)
+        if norm2(C) > lim * lim:
+            f.append("15: p%d moved %d m" % (pid, isqrt(norm2(C))))
+        if region_of(ctx, O[0] + C[0], O[1] + C[1]) != region_of(ctx, O[0], O[1]):
+            f.append("15: p%d C in another region" % pid)
+        if not anchor_in and not links:
+            f.append("15: p%d anchor off its footprint with no link" % pid)
+    want = 1 if (1 <= sv <= 4 and not anchor_in) else 0
+    if len(links) != want:   # 29
+        f.append("29: p%d links %d, want %d" % (pid, len(links), want))
+    for i in links:
+        pts = parts[i][5]
+        gates = [pt for pt in parts if pt[0] == 4]
+        mids = {(rnd(q[5][0][0] + q[5][1][0], 2), rnd(q[5][0][1] + q[5][1][1], 2)): q[4] for q in gates}
+        if len(pts) != 2 or pts[1] != (0, 0) or pts[0] not in mids or mids[pts[0]] != parts[i][4]:
+            f.append("29: p%d link %d malformed" % (pid, i + 1))
+            continue
+        G = pts[0]
+        S = samples(pts)[0]
+        X = np.array([q[0] for q in S], dtype=np.int64)
+        Y = np.array([q[1] for q in S], dtype=np.int64)
+        if g.open_water(O[0] + X, O[1] + Y).any():
+            f.append("29: p%d link on open water" % pid)
+        if ((4 * ((X - G[0]) ** 2 + (Y - G[1]) ** 2) > 36) & inside_arr(Wr, C, X, Y)).any():
+            f.append("29: p%d link crosses the town" % pid)
+    return f
+
+
 # --- P6-08c report v15 (19) --------------------------------------------------------------------------------------------
 def dwellings_of(ps):
     """10.10 on stored part tuples (plan, seq, kind, use, race, width, ref, blob)."""
@@ -6005,7 +6329,18 @@ def plans_lines_r4(res, rows, parts, kinds_at):
             "guild_hall_unplaced = %d" % c["guild_hall_unplaced"],
             "shop_rows = %d" % sum(1 for pt in parts if pt[2] == 12 and pt[5] == 1),
             "shops = %d" % sum(pt[3] for pt in parts if pt[2] == 12 and pt[5] == 1), "shop_missed = %d" % c["shop_missed"],
-            "needle_undone = %d" % c["needle_undone"]]   # L-C10
+            "needle_undone = %d" % c["needle_undone"]] + plans_lines_r5(res, rows, parts)   # L-C10
+
+
+def plans_lines_r5(res, rows, parts):
+    """r5 19: eight lines at the end of [plans]."""
+    c = res.counters
+    moved = [isqrt(r[9] * r[9] + r[10] * r[10]) for r in rows if 1 <= r[23] <= 4]
+    return ["%s = %d" % (k, c[k]) for k in ("sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced",
+                                            "sliver_failed")] + \
+        ["links = %d" % sum(1 for pt in parts if pt[2] == 5 and pt[3] == 8),
+         "moved_far = %d" % sum(1 for r in rows if r[9] * r[9] + r[10] * r[10] > 6400),
+         "moved_max = %d" % (max(moved) if moved else 0)]
 
 
 # --- P6-08c vectors and the 24.1 example ------------------------------------------------------------------------------
@@ -6085,6 +6420,22 @@ def vector_lines_056():
         L.append("square_centre c0 %d,%d c2 %d,%d Cq %d,%d" % (c0 + c2 + (rnd(c0[0] + c2[0], 2), rnd(c0[1] + c2[1], 2))))
     for key in RACE_KEYS:
         L.append("kit_c %s %s" % (key, " ".join(str(v) for v in kit_columns_056(shipped_kits()[key]))))
+    # r5 10.16: plan_sliver_test on footprints about C = (0, 0) (24.2: rays 16 and 30 of a town with R 50), the bounds
+    # of fill and across, need capped at R, all fields 0; and the candidate list
+    for name, rays, R, acr, fmin in (("r16", [16] * 16, 50, 40, 250), ("r30", [30] * 16, 50, 40, 250),
+                                     ("r30_fill349", [30] * 16, 50, 40, 349), ("r30_fill350", [30] * 16, 50, 40, 350),
+                                     ("r30_across59", [30] * 16, 59, 59, 0), ("r30_across60", [30] * 16, 60, 60, 0),
+                                     ("need_cap", [12] * 16, 20, 64, 0), ("need_cap_r21", [12] * 16, 21, 64, 0),
+                                     ("off", [2, 0] * 8, 50, 0, 0), ("thin", [40, 40, 4, 4, 4, 4, 4, 4] * 2, 50, 40, 250)):
+        V = [off(rays[k], k) for k in range(16)]
+        fl, ac, nd, ok = sliver_measure(V, (0, 0), R, acr, fmin)
+        L.append("sliver_test %s c 0 0 r %d across %d fill_min %d v %s -> %d %d %d %d" % (
+            name, R, acr, fmin, ";".join("%d,%d" % q for q in V), fl, ac, nd, int(ok)))
+    for st, mv in ((16, 240), (16, 0), (4, 400), (32, 48), (16, 48)):
+        cl = sliver_candidates({"centre_step_m": st, "sliver_move_max_m": mv}, (0, 0))
+        cl8 = sliver_candidates({"centre_step_m": st, "sliver_move_max_m": mv}, off(16, 0))
+        L.append("sliver_candidates step %d move %d count %d first %s last %d,%d count_c1_on_ring %d" % (
+            st, mv, len(cl), ";".join("%d,%d" % q for q in cl[:4]), cl[-1][0], cl[-1][1], len(cl8)))
     return L
 
 
@@ -6278,7 +6629,68 @@ def corruptions_056(w, res):
     return out
 
 
-def reader_lines_056(w, res):
+def corruptions_r5(w, res):
+    """r5 (25.6b): the sliver and link corruptions, on the r5 reader world (a plan with sliver 1 and a link). The C++
+    reader test makes the same edits, named alike."""
+    meta = dict(meta_values(res.ctx.t, res))
+    stages = list(w.stages) + ["plans"]
+    rows = [tuple(r) for r in res.rows]
+    parts = [tuple(p) for p in res.parts]
+    kr = [tuple(k) for k in res.kit_rows]
+    out = []
+
+    def add_(name, mt=None, rw=None, pt=None):
+        out.append((name, w, stages, mt or meta, kr, rw or rows, pt or parts))
+
+    def with_row(i, **kv):
+        r2 = [list(r) for r in rows]
+        for col, v in kv.items():
+            r2[i][{"cx": 9, "cy": 10, "sliver": 23}[col]] = v
+        return [tuple(r) for r in r2]
+
+    def with_part(i, **kv):
+        p2 = [list(p) for p in parts]
+        for col, v in kv.items():
+            p2[i][{"use": 3, "ref": 6, "points": 7}[col]] = v
+        return [tuple(p) for p in p2]
+    i_link = next(i for i, p in enumerate(parts) if p[2] == 5 and p[3] == 8)
+    lp = parts[i_link]
+    i_row = lp[0] - 1
+    sid = rows[i_row][2]
+    G = decode_points(lp[7])[0]
+    i_stand = next(i for i, r in enumerate(rows) if r[23] == 0 and any(p[0] == r[0] for p in parts))
+    add_("sliver_6", rw=with_row(i_row, sliver=6))
+    i_empty = next((i for i, r in enumerate(rows) if not any(p[0] == r[0] for p in parts)), None)
+    if i_empty is not None:
+        add_("sliver_on_empty", rw=with_row(i_empty, sliver=1))
+    add_("sliver_far", rw=with_row(i_row, cx=242, cy=0))
+    i_fp = next(i for i, p in enumerate(parts) if p[0] == rows[i_stand][0] and p[2] == 1)
+    c0 = (rows[i_stand][9], rows[i_stand][10])
+    thin = [(c0[0] + (2 if k in (4, 12) else 0) * (1 if k == 4 else -1), c0[1]) for k in range(16)]
+    add_("sliver0_fails", pt=with_part(i_fp, points=encode_points(thin)))
+    add_("link_use_9", pt=with_part(i_link, use=9))
+    add_("link_3_points", pt=with_part(i_link, points=encode_points([G, (G[0] // 2, G[1] // 2), (0, 0)])))
+    add_("link_not_origin", pt=with_part(i_link, points=encode_points([G, (1, 0)])))
+    i_main = next(i for i, p in enumerate(parts) if p[0] == lp[0] and p[2] == 5 and p[3] == 1)
+    add_("two_links", pt=with_part(i_main, use=8, points=lp[7]))
+    add_("link_on_sliver_0", rw=with_row(i_row, sliver=0))
+    road = next((rd[0] for rd in w.roads if sid not in (rd[3], rd[4])), None)
+    if road is not None:
+        add_("link_foreign_road", pt=with_part(i_link, ref=road))
+    m2 = dict(meta)
+    m2["plans.sliver_moved"] = str(int(meta["plans.sliver_moved"]) + 1)
+    add_("meta_sliver_moved", mt=m2)
+    add_("link_point_moved", pt=with_part(i_link, points=encode_points([(G[0] + 2, G[1]), (0, 0)])))   # verify only
+    i_br = next((i for i, p in enumerate(parts) if p[2] == 6 and p[3] != 8), None)
+    if i_br is not None:   # a bridge of use 8 under a street of another use: PL5 (P6-08 9.3, the street's use)
+        add_("bridge_use_8", pt=with_part(i_br, use=8))
+    return out
+
+
+READER5_CASE = "plans-small-1-512"
+
+
+def reader_lines_056(w, res, r5=False):
     out = []
 
     def memo_key(ww, tk):
@@ -6286,7 +6698,7 @@ def reader_lines_056(w, res):
                 tuple((k, tuple(sorted(v.items()))) for k, v in sorted(tk[1].items())))
     tk0 = tuning_from_meta(dict(meta_values(res.ctx.t, res)), res.kit_rows, None)
     memo = {memo_key(w, tk0): res} if tk0 is not None else {}
-    for name, ww, st, mt, kt, rw, pt in corruptions_056(w, res):
+    for name, ww, st, mt, kt, rw, pt in (corruptions_r5(w, res) if r5 else corruptions_056(w, res)):
         def rec(mt=mt, kt=kt, ww=ww):
             tk = tuning_from_meta(mt, kt, None)
             if tk is None:
@@ -6297,8 +6709,9 @@ def reader_lines_056(w, res):
             return memo[key]
         lm = tables_problem_056(ww, st, mt, kt, rw, pt, rec, verify=False)
         vm = lm if lm else tables_problem_056(ww, st, mt, kt, rw, pt, rec, verify=True)
-        out.append("reader %s load %s" % (name, lm or "-"))
-        out.append("reader %s verify %s" % (name, vm or "-"))
+        tag = "reader5" if r5 else "reader"
+        out.append("%s %s load %s" % (tag, name, lm or "-"))
+        out.append("%s %s verify %s" % (tag, name, vm or "-"))
     return out
 
 
@@ -6309,6 +6722,7 @@ GOLDEN_CASES_056 = ([("plans-small-%d-512" % s, "small", "shipped-%d-512" % s) f
                      ("plans-veil-0-512", "veil", "shipped-0-512"), ("plans-great-0-512", "great", "shipped-0-512"),
                      ("plans-needle-4-512", "needle", "shipped-4-512"), ("plans-floor-0-512", "floor", "shipped-0-512"),
                      ("plans-trade-1-512", "trade", "shipped-1-512"),
+                     ("plans-sliver-off-1-512", "sliver-off", "shipped-1-512"),
                      ("plans-ferry-251-512", "small", "ferry-251-512")])
 READER_CASE_056 = "plans-small-0-512"
 
@@ -6348,6 +6762,8 @@ def golden_text_056(inputs=INPUTS):
         L += lines
         if name == READER_CASE_056:
             L += reader_lines_056(w, res)
+        if name == READER5_CASE:
+            L += reader_lines_056(w, res, r5=True)
         if name == "plans-055-0-512":   # 25.6: equal to the stored 0.55.0 tables but for the two veil columns
             kr, rows, parts = w.stored
             norm = lambda xs: [tuple(bytes(v) if isinstance(v, (bytes, bytearray, memoryview)) else v for v in x)  # noqa
@@ -6391,7 +6807,8 @@ def write_fixtures_056():
         os.makedirs(os.path.join(base, "derive"), exist_ok=True)
         os.makedirs(os.path.join(base, "plan_kits"), exist_ok=True)
         t, kits = fixture_tuning(fx), fixture_kits(fx)
-        names = TUNING_NAMES[:100] if fx == "055" else TUNING_NAMES
+        names = TUNING_NAMES[:100] if fx == "055" else \
+            tuple(n for n in TUNING_NAMES if n not in R5_FIELDS) if fx == "sliver-off" else TUNING_NAMES
         knames = KIT_NAMES[:42] if fx == "055" else KIT_NAMES
         with open(os.path.join(base, "derive", "plans.toml"), "w", encoding="ascii", newline="\n") as f:
             f.write("# P6-08c 25.6 plans-%s: derive.plans (P6-08 15, P6-08b 13), written by p6_08_plans_reference.py "
@@ -6575,6 +6992,31 @@ def census_one_056(res, w):
     o["veiled"] = sum(1 for r in res.rows if r[20] > 0)
     o["needle_undone"] = getattr(res, "needle_undone", 0)
     o["form"] = (sum(1 for r in res.rows if r[22] == 1), sum(1 for r in res.rows if r[22] == 2))
+    # r5 PC27 to PC29: plans by ladder step and founder kit, moved plans, links, final fill below the sliver bound
+    sv = {}
+    o["sliver_plans"] = []
+    o["moved_far"], o["moved_max"], o["nonempty"], o["links"], o["link_miss"], o["fill_low"] = 0, 0, 0, 0, [], []
+    for pl in res.plans:
+        if pl.empty:
+            continue
+        o["nonempty"] += 1
+        v = pl.row[23]
+        kf = ctx.race_key.get(pl.p.F, "?")
+        sv[(v, kf)] = sv.get((v, kf), 0) + 1
+        d2 = pl.C[0] ** 2 + pl.C[1] ** 2
+        o["moved_far"] += int(d2 > 6400)
+        if 1 <= v <= 4:
+            o["moved_max"] = max(o["moved_max"], isqrt(d2))
+        if v:
+            o["sliver_plans"].append((pl.p.id, v, isqrt(d2), kf))
+        nl = sum(1 for pt in pl.parts if pt[0] == 5 and pt[1] == 8)
+        o["links"] += nl
+        need = 1 <= v <= 4 and not (inside1(pl.V, pl.C, (0, 0)) or near_boundary(pl.V, (0, 0)))
+        if need and nl != 1:
+            o["link_miss"].append(pl.p.id)
+        if v != 5 and plan_fill(pl.C, pl.V, pl.p.R) < ABS(t, "sliver_fill_permille"):
+            o["fill_low"].append(pl.p.id)
+    o["sv"] = sv
     return o
 
 
@@ -6641,6 +7083,43 @@ def census_block_056(ws):
     o.append("PC18 elf and human lot rows of varied size %s" % pct("vary_diff", "vary_n"))
     o.append("PC19 plans with fill < 250 %s; needle_capped %d" % (pct("fill250", "fill_n"),
                                                                   sum(r["c56"]["counters"]["needle_capped"] for r in ws)))
+    named = {32: 123, 40: 67, 53: 27, 85: 21, 58: 132, 108: 96, 126: 99, 146: 116}
+    fl = [(r["seed"], x) for r in ws for x in r["c56"].get("fill_low", [])]
+    o.append("PC19 (r5) plans with final fill below sliver_fill_permille and sliver != 5: %d (hard 0)%s" % (
+        len(fl), (" " + str(fl[:10])) if fl else ""))
+    failed = [(r["seed"], x[0]) for r in ws for x in r["c56"].get("sliver_plans", []) if x[1] == 5]
+    o.append("PC27 plans with sliver 5: %d (hard 0)%s" % (len(failed), (" " + str(failed[:20])) if failed else ""))
+    for r in ws:
+        if r["seed"] in named:
+            x = [y for y in r["c56"].get("sliver_plans", []) if y[0] == named[r["seed"]]]
+            o.append("PC27 named plan %d/%d: %s" % (r["seed"], named[r["seed"]],
+                                                    ("sliver %d (%s), moved %d m" % (x[0][1], SLIVER_WORDS[x[0][1]], x[0][2]))
+                                                    if x else "sliver 0"))
+    ne = sum(r["c56"].get("nonempty", 0) for r in ws)
+    mf = sum(r["c56"].get("moved_far", 0) for r in ws)
+    o.append("PC28 plans with cx^2 + cy^2 > 80^2: %d of %d non-empty (%.2f%%, bound 1%%); moved_max %d" % (
+        mf, ne, 100.0 * mf / max(1, ne), max([r["c56"].get("moved_max", 0) for r in ws] or [0])))
+    for v in range(1, 6):
+        byk = {}
+        for r in ws:
+            for (v2, kf), n in r["c56"].get("sv", {}).items():
+                if v2 == v:
+                    byk[kf] = byk.get(kf, 0) + n
+        o.append("PC28 sliver %d (%s): %d plans; by founder kit %s" % (
+            v, SLIVER_WORDS[v], sum(byk.values()), " ".join("%s %d" % kv for kv in sorted(byk.items())) or "-"))
+    o.append("PC28 plans by step: %s" % (" ".join("s%d/%d:%d(%dm)" % (r["seed"], x[0], x[1], x[2])
+                                                    for r in ws for x in r["c56"].get("sliver_plans", [])) or "-"))
+    o.append("PC28 sliver_forced per world: %s" % (" ".join("s%d:%d" % (r["seed"], r["c56"]["counters"]["sliver_forced"])
+                                                             for r in ws if r["c56"]["counters"]["sliver_forced"]) or "-"))
+    lm = [(r["seed"], x) for r in ws for x in r["c56"].get("link_miss", [])]
+    o.append("PC29 plans that need a link and lack it: %d (hard 0)%s; links per world %s" % (
+        len(lm), (" " + str(lm[:10])) if lm else "",
+        " ".join("s%d:%d" % (r["seed"], r["c56"].get("links", 0)) for r in ws if r["c56"].get("links", 0)) or "-"))
+    pw2 = [(r["c56"]["poor"], r["seed"]) for r in ws if r["c56"]["poor"]]
+    if pw2:
+        x, sd = min(pw2, key=lambda a: (a[0][2], a[0][3], a[0][4], a[1]))
+        o.append("PC21 poorest largest plan: seed %d settlement %d (square %d, civic uses %d, dwellings %d)" % (
+            sd, x[1], int(x[2]), x[3], x[4]))
     o.append("PC20 orc town lots median %s" % median([x for r in ws for x in r["c56"].get("orc_town_lots", [])]))
     pw = [r["c56"]["poor"] for r in ws if r["c56"]["poor"]]
     if pw:
@@ -6690,7 +7169,7 @@ def selfcheck_056(inputs=INPUTS):
     ex = example24c_lines()
     for k, want in EXAMPLE24C.items():
         ok(want in ex, "24.1 %s: want '%s', got %s" % (k, want, ex))
-    ok(len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 140 and len(META_KEYS) == 157, "12, 13: field counts (r4)")
+    ok(len(KIT_FIELDS) == 64 and len(TUNING_FIELDS) == 150 and len(META_KEYS) == 172, "12, 13: field counts (r5)")
     ok(kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=500)) == "", "r4 12: gate_only_mm 500 accepted")
     ok("gate_only_mm" in kit_problem(dict(shipped_kits()["dwarf"], gate_only_mm=499)), "r4 12: gate_only_mm 499 refused")
     ok(kit_problem(dict(shipped_kits()["human"], gov_m=22)) == "plan_kit: gov_m is above great_m", "r4 12: gov_m order")

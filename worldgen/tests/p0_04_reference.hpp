@@ -255,7 +255,7 @@ inline constexpr std::string_view DDL_ROCK_DISTRICT =   // P6-07a 9.1 (schema 29
     "CREATE TABLE rock_district (id INTEGER PRIMARY KEY, site_x INTEGER NOT NULL, site_y INTEGER NOT NULL, cells "
     "INTEGER NOT NULL, land_cells INTEGER NOT NULL, rock_cells INTEGER NOT NULL, character INTEGER NOT NULL, "
     "rock_type INTEGER NOT NULL, density INTEGER NOT NULL, joint INTEGER NOT NULL) STRICT";
-// P6-08 16 (schema 30); P6-08c (L-M1): schema 32 columns (plan_kit to 46, site_plan to 23)
+// P6-08 16 (schema 30); P6-08c (L-M1): schema 32 columns (plan_kit to 46, site_plan to 23; r5 10.16: 24, sliver)
 inline constexpr std::string_view DDL_PLAN_KIT =
     "CREATE TABLE plan_kit (race INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, size INTEGER NOT NULL, "
     "rays BLOB NOT NULL, jitter INTEGER NOT NULL, max_grade INTEGER NOT NULL, above INTEGER NOT NULL, "
@@ -277,7 +277,7 @@ inline constexpr std::string_view DDL_SITE_PLAN =
     "radius INTEGER NOT NULL, axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, "
     "ruin INTEGER NOT NULL, stone INTEGER NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT "
     "NULL, layout_seed INTEGER NOT NULL, veil INTEGER NOT NULL, veil_welcome INTEGER NOT NULL, form "
-    "INTEGER NOT NULL) STRICT";
+    "INTEGER NOT NULL, sliver INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_PLAN_PART =
     "CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT "
     "NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY "
@@ -678,7 +678,7 @@ inline std::vector<std::pair<std::string, worldgen::Sha256Digest>> empty_world_t
         {"settlement_race", empty_settlement_race_table_hash()},   // P5-03 16.1
         {"site", empty_site_table_hash()},
         {"site_layout", empty_table_hash(2)},   // P6-04 12.1
-        {"site_plan", empty_table_hash(23)},   // P6-08 16; P6-08c (L-M1)
+        {"site_plan", empty_table_hash(24)},   // P6-08 16; P6-08c (L-M1); r5 sliver
         {"spellbook", empty_table_hash(8)},   // P6-06 8.1
     };
 }

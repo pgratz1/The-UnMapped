@@ -230,6 +230,26 @@ db::Result<std::string> plans_section(const db::WorldReader& world) {
         line("shops", num(shops));
         line("shop_missed", num(m.shop_missed));
         line("needle_undone", num(m.needle_undone));
+        // P6-08c r5 19 (10.16), still v15
+        std::int64_t links = 0, moved_far = 0, moved_max = 0;
+        for (const PlanRow& r : ix.rows()) {
+            for (const PlanPart& p : ix.parts(r.id)) {
+                links += p.kind == derive::PART_STREET && p.use == derive::STREET_LINK ? 1 : 0;
+            }
+            const std::int64_t x = r.cx, y = r.cy;
+            moved_far += x * x + y * y > 80 * 80 ? 1 : 0;
+            if (r.sliver >= derive::SLIVER_MOVED && r.sliver <= derive::SLIVER_FORCED) {
+                moved_max = std::max(moved_max, ix.moved_m(r.id));
+            }
+        }
+        line("sliver_moved", num(m.sliver[0]));
+        line("sliver_steep", num(m.sliver[1]));
+        line("sliver_ruin", num(m.sliver[2]));
+        line("sliver_forced", num(m.sliver[3]));
+        line("sliver_failed", num(m.sliver[4]));
+        line("links", num(links));
+        line("moved_far", num(moved_far));
+        line("moved_max", num(moved_max));
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the plans report"};

@@ -694,6 +694,7 @@ struct SitePlanRow {
                  clear_inner = 0, clear_outer = 0, layout_seed = 0;
     std::int64_t veil = 0, veil_welcome = 0;  // schema 32 (P6-08c 15.2)
     std::int64_t form = 0;                    // schema 32 as amended by P6-08c r4: 0 none, 1 hill, 2 mountain
+    std::int64_t sliver = 0;                  // schema 32 as amended by P6-08c r5 (10.16.6): 0 to 5
 
     friend bool operator==(const SitePlanRow&, const SitePlanRow&) = default;
 };

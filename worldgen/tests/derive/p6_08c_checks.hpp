@@ -43,6 +43,16 @@ inline const std::vector<std::string>& new_kit_fields_c() {
                                                "gov_m",      "guild_halls",  "shops"};   // r4
     return n;
 }
+// r5 (10.16): the ten sliver fields, in the order of 13's table
+inline const std::vector<std::string>& r5_tuning_fields_c() {
+    static const std::vector<std::string> v = [] {
+        std::vector<std::string> n = {"sliver_fill_permille"};
+        for (const std::string& k : kinds()) n.push_back("sliver_across_" + k);
+        for (const char* f : {"sliver_move_max_m", "sliver_grade_max", "sliver_old_ruins", "sliver_floor_permille"}) n.emplace_back(f);
+        return n;
+    }();
+    return v;
+}
 inline const std::vector<std::string>& new_tuning_fields_c() {
     static const std::vector<std::string> n = {"terrace_max", "trunk_keep",   "shrine_m",    "sanctum_m",   "harbour_m",          "mine_m",
                                                "chapter_m",   "chapter_max",  "great_hamlet", "great_village", "great_town",       "great_city",
@@ -54,6 +64,7 @@ inline const std::vector<std::string>& new_tuning_fields_c() {
         }
         for (const char* f : {"guild_hall_pop", "guild_hall_m", "shop_m"}) v.emplace_back(f);
         for (const std::string& k : kinds()) v.push_back("shops_" + k);
+        for (const std::string& f5 : r5_tuning_fields_c()) v.push_back(f5);   // r5 (10.16)
         return v;
     }();
     return all;
@@ -71,7 +82,8 @@ inline std::size_t kit_col_c(const std::string& name) {
     return static_cast<std::size_t>(std::find(c.begin(), c.end(), name) - c.begin());
 }
 inline const std::vector<std::string>& new_counters_c() {
-    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced", "shop_missed", "needle_undone"};
+    static const std::vector<std::string> c = {"gate_only", "needle_capped", "great_missed", "dwelling_missed", "gov_missed", "guild_hall_unplaced", "shop_missed", "needle_undone",
+                                               "sliver_moved", "sliver_steep", "sliver_ruin", "sliver_forced", "sliver_failed"};   // r5
     return c;
 }
 inline const std::vector<std::string>& counters_c() {
@@ -375,7 +387,73 @@ struct Scan056 {
     I64 veiled = 0, gate_only = 0, galleries = 0, towers = 0, arcs = 0, terraces = 0, trunks = 0, great = 0, below_rows = 0;
     I64 dwelling_short = 0, great_short = 0;
     I64 hill = 0, mountain = 0, governing = 0, guild_halls = 0, shop_rows = 0, gov_short = 0, guild_short = 0, shop_short = 0;   // r4
+    std::array<I64, 6> sliver{};   // r5: plans per site_plan.sliver 0..5
+    I64 links = 0;
 };
+// r5 10.16.1, from the spec's text: fill per mille of the disc, across the narrowest of the eight opposite pairs, need
+// min(across_<kind>, R); passes when fill >= fill_min and across >= need.
+inline bool sliver_passes_c(const std::vector<Pt>& V, Pt C, I64 R, I64 across_kind, I64 fill_min) {
+    I64 across = -1;
+    for (std::size_t k = 0; k < 8; ++k) {
+        const I64 a = isqrt(norm2(sub(V[k], V[k + 8])));
+        across = across < 0 ? a : std::min(across, a);
+    }
+    return p608b_f::plan_fill(C, V, R) >= fill_min && across >= std::min(across_kind, R);
+}
+inline I64 region_at(const World& w, I64 X, I64 Y) {
+    const I64 x = floordiv(X, 16), y = floordiv(Y, 16);
+    if (w.region.empty() || x < 0 || y < 0 || x >= w.n || y >= w.n) return 0;
+    return w.region[static_cast<std::size_t>(y * w.n + x)];
+}
+// r5: invariants 15 (ii), 28 and 29 for one non-empty plan (v.Wr set)
+inline void sliver_invariants_c(const World& w, const Ground& g, const std::vector<Cell>& row, const PlanView& v, I64 kind, Scan056& out) {
+    const std::string P = "p" + d(v.id);
+    const I64 sv = row[23].integer;
+    const std::string kn = kinds()[static_cast<std::size_t>(kind - 1)];
+    if (sv < 0 || sv > 5) {
+        out.hard.push_back("28: " + P + " sliver " + d(sv));
+        return;
+    }
+    ++out.sliver[static_cast<std::size_t>(sv)];
+    const bool passes = sliver_passes_c(v.V, v.C, row[11].integer, meta_int(w, "plans.sliver_across_" + kn, 0), meta_int(w, "plans.sliver_fill_permille", 0));
+    if (passes == (sv == 5)) out.hard.push_back("28: " + P + " sliver " + d(sv) + " and the test " + (passes ? "passes" : "fails"));
+    const bool anchor_in = inside(v.V, v.C, {0, 0}) || near_boundary(v.V, {0, 0}, true);
+    std::vector<const Part*> links;
+    for (const Part* p : v.parts) {
+        if (p->kind == 5 && p->use == 8) links.push_back(p);
+    }
+    out.links += static_cast<I64>(links.size());
+    if (sv >= 1 && sv <= 4) {   // 15 (ii), with the bound of reading R-15 (off(r, k) may lie up to 1 m beyond r)
+        const I64 lim = std::max({meta_int(w, "plans.sliver_move_max_m", 0), meta_int(w, "plans.centre_max_m", 0), I64{48}}) + 1;
+        if (!inside(v.V, v.C, v.C)) out.hard.push_back("15: " + P + " C outside its footprint");
+        if (norm2(v.C) > lim * lim) out.hard.push_back("15: " + P + " moved " + d(isqrt(norm2(v.C))) + " m");
+        if (region_at(w, v.O.first + v.C.first, v.O.second + v.C.second) != region_at(w, v.O.first, v.O.second))
+            out.hard.push_back("15: " + P + " C in another region");
+        if (!anchor_in && links.empty()) out.hard.push_back("15: " + P + " anchor off its footprint with no link");
+    }
+    const std::size_t want = (sv >= 1 && sv <= 4 && !anchor_in) ? 1U : 0U;
+    if (links.size() != want) out.hard.push_back("29: " + P + " links " + d(static_cast<I64>(links.size())) + ", want " + d(static_cast<I64>(want)));
+    for (const Part* l : links) {
+        bool gate_ok = false;
+        for (const Part* q : v.parts) {
+            if (q->kind == 4 && q->pts.size() == 2 && l->pts.size() == 2 && q->ref == l->ref &&
+                Pt{rnd(q->pts[0].first + q->pts[1].first, 2), rnd(q->pts[0].second + q->pts[1].second, 2)} == l->pts[0])
+                gate_ok = true;
+        }
+        if (l->pts.size() != 2 || l->pts[1] != Pt{0, 0} || !gate_ok) {
+            out.hard.push_back("29: " + P + " link " + d(l->seq) + " malformed");
+            continue;
+        }
+        const Pt G = l->pts[0];
+        bool wet = false, crosses = false;
+        for (const Pt q : samples(l->pts).s) {
+            wet = wet || g.open_water(v.O.first + q.first, v.O.second + q.second);
+            crosses = crosses || (4 * norm2(sub(q, G)) > 36 && inside(v.Wr, v.C, q));
+        }
+        if (wet) out.hard.push_back("29: " + P + " link on open water");
+        if (crosses) out.hard.push_back("29: " + P + " link crosses the town");
+    }
+}
 inline bool quad_dry(const Ground& g, Pt O, const std::vector<Pt>& cs) {
     const Box b = box_of(cs, 0);
     for (I64 y = b.y0; y <= b.y1; ++y) {
@@ -431,6 +509,7 @@ inline Scan056 scan_invariants_056(const World& w, const Tuning& t) {
             continue;
         }
         const I64 kind = plan_kind(w, row[2].integer);
+        if (row.size() > 23U) sliver_invariants_c(w, g, row, v, kind, out);   // r5
         const std::string kn = kinds()[static_cast<std::size_t>(kind - 1)];
         bool walls = false;
         for (const Part* p : ps) walls = walls || p->kind == 3;

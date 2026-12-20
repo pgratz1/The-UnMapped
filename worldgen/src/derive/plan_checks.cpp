@@ -168,11 +168,62 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
             }
         }
     }
+    // PL2 (P6-08c r5 10.16.6): sliver in 0..5, 0 on an empty plan; a moved plan within the move bound of its
+    // anchor; the stored footprint passes the sliver test unless the value is 5, and fails it when it is 5. The
+    // footprint is the plan's first part of kind 1 (PL3 and PL4 check the rows after; a footprint that cannot be
+    // read is left to them).
+    {
+        std::vector<std::int64_t> first_part(plans.size() + 1, -1);
+        for (std::size_t i = 0; i < parts.size(); ++i) {
+            const db::PlanPartRow& r = parts[i];
+            if (r.plan >= 1 && r.plan <= static_cast<std::int64_t>(plans.size()) &&
+                first_part[static_cast<std::size_t>(r.plan)] < 0) {
+                first_part[static_cast<std::size_t>(r.plan)] = static_cast<std::int64_t>(i);
+            }
+        }
+        const PlansTuning& t = in.tuning;
+        const std::int64_t reach = std::max({t.sliver_move_max_m, t.centre_max_m, std::int64_t{48}});
+        for (std::size_t k = 0; k < plans.size(); ++k) {
+            const db::SitePlanRow& p = plans[k];
+            const std::int64_t fp = first_part[static_cast<std::size_t>(p.id)];
+            bool ok = p.sliver >= SLIVER_NONE && p.sliver <= SLIVER_FAILED && (fp >= 0 || p.sliver == SLIVER_NONE);
+            if (ok && p.sliver >= SLIVER_MOVED && p.sliver <= SLIVER_FORCED) {
+                // integration reading R-15: off(r, k) can lie up to 1 m beyond r (|D16| > 1024 on odd k), so the
+                // bound is (reach + 1)^2
+                const std::int64_t lim = reach + 1;
+                ok = p.cx <= lim && p.cx >= -lim && p.cy <= lim && p.cy >= -lim && p.cx * p.cx + p.cy * p.cy <= lim * lim;
+            }
+            if (ok && fp >= 0 && parts[static_cast<std::size_t>(fp)].kind == PART_FOOTPRINT) {
+                const std::optional<std::vector<PlanVec>> v = decode_plan_points(parts[static_cast<std::size_t>(fp)].points);
+                if (v && v->size() == 16U) {
+                    const db::SettlementRow& s = *stood[k];
+                    std::int64_t kind = s.kind;
+                    if (s.ruined_year) {  // the kind at the plan's year, as the pre-pass reads it
+                        const auto lo = std::lower_bound(
+                            in.census.begin(), in.census.end(), std::make_pair(s.id, *s.ruined_year),
+                            [](const db::SettlementCensusRow& c, std::pair<std::int64_t, std::int64_t> key) {
+                                return std::make_pair(c.settlement, c.year) < key;
+                            });
+                        kind = lo != in.census.begin() && std::prev(lo)->settlement == s.id ? std::prev(lo)->kind : s.kind;
+                    }
+                    const std::int64_t across =
+                        kind >= 1 && kind <= PLAN_KINDS ? t.sliver_across[static_cast<std::size_t>(kind - 1)] : 0;
+                    const PlanSliverMeasure m = plan_sliver_test(std::span<const PlanVec, 16>(v->data(), 16),
+                                                                 PlanVec{p.cx, p.cy}, p.radius, across,
+                                                                 t.sliver_fill_permille);
+                    ok = m.passes == (p.sliver != SLIVER_FAILED);
+                }
+            }
+            if (!ok) {
+                return problem(pid(p.id) + " sliver differs");
+            }
+        }
+    }
     // PL3
     const std::int64_t bound = 2 * in.tuning.r_max[3] + 256;
     std::vector<std::vector<PlanVec>> decoded(parts.size());
     {
-        std::int64_t prev_plan = 0, prev_seq = 0;
+        std::int64_t prev_plan = 0, prev_seq = 0, link_plan = 0;
         for (std::size_t i = 0; i < parts.size(); ++i) {
             const db::PlanPartRow& r = parts[i];
             const bool order = r.plan >= 1 && r.plan <= static_cast<std::int64_t>(plans.size()) &&
@@ -216,6 +267,13 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                 for (const PlanVec v : *pts) {
                     pts_ok = pts_ok && v.x <= bound && v.x >= -bound && v.y <= bound && v.y >= -bound;
                 }
+            }
+            // P6-08c r5: a link has two points, the last (0, 0); at most one per plan, none with sliver 0 or 5
+            if (pts_ok && r.kind == PART_STREET && r.use == STREET_LINK) {
+                const std::int64_t sl = order ? plans[static_cast<std::size_t>(r.plan - 1)].sliver : 0;
+                pts_ok = pts->size() == 2U && pts->back() == PlanVec{} && sl >= SLIVER_MOVED &&
+                         sl <= SLIVER_FORCED && link_plan != r.plan;
+                link_plan = r.plan;
             }
             if (!order || !kind_ok || !width_ok || !pts_ok) {
                 return problem(part(r) + " is malformed");
@@ -312,6 +370,15 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
                         ok = r.ref == 0 || road(r.ref) || site_of_kind(r.ref, 10);
                     } else if (r.use == STREET_QUAY) {
                         ok = site_of_kind(r.ref, 10);
+                    } else if (r.use == STREET_LINK) {  // r5: 0, or a road or harbour of the plan's settlement
+                        const std::int64_t u = plans[static_cast<std::size_t>(r.plan - 1)].owner_id;
+                        const db::SiteRow* s = find_id(in.sites, r.ref);
+                        ok = r.ref == 0 ||
+                             std::any_of(in.roads.begin(), in.roads.end(),
+                                         [&r, u](const PlanRoad& x) {
+                                             return x.id == r.ref && (x.from_settlement == u || x.to_settlement == u);
+                                         }) ||
+                             (s != nullptr && s->kind == 10 && s->settlement == u);
                     } else if (r.use == STREET_ACCESS) {
                         const db::PlanPartRow* p = in_plan(i, r.ref);
                         ok = p != nullptr && p->kind == PART_PLOT;
@@ -445,6 +512,13 @@ std::optional<std::string> plan_tables_problem(std::span<const db::PlanKitRow> k
         const auto mountains = std::count_if(plans.begin(), plans.end(),
                                              [](const db::SitePlanRow& p) { return p.form == FORM_MOUNTAIN; });
         if (static_cast<std::int64_t>(mountains) != w.meta.counters.gate_only) {
+            return problem("meta differs");
+        }
+    }
+    // PL6 (P6-08c r5): each sliver counter equals the number of plans with its value.
+    for (std::int64_t v = SLIVER_MOVED; v <= SLIVER_FAILED; ++v) {
+        const auto n = std::count_if(plans.begin(), plans.end(), [v](const db::SitePlanRow& p) { return p.sliver == v; });
+        if (static_cast<std::int64_t>(n) != w.meta.counters.sliver[static_cast<std::size_t>(v - 1)]) {
             return problem("meta differs");
         }
     }

@@ -853,6 +853,7 @@ Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world) {
         r.veil = c.integer();  // schema 32 (P6-08c 15.2)
         r.veil_welcome = c.integer();
         r.form = c.integer();  // schema 32 as amended by P6-08c r4
+        r.sliver = c.integer();  // r5
         return r;
     });
 }

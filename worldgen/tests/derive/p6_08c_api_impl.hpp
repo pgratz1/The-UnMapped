@@ -7,6 +7,7 @@
 #include <algorithm>
 #include <array>
 #include <optional>
+#include <span>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -44,6 +45,18 @@ inline std::string form_word(int form) { return std::string(wi::plan_form_word(f
 inline I64 index_form(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).form(plan)); }   // PlanIndex::form
 inline I64 index_guild_halls(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).guild_halls(plan)); }
 inline I64 index_shops(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).shops(plan)); }
+inline I64 index_sliver(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).sliver(plan)); }   // r5
+inline bool index_has_link(const std::string& path, I64 plan) { return p608api::idx(path).link_of(plan) != nullptr; }
+inline I64 index_moved_m(const std::string& path, I64 plan) { return static_cast<I64>(p608api::idx(path).moved_m(plan)); }
+inline std::string sliver_word(int v) { return std::string(wi::plan_sliver_word(v)); }
+inline std::string link_word(int kind) { return std::string(wi::plan_use_word(kind, 8)); }
+inline std::array<I64, 4> sliver_test(const std::vector<std::pair<I64, I64>>& v, std::pair<I64, I64> c, I64 r, I64 across_kind, I64 fill_min) {
+    REQUIRE(v.size() == 16U);
+    std::array<wp::PlanVec, 16> pts{};
+    for (std::size_t k = 0; k < 16; ++k) pts[k] = wp::PlanVec{v[k].first, v[k].second};
+    const wp::PlanSliverMeasure m = wp::plan_sliver_test(std::span<const wp::PlanVec, 16>(pts), wp::PlanVec{c.first, c.second}, r, across_kind, fill_min);
+    return {m.fill, m.across, m.need, m.passes ? 1 : 0};
+}
 inline std::vector<std::string> use_words_c() {
     std::vector<std::string> out = {std::string(wi::plan_use_word(5, 7))};
     for (int u = 1; u <= 3; ++u) out.emplace_back(wi::plan_use_word(11, u));
@@ -79,7 +92,7 @@ inline bool engine_grid_fact(const std::string& fact) {
     const std::size_t sp = fact.find(' ');
     if (fact.empty() || fact[0] != 's' || sp == std::string::npos) return false;
     const std::string rest = fact.substr(sp + 1);
-    for (const char* k : {"part ", "row ", "count kind ", "veil ", "dwellings ", "towers ", "arcs "}) {
+    for (const char* k : {"part ", "row ", "count kind ", "veil ", "dwellings ", "towers ", "arcs ", "sliver ", "link "}) {
         if (rest.rfind(k, 0) == 0) return true;
     }
     return false;
@@ -115,6 +128,7 @@ inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec&
     for (const std::int64_t e : layer("water", 0)) pg.water.push_back(static_cast<std::uint8_t>(e));
     for (const std::int64_t e : layer("river", 0)) pg.river.push_back(static_cast<std::uint8_t>(e));
     for (const std::int64_t e : layer("flow_dir", 8)) pg.flow_dir.push_back(static_cast<std::uint8_t>(e));
+    for (const std::int64_t e : layer("region", 0)) pg.region_layer.push_back(static_cast<std::uint16_t>(e));   // r5
     wd::ContentSet content = p608api::shipped();
     for (const auto& [key, edits] : g.kits) content = p608api::with_fields(content, "plan_kit", key, edits);
     if (!g.tuning.empty()) content = p608api::with_fields(content, "derive", "plans", g.tuning);
@@ -243,6 +257,10 @@ inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec&
         for (const std::int64_t v : rv) row += " " + d(v);
         out.push_back(row);
         out.push_back(s + " veil " + d(r.veil) + " " + d(r.veil_welcome));
+        std::int64_t links = 0;
+        for (const db::PlanPartRow& p : res.parts) links += p.kind == 5 && p.use == 8 ? 1 : 0;
+        out.push_back(s + " sliver " + d(r.sliver));   // r5
+        out.push_back(s + " link " + d(links));
         std::int64_t dwell = 0, tg = 0, tw = 0, arcs = 0;
         for (std::size_t i = 0; i < res.parts.size(); ++i) {
             const db::PlanPartRow& p = res.parts[i];
@@ -259,7 +277,8 @@ inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec&
         const std::int64_t cv[wp::PLANS_COUNTER_COUNT] = {
             c.empty, c.landmarks_unplaced, 0, c.rays_cut, c.recentred, c.landmarks_by_access, c.landmarks_unreached,
             c.civic_unplaced, c.floor_missed, c.gate_only, c.needle_capped, c.great_missed, c.dwelling_missed,
-            c.gov_missed, c.guild_hall_unplaced, c.shop_missed, c.needle_undone};
+            c.gov_missed, c.guild_hall_unplaced, c.shop_missed, c.needle_undone, c.sliver[0], c.sliver[1], c.sliver[2], c.sliver[3],
+            c.sliver[4]};
         for (std::size_t k = 0; k < wp::PLANS_COUNTER_COUNT; ++k) sum[k] += cv[k];
         floor_applied = c.floor_applied;
     }
@@ -269,7 +288,8 @@ inline std::optional<std::vector<std::string>> engine_grid_facts(const GridSpec&
                   " civic_unplaced " + d(sum[7]) + " floor_missed " + d(sum[8]));
     out.push_back("meta gate_only " + d(sum[9]) + " needle_capped " + d(sum[10]) + " great_missed " + d(sum[11]) +
                   " dwelling_missed " + d(sum[12]) + " gov_missed " + d(sum[13]) + " guild_hall_unplaced " + d(sum[14]) +
-                  " shop_missed " + d(sum[15]) + " needle_undone " + d(sum[16]));
+                  " shop_missed " + d(sum[15]) + " needle_undone " + d(sum[16]) + " sliver_moved " + d(sum[17]) + " sliver_steep " +
+                  d(sum[18]) + " sliver_ruin " + d(sum[19]) + " sliver_forced " + d(sum[20]) + " sliver_failed " + d(sum[21]));
     return out;
 }
 

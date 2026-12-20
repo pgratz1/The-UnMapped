@@ -148,3 +148,16 @@ shops_village = 0
 shops_town = 1
 shops_city = 3
 shops_fortress = 1
+# P6-08c r5 13 (10.16): no sliver plans. The sliver test (fill and the narrowest
+# width across, per kind) and the ladder of remedies: move, steep ground, an
+# old ruin's ground, the floor shape.
+sliver_fill_permille = 250
+sliver_across_hamlet = 0
+sliver_across_village = 24
+sliver_across_town = 40
+sliver_across_city = 64
+sliver_across_fortress = 40
+sliver_move_max_m = 240
+sliver_grade_max = 4000
+sliver_old_ruins = 1
+sliver_floor_permille = 600

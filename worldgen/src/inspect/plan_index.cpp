@@ -65,6 +65,7 @@ PlanRow row_of(const db::SitePlanRow& r) {
     p.veil = r.veil;
     p.veil_welcome = r.veil_welcome;
     p.form = r.form;
+    p.sliver = r.sliver;
     return p;
 }
 
@@ -159,7 +160,7 @@ db::Result<PlanIndex> PlanIndex::load_checked(const db::WorldReader& world, cons
         // Storage behind the spans of the inputs.
         std::vector<std::int16_t> elevation;
         std::vector<std::uint8_t> water, river, flow_dir;
-        std::vector<std::uint16_t> rock_layer;
+        std::vector<std::uint16_t> rock_layer, region_layer;
         std::vector<db::DerivedSiteRow> derived;
         derive::PlanInputs in;
         if (w.plans_ran) {
@@ -181,6 +182,13 @@ db::Result<PlanIndex> PlanIndex::load_checked(const db::WorldReader& world, cons
                 fd ? typed<std::uint16_t>(read_layer_values(world, "rock_district"), err) : std::nullopt;
             if (!rl) {
                 return err;
+            }
+            if (recompute) {  // P6-08c r5 (PL2, PL7): only the recomputation reads the region layer
+                std::optional<std::vector<std::uint16_t>> rg = typed<std::uint16_t>(read_layer_values(world, "region"), err);
+                if (!rg) {
+                    return err;
+                }
+                region_layer = std::move(*rg);
             }
             elevation = std::move(*e);
             water = std::move(*wa);
@@ -248,6 +256,7 @@ db::Result<PlanIndex> PlanIndex::load_checked(const db::WorldReader& world, cons
             in.factions = t.factions;
             in.derived_sites = derived;
             in.rock_layer = rock_layer;
+            in.region_layer = region_layer;
             for (const db::RockDistrictTableRow& r : rock.value()) {
                 in.rock_type.push_back(r.rock_type);
             }
@@ -495,10 +504,12 @@ std::string_view plan_use_word(int kind, int use) noexcept {
             return use >= 1 && use <= 3 ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
         }
         case derive::PART_STREET:
-        case derive::PART_BRIDGE: {  // a bridge has its street's use (1 to 4)
-            static constexpr std::array<std::string_view, 7> W{"main", "ring", "grid", "quay lead", "lane", "access", "arc"};
-            const int top = kind == derive::PART_BRIDGE ? 4 : 7;
-            return use >= 1 && use <= top ? W[static_cast<std::size_t>(use - 1)] : std::string_view();
+        case derive::PART_BRIDGE: {  // a bridge has its street's use (1 to 4, r5 8)
+            static constexpr std::array<std::string_view, 8> W{"main", "ring", "grid",  "quay lead",
+                                                               "lane", "access", "arc", "link"};
+            const int top = kind == derive::PART_BRIDGE ? 4 : 8;
+            return (use >= 1 && use <= top) || use == derive::STREET_LINK ? W[static_cast<std::size_t>(use - 1)]
+                                                                          : std::string_view();
         }
         case derive::PART_PLOT: {
             static constexpr std::array<std::string_view, 23> W{
@@ -540,6 +551,11 @@ std::string_view plan_gov_word(int code) noexcept {
 std::string_view plan_form_word(int form) noexcept {
     return form == derive::FORM_HILL ? std::string_view("hill")
                                      : (form == derive::FORM_MOUNTAIN ? std::string_view("mountain") : std::string_view());
+}
+
+std::string_view plan_sliver_word(int sliver) noexcept {
+    static constexpr std::array<std::string_view, 5> W{"moved", "steep", "old ruin", "floor shape", "failed"};
+    return sliver >= 1 && sliver <= 5 ? W[static_cast<std::size_t>(sliver - 1)] : std::string_view();
 }
 
 std::string_view decay_word(int decay) noexcept {
@@ -653,6 +669,12 @@ std::string plan_text(const PlanRow& row, const PlanIndex& index) {
         const int k = index.kind(row.id);
         out += ", " + std::string(plan_form_word(static_cast<int>(row.form))) + " " + std::string(index.race_key(row.kit)) +
                " " + std::string(k == 5 ? std::string_view("hold") : kind_word(k));
+    }
+    if (row.sliver >= derive::SLIVER_MOVED && row.sliver <= derive::SLIVER_FORCED) {  // r5 16
+        out += ", moved " + db::format_i64(index.moved_m(row.id)) + " m";
+        if (row.sliver == derive::SLIVER_FORCED) {
+            out += ", floor shape";
+        }
     }
     if (row.veil > 0) {
         out += ", veiled " + db::format_i64(row.veil) + " m";
@@ -851,6 +873,31 @@ PlanDecayStyle plan_decay_style(int decay) noexcept {
         default: break;
     }
     return s;
+}
+
+// --- P6-08c r5 16 ---------------------------------------------------------------------------------
+
+std::int64_t PlanIndex::sliver(std::int64_t plan) const {
+    const PlanRow* r = row(plan);
+    return r == nullptr ? 0 : r->sliver;
+}
+
+const PlanPart* PlanIndex::link_of(std::int64_t plan) const {
+    for (const PlanPart& p : parts(plan)) {
+        if (p.kind == derive::PART_STREET && p.use == derive::STREET_LINK) {
+            return &p;
+        }
+    }
+    return nullptr;
+}
+
+std::int64_t PlanIndex::moved_m(std::int64_t plan) const {
+    const PlanRow* r = row(plan);
+    if (r == nullptr) {
+        return 0;
+    }
+    const std::int64_t x = r->cx, y = r->cy;
+    return derive::plan_isqrt(x * x + y * y);
 }
 
 }  // namespace worldgen::inspect
