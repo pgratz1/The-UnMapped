@@ -1506,16 +1506,16 @@ void StageWriter::write_plan_kit(const PlanKitRow& row) {
 void StageWriter::write_site_plan(const SitePlanRow& row) {
     require_open(state_, "write_site_plan");
     require_next_id("write_site_plan", "site_plan", row.id, state_->history_keys.site_plan);
-    const std::int64_t ints[23] = {row.id,         row.owner_type, row.owner_id, row.kit,         row.owner_kit,
+    const std::int64_t ints[24] = {row.id,         row.owner_type, row.owner_id, row.kit,         row.owner_kit,
                                    row.year,       row.anchor_x,   row.anchor_y, row.unit,        row.cx,
                                    row.cy,         row.radius,     row.axis,     row.walled,      row.decay,
                                    row.ruin,       row.stone,      row.clear_inner, row.clear_outer, row.layout_seed,
-                                   row.veil,       row.veil_welcome, row.form};
+                                   row.veil,       row.veil_welcome, row.form, row.sliver};
     insert_row(state_->db.get(),
                "INSERT INTO site_plan (id, owner_type, owner_id, kit, owner_kit, year, anchor_x, anchor_y, unit, cx, "
-               "cy, radius, axis, walled, decay, ruin, stone, clear_inner, clear_outer, layout_seed, veil, veil_welcome, form) "
+               "cy, radius, axis, walled, decay, ruin, stone, clear_inner, clear_outer, layout_seed, veil, veil_welcome, form, sliver) "
                "VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, "
-               "?21, ?22, ?23)",
+               "?21, ?22, ?23, ?24)",
                1, ints, NO_TEXT, "site_plan row " + format_i64(row.id));
     state_->history_keys.site_plan = row.id;
 }

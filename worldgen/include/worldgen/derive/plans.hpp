@@ -159,6 +159,10 @@ struct PlansTuning {
         guild_halls_max{0, 0, 0, 0, 0};
     std::int64_t guild_hall_pop = 3000, guild_hall_m = 6, shop_m = 0;
     std::array<std::int64_t, PLAN_KINDS> shops{0, 0, 0, 0, 0};
+    // P6-08c r5 13 (10.16): the sliver test and its ladder; absent (0) gives the r4 plan.
+    std::int64_t sliver_fill_permille = 0;
+    std::array<std::int64_t, PLAN_KINDS> sliver_across{0, 0, 0, 0, 0};
+    std::int64_t sliver_move_max_m = 0, sliver_grade_max = 0, sliver_old_ruins = 0, sliver_floor_permille = 0;
     friend bool operator==(const PlansTuning&, const PlansTuning&) = default;
 };
 // 15: the fields in the table's order (r_min_<kind>, r_max_<kind> per kind,
@@ -175,8 +179,10 @@ struct PlansTuning {
 // great_<kind>, seat_near_permille, needle_permille, needle_floor_m,
 // dwelling_floor: 117 fields; then P6-08c r4 13: gov_<kind>,
 // guild_halls_<kind>, guild_halls_max_<kind>, guild_hall_pop, guild_hall_m,
-// shop_m, shops_<kind>: 140 fields.
-inline constexpr std::size_t PLANS_FIELD_COUNT = 140;
+// shop_m, shops_<kind>: 140 fields; then P6-08c r5 13: sliver_fill_permille,
+// sliver_across_<kind>, sliver_move_max_m, sliver_grade_max, sliver_old_ruins,
+// sliver_floor_permille: 150 fields.
+inline constexpr std::size_t PLANS_FIELD_COUNT = 150;
 [[nodiscard]] const std::array<PlanFieldSpec, PLANS_FIELD_COUNT>& plans_fields();
 [[nodiscard]] std::int64_t plans_field(const PlansTuning& t, std::size_t k) noexcept;
 void set_plans_field(PlansTuning& t, std::size_t k, std::int64_t v) noexcept;
@@ -210,7 +216,13 @@ inline constexpr std::string_view PLANS_META_GOV_MISSED = "plans.gov_missed";
 inline constexpr std::string_view PLANS_META_GUILD_HALL_UNPLACED = "plans.guild_hall_unplaced";
 inline constexpr std::string_view PLANS_META_SHOP_MISSED = "plans.shop_missed";
 inline constexpr std::string_view PLANS_META_NEEDLE_UNDONE = "plans.needle_undone";
-inline constexpr std::size_t PLANS_COUNTER_COUNT = 17;
+// P6-08c r5 10.16.6: the plans per value of site_plan.sliver 1 to 5.
+inline constexpr std::string_view PLANS_META_SLIVER_MOVED = "plans.sliver_moved";
+inline constexpr std::string_view PLANS_META_SLIVER_STEEP = "plans.sliver_steep";
+inline constexpr std::string_view PLANS_META_SLIVER_RUIN = "plans.sliver_ruin";
+inline constexpr std::string_view PLANS_META_SLIVER_FORCED = "plans.sliver_forced";
+inline constexpr std::string_view PLANS_META_SLIVER_FAILED = "plans.sliver_failed";
+inline constexpr std::size_t PLANS_COUNTER_COUNT = 22;
 [[nodiscard]] std::string plans_meta_key(std::size_t k);
 struct PlansCounters {
     std::int64_t empty = 0, landmarks_unplaced = 0, floor_applied = 0, rays_cut = 0;
@@ -218,6 +230,7 @@ struct PlansCounters {
                  floor_missed = 0;
     std::int64_t gate_only = 0, needle_capped = 0, great_missed = 0, dwelling_missed = 0;  // P6-08c
     std::int64_t gov_missed = 0, guild_hall_unplaced = 0, shop_missed = 0, needle_undone = 0;  // r4, L-C9
+    std::array<std::int64_t, 5> sliver{};  // r5: plans with site_plan.sliver 1 .. 5 (moved, steep, ruin, forced, failed)
     friend bool operator==(const PlansCounters&, const PlansCounters&) = default;
 };
 struct PlansMeta {
@@ -260,6 +273,10 @@ inline constexpr int PLOT_SHRINE = 24, PLOT_SANCTUM = 25, PLOT_HARBOUR = 26, PLO
 // P6-08c r4 14: plot uses 31 governing house and 32 guild hall; a lot row of
 // width 1 is a shop row; site_plan.form 0 none, 1 hill, 2 mountain.
 inline constexpr int PLOT_GOV = 31, PLOT_GUILD_HALL = 32;
+// P6-08c r5 10.16: street use 8 link (and bridge use 8); site_plan.sliver values.
+inline constexpr int STREET_LINK = 8;
+inline constexpr int SLIVER_NONE = 0, SLIVER_MOVED = 1, SLIVER_STEEP = 2, SLIVER_RUIN = 3, SLIVER_FORCED = 4,
+                     SLIVER_FAILED = 5;
 inline constexpr int FORM_NONE = 0, FORM_HILL = 1, FORM_MOUNTAIN = 2;
 inline constexpr int TUNNEL_LOOP = 2, TUNNEL_GALLERY = 3;
 inline constexpr int PART_TERRACE = 13, PART_TRUNK = 14, PART_TOWER = 15;
@@ -274,6 +291,15 @@ inline constexpr int DISTRICT_OLD_TOWN = 1, DISTRICT_HOMES = 2, DISTRICT_CRAFT =
 // fill(C) of a 16-point footprint v about c with nominal radius r_s, per
 // mille of the disc (a full 16-gon 974); 1000 when r_s = 0.
 [[nodiscard]] std::int64_t plan_fill(PlanVec c, std::span<const PlanVec> v, std::int64_t r_s) noexcept;
+// P6-08c r5 10.16.1: the sliver test of a 16-point footprint v about c: fill(C), across = the narrowest width
+// min over k = 0..7 of isqrt(|V_k - V_{k+8}|^2), need = min(across_kind, r_s); passes when fill >= fill_min and
+// across >= need.
+struct PlanSliverMeasure {
+    std::int64_t fill = 0, across = 0, need = 0;
+    bool passes = false;
+};
+[[nodiscard]] PlanSliverMeasure plan_sliver_test(std::span<const PlanVec, 16> v, PlanVec c, std::int64_t r_s,
+                                                 std::int64_t across_kind, std::int64_t fill_min) noexcept;
 // P within D of the segment (A, B), 2D = n.
 [[nodiscard]] bool plan_within(PlanVec p, PlanVec a, PlanVec b, std::int64_t n) noexcept;
 // P within D of the closed polygon `poly` (some side).
@@ -383,6 +409,8 @@ struct PlanInputs {
     // P6-08c 10.7: the relation and faction rows (chapter houses), key order.
     std::span<const db::RelationRow> relations;
     std::span<const db::FactionRow> factions;  // ascending id
+    // P6-08c r5 10.16.2: the region layer (P1-06), n * n; empty with no regions (every cell region 0).
+    std::span<const std::uint16_t> region_layer;
 };
 
 // The settlement facts of 2 and the pre-pass of 5 for one plan.
@@ -395,6 +423,9 @@ struct PlanSettlement {
     std::vector<std::pair<std::int64_t, std::int64_t>> shares;  // (race, share), share order
     std::int64_t r = 0, rcap = 0;  // R_s, Rcap_s
     bool walled = false;
+    // P6-08c r5 10.16.2: the settlement's founding and ruin years (old ruins).
+    std::int64_t founded_year = 0;
+    std::optional<std::int64_t> ruined_year;
 };
 struct PlanPrepass {
     std::vector<PlanSettlement> plans;  // ascending id; plan id = index + 1
@@ -414,6 +445,8 @@ struct PlanResult {
     // P6-08c counters of this plan (13).
     std::int64_t gate_only = 0, needle_capped = 0, great_missed = 0, dwelling_missed = 0;
     std::int64_t gov_missed = 0, guild_hall_unplaced = 0, shop_missed = 0, needle_undone = 0;  // r4, L-C9
+    // r5 10.16: the plan's sliver value (also row.sliver), 0 to 5.
+    std::int64_t sliver = 0;
     // r3 diagnostics (25 PN13), not stored: lanes started and kept or dropped
     // (short: the length rule; blind: a ring kit's lane that met no street),
     // grid runs ended by a river (L-P7), a plan emptied by spikes (L-P9).
@@ -489,6 +522,7 @@ struct PlanGrid {
     std::vector<db::RelationRow> relations;
     std::vector<db::FactionRow> factions;
     std::int64_t settlement = 0;
+    std::vector<std::uint16_t> region_layer;  // r5: empty, every cell region 0
 };
 struct PlanGridResult {
     bool found = false;  // the settlement has a plan (it ever stood)
@@ -530,14 +564,17 @@ PlansMeta plans_tuning_from_meta(const MetaFn& meta) {
         std::string(PLANS_META_NEEDLE_CAPPED), std::string(PLANS_META_GREAT_MISSED),
         std::string(PLANS_META_DWELLING_MISSED), std::string(PLANS_META_GOV_MISSED),
         std::string(PLANS_META_GUILD_HALL_UNPLACED), std::string(PLANS_META_SHOP_MISSED),
-        std::string(PLANS_META_NEEDLE_UNDONE)};
+        std::string(PLANS_META_NEEDLE_UNDONE), std::string(PLANS_META_SLIVER_MOVED),
+        std::string(PLANS_META_SLIVER_STEEP), std::string(PLANS_META_SLIVER_RUIN),
+        std::string(PLANS_META_SLIVER_FORCED), std::string(PLANS_META_SLIVER_FAILED)};
     std::int64_t* out[PLANS_COUNTER_COUNT] = {
         &r.counters.empty,     &r.counters.landmarks_unplaced,  &r.counters.floor_applied,
         &r.counters.rays_cut,  &r.counters.recentred,           &r.counters.landmarks_by_access,
         &r.counters.landmarks_unreached, &r.counters.civic_unplaced, &r.counters.floor_missed,
         &r.counters.gate_only, &r.counters.needle_capped, &r.counters.great_missed, &r.counters.dwelling_missed,
         &r.counters.gov_missed, &r.counters.guild_hall_unplaced, &r.counters.shop_missed,
-        &r.counters.needle_undone};
+        &r.counters.needle_undone, &r.counters.sliver[0], &r.counters.sliver[1], &r.counters.sliver[2],
+        &r.counters.sliver[3], &r.counters.sliver[4]};
     for (std::size_t i = 0; i < PLANS_COUNTER_COUNT; ++i) {
         const std::optional<std::int64_t> v = plans_detail::parse_canonical_i64(meta(keys[i]));
         if (!v || *v < 0 || (i == 2 && *v > 1)) {

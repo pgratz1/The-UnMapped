@@ -199,6 +199,14 @@ private:
     void reach_counts();
     // P6-08c 10
     void needle_cap();
+    // P6-08c r5 10.16: the sliver test and its ladder (plans_frame.cpp)
+    void cap_rays();  // 10.9's cap on the current rays when its condition holds; never undone, not counted
+    [[nodiscard]] bool sliver_passes() const noexcept;
+    [[nodiscard]] bool placeable(PlanVec p, bool relaxed) const noexcept;
+    void rays_floor(std::int64_t rf);
+    [[nodiscard]] int link_gate() const;  // the link gate's ray, -1 when no gate is valid
+    [[nodiscard]] bool needs_link() const noexcept;
+    void sliver_ladder();
     void court_and_gate_only();
     [[nodiscard]] std::optional<std::vector<PlanVec>> l_street(PlanVec g) const;
     void towers();
@@ -246,6 +254,13 @@ private:
     const PlanKit& w_kit_;  // owner kit
     PlanVec o_;  // O_s, map metres
     std::vector<std::pair<PlanVec, std::int64_t>> neighbours_;  // (O_t, D_st)
+    std::vector<std::uint8_t> nb_old_;  // r5 10.16.2: neighbours_[i] is an old ruin for s
+    struct DiscNb {
+        PlanVec o;
+        std::int64_t r = 0;
+        bool old = false;
+    };
+    std::vector<DiscNb> discs_;  // r5 10.16.2 test 4: plans whose nominal disc a candidate can reach
     std::int64_t burial_tomb_ = 0;
     std::int64_t burial_cell_ = -1;
 
@@ -289,6 +304,10 @@ private:
     std::vector<std::pair<std::int64_t, std::vector<PlanVec>>> terraces_;  // (j, points)
     int key_kg_ = 0, key_km_ = 0;  // the key context of uses 26 and 28
     int gov_pending_ = 0;          // L-C16: use 30 or 31 that 10.7.4 or 10.7.5 did not place (frontage 1), 0 none
+    // r5 10.16
+    bool skip_old_ = false;         // the allowed test leaves out the old ruins for s (modes R and F)
+    std::int64_t grade_m_ = 1000;   // mode G(m): the grade test's multiplier per mille
+    int link_ray_ = -1;             // the stored link's gate ray, -1 none
     PlanVec key_g_{};
 };
 

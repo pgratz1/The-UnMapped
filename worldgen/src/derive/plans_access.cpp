@@ -44,6 +44,19 @@ std::int64_t plan_fill(PlanVec c, std::span<const PlanVec> v, std::int64_t r_s) 
     return plan_div(area2 * 1000000, 6284 * r_s * r_s);
 }
 
+PlanSliverMeasure plan_sliver_test(std::span<const PlanVec, 16> v, PlanVec c, std::int64_t r_s,
+                                   std::int64_t across_kind, std::int64_t fill_min) noexcept {
+    PlanSliverMeasure m;
+    m.fill = plan_fill(c, v, r_s);
+    for (std::size_t k = 0; k < 8; ++k) {
+        const std::int64_t a = plan_isqrt(plan_len2(v[k] - v[k + 8]));
+        m.across = k == 0 ? a : std::min(m.across, a);
+    }
+    m.need = std::min(across_kind, r_s);
+    m.passes = m.fill >= fill_min && m.across >= m.need;
+    return m;
+}
+
 bool plan_within(PlanVec p, PlanVec a, PlanVec b, std::int64_t n) noexcept {
     const PlanVec ab = b - a, ap = p - a;
     const std::int64_t l2 = plan_len2(ab);

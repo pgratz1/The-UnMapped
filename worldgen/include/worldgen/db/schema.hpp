@@ -434,7 +434,7 @@ inline constexpr std::string_view DDL_SITE_PLAN =
     "INTEGER NOT NULL, unit INTEGER NOT NULL, cx INTEGER NOT NULL, cy INTEGER NOT NULL, radius INTEGER NOT NULL, "
     "axis INTEGER NOT NULL, walled INTEGER NOT NULL, decay INTEGER NOT NULL, ruin INTEGER NOT NULL, stone INTEGER "
     "NOT NULL, clear_inner INTEGER NOT NULL, clear_outer INTEGER NOT NULL, layout_seed INTEGER NOT NULL, veil INTEGER "
-    "NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL) STRICT";
+    "NOT NULL, veil_welcome INTEGER NOT NULL, form INTEGER NOT NULL, sliver INTEGER NOT NULL) STRICT";
 inline constexpr std::string_view DDL_PLAN_PART =
     "CREATE TABLE plan_part (plan INTEGER NOT NULL, seq INTEGER NOT NULL, kind INTEGER NOT NULL, use INTEGER NOT "
     "NULL, race INTEGER NOT NULL, width INTEGER NOT NULL, ref INTEGER NOT NULL, points BLOB NOT NULL, PRIMARY KEY "

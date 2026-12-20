@@ -448,7 +448,9 @@ void Builder::lanes() {
         }
     };
     for (const Line& l : streets_) {
-        lay(l);
+        if (l.use != STREET_LINK) {  // P6-08c r5 10.16.4: the link is not a laid street for lanes
+            lay(l);
+        }
     }
     const auto meets = [&laid, this](PlanVec q) { return laid.meets(q - c_); };
     const auto clear_seg = [this, w](PlanVec a, PlanVec b) {
@@ -709,6 +711,7 @@ void Builder::row_values() {
     r.veil = !out_.empty && decay == 0 && w_kit_.veil_m > 0 ? w_kit_.veil_m : 0;
     r.veil_welcome = r.veil > 0 ? std::max(r.veil, w_kit_.veil_welcome_m) : 0;
     r.form = out_.empty ? FORM_NONE : form_;  // r4 10.2 (d)
+    r.sliver = out_.empty ? SLIVER_NONE : out_.sliver;  // r5 10.16.6
 }
 
 PlanResult Builder::build() {
@@ -736,6 +739,7 @@ PlanResult Builder::build() {
     }
     // P6-08c 10.0: the order within a plan
     needle_cap();         // 2
+    sliver_ladder();      // 2: r5 10.16
     build_ring();         // 3: with the court (10.2 a) and gate-only (10.2 b)
     field_gates();
     walls();

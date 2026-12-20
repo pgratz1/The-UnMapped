@@ -164,16 +164,24 @@ Builder::Builder(const PlanInputs& in, const PlanPrepass& pre, std::size_t k)
       w_kit_(kit_of(in.kits, ps_.owner_race)),
       o_{16 * ps_.x + 8, 16 * ps_.y + 8} {
     const std::int64_t gap = in_.tuning.gap_m;
-    // P6-08b 4.1: the filter covers every recentring candidate.
-    const std::int64_t reach = std::max<std::int64_t>(48, in_.tuning.centre_max_m);
+    // P6-08b 4.1: the filter covers every recentring candidate; P6-08c r5 10.16.2 every ladder candidate.
+    const std::int64_t move = in_.tuning.sliver_move_max_m;
+    const std::int64_t reach = std::max({std::int64_t{48}, in_.tuning.centre_max_m, move});
     for (const PlanSettlement& t : pre_.plans) {
         if (t.id == ps_.id) {
             continue;
         }
         const PlanVec ot{16 * t.x + 8, 16 * t.y + 8};
         const std::int64_t d = plan_isqrt(plan_len2(ot - o_));
+        // 10.16.2: t fell before s was founded, so s may be built over its ruins
+        const bool old = t.ruined_year && *t.ruined_year <= ps_.founded_year;
         if (d < 2 * (ps_.rcap + reach) + gap) {
             neighbours_.emplace_back(ot, d);
+            nb_old_.push_back(old ? 1U : 0U);
+        }
+        // test 4: |O_s + P - O_t| < R_t needs D_st < R_t + |P| + 1 and |P| <= move + 1 (an exact bound)
+        if (move > 0 && d <= t.r + move + 2) {
+            discs_.push_back(DiscNb{ot, t.r, old});
         }
     }
     const auto it = std::lower_bound(in_.burial_first.begin(), in_.burial_first.end(),
@@ -213,7 +221,11 @@ bool Builder::in_map(PlanVec p) const noexcept {
 bool Builder::allowed(PlanVec p) const noexcept {
     const PlanVec m = o_ + p;
     const std::int64_t own = plan_len2(m - o_);
-    for (const auto& [ot, d] : neighbours_) {
+    for (std::size_t i = 0; i < neighbours_.size(); ++i) {
+        if (skip_old_ && nb_old_[i] != 0U) {
+            continue;  // P6-08c r5 10.16.2: a ruin-relaxed mode leaves out the old ruins for s
+        }
+        const auto& [ot, d] = neighbours_[i];
         if (plan_len2(m - ot) - own < in_.tuning.gap_m * d) {
             return false;
         }
@@ -321,7 +333,7 @@ void Builder::entries() {
 void Builder::rays() {
     const std::uint64_t key = stream_key(in_.seed, streams::derive_plans_shape);
     const std::int64_t span = 2 * f_.jitter + 1;
-    const std::int64_t grade = 2 * f_.max_grade;
+    const std::int64_t grade = 2 * f_.max_grade * grade_m_ / 1000;  // P6-08c r5 10.16.3: mode G(m)
     std::array<std::int64_t, 16> nominal{};
     for (int k = 0; k < 16; ++k) {
         const std::uint64_t u = history::draw(key, encode_i64(ps_.id), static_cast<std::uint64_t>(k), 0, 0);
@@ -467,32 +479,36 @@ void Builder::recentre() {
 
 // --- P6-08c 10.9: the needle cap ------------------------------------------------------------------
 
-void Builder::needle_cap() {
+void Builder::cap_rays() {
     const PlansTuning& t = in_.tuning;
     if (t.needle_permille <= 0 || t.sliver_permille <= 0 || fill_now() >= t.sliver_permille) {
         return;
     }
-    const auto anchor_holds = [this]() { return inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3); };
-    const std::array<std::int64_t, 16> r_before = r_;
-    const std::array<PlanVec, 16> v_before = v_;
-    const std::int64_t cut_before = out_.rays_cut;
     std::array<std::int64_t, 16> sorted = r_;
     std::stable_sort(sorted.begin(), sorted.end());
     const std::int64_t m = sorted[7];
     const std::int64_t cap = std::max(m * t.needle_permille / 1000, t.needle_floor_m) / 2 * 2;
-    bool changed = false;
     for (std::size_t k = 0; k < 16; ++k) {
         if (r_[k] > cap) {
             const bool was_cut = r_[k] < nominal_[k];
             r_[k] = cap;
-            changed = true;
             out_.rays_cut += !was_cut && r_[k] < nominal_[k] ? 1 : 0;
             v_[k] = c_ + plan_off(r_[k], static_cast<std::int64_t>(k));
         }
     }
+}
+
+void Builder::needle_cap() {
+    const auto anchor_holds = [this]() { return inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3); };
+    const std::array<std::int64_t, 16> r_before = r_;
+    const std::array<PlanVec, 16> v_before = v_;
+    const std::int64_t cut_before = out_.rays_cut;
+    cap_rays();
+    const bool changed = r_ != r_before;
     out_.needle_capped = changed ? 1 : 0;
     // Lead ruling L-C9: the cap may never put the anchor outside its footprint (invariant 15 has no exemption).
     // When the capped footprint does not hold the anchor, the cap is undone and counted (integration reading R-1).
+    // P6-08c r5: this is step 0 of 10.16; inside the ladder the cap is never undone (cap_rays alone).
     if (changed && !anchor_holds()) {
         r_ = r_before;
         v_ = v_before;
@@ -500,6 +516,214 @@ void Builder::needle_cap() {
         out_.needle_capped = 0;
         out_.needle_undone = 1;
     }
+}
+
+// --- P6-08c r5 10.16: no sliver plans -------------------------------------------------------------
+
+bool Builder::sliver_passes() const noexcept {
+    const std::size_t kind = static_cast<std::size_t>(std::clamp<std::int64_t>(ps_.kind, 1, PLAN_KINDS) - 1);
+    return plan_sliver_test(std::span<const PlanVec, 16>(v_), c_, ps_.r, in_.tuning.sliver_across[kind],
+                            in_.tuning.sliver_fill_permille)
+        .passes;
+}
+
+// 10.16.2: a candidate of index >= 1 (tests 1 to 4; test 3, the separation, is applied by the caller's walk too).
+bool Builder::placeable(PlanVec p, bool relaxed) const noexcept {
+    if (!in_map(p) || wet(p)) {
+        return false;
+    }
+    const PlanVec m = o_ + p;
+    if (!in_.region_layer.empty()) {
+        const auto cell = [this](PlanVec q) { return static_cast<std::size_t>((q.y / 16) * in_.n + q.x / 16); };
+        if (in_.region_layer[cell(m)] != in_.region_layer[cell(o_)]) {
+            return false;
+        }
+    }
+    if (!allowed(p)) {  // skip_old_ is set by the caller for the mode
+        return false;
+    }
+    for (const DiscNb& t : discs_) {
+        if (relaxed && t.old) {
+            continue;
+        }
+        if (plan_len2(m - t.o) <= t.r * t.r) {
+            return false;
+        }
+    }
+    return true;
+}
+
+// 10.16.3 mode F: r = 2, 4, ..., R_f; stops outside the map, on open water or where not allowed; no grade test,
+// no jitter, spikes, guard or cap.
+void Builder::rays_floor(std::int64_t rf) {
+    for (std::size_t k = 0; k < 16; ++k) {
+        std::int64_t best = 0;
+        for (std::int64_t r = 2; r <= rf; r += 2) {
+            const PlanVec p = c_ + plan_off(r, static_cast<std::int64_t>(k));
+            if (!in_map(p) || open_water(p) || !allowed(p)) {
+                break;
+            }
+            best = r;
+        }
+        wk_[k] = best;
+        r_[k] = best;
+        nominal_[k] = rf;
+        out_.rays_cut += best < rf ? 1 : 0;
+        v_[k] = c_ + plan_off(best, static_cast<std::int64_t>(k));
+    }
+}
+
+bool Builder::needs_link() const noexcept {
+    return !(inside(PlanVec{}) || plan_within_polygon(PlanVec{}, v_, 3));
+}
+
+// 10.16.4: the valid gate (no open-water sample on (G_g, (0, 0)), no built sample farther than 3 m from G_g) of the
+// smallest |G_g|^2, then the smaller ray; needs the build ring and the gates of 8 and 8.1.
+int Builder::link_gate() const {
+    int best = -1;
+    std::int64_t best_d = 0;
+    for (const Gate& g : gates_) {
+        const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
+        const std::int64_t d = plan_len2(gk);
+        if (best >= 0 && (d > best_d || (d == best_d && g.ray > best))) {
+            continue;
+        }
+        const std::vector<PlanVec> seg{gk, PlanVec{}};
+        const Sampled sm = sample_polyline(seg);
+        const bool ok = std::none_of(sm.samples.begin(), sm.samples.end(), [this, gk](PlanVec q) {
+            return open_water(q) || (4 * plan_len2(q - gk) > 36 && built(q));
+        });
+        if (ok) {
+            best = g.ray;
+            best_d = d;
+        }
+    }
+    return best;
+}
+
+void Builder::sliver_ladder() {
+    if (sliver_passes()) {
+        return;  // sliver 0
+    }
+    const PlansTuning& t = in_.tuning;
+    struct State {
+        PlanVec c;
+        std::vector<Gate> gates;
+        int k0 = 0;
+        std::array<std::int64_t, 16> wk{}, r{}, nominal{};
+        std::array<PlanVec, 16> v{};
+        std::int64_t rays_cut = 0;
+    };
+    const auto save = [this]() { return State{c_, gates_, k0_, wk_, r_, nominal_, v_, out_.rays_cut}; };
+    const auto restore = [this](const State& s) {
+        c_ = s.c;
+        gates_ = s.gates;
+        k0_ = s.k0;
+        wk_ = s.wk;
+        r_ = s.r;
+        nominal_ = s.nominal;
+        v_ = s.v;
+        out_.rays_cut = s.rays_cut;
+    };
+    const State step0 = save();
+    // 10.16.2: the candidate list
+    std::vector<PlanVec> list{step0.c};
+    if (t.sliver_move_max_m > 0) {
+        for (std::int64_t r = t.centre_step_m; r <= t.sliver_move_max_m; r += t.centre_step_m) {
+            for (int k = 0; k < 16; ++k) {
+                const PlanVec p = plan_off(r, k);
+                if (std::find(list.begin(), list.end(), p) == list.end()) {
+                    list.push_back(p);
+                }
+            }
+        }
+    }
+    enum class Mode { normal, steep, ruin, floor };
+    // 10.16.3: evaluate candidate i in a mode; true when accepted (its state is then current, gates of 7.2 only)
+    const auto evaluate = [&](std::size_t i, Mode mode, std::int64_t m) {
+        const bool relaxed = mode == Mode::ruin || (mode == Mode::floor && t.sliver_old_ruins == 1);
+        skip_old_ = relaxed;
+        const PlanVec p = list[i];
+        if (i > 0 && !placeable(p, relaxed)) {
+            skip_old_ = false;
+            return false;
+        }
+        c_ = p;
+        gates_.clear();
+        out_.rays_cut = 0;
+        entries();
+        if (mode == Mode::floor) {
+            rays_floor(ps_.r * t.sliver_floor_permille / 1000 / 2 * 2);
+        } else {
+            grade_m_ = mode == Mode::steep ? m : (mode == Mode::ruin ? (t.sliver_grade_max > 0 ? t.sliver_grade_max
+                                                                                               : 1000)
+                                                                     : 1000);
+            rays();
+            grade_m_ = 1000;
+            cap_rays();
+        }
+        skip_old_ = false;
+        if (!sliver_passes()) {
+            return false;
+        }
+        if (!needs_link()) {
+            return true;
+        }
+        // the frame up to the gate points (8 with 10.2 (a) and (b), 8.1 with 4.2, 8.2), nothing stored
+        const std::vector<Gate> entry_gates = gates_;
+        build_ring();
+        field_gates();
+        const bool ok = link_gate() >= 0;
+        gates_ = entry_gates;
+        form_ = FORM_NONE;
+        gate_only_ = false;
+        out_.gate_only = 0;
+        return ok;
+    };
+    struct Step {
+        Mode mode;
+        std::int64_t m;
+        std::size_t first;
+        std::int64_t value;
+    };
+    std::vector<Step> steps;
+    if (t.sliver_move_max_m > 0) {
+        steps.push_back(Step{Mode::normal, 1000, 1, SLIVER_MOVED});
+    }
+    if (t.sliver_grade_max > 0) {
+        for (std::int64_t m = 2000; m <= t.sliver_grade_max; m += 1000) {
+            steps.push_back(Step{Mode::steep, m, 0, SLIVER_STEEP});
+        }
+    }
+    if (t.sliver_old_ruins == 1) {
+        steps.push_back(Step{Mode::ruin, 0, 0, SLIVER_RUIN});
+    }
+    if (t.sliver_floor_permille > 0) {
+        steps.push_back(Step{Mode::floor, 0, 0, SLIVER_FORCED});
+    }
+    for (const Step& s : steps) {
+        bool found = false;
+        State best;
+        std::array<std::int64_t, 3> best_key{};
+        for (std::size_t i = s.first; i < list.size(); ++i) {
+            if (!evaluate(i, s.mode, s.m)) {
+                continue;
+            }
+            const std::array<std::int64_t, 3> key{-fill_now(), plan_len2(list[i]), static_cast<std::int64_t>(i)};
+            if (!found || key < best_key) {
+                found = true;
+                best_key = key;
+                best = save();
+            }
+        }
+        if (found) {
+            restore(best);
+            out_.sliver = s.value;
+            return;
+        }
+    }
+    restore(step0);
+    out_.sliver = SLIVER_FAILED;
 }
 
 // --- 8 ---------------------------------------------------------------------------------------------
@@ -745,6 +969,8 @@ void Builder::streets() {
     // 11.1's nominal square side (the main streets stop at its edge).
     const std::int64_t sq = in_.tuning.square[static_cast<std::size_t>(ps_.kind - 1)] * f_.square / 1000 / 2 * 2;
     sq_ = sq >= 6 ? sq : 0;
+    // P6-08c r5 10.16.4: a plan moved by the ladder whose anchor is outside its footprint gets its link
+    link_ray_ = out_.sliver >= SLIVER_MOVED && out_.sliver <= SLIVER_FORCED && needs_link() ? link_gate() : -1;
     for (const Gate& g : gates_) {
         const PlanVec gk = w_[static_cast<std::size_t>(g.ray)];
         // P6-08c 10.6: an L-street along the grid when it is laid on built dry ground
@@ -757,6 +983,9 @@ void Builder::streets() {
             if (!inside(q)) {
                 store_street({q, gk}, false, STREET_QUAY, main_width(2), site);
             }
+        }
+        if (g.ray == link_ray_) {
+            store_street({gk, PlanVec{}}, false, STREET_LINK, main_width(g.cls), g.ref);
         }
     }
     const std::int64_t side_w = std::max<std::int64_t>(2, f_.street - 2);

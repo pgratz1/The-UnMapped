@@ -230,8 +230,17 @@ std::array<PlanFieldSpec, PLANS_FIELD_COUNT> make_plans_fields() {
     for (const std::string_view n : KIND_NAMES) {
         opt("shops_" + std::string(n), 0, 8, 0);
     }
+    // P6-08c r5 13 (10.16); the two-part ranges "0, lo..hi" are the loader's 0..hi, plans_values refuses the gap.
+    opt("sliver_fill_permille", 0, 1000, 0);
+    for (const std::string_view n : KIND_NAMES) {
+        opt("sliver_across_" + std::string(n), 0, 200, 0);
+    }
+    opt("sliver_move_max_m", 0, 400, 0);
+    opt("sliver_grade_max", 0, 10000, 0);
+    opt("sliver_old_ruins", 0, 1, 0);
+    opt("sliver_floor_permille", 0, 1000, 0);
     if (k != PLANS_FIELD_COUNT) {
-        fatal("plans: the tuning field table does not hold 140 fields");
+        fatal("plans: the tuning field table does not hold 150 fields");
     }
     return f;
 }
@@ -306,7 +315,16 @@ std::int64_t* plans_ptr(PlansTuning& t, std::size_t k) noexcept {
     std::int64_t* const r4[3] = {&t.guild_hall_pop, &t.guild_hall_m, &t.shop_m};
     if (k < 3) return r4[k];
     k -= 3;
-    return k < 5 ? &t.shops[k] : nullptr;
+    if (k < 5) return &t.shops[k];
+    k -= 5;
+    // P6-08c r5 13
+    if (k == 0) return &t.sliver_fill_permille;
+    k -= 1;
+    if (k < 5) return &t.sliver_across[k];
+    k -= 5;
+    std::int64_t* const r5[4] = {&t.sliver_move_max_m, &t.sliver_grade_max, &t.sliver_old_ruins,
+                                 &t.sliver_floor_permille};
+    return k < 4 ? r5[k] : nullptr;
 }
 
 void put_varint(std::vector<std::uint8_t>& out, std::uint64_t v) {
@@ -560,6 +578,9 @@ std::optional<std::string> plans_order_problem(const PlansTuning& t) {
                 std::string(KIND_NAMES[i]));
         }
     }
+    if (t.sliver_move_max_m > 0 && t.sliver_move_max_m < t.centre_max_m) {  // P6-08c r5 13
+        add("plans: sliver_move_max_m is below centre_max_m");
+    }
     if (out.empty()) {
         return std::nullopt;
     }
@@ -577,6 +598,16 @@ std::optional<std::string> plans_values_problem(const PlansTuning& t) {
     }
     if (t.needle_permille != 0 && t.needle_permille < 1000) {  // P6-08c 13 (impl note 2)
         return "plans: needle_permille is not 0 or 1000 to 10000";
+    }
+    // P6-08c r5 13: the two-part ranges
+    if (t.sliver_move_max_m != 0 && t.sliver_move_max_m < 48) {
+        return "plans: sliver_move_max_m is not 0 or 48..400";
+    }
+    if (t.sliver_grade_max != 0 && t.sliver_grade_max < 2000) {
+        return "plans: sliver_grade_max is not 0 or 2000..10000";
+    }
+    if (t.sliver_floor_permille != 0 && t.sliver_floor_permille < 300) {
+        return "plans: sliver_floor_permille is not 0 or 300..1000";
     }
     return std::nullopt;
 }
@@ -601,8 +632,8 @@ bool plan_use_valid(int kind, int use) noexcept {
         case PART_LANDING: return use == 0;
         case PART_WALL: return use >= 1 && use <= 4;
         case PART_GATE: return use >= GATE_TRAIL && use <= GATE_FIELD;
-        case PART_STREET: return use >= STREET_MAIN && use <= STREET_ARC;
-        case PART_BRIDGE: return use >= STREET_MAIN && use <= STREET_QUAY;
+        case PART_STREET: return use >= STREET_MAIN && use <= STREET_LINK;  // r5: 8 link
+        case PART_BRIDGE: return (use >= STREET_MAIN && use <= STREET_QUAY) || use == STREET_LINK;
         case PART_PLOT: return use >= 10 && use <= PLOT_GUILD_HALL;  // P6-08c r4: 31, 32
         case PART_TUNNEL: return use >= TUNNEL_HALL && use <= TUNNEL_GALLERY;
         case PART_LOT_ROW: return use >= 1;
@@ -693,6 +724,8 @@ PlanPrepass plans_prepass(const PlanInputs& in) {
         p.y = s.y;
         p.standing = !s.ruined_year;
         p.year = p.standing ? e : *s.ruined_year - 1;
+        p.founded_year = s.founded_year;  // P6-08c r5 10.16.2
+        p.ruined_year = s.ruined_year;
         p.kind = s.kind;
         p.population = s.population;
         p.owner = s.owner_civ;
@@ -994,6 +1027,9 @@ PlansOutput derive_plans(const PlanInputs& in, std::uint32_t threads) {
         out.counters.guild_hall_unplaced += p.guild_hall_unplaced;
         out.counters.shop_missed += p.shop_missed;
         out.counters.needle_undone += p.needle_undone;
+        if (p.sliver >= SLIVER_MOVED && p.sliver <= SLIVER_FAILED) {  // r5 10.16.6
+            ++out.counters.sliver[static_cast<std::size_t>(p.sliver - 1)];
+        }
     }
     return out;
 }
@@ -1024,6 +1060,7 @@ PlanGridResult derive_plan_on_grid(const PlanGrid& g) {
     in.burial_first = g.burial_first;
     in.relations = g.relations;
     in.factions = g.factions;
+    in.region_layer = g.region_layer;
     PlanGridResult out;
     const PlanPrepass pre = plans_prepass(in);
     for (std::size_t k = 0; k < pre.plans.size(); ++k) {
@@ -1051,6 +1088,9 @@ PlanGridResult derive_plan_on_grid(const PlanGrid& g) {
         out.counters.guild_hall_unplaced = p.guild_hall_unplaced;
         out.counters.shop_missed = p.shop_missed;
         out.counters.needle_undone = p.needle_undone;
+        if (p.sliver >= SLIVER_MOVED && p.sliver <= SLIVER_FAILED) {
+            out.counters.sliver[static_cast<std::size_t>(p.sliver - 1)] = 1;
+        }
         break;
     }
     return out;
@@ -1163,6 +1203,7 @@ derive::PlanInputs plan_inputs_from(StageContext& context) {
     in.relations = context.relations();
     in.factions = context.factions();
     in.rock_layer = layer_span<std::uint16_t>(context, "rock_district", n);
+    in.region_layer = layer_span<std::uint16_t>(context, "region", n);  // P6-08c r5 10.16.2
     for (const db::RockDistrictTableRow& r : context.rock_districts()) {
         in.rock_type.push_back(r.rock_type);
     }
@@ -1239,6 +1280,11 @@ void run_plans(StageContext& context) {
     context.set_meta_integer(derive::PLANS_META_GUILD_HALL_UNPLACED, out.counters.guild_hall_unplaced);
     context.set_meta_integer(derive::PLANS_META_SHOP_MISSED, out.counters.shop_missed);
     context.set_meta_integer(derive::PLANS_META_NEEDLE_UNDONE, out.counters.needle_undone);
+    context.set_meta_integer(derive::PLANS_META_SLIVER_MOVED, out.counters.sliver[0]);
+    context.set_meta_integer(derive::PLANS_META_SLIVER_STEEP, out.counters.sliver[1]);
+    context.set_meta_integer(derive::PLANS_META_SLIVER_RUIN, out.counters.sliver[2]);
+    context.set_meta_integer(derive::PLANS_META_SLIVER_FORCED, out.counters.sliver[3]);
+    context.set_meta_integer(derive::PLANS_META_SLIVER_FAILED, out.counters.sliver[4]);
 }
 
 }  // namespace worldgen::stages
