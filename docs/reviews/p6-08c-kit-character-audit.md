@@ -137,3 +137,81 @@ Build tree `~/.cache/the-unmapped/build/p6-08c-audit/linux-gcc-release`, from th
 - **Seed 3 at 2048** (6 threads): generates in 68 s wall, 118.6 s of processor time and 589 MB. `report` exits 0, and so passes `verify`. The plans block shows 495 plans, 728 towers, 1,421 galleries, 11,654 lots below, 17 gate-only holds, 104 trunks, and no missed floor.
 - **Seeds 0 to 19 at 512:** `report` passes on all twenty, so `verify` passes on all of them. Map edge: see A4.
 - **Tamper:** a lot row's width set from 0 to 1 is refused by `report` (exit 3).
+
+## Delta audit: the sliver rule (r5)
+
+Auditor: determinism-auditor. Change: `59cfca2f..7829330a` on `p6/08c-audit2`. The core is generator commit `f759387a`. The drawing commit `9026a83e` (`plans_draw.cpp`, the CLI's `--no-legend` and `--no-veil`) reaches the `render` PNGs but no world byte. Spec `docs/specs/p6-08b-richer-race-kits.md` r5, 10.16. Also read: integration notes 12 (readings R-14 to R-18). The audit above (A1 to A5, on `59cfca2f`) still stands. This section covers only the delta.
+
+### Verdict
+
+**Pass with advisories.** No blocking finding. There are three advisories, D-A1 to D-A3. None of them can change the bytes of a world the generator writes.
+
+### What was checked
+
+- **Integer only.**
+  - `plan_sliver_test` (`plans_access.cpp` 47) uses `plan_fill`, then `plan_isqrt(plan_len2(V_k - V_{k+8}))` for k = 0..7, then `min(across_kind, R_s)`.
+  - The grade multiplier `2 * max_grade * grade_m_ / 1000` (`plans_frame.cpp` 336) has non-negative operands. Mode N gives 1000, which is exactly the r4 term.
+  - The floor radius `R_s * sliver_floor_permille / 1000 / 2 * 2` has non-negative operands.
+  - Every product stays in `std::int64_t`, on metre values bounded by the map (at most 32,768 m at 2048). There is no implicit narrowing: the region cell index is formed after `in_map` and cast to `size_t` from a non-negative value. No float, no `<cmath>`, no `<random>`.
+- **No draw.**
+  - Modes N, G and R call `rays()`, whose draws are keyed by (s, k) on `derive.plans.shape` and do not depend on C. Mode F draws nothing.
+  - No new stream: the stream count is still 172, and the table has no sequential generator.
+- **Candidate order and ties.**
+  - The list (`plans_frame.cpp` 626) is built in fixed loops (r ascending, then k = 0..15), with exact `PlanVec` equality for de-duplication.
+  - The key `std::array{-fill, |P|², index}` is compared lexicographically, and the index makes it a total order. So no tie depends on container order.
+  - Within a step, the smallest key wins. Steps run in the spec's order (a), (b) with m = 2000..`sliver_grade_max`, (c), (d).
+  - The link gate (`link_gate`, 595) takes the smallest |G_g|², then the smaller ray. This is correct whatever the order of `gates_`.
+- **State between candidates.**
+  - `save`/`restore` covers `c_`, `gates_`, `k0_`, `wk_`, `r_`, `nominal_`, `v_` and `rays_cut`.
+  - For a link test, `build_ring` and `field_gates` write `above_`, `b_`, `w_`, `k_`, `form_`, `gate_only_` and `out_.gate_only`. The evaluation resets the last three, and 10.0 step 3 rewrites the others before any read. No part is stored and the raster is not marked during the ladder.
+  - `skip_old_` and `grade_m_` are reset on every path out of `evaluate`.
+- **Thread independence.**
+  - One `Builder` per plan, which reads only the pre-pass, the region layer and the ground. `derive_plans` adds the per-plan `sliver` counters in plan order.
+  - Seeds 53 and 146 at 1024 give byte-identical files with 1 and 6 threads (Runs).
+- **Neighbour sets.**
+  - `neighbours_`, `nb_old_` and `discs_` are filled in pre-pass order (ascending id). Tests 3 and 4 are conjunctions, so their order does not matter.
+  - The `discs_` bound `d <= R_t + move + 2` (`plans_frame.cpp` 183) is exact. Rejection needs D ≤ R_t + |P|, |P| ≤ move + 0.71 (two half-metre roundings in `plan_off`), and d = floor(D).
+  - Test 4 rejects `|O_s + P - O_t|² <= R_t²`, as the spec words it (strictly outside).
+- **Reader (PL2, PL3, PL6) against the writer.**
+  - PL2 recomputes the test from the stored footprint (the first kind-1 part), the stored `cx`, `cy` and `radius` (`radius` = R_s, `cx`/`cy` = C, `plans_parts.cpp` 677), and the kind at the plan year. That kind comes from the same lower-bound census lookup as `plans_prepass` (`plans.cpp` 733 against `plan_checks.cpp` 200).
+  - The move bound `(max(move, centre_max, 48) + 1)²` (R-15) is evaluated after per-axis range tests, so it cannot overflow on hostile values.
+  - PL3 checks the link form (two points, last (0, 0), sliver 1 to 4, at most one per plan) and its ref (R-14).
+  - PL6 checks each counter against the plans with that value. Absent tuning (every field 0) passes every footprint, so worlds written before r5 still read.
+- **Schema 32 amended in place.** `origin/main` has `GENERATOR_VERSION` 0.55.0 and `SCHEMA_VERSION` 31, so schema 32 has never been on main and amending it in place is legitimate. Column 24 `sliver` comes last in the DDL, in the writer (24 bound integers) and in the row reader. Meta keys: 150 tuning fields + 22 counters = 172 `plans.*` keys.
+- **Golden files.** In `p3-07-report.txt` and `p4-01-timeline.txt`, every changed line is a `table site_plan` line, from `c69a9157…` to `cbb03264…` (34 and 35 lines). `p4-04-markers.txt` and `p4-05-browser.txt` change one `site_plan` line each. `p3-01-data.txt` moves the three data-root hashes, which is expected: the content hash holds the defaults of absent fields. The `p0`, `p1` and `p3` world hashes move with the schema.
+- **Drawing (`9026a83e`).** No float, transcendental, unordered container, clock or thread among the added lines. The legend glyph bit test shifts an unsigned value.
+- **Lint.** 304 C++ files, 18 CMake files, 0 findings; self-test 27 snippets, 0 failures. The delta has no pattern worth a new rule, so the lint is unchanged.
+
+### Advisories
+
+**D-A1. PL2 runs `plan_fill` on `cx`, `cy` and `radius` that no earlier check bounds** (`plan_checks.cpp` 211). For a plan with `sliver` 0 or 5, nothing bounds `cx`, `cy` or `radius` before PL2 calls `plan_sliver_test`. PL1 (`plan_checks.cpp` 133) tests neither the centre nor the radius. On a hand-edited file with values near 2^31 or above, `plan_cross` and `6284 * r_s * r_s` (`plans_access.cpp` 41, 44) overflow `int64`, which is undefined behaviour. The reader's verdict on such a file could then in principle differ between compilers. The same applies to `moved_m` and the report's `x * x + y * y` (`plan_index.cpp` 899, `plans_report.cpp` 240), though those run only after a successful load. Generated worlds are not affected. Action: before PL2, bound `|cx|` and `|cy|` by the PL3 point bound, and `radius` by `r_max` of the kind (or require `radius` = R_s from the pre-pass).
+
+**D-A2. The separation-filter argument of 4.1 and 10.16.2 is not exact by a fraction of a metre** (`plans_frame.cpp` 169).
+- The filter keeps t when floor(D) < 2 × (Rcap_s + reach) + gap.
+- A point at distance ρ from O_s is bound by t only when D < 2ρ + gap. A walked point can lie at ρ up to Rcap_s + |P|, and |P| can reach `reach` + 0.71 (R-15).
+- So a plan t with D in [X, X + 1.4), where X = 2 × (Rcap_s + reach) + gap, could bind such a point but is filtered out.
+- This is deterministic, and the generator follows the spec's formula letter for letter (so does the reference: 0 differences in integration 12.3). It was already true at 4.1 with `centre_max_m` 80.
+- Action (spec, as-built revision): either state the filter as a definition rather than an "adds nothing" argument, or widen it to 2 × (Rcap_s + reach + 1) + gap at the next change that alters plan bytes.
+
+**D-A3. Coverage.**
+- Steps (c) ruin and (d) floor, and `sliver` 5, occur in no generated world (integration 12.4). They are covered only by hand grids C20 to C22b.
+- MSVC rests on CI scope `stage` (`windows-msvc-release` with its hash comparison), as A5 above.
+- Observation for the spec, not a determinism matter: in a ruin-relaxed plan, `skip_old_` relaxes only the frame's walk and placement. The later steps (plots, towers, the link's allowed test) use the full allowed test, so they still keep off an old ruin's ground.
+
+### Runs
+
+Build tree `~/.cache/the-unmapped/build/p6-08c-audit2/linux-gcc-release`, from the worktree at `7829330a` with a clean status. Warning-free (`-Wconversion -Wsign-conversion` as errors). Logs and worlds are in `~/.cache/the-unmapped/out/p6-08c/audit2/`.
+
+| World | `--threads 1` against `6` | Plans |
+| --- | --- | --- |
+| seed 53, 1024 | file bytes and `hash --detail` identical; file `b0b3edd8…bc86c`, `site_plan` `e63cafb5…64dd1` | moved 1, steep 1, links 2, moved_max 159 m |
+| seed 146, 1024 | file bytes and `hash --detail` identical; file `83aedbc4…bae4`, `site_plan` `70716e59…be2e` | moved 7, steep 1, links 8, moved_max 176 m |
+
+`report` passes on both worlds, which includes `verify`. In copies of seed 146, `report` refuses four edits of `site_plan.sliver`, each with exit 3:
+
+| Edit | Refusal |
+| --- | --- |
+| a moved plan (69) set to 0 | `p69 part 6 is malformed`: its link with sliver 0, PL3 |
+| a plain plan (1) set to 5 | `p1 sliver differs`, PL2 |
+| a plain plan (1) set to 1 | `meta differs`, PL6 |
+| plan 69 set to 6 | `p69 sliver differs`, PL2 |
