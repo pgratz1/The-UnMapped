@@ -2755,3 +2755,12 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - **Mountain dwarves and hill dwarves.** Most dwarves live underground in holds carved out of the mountains, showing only a gate. Hill dwarves, about a quarter of dwarven holds and towns, build a walled court above ground with their halls below it. The plan with a surface court is the hill dwarves' and the gate-only plan the mountain dwarves'. The target for gate-only plans moves from "a tenth to a half" to about three quarters (65% to 85%).
 - For the design doc: section 7 may say that every town has a governing house, local guilds and shops; section 4 may name hill dwarves as the quarter of dwarves who build above ground.
 - Status: decided; P6-08c is amended (spec r4) before integration.
+
+### Mines at their holds, and underground realms in three dimensions (Paul, 2026-12-19)
+
+- From: Paul, in the session, on seeing the P6-08c dwarf hold plan
+- Design section: 7 (settlement and site plans), 4 (peoples: dwarves, goblins)
+- **Mines stay attached.** A mine belongs to its settlement and is entered from it (the plan's mine head); a dwarven mine is part of its hold. "I agree they should be attached to the holds."
+- **Think of dwarven and goblin places in three dimensions.** "Their equivalent of an open square would be a great hall carved underground I think. Also their quarters can be in multiple levels below each other. This can all come later but something to think about."
+- The lead's reading, for P6-09 (site plans) or a later stage: a plan part below ground gains a level; the square of a below-ground people is a great carved hall (a tall chamber, the place of gathering and market), with the governing hall and civic halls opening off it; dwellings are stacked in levels joined by stairs and shafts; the mine's levels of P5-07 (depths 1 to 3, the sealed gate) continue downward from the same structure. As built at 0.56.0 everything below ground is one flat level: galleries with rows of halls, and a square below drawn as a plot.
+- Status: recorded; not scheduled. To be taken up when P6-09 is specified.
