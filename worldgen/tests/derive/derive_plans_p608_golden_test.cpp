@@ -146,9 +146,18 @@ TEST_CASE("P6-08 27.1 (slow): seed 3 at 2048 meets the invariants of 24") {
     P608A_REQUIRE_INTEGRATED();
     const std::string path = p608api::generated(3, 2048, p608api::shipped(), "shipped-3-2048", 4);
     const World w = load_world(path);
-    const Scan s = scan_invariants(w, shipped_tuning());
-    CHECK(s.hard.empty());
-    for (std::size_t i = 0; i < std::min<std::size_t>(s.hard.size(), 10); ++i) MESSAGE(s.hard[i]);
+    // At 0.56.0 P6-08's invariant scan with P6-08's rules is superseded, as in p6_08_property_common.hpp: invariant 5
+    // must test an access lane (use 6, B-22) and a warren arc (use 7, P6-08b 10.3 step 3 "plot-clear (P6-08 9.4)", C-11)
+    // like lanes, and invariant 4 must take the build ring of the court by population and the below square (P6-08b 10.2
+    // (a) to (c)). The P6-08c scan with those rules, rules_c(), runs on this same world in
+    // `P6-08c 25.6 (slow): seed 3 at 2048 meets invariants 1 to 26 and verify passes`.
+    if (p608api::retired_056()) {
+        MESSAGE("P6-08 invariant scan superseded at 0.56.0 by the P6-08c tests: not checked");
+    } else {
+        const Scan s = scan_invariants(w, shipped_tuning());
+        CHECK(s.hard.empty());
+        for (std::size_t i = 0; i < std::min<std::size_t>(s.hard.size(), 10); ++i) MESSAGE(s.hard[i]);
+    }
     CHECK(p608api::index_problem(path).empty());
 }
 

@@ -800,8 +800,12 @@ PlanPrepass plans_prepass(const PlanInputs& in) {
             p.shares.emplace_back(p.owner_race, 1000);
         }
         const auto ki = static_cast<std::size_t>(p.kind - 1);
+        // min(max(.)) rather than std::clamp: a hand-made grid tuning may set
+        // r_max below r_min (the data check refuses it for a data root), where
+        // std::clamp is undefined and differs between standard libraries. This
+        // form gives r_max there, as libstdc++ and the Python reference did.
         const std::int64_t r0 =
-            std::clamp(plan_isqrt(p.population * t.area_m2 * 1000 / 3142), t.r_min[ki], t.r_max[ki]);
+            std::min(std::max(plan_isqrt(p.population * t.area_m2 * 1000 / 3142), t.r_min[ki]), t.r_max[ki]);
         p.r = r0 * find_kit(in.kits, p.founder_race)->size / 1000;
         p.rcap = p.r * t.ray_cap / 1000;
         const PlanKit& w = *find_kit(in.kits, p.owner_race);
