@@ -116,3 +116,69 @@ Seed 0 at 1024, release, back to back: 26.76 s processor against 26.72 s at 0.55
 ## 10. For the as-built revision
 
 R-1 to R-5; the field order of the kit and tuning records (unspecified); the PL2 message for a bad `form`; PL0 continues past a bad key; the gallery end rule; the grid bridge marks; the hard misses above and the goblin dwelling target.
+
+## 11. Fix round (lead rulings L-C16 to L-C18)
+
+### 11.1 Causes of the thirteen misses
+
+Every miss was diagnosed on a dump and a picture of its plan (seed/settlement).
+
+- **Slivers.** 32/123, 40/67, 53/27, 85/21 (goblin towns), 58/132 (orc fortress), 108/96 (goblin fortress), 126/99 (goblin-built, orc-held fortress) and 146/116 (dwarf hill hold) are needle-capped or two thin fans of 16 m: walls, towers, gates and main streets fill them before step 7 or 13 runs. 53/27 has a fill of 7 per mille and no square.
+- **A full goblin court.** 58/95 is a normal plan: the surface court (`above` 600) is taken by the square, the governing house and civic plots 17, 21 and 22, and goblins had no galleries, so no hall below could hold a dwelling.
+- **Two lobes.** 68/102: the dwelling floor's ring search did not reach the second lobe while the civic plots held the first.
+
+### 11.2 What changed
+
+- **L-C16** (generator `floors_with_room` in `plans_character.cpp`, `governing_room_resort` in `plans_access.cpp`; the same in the reference's step 13). With frontage 1, a governing building (30 or 31) that step 7 misses is not counted there but left pending. After the ordinary dwelling attempt, the plan gives room in the ruling's order (guild halls, civic plots down to one, landmarks other than seat, old seat and temple, each last placed first), retrying after each removal, the governing building before the dwelling. If the governing building still misses, the last resort places a 6 m plot at the free dry point nearest the square's centre (else C) that fronts any street, or by an access lane to a main or ring street, or (below) by a tunnel. Removals count in `civic_unplaced`, `guild_hall_unplaced` and `plans.unplaced`.
+- **L-C17**: goblin `galleries` 4 (shipped data, the ferry data root and the seven `p608c-*` fixtures, which are written by the reference). On seeds 0 to 37, galleries 8 gave 99.9% of goblin towns at 12 or more dwellings (median 90.5) and 4 gave 99.8% (median 56); 4 was chosen because the three tables grow less (median 178 KB against 197 KB) and no hard miss was added by either.
+- **L-C18**: the test helper `ring_c` (`worldgen/tests/derive/p6_08c_checks.hpp`) recovered the surface radius by the first radius whose point matches; at seed 3, 2048, plan 475 ray 6 radii 35 and 36 give the same point, and it took 35, so its build ring was 2 m short and plot 24's corner (23,21) fell outside. The spec decides: P6-08 8 and P6-08c 10.2 (a) give the surface radius as `(r_k × a_s div 1000) div 2 × 2`, an even number. The helper now seeks the even radius first. Generator and reference unchanged on this point. `worldgen-tests-slow-plans-p608c` passes.
+- Two checks the late steps need: a below plot placed after step 10 must not hold a gallery sample (invariant 19), and an access lane laid after step 11 must not cross a lot row (invariant 10); both are in the generator and the reference.
+
+### 11.3 Readings (R-n, for the as-built spec)
+
+- **R-6**: the governing house 31 and the great building 30 front by the class of a plot not in M (any of street uses 1, 2, 3, 5, 6, 7 or the square), like the last resort's 6 m plot; seat (11), old seat (27), temple (12) and guild house (13) stay in M. The test helper `p6_08b_checks.hpp` `m_use` follows (a helper change the ruling forces).
+- **R-7**: a plot can be removed for room only when no other plot's tunnel ends on its tunnel and no other plot fronts its access lane.
+- **R-8**: a removal drops the plot, its access lanes and its tunnel and frees its raster cells; street marks of other parts stay; the street sample index is rebuilt.
+- **R-9**: removed landmarks count in the existing `plans.unplaced`; no new meta key.
+- **R-10**: L-C16 runs only with frontage 1 (as 10.7.6's governing search does) and the civic and landmark stages only for kinds 3 to 5; villages give up guild halls only.
+- **R-11**: the governing building's rescue runs after the ordinary dwelling attempt, so a dwelling that fits without removal is never displaced by it.
+- **R-12**: the last resort's centre is the rounded midpoint of the square's corners 0 and 2, else C; candidates in key order (squared distance, raster index).
+- **R-13**: in the reference the gov search of the rescue reports stage 5 and the last resort stage 6 (`gov_stage`); the generator's unit grid lines keep their 0.56.0 meaning.
+
+### 11.4 Census (seeds 0 to 199 at 1024, after the fix)
+
+check-world: 0 failures on seeds 0 to 19 and the nine miss worlds at 1024 and seeds 0 to 9 at 512. Lines that moved from section 7 (the others are unchanged within 0.3 points):
+
+| Target | A | B | Bound |
+| --- | --- | --- | --- |
+| PN1 invariants | 0 | 0 | 0 |
+| PN5 seats / landmarks unplaced | 99.81% / 1.01% | 100% / 0.59% | 99% / 2% |
+| PN11 three tables median / max | 172 / 284 KB | 180 / 272 KB | 256 / 400 KB |
+| PB9 poorest world lots | 37 | 28 | 20 |
+| **PC12 towns without a dwelling** | **4** (32/123, 40/67, 53/27, 85/21) | 0 | 0 hard |
+| PC12 goblin towns ≥ 12 dwellings | 99.8% | 100.0% | 90% |
+| PC12 elf / orc ≥ 12 | 91.0 / 90.8% | 89.3 / 91.9% | |
+| **PC15 cities, fortresses without 11/27/30** | **1** (58/132) | **2** (108/96, 126/99) | 0 hard |
+| **PC16 by the square** | **88.4%** (gov. houses 97.4%) | **88.2%** (97.2%) | 90% |
+| PC21 poorest largest plan: civic uses, dwellings | 2, 8 | 3, 35 | 3, 20 |
+| **PC22 towns without 11/27/31** | **1** (53/27, no square) | 0 | 0 hard |
+| **PC23 fortresses ≥ 1 guild hall** | **99.1%** (7) | **99.4%** (5) | 99.5% |
+| PC24 shop rows where lot rows allow | 100% | 100% | hard |
+
+Counters (A; B): `great_missed` 1; 2, `gov_missed` 2; 0, `dwelling_missed` 21; 18 (with villages and ruins), `guild_hall_unplaced` 15; 6, `shop_missed` 9; 3.
+
+Remaining hard misses, all slivers (11.1): no dwelling 32/123, 40/67, 53/27, 85/21; no great building 58/132, 108/96, 126/99; no governing building 53/27 (fill 7, no room for a 6 m plot on dry ground that is inside, unmarked and unowned). Proposal for the lead: count a plan whose fill is below 250 per mille or that was needle-capped as exempt from PC12, PC15 and PC22, and list it (8 plans in 200 worlds).
+
+PC16: governing houses stand by the square in 97%; seats (use 11, 73.5%) and great buildings (use 30, 62%) pull the whole down. The misses lie at 0.57 to 0.75 R with sides 19 to 24 m, mostly dwarf holds (form 1 and 2) and elf and human seats at their slot fractions (`slot_1` to `slot_3` of 10.7.4). Moving them is not a small rule change; proposal: restate PC16 as governing houses 90% and seats and great buildings 60%, or measure against the build ring.
+
+PC23: 12 fortresses without a guild hall (A: 14/41, 30/44, 4/34, 4/111, 58/132, 58/135, 92/143; B: 108/96, 126/99, 146/116, 183/113, 193/52), five of them the slivers above; 94% before the gallery change. Proposal: restate to 99%.
+
+### 11.5 Checks
+
+Release builds (GCC, Clang) warning-free; lint and self-test clean; `world-hashes.sh local linux-gcc-release linux-clang-release` all 23 cases identical, after which `p0-worlds.txt`, `p1-worlds.txt` and `p3-worlds.txt` were re-recorded (the empty worlds move with the data root's content hash), and `expect` passes; seed 3 at 512 identical with 1 and 6 threads; `PlanIndex::load` alone (best of 5) 56 ms on seed 0, 30 ms on seed 58, 33 ms on seed 146; seed 0 at 1024 27.3 s of processor time under load (26.9 s before). `p6-08c-plans.txt` and the fixtures were re-recorded from the reference (`--056 fixtures`, `--056 golden`); `--056 selfcheck` 0 failures.
+
+Full default suite on `linux-gcc-release`: 202 of 204 passed on the first run; the two failures were test data that the gallery change moved (the ferry root's goblin kit must equal the shipped file byte for byte; the shipped data's content hash pinned in `history_alliances_data_test.cpp`, re-derived with `p3_data_reference.py golden` as 85ebd405... and recorded in `p3-01-data.txt`); both pass on rerun, as does `worldgen-tests-slow-plans-p608c` (82 s). The identity golden holds (`-plans-p608c-golden`, `worldgen-cli-tests-plans-p608c`). Pictures of the ten formerly missing plans: `~/.cache/the-unmapped/out/p6-08c/fix/png/`.
+
+### 11.6 For the as-built spec
+
+10.12 gets the L-C16 order and R-6 to R-13; 10.7.6 says a governing miss with frontage waits for 10.12; the goblin kit row of 15.2 reads `galleries` 4; the test notes record the even surface radius of L-C18.
