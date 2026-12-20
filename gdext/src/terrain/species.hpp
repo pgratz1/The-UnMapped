@@ -209,6 +209,11 @@ inline constexpr const char* WOODLAND_STATEMENT =
     "Those models are: Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry";
 inline constexpr const char* WOODLAND_SOURCE = "WOODLAND - Flora Overhaul (Nexus 48926)";
 inline constexpr const char* WOODLAND_PAGE = "https://www.nexusmods.com/skyrimspecialedition/mods/48926";
+// The author's written confirmation (proposals, "WOODLAND: the author's
+// confirmation, and its textures allowed", Paul, 2026-12-17): the sets are
+// CC0, credited to the author by the only name he goes by.
+inline constexpr const char* WOODLAND_AUTHOR = "Outobugi";
+inline constexpr const char* WOODLAND_CONFIRMED = "2026-12-17";
 
 // --- 7.2 Manifest ------------------------------------------------------------------------
 
@@ -265,7 +270,7 @@ struct ModelAsset {
     std::string kind;
     std::string source;
     std::string page;
-    std::string licence;     // V3D-09 6.1: CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0 or author-statement
+    std::string licence;     // V3D-09 6.1: CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0 or CC-BY-SA-4.0 (WOODLAND: CC0-1.0)
     std::string fetched;
     double height_m = 0.0;   // the model's own height (rocks: mean extent) as prepared
     std::vector<int> tris;   // per LOD
@@ -294,6 +299,7 @@ struct ModelAsset {
     std::string attribution;
     std::string changes;
     std::string licence_source;
+    std::string licence_confirmed;  // CC0 with an author: the date the author confirmed the licence
     std::optional<bool> modified;
     std::optional<bool> ai_generated;
     // As built (dead derivatives): a linear per-channel bark tint, 1 by default.
@@ -303,7 +309,9 @@ struct ModelAsset {
     // -1 (absent) derived from the mesh.
     int ground_line_cm = -1;
     [[nodiscard]] const ModelFile* file(ModelRole role) const noexcept;
-    [[nodiscard]] bool is_woodland() const noexcept { return licence == "author-statement"; }
+    // As built (licence note of 2026-12-17): WOODLAND is the source, not the
+    // licence; the sets are CC0 since the author's confirmation.
+    [[nodiscard]] bool is_woodland() const noexcept { return source == WOODLAND_SOURCE; }
     [[nodiscard]] bool is_by() const noexcept { return licence.starts_with("CC-BY-"); }
     [[nodiscard]] bool is_by_sa() const noexcept { return licence.starts_with("CC-BY-SA-"); }
 };

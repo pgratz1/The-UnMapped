@@ -66,6 +66,7 @@ std::optional<std::vector<CreditAsset>> credit_assets(std::string_view text, std
         a.changes = get("changes");
         a.set = get("set");
         a.statement_date = get("statement_date");
+        a.licence_confirmed = get("licence_confirmed");
         out.push_back(std::move(a));
     }
     return out;
@@ -77,8 +78,7 @@ std::string credits_text(std::span<const CreditAsset> assets) {
         const CreditAsset* first = nullptr;
     };
     std::map<std::tuple<std::string, std::string, std::string>, ByEntry> by;  // (title, author, changes)
-    std::map<std::pair<std::string, std::string>, std::set<std::string>> statement;
-    std::map<std::string, std::set<std::string>> cc0;
+    std::map<std::tuple<std::string, std::string, std::string>, std::set<std::string>> cc0;  // (source, author, confirmed)
     for (const CreditAsset& a : assets) {
         if (a.licence == "CC-BY-3.0" || a.licence == "CC-BY-4.0" || a.licence == "CC-BY-SA-3.0" || a.licence == "CC-BY-SA-4.0") {
             ByEntry& e = by[{a.title, a.author, a.changes}];
@@ -86,10 +86,8 @@ std::string credits_text(std::span<const CreditAsset> assets) {
             if (e.first == nullptr || a.name < e.first->name) {
                 e.first = &a;
             }
-        } else if (a.licence == "author-statement") {
-            statement[{a.source, a.statement_date}].insert(a.set);
         } else if (a.licence == "CC0-1.0") {
-            cc0[a.source].insert(a.name);
+            cc0[{a.source, a.author, a.licence_confirmed}].insert(a.set.empty() ? a.name : a.set);
         }
     }
     std::string out = std::string(CREDITS_HEADER) + "\n";
@@ -102,17 +100,13 @@ std::string credits_text(std::span<const CreditAsset> assets) {
         }
         out += section("Attribution required", body);
     }
-    if (!statement.empty()) {
-        std::string body;
-        for (const auto& [key, sets] : statement) {
-            body += key.first + ": " + join(sets) + " (statement of " + key.second + ", quoted in the manifest)\n";
-        }
-        out += section("Used under the author's statement", body);
-    }
     if (!cc0.empty()) {
         std::string body;
-        for (const auto& [source, names] : cc0) {
-            body += source + ": " + join(names) + "\n";
+        for (const auto& [key, names] : cc0) {
+            const auto& [source, author, confirmed] = key;
+            // The author after the source, unless the source already names him.
+            body += source + (author.empty() || source.find(author) != std::string::npos ? "" : " by " + author) + ": " + join(names);
+            body += confirmed.empty() ? "\n" : " (confirmed CC0 by the author on " + confirmed + ")\n";
         }
         out += section("CC0 1.0 (no attribution required; listed with thanks)", body);
     }

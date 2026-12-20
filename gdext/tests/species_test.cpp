@@ -87,7 +87,39 @@ TEST_CASE("U80 the shipped model manifest") {
         b->texture_sources.clear();
         CHECK(model_manifest_structure_problem(bad).find("texture_source") != std::string::npos);
         b->texture_sources = a.texture_sources;
+        // The author's confirmation (2026-12-17): CC0, credited to Outobugi.
+        CHECK(a.licence == "CC0-1.0");
+        CHECK(a.author == "Outobugi");
+        CHECK(a.licence_confirmed == "2026-12-17");
+        b->licence = "author-statement";
+        CHECK(model_manifest_structure_problem(bad).find("CC0-1.0") != std::string::npos);
+        b->licence = a.licence;
+        b->author.clear();
+        CHECK(model_manifest_structure_problem(bad).find("author") != std::string::npos);
+        b->author = a.author;
+        b->licence_confirmed.clear();
+        CHECK(model_manifest_structure_problem(bad).find("licence_confirmed") != std::string::npos);
+        b->licence_confirmed = a.licence_confirmed;
         CHECK(model_manifest_structure_problem(bad) == "");
+        break;
+    }
+    // Every WOODLAND asset is CC0 since the author's confirmation, and an
+    // asset not from WOODLAND carries no WOODLAND fields; a CC0 asset's
+    // confirmation date needs its author.
+    for (const ModelAsset& a : m->assets) {
+        CHECK(a.licence != "author-statement");
+        if (a.is_woodland() || a.licence != "CC0-1.0" || !a.author.empty()) {
+            continue;
+        }
+        ModelManifest bad = *m;
+        for (ModelAsset& x : bad.assets) {
+            if (x.name == a.name) {
+                x.licence_confirmed = "2026-12-17";
+            }
+        }
+        if (m->version == 2) {
+            CHECK(model_manifest_structure_problem(bad).find("licence_confirmed without author") != std::string::npos);
+        }
         break;
     }
     // A .nif under the root is refused.
