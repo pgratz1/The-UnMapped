@@ -160,6 +160,9 @@ struct ViewerCheckOptions {
     bool expect_great = false;
     bool expect_governed = false;
     bool expect_dwarf_forms = false;
+    // P6-08c r5: --expect-link: U17 must find a moved plan with a link
+    // (otherwise a note).
+    bool expect_link = false;
     // P6-06a 4.1: --expect-ruin-books: C4 must find a copy left in a ruin
     // drawn at E (otherwise it is reported); the spellbook checks run alone
     // on a world given only this (the ruin-books world).

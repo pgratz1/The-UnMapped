@@ -69,6 +69,8 @@
 #                                 ref is a tunnel, plot uses 30, 29, 28, a part of kind 15 or 13,
 #                                 plot use 27, a street of use 7, plot uses 31 and 32, a lot row
 #                                 of width 1, form 1 and form 2)
+#   link steep_plan               P6-08c r5 U17 (a street of use 8, the link of a moved plan; a
+#                                 plan with sliver 2)
 #   chronicle_left chronicle_plundered chronicle_carried
 #                                 Q3 (a chronicle row of state 2, 3 or 4)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
@@ -153,7 +155,9 @@ for sql, w in (("SELECT count(*) FROM site_plan WHERE veil > 0", "veiled"),
                ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 32", "guild_hall"),
                ("SELECT count(*) FROM plan_part WHERE kind = 12 AND width = 1", "shop_row"),
                ("SELECT count(*) FROM site_plan WHERE form = 1", "hill_hold"),
-               ("SELECT count(*) FROM site_plan WHERE form = 2", "mountain_hold")):
+               ("SELECT count(*) FROM site_plan WHERE form = 2", "mountain_hold"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 5 AND use = 8", "link"),
+               ("SELECT count(*) FROM site_plan WHERE sliver = 2", "steep_plan")):
     if plan_has(sql):
         words.append(w)
 for st, w in ((2, "chronicle_left"), (3, "chronicle_plundered"), (4, "chronicle_carried")):

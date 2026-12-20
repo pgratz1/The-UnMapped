@@ -550,6 +550,8 @@ void ViewerScreen::_ready() {
             check_expect_governed_ = true;
         } else if (arg == "--expect-dwarf-forms") {
             check_expect_dwarf_forms_ = true;
+        } else if (arg == "--expect-link") {
+            check_expect_link_ = true;
         } else if (arg == "--expect-ruin-books") {  // P6-06a 4.1: C4
             check_expect_ruin_books_ = true;
         } else if (arg == "--expect-sites") {  // P6-04 17
@@ -781,6 +783,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_great = check_expect_great_;
     options.expect_governed = check_expect_governed_;
     options.expect_dwarf_forms = check_expect_dwarf_forms_;
+    options.expect_link = check_expect_link_;
     options.expect_ruin_books = check_expect_ruin_books_;
     options.expect_sites = check_expect_sites_;
     options.expect_tomb = check_expect_tomb_;

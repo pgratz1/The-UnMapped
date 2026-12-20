@@ -37,7 +37,11 @@ class ViewerScreen;
 // seat names its governing house, guild halls and shops; U16 hill and
 // mountain dwarf plans name their form. P6-08b 8.5 [D]: U12 a decay-1 street
 // at 10/16; U13 one ruin mark per ruin at C in its ending's colour; U14
-// tunnels 2 screen pixels wide at zoom 12 and 48.
+// tunnels 2 screen pixels wide at zoom 12 and 48. P6-08c r5: U16 also wants
+// the hold's footprint edge in its form's colour; U17 a moved plan with a
+// link names ", moved <d> m" and "; link" at its marker cell, draws the link
+// cased (PLAN_LINK_CASE under PLAN_LINK_CORE) and its box frames the anchor
+// (fails with --expect-link); a steep plan draws its contour rings.
 void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped

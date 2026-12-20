@@ -3,6 +3,8 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cstdint>
+#include <cstdlib>
 #include <exception>
 #include <new>
 #include <span>
@@ -1511,7 +1513,8 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
             const bool trunk = p.kind == d::PART_TRUNK;
             const bool gallery = p.kind == d::PART_TUNNEL && p.use == d::TUNNEL_GALLERY;
             const bool arc = p.kind == d::PART_STREET && p.use == d::STREET_ARC;
-            if (!quad && !trunk && !gallery && !arc) {
+            const bool link_street = p.kind == d::PART_STREET && p.use == d::STREET_LINK;  // P6-08c r5
+            if (!quad && !trunk && !gallery && !arc && !link_street) {
                 continue;
             }
             const std::int64_t reach = std::max<std::int64_t>(1, p.width / 2) + 2;
@@ -1572,6 +1575,10 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
                 text += "; arc";
                 continue;
             }
+            if (link_street) {
+                text += "; link";
+                continue;
+            }
             // Plots: the use word, or the word of the building, and a name.
             std::string word(wi::plan_use_word(p.kind, p.use));
             std::string name;
@@ -1601,6 +1608,34 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
             if (plans_->below(p)) {  // P6-08b 20: "; <use word> (below)"
                 text += " (below)";
             }
+        }
+    }
+    // P6-08c r5: the link of a moved plan runs outside its footprint, from a
+    // gate to the settlement's marker cell: a cell near it names the plan
+    // and "; link" ("; plan: <plan text>; link").
+    const std::vector<std::int64_t> inside = plans_->at_cell(static_cast<std::int32_t>(x), static_cast<std::int32_t>(y));
+    for (const wi::PlanRow& row : plans_->rows()) {
+        if (std::abs(std::int64_t{row.anchor_x} - x) > 32 || std::abs(std::int64_t{row.anchor_y} - y) > 32 ||
+            std::binary_search(inside.begin(), inside.end(), row.id)) {
+            continue;
+        }
+        const wi::PlanPart* lk = plans_->link_of(row.id);
+        if (lk == nullptr) {
+            continue;
+        }
+        const double u = static_cast<double>(mx - (16 * std::int64_t{row.anchor_x} + 8));
+        const double v = static_cast<double>(my - (16 * std::int64_t{row.anchor_y} + 8));
+        const double reach = static_cast<double>(std::max<std::int64_t>(1, lk->width / 2) + 2) + 8.0;  // + half a cell
+        bool close_by = false;
+        for (std::size_t i = 0; i + 1 < lk->points.size() && !close_by; ++i) {
+            const double ax = lk->points[i].u, ay = lk->points[i].v;
+            const double dx = lk->points[i + 1].u - ax, dy = lk->points[i + 1].v - ay, l2 = dx * dx + dy * dy;
+            const double f = l2 > 0.0 ? std::clamp(((u - ax) * dx + (v - ay) * dy) / l2, 0.0, 1.0) : 0.0;
+            const double ex = ax + f * dx - u, ey = ay + f * dy - v;
+            close_by = ex * ex + ey * ey <= reach * reach;
+        }
+        if (close_by) {
+            text += "; plan: " + wi::plan_text(row, *plans_) + "; link";
         }
     }
     return to_godot(text);
@@ -1837,7 +1872,8 @@ godot::Array ViewerModel::get_marker_legend() const {
         for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_legend()) {
             if (r.label == "lot row" || r.label == "access lane" || r.label == "tunnel" || r.label == "hall below" ||
                 r.label == "below" || r.label == "arc" || r.label == "gallery" || r.label == "lots below" ||
-                r.label == "terrace" || r.label == "trunk" || r.label == "tower" || r.label == "shop row") {
+                r.label == "terrace" || r.label == "trunk" || r.label == "tower" || r.label == "shop row" ||
+                r.label == "link" || r.label == "steep ground" || r.label == "hill hold" || r.label == "mountain hold") {
                 row(r.label.c_str(), "land mark", rgb_of(r.colour));
                 ground(land);
             }

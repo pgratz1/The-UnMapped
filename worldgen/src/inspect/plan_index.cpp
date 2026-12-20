@@ -395,7 +395,10 @@ std::vector<std::int64_t> PlanIndex::at_cell(std::int32_t x, std::int32_t y) con
     const std::int64_t mx = 16 * std::int64_t{x} + 8, my = 16 * std::int64_t{y} + 8;
     for (const PlanRow& r : rows_) {
         const std::int64_t reach = std::int64_t{r.radius} * 2 + 64;
-        const std::int64_t dx = mx - (16 * std::int64_t{r.anchor_x} + 8), dy = my - (16 * std::int64_t{r.anchor_y} + 8);
+        // Around C, not the anchor: a moved plan (P6-08c r5) lies up to 240 m
+        // from its anchor, beyond this reach.
+        const std::int64_t dx = mx - (16 * std::int64_t{r.anchor_x} + 8 + r.cx);
+        const std::int64_t dy = my - (16 * std::int64_t{r.anchor_y} + 8 + r.cy);
         if (dx > reach || dx < -reach || dy > reach || dy < -reach) {
             continue;
         }

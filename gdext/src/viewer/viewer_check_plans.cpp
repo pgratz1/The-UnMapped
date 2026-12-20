@@ -112,13 +112,18 @@ std::string hover(ViewerScreen& screen, std::int32_t x, std::int32_t y) {
     return to_utf8(screen.cell_label()->get_text());
 }
 
-// A hover inside a plan's footprint, within 2 cells of its anchor, that
-// holds `want`; the last text read.
+// A hover inside a plan's footprint, within 2 cells of its centre C, that
+// holds `want`; the last text read. (P6-08c r5: C, not the anchor, which a
+// moved plan leaves up to 240 m behind; for any other plan the two lie within
+// 80 m, and the search keeps its old cells by also trying the anchor's.)
 bool hover_holds(ViewerScreen& screen, const wi::PlanIndex& own, const wi::PlanRow& r, const std::string& want,
                  std::string& text) {
+    const std::int32_t c_x = static_cast<std::int32_t>((16 * std::int64_t{r.anchor_x} + 8 + r.cx) / 16);
+    const std::int32_t c_y = static_cast<std::int32_t>((16 * std::int64_t{r.anchor_y} + 8 + r.cy) / 16);
+    for (const auto& [bx, by] : {std::pair{r.anchor_x, r.anchor_y}, std::pair{c_x, c_y}}) {
     for (std::int32_t dy = -2; dy <= 2; ++dy) {
         for (std::int32_t dx = -2; dx <= 2; ++dx) {
-            const std::int32_t x = r.anchor_x + dx, y = r.anchor_y + dy;
+            const std::int32_t x = bx + dx, y = by + dy;
             if (x < 0 || y < 0 || x >= own.map_size() || y >= own.map_size() || !own.inside(r.id, 16 * x + 8, 16 * y + 8)) {
                 continue;
             }
@@ -127,6 +132,7 @@ bool hover_holds(ViewerScreen& screen, const wi::PlanIndex& own, const wi::PlanR
                 return true;
             }
         }
+    }
     }
     return false;
 }
@@ -337,7 +343,7 @@ bool part_hover_holds(ViewerScreen& screen, const wi::PlanRow& r, const wi::Plan
     return false;
 }
 
-// P6-08c 20 and P6-08b 8.5 [D]: U8 to U16.
+// P6-08c 20 and P6-08b 8.5 [D]: U8 to U17.
 void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect,
                        const wi::PlanIndex& own, const wi::PlanIndex& shown, const std::vector<PlanShape>& shapes) {
     namespace d = worldgen::derive;
@@ -597,6 +603,70 @@ void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, 
             expect(named && shown.form(hold->id) == form,
                    to_godot(label) + " p" + to_godot(std::to_string(hold->id)) + " names '" + to_godot(want) + "': " +
                        to_godot(text));
+            // P6-08c r5: the hold's footprint is edged in its form's colour.
+            const wi::Rgb want_edge = wi::plan_hold_colour(form);
+            const bool edged = std::any_of(shapes.begin(), shapes.end(), [&](const PlanShape& sh) {
+                return sh.plan == hold->id && sh.part_kind == d::PART_FOOTPRINT && sh.kind == PlanShape::Kind::line &&
+                       sh.colour.r == want_edge.r && sh.colour.g == want_edge.g && sh.colour.b == want_edge.b;
+            });
+            expect(edged, to_godot(label) + " p" + to_godot(std::to_string(hold->id)) + " has its form's footprint edge");
+        }
+    }
+    // U17 (P6-08c r5): a moved plan (sliver 1 to 4) with a link: the
+    // settlement's marker cell (the anchor) names the plan with ", moved <d>
+    // m" and "; link"; the link is drawn as a road leading in (a casing in
+    // PLAN_LINK_CASE 2 m wider than a core in PLAN_LINK_CORE); the plan's box
+    // frames the anchor. A steep plan (sliver 2), when there is one, draws its
+    // three contour rings.
+    {
+        const wi::PlanRow* moved = nullptr;
+        const wi::PlanPart* lk = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.sliver >= d::SLIVER_MOVED && r.sliver <= d::SLIVER_FORCED && own.link_of(r.id) != nullptr) {
+                moved = &r;
+                lk = own.link_of(r.id);
+                break;
+            }
+        }
+        if (witness(moved != nullptr, options.expect_link, "U17 a moved plan with a link")) {
+            const std::string id = std::to_string(moved->id);
+            const std::string want = ", moved " + std::to_string(own.moved_m(moved->id)) + " m";
+            const std::string text = hover(screen, moved->anchor_x, moved->anchor_y);
+            const bool named = text.find(want) != std::string::npos && text.find("; link") != std::string::npos &&
+                               shown.sliver(moved->id) == moved->sliver && shown.link_of(moved->id) != nullptr;
+            const auto drawn = [&](wi::Rgb c, float w) {
+                return std::any_of(shapes.begin(), shapes.end(), [&](const PlanShape& sh) {
+                    return sh.plan == moved->id && sh.seq == lk->seq && sh.part_kind == d::PART_STREET &&
+                           sh.kind == PlanShape::Kind::line && sh.colour.r == c.r && sh.colour.g == c.g &&
+                           sh.colour.b == c.b && std::abs(sh.width_m - w) < 0.01F;
+                });
+            };
+            const auto lw = static_cast<float>(lk->width);
+            const bool cased = drawn(wi::PLAN_LINK_CASE, lw + 2.0F) && drawn(wi::PLAN_LINK_CORE, lw);
+            const wi::PlanBox box = wi::plan_box(*moved, own);
+            const std::int64_t ax = 16 * std::int64_t{moved->anchor_x} + 8, ay = 16 * std::int64_t{moved->anchor_y} + 8;
+            const bool framed = box.x0 <= ax - 48 && box.y0 <= ay - 48 && box.x0 + box.side >= ax + 48 &&
+                                box.y0 + box.side >= ay + 48;
+            expect(named && cased && framed,
+                   "U17 moved plan p" + to_godot(id) + " (sliver " + to_godot(std::to_string(moved->sliver)) +
+                       "): hover names '" + to_godot(want) + "' and '; link' (" + (named ? "yes" : "no") +
+                       "), link cased (" + (cased ? "yes" : "no") + "), box frames the anchor (" +
+                       (framed ? "yes" : "no") + "): " + to_godot(text));
+        }
+        const wi::PlanRow* steep = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.sliver == d::SLIVER_STEEP && !own.parts(r.id).empty()) {
+                steep = &r;
+                break;
+            }
+        }
+        if (witness(steep != nullptr, false, "U17 a steep plan")) {
+            const auto rings = std::count_if(shapes.begin(), shapes.end(), [&](const PlanShape& sh) {
+                return sh.plan == steep->id && sh.part_kind == d::PART_FOOTPRINT && sh.kind == PlanShape::Kind::line &&
+                       sh.colour.r == wi::PLAN_STEEP.r && sh.colour.g == wi::PLAN_STEEP.g && sh.colour.b == wi::PLAN_STEEP.b;
+            });
+            expect(rings >= 3, "U17 steep plan p" + to_godot(std::to_string(steep->id)) + " draws its contour rings (" +
+                                   to_godot(std::to_string(rings)) + " dashes)");
         }
     }
 }

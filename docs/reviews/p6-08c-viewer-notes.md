@@ -139,3 +139,26 @@ For section 20 (viewer): the hover texts as listed above; the `Veil` box; U6 ame
 90 at 512 (flags `--expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms`), U11, U13
 and U14 required only when the world holds a witness; the scan witnesses of `scan_check_worlds.sh`; no check world
 added or changed (90, 272, 161, 39 and the ferry and ruin-books worlds).
+
+## The sliver rule (spec r5 10.16; integration notes 12.6)
+
+Drawing and viewer only; no world byte moves (`world-hashes.sh expect linux-gcc-release`: 23 ok).
+
+| Thing | Drawing (`render --plan` and the viewer alike) |
+| --- | --- |
+| link street (kind 5, use 8) | a road leading in, P6-03's road style at street width: a core in `PLAN_LINK_CORE` (250, 236, 196) over a casing 2 m wider in `PLAN_LINK_CASE` (58, 34, 16); drawn also in ruins (street16, or dotted at 8/16 where the streets are gone). Legend row `link` with a cased swatch; key row `link`; hover `; link` |
+| link bridge (kind 6, use 8) | the same core over `PLAN_LINK_BRIDGE_CASE` (24, 20, 18), as P6-03 draws a road's bridge |
+| moved plan (sliver 1 to 4) | marker unchanged at the anchor. `plan_box` now holds the anchor: when the anchor lies beyond max r_k from C, the box is the smallest square, centred on the union, holding C +- (max r_k + 48) and the anchor +- 48 (unmoved plans keep their box). Hover from `plan_text` (`, moved <d> m`); a cell near the link outside the footprint, the marker cell included, reads `; plan: <plan text>; link` |
+| steep plan (sliver 2) | three contour rings (`plan_steep_rings`: the footprint drawn toward C at 1/4, 2/4, 3/4), thin dashed `PLAN_STEEP` (230, 205, 135) at 12/16 (faint on light ground) over the footprint fill, under districts; legend row `steep ground` |
+| hill / mountain dwarf hold (item 4) | the footprint edged 2 px at 14/16 in `PLAN_HOLD_HILL` (95, 130, 50) or `PLAN_HOLD_MOUNTAIN` (75, 85, 135) (`plan_hold_colour`); legend rows `hill hold`, `mountain hold` |
+| local guild hall in the viewer (item 4) | now hatched as in `render --plan`: diagonal 1 px lines every 2 m at 8/16, clipped to the plot |
+
+A library fix on the way: `PlanIndex::at_cell` pre-filtered plans by a reach around the anchor, so a moved plan (seed 90's p40, moved 160 m) was never found by a hover inside its footprint and check U10 failed. The filter now measures from C. The check's `hover_holds` searches around C as well as the anchor.
+
+Checks: U16 also wants the form's footprint edge; new U17 (`--expect-link`, on seed 90, which holds two moved plans with a link, so no check world was added): a moved plan's marker cell names `, moved <d> m` and `; link`, the link is drawn cased with the right widths and colours, and `plan_box` frames the anchor; a steep plan, when there is one, draws its rings (seed 272: p61, 105 dashes). Scan witnesses `link` and `steep_plan`.
+
+Runs (`linux-gcc-release` with the extension and Terrain3D, loaded machine): `ctest -R 'gdext-|plans|markers|partition' -LE slow -j 3` 26 of 26 in 507 s (headless check 96 s, terrain check 408 s); lint 0 findings; `world-hashes.sh expect` 23 ok.
+
+Pictures: `~/.cache/the-unmapped/out/p6-08c/viewer2/png/s<seed>-<settlement>.png` at scale 4 (the eight plans of 12.4).
+
+Weak points: the square box of a far-moved plan is mostly empty map (40/67: 1272 px for a 79 m plan); the legend panel may cover the link's outer end (32/123); the steep rings are concentric about C and say nothing of which way the ground falls; no check world holds a link bridge.

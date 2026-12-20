@@ -611,6 +611,9 @@ run_step("generate seed ${_ruin_books_seed}, map size 512" "${WORLDGEN_CLI}" gen
 # great_building, governing_house, guild_hall, shop_row, hill_hold,
 # mountain_hold), so its run adds --expect-veil --expect-below-lots
 # --expect-great --expect-governed --expect-dwarf-forms; no check world was added.
+# P6-08c r5 (0.56.0, the sliver rule): seed 90 holds two moved plans with a
+# link (scan word link), so its run adds --expect-link (U17); seed 272 holds
+# the steep plans U17 notes.
 
 # --- 3. Import, 4. viewer checks ----------------------------------------------
 # 4e. Cast-out world (P5-11a 10.1): seed 43 until 0.36.0; from FA-03 to FA-04a
@@ -660,7 +663,7 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-sites --expect-tomb --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-burial-offset
     --expect-den --expect-lesser --expect-rock --expect-plans --expect-lots
-    --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms ${_hooks_90})
+    --expect-veil --expect-below-lots --expect-great --expect-governed --expect-dwarf-forms --expect-link ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-site-group --expect-plundered ${_hooks_272})

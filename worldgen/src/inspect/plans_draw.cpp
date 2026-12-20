@@ -312,7 +312,9 @@ std::vector<PlanLegendRow> plan_legend() {
                                       {"arc", STREET},              {"gallery", PLAN_TUNNEL},
                                       {"lots below", PLAN_BELOW},   {"terrace", PLAN_TERRACE},
                                       {"trunk", PLAN_TRUNK},        {"tower", PLAN_TOWER},
-                                      {"shop row", PLAN_SHOP}};
+                                      {"shop row", PLAN_SHOP},      {"link", PLAN_LINK_CORE},
+                                      {"steep ground", PLAN_STEEP}, {"hill hold", PLAN_HOLD_HILL},
+                                      {"mountain hold", PLAN_HOLD_MOUNTAIN}};
     for (PlanLegendRow& r : plan_plot_legend()) {
         out.push_back(std::move(r));
     }
@@ -327,12 +329,42 @@ std::vector<PlanLegendRow> plan_legend() {
 }
 
 PlanBox plan_box(const PlanRow& row, const PlanIndex& index) {
-    const std::int64_t h = max_ray(row, index.parts(row.id)) + 48;
+    const std::int64_t r = max_ray(row, index.parts(row.id));
+    const std::int64_t h = r + 48;
+    const std::int64_t ox = 16 * std::int64_t{row.anchor_x} + 8, oy = 16 * std::int64_t{row.anchor_y} + 8;
     PlanBox b;
-    b.x0 = 16 * std::int64_t{row.anchor_x} + 8 + row.cx - h;
-    b.y0 = 16 * std::int64_t{row.anchor_y} + 8 + row.cy - h;
+    b.x0 = ox + row.cx - h;
+    b.y0 = oy + row.cy - h;
     b.side = 2 * h;
+    if (derive::plan_isqrt(derive::plan_len2(PlanVec{row.cx, row.cy})) <= r) {
+        return b;  // the anchor lies inside C +- h
+    }
+    // P6-08c r5: a moved plan; the square that holds C +- h and the anchor +- 48.
+    const std::int64_t x0 = std::min(b.x0, ox - 48), x1 = std::max(b.x0 + b.side, ox + 48);
+    const std::int64_t y0 = std::min(b.y0, oy - 48), y1 = std::max(b.y0 + b.side, oy + 48);
+    b.side = std::max(x1 - x0, y1 - y0);
+    b.x0 = x0 - (b.side - (x1 - x0)) / 2;
+    b.y0 = y0 - (b.side - (y1 - y0)) / 2;
     return b;
+}
+
+Rgb plan_hold_colour(std::int64_t form) noexcept {
+    return form == 1 ? PLAN_HOLD_HILL : (form == 2 ? PLAN_HOLD_MOUNTAIN : PLAN_OUTLINE);
+}
+
+std::vector<std::vector<PlanPoint>> plan_steep_rings(const std::vector<PlanPoint>& footprint, PlanPoint c) {
+    std::vector<std::vector<PlanPoint>> out;
+    for (std::int64_t k = 1; k <= 3; ++k) {
+        std::vector<PlanPoint> ring;
+        ring.reserve(footprint.size());
+        for (const PlanPoint& v : footprint) {
+            const std::int64_t du = std::int64_t{v.u} - c.u, dv = std::int64_t{v.v} - c.v;
+            ring.push_back(PlanPoint{static_cast<std::int32_t>(c.u + derive::plan_rnd(du * k, 4)),
+                                     static_cast<std::int32_t>(c.v + derive::plan_rnd(dv * k, 4))});
+        }
+        out.push_back(std::move(ring));
+    }
+    return out;
 }
 
 bool plan_governing_plot(int use) noexcept {
@@ -455,7 +487,7 @@ std::string_view plot_legend_label(int use) noexcept {
 }
 
 bool is_line_row(std::string_view l) noexcept {
-    return l == "river" || l == "street" || l == "bridge" || l == "wall" || l == "gate" || l == "access lane" ||
+    return l == "steep ground" || l == "river" || l == "street" || l == "bridge" || l == "wall" || l == "gate" || l == "access lane" ||
            l == "tunnel" || l == "arc" || l == "gallery" || l == "terrace" || l == "quay or landing" || l == "road";
 }
 
@@ -478,11 +510,13 @@ std::vector<PlanPanelRow> plan_panel_rows(const PlanIndex& index, std::int64_t p
             case derive::PART_SURFACE: add("surface"); break;
             case derive::PART_WALL: add("wall"); break;
             case derive::PART_GATE: add("gate"); break;
-            case derive::PART_BRIDGE: add("bridge"); break;
+            case derive::PART_BRIDGE: add(p.use == derive::STREET_LINK ? "link" : "bridge"); break;
             case derive::PART_QUAY:
             case derive::PART_LANDING: add("quay or landing"); break;
             case derive::PART_STREET:
-                add(p.use == derive::STREET_ACCESS ? "access lane" : (p.use == derive::STREET_ARC ? "arc" : "street"));
+                add(p.use == derive::STREET_ACCESS
+                        ? "access lane"
+                        : (p.use == derive::STREET_ARC ? "arc" : (p.use == derive::STREET_LINK ? "link" : "street")));
                 break;
             case derive::PART_TUNNEL: add(p.use == derive::TUNNEL_GALLERY ? "gallery" : "tunnel"); break;
             case derive::PART_TERRACE: add("terrace"); break;
@@ -519,6 +553,16 @@ std::vector<PlanPanelRow> plan_panel_rows(const PlanIndex& index, std::int64_t p
             default: break;
         }
     }
+    if (const PlanRow* row = index.row(plan); row != nullptr && !index.parts(plan).empty()) {  // P6-08c r5
+        if (row->sliver == derive::SLIVER_STEEP) {
+            add("steep ground");
+        }
+        if (row->form == 1) {
+            add("hill hold");
+        } else if (row->form == 2) {
+            add("mountain hold");
+        }
+    }
     if (river_drawn) {
         add("river");
     }
@@ -539,6 +583,10 @@ std::vector<PlanPanelRow> plan_panel_rows(const PlanIndex& index, std::int64_t p
             row.colour = lot_colour;
         } else if (r.label == "guild hall") {
             row.swatch = PlanSwatch::hatch;
+        } else if (r.label == "link") {
+            row.swatch = PlanSwatch::cased;
+        } else if (r.label == "hill hold" || r.label == "mountain hold") {
+            row.swatch = PlanSwatch::ring;
         }
         out.push_back(std::move(row));
     }
@@ -695,6 +743,18 @@ Drawn draw_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::
             dr.foot_y1 = std::max(dr.foot_y1, py);
         }
     });
+    // P6-08c r5: a hill or mountain hold's footprint edge; a steep plan's contour rings.
+    pass(derive::PART_FOOTPRINT, [&](const PlanPart& p) {
+        if (row->form == 1 || row->form == 2) {
+            cv.stroke(closed(to_vecs(p.points)), 2, plan_hold_colour(row->form), PLAN_HOLD_EDGE16, every);
+        }
+        if (row->sliver == derive::SLIVER_STEEP) {
+            for (const std::vector<PlanPoint>& ring : plan_steep_rings(p.points, PlanPoint{row->cx, row->cy})) {
+                cv.stroke(closed(to_vecs(ring)), thin, PLAN_STEEP, PLAN_STEEP_ALPHA16,
+                          [](std::int64_t i) { return derive::plan_mod(i, 6) < 4; });
+            }
+        }
+    });
     pass(derive::PART_SURFACE, [&](const PlanPart& p) { cv.fill(to_vecs(p.points), SURFACE, 6, false); });
     pass(derive::PART_DISTRICT, [&](const PlanPart& p) {
         const std::vector<PlanVec> poly = to_vecs(p.points);
@@ -754,6 +814,18 @@ Drawn draw_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::
         }
     });
     pass(derive::PART_STREET, [&](const PlanPart& p) {
+        if (p.use == derive::STREET_LINK) {  // P6-08c r5: a road leading in, cased like P6-03's roads
+            const std::vector<PlanVec> pts = to_vecs(p.points);
+            const std::int64_t a = st.streets ? st.street16 : 8;
+            if (st.street_dotted || !st.streets) {
+                cv.line(pts, p.width + 2, PLAN_LINK_CASE, a, dashed);
+                cv.line(pts, p.width, PLAN_LINK_CORE, a, dashed);
+            } else {
+                cv.line(pts, p.width + 2, PLAN_LINK_CASE, a, every);
+                cv.line(pts, p.width, PLAN_LINK_CORE, a, every);
+            }
+            return;
+        }
         if (!st.streets) {
             return;
         }
@@ -773,7 +845,14 @@ Drawn draw_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::
             cv.line(pts, p.width, colour, st.street16, every);
         }
     });
-    pass(derive::PART_BRIDGE, [&](const PlanPart& p) { cv.line(to_vecs(p.points), p.width, BRIDGE, 16, every); });
+    pass(derive::PART_BRIDGE, [&](const PlanPart& p) {
+        if (p.use == derive::STREET_LINK) {  // P6-08c r5: the link's bridge, a road bridge of P6-03
+            cv.line(to_vecs(p.points), p.width + 2, PLAN_LINK_BRIDGE_CASE, 16, every);
+            cv.line(to_vecs(p.points), p.width, PLAN_LINK_CORE, 16, every);
+            return;
+        }
+        cv.line(to_vecs(p.points), p.width, BRIDGE, 16, every);
+    });
     pass(derive::PART_WALL, [&](const PlanPart& p) {
         const std::int64_t mod = st.wall_mod, keep = st.wall_keep_lt;
         cv.line(to_vecs(p.points), p.width, WALL, 16,
@@ -975,6 +1054,10 @@ PlanPicture render_plan_picture(const PlanIndex& index, std::int64_t plan, std::
                     }
                 }
                 frame(sx, sy, box, box, 1, PLAN_LOT_OUTLINE);
+                break;
+            case PlanSwatch::cased:
+                rect(sx, sy + 2 * f, box, 4 * f, PLAN_LINK_CASE, 16);
+                rect(sx, sy + 3 * f, box, 2 * f, PLAN_LINK_CORE, 16);
                 break;
             case PlanSwatch::cross:
                 for (std::int64_t t = 0; t < box; ++t) {

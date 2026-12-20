@@ -522,6 +522,7 @@ private:
     bool check_expect_great_ = false;
     bool check_expect_governed_ = false;
     bool check_expect_dwarf_forms_ = false;
+    bool check_expect_link_ = false;  // P6-08c r5: U17
     bool check_expect_ruin_books_ = false;  // P6-06a 4.1
     bool check_expect_sites_ = false;  // P6-04 17
     bool check_expect_tomb_ = false;

@@ -133,6 +133,58 @@ struct Builder {
         }
     }
 
+    // Diagonal hatch lines (u + v constant, every 2 m) across a convex
+    // polygon, 1 screen pixel, dark at 8/16: the viewer's form of the
+    // guild hall's hatching in render --plan.
+    void hatch(const PlanRow& row, const PlanPart& part, const std::vector<PlanVec>& poly) const {
+        if (poly.size() < 3U) {
+            return;
+        }
+        double lo = 0.0, hi = 0.0, orient = 0.0;
+        for (std::size_t i = 0; i < poly.size(); ++i) {
+            const PlanVec a = poly[i], b = poly[(i + 1) % poly.size()];
+            const auto sum = static_cast<double>(a.x + a.y);
+            lo = i == 0 ? sum : std::min(lo, sum);
+            hi = i == 0 ? sum : std::max(hi, sum);
+            orient += static_cast<double>(a.x) * static_cast<double>(b.y) - static_cast<double>(b.x) * static_cast<double>(a.y);
+        }
+        if (orient == 0.0) {
+            return;
+        }
+        const double sg = orient > 0.0 ? 1.0 : -1.0;
+        for (double c = std::ceil(lo / 2.0) * 2.0; c <= hi; c += 2.0) {
+            // the points (t, c - t) inside every edge's half-plane
+            double t0 = -1e18, t1 = 1e18;
+            for (std::size_t i = 0; i < poly.size() && t0 <= t1; ++i) {
+                const PlanVec a = poly[i], b = poly[(i + 1) % poly.size()];
+                const auto ex = static_cast<double>(b.x - a.x), ey = static_cast<double>(b.y - a.y);
+                const auto ax = static_cast<double>(a.x), ay = static_cast<double>(a.y);
+                // cross(b - a, p - a) = A - B t
+                const double A = ex * (c - ay) + ey * ax, B = ex + ey;
+                if (sg * B == 0.0) {
+                    if (sg * A < 0.0) {
+                        t1 = t0 - 1.0;
+                    }
+                } else if (sg * B > 0.0) {
+                    t1 = std::min(t1, A / B);
+                } else {
+                    t0 = std::max(t0, A / B);
+                }
+            }
+            if (t1 - t0 < 0.5) {
+                continue;
+            }
+            PlanShape s = base(row, part, PlanShape::Kind::line, Rgb{40, 40, 40}, 0.5F);
+            s.width_px = 1.0F;
+            for (const double t : {t0, t1}) {
+                s.x.push_back(static_cast<float>(row.anchor_x) + 0.5F + static_cast<float>(t / 16.0));
+                s.y.push_back(static_cast<float>(row.anchor_y) + 0.5F + static_cast<float>((c - t) / 16.0));
+            }
+            set_bounds(s);
+            out.push_back(std::move(s));
+        }
+    }
+
     void part_shapes(const PlanRow& row, const PlanPart& p, int decay, const std::vector<PlanVec>& surface) const;
 };
 
@@ -186,6 +238,20 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
     switch (p.kind) {
         case d::PART_FOOTPRINT:
             fill(row, p, poly, wi::PLAN_FOOTPRINT, 3);
+            // P6-08c r5: a hill or mountain hold's edge; a steep plan's contour rings.
+            if (row.form == 1 || row.form == 2) {
+                line(row, p, closed(poly), wi::plan_hold_colour(row.form), wi::PLAN_HOLD_EDGE16, 0.0F, 2.0F);
+            }
+            if (row.sliver == d::SLIVER_STEEP) {
+                for (const std::vector<wi::PlanPoint>& ring : wi::plan_steep_rings(p.points, wi::PlanPoint{row.cx, row.cy})) {
+                    std::vector<PlanVec> rp;
+                    for (const wi::PlanPoint& q : ring) {
+                        rp.push_back(PlanVec{q.u, q.v});
+                    }
+                    runs(row, p, closed(rp), wi::PLAN_STEEP, wi::PLAN_STEEP_ALPHA16, 0.0F, 1.0F, false,
+                         [](std::int64_t i) { return d::plan_mod(i, 6) < 4; });
+                }
+            }
             break;
         case d::PART_SURFACE:
             fill(row, p, poly, wi::PLAN_SURFACE, 6);
@@ -258,6 +324,18 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             break;
         }
         case d::PART_STREET: {
+            if (p.use == d::STREET_LINK) {  // P6-08c r5: a road leading in, cased like P6-03's roads
+                const auto w = static_cast<float>(p.width);
+                const int a = st.streets ? st.street16 : 8;
+                if (st.street_dotted || !st.streets) {
+                    runs(row, p, poly, wi::PLAN_LINK_CASE, a, w + 2.0F, 0.0F, true, dashed);
+                    runs(row, p, poly, wi::PLAN_LINK_CORE, a, w, 0.0F, true, dashed);
+                } else {
+                    line(row, p, poly, wi::PLAN_LINK_CASE, a, w + 2.0F, 0.0F);
+                    line(row, p, poly, wi::PLAN_LINK_CORE, a, w, 0.0F);
+                }
+                break;
+            }
             if (!st.streets) {
                 break;
             }
@@ -278,6 +356,11 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             break;
         }
         case d::PART_BRIDGE:
+            if (p.use == d::STREET_LINK) {  // P6-08c r5: the link's bridge
+                line(row, p, poly, wi::PLAN_LINK_BRIDGE_CASE, 16, static_cast<float>(p.width) + 2.0F, 0.0F);
+                line(row, p, poly, wi::PLAN_LINK_CORE, 16, static_cast<float>(p.width), 0.0F);
+                break;
+            }
             line(row, p, poly, wi::PLAN_BRIDGE, 16, static_cast<float>(p.width), 0.0F);
             break;
         case d::PART_WALL: {
@@ -312,6 +395,9 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             }
             if (st.plots_filled) {
                 fill(row, p, poly, colour, st.plot16);
+                if (p.use == d::PLOT_GUILD_HALL) {  // P6-08d: hatched as in render --plan
+                    hatch(row, p, poly);
+                }
             }
             if (wi::plan_governing_plot(p.use)) {  // P6-08d: the governing plots read first
                 line(row, p, closed(poly), wi::PLAN_GOVERNING_EDGE, st.plots_filled ? st.plot16 : 8, 0.0F, 2.0F);

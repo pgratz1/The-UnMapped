@@ -191,6 +191,10 @@ private:
 // --- 21: drawing ---------------------------------------------------------------------------------
 inline constexpr std::uint32_t MIN_PLAN_SCALE = 1, MAX_PLAN_SCALE = 8, DEFAULT_PLAN_SCALE = 2;
 // The box of a plan in map metres: C +- (max r_k + 48), as (x0, y0, side).
+// P6-08c r5: when the anchor (the settlement's marker cell, plan point
+// (0, 0)) lies farther than max r_k from C (a moved plan), the box is the
+// smallest square, centred on the union, that holds C +- (max r_k + 48) and
+// the anchor +- 48, so the picture frames the plan, its link and its anchor.
 struct PlanBox {
     std::int64_t x0 = 0, y0 = 0, side = 0;
 };
@@ -252,6 +256,22 @@ inline constexpr Rgb PLAN_PLOT_GOV{160, 70, 55}, PLAN_PLOT_GUILD_HALL{175, 135, 
 // (11; veil solid, welcome dashed); the ruin marks by ending (8.5 (b)).
 inline constexpr Rgb PLAN_GOVERNING_EDGE{30, 20, 15}, PLAN_VEIL{150, 70, 170}, PLAN_VEIL_WELCOME{190, 140, 210};
 inline constexpr Rgb PLAN_RUIN_VIOLENT{170, 40, 30}, PLAN_RUIN_BLIGHT{110, 130, 60}, PLAN_RUIN_LEFT{110, 110, 110};
+// P6-08c r5 (drawing of the sliver rule): the link street (street and
+// bridge use 8) is a road leading in, in the road style of P6-03 at its
+// street width: a core in PLAN_LINK_CORE over a casing 2 m wider in
+// PLAN_LINK_CASE (PLAN_LINK_BRIDGE_CASE on a bridge). It is drawn also in a
+// ruin (at street16, or 8/16 dotted where the streets are gone). A steep plan
+// (sliver 2) carries the contour rings of plan_steep_rings, thin and dashed in
+// PLAN_STEEP; a hill or mountain dwarf hold (form 1, 2) has its footprint
+// edged 2 px in PLAN_HOLD_HILL or PLAN_HOLD_MOUNTAIN.
+inline constexpr Rgb PLAN_LINK_CORE{250, 236, 196}, PLAN_LINK_CASE{58, 34, 16}, PLAN_LINK_BRIDGE_CASE{24, 20, 18};
+inline constexpr Rgb PLAN_STEEP{230, 205, 135}, PLAN_HOLD_HILL{95, 130, 50}, PLAN_HOLD_MOUNTAIN{75, 85, 135};
+inline constexpr int PLAN_STEEP_ALPHA16 = 12, PLAN_HOLD_EDGE16 = 14;
+// The edge colour of a hold of form 1 or 2 (PLAN_OUTLINE otherwise).
+[[nodiscard]] Rgb plan_hold_colour(std::int64_t form) noexcept;
+// The contour rings of a steep plan: the footprint drawn toward C, each
+// vertex V at C + rnd(k (V - C) / 4) for k = 1, 2, 3 (integer only).
+[[nodiscard]] std::vector<std::vector<PlanPoint>> plan_steep_rings(const std::vector<PlanPoint>& footprint, PlanPoint c);
 // Things below ground (halls below, below lot rows, the below district) are
 // a light tone at PLAN_BELOW_FILL16 / 16 under their dashed outline (8.5,
 // P6-08d: "outline plus a lighter tone"); the below district at 3/16.
@@ -302,12 +322,14 @@ struct PlanLegendRow {
 [[nodiscard]] std::vector<PlanLegendRow> plan_plot_legend();
 // Every row of 21: the parts, the plot rows, `road` and the races; P6-08b
 // 8.2 adds `lot row`, `access lane`, `tunnel`, `hall below` and `below`
-// after `gate`.
+// after `gate`; P6-08c r5 adds `link`, `steep ground`, `hill hold` and
+// `mountain hold` after `shop row`.
 [[nodiscard]] std::vector<PlanLegendRow> plan_legend();
 // 8.5 (d): how a legend row's swatch is drawn: a filled box, a 2 px line
 // across the box, an outlined box with a light fill (things below ground), an
 // outlined box (veil rings), a hatched box (guild halls) or a cross (the ruin mark).
-enum class PlanSwatch : std::uint8_t { fill = 0, line = 1, below = 2, ring = 3, hatch = 4, cross = 5 };
+// P6-08c r5: cased, a line in PLAN_LINK_CORE over a wider one in PLAN_LINK_CASE (the link).
+enum class PlanSwatch : std::uint8_t { fill = 0, line = 1, below = 2, ring = 3, hatch = 4, cross = 5, cased = 6 };
 struct PlanPanelRow {
     std::string label;
     Rgb colour;
