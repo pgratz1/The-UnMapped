@@ -5,7 +5,7 @@ Validation specialist (Sonnet 5.5), 2026-12-20. Branch `p6/08c-kit-character`, h
 ## Lead's gate results (on 8ece23e7 unless noted)
 
 - builds: five Linux presets, no warnings as errors; full default suite linux-gcc-release 209/209 (2,994 s, with the viewer and terrain checks); linux-clang-asan 203/204, the one failure `worldgen-tests-plans-p608c-golden` (std::clamp with r_max below r_min in hand grid c21, fixed in 74cc79c2); plans/golden/partition entries: linux-clang-release 38/38, linux-gcc-debug and linux-clang-debug 37/38 (same failure); slow plans entries 2/3 (the retired P6-08 2048 scan, fixed in 74cc79c2); `world-hashes.sh local` 23 cases identical over five presets; `expect` 23 ok; lint 0 findings.
-- rerun at 74cc79c2: <to be filled by the lead>
+- rerun at 74cc79c2 (lead): the plans, golden and partition entries pass on all five Linux presets (38/38 each), the three slow plans entries pass, `world-hashes.sh local` gives 23 cases identical over five presets, `expect` 23 ok, lint 0 findings. The full sanitizer suite was not rerun for the one-line change.
 
 ## Measurements
 
@@ -68,7 +68,7 @@ Generate rc 0, `report --db` rc 0, 128.65 s user + 1.14 s sys (61.2 s wall). `[p
 3. PC16 (seats and governing houses by the square) is 88.5% and 88.3% against the open 90%; governing houses alone are 97.4% and 97.2%.
 4. PC21's poorest largest plan in A is seed 48 settlement 73 (square 1, civic uses 2, dwellings 8), below the 3 and 20 of the bound on both counts; in B seed 139 settlement 80 has 3 civic uses and 35 dwellings.
 5. PC15's "governed from a seat or old seat" is 19.6% and 19.9% of cities and fortresses (reported, no bound).
-6. Seed 0 costs 3.8 s more processor time than at 0.55.0 in this run (see the note on timing); not a confirmed regression.
+6. Seed 0 costs 3.8 s more processor time than at 0.55.0 in this run (see the note on timing); not a confirmed regression. Lead's follow-up: the difference is the build, not the generator. The 0.56.0 tree used here was configured with the Godot extension on, which builds `worldgen` position independent; a 0.56.0 build without the extension takes 27.03 s against 27.00 s for 0.55.0, back to back on a quiet machine (identical world file), so PN12 holds (+0.03 s against 1.0 s). The same position-independent build takes 30.6 s up to the `rock` stage, before `plans` runs.
 
 ## What was not run
 
