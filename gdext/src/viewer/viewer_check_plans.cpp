@@ -212,9 +212,9 @@ void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, 
             godot::UtilityFunctions::print("U5 note: the world has no standing civic plot");
         }
     }
-    // U6: a below plot draws no fill, only its outline (and its hover says "(below)").
+    // U6: a below plot draws a light tint and a dashed outline (P6-08d; was no fill, only its outline).
     {
-        std::size_t below = 0, filled = 0, outlined = 0;
+        std::size_t below = 0, filled = 0, outlined = 0, strong = 0;
         for (const wi::PlanRow& r : shown.rows()) {
             for (const wi::PlanPart& p : shown.parts(r.id)) {
                 if (p.kind != d::PART_PLOT || !shown.below(p)) {
@@ -224,6 +224,10 @@ void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, 
                 for (const PlanShape& sh : shapes) {
                     if (sh.plan == r.id && sh.seq == p.seq && sh.part_kind == d::PART_PLOT) {
                         filled += sh.kind == PlanShape::Kind::fill ? 1U : 0U;
+                        strong += sh.kind == PlanShape::Kind::fill &&
+                                          sh.alpha > static_cast<float>(wi::PLAN_BELOW_FILL16) / 16.0F + 0.001F
+                                      ? 1U
+                                      : 0U;
                         outlined += sh.kind == PlanShape::Kind::line ? 1U : 0U;
                     }
                 }
@@ -232,10 +236,12 @@ void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, 
         if (below == 0) {
             godot::UtilityFunctions::print("U6 note: the world has no plot below ground");
         } else {
-            expect(filled == 0 && outlined == below,
-                   "U6 the " + to_godot(std::to_string(below)) + " plots below ground draw no fill (" +
-                       to_godot(std::to_string(filled)) + ") and one outline each (" +
-                       to_godot(std::to_string(outlined)) + ")");
+            // P6-08d (8.5): a light tint (one fill shape at PLAN_BELOW_FILL16 / 16 at most) under a dashed outline.
+            expect(filled <= below && strong == 0 && outlined >= below,
+                   "U6 the " + to_godot(std::to_string(below)) + " plots below ground draw only a light tint (" +
+                       to_godot(std::to_string(filled)) + " fills, " + to_godot(std::to_string(strong)) +
+                       " stronger than " + to_godot(std::to_string(wi::PLAN_BELOW_FILL16)) +
+                       "/16) and a dashed outline (" + to_godot(std::to_string(outlined)) + " dashes)");
         }
     }
     // L-B12: at the plan zoom no river line of the map is drawn inside a plan
@@ -315,6 +321,282 @@ void check_plans_p608b(ViewerScreen& screen, const ViewerCheckOptions& options, 
                                     to_godot(std::to_string(ruin->decay)) + ") draws walls over " +
                                     to_godot(std::to_string(static_cast<std::int64_t>(now))) + " m2 against " +
                                     to_godot(std::to_string(static_cast<std::int64_t>(whole))) + " at decay 0");
+        }
+    }
+}
+
+// A hover over a cell of a part (plot_cells) that holds `want`; the last text read.
+bool part_hover_holds(ViewerScreen& screen, const wi::PlanRow& r, const wi::PlanPart& p, const std::string& want,
+                      std::string& text) {
+    for (const auto& [x, y] : plot_cells(r, p)) {
+        text = hover(screen, x, y);
+        if (text.find(want) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
+// P6-08c 20 and P6-08b 8.5 [D]: U8 to U16.
+void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect,
+                       const wi::PlanIndex& own, const wi::PlanIndex& shown, const std::vector<PlanShape>& shapes) {
+    namespace d = worldgen::derive;
+    const auto note = [](const std::string& text) { godot::UtilityFunctions::print(to_godot(text)); };
+    const auto witness = [&](bool found, bool required, const std::string& label) {
+        if (!found) {
+            expect(!required, to_godot(label + ": no witness in this world"));
+            if (!required) {
+                note(label + " note: the world has no witness");
+            }
+        }
+        return found;
+    };
+    // U8: a veiled plan names its veil; PlanIndex::veil agrees; two veil rings are drawn.
+    {
+        const wi::PlanRow* veiled = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.veil > 0 && !own.parts(r.id).empty()) {
+                veiled = &r;
+                break;
+            }
+        }
+        if (witness(veiled != nullptr, options.expect_veil, "U8 a veiled plan")) {
+            std::string text;
+            const std::string want = ", veiled " + std::to_string(veiled->veil) + " m";
+            const bool named = hover_holds(screen, own, *veiled, want, text);
+            std::size_t rings = 0;
+            for (const PlanShape& sh : shapes) {
+                rings += sh.plan == veiled->id && sh.veil ? 1U : 0U;
+            }
+            expect(named && shown.veil(veiled->id) == veiled->veil && rings == 2U,
+                   "U8 plan p" + to_godot(std::to_string(veiled->id)) + " names '" + to_godot(want) + "' and draws " +
+                       to_godot(std::to_string(rings)) + " veil rings: " + to_godot(text));
+        }
+    }
+    // U9: a dwarf plan counts its lots below; a below lot row's hover; light tone and dashed outline only.
+    {
+        const wi::PlanRow* hold = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (own.lots_below(r.id) > 0 && own.race_key(r.kit) == "dwarf") {
+                hold = &r;
+                break;
+            }
+        }
+        if (witness(hold != nullptr, options.expect_below_lots, "U9 a dwarf plan with lots below")) {
+            std::string text, row_text;
+            const std::string want = ", " + std::to_string(own.lots(hold->id)) + " lots (" +
+                                     std::to_string(own.lots_below(hold->id)) + " below)";
+            const bool named = hover_holds(screen, own, *hold, want, text);
+            bool row_named = false;
+            std::size_t strong = 0, dashes = 0;
+            for (const wi::PlanPart& p : own.parts(hold->id)) {
+                if (p.kind != d::PART_LOT_ROW || !own.below_lot(hold->id, p.seq)) {
+                    continue;
+                }
+                row_named = part_hover_holds(screen, *hold, p, "; " + std::string(own.shop_row(hold->id, p.seq) ? "shops" : "lots") +
+                                                                    " below: " + std::to_string(p.use), row_text);
+                for (const PlanShape& sh : shapes) {
+                    if (sh.plan == hold->id && sh.seq == p.seq) {
+                        strong += sh.kind == PlanShape::Kind::fill &&
+                                          sh.alpha > static_cast<float>(wi::PLAN_BELOW_FILL16) / 16.0F + 0.001F
+                                      ? 1U
+                                      : 0U;
+                        dashes += sh.kind == PlanShape::Kind::line ? 1U : 0U;
+                    }
+                }
+                break;
+            }
+            expect(named && row_named && strong == 0 && dashes > 1U,
+                   "U9 plan p" + to_godot(std::to_string(hold->id)) + " names '" + to_godot(want) +
+                       "', a below lot row names its lots below and draws a light tone (" +
+                       to_godot(std::to_string(strong)) + " strong fills) and a dashed outline (" +
+                       to_godot(std::to_string(dashes)) + " dashes): " + to_godot(text) + " | " + to_godot(row_text));
+        }
+    }
+    // U10: a standing city names its seat, old seat or great building (great: the word of its ref).
+    {
+        const wi::PlanRow* city = nullptr;
+        const wi::PlanPart* plot = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.decay != 0 || own.kind(r.id) < 4) {
+                continue;
+            }
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                if (p.kind == d::PART_PLOT &&
+                    (p.use == d::PLOT_SEAT || p.use == d::PLOT_OLD_SEAT || p.use == d::PLOT_GREAT) &&
+                    (plot == nullptr || (p.use == d::PLOT_GREAT && plot->use != d::PLOT_GREAT))) {
+                    city = &r;
+                    plot = &p;
+                }
+            }
+        }
+        if (witness(plot != nullptr, options.expect_great, "U10 a standing city with a seat, old seat or great building")) {
+            const std::string word = plot->use == d::PLOT_GREAT ? std::string(wi::plan_great_word(static_cast<int>(plot->ref)))
+                                                                : std::string(wi::plan_use_word(plot->kind, plot->use));
+            std::string text;
+            const bool named = !word.empty() && part_hover_holds(screen, *city, *plot, "; " + word, text);
+            expect(named, "U10 plan p" + to_godot(std::to_string(city->id)) + " names its '" + to_godot(word) +
+                              "': " + to_godot(text));
+        }
+    }
+    // U11: a faerie plan names its trunks.
+    {
+        const wi::PlanRow* grove = nullptr;
+        std::int64_t trunks = 0;
+        for (const wi::PlanRow& r : own.rows()) {
+            std::int64_t t = 0;
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                t += p.kind == d::PART_TRUNK ? static_cast<std::int64_t>(p.points.size()) : 0;
+            }
+            if (t > 0) {
+                grove = &r;
+                trunks = t;
+                break;
+            }
+        }
+        if (witness(grove != nullptr, false, "U11 a plan with trunk rings")) {
+            std::string text;
+            const std::string want = ", " + std::to_string(trunks) + " trunks";
+            const bool named = hover_holds(screen, own, *grove, want, text);
+            expect(named,
+                   "U11 plan p" + to_godot(std::to_string(grove->id)) + " names '" + to_godot(want) + "': " + to_godot(text));
+        }
+    }
+    // U12: a street drawn at decay 1 has strength 10/16 (8.5 (a), through the seam).
+    {
+        const wi::PlanRow* any = nullptr;
+        const wi::PlanPart* street = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                if (p.kind == d::PART_STREET && p.use != d::STREET_ARC && street == nullptr) {
+                    any = &r;
+                    street = &p;
+                }
+            }
+            if (street != nullptr && r.decay == 1) {
+                break;
+            }
+        }
+        if (witness(street != nullptr, options.expect_plans, "U12 a street")) {
+            const std::vector<PlanShape> sh = plan_part_shapes(own, *any, *street, 1);
+            const bool ok = !sh.empty() && std::all_of(sh.begin(), sh.end(), [](const PlanShape& x) {
+                return std::abs(x.alpha - 10.0F / 16.0F) < 0.001F;
+            });
+            expect(ok, "U12 a street of plan p" + to_godot(std::to_string(any->id)) + " drawn at decay 1 has strength 10/16 (" +
+                           to_godot(std::to_string(sh.size())) + " shapes)");
+        }
+    }
+    // U13: every ruin has one ruin mark at C in the colour of its ending.
+    {
+        std::size_t ruins = 0, good = 0;
+        std::string bad;
+        for (const wi::PlanRow& r : shown.rows()) {
+            if (r.decay < 1 || shown.parts(r.id).empty()) {
+                continue;
+            }
+            ++ruins;
+            std::size_t marks = 0;
+            bool placed = false;
+            const wi::Rgb want = wi::plan_ruin_colour(r.ruin);
+            const float cx = static_cast<float>(r.anchor_x) + 0.5F + static_cast<float>(r.cx) / 16.0F;
+            const float cy = static_cast<float>(r.anchor_y) + 0.5F + static_cast<float>(r.cy) / 16.0F;
+            for (const PlanShape& sh : shapes) {
+                if (sh.plan == r.id && sh.kind == PlanShape::Kind::mark) {
+                    ++marks;
+                    placed = !sh.x.empty() && std::abs(sh.x[0] - cx) < 0.001F && std::abs(sh.y[0] - cy) < 0.001F &&
+                             sh.colour == want;
+                }
+            }
+            if (marks == 1U && placed) {
+                ++good;
+            } else if (bad.empty()) {
+                bad = " (first miss p" + std::to_string(r.id) + ", " + std::to_string(marks) + " marks)";
+            }
+        }
+        if (witness(ruins > 0, false, "U13 a ruin plan")) {
+            expect(good == ruins, "U13 " + to_godot(std::to_string(good)) + " of " + to_godot(std::to_string(ruins)) +
+                                      " ruins have one ruin mark at C in their ending's colour" + to_godot(bad));
+        }
+    }
+    // U14: tunnels and galleries are 2 screen pixels wide at zoom 12 and 48.
+    {
+        std::size_t tunnels = 0, two = 0;
+        for (const PlanShape& sh : shapes) {
+            if (sh.part_kind != d::PART_TUNNEL || sh.kind != PlanShape::Kind::line) {
+                continue;
+            }
+            ++tunnels;
+            two += std::abs(plan_line_px(sh, 12.0) - 2.0F) < 0.001F && std::abs(plan_line_px(sh, 48.0) - 2.0F) < 0.001F ? 1U : 0U;
+        }
+        if (witness(tunnels > 0, false, "U14 a tunnel")) {
+            expect(two == tunnels, "U14 " + to_godot(std::to_string(two)) + " of " + to_godot(std::to_string(tunnels)) +
+                                       " tunnel shapes are 2 screen pixels wide at zoom 12 and 48");
+        }
+    }
+    // U15: a standing town without a seat or old seat names its governing house;
+    // a standing town names its guild halls and shops; a shop row names "; shops:".
+    {
+        const wi::PlanRow* town = nullptr;
+        const wi::PlanPart* gov = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.decay != 0 || own.kind(r.id) != 3) {
+                continue;
+            }
+            bool seat = false;
+            const wi::PlanPart* g = nullptr;
+            for (const wi::PlanPart& p : own.parts(r.id)) {
+                seat = seat || (p.kind == d::PART_PLOT && (p.use == d::PLOT_SEAT || p.use == d::PLOT_OLD_SEAT));
+                g = p.kind == d::PART_PLOT && p.use == d::PLOT_GOV ? &p : g;
+            }
+            if (!seat && g != nullptr && own.guild_halls(r.id) > 0 && own.shops(r.id) > 0) {
+                town = &r;
+                gov = g;
+                break;
+            }
+        }
+        if (witness(town != nullptr, options.expect_governed, "U15 a governed town with guild halls and shops")) {
+            const std::string word(wi::plan_gov_word(static_cast<int>(gov->ref)));
+            std::string text, plan_text_read, shop_text;
+            const bool gov_named = !word.empty() && part_hover_holds(screen, *town, *gov, "; " + word, text);
+            const std::int64_t g = own.guild_halls(town->id), n = own.shops(town->id);
+            const std::string halls = ", " + std::to_string(g) + (g == 1 ? " guild hall" : " guild halls");
+            const std::string shops = ", " + std::to_string(n) + " shops";
+            const bool counted = hover_holds(screen, own, *town, halls, plan_text_read) &&
+                                 plan_text_read.find(shops) != std::string::npos && shown.guild_halls(town->id) == g &&
+                                 shown.shops(town->id) == n;
+            bool shop_named = false;
+            for (const wi::PlanPart& p : own.parts(town->id)) {
+                if (p.kind == d::PART_LOT_ROW && own.shop_row(town->id, p.seq)) {
+                    shop_named = part_hover_holds(screen, *town, p, "; shops", shop_text);
+                    if (shop_named) {
+                        break;
+                    }
+                }
+            }
+            expect(gov_named && counted && shop_named,
+                   "U15 town p" + to_godot(std::to_string(town->id)) + " names its '" + to_godot(word) + "', '" +
+                       to_godot(halls) + "' and '" + to_godot(shops) + "', and a shop row '; shops:': " + to_godot(text) +
+                       " | " + to_godot(plan_text_read) + " | " + to_godot(shop_text));
+        }
+    }
+    // U16: hill and mountain dwarf plans name their form, agreeing with PlanIndex::form.
+    for (const std::int64_t form : {std::int64_t{1}, std::int64_t{2}}) {
+        const wi::PlanRow* hold = nullptr;
+        for (const wi::PlanRow& r : own.rows()) {
+            if (r.form == form && !own.parts(r.id).empty()) {
+                hold = &r;
+                break;
+            }
+        }
+        const std::string label = "U16 a " + std::string(wi::plan_form_word(static_cast<int>(form))) + " dwarf plan";
+        if (witness(hold != nullptr, options.expect_dwarf_forms, label)) {
+            std::string text;
+            const std::string want =
+                ", " + std::string(wi::plan_form_word(static_cast<int>(form))) + " " + std::string(own.race_key(hold->kit)) + " ";
+            const bool named = hover_holds(screen, own, *hold, want, text);
+            expect(named && shown.form(hold->id) == form,
+                   to_godot(label) + " p" + to_godot(std::to_string(hold->id)) + " names '" + to_godot(want) + "': " +
+                       to_godot(text));
         }
     }
 }
@@ -464,6 +746,7 @@ void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const 
     const std::shared_ptr<const std::vector<PlanShape>> shapes = model->plan_shapes();
     const std::vector<PlanShape> none;
     check_plans_p608b(screen, options, expect, own, *shown, shapes ? *shapes : none);
+    check_plans_p608c(screen, options, expect, own, *shown, shapes ? *shapes : none);
     screen.hover_cell(-1, -1);
 }
 

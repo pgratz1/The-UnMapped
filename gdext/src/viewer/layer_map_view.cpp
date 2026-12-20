@@ -746,6 +746,13 @@ godot::Ref<godot::Image> LayerMapView::get_shown_image() const {
     return godot::Image::create_from_data(image_size_.x, image_size_.y, false, godot::Image::FORMAT_RGB8, data);
 }
 
+void LayerMapView::set_plan_veil_shown(bool shown) {
+    if (shown != plan_veil_shown_) {
+        plan_veil_shown_ = shown;
+        queue_redraw();
+    }
+}
+
 void LayerMapView::set_plan_shapes(std::shared_ptr<const std::vector<PlanShape>> shapes, bool shown) {
     if (shapes == plan_shapes_ && shown == plans_shown_) {
         return;
@@ -1301,8 +1308,12 @@ void LayerMapView::draw_plans() {
         if (s.kind == PlanShape::Kind::river || s.kind == PlanShape::Kind::box) {
             continue;  // drawn with the map's rivers (L-B12)
         }
-        if ((s.kind == PlanShape::Kind::outline) == full || s.x.size() < 2 || s.x1 < vx0 || s.x0 > vx1 || s.y1 < vy0 ||
-            s.y0 > vy1) {
+        if (s.veil && !plan_veil_shown_) {
+            continue;  // P6-08c 11: the Veil box
+        }
+        const std::size_t least = s.kind == PlanShape::Kind::mark ? 1U : 2U;
+        if ((s.kind == PlanShape::Kind::outline) == full || s.x.size() < least || s.x1 < vx0 || s.x0 > vx1 ||
+            s.y1 < vy0 || s.y0 > vy1) {
             continue;
         }
         points.resize(static_cast<int64_t>(s.x.size()));
@@ -1336,10 +1347,16 @@ void LayerMapView::draw_plans() {
                 }
                 break;
             case PlanShape::Kind::line:
-                draw_polyline(points, c,
-                              s.width_m > 0.0F ? std::max(1.0F, s.width_m * z / 16.0F) : std::max(1.0F, s.width_px),
-                              true);
+                draw_polyline(points, c, plan_line_px(s, zoom_), true);
                 break;
+            case PlanShape::Kind::mark: {
+                // P6-08b 8.5 (b): a cross of arms 6 screen pixels, lines 2 pixels wide.
+                const godot::Vector2 m = w[0];
+                const float a = 6.0F;
+                draw_line(m + godot::Vector2(-a, -a), m + godot::Vector2(a, a), c, s.width_px, true);
+                draw_line(m + godot::Vector2(-a, a), m + godot::Vector2(a, -a), c, s.width_px, true);
+                break;
+            }
             case PlanShape::Kind::river:
             case PlanShape::Kind::box:
                 break;

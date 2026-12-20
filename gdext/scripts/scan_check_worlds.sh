@@ -62,6 +62,13 @@
 #                                 above 0)
 #   access_lane tunnel recentred  P6-08b 20 (world report [plans]: access_lanes, tunnels and
 #                                 recentred above 0)
+#   veiled gate_only trunk_ring below_lots great_building chapter_house mine_head tower terrace
+#   old_seat arc governing_house guild_hall shop_row hill_hold mountain_hold
+#                                 P6-08c U8 to U16 (from tables site_plan and plan_part: a plan
+#                                 with veil above 0, form 2, a part of kind 14, a lot row whose
+#                                 ref is a tunnel, plot uses 30, 29, 28, a part of kind 15 or 13,
+#                                 plot use 27, a street of use 7, plot uses 31 and 32, a lot row
+#                                 of width 1, form 1 and form 2)
 #   chronicle_left chronicle_plundered chronicle_carried
 #                                 Q3 (a chronicle row of state 2, 3 or 4)
 #   ferry                         R6 (P6-06a 2.9: world report [routes] ferries above 0; with the
@@ -127,6 +134,28 @@ if db.execute("SELECT count(*) FROM spellbook b JOIN site s ON s.id = b.site JOI
 for (key,) in db.execute("SELECT t.key FROM quest_template t WHERE EXISTS "
                          "(SELECT 1 FROM quest_hook h WHERE h.template = t.id) ORDER BY t.id"):
     words.append("hook_" + key)
+# P6-08c 20: the plan witnesses of U8 to U16.
+def plan_has(sql):
+    return db.execute(sql).fetchone()[0] > 0
+for sql, w in (("SELECT count(*) FROM site_plan WHERE veil > 0", "veiled"),
+               ("SELECT count(*) FROM site_plan WHERE form = 2", "gate_only"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 14", "trunk_ring"),
+               ("SELECT count(*) FROM plan_part l JOIN plan_part t ON t.plan = l.plan AND t.seq = l.ref "
+                "WHERE l.kind = 12 AND t.kind = 11", "below_lots"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 30", "great_building"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 29", "chapter_house"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 28", "mine_head"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 15", "tower"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 13", "terrace"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 27", "old_seat"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 5 AND use = 7", "arc"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 31", "governing_house"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 7 AND use = 32", "guild_hall"),
+               ("SELECT count(*) FROM plan_part WHERE kind = 12 AND width = 1", "shop_row"),
+               ("SELECT count(*) FROM site_plan WHERE form = 1", "hill_hold"),
+               ("SELECT count(*) FROM site_plan WHERE form = 2", "mountain_hold")):
+    if plan_has(sql):
+        words.append(w)
 for st, w in ((2, "chronicle_left"), (3, "chronicle_plundered"), (4, "chronicle_carried")):
     if db.execute("SELECT count(*) FROM chronicle WHERE state = ?", (st,)).fetchone()[0]:
         words.append(w)

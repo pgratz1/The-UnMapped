@@ -192,6 +192,7 @@ public:
     [[nodiscard]] godot::CheckBox* mark_dens() const noexcept { return mark_dens_; }
     [[nodiscard]] godot::CheckBox* mark_land_marks() const noexcept { return mark_land_marks_; }
     [[nodiscard]] godot::CheckBox* mark_plans() const noexcept { return mark_plans_; }  // P6-08 22
+    [[nodiscard]] godot::CheckBox* mark_veil() const noexcept { return mark_veil_; }    // P6-08c 11
     [[nodiscard]] godot::TabBar* entity_tabs() const noexcept { return entity_tabs_; }
     [[nodiscard]] godot::ItemList* search_results() const noexcept { return search_results_; }
     [[nodiscard]] godot::OptionButton* event_scope() const noexcept { return event_scope_; }
@@ -396,6 +397,7 @@ private:
     godot::CheckBox* mark_dens_ = nullptr;          // P6-04a 16
     godot::CheckBox* mark_land_marks_ = nullptr;    // P6-05 16
     godot::CheckBox* mark_plans_ = nullptr;         // P6-08 22
+    godot::CheckBox* mark_veil_ = nullptr;          // P6-08c 11
     godot::ItemList* marker_legend_ = nullptr;
     godot::TabContainer* right_pane_ = nullptr;
     godot::Button* browser_back_ = nullptr;
@@ -515,6 +517,11 @@ private:
     bool check_expect_plans_ = false;       // P6-08 22
     bool check_expect_mixed_plan_ = false;  // P6-08 22
     bool check_expect_lots_ = false;        // P6-08b 20
+    bool check_expect_veil_ = false;        // P6-08c 20
+    bool check_expect_below_lots_ = false;
+    bool check_expect_great_ = false;
+    bool check_expect_governed_ = false;
+    bool check_expect_dwarf_forms_ = false;
     bool check_expect_ruin_books_ = false;  // P6-06a 4.1
     bool check_expect_sites_ = false;  // P6-04 17
     bool check_expect_tomb_ = false;

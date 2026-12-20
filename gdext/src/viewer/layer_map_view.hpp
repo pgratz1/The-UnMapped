@@ -193,6 +193,9 @@ public:
     // outlines only. nullptr or shown false draws none.
     void set_plan_shapes(std::shared_ptr<const std::vector<PlanShape>> shapes, bool shown);
     [[nodiscard]] bool plans_shown() const noexcept { return plans_shown_ && plan_shapes_ != nullptr; }
+    // P6-08c 11: the veil rings of veiled plans (the Veil box).
+    void set_plan_veil_shown(bool shown);
+    [[nodiscard]] bool plan_veil_shown() const noexcept { return plan_veil_shown_; }
     static constexpr double PLAN_ZOOM = 6.0;
     // Whether the routes are drawn in screen space now (zoom at or above
     // VECTOR_ZOOM and strokes given); the tiles then leave out the overlay.
@@ -391,6 +394,7 @@ private:
     void stop_zoom_animation();
     std::vector<RouteStroke> route_strokes_;
     std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;  // P6-08 22
+    bool plan_veil_shown_ = true;  // P6-08c 11
     bool plans_shown_ = true;
     void draw_plans();
     // P6-08b L-B12: at the plan zoom with the Plans box on, the screen boxes

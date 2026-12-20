@@ -191,7 +191,8 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             fill(row, p, poly, wi::PLAN_SURFACE, 6);
             break;
         case d::PART_DISTRICT: {
-            if (p.use == d::DISTRICT_BELOW) {  // 8.1: no fill, outline dashed as tunnels
+            if (p.use == d::DISTRICT_BELOW) {  // 8.1: dashed outline; P6-08d: a faint tone
+                fill(row, p, poly, wi::PLAN_BELOW_TONE, 3 * st.fill16 / 16);
                 runs(row, p, closed(poly), wi::PLAN_BELOW, 16, 0.0F, 1.0F, false, dashed);
                 break;
             }
@@ -224,16 +225,35 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             }
             break;
         }
+        case d::PART_TERRACE:  // P6-08c 8.1: dash 6 on 2
+            runs(row, p, poly, wi::PLAN_TERRACE, 16, 0.0F, 2.0F, false,
+                 [](std::int64_t i) { return d::plan_mod(i, 8) < 6; });
+            break;
         case d::PART_LOT_ROW: {
+            const std::vector<std::array<wi::PlanPoint, 4>> lots = wi::lot_quads(p);
+            if (index.below_lot(p.plan, p.seq)) {  // P6-08c: a below lot row; P6-08d: a light tone
+                fill(row, p, poly, wi::PLAN_BELOW_TONE, wi::PLAN_BELOW_FILL16 * st.fill16 / 16);
+                runs(row, p, closed(poly), p.width == 1 ? wi::PLAN_SHOP : wi::PLAN_BELOW, st.lot_outline16, 0.0F, 1.0F,
+                     false, dashed);
+                for (std::size_t i = 1; i < lots.size(); ++i) {
+                    runs(row, p, {PlanVec{lots[i][0].u, lots[i][0].v}, PlanVec{lots[i][3].u, lots[i][3].v}},
+                         wi::PLAN_BELOW, st.lot_outline16, 0.0F, 1.0F, false, dashed);
+                }
+                break;
+            }
             const Rgb colour = wi::plan_race_colour(index.race_key(p.race));
             if (st.fill16 > 0) {
                 fill(row, p, poly, colour, wi::PLAN_LOT_FILL16 * st.fill16 / 16);
             }
             line(row, p, closed(poly), wi::PLAN_LOT_OUTLINE, st.lot_outline16, 0.0F, 1.0F);
-            const std::vector<std::array<wi::PlanPoint, 4>> lots = wi::lot_quads(p);
             for (std::size_t i = 1; i < lots.size(); ++i) {  // dividers
                 line(row, p, {PlanVec{lots[i][0].u, lots[i][0].v}, PlanVec{lots[i][3].u, lots[i][3].v}},
                      wi::PLAN_LOT_OUTLINE, st.lot_outline16, 0.0F, 1.0F);
+            }
+            if (p.width == 1 && p.points.size() >= 4U) {  // r4 8.1 shop row; P6-08d: and its front stripe
+                line(row, p, closed(poly), wi::PLAN_SHOP, st.lot_outline16, 0.0F, 2.0F);
+                line(row, p, {PlanVec{p.points[0].u, p.points[0].v}, PlanVec{p.points[1].u, p.points[1].v}},
+                     wi::PLAN_SHOP, st.lot_outline16, 2.0F, 0.0F);
             }
             break;
         }
@@ -243,6 +263,13 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             }
             const Rgb colour = p.use == d::STREET_ACCESS ? wi::PLAN_ACCESS : wi::PLAN_STREET;
             const auto w = static_cast<float>(p.width);
+            if (p.use == d::STREET_ARC) {  // P6-08d: a dark casing 1 m wider on each side
+                if (st.street_dotted) {
+                    runs(row, p, poly, wi::PLAN_WALL, st.street16 / 2, w + 2.0F, 0.0F, true, dashed);
+                } else {
+                    line(row, p, poly, wi::PLAN_WALL, st.street16 / 2, w + 2.0F, 0.0F);
+                }
+            }
             if (st.street_dotted) {
                 runs(row, p, poly, colour, st.street16, w, 0.0F, true, dashed);
             } else {
@@ -266,22 +293,44 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
         case d::PART_GATE:
             line(row, p, poly, wi::PLAN_GATE, 16, 3.0F, 0.0F);
             break;
+        case d::PART_TOWER: {  // P6-08c 10.5; P6-08d: a gate tower edged in the gate colour
+            const int a = decay >= 3 ? 8 : 16;
+            fill(row, p, poly, wi::PLAN_TOWER, a);
+            if (p.use == 2) {
+                line(row, p, closed(poly), wi::PLAN_GATE, a, 0.0F, 1.0F);
+            }
+            break;
+        }
         case d::PART_PLOT: {
             const Rgb colour = wi::plan_plot_colour(p.use);
-            if (index.below(p)) {  // 8.1: a hall below: no fill, outline 2 px in its use colour
-                line(row, p, closed(poly), colour, st.plot16, 0.0F, 2.0F);
+            if (index.below(p)) {  // 8.1: a hall below: 2 px outline; P6-08d: dashed, over a light tone
+                if (st.plots_filled) {
+                    fill(row, p, poly, wi::plan_below_tint(colour), wi::PLAN_BELOW_FILL16 * st.plot16 / 16);
+                }
+                runs(row, p, closed(poly), colour, st.plot16, 0.0F, 2.0F, false, dashed);
                 break;
             }
             if (st.plots_filled) {
                 fill(row, p, poly, colour, st.plot16);
             }
-            if (st.plot_outline) {
+            if (wi::plan_governing_plot(p.use)) {  // P6-08d: the governing plots read first
+                line(row, p, closed(poly), wi::PLAN_GOVERNING_EDGE, st.plots_filled ? st.plot16 : 8, 0.0F, 2.0F);
+            } else if (st.plot_outline) {
                 line(row, p, closed(poly), colour, st.plots_filled ? 16 : st.plot16, 0.0F, 1.0F);
             }
             break;
         }
-        case d::PART_TUNNEL:
-            runs(row, p, poly, wi::PLAN_TUNNEL, 16, static_cast<float>(p.width), 0.0F, true, dashed);
+        case d::PART_TUNNEL:  // 8.5 (c): thin, dashed, 2 screen pixels at every zoom
+            runs(row, p, poly, wi::PLAN_TUNNEL, 16, 0.0F, 2.0F, false, dashed);
+            break;
+        case d::PART_TRUNK:  // P6-08c 8.1: a disc of the trunk's width at each point
+            for (const wi::PlanPoint& q : p.points) {
+                std::vector<PlanVec> disc;
+                for (std::int64_t k = 0; k < 16; ++k) {
+                    disc.push_back(PlanVec{q.u, q.v} + d::plan_off(std::max<std::int64_t>(1, p.width / 2), k));
+                }
+                fill(row, p, disc, wi::PLAN_TRUNK, st.plot16);
+            }
             break;
         case d::PART_QUAY:
         case d::PART_LANDING:
@@ -289,6 +338,46 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             break;
         default:
             break;
+    }
+}
+
+// P6-08c 11: the veil rings of a veiled plan; 8.5 (b): the ruin mark.
+void plan_marks(const wi::PlanIndex& index, const PlanRow& row, std::vector<PlanShape>& out) {
+    const std::span<const PlanPart> parts = index.parts(row.id);
+    if (parts.empty()) {
+        return;
+    }
+    if (row.veil > 0) {
+        for (const PlanPart& p : parts) {
+            if (p.kind != d::PART_FOOTPRINT) {
+                continue;
+            }
+            const wi::PlanPoint c{row.cx, row.cy};
+            const Builder b{index, out};
+            for (const bool welcome : {false, true}) {
+                const std::vector<wi::PlanPoint> ring = wi::plan_veil_ring(p.points, c, welcome ? row.veil_welcome : row.veil);
+                PlanShape s = b.base(row, p, PlanShape::Kind::line, welcome ? wi::PLAN_VEIL_WELCOME : wi::PLAN_VEIL, 0.75F);
+                s.part_kind = 0;
+                s.veil = true;
+                s.width_px = welcome ? 1.0F : 2.0F;
+                std::vector<PlanVec> pts;
+                for (const wi::PlanPoint& q : ring) {
+                    pts.push_back(PlanVec{q.u, q.v});
+                }
+                b.push_points(std::move(s), row, closed(pts));
+            }
+        }
+    }
+    if (row.decay >= 1) {
+        PlanShape s;
+        s.kind = PlanShape::Kind::mark;
+        s.colour = wi::plan_ruin_colour(row.ruin);
+        s.plan = row.id;
+        s.x = {cell_x(row, row.cx)};
+        s.y = {cell_y(row, row.cy)};
+        s.width_px = 2.0F;
+        set_bounds(s);
+        out.push_back(std::move(s));
     }
 }
 
@@ -368,6 +457,10 @@ std::vector<PlanShape> plan_part_shapes(const wi::PlanIndex& index, const PlanRo
     return out;
 }
 
+float plan_line_px(const PlanShape& s, double zoom) noexcept {
+    return s.width_m > 0.0F ? std::max(1.0F, s.width_m * static_cast<float>(zoom) / 16.0F) : std::max(1.0F, s.width_px);
+}
+
 double plan_shape_cover_m2(const PlanShape& s) {
     if (s.kind != PlanShape::Kind::line || s.x.size() < 2U) {
         return 0.0;
@@ -404,18 +497,24 @@ std::shared_ptr<const std::vector<PlanShape>> build_plan_shapes(const wi::PlanIn
     for (const PlanRow& row : index.rows()) {
         surfaces.push_back(surface_of(index, row.id));
     }
-    // P6-08b 8: the drawing order of plans_draw.cpp, every plan at once per kind.
-    for (const int kind : {d::PART_FOOTPRINT, d::PART_SURFACE, d::PART_DISTRICT, d::PART_LOT_ROW, d::PART_STREET,
-                           d::PART_BRIDGE, d::PART_WALL, d::PART_GATE, d::PART_PLOT, d::PART_TUNNEL, d::PART_QUAY,
-                           d::PART_LANDING}) {
+    // P6-08b 8: the drawing order of plans_draw.cpp, every plan at once per
+    // kind; kind 0 stands for the governing plots, drawn after the others.
+    constexpr int GOVERNING = 0;
+    for (const int kind : {d::PART_FOOTPRINT, d::PART_SURFACE, d::PART_DISTRICT, d::PART_TERRACE, d::PART_LOT_ROW,
+                           d::PART_STREET, d::PART_BRIDGE, d::PART_WALL, d::PART_GATE, d::PART_TOWER, d::PART_PLOT,
+                           GOVERNING, d::PART_TUNNEL, d::PART_TRUNK, d::PART_QUAY, d::PART_LANDING}) {
         for (std::size_t r = 0; r < index.rows().size(); ++r) {
             const PlanRow& row = index.rows()[r];
             for (const PlanPart& p : index.parts(row.id)) {
-                if (p.kind == kind) {
+                const bool gov = p.kind == d::PART_PLOT && wi::plan_governing_plot(p.use);
+                if ((kind == GOVERNING && gov) || (kind != GOVERNING && p.kind == kind && !gov)) {
                     b.part_shapes(row, p, row.decay, surfaces[r]);
                 }
             }
         }
+    }
+    for (const PlanRow& row : index.rows()) {
+        plan_marks(index, row, *out);
     }
     return out;
 }

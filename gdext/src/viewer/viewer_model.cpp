@@ -1138,6 +1138,9 @@ bool ViewerModel::get_marker_option(const godot::String& name) const {
     if (name == "plans") {  // P6-08 22: kept by the model, not a marker option of the library
         return plans_shown_;
     }
+    if (name == "veil") {  // P6-08c 11: the veil rings of the plans
+        return veil_shown_;
+    }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
     bool* value = nullptr;
     return option_ref(options, name, value) && *value;
@@ -1149,6 +1152,10 @@ bool ViewerModel::set_marker_option(const godot::String& name, bool on) {
     }
     if (name == "plans") {  // P6-08 22
         plans_shown_ = on;
+        return true;
+    }
+    if (name == "veil") {  // P6-08c 11
+        veil_shown_ = on;
         return true;
     }
     worldgen::inspect::MarkerOptions options = history_.marker_options();
@@ -1492,36 +1499,102 @@ godot::String ViewerModel::describe_plans(int64_t x, int64_t y) const {
         const std::int64_t u = mx - (16 * std::int64_t{row->anchor_x} + 8);
         const std::int64_t v = my - (16 * std::int64_t{row->anchor_y} + 8);
         for (const wi::PlanPart& p : plans_->parts(id)) {
+            namespace d = worldgen::derive;
             // A plot is named when it covers some point of the hovered cell
             // (2 m steps): the hover has cell resolution, and a small plot
             // need not hold the cell's centre.
-            // P6-08b 20: lot rows (four corners) are named the same way.
-            const bool lot_row = p.kind == worldgen::derive::PART_LOT_ROW;
+            // P6-08b 20: lot rows (four corners) are named the same way;
+            // P6-08c 20: towers too, and trunk rings, galleries and arcs when
+            // a point of the cell lies within half their width (+2 m).
+            const bool lot_row = p.kind == d::PART_LOT_ROW;
+            const bool quad = p.kind == d::PART_PLOT || lot_row || p.kind == d::PART_TOWER;
+            const bool trunk = p.kind == d::PART_TRUNK;
+            const bool gallery = p.kind == d::PART_TUNNEL && p.use == d::TUNNEL_GALLERY;
+            const bool arc = p.kind == d::PART_STREET && p.use == d::STREET_ARC;
+            if (!quad && !trunk && !gallery && !arc) {
+                continue;
+            }
+            const std::int64_t reach = std::max<std::int64_t>(1, p.width / 2) + 2;
+            const auto near_point = [&](std::int64_t pu, std::int64_t pv) {
+                for (const wi::PlanPoint& q : p.points) {
+                    if ((pu - q.u) * (pu - q.u) + (pv - q.v) * (pv - q.v) <= reach * reach) {
+                        return true;
+                    }
+                }
+                return false;
+            };
+            const auto near_line = [&](std::int64_t pu, std::int64_t pv) {
+                for (std::size_t i = 0; i + 1 < p.points.size(); ++i) {
+                    const double ax = p.points[i].u, ay = p.points[i].v;
+                    const double bx = p.points[i + 1].u, by = p.points[i + 1].v;
+                    const double dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+                    double f = l2 > 0.0 ? ((static_cast<double>(pu) - ax) * dx + (static_cast<double>(pv) - ay) * dy) / l2 : 0.0;
+                    f = std::clamp(f, 0.0, 1.0);
+                    const double ex = ax + f * dx - static_cast<double>(pu), ey = ay + f * dy - static_cast<double>(pv);
+                    if (ex * ex + ey * ey <= static_cast<double>(reach * reach)) {
+                        return true;
+                    }
+                }
+                return false;
+            };
             bool covers = false;
-            for (std::int64_t dv = -7; dv <= 7 && !covers && (p.kind == worldgen::derive::PART_PLOT || lot_row);
-                 dv += 2) {
+            for (std::int64_t dv = -7; dv <= 7 && !covers; dv += 2) {
                 for (std::int64_t du = -7; du <= 7 && !covers; du += 2) {
-                    covers = wi::plan_plot_holds(p, u + du, v + dv);
+                    covers = quad ? wi::plan_plot_holds(p, u + du, v + dv)
+                                  : (trunk ? near_point(u + du, v + dv) : near_line(u + du, v + dv));
                 }
             }
             if (!covers) {
                 continue;
             }
-            if (lot_row) {  // P6-08b 20: "; lots: <n> (<race key>)"
-                text += "; lots: " + std::to_string(p.use) + " (" + std::string(plans_->race_key(p.race)) + ")";
+            const std::string race = " (" + std::string(plans_->race_key(p.race)) + ")";
+            if (lot_row) {
+                // P6-08b 20: "; lots: <n> (<race key>)"; P6-08c 20: below lot
+                // rows "; lots below:", r4 shop rows "; shops:" / "; shops below:".
+                const bool under = plans_->below_lot(p.plan, p.seq);
+                const bool shop = plans_->shop_row(p.plan, p.seq);
+                text += std::string(shop ? "; shops" : "; lots") + (under ? " below: " : ": ") + std::to_string(p.use) + race;
                 continue;
             }
+            if (p.kind == d::PART_TOWER) {
+                text += "; tower";
+                continue;
+            }
+            if (trunk) {
+                text += "; trunks: " + std::to_string(p.points.size());
+                continue;
+            }
+            if (gallery) {
+                text += "; gallery";
+                continue;
+            }
+            if (arc) {
+                text += "; arc";
+                continue;
+            }
+            // Plots: the use word, or the word of the building, and a name.
+            std::string word(wi::plan_use_word(p.kind, p.use));
             std::string name;
-            if (p.use == worldgen::derive::PLOT_SEAT) {
+            if (p.use == d::PLOT_SEAT || p.use == d::PLOT_OLD_SEAT) {  // ref: a civilization
                 const auto c = std::find_if(t.civilizations.begin(), t.civilizations.end(),
                                             [&p](const worldgen::db::CivilizationRow& r) { return r.id == p.ref; });
                 name = c != t.civilizations.end() ? c->name : std::string();
-            } else if (p.use != worldgen::derive::PLOT_SQUARE && p.use != worldgen::derive::PLOT_BURIAL) {
+            } else if (p.use == d::PLOT_CHAPTER) {  // ref: a faction
+                const auto f = std::find_if(t.factions.begin(), t.factions.end(),
+                                            [&p](const worldgen::db::FactionRow& r) { return r.id == p.ref; });
+                name = f != t.factions.end() ? f->name : std::string();
+            } else if (p.use == d::PLOT_GREAT) {  // 10.7.4: the word of its code
+                word = std::string(wi::plan_great_word(static_cast<int>(p.ref)));
+            } else if (p.use == d::PLOT_GOV) {  // r4 10.7.5
+                word = std::string(wi::plan_gov_word(static_cast<int>(p.ref)));
+            } else if (p.use == d::PLOT_GUILD_HALL || (p.use >= d::PLOT_MARKET && p.use <= d::PLOT_WAYSHRINE)) {
+                // no name: civic plots and guild halls (ref 0 or an ordinal)
+            } else if (p.use != d::PLOT_SQUARE && p.use != d::PLOT_BURIAL) {  // ref: a site
                 const auto st = std::find_if(t.sites.begin(), t.sites.end(),
                                              [&p](const worldgen::db::SiteRow& r) { return r.id == p.ref; });
                 name = st != t.sites.end() ? st->name : std::string();
             }
-            text += "; " + std::string(wi::plan_use_word(p.kind, p.use));
+            text += "; " + word;
             if (!name.empty()) {
                 text += ": " + name;
             }
@@ -1763,13 +1836,18 @@ godot::Array ViewerModel::get_marker_legend() const {
         // P6-08b 8.2: the new part rows, then the plot rows (civic plots last).
         for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_legend()) {
             if (r.label == "lot row" || r.label == "access lane" || r.label == "tunnel" || r.label == "hall below" ||
-                r.label == "below") {
+                r.label == "below" || r.label == "arc" || r.label == "gallery" || r.label == "lots below" ||
+                r.label == "terrace" || r.label == "trunk" || r.label == "tower" || r.label == "shop row") {
                 row(r.label.c_str(), "land mark", rgb_of(r.colour));
                 ground(land);
             }
         }
         for (const worldgen::inspect::PlanLegendRow& r : worldgen::inspect::plan_plot_legend()) {
-            row(r.label.c_str(), "land mark", rgb_of(r.colour));
+            // P6-08c: the plot `shrine` (24) would share its label with the
+            // Shrines box's marker row, which M16 removes with that box; the
+            // key names it `shrine plot` like `seat plot` and `temple plot`.
+            const std::string label = r.label == "shrine" ? std::string("shrine plot") : r.label;
+            row(label.c_str(), "land mark", rgb_of(r.colour));
             ground(land);
         }
     }

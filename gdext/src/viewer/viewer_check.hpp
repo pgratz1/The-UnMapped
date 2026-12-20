@@ -152,6 +152,14 @@ struct ViewerCheckOptions {
     bool expect_plans = false;
     bool expect_mixed_plan = false;
     bool expect_lots = false;  // P6-08b 20: U4 and U5 must find their witness
+    // P6-08c 20: U8 (--expect-veil), U9 (--expect-below-lots), U10
+    // (--expect-great), U15 (--expect-governed) and U16
+    // (--expect-dwarf-forms) must find their witness (otherwise a note).
+    bool expect_veil = false;
+    bool expect_below_lots = false;
+    bool expect_great = false;
+    bool expect_governed = false;
+    bool expect_dwarf_forms = false;
     // P6-06a 4.1: --expect-ruin-books: C4 must find a copy left in a ruin
     // drawn at E (otherwise it is reported); the spellbook checks run alone
     // on a world given only this (the ruin-books world).

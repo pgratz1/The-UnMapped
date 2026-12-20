@@ -577,6 +577,7 @@ private:
     std::optional<worldgen::inspect::PlanIndex> plans_;  // P6-08 22
     std::shared_ptr<const std::vector<PlanShape>> plan_shapes_;
     bool plans_shown_ = true;
+    bool veil_shown_ = true;  // P6-08c 11
     BrowserState browser_;
     BrowserTimings browser_timings_;
     PlaybackState playback_;

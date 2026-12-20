@@ -29,6 +29,15 @@ class ViewerScreen;
 // a walled ruin of decay 3 or 4 draws less wall than the same plan drawn at
 // decay 0 (plan_part_shapes). U5 to U7 report a missing witness as a note
 // (U5 fails with --expect-lots).
+// P6-08c 20: U8 a veiled faerie plan's hover names its veil and draws two
+// veil rings; U9 a dwarf plan's hover counts its lots below, a below lot
+// row's hover names "; lots below:" and it draws only a light tone and a
+// dashed outline; U10 a standing city's hover names its seat, old seat or
+// great building; U11 a faerie plan names its trunks; U15 a town without a
+// seat names its governing house, guild halls and shops; U16 hill and
+// mountain dwarf plans name their form. P6-08b 8.5 [D]: U12 a decay-1 street
+// at 10/16; U13 one ruin mark per ruin at C in its ending's colour; U14
+// tunnels 2 screen pixels wide at zoom 12 and 48.
 void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped
