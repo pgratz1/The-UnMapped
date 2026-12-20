@@ -73,21 +73,25 @@ Every older golden was re-recorded by its own Python reference with only the ver
 - Builds: `linux-gcc-release` and `linux-clang-release` have no warnings.
 - `check-world --tuning shipped`, run on worlds from the C++ CLI: 21 of 21 worlds with 0 problems (seeds 0 to 19 at 1024 and seed 3 at 2048). `report` exits 0 on every world. On the hand-made creatures-small world s2 it also gives 0 problems (17 moods, 448 places).
 - Identity against 0.56.0: `worldgen-tests-slow-creatures` holds the identity case against `p6-08a-identity.txt`, and it passes (200 s).
-- SUITE_RESULTS
-- CLANG_RESULTS
-- HASH_RESULTS
+- Full `ctest --preset linux-gcc-release`.
+  - First run: 154 of 210 passed (1,737 s, `-j 6`). The 56 failures were stale pins, the identity cuts, the four fixture goldens and the ferry root. Four fix rounds followed.
+  - Final run: 207 of 210 passed (3,524 s, `-j 4`, on a loaded machine that was also running the Clang subset and `world-hashes.sh`).
+  - Of the three failures, `worldgen-tests-followups-p601-property` came from an overreaching table-list edit by the integrator. It was reverted, and that entry passes on its own (17 s). The other two are the validation-only pins of section 7.
+  - Entries over 300 s: `worldgen-tests-other` 435 s and `-floor-property` 360 s. Neither is new.
+- `ctest --preset linux-clang-release -R 'creatures|golden|partition'`: 29 of 29 passed (1,002 s at `-j 2`).
+- `tools/ci/world-hashes.sh local linux-gcc-release linux-clang-release`: OK, all 23 cases identical across the two presets. As the brief asks, `expect` was not run and no world-hash golden was re-recorded.
 
 ### Times of the new entries (`linux-gcc-release`, machine under load)
 
-| Entry | Time |
-| --- | --- |
-| `worldgen-tests-creatures` | 14.6 s |
-| `-creatures-unit` | 0.01 s |
-| `-creatures-golden` | 36 s |
-| `-creatures-property-a` | 110.6 s |
-| `-creatures-property-b` | 95.9 s |
-| `-slow-creatures` | 200 s |
-| `worldgen-cli-tests-creatures` | 14 to 17 s |
+| Entry | GCC, final run | Clang |
+| --- | --- | --- |
+| `worldgen-tests-creatures` | 14.5 s | 25.8 s |
+| `-creatures-unit` | 0.01 s | 0.02 s |
+| `-creatures-golden` | 36.4 s | 63.0 s |
+| `-creatures-property-a` | 153.4 s | 177.5 s |
+| `-creatures-property-b` | 111.6 s | 156.5 s |
+| `-slow-creatures` | 200 s (first run) | not run |
+| `worldgen-cli-tests-creatures` | 17.8 s | 32.5 s |
 
 None takes longer than 300 s.
 
