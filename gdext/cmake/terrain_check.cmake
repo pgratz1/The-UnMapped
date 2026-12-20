@@ -60,10 +60,15 @@ endforeach()
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}/w512" "${WORK_DIR}/w1024" "${WORK_DIR}/elev" "${WORK_DIR}/pattern")
 
+# A step ends after 120 s; a step that needs longer sets STEP_TIMEOUT before
+# the call and unsets it after (T292: 83 s locally, over 120 s on a CI runner).
 function(run_step name)
+    if(NOT DEFINED STEP_TIMEOUT)
+        set(STEP_TIMEOUT 120)
+    endif()
     string(TIMESTAMP _t0 "%s" UTC)
     execute_process(COMMAND ${ARGN}
-        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT ${STEP_TIMEOUT})
     string(TIMESTAMP _t1 "%s" UTC)
     math(EXPR _secs "${_t1} - ${_t0}")
     string(STRIP "${_out}" _out)
@@ -981,9 +986,11 @@ endforeach()
 # stereo proxy: placed at 128.34 -183.01 (inside a large crag's drawn rim),
 # the stick toward the rocks with a jump every 50 frames: the feet never more
 # than 0.10 m under a drawn rock (the run's own measure).
+set(STEP_TIMEOUT 600)
 run_step("terrain check, T292 the rocks at 520 501" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
     -- "${WORK_DIR}/w42/world.db" --check "${WORK_DIR}/w42" --expect-terrain3d ${_expect} --weather clear --precip off
     --walk-check --walk-check-jump --walk-probe 116 -176 --at 520 501)
+unset(STEP_TIMEOUT)
 if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
     message(FATAL_ERROR "terrain check: T292 did not pass")
 endif()
