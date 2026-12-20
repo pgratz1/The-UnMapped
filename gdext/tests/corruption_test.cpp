@@ -348,7 +348,9 @@ TEST_CASE("U116 (spec U113) info text: licence forms, each source text, natural 
     ModelAsset wl;
     wl.name = "wl_spruce";
     wl.variant = "1";
-    wl.licence = "author-statement";
+    wl.licence = "CC0-1.0";
+    wl.source = WOODLAND_SOURCE;
+    wl.author = "Outobugi";
     ModelInfo info;
     info.slot = 0;
     info.asset = &by;
@@ -360,7 +362,7 @@ TEST_CASE("U116 (spec U113) info text: licence forms, each source text, natural 
     info.slot = 2;
     info.asset = &wl;
     CHECK(model_info_text(info, layout) ==
-          "spruce (1), asset wl_spruce; WOODLAND shape, author's statement; CC0 textures; corruption 0");
+          "spruce (1), asset wl_spruce; WOODLAND shape by Outobugi, CC0-1.0; CC0 textures; corruption 0");
     // Each source text, with distance and bearing; the land without.
     const std::vector<CorruptionSource> s = corruption_sources(fixture(1300));
     info.slot = 20;

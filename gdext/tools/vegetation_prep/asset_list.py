@@ -57,7 +57,7 @@ WLP = "https://www.nexusmods.com/skyrimspecialedition/mods/48926"
 
 def wl(name, slot, kind, variant, set_, files, barkasset, leafasset):
     d = {"name": name, "slot": slot, "variant": variant, "weight": 1000, "kind": kind, "source": WLS, "page": WLP,
-         "licence": "author-statement", "fetched": "2026-11-28", "set": set_, "textures": "cc0", "keep": True,
+         "licence": "CC0-1.0", "fetched": "2026-11-28", "set": set_, "textures": "cc0", "keep": True,
          "source_files": files, "texture_sources": bark(barkasset) + leaf(leafasset)}
     d["source_files"] += phsf(barkasset) + phsf(leafasset)
     return d

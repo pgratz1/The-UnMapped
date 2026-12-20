@@ -698,7 +698,7 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
                                       "statement_note", "textures", "source_file", "file", "texture_source", "variant", "weight",
                                       "materials", "group", "cells", "title", "author", "author_url", "attribution", "changes",
-                                      "licence_source", "modified", "ai_generated", "tint", "ground_line_cm"},
+                                      "licence_source", "licence_confirmed", "modified", "ai_generated", "tint", "ground_line_cm"},
                                  where)
                    : r.keys_only(*t, {"name", "slot", "cover", "kind", "source", "page", "licence", "fetched", "height_m", "tris",
                                       "prep_version", "crown_rgb", "bark_rgb", "set", "statement", "statement_date",
@@ -744,7 +744,8 @@ std::optional<ModelManifest> parse_model_manifest(std::string_view text, std::st
                     !r.integer(*t, "cells", cells, where, false) || !r.str(*t, "title", a.title, where, false) ||
                     !r.str(*t, "author", a.author, where, false) || !r.str(*t, "author_url", a.author_url, where, false) ||
                     !r.str(*t, "attribution", a.attribution, where, false) || !r.str(*t, "changes", a.changes, where, false) ||
-                    !r.str(*t, "licence_source", a.licence_source, where, false)) {
+                    !r.str(*t, "licence_source", a.licence_source, where, false) ||
+                    !r.str(*t, "licence_confirmed", a.licence_confirmed, where, false)) {
                     return std::nullopt;
                 }
                 if (weight < 0 || weight > 1000 || cells < 1 || cells > 8) {
@@ -930,16 +931,23 @@ std::string v2_licence_problem(const ModelManifest& m, const ModelAsset& a) {
     }
     const bool in_by_sa = a.name.starts_with("by-sa/");
     if (a.is_woodland()) {
+        // The author's confirmation of 2026-12-17: CC0, credited to him.
+        if (a.licence != "CC0-1.0") {
+            return w + "a WOODLAND asset is CC0-1.0 (the author's confirmation of " + WOODLAND_CONFIRMED + ")";
+        }
+        if (a.author != WOODLAND_AUTHOR || a.licence_confirmed != WOODLAND_CONFIRMED) {
+            return w + "a WOODLAND asset needs author \"" + WOODLAND_AUTHOR + "\" and licence_confirmed \"" + WOODLAND_CONFIRMED + "\"";
+        }
         if (in_by_sa) {
             return w + "only a CC BY-SA asset may be under by-sa/";
         }
-        return m.licence("CC0-1.0") == nullptr ? w + "no [[licence]] row for its CC0-1.0 textures" : std::string();
+        return m.licence("CC0-1.0") == nullptr ? w + "no [[licence]] row for CC0-1.0" : std::string();
     }
     if (a.licence.find("NC") != std::string::npos || a.licence.find("ND") != std::string::npos) {
         return w + "licence " + a.licence + ": non-commercial and no-derivatives licences are refused";
     }
     if (!known_licence(a.licence)) {
-        return w + "licence " + a.licence + " is not one of CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0, author-statement";
+        return w + "licence " + a.licence + " is not one of CC0-1.0, CC-BY-3.0, CC-BY-4.0, CC-BY-SA-3.0, CC-BY-SA-4.0";
     }
     const LicenceFile* lf = m.licence(a.licence);
     if (lf == nullptr) {
@@ -955,7 +963,15 @@ std::string v2_licence_problem(const ModelManifest& m, const ModelAsset& a) {
         if (!a.set.empty() || !a.statement.empty()) {
             return w + "WOODLAND fields on a CC0 asset";
         }
+        // An author is optional on a CC0 asset (credited when given); a
+        // confirmation date only with an author.
+        if (!a.licence_confirmed.empty() && a.author.empty()) {
+            return w + "licence_confirmed without author";
+        }
         return {};
+    }
+    if (!a.licence_confirmed.empty()) {
+        return w + "licence_confirmed only on a CC0 asset";
     }
     // CC BY and BY-SA.
     const std::array<std::pair<const char*, const std::string*>, 7> fields = {{{"title", &a.title},
@@ -1152,8 +1168,11 @@ std::string model_manifest_structure_problem(const ModelManifest& m) {
                     return w + f.file + " has no CC0 texture_source row for role " + role;
                 }
             }
-            if (a.source != WOODLAND_SOURCE || a.page != WOODLAND_PAGE) {
+            if (a.page != WOODLAND_PAGE) {
                 return w + "source and page must name WOODLAND";
+            }
+            if (a.licence != "CC0-1.0") {
+                return w + "a WOODLAND asset is CC0-1.0 (the author's confirmation of " + WOODLAND_CONFIRMED + ")";
             }
             if (a.slot < 0 || !SPECIES[static_cast<std::size_t>(a.slot)].woodland) {
                 return w + "a WOODLAND asset needs a WOODLAND slot";
@@ -1166,7 +1185,7 @@ std::string model_manifest_structure_problem(const ModelManifest& m) {
                 return w + "WOODLAND fields on a CC0 asset";
             }
         } else if (m.version == 1 || !a.is_by()) {
-            return w + "licence must be CC0-1.0 or author-statement";
+            return w + (m.version == 1 ? "licence must be CC0-1.0" : "licence must be CC0-1.0 or CC BY");
         }
         for (const TextureSource& t : a.texture_sources) {
             if (t.licence != "CC0-1.0") {

@@ -387,6 +387,8 @@ WOODLAND slots cost the same whether they keep the author's textures or are rete
 
 So exactly these seven model sets may be used: **Spruces, Small spruces, Pine shrubs, Small pines, Aspen, Juniper, Snowberry**. Nothing else from the mod (no other mesh, no mountain flower, which is credited to another author, no plugin, no LOD billboard, no grass). This is the author's statement, not a formal licence.
 
+**As built, licence note of 2026-12-19** (proposals, "WOODLAND: the author's confirmation, and its textures allowed", Paul, 2026-12-17). The author answered Paul in writing that the mod is CC0/public domain. The three WOODLAND sets in use (Juniper, Pine shrubs, Small pines) are now `licence = "CC0-1.0"` with `author = "Outobugi"` (the only name the author goes by), `licence_confirmed = "2026-12-17"` and `licence_source` quoting his answer; the licence id `author-statement` is gone. A WOODLAND asset is now recognised by its `source` (`ModelAsset::is_woodland()`), not by its licence, and keeps every other field and rule of this section (`set`, `statement`, `statement_date`, `statement_note`, `textures = "cc0"`, a CC0 `texture_source` for every map, NIF-only mod sources, a WOODLAND slot); `model_manifest_problem` refuses a WOODLAND asset that is not CC0-1.0 or lacks that author and date. The texture ruling of 2026-12-17 is not used: the sets keep their Poly Haven bark and foliage. The credits are in V3D-09 6.4 (as built).
+
 **Manifest fields of a WOODLAND asset** (all required; `model_manifest_problem` refuses a WOODLAND asset without them or with a `set` outside the seven):
 
 ```toml

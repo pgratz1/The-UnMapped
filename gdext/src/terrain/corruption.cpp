@@ -499,7 +499,7 @@ std::string model_info_text(const ModelInfo& info, const Layout& layout) {
         const ModelAsset& a = *info.asset;
         text += " (" + a.variant + "), asset " + a.name + "; ";
         if (a.is_woodland()) {
-            text += "WOODLAND shape, author's statement; CC0 textures";
+            text += "WOODLAND shape by " + a.author + ", CC0-1.0; CC0 textures";
         } else if (a.licence == "CC0-1.0") {
             text += a.source + ", CC0-1.0";
         } else {

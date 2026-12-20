@@ -5,7 +5,8 @@ the field rules are the lead's interface of 2026-11-29).
 
 assets.json (from asset_list.py) lists per asset: name, slot or cover, variant and weight (slot assets),
 materials, group, cells, kind, source, page, licence, fetched, the CC BY fields (title, author,
-author_url, attribution, changes, modified, licence_source), for WOODLAND set and textures,
+author_url, attribution, changes, modified, licence_source), for WOODLAND set and textures (a WOODLAND asset is
+CC0-1.0 with the author and the date of his confirmation),
 source_files and texture_sources. An asset with `keep` is V3D-08's: its files stay in <dest>/<name>/
 and its height, triangle counts and colours are read from the manifest already there. Any other asset
 is copied from <prep root>/<name>/ (prep.json gives files, triangle counts, size and colours). A
@@ -20,6 +21,9 @@ ROLES = ["model", "bark_colour", "bark_normal_gl", "bark_rough", "leaf_colour", 
          "impostor_colour", "impostor_opacity", "rock_colour", "rock_normal_gl", "rock_rough"]
 LICENCES = [("CC0-1.0", "LICENSE-CC0-1.0.txt"), ("CC-BY-4.0", "LICENSE-CC-BY-4.0.txt")]
 CCBY_FIELDS = ["title", "author", "author_url", "attribution", "changes"]
+WOODLAND_SOURCE = "WOODLAND - Flora Overhaul (Nexus 48926)"
+WOODLAND_CONFIRMATION = ("The author's written answer to Paul of 2026-12-17: \"Permissions are open. I need to specify the "
+                         "license type on the mod page, but it's CC0/public domain. Of course, attribution is always welcome.\"")
 
 
 def image_size(b):
@@ -101,13 +105,15 @@ def main():
                 "licence = " + q(a["licence"]), "fetched = " + q(a["fetched"]), "height_m = %.4f" % height,
                 "tris = [" + ", ".join(str(t) for t in tris) + "]", "prep_version = %d" % prep_version,
                 "crown_rgb = [%.5f, %.5f, %.5f]" % tuple(crown), "bark_rgb = [%.5f, %.5f, %.5f]" % tuple(barkc)]
-        if a["licence"] == "author-statement":
+        if a["source"] == WOODLAND_SOURCE:
             out += ["set = " + q(a["set"]), "statement = " + q(STATEMENT), 'statement_date = "2026-11-28"',
                     'statement_note = "The author\'s statement on the Nexus permissions panel, not a formal licence. '
                     'Paul keeps a dated screenshot. It covers the models only: no texture of the mod is used (Paul, '
                     '2026-11-29). Foliage atlases are rendered from CC0 Poly Haven trees to the cards\' UVs, bark is CC0 '
                     '(texture_source rows)."',
-                    "textures = " + q(a["textures"])]
+                    "textures = " + q(a["textures"]),
+                    # The author's confirmation (Paul, 2026-12-17): CC0, credited to him.
+                    'author = "Outobugi"', 'licence_confirmed = "2026-12-17"', "licence_source = " + q(WOODLAND_CONFIRMATION)]
         if a["licence"].startswith("CC-BY"):
             for k in CCBY_FIELDS:
                 out.append(k + " = " + q(a[k]))
