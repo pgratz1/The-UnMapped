@@ -3039,3 +3039,8 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Q-D20-9: the order of seasonal looks is the 3D track's list (its entry above): sun path and day length by date first, then a seasonal temperature for the snow line, colour by season, lying snow, ground cover by season, and leaf fall, ice and particles later. The three points that entry leaves to the design (a day-of-year to season function over the fifteen tides, whether enchanted and evil land follow the seasons, whether seasons gate movement) are still open and go to the design conversation with the next digest.
 - Q-GM-1: one great matter per world is built; several are judged in playtests.
 
+## V3D-08 T70: a cover hash that differed between runs (viewer engineer, 2026-12-20)
+
+- Traced: the cover placement is deterministic (seed 42 at 512 and 1024, seed 43 at 512; 104 runs, half with six busy loops beside them, one hash per world and run kind). The difference was in the check: its T70 hash left out a kind wherever the run's own V3D-09 cover list of it was empty, so runs a and b on seed 42 at 512 hashed different subsets of the same placement. Fixed in `terrain_check_models.cpp`; the check adds the pair a42 and b42 on that world (V3D-08 spec, as-built note of 2026-12-20).
+- Found along the way, not fixed: T172 (rock models toned by their ground) fails on seed 42 at 512 at the forest with boulders on, the same line in every run. A matter for the next V3D stage that touches rock models.
+- For the design: a check that compares two configurations should hash a quantity defined independently of either configuration; T70 also no longer compares worker against main thread (run b went to workers in the V3D-09 trim), which the spec's row still says.
