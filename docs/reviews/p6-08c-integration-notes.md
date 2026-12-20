@@ -182,3 +182,69 @@ Full default suite on `linux-gcc-release`: 202 of 204 passed on the first run; t
 ### 11.6 For the as-built spec
 
 10.12 gets the L-C16 order and R-6 to R-13; 10.7.6 says a governing miss with frontage waits for 10.12; the goblin kit row of 15.2 reads `galleries` 4; the test notes record the even surface radius of L-C18.
+
+## 12. Sliver rule (r5)
+
+Spec: `docs/specs/p6-08b-richer-race-kits.md` r5, 10.16 (Paul, 2026-12-19: "these need to be fixed"); L-C19 withdrawn.
+
+### 12.1 What was built
+
+- **Generator** (`plans_frame.cpp`: `cap_rays`, `needle_cap`, `sliver_passes`, `placeable`, `rays_floor`, `needs_link`, `link_gate`, `sliver_ladder`; `plans_access.cpp`: `plan_sliver_test`; `plans_parts.cpp`: the ladder after step 0's needle cap, the link laid after its gate's main street and quay leads, lanes skip it). The test of 10.16.1 reads the footprint only; the candidate list of 10.16.2 (241 entries shipped); the modes N, G(2000, 3000, 4000), R and F; key (−fill, |P|², index); a plan that no step accepts keeps its step-0 plan with `sliver` 5. No draw, no new stream; integer only. `PlanSettlement` gains the founded and ruined years and `PlanInputs`/`PlanGrid` the `region` layer.
+- **Schema 32, amended in place**: `site_plan.sliver` (column 24, last), street and bridge use 8 `link`, 10 tuning fields (150) and five counters `plans.sliver_moved` .. `_failed` (172 meta keys). Shipped values as 10.16.7; the two-part ranges and the order check `sliver_move_max_m is below centre_max_m`.
+- **Reader**: PL2 recomputes the test from the stored footprint and the kind at the plan year (`<plan> sliver differs`), with the bound of R-15; PL3 the link's form (two points, last (0, 0), sliver 1 to 4, at most one); PL5 R-14; PL6 the counters.
+- **PlanIndex**: `sliver`, `link_of`, `moved_m`, `plan_sliver_word`, the use word `link`, and `, moved <d> m` and `, floor shape` in `plan_text`. **Report v15** gains eight `[plans]` lines (`sliver_moved` .. `sliver_failed`, `links`, `moved_far`, `moved_max`).
+- **Drawing**: unchanged; a link draws as a main street (the viewer engineer is changing `plans_draw.cpp` elsewhere).
+- **Reference** (`p6_08_plans_reference.py`, `use_056()`): the same rule written from the spec text, invariants 15 (ii), 28 and 29, invariants 2 and 4 amended, the census lines PC19 (r5), PC27 to PC29 and the poorest largest plan, the r5 vectors, the fixture `p608c-sliver-off`, the r5 reader corruptions (`reader5`, on plans-small seed 1 at 512, which holds a moved plan with a link) and the hand grids `r5_c17` to `r5_c23` (one per ladder step that occurs, a failed plan and its twin with r5 off, and a gate court that is no sliver).
+- **Tests**: counts (150, 172, 24 columns), the fixture, the r5 shipped values, the report lines, `plan_sliver_test` against the golden vectors, the index and text, the `reader5` corruptions, invariants 15 (ii), 28 and 29 in `p6_08c_checks.hpp`, the P6-08 invariants 2 and 4 amended in `p6_08_checks.hpp` and 15 (i) in `p6_08b_checks.hpp`, the counters against the plans per value, the grid facts `sliver` and `link`, and a slow case on seeds 53 and 146 at 1024.
+
+### 12.2 Readings (R-n, for the as-built spec)
+
+- **R-14**: a link's ref is 0, a road whose `from` or `to` is the plan's settlement, or a harbour site of that settlement.
+- **R-15 (spec defect)**: off(r, k) can lie beyond r (off(240, 1) = (92, 222), 240.3 m). The bound of 15 (ii) and PL2 is read as (max(`sliver_move_max_m`, `centre_max_m`, 48) + 1)².
+- **R-16 (spec defect, PC28)**: `moved_far` counts cx² + cy² > 80², but recentring (4.1) already reaches off(80, k), up to 80.6 m: the 0.56.0 worlds before r5 have 783 of 22,426 plans (3.5%) "moved far" with no sliver at all. With r5 the count is 901 (4.02%) against the bound of 1%. Ladder moves beyond recentring's reach (sliver 1 to 4 and more than 81 m) are 107 plans, 0.48%. Proposal: restate PC28 as plans with `sliver` 1 to 4 and cx² + cy² > (`centre_max_m` + 1)², at most 1%. Not tuned (10.16.7).
+- **R-17**: a bridge of use 8 must lie under a street of use 8 (P6-08 9.3: a bridge has its street's use); the reference's PL5 now tests the use too, as the generator did.
+- **R-18**: in a hand grid the `kit` line edits one kit; the C20 grid makes its three towns orc so that one line covers them.
+
+### 12.3 Agreement
+
+`check-world --tuning shipped --cli`: 0 failures on seeds 0 to 19 at 1024, 0 to 9 at 512 and the eight sliver worlds (32, 40, 53, 58, 85, 108, 126, 146); tables, meta and `[plans]` lines identical. The hand grids give the same facts in the engine and the reference.
+
+### 12.4 Census (seeds 0 to 199 at 1024, reference with shipped tuning; A = 0 to 99, B = 100 to 199)
+
+| Target | A | B | Bound |
+| --- | --- | --- | --- |
+| PN1 invariants | 0 | 0 | 0 |
+| **PC12 towns and cities without a dwelling** | 0 | 0 | 0 hard |
+| **PC15 cities, fortresses without 11/27/30** | 0 | 0 | 0 hard |
+| **PC22 towns without 11/27/31** | 0 | 0 | 0 hard |
+| **PC27 plans with sliver 5** | 0 | 0 | 0 hard |
+| PC19 (r5) fill below 250 and sliver ≠ 5 | 0 | 0 | 0 |
+| PC29 links missing | 0 | 0 | 0 hard |
+| PC28 moved far (as worded) | 4.14% | 3.89% | 1% (R-16: 0.48% pooled for ladder moves) |
+| moved_max | 240 m | 240 m | |
+| PN5 seats / landmarks unplaced | 99.91% / 0.59% | 100% / 0.43% | 99% / 2% |
+| PN11 three tables median / max | 176 / 291 KB | 184 / 283 KB | 256 / 400 KB |
+| PC16 by the square (governing alone) | 88.5% (97.4%) | 88.3% (97.2%) | 90% (open from 11.4) |
+| PC23 fortresses ≥ 1 guild hall | 99.8% | 100% | 99.5% |
+| PC21 poorest largest plan | seed 48 settlement 73: square 1, civic uses 2, dwellings 8 | seed 139 settlement 80: 1, 3, 35 | 3, 20 |
+
+Plans by ladder step, pooled: step (a) moved 170 (dwarf 81, goblin 60, faerie 15, orc 11, elf 2, human 1), step (b) steep 21 (goblin 9, orc 6, faerie 4, elf 1, human 1), steps (c) and (d) and failed 0; links in 97 worlds, at most 8 (seed 146). The eight plans of 10.16: 32/123 steep 80 m, 40/67 moved 160 m, 53/27 moved 159 m, 58/132 moved 96 m, 85/21 steep 15 m (anchor inside, no link), 108/96 moved 128 m, 126/99 steep 96 m, 146/116 moved 144 m. The ruin and floor steps are reached only by the hand grids C20 and C21. PC21's poorest largest plan (48/73) is unchanged from 11.4: a plain small largest plan, not a sliver. Counters pooled: `needle_capped` 37, `needle_undone` 8, `dwelling_missed` 9, `guild_hall_unplaced` 3. No fix round was needed.
+
+### 12.5 Checks
+
+Suite: `ctest --preset linux-gcc-release` 197 of 204 at the first run (2,355 s); the seven failures all came from the new `site_plan.sliver` column and the data hash, and pass after these changes: the empty `site_plan` table hash in the older goldens (`p3-07-report.txt`, `p4-01-timeline.txt`, `p4-04-markers.txt`, `p4-05-browser.txt`; c69a9157... to cbb03264..., the value their references compute for the 24-column table, checked against a fresh `p4_timeline_reference.py golden` run; only those lines changed), the DDL and `empty_table_hash(24)` in `worldgen/tests/p0_04_reference.hpp`, and the empty-world pins of `db_determinism_test.cpp` and `stages_pipeline_test.cpp` (observed values, L-M1). The p6-08c entries pass, `-slow-plans-p608c` alone in 107.8 s. Release builds (GCC, Clang) warning-free; lint and self-test clean; `world-hashes.sh local linux-gcc-release linux-clang-release` all 23 cases identical; `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` re-recorded from those worlds and `expect` passes; the data hashes re-derived with `p3_data_reference.py golden` (`game/data` dcfba586...; `geo` and `geo-small` move too, since the content hash holds the defaults of absent fields) and the pin in `history_alliances_data_test.cpp` follows; `p6-08c-plans.txt` and the fixtures re-recorded from the reference (`--056 fixtures`, `--056 golden`, `--056 selfcheck` 0 failures). Seed 0 at 1024: 28.01 s of processor time with r5 against 28.02 s with the r5 fields absent. Seed 3 at 512 identical with 1 and 6 threads. `PlanIndex::load` 30 ms on seed 0, 29 ms on seed 58, 31 ms on seed 146 (verify 187, 235, 239 ms).
+
+### 12.6 For the viewer
+
+- The **link** (street kind 5, use 8, from a gate to the anchor at (0, 0), main-street width) and its bridges (kind 6, use 8): draw it as a road leading in, distinct from the town's own streets (for instance the road style of P6-03 at street width); hover text `link`.
+- A **moved plan** (sliver 1 to 4): the plan's centre lies up to 240 m from the settlement's marker cell. The marker stays at the anchor; the link joins them. Hover text ends `, moved <d> m` (`plan_text`).
+- The **floor shape** (sliver 4, `, floor shape`) and the steep and ruin steps (2, 3) need no style of their own; `plan_sliver_word` gives the words for a legend or an inspector.
+- The spec's "terraced mark" for steep plans: steep plans (sliver 2) are ordinary plans placed on ground up to 4 times the kit's grade; if the viewer wants a mark for them, `PlanIndex::sliver(plan) == 2` is the test.
+
+### 12.7 Pictures
+
+`~/.cache/the-unmapped/out/p6-08c/sliver/png/s<seed>-<settlement>.png` at scale 4. All eight read as settlements now: 32/123, 40/67 and 53/27 are goblin towns with a square, plots and arcs (53/27 is clipped by its shore on the south, but has a square, a governing house and dwellings); 85/21 and 58/132 are walled towns with gates on their roads; 126/99 is a walled grid fortress; 146/116 is a dwarf hill hold with halls below; 108/96 is the weakest, a small walled goblin village (R 27) whose galleries and halls below crowd a court of about 40 m, legible but busy.
+
+### 12.8 For the as-built spec
+
+10.16 gets R-14 to R-17; PC28 is restated (R-16); 25.6b lists the grids as built (`r5_c17` to `r5_c23`, C22b the r5-off twin); invariant 4 names the link and its bridges among the exempt parts; the `reader5` corruptions are listed in 25.6b.
