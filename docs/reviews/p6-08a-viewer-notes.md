@@ -85,7 +85,7 @@ Witness lines from the run: seed 90, `fae ring of the fae wood of The Fallen Woo
 ## Results (`linux-gcc-release` with `-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON`)
 
 - `gdext-headless-check`: passed in 96 s (all eight viewer runs `UNMAPPED-CHECK: PASS`), headless throughout.
-- `gdext-terrain-check`: see the report (nothing of the 3D track changed).
+- `gdext-terrain-check` (seed 43, Terrain3D on): passed in 850 s of its 900 s limit, run alone afterwards; nothing of the 3D track changed, but the margin is thin.
 - Rounds: one crash at extension load on the way (a `godot::String` at namespace scope in the check file, constructed
   before the engine interface is bound; now a `std::string`), and two check failures fixed (MD1 read `woodland` by
   cell where it is by biome code; R6 compared tiles with the moods on).
