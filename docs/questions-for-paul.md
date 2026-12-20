@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 480, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 3, decided 480, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,6 +22,7 @@ None.
 | --- | --- | --- | --- |
 | Q-D20-8 | The moon and its phases: is there one moon, how long is its cycle against the 14-day tide, and does it do anything in play? | None yet; needed only when the stage that draws the turning sky is specified | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
 | Q-D20-9 | Which seasonal looks come first (Paul: "visible seasons later, cheap ones first")? | None yet; the 3D track proposes a list when it takes up seasons | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
+| Q-GM-1 | Great matters: one per world, or two or three smaller ones spread across realms? | One per world is the working answer and what P6-09b builds; judged in playtests (design milestone 6) | `docs/design/design.md` 12; Paul, 2026-12-20 |
 
 ## 2. Decided
 
