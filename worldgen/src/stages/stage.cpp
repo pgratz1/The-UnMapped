@@ -1,6 +1,7 @@
 // The stage interface and the stage pipeline (P1-00 3, 5.1, 10.1).
 
 #include "worldgen/stages/stage.hpp"
+#include <algorithm>
 
 #include "stages/pipeline.hpp"
 #include "worldgen/core/error.hpp"
@@ -20,6 +21,8 @@
 #include "worldgen/stages/hooks.hpp"
 #include "worldgen/stages/rock.hpp"
 #include "worldgen/stages/plans.hpp"
+#include "worldgen/stages/moods.hpp"
+#include "worldgen/stages/creatures.hpp"
 
 namespace worldgen::stages {
 
@@ -437,6 +440,11 @@ void StageContext::write_event_site(const db::EventSiteTableRow& row) {
 
 void StageContext::write_land_mark(const db::LandMarkTableRow& row) {
     state_->stage.write_land_mark(row);
+    state_->written_rows.land_marks.push_back(row);
+}
+
+std::span<const db::LandMarkTableRow> StageContext::land_marks() const noexcept {
+    return state_->pipeline.rows().land_marks;
 }
 
 void StageContext::write_dungeon_prize(const db::DungeonPrizeRow& row) {
@@ -492,6 +500,37 @@ void StageContext::write_plan_kit(const db::PlanKitRow& row) {
 
 void StageContext::write_site_plan(const db::SitePlanRow& row) {
     state_->stage.write_site_plan(row);
+    state_->written_rows.site_plans.push_back(row);
+}
+
+std::span<const db::SitePlanRow> StageContext::site_plans() const noexcept {
+    return state_->pipeline.rows().site_plans;
+}
+
+void StageContext::write_land_mood(const db::LandMoodTableRow& row) {
+    state_->stage.write_land_mood(row);
+    state_->written_rows.land_moods.push_back(row);
+}
+
+std::span<const db::LandMoodTableRow> StageContext::land_moods() const noexcept {
+    return state_->pipeline.rows().land_moods;
+}
+
+void StageContext::write_creature_kind(const db::CreatureKindTableRow& row) {
+    state_->stage.write_creature_kind(row);
+}
+
+void StageContext::write_creature_rule(const db::CreatureRuleTableRow& row) {
+    state_->stage.write_creature_rule(row);
+}
+
+void StageContext::write_creature_place(const db::CreaturePlaceTableRow& row) {
+    state_->stage.write_creature_place(row);
+}
+
+bool StageContext::stage_ran(std::string_view name) const noexcept {
+    const std::vector<std::string>& run = state_->pipeline.rows().stages_run;
+    return std::find(run.begin(), run.end(), name) != run.end();
 }
 
 void StageContext::write_plan_part(const db::PlanPartRow& row) {
@@ -535,6 +574,7 @@ void Pipeline::run(const StageInfo& stage) {
     }
     context.state_->written_regions.clear();
     rows_.append(std::move(context.state_->written_rows));
+    rows_.stages_run.emplace_back(stage.name);
 }
 
 void Pipeline::CommittedRows::append(CommittedRows&& more) {
@@ -580,6 +620,9 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(spellbooks, more.spellbooks);
     move_all(settlement_races, more.settlement_races);
     move_all(rock_districts, more.rock_districts);
+    move_all(land_marks, more.land_marks);
+    move_all(site_plans, more.site_plans);
+    move_all(land_moods, more.land_moods);
 }
 
 }  // namespace detail
@@ -589,7 +632,7 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
 std::span<const StageInfo> implemented_stages() noexcept {
     // Each stage is added here as it is implemented, in the order of
     // STAGE_NAMES (P1-00 3, P3-00 5).
-    static constexpr std::array<StageInfo, 15> STAGES = {
+    static constexpr std::array<StageInfo, 17> STAGES = {
         StageInfo{ELEVATION_STAGE, &run_elevation},    // P1-01
         StageInfo{HYDROLOGY_STAGE, &run_hydrology},    // P1-02
         StageInfo{CLIMATE_STAGE, &run_climate},        // P1-03
@@ -605,6 +648,8 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07
         StageInfo{ROCK_STAGE, &run_rock},              // P6-07a
         StageInfo{PLANS_STAGE, &run_plans},            // P6-08
+        StageInfo{MOODS_STAGE, &run_moods},            // P6-08a
+        StageInfo{CREATURES_STAGE, &run_creatures},    // P6-08a
     };
     return STAGES;
 }

@@ -184,6 +184,17 @@ add_library(worldgen STATIC
     src/inspect/plan_index.cpp
     src/inspect/plans_report.cpp
     src/inspect/plans_draw.cpp
+    src/data/kinds_creatures.cpp
+    src/derive/moods.cpp
+    src/derive/mood_checks.cpp
+    src/derive/creatures.cpp
+    src/derive/creatures_anchor.cpp
+    src/derive/creature_checks.cpp
+    src/inspect/derived_world.cpp
+    src/inspect/land_mood_index.cpp
+    src/inspect/creature_index.cpp
+    src/inspect/creatures_report.cpp
+    src/inspect/creatures_draw.cpp
 )
 add_library(worldgen::worldgen ALIAS worldgen)
 target_include_directories(worldgen

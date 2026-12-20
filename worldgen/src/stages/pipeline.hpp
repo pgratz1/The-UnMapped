@@ -95,6 +95,13 @@ public:
         // plans reads.
         std::vector<db::SettlementRaceRow> settlement_races;
         std::vector<db::RockDistrictTableRow> rock_districts;
+        // P6-08a 2: the land marks, the settlement plans and the land moods
+        // the derivation stages moods and creatures read; the names of the
+        // stages committed in this run (P6-08a 3).
+        std::vector<db::LandMarkTableRow> land_marks;
+        std::vector<db::SitePlanRow> site_plans;
+        std::vector<db::LandMoodTableRow> land_moods;
+        std::vector<std::string> stages_run;
 
         // Appends every row of `more` (a stage's rows, in writing order).
         void append(CommittedRows&& more);

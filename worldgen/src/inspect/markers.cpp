@@ -1020,6 +1020,34 @@ Glyph den_glyph() {
     return std::move(g).take();
 }
 
+// P6-08a 18: glyph 34, the cells with |dx| + |dy| = 3 and the centre.
+Glyph creature_glyph() {
+    GlyphGrid g(3);
+    for (std::int32_t dy = -3; dy <= 3; ++dy) {
+        for (std::int32_t dx = -3; dx <= 3; ++dx) {
+            if (iabs(dx) + iabs(dy) == 3 || (dx == 0 && dy == 0)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
+// P6-08a 18: glyph 35, the cells with max(|dx|, |dy|) = 2 that are not corners.
+Glyph focus_glyph() {
+    GlyphGrid g(2);
+    for (std::int32_t dy = -2; dy <= 2; ++dy) {
+        for (std::int32_t dx = -2; dx <= 2; ++dx) {
+            if (std::max(iabs(dx), iabs(dy)) == 2 && !(iabs(dx) == 2 && iabs(dy) == 2)) {
+                g.set(dx, dy, GLYPH_FILL);
+            }
+        }
+    }
+    g.outline();
+    return std::move(g).take();
+}
+
 std::string key_text(GlyphKey key) {
     return "base " + num(key.base) + (key.declining ? " declining" : "") + (key.capital ? " capital" : "");
 }
@@ -1065,6 +1093,8 @@ Glyph marker_glyph(GlyphKey key) {
             case GLYPH_GRAVE: return grave_glyph();
             case GLYPH_SITE_GROUP: return site_group_glyph();  // P6-05 15.1
             case GLYPH_DEN: return den_glyph();                // P6-04a 16
+            case GLYPH_CREATURE: return creature_glyph();      // P6-08a 18
+            case GLYPH_FOCUS: return focus_glyph();            // P6-08a 18
             default: break;
         }
     }

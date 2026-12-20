@@ -705,6 +705,37 @@ struct PlanPartRow {
     friend bool operator==(const PlanPartRow&, const PlanPartRow&) = default;
 };
 
+// The rows of the tables of P6-08a 13.1 (schema 33), columns in declared
+// order.
+struct LandMoodTableRow {
+    std::int64_t id = 0, mood = 0, source = 0, parent = 0, region = 0, x = 0, y = 0, radius = 0, core = 0,
+                 ground = 0, from_year = 0;
+    std::optional<std::int64_t> to_year;
+    std::int64_t event = 0, cause = 0, strength = 0;
+
+    friend bool operator==(const LandMoodTableRow&, const LandMoodTableRow&) = default;
+};
+struct CreatureKindTableRow {
+    std::int64_t id = 0;
+    std::string key, name, plural, noun;
+    std::int64_t nature = 0, temper = 0, might = 0, group_min = 0, group_max = 0, world_max = 0;
+
+    friend bool operator==(const CreatureKindTableRow&, const CreatureKindTableRow&) = default;
+};
+struct CreatureRuleTableRow {
+    std::int64_t kind = 0, seq = 0, anchor = 0, weight = 0, biomes = 0, height_min = 0, height_max = 0, rock = 0,
+                 timber_min = 0, water = 0, mood = 0, focus = 0, camp = 0, profane = 0, prize = 0, strength_min = 0,
+                 min_cells = 0;
+
+    friend bool operator==(const CreatureRuleTableRow&, const CreatureRuleTableRow&) = default;
+};
+struct CreaturePlaceTableRow {
+    std::int64_t id = 0, kind = 0, role = 0, anchor = 0, rule = 0, site = 0, ref = 0, region = 0, x = 0, y = 0,
+                 count = 0, event = 0, mood = 0, floor = 0;
+
+    friend bool operator==(const CreaturePlaceTableRow&, const CreaturePlaceTableRow&) = default;
+};
+
 // The rows of the tables of P5-11 9 (schema 15).
 struct ArtifactKindRow {
     std::int64_t id = 0;
@@ -898,6 +929,12 @@ public:
     void write_plan_kit(const PlanKitRow& row);
     void write_site_plan(const SitePlanRow& row);
     void write_plan_part(const PlanPartRow& row);
+    // Schema 33 (P6-08a 13.1): land_mood ascending id; creature_kind ascending
+    // id; creature_rule ascending (kind, seq); creature_place ascending id.
+    void write_land_mood(const LandMoodTableRow& row);
+    void write_creature_kind(const CreatureKindTableRow& row);
+    void write_creature_rule(const CreatureRuleTableRow& row);
+    void write_creature_place(const CreaturePlaceTableRow& row);
 
     // COMMIT, and append the stage name to meta.stages (P0-02 5.5, 6 step 3).
     // FatalError if already committed or SQLite fails.

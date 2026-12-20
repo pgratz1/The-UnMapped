@@ -183,6 +183,11 @@ public:
     void write_plan_kit(const db::PlanKitRow& row);
     void write_site_plan(const db::SitePlanRow& row);
     void write_plan_part(const db::PlanPartRow& row);
+    // schema 33 (P6-08a 13.1): the tables of the stages moods and creatures.
+    void write_land_mood(const db::LandMoodTableRow& row);
+    void write_creature_kind(const db::CreatureKindTableRow& row);
+    void write_creature_rule(const db::CreatureRuleTableRow& row);
+    void write_creature_place(const db::CreaturePlaceTableRow& row);
     // meta.<key> = value (WorldWriter::set_stage_meta_integer; P6-03 L-N2).
     void set_meta_integer(std::string_view key, std::int64_t value);
 
@@ -235,6 +240,12 @@ public:
     // (rock), as written.
     [[nodiscard]] std::span<const db::SettlementRaceRow> settlement_races() const noexcept;
     [[nodiscard]] std::span<const db::RockDistrictTableRow> rock_districts() const noexcept;
+    // P6-08a 2: the land marks, settlement plans and land moods committed in
+    // this run, and whether a stage of that name was committed in this run.
+    [[nodiscard]] std::span<const db::LandMarkTableRow> land_marks() const noexcept;
+    [[nodiscard]] std::span<const db::SitePlanRow> site_plans() const noexcept;
+    [[nodiscard]] std::span<const db::LandMoodTableRow> land_moods() const noexcept;
+    [[nodiscard]] bool stage_ran(std::string_view name) const noexcept;
 
 private:
     friend class detail::Pipeline;
@@ -257,9 +268,9 @@ struct StageInfo {
 // The names of the stages of P1-00 section 3 and P3-00 5, in run order,
 // implemented or not: the six geography stages, then `chronology` (P3-03)
 // and `history` (P3-04 to P3-06).
-inline constexpr std::array<std::string_view, 15> STAGE_NAMES = {
+inline constexpr std::array<std::string_view, 17> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "hooks",   "rock",   "plans",
+    "marks",     "spellbooks", "hooks",   "rock",   "plans",   "moods",   "creatures",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

@@ -6,6 +6,8 @@
 #include "worldgen/inspect/site_index.hpp"
 #include "worldgen/inspect/spellbook_index.hpp"
 #include "worldgen/inspect/hook_index.hpp"
+#include "worldgen/inspect/creature_index.hpp"
+#include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/plan_index.hpp"
 #include "worldgen/inspect/rock_index.hpp"
 
@@ -60,7 +62,7 @@ std::string format_range(const ValueRange& range) {
 db::Result<std::string> build_report(const db::WorldReader& world) {
     try {
         std::string out;
-        out += REPORT_HEADER_V15;
+        out += REPORT_HEADER_V16;
         out += '\n';
 
         out += "[meta]\n";
@@ -393,6 +395,21 @@ db::Result<std::string> build_report(const db::WorldReader& world) {
                 return plans.error();
             }
             out += plans.value();
+        }
+        // P6-08a 17: [moods] and [creatures] last.
+        if (std::find(stages.begin(), stages.end(), "moods") != stages.end()) {
+            db::Result<std::string> moods = moods_section(world);
+            if (!moods.ok()) {
+                return moods.error();
+            }
+            out += moods.value();
+        }
+        if (std::find(stages.begin(), stages.end(), "creatures") != stages.end()) {
+            db::Result<std::string> creatures = creatures_section(world);
+            if (!creatures.ok()) {
+                return creatures.error();
+            }
+            out += creatures.value();
         }
         return out;
     } catch (const std::bad_alloc&) {

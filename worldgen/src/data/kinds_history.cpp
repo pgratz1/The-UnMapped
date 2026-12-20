@@ -1388,6 +1388,18 @@ std::optional<std::string> check_monster_bare_form_last(const Record& r) {
 
 }  // namespace
 
+StringGrammar creature_display_name_grammar() noexcept {
+    return display_name_grammar();
+}
+
+StringGrammar creature_plural_grammar() noexcept {
+    return beast_plural_grammar();
+}
+
+StringGrammar creature_noun_grammar() noexcept {
+    return monster_noun_grammar();
+}
+
 Schema beast_schema() {
     std::vector<Field> fields{
         Field::required("name", Type::string(32, display_name_grammar())),

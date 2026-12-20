@@ -61,6 +61,8 @@ struct MarkerOptions {
     bool land_marks = true;    // P6-05 14.1
     bool site_groups = true;   // P6-05 15.1: crowded battlefields, barrows and graves drawn grouped
     bool dens = true;          // P6-04a 16: dens (derived site kind 16)
+    bool moods = true;         // P6-08a 18: the land moods and the focus glyphs
+    bool creatures = true;     // P6-08a 18: the creature glyphs
 };
 
 struct SettlementMarker {
@@ -145,6 +147,21 @@ inline constexpr std::uint8_t GLYPH_SITE_GROUP = 32;
 // and |dx| <= 1; the outline rule of P6-04 16.1), filled MARKER_DEN.
 inline constexpr std::uint8_t GLYPH_DEN = 33;
 inline constexpr Rgb MARKER_DEN{139, 90, 43};
+// P6-08a 18: glyph 34, a creature (radius 3: the cells with |dx| + |dy| = 3
+// and the centre), filled by temper; glyph 35, a fae focus (radius 2: the
+// cells with max(|dx|, |dy|) = 2 that are not corners), filled
+// MOOD_COLOUR_ENCHANTED; both with the outline rule of P6-04 16.1.
+inline constexpr std::uint8_t GLYPH_CREATURE = 34;
+inline constexpr std::uint8_t GLYPH_FOCUS = 35;
+inline constexpr Rgb CREATURE_HOSTILE{170, 40, 30};
+inline constexpr Rgb CREATURE_WARY{210, 150, 40};
+inline constexpr Rgb CREATURE_FRIENDLY{60, 170, 80};
+inline constexpr Rgb MOOD_COLOUR_CORRUPTED{130, 30, 150};
+inline constexpr Rgb MOOD_COLOUR_ENCHANTED{40, 170, 150};
+inline constexpr Rgb MOOD_COLOUR_HALLOWED{230, 200, 90};
+inline constexpr Rgb MOOD_COLOUR_CORE{60, 50, 40};
+// A creature place at a site is drawn at its cell + (CREATURE_SITE_OFFSET, CREATURE_SITE_OFFSET).
+inline constexpr std::int64_t CREATURE_SITE_OFFSET = 6;
 inline constexpr std::int64_t SITE_GROUP_RADIUS = 6;
 inline constexpr std::int64_t SITE_GROUP_MIN = 7;
 // P6-05 14.1: the tint of each land mark kind (index kind - 1) and its
@@ -458,5 +475,25 @@ struct ShownLandMarks {
 void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                      const LandMarkIndex& index, std::span<const std::uint16_t> region_layer, std::int64_t year,
                      const MarkerOptions& options);
+
+class LandMoodIndex;
+class CreatureIndex;
+
+// P6-08a 18: the land moods holding at year tinted onto the map (before the
+// land marks). Per cell the shown mood is the first holding row covering it
+// by priority corrupted, hallowed, enchanted, point rows before region rows,
+// then smallest id. An edge cell (a 4-neighbour inside the map not covered by
+// a holding row of the same mood) is tinted at 10 of 16, an interior cell
+// only where (x - y) mod 4 = 0 at 6 of 16; a C1 core cell with x and y even
+// is tinted MOOD_COLOUR_CORE at 10 of 16 (blend (c (16 - a) + t a + 8) div
+// 16). Cells of region 0 are untouched. Nothing when options.moods is false.
+void draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                     const LandMoodIndex& index, std::int64_t year, const MarkerOptions& options);
+// P6-08a 18: the focus glyphs (options.moods) of the foci holding at year,
+// then the creature glyphs (options.creatures), ascending id. A place with a
+// site at its cell + (6, 6), wild and crossing places at their cell.
+void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
+                          const LandMoodIndex& moods, const CreatureIndex& creatures, std::int64_t year,
+                          const MarkerOptions& options);
 
 }  // namespace worldgen::inspect

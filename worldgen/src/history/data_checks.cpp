@@ -7,6 +7,7 @@
 #include "worldgen/data/schema.hpp"
 #include "worldgen/data/settings.hpp"
 #include "worldgen/db/schema.hpp"
+#include "worldgen/derive/creatures.hpp"
 #include "worldgen/derive/plans.hpp"
 
 namespace worldgen::history {
@@ -285,6 +286,11 @@ std::vector<data::LoadError> check_history_data(const data::ContentSet& content)
     check_habitat_biomes(content, data::MONSTER_DIRECTORY, data::MONSTER_KIND, "monster_biomes", "biomes", out);
     check_monster_cultures(content, out);
     check_gods(content, out);  // P5-08 4.1
+    // P6-08a 10.4: the biome keys of the creature rules.
+    for (const derive::CreatureBiomeProblem& p : derive::creature_biome_problems(content)) {
+        out.push_back(monster_error(derive::CREATURE_DIRECTORY, "creature_values", derive::CREATURE_KIND, p.id,
+                                    p.message));
+    }
     // P6-08 14: plan_kits_races, every race definition has a plan kit.
     for (std::string& message : derive::plan_kits_races_problems(content)) {
         data::LoadError e;

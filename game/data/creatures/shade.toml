@@ -1,0 +1,15 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.shade]
+name = "Shade"
+plural = "shades"
+noun = "a shade of the dark sanctum"
+nature = "spirit"
+temper = "hostile"
+might = 700
+group_min = 1
+group_max = 3
+places = [
+    { anchor = "sanctum", weight = 600, camp = "evil" },
+    { anchor = "fortress", weight = 200, mood = "corrupted" },
+    { anchor = "wild", weight = 100, mood = "corrupted", min_cells = 16 },
+]

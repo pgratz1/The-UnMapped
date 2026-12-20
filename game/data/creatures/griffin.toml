@@ -1,0 +1,14 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.griffin]
+name = "Griffin"
+plural = "griffins"
+noun = "a griffin of the high crags"
+nature = "beast"
+temper = "wary"
+might = 1800
+group_min = 1
+group_max = 3
+places = [
+    { anchor = "wild", weight = 500, height_min = 450, rock = ["buttress", "bare", "jointed"], min_cells = 32 },
+    { anchor = "lair", weight = 500, height_min = 350 },
+]

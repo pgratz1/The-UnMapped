@@ -1,0 +1,15 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.lake_serpent]
+name = "Lake serpent"
+plural = "lake serpents"
+noun = "a serpent of the great lake"
+nature = "monster"
+temper = "hostile"
+might = 3500
+group_min = 1
+group_max = 1
+world_max = 3
+places = [
+    { anchor = "wild", weight = 600, water = "lake", min_cells = 128 },
+    { anchor = "wild", weight = 200, water = "coast", min_cells = 64 },
+]

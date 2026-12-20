@@ -267,8 +267,14 @@ inline constexpr std::string_view derive_plans_layout = "derive.plans.layout";
 // P6-08c 10.4 and 10.11 (streams 171 and 172): the trunk keep draws and the lot sizes.
 inline constexpr std::string_view derive_plans_trunk = "derive.plans.trunk";
 inline constexpr std::string_view derive_plans_lot = "derive.plans.lot";
+// P6-08a 12 (streams 173 to 176): the foci of the fae woods and the fill,
+// kind and count draws of the creature places.
+inline constexpr std::string_view derive_moods_focus = "derive.moods.focus";
+inline constexpr std::string_view derive_creatures_fill = "derive.creatures.fill";
+inline constexpr std::string_view derive_creatures_kind = "derive.creatures.kind";
+inline constexpr std::string_view derive_creatures_count = "derive.creatures.count";
 // Every registered name, in registration order.
-inline constexpr std::array<std::string_view, 172> all_stream_names = {
+inline constexpr std::array<std::string_view, 176> all_stream_names = {
     test_hash,
     test_noise,
     test_wide,
@@ -441,6 +447,10 @@ inline constexpr std::array<std::string_view, 172> all_stream_names = {
     derive_plans_layout,
     derive_plans_trunk,
     derive_plans_lot,
+    derive_moods_focus,
+    derive_creatures_fill,
+    derive_creatures_kind,
+    derive_creatures_count,
 };
 
 }  // namespace worldgen::streams
