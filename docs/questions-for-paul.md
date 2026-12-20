@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 2, decided 471, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 473, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,10 +18,7 @@ None.
 
 ### Not blocking
 
-| Id | Question | Recommendation | Where |
-| --- | --- | --- | --- |
-| Q-V3D-14-11 | Mist over still water where nothing else draws the fog pass (a lake at dawn, dusk or twilight with no mood haze): keep it there at about 0.2 to 0.3 ms, or keep mist only where the pass already runs? | Listed as open in the spec at the merge; the 3D track's recommendation is in the spec | `docs/specs/v3d-14-atmosphere.md` 17 item 4 |
-| Q-V3D-14-12 | Do plant shadows sway by default? True to life, but in VR every tree shadow within 30 m moves. | On by default, judged in the headset against `--wind-shadows off`; off if the shadows look busier | `docs/specs/v3d-14-atmosphere.md` 17 item 5 |
+None.
 
 ## 2. Decided
 
@@ -31,6 +28,7 @@ None.
 | --- | --- | --- | --- | --- |
 | Q-V3D-14-1 to 10 | The sun's fixed spring day at latitude 52 with no seasons (1); start at `afternoon` (2); sway within 30 m (3); a fade to black on a tour jump (4); cost caps reviewed at each gate (5); the fairy stand-in haze (6); soft lightning (7); weather `auto` at start (8); a moonlit, walkable night (9); the controller buttons for time and weather (10) | As listed in the spec | Paul, 2026-12-12: all as recommended, except 4: no fade, a short stutter on a jump is fine | `docs/specs/v3d-14-atmosphere.md` 16 |
 | Q-V3D-15-1 to 5 | Alt + letter for look and reload keys (1); steep ground walkable to about 67 degrees by the step-up rule (2); eye height 1.7 m (3); flying down with Shift turns into walking (4); collision in VR as a later step (5) | As listed in the spec | Paul, 2026-12-17: every recommendation accepted (VR collision was then built in the same stage after his headset runs) | `docs/specs/v3d-15-flat-walk.md` 14 |
+| Q-V3D-14-11 and 12 | Mist over still water where nothing else draws the fog pass, at about 0.2 to 0.3 ms (11); plant shadows that sway by default (12) | Keep the mist; shadows sway by default, judged in the headset against `--wind-shadows off` | Paul, 2026-12-18 (confirmed to the lead 2026-12-20: "they looked good to me"): keep the mist over still water; swaying plant shadows stay on by default | `docs/specs/v3d-14-atmosphere.md` 17 items 4 and 5 |
 
 ### P6-08c kit character (answered by Paul in the session, 2026-12-19)
 

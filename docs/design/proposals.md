@@ -2991,3 +2991,9 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
   - Viewer (after V3D-14): the night sky drawn from those stars instead of a fixed field, a date as well as a time of day, and the sky's turn with the date. V3D-14 fixes the day to one spring day at latitude 52 and has no running clock or seasons (its decision Q1), so this belongs with the stage that adds the calendar.
 - Paul's answers (2026-12-19): the favour follows the season. The player sees the constellation in the night sky, but the effect holds all day and night while its season lasts. Cults and religions track it, and it may be tied to their quests and the like.
 - Still open for the design: the calendar itself, which gods have a constellation, and what the boost is.
+
+### V3D-14: lake mist and swaying plant shadows (Paul, 2026-12-18)
+
+- Q-V3D-14-11: the mist over still water stays where nothing else draws the fog pass (a lake at dawn, dusk or twilight with no mood haze), at its cost of about 0.2 to 0.3 ms.
+- Q-V3D-14-12: plant shadows sway by default; `--wind-shadows off` remains as an option.
+- Paul judged both in the headset and confirmed them to the lead on 2026-12-20 ("they looked good to me"). No world byte and no code changes; the build already behaves this way.
