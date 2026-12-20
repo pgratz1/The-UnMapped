@@ -1,0 +1,379 @@
+# V3D-16 Frame cost
+
+Status: **r1, draft for the lead and Paul (2026-12-20).** Sixteenth stage of the 3D terrain viewer track, on top of V3D-14 r22 and V3D-15 r11 ("V3D-1n m" refers to their sections). It answers Paul's expectation that the frame "will get significantly worse as we go to adding towns, animals, NPCs", and the design's targets: 90 Hz in VR with no dropped frames while streaming, 60 Hz or better on the flat screen (design 8), and about 1.5 ms of the VR frame for atmosphere (design 12, "Clock, sky and weather"; proposals, "The digest of 2026-12-20 applied to the design doc").
+
+**No world change.** The stage reads `world.db` through the `worldgen` public API and writes nothing to it or to the source tree. Nothing under `worldgen/`, `tools/worldgen-cli/`, `game/data/` or the schema changes. C++ only, no GDScript; Godot 4.7.2, godot-cpp 10.0.0 and Terrain3D 1.1.0 as vendored and unpatched; no new dependency. Owner: viewer engineer.
+
+**Not in this stage:** new visual features; towns, buildings, animals and NPCs themselves (later stages: this stage only makes room for them); a change to a look Paul accepted, unless a part says so and shows him pictures and a headset session first; seasons, the running clock and the sky table (P6-08d); table `land_mood` (P6-08a, schema 33); any change to the 2D viewer.
+
+## 1. Purpose
+
+Win GPU and CPU headroom in the VR frame before settlements and creatures arrive, and remove the remaining hitches. The typical headset frame is fine today; some places sit at or over the budget, and primitive count alone does not explain which (2.2). So the stage first **measures and attributes** (part 0), and only then changes what the numbers point at (parts 1 to 7, candidates). Every change keeps an off switch and is measured before and after.
+
+## 2. Where it stands
+
+### 2.1 Headset sessions (Paul, RTX 4090 Laptop, SteamVR, eye 2368 × 2536 at render scale 0.87, quality `vr`, seed 42 at 1024)
+
+| Log | Seconds | GPU median / p95 | Own p99 | Own over 11.1 | Interval over 16.7 (per minute) | Max interval |
+| --- | --- | --- | --- | --- | --- | --- |
+| `20261218-220802` (fairy visit) | 347 | 4.4 / 6.4 | 7.3 | 6 | 18 (3.1) | 42.0 |
+| `20261219-073507` | 566 | 5.0 / 8.7 | 10.8 | 245 | 66 (7.0) | 41.9 |
+| `20261219-111735` | 384 | 5.5 / 7.5 | 10.1 | 8 | 18 (2.8) | 74.0 |
+| `20261219-132535` | 419 | 5.8 / 9.2 | 10.7 | 151 | 44 (6.3) | 164.3 |
+| `20261219-172301` | 344 | 5.6 / 8.3 | 10.3 | 10 | 21 (3.7) | 21.5 |
+| `20261219-193231` | 261 | 5.5 / 8.7 | 10.3 | 15 | 87 (20.0) | 30.3 |
+
+Main thread median 0.2 to 0.3 ms, p95 0.5 to 1.3 ms; render CPU median 1.3 to 2.2 ms. The typical frame is GPU-bound.
+
+### 2.2 Heavy places (seed 42 at 1024)
+
+| Place | Pose (from the logs) | GPU | Primitives |
+| --- | --- | --- | --- |
+| fen stream, noon | `--at 401 608 --heading 322 --above 5.3`, pitch −33 (`172301`); `407 618` heading 293 (`193231`) | 10 to 11.8 ms (samples 10.06 mean, worst 11.6) | 3.6 to 4.9 M |
+| fairy stream | `--at 278 859 --heading 54 --above 2.9`, pitch −19 (2026-12-18) | 12 to 13.5 ms; proxy 7.7 ms; never explained | not recorded |
+| mountain forest, flying 40 m/s | cells 459 to 489, row 502, heading 90 (`073507`) | 8.8 to 10.9 ms, main 2.3 to 3.6, render CPU 3.2 to 5.5; about 200 frames over budget | 4.9 to 5.1 M |
+| ridge forest, flying | cells 390 to 393, 438 to 452 (`132535`) | 12.0 to 12.5 ms (103 frames over 11.1 in 2 s); about 9 ms standing | 3.5 to 4.4 M |
+| rocky slope (contrast) | `--at 519 501 --heading 52 --above 2.4` (`111735`) | about 5 ms | 4.8 to 5.1 M |
+
+The rocky slope draws as many primitives as the ridge forest at less than half the GPU time. What the heavy places share is still to be found; candidates are transparent water layers (V3D-14 4.5: three stacked water layers cost 3.35 ms of 8.7 at the 2048 bank pose, of which lighting 1.25, foam 1.0 and the sun's shadow on the water 0.6), alpha-tested reeds and bog plants, near-tree shadow casters and the vertex cost of LOD 0 crowns.
+
+### 2.3 Hitches seen
+
+- Tour jumps: worst main-thread frame 4 to 8 ms in proxy runs after V3D-15 r11 (V3D-14 8.7 r22); in the headset, intervals of 21 to 30 ms still at jumps and at the start, and at the first tour place main 38 to 60 ms (`073507`, `111735`, `132535`).
+- A 9 to 12 ms frame now and then while crossing cells.
+- The weather step to storm: 5.0 ms of main thread (bound 4; 2.4 ms of it the snow layer built for the first time).
+- First use: one frame of 97.3 ms GPU at `512 896` 38 s into `132535` (state 0, no step); one frame of 111.7 ms render CPU when rain first started (not reproduced locally).
+- Desktop (i5-9600KF, RTX 2080 Ti): collision cells built on the main thread took up to 42 ms (11 of 501 cells).
+
+### 2.4 Reference machines
+
+| Id | Machine | Role |
+| --- | --- | --- |
+| RL | laptop, RTX 4090 Laptop GPU, Quest 3 through Steam Link and SteamVR at 90 Hz | the VR targets; Paul's headset sessions |
+| RD | desktop, i5-9600KF (6 cores, 6 threads), RTX 2080 Ti 11 GB, 3440 × 1440 at 60 Hz, Linux | the flat-screen targets; the better proxy for an average player. Paul found the flat view "quite smooth"; no frame times recorded |
+
+## 3. Parts and order
+
+| Part | Contents | Status in r1 |
+| --- | --- | --- |
+| 0 | measurement and attribution (5); ends with the findings table and gate F0 | **committed** |
+| 1 | water, fen and reed overdraw and transparency (6.1) | candidate |
+| 2 | vegetation by a budget per view (6.2) | candidate |
+| 3 | shadow cost (6.3) | candidate |
+| 4 | the mist and fog pass (6.4) | candidate |
+| 5 | streaming while flying fast (6.5) | candidate |
+| 6 | hitches (6.6) | candidate |
+| 7 | a lower quality level for weaker machines (6.7) | candidate |
+
+Parts 1 to 7 are **candidates, listed by expected gain, not commitments.** At gate F0 the lead and Paul confirm, reorder or drop each from part 0's findings. A part that misses its target after **two reduction rounds** is reported with its figures, not looped on (as V3D-14 2). Each built part is measured before and after on the measures of 5.1 and gets a headset session (9.3).
+
+## 4. Targets (proposals for Paul, Q-V3D-16-1)
+
+All VR figures: seed 42 at 1024, quality `vr`, machine RL, counted as V3D-11 10 (own = max(main + render CPU, GPU)), on the measured tour of 5.2 at `--time noon --weather clear` unless stated, **without the frames in the 1 s after a tour step** (V3D-14 4.3 r2). The p95 bound of 9.0 ms is V3D-10 V1's (80 % of 11.1 ms, leaving room for Steam Link's encoder and the compositor).
+
+### 4.1 Headroom (VR)
+
+| Id | Figure | Today | Target | Reserve it leaves |
+| --- | --- | --- | --- | --- |
+| H1 | tour, GPU median | 5.0 to 5.8 (whole sessions) | **≤ 4.5 ms** | |
+| H2 | tour, GPU p95 | 7.5 to 9.2 (whole sessions) | **≤ 6.5 ms** | **≥ 2.5 ms** below 9.0 for settlements and creatures |
+| H3 | tour, own p99 | 10.1 to 10.8 | **≤ 9.0 ms** | ≥ 2.1 ms below 11.1 |
+| H4 | each heavy stop (5.2 stops 3 to 8), 30 s still dwell, GPU mean / p95 | 10 to 13.5 | **≤ 7.5 / ≤ 8.5 ms** | ≥ 0.5 ms at p95 where the land is densest |
+| H5 | control stops (5.2 stops 1, 2) | not recorded per stop | no worse than part 0's baseline + 0.2 ms | |
+
+Reasons: settlements bring buildings, props and lights; creatures bring skinned meshes and CPU work. Neither is costed yet. A reserve of 2.5 ms at p95 over ordinary ground is a quarter of the frame; a town placed in a fen still gets 0.5 ms. H1 to H3 are measured in a full headset session (9.3 HF0, HF9); H4 from the trace's still dwells. Part 0 restates the "today" column on the tour itself (5.6).
+
+### 4.2 Hitches (VR, and the proxy for counts)
+
+| Id | Where | Target | Today |
+| --- | --- | --- | --- |
+| J1 | tour jumps: the 3 s after each step | ≤ 3 frames with interval over 16.7 ms; none over 33.4 ms; main ≤ 8 ms | 21 to 30 ms intervals; first stop main 38 to 60 ms |
+| J2 | start: from 5 s after the first focussed frame | no frame over 33.4 ms (own or interval) | 41.9 to 164.3 ms max intervals |
+| J3 | flying at 20 m/s and over (the trace's `by speed` bucket `20+`) | interval over 16.7 ≤ 0.2 % and own over 11.1 ≤ 0.5 % of the bucket's frames | late 0.3 % to 2.8 %, own over 11.1 up to 1.8 % |
+| J4 | whole session | interval over 16.7 ms ≤ 2 per minute | 2.8 to 20.0 per minute |
+| J5 | time and weather steps: the step frame and the 8 after | main ≤ 4 ms; 0 pipeline compiles | storm step 5.0 ms |
+| J6 | after warm-up, anywhere | no frame with GPU or render CPU over 22.2 ms | 97.3 ms GPU, 111.7 ms render CPU |
+| J7 | collision cells | 0 built on the main thread while moving or at a placement (V3D-15 16.3, 16.11 already wait for the workers); on RD no main-thread frame over 16.7 ms from a cell build | up to 42 ms on RD |
+
+### 4.3 Flat screen (machine RD)
+
+| Id | Figure (quality `flat`, 3440 × 1440, vsync on at 60 Hz, the flat tour run of 5.5) | Target |
+| --- | --- | --- |
+| D1 | own p95 | ≤ 13.3 ms (80 % of 16.7) |
+| D2 | own p99 | ≤ 16.7 ms |
+| D3 | late frames (interval over 25.0 ms, 1.5 refreshes) | ≤ 1 per minute; the fly segment ≤ 1 % of its frames |
+| D4 | the same run with vsync off | reported only: what is left above 60 Hz |
+
+If RD misses D1 or D2 at `flat` after the parts chosen at F0, part 7 is taken (Q-V3D-16-5).
+
+### 4.4 Atmosphere share
+
+| Id | Figure | Target |
+| --- | --- | --- |
+| A1 | GPU mean at each tour stop, default against `--look-v3d13 all`, in the stop's weather and once in storm at stop 1 (proxy, locally; and the headset session HF0b) | ≤ **1.5 ms** at every stop |
+| A2 | review rule (V3D-14 Q5) | a stop where A1 exceeds 0.75 ms (half of 1.5) is shown to Paul with its cost and the part of the atmosphere responsible (sky, moods, mist, sway, precipitation by their switches) |
+
+Later atmosphere work (seasons, running clock, the sky table) must fit inside A1; this stage does not spend the share elsewhere.
+
+## 5. Part 0: measurement and attribution
+
+No change to any picture in part 0. Everything new is a measuring tool with no effect unless its option is given.
+
+### 5.1 Measures
+
+| Id | What | How |
+| --- | --- | --- |
+| M1 | headset session | Paul runs the tour of 5.2 with `vr_view.sh`; the log's `UNMAPPED-VR v1` line, the trace summary (`worst own`, `worst interval`, `sample`, `by turn rate`, `by speed`) and the trace file |
+| M2 | proxy tour | the same tour through the stereo proxy (`--stereo-proxy 2368x2536 --quality vr`, 640 × 360 window, Xvfb) as a flat tour run (5.5): per-stop GPU median and p95 |
+| M3 | attribution at a pose | `--attribute` (5.3) at each stop's pose, proxy, four alternating rounds, p10 of 300 frames, median over rounds (V3D-14 4.2's method) |
+| M4 | pass times | `UNMAPPED_GPU_PASSES=1` (V3D-14 4.5: the renderer's pass timestamps; or Godot's `--gpu-profile`) at each heavy stop: opaque, transparent, shadow, sky, post |
+| M5 | CPU attribution | the main-thread split of 5.4 and render CPU, per frame, in the trace (v3) and in `perf diag` |
+| M6 | hitches | from the trace: per tour step, the 3 s after it (p95, max, count over 16.7 and 22.2), with the step's pipelines, nodes made and main-thread cells (5.4) |
+| M7 | desktop flat run | the flat tour run on RD (5.5), vsync on and off |
+| M8 | headset against proxy | the ratio of M1's still-dwell GPU mean to M2's at each stop (5.6) |
+
+GPU figures on the shared laptop are noisy (V3D-14 4.2). Every figure is printed with its method, machine and whether other GPU programs ran; figures from a shared machine are marked so.
+
+### 5.2 The measured tour
+
+File `gdext/tools/tours/frame-cost-1024.txt` (new; the first tour kept in the repository, so that the stage's runs are repeatable). The grammar is today's, unchanged (`vr_move.cpp` `parse_tour`: `<label>: --at <cx> <cy> [--heading <deg>] [--above <m>]`, `#` comments). Pitch and the fly are given in the label for Paul and by the run's options for the flat run (5.5). World: seed 42 at 1024 from the current generator; the first line names the generator version. If a later generator moves the places, the lead re-picks them from the same logs.
+
+```
+# V3D-16 measured tour, seed 42 at 1024, generator <version>. Launch with --time noon --weather clear. At each stop: stand still 30 s facing the heading, looking at the pitch given, then look around slowly for 30 s, then press B.
+1 Control, meadow: still, level: --at 572 246 --heading 200 --above 1.7
+2 Control, dense wood: still, level: --at 880 660 --heading 90 --above 1.7
+3 Fen stream, looking down 33 deg: --at 401 608 --heading 322 --above 5.3
+4 Fen stream, upstream, down 13 deg: --at 407 618 --heading 293 --above 4.4
+5 Fairy stream, down 19 deg: --at 278 859 --heading 54 --above 2.9
+6 Ridge forest, standing, up 26 deg: --at 393 438 --heading 3 --above 1.7
+7 Ridge forest from the air, level: --at 392 449 --heading 14 --above 21.6
+8 Mountain forest: after the still minute, fly east at full speed to cell 489 502: --at 459 502 --heading 90 --above 15
+9 Rocky slope, down 7 deg (many primitives, cheap): --at 519 501 --heading 52 --above 2.4
+10 Weather: still 20 s, then step the weather to storm (left trigger to storm), stand 30 s: --at 572 246 --heading 180 --above 1.7
+```
+
+Stops 1 and 2 are the controls; 3 to 8 the heavy places of 2.2; 9 the contrast; 10 the weather step (J5). A session is about 12 minutes. The headset session also covers J1 (ten jumps) and J2 (the start).
+
+### 5.3 GPU attribution by class (`--hide`, `--attribute`)
+
+**`--hide <list>`** (new; names to be confirmed by the engineer): hides one or more classes after they are built, by visibility (and, for `casters-*`, by turning shadow casting off) so that streaming, node counts and CPU work are unchanged and only the GPU's share moves. Classes:
+
+| Class | What | Existing switch that rebuilds instead (kept for comparison) |
+| --- | --- | --- |
+| `terrain` | Terrain3D's mesh | none |
+| `water` | sea, lake and pool surfaces | `--look-v3d11 water` (a different water, not off) |
+| `whitewater` | the white sheet, ribbons and stone wakes (V3D-12, V3D-14 6.15) | none |
+| `rocks` | crags, slabs, scree, boulders, stones | `--no-crags`, `--no-boulders` |
+| `near` | LOD 0 and LOD 1 vegetation models | `--no-trees` |
+| `cover` | ground cover | `--cover-density`, `--cover-radius` (whether 0 is accepted is to be confirmed) |
+| `bog` | reeds and bog plants (V3D-14 6.12) | `--bog-plants off` |
+| `impostors` | far cards and class impostors | `--far-end` (range only) |
+| `markers` | marker models | `--no-markers` |
+| `casters-near`, `casters-rocks`, `casters-terrain` | the class stays drawn but casts no shadow | `--veg-shadows off\|cards` |
+| `shadows` | no directional shadow at all | `--shadow-distance`, `--shadow-splits 1\|2\|4` |
+| `lowfog` | the low-fog and mist pass | `--mist off`, `--moods off`, `--fog off` |
+| `sky` | sky, clouds and stars | `--clouds off`, `--stars off` |
+| `precip` | rain and snow | `--precip off` |
+| `motes` | fireflies and sparkles | `--fairy-motes off` |
+| `sway` | sway blocks set to strength 0 | `--wind off` (rebuilds shaders) |
+
+Shadows by split: Godot draws the splits in one pass. Split 1 alone is measured as `--shadow-splits 1` at the split-1 distance of the `vr` level (50 per mille of 400 m), against the level's two splits; M4's shadow pass time gives the total. Refusal: `--hide <v>: a comma list of <classes>`. `--hide` is accepted with `--stereo-proxy`, `--gpu-view`, `--attribute`, the flat tour run and `--vr`.
+
+**`--attribute <label>`** (new): settles at the start pose as `--gpu-view` does, then for each class in the order of the table: measure 300 frames with nothing hidden, hide the class, wait 30 frames, measure 300 frames, show it again; four rounds, each in reversed class order from the last, so that drift is shared. One line per class:
+
+`UNMAPPED-ATTRIB v1: <label> class <c>: gpu base <a>, without <b>, saves <a−b> ms (p10, median of 4 rounds; means <m1>, <m2>); calls <n1> -> <n2>, primitives <p1> -> <p2> M; passes opaque <o>, transparent <t>, shadow <s> ms`
+
+and a closing line with the sum of savings against the base (classes overlap; the sum is not expected to equal the base). Overdraw: `--debug-draw overdraw` (Godot's `Viewport::DEBUG_DRAW_OVERDRAW`; whether it works in the multiview path is to be confirmed) saves a screenshot per stop for the findings, with the fraction of pixels drawn four times or more.
+
+### 5.4 CPU attribution
+
+The main thread's frame is split into named spans, timed with `Time::get_ticks_usec` at span edges: `near` (near tier attach and node work), `cover`, `rocks`, `collision`, `precip`, `mist window`, `moods`, `water`, `trace`, `other`. Render CPU stays `viewport_get_measured_render_time_cpu` plus `get_frame_setup_time_cpu` (V3D-10 6.2). Per frame also: pipelines compiled (`RENDERING_INFO_PIPELINE_COMPILATIONS_*`, as `perf diag`), nodes made and freed, collision cells built on the main thread, near and cover cells attached.
+
+**Trace v3.** The record grows from 100 to 112 bytes: v2's fields, then, 16-bit each, pipelines compiled, nodes made, main-thread collision cells, cells attached, and the two largest spans' ids and µs. v1 and v2 files still read (the new fields 0). The summary's `worst own` and `worst interval` lines gain `; pipelines <n>, nodes <m>, main cells <k>, spans <name> <us>, <name> <us>`. `gdext-trace summary` prints the same. A new `gdext-trace stops <file>` prints one line per tour place: frames, still-dwell GPU mean and p95 (the first 30 s after arrival less the first second), own p95, primitives mean, and the jump window's counts (M6). Recording cost stays under 10 µs a frame (today mean 3.7 µs).
+
+### 5.5 The flat tour run (`--tour-run`)
+
+**`--tour-run <tour file>`** (new; name to be confirmed): a scripted, non-interactive run of a tour on the flat screen or through the stereo proxy. Poses are functions of the frame index at the nominal step of 1/90 s (V3D-10 5), not of wall time, so two machines draw the same poses. At each place: jump as the tour's B does; wait for the near tier, cover and collision cells to settle (at most 10 s; frames counted in the jump window, not the dwell); 30 s still at the heading and the pitch of `--tour-pitch <place> <deg>` (repeatable; default 0); 30 s of a slow look: yaw = heading + 60° sin(2πt / 10 s), pitch = p + 15° sin(2πt / 6 s). `--tour-fly <place> <heading> <m/s> <s>` (repeatable) adds, after the look, a flight at that speed and heading at the place's height above ground. `--tour-step <place> <weather>` steps the weather 20 s into the place's still dwell. The script of 5.7 gives stop 3 to 9's pitches, stop 8's fly (heading 90, 40 m/s, 12 s) and stop 10's storm.
+
+At the end it writes the trace (v3, same file format as the VR trace, so `gdext-trace` reads it) and prints a summary line with the fields of `UNMAPPED-VR v1` in the same order:
+
+`UNMAPPED-FLAT v1: map <N> quality <level> view <w>x<h>[ stereo <ew>x<eh>] refresh <hz> vsync <on|off> gpu "<adapter>" display <real|virtual>: frames <n>, seconds <s>; interval median <a>, p95 <b>, p99 <c>, max <d> ms; own median <e>, p95 <f>, p99 <g> ms; gpu median <h>, p95 <i> ms; main median <j>, p95 <k> ms; render cpu median <l>, p95 <m> ms; own over <B> <o>; interval over <1.5B> <p>, over <2B> <q> (excused <x>)`
+
+with B = 1000 / refresh in ms, one decimal truncated (16.6 at 60 Hz; under the stereo proxy B is 11.1 and the thresholds are VR's 11.1, 16.7 and 22.2, so a proxy run and a headset log compare line by line). Then the trace's usual `worst`, `by turn rate` and `by speed` lines, and the `stops` lines of 5.4. It refuses the start options, `--perf`, `--screenshot`, `--gpu-view`, `--attribute`, `--check` and `--vr`. Percentiles are nearest rank, as V3D-10 6.3.
+
+### 5.6 Headset against proxy
+
+The fairy stream measured 12 to 13.5 ms in the headset and 7.7 ms through the proxy; at the 2048 bank the ratio was about 1.6 (V3D-14 4.5). M8 gives the ratio at all ten stops. If the ratio spreads by more than 20 % between stops, part 0 finds why before any part is chosen, since a target met on the proxy must hold in the headset. Candidates to test, in this order: what `viewport_get_measured_render_time_gpu` covers under OpenXR (SteamVR's distortion and reprojection work, the mirror window), the laptop GPU's clocks and temperature over a session (a 60 s still dwell at stop 1 at the start and the end of HF0), the render target actually used against the proxy's, and the eyes' field of view (the proxy's 104° × 98° against the runtime's).
+
+### 5.7 Desktop command
+
+`gdext/tools/frame_cost.sh [--preset linux-gcc-release] [--build-dir DIR] [--stereo] [--virtual] [--vsync on|off|both]` (new), in the manner of `perf_bench.sh` (V3D-10 6.4): builds nothing; generates `seed42-1024.db` under `<root>/out/perf/` if missing; runs `--tour-run gdext/tools/tours/frame-cost-1024.txt --time noon --weather clear --quality flat --fullscreen` with 5.5's per-place options (and, with `--stereo`, a second run with `--stereo-proxy 2368x2536 --quality vr` as an estimate for a weaker VR machine); writes the full log under `<root>/out/perf/frame-cost-<date>-<time>.log` and prints only the `UNMAPPED-FLAT` lines, the `stops` lines and the adapter. With `nvidia-smi` it starts the viewer as `perf_bench.sh` does. Paul runs it once on RD and once on RL and pastes the printed lines.
+
+### 5.8 Findings and gate F0
+
+Part 0 ends with a revision of this spec (r2) holding:
+
+1. The table of the "today" columns of 4.1 to 4.4 restated on the tour (M1, M2, M7).
+2. Per heavy stop, the attribution table (M3, M4): class, saves (ms), primitives, calls; and the overdraw fraction.
+3. The CPU table: span means and p99 per stop; the jump windows with their causes (M5, M6).
+4. The headset-to-proxy ratios and, if spread, the cause (M8).
+5. For each candidate part: the expected gain restated from these numbers, kept or dropped, and the order.
+
+The lead and Paul read it and choose the parts (gate F0). No part starts before F0.
+
+## 6. Candidate parts
+
+Each part: what it changes, the expected gain and how it is known, the risk to accepted looks, its checks. Gains below are **expectations to be confirmed by part 0**, not measurements, except where a source is named. Every change has an off switch (`--look-v3d15 <item>`, name to be confirmed, drawing the r22 picture for that item) so the before picture stays one option away.
+
+### 6.1 Part 1: water, fen and reed overdraw and transparency
+
+- **Changes (to be decided from M3 and M4):** where two or three water layers overlap (pool, sheet, ribbons), draw the lower ones cheaper (fewer lights, no shadow receiving, no foam under an opaque-enough top) or merge them into one layer per pixel; alpha-tested (scissor) against blended for reed, bog-plant and white-water edges; a depth prepass for alpha-tested foliage (Godot's `depth_prepass_alpha`) where overdraw is high; render priority and draw order of the transparent layers (front to back where the result does not change).
+- **Expected gain:** up to 1.5 to 2 ms at the fen and fairy streams if water dominates there as it did at the 2048 bank (3.35 ms of 8.7; V3D-14 4.5). Known when M3 at stops 3 to 5 gives `water` + `whitewater` + `bog`.
+- **Risk:** high. V3D-14 4.5 found no lossless reduction at the bank: every layer, the foam and the water's shadows changed the picture. So any change is shown to Paul in pictures (side by side, with `picture_diff` figures of V3D-10 9.2) before the headset session (Q-V3D-16-6).
+- **Checks:** T307 counts; pictures at stops 3 to 5 and the 2048 bank; HF1.
+
+### 6.2 Part 2: vegetation by a budget per view
+
+- **Changes:** instead of fixed radii (`--veg-radius`, `--lod-scale`, `--impostor-scale`, `--cover-radius`), a budget per view: the near tier and cover sum the instances (or primitives) in the view frustum at LOD 0 and LOD 1; above the budget, the LOD switch distances shrink for that view band, with hysteresis (a change at most every 0.5 s and by at most 10 %) so that nothing pops back and forth; in sparse places the distances may grow back to today's, never beyond. Impostors take over nearer in dense places.
+- **Expected gain:** at the ridge and mountain forests (3.5 to 5.1 M primitives, 9 to 12.5 ms) perhaps 1 to 2 ms, **only if** M3 shows `near` as the main cost there. The rocky slope (4.8 M primitives at 5 ms) says primitive count alone is not the cost, so the budget's unit (instances, primitives, or LOD 0 crown pixels) is chosen from M3 and M4.
+- **Risk:** medium: visible LOD changes and thinner far forest in dense places. Measured as LOD changes per second in a still dwell (must be 0 after 2 s) and pictures at stops 2, 6, 7, 8.
+- **Checks:** U485, T307, T309; HF2.
+
+### 6.3 Part 3: shadow cost
+
+- **Changes:** casters per split (no cover, no small plants and no LOD 1 trees in split 2), plant shadows within a shorter range than terrain and rock shadows, the 400 m range by speed (shorter while flying), and the water's shadow receiving (0.6 ms at the bank; V3D-14 4.5).
+- **Expected gain:** V3D-14 4.5 measured only 0.2 ms from 400 m to 300 m on the bench paths; the caster set has not been measured. Known from M3's `casters-*` and `shadows` rows.
+- **Risk:** medium: shadow detail at distance; the sway shadows (V3D-14 7.4) and the shadow roll (6.13) must still hold.
+- **Checks:** T205 and T261 still pass; pictures; HF3.
+
+### 6.4 Part 4: the mist and fog pass
+
+- **Changes:** skip the full-view low-fog pass where every weight is 0 (already: T264) and also where the mist lies wholly behind nearer opaque ground; draw it at lower resolution if `AT_QUARTER_RES_PASS` or an equivalent works in multiview (V3D-14 W92, to be confirmed); an early stop by depth.
+- **Expected gain:** at most the pass's 0.2 to 0.3 ms (V3D-14 Q-V3D-14-11), only at fens, bogs, dead wood and lakes at dusk. Counts against A1.
+- **Risk:** low to medium: the mist's soft edges (V3D-14 7.12's hard lines must not return).
+- **Checks:** T262 to T264 still pass; pictures at the fen at dusk; HF4 may be merged into HF1.
+
+### 6.5 Part 5: streaming while flying fast
+
+- **Changes:** a rate limit per frame on cell builds, attaches and uploads, set by measured main-thread and render-CPU time, not only by the node count (`NODE_OPS_PER_FRAME` 128 today); lower detail while flying fast (above 20 m/s: smaller cover radius, LOD scale and near radius, restored smoothly within 2 s of slowing); prefetch along the flight direction on the workers.
+- **Expected gain:** J3 met. Evidence: at 20 m/s and over, `073507` had 45 late frames and 61 over 11.1 in 5,235, `132535` 18 and 123 in 6,947; the mountain-forest frames had main 2.3 to 3.6 and render CPU 3.2 to 5.5 ms with GPU 8.8 to 10.9 ms, so both sides move.
+- **Risk:** low on foot (no change below 20 m/s); while flying, coarser near ground (Q-V3D-16-3).
+- **Checks:** T305, T309; the fly segment of the tour run; HF5.
+
+### 6.6 Part 6: hitches
+
+- **Changes, each from M6's causes:** first-use shader and pipeline compiles (extend V3D-10 11.3's prewarm and V3D-14 r22's warm-up to every material a tour can reach, measured as 0 compiles after warm-up; find the 97.3 ms GPU frame); node creation at jumps (pools of reusable nodes instead of new ones); collision cells never built on the main thread (V3D-15 6.4's late builds become a hold, as in VR, also in the flat walk); the storm step (build both precipitation layers at open on a worker so the step only changes counts: J5).
+- **Expected gain:** J1, J2, J4 to J7. The storm step is 5.0 ms today, 2.4 ms of it the first snow layer (V3D-14 8.7 r22).
+- **Risk:** low (no picture change); a hold in the flat walk is felt as a pause of a few frames at worst.
+- **Checks:** T304, T305, T306; HF6.
+
+### 6.7 Part 7: a lower quality level for weaker machines
+
+- **Changes:** a third level, `low` (name to be confirmed), built from part 0's attribution table: the classes with the best saving per visible change. It is chosen by the player; nothing is detected automatically in this stage.
+- **Expected gain:** D1 to D3 on RD if `flat` misses them; unknown until M7.
+- **Risk:** none to `flat` and `vr`, which stay as they are.
+- **Checks:** U486, T310; DF1.
+
+## 7. Rules that carry over
+
+| Id | Rule |
+| --- | --- |
+| R1 | C++ only, no GDScript. Nothing generated inside the source tree; logs, worlds and pictures under `<root>/out/`. No network in the build. |
+| R2 | Every automated check runs headless under a virtual display (Xvfb). VR code paths are exercised only through the existing stereo proxy and `UNMAPPED_VR_PROXY_TEST=1`; never a real headset or SteamVR in an automated run. |
+| R3 | GPU timings from a shared machine are marked as such; GPU figures use V3D-14 4.2's method (p10 of 300 frames, median of alternating rounds). |
+| R4 | CI bounds count work, not milliseconds: hosted runners are slow (a 15 ms bound failed at 15.5 ms; a 120 s step timed out). CI checks draw calls, primitives, objects, pipelines compiled after warm-up, nodes made in a frame and cells built on the main thread. Millisecond targets are checked in local runs and Paul's sessions. |
+| R5 | Pictures are compared at a frozen clock (`--wind-time`, `--water-time`), particles off (V3D-14 14). |
+| R6 | No change to an accepted look without pictures and a headset session shown to Paul first (Not in this stage). |
+
+## 8. Tests
+
+### 8.1 Unit tests (`gdext-terrain-tests`, no Godot)
+
+| Id | Test |
+| --- | --- |
+| U478 | `--tour-run` schedule: frame index to pose for settle, still, look and fly phases on a hand tour; poses depend on the frame index only; the 1 s after an arrival and the settle frames are excluded from the counts; `--tour-pitch`, `--tour-fly`, `--tour-step` parse, their ranges and refusal texts |
+| U479 | trace v3: encode and decode round trip; v1 and v2 files read with the new fields 0; the summary's added fields on a hand list |
+| U480 | `UNMAPPED-FLAT v1` line: every field in order on a hand list; B from refresh 60 (16.6), 144 (6.9) and the proxy (11.1); the excused rule as V3D-11 U140 |
+| U481 | `gdext-trace stops`: the still-dwell window, mean and p95, the jump window's counts on a hand trace |
+| U482 | `--hide`: the class list, `--hide <v>` refusal text, duplicates, combination with `--attribute` and `--vr` |
+| U483 | `UNMAPPED-ATTRIB v1` text and the arithmetic (p10, median of four rounds, reversed order per round) on hand values |
+| U484 | main-thread spans: nesting refused, every µs in exactly one span, `other` the rest; the two largest spans chosen with ties by fixed span order |
+| U485 | (part 2, if built) the view budget's rule: distances shrink above budget and grow below, at most 10 % per change and one change per 0.5 s, never beyond today's distances |
+| U486 | (part 7, if built) the `low` level's settings table and refusal text (`--quality <v>: flat, vr or low`) |
+
+### 8.2 Terrain check (`gdext-terrain-check`, Xvfb; adds ≤ 60 s on `linux-gcc-debug`)
+
+| Id | Run | Check |
+| --- | --- | --- |
+| T301 | w1024, `--tour-run` of a three-place check tour with `--perf-frames 300` | prints one `UNMAPPED-FLAT v1` line with every field, three `stops` lines, writes a v3 trace that `gdext-trace summary` reads; nothing written in the source tree |
+| T302 | w1024 forest start, `--hide <c>` for each class | the class's visible instance count is 0 (or casting off for `casters-*`); every other class's count unchanged; node counts made and freed equal the run without `--hide`; the picture differs from the base; `--hide` with an empty effect gives a picture byte-identical to the base |
+| T303 | w1024, `--attribute check` with `--perf-frames 60` | one line per class and the closing line, in order |
+| T304 | w1024 stereo proxy, quality `vr`, the check tour through every time preset and weather kind | after the warm-up, pipelines compiled = 0 in every frame (counted, R4) |
+| T305 | w1024, `--tour-run` with a fly of 40 m/s for 600 frames | collision cells built on the main thread = 0, during the fly and at each placement |
+| T306 | w1024, weather steps clear → storm → snow | in the step frame and the 8 after: no `MultiMesh`, `ShaderMaterial` or `Shader` created; nodes made ≤ 8 |
+| T307 | w1024, stops 1 to 10's poses, stereo proxy, `--gpu-view` with 60 frames | draw calls and primitives at each pose ≤ the values recorded at F0 + 5 % (a regression guard; the values are kept in the check, restated when a part lowers them) |
+| T308 | own process, `UNMAPPED_VR_PROXY_TEST=1`, the check tour | the VR trace is v3, its summary has the added fields and `stops` lines; the state lines of V3D-14 10.5 are unchanged |
+| T309 | (parts 2 and 5, if built) w1024, a 5 s still dwell after settling | LOD distance changes = 0 after 2 s; at 40 m/s the reduced detail is in force and restores within 2 s of stopping |
+| T310 | (part 7, if built) w1024, `--quality low` | every setting of the table applied; `flat` and `vr` unchanged (T307's counts at `flat` and `vr` equal) |
+
+Earlier checks keep their numbers; a part that changes a check's expected value says so in its revision note.
+
+### 8.3 Local measurements (engineer, not CI)
+
+Before and after every part: M2 and M3 at every stop, the A1 differences, and the tour run's `UNMAPPED-FLAT` line through the proxy, each with its method (R3). Logs and scripts under `<root>/out/v3d16/<part>/`.
+
+### 8.4 Sessions for Paul
+
+| Id | Machine | Session | Judge |
+| --- | --- | --- | --- |
+| HF0 | RL headset | the tour of 5.2, launched `--time noon --weather clear`, about 12 minutes, on the build current when part 0 starts (needs no new code) | nothing to judge; send the log and trace. It is the baseline for 4.1 to 4.2 |
+| HF0b | RL headset | stops 1, 3, 5 and 10 only, launched with `--look-v3d13 all` | nothing to judge; gives A1 in the headset |
+| DF0 | RD flat | `frame_cost.sh` once (about 10 minutes, hands off), then 5 minutes of free walking and flying | paste the printed lines; note any stutter felt |
+| HF1 to HF7 | RL headset | per built part, the same tour twice in one sitting: once with the part's off switch (before), once without (after) | at the stops the part touches: does anything look different (name what), is it smoother; for part 5, fly stop 8 at full speed in both |
+| DF1 | RD flat | `frame_cost.sh` after the parts, with `--quality low` too if part 7 is built | paste the lines; is `low` acceptable to look at |
+| HF9 | RL headset | the tour of 5.2 at the end of the stage | the before/after session at the heavy places: confirms 4.1 to 4.4 |
+
+## 9. Invariants
+
+1. With every `--look-v3d15` item given, the picture at a frozen clock equals V3D-14 r22's (byte-identical at the check poses of V3D-14 T260).
+2. `--hide`, `--attribute`, `--tour-run`, the spans and trace v3 change no picture and no node count when not given.
+3. A tour run's poses are a function of the tour file, the run options and the frame index only.
+4. No collision cell is built on the main thread after part 6 (T305).
+5. Nothing is written to the world file or the source tree.
+
+## 10. Determinism notes
+
+Nothing reaches a world file. The tour run's poses follow the frame index, not wall time, so two machines and two runs draw the same frames in the same order; the timings differ and are measured, not compared byte for byte. The view budget of part 2, if built, decides from counts with hysteresis on the frame index, so a still view settles to one state; its picture is repeatable on one machine at a frozen clock. Thread timing may change which frame a worker's cell lands in; pictures are taken only after settling (as `--screenshot`).
+
+## 11. Dependencies and order
+
+1. The lead moves the art out of the repository into archives within one to two days. **No code of this stage starts before that lands.** Part 0 changes no art, so its findings stay valid across the move.
+2. HF0 and DF0's free walk need no new code and may run on the current build before the art move; the tour file is data and goes in with the first code commit.
+3. Part 0's tools (5.3 to 5.7), then HF0b, M2 to M8, the findings (r2) and gate F0.
+4. The chosen parts in F0's order, each with its session.
+5. P6-08a (table `land_mood`, schema 33) and P6-08d (the sky table) come later; this stage reads neither.
+
+## 12. To verify (engineer, first)
+
+| Id | Assumed |
+| --- | --- |
+| W110 | node visibility off removes a class from both the colour and the shadow passes in 4.7.2, and per-instance `cast_shadow` off removes it from the shadow pass only |
+| W111 | `Viewport::DEBUG_DRAW_OVERDRAW` draws in the multiview path |
+| W112 | `RENDERING_INFO_PIPELINE_COMPILATIONS_*` counts every compile, including those on the render thread at first draw |
+| W113 | the existing option names in 5.3's third column, and whether `--cover-density 0` is accepted |
+| W114 | what `viewport_get_measured_render_time_gpu` includes under OpenXR with SteamVR (5.6) |
+
+## 13. Questions for Paul (open)
+
+| Id | Question | Recommendation |
+| --- | --- | --- |
+| Q-V3D-16-1 | The targets of 4: over the tour GPU median ≤ 4.5 ms and p95 ≤ 6.5 ms (a reserve of 2.5 ms for towns and creatures), heavy places p95 ≤ 8.5 ms, the hitch bounds J1 to J7, the desktop bounds D1 to D3 | Accept as the goal; part 0 restates them on the tour, and a target that part 0 shows to be out of reach without changing an accepted look comes back to you with the cost of each choice |
+| Q-V3D-16-2 | The desktop (RTX 2080 Ti, 3440 × 1440, 60 Hz) as the flat-screen reference, and the laptop for VR | Yes: the desktop is closer to an average player's machine |
+| Q-V3D-16-3 | Lower detail while flying fast (above 20 m/s: smaller cover and near radius, nearer impostors, restored within 2 s of slowing) | Yes: flying at 40 m/s is a test tool today, and the ground goes by too fast to see the difference; judged in HF5 |
+| Q-V3D-16-4 | A budget per view for vegetation: dense places may show impostors nearer and slightly thinner far forest at `vr` | Yes at `vr` only, if part 0 shows near vegetation is the cost; shown at stops 6 to 8 before the headset session |
+| Q-V3D-16-5 | A third quality level `low` for weaker machines | Only if the desktop misses D1 or D2 at `flat` after the other parts |
+| Q-V3D-16-6 | If part 0 shows the stacked water layers dominate at the fen and fairy streams, may the white water there look slightly different (merged or less lit lower layers)? | Decide on side-by-side pictures with their cost, then in HF1 |
+
+## Revision notes
+
+- r1 (2026-12-20): first draft for the lead and Paul: targets as proposals, part 0 (measured tour, attribution by class, CPU spans, trace v3, the flat tour run, the desktop command), candidate parts 1 to 7, tests U478 to U486 and T301 to T310, sessions HF0 to HF9, DF0 and DF1, questions Q-V3D-16-1 to 6.
