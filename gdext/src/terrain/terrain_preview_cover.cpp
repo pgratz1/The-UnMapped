@@ -15,6 +15,7 @@
 #include <array>
 #include <chrono>
 #include <cmath>
+#include <cstdlib>
 #include <cstring>
 #include <string>
 #include <utility>
@@ -22,6 +23,7 @@
 #include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
+#include <godot_cpp/classes/os.hpp>
 #include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/time.hpp>
@@ -32,10 +34,14 @@
 
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/wind.hpp"
 
 namespace unmapped {
 
 namespace {
+
+// r16: c6's cards each take a height of 1 +- COVER_CARD_VARY / 2 and are mirrored or not.
+constexpr float COVER_CARD_VARY = 0.4f;
 
 std::uint64_t now_usec() { return godot::Time::get_singleton()->get_ticks_usec(); }
 
@@ -58,17 +64,32 @@ uniform float cover_end = 80.0;
 uniform float cover_height = 0.6;
 uniform float up_bend = 1.0;
 uniform float base_dark = 1.0;
+uniform float luma_cap = 0.0;
 uniform float lean = 0.0;
 uniform float stretch = 0.0;
 uniform vec2 atlas_grid = vec2(1.0, 1.0);
 uniform float cell_gain[8];
+uniform float card_vary = 0.0;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic, repeat_disable;
 varying vec3 tint;
 varying float hfrac;
 varying flat vec2 atlas_offset;
 varying flat float cover_fade;
 varying flat float cover_shift;
+varying flat float card_flip;
 void vertex() {
+	// r16 (Paul's run of 2026-12-18: a meadow herb mirrored across an axis):
+	// c6's three cards (a star at 60 degrees) show one atlas cell, so from
+	// most sides two of them read as mirror images of each other. With
+	// card_vary each card (its index from its direction in the model) is
+	// mirrored or not and takes its own height, by a hash of the instance.
+	card_flip = 0.0;
+	if (card_vary > 0.0) {
+		float ck = mod(floor(atan(VERTEX.z, VERTEX.x) / 1.0471976 + 0.5), 3.0);
+		float ch = fract(INSTANCE_CUSTOM.y * (17.3 + 5.1 * ck) + INSTANCE_CUSTOM.x * (3.7 + 2.3 * ck) + 0.37 * ck);
+		card_flip = ch > 0.5 ? 1.0 : 0.0;
+		VERTEX.y *= 1.0 + card_vary * (fract(ch * 7.7) - 0.5);
+	}
 	vec3 o = MODEL_MATRIX[3].xyz;
 	float d = distance(o, CAMERA_POSITION_WORLD);
 	float keep = clamp((cover_end - d) / (cover_end - cover_full), 0.0, 1.0);
@@ -82,7 +103,7 @@ void vertex() {
 	VERTEX.y *= 1.0 + stretch * (2.0 * h2 - 1.0);
 	float a = 6.2831853 * h3;
 	VERTEX.xz += vec2(cos(a), sin(a)) * (lean * h2 * VERTEX.y);
-	VERTEX *= s;
+SWAY_BLOCK	VERTEX *= s;
 	float j = h3 - 0.5;
 	tint = COLOR.rgb * vec3(1.0 + 0.14 * j, 1.0, 1.0 - 0.14 * j);
 	float cell = floor(INSTANCE_CUSTOM.z * 8.0 + 0.5);
@@ -107,7 +128,20 @@ void fragment() {
 	ROUGHNESS = 0.9;
 	SPECULAR = 0.3;
 #else
-	vec4 a = texture(albedo_tex, UV + atlas_offset);
+	vec2 cuv = UV;
+	if (card_flip > 0.5) {
+		cuv.x = 1.0 / atlas_grid.x - cuv.x;  // the card's cell mirrored (c6's cards span one cell)
+	}
+	vec4 a = texture(albedo_tex, cuv + atlas_offset);
+	// V3D-14 r10 (6.16): a texel far above its atlas's mean is held to
+	// luma_cap (the tint maps the mean onto the ground; c7's pale seed heads
+	// glowed at 3 to 4 times the ground). 0: no cap.
+	if (luma_cap > 0.0) {
+		float al = dot(a.rgb, vec3(0.2126, 0.7152, 0.0722));
+		if (al > luma_cap) {
+			a.rgb *= luma_cap / al;
+		}
+	}
 	ALBEDO = a.rgb * tint * mix(base_dark, 1.0, smoothstep(0.0, 0.7, hfrac));
 	ALPHA = a.a;
 	ALPHA_SCISSOR_THRESHOLD = 0.5;
@@ -118,6 +152,20 @@ void fragment() {
 #endif
 }
 )";
+
+}  // namespace
+
+// V3D-14 7.3 (r11): the cover shader, with the sway block after the lean
+// (sway) or without it (stones, --look-v3d13 wind).
+std::string cover_shader_code(bool sway) {
+    std::string code = std::string(COVER_SHADER_HEAD) + lod_fade_glsl(Part::declarations) + (sway ? terrain::sway_glsl_declarations(terrain::SwayTarget::cover) : std::string()) + COVER_SHADER;
+    code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
+    code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
+    code.replace(code.find("SWAY_BLOCK"), 10, sway ? terrain::sway_glsl_block(terrain::SwayTarget::cover) : std::string());
+    return code;
+}
+
+namespace {
 
 // Per kind: up_bend, base_dark, lean, stretch (c0 grass, c1 dry grass, c2
 // fern, c3 litter, c4 twigs, c5 stones; V3D-09 c6 meadow herbs, c7 tall
@@ -147,6 +195,13 @@ void compute_cover(CoverSlot& s) {
         for (std::size_t k = 0; k < list.size(); ++k) {
             s.counts[k] = static_cast<std::uint32_t>(list[k].size());
             s.buffers[k] = terrain::cover_buffer(list[k], (*s.tints)[k]);
+        }
+        // Engineer's aid (V3D-14 r10): UNMAPPED_COVER_COUNT=1 prints the reeds
+        // (c10) and tall grass (c7, the sedges' kind) of every cover cell built.
+        static const bool count_log = std::getenv("UNMAPPED_COVER_COUNT") != nullptr;
+        if (count_log && list.size() > 10) {
+            godot::UtilityFunctions::print("COVERCOUNT ", i, " ", j, " reeds ", static_cast<int64_t>(list[10].size()), " tall ",
+                                           static_cast<int64_t>(list[7].size()));
         }
     } else {
         const auto list = terrain::cover_candidates(*s.inputs, i, j);
@@ -216,6 +271,9 @@ void TerrainPreview::cover_open() {
     cover_inputs_.rocks = rock_exclusion_.on() ? &rock_exclusion_ : nullptr;  // headset feedback 3 (N)
     cover_inputs_.water_filter = water_new_ ? &water_filter_ : nullptr;  // V3D-12 4.3
     cover_inputs_.river_cells = water_new_ && scene_.detail_spacing != 0;
+    cover_inputs_.bog = bog_plants_ && water_new_ && !look_v3d09_;  // V3D-14 6.12
+    // Engineer's aid (V3D-14 r10): UNMAPPED_BOG_R9=1 builds the shore reeds as r9 did.
+    cover_inputs_.bog_r9 = !godot::OS::get_singleton()->get_environment("UNMAPPED_BOG_R9").is_empty();
     cover_inputs_.rock_look = look_.rock;  // headset feedback 5 (T): a stone's rock patch, as the boulders'
     const float full = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_FULL) / terrain::COVER_RADIUS_DEFAULT);
     const float end = static_cast<float>(cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT);
@@ -224,15 +282,15 @@ void TerrainPreview::cover_open() {
     // Second tuning round: the models' LOD dither block is part of the
     // shader (unmapped_camera), but cover switches LOD 0 to 1 at 24 m by
     // node as before (below LOD_DITHER_MIN; its instances scale in and out).
-    std::string code = std::string(COVER_SHADER_HEAD) + lod_fade_glsl(Part::declarations) + COVER_SHADER;
-    code.replace(code.find("LOD_VERTEX"), 10, lod_fade_glsl(Part::vertex));
-    code.replace(code.find("LOD_FRAGMENT"), 12, lod_fade_glsl(Part::fragment));
+    // V3D-14 7.3 (r11): the sway block after the lean (cover_shader_code);
+    // stones never sway.
+    const std::string code = cover_shader_code(wind_built());
     shader->set_code(godot::String::utf8(code.c_str(), static_cast<int64_t>(code.size())));
     // Headset feedback 5 (T): stones drawn with a boulder model get the
     // STONE variant (culled back faces, normal map).
     godot::Ref<godot::Shader> stone_shader;
     if (models_.stone_slot >= 0) {
-        std::string sc = code;
+        std::string sc = cover_shader_code(false);
         sc.replace(0, std::string(COVER_SHADER_HEAD).size(), "shader_type spatial;\nrender_mode cull_back, depth_draw_opaque;\n#define STONE\n");
         stone_shader.instantiate();
         stone_shader->set_code(godot::String::utf8(sc.c_str(), static_cast<int64_t>(sc.size())));
@@ -262,10 +320,21 @@ void TerrainPreview::cover_open() {
             gains.set(k, c == 6 ? static_cast<double>(c6_cell_gain_[static_cast<std::size_t>(k)]) : 1.0);
         }
         m->set_shader_parameter("cell_gain", gains);
+        m->set_shader_parameter("card_vary", c == 6 ? COVER_CARD_VARY : 0.0f);  // r16: c6's mirrored cards
         m->set_shader_parameter("up_bend", look[0]);
         m->set_shader_parameter("base_dark", look[1]);
         m->set_shader_parameter("lean", look[2]);
         m->set_shader_parameter("stretch", look[3]);
+        static_assert(terrain::COVER_LUMA_CAP.size() == static_cast<std::size_t>(terrain::COVER_KIND_COUNT_V9));
+        m->set_shader_parameter("luma_cap", static_cast<float>(terrain::cover_luma_cap(c, models_.cover_mean[static_cast<std::size_t>(c)])));  // r10 (6.16)
+        if (wind_built() && !(c == 5 && stone_shader.is_valid())) {
+            // V3D-14 7.2 (r11): the kind's sway; its reach is min(D, cover end) in the shader.
+            const terrain::SwayLook sl = terrain::sway_look(terrain::cover_sway_class(c), false);
+            m->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
+            m->set_shader_parameter("sway_h0", static_cast<float>(sl.h0));
+            m->set_shader_parameter("sway_freq", static_cast<float>(sl.freq));
+            m->set_shader_parameter("sway_height", terrain::COVER_TARGET_M_V9[static_cast<std::size_t>(c)]);
+        }
         // r11 (V3D-12 headset feedback 7, item 3): cover switches LOD per
         // instance, at its own distance (the models' dither block), not by
         // node: a node's range is measured to its 32 m cell's centre, so

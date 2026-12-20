@@ -1,6 +1,7 @@
 // V3D-11 the VR viewer's movement core and options (vr_move.hpp).
 
 #include "terrain/vr_move.hpp"
+#include "terrain/weather.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -118,6 +119,8 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     dt = std::clamp(dt, 0.0, VR_DT_MAX);
     VrOrigin& o = state.origin;
     if (in.focused) {
+        // V3D-14 10.3: left X steps the time of day on its press edge.
+        ev.time_step = in.x_left && !state.x_was;
         if (in.b && !state.b_was) {
             const bool a_was = state.a_was;
             state = vr_start_state(start, in.head, ground, cfg);
@@ -163,6 +166,8 @@ VrEvents vr_step(VrState& state, const VrInput& in, double dt, const VrGround& g
     }
     state.a_was = in.a;
     state.b_was = in.b;
+    state.x_was = in.x_left;
+    ev.weather_step = trigger_step(state.trigger_armed, in.trigger_left, in.focused);  // V3D-14 10.3 (r17)
     // The height follows the ground under the head (also when the player
     // walks in the room without the sticks).
     const VrVec3 h = origin_point(o, in.head.position);
@@ -358,7 +363,9 @@ double vr_pitch_deg(const VrVec3& f) noexcept {
     return std::asin(std::clamp(f.y / len, -1.0, 1.0)) / DEG;
 }
 
-std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p) { return vr_shot_line(file, p, ShotLine::vr); }
+
+std::string vr_shot_line(const std::string& file, const VrShotPlace& p, ShotLine form) {
     // Whole degrees; heading 360 after rounding is 0.
     long heading = std::lround(vr_heading_deg(p.forward));
     if (heading >= 360) {
@@ -366,6 +373,13 @@ std::string vr_shot_line(const std::string& file, const VrShotPlace& p) {
     }
     const long pitch = std::lround(vr_pitch_deg(p.forward));
     char buf[512];
+    if (form == ShotLine::flat) {
+        std::snprintf(buf, sizeof buf,
+                      "shot %s: eye %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f --pitch %ld",
+                      file.c_str(), p.head.x, p.head.y, p.head.z, p.cell_x, p.cell_y, heading, pitch, p.cell_x, p.cell_y, heading,
+                      std::max(p.above, 0.0), pitch);
+        return buf;
+    }
     std::snprintf(buf, sizeof buf,
                   "vr: shot %s: head %.1f %.1f %.1f m, cell %d %d, heading %ld, pitch %ld; return with --at %d %d --heading %ld --above %.1f "
                   "(flat: also --pitch %ld)",
@@ -564,8 +578,34 @@ std::string tour_line(int index, int count, const std::string& label, int cell_x
            std::to_string(cell_y) + ", heading " + std::to_string(h);
 }
 
+int text_word_count(std::string_view text) noexcept {
+    int words = 0;
+    bool in = false;
+    for (const char ch : text) {
+        const bool space = ch == ' ' || ch == '\t' || ch == '\n' || ch == '\r';
+        if (!space && !in) {
+            ++words;
+        }
+        in = !space;
+    }
+    return words;
+}
+
+double tour_text_seconds(std::string_view text) noexcept {
+    const int extra = std::max(0, text_word_count(text) - TOUR_TEXT_FREE_WORDS);
+    return std::min(TOUR_TEXT_MAX_SECONDS, TOUR_TEXT_MIN_SECONDS + TOUR_TEXT_PER_WORD_SECONDS * static_cast<double>(extra));
+}
+
 std::string tour_panel_text(int index, int count, const std::string& label) {
     return std::to_string(index + 1) + "/" + std::to_string(count) + " " + label;
+}
+
+std::string readout_text(int cell_x, int cell_y, double above_m, double heading_deg, const std::string& weather) {
+    long h = std::lround(heading_deg) % 360;
+    h = h < 0 ? h + 360 : h;
+    char buf[200];
+    std::snprintf(buf, sizeof buf, "cell %d %d, %.1f m above the ground, heading %ld, %s", cell_x, cell_y, std::abs(above_m) < 0.05 ? 0.0 : above_m, h, weather.c_str());
+    return buf;
 }
 
 }  // namespace unmapped::terrain

@@ -494,6 +494,10 @@ struct WaterModel {
     // r6: a channel's q at its in-node and out-node (index by piece; 0 for ribbons).
     std::vector<float> piece_white_in;
     std::vector<float> piece_white_out;
+    std::vector<float> piece_stain_in;   // r22 (water): the stained share at P_0 and P_4 (smoothed along the net)
+    std::vector<float> piece_stain_out;
+    std::int64_t stain_switches = 0;  // r22 (water): channel joints where the stained flag changes (each a straight colour line before r22 (water))
+    float stain_joint_step = 0.0f;    // r22 (water): the largest step of the stained share at a joint (0: continuous)
     // r6.4: per coarse cell, 1 where the ground is rock, scree or alpine.
     std::vector<std::uint8_t> rocky;
     std::uint64_t seed = 0;
@@ -681,6 +685,7 @@ struct WaterModel {
     [[nodiscard]] SunkBed sunk_bed(std::uint32_t piece, const PieceHit& h) const noexcept;
     // r6: q of a channel piece at h (in-node to out-node along the piece).
     [[nodiscard]] float channel_white(std::uint32_t piece, const PieceHit& h) const noexcept;
+    [[nodiscard]] float channel_stain(std::uint32_t piece, const PieceHit& h) const noexcept;  // r22 (water)
     // r6.4: rock, scree or alpine ground under (X, Z) m.
     [[nodiscard]] bool rocky_at(float X, float Z) const noexcept;
     // 3.7's query on drawn metres: the plane of the LOD 0 triangle when its
@@ -849,11 +854,20 @@ struct WaterMeshData {
     // r6.4: the stones along the pieces of a LOD 0 mesh (banks and in-stream).
     std::vector<WaterStone> stones;
     // r9: COLOR.b, the rim foam (1 along a white sheet's edges and round a
-    // stone in it); empty: 0. And the white sections a LOD 0 ribbon mesh
+    // stone in it; V3D-14 r10: on a ribbon, the wake of its in-stream
+    // stones, stone_wake); empty: 0. And the white sections a LOD 0 ribbon mesh
     // hands to the sheet (white_sheet_tile) instead of drawing them.
     std::vector<float> rim;
     std::vector<WhiteSec> white_secs;
     std::vector<float> fill;  // r11: the sheet's fill depth allowed at each vertex (m; empty for other meshes)
+    // V3D-12 r22 (inland LOD 0 only, a measure): channel edge vertices drawn
+    // with alpha 0 over open water (the level more than OPEN_EDGE_M over the
+    // carved ground), which fade the surface out along the grid's lines; of
+    // them inside the bed (r <= hc); the first one's place.
+    std::int64_t open_edges = 0;
+    std::int64_t open_edges_bed = 0;
+    float open_edge_x = 0.0f;
+    float open_edge_z = 0.0f;
     [[nodiscard]] std::size_t vertex_count() const noexcept { return alpha.size(); }
 };
 // Surface kinds of CUSTOM0.w.
@@ -895,7 +909,14 @@ struct InlandVertex {
     float alpha = 1.0f;
     std::array<float, 4> custom0{};
     float white = 0.0f;  // r6: q (channels; pools and lakes from the stream that runs in)
+    float past_bed = 0.0f;  // r22 (water): a channel vertex's r - hc (m)
+    float stain = 0.0f;     // r22 (water): a channel vertex's stained share (UV2.y)
 };
+inline constexpr float OPEN_EDGE_M = 0.05f;  // r22 (water): water this deep or more is open water
+// r22 (water) (3.7 amended): the inland mesh draws a channel's level out to
+// hc + this (1.5 s, more than the diagonal step s * sqrt 2); the level grid
+// keeps hc + s.
+[[nodiscard]] constexpr std::int64_t channel_level_reach_mm(std::int64_t s_mm) noexcept { return s_mm + s_mm / 2; }
 [[nodiscard]] InlandVertex inland_vertex(const WaterModel& m, const FieldMm& uncarved, int xf, int zf);
 // r4 (finding 2): the drawn ground under every inland surface, per pixel.
 // Tiles of `per` fine cells (64 m) that hold a level or a ribbon; each
@@ -1033,7 +1054,12 @@ struct RibbonSection {
     float speed = 0.0f;
     float surface = 0.0f;  // r6: the water's surface at the centre (L)
     float depth = 0.0f;    // r6: the depth ribbon_across used
-    std::array<float, 5> white{};  // r6: q per vertex (foam behind an in-stream stone: 1)
+    std::array<float, 5> white{};  // r6: q per vertex
+    // V3D-14 r10: the wake of an in-stream stone per vertex (stone_wake, 0
+    // to 1; COLOR.b of a ribbon). Before r10 the stone wrote q = 1 into
+    // `white` on the vertices behind it, which drew hard-edged white
+    // rectangles on a riffle (Paul's twilight shot at 278 859).
+    std::array<float, 5> stone{};
     float q = 0.0f;        // r6: the section's white share
     float drape = 0.0f;    // r6: its drape weight
 };
@@ -1306,6 +1332,20 @@ inline constexpr float SHEET_FROM_WD = 0.6f;
 inline constexpr float SHEET_FULL_WD = 0.9f;
 inline constexpr float SHEET_STONE_RIM_M = 0.7f;  // foam round a stone in the stream, beyond its radius
 [[nodiscard]] float sheet_weight(float drape) noexcept;
+// V3D-14 r10 (6.15): the foam an in-stream stone leaves on a ribbon, at a
+// vertex da metres downstream of the stone's centre (negative: upstream) and
+// dc across from it, for a stone of radius r in a strip of half width hw: a
+// soft oval, 1 to STONE_WAKE_FULL of its size and 0 from its outline, which
+// reaches r + STONE_WAKE_HEAD_M upstream, r + STONE_WAKE_ACROSS_HW x hw +
+// STONE_WAKE_PAD_M across and 2 r + STONE_WAKE_TAIL_M downstream. The shader
+// cuts the interpolated value with world-anchored noise, so the outline is
+// ragged and never follows the strip's triangles.
+inline constexpr float STONE_WAKE_HEAD_M = 0.15f;
+inline constexpr float STONE_WAKE_ACROSS_HW = 0.25f;
+inline constexpr float STONE_WAKE_PAD_M = 0.25f;
+inline constexpr float STONE_WAKE_TAIL_M = 0.9f;
+inline constexpr float STONE_WAKE_FULL = 0.3f;
+[[nodiscard]] float stone_wake(float da, float dc, float r, float hw) noexcept;
 // The sheet's height over its ground at distance a from the centre line (m),
 // half width h and soft edge e: SHEET_LIFT_M out to h - SHEET_FALL_IN_M,
 // falling linearly to meet the ground at h + SHEET_MEET e, then on down to
@@ -1440,6 +1480,11 @@ struct WaterFilter {
     // smoothly to 0 at BANK_BAND_END_M; 0 elsewhere. Reeds and tall grass
     // thicken there by this share (cover.cpp).
     [[nodiscard]] float bank_band(float X, float Z) const;
+    // V3D-14 6.12 (bog plants): the nearest channel (channels true) or
+    // ribbon piece within the model's index of (X, Z): the distance (m) past
+    // its wet edge (a ribbon's wet half width, a channel's hc; 0 or less in
+    // it), its white share q there and that wet half width (m). nullopt: none.
+    [[nodiscard]] std::optional<std::array<float, 3>> piece_edge(float X, float Z, bool channels) const;
 };
 inline constexpr float BANK_BAND_FULL_M = 1.5f;
 inline constexpr float BANK_BAND_END_M = 13.0f;

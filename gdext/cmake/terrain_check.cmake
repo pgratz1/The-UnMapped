@@ -60,10 +60,15 @@ endforeach()
 file(REMOVE_RECURSE "${WORK_DIR}")
 file(MAKE_DIRECTORY "${WORK_DIR}/w512" "${WORK_DIR}/w1024" "${WORK_DIR}/elev" "${WORK_DIR}/pattern")
 
+# A step ends after 120 s; a step that needs longer sets STEP_TIMEOUT before
+# the call and unsets it after (T292: 83 s locally, over 120 s on a CI runner).
 function(run_step name)
+    if(NOT DEFINED STEP_TIMEOUT)
+        set(STEP_TIMEOUT 120)
+    endif()
     string(TIMESTAMP _t0 "%s" UTC)
     execute_process(COMMAND ${ARGN}
-        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT ${STEP_TIMEOUT})
     string(TIMESTAMP _t1 "%s" UTC)
     math(EXPR _secs "${_t1} - ${_t0}")
     string(STRIP "${_out}" _out)
@@ -105,13 +110,17 @@ gen_command(_c1 w512 generate --seed 43 --map-size 512 --data "${DATA_DIR}" --ou
 gen_command(_c2 w1024 generate --seed 1 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w1024/world.db")
 gen_command(_c3 elev generate --seed 43 --map-size 512 --until elevation --data "${DATA_DIR}" --out "${WORK_DIR}/elev/world.db")
 gen_command(_c4 pattern generate --seed 42 --test-pattern --out "${WORK_DIR}/pattern/world.db")
+# V3D-15 r9 (16.8): the place where Paul fell into rocks (seed 42 at 1024,
+# cells 519 and 520, 501; geography only: its rocks are those of his world).
+file(MAKE_DIRECTORY "${WORK_DIR}/w42")
+gen_command(_c5 w42 generate --seed 42 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w42/world.db")
 string(TIMESTAMP _g0 "%s" UTC)
-execute_process(${_c1} ${_c2} ${_c3} ${_c4}
+execute_process(${_c1} ${_c2} ${_c3} ${_c4} ${_c5}
     RESULTS_VARIABLE _gen_rc OUTPUT_VARIABLE _gen_out ERROR_VARIABLE _gen_err TIMEOUT 150)
 string(TIMESTAMP _g1 "%s" UTC)
 math(EXPR _gsecs "${_g1} - ${_g0}")
 message("---- generate seed 43 512 every stage, seed 1 1024 until regions, seed 43 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
-foreach(_w w512 w1024 elev pattern)
+foreach(_w w512 w1024 elev pattern w42)
     if(EXISTS "${WORK_DIR}/${_w}/generate.log")
         file(READ "${WORK_DIR}/${_w}/generate.log" _log)
         message("[${_w}] ${_log}")
@@ -125,7 +134,7 @@ foreach(_rc IN LISTS _gen_rc)
         message(FATAL_ERROR "terrain check: generating the worlds failed (exit codes ${_gen_rc})")
     endif()
 endforeach()
-foreach(_w w512 w1024 elev pattern)
+foreach(_w w512 w1024 elev pattern w42)
     if(NOT EXISTS "${WORK_DIR}/${_w}/world.db")
         message(FATAL_ERROR "terrain check: ${_w}/world.db was not written")
     endif()
@@ -161,7 +170,8 @@ set(_off --ground-detail off --no-boulders ${_old})
 # water runs below draw the rock relief.
 function(detail_check label dir expect)
     run_step("terrain check, ${label}" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
-        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water --look-v3d12 mountains ${ARGN})
+        -- "${WORK_DIR}/${dir}/world.db" --check "${WORK_DIR}/${dir}" --expect-terrain3d ${expect} --look-v3d11 water --look-v3d12 mountains
+        --weather clear --precip off ${ARGN})  # V3D-14 r17: earlier checks at clear weather; a run's own --weather wins
     if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
         message(FATAL_ERROR "terrain check: the preview did not report UNMAPPED-TERRAIN-CHECK: PASS for the ${label}")
     endif()
@@ -228,7 +238,73 @@ if(TERRAIN3D)
         message(FATAL_ERROR "terrain check: the bench did not print 'UNMAPPED-TERRAIN-BENCH: ${_look_line}'")
     endif()
     message("---- T30 bench look line equals the check's own: ${_look_line}")
+    # V3D-14 T194 is checked by hand under Xvfb: the headless bench ends
+    # before the view phases, where the atmosphere line is measured.
 endif()
+
+# --- V3D-14 part 1 (12.2): T179, T180, T181, T195 and the refusals of 10.1 ------------------
+# The 1024 world without trees, boulders or ground detail (the light, sky
+# and fog only); T182 and T183 measure pictures (engineer's Xvfb runs).
+detail_check("1024 world, --time night (V3D-14 T180, T181, T195)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --time night)
+foreach(_t "ok    T180 sun, moon" "ok    T181 the sky shader holds" "ok    T181 the sky material's parameters" "ok    T195 " "ok    T180 status: atmosphere: time 23:00")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 no '${_t}'")
+    endif()
+endforeach()
+if(NOT STEP_OUTPUT MATCHES "TerrainPreview: atmosphere: time 23:00 \\(night, sun 342/-32\\), weather clear, wind [0-9.]+ toward [A-Z]+ to 30 m, mist [a-z0-9. ()]+; moods corrupt [0-9.]+, mist [0-9.]+, moor [0-9.]+, steppe [0-9.]+, canopy [0-9.]+, high [0-9.]+, fairy \\(stand-in\\) none; fog depth to [0-9]+ m")
+    message(FATAL_ERROR "terrain check: V3D-14 R8 no atmosphere status line at open")
+endif()
+# V3D-14 part 2 on the same run (the geography-only world: no corruption grid, no faeries).
+foreach(_t "ok    T184 the viewer's mood weights" "ok    T186 at the fen cell" "ok    T186 --moods mist (off) restores the base" "ok    T187 no faerie land"
+           "ok    T190 wind toward" "ok    T260 shaders without the sway block" "ok    T262 fen cell" "ok    T264 across the fen edge" "ok    T266 40 cells")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 part 2 no '${_t}'")
+    endif()
+endforeach()
+# V3D-14 part 2 (T184, T185, T187) on the 512 world with a history: the
+# corruption grid and faerie land (seed 43 at 512 has faerie realms at the
+# end year).
+detail_check("512 world, --time noon (V3D-14 T184, T185, T187)" w512 ${_expect} --ground-detail off --no-boulders --no-trees --time noon)
+foreach(_t "ok    T184 the viewer's mood weights" "ok    T185 fog end at the corruption peak" "ok    T187 fairy stand-in" "ok    T220 fairy motes")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 part 2 no '${_t}'")
+    endif()
+endforeach()
+# V3D-14 part 4 (r17): T191 and T192 (the run names --lightning: check_weather runs).
+detail_check("1024 world, weather (V3D-14 T191, T192)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --time noon
+    --weather auto --precip on --lightning off)
+foreach(_t "ok    T192 auto: weather " "ok    T192 the six weathers" "ok    T191 rain: node under the preview" "ok    T191 snow: the snow node alone")
+    string(FIND "${STEP_OUTPUT}" "${_t}" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 part 4 no '${_t}'")
+    endif()
+endforeach()
+detail_check("1024 world, --look-v3d13 all (V3D-14 T179)" w1024 ${_expect} --ground-detail off --no-boulders --no-trees --look-v3d13 all)
+string(FIND "${STEP_OUTPUT}" "ok    T179 no Moon light" _at)
+if(_at LESS 0)
+    message(FATAL_ERROR "terrain check: V3D-14 T179 did not run")
+endif()
+execute_process(COMMAND "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/w512/world.db" --check "${WORK_DIR}/w512" --expect-terrain3d ${_expect} ${_off}
+    --time 24:00 --look-v3d13 sky,trees --stars yes --clouds x --moods fog --mood-radius 600 --fog-mode exp --fairy-motes x --wind-time 4000
+    --wind x --wind-strength 1001 --wind-radius 61 --wind-shadows x --mist x --weather x --precip x --lightning x
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+foreach(_text "--time 24:00: HH:MM (00:00 to 23:59) or dawn, morning, noon, afternoon, dusk, twilight, night"
+              "--look-v3d13 sky,trees: all, or a comma list of sky, time, moods, wind, mist, weather" "--stars yes: on or off" "--clouds x: on or off"
+              "--moods fog: on, off, or a comma list of corrupt, mist, moor, steppe, canopy, high, fairy_standin" "--mood-radius 600: 64 to 512"
+              "--fog-mode exp: depth or volumetric" "--fairy-motes x: on or off" "--wind-time 4000: 0 to 3600"
+              "--wind x: on or off" "--wind-strength 1001: auto or 0 to 1000" "--wind-radius 61: 0 to 60" "--wind-shadows x: on or off" "--mist x: on or off"
+              "--weather x: auto, clear, light-clouds, overcast, rain, storm, snow" "--precip x: on or off" "--lightning x: on or off")
+    string(FIND "${_err}${_out}" "${_text}" _at)
+    if(_rc EQUAL 0 OR _at LESS 0)
+        message("${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: V3D-14 10.1 no refusal '${_text}' (exit ${_rc})")
+    endif()
+endforeach()
+message("---- V3D-14 10.1 the refusals of --time, --look-v3d13, --stars, --clouds, --moods, --mood-radius, --fog-mode, --fairy-motes, --wind-time, --wind, --wind-strength, --wind-radius, --wind-shadows and --mist")
 # --- 7. Markers (V3D-05 12.2) ---------------------------------------------------------------
 if(_largest STREQUAL "")
     message(FATAL_ERROR "terrain check: the 512 world's check printed no largest settlement")
@@ -485,6 +561,10 @@ if(TERRAIN3D)
     if(STEP_ERROR MATCHES "SHADER ERROR|glTF|Failed loading")
         message(FATAL_ERROR "terrain check: T63/T72 an import or shader error:\n${STEP_ERROR}")
     endif()
+    string(FIND "${STEP_OUTPUT}" "ok    T188 sway block on" _at)
+    if(_at LESS 0)
+        message(FATAL_ERROR "terrain check: V3D-14 T188 (the materials that sway) did not pass")
+    endif()
     set(_cover_a "")
     if(STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ([0-9a-f]+)")
         set(_cover_a "${CMAKE_MATCH_1}")
@@ -659,6 +739,17 @@ foreach(_text "TerrainPreview: --vr-move needs --vr" "UNMAPPED-TERRAIN-CHECK: PA
     endif()
 endforeach()
 message("---- T107 the refusals and value errors of 6.2")
+# V3D-14 T193 (part 1's options): --vr fallback with --time night is accepted,
+# prints its atmosphere line and keeps quality vr.
+vr_run("V3D-14 T193 --vr --time night" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3 --time night)
+foreach(_text "TerrainPreview: atmosphere: time 23:00 (night, sun 342/-32)" "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T193 no '${_text}'")
+    endif()
+endforeach()
+message("---- T193 --vr with --time night: accepted, its status line, quality vr")
 # T112 (headset feedback 2): the VR watchdog. The stereo proxy stands in for
 # OpenXR (UNMAPPED_VR_PROXY_TEST) and UNMAPPED_VR_TEST_STALL blocks the main
 # thread for good after 20 frames, as SteamVR's crashed compositor did: the
@@ -699,14 +790,19 @@ endforeach()
 # place (its cell and heading as placed), the summary line as before. Then a
 # malformed file is refused at the start with its line number and status 1.
 file(WRITE "${WORK_DIR}/tour.txt" "# T125\n\nFirst: --at 100 100\nSecond place: --at 300 200 --heading 90 --above 50\n")
+# V3D-14 10.3: UNMAPPED_VR_TEST_TIME presses the left X in frames 7 and 12:
+# the time steps afternoon -> dusk -> twilight, the tour's B unchanged.
 execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,10
+    UNMAPPED_VR_TEST_TIME=7,12
     "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 20
     --tour "${WORK_DIR}/tour.txt"
     RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 60)
 foreach(_re "TerrainPreview: tour of 2 places from "
             "TerrainPreview: vr: tour 1/2 First: cell 100 100, heading 0\n"
             "TerrainPreview: vr: tour 2/2 Second place: cell 300 200, heading 90\n"
-            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n")
+            "\nUNMAPPED-VR v1: map 512 quality vr [^\n]*; shots 0\n"
+            "TerrainPreview: atmosphere: time 18:00 \\(dusk, sun [0-9]+/4\\)"
+            "TerrainPreview: atmosphere: time 18:50 \\(twilight, sun [0-9]+/-4\\)")
     if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
         message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
         message(FATAL_ERROR "terrain check: T125 the tour did not step to both places: no '${_re}'")
@@ -771,3 +867,149 @@ if(NOT _rc EQUAL 0 OR NOT _out MATCHES "UNMAPPED-REPLAY: [^\n]*vr.trace: window 
     message(FATAL_ERROR "terrain check: trace: --replay did not visit all ${_records} poses within 1 cm and 0.1 deg, or did not exit 0")
 endif()
 message("---- the frame trace: ${_records} records of ${_records} frames, read back by gdext-trace; --replay visited every pose")
+
+# --- V3D-15 the flat walk (spec docs/specs/v3d-15-flat-walk.md 11.2) -----------------
+# T250 to T253 in one check run with the check-only option --walk-check (a
+# --walk run refuses --check, spec 7): the scene's real walk driven at dt
+# 1/60 from the forest start, eight headings with W held (T250), the stem
+# circles against the drawn trees (T251), placements and tour stops (T252)
+# and the query's cost, enforced in release builds (T253); r3 (T280 to T284):
+# the near plane and the body's radius, the eye's clearance from the drawn
+# trees and rocks, jumps onto rocks within reach and not beyond, the eye over
+# deep water and the tour text with the texts hidden.
+detail_check("1024 world, V3D-15 the walk (T250 to T253, T280 to T284)" w1024 ${_expect} --walk-check --at-forest)
+foreach(_t T250 T251 T252 T253 T280 T281 T282 T283 T284 T287 T288 T289 T291)
+    string(REGEX MATCHALL "[^\n]*${_t} [^\n]*" _lines "${STEP_OUTPUT}")
+    foreach(_l IN LISTS _lines)
+        message("---- ${_l}")
+    endforeach()
+endforeach()
+# T255: --walk and its options are refused with --vr, by name, and the run
+# goes on as before (the fallback's check line). V3D-15 r5 (16.3):
+# --no-collide is no longer refused with --vr (it turns VR collision off).
+vr_run("V3D-15 T255 --walk with --vr" --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 3
+    --walk --fullscreen --shot-dir "${WORK_DIR}/shots" --no-collide)
+foreach(_text "TerrainPreview: --walk cannot be combined with --vr" "TerrainPreview: --fullscreen cannot be combined with --vr"
+              "TerrainPreview: --shot-dir cannot be combined with --vr"
+              "UNMAPPED-VR-CHECK: mode fallback; quality vr; hud off")
+    string(FIND "${VR_TEXT}" "${_text}" _at)
+    if(_at LESS 0)
+        message("${VR_TEXT}")
+        message(FATAL_ERROR "terrain check: T255 no '${_text}'")
+    endif()
+endforeach()
+string(FIND "${VR_TEXT}" "--no-collide cannot be combined" _at)
+if(NOT _at LESS 0)
+    message("${VR_TEXT}")
+    message(FATAL_ERROR "terrain check: T255 --no-collide was refused with --vr (r5: it is kept)")
+endif()
+message("---- T255 the walk options refused with --vr by name; the VR run unchanged")
+
+# T290 (V3D-15 r5, 16.3): collision in VR through the stereo proxy test path
+# on the 1024 world (the walk check's looks), the left stick scripted by
+# UNMAPPED_VR_TEST_STICK. (a) Into a 0.73 m stump 3 m north (above the
+# 0.6 m step), then north-east: blocked, then slid round it (moved on), the
+# head never inside a solid; no
+# cell built on the main thread while moving; the cost a frame well under
+# 0.1 ms. (b) Onto a 0.37 m stump 3 m north: the view lifted onto it. (c)
+# --no-collide: collision off.
+set(_vr1024 -- "${WORK_DIR}/w1024/world.db" --expect-terrain3d ${_expect} --look-v3d11 water --look-v3d12 mountains --vr --vr-eye 1.7)
+# r6 (16.5): (d) the same stump, walked to with the stick, then a lean of
+# 0.8 m north in the room: the rig pushed back, the head never inside; (e) a
+# jump on the right stick next to the 0.37 m stump: one jump, landed.
+foreach(_case "high;3645.4;6133.6;20,300,0,1|300,420,1,1;;UNMAPPED_VR_TEST_NONE=1" "stump;3652.8;6254.5;20,300,0,1;;UNMAPPED_VR_TEST_NONE=1"
+              "off;3646.9;6144.5;20,300,0,1;--no-collide;UNMAPPED_VR_TEST_NONE=1" "lean;3645.4;6133.6;20,250,0,1;;UNMAPPED_VR_TEST_LEAN=300,340,0,-0.8"
+              "jump;3652.8;6254.5;400,401,0,0;;UNMAPPED_VR_TEST_RIGHT=100,140,0,1")
+    list(GET _case 0 _name)
+    list(GET _case 1 _x)
+    list(GET _case 2 _z)
+    list(GET _case 3 _stick)
+    list(GET _case 4 _extra)
+    list(GET _case 5 _env2)
+    string(REPLACE "|" ";" _stick "${_stick}")  # several ranges
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 "UNMAPPED_VR_TEST_STICK=${_stick}" "${_env2}"
+        "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr1024} --vr-test-frames 440 --at-m ${_x} ${_z} --heading 0 ${_extra}
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+    if(_name STREQUAL "off")
+        if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: vr: collision: off \\(--no-collide\\)")
+            message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+            message(FATAL_ERROR "terrain check: T290 --no-collide with --vr: no 'vr: collision: off (--no-collide)'")
+        endif()
+        continue()
+    endif()
+    if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [0-9]+ frames, moved ([0-9.]+) m, lift at most ([0-9.]+) m, blocked ([0-9]+) frames, held [0-9]+, the head inside a solid at a move's start ([0-9]+) frames \\(test: after the step ([0-9]+) frames[^)]*\\); cells [0-9]+ built \\(main thread [0-9]+ at placements, ([0-9]+) while moving\\), per frame mean ([0-9.]+) ms, max ([0-9.]+) ms; the head pushed back [0-9]+ frames \\(at most [0-9.]+ m a frame\\), jumps [0-9]+ \\(landed [0-9]+\\), the feet's largest rise in one frame on foot [0-9.]+ m)")
+        message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+        message(FATAL_ERROR "terrain check: T290 (${_name}) no 'vr: collision:' summary line")
+    endif()
+    set(_line "${CMAKE_MATCH_1}")
+    set(_moved "${CMAKE_MATCH_2}")
+    set(_lift "${CMAKE_MATCH_3}")
+    set(_blocked "${CMAKE_MATCH_4}")
+    set(_in0 "${CMAKE_MATCH_5}")
+    set(_in1 "${CMAKE_MATCH_6}")
+    set(_main "${CMAKE_MATCH_7}")
+    set(_mean "${CMAKE_MATCH_8}")
+    # CMake keeps at most nine groups: r6's fields from a second match.
+    string(REGEX MATCH "pushed back ([0-9]+) frames .*, jumps ([0-9]+) \\(landed ([0-9]+)\\)" _r6 "${_line}")
+    set(_pushed "${CMAKE_MATCH_1}")
+    set(_jumps "${CMAKE_MATCH_2}")
+    set(_landed "${CMAKE_MATCH_3}")
+    set(_ok TRUE)
+    if(NOT _in0 EQUAL 0 OR NOT _in1 EQUAL 0 OR NOT _main EQUAL 0 OR _mean GREATER 0.1)
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "high" AND (_blocked LESS 1 OR _moved LESS 2.0))
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "stump" AND _lift LESS 0.2)
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "lean" AND (_pushed LESS 1 OR _blocked LESS 1))
+        set(_ok FALSE)
+    endif()
+    if(_name STREQUAL "jump" AND (NOT _jumps EQUAL 1 OR NOT _landed EQUAL 1))
+        set(_ok FALSE)
+    endif()
+    if(NOT _ok)
+        message("${_out}")
+        message(FATAL_ERROR "terrain check: T290 (${_name}) ${_line}")
+    endif()
+    message("---- T290 VR collision (${_name}): ${_line}")
+endforeach()
+
+# T292 (V3D-15 r9, 16.8): the rocks where Paul fell in (seed 42 at 1024,
+# cells 519 and 520, 501), at the default looks (as he saw them). (a) The
+# check run: every rock within 24 m of 116 -176 approached from 8 sides,
+# walking with a jump every 40 frames, by the flat walk and by the VR walk's
+# step (vr_walk_step with the scene's collision world, the head bobbing):
+# the feet never more than 0.10 m inside a drawn rock. (b) Through the
+# stereo proxy: placed at 128.34 -183.01 (inside a large crag's drawn rim),
+# the stick toward the rocks with a jump every 50 frames: the feet never more
+# than 0.10 m under a drawn rock (the run's own measure).
+set(STEP_TIMEOUT 600)
+run_step("terrain check, T292 the rocks at 520 501" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn
+    -- "${WORK_DIR}/w42/world.db" --check "${WORK_DIR}/w42" --expect-terrain3d ${_expect} --weather clear --precip off
+    --walk-check --walk-check-jump --walk-probe 116 -176 --at 520 501)
+unset(STEP_TIMEOUT)
+if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: PASS")
+    message(FATAL_ERROR "terrain check: T292 did not pass")
+endif()
+string(REGEX MATCHALL "[^\n]*T292 [^\n]*" _lines "${STEP_OUTPUT}")
+foreach(_l IN LISTS _lines)
+    message("---- ${_l}")
+endforeach()
+execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 "UNMAPPED_VR_TEST_STICK=20,420,0,1"
+    "UNMAPPED_VR_TEST_RIGHT=100,103,0,1;150,153,0,1;200,203,0,1;250,253,0,1;300,303,0,1;350,353,0,1"
+    "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn -- "${WORK_DIR}/w42/world.db" --expect-terrain3d ${_expect}
+    --weather clear --precip off --vr --vr-eye 1.7 --vr-test-frames 440 --at-m 128.34 -183.01 --heading 305
+    RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+if(NOT _rc EQUAL 0 OR NOT _out MATCHES "TerrainPreview: (vr: collision: [^\n]*the feet under a drawn rock ([0-9]+) frames, at most ([0-9.]+) m[^\n]*)")
+    message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+    message(FATAL_ERROR "terrain check: T292 (proxy) no 'vr: collision:' line with the feet's measure")
+endif()
+set(_line "${CMAKE_MATCH_1}")
+if(CMAKE_MATCH_3 GREATER 0.10)
+    message("${_out}")
+    message(FATAL_ERROR "terrain check: T292 (proxy) the feet under a drawn rock: ${_line}")
+endif()
+message("---- T292 VR collision through the proxy at 128.34 -183.01: ${_line}")

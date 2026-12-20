@@ -693,3 +693,30 @@ TEST_CASE("U177 the VR watchdog: first-frame allowance") {
         CHECK(calls.load() == 1);
     }
 }
+
+TEST_CASE("U320 V3D-14 4.4 lever 3: after a jump nodes are made as walking makes them, for three seconds") {
+    // Before the tiers first settle: an eighth of the backlog, at least 128, no cap (the open).
+    CHECK(node_ops_make(false, false, 0, 128, 384) == 128);
+    CHECK(node_ops_make(false, true, 8000, 128, 384) == 1000);
+    // Settled: an eighth, from 128 up to 384 ...
+    CHECK(node_ops_make(true, false, 100, 128, 384) == 128);
+    CHECK(node_ops_make(true, false, 2000, 128, 384) == 250);
+    CHECK(node_ops_make(true, false, 8000, 128, 384) == 384);
+    // ... and 128 at most after a jump.
+    CHECK(node_ops_make(true, true, 8000, 128, 384) == 128);
+    CHECK(node_ops_make(true, true, 100, 128, 384) == 128);
+    // The window: set by a move past 100 m in a frame, counted down, never below 0; off keeps it at 0.
+    CHECK(jump_cap_frames(0, 100.0, true) == 0);
+    CHECK(jump_cap_frames(0, 100.5, true) == JUMP_CAP_FRAMES);
+    CHECK(jump_cap_frames(5, 3000.0, true) == JUMP_CAP_FRAMES);
+    CHECK(jump_cap_frames(5, 1.0, true) == 4);
+    CHECK(jump_cap_frames(0, 1.0, true) == 0);
+    CHECK(jump_cap_frames(0, 3000.0, false) == 0);
+    CHECK(jump_cap_frames(0, std::nan(""), true) == 0);
+    int left = JUMP_CAP_FRAMES;
+    for (int i = 0; i < JUMP_CAP_FRAMES; ++i) {
+        left = jump_cap_frames(left, 0.5, true);
+    }
+    CHECK(left == 0);
+    CHECK(JUMP_CAP_FRAMES == 270);
+}

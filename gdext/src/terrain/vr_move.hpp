@@ -16,6 +16,7 @@
 #include <functional>
 #include <optional>
 #include <string>
+#include <string_view>
 #include <vector>
 
 namespace unmapped::terrain {
@@ -110,6 +111,8 @@ struct VrInput {
     double grip = 0.0;        // left grip
     bool a = false;           // right A (ax_button) held
     bool b = false;           // right B (by_button) held
+    bool x_left = false;      // V3D-14 10.3: left X (ax_button) held
+    double trigger_left = 0.0;  // V3D-14 10.3 (r17): the left trigger, 0 to 1
     bool focused = false;     // movement is ignored otherwise (5.2)
     VrPose head;
     VrPose hand;              // the left controller (--vr-move hand)
@@ -130,6 +133,8 @@ struct VrState {
     bool snap_armed = true;
     bool a_was = false;
     bool b_was = false;
+    bool x_was = false;       // V3D-14 10.3
+    bool trigger_armed = true;  // V3D-14 10.3 (r17): the left trigger's hysteresis
 };
 
 // What a step did (for the caller's lines and the tests).
@@ -138,6 +143,8 @@ struct VrEvents {
     bool fly_entered = false;
     bool fly_left = false;
     bool back_to_start = false;
+    bool time_step = false;   // V3D-14 10.3: the left X's press edge (next time preset)
+    bool weather_step = false;  // V3D-14 10.3 (r17): the left trigger above 0.8 while armed (next weather)
 };
 
 using VrGround = std::function<double(double, double)>;
@@ -204,6 +211,11 @@ struct VrShotPlace {
 // "vr: shot <file>: head <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
 //  return with --at <cx> <cy> --heading <h> --above <a> (flat: also --pitch <p>)"
 [[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place);
+// V3D-15 8.3: the flat F2 picture's line, with no prefix:
+// "shot <file>: eye <x> <y> <z> m, cell <cx> <cy>, heading <h>, pitch <p>;
+//  return with --at <cx> <cy> --heading <h> --above <a> --pitch <p>".
+enum class ShotLine { vr, flat };
+[[nodiscard]] std::string vr_shot_line(const std::string& file, const VrShotPlace& place, ShotLine form);
 
 // --- The tour (--tour <file>): places stepped through with the right B ----------------------
 //
@@ -214,7 +226,18 @@ struct VrShotPlace {
 // "--". At most VR_TOUR_MAX places.
 inline constexpr int VR_TOUR_MAX = 64;
 inline constexpr double VR_TOUR_HOLD_SECONDS = 1.0;   // B held this long: back one place
-inline constexpr double VR_TOUR_PANEL_SECONDS = 4.0;  // the label panel's time in view
+// r19 (V3D-15 15.5; Paul's headset run of 2026-12-18: the long labels went
+// before he could read them): the tour text's time in view, VR's panel and
+// the flat view's text alike: TOUR_TEXT_MIN_SECONDS, plus
+// TOUR_TEXT_PER_WORD_SECONDS for each word of the shown text ("n/N label")
+// past TOUR_TEXT_FREE_WORDS, at most TOUR_TEXT_MAX_SECONDS; shown again at
+// every arrival at a stop (the same stop too).
+inline constexpr double TOUR_TEXT_MIN_SECONDS = 8.0;
+inline constexpr double TOUR_TEXT_PER_WORD_SECONDS = 0.4;
+inline constexpr int TOUR_TEXT_FREE_WORDS = 12;
+inline constexpr double TOUR_TEXT_MAX_SECONDS = 30.0;
+[[nodiscard]] int text_word_count(std::string_view text) noexcept;
+[[nodiscard]] double tour_text_seconds(std::string_view text) noexcept;
 struct TourPlace {
     std::string label;
     int cx = 0;
@@ -247,6 +270,14 @@ struct TourGate {
 // "tour <i>/<n> <label>: cell <cx> <cy>, heading <h>" (i from 1; the head's
 // cell and whole-degree heading as found after the move).
 [[nodiscard]] std::string tour_line(int index, int count, const std::string& label, int cell_x, int cell_y, double heading_deg);
+
+// V3D-15 r10 (16.10): the position readout, one line low in the view, fixed
+// to the head (VR; the flat view adds it to its HUD), updated every
+// READOUT_PERIOD_S; off at the start, --readout on|off, the left thumbstick's
+// click toggles it in VR. "cell 520 501, 2.4 m above the ground, heading
+// 136, snowstorm" (the heading 0 to 359, rounded; the height to 0.1 m).
+inline constexpr double READOUT_PERIOD_S = 0.25;
+[[nodiscard]] std::string readout_text(int cell_x, int cell_y, double above_m, double heading_deg, const std::string& weather);
 // The panel's text, "<i>/<n> <label>".
 [[nodiscard]] std::string tour_panel_text(int index, int count, const std::string& label);
 

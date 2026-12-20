@@ -58,6 +58,10 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
                                                    TerrainChecker& c);
 // V3D-09 T92 (terrain_check_species.cpp): key X, one synchronous reopen.
 void run_corruption_key_check(TerrainPreview& preview, TerrainChecker& c);
+// V3D-15 r4: T287, walking across the tops of large rocks (terrain_check_walk_rocks.cpp).
+void run_walk_rock_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
+// V3D-15 r5: T288 stumps and logs to stand on, T289 thin wood that does not block (terrain_check_walk_wood.cpp).
+void run_walk_wood_check(TerrainPreview& preview, TerrainChecker& c, double x0, double z0);
 // A run that checks the markers alone (--year or --at-marker): the checks of
 // V3D-01 to V3D-04 are left to the other runs.
 bool markers_only_run(const TerrainPreview& preview);
@@ -78,6 +82,18 @@ void run_alpine_checks(TerrainPreview& preview, TerrainChecker& c);
 bool water_run(const TerrainPreview& preview);
 void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);
 void run_water_v3d11_check(TerrainPreview& preview, TerrainChecker& c);
+// V3D-15 (terrain_check_walk.cpp): a run with --walk-check checks T250 to T253 alone.
+bool walk_check_run(const TerrainPreview& preview);
+void run_walk_checks(TerrainPreview& preview, TerrainChecker& c);
 void run_water_edge_check(TerrainPreview& preview, const TerrainCheckOptions& options, TerrainChecker& c);  // T135
+
+// V3D-14 part 1 (terrain_check_atmosphere.cpp): a run with --time or
+// --look-v3d13 checks T179 (with --look-v3d13 all) or T180, T181 and T195.
+bool atmosphere_run(const TerrainPreview& preview);
+void run_atmosphere_checks(TerrainPreview& preview, TerrainChecker& c);
+// V3D-14 part 3 (terrain_check_wind.cpp): T190, T260, T262 to T264, T266 in
+// every atmosphere run; T188 in the real-model run.
+void run_wind_checks(TerrainPreview& preview, TerrainChecker& c);
+void run_wind_model_checks(TerrainPreview& preview, TerrainChecker& c);
 
 }  // namespace unmapped

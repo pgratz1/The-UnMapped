@@ -32,14 +32,23 @@ void TerrainPreview::corruption_open() {
     scene_.corruption_load = terrain::CorruptionLoad{};
     scene_.corruption_grid = terrain::CorruptionGrid{};
     scene_.grid_usec = 0;
-    if (no_markers_ || !look9_.corruption || !corruption_opt_ || !scene_.layout) {
+    fairy_ = terrain::FairyFacts{};
+    // V3D-14 6.1: the fairy stand-in's facts come from the same load.
+    const bool want_fairy = moods_wanted() && (moods_off_opt_ & (1u << terrain::mi(terrain::Mood::fairy_standin))) == 0;
+    if (no_markers_ || !scene_.layout) {
         return;
     }
     const worldgen::db::WorldReader* reader = world_.is_valid() ? world_->reader() : nullptr;
+    if (!look9_.corruption || !corruption_opt_) {
+        if (want_fairy && reader != nullptr) {
+            fairy_ = terrain::load_fairy_facts(*reader, opt_year_);
+        }
+        return;
+    }
     if (reader == nullptr) {
         return;
     }
-    scene_.corruption_load = terrain::load_corruption(*reader, opt_year_);
+    scene_.corruption_load = terrain::load_corruption(*reader, opt_year_, false, want_fairy ? &fairy_ : nullptr);
     if (scene_.corruption_load.status != terrain::MarkerStatus::loaded) {
         return;
     }

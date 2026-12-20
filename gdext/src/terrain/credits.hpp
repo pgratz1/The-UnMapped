@@ -30,6 +30,7 @@ struct CreditAsset {
     std::string changes;
     std::string set;
     std::string statement_date;
+    std::string licence_confirmed;
 };
 
 // The [[asset]] rows of one manifest, in file order; std::nullopt (error
@@ -44,11 +45,14 @@ struct CreditAsset {
 //    "<attribution> Modified: <changes>" and "  Used as: <names>", the
 //    attribution and changes of the entry's first asset by name, a blank
 //    line between entries;
-//  - "Used under the author's statement" (author-statement): one line per
-//    distinct (source, statement_date), ascending, "<source>: <set names>
-//    (statement of <date>, quoted in the manifest)";
 //  - "CC0 1.0 (no attribution required; listed with thanks)" (CC0-1.0): one
-//    line per distinct source, ascending, "<source>: <names>".
+//    line per distinct (source, author, licence_confirmed), ascending,
+//    "<source>: <names>", with " by <author>" after the source when the
+//    author is given and the source does not already contain it, and " (confirmed CC0 by the author on <date>)" at the
+//    end when licence_confirmed is; an asset with a set is named by its set.
+//    (As built, 2026-12-19: the section "Used under the author's statement"
+//    is gone with the licence id author-statement; the WOODLAND sets are
+//    CC0, credited to their author.)
 // Name lists are distinct and ascending, joined by ", ". LF, one trailing
 // newline. Assets of any other licence are not listed.
 [[nodiscard]] std::string credits_text(std::span<const CreditAsset> assets);

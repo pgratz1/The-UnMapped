@@ -731,8 +731,12 @@ BranchProfile branch_profile(std::span<const std::array<float, 3>> vertices, std
     return out;
 }
 
-std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, int* stems) {
+std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>> vertices, std::span<const std::int32_t> indices, int* stems,
+                                           std::vector<int>* counts) {
     std::vector<P3> out;
+    if (counts != nullptr) {
+        counts->clear();
+    }
     if (stems != nullptr) {
         *stems = 0;
     }
@@ -832,10 +836,14 @@ std::vector<std::array<float, 3>> stem_feet(std::span<const std::array<float, 3>
             p[0] -= ox;
             p[2] -= oz;
         }
+        const std::size_t before = out.size();
         for (P3 p : model_foot(pts)) {
             p[0] += ox;
             p[2] += oz;
             out.push_back(p);
+        }
+        if (counts != nullptr) {
+            counts->push_back(static_cast<int>(out.size() - before));  // V3D-15 6.4
         }
     }
     return out;

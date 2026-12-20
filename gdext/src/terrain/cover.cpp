@@ -6,6 +6,7 @@
 #include <initializer_list>
 #include <limits>
 
+#include "terrain/bog.hpp"
 #include "terrain/corruption.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/rock_footprint.hpp"
@@ -396,6 +397,25 @@ void drop_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
     }
 }
 
+template <class Lists>
+void drop_bog_under_rocks(const CoverInputs& in, int i, int j, Lists& out) {
+    if (in.water_filter != nullptr && in.water_filter->on() && in.water_filter->stones != nullptr) {
+        for (auto& list : out) {
+            std::erase_if(list, [&in](const CoverInstance& c) { return in.water_filter->stones->covers(c.x, c.z, 0.10f); });
+        }
+    }
+    if (in.rocks == nullptr || !in.rocks->on()) {
+        return;
+    }
+    const RockIndex rocks(*in.rocks, 2 * i - 1, 2 * j - 1, 2 * i + 4, 2 * j + 4);
+    if (rocks.size() == 0) {
+        return;
+    }
+    for (auto& list : out) {
+        std::erase_if(list, [&rocks](const CoverInstance& c) { return rocks.covers(c.x, c.z, COVER_ROCK_MARGIN_M); });
+    }
+}
+
 }  // namespace
 
 std::array<std::vector<CoverInstance>, COVER_KIND_COUNT> cover_candidates(const CoverInputs& in, int i, int j) {
@@ -589,8 +609,15 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
                     e[9] = scale(scale(e[9], fern_wet_factor(fw.ring)),
                                  fern_patch_factor(cover_patch_keyed(in.seed, FERN_PATCH_KEY, FERN_PATCH_M, Xc, Zc)));
                 }
+                // V3D-14 r10 (6.12): with the bog plants on, the reeds at a
+                // water's edge are theirs (one belt from the drawn waterline,
+                // bog.hpp). The coarse rings' edge reeds started only at the
+                // first land cell past a lake's coarse cell, so they left a bare
+                // strip behind the waterline's belt and ended in the straight
+                // lines of the 16 m cells (Paul's shot at 611 253).
+                const bool ring_edge = !in.bog || in.bog_r9;
                 const std::uint32_t edge =
-                    fw.ring > 0 ? reed_edge_q8(g, fw.ring, world_equiv(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
+                    ring_edge && fw.ring > 0 ? reed_edge_q8(g, fw.ring, world_equiv(*in.field, Xc, Zc) - fw.level, in.reeds_open) : 0u;
                 std::uint32_t reed = std::max(COVER_DENSITY_V9[g.base][10], edge);
                 if (in.reeds_open && reed != 0 &&
                     (reed_wood_type(g.base) || reed_wood_type(in.cells->type[cc]) || under_canopy(Xc, Zc))) {
@@ -702,6 +729,17 @@ std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> cover_candidates_v9(
         }
     }
     drop_under_rocks(in, i, j, out);
+    if (in.bog) {
+        // V3D-14 6.12: the bog plants, after the others (so with the option
+        // off nothing changes); out of boulders and stones, but not out of
+        // the water's margin.
+        std::array<std::vector<CoverInstance>, COVER_KIND_COUNT_V9> bog;
+        append_bog_plants(in, i, j, v9, under_canopy, bog);
+        drop_bog_under_rocks(in, i, j, bog);
+        for (std::size_t k = 0; k < bog.size(); ++k) {
+            out[k].insert(out[k].end(), bog[k].begin(), bog[k].end());
+        }
+    }
     return out;
 }
 

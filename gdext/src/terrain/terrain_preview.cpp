@@ -27,6 +27,7 @@
 #include <godot_cpp/classes/sky.hpp>
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/classes/plane_mesh.hpp>
+#include <godot_cpp/classes/rendering_device.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/scene_tree_timer.hpp>
@@ -210,15 +211,20 @@ void TerrainPreview::_exit_tree() {
     // the screenshot workers, whose count it holds).
     vr_shot_drain(true);
     vr_print_summary();
+    walk_print_summary();  // V3D-15 8.1
+    walk_close();
     trace_finish();  // a flat run's trace (a VR run's is finished with its summary)
     vr_measure_close();
     vr_session_.drop();
     cover_close();
+    mist_close();  // V3D-14 7.5
+    precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
     near_close();
     crags_close();
 }
 
 void TerrainPreview::_ready() {
+    jump_cap_on_ = godot::OS::get_singleton()->get_environment("UNMAPPED_JUMP_CAP") != "off";  // V3D-14 4.4 lever 3
     if (godot::Engine::get_singleton()->is_editor_hint()) {
         set_process(false);
         set_process_unhandled_input(false);
@@ -241,6 +247,21 @@ void TerrainPreview::_ready() {
                                                                                 godot::Vector3());
             godot::RenderingServer::get_singleton()->global_shader_parameter_add(SNOW_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC3,
                                                                                 godot::Vector3(0.8f, 0.8f, 0.8f));
+            // V3D-14 R4: the stage clock (seconds), read by every moving shader.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_TIME_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
+            // V3D-14 7.1 (r11): the wind (set only on change, wind_set_globals).
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_DIR_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
+                                                                                godot::Vector2(0.0f, -1.0f));
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_STRENGTH_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_RADIUS_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                0.0f);
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(WIND_SHADOWS_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_FLOAT,
+                                                                                1.0f);
+            // V3D-14 5.11 (r19): the clouds' drift, km on the cloud plane.
+            godot::RenderingServer::get_singleton()->global_shader_parameter_add(CLOUD_OFF_GLOBAL, godot::RenderingServer::GLOBAL_VAR_TYPE_VEC2,
+                                                                                godot::Vector2());
             camera_global_added = true;
         }
     }
@@ -261,6 +282,7 @@ void TerrainPreview::_ready() {
 
     // V3D-11 6: --vr's options first; without --vr the arguments pass unchanged.
     parse_options(vr_parse(godot::OS::get_singleton()->get_cmdline_user_args()));
+    atmosphere_ready();  // V3D-14 part 1: the moon and the sky shader
     if (!picture_pairs_.empty() && !refused_) {
         get_tree()->quit(run_picture_diff());  // V3D-10 9.2: no world
         return;
@@ -383,11 +405,46 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
                     }
                 }
             }
+            // V3D-15 7: 2 and 5 too; the value sets the flat walk's fly speed.
+            const std::optional<int> fly = number(text, v) ? terrain::fly_speed_index(static_cast<double>(v)) : std::nullopt;
             if (index) {
                 opt_speed_index_ = index;
-            } else {
-                refuse("--speed " + text + ": not one of 10, 20, 50, 100, 200, 500, 1000, 2000");
             }
+            if (fly) {
+                opt_fly_index_ = fly;
+            } else {
+                refuse("--speed " + text + terrain::WALK_SPEED_REFUSAL);
+            }
+        } else if (arg == "--walk") {
+            walk_opts_.walk = true;  // V3D-15 7
+        } else if (arg == "--fullscreen") {
+            walk_opts_.fullscreen = true;
+        } else if (arg == "--no-collide") {
+            walk_opts_.no_collide = true;
+        } else if (arg == "--shot-dir") {
+            if (!has_one) {
+                refuse("--shot-dir needs a directory");
+            } else {
+                walk_opts_.shot_dir_given = true;
+                walk_opts_.shot_dir = to_utf8(args[++i]);
+            }
+        } else if (arg == "--walk-rules" && has_one) {
+            // r5: pictures only: "r4" builds trees, stumps and logs as before 16.1 and 16.2.
+            const std::string r = to_utf8(args[++i]);
+            if (r == "r4") {
+                walk_low_wood_ = false;
+                walk_min_thick_ = 0.0;
+            } else if (r != "r5") {
+                refuse("--walk-rules " + args[i] + ": r4 or r5");
+            }
+        } else if (arg == "--walk-script" && has_one) {
+            walk_opts_.script = to_utf8(args[++i]);  // r3: keys from a file (a --walk run)
+        } else if (arg == "--walk-probe" && i + 2 < args.size()) {
+            // r4: a check-only point (world X Z) whose rock T287 walks first.
+            walk_probe_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
+            i += 2;
+        } else if (arg == "--walk-check") {
+            // V3D-15 11.2: a --check run of T250 to T253 (check only).
         } else if (arg == "--size" && i + 2 < args.size()) {
             size_w = args[i + 1];
             size_h = args[i + 2];
@@ -655,6 +712,13 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
             replay_window_ = std::array<double, 2>{args[i + 1].to_float(), args[i + 2].to_float()};
             i += 2;
+        } else if (arg == "--readout") {
+            // V3D-15 r10 (16.10): the position readout at the start.
+            if (has_one && (args[i + 1] == "on" || args[i + 1] == "off")) {
+                readout_on_ = args[++i] == "on";
+            } else {
+                refuse("--readout needs on or off");
+            }
         } else if (arg == "--tour") {
             if (!has_one || args[i + 1].begins_with("--")) {
                 refuse("--tour needs a file");
@@ -866,6 +930,142 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             }
         } else if (arg == "--at-corruption") {
             at_corruption_ = true;
+        } else if (arg == "--time") {
+            // V3D-14 5.1.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> t = terrain::parse_time(to_utf8(text))) {
+                time_minutes_ = *t;
+            } else {
+                refuse("--time " + text + godot::String(terrain::TIME_REFUSAL));
+            }
+        } else if (arg == "--weather") {
+            // V3D-14 8.1 (r17).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> w = terrain::parse_weather(to_utf8(text))) {
+                weather_opt_ = *w;
+            } else {
+                refuse("--weather " + text + godot::String(terrain::WEATHER_REFUSAL));
+            }
+        } else if (arg == "--precip" || arg == "--lightning") {
+            // V3D-14 8.4, 8.5.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                (arg == "--precip" ? precip_opt_ : lightning_opt_) = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--look-v3d13") {
+            // V3D-14 10.1 (R3).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<terrain::LookV3d13> v = terrain::parse_look_v3d13(to_utf8(text))) {
+                look13_.sky = look13_.sky || v->sky;
+                look13_.time = look13_.time || v->time;
+                look13_.moods = look13_.moods || v->moods;
+                look13_.wind = look13_.wind || v->wind;
+                look13_.mist = look13_.mist || v->mist;
+                look13_.weather = look13_.weather || v->weather;
+            } else {
+                refuse("--look-v3d13 " + text + godot::String(terrain::LOOK_V3D13_REFUSAL));
+            }
+        } else if (arg == "--shadow-filter") {
+            // V3D-14 r5: auto (hard in stereo, soft flat), soft or hard.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<terrain::ShadowFilter> v = terrain::parse_shadow_filter(to_utf8(text))) {
+                shadow_filter_opt_ = *v;
+            } else {
+                refuse("--shadow-filter " + text + terrain::SHADOW_FILTER_REFUSAL);
+            }
+        } else if (arg == "--rock-detail") {
+            // V3D-14 6.13: the rock models' near detail, on (the default) or off.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                rock_detail_on_ = text == "on";
+            } else {
+                refuse("--rock-detail " + text + ": on or off");
+            }
+        } else if (arg == "--shadow-roll") {
+            // V3D-14 6.13: on (the default) or off (the light unrolled, as before).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "on" || text == "off") {
+                shadow_roll_on_ = text == "on";
+            } else {
+                refuse("--shadow-roll " + text + ": on or off");
+            }
+        } else if (arg == "--moods") {
+            // V3D-14 10.1: on, off, or the moods to turn off.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<unsigned> v = terrain::parse_moods(to_utf8(text))) {
+                moods_off_opt_ = *v;
+            } else {
+                refuse("--moods " + text + godot::String(terrain::MOODS_REFUSAL));
+            }
+        } else if (arg == "--mood-radius") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> v = terrain::parse_mood_radius(to_utf8(text))) {
+                mood_radius_ = *v;
+            } else {
+                refuse("--mood-radius " + text + godot::String(terrain::MOOD_RADIUS_REFUSAL));
+            }
+        } else if (arg == "--fog-mode") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<terrain::FogMode> v = terrain::parse_fog_mode(to_utf8(text))) {
+                fog_mode_ = *v;
+            } else {
+                refuse("--fog-mode " + text + godot::String(terrain::FOG_MODE_REFUSAL));
+            }
+        } else if (arg == "--fairy-motes") {
+            // V3D-14 6.14: fireflies and sparkles in the fairy stand-in's places.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                fairy_motes_on_ = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--wind-time") {
+            // V3D-14 R4: the stage clock fixed at <s> seconds.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<double> v = terrain::parse_wind_time(to_utf8(text))) {
+                wind_time_opt_ = *v;
+            } else {
+                refuse("--wind-time " + text + godot::String(terrain::WIND_TIME_REFUSAL));
+            }
+        } else if (arg == "--wind" || arg == "--wind-shadows" || arg == "--mist") {
+            // V3D-14 10.1 (r11): sway, swaying shadows, the low mist.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                (arg == "--wind" ? wind_opt_ : arg == "--mist" ? mist_opt_ : wind_shadows_) = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--wind-strength") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<std::optional<int>> v = terrain::parse_wind_strength(to_utf8(text))) {
+                wind_strength_opt_ = *v;
+            } else {
+                refuse("--wind-strength " + text + godot::String(terrain::WIND_STRENGTH_REFUSAL));
+            }
+        } else if (arg == "--wind-radius") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<int> v = terrain::parse_wind_radius(to_utf8(text))) {
+                wind_radius_ = *v;
+            } else {
+                refuse("--wind-radius " + text + godot::String(terrain::WIND_RADIUS_REFUSAL));
+            }
+        } else if (arg == "--bog-plants") {
+            // V3D-14 6.12: reeds and sedges in and beside still and slow water.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                bog_plants_ = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--stars" || arg == "--clouds") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                (arg == "--stars" ? stars_opt_ : clouds_opt_) = *v;
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
         } else if (arg == "--model-root" && has_one) {
             model_root_ = args[++i];
             if (!model_root_.ends_with("/")) {
@@ -956,6 +1156,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             refuse("--screenshot needs a display");
         }
     }
+    walk_options_done(args);  // V3D-15 7
     if (size_w.is_valid_int() && size_h.is_valid_int() && !is_headless()) {
         godot::DisplayServer::get_singleton()->window_set_size(
             godot::Vector2i(static_cast<int32_t>(size_w.to_int()), static_cast<int32_t>(size_h.to_int())));
@@ -964,7 +1165,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
 
 void TerrainPreview::clear_world() {
     // Every worker task finishes before the inputs it reads are freed.
+    walk_close();  // V3D-15 6.4
     cover_close();
+    mist_close();  // V3D-14 7.5
+    precip_close();  // V3D-14 r21 8.4: the drops' height map task reads the field
     near_close();
     crags_close();
     markers_close();
@@ -1025,6 +1229,8 @@ void TerrainPreview::read_optional_layer(const char* name, const char* type, std
         scene_.timber = *grid.get_if<std::uint8_t>();
     } else if (key == "temperature") {
         scene_.temperature = *grid.get_if<std::int16_t>();
+    } else if (key == "rainfall") {
+        scene_.rainfall = *grid.get_if<std::uint16_t>();  // V3D-14 8.1
     } else if (key == "flow_accum") {
         scene_.flow_accum = *grid.get_if<std::uint32_t>();
     } else if (key == "lake") {
@@ -1086,6 +1292,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     read_optional_layer("flow_dir", "u8", notes);
     read_optional_layer("timber", "u8", notes);
     read_optional_layer("temperature", "i16", notes);
+    read_optional_layer("rainfall", "u16", notes);  // V3D-14 8.1: the weather's choice
     read_optional_layer("flow_accum", "u32", notes);  // V3D-12 3.1 (W76)
     read_optional_layer("lake", "u32", notes);
     water_read_wind();  // W77
@@ -1217,6 +1424,7 @@ bool TerrainPreview::open_world(const godot::String& path) {
     timings_.control = now_usec() - t0;
     markers_load();  // V3D-06 13.1 step 2: the records and the pads' places
     corruption_open();  // V3D-09 7.2, 7.3: the sources at the shown year and the grid
+    moods_open();       // V3D-14 6.1: what the mood indicators read
     build_detail();  // steps 3 and 4: the factor fields, the field, control and colour
     t0 = now_usec();
     scene_.vegetation = have_biome && !no_trees_;
@@ -1253,6 +1461,8 @@ bool TerrainPreview::open_world(const godot::String& path) {
     boulder_inputs_.seed = scene_.seed;
     boulder_inputs_.rock_look = look_.rock;
     rock_shapes_open();
+    walk_rock_points_open();  // V3D-15 r3
+    boulder_inputs_.shapes = &rock_shapes_;  // V3D-14 r9 6.13: settled for the tilt
     rock_exclusion_ = terrain::RockExclusion{};
     if (boulders_on_) {
         rock_exclusion_ = terrain::RockExclusion{&boulder_inputs_, &rock_shapes_};
@@ -1360,6 +1570,10 @@ bool TerrainPreview::open_world(const godot::String& path) {
     apply_light();
     markers_open();  // V3D-05 10: after the vegetation, before place_start
     place_start();
+    weather_open();  // V3D-14 8.1: the weather at the start cell (once per run)
+    mood_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 6.3: the moods at the start
+    wind_update(godot::Vector3(fly_.x, fly_.y, fly_.z), true);  // V3D-14 7: the strength and the mist window at the start
+    mood_probe();
     near_open();
     crags_open();  // V3D-13 part 13b
     cover_open();  // V3D-08 5
@@ -1532,6 +1746,11 @@ bool TerrainPreview::open_world(const godot::String& path) {
         if (l.shadows) {
             line += ", shadows to " + godot::String::num_int64(shadow_distance_) + " m in " + godot::String::num_int64(shadow_splits_) +
                     (shadow_splits_ == 1 ? " split" : " splits");
+            if (shadow_atlas_set_ > 0 && shadow_atlas_set_ != 4096) {
+                // V3D-14 6.13 (the vr quality): the finer near split.
+                line += ", first split to " + godot::String::num_int64(shadow_distance_ * shadow_split1_pm_ / 1000) + " m, atlas " +
+                        godot::String::num_int64(shadow_atlas_set_);
+            }
         }
         if (l.ao && ssao_q_) {
             line += ", SSAO";
@@ -1541,6 +1760,8 @@ bool TerrainPreview::open_world(const godot::String& path) {
     drawn_.instance_cap = instance_cap_;  // V3D-10 8.2: what this open drew
     drawn_.far_end = far_end_;
     status_lines_.push_back(to_godot(quality_status_line()));
+    status_lines_.push_back(to_godot(atmosphere_status()));  // V3D-14 10.4
+    print_atmosphere_status();                               // R8
     for (const godot::String& line : marker_status_) {
         status_lines_.push_back(line);  // V3D-05 8.4
     }
@@ -1984,12 +2205,8 @@ void TerrainPreview::place_sea() {
             env->set_fog_depth_end(FOG_END);
             env->set_fog_depth_curve(1.0f);
         }
-        if (env.is_valid() && env->get_sky().is_valid()) {
-            const godot::Ref<godot::ProceduralSkyMaterial> sky = env->get_sky()->get_material();
-            if (sky.is_valid()) {
-                sky->set_ground_bottom_color(rgb_colour(scene_.sea_rgb));
-                sky->set_ground_horizon_color(rgb_colour(scene_.sea_rgb));
-            }
+        if (env.is_valid()) {
+            set_sky_ground(rgb_colour(scene_.sea_rgb));
         }
     }
     apply_fog();
@@ -2004,39 +2221,58 @@ void TerrainPreview::apply_fog() {
     if (!env.is_valid()) {
         return;
     }
-    const godot::Color sea = rgb_colour(scene_.sea_rgb);
+    // V3D-14 5.4 and 9: the haze takes 5.3's horizon colour (V3D-08's
+    // SKY_HORIZON_RGB at the default afternoon); the sea below the horizon
+    // and far out follows the light (exactly the sea's colour by day).
+    const terrain::SkyState st = sky_state_now();
+    const double sea_k = look13_.sky ? 1.0 : terrain::sea_light_factor(st.light);
+    godot::Color sea = rgb_colour(scene_.sea_rgb);
+    if (sea_k < 1.0) {
+        const auto k = static_cast<float>(sea_k);
+        sea = godot::Color(sea.r * k, sea.g * k, sea.b * k);
+    }
+    if (sea_mat_.is_valid() && (sea_k < 1.0 || sea_dimmed_)) {
+        sea_mat_->set_shader_parameter("sea_deep", godot::Vector3(sea.r, sea.g, sea.b));  // the far sea's unlit colour
+        sea_dimmed_ = sea_k < 1.0;
+    }
     godot::Color ground = sea;
     if (fog_on()) {
         // Depth fog in the sky's horizon colour; the sea far out and the
         // sky below the horizon take the same mix, so no edge shows.
-        const godot::Color horizon(terrain::SKY_HORIZON_RGB[0], terrain::SKY_HORIZON_RGB[1], terrain::SKY_HORIZON_RGB[2]);
+        // V3D-14 6.5: the moods move its begin, end and colour (the
+        // horizon colour with every weight 0); 6.6 the ground mist; the
+        // fairy stand-in's glow toward the sun.
+        const terrain::MoodLook ml = mood_look_now();
+        const godot::Color horizon(static_cast<float>(ml.fog[0]), static_cast<float>(ml.fog[1]), static_cast<float>(ml.fog[2]));
         env->set_fog_enabled(true);
         env->set_fog_mode(godot::Environment::FOG_MODE_DEPTH);
         env->set_fog_light_color(horizon);
         env->set_fog_light_energy(1.0f);
         env->set_fog_density(terrain::FOG8_DENSITY);
         env->set_fog_sky_affect(0.0f);
-        env->set_fog_depth_begin(terrain::FOG8_BEGIN);
-        env->set_fog_depth_end(terrain::FOG8_END);
+        env->set_fog_depth_begin(static_cast<float>(ml.fog_begin));
+        env->set_fog_depth_end(static_cast<float>(ml.fog_end));
         env->set_fog_depth_curve(terrain::FOG8_CURVE);
+        env->set_fog_sun_scatter(static_cast<float>(ml.sun_scatter));
+        mood_fog_height_ = mood_ground_ + static_cast<float>(terrain::MOOD_MIST_HEIGHT_M);
+        env->set_fog_height(ml.height_fog_density > 0.0 ? mood_fog_height_ : 0.0f);
+        env->set_fog_height_density(static_cast<float>(ml.height_fog_density));
         ground = sea.lerp(horizon, terrain::FOG8_DENSITY);
     } else {
+        env->set_fog_sun_scatter(0.0f);
+        env->set_fog_height(0.0f);
+        env->set_fog_height_density(0.0f);
         env->set_fog_light_color(sea);
         env->set_fog_density(1.0f);
         env->set_fog_depth_begin(FOG_BEGIN);
         env->set_fog_depth_end(FOG_END);
         env->set_fog_depth_curve(1.0f);
     }
-    if (env->get_sky().is_valid()) {
-        const godot::Ref<godot::ProceduralSkyMaterial> sky = env->get_sky()->get_material();
-        if (sky.is_valid()) {
-            sky->set_ground_bottom_color(ground);
-            sky->set_ground_horizon_color(ground);
-        }
-    }
+    set_sky_ground(ground);
+    set_sky_far_sea(sea);  // V3D-14 r4: the sky's lowest degrees meet the fogged far sea
     env->set_adjustment_enabled(grade_on());
     if (grade_on()) {
-        env->set_adjustment_saturation(terrain::GRADE_SATURATION);
+        env->set_adjustment_saturation(static_cast<float>(mood_look_now().saturation));  // V3D-14 6.5
         env->set_adjustment_contrast(terrain::GRADE_CONTRAST);
         env->set_adjustment_brightness(terrain::GRADE_BRIGHTNESS);
     }
@@ -2048,6 +2284,7 @@ bool TerrainPreview::toggle_fog() {
     }
     fog_on_ = !fog_on_;
     apply_fog();
+    print_atmosphere_status();  // V3D-14 9: the status says fog off
     return fog_on_;
 }
 
@@ -2056,40 +2293,92 @@ void TerrainPreview::apply_light() {
     // V3D-07 9.1: the lower sun, terrain shadows and SSAO.
     const bool v4 = look_.light;
     const terrain::Look7 l7 = look7();
+    // V3D-14 5.2, 5.3, 5.5: the time of day moves the sun (at the default
+    // afternoon exactly V3D-07's 210/39 and its light), and the moon
+    // opposite it casts the shadows at night (R7).
+    const bool moves = time_moves_sun();
+    const terrain::SkyState st = sky_state_now();
     const auto d = !v4       ? terrain::sun_direction(terrain::V3D03_SUN_AZIMUTH_DEG, terrain::V3D03_SUN_ELEVATION_DEG)
+                   : moves    ? terrain::sun_direction(static_cast<float>(st.sun.azimuth_deg), static_cast<float>(st.sun.elevation_deg))
                    : l7.light ? terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN7_ELEVATION_DEG)
                               : terrain::sun_direction(terrain::SUN_AZIMUTH_DEG, terrain::SUN_ELEVATION_DEG);
+    const bool moon_casts = moves && !st.sun_casts && moon_ != nullptr;
+    if (moon_ != nullptr) {
+        const godot::Vector3 md(-d[0], -d[1], -d[2]);
+        moon_->set_visible(moves && st.moon_visible);
+        moon_->set_basis(godot::Basis::looking_at(md, std::abs(md.y) > 0.999f ? godot::Vector3(0.0f, 0.0f, 1.0f) : godot::Vector3(0.0f, 1.0f, 0.0f)));
+        moon_->set_color(godot::Color(static_cast<float>(terrain::MOON_COLOUR[0]), static_cast<float>(terrain::MOON_COLOUR[1]),
+                                      static_cast<float>(terrain::MOON_COLOUR[2])));
+        moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor * weather_sun_factor()));  // V3D-14 6.5, 8.2
+        moon_->set_shadow(l7.shadows && moon_casts);
+        if (l7.shadows && moon_casts) {
+            moon_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
+                                   : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
+                                                         : godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, shadow_split1_now());
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
+            moon_->set_blend_splits(true);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
+            moon_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, (look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f) * static_cast<float>(weather_shadow_factor()));
+        }
+    }
     if (sun_ != nullptr) {
         sun_->set_basis(godot::Basis::looking_at(godot::Vector3(d[0], d[1], d[2]), godot::Vector3(0.0f, 1.0f, 0.0f)));
-        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, -godot::Vector3(d[0], d[1], d[2]).normalized());
-        sun_->set_param(godot::Light3D::PARAM_ENERGY,
-                        !v4 ? terrain::V3D03_SUN_ENERGY : l7.light ? terrain::SUN7_ENERGY : terrain::SUN_ENERGY);
-        sun_->set_shadow(l7.shadows);
-        if (l7.shadows) {
+        // V3D-13 18.2: toward the light that casts (the moon at night).
+        const godot::Vector3 toward = moon_casts ? godot::Vector3(d[0], d[1], d[2]).normalized() : -godot::Vector3(d[0], d[1], d[2]).normalized();
+        godot::RenderingServer::get_singleton()->global_shader_parameter_set(SUN_TOWARD_GLOBAL, toward);
+        sun_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(mood_look_now().sun_energy));  // V3D-14 6.5: the base times the moods' factor
+        {
+            // V3D-14 r7: the moods' tint (1 with every weight 0: the colour as before).
+            const terrain::Rgb tint = mood_look_now().sun_tint;
+            const terrain::Rgb base = moves ? st.light.sun_colour : terrain::Rgb{1.0, 1.0, 1.0};
+            sun_->set_color(godot::Color(static_cast<float>(base[0] * tint[0]), static_cast<float>(base[1] * tint[1]), static_cast<float>(base[2] * tint[2])));
+            sun_tinted_ = tint[0] != 1.0 || tint[1] != 1.0 || tint[2] != 1.0;
+        }
+        sun_->set_visible(!moves || st.sun_visible);
+        sun_->set_shadow(l7.shadows && !moon_casts);
+        if (l7.shadows && !moon_casts) {
             // V3D-10 8.2: the distance and the split count of the level.
             sun_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
                                   : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
                                                         : godot::DirectionalLight3D::SHADOW_PARALLEL_4_SPLITS);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_MAX_DISTANCE, static_cast<float>(shadow_distance_));
-            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, terrain::SHADOW_SPLITS[0]);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_1_OFFSET, shadow_split1_now());
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_2_OFFSET, terrain::SHADOW_SPLITS[1]);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_SPLIT_3_OFFSET, terrain::SHADOW_SPLITS[2]);
             sun_->set_blend_splits(true);
             sun_->set_param(godot::Light3D::PARAM_SHADOW_NORMAL_BIAS, terrain::SHADOW_NORMAL_BIAS);
-            sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f);
+            sun_->set_param(godot::Light3D::PARAM_SHADOW_OPACITY, (look9_.species ? terrain::SHADOW_OPACITY9 : 1.0f) * static_cast<float>(weather_shadow_factor()));  // V3D-14 8.2
         }
     }
+    // V3D-14 6.13: the casting light rolled about its axis (a new direction
+    // takes a new roll).
+    shadow_roll_valid_ = false;
+    shadow_roll_frame();
+    // V3D-14 r5 (headset review of part 1): Godot's soft filter turns its
+    // sample disc by a hash of the screen pixel, a pattern fixed to the
+    // screen; in the headset it slides over the ground with every small head
+    // movement and differs between the eyes, which reads as sparkle. In
+    // stereo the filter is hard (one bilinear comparison, nothing that
+    // depends on the pixel); the flat window keeps the project's soft filter
+    // unless --shadow-filter says otherwise.
+    apply_shadow_filter();
     if (sea_ != nullptr) {
         sea_->set_cast_shadows_setting(godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF);
     }
     auto* env_node = godot::Object::cast_to<godot::WorldEnvironment>(get_node_or_null("WorldEnvironment"));
     const godot::Ref<godot::Environment> env = env_node != nullptr ? env_node->get_environment() : godot::Ref<godot::Environment>();
     if (env.is_valid()) {
-        const auto& rgb = v4 ? terrain::AMBIENT_RGB : terrain::V3D03_AMBIENT_RGB;
         env->set_ambient_source(godot::Environment::AMBIENT_SOURCE_SKY);
         env->set_ambient_light_sky_contribution(v4 ? terrain::AMBIENT_SKY_CONTRIBUTION : terrain::V3D03_AMBIENT_SKY_CONTRIBUTION);
-        env->set_ambient_light_color(godot::Color(rgb[0], rgb[1], rgb[2]));
-        env->set_ambient_light_energy(v4 ? terrain::AMBIENT_ENERGY : terrain::V3D03_AMBIENT_ENERGY);
+        // V3D-14 6.5: the base (5.3's row, or V3D-07's ambient when the time
+        // does not move the sun) with the moods' factors and tints.
+        const terrain::MoodLook ml = mood_look_now();
+        env->set_ambient_light_color(godot::Color(static_cast<float>(ml.ambient_colour[0]), static_cast<float>(ml.ambient_colour[1]),
+                                                  static_cast<float>(ml.ambient_colour[2])));
+        env->set_ambient_light_energy(static_cast<float>(ml.ambient_energy));
         env->set_ssao_enabled(l7.ao && ssao_q_);
         if (l7.ao && ssao_q_) {
             env->set_ssao_radius(terrain::SSAO_RADIUS);
@@ -2101,6 +2390,38 @@ void TerrainPreview::apply_light() {
             env->set_ssao_direct_light_affect(terrain::SSAO_LIGHT_AFFECT);
         }
         env->set_ssil_enabled(false);
+    }
+    apply_atmosphere();  // V3D-14 5.4: the sky follows the same state
+}
+
+float TerrainPreview::shadow_split1_now() {
+    // Engineer's aid (V3D-14 r7, item 1): UNMAPPED_SHADOW_FIT="<first split
+    // fraction>,<atlas size>" for the shadow crawl measurements.
+    if (!shadow_fit_read_) {
+        shadow_fit_read_ = true;
+        const godot::PackedStringArray f = godot::OS::get_singleton()->get_environment("UNMAPPED_SHADOW_FIT").split(",", false);
+        if (f.size() == 2 && f[0].is_valid_float() && f[1].is_valid_int()) {
+            shadow_fit_split1_ = static_cast<float>(f[0].to_float());
+            godot::RenderingServer::get_singleton()->directional_shadow_atlas_set_size(static_cast<int32_t>(f[1].to_int()), true);
+            godot::UtilityFunctions::print("TerrainPreview: [aid: first shadow split ", shadow_fit_split1_, ", directional atlas ", f[1], "]");
+        }
+    }
+    return shadow_fit_split1_ > 0.0f ? shadow_fit_split1_ : static_cast<float>(shadow_split1_pm_) / 1000.0f;  // V3D-14 6.13: the quality's
+}
+
+void TerrainPreview::apply_shadow_filter() {
+    // V3D-14 r7 (item 5): only when the quality changes. Godot's setter
+    // resets the scene shaders' specialization and so re-creates every
+    // pipeline (about 30 ms of render-thread time in the headset), and
+    // apply_light runs on every time step.
+    if (const std::optional<bool> hard = terrain::shadow_filter_hard(shadow_filter_opt_, vr_active_ || stereo_.is_valid())) {
+        const int want = *hard ? 1 : 0;
+        if (want != shadow_filter_set_) {
+            shadow_filter_set_ = want;
+            ++shadow_filter_sets_;
+            godot::RenderingServer::get_singleton()->directional_soft_shadow_filter_set_quality(
+                *hard ? godot::RenderingServer::SHADOW_QUALITY_HARD : godot::RenderingServer::SHADOW_QUALITY_SOFT_LOW);
+        }
     }
 }
 
@@ -2120,6 +2441,8 @@ bool TerrainPreview::toggle_light() {
     const bool on = look7_.light || look7_.shadows || look7_.ao;
     look7_.light = look7_.shadows = look7_.ao = !on;
     apply_light();
+    apply_fog();                // V3D-14 9: at V3D-06's light the time does not move the sun
+    print_atmosphere_status();
     return true;
 }
 
@@ -2191,6 +2514,7 @@ void TerrainPreview::place_start() {
                       16.0f * static_cast<float>(n));
         fly_ = start_;
         apply_camera();
+        walk_start();  // V3D-15 5
         return;
     }
     int cx = n / 2;
@@ -2302,6 +2626,7 @@ void TerrainPreview::place_start() {
                   16.0f * static_cast<float>(n));
     fly_ = start_;
     apply_camera();
+    walk_start();  // V3D-15 5
     // V3D-13 r21: the start in metres, so a picture can be repeated from a nudged camera (--at-m, --alt).
     godot::UtilityFunctions::print("TerrainPreview: start X ", fly_.x, " Y ", fly_.y, " Z ", fly_.z, " heading ", fly_.heading_deg, " pitch ", fly_.pitch_deg);
 }
@@ -2327,7 +2652,12 @@ void TerrainPreview::publish_camera() {
 
 void TerrainPreview::show_status() {
     if (status_ != nullptr) {
-        status_->set_text(status_text());
+        // V3D-15 r3 (item 6): walking or flying, the load and status lines only with F3.
+        godot::String text = walk_active_ && !hud_details_ ? godot::String() : status_text();
+        if (!flash_text_.is_empty()) {
+            text += (text.is_empty() ? godot::String() : godot::String("\n")) + flash_text_;  // V3D-15: a timed line
+        }
+        status_->set_text(text);
     }
 }
 
@@ -2349,7 +2679,10 @@ std::string TerrainPreview::hud_at(float X, float Y, float Z, int fps) const {
         return record != nullptr ? record->name : std::string();
     };
     hud.region_name = [world](std::int64_t id) { return to_utf8(world->get_region_name(id)); };
-    std::string line = terrain::hud_line(hud, X, Y, Z, terrain::speed_of(fly_, boost_), fps);
+    const float speed = walk_active_ ? static_cast<float>(walk_.mode == terrain::WalkMode::fly ? terrain::fly_speed(walk_, boost_)
+                                                                                            : std::hypot(walk_.vx, walk_.vz))
+                                     : terrain::speed_of(fly_, boost_);
+    std::string line = terrain::hud_line(hud, X, Y, Z, speed, fps);
     if (water_new_ && water_.grid.v != 0) {
         // V3D-12 8.3: the above-ground item gains the water under the camera.
         const terrain::WaterHere h = terrain::water_here(water_, scene_.field, X, Z);
@@ -2370,10 +2703,29 @@ void TerrainPreview::update_hud() {
         return;
     }
     const int fps = static_cast<int>(std::lround(godot::Engine::get_singleton()->get_frames_per_second()));
-    godot::String text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
-                         to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
+    godot::String text;
+    if (walk_active_ && !hud_details_) {
+        // V3D-15 8.2: one line, then the two key lines.
+        const std::array<int, 2> cell = walk_cell_of(walk_.x, walk_.z);
+        const double speed = walk_.mode == terrain::WalkMode::fly ? terrain::fly_speed(walk_, boost_) : std::hypot(walk_.vx, walk_.vz);
+        text = to_godot(terrain::walk_hud_line(walk_.mode, speed, cell[0], cell[1], terrain::time_text(time_minutes_))) + "\n" +
+               terrain::HUD_KEYS + "\n" + terrain::HUD_ALT_KEYS;
+    } else if (walk_active_) {
+        text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+               to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS + "\n" + terrain::HUD_ALT_KEYS;
+    } else {
+        text = to_godot(hud_at(fly_.x, fly_.y, fly_.z, fps)) + relief_hud() + "\n" + to_godot(vegetation_hud_line()) + "\n" +
+               to_godot(markers_hud_text()) + "\n" + terrain::HUD_KEYS_V3D14 + terrain::MARKER_KEYS + "\n" + terrain::HUD_MOUSE;
+    }
     if (!pick_line_.empty()) {
         text += "\n" + to_godot(pick_line_);
+    }
+    if (readout_on_ && camera_ != nullptr) {
+        // V3D-15 r10 (16.10): the readout's line (the F3 details show the cell too).
+        const godot::Vector3 c = camera_->get_global_position();
+        const godot::Vector3 f = -camera_->get_global_transform().basis.get_column(2);
+        const double heading = std::atan2(static_cast<double>(f.x), -static_cast<double>(f.z)) * 180.0 / 3.14159265358979323846;
+        text += "\n" + to_godot(readout_line(static_cast<double>(c.x), static_cast<double>(c.y), static_cast<double>(c.z), heading));
     }
     hud_->set_text(text);
 }
@@ -2621,14 +2973,69 @@ void TerrainPreview::bench_effect_frame() {
         start_effect();
         return;
     }
+    if (effect_index_ == 5) {
+        const std::uint64_t worst = *std::max_element(effect_maxes_.begin(), effect_maxes_.end());
+        godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view effects: base ", ms(effect_means_[0]), ", +light ",
+                                       ms(effect_means_[1]), ", +shadows ", ms(effect_means_[2]), ", +ao ", ms(effect_means_[3]),
+                                       ", all ", ms(effect_means_[4]), " (300 frames each, mean; max ", ms(worst), ")");
+        look7_ = effects_saved_;
+        // V3D-14 10.5: the atmosphere's line, base (V3D-13's sky and light,
+        // no moods, wind or mist), then +sky (the run's time and sky),
+        // +moods, +wind (r11: at --wind-strength 1000), +mist.
+        atmo_bench_saved_ = look13_;
+        atmo_bench_keys_ = {moods_key_on_, wind_key_on_, mist_key_on_};
+        atmo_bench_strength_ = wind_strength_opt_;
+        look13_.sky = look13_.time = true;
+        look13_.weather = true;  // r17: +weather is its own figure (a storm)
+        moods_key_on_ = wind_key_on_ = mist_key_on_ = false;
+    }
+    if (effect_index_ >= 5 && effect_index_ <= 10) {
+        if (effect_index_ == 6) {
+            look13_ = atmo_bench_saved_;
+            look13_.weather = true;
+        } else if (effect_index_ == 10) {
+            look13_.weather = atmo_bench_saved_.weather;
+            atmo_bench_weather_ = weather_;
+            weather_ = terrain::Weather::storm;
+        } else if (effect_index_ == 7) {
+            moods_key_on_ = atmo_bench_keys_[0];
+        } else if (effect_index_ == 8) {
+            wind_key_on_ = atmo_bench_keys_[1];
+            wind_strength_opt_ = 1000;
+        } else if (effect_index_ == 9) {
+            mist_key_on_ = atmo_bench_keys_[2];
+        }
+        weather_apply_values();
+        apply_light();
+        apply_fog();
+        if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+            mood_update(view->get_global_position(), true);
+            wind_update(view->get_global_position(), true);
+            low_fog_update(view->get_global_position());
+            precip_update(view->get_global_position(), true);
+        }
+        effect_frames_ = 0;
+        frame_usec_.clear();
+        last_frame_usec_ = now_usec();
+        return;
+    }
+    wind_strength_opt_ = atmo_bench_strength_;
+    weather_ = atmo_bench_weather_;
+    weather_apply_values();
+    apply_light();
+    apply_fog();
+    if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
+        mood_update(view->get_global_position(), true);
+        precip_update(view->get_global_position(), true);
+    }
     godot::RenderingServer::get_singleton()->disconnect("frame_post_draw",
                                                         callable_mp(this, &TerrainPreview::bench_effect_frame));
-    const std::uint64_t worst = *std::max_element(effect_maxes_.begin(), effect_maxes_.end());
-    godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view effects: base ", ms(effect_means_[0]), ", +light ",
-                                   ms(effect_means_[1]), ", +shadows ", ms(effect_means_[2]), ", +ao ", ms(effect_means_[3]),
-                                   ", all ", ms(effect_means_[4]), " (300 frames each, mean; max ", ms(worst), ")");
-    look7_ = effects_saved_;
-    apply_light();
+    const auto part = [this](std::size_t i) { return look13_.all() ? godot::String("-") : ms(effect_means_[i]); };
+    godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: atmosphere: base ", ms(effect_means_[5]), ", +sky ", ms(effect_means_[6]),
+                                   ", +moods ", part(7), ", +wind ", wind_built() ? ms(effect_means_[8]) : godot::String("-"), ", +mist ",
+                                   mist_built() ? ms(effect_means_[9]) : godot::String("-"), ", +weather ",
+                                   look13_.weather ? godot::String("-") : ms(effect_means_[10]), " (300 frames each, mean; max ",
+                                   ms(*std::max_element(effect_maxes_.begin() + 5, effect_maxes_.end())), ")");
     // V3D-03 12.2: the tiers line once the near tier has settled, then the
     // forest flights, then V3D-01's flight.
     frame_usec_.clear();
@@ -2686,10 +3093,31 @@ void TerrainPreview::finish_bench() {
 }
 
 void TerrainPreview::_process(double delta) {
+    stage_clock_frame(delta);  // V3D-14 R4
     if (!scene_.layout) {
         return;
     }
     publish_camera();
+    {
+        const SectionTime st("shadow_roll_frame");
+        shadow_roll_frame();  // V3D-14 6.13
+    }
+    {
+        const SectionTime st("mood_frame");
+        mood_frame();  // V3D-14 6.3: the moods at the head centre (R5)
+    }
+    {
+        const SectionTime st("motes_frame");
+        motes_frame();  // V3D-14 6.14: fairy motes round the head centre
+    }
+    {
+        const SectionTime st("weather_frame");
+        weather_frame();  // V3D-14 8.4, 8.5: rain and snow round the head centre, the storm's flash
+    }
+    {
+        const SectionTime st("cloud_drift_frame");
+        cloud_drift_frame();  // V3D-14 5.11 (r19): the clouds move with the wind
+    }
     const auto dt = static_cast<float>(delta);
     const float bound = 16.0f * static_cast<float>(scene_.layout->n);
     const auto ground = [this](float X, float Z) {
@@ -2745,6 +3173,10 @@ void TerrainPreview::_process(double delta) {
         markers_frame(fly_.x, fly_.y, fly_.z);
         ++phase_frames_;
         update_hud();
+        return;
+    }
+    if (walk_active_) {
+        walk_process(delta);  // V3D-15: the flat walk and fly
         return;
     }
     terrain::FlyInput in;
@@ -2803,11 +3235,15 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 set_mouse(terrain::mouse_next(mouse_, terrain::MouseEvent::left_click, interactive()));
             }
             get_viewport()->set_input_as_handled();
-        } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP) {
-            terrain::speed_step(fly_, 1);
-            get_viewport()->set_input_as_handled();
-        } else if (button->is_pressed() && button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_DOWN) {
-            terrain::speed_step(fly_, -1);
+        } else if (button->is_pressed() && (button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP ||
+                                            button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_DOWN)) {
+            const int dir = button->get_button_index() == godot::MOUSE_BUTTON_WHEEL_UP ? 1 : -1;
+            if (walk_active_) {
+                terrain::fly_speed_step(walk_, dir);  // V3D-15 4
+                walk_flash("fly speed " + to_godot(terrain::one_decimal(terrain::fly_speed(walk_, false))) + " m/s", 2.0);
+            } else {
+                terrain::speed_step(fly_, dir);
+            }
             get_viewport()->set_input_as_handled();
         }
         return;
@@ -2822,6 +3258,10 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
         return;
     }
     if (const auto* key = godot::Object::cast_to<godot::InputEventKey>(event.ptr())) {
+        if (walk_active_) {
+            walk_key(*key);  // V3D-15 4: Minecraft's keys, the view keys behind Alt
+            return;
+        }
         if (!key->is_pressed() || key->is_echo()) {
             return;
         }
@@ -2833,63 +3273,29 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 terrain::speed_step(fly_, 1);
                 break;
             case godot::KEY_R:
-                if (scene_.layout) {
-                    const int speed = fly_.speed_index;
-                    fly_ = start_;
-                    fly_.speed_index = speed;
-                    apply_camera();
-                }
-                break;
             case godot::KEY_T:
-                toggle_trees();
-                break;
             case godot::KEY_G:
-                toggle_ground();
-                break;
             case godot::KEY_J:
-                toggle_detail();  // V3D-06 13.2
-                break;
             case godot::KEY_K:
-                if (!toggle_textures() && flat_colours_) {
-                    status_lines_.push_back("key K: no textures with --flat-colours");  // V3D-07 10.1
-                    show_status();
-                }
-                break;
             case godot::KEY_L:
-                toggle_light();  // V3D-07 9.2
-                break;
             case godot::KEY_V:
-                toggle_models();  // V3D-08 9.1
-                break;
             case godot::KEY_X:
-                if (!toggle_corruption()) {
-                    status_lines_.push_back("key X: corruption does not apply (--look-v3d08 corruption, or no world)");
-                    show_status();
-                }
-                break;
             case godot::KEY_C:
-                toggle_cover();
-                break;
             case godot::KEY_O:
-                if (!toggle_water()) {
-                    status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
-                    show_status();
-                }
-                break;
             case godot::KEY_F:
-                toggle_fog();  // V3D-08 second tuning round
-                break;
             case godot::KEY_P:
-                if (!cycle_quality()) {
-                    status_lines_.push_back("key P: the quality level is fixed with --look-v3d09 all");  // V3D-10 8.2
-                    show_status();
-                }
-                break;
             case godot::KEY_M:
-                toggle_markers();  // V3D-05 8.2
+                view_key(static_cast<char>('A' + (key->get_physical_keycode() - godot::KEY_A)));
                 break;
             case godot::KEY_N:
+                if (key->is_alt_pressed()) {
+                    toggle_mist();  // V3D-14 10.2 (r11): Alt+N mist; bare N the marker jump
+                    break;
+                }
                 jump_marker(key->is_shift_pressed() ? -1 : 1);
+                break;
+            case godot::KEY_Z:
+                toggle_wind();  // V3D-14 10.2 (r11)
                 break;
             case godot::KEY_B:
                 // The tour (--tour): B the next place, Shift+B the one before.
@@ -2901,6 +3307,15 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 } else {
                     tour_step_flat(key->is_shift_pressed() ? -1 : 1);
                 }
+                break;
+            case godot::KEY_Y:
+                step_time(key->is_shift_pressed() ? -1 : 1);  // V3D-14 10.2
+                break;
+            case godot::KEY_U:
+                step_weather(key->is_shift_pressed() ? -1 : 1);  // V3D-14 10.2 (r17): bare in the VR mirror window
+                break;
+            case godot::KEY_I:
+                toggle_moods();  // V3D-14 10.2
                 break;
             case godot::KEY_H:
                 if (hud_ != nullptr) {
@@ -2918,6 +3333,80 @@ void TerrainPreview::_unhandled_input(const godot::Ref<godot::InputEvent>& event
                 return;
         }
         get_viewport()->set_input_as_handled();
+    }
+}
+
+void TerrainPreview::view_key(char letter) {
+    // The view keys' actions (V3D-02 to V3D-14), bare in the VR mirror window
+    // and Alt + letter in the flat walk (V3D-15 4).
+    switch (letter) {
+        case 'R':
+            if (scene_.layout) {
+                const int speed = fly_.speed_index;
+                fly_ = start_;
+                fly_.speed_index = speed;
+                apply_camera();
+            }
+            break;
+        case 'T':
+            toggle_trees();
+            break;
+        case 'G':
+            toggle_ground();
+            break;
+        case 'J':
+            toggle_detail();  // V3D-06 13.2
+            break;
+        case 'K':
+            if (!toggle_textures() && flat_colours_) {
+                status_lines_.push_back("key K: no textures with --flat-colours");  // V3D-07 10.1
+                show_status();
+            }
+            break;
+        case 'L':
+            toggle_light();  // V3D-07 9.2
+            break;
+        case 'V':
+            toggle_models();  // V3D-08 9.1
+            break;
+        case 'X':
+            if (!toggle_corruption()) {
+                status_lines_.push_back("key X: corruption does not apply (--look-v3d08 corruption, or no world)");
+                show_status();
+            }
+            break;
+        case 'C':
+            toggle_cover();
+            break;
+        case 'O':
+            if (!toggle_water()) {
+                status_lines_.push_back("key O: no water layer in this world");  // V3D-12 8.3
+                show_status();
+            }
+            break;
+        case 'F':
+            toggle_fog();  // V3D-08 second tuning round
+            break;
+        case 'P':
+            if (!cycle_quality()) {
+                status_lines_.push_back("key P: the quality level is fixed with --look-v3d09 all");  // V3D-10 8.2
+                show_status();
+            }
+            break;
+        case 'M':
+            toggle_markers();  // V3D-05 8.2
+            break;
+        case 'I':
+            toggle_moods();  // V3D-14 10.2
+            break;
+        case 'Z':
+            toggle_wind();  // V3D-14 10.2 (r11)
+            break;
+        case 'N':
+            toggle_mist();  // V3D-14 10.2 (r11): only through Alt+N (bare N is the marker jump)
+            break;
+        default:
+            break;
     }
 }
 
@@ -2996,12 +3485,33 @@ void TerrainPreview::take_screenshot() {
         rs->viewport_set_measure_render_time(get_viewport()->get_viewport_rid(), true);
         gpu_frames_ = 0;
         gpu_ms_.clear();
+        gpu_passes_on_ = godot::OS::get_singleton()->get_environment("UNMAPPED_GPU_PASSES") == "1";
         rs->connect("frame_post_draw", callable_mp(this, &TerrainPreview::gpu_view_frame));
         return;
     }
     if (sway_count_ > 0) {
         sway_base_ = fly_;
         sway_index_ = 0;
+        // Engineer's aid (V3D-14 6.13): UNMAPPED_SWAY_TRACE="<file.trace>@<t0>"
+        // takes the sway's poses from a recorded headset run, one record a
+        // frame from t0 on (head position, heading and pitch as recorded);
+        // UNMAPPED_SWAY_TRACE_HOLD=1 holds the first record's pose instead.
+        const godot::String tr = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE");
+        if (!tr.is_empty()) {
+            const godot::PackedStringArray parts = tr.split("@", false);
+            const terrain::TraceFile file = terrain::read_trace_file(to_utf8(parts[0]));
+            const double t0 = parts.size() > 1 ? parts[1].to_float() : 0.0;
+            for (const terrain::TraceRecord& r : file.records) {
+                if (r.t_s() >= t0 && sway_trace_.size() < static_cast<std::size_t>(sway_count_)) {
+                    sway_trace_.push_back(r);
+                }
+            }
+            godot::UtilityFunctions::print("TerrainPreview: [aid: sway from ", tr, ": ", static_cast<int64_t>(sway_trace_.size()), " records",
+                                           file.error.empty() ? godot::String() : godot::String(", ") + to_godot(file.error), "]");
+            if (!sway_trace_.empty()) {
+                sway_trace_pose(0);
+            }
+        }
         godot::RenderingServer::get_singleton()->connect("frame_post_draw", callable_mp(this, &TerrainPreview::sway_frame));
         return;
     }
@@ -3050,16 +3560,24 @@ void TerrainPreview::sway_frame() {
         get_tree()->quit(0);
         return;
     }
+    if (!sway_trace_.empty()) {
+        sway_trace_pose(static_cast<std::size_t>(sway_index_));
+        return;
+    }
     const float k = static_cast<float>(sway_index_);
     const float tau = 6.2831853f;
     const float h = sway_base_.heading_deg * 0.0174532925f;
-    const float across = 0.04f * std::sin(tau * k / 40.0f);
+    // Engineer's aid (V3D-14 r7): UNMAPPED_SWAY_SCALE scales the sway (0.001:
+    // sub-pixel moves, so a change of the picture is the shadow map's).
+    const godot::String scale_text = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_SCALE");
+    const float sc = scale_text.is_valid_float() ? static_cast<float>(scale_text.to_float()) : 1.0f;
+    const float across = sc * 0.04f * std::sin(tau * k / 40.0f);
     fly_ = sway_base_;
     fly_.x += std::cos(h) * across;
     fly_.z += std::sin(h) * across;
-    fly_.y += 0.02f * std::sin(tau * k / 27.0f);
-    fly_.heading_deg += 1.5f * std::sin(tau * k / 60.0f);
-    fly_.pitch_deg += 0.8f * std::sin(tau * k / 45.0f);
+    fly_.y += sc * 0.02f * std::sin(tau * k / 27.0f);
+    fly_.heading_deg += sc * 1.5f * std::sin(tau * k / 60.0f);
+    fly_.pitch_deg += sc * 0.8f * std::sin(tau * k / 45.0f);
     apply_camera();
     if (water_time_) {
         const float t = *water_time_ + k / 90.0f;
@@ -3069,6 +3587,21 @@ void TerrainPreview::sway_frame() {
             }
         }
     }
+}
+
+void TerrainPreview::sway_trace_pose(std::size_t k) {
+    const bool hold = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE_HOLD") == "1";
+    const terrain::TraceRecord& r = sway_trace_[hold ? 0 : std::min(k, sway_trace_.size() - 1)];
+    // UNMAPPED_SWAY_TRACE_RELATIVE=1: the recorded head's moves about the
+    // start pose (--at), so the same motion can be shown anywhere.
+    const bool relative = godot::OS::get_singleton()->get_environment("UNMAPPED_SWAY_TRACE_RELATIVE") == "1";
+    const terrain::TraceRecord& r0 = sway_trace_.front();
+    fly_.x = relative ? sway_base_.x + (r.x - r0.x) : r.x;
+    fly_.y = relative ? sway_base_.y + (r.y - r0.y) : r.y;
+    fly_.z = relative ? sway_base_.z + (r.z - r0.z) : r.z;
+    fly_.heading_deg = r.heading_deg;
+    fly_.pitch_deg = r.pitch_deg;
+    apply_camera();
 }
 
 void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
@@ -3087,6 +3620,27 @@ void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
         }
     } else {
         godot::UtilityFunctions::printerr("TerrainPreview: cannot save a screenshot to ", path);
+    }
+    // Engineer's aid (V3D-14 part 1): UNMAPPED_SHOT_TIMES=<time>[,<time>...]
+    // (preset names or HH:MM) takes one more picture at each of those times
+    // in the same run, as <path>-<time>.png (one world load for a sheet).
+    if (saved && shot_count_ == 0) {
+        if (!shot_times_read_) {
+            shot_times_read_ = true;
+            shot_times_ = godot::OS::get_singleton()->get_environment("UNMAPPED_SHOT_TIMES").split(",", false);
+            shot_base_ = screenshot_path_.get_basename();
+        }
+        while (!shot_times_.is_empty()) {
+            const godot::String name = shot_times_[0];
+            shot_times_.remove_at(0);
+            if (const std::optional<int> t = terrain::parse_time(to_utf8(name))) {
+                set_time_minutes(*t);
+                print_atmosphere_status();
+                screenshot_path_ = shot_base_ + "-" + name.replace(":", "") + ".png";
+                get_tree()->create_timer(1.0)->connect("timeout", callable_mp(this, &TerrainPreview::take_screenshot));
+                return;
+            }
+        }
     }
     if (saved && shot_count_ > 0 && ++shot_index_ < shot_count_) {
         // The same height above the ground at each step.
@@ -3109,6 +3663,15 @@ void TerrainPreview::gpu_view_frame() {
         return;
     }
     gpu_ms_.push_back(rs->viewport_get_measured_render_time_gpu(get_viewport()->get_viewport_rid()));
+    // Engineer's aid (V3D-14 4): UNMAPPED_GPU_PASSES=1 adds the renderer's own
+    // timestamps (per pass, GPU ms between a stamp and the next), as a median.
+    if (godot::RenderingDevice* rd = rs->get_rendering_device(); rd != nullptr && gpu_passes_on_) {
+        const uint32_t n = rd->get_captured_timestamps_count();
+        for (uint32_t i = 0; i + 1 < n; ++i) {
+            const double ms = static_cast<double>(rd->get_captured_timestamp_gpu_time(i + 1) - rd->get_captured_timestamp_gpu_time(i)) * 1.0e-6;
+            gpu_passes_[to_utf8(rd->get_captured_timestamp_name(i))].push_back(ms);
+        }
+    }
     gpu_tris_ = std::max<std::uint64_t>(gpu_tris_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME));
     gpu_calls_ = std::max<std::uint64_t>(gpu_calls_, rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME));
     if (gpu_ms_.size() < 300) {
@@ -3122,6 +3685,20 @@ void TerrainPreview::gpu_view_frame() {
         mx = std::max(mx, v);
     }
     const godot::Vector2i size = get_viewport()->get_visible_rect().size;
+    // V3D-14 4.2: the 10th percentile of the run (the shared GPU's noise lies above it).
+    std::vector<double> sorted = gpu_ms_;
+    std::sort(sorted.begin(), sorted.end());
+    const double p10 = sorted[sorted.size() / 10];
+    if (gpu_passes_on_) {
+        for (auto& [name, v] : gpu_passes_) {
+            std::sort(v.begin(), v.end());
+            const double med = v[v.size() / 2];
+            if (med >= 0.02) {
+                godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view gpu pass: ", gpu_label_, ": ", to_godot(name), " median ",
+                                               godot::String::num(med, 3), " ms");
+            }
+        }
+    }
     std::uint64_t drawn = 0;
     if (cover_) {
         const double end = cover_radius_ * static_cast<double>(terrain::COVER_END) / terrain::COVER_RADIUS_DEFAULT + 16.0;
@@ -3133,7 +3710,7 @@ void TerrainPreview::gpu_view_frame() {
     }
     godot::UtilityFunctions::print("UNMAPPED-TERRAIN-BENCH: view gpu: ", gpu_label_, " ", size.x, "x", size.y, ": gpu mean ",
                                    to_godot(terrain::one_decimal(sum / static_cast<double>(gpu_ms_.size()) * 100.0 / 100.0)),
-                                   " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
+                                   " ms, max ", to_godot(terrain::one_decimal(mx)), " ms, p10 ", godot::String::num(p10, 2), " ms, triangles ", static_cast<int64_t>(gpu_tris_),
                                    ", draw calls ", static_cast<int64_t>(gpu_calls_), ", cover drawn ", static_cast<int64_t>(drawn),
                                    " (300 frames)");
     if (cover_) {

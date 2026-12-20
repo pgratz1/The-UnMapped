@@ -373,7 +373,8 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
         const double e = (!v4 ? 40.0 : l7.light ? 39.0 : 45.0) * DEG;
         const godot::Vector3 want(static_cast<float>(-std::cos(e) * std::sin(A)), static_cast<float>(-std::sin(e)),
                                   static_cast<float>(std::cos(e) * std::cos(A)));
-        const double want_energy = !v4 ? 1.0 : l7.light ? 0.83 : 0.75;
+        // V3D-14 part 2: the place mood at the head scales the casting light (6.4); 1 with the moods off.
+        const double want_energy = (!v4 ? 1.0 : l7.light ? 0.83 : 0.75) * preview.mood_look_now().sun_factor;
         const godot::DirectionalLight3D* sun = preview.sun();
         const godot::Vector3 got = sun != nullptr ? -sun->get_global_transform().basis.get_column(2) : godot::Vector3();
         const double energy = sun != nullptr ? static_cast<double>(sun->get_param(godot::Light3D::PARAM_ENERGY)) : -1.0;
@@ -440,7 +441,7 @@ void run_texture_checks(TerrainPreview& preview, const TerrainCheckOptions& opti
 
     // T61: status and HUD.
     if (scene.textured) {
-        bool ok = std::string(terrain::HUD_KEYS).find(", K textures, L light") != std::string::npos;
+        bool ok = std::string(terrain::HUD_KEYS_V3D14).find(", K textures, L light") != std::string::npos;
         if (scene.real_textures && rt.ok) {
             ok = ok && status.contains("textures: real, " + num(static_cast<std::uint64_t>(rt.assets)) + " assets at " +
                                        num(static_cast<std::uint64_t>(rt.size)) + " (" + terrain::compress_name(rt.compress) + "), ");
@@ -493,7 +494,7 @@ void run_texture_key_checks(TerrainPreview& preview, const TerrainCheckOptions& 
     preview.toggle_light();
     const terrain::Look7 off = preview.look7();
     const bool off_ok = !off.light && !off.shadows && !off.ao && preview.sun() != nullptr && !preview.sun()->has_shadow() &&
-                        std::abs(preview.sun()->get_param(godot::Light3D::PARAM_ENERGY) - 0.75f) < 1e-6f;
+                        std::abs(static_cast<double>(preview.sun()->get_param(godot::Light3D::PARAM_ENERGY)) - 0.75 * preview.mood_look_now().sun_factor) < 1e-6;
     preview.toggle_light();
     const terrain::Look7 on = preview.look7();
     c.check(off_ok && on.light == before.light && on.shadows == before.shadows && on.ao == before.ao && preview.terrain_node() == node,

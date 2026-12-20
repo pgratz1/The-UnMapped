@@ -11,6 +11,7 @@
 // later world.
 
 #include <algorithm>
+#include <cmath>
 #include <chrono>
 #include <cstdint>
 #include <cstring>
@@ -75,23 +76,17 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
             }
             continue;
         }
-        const terrain::SpeciesPick p = terrain::species_pick_capped(*s.world, *s.caps, c);
-        if (!p.drawn) {
+        const NearPick pick = near_pick(*s.inputs, *s.world, *s.caps, *s.models, s.tint_mode, c, f);  // V3D-15 6.4
+        if (pick.out == NearPick::Out::none) {
             continue;
         }
-        const VariantModel* vm = s.models->variant(p.slot, p.variant);
-        if (vm == nullptr) {
+        if (pick.out == NearPick::Out::placeholder) {
             if (!far) {
                 placeholder[c.kind].push_back(c.instance);
             }
             continue;
         }
-        terrain::instance_floats(c.instance, p.slot, s.tint_mode, 1.0f, f);
-        int outcome = 0;
-        vm = s.models->clear_branches(*s.inputs, *s.caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
-        if (vm == nullptr) {
-            continue;
-        }
+        const VariantModel* vm = pick.vm;
         const int index = static_cast<int>(vm - s.models->variants.data());
         int& k = slot_of[static_cast<std::size_t>(index)];
         if (k < 0) {
@@ -123,6 +118,34 @@ void compute_slot_v9(NearSlot& s, int i, int j) {
         }
     }
 }
+
+}  // namespace
+
+NearPick near_pick(const terrain::VegetationInputs& inputs, const terrain::SpeciesWorld& world, const terrain::TileCapTable& caps,
+                   const RealModelSet& models, std::uint8_t tint_mode, const terrain::Candidate& c, float* f) {
+    NearPick out;
+    const terrain::SpeciesPick p = terrain::species_pick_capped(world, caps, c);
+    if (!p.drawn) {
+        return out;
+    }
+    out.slot = p.slot;
+    const VariantModel* vm = models.variant(p.slot, p.variant);
+    if (vm == nullptr) {
+        out.out = NearPick::Out::placeholder;
+        return out;
+    }
+    terrain::instance_floats(c.instance, p.slot, tint_mode, 1.0f, f);
+    int outcome = 0;
+    vm = models.clear_branches(inputs, caps, c.instance, p.slot, p.variant, f, outcome);  // V3D-13 13x
+    if (vm == nullptr) {
+        return out;
+    }
+    out.out = NearPick::Out::model;
+    out.vm = vm;
+    return out;
+}
+
+namespace {
 
 // The work of one task: plain C++ on the slot and the shared inputs.
 void compute_slot(NearSlot& s) {
@@ -229,6 +252,29 @@ Range near_range(int kind, int lod) {
 }
 
 }  // namespace
+
+std::vector<std::pair<int, std::vector<float>>> TerrainPreview::near_v9_sets_now(int q) const {
+    // V3D-15 T251: one near cell's V3D-09 sets as a task computes them.
+    if (!near_ || !scene_.v9) {
+        return {};
+    }
+    NearSlot fill;
+    fill.cell = q;
+    fill.threshold = scene_.far_threshold;
+    fill.inputs = &veg_inputs_;
+    fill.m = near_->grid().m;
+    fill.tint_mode = tier_colours_ ? 1 : 0;
+    fill.real = scene_.models_real;
+    fill.mask = species_mask();
+    fill.v9 = true;
+    fill.world = &species_world_;
+    fill.caps = &scene_.caps;
+    fill.models = &models_;
+    compute_slot(fill);
+    return std::move(fill.v9_sets);
+}
+
+int TerrainPreview::near_grid_side() const { return near_ ? near_->grid().m : 0; }
 
 void TerrainPreview::near_open() {
     ++near_generation_;
@@ -898,8 +944,13 @@ void TerrainPreview::node_ops_frame() {
     if (!node_ops_streaming_ && node_ops_.empty() && near_settled() && cover_settled()) {
         node_ops_streaming_ = true;
     }
-    const std::size_t cap = node_ops_streaming_ ? NODE_OPS_MAX : SIZE_MAX;
-    const std::size_t make = std::min(cap, std::max(NODE_OPS_PER_FRAME, (node_ops_.size() + 7) / 8));
+    // V3D-14 4.4 lever 3: after a jump (a tour step) at most NODE_OPS_PER_FRAME
+    // a frame, as walking makes, for terrain::JUMP_CAP_FRAMES (UNMAPPED_JUMP_CAP=off: as before).
+    jump_cap_left_ = terrain::jump_cap_frames(jump_cap_left_, std::hypot(static_cast<double>(fly_.x - ops_last_x_), static_cast<double>(fly_.z - ops_last_z_)),
+                                              jump_cap_on_);
+    ops_last_x_ = fly_.x;
+    ops_last_z_ = fly_.z;
+    const std::size_t make = terrain::node_ops_make(node_ops_streaming_, jump_cap_left_ > 0, node_ops_.size(), NODE_OPS_PER_FRAME, NODE_OPS_MAX);
     std::size_t done = 0;
     while (!node_ops_.empty() && done < make) {
         NodeOp op = std::move(node_ops_.front());

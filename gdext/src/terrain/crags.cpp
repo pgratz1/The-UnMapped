@@ -1365,7 +1365,7 @@ void crag_instance(const CragPiece& p, float* out) noexcept {
     out[19] = crag_end(p.size, p.cls);
 }
 
-float crag_spread(float ox, float oz) noexcept {
+std::uint32_t crag_hash(float ox, float oz) noexcept {
     // The shader's hash (uint arithmetic, wrapping), of the origin in quarter metres.
     const auto q = [](float v) { return static_cast<std::uint32_t>(static_cast<std::int32_t>(std::floor(v * 4.0f)) + 1048576); };
     std::uint32_t h = q(ox) * 2246822519u;
@@ -1373,6 +1373,53 @@ float crag_spread(float ox, float oz) noexcept {
     h ^= h >> 13u;
     h *= 668265263u;
     h ^= h >> 16u;
+    return h;
+}
+
+namespace {
+float fract1(float x) { return x - std::floor(x); }
+float hash13(float x, float y, float z) {
+    x = fract1(x * 0.1031f);
+    y = fract1(y * 0.1031f);
+    z = fract1(z * 0.1031f);
+    const float d = x * (z + 31.32f) + y * (y + 31.32f) + z * (x + 31.32f);
+    x += d;
+    y += d;
+    z += d;
+    return fract1((x + y) * z);
+}
+// The shader's noised(): value noise in [-1, 1] (the gradient is not needed here).
+float noise_value(float x, float y, float z) {
+    const float ix = std::floor(x), iy = std::floor(y), iz = std::floor(z);
+    const float wx = x - ix, wy = y - iy, wz = z - iz;
+    const float ux = wx * wx * (3.0f - 2.0f * wx), uy = wy * wy * (3.0f - 2.0f * wy), uz = wz * wz * (3.0f - 2.0f * wz);
+    const float a = hash13(ix, iy, iz), b = hash13(ix + 1.0f, iy, iz), c = hash13(ix, iy + 1.0f, iz), d = hash13(ix + 1.0f, iy + 1.0f, iz);
+    const float e = hash13(ix, iy, iz + 1.0f), f = hash13(ix + 1.0f, iy, iz + 1.0f), g = hash13(ix, iy + 1.0f, iz + 1.0f),
+                h = hash13(ix + 1.0f, iy + 1.0f, iz + 1.0f);
+    const float k1 = b - a, k2 = c - a, k3 = e - a, k4 = a - b - c + d, k5 = a - c - e + g, k6 = a - b - e + f, k7 = -a + b + c - d + e - f - g + h;
+    const float v = a + k1 * ux + k2 * uy + k3 * uz + k4 * ux * uy + k5 * uy * uz + k6 * uz * ux + k7 * ux * uy * uz;
+    return 2.0f * v - 1.0f;
+}
+}  // namespace
+
+std::array<float, 3> crag_displace(const std::array<float, 3>& v, std::uint32_t lh) noexcept {
+    const float vx = static_cast<float>(lh & 1023u) * 0.0137f, vy = static_cast<float>((lh >> 10u) & 1023u) * 0.0137f,
+                vz = static_cast<float>((lh >> 20u) & 1023u) * 0.0137f;
+    const float amp = CRAG_VAR_AMP * (0.6f + 0.8f * static_cast<float>((lh >> 7u) & 255u) / 255.0f);
+    const float n1 = noise_value(v[0] * CRAG_VAR_FREQ + vx, v[1] * CRAG_VAR_FREQ + vy, v[2] * CRAG_VAR_FREQ + vz);
+    const float f2 = 2.6f * CRAG_VAR_FREQ;
+    const float n2 = noise_value(v[0] * f2 + vz, v[1] * f2 + vx, v[2] * f2 + vy);  // vs.zxy
+    float rx = v[0] + 1e-4f, ry = v[1] - 0.35f + 1e-4f, rz = v[2] + 1e-4f;
+    const float len = std::sqrt(rx * rx + ry * ry + rz * rz);
+    rx /= len;
+    ry /= len;
+    rz /= len;
+    const float k = amp * (n1 + 0.35f * n2);
+    return {v[0] + rx * k, v[1] + ry * k, v[2] + rz * k};
+}
+
+float crag_spread(float ox, float oz) noexcept {
+    const std::uint32_t h = crag_hash(ox, oz);
     return 1.0f + LOD_SPREAD * (static_cast<float>(h & 65535u) / 65535.0f - 0.5f);
 }
 

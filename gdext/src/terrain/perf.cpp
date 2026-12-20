@@ -477,6 +477,13 @@ QualitySettings quality_settings(Quality level) noexcept {
     if (level == Quality::vr) {
         s.shadow_distance = 400;
         s.shadow_splits = 2;
+        // V3D-14 6.13: Godot's float fit far from the origin moves the first
+        // split's grid by a random part of a texel every frame along the
+        // light's x axis (shadow_fit.hpp); the jitter is at most half a texel,
+        // so the texel is made 4 times finer: the first split to 20 m (was
+        // 40) and an atlas of 8192 (3.4 cm -> 0.86 cm along x).
+        s.shadow_split1 = 50;
+        s.shadow_atlas = 8192;
         s.veg_shadows = VegShadows::cards;
         s.ssao = false;
         // Headset feedback 1 (cover pop-in): 64 -> 88 m, so cover is full to
@@ -784,6 +791,21 @@ std::string vr_hang_report(int timeout_ms, const std::string& summary_line, std:
 
 std::string vr_end_line(const char* what) {
     return std::string("TerrainPreview: vr: the OpenXR runtime reports ") + what + "; quitting";
+}
+
+std::size_t node_ops_make(bool streaming, bool after_jump, std::size_t backlog, std::size_t per_frame, std::size_t max) noexcept {
+    const std::size_t share = std::max(per_frame, (backlog + 7) / 8);
+    if (!streaming) {
+        return share;
+    }
+    return std::min(after_jump ? per_frame : max, share);
+}
+
+int jump_cap_frames(int left, double moved_m, bool on) noexcept {
+    if (on && moved_m > JUMP_CUT_M) {
+        return JUMP_CAP_FRAMES;
+    }
+    return left > 0 ? left - 1 : 0;
 }
 
 }  // namespace unmapped::terrain

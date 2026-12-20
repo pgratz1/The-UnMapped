@@ -47,6 +47,7 @@
 #include "terrain/rock_footprint.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_preview.hpp"
+#include "terrain/wind.hpp"
 
 namespace unmapped {
 
@@ -90,6 +91,7 @@ float srgb_encode(float c) {
 }
 
 // V3D-02 6.2's map colours (sRGB): crown, needles, shrub, trunk, snag.
+constexpr const char* ROCK_DETAIL_PATH = "res://assets/rock/rock_boulder_dry/rock_boulder_dry_diff_1k.jpg";  // V3D-14 6.13
 constexpr std::uint32_t MAP_CROWN = 0x3F6A2E;
 constexpr std::uint32_t MAP_NEEDLES = 0x2B4A2C;
 constexpr std::uint32_t MAP_SHRUB = 0x55663A;
@@ -176,10 +178,20 @@ varying flat vec2 lod_fade;
     return {};
 }
 
-std::string foliage_shader_code(bool impostor) {
+// V3D-14 r10 (6.16): the foliage specular as a GLSL constant.
+std::string foliage_specular_glsl() {
+    return "const float FOLIAGE_SPECULAR = " + std::to_string(terrain::FOLIAGE_SPECULAR) + ";\n";
+}
+
+std::string foliage_shader_code(bool impostor, bool sway) {
+    sway = sway && !impostor;  // V3D-14 7.2: impostor cards never sway
     std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque";
     code += impostor ? ", shadows_disabled;\n" : ";\n";
+    code += foliage_specular_glsl();
     code += lod_fade_glsl(Part::declarations);
+    if (sway) {
+        code += terrain::sway_glsl_declarations(terrain::SwayTarget::leaf);
+    }
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform sampler2D normal_tex : hint_normal, filter_linear_mipmap_anisotropic;
 uniform bool use_normal_map = false;
@@ -201,6 +213,9 @@ void vertex() {
 	float h2 = float(hx >> 16u) / 65535.0 - 0.5;
 	vary = vec3(1.0 + jitter * h1 + 0.5 * jitter * h2, 1.0 + 0.5 * jitter * h2, 1.0 - jitter * h1 + 0.5 * jitter * h2);
 )";
+    if (sway) {
+        code += terrain::sway_glsl_block(terrain::SwayTarget::leaf);  // V3D-14 7.3: before the LOD block
+    }
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
@@ -222,14 +237,14 @@ void fragment() {
 		NORMAL_MAP_DEPTH = 0.5;
 	}
 	ROUGHNESS = 0.9;
-	SPECULAR = 0.3;
+	SPECULAR = FOLIAGE_SPECULAR;
 	BACKLIGHT = backlight_colour;
 }
 )";
     return code;
 }
 
-std::string model_shader_code(bool two_sided, bool snow) {
+std::string model_shader_code(bool two_sided, bool snow, bool sway) {
     // Bark, rocks and the plain hulls (as StandardMaterial3D before the
     // second tuning round: albedo map times the sRGB albedo colour times the
     // instance colour, normal map, roughness from the red channel), with the
@@ -237,6 +252,9 @@ std::string model_shader_code(bool two_sided, bool snow) {
     // instances), the normal turned towards the viewer.
     std::string code = two_sided ? "shader_type spatial;\nrender_mode cull_disabled;\n" : "shader_type spatial;\nrender_mode cull_back;\n";
     code += lod_fade_glsl(Part::declarations);
+    if (sway) {
+        code += terrain::sway_glsl_declarations(terrain::SwayTarget::bark);
+    }
     code += R"(uniform vec4 albedo_colour : source_color = vec4(1.0);
 uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform bool use_albedo = false;
@@ -247,6 +265,9 @@ uniform bool use_rough = false;
 uniform float roughness = 0.9;
 void vertex() {
 )";
+    if (sway) {
+        code += terrain::sway_glsl_block(terrain::SwayTarget::bark);  // V3D-14 7.3: before the LOD block
+    }
     code += lod_fade_glsl(Part::vertex);
     code += R"(}
 void fragment() {
@@ -271,6 +292,29 @@ TWO_SIDED	if (use_normal_map) {
                       : "");
     if (snow) {
         code.insert(code.find("uniform vec4 albedo_colour"), "global uniform vec3 unmapped_snow_colour;\n");
+        // V3D-14 6.13 (Paul: a boulder of a few metres blurry up close): the
+        // models' 1k maps stretched over a scaled boulder give 1 to 2 cm a
+        // texel; within ROCK_DETAIL_FAR_M a tileable rock texture laid
+        // triplanar in world space (ROCK_DETAIL_PER_M tiles a metre) adds the
+        // fine grain the ground has, as a luminance ratio about its mean (the
+        // colour stays the model's and the tone's).
+        code.insert(code.find("uniform vec4 albedo_colour"),
+                    "uniform sampler2D detail_tex : source_color, filter_linear_mipmap_anisotropic, repeat_enable;\n"
+                    "uniform bool use_detail = false;\nuniform float detail_mean = 0.2;\n"
+                    "varying vec3 rd_pos;\nvarying vec3 rd_nrm;\n");
+        code.insert(code.find("void vertex() {\n") + 16,
+                    "\trd_pos = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;\n\trd_nrm = mat3(MODEL_MATRIX) * NORMAL;\n");
+        code.insert(code.find("\tALBEDO = c;"),
+                    "\tif (use_detail) {\n"
+                    "\t\tfloat rw = " + std::to_string(terrain::ROCK_DETAIL_STRENGTH) + " * (1.0 - smoothstep(" + std::to_string(terrain::ROCK_DETAIL_NEAR_M) + ", " +
+                        std::to_string(terrain::ROCK_DETAIL_FAR_M) + ", length(rd_pos - CAMERA_POSITION_WORLD)));\n"
+                    "\t\tif (rw > 0.002) {\n"
+                    "\t\t\tvec3 bw = pow(abs(normalize(rd_nrm)), vec3(4.0));\n\t\t\tbw /= bw.x + bw.y + bw.z;\n"
+                    "\t\t\tvec3 rp = rd_pos * " + std::to_string(terrain::ROCK_DETAIL_PER_M) + ";\n"
+                    "\t\t\tvec3 rt = texture(detail_tex, rp.zy).rgb * bw.x + texture(detail_tex, rp.xz).rgb * bw.y + texture(detail_tex, rp.xy).rgb * bw.z;\n"
+                    "\t\t\tfloat rl = dot(rt, vec3(0.2126, 0.7152, 0.0722)) / detail_mean;\n"
+                    "\t\t\tc *= mix(1.0, clamp(rl, 0.35, 2.0), rw);\n"
+                    "\t\t}\n\t}\n");
     }
     code.replace(code.find("TWO_SIDED"), 9, two_sided ? "\tif (dot(NORMAL, VIEW) < 0.0) {\n\t\tNORMAL = -NORMAL;\n\t}\n" : "");
     return code;
@@ -291,6 +335,7 @@ std::string impostor_class_shader_code() {
     // size), moves the UV into the cell of the 8 x 4 atlas and picks the
     // cell's tint. Otherwise as the impostor of foliage_shader_code(true).
     std::string code = "shader_type spatial;\nrender_mode cull_disabled, depth_draw_opaque;\n";
+    code += foliage_specular_glsl();
     code += lod_fade_glsl(Part::declarations);
     code += R"(uniform sampler2D albedo_tex : source_color, filter_linear_mipmap_anisotropic;
 uniform vec4 cell_dims[32];
@@ -389,7 +434,7 @@ void fragment() {
 	vec3 n = FRONT_FACING ? NORMAL : -NORMAL;
 	NORMAL = normalize(mix(n, up, up_bend));
 	ROUGHNESS = 0.9;
-	SPECULAR = 0.3;
+	SPECULAR = FOLIAGE_SPECULAR;
 	BACKLIGHT = backlight_colour;
 }
 )";
@@ -681,6 +726,25 @@ bool TerrainPreview::build_real_models() {
     godot::Ref<godot::Shader> rock_shader;  // V3D-13 13x: with snow
     rock_shader.instantiate();
     rock_shader->set_code(to_godot(model_shader_code(false, true)));
+    // V3D-14 6.13: the rocks' near detail (rock_boulder_dry, a tileable 1k map).
+    godot::Ref<godot::Texture2D> rock_detail;
+    float rock_detail_mean = 0.2f;
+    {
+        const godot::PackedByteArray bytes = godot::FileAccess::get_file_as_bytes(ROCK_DETAIL_PATH);
+        godot::Ref<godot::Image> im = bytes.is_empty() ? godot::Ref<godot::Image>() : decode_image(bytes, ".jpg");
+        if (im.is_valid()) {
+            im->convert(godot::Image::FORMAT_RGB8);
+            const std::vector<std::uint8_t> px = image_bytes(im);
+            double sum = 0.0;
+            for (std::size_t i = 0; i + 2 < px.size(); i += 3) {
+                sum += 0.2126 * srgb_to_linear(px[i] / 255.0) + 0.7152 * srgb_to_linear(px[i + 1] / 255.0) + 0.0722 * srgb_to_linear(px[i + 2] / 255.0);
+            }
+            rock_detail_mean = px.empty() ? 0.2f : static_cast<float>(sum / static_cast<double>(px.size() / 3));
+            im->generate_mipmaps();
+            im->compress(godot::Image::COMPRESS_S3TC);
+            rock_detail = texture(im);
+        }
+    }
     // Second tuning round: bark and rocks in the model shader (the LOD dither).
     auto opaque = [&model_shader](const godot::Ref<godot::Texture2D>& albedo, const godot::Ref<godot::Texture2D>& normal,
                                   const godot::Ref<godot::Texture2D>& rough, const std::array<float, 3>& tint) {
@@ -714,7 +778,7 @@ bool TerrainPreview::build_real_models() {
 
     godot::Ref<godot::Shader> leaf_shader;
     leaf_shader.instantiate();
-    leaf_shader->set_code(to_godot(foliage_shader_code(false)));
+    leaf_shader->set_code(to_godot(foliage_shader_code(false, wind_built())));
     godot::Ref<godot::Shader> impostor_shader;
     impostor_shader.instantiate();
     impostor_shader->set_code(to_godot(foliage_shader_code(true)));
@@ -763,18 +827,32 @@ bool TerrainPreview::build_real_models() {
         std::array<double, 3> leaf_mean{};
         std::array<double, 3> leafy_mean{};  // foliage texels only (headset feedback 1)
         bool leafy = false;
+        bool needle_atlas = false;  // V3D-14 r14 (7.10): the whole leaf atlas takes the foliage tint
     };
     std::vector<MatSet> mats(manifest->assets.size());
     godot::Ref<godot::Shader> model_shader2;
     model_shader2.instantiate();
     model_shader2->set_code(to_godot(model_shader_code(true)));
+    // V3D-14 7.2 (r11): the bark of trees and shrubs (one-sided) and of dead
+    // trees (two-sided, mirrored instances) sways with its leaves.
+    godot::Ref<godot::Shader> bark_sway_shader;
+    godot::Ref<godot::Shader> bark_sway_shader2;
+    if (wind_built()) {
+        bark_sway_shader.instantiate();
+        bark_sway_shader->set_code(to_godot(model_shader_code(false, false, true)));
+        bark_sway_shader2.instantiate();
+        bark_sway_shader2->set_code(to_godot(model_shader_code(true, false, true)));
+    }
     auto build_mats = [&](std::size_t ai) -> bool {
         const terrain::ModelAsset& a = manifest->assets[ai];
         const Files& fb = files[ai];
         auto B = [&fb](terrain::ModelRole r) -> const godot::PackedByteArray& { return fb.bytes[static_cast<std::size_t>(r)]; };
         const bool is_cover = a.cover >= 0;
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
-        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
+        // V3D-14 r14 (7.10): a stiff conifer's foliage takes the needles'
+        // colour whatever its size (the dwarf pine is a shrub, kind 2).
+        const bool conifer = !is_cover && terrain::slot_sway_kind(a.slot) == terrain::SwayKind::stiff_conifer;
+        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : (kind == 1 || conifer) ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
         MatSet& m = mats[ai];
         m.built = true;
@@ -794,11 +872,20 @@ bool TerrainPreview::build_real_models() {
             }
             m.leafy = true;
             const std::array<float, 3> tint = is_cover ? std::array<float, 3>{1.0f, 1.0f, 1.0f} : terrain::model_tint(m.leaf_mean, leaf_map, TINT_K_FOLIAGE);
+            // V3D-14 r14 (7.10): a leaf atlas whose mean is no greener than
+            // red or blue (the WOODLAND pine shrub's and small pine's olive
+            // needles, g/max(r, b) 0.95) fails the shader's leafy test almost
+            // everywhere, so it took the bark's tint and drew nearly black
+            // (albedo luma about 0.05 against the other conifers' 0.056 x
+            // their lift). Such an atlas takes the foliage tint on every
+            // texel: bark_tint = tint. The birch (1.02) and every other atlas
+            // keep the per-texel test.
+            m.needle_atlas = !is_cover && m.leaf_mean[1] < std::max(m.leaf_mean[0], m.leaf_mean[2]);
             if (is_cover) {
                 godot::Ref<godot::StandardMaterial3D> lm = material(lt, ln, {}, tint, true);
                 m.leaf = lm;
             } else {
-                m.leaf = foliage(lt, ln, tint, terrain::model_tint(a.bark_rgb, bark_map, TINT_K), m.leaf_mean, false);
+                m.leaf = foliage(lt, ln, tint, m.needle_atlas ? tint : terrain::model_tint(a.bark_rgb, bark_map, TINT_K), m.leaf_mean, false);
             }
             m.hull_leaf = plain(m.leaf_mean, tint);
             if (is_cover) {
@@ -824,8 +911,11 @@ bool TerrainPreview::build_real_models() {
                 // V3D-09 as built: dead trees, stumps and snags are mirrored for
                 // half their instances: two-sided bark.
                 godot::Ref<godot::ShaderMaterial> two = m.bark->duplicate();
-                two->set_shader(model_shader2);
+                two->set_shader(kind == terrain::DEAD_KIND && bark_sway_shader2.is_valid() ? bark_sway_shader2 : model_shader2);
                 m.bark = two;
+            } else if (!is_cover && bark_sway_shader.is_valid() && terrain::slot_sway_class(a.slot) != terrain::SwayClass::still) {
+                godot::Ref<godot::ShaderMaterial> sw = m.bark;
+                sw->set_shader(bark_sway_shader);  // V3D-14 7.2: trees and shrubs
             }
             m.hull_bark = plain(a.bark_rgb, tint);
             if (is_cover) {
@@ -851,6 +941,11 @@ bool TerrainPreview::build_real_models() {
             if (!is_cover) {
                 godot::Ref<godot::ShaderMaterial> rm = m.rock;
                 rm->set_shader(rock_shader);  // V3D-13 13x: snow by the instance's alpha
+                if (rock_detail.is_valid() && rock_detail_on_) {
+                    rm->set_shader_parameter("detail_tex", rock_detail);
+                    rm->set_shader_parameter("detail_mean", rock_detail_mean);
+                    rm->set_shader_parameter("use_detail", true);
+                }
             }
             if (is_cover) {
                 models_.cover_albedo[static_cast<std::size_t>(a.cover)] = rt;
@@ -883,8 +978,14 @@ bool TerrainPreview::build_real_models() {
     // pack (one material per pack and switch, D1).
     // Headset feedback 3 (M): a switch from or to the impostor scales by
     // unmapped_impostor_scale instead of unmapped_lod_scale.
-    std::map<std::tuple<std::uint64_t, float, float, bool, bool>, godot::Ref<godot::ShaderMaterial>> switched;
-    auto with_switch = [&switched](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
+    std::map<std::tuple<std::uint64_t, float, float, bool, bool, std::size_t>, godot::Ref<godot::ShaderMaterial>> switched;
+    // V3D-14 7.2 (r11): a swaying material takes its asset's sway uniforms
+    // (sway_height is the asset's LOD 0 top), so LOD 0 and LOD 1 of an asset
+    // carry equal ones and each asset its own material.
+    std::size_t sway_asset = 0;
+    int sway_slot = -1;
+    float sway_top = 1.0f;
+    auto with_switch = [&](const godot::Ref<godot::ArrayMesh>& src, float in_m, float out_m, bool in_imp = false,
                                    bool out_imp = false) {
         godot::Ref<godot::ArrayMesh> m = src->duplicate();
         for (int32_t si = 0; si < m->get_surface_count(); ++si) {
@@ -892,7 +993,10 @@ bool TerrainPreview::build_real_models() {
             if (mat.is_null()) {
                 continue;
             }
-            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp);
+            const godot::Ref<godot::Shader> msh = mat->get_shader();
+            const bool leafy = msh.is_valid() && msh == leaf_shader && wind_built();
+            const bool sways = leafy || (msh.is_valid() && (msh == bark_sway_shader || msh == bark_sway_shader2));
+            const auto key = std::make_tuple(static_cast<std::uint64_t>(mat->get_instance_id()), in_m, out_m, in_imp, out_imp, sways ? sway_asset : SIZE_MAX);
             auto it = switched.find(key);
             if (it == switched.end()) {
                 godot::Ref<godot::ShaderMaterial> c = mat->duplicate();
@@ -900,6 +1004,18 @@ bool TerrainPreview::build_real_models() {
                 c->set_shader_parameter("lod_out", out_m);
                 c->set_shader_parameter("lod_in_impostor", in_imp);
                 c->set_shader_parameter("lod_out_impostor", out_imp);
+                if (sways && sway_slot >= 0) {
+                    const terrain::SwayLook sl = terrain::sway_look(terrain::slot_sway_class(sway_slot), leafy);  // r14: by sway kind (7.10)
+                    c->set_shader_parameter("sway_amp", static_cast<float>(sl.amp));
+                    c->set_shader_parameter("sway_h0", static_cast<float>(sl.h0));
+                    c->set_shader_parameter("sway_freq", static_cast<float>(sl.freq));
+                    c->set_shader_parameter("sway_height", sway_top);
+                    c->set_shader_parameter("sway_reach", static_cast<float>(terrain::impostor_reach_unit(sway_slot)));
+                    c->set_shader_parameter("sway_rigid", static_cast<float>(sl.rigid));
+                    if (leafy) {
+                        c->set_shader_parameter("leaf_flutter", static_cast<float>(sl.flutter));
+                    }
+                }
                 it = switched.emplace(key, c).first;
             }
             m->surface_set_material(si, it->second);
@@ -928,7 +1044,10 @@ bool TerrainPreview::build_real_models() {
         const MatSet& m = mats[owner];
         const bool first_of_slot = !is_cover && (models_.mask & (1u << static_cast<unsigned>(a.slot))) == 0;
         const int kind = is_cover ? -1 : terrain::SPECIES[static_cast<std::size_t>(a.slot)].kind;
-        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : kind == 1 ? MAP_NEEDLES : MAP_SHRUB;
+        // V3D-14 r14 (7.10): a stiff conifer's foliage takes the needles'
+        // colour whatever its size (the dwarf pine is a shrub, kind 2).
+        const bool conifer = !is_cover && terrain::slot_sway_kind(a.slot) == terrain::SwayKind::stiff_conifer;
+        const std::uint32_t leaf_map = kind == 0 ? MAP_CROWN : (kind == 1 || conifer) ? MAP_NEEDLES : MAP_SHRUB;
         const std::uint32_t bark_map = kind == 4 ? MAP_SNAG : MAP_TRUNK;
         if (!is_cover) {
             packs.insert(a.is_woodland() ? a.set : a.title.empty() ? a.source + ":" + a.name : a.title);
@@ -960,7 +1079,7 @@ bool TerrainPreview::build_real_models() {
             // bark material's albedo colour is sRGB-encoded and so clamped at
             // 1; the card's bark tint is clamped the same way.
             for (std::size_t k = 0; k < 3; ++k) {
-                impostor_bark[k] = std::min(impostor_bark[k], 1.0f);
+                impostor_bark[k] = std::min(m.needle_atlas ? impostor_tint[k] : impostor_bark[k], 1.0f);  // r14: a needle atlas, as its leaves
                 if (kind == terrain::DEAD_KIND) {
                     impostor_tint[k] = impostor_bark[k];
                 }
@@ -1018,6 +1137,7 @@ bool TerrainPreview::build_real_models() {
         const double ref = is_cover ? a.height_m : slot_height[static_cast<std::size_t>(a.slot)];
         const float k = target / static_cast<float>(ref);
         std::vector<godot::Ref<godot::ArrayMesh>> out;
+        float top0 = 0.0f;
         std::array<float, 4> dims{};
         std::array<std::vector<std::array<float, 3>>, 2> foot_points;
         // Headset feedback 3 (L): LOD 0's bark as triangles, for the ground line.
@@ -1035,6 +1155,11 @@ bool TerrainPreview::build_real_models() {
                     v.set(i, v[i] * k);
                 }
                 arrays[godot::Mesh::ARRAY_VERTEX] = v;
+                if (l == 0) {
+                    for (int64_t i = 0; i < v.size(); ++i) {
+                        top0 = std::max(top0, v[i].y);  // V3D-14 7.2: sway_height
+                    }
+                }
                 const godot::PackedInt32Array idx = arrays[godot::Mesh::ARRAY_INDEX];
                 tris += static_cast<std::uint64_t>(idx.size() > 0 ? idx.size() / 3 : v.size() / 3);
                 godot::String name;
@@ -1123,6 +1248,9 @@ bool TerrainPreview::build_real_models() {
         const auto slot = static_cast<std::size_t>(a.slot);
         const terrain::SpeciesInfo& sp = terrain::SPECIES[slot];
         const std::vector<godot::Ref<godot::ArrayMesh>> base = out;
+        sway_asset = ai;
+        sway_slot = a.slot;
+        sway_top = top0 > 0.01f ? top0 : 1.0f;
         for (std::size_t l = 0; l < out.size(); ++l) {
             const std::array<float, 2> sw = terrain::lod_tile_switch(a.slot, static_cast<int>(l));  // headset feedback 2 (K)
             const bool imp = sp.kind != terrain::ROCK_KIND;  // the LOD 1 to 2 switch is the impostor's
@@ -1155,6 +1283,11 @@ bool TerrainPreview::build_real_models() {
             }
             if (sp.kind == terrain::ROCK_KIND) {
                 vm.rock_samples = terrain::rock_samples(foot_points[0]);
+                // V3D-15 r3: the rock as the walk stands on it (unit diameter).
+                vm.walk_points = terrain::decimate_points(foot_points[0], terrain::ROCK_POINT_CELL);
+                for (const std::int32_t i : bark0_i) {  // r4: the top grid reads the triangles
+                    vm.walk_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
+                }
             } else if (sp.kind != 2) {
                 // Trees, snags, dead trees and stumps (shrubs stand as before).
                 const std::vector<std::array<float, 3>> pts = terrain::lower_surface_points(bark0_v, bark0_i);
@@ -1166,7 +1299,29 @@ bool TerrainPreview::build_real_models() {
                     vm.branches = terrain::branch_profile(bark0_v, bark0_i, gl.trunk_r, gl.lift);  // V3D-13 13x
                 }
                 // V3D-13 r19: every stem stands on the ground, not only the lowest.
-                vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count);
+                std::vector<int> stem_counts;
+                vm.stems = terrain::stem_feet(bark0_v, bark0_i, &vm.stem_count, &stem_counts);
+                vm.circles = terrain::trunk_circles(vm.stems, stem_counts, gl.trunk_r);  // V3D-15 6.4
+                vm.walk_profile = terrain::tree_profile(bark0_v, bark0_i);                // V3D-15 r3
+                if (sp.kind == terrain::STUMP_KIND || sp.kind == 4 || vm.walk_profile.top - vm.walk_profile.base <= terrain::LOW_WOOD_MAX_M) {
+                    // V3D-15 r5 (16.1): the solid of a stump or log.
+                    vm.wood_points = terrain::decimate_points(bark0_v, terrain::WOOD_POINT_CELL_M);
+                    for (const std::int32_t i : bark0_i) {
+                        vm.wood_tris.push_back(bark0_v[static_cast<std::size_t>(i)]);
+                    }
+                }
+                if (walk_keep_tris_) {
+                    const double top = vm.walk_profile.base + terrain::TREE_PROFILE_M;
+                    for (std::size_t t = 0; t + 3 <= bark0_i.size(); t += 3) {
+                        const auto& ta = bark0_v[static_cast<std::size_t>(bark0_i[t])];
+                        const auto& tb = bark0_v[static_cast<std::size_t>(bark0_i[t + 1])];
+                        const auto& tc = bark0_v[static_cast<std::size_t>(bark0_i[t + 2])];
+                        if (static_cast<double>(std::min({ta[1], tb[1], tc[1]})) < top) {
+                            vm.walk_tris.insert(vm.walk_tris.end(), {ta, tb, tc});
+                        }
+                    }
+                    vm.walk_tri_diam = terrain::bark_diameters(vm.walk_tris, {});  // r5: the checks' blocking wood
+                }
                 vm.foot[0].insert(vm.foot[0].end(), vm.stems.begin(), vm.stems.end());
                 for (const auto& q : vm.stems) {
                     vm.foot_radius = std::max(vm.foot_radius, std::hypot(q[0], q[2]));

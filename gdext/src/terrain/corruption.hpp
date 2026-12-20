@@ -25,6 +25,7 @@
 #include <vector>
 
 #include "terrain/markers3d.hpp"
+#include "terrain/moods.hpp"
 #include "terrain/species.hpp"
 #include "terrain/terrain_data.hpp"
 #include "terrain/vegetation.hpp"
@@ -154,8 +155,10 @@ struct CorruptionLoad {
     std::int64_t first_year = -1;
     std::uint64_t usec = 0;
 };
+// V3D-14 6.1: with fairy, also the fairy stand-in's facts at the same year
+// from the same load (left empty when the load fails).
 [[nodiscard]] CorruptionLoad load_corruption(const worldgen::db::WorldReader& reader, std::optional<std::int64_t> year,
-                                             bool first_year = false);
+                                             bool first_year = false, FairyFacts* fairy = nullptr);
 // The first year in 0 to E with any source, -1 when none.
 [[nodiscard]] std::int64_t first_corruption_year(const worldgen::history::LoadedHistory& history,
                                                  const worldgen::inspect::MarkerIndex& index);

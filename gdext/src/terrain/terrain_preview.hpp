@@ -98,6 +98,7 @@
 #include <cstdint>
 #include <deque>
 #include <functional>
+#include <limits>
 #include <map>
 #include <memory>
 #include <mutex>
@@ -115,6 +116,7 @@
 #include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input_event.hpp>
+#include <godot_cpp/classes/input_event_key.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/label3d.hpp>
 #include <godot_cpp/classes/material.hpp>
@@ -122,6 +124,7 @@
 #include <godot_cpp/classes/standard_material3d.hpp>
 #include <godot_cpp/classes/sub_viewport.hpp>
 #include <godot_cpp/classes/mesh_instance3d.hpp>
+#include <godot_cpp/classes/multi_mesh.hpp>
 #include <godot_cpp/classes/multi_mesh_instance3d.hpp>
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
@@ -139,6 +142,7 @@
 #include <godot_cpp/variant/string.hpp>
 
 #include "terrain/alpine.hpp"
+#include "terrain/atmosphere.hpp"
 #include "terrain/boulders.hpp"
 #include "terrain/rock_footprint.hpp"
 #include "terrain/corruption.hpp"
@@ -148,11 +152,14 @@
 #include "terrain/rock_relief.hpp"
 #include "terrain/rock_shader.hpp"
 #include "terrain/crags.hpp"
+#include "terrain/flat_walk.hpp"
 #include "terrain/fly_state.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
 #include "terrain/markers3d.hpp"
+#include "terrain/moods.hpp"
+#include "terrain/motes.hpp"
 #include "terrain/near_cells.hpp"
 #include "terrain/perf.hpp"
 #include "terrain/pick.hpp"
@@ -163,7 +170,10 @@
 #include "terrain/texture_set.hpp"
 #include "terrain/vegetation.hpp"
 #include "terrain/vr_move.hpp"
+#include "terrain/vr_walk.hpp"
 #include "terrain/vr_session.hpp"
+#include "terrain/wind.hpp"
+#include "terrain/weather.hpp"
 #include "world_file.hpp"
 
 namespace unmapped {
@@ -180,6 +190,7 @@ struct TerrainScene {
     std::vector<std::uint8_t> flow_dir;      // empty when absent
     std::vector<std::uint8_t> timber;        // empty when absent
     std::vector<std::int16_t> temperature;   // empty when absent
+    std::vector<std::uint16_t> rainfall;     // empty when absent (V3D-14 8.1, mm a year)
     std::vector<std::uint32_t> flow_accum;   // empty when absent (V3D-12 3.1)
     std::vector<std::uint32_t> lake;         // empty when absent (V3D-12 3.1)
     std::optional<std::int64_t> wind_toward; // the climate row's code (V3D-12 3.1, W77)
@@ -329,6 +340,21 @@ struct VariantModel {
     // (stem_feet of LOD 0's bark; also in foot[0]); empty for shrubs and rocks.
     std::vector<std::array<float, 3>> stems;
     int stem_count = 0;
+    // V3D-15 6.4: the stems' circles for the flat walk's collision.
+    terrain::TrunkCircles circles;
+    // V3D-15 r3: the bark's slabs (trees, snags, dead trees) and a rock's
+    // points (rocks) for the walk's shapes; the triangles they come from,
+    // kept for the walk checks only (--walk-check).
+    terrain::TreeProfile walk_profile;
+    std::vector<std::array<float, 3>> walk_points;
+    std::vector<std::array<float, 3>> walk_tris;
+    // V3D-15 r5 (16.1): low wood (stumps, logs, any tree-like model low
+    // enough as placed) as a solid: LOD 0's bark vertices decimated to
+    // WOOD_POINT_CELL_M and its triangles (vertices in threes); kept for
+    // stumps, snags and models whose bark is at most LOW_WOOD_MAX_M high.
+    std::vector<std::array<float, 3>> wood_points;
+    std::vector<std::array<float, 3>> wood_tris;
+    std::vector<float> walk_tri_diam;  // r5: bark_diameters of walk_tris (trees; --walk-check only)
 };
 struct ImpostorClass {
     int cells = 0;
@@ -404,6 +430,21 @@ struct NearFrameStats {
 // One worker task's slot: what it reads (set by the main thread before the
 // task starts, unchanged while it runs) and what it writes (read by the main
 // thread only after the task has completed).
+// V3D-15 6.4: the near tier's per-candidate choice (V3D-09: species_pick_capped,
+// the variant, instance_floats, RealModelSet::clear_branches), shared by
+// compute_slot_v9 and the flat walk's collision cells so they cannot drift.
+// none: not drawn; placeholder: no model for the pick (the kind's
+// placeholder where the cell draws it); model: vm drawn with f (16 floats).
+struct RealModelSet;
+struct NearPick {
+    enum class Out { none, placeholder, model };
+    Out out = Out::none;
+    const VariantModel* vm = nullptr;
+    int slot = -1;
+};
+[[nodiscard]] NearPick near_pick(const terrain::VegetationInputs& inputs, const terrain::SpeciesWorld& world, const terrain::TileCapTable& caps,
+                                 const RealModelSet& models, std::uint8_t tint_mode, const terrain::Candidate& c, float* f);
+
 struct NearSlot {
     bool busy = false;
     std::int64_t task = -1;
@@ -477,14 +518,18 @@ struct CoverResult {
 // V3D-08 7.4: the real models as built, once per process.
 // The leaf (false) and impostor (true) shader of the real models
 // (terrain_preview_models.cpp).
-[[nodiscard]] std::string foliage_shader_code(bool impostor);
+// V3D-14 7.3 (r11): sway adds the sway block (the leaves' flutter too).
+[[nodiscard]] std::string foliage_shader_code(bool impostor, bool sway = false);
 // The per-instance LOD dither (second tuning round): its declarations, its
 // vertex part and its fragment part, used by both model shaders.
 enum class Part { declarations, vertex, fragment };
 [[nodiscard]] std::string lod_fade_glsl(Part part);
 // Bark, rocks and hulls with the LOD dither. two_sided (V3D-09, the dead
 // trees' mirrored instances): no culling, the normal turned to the viewer.
-[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false);
+// V3D-14 7.2 (r11): sway, the bark of trees, shrubs and dead trees.
+[[nodiscard]] std::string model_shader_code(bool two_sided = false, bool snow = false, bool sway = false);
+// V3D-14 7.3 (r11): the ground cover's shader, with or without the sway block.
+[[nodiscard]] std::string cover_shader_code(bool sway);
 // V3D-09 8.1: the impostor of a class: one unit 3-card mesh, the instance's
 // atlas cell in COLOR.a (cell / 31), cell sizes and tints in uniform arrays.
 [[nodiscard]] std::string impostor_class_shader_code();
@@ -645,6 +690,9 @@ public:
     [[nodiscard]] bool water_new() const noexcept { return water_new_; }
     // 3.7's water_level on the drawn field (none without the new water).
     [[nodiscard]] std::optional<float> water_level_at(float X, float Z) const;
+    // V3D-15 r3 (engineer's aid): the highest drawn water surface at (X, Z):
+    // water_level_at, or a stream ribbon's surface where (X, Z) is on one.
+    [[nodiscard]] std::optional<float> drawn_water_surface_at(float X, float Z) const;
     // V3D-12 part 2: the water's nodes and material (null with the v3d11 look).
     [[nodiscard]] godot::Node3D* inland_water_node() const noexcept { return inland_water_; }
     [[nodiscard]] godot::MeshInstance3D* sea_node() const noexcept { return sea_; }
@@ -823,6 +871,9 @@ public:
     [[nodiscard]] bool cover_v9() const noexcept { return cover_v9_; }
     [[nodiscard]] const terrain::CoverV9& cover9() const noexcept { return cover9_; }
     [[nodiscard]] const std::array<terrain::CoverTints, terrain::COVER_KIND_COUNT_V9>& cover_tints() const noexcept { return cover_tints_; }
+    // V3D-14 r10 (T230): a cover kind's LOD 0 material and its atlas mean (linear).
+    [[nodiscard]] godot::Ref<godot::Material> cover_material(int kind) const { return cover_materials_[static_cast<std::size_t>(kind)]; }
+    [[nodiscard]] std::array<double, 3> cover_mean(int kind) const { return models_.cover_mean[static_cast<std::size_t>(kind)]; }
     [[nodiscard]] const std::array<std::array<float, 3>, 17>& rock_tints() const noexcept { return rock_tints_; }
     [[nodiscard]] const godot::String& model_root() const noexcept { return model_root_; }
     // The bench's model and cover lines (9.3, without the prefix).
@@ -870,6 +921,60 @@ public:
     [[nodiscard]] bool fog_on() const noexcept { return look8_.fog && fog_on_; }
     [[nodiscard]] bool grade_on() const noexcept { return look8_.grade; }
 
+    // V3D-14 part 1 (terrain_preview_atmosphere.cpp): the sky state and day
+    // and night.
+    [[nodiscard]] const terrain::LookV3d13& look_v3d13() const noexcept { return look13_; }
+    [[nodiscard]] int time_minutes() const noexcept { return time_minutes_; }
+    // The state drawn now (V3D-13's afternoon with --look-v3d13 time).
+    [[nodiscard]] terrain::SkyState sky_state_now() const;
+    // The time moves the sun: not with --look-v3d13 time, nor with key L at V3D-06's light.
+    [[nodiscard]] bool time_moves_sun() const;
+    [[nodiscard]] std::string atmosphere_status() const;
+    [[nodiscard]] godot::DirectionalLight3D* moon_light() const noexcept { return moon_; }
+    [[nodiscard]] godot::DirectionalLight3D* sun_light() const noexcept { return sun_; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& atmosphere_sky_material() const noexcept { return sky_mat_; }
+    [[nodiscard]] godot::Color sky_ground_colour() const noexcept { return sky_ground_; }
+    // Key Y / Shift+Y and the left X: the next (dir > 0) or previous preset;
+    // prints the status line (R8).
+    void step_time(int dir);
+    // The check's T180 to T182: set the time at once, as --time does.
+    void set_time_minutes(int minutes);
+    static constexpr const char* MOON_NODE = "Moon";
+    // V3D-14 part 2 (terrain_preview_atmosphere.cpp): place moods.
+    // The moods taken into account: none with --look-v3d13 moods, --moods
+    // off or key I off; else every mood not listed in --moods.
+    [[nodiscard]] unsigned moods_off_mask() const noexcept;
+    [[nodiscard]] bool moods_wanted() const noexcept;
+    [[nodiscard]] const terrain::MoodField& mood_field() const noexcept { return mood_field_; }
+    [[nodiscard]] int mood_radius() const noexcept { return mood_radius_; }
+    [[nodiscard]] terrain::FogMode fog_mode() const noexcept { return fog_mode_; }
+    // W' at the head as last computed, and the weights the environment shows
+    // (applied when any weight moved by MOOD_APPLY_STEP, or reached 0 or 1000).
+    [[nodiscard]] const terrain::MoodValues& mood_weights_head() const noexcept { return mood_w_; }
+    [[nodiscard]] const terrain::MoodValues& mood_weights_applied() const noexcept { return mood_applied_; }
+    [[nodiscard]] const terrain::FairyFacts& fairy_facts() const noexcept { return fairy_; }
+    // The base of 6.5 now (time, light and fog) and its combination with the applied weights.
+    [[nodiscard]] terrain::MoodBase mood_base_now() const;
+    [[nodiscard]] terrain::MoodLook mood_look_now() const;
+    // The head centre (R5) moved: W' there; force applies it at once. The
+    // check calls it with its own positions.
+    void mood_update(const godot::Vector3& head, bool force);
+    // The check's T186: the moods turned off as --moods does.
+    void set_moods_off(unsigned off);
+    // Key I.
+    void toggle_moods();
+    [[nodiscard]] float mood_fog_height() const noexcept { return mood_fog_height_; }
+    [[nodiscard]] std::size_t fog_volume_count() const noexcept { return fog_boxes_.size(); }
+    static constexpr int MOOD_APPLY_STEP = 4;  // per mille
+    [[nodiscard]] bool option_given(const char* option) const {
+        for (const std::string& o : given_options_) {
+            if (o == option) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     // V3D-10 (terrain_preview_perf.cpp).
     [[nodiscard]] terrain::Quality quality_level() const noexcept { return quality_; }
     [[nodiscard]] bool look_v3d09_option() const noexcept { return look_v3d09_; }
@@ -900,6 +1005,13 @@ public:
     static constexpr const char* IMPOSTOR_SCALE_GLOBAL = "unmapped_impostor_scale";  // headset feedback 3 (M)
     static constexpr const char* SUN_TOWARD_GLOBAL = "unmapped_sun_toward";  // V3D-13 13x: toward the sun (world, unit)
     static constexpr const char* SNOW_GLOBAL = "unmapped_snow_colour";  // V3D-13 13x: snow on the rock models (linear)
+    static constexpr const char* WIND_TIME_GLOBAL = "unmapped_wind_time";  // V3D-14 R4: the stage clock (s)
+    // V3D-14 7.1 (r11): the wind's globals.
+    static constexpr const char* WIND_DIR_GLOBAL = "unmapped_wind_dir";
+    static constexpr const char* WIND_STRENGTH_GLOBAL = "unmapped_wind_strength";
+    static constexpr const char* WIND_RADIUS_GLOBAL = "unmapped_wind_radius";
+    static constexpr const char* WIND_SHADOWS_GLOBAL = "unmapped_wind_shadows";
+    static constexpr const char* CLOUD_OFF_GLOBAL = "unmapped_cloud_off";  // V3D-14 5.11 (r19): the clouds' drift (km)
     [[nodiscard]] const terrain::BoulderTone& boulder_tone() const noexcept { return boulder_tone_; }
 
     // Key T: vegetation on or off (enabled on every mesh asset). Key G:
@@ -908,6 +1020,74 @@ public:
     // something changed.
     bool toggle_trees();
     bool toggle_ground();
+
+    // --- V3D-15 the flat walk (terrain_preview_walk.cpp) -------------------------------------
+    // The interactive flat run's walk and fly (not --vr, scripted, --perf or --replay runs).
+    [[nodiscard]] bool walk_active() const noexcept { return walk_active_; }
+    [[nodiscard]] const terrain::WalkState& walk_state() const noexcept { return walk_; }
+    [[nodiscard]] const terrain::WalkOptions& walk_options() const noexcept { return walk_opts_; }
+    // The scene's walk world: support, drawn ground, collision (cells built
+    // on demand on the main thread when missing: counted late).
+    [[nodiscard]] terrain::WalkWorld walk_world();
+    // One collision cell's shapes as the builder makes them (6.4), on the
+    // calling thread; trees as drawn when trees are shown.
+    [[nodiscard]] std::vector<terrain::Shape> walk_build_cell(int cx, int cy, bool trees, bool markers = true) const;
+    // r3: the cells cx0..cx1 x cy0..cy1 (inclusive) from one placement pass
+    // over their neighbours, by key cy n + cx.
+    [[nodiscard]] std::map<int, std::vector<terrain::Shape>> walk_build_block(int cx0, int cy0, int cx1, int cy1, bool trees, bool markers = true) const;
+    // r3 (checks): the drawn triangles (world) of what blocks within
+    // `radius` of (X, Z): the bark of trees (LOD 0, the profiled height),
+    // boulders and crag pieces, each with its owner's origin. Needs --walk-check.
+    struct WalkTri {
+        std::array<double, 3> a, b, c;
+        double ox = 0.0, oz = 0.0;
+        terrain::ObstacleWhat what = terrain::ObstacleWhat::tree;
+    };
+    // r5 (16.2): a tree's triangles only where its bark blocks (thick enough
+    // as placed, or the whole of a low wood), unless all_wood.
+    [[nodiscard]] std::vector<WalkTri> walk_mesh_triangles(double X, double Z, double radius, bool trees = true, bool all_wood = false) const;
+    // Check only (point 8 of r3): every vegetation candidate within radius m
+    // of (X, Z), with its kind, species, variant, bearing and LOD distances.
+    [[nodiscard]] std::vector<std::string> walk_check_near_list(double X, double Z, double heading_deg, double radius) const;
+    // r3: the body's radius (walk_clearance of the camera) and the camera's near plane.
+    [[nodiscard]] double walk_radius() const;
+    static constexpr float WALK_NEAR_M = 0.05f;  // r3: the flat walk's near plane (VR's)
+    // r3: the tour text of the flat view (item 5): shown, and its text.
+    [[nodiscard]] bool tour_text_shown() const;
+    [[nodiscard]] std::string tour_text_now() const;
+    // r3 check hooks: a tour (B's steps through tour_step_flat), the tour
+    // text as if shown `seconds` ago, F1's hidden texts.
+    void walk_check_tour(const std::vector<terrain::TourPlace>& places);
+    bool walk_check_tour_step(int direction);
+    void walk_check_tour_age(double seconds);
+    void walk_check_hide_texts(bool hidden);
+    [[nodiscard]] godot::Label* tour_label() const noexcept { return tour_label_; }
+    [[nodiscard]] float camera_near() const;
+    // Check hooks (T250 to T253): a walk placement at (x, z) with its line
+    // printed (3 x 3 cells built on the main thread first), and one step.
+    terrain::FreeResult walk_check_place(double x, double z, double heading_deg);
+    terrain::WalkEvents walk_check_step(const terrain::WalkInput& in, double dt, std::uint64_t& query_usec);
+    void walk_check_fly(double x, double camera_y, double z);
+    // r5: the r4 rules (no low wood, every piece of bark blocks) or r5's; empties the cell cache.
+    void walk_check_rules(bool low_wood, double min_thick);
+    // r4 (T287): the walker standing at (x, z) with its feet at f, on the ground, still.
+    void walk_check_stand(double x, double z, double f, double heading_deg);
+    // r13: moods, wind and mist brought to the view's place at once (a tour jump).
+    void atmosphere_after_jump();
+    // r4 diagnosis: every crag piece (any class) and boulder within r m of (x, z), with the drawn top over the point.
+    [[nodiscard]] std::vector<std::string> walk_check_rocks_at(double x, double z, double r) const;
+    // r4: --walk-probe X Z (world metres; T287 walks the rock there first).
+    [[nodiscard]] const std::optional<std::array<double, 2>>& walk_probe() const noexcept { return walk_probe_; }
+    // A tour stop's placement (5): walk or fly.
+    void walk_tour_place(const terrain::TourPlace& p);
+    // The 3 x 3 main-thread builds of placements: count and the last's time.
+    [[nodiscard]] std::uint64_t walk_place_build_usec() const noexcept { return walk_place_build_usec_; }
+    [[nodiscard]] std::size_t walk_cells_cached() const noexcept { return walk_cells_.size(); }
+    // The near tier's V3D-09 sets of near cell q, computed on the calling thread (T251).
+    [[nodiscard]] std::vector<std::pair<int, std::vector<float>>> near_v9_sets_now(int q) const;
+    [[nodiscard]] int near_grid_side() const;
+    // The terrain cell of a point (6.2: the 16 m cell centred on its vertex).
+    [[nodiscard]] std::array<int, 2> walk_cell_of(double X, double Z) const;
 
     // Sea of V3D-02 7.
     static constexpr float SEA_SIDE = 800000.0f;
@@ -940,6 +1120,10 @@ private:
     bool make_terrain();
     void add_vegetation();
     void place_sea();
+    void apply_shadow_filter();  // V3D-14 r5
+    float shadow_split1_now();  // V3D-14 r7 aid
+    bool shadow_fit_read_ = false;
+    float shadow_fit_split1_ = 0.0f;
     void apply_light();
     void place_start();
     void apply_camera();
@@ -1132,6 +1316,11 @@ private:
     };
     static constexpr std::size_t NODE_OPS_PER_FRAME = 128;
     static constexpr std::size_t NODE_OPS_MAX = 384;
+    // V3D-14 4.4 lever 3: the cap on node making after a jump.
+    bool jump_cap_on_ = true;  // UNMAPPED_JUMP_CAP=off: false
+    int jump_cap_left_ = 0;
+    float ops_last_x_ = std::numeric_limits<float>::quiet_NaN();  // no jump on the first frame
+    float ops_last_z_ = std::numeric_limits<float>::quiet_NaN();
     static constexpr std::size_t NODE_OPS_MIN_FREE = 16;
     static constexpr std::size_t NODE_OPS_FREE_STREAM = 64;  // round 2: frees a frame once settled
     static constexpr std::uint64_t NODE_OPS_STREAM_USEC = 2500;
@@ -1242,10 +1431,28 @@ private:
     int tour_key_pending_ = 0;           // VR: +1 or -1 from the keys, taken by the next frame
     std::vector<int> vr_test_tour_frames_;  // UNMAPPED_VR_TEST_TOUR (test only): frames B is held
     godot::Label3D* tour_panel_ = nullptr;
+    // V3D-15 r10 (16.10): the position readout (--readout, the left thumbstick's click).
+    bool readout_on_ = false;
+    godot::Label3D* readout_label_ = nullptr;
+    std::uint64_t readout_next_us_ = 0;
+    bool readout_click_was_ = false;
+    std::vector<int> vr_test_readout_frames_;  // UNMAPPED_VR_TEST_READOUT (test only): frames the click is held
+    void vr_readout_frame(bool click_held);
+    [[nodiscard]] std::string readout_line(double x, double eye_y, double z, double heading_deg) const;
     std::uint64_t tour_panel_until_us_ = 0;
     void tour_load();                    // at the options: read and parse the file (refusals)
     void tour_check_cells();             // at the world's opening: every place on the map
     bool tour_step_flat(int direction);  // keys B / Shift+B without VR
+    // r3 --walk-script: the steps, the current one and its frames left.
+    std::vector<terrain::WalkScriptStep> walk_script_;
+    std::size_t walk_script_at_ = 0;
+    int walk_script_left_ = -1;
+    bool walk_script_on_ = false;
+    std::array<double, 2> walk_script_target_{};  // aim and press: the target's point
+    std::array<double, 2> walk_script_last_{};
+    int walk_script_still_ = 0;
+    void walk_script_load();
+    bool walk_script_frame(terrain::WalkInput& in);  // false: the script is not running
     void vr_tour_step(terrain::TourStep step, const terrain::VrPose& head);
     void vr_tour_panel(const std::string& text);
     void vr_mark_first_rendered();
@@ -1262,6 +1469,7 @@ private:
     terrain::VrShotGate vr_shot_gate_;
     std::atomic<int> vr_shots_{0};      // saved
     int vr_shot_seq_ = 0;               // asked for (the file's nn)
+    std::vector<int> vr_test_time_frames_;  // UNMAPPED_VR_TEST_TIME (test only): frames the left X is held
     std::vector<int> vr_test_shot_frames_;  // UNMAPPED_VR_TEST_SHOT (test only): frames the button is held
     godot::SubViewport* vr_shot_vp_ = nullptr;
     godot::Camera3D* vr_shot_cam_ = nullptr;
@@ -1295,6 +1503,15 @@ private:
     void trace_open();
     void trace_frame(const terrain::VrFrame& f, bool drawn);
     void trace_finish();
+    // V3D-14 r17 (10.5): the state lines (at the start, each tour arrival,
+    // time or weather step) and the sample 90 frames after each.
+    std::vector<terrain::TraceState> trace_states_;
+    std::uint16_t trace_state_ = 0;
+    terrain::TraceSampleSum trace_sample_;
+    std::string trace_sample_why_;
+    bool trace_sampling_ = false;
+    std::uint32_t trace_sample_state_ = 0;
+    void trace_state_event(const std::string& why);
     // UNMAPPED_VR_TEST_LOOK=<amplitude deg>,<deg per s> (test only, the
     // stereo proxy has no tracked head): the view swings left and right
     // about the origin's yaw as a turning head would.
@@ -1358,6 +1575,119 @@ private:
 
     terrain::FlyState fly_;
     terrain::FlyState start_;
+    // --- V3D-15 -------------------------------------------------------------------------------
+    terrain::WalkState walk_;
+    terrain::WalkOptions walk_opts_;
+    bool walk_active_ = false;         // the interactive flat run's walk and fly
+    bool start_walks_ = false;         // the start's mode (Alt+R returns to it)
+    std::optional<int> opt_fly_index_; // --speed in FLY_SPEEDS
+    bool hud_details_ = false;         // F3
+    bool text_hidden_ = false;         // F1 or H
+    godot::String flash_text_;         // a timed status line
+    std::uint64_t flash_until_us_ = 0;
+    struct WalkCell {
+        std::vector<terrain::Shape> shapes;
+        std::uint64_t used = 0;
+    };
+    std::map<int, WalkCell> walk_cells_;  // key cy n + cx
+    struct WalkBuild {
+        bool busy = false;
+        std::int64_t task = -1;
+        int cell = -1;
+        int cx = 0, cy = 0;
+        bool trees = true;
+        bool markers = true;  // r3: the marker models are solids (markers_on_)
+        std::uint64_t generation = 0;
+        std::vector<terrain::Shape> out;
+        std::uint64_t usec = 0;
+    };
+    std::array<WalkBuild, 2> walk_builds_;
+    // r3: the rock points of each boulder draw set and crag prototype (and
+    // their triangles for the checks), made when the world opens.
+    std::array<std::array<std::vector<std::array<float, 3>>, 3>, terrain::BOULDER_SETS> walk_rock_points_;  // by rock_point_level
+    std::array<std::vector<std::array<float, 3>>, terrain::BOULDER_SETS> walk_rock_tris_;
+    std::vector<std::vector<std::array<float, 3>>> walk_crag_points_;
+    std::vector<std::vector<std::array<float, 3>>> walk_crag_tris_;
+    bool walk_keep_tris_ = false;  // --walk-check
+    // r5 (16.1, 16.2): low wood as solids, and the least thickness of blocking
+    // wood (the checks set the r4 rules for their "before" figures).
+    bool walk_low_wood_ = true;
+    double walk_min_thick_ = terrain::THICK_WOOD_M;
+    // V3D-15 r5 (16.3): collision in VR (vr_walk.hpp): on in a --vr run
+    // without --no-collide; the walk's cells built round the head.
+    bool vr_collide_ = false;
+    terrain::VrWalk vr_walk_;
+    struct VrTestStick {
+        int from = 0, to = 0;
+        double x = 0.0, y = 0.0;
+    };
+    std::vector<VrTestStick> vr_test_stick_;  // UNMAPPED_VR_TEST_STICK (test only)
+    std::vector<VrTestStick> vr_test_right_;  // r6: UNMAPPED_VR_TEST_RIGHT, the right stick (test only)
+    std::vector<VrTestStick> vr_test_lean_;   // r6: UNMAPPED_VR_TEST_LEAN, the head's room offset x, z ramped in (test only)
+    int vr_place_pending_ = 0;  // V3D-15 r11: a tour's placement waits for its cells (frames waited + 1; 0 none)
+    static constexpr int VR_PLACE_WAIT_FRAMES = 45;
+    std::vector<VrTestStick> vr_test_a_;      // V3D-15 r11: UNMAPPED_VR_TEST_A=<from>,<to>,1,0 (test only: right A held, fly mode)
+    std::vector<VrTestStick> vr_test_grip_;   // V3D-15 r11: UNMAPPED_VR_TEST_GRIP=<from>,<to>,<grip>,0 (test only: run)
+    // r9 (16.8), test only: the drawn rock triangles round the first test
+    // frame's head, and the feet's depth under a drawn rock surface.
+    std::vector<WalkTri> vr_test_rock_tris_;
+    bool vr_test_rock_tris_made_ = false;
+    std::uint64_t vr_test_feet_under_ = 0;
+    double vr_test_feet_under_max_ = 0.0;
+    int vr_test_air_after_ = 0;  // r7 (16.6), test only: frames after a landing still traced
+    std::uint64_t vr_col_pushed_ = 0, vr_col_jumps_ = 0, vr_col_landed_ = 0;  // r6
+    double vr_col_push_max_ = 0.0, vr_col_rise_max_ = 0.0;                    // r6
+    bool vr_test_inside_ = false;             // with it: each frame, is the head inside a solid
+    std::uint64_t vr_col_frames_ = 0, vr_col_usec_ = 0, vr_col_max_usec_ = 0, vr_col_blocked_ = 0, vr_col_inside_ = 0, vr_col_holds_ = 0;
+    std::uint64_t vr_col_head_inside_ = 0, vr_col_main_moving_ = 0;
+    double vr_col_moved_ = 0.0, vr_col_lift_max_ = 0.0;
+    std::array<bool, 3> walk_built_with_{true, true, true};  // trees, markers, boulders the cells were built with
+    [[nodiscard]] terrain::CollideWorld vr_collide_world();
+    void vr_collide_place(bool fresh);  // fresh: the state has no lift yet
+    void vr_collide_summary();
+    std::optional<std::array<double, 2>> walk_probe_;  // --walk-probe
+    bool walk_sync_ = false;       // checks: a missing cell is built on the main thread
+    std::uint64_t walk_holds_ = 0; // frames held for a cell not yet built
+    godot::Label* tour_label_ = nullptr;
+    std::uint64_t tour_label_since_us_ = 0;
+    void walk_rock_points_open();
+    void flat_tour_text(const std::string& text);
+    void flat_tour_text_frame();
+    std::uint64_t walk_generation_ = 0;
+    std::uint64_t walk_use_ = 0;
+    // 8.1's exit figures.
+    std::uint64_t walk_cells_built_ = 0, walk_cells_main_ = 0, walk_cells_late_ = 0;
+    std::vector<std::uint64_t> walk_build_usec_;
+    std::uint64_t walk_query_count_ = 0, walk_query_usec_ = 0, walk_query_max_usec_ = 0;
+    // r3 (engineer's aid): the eye's least height over the drawn water while
+    // walking (drawn_water_surface_at), and where; printed by walk_print_summary.
+    double walk_water_clear_min_ = 1.0e30;
+    double walk_water_clear_x_ = 0.0, walk_water_clear_z_ = 0.0;
+    std::uint64_t walk_late_usec_ = 0;  // this frame's late builds (excluded from the query time)
+    std::uint64_t walk_place_build_usec_ = 0;
+    double flat_shot_last_s_ = -1.0e9;
+    bool flat_shot_pending_ = false;
+    std::string flat_shot_path_;
+    std::string flat_shot_text_;
+    void walk_options_done(const godot::PackedStringArray& args);
+    void walk_start();
+    void walk_process(double delta);
+    void walk_apply();   // fly_ (the camera) from walk_
+    void walk_key(const godot::InputEventKey& key);
+    void walk_view_key(char letter);
+    void walk_mode_line();
+    void walk_flash(const godot::String& text, double seconds);
+    void walk_cells_frame(double X, double Z, double feet, bool flying);  // r5: also VR's head
+    void walk_cells_clear();
+    void walk_close();
+    void walk_build_task(int index);
+    const std::vector<terrain::Shape>* walk_cell(int cx, int cy, bool late);
+    void walk_build_around(double X, double Z);
+    terrain::FreeResult walk_place_here(double x, double z);
+    void walk_print_summary();
+    void flat_shot();
+    void flat_shot_capture();
+    void view_key(char letter);  // the view keys' actions (bare in VR and scripted runs, Alt in the flat walk)
     float pending_yaw_ = 0.0f;
     float pending_pitch_ = 0.0f;
     terrain::MouseState mouse_;  // Paul, 2026-11-29: mouse look by default
@@ -1378,8 +1708,13 @@ private:
     int sway_count_ = 0;  // --sway
     int sway_index_ = 0;
     terrain::FlyState sway_base_{};
+    std::vector<terrain::TraceRecord> sway_trace_;  // UNMAPPED_SWAY_TRACE (engineer's aid, V3D-14 6.13)
+    void sway_trace_pose(std::size_t k);
     std::optional<std::array<float, 2>> opt_at_m_;  // --at-m X Z (metres)
     int shot_index_ = 0;
+    bool shot_times_read_ = false;          // UNMAPPED_SHOT_TIMES (engineer's aid)
+    godot::PackedStringArray shot_times_;
+    godot::String shot_base_;
     float shot_step_ = 0.0f;
     bool bench_ = false;
     godot::String check_dir_;
@@ -1414,7 +1749,320 @@ private:
     bool ground_cover_opt_ = true;
     bool veg_shadows_ = true;
     bool fog_on_ = true;
+    bool sea_dimmed_ = false;  // V3D-14: the far sea's colour was dimmed for the light
     void apply_fog();
+    // V3D-14 part 1.
+    terrain::LookV3d13 look13_;
+    int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
+    bool stars_opt_ = true;
+    bool clouds_opt_ = true;
+    bool bog_plants_ = true;  // V3D-14 6.12: --bog-plants on|off
+    terrain::ShadowFilter shadow_filter_opt_ = terrain::ShadowFilter::automatic;  // V3D-14 r5
+    int shadow_filter_set_ = -1;  // V3D-14 r7: the quality last given to the server (-1 none; 1 hard, 0 soft)
+    godot::DirectionalLight3D* moon_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> sky_mat_;          // the atmosphere's sky shader (5.4)
+    godot::Ref<godot::Material> procedural_sky_;          // the scene's ProceduralSkyMaterial (V3D-13)
+    godot::Color sky_ground_;
+    godot::Color far_sea_;  // V3D-14 r4: the sea as lit, for the sky shader's horizon
+    bool sky_ground_pushed_ = false;  // V3D-14 part 2: sky parameters set only on change
+    bool far_sea_pushed_ = false;
+    godot::Color far_sea_last_;
+    float far_blend_last_ = 0.0f;
+    std::vector<std::uint64_t> atmo_means_;               // the bench's atmosphere line
+    std::vector<std::uint64_t> atmo_maxes_;
+    terrain::LookV3d13 atmo_bench_saved_;
+    std::array<bool, 3> atmo_bench_keys_{true, true, true};  // moods, wind, mist keys (r11)
+    std::optional<int> atmo_bench_strength_;
+    terrain::Weather atmo_bench_weather_ = terrain::Weather::clear;  // r17
+    void atmosphere_ready();
+    void apply_atmosphere();  // the sky material and its uniforms; the lights are apply_light's
+    void set_sky_ground(const godot::Color& c);
+    void set_sky_far_sea(const godot::Color& sea);
+    void print_atmosphere_status();
+    // V3D-14 part 2.
+    unsigned moods_off_opt_ = 0;  // --moods
+    bool moods_key_on_ = true;    // key I
+    int mood_radius_ = terrain::MOOD_RADIUS_DEFAULT;
+    terrain::FogMode fog_mode_ = terrain::FogMode::depth;
+    terrain::FairyFacts fairy_;
+    terrain::MoodField mood_field_;
+    terrain::MoodKernelCache mood_cache_;
+    terrain::MoodValues mood_w_{};
+    terrain::MoodValues mood_applied_{};
+    std::array<int, terrain::MOOD_COUNT> mood_quarters_{};
+    float mood_ground_ = 0.0f;      // the drawn ground under the head
+    float mood_fog_height_ = 0.0f;  // 6.6: fog_height as set
+    double sky_cloud_cover_ = -1.0; // the cover the sky material holds
+    std::vector<terrain::FogBox> fog_boxes_;
+    std::vector<godot::Node3D*> fog_volumes_;
+    int fog_cell_x_ = -1;
+    int fog_cell_y_ = -1;
+    void moods_open();
+    void mood_probe();
+    void mood_frame();
+    void apply_mood_light();
+    void place_fog_volumes(int cx, int cy);
+    // V3D-14 r7 (6.11): the low-lying fog and sky haze pass, the low ground
+    // round the head, the murky water under corruption.
+    [[nodiscard]] double low_ground_at(float x, float z);
+    void water_set_corruption();
+    godot::MeshInstance3D* low_fog_ = nullptr;
+    godot::Ref<godot::ShaderMaterial> low_fog_mat_;
+    struct LowGroundCell {
+        int x = 0, y = 0;
+        double level = 0.0;
+    };
+    std::vector<LowGroundCell> low_ground_cache_;  // at most 16, oldest first
+    godot::Ref<godot::ImageTexture> murk_tex_;
+    int murk_on_set_ = -1;
+    bool sun_tinted_ = false;
+    int shadow_filter_sets_ = 0;
+    // V3D-14 6.13: the casting light's roll (shadow_fit.hpp).
+    bool shadow_roll_on_ = true;  // --shadow-roll
+    bool rock_detail_on_ = true;  // --rock-detail (V3D-14 6.13)
+    int shadow_split1_pm_ = 100;  // V3D-14 6.13: the quality's first split
+    int shadow_atlas_set_ = 0;    // the directional atlas set, 0 Godot's own
+    bool shadow_roll_valid_ = false;
+    double shadow_roll_ = 0.0;
+    int shadow_rolls_ = 0;
+public:
+    void shadow_roll_frame();
+    [[nodiscard]] bool shadow_roll_on() const noexcept { return shadow_roll_on_; }
+    [[nodiscard]] int shadow_rolls() const noexcept { return shadow_rolls_; }
+    [[nodiscard]] bool low_fog_visible() const;
+    [[nodiscard]] double low_fog_top() const noexcept { return low_fog_top_; }
+    [[nodiscard]] bool water_murk_on() const noexcept { return murk_on_set_ == 1; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& low_fog_material() const noexcept { return low_fog_mat_; }
+    [[nodiscard]] int shadow_filter_sets() const noexcept { return shadow_filter_sets_; }
+    void low_fog_update(const godot::Vector3& head);
+    // V3D-14 6.14 (r9): fairy motes (terrain_preview_motes.cpp). The check
+    // calls motes_update with its own head positions.
+    void motes_update(const godot::Vector3& head, bool force);
+    void set_fairy_motes(bool on);
+    [[nodiscard]] bool fairy_motes_on() const noexcept { return fairy_motes_on_; }
+    [[nodiscard]] bool motes_visible() const;
+    [[nodiscard]] int mote_count(terrain::MoteKind k) const noexcept { return mote_counts_[static_cast<std::size_t>(k)]; }
+    [[nodiscard]] const godot::Ref<godot::ShaderMaterial>& motes_material() const noexcept { return motes_mat_; }
+    // V3D-14 part 3 (r11, 7): wind and the swirling low mist
+    // (terrain_preview_wind.cpp). The check reads them.
+    [[nodiscard]] bool wind_built() const noexcept { return !look13_.wind && wind_opt_; }  // shaders hold the sway block
+    [[nodiscard]] bool mist_built() const noexcept { return !look13_.mist && mist_opt_; }  // the low-fog pass holds the march
+    [[nodiscard]] bool wind_on() const noexcept { return wind_built() && wind_key_on_; }
+    [[nodiscard]] bool mist_on() const noexcept { return mist_built() && mist_key_on_; }
+    [[nodiscard]] int wind_strength_pm() const noexcept { return wind_strength_now_; }
+    [[nodiscard]] const terrain::WindDirection& wind_dir() const noexcept { return wind_dir_; }
+    [[nodiscard]] int wind_radius() const noexcept { return wind_radius_; }
+    [[nodiscard]] bool wind_shadows() const noexcept { return wind_shadows_; }
+    [[nodiscard]] const terrain::MistWindow& mist_window() const noexcept { return mist_window_; }
+    [[nodiscard]] int mist_builds() const noexcept { return mist_builds_; }
+    [[nodiscard]] terrain::MistWeight mist_head_value() const noexcept { return mist_head_; }
+    [[nodiscard]] int mist_near_value() const noexcept { return mist_near_; }
+    [[nodiscard]] terrain::MistTime mist_time_now() const;
+    [[nodiscard]] std::string wind_mist_status() const;
+    // The head's wind and mist: the strength from the moods, the globals,
+    // the mist window (rebuilt on a worker when the head moves 32 cells),
+    // the head's value and the pass's uniforms. `wait` builds a due window
+    // at once (checks).
+    void wind_update(const godot::Vector3& head, bool wait = false);
+    [[nodiscard]] const std::array<float, 5>& wind_globals() const noexcept { return wind_globals_; }
+    [[nodiscard]] godot::Vector3 view_position() const;
+    void toggle_wind();
+    void toggle_mist();
+private:
+    bool wind_opt_ = true;                     // --wind
+    bool wind_key_on_ = true;                  // Alt+Z
+    bool wind_shadows_ = true;                 // --wind-shadows
+    std::optional<int> wind_strength_opt_;     // --wind-strength (nullopt: auto)
+    int wind_radius_ = terrain::WIND_RADIUS_DEFAULT;  // --wind-radius
+    bool mist_opt_ = true;                     // --mist
+    bool mist_key_on_ = true;                  // Alt+N
+    int wind_base_pm_ = terrain::WIND_BASE_PM; // part 4 sets it (8.2)
+    int mist_weather_pm_ = 1000;               // part 4 sets it (8.2)
+    terrain::WindDirection wind_dir_;
+    int wind_strength_now_ = terrain::WIND_BASE_PM;
+    std::array<float, 5> wind_globals_{-1.0f, -1.0f, -1.0f, -1.0f, -1.0f};  // strength, radius, shadows, dir x, dir z as set
+    terrain::MistWindow mist_window_;
+    double mist_base_y_ = 0.0;
+    bool mist_dirty_ = true;
+    int mist_builds_ = 0;
+    struct MistBuild {
+        bool busy = false;
+        int64_t task = 0;
+        int cx = 0, cy = 0;
+        unsigned off = 0;
+        terrain::MistWindow result;
+        godot::Ref<godot::Image> image;
+        double base_y = 0.0;
+    } mist_build_;
+    godot::Ref<godot::ImageTexture> mist_tex_;
+    godot::Ref<godot::ImageTexture> mist_noise_tex_;
+    terrain::MistWeight mist_head_{};
+    int mist_near_ = 0;
+    double mist_ceiling_ = -1.0e5;
+    int mist_quarter_ = -1;
+    void wind_open();
+    void wind_set_globals();
+    void mist_close();
+    void mist_start_build(int cx, int cy, bool wait);
+    void mist_build_task();
+    void mist_take_build();
+    void mist_set_uniforms();
+    double low_fog_top_ = 0.0;
+    bool fairy_motes_on_ = true;               // --fairy-motes
+    std::optional<double> wind_time_opt_;      // --wind-time (R4)
+    // r13: the mist's drift summed per frame (mist_set_uniforms).
+    bool mist_drift_set_ = false;
+    double mist_drift_t_ = 0.0;
+    std::array<double, 2> mist_off_{0.0, 0.0};
+    std::array<double, 2> mist_off_w_{0.0, 0.0};
+    double clock_since_open_ = 0.0;
+    bool clock_set_ = false;
+    float clock_value_ = 0.0f;
+    void stage_clock_frame(double delta);
+    [[nodiscard]] std::array<double, 2> cloud_offset() const noexcept { return cloud_drift_.off; }  // r19 (5.11)
+    void motes_frame();
+    void motes_hide();
+    void motes_rebuild(terrain::AnchorCell cell, const terrain::MoteCaps& caps);
+    godot::MultiMeshInstance3D* motes_ = nullptr;
+    godot::Ref<godot::MultiMesh> motes_mm_;
+    godot::Ref<godot::ShaderMaterial> motes_mat_;
+    terrain::FairyKernelCache mote_kernels_;
+    terrain::AnchorCell motes_cell_{-1, -1};
+    terrain::MoteCaps motes_caps_{-1, -1};
+    int motes_radius_ = 0;
+    std::array<int, 2> mote_counts_{0, 0};
+    std::array<float, 2> motes_fog_{-1.0f, 0.0f};
+public:
+    // V3D-14 part 4 (8, r17): weather (terrain_preview_weather.cpp). The
+    // check reads these.
+    [[nodiscard]] const terrain::WeatherRow* weather_now() const noexcept;  // nullptr with --look-v3d13 weather
+    [[nodiscard]] terrain::Weather weather_kind() const noexcept { return weather_; }
+    [[nodiscard]] bool weather_from_auto() const noexcept { return weather_auto_; }
+    [[nodiscard]] const terrain::WeatherAuto& weather_auto_info() const noexcept { return weather_auto_info_; }
+    [[nodiscard]] const terrain::PrecipAmounts& precip_now() const noexcept { return precip_now_; }
+    [[nodiscard]] godot::MultiMeshInstance3D* rain_node() const noexcept { return precip_[0].node; }
+    [[nodiscard]] godot::MultiMeshInstance3D* snow_node() const noexcept { return precip_[1].node; }
+    [[nodiscard]] terrain::AnchorCell precip_cell() const noexcept { return precip_cell_; }
+    [[nodiscard]] int precip_drops_in_reach() const noexcept;
+    [[nodiscard]] double lightning_now() const noexcept { return flash_; }
+    [[nodiscard]] bool precip_option() const noexcept { return precip_opt_; }
+    [[nodiscard]] int wind_base() const noexcept { return wind_base_pm_; }
+    [[nodiscard]] std::string weather_status() const;
+    void step_weather(int dir);
+    void set_weather(terrain::Weather w);
+    void precip_update(const godot::Vector3& head, bool force);
+private:
+    int weather_opt_ = -1;           // --weather: -1 auto
+    bool precip_opt_ = true;         // --precip
+    bool lightning_opt_ = true;      // --lightning
+    terrain::Weather weather_ = terrain::Weather::clear;
+    bool weather_auto_ = true;       // the kind came from auto (until a step)
+    bool weather_chosen_ = false;
+    terrain::WeatherAuto weather_auto_info_;
+    terrain::WeatherRegionSums weather_sums_;  // r19: per region, made at the first auto choice
+    bool weather_sums_made_ = false;
+    // r19 (5.11): the clouds' drift and the offset last given to the global.
+    terrain::CloudDrift cloud_drift_;
+    std::array<float, 2> cloud_off_set_{0.0f, 0.0f};
+    bool cloud_off_sent_ = false;
+    void cloud_drift_frame();
+    // r19 (8.1): auto at the head's area; true when the kind changed.
+    bool weather_choose_auto(const godot::Vector3& at);
+    // r19 (10.5): the tour text's time on screen for its label.
+    double tour_text_seconds_ = 8.0;
+    terrain::PrecipAmounts precip_now_;
+    int precip_quarter_ = -1;
+    double flash_ = 0.0;
+    struct PrecipSystem {
+        godot::MultiMeshInstance3D* node = nullptr;
+        godot::Ref<godot::MultiMesh> mm;
+        godot::Ref<godot::ShaderMaterial> mat;
+        int per_cell = 0;
+        std::array<float, 12> uniforms{};  // amount, drift a x z, colour r g b, min angle, speed, width (r19), drift b x z, t_switch (r21)
+        terrain::PrecipDrift drift;        // r21 (8.4): the drift a life takes is the one in force when it began
+        bool drift_reset = true;
+    };
+    std::array<PrecipSystem, 2> precip_{};  // rain, snow
+    terrain::AnchorCell precip_cell_{-1, -1};
+    struct PrecipCellCache {
+        terrain::AnchorCell cell;
+        int kind = 0;  // 0 rain, 1 snow
+        int per_cell = 0;
+        std::vector<float> data;  // 16 floats a drop, as the MultiMesh buffer
+        float lo_y = 0.0f, hi_y = 0.0f;
+    };
+    std::vector<PrecipCellCache> precip_cache_;  // at most 64, oldest first
+    // V3D-14 r21 (8.4): the height map under the drops (terrain::PrecipMap:
+    // the ground, and the drawn rocks' tops), 1 m a texel over the drops'
+    // cells and the drift's margin, built on a worker thread when the head
+    // enters another anchor cell (r20 built it on the main thread from the
+    // walk's collision cells: 2 ms at each weather step and jump, and no rock
+    // tops where no cells were built). The drop set follows the map: it moves
+    // to a new cell when that cell's map is in (until then the old cell's set
+    // and map stay; after a jump, no drops until it is in).
+    godot::Ref<godot::ImageTexture> precip_hmap_;
+    std::array<float, 4> precip_hmap_rect_{0.0f, 0.0f, 1.0f, 1.0f};  // x0, z0, step, texels a side
+    float precip_hmap_lo_ = 0.0f, precip_hmap_hi_ = 0.0f;
+    terrain::AnchorCell precip_hmap_cell_{-1, -1};
+    std::uint64_t precip_hmap_usec_ = 0;
+    struct PrecipMapJob {
+        bool busy = false;
+        std::int64_t task = -1;
+        terrain::AnchorCell cell{-1, -1};
+        bool vr = false;
+        terrain::PrecipMap map;
+        // r22 (8.4): the drops of the map's cells, both kinds, at the most a
+        // cell of either kind holds (a kind's set for a smaller count is the
+        // first drops of it: the drops are keyed by their number), built on
+        // the worker with the map; before, a rebuild laid them out and read
+        // the ground under each on the main thread (22 ms at the first rain).
+        std::vector<PrecipCellCache> cells;
+        std::uint64_t usec = 0;
+        std::size_t tris = 0;
+    };
+    PrecipMapJob precip_job_;
+    void precip_map_task();
+    void precip_map_start(terrain::AnchorCell cell);
+    bool precip_map_collect(bool wait);
+    void precip_close();  // waits for the map's task (with mist_close: before the field changes)
+    // r21 (by hand: UNMAPPED_SECTION_TIMES=1): a main-thread section's time
+    // printed when over 0.3 ms (finding a hitch's cause).
+    struct SectionTime {
+        const char* name;
+        std::uint64_t t0;
+        bool on;
+        explicit SectionTime(const char* n);
+        ~SectionTime();
+        SectionTime(const SectionTime&) = delete;
+        SectionTime& operator=(const SectionTime&) = delete;
+    };
+    void weather_open();
+    void weather_apply_values();
+    void weather_frame();
+    void precip_hide();
+    void precip_rebuild(int kind, terrain::AnchorCell cell, int per_cell);
+    // r22 (8.4): one drop shader for both systems, made with the nodes when
+    // the world opens and drawn (one drop, amount 0) for the first
+    // PRECIP_WARM_FRAMES frames, so the first rain neither compiles a shader
+    // nor builds a pipeline (Paul's run: a render-thread frame of 112 ms).
+    void precip_make_systems();
+    void low_fog_make();
+    void vr_tour_panel_warm();  // r22 (C): the tour panel's glyphs at the start  // r22 (C): the low-fog pass made at the world's opening
+    int low_fog_warm_frames_ = 0;
+    std::int64_t water_open_edges_ = -1;  // V3D-12 r22: the measure of the last build
+    int precip_warm_frames_ = 0;
+    // The drops of cell c of a kind (count of them) with the ground under each (any thread).
+    void precip_cell_data(terrain::AnchorCell c, int kind, int count, PrecipCellCache& out) const;
+    [[nodiscard]] static int precip_max_per_cell(int kind, bool vr) noexcept;
+    // r22 (10.5): the trace writes a state line when the drops in reach
+    // change by themselves (a new place's map in, the amount moving).
+    int trace_drops_last_ = -1;
+    std::uint64_t trace_drops_us_ = 0;
+    void precip_set_uniforms(int kind);
+    [[nodiscard]] double weather_sun_factor() const noexcept;
+    [[nodiscard]] double weather_shadow_factor() const noexcept;
+    std::vector<int> vr_test_weather_frames_;  // UNMAPPED_VR_TEST_WEATHER (test only): frames the left trigger is pulled
+    [[nodiscard]] float sun_energy_base() const;
     void publish_camera();
     // Terrain3D's largest fade margin: the far tier's two LOD ranges overlap
     // by it, and each instance's shader picks its LOD (second tuning round).
@@ -1430,6 +2078,8 @@ private:
     std::vector<double> gpu_ms_;
     std::uint64_t gpu_tris_ = 0;
     std::uint64_t gpu_calls_ = 0;
+    bool gpu_passes_on_ = false;                              // UNMAPPED_GPU_PASSES=1 (V3D-14 4)
+    std::map<std::string, std::vector<double>> gpu_passes_;  // timestamp name: GPU ms to the next
     std::array<std::array<float, 3>, 17> rock_tints_{};
     terrain::BoulderTone boulder_tone_;  // V3D-13 13x (compute_open_tints)
     std::unique_ptr<terrain::NearCells> cover_;

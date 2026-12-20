@@ -12,6 +12,7 @@
 #include <string>
 #include <vector>
 
+#include <godot_cpp/classes/file_access.hpp>
 #include <godot_cpp/classes/array_mesh.hpp>
 #include <godot_cpp/classes/base_material3d.hpp>
 #include <godot_cpp/classes/mesh.hpp>
@@ -414,7 +415,22 @@ void TerrainPreview::water_make_materials() {
     }
     godot::Ref<godot::Shader> shader;
     shader.instantiate();
-    shader->set_code(to_godot(terrain::water_shader_code()));
+    {
+        // Engineer's aid (V3D-14 4): UNMAPPED_WATER_SUB=<file> of lines
+        // "old=>new" substitutes text in the water shader (for measuring a part's cost).
+        godot::String code = to_godot(terrain::water_shader_code());
+        if (const godot::String file = godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_SUB"); !file.is_empty()) {
+            const godot::String sub = godot::FileAccess::get_file_as_string(file);
+            for (const godot::String& pair : sub.split("\n", false)) {
+                const godot::PackedStringArray kv = pair.split("=>");
+                if (kv.size() == 2) {
+                    godot::UtilityFunctions::print("TerrainPreview: water shader substitution ", kv[0], " (", code.count(kv[0]), " found)");
+                    code = code.replace(kv[0], kv[1]);
+                }
+            }
+        }
+        shader->set_code(code);
+    }
     if (!water_normal_.is_valid()) {
         const std::vector<std::uint8_t> bytes = terrain::water_normal_texture();
         godot::PackedByteArray data;
@@ -496,6 +512,9 @@ void TerrainPreview::water_surface_open() {
     }
     const std::uint64_t t0 = now_usec();
     water_make_materials();
+    murk_tex_.unref();  // V3D-14 r7: the grid of this world
+    murk_on_set_ = -1;
+    water_set_corruption();
     inland_water_ = memnew(godot::Node3D);
     inland_water_->set_name("InlandWater");
     add_child(inland_water_);
@@ -578,6 +597,24 @@ void TerrainPreview::water_surface_open() {
         water_counts_.triangles += d.indices.size() / 3;
         return node;
     };
+    {
+        // V3D-12 r22: channel edges faded out over open water (the measure).
+        std::int64_t open = 0, bed = 0;
+        float ox = 0.0f, oz = 0.0f;
+        for (const TileWork& w : work) {
+            if (open == 0 && w.inland[0].open_edges > 0) {
+                ox = w.inland[0].open_edge_x;
+                oz = w.inland[0].open_edge_z;
+            }
+            open += w.inland[0].open_edges;
+            bed += w.inland[0].open_edges_bed;
+        }
+        water_open_edges_ = open;
+        godot::UtilityFunctions::print("TerrainPreview: water: r22 channel edge vertices faded over open water (over ", godot::String::num(terrain::OPEN_EDGE_M, 2),
+                                       " m deep) ", open, ", of them in the bed ", bed, open > 0 ? godot::String(", first at X ") + godot::String::num(ox, 1) + " Z " + godot::String::num(oz, 1) : godot::String(),
+                                       "; channel joints where the stained flag changes ", water_model().stain_switches, " (largest step of the stained share at a main-stem joint ",
+                                       godot::String::num(water_model().stain_joint_step, 3), ")");
+    }
     for (std::size_t t = 0; t < work.size(); ++t) {
         TileWork& w = work[t];
         for (int lod = 0; lod < 2; ++lod) {
@@ -1265,6 +1302,21 @@ std::optional<float> TerrainPreview::water_level_at(float X, float Z) const {
         return std::nullopt;
     }
     return water_.water_level(scene_.field, X, Z);
+}
+
+std::optional<float> TerrainPreview::drawn_water_surface_at(float X, float Z) const {
+    std::optional<float> out = water_level_at(X, Z);
+    if (!water_new_ || water_.grid.v == 0) {
+        return out;
+    }
+    const terrain::PointMm v{std::llround(static_cast<double>(X) * 1000.0), std::llround(static_cast<double>(Z) * 1000.0)};
+    const terrain::NearPiece r = water_.nearest(v, false, true);
+    if (r.piece >= 0 && r.hit.r <= r.half) {
+        if (const std::optional<float> sf = water_.ribbon_surface_m(static_cast<std::uint32_t>(r.piece), r.hit)) {
+            out = out ? std::max(*out, *sf) : *sf;
+        }
+    }
+    return out;
 }
 
 float TerrainPreview::floor_ground(float X, float Z) const {

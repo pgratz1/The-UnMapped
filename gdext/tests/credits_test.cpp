@@ -46,16 +46,30 @@ attribution = "Dead Trees Demo by Quadra3D, CC-BY-4.0"
 changes = "LODs reduced."
 [[asset]]
 name = "wl_spruce"
-licence = "author-statement"
+licence = "CC0-1.0"
 source = "WOODLAND"
+author = "Outobugi"
+licence_confirmed = "2026-12-17"
 set = "Spruces"
 statement_date = "2026-11-27"
 [[asset]]
 name = "wl_aspen"
-licence = "author-statement"
+licence = "CC0-1.0"
 source = "WOODLAND"
+author = "Outobugi"
+licence_confirmed = "2026-12-17"
 set = "Aspen"
 statement_date = "2026-11-27"
+[[asset]]
+name = "sc_bracken"
+licence = "CC0-1.0"
+source = "Sketchfab, ffishAsia"
+author = "ffishAsia"
+[[asset]]
+name = "old_statement"
+licence = "author-statement"
+source = "WOODLAND"
+set = "Juniper"
 [[asset]]
 name = "fern_02"
 licence = "CC0-1.0"
@@ -75,7 +89,7 @@ licence = "CC-BY-NC-4.0"
     std::string error;
     const auto assets = credit_assets(manifest, &error);
     REQUIRE_MESSAGE(assets.has_value(), error);
-    CHECK(assets->size() == 9);
+    CHECK(assets->size() == 11);
     const std::string want =
         "Credits for the assets under game/assets/. Generated from the manifests by make_credits.py; do not edit.\n"
         "\n"
@@ -92,13 +106,14 @@ licence = "CC-BY-NC-4.0"
         "This work is based on \"Oak trees pack\" by LOLIPOP licensed under CC-BY-4.0 Modified: Converted to glb; impostors rebaked.\n"
         "  Used as: lp_oak_1\n"
         "\n"
-        "Used under the author's statement\n"
-        "---------------------------------\n"
-        "WOODLAND: Aspen, Spruces (statement of 2026-11-27, quoted in the manifest)\n"
-        "\n"
+        // As built (2026-12-19): no section for the author's statement; a
+        // CC0 asset is credited to its author (unless the source names
+        // him) with the date of his confirmation, and named by its set.
         "CC0 1.0 (no attribution required; listed with thanks)\n"
         "-----------------------------------------------------\n"
         "Poly Haven: boulder_01, fern_02\n"
+        "Sketchfab, ffishAsia: sc_bracken\n"
+        "WOODLAND by Outobugi: Aspen, Spruces (confirmed CC0 by the author on 2026-12-17)\n"
         "ambientCG: Grass004\n";
     CHECK(credits_text(*assets) == want);
     // A section with no entries is left out.

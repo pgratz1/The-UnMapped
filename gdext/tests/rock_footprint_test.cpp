@@ -350,3 +350,106 @@ TEST_CASE("U151 quality: the impostor switch's own scale") {
     REQUIRE(r.overrides.size() == 1);
     CHECK(r.overrides[0] == "impostor-scale");
 }
+
+TEST_CASE("U341 (V3D-14 r9 6.13) settle_boulder: the underside under the ground for the tilt, never raised, bounded") {
+    // A wide, flat model (like the namaqualand slab): a disc of radius 0.8 at
+    // the bottom, a dome above, unit size.
+    std::vector<RockPoint> v;
+    for (int k = 0; k < 32; ++k) {
+        const float a = 6.2831853f * static_cast<float>(k) / 32.0f;
+        v.push_back({0.8f * std::cos(a), 0.0f, 0.8f * std::sin(a)});
+        v.push_back({0.75f * std::cos(a), 0.05f, 0.75f * std::sin(a)});
+        v.push_back({0.6f * std::cos(a), 0.3f, 0.6f * std::sin(a)});
+        v.push_back({0.3f * std::cos(a), 0.5f, 0.3f * std::sin(a)});
+    }
+    v.push_back({0.0f, 0.55f, 0.0f});
+    const std::vector<RockPoint> s = rock_samples(v);
+    REQUIRE(!s.empty());
+    std::string problem;
+    const Layout l = *layout_for(N, N, problem);
+    // Ground rising 0.25 m per m along x.
+    std::vector<float> h(static_cast<std::size_t>(N) * N);
+    for (int y = 0; y < N; ++y) {
+        for (int x = 0; x < N; ++x) {
+            h[at(x, y)] = 100.0f + 0.25f * 16.0f * static_cast<float>(x - N / 2);
+        }
+    }
+    const GroundField slope = coarse_field(l, h);
+    const GroundField flat = flat_field(10.0f);
+    auto lowest_band_above = [&](const Boulder& b, const GroundField& g) {
+        // The largest height of a band sample over the drawn ground.
+        const std::vector<float> m = boulder_buffer(std::span<const Boulder>(&b, 1));
+        float lo = 1e9f, hi = -1e9f;
+        for (const RockPoint& q : s) {
+            lo = std::min(lo, q[1]);
+            hi = std::max(hi, q[1]);
+        }
+        float worst = -1e9f;
+        for (const RockPoint& q : s) {
+            if (q[1] > lo + BOULDER_UNDERSIDE_SHARE * (hi - lo)) {
+                continue;
+            }
+            const float px = m[0] * q[0] + m[1] * q[1] + m[2] * q[2] + m[3];
+            const float py = m[4] * q[0] + m[5] * q[1] + m[6] * q[2] + m[7];
+            const float pz = m[8] * q[0] + m[9] * q[1] + m[10] * q[2] + m[11];
+            worst = std::max(worst, py - ground_drawn(g, px, pz));
+        }
+        return worst;
+    };
+    int reduced = 0;
+    int kept = 0;
+    for (int k = 0; k < 64; ++k) {
+        Boulder b;
+        b.x = 8.0f * static_cast<float>(k % 8) - 30.0f;
+        b.z = 8.0f * static_cast<float>(k / 8) - 30.0f;
+        b.d = 0.5f + 0.1f * static_cast<float>(k);
+        b.yaw1024 = static_cast<std::uint16_t>((k * 97) % 1024);
+        b.tilt_x = -20.0f + 40.0f * static_cast<float>((k * 37) % 64) / 63.0f;
+        b.tilt_z = -20.0f + 40.0f * static_cast<float>((k * 23) % 64) / 63.0f;
+        for (const GroundField* g : {&flat, &slope}) {
+            Boulder p = b;
+            p.y = ground_height(*g, p.x, p.z) - 0.3f * boulder_height(1) * p.d;
+            Boulder q = p;
+            settle_boulder(q, s, *g);
+            // Never raised, never sunk past the bound; the tilt only shrinks, by a listed step.
+            CHECK(q.y <= p.y);
+            CHECK(q.y >= p.y - BOULDER_TILT_SINK_MAX * p.d - 1e-4f);
+            CHECK(std::abs(q.tilt_x) <= std::abs(p.tilt_x));
+            CHECK(std::abs(q.tilt_z) <= std::abs(p.tilt_z));
+            bool listed = false;
+            for (const int st : BOULDER_TILT_STEPS) {
+                listed = listed || (std::abs(q.tilt_x - p.tilt_x * static_cast<float>(st) / 1000.0f) < 1e-4f &&
+                                    std::abs(q.tilt_z - p.tilt_z * static_cast<float>(st) / 1000.0f) < 1e-4f);
+            }
+            CHECK(listed);
+            (q.tilt_x == p.tilt_x && q.tilt_z == p.tilt_z ? kept : reduced) += 1;
+            // Whenever the bound is not reached, the underside lies under the ground.
+            if (q.y > p.y - BOULDER_TILT_SINK_MAX * p.d + 1e-4f) {
+                CHECK(lowest_band_above(q, *g) <= -BOULDER_UNDERSIDE_BURY_M + 1e-3f);
+            }
+            // Deterministic.
+            Boulder r = p;
+            settle_boulder(r, s, *g);
+            CHECK(r.y == q.y);
+            CHECK(r.tilt_x == q.tilt_x);
+        }
+    }
+    // Some keep their tilt; the steepest tilts of this wide piece are reduced.
+    CHECK(kept > 0);
+    CHECK(reduced > 0);
+    // An untilted boulder on flat ground keeps its height (its band is already buried).
+    Boulder f;
+    f.x = 4.0f;
+    f.z = 4.0f;
+    f.d = 2.0f;
+    f.y = 10.0f - 0.3f * boulder_height(1) * f.d;
+    Boulder g = f;
+    settle_boulder(g, s, flat);
+    CHECK(g.y == f.y);
+    // No samples: unchanged.
+    Boulder e = f;
+    e.tilt_x = 15.0f;
+    settle_boulder(e, std::span<const RockPoint>{}, flat);
+    CHECK(e.y == f.y);
+    CHECK(e.tilt_x == 15.0f);
+}

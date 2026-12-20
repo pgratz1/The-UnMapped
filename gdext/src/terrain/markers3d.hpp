@@ -200,6 +200,21 @@ struct GroundedPart {
 [[nodiscard]] std::vector<GroundedPart> grounded_parts(const Marker3D& marker, const Layout& layout,
                                                        std::span<const float> heights);
 
+// V3D-15 r3 (the walk through a ruin, 2026-12-17): the model's solid parts
+// for the flat walk's collision (walk_collide.hpp's rock_body), as world
+// points (anchor added): per box on the ground, in tiles of at most
+// MARKER_SOLID_TILE_M a side, the tile's corners at its foot and top and
+// points of its top MARKER_SOLID_STEP_M apart at most; per mound
+// (ellipsoid), its vertices and points of its upward faces as densely.
+// Roofs, pyramids and raised boxes stand on a box or above the head and
+// are left out. In build order.
+inline constexpr double MARKER_SOLID_TILE_M = 4.0;
+inline constexpr double MARKER_SOLID_STEP_M = 0.15;
+[[nodiscard]] std::vector<std::vector<std::array<double, 3>>> marker_solids(const Marker3D& marker, const Layout& layout,
+                                                                            std::span<const float> heights);
+// A circle about the anchor (m) that holds the model's footprint.
+[[nodiscard]] double marker_reach(const MarkerRecord& rec);
+
 // --- Beacons (6) ---------------------------------------------------------------------
 
 inline constexpr float BEACON_MIN_W = 2.0f;

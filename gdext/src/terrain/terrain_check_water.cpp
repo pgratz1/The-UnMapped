@@ -44,6 +44,8 @@
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/variant/vector3.hpp>
 
+#include "terrain/bog.hpp"
+#include "terrain/cover.hpp"
 #include "terrain/detail.hpp"
 #include "terrain/terrain_check.hpp"
 #include "terrain/terrain_check_internal.hpp"
@@ -1122,6 +1124,139 @@ void run_water_checks(TerrainPreview& preview, const TerrainCheckOptions& option
                                                       num(draped_off) + " of " + num(draped_secs) + ", narrow (reported) " + num(narrow_off) + " of " + num(narrow_secs) + "; at most 1 in 20");
     }
 
+    // T240 (V3D-14 r10, 6.15): an in-stream stone leaves a soft wake in the
+    // ribbon's COLOR.b, never q = 1 on the vertices behind it (which drew
+    // hard-edged white rectangles on a riffle). On the LOD 0 mesh of the
+    // ribbon pieces with white water (q >= 0.3 somewhere): the wake channel
+    // has one value per vertex in [0, 1] and some wakes; every section's
+    // vertices share one white share unless a white joint's foam reaches it.
+    {
+        std::vector<std::uint32_t> ids;
+        for (std::uint32_t pi = 0; pi < m.net.pieces.size() && ids.size() < 600; ++pi) {
+            if (m.net.pieces[pi].is_channel() || pi + 1 >= m.rl_first.size()) {
+                continue;
+            }
+            float qmax = 0.0f;
+            for (std::uint32_t k = m.rl_first[pi]; k < m.rl_first[pi + 1] && k < m.rl_white.size(); ++k) {
+                qmax = std::max(qmax, m.rl_white[k]);
+            }
+            if (qmax >= 0.3f) {
+                ids.push_back(pi);
+            }
+        }
+        terrain::WaterMeshData d;
+        terrain::ribbon_mesh(m, scene.field, ids, 0, d);
+        std::int64_t out_range = 0, wakes = 0, uneven = 0;
+        for (const float r : d.rim) {
+            out_range += r < 0.0f || r > 1.0f ? 1 : 0;
+            wakes += r >= 0.5f ? 1 : 0;
+        }
+        for (std::size_t sct = 0; sct < d.section_first.size(); ++sct) {
+            const std::uint32_t f0 = d.section_first[sct];
+            bool joint = false;
+            float lo = 2.0f, hi = -1.0f;
+            for (std::uint32_t v = f0; v < f0 + d.section_count[sct] && v < d.white.size(); ++v) {
+                lo = std::min(lo, d.white[v]);
+                hi = std::max(hi, d.white[v]);
+                joint = joint || m.joint_foam(d.positions[3 * v], d.positions[3 * v + 2]) > 0.0f;
+            }
+            uneven += !joint && hi - lo > 1e-4f ? 1 : 0;
+        }
+        c.check(!ids.empty() && d.rim.size() == d.vertex_count() && out_range == 0 && wakes > 0 && uneven == 0,
+                "T240 stone wakes on " + num(static_cast<std::int64_t>(ids.size())) + " white ribbon pieces: " + num(static_cast<std::int64_t>(d.vertex_count())) +
+                    " vertices, " + num(static_cast<std::int64_t>(d.rim.size())) + " wake values, " + num(out_range) + " out of [0, 1], " + num(wakes) +
+                    " at 0.5 or more; sections whose white share varies across without a joint: " + num(uneven) + " of " +
+                    num(static_cast<std::int64_t>(d.section_first.size())));
+    }
+    // T241 (V3D-14 r10, 6.12): one reed belt at a lake's shore, densest at
+    // the waterline and thinning up the bank, with no bare strip behind the
+    // line (before: the coarse rings' edge reeds started only at the first
+    // land cell past the lake's coarse cell, a dense second belt behind a
+    // bare strip). Over the cover cells of up to 40 shore cells of lakes:
+    // reeds per dry 2 m tile by the distance past the drawn waterline
+    // (BogPoint::still) in 2 m bands to 10 m; each band at most 1.15 times
+    // the one before it, the first above the last.
+    if (preview.cover_inputs().bog && preview.cover_inputs().layout != nullptr && !preview.cover_inputs().water.empty()) {
+        const terrain::CoverInputs& ci = preview.cover_inputs();
+        const int n = ci.layout->n;
+        std::vector<std::array<int, 2>> shore;
+        for (int y = 1; y + 1 < n; ++y) {
+            for (int x = 1; x + 1 < n; ++x) {
+                if (ci.water[static_cast<std::size_t>(y) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x)] != 2) {
+                    continue;
+                }
+                bool land = false;
+                for (const auto& o : {std::array<int, 2>{1, 0}, {-1, 0}, {0, 1}, {0, -1}}) {
+                    land = land || ci.water[static_cast<std::size_t>(y + o[1]) * static_cast<std::size_t>(n) + static_cast<std::size_t>(x + o[0])] == 0;
+                }
+                if (land) {
+                    shore.push_back({x, y});
+                }
+            }
+        }
+        std::vector<std::array<int, 2>> cells;
+        const std::size_t every = std::max<std::size_t>(1, shore.size() / 40);
+        for (std::size_t k = 0; k < shore.size(); k += every) {
+            const float X = ci.layout->origin + 16.0f * static_cast<float>(shore[k][0]);
+            const float Z = ci.layout->origin + 16.0f * static_cast<float>(shore[k][1]);
+            const std::array<int, 2> cc{static_cast<int>(std::floor((X + 8.0f * static_cast<float>(n)) / 32.0f)),
+                                        static_cast<int>(std::floor((Z + 8.0f * static_cast<float>(n)) / 32.0f))};
+            if (std::find(cells.begin(), cells.end(), cc) == cells.end()) {
+                cells.push_back(cc);
+            }
+        }
+        constexpr int BANDS = 5;
+        std::array<std::int64_t, BANDS> tiles{}, reeds{};
+        for (const auto& cc : cells) {
+            const std::vector<terrain::BogPoint> pts = terrain::bog_points(ci, cc[0], cc[1]);
+            if (pts.empty()) {
+                continue;
+            }
+            const auto list = terrain::cover_candidates_v9(ci, cc[0], cc[1], preview.cover9());
+            std::vector<int> per(pts.size(), 0);
+            const float lo = -8.0f * static_cast<float>(n);
+            for (const terrain::CoverInstance& r : list[10]) {
+                const int u = static_cast<int>(std::floor((r.x - lo) / 2.0f)) - terrain::COVER_CELL_TILES * cc[0];
+                const int v = static_cast<int>(std::floor((r.z - lo) / 2.0f)) - terrain::COVER_CELL_TILES * cc[1];
+                if (u >= 0 && v >= 0 && u < terrain::COVER_CELL_TILES && v < terrain::COVER_CELL_TILES) {
+                    ++per[static_cast<std::size_t>(v * terrain::COVER_CELL_TILES + u)];
+                }
+            }
+            for (std::size_t t = 0; t < pts.size(); ++t) {
+                const terrain::BogPoint& p = pts[t];
+                if (!p.land || p.painted || !p.still || *p.still <= 0.0f || (p.depth && *p.depth > 0.0f) || p.ribbon || p.channel) {
+                    continue;
+                }
+                const int b = static_cast<int>(*p.still / 2.0f);
+                if (b < BANDS) {
+                    ++tiles[static_cast<std::size_t>(b)];
+                    reeds[static_cast<std::size_t>(b)] += per[t];
+                }
+            }
+        }
+        // The distances come in the level grid's steps, so some bands hold
+        // no tile: each non-empty band is compared with the one before it.
+        bool rising = false;
+        godot::String txt;
+        int first = -1, prev = -1;
+        for (int b = 0; b < BANDS; ++b) {
+            const auto bi = static_cast<std::size_t>(b);
+            txt += (b > 0 ? ", " : "") + num(2 * b) + " to " + num(2 * b + 2) + " m " + num(reeds[bi]) + " in " + num(tiles[bi]);
+            if (tiles[bi] == 0) {
+                continue;
+            }
+            if (prev >= 0) {
+                const auto pi = static_cast<std::size_t>(prev);
+                rising = rising || reeds[bi] * tiles[pi] * 100 > 115 * reeds[pi] * tiles[bi] + 10 * tiles[pi] * tiles[bi];
+            }
+            first = first < 0 ? b : first;
+            prev = b;
+        }
+        const bool first_most = first >= 0 && prev > first &&
+                                reeds[static_cast<std::size_t>(first)] * tiles[static_cast<std::size_t>(prev)] > reeds[static_cast<std::size_t>(prev)] * tiles[static_cast<std::size_t>(first)];
+        c.check(!cells.empty() && first_most && !rising,
+                "T241 reeds at " + num(static_cast<std::int64_t>(cells.size())) + " lake shore cover cells, by distance past the waterline (reeds in dry tiles): " + txt);
+    }
     // T131 to T133 (spec r6.6, r6.4): the stones along water.
     {
         const std::vector<terrain::WaterStone>& st = preview.water_stones();

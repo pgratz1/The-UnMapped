@@ -285,6 +285,8 @@ public:
     // The first covering piece (or null).
     [[nodiscard]] const CragPiece* cover(float X, float Z, float margin) const noexcept;
     [[nodiscard]] std::size_t size() const noexcept { return pieces_.size(); }
+    // V3D-15 6.4: the pieces held (the walk's collision cells).
+    [[nodiscard]] const std::vector<CragPiece>& pieces() const noexcept { return pieces_; }
 
 private:
     std::vector<CragPiece> pieces_;
@@ -334,6 +336,16 @@ void crag_instance(const CragPiece& p, float* out) noexcept;
 // The per-instance spread of every distance: 1 + LOD_SPREAD (h - 0.5), h the shader's hash of
 // the instance origin (the same integer hash as the shader's).
 [[nodiscard]] float crag_spread(float ox, float oz) noexcept;
+// The shader's per-instance hash of the origin (quarter metres; crag_spread's lh).
+[[nodiscard]] std::uint32_t crag_hash(float ox, float oz) noexcept;
+// V3D-15 r4: the crag shader's per-instance displacement (5.0b item 3,
+// `var_amp` 0.07, `var_freq` 2.2) of a unit-space vertex, as the vertex
+// shader computes it (float arithmetic): radial from (0, 0.35, 0), two
+// octaves of value noise. The walk's rock solids follow the drawn crag only
+// with it: in unit space it reaches about 0.13, so about 1 m on a 10 m piece.
+inline constexpr float CRAG_VAR_AMP = 0.07f;
+inline constexpr float CRAG_VAR_FREQ = 2.2f;
+[[nodiscard]] std::array<float, 3> crag_displace(const std::array<float, 3>& v, std::uint32_t lh) noexcept;
 // The threshold interval [lo, hi) that LOD `lod` draws at camera distance d (from the instance's
 // origin): the dither of 5.0c item 2. Empty (hi <= lo) where the LOD does not draw. far_end in metres.
 struct CragKeep {

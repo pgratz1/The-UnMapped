@@ -15,6 +15,7 @@
 // the report (UNMAPPED-REPLAY lines) and quit.
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <filesystem>
@@ -31,6 +32,7 @@
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/time.hpp>
 #include <godot_cpp/classes/viewport.hpp>
+#include <godot_cpp/classes/xr_interface.hpp>
 #include <godot_cpp/variant/plane.hpp>
 #include <godot_cpp/variant/typed_array.hpp>
 #include <godot_cpp/variant/utility_functions.hpp>
@@ -130,6 +132,74 @@ void TerrainPreview::trace_open() {
     trace_last_process_ = 0;
     vr_measure_open();  // the frame hooks (vr_drawn; headless perf_frame_begin)
     godot::UtilityFunctions::print("TerrainPreview: trace ", to_godot(trace_path_));
+    trace_states_.clear();
+    trace_state_event("start");  // V3D-14 r17 (10.5)
+}
+
+void TerrainPreview::trace_state_event(const std::string& why) {
+    // V3D-14 r17 (10.5): the effective quality items, the time, the weather
+    // and the motes and drops, as a line now; the sample 90 frames later.
+    if (!trace_ || trace_finished_ || trace_states_.size() >= 60000) {
+        return;
+    }
+    terrain::TraceState s;
+    s.quality = terrain::quality_name(quality_);
+    s.lod_scale_pm = lod_scale_pm_;
+    s.impostor_scale_pm = impostor_scale_pm_;
+    s.cover_radius_m = static_cast<int>(cover_radius_);
+    s.near_radius_m = static_cast<int>(veg_radius_);
+    s.far_end_m = far_end_;
+    s.shadow_distance_m = shadow_distance_;
+    s.shadow_splits = shadow_splits_;
+    s.shadow_split1_pm = shadow_split1_pm_;
+    s.shadow_atlas = shadow_atlas_set_ > 0 ? shadow_atlas_set_ : 4096;
+    s.veg_shadows = veg_shadows_;
+    s.ssao = ssao_q_;
+    s.render_scale_pm = render_scale_pm_;
+    if (godot::Viewport* vp = get_viewport()) {
+        s.viewport_scale = static_cast<double>(vp->get_scaling_3d_scale());
+        static constexpr std::array<const char*, 5> MODES = {"bilinear", "fsr", "fsr2", "metalfx spatial", "metalfx temporal"};
+        const auto mode = static_cast<std::size_t>(vp->get_scaling_3d_mode());
+        s.scaling_mode = mode < MODES.size() ? MODES[mode] : "other";
+        const auto msaa = static_cast<int>(vp->get_msaa_3d());
+        s.msaa = msaa > 0 && msaa < 4 ? 1 << msaa : 0;
+        static constexpr std::array<const char*, 3> AA = {"off", "fxaa", "smaa"};
+        const auto aa = static_cast<std::size_t>(vp->get_screen_space_aa());
+        s.screen_aa = aa < AA.size() ? AA[aa] : "other";
+        s.taa = vp->is_using_taa();
+        const godot::Vector2 win = vp->get_visible_rect().size;
+        s.eye_w = static_cast<int>(win.x);
+        s.eye_h = static_cast<int>(win.y);
+    }
+    if (vr_active_ && vr_session_.iface().is_valid()) {
+        const godot::Vector2 eye = vr_session_.iface()->get_render_target_size();
+        s.eye_w = static_cast<int>(eye.x);
+        s.eye_h = static_cast<int>(eye.y);
+        s.view = vr_session_.iface()->get_name() != godot::StringName("OpenXR") ? "vr proxy" : "vr";
+    } else if (stereo_.is_valid()) {
+        const godot::Vector2 eye = stereo_->get_render_target_size();
+        s.eye_w = static_cast<int>(eye.x);
+        s.eye_h = static_cast<int>(eye.y);
+        s.view = "flat, stereo proxy";
+    } else {
+        s.view = "flat";
+    }
+    s.time = terrain::time_text(time_minutes_);
+    s.weather = weather_now() != nullptr ? terrain::weather_word(weather_) : "as V3D-13";
+    s.wind_pm = wind_strength_now_;
+    s.fireflies = mote_counts_[0];
+    s.sparkles = mote_counts_[1];
+    s.precip = precip_drops_in_reach();
+    // r19 (10.5): state 0 in full, later states as their changes since the one before.
+    const std::string text = trace_states_.empty() ? terrain::trace_state_text(s) : terrain::trace_state_changes(trace_states_.back(), s);
+    trace_state_ = static_cast<std::uint16_t>(trace_states_.size());
+    trace_states_.push_back(s);
+    godot::UtilityFunctions::print(terrain::TRACE_PREFIX, "state ", static_cast<int64_t>(trace_state_), " at frame ", static_cast<int64_t>(trace_frame_),
+                                   " (", to_godot(why), "): ", to_godot(text));
+    trace_sample_ = terrain::TraceSampleSum{};
+    trace_sample_why_ = why;
+    trace_sample_state_ = trace_state_;
+    trace_sampling_ = true;
 }
 
 void TerrainPreview::trace_frame(const terrain::VrFrame& f, bool drawn) {
@@ -174,7 +244,40 @@ void TerrainPreview::trace_frame(const terrain::VrFrame& f, bool drawn) {
         r.origin_yaw_deg = -r.heading_deg;
     }
     r.tour = static_cast<std::int16_t>(tour_pos_);
+    if (drawn) {
+        // V3D-14 r17 (10.5): what the frame drew (three counter reads).
+        godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
+        r.calls = clamp32(rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME));
+        r.primitives = clamp32(rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME));
+        r.objects = clamp32(rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_OBJECTS_IN_FRAME));
+    }
+    r.state = trace_state_;
+    r.fireflies = static_cast<std::uint16_t>(std::clamp(mote_counts_[0], 0, 65535));
+    r.sparkles = static_cast<std::uint16_t>(std::clamp(mote_counts_[1], 0, 65535));
+    r.precip = static_cast<std::uint16_t>(std::clamp(precip_drops_in_reach(), 0, 65535));
     trace_->add(r);
+    // r22 (10.5): a state line when the drops in reach change by themselves
+    // (none to some or back, or by a quarter), at most two a second; before,
+    // a tour jump's line read "precip 0" and the drops that came with the new
+    // place's map a moment later went unrecorded.
+    if (!trace_states_.empty()) {
+        const int drops = static_cast<int>(r.precip);
+        const int last = static_cast<int>(trace_states_.back().precip);
+        if (drops != last && now >= trace_drops_us_ + 500000 && ((last == 0) != (drops == 0) || std::abs(drops - last) * 4 >= std::max(last, 1))) {
+            trace_drops_us_ = now;
+            trace_state_event("drops");
+        }
+    }
+    if (trace_sampling_) {
+        trace_sample_.add(r);
+        if (trace_sample_.frames >= terrain::TRACE_SAMPLE_FRAMES) {
+            trace_sampling_ = false;
+            godot::UtilityFunctions::print(terrain::TRACE_PREFIX, "sample ", static_cast<int64_t>(trace_sample_state_), " at frame ",
+                                           static_cast<int64_t>(r.frame), " (", to_godot(trace_sample_why_), " + ",
+                                           static_cast<int64_t>(terrain::TRACE_SAMPLE_FRAMES), " frames): ",
+                                           to_godot(terrain::trace_sample_text(trace_sample_)));
+        }
+    }
     const auto ns = static_cast<std::uint64_t>(std::chrono::duration_cast<std::chrono::nanoseconds>(std::chrono::steady_clock::now() - c0).count());
     trace_cost_ns_ += ns;
     trace_cost_max_ns_ = std::max(trace_cost_max_ns_, ns);
@@ -192,11 +295,12 @@ void TerrainPreview::trace_finish() {
                                    res.write_error ? ", a write failed" : "", "; recording cost mean ",
                                    godot::String::num(frames > 0 ? static_cast<double>(trace_cost_ns_) / 1000.0 / frames : 0.0, 2), " us a frame, max ",
                                    godot::String::num(static_cast<double>(trace_cost_max_ns_) / 1000.0, 1), " us");
-    const terrain::TraceFile file = terrain::read_trace_file(trace_path_);
+    terrain::TraceFile file = terrain::read_trace_file(trace_path_);
     if (!file.error.empty()) {
         godot::UtilityFunctions::printerr("TerrainPreview: trace: ", to_godot(file.error));
         return;
     }
+    file.states = trace_states_;  // V3D-14 r17: listed at the summary's end
     print_lines(terrain::trace_summary_text(file));
 }
 

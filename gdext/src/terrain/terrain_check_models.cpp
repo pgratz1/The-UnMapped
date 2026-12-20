@@ -100,6 +100,7 @@ std::array<std::uint64_t, 8> far_counts(const TerrainPreview& preview) {
 
 // terrain_check_species.cpp (V3D-09).
 void run_v9_checks(TerrainPreview& preview, TerrainChecker& c);
+void run_meadow_shrub_check(TerrainPreview& preview, TerrainChecker& c);  // V3D-14 r14 T300
 // terrain_check_perf.cpp (V3D-10).
 void run_perf_checks(TerrainPreview& preview, TerrainChecker& c);
 void run_quality_key_check(TerrainPreview& preview, TerrainChecker& c);
@@ -171,6 +172,7 @@ private:
     void compare(TerrainPreview& preview) {
         if (preview.v9_on()) {
             run_v9_checks(preview, c_);  // V3D-09: T86 to T88, T90, T91, T93, T94
+            run_meadow_shrub_check(preview, c_);  // V3D-14 r14: T300
         }
         run_perf_checks(preview, c_);  // V3D-10: T99 and T102 (default), T100 (--look-v3d09 all)
         // T113 (headset feedback 2, K): every model within 10 m of the camera
@@ -316,8 +318,12 @@ private:
             int leaves = 0;
             int opaque = 0;
             int switch_bad = 0;
-            const godot::String leaf_code(foliage_shader_code(false).c_str());
+            // V3D-14 r12: leaves and bark carry the sway block when the wind is built.
+            const bool sw8 = preview.wind_built();
+            const godot::String leaf_code(foliage_shader_code(false, sw8).c_str());
             const godot::String impostor_code(foliage_shader_code(true).c_str());
+            const godot::String bark_code(model_shader_code(false, false, sw8).c_str());
+            const godot::String bark_code2(model_shader_code(true, false, sw8).c_str());
             const godot::String model_code(model_shader_code().c_str());
             const godot::String model_code2(model_shader_code(true).c_str());
             const godot::String model_code3(model_shader_code(false, true).c_str());  // V3D-13 13x: rocks with snow
@@ -333,9 +339,9 @@ private:
                             continue;
                         }
                         const godot::String code = mat->get_shader()->get_code();
-                        if (code == model_code || code == model_code2 || code == model_code3) {
+                        if (code == model_code || code == model_code2 || code == model_code3 || code == bark_code || code == bark_code2) {
                             ++opaque;
-                            leaf_bad += code.contains("cull_back") || code == model_code2 ? 0 : 1;
+                            leaf_bad += code.contains("cull_back") || code == model_code2 || code == bark_code2 ? 0 : 1;
                         } else {
                             ++leaves;
                             const bool ok = (code == leaf_code || code == impostor_code) && code.contains("ALPHA_SCISSOR_THRESHOLD = 0.5;") &&
@@ -477,6 +483,7 @@ private:
 bool models_run(const TerrainPreview& preview) { return preview.models_real() || preview.cover_on(); }
 
 std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, const TerrainCheckOptions&, TerrainChecker& c) {
+    run_wind_model_checks(preview, c);  // V3D-14 T188 (r11)
     // T111 (headset feedback 2): trees stand on the drawn ground, sunk on
     // slopes so that no foot hangs in the air; every tier reads the same Y.
     if (preview.models_real() && preview.scene().v9) {
@@ -537,8 +544,8 @@ std::unique_ptr<TerrainCheckRun> start_model_check(TerrainPreview& preview, cons
         const bool shift_slow = !terrain::fly_input(k).boost;
         k.ctrl = true;
         const bool ctrl_fast = terrain::fly_input(k).boost;
-        c.check(shift_slow && ctrl_fast && std::string(terrain::HUD_KEYS).find("Ctrl fast") != std::string::npos &&
-                    std::string(terrain::HUD_KEYS).find("Shift fast") == std::string::npos,
+        c.check(shift_slow && ctrl_fast && std::string(terrain::HUD_KEYS_V3D14).find("Ctrl fast") != std::string::npos &&
+                    std::string(terrain::HUD_KEYS_V3D14).find("Shift fast") == std::string::npos,
                 "T82 keys: Ctrl boosts, Shift does not; the key line says so");
         // T83: a ray straight down onto the first marker picks it.
         const auto& markers = preview.markers();

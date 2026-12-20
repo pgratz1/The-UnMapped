@@ -17,7 +17,7 @@ import tomllib
 
 HEADER = "Credits for the assets under game/assets/. Generated from the manifests by make_credits.py; do not edit."
 BY = ("CC-BY-3.0", "CC-BY-4.0", "CC-BY-SA-3.0", "CC-BY-SA-4.0")
-KEYS = ("name", "licence", "source", "title", "author", "attribution", "changes", "set", "statement_date")
+KEYS = ("name", "licence", "source", "title", "author", "attribution", "changes", "set", "statement_date", "licence_confirmed")
 
 
 def credit_assets(text):
@@ -41,7 +41,6 @@ def section(title, body):
 
 def credits_text(assets):
     by = {}
-    statement = {}
     cc0 = {}
     for a in assets:
         lic = a["licence"]
@@ -50,10 +49,8 @@ def credits_text(assets):
             e["names"].add(a["name"])
             if e["first"] is None or key(a["name"]) < key(e["first"]["name"]):
                 e["first"] = a
-        elif lic == "author-statement":
-            statement.setdefault((a["source"], a["statement_date"]), set()).add(a["set"])
         elif lic == "CC0-1.0":
-            cc0.setdefault(a["source"], set()).add(a["name"])
+            cc0.setdefault((a["source"], a["author"], a["licence_confirmed"]), set()).add(a["set"] or a["name"])
 
     def join(names):
         return ", ".join(sorted(names, key=key))
@@ -66,15 +63,12 @@ def credits_text(assets):
             entries.append(e["first"]["attribution"] + " Modified: " + e["first"]["changes"] + "\n"
                            + "  Used as: " + join(e["names"]) + "\n")
         out += section("Attribution required", "\n".join(entries))
-    if statement:
-        body = ""
-        for k in sorted(statement, key=lambda t: (key(t[0]), key(t[1]))):
-            body += k[0] + ": " + join(statement[k]) + " (statement of " + k[1] + ", quoted in the manifest)\n"
-        out += section("Used under the author's statement", body)
     if cc0:
         body = ""
-        for src in sorted(cc0, key=key):
-            body += src + ": " + join(cc0[src]) + "\n"
+        for k in sorted(cc0, key=lambda t: (key(t[0]), key(t[1]), key(t[2]))):
+            src, author, confirmed = k
+            body += src + (" by " + author if author and author not in src else "") + ": " + join(cc0[k])
+            body += " (confirmed CC0 by the author on " + confirmed + ")\n" if confirmed else "\n"
         out += section("CC0 1.0 (no attribution required; listed with thanks)", body)
     return out
 

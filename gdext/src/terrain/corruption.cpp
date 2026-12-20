@@ -279,7 +279,7 @@ std::int64_t first_corruption_year(const history::LoadedHistory& h, const inspec
     return -1;
 }
 
-CorruptionLoad load_corruption(const worldgen::db::WorldReader& reader, std::optional<std::int64_t> year, bool first_year) {
+CorruptionLoad load_corruption(const worldgen::db::WorldReader& reader, std::optional<std::int64_t> year, bool first_year, FairyFacts* fairy) {
     CorruptionLoad out;
     const std::uint64_t t0 = now_usec();
     const auto fail = [&out](std::string code, std::string message) {
@@ -311,6 +311,9 @@ CorruptionLoad load_corruption(const worldgen::db::WorldReader& reader, std::opt
         out.sources = corruption_sources(corruption_facts(h, index.value(), out.year));
         if (first_year) {
             out.first_year = first_corruption_year(h, index.value());
+        }
+        if (fairy != nullptr) {
+            *fairy = fairy_facts(h, out.year);
         }
         out.status = MarkerStatus::loaded;
         out.usec = now_usec() - t0;
@@ -496,7 +499,7 @@ std::string model_info_text(const ModelInfo& info, const Layout& layout) {
         const ModelAsset& a = *info.asset;
         text += " (" + a.variant + "), asset " + a.name + "; ";
         if (a.is_woodland()) {
-            text += "WOODLAND shape, author's statement; CC0 textures";
+            text += "WOODLAND shape by " + a.author + ", CC0-1.0; CC0 textures";
         } else if (a.licence == "CC0-1.0") {
             text += a.source + ", CC0-1.0";
         } else {

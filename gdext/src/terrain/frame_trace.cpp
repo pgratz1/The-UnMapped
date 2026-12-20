@@ -115,9 +115,16 @@ void encode_trace_record(const TraceRecord& r, unsigned char* p) {
     p[76] = r.flags;
     p[77] = static_cast<unsigned char>(r.mode);
     put_u16(p + 78, static_cast<std::uint16_t>(r.tour));
+    put_u32(p + 80, r.calls);
+    put_u32(p + 84, r.primitives);
+    put_u32(p + 88, r.objects);
+    put_u16(p + 92, r.state);
+    put_u16(p + 94, r.fireflies);
+    put_u16(p + 96, r.sparkles);
+    put_u16(p + 98, r.precip);
 }
 
-TraceRecord decode_trace_record(const unsigned char* p) {
+TraceRecord decode_trace_record(const unsigned char* p, int version) {
     TraceRecord r;
     r.frame = get_u32(p + 0);
     r.t_us = get_u64(p + 4);
@@ -141,6 +148,15 @@ TraceRecord decode_trace_record(const unsigned char* p) {
     r.flags = p[76];
     r.mode = p[77] <= 2 ? static_cast<TraceMode>(p[77]) : TraceMode::flat;
     r.tour = static_cast<std::int16_t>(get_u16(p + 78));
+    if (version >= 2) {
+        r.calls = get_u32(p + 80);
+        r.primitives = get_u32(p + 84);
+        r.objects = get_u32(p + 88);
+        r.state = get_u16(p + 92);
+        r.fireflies = get_u16(p + 94);
+        r.sparkles = get_u16(p + 96);
+        r.precip = get_u16(p + 98);
+    }
     return r;
 }
 
@@ -176,7 +192,7 @@ TraceFile parse_trace(std::string_view bytes) {
         return out;
     }
     out.header.version = std::atoi(line.c_str() + std::strlen(TRACE_MAGIC) + 1);
-    if (out.header.version != TRACE_VERSION) {
+    if (out.header.version != TRACE_VERSION && out.header.version != 1) {
         out.error = "trace format version " + std::to_string(out.header.version) + " (this reader knows " + std::to_string(TRACE_VERSION) + ")";
         return out;
     }
@@ -210,17 +226,18 @@ TraceFile parse_trace(std::string_view bytes) {
             record = static_cast<std::size_t>(std::atoi(value.c_str()));
         }
     }
-    if (record != TRACE_RECORD_BYTES) {
-        out.error = "record size " + std::to_string(record) + " (expected " + std::to_string(TRACE_RECORD_BYTES) + ")";
+    const std::size_t want = out.header.version == 1 ? TRACE_RECORD_BYTES_V1 : TRACE_RECORD_BYTES;
+    if (record != want) {
+        out.error = "record size " + std::to_string(record) + " (expected " + std::to_string(want) + ")";
         return out;
     }
     const std::size_t body = bytes.size() - pos;
-    const std::size_t n = body / TRACE_RECORD_BYTES;
-    out.trailing_bytes = body % TRACE_RECORD_BYTES;
+    const std::size_t n = body / want;
+    out.trailing_bytes = body % want;
     out.records.reserve(n);
     const auto* data = reinterpret_cast<const unsigned char*>(bytes.data() + pos);
     for (std::size_t i = 0; i < n; ++i) {
-        out.records.push_back(decode_trace_record(data + i * TRACE_RECORD_BYTES));
+        out.records.push_back(decode_trace_record(data + i * want, out.header.version));
     }
     return out;
 }
@@ -595,7 +612,14 @@ std::string incident_line(std::span<const TraceRecord> recs, const TraceIncident
                   ms(r.render_cpu_us).c_str(), (r.flags & TRACE_EXCUSED) != 0 ? ", excused" : "", inc.count, inc.count == 1 ? "" : "s",
                   metric == TraceMetric::interval ? "16.7" : "11.1", inc.t_end_s - inc.t_start_s, r.cell_x, r.cell_y, mode_word(r.mode),
                   m.turn_deg_s, m.speed_m_s, r.tour >= 0 ? (", tour place " + std::to_string(r.tour + 1)).c_str() : "", trace_return_pose(r).c_str());
-    return buf;
+    std::string out = buf;
+    if (r.calls > 0 || r.primitives > 0 || r.objects > 0 || r.state > 0) {
+        // V3D-14 r17 (10.5): what the frame drew, and the state in force.
+        out += "; calls " + std::to_string(r.calls) + ", primitives " + fmt("%.2f", static_cast<double>(r.primitives) / 1.0e6) + " M, objects " +
+               std::to_string(r.objects) + ", motes " + std::to_string(r.fireflies) + "/" + std::to_string(r.sparkles) + ", precip " +
+               std::to_string(r.precip) + ", state " + std::to_string(r.state);
+    }
+    return out;
 }
 
 std::string band_label(const std::array<double, 5>& edges, std::size_t k) {
@@ -653,6 +677,28 @@ std::string trace_summary_text(const TraceFile& file) {
     const TraceHistogram h = trace_histogram(recs);
     s += band_line("by turn rate (deg/s)", TURN_BANDS, h.turn_frames, h.turn_late, h.turn_own);
     s += band_line("by speed (m/s)", SPEED_BANDS, h.speed_frames, h.speed_late, h.speed_own);
+    // r19: state 0 in full, then the states a worst line names, each as its
+    // changes since the one listed before it.
+    if (!file.states.empty()) {
+        std::vector<std::size_t> named;
+        for (const TraceMetric metric : {TraceMetric::interval, TraceMetric::own}) {
+            for (const TraceIncident& inc : trace_incidents(recs, metric)) {
+                const std::size_t k = recs[inc.worst].state;
+                if (k > 0 && k < file.states.size()) {
+                    named.push_back(k);
+                }
+            }
+        }
+        std::sort(named.begin(), named.end());
+        named.erase(std::unique(named.begin(), named.end()), named.end());
+        s += std::string(TRACE_PREFIX) + "state 0: " + trace_state_text(file.states[0]) + "\n";
+        std::size_t prev = 0;
+        for (const std::size_t k : named) {
+            s += std::string(TRACE_PREFIX) + "state " + std::to_string(k) + " (since state " + std::to_string(prev) + "): " +
+                 trace_state_changes(file.states[prev], file.states[k]) + "\n";
+            prev = k;
+        }
+    }
     return s;
 }
 
@@ -981,6 +1027,89 @@ std::string replay_log_text(const TraceFile& file, const ReplayRun& run) {
         s += "\n";
     }
     return s;
+}
+
+// --- V3D-14 r17 (10.5): state and sample lines ------------------------------------------------
+
+namespace {
+
+std::string per_mille_2(int pm) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%d.%02d", pm / 1000, (pm % 1000) / 10);
+    return buf;
+}
+
+}  // namespace
+
+std::vector<std::pair<std::string, std::string>> trace_state_items(const TraceState& s) {
+    std::vector<std::pair<std::string, std::string>> v;
+    v.emplace_back("quality", "quality " + s.quality);
+    v.emplace_back("lod scale", "lod scale " + per_mille_2(s.lod_scale_pm));
+    v.emplace_back("impostor scale", "impostor scale " + per_mille_2(s.impostor_scale_pm));
+    v.emplace_back("cover radius", "cover radius " + std::to_string(s.cover_radius_m) + " m");
+    v.emplace_back("near radius", "near radius " + std::to_string(s.near_radius_m) + " m");
+    v.emplace_back("far end", "far end " + std::to_string(s.far_end_m) + " m");
+    v.emplace_back("shadows", "shadows " + std::to_string(s.shadow_distance_m) + " m");
+    v.emplace_back("splits", std::to_string(s.shadow_splits) + " splits");
+    v.emplace_back("first", "first " + std::to_string(s.shadow_split1_pm) + " per mille");
+    v.emplace_back("atlas", "atlas " + std::to_string(s.shadow_atlas));
+    v.emplace_back("plant shadows", s.veg_shadows ? "plant shadows" : "no plant shadows");
+    v.emplace_back("ssao", s.ssao ? "ssao" : "no ssao");
+    v.emplace_back("render scale", "render scale " + per_mille_2(s.render_scale_pm) + " set");
+    v.emplace_back("viewport scale", "viewport scale " + fmt("%.2f", s.viewport_scale) + " " + s.scaling_mode);
+    v.emplace_back("msaa", "msaa " + (s.msaa > 0 ? std::to_string(s.msaa) + "x" : std::string("off")));
+    v.emplace_back("screen aa", "screen aa " + s.screen_aa);
+    v.emplace_back("taa", std::string("taa ") + (s.taa ? "on" : "off"));
+    v.emplace_back("eye", "eye " + std::to_string(s.eye_w) + " x " + std::to_string(s.eye_h) + " (" + s.view + ")");
+    v.emplace_back("time", "time " + s.time);
+    v.emplace_back("weather", "weather " + s.weather);
+    v.emplace_back("wind", "wind " + per_mille_2(s.wind_pm));
+    v.emplace_back("motes", "motes " + std::to_string(s.fireflies) + "/" + std::to_string(s.sparkles));
+    v.emplace_back("precip", "precip " + std::to_string(s.precip));
+    return v;
+}
+
+std::string trace_state_text(const TraceState& s) {
+    // "quality vr (the quality's items), eye ..., time ..., ..."
+    const auto items = trace_state_items(s);
+    std::string out = items[0].second + " (";
+    for (std::size_t i = 1; i < items.size(); ++i) {
+        if (items[i].first == "eye") {
+            out += ")";
+        }
+        out += (i == 1 ? "" : ", ") + items[i].second;
+    }
+    return out;
+}
+
+std::string trace_state_changes(const TraceState& before, const TraceState& now) {
+    const auto a = trace_state_items(before);
+    const auto b = trace_state_items(now);
+    std::string out;
+    for (std::size_t i = 0; i < b.size() && i < a.size(); ++i) {
+        if (a[i].second != b[i].second) {
+            out += (out.empty() ? "" : ", ") + b[i].second;
+        }
+    }
+    return out.empty() ? "no change" : out;
+}
+
+void TraceSampleSum::add(const TraceRecord& r) noexcept {
+    ++frames;
+    gpu_us += r.gpu_us;
+    gpu_max_us = std::max<std::uint64_t>(gpu_max_us, r.gpu_us);
+    calls += r.calls;
+    primitives += r.primitives;
+    objects += r.objects;
+}
+
+std::string trace_sample_text(const TraceSampleSum& s) {
+    const double n = s.frames > 0 ? static_cast<double>(s.frames) : 1.0;
+    return "gpu mean " + fmt("%.2f", static_cast<double>(s.gpu_us) / n / 1000.0) + " ms, max " + fmt("%.2f", static_cast<double>(s.gpu_max_us) / 1000.0) +
+           " ms; calls " + std::to_string(static_cast<std::uint64_t>(std::llround(static_cast<double>(s.calls) / n))) + ", primitives " +
+           fmt("%.2f", static_cast<double>(s.primitives) / n / 1.0e6) + " M, objects " +
+           std::to_string(static_cast<std::uint64_t>(std::llround(static_cast<double>(s.objects) / n))) + " (means of " + std::to_string(s.frames) +
+           " frames)";
 }
 
 }  // namespace unmapped::terrain

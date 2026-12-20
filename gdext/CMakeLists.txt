@@ -21,11 +21,19 @@ include(cmake/UnmappedArt.cmake)
 add_library(unmapped_terrain_core STATIC
     src/terrain/terrain_data.cpp
     src/terrain/fly_state.cpp
+    src/terrain/flat_walk.cpp
+    src/terrain/walk_collide.cpp
     src/terrain/ground.cpp
     src/terrain/vegetation.cpp
     src/terrain/placeholder_meshes.cpp
     src/terrain/near_cells.cpp
     src/terrain/look.cpp
+    src/terrain/atmosphere.cpp
+    src/terrain/shadow_fit.cpp
+    src/terrain/moods.cpp
+    src/terrain/motes.cpp
+    src/terrain/wind.cpp
+    src/terrain/weather.cpp
     src/terrain/markers3d.cpp
     src/terrain/detail.cpp
     src/terrain/rock_relief.cpp
@@ -40,6 +48,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/water_edges.cpp
     src/terrain/texture_set.cpp
     src/terrain/species.cpp
+    src/terrain/bog.cpp
     src/terrain/cover.cpp
     src/terrain/pick.cpp
     src/terrain/corruption.cpp
@@ -47,6 +56,7 @@ add_library(unmapped_terrain_core STATIC
     src/terrain/perf.cpp
     src/terrain/stereo_proxy.cpp
     src/terrain/vr_move.cpp
+    src/terrain/vr_walk.cpp
     src/props/prop_room_core.cpp
     src/terrain/frame_trace.cpp
 )
@@ -85,16 +95,26 @@ add_library(unmapped_gdext SHARED
     src/terrain/terrain_preview_pick.cpp
     src/terrain/terrain_preview_perf.cpp
     src/terrain/terrain_preview_vr.cpp
+    src/terrain/terrain_preview_atmosphere.cpp
+    src/terrain/terrain_preview_weather.cpp
+    src/terrain/terrain_preview_motes.cpp
+    src/terrain/terrain_preview_wind.cpp
     src/terrain/terrain_preview_trace.cpp
     src/terrain/terrain_preview_water.cpp
     src/terrain/terrain_preview_crags.cpp
     src/terrain/terrain_preview_foot.cpp
+    src/terrain/terrain_preview_walk.cpp
+    src/terrain/terrain_check_walk.cpp
+    src/terrain/terrain_check_walk_rocks.cpp
+    src/terrain/terrain_check_walk_wood.cpp
     src/terrain/stereo_proxy_interface.cpp
     src/terrain/vr_session.cpp
     src/props/prop_room.cpp
     src/props/prop_room_load.cpp
     src/props/prop_room_check.cpp
     src/terrain/terrain_check_perf.cpp
+    src/terrain/terrain_check_atmosphere.cpp
+    src/terrain/terrain_check_wind.cpp
     src/terrain/terrain_check_models.cpp
     src/terrain/terrain_check_species.cpp
     src/world_file.cpp
@@ -274,7 +294,7 @@ if(UNMAPPED_BUILD_TESTS)
                     "-DTERRAIN3D=${_unmapped_terrain3d_on}"
                     "-DGDEXT_TRACE=$<TARGET_FILE:gdext-trace>"
                     -P "${CMAKE_CURRENT_SOURCE_DIR}/cmake/terrain_check.cmake")
-            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 900 RESOURCE_LOCK godot-run-copy)
+            set_tests_properties(gdext-terrain-check PROPERTIES TIMEOUT 1800 RESOURCE_LOCK godot-run-copy)
             # V3D-11a 6.2: the prop room's check (its own scratch props, the
             # stereo proxy, a scripted grab, hold, LOD cycle, release and reset).
             add_test(NAME gdext-prop-room-check
@@ -310,6 +330,14 @@ if(UNMAPPED_BUILD_TESTS)
         tests/main.cpp
         tests/terrain_data_test.cpp
         tests/fly_state_test.cpp
+        tests/flat_walk_test.cpp
+        tests/walk_collide_test.cpp
+        tests/walk_r3_test.cpp
+        tests/walk_r5_test.cpp
+        tests/walk_r6_test.cpp
+        tests/walk_r9_test.cpp
+        tests/walk_r10_test.cpp
+        tests/walk_r11_test.cpp
         tests/ground_test.cpp
         tests/vegetation_test.cpp
         tests/meshes_test.cpp
@@ -328,6 +356,11 @@ if(UNMAPPED_BUILD_TESTS)
         tests/corruption_test.cpp
         tests/credits_test.cpp
         tests/perf_test.cpp
+        tests/atmosphere_test.cpp
+        tests/motes_test.cpp
+        tests/wind_test.cpp
+        tests/weather_test.cpp
+        tests/shadow_fit_test.cpp
         tests/vr_move_test.cpp
         tests/prop_room_test.cpp
         tests/water_test.cpp
