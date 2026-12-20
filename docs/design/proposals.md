@@ -2997,3 +2997,19 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Q-V3D-14-11: the mist over still water stays where nothing else draws the fog pass (a lake at dawn, dusk or twilight with no mood haze), at its cost of about 0.2 to 0.3 ms.
 - Q-V3D-14-12: plant shadows sway by default; `--wind-shadows off` remains as an option.
 - Paul judged both in the headset and confirmed them to the lead on 2026-12-20 ("they looked good to me"). No world byte and no code changes; the build already behaves this way.
+
+### The digest of 2026-12-20 applied to the design doc; Paul's answers of 2026-12-20
+
+- Applied: the design conversation applied `proposals-digest-2026-12-20.md` and Paul's answers (commits 94ccdb97, 46aba8a4, 50ce4f9c and 64d73ade). `design.md` is current to 2026-12-20.
+- Calendar (Q-D20-1): a year of 210 days in fifteen periods of 14 days, one per god of the pantheon. A period is called a tide and is named for its god. The order is mixed by what each god governs: harvest at harvest time, the war gods in the campaigning season, death and ruin in winter, the creators spread through the year in the order their peoples awoke, and no camp holding more than two tides running. Seasons follow the sun.
+- Constellations (Q-D20-2): all fifteen gods have one, generated from the seed and stored as a derived table. A schema addition, no history change.
+- Favour (Q-D20-3): a creator god's tide favours its people (festivals, warmer receptions, a small edge for a player of that race); a domain god's tide favours its faithful (divine favour refills faster and has a higher cap) and gives a themed bonus to what it governs, such as smithing and enchanting in the craft god's tide. Cults hold rites in their god's tide. Effects are near 10 to 20%, and no quest is locked to a tide.
+- Land moods (Q-D20-4): a derived table of mood sources shaped like `land_mark`, with corrupted, enchanted and hallowed ground, derived with the creatures of place (P6-08a).
+- Blighted waste (Q-D20-5) is evil ground: the dead core of a blight, with the corrupted wood as the ring around it.
+- Clock and weather (Q-D20-6): latitude 52 north; 20 game minutes per real minute, adjustable; weather a fixed function of seed, place and game time; schedules by clock hour, lamps by the sun; about 1.5 ms of the VR frame for atmosphere; visible seasons later, the cheap ones first.
+- Local guilds (Q-D20-7): the player cannot join one as a faction. They give work through townspeople's tasks, and training and prices by town standing.
+- Digest items Paul confirmed: A5.2, A6.1, A6.5, A7.1, the sliver rule of A7.3, A7.6 (as the intended form), A12.1, A12.2, and the faerie veil's behaviour (signs, on the map only once found, a gentle fade in VR, a sign or guide for quests) without the 20 m figure, which is tuning.
+- Dropped from the design doc: the six governing-house names of A7.3. They stay in the kit data as working labels; the titles imply how each people governs its towns, which Paul has not decided.
+- Still open (Q-D20-8, Q-D20-9): the moon and its phases, and which seasonal looks come first.
+- What it means for the build: (a) P6-08a's spec gains the land-mood table beside the creatures of place (a schema bump with that stage); (b) a derived sky table, the constellations and the order of the tides, needs a stage of its own in P6 (the lead proposes P6-08d, after P6-08a; neither changes history); (c) the 3D track's later sky stage reads that table, and its clock moves from one fixed spring day to the 210-day year; (d) the governing-house names are labels in data only, so no text shown to a player should depend on them yet.
+

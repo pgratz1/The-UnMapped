@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 473, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 2, decided 480, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,9 +18,24 @@ None.
 
 ### Not blocking
 
-None.
+| Id | Question | Recommendation | Where |
+| --- | --- | --- | --- |
+| Q-D20-8 | The moon and its phases: is there one moon, how long is its cycle against the 14-day tide, and does it do anything in play? | None yet; needed only when the stage that draws the turning sky is specified | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
+| Q-D20-9 | Which seasonal looks come first (Paul: "visible seasons later, cheap ones first")? | None yet; the 3D track proposes a list when it takes up seasons | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
 
 ## 2. Decided
+
+### The third digest's open questions (answered by Paul in the design conversation, 2026-12-20; design doc at 64d73ade)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-D20-1 | The calendar | None given | A year of 210 days in fifteen periods of 14 days, one per god of the pantheon. A period is a tide, named for its god. Mixed order by what each god governs: harvest at harvest time, war gods in the campaigning season, death and ruin in winter, creators spread through the year in the order their peoples awoke, no camp holding more than two running. Seasons follow the sun | `proposals-digest-2026-12-20.md` Part B, A12.6 |
+| Q-D20-2 | Which gods have a constellation | None given | All fifteen, generated from the seed and stored as a derived table (a schema addition, no history change) | same |
+| Q-D20-3 | What the favour is | None given | A creator god's tide favours its people (festivals, warmer receptions, a small edge for a player of that race); a domain god's tide favours its faithful (divine favour refills faster, higher cap) and gives a themed bonus to what it governs. Cults hold rites in their god's tide. Effects near 10 to 20%; no quest locked to a tide | same |
+| Q-D20-4 | Land moods: a stored layer or a table of sources | None given | A derived table of mood sources shaped like `land_mark`, with corrupted, enchanted and hallowed ground, derived with the creatures of place (P6-08a) | Part B, A12.3 |
+| Q-D20-5 | Blighted waste: evil ground or dead ground | None given | Evil ground: the dead core of a blight, with the corrupted wood as the ring around it | Part B, A12.4 |
+| Q-D20-6 | Clock, sky and weather | None given | Latitude 52 north; 20 game minutes per real minute (adjustable); weather a fixed function of seed, place and game time; schedules by clock hour, lamps by the sun; about 1.5 ms of the VR frame for atmosphere; visible seasons later, cheap ones first | Part B, A12.5 |
+| Q-D20-7 | Can the player join a local guild | Not decided in the digest (A9.1) | No, not as a faction; local guilds give work through townspeople's tasks, and training and prices by town standing | A9.1 |
 
 ### V3D-14 atmosphere and V3D-15 walking on the flat screen (3D track; merged 2026-12-20)
 
