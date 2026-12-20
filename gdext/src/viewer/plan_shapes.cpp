@@ -324,15 +324,15 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
             break;
         }
         case d::PART_STREET: {
-            if (p.use == d::STREET_LINK) {  // P6-08c r5: a road leading in, cased like P6-03's roads
-                const auto w = static_cast<float>(p.width);
+            if (p.use == d::STREET_LINK) {  // P6-08c r5: a track leading in, in the road's brown and width
+                const auto w = static_cast<float>(wi::PLAN_LINK_WIDTH_M);
                 const int a = st.streets ? st.street16 : 8;
                 if (st.street_dotted || !st.streets) {
-                    runs(row, p, poly, wi::PLAN_LINK_CASE, a, w + 2.0F, 0.0F, true, dashed);
                     runs(row, p, poly, wi::PLAN_LINK_CORE, a, w, 0.0F, true, dashed);
                 } else {
-                    line(row, p, poly, wi::PLAN_LINK_CASE, a, w + 2.0F, 0.0F);
                     line(row, p, poly, wi::PLAN_LINK_CORE, a, w, 0.0F);
+                    runs(row, p, poly, wi::PLAN_LINK_DASH, wi::PLAN_LINK_DASH16 * a / 16,
+                         static_cast<float>(wi::PLAN_LINK_DASH_M), 0.0F, true, wi::plan_link_dash);
                 }
                 break;
             }
@@ -357,8 +357,9 @@ void Builder::part_shapes(const PlanRow& row, const PlanPart& p, int decay, cons
         }
         case d::PART_BRIDGE:
             if (p.use == d::STREET_LINK) {  // P6-08c r5: the link's bridge
-                line(row, p, poly, wi::PLAN_LINK_BRIDGE_CASE, 16, static_cast<float>(p.width) + 2.0F, 0.0F);
-                line(row, p, poly, wi::PLAN_LINK_CORE, 16, static_cast<float>(p.width), 0.0F);
+                line(row, p, poly, wi::PLAN_LINK_BRIDGE_CASE, 16, static_cast<float>(wi::PLAN_LINK_WIDTH_M) + 2.0F,
+                     0.0F);
+                line(row, p, poly, wi::PLAN_LINK_CORE, 16, static_cast<float>(wi::PLAN_LINK_WIDTH_M), 0.0F);
                 break;
             }
             line(row, p, poly, wi::PLAN_BRIDGE, 16, static_cast<float>(p.width), 0.0F);

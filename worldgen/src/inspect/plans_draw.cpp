@@ -814,15 +814,14 @@ Drawn draw_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::
         }
     });
     pass(derive::PART_STREET, [&](const PlanPart& p) {
-        if (p.use == derive::STREET_LINK) {  // P6-08c r5: a road leading in, cased like P6-03's roads
+        if (p.use == derive::STREET_LINK) {  // P6-08c r5: a track leading in, in the road's brown and width
             const std::vector<PlanVec> pts = to_vecs(p.points);
             const std::int64_t a = st.streets ? st.street16 : 8;
             if (st.street_dotted || !st.streets) {
-                cv.line(pts, p.width + 2, PLAN_LINK_CASE, a, dashed);
-                cv.line(pts, p.width, PLAN_LINK_CORE, a, dashed);
+                cv.line(pts, PLAN_LINK_WIDTH_M, PLAN_LINK_CORE, a, dashed);
             } else {
-                cv.line(pts, p.width + 2, PLAN_LINK_CASE, a, every);
-                cv.line(pts, p.width, PLAN_LINK_CORE, a, every);
+                cv.line(pts, PLAN_LINK_WIDTH_M, PLAN_LINK_CORE, a, every);
+                cv.line(pts, PLAN_LINK_DASH_M, PLAN_LINK_DASH, PLAN_LINK_DASH16 * a / 16, plan_link_dash);
             }
             return;
         }
@@ -847,8 +846,8 @@ Drawn draw_plan(const PlanIndex& index, std::int64_t plan, std::span<const std::
     });
     pass(derive::PART_BRIDGE, [&](const PlanPart& p) {
         if (p.use == derive::STREET_LINK) {  // P6-08c r5: the link's bridge, a road bridge of P6-03
-            cv.line(to_vecs(p.points), p.width + 2, PLAN_LINK_BRIDGE_CASE, 16, every);
-            cv.line(to_vecs(p.points), p.width, PLAN_LINK_CORE, 16, every);
+            cv.line(to_vecs(p.points), PLAN_LINK_WIDTH_M + 2, PLAN_LINK_BRIDGE_CASE, 16, every);
+            cv.line(to_vecs(p.points), PLAN_LINK_WIDTH_M, PLAN_LINK_CORE, 16, every);
             return;
         }
         cv.line(to_vecs(p.points), p.width, BRIDGE, 16, every);
@@ -1056,8 +1055,10 @@ PlanPicture render_plan_picture(const PlanIndex& index, std::int64_t plan, std::
                 frame(sx, sy, box, box, 1, PLAN_LOT_OUTLINE);
                 break;
             case PlanSwatch::cased:
-                rect(sx, sy + 2 * f, box, 4 * f, PLAN_LINK_CASE, 16);
                 rect(sx, sy + 3 * f, box, 2 * f, PLAN_LINK_CORE, 16);
+                for (std::int64_t x = 0; x + 2 * f <= box; x += 6 * f) {
+                    rect(sx + x, sy + 3 * f + f / 2, 2 * f, f > 1 ? f : 1, PLAN_LINK_DASH, PLAN_LINK_DASH16);
+                }
                 break;
             case PlanSwatch::cross:
                 for (std::int64_t t = 0; t < box; ++t) {

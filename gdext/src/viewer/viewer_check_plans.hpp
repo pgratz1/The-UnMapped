@@ -40,7 +40,7 @@ class ViewerScreen;
 // tunnels 2 screen pixels wide at zoom 12 and 48. P6-08c r5: U16 also wants
 // the hold's footprint edge in its form's colour; U17 a moved plan with a
 // link names ", moved <d> m" and "; link" at its marker cell, draws the link
-// cased (PLAN_LINK_CASE under PLAN_LINK_CORE) and its box frames the anchor
+// as a road (PLAN_LINK_CORE at PLAN_LINK_WIDTH_M with PLAN_LINK_DASH dashes) and its box frames the anchor
 // (fails with --expect-link); a steep plan draws its contour rings.
 void check_plans(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 

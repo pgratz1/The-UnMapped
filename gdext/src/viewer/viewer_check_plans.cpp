@@ -614,8 +614,8 @@ void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, 
     }
     // U17 (P6-08c r5): a moved plan (sliver 1 to 4) with a link: the
     // settlement's marker cell (the anchor) names the plan with ", moved <d>
-    // m" and "; link"; the link is drawn as a road leading in (a casing in
-    // PLAN_LINK_CASE 2 m wider than a core in PLAN_LINK_CORE); the plan's box
+    // m" and "; link"; the link is drawn as a track leading in (a core in
+    // PLAN_LINK_CORE at PLAN_LINK_WIDTH_M, the road's, with PLAN_LINK_DASH dashes); the plan's box
     // frames the anchor. A steep plan (sliver 2), when there is one, draws its
     // three contour rings.
     {
@@ -641,8 +641,15 @@ void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, 
                            sh.colour.b == c.b && std::abs(sh.width_m - w) < 0.01F;
                 });
             };
-            const auto lw = static_cast<float>(lk->width);
-            const bool cased = drawn(wi::PLAN_LINK_CASE, lw + 2.0F) && drawn(wi::PLAN_LINK_CORE, lw);
+            const auto lw = static_cast<float>(wi::PLAN_LINK_WIDTH_M);
+            // A ruin draws the link dotted (several core runs) and without dashes.
+            const auto core_runs = std::count_if(shapes.begin(), shapes.end(), [&](const PlanShape& sh) {
+                return sh.plan == moved->id && sh.seq == lk->seq && sh.part_kind == d::PART_STREET &&
+                       sh.colour.r == wi::PLAN_LINK_CORE.r && sh.colour.g == wi::PLAN_LINK_CORE.g &&
+                       sh.colour.b == wi::PLAN_LINK_CORE.b && std::abs(sh.width_m - lw) < 0.01F;
+            });
+            const bool cased = drawn(wi::PLAN_LINK_CORE, lw) &&
+                               (drawn(wi::PLAN_LINK_DASH, static_cast<float>(wi::PLAN_LINK_DASH_M)) || core_runs >= 2);
             const wi::PlanBox box = wi::plan_box(*moved, own);
             const std::int64_t ax = 16 * std::int64_t{moved->anchor_x} + 8, ay = 16 * std::int64_t{moved->anchor_y} + 8;
             const bool framed = box.x0 <= ax - 48 && box.y0 <= ay - 48 && box.x0 + box.side >= ax + 48 &&
@@ -650,7 +657,7 @@ void check_plans_p608c(ViewerScreen& screen, const ViewerCheckOptions& options, 
             expect(named && cased && framed,
                    "U17 moved plan p" + to_godot(id) + " (sliver " + to_godot(std::to_string(moved->sliver)) +
                        "): hover names '" + to_godot(want) + "' and '; link' (" + (named ? "yes" : "no") +
-                       "), link cased (" + (cased ? "yes" : "no") + "), box frames the anchor (" +
+                       "), link drawn as a road, dashed or dotted (" + (cased ? "yes" : "no") + "), box frames the anchor (" +
                        (framed ? "yes" : "no") + "): " + to_godot(text));
         }
         const wi::PlanRow* steep = nullptr;

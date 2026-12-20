@@ -257,14 +257,24 @@ inline constexpr Rgb PLAN_PLOT_GOV{160, 70, 55}, PLAN_PLOT_GUILD_HALL{175, 135, 
 inline constexpr Rgb PLAN_GOVERNING_EDGE{30, 20, 15}, PLAN_VEIL{150, 70, 170}, PLAN_VEIL_WELCOME{190, 140, 210};
 inline constexpr Rgb PLAN_RUIN_VIOLENT{170, 40, 30}, PLAN_RUIN_BLIGHT{110, 130, 60}, PLAN_RUIN_LEFT{110, 110, 110};
 // P6-08c r5 (drawing of the sliver rule): the link street (street and
-// bridge use 8) is a road leading in, in the road style of P6-03 at its
-// street width: a core in PLAN_LINK_CORE over a casing 2 m wider in
-// PLAN_LINK_CASE (PLAN_LINK_BRIDGE_CASE on a bridge). It is drawn also in a
-// ruin (at street16, or 8/16 dotted where the streets are gone). A steep plan
+// bridge use 8) is a track leading in, drawn like the traced road outside a
+// plan (legend row "road"): PLAN_LINK_WIDTH_M (4 m, the road's width) in
+// PLAN_LINK_CORE (= PLAN_ROAD), with small dark dashes along its middle
+// (1 m wide in PLAN_LINK_DASH at PLAN_LINK_DASH16, 2 m on and 6 m off) that
+// tell it from a road; on a bridge, a casing 2 m wider in
+// PLAN_LINK_BRIDGE_CASE under the core, no dashes. It is drawn also in a ruin
+// (at street16, or 8/16 dotted where the streets are gone, without dashes).
+// A steep plan
 // (sliver 2) carries the contour rings of plan_steep_rings, thin and dashed in
 // PLAN_STEEP; a hill or mountain dwarf hold (form 1, 2) has its footprint
 // edged 2 px in PLAN_HOLD_HILL or PLAN_HOLD_MOUNTAIN.
-inline constexpr Rgb PLAN_LINK_CORE{250, 236, 196}, PLAN_LINK_CASE{58, 34, 16}, PLAN_LINK_BRIDGE_CASE{24, 20, 18};
+inline constexpr Rgb PLAN_LINK_CORE = PLAN_ROAD, PLAN_LINK_DASH{58, 34, 16}, PLAN_LINK_BRIDGE_CASE{24, 20, 18};
+inline constexpr std::int64_t PLAN_LINK_WIDTH_M = 4, PLAN_LINK_DASH_M = 1;
+inline constexpr int PLAN_LINK_DASH16 = 10;
+// The link's dash pattern over its 1 m samples: 2 on, 6 off.
+[[nodiscard]] constexpr bool plan_link_dash(std::int64_t i) noexcept {
+    return i >= 0 && i % 8 < 2;
+}
 inline constexpr Rgb PLAN_STEEP{230, 205, 135}, PLAN_HOLD_HILL{95, 130, 50}, PLAN_HOLD_MOUNTAIN{75, 85, 135};
 inline constexpr int PLAN_STEEP_ALPHA16 = 12, PLAN_HOLD_EDGE16 = 14;
 // The edge colour of a hold of form 1 or 2 (PLAN_OUTLINE otherwise).
@@ -328,7 +338,7 @@ struct PlanLegendRow {
 // 8.5 (d): how a legend row's swatch is drawn: a filled box, a 2 px line
 // across the box, an outlined box with a light fill (things below ground), an
 // outlined box (veil rings), a hatched box (guild halls) or a cross (the ruin mark).
-// P6-08c r5: cased, a line in PLAN_LINK_CORE over a wider one in PLAN_LINK_CASE (the link).
+// P6-08c r5: cased, the link: a line in PLAN_LINK_CORE (the road colour) with small PLAN_LINK_DASH dashes.
 enum class PlanSwatch : std::uint8_t { fill = 0, line = 1, below = 2, ring = 3, hatch = 4, cross = 5, cased = 6 };
 struct PlanPanelRow {
     std::string label;

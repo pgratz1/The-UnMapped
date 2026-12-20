@@ -162,3 +162,6 @@ Runs (`linux-gcc-release` with the extension and Terrain3D, loaded machine): `ct
 Pictures: `~/.cache/the-unmapped/out/p6-08c/viewer2/png/s<seed>-<settlement>.png` at scale 4 (the eight plans of 12.4).
 
 Weak points: the square box of a far-moved plan is mostly empty map (40/67: 1272 px for a 79 m plan); the legend panel may cover the link's outer end (32/123); the steep rings are concentric about C and say nothing of which way the ground falls; no check world holds a link bridge.
+
+- Critic F2 (link reads as a glitch): the link street is now drawn like the traced road outside a plan, 4 m (`PLAN_LINK_WIDTH_M`) in `PLAN_ROAD` brown with small dark dashes along its middle (`PLAN_LINK_DASH`, 1 m, 2 on 6 off); in a ruin it is dotted with no dashes; a link bridge keeps a dark casing 2 m wider. Same in `render --plan`, its legend swatch and the viewer.
+- U17 now wants the link's core at road width and either its dashes or, in a ruin, several dotted core runs; it passes on the check worlds, and `world-hashes.sh expect` holds every case (no world byte moved).
