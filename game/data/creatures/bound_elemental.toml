@@ -1,0 +1,14 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.bound_elemental]
+name = "Bound elemental"
+plural = "bound elementals"
+noun = "an elemental bound by a caster long dead"
+nature = "construct"
+temper = "hostile"
+might = 2500
+group_min = 1
+group_max = 1
+places = [
+    { anchor = "tower", weight = 700 },
+    { anchor = "fortress", weight = 300, prize = ["staff"] },
+]

@@ -1,0 +1,15 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.forsaken_warden]
+name = "Forsaken warden"
+plural = "forsaken wardens"
+noun = "a warden its god left behind"
+nature = "holy"
+temper = "wary"
+might = 2500
+group_min = 1
+group_max = 1
+places = [
+    { anchor = "temple", weight = 500, camp = "not_evil", prize = ["relic", "offerings"] },
+    { anchor = "shrine", weight = 400, camp = "good", profane = "no" },
+    { anchor = "wild", weight = 100, mood = "hallowed", min_cells = 4 },
+]

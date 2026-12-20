@@ -25,7 +25,7 @@ namespace worldgen::db {
 
 // The schema version (P0-02 5.2 rule 1). Written to PRAGMA user_version
 // and meta.schema_version; a reader supports exactly this version.
-inline constexpr std::int64_t SCHEMA_VERSION = 32;  // P6-08c 15.2: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road))))))
+inline constexpr std::int64_t SCHEMA_VERSION = 33;  // P6-08a 13.1: tables land_mood, creature_kind, creature_rule, creature_place (P6-08c at 32: plan_kit gains 19 kit character columns, site_plan gains veil and veil_welcome (P6-08b at 31: plan_kit gains lot_w, lot_d, civic, tunnel (P6-08 at 30: tables plan_kit, site_plan, plan_part (P6-07a at 29: table rock_district (P6-07 at 28: tables quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param (P6-06a at 27: road.trace 4 ferry, land_mark.strength of M6 and M9, no DDL change (P6-06 at 26: table spellbook; P6-04a at 25: table dungeon_prize; P6-05 at 24: table land_mark; P6-04 at 23: tables derived_site, site_layout, dungeon, event_site; P6-03 at 22: table road)))))))
 
 // PRAGMA application_id of every world file: 0x554E4D50, ASCII "UNMP"
 // (P0-02 4.2, header offset 68 in 6.1).
@@ -443,6 +443,34 @@ inline constexpr std::string_view PLAN_KIT_TABLE = "plan_kit";
 inline constexpr std::string_view SITE_PLAN_TABLE = "site_plan";
 inline constexpr std::string_view PLAN_PART_TABLE = "plan_part";
 
+// DDL of the tables of P6-08a 13.1 (schema version 33), executed after
+// plan_part in this order: land_mood (stage moods), creature_kind,
+// creature_rule and creature_place (stage creatures).
+inline constexpr std::string_view DDL_LAND_MOOD =
+    "CREATE TABLE land_mood (id INTEGER PRIMARY KEY, mood INTEGER NOT NULL, source INTEGER NOT NULL, parent INTEGER "
+    "NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, radius INTEGER NOT NULL, core INTEGER "
+    "NOT NULL, ground INTEGER NOT NULL, from_year INTEGER NOT NULL, to_year INTEGER, event INTEGER NOT NULL, cause "
+    "INTEGER NOT NULL, strength INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_CREATURE_KIND =
+    "CREATE TABLE creature_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, plural TEXT "
+    "NOT NULL, noun TEXT NOT NULL, nature INTEGER NOT NULL, temper INTEGER NOT NULL, might INTEGER NOT NULL, "
+    "group_min INTEGER NOT NULL, group_max INTEGER NOT NULL, world_max INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view DDL_CREATURE_RULE =
+    "CREATE TABLE creature_rule (kind INTEGER NOT NULL, seq INTEGER NOT NULL, anchor INTEGER NOT NULL, weight INTEGER "
+    "NOT NULL, biomes INTEGER NOT NULL, height_min INTEGER NOT NULL, height_max INTEGER NOT NULL, rock INTEGER NOT "
+    "NULL, timber_min INTEGER NOT NULL, water INTEGER NOT NULL, mood INTEGER NOT NULL, focus INTEGER NOT NULL, camp "
+    "INTEGER NOT NULL, profane INTEGER NOT NULL, prize INTEGER NOT NULL, strength_min INTEGER NOT NULL, min_cells "
+    "INTEGER NOT NULL, PRIMARY KEY (kind, seq)) STRICT, WITHOUT ROWID";
+inline constexpr std::string_view DDL_CREATURE_PLACE =
+    "CREATE TABLE creature_place (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, role INTEGER NOT NULL, anchor "
+    "INTEGER NOT NULL, rule INTEGER NOT NULL, site INTEGER NOT NULL, ref INTEGER NOT NULL, region INTEGER NOT NULL, x "
+    "INTEGER NOT NULL, y INTEGER NOT NULL, count INTEGER NOT NULL, event INTEGER NOT NULL, mood INTEGER NOT NULL, "
+    "floor INTEGER NOT NULL) STRICT";
+inline constexpr std::string_view LAND_MOOD_TABLE = "land_mood";
+inline constexpr std::string_view CREATURE_KIND_TABLE = "creature_kind";
+inline constexpr std::string_view CREATURE_RULE_TABLE = "creature_rule";
+inline constexpr std::string_view CREATURE_PLACE_TABLE = "creature_place";
+
 // The DDL statements in execution order (P0-02 5.4, section 6 step 2;
 // schema 7: meta, layer, pass, biome, climate, region, region_border,
 // region_biome, race, race_biome, culture, god, age, then the thirteen
@@ -454,8 +482,8 @@ inline constexpr std::string_view PLAN_PART_TABLE = "plan_part";
 // derived_site, site_layout, dungeon, event_site; schema 24: then land_mark;
 // schema 25: then dungeon_prize; schema 26: then spellbook; schema 28: then
 // quest_template, quest_template_param, chronicle, quest_hook, quest_hook_param;
-// schema 29: then rock_district; schema 30: then plan_kit, site_plan, plan_part).
-inline constexpr std::array<std::string_view, 58> DDL_STATEMENTS = {
+// schema 29: then rock_district; schema 30: then plan_kit, site_plan, plan_part; schema 33: then land_mood, creature_kind, creature_rule, creature_place).
+inline constexpr std::array<std::string_view, 62> DDL_STATEMENTS = {
     DDL_META,           DDL_LAYER,           DDL_PASS,
     DDL_BIOME,          DDL_CLIMATE,         DDL_REGION,
     DDL_REGION_BORDER,  DDL_REGION_BIOME,    DDL_RACE,
@@ -475,7 +503,8 @@ inline constexpr std::array<std::string_view, 58> DDL_STATEMENTS = {
     DDL_SPELLBOOK,      DDL_QUEST_TEMPLATE,  DDL_QUEST_TEMPLATE_PARAM,
     DDL_CHRONICLE,      DDL_QUEST_HOOK,      DDL_QUEST_HOOK_PARAM,
     DDL_ROCK_DISTRICT,  DDL_PLAN_KIT,        DDL_SITE_PLAN,
-    DDL_PLAN_PART};
+    DDL_PLAN_PART,      DDL_LAND_MOOD,       DDL_CREATURE_KIND,
+    DDL_CREATURE_RULE,  DDL_CREATURE_PLACE};
 
 
 // --- meta keys (P0-02 5.5) --------------------------------------------------

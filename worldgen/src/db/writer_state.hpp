@@ -70,6 +70,10 @@ struct HistoryKeys {
     std::int64_t plan_kit = 0;  // schema 30 (P6-08)
     std::int64_t site_plan = 0;
     Pair plan_part{0, 0};
+    std::int64_t land_mood = 0;  // schema 33 (P6-08a)
+    std::int64_t creature_kind = 0;
+    Pair creature_rule{0, 0};
+    std::int64_t creature_place = 0;
 };
 
 struct WriterState {

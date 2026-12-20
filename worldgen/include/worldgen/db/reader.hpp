@@ -286,5 +286,10 @@ private:
 [[nodiscard]] Result<std::vector<PlanKitRow>> read_plan_kit_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<SitePlanRow>> read_site_plan_rows(const WorldReader& world);
 [[nodiscard]] Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world);
+// Schema 33 (P6-08a 13.1): the four tables in their row order.
+[[nodiscard]] Result<std::vector<LandMoodTableRow>> read_land_mood_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<CreatureKindTableRow>> read_creature_kind_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<CreatureRuleTableRow>> read_creature_rule_rows(const WorldReader& world);
+[[nodiscard]] Result<std::vector<CreaturePlaceTableRow>> read_creature_place_rows(const WorldReader& world);
 
 }  // namespace worldgen::db

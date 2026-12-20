@@ -1,0 +1,345 @@
+// P6-08a 14.2, 14.3: CreatureIndex and creature_why_text.
+
+#include "worldgen/inspect/creature_index.hpp"
+
+#include <algorithm>
+#include <cstdint>
+#include <memory>
+#include <new>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include "inspect/derived_world.hpp"
+#include "derive/marks_internal.hpp"
+#include "worldgen/core/error.hpp"
+#include "worldgen/db/schema.hpp"
+#include "worldgen/derive/creatures.hpp"
+#include "worldgen/derive/moods.hpp"
+#include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/history/timeline.hpp"
+#include "worldgen/inspect/land_mood_index.hpp"
+#include "worldgen/stages/elevation.hpp"
+
+namespace worldgen::inspect {
+
+namespace {
+
+template <std::size_t N>
+std::string_view word_at(const std::array<std::string_view, N>& w, int code) {
+    return code >= 1 && static_cast<std::size_t>(code) <= N ? w[static_cast<std::size_t>(code - 1)] : std::string_view{};
+}
+
+std::string num(std::int64_t v) {
+    return db::format_i64(v);
+}
+
+}  // namespace
+
+std::string_view creature_nature_word(int nature) noexcept {
+    return word_at(derive::creature_nature_words(), nature);
+}
+std::string_view creature_temper_word(int temper) noexcept {
+    return word_at(derive::creature_temper_words(), temper);
+}
+std::string_view creature_anchor_word(int anchor) noexcept {
+    return word_at(derive::creature_anchor_words(), anchor);
+}
+std::string_view creature_role_word(int role) noexcept {
+    return word_at(derive::creature_role_words(), role);
+}
+
+db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, const history::LoadedHistory* history,
+                                              const SiteIndex* sites, const LandMoodIndex* /*moods*/,
+                                              const RoadIndex* /*roads*/, const RockIndex* /*rock*/,
+                                              const PlanIndex* /*plans*/) {
+    try {
+        // 15.2: land_mood_tables_problem first.
+        {
+            db::Result<LandMoodIndex> lm = LandMoodIndex::load(world, history, sites, nullptr);
+            if (!lm.ok()) {
+                return lm.error();
+            }
+        }
+        db::Result<std::vector<db::CreatureKindTableRow>> kinds = db::read_creature_kind_rows(world);
+        if (!kinds.ok()) {
+            return kinds.error();
+        }
+        db::Result<std::vector<db::CreatureRuleTableRow>> rules = db::read_creature_rule_rows(world);
+        if (!rules.ok()) {
+            return rules.error();
+        }
+        db::Result<std::vector<db::CreaturePlaceTableRow>> places = db::read_creature_place_rows(world);
+        if (!places.ok()) {
+            return places.error();
+        }
+        const std::vector<std::string> stages = world.stages();
+        const auto ran = [&stages](std::string_view s) { return std::find(stages.begin(), stages.end(), s) != stages.end(); };
+        derive::CreatureCheckWorld w;
+        w.n = static_cast<std::int32_t>(world.map_size());
+        w.creatures_ran = ran("creatures");
+        w.moods_ran = ran("moods");
+        if (w.creatures_ran) {
+            w.meta = derive::creatures_meta_from([&world](const std::string& key) { return world.meta(key); });
+            if (w.meta.bad_key) {
+                return db::Error{db::ErrorCode::meta_value_invalid,
+                                 "world file has no valid meta key '" + *w.meta.bad_key + "' (stage creatures)"};
+            }
+        }
+        const bool any = !kinds.value().empty() || !rules.value().empty() || !places.value().empty();
+        if (any && history == nullptr) {
+            return db::Error{db::ErrorCode::corrupt_layer, "creature: the tables have rows but no history was given"};
+        }
+        auto dw = std::make_unique<detail::DerivedWorld>();
+        std::optional<derive::CreaturesInput> input;
+        const bool loaded = history != nullptr && (any || (w.creatures_ran && w.moods_ran));
+        if (loaded) {
+            if (const std::optional<db::Error> e = detail::load_derived_world(world, *history, true, *dw)) {
+                return *e;
+            }
+            input = detail::creatures_input_of(*dw, *history, kinds.value(), rules.value());
+        }
+        if (const std::optional<std::string> bad = derive::creature_tables_problem(
+                kinds.value(), rules.value(), places.value(), w, input ? &*input : nullptr)) {
+            return db::Error{db::ErrorCode::corrupt_layer, *bad};
+        }
+        CreatureIndex ix;
+        ix.has_creatures_ = w.creatures_ran;
+        for (const db::CreatureKindTableRow& k : kinds.value()) {
+            ix.kinds_.push_back(CreatureKindRow{k.id, k.key, k.name, k.plural, k.noun, static_cast<int>(k.nature),
+                                                static_cast<int>(k.temper), k.might, static_cast<int>(k.group_min),
+                                                static_cast<int>(k.group_max), static_cast<int>(k.world_max)});
+        }
+        for (const db::CreatureRuleTableRow& r : rules.value()) {
+            ix.rules_.push_back(CreatureRuleRow{
+                r.kind, static_cast<int>(r.seq), static_cast<int>(r.anchor), static_cast<int>(r.weight), r.biomes,
+                static_cast<int>(r.height_min), static_cast<int>(r.height_max), static_cast<int>(r.rock),
+                static_cast<int>(r.timber_min), static_cast<int>(r.water), static_cast<int>(r.mood),
+                static_cast<int>(r.focus), static_cast<int>(r.camp), static_cast<int>(r.profane), r.prize,
+                r.strength_min, static_cast<int>(r.min_cells)});
+        }
+        for (const db::CreaturePlaceTableRow& p : places.value()) {
+            ix.places_.push_back(CreaturePlaceRow{p.id, p.kind, static_cast<int>(p.role), static_cast<int>(p.anchor),
+                                                  static_cast<int>(p.rule), p.site, p.ref, p.region,
+                                                  static_cast<std::int32_t>(p.x), static_cast<std::int32_t>(p.y),
+                                                  static_cast<int>(p.count), p.event, p.mood, static_cast<int>(p.floor)});
+        }
+        if (loaded) {
+            ix.dungeons_ = dw->dungeons;
+            const derive::marks_detail::MarkFacts facts(dw->marks_input);
+            for (const CreaturePlaceRow& p : ix.places_) {
+                CreaturePlaceText t;
+                const std::size_t c = static_cast<std::size_t>(p.y) * static_cast<std::size_t>(dw->n) +
+                                      static_cast<std::size_t>(p.x);
+                const db::BiomeRow* b = derive::marks_detail::by_id(std::span<const db::BiomeRow>(dw->biomes),
+                                                                    std::int64_t{dw->biome[c]});
+                t.biome = b != nullptr ? b->name : std::string();
+                const std::int64_t mm = worldgen::height_mm(std::int32_t{dw->elevation[c]});
+                t.height_m = static_cast<int>(mm >= 0 ? mm / 1000 : -((-mm + 999) / 1000));
+                if (dw->rock_cells[c] != 0U) {
+                    const db::RockDistrictTableRow* d = derive::marks_detail::by_id(
+                        std::span<const db::RockDistrictTableRow>(dw->districts), std::int64_t{dw->district[c]});
+                    t.rock = d != nullptr ? static_cast<int>(d->character) + 1 : 0;
+                }
+                if (p.role == derive::ROLE_SUCCESSOR) {
+                    const auto it = std::lower_bound(ix.dungeons_.begin(), ix.dungeons_.end(), p.site,
+                                                     [](const db::DungeonTableRow& d, std::int64_t s) { return d.site < s; });
+                    if (it != ix.dungeons_.end() && it->site == p.site) {
+                        if (it->inhabitant_type == 6) {
+                            const db::BeastRow* be = derive::marks_detail::by_id(
+                                std::span<const db::BeastRow>(history->tables.beasts), it->inhabitant);
+                            t.after = be != nullptr ? be->plural : std::string();
+                        } else if (it->inhabitant_type == 7) {
+                            const db::MonsterKindRow* mk = derive::marks_detail::by_id(
+                                std::span<const db::MonsterKindRow>(history->tables.monster_kinds), it->inhabitant);
+                            t.after = mk != nullptr ? mk->noun : std::string();
+                        }
+                    }
+                }
+                if (p.anchor == derive::ANCHOR_SHRINE) {
+                    for (const db::SiteRow& s : history->tables.sites) {
+                        if (s.id == p.site) {
+                            const db::EventRow* e = facts.event(s.origin_event);
+                            t.profane = e != nullptr ? static_cast<int>(facts.value(*e, "profane")) : 0;
+                        }
+                    }
+                }
+                ix.texts_.push_back(std::move(t));
+            }
+        }
+        return ix;
+    } catch (const std::bad_alloc&) {
+        return db::Error{db::ErrorCode::out_of_memory, "out of memory while reading the creatures"};
+    } catch (const FatalError& e) {
+        return db::Error{db::ErrorCode::corrupt_layer, std::string("creature: ") + e.what()};
+    }
+}
+
+CreatureIndex CreatureIndex::from_rows(std::vector<CreatureKindRow> kinds, std::vector<CreatureRuleRow> rules,
+                                       std::vector<CreaturePlaceRow> places, std::vector<db::DungeonTableRow> dungeons) {
+    CreatureIndex ix;
+    std::stable_sort(kinds.begin(), kinds.end(), [](const auto& a, const auto& b) { return a.id < b.id; });
+    std::stable_sort(rules.begin(), rules.end(),
+                     [](const auto& a, const auto& b) { return std::make_pair(a.kind, a.seq) < std::make_pair(b.kind, b.seq); });
+    std::stable_sort(places.begin(), places.end(), [](const auto& a, const auto& b) { return a.id < b.id; });
+    std::stable_sort(dungeons.begin(), dungeons.end(), [](const auto& a, const auto& b) { return a.site < b.site; });
+    ix.has_creatures_ = true;
+    ix.kinds_ = std::move(kinds);
+    ix.rules_ = std::move(rules);
+    ix.places_ = std::move(places);
+    ix.dungeons_ = std::move(dungeons);
+    return ix;
+}
+
+const CreatureKindRow* CreatureIndex::kind(std::int64_t id) const noexcept {
+    const auto it = std::lower_bound(kinds_.begin(), kinds_.end(), id,
+                                     [](const CreatureKindRow& r, std::int64_t v) { return r.id < v; });
+    return it != kinds_.end() && it->id == id ? &*it : nullptr;
+}
+
+std::vector<const CreatureRuleRow*> CreatureIndex::rules_of(std::int64_t kind) const {
+    std::vector<const CreatureRuleRow*> out;
+    for (const CreatureRuleRow& r : rules_) {
+        if (r.kind == kind) {
+            out.push_back(&r);
+        }
+    }
+    return out;
+}
+
+const CreatureRuleRow* CreatureIndex::rule(std::int64_t kind, int seq) const noexcept {
+    for (const CreatureRuleRow& r : rules_) {
+        if (r.kind == kind && r.seq == seq) {
+            return &r;
+        }
+    }
+    return nullptr;
+}
+
+const CreaturePlaceRow* CreatureIndex::place(std::int64_t id) const noexcept {
+    const auto it = std::lower_bound(places_.begin(), places_.end(), id,
+                                     [](const CreaturePlaceRow& r, std::int64_t v) { return r.id < v; });
+    return it != places_.end() && it->id == id ? &*it : nullptr;
+}
+
+const CreaturePlaceRow* CreatureIndex::of_site(std::int64_t site) const noexcept {
+    if (site == 0) {
+        return nullptr;
+    }
+    for (const CreaturePlaceRow& p : places_) {
+        if (p.site == site) {
+            return &p;
+        }
+    }
+    return nullptr;
+}
+
+std::vector<std::int64_t> CreatureIndex::at_cell(std::int32_t x, std::int32_t y) const {
+    std::vector<std::int64_t> out;
+    for (const CreaturePlaceRow& p : places_) {
+        if (p.x == x && p.y == y) {
+            out.push_back(p.id);
+        }
+    }
+    return out;
+}
+
+std::vector<std::int64_t> CreatureIndex::in_region(std::int64_t region) const {
+    std::vector<std::int64_t> out;
+    for (const CreaturePlaceRow& p : places_) {
+        if (p.region == region) {
+            out.push_back(p.id);
+        }
+    }
+    return out;
+}
+
+std::vector<std::int64_t> CreatureIndex::of_kind(std::int64_t kind) const {
+    std::vector<std::int64_t> out;
+    for (const CreaturePlaceRow& p : places_) {
+        if (p.kind == kind) {
+            out.push_back(p.id);
+        }
+    }
+    return out;
+}
+
+const CreaturePlaceText* CreatureIndex::place_text(std::int64_t id) const noexcept {
+    return id >= 1 && static_cast<std::size_t>(id) <= texts_.size() ? &texts_[static_cast<std::size_t>(id - 1)] : nullptr;
+}
+
+Occupant CreatureIndex::occupant_of(std::int64_t site) const {
+    const CreaturePlaceRow* p = of_site(site);
+    if (p != nullptr && (p->role == derive::ROLE_TENANT || p->role == derive::ROLE_SUCCESSOR)) {
+        return Occupant{8, p->id};
+    }
+    const auto it = std::lower_bound(dungeons_.begin(), dungeons_.end(), site,
+                                     [](const db::DungeonTableRow& d, std::int64_t s) { return d.site < s; });
+    if (it != dungeons_.end() && it->site == site && it->inhabitant_type != 0) {
+        return Occupant{static_cast<int>(it->inhabitant_type), it->inhabitant};
+    }
+    return Occupant{};
+}
+
+std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& /*sites*/, const LandMoodIndex& moods,
+                              const CreaturePlaceRow& p) {
+    const CreatureKindRow* k = creatures.kind(p.kind);
+    const CreatureRuleRow* r = creatures.rule(p.kind, p.rule);
+    if (k == nullptr || r == nullptr) {
+        return "";
+    }
+    const CreaturePlaceText* t = creatures.place_text(p.id);
+    std::string out = num(p.count) + " " + (p.count == 1 ? k->name : k->plural) + " (" +
+                      std::string(creature_temper_word(k->temper)) + "), ";
+    const std::string site = "s" + num(p.site);
+    switch (p.anchor) {
+        case derive::ANCHOR_BATTLEFIELD: out += "on the battlefield of e" + num(p.event); break;
+        case derive::ANCHOR_BARROW: out += "at the barrow " + site; break;
+        case derive::ANCHOR_TOMB: out += "at the tomb " + site; break;
+        case derive::ANCHOR_FORTRESS: out += "in the fallen fortress " + site; break;
+        case derive::ANCHOR_MINE: out += "in the abandoned mine " + site; break;
+        case derive::ANCHOR_LAIR: out += "in the empty lair " + site; break;
+        case derive::ANCHOR_DEN: out += "in the den " + site; break;
+        case derive::ANCHOR_TEMPLE: out += "in the fallen temple " + site; break;
+        case derive::ANCHOR_SANCTUM: out += "in the sanctum " + site; break;
+        case derive::ANCHOR_SHRINE:
+            out += std::string("at the ") + (t != nullptr && t->profane != 0 ? "profane" : "sacred") + " shrine " + site;
+            break;
+        case derive::ANCHOR_TOWER: out += "in the abandoned tower " + site; break;
+        case derive::ANCHOR_RELIC: out += "drawn to a" + num(p.ref); break;
+        case derive::ANCHOR_WILD:
+            out += "in the wild: " + (t != nullptr ? t->biome : std::string());
+            if (t != nullptr && (r->height_min != -1000 || r->height_max != 5000)) {
+                out += " at " + num(t->height_m) + " m";
+            }
+            if (t != nullptr && r->rock != 0 && t->rock >= 1 && t->rock <= 6) {
+                out += " on " + std::string(derive::creature_rock_words()[static_cast<std::size_t>(t->rock - 1)]);
+            }
+            break;
+        case derive::ANCHOR_CROSSING: out += "at the broken bridge of road r" + num(p.ref); break;
+        default: break;
+    }
+    if (p.role == derive::ROLE_SUCCESSOR && t != nullptr && !t->after.empty()) {
+        out += ", after " + t->after;
+    }
+    if (p.mood != 0) {
+        const LandMoodRow* m = moods.row(p.mood);
+        if (m != nullptr) {
+            if (r->focus >= 1 && r->focus <= 3) {
+                out += ", at a fae " + std::string(derive::creature_focus_words()[static_cast<std::size_t>(r->focus)]);
+            } else if (r->mood == 5) {
+                out += ", the heart of a blight";
+            } else {
+                out += ", " + std::string(mood_word(m->mood)) + " ground (" + std::string(mood_source_word(m->source)) +
+                       ")";
+            }
+        }
+    }
+    if (p.floor == 1) {
+        out += " (floor)";
+    }
+    return out;
+}
+
+}  // namespace worldgen::inspect

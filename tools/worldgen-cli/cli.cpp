@@ -56,6 +56,8 @@
 #include "worldgen/inspect/history_report.hpp"
 #include "worldgen/inspect/report.hpp"
 #include "worldgen/inspect/land_mark_index.hpp"
+#include "worldgen/inspect/land_mood_index.hpp"
+#include "worldgen/inspect/creature_index.hpp"
 #include "worldgen/inspect/markers.hpp"
 #include "worldgen/inspect/route_index.hpp"
 #include "worldgen/inspect/site_index.hpp"
@@ -193,7 +195,7 @@ constexpr std::string_view GENERATE_USAGE =
 
 constexpr std::string_view RENDER_USAGE =
     "usage: worldgen-cli render --db PATH (--layer NAME [--palette P] | --composite NAME [--plans]) [--year Y] [--markers [--faded]\n"
-    "                           [--no-land-marks]] [--out PATH] [--scale N] [--force] [--verbose]\n"
+    "                           [--no-land-marks] [--no-moods] [--no-creatures]] [--out PATH] [--scale N] [--force] [--verbose]\n"
     "       worldgen-cli render --db PATH --plan ID [--scale S] [--no-legend] [--no-veil] [--out PATH] [--force] [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
@@ -211,6 +213,8 @@ constexpr std::string_view RENDER_USAGE =
     "                      image (needs the history)\n"
     "  --faded             with --markers: also old ruins (1500 years or more) and faded ruins\n"
     "  --no-land-marks     with --markers: leave out the land marks (drawn by default)\n"
+    "  --no-moods          with --markers: leave out the land moods and fae foci (drawn by default)\n"
+    "  --no-creatures      with --markers: leave out the creatures of place (drawn by default)\n"
     "  --plans             with --composite map: every settlement plan's footprint outline\n"
     "  --plan ID           the plan of settlement ID, S pixels per metre (1 to 8, default 2);\n"
     "                      default output <db file stem>.plan-<ID>.png\n"
@@ -775,6 +779,8 @@ const CommandSpec RENDER{
         {"markers", false},
         {"faded", false},
         {"no-land-marks", false},
+        {"no-moods", false},
+        {"no-creatures", false},
         {"plan", true},
         {"plans", false},
         {"no-legend", false},
@@ -895,7 +901,7 @@ std::string composite_name_list() {
 
 // P6-08 21: render --plan <settlement id> [--scale S].
 Exit run_render_plan(const Options& options, const Progress& progress, const std::string& db_path) {
-    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "plans"}) {
+    for (const std::string_view other : {"layer", "composite", "palette", "year", "markers", "faded", "no-land-marks", "no-moods", "no-creatures", "plans"}) {
         if (options.has(other)) {
             usage_error("--" + std::string(other) + " does not apply to --plan");
         }
@@ -1052,6 +1058,12 @@ Exit run_render(const Options& options) {
     if (no_land_marks && !markers) {
         usage_error("--no-land-marks applies to --markers only");
     }
+    // P6-08a 18: --no-moods and --no-creatures.
+    const bool no_moods = options.flag("no-moods");
+    const bool no_creatures = options.flag("no-creatures");
+    if ((no_moods || no_creatures) && !markers) {
+        usage_error(std::string(no_moods ? "--no-moods" : "--no-creatures") + " applies to --markers only");
+    }
     // P6-08 21: --plans over the composite map.
     const bool plans_overlay = options.flag("plans");
     if (plans_overlay && (composite_option == nullptr || *composite_option != "map")) {
@@ -1130,6 +1142,8 @@ Exit run_render(const Options& options) {
     std::optional<inspect::RoadIndex> road_index;
     std::optional<inspect::SiteIndex> site_index;
     std::optional<inspect::LandMarkIndex> mark_index;
+    std::optional<inspect::LandMoodIndex> mood_index;
+    std::optional<inspect::CreatureIndex> creature_index;
     std::int64_t year = 0;
     if (territory || markers) {
         progress.note("reading the history");
@@ -1166,6 +1180,19 @@ Exit run_render(const Options& options) {
                 fail_with(li.error());
             }
             mark_index.emplace(std::move(li).value());
+            // P6-08a 18: the land moods and the creatures, through their one readers.
+            progress.note("reading the land moods and creatures");
+            db::Result<inspect::LandMoodIndex> mi = inspect::LandMoodIndex::load(world, &*loaded, &*site_index, &*mark_index);
+            if (!mi.ok()) {
+                fail_with(mi.error());
+            }
+            mood_index.emplace(std::move(mi).value());
+            db::Result<inspect::CreatureIndex> ci = inspect::CreatureIndex::load(
+                world, &*loaded, &*site_index, &*mood_index, &*road_index, nullptr, nullptr);
+            if (!ci.ok()) {
+                fail_with(ci.error());
+            }
+            creature_index.emplace(std::move(ci).value());
         }
         const std::int64_t end = loaded->timeline.end_year();
         if (year_value) {
@@ -1258,11 +1285,15 @@ Exit run_render(const Options& options) {
         // P4-04 7: the markers of year Y over the rendered image.
         inspect::MarkerOptions marker_options{faded, true, true};
         marker_options.land_marks = !no_land_marks;
+        marker_options.moods = !no_moods;
+        marker_options.creatures = !no_creatures;
         const inspect::YearMarkers year_markers = marker_index->markers_at(*loaded, year, marker_options);
         progress.note("drawing " + format_u64(year_markers.settlements.size()) + " settlements, " +
                       format_u64(year_markers.places.size()) + " event places and " +
                       format_u64(year_markers.passes.size()) + " passes of year " + db::format_i64(year));
         const std::vector<inspect::Rgb> civ_colours = inspect::civilization_colours(loaded->tables);
+        // P6-08a 18: the land moods under the land marks.
+        inspect::draw_land_moods(rgb, grid.width, grid.height, scale, *mood_index, year, marker_options);
         // P6-05 14.1: the land marks under the routes and every glyph.
         inspect::draw_land_marks(rgb, grid.width, grid.height, scale, *mark_index, mark_index->region_layer(), year,
                                  marker_options);
@@ -1281,6 +1312,9 @@ Exit run_render(const Options& options) {
         }
         // P6-04 16.2: the derived sites above the routes, under every history glyph.
         inspect::draw_site_markers(rgb, grid.width, grid.height, scale, *site_index, year, marker_options);
+        // P6-08a 18: the creature and focus glyphs, under the history glyphs.
+        inspect::draw_creature_glyphs(rgb, grid.width, grid.height, scale, *mood_index, *creature_index, year,
+                                      marker_options);
         inspect::draw_markers(rgb, grid.width, grid.height, scale, year_markers, civ_colours);
     }
 

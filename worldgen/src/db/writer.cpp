@@ -1533,6 +1533,77 @@ void StageWriter::write_plan_part(const PlanPartRow& row) {
     state_->history_keys.plan_part = key;
 }
 
+// Schema 33 (P6-08a 13.1).
+void StageWriter::write_land_mood(const LandMoodTableRow& row) {
+    require_open(state_, "write_land_mood");
+    require_next_id("write_land_mood", "land_mood", row.id, state_->history_keys.land_mood);
+    const std::int64_t ints[11] = {row.id,     row.mood,   row.source, row.parent, row.region,   row.x,
+                                   row.y,      row.radius, row.core,   row.ground, row.from_year};
+    const std::int64_t tail[3] = {row.event, row.cause, row.strength};
+    insert_row(state_->db.get(),
+               "INSERT INTO land_mood (id, mood, source, parent, region, x, y, radius, core, ground, from_year, "
+               "to_year, event, cause, strength) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, "
+               "?14, ?15)",
+               1, ints,
+               [&row, &tail](detail::Statement& stmt) {
+                   int rc = bind_optional(stmt, 12, row.to_year);
+                   for (int i = 0; rc == SQLITE_OK && i < 3; ++i) {
+                       rc = stmt.bind_int64(13 + i, tail[static_cast<std::size_t>(i)]);
+                   }
+                   return rc;
+               },
+               "land_mood row " + format_i64(row.id));
+    state_->history_keys.land_mood = row.id;
+}
+
+void StageWriter::write_creature_kind(const CreatureKindTableRow& row) {
+    require_open(state_, "write_creature_kind");
+    require_next_id("write_creature_kind", "creature_kind", row.id, state_->history_keys.creature_kind);
+    const std::int64_t ints[6] = {row.nature, row.temper, row.might, row.group_min, row.group_max, row.world_max};
+    insert_row(state_->db.get(),
+               "INSERT INTO creature_kind (id, key, name, plural, noun, nature, temper, might, group_min, group_max, "
+               "world_max) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+               6, ints,
+               [&row](detail::Statement& stmt) {
+                   int rc = stmt.bind_int64(1, row.id);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(2, row.key);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(3, row.name);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(4, row.plural);
+                   if (rc == SQLITE_OK) rc = stmt.bind_text(5, row.noun);
+                   return rc;
+               },
+               "creature_kind row " + format_i64(row.id));
+    state_->history_keys.creature_kind = row.id;
+}
+
+void StageWriter::write_creature_rule(const CreatureRuleTableRow& row) {
+    require_open(state_, "write_creature_rule");
+    const std::pair<std::int64_t, std::int64_t> key{row.kind, row.seq};
+    require_next_pair("write_creature_rule", key, state_->history_keys.creature_rule);
+    const std::int64_t ints[17] = {row.kind,       row.seq,        row.anchor,     row.weight,     row.biomes,
+                                   row.height_min, row.height_max, row.rock,       row.timber_min, row.water,
+                                   row.mood,       row.focus,      row.camp,       row.profane,    row.prize,
+                                   row.strength_min, row.min_cells};
+    insert_row(state_->db.get(),
+               "INSERT INTO creature_rule (kind, seq, anchor, weight, biomes, height_min, height_max, rock, "
+               "timber_min, water, mood, focus, camp, profane, prize, strength_min, min_cells) VALUES (?1, ?2, ?3, "
+               "?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+               1, ints, NO_TEXT, "creature_rule row " + key_text(key));
+    state_->history_keys.creature_rule = key;
+}
+
+void StageWriter::write_creature_place(const CreaturePlaceTableRow& row) {
+    require_open(state_, "write_creature_place");
+    require_next_id("write_creature_place", "creature_place", row.id, state_->history_keys.creature_place);
+    const std::int64_t ints[14] = {row.id,     row.kind, row.role, row.anchor, row.rule,  row.site,  row.ref,
+                                   row.region, row.x,    row.y,    row.count,  row.event, row.mood, row.floor};
+    insert_row(state_->db.get(),
+               "INSERT INTO creature_place (id, kind, role, anchor, rule, site, ref, region, x, y, count, event, mood, "
+               "floor) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14)",
+               1, ints, NO_TEXT, "creature_place row " + format_i64(row.id));
+    state_->history_keys.creature_place = row.id;
+}
+
 void StageWriter::write_region_name(const RegionNameRow& row) {
     require_open(state_, "write_region_name");
     const std::pair<std::int64_t, std::int64_t> key{row.region, row.from_year};

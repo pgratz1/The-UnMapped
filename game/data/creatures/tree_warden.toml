@@ -1,0 +1,14 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.tree_warden]
+name = "Tree warden"
+plural = "tree wardens"
+noun = "a warden of the old trees"
+nature = "spirit"
+temper = "wary"
+might = 3000
+group_min = 1
+group_max = 1
+places = [
+    { anchor = "wild", weight = 500, mood = "enchanted", biomes = ["temperate_forest", "wet_woodland"] },
+    { anchor = "wild", weight = 200, biomes = ["temperate_forest", "wet_woodland"], timber_min = 200, min_cells = 400 },
+]

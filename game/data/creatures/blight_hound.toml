@@ -1,0 +1,16 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.blight_hound]
+name = "Blight hound"
+plural = "blight hounds"
+noun = "a hound warped by the blight"
+nature = "warped"
+temper = "hostile"
+might = 500
+group_min = 3
+group_max = 6
+places = [
+    { anchor = "wild", weight = 800, mood = "blight_core", min_cells = 8 },
+    { anchor = "wild", weight = 300, mood = "corrupted", min_cells = 16 },
+    { anchor = "den", weight = 400, mood = "corrupted" },
+    { anchor = "lair", weight = 200, mood = "corrupted" },
+]

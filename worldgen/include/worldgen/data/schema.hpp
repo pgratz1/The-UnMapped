@@ -571,6 +571,21 @@ inline constexpr std::string_view DERIVE_ROCK_ID = "rock";
 // checks plans_order and plans_values.
 inline constexpr std::string_view DERIVE_PLANS_ID = "plans";
 [[nodiscard]] Schema derive_plans_schema();
+// P6-08a 11.2, 11.3: the fixed ids `moods` (with the check moods_radii) and
+// `creatures` of kind derive, all fields required.
+inline constexpr std::string_view DERIVE_MOODS_ID = "moods";
+[[nodiscard]] Schema derive_moods_schema();
+inline constexpr std::string_view DERIVE_CREATURES_ID = "creatures";
+[[nodiscard]] Schema derive_creatures_schema();
+// P6-08a 9, 10: kind creature (creatures/), not required, open ids, with the
+// check creature_values (the biome keys are checked with the history data
+// checks, history::check_history_data).
+[[nodiscard]] Schema creature_schema();
+// The grammars of the beast and monster kinds (P5-02 4.1), for the creature
+// kind.
+[[nodiscard]] StringGrammar creature_display_name_grammar() noexcept;
+[[nodiscard]] StringGrammar creature_plural_grammar() noexcept;
+[[nodiscard]] StringGrammar creature_noun_grammar() noexcept;
 // P6-08 14: kind plan_kit (plan_kits/), required, open ids (the race keys),
 // 32 required integer fields, with the check plan_kit_values. Every race
 // definition must have a kit (plan_kits_races, run with the history data

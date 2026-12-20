@@ -1,0 +1,13 @@
+# Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
+[creature.relic_thrall]
+name = "Relic thrall"
+plural = "relic thralls"
+noun = "a thrall of the dark relic"
+nature = "warped"
+temper = "hostile"
+might = 800
+group_min = 2
+group_max = 6
+places = [
+    { anchor = "relic", weight = 1000 },
+]

@@ -873,6 +873,73 @@ Result<std::vector<PlanPartRow>> read_plan_part_rows(const WorldReader& world) {
     });
 }
 
+// Schema 33 (P6-08a 13.1).
+Result<std::vector<LandMoodTableRow>> read_land_mood_rows(const WorldReader& world) {
+    return read_rows<LandMoodTableRow>(world, LAND_MOOD_TABLE, [](Columns& c) {
+        LandMoodTableRow r;
+        r.id = c.integer();
+        r.mood = c.integer();
+        r.source = c.integer();
+        r.parent = c.integer();
+        r.region = c.integer();
+        r.x = c.integer();
+        r.y = c.integer();
+        r.radius = c.integer();
+        r.core = c.integer();
+        r.ground = c.integer();
+        r.from_year = c.integer();
+        r.to_year = c.nullable_integer();
+        r.event = c.integer();
+        r.cause = c.integer();
+        r.strength = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<CreatureKindTableRow>> read_creature_kind_rows(const WorldReader& world) {
+    return read_rows<CreatureKindTableRow>(world, CREATURE_KIND_TABLE, [](Columns& c) {
+        CreatureKindTableRow r;
+        r.id = c.integer();
+        r.key = c.text();
+        r.name = c.text();
+        r.plural = c.text();
+        r.noun = c.text();
+        r.nature = c.integer();
+        r.temper = c.integer();
+        r.might = c.integer();
+        r.group_min = c.integer();
+        r.group_max = c.integer();
+        r.world_max = c.integer();
+        return r;
+    });
+}
+
+Result<std::vector<CreatureRuleTableRow>> read_creature_rule_rows(const WorldReader& world) {
+    return read_rows<CreatureRuleTableRow>(world, CREATURE_RULE_TABLE, [](Columns& c) {
+        CreatureRuleTableRow r;
+        std::int64_t* const f[17] = {&r.kind,       &r.seq,        &r.anchor,     &r.weight,     &r.biomes,
+                                     &r.height_min, &r.height_max, &r.rock,       &r.timber_min, &r.water,
+                                     &r.mood,       &r.focus,      &r.camp,       &r.profane,    &r.prize,
+                                     &r.strength_min, &r.min_cells};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
+Result<std::vector<CreaturePlaceTableRow>> read_creature_place_rows(const WorldReader& world) {
+    return read_rows<CreaturePlaceTableRow>(world, CREATURE_PLACE_TABLE, [](Columns& c) {
+        CreaturePlaceTableRow r;
+        std::int64_t* const f[14] = {&r.id,     &r.kind, &r.role, &r.anchor, &r.rule,  &r.site,  &r.ref,
+                                     &r.region, &r.x,    &r.y,    &r.count,  &r.event, &r.mood, &r.floor};
+        for (std::int64_t* p : f) {
+            *p = c.integer();
+        }
+        return r;
+    });
+}
+
 // Schema 26 (P6-06 8.1).
 Result<std::vector<SpellbookTableRow>> read_spellbook_rows(const WorldReader& world) {
     return read_rows<SpellbookTableRow>(world, SPELLBOOK_TABLE, [](Columns& c) {
