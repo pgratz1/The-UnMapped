@@ -836,7 +836,7 @@ Magic is a major system with two sources of spells: fixed spells learned from bo
 - **Schools by source.** Elemental, illusion and conjuration are arcane. Restoration is divine and comes from good and neutral gods; necromancy and curses are divine and come from evil gods. Warding is shared and can be had from either source.
 - **Healing is exclusive to faiths.** No arcane spell heals. Good and neutral gods heal through restoration, evil gods through dark healing. A caster without a faith relies on potions or a temple.
 - **Domains.** Each god has a domain in the world file, and a faith grants a few prayers particular to its god beside its school, so the choice of faith matters.
-- **Favour.** Divine magic is powered by favour, a resource separate from mana. Rising in the faith's ranks raises how much favour the player can hold, and favour is built up through the faith's work: its randomized tasks and its quest line, with prayer at a shrine and offerings as lesser sources. The grant is a standing arrangement; no god steps into the present-day world.
+- **Favour.** Divine magic is powered by favour, a resource separate from mana. Rising in the faith's ranks raises how much favour the player can hold, and favour is built up through the faith's work: its tasks and its quest line, with prayer at a shrine and offerings as lesser sources. The grant is a standing arrangement; no god steps into the present-day world.
 - **Rank unlocks prayers.** Higher standing opens stronger prayers. Skill in a divine school still grows by use.
 - **Both paths at once.** A player may study at the college and serve a faith together and so hold both kinds of magic. It takes more time, since each has its own ranks, work and skills.
 - **One faith.** A player holds one faith, so healing from a good or neutral god and necromancy from an evil one do not combine.
@@ -918,7 +918,7 @@ Which peoples count as friends and enemies comes from the world's race relations
 
 **Memory of the player.** An NPC remembers their dealings with the player: what was said, trades, favours, slights, tasks given and how they ended. The memory is kept in the save file, moves that NPC's disposition, and goes into their fact sheet, so a person the player has dealt with for a long time becomes distinct from their neighbours.
 
-**Quest givers.** Between one in five and one in ten named NPCs has a task for the player who talks to them; the share is a tuning value. A task grows out of the NPC's role and the world around them, and its target is a real place or people in the world file. A blacksmith might need mithril for an important weapon and send the player to the nearest dwarven hold that mines it. Relations between the peoples involved, the road there and what lives along it all come from history, so the same kind of task plays differently in each world.
+**Quest givers.** Few townspeople have a task for the player: about three in a village, eight in a town and fifteen in a city, as tuning values. Each task is offered once and no two in a settlement are alike. What most townspeople give is talk: rumours of quest hooks, of the quest lines, of the great matter and of places nearby, told in conversation or overheard, as section 5 sets out. A task grows out of the NPC's role and the world around them, and its target is a real place or people in the world file. A blacksmith might need mithril for an important weapon and send the player to the nearest dwarven hold that mines it. Relations between the peoples involved, the road there and what lives along it all come from history, so the same kind of task plays differently in each world.
 
 ### Guilds
 
@@ -943,13 +943,13 @@ Six guilds of four kinds cut across realms, and the player can join them. The sa
 **Quest lines, written once per world.** Each guild has one bespoke quest line, written after history is finished by the enrichment pass of section 14 so that it ties into that world's past:
 
 1. **Dossier.** The game builds a brief for the guild: its history and founder, its chapters, and candidate figures, sites, monsters, ruins and rival realms.
-2. **Plan.** The model returns a structured plan, constrained by a grammar: an arc of about eight to twelve quests. Each quest is built from a fixed library of quest forms (fetch, escort, hunt, investigate, infiltrate, steal, defend) with targets chosen from the dossier. The model also writes the prose: briefings, letters, rumours and the ending.
+2. **Plan.** The model returns a structured plan, constrained by a grammar: an arc of about fifteen to twenty quests in three or four acts, with turns of fortune, a rival or a betrayal inside the guild, and an ending that changes the guild and the player’s place in it. A quest may run through several stages and places. Each quest is built from a fixed library of quest forms (fetch, escort, hunt, investigate, infiltrate, steal, defend) with targets chosen from the dossier. The model also writes the prose: briefings, letters, rumours and the ending.
 3. **Validation.** The game checks that every target exists and can be reached and that every stage can be completed. A failed plan is retried, then replaced by the fallback.
 4. **Storage.** The result goes in the lore file beside the world file, so the world itself stays bit-identical.
 
 With no model, a rule-based writer builds each arc from the same quest forms with plainer text, so every world has quest lines. Claude gives the richest result and a local model a middling one.
 
-**Guild work.** Besides its quest line, a guild offers randomized jobs by rank. They use the same quest forms bound to the current state of the world, and the same generator as the townspeople's tasks.
+**Guild work.** The game has no endlessly repeating jobs that differ only in their target. Besides its quest line, a guild has a small, finite set of jobs by rank. Each is bound to a particular fact of the world, such as a named lair, a real debt or a road given up, and is offered once; when they are done, they are done. They use the same quest forms and the same generator as the townspeople's tasks.
 
 ### Knightly orders and faiths
 
@@ -974,7 +974,7 @@ Beside the six guilds, a world has knightly orders and faiths the player can joi
 
 **Membership.** Orders and faiths are separate from the guilds and from each other: a player may hold one guild, one order and one faith together, unless alignment or the story rules a pairing out, as an order sworn to a good god rules out an evil god's cult.
 
-**Quest lines.** Each order and each faith has a quest line, written by the same process as the guild lines. It is written on demand when the player joins, as a ruler's line is written at the first audience. This is a trial arrangement, to be judged by how well it works.
+**Quest lines.** Each order and each faith has a quest line, written by the same process as the guild lines and of the same length and depth. It is written on demand when the player joins, as a ruler's line is written at the first audience. This is a trial arrangement, to be judged by how well it works.
 
 ### Rulers and their realms
 
@@ -984,7 +984,7 @@ Every realm standing at the end of history has a living ruler the player can mee
 - **Seats.** The ruler holds court in a seat at the realm's capital, built in that race's kit under the style layers of section 7: a castle, a tower, a hall or whatever that people builds. The seat is a landmark of the capital's site plan. Lesser holdings of the realm, such as border towers and forts, follow the same kit.
 - **Audience.** Reaching the ruler takes standing with the realm. Disposition, deeds and guild rank all count, and a player of an enemy people has the hardest road.
 
-**The ruler's quest line.** Each realm has one quest line given by its ruler, written once per world by the same process as the guild quest lines above (dossier, structured plan, validation, lore file, and a rule-based writer when there is no model). Its dossier is the realm's own history: settlements lost and who holds them now, old enemies and grudges, claims never won, allies, and things of value left behind. An elven realm that has lost several towns might ask the player to drive out the monsters that took one of its cities and bring back what was left there. Where a line needs a ruler's family or the predecessors history did not record, the quest writer supplies them in the lore file, held to what the world file states: the count of reigns, the recorded rulers and their years, and the realm's events.
+**The ruler's quest line.** Each realm has one quest line given by its ruler, written once per world by the same process as the guild quest lines above (dossier, structured plan, validation, lore file, and a rule-based writer when there is no model). It is shorter than a guild line, about eight to twelve quests. Its dossier is the realm's own history: settlements lost and who holds them now, old enemies and grudges, claims never won, allies, and things of value left behind. An elven realm that has lost several towns might ask the player to drive out the monsters that took one of its cities and bring back what was left there. Where a line needs a ruler's family or the predecessors history did not record, the quest writer supplies them in the lore file, held to what the world file states: the count of reigns, the recorded rulers and their years, and the realm's events.
 
 - **Written on demand.** A ruler's line is written when the player first gains an audience with that ruler, by Claude or the local model, whichever the player has set up, and then kept in the lore file. A world with ten realms therefore costs nothing for the rulers the player never meets. The guild lines are still written at world creation.
 - **Rival realms.** Working for a realm's enemy lowers the player's reputation in that realm. Its ruler turns cold or hostile, which in practice closes that ruler's quest line. No separate rule forbids serving two rulers; disposition does the work.
@@ -1018,6 +1018,9 @@ Rules:
 - **Off the frame path.** Inference runs on its own thread with a bounded share of GPU memory, or on CPU, so VR frame rate holds while an NPC is talking.
 - **Not part of world determinism.** The world is reproducible from its seed; NPC phrasing may vary between runs.
 - **Memory.** Each NPC keeps a short summary of past talks with the player in the save file.
+- **A helper model.** A very small model runs beside the dialogue model, on the CPU. It sorts what the player said into known topics and intents and picks which memories go on the fact sheet. The dialogue model only writes the line.
+- **Recent events.** The fact sheet carries what has lately happened nearby, from the event records of the save file, so an NPC can speak of a lair cleared or a ruler killed.
+- **Overheard talk.** NPCs talk to each other, and the player overhears them. Their lines are written ahead of time, while the player approaches. Conversation and overheard talk are how rumours reach the player.
 
 Implementation: llama.cpp linked into the C++ GDExtension, loading quantized GGUF models. The default model should be small, in the 1 to 4 billion parameter range, and chosen by test at milestone 8. One model instance serves all NPCs; only the fact sheet changes.
 
