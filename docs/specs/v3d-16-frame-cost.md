@@ -363,7 +363,9 @@ Nothing reaches a world file. The tour run's poses follow the frame index, not w
 | W113 | the existing option names in 5.3's third column, and whether `--cover-density 0` is accepted |
 | W114 | what `viewport_get_measured_render_time_gpu` includes under OpenXR with SteamVR (5.6) |
 
-## 13. Questions for Paul (open)
+## 13. Questions for Paul (decided 2026-12-20)
+
+Paul answered all six on 2026-12-20: "Yes to all recommendations". So: the targets of 4 are the goal (Q-V3D-16-1; a target that needs a change to an accepted look comes back to him with its cost); the desktop is the flat-screen reference and the laptop the VR one (2); lower detail above 20 m/s is allowed (3); a vegetation budget per view at `vr` only, if part 0 shows near vegetation is the cost, with pictures first (4); a `low` level only if the desktop misses D1 or D2 after the other parts (5); the white-water look at fens is decided later on side-by-side pictures with their cost (6). The table is kept as asked.
 
 | Id | Question | Recommendation |
 | --- | --- | --- |
@@ -377,3 +379,4 @@ Nothing reaches a world file. The tour run's poses follow the frame index, not w
 ## Revision notes
 
 - r1 (2026-12-20): first draft for the lead and Paul: targets as proposals, part 0 (measured tour, attribution by class, CPU spans, trace v3, the flat tour run, the desktop command), candidate parts 1 to 7, tests U478 to U486 and T301 to T310, sessions HF0 to HF9, DF0 and DF1, questions Q-V3D-16-1 to 6.
+- r2 (2026-12-20): Paul's answers to Q-V3D-16-1 to 6 recorded in 13 (yes to every recommendation). No other change.

@@ -3093,3 +3093,13 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Runtime design, recorded here because derived records must serve it (no world-file change now): lesser enemies follow the theme of their dungeon (skeletons and lesser dead in a barrow, cultists in a sanctum, a monster's brood in a lair, vermin and regional beasts in an empty ruin), and the stored inhabitant is the chief occupant; a wilderness as busy as Skyrim's, with passive animals per biome and animals in settlements (design 7 "Animals"); what stays cleared (named monsters, creatures of place and dungeon occupants never return; a cleared camp stays cleared, with a small chance of a different band much later; wildlife renews over a few game weeks); hunting for meat and hides, while fishing, taming and mounts wait; attack on sight lasts about ten years after a raid; a player of another people may enter a faerie town and is out of scale there; spells that change the player's size are an open item; the order of seasonal looks is in design 7; one unique dog, Ollie, in every world, runtime only for now.
 - New open items of design 12: wildlife and encounters, mounts, spells that change the player.
 - For the specs to come: the outlaw camp spec should say how a camp relates to the `dungeon` inhabitant ("chief occupant") and to P6-09's structures when a camp sits in a ruin, and whether "a different band much later" needs anything stored (the lead reads it as runtime only).
+### V3D-16 frame cost: Paul's answers to its six questions (2026-12-20)
+
+- Spec `docs/specs/v3d-16-frame-cost.md` r2, section 13. Paul: "Yes to all recommendations".
+- Q-V3D-16-1: the targets are the goal (headset GPU median at most 4.5 ms and p95 at most 6.5 ms over the measured tour, heavy places p95 at most 8.5 ms, the hitch bounds, the desktop bounds, atmosphere at most 1.5 ms a stop). A target that needs a change to an accepted look comes back to Paul with its cost.
+- Q-V3D-16-2: the desktop (RTX 2080 Ti, 3440 x 1440, 60 Hz) is the flat-screen reference machine, the laptop the VR one.
+- Q-V3D-16-3: lower detail while flying above 20 m/s is allowed, restored within 2 s of slowing.
+- Q-V3D-16-4: a vegetation budget per view at `vr` only, if the measurements show near vegetation is the cost; pictures first.
+- Q-V3D-16-5: a third quality level `low` only if the desktop misses its bounds after the other parts.
+- Q-V3D-16-6: a changed white-water look at fen and fairy streams is decided later on side-by-side pictures with their cost.
+- For the lead: rows for the questions file, all six decided.
