@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 3, decided 480, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 483, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -18,13 +18,17 @@ None.
 
 ### Not blocking
 
-| Id | Question | Recommendation | Where |
-| --- | --- | --- | --- |
-| Q-D20-8 | The moon and its phases: is there one moon, how long is its cycle against the 14-day tide, and does it do anything in play? | None yet; needed only when the stage that draws the turning sky is specified | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
-| Q-D20-9 | Which seasonal looks come first (Paul: "visible seasons later, cheap ones first")? | None yet; the 3D track proposes a list when it takes up seasons | `docs/design/design.md` 12; Paul, 2026-12-20: still open |
-| Q-GM-1 | Great matters: one per world, or two or three smaller ones spread across realms? | One per world is the working answer and what P6-09b builds; judged in playtests (design milestone 6) | `docs/design/design.md` 12; Paul, 2026-12-20 |
+None.
 
 ## 2. Decided
+
+### The moon, seasonal looks and the great matter (answered by Paul in the session, 2026-12-20)
+
+| Id | Question | Recommendation | Answer | Where |
+| --- | --- | --- | --- | --- |
+| Q-D20-8 | The moon and its phases | None yet; needed only when the stage that draws the turning sky is specified | Paul, 2026-12-20: agreed. Left until then: the sky-table spec (P6-08d) proposes the moon, and the question returns with that spec | `docs/design/design.md` 12 |
+| Q-D20-9 | Which seasonal looks come first | The 3D track proposes a list when it takes up seasons | Paul, 2026-12-20: agreed. The 3D track's list is the proposals entry merged at 6ebdfe2e: sun path and day length by date; a seasonal temperature moving the snow line and the rain and snow share; colour by season for grass and broadleaf crowns; lying snow as a shader look; ground cover lists by season; leaf fall, ice and particles later | `docs/design/proposals.md`, the 3D track's entry on seasonal looks |
+| Q-GM-1 | One great matter per world or several | One per world is built; judged in playtests | Paul, 2026-12-20: agreed | `docs/design/design.md` 12 |
 
 ### The third digest's open questions (answered by Paul in the design conversation, 2026-12-20; design doc at 64d73ade)
 

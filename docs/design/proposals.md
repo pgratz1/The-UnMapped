@@ -3033,3 +3033,9 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Open (Q-GM-1): one great matter or several, judged in playtests; one is built.
 - Recorded, no world-file change (design section 9): few townspeople have a task (about 3 in a village, 8 in a town, 15 in a city, tuning values), each offered once, and most of what they give is rumour pointing at stored hooks, quest lines and the great matter; guild, order and faith quest lines are about 15 to 20 quests in three or four acts, ruler lines 8 to 12; no endlessly repeating jobs, guild jobs being a small finite set each bound to a fact of the world; dialogue uses a very small helper model beside the dialogue model, recent events on the fact sheet, and NPCs overheard talking to each other. Section 12 also extends two open items (enrichment cost per Claude model; a local model against Claude on the same dossiers).
 
+### The moon, seasonal looks and one great matter: Paul's answers of 2026-12-20
+
+- Q-D20-8: the moon and its phases wait for the stage that stores the sky (P6-08d); its spec proposes them and the question returns then.
+- Q-D20-9: the order of seasonal looks is the 3D track's list (its entry above): sun path and day length by date first, then a seasonal temperature for the snow line, colour by season, lying snow, ground cover by season, and leaf fall, ice and particles later. The three points that entry leaves to the design (a day-of-year to season function over the fifteen tides, whether enchanted and evil land follow the seasons, whether seasons gate movement) are still open and go to the design conversation with the next digest.
+- Q-GM-1: one great matter per world is built; several are judged in playtests.
+
