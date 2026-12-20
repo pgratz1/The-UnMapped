@@ -443,11 +443,17 @@ private:
                     if (node != nullptr) {
                         bad += node->get_cast_shadows_setting() == godot::GeometryInstance3D::SHADOW_CASTING_SETTING_OFF ? 0u : 1u;
                     }
-                    // T70: V3D-08's placement alone (no tints), in cell order.
-                    if (k >= terrain::COVER_KIND_COUNT) {
-                        continue;
-                    }
-                    for (const terrain::CoverInstance& ci : t70[static_cast<std::size_t>(k)]) {
+                }
+                // T70: V3D-08's placement alone (no tints, no boulders), in
+                // cell order, every kind of every filled cell. (Until
+                // 2026-12-20 a kind was hashed only when the run's own list of
+                // it was not empty and it had a model, so the hash depended on
+                // the run's look: run a's V3D-09 lists (corruption's bare
+                // patches, its own densities) and boulders can empty a kind
+                // that V3D-08's placement fills, and seed 42 at 512 gave a and
+                // b different hashes with the same placement.)
+                for (std::size_t k = 0; k < static_cast<std::size_t>(terrain::COVER_KIND_COUNT); ++k) {
+                    for (const terrain::CoverInstance& ci : t70[k]) {
                         hash.update(std::span<const std::uint8_t>(reinterpret_cast<const std::uint8_t*>(&ci.x), 3 * sizeof(float)));
                         const std::uint8_t b[5] = {static_cast<std::uint8_t>(ci.yaw1024 & 0xFF), static_cast<std::uint8_t>(ci.scale_pm & 0xFF),
                                                    ci.tint, ci.fade, ci.ground};

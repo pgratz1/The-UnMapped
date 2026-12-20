@@ -114,13 +114,17 @@ gen_command(_c4 pattern generate --seed 42 --test-pattern --out "${WORK_DIR}/pat
 # cells 519 and 520, 501; geography only: its rocks are those of his world).
 file(MAKE_DIRECTORY "${WORK_DIR}/w42")
 gen_command(_c5 w42 generate --seed 42 --map-size 1024 --until regions --data "${DATA_DIR}" --out "${WORK_DIR}/w42/world.db")
+# T70 (2026-12-20): seed 42 at 512 with every stage, the world on which the
+# T70 hash of runs a and b once differed (section 10).
+file(MAKE_DIRECTORY "${WORK_DIR}/w42s")
+gen_command(_c6 w42s generate --seed 42 --map-size 512 --data "${DATA_DIR}" --out "${WORK_DIR}/w42s/world.db")
 string(TIMESTAMP _g0 "%s" UTC)
-execute_process(${_c1} ${_c2} ${_c3} ${_c4} ${_c5}
+execute_process(${_c1} ${_c2} ${_c3} ${_c4} ${_c5} ${_c6}
     RESULTS_VARIABLE _gen_rc OUTPUT_VARIABLE _gen_out ERROR_VARIABLE _gen_err TIMEOUT 150)
 string(TIMESTAMP _g1 "%s" UTC)
 math(EXPR _gsecs "${_g1} - ${_g0}")
 message("---- generate seed 43 512 every stage, seed 1 1024 until regions, seed 43 512 until elevation, test pattern: exit ${_gen_rc} (${_gsecs} s)")
-foreach(_w w512 w1024 elev pattern w42)
+foreach(_w w512 w1024 elev pattern w42 w42s)
     if(EXISTS "${WORK_DIR}/${_w}/generate.log")
         file(READ "${WORK_DIR}/${_w}/generate.log" _log)
         message("[${_w}] ${_log}")
@@ -134,7 +138,7 @@ foreach(_rc IN LISTS _gen_rc)
         message(FATAL_ERROR "terrain check: generating the worlds failed (exit codes ${_gen_rc})")
     endif()
 endforeach()
-foreach(_w w512 w1024 elev pattern w42)
+foreach(_w w512 w1024 elev pattern w42 w42s)
     if(NOT EXISTS "${WORK_DIR}/${_w}/world.db")
         message(FATAL_ERROR "terrain check: ${_w}/world.db was not written")
     endif()
@@ -584,6 +588,23 @@ if(TERRAIN3D)
         message(FATAL_ERROR "terrain check: T70 the cover placement of run b differs from run a")
     endif()
     message("---- T70 cover placement of a and b equal: ${_cover_a}")
+    # T70 (2026-12-20): the same pair on seed 42 at 512, whose run a's own
+    # cover lists (V3D-09's, with corruption's bare patches) leave kinds empty
+    # that V3D-08's placement fills; the hash once skipped those kinds, so a
+    # and b differed there. Both without boulders: T172 fails on this world's
+    # rock models, a matter of its own.
+    detail_check("512 world seed 42, V3D-08 default at the forest, 2 m up, --no-boulders (a42)" w42s ${_expect}
+        --at-forest --above 2 --no-boulders --textures generated)
+    set(_cover_a42 "")
+    if(STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ([0-9a-f]+)")
+        set(_cover_a42 "${CMAKE_MATCH_1}")
+    endif()
+    detail_check("512 world seed 42, --look-v3d08 all --look-v3d09 all (b42)" w42s ${_expect} --at-forest --above 2 --look-v3d08 all --look-v3d09 all
+        --textures generated --no-boulders)
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-TERRAIN-CHECK: cover hash ${_cover_a42}" OR _cover_a42 STREQUAL "")
+        message(FATAL_ERROR "terrain check: T70 the cover placement of run b42 differs from run a42")
+    endif()
+    message("---- T70 cover placement of a42 and b42 equal: ${_cover_a42}")
     file(MAKE_DIRECTORY "${WORK_DIR}/emptyveg")
     file(COPY_FILE "${PROJECT_DIR}/assets/vegetation/manifest.toml" "${WORK_DIR}/emptyveg/manifest.toml")
     detail_check("512 world, --model-root with the manifest alone (c)" w512 ${_expect}
