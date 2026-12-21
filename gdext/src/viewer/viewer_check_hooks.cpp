@@ -1,6 +1,7 @@
 #include "viewer/viewer_check_hooks.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <exception>
 #include <optional>
@@ -18,6 +19,8 @@
 #include <godot_cpp/variant/dictionary.hpp>
 
 #include "viewer/browser_state.hpp"
+#include "viewer/layer_map_view.hpp"
+#include "viewer/viewer_check_creatures.hpp"
 #include "viewer/history_state.hpp"
 #include "viewer/viewer_model.hpp"
 #include "viewer/viewer_screen.hpp"
@@ -527,6 +530,66 @@ void check_hooks(ViewerScreen& screen, const ViewerCheckOptions& options, const 
             }
         }
         expect(count > 0, "Q4 template " + key + ": " + (count < 0 ? godot::String("no such template") : num(count) + " hooks"));
+    }
+
+    // Q5 (P6-08a r2 12a, 19; with --expect-hook creature_sought): the first
+    // T26 row is listed under its data title in the Hooks tab; its giver is a
+    // standing town linked to its browser entry; its target names the
+    // creature and links to the place's own cell (the check's CreatureIndex),
+    // a friendly kind's; following the target centres the map on that cell.
+    if (std::find(options.expect_hooks.begin(), options.expect_hooks.end(), godot::String("creature_sought")) !=
+        options.expect_hooks.end()) {
+        const worldgen::inspect::TemplateEntry* t26 = nullptr;
+        for (const worldgen::inspect::TemplateEntry& t : hooks.templates()) {
+            t26 = t.key == "creature_sought" ? &t : t26;
+        }
+        const std::vector<const worldgen::inspect::HookEntry*> rows =
+            t26 != nullptr ? hooks.of_template(t26->id) : std::vector<const worldgen::inspect::HookEntry*>{};
+        std::string wrong;
+        std::string text;
+        if (rows.empty()) {
+            wrong = "no creature_sought hook";
+        } else {
+            const worldgen::inspect::HookEntry& r = *rows.front();
+            const godot::Dictionary line = model->get_hook_line(r.id);
+            text = to_utf8(line.get("text", godot::String()));
+            const godot::Array links = line.get("links", godot::Array());
+            OwnCreaturePlace place;
+            const std::string giver = giver_name(r.giver_type, r.giver_id);
+            const std::string parsed = to_utf8(screen.hook_list()->get_parsed_text());
+            if (r.target_type != 13 || !expected_creature_place(r.target_id, place)) {
+                wrong = "target " + std::to_string(r.target_type) + "/" + std::to_string(r.target_id) +
+                        " is not a creature place the check knows";
+            } else if (place.temper != 3) {
+                wrong = "the target's kind is not friendly";
+            } else if (r.giver_type != 4 || giver.empty() || text.rfind(giver + " -> " + place.name, 0) != 0) {
+                wrong = "the line does not read '<town> -> " + place.name + "' (giver type " +
+                        std::to_string(r.giver_type) + ")";
+            } else if (links.size() < 2 ||
+                       to_utf8(godot::Dictionary(links[0])["target"]) != browser_target(4, r.giver_id) ||
+                       to_utf8(godot::Dictionary(links[1])["target"]) != cell_target(place.x, place.y)) {
+                wrong = "the giver or target link is not the town's entry and the place's cell " +
+                        cell_target(place.x, place.y);
+            } else if (parsed.find(t26->title + " (" + std::to_string(rows.size()) + ")") == std::string::npos ||
+                       parsed.find(text) == std::string::npos) {
+                wrong = "%HookList lacks the heading '" + t26->title + "' or the line";
+            } else {
+                LayerMapView* view = screen.map_view();
+                view->centre_on(godot::Vector2(1.0F, 1.0F), 4.0);
+                screen.hook_list()->emit_signal("meta_clicked", godot::Dictionary(links[1])["target"]);
+                const godot::Vector2 c = view->cell_centre_position(place.x, place.y);
+                const godot::Vector2 mid = view->get_size() * 0.5F;
+                if (std::abs(c.x - mid.x) > 1.0F || std::abs(c.y - mid.y) > 1.0F) {
+                    wrong = "following the target leaves the place's cell at (" + std::to_string(c.x) + ", " +
+                            std::to_string(c.y) + "), view centre (" + std::to_string(mid.x) + ", " +
+                            std::to_string(mid.y) + ")";
+                }
+                view->fit_to_view();
+            }
+        }
+        expect(wrong.empty(), "Q5 " + num(static_cast<int64_t>(rows.size())) + " creature_sought hooks, first '" +
+                                  to_godot(text) + "'" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        model->clear_selection();
     }
     model->set_year(end);
 }

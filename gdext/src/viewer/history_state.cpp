@@ -109,22 +109,37 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
 }
 
 worldgen::inspect::Rgb mood_pixel(worldgen::inspect::Rgb base, std::uint8_t code) noexcept {
+    // P6-08a r2 18: out = (colour a + base (16 - a)) div 16; the edge ring
+    // takes the colour halved per channel where the base's luma is within
+    // 48 of the colour's (the contrast rule of draw_land_moods).
     const auto blend = [](worldgen::inspect::Rgb c, worldgen::inspect::Rgb t, std::uint32_t a) {
         const auto one = [a](std::uint8_t x, std::uint8_t y) {
-            return static_cast<std::uint8_t>((std::uint32_t{x} * (16U - a) + std::uint32_t{y} * a + 8U) / 16U);
+            return static_cast<std::uint8_t>((std::uint32_t{x} * (16U - a) + std::uint32_t{y} * a) / 16U);
         };
         return worldgen::inspect::Rgb{one(c.r, t.r), one(c.g, t.g), one(c.b, t.b)};
     };
+    const auto luma = [](worldgen::inspect::Rgb c) {
+        return static_cast<std::int32_t>((299U * c.r + 587U * c.g + 114U * c.b) / 1000U);
+    };
     const unsigned tint = code & 0x0FU;
-    if (tint >= 1U && tint <= 6U) {
-        const unsigned mood = (tint - 1U) / 2U + 1U;
-        const worldgen::inspect::Rgb colour = mood == 1U   ? worldgen::inspect::MOOD_COLOUR_CORRUPTED
-                                              : mood == 2U ? worldgen::inspect::MOOD_COLOUR_ENCHANTED
-                                                           : worldgen::inspect::MOOD_COLOUR_HALLOWED;
-        base = blend(base, colour, (tint - 1U) % 2U == 0U ? 10U : 6U);
+    if (tint >= 1U && tint <= 9U) {
+        const unsigned mood = (tint - 1U) / 3U + 1U;
+        const unsigned level = (tint - 1U) % 3U;  // 0 fill, 1 hatch, 2 edge ring
+        worldgen::inspect::Rgb colour = mood == 1U   ? worldgen::inspect::MOOD_COLOUR_CORRUPTED
+                                        : mood == 2U ? worldgen::inspect::MOOD_COLOUR_ENCHANTED
+                                                     : worldgen::inspect::MOOD_COLOUR_HALLOWED;
+        if (level == 2U) {
+            const std::int32_t d = luma(base) - luma(colour);
+            if ((d < 0 ? -d : d) < 48) {
+                colour = worldgen::inspect::Rgb{static_cast<std::uint8_t>(colour.r / 2U),
+                                                static_cast<std::uint8_t>(colour.g / 2U),
+                                                static_cast<std::uint8_t>(colour.b / 2U)};
+            }
+        }
+        base = blend(base, colour, 4U * (level + 1U));
     }
     if ((code & 0x10U) != 0U) {
-        base = blend(base, worldgen::inspect::MOOD_COLOUR_CORE, 10U);
+        base = blend(base, worldgen::inspect::MOOD_COLOUR_CORE, 12U);
     }
     return base;
 }
@@ -2181,7 +2196,7 @@ bool HistoryState::update_land_moods() {
         // differs from the others (checked here, a program invariant).
         std::vector<std::pair<std::uint32_t, std::uint8_t>> table;
         for (const std::uint8_t core : {std::uint8_t{0}, std::uint8_t{0x10}}) {
-            for (std::uint8_t tint = 0; tint <= 6; ++tint) {
+            for (std::uint8_t tint = 0; tint <= 9; ++tint) {
                 const auto code = static_cast<std::uint8_t>(core | tint);
                 if (code == 0) {
                     continue;
@@ -2302,12 +2317,18 @@ std::string HistoryState::focus_text(std::int64_t id) const {
     return text + ", since " + std::to_string(m->from_year);
 }
 
-std::string HistoryState::creature_text(std::int64_t id) const {
+std::string HistoryState::creature_text(std::int64_t id, bool sought) const {
     const worldgen::inspect::CreaturePlaceRow* p = creatures_ ? creatures_->place(id) : nullptr;
     if (p == nullptr || !moods_ || !sites_) {
         return {};
     }
-    return worldgen::inspect::creature_why_text(*creatures_, *sites_, *moods_, *p);
+    std::string text = worldgen::inspect::creature_why_text(*creatures_, *sites_, *moods_, *p);
+    // P6-08a r2 19: a friendly place adds why it is sought (T26's reason).
+    const worldgen::inspect::CreatureKindRow* k = creatures_->kind(p->kind);
+    if (sought && k != nullptr && k->temper == 3 && k->quest != 0) {
+        text += "; sought for: " + std::string(worldgen::inspect::creature_quest_word(k->quest));
+    }
+    return text;
 }
 
 std::string HistoryState::occupant_text(std::int64_t site) const {

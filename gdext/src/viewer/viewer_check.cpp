@@ -1108,7 +1108,8 @@ std::vector<std::string> expected_marker_rows(const ViewerModel& model) {
                 const auto* k = cr->kind(p.kind);
                 const int temper = k != nullptr ? k->temper : 1;
                 const int64_t off = p.site != 0 ? worldgen::inspect::CREATURE_SITE_OFFSET : 0;
-                row("creature", p.id, p.x + off, p.y + off, "creature",
+                row("creature", p.id, p.x + off, p.y + off,
+                    temper == 3 ? "friendly creature" : temper == 2 ? "wary creature" : "creature",
                     rgb(temper == 3   ? worldgen::inspect::CREATURE_FRIENDLY
                         : temper == 2 ? worldgen::inspect::CREATURE_WARY
                                       : worldgen::inspect::CREATURE_HOSTILE),
@@ -9806,7 +9807,7 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
         check_plans(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if ((options.expect_moods || options.expect_fae_wood || options.expect_blight_core || options.expect_creatures ||
-         options.expect_successor || options.expect_crossing || options.expect_gentle ||
+         options.expect_successor || options.expect_crossing || options.expect_gentle || options.expect_dark_place ||
          options.expect_history == "loaded") &&
         model->has_history()) {
         // P6-08a 19: MD0 to MD2, CR0 to CR4.

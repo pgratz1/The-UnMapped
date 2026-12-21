@@ -596,6 +596,8 @@ void ViewerScreen::_ready() {
             check_expect_crossing_ = true;
         } else if (arg == "--expect-gentle") {
             check_expect_gentle_ = true;
+        } else if (arg == "--expect-dark-place") {  // P6-08a r2: CR6
+            check_expect_dark_place_ = true;
         } else if (arg == "--expect-blight-mark") {  // P6-05 16
             check_expect_blight_mark_ = true;
         } else if (arg == "--expect-region-mark") {  // P6-05 16
@@ -823,6 +825,7 @@ void ViewerScreen::run_check_deferred() {
     options.expect_successor = check_expect_successor_;
     options.expect_crossing = check_expect_crossing_;
     options.expect_gentle = check_expect_gentle_;
+    options.expect_dark_place = check_expect_dark_place_;
     options.expect_blight_mark = check_expect_blight_mark_;
     options.expect_region_mark = check_expect_region_mark_;
     options.expect_refuge_mark = check_expect_refuge_mark_;

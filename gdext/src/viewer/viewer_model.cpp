@@ -1342,7 +1342,8 @@ godot::Dictionary ViewerModel::marker_dictionary(const MarkerRef& ref) const {
         out["y"] = row->y + off;
         out["cell_x"] = row->x;
         out["cell_y"] = row->y;
-        out["glyph"] = "creature";
+        // r2 18: the glyph by temper (34 hostile, 36 wary, 37 friendly).
+        out["glyph"] = temper == 3 ? "friendly creature" : temper == 2 ? "wary creature" : "creature";
         out["fill"] = rgb_of(temper == 3   ? worldgen::inspect::CREATURE_FRIENDLY
                              : temper == 2 ? worldgen::inspect::CREATURE_WARY
                                            : worldgen::inspect::CREATURE_HOSTILE);
@@ -1724,7 +1725,7 @@ godot::String ViewerModel::describe_marker(int64_t index) const {
         return to_godot(history_.focus_text(ref.mood_or_place));
     }
     if (ref.creature) {  // P6-08a 19
-        return to_godot(history_.creature_text(ref.mood_or_place));
+        return to_godot(history_.creature_text(ref.mood_or_place, true));
     }
     if (ref.type == MarkerType::pass) {
         const auto& p = m.passes[ref.index];
@@ -1933,7 +1934,7 @@ godot::Array ViewerModel::get_marker_legend() const {
     if (options.moods && history_.land_mood_index() != nullptr && history_.land_mood_index()->has_moods()) {
         for (int mood = 1; mood <= 3; ++mood) {
             const std::string label = std::string(worldgen::inspect::mood_word(mood)) + " ground";
-            row(label.c_str(), "land mark", rgb_of(mood_pixel(land, static_cast<std::uint8_t>(1 + 2 * (mood - 1)))));
+            row(label.c_str(), "land mark", rgb_of(mood_pixel(land, static_cast<std::uint8_t>(3 * mood))));  // r2: the edge ring
             ground(land);
         }
         row("blighted waste", "land mark", rgb_of(mood_pixel(land, 0x10U)));
@@ -1944,6 +1945,12 @@ godot::Array ViewerModel::get_marker_legend() const {
         row("hostile creature", "creature", rgb_of(worldgen::inspect::CREATURE_HOSTILE));
         row("wary creature", "wary creature", rgb_of(worldgen::inspect::CREATURE_WARY));
         row("friendly creature", "friendly creature", rgb_of(worldgen::inspect::CREATURE_FRIENDLY));
+        // r2 18: the star's outline is white (the key list draws ink in the
+        // row's second colour).
+        godot::Dictionary last = out[out.size() - 1];
+        godot::PackedInt32Array colours = last["colours"];
+        colours.push_back(static_cast<int32_t>(rgb_of(worldgen::inspect::CREATURE_FRIENDLY_OUTLINE)));
+        last["colours"] = colours;
     }
     // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
     // on and the world has plans.

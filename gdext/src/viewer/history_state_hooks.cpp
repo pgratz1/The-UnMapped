@@ -130,6 +130,14 @@ std::string HistoryState::hook_entity_name(int type, std::int64_t id) const {
         }
         return "chronicle " + std::to_string(id);
     }
+    case 13: {  // P6-08a r2 12a.2: a creature place, by its kind (a noun, or "<count> <plural>")
+        const worldgen::inspect::CreaturePlaceRow* p = creatures_ ? creatures_->place(id) : nullptr;
+        const worldgen::inspect::CreatureKindRow* k = p != nullptr ? creatures_->kind(p->kind) : nullptr;
+        if (k == nullptr) {
+            return "creature place " + std::to_string(id);
+        }
+        return p->count == 1 ? (k->noun.empty() ? k->name : k->noun) : std::to_string(p->count) + " " + k->plural;
+    }
     default:
         return std::to_string(id);
     }

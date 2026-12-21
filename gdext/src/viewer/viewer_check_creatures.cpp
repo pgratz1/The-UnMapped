@@ -206,6 +206,22 @@ std::int64_t own_from_year(const OwnCreatures& w, const wi::CreaturePlaceRow& p)
     return from;
 }
 
+// A creature glyph's hover (P6-08a r2 19): the why text, and for a friendly
+// kind "; sought for: <quest word>".
+std::string own_hover(const OwnCreatures& w, const wi::CreaturePlaceRow& p) {
+    std::string text = wi::creature_why_text(*w.creatures, *w.sites, *w.moods, p);
+    const wi::CreatureKindRow* k = w.creatures->kind(p.kind);
+    if (k != nullptr && k->temper == 3 && k->quest != 0) {
+        text += "; sought for: " + std::string(wi::creature_quest_word(k->quest));
+    }
+    return text;
+}
+
+// The glyph name of a temper (r2 18: glyphs 34, 36 and 37).
+const char* temper_glyph(int temper) {
+    return temper == 3 ? "friendly creature" : temper == 2 ? "wary creature" : "creature";
+}
+
 }  // namespace
 
 void set_creature_check_world(const godot::String& path) {
@@ -223,6 +239,23 @@ std::string expected_occupant_text(std::int64_t site) {
     const wi::Occupant o = w.creatures->occupant_of(site);
     const wi::CreaturePlaceRow* p = o.type == 8 ? w.creatures->place(o.id) : nullptr;
     return p != nullptr ? "; creatures: " + wi::creature_why_text(*w.creatures, *w.sites, *w.moods, *p) : std::string();
+}
+
+bool expected_creature_place(std::int64_t id, OwnCreaturePlace& out) {
+    if (g_world.empty()) {
+        return false;
+    }
+    const OwnCreatures& w = own_read(g_world);
+    const wi::CreaturePlaceRow* p = w.creatures ? w.creatures->place(id) : nullptr;
+    const wi::CreatureKindRow* k = p != nullptr ? w.creatures->kind(p->kind) : nullptr;
+    if (k == nullptr) {
+        return false;
+    }
+    out.x = p->x;
+    out.y = p->y;
+    out.temper = k->temper;
+    out.name = p->count == 1 ? (k->noun.empty() ? k->name : k->noun) : std::to_string(p->count) + " " + k->plural;
+    return true;
 }
 
 void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect) {
@@ -491,7 +524,7 @@ void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, co
             }
             const godot::Dictionary m = markers[i];
             if (wrong.empty() && (int64_t(m["x"]) != p.x + off || int64_t(m["y"]) != p.y + off ||
-                                  godot::String(m["glyph"]) != "creature" ||
+                                  godot::String(m["glyph"]) != temper_glyph(k != nullptr ? k->temper : 1) ||
                                   int64_t(m["fill"]) != rgb(temper_colour(k != nullptr ? k->temper : 1)))) {
                 wrong = "place " + std::to_string(p.id) + "'s entry is not at its cell + offset in its temper's colour";
             }
@@ -522,7 +555,7 @@ void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, co
             if (p.role != 4 || own_from_year(w, p) > end) {
                 continue;
             }
-            const std::string want = wi::creature_why_text(creatures, *w.sites, moods, p);
+            const std::string want = own_hover(w, p);
             view->centre_on(godot::Vector2(static_cast<float>(p.x) + 0.5F, static_cast<float>(p.y) + 0.5F), 8.0);
             const godot::Rect2 rect = view->get_shown_rect();
             const double zoom = view->get_zoom();
@@ -541,6 +574,14 @@ void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, co
             const std::string text = is_it ? to_utf8(model->describe_marker(hit)) : std::string();
             hover_note = "; wild place " + std::to_string(p.id) + " at (" + std::to_string(p.x) + ", " +
                          std::to_string(p.y) + "): '" + text + "'";
+            // r2: a glyph drawn above (an artifact, a tower) takes the
+            // mouse; try the next wild place.
+            const bool other = hit >= 0 && hit < now.size() &&
+                               godot::String(godot::Dictionary(now[hit])["type"]) != "creature";
+            if (other) {
+                hover_note = "; wild places hidden under other glyphs";
+                continue;
+            }
             if (wrong.empty() && (!is_it || text != want || label.find(want) == std::string::npos)) {
                 wrong = "the mouse over wild place " + std::to_string(p.id) + " gives marker " + std::to_string(hit) +
                         " and '" + label + "', expected '" + want + "'";
@@ -599,23 +640,117 @@ void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, co
         const godot::Array markers = model->get_markers();
         const int64_t i = entry_of(markers, "creature", place->id);
         const wi::CreatureKindRow* k = creatures.kind(place->kind);
-        const std::string want = wi::creature_why_text(creatures, *w.sites, moods, *place);
+        const std::string want = own_hover(w, *place);
         const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string();
         const std::int64_t off = place->site != 0 ? wi::CREATURE_SITE_OFFSET : 0;
         bool ok = i >= 0 && text == want;
         if (ok) {
             const godot::Dictionary m = markers[i];
             ok = int64_t(m["x"]) == place->x + off && int64_t(m["y"]) == place->y + off &&
-                 int64_t(m["fill"]) == rgb(temper_colour(k->temper));
+                 int64_t(m["fill"]) == rgb(temper_colour(k->temper)) &&
+                 godot::String(m["glyph"]) == temper_glyph(k->temper);
         }
         if (crossing) {
-            ok = ok && off == 0 && want.find("at the broken bridge of road r") != std::string::npos;
+            // r2 14.3: "at the broken bridge on the road from <A> to <B>", or
+            // "at a broken bridge in <region>".
+            ok = ok && off == 0 &&
+                 (want.find("at the broken bridge on the road from ") != std::string::npos ||
+                  want.find("at a broken bridge in ") != std::string::npos);
         } else {
             ok = ok && legend_has(model, k->temper == 3 ? "friendly creature" : "wary creature");
         }
         expect(ok, godot::String(tag) + " place " + num(place->id) + " (" +
                        to_godot(std::string(wi::creature_temper_word(k->temper))) + "): '" + to_godot(text) + "'" +
                        (ok ? godot::String() : ", expected '" + to_godot(want) + "' at its cell"));
+    }
+
+    // CR5 (r2 6.5a, 18, 19): every friendly place shows glyph 37 in its fill
+    // at its cell (+ the site offset), and its hover names the kind and why
+    // it is sought.
+    {
+        std::string wrong;
+        std::string note;
+        std::int64_t count = 0;
+        const godot::Array markers = model->get_markers();
+        for (const std::int64_t id : creatures.friendly()) {
+            const wi::CreaturePlaceRow* p = creatures.place(id);
+            const wi::CreatureKindRow* k = p != nullptr ? creatures.kind(p->kind) : nullptr;
+            if (p == nullptr || k == nullptr || own_from_year(w, *p) > end) {
+                continue;
+            }
+            ++count;
+            const int64_t i = entry_of(markers, "creature", p->id);
+            const std::int64_t off = p->site != 0 ? wi::CREATURE_SITE_OFFSET : 0;
+            const std::string text = i >= 0 ? to_utf8(model->describe_marker(i)) : std::string();
+            const std::string sought = "; sought for: " + std::string(wi::creature_quest_word(k->quest));
+            const std::string kind_word = p->count == 1 ? (k->noun.empty() ? k->name : k->noun) : k->plural;
+            // The line's first letter is upper-cased (14.3): compare from the second.
+            const bool names_kind = kind_word.size() > 1 && text.find(kind_word.substr(1)) != std::string::npos;
+            if (note.empty()) {
+                note = "; first p" + std::to_string(p->id) + " '" + text + "'";
+            }
+            if (!wrong.empty()) {
+                continue;
+            }
+            if (i < 0) {
+                wrong = "friendly place " + std::to_string(p->id) + " has no entry";
+                continue;
+            }
+            const godot::Dictionary m = markers[i];
+            if (godot::String(m["glyph"]) != "friendly creature" || int64_t(m["fill"]) != rgb(wi::CREATURE_FRIENDLY) ||
+                int64_t(m["x"]) != p->x + off || int64_t(m["y"]) != p->y + off) {
+                wrong = "friendly place " + std::to_string(p->id) + "'s entry is not glyph 37 at its cell";
+            } else if (model->get_marker_glyph("friendly creature").is_empty()) {
+                wrong = "the model has no glyph 'friendly creature'";
+            } else if (text != own_hover(w, *p) || !names_kind || text.find(sought) == std::string::npos ||
+                       k->quest == 0) {
+                wrong = "friendly place " + std::to_string(p->id) + "'s hover '" + text + "' does not name '" + kind_word +
+                        "' and '" + sought + "'";
+            }
+        }
+        if (wrong.empty() && (count < 1 || count > 2)) {
+            wrong = std::to_string(count) + " friendly places shown at " + std::to_string(end) + ", expected 1 or 2";
+        }
+        if (wrong.empty() && !legend_has(model, "friendly creature")) {
+            wrong = "no key row 'friendly creature'";
+        }
+        const bool required = options.expect_creatures;
+        expect(wrong.empty() || (!required && count == 0),
+               "CR5 " + num(count) + " friendly places (glyph 37)" + to_godot(note) +
+                   (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+    }
+
+    // CR6 (r2 4.1, 14.3): a creature place on corrupted ground cites the
+    // mood's source in its why text (the glyph's hover).
+    {
+        const wi::CreaturePlaceRow* place = nullptr;
+        const wi::LandMoodRow* row = nullptr;
+        for (const wi::CreaturePlaceRow& p : creatures.places()) {
+            const wi::LandMoodRow* m = p.mood != 0 ? moods.row(p.mood) : nullptr;
+            if (m != nullptr && wi::mood_word(m->mood) == "corrupted" && own_from_year(w, p) <= end &&
+                entry_of(model->get_markers(), "creature", p.id) >= 0) {
+                place = &p;
+                row = m;
+                break;
+            }
+        }
+        if (place == nullptr) {
+            expect(!options.expect_dark_place, godot::String("CR6 no creature place on corrupted ground") +
+                                                   (options.expect_dark_place ? " (--expect-dark-place)" : " (note)"));
+        } else {
+            const int64_t i = entry_of(model->get_markers(), "creature", place->id);
+            const std::string text = to_utf8(model->describe_marker(i));
+            const std::string source(wi::mood_source_word(row->source));
+            // 14.3: "on corrupted ground (<source>)", a heart's "on corrupted
+            // ground of the <source>", or a blight's "heart of a blight".
+            const bool cites = text.find("on corrupted ground (" + source + ")") != std::string::npos ||
+                               text.find("on corrupted ground of the " + source) != std::string::npos ||
+                               (source == "blight" && text.find("heart of a blight") != std::string::npos);
+            const bool ok = text == own_hover(w, *place) && cites && !source.empty();
+            expect(ok || !options.expect_dark_place, godot::String(ok || options.expect_dark_place ? "" : "(note) ") + "CR6 place " + num(place->id) + " (" + to_godot(std::string(wi::creature_role_word(place->role))) +
+                           ") on corrupted ground of mood row " + num(row->id) + " (" + to_godot(source) + "): '" +
+                           to_godot(text) + "'" + (ok ? godot::String() : ", expected it to cite '" + to_godot(source) + "'"));
+        }
     }
 
     // CR4: an event's detail lists "creatures: <why text>" for each place of

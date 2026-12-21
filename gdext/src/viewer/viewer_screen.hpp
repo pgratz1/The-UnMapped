@@ -546,6 +546,7 @@ private:
     bool check_expect_successor_ = false;
     bool check_expect_crossing_ = false;
     bool check_expect_gentle_ = false;
+    bool check_expect_dark_place_ = false;
     bool check_expect_blight_mark_ = false;
     bool check_expect_region_mark_ = false;
     bool check_expect_refuge_mark_ = false;

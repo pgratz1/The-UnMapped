@@ -141,3 +141,76 @@ changed.
 - **Re-run.** `gdext-headless-check` on `linux-gcc-release` with GDExt and Terrain3D on, headless, after the fix round
   (`HistoryState::creature_from_year` calling `CreatureIndex::shown_from` now compiled): passed in 97 s, all eight
   viewer runs `UNMAPPED-CHECK: PASS`, first round. `gdext-terrain-check` not run.
+
+## r2
+
+Viewer engineer, 2026-12-21, on cb1f9263 (spec r2, generator 0.57.0, schema 33). Nothing under `worldgen/`, `tools/`
+or `gdext/src/terrain/` changed. Build tree `linux-gcc-release` with `-DUNMAPPED_BUILD_GDEXT=ON
+-DUNMAPPED_BUILD_TERRAIN3D=ON -DUNMAPPED_ART_SOURCE=fetched` (a separate tree, `.../p6-08a/linux-gcc-release-gdext`).
+
+### What r2 broke, and the fixes
+
+- **Mood overlay.** r2's `draw_land_moods` draws fill (4 of 16), hatch (8) and an edge ring (12, with the contrast
+  rule that halves the colour where the base's luma is within 48 of it), and the blend lost its `+ 8`. The viewer's
+  decoder still expected r1's two tints, so `update_land_moods` threw on the first cell and the map lost its moods
+  and, through the same update, its routes (MD0, MD1, R0, R3, R5, Z0, M6, M27 to M29 failed). The overlay code now has
+  nine tints, `3 (mood - 1) + level` with level 1 fill, 2 hatch and 3 edge, plus bit 0x10 for the core. `mood_pixel`
+  applies the contrast rule against the real base, so the decoding over black stays exact: all 19 pixels differ.
+  The legend swatch is the edge tint.
+- **Glyphs by temper.** Creature entries name glyph `creature` (34), `wary creature` (36) or `friendly creature` (37).
+  The tile painter draws glyph 37's outline white, and so does the key row (a second colour). Before this the model
+  drew triangles over the library's ring and star.
+- **Texts.** The crossing phrase is `at the broken bridge on the road from <A> to <B>` (CR2 adjusted). A friendly
+  glyph's hover adds `; sought for: <blessing|cure|guide|token>` (spec 19). The browser's `creatures:` lines and the
+  dungeon's `; creatures:` part keep the why text alone (`HistoryState::creature_text(id, sought)`). A heart's hover
+  is the library's why text (`at a fae ring in ...`).
+- **Hooks.** A type-13 target is named by its kind's noun, or `<count> <plural>`. It links to the hook's cell (the
+  place's cell), by the existing default of `get_hook_line`. Q0 covers the T26 rows like every other template.
+- **CR0.** A wild place hidden under an artifact or tower glyph (seed 272, the firebird at (278, 78)) is skipped for
+  the next wild place.
+
+### New checks
+
+- **CR5** (required with `--expect-creatures`): one or two friendly places at E. Each must be glyph 37 in
+  `CREATURE_FRIENDLY` at its cell (+ the site offset), with a hover equal to the why text plus `; sought for:`, naming
+  the kind.
+- **CR6** (`--expect-dark-place`, new option): the first shown place whose mood row is corrupted. Its hover must cite
+  the row's source word.
+- **Q5** (with `--expect-hook creature_sought`, added to all four worlds): the first T26 row, under its data title.
+  - The line reads `<town> -> <creature>`.
+  - The giver links to the town's entry, and the target links to the place's cell from the check's own
+    `CreatureIndex` (helper `expected_creature_place`).
+  - The kind is friendly, and following the target centres the map on that cell.
+
+Witnesses:
+
+| Seed | CR5 | CR6 | Q5 |
+| --- | --- | --- | --- |
+| 90 | `A white stag of the oldest wood (friendly), at a fae ring in Northwest Fells.; sought for: guide` | none (note) | `Thurd Hold -> a white stag of the oldest wood at Northwest Fells (4322)` |
+| 272 | | `A shade of the dark sanctum (hostile), in the fallen fortress of Skognirk, on corrupted ground (overrun).` | |
+| 39 | unicorn, `cure` | `5 blight hounds (hostile), in the old lair in The Forsaken Downs, on corrupted ground (profane shrine).` | |
+
+Seeds 90 and 161 have no creature place on corrupted ground (they have corrupted rows, but no place on them), so
+CR6 is not asked of them. Check worlds are unchanged.
+
+### Results
+
+| Entry | Result | Time |
+| --- | --- | --- |
+| `gdext-headless-check` | pass, all eight runs `UNMAPPED-CHECK: PASS` | 97 s |
+| `gdext-terrain-check` | pass | 877 s of 900 |
+| `gdext-terrain-tests` | pass | 95 s |
+| `gdext-prop-room-check` | pass | 3 s |
+| `gdext-vr-script-check` | pass | 0.3 s |
+
+It took three rounds.
+
+### Open points
+
+1. Spec 19 names the r2 checks CR3 (friendly), CR4 (heart) and MD3 (dark source). The lead's brief named them CR5,
+   CR6 and Q5, and CR3 and CR4 were already taken by r1, so the brief's names are built. There is no separate heart
+   check: in all four worlds the friendly places are hearts (fae rings and groves), so CR5 shows their hover.
+2. The spec's scan witnesses `dark_source`, `corrupt_floor`, `creature_friendly` and `creature_heart` are not added
+   to `scan_check_worlds.sh`, since no check world had to change. `hook_creature_sought` comes from the existing
+   `hook_<key>`.
+3. `gdext-terrain-check` has 23 s of margin.

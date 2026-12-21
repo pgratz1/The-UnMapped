@@ -68,10 +68,11 @@ struct TerritoryLayers {
 // nullopt for a key or name outside them.
 [[nodiscard]] std::string marker_glyph_name(worldgen::inspect::GlyphKey key);
 [[nodiscard]] std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view name);
-// P6-08a 18: the pixel of a land-mood overlay cell over base: code bits 0 to
-// 3 the tint (0 none; 1 + 2 (mood - 1) at 10 of 16, 2 + 2 (mood - 1) at 6 of
-// 16), bit 4 the blight core (MOOD_COLOUR_CORE at 10 of 16, after the tint),
-// each by draw_land_moods's blend (c (16 - a) + t a + 8) div 16.
+// P6-08a r2 18: the pixel of a land-mood overlay cell over base: code bits 0
+// to 3 the tint (0 none; 3 (mood - 1) + 1 the fill at 4 of 16, + 2 the hatch
+// at 8, + 3 the edge ring at 12 with the contrast rule), bit 4 the blight
+// core (MOOD_COLOUR_CORE at 12 of 16, after the tint), each by
+// draw_land_moods's blend (t a + c (16 - a)) div 16.
 [[nodiscard]] worldgen::inspect::Rgb mood_pixel(worldgen::inspect::Rgb base, std::uint8_t code) noexcept;
 // P5-06 6.10: the display name of figure `id` (worldgen's
 // figure_display_name of its row), "figure <id>" when the world lacks it.
@@ -514,7 +515,9 @@ public:
     // <region name at Y>, since <from_year>".
     [[nodiscard]] std::string focus_text(std::int64_t id) const;
     // A creature glyph's hover: worldgen's creature_why_text.
-    [[nodiscard]] std::string creature_text(std::int64_t id) const;
+    // [r2] with sought: a friendly kind's text ends "; sought for: <quest word>"
+    // (the glyph's hover; the browser and dungeon lines use the why text alone).
+    [[nodiscard]] std::string creature_text(std::int64_t id, bool sought = false) const;
     // 19: the occupant of a dungeon when it is a creature place (tenant or
     // successor): "; creatures: <creature_why_text>"; empty otherwise.
     [[nodiscard]] std::string occupant_text(std::int64_t site) const;

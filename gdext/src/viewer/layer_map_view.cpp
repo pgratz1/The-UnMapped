@@ -1989,6 +1989,10 @@ godot::Ref<godot::ImageTexture> LayerMapView::glyph_texture(const Marker& marker
     uint8_t* out = data.ptrw();
     std::fill(out, out + data.size(), uint8_t{0});
     const auto channel = [](int64_t rgb, int shift) { return static_cast<uint8_t>((rgb >> shift) & 0xFF); };
+    // MARKER_INK, but P6-08a r2 18: the friendly creature's star has a white
+    // outline (CREATURE_FRIENDLY_OUTLINE).
+    const std::array<uint8_t, 4> ink = marker.glyph == "friendly creature" ? std::array<uint8_t, 4>{255, 255, 255, 255}
+                                                                           : std::array<uint8_t, 4>{0, 0, 0, 255};
     const auto rgba_of = [&](uint8_t cls) -> std::array<uint8_t, 4> {
         if (cls == 1) {
             return {240, 240, 240, 255};  // MARKER_HALO
@@ -1998,7 +2002,7 @@ godot::Ref<godot::ImageTexture> LayerMapView::glyph_texture(const Marker& marker
             return {channel(fill, 16), channel(fill, 8), channel(fill, 0), 255};
         }
         if (cls == 3) {
-            return {0, 0, 0, 255};  // MARKER_INK
+            return ink;
         }
         return {0, 0, 0, 0};
     };
@@ -2068,7 +2072,7 @@ godot::Ref<godot::ImageTexture> LayerMapView::glyph_texture(const Marker& marker
                 const int64_t fill = marker.fill < 0 ? 0xA0A0A0 : marker.fill;
                 rgba = {channel(fill, 16), channel(fill, 8), channel(fill, 0), 255};
             } else if (cls == 3) {
-                rgba = {0, 0, 0, 255};  // MARKER_INK
+                rgba = ink;
             } else {
                 continue;  // 0 none, 4 interior: the map shows
             }

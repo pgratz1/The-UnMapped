@@ -636,14 +636,17 @@ function(hook_args out_var)
     endforeach()
     set(${out_var} ${_a} PARENT_SCOPE)
 endfunction()
-hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk)
-hook_args(_hooks_272 corrupt_court hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_exile order_disbanded guild_barred lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
-hook_args(_hooks_161 relic_lost relic_hoarded corrupt_court cult_exiles order_exile order_disbanded lair_near_town claim_unpressed hero_lost road_given_up chronicle_sought book_sought restless_dead prize_talk)
-hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk)
+hook_args(_hooks_90 relic_lost corrupt_court forsworn_hero sealed_horror hidden_cult_town dark_deed_wrong order_watch order_disbanded lair_near_town claim_unpressed road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_272 corrupt_court hidden_cult_town hidden_cult_sanctum dark_deed_wrong order_exile order_disbanded guild_barred lair_near_town claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_161 relic_lost relic_hoarded corrupt_court cult_exiles order_exile order_disbanded lair_near_town claim_unpressed hero_lost road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
+hook_args(_hooks_39 relic_lost corrupt_court hidden_cult_town cult_exiles claim_unpressed vassal_grievance road_given_up chronicle_sought book_sought restless_dead prize_talk creature_sought)
 # P6-08a 19: the four history worlds hold every mood and creature witness
 # (scan at 0.57.0): seed 90 a fae wood with foci, a crossing and gentle
 # creatures (MD1, CR2, CR3), seed 272 a successor (CR1), seed 39 a blight's
-# core (MD2); MD0 and CR0 run on all four.
+# core (MD2); MD0 and CR0 run on all four. r2: every world has one or two
+# friendly places (CR5, glyph 37) and a creature_sought hook (T26; Q5 with
+# --expect-hook creature_sought); seeds 272 and 39 a creature place on
+# corrupted ground (CR6, --expect-dark-place; seeds 90 and 161 have none).
 function(viewer_check label world dir layers composites)
     # 240 s: the 512 world's run passed 120 s once on a machine at load 16
     # (P6-05); it takes well under a minute on a quiet one.
@@ -671,14 +674,14 @@ viewer_check("512 world" "${_real_world}" "${_real_dir}" ${_real_count} ${_real_
     --expect-moods --expect-fae-wood --expect-creatures --expect-crossing --expect-gentle ${_hooks_90})
 viewer_check("vassal and sea world" "${_depths_world}" "${_depths_dir}" -1 -1 --expect-history library
     --expect-vassal --expect-faith-change --expect-landfall --expect-sites --expect-grave --expect-dungeon --expect-restless
-    --expect-land-marks --expect-site-group --expect-plundered --expect-moods --expect-creatures --expect-successor
+    --expect-land-marks --expect-site-group --expect-plundered --expect-moods --expect-creatures --expect-successor --expect-dark-place
     ${_hooks_272})
 viewer_check("refuge, exile and sea-route world" "${_pantheon_world}" "${_pantheon_dir}" -1 -1 --expect-history library
     --expect-refuge --expect-order-exile --expect-sea-route --expect-sites --expect-grave --expect-dungeon --expect-restless
     --expect-land-marks --expect-region-mark --expect-refuge-mark
     --expect-carried --expect-lesser --expect-moods --expect-creatures ${_hooks_161})
 viewer_check("blight and spellbooks world" "${_blight_world}" "${_blight_dir}" -1 -1 --expect-history library
-    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core ${_hooks_39})
+    --expect-blight-mark --expect-plundered --expect-moods --expect-blight-core --expect-dark-place ${_hooks_39})
 viewer_check("ferry world" "${_ferry_world}" "${_ferry_dir}" -1 -1 --expect-history library --expect-ferry)
 viewer_check("ruin-books world" "${_ruin_books_world}" "${_ruin_books_dir}" -1 -1 --expect-history library
     --expect-ruin-books)

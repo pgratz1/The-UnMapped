@@ -24,6 +24,15 @@ void set_creature_check_world(const godot::String& path);
 // successor creature place (occupant_of type 8), from the check's own read;
 // empty otherwise.
 [[nodiscard]] std::string expected_occupant_text(std::int64_t site);
+// P6-08a r2 (Q5): a creature place from the check's own read: its cell, its
+// kind's temper and its kind's name in a hook line (the noun for one, else
+// "<count> <plural>"). False when the place is unknown.
+struct OwnCreaturePlace {
+    std::int64_t x = 0, y = 0;
+    int temper = 0;
+    std::string name;
+};
+[[nodiscard]] bool expected_creature_place(std::int64_t id, OwnCreaturePlace& out);
 
 // MD0 (--expect-moods): at three years (the first mood's, halfway to E, E)
 // the model's draw_land_moods equals the library's from the check's own
@@ -45,6 +54,12 @@ void set_creature_check_world(const godot::String& path);
 // creature text, which names the tenant it followed.
 // CR2 (--expect-crossing): a crossing place's entry at its cell and hover.
 // CR3 (--expect-gentle): a wary or friendly creature's entry colour and hover.
+// CR5 (r2; required with --expect-creatures): one or two friendly places at
+// E, each an entry of glyph 37 ("friendly creature") in CREATURE_FRIENDLY at
+// its cell (+ the site offset), whose hover is creature_why_text naming the
+// kind, then "; sought for: <quest word>".
+// CR6 (r2; --expect-dark-place): the first shown place whose
+// mood row is corrupted: its hover cites the row's source word.
 // CR4 (required with --expect-creatures): the first creature place with an
 // event in the browser: the event's detail lists "creatures: <why text>" for
 // each place of the event or of one of its sites, ascending id, each linked to

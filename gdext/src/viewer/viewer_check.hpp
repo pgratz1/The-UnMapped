@@ -202,6 +202,7 @@ struct ViewerCheckOptions {
     bool expect_successor = false;
     bool expect_crossing = false;
     bool expect_gentle = false;
+    bool expect_dark_place = false;  // P6-08a r2: --expect-dark-place (CR6)
     bool expect_land_marks = false;
     bool expect_blight_mark = false;
     bool expect_region_mark = false;
