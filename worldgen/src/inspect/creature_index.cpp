@@ -320,11 +320,11 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
                         if (it->inhabitant_type == 6) {
                             const db::BeastRow* be = derive::marks_detail::by_id(
                                 std::span<const db::BeastRow>(history->tables.beasts), it->inhabitant);
-                            t.after = be != nullptr ? be->plural : std::string();
+                            t.after = "the " + (be != nullptr ? be->plural : std::string("beasts"));  // 14.3: `the <beast plural>`
                         } else if (it->inhabitant_type == 7) {
                             const db::MonsterKindRow* mk = derive::marks_detail::by_id(
                                 std::span<const db::MonsterKindRow>(history->tables.monster_kinds), it->inhabitant);
-                            t.after = mk != nullptr ? mk->noun : std::string();
+                            t.after = mk != nullptr ? mk->noun : std::string("a monster");
                         }
                     }
                 }

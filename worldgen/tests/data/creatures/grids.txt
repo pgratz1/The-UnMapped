@@ -653,6 +653,8 @@ end
 # Hearts: md2, md3, md4, md8 (four instances); md8's cell is taken. Kinds by key: bright 1 (friendly, hallowed heart),
 # dread 2 (sources butcher_field), grim 3 (sources overrun; group 3), haunter 4 (tomb). Each heart has one candidate.
 # Region 1 was renamed Ashmark at 900 (<= E): the why text uses the name at E.
+# L-10 (integration r2): the friendly pass runs before pass S, so bright (its one anchor, md2) is place 1 and the
+# tomb's haunter place 2.
 grid hearts
 ct town_clear_cells 2
 ct kind_gap_cells 0
@@ -702,21 +704,25 @@ expect mood 5 1 21 0 1 8 3 2 0 0 610 - 611 2 100
 expect mood 6 1 21 0 1 13 3 2 0 0 610 - 611 3 100
 expect mood 7 1 21 0 1 3 8 2 0 0 610 - 611 4 100
 expect mood 8 1 21 0 1 13 8 2 0 0 610 - 611 5 100
-expect place 1 4 3 3 1 103 0 1 13 8 1 503 0 0
-expect place 2 1 6 15 1 0 2 1 3 13 1 330 2 0
+expect place 1 1 6 15 1 0 2 1 3 13 1 330 2 0
+expect place 2 4 3 3 1 103 0 1 13 8 1 503 0 0
 expect place 3 2 6 15 1 0 3 1 12 13 1 616 3 0
 expect place 4 3 6 15 1 0 4 1 3 3 3 611 4 0
 expect meta creatures.friendly_short 0
-expect why 1 A haunter (hostile), at a tomb in Ashmark.
-expect why 2 A bright (friendly), on hallowed ground of the sacred shrine in Ashmark.
+expect why 1 A bright (friendly), on hallowed ground of the sacred shrine in Ashmark.
+expect why 2 A haunter (hostile), at a tomb in Ashmark.
 expect why 3 A dread (hostile), on corrupted ground of the butcher's field in Ashmark.
 expect why 4 3 grims (hostile), on corrupted ground of the overrun in Ashmark.
 end
 
 # [r2] The friendly cap (6.1, 6.5a): four friendly kinds, one instance each: fa at the tomb d101 (pass S), fb at the
 # bridge of road 1 at (5, 10) (pass B), fc at the heart md1 (C10 at (10, 4), pass H), fd in the heath patch (pass W,
-# representative (12, 12)). friendly_max 2: the first two made (S, B) keep it; H and W find no candidate. T26: both
-# places get the nearest standing town 1 (d2 173 and 50 against 338 and 125).
+# representative (12, 12)). L-10 (integration r2): the friendly kinds are tried in the keyed order of stream 175, keys
+# (5, k, 0, 0) at seed 1: k1 1623110279488967254, k4 12718609762956077736, k2 16879604159225169377,
+# k3 16949555314040142824 (the draws come from the stream; the rest is hand-worked). friendly_max 2: fa (its one
+# anchor, the tomb) and fd (the heath patch) are placed, then the walk stops; fb and fc are never tried. T26: fa's
+# nearest standing town is 1 (d2 173 against 338), fd's is 2 (d2 18 against 153); fd's wild place has mood 0 and event
+# 0, so its row takes town 2's founding event 702 (year 10).
 grid friendly-cap
 ct town_clear_cells 0
 ct kind_gap_cells 0
@@ -732,6 +738,8 @@ settlement 1 0 15 1 10 701 - 0
 settlement 2 15 15 1 10 702 - 0
 sname 1 Kaldmoor
 sname 2 Tor Ezra
+event 701 10 6 1 1
+event 702 10 6 1 2
 event 501 50 120 1 0
 dsite 101 13 2 2 0 50 501
 cell water 5 10 2
@@ -750,17 +758,19 @@ rule fc anchor=heart weight=100 mood=corrupted
 kind fd fey friendly 1 1 0
 rule fd anchor=wild weight=100 biomes=heath min_cells=1
 expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
-expect place 2 2 5 14 1 0 1 1 5 10 1 301 0 0
+expect place 2 4 4 13 1 0 0 1 12 12 1 0 0 0
 expect meta creatures.friendly_short 0
+expect meta creatures.floor_added 0
 expect why 1 A fa (friendly), at a tomb in R1.
-expect why 2 A fb (friendly), at the broken bridge on the road from Kaldmoor to Tor Ezra.
 expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
-expect t26 4 1 13 2 0 0 1 5 10 800 301 | 2 3 0 0
+expect t26 4 2 13 2 0 0 1 12 12 10 702 | 4 3 0 0
 end
 
-# [r2] The friendly floor (6.6 criterion 0): every fill 0, so the passes place nothing; the floor takes the heart first
-# (pass H before S before W before B), with count group_min and floor 1.
-grid friendly-floor-h
+# L-10 (integration r2): the friendly pass takes a kind's best eligible anchor, ranked pass H, S, W, B, then larger
+# effective weight, then instance order; it ignores every fill. Every fill is 0, so passes S to W place nothing. One
+# friendly kind fx with a rule at each of the four anchors (seq 1 tomb, 2 crossing, 3 heart, 4 wild): the heart md1
+# at (10, 4) wins (pass H), floor 0, and the floor adds nothing.
+grid friendly-best-h
 ct town_clear_cells 0
 ct kind_gap_cells 0
 ct patch_cells 16
@@ -779,21 +789,18 @@ road 1 1 800 301 4,10 5,10 6,10
 event 17 200 49 1 0
 mark 1 6 1 10 4 2 200 17 100
 rect biome 12 12 13 13 9
-kind fa fey friendly 1 1 0
-rule fa anchor=tomb weight=100
-kind fb fey friendly 1 1 0
-rule fb anchor=crossing weight=100
-kind fc fey friendly 1 1 0
-rule fc anchor=heart weight=100 mood=corrupted
-kind fd fey friendly 1 1 0
-rule fd anchor=wild weight=100 biomes=heath min_cells=1
-expect place 1 3 6 15 1 0 1 1 10 4 1 17 1 1
-expect meta creatures.floor_added 1
+kind fx fey friendly 1 1 0
+rule fx anchor=tomb weight=100
+rule fx anchor=crossing weight=100
+rule fx anchor=heart weight=100 mood=corrupted
+rule fx anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 6 15 3 0 1 1 10 4 1 17 1 0
+expect meta creatures.floor_added 0
 expect meta creatures.friendly_short 0
 end
 
-# [r2] As friendly-floor-h without fc: S (the tomb) before W and B.
-grid friendly-floor-s
+# L-10: as friendly-best-h with no heart rule: S (the tomb) before W and B.
+grid friendly-best-s
 ct town_clear_cells 0
 ct kind_gap_cells 0
 ct patch_cells 16
@@ -809,19 +816,18 @@ cell water 5 10 2
 event 301 800 140 1 0
 road 1 1 800 301 4,10 5,10 6,10
 rect biome 12 12 13 13 9
-kind fa fey friendly 1 1 0
-rule fa anchor=tomb weight=100
-kind fb fey friendly 1 1 0
-rule fb anchor=crossing weight=100
-kind fd fey friendly 1 1 0
-rule fd anchor=wild weight=100 biomes=heath min_cells=1
-expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 1
+kind fx fey friendly 1 1 0
+rule fx anchor=tomb weight=100
+rule fx anchor=crossing weight=100
+rule fx anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect meta creatures.floor_added 0
 expect meta creatures.friendly_short 0
 end
 
-# [r2] Only fb (bridge) and fd (wild): W before B. The wild place has mood 0, so event 0, and T26 takes the giver's
-# founding event 701 (year 5).
-grid friendly-floor-wb
+# L-10: only a bridge and a wild rule: W before B. The wild place has mood 0, so event 0, and T26 takes the giver's
+# founding event 701 (year 5); the reason of quest cure is 2.
+grid friendly-best-wb
 ct town_clear_cells 0
 ct kind_gap_cells 0
 ct patch_cells 16
@@ -836,13 +842,13 @@ cell water 5 10 2
 event 301 800 140 1 0
 road 1 1 800 301 4,10 5,10 6,10
 rect biome 12 12 13 13 9
-kind fb fey friendly 1 1 0 token
-rule fb anchor=crossing weight=100
-kind fd fey friendly 1 1 0 cure
-rule fd anchor=wild weight=100 biomes=heath min_cells=1
-expect place 1 2 4 13 1 0 0 1 12 12 1 0 0 1
+kind fx fey friendly 1 1 0 cure
+rule fx anchor=crossing weight=100
+rule fx anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 4 13 2 0 0 1 12 12 1 0 0 0
+expect meta creatures.floor_added 0
 expect meta creatures.friendly_short 0
-expect t26 4 1 13 1 0 0 1 12 12 5 701 | 2 2 0 0
+expect t26 4 1 13 1 0 0 1 12 12 5 701 | 1 2 0 0
 end
 
 # [r2] A friendly kind with no instance anywhere: the floor stops, friendly_short 1.

@@ -88,6 +88,10 @@ std::string marker_glyph_name(worldgen::inspect::GlyphKey key) {
             return key.declining || key.capital ? std::string() : std::string("creature");
         case worldgen::inspect::GLYPH_FOCUS:
             return key.declining || key.capital ? std::string() : std::string("focus");
+        case worldgen::inspect::GLYPH_CREATURE_WARY:  // P6-08a r2 18: the legend's key rows by temper
+            return key.declining || key.capital ? std::string() : std::string("wary creature");
+        case worldgen::inspect::GLYPH_CREATURE_FRIENDLY:
+            return key.declining || key.capital ? std::string() : std::string("friendly creature");
         default: break;
     }
     const std::string_view word = worldgen::history::settlement_kind_word(key.base);
@@ -141,7 +145,8 @@ std::optional<worldgen::inspect::GlyphKey> marker_glyph_key(std::string_view nam
                                     worldgen::inspect::GLYPH_BATTLEFIELD, worldgen::inspect::GLYPH_BARROW,
                                     worldgen::inspect::GLYPH_TOMB, worldgen::inspect::GLYPH_GRAVE,
                                     worldgen::inspect::GLYPH_SITE_GROUP, worldgen::inspect::GLYPH_DEN,
-                                    worldgen::inspect::GLYPH_CREATURE, worldgen::inspect::GLYPH_FOCUS}) {
+                                    worldgen::inspect::GLYPH_CREATURE, worldgen::inspect::GLYPH_FOCUS,
+                                    worldgen::inspect::GLYPH_CREATURE_WARY, worldgen::inspect::GLYPH_CREATURE_FRIENDLY}) {
         if (name == marker_glyph_name(worldgen::inspect::GlyphKey{base, false, false})) {
             return worldgen::inspect::GlyphKey{base, false, false};
         }

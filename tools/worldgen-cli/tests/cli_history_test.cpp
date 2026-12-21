@@ -78,7 +78,7 @@ TEST_CASE("cli P3-04 9.5, 11.1, 16.1 item 14, 16.4 (Y1): default run, --until hi
     Sandbox sb;
     const fs::path a = generate_case(sb, "geo-seed-42-512", {"--seed", "42", "--map-size", "512"});
     // P6-03 3: --until routes is the full run; --until history now stops before routes.
-    const fs::path b = generate_case(sb, "until", {"--seed", "42", "--map-size", "512", "--until", "creatures"});  // P6-08a: creatures last; P6-04: sites; P6-05: marks; P6-06: spellbooks last
+    const fs::path b = generate_case(sb, "until", {"--seed", "42", "--map-size", "512", "--until", "hooks"});  // P6-08a r2 12a.1: hooks last; r1: creatures last; P6-04: sites; P6-05: marks; P6-06: spellbooks last
     CHECK(read_bytes(a) == read_bytes(b));
     CHECK(meta_of(a, "stages") == ALL_STAGES);
     CHECK(meta_of(a, "history_end_year") == "6000");

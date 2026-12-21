@@ -108,6 +108,7 @@ public:
         bridge_instances();
         heart_instances();  // [r2] 6.3a: after pass B, before pass W
         wild_instances();
+        friendly_pass();  // lead ruling L-10: the friendly kinds first, in a keyed order per world
         for (Instance& inst : instances_) {
             pass(inst);
         }
@@ -593,6 +594,9 @@ private:
         if (k.temper == TEMPER_FRIENDLY && friendly_ >= t_.friendly_max) {  // [r2] 6.5a: unscaled
             return false;
         }
+        if (k.temper == TEMPER_FRIENDLY && counts_[ki] > 0) {  // L-10: at most one place per friendly kind
+            return false;
+        }
         const std::int64_t n = in_.n;
         const std::int64_t x = static_cast<std::int64_t>(r.cell) % n, y = static_cast<std::int64_t>(r.cell) / n;
         for (const std::size_t c : cells_of_[ki]) {
@@ -609,17 +613,68 @@ private:
         return counts_[ki] == 0 ? checked_mul(r.weight, t_.new_kind_permille) / 1000 : r.weight;
     }
 
+    // Passes S, B, H and W: no friendly kind is a candidate there (L-10); the
+    // friendly pass and the floor place them.
     [[nodiscard]] std::vector<Candidate> candidates(const Instance& inst) const {
         std::vector<Candidate> out;
         for (const Raw& r : inst.raws) {
-            if (kept(r)) {
+            if (kind(r.kind).temper != TEMPER_FRIENDLY && kept(r)) {
                 out.push_back(Candidate{&r, effective(r)});
             }
         }
         return out;
     }
 
+    // Lead ruling L-10: one keyed permutation of the friendly kinds per world
+    // (stream 175, keys (5, kind, 0, 0), ascending draw, ties by kind id).
+    // Walking it, each kind is placed at its best eligible anchor (criterion
+    // 0's order: pass H, S, W, B, then larger effective weight, then instance
+    // order), no fill draw, count group_min, until friendly_max are placed.
+    void friendly_pass() {
+        std::vector<std::pair<std::uint64_t, std::int64_t>> order;  // (draw, kind id)
+        for (const db::CreatureKindTableRow& k : in_.kinds) {
+            if (k.temper == TEMPER_FRIENDLY) {
+                order.emplace_back(history::draw(stream_key(in_.seed, streams::derive_creatures_kind), 5U,
+                                                 encode_i64(k.id), 0U, 0U),
+                                   k.id);
+            }
+        }
+        std::stable_sort(order.begin(), order.end());
+        for (const auto& [d, id] : order) {
+            static_cast<void>(d);
+            if (friendly_ >= t_.friendly_max) {
+                break;
+            }
+            Instance* best_inst = nullptr;
+            const Raw* best_raw = nullptr;
+            std::tuple<int, std::int64_t, std::size_t> best_key{};
+            for (std::size_t i = 0; i < instances_.size(); ++i) {
+                Instance& inst = instances_[i];
+                if (inst.placed) {
+                    continue;
+                }
+                for (const Raw& r : inst.raws) {
+                    if (r.kind != id || taken_[r.cell] != 0U || !kept(r)) {
+                        continue;
+                    }
+                    const std::tuple<int, std::int64_t, std::size_t> key{friendly_pass_rank(inst.pass), -effective(r), i};
+                    if (best_raw == nullptr || key < best_key) {
+                        best_key = key;
+                        best_inst = &inst;
+                        best_raw = &r;
+                    }
+                }
+            }
+            if (best_raw != nullptr) {
+                place(*best_inst, *best_raw, kind(id).group_min, 0);
+            }
+        }
+    }
+
     void pass(Instance& inst) {
+        if (inst.placed) {  // L-10: an anchor the friendly pass took
+            return;
+        }
         const std::vector<Candidate> cands = candidates(inst);
         if (cands.empty()) {
             return;

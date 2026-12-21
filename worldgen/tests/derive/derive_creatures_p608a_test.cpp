@@ -7,6 +7,8 @@
 // field lines, the fixture and shipped data roots load clean, a bad creature file is refused, and corrupt copies of a
 // creatures-small world give the readers' first errors of 15.
 
+#include <algorithm>
+#include <cstdint>
 #include <filesystem>
 #include <fstream>
 #include <map>
@@ -17,6 +19,8 @@
 #include <sqlite3.h>
 
 #include "p6_08a_api.hpp"
+#include "worldgen/core/hash.hpp"
+#include "worldgen/history/draw.hpp"
 
 namespace {
 
@@ -217,7 +221,9 @@ TEST_CASE("P6-08a 9, 10.4, 11.3 [r2]: the quest, noun and sources checks and cre
     } cases[] = {
         {"quest-missing", "stone_gaze.toml", "quest = \"token\"", "", "a friendly kind needs a quest"},
         {"quest-hostile", "ash_wraith.toml", "temper = \"hostile\"", "temper = \"hostile\"\nquest = \"cure\"", "quest needs temper friendly"},
-        {"noun", "ash_wraith.toml", "noun = \"", "noun = \"x", "noun must begin with a, an or the"},
+        // integration r2: the field type of `noun` (the monster noun grammar, spec 9) already refuses a noun without
+        // `a ` or `an `, before the kind check runs (a lead point: the grammar also refuses `the `)
+        {"noun", "ash_wraith.toml", "noun = \"", "noun = \"x", "starting with 'a ' or 'an '"},
         {"sources-anchor", "ash_wraith.toml", "anchor = \"barrow\"", "anchor = \"barrow\", sources = [\"curse\"]", "sources needs the heart anchor"},
         {"source-key", "ash_wraith.toml", "\"dark_court\"", "\"castle\"", "source castle is not a source"},
     };
@@ -231,6 +237,9 @@ TEST_CASE("P6-08a 9, 10.4, 11.3 [r2]: the quest, noun and sources checks and cre
         const std::vector<std::string> msgs = p608aapi::data_messages(root.string());
         REQUIRE_FALSE(msgs.empty());
         const std::string key = c.file.substr(0, c.file.size() - 5);
+        const std::string tag(c.tag), first = msgs.front();
+        CAPTURE(tag);
+        CAPTURE(first);
         CHECK(msgs.front().find(key) != std::string::npos);
         CHECK(msgs.front().find(c.want) != std::string::npos);
     }
@@ -355,3 +364,55 @@ TEST_CASE("P6-08a 17.1 [r2]: report --creatures text from the library is `# worl
 }
 
 }  // TEST_SUITE
+
+// Lead ruling L-10 (integration r2): one keyed permutation of the friendly kinds per world (stream 175
+// `derive.creatures.kind`, keys (5, kind, 0, 0), ascending draw, ties by kind id); walking it, each kind is placed once
+// at its best eligible anchor, before pass S, until friendly_max are placed. So the friendly places are the first rows,
+// are no floor places, follow the permutation, and the walk with friendly_max m is a prefix of the walk with m + 1.
+TEST_CASE("P6-08a L-10: friendly kinds placed first, once each, in the keyed order of stream 175, a prefix in friendly_max") {
+    P608A_REQUIRE_INTEGRATED();
+    const auto friendly_rows = [](const std::string& path) {
+        const World w = load_world(path);
+        std::map<I64, I64> temper;
+        for (const Cells& k : w.kinds) temper[k[0].integer] = k[6].integer;
+        std::vector<std::pair<I64, std::pair<I64, std::pair<I64, I64>>>> out;   // (id, (kind, (x, y)))
+        for (const Cells& p : w.places) {
+            if (temper[p[1].integer] == 3) out.push_back({p[0].integer, {p[1].integer, {p[8].integer, p[9].integer}}});
+        }
+        return std::make_pair(w, out);
+    };
+    const std::string base = p608aapi::generated(0, 512, p608aapi::creatures_small(), "small");
+    const auto [w, rows] = friendly_rows(base);
+    REQUIRE_FALSE(rows.empty());
+    CHECK(rows.size() <= 2U);
+    // the permutation
+    const auto seed = static_cast<std::uint64_t>(w.meta_int("seed"));
+    std::vector<std::pair<std::uint64_t, I64>> order;
+    for (const Cells& k : w.kinds) {
+        if (k[6].integer == 3) {
+            order.push_back({worldgen::history::draw(worldgen::stream_key(seed, "derive.creatures.kind"), 5U,
+                                                     static_cast<std::uint64_t>(k[0].integer), 0U, 0U),
+                             k[0].integer});
+        }
+    }
+    std::sort(order.begin(), order.end());
+    std::map<I64, std::size_t> rank;
+    for (std::size_t i = 0; i < order.size(); ++i) rank[order[i].second] = i;
+    for (std::size_t i = 0; i < rows.size(); ++i) {
+        CHECK(rows[i].first == static_cast<I64>(i) + 1);   // the first rows
+        if (i > 0) CHECK(rank.at(rows[i - 1].second.first) < rank.at(rows[i].second.first));   // permutation order, once each
+    }
+    for (const Cells& p : w.places) {
+        if (p[0].integer <= static_cast<I64>(rows.size())) CHECK(p[13].integer == 0);   // not floor places
+    }
+    // friendly_max 1 and 3: the walk is a prefix
+    for (const I64 m : {I64{1}, I64{3}}) {
+        CAPTURE(m);
+        const auto c = p608aapi::with_derive(p608aapi::creatures_small(), "creatures", {{"friendly_max", m}});
+        const auto [wm, rm] = friendly_rows(p608aapi::generated(0, 512, c, "small-fmax" + d(m)));
+        const std::size_t common = std::min(rows.size(), rm.size());
+        for (std::size_t i = 0; i < common; ++i) CHECK(rm[i] == rows[i]);
+        if (m == 1) CHECK(rm.size() == 1U);
+        if (m == 3) CHECK(rm.size() >= rows.size());
+    }
+}

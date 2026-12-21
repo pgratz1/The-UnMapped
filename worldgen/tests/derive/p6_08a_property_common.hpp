@@ -175,11 +175,16 @@ inline void check_world(const std::string& path, const worldgen::data::ContentSe
         const Cells& p = w.places[i];
         const std::string why = p608aapi::index_why(path, dt::I(p, 0));
         CAPTURE(why);
-        CHECK(why.rfind(d(dt::I(p, 10)) + " ", 0) == 0);
+        // integration r2: 14.3's subject is the noun for count 1 (upper-cased), `<count> <plural>` for 2 or more
+        if (dt::I(p, 10) >= 2) {
+            CHECK(why.rfind(d(dt::I(p, 10)) + " ", 0) == 0);
+        } else {
+            CHECK((!why.empty() && why[0] >= 'A' && why[0] <= 'Z'));
+        }
         CHECK(why.find("(" + temper_words()[static_cast<std::size_t>(dt::I(kind[dt::I(p, 1)], 6))] + ")") != std::string::npos);
         CHECK(why.find(" md") == std::string::npos);
         if (dt::I(p, 5) != 0) CHECK(why.find(" s" + d(dt::I(p, 5))) == std::string::npos);
-        const std::string tail = " (floor)";
+        const std::string tail = " (floor).";   // integration r2: the line ends with "." (14.3)
         CHECK((dt::I(p, 13) == 1) == (why.size() >= tail.size() && why.compare(why.size() - tail.size(), tail.size(), tail) == 0));
     }
 }
@@ -192,9 +197,18 @@ inline void check_until(std::uint64_t seed, std::int64_t size, const worldgen::d
     const std::string plans = p608aapi::generated_until(seed, size, content, tag, "plans");
     const std::string moods = p608aapi::generated_until(seed, size, content, tag, "moods");
     const std::string creatures = p608aapi::generated_until(seed, size, content, tag, "creatures");
-    CHECK(identity_lines(full) == identity_lines(plans));
-    CHECK(identity_lines(full) == identity_lines(moods));
-    CHECK(identity_lines(full) == identity_lines(creatures));
+    // integration r2: `hooks` runs last (12a.1), so an `--until` run before it also leaves `chronicle` empty; the
+    // comparison leaves out that fifth hooks table too.
+    const auto cut = [](const std::string& path) {
+        std::vector<std::string> out;
+        for (const std::string& l : identity_lines(path)) {
+            if (l.rfind("table chronicle ", 0) != 0) out.push_back(l);
+        }
+        return out;
+    };
+    CHECK(cut(full) == cut(plans));
+    CHECK(cut(full) == cut(moods));
+    CHECK(cut(full) == cut(creatures));
     const World wp = load_world(plans), wm = load_world(moods), wc = load_world(creatures), wf = load_world(full);
     CHECK_FALSE(wp.has_stage("moods"));
     CHECK_FALSE(wp.has_stage("hooks"));

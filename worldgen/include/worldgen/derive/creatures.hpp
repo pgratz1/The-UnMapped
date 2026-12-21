@@ -83,7 +83,7 @@ struct CreaturesTuning {
     std::int64_t successor_permille = 600, prize_fit_permille = 3000, new_kind_permille = 2000;
     std::int64_t river_class_min = 3, lake_cells_min = 64, bridge_river_class = 4;
     std::int64_t floor_places = 12, floor_kinds = 6, floor_gentle = 1;
-    std::int64_t fill_heart_corrupted = 700, fill_heart_enchanted = 450, fill_heart_hallowed = 700;  // [r2] 6.3a
+    std::int64_t fill_heart_corrupted = 700, fill_heart_enchanted = 650, fill_heart_hallowed = 700;  // [r2] 6.3a (650 after calibration)
     std::int64_t friendly_min = 1, friendly_max = 2;                                                 // [r2] 6.5a
     friend bool operator==(const CreaturesTuning&, const CreaturesTuning&) = default;
 };

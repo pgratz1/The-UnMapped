@@ -4817,12 +4817,14 @@ def kinds_056():
 KINDS_057 = None
 CREATURE_PLACE_057 = (("anchor", STR), ("weight", INT), ("biomes", ARR(STR)), ("height_min", INT), ("height_max", INT),
                       ("rock", ARR(STR)), ("timber_min", INT), ("water", STR), ("mood", STR), ("focus", STR),
-                      ("camp", STR), ("profane", STR), ("prize", ARR(STR)), ("strength_min", INT), ("min_cells", INT))
+                      ("camp", STR), ("profane", STR), ("prize", ARR(STR)), ("strength_min", INT), ("min_cells", INT),
+                      ("sources", ARR(STR)))   # P6-08a r2 10.2: sources (integration r2)
 CREATURE_PLACE_DEFAULTS_057 = {"biomes": [], "height_min": -1000, "height_max": 5000, "rock": [], "timber_min": 0,
                                "water": "", "mood": "any", "focus": "any", "camp": "any", "profane": "any",
-                               "prize": [], "strength_min": 0, "min_cells": 0}
+                               "prize": [], "strength_min": 0, "min_cells": 0, "sources": []}
 CREATURE_057 = (("name", STR), ("plural", STR), ("noun", STR), ("nature", STR), ("temper", STR), ("might", INT),
-                ("group_min", INT), ("group_max", INT), ("world_max", INT), ("places", ARR(REC(CREATURE_PLACE_057))))
+                ("group_min", INT), ("group_max", INT), ("world_max", INT), ("quest", STR),   # P6-08a r2 9: quest
+                ("places", ARR(REC(CREATURE_PLACE_057))))
 
 
 def kinds_057():
@@ -5828,6 +5830,8 @@ def load_root(root, kinds=None, from_spec=False):
             for did in defs:
                 t = dict(defs[did])
                 t.setdefault("world_max", 0)
+                t.setdefault("quest", "none")   # P6-08a r2 9 (integration r2)
+                t = {k: t[k] for k in [f[0] for f in CREATURE_057] if k in t}   # field order of kinds_creatures.cpp
                 t["places"] = [dict(CREATURE_PLACE_DEFAULTS_057, **pl_) for pl_ in t.get("places", [])]
                 defs[did] = t
         if DATA_VERSION not in ("0.54.0", "0.55.0", "0.56.0", "0.57.0") and kind == "derive":

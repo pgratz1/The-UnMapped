@@ -142,8 +142,9 @@ TEST_CASE("cli P3-07 14.2 item 10: usage errors and the help text") {
     }
     const ProcessResult h = sb.cli({"report", "--help"});
     CHECK(h.exit_code == EXIT_OK);
-    CHECK(contains(h.out, "usage: worldgen-cli report --db PATH [--history [--level summary|full]] [--out PATH] "
-                          "[--force] [--verbose]\n"));
+    // P6-08a r2 14.3: `--creatures` joins the usage line, which now wraps before --verbose
+    CHECK(contains(h.out, "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures] [--out PATH] "
+                          "[--force]\n                    [--verbose]\n"));
     CHECK(contains(h.out, "\n  --history           print the history report (format '# worldgen history v18') "
                           "instead of the world report\n"));
     CHECK(contains(h.out, "\n  --level LEVEL       with --history: summary (default) or full\n"));

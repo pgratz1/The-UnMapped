@@ -1556,11 +1556,11 @@ case floor-small-0-512 guard s1 g2 b1
 case floor-small-0-512 guard s21 g2 b5
 case floor-small-0-512 guard s26 g2 b4
 case floor-small-0-512 guard s35 g2 b5
-case floor-small-0-512 rows dungeon 23 dungeon_prize 25 quest_hook 19 quest_hook_param 38
+case floor-small-0-512 rows dungeon 23 dungeon_prize 25 quest_hook 21 quest_hook_param 46
 case floor-small-0-512 table dungeon da611c5018fc726330bc71539ed25c0cb96bffb635229e0f36035a42e977a1c8
 case floor-small-0-512 table dungeon_prize a6f978f37ecde3252a7cf26cd205d018e6978cd055c688263c1372e3c682ce61
-case floor-small-0-512 table quest_hook d2418bb01ab91af444e94046320ee47b622590eda112582e96e0a45f7882799d
-case floor-small-0-512 table quest_hook_param dc82ed9a4e00179ddf315d2a1cdff141f09e30d0d051169a11882a31a091eb3a
+case floor-small-0-512 table quest_hook 13216938bc2833aabbaeeb95f24d15e158ba6676a02345c7c7ddbfd599f221c8
+case floor-small-0-512 table quest_hook_param f21c4c77322a627ccface74ba35845301b10b6e0437c01e642d8af71705a8661
 case floor-small-0-512 [derived_sites]
 case floor-small-0-512 battles = 32
 case floor-small-0-512 battlefields = 32
@@ -1594,12 +1594,12 @@ case floor-small-0-512 findable_prizes = 16
 case floor-small-0-512 floor_findables = 16/0/14/0
 case floor-small-0-512 event_site_rows = 108
 case floor-small-0-512 [quest_hooks]
-case floor-small-0-512 templates = 25
-case floor-small-0-512 hooks = 19
-case floor-small-0-512 templates_present = 7
-case floor-small-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6
-case floor-small-0-512 by_class = 9/4/6
-case floor-small-0-512 givers = 5/11/3/0
+case floor-small-0-512 templates = 26
+case floor-small-0-512 hooks = 21
+case floor-small-0-512 templates_present = 8
+case floor-small-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6/2
+case floor-small-0-512 by_class = 11/4/6
+case floor-small-0-512 givers = 5/13/3/0
 case floor-small-0-512 fallback = 0
 case floor-small-0-512 capped = 11
 case floor-small-0-512 floor_added = 0
@@ -1705,11 +1705,11 @@ case floor-small-1-512 guard s34 g3 b5
 case floor-small-1-512 guard s11 g1 b4
 case floor-small-1-512 guard s40 g3 b5
 case floor-small-1-512 guard s132 g2 b5
-case floor-small-1-512 rows dungeon 16 dungeon_prize 20 quest_hook 24 quest_hook_param 47
+case floor-small-1-512 rows dungeon 16 dungeon_prize 20 quest_hook 26 quest_hook_param 55
 case floor-small-1-512 table dungeon 7c15c625d105e2428297c3095538c0f7fbff4a353afbf663030b1e7a19c79252
 case floor-small-1-512 table dungeon_prize bc3aa74953cc10304630e9f294b53156cdd13deb36cac0820eb06e0588bb6655
-case floor-small-1-512 table quest_hook 35d5a8c3b664ecfa1eac86279555189d8dacf1d0f800317d66259162b257acb9
-case floor-small-1-512 table quest_hook_param ec721fe657d3564567d27d9a25f81286f71a1ed4403e8e83e45d3cd1ee7279ee
+case floor-small-1-512 table quest_hook 285b3f4f428397ace6cc892a323b093cca462c2ebd0fa92b3dbff26ef34b951f
+case floor-small-1-512 table quest_hook_param bc255691e9322bdb9f5cc55819a09991f393c37b9a47ee53781aa77679204215
 case floor-small-1-512 [derived_sites]
 case floor-small-1-512 battles = 66
 case floor-small-1-512 battlefields = 66
@@ -1743,12 +1743,12 @@ case floor-small-1-512 findable_prizes = 16
 case floor-small-1-512 floor_findables = 14/0/6/0
 case floor-small-1-512 event_site_rows = 191
 case floor-small-1-512 [quest_hooks]
-case floor-small-1-512 templates = 25
-case floor-small-1-512 hooks = 24
-case floor-small-1-512 templates_present = 10
-case floor-small-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6
-case floor-small-1-512 by_class = 17/1/6
-case floor-small-1-512 givers = 8/12/4/0
+case floor-small-1-512 templates = 26
+case floor-small-1-512 hooks = 26
+case floor-small-1-512 templates_present = 11
+case floor-small-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6/2
+case floor-small-1-512 by_class = 19/1/6
+case floor-small-1-512 givers = 8/14/4/0
 case floor-small-1-512 fallback = 1
 case floor-small-1-512 capped = 3
 case floor-small-1-512 floor_added = 0
@@ -1855,11 +1855,11 @@ case floor-small-2-512 guard s23 g1 b1
 case floor-small-2-512 guard s22 g2 b5
 case floor-small-2-512 guard s5 g2 b5
 case floor-small-2-512 guard s21 g2 b1
-case floor-small-2-512 rows dungeon 11 dungeon_prize 18 quest_hook 16 quest_hook_param 29
+case floor-small-2-512 rows dungeon 11 dungeon_prize 18 quest_hook 18 quest_hook_param 37
 case floor-small-2-512 table dungeon 96318d8bb846df670e0edd73d24f4b83464801544d221199689925c714ab45db
 case floor-small-2-512 table dungeon_prize 35d5a1f1c37dc60934f891242a5a8c196d7b5f6e07a635c4eea681f8934d3e6e
-case floor-small-2-512 table quest_hook 8e1444e5da7d9c2dc5eaf3931ca3fda0341db8f55887bb4571b65ae3f030eeca
-case floor-small-2-512 table quest_hook_param 3f722b63edfca947212557e46f7e2989b615000f89fb1f3054e062b94d146938
+case floor-small-2-512 table quest_hook 3a1062d45e8fc893288507e17730f36ed8104bc06524ffedd5178cda96bde50c
+case floor-small-2-512 table quest_hook_param 8625217a75574ca9ed1d8261232d3b925c52c61b94b230fa0de974e7a9e95a85
 case floor-small-2-512 [derived_sites]
 case floor-small-2-512 battles = 5
 case floor-small-2-512 battlefields = 5
@@ -1893,12 +1893,12 @@ case floor-small-2-512 findable_prizes = 16
 case floor-small-2-512 floor_findables = 15/0/6/0
 case floor-small-2-512 event_site_rows = 34
 case floor-small-2-512 [quest_hooks]
-case floor-small-2-512 templates = 25
-case floor-small-2-512 hooks = 16
-case floor-small-2-512 templates_present = 6
-case floor-small-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/6
-case floor-small-2-512 by_class = 6/4/6
-case floor-small-2-512 givers = 5/10/1/0
+case floor-small-2-512 templates = 26
+case floor-small-2-512 hooks = 18
+case floor-small-2-512 templates_present = 7
+case floor-small-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/6/2
+case floor-small-2-512 by_class = 8/4/6
+case floor-small-2-512 givers = 5/12/1/0
 case floor-small-2-512 fallback = 1
 case floor-small-2-512 capped = 1
 case floor-small-2-512 floor_added = 0
@@ -1995,11 +1995,11 @@ case floor-miss-0-512 guard s29 g0 b4
 case floor-miss-0-512 guard s129 g1 b1
 case floor-miss-0-512 guard s22 g2 b5
 case floor-miss-0-512 guard s142 g2 b5
-case floor-miss-0-512 rows dungeon 23 dungeon_prize 15 quest_hook 19 quest_hook_param 38
+case floor-miss-0-512 rows dungeon 23 dungeon_prize 15 quest_hook 21 quest_hook_param 46
 case floor-miss-0-512 table dungeon c993dcafb5cb1c89ce65f9029045714af52ebf37de6aab04f4d4f24e255a822b
 case floor-miss-0-512 table dungeon_prize a7f10b0097fae5531ac3ff9fba8e58db5d037a2497bf8f534e0da7c9165ef866
-case floor-miss-0-512 table quest_hook bb6aa346176db6cbf9b0e6792dc49bc4ebdaf15cb17ccb1b0b441834d87fd08c
-case floor-miss-0-512 table quest_hook_param 8aec967cf10a8c40cda231700e367e348bade54e7a16c2f7362e214268a7dabc
+case floor-miss-0-512 table quest_hook 00cf116a94cfcf8bde2f4fb5c2cb812df88f6062458d26c2367e87591c078ab6
+case floor-miss-0-512 table quest_hook_param fe97d7a1e1d430450b38d91dbb08a01721a918e2c35a5f34e0b6bea24c13a688
 case floor-miss-0-512 [derived_sites]
 case floor-miss-0-512 battles = 32
 case floor-miss-0-512 battlefields = 32
@@ -2033,12 +2033,12 @@ case floor-miss-0-512 findable_prizes = 6
 case floor-miss-0-512 floor_findables = 6/0/5/0
 case floor-miss-0-512 event_site_rows = 108
 case floor-miss-0-512 [quest_hooks]
-case floor-miss-0-512 templates = 25
-case floor-miss-0-512 hooks = 19
-case floor-miss-0-512 templates_present = 7
-case floor-miss-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6
-case floor-miss-0-512 by_class = 9/4/6
-case floor-miss-0-512 givers = 5/11/3/0
+case floor-miss-0-512 templates = 26
+case floor-miss-0-512 hooks = 21
+case floor-miss-0-512 templates_present = 8
+case floor-miss-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/0/3/0/6/2
+case floor-miss-0-512 by_class = 11/4/6
+case floor-miss-0-512 givers = 5/13/3/0
 case floor-miss-0-512 fallback = 0
 case floor-miss-0-512 capped = 7
 case floor-miss-0-512 floor_added = 0
@@ -2132,11 +2132,11 @@ case floor-miss-1-512 guard s135 g0 b5
 case floor-miss-1-512 guard s10 g0 b1
 case floor-miss-1-512 guard s34 g3 b5
 case floor-miss-1-512 guard s11 g1 b4
-case floor-miss-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 24 quest_hook_param 47
+case floor-miss-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 26 quest_hook_param 55
 case floor-miss-1-512 table dungeon 160ff15905e0fcd5707136a131161577ad94af43983a90d01c3097987ff8fa6c
 case floor-miss-1-512 table dungeon_prize 945351eeb4354acce15bfb886e692a2039bbe7f91a7b422274d94772e676cb3d
-case floor-miss-1-512 table quest_hook c5973cee6b5cba0d3b934865895d5cfd91d7113e9d43084f1a4c6b2751ca7d1c
-case floor-miss-1-512 table quest_hook_param c7344cbfe025050d9e4df8b6b58f3da7a6649b06261591556eb9eb088e0b6860
+case floor-miss-1-512 table quest_hook baa9b1caca4ba50ba5ecb8682c0d0174e4d5cf36f84907f83a1138bb9b0baba6
+case floor-miss-1-512 table quest_hook_param aa9b5d79b5b697dae8d4c9e87c098e33e11aba8af38164daa8cf768f903d0b03
 case floor-miss-1-512 [derived_sites]
 case floor-miss-1-512 battles = 66
 case floor-miss-1-512 battlefields = 66
@@ -2170,12 +2170,12 @@ case floor-miss-1-512 findable_prizes = 6
 case floor-miss-1-512 floor_findables = 4/0/4/0
 case floor-miss-1-512 event_site_rows = 191
 case floor-miss-1-512 [quest_hooks]
-case floor-miss-1-512 templates = 25
-case floor-miss-1-512 hooks = 24
-case floor-miss-1-512 templates_present = 10
-case floor-miss-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6
-case floor-miss-1-512 by_class = 17/1/6
-case floor-miss-1-512 givers = 8/12/4/0
+case floor-miss-1-512 templates = 26
+case floor-miss-1-512 hooks = 26
+case floor-miss-1-512 templates_present = 11
+case floor-miss-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/2/1/3/3/6/2
+case floor-miss-1-512 by_class = 19/1/6
+case floor-miss-1-512 givers = 8/14/4/0
 case floor-miss-1-512 fallback = 1
 case floor-miss-1-512 capped = 3
 case floor-miss-1-512 floor_added = 0
@@ -2271,11 +2271,11 @@ case floor-miss-2-512 guard s10 g0 b5
 case floor-miss-2-512 guard s23 g1 b1
 case floor-miss-2-512 guard s22 g2 b5
 case floor-miss-2-512 guard s5 g2 b5
-case floor-miss-2-512 rows dungeon 11 dungeon_prize 8 quest_hook 15 quest_hook_param 28
+case floor-miss-2-512 rows dungeon 11 dungeon_prize 8 quest_hook 17 quest_hook_param 36
 case floor-miss-2-512 table dungeon f85744e30c9d84cf7324a6ba38443dd07cc3f61ec7dbb6bd75ae8978dcdfe952
 case floor-miss-2-512 table dungeon_prize 1f8187fa971ab2399b99588b47d3c6039445c7f294c3ba475e6c28350bd256fd
-case floor-miss-2-512 table quest_hook ea2398c55a1e95af8826b71c2d6191ab46a4e9526362d90efc0cd82d20324b70
-case floor-miss-2-512 table quest_hook_param 3bbd46c7484d724a2012a3b08b30751e1ed2c56d41c6a6d070389f2bf08e921d
+case floor-miss-2-512 table quest_hook cecc97ee15aa0879fa04da68d6594b48fa90c88378de265230be223dde264b03
+case floor-miss-2-512 table quest_hook_param 5005c08788f915d8f3f6ca5f19cdbe4137c5a02ee21fb6481bd924525a520b13
 case floor-miss-2-512 [derived_sites]
 case floor-miss-2-512 battles = 5
 case floor-miss-2-512 battlefields = 5
@@ -2309,12 +2309,12 @@ case floor-miss-2-512 findable_prizes = 6
 case floor-miss-2-512 floor_findables = 5/0/5/0
 case floor-miss-2-512 event_site_rows = 34
 case floor-miss-2-512 [quest_hooks]
-case floor-miss-2-512 templates = 25
-case floor-miss-2-512 hooks = 15
-case floor-miss-2-512 templates_present = 6
-case floor-miss-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/5
-case floor-miss-2-512 by_class = 6/4/5
-case floor-miss-2-512 givers = 5/9/1/0
+case floor-miss-2-512 templates = 26
+case floor-miss-2-512 hooks = 17
+case floor-miss-2-512 templates_present = 7
+case floor-miss-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/4/0/0/3/0/1/0/5/2
+case floor-miss-2-512 by_class = 8/4/5
+case floor-miss-2-512 givers = 5/11/1/0
 case floor-miss-2-512 fallback = 1
 case floor-miss-2-512 capped = 1
 case floor-miss-2-512 floor_added = 0
@@ -2400,11 +2400,11 @@ case floor-miss-2-512 meta hooks.rolls 1
 case floor-miss-2-512 meta hooks.skipped 0
 case floor-miss-2-512 meta hooks.variety_short 0
 case hooks-polish-0-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
-case hooks-polish-0-512 rows dungeon 23 dungeon_prize 14 quest_hook 27 quest_hook_param 40
+case hooks-polish-0-512 rows dungeon 23 dungeon_prize 14 quest_hook 29 quest_hook_param 48
 case hooks-polish-0-512 table dungeon 661a241de8bc4f4a5d5c7fa39973699b04f313bfef944c9e1254bebab6b83cb7
 case hooks-polish-0-512 table dungeon_prize 69be7f34ac2a8a7b06350054b9e4b0ba69f4b8eba31d8cd906c56a9bd201e26d
-case hooks-polish-0-512 table quest_hook ce5ae8c96db55b94f426af4e2b7b7e7806e1e219e0e9d96e42b634d6b63f3e84
-case hooks-polish-0-512 table quest_hook_param 1ec07d91aa6aba3db34a82f05f1bd8394f28ddbc04292e53fde6f4a903817bfd
+case hooks-polish-0-512 table quest_hook c0492cbdeded4ff0f6098cf31d208cb4c8153a48276ce1488ed2988cb7bb91dd
+case hooks-polish-0-512 table quest_hook_param 5e2566f87efac972da4ab8b9fe8857119f1c55217d591fb09a4700bb7b7f53f8
 case hooks-polish-0-512 [derived_sites]
 case hooks-polish-0-512 battles = 32
 case hooks-polish-0-512 battlefields = 32
@@ -2438,12 +2438,12 @@ case hooks-polish-0-512 findable_prizes = 1
 case hooks-polish-0-512 floor_findables = 0/0/0/0
 case hooks-polish-0-512 event_site_rows = 108
 case hooks-polish-0-512 [quest_hooks]
-case hooks-polish-0-512 templates = 25
-case hooks-polish-0-512 hooks = 27
-case hooks-polish-0-512 templates_present = 7
-case hooks-polish-0-512 by_template = 0/0/0/0/0/0/0/1/0/0/0/0/0/0/0/2/0/2/0/0/3/7/1/0/11
-case hooks-polish-0-512 by_class = 12/4/11
-case hooks-polish-0-512 givers = 9/16/2/0
+case hooks-polish-0-512 templates = 26
+case hooks-polish-0-512 hooks = 29
+case hooks-polish-0-512 templates_present = 8
+case hooks-polish-0-512 by_template = 0/0/0/0/0/0/0/1/0/0/0/0/0/0/0/2/0/2/0/0/3/7/1/0/11/2
+case hooks-polish-0-512 by_class = 14/4/11
+case hooks-polish-0-512 givers = 9/18/2/0
 case hooks-polish-0-512 fallback = 0
 case hooks-polish-0-512 capped = 16
 case hooks-polish-0-512 floor_added = 16
@@ -2529,11 +2529,11 @@ case hooks-polish-0-512 meta hooks.rolls 1
 case hooks-polish-0-512 meta hooks.skipped 0
 case hooks-polish-0-512 meta hooks.variety_short 18
 case hooks-polish-1-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
-case hooks-polish-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 26 quest_hook_param 42
+case hooks-polish-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 28 quest_hook_param 50
 case hooks-polish-1-512 table dungeon 3b4d00ce5f3656719684696df0ff95b240191446487de5852a7cbda9a28c6b29
 case hooks-polish-1-512 table dungeon_prize dac017b4e9f7c6e823cdf18b0ab38b9c1ea93547ecbad2bde1aceecc1c9c7953
-case hooks-polish-1-512 table quest_hook 7a234f457289d36c3bd97ddc3bfedfa139b430d741ef4ffc5a17e593991841c9
-case hooks-polish-1-512 table quest_hook_param 8ccaee5d5b1e882a3e9410ccae7a1ccab9e03cdb114e1b39b64054ae1a56e73e
+case hooks-polish-1-512 table quest_hook d3fc87fbb4713b6e0114d4527ecb73658d88e69dc6ef8482c5741278598c08ab
+case hooks-polish-1-512 table quest_hook_param 00ca78b39daa77ee69e634e3e9fb9157a56282e0a07455c99d55cea8bd5322c0
 case hooks-polish-1-512 [derived_sites]
 case hooks-polish-1-512 battles = 66
 case hooks-polish-1-512 battlefields = 66
@@ -2567,12 +2567,12 @@ case hooks-polish-1-512 findable_prizes = 5
 case hooks-polish-1-512 floor_findables = 0/0/0/0
 case hooks-polish-1-512 event_site_rows = 191
 case hooks-polish-1-512 [quest_hooks]
-case hooks-polish-1-512 templates = 25
-case hooks-polish-1-512 hooks = 26
-case hooks-polish-1-512 templates_present = 10
-case hooks-polish-1-512 by_template = 1/0/0/2/0/0/0/1/1/0/0/0/0/0/0/0/0/1/0/0/2/9/1/3/5
-case hooks-polish-1-512 by_class = 20/1/5
-case hooks-polish-1-512 givers = 11/12/3/0
+case hooks-polish-1-512 templates = 26
+case hooks-polish-1-512 hooks = 28
+case hooks-polish-1-512 templates_present = 11
+case hooks-polish-1-512 by_template = 1/0/0/2/0/0/0/1/1/0/0/0/0/0/0/0/0/1/0/0/2/9/1/3/5/2
+case hooks-polish-1-512 by_class = 22/1/5
+case hooks-polish-1-512 givers = 11/14/3/0
 case hooks-polish-1-512 fallback = 2
 case hooks-polish-1-512 capped = 11
 case hooks-polish-1-512 floor_added = 11
@@ -2658,11 +2658,11 @@ case hooks-polish-1-512 meta hooks.rolls 1
 case hooks-polish-1-512 meta hooks.skipped 0
 case hooks-polish-1-512 meta hooks.variety_short 15
 case hooks-polish-2-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 applied 0
-case hooks-polish-2-512 rows dungeon 11 dungeon_prize 4 quest_hook 17 quest_hook_param 30
+case hooks-polish-2-512 rows dungeon 11 dungeon_prize 4 quest_hook 19 quest_hook_param 38
 case hooks-polish-2-512 table dungeon 18bd126b08a1505832b9f5a07ccf03f5cad7ed5e527d1b20db7d84a0319b3a56
 case hooks-polish-2-512 table dungeon_prize 97d6f6224602e6823f2badf9769d7aa889b7ec89df0c520f02e712a2ed830f2f
-case hooks-polish-2-512 table quest_hook 6c4167ad44a19bb01584db7f63b9e96e96d70ae9c0e93df76355623d1d20b770
-case hooks-polish-2-512 table quest_hook_param 8d01d81a2743b9ba18bd7b31ee9a2faf07e1382b39bea2f72296291cd5124f73
+case hooks-polish-2-512 table quest_hook 381bc8e8ff1f57e8424b1ce78da6822f3835c0ccac54c5f147d0041f68c1ad8b
+case hooks-polish-2-512 table quest_hook_param b3d475585cbe066fd5934365d0c969bf296d2a2f653334ad7f6500f2103299e7
 case hooks-polish-2-512 [derived_sites]
 case hooks-polish-2-512 battles = 5
 case hooks-polish-2-512 battlefields = 5
@@ -2696,12 +2696,12 @@ case hooks-polish-2-512 findable_prizes = 1
 case hooks-polish-2-512 floor_findables = 0/0/0/0
 case hooks-polish-2-512 event_site_rows = 34
 case hooks-polish-2-512 [quest_hooks]
-case hooks-polish-2-512 templates = 25
-case hooks-polish-2-512 hooks = 17
-case hooks-polish-2-512 templates_present = 7
-case hooks-polish-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/2/0/0/3/6/1/0/3
-case hooks-polish-2-512 by_class = 12/2/3
-case hooks-polish-2-512 givers = 9/7/1/0
+case hooks-polish-2-512 templates = 26
+case hooks-polish-2-512 hooks = 19
+case hooks-polish-2-512 templates_present = 8
+case hooks-polish-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/2/0/0/3/6/1/0/3/2
+case hooks-polish-2-512 by_class = 14/2/3
+case hooks-polish-2-512 givers = 9/9/1/0
 case hooks-polish-2-512 fallback = 1
 case hooks-polish-2-512 capped = 4
 case hooks-polish-2-512 floor_added = 7
@@ -2795,11 +2795,11 @@ case shipped-0-1024 guard s14 g0 b5
 case shipped-0-1024 guard s111 g0 b4
 case shipped-0-1024 guard s23 g0 b1
 case shipped-0-1024 guard s28 g2 b5
-case shipped-0-1024 rows dungeon 31 dungeon_prize 14 quest_hook 18 quest_hook_param 33
+case shipped-0-1024 rows dungeon 31 dungeon_prize 14 quest_hook 20 quest_hook_param 41
 case shipped-0-1024 table dungeon 11bbd6079cd06310c1dcfea02444012dc808099e9e60ed4d6558d3c73dcd027c
 case shipped-0-1024 table dungeon_prize 1f5856ac312579483d5928ad1867336b46999c313559433ff4cac6fc35388694
-case shipped-0-1024 table quest_hook 95b4d7fbc3f096850023d45bcbdd2a9b2cc8cd4a5ef12a1252c159fce0f0ecc7
-case shipped-0-1024 table quest_hook_param 714fa31109bd4679ab39e0e3ad1a3e69db8b550386364755c23c02cc3127c307
+case shipped-0-1024 table quest_hook 962db28fac2f5f932ce6b4ee69e073ed140385048d9ab092d8d3d0f83fc62cbb
+case shipped-0-1024 table quest_hook_param bb85c756bce8a862070eba26ec3ef2b6c93e86720c47fe35fa08129fcadfa535
 case shipped-0-1024 [derived_sites]
 case shipped-0-1024 battles = 35
 case shipped-0-1024 battlefields = 35
@@ -2833,12 +2833,12 @@ case shipped-0-1024 findable_prizes = 4
 case shipped-0-1024 floor_findables = 4/0/4/0
 case shipped-0-1024 event_site_rows = 103
 case shipped-0-1024 [quest_hooks]
-case shipped-0-1024 templates = 25
-case shipped-0-1024 hooks = 18
-case shipped-0-1024 templates_present = 6
-case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6
-case shipped-0-1024 by_class = 5/7/6
-case shipped-0-1024 givers = 5/10/3/0
+case shipped-0-1024 templates = 26
+case shipped-0-1024 hooks = 20
+case shipped-0-1024 templates_present = 7
+case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6/2
+case shipped-0-1024 by_class = 7/7/6
+case shipped-0-1024 givers = 5/12/3/0
 case shipped-0-1024 fallback = 0
 case shipped-0-1024 capped = 9
 case shipped-0-1024 floor_added = 0
@@ -2928,11 +2928,11 @@ case shipped-1-1024 pick 1 s7 floor 17 r0 sub 5 q 1 civ 1 fig 17 ev 394
 case shipped-1-1024 pick 2 s199 floor 16 r0 sub 3 q 2 civ 8 fig 0 ev 856
 case shipped-1-1024 guard s7 g0 b5
 case shipped-1-1024 guard s199 g1 b1
-case shipped-1-1024 rows dungeon 37 dungeon_prize 18 quest_hook 30 quest_hook_param 60
+case shipped-1-1024 rows dungeon 37 dungeon_prize 18 quest_hook 32 quest_hook_param 68
 case shipped-1-1024 table dungeon 3125af5857849c740eb897af92f5682e9c02dce034e696baf4492d95ce7b26ac
 case shipped-1-1024 table dungeon_prize c0c0d443344b2f82f51df767fdb02a413edda58c09eb299d1e808b09a71ec734
-case shipped-1-1024 table quest_hook 8ffb694f27e83ca3f719f4d4dde8dfe8e64a8e3662649e94876f41dd78252527
-case shipped-1-1024 table quest_hook_param 460c459c8b4105cb3327bd1f6c146a7df00572c78515a95aba5f031441092c28
+case shipped-1-1024 table quest_hook 1412e3cd0450e0495758f3c4f7d5c33264ddd57214aaf55f20daed0092c16824
+case shipped-1-1024 table quest_hook_param fd058977d750ccb9e6e9e79ccfd54dacb79a181932f8a779967b7fc1491d2428
 case shipped-1-1024 [derived_sites]
 case shipped-1-1024 battles = 190
 case shipped-1-1024 battlefields = 190
@@ -2966,12 +2966,12 @@ case shipped-1-1024 findable_prizes = 4
 case shipped-1-1024 floor_findables = 2/0/2/0
 case shipped-1-1024 event_site_rows = 425
 case shipped-1-1024 [quest_hooks]
-case shipped-1-1024 templates = 25
-case shipped-1-1024 hooks = 30
-case shipped-1-1024 templates_present = 12
-case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6
-case shipped-1-1024 by_class = 17/7/6
-case shipped-1-1024 givers = 9/16/4/1
+case shipped-1-1024 templates = 26
+case shipped-1-1024 hooks = 32
+case shipped-1-1024 templates_present = 13
+case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6/2
+case shipped-1-1024 by_class = 19/7/6
+case shipped-1-1024 givers = 9/18/4/1
 case shipped-1-1024 fallback = 1
 case shipped-1-1024 capped = 21
 case shipped-1-1024 floor_added = 0
@@ -3065,11 +3065,11 @@ case shipped-25-1024 guard s22 g0 b4
 case shipped-25-1024 guard s19 g1 b5
 case shipped-25-1024 guard s1 g1 b1
 case shipped-25-1024 guard s2 g2 b1
-case shipped-25-1024 rows dungeon 9 dungeon_prize 8 quest_hook 10 quest_hook_param 19
+case shipped-25-1024 rows dungeon 9 dungeon_prize 8 quest_hook 12 quest_hook_param 27
 case shipped-25-1024 table dungeon 17d2e6a1b0315ea4161507bea6076052e8d53c6d4c44975dd5a81c2fb3c7c0d0
 case shipped-25-1024 table dungeon_prize 9257daab729441fa91f8d9f2735d58524ab8d882519115282518618e8230810a
-case shipped-25-1024 table quest_hook 508ee6f67ba48ca197bdd9b0577502075f5f07a5fb3426b02df83351be30c6e3
-case shipped-25-1024 table quest_hook_param ec69531783213c4307d7a57e11eb62b7897002f7853b172bd2de20d16cf59f25
+case shipped-25-1024 table quest_hook 6a0a866b950c608b691f0b28c215e9446e84a1634ece29aa266ae85e932de2a0
+case shipped-25-1024 table quest_hook_param 1795cb2ea7017bc86867efacb861bf581729ef07eb162093c96a90937e5d9a17
 case shipped-25-1024 [derived_sites]
 case shipped-25-1024 battles = 9
 case shipped-25-1024 battlefields = 9
@@ -3103,12 +3103,12 @@ case shipped-25-1024 findable_prizes = 4
 case shipped-25-1024 floor_findables = 4/0/4/0
 case shipped-25-1024 event_site_rows = 41
 case shipped-25-1024 [quest_hooks]
-case shipped-25-1024 templates = 25
-case shipped-25-1024 hooks = 10
-case shipped-25-1024 templates_present = 6
-case shipped-25-1024 by_template = 0/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/1/1/0/2/0/1/0/4
-case shipped-25-1024 by_class = 4/2/4
-case shipped-25-1024 givers = 3/6/1/0
+case shipped-25-1024 templates = 26
+case shipped-25-1024 hooks = 12
+case shipped-25-1024 templates_present = 7
+case shipped-25-1024 by_template = 0/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/1/1/0/2/0/1/0/4/2
+case shipped-25-1024 by_class = 6/2/4
+case shipped-25-1024 givers = 3/8/1/0
 case shipped-25-1024 fallback = 0
 case shipped-25-1024 capped = 3
 case shipped-25-1024 floor_added = 0

@@ -12,8 +12,8 @@ constant streams 165
 constant empty_world_pages 69
 constant ddl_statements 54
 constant stage hooks
-constant stage_index 13
-constant template_count 25
+constant stage_index 17
+constant template_count 26
 constant schema_refusal world schema version 27, this build reads 33
 template 1 relic_lost class 1 form recover target 10 cap 64 params site:9,cast_out:0,carried:0,monster:8
 template 2 relic_hoarded class 1 form recover target 10 cap 64 params monster:8,lair:9
@@ -40,6 +40,7 @@ template 22 chronicle_sought class 1 form recover target 12 cap 12 params state:
 template 23 book_sought class 1 form recover target 9 cap 4 params copy:23,book:22,author:6
 template 24 restless_dead class 1 form clear target 9 cap 4 params dead:6,artifact:10
 template 25 prize_talk class 3 form recover target 9 cap 6 params prize:21
+template 26 creature_sought class 1 form find target 13 cap 2 params kind:0,reason:0,mood:0,site:9
 code class 1 ready
 code class 2 tension
 code class 3 prize_talk
@@ -446,11 +447,11 @@ reader H4-year | UPDATE quest_hook SET year = year + 1 WHERE id = 1 | quest_hook
 reader H5 | UPDATE quest_hook SET giver_type = 4, giver_id = (SELECT id FROM settlement WHERE ruined_year IS NOT NULL ORDER BY id LIMIT 1) WHERE id = (SELECT id FROM quest_hook WHERE giver_type = 4 ORDER BY id LIMIT 1) | quest_hook: h10 has a giver gone at E
 reader H6 | UPDATE quest_hook SET event = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1), year = (SELECT year FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) WHERE id = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1); UPDATE quest_hook_param SET value = (SELECT event FROM quest_hook WHERE template = 4 ORDER BY id DESC LIMIT 1) WHERE seq = 2 AND hook = (SELECT id FROM quest_hook WHERE template = 4 ORDER BY id LIMIT 1) | quest_hook: h2 does not hold at E
 reader H7 | UPDATE meta SET value = '0' WHERE key = 'hooks.floor' | quest_hook: h13 is a floor row it should not be
-reader H8 | UPDATE quest_hook SET fallback = 1 - fallback WHERE id = (SELECT max(id) FROM quest_hook) | quest_hook: rows disagree at t25
+reader H8 | UPDATE quest_hook SET fallback = 1 - fallback WHERE id = (SELECT max(id) FROM quest_hook) | quest_hook: rows disagree at t26
 reader H9 | UPDATE meta SET value = CAST(value + 1 AS TEXT) WHERE key = 'hooks.capped' | meta: hooks.capped is 5 and does not fit the hooks
-case hooks-small-0-512 rows chronicle 7 quest_hook 30 quest_hook_param 49
-case hooks-small-0-512 table quest_template_ints a0ed6ee01fbe80d4c05a8081aa959ce65ac3bd6a666e04c9148dc248514fd8fe
-case hooks-small-0-512 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case hooks-small-0-512 rows chronicle 7 quest_hook 32 quest_hook_param 57
+case hooks-small-0-512 table quest_template_ints 48650b9fdc3771238b7f29a26f962593a278922503ce7543b23fb596f88631ed
+case hooks-small-0-512 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case hooks-small-0-512 template 1 relic_lost recover A_relic_lost
 case hooks-small-0-512 template 2 relic_hoarded recover A_relic_in_a_hoard
 case hooks-small-0-512 template 3 regalia_held recover Regalia_held_by_another
@@ -476,9 +477,10 @@ case hooks-small-0-512 template 22 chronicle_sought recover A_chronicle_sought
 case hooks-small-0-512 template 23 book_sought recover A_book_sought
 case hooks-small-0-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-0-512 template 25 prize_talk recover Talk_of_a_prize
+case hooks-small-0-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-0-512 table chronicle 3f22b5d53ac620d53890a4e11d3dbd7ad7ea306f3035b8f602108195fb4de3d3
-case hooks-small-0-512 table quest_hook 9b6e21456f58e2f58eca02bdc76cc8c226ba275f9a07f5c302f3fe71a65111ce
-case hooks-small-0-512 table quest_hook_param 4739fc93b1531a7b8617cb92f1aad598f4d6d95f7cf6b5eb1520a059b128deb2
+case hooks-small-0-512 table quest_hook bd5dc4770e8346410bb23f157a16b0f1a4e5b8ebc24a56b0608138e637633da2
+case hooks-small-0-512 table quest_hook_param a51df67d66f808bfca99dc3771cd8ecfc6f42370fb95a381639fa8cba3702fe3
 case hooks-small-0-512 [chronicles]
 case hooks-small-0-512 chronicles = 7
 case hooks-small-0-512 by_kind = 6/1
@@ -486,12 +488,12 @@ case hooks-small-0-512 by_state = 7/0/0/0
 case hooks-small-0-512 in_dungeons = 0
 case hooks-small-0-512 survived = 0
 case hooks-small-0-512 [quest_hooks]
-case hooks-small-0-512 templates = 25
-case hooks-small-0-512 hooks = 30
-case hooks-small-0-512 templates_present = 8
-case hooks-small-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/7/3/0/10
-case hooks-small-0-512 by_class = 16/4/10
-case hooks-small-0-512 givers = 11/15/4/0
+case hooks-small-0-512 templates = 26
+case hooks-small-0-512 hooks = 32
+case hooks-small-0-512 templates_present = 9
+case hooks-small-0-512 by_template = 0/0/0/0/0/0/0/2/1/0/0/0/0/0/0/2/0/2/0/0/3/7/3/0/10/2
+case hooks-small-0-512 by_class = 18/4/10
+case hooks-small-0-512 givers = 11/17/4/0
 case hooks-small-0-512 fallback = 0
 case hooks-small-0-512 capped = 11
 case hooks-small-0-512 floor_added = 15
@@ -526,9 +528,9 @@ case hooks-small-0-512 meta hooks.roll_min_battles 1
 case hooks-small-0-512 meta hooks.rolls 1
 case hooks-small-0-512 meta hooks.skipped 0
 case hooks-small-0-512 meta hooks.variety_short 17
-case hooks-small-1-512 rows chronicle 9 quest_hook 33 quest_hook_param 60
-case hooks-small-1-512 table quest_template_ints a0ed6ee01fbe80d4c05a8081aa959ce65ac3bd6a666e04c9148dc248514fd8fe
-case hooks-small-1-512 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case hooks-small-1-512 rows chronicle 9 quest_hook 35 quest_hook_param 68
+case hooks-small-1-512 table quest_template_ints 48650b9fdc3771238b7f29a26f962593a278922503ce7543b23fb596f88631ed
+case hooks-small-1-512 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case hooks-small-1-512 template 1 relic_lost recover A_relic_lost
 case hooks-small-1-512 template 2 relic_hoarded recover A_relic_in_a_hoard
 case hooks-small-1-512 template 3 regalia_held recover Regalia_held_by_another
@@ -554,9 +556,10 @@ case hooks-small-1-512 template 22 chronicle_sought recover A_chronicle_sought
 case hooks-small-1-512 template 23 book_sought recover A_book_sought
 case hooks-small-1-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-1-512 template 25 prize_talk recover Talk_of_a_prize
+case hooks-small-1-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-1-512 table chronicle 6dfeefe22e70761c243bbcfb1f95f0faca111c1cec02b0563938ecbbf3dbca8d
-case hooks-small-1-512 table quest_hook 68a50aa8b2a2341cce92854152c4cf6a9e09771557c821fb8742499515cc7ed7
-case hooks-small-1-512 table quest_hook_param 4c97bcdc84978d6969328f68a4dc254b23033403d061f83cbc02b399dc8a6207
+case hooks-small-1-512 table quest_hook 52abf9111daa53275151e321c3e85ac28bb7dd123b0b9f3f0389505958edf98e
+case hooks-small-1-512 table quest_hook_param afbbdebc2d0dd1dde62eda44b88a6854e1aaf6c88ca44728f6c31292ad25b70d
 case hooks-small-1-512 [chronicles]
 case hooks-small-1-512 chronicles = 9
 case hooks-small-1-512 by_kind = 8/1
@@ -564,12 +567,12 @@ case hooks-small-1-512 by_state = 8/1/0/0
 case hooks-small-1-512 in_dungeons = 0
 case hooks-small-1-512 survived = 0
 case hooks-small-1-512 [quest_hooks]
-case hooks-small-1-512 templates = 25
-case hooks-small-1-512 hooks = 33
-case hooks-small-1-512 templates_present = 10
-case hooks-small-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/3/9/4/3/5
-case hooks-small-1-512 by_class = 27/1/5
-case hooks-small-1-512 givers = 15/13/5/0
+case hooks-small-1-512 templates = 26
+case hooks-small-1-512 hooks = 35
+case hooks-small-1-512 templates_present = 11
+case hooks-small-1-512 by_template = 1/0/0/2/0/0/0/4/1/0/0/0/0/0/0/0/0/1/0/0/3/9/4/3/5/2
+case hooks-small-1-512 by_class = 29/1/5
+case hooks-small-1-512 givers = 15/15/5/0
 case hooks-small-1-512 fallback = 2
 case hooks-small-1-512 capped = 4
 case hooks-small-1-512 floor_added = 11
@@ -604,9 +607,9 @@ case hooks-small-1-512 meta hooks.roll_min_battles 1
 case hooks-small-1-512 meta hooks.rolls 1
 case hooks-small-1-512 meta hooks.skipped 0
 case hooks-small-1-512 meta hooks.variety_short 15
-case hooks-small-2-512 rows chronicle 6 quest_hook 17 quest_hook_param 30
-case hooks-small-2-512 table quest_template_ints a0ed6ee01fbe80d4c05a8081aa959ce65ac3bd6a666e04c9148dc248514fd8fe
-case hooks-small-2-512 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case hooks-small-2-512 rows chronicle 6 quest_hook 19 quest_hook_param 38
+case hooks-small-2-512 table quest_template_ints 48650b9fdc3771238b7f29a26f962593a278922503ce7543b23fb596f88631ed
+case hooks-small-2-512 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case hooks-small-2-512 template 1 relic_lost recover A_relic_lost
 case hooks-small-2-512 template 2 relic_hoarded recover A_relic_in_a_hoard
 case hooks-small-2-512 template 3 regalia_held recover Regalia_held_by_another
@@ -632,9 +635,10 @@ case hooks-small-2-512 template 22 chronicle_sought recover A_chronicle_sought
 case hooks-small-2-512 template 23 book_sought recover A_book_sought
 case hooks-small-2-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-2-512 template 25 prize_talk recover Talk_of_a_prize
+case hooks-small-2-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-2-512 table chronicle 3efd135e7e11e612af680a13fc8e51641c3831ed42af238a3de424d4e9252a38
-case hooks-small-2-512 table quest_hook dc90a8cd895b8e44915e43c1fba896c2e37ddf7e0b4c9bb505060ee8d8be2498
-case hooks-small-2-512 table quest_hook_param 8d01d81a2743b9ba18bd7b31ee9a2faf07e1382b39bea2f72296291cd5124f73
+case hooks-small-2-512 table quest_hook 56bdcdef16faf0a7873f7715eff445b5930c731c4579de0576172e5bee8803b4
+case hooks-small-2-512 table quest_hook_param b3d475585cbe066fd5934365d0c969bf296d2a2f653334ad7f6500f2103299e7
 case hooks-small-2-512 [chronicles]
 case hooks-small-2-512 chronicles = 6
 case hooks-small-2-512 by_kind = 6/0
@@ -642,12 +646,12 @@ case hooks-small-2-512 by_state = 6/0/0/0
 case hooks-small-2-512 in_dungeons = 0
 case hooks-small-2-512 survived = 0
 case hooks-small-2-512 [quest_hooks]
-case hooks-small-2-512 templates = 25
-case hooks-small-2-512 hooks = 17
-case hooks-small-2-512 templates_present = 7
-case hooks-small-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/2/0/0/3/6/1/0/3
-case hooks-small-2-512 by_class = 12/2/3
-case hooks-small-2-512 givers = 10/6/1/0
+case hooks-small-2-512 templates = 26
+case hooks-small-2-512 hooks = 19
+case hooks-small-2-512 templates_present = 8
+case hooks-small-2-512 by_template = 1/0/0/0/0/0/1/0/0/0/0/0/0/0/0/0/0/2/0/0/3/6/1/0/3/2
+case hooks-small-2-512 by_class = 14/2/3
+case hooks-small-2-512 givers = 10/8/1/0
 case hooks-small-2-512 fallback = 0
 case hooks-small-2-512 capped = 4
 case hooks-small-2-512 floor_added = 7
@@ -682,9 +686,9 @@ case hooks-small-2-512 meta hooks.roll_min_battles 1
 case hooks-small-2-512 meta hooks.rolls 1
 case hooks-small-2-512 meta hooks.skipped 0
 case hooks-small-2-512 meta hooks.variety_short 18
-case hooks-small-3-512 rows chronicle 12 quest_hook 30 quest_hook_param 46
-case hooks-small-3-512 table quest_template_ints a0ed6ee01fbe80d4c05a8081aa959ce65ac3bd6a666e04c9148dc248514fd8fe
-case hooks-small-3-512 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case hooks-small-3-512 rows chronicle 12 quest_hook 32 quest_hook_param 54
+case hooks-small-3-512 table quest_template_ints 48650b9fdc3771238b7f29a26f962593a278922503ce7543b23fb596f88631ed
+case hooks-small-3-512 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case hooks-small-3-512 template 1 relic_lost recover A_relic_lost
 case hooks-small-3-512 template 2 relic_hoarded recover A_relic_in_a_hoard
 case hooks-small-3-512 template 3 regalia_held recover Regalia_held_by_another
@@ -710,9 +714,10 @@ case hooks-small-3-512 template 22 chronicle_sought recover A_chronicle_sought
 case hooks-small-3-512 template 23 book_sought recover A_book_sought
 case hooks-small-3-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-3-512 template 25 prize_talk recover Talk_of_a_prize
+case hooks-small-3-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-3-512 table chronicle eb8a93db50d6b90a95262ac2244ac85ac0a510698de182bc82dbe6826f967b69
-case hooks-small-3-512 table quest_hook cdfd2ee6f73140a9e4d9338d1f1772e699aad53598f5fe1e301938cd076aa8ea
-case hooks-small-3-512 table quest_hook_param 0c9989a192ebca20d19b594c4a0c68f51036e9e9187563a25d26d1b9fb95138c
+case hooks-small-3-512 table quest_hook 1c36ae9d6f503ec861f003d2ad779edcbe38df2af3f058ab4ab926d7af680eb6
+case hooks-small-3-512 table quest_hook_param e1dfe5b0b6b3e45b8cff76379b9732006456b0ae854f126b1f0de305211c5dd4
 case hooks-small-3-512 [chronicles]
 case hooks-small-3-512 chronicles = 12
 case hooks-small-3-512 by_kind = 8/4
@@ -720,12 +725,12 @@ case hooks-small-3-512 by_state = 11/1/0/0
 case hooks-small-3-512 in_dungeons = 1
 case hooks-small-3-512 survived = 0
 case hooks-small-3-512 [quest_hooks]
-case hooks-small-3-512 templates = 25
-case hooks-small-3-512 hooks = 30
-case hooks-small-3-512 templates_present = 8
-case hooks-small-3-512 by_template = 0/0/1/0/0/0/0/0/0/0/0/0/1/0/0/0/1/1/0/0/3/12/3/0/8
-case hooks-small-3-512 by_class = 20/2/8
-case hooks-small-3-512 givers = 9/12/8/1
+case hooks-small-3-512 templates = 26
+case hooks-small-3-512 hooks = 32
+case hooks-small-3-512 templates_present = 9
+case hooks-small-3-512 by_template = 0/0/1/0/0/0/0/0/0/0/0/0/1/0/0/0/1/1/0/0/3/12/3/0/8/2
+case hooks-small-3-512 by_class = 22/2/8
+case hooks-small-3-512 givers = 9/14/8/1
 case hooks-small-3-512 fallback = 1
 case hooks-small-3-512 capped = 16
 case hooks-small-3-512 floor_added = 17
@@ -760,9 +765,9 @@ case hooks-small-3-512 meta hooks.roll_min_battles 1
 case hooks-small-3-512 meta hooks.rolls 1
 case hooks-small-3-512 meta hooks.skipped 0
 case hooks-small-3-512 meta hooks.variety_short 17
-case hooks-small-4-512 rows chronicle 13 quest_hook 34 quest_hook_param 65
-case hooks-small-4-512 table quest_template_ints a0ed6ee01fbe80d4c05a8081aa959ce65ac3bd6a666e04c9148dc248514fd8fe
-case hooks-small-4-512 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case hooks-small-4-512 rows chronicle 13 quest_hook 36 quest_hook_param 73
+case hooks-small-4-512 table quest_template_ints 48650b9fdc3771238b7f29a26f962593a278922503ce7543b23fb596f88631ed
+case hooks-small-4-512 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case hooks-small-4-512 template 1 relic_lost recover A_relic_lost
 case hooks-small-4-512 template 2 relic_hoarded recover A_relic_in_a_hoard
 case hooks-small-4-512 template 3 regalia_held recover Regalia_held_by_another
@@ -788,9 +793,10 @@ case hooks-small-4-512 template 22 chronicle_sought recover A_chronicle_sought
 case hooks-small-4-512 template 23 book_sought recover A_book_sought
 case hooks-small-4-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-4-512 template 25 prize_talk recover Talk_of_a_prize
+case hooks-small-4-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-4-512 table chronicle 4bb063a1854268287224b6f79823e2b339a1125327125927248617d6ec99fbe3
-case hooks-small-4-512 table quest_hook 3b99294e801aeee6fb98f740717c01745ca5ee99a19017747b72f18ef850dc20
-case hooks-small-4-512 table quest_hook_param 6ad46eb6490aac23a1d1104dbdaca601f1d26736a89adcfc2e25efd4cfe8458d
+case hooks-small-4-512 table quest_hook 9616f04954dfcf427e67674f72f4b6cf00d490f69e6f5a1951c8a918888624c3
+case hooks-small-4-512 table quest_hook_param d34d3a01bb49abcca049365b78055d374afaf97dbc0b913d6c45da1a60ad6563
 case hooks-small-4-512 [chronicles]
 case hooks-small-4-512 chronicles = 13
 case hooks-small-4-512 by_kind = 9/4
@@ -798,12 +804,12 @@ case hooks-small-4-512 by_state = 12/1/0/0
 case hooks-small-4-512 in_dungeons = 0
 case hooks-small-4-512 survived = 0
 case hooks-small-4-512 [quest_hooks]
-case hooks-small-4-512 templates = 25
-case hooks-small-4-512 hooks = 34
-case hooks-small-4-512 templates_present = 12
-case hooks-small-4-512 by_template = 2/2/0/0/0/0/0/0/0/0/2/0/0/1/0/2/1/2/0/0/3/13/2/3/1
-case hooks-small-4-512 by_class = 28/5/1
-case hooks-small-4-512 givers = 14/13/6/1
+case hooks-small-4-512 templates = 26
+case hooks-small-4-512 hooks = 36
+case hooks-small-4-512 templates_present = 13
+case hooks-small-4-512 by_template = 2/2/0/0/0/0/0/0/0/0/2/0/0/1/0/2/1/2/0/0/3/13/2/3/1/2
+case hooks-small-4-512 by_class = 30/5/1
+case hooks-small-4-512 givers = 14/15/6/1
 case hooks-small-4-512 fallback = 4
 case hooks-small-4-512 capped = 6
 case hooks-small-4-512 floor_added = 12
@@ -838,12 +844,12 @@ case hooks-small-4-512 meta hooks.roll_min_battles 1
 case hooks-small-4-512 meta hooks.rolls 1
 case hooks-small-4-512 meta hooks.skipped 0
 case hooks-small-4-512 meta hooks.variety_short 13
-case shipped-0-1024 rows chronicle 9 quest_hook 18 quest_hook_param 33
-case shipped-0-1024 table quest_template_ints 0e033a94c798744e164ea4f00a8a84617fa14f542a54a9704906d229e040b9d2
-case shipped-0-1024 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case shipped-0-1024 rows chronicle 9 quest_hook 20 quest_hook_param 41
+case shipped-0-1024 table quest_template_ints d4bceea968aca53a3457c1d0d71ef45bd1dbb673a0ee1e6650bf1d3c700ede5e
+case shipped-0-1024 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case shipped-0-1024 table chronicle ed642b7cec549e81dcb1e8e680c25e35f7f7762b70dc005fb2c1c1a3bc2a0b25
-case shipped-0-1024 table quest_hook 95b4d7fbc3f096850023d45bcbdd2a9b2cc8cd4a5ef12a1252c159fce0f0ecc7
-case shipped-0-1024 table quest_hook_param 714fa31109bd4679ab39e0e3ad1a3e69db8b550386364755c23c02cc3127c307
+case shipped-0-1024 table quest_hook 962db28fac2f5f932ce6b4ee69e073ed140385048d9ab092d8d3d0f83fc62cbb
+case shipped-0-1024 table quest_hook_param bb85c756bce8a862070eba26ec3ef2b6c93e86720c47fe35fa08129fcadfa535
 case shipped-0-1024 [chronicles]
 case shipped-0-1024 chronicles = 9
 case shipped-0-1024 by_kind = 8/1
@@ -851,12 +857,12 @@ case shipped-0-1024 by_state = 9/0/0/0
 case shipped-0-1024 in_dungeons = 0
 case shipped-0-1024 survived = 0
 case shipped-0-1024 [quest_hooks]
-case shipped-0-1024 templates = 25
-case shipped-0-1024 hooks = 18
-case shipped-0-1024 templates_present = 6
-case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6
-case shipped-0-1024 by_class = 5/7/6
-case shipped-0-1024 givers = 5/10/3/0
+case shipped-0-1024 templates = 26
+case shipped-0-1024 hooks = 20
+case shipped-0-1024 templates_present = 7
+case shipped-0-1024 by_template = 0/0/0/0/0/0/0/0/0/0/0/0/0/0/0/2/0/4/1/0/2/0/3/0/6/2
+case shipped-0-1024 by_class = 7/7/6
+case shipped-0-1024 givers = 5/12/3/0
 case shipped-0-1024 fallback = 0
 case shipped-0-1024 capped = 9
 case shipped-0-1024 floor_added = 0
@@ -891,12 +897,12 @@ case shipped-0-1024 meta hooks.roll_min_battles 1
 case shipped-0-1024 meta hooks.rolls 1
 case shipped-0-1024 meta hooks.skipped 0
 case shipped-0-1024 meta hooks.variety_short 0
-case shipped-1-1024 rows chronicle 16 quest_hook 30 quest_hook_param 60
-case shipped-1-1024 table quest_template_ints 0e033a94c798744e164ea4f00a8a84617fa14f542a54a9704906d229e040b9d2
-case shipped-1-1024 table quest_template_param_ints 2866dfd5bc5d40bbac043bd37acb027c8b81619b4ce4f23ef8fb49627476251e
+case shipped-1-1024 rows chronicle 16 quest_hook 32 quest_hook_param 68
+case shipped-1-1024 table quest_template_ints d4bceea968aca53a3457c1d0d71ef45bd1dbb673a0ee1e6650bf1d3c700ede5e
+case shipped-1-1024 table quest_template_param_ints 08c0f04d4e48b968972167ccaec097206404845c43531a3a692d06f7f7227acd
 case shipped-1-1024 table chronicle b18ce128b7519a400e6ba3faca728ac2ee60138554a9152b7755a260f02ae5ff
-case shipped-1-1024 table quest_hook 8ffb694f27e83ca3f719f4d4dde8dfe8e64a8e3662649e94876f41dd78252527
-case shipped-1-1024 table quest_hook_param 460c459c8b4105cb3327bd1f6c146a7df00572c78515a95aba5f031441092c28
+case shipped-1-1024 table quest_hook 1412e3cd0450e0495758f3c4f7d5c33264ddd57214aaf55f20daed0092c16824
+case shipped-1-1024 table quest_hook_param fd058977d750ccb9e6e9e79ccfd54dacb79a181932f8a779967b7fc1491d2428
 case shipped-1-1024 [chronicles]
 case shipped-1-1024 chronicles = 16
 case shipped-1-1024 by_kind = 13/3
@@ -904,12 +910,12 @@ case shipped-1-1024 by_state = 15/1/0/0
 case shipped-1-1024 in_dungeons = 0
 case shipped-1-1024 survived = 0
 case shipped-1-1024 [quest_hooks]
-case shipped-1-1024 templates = 25
-case shipped-1-1024 hooks = 30
-case shipped-1-1024 templates_present = 12
-case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6
-case shipped-1-1024 by_class = 17/7/6
-case shipped-1-1024 givers = 9/16/4/1
+case shipped-1-1024 templates = 26
+case shipped-1-1024 hooks = 32
+case shipped-1-1024 templates_present = 13
+case shipped-1-1024 by_template = 0/0/2/1/0/0/1/0/0/0/2/0/0/0/0/2/1/4/0/0/3/1/3/4/6/2
+case shipped-1-1024 by_class = 19/7/6
+case shipped-1-1024 givers = 9/18/4/1
 case shipped-1-1024 fallback = 1
 case shipped-1-1024 capped = 21
 case shipped-1-1024 floor_added = 0

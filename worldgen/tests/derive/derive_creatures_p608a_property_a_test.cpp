@@ -69,10 +69,11 @@ TEST_CASE("P6-08a 20 invariants 2 and 7: creatures-small seeds 0 and 5 equal the
     }
 }
 
-TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (friendly floor), and floors out of reach (both shortfalls)") {
+TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (friendly pass, L-10), and floors out of reach (both shortfalls)") {
     P608A_REQUIRE_INTEGRATED();
     namespace pf = p608a_f;
-    // (a) every fill 0: only the floor places creatures, and its criterion 0 places a friendly kind first
+    // (a) every fill 0: passes S to W place nothing. L-10 (integration r2): the friendly pass ignores fills and runs
+    // first, so the friendly places are the first rows and no floor places; the floor places every other row.
     std::map<std::string, pf::I64> nofill;
     for (const std::string& f : pf::creatures_fields()) {
         if (f.rfind("fill_", 0) == 0) nofill[f] = 0;
@@ -85,15 +86,15 @@ TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (
     for (const auto& k : wa.kinds) temper[k[0].integer] = k[6].integer;
     pf::I64 friendly = 0;
     for (const auto& p : wa.places) {
-        CHECK(p[13].integer == 1);   // every place a floor place
-        friendly += temper[p[1].integer] == 3 ? 1 : 0;
+        const bool f = temper[p[1].integer] == 3;
+        CHECK(p[13].integer == (f ? 0 : 1));   // a friendly place by the friendly pass, every other by the floor
+        if (f) CHECK(p[0].integer == friendly + 1);   // the friendly rows first
+        friendly += f ? 1 : 0;
     }
     REQUIRE_FALSE(wa.places.empty());
-    CHECK(wa.meta_int("creatures.floor_added") == static_cast<pf::I64>(wa.places.size()));
+    CHECK(wa.meta_int("creatures.floor_added") == static_cast<pf::I64>(wa.places.size()) - friendly);
     CHECK((friendly >= 1 || wa.meta_int("creatures.friendly_short") > 0));
     CHECK(friendly <= 2);
-    // the first floor place (criterion 0) is the friendly one when any friendly kind could be placed
-    if (friendly >= 1) CHECK(temper[wa.places.front()[1].integer] == 3);
     // (b) friendly_min = friendly_max = 64 and corrupt_floor 64: both floors fall short and record it; the readers accept
     const auto b = p608aapi::with_derive(p608aapi::with_derive(p608aapi::creatures_small(), "creatures", {{"friendly_min", 64}, {"friendly_max", 64}}),
                                          "moods", {{"corrupt_floor", 64}});
@@ -105,7 +106,8 @@ TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (
     for (const auto& p : wb.places) fb += temper[p[1].integer] == 3 ? 1 : 0;
     CHECK(wb.meta_int("creatures.friendly_short") == 64 - fb);
     CHECK(wb.meta_int("moods.corrupt_floor_short") == 64 - pf::corrupted_at_e(wb));
-    CHECK(wb.meta_int("moods.corrupt_floor_short") > 0);
+    // integration r2: at r2 the C15 pool of this fixture can reach the maximum floor of 64; then nothing is short
+    CHECK((wb.meta_int("moods.corrupt_floor_short") > 0 || pf::corrupted_at_e(wb) >= 64));
     CHECK(pf::corrupt_floor_problem(wb) == "");
 }
 

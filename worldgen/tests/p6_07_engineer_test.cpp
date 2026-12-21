@@ -27,7 +27,7 @@ namespace wi = worldgen::inspect;
 namespace wdb = worldgen::db;
 
 TEST_CASE("p6-07 engineer: catalogue, data, tuning, meta keys and words") {
-    REQUIRE(wdr::hook_templates().size() == 25U);
+    REQUIRE(wdr::hook_templates().size() == 26U);   // P6-08a r2 12a: T26
     for (std::size_t i = 0; i < wdr::hook_templates().size(); ++i) {
         const wdr::HookTemplate& t = wdr::hook_templates()[i];
         CHECK(t.number == static_cast<int>(i) + 1);
@@ -36,9 +36,9 @@ TEST_CASE("p6-07 engineer: catalogue, data, tuning, meta keys and words") {
     }
     CHECK(wdr::hook_template(0) == nullptr);
     CHECK(wdr::hook_template("no_such") == nullptr);
-    CHECK(wdr::quest_template_param_rows().size() == 60U);
+    CHECK(wdr::quest_template_param_rows().size() == 64U);   // P6-08a r2: T26 adds four
     const std::vector<wdr::HookTemplateData> data = wdr::hook_template_data_from(tltest::shipped());
-    REQUIRE(data.size() == 25U);
+    REQUIRE(data.size() == 26U);
     CHECK(data[0].cap == 64);
     CHECK(data[17].cap == 4);   // claim_unpressed, L-H1
     CHECK(data[20].cap == 3);   // road_given_up, L-H1
@@ -116,7 +116,7 @@ TEST_CASE("p6-07 engineer: indexes and invariants on seed 0 at 512") {
     REQUIRE_MESSAGE(hi.ok(), (hi.ok() ? "" : hi.error().message));
     const wi::HookIndex& ix = hi.value();
     CHECK(ix.ran());
-    CHECK(ix.templates().size() == 25U);
+    CHECK(ix.templates().size() == 26U);
     // Invariant 3 with shipped tuning: at least 10 hooks and 4 templates, or a short count.
     std::set<int> present;
     for (const wi::HookEntry& e : ix.rows()) {

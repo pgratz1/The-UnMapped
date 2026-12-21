@@ -1942,8 +1942,8 @@ godot::Array ViewerModel::get_marker_legend() const {
     }
     if (options.creatures && history_.creature_index() != nullptr && history_.creature_index()->has_creatures()) {
         row("hostile creature", "creature", rgb_of(worldgen::inspect::CREATURE_HOSTILE));
-        row("wary creature", "creature", rgb_of(worldgen::inspect::CREATURE_WARY));
-        row("friendly creature", "creature", rgb_of(worldgen::inspect::CREATURE_FRIENDLY));
+        row("wary creature", "wary creature", rgb_of(worldgen::inspect::CREATURE_WARY));
+        row("friendly creature", "friendly creature", rgb_of(worldgen::inspect::CREATURE_FRIENDLY));
     }
     // P6-08 21 (L-P20): the plot fills of the plans, while the Plans box is
     // on and the world has plans.

@@ -103,7 +103,7 @@ TEST_CASE("cli P6-07 9, 13, 15 invariant 1: the five tables in hash --detail, re
     for (std::size_t k = 0; k < ck.size(); ++k) CHECK_MESSAGE(starts_with(ch[k + 1], ck[k]), ch[k + 1]);
     const auto hk = block_of(rf.out, "quest_hooks");
     REQUIRE(hk.size() == 18U);
-    const std::vector<std::string> hkeys = {"templates = 25", "hooks = ", "templates_present = ", "by_template = ", "by_class = ", "givers = ",
+    const std::vector<std::string> hkeys = {"templates = 26", "hooks = ", "templates_present = ", "by_template = ", "by_class = ", "givers = ",
                                             "fallback = ", "capped = ", "floor_added = ", "floor_short = ", "variety_short = ", "dungeons_hooked = ",
                                             "prize_dungeons = ", "prize_dungeons_unhooked = ", "findables = ", "findables_hooked = ", "findable_prizes_hooked = "};
     for (std::size_t k = 0; k < hkeys.size(); ++k) CHECK_MESSAGE(starts_with(hk[k + 1], hkeys[k]), hk[k + 1]);

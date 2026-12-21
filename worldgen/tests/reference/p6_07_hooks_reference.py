@@ -2592,15 +2592,25 @@ def stamped_copy(src, dst, t, caps, tfc):
     tr, tp = template_rows(tfc)
     conn = sqlite3.connect(dst)
     try:
+        # P6-08a integration r2: an input world that already ran `hooks` (0.57.0 r2 inputs, needed for T26's creature
+        # rows) has the tables and keys; they are emptied and rewritten
+        have = {r[0] for r in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")}
         for s in DDL:
-            conn.execute(s)
+            name = s.split()[2]
+            if name in have:
+                conn.execute("DELETE FROM %s" % name)
+            else:
+                conn.execute(s)
+        ran = "hooks" in conn.execute("SELECT value FROM meta WHERE key = 'stages'").fetchone()[0].split(",")
+        conn.execute("DELETE FROM meta WHERE key LIKE 'hooks.%' OR key LIKE 'chronicles.%'")
         conn.executemany("INSERT INTO quest_template VALUES (?, ?, ?, ?, ?, ?, ?)", tr)
         conn.executemany("INSERT INTO quest_template_param VALUES (?, ?, ?, ?)", tp)
         conn.executemany("INSERT INTO chronicle VALUES (%s)" % ",".join("?" * 12), chron.rows)
         conn.executemany("INSERT INTO quest_hook VALUES (%s)" % ",".join("?" * 15), res.rows)
         conn.executemany("INSERT INTO quest_hook_param VALUES (?, ?, ?)", res.params)
         conn.executemany("INSERT INTO meta (key, value) VALUES (?, ?)", list(meta_of(t, chron, res).items()))
-        conn.execute("UPDATE meta SET value = value || ',hooks' WHERE key = 'stages'")
+        if not ran:
+            conn.execute("UPDATE meta SET value = value || ',hooks' WHERE key = 'stages'")
         conn.commit()
     finally:
         conn.close()

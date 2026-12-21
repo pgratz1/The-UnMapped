@@ -108,3 +108,100 @@ None takes longer than 300 s.
 - Spec 11.1: the group "fen" means fen and marsh, and the spec could name both.
 - Spec 6.7: "region ≥ 1" also binds wild rules with water `any`. The spec could say so where it lists the water values.
 - L-6: enchanted ground and foci at 2048 stay open.
+
+## r2
+
+Revision r2 of the spec (corrupted ground in every world, one or two friendly creatures, mood dwellers, the quest template T26, and `hooks` as the last stage), with the lead's rulings L-10 to L-13. Generator 0.57.0, schema 33 (`creature_kind.quest` and `creature_rule.sources` added). Integrated on 2026-12-20 and 21.
+
+### r2.1 Merges and bindings
+
+- Merged `p6/08a-impl` (45a3a16c) as 8f72ba68 and `p6/08a-tests` (d59ecd37) as 3d1335d0.
+- Conflicts in test data:
+  - The shipped copies of `derive/moods.toml` and `derive/creatures.toml` in the data roots geo, geo-small, ferry, marks, rock, rock/forced, rock/plain, routes and sites: I kept the implementation's copies, which equal `game/data` (`fill_heart_enchanted` 650).
+  - The `creatures` fixture root's derive files: I kept the tests' copies (`dark_temple_years` 300), which the grids were written for.
+  - `creature_sought.toml`: both bodies were the same.
+- `UNMAPPED_P608A_R2` is defined. `build_creatures_text` is bound to `inspect::creatures_listing`.
+
+### r2.2 L-10 as built
+
+- I built the full "walk until two" form:
+  - `friendly_pass()` in `creatures_anchor.cpp` runs before the passes S, B, H and W.
+  - It orders the friendly kinds by `draw(stream 175 key, 5, kind id, 0, 0)`, with ties broken by id.
+  - Each kind is placed once at its best eligible instance. The order of instances is: pass rank H, S, W, B; then larger effective weight; then instance order. There is no fill draw, the count is `group_min` and the place is not a floor place.
+  - The walk stops at `friendly_max`.
+  - Passes S to W never consider a friendly kind, and the floor is unchanged (it applies only when no friendly kind could be placed).
+- The reference (`creature_places`, `FRIENDLY_PASS`) is the same.
+- **Departure from spec 7.2:** friendly places now take row ids 1 to n, ahead of the pass order "ascending (pass, instance order)". The spec text should say so (lead).
+- Added the C++ case "friendly kinds placed first, once each, in the keyed order of stream 175, a prefix in friendly_max", and rewrote the grids:
+  - `friendly-cap` follows the seed-1 permutation and gains two events;
+  - `friendly-best-h`, `-s` and `-wb` replace the three `friendly-floor-*` grids. There are still 24 grids, and the reference's `grids` and `selfcheck` both report 0 failures.
+- Sweep of default seeds 0 to 99 at 1024:
+
+  | Friendly kind | Worlds |
+  | --- | --- |
+  | firebird | 38 |
+  | spring nymph | 49 |
+  | unicorn | 58 |
+  | white stag | 55 |
+
+  - Every kind is within the target of 15 to 70 worlds.
+  - Every world has two friendly places (split 0, 0 and 100 for zero, one and two places), and the friendly floor is used in no world.
+  - Other measures:
+
+    | Measure | Value | Bound |
+    | --- | --- | --- |
+    | CT4 largest kind (carrion crow) | 102 per mille | L-12 reading: 105. Met; no data change and no second sweep |
+    | CT5 dungeons occupied | 547 | L-11: 520 |
+    | CT3 shortfall | none | |
+    | Places median | 53 | |
+
+### r2.3 Differences and how each was decided
+
+| # | Where | Decision |
+| --- | --- | --- |
+| E-13 | Floor candidates | A candidate must serve an open shortage. The C++ was right; the reference was fixed. |
+| eligibility | Spec 5.2: a dungeon with an inhabitant of type 1 to 5 is never a candidate | The C++ was right; the reference's `eligible_dungeon` was fixed (`lairs_empty` 11 against 10). |
+| successor | Spec 14.3: the why text of a beast's successor | The engine printed `after bears`; it now prints `the <plural>`, and the monster fallback is `a monster` (`creature_index.cpp`). |
+| 650 | `fill_heart_enchanted` default | The C++ header and the reference default said 450 while the data said 650. Both now say 650, so `CreaturesTuning{}` equals the file. |
+| noun | Spec 9 allows a noun starting with `the ` | The monster-noun field grammar refuses it before the kind check. The test now expects the grammar message. **Lead point**: the grammar or the spec should change. |
+| tests | Why-text subject for a count of 1, the floor tail `" (floor)."`, `check_until` with `hooks` last, `corrupt_floor` 64 reachable, the T26 reader case using the last row | These were errors in the tests, fixed in the tests. |
+| hook grids | The P6-07 grid adapter passed 25 templates, but the engine needs 26 | T26 now gets cap 1 (no creature rows, so no rows from it). |
+
+### r2.4 Goldens (L-M1) and exceptions
+
+Regenerated:
+- `p6-08a-creatures.txt`, by the reference.
+- `p6-07-hooks.txt`, with `--052 --057` on r2 inputs. The lines that moved are T26's: the template count, the stage index, the rows and counts, and `reader H8` now naming t26. The chronicle hashes did not move.
+- `p6-07b-floor.txt`, with `--057`. Only the hook lines of the 12 cases moved. Two exceptions:
+  - the committed `constant` lines were kept, because the reference's constants are stale;
+  - the committed hgrid block of 57 lines was kept, because it is a known non-reproduction from before this stage.
+- `p3-01-data.txt`: three content hashes changed (`game/data` 07b520f6…, geo, geo-small).
+
+Exception to the gate that no other line moves: in `p3-07-report`, `p4-01-timeline`, `p4-04-markers`, `p4-05-browser`, `p6-07-hooks` and `p6-07b-floor`, the `creature_kind` and `creature_rule` table lines of worlds without creatures moved.
+- Cause: the empty-table hash depends on the number of columns, and r2 added one column to each table.
+- Fix: a mechanical substitution of 5fd1… to 220d… and 35e3… to e48d…. These are the values the CLI gives, and the references take their DDL from `schema.md`, which is already at r2.
+- `p0_04_reference.hpp`: the two DDL constants and the column counts follow schema r2.
+- The markers reference was not re-run. It has no model of creatures, and its tests pass.
+
+Reference fixes:
+- `p6_07_hooks_reference.py stamped_copy` accepts a world that already ran hooks.
+- `p3_data_reference.py` knows `sources` and `quest`.
+
+Older tests brought to r2: 26 templates and 64 template parameters, glyphs 36 and 37 defined, `rock` at `end() - 5`, `--until hooks`, the stage list in the `--until` error, the report usage with `--creatures`, the `cli_rock` comparison (hooks blocks and tables), and the `game/data` hash pin.
+
+Viewer: legend rows for glyphs 36 and 37 (`history_state.cpp`, `viewer_model.cpp`). The extension was not built.
+
+### r2.5 Suite and checks
+
+- **`linux-gcc-release`, full default suite** (210 entries): green except two entries, which fail only on world-file hash pins:
+  - `worldgen-tests-other`: `db_determinism_test:385` and `stages_pipeline_test:498`, `:511`;
+  - `worldgen-cli-tests-other`: `cli_golden_test` (`p0-worlds.txt`) and `cli_p1_generate_test`.
+  - The 12 other entries that failed in the first run passed on the rerun after the fixes above.
+- **`linux-clang-release`**, `creatures|moods|hooks|floor|golden|partition`: 39 of 39 passed.
+- **Lint:** self-test passed; 0 findings.
+- **Reference `check-world --tuning shipped`:** 0 problems on seeds 0 to 19 at 1024, and on seed 3 at 2048 (76 moods, 194 places).
+- **`world-hashes.sh local linux-gcc-release linux-clang-release`:** all 23 cases identical.
+- Slowest new entries on GCC: `-creatures-property-a` 136 s, `-creatures-property-b` 101 s, `-creatures` 57 s, `-creatures-golden` 36 s, `worldgen-cli-tests-creatures` 34 s.
+- **Noted, not of this stage:** `worldgen-tests-hooks`, `-hooks-unit` and `-hooks-property-a` to `-c` run in 0.01 s.
+  - Cause: `p6_07_api.hpp` `engine_is_051()` accepts only 0.51.0 and 0.53.0, so the P6-07 cases have returned with a MESSAGE since 0.54.0. This is a coverage gap for the lead.
+  - The P6-08a hook cases run in `-creatures`.

@@ -135,14 +135,16 @@ TEST_CASE("P6-08a 12a.4 [r2]: HookIndex::load reads T26 (H2 with 26 templates, H
     }
     REQUIRE_FALSE(ids.empty());
     CHECK(p607api::index_problem(base) == "");
-    const std::string h = d(ids.front()), last = d(ids.back());
+    // integration r2: the corrupt copies change the LAST T26 row. Under L-10 the friendly places are the first place ids,
+    // and H3's order (rank = target id, P6-07 7.1) would name a retargeted first row before H4 or H6 could.
+    const std::string h = d(ids.back()), last = d(ids.back());
     I64 kind = 0, x = 0;
     for (const Cells& r : w.hooks) {
-        if (r[0].integer == ids.front()) x = r[9].integer;
+        if (r[0].integer == ids.back()) x = r[9].integer;
     }
     for (const Cells& p : w.places) {
         for (const Cells& r : w.hooks) {
-            if (r[0].integer == ids.front() && p[0].integer == r[5].integer) kind = p[1].integer;
+            if (r[0].integer == ids.back() && p[0].integer == r[5].integer) kind = p[1].integer;
         }
     }
     REQUIRE(kind != 0);

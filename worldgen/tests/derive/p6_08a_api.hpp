@@ -38,7 +38,7 @@
 #define UNMAPPED_P608A_API 1
 // [r2] INTEGRATION: define this once the r2 API is in (spec r2 sections 11, 14.3, 17.1); it binds the r2 seams of
 // p6_08a_api_impl.hpp. Undefined, the r2 seams return nothing and the [r2] cases fail (docs/reviews/p6-08a-tests-notes.md, r2).
-// #define UNMAPPED_P608A_R2 1
+#define UNMAPPED_P608A_R2 1
 
 namespace p608aapi {
 

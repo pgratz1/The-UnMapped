@@ -463,8 +463,10 @@ inline wdv::HooksTuning tuning_of(const p607_f::Tuning& t) {
 }
 inline wdv::HooksInput input_of(const Rows& o, const p607_f::Grid& g, std::vector<wdv::HookTemplateData>& templ) {
     for (const p607_f::Template& t : p607_f::catalogue()) {
-        if (t.number > p607_f::TEMPLATE_COUNT) continue;   // P6-08a [r2]: the grids are P6-07's 25 templates
-        templ.push_back({t.number, "Title " + d(t.number), t.form, g.caps.at(t.number)});
+        // P6-08a [r2]: the grids are P6-07's 25 templates; the engine wants all 26, and T26 (computed from creature
+        // rows, which a hook grid has none of) gets the grid's cap when it names one, else 1
+        const auto cap = g.caps.find(t.number);
+        templ.push_back({t.number, "Title " + d(t.number), t.form, cap != g.caps.end() ? cap->second : 1});
     }
     wdv::HooksInput in{};
     in.regions = o.regions;

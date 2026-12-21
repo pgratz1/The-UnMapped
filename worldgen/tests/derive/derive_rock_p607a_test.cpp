@@ -206,7 +206,7 @@ TEST_CASE("P6-07a 9.3: the 62 meta keys echo the run's tuning and counts; a miss
     }
     CHECK(tuning_from_meta(w.meta) == t);
     CHECK(p607aapi::engine_meta_tuning(base_path()) == t);
-    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 4);   // 3: rock is the last stage but the P6-08 plans and the P6-08a moods and creatures
+    CHECK(std::find(w.stages.begin(), w.stages.end(), "rock") == w.stages.end() - 5);   // 3: rock is the last stage but the P6-08 plans, the P6-08a moods and creatures and (r2 12a.1) hooks
     for (const char* sql : {"DELETE FROM meta WHERE key = 'rock.floor_types'", "UPDATE meta SET value = '04' WHERE key = 'rock.floor_types'",
                             "UPDATE meta SET value = '+4' WHERE key = 'rock.floor_types'", "DELETE FROM meta WHERE key = 'rock.lattice'",
                             "UPDATE meta SET value = ' 13' WHERE key = 'rock.lattice'"}) {

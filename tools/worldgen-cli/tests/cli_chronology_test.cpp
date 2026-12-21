@@ -246,7 +246,7 @@ TEST_CASE("cli P3-03 4.3, 14.1 item 12: --until history is accepted (P3-04 9.5);
     const ProcessResult u = sb.cli({"generate", "--seed", "1", "--until", "chronicle", "--out", u8(out)});
     CHECK(u.exit_code == EXIT_USAGE);
     CHECK(u.err == "worldgen-cli: error: unknown stage 'chronicle' given to --until; expected none or a stage name "
-                   "(elevation, hydrology, climate, biomes, resources, regions, chronology, history, routes, sites, marks, spellbooks, hooks, rock, plans, moods, creatures)\n" +
+                   "(elevation, hydrology, climate, biomes, resources, regions, chronology, history, routes, sites, marks, spellbooks, rock, plans, moods, creatures, hooks)\n" +
                        std::string(GENERATE_HINT));
     CHECK_FALSE(file_exists(out));
 }

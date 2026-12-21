@@ -248,13 +248,13 @@ inline std::map<std::string, I64> index_kind_quest(const std::string& path) {
 #endif
     return out;
 }
-// 17.1 [r2]: `report --creatures` (GUESS: wi::build_creatures_text, as build_report).
+// 17.1 [r2]: `report --creatures` (bound: wi::creatures_listing).
 inline std::vector<std::string> creatures_lines(const std::string& path) {
     std::vector<std::string> out;
 #if defined(UNMAPPED_P608A_R2)
     auto opened = worldgen::db::WorldReader::open(path);
     REQUIRE(opened.ok());
-    auto text = wi::build_creatures_text(opened.value());
+    auto text = wi::creatures_listing(opened.value());   // bound: creatures_listing (17.1)
     REQUIRE(text.ok());
     std::istringstream in(text.value());
     for (std::string l; std::getline(in, l);) out.push_back(l);

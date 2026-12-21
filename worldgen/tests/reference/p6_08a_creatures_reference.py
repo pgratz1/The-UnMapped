@@ -141,7 +141,7 @@ CREATURES_FIELDS = ([("patch_cells", 8, 128, 32), ("town_clear_cells", 0, 256, 1
                      ("lake_cells_min", 1, 1000000, 64), ("bridge_river_class", 1, 15, 4), ("floor_places", 0, 1000, 12),
                      ("floor_kinds", 0, 64, 6), ("floor_gentle", 0, 64, 1),
                      # [r2]
-                     ("fill_heart_corrupted", 0, 1000, 700), ("fill_heart_enchanted", 0, 1000, 450),
+                     ("fill_heart_corrupted", 0, 1000, 700), ("fill_heart_enchanted", 0, 1000, 650),
                      ("fill_heart_hallowed", 0, 1000, 700), ("friendly_min", 0, 64, 1), ("friendly_max", 0, 64, 2)])
 CREATURES_NAMES = tuple(f[0] for f in CREATURES_FIELDS)
 MOODS_META_EXTRA = ("foci_short", "bless_unplaced", "curse_unplaced", "court_unplaced", "corrupt_floor_added",
@@ -1594,8 +1594,9 @@ def cap_of(world_max, n):
     return world_max * max(1, n * n // 1048576)
 
 
-def candidates(ctx, inst, places, counts):
-    """6.1 at this moment: [(kind, seq, eff, anchor, cell)] ascending kind."""
+def candidates(ctx, inst, places, counts, friendly=True):
+    """6.1 at this moment: [(kind, seq, eff, anchor, cell)] ascending kind. friendly=False (passes S, B, H, W; lead
+    ruling L-10) leaves every friendly kind out."""
     out = []
     N, gap = ctx.w.N, ctx.ct["kind_gap_cells"]
     nfriendly = sum(1 for p in places if ctx.kind[p[1]][6] == 3)
@@ -1608,6 +1609,8 @@ def candidates(ctx, inst, places, counts):
         if inst.role == 2 and k[5] == 3:
             continue
         if k[6] == 3 and nfriendly >= ctx.ct["friendly_max"]:   # [r2] 6.1, 6.5a: the friendly cap
+            continue
+        if k[6] == 3 and (not friendly or counts.get(kid, 0) > 0):   # L-10: friendly kinds once, never in the passes
             continue
         x, y = cell % N, cell // N
         if any(p[1] == kid and max(abs(p[8] - x), abs(p[9] - y)) <= gap for p in places):
@@ -1659,8 +1662,35 @@ def creature_places(ctx):
     insts = build_instances(ctx)
     places, counts, taken, sites_done = [], {}, set(), set()
     done = set()
+    FRIENDLY_PASS = {2: 0, 0: 1, 3: 2, 1: 3}
+    # Lead ruling L-10: the friendly kinds in one keyed order per world (stream 175, keys (5, kind, 0, 0), ascending
+    # draw, ties by kind id), each at its best eligible anchor (pass H, S, W, B; larger effective weight; instance
+    # order), no fill draw, count group_min, until friendly_max are placed.
+    order = sorted((draw(w.seed, K_K, 5, k[0], 0, 0), k[0]) for k in ctx.kinds if k[6] == 3)
+    nf = 0
+    for _d, fk in order:
+        if nf >= ct["friendly_max"]:
+            break
+        best = None
+        for n, inst in enumerate(insts):
+            if n in done:
+                continue
+            for kid, seq, eff, anc, cell in candidates(ctx, inst, places, counts):
+                if kid != fk or cell in taken:
+                    continue
+                key = (FRIENDLY_PASS[inst.pas], -eff, n)
+                if best is None or key < best[0]:
+                    best = (key, n, seq, anc, cell)
+        if best is not None:
+            _key, n, seq, anc, cell = best
+            make_place(ctx, insts[n], fk, seq, anc, cell, ctx.kind[fk][8], 0, places, counts)
+            taken.add(cell)
+            done.add(n)
+            nf += 1
     for n, inst in enumerate(insts):
-        C = candidates(ctx, inst, places, counts)
+        if n in done:
+            continue
+        C = candidates(ctx, inst, places, counts, friendly=False)
         if not C:
             continue
         a, b, c, k = inst.keys
@@ -1678,7 +1708,6 @@ def creature_places(ctx):
     # 6.6 floor ([r2] criterion 0: friendly first, H before S before W before B)
     added = 0
     temper = {k[0]: k[6] for k in ctx.kinds}
-    FRIENDLY_PASS = {2: 0, 0: 1, 3: 2, 1: 3}
 
     def shorts():
         kinds = len({p[1] for p in places})
@@ -1695,6 +1724,9 @@ def creature_places(ctx):
                 continue
             for kid, seq, eff, anc, cell in candidates(ctx, inst, places, counts):
                 if cell in taken:
+                    continue
+                # E-13 (C++; spec 6.6 "when U offers nothing for a shortage, it stops"): serve an open shortage
+                if not (sp or (sk and counts.get(kid, 0) == 0) or (sg and temper[kid] != 1) or (sf and temper[kid] == 3)):
                     continue
                 if sf and temper[kid] == 3:
                     key = (0, FRIENDLY_PASS[inst.pas], -eff, inst.order, kid, 0, 0)
@@ -1783,6 +1815,8 @@ def eligible_dungeon(ctx, sid, anchor):
     if s is None or not (0 <= s["x"] < N and 0 <= s["y"] < N):
         return False
     if not any(an.a == anchor for an in site_anchors(w, sid)):
+        return False
+    if sid in w.dungeons and 1 <= w.dungeons[sid][1] <= 5:   # 5.2: never a candidate (integration r2, as the engine)
         return False
     return bool(ctx.clear.ravel()[s["y"] * N + s["x"]])
 
@@ -2153,10 +2187,9 @@ def invariants(d):
     nf = sum(1 for p in places if tem[p[1]] == 3)
     if nf > ct["friendly_max"] or (nf < ct["friendly_min"] and m["creatures.friendly_short"] == 0):
         bad.append("inv7: %d friendly places" % nf)
-    if N <= 1024:   # 20.7 "each friendly kind at most once at 1024" (the shipped world_max 1)
-        for kid in kind:
-            if tem[kid] == 3 and kind[kid][10] == 1 and sum(1 for p in places if p[1] == kid) > 1:
-                bad.append("inv7: friendly kind k%d placed more than once" % kid)
+    for kid in kind:   # L-10: each friendly kind at most once, at any size (supersedes T-31)
+        if tem[kid] == 3 and sum(1 for p in places if p[1] == kid) > 1:
+            bad.append("inv7: friendly kind k%d placed more than once" % kid)
     if nf and K <= nf and me["moods.corrupt_floor_short"] == 0:
         bad.append("inv7: corrupted rows %d do not outnumber friendly places %d" % (K, nf))
     for p in places:

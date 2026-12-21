@@ -65,7 +65,8 @@ std::vector<std::string> detail_of(const Sandbox& sb, const fs::path& db) {
     std::vector<std::string> out;
     for (const std::string& line : lines_of(r.out)) {
         if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table layer ") ||
-            starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ")) continue;
+            starts_with(line, "table rock_district ") || starts_with(line, "table plan_kit ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") || starts_with(line, "table site_plan ") || starts_with(line, "layer rock_district ") ||
+            starts_with(line, "table quest_") || starts_with(line, "table chronicle ")) continue;   // P6-08a r2 12a.1: hooks runs after rock
         out.push_back(line);
     }
     return out;
@@ -121,9 +122,13 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; repo
     // every line before the block is the --until hooks report's but for the stage's meta, table and layer lines
     std::set<std::string> ls;
     for (const std::string& l : lines_of(rh)) ls.insert(l);
-    for (const std::string& l : lines_of(rf.substr(0, at + 1))) {
+    // P6-08a r2 12a.1: hooks now runs after rock, so the [chronicles] and [quest_hooks] blocks (which the report
+    // prints between [spellbooks] and [rock]) are the full run's only
+    const std::size_t chron_at = rf.find("\n[chronicles]\n");
+    const std::string before = chron_at != std::string::npos && chron_at < at ? rf.substr(0, chron_at + 1) : rf.substr(0, at + 1);
+    for (const std::string& l : lines_of(before)) {
         if (ls.count(l) != 0U) continue;
-        const bool known = starts_with(l, "rock.") || starts_with(l, "plans.") || starts_with(l, "moods.") || starts_with(l, "creatures.") || starts_with(l, "creature_") || starts_with(l, "land_mood") || starts_with(l, "plan_") || starts_with(l, "site_plan") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
+        const bool known = starts_with(l, "rock.") || starts_with(l, "hooks.") || starts_with(l, "chronicles.") || starts_with(l, "quest_") || starts_with(l, "chronicle = ") || starts_with(l, "plans.") || starts_with(l, "moods.") || starts_with(l, "creatures.") || starts_with(l, "creature_") || starts_with(l, "land_mood") || starts_with(l, "plan_") || starts_with(l, "site_plan") || starts_with(l, "stages = ") || starts_with(l, "meta = ") || starts_with(l, "rock_district") ||
                            starts_with(l, "layer = ");
         CHECK_MESSAGE(known, "a line before [rock] that the --until hooks report lacks: " << l);
     }

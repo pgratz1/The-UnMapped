@@ -556,7 +556,8 @@ inline std::vector<std::string> invariants(const World& w) {
             (friendly < w.meta_int("creatures.friendly_min") && w.meta_int("creatures.friendly_short") == 0))
             bad.push_back("inv7: " + d(friendly) + " friendly creatures");
         for (const auto& [kid, c] : per_kind) {
-            if (w.n <= 1024 && dt::I(kind[kid], 10) == 1 && c > 1) bad.push_back("inv7: friendly kind k" + d(kid) + " placed " + d(c) + " times");
+            // L-10: at most one place per friendly kind at any size (supersedes T-31)
+            if (c > 1) bad.push_back("inv7: friendly kind k" + d(kid) + " placed " + d(c) + " times");
         }
         if (friendly > 0 && corrupted_at_e(w) <= friendly && w.meta_int("moods.corrupt_floor_short", 0) == 0)
             bad.push_back("inv7: corrupted rows do not outnumber friendly places");
