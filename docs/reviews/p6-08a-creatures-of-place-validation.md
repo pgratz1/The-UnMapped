@@ -51,3 +51,33 @@ All had 2 friendly places.
 ### Hash-case witnesses (`world-hashes/linux-gcc-release-*.db`, 23 cases)
 
 Eight cases are empty or pattern worlds with no creatures. The fifteen history worlds all hold two friendly places, a T26 hook, a dark mood source (C8 to C14) and, but for `hist-races-elf-orc-1024`, a heart place and a fae focus. A successor: 8 cases. A crossing: 13. A C1 core: 4 (`geo-seed-1-1024`, `p6-bridge-1024`, `p6-hooks-1024`, `p6-marks-1024`). A C15 row: 2 (`hist-races-elf-orc-1024`, `hist-span-2000-512`). A floor place: 1 (`hist-span-2000-512`). H1 and H3 places not determined (not cheap to tell from the tables), so whether a twenty-fourth case is wanted is open only for those two.
+
+## Gate (r4)
+
+Head d17087b3 (generator 0.57.0, schema 33), validated 2026-12-21 on a 6-core machine shared with a sweep job (`-j 4`). Logs: `~/.cache/the-unmapped/out/p6-08a/validation-r4/`.
+
+| Preset | Check | Result | Seconds |
+| --- | --- | --- | --- |
+| all five Linux | configure and build | pass | gcc-debug 73, clang-debug 64, clang-asan 81 (release trees were built) |
+| all five Linux | `world-hashes.sh local`, 23 cases | pass, all identical | 1440 |
+| all five Linux | pins re-recorded, `world-hashes.sh expect` and the two pin tests (18 cases) | pass | n/a |
+| linux-gcc-release | full default suite (`-LE slow`, 210 entries) | pass | 2399 |
+| linux-clang-asan | full default suite (210 entries) | pass | 5460 |
+| linux-clang-release | stage, golden, partition, `-other` (41) | pass | 487 |
+| linux-gcc-debug | same 41 | pass | 631 |
+| linux-clang-debug | same 41 | pass | 517 |
+| linux-gcc-release | slow `creatures\|moods` | pass | 193 |
+| linux-gcc-release | slow `worldgen-cli-tests-slow-other` | FAIL (3 cases, below) | 43 |
+| n/a | lint `--self-test` and full | pass | n/a |
+
+Pins (commit 9e408ba4): the `file` lines of `p0-worlds.txt`, `p1-worlds.txt`, `p3-worlds.txt` (23 cases) and the empty-world constants of `db_determinism_test.cpp` (5) and `stages_pipeline_test.cpp` (2). The C++ constants use the content hash of no data, so they were taken from the values the tests print, not from the CLI files.
+
+Ten slowest entries (seconds):
+- linux-gcc-release: floor-property 268, spellbooks-property-b 186, spellbooks-property-a 164, prizes-property-a 162, orders-fa04a-property-a 158, close-property-a 145, prizes-property-b 141, routes-property-a 140, creatures-property-a 137, other 126.
+- linux-clang-asan: floor-property 596, spellbooks-property-b 415, spellbooks-property-a 371, routes-property-a 357, prizes-property-a 346, orders-fa04a-property-a 336, close-property-a 310, creatures-property-a 303, prizes-property-b 302, routes-property-b 268.
+- linux-gcc-debug (subset): floor-property 348, creatures-property-a 177, other 151, faiths-golden 149, vassalage-golden 144, creatures-property-b 132, plans-p608c-golden 130, relations-golden 102, artifacts-golden 95, depths-golden 93.
+- linux-clang-debug (subset): floor-property 283, creatures-property-a 144, other 125, faiths-golden 121, vassalage-golden 116, creatures-property-b 107, plans-p608c-golden 106, relations-golden 83, artifacts-golden 77, depths-golden 76.
+
+### Failure: `worldgen-cli-tests-slow-other`
+
+Three slow cases fail, all with the same cause. They are `cli P6-08b 25.3`, `cli P6-08c 25.6` (`tools/worldgen-cli/tests/cli_plans_p608c_test.cpp`) and `cli P6-08 24 invariant 7, PN2`. Each compares every table of shipped seeds 0 and 1 at 1024 with a recorded 0.53.0, 0.54.0 or 0.55.0 hash. Only the four hooks tables differ (`quest_template`, `quest_template_param`, `quest_hook`, `quest_hook_param`). The stage spec 12a says T26 appends rows to those four tables, so the change is expected. The expected lists in the three cases are stale and must exclude those four tables or take new values. This is a test change, not a world-file pin, so it is not fixed here. The failure predates this round (seen in the stopped round) and no generator defect is shown.
