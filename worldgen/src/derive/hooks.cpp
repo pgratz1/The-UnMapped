@@ -582,9 +582,13 @@ std::vector<Candidate> keep_capped(std::vector<Candidate> cands, std::int64_t ca
 // candidate per place of a friendly kind, ascending id (the rank); the giver
 // N(cell, 0) with fallback 0 (N = 0: skipped); the event the place's, else
 // the giver's founding; kept up to the cap, the rest counted in capped.
+// [r4] L-18 (c): every T26 candidate after the first that has a giver takes
+// the nearest standing town other than the first's giver (same metric and
+// tie rule); with no other standing town it keeps the first's.
 void creature_sought(const HookFacts& f, std::int64_t cap, HooksRun& out, std::vector<Candidate>& rows) {
     HooksResult& r = out.result;
     std::int64_t kept = 0;
+    std::int64_t first_giver = 0;  // [r4] the first candidate's giver
     for (const db::CreaturePlaceTableRow& p : f.in.creature_places) {  // ascending id
         const db::CreatureKindTableRow* k = by_id(f.in.creature_kinds, p.kind);
         if (k == nullptr) {
@@ -598,7 +602,11 @@ void creature_sought(const HookFacts& f, std::int64_t cap, HooksRun& out, std::v
         c.target_type = HOOK_TYPE_CREATURE;
         c.target_id = p.id;
         c.place = p.site != 0 ? f.site_place(p.site) : Place{0, 0, p.region, p.x, p.y};
-        const std::int64_t n = f.nearest_town(Place{0, 0, p.region, p.x, p.y}, 0);
+        const Place at{0, 0, p.region, p.x, p.y};
+        std::int64_t n = first_giver != 0 ? f.nearest_town(at, first_giver) : 0;
+        if (n == 0) {
+            n = f.nearest_town(at, 0);
+        }
         if (n == 0) {
             out.holds[HOOK_TEMPLATE_CREATURE].emplace(c.target_type, c.target_id, p.event);
             ++r.skipped;
@@ -607,6 +615,9 @@ void creature_sought(const HookFacts& f, std::int64_t cap, HooksRun& out, std::v
         c.giver_type = T_SETTLEMENT;
         c.giver_id = n;
         c.fallback = 0;
+        if (first_giver == 0) {
+            first_giver = n;
+        }
         c.event = p.event;
         if (c.event == 0) {
             c.event = by_id(f.in.settlements, n)->founding_event;

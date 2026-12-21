@@ -208,7 +208,7 @@ struct CreatureEligibility {
 };
 [[nodiscard]] CreatureEligibility creature_eligibility(const CreaturesInput& input, const CreaturesTuning& t);
 
-// 15.2: the reader checks CP0 to CP9 (order CP0 to CP6, CP9, CP7, CP8), first failure returned (prefix
+// 15.2: the reader checks CP0 to CP10 (order CP0 to CP6, CP9, CP10, CP7, CP8), first failure returned (prefix
 // "creature: ").
 struct CreatureCheckWorld {
     std::int32_t n = 0;
