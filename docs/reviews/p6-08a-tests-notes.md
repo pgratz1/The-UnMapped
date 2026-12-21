@@ -176,3 +176,90 @@ cases that need 0.57.0 return with a MESSAGE.
 | CLI | 2 | not run before 0.57.0 |
 
 The roads-sea identity case also passes on 0.56.0, which confirms the C++ cut of the identity golden.
+
+## r2 (spec r2, 2026-12-20)
+
+Written from spec r2 alone, on the r1 build (head 3dabe7fa). The r2 engine is not read.
+
+### Files changed
+
+- Reference `p6_08a_creatures_reference.py`: every [r2] rule (C8 to C15, pass H, `sources`, the friendly cap and
+  floor with criterion 0, `quest`, the 29-kind roster, the r2 why text, `report --creatures`, T26 from the creature
+  rows, glyphs 34 to 37 with outlines, the mood fill, hatch, ring and contrast rule, LD7, CP9, invariants 1, 2, 4 and
+  7), L-7 for ferry roads, and the commands `identity --from-recording` and `creatures-lines <db>`. `selfcheck` passes
+  with 0 failures; 11 new hand grids (24 in all).
+- Golden `p6-08a-creatures.txt` regenerated; `p6-08a-identity.txt` re-recorded (28 point 9, see T-26).
+- Fixture root `worldgen/tests/data/creatures`: the new tuning fields (`corrupt_floor` 12, heart fills 1000,
+  `friendly_min` 1, `friendly_max` 2), three friendly kinds with a quest, four heart rules, one `sources` filter.
+- Test roots `geo`, `geo-small`, `ferry`, `routes`, `sites`, `marks`, `rock`, `rock/forced`, `rock/plain`: the r2
+  `derive/moods.toml` and `creatures.toml` (spec values; game/data is not touched). `geo`, `geo-small`, `ferry` and
+  `hooks` gain `quest_hooks/creature_sought.toml` (12a.4).
+- C++: the five `derive_creatures_p608a_*` files, `p6_08a_checks.hpp`, `p6_08a_api.hpp` and `_impl.hpp`,
+  `p6_08a_property_common.hpp`, `cli_creatures_p608a_test.cpp`, and a new `derive_hooks_p608a_test.cpp` in the
+  `worldgen-tests-creatures` shard (23.1: the hooks shards are near their limits on the debug presets).
+- Hooks: `p6_07_hooks_reference.py` gains `use_057()` (flag `--057`; `p6_07b_floor_reference.py` takes the same
+  flag): template 26, type 13, schema 33, stage index 17, H2 to H8 for T26. `p6_07_checks.hpp` gains template 26
+  (`TEMPLATE_MAX` 26; `TEMPLATE_COUNT` stays 25, the templates the P6-07 grids write), type 13, the T26 cell and H6,
+  and leaves T26 out of the floor counts and the T25 check. Stage lists in nine older tests now end
+  `...,spellbooks,rock,plans,moods,creatures,hooks`; `--until hooks` in the P6-07a tests became `--until spellbooks`.
+
+### Readings
+
+- **T-22** Until game/data is r2, the reference's `shipped` tunings and roster are the spec's transcription (11.1,
+  11.1a, 11.2, 11.3). The shipped why-text hash depends on the data's nouns, so rerun `golden` once game/data is in.
+- **T-23** LD7 cannot be the first error on a corrupt copy: LD5 and LD6 recompute the floor and its counters first.
+  The C++ case only asks for a `land_mood: ` error; LD7 itself is checked on stored rows (`corrupt_floor_problem`).
+- **T-24** 12a.1 says T26 is outside the floor's counts; 12a.2 says a dropped row adds to `hooks.skipped` and rows
+  past the cap to `hooks.capped`. Both references follow 12a.2 literally.
+- **T-25** T26's place for a site place is the site's region and cell (P6-07 5.3), not the creature row's.
+- **T-26** The 0.56.0 CLI is gone, so the identity golden was re-recorded by filtering the 0.56.0 recording kept in
+  the out directory (verified as 0.56.0 inputs). The four hooks table lines are dropped, and `rows <table>` lines for
+  templates 1 to 25 are added.
+- **T-27** L-7 replaces T-14: on a ferry road, river runs on the land legs count and a run joined to the crossing does
+  not.
+- **T-28** C13 (c) and C14 take the first civilization participant (entity type 3) of the event.
+- **T-29** The capital scan stops at the first event later than the year, in id order.
+- **T-30** The why text uses the region name at the place's cell at E (P5-12 `region_name`). A wild place's height
+  is `height_mm div 1000` of the cell.
+- **T-31** Invariant 7's "each friendly kind at most once" is read for kinds with `world_max` 1 only. The fixture's
+  glade hart has `world_max` 2.
+- **T-32** The world cases of `p6_07_hooks_reference.py --057` learn T26 from the stored creature tables, so an input
+  world before 0.57.0 r2 gives no T26 row. The template and `by_template` lines move anyway.
+
+### Expected to fail before integration (r1 build)
+
+The r2 API seams are behind `UNMAPPED_P608A_R2` in `p6_08a_api.hpp` (commented out); until it is defined they return
+nothing. Every [r2] case that needs a generated world fails on r1 worlds. That includes every case of
+`worldgen-tests-creatures*` and `worldgen-cli-tests-creatures` that generates one, the new
+`derive_hooks_p608a_test.cpp`, and the stage-order checks in the older files. The list from the run is below.
+
+Run on the r1 build (`linux-gcc-release`, 66 selected entries; the build itself is clean): 42 pass and 24 fail, each
+failure with an r2 cause.
+
+- The r1 loader refuses the r2 fields now in the test roots (`unknown key 'derive.creatures.fill_heart_corrupted'`).
+  This fails every case on `geo` and `geo-small`: `-chronology`, `-chronology-property`, `-other` (with the
+  `p3-01-data.txt` content hashes), `worldgen-cli-tests-regions`, `-history-settings` and `-other`.
+- The r1 engine knows no template 26, and the `hooks` root holds `creature_sought.toml`. This fails `-floor`,
+  `-floor-golden` and `-floor-property` (`used_caps == caps.size()`).
+- The r1 stage order: `stages.back() == "hooks"` and the full stage lists fail in `-sites`, `-marks`, `-spellbooks`,
+  `-plans-p608c`, `-engine-worlds-resume`, `worldgen-cli-tests-chronology`, `-engine`, `-rock` and `-creatures`.
+- The hooks golden is not yet re-recorded with `--057` (stage index 17, template count 26): `-hooks-golden`.
+- The r2 seams and fields are missing on r1:
+  - `-creatures`, `-creatures-golden` and `-creatures-property-a` (`with_derive`: an edited field is not in the data);
+  - `-creatures-unit` (`word_source` 19 to 26);
+  - `-creatures-property-b` (no `quest` column, so CP1).
+
+### Goldens the integrator re-records (L-M1 and the r2 rules)
+
+- `p6-08a-creatures.txt`: rerun `p6_08a_creatures_reference.py golden` once game/data is r2 (T-22). Only the shipped
+  why-text and roster text lines can move.
+- `p6-07-hooks.txt`: `p6_07_hooks_reference.py golden --052 --057` on r2 input worlds. These lines move: template
+  count, catalogue line 26, schema and stage index constants, each world case's `quest_template*` table hashes,
+  `templates = 26`, `by_template` (26 fields), and the `quest_hook*` hashes and `hooks`/`givers`/`dungeons_hooked`
+  lines wherever a friendly place has a town.
+- `p6-07b-floor.txt`: `p6_07b_floor_reference.py golden --057`, for the same reasons.
+- `p4-04-markers.txt` and every hash case's `markers.txt`: glyphs 36 and 37 and the r2 mood tints.
+- `p3-01-data.txt`: content hashes of the data roots (new files in game/data and the test roots).
+- Any golden that hashes a world built from a test root changed above: `geo`, `geo-small`, `ferry`, `hooks`, `routes`,
+  `sites`, `marks`, `rock`. The content hash in `meta` moves, so `p6-06a-*` and `p6-07a-rock.txt` may move too.
+- The version and header lines of every L-M1 golden (0.57.0 r1 to r2: schema 33 stays, report v16 stays).

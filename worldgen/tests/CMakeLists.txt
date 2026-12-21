@@ -791,6 +791,7 @@ target_sources(worldgen-tests PRIVATE
     derive/derive_creatures_p608a_golden_test.cpp
     derive/derive_creatures_p608a_property_a_test.cpp
     derive/derive_creatures_p608a_property_b_test.cpp
+    derive/derive_hooks_p608a_test.cpp
 )
 # Conflict balance (spec P3-09, generator 0.18.0; P3-06 r9 20, P3-05 r8 21,
 # P3-01 r9 3.2, P3-07 r8 21): the 0.18.0 data and kinds 32 and 33, the [stats]
@@ -1107,7 +1108,7 @@ unmapped_add_doctest_shards(worldgen-tests
     SHARD plans-p608c-golden 40 "*derive_plans_p608c_golden_test.cpp"
     SHARD plans-p608c-property-a 80 "*derive_plans_p608c_property_a_test.cpp"
     SHARD plans-p608c-property-b 80 "*derive_plans_p608c_property_b_test.cpp"
-    SHARD creatures 40 "*derive_creatures_p608a_test.cpp"
+    SHARD creatures 40 "*derive_creatures_p608a_test.cpp,*derive_hooks_p608a_test.cpp"
     SHARD creatures-unit 20 "*derive_creatures_p608a_unit_test.cpp"
     SHARD creatures-golden 40 "*derive_creatures_p608a_golden_test.cpp"
     SHARD creatures-property-a 80 "*derive_creatures_p608a_property_a_test.cpp"

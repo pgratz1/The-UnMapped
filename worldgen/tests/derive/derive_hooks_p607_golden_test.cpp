@@ -117,7 +117,7 @@ TEST_CASE("P6-07 6.1, 8, 9.3, 11: the golden's constants, codes, fields, meta ke
     CHECK(golden_value("constant ddl_statements ") == d(p607_f::DDL_STATEMENTS));
     CHECK(golden_value("constant stage ") == p607_f::STAGE);
     CHECK(golden_value("constant stage_index ") == d(p607_f::STAGE_INDEX));
-    CHECK(golden_value("constant template_count ") == d(p607_f::TEMPLATE_COUNT));
+    CHECK(golden_value("constant template_count ") == d(p607_f::TEMPLATE_MAX));   // P6-08a [r2]: 26
     CHECK(golden_value("constant schema_refusal ") == p607_f::SCHEMA_REFUSAL);
     std::vector<std::string> codes;
     for (int k = 1; k <= 3; ++k) codes.push_back("code class " + d(k) + " " + underscored(p607_f::class_words()[static_cast<std::size_t>(k)]));

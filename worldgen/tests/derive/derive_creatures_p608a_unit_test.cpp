@@ -1,4 +1,4 @@
-// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r1), 23.1
+// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r2), 23.1
 // `worldgen-tests-creatures-unit`: the formulas and small rules on hand inputs.
 //
 // Run now: the keyed draws of streams 173 to 176 (12) through the project's history draw, chance (2), the N2/H2 radius
@@ -120,8 +120,9 @@ TEST_CASE("P6-08a 6.1 (lead ruling L-3): the effective weight, multiplying befor
     CHECK(golden_rows("weight").size() == 5U);
 }
 
-TEST_CASE("P6-08a 18: glyphs 34 and 35 and the mood hatch and core dots are the golden's") {
-    for (const int g : {34, 35}) {
+TEST_CASE("P6-08a 18 [r2]: glyphs 34 to 37 with their outlines and the mood hatch and core dots are the golden's") {
+    for (const int g : {34, 35, 36, 37}) {
+        CAPTURE(g);
         std::vector<std::string> want;
         for (const auto& w : golden_rows("glyph")) {
             if (n_of(w[1]) == g) want.push_back(w[3]);
@@ -133,9 +134,53 @@ TEST_CASE("P6-08a 18: glyphs 34 and 35 and the mood hatch and core dots are the 
         CHECK((hatch(x, y) ? "1" : "0") == w[3]);
         CHECK((core_dot(x, y) ? "1" : "0") == w[5]);
     }
-    CHECK(glyph_rows(34)[3] == "F..F..F");
-    CHECK(glyph_rows(34)[3].size() == 7U);
-    CHECK(glyph_rows(35)[0] == ".FFF.");
+    // by hand: the hostile triangle points down, the friendly star is a cross with four diagonal cells
+    CHECK(glyph_rows(34)[2] == "OFFFFFFFO");
+    CHECK(glyph_rows(34)[5] == "..OOFOO..");
+    CHECK(glyph_rows(37)[4] == "OFFFFFFFO");
+    CHECK(glyph_rows(35)[3] == "OFO.OFO");
+    std::size_t fills[4] = {0, 0, 0, 0};
+    for (int g = 34; g <= 37; ++g) {
+        for (const std::string& r : glyph_rows(g)) {
+            for (const char ch : r) fills[g - 34] += ch == 'F' ? 1U : 0U;
+        }
+    }
+    CHECK(fills[0] == 16U);
+    CHECK(fills[1] == 12U);
+    CHECK(fills[2] == 20U);
+    CHECK(fills[3] == 17U);
+}
+
+TEST_CASE("P6-08a 18 [r2]: the temper glyphs and colours, and mood fill, hatch and ring alphas 4, 8, 12 with the contrast rule") {
+    const std::map<int, Rgb> mood = {{1, {130, 30, 150}}, {2, {40, 170, 150}}, {3, {230, 200, 90}}};
+    const auto rgb = [](const std::string& t) {
+        Rgb c{};
+        std::size_t a = 0;
+        for (int i = 0; i < 3; ++i) {
+            const std::size_t b = t.find(',', a);
+            c[static_cast<std::size_t>(i)] = std::stoll(t.substr(a, b - a));
+            a = b + 1;
+        }
+        return c;
+    };
+    const auto rows = golden_rows("mood_draw");
+    REQUIRE(rows.size() == 15U);
+    for (const auto& w : rows) {
+        CAPTURE(w[1]);
+        CAPTURE(w[3]);
+        const Rgb base = rgb(w[3]), c = mood.at(static_cast<int>(n_of(w[1])));
+        CHECK(blend(c, base, 4) == rgb(w[5]));
+        CHECK(blend(c, base, 8) == rgb(w[7]));
+        CHECK(blend(ring_colour(base, c), base, 12) == rgb(w[9]));
+    }
+    for (const auto& w : golden_rows("core_draw")) CHECK(blend(Rgb{60, 50, 40}, rgb(w[2]), 12) == rgb(w[3]));
+    // the contrast rule by hand: corrupted on a realm of nearly its own luma gets a ring at half its colour
+    CHECK(luma({130, 30, 150}) == 73);
+    CHECK(ring_colour({140, 40, 150}, {130, 30, 150}) == Rgb{65, 15, 75});
+    CHECK(ring_colour({255, 255, 255}, {130, 30, 150}) == Rgb{130, 30, 150});
+    const std::vector<std::string> tg = golden_with("temper_glyph ");
+    CHECK(tg == std::vector<std::string>{"temper_glyph 1 34 fill 240,110,20 outline 0,0,0", "temper_glyph 2 36 fill 150,190,230 outline 0,0,0",
+                                         "temper_glyph 3 37 fill 140,230,40 outline 255,255,255"});
 }
 
 TEST_CASE("P6-08a 4.7: a point row covers its disc; a region row its region, on woodland only when ground 1; the core") {
@@ -162,6 +207,17 @@ TEST_CASE("P6-08a 4.7: a point row covers its disc; a region row its region, on 
     CHECK_FALSE(covers(r, 8, 1, region, wood, n));  // outside the map
     MoodRow z = point(3, 1, 2, 4, 0, 0);
     CHECK_FALSE(core_covers(z, 4, 0));              // core 0 covers nothing
+}
+
+TEST_CASE("P6-08a 4.1 [r2]: sources 19 to 26 are corrupted, and their keys are the data's (10.2)") {
+    for (int s = 19; s <= SOURCES; ++s) CHECK(source_mood(s) == 1);
+    CHECK(source_mood(18) == 3);
+    CHECK(source_mood(8) == 2);
+    CHECK(source_keys()[26] == "lingering_evil");
+    CHECK(source_words()[20] == "butcher's field");
+    CHECK(quest_words() == std::vector<std::string>{"none", "blessing", "cure", "guide", "token"});
+    CHECK(anchor_words()[15] == "heart");
+    CHECK(role_words()[6] == "heart");
 }
 
 TEST_CASE("P6-08a 4.1, 18: holding, and the shown row: corrupted, hallowed, enchanted, point before region, smallest id") {
@@ -208,11 +264,11 @@ TEST_CASE("P6-08a 14.1, 14.2: mood_covers, mood_core_covers and the word functio
         }
     }
     for (int i = 1; i <= 3; ++i) CHECK(p608aapi::word_mood(i) == mood_words()[static_cast<std::size_t>(i)]);
-    for (int i = 1; i <= 18; ++i) CHECK(p608aapi::word_source(i) == source_words()[static_cast<std::size_t>(i)]);
+    for (int i = 1; i <= SOURCES; ++i) CHECK(p608aapi::word_source(i) == source_words()[static_cast<std::size_t>(i)]);
     for (int i = 1; i <= 8; ++i) CHECK(p608aapi::word_nature(i) == nature_words()[static_cast<std::size_t>(i)]);
     for (int i = 1; i <= 3; ++i) CHECK(p608aapi::word_temper(i) == temper_words()[static_cast<std::size_t>(i)]);
-    for (int i = 1; i <= 14; ++i) CHECK(p608aapi::word_anchor(i) == anchor_words()[static_cast<std::size_t>(i)]);
-    for (int i = 1; i <= 5; ++i) CHECK(p608aapi::word_role(i) == role_words()[static_cast<std::size_t>(i)]);
+    for (int i = 1; i <= 15; ++i) CHECK(p608aapi::word_anchor(i) == anchor_words()[static_cast<std::size_t>(i)]);
+    for (int i = 1; i <= 6; ++i) CHECK(p608aapi::word_role(i) == role_words()[static_cast<std::size_t>(i)]);
 }
 
 }  // TEST_SUITE

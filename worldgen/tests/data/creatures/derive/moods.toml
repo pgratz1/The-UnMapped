@@ -26,7 +26,8 @@ temple_base = 4
 temple_unit = 100
 temple_max = 12
 bless_radius = 6
-dark_temple_years = 100
+# [r2] (11.2); corrupt_floor 12 so the corrupted floor C15 runs (23.4)
+dark_temple_years = 300
 profane_radius = 5
 curse_radius = 6
 court_radius = 4

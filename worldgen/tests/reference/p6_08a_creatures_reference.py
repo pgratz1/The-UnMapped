@@ -60,7 +60,7 @@ STREAM_COUNT = 176
 STREAMS = ((173, "derive.moods.focus"), (174, "derive.creatures.fill"), (175, "derive.creatures.kind"),
            (176, "derive.creatures.count"))
 K_F, K_P, K_K, K_N = (s[1] for s in STREAMS)
-GLYPH_CREATURE, GLYPH_FOCUS = 34, 35
+GLYPH_CREATURE, GLYPH_FOCUS, GLYPH_WARY, GLYPH_FRIENDLY = 34, 35, 36, 37   # 18 [r2]: 34 hostile, 36 wary, 37 friendly
 NEW_TABLES = ("land_mood", "creature_kind", "creature_rule", "creature_place")
 GOLDEN = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08a-creatures.txt")
 IDENTITY = os.path.join(REPO, "worldgen", "tests", "golden", "p6-08a-identity.txt")
@@ -76,13 +76,20 @@ MOOD_WORDS = {1: "corrupted", 2: "enchanted", 3: "hallowed"}
 SOURCE_WORDS = {1: "blight", 2: "horror's land", 3: "dark sanctum", 4: "hold lost", 5: "cursed relic",
                 6: "cursed relic at rest", 7: "restless dead", 8: "fae wood", 9: "fae town", 10: "fae refuge", 11: "tower",
                 12: "relic at rest", 13: "ring", 14: "grove", 15: "spring", 16: "sacred shrine", 17: "old temple",
-                18: "blessing"}
-SOURCE_MOOD = {s: (1 if s <= 7 else 2 if s <= 15 else 3) for s in range(1, 19)}
+                18: "blessing", 19: "dark sack", 20: "butcher's field", 21: "overrun", 22: "dark temple",
+                23: "profane shrine", 24: "curse", 25: "dark court", 26: "lingering evil"}   # 14.1 [r2] 19 to 26
+SOURCE_KEYS = ("blight", "horror_land", "dark_sanctum", "hold_lost", "cursed_relic", "cursed_relic_rest", "restless_dead",
+               "fae_wood", "fae_town", "fae_refuge", "tower", "fair_relic", "ring", "grove", "spring", "sacred_shrine",
+               "old_temple", "blessing", "dark_sack", "butcher_field", "overrun", "dark_temple", "profane_shrine", "curse",
+               "dark_court", "lingering_evil")   # 10.2 [r2] the source keys, codes 1 to 26
+NSOURCES = 26
+SOURCE_MOOD = {s: (1 if (s <= 7 or s >= 19) else 2 if s <= 15 else 3) for s in range(1, NSOURCES + 1)}
+QUEST_WORDS = ("none", "blessing", "cure", "guide", "token")   # 9 [r2] codes 0 to 4
 NATURES = ("beast", "monster", "undead", "spirit", "fey", "construct", "warped", "holy")
 TEMPERS = ("hostile", "wary", "friendly")
 ANCHORS = ("battlefield", "barrow", "tomb", "fortress", "mine", "lair", "den", "temple", "shrine", "sanctum", "tower",
-           "relic", "wild", "crossing")
-ROLES = ("tenant", "successor", "haunt", "wild", "crossing")
+           "relic", "wild", "crossing", "heart")   # [r2] 15 heart
+ROLES = ("tenant", "successor", "haunt", "wild", "crossing", "heart")   # [r2] 6 heart
 ROCK_WORDS = ("bare", "boulder", "buttress", "pavement", "jointed", "scree")
 WATER_WORDS = ("any", "dry", "river", "lake", "lake_shore", "coast")
 RULE_MOOD_WORDS = ("any", "none", "corrupted", "enchanted", "hallowed", "blight_core")
@@ -93,6 +100,8 @@ PRIZE_WORDS = ("arms", "armour", "regalia", "relic", "staff", "coin", "jewels", 
 CLASS_FILL = {"battlefield": "fill_battlefield", "barrow": "fill_barrow", "tomb": "fill_tomb", "fortress": "fill_fortress",
               "mine": "fill_mine", "lair": "fill_lair", "den": "fill_den", "temple": "fill_temple", "shrine": "fill_shrine",
               "sanctum": "fill_sanctum", "tower": "fill_tower", "crossing": "fill_crossing", "wild": "fill_wild"}
+HEART_FILL = {1: "fill_heart_corrupted", 2: "fill_heart_enchanted", 3: "fill_heart_hallowed"}   # 6.3a [r2]
+HEART_EXCLUDED = (6, 7, 9, 12)   # 6.3a [r2]: C6, C7, N2, N5 are never hearts
 ORIGIN_CLASS = {1: "tomb", 2: "mine", 3: "fortress", 4: "sanctum", 5: "lair"}   # T-11: the relic anchor's class
 DUNGEON_ANCHORS = (2, 3, 4, 5, 6, 7, 8, 10, 12)   # 10.4 "prize needs a dungeon anchor"
 CAMP_ANCHORS = (8, 9, 10, 12)
@@ -101,7 +110,10 @@ HAUNT_ANCHORS = (1, 2, 3, 8, 9, 11)
 WOODLAND_KEYS = ("temperate_forest", "wet_woodland")
 CORE_COLOUR = (60, 50, 40)
 MOOD_COLOURS = {1: (130, 30, 150), 2: (40, 170, 150), 3: (230, 200, 90)}
-TEMPER_COLOURS = {1: (170, 40, 30), 2: (210, 150, 40), 3: (60, 170, 80)}
+# 18 [r2]: glyph, fill and outline by temper
+TEMPER_GLYPH = {1: 34, 2: 36, 3: 37}
+TEMPER_COLOURS = {1: (240, 110, 20), 2: (150, 190, 230), 3: (140, 230, 40)}
+TEMPER_OUTLINE = {1: (0, 0, 0), 2: (0, 0, 0), 3: (255, 255, 255)}
 
 # --- tunings (11.2, 11.3) ------------------------------------------------------------------------------------------------
 _R64, _U, _M128 = (1, 64), (1, 100000), (1, 128)
@@ -114,9 +126,12 @@ MOODS_FIELDS = [("blight_core_permille_1", 0, 1000, 250), ("blight_core_permille
                 ("focus_gap_cells", 0, 256, 12), ("focus_radius", 1, 16, 2), ("grove_timber_min", 0, 255, 180),
                 ("ring_rise_mm", 0, 100000, 1500), ("shrine_radius",) + _R64 + (6,), ("temple_years", 1, 12000, 300),
                 ("temple_base",) + _R64 + (4,), ("temple_unit",) + _U + (100,), ("temple_max",) + _M128 + (12,),
-                ("bless_radius",) + _R64 + (6,)]
+                ("bless_radius",) + _R64 + (6,),
+                # [r2]
+                ("dark_temple_years", 1, 12000, 300), ("profane_radius",) + _R64 + (5,), ("curse_radius",) + _R64 + (6,),
+                ("court_radius",) + _R64 + (4,), ("corrupt_floor", 0, 64, 3)]
 MOODS_NAMES = tuple(f[0] for f in MOODS_FIELDS)
-_FILLS = (("battlefield", 150), ("barrow", 400), ("tomb", 600), ("fortress", 500), ("mine", 700), ("lair", 700),
+_FILLS = (("battlefield", 150), ("barrow", 300), ("tomb", 600), ("fortress", 500), ("mine", 900), ("lair", 850),   # [r2]
           ("den", 1000), ("temple", 600), ("shrine", 300), ("sanctum", 600), ("tower", 700), ("crossing", 300),
           ("wild", 60))
 CREATURES_FIELDS = ([("patch_cells", 8, 128, 32), ("town_clear_cells", 0, 256, 16), ("kind_gap_cells", 0, 1024, 24)] +
@@ -124,10 +139,14 @@ CREATURES_FIELDS = ([("patch_cells", 8, 128, 32), ("town_clear_cells", 0, 256, 1
                     [("successor_permille", 0, 1000, 600), ("prize_fit_permille", 1000, 10000, 3000),
                      ("new_kind_permille", 1000, 10000, 2000), ("river_class_min", 1, 15, 3),
                      ("lake_cells_min", 1, 1000000, 64), ("bridge_river_class", 1, 15, 4), ("floor_places", 0, 1000, 12),
-                     ("floor_kinds", 0, 64, 6), ("floor_gentle", 0, 64, 1)])
+                     ("floor_kinds", 0, 64, 6), ("floor_gentle", 0, 64, 1),
+                     # [r2]
+                     ("fill_heart_corrupted", 0, 1000, 700), ("fill_heart_enchanted", 0, 1000, 450),
+                     ("fill_heart_hallowed", 0, 1000, 700), ("friendly_min", 0, 64, 1), ("friendly_max", 0, 64, 2)])
 CREATURES_NAMES = tuple(f[0] for f in CREATURES_FIELDS)
-MOODS_META_EXTRA = ("foci_short", "bless_unplaced")
-CREATURES_META_EXTRA = ("floor_added", "floor_short_places", "floor_short_kinds", "floor_short_gentle")
+MOODS_META_EXTRA = ("foci_short", "bless_unplaced", "curse_unplaced", "court_unplaced", "corrupt_floor_added",
+                    "corrupt_floor_short")   # 13.3 [r2]
+CREATURES_META_EXTRA = ("floor_added", "floor_short_places", "floor_short_kinds", "floor_short_gentle", "friendly_short")
 
 
 def moods_meta_keys():
@@ -178,6 +197,13 @@ def moods_radii(t):
     return out
 
 
+def creatures_friendly(t):
+    """11.3 [r2] the data check `creatures_friendly`."""
+    if t["friendly_min"] > t["friendly_max"]:
+        return ["friendly_min %d is above friendly_max %d" % (t["friendly_min"], t["friendly_max"])]
+    return []
+
+
 def read_derive(root, ident, names, defaults):
     p = os.path.join(root, "derive", ident + ".toml")
     if not os.path.exists(p):
@@ -187,20 +213,33 @@ def read_derive(root, ident, names, defaults):
     return {n: int(d[n]) for n in names if n in d} | {n: defaults[n] for n in names if n not in d}
 
 
+def _is_r2_file(root, ident, marker):
+    p = os.path.join(root, "derive", ident + ".toml")
+    if not os.path.exists(p):
+        return False
+    with open(p, "rb") as f:
+        return marker in tomllib.load(f)["derive"][ident]
+
+
 def tunings_of(name, data_root=None):
-    """(moods, creatures) tunings of a name: shipped (game/data or the spec's values), small (the fixture of 23.4) or a
-    data root directory."""
+    """(moods, creatures) tunings of a name: shipped, small (the fixture of 23.4) or a data root directory. `shipped`
+    reads game/data once its files are r2 (they hold `corrupt_floor` and `friendly_max`; the calibration of 21 may move
+    the values marked there), else the spec's tables 11.2 and 11.3 (T-22: before integration game/data is r1)."""
     if name == "small":
         name = DATA_DIR
     if name == "shipped":
-        name = os.path.join(REPO, "game", "data")
+        g = os.path.join(REPO, "game", "data")
+        mt = read_derive(g, "moods", MOODS_NAMES, shipped_moods()) if _is_r2_file(g, "moods", "corrupt_floor") else shipped_moods()
+        ct = (read_derive(g, "creatures", CREATURES_NAMES, shipped_creatures()) if _is_r2_file(g, "creatures", "friendly_max")
+              else shipped_creatures())
+        return mt, ct
     return read_derive(name, "moods", MOODS_NAMES, shipped_moods()), read_derive(name, "creatures", CREATURES_NAMES, shipped_creatures())
 
 
 # --- 9 to 11: the data kind `creature` ------------------------------------------------------------------------------------
-# The shipped roster of 11.1, transcribed: (key, name, nature, temper, might, gmin, gmax, world_max, rules). Each rule:
-# dict(anchor=..., weight=..., filters...). Plurals and nouns are the engineer's (T-4): the transcription gives only what
-# 11.1 states; the table hash of `creature_kind` in the golden leaves the three text columns out.
+# The shipped roster of 11.1 as of r2 (11.1a applied), transcribed: (key, name, nature, temper, might, gmin, gmax,
+# world_max, quest, rules). Each rule: dict(anchor=..., weight=..., filters...). Plurals and nouns are the engineer's
+# (T-4) except where 11.1a gives them; when game/data holds the r2 roster the reference reads it instead.
 WOOD = ["temperate_forest", "wet_woodland"]
 FEN = ["fen", "marsh"]
 
@@ -211,70 +250,94 @@ def _r(anchor, weight, **kw):
     return d
 
 
+DARK_SOURCES = ["dark_sanctum", "dark_temple", "profane_shrine", "curse", "dark_court"]
 ROSTER = [
-    ("barrow_wight", "Barrow wight", "undead", "hostile", 600, 1, 3, 0,
-     [_r("barrow", 600, strength_min=400), _r("tomb", 300)]),
-    ("ghoul", "Ghoul", "monster", "hostile", 400, 3, 8, 0,
+    ("barrow_wight", "Barrow wight", "undead", "hostile", 600, 1, 3, 5, "none",
+     [_r("barrow", 600, strength_min=400), _r("tomb", 150)]),
+    ("ghoul", "Ghoul", "monster", "hostile", 400, 3, 8, 6, "none",
      [_r("battlefield", 500, strength_min=1000), _r("fortress", 300), _r("barrow", 200)]),
-    ("carrion_crow", "Great carrion crow", "beast", "wary", 80, 6, 20, 0,
+    ("carrion_crow", "Great carrion crow", "beast", "wary", 80, 6, 20, 0, "none",
      [_r("battlefield", 800, strength_min=200), _r("fortress", 100)]),
-    ("walking_thorn", "Walking thorn", "warped", "hostile", 900, 1, 4, 0,
-     [_r("wild", 600, mood="corrupted", biomes=WOOD + ["heath"], min_cells=16), _r("sanctum", 200, camp="evil")]),
-    ("blight_hound", "Blight hound", "warped", "hostile", 500, 3, 6, 0,
+    ("walking_thorn", "Walking thorn", "warped", "hostile", 900, 1, 4, 0, "none",
+     [_r("wild", 600, mood="corrupted", biomes=WOOD + ["heath"], min_cells=8), _r("sanctum", 200, camp="evil"),
+      _r("heart", 700, mood="corrupted", biomes=WOOD + ["heath"])]),
+    ("blight_hound", "Blight hound", "warped", "hostile", 500, 3, 6, 0, "none",
      [_r("wild", 800, mood="blight_core", min_cells=8), _r("wild", 300, mood="corrupted", min_cells=16),
-      _r("den", 400, mood="corrupted"), _r("lair", 200, mood="corrupted")]),
-    ("tree_warden", "Tree warden", "spirit", "wary", 3000, 1, 1, 0,
-     [_r("wild", 500, mood="enchanted", biomes=WOOD), _r("wild", 200, biomes=WOOD, timber_min=200, min_cells=400)]),
-    ("unicorn", "Unicorn", "fey", "friendly", 1500, 1, 1, 2,
-     [_r("wild", 600, mood="enchanted", focus="grove", min_cells=1), _r("wild", 150, mood="hallowed", biomes=WOOD, min_cells=4)]),
-    ("white_stag", "White stag", "fey", "friendly", 300, 1, 1, 1,
-     [_r("wild", 400, mood="enchanted", min_cells=16), _r("wild", 100, biomes=WOOD, timber_min=200, min_cells=256)]),
-    ("wisp", "Wisp", "spirit", "wary", 50, 2, 6, 0,
-     [_r("wild", 500, biomes=FEN, min_cells=64), _r("wild", 400, mood="enchanted", focus="spring", min_cells=1),
+      _r("den", 400, mood="corrupted"), _r("lair", 200, mood="corrupted"), _r("heart", 800, mood="blight_core"),
+      _r("heart", 300, mood="corrupted")]),
+    ("tree_warden", "Tree warden", "spirit", "wary", 3000, 1, 1, 6, "none",
+     [_r("heart", 500, mood="enchanted", focus="grove"), _r("heart", 400, mood="enchanted", focus="ring"),
+      _r("wild", 200, biomes=WOOD, timber_min=200, min_cells=400)]),
+    ("unicorn", "Unicorn", "fey", "friendly", 1500, 1, 1, 1, "cure",
+     [_r("heart", 600, mood="enchanted", focus="grove"), _r("heart", 300, mood="hallowed", biomes=WOOD),
+      _r("wild", 100, mood="enchanted", biomes=WOOD, min_cells=64)]),
+    ("white_stag", "White stag", "fey", "friendly", 300, 1, 1, 1, "guide",
+     [_r("wild", 200, mood="enchanted", min_cells=16), _r("wild", 100, biomes=WOOD, timber_min=200, min_cells=256),
+      _r("heart", 300, mood="enchanted", focus="ring")]),
+    ("firebird", "Firebird", "holy", "friendly", 1200, 1, 1, 1, "blessing",
+     [_r("heart", 500, mood="hallowed", sources=["sacred_shrine", "old_temple"]), _r("shrine", 300, camp="good", profane="no"),
+      _r("wild", 100, mood="hallowed", min_cells=4)]),
+    ("spring_nymph", "Spring nymph", "fey", "friendly", 400, 1, 1, 1, "token",
+     [_r("heart", 500, mood="enchanted", focus="spring"), _r("wild", 100, water="lake_shore", biomes=WOOD, min_cells=8)]),
+    ("wisp", "Wisp", "spirit", "wary", 50, 2, 6, 0, "none",
+     [_r("wild", 500, biomes=FEN, min_cells=64), _r("heart", 500, mood="enchanted", focus="spring"),
       _r("crossing", 200, biomes=FEN)]),
-    ("hydra", "Hydra", "monster", "hostile", 4000, 1, 1, 2,
+    ("hydra", "Hydra", "monster", "hostile", 4000, 1, 1, 2, "none",
      [_r("wild", 300, biomes=FEN, min_cells=512), _r("lair", 400, biomes=FEN)]),
-    ("fen_hag", "Fen hag", "monster", "hostile", 1200, 1, 3, 0,
+    ("fen_hag", "Fen hag", "monster", "hostile", 1200, 1, 3, 0, "none",
      [_r("wild", 400, biomes=["fen", "marsh", "wet_woodland"], min_cells=128),
       _r("sanctum", 200, biomes=["fen", "marsh", "wet_woodland"]), _r("fortress", 200, biomes=["fen", "marsh"])]),
-    ("drowned_dead", "Drowned dead", "undead", "hostile", 500, 3, 8, 0,
-     [_r("crossing", 600), _r("battlefield", 400, biomes=["fen", "marsh"], strength_min=500)]),
-    ("griffin", "Griffin", "beast", "wary", 1800, 1, 3, 0,
+    ("drowned_dead", "Drowned dead", "undead", "hostile", 500, 3, 8, 4, "none",
+     [_r("crossing", 600), _r("battlefield", 200, biomes=["fen", "marsh"], strength_min=500)]),
+    ("griffin", "Griffin", "beast", "wary", 1800, 1, 3, 0, "none",
      [_r("wild", 500, height_min=450, rock=["buttress", "bare", "jointed"], min_cells=32), _r("lair", 500, height_min=350)]),
-    ("roc", "Roc", "beast", "hostile", 5000, 1, 1, 2,
+    ("roc", "Roc", "beast", "hostile", 5000, 1, 1, 2, "none",
      [_r("wild", 400, height_min=650, min_cells=16), _r("lair", 300, height_min=550)]),
-    ("basilisk", "Basilisk", "monster", "hostile", 2000, 1, 1, 0,
+    ("basilisk", "Basilisk", "monster", "hostile", 2000, 1, 1, 0, "none",
      [_r("wild", 400, height_min=300, rock=["scree", "pavement", "bare"], min_cells=32), _r("mine", 300, strength_min=2)]),
-    ("water_horse", "Water horse", "spirit", "hostile", 900, 1, 1, 0,
+    ("water_horse", "Water horse", "spirit", "hostile", 900, 1, 1, 0, "none",
      [_r("wild", 400, water="river", min_cells=8), _r("wild", 200, water="lake_shore", min_cells=8)]),
-    ("lake_serpent", "Lake serpent", "monster", "hostile", 3500, 1, 1, 3,
+    ("lake_serpent", "Lake serpent", "monster", "hostile", 3500, 1, 1, 3, "none",
      [_r("wild", 600, water="lake", min_cells=128), _r("wild", 200, water="coast", min_cells=64)]),
-    ("selkie", "Selkie", "fey", "wary", 300, 1, 4, 0, [_r("wild", 500, water="coast", min_cells=32)]),
-    ("bound_elemental", "Bound elemental", "construct", "hostile", 2500, 1, 1, 0,
+    ("selkie", "Selkie", "fey", "wary", 300, 1, 4, 0, "none", [_r("wild", 500, water="coast", min_cells=32)]),
+    ("bound_elemental", "Bound elemental", "construct", "hostile", 2500, 1, 1, 0, "none",
      [_r("tower", 700), _r("fortress", 300, prize=["staff"])]),
-    ("animated_armour", "Animated armour", "construct", "hostile", 1000, 2, 6, 0,
+    ("animated_armour", "Animated armour", "construct", "hostile", 1000, 2, 6, 0, "none",
      [_r("fortress", 500, prize=["arms", "armour", "regalia"]), _r("tower", 300), _r("tomb", 300, prize=["arms", "armour"])]),
-    ("misbegotten", "Misbegotten", "warped", "hostile", 700, 1, 4, 0, [_r("tower", 400)]),
-    ("gargoyle", "Gargoyle", "construct", "hostile", 1200, 2, 4, 0,
+    ("misbegotten", "Misbegotten", "warped", "hostile", 700, 1, 4, 0, "none", [_r("tower", 400)]),
+    ("gargoyle", "Gargoyle", "construct", "hostile", 1200, 2, 4, 0, "none",
      [_r("temple", 700), _r("sanctum", 300, camp="not_evil"), _r("shrine", 200, profane="yes")]),
-    ("forsaken_warden", "Forsaken warden", "holy", "wary", 2500, 1, 1, 0,
+    ("forsaken_warden", "Forsaken warden", "holy", "wary", 2500, 1, 1, 0, "none",
      [_r("temple", 500, camp="not_evil", prize=["relic", "offerings"]), _r("shrine", 400, camp="good", profane="no"),
-      _r("wild", 100, mood="hallowed", min_cells=4)]),
-    ("relic_thrall", "Relic thrall", "warped", "hostile", 800, 2, 6, 0, [_r("relic", 1000)]),
-    ("deep_crawler", "Deep crawler", "monster", "hostile", 900, 2, 5, 0, [_r("mine", 600)]),
-    ("great_bat", "Great bat", "beast", "wary", 60, 8, 30, 0,
+      _r("heart", 600, mood="hallowed", sources=["sacred_shrine", "old_temple"])]),
+    ("relic_thrall", "Relic thrall", "warped", "hostile", 800, 2, 6, 0, "none",
+     [_r("relic", 1000), _r("heart", 800, mood="corrupted", sources=["cursed_relic"])]),
+    ("deep_crawler", "Deep crawler", "monster", "hostile", 900, 2, 5, 0, "none", [_r("mine", 600)]),
+    ("great_bat", "Great bat", "beast", "wary", 60, 4, 12, 0, "none",
      [_r("mine", 400), _r("lair", 200), _r("wild", 100, rock=["buttress", "jointed"], min_cells=64)]),
-    ("shade", "Shade", "spirit", "hostile", 700, 1, 3, 0,
-     [_r("sanctum", 600, camp="evil"), _r("fortress", 200, mood="corrupted"), _r("wild", 100, mood="corrupted", min_cells=16)]),
+    ("shade", "Shade", "spirit", "hostile", 700, 1, 3, 0, "none",
+     [_r("sanctum", 600, camp="evil"), _r("fortress", 200, mood="corrupted"), _r("wild", 100, mood="corrupted", min_cells=16),
+      _r("heart", 600, mood="corrupted", sources=DARK_SOURCES), _r("heart", 300, mood="corrupted")]),
 ]
+# 11.1a: the texts r2 gives (the others are the engineer's, read from game/data when present)
+ROSTER_TEXTS = {"animated_armour": dict(plural="suits of animated armour"),
+                "firebird": dict(noun="a firebird of the hallowed ground", plural="firebirds"),
+                "spring_nymph": dict(noun="a nymph of the hidden spring", plural="spring nymphs")}
 
 
 def roster_defs():
-    """The transcribed roster as definitions {key: dict}, the form read_creature_dir gives."""
+    """The transcribed r2 roster as definitions {key: dict}, the form read_creature_dir gives. Texts: game/data's where
+    a file of the kind exists there, then 11.1a's, else a stand-in (T-4: the golden hashes kinds without texts)."""
+    on_disk = read_creature_dir(os.path.join(REPO, "game", "data")) or {}
     out = {}
-    for key, name, nature, temper, might, gmin, gmax, wmax, rules in ROSTER:
-        out[key] = dict(name=name, plural=name.lower() + "s", noun="a " + name.lower(), nature=nature, temper=temper,
-                        might=might, group_min=gmin, group_max=gmax, world_max=wmax, places=[dict(r) for r in rules])
+    for key, name, nature, temper, might, gmin, gmax, wmax, quest, rules in ROSTER:
+        d = dict(name=name, plural=name.lower() + "s", noun="a " + name.lower(), nature=nature, temper=temper,
+                 might=might, group_min=gmin, group_max=gmax, world_max=wmax, quest=quest, places=[dict(r) for r in rules])
+        if key in on_disk:
+            for f in ("name", "plural", "noun"):
+                d[f] = on_disk[key][f]
+        d.update(ROSTER_TEXTS.get(key, {}))
+        out[key] = d
     return out
 
 
@@ -295,8 +358,8 @@ def read_creature_dir(root):
 
 
 def creature_defs(name, data_root=None):
-    """The creature definitions of a tuning name or data root. `shipped` falls back to the transcribed roster while
-    game/data has no creatures/ (before integration, T-4)."""
+    """The creature definitions of a tuning name or data root. `shipped` reads game/data once it holds the r2 roster
+    (29 kinds, the two new files), else the transcribed r2 roster (T-22)."""
     if data_root:
         root = data_root
     elif name == "small":
@@ -306,7 +369,7 @@ def creature_defs(name, data_root=None):
     else:
         root = name
     d = read_creature_dir(root)
-    if d is None and name == "shipped" and not data_root:
+    if name == "shipped" and not data_root and (d is None or "firebird" not in d or "spring_nymph" not in d):
         return roster_defs()
     return d or {}
 
@@ -324,16 +387,19 @@ def resolve_rule(r, biome_code):
     for c in r.get("prize", []):
         pm |= 1 << (PRIZE_WORDS.index(c) + 1)
     water = r.get("water", "dry" if anchor == 13 else "any")
+    sm = 0
+    for k in r.get("sources", []):
+        sm |= 1 << (SOURCE_KEYS.index(k) + 1)
     return dict(anchor=anchor, weight=int(r["weight"]), biomes=bm, height_min=int(r.get("height_min", -1000)),
                 height_max=int(r.get("height_max", 5000)), rock=rm, timber_min=int(r.get("timber_min", 0)),
                 water=WATER_WORDS.index(water), mood=RULE_MOOD_WORDS.index(r.get("mood", "any")),
                 focus=FOCUS_WORDS.index(r.get("focus", "any")), camp=CAMP_WORDS.index(r.get("camp", "any")),
                 profane=PROFANE_WORDS.index(r.get("profane", "any")), prize=pm,
-                strength_min=int(r.get("strength_min", 0)), min_cells=int(r.get("min_cells", 64)))
+                strength_min=int(r.get("strength_min", 0)), min_cells=int(r.get("min_cells", 64)), sources=sm)
 
 
 RULE_COLUMNS = ("anchor", "weight", "biomes", "height_min", "height_max", "rock", "timber_min", "water", "mood", "focus",
-                "camp", "profane", "prize", "strength_min", "min_cells")
+                "camp", "profane", "prize", "strength_min", "min_cells", "sources")   # 13.1 [r2] sources last
 FILTER_COLUMNS = RULE_COLUMNS[2:]
 
 
@@ -346,6 +412,13 @@ def creature_messages(defs, biome_code):
         msgs = []
         if int(d["group_min"]) > int(d["group_max"]):
             msgs.append("group_min %d is above group_max %d" % (int(d["group_min"]), int(d["group_max"])))
+        if "noun" in d and not d["noun"].startswith(("a ", "an ", "the ")):   # 9 [r2]
+            msgs.append("noun must begin with a, an or the")
+        quest = d.get("quest", "none")
+        if quest != "none" and d.get("temper") != "friendly":
+            msgs.append("quest needs temper friendly")
+        if quest == "none" and d.get("temper") == "friendly":
+            msgs.append("a friendly kind needs a quest")
         seen = {}
         for i, r in enumerate(d.get("places", [])):
             p = "places[%d]: " % i
@@ -373,7 +446,15 @@ def creature_messages(defs, biome_code):
                 msgs.append(p + "strength_min needs a battlefield, barrow or mine anchor")
             if "min_cells" in r and a != 13:
                 msgs.append(p + "min_cells needs the wild anchor")
-            if not bad_biome:
+            bad_source = False
+            if r.get("sources"):   # 10.4 [r2]
+                if a != 15:
+                    msgs.append(p + "sources needs the heart anchor")
+                for k in r["sources"]:
+                    if k not in SOURCE_KEYS:
+                        msgs.append(p + "source %s is not a source" % k)
+                        bad_source = True
+            if not bad_biome and not bad_source:
                 res = resolve_rule(r, biome_code)
                 sig = (a,) + tuple(res[c] for c in FILTER_COLUMNS)
                 if sig in seen:
@@ -391,7 +472,7 @@ def kind_rows(defs, biome_code):
         kid = i + 1
         kinds.append((kid, key, d["name"], d["plural"], d["noun"], NATURES.index(d["nature"]) + 1,
                       TEMPERS.index(d["temper"]) + 1, int(d["might"]), int(d["group_min"]), int(d["group_max"]),
-                      int(d.get("world_max", 0))))
+                      int(d.get("world_max", 0)), QUEST_WORDS.index(d.get("quest", "none"))))
         for s, r in enumerate(d["places"]):
             res = resolve_rule(r, biome_code)
             rules.append((kid, s + 1) + tuple(res[c] for c in RULE_COLUMNS))
@@ -459,6 +540,17 @@ class World:
         self.plans = {}          # settlement -> (anchor_x, anchor_y, cx, cy)
         self.monster_wake = {}   # monster kind -> wake
         self.stored = None       # dict of the four tables when they exist
+        # [r2] names for the why text (14.3) and T26 (12a)
+        self.region_name0 = {}   # region -> region.name
+        self.region_names = {}   # region -> [(from_year, name)] ascending
+        self.settlement_name = {}
+        self.artifact_name = {}
+        self.biome_name = {}     # code -> display name
+        self.beast_plural = {}
+        self.monster_noun = {}
+        self.dungeon_sites = set()
+        self.hooks_stored = None   # the four hooks tables when they exist
+        self.site_region = {}
 
     def cell(self, x, y):
         return y * self.N + x
@@ -484,8 +576,10 @@ def load_world(path):
                 w.layers[k] = v
         tables = {r[0] for r in q("SELECT name FROM sqlite_master WHERE type = 'table'")}
         w.biome_key = dict(q("SELECT id, key FROM biome ORDER BY id"))
-        for rid, sx, sy in q("SELECT id, seed_x, seed_y FROM region ORDER BY id"):
+        for rid, sx, sy, nm in q("SELECT id, seed_x, seed_y, name FROM region ORDER BY id"):
             w.rseed[rid] = (sx, sy)
+            w.region_name0[rid] = nm
+        w.biome_name = dict(q("SELECT id, name FROM biome ORDER BY id"))
         if "history_end_year" in meta:
             w.E = int(meta["history_end_year"])
         elif "phase" in tables:
@@ -513,19 +607,32 @@ def load_world(path):
             for eid, seq, val in q("SELECT event, seq, value FROM event_value ORDER BY event, seq"):
                 e = w.events[eid]
                 e.values[vkey[(e.kind, seq)]] = val
+            for eid, cause in q("SELECT event, cause FROM event_cause ORDER BY event, cause"):
+                w.events[eid].causes.append(cause)
+            for sid, nm in q("SELECT id, name FROM settlement"):
+                w.settlement_name[sid] = nm
+            if "region_name" in tables:
+                for rg, fy, nm in q("SELECT region, from_year, name FROM region_name ORDER BY region, from_year"):
+                    w.region_names.setdefault(rg, []).append((fy, nm))
         if "site" in tables:
+            w.site_region.update(q("SELECT id, region FROM site"))
             for r in q("SELECT id, kind, x, y, settlement, origin_year, origin_event, ended_year, ending_event, ending FROM site ORDER BY id"):
                 w.sites[r[0]] = dict(zip(("kind", "x", "y", "settlement", "origin_year", "origin_event", "ended", "ending_event", "ending"), r[1:]))
             w.monster_wake = dict(q("SELECT id, wake FROM monster_kind"))
+            w.monster_noun = dict(q("SELECT id, noun FROM monster_kind"))
+            if "beast" in tables:
+                w.beast_plural = dict(q("SELECT id, plural FROM beast"))
         if "faction" in tables:
             w.faction_god = dict(q("SELECT id, god FROM faction"))
         if "artifact" in tables:
-            for aid, god, kind in q("SELECT id, god, kind FROM artifact ORDER BY id"):
+            for aid, god, kind, nm in q("SELECT id, god, kind, name FROM artifact ORDER BY id"):
                 w.artifacts[aid] = dict(god=god, kind=kind)
+                w.artifact_name[aid] = nm
             w.akind_class = dict(q("SELECT id, class FROM artifact_kind"))
             for r in q("SELECT artifact, seq, from_year, to_year, state, x, y, event FROM artifact_holding ORDER BY artifact, seq"):
                 w.holdings.append(dict(zip(("artifact", "seq", "from", "to", "state", "x", "y", "event"), r)))
         if "derived_site" in tables:
+            w.site_region.update(q("SELECT id, region FROM derived_site"))
             for r in q("SELECT id, kind, x, y, settlement, origin_year, origin_event FROM derived_site ORDER BY id"):
                 w.dsites[r[0]] = dict(zip(("kind", "x", "y", "settlement", "origin_year", "origin_event"), r[1:]))
             for s, o, it, inh in q("SELECT site, origin, inhabitant_type, inhabitant FROM dungeon ORDER BY site"):
@@ -538,8 +645,9 @@ def load_world(path):
         if "rock_district" in tables:
             w.district_char = dict(q("SELECT id, character FROM rock_district"))
         if "road" in tables:
-            for rid, trace, ended, ee, pts in q("SELECT id, trace, ended_year, ending_event, points FROM road ORDER BY id"):
-                w.roads.append(dict(id=rid, trace=trace, ended=ended, ending_event=ee, cells=r3.decode_points(bytes(pts), w.N)))
+            for rid, trace, ended, ee, pts, fs, ts in q("SELECT id, trace, ended_year, ending_event, points, from_settlement, to_settlement FROM road ORDER BY id"):
+                w.roads.append(dict(id=rid, trace=trace, ended=ended, ending_event=ee, cells=r3.decode_points(bytes(pts), w.N),
+                                    frm=fs, to=ts))
         if "site_plan" in tables:
             for oid, ax, ay, cx, cy in q("SELECT owner_id, anchor_x, anchor_y, cx, cy FROM site_plan WHERE owner_type = 4 ORDER BY id"):
                 w.plans[oid] = (ax, ay, cx, cy)
@@ -549,6 +657,13 @@ def load_world(path):
                 creature_kind=[tuple(r) for r in q("SELECT * FROM creature_kind ORDER BY id")],
                 creature_rule=[tuple(r) for r in q("SELECT * FROM creature_rule ORDER BY kind, seq")],
                 creature_place=[tuple(r) for r in q("SELECT * FROM creature_place ORDER BY id")])
+        if "quest_hook" in tables:
+            w.hooks_stored = dict(
+                quest_template=[tuple(r) for r in q("SELECT * FROM quest_template ORDER BY id")],
+                quest_template_param=[tuple(r) for r in q("SELECT * FROM quest_template_param ORDER BY template, seq")],
+                quest_hook=[tuple(r) for r in q("SELECT * FROM quest_hook ORDER BY id")],
+                quest_hook_param=[tuple(r) for r in q("SELECT * FROM quest_hook_param ORDER BY hook, seq")])
+        w.dungeon_sites = set(w.dungeons)
     finally:
         conn.close()
     return w
@@ -729,8 +844,15 @@ def capital_at(w, civ, year):
     return cap
 
 
+def cites(w, e, kind):
+    """2 [r2]: event e cites kind k when some event_cause (e, y) has y of kind k."""
+    if e is None:
+        return False
+    return any(w.events.get(c) is not None and w.events[c].kind == kind for c in e.causes)
+
+
 def mood_intents(w, t, cells):
-    """4.1 to 4.6: (rows, foci_short, bless_unplaced). A row: (id, mood, source, parent, region, x, y, radius, core,
+    """4.1 to 4.8: (rows, the six meta counters of 13.3). A row: (id, mood, source, parent, region, x, y, radius, core,
     ground, from_year, to_year, event, cause, strength)."""
     N = w.N
     out = []   # (key, row without id and parent)
@@ -741,6 +863,8 @@ def mood_intents(w, t, cells):
     def point(src, cause, k, x, y, radius, frm, to, event, strength, core=0):
         if not (0 <= x < N and 0 <= y < N):
             fatal("moods: source %d cause %d has no place" % (src, cause))
+        if lay(x, y) == 0:   # 4.1, audit A1
+            fatal("moods: source %d cause %d lies on open sea" % (src, cause))
         out.append([(src, cause, k), SOURCE_MOOD[src], src, lay(x, y), x, y, radius, core, 0, frm, to, event, cause, strength])
 
     def region_row(src, cause, region, frm, to, event, strength, ground):
@@ -848,12 +972,8 @@ def mood_intents(w, t, cells):
                 continue   # T-9
             point(17, sid, 0, s["x"], s["y"], rad(t["temple_base"], t["temple_unit"], t["temple_max"], sp), frm, to,
                   s["origin_event"], sp)
-    # H3 (4.5)
-    unplaced = 0
-    for eid in sorted(w.events):
-        e = w.events[eid]
-        if e.kind != 100 or is_evil_god(w, god_of_event(e)):
-            continue
+    # H3 and [r2] C13 (4.5, L-2, L-8): the place of a divine act
+    def divine_place(e):
         sid = e.settlement if e.settlement and e.settlement > 0 else 0
         if not sid:
             for _s, r, _t, ent in e.parts:
@@ -861,17 +981,73 @@ def mood_intents(w, t, cells):
                     sid = ent
                     break
         if not sid:
-            # lead ruling L-2 (c): the blessed realm's capital at the event's year, when it stood then
+            # (c) the named realm's capital at the event's year, when it stood then (the civilization participant that
+            # is not the actor, the first by seq)
             civ = next((ent for _s, _r, et, ent in e.parts if et == 3), 0)
             cap = capital_at(w, civ, e.year) if civ else 0
             c = w.settlements.get(cap)
             if c is not None and c["founded"] <= e.year and not (c["ruined"] is not None and c["ruined"] < e.year):
                 sid = cap
-        s = w.settlements.get(sid)
-        if s is None:
-            unplaced += 1
-            continue
-        point(18, eid, 0, s["x"], s["y"], t["bless_radius"], e.year, None, eid, 0)
+        return w.settlements.get(sid)
+
+    unplaced = 0
+    curse_unplaced = 0
+    court_unplaced = 0
+    for eid in sorted(w.events):
+        e = w.events[eid]
+        if e.kind == 100 and not is_evil_god(w, god_of_event(e)):
+            s = divine_place(e)
+            if s is None:
+                unplaced += 1
+                continue
+            point(18, eid, 0, s["x"], s["y"], t["bless_radius"], e.year, None, eid, 0)
+        elif e.kind == 101 and is_evil_god(w, god_of_event(e)):   # [r2] C13
+            s = divine_place(e)
+            if s is None:
+                curse_unplaced += 1
+                continue
+            point(24, eid, 0, s["x"], s["y"], t["curse_radius"], e.year, None, eid, 0)
+        elif e.kind == 117 and e.value("deed") >= 1:   # [r2] C14
+            civ = e.role("civilization")
+            cap = capital_at(w, civ, e.year) if civ else 0
+            c = w.settlements.get(cap)
+            if c is None or not (c["founded"] <= e.year and not (c["ruined"] is not None and c["ruined"] < e.year)):
+                court_unplaced += 1
+                continue
+            point(25, eid, 0, c["x"], c["y"], t["court_radius"], e.year, None, eid, 0)
+    # [r2] C8, C9, C10 from the land marks
+    used_marks = set()
+    for m in w.marks:
+        mid, mkind, _mreg, x, y, radius, year, ev, st = m
+        e = w.events.get(ev)
+        ek = e.kind if e is not None else 0
+        if mkind == 4 and ek == 25 and cites(w, e, 117):
+            point(19, mid, 0, x, y, radius, year, None, ev, st)
+            used_marks.add(mid)
+        elif mkind == 1 and cites(w, e, 118):
+            point(20, mid, 0, x, y, radius, year, None, ev, st)
+            used_marks.add(mid)
+        elif mkind == 6 and ek == 49:
+            point(21, mid, 0, x, y, radius, year, None, ev, st)
+    # [r2] C11, C12 from the sites
+    for sid in sorted(w.sites):
+        s = w.sites[sid]
+        if s["kind"] == 6:
+            sp = span_of(w, s)
+            if sp < t["dark_temple_years"] or not is_evil_god(w, temple_cult_god(w, s)):
+                continue
+            frm = s["origin_year"] + t["dark_temple_years"]
+            to = s["ended"] if (s["ended"] is not None and s["ending"] == 8) else None
+            if to is not None and to <= frm:
+                continue   # T-9
+            point(22, sid, 0, s["x"], s["y"], rad(t["temple_base"], t["temple_unit"], t["temple_max"], sp), frm, to,
+                  s["origin_event"], sp)
+        elif s["kind"] == 5:
+            e = w.events.get(s["origin_event"])
+            if e is None:
+                continue
+            if (e.kind == 104 and e.value("profane") == 1) or w.god_camp.get(god_of_event(e)) == 2:
+                point(23, sid, 0, s["x"], s["y"], t["profane_radius"], s["origin_year"], None, s["origin_event"], 0)
     # F1 to F3 (4.4)
     short = 0
     if n1:
@@ -903,6 +1079,29 @@ def mood_intents(w, t, cells):
                 kk, c = picked
                 got.append(c)
                 point(13 + kk, R, j, c % N, c // N, t["focus_radius"], ystar, None, ev, 0)
+    # [r2] 4.8 the corrupted floor (C15)
+    K = sum(1 for r in out if r[1] == 1 and r[9] <= w.E and (r[10] is None or w.E < r[10]))
+    added = 0
+    if K < t["corrupt_floor"]:
+        pool = []
+        for m in w.marks:
+            mid, mkind, _mreg, _x, _y, _rad, _year, ev, st = m
+            if mid in used_marks:
+                continue
+            e = w.events.get(ev)
+            ek = e.kind if e is not None else 0
+            cls = 0 if mkind == 4 else 1 if (mkind == 6 and ek == 48) else 2 if mkind == 1 else None
+            if cls is not None:
+                pool.append(((cls, -st, mid), m))
+        pool.sort(key=lambda p: p[0])
+        for _key, m in pool:
+            if K >= t["corrupt_floor"]:
+                break
+            mid, _k, _mreg, x, y, radius, year, ev, st = m
+            point(26, mid, 0, x, y, radius, year, None, ev, st)
+            added += 1
+            K += 1
+    floor_short = max(0, t["corrupt_floor"] - K)
     # 4.6 order and ids
     out.sort(key=lambda r: r[0])
     for a, b in zip(out, out[1:]):
@@ -919,7 +1118,9 @@ def mood_intents(w, t, cells):
         if 13 <= src <= 15:
             parent = n1_id[r[12]]
         rows.append((rid, r[1], src, parent) + tuple(r[3:]))
-    return rows, short, unplaced
+    extra = dict(foci_short=short, bless_unplaced=unplaced, curse_unplaced=curse_unplaced, court_unplaced=court_unplaced,
+                 corrupt_floor_added=added, corrupt_floor_short=floor_short)
+    return rows, extra
 
 
 # 4.7: cover
@@ -1043,7 +1244,8 @@ class Ctx:
         for r in self.rules:
             self.rules_of.setdefault(r[0], []).append(rule_dict(r))
         self.cells = Cells(w, ct)
-        self.moods, self.foci_short, self.bless_unplaced = mood_intents(w, mt, self.cells)
+        self.moods, self.mood_extra = mood_intents(w, mt, self.cells)
+        self.foci_short, self.bless_unplaced = self.mood_extra["foci_short"], self.mood_extra["bless_unplaced"]
         self.mf = MoodField(self.moods, self.cells, w.E)
         self._masks = {}
         # 6.7: a place's region is >= 1 "by the clear and water rules"; a `water = "any"` rule would reach the sea, so
@@ -1146,10 +1348,11 @@ def tower_empty(w, sid):
 
 class Anchor:
     """One anchor of an instance: number, class, event, strength, god, ref."""
-    __slots__ = ("a", "cls", "event", "strength", "god", "ref", "profane")
+    __slots__ = ("a", "cls", "event", "strength", "god", "ref", "profane", "source")
 
-    def __init__(self, a, cls, event, strength=0, god=0, ref=0, profane=None):
+    def __init__(self, a, cls, event, strength=0, god=0, ref=0, profane=None, source=0):
         self.a, self.cls, self.event, self.strength, self.god, self.ref, self.profane = a, cls, event, strength, god, ref, profane
+        self.source = source   # [r2] a heart's mood source (10.2 `sources`)
 
 
 def site_anchors(w, sid):
@@ -1227,6 +1430,8 @@ def rule_matches(ctx, rule, anc, i, pmask):
         prize_hit = True
     if anc.strength < rule["strength_min"]:
         return None
+    if rule["sources"] and not (rule["sources"] >> anc.source & 1):   # [r2] heart only
+        return None
     return prize_hit
 
 
@@ -1240,12 +1445,30 @@ def effective(ct, w0, has_place):
 
 
 class Instance:
-    """An anchor instance: pass (0 S, 1 B, 2 W), order key, cell, role, keys, best rules {kind: (seq, w0, anchor, cell)}."""
+    """An anchor instance: pass (0 S, 1 B, 2 H, 3 W; 7.2), order key, cell, role, keys, best rules
+    {kind: (seq, w0, anchor, cell)}."""
 
     def __init__(self, pas, order, cell, role, keys, fill, site=0, ref=0, event=0, anchors=None):
         self.pas, self.order, self.cell, self.role, self.keys, self.fill = pas, order, cell, role, keys, fill
         self.site, self.ref, self.event, self.anchors = site, ref, event, anchors or {}
         self.best = {}   # kind -> (seq, w0, anchor_obj or None, cell)
+        self.heart = None   # [r2] the mood row of a heart
+
+
+def fill_best(ctx, inst, ancs, i, pm):
+    """6.1: the best rule of each kind over the anchors of an instance at cell i (largest base weight, then smaller seq)."""
+    for kid in sorted(ctx.rules_of):
+        best = None
+        for rule in ctx.rules_of[kid]:
+            for anc in ancs:
+                hit = rule_matches(ctx, rule, anc, i, pm)
+                if hit is None:
+                    continue
+                w0 = base_weight(ctx.ct, rule, hit)
+                if best is None or w0 > best[1] or (w0 == best[1] and rule["seq"] < best[0]):
+                    best = (rule["seq"], w0, anc, i)
+        if best is not None:
+            inst.best[kid] = best
 
 
 def build_instances(ctx):
@@ -1276,24 +1499,12 @@ def build_instances(ctx):
         ancs.sort(key=lambda a: a.a)
         fill = ct["successor_permille"] if role == 2 else ct[CLASS_FILL[ancs[0].cls]]   # T-13: the smallest anchor's class
         inst = Instance(0, (sid,), i, role, (1, sid, 0, 0), fill, site=sid)
-        pm = prize_mask(w, sid)
-        for kid in sorted(ctx.rules_of):
-            best = None
-            for rule in ctx.rules_of[kid]:
-                for anc in ancs:
-                    hit = rule_matches(ctx, rule, anc, i, pm)
-                    if hit is None:
-                        continue
-                    w0 = base_weight(ct, rule, hit)
-                    if best is None or w0 > best[1] or (w0 == best[1] and rule["seq"] < best[0]):
-                        best = (rule["seq"], w0, anc, i)
-            if best is not None:
-                inst.best[kid] = best
+        fill_best(ctx, inst, ancs, i, prize_mask(w, sid))
         insts.append(inst)
-    # pass B
+    # pass B (5.1, L-7)
     wl, rl = w.layers["water"], w.layers["river"]
     for road in w.roads:
-        if road["ended"] is None or road["trace"] == 4:   # T-14: a ferry road has no bridge run
+        if road["ended"] is None:
             continue
         runs, cur = [], []
         for c in road["cells"]:
@@ -1305,25 +1516,31 @@ def build_instances(ctx):
                 cur = []
         if cur:
             runs.append(cur)
-        for r, run in enumerate(runs):
+        for r, run in enumerate(runs):   # runs are numbered before any is left out
+            if road["trace"] == 4 and any(wl[c] in (2, 3) for c in run):
+                continue   # L-7: the ferry crossing (or a river run joined to it) is no bridge
             i = run[len(run) // 2]
             if not clear[i]:
                 continue
             inst = Instance(1, (road["id"], r), i, 5, (2, road["id"], r, 0), ct["fill_crossing"], ref=road["id"],
                             event=road["ending_event"])
             anc = Anchor(14, "crossing", road["ending_event"])
-            for kid in sorted(ctx.rules_of):
-                best = None
-                for rule in ctx.rules_of[kid]:
-                    hit = rule_matches(ctx, rule, anc, i, 0)
-                    if hit is None:
-                        continue
-                    w0 = base_weight(ct, rule, hit)
-                    if best is None or w0 > best[1] or (w0 == best[1] and rule["seq"] < best[0]):
-                        best = (rule["seq"], w0, anc, i)
-                if best is not None:
-                    inst.best[kid] = best
+            fill_best(ctx, inst, [anc], i, 0)
             insts.append(inst)
+    # [r2] pass H (6.3a): mood hearts
+    wl_ = w.layers["water"]
+    dcells = {site_any(w, sid)["y"] * N + site_any(w, sid)["x"] for sid in w.dungeons if site_any(w, sid) is not None}
+    for h in ctx.moods:
+        if h[7] < 1 or not holds(h, w.E) or h[2] in HEART_EXCLUDED:
+            continue
+        i = h[6] * N + h[5]
+        if not clear[i] or wl_[i] != 0 or i in dcells:
+            continue
+        inst = Instance(2, (h[0],), i, 6, (4, h[0], 0, 0), ct[HEART_FILL[h[1]]], ref=h[0], event=h[12])
+        inst.heart = h
+        anc = Anchor(15, "heart", h[12], source=h[2])
+        fill_best(ctx, inst, [anc], i, 0)
+        insts.append(inst)
     # pass W
     P = ct["patch_cells"]
     npx = (N + P - 1) // P
@@ -1347,7 +1564,7 @@ def build_instances(ctx):
     anc13 = Anchor(13, "wild", 0)
     for p in range(npx * npx):
         py, px = divmod(p, npx)
-        inst = Instance(2, (p,), -1, 4, (3, p, 0, 0), ct["fill_wild"])
+        inst = Instance(3, (p,), -1, 4, (3, p, 0, 0), ct["fill_wild"])
         for kid, rule, q, cnt, sx, sy in per_rule:
             c = int(cnt[py, px])
             if c < rule["min_cells"] or c == 0:
@@ -1381,6 +1598,7 @@ def candidates(ctx, inst, places, counts):
     """6.1 at this moment: [(kind, seq, eff, anchor, cell)] ascending kind."""
     out = []
     N, gap = ctx.w.N, ctx.ct["kind_gap_cells"]
+    nfriendly = sum(1 for p in places if ctx.kind[p[1]][6] == 3)
     for kid in sorted(inst.best):
         seq, w0, anc, cell = inst.best[kid]
         k = ctx.kind[kid]
@@ -1388,6 +1606,8 @@ def candidates(ctx, inst, places, counts):
         if cap is not None and counts.get(kid, 0) >= cap:
             continue
         if inst.role == 2 and k[5] == 3:
+            continue
+        if k[6] == 3 and nfriendly >= ctx.ct["friendly_max"]:   # [r2] 6.1, 6.5a: the friendly cap
             continue
         x, y = cell % N, cell // N
         if any(p[1] == kid and max(abs(p[8] - x), abs(p[9] - y)) <= gap for p in places):
@@ -1418,7 +1638,10 @@ def make_place(ctx, inst, kid, seq, anc, cell, count, floor, places, counts):
     x, y = cell % N, cell // N
     rule = [r for r in ctx.rules_of[kid] if r["seq"] == seq][0]
     mood = place_mood(ctx, rule, x, y)
-    if anc.a == 13:
+    if anc.a == 15:   # [r2] 6.3a, 7.1: a heart place names its row
+        h = inst.heart
+        event, site, ref, mood = h[12], 0, h[0], h[0]
+    elif anc.a == 13:
         event = ctx.moods[mood - 1][12] if mood else 0
         site, ref = 0, 0
     elif anc.a == 14:
@@ -1452,17 +1675,20 @@ def creature_places(ctx):
         make_place(ctx, inst, kid, seq, anc, cell, count, 0, places, counts)
         taken.add(cell)
         done.add(n)
-    # 6.6 floor
+    # 6.6 floor ([r2] criterion 0: friendly first, H before S before W before B)
     added = 0
     temper = {k[0]: k[6] for k in ctx.kinds}
+    FRIENDLY_PASS = {2: 0, 0: 1, 3: 2, 1: 3}
 
     def shorts():
         kinds = len({p[1] for p in places})
         gentle = sum(1 for p in places if temper[p[1]] != 1)
-        return len(places) < ct["floor_places"], kinds < ct["floor_kinds"], gentle < ct["floor_gentle"]
+        friendly = sum(1 for p in places if temper[p[1]] == 3)
+        return (len(places) < ct["floor_places"], kinds < ct["floor_kinds"], gentle < ct["floor_gentle"],
+                friendly < ct["friendly_min"])
 
     while any(shorts()):
-        sp, sk, sg = shorts()
+        sp, sk, sg, sf = shorts()
         best = None
         for n, inst in enumerate(insts):
             if n in done:
@@ -1470,8 +1696,11 @@ def creature_places(ctx):
             for kid, seq, eff, anc, cell in candidates(ctx, inst, places, counts):
                 if cell in taken:
                     continue
-                key = (0 if (sk and counts.get(kid, 0) == 0) else 1, 0 if (sg and temper[kid] != 1) else 1, -eff,
-                       inst.pas, inst.order, kid)
+                if sf and temper[kid] == 3:
+                    key = (0, FRIENDLY_PASS[inst.pas], -eff, inst.order, kid, 0, 0)
+                else:
+                    key = (1, 0 if (sk and counts.get(kid, 0) == 0) else 1, 0 if (sg and temper[kid] != 1) else 1, -eff,
+                           inst.pas, inst.order, kid)
                 if best is None or key < best[0]:
                     best = (key, n, kid, seq, anc, cell)
         if best is None:
@@ -1483,8 +1712,10 @@ def creature_places(ctx):
         added += 1
     kinds = len({p[1] for p in places})
     gentle = sum(1 for p in places if temper[p[1]] != 1)
+    friendly = sum(1 for p in places if temper[p[1]] == 3)
     meta = dict(floor_added=added, floor_short_places=max(0, ct["floor_places"] - len(places)),
-                floor_short_kinds=max(0, ct["floor_kinds"] - kinds), floor_short_gentle=max(0, ct["floor_gentle"] - gentle))
+                floor_short_kinds=max(0, ct["floor_kinds"] - kinds), floor_short_gentle=max(0, ct["floor_gentle"] - gentle),
+                friendly_short=max(0, ct["friendly_min"] - friendly))
     return places, meta, insts
 
 
@@ -1492,8 +1723,7 @@ def derive(w, mt, ct, defs):
     ctx = Ctx(w, mt, ct, defs)
     places, fmeta, insts = creature_places(ctx)
     meta = {"moods." + n: mt[n] for n in MOODS_NAMES}
-    meta["moods.foci_short"] = ctx.foci_short
-    meta["moods.bless_unplaced"] = ctx.bless_unplaced
+    meta.update({"moods." + k: v for k, v in ctx.mood_extra.items()})
     meta.update({"creatures." + n: ct[n] for n in CREATURES_NAMES})
     meta.update({"creatures." + k: v for k, v in fmeta.items()})
     return dict(ctx=ctx, land_mood=ctx.moods, creature_kind=ctx.kinds, creature_rule=ctx.rules, creature_place=places,
@@ -1531,23 +1761,37 @@ def moods_block(d):
     land = cells.region > 0
     nland = int(land.sum())
     by_mood = [sum(1 for r in rows if r[1] == m) for m in (1, 2, 3)]
-    by_src = [sum(1 for r in rows if r[2] == s) for s in range(1, 19)]
+    by_src = [sum(1 for r in rows if r[2] == s) for s in range(1, NSOURCES + 1)]
     cov = [permille(int((mf.by_mood[m] & land).sum()), nland) for m in (1, 2, 3)] + [permille(int((mf.any & land).sum()), nland)]
+    me = d["meta"]
     L = ["[moods]", "moods = %d" % len(rows), "by_mood = %s" % "/".join(map(str, by_mood)),
          "by_source = %s" % "/".join(map(str, by_src)), "region_moods = %d" % sum(1 for r in rows if r[7] == 0),
          "foci = %d/%d/%d" % tuple(by_src[12:15]),
          "blight_cores = %d/%d" % (by_src[0], int(mf.core.sum())),
          "ended = %d" % sum(1 for r in rows if r[11] is not None),
          "covered_land_permille = %s" % "/".join(map(str, cov)),
-         "foci_short = %d" % ctx.foci_short, "bless_unplaced = %d" % ctx.bless_unplaced]
+         "foci_short = %d" % me["moods.foci_short"], "bless_unplaced = %d" % me["moods.bless_unplaced"],
+         "curse_unplaced = %d" % me["moods.curse_unplaced"], "court_unplaced = %d" % me["moods.court_unplaced"],
+         "corrupt_floor = %d/%d" % (me["moods.corrupt_floor_added"], me["moods.corrupt_floor_short"])]
     return L
+
+
+def eligible_dungeon(ctx, sid, anchor):
+    """5 [r2]: a mine (5) or lair (6) dungeon that is a candidate of its anchor: the anchor holds and its cell is clear."""
+    w, N = ctx.w, ctx.w.N
+    s = site_any(w, sid)
+    if s is None or not (0 <= s["x"] < N and 0 <= s["y"] < N):
+        return False
+    if not any(an.a == anchor for an in site_anchors(w, sid)):
+        return False
+    return bool(ctx.clear.ravel()[s["y"] * N + s["x"]])
 
 
 def creatures_block(d):
     ctx = d["ctx"]
     w = ctx.w
+    N = w.N
     places = d["creature_place"]
-    kind = ctx.kind
     nat = {k[0]: k[5] for k in ctx.kinds}
     tem = {k[0]: k[6] for k in ctx.kinds}
     by = lambda f, n: "/".join(str(sum(1 for p in places if f(p) == v)) for v in range(1, n + 1))   # noqa: E731
@@ -1567,62 +1811,182 @@ def creatures_block(d):
     occupied = [s for s in dungeons if occ[s][0] != 0]
     mines = [s for s in dungeons if w.dungeons[s][0] == 2]
     lairs = [s for s in dungeons if w.dungeons[s][0] == 5]
+    emines = [s for s in mines if eligible_dungeon(ctx, s, 5)]
+    elairs = [s for s in lairs if eligible_dungeon(ctx, s, 6)]
+    empty = lambda xs: sum(1 for s in xs if occ[s][0] == 0)   # noqa: E731
     fm = d["meta"]
-    _ = kind
+    hearts = [i for i in d["insts"] if i.pas == 2]
+    # dwellers: rows covering some place's cell (4.7)
+    rl, wd = w.layers["region"], ctx.cells.woodland.ravel()
+    clear = ctx.clear.ravel()
+
+    def covers_place(r):
+        return any(mood_covers(r, p[8], p[9], rl, wd, N) for p in places)
+    foci = [r for r in d["land_mood"] if 13 <= r[2] <= 15]
+    def cc(m):
+        return [r for r in d["land_mood"] if r[1] == m and r[7] >= 1 and holds(r, w.E) and clear[r[6] * N + r[5]]]
+    hal, cor = cc(3), cc(1)
+    dw = (sum(1 for r in foci if covers_place(r)), len(foci), sum(1 for r in hal if covers_place(r)), len(hal),
+          sum(1 for r in cor if covers_place(r)), len(cor))
     return ["[creatures]", "kinds = %d/%d" % (len(ctx.kinds), len(ctx.rules)), "places = %d" % len(places),
-            "by_role = %s" % by(lambda p: p[2], 5), "by_anchor = %s" % by(lambda p: p[3], 14),
+            "by_role = %s" % by(lambda p: p[2], 6), "by_anchor = %s" % by(lambda p: p[3], 15),
             "by_temper = %s" % by(lambda p: tem[p[1]], 3), "by_nature = %s" % by(lambda p: nat[p[1]], 8),
             "kinds_placed = %d" % len({p[1] for p in places}),
             "undead_places = %d" % sum(1 for p in places if nat[p[1]] == 3),
             "dungeons_occupied = %d/%d" % (len(occupied), len(dungeons)),
             "dungeons_undead = %d" % sum(1 for s in occupied if undead(occ[s])),
-            "mines_empty = %d/%d" % (sum(1 for s in mines if occ[s][0] == 0), len(mines)),
-            "lairs_empty = %d/%d" % (sum(1 for s in lairs if occ[s][0] == 0), len(lairs)),
+            "mines_empty = %d/%d/%d/%d" % (empty(emines), len(emines), empty(mines), len(mines)),
+            "lairs_empty = %d/%d/%d/%d" % (empty(elairs), len(elairs), empty(lairs), len(lairs)),
+            "hearts = %d/%d" % (len(hearts), sum(1 for p in places if p[3] == 15)),
+            "dwellers = %d/%d/%d/%d/%d/%d" % dw,
+            "friendly = %d/%d" % (sum(1 for p in places if tem[p[1]] == 3), fm["creatures.friendly_short"]),
             "floor = %d/%d/%d/%d" % (fm["creatures.floor_added"], fm["creatures.floor_short_places"],
                                      fm["creatures.floor_short_kinds"], fm["creatures.floor_short_gentle"])]
 
 
+def region_name_at(w, region, year):
+    """2 [r2]: the `region_name` row of the largest from_year <= year, else region.name."""
+    best = None
+    for fy, nm in w.region_names.get(region, []):
+        if fy <= year:
+            best = nm
+    return best if best is not None else w.region_name0.get(region, "region %d" % region)
+
+
+FALLEN_WORDS = {4: "fallen fortress", 5: "abandoned mine", 6: "old lair", 7: "den", 8: "fallen temple", 10: "sanctum",
+                11: "abandoned tower"}
+
+
 def why_text(d, p, biome_name=None):
-    """14.3 creature_why_text (T-15: the inhabitant word and the mood phrase of a successor and of a place with a mood
-    are the engineer's words where 14.3 gives none; this form is the reference's)."""
+    """14.3 [r2] creature_why_text."""
     ctx = d["ctx"]
+    w, N = ctx.w, ctx.w.N
     k = ctx.kind[p[1]]
-    count = p[10]
-    head = "%d %s (%s)" % (count, k[2] if count == 1 else k[3], TEMPERS[k[6] - 1])
-    a = p[3]
+    pid, kid, role, a, seq, site, ref, region, x, y, count, event, mood, floor = p
+    subj = k[4] if count == 1 else "%d %s" % (count, k[3])
+    subj = subj[:1].upper() + subj[1:] if subj[:1].isalpha() else subj
+    head = "%s (%s)" % (subj, TEMPERS[k[6] - 1])
+    E = w.E
+
+    def rname(rg):
+        return region_name_at(w, rg, E)
+
+    def where(sid):
+        s = site_any(w, sid)
+        if s.get("settlement", 0) > 0:
+            return "of " + w.settlement_name[s["settlement"]]
+        return "in " + rname(w.layers["region"][s["y"] * N + s["x"]])
+
+    def battle_where(sid):
+        s = site_any(w, sid)
+        e = w.events.get(s["origin_event"])
+        yr = e.year if e is not None else s["origin_year"]
+        if e is not None and e.settlement and e.settlement > 0:
+            return yr, "near " + w.settlement_name[e.settlement]
+        return yr, "in " + rname(w.layers["region"][s["y"] * N + s["x"]])
+    rule = next(r for r in ctx.rules_of[kid] if r["seq"] == seq)
     if a == 1:
-        role = "on the battlefield of e%d" % p[11]
-    elif a in (2, 3):
-        role = "at the %s s%d" % ("barrow" if a == 2 else "tomb", p[5])
-    elif a in (4, 5, 6, 7, 8, 10):
-        word = {4: "fallen fortress", 5: "abandoned mine", 6: "empty lair", 7: "den", 8: "fallen temple", 10: "sanctum"}[a]
-        role = "in the %s s%d" % (word, p[5])
+        yr, wh = battle_where(site)
+        rp = "on the battlefield of %d %s" % (yr, wh)
+    elif a == 2:
+        yr, wh = battle_where(site)
+        rp = "at a barrow of the battle of %d %s" % (yr, wh)
+    elif a == 3:
+        rp = "at a tomb " + where(site)
+    elif a in FALLEN_WORDS:
+        rp = "in the %s %s" % (FALLEN_WORDS[a], where(site))
     elif a == 9:
-        s = ctx.w.sites[p[5]]
-        e = ctx.w.events.get(s["origin_event"])
-        role = "at the %s shrine s%d" % ("profane" if e and e.value("profane") else "sacred", p[5])
-    elif a == 11:
-        role = "in the abandoned tower s%d" % p[5]
+        s = w.sites[site]
+        e = w.events.get(s["origin_event"])
+        rp = "at the %s shrine %s" % ("profane" if e is not None and e.value("profane") else "sacred", where(site))
     elif a == 12:
-        role = "drawn to a%d" % p[6]
+        rp = "drawn to %s %s" % (w.artifact_name.get(ref, "a relic"), where(site))
     elif a == 13:
-        i = p[9] * ctx.w.N + p[8]
-        bk = ctx.w.biome_key.get(ctx.w.layers["biome"][i], "?")
-        role = "in the wild: %s" % (biome_name(bk) if biome_name else bk)
-    else:
-        role = "at the broken bridge of road r%d" % p[6]
-    txt = head + ", " + role
-    if p[12]:
-        r = ctx.moods[p[12] - 1]
-        if r[2] in (13, 14, 15):
-            txt += ", at a fae %s" % SOURCE_WORDS[r[2]]
-        elif r[2] == 1 and any(rule[RULE_COLUMNS.index("mood") + 2] == 5 for rule in ctx.rules if rule[0] == p[1] and rule[1] == p[4]):
-            txt += ", the heart of a blight"
+        i = y * N + x
+        bk = w.biome_key.get(w.layers["biome"][i], "?")
+        bits = [w.biome_name.get(w.layers["biome"][i]) or (biome_name(bk) if biome_name else bk)]
+        if rule["height_min"] != -1000 or rule["height_max"] != 5000:
+            bits.append("%d m" % int(ctx.cells.hm.ravel()[i]))
+        if rule["rock"]:
+            ch = int(ctx.cells.rockch.ravel()[i])
+            if 0 <= ch < 6:
+                bits.append("%s rock" % ROCK_WORDS[ch])
+        rp = "in the wilds of %s (%s)" % (rname(region), ", ".join(bits))
+    elif a == 14:
+        road = next(r for r in w.roads if r["id"] == ref)
+        if road["frm"] and road["to"]:
+            rp = "at the broken bridge on the road from %s to %s" % (w.settlement_name[road["frm"]], w.settlement_name[road["to"]])
         else:
-            txt += ", %s ground (%s)" % (MOOD_WORDS[r[1]], SOURCE_WORDS[r[2]])
-    if p[13]:
+            rp = "at a broken bridge in " + rname(region)
+    else:   # 15 heart
+        h = ctx.moods[ref - 1]
+        if 13 <= h[2] <= 15:
+            rp = "at a fae %s in %s" % (SOURCE_WORDS[h[2]], rname(region))
+        elif h[2] == 1:
+            rp = "in the heart of a blight in " + rname(region)
+        else:
+            rp = "on %s ground of the %s in %s" % (MOOD_WORDS[h[1]], SOURCE_WORDS[h[2]], rname(region))
+    txt = head + ", " + rp
+    if mood and a != 15:
+        r = ctx.moods[mood - 1]
+        if 13 <= r[2] <= 15:
+            txt += ", at a fae %s" % SOURCE_WORDS[r[2]]
+        elif r[2] == 1 and rule["mood"] == 5:
+            txt += ", in the heart of a blight"
+        else:
+            txt += ", on %s ground (%s)" % (MOOD_WORDS[r[1]], SOURCE_WORDS[r[2]])
+    if role == 2:
+        dg = w.dungeons.get(site)
+        if dg is not None and dg[1] == 6:
+            txt += ", after the %s" % w.beast_plural.get(dg[2], "beasts")
+        elif dg is not None and dg[1] == 7:
+            txt += ", after %s" % w.monster_noun.get(dg[2], "a monster")
+    if floor:
         txt += " (floor)"
-    return txt
+    return txt + "."
+
+
+T26_TEMPLATE = (26, "creature_sought", "A creature to seek", "find", 1, 13, 2)
+T26_PARAMS = ((1, "kind", 0), (2, "reason", 0), (3, "mood", 0), (4, "site", 9))
+
+
+def t26_rows(d, cap=2):
+    """12a.2 [r2]: the T26 rows without ids: (template, gt, gid, tt, tid, site, settlement, region, x, y, year, event,
+    fallback, floor) and their params (kind, reason, mood, site); with the counts (skipped, capped)."""
+    ctx = d["ctx"]
+    w = ctx.w
+    tem = {k[0]: k[6] for k in ctx.kinds}
+    quest = {k[0]: k[11] for k in ctx.kinds}
+    out, skipped = [], 0
+    for p in d["creature_place"]:
+        if tem[p[1]] != 3:
+            continue
+        best = None
+        for u in sorted(w.settlements):
+            su = w.settlements[u]
+            if su["ruined"] is not None:
+                continue
+            k = ((su["x"] - p[8]) ** 2 + (su["y"] - p[9]) ** 2, u)
+            if best is None or k < best:
+                best = k
+        if best is None:
+            skipped += 1
+            continue
+        n = best[1]
+        if p[5]:
+            s = site_any(w, p[5])
+            place = (p[5], s.get("settlement", 0), w.site_region.get(p[5], p[7]), s["x"], s["y"])
+        else:
+            place = (0, 0, p[7], p[8], p[9])
+        ev = p[11] if p[11] else w.settlements[n]["founding_event"]
+        out.append(((26, 4, n, 13, p[0]) + place + (w.events[ev].year, ev, 0, 0), (p[1], quest[p[1]], p[12], p[5])))
+    capped = max(0, len(out) - cap)
+    return out[:cap], skipped, capped
+
+
+def creatures_lines(d):
+    """17.1 [r2] `report --creatures`."""
+    return ["# worldgen creatures v1"] + ["p%d %d,%d %s" % (p[0], p[8], p[9], why_text(d, p)) for p in d["creature_place"]]
 
 
 # ---------------------------------------------------------------------------------------------------------------------
@@ -1638,7 +2002,7 @@ def land_mood_problem(w, rows, recomputed, meta):
             return "land_mood: md%d is out of place" % r[0]
     for r in rows:
         rid, mood, src, parent, region, x, y, radius, core, ground, frm, to, _ev, _cause, st = r
-        bad = (not (1 <= src <= 18) or mood != SOURCE_MOOD.get(src) or not (0 <= radius <= 128) or not (0 <= core <= radius)
+        bad = (not (1 <= src <= NSOURCES) or mood != SOURCE_MOOD.get(src) or not (0 <= radius <= 128) or not (0 <= core <= radius)
                or (core > 0 and src != 1) or (ground == 1 and src != 8) or ground not in (0, 1) or region not in w.rseed
                or not (0 <= x < n and 0 <= y < n) or (to is not None and to <= frm) or st < 0)
         if bad:
@@ -1665,6 +2029,20 @@ def land_mood_problem(w, rows, recomputed, meta):
         v = w.meta.get("moods." + k)
         if v is None or v != str(meta["moods." + k]):
             return "land_mood: meta: moods.%s is %s and does not fit the moods" % (k, v)
+    # [r2] LD7
+    floor = int(w.meta.get("moods.corrupt_floor", meta.get("moods.corrupt_floor", 0)))
+    K = sum(1 for r in rows if r[1] == 1 and holds(r, w.E))
+    if K < floor and int(w.meta.get("moods.corrupt_floor_short", "0")) == 0:
+        return "land_mood: fewer than %d corrupted moods" % floor
+    return None
+
+
+def creature_place_problem(ctx, places, meta_short):
+    """15.2 [r2] CP9 on stored places: `<n> friendly creatures`."""
+    tem = {k[0]: k[6] for k in ctx.kinds}
+    nf = sum(1 for p in places if tem.get(p[1]) == 3)
+    if nf > ctx.ct["friendly_max"] or (nf < ctx.ct["friendly_min"] and meta_short == 0):
+        return "creature: %d friendly creatures" % nf
     return None
 
 
@@ -1735,6 +2113,33 @@ def invariants(d):
         seen_cell.add((x, y))
         if not (kind[kid][8] <= count <= kind[kid][9]) or (floor == 1 and count != kind[kid][8]):
             bad.append("CP3: p%d count %d" % (pid, count))
+    # [r2] 1: C8 to C14 coverage; 2: corrupted ground
+    by_cause = {}
+    for r in rows:
+        by_cause.setdefault((r[2], r[13]), []).append(r)
+    for m in w.marks:
+        e = w.events.get(m[7])
+        ek = e.kind if e is not None else 0
+        want = (19 if (m[1] == 4 and ek == 25 and cites(w, e, 117)) else 20 if (m[1] == 1 and cites(w, e, 118))
+                else 21 if (m[1] == 6 and ek == 49) else 0)
+        if want and len(by_cause.get((want, m[0]), [])) != 1:
+            bad.append("inv1: mark %d wants one row of source %d" % (m[0], want))
+    used = {}
+    for r in rows:
+        if r[2] in (19, 20, 26):
+            used[r[13]] = used.get(r[13], 0) + 1
+    for mid, c in used.items():
+        if c > 1:
+            bad.append("inv2: mark %d is the cause of %d rows of C8, C9, C15" % (mid, c))
+    K = sum(1 for r in rows if r[1] == 1 and holds(r, w.E))
+    me = d["meta"]
+    if K < ctx.mt["corrupt_floor"] and me["moods.corrupt_floor_short"] == 0:
+        bad.append("inv2: %d corrupted rows below corrupt_floor" % K)
+    c15 = [r for r in rows if r[2] == 26]
+    if c15 and K - len(c15) >= ctx.mt["corrupt_floor"]:
+        bad.append("inv2: C15 rows without a shortfall")
+    if any(r[8] != 0 for r in c15):
+        bad.append("inv2: a C15 row has a core")
     # 5 floor
     m = d["meta"]
     tem = {k[0]: k[6] for k in ctx.kinds}
@@ -1744,6 +2149,22 @@ def invariants(d):
         bad.append("inv5: kinds below floor_kinds")
     if m["creatures.floor_short_gentle"] == 0 and sum(1 for p in places if tem[p[1]] != 1) < ct["floor_gentle"]:
         bad.append("inv5: gentle below floor_gentle")
+    # [r2] 7 friendly; 4 hearts
+    nf = sum(1 for p in places if tem[p[1]] == 3)
+    if nf > ct["friendly_max"] or (nf < ct["friendly_min"] and m["creatures.friendly_short"] == 0):
+        bad.append("inv7: %d friendly places" % nf)
+    if N <= 1024:   # 20.7 "each friendly kind at most once at 1024" (the shipped world_max 1)
+        for kid in kind:
+            if tem[kid] == 3 and kind[kid][10] == 1 and sum(1 for p in places if p[1] == kid) > 1:
+                bad.append("inv7: friendly kind k%d placed more than once" % kid)
+    if nf and K <= nf and me["moods.corrupt_floor_short"] == 0:
+        bad.append("inv7: corrupted rows %d do not outnumber friendly places %d" % (K, nf))
+    for p in places:
+        if p[3] == 15:
+            h = rows[p[6] - 1] if 1 <= p[6] <= len(rows) else None
+            if (h is None or p[12] != p[6] or h[7] < 1 or not holds(h, w.E) or h[2] in HEART_EXCLUDED
+                    or (h[5], h[6]) != (p[8], p[9]) or p[5] != 0 or p[11] != h[12]):
+                bad.append("inv4: heart place p%d does not name its heart" % p[0])
     # 6 caps and gaps
     for kid in kind:
         cap = cap_of(kind[kid][10], N)
@@ -1781,6 +2202,12 @@ def world_lines(name, d):
          "case %s creature_place %d %s" % (name, len(d["creature_place"]), table_hash(d["creature_place"]))]
     L += ["case %s report %s" % (name, ln) for ln in moods_block(d) + creatures_block(d)]
     L += ["case %s meta %s %s" % (name, k, m[k]) for k in sorted(m) if k.endswith(MOODS_META_EXTRA + CREATURES_META_EXTRA)]
+    rows, skipped, capped = t26_rows(d)
+    L += ["case %s t26 %s params %s" % (name, " ".join(map(str, r)), " ".join(map(str, pr))) for r, pr in rows]
+    L.append("case %s t26_counts skipped %d capped %d" % (name, skipped, capped))
+    cl = creatures_lines(d)
+    L.append("case %s creatures_lines %d %s" % (name, len(cl) - 1,
+                                                hashlib.sha256(("\n".join(cl) + "\n").encode()).hexdigest()))
     return L
 
 
@@ -1789,17 +2216,55 @@ def world_lines(name, d):
 # ---------------------------------------------------------------------------------------------------------------------
 
 def glyph_cells(g):
-    if g == GLYPH_CREATURE:
-        return [(dx, dy) for dy in range(-3, 4) for dx in range(-3, 4) if abs(dx) + abs(dy) == 3 or (dx, dy) == (0, 0)]
+    """18 [r2]: the fill cells of glyphs 34 to 37."""
+    R = range(-3, 4)
+    if g == GLYPH_CREATURE:   # 34 hostile: a downward triangle
+        lim = {-2: 3, -1: 2, 0: 1, 1: 0}
+        return [(dx, dy) for dy in R for dx in R if dy in lim and abs(dx) <= lim[dy]]
+    if g == GLYPH_WARY:
+        return [(dx, dy) for dy in R for dx in R if 4 <= dx * dx + dy * dy <= 9]
+    if g == GLYPH_FRIENDLY:
+        return [(dx, dy) for dy in R for dx in R
+                if (dx == 0 and abs(dy) <= 3) or (dy == 0 and abs(dx) <= 3) or (abs(dx) == 1 and abs(dy) == 1)]
     if g == GLYPH_FOCUS:
         return [(dx, dy) for dy in range(-2, 3) for dx in range(-2, 3) if max(abs(dx), abs(dy)) == 2 and abs(dx) != abs(dy)]
     return []
 
 
-def glyph_rows(g):
-    r = 3 if g == GLYPH_CREATURE else 2
+def glyph_outline(g):
+    """18: the 8-neighbours of the shape that are not in it."""
     cs = set(glyph_cells(g))
-    return ["".join("F" if (dx, dy) in cs else "." for dx in range(-r, r + 1)) for dy in range(-r, r + 1)]
+    out = set()
+    for (x, y) in cs:
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                c = (x + dx, y + dy)
+                if c not in cs:
+                    out.add(c)
+    return sorted(out, key=lambda c: (c[1], c[0]))
+
+
+def glyph_rows(g):
+    """Rows of the glyph with its outline: F fill, O outline, . nothing."""
+    r = 3 if g == GLYPH_FOCUS else 4
+    cs, ol = set(glyph_cells(g)), set(glyph_outline(g))
+    return ["".join("F" if (dx, dy) in cs else "O" if (dx, dy) in ol else "." for dx in range(-r, r + 1))
+            for dy in range(-r, r + 1)]
+
+
+def luma(c):
+    return (299 * c[0] + 587 * c[1] + 114 * c[2]) // 1000
+
+
+def blend(colour, base, a):
+    return tuple((colour[i] * a + base[i] * (16 - a)) // 16 for i in range(3))
+
+
+def ring_colour(base, colour):
+    """18 [r2] contrast: a dark ring where the luma difference is below 48."""
+    if abs(luma(base) - luma(colour)) < 48:
+        return tuple(v // 2 for v in colour)
+    return colour
 
 
 def hatch(x, y):
@@ -1846,7 +2311,8 @@ def parse_grids(path=GRIDS):
             t = ln.split()
             op = t[0]
             if op == "grid":
-                cur = dict(name=t[1], lines=[], expect_moods=[], expect_places=[], expect_meta={}, n=16)
+                cur = dict(name=t[1], lines=[], expect_moods=[], expect_places=[], expect_meta={}, n=16, expect_why=[],
+                           expect_t26=[])
                 grids.append(cur)
             elif op == "end":
                 cur = None
@@ -1857,6 +2323,11 @@ def parse_grids(path=GRIDS):
                     cur["expect_places"].append(tuple(int(v) for v in t[2:]))
                 elif t[1] == "meta":
                     cur["expect_meta"][t[2]] = int(t[3])
+                elif t[1] == "why":   # [r2] expect why PID <text to the end of the line>
+                    cur["expect_why"].append((int(t[2]), " ".join(t[3:])))
+                elif t[1] == "t26":   # [r2] expect t26 GT GID TT TID SITE SETTLEMENT REGION X Y YEAR EVENT | KIND REASON MOOD SITE
+                    v = [int(x) for x in t[2:] if x != "|"]
+                    cur["expect_t26"].append(((26,) + tuple(v[:11]) + (0, 0), tuple(v[11:])))
             else:
                 cur["lines"].append(t)
     return grids
@@ -1944,21 +2415,39 @@ def grid_world(g):
             for xy in a[4:]:
                 x, y = map(int, xy.split(","))
                 cells.append(y * n + x)
-            w.roads.append(dict(id=int(a[0]), trace=int(a[1]), ended=_opt(a[2]), ending_event=int(a[3]), cells=cells))
+            w.roads.append(dict(id=int(a[0]), trace=int(a[1]), ended=_opt(a[2]), ending_event=int(a[3]), cells=cells, frm=0, to=0))
         elif op == "plan":
             w.plans[int(a[0])] = tuple(int(v) for v in a[1:5])
         elif op == "mt":
             mt[a[0]] = int(a[1])
         elif op == "ct":
             ct[a[0]] = int(a[1])
-        elif op == "kind":
+        elif op == "kind":   # [r2] an optional 7th field: quest
             defs[a[0]] = dict(name=a[0], plural=a[0] + "s", noun="a " + a[0], nature=a[1], temper=a[2], might=1,
-                              group_min=int(a[3]), group_max=int(a[4]), world_max=int(a[5]), places=[])
+                              group_min=int(a[3]), group_max=int(a[4]), world_max=int(a[5]), places=[],
+                              quest=a[6] if len(a) > 6 else ("guide" if a[2] == "friendly" else "none"))
+        elif op == "cause":   # [r2] cause EVENT CAUSE
+            w.events[int(a[0])].causes.append(int(a[1]))
+        elif op == "kindkey":   # [r2] kindkey EVENT_KIND KEY (L-2's capital setters)
+            w.kind_key[int(a[0])] = a[1]
+        elif op == "sname":   # [r2] sname SETTLEMENT NAME...
+            w.settlement_name[int(a[0])] = " ".join(a[1:])
+        elif op == "rname":   # [r2] rname REGION FROM_YEAR|- NAME...: `-` sets region.name
+            if a[1] == "-":
+                w.region_name0[int(a[0])] = " ".join(a[2:])
+            else:
+                w.region_names.setdefault(int(a[0]), []).append((int(a[1]), " ".join(a[2:])))
+        elif op == "aname":   # [r2] aname ARTIFACT NAME...
+            w.artifact_name[int(a[0])] = " ".join(a[1:])
+        elif op == "roadends":   # [r2] roadends ROAD FROM_SETTLEMENT TO_SETTLEMENT
+            for r in w.roads:
+                if r["id"] == int(a[0]):
+                    r["frm"], r["to"] = int(a[1]), int(a[2])
         elif op == "rule":
             r = {}
             for kv in a[1:]:
                 k, v = kv.split("=", 1)
-                if k in ("biomes", "rock", "prize"):
+                if k in ("biomes", "rock", "prize", "sources"):
                     r[k] = v.split("+")
                 elif k in ("anchor", "water", "mood", "focus", "camp", "profane"):
                     r[k] = v
@@ -1967,6 +2456,14 @@ def grid_world(g):
             defs[a[0]]["places"].append(r)
         else:
             fatal("grid %s: unknown line %s" % (g["name"], " ".join(t)))
+    for sid in w.settlements:
+        w.settlement_name.setdefault(sid, "T%d" % sid)
+    for rid in w.rseed:
+        w.region_name0.setdefault(rid, "R%d" % rid)
+    for aid in w.artifacts:
+        w.artifact_name.setdefault(aid, "A%d" % aid)
+    w.biome_name = {c: k.replace("_", " ") for c, k in SHIPPED_BIOMES.items()}
+    w.dungeon_sites = set(w.dungeons)
     return w, mt, ct, defs
 
 
@@ -1985,6 +2482,15 @@ def grid_failures(g):
         got_p = [tuple(r) for r in d["creature_place"]]
         if g["expect_places"] != got_p:
             out.append("grid %s places: expected %s, got %s" % (g["name"], g["expect_places"], got_p))
+    for pid, txt in g["expect_why"]:
+        p = [x for x in d["creature_place"] if x[0] == pid]
+        got = why_text(d, p[0]) if p else None
+        if got != txt:
+            out.append("grid %s why p%d: expected %r, got %r" % (g["name"], pid, txt, got))
+    if g["expect_t26"]:
+        rows, _sk, _cap = t26_rows(d)
+        if rows != g["expect_t26"]:
+            out.append("grid %s t26: expected %s, got %s" % (g["name"], g["expect_t26"], rows))
     for k, v in g["expect_meta"].items():
         if d["meta"].get(k) != v:
             out.append("grid %s meta %s: expected %d, got %s" % (g["name"], k, v, d["meta"].get(k)))
@@ -2007,9 +2513,11 @@ def vector_lines():
          "constant streams %d" % STREAM_COUNT]
     L += ["constant stream %d %s" % s for s in STREAMS]
     L += ["constant glyph creature %d" % GLYPH_CREATURE, "constant glyph focus %d" % GLYPH_FOCUS,
+          "constant glyph wary %d" % GLYPH_WARY, "constant glyph friendly %d" % GLYPH_FRIENDLY,
           "constant tables %s" % " ".join(NEW_TABLES)]
     L += ["code mood %d %s" % kv for kv in sorted(MOOD_WORDS.items())]
-    L += ["code source %d %d %s" % (s, SOURCE_MOOD[s], SOURCE_WORDS[s]) for s in range(1, 19)]
+    L += ["code source %d %d %s %s" % (s, SOURCE_MOOD[s], SOURCE_KEYS[s - 1], SOURCE_WORDS[s]) for s in range(1, NSOURCES + 1)]
+    L += ["code quest %d %s" % (i, v) for i, v in enumerate(QUEST_WORDS)]
     L += ["code nature %d %s" % (i + 1, v) for i, v in enumerate(NATURES)]
     L += ["code temper %d %s" % (i + 1, v) for i, v in enumerate(TEMPERS)]
     L += ["code anchor %d %s" % (i + 1, v) for i, v in enumerate(ANCHORS)]
@@ -2052,9 +2560,18 @@ def vector_lines():
     ct = shipped_creatures()
     for wgt, hit, has in ((600, False, True), (600, False, False), (500, True, True), (500, True, False), (1000, True, False)):
         L.append("weight %d %d %d %d" % (wgt, int(hit), int(has), effective(ct, base_weight(ct, dict(weight=wgt), hit), has)))
-    for g in (GLYPH_CREATURE, GLYPH_FOCUS):
+    for g in (GLYPH_CREATURE, GLYPH_FOCUS, GLYPH_WARY, GLYPH_FRIENDLY):
         for i, row in enumerate(glyph_rows(g)):
             L.append("glyph %d %d %s" % (g, i, row))
+    for t in (1, 2, 3):
+        L.append("temper_glyph %d %d fill %d,%d,%d outline %d,%d,%d" % ((t, TEMPER_GLYPH[t]) + TEMPER_COLOURS[t] + TEMPER_OUTLINE[t]))
+    for m in (1, 2, 3):
+        for base in ((0, 0, 0), (128, 128, 128), (140, 40, 150), (255, 255, 255), (230, 200, 100)):
+            rc = ring_colour(base, MOOD_COLOURS[m])
+            L.append("mood_draw %d base %d,%d,%d fill %d,%d,%d hatch %d,%d,%d ring %d,%d,%d" % (
+                (m,) + base + blend(MOOD_COLOURS[m], base, 4) + blend(MOOD_COLOURS[m], base, 8) + blend(rc, base, 12)))
+    for base in ((0, 0, 0), (200, 180, 160)):
+        L.append("core_draw base %d,%d,%d %d,%d,%d" % (base + blend(CORE_COLOUR, base, 12)))
     for x, y in ((0, 0), (4, 0), (1, 1), (5, 1), (0, 3), (3, 0), (-1, 3), (2, 2), (2, 3)):
         L.append("hatch %d %d %d core_dot %d" % (x, y, int(hatch(x, y)), int(core_dot(x, y))))
     return L
@@ -2091,7 +2608,26 @@ def golden_text(inputs=INPUTS):
 
 IDENTITY_CASES = (("shipped-0-1024", "shipped", 0, 1024), ("shipped-1-1024", "shipped", 1, 1024),
                   ("shipped-2-1024", "shipped", 2, 1024), ("roads-sea-8-512", "roads-sea", 8, 512))
-IDENTITY_SKIP = ("file ", "schema ", "table meta ") + tuple("table %s " % t for t in NEW_TABLES)
+HOOK_TABLES = ("quest_template", "quest_template_param", "quest_hook", "quest_hook_param")
+# [r2] 13.4, 28 point 9: the four hooks table lines leave the identity golden; the row lines below take their place
+IDENTITY_SKIP = ("file ", "schema ", "table meta ") + tuple("table %s " % t for t in NEW_TABLES + HOOK_TABLES)
+
+
+def hook_row_lines(path):
+    """23.2 item 7 [r2]: the rows of the four hooks tables with templates 1 to 25, as `rows <table> <n> <sha256>`
+    (each row its columns joined by `|`, NULL for null, then LF; tables in id, (template, seq), id, (hook, seq) order)."""
+    conn = sqlite3.connect("file:%s?mode=ro" % path, uri=True)
+    q = lambda sql: [tuple(r) for r in conn.execute(sql)]   # noqa: E731
+    out = []
+    for t, sql in (("quest_template", "SELECT * FROM quest_template WHERE id <= 25 ORDER BY id"),
+                   ("quest_template_param", "SELECT * FROM quest_template_param WHERE template <= 25 ORDER BY template, seq"),
+                   ("quest_hook", "SELECT * FROM quest_hook WHERE template <= 25 ORDER BY id"),
+                   ("quest_hook_param", "SELECT p.* FROM quest_hook_param p JOIN quest_hook h ON h.id = p.hook "
+                                        "WHERE h.template <= 25 ORDER BY p.hook, p.seq")):
+        rows = q(sql)
+        out.append("rows %s %d %s" % (t, len(rows), table_hash(rows)))
+    conn.close()
+    return out
 
 
 def identity_lines(path, cli):
@@ -2101,10 +2637,27 @@ def identity_lines(path, cli):
         r = subprocess.run([cli, "report", "--db", path, "--history", "--level", level], check=True, capture_output=True, text=True)
         txt = "\n".join(ln for ln in r.stdout.split("\n") if "generator_version" not in ln)
         out.append("history %s %s" % (level, hashlib.sha256(txt.encode()).hexdigest()))
-    return out
+    return out + hook_row_lines(path)
 
 
-def identity_text(inputs=INPUTS, cli=CLI_056):
+def identity_text_from_recording(inputs=INPUTS, old=IDENTITY):
+    """[r2] The identity golden from the r1 recording (made with worldgen-cli 0.56.0 at 1079e829): the same lines less
+    the four hooks table lines, plus the row lines read from the same 0.56.0 input worlds (the 0.56.0 CLI build is
+    gone; `hash --detail` lines are deterministic, so filtering is the same as re-recording)."""
+    with open(old, encoding="utf-8") as f:
+        lines = f.read().splitlines()
+    body = [ln for ln in lines if not ln.startswith("#")]
+    L = identity_text(inputs, None, header_only=True).rstrip("\n").split("\n")
+    for name, _root, _seed, _size in IDENTITY_CASES:
+        mine = [ln[len(name) + 1:] for ln in body if ln.startswith(name + " ")]
+        mine = [ln for ln in mine if not ln.startswith(IDENTITY_SKIP) and not ln.startswith("rows ")]
+        hist = [ln for ln in mine if ln.startswith("history ")]
+        rest = [ln for ln in mine if not ln.startswith("history ")]
+        L += ["%s %s" % (name, ln) for ln in rest + hist + hook_row_lines(os.path.join(inputs, name + ".db"))]
+    return "\n".join(L) + "\n"
+
+
+def identity_text(inputs=INPUTS, cli=CLI_056, header_only=False):
     L = ["# P6-08a identity golden (docs/specs/p6-08a-creatures-of-place.md 13.4, 20 invariant 2, 23.5; overview 5.2).",
          "# Recorded by the test writer from generator 0.56.0 (schema 32) before the P6-08a change, with worldgen-cli",
          "# 0.56.0 linux-gcc-release built from the p6/08a-tests worktree at 1079e829:",
@@ -2114,7 +2667,14 @@ def identity_text(inputs=INPUTS, cli=CLI_056):
          "# 0.56.0). Each line: <case> <hash --detail line>, then <case> history <level> <sha256 of `report --history",
          "# --level <level>` without its generator_version line, lines joined by LF>. A 0.57.0 world gives these lines",
          "# once its `table land_mood`, `table creature_kind`, `table creature_rule` and `table creature_place` lines are",
-         "# left out. Never re-recorded from a later generator."]
+         "# left out. Never re-recorded from a later generator.",
+         "# [r2] (spec 13.4, 28 point 9) Re-recorded from the same 0.56.0 worlds without the four hooks table lines",
+         "# (quest_template, quest_template_param, quest_hook, quest_hook_param), which T26 moves; in their place",
+         "# `<case> rows <table> <n> <sha256>` hashes the rows of templates 1 to 25 (23.2 item 7: each row its columns",
+         "# joined by `|`, NULL for null, LF after each; quest_template by id, quest_template_param by (template, seq),",
+         "# quest_hook by id, quest_hook_param by (hook, seq) over the hooks of templates 1 to 25)."]
+    if header_only:
+        return "\n".join(L) + "\n"
     for name, _root, _seed, _size in IDENTITY_CASES:
         for ln in identity_lines(os.path.join(inputs, name + ".db"), cli):
             L.append("%s %s" % (name, ln))
@@ -2164,6 +2724,24 @@ def check_world(path, tname, data_root=None):
         p = land_mood_problem(w, w.stored["land_mood"], d["land_mood"], d["meta"])
         if p:
             bad.append("reader: " + p)
+        p = creature_place_problem(d["ctx"], w.stored["creature_place"], int(w.meta.get("creatures.friendly_short", "0")))
+        if p:
+            bad.append("reader: " + p)
+    if w.hooks_stored is not None and w.stored is not None:   # 12a [r2] T26 rows against the stored hooks
+        rows, _sk, _cap = t26_rows(d)
+        got = [r for r in w.hooks_stored["quest_hook"] if r[1] == 26]
+        prm = {}
+        for h, seq, v in w.hooks_stored["quest_hook_param"]:
+            prm.setdefault(h, []).append(v)
+        if [tuple(r[1:]) for r in got] != [r for r, _p in rows]:
+            bad.append("t26 rows: stored %s, reference %s" % ([tuple(r[1:]) for r in got], [r for r, _p in rows]))
+        elif [tuple(prm.get(r[0], [])) for r in got] != [pr for _r, pr in rows]:
+            bad.append("t26 params differ")
+        if got and any(r[1] == 26 for r in w.hooks_stored["quest_hook"][:len(w.hooks_stored["quest_hook"]) - len(got)]):
+            bad.append("t26 rows are not last")
+        tmpl = [r for r in w.hooks_stored["quest_template"] if r[0] == 26]
+        if tmpl and tuple(tmpl[0]) != T26_TEMPLATE:
+            bad.append("quest_template 26: %s" % (tmpl[0],))
     bad += invariants(d)
     return d, bad
 
@@ -2192,7 +2770,11 @@ def census(paths, tname, data_root=None):
                          mines_empty=sum(1 for s in dungeons if w.dungeons[s][0] == 2 and occ[s][0] == 0),
                          lairs_empty=sum(1 for s in dungeons if w.dungeons[s][0] == 5 and occ[s][0] == 0),
                          moods=len(d["land_mood"]), by_mood=[sum(1 for r in d["land_mood"] if r[1] == m) for m in (1, 2, 3)],
-                         block=moods_block(d), bad=len(invariants(d))))
+                         block=moods_block(d), bad=len(invariants(d)),
+                         friendly=sum(1 for p_ in places if tem[p_[1]] == 3), hearts=sum(1 for p_ in places if p_[3] == 15),
+                         corrupt=sum(1 for r in d["land_mood"] if r[1] == 1 and holds(r, w.E)),
+                         c15=d["meta"]["moods.corrupt_floor_added"],
+                         dark=sum(1 for r in d["land_mood"] if 19 <= r[2] <= 25)))
     n = len(rows)
     out = ["worlds %d" % n]
     if not n:
@@ -2220,6 +2802,11 @@ def census(paths, tname, data_root=None):
     out.append("MT2 covered any median %d enchanted median %d" % (p50([int(c[3]) for c in cov]), p50([int(c[1]) for c in cov])))
     pm = min(rows, key=lambda r: (r["moods"], r["name"]))
     out.append("MT3 poorest %s moods %d by_mood %s" % (pm["name"], pm["moods"], "/".join(map(str, pm["by_mood"]))))
+    out.append("CT11 friendly places 0/1/2 worlds %d/%d/%d" % tuple(sum(1 for r in rows if r["friendly"] == k) for k in (0, 1, 2)))
+    out.append("CT12 worlds with a heart place %d; heart places %d" % (sum(1 for r in rows if r["hearts"]), sum(r["hearts"] for r in rows)))
+    out.append("MT4 corrupted rows at E poorest %d median %d; worlds with C15 %d; worlds with a dark source %d" % (
+        min(r["corrupt"] for r in rows), p50([r["corrupt"] for r in rows]), sum(1 for r in rows if r["c15"]),
+        sum(1 for r in rows if r["dark"])))
     return out
 
 
@@ -2229,8 +2816,11 @@ def selfcheck(inputs=INPUTS):
     def ok(c, msg):
         if not c:
             fails.append(msg)
-    ok(len(MOODS_FIELDS) == 26, "moods fields")
-    ok(len(CREATURES_FIELDS) == 25, "creatures fields")
+    ok(len(MOODS_FIELDS) == 31, "moods fields (L-1, r2)")
+    ok(len(CREATURES_FIELDS) == 30, "creatures fields (L-1, r2)")
+    ok(len(moods_meta_keys()) == 37 and len(creatures_meta_keys()) == 35, "meta key counts 37 and 35")
+    ok(creatures_friendly(dict(shipped_creatures(), friendly_min=3)) == ["friendly_min 3 is above friendly_max 2"],
+       "creatures_friendly message")
     ok(tuning_messages(MOODS_FIELDS, shipped_moods()) == [] and moods_radii(shipped_moods()) == [], "shipped moods pass")
     ok(tuning_messages(CREATURES_FIELDS, shipped_creatures()) == [], "shipped creatures pass")
     mt_s, ct_s = tunings_of("small")
@@ -2242,14 +2832,19 @@ def selfcheck(inputs=INPUTS):
     bad2 = dict(shipped_moods(), blight_core_permille_2=500)
     ok(moods_radii(bad2) == ["blight_core_permille_2 500 is above blight_core_permille_3 450"], "moods_radii _2 above _3")
     biome_code = {v: k for k, v in SHIPPED_BIOMES.items()}
-    ok(len(ROSTER) == 27, "27 kinds")
+    ok(len(ROSTER) == 29, "29 kinds")
+    ok(sum(1 for r in ROSTER if r[3] == "friendly") == 4 and all((r[3] == "friendly") == (r[8] != "none") for r in ROSTER),
+       "four friendly kinds, each with a quest")
     ok(creature_messages(roster_defs(), biome_code) == [], "the roster passes 10.4: %s" % creature_messages(roster_defs(), biome_code)[:3])
     small = read_creature_dir(DATA_DIR)
     ok(small is not None and len(small) == 6, "six fixture kinds")
+    ok(sum(1 for v in (small or {}).values() if v.get("temper") == "friendly") == 3, "three friendly fixture kinds (23.4)")
     ok(creature_messages(small, biome_code) == [], "fixture passes 10.4: %s" % creature_messages(small or {}, biome_code)[:3])
     _k, rr = kind_rows(small, biome_code)
     used_anchor = {r[2] for r in rr}
-    ok(used_anchor == set(range(1, 15)), "fixture uses every anchor: %s" % sorted(used_anchor))
+    ok(used_anchor == set(range(1, 16)), "fixture uses every anchor: %s" % sorted(used_anchor))
+    ok({r["mood"] for r in (rule_dict(x) for x in rr) if r["anchor"] == 15} >= {2, 3, 4}, "a heart rule per mood (23.4)")
+    ok(any(rule_dict(x)["sources"] for x in rr), "fixture uses filter sources")
     rd = [rule_dict(r) for r in rr]
     for col, absent in (("biomes", 0), ("rock", 0), ("timber_min", 0), ("prize", 0), ("strength_min", 0)):
         ok(any(r[col] != absent for r in rd), "fixture uses filter %s" % col)
@@ -2269,10 +2864,20 @@ def selfcheck(inputs=INPUTS):
             "k: places[0]: strength_min needs a battlefield, barrow or mine anchor", "k: places[0]: min_cells needs the wild anchor",
             "k: places[2]: two rules of one anchor with the same filters", "k: places[3]: prize needs a dungeon anchor"]
     ok(msgs == want, "10.4 messages: %s" % msgs)
+    two = {"k": dict(name="K", plural="ks", noun="k", nature="beast", temper="hostile", might=1, group_min=1, group_max=1,
+                     quest="cure", places=[dict(anchor="tomb", weight=1, sources=["curse"]),
+                                           dict(anchor="heart", weight=1, sources=["nowhere"])]),
+           "f": dict(name="F", plural="fs", noun="an f", nature="fey", temper="friendly", might=1, group_min=1, group_max=1,
+                     places=[dict(anchor="heart", weight=1)])}
+    msgs2 = creature_messages(two, biome_code)
+    want2 = ["f: a friendly kind needs a quest", "k: noun must begin with a, an or the", "k: quest needs temper friendly",
+             "k: places[0]: sources needs the heart anchor", "k: places[1]: source nowhere is not a source"]
+    ok(msgs2 == want2, "r2 data messages: %s" % msgs2)
     hi = creature_messages({"k": dict(group_min=1, group_max=1, places=[dict(anchor="wild", weight=1, biomes=["x"])])}, {"x": 63})
     ok(hi == ["k: places[0]: biome x has code 63 above 62"], "biome code above 62: %s" % hi)
     # glyphs
-    ok(len(glyph_cells(GLYPH_CREATURE)) == 13 and len(glyph_cells(GLYPH_FOCUS)) == 12, "glyph cell counts")
+    ok([len(glyph_cells(g)) for g in (GLYPH_CREATURE, GLYPH_FOCUS, GLYPH_WARY, GLYPH_FRIENDLY)] == [16, 12, 20, 17],
+       "glyph cell counts: %s" % [len(glyph_cells(g)) for g in (GLYPH_CREATURE, GLYPH_FOCUS, GLYPH_WARY, GLYPH_FRIENDLY)])
     # grids
     for g in parse_grids():
         fails += grid_failures(g)
@@ -2345,7 +2950,10 @@ def main(argv):
                         print("  meta", k, d["meta"][k])
         return 1 if bad else 0
     if cmd == "identity":
-        txt = identity_text(inputs, opt("--cli", CLI_056))
+        if "--from-recording" in argv:   # [r2] filter the 0.56.0 recording and add the row lines (28 point 9)
+            txt = identity_text_from_recording(inputs)
+        else:
+            txt = identity_text(inputs, opt("--cli", CLI_056))
         if "--check" in argv:
             with open(IDENTITY, encoding="utf-8") as f:
                 same = f.read() == txt
@@ -2372,6 +2980,10 @@ def main(argv):
             print(b)
         print("check-world %s: %d problems (%d moods, %d places)" % (argv[1], len(bad), len(d["land_mood"]), len(d["creature_place"])))
         return 1 if bad else 0
+    if cmd == "creatures-lines":   # 17.1 [r2] what `report --creatures` prints
+        d, _bad = check_world(argv[1], opt("--tuning", "shipped"), opt("--data"))
+        print("\n".join(creatures_lines(d)))
+        return 0
     if cmd == "census":
         paths = sorted(os.path.join(argv[1], f) for f in os.listdir(argv[1]) if f.endswith(".db"))
         print("\n".join(census(paths, opt("--tuning", "shipped"), opt("--data"))))

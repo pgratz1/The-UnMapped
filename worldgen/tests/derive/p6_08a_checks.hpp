@@ -1,6 +1,6 @@
 #pragma once
 
-// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r1): the checks that need no new
+// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r2): the checks that need no new
 // API (namespace p608a_f). They read a world file through worldgen::db::WorldReader only:
 //   - the golden file worldgen/tests/golden/p6-08a-creatures.txt (written by p6_08a_creatures_reference.py) and the
 //     identity golden p6-08a-identity.txt;
@@ -9,8 +9,9 @@
 //   - the cover rule of 4.7 (mood_covers, mood_core_covers) and the holding rule of 4.1, ported for the unit tests;
 //   - the stored-row checks LD1 to LD4 and the invariants 1 and 3 to 6 of 20 (without recomputing the passes: that is
 //     the golden's and the reference's `check-world`).
-// The meta key lists follow the reading T-1/T-2 of docs/reviews/p6-08a-tests-notes.md: 26 + 2 moods keys and 25 + 4
-// creatures keys (the spec's counts 30 and 31 do not match its own field tables).
+// The meta key lists are r2's (L-1): 31 + 6 moods keys and 30 + 5 creatures keys. The r2 additions: sources 19 to 26,
+// anchor 15 and role 6, the quest words, the r2 glyphs, the corrupted floor (LD7), the friendly bound (CP9), the
+// heart places, and T26 (12a) computed from the stored tables (`t26_rows`) with the 0.56.0 hooks row lines (23.2 item 7).
 
 #include <algorithm>
 #include <array>
@@ -77,10 +78,20 @@ inline const std::vector<std::string>& mood_words() { static const std::vector<s
 inline const std::vector<std::string>& source_words() {
     static const std::vector<std::string> v = {"", "blight", "horror's land", "dark sanctum", "hold lost", "cursed relic", "cursed relic at rest",
                                                "restless dead", "fae wood", "fae town", "fae refuge", "tower", "relic at rest", "ring", "grove",
-                                               "spring", "sacred shrine", "old temple", "blessing"};
+                                               "spring", "sacred shrine", "old temple", "blessing", "dark sack", "butcher's field", "overrun",
+                                               "dark temple", "profane shrine", "curse", "dark court", "lingering evil"};
     return v;
 }
-inline int source_mood(int s) { return s <= 7 ? 1 : s <= 15 ? 2 : 3; }
+inline constexpr int SOURCES = 26;   // 4.1 [r2]
+inline int source_mood(int s) { return (s <= 7 || s >= 19) ? 1 : s <= 15 ? 2 : 3; }
+inline const std::vector<std::string>& source_keys() {   // 10.2 [r2], index = code
+    static const std::vector<std::string> v = {"", "blight", "horror_land", "dark_sanctum", "hold_lost", "cursed_relic", "cursed_relic_rest",
+                                               "restless_dead", "fae_wood", "fae_town", "fae_refuge", "tower", "fair_relic", "ring", "grove",
+                                               "spring", "sacred_shrine", "old_temple", "blessing", "dark_sack", "butcher_field", "overrun",
+                                               "dark_temple", "profane_shrine", "curse", "dark_court", "lingering_evil"};
+    return v;
+}
+inline const std::vector<std::string>& quest_words() { static const std::vector<std::string> v = {"none", "blessing", "cure", "guide", "token"}; return v; }
 inline const std::vector<std::string>& nature_words() {
     static const std::vector<std::string> v = {"", "beast", "monster", "undead", "spirit", "fey", "construct", "warped", "holy"};
     return v;
@@ -88,17 +99,21 @@ inline const std::vector<std::string>& nature_words() {
 inline const std::vector<std::string>& temper_words() { static const std::vector<std::string> v = {"", "hostile", "wary", "friendly"}; return v; }
 inline const std::vector<std::string>& anchor_words() {
     static const std::vector<std::string> v = {"", "battlefield", "barrow", "tomb", "fortress", "mine", "lair", "den", "temple", "shrine",
-                                               "sanctum", "tower", "relic", "wild", "crossing"};
+                                               "sanctum", "tower", "relic", "wild", "crossing", "heart"};
     return v;
 }
-inline const std::vector<std::string>& role_words() { static const std::vector<std::string> v = {"", "tenant", "successor", "haunt", "wild", "crossing"}; return v; }
+inline const std::vector<std::string>& role_words() {
+    static const std::vector<std::string> v = {"", "tenant", "successor", "haunt", "wild", "crossing", "heart"};
+    return v;
+}
 
 inline const std::vector<std::string>& moods_fields() {
     static const std::vector<std::string> v = {"blight_core_permille_1", "blight_core_permille_2", "blight_core_permille_3", "relic_rest_radius",
                                                "restless_radius", "fae_wood_years", "fae_wood_cells", "fae_town_years", "fae_town_base",
                                                "fae_town_unit", "fae_town_max", "fae_refuge", "tower_radius", "relic_fair_radius", "focus_cells",
                                                "focus_max", "focus_gap_cells", "focus_radius", "grove_timber_min", "ring_rise_mm", "shrine_radius",
-                                               "temple_years", "temple_base", "temple_unit", "temple_max", "bless_radius"};
+                                               "temple_years", "temple_base", "temple_unit", "temple_max", "bless_radius", "dark_temple_years",
+                                               "profane_radius", "curse_radius", "court_radius", "corrupt_floor"};
     return v;
 }
 inline const std::vector<std::string>& creatures_fields() {
@@ -106,21 +121,23 @@ inline const std::vector<std::string>& creatures_fields() {
                                                "fill_fortress", "fill_mine", "fill_lair", "fill_den", "fill_temple", "fill_shrine", "fill_sanctum",
                                                "fill_tower", "fill_crossing", "fill_wild", "successor_permille", "prize_fit_permille",
                                                "new_kind_permille", "river_class_min", "lake_cells_min", "bridge_river_class", "floor_places",
-                                               "floor_kinds", "floor_gentle"};
+                                               "floor_kinds", "floor_gentle", "fill_heart_corrupted", "fill_heart_enchanted",
+                                               "fill_heart_hallowed", "friendly_min", "friendly_max"};
     return v;
 }
 inline std::vector<std::string> moods_meta_keys() {
     std::vector<std::string> k;
     for (const auto& f : moods_fields()) k.push_back("moods." + f);
-    k.push_back("moods.foci_short");
-    k.push_back("moods.bless_unplaced");
+    for (const char* x : {"foci_short", "bless_unplaced", "curse_unplaced", "court_unplaced", "corrupt_floor_added", "corrupt_floor_short"})
+        k.push_back(std::string("moods.") + x);
     std::sort(k.begin(), k.end());
     return k;
 }
 inline std::vector<std::string> creatures_meta_keys() {
     std::vector<std::string> k;
     for (const auto& f : creatures_fields()) k.push_back("creatures." + f);
-    for (const char* x : {"floor_added", "floor_short_places", "floor_short_kinds", "floor_short_gentle"}) k.push_back(std::string("creatures.") + x);
+    for (const char* x : {"floor_added", "floor_short_places", "floor_short_kinds", "floor_short_gentle", "friendly_short"})
+        k.push_back(std::string("creatures.") + x);
     std::sort(k.begin(), k.end());
     return k;
 }
@@ -234,19 +251,42 @@ inline const MoodRow* shown(const std::vector<MoodRow>& rows, I64 x, I64 y, cons
 }
 inline bool hatch(I64 x, I64 y) { return (((x - y) % 4) + 4) % 4 == 0; }
 inline bool core_dot(I64 x, I64 y) { return x % 2 == 0 && y % 2 == 0; }
+// 18 [r2]: the fill cells of glyphs 34 (hostile), 35 (focus), 36 (wary), 37 (friendly).
+inline bool glyph_fill(int g, int dx, int dy) {
+    const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
+    if (g == 34) return (dy == -2 && ax <= 3) || (dy == -1 && ax <= 2) || (dy == 0 && ax <= 1) || (dy == 1 && dx == 0);
+    if (g == 35) return std::max(ax, ay) == 2 && ax != ay;
+    if (g == 36) return ax <= 3 && ay <= 3 && 4 <= dx * dx + dy * dy && dx * dx + dy * dy <= 9;
+    if (g == 37) return (dx == 0 && ay <= 3) || (dy == 0 && ax <= 3) || (ax == 1 && ay == 1);
+    return false;
+}
+// Rows with the outline (the 8-neighbours of the shape not in it): F fill, O outline, . nothing; radius 3 for the
+// focus, 4 for the creature glyphs (the reference's `glyph` lines).
 inline std::vector<std::string> glyph_rows(int g) {
-    const int r = g == 34 ? 3 : 2;
+    const int r = g == 35 ? 3 : 4;
     std::vector<std::string> out;
     for (int dy = -r; dy <= r; ++dy) {
         std::string row;
         for (int dx = -r; dx <= r; ++dx) {
-            const int ax = dx < 0 ? -dx : dx, ay = dy < 0 ? -dy : dy;
-            const bool on = g == 34 ? (ax + ay == 3 || (ax == 0 && ay == 0)) : (std::max(ax, ay) == 2 && ax != ay);
-            row += on ? 'F' : '.';
+            bool ol = false;
+            for (int ey = -1; ey <= 1 && !ol; ++ey) {
+                for (int ex = -1; ex <= 1; ++ex) {
+                    if (glyph_fill(g, dx + ex, dy + ey)) ol = true;
+                }
+            }
+            row += glyph_fill(g, dx, dy) ? 'F' : ol ? 'O' : '.';
         }
         out.push_back(row);
     }
     return out;
+}
+// 18 [r2]: blend, luma and the contrast rule of the edge ring.
+using Rgb = std::array<I64, 3>;
+inline Rgb blend(const Rgb& c, const Rgb& base, I64 a) { return {(c[0] * a + base[0] * (16 - a)) / 16, (c[1] * a + base[1] * (16 - a)) / 16, (c[2] * a + base[2] * (16 - a)) / 16}; }
+inline I64 luma(const Rgb& c) { return (299 * c[0] + 587 * c[1] + 114 * c[2]) / 1000; }
+inline Rgb ring_colour(const Rgb& base, const Rgb& c) {
+    const I64 dl = luma(base) - luma(c);
+    return (dl < 0 ? -dl : dl) < 48 ? Rgb{c[0] / 2, c[1] / 2, c[2] / 2} : c;
 }
 inline I64 isqrt(I64 n) {
     I64 r = 0;
@@ -268,6 +308,9 @@ struct World {
     std::map<I64, std::pair<I64, I64>> rseed;
     std::map<I64, std::string> biome_key;
     std::map<I64, int> event_kind;
+    std::map<I64, I64> event_year;
+    std::map<I64, std::vector<I64>> causes;   // event -> cited events (event_cause)
+    Rows settlements, hooks, hook_params, templates, template_params;
     std::vector<MoodRow> moods;
     Rows kinds, rules, places, marks, dungeons, sites, dsites, roads;
     bool has_moods_table = false;
@@ -296,7 +339,16 @@ inline World load_world(const std::string& path) {
         w.woodland[i] = it != w.biome_key.end() && (it->second == "temperate_forest" || it->second == "wet_woodland") ? 1 : 0;
     }
     for (const Cells& c : table(r, "region")) w.rseed[dt::I(c, 0)] = {dt::I(c, 7), dt::I(c, 8)};
-    for (const Cells& c : table(r, "event")) w.event_kind[dt::I(c, 0)] = static_cast<int>(dt::I(c, 3));
+    for (const Cells& c : table(r, "event")) {
+        w.event_kind[dt::I(c, 0)] = static_cast<int>(dt::I(c, 3));
+        w.event_year[dt::I(c, 0)] = dt::I(c, 1);
+    }
+    for (const Cells& c : table(r, "event_cause")) w.causes[dt::I(c, 0)].push_back(dt::I(c, 1));
+    w.settlements = table(r, "settlement");
+    w.hooks = table(r, "quest_hook");
+    w.hook_params = table(r, "quest_hook_param");
+    w.templates = table(r, "quest_template");
+    w.template_params = table(r, "quest_template_param");
     w.has_moods_table = dt::has_table(r, "land_mood");
     for (const Cells& c : table(r, "land_mood")) w.moods.push_back(mood_row(c));
     w.kinds = table(r, "creature_kind");
@@ -330,7 +382,7 @@ inline std::string mood_value_problem(const World& w) {
         if (w.moods[i].id != static_cast<I64>(i) + 1) return "land_mood: md" + d(w.moods[i].id) + " is out of place";
     }
     for (const MoodRow& m : w.moods) {
-        const bool bad = m.source < 1 || m.source > 18 || m.mood != source_mood(m.source) || m.radius < 0 || m.radius > 128 || m.core < 0 ||
+        const bool bad = m.source < 1 || m.source > SOURCES || m.mood != source_mood(m.source) || m.radius < 0 || m.radius > 128 || m.core < 0 ||
                          m.core > m.radius || (m.core > 0 && m.source != 1) || (m.ground == 1 && m.source != 8) || (m.ground != 0 && m.ground != 1) ||
                          w.rseed.count(m.region) == 0U || m.x < 0 || m.y < 0 || m.x >= w.n || m.y >= w.n ||
                          (m.to_year && *m.to_year <= m.from_year) || m.strength < 0;
@@ -353,6 +405,27 @@ inline std::string mood_value_problem(const World& w) {
         }
     }
     return "";
+}
+// 15.1 [r2] LD7 on stored rows: "" or `land_mood: fewer than <n> corrupted moods`.
+inline I64 corrupted_at_e(const World& w) {
+    I64 k = 0;
+    for (const MoodRow& m : w.moods) k += m.mood == 1 && holds(m, w.E) ? 1 : 0;
+    return k;
+}
+inline std::string corrupt_floor_problem(const World& w) {
+    if (!w.has_stage("moods")) return "";
+    const I64 floor = w.meta_int("moods.corrupt_floor", 0);
+    if (corrupted_at_e(w) < floor && w.meta_int("moods.corrupt_floor_short", 0) == 0) return "land_mood: fewer than " + d(floor) + " corrupted moods";
+    return "";
+}
+inline bool cites_kind(const World& w, I64 event, int kind) {
+    const auto it = w.causes.find(event);
+    if (it == w.causes.end()) return false;
+    for (const I64 c : it->second) {
+        const auto k = w.event_kind.find(c);
+        if (k != w.event_kind.end() && k->second == kind) return true;
+    }
+    return false;
 }
 
 // 20: invariants 1 and 3 to 6 on the stored rows (and CP1 to CP3 of 15.2), as messages.
@@ -379,7 +452,7 @@ inline std::vector<std::string> invariants(const World& w) {
         const Cells& k = w.kinds[i];
         if (dt::I(k, 0) != static_cast<I64>(i) + 1 || (i > 0 && !(w.kinds[i - 1][1].bytes < k[1].bytes))) bad.push_back("CP1: kind k" + d(dt::I(k, 0)) + " is out of place");
         if (dt::I(k, 5) < 1 || dt::I(k, 5) > 8 || dt::I(k, 6) < 1 || dt::I(k, 6) > 3 || dt::I(k, 8) < 1 || dt::I(k, 8) > dt::I(k, 9) || dt::I(k, 9) > 64 ||
-            dt::I(k, 10) < 0 || dt::I(k, 10) > 64)
+            dt::I(k, 10) < 0 || dt::I(k, 10) > 64 || k.size() < 12 || dt::I(k, 11) < 0 || dt::I(k, 11) > 4 || ((dt::I(k, 11) != 0) != (dt::I(k, 6) == 3)))
             bad.push_back("CP1: kind k" + d(dt::I(k, 0)) + " has a bad value");
         kind[dt::I(k, 0)] = k;
     }
@@ -416,14 +489,20 @@ inline std::vector<std::string> invariants(const World& w) {
         }
         const auto rit = rule.find({kid, seq});
         if (rit == rule.end() || dt::I(rit->second, 2) != anchor) bad.push_back("inv3: " + pn + " names no rule of its kind with its anchor");
-        if (role < 1 || role > 5) bad.push_back("CP3: " + pn + " has role " + d(role));
+        if (role < 1 || role > 6) bad.push_back("CP3: " + pn + " has role " + d(role));
         const Cells& k = kind[kid];
         if (count < dt::I(k, 8) || count > dt::I(k, 9) || (floor == 1 && count != dt::I(k, 8))) bad.push_back("CP3: " + pn + " count " + d(count));
         if (x < 0 || y < 0 || x >= w.n || y >= w.n || w.region[static_cast<std::size_t>(y * w.n + x)] != dt::I(p, 7)) bad.push_back("CP4: " + pn + " has a bad place");
-        if ((anchor == 13 || anchor == 14) != (site == 0)) bad.push_back("CP4: " + pn + " has a bad site");
+        if ((anchor == 13 || anchor == 14 || anchor == 15) != (site == 0)) bad.push_back("CP4: " + pn + " has a bad site");
+        if (anchor == 15) {   // [r2] 6.3a, CP4, invariant 4: a heart place names its heart row
+            const MoodRow* h = dt::I(p, 6) >= 1 && dt::I(p, 6) <= static_cast<I64>(w.moods.size()) ? &w.moods[static_cast<std::size_t>(dt::I(p, 6) - 1)] : nullptr;
+            if (h == nullptr || h->radius < 1 || !holds(*h, w.E) || h->source == 6 || h->source == 7 || h->source == 9 || h->source == 12 ||
+                h->x != x || h->y != y || mood != h->id || event != h->event)
+                bad.push_back("CP4: heart " + pn + " does not name its heart");
+        }
         if (site != 0 && site_ids.count(site) == 0U) bad.push_back("CP4: " + pn + " names no site");
         if (event == 0 ? !(anchor == 13 && mood == 0) : w.event_kind.count(event) == 0U) bad.push_back("inv3: " + pn + " has a bad event");
-        if (mood != 0) {
+        if (mood != 0 && anchor != 15) {
             if (mood < 1 || mood > static_cast<I64>(w.moods.size()) ||
                 !covers(w.moods[static_cast<std::size_t>(mood - 1)], x, y, w.region, w.woodland, w.n))
                 bad.push_back("CP6: " + pn + " names a mood that does not cover it");
@@ -436,7 +515,7 @@ inline std::vector<std::string> invariants(const World& w) {
             const I64 want = dg == dungeon.end() ? 3 : dg->second.second == 0 ? 1 : 2;
             if (role != want) bad.push_back("inv4: " + pn + " has role " + d(role) + ", want " + d(want));
             if (!seen_site.insert(site).second) bad.push_back("inv4: two places at site s" + d(site));
-        } else if (role != (anchor == 13 ? 4 : 5)) {
+        } else if (role != (anchor == 13 ? 4 : anchor == 15 ? 6 : 5)) {
             bad.push_back("inv4: " + pn + " has role " + d(role));
         }
         if (role == 2 && dt::I(k, 5) == 3) bad.push_back("inv4: " + pn + " is an undead successor");
@@ -464,8 +543,148 @@ inline std::vector<std::string> invariants(const World& w) {
             bad.push_back("inv5: kinds below floor_kinds with no shortfall");
         if (w.meta_int("creatures.floor_short_gentle") == 0 && gentle < w.meta_int("creatures.floor_gentle"))
             bad.push_back("inv5: gentle places below floor_gentle with no shortfall");
+        // [r2] 7 (CP9): friendly places within [friendly_min, friendly_max], the lower bound waived by friendly_short
+        I64 friendly = 0;
+        std::map<I64, I64> per_kind;
+        for (const Cells& p : w.places) {
+            if (dt::I(kind[dt::I(p, 1)], 6) == 3) {
+                ++friendly;
+                ++per_kind[dt::I(p, 1)];
+            }
+        }
+        if (friendly > w.meta_int("creatures.friendly_max") ||
+            (friendly < w.meta_int("creatures.friendly_min") && w.meta_int("creatures.friendly_short") == 0))
+            bad.push_back("inv7: " + d(friendly) + " friendly creatures");
+        for (const auto& [kid, c] : per_kind) {
+            if (w.n <= 1024 && dt::I(kind[kid], 10) == 1 && c > 1) bad.push_back("inv7: friendly kind k" + d(kid) + " placed " + d(c) + " times");
+        }
+        if (friendly > 0 && corrupted_at_e(w) <= friendly && w.meta_int("moods.corrupt_floor_short", 0) == 0)
+            bad.push_back("inv7: corrupted rows do not outnumber friendly places");
+    }
+    // [r2] 2: corrupted ground; C15 only on a shortfall, no core; a mark the cause of at most one C8, C9, C15
+    if (w.has_stage("moods")) {
+        const I64 K = corrupted_at_e(w), floor = w.meta_int("moods.corrupt_floor", 0);
+        if (K < floor && w.meta_int("moods.corrupt_floor_short", 0) == 0) bad.push_back("inv2: " + d(K) + " corrupted rows below corrupt_floor");
+        I64 c15 = 0;
+        std::map<I64, int> used;
+        for (const MoodRow& m : w.moods) {
+            if (m.source == 26) {
+                ++c15;
+                if (m.core != 0) bad.push_back("inv2: C15 md" + d(m.id) + " has a core");
+            }
+            if (m.source == 19 || m.source == 20 || m.source == 26) {
+                if (++used[m.cause] > 1) bad.push_back("inv2: mark " + d(m.cause) + " is the cause of two rows of C8, C9, C15");
+            }
+        }
+        if (c15 > 0 && K - c15 >= floor) bad.push_back("inv2: C15 rows without a shortfall");
+        if (w.meta_int("moods.corrupt_floor_added", 0) != c15) bad.push_back("inv2: corrupt_floor_added is not the C15 count");
+        // [r2] 1: every M4 mark citing a 117 has a C8, every M1 citing a 118 a C9, every M7 a C10
+        for (const Cells& m : w.marks) {
+            const I64 mid = dt::I(m, 0), mk = dt::I(m, 1), ev = dt::I(m, 7);
+            const auto ek = w.event_kind.find(ev);
+            const int k = ek == w.event_kind.end() ? 0 : ek->second;
+            const int want = (mk == 4 && k == 25 && cites_kind(w, ev, 117)) ? 19 : (mk == 1 && cites_kind(w, ev, 118)) ? 20 : (mk == 6 && k == 49) ? 21 : 0;
+            if (want == 0) continue;
+            int got = 0;
+            for (const MoodRow& r : w.moods) got += r.source == want && r.cause == mid ? 1 : 0;
+            if (got != 1) bad.push_back("inv1: mark " + d(mid) + " has " + d(got) + " rows of source " + d(want));
+        }
     }
     return bad;
+}
+
+// --- 12a [r2]: T26 from the stored tables -----------------------------------------------------------------------------------
+// One row per friendly place, ascending id: (26, 4, N, 13, place, site, settlement, region, x, y, year, event, 0, 0) and the
+// params (kind, reason, mood, site). N = the nearest standing settlement by (d2, id); none drops the row.
+struct T26Row {
+    std::array<I64, 14> row{};   // quest_hook without the id
+    std::array<I64, 4> params{};
+};
+inline std::vector<T26Row> t26_rows(const World& w) {
+    std::map<I64, std::pair<I64, I64>> kind;   // id -> temper, quest
+    for (const Cells& k : w.kinds) kind[dt::I(k, 0)] = {dt::I(k, 6), k.size() > 11 ? dt::I(k, 11) : 0};
+    std::map<I64, std::array<I64, 4>> site_of;   // site -> settlement, region, x, y (P6-07 place_site)
+    for (const Cells& s : w.sites) site_of[dt::I(s, 0)] = {dt::I(s, 6), dt::I(s, 3), dt::I(s, 4), dt::I(s, 5)};
+    for (const Cells& s : w.dsites) site_of[dt::I(s, 0)] = {dt::I(s, 5), dt::I(s, 2), dt::I(s, 3), dt::I(s, 4)};
+    std::vector<T26Row> out;
+    for (const Cells& p : w.places) {
+        if (kind[dt::I(p, 1)].first != 3) continue;
+        const I64 x = dt::I(p, 8), y = dt::I(p, 9);
+        I64 best = 0, bd = 0, fe = 0;
+        for (const Cells& s : w.settlements) {
+            if (s[12].type != worldgen::db::ValueType::null) continue;   // ruined_year
+            const I64 dx = dt::I(s, 2) - x, dy = dt::I(s, 3) - y, dd = dx * dx + dy * dy;
+            if (best == 0 || dd < bd) {   // settlements in id order, so ties keep the smaller id
+                best = dt::I(s, 0);
+                bd = dd;
+                fe = dt::I(s, 7);
+            }
+        }
+        if (best == 0) continue;
+        const I64 site = dt::I(p, 5);
+        T26Row t;
+        const I64 ev = dt::I(p, 11) != 0 ? dt::I(p, 11) : fe;
+        I64 sett = 0, reg = dt::I(p, 7), sx = x, sy = y;
+        if (site != 0) {
+            const std::array<I64, 4>& so = site_of[site];
+            sett = so[0];
+            reg = so[1];
+            sx = so[2];
+            sy = so[3];
+        }
+        t.row = {26, 4, best, 13, dt::I(p, 0), site, sett, reg, sx, sy, w.event_year.count(ev) != 0U ? w.event_year.at(ev) : -1, ev, 0, 0};
+        t.params = {dt::I(p, 1), kind[dt::I(p, 1)].second, dt::I(p, 12), site};
+        out.push_back(t);
+    }
+    if (out.size() > 2U) out.resize(2U);   // 12a.2: cap 2
+    return out;
+}
+// The stored T26 rows (quest_hook rows of template 26 without the id, and their params).
+inline std::vector<T26Row> stored_t26(const World& w) {
+    std::vector<T26Row> out;
+    for (const Cells& h : w.hooks) {
+        if (dt::I(h, 1) != 26) continue;
+        T26Row t;
+        for (std::size_t k = 0; k < 14; ++k) t.row[k] = dt::I(h, k + 1);
+        std::size_t j = 0;
+        for (const Cells& p : w.hook_params) {
+            if (dt::I(p, 0) == dt::I(h, 0) && j < 4) t.params[j++] = dt::I(p, 2);
+        }
+        out.push_back(t);
+    }
+    return out;
+}
+inline std::string t26_text(const std::vector<T26Row>& v) {
+    std::string s;
+    for (const T26Row& t : v) {
+        for (const I64 x : t.row) s += d(x) + " ";
+        s += "|";
+        for (const I64 x : t.params) s += " " + d(x);
+        s += "\n";
+    }
+    return s;
+}
+// 23.2 item 7 [r2]: `rows <table> <n> <sha256>` of the four hooks tables with templates 1 to 25 (the identity golden's lines).
+inline std::vector<std::string> hook_row_lines(const World& w) {
+    std::set<I64> early;
+    Rows qt, qtp, qh, qhp;
+    for (const Cells& r : w.templates) {
+        if (dt::I(r, 0) <= 25) qt.push_back(r);
+    }
+    for (const Cells& r : w.template_params) {
+        if (dt::I(r, 0) <= 25) qtp.push_back(r);
+    }
+    for (const Cells& r : w.hooks) {
+        if (dt::I(r, 1) <= 25) {
+            qh.push_back(r);
+            early.insert(dt::I(r, 0));
+        }
+    }
+    for (const Cells& r : w.hook_params) {
+        if (early.count(dt::I(r, 0)) != 0U) qhp.push_back(r);
+    }
+    const auto line = [](const char* t, const Rows& rows) { return std::string("rows ") + t + " " + d(static_cast<I64>(rows.size())) + " " + table_hash(rows); };
+    return {line("quest_template", qt), line("quest_template_param", qtp), line("quest_hook", qh), line("quest_hook_param", qhp)};
 }
 
 // 13.3: every meta key present and canonical decimal (the keys of a stage present only when it ran).

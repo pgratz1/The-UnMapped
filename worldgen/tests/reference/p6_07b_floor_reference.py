@@ -43,6 +43,9 @@ import p6_07_hooks_reference as hk  # noqa: E402
 
 pr.use_052()
 hk.use_052()
+if "--057" in sys.argv:   # P6-08a 12a [r2]: T26 in the hooks of the world cases (0.57.0 r2 inputs)
+    hk.use_057()
+    sys.argv.remove("--057")
 
 VERSION = "0.57.0"   # P6-08a (L-M1): schema 33 (P6-08c: 0.56.0, 32); P6-08c (L-M1): schema 32 (P6-08b: 0.55.0, 31); P6-08b (L-M1): schema 31 (P6-08: 0.54.0, 30); P6-08 (L-M1): schema 30, report v13; no rule here changes (P6-07a: 0.53.0, 29, v12)
 SCHEMA = 30

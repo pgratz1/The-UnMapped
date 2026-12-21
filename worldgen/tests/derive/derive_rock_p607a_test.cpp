@@ -269,7 +269,7 @@ TEST_CASE("P6-07a 10: RockIndex rows, row, at_cell, layer and lattice are the st
     CHECK(p607aapi::index_row_id(base_path(), 0) == -1);
     CHECK(p607aapi::index_row_id(base_path(), L * L + 1) == -1);
     // a world without the stage: has_rock false, no rows
-    const std::string hooks = p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-hooks", "hooks");
+    const std::string hooks = p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-spellbooks", "spellbooks");
     CHECK(p607aapi::index_problem(hooks).empty());
     CHECK_FALSE(p607aapi::index_has_rock(hooks));
     CHECK(p607aapi::index_rows(hooks).empty());
@@ -277,7 +277,7 @@ TEST_CASE("P6-07a 10: RockIndex rows, row, at_cell, layer and lattice are the st
 
 // --- 13: the world report v12 ---------------------------------------------------------------------------------------------
 
-TEST_CASE("P6-07a 13: report v12's [rock] block is the port's and comes last; absent under --until hooks") {
+TEST_CASE("P6-07a 13: report v12's [rock] block is the port's and comes last; absent under --until spellbooks (P6-08a 3 [r2]: hooks now runs last)") {
     P607A_REQUIRE_INTEGRATED();
     const auto report_of = [](const std::string& path) {
         auto r = worldgen::db::WorldReader::open(path);
@@ -297,7 +297,7 @@ TEST_CASE("P6-07a 13: report v12's [rock] block is the port's and comes last; ab
     const std::size_t plans_at = full.find("\n[plans]\n", at + 1);   // P6-08: [plans] follows [rock]
     REQUIRE(plans_at != std::string::npos);
     CHECK(full.substr(at + 1, plans_at - at) == want);
-    const std::string r = report_of(p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-hooks", "hooks"));
+    const std::string r = report_of(p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-spellbooks", "spellbooks"));
     CHECK(r.rfind(std::string(REPORT_HEADER) + "\n", 0) == 0);
     CHECK(r.find("[rock]") == std::string::npos);
     // every line of the hooks report is in the full one but for the changed meta lines (stages, the rock.* keys)
@@ -337,7 +337,7 @@ TEST_CASE("P6-07a 14.2: Composite rock and rock_type are the port's tint of the 
         }
     }
     // without the stage the composites are unavailable
-    const std::string hooks = p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-hooks", "hooks");
+    const std::string hooks = p607aapi::generated_until(0, 512, p607aapi::rock_content("small"), "small-0-spellbooks", "spellbooks");
     CHECK_FALSE(p607aapi::engine_composite(hooks, false, 1).has_value());
 }
 

@@ -1,4 +1,4 @@
-// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r1), 23.1
+// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r2), 23.1
 // `worldgen-tests-creatures`: the data (10, 11), the meta keys (13.3) and the reader checks (15).
 //
 // Run now: the golden file's constant, code, field and meta lines against the spec's values in p6_08a_checks.hpp and
@@ -76,24 +76,29 @@ TEST_CASE("P6-08a 23.5: the golden's constants are the spec's and the adapter's"
                                            "constant stream 176 derive.creatures.count",
                                            "constant glyph creature " + d(p608aapi::GLYPH_CREATURE),
                                            "constant glyph focus " + d(p608aapi::GLYPH_FOCUS),
+                                           "constant glyph wary " + d(p608aapi::GLYPH_WARY),
+                                           "constant glyph friendly " + d(p608aapi::GLYPH_FRIENDLY),
                                            "constant tables land_mood creature_kind creature_rule creature_place"};
     CHECK(golden_with("constant ") == want);
 }
 
-TEST_CASE("P6-08a 4.1, 9, 10.1: the golden's mood, source, nature, temper, anchor and role codes are the spec's words") {
+TEST_CASE("P6-08a 4.1, 9, 10.1 [r2]: the golden's mood, source, quest, nature, temper, anchor and role codes are the spec's words") {
     std::vector<std::string> want;
     for (int i = 1; i <= 3; ++i) want.push_back("code mood " + d(i) + " " + mood_words()[static_cast<std::size_t>(i)]);
-    for (int s = 1; s <= 18; ++s) want.push_back("code source " + d(s) + " " + d(source_mood(s)) + " " + source_words()[static_cast<std::size_t>(s)]);
+    for (int s = 1; s <= SOURCES; ++s)
+        want.push_back("code source " + d(s) + " " + d(source_mood(s)) + " " + source_keys()[static_cast<std::size_t>(s)] + " " +
+                       source_words()[static_cast<std::size_t>(s)]);
+    for (int i = 0; i <= 4; ++i) want.push_back("code quest " + d(i) + " " + quest_words()[static_cast<std::size_t>(i)]);
     for (int i = 1; i <= 8; ++i) want.push_back("code nature " + d(i) + " " + nature_words()[static_cast<std::size_t>(i)]);
     for (int i = 1; i <= 3; ++i) want.push_back("code temper " + d(i) + " " + temper_words()[static_cast<std::size_t>(i)]);
-    for (int i = 1; i <= 14; ++i) want.push_back("code anchor " + d(i) + " " + anchor_words()[static_cast<std::size_t>(i)]);
-    for (int i = 1; i <= 5; ++i) want.push_back("code role " + d(i) + " " + role_words()[static_cast<std::size_t>(i)]);
+    for (int i = 1; i <= 15; ++i) want.push_back("code anchor " + d(i) + " " + anchor_words()[static_cast<std::size_t>(i)]);
+    for (int i = 1; i <= 6; ++i) want.push_back("code role " + d(i) + " " + role_words()[static_cast<std::size_t>(i)]);
     const std::vector<std::string> got = golden_with("code ");
     REQUIRE(got.size() >= want.size());
     CHECK(std::vector<std::string>(got.begin(), got.begin() + static_cast<std::ptrdiff_t>(want.size())) == want);
 }
 
-TEST_CASE("P6-08a 11.2, 11.3, 13.3 (T-1, T-2): 26 moods and 25 creatures fields, and their meta keys in key order") {
+TEST_CASE("P6-08a 11.2, 11.3, 13.3 [r2, L-1]: 31 moods and 30 creatures fields, and their 37 and 35 meta keys in key order") {
     std::vector<std::string> m, c;
     for (const Field& f : golden_fields()) {
         CHECK(f.lo <= f.value);
@@ -106,8 +111,10 @@ TEST_CASE("P6-08a 11.2, 11.3, 13.3 (T-1, T-2): 26 moods and 25 creatures fields,
     for (const std::string& k : moods_meta_keys()) mk += " " + k;
     for (const std::string& k : creatures_meta_keys()) ck += " " + k;
     CHECK(golden_with("meta ") == std::vector<std::string>{mk, ck});
-    CHECK(moods_meta_keys().size() == 28U);
-    CHECK(creatures_meta_keys().size() == 29U);
+    CHECK(moods_fields().size() == 31U);
+    CHECK(creatures_fields().size() == 30U);
+    CHECK(moods_meta_keys().size() == 37U);
+    CHECK(creatures_meta_keys().size() == 35U);
 }
 
 TEST_CASE("P6-08a 23.4: the creatures-small fixture tunings hold every field within its bounds") {
@@ -132,7 +139,7 @@ TEST_CASE("P6-08a 23.2: every hand grid of grids.txt has its two golden lines, i
     for (const std::string& l : file_lines(source_path("worldgen/tests/data/creatures/grids.txt"))) {
         if (l.rfind("grid ", 0) == 0) names.push_back(words(l)[1]);
     }
-    REQUIRE(names.size() == 13U);
+    REQUIRE(names.size() == 24U);   // r1's 13 and the r2 grids (dark sources, corrupted floor, hearts, friendly, L-7)
     std::vector<std::string> got;
     for (const std::string& l : golden_with("grid ")) {
         const std::vector<std::string> w = words(l);
@@ -153,13 +160,13 @@ TEST_CASE("P6-08a 11: the shipped tunings, MoodsTuning{} and CreaturesTuning{} a
     CHECK(read_ints(source_path("game/data/derive/creatures.toml")) == golden_values("creatures"));
 }
 
-TEST_CASE("P6-08a 10, 11.1: the shipped root loads clean, the shipped roster has the golden's 27 keys in key order") {
+TEST_CASE("P6-08a 10, 11.1 [r2]: the shipped root loads clean, the shipped roster has the golden's 29 keys in key order") {
     P608A_REQUIRE_INTEGRATED();
     CHECK(p608aapi::data_messages(source_path("game/data")).empty());
     const std::string w = p608aapi::generated(0, 512, p608aapi::shipped(), "shipped");
     std::vector<std::string> want;
     for (const std::string& l : golden_with("roster kind ")) want.push_back(words(l)[3]);
-    CHECK(want.size() == 27U);
+    CHECK(want.size() == 29U);
     CHECK(p608aapi::index_kind_keys(w) == want);
 }
 
@@ -193,6 +200,58 @@ TEST_CASE("P6-08a 10.4: a creature file with group_min above group_max, or a rul
     fs::remove_all(root);
 }
 
+TEST_CASE("P6-08a 9, 10.4, 11.3 [r2]: the quest, noun and sources checks and creatures_friendly refuse a bad file naming it") {
+    P608A_REQUIRE_INTEGRATED();
+    const fs::path root = fs::temp_directory_path() / ("unmapped-p608a-data-r2-" + std::to_string(dbtest::process_id()));
+    const auto edited = [](const std::string& file, const std::string& from, const std::string& to) {
+        std::ifstream in(source_path("worldgen/tests/data/creatures/creatures/" + file), std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        const std::size_t at = text.find(from);
+        REQUIRE_MESSAGE(at != std::string::npos, file << ": " << from);
+        text.replace(at, from.size(), to);
+        return text;
+    };
+    const struct {
+        const char* tag;
+        std::string file, from, to, want;
+    } cases[] = {
+        {"quest-missing", "stone_gaze.toml", "quest = \"token\"", "", "a friendly kind needs a quest"},
+        {"quest-hostile", "ash_wraith.toml", "temper = \"hostile\"", "temper = \"hostile\"\nquest = \"cure\"", "quest needs temper friendly"},
+        {"noun", "ash_wraith.toml", "noun = \"", "noun = \"x", "noun must begin with a, an or the"},
+        {"sources-anchor", "ash_wraith.toml", "anchor = \"barrow\"", "anchor = \"barrow\", sources = [\"curse\"]", "sources needs the heart anchor"},
+        {"source-key", "ash_wraith.toml", "\"dark_court\"", "\"castle\"", "source castle is not a source"},
+    };
+    for (const auto& c : cases) {
+        CAPTURE(c.tag);
+        fs::remove_all(root);
+        fs::copy(fs::path(source_path("game/data")), root, fs::copy_options::recursive);
+        fs::remove_all(root / "creatures");
+        fs::copy(fs::path(source_path("worldgen/tests/data/creatures/creatures")), root / "creatures", fs::copy_options::recursive);
+        std::ofstream(root / "creatures" / c.file, std::ios::binary) << edited(c.file, c.from, c.to);
+        const std::vector<std::string> msgs = p608aapi::data_messages(root.string());
+        REQUIRE_FALSE(msgs.empty());
+        const std::string key = c.file.substr(0, c.file.size() - 5);
+        CHECK(msgs.front().find(key) != std::string::npos);
+        CHECK(msgs.front().find(c.want) != std::string::npos);
+    }
+    // creatures_friendly (11.3): friendly_min above friendly_max
+    fs::remove_all(root);
+    fs::copy(fs::path(source_path("game/data")), root, fs::copy_options::recursive);
+    {
+        std::ifstream in(root / "derive" / "creatures.toml", std::ios::binary);
+        std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+        in.close();
+        const std::size_t at = text.find("friendly_min = 1");
+        REQUIRE(at != std::string::npos);
+        text.replace(at, 16, "friendly_min = 3");
+        std::ofstream(root / "derive" / "creatures.toml", std::ios::binary) << text;
+    }
+    const std::vector<std::string> msgs = p608aapi::data_messages(root.string());
+    REQUIRE_FALSE(msgs.empty());
+    CHECK(msgs.front().find("friendly_min 3 is above friendly_max 2") != std::string::npos);
+    fs::remove_all(root);
+}
+
 TEST_CASE("P6-08a 15: corrupt copies of a creatures-small world give the readers' first errors") {
     P608A_REQUIRE_INTEGRATED();
     const std::string base = p608aapi::generated(0, 512, p608aapi::creatures_small(), "small");
@@ -207,9 +266,17 @@ TEST_CASE("P6-08a 15: corrupt copies of a creatures-small world give the readers
     } cases[] = {
         {"ld1", "DELETE FROM land_mood WHERE id = 1;", "land_mood: md2 is out of place"},
         {"ld2", "UPDATE land_mood SET core = radius + 1 WHERE id = 1;", "land_mood: md1 has a bad value"},
-        {"ld2b", "UPDATE land_mood SET source = 19 WHERE id = 1;", "land_mood: md1 has a bad value"},
+        {"ld2b", "UPDATE land_mood SET source = 27 WHERE id = 1;", "land_mood: md1 has a bad value"},
         {"ld6", "UPDATE meta SET value = '7' WHERE key = 'moods.bless_unplaced';", "meta: moods.bless_unplaced is 7 and does not fit the moods"},
         {"cp3", "UPDATE creature_place SET role = 9 WHERE id = 1;", "creature: place p1 has a bad value"},
+        {"cp3b", "UPDATE creature_place SET role = 7 WHERE id = 1;", "creature: place p1 has a bad value"},
+        {"cp1q", "UPDATE creature_kind SET quest = 5 WHERE id = 1;", "creature: kind k1 has a bad value"},
+        {"ld6c", "UPDATE meta SET value = '9' WHERE key = 'moods.corrupt_floor_added';",
+         "meta: moods.corrupt_floor_added is 9 and does not fit the moods"},
+        {"ld6s", "UPDATE meta SET value = '9' WHERE key = 'moods.corrupt_floor_short';",
+         "meta: moods.corrupt_floor_short is 9 and does not fit the moods"},
+        {"cp8f", "UPDATE meta SET value = '9' WHERE key = 'creatures.friendly_short';",
+         "creature: meta: creatures.friendly_short is 9 and does not fit the places"},
         {"cp4", "UPDATE creature_place SET x = -1 WHERE id = 1;", "creature: place p1 has a bad place"},
         {"cp7", "DELETE FROM creature_place WHERE id = " + last_place + ";", "creature: places disagree at the end"},
         {"cp8", "UPDATE meta SET value = '99' WHERE key = 'creatures.floor_added';",
@@ -225,6 +292,65 @@ TEST_CASE("P6-08a 15: corrupt copies of a creatures-small world give the readers
         CHECK(got.size() >= c.want.size());
         CHECK(got.find(c.want) != std::string::npos);
         fs::remove(copy);
+    }
+}
+
+TEST_CASE("P6-08a 15.2 [r2] CP9: a hostile kind turned friendly gives `<n> friendly creatures` before CP7") {
+    P608A_REQUIRE_INTEGRATED();
+    const std::string base = p608aapi::generated(0, 512, p608aapi::creatures_small(), "small");
+    const World w = load_world(base);
+    std::map<I64, I64> temper, placed;
+    for (const Cells& k : w.kinds) temper[k[0].integer] = k[6].integer;
+    I64 friendly = 0;
+    for (const Cells& p : w.places) {
+        ++placed[p[1].integer];
+        friendly += temper[p[1].integer] == 3 ? 1 : 0;
+    }
+    I64 pick = 0, most = 0;
+    for (const auto& [k, n] : placed) {
+        if (temper[k] != 3 && n > most) {
+            pick = k;
+            most = n;
+        }
+    }
+    REQUIRE(pick != 0);
+    const I64 now = friendly + most;
+    REQUIRE(now > 2);   // above friendly_max 2 of the fixture
+    const std::string copy = corrupt_copy(base, "cp9", "UPDATE creature_kind SET temper = 3, quest = 1 WHERE id = " + d(pick) + ";");
+    const std::string got = p608aapi::index_problem(copy);
+    CAPTURE(got);
+    CHECK(got.find("creature: " + d(now) + " friendly creatures") != std::string::npos);
+    fs::remove(copy);
+}
+
+TEST_CASE("P6-08a 15.1 [r2] LD7 (T-23): the stored rows of creatures-small meet the corrupted floor; a copy short of it is refused") {
+    P608A_REQUIRE_INTEGRATED();
+    const std::string base = p608aapi::generated(0, 512, p608aapi::creatures_small(), "small");
+    const World w = load_world(base);
+    CHECK(corrupt_floor_problem(w) == "");
+    // T-23: LD5 and LD6 recompute the floor, so a copy that ends the corrupted rows early fails one of LD5 to LD7;
+    // the message must carry the `land_mood: ` prefix and name moods.
+    const std::string copy = corrupt_copy(base, "ld7", "UPDATE land_mood SET to_year = from_year + 1 WHERE mood = 1;");
+    const std::string got = p608aapi::index_problem(copy);
+    CAPTURE(got);
+    CHECK(got.find("land_mood: ") != std::string::npos);
+    fs::remove(copy);
+}
+
+TEST_CASE("P6-08a 17.1 [r2]: report --creatures text from the library is `# worldgen creatures v1` and one line per place") {
+    P608A_REQUIRE_INTEGRATED();
+    const std::string base = p608aapi::generated(0, 512, p608aapi::creatures_small(), "small");
+    const World w = load_world(base);
+    const std::vector<std::string> lines = p608aapi::creatures_lines(base);
+    REQUIRE(lines.size() == w.places.size() + 1U);
+    CHECK(lines[0] == "# worldgen creatures v1");
+    for (std::size_t i = 0; i < w.places.size(); ++i) {
+        const Cells& p = w.places[i];
+        const std::string head = "p" + d(p[0].integer) + " " + d(p[8].integer) + "," + d(p[9].integer) + " ";
+        CAPTURE(lines[i + 1]);
+        CHECK(lines[i + 1].rfind(head, 0) == 0);
+        CHECK(lines[i + 1].substr(head.size()) == p608aapi::index_why(base, p[0].integer));
+        CHECK(lines[i + 1].find(" k") == std::string::npos);   // 14.3 [r2]: no tags
     }
 }
 

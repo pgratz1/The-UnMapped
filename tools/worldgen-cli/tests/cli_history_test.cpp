@@ -35,7 +35,7 @@ using namespace clitest;
 
 fs::path source_root() { return fs::path(UNMAPPED_TEST_SOURCE_ROOT); }
 
-const char* const ALL_STAGES = "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans,moods,creatures";  // P6-03 3
+const char* const ALL_STAGES = "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,hooks";  // P6-03 3
 const std::vector<std::string> NEW_TABLES = {
     "civilization", "event", "event_cause", "event_kind", "event_kind_role", "event_kind_value", "event_participant",
     "event_site", "event_value", "phase", "region_control", "relation", "settlement", "settlement_census", "site"};

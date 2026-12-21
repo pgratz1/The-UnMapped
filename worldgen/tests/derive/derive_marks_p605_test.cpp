@@ -216,7 +216,7 @@ TEST_CASE("P6-05 9.3: the meta keys marks.<field> echo the run's tuning; a missi
     P605_REQUIRE_INTEGRATED();
     const World& w = base();
     CHECK(w.has_stage("marks"));
-    CHECK(w.stages.back() == "creatures");   // P6-07: hooks last; P6-06: the stage spellbooks follows marks
+    CHECK(w.stages.back() == "hooks");   // P6-08a 3 [r2]: hooks runs last;   // P6-07: hooks last; P6-06: the stage spellbooks follows marks
     for (const Field& f : fields()) {
         CAPTURE(f.name);
         REQUIRE(w.meta.count("marks." + f.name) == 1U);

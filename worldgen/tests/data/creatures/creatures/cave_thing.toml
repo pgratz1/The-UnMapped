@@ -16,4 +16,5 @@ places = [
   { anchor = "lair", weight = 400, height_min = 0, height_max = 3000 },
   { anchor = "relic", weight = 800 },
   { anchor = "crossing", weight = 300 },
+  { anchor = "heart", weight = 500, mood = "blight_core" },
 ]

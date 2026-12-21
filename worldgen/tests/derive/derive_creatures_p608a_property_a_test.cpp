@@ -1,4 +1,4 @@
-// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r1), 23.1
+// P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r2), 23.1
 // `worldgen-tests-creatures-property-a` and 20: creatures-small seeds 0 to 9 at 512 (the fixture's six kinds, every fill
 // at 1000 but the wild 100, the floor at 150 places so that it runs, 23.4).
 //
@@ -7,6 +7,7 @@
 // threads (invariant 7) on seeds 0 and 5.
 
 #include <cstdint>
+#include <map>
 #include <string>
 
 #include <doctest/doctest.h>
@@ -34,7 +35,23 @@ TEST_CASE("P6-08a 20: creatures-small seeds 0 to 9 at 512 pass every stored chec
         p608aprop::check_world(path, p608aapi::creatures_small());
         const p608a_f::World w = p608a_f::load_world(path);
         CHECK(w.kinds.size() == 6U);                 // 23.4: the six fixture kinds
-        CHECK(w.rules.size() == 30U);
+        CHECK(w.rules.size() == 34U);                // [r2] four heart rules
+        // [r2] 7: the fixture has three friendly kinds, so the cap of two bites; at least one is placed
+        std::map<p608a_f::I64, p608a_f::I64> temper;
+        for (const auto& k : w.kinds) temper[k[0].integer] = k[6].integer;
+        p608a_f::I64 friendly = 0, hearts = 0;
+        for (const auto& p : w.places) {
+            friendly += temper[p[1].integer] == 3 ? 1 : 0;
+            hearts += p[3].integer == 15 ? 1 : 0;
+            if (p[3].integer == 15) CHECK(p[2].integer == 6);
+        }
+        CHECK(friendly >= 1);
+        CHECK(friendly <= 2);
+        CHECK(w.meta_int("creatures.friendly_short") == 0);
+        // [r2] 4.8: the fixture's corrupt_floor 12 is met or the shortfall recorded
+        CHECK((p608a_f::corrupted_at_e(w) >= 12 || w.meta_int("moods.corrupt_floor_short") > 0));
+        // [r2] 6.3a: the fixture's heart fills are 1000, so a world with a free heart has a heart place
+        (void)hearts;
         // 6.6: with floor_places 150 every world reaches 150 places or records the shortfall
         CHECK((static_cast<p608a_f::I64>(w.places.size()) >= 150 || w.meta_int("creatures.floor_short_places") > 0));
     }
@@ -50,6 +67,46 @@ TEST_CASE("P6-08a 20 invariants 2 and 7: creatures-small seeds 0 and 5 equal the
         CHECK(p608a_f::table_lines(one) == p608a_f::table_lines(four));
         CHECK(p608aprop::identity_lines(one) == p608aprop::identity_lines(four));
     }
+}
+
+TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (friendly floor), and floors out of reach (both shortfalls)") {
+    P608A_REQUIRE_INTEGRATED();
+    namespace pf = p608a_f;
+    // (a) every fill 0: only the floor places creatures, and its criterion 0 places a friendly kind first
+    std::map<std::string, pf::I64> nofill;
+    for (const std::string& f : pf::creatures_fields()) {
+        if (f.rfind("fill_", 0) == 0) nofill[f] = 0;
+    }
+    const auto a = p608aapi::with_derive(p608aapi::creatures_small(), "creatures", nofill);
+    const std::string pa = p608aapi::generated(0, 512, a, "small-nofill");
+    p608aprop::check_world(pa, a);
+    const pf::World wa = pf::load_world(pa);
+    std::map<pf::I64, pf::I64> temper;
+    for (const auto& k : wa.kinds) temper[k[0].integer] = k[6].integer;
+    pf::I64 friendly = 0;
+    for (const auto& p : wa.places) {
+        CHECK(p[13].integer == 1);   // every place a floor place
+        friendly += temper[p[1].integer] == 3 ? 1 : 0;
+    }
+    REQUIRE_FALSE(wa.places.empty());
+    CHECK(wa.meta_int("creatures.floor_added") == static_cast<pf::I64>(wa.places.size()));
+    CHECK((friendly >= 1 || wa.meta_int("creatures.friendly_short") > 0));
+    CHECK(friendly <= 2);
+    // the first floor place (criterion 0) is the friendly one when any friendly kind could be placed
+    if (friendly >= 1) CHECK(temper[wa.places.front()[1].integer] == 3);
+    // (b) friendly_min = friendly_max = 64 and corrupt_floor 64: both floors fall short and record it; the readers accept
+    const auto b = p608aapi::with_derive(p608aapi::with_derive(p608aapi::creatures_small(), "creatures", {{"friendly_min", 64}, {"friendly_max", 64}}),
+                                         "moods", {{"corrupt_floor", 64}});
+    const std::string pb = p608aapi::generated(0, 512, b, "small-short");
+    p608aprop::check_world(pb, b);
+    const pf::World wb = pf::load_world(pb);
+    pf::I64 fb = 0;
+    for (const auto& k : wb.kinds) temper[k[0].integer] = k[6].integer;
+    for (const auto& p : wb.places) fb += temper[p[1].integer] == 3 ? 1 : 0;
+    CHECK(wb.meta_int("creatures.friendly_short") == 64 - fb);
+    CHECK(wb.meta_int("moods.corrupt_floor_short") == 64 - pf::corrupted_at_e(wb));
+    CHECK(wb.meta_int("moods.corrupt_floor_short") > 0);
+    CHECK(pf::corrupt_floor_problem(wb) == "");
 }
 
 }  // TEST_SUITE

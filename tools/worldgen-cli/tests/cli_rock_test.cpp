@@ -85,10 +85,10 @@ std::vector<std::uint8_t> render(const Sandbox& sb, const fs::path& db, const st
 
 TEST_SUITE("rock") {
 
-TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until hooks skips rock; report v12 with [rock] last only on the full run") {
+TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until spellbooks skips rock; report v12 with [rock] last only on the full run") {
     P607A_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
-    const fs::path hooks = make(sb, "hooks", "hooks");
+    const fs::path hooks = make(sb, "spellbooks", "spellbooks");   // P6-08a 3 [r2]: the stage before rock
     const fs::path full = make(sb, "full", "");
     {
         auto a = worldgen::db::WorldReader::open(u8(hooks));
@@ -98,7 +98,7 @@ TEST_CASE("cli P6-07a 3, 13, 16 invariant 4: --until hooks skips rock; report v1
         const auto sa = a.value().stages(), sbs = b.value().stages();
         CHECK(std::find(sa.begin(), sa.end(), "rock") == sa.end());
         REQUIRE_FALSE(sbs.empty());
-        CHECK(sbs.back() == "creatures");   // P6-08a: creatures is the last stage
+        CHECK(sbs.back() == "hooks");   // P6-08a 3 [r2]: hooks is the last stage
         CHECK(std::find(sbs.begin(), sbs.end(), "rock") != sbs.end());
         CHECK_FALSE(a.value().read_layer("rock_district").ok());
         CHECK(b.value().read_layer("rock_district").ok());
@@ -153,7 +153,7 @@ TEST_CASE("cli P6-07a 14.2: render --composite rock and rock_type are the port's
     INFO("stderr: ", r.err);
     CHECK(r.exit_code == EXIT_OK);
     // without the stage the composite is refused (not available)
-    const fs::path hooks = make(sb, "hooks", "hooks");
+    const fs::path hooks = make(sb, "spellbooks", "spellbooks");   // P6-08a 3 [r2]: the stage before rock
     CHECK(sb.cli({"render", "--db", u8(hooks), "--composite", "rock", "--out", u8(sb.file("no.png"))}).exit_code != EXIT_OK);
 }
 

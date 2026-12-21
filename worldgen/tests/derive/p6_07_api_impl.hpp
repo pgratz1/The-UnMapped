@@ -122,7 +122,7 @@ inline std::vector<std::string> index_summary(const std::string& path) {
         out.push_back("hook " + d(e.id) + " " + d(e.templ) + " " + d(e.giver_type) + ":" + d(e.giver_id) + " " + d(e.target_type) + ":" +
                       d(e.target_id) + " " + d(e.site) + " " + d(e.year) + " " + d(e.fallback ? 1 : 0) + d(e.floor ? 1 : 0) + " " + ps);
     }
-    for (int t = 1; t <= p607_f::TEMPLATE_COUNT; ++t) {
+    for (int t = 1; t <= p607_f::TEMPLATE_MAX; ++t) {   // P6-08a [r2]: T26
         std::string ids;
         for (const auto* e : h.of_template(t)) ids += " " + d(e->id);
         out.push_back("of_template " + d(t) + ids);
@@ -463,6 +463,7 @@ inline wdv::HooksTuning tuning_of(const p607_f::Tuning& t) {
 }
 inline wdv::HooksInput input_of(const Rows& o, const p607_f::Grid& g, std::vector<wdv::HookTemplateData>& templ) {
     for (const p607_f::Template& t : p607_f::catalogue()) {
+        if (t.number > p607_f::TEMPLATE_COUNT) continue;   // P6-08a [r2]: the grids are P6-07's 25 templates
         templ.push_back({t.number, "Title " + d(t.number), t.form, g.caps.at(t.number)});
     }
     wdv::HooksInput in{};
