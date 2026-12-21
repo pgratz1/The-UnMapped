@@ -194,6 +194,7 @@ Presets: `linux-gcc-debug`, `linux-gcc-release`, `linux-clang-debug`, `linux-cla
 
 ```
 tools/ci/fetch-godot.sh                                   # downloads and verifies the pinned Godot 4.7.2 editor into ~/.cache/the-unmapped/tools/
+tools/ci/fetch-art.sh                                     # downloads and verifies the art archives (about 280 MB; the art is not in the repository)
 cmake --preset linux-gcc-release -DUNMAPPED_BUILD_GDEXT=ON
 cmake --build --preset linux-gcc-release
 B=~/.cache/the-unmapped/build/$(basename "$PWD")/linux-gcc-release

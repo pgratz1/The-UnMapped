@@ -4,6 +4,14 @@ This file holds the detail of every merged stage of The Unmapped, newest first. 
 
 Entries are headed by the generator version where the stage changed the world, or by the date and stage name where it did not. The text of each entry is the stage's record from the README's former Status and Timeline sections.
 
+## 2026-12-20: the art files move out of the repository
+
+- No world byte changed. The 409 art binaries under `game/assets/` (terrain textures, vegetation models, rock materials; 282 MB) are removed from the repository; each was byte-identical to its member of the three v1 archives. The manifests, licence texts, `.gdignore` files and `CREDITS.txt` (340 KB) stay in git.
+- A viewer build takes the art from the fetched archives: `tools/ci/fetch-art.sh` downloads them and checks each against the size and SHA-512 pinned in `tools/ci/art-archives.pin`, and configure stops with that command when an archive is missing. The generator build needs no art.
+- History is not rewritten, so the git pack keeps the old blobs (about 383 MiB; a rewrite would leave about 110 MiB).
+- CI: the `gdext` jobs fetch the art; their job limit is 210 minutes (150 before: `gdext-linux` ran 114 to 128 minutes and was cancelled once on `main`).
+- Record: `docs/reviews/art-archives-step3.md`, `docs/handoff-art-archives.md`.
+
 ## 0.56.0 (2026-12-20): P6-08c Kit character and the faerie veil
 
 - P6-08c merged on 2026-12-20 (generator 0.56.0, schema 32, world report format v15, history report format v23 unchanged; spec `docs/specs/p6-08b-richer-race-kits.md` r6, as built for its sections marked [C], with lead rulings L-C1 to L-C24; Paul's Q-P6-08c-1 to 3 and his answers of 2026-12-19). The second half of the richer race kits: what makes each people's town its own. A derivation stage: it changes no history byte. Every `hash --detail` line is identical to 0.55.0 except `file`, `schema`, `table meta`, `plan_kit`, `site_plan` and `plan_part`. Two new streams (171 `derive.plans.trunk`, 172 `derive.plans.lot`; 172 streams).

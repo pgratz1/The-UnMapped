@@ -249,7 +249,7 @@ jobs:
   gdext:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
-    timeout-minutes: 150
+    timeout-minutes: 210
     needs: plan
     strategy:
       fail-fast: false
