@@ -214,3 +214,7 @@ It took three rounds.
    to `scan_check_worlds.sh`, since no check world had to change. `hook_creature_sought` comes from the existing
    `hook_<key>`.
 3. `gdext-terrain-check` has 23 s of margin.
+
+## r4
+
+Viewer engineer, 2026-12-21, on 2737f53a (friendly places in different regions, a second giver for `creature_sought`). No viewer code and no check expectation changed: the check worlds keep their witnesses (CR5, CR6 on seeds 272 and 39, Q5). On `linux-gcc-release` with the extension and Terrain3D: `gdext-headless-check` pass in 101 s, `gdext-terrain-tests` pass in 95 s, `gdext-prop-room-check` 3 s, `gdext-vr-script-check` 0.3 s; `gdext-terrain-check` not run (r4 changes nothing it reads). The terrain tests first failed because the build tree was configured with `UNMAPPED_ART_SOURCE=checkout`, whose art binaries left the repository; reconfigured with `fetched`, they pass.
