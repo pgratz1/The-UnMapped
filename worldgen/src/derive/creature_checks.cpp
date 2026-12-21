@@ -1,4 +1,4 @@
-// P6-08a 15.2: the reader checks CP0 to CP8 of the tables creature_kind,
+// P6-08a 15.2: the reader checks CP0 to CP9 of the tables creature_kind,
 // creature_rule and creature_place.
 
 #include <algorithm>
@@ -38,14 +38,22 @@ bool rule_values_ok(const db::CreatureRuleTableRow& r) {
            in_range(r.height_min, -1000, 5000) && in_range(r.height_max, -1000, 5000) && mask_ok(r.rock, 6) &&
            in_range(r.timber_min, 0, 255) && in_range(r.water, 0, 5) && in_range(r.mood, 0, 5) &&
            in_range(r.focus, 0, 3) && in_range(r.camp, 0, 4) && in_range(r.profane, 0, 2) && mask_ok(r.prize, 11) &&
-           in_range(r.strength_min, 0, 1000000000) && in_range(r.min_cells, 1, 16384);
+           in_range(r.strength_min, 0, 1000000000) && in_range(r.min_cells, 1, 16384) &&
+           mask_ok(r.sources, MOOD_SOURCE_COUNT) && (r.sources == 0 || r.anchor == ANCHOR_HEART);
 }
 
 bool same_filters(const db::CreatureRuleTableRow& a, const db::CreatureRuleTableRow& b) {
     return a.anchor == b.anchor && a.biomes == b.biomes && a.height_min == b.height_min &&
            a.height_max == b.height_max && a.rock == b.rock && a.timber_min == b.timber_min && a.water == b.water &&
            a.mood == b.mood && a.focus == b.focus && a.camp == b.camp && a.profane == b.profane &&
-           a.prize == b.prize && a.strength_min == b.strength_min && a.min_cells == b.min_cells;
+           a.prize == b.prize && a.strength_min == b.strength_min && a.min_cells == b.min_cells &&
+           a.sources == b.sources;
+}
+
+// [r2] 6.3a: a heart row (a point row holding at E, not of C6, C7, N2, N5).
+bool heart_row(const db::LandMoodTableRow& m, std::int64_t end_year) {
+    return m.radius >= 1 && land_mood_holds(m, end_year) && m.source != MOOD_SRC_RELIC_REST &&
+           m.source != MOOD_SRC_RESTLESS && m.source != MOOD_SRC_FAE_TOWN && m.source != MOOD_SRC_FAIR_RELIC;
 }
 
 const db::CreatureRuleTableRow* rule_of(std::span<const db::CreatureRuleTableRow> rules, std::int64_t kind,
@@ -95,7 +103,8 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         }
         if (!in_range(k.nature, 1, 8) || !in_range(k.temper, 1, 3) || !in_range(k.might, 1, 10000000) ||
             !in_range(k.group_min, 1, 64) || !in_range(k.group_max, 1, 64) || !in_range(k.world_max, 0, 64) ||
-            k.group_min > k.group_max || k.key.empty() || k.name.empty() || k.plural.empty() || k.noun.empty()) {
+            k.group_min > k.group_max || k.key.empty() || k.name.empty() || k.plural.empty() || k.noun.empty() ||
+            !in_range(k.quest, 0, 4) || ((k.quest != 0) != (k.temper == TEMPER_FRIENDLY))) {
             return P + "kind k" + num(k.id) + " has a bad value";
         }
     }
@@ -135,7 +144,7 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
             in_range(p.kind, 1, static_cast<std::int64_t>(kinds.size())) ? &kinds[static_cast<std::size_t>(p.kind - 1)] : nullptr;
         const db::CreatureRuleTableRow* r = k != nullptr ? rule_of(rules, p.kind, p.rule) : nullptr;
         if (p.id != static_cast<std::int64_t>(i) + 1 || r == nullptr || r->anchor != p.anchor ||
-            !in_range(p.role, 1, 5) || !in_range(p.floor, 0, 1) || !in_range(p.count, k->group_min, k->group_max) ||
+            !in_range(p.role, 1, 6) || !in_range(p.floor, 0, 1) || !in_range(p.count, k->group_min, k->group_max) ||
             (p.floor == 1 && p.count != k->group_min)) {
             return P + "place p" + num(p.id) + " has a bad value";
         }
@@ -149,7 +158,12 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         bool bad = p.x < 0 || p.y < 0 || p.x >= w.n || p.y >= w.n;
         const std::size_t c = bad ? 0 : static_cast<std::size_t>(p.y * w.n + p.x);
         bad = bad || std::int64_t{in.region_layer[c]} != p.region;
-        if (!bad && (p.anchor == ANCHOR_WILD || p.anchor == ANCHOR_CROSSING)) {
+        if (!bad && p.anchor == ANCHOR_HEART) {  // [r2]
+            const db::LandMoodTableRow* m = in_range(p.ref, 1, static_cast<std::int64_t>(in.moods.size()))
+                                                ? &in.moods[static_cast<std::size_t>(p.ref - 1)]
+                                                : nullptr;
+            bad = p.site != 0 || m == nullptr || !heart_row(*m, in.end_year) || m->x != p.x || m->y != p.y;
+        } else if (!bad && (p.anchor == ANCHOR_WILD || p.anchor == ANCHOR_CROSSING)) {
             bad = p.site != 0;
             if (!bad && p.anchor == ANCHOR_CROSSING) {
                 const CreatureRoad* road = nullptr;
@@ -176,6 +190,8 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         std::int64_t want = ROLE_WILD;
         if (p.anchor == ANCHOR_CROSSING) {
             want = ROLE_CROSSING;
+        } else if (p.anchor == ANCHOR_HEART) {
+            want = ROLE_HEART;
         } else if (p.anchor != ANCHOR_WILD) {
             const db::DungeonTableRow* d = moods_detail::dungeon_of(in.dungeons, p.site);
             if (d == nullptr) {
@@ -200,6 +216,13 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
     // CP6: the mood row fits the rule (7.1), a wild place's event is its mood's.
     for (const db::CreaturePlaceTableRow& p : places) {
         const db::CreatureRuleTableRow& r = *rule_of(rules, p.kind, p.rule);
+        if (p.anchor == ANCHOR_HEART) {  // [r2] 7.1: the heart's own row and event
+            const db::LandMoodTableRow& m = in.moods[static_cast<std::size_t>(p.ref - 1)];
+            if (p.mood != p.ref || p.event != m.event) {
+                return P + "place p" + num(p.id) + " is not explained";
+            }
+            continue;
+        }
         bool bad = false;
         const bool wants = (r.focus >= 1 && r.focus <= 3) || (r.mood >= 2 && r.mood <= 5);
         const db::LandMoodTableRow* m =
@@ -231,6 +254,17 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
     if (!w.creatures_ran) {
         return std::nullopt;
     }
+    // CP9 [r2]: one or two friendly creatures (before CP7, so the first error names it).
+    {
+        std::int64_t friendly = 0;
+        for (const db::CreaturePlaceTableRow& p : places) {
+            friendly += kinds[static_cast<std::size_t>(p.kind - 1)].temper == TEMPER_FRIENDLY ? 1 : 0;
+        }
+        if (friendly > w.meta.tuning.friendly_max ||
+            (friendly < w.meta.tuning.friendly_min && w.meta.floor.friendly_short == 0)) {
+            return P + num(friendly) + " friendly creatures";
+        }
+    }
     // CP7
     const CreaturesOutput out = derive_creatures(in, w.meta.tuning);
     for (std::size_t i = 0; i < places.size(); ++i) {
@@ -242,11 +276,12 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         return P + "places disagree at the end";
     }
     // CP8
-    const std::pair<std::string_view, std::pair<std::int64_t, std::int64_t>> keys[4] = {
+    const std::pair<std::string_view, std::pair<std::int64_t, std::int64_t>> keys[5] = {
         {CREATURES_META_FLOOR_ADDED, {w.meta.floor.added, out.floor.added}},
         {CREATURES_META_SHORT_PLACES, {w.meta.floor.short_places, out.floor.short_places}},
         {CREATURES_META_SHORT_KINDS, {w.meta.floor.short_kinds, out.floor.short_kinds}},
         {CREATURES_META_SHORT_GENTLE, {w.meta.floor.short_gentle, out.floor.short_gentle}},
+        {CREATURES_META_FRIENDLY_SHORT, {w.meta.floor.friendly_short, out.floor.friendly_short}},
     };
     for (const auto& [key, v] : keys) {
         if (v.first != v.second) {

@@ -64,6 +64,8 @@ constexpr std::array<HookParamDef, 1> P22{{{"state", T_PLAIN}}};
 constexpr std::array<HookParamDef, 3> P23{{{"copy", T_COPY}, {"book", T_BOOK}, {"author", T_FIGURE}}};
 constexpr std::array<HookParamDef, 2> P24{{{"dead", T_FIGURE}, {"artifact", T_ARTIFACT}}};
 constexpr std::array<HookParamDef, 1> P25{{{"prize", T_PRIZE}}};
+// [r2] P6-08a 12a.2.
+constexpr std::array<HookParamDef, 4> P26{{{"kind", T_PLAIN}, {"reason", T_PLAIN}, {"mood", T_PLAIN}, {"site", T_SITE}}};
 
 constexpr int R = HOOK_CLASS_READY;
 constexpr int T = HOOK_CLASS_TENSION;
@@ -95,6 +97,7 @@ constexpr std::array<HookTemplate, HOOK_TEMPLATE_COUNT> TEMPLATES{{
     {23, "book_sought", R, T_SITE, P23},
     {24, "restless_dead", R, T_SITE, P24},
     {25, "prize_talk", P, T_SITE, P25},
+    {26, "creature_sought", R, HOOK_TYPE_CREATURE, P26},  // [r2] P6-08a 12a
 }};
 
 }  // namespace

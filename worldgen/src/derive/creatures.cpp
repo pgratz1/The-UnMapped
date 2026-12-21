@@ -71,6 +71,11 @@ constexpr std::array<FieldDef, CREATURES_FIELD_COUNT> FIELDS = {{
     {{"floor_places", 0, 1000}, &CreaturesTuning::floor_places},
     {{"floor_kinds", 0, 64}, &CreaturesTuning::floor_kinds},
     {{"floor_gentle", 0, 64}, &CreaturesTuning::floor_gentle},
+    {{"fill_heart_corrupted", 0, 1000}, &CreaturesTuning::fill_heart_corrupted},
+    {{"fill_heart_enchanted", 0, 1000}, &CreaturesTuning::fill_heart_enchanted},
+    {{"fill_heart_hallowed", 0, 1000}, &CreaturesTuning::fill_heart_hallowed},
+    {{"friendly_min", 0, 64}, &CreaturesTuning::friendly_min},
+    {{"friendly_max", 0, 64}, &CreaturesTuning::friendly_max},
 }};
 
 std::array<DeriveField, CREATURES_FIELD_COUNT> make_fields() {
@@ -84,10 +89,11 @@ std::array<DeriveField, CREATURES_FIELD_COUNT> make_fields() {
 constexpr std::array<std::string_view, 8> NATURE = {"beast", "monster", "undead", "spirit",
                                                     "fey",   "construct", "warped", "holy"};
 constexpr std::array<std::string_view, 3> TEMPER = {"hostile", "wary", "friendly"};
-constexpr std::array<std::string_view, 14> ANCHOR = {"battlefield", "barrow", "tomb",  "fortress", "mine",
+constexpr std::array<std::string_view, 15> ANCHOR = {"battlefield", "barrow", "tomb",  "fortress", "mine",
                                                      "lair",        "den",    "temple", "shrine",  "sanctum",
-                                                     "tower",       "relic",  "wild",  "crossing"};
-constexpr std::array<std::string_view, 5> ROLE = {"tenant", "successor", "haunt", "wild", "crossing"};
+                                                     "tower",       "relic",  "wild",  "crossing", "heart"};
+constexpr std::array<std::string_view, 6> ROLE = {"tenant", "successor", "haunt", "wild", "crossing", "heart"};
+constexpr std::array<std::string_view, 5> QUEST = {"none", "blessing", "cure", "guide", "token"};
 constexpr std::array<std::string_view, 6> WATER = {"any", "dry", "river", "lake", "lake_shore", "coast"};
 constexpr std::array<std::string_view, 6> MOOD = {"any", "none", "corrupted", "enchanted", "hallowed", "blight_core"};
 constexpr std::array<std::string_view, 4> FOCUS = {"any", "ring", "grove", "spring"};
@@ -115,11 +121,14 @@ const std::array<std::string_view, 8>& creature_nature_words() noexcept {
 const std::array<std::string_view, 3>& creature_temper_words() noexcept {
     return TEMPER;
 }
-const std::array<std::string_view, 14>& creature_anchor_words() noexcept {
+const std::array<std::string_view, 15>& creature_anchor_words() noexcept {
     return ANCHOR;
 }
-const std::array<std::string_view, 5>& creature_role_words() noexcept {
+const std::array<std::string_view, 6>& creature_role_words() noexcept {
     return ROLE;
+}
+const std::array<std::string_view, 5>& creature_quest_words() noexcept {
+    return QUEST;
 }
 const std::array<std::string_view, 6>& creature_water_words() noexcept {
     return WATER;
@@ -174,6 +183,13 @@ CreaturesTuning creatures_tuning_from(const data::ContentSet& content) {
     return t;
 }
 
+std::optional<std::string> creatures_friendly_problem(const CreaturesTuning& t) {
+    if (t.friendly_min > t.friendly_max) {
+        return "friendly_min " + num(t.friendly_min) + " is above friendly_max " + num(t.friendly_max);
+    }
+    return std::nullopt;
+}
+
 CreaturesMeta creatures_meta_from(const MetaTextFn& meta) {
     CreaturesMeta r;
     for (std::size_t k = 0; k < CREATURES_FIELD_COUNT; ++k) {
@@ -185,10 +201,16 @@ CreaturesMeta creatures_meta_from(const MetaTextFn& meta) {
         }
         set_creatures_field(r.tuning, k, *v);
     }
-    const std::string keys[4] = {std::string(CREATURES_META_FLOOR_ADDED), std::string(CREATURES_META_SHORT_PLACES),
-                                 std::string(CREATURES_META_SHORT_KINDS), std::string(CREATURES_META_SHORT_GENTLE)};
-    std::int64_t* const into[4] = {&r.floor.added, &r.floor.short_places, &r.floor.short_kinds, &r.floor.short_gentle};
-    for (std::size_t i = 0; i < 4; ++i) {
+    if (creatures_friendly_problem(r.tuning)) {
+        r.bad_key = std::string(CREATURES_META_PREFIX) + "friendly_min";
+        return r;
+    }
+    const std::string keys[5] = {std::string(CREATURES_META_FLOOR_ADDED), std::string(CREATURES_META_SHORT_PLACES),
+                                 std::string(CREATURES_META_SHORT_KINDS), std::string(CREATURES_META_SHORT_GENTLE),
+                                 std::string(CREATURES_META_FRIENDLY_SHORT)};
+    std::int64_t* const into[5] = {&r.floor.added, &r.floor.short_places, &r.floor.short_kinds, &r.floor.short_gentle,
+                                   &r.floor.friendly_short};
+    for (std::size_t i = 0; i < 5; ++i) {
         const std::optional<std::int64_t> v = parse_meta_integer(meta(keys[i]));
         if (!v || *v < 0) {
             r.bad_key = keys[i];
@@ -210,7 +232,8 @@ bool anchor_in(std::int64_t a, std::initializer_list<std::int64_t> list) {
 // 10.4 on the codes of a rule (both forms): every failing message, in the
 // order of 10.4, without the biome checks and the duplicate check.
 std::vector<std::string> rule_messages(const db::CreatureRuleTableRow& r, bool min_cells_given, bool prize_given,
-                                       bool camp_given, bool profane_given, bool strength_given) {
+                                       bool camp_given, bool profane_given, bool strength_given,
+                                       std::span<const std::string> bad_sources) {
     std::vector<std::string> out;
     if (r.height_min > r.height_max) {
         out.push_back("height_min " + num(r.height_min) + " is above height_max " + num(r.height_max));
@@ -233,6 +256,12 @@ std::vector<std::string> rule_messages(const db::CreatureRuleTableRow& r, bool m
     if (min_cells_given && r.anchor != ANCHOR_WILD) {
         out.emplace_back("min_cells needs the wild anchor");
     }
+    if ((r.sources != 0 || !bad_sources.empty()) && r.anchor != ANCHOR_HEART) {  // [r2]
+        out.emplace_back("sources needs the heart anchor");
+    }
+    for (const std::string& k : bad_sources) {
+        out.push_back("source " + k + " is not a source");
+    }
     return out;
 }
 
@@ -240,7 +269,8 @@ bool same_filters(const db::CreatureRuleTableRow& a, const db::CreatureRuleTable
     return a.anchor == b.anchor && a.biomes == b.biomes && a.height_min == b.height_min &&
            a.height_max == b.height_max && a.rock == b.rock && a.timber_min == b.timber_min && a.water == b.water &&
            a.mood == b.mood && a.focus == b.focus && a.camp == b.camp && a.profane == b.profane &&
-           a.prize == b.prize && a.strength_min == b.strength_min && a.min_cells == b.min_cells;
+           a.prize == b.prize && a.strength_min == b.strength_min && a.min_cells == b.min_cells &&
+           a.sources == b.sources;
 }
 
 std::int64_t words_mask(const std::vector<data::Value>& list, std::span<const std::string_view> words,
@@ -260,6 +290,7 @@ struct ParsedRule {
     db::CreatureRuleTableRow row;
     std::vector<std::string> biome_keys;  // sorted, unique
     bool min_cells_given = false;
+    std::vector<std::string> bad_sources;  // [r2] keys that are not sources, in data order
 };
 
 // A rule record as codes (biomes left 0; the keys kept).
@@ -288,6 +319,18 @@ ParsedRule parse_rule(const data::Record& p) {
     const std::int64_t mc = p.get_int("min_cells");
     out.min_cells_given = mc != 0;
     r.min_cells = mc != 0 ? mc : 64;
+    for (const data::Value& v : p.get_array("sources")) {  // [r2] bit s for source code s
+        bool found = false;
+        for (std::int64_t code = 1; code <= MOOD_SOURCE_COUNT; ++code) {
+            if (mood_source_key_of(code) == v.as_string()) {
+                r.sources |= std::int64_t{1} << code;
+                found = true;
+            }
+        }
+        if (!found) {
+            out.bad_sources.push_back(v.as_string());
+        }
+    }
     return out;
 }
 
@@ -297,6 +340,19 @@ std::vector<std::string> record_messages(const data::Record& rec) {
         out.push_back("group_min " + num(rec.get_int("group_min")) + " is above group_max " +
                       num(rec.get_int("group_max")));
     }
+    // [r2] 9: the article of the noun, the quest of a friendly kind.
+    const std::string& noun = rec.get_string("noun");
+    if (!(noun.starts_with("a ") || noun.starts_with("an ") || noun.starts_with("the "))) {
+        out.emplace_back("noun must begin with a, an or the");
+    }
+    const bool friendly = rec.get_string("temper") == "friendly";
+    const bool quest = rec.get_string("quest") != "none";
+    if (quest && !friendly) {
+        out.emplace_back("quest needs temper friendly");
+    }
+    if (friendly && !quest) {
+        out.emplace_back("a friendly kind needs a quest");
+    }
     const std::vector<data::Value>& places = rec.get_array("places");
     std::vector<ParsedRule> seen;
     for (std::size_t i = 0; i < places.size(); ++i) {
@@ -305,7 +361,7 @@ std::vector<std::string> record_messages(const data::Record& rec) {
         const std::string at = "places[" + db::format_u64(i) + "]: ";
         for (const std::string& m :
              rule_messages(pr.row, pr.min_cells_given, !p.get_array("prize").empty(), pr.row.camp != 0,
-                           pr.row.profane != 0, pr.row.strength_min != 0)) {
+                           pr.row.profane != 0, pr.row.strength_min != 0, pr.bad_sources)) {
             out.push_back(at + m);
         }
         for (const ParsedRule& q : seen) {
@@ -322,9 +378,18 @@ std::vector<std::string> record_messages(const data::Record& rec) {
 }  // namespace
 
 std::optional<std::string> creature_rule_problem(const db::CreatureRuleTableRow& r, bool min_cells_given) {
+    std::vector<std::string> bad;  // [r2] bits outside 1 to 26
+    for (std::int64_t b = 0; b < 63; ++b) {
+        if (((r.sources >> b) & 1) != 0 && (b < 1 || b > MOOD_SOURCE_COUNT)) {
+            bad.push_back(num(b));
+        }
+    }
+    if (r.sources < 0) {
+        bad.emplace_back("63");
+    }
     const std::vector<std::string> m =
         rule_messages(r, min_cells_given || (r.anchor != ANCHOR_WILD && r.min_cells != 64), r.prize != 0, r.camp != 0,
-                      r.profane != 0, r.strength_min != 0);
+                      r.profane != 0, r.strength_min != 0, bad);
     if (m.empty()) {
         return std::nullopt;
     }
@@ -393,6 +458,7 @@ CreatureData creature_data_from(const data::ContentSet& content, std::span<const
         k.group_min = rec.get_int("group_min");
         k.group_max = rec.get_int("group_max");
         k.world_max = rec.get_int("world_max");
+        k.quest = code_of(QUEST, rec.get_string("quest"), 0);
         out.kinds.push_back(k);
         const std::vector<data::Value>& places = rec.get_array("places");
         for (std::size_t j = 0; j < places.size(); ++j) {

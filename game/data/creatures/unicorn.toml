@@ -8,8 +8,10 @@ temper = "friendly"
 might = 1500
 group_min = 1
 group_max = 1
-world_max = 2
+world_max = 1
+quest = "cure"
 places = [
-    { anchor = "wild", weight = 600, mood = "enchanted", focus = "grove", min_cells = 1 },
-    { anchor = "wild", weight = 150, mood = "hallowed", biomes = ["temperate_forest", "wet_woodland"], min_cells = 4 },
+    { anchor = "heart", weight = 300, mood = "enchanted", focus = "grove" },
+    { anchor = "heart", weight = 150, mood = "hallowed", biomes = ["temperate_forest", "wet_woodland"] },
+    { anchor = "wild", weight = 100, mood = "enchanted", biomes = ["temperate_forest", "wet_woodland"], min_cells = 64 },
 ]

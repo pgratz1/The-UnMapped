@@ -1020,18 +1020,55 @@ Glyph den_glyph() {
     return std::move(g).take();
 }
 
-// P6-08a 18: glyph 34, the cells with |dx| + |dy| = 3 and the centre.
-Glyph creature_glyph() {
-    GlyphGrid g(3);
+// P6-08a 18 [r2]: glyphs 34, 36 and 37 by temper, radius 4, the shape
+// filled and its 8-neighbours outside it inked.
+template <class Shape>
+Glyph temper_glyph(Shape&& in_shape) {
+    GlyphGrid g(4);
     for (std::int32_t dy = -3; dy <= 3; ++dy) {
         for (std::int32_t dx = -3; dx <= 3; ++dx) {
-            if (iabs(dx) + iabs(dy) == 3 || (dx == 0 && dy == 0)) {
+            if (in_shape(dx, dy)) {
                 g.set(dx, dy, GLYPH_FILL);
             }
         }
     }
-    g.outline();
+    for (std::int32_t dy = -4; dy <= 4; ++dy) {
+        for (std::int32_t dx = -4; dx <= 4; ++dx) {
+            if (in_shape(dx, dy)) {
+                continue;
+            }
+            bool near = false;
+            for (std::int32_t ey = -1; ey <= 1 && !near; ++ey) {
+                for (std::int32_t ex = -1; ex <= 1 && !near; ++ex) {
+                    near = (ex != 0 || ey != 0) && in_shape(dx + ex, dy + ey);
+                }
+            }
+            if (near) {
+                g.set(dx, dy, GLYPH_INK);
+            }
+        }
+    }
     return std::move(g).take();
+}
+
+Glyph creature_hostile_glyph() {
+    return temper_glyph([](std::int32_t dx, std::int32_t dy) {
+        const std::int32_t a = iabs(dx);
+        return (dy == -2 && a <= 3) || (dy == -1 && a <= 2) || (dy == 0 && a <= 1) || (dy == 1 && dx == 0);
+    });
+}
+
+Glyph creature_wary_glyph() {
+    return temper_glyph([](std::int32_t dx, std::int32_t dy) {
+        const std::int32_t d = dx * dx + dy * dy;
+        return d >= 4 && d <= 9;
+    });
+}
+
+Glyph creature_friendly_glyph() {
+    return temper_glyph([](std::int32_t dx, std::int32_t dy) {
+        return (dx == 0 && iabs(dy) <= 3) || (dy == 0 && iabs(dx) <= 3) || (iabs(dx) == 1 && iabs(dy) == 1);
+    });
 }
 
 // P6-08a 18: glyph 35, the cells with max(|dx|, |dy|) = 2 that are not corners.
@@ -1093,8 +1130,10 @@ Glyph marker_glyph(GlyphKey key) {
             case GLYPH_GRAVE: return grave_glyph();
             case GLYPH_SITE_GROUP: return site_group_glyph();  // P6-05 15.1
             case GLYPH_DEN: return den_glyph();                // P6-04a 16
-            case GLYPH_CREATURE: return creature_glyph();      // P6-08a 18
-            case GLYPH_FOCUS: return focus_glyph();            // P6-08a 18
+            case GLYPH_CREATURE_HOSTILE: return creature_hostile_glyph();    // P6-08a 18 [r2]
+            case GLYPH_FOCUS: return focus_glyph();                          // P6-08a 18
+            case GLYPH_CREATURE_WARY: return creature_wary_glyph();          // [r2]
+            case GLYPH_CREATURE_FRIENDLY: return creature_friendly_glyph();  // [r2]
             default: break;
         }
     }

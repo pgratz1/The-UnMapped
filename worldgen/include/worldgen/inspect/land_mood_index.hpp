@@ -84,6 +84,7 @@ private:
 [[nodiscard]] bool mood_core_covers(const LandMoodRow& m, std::int32_t x, std::int32_t y);
 [[nodiscard]] std::string_view mood_word(int mood) noexcept;
 [[nodiscard]] std::string_view mood_source_word(int source) noexcept;
+[[nodiscard]] std::string_view mood_source_key(int source) noexcept;  // [r2] the data keys of 10.2
 
 // P6-08a 17: the section [moods] of a world whose meta.stages holds moods.
 [[nodiscard]] db::Result<std::string> moods_section(const db::WorldReader& world);

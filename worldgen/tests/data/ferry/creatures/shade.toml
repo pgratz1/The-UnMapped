@@ -12,4 +12,6 @@ places = [
     { anchor = "sanctum", weight = 600, camp = "evil" },
     { anchor = "fortress", weight = 200, mood = "corrupted" },
     { anchor = "wild", weight = 100, mood = "corrupted", min_cells = 16 },
+    { anchor = "heart", weight = 600, mood = "corrupted", sources = ["dark_sanctum", "dark_temple", "profane_shrine", "curse", "dark_court"] },
+    { anchor = "heart", weight = 300, mood = "corrupted" },
 ]

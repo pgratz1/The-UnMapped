@@ -233,11 +233,13 @@ constexpr std::string_view RENDER_USAGE =
     "Prints the absolute path of the written image.\n";
 
 constexpr std::string_view REPORT_USAGE =
-    "usage: worldgen-cli report --db PATH [--history [--level summary|full]] [--out PATH] [--force] [--verbose]\n"
+    "usage: worldgen-cli report --db PATH [--history [--level summary|full] | --creatures] [--out PATH] [--force]\n"
+    "                    [--verbose]\n"
     "\n"
     "  --db PATH           world file\n"
     "  --history           print the history report (format '# worldgen history v18') instead of the world report\n"
     "  --level LEVEL       with --history: summary (default) or full\n"
+    "  --creatures         print one line per creature place with its why text (format '# worldgen creatures v1')\n"
     "  --out PATH          write the report to this file instead of stdout\n"
     "  --force             replace an existing output file\n"
     "  --verbose           print progress and timings to stderr\n";
@@ -1339,6 +1341,7 @@ const CommandSpec REPORT{
         {"db", true},
         {"history", false},
         {"level", true},
+        {"creatures", false},
         {"out", true},
         {"force", false},
     },
@@ -1367,14 +1370,19 @@ std::optional<inspect::HistoryLevel> parse_history_options(const Options& option
 Exit run_report(const Options& options) {
     const Progress progress(options.flag("verbose"));
     const std::optional<inspect::HistoryLevel> history = parse_history_options(options);
+    const bool creatures = options.flag("creatures");  // P6-08a r2 17.1
+    if (creatures && history) {
+        usage_error("--creatures cannot be combined with --history");
+    }
     const std::string& db_path = required(options, "report", "db");
     const std::string* out = options.value("out");
     const bool force = options.flag("force");  // meaningful with --out only
 
     const db::WorldReader world = open_world(db_path, progress);
-    progress.note(history ? "building the history report" : "building the report");
-    db::Result<std::string> report = history ? inspect::build_history_report(world, *history)
-                                             : inspect::build_report(world);
+    progress.note(history ? "building the history report" : (creatures ? "listing the creatures" : "building the report"));
+    db::Result<std::string> report = history     ? inspect::build_history_report(world, *history)
+                                     : creatures ? inspect::creatures_listing(world)
+                                                 : inspect::build_report(world);
     if (!report.ok()) {
         fail_with(report.error());
     }

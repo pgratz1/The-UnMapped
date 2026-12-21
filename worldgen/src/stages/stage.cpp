@@ -518,6 +518,15 @@ std::span<const db::LandMoodTableRow> StageContext::land_moods() const noexcept 
 
 void StageContext::write_creature_kind(const db::CreatureKindTableRow& row) {
     state_->stage.write_creature_kind(row);
+    state_->written_rows.creature_kinds.push_back(row);
+}
+
+std::span<const db::CreatureKindTableRow> StageContext::creature_kinds() const noexcept {
+    return state_->pipeline.rows().creature_kinds;
+}
+
+std::span<const db::CreaturePlaceTableRow> StageContext::creature_places() const noexcept {
+    return state_->pipeline.rows().creature_places;
 }
 
 void StageContext::write_creature_rule(const db::CreatureRuleTableRow& row) {
@@ -526,6 +535,7 @@ void StageContext::write_creature_rule(const db::CreatureRuleTableRow& row) {
 
 void StageContext::write_creature_place(const db::CreaturePlaceTableRow& row) {
     state_->stage.write_creature_place(row);
+    state_->written_rows.creature_places.push_back(row);
 }
 
 bool StageContext::stage_ran(std::string_view name) const noexcept {
@@ -623,6 +633,8 @@ void Pipeline::CommittedRows::append(CommittedRows&& more) {
     move_all(land_marks, more.land_marks);
     move_all(site_plans, more.site_plans);
     move_all(land_moods, more.land_moods);
+    move_all(creature_kinds, more.creature_kinds);
+    move_all(creature_places, more.creature_places);
 }
 
 }  // namespace detail
@@ -645,11 +657,11 @@ std::span<const StageInfo> implemented_stages() noexcept {
         StageInfo{SITES_STAGE, &run_sites},            // P6-04
         StageInfo{MARKS_STAGE, &run_marks},            // P6-05
         StageInfo{SPELLBOOKS_STAGE, &run_spellbooks},  // P6-06
-        StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07
         StageInfo{ROCK_STAGE, &run_rock},              // P6-07a
         StageInfo{PLANS_STAGE, &run_plans},            // P6-08
         StageInfo{MOODS_STAGE, &run_moods},            // P6-08a
         StageInfo{CREATURES_STAGE, &run_creatures},    // P6-08a
+        StageInfo{HOOKS_STAGE, &run_hooks},            // P6-07; [r2] P6-08a 12a.1: last
     };
     return STAGES;
 }

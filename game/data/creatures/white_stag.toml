@@ -9,7 +9,9 @@ might = 300
 group_min = 1
 group_max = 1
 world_max = 1
+quest = "guide"
 places = [
-    { anchor = "wild", weight = 400, mood = "enchanted", min_cells = 16 },
+    { anchor = "wild", weight = 100, mood = "enchanted", min_cells = 16 },
     { anchor = "wild", weight = 100, biomes = ["temperate_forest", "wet_woodland"], timber_min = 200, min_cells = 256 },
+    { anchor = "heart", weight = 150, mood = "enchanted", focus = "ring" },
 ]

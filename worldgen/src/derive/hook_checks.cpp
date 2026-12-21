@@ -117,7 +117,7 @@ std::optional<std::string> chronicle_problem(std::span<const db::ChronicleRow> r
     return std::nullopt;
 }
 
-// H4: the row of an entity of type `type` exists (types 1 to 12 and 20 to 23).
+// H4: the row of an entity of type `type` exists (types 1 to 13 and 20 to 23).
 bool resolves(const HooksInput& in, std::span<const db::ChronicleRow> chronicles, std::int64_t type,
               std::int64_t id) {
     switch (type) {
@@ -132,6 +132,7 @@ bool resolves(const HooksInput& in, std::span<const db::ChronicleRow> chronicles
         case 10: return by_id(in.artifacts, id) != nullptr;
         case HOOK_TYPE_ROAD: return by_id(in.roads, id) != nullptr;
         case HOOK_TYPE_CHRONICLE: return by_id(chronicles, id) != nullptr;
+        case HOOK_TYPE_CREATURE: return by_id(in.creature_places, id) != nullptr;  // [r2] P6-08a 12a.4
         case PARAM_TYPE_EVENT: return by_id(in.events, id) != nullptr;
         case PARAM_TYPE_PRIZE: return by_id(in.dungeon_prizes, id) != nullptr;
         case PARAM_TYPE_BOOK: return by_id(in.books, id) != nullptr;
@@ -273,6 +274,10 @@ std::optional<std::string> hook_problem(const HookTables& tb, const HookCheckWor
                 pr = s->region, px = s->x, py = s->y;
             } else if (const db::DerivedSiteRow* d = r.site != 0 ? by_id(in.derived_sites, r.site) : nullptr) {
                 pr = d->region, px = d->x, py = d->y;
+            } else if (t->number == HOOK_TEMPLATE_CREATURE) {
+                // [r2] P6-08a 12a.4: a T26 row with site 0 has its place's cell.
+                const db::CreaturePlaceTableRow* p = by_id(in.creature_places, r.target_id);
+                pr = p->region, px = p->x, py = p->y;
             } else if (t->number == 1) {
                 // P6-07b A2: a T1 row with site 0 has its open holding's cell.
                 check = false;

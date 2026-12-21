@@ -50,6 +50,11 @@ std::string_view creature_anchor_word(int anchor) noexcept {
 std::string_view creature_role_word(int role) noexcept {
     return word_at(derive::creature_role_words(), role);
 }
+std::string_view creature_quest_word(int quest) noexcept {
+    const auto& w = derive::creature_quest_words();
+    return quest >= 0 && static_cast<std::size_t>(quest) < w.size() ? w[static_cast<std::size_t>(quest)]
+                                                                     : std::string_view{};
+}
 
 namespace {
 
@@ -80,6 +85,131 @@ std::vector<std::int64_t> shown_from_years(const std::vector<CreaturePlaceRow>& 
     }
     return out;
 }
+
+}  // namespace
+
+namespace {
+
+// [r2] 14.3: the role and mood phrases of a place, names resolved.
+class PhraseMaker {
+public:
+    PhraseMaker(const history::LoadedHistory& h, std::span<const db::RoadTableRow> roads,
+                std::span<const db::LandMoodTableRow> moods, std::span<const db::DerivedSiteRow> derived,
+                std::int64_t end_year)
+        : h_(h), roads_(roads), moods_(moods), derived_(derived), end_(end_year) {}
+
+    [[nodiscard]] std::string settlement_name(std::int64_t id) const {
+        const db::SettlementRow* s =
+            derive::marks_detail::by_id(std::span<const db::SettlementRow>(h_.tables.settlements), id);
+        return s != nullptr ? s->name : std::string();
+    }
+    [[nodiscard]] std::string region_name(std::int64_t region) const {
+        const std::string* n = h_.view.region_name_at_year(region, end_);
+        return n != nullptr ? *n : std::string();
+    }
+    // W(s): "of <settlement>" or "in <region name at E>".
+    [[nodiscard]] std::string where_site(std::int64_t site, std::int64_t region) const {
+        std::int64_t settlement = 0;
+        if (const db::SiteRow* s = derive::marks_detail::by_id(std::span<const db::SiteRow>(h_.tables.sites), site);
+            s != nullptr) {
+            settlement = s->settlement;
+        } else if (const db::DerivedSiteRow* d = derive::marks_detail::by_id(derived_, site); d != nullptr) {
+            settlement = d->settlement;
+        }
+        return settlement > 0 ? "of " + settlement_name(settlement) : "in " + region_name(region);
+    }
+    // The battle's year and "near <settlement>" or "in <region name at E>".
+    [[nodiscard]] std::string battle(std::int64_t event, std::int64_t region) const {
+        const history::HistoryView::Event* e = h_.view.event(event);
+        if (e == nullptr) {
+            return "in " + region_name(region);
+        }
+        return num(e->row.year) + " " +
+               (e->row.settlement > 0 ? "near " + settlement_name(e->row.settlement) : "in " + region_name(region));
+    }
+
+    [[nodiscard]] std::string role(const CreaturePlaceRow& p, const CreatureRuleRow& r, const CreaturePlaceText& t) const {
+        const std::string w = p.site != 0 ? where_site(p.site, p.region) : std::string();
+        switch (p.anchor) {
+            case derive::ANCHOR_BATTLEFIELD: return "on the battlefield of " + battle(p.event, p.region);
+            case derive::ANCHOR_BARROW: return "at a barrow of the battle of " + battle(p.event, p.region);
+            case derive::ANCHOR_TOMB: return "at a tomb " + w;
+            case derive::ANCHOR_FORTRESS: return "in the fallen fortress " + w;
+            case derive::ANCHOR_MINE: return "in the abandoned mine " + w;
+            case derive::ANCHOR_LAIR: return "in the old lair " + w;
+            case derive::ANCHOR_DEN: return "in the den " + w;
+            case derive::ANCHOR_TEMPLE: return "in the fallen temple " + w;
+            case derive::ANCHOR_SANCTUM: return "in the sanctum " + w;
+            case derive::ANCHOR_TOWER: return "in the abandoned tower " + w;
+            case derive::ANCHOR_SHRINE: return std::string("at the ") + (t.profane != 0 ? "profane" : "sacred") + " shrine " + w;
+            case derive::ANCHOR_RELIC: {
+                const db::ArtifactRow* a =
+                    derive::marks_detail::by_id(std::span<const db::ArtifactRow>(h_.tables.artifacts), p.ref);
+                return "drawn to " + (a != nullptr ? a->name : std::string()) + " " + w;
+            }
+            case derive::ANCHOR_WILD: {
+                std::string out = "in the wilds of " + region_name(p.region) + " (" + t.biome;
+                if (r.height_min != -1000 || r.height_max != 5000) {
+                    out += ", " + num(t.height_m) + " m";
+                }
+                if (r.rock != 0 && t.rock >= 1 && t.rock <= 6) {
+                    out += ", " + std::string(derive::creature_rock_words()[static_cast<std::size_t>(t.rock - 1)]) + " rock";
+                }
+                return out + ")";
+            }
+            case derive::ANCHOR_CROSSING: {
+                const db::RoadTableRow* road = derive::marks_detail::by_id(roads_, p.ref);
+                if (road != nullptr && road->from_settlement > 0 && road->to_settlement > 0) {
+                    return "at the broken bridge on the road from " + settlement_name(road->from_settlement) + " to " +
+                           settlement_name(road->to_settlement);
+                }
+                return "at a broken bridge in " + region_name(p.region);
+            }
+            case derive::ANCHOR_HEART: {
+                const db::LandMoodTableRow* m = derive::marks_detail::by_id(moods_, p.ref);
+                const std::string in = " in " + region_name(p.region);
+                if (m == nullptr) {
+                    return "at a heart of a mood" + in;
+                }
+                if (derive::is_focus_source(m->source)) {
+                    return "at a fae " + std::string(derive::creature_focus_words()[static_cast<std::size_t>(
+                                             m->source - derive::MOOD_SRC_RING + 1)]) + in;
+                }
+                if (m->source == derive::MOOD_SRC_BLIGHT) {
+                    return "in the heart of a blight" + in;
+                }
+                return "on " + std::string(derive::mood_word_of(m->mood)) + " ground of the " +
+                       std::string(derive::mood_source_word_of(m->source)) + in;
+            }
+            default: return std::string();
+        }
+    }
+
+    [[nodiscard]] std::string mood(const CreaturePlaceRow& p, const CreatureRuleRow& r) const {
+        if (p.mood == 0 || p.anchor == derive::ANCHOR_HEART) {
+            return std::string();
+        }
+        const db::LandMoodTableRow* m = derive::marks_detail::by_id(moods_, p.mood);
+        if (m == nullptr) {
+            return std::string();
+        }
+        if (r.focus >= 1 && r.focus <= 3) {
+            return "at a fae " + std::string(derive::creature_focus_words()[static_cast<std::size_t>(r.focus)]);
+        }
+        if (r.mood == 5) {
+            return "in the heart of a blight";
+        }
+        return "on " + std::string(derive::mood_word_of(m->mood)) + " ground (" +
+               std::string(derive::mood_source_word_of(m->source)) + ")";
+    }
+
+private:
+    const history::LoadedHistory& h_;
+    std::span<const db::RoadTableRow> roads_;
+    std::span<const db::LandMoodTableRow> moods_;
+    std::span<const db::DerivedSiteRow> derived_;
+    std::int64_t end_ = 0;
+};
 
 }  // namespace
 
@@ -143,7 +273,8 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
         for (const db::CreatureKindTableRow& k : kinds.value()) {
             ix.kinds_.push_back(CreatureKindRow{k.id, k.key, k.name, k.plural, k.noun, static_cast<int>(k.nature),
                                                 static_cast<int>(k.temper), k.might, static_cast<int>(k.group_min),
-                                                static_cast<int>(k.group_max), static_cast<int>(k.world_max)});
+                                                static_cast<int>(k.group_max), static_cast<int>(k.world_max),
+                                                static_cast<int>(k.quest)});
         }
         for (const db::CreatureRuleTableRow& r : rules.value()) {
             ix.rules_.push_back(CreatureRuleRow{
@@ -151,7 +282,7 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
                 static_cast<int>(r.height_min), static_cast<int>(r.height_max), static_cast<int>(r.rock),
                 static_cast<int>(r.timber_min), static_cast<int>(r.water), static_cast<int>(r.mood),
                 static_cast<int>(r.focus), static_cast<int>(r.camp), static_cast<int>(r.profane), r.prize,
-                r.strength_min, static_cast<int>(r.min_cells)});
+                r.strength_min, static_cast<int>(r.min_cells), r.sources});
         }
         for (const db::CreaturePlaceTableRow& p : places.value()) {
             ix.places_.push_back(CreaturePlaceRow{p.id, p.kind, static_cast<int>(p.role), static_cast<int>(p.anchor),
@@ -163,6 +294,11 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
             ix.dungeons_ = dw->dungeons;
             ix.from_years_ = shown_from_years(ix.places_, *history, dw->derived);
             const derive::marks_detail::MarkFacts facts(dw->marks_input);
+            db::Result<std::vector<db::RoadTableRow>> road_rows = db::read_road_rows(world);
+            if (!road_rows.ok()) {
+                return road_rows.error();
+            }
+            const PhraseMaker phrases(*history, road_rows.value(), dw->moods, dw->derived, dw->marks_input.end_year);
             for (const CreaturePlaceRow& p : ix.places_) {
                 CreaturePlaceText t;
                 const std::size_t c = static_cast<std::size_t>(p.y) * static_cast<std::size_t>(dw->n) +
@@ -199,6 +335,10 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
                             t.profane = e != nullptr ? static_cast<int>(facts.value(*e, "profane")) : 0;
                         }
                     }
+                }
+                if (const CreatureRuleRow* rr = ix.rule(p.kind, p.rule); rr != nullptr) {
+                    t.role_phrase = phrases.role(p, *rr, t);
+                    t.mood_phrase = phrases.mood(p, *rr);
                 }
                 ix.texts_.push_back(std::move(t));
             }
@@ -290,6 +430,17 @@ std::vector<std::int64_t> CreatureIndex::in_region(std::int64_t region) const {
     return out;
 }
 
+std::vector<std::int64_t> CreatureIndex::friendly() const {
+    std::vector<std::int64_t> out;
+    for (const CreaturePlaceRow& p : places_) {
+        const CreatureKindRow* k = kind(p.kind);
+        if (k != nullptr && k->temper == derive::TEMPER_FRIENDLY) {
+            out.push_back(p.id);
+        }
+    }
+    return out;
+}
+
 std::vector<std::int64_t> CreatureIndex::of_kind(std::int64_t kind) const {
     std::vector<std::int64_t> out;
     for (const CreaturePlaceRow& p : places_) {
@@ -322,64 +473,41 @@ Occupant CreatureIndex::occupant_of(std::int64_t site) const {
     return Occupant{};
 }
 
-std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& /*sites*/, const LandMoodIndex& moods,
-                              const CreaturePlaceRow& p) {
+std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& /*sites*/,
+                              const LandMoodIndex& /*moods*/, const CreaturePlaceRow& p) {
     const CreatureKindRow* k = creatures.kind(p.kind);
     const CreatureRuleRow* r = creatures.rule(p.kind, p.rule);
     if (k == nullptr || r == nullptr) {
         return "";
     }
     const CreaturePlaceText* t = creatures.place_text(p.id);
-    std::string out = num(p.count) + " " + (p.count == 1 ? k->name : k->plural) + " (" +
-                      std::string(creature_temper_word(k->temper)) + "), ";
-    const std::string site = "s" + num(p.site);
-    switch (p.anchor) {
-        case derive::ANCHOR_BATTLEFIELD: out += "on the battlefield of e" + num(p.event); break;
-        case derive::ANCHOR_BARROW: out += "at the barrow " + site; break;
-        case derive::ANCHOR_TOMB: out += "at the tomb " + site; break;
-        case derive::ANCHOR_FORTRESS: out += "in the fallen fortress " + site; break;
-        case derive::ANCHOR_MINE: out += "in the abandoned mine " + site; break;
-        case derive::ANCHOR_LAIR: out += "in the empty lair " + site; break;
-        case derive::ANCHOR_DEN: out += "in the den " + site; break;
-        case derive::ANCHOR_TEMPLE: out += "in the fallen temple " + site; break;
-        case derive::ANCHOR_SANCTUM: out += "in the sanctum " + site; break;
-        case derive::ANCHOR_SHRINE:
-            out += std::string("at the ") + (t != nullptr && t->profane != 0 ? "profane" : "sacred") + " shrine " + site;
-            break;
-        case derive::ANCHOR_TOWER: out += "in the abandoned tower " + site; break;
-        case derive::ANCHOR_RELIC: out += "drawn to a" + num(p.ref); break;
-        case derive::ANCHOR_WILD:
-            out += "in the wild: " + (t != nullptr ? t->biome : std::string());
-            if (t != nullptr && (r->height_min != -1000 || r->height_max != 5000)) {
-                out += " at " + num(t->height_m) + " m";
-            }
-            if (t != nullptr && r->rock != 0 && t->rock >= 1 && t->rock <= 6) {
-                out += " on " + std::string(derive::creature_rock_words()[static_cast<std::size_t>(t->rock - 1)]);
-            }
-            break;
-        case derive::ANCHOR_CROSSING: out += "at the broken bridge of road r" + num(p.ref); break;
-        default: break;
+    // [r2] 14.3: the subject, one capital rule for single and group.
+    std::string out = p.count == 1 ? k->noun : num(p.count) + " " + k->plural;
+    if (!out.empty() && out[0] >= 'a' && out[0] <= 'z') {
+        out[0] = static_cast<char>(out[0] - 'a' + 'A');
     }
-    if (p.role == derive::ROLE_SUCCESSOR && t != nullptr && !t->after.empty()) {
-        out += ", after " + t->after;
-    }
-    if (p.mood != 0) {
-        const LandMoodRow* m = moods.row(p.mood);
-        if (m != nullptr) {
-            if (r->focus >= 1 && r->focus <= 3) {
-                out += ", at a fae " + std::string(derive::creature_focus_words()[static_cast<std::size_t>(r->focus)]);
-            } else if (r->mood == 5) {
-                out += ", the heart of a blight";
-            } else {
-                out += ", " + std::string(mood_word(m->mood)) + " ground (" + std::string(mood_source_word(m->source)) +
-                       ")";
-            }
+    out += " (" + std::string(creature_temper_word(k->temper)) + "), ";
+    if (t != nullptr) {
+        out += t->role_phrase;
+        if (!t->mood_phrase.empty()) {
+            out += ", " + t->mood_phrase;
         }
+        if (p.role == derive::ROLE_SUCCESSOR && !t->after.empty()) {
+            out += ", after " + t->after;
+        }
+    } else {
+        out += "at a " + std::string(creature_anchor_word(p.anchor));  // an index without a world: no names
     }
     if (p.floor == 1) {
         out += " (floor)";
     }
-    return out;
+    return out + ".";
+}
+
+std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& sites, const LandMoodIndex& moods,
+                              const RoadIndex& /*roads*/, const history::LoadedHistory& /*history*/,
+                              const CreaturePlaceRow& place) {
+    return creature_why_text(creatures, sites, moods, place);
 }
 
 }  // namespace worldgen::inspect

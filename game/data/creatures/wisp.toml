@@ -10,6 +10,6 @@ group_min = 2
 group_max = 6
 places = [
     { anchor = "wild", weight = 500, biomes = ["fen", "marsh"], min_cells = 64 },
-    { anchor = "wild", weight = 400, mood = "enchanted", focus = "spring", min_cells = 1 },
+    { anchor = "heart", weight = 500, mood = "enchanted", focus = "spring" },
     { anchor = "crossing", weight = 200, biomes = ["fen", "marsh"] },
 ]

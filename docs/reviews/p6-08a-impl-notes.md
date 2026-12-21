@@ -66,3 +66,50 @@ All pin something this stage changes by design; no golden file was edited.
 - Viewer point 2: `CreatureIndex::load` reloads the land moods only when no `LandMoodIndex` is given (a given one has run `land_mood_tables_problem` in its own load).
 - Viewer point 5: spec 14.3 says `<plural, or name when count 1>` and nothing about case; the kind's name is capitalised in the data (`Barrow wight`), so `1 Forsaken warden` follows the spec. Unchanged.
 - Gate (`linux-gcc-release`): build, lint clean; `ctest -R 'creatures|moods|markers|golden|partition'` 32 of 32 passed; seeds 0 to 4 at 1024: `hash --detail`, `report` and `report --history --level full` byte-identical before and after. `render --markers` of seed 0 differs at years 0 and 3000 (creatures not yet shown) and is identical at the end year 6000; no marker golden moved.
+
+## r2 (spec r2, generator 0.57.0, schema 33 with two new columns)
+
+Built: C8 to C14 and the corrupted floor C15 (`moods.cpp`, LD6, LD7); hearts as anchor 15 with pass H and the `sources` filter; the friendly cap and floor (`friendly_min` 1, `friendly_max` 2, criterion 0, CP9); `creature_kind.quest` and `creature_rule.sources`; `firebird` and `spring_nymph`; table 11.1a; T26 `creature_sought` (entity type 13) with `hooks` moved last (in-run rows `creature_kinds()` and `creature_places()` of `StageContext`; hooks refuses to run when creatures did not run in the same run); H2 to 26 templates, H4 type 13 and the place cell for site 0, H6 and H8 through `run_hooks`; the why text of 14.3 with names resolved at `CreatureIndex::load`; `report --creatures` (`creatures_listing`); report v16 lines `by_source` (26), `curse_unplaced`, `court_unplaced`, `corrupt_floor`, `by_role` (6), `by_anchor` (15), `mines_empty` and `lairs_empty` as eligible-empty/eligible/all-empty/all (eligibility through `derive::creature_eligibility`, no draw), `hearts`, `dwellers`, `friendly`; glyphs 34, 36, 37 by temper with outlines and the new mood tints (a = 4, hatch 8, edge ring 12 within cheb 2 with the luma contrast rule, core 12).
+
+### Readings
+
+- E-13. A floor candidate must serve a shortage that is still open (places, kinds, gentle or friendly) when it is chosen; the friendly criterion ranks first while friendly places are below `friendly_min`.
+- E-14. Section 28 point 6: `rock`, `plans`, `moods` and `creatures` read no hooks table (checked by grep of their sources and of `derived_world.cpp`); moving `hooks` last changes no input of templates 1 to 25.
+- E-15. Section 28 point 5, checked on generated worlds: a P5-11a corrupted sack cites the 117 through `event_cause` (seeds 1 and 3: two each), a Butcher's battle cites the 118 (C9 rows in 19 of seeds 0 to 99), and every 117 of a ruler carries `deed` (seeds 1 and 3: 5 of 5, 2 of 2). The readings hold.
+- E-16. T26's `holds` set (H6) records a dropped place (N = 0) with its own event, so a hand-made row for it fails H8, not H6.
+- E-17. `mines_empty` and `lairs_empty` count an eligible dungeon once even when it has two eligible anchors (mine and lair).
+- E-18. The 4-argument `creature_why_text` is the real one (the phrases are precomputed at load); the 6-argument form delegates to it, so the viewer's calls are unchanged. `creatures_listing` passes empty stand-in indices.
+- E-19. `GLYPH_CREATURE` is kept as an alias of `GLYPH_CREATURE_HOSTILE` (34) for the viewer.
+
+### Identity (seeds 0 to 4 at 1024 against 3dabe7fa with its own data root)
+
+Every `hash --detail` line equal but `file`, `schema`, `table meta`, the four creature and mood tables and the four hooks tables; the full history report equal but `generator_version`; every row of `quest_template` and `quest_template_param` of templates 1 to 25, of `quest_hook` and `quest_hook_param` of templates 1 to 25 and of `chronicle` equal; T26 rows 2, 1, 2, 2, 1 and no other new row; meta equal but `content_hash`, `stages`, `moods.*` and `creatures.*`. `--threads 1` equals the default (seed 3); clang-release equals gcc-release (seed 3).
+
+### Final data values (calibration, three sweeps of seeds 0 to 99)
+
+`fill_heart_enchanted` 650 (450); `tree_warden.world_max` 4 (6); `white_stag` places[1] weight 100 (200) and the heart rule 150 (300); `firebird` heart 1000 (500), shrine 1000 (300), wild 400 (100); `unicorn` hearts 300 (600) and 150 (300). Everything else as 11.1a, 11.2 and 11.3.
+
+### Targets (Base = r1 census of 200 worlds; A seeds 0 to 99; B 100 to 199)
+
+| Target | Base | A | B |
+| --- | --- | --- | --- |
+| CT3 poorest (places/kinds/gentle; floor) | | 29/13/15; 0% | 24/13/11; 0% |
+| CT4 kinds median; max kind share | 17; 176 | 20; 102 (carrion crow) MISS | 19; 97 |
+| CT5 eligible mines/lairs empty; occupied | -; 537 | 101/211; 546 MISS | 125/231; 543 MISS |
+| CT6 undead places; dungeons undead | 247; - | 147; 144 | 149; 145 |
+| CT8 places/wild/heart medians | 51.5/21/- | 53/18/6 | 49/18/5 |
+| CT9 one/two friendly; floor worlds | 199/1 | 12/88 MISS (two above 75%); 0 | 11/89 MISS; 0 |
+| CT9 worlds per friendly kind (firebird, nymph, unicorn, stag) | | 10, 22, 67, 89 | 21, 25, 58, 85 |
+| CT11 foci/hallowed/corrupted covering a place | 1.6%/14%/- | 41.8%/88.4%/56.2% | 40.9%/89.3%/57.8% |
+| CT12 rare kinds (worlds of 100) | 22 to 35 of 200 | uni 67, warden 24, thorn 47, hound 47, shade 66, thrall 18 | 58, 19, 31, 42, 57, 11 |
+| CT13 bat count | 8 to 30 | 12 | 12 |
+| MT1 corrupted/enchanted/hallowed worlds | 155/200/199 of 200 | 100/100/100 | 100/100/99 |
+| MT3 least corrupted at E | 0 | 3 | 3 |
+| MT4 floor worlds; corrupted median | -; 3 | 2%; 12.5 | 6%; 11 |
+| C8..C14 worlds (A) | | 5, 19, 100, 25, 88, 71, 41 | 3, 9, 98, 23, 87, 57, 47 |
+
+Misses, reported and not chased (no rule change): CT9's share of worlds with two friendly places (88%, 89% against 25 to 75%) and the white stag in 85 to 89 of 100 worlds (against 30 to 130 of 200): the stag's enchanted wild rule (not †) finds a place in almost every world, and the friendly weights hardly move the share, since the cap of two is filled by whichever kinds are eligible; firebird in 10 of seeds 0 to 99 (21 of 100 to 199), limited by sacred shrines and old temples, every † weight at or near its top. CT5 occupied 546 and 543 per mille of all dungeons against 600 (the eligible empties are well inside 350). CT4: carrion crow 102 per mille on A, no † value bears on it. At 2048 (seeds 0 to 2): places median 170, hearts 20, friendly 2 in every world (all white stags), corrupted at E at least 9.
+
+Poorest world: A seed 25 (29 places, 17 kinds, 2 friendly, 70 moods, 4 corrupted); B seed 121 (24 places, 13 kinds, 1 friendly, 26 moods, 3 corrupted at E, the floor not applied).
+
+Test data roots edited (load only): `worldgen/tests/data/{geo,geo-small,ferry,hooks}/quest_hooks/creature_sought.toml` (new); `derive/moods.toml` and `derive/creatures.toml` of `geo`, `geo-small`, `ferry`, `marks`, `rock`, `rock/forced`, `rock/plain`, `routes`, `sites` (shipped copies); `ferry/creatures/` (shipped copy, with the two new kinds); `creatures/derive/moods.toml` (+5 fields, `corrupt_floor` 12), `creatures/derive/creatures.toml` (+5 fields), `creatures/creatures/glade_hart.toml` (`quest = "guide"`; the test writer owns the fixture's kinds).

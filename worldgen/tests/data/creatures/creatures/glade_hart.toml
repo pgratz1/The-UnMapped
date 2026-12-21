@@ -5,6 +5,7 @@ plural = "glade harts"
 noun = "a glade hart of the fae wood"
 nature = "fey"
 temper = "friendly"
+quest = "guide"
 might = 50
 group_min = 1
 group_max = 1

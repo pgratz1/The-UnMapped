@@ -8,7 +8,8 @@ temper = "hostile"
 might = 500
 group_min = 3
 group_max = 8
+world_max = 4
 places = [
     { anchor = "crossing", weight = 600 },
-    { anchor = "battlefield", weight = 400, biomes = ["fen", "marsh"], strength_min = 500 },
+    { anchor = "battlefield", weight = 200, biomes = ["fen", "marsh"], strength_min = 500 },
 ]

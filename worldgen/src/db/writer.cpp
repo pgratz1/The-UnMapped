@@ -1559,10 +1559,11 @@ void StageWriter::write_land_mood(const LandMoodTableRow& row) {
 void StageWriter::write_creature_kind(const CreatureKindTableRow& row) {
     require_open(state_, "write_creature_kind");
     require_next_id("write_creature_kind", "creature_kind", row.id, state_->history_keys.creature_kind);
-    const std::int64_t ints[6] = {row.nature, row.temper, row.might, row.group_min, row.group_max, row.world_max};
+    const std::int64_t ints[7] = {row.nature,    row.temper,    row.might, row.group_min,
+                                  row.group_max, row.world_max, row.quest};
     insert_row(state_->db.get(),
                "INSERT INTO creature_kind (id, key, name, plural, noun, nature, temper, might, group_min, group_max, "
-               "world_max) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11)",
+               "world_max, quest) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12)",
                6, ints,
                [&row](detail::Statement& stmt) {
                    int rc = stmt.bind_int64(1, row.id);
@@ -1580,14 +1581,14 @@ void StageWriter::write_creature_rule(const CreatureRuleTableRow& row) {
     require_open(state_, "write_creature_rule");
     const std::pair<std::int64_t, std::int64_t> key{row.kind, row.seq};
     require_next_pair("write_creature_rule", key, state_->history_keys.creature_rule);
-    const std::int64_t ints[17] = {row.kind,       row.seq,        row.anchor,     row.weight,     row.biomes,
+    const std::int64_t ints[18] = {row.kind,       row.seq,        row.anchor,     row.weight,     row.biomes,
                                    row.height_min, row.height_max, row.rock,       row.timber_min, row.water,
                                    row.mood,       row.focus,      row.camp,       row.profane,    row.prize,
-                                   row.strength_min, row.min_cells};
+                                   row.strength_min, row.min_cells, row.sources};
     insert_row(state_->db.get(),
                "INSERT INTO creature_rule (kind, seq, anchor, weight, biomes, height_min, height_max, rock, "
-               "timber_min, water, mood, focus, camp, profane, prize, strength_min, min_cells) VALUES (?1, ?2, ?3, "
-               "?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17)",
+               "timber_min, water, mood, focus, camp, profane, prize, strength_min, min_cells, sources) VALUES (?1, "
+               "?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18)",
                1, ints, NO_TEXT, "creature_rule row " + key_text(key));
     state_->history_keys.creature_rule = key;
 }

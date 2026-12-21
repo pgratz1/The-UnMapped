@@ -27,6 +27,7 @@
 #include "worldgen/derive/places.hpp"
 #include "worldgen/derive/sites.hpp"
 #include "worldgen/history/event_catalogue.hpp"
+#include "worldgen/stages/creatures.hpp"
 #include "worldgen/stages/hooks.hpp"
 #include "worldgen/stages/sites.hpp"
 
@@ -423,6 +424,8 @@ void check_hooks_input(const HooksInput& in) {
     require_order(in.spellbooks, "spellbook", true, id);
     require_order(in.event_values, "event_value", true,
                   [](const db::EventValueRow& r) { return std::make_pair(r.event, r.seq); });
+    require_order(in.creature_kinds, "creature_kind", true, id);    // [r2] P6-08a 12a.1
+    require_order(in.creature_places, "creature_place", true, id);
 }
 
 namespace hooks_detail {
@@ -575,18 +578,68 @@ std::vector<Candidate> keep_capped(std::vector<Candidate> cands, std::int64_t ca
     return beyond;
 }
 
+// [r2] P6-08a 12a.2: T26, after the floor and outside its counts. One
+// candidate per place of a friendly kind, ascending id (the rank); the giver
+// N(cell, 0) with fallback 0 (N = 0: skipped); the event the place's, else
+// the giver's founding; kept up to the cap, the rest counted in capped.
+void creature_sought(const HookFacts& f, std::int64_t cap, HooksRun& out, std::vector<Candidate>& rows) {
+    HooksResult& r = out.result;
+    std::int64_t kept = 0;
+    for (const db::CreaturePlaceTableRow& p : f.in.creature_places) {  // ascending id
+        const db::CreatureKindTableRow* k = by_id(f.in.creature_kinds, p.kind);
+        if (k == nullptr) {
+            fail("creature place p" + num(p.id) + " names a missing kind " + num(p.kind));
+        }
+        if (k->temper != 3) {
+            continue;
+        }
+        Candidate c;
+        c.templ = HOOK_TEMPLATE_CREATURE;
+        c.target_type = HOOK_TYPE_CREATURE;
+        c.target_id = p.id;
+        c.place = p.site != 0 ? f.site_place(p.site) : Place{0, 0, p.region, p.x, p.y};
+        const std::int64_t n = f.nearest_town(Place{0, 0, p.region, p.x, p.y}, 0);
+        if (n == 0) {
+            out.holds[HOOK_TEMPLATE_CREATURE].emplace(c.target_type, c.target_id, p.event);
+            ++r.skipped;
+            continue;
+        }
+        c.giver_type = T_SETTLEMENT;
+        c.giver_id = n;
+        c.fallback = 0;
+        c.event = p.event;
+        if (c.event == 0) {
+            c.event = by_id(f.in.settlements, n)->founding_event;
+        }
+        const db::EventRow* e = f.event(c.event);
+        if (e == nullptr) {
+            fail("creature place p" + num(p.id) + ": event " + num(c.event) + " is missing");
+        }
+        c.year = e->year;
+        c.params = {p.kind, k->quest, p.mood, p.site};
+        c.rank = {p.id, 0, 0};
+        out.holds[HOOK_TEMPLATE_CREATURE].emplace(c.target_type, c.target_id, c.event);
+        if (kept >= cap) {
+            ++r.capped;
+            continue;
+        }
+        ++kept;
+        rows.push_back(std::move(c));
+    }
+}
+
 }  // namespace
 
 HooksRun run_hooks(const HookFacts& f, std::span<const db::ChronicleRow> chronicles, const HooksTuning& t) {
     HooksRun out;
     HooksResult& r = out.result;
     if (f.in.templates.size() != static_cast<std::size_t>(HOOK_TEMPLATE_COUNT)) {
-        fail("the template data holds " + num(static_cast<std::int64_t>(f.in.templates.size())) + " templates, not 25");
+        fail("the template data holds " + num(static_cast<std::int64_t>(f.in.templates.size())) + " templates, not 26");
     }
     const auto cap_of = [&f](int n) { return f.in.templates[static_cast<std::size_t>(n - 1)].cap; };
     std::vector<Candidate> rows;
     std::map<std::int64_t, std::int64_t> named;  // P6-07b 6.4: faction -> regular rows naming it
-    for (int n = 1; n < HOOK_TEMPLATE_COUNT; ++n) {  // 1 to 24, each capped as soon as complete
+    for (int n = 1; n < 25; ++n) {  // 1 to 24, each capped as soon as complete
         TemplateRun run = template_candidates(f, n, t, chronicles, rows);
         r.skipped += run.skipped;
         out.holds[n] = std::move(run.holds);
@@ -693,6 +746,7 @@ HooksRun run_hooks(const HookFacts& f, std::span<const db::ChronicleRow> chronic
         }
         r.floor_short = std::max<std::int64_t>(0, t.floor_hooks - static_cast<std::int64_t>(rows.size()));
     }
+    creature_sought(f, cap_of(HOOK_TEMPLATE_CREATURE), out, rows);
     // 9.2: ascending (template, target_type, target_id, giver_type, giver_id), ids from 1.
     std::stable_sort(rows.begin(), rows.end(), [](const Candidate& a, const Candidate& b) {
         return std::make_tuple(a.templ, a.target_type, a.target_id, a.giver_type, a.giver_id) <
@@ -948,6 +1002,12 @@ void run_hooks(StageContext& context) {
     in.spellbooks = context.spellbooks();
     in.resting = resting;
     in.templates = templates;
+    // [r2] P6-08a 12a.1: hooks runs last, after creatures, in the same run.
+    if (!context.stage_ran(CREATURES_STAGE)) {
+        derive::hooks_detail::fail("input precondition: stage creatures did not run in this run");
+    }
+    in.creature_kinds = context.creature_kinds();
+    in.creature_places = context.creature_places();
     const derive::hooks_detail::HookFacts facts(in);
     const derive::ChroniclesResult ch = derive::hooks_detail::chronicles_of(facts, t);
     const derive::HooksResult hk = derive::hooks_detail::run_hooks(facts, ch.rows, t).result;

@@ -73,6 +73,11 @@ constexpr std::array<FieldDef, MOODS_FIELD_COUNT> FIELDS = {{
     {{"temple_unit", 1, 100000}, &MoodsTuning::temple_unit},
     {{"temple_max", 1, 128}, &MoodsTuning::temple_max},
     {{"bless_radius", 1, 64}, &MoodsTuning::bless_radius},
+    {{"dark_temple_years", 1, 12000}, &MoodsTuning::dark_temple_years},
+    {{"profane_radius", 1, 64}, &MoodsTuning::profane_radius},
+    {{"curse_radius", 1, 64}, &MoodsTuning::curse_radius},
+    {{"court_radius", 1, 64}, &MoodsTuning::court_radius},
+    {{"corrupt_floor", 0, 64}, &MoodsTuning::corrupt_floor},
 }};
 
 std::array<DeriveField, MOODS_FIELD_COUNT> make_fields() {
@@ -84,10 +89,19 @@ std::array<DeriveField, MOODS_FIELD_COUNT> make_fields() {
 }
 
 constexpr std::array<std::string_view, 3> MOOD_WORDS = {"corrupted", "enchanted", "hallowed"};
-constexpr std::array<std::string_view, 18> SOURCE_WORDS = {
+constexpr std::array<std::string_view, 26> SOURCE_WORDS = {
     "blight",       "horror's land", "dark sanctum", "hold lost",     "cursed relic", "cursed relic at rest",
     "restless dead", "fae wood",     "fae town",     "fae refuge",    "tower",        "relic at rest",
-    "ring",         "grove",         "spring",       "sacred shrine", "old temple",   "blessing"};
+    "ring",         "grove",         "spring",       "sacred shrine", "old temple",   "blessing",
+    "dark sack",    "butcher's field", "overrun",    "dark temple",   "profane shrine", "curse",
+    "dark court",   "lingering evil"};
+// [r2] 10.2: the source keys, codes 1 to 26.
+constexpr std::array<std::string_view, 26> SOURCE_KEYS = {
+    "blight",       "horror_land",   "dark_sanctum", "hold_lost",     "cursed_relic", "cursed_relic_rest",
+    "restless_dead", "fae_wood",     "fae_town",     "fae_refuge",    "tower",        "fair_relic",
+    "ring",         "grove",         "spring",       "sacred_shrine", "old_temple",   "blessing",
+    "dark_sack",    "butcher_field", "overrun",      "dark_temple",   "profane_shrine", "curse",
+    "dark_court",   "lingering_evil"};
 
 std::int64_t isq(std::int64_t v) {
     return checked_mul(v, v);
@@ -104,6 +118,9 @@ std::int64_t mood_of_source(std::int64_t source) noexcept {
     }
     if (source >= 16 && source <= 18) {
         return MOOD_HALLOWED;
+    }
+    if (source >= MOOD_SRC_DARK_SACK && source <= MOOD_SRC_LINGERING) {
+        return MOOD_CORRUPTED;
     }
     return 0;
 }
@@ -201,9 +218,12 @@ MoodsMeta moods_meta_from(const MetaTextFn& meta) {
         r.bad_key = std::string(MOODS_META_PREFIX) + first;
         return r;
     }
-    const std::string keys[2] = {std::string(MOODS_META_FOCI_SHORT), std::string(MOODS_META_BLESS_UNPLACED)};
-    std::int64_t* const into[2] = {&r.foci_short, &r.bless_unplaced};
-    for (std::size_t i = 0; i < 2; ++i) {
+    const std::string keys[6] = {std::string(MOODS_META_FOCI_SHORT),     std::string(MOODS_META_BLESS_UNPLACED),
+                                 std::string(MOODS_META_CURSE_UNPLACED), std::string(MOODS_META_COURT_UNPLACED),
+                                 std::string(MOODS_META_FLOOR_ADDED),    std::string(MOODS_META_FLOOR_SHORT)};
+    std::int64_t* const into[6] = {&r.foci_short,     &r.bless_unplaced,      &r.curse_unplaced,
+                                   &r.court_unplaced, &r.corrupt_floor_added, &r.corrupt_floor_short};
+    for (std::size_t i = 0; i < 6; ++i) {
         const std::optional<std::int64_t> v = parse_meta_integer(meta(keys[i]));
         if (!v || *v < 0) {
             r.bad_key = keys[i];
@@ -265,6 +285,15 @@ std::string_view mood_source_word_of(std::int64_t source) noexcept {
                                                       : std::string_view{};
 }
 
+std::string_view mood_source_key_of(std::int64_t source) noexcept {
+    return source >= 1 && source <= MOOD_SOURCE_COUNT ? SOURCE_KEYS[static_cast<std::size_t>(source - 1)]
+                                                      : std::string_view{};
+}
+
+const std::array<std::string_view, 26>& mood_source_keys() noexcept {
+    return SOURCE_KEYS;
+}
+
 // --- 4: the rules ----------------------------------------------------------------------------
 
 namespace {
@@ -291,6 +320,8 @@ public:
         temples();
         blessings();
         foci();
+        dark_courts();
+        corrupt_floor();
         return finish();
     }
 
@@ -302,6 +333,7 @@ private:
     std::vector<std::int64_t> fae_;
     std::vector<Intent> out_;
     std::int64_t foci_short_ = 0, bless_unplaced_ = 0;
+    std::int64_t curse_unplaced_ = 0, court_unplaced_ = 0, floor_added_ = 0, floor_short_ = 0;  // [r2]
     std::vector<std::size_t> wood_rows_;  // indices of N1 intents, ascending region
 
     [[nodiscard]] std::int64_t region_at(std::int64_t x, std::int64_t y) const {
@@ -363,11 +395,56 @@ private:
         return *s;
     }
 
-    // C1 to C5 and N3: the land marks of sources M11 to M15 and M9.
+    // [r2] 2 "cites": some event_cause row (event, y) has y of kind k.
+    [[nodiscard]] bool cites(std::int64_t event, std::int64_t kind) const {
+        if (kind <= 0) {
+            return false;
+        }
+        const auto [lo, hi] = marks_detail::event_range(in_.history->event_causes, event);
+        for (std::size_t i = lo; i < hi; ++i) {
+            const db::EventRow* c = facts_.event(in_.history->event_causes[i].cause);
+            if (c != nullptr && c->kind == kind) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    [[nodiscard]] static std::int64_t kind_id(std::string_view key) {
+        const history::KindDef* k = history::compiled_event_catalogue().find(key);
+        return k != nullptr ? k->id : 0;
+    }
+
+    // [r2] A mark promoted to a corrupted row (C8, C9, C10, C15): its point,
+    // or its region when the mark is a whole-region mark.
+    void mark_row(std::int64_t source, const db::LandMarkTableRow& r) {
+        if (r.radius == 0) {
+            region_row(source, r.region, 0, r.year, r.event, r.id, r.strength);
+        } else {
+            point(source, r.x, r.y, r.radius, 0, r.year, std::nullopt, r.event, r.id, r.strength, 0);
+        }
+    }
+
+    // C1 to C5 and N3: the land marks of sources M11 to M15 and M9; [r2] C8
+    // to C10 from M4, M1 and M7.
     void marks() {
+        const std::int64_t k117 = kind_id("artifact_corrupted"), k118 = kind_id("bearer_corrupted");
         for (const MarkIntent& m : in_.marks) {
             const db::LandMarkTableRow& r = m.row;
             switch (m.source) {
+                case SOURCE_M4:
+                    if (cites(r.event, k117)) {
+                        mark_row(MOOD_SRC_DARK_SACK, r);
+                    }
+                    break;
+                case SOURCE_M1:
+                    if (cites(r.event, k118)) {
+                        mark_row(MOOD_SRC_BUTCHER, r);
+                    }
+                    break;
+                case SOURCE_M7:
+                    mark_row(MOOD_SRC_OVERRUN, r);
+                    break;
                 case SOURCE_M11: {
                     const std::int64_t s = r.strength;
                     if (s < 1 || s > 3) {
@@ -547,7 +624,8 @@ private:
         }
     }
 
-    // H1: shrines marked by a good god, not profane.
+    // H1: shrines marked by a good god, not profane; [r2] C12: shrines
+    // marked profane or by an evil god.
     void shrines() {
         for (const db::SiteRow& s : in_.history->sites) {
             if (s.kind != 5) {
@@ -558,8 +636,13 @@ private:
                 continue;
             }
             const std::int64_t god = facts_.role_first(*e, "actor");
-            if (god == 0 || marks_detail::by_id(in_.history->gods, god) == nullptr || facts_.camp(god) != 0 ||
-                facts_.value(*e, "profane") != 0) {
+            const bool known = god != 0 && marks_detail::by_id(in_.history->gods, god) != nullptr;
+            const std::int64_t profane = facts_.value(*e, "profane");
+            if (profane == 1 || (known && facts_.camp(god) == 2)) {  // [r2] C12
+                point(MOOD_SRC_PROFANE_SHRINE, s.x, s.y, t_.profane_radius, 0, s.origin_year, std::nullopt,
+                      s.origin_event, s.id, 0, 0);
+            }
+            if (!known || facts_.camp(god) != 0 || profane != 0) {
                 continue;
             }
             point(MOOD_SRC_SHRINE, s.x, s.y, t_.shrine_radius, 0, s.origin_year, std::nullopt, s.origin_event, s.id,
@@ -576,17 +659,19 @@ private:
         return f != nullptr ? f->god : 0;
     }
 
-    // H2: old temples of a god not evil.
+    // H2: old temples of a god not evil; [r2] C11: of an evil god.
     void temples() {
         for (const db::SiteRow& s : in_.history->sites) {
             if (s.kind != 6) {
                 continue;
             }
             const std::int64_t span = s.ended_year.value_or(in_.end_year) - s.origin_year;
-            if (span < t_.temple_years || facts_.camp(cult_god(s)) == 2) {
+            const bool evil = facts_.camp(cult_god(s)) == 2;
+            const std::int64_t need = evil ? t_.dark_temple_years : t_.temple_years;
+            if (span < need) {
                 continue;
             }
-            const std::int64_t from = s.origin_year + t_.temple_years;
+            const std::int64_t from = s.origin_year + need;
             std::optional<std::int64_t> to;
             if (s.ended_year && s.ending == 8) {
                 to = s.ended_year;
@@ -594,8 +679,9 @@ private:
             if (to && *to <= from) {
                 continue;  // reading E-4
             }
-            point(MOOD_SRC_TEMPLE, s.x, s.y, mark_radius(t_.temple_base, t_.temple_unit, t_.temple_max, span), 0,
-                  from, to, s.origin_event, s.id, span, 0);
+            point(evil ? MOOD_SRC_DARK_TEMPLE : MOOD_SRC_TEMPLE, s.x, s.y,
+                  mark_radius(t_.temple_base, t_.temple_unit, t_.temple_max, span), 0, from, to, s.origin_event, s.id,
+                  span, 0);
         }
     }
 
@@ -662,39 +748,114 @@ private:
         return s;
     }
 
-    // H3: blessings by a god not evil, at a place (lead ruling L-2: the
+    // The capital of civ at year y when it stood then (2), else null.
+    [[nodiscard]] const db::SettlementRow* standing_capital(
+        std::span<const std::pair<std::int64_t, CapitalEntry>> capitals, std::int64_t civ, std::int64_t year) const {
+        const std::int64_t cap = civ > 0 ? capital_at(capitals, civ, year) : 0;
+        const db::SettlementRow* c = cap > 0 ? marks_detail::by_id(in_.history->settlements, cap) : nullptr;
+        if (c != nullptr && c->founded_year <= year && !(c->ruined_year && *c->ruined_year < year)) {
+            return c;
+        }
+        return nullptr;
+    }
+
+    // 4.5 (lead ruling L-2): the place of a blessing or [r2] a curse: the
     // settlement column, else the first settlement participant, else the
-    // blessed realm's capital at the event's year when it stood then).
+    // named realm's capital at the event's year when it stood then.
+    [[nodiscard]] const db::SettlementRow* divine_place(
+        const db::EventRow& e, std::span<const std::pair<std::int64_t, CapitalEntry>> capitals) const {
+        const std::int64_t sid = e.settlement > 0 ? e.settlement : facts_.role_first(e, "settlement");
+        if (sid > 0) {
+            return marks_detail::by_id(in_.history->settlements, sid);
+        }
+        return standing_capital(capitals, facts_.role_first(e, "civilization"), e.year);
+    }
+
+    // H3: blessings by a god not evil, at a place; [r2] C13: curses by an
+    // evil god, by the same rule.
     void blessings() {
-        const history::KindDef* k = history::compiled_event_catalogue().find("divine_bless");
-        if (k == nullptr) {
+        const std::int64_t k_bless = kind_id("divine_bless"), k_curse = kind_id("divine_curse");
+        const std::vector<std::pair<std::int64_t, CapitalEntry>> capitals = capital_entries();
+        for (const db::EventRow& e : in_.history->events) {
+            const bool bless = k_bless > 0 && e.kind == k_bless;
+            const bool curse = k_curse > 0 && e.kind == k_curse;
+            if (!bless && !curse) {
+                continue;
+            }
+            const bool evil = facts_.camp(facts_.role_first(e, "actor")) == 2;
+            if (bless == evil) {
+                continue;  // a blessing by an evil god, a curse by one not evil
+            }
+            const db::SettlementRow* s = divine_place(e, capitals);
+            if (s == nullptr) {
+                ++(bless ? bless_unplaced_ : curse_unplaced_);
+                continue;
+            }
+            point(bless ? MOOD_SRC_BLESSING : MOOD_SRC_CURSE, s->x, s->y, bless ? t_.bless_radius : t_.curse_radius,
+                  0, e.year, std::nullopt, e.id, e.id, 0, 0);
+        }
+    }
+
+    // [r2] C14: a ruler's corruption with its dark deed, at the realm's
+    // capital at the event's year when it stood then.
+    void dark_courts() {
+        const std::int64_t k117 = kind_id("artifact_corrupted");
+        if (k117 <= 0) {
             return;
         }
         const std::vector<std::pair<std::int64_t, CapitalEntry>> capitals = capital_entries();
         for (const db::EventRow& e : in_.history->events) {
-            if (e.kind != k->id) {
+            if (e.kind != k117 || facts_.value(e, "deed") < 1) {
                 continue;
             }
-            const std::int64_t god = facts_.role_first(e, "actor");
-            if (facts_.camp(god) == 2) {
-                continue;
-            }
-            std::int64_t sid = e.settlement > 0 ? e.settlement : facts_.role_first(e, "settlement");
-            if (sid <= 0) {
-                const std::int64_t civ = facts_.role_first(e, "civilization");
-                const std::int64_t cap = civ > 0 ? capital_at(capitals, civ, e.year) : 0;
-                const db::SettlementRow* c = cap > 0 ? marks_detail::by_id(in_.history->settlements, cap) : nullptr;
-                if (c != nullptr && c->founded_year <= e.year && !(c->ruined_year && *c->ruined_year < e.year)) {
-                    sid = cap;
-                }
-            }
-            const db::SettlementRow* s = sid > 0 ? marks_detail::by_id(in_.history->settlements, sid) : nullptr;
+            const db::SettlementRow* s = standing_capital(capitals, facts_.role_first(e, "civilization"), e.year);
             if (s == nullptr) {
-                ++bless_unplaced_;
+                ++court_unplaced_;
                 continue;
             }
-            point(MOOD_SRC_BLESSING, s->x, s->y, t_.bless_radius, 0, e.year, std::nullopt, e.id, e.id, 0, 0);
+            point(MOOD_SRC_DARK_COURT, s->x, s->y, t_.court_radius, 0, e.year, std::nullopt, e.id, e.id, 0, 0);
         }
+    }
+
+    // [r2] 4.8: the corrupted floor (no draw).
+    void corrupt_floor() {
+        std::int64_t k = 0;
+        std::vector<std::int64_t> used;  // causes of C8, C9 (marks)
+        for (const Intent& i : out_) {
+            if (i.row.mood == MOOD_CORRUPTED && land_mood_holds(i.row, in_.end_year)) {
+                ++k;
+            }
+            if (i.row.source == MOOD_SRC_DARK_SACK || i.row.source == MOOD_SRC_BUTCHER) {
+                used.push_back(i.row.cause);
+            }
+        }
+        std::stable_sort(used.begin(), used.end());
+        if (k >= t_.corrupt_floor) {
+            return;
+        }
+        struct Pooled {
+            std::int64_t cls = 0, strength = 0, id = 0;
+            const db::LandMarkTableRow* row = nullptr;
+        };
+        std::vector<Pooled> pool;
+        for (const MarkIntent& m : in_.marks) {
+            const std::int64_t cls = m.source == SOURCE_M4 ? 0 : (m.source == SOURCE_M6 ? 1 : (m.source == SOURCE_M1 ? 2 : -1));
+            if (cls < 0 || moods_detail::contains(used, m.row.id)) {
+                continue;
+            }
+            pool.push_back(Pooled{cls, m.row.strength, m.row.id, &m.row});
+        }
+        std::stable_sort(pool.begin(), pool.end(), [](const Pooled& a, const Pooled& b) {
+            return std::make_tuple(a.cls, -a.strength, a.id) < std::make_tuple(b.cls, -b.strength, b.id);
+        });
+        std::size_t next = 0;
+        while (k < t_.corrupt_floor && next < pool.size()) {
+            mark_row(MOOD_SRC_LINGERING, *pool[next].row);
+            ++next;
+            ++floor_added_;
+            ++k;
+        }
+        floor_short_ = t_.corrupt_floor - k > 0 ? t_.corrupt_floor - k : 0;
     }
 
     // 4.4: the foci of each fae wood, ascending region.
@@ -838,6 +999,10 @@ private:
         }
         r.foci_short = foci_short_;
         r.bless_unplaced = bless_unplaced_;
+        r.curse_unplaced = curse_unplaced_;
+        r.court_unplaced = court_unplaced_;
+        r.corrupt_floor_added = floor_added_;
+        r.corrupt_floor_short = floor_short_;
         return r;
     }
 };
@@ -955,6 +1120,10 @@ void run_moods(StageContext& context) {
     }
     context.set_meta_integer(derive::MOODS_META_FOCI_SHORT, out.foci_short);
     context.set_meta_integer(derive::MOODS_META_BLESS_UNPLACED, out.bless_unplaced);
+    context.set_meta_integer(derive::MOODS_META_CURSE_UNPLACED, out.curse_unplaced);
+    context.set_meta_integer(derive::MOODS_META_COURT_UNPLACED, out.court_unplaced);
+    context.set_meta_integer(derive::MOODS_META_FLOOR_ADDED, out.corrupt_floor_added);
+    context.set_meta_integer(derive::MOODS_META_FLOOR_SHORT, out.corrupt_floor_short);
 }
 
 }  // namespace worldgen::stages

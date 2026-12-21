@@ -8,7 +8,8 @@ temper = "hostile"
 might = 600
 group_min = 1
 group_max = 3
+world_max = 5
 places = [
     { anchor = "barrow", weight = 600, strength_min = 400 },
-    { anchor = "tomb", weight = 300 },
+    { anchor = "tomb", weight = 150 },
 ]

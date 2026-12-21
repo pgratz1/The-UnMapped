@@ -719,6 +719,7 @@ struct CreatureKindTableRow {
     std::int64_t id = 0;
     std::string key, name, plural, noun;
     std::int64_t nature = 0, temper = 0, might = 0, group_min = 0, group_max = 0, world_max = 0;
+    std::int64_t quest = 0;  // P6-08a r2 13.1
 
     friend bool operator==(const CreatureKindTableRow&, const CreatureKindTableRow&) = default;
 };
@@ -726,6 +727,7 @@ struct CreatureRuleTableRow {
     std::int64_t kind = 0, seq = 0, anchor = 0, weight = 0, biomes = 0, height_min = 0, height_max = 0, rock = 0,
                  timber_min = 0, water = 0, mood = 0, focus = 0, camp = 0, profane = 0, prize = 0, strength_min = 0,
                  min_cells = 0;
+    std::int64_t sources = 0;  // P6-08a r2 13.1
 
     friend bool operator==(const CreatureRuleTableRow&, const CreatureRuleTableRow&) = default;
 };

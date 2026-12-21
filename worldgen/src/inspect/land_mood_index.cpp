@@ -63,6 +63,10 @@ std::string_view mood_source_word(int source) noexcept {
     return derive::mood_source_word_of(source);
 }
 
+std::string_view mood_source_key(int source) noexcept {
+    return derive::mood_source_key_of(source);
+}
+
 db::Result<LandMoodIndex> LandMoodIndex::load(const db::WorldReader& world, const history::LoadedHistory* history,
                                               const SiteIndex* /*sites*/, const LandMarkIndex* /*marks*/) {
     try {
