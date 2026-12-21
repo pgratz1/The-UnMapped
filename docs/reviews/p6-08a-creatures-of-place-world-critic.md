@@ -53,3 +53,44 @@ Not yet good to merge as a showcase of Paul's request: the machinery is sound (n
 2. The faerie wood of seed 39 east: `crop-w39-east.png` (teal hatched wood, purple faerie towns, veil ring, foci).
 3. The fae wood round a lake in seed 58: `crop-w58-fae-wood.png`.
 4. As a counter-example of the glyph problem: `crop-w39-north.png` against `crop-w39-north-nocreat.png`.
+
+## Second read (r2)
+
+Date 2026-12-21, generator at spec r2. Worlds: seeds 0 to 7, 100 to 107, and the poorest 25 and 121 at 1024, under `~/.cache/the-unmapped/out/p6-08a/critic-r2/` (`w<seed>.db`, `.creat.txt` = `report --creatures`, `.report.txt`, `.hist.txt`; maps `w0`, `w3`, `w25`, `w102`, `w105`, `w121` `.map.png`; scale-4 `w0.s4.png` and crops `g-*.png`). The creatures report now prints one line per place with its why. The CLI prints no hook text, so T26 is judged from the `quest_hook` rows and the spec's template.
+
+### Verdict
+Good to merge. Every one of F1 to F8 is answered or reduced to a note; the new findings below are small and none needs a rule change before merge.
+
+### Status of F1 to F8
+- F1 (rare kinds absent): fixed. Over 18 worlds: unicorn 7, firebird 8, nymph 12 (plus walking thorn, shade 23, blight hound 19, hydra 5). Barrow wight and ghoul are no longer 29%: ghouls 84 and wights 85 of about 1,000 places, behind great bats 98 and carrion crows 100 (see G2).
+- F2 (moods without creatures): fixed for hearts. Every enchanted grove, ring or spring that holds a friendly creature names it; hallowed shrines hold firebirds; corrupted sanctums and cursed relics hold shades and hounds.
+- F3 (one friendly per world): fixed, deliberately: exactly 2 in all 18 worlds (`by_temper` last field), rare, as Paul decided.
+- F4 (corrupted ground missing): fixed. `by_mood` first field is 3 to 45 (median 13); 18 of 18 worlds have more corrupted rows than friendly creatures (poorest: seed 121, 3; seed 25, 4). Corrupt floor needed in 1 world (seed 121).
+- F5 (glyphs): fixed. In `g-stag-w0.png` the friendly glyph is a bright green diamond with a white rim, readable on forest and clearly unlike the orange wary triangle; hostile marks are dark crosses. At full-map scale (`w0.map.png`) the green diamonds are small but findable, the orange triangles are plentiful.
+- F6 (why text): fixed. Lines now read `A firebird of the hallowed ground (friendly), on hallowed ground of the sacred shrine in Central Moor.` and `6 blight hounds (hostile), in the den in Brinemouth Forest, on corrupted ground (cursed relic), after a host of the restless dead.` Singular and plural are cased right and the noun is used; no "the the" and no doubled spaces in 18 files.
+- F7 (stacked crags): not looked at again; minor, unchanged in kind.
+- F8 (late woods): note only, unchanged; friendly creatures live in woods of year 4100 to 5500.
+
+### (a) Corrupted ground
+Seed 0 has 8 corrupted rows, from sources 21 and 23, all radius 3 to 5 cells, dated 2071 to 5870 and each citing an event. The creatures on them carry the cause in brackets (`blight`, `overrun`, `profane shrine`, `cursed relic`, `dark sanctum`, `horror's land`): every one of the 23 corrupted lines I grepped names a cause. Where it lies makes sense (fallen fortresses after an overrun, shrines, wilds on a blight).
+
+### (b) Friendly creatures and T26
+Rare and reasoned: unicorn at a fae grove, white stag at a fae ring, nymph at a fae spring, firebird at a hallowed shrine. T26 has exactly 2 hooks in 18 of 18 worlds, one per friendly place, giver the nearest standing town (20 to 48 cells away in seeds 0, 25, 121), reason from the creature's kind, year taken from the place's event. The structure is what a player needs (who, what, where, why), but I could not read the sentence: it is runtime or viewer text.
+
+### (c) Variety
+Friendly kinds over 36 creatures: nymph 12, firebird 8, stag 9, unicorn 7, no kind dominates. Hostile and wary rosters still lean on bats and crows (about 20% of all places), see G2.
+
+### (d) Poorest worlds
+Seed 25: 28 places, 13 wary, 4 corrupted rows, 2 friendly, 62 enchanted rows. Seed 121: 25 places, 3 corrupted rows. Neither is boring: the stag and nymph stand in the same fae wood, there are corrupted shades, and T26 gives two reasons to travel. They are still thin against 50 to 75 in the average world.
+
+### New findings
+- **G1. The two friendly creatures often share one wood.** Seeds 25, 105 and 121 put both in the same region (e.g. stag and nymph in The Torn Forest, 18 cells apart; one giver town for both in seed 121). Two hooks then send a player to one place. Suggest a minimum gap (`kind_gap_cells` 24 exists; apply it, or prefer different regions) when choosing the second.
+- **G2. Great bats and carrion crows are 20% of all places** (98 and 100 of about 1,000), as the old barrow wights were. Suggest a `world_max` of about 8 each.
+- **G3. A shade "of the dark sanctum" stands in fallen fortresses** (`on corrupted ground (overrun)`); noun and place disagree. The noun should follow the mood source or change to "of the dead".
+- **G4. Corrupted rows are tiny** (radius 3 to 5 cells in seed 0, small pink squares in `g-corrupt-w0.png`); the ground is real but barely visible at map scale. Not blocking.
+- **G5. Four friendly kinds only**, so seeds 0 and 100 to 107 repeat nymph/stag/firebird pairs; acceptable for now (Paul accepted the four reasons).
+
+### Images for Paul
+1. `/home/pgratz/.cache/the-unmapped/out/p6-08a/critic-r2/g-stag-w0.png` (friendly glyph in a fae wood)
+2. `/home/pgratz/.cache/the-unmapped/out/p6-08a/critic-r2/g-corrupt-w0.png` (corrupted ground, hostile crosses)
+3. `/home/pgratz/.cache/the-unmapped/out/p6-08a/critic-r2/w0.map.png` (whole-map read)
