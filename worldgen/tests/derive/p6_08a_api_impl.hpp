@@ -270,10 +270,15 @@ inline std::vector<std::string> index_kind_keys(const std::string& path) {
 }
 inline bool engine_covers(const p608a_f::MoodRow& m, std::int32_t x, std::int32_t y, const std::vector<I64>& region, const std::vector<I64>& biome,
                           const std::vector<I64>& woodland, std::int32_t n) {
-    std::vector<std::uint16_t> r(region.begin(), region.end());
+    // Element by element with a cast: MSVC refuses the implicit int64 narrowing of the iterator-pair constructor (C4244).
+    std::vector<std::uint16_t> r;
+    r.reserve(region.size());
+    for (const I64 v : region) r.push_back(static_cast<std::uint16_t>(v));
     // The engine reads woodland as a table by biome code (mood_woodland_table), the port per cell: build the table
     // from the cells (the test's grids give every woodland cell its own biome code).
-    std::vector<std::uint8_t> b(biome.begin(), biome.end()), w(256, 0);
+    std::vector<std::uint8_t> b, w(256, 0);
+    b.reserve(biome.size());
+    for (const I64 v : biome) b.push_back(static_cast<std::uint8_t>(v));
     for (std::size_t i = 0; i < woodland.size() && i < biome.size(); ++i) {
         if (woodland[i] != 0) w[static_cast<std::size_t>(biome[i]) & 255U] = 1;
     }
