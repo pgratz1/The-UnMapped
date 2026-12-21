@@ -442,7 +442,11 @@ void TerrainPreview::atmosphere_after_jump() {
 
 void TerrainPreview::mood_frame() {
     if (godot::Node3D* view = view_node(); view != nullptr && view->is_inside_tree()) {
-        mood_update(view->get_global_position(), false);
+        {
+            const CostSpan cs(this, terrain::Span::moods);  // V3D-16 5.4
+            mood_update(view->get_global_position(), false);
+        }
+        const CostSpan cs(this, terrain::Span::mist);
         wind_update(view->get_global_position());  // V3D-14 part 3: after the moods (the strength reads W')
         low_fog_update(view->get_global_position());
     }

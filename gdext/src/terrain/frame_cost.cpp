@@ -1,0 +1,603 @@
+#include "terrain/frame_cost.hpp"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+
+#include "terrain/weather.hpp"
+
+namespace unmapped::terrain {
+
+namespace {
+
+std::string num(std::uint64_t v) { return std::to_string(v); }
+
+std::vector<std::string> split_commas(const std::string& text) {
+    std::vector<std::string> out;
+    std::size_t a = 0;
+    for (;;) {
+        const std::size_t e = text.find(',', a);
+        out.push_back(text.substr(a, e == std::string::npos ? std::string::npos : e - a));
+        if (e == std::string::npos) {
+            break;
+        }
+        a = e + 1;
+    }
+    return out;
+}
+
+// A whole number in [lo, hi] (no sign for lo >= 0, no blanks, nothing after it).
+std::optional<int> whole(const std::string& s, int lo, int hi) {
+    if (s.empty() || s.size() > 9) {
+        return std::nullopt;
+    }
+    std::size_t i = 0;
+    const bool neg = s[0] == '-';
+    if (neg) {
+        i = 1;
+    }
+    if (i >= s.size()) {
+        return std::nullopt;
+    }
+    int v = 0;
+    for (; i < s.size(); ++i) {
+        if (s[i] < '0' || s[i] > '9') {
+            return std::nullopt;
+        }
+        v = v * 10 + (s[i] - '0');
+    }
+    v = neg ? -v : v;
+    if (v < lo || v > hi) {
+        return std::nullopt;
+    }
+    return v;
+}
+
+// A decimal number (digits, at most one point, an optional leading minus) in [lo, hi].
+std::optional<double> decimal(const std::string& s, double lo, double hi) {
+    if (s.empty() || s.size() > 16) {
+        return std::nullopt;
+    }
+    int points = 0;
+    int digits = 0;
+    for (std::size_t i = 0; i < s.size(); ++i) {
+        const char c = s[i];
+        if (c == '-' && i == 0) {
+            continue;
+        }
+        if (c == '.') {
+            ++points;
+            continue;
+        }
+        if (c < '0' || c > '9') {
+            return std::nullopt;
+        }
+        ++digits;
+    }
+    if (points > 1 || digits == 0) {
+        return std::nullopt;
+    }
+    const double v = std::strtod(s.c_str(), nullptr);
+    if (!(v >= lo && v <= hi)) {
+        return std::nullopt;
+    }
+    return v;
+}
+
+std::string conflict(const char* what, std::span<const char* const> conflicts, std::span<const std::string> given) {
+    for (const char* c : conflicts) {
+        for (const std::string& g : given) {
+            if (g == c) {
+                return std::string(what) + " cannot be combined with " + c;
+            }
+        }
+    }
+    return {};
+}
+
+template <typename T>
+T median_of(std::vector<T> v) {
+    if (v.empty()) {
+        return T{};
+    }
+    std::sort(v.begin(), v.end());
+    return v[(v.size() - 1) / 2];  // the lower median: a value that was measured
+}
+
+// Reads `c<q>k<kind>l<lod>` (cover) and returns the kind, or -1.
+int cover_kind(std::string_view name) {
+    if (name.empty() || name[0] != 'c') {
+        return -1;
+    }
+    std::size_t i = 1;
+    while (i < name.size() && name[i] >= '0' && name[i] <= '9') {
+        ++i;
+    }
+    if (i == 1 || i >= name.size() || name[i] != 'k') {
+        return -1;
+    }
+    ++i;
+    int kind = 0;
+    const std::size_t d0 = i;
+    while (i < name.size() && name[i] >= '0' && name[i] <= '9') {
+        kind = kind * 10 + (name[i] - '0');
+        ++i;
+    }
+    return i == d0 ? -1 : kind;
+}
+
+}  // namespace
+
+// --- 5.3 Classes -------------------------------------------------------------------------------
+
+const char* cost_class_name(CostClass c) noexcept {
+    const auto i = static_cast<std::size_t>(c);
+    return i < COST_CLASS_NAMES.size() ? COST_CLASS_NAMES[i] : "?";
+}
+
+std::optional<std::vector<CostClass>> parse_hide(const std::string& text) {
+    std::array<bool, COST_CLASS_COUNT> seen{};
+    for (const std::string& item : split_commas(text)) {
+        int found = -1;
+        for (int k = 0; k < COST_CLASS_COUNT; ++k) {
+            if (item == COST_CLASS_NAMES[static_cast<std::size_t>(k)]) {
+                found = k;
+            }
+        }
+        if (found < 0 || seen[static_cast<std::size_t>(found)]) {
+            return std::nullopt;
+        }
+        seen[static_cast<std::size_t>(found)] = true;
+    }
+    std::vector<CostClass> out;
+    for (int k = 0; k < COST_CLASS_COUNT; ++k) {
+        if (seen[static_cast<std::size_t>(k)]) {
+            out.push_back(static_cast<CostClass>(k));
+        }
+    }
+    return out;
+}
+
+CostMask cost_mask_of(std::span<const CostClass> classes) noexcept {
+    CostMask m = 0;
+    for (const CostClass c : classes) {
+        m |= cost_bit(c);
+    }
+    return m;
+}
+
+std::string hide_conflict_refusal(std::span<const std::string> given) { return conflict("--hide", HIDE_CONFLICTS, given); }
+
+CostNodeClass cost_node_class(CostRoot root, std::string_view name, bool shadow_only_setting) noexcept {
+    CostNodeClass k;
+    switch (root) {
+        case CostRoot::boulders:
+        case CostRoot::crags:
+            k.cls = CostClass::rocks;
+            k.caster = CostClass::casters_rocks;
+            break;
+        case CostRoot::markers:
+            k.cls = CostClass::markers;
+            break;
+        case CostRoot::water:
+            // The white sheet, the stream ribbons and the stream stones with
+            // their wakes are the white water; the lake, pool and channel
+            // tiles (Inland0_, Inland1_) the water.
+            k.cls = name.rfind("Ribbons_", 0) == 0 || name.rfind("Sheet_", 0) == 0 || name.rfind("Stones_", 0) == 0 || name.rfind("Springs_", 0) == 0
+                        ? CostClass::whitewater
+                        : CostClass::water;
+            break;
+        case CostRoot::cover: {
+            // Reed beds (c10) and the sedge tussocks (c7, the tall grass the
+            // bog rule thickens; also where it is plain tall grass) are bog.
+            const int kind = cover_kind(name);
+            k.cls = kind == 10 || kind == 7 ? CostClass::bog : CostClass::cover;
+            break;
+        }
+        case CostRoot::near: {
+            // n<q>i<class> are the class impostors, n<q>h<class> the shadow
+            // cards; every other near node is a model LOD (trees, shrubs,
+            // dead wood, near rocks of the tier are boulders' root).
+            std::size_t i = 1;
+            while (i < name.size() && name[i] >= '0' && name[i] <= '9') {
+                ++i;
+            }
+            const char tag = !name.empty() && name[0] == 'n' && i < name.size() ? name[i] : '\0';
+            if (tag == 'i') {
+                k.cls = CostClass::impostors;
+            } else {
+                k.cls = CostClass::near;
+                k.caster = CostClass::casters_near;
+            }
+            break;
+        }
+    }
+    // A shadow-only node (the near tier's shadow cards) draws nothing but its
+    // shadow: it belongs to its caster class, not to what it stands for.
+    k.shadow_only = shadow_only_setting;
+    if (k.shadow_only && k.caster) {
+        k.cls = *k.caster;
+    }
+    return k;
+}
+
+bool cost_node_hidden(const CostNodeClass& k, CostMask hidden) noexcept {
+    return cost_has(hidden, k.cls);
+}
+
+bool cost_node_uncast(const CostNodeClass& k, CostMask hidden) noexcept { return !k.shadow_only && k.caster && cost_has(hidden, *k.caster); }
+
+// --- 5.3 --attribute --------------------------------------------------------------------------
+
+std::vector<AttribStep> attribute_plan(int classes, int frames, int rounds, int wait) {
+    std::vector<AttribStep> out;
+    for (int r = 0; r < rounds; ++r) {
+        for (int j = 0; j < classes; ++j) {
+            const int slot = r % 2 == 0 ? j : classes - 1 - j;
+            out.push_back({r, slot, false, false, wait});
+            out.push_back({r, slot, false, true, frames});
+            out.push_back({r, slot, true, false, wait});
+            out.push_back({r, slot, true, true, frames});
+        }
+    }
+    return out;
+}
+
+std::vector<CostClass> attribute_classes(CostMask kept_hidden) {
+    std::vector<CostClass> out;
+    for (int k = 0; k < COST_CLASS_COUNT; ++k) {
+        const auto c = static_cast<CostClass>(k);
+        if (!cost_has(kept_hidden, c)) {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
+AttribMeasure attrib_measure(std::span<const AttribFrame> frames) {
+    AttribMeasure m;
+    if (frames.empty()) {
+        return m;
+    }
+    std::vector<std::uint64_t> gpu, calls, prims, op, tr, sh;
+    std::uint64_t sum = 0;
+    for (const AttribFrame& f : frames) {
+        gpu.push_back(f.gpu_us);
+        calls.push_back(f.calls);
+        prims.push_back(f.primitives);
+        op.push_back(f.opaque_us);
+        tr.push_back(f.transparent_us);
+        sh.push_back(f.shadow_us);
+        sum += f.gpu_us;
+    }
+    m.p10_us = percentile(gpu, 10);
+    m.mean_us = sum / frames.size();
+    m.calls = median_of(calls);
+    m.primitives = median_of(prims);
+    m.opaque_us = median_of(op);
+    m.transparent_us = median_of(tr);
+    m.shadow_us = median_of(sh);
+    return m;
+}
+
+AttribFigures attrib_figures(const AttribClassResult& r) {
+    AttribFigures f;
+    auto med = [](const std::vector<AttribMeasure>& v, std::uint64_t AttribMeasure::*field) {
+        std::vector<std::uint64_t> x;
+        for (const AttribMeasure& m : v) {
+            x.push_back(m.*field);
+        }
+        return median_of(x);
+    };
+    auto mean = [](const std::vector<AttribMeasure>& v) {
+        std::uint64_t s = 0;
+        for (const AttribMeasure& m : v) {
+            s += m.mean_us;
+        }
+        return v.empty() ? std::uint64_t{0} : s / v.size();
+    };
+    f.base_us = med(r.base, &AttribMeasure::p10_us);
+    f.without_us = med(r.without, &AttribMeasure::p10_us);
+    f.saves_us = static_cast<std::int64_t>(f.base_us) - static_cast<std::int64_t>(f.without_us);
+    f.base_mean_us = mean(r.base);
+    f.without_mean_us = mean(r.without);
+    f.calls_base = med(r.base, &AttribMeasure::calls);
+    f.calls_without = med(r.without, &AttribMeasure::calls);
+    f.prims_base = med(r.base, &AttribMeasure::primitives);
+    f.prims_without = med(r.without, &AttribMeasure::primitives);
+    f.opaque_base = med(r.base, &AttribMeasure::opaque_us);
+    f.opaque_without = med(r.without, &AttribMeasure::opaque_us);
+    f.transparent_base = med(r.base, &AttribMeasure::transparent_us);
+    f.transparent_without = med(r.without, &AttribMeasure::transparent_us);
+    f.shadow_base = med(r.base, &AttribMeasure::shadow_us);
+    f.shadow_without = med(r.without, &AttribMeasure::shadow_us);
+    return f;
+}
+
+std::string ms2(std::int64_t usec) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.2f", static_cast<double>(usec) / 1000.0);
+    return buf;
+}
+
+namespace {
+std::string mu(std::uint64_t us) { return ms2(static_cast<std::int64_t>(us)); }
+std::string mprims(std::uint64_t p) {
+    char buf[32];
+    std::snprintf(buf, sizeof buf, "%.2f", static_cast<double>(p) / 1.0e6);
+    return buf;
+}
+}  // namespace
+
+std::string attrib_line(const std::string& label, const AttribClassResult& r) {
+    const AttribFigures f = attrib_figures(r);
+    std::string s = ATTRIB_PREFIX;
+    s += label + " class " + cost_class_name(r.cls) + ": gpu base " + mu(f.base_us) + ", without " + mu(f.without_us) + ", saves " +
+         ms2(f.saves_us) + " ms (p10, median of " + std::to_string(std::max(r.base.size(), r.without.size())) + " rounds; means " +
+         mu(f.base_mean_us) + ", " + mu(f.without_mean_us) + "); calls " + num(f.calls_base) + " -> " + num(f.calls_without) +
+         ", primitives " + mprims(f.prims_base) + " -> " + mprims(f.prims_without) + " M; passes opaque " + mu(f.opaque_base) + " -> " +
+         mu(f.opaque_without) + ", transparent " + mu(f.transparent_base) + " -> " + mu(f.transparent_without) + ", shadow " +
+         mu(f.shadow_base) + " -> " + mu(f.shadow_without) + " ms";
+    return s;
+}
+
+std::string attrib_close_line(const std::string& label, std::span<const AttribClassResult> results) {
+    std::vector<std::uint64_t> bases;
+    std::int64_t sum = 0;
+    for (const AttribClassResult& r : results) {
+        for (const AttribMeasure& m : r.base) {
+            bases.push_back(m.p10_us);
+        }
+        sum += attrib_figures(r).saves_us;
+    }
+    return std::string(ATTRIB_PREFIX) + label + " total: base " + mu(median_of(bases)) + " ms (median of every base measure), sum of savings " +
+           ms2(sum) + " ms over " + std::to_string(results.size()) + " classes (classes overlap)";
+}
+
+// --- 5.4 Main-thread spans ----------------------------------------------------------------------
+
+const char* span_token(Span s) noexcept {
+    const auto i = static_cast<std::size_t>(s);
+    if (s == Span::mist) {
+        return "mist-window";
+    }
+    return i < SPAN_NAMES.size() ? SPAN_NAMES[i] : "?";
+}
+
+void MainSpans::reset() noexcept {
+    us_.fill(0);
+    open_ = -1;
+    t0_ = 0;
+    refused_ = 0;
+}
+
+bool MainSpans::begin(Span s, std::uint64_t t_us) noexcept {
+    if (open_ >= 0 || s == Span::other) {
+        ++refused_;
+        return false;
+    }
+    open_ = static_cast<int>(s);
+    t0_ = t_us;
+    return true;
+}
+
+bool MainSpans::end(Span s, std::uint64_t t_us) noexcept {
+    if (open_ != static_cast<int>(s)) {
+        ++refused_;
+        return false;
+    }
+    us_[static_cast<std::size_t>(s)] += t_us >= t0_ ? t_us - t0_ : 0;
+    open_ = -1;
+    return true;
+}
+
+void MainSpans::add(Span s, std::uint64_t us) noexcept {
+    if (s != Span::other) {
+        us_[static_cast<std::size_t>(s)] += us;
+    }
+}
+
+void MainSpans::finish(std::uint64_t total_us) noexcept {
+    std::uint64_t named = 0;
+    for (int k = 0; k < SPAN_COUNT; ++k) {
+        if (k != static_cast<int>(Span::other)) {
+            named += us_[static_cast<std::size_t>(k)];
+        }
+    }
+    us_[static_cast<std::size_t>(Span::other)] = total_us > named ? total_us - named : 0;
+    open_ = -1;
+}
+
+std::array<std::pair<Span, std::uint64_t>, 2> MainSpans::top2() const noexcept {
+    int a = 0;
+    for (int k = 1; k < SPAN_COUNT; ++k) {
+        if (us_[static_cast<std::size_t>(k)] > us_[static_cast<std::size_t>(a)]) {
+            a = k;
+        }
+    }
+    int b = a == 0 ? 1 : 0;
+    for (int k = 0; k < SPAN_COUNT; ++k) {
+        if (k != a && us_[static_cast<std::size_t>(k)] > us_[static_cast<std::size_t>(b)]) {
+            b = k;
+        }
+    }
+    return {std::pair{static_cast<Span>(a), us_[static_cast<std::size_t>(a)]}, std::pair{static_cast<Span>(b), us_[static_cast<std::size_t>(b)]}};
+}
+
+// --- 5.5 The flat tour run ---------------------------------------------------------------------
+
+int TourRunPlan::frames(int place, TourPhase phase) const noexcept {
+    if (place < 0 || place >= static_cast<int>(places.size())) {
+        return 0;
+    }
+    const auto capped = [this](int f) { return cap > 0 ? std::min(f, cap) : f; };
+    switch (phase) {
+        case TourPhase::settle:
+            return TOUR_SETTLE_MAX_FRAMES;
+        case TourPhase::still:
+            return capped(TOUR_STILL_FRAMES);
+        case TourPhase::look:
+            return capped(TOUR_LOOK_FRAMES);
+        case TourPhase::fly: {
+            const auto& f = places[static_cast<std::size_t>(place)].fly;
+            return f ? capped(static_cast<int>(std::lround(f->seconds * PERF_STEPS_PER_S))) : 0;
+        }
+        case TourPhase::done:
+            return 0;
+    }
+    return 0;
+}
+
+int TourRunPlan::step_frame() const noexcept {
+    const int still = cap > 0 ? std::min(TOUR_STILL_FRAMES, cap) : TOUR_STILL_FRAMES;
+    return still * 2 / 3;
+}
+
+TourPhase tour_next_phase(const TourRunPlan& plan, int place, TourPhase phase) noexcept {
+    switch (phase) {
+        case TourPhase::settle:
+            return TourPhase::still;
+        case TourPhase::still:
+            return TourPhase::look;
+        case TourPhase::look:
+            return plan.frames(place, TourPhase::fly) > 0 ? TourPhase::fly : TourPhase::done;
+        case TourPhase::fly:
+        case TourPhase::done:
+            return TourPhase::done;
+    }
+    return TourPhase::done;
+}
+
+PerfPose tour_run_pose(const TourRunPlan& plan, int place, TourPhase phase, int k, const std::function<double(double, double)>& ground) {
+    PerfPose p;
+    if (place < 0 || place >= static_cast<int>(plan.places.size())) {
+        return p;
+    }
+    constexpr double PI = 3.14159265358979323846;
+    const TourRunPlace& tp = plan.places[static_cast<std::size_t>(place)];
+    double x = tp.x;
+    double z = tp.z;
+    double heading = tp.heading_deg;
+    double pitch = tp.pitch_deg;
+    const double t = static_cast<double>(k) / PERF_STEPS_PER_S;
+    if (phase == TourPhase::look) {
+        heading += TOUR_LOOK_YAW_DEG * std::sin(2.0 * PI * t / TOUR_LOOK_YAW_S);
+        pitch += TOUR_LOOK_PITCH_DEG * std::sin(2.0 * PI * t / TOUR_LOOK_PITCH_S);
+    } else if (phase == TourPhase::fly && tp.fly) {
+        heading = tp.fly->heading_deg;
+        pitch = tp.pitch_deg;
+        const double d = tp.fly->speed * t;
+        const double h = tp.fly->heading_deg * PI / 180.0;
+        x += std::sin(h) * d;
+        z -= std::cos(h) * d;
+    }
+    heading = std::fmod(heading, 360.0);
+    if (heading < 0.0) {
+        heading += 360.0;
+    }
+    p.x = static_cast<float>(x);
+    p.z = static_cast<float>(z);
+    p.y = static_cast<float>((ground ? ground(x, z) : 0.0) + tp.above);
+    p.heading_deg = static_cast<float>(heading);
+    p.pitch_deg = static_cast<float>(std::clamp(pitch, -89.0, 89.0));
+    return p;
+}
+
+std::optional<std::pair<int, double>> parse_tour_pitch(const std::string& place, const std::string& deg, int places) {
+    const std::optional<int> p = whole(place, 1, std::max(places, 1));
+    const std::optional<double> d = decimal(deg, -89.0, 89.0);
+    if (!p || !d || places < 1) {
+        return std::nullopt;
+    }
+    return std::pair{*p, *d};
+}
+
+std::optional<std::pair<int, TourFly>> parse_tour_fly(const std::string& place, const std::string& heading, const std::string& speed,
+                                                      const std::string& seconds, int places) {
+    const std::optional<int> p = whole(place, 1, std::max(places, 1));
+    const std::optional<double> h = decimal(heading, 0.0, 360.0);
+    const std::optional<double> v = decimal(speed, 1.0, 200.0);
+    const std::optional<double> s = decimal(seconds, 1.0, 120.0);
+    if (!p || !h || !v || !s || places < 1) {
+        return std::nullopt;
+    }
+    return std::pair{*p, TourFly{*h, *v, *s}};
+}
+
+std::optional<std::pair<int, int>> parse_tour_step(const std::string& place, const std::string& weather, int places) {
+    const std::optional<int> p = whole(place, 1, std::max(places, 1));
+    const std::optional<int> w = parse_weather(weather);
+    if (!p || !w || *w < 0 || places < 1) {
+        return std::nullopt;
+    }
+    return std::pair{*p, *w};
+}
+
+std::string tour_run_conflict_refusal(std::span<const std::string> given) { return conflict("--tour-run", TOUR_RUN_CONFLICTS, given); }
+
+// --- 5.5 The UNMAPPED-FLAT v1 line -----------------------------------------------------------
+
+FlatBudget flat_budget(int refresh_hz, bool proxy) {
+    FlatBudget b;
+    if (proxy) {
+        b.b_us = 11100;
+        b.b15_us = 16700;
+        b.b2_us = 22200;
+    } else {
+        const int hz = refresh_hz > 0 ? refresh_hz : 60;
+        b.b_us = static_cast<std::uint64_t>(std::llround(1.0e6 / hz));
+        b.b15_us = static_cast<std::uint64_t>(std::llround(1.5e6 / hz));
+        b.b2_us = static_cast<std::uint64_t>(std::llround(2.0e6 / hz));
+    }
+    char buf[32];
+    b.b_text = ms_truncated(b.b_us);
+    std::snprintf(buf, sizeof buf, "%.1f", static_cast<double>(b.b15_us) / 1000.0);
+    b.b15_text = buf;
+    std::snprintf(buf, sizeof buf, "%.1f", static_cast<double>(b.b2_us) / 1000.0);
+    b.b2_text = buf;
+    return b;
+}
+
+std::string flat_summary_line(const FlatSummary& v) {
+    const FlatBudget b = flat_budget(v.refresh_hz, v.eye_width > 0);
+    std::vector<std::uint64_t> interval, own, gpu, main, render;
+    std::uint64_t total_us = 0, interval_max = 0, own_over = 0, over15 = 0, over2 = 0, excused = 0;
+    for (const VrFrame& f : v.frames) {
+        if (!f.settled || !f.focused) {
+            continue;
+        }
+        const std::uint64_t o = vr_own_us(f);
+        interval.push_back(f.interval_us);
+        own.push_back(o);
+        gpu.push_back(f.gpu_us);
+        main.push_back(f.main_us);
+        render.push_back(f.render_cpu_us);
+        total_us += f.interval_us;
+        interval_max = std::max(interval_max, f.interval_us);
+        own_over += o > b.b_us ? 1u : 0u;
+        over15 += f.interval_us > b.b15_us ? 1u : 0u;
+        over2 += f.interval_us > b.b2_us ? 1u : 0u;
+        excused += flat_excused(f, b) ? 1u : 0u;
+    }
+    const auto m = [](std::uint64_t us) { return ms_truncated(us); };
+    std::string s = FLAT_PREFIX;
+    s += "map " + std::to_string(v.map) + " quality " + v.quality + " view " + std::to_string(v.width) + "x" + std::to_string(v.height);
+    if (v.eye_width > 0) {
+        s += " stereo " + std::to_string(v.eye_width) + "x" + std::to_string(v.eye_height);
+    }
+    s += " refresh " + std::to_string(v.refresh_hz) + " vsync " + (v.vsync ? "on" : "off") + " gpu \"" + v.adapter + "\" display " +
+         (v.virtual_display ? "virtual" : "real");
+    s += ": frames " + num(interval.size()) + ", seconds " + ms_truncated(total_us / 1000);
+    s += "; interval median " + m(percentile(interval, 50)) + ", p95 " + m(percentile(interval, 95)) + ", p99 " + m(percentile(interval, 99)) +
+         ", max " + m(interval_max) + " ms";
+    s += "; own median " + m(percentile(own, 50)) + ", p95 " + m(percentile(own, 95)) + ", p99 " + m(percentile(own, 99)) + " ms";
+    s += "; gpu median " + m(percentile(gpu, 50)) + ", p95 " + m(percentile(gpu, 95)) + " ms";
+    s += "; main median " + m(percentile(main, 50)) + ", p95 " + m(percentile(main, 95)) + " ms";
+    s += "; render cpu median " + m(percentile(render, 50)) + ", p95 " + m(percentile(render, 95)) + " ms";
+    s += "; own over " + b.b_text + " " + num(own_over) + "; interval over " + b.b15_text + " " + num(over15) + ", over " + b.b2_text + " " +
+         num(over2) + " (excused " + num(excused) + ")";
+    return s;
+}
+
+}  // namespace unmapped::terrain

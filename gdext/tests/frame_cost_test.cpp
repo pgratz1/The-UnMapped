@@ -1,0 +1,490 @@
+// V3D-16 8.1: U478 to U484 (frame_cost.hpp, and frame_trace.hpp's version 3
+// and stops). U485 and U486 belong to parts 2 and 7 (not built).
+
+#include <doctest/doctest.h>
+
+#include <cmath>
+#include <cstdint>
+#include <string>
+#include <vector>
+
+#include "terrain/frame_cost.hpp"
+#include "terrain/frame_trace.hpp"
+#include "terrain/weather.hpp"
+
+using namespace unmapped::terrain;
+
+namespace {
+
+TourRunPlan hand_plan() {
+    TourRunPlan plan;
+    TourRunPlace a;
+    a.x = 100.0;
+    a.z = -50.0;
+    a.above = 1.7;
+    a.heading_deg = 90.0;
+    a.pitch_deg = -10.0;
+    TourRunPlace b = a;
+    b.x = 400.0;
+    b.heading_deg = 350.0;
+    b.fly = TourFly{90.0, 40.0, 12.0};
+    b.above = 15.0;
+    plan.places = {a, b};
+    return plan;
+}
+
+double ground_hand(double x, double z) { return 0.01 * x + 0.02 * z + 3.0; }
+
+TraceRecord rec(std::uint32_t frame, double t_s, std::uint32_t interval, std::int16_t tour) {
+    TraceRecord r;
+    r.frame = frame;
+    r.t_us = static_cast<std::uint64_t>(std::llround(t_s * 1.0e6));
+    r.interval_us = interval;
+    r.gpu_us = 5000;
+    r.flags = TRACE_SETTLED | TRACE_FOCUSED;
+    r.tour = tour;
+    return r;
+}
+
+}  // namespace
+
+TEST_CASE("U478 tour run: phases, poses by frame index, counted frames and the options") {
+    const TourRunPlan plan = hand_plan();
+    CHECK(plan.frames(0, TourPhase::settle) == TOUR_SETTLE_MAX_FRAMES);
+    CHECK(plan.frames(0, TourPhase::still) == 2700);
+    CHECK(plan.frames(0, TourPhase::look) == 2700);
+    CHECK(plan.frames(0, TourPhase::fly) == 0);
+    CHECK(plan.frames(1, TourPhase::fly) == 1080);  // 12 s at 90 steps a second
+    CHECK(plan.step_frame() == 1800);               // 20 s into the still dwell
+    CHECK(tour_next_phase(plan, 0, TourPhase::settle) == TourPhase::still);
+    CHECK(tour_next_phase(plan, 0, TourPhase::still) == TourPhase::look);
+    CHECK(tour_next_phase(plan, 0, TourPhase::look) == TourPhase::done);
+    CHECK(tour_next_phase(plan, 1, TourPhase::look) == TourPhase::fly);
+    CHECK(tour_next_phase(plan, 1, TourPhase::fly) == TourPhase::done);
+    // --perf-frames caps the still, look and fly phases, not the settle.
+    TourRunPlan capped = plan;
+    capped.cap = 300;
+    CHECK(capped.frames(0, TourPhase::still) == 300);
+    CHECK(capped.frames(1, TourPhase::fly) == 300);
+    CHECK(capped.frames(0, TourPhase::settle) == TOUR_SETTLE_MAX_FRAMES);
+    CHECK(capped.step_frame() == 200);
+
+    // Settle and still: the still pose; the same frame index gives the same pose.
+    const PerfPose s0 = tour_run_pose(plan, 0, TourPhase::settle, 37, ground_hand);
+    const PerfPose s1 = tour_run_pose(plan, 0, TourPhase::still, 2000, ground_hand);
+    CHECK(s0.x == doctest::Approx(100.0));
+    CHECK(s0.z == doctest::Approx(-50.0));
+    CHECK(s0.y == doctest::Approx(ground_hand(100.0, -50.0) + 1.7));
+    CHECK(s0.heading_deg == doctest::Approx(90.0));
+    CHECK(s0.pitch_deg == doctest::Approx(-10.0));
+    CHECK(s1.heading_deg == s0.heading_deg);
+    // Look: yaw = h + 60 sin(2 pi t / 10), pitch = p + 15 sin(2 pi t / 6), t = k / 90.
+    const PerfPose l = tour_run_pose(plan, 0, TourPhase::look, 225, ground_hand);  // t = 2.5 s
+    CHECK(l.heading_deg == doctest::Approx(150.0).epsilon(1e-4));
+    CHECK(l.pitch_deg == doctest::Approx(-10.0 + 15.0 * std::sin(2.0 * 3.14159265358979323846 * 2.5 / 6.0)).epsilon(1e-4));
+    const PerfPose l2 = tour_run_pose(plan, 0, TourPhase::look, 225, ground_hand);
+    CHECK(l2.heading_deg == l.heading_deg);
+    CHECK(l2.pitch_deg == l.pitch_deg);
+    // Wrapping: 350 + 60 sin(...) at t = 2.5 s is 410 -> 50.
+    const PerfPose w = tour_run_pose(plan, 1, TourPhase::look, 225, ground_hand);
+    CHECK(w.heading_deg == doctest::Approx(50.0).epsilon(1e-4));
+    // Fly: east at 40 m/s; after 90 frames 40 m east at 15 m over the ground there.
+    const PerfPose f = tour_run_pose(plan, 1, TourPhase::fly, 90, ground_hand);
+    CHECK(f.x == doctest::Approx(440.0).epsilon(1e-4));
+    CHECK(f.z == doctest::Approx(-50.0).epsilon(1e-4));
+    CHECK(f.y == doctest::Approx(ground_hand(440.0, -50.0) + 15.0).epsilon(1e-4));
+    CHECK(f.heading_deg == doctest::Approx(90.0));
+
+    // Counted: not in the settle, not in the 90 frames after the jump.
+    CHECK_FALSE(tour_run_counted(TourPhase::settle, 5000));
+    CHECK_FALSE(tour_run_counted(TourPhase::still, 89));
+    CHECK(tour_run_counted(TourPhase::still, 90));
+    CHECK(tour_run_counted(TourPhase::look, 4000));
+    CHECK(tour_run_counted(TourPhase::fly, 6000));
+
+    // The per-place options.
+    const auto p = parse_tour_pitch("3", "-33", 10);
+    REQUIRE(p);
+    CHECK(p->first == 3);
+    CHECK(p->second == doctest::Approx(-33.0));
+    CHECK(parse_tour_pitch("3", "12.5", 10));
+    CHECK_FALSE(parse_tour_pitch("0", "10", 10));
+    CHECK_FALSE(parse_tour_pitch("11", "10", 10));
+    CHECK_FALSE(parse_tour_pitch("2", "90", 10));
+    CHECK_FALSE(parse_tour_pitch("2", "-90", 10));
+    CHECK_FALSE(parse_tour_pitch("2", "x", 10));
+    CHECK_FALSE(parse_tour_pitch("2", "", 10));
+    const auto fl = parse_tour_fly("8", "90", "40", "12", 10);
+    REQUIRE(fl);
+    CHECK(fl->first == 8);
+    CHECK(fl->second.speed == doctest::Approx(40.0));
+    CHECK(fl->second.seconds == doctest::Approx(12.0));
+    CHECK_FALSE(parse_tour_fly("8", "361", "40", "12", 10));
+    CHECK_FALSE(parse_tour_fly("8", "90", "0.5", "12", 10));
+    CHECK_FALSE(parse_tour_fly("8", "90", "201", "12", 10));
+    CHECK_FALSE(parse_tour_fly("8", "90", "40", "121", 10));
+    const auto st = parse_tour_step("10", "storm", 10);
+    REQUIRE(st);
+    CHECK(st->second == static_cast<int>(Weather::storm));
+    CHECK_FALSE(parse_tour_step("10", "auto", 10));
+    CHECK_FALSE(parse_tour_step("10", "hail", 10));
+    CHECK(std::string(TOUR_PITCH_REFUSAL) == ": a place of the tour (from 1) and degrees from -89 to 89");
+    CHECK(std::string(TOUR_FLY_REFUSAL) == ": a place of the tour (from 1), a heading from 0 to 360, a speed from 1 to 200 m/s and 1 to 120 s");
+    CHECK(std::string(TOUR_STEP_REFUSAL) ==
+          ": a place of the tour (from 1) and a weather (clear, light-clouds, overcast, rain, storm, snow, snowstorm)");
+    const std::vector<std::string> given = {"--quality", "--gpu-view", "--at"};
+    CHECK(tour_run_conflict_refusal(given) == "--tour-run cannot be combined with --at");
+    const std::vector<std::string> fine = {"--quality", "--stereo-proxy", "--hide", "--trace", "--perf-frames"};
+    CHECK(tour_run_conflict_refusal(fine).empty());
+}
+
+TEST_CASE("U479 trace v3: the round trip, v1 and v2 files, and the summary's added fields") {
+    TraceRecord r = rec(77, 1.5, 12000, 2);
+    r.calls = 2210;
+    r.primitives = 3420000;
+    r.pipelines = 3;
+    r.nodes = 128;
+    r.main_cells = 1;
+    r.cells_attached = 4;
+    r.span1 = static_cast<std::uint16_t>(Span::near);
+    r.span2 = static_cast<std::uint16_t>(Span::mist);
+    r.span1_us = 2100;
+    r.span2_us = 400;
+    unsigned char buf[TRACE_RECORD_BYTES];
+    CHECK(TRACE_RECORD_BYTES == 116);
+    CHECK(TRACE_VERSION == 3);
+    encode_trace_record(r, buf);
+    const TraceRecord d = decode_trace_record(buf, 3);
+    CHECK(d.frame == 77);
+    CHECK(d.calls == 2210);
+    CHECK(d.pipelines == 3);
+    CHECK(d.nodes == 128);
+    CHECK(d.main_cells == 1);
+    CHECK(d.cells_attached == 4);
+    CHECK(d.span1 == static_cast<std::uint16_t>(Span::near));
+    CHECK(d.span2 == static_cast<std::uint16_t>(Span::mist));
+    CHECK(d.span1_us == 2100);
+    CHECK(d.span2_us == 400);
+    // A v2 reading of the same bytes leaves the v3 fields 0; a v1 reading the v2 ones too.
+    const TraceRecord d2 = decode_trace_record(buf, 2);
+    CHECK(d2.calls == 2210);
+    CHECK(d2.pipelines == 0);
+    CHECK(d2.span1_us == 0);
+    const TraceRecord d1 = decode_trace_record(buf, 1);
+    CHECK(d1.calls == 0);
+    CHECK(d1.nodes == 0);
+    CHECK(trace_record_bytes(1) == 80);
+    CHECK(trace_record_bytes(2) == 100);
+    CHECK(trace_record_bytes(3) == 116);
+
+    // Files of version 2 and 1 still read, record by record.
+    for (const int version : {1, 2, 3}) {
+        TraceHeader h;
+        h.version = version;
+        std::string text = trace_header_text(h);
+        const std::string want = "record " + std::to_string(trace_record_bytes(version)) + "\n";
+        const std::size_t at = text.find("record ");
+        text.replace(at, text.find('\n', at) - at + 1, want);
+        for (int i = 0; i < 3; ++i) {
+            unsigned char b[TRACE_RECORD_BYTES];
+            encode_trace_record(rec(static_cast<std::uint32_t>(i), i / 90.0, 11000, -1), b);
+            text.append(reinterpret_cast<const char*>(b), trace_record_bytes(version));
+        }
+        const TraceFile f = parse_trace(text);
+        REQUIRE(f.error.empty());
+        CHECK(f.header.version == version);
+        REQUIRE(f.records.size() == 3);
+        CHECK(f.records[2].frame == 2);
+        CHECK(f.trailing_bytes == 0);
+    }
+    TraceHeader h4;
+    h4.version = 4;
+    CHECK_FALSE(parse_trace(trace_header_text(h4)).error.empty());
+
+    // The summary's worst lines gain the v3 fields (and only for version 3).
+    TraceFile f;
+    f.header.version = 3;
+    f.header.map = 1024;
+    f.records.push_back(rec(0, 0.0, 11000, -1));
+    f.records.push_back(r);
+    f.records.push_back(rec(2, 3.0, 11000, -1));
+    const std::string s = trace_summary_text(f);
+    CHECK(s.find("; pipelines 3, nodes 128, main cells 1, spans near 2100, mist-window 400") != std::string::npos);
+    f.header.version = 2;
+    CHECK(trace_summary_text(f).find("; pipelines ") == std::string::npos);
+}
+
+TEST_CASE("U480 UNMAPPED-FLAT v1: every field in order, the budget and the excused rule") {
+    const FlatBudget b60 = flat_budget(60, false);
+    CHECK(b60.b_text == "16.6");
+    CHECK(b60.b15_text == "25.0");
+    CHECK(b60.b2_text == "33.3");
+    CHECK(b60.b_us == 16667);
+    const FlatBudget b144 = flat_budget(144, false);
+    CHECK(b144.b_text == "6.9");
+    CHECK(b144.b15_text == "10.4");
+    CHECK(b144.b2_text == "13.9");
+    const FlatBudget bp = flat_budget(60, true);
+    CHECK(bp.b_text == "11.1");
+    CHECK(bp.b15_text == "16.7");
+    CHECK(bp.b2_text == "22.2");
+    CHECK(flat_budget(0, false).b_text == "16.6");  // unknown refresh: 60
+
+    FlatSummary s;
+    s.map = 1024;
+    s.quality = "flat";
+    s.width = 3440;
+    s.height = 1440;
+    s.refresh_hz = 60;
+    s.vsync = true;
+    s.adapter = "NVIDIA GeForce RTX 2080 Ti";
+    // interval, main, render, gpu, settled, focused
+    s.frames = {
+        {16000, 2000, 3000, 9000, true, true},  {17000, 2000, 3000, 9000, true, true},  {26000, 2000, 3000, 18000, true, true},
+        {40000, 2000, 3000, 9000, true, true},  // over 2 B, own under B: excused
+        {50000, 9000, 9000, 9000, true, true},  // over 2 B, own over B: not excused
+        {99000, 0, 0, 0, false, true},          // not counted
+    };
+    const std::string line = flat_summary_line(s);
+    CHECK(line ==
+          "UNMAPPED-FLAT v1: map 1024 quality flat view 3440x1440 refresh 60 vsync on gpu \"NVIDIA GeForce RTX 2080 Ti\" display real: "
+          "frames 5, seconds 0.1; interval median 26.0, p95 50.0, p99 50.0, max 50.0 ms; own median 9.0, p95 18.0, p99 18.0 ms; "
+          "gpu median 9.0, p95 18.0 ms; main median 2.0, p95 9.0 ms; render cpu median 3.0, p95 9.0 ms; own over 16.6 2; "
+          "interval over 25.0 3, over 33.3 2 (excused 1)");
+    s.eye_width = 2368;
+    s.eye_height = 2536;
+    s.width = 640;
+    s.height = 360;
+    s.quality = "vr";
+    s.vsync = false;
+    s.virtual_display = true;
+    const std::string proxy = flat_summary_line(s);
+    CHECK(proxy.rfind("UNMAPPED-FLAT v1: map 1024 quality vr view 640x360 stereo 2368x2536 refresh 60 vsync off gpu \"NVIDIA GeForce RTX 2080 Ti\" "
+                      "display virtual: frames 5",
+                      0) == 0);
+    CHECK(proxy.find("; own over 11.1 2; interval over 16.7 4, over 22.2 3 (excused 1)") != std::string::npos);
+}
+
+TEST_CASE("U481 gdext-trace stops: the still window, its mean and p95, and the jump window") {
+    TraceFile f;
+    f.header.version = 3;
+    // Place 0 from t = 10 s (a headset trace: no dwell flag): 40 s of frames at
+    // 10 a second; gpu 4 ms, except 20 ms in the first second (not in the still
+    // window) and 8 ms in the last 5 s (after the window's 30 s).
+    std::uint32_t frame = 0;
+    for (int i = 0; i < 400; ++i) {
+        const double t = 10.0 + i * 0.1;
+        TraceRecord r = rec(frame++, t, i < 3 ? 30000 : 11000, 0);
+        r.gpu_us = t - 10.0 < 1.0 ? 20000 : t - 10.0 > 35.0 ? 8000 : 4000;
+        r.primitives = 2000000;
+        if (i == 1) {
+            r.pipelines = 2;
+            r.nodes = 50;
+            r.main_cells = 1;
+        }
+        f.records.push_back(r);
+    }
+    // Place 1 (a tour run): 2 s of settle, then dwell frames with gpu 6 ms.
+    for (int i = 0; i < 100; ++i) {
+        const double t = 60.0 + i * 0.1;
+        TraceRecord r = rec(frame++, t, 11000, 1);
+        r.gpu_us = i < 20 ? 30000 : 6000;
+        if (i >= 20) {
+            r.flags |= TRACE_DWELL;
+        }
+        f.records.push_back(r);
+    }
+    const std::string s = trace_stops_text(f);
+    CHECK(s.find("UNMAPPED-VR-TRACE: stop 1: frames 400; still 1.0 to 30.0 s after the jump: gpu mean 4.00, p95 4.0 ms") != std::string::npos);
+    CHECK(s.find("jump window 3 s: interval p95 30.0, max 30.0 ms, over 16.7 3, over 22.2 3; pipelines 2, nodes 50, main cells 1") != std::string::npos);
+    CHECK(s.find("UNMAPPED-VR-TRACE: stop 2: frames 100; still 3.0 to 32.0 s after the jump: gpu mean 6.00, p95 6.0 ms") != std::string::npos);
+    CHECK(s.find("primitives mean 2.00 M (290 frames)") != std::string::npos);
+}
+
+TEST_CASE("U482 --hide: the class list, the refusal, duplicates, combinations and a node's class") {
+    const auto all = parse_hide("water,terrain,casters-near");
+    REQUIRE(all);
+    REQUIRE(all->size() == 3);
+    CHECK((*all)[0] == CostClass::terrain);  // the table's order
+    CHECK((*all)[1] == CostClass::water);
+    CHECK((*all)[2] == CostClass::casters_near);
+    for (const char* name : COST_CLASS_NAMES) {
+        CHECK(parse_hide(name));
+    }
+    CHECK_FALSE(parse_hide(""));
+    CHECK_FALSE(parse_hide("water,"));
+    CHECK_FALSE(parse_hide("water,water"));
+    CHECK_FALSE(parse_hide("trees"));
+    CHECK(std::string("--hide x") + HIDE_REFUSAL ==
+          "--hide x: a comma list of terrain, water, whitewater, rocks, near, cover, bog, impostors, markers, casters-near, casters-rocks, "
+          "casters-terrain, shadows, lowfog, sky, precip, motes, sway");
+    const CostMask m = cost_mask_of(*all);
+    CHECK(cost_has(m, CostClass::water));
+    CHECK_FALSE(cost_has(m, CostClass::near));
+    // Accepted with the stereo proxy, --gpu-view, --attribute, --tour-run and --vr; refused with these.
+    const std::vector<std::string> ok = {"--stereo-proxy", "--gpu-view", "--attribute", "--tour-run", "--vr"};
+    CHECK(hide_conflict_refusal(ok).empty());
+    const std::vector<std::string> bad = {"--vr", "--perf"};
+    CHECK(hide_conflict_refusal(bad) == "--hide cannot be combined with --perf");
+    // --attribute measures every class but those --hide keeps hidden.
+    CHECK(attribute_classes(0).size() == static_cast<std::size_t>(COST_CLASS_COUNT));
+    const std::vector<CostClass> rest = attribute_classes(m);
+    CHECK(rest.size() == static_cast<std::size_t>(COST_CLASS_COUNT - 3));
+    CHECK(rest.front() == CostClass::whitewater);
+    // A node's class by its root and name.
+    CHECK(cost_node_class(CostRoot::near, "n12s3v0l0t1", false).cls == CostClass::near);
+    CHECK(cost_node_class(CostRoot::near, "n12s3v0l0t1", false).caster == CostClass::casters_near);
+    CHECK(cost_node_class(CostRoot::near, "n7i2", false).cls == CostClass::impostors);
+    CHECK_FALSE(cost_node_class(CostRoot::near, "n7i2", false).caster);
+    const CostNodeClass card = cost_node_class(CostRoot::near, "n7h2", true);
+    CHECK(card.shadow_only);
+    CHECK(cost_node_hidden(card, cost_bit(CostClass::casters_near)));   // a shadow card goes with casters-near
+    CHECK_FALSE(cost_node_hidden(card, cost_bit(CostClass::near)));
+    CHECK_FALSE(cost_node_uncast(card, cost_bit(CostClass::casters_near)));
+    const CostNodeClass tree = cost_node_class(CostRoot::near, "n7s1v0l1t0", false);
+    CHECK(cost_node_uncast(tree, cost_bit(CostClass::casters_near)));
+    CHECK_FALSE(cost_node_hidden(tree, cost_bit(CostClass::casters_near)));
+    CHECK(cost_node_class(CostRoot::cover, "c40k10l0", false).cls == CostClass::bog);
+    CHECK(cost_node_class(CostRoot::cover, "c40k7l1", false).cls == CostClass::bog);
+    CHECK(cost_node_class(CostRoot::cover, "c40k3l0", false).cls == CostClass::cover);
+    CHECK(cost_node_class(CostRoot::water, "Inland0_12", false).cls == CostClass::water);
+    CHECK(cost_node_class(CostRoot::water, "Ribbons_12_1", false).cls == CostClass::whitewater);
+    CHECK(cost_node_class(CostRoot::water, "Sheet_3", false).cls == CostClass::whitewater);
+    CHECK(cost_node_class(CostRoot::water, "Stones_7", false).cls == CostClass::whitewater);
+    CHECK(cost_node_class(CostRoot::boulders, "b3k1", false).caster == CostClass::casters_rocks);
+    CHECK(cost_node_class(CostRoot::crags, "MeshLOD0", false).cls == CostClass::rocks);
+    CHECK(cost_node_class(CostRoot::markers, "Beacons", false).cls == CostClass::markers);
+}
+
+TEST_CASE("U483 UNMAPPED-ATTRIB v1: the plan, the text and the arithmetic") {
+    // The plan: per round and class wait, base, wait, hidden; every second round reversed.
+    const std::vector<AttribStep> plan = attribute_plan(3, 300, 4, 30);
+    REQUIRE(plan.size() == 4u * 3u * 4u);
+    CHECK(plan[0].slot == 0);
+    CHECK_FALSE(plan[0].measure);
+    CHECK(plan[0].frames == 30);
+    CHECK(plan[1].measure);
+    CHECK_FALSE(plan[1].hidden);
+    CHECK(plan[1].frames == 300);
+    CHECK(plan[2].hidden);
+    CHECK_FALSE(plan[2].measure);
+    CHECK(plan[3].hidden);
+    CHECK(plan[3].measure);
+    CHECK(plan[4].slot == 1);
+    CHECK(plan[8].slot == 2);
+    CHECK(plan[12].round == 1);
+    CHECK(plan[12].slot == 2);  // reversed
+    CHECK(plan[20].slot == 0);
+    CHECK(plan[24].round == 2);
+    CHECK(plan[24].slot == 0);
+    CHECK(plan[36].slot == 2);
+
+    // p10 (nearest rank) and the mean of a measure.
+    std::vector<AttribFrame> frames;
+    for (int i = 1; i <= 300; ++i) {
+        AttribFrame f;
+        f.gpu_us = static_cast<std::uint64_t>(5000 + i * 10);  // 5.01 .. 8.00 ms
+        f.calls = 2000 + static_cast<std::uint64_t>(i % 3);
+        f.primitives = 3500000;
+        f.opaque_us = 2000;
+        f.transparent_us = 1000;
+        f.shadow_us = 600;
+        frames.push_back(f);
+    }
+    const AttribMeasure m = attrib_measure(frames);
+    CHECK(m.p10_us == 5300);  // the 30th of 300
+    CHECK(m.mean_us == 6505);
+    CHECK(m.calls == 2001);
+    CHECK(m.primitives == 3500000);
+
+    // Median of four rounds.
+    AttribClassResult r;
+    r.cls = CostClass::water;
+    const std::uint64_t base[4] = {8000, 8400, 8100, 9000};
+    const std::uint64_t without[4] = {6000, 6200, 6100, 7000};
+    for (int k = 0; k < 4; ++k) {
+        AttribMeasure b;
+        b.p10_us = base[k];
+        b.mean_us = base[k] + 501;
+        b.calls = 2200;
+        b.primitives = 3420000;
+        b.opaque_us = 2500;
+        b.transparent_us = 3300;
+        b.shadow_us = 700;
+        AttribMeasure w = b;
+        w.p10_us = without[k];
+        w.mean_us = without[k] + 400;
+        w.calls = 1900;
+        w.primitives = 3100000;
+        w.transparent_us = 1300;
+        r.base.push_back(b);
+        r.without.push_back(w);
+    }
+    const AttribFigures f = attrib_figures(r);
+    CHECK(f.base_us == 8100);  // the lower median of 8000, 8100, 8400, 9000
+    CHECK(f.without_us == 6100);
+    CHECK(f.saves_us == 2000);
+    CHECK(f.base_mean_us == 8876);
+    CHECK(f.without_mean_us == 6725);
+    CHECK(attrib_line("fen", r) ==
+          "UNMAPPED-ATTRIB v1: fen class water: gpu base 8.10, without 6.10, saves 2.00 ms (p10, median of 4 rounds; means 8.88, 6.72); "
+          "calls 2200 -> 1900, primitives 3.42 -> 3.10 M; passes opaque 2.50 -> 2.50, transparent 3.30 -> 1.30, shadow 0.70 -> 0.70 ms");
+    AttribClassResult r2 = r;
+    r2.cls = CostClass::bog;
+    const std::vector<AttribClassResult> both = {r, r2};
+    CHECK(attrib_close_line("fen", both) ==
+          "UNMAPPED-ATTRIB v1: fen total: base 8.10 ms (median of every base measure), sum of savings 4.00 ms over 2 classes (classes overlap)");
+    CHECK(ms2(-50) == "-0.05");
+}
+
+TEST_CASE("U484 main-thread spans: nesting refused, every microsecond in one span, the two largest") {
+    MainSpans s;
+    CHECK(s.begin(Span::near, 100));
+    CHECK_FALSE(s.begin(Span::cover, 150));  // nested: refused, not timed
+    CHECK(s.refused() == 1);
+    CHECK(s.end(Span::near, 400));
+    CHECK_FALSE(s.end(Span::near, 500));     // not open
+    CHECK(s.refused() == 2);
+    CHECK(s.begin(Span::cover, 500));
+    CHECK(s.end(Span::cover, 700));
+    CHECK(s.begin(Span::near, 800));
+    CHECK(s.end(Span::near, 900));
+    CHECK_FALSE(s.begin(Span::other, 900));  // other is what is left
+    s.add(Span::trace, 4);
+    s.finish(1000);
+    CHECK(s.us(Span::near) == 400);
+    CHECK(s.us(Span::cover) == 200);
+    CHECK(s.us(Span::trace) == 4);
+    CHECK(s.us(Span::other) == 396);
+    std::uint64_t sum = 0;
+    for (int k = 0; k < SPAN_COUNT; ++k) {
+        sum += s.us(static_cast<Span>(k));
+    }
+    CHECK(sum == 1000);
+    auto top = s.top2();
+    CHECK(top[0].first == Span::near);
+    CHECK(top[0].second == 400);
+    CHECK(top[1].first == Span::other);
+    // Ties: the earlier span of the fixed order.
+    MainSpans t;
+    t.add(Span::precip, 300);
+    t.add(Span::cover, 300);
+    t.add(Span::moods, 300);
+    t.finish(900);
+    top = t.top2();
+    CHECK(top[0].first == Span::cover);
+    CHECK(top[1].first == Span::precip);
+    // A total smaller than the spans leaves other at 0.
+    MainSpans u;
+    u.add(Span::near, 500);
+    u.finish(300);
+    CHECK(u.us(Span::other) == 0);
+    // Nothing timed: the first two by order, at 0.
+    MainSpans z;
+    z.finish(0);
+    top = z.top2();
+    CHECK(top[0].first == Span::near);
+    CHECK(top[1].first == Span::cover);
+    CHECK(std::string(span_token(Span::mist)) == "mist-window");
+    CHECK(std::string(SPAN_NAMES[static_cast<std::size_t>(Span::mist)]) == "mist window");
+}

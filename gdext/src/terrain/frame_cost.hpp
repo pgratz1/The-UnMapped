@@ -1,0 +1,272 @@
+#pragma once
+
+// V3D-16 part 0, measurement and attribution (spec docs/specs/v3d-16-frame-cost.md
+// section 5): the plain-C++ core, no Godot types.
+//
+//   - the classes of 5.3 for --hide and --attribute, a node's class by its
+//     root and name, the option's parser and refusal;
+//   - --attribute's plan (four alternating rounds) and its UNMAPPED-ATTRIB
+//     lines (p10, median of the rounds);
+//   - the main thread's spans of 5.4 (nesting refused, `other` the rest);
+//   - the flat tour run of 5.5 (--tour-run): the phases of each place, the
+//     pose by frame index, the counted frames, the per-place options and the
+//     UNMAPPED-FLAT v1 line.
+
+#include <array>
+#include <cstdint>
+#include <functional>
+#include <optional>
+#include <span>
+#include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
+
+#include "terrain/perf.hpp"
+
+namespace unmapped::terrain {
+
+// --- 5.3 Classes -------------------------------------------------------------------------------
+
+enum class CostClass : int {
+    terrain = 0,
+    water,
+    whitewater,
+    rocks,
+    near,
+    cover,
+    bog,
+    impostors,
+    markers,
+    casters_near,
+    casters_rocks,
+    casters_terrain,
+    shadows,
+    lowfog,
+    sky,
+    precip,
+    motes,
+    sway
+};
+inline constexpr int COST_CLASS_COUNT = 18;
+inline constexpr std::array<const char*, COST_CLASS_COUNT> COST_CLASS_NAMES = {
+    "terrain", "water",           "whitewater",    "rocks",           "near",    "cover",  "bog",   "impostors", "markers",
+    "casters-near", "casters-rocks", "casters-terrain", "shadows", "lowfog", "sky", "precip", "motes", "sway"};
+using CostMask = std::uint32_t;
+[[nodiscard]] constexpr CostMask cost_bit(CostClass c) noexcept { return CostMask{1} << static_cast<int>(c); }
+[[nodiscard]] constexpr bool cost_has(CostMask m, CostClass c) noexcept { return (m & cost_bit(c)) != 0; }
+[[nodiscard]] const char* cost_class_name(CostClass c) noexcept;
+
+// A comma list of the class names; the classes in the table's order; nullopt
+// for an empty item, an unknown or a repeated name.
+[[nodiscard]] std::optional<std::vector<CostClass>> parse_hide(const std::string& text);
+// "--hide <v>" + this.
+inline constexpr const char* HIDE_REFUSAL =
+    ": a comma list of terrain, water, whitewater, rocks, near, cover, bog, impostors, markers, casters-near, casters-rocks, "
+    "casters-terrain, shadows, lowfog, sky, precip, motes, sway";
+[[nodiscard]] CostMask cost_mask_of(std::span<const CostClass> classes) noexcept;
+// The options --hide refuses (it is accepted with --stereo-proxy, --gpu-view,
+// --attribute, --tour-run and --vr): "" or "--hide cannot be combined with <option>".
+inline constexpr std::array<const char*, 4> HIDE_CONFLICTS = {"--check", "--bench", "--perf", "--replay"};
+[[nodiscard]] std::string hide_conflict_refusal(std::span<const std::string> given);
+
+// The roots under which the preview keeps the streamed and placed nodes.
+enum class CostRoot { near, boulders, cover, water, crags, markers };
+// What a node is, by its root and name (the names of terrain_preview_near.cpp,
+// _cover.cpp and _water.cpp): `cls` the class its visibility belongs to,
+// `caster` the casters-* class whose shadow switch applies to it (or
+// nullopt), `shadow_only` a node drawn only into the shadow map (the near
+// tier's shadow cards: --hide casters-near hides it whole).
+struct CostNodeClass {
+    CostClass cls = CostClass::near;
+    std::optional<CostClass> caster;
+    bool shadow_only = false;
+};
+[[nodiscard]] CostNodeClass cost_node_class(CostRoot root, std::string_view name, bool shadow_only_setting) noexcept;
+// The node's layer mask while hidden: 0 when its class (or, for a shadow-only
+// node, its caster class) is in the mask, else nullopt (keep it).
+[[nodiscard]] bool cost_node_hidden(const CostNodeClass& k, CostMask hidden) noexcept;
+[[nodiscard]] bool cost_node_uncast(const CostNodeClass& k, CostMask hidden) noexcept;
+
+// --- 5.3 --attribute --------------------------------------------------------------------------
+
+inline constexpr int ATTRIB_ROUNDS = 4;
+inline constexpr int ATTRIB_FRAMES = 300;
+inline constexpr int ATTRIB_WAIT = 30;
+// One step of the run: wait (frames not kept) or measure, with the class
+// shown or hidden.
+struct AttribStep {
+    int round = 0;
+    int slot = 0;  // index into the measured classes
+    bool hidden = false;
+    bool measure = false;
+    int frames = 0;
+};
+// For each round (reversed class order in every second round, so that drift
+// is shared) and each class: wait shown, measure shown (base), wait hidden,
+// measure hidden. The classes are measured in the given order in round 0.
+[[nodiscard]] std::vector<AttribStep> attribute_plan(int classes, int frames = ATTRIB_FRAMES, int rounds = ATTRIB_ROUNDS, int wait = ATTRIB_WAIT);
+// The classes --attribute measures: every class of the table but those --hide keeps hidden.
+[[nodiscard]] std::vector<CostClass> attribute_classes(CostMask kept_hidden);
+
+// The frames of one measure.
+struct AttribFrame {
+    std::uint64_t gpu_us = 0;
+    std::uint64_t calls = 0;
+    std::uint64_t primitives = 0;
+    std::uint64_t opaque_us = 0, transparent_us = 0, shadow_us = 0;  // the renderer's pass stamps (0 when not captured)
+};
+struct AttribMeasure {
+    std::uint64_t p10_us = 0;
+    std::uint64_t mean_us = 0;
+    std::uint64_t calls = 0;       // median
+    std::uint64_t primitives = 0;  // median
+    std::uint64_t opaque_us = 0, transparent_us = 0, shadow_us = 0;  // medians
+};
+[[nodiscard]] AttribMeasure attrib_measure(std::span<const AttribFrame> frames);
+// The rounds of a class: one base and one hidden measure per round.
+struct AttribClassResult {
+    CostClass cls = CostClass::terrain;
+    std::vector<AttribMeasure> base;
+    std::vector<AttribMeasure> without;
+};
+struct AttribFigures {
+    std::uint64_t base_us = 0, without_us = 0;        // median over rounds of the p10s
+    std::int64_t saves_us = 0;                        // base - without
+    std::uint64_t base_mean_us = 0, without_mean_us = 0;  // mean over rounds of the means
+    std::uint64_t calls_base = 0, calls_without = 0;  // median over rounds
+    std::uint64_t prims_base = 0, prims_without = 0;
+    std::uint64_t opaque_base = 0, opaque_without = 0, transparent_base = 0, transparent_without = 0, shadow_base = 0, shadow_without = 0;
+};
+[[nodiscard]] AttribFigures attrib_figures(const AttribClassResult& r);
+inline constexpr const char* ATTRIB_PREFIX = "UNMAPPED-ATTRIB v1: ";
+// "UNMAPPED-ATTRIB v1: <label> class <c>: gpu base <a>, without <b>, saves <a-b> ms (p10, median of 4 rounds; means <m1>, <m2>);
+//  calls <n1> -> <n2>, primitives <p1> -> <p2> M; passes opaque <o1> -> <o2>, transparent <t1> -> <t2>, shadow <s1> -> <s2> ms"
+[[nodiscard]] std::string attrib_line(const std::string& label, const AttribClassResult& r);
+// "UNMAPPED-ATTRIB v1: <label> total: base <b> ms (median of every base measure), sum of savings <s> ms over <n> classes (classes overlap)"
+[[nodiscard]] std::string attrib_close_line(const std::string& label, std::span<const AttribClassResult> results);
+// Milliseconds with two decimals, signed ("-0.05").
+[[nodiscard]] std::string ms2(std::int64_t usec);
+
+// --- 5.4 Main-thread spans ----------------------------------------------------------------------
+
+enum class Span : std::uint8_t { near = 0, cover, rocks, collision, precip, mist, moods, water, trace, other };
+inline constexpr int SPAN_COUNT = 10;
+inline constexpr std::array<const char*, SPAN_COUNT> SPAN_NAMES = {"near", "cover", "rocks", "collision", "precip", "mist window", "moods", "water", "trace", "other"};
+// The two-word name "mist window" is written "mist-window" in the trace's
+// worst lines so that the line splits on blanks.
+[[nodiscard]] const char* span_token(Span s) noexcept;
+
+// One frame's spans. begin/end in microseconds of one clock; a span begun
+// while another is open is refused (counted, not timed), as is an end that
+// does not match the open span. finish(total) sets `other` to what the
+// named spans leave of the total (never below 0), so every microsecond of
+// the total is in exactly one span when the spans fit in it.
+class MainSpans {
+public:
+    void reset() noexcept;
+    bool begin(Span s, std::uint64_t t_us) noexcept;
+    bool end(Span s, std::uint64_t t_us) noexcept;
+    void add(Span s, std::uint64_t us) noexcept;  // a span timed elsewhere (the trace's record)
+    void finish(std::uint64_t total_us) noexcept;
+    [[nodiscard]] std::uint64_t us(Span s) const noexcept { return us_[static_cast<std::size_t>(s)]; }
+    [[nodiscard]] int refused() const noexcept { return refused_; }
+    [[nodiscard]] bool open() const noexcept { return open_ >= 0; }
+    // The two largest spans (ties: the earlier span of the fixed order); a
+    // span of 0 us is still named (the first by order).
+    [[nodiscard]] std::array<std::pair<Span, std::uint64_t>, 2> top2() const noexcept;
+
+private:
+    std::array<std::uint64_t, SPAN_COUNT> us_{};
+    int open_ = -1;
+    std::uint64_t t0_ = 0;
+    int refused_ = 0;
+};
+
+// --- 5.5 The flat tour run ---------------------------------------------------------------------
+
+enum class TourPhase : int { settle = 0, still = 1, look = 2, fly = 3, done = 4 };
+inline constexpr int TOUR_SETTLE_MAX_FRAMES = 900;   // 10 s at the nominal step
+inline constexpr int TOUR_STILL_FRAMES = 2700;       // 30 s
+inline constexpr int TOUR_LOOK_FRAMES = 2700;        // 30 s
+inline constexpr int TOUR_EXCLUDE_FRAMES = 90;       // the 1 s after an arrival
+inline constexpr double TOUR_LOOK_YAW_DEG = 60.0, TOUR_LOOK_YAW_S = 10.0;
+inline constexpr double TOUR_LOOK_PITCH_DEG = 15.0, TOUR_LOOK_PITCH_S = 6.0;
+inline constexpr double TOUR_EYE_M = 1.7;            // a place without --above
+
+struct TourFly {
+    double heading_deg = 0.0;
+    double speed = 0.0;   // m/s
+    double seconds = 0.0;
+};
+struct TourRunPlace {
+    double x = 0.0, z = 0.0;  // the cell's centre (m)
+    double above = TOUR_EYE_M;
+    double heading_deg = 0.0;
+    double pitch_deg = 0.0;   // --tour-pitch
+    std::optional<TourFly> fly;     // --tour-fly
+    std::optional<int> step_weather;  // --tour-step (a Weather value)
+};
+struct TourRunPlan {
+    std::vector<TourRunPlace> places;
+    int cap = 0;  // --perf-frames: each still, look and fly phase at most this many frames (0: none)
+    [[nodiscard]] int frames(int place, TourPhase phase) const noexcept;
+    // The still frame at which --tour-step steps the weather (20 s of 30: two thirds).
+    [[nodiscard]] int step_frame() const noexcept;
+};
+// The pose at frame k of a place's phase (settle and still: the still pose).
+// Heading 0 north (-Z), 90 east (+X); pitch up positive; y = ground + above
+// (the fly: along the heading at that height over the ground under it).
+[[nodiscard]] PerfPose tour_run_pose(const TourRunPlan& plan, int place, TourPhase phase, int k, const std::function<double(double, double)>& ground);
+// The next phase after `phase` at a place (fly only with --tour-fly).
+[[nodiscard]] TourPhase tour_next_phase(const TourRunPlan& plan, int place, TourPhase phase) noexcept;
+// A frame is counted by the summary when it is past the settle and at least
+// TOUR_EXCLUDE_FRAMES after the jump to the place (frames counted from the jump).
+[[nodiscard]] constexpr bool tour_run_counted(TourPhase phase, int frames_since_jump) noexcept {
+    return phase != TourPhase::settle && phase != TourPhase::done && frames_since_jump >= TOUR_EXCLUDE_FRAMES;
+}
+
+// The per-place options (place from 1). nullopt: refused with
+// "<option> <values>" + the refusal constant (n: the tour's places).
+[[nodiscard]] std::optional<std::pair<int, double>> parse_tour_pitch(const std::string& place, const std::string& deg, int places);
+inline constexpr const char* TOUR_PITCH_REFUSAL = ": a place of the tour (from 1) and degrees from -89 to 89";
+[[nodiscard]] std::optional<std::pair<int, TourFly>> parse_tour_fly(const std::string& place, const std::string& heading, const std::string& speed,
+                                                                    const std::string& seconds, int places);
+inline constexpr const char* TOUR_FLY_REFUSAL = ": a place of the tour (from 1), a heading from 0 to 360, a speed from 1 to 200 m/s and 1 to 120 s";
+[[nodiscard]] std::optional<std::pair<int, int>> parse_tour_step(const std::string& place, const std::string& weather, int places);
+inline constexpr const char* TOUR_STEP_REFUSAL = ": a place of the tour (from 1) and a weather (clear, light-clouds, overcast, rain, storm, snow, snowstorm)";
+// The options --tour-run refuses, in this order: "" or "--tour-run cannot be combined with <option>".
+inline constexpr std::array<const char*, 12> TOUR_RUN_CONFLICTS = {
+    "--at", "--at-forest", "--at-peak", "--at-marker", "--at-wood", "--at-corruption", "--perf", "--screenshot", "--gpu-view", "--attribute", "--check", "--vr"};
+[[nodiscard]] std::string tour_run_conflict_refusal(std::span<const std::string> given);
+// --tour-pitch, --tour-fly and --tour-step without --tour-run: "<option> needs --tour-run".
+
+// --- 5.5 The UNMAPPED-FLAT v1 line -----------------------------------------------------------
+
+// B = 1000 / refresh (one decimal truncated in the text); the thresholds of
+// 1.5 B and 2 B from the true period, rounded to one decimal in the text.
+// Under the stereo proxy B is VR's: 11.1, 16.7 and 22.2.
+struct FlatBudget {
+    std::uint64_t b_us = 0, b15_us = 0, b2_us = 0;
+    std::string b_text, b15_text, b2_text;
+};
+[[nodiscard]] FlatBudget flat_budget(int refresh_hz, bool proxy);
+struct FlatSummary {
+    int map = 0;
+    std::string quality;
+    int width = 0, height = 0;
+    int eye_width = 0, eye_height = 0;  // 0: no stereo proxy
+    int refresh_hz = 0;
+    bool vsync = true;
+    std::string adapter;
+    bool virtual_display = false;
+    std::vector<VrFrame> frames;  // the counted ones are used (settled and focussed)
+};
+inline constexpr const char* FLAT_PREFIX = "UNMAPPED-FLAT v1: ";
+[[nodiscard]] std::string flat_summary_line(const FlatSummary& s);
+// Excused at budget B: an interval over 2 B whose own times are each under B.
+[[nodiscard]] constexpr bool flat_excused(const VrFrame& f, const FlatBudget& b) noexcept {
+    return f.interval_us > b.b2_us && f.main_us + f.render_cpu_us < b.b_us && f.gpu_us < b.b_us;
+}
+
+}  // namespace unmapped::terrain

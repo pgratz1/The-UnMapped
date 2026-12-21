@@ -1034,3 +1034,100 @@ if(CMAKE_MATCH_3 GREATER 0.10)
     message(FATAL_ERROR "terrain check: T292 (proxy) the feet under a drawn rock: ${_line}")
 endif()
 message("---- T292 VR collision through the proxy at 128.34 -183.01: ${_line}")
+
+# --- V3D-16 part 0 (spec docs/specs/v3d-16-frame-cost.md 8.2): T301, T302, T303, T308 --------
+# T301: --tour-run of a three-place check tour (pitch, fly and weather step
+# given) headless on the 1024 world: one UNMAPPED-FLAT v1 line with every
+# field, three stops lines, a version 3 trace that gdext-trace reads (summary
+# and stops). T303: --attribute with --perf-frames 5 at the forest start: one
+# line per class in the table's order and the closing line. T302 (the counts;
+# its pictures are the engineer's Xvfb runs, gdext/README.md "V3D-16"): in
+# that run each class's census when hidden is 0 and every other class's is
+# unchanged; a second run with --hide near,water starts with those two at 0
+# and makes and frees the same nodes before the first step as the run
+# without. T308: the stereo proxy test path with --tour and --trace writes a
+# version 3 trace whose summary has the added fields and the stops lines,
+# and still the state lines of V3D-14 10.5.
+if(TERRAIN3D AND GDEXT_TRACE)
+    set(_v16_world -- "${WORK_DIR}/w1024/world.db" --ground-detail off --no-boulders --textures generated)
+    file(WRITE "${WORK_DIR}/check-tour.txt" "# V3D-16 T301 check tour\nOne: --at 512 512 --heading 90 --above 1.7\nTwo: --at 300 600 --heading 0 --above 5\nThree: --at 700 300 --heading 200 --above 20\n")
+    set(_v16_trace "${WORK_DIR}/tour-run.trace")
+    file(REMOVE "${_v16_trace}")
+    run_step("V3D-16 T301 --tour-run" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_v16_world}
+        --tour-run "${WORK_DIR}/check-tour.txt" --perf-frames 60 --tour-pitch 2 -20 --tour-fly 3 90 40 1 --tour-step 3 storm
+        --trace "${_v16_trace}" --time noon --weather clear)
+    set(_num "[0-9]+")
+    set(_ms "[0-9]+\\.[0-9]")
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-FLAT v1: map 1024 quality flat view ${_num}x${_num} refresh ${_num} vsync on gpu \"[^\"]*\" display real: frames ${_num}, seconds ${_ms}; interval median ${_ms}, p95 ${_ms}, p99 ${_ms}, max ${_ms} ms; own median ${_ms}, p95 ${_ms}, p99 ${_ms} ms; gpu median ${_ms}, p95 ${_ms} ms; main median ${_ms}, p95 ${_ms} ms; render cpu median ${_ms}, p95 ${_ms} ms; own over 16.6 ${_num}; interval over 25.0 ${_num}, over 33.3 ${_num} \\(excused ${_num}\\)\n")
+        message(FATAL_ERROR "terrain check: T301 no UNMAPPED-FLAT v1 line with every field")
+    endif()
+    string(REGEX MATCHALL "UNMAPPED-VR-TRACE: stop [0-9]+: frames" _stops "${STEP_OUTPUT}")
+    list(LENGTH _stops _nstops)
+    if(NOT _nstops EQUAL 3 OR NOT STEP_OUTPUT MATCHES "tour run: place 3 step to storm" OR NOT EXISTS "${_v16_trace}")
+        message(FATAL_ERROR "terrain check: T301 expected three stops lines (got ${_nstops}), the weather step and the trace file")
+    endif()
+    execute_process(COMMAND "${GDEXT_TRACE}" summary "${_v16_trace}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _tout ERROR_VARIABLE _terr TIMEOUT 60)
+    if(NOT _rc EQUAL 0 OR NOT _tout MATCHES "format 3" OR NOT _tout MATCHES "; pipelines [0-9]+, nodes [0-9]+, main cells [0-9]+, spans [a-z-]+ [0-9]+, [a-z-]+ [0-9]+")
+        message("exit ${_rc}\n${_tout}\n${_terr}")
+        message(FATAL_ERROR "terrain check: T301 gdext-trace summary does not read a version 3 trace with the added fields")
+    endif()
+    execute_process(COMMAND "${GDEXT_TRACE}" stops "${_v16_trace}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _tout ERROR_VARIABLE _terr TIMEOUT 60)
+    string(REGEX MATCHALL "UNMAPPED-VR-TRACE: stop [0-9]+: " _stops "${_tout}")
+    list(LENGTH _stops _nstops)
+    if(NOT _rc EQUAL 0 OR NOT _nstops EQUAL 3)
+        message("exit ${_rc}\n${_tout}\n${_terr}")
+        message(FATAL_ERROR "terrain check: T301 gdext-trace stops printed ${_nstops} lines (expected 3)")
+    endif()
+    message("---- T301 the tour run: the UNMAPPED-FLAT line, three stops, a version 3 trace read by gdext-trace")
+
+    run_step("V3D-16 T302 and T303 --attribute" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_v16_world}
+        --at-forest --attribute check --perf-frames 5)
+    set(_attrib_out "${STEP_OUTPUT}")
+    set(_classes terrain water whitewater rocks near cover bog impostors markers casters-near casters-rocks casters-terrain shadows lowfog sky precip motes sway)
+    set(_re "")
+    foreach(_c IN LISTS _classes)
+        string(APPEND _re "UNMAPPED-ATTRIB v1: check class ${_c}: gpu base [0-9.]+, without [0-9.]+, saves -?[0-9.]+ ms \\(p10, median of 4 rounds; means [0-9.]+, [0-9.]+\\); calls [0-9]+ -> [0-9]+, primitives [0-9.]+ -> [0-9.]+ M; passes opaque [0-9.]+ -> [0-9.]+, transparent [0-9.]+ -> [0-9.]+, shadow [0-9.]+ -> [0-9.]+ ms\n")
+        if(NOT _attrib_out MATCHES "UNMAPPED-ATTRIB v1: check census class ${_c}: [^\n]* -> nodes 0, [^\n]*; other classes unchanged yes")
+            message(FATAL_ERROR "terrain check: T302 class ${_c}: hidden, its census is not 0 or another class changed")
+        endif()
+    endforeach()
+    string(APPEND _re "UNMAPPED-ATTRIB v1: check total: base [0-9.]+ ms \\(median of every base measure\\), sum of savings -?[0-9.]+ ms over 18 classes \\(classes overlap\\)")
+    if(NOT _attrib_out MATCHES "${_re}")
+        message(FATAL_ERROR "terrain check: T303 the class lines and the closing line are not all there, in order")
+    endif()
+    if(NOT _attrib_out MATCHES "UNMAPPED-ATTRIB v1: check settled: nodes made ([0-9]+), freed ([0-9]+);")
+        message(FATAL_ERROR "terrain check: T302 no settled line")
+    endif()
+    set(_made "${CMAKE_MATCH_1}")
+    set(_freed "${CMAKE_MATCH_2}")
+    run_step("V3D-16 T302 --hide near,water" "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_v16_world}
+        --at-forest --attribute check --perf-frames 1 --hide near,water)
+    if(NOT STEP_OUTPUT MATCHES "UNMAPPED-ATTRIB v1: check settled: nodes made ${_made}, freed ${_freed};"
+       OR NOT STEP_OUTPUT MATCHES "census at the start: class near: nodes 0,"
+       OR NOT STEP_OUTPUT MATCHES "census at the start: class water: nodes 0,"
+       OR STEP_OUTPUT MATCHES "check class near:")
+        message(FATAL_ERROR "terrain check: T302 --hide near,water: not the same nodes made (${_made}) and freed (${_freed}), or near and water drawn, or near measured")
+    endif()
+    message("---- T302 and T303: each class hidden alone draws nothing of it and leaves the others; --hide keeps the node work; 18 class lines and the total")
+
+    set(_v16_vr_trace "${WORK_DIR}/v16-vr.trace")
+    file(REMOVE "${_v16_vr_trace}")
+    execute_process(COMMAND "${CMAKE_COMMAND}" -E env "XR_RUNTIME_JSON=${WORK_DIR}/none.json" UNMAPPED_VR_PROXY_TEST=1 UNMAPPED_VR_TEST_TOUR=5,30
+        "${GODOT}" --headless --path "${PROJECT_DIR}" res://viewer3d/terrain_preview.tscn ${_vr_world} --vr --vr-test-frames 60
+        --tour "${WORK_DIR}/tour.txt" --trace "${_v16_vr_trace}"
+        RESULT_VARIABLE _rc OUTPUT_VARIABLE _out ERROR_VARIABLE _err TIMEOUT 120)
+    foreach(_re "UNMAPPED-VR-TRACE: state 0: " "TerrainPreview: vr: tour 2/2 "
+                "UNMAPPED-VR-TRACE: worst own 1 [^\n]*; pipelines [0-9]+, nodes [0-9]+, main cells [0-9]+, spans [a-z-]+ [0-9]+, [a-z-]+ [0-9]+\n"
+                "UNMAPPED-VR-TRACE: stop 1: frames [0-9]+; " "UNMAPPED-VR-TRACE: stop 2: frames [0-9]+; ")
+        if(NOT _rc EQUAL 0 OR NOT _out MATCHES "${_re}")
+            message("exit ${_rc}\n${_out}\n[stderr]\n${_err}")
+            message(FATAL_ERROR "terrain check: T308 no '${_re}'")
+        endif()
+    endforeach()
+    execute_process(COMMAND "${GDEXT_TRACE}" summary "${_v16_vr_trace}" RESULT_VARIABLE _rc OUTPUT_VARIABLE _tout ERROR_VARIABLE _terr TIMEOUT 60)
+    if(NOT _rc EQUAL 0 OR NOT _tout MATCHES "format 3")
+        message("exit ${_rc}\n${_tout}\n${_terr}")
+        message(FATAL_ERROR "terrain check: T308 the VR trace is not version 3")
+    endif()
+    message("---- T308 the VR trace: version 3, the added fields, stops lines and the state lines")
+endif()

@@ -393,7 +393,14 @@ void TerrainPreview::finish_slot(NearSlot& slot) {
 }
 
 void TerrainPreview::near_frame() {
-    crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
+    {
+        const CostSpan cs(this, terrain::Span::rocks);  // V3D-16 5.4
+        crags_frame();  // V3D-13 part 13b: placed rock's nodes follow the camera
+    }
+    struct CostFrameAtEnd {
+        TerrainPreview* self;
+        ~CostFrameAtEnd() { self->cost_frame(); }
+    } const cost_frame_at_end{this};  // V3D-16 5.3: rocks placed this frame while a hide is on
     if (prewarm_root_ != nullptr && --prewarm_frames_ <= 0) {
         prewarm_close();
     }
@@ -402,10 +409,15 @@ void TerrainPreview::near_frame() {
     near_stats_.attach_usec = 0;
     near_stats_.in_flight = 0;
     if (!near_) {
-        cover_frame();  // V3D-08 5.1
+        {
+            const CostSpan cs(this, terrain::Span::cover);
+            cover_frame();  // V3D-08 5.1
+        }
+        const CostSpan cs(this, terrain::Span::near);
         node_ops_frame();
         return;
     }
+    std::optional<CostSpan> near_span(std::in_place, this, terrain::Span::near);
     godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
     // 1. Finished tasks, in slot order (the state does not depend on it).
     for (NearSlot& slot : near_slots_) {
@@ -443,6 +455,7 @@ void TerrainPreview::near_frame() {
             near_results_.erase(it);
         }
         near_stats_.attached.push_back(q);
+        ++perf_diag_cur_.cells_attached;
     }
     if (!near_stats_.attached.empty()) {
         near_stats_.attach_usec = now_usec() - t0;
@@ -491,8 +504,14 @@ void TerrainPreview::near_frame() {
     if (lazy_tiles_) {
         near_tiles_frame();
     }
-    cover_frame();  // V3D-08 5.1: after the vegetation
+    near_span.reset();
+    {
+        const CostSpan cs(this, terrain::Span::cover);
+        cover_frame();  // V3D-08 5.1: after the vegetation
+    }
+    near_span.emplace(this, terrain::Span::near);
     node_ops_frame();
+    near_span.reset();
     if (forest_recording_) {
         forest_filled_ += near_stats_.attached.size();
         forest_dropped_ += near_stats_.dropped.size();
@@ -737,6 +756,9 @@ void TerrainPreview::enqueue_node(int owner, int q, NodeSpec spec, std::vector<g
         node->set_visibility_range_fade_mode(spec.fade ? godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_SELF
                                                        : godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
         node->set_layer_mask(1);
+        if (cost_hidden_ != 0) {
+            cost_hide_node(node, spec.parent == boulders_root_ ? terrain::CostRoot::boulders : terrain::CostRoot::near);  // V3D-16 5.3
+        }
         spec.parent->add_child(node);
         out->push_back(node);
         ++perf_diag_cur_.added;

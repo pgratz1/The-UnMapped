@@ -71,7 +71,7 @@ void TerrainPreview::walk_options_done(const godot::PackedStringArray& /*args*/)
         godot::UtilityFunctions::print("TerrainPreview: ", to_godot(line));
     }
     walk_active_ = !vr_.vr && !scripted_ && !perf_ && replay_path_.empty() && picture_pairs_.empty() && !foot_report_ &&
-                   !option_given("--walk-check");
+                   !option_given("--walk-check") && !tour_run_ && attrib_label_.is_empty();  // V3D-16: --tour-run and --attribute drive the camera
     if (walk_active_ && walk_opts_.fullscreen && godot::DisplayServer::get_singleton()->get_name() != "headless") {
         godot::DisplayServer::get_singleton()->window_set_mode(godot::DisplayServer::WINDOW_MODE_FULLSCREEN);
     }
@@ -1102,6 +1102,7 @@ void TerrainPreview::walk_cells_frame(double X, double Z, double feet, bool flyi
     if (!scene_.layout) {
         return;
     }
+    const CostSpan cs(this, terrain::Span::collision);  // V3D-16 5.4
     godot::WorkerThreadPool* pool = godot::WorkerThreadPool::get_singleton();
     const int n = scene_.layout->n;
     for (WalkBuild& b : walk_builds_) {

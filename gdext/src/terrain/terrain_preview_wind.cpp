@@ -60,7 +60,9 @@ void TerrainPreview::wind_open() {
 void TerrainPreview::wind_set_globals() {
     // 7.1: set only on change.
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
-    const std::array<float, 5> want = {wind_on() ? static_cast<float>(wind_strength_now_) / 1000.0f : 0.0f, static_cast<float>(wind_radius_),
+    // V3D-16 5.3: --hide sway sets the sway blocks' strength to 0.
+    const std::array<float, 5> want = {wind_on() && !cost_hides(terrain::CostClass::sway) ? static_cast<float>(wind_strength_now_) / 1000.0f : 0.0f,
+                                       static_cast<float>(wind_radius_),
                                        wind_shadows_ ? 1.0f : 0.0f, static_cast<float>(wind_dir_.x), static_cast<float>(wind_dir_.z)};
     if (want[0] != wind_globals_[0]) {
         rs->global_shader_parameter_set(WIND_STRENGTH_GLOBAL, want[0]);

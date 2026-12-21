@@ -106,6 +106,7 @@
 #include <span>
 #include <string>
 #include <thread>
+#include <unordered_map>
 #include <utility>
 #include <vector>
 
@@ -113,6 +114,7 @@
 #include <godot_cpp/classes/button.hpp>
 #include <godot_cpp/classes/camera3d.hpp>
 #include <godot_cpp/classes/directional_light3d.hpp>
+#include <godot_cpp/classes/geometry_instance3d.hpp>
 #include <godot_cpp/classes/file_dialog.hpp>
 #include <godot_cpp/classes/image.hpp>
 #include <godot_cpp/classes/input_event.hpp>
@@ -154,6 +156,7 @@
 #include "terrain/crags.hpp"
 #include "terrain/flat_walk.hpp"
 #include "terrain/fly_state.hpp"
+#include "terrain/frame_cost.hpp"
 #include "terrain/frame_trace.hpp"
 #include "terrain/ground.hpp"
 #include "terrain/look.hpp"
@@ -1544,6 +1547,97 @@ private:
     [[nodiscard]] terrain::ReplayCensus replay_census() const;
     void replay_finish();
 
+    // --- V3D-16 part 0: measurement and attribution (terrain_preview_cost.cpp) -----------------
+    // --hide <classes>: the classes hidden after they are built (layer mask
+    // 0, or casting off for casters-*), so streaming and node work stay as
+    // they are. cost_hidden_ is what is hidden now (--hide's, plus the class
+    // --attribute hides in its step).
+    terrain::CostMask hide_opt_ = 0;
+    terrain::CostMask cost_hidden_ = 0;
+    bool hide_given_ = false;
+    std::unordered_map<std::uint64_t, std::uint32_t> cost_masks_;  // instance id -> layer mask before hiding
+    std::unordered_map<std::uint64_t, int> cost_casts_;            // instance id -> cast setting before
+    std::optional<std::int64_t> cost_terrain_layers_, cost_terrain_cast_, cost_instancer_mode_;
+    struct CostSky {
+        bool saved = false;
+        int background = 0, ambient = 0, reflection = 0;
+    } cost_sky_;
+    int cost_sweep_frames_ = 0;
+    [[nodiscard]] bool cost_hides(terrain::CostClass c) const noexcept { return terrain::cost_has(cost_hidden_, c); }
+    void cost_set_hidden(terrain::CostMask mask);       // apply a new hidden set (a full sweep)
+    void cost_hide_node(godot::GeometryInstance3D* node, terrain::CostRoot root);  // a node just made
+    void cost_sweep(godot::Node* root, terrain::CostRoot kind, bool recurse);
+    void cost_apply_node(godot::GeometryInstance3D* node, const terrain::CostNodeClass& k);
+    void cost_frame();  // end of near_frame: newly placed rocks while a hide is on
+    // One class's census: nodes drawn (in the tree, visible and on a layer),
+    // instances in them, and nodes casting; for the classes without nodes
+    // (shadows, sky, sway, ...) 1 when the class is on.
+    struct CostCensus {
+        std::uint64_t nodes = 0, instances = 0, casting = 0;
+        friend bool operator==(const CostCensus&, const CostCensus&) = default;
+    };
+    [[nodiscard]] CostCensus cost_census(terrain::CostClass c) const;
+    [[nodiscard]] std::string cost_census_text(const CostCensus& c) const;
+    // --attribute <label> (5.3): settle at the start pose, then the plan.
+    godot::String attrib_label_;
+    std::vector<terrain::CostClass> attrib_classes_;
+    std::vector<terrain::AttribStep> attrib_plan_;
+    std::vector<terrain::AttribClassResult> attrib_results_;
+    std::vector<terrain::AttribFrame> attrib_frames_;
+    std::array<CostCensus, terrain::COST_CLASS_COUNT> attrib_census_base_{};
+    std::size_t attrib_step_ = 0;
+    int attrib_count_ = 0;
+    int attrib_phase_ = 0;  // 0 none, 1 settle, 2 run, 3 done
+    std::uint64_t attrib_t0_ = 0;
+    std::uint64_t attrib_nodes_made_ = 0, attrib_nodes_freed_ = 0;
+    void attrib_start();
+    void attrib_process();
+    void attrib_drawn();
+    void attrib_sample();
+    void attrib_finish();
+    // The renderer's pass stamps of the last frame, summed by kind (us).
+    void gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow) const;
+    // 5.4: the main thread's spans of the frame in progress (on with a trace,
+    // a tour run or --attribute only).
+    terrain::MainSpans spans_;
+    bool spans_on_ = false;
+    std::uint64_t span_trace_us_ = 0;  // the last record's own time, added to the next frame's spans
+    struct CostSpan {
+        TerrainPreview* self;
+        terrain::Span span;
+        CostSpan(TerrainPreview* s, terrain::Span sp);
+        ~CostSpan();
+        CostSpan(const CostSpan&) = delete;
+        CostSpan& operator=(const CostSpan&) = delete;
+    };
+    std::uint64_t cost_pipelines_last_ = 0;
+    std::uint64_t cost_cells_main_last_ = 0;
+    // --tour-run <file> (5.5).
+    bool tour_run_ = false;
+    terrain::TourRunPlan tour_plan_;
+    std::vector<std::array<std::string, 2>> tour_pitch_opts_;
+    std::vector<std::array<std::string, 4>> tour_fly_opts_;
+    std::vector<std::array<std::string, 2>> tour_step_opts_;
+    int tour_run_place_ = -1;
+    terrain::TourPhase tour_run_phase_ = terrain::TourPhase::done;
+    int tour_run_k_ = 0;          // frame within the phase
+    int tour_run_since_jump_ = 0;  // frames since the jump to the place
+    bool tour_run_counted_ = false;
+    std::uint8_t tour_run_flags_ = 0;
+    bool tour_run_finished_ = false;
+    bool tour_run_vsync_ = true;
+    void tour_run_options_done();
+    void tour_run_start();
+    void tour_run_process();
+    void tour_run_jump(int place);
+    void tour_run_finish();
+    void tour_run_finish_lines(const terrain::TraceFile& file);
+    // --debug-draw overdraw with --screenshot (5.3): the overdraw picture and
+    // the share of pixels drawn four times or more (an estimate from the
+    // overdraw shader's additive colour).
+    bool debug_overdraw_ = false;
+    void overdraw_report(const godot::Ref<godot::Image>& image) const;
+
     // Bench additions (12).
     void bench_phases(float dt);
     void start_forest_flight(int index);
@@ -2173,6 +2267,7 @@ private:
         std::uint32_t free_mm = 0;    // of which freeing the MultiMesh
         std::uint32_t pipelines = 0;  // round 2: pipeline compilations seen this frame (mesh, surface, draw, specialization)
         std::uint32_t pipe_draw = 0;  // of which at draw time
+        std::uint32_t cells_attached = 0;  // V3D-16 5.4: near and cover cells attached
     };
     std::uint64_t perf_pipelines_last_ = 0;
     std::uint64_t perf_pipe_draw_last_ = 0;

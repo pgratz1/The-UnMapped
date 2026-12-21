@@ -435,6 +435,7 @@ void TerrainPreview::cover_frame() {
             cover_attach(q, it->second);
             cover_results_.erase(it);
             attached = true;
+            ++perf_diag_cur_.cells_attached;  // V3D-16 5.4
         }
     }
     if (attached) {
@@ -531,6 +532,9 @@ void TerrainPreview::cover_attach(int q, CoverResult& result) {
                 node->set_visibility_range_end(stop);
                 node->set_visibility_range_fade_mode(godot::GeometryInstance3D::VISIBILITY_RANGE_FADE_DISABLED);
                 node->set_layer_mask(1);
+                if (cost_hidden_ != 0) {
+                    cost_hide_node(node, terrain::CostRoot::cover);  // V3D-16 5.3
+                }
                 cover_root_->add_child(node);
                 out->push_back(node);
                 ++perf_diag_cur_.added;

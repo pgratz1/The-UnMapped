@@ -733,6 +733,7 @@ terrain::CollideWorld TerrainPreview::vr_collide_world() {
 void TerrainPreview::vr_collide_place(bool fresh) {
     // r5 (16.3): a placement builds its 3 x 3 cells on the main thread (as
     // the flat walk's) and stands the feet on what is there.
+    const CostSpan cs(this, terrain::Span::collision);  // V3D-16 5.4
     if (fresh || !vr_collide_) {
         vr_walk_ = terrain::VrWalk{};  // r6: also ends a jump (--no-collide: the origin was put anew)
     }

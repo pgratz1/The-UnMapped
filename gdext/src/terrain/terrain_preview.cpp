@@ -28,6 +28,7 @@
 #include <godot_cpp/classes/world_environment.hpp>
 #include <godot_cpp/classes/plane_mesh.hpp>
 #include <godot_cpp/classes/rendering_device.hpp>
+#include <godot_cpp/classes/project_settings.hpp>
 #include <godot_cpp/classes/rendering_server.hpp>
 #include <godot_cpp/classes/scene_tree.hpp>
 #include <godot_cpp/classes/scene_tree_timer.hpp>
@@ -1076,6 +1077,62 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             // frames of GPU time, triangles and draw calls; then quit.
             gpu_label_ = args[++i];
             screenshot_path_ = "user://gpu-view-unused.png";
+        } else if (arg == "--hide") {
+            // V3D-16 5.3: classes hidden after they are built.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_hide(to_utf8(text))) {
+                hide_opt_ = terrain::cost_mask_of(*v);
+                hide_given_ = true;
+            } else {
+                refuse("--hide " + text + godot::String(terrain::HIDE_REFUSAL));
+            }
+        } else if (arg == "--attribute") {
+            // V3D-16 5.3: the GPU's share of each class at the start pose.
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--attribute needs a label");
+            } else {
+                attrib_label_ = args[++i];
+            }
+        } else if (arg == "--tour-run") {
+            // V3D-16 5.5: the tour's places as a scripted run.
+            if (!has_one || args[i + 1].begins_with("--")) {
+                refuse("--tour-run needs a file");
+            } else {
+                tour_path_ = args[++i];
+                tour_run_ = true;
+            }
+        } else if (arg == "--tour-pitch" || arg == "--tour-step") {
+            if (i + 2 >= args.size()) {
+                refuse(arg + godot::String(" needs a place and a value"));
+                i = args.size();
+                continue;
+            }
+            const std::array<std::string, 2> v = {to_utf8(args[i + 1]), to_utf8(args[i + 2])};
+            (arg == "--tour-pitch" ? tour_pitch_opts_ : tour_step_opts_).push_back(v);
+            i += 2;
+        } else if (arg == "--tour-fly") {
+            if (i + 4 >= args.size()) {
+                refuse("--tour-fly needs a place, a heading, a speed and seconds");
+                i = args.size();
+                continue;
+            }
+            tour_fly_opts_.push_back({to_utf8(args[i + 1]), to_utf8(args[i + 2]), to_utf8(args[i + 3]), to_utf8(args[i + 4])});
+            i += 4;
+        } else if (arg == "--vsync") {
+            // V3D-16 5.5: the tour run's vsync (on, the default, or off).
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<bool> v = terrain::parse_on_off(to_utf8(text))) {
+                tour_run_vsync_ = *v;
+            } else {
+                refuse("--vsync " + text + godot::String(terrain::ON_OFF_REFUSAL));
+            }
+        } else if (arg == "--debug-draw") {
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (text == "overdraw") {
+                debug_overdraw_ = true;
+            } else {
+                refuse("--debug-draw " + text + ": overdraw");
+            }
         } else if (arg == "--prep-models") {
             refuse("--prep-models: the prep is a Blender run by hand (gdext/tools/vegetation_prep/, README)");
         } else if (arg == "--texture-root" && has_one) {
@@ -1095,6 +1152,35 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         if (const std::string r = terrain::perf_conflict_refusal(given_options_); !r.empty()) {
             refuse(to_godot(r));
         }
+    }
+    // V3D-16 5.3 and 5.5.
+    if (hide_given_) {
+        if (const std::string r = terrain::hide_conflict_refusal(given_options_); !r.empty()) {
+            refuse(to_godot(r));
+            hide_opt_ = 0;
+        }
+    }
+    if (tour_run_) {
+        if (const std::string r = terrain::tour_run_conflict_refusal(given_options_); !r.empty()) {
+            refuse(to_godot(r));
+        }
+    } else {
+        for (const char* o : {"--tour-pitch", "--tour-fly", "--tour-step", "--vsync"}) {
+            if (option_given(o)) {
+                refuse(godot::String(o) + " needs --tour-run");
+            }
+        }
+    }
+    if (!attrib_label_.is_empty()) {
+        for (const char* o : {"--perf", "--bench", "--check", "--screenshot", "--gpu-view", "--replay", "--vr"}) {
+            if (option_given(o)) {
+                refuse(godot::String("--attribute cannot be combined with ") + o);
+                break;
+            }
+        }
+    }
+    if (debug_overdraw_ && screenshot_path_.is_empty()) {
+        refuse("--debug-draw overdraw needs --screenshot");
     }
     if (look_v3d09_ && quality_ == terrain::Quality::vr) {
         refuse(terrain::LOOK_V3D09_VR_REFUSAL);
@@ -1123,6 +1209,7 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
         refuse(terrain::AT_WATER_CONFLICT);  // V3D-12 8.1
     }
     tour_load();
+    tour_run_options_done();  // V3D-16 5.5: the per-place options against the tour's places
     if (!replay_path_.empty()) {
         if (vr_.vr) {
             refuse("--replay cannot be combined with --vr (replay flat, or with --stereo-proxy and --quality vr)");
@@ -2310,7 +2397,7 @@ void TerrainPreview::apply_light() {
         moon_->set_color(godot::Color(static_cast<float>(terrain::MOON_COLOUR[0]), static_cast<float>(terrain::MOON_COLOUR[1]),
                                       static_cast<float>(terrain::MOON_COLOUR[2])));
         moon_->set_param(godot::Light3D::PARAM_ENERGY, static_cast<float>(st.moon_energy * mood_look_now().sun_factor * weather_sun_factor()));  // V3D-14 6.5, 8.2
-        moon_->set_shadow(l7.shadows && moon_casts);
+        moon_->set_shadow(l7.shadows && moon_casts && !cost_hides(terrain::CostClass::shadows));  // V3D-16 5.3
         if (l7.shadows && moon_casts) {
             moon_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
                                    : shadow_splits_ == 2 ? godot::DirectionalLight3D::SHADOW_PARALLEL_2_SPLITS
@@ -2338,7 +2425,7 @@ void TerrainPreview::apply_light() {
             sun_tinted_ = tint[0] != 1.0 || tint[1] != 1.0 || tint[2] != 1.0;
         }
         sun_->set_visible(!moves || st.sun_visible);
-        sun_->set_shadow(l7.shadows && !moon_casts);
+        sun_->set_shadow(l7.shadows && !moon_casts && !cost_hides(terrain::CostClass::shadows));  // V3D-16 5.3
         if (l7.shadows && !moon_casts) {
             // V3D-10 8.2: the distance and the split count of the level.
             sun_->set_shadow_mode(shadow_splits_ == 1   ? godot::DirectionalLight3D::SHADOW_ORTHOGONAL
@@ -2741,8 +2828,20 @@ void TerrainPreview::after_load() {
         perf_start();  // V3D-10 6
     }
     if (!refused_) {
+        if (hide_opt_ != 0) {
+            cost_set_hidden(hide_opt_);  // V3D-16 5.3
+        }
+        if (tour_run_ && trace_path_.empty()) {
+            // V3D-16 5.5: the tour run always writes its trace.
+            trace_path_ = to_utf8(godot::ProjectSettings::get_singleton()->globalize_path("user://tour-run.trace"));
+        }
         trace_open();    // --trace
         replay_start();  // --replay
+        tour_run_start();  // --tour-run
+        attrib_start();    // --attribute
+    }
+    if (debug_overdraw_ && !refused_) {
+        get_viewport()->set_debug_draw(godot::Viewport::DEBUG_DRAW_OVERDRAW);  // V3D-16 5.3
     }
     if (hud_off_) {
         hud_->set_visible(false);
@@ -3112,6 +3211,7 @@ void TerrainPreview::_process(double delta) {
     }
     {
         const SectionTime st("weather_frame");
+        const CostSpan cs(this, terrain::Span::precip);  // V3D-16 5.4
         weather_frame();  // V3D-14 8.4, 8.5: rain and snow round the head centre, the storm's flash
     }
     {
@@ -3144,6 +3244,14 @@ void TerrainPreview::_process(double delta) {
     }
     if (replay_phase_ != ReplayPhase::off) {
         replay_process();  // --replay: the recorded poses; the keys move nothing
+        return;
+    }
+    if (tour_run_ && tour_run_place_ >= 0) {
+        tour_run_process();  // V3D-16 5.5: the tour's poses by frame index
+        return;
+    }
+    if (attrib_phase_ != 0) {
+        attrib_process();  // V3D-16 5.3
         return;
     }
     if (flying_) {
@@ -3613,6 +3721,9 @@ void TerrainPreview::finish_screenshot(const godot::Ref<godot::Image>& image) {
     if (saved) {
         godot::UtilityFunctions::print("TerrainPreview: screenshot saved to ", path);
         print_caster_report();  // headset feedback 2 (K)
+        if (debug_overdraw_) {
+            overdraw_report(image);  // V3D-16 5.3
+        }
         // Engineer's aid (r21): UNMAPPED_WATER_HASH=1 prints the water's bytes and the drawn field's hash.
         if (godot::OS::get_singleton()->get_environment("UNMAPPED_WATER_HASH") == "1") {
             godot::UtilityFunctions::print("TerrainPreview: water hash ", godot::String::num_int64(static_cast<int64_t>(water_bytes_hash() >> 1), 16), " field ",
