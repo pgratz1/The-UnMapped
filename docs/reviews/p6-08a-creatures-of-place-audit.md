@@ -95,3 +95,71 @@ Auditor: determinism-auditor.
 
 - I did not run the test suite, a seed sweep or an MSVC build (outside this brief).
 - Cost was not audited. Several lookups are linear scans, which affects time only: `tower_empty`, `capital_at`, the CP4 road search, the plan loop for each settlement in `CellFacts`, and the floor's full rescan.
+
+## r2 delta audit
+
+- **Change:** `0b403e58...cb1f9263` on `p6/08a-creatures-of-place` (spec r2, lead rulings L-10 to L-13; generator 0.57.0, schema 33). This covers the 47 files under `worldgen/src`, `worldgen/include` and `game/data` that changed in that range. `tools/worldgen-cli/src` has no change.
+- **Verdict: pass with advisories.** Nothing found can change output between platforms, compilers or thread counts.
+
+### What was checked
+
+1. **Friendly pass and hearts** (`creatures_anchor.cpp`).
+   - **Permutation.** `friendly_pass()` sorts `(draw(K_K, 5, kind id, 0, 0), kind id)` pairs with `stable_sort`. The key is total.
+     - The key space w0 = 5 on stream 175 is separate from the passes' w0 values 1 to 4.
+     - The pass's place in `run()` cannot shift any later key, because every key comes from a stored id.
+   - **Instance choice.** The key is `(friendly_pass_rank, -effective, instance index)`. It is total, since an instance holds at most one raw per kind.
+     - `effective` sees `counts_ == 0` for every friendly kind there, because each kind is placed at most once (`kept`).
+     - The pointers into `instances_` are used before `place`, and `place` does not resize the vector.
+   - **Hearts.** `heart_instances()` visits `land_mood` rows in ascending id. The dungeon cells are sorted, then binary-searched.
+     - The keys are (4, h.id, 0, 0) on streams 174 to 176, as spec 6.3a and table 12 give them.
+     - The source filter is `(sources >> source) & 1` on int64, with source between 1 and 26.
+   - **Friendly kinds in passes S, B, H and W.** `candidates()` drops them, so those passes make the same number of draws whether or not a friendly kind matches.
+2. **Sources filter, eligibility and floors.**
+   - **Sources.** `parse_rule` takes the source codes from the 26 keys. `creature_rule_problem` and CP's `rule_values_ok` refuse bits outside 1 to 26, a negative mask, and any mask on an anchor other than heart.
+   - **Eligibility.** `creature_eligibility` builds the same site and heart instances with no draw. The report sorts the results before it binary-searches them.
+   - **C15 corrupt floor** (`moods.cpp`). The pool comes from marks M4, M6 and M1 that C8 and C9 have not used (a sorted `used` with `contains`). It is ordered by `(class, -strength, mark id)`, which is total.
+     - The count `k` matches LD7's count of written rows, because `finish` drops no intent.
+     - Intent keys `(source, cause, k)` stay unique. Promoted marks use the mark id, and C13 and C14 use the event id, each under its own source code.
+   - **Creature floor.** The key `(f0, rank, new, gentle, -eff, i, kind)` is total. Candidates that serve no open shortage are skipped before the key is built.
+3. **Drawing** (`creatures_draw.cpp`).
+   - Integer only. `luma` is `(299r + 587g + 114b) / 1000` on uint32. The contrast test is `|d| < 48` on int32, and the dark colour is each channel `/ 2U`.
+   - `blend` truncates (`/ 16U`, the `+8` removed). The edge ring uses Chebyshev distance 2.
+   - Nothing depends on the platform.
+4. **T26** (`hooks.cpp`).
+   - **Giver.** `nearest_town` takes the smallest squared Euclidean distance over `standing_` in ascending id, and a tie keeps the smaller id.
+   - **Order and cap.** Rows go in ascending place id. The cap counts rows kept, and the rest go to `capped`.
+   - **Running after the floor.** T26 runs after the floor and its counts.
+     - The final 9.2 sort on `(templ, …)` puts T26 last, so T1 to T25 keep their ids.
+     - The template loop is now pinned to `n < 25` instead of `HOOK_TEMPLATE_COUNT`, so it runs the same templates as before.
+   - **No reverse dependence on hooks.**
+     - `rock`, `plans`, `moods`, `creatures` and `derived_world.*` read no hooks table (grep).
+     - The hooks stage itself reads neither the stage index nor the stage list.
+     - The in-run creature rows are appended in writing order, and `check_hooks_input` requires them in id order.
+   - The engineer's identity check (seeds 0 to 4: T1 to T25 rows and chronicles equal) agrees with this reading.
+5. **Readers.**
+   - The new meta counters are written in the `std::map` key order.
+   - LD6 compares the five new moods counters and LD7 the floor. CP8 compares `friendly_short`. CP9 runs before CP7, and CP7 reruns `derive_creatures` from the stored kinds and rules, `sources` included.
+   - The heart checks in CP4 and CP6 test the same `heart_row` predicate the generator uses.
+   - Schema 33: `quest` and `sources` are appended as the last columns in the DDL, the writer (bind counts 12 and 18) and `rows.cpp`.
+6. **Arithmetic and banned constructs.**
+   - In the diff: no floating point, `std::clamp`, `getenv`, unordered container, sequential RNG, time or thread use.
+   - Every narrowing is an explicit `static_cast`.
+   - `1 << code` is done on `std::int64_t{1}` with code at most 26.
+   - The lint self-test passes. The lint finds nothing in 324 C++ files and 18 CMake files.
+7. **A6.** r2 adds no new per-mille chance formula. The heart fill reuses the existing `fill % 1000U < f` on line 685. A6 stands as before (P6-10), and I did not extend the lint.
+
+**Experiment.** I generated seed 11 at 512 with `--threads 1` and with the default thread count, using the `linux-gcc-release` binary. The two `hash --detail` outputs are byte-identical, which includes `creature_*`, `land_mood`, `quest_hook*` and `file`. That world has 2 friendly places, 5 eligible hearts, 2 heart places and no corrupt floor.
+
+### Advisories
+
+- **D-A1. The spec text lags L-10.**
+  - Table 12 (stream 175) does not list the friendly key (5, kind id, 0, 0).
+  - 6.5a (line 224) still says the friendly places that keep the cap are "the first made in the order of 7.2". As built, the friendly pass runs first, in the H, S, W, B rank order, and takes row ids 1 to n.
+  - This is documentation only. It belongs to the as-built revision.
+- **D-A2. The new comparisons are proven on MSVC only by CI**, as in A5. Examples are `(r->sources >> h.source) & 1` and the uint32 luma arithmetic. CI scope `stage` with `windows-msvc-release` on the exact commit is the proof.
+
+### Not covered
+
+- I did not run the test suites, a seed sweep, a cross-compiler hash comparison or an MSVC build.
+- I did not audit the viewer (`gdext/`) or the Python references.
+- I did not recheck the r1 advisories A1 to A4.
