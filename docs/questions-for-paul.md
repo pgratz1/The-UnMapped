@@ -4,7 +4,7 @@ A tally of every question the specs, reviews, `proposals.md` and `CLAUDE.md` put
 
 **How to use it.** Write your answer in the `Answer` cell of a row, or change its status word. The lead then moves answered rows to section 2, records the decision in `docs/design/proposals.md`, and adds new questions at each merge. A question that was asked in a spec and again in `proposals.md` is one row with both sources. Where no decision could be found, the row says so.
 
-**Count: open 0, decided 488, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
+**Count: open 0, decided 490, settled by phase approval 95.** (Rows that cover a range of question numbers are counted once per question.)
 
 Contents: [1 Open](#1-open) | [2 Decided](#2-decided) | [3 Settled by phase approval](#3-settled-by-phase-approval)
 
@@ -22,11 +22,13 @@ None.
 
 ## 2. Decided
 
-### P6-08a creatures of place and land moods (answered by Paul in the session, 2026-12-20)
+### P6-08a creatures of place and land moods (answered by Paul in the session, 2026-12-20 and 2026-12-21)
 
 | Id | Question | Recommendation | Answer | Where |
 | --- | --- | --- | --- | --- |
 | Q-P6-08a-1 to 5 | Ship the roster of 27 creature kinds (1); a fitting creature may take over a dungeon guarded by unnamed beasts or a drawn kind, about six times in ten, never over a named monster, a horror, a cult or the restless dead (2); start sparse in the wild, about 25 wild places in a 1024 world, with a floor of 12 places of 6 kinds, one not hostile (3); quest hooks for creatures wait for P6-10 (4); the sources of hallowed and enchanted ground and the blight's dead core as stated (5) | Yes to each, as stated | Paul, 2026-12-20: "I agree with your recommendations" | `docs/specs/p6-08a-creatures-of-place.md` 27 |
+| Q-P6-08a-6 | Why would a player seek a friendly creature? Four reasons as data (a cure, a blessing, a guide, a boon), and two new friendly kinds (firebird, spring nymph) so that the friendly pair varies | Yes | Paul, 2026-12-20: "Sounds good, but we may later come in and tie it to a larger quest line but I accept these for now" | spec 12a.3, 31 (P-3) |
+| Q-P6-08a-7 | The world critic found both friendly creatures of a world in one wood. Should the two always lie in different regions (a world with a single fitting region then has one)? | Yes | Paul, 2026-12-21: "I agree they should be in two different regions" | spec 6.1, 31 (P-4, L-18) |
 
 ### The moon, seasonal looks and the great matter (answered by Paul in the session, 2026-12-20)
 

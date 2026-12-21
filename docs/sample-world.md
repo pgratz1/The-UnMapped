@@ -1,6 +1,6 @@
 # Sample world
 
-This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.56.0 (schema 32, world report format v15, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
+This is a full sample of what `worldgen-cli` writes for one world: the seed phrase "The Unmapped" at map size 1024. The blocks are from generator 0.57.0 (schema 33, world report format v16, history report format v23). They are regenerated at each merge that changes world bytes. The README holds a short excerpt.
 
 ## Generate, report, hash and render
 
@@ -9,13 +9,48 @@ $ worldgen-cli generate --seed-phrase "The Unmapped"
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.db
 
 $ worldgen-cli report --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-# worldgen report v15
+# worldgen report v16
 [meta]
 chronicles.no_place = 0
 chronicles.survived = 0
-content_hash = dcfba58667ab9a147312d9703aa47baf5a815181c257752e19845ff462758fa3
+content_hash = 07b520f6ff1a4fe4e74694683daaba6273700d50f6b86d7f258a0a6c03707771
+creatures.bridge_river_class = 4
+creatures.fill_barrow = 300
+creatures.fill_battlefield = 150
+creatures.fill_crossing = 300
+creatures.fill_den = 1000
+creatures.fill_fortress = 500
+creatures.fill_heart_corrupted = 700
+creatures.fill_heart_enchanted = 650
+creatures.fill_heart_hallowed = 700
+creatures.fill_lair = 850
+creatures.fill_mine = 900
+creatures.fill_sanctum = 600
+creatures.fill_shrine = 300
+creatures.fill_temple = 600
+creatures.fill_tomb = 600
+creatures.fill_tower = 700
+creatures.fill_wild = 60
+creatures.floor_added = 0
+creatures.floor_gentle = 1
+creatures.floor_kinds = 6
+creatures.floor_places = 12
+creatures.floor_short_gentle = 0
+creatures.floor_short_kinds = 0
+creatures.floor_short_places = 0
+creatures.friendly_max = 2
+creatures.friendly_min = 1
+creatures.friendly_short = 0
+creatures.kind_gap_cells = 24
+creatures.lake_cells_min = 64
+creatures.new_kind_permille = 2000
+creatures.patch_cells = 32
+creatures.prize_fit_permille = 3000
+creatures.river_class_min = 3
+creatures.successor_permille = 600
+creatures.town_clear_cells = 16
 format = the-unmapped-world
-generator_version = 0.56.0
+generator_version = 0.57.0
 history_end_year = 6000
 hooks.annals = 1
 hooks.annals_min_years = 100
@@ -73,6 +108,43 @@ marks.ruin_unit = 50
 marks.sack_base = 2
 marks.sack_max = 10
 marks.sack_unit = 50
+moods.bless_radius = 6
+moods.bless_unplaced = 0
+moods.blight_core_permille_1 = 250
+moods.blight_core_permille_2 = 350
+moods.blight_core_permille_3 = 450
+moods.corrupt_floor = 3
+moods.corrupt_floor_added = 0
+moods.corrupt_floor_short = 0
+moods.court_radius = 4
+moods.court_unplaced = 0
+moods.curse_radius = 6
+moods.curse_unplaced = 0
+moods.dark_temple_years = 300
+moods.fae_refuge = 1
+moods.fae_town_base = 4
+moods.fae_town_max = 16
+moods.fae_town_unit = 50
+moods.fae_town_years = 100
+moods.fae_wood_cells = 64
+moods.fae_wood_years = 400
+moods.foci_short = 0
+moods.focus_cells = 400
+moods.focus_gap_cells = 12
+moods.focus_max = 4
+moods.focus_radius = 2
+moods.grove_timber_min = 180
+moods.profane_radius = 5
+moods.relic_fair_radius = 3
+moods.relic_rest_radius = 4
+moods.restless_radius = 3
+moods.ring_rise_mm = 1500
+moods.shrine_radius = 6
+moods.temple_base = 4
+moods.temple_max = 12
+moods.temple_unit = 100
+moods.temple_years = 300
+moods.tower_radius = 5
 param.civs_per_race = auto
 param.divine_activity = normal
 param.divine_script =
@@ -370,7 +442,7 @@ routes.bridge_cells = 156
 routes.ferry_permille = 4000
 routes.shared_ground = 1
 routes.trails_untraced = 0
-schema_version = 32
+schema_version = 33
 seed = 15629206466951235176
 seed_phrase = the unmapped
 sites.barrow_min_dead = 400
@@ -384,7 +456,7 @@ spellbooks.remnant = 1
 spellbooks.remnants = 0
 spellbooks.sanctum_copy = 1
 spellbooks.tomb_copy = 1
-stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans
+stages = elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,hooks
 [tables]
 age = 6
 artifact = 7
@@ -397,6 +469,9 @@ book = 6
 chronicle = 14
 civilization = 11
 climate = 1
+creature_kind = 29
+creature_place = 45
+creature_rule = 74
 culture = 6
 derived_site = 135
 dungeon = 21
@@ -414,18 +489,19 @@ figure = 91
 god = 15
 guild_kind = 6
 land_mark = 323
+land_mood = 53
 layer = 20
-meta = 374
+meta = 446
 monster = 13
 monster_kind = 9
 pass = 3
 phase = 22
 plan_kit = 6
 plan_part = 4292
-quest_hook = 17
-quest_hook_param = 40
-quest_template = 25
-quest_template_param = 60
+quest_hook = 19
+quest_hook_param = 48
+quest_template = 26
+quest_template_param = 64
 race = 6
 race_biome = 48
 race_relation = 57
@@ -805,12 +881,12 @@ by_state = 14/0/0/0
 in_dungeons = 0
 survived = 0
 [quest_hooks]
-templates = 25
-hooks = 17
-templates_present = 7
-by_template = 0/1/0/0/0/0/0/0/0/0/0/0/0/0/0/4/0/1/0/1/3/0/3/0/4
-by_class = 7/6/4
-givers = 3/11/3/0
+templates = 26
+hooks = 19
+templates_present = 8
+by_template = 0/1/0/0/0/0/0/0/0/0/0/0/0/0/0/4/0/1/0/1/3/0/3/0/4/2
+by_class = 9/6/4
+givers = 3/13/3/0
 fallback = 0
 capped = 6
 floor_added = 0
@@ -906,9 +982,40 @@ sliver_failed = 0
 links = 0
 moved_far = 2
 moved_max = 0
+[moods]
+moods = 53
+by_mood = 8/39/6
+by_source = 2/1/0/1/0/0/0/4/12/0/6/1/8/4/4/1/1/4/0/0/2/0/2/0/0/0
+region_moods = 5
+foci = 8/4/4
+blight_cores = 2/4202
+ended = 2
+covered_land_permille = 70/56/0/120
+foci_short = 0
+bless_unplaced = 0
+curse_unplaced = 0
+court_unplaced = 0
+corrupt_floor = 0/0
+[creatures]
+kinds = 29/74
+places = 45
+by_role = 11/0/7/20/1/6
+by_anchor = 1/2/3/1/1/8/0/0/0/0/2/0/20/1/6
+by_temper = 23/20/2
+by_nature = 14/7/5/9/4/1/4/1
+kinds_placed = 19
+undead_places = 5
+dungeons_occupied = 16/21
+dungeons_undead = 1
+mines_empty = 0/1/1/2
+lairs_empty = 1/9/2/12
+hearts = 16/6
+dwellers = 5/16/1/1/2/5
+friendly = 2/0
+floor = 0/0/0/0
 
 $ worldgen-cli hash --db ~/.cache/the-unmapped/out/world-15629206466951235176.db
-a24310c29716b6c22cf60bb7cb55a38af066396a3f58b520d4a93379146d89b5
+132b03045d6d0df3995e808cdaffa9cae62e9cef351d77d62897eb9fb77587c1
 
 $ worldgen-cli render --db ~/.cache/the-unmapped/out/world-15629206466951235176.db --composite map
 /home/you/.cache/the-unmapped/out/world-15629206466951235176.map.png
