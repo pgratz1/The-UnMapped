@@ -195,4 +195,44 @@ TEST_CASE("P6-08a 12a.1 [r2]: the hooks meta keys count no T26 row in the floor;
     }
 }
 
+#if defined(UNMAPPED_P608A_R4)
+// [r4] L-18 (c): the second T26 row takes the nearest standing town other than the first row's giver (same metric and
+// tie rule); with one standing town it keeps that town. Checked from the stored rows on creatures-small 0 to 4, apart
+// from the port t26_rows; the grids `t26-second-giver` and `t26-one-town` hold both branches by hand.
+TEST_CASE("P6-08a r4 L-18 (c): the second T26 row's giver is the nearest standing town other than the first's") {
+    P608A_REQUIRE_INTEGRATED();
+    int moved = 0;
+    for (std::uint64_t seed = 0; seed <= 4; ++seed) {
+        CAPTURE(seed);
+        const World w = load_world(small(seed));
+        const std::vector<T26Row> got = stored_t26(w);
+        if (got.size() < 2U) continue;
+        const I64 first = got[0].row[2];
+        I64 x = 0, y = 0;
+        for (const Cells& p : w.places) {
+            if (p[0].integer == got[1].row[4]) {
+                x = p[8].integer;
+                y = p[9].integer;
+            }
+        }
+        // (d2, id) of the nearest standing settlement other than `other`
+        const auto nearest = [&](I64 other) {
+            std::pair<I64, I64> best{-1, 0};
+            for (const Cells& s : w.settlements) {
+                if (s[12].type != worldgen::db::ValueType::null || s[0].integer == other) continue;
+                const I64 dx = s[2].integer - x, dy = s[3].integer - y;
+                const std::pair<I64, I64> k{dx * dx + dy * dy, s[0].integer};
+                if (best.first < 0 || k < best) best = k;
+            }
+            return best.second;
+        };
+        const I64 plain = nearest(0), other = nearest(first);
+        CHECK(got[1].row[2] == (other != 0 ? other : plain));
+        CHECK((got[1].row[2] != first || other == 0));
+        moved += plain == first && other != 0 ? 1 : 0;
+    }
+    MESSAGE("T26 second rows moved off the first row's giver on creatures-small 0 to 4: " << moved);
+}
+#endif
+
 }  // TEST_SUITE

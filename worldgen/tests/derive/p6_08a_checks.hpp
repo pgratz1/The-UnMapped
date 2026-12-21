@@ -611,16 +611,28 @@ inline std::vector<T26Row> t26_rows(const World& w) {
     for (const Cells& p : w.places) {
         if (kind[dt::I(p, 1)].first != 3) continue;
         const I64 x = dt::I(p, 8), y = dt::I(p, 9);
-        I64 best = 0, bd = 0, fe = 0;
-        for (const Cells& s : w.settlements) {
-            if (s[12].type != worldgen::db::ValueType::null) continue;   // ruined_year
-            const I64 dx = dt::I(s, 2) - x, dy = dt::I(s, 3) - y, dd = dx * dx + dy * dy;
-            if (best == 0 || dd < bd) {   // settlements in id order, so ties keep the smaller id
-                best = dt::I(s, 0);
-                bd = dd;
-                fe = dt::I(s, 7);
+        // N(p, other): the nearest standing settlement that is not `other` (0: any)
+        const auto nearest = [&](I64 other, I64& fe) {
+            I64 best = 0, bd = 0;
+            for (const Cells& s : w.settlements) {
+                if (s[12].type != worldgen::db::ValueType::null) continue;   // ruined_year
+                if (dt::I(s, 0) == other) continue;
+                const I64 dx = dt::I(s, 2) - x, dy = dt::I(s, 3) - y, dd = dx * dx + dy * dy;
+                if (best == 0 || dd < bd) {   // settlements in id order, so ties keep the smaller id
+                    best = dt::I(s, 0);
+                    bd = dd;
+                    fe = dt::I(s, 7);
+                }
             }
-        }
+            return best;
+        };
+        I64 fe = 0, best = 0;
+#if defined(UNMAPPED_P608A_R4)
+        // [r4] L-18 (c): the second row takes the nearest standing town other than the first row's giver; with no other
+        // standing town it keeps that one
+        if (out.size() == 1U) best = nearest(out[0].row[2], fe);
+#endif
+        if (best == 0) best = nearest(0, fe);
         if (best == 0) continue;
         const I64 site = dt::I(p, 5);
         T26Row t;
@@ -639,6 +651,32 @@ inline std::vector<T26Row> t26_rows(const World& w) {
     }
     if (out.size() > 2U) out.resize(2U);   // 12a.2: cap 2
     return out;
+}
+// [r4] L-18 (a), (d) CP10: no two friendly places share a region (the stored `region` of creature_place).
+inline std::vector<std::string> friendly_region_problems(const World& w) {
+    std::map<I64, I64> temper, seen;   // kind -> temper; region -> first friendly place
+    for (const Cells& k : w.kinds) temper[dt::I(k, 0)] = dt::I(k, 6);
+    std::vector<std::string> bad;
+    for (const Cells& p : w.places) {
+        if (temper[dt::I(p, 1)] != 3) continue;
+        const I64 r = dt::I(p, 7);
+        if (seen.count(r) != 0U) bad.push_back("friendly places p" + d(seen[r]) + " and p" + d(dt::I(p, 0)) + " share region r" + d(r));
+        else seen[r] = dt::I(p, 0);
+    }
+    return bad;
+}
+// [r4] L-18 (c): two stored T26 rows never share a giver unless the world has one standing settlement.
+inline std::vector<std::string> t26_giver_problems(const World& w) {
+    I64 standing = 0;
+    for (const Cells& s : w.settlements) standing += s[12].type == worldgen::db::ValueType::null ? 1 : 0;
+    std::vector<std::string> bad;
+    std::set<I64> givers;
+    for (const Cells& h : w.hooks) {
+        if (dt::I(h, 1) != 26) continue;
+        if (!givers.insert(dt::I(h, 3)).second && standing > 1)
+            bad.push_back("T26 rows share giver " + d(dt::I(h, 3)) + " with " + d(standing) + " standing settlements");
+    }
+    return bad;
 }
 // The stored T26 rows (quest_hook rows of template 26 without the id, and their params).
 inline std::vector<T26Row> stored_t26(const World& w) {

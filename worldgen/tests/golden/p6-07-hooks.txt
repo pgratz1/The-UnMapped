@@ -479,8 +479,8 @@ case hooks-small-0-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-0-512 template 25 prize_talk recover Talk_of_a_prize
 case hooks-small-0-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-0-512 table chronicle 3f22b5d53ac620d53890a4e11d3dbd7ad7ea306f3035b8f602108195fb4de3d3
-case hooks-small-0-512 table quest_hook bd5dc4770e8346410bb23f157a16b0f1a4e5b8ebc24a56b0608138e637633da2
-case hooks-small-0-512 table quest_hook_param a51df67d66f808bfca99dc3771cd8ecfc6f42370fb95a381639fa8cba3702fe3
+case hooks-small-0-512 table quest_hook eec8f9ced27d028450b285c0ed9d9e1976b70b0db04fd98241f30df1c0286060
+case hooks-small-0-512 table quest_hook_param 3b56525c438eea47272416db55278008d6b9b0f2beaad3ba9c67270d6825c01b
 case hooks-small-0-512 [chronicles]
 case hooks-small-0-512 chronicles = 7
 case hooks-small-0-512 by_kind = 6/1
@@ -558,8 +558,8 @@ case hooks-small-1-512 template 24 restless_dead clear The_restless_dead
 case hooks-small-1-512 template 25 prize_talk recover Talk_of_a_prize
 case hooks-small-1-512 template 26 creature_sought find A_creature_to_seek
 case hooks-small-1-512 table chronicle 6dfeefe22e70761c243bbcfb1f95f0faca111c1cec02b0563938ecbbf3dbca8d
-case hooks-small-1-512 table quest_hook 52abf9111daa53275151e321c3e85ac28bb7dd123b0b9f3f0389505958edf98e
-case hooks-small-1-512 table quest_hook_param afbbdebc2d0dd1dde62eda44b88a6854e1aaf6c88ca44728f6c31292ad25b70d
+case hooks-small-1-512 table quest_hook 288328e5f92e9efe5410d366a9fe6669f1b19408ae77b2ea4f10d67bc8bc3633
+case hooks-small-1-512 table quest_hook_param 7d923df95e3aeda4b6f2d5e5872cd359ba2b2dc85e573efb37a56713a03f9e18
 case hooks-small-1-512 [chronicles]
 case hooks-small-1-512 chronicles = 9
 case hooks-small-1-512 by_kind = 8/1

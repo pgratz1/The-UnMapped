@@ -62,6 +62,20 @@ TEST_CASE("P6-08a 13.4 [r2]: roads-sea seed 8 at 512 keeps every 0.56.0 line but
     CHECK(p608aprop::identity_case("roads-sea-8-512", path) == want);
 }
 
+#if defined(UNMAPPED_P608A_R4)
+// [r4] L-18 (a), (c), (d): property over the worlds of this entry (the same tags, so the worlds are generated once).
+TEST_CASE("P6-08a r4 L-18: shipped seeds 0 to 9 at 512: no two friendly places share a region; two T26 rows share a giver only with one standing town") {
+    P608A_REQUIRE_INTEGRATED();
+    for (std::uint64_t seed = 0; seed <= 9; ++seed) {
+        CAPTURE(seed);
+        const p608a_f::World w = p608a_f::load_world(p608aapi::generated(seed, 512, p608aapi::shipped(), "shipped"));
+        for (const std::string& b : p608a_f::friendly_region_problems(w)) FAIL_CHECK(b);
+        for (const std::string& b : p608a_f::t26_giver_problems(w)) FAIL_CHECK(b);
+        CHECK(p608a_f::t26_text(p608a_f::stored_t26(w)) == p608a_f::t26_text(p608a_f::t26_rows(w)));
+    }
+}
+#endif
+
 }  // TEST_SUITE
 
 TEST_SUITE("creatures-slow" * doctest::skip()) {

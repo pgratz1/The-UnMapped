@@ -111,4 +111,18 @@ TEST_CASE("P6-08a 4.8, 6.5a, 6.6 [r2]: fixtures that force the floors: no fill (
     CHECK(pf::corrupt_floor_problem(wb) == "");
 }
 
+#if defined(UNMAPPED_P608A_R4)
+// [r4] L-18 (a), (c), (d): property over the worlds of this entry (the same tags, so the worlds are generated once).
+TEST_CASE("P6-08a r4 L-18: creatures-small seeds 0 to 9 at 512: no two friendly places share a region; two T26 rows share a giver only with one standing town") {
+    P608A_REQUIRE_INTEGRATED();
+    for (std::uint64_t seed = 0; seed <= 9; ++seed) {
+        CAPTURE(seed);
+        const p608a_f::World w = p608a_f::load_world(p608aapi::generated(seed, 512, p608aapi::creatures_small(), "small"));
+        for (const std::string& b : p608a_f::friendly_region_problems(w)) FAIL_CHECK(b);
+        for (const std::string& b : p608a_f::t26_giver_problems(w)) FAIL_CHECK(b);
+        CHECK(p608a_f::t26_text(p608a_f::stored_t26(w)) == p608a_f::t26_text(p608a_f::t26_rows(w)));
+    }
+}
+#endif
+
 }  // TEST_SUITE
