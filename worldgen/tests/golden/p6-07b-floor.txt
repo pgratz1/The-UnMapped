@@ -1559,8 +1559,8 @@ case floor-small-0-512 guard s35 g2 b5
 case floor-small-0-512 rows dungeon 23 dungeon_prize 25 quest_hook 21 quest_hook_param 46
 case floor-small-0-512 table dungeon da611c5018fc726330bc71539ed25c0cb96bffb635229e0f36035a42e977a1c8
 case floor-small-0-512 table dungeon_prize a6f978f37ecde3252a7cf26cd205d018e6978cd055c688263c1372e3c682ce61
-case floor-small-0-512 table quest_hook 13216938bc2833aabbaeeb95f24d15e158ba6676a02345c7c7ddbfd599f221c8
-case floor-small-0-512 table quest_hook_param f21c4c77322a627ccface74ba35845301b10b6e0437c01e642d8af71705a8661
+case floor-small-0-512 table quest_hook 16cd7ca35854723f5c9da6570cd9003bfaaf7cd02b5951402916a70394095c73
+case floor-small-0-512 table quest_hook_param c64c644717a2ef98483baaf167ef43893ebff595da91edc084a4b699e253ec78
 case floor-small-0-512 [derived_sites]
 case floor-small-0-512 battles = 32
 case floor-small-0-512 battlefields = 32
@@ -1708,8 +1708,8 @@ case floor-small-1-512 guard s132 g2 b5
 case floor-small-1-512 rows dungeon 16 dungeon_prize 20 quest_hook 26 quest_hook_param 55
 case floor-small-1-512 table dungeon 7c15c625d105e2428297c3095538c0f7fbff4a353afbf663030b1e7a19c79252
 case floor-small-1-512 table dungeon_prize bc3aa74953cc10304630e9f294b53156cdd13deb36cac0820eb06e0588bb6655
-case floor-small-1-512 table quest_hook 285b3f4f428397ace6cc892a323b093cca462c2ebd0fa92b3dbff26ef34b951f
-case floor-small-1-512 table quest_hook_param bc255691e9322bdb9f5cc55819a09991f393c37b9a47ee53781aa77679204215
+case floor-small-1-512 table quest_hook 8e6200435af4dcca2ba96071f05ef4755ddc26842fef1eeadfb406bdfc26c297
+case floor-small-1-512 table quest_hook_param e4a1bc0720a4b591bb9c17b773febf3273f51790a299e6469ae9a1a970212c50
 case floor-small-1-512 [derived_sites]
 case floor-small-1-512 battles = 66
 case floor-small-1-512 battlefields = 66
@@ -1998,8 +1998,8 @@ case floor-miss-0-512 guard s142 g2 b5
 case floor-miss-0-512 rows dungeon 23 dungeon_prize 15 quest_hook 21 quest_hook_param 46
 case floor-miss-0-512 table dungeon c993dcafb5cb1c89ce65f9029045714af52ebf37de6aab04f4d4f24e255a822b
 case floor-miss-0-512 table dungeon_prize a7f10b0097fae5531ac3ff9fba8e58db5d037a2497bf8f534e0da7c9165ef866
-case floor-miss-0-512 table quest_hook 00cf116a94cfcf8bde2f4fb5c2cb812df88f6062458d26c2367e87591c078ab6
-case floor-miss-0-512 table quest_hook_param fe97d7a1e1d430450b38d91dbb08a01721a918e2c35a5f34e0b6bea24c13a688
+case floor-miss-0-512 table quest_hook 7435937183767d6b385f1b9469a119f08f3bbbf45c762542cca21ea66759e072
+case floor-miss-0-512 table quest_hook_param b074d0cbce0dccfaafb2c40a54b7e11ef38cc8efb9f76085a7c1cdc00ebaaac5
 case floor-miss-0-512 [derived_sites]
 case floor-miss-0-512 battles = 32
 case floor-miss-0-512 battlefields = 32
@@ -2135,8 +2135,8 @@ case floor-miss-1-512 guard s11 g1 b4
 case floor-miss-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 26 quest_hook_param 55
 case floor-miss-1-512 table dungeon 160ff15905e0fcd5707136a131161577ad94af43983a90d01c3097987ff8fa6c
 case floor-miss-1-512 table dungeon_prize 945351eeb4354acce15bfb886e692a2039bbe7f91a7b422274d94772e676cb3d
-case floor-miss-1-512 table quest_hook baa9b1caca4ba50ba5ecb8682c0d0174e4d5cf36f84907f83a1138bb9b0baba6
-case floor-miss-1-512 table quest_hook_param aa9b5d79b5b697dae8d4c9e87c098e33e11aba8af38164daa8cf768f903d0b03
+case floor-miss-1-512 table quest_hook 10eb72fb2a2efe1e8f299fa636d3ea0cabf2b3e09ff103aa3bd4a11bfb464f30
+case floor-miss-1-512 table quest_hook_param bfd8228881a5dc01bbceb0e1f6aeedcf54557fc43812edbe1ab55a4ca65a78b2
 case floor-miss-1-512 [derived_sites]
 case floor-miss-1-512 battles = 66
 case floor-miss-1-512 battlefields = 66
@@ -2403,8 +2403,8 @@ case hooks-polish-0-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 a
 case hooks-polish-0-512 rows dungeon 23 dungeon_prize 14 quest_hook 29 quest_hook_param 48
 case hooks-polish-0-512 table dungeon 661a241de8bc4f4a5d5c7fa39973699b04f313bfef944c9e1254bebab6b83cb7
 case hooks-polish-0-512 table dungeon_prize 69be7f34ac2a8a7b06350054b9e4b0ba69f4b8eba31d8cd906c56a9bd201e26d
-case hooks-polish-0-512 table quest_hook c0492cbdeded4ff0f6098cf31d208cb4c8153a48276ce1488ed2988cb7bb91dd
-case hooks-polish-0-512 table quest_hook_param 5e2566f87efac972da4ab8b9fe8857119f1c55217d591fb09a4700bb7b7f53f8
+case hooks-polish-0-512 table quest_hook 11684bc03fd5a652311c2834c9dcc1fdb9025f92b74e03bd438f84c62ede1e0a
+case hooks-polish-0-512 table quest_hook_param 2573e11caaa3ba9690132f9a2bfac516473347759e8a828f17083140a78f3543
 case hooks-polish-0-512 [derived_sites]
 case hooks-polish-0-512 battles = 32
 case hooks-polish-0-512 battlefields = 32
@@ -2532,8 +2532,8 @@ case hooks-polish-1-512 floor F 0 need 0 added 0 short 0 guarded 0 unguarded 0 a
 case hooks-polish-1-512 rows dungeon 16 dungeon_prize 10 quest_hook 28 quest_hook_param 50
 case hooks-polish-1-512 table dungeon 3b4d00ce5f3656719684696df0ff95b240191446487de5852a7cbda9a28c6b29
 case hooks-polish-1-512 table dungeon_prize dac017b4e9f7c6e823cdf18b0ab38b9c1ea93547ecbad2bde1aceecc1c9c7953
-case hooks-polish-1-512 table quest_hook d3fc87fbb4713b6e0114d4527ecb73658d88e69dc6ef8482c5741278598c08ab
-case hooks-polish-1-512 table quest_hook_param 00ca78b39daa77ee69e634e3e9fb9157a56282e0a07455c99d55cea8bd5322c0
+case hooks-polish-1-512 table quest_hook f8f107113d1d960ff8f02f707525eae788ff497702c0544f4250caa7042ec092
+case hooks-polish-1-512 table quest_hook_param a0761febb22b733ade864b76133d698271efa7fd1dae16db4d0fd8f53ff29904
 case hooks-polish-1-512 [derived_sites]
 case hooks-polish-1-512 battles = 66
 case hooks-polish-1-512 battlefields = 66
@@ -3068,8 +3068,8 @@ case shipped-25-1024 guard s2 g2 b1
 case shipped-25-1024 rows dungeon 9 dungeon_prize 8 quest_hook 12 quest_hook_param 27
 case shipped-25-1024 table dungeon 17d2e6a1b0315ea4161507bea6076052e8d53c6d4c44975dd5a81c2fb3c7c0d0
 case shipped-25-1024 table dungeon_prize 9257daab729441fa91f8d9f2735d58524ab8d882519115282518618e8230810a
-case shipped-25-1024 table quest_hook 6a0a866b950c608b691f0b28c215e9446e84a1634ece29aa266ae85e932de2a0
-case shipped-25-1024 table quest_hook_param 1795cb2ea7017bc86867efacb861bf581729ef07eb162093c96a90937e5d9a17
+case shipped-25-1024 table quest_hook 78f616acd2574fcb3114bc24731bb1d742f66b2ea88a936fbc920b4d44b6969d
+case shipped-25-1024 table quest_hook_param fd004af8c060f8ee44bdda5c3707689e92672476aeb6ba805bd9c871841369ea
 case shipped-25-1024 [derived_sites]
 case shipped-25-1024 battles = 9
 case shipped-25-1024 battlefields = 9

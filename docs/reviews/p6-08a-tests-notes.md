@@ -263,3 +263,57 @@ failure with an r2 cause.
 - Any golden that hashes a world built from a test root changed above: `geo`, `geo-small`, `ferry`, `hooks`, `routes`,
   `sites`, `marks`, `rock`. The content hash in `meta` moves, so `p6-06a-*` and `p6-07a-rock.txt` may move too.
 - The version and header lines of every L-M1 golden (0.57.0 r1 to r2: schema 33 stays, report v16 stays).
+
+## r4 (lead ruling L-18 on Paul's P-4, 2026-12-21)
+
+Written from the r4 section of the lead's rulings (parts (a) to (e)) on the stage head 1983b473 (spec r3), apart from
+the engineer's r4 work.
+
+### Files changed
+
+- Reference `p6_08a_creatures_reference.py`: (a) in `candidates`, a friendly kind's candidate whose cell lies in a
+  region holding a friendly place is left out (friendly pass and floor, T-35); (b) follows, with no fallback; (c) in
+  `t26_rows` through the new `t26_nearest`; (d) `friendly_region_problem` (CP10), called after CP9 by
+  `creature_place_problem` and added to invariant 7. `selfcheck` 0 failures, `grids` 0 failures, `golden --check`
+  matches.
+- Hand grids (`worldgen/tests/data/creatures/grids.txt`, 30 in all): `friendly-cap` gains three regions so that the
+  cap still bites; new `friendly-region-skip`, `friendly-one-region`, `friendly-floor-region`,
+  `friendly-first-two-regions`, `t26-second-giver` and `t26-one-town`, each worked by hand in its comment.
+- `p6_07_hooks_reference.py` (`--057`): `t26_candidates` takes (c).
+- Goldens: `p6-08a-creatures.txt` (the grid lines, and of the world cases only creatures-small 2: its second
+  friendly place moves from region 3 to region 2 and its T26 giver from 2 to 14); `p6-07-hooks.txt` and
+  `p6-07b-floor.txt`: only `quest_hook` and `quest_hook_param` hashes of the world cases (T-37).
+- C++: `UNMAPPED_P608A_R4` in `p6_08a_api.hpp` (defined, before the includes so that `p6_08a_checks.hpp` sees it);
+  `p6_08a_checks.hpp`: `t26_rows` follows (c) under the switch, new `friendly_region_problems` and
+  `t26_giver_problems`. New cases under the switch: in `derive_creatures_p608a_test.cpp` the seed-2 situation, the
+  walk at `friendly_max` 1 to 3 on seed 0, and CP10 on a corrupt copy; in both property files the property over
+  seeds 0 to 9; in `derive_hooks_p608a_test.cpp` the second giver recomputed from the stored rows. The grid count
+  check is 30.
+
+### Readings
+
+- **T-33** "The region of the place's cell, as stored in `creature_place`" is compared by value, so region 0 (open
+  water, a crossing over the sea) would count as one region like any other.
+- **T-34** An instance offers one candidate per kind (its best anchor, 6.1). When that cell lies in a held region the
+  instance is refused for that kind; another anchor of the same instance is not tried. With `patch_cells` equal to
+  the map, a wild instance has one representative for the whole map (grid `friendly-first-two-regions`).
+- **T-35** L-18 (a) names the friendly pass, but CP10 holds for every row, so the floor of 6.6 (which builds its
+  candidates as 6.1) also refuses a friendly kind in a held region (grid `friendly-floor-region`: the shortfall is
+  recorded). CP10 runs after CP9 and before CP7, as CP9 does, so its own message is the first error. The spec gives
+  no message; the reference says `creature: friendly places p<a> and p<b> share region r<id>` and the C++ case takes
+  any `creature: ` error naming `CP10` or `region` that is neither CP9's nor CP7's.
+- **T-36** In (c) "the first hook" is the first T26 row not dropped, in place order; only the second row avoids its
+  giver. A third (only with `friendly_max` above 2) takes the plain nearest and falls past the cap anyway. The event
+  fallback follows the moved giver (its founding event).
+- **T-37** The hooks goldens need input worlds that already hold r4 creature rows. Until the r4 engine exists they were
+  written from stand-ins: the integration-r2 input worlds with `creature_place` and the `creatures.*` meta keys
+  rewritten by the creatures reference (script `~/.cache/the-unmapped/out/p6-08a/r4-tests/patch_r4.py`). Before that,
+  the r3 inputs reproduced both committed goldens (the floor golden apart from its kept constant and hgrid lines).
+  The integrator should regenerate both from r4 engine inputs and expect no line to move.
+- **T-38** A world with one standing town, or with every friendly candidate in one region, cannot be steered in a
+  generated world; those branches are held by the grids only (T-21).
+
+### Expected to fail on the r3 engine
+
+Every case under `UNMAPPED_P608A_R4`, the existing T26 comparisons (`check_world`, the 12a.2 case) wherever a
+second hook moves, CP7 and the golden tables of creatures-small 2, and the T26 hashes of the hooks goldens.

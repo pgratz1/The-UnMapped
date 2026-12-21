@@ -18,6 +18,12 @@
 // Until then INTEGRATED is false and every case that needs 0.57.0 starts with P608A_REQUIRE_INTEGRATED(), which
 // returns with a MESSAGE; the cases that check the golden file against the hand values and the fixture data run now.
 
+// [r4] (lead ruling L-18 on Paul's P-4, 2026-12-21): the two friendly places of a world lie in different regions, the
+// second T26 hook takes the nearest standing town other than the first's giver, and reader check CP10. Defined before
+// the includes so that p6_08a_checks.hpp (t26_rows) sees it. The cases under this switch wait for the r4 engine; an r3
+// engine fails them (docs/reviews/p6-08a-tests-notes.md, r4).
+#define UNMAPPED_P608A_R4 1
+
 #include <cstdint>
 #include <filesystem>
 #include <map>

@@ -12,6 +12,7 @@
 #include <filesystem>
 #include <fstream>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -143,7 +144,7 @@ TEST_CASE("P6-08a 23.2: every hand grid of grids.txt has its two golden lines, i
     for (const std::string& l : file_lines(source_path("worldgen/tests/data/creatures/grids.txt"))) {
         if (l.rfind("grid ", 0) == 0) names.push_back(words(l)[1]);
     }
-    REQUIRE(names.size() == 24U);   // r1's 13 and the r2 grids (dark sources, corrupted floor, hearts, friendly, L-7)
+    REQUIRE(names.size() == 30U);   // r1's 13, the r2 grids (dark sources, corrupted floor, hearts, friendly, L-7) and [r4] six
     std::vector<std::string> got;
     for (const std::string& l : golden_with("grid ")) {
         const std::vector<std::string> w = words(l);
@@ -416,3 +417,111 @@ TEST_CASE("P6-08a L-10: friendly kinds placed first, once each, in the keyed ord
         if (m == 3) CHECK(rm.size() >= rows.size());
     }
 }
+
+#if defined(UNMAPPED_P608A_R4)
+// [r4] Lead ruling L-18 on Paul's P-4 (2026-12-21): the two friendly places of a world lie in different regions. In the
+// friendly pass, a candidate instance of a later kind whose place lies in a region that already holds a friendly place is
+// not eligible; no fallback into the same region (one friendly place is allowed); the keyed order, the instance order and
+// every draw are unchanged. The hand grids `friendly-region-skip`, `-one-region`, `-floor-region`, `-first-two-regions`
+// and `t26-second-giver`, `t26-one-town` are the reference's (T-21); here the same rule on generated worlds.
+TEST_CASE("P6-08a r4 L-18 (a): creatures-small seed 2 keeps its first friendly place and moves the second out of its region") {
+    P608A_REQUIRE_INTEGRATED();
+    // From the reference (r4): r3 placed kind 5 at the heart (266, 113) in region 3, beside kind 4's heart at (266, 112);
+    // r4 refuses that instance and takes kind 5's heart in region 2 at (342, 181). Kind 4's place is unchanged.
+    const World w = load_world(p608aapi::generated(2, 512, p608aapi::creatures_small(), "small"));
+    std::map<I64, I64> temper;
+    for (const Cells& k : w.kinds) temper[k[0].integer] = k[6].integer;
+    std::vector<const Cells*> fr;
+    for (const Cells& p : w.places) {
+        if (temper[p[1].integer] == 3) fr.push_back(&p);
+    }
+    REQUIRE(fr.size() == 2U);
+    CHECK((*fr[0])[0].integer == 1);
+    CHECK((*fr[0])[1].integer == 4);
+    CHECK((*fr[0])[7].integer == 3);
+    CHECK((*fr[0])[8].integer == 266);
+    CHECK((*fr[0])[9].integer == 112);
+    CHECK((*fr[1])[0].integer == 2);
+    CHECK((*fr[1])[1].integer == 5);
+    CHECK((*fr[1])[7].integer == 2);
+    CHECK((*fr[1])[8].integer == 342);
+    CHECK((*fr[1])[9].integer == 181);
+    CHECK(friendly_region_problems(w).empty());
+    // L-18 (c): the second T26 row takes giver 14, not the first row's 2
+    const std::vector<T26Row> t = stored_t26(w);
+    REQUIRE(t.size() == 2U);
+    CHECK(t[0].row[2] == 2);
+    CHECK(t[1].row[2] == 14);
+    CHECK(t26_text(t) == t26_text(t26_rows(w)));
+}
+
+TEST_CASE("P6-08a r4 L-18 (a), (b): at friendly_max 1, 2 and 3 the friendly places of creatures-small seed 0 lie in distinct regions, a prefix") {
+    P608A_REQUIRE_INTEGRATED();
+    // The fixture has three friendly kinds, so friendly_max 3 lets the walk try all of them: every place it makes lies
+    // in a region of its own (or the kind is passed over), and the walk at m is a prefix of the walk at m + 1.
+    std::vector<std::vector<std::pair<I64, I64>>> walks;   // (kind, region) per m
+    for (const I64 m : {I64{1}, I64{2}, I64{3}}) {
+        CAPTURE(m);
+        const std::string path = m == 2 ? p608aapi::generated(0, 512, p608aapi::creatures_small(), "small")
+                                        : p608aapi::generated(0, 512, p608aapi::with_derive(p608aapi::creatures_small(), "creatures", {{"friendly_max", m}}),
+                                                              "small-fmax" + d(m));
+        const World w = load_world(path);
+        for (const std::string& b : friendly_region_problems(w)) FAIL_CHECK(b);
+        for (const std::string& b : t26_giver_problems(w)) FAIL_CHECK(b);
+        std::map<I64, I64> temper;
+        for (const Cells& k : w.kinds) temper[k[0].integer] = k[6].integer;
+        std::vector<std::pair<I64, I64>> walk;
+        for (const Cells& p : w.places) {
+            if (temper[p[1].integer] == 3) walk.push_back({p[1].integer, p[7].integer});
+        }
+        CHECK(walk.size() >= 1U);
+        CHECK(static_cast<I64>(walk.size()) <= m);
+        CHECK(w.meta_int("creatures.friendly_short") == 0);
+        walks.push_back(walk);
+    }
+    for (std::size_t i = 0; i + 1 < walks.size(); ++i) {
+        for (std::size_t j = 0; j < walks[i].size() && j < walks[i + 1].size(); ++j) CHECK(walks[i][j] == walks[i + 1][j]);
+    }
+}
+
+TEST_CASE("P6-08a r4 15.2 CP10: a copy with two friendly places in one region fails CP10, before CP7 and not as CP9") {
+    P608A_REQUIRE_INTEGRATED();
+    // Turn a non-friendly kind with a place in the region of a friendly place into a friendly kind (with a quest, so CP1
+    // holds), and raise the meta friendly_max to 64 so that CP9 holds: the rows stay valid one by one (CP0 to CP6), the
+    // friendly places now share a region. Reading T-35: CP10 runs after CP9 and before CP7, as CP9 does, so the first
+    // error names it. The spec gives no message: guarded loosely (`CP10` or `region`, never CP9's or CP7's text).
+    std::string base;
+    I64 pick = 0;
+    for (std::uint64_t seed = 0; seed <= 4 && pick == 0; ++seed) {
+        base = p608aapi::generated(seed, 512, p608aapi::creatures_small(), "small");
+        const World w = load_world(base);
+        std::map<I64, I64> temper, count;
+        for (const Cells& k : w.kinds) temper[k[0].integer] = k[6].integer;
+        std::set<I64> fregions;
+        for (const Cells& p : w.places) {
+            ++count[p[1].integer];
+            if (temper[p[1].integer] == 3) fregions.insert(p[7].integer);
+        }
+        I64 fewest = 0;
+        for (const Cells& p : w.places) {
+            const I64 k = p[1].integer;
+            if (temper[k] == 3 || fregions.count(p[7].integer) == 0U) continue;
+            if (pick == 0 || count[k] < fewest) {
+                pick = k;
+                fewest = count[k];
+            }
+        }
+    }
+    REQUIRE(pick != 0);
+    const std::string copy = corrupt_copy(base, "cp10",
+                                          "UPDATE creature_kind SET temper = 3, quest = 1 WHERE id = " + d(pick) +
+                                              "; UPDATE meta SET value = '64' WHERE key = 'creatures.friendly_max';");
+    const std::string got = p608aapi::index_problem(copy);
+    CAPTURE(got);
+    CHECK(got.find("creature: ") != std::string::npos);
+    CHECK(got.find("friendly creatures") == std::string::npos);   // not CP9
+    CHECK(got.find("places disagree") == std::string::npos);      // not CP7
+    CHECK((got.find("CP10") != std::string::npos || got.find("region") != std::string::npos));
+    fs::remove(copy);
+}
+#endif

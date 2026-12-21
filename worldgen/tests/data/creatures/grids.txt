@@ -723,7 +723,15 @@ end
 # anchor, the tomb) and fd (the heath patch) are placed, then the walk stops; fb and fc are never tried. T26: fa's
 # nearest standing town is 1 (d2 173 against 338), fd's is 2 (d2 18 against 153); fd's wild place has mood 0 and event
 # 0, so its row takes town 2's founding event 702 (year 10).
+# [r4] L-18 (a): friendly places lie in different regions, so the grid has three: region 1 (x < 8), region 2 (x >= 8,
+# y >= 8: the heath patch) and region 3 (x >= 8, y < 8: the heart at (10, 4)). fa in region 1 and fd in region 2 are
+# placed as before; fb (region 1) and fc (region 3) stay out by the cap. fd's place and T26 row name region 2. T26
+# (c): the second row's nearest town 2 is not the first's giver 1, so it keeps town 2.
 grid friendly-cap
+rect region 8 8 15 15 2
+rect region 8 0 15 7 3
+region 2 12 12
+region 3 12 3
 ct town_clear_cells 0
 ct kind_gap_cells 0
 ct patch_cells 16
@@ -758,12 +766,12 @@ rule fc anchor=heart weight=100 mood=corrupted
 kind fd fey friendly 1 1 0
 rule fd anchor=wild weight=100 biomes=heath min_cells=1
 expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
-expect place 2 4 4 13 1 0 0 1 12 12 1 0 0 0
+expect place 2 4 4 13 1 0 0 2 12 12 1 0 0 0
 expect meta creatures.friendly_short 0
 expect meta creatures.floor_added 0
 expect why 1 A fa (friendly), at a tomb in R1.
 expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
-expect t26 4 2 13 2 0 0 1 12 12 10 702 | 4 3 0 0
+expect t26 4 2 13 2 0 0 2 12 12 10 702 | 4 3 0 0
 end
 
 # L-10 (integration r2): the friendly pass takes a kind's best eligible anchor, ranked pass H, S, W, B, then larger
@@ -849,6 +857,237 @@ expect place 1 1 4 13 2 0 0 1 12 12 1 0 0 0
 expect meta creatures.floor_added 0
 expect meta creatures.friendly_short 0
 expect t26 4 1 13 1 0 0 1 12 12 5 701 | 1 2 0 0
+end
+
+# [r4] L-18 (a), two friendly candidates in one region and a third kind elsewhere. Region 1 is y < 8, region 2 is
+# y >= 8. Seed 1's keyed order is fa, fd, fb, fc (the draws of friendly-cap). fa's one anchor is the tomb d101 at (2, 2)
+# (region 1): placed first, as in r3. fd's one anchor is the heath patch at (12..13, 4..5), representative (12, 4),
+# region 1: r3 would place it second; r4 refuses it, since region 1 already holds fa. fb's one anchor is the bridge of
+# road 1 at (5, 10) over the lake cell, region 2: placed second (role 5, anchor 14, ref road 1, as the grid bridges).
+# fc has a heart rule and no mood, so no instance. Rows: fa p1, fb p2. T26 (c): p1 at (2, 2): town 1 at (0, 15) d2
+# 173, town 2 at (15, 15) d2 338, giver 1. p2 at (5, 10): town 1 d2 50 is nearest but is the first row's giver, so the
+# row takes town 2 (d2 125). p2's event is the bridge road's ending 301 (year 800).
+grid friendly-region-skip
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 0 15 1 10 701 - 0
+settlement 2 15 15 1 10 702 - 0
+event 701 10 6 1 1
+event 702 10 6 1 2
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 10 2
+event 301 800 140 2 0
+road 1 1 800 301 4,10 5,10 6,10
+roadends 1 1 2
+rect biome 12 4 13 5 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=corrupted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect place 2 2 5 14 1 0 1 2 5 10 1 301 0 0
+expect meta creatures.friendly_short 0
+expect meta creatures.floor_added 0
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+expect t26 4 2 13 2 0 0 2 5 10 800 301 | 2 3 0 0
+end
+
+# [r4] L-18 (a), (b): every friendly candidate lies in region 1 (region 2, y >= 8, holds none). fa takes the tomb at
+# (2, 2); fd (heath at (12, 4)) and fb (the bridge, now at (5, 5) on row 5) are in region 1 and refused; fc has no
+# instance. No fallback into the same region: one friendly place, and friendly_min 1 is met (friendly_short 0). One T26
+# row.
+grid friendly-one-region
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 0 15 1 10 701 - 0
+settlement 2 15 15 1 10 702 - 0
+event 701 10 6 1 1
+event 702 10 6 1 2
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 5 2
+event 301 800 140 1 0
+road 1 1 800 301 4,5 5,5 6,5
+roadends 1 1 2
+rect biome 12 4 13 5 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=corrupted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect meta creatures.friendly_short 0
+expect meta creatures.floor_added 0
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+end
+
+# [r4] Reading T-35: the floor of 6.6 builds its candidates as 6.1 at that moment, so it too refuses a friendly kind in
+# a region that holds a friendly place (CP10 holds for every row). friendly-one-region with floor_places 2: after fa,
+# the only unplaced candidates are fd and fb in region 1; the floor takes neither and records the shortfall.
+grid friendly-floor-region
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct floor_places 2
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 0 15 1 10 701 - 0
+settlement 2 15 15 1 10 702 - 0
+event 701 10 6 1 1
+event 702 10 6 1 2
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 5 2
+event 301 800 140 1 0
+road 1 1 800 301 4,5 5,5 6,5
+roadends 1 1 2
+rect biome 12 4 13 5 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=corrupted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect meta creatures.friendly_short 0
+expect meta creatures.floor_added 0
+expect meta creatures.floor_short_places 1
+end
+
+# [r4] L-18 (a), the first kind of the keyed order with instances in two regions: fa has tombs d101 at (2, 2)
+# (region 1) and d102 at (2, 12) (region 2), equal pass and weight, so the smaller instance index (d101) wins exactly
+# as in r3. fd has heath patches at (12..13, 4..5) (region 1, representative (12, 4)) and (12..13, 12..13) (region 2,
+# (12, 12)): r3 would take the region-1 patch (the earlier instance); r4 refuses it and takes (12, 12). T26: p1's
+# giver is town 1 (0, 15) (d2 173 against 338); p2 at (12, 12): town 2 (15, 15) d2 18, not the first's giver, kept;
+# p2's wild event 0 takes town 2's founding event 702. patch_cells 8, so the two heath rects are two wild instances
+# (lattice squares (1, 0) and (1, 1), in that order); with 16 the whole map is one patch whose representative (12, 4)
+# lies in region 1, and that one instance would be refused (reading T-34).
+grid friendly-first-two-regions
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 8
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 0 15 1 10 701 - 0
+settlement 2 15 15 1 10 702 - 0
+event 701 10 6 1 1
+event 702 10 6 1 2
+event 501 50 120 1 0
+event 502 50 120 2 0
+dsite 101 13 2 2 0 50 501
+dsite 102 13 2 12 0 50 502
+rect biome 12 4 13 5 9
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=heart weight=100 mood=corrupted
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=enchanted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect place 2 4 4 13 1 0 0 2 12 12 1 0 0 0
+expect meta creatures.friendly_short 0
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+expect t26 4 2 13 2 0 0 2 12 12 10 702 | 4 3 0 0
+end
+
+# [r4] L-18 (c), two T26 rows whose nearest town is the same. fa at the tomb (2, 2) (region 1, y < 8), fd at the heath
+# (12, 12) (region 2). Towns: 1 at (8, 8), 2 at (15, 0), 3 at (0, 15). p1: d2 72, 173, 173: giver 1. p2: town 1 d2 32
+# is nearest but is the first row's giver; towns 2 and 3 tie at d2 153 and the smaller id wins: giver 2, whose founding
+# event 702 (year 20) the wild row takes. (r3 gave both rows town 1.)
+grid t26-second-giver
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 8 8 1 10 701 - 0
+settlement 2 15 0 1 20 702 - 0
+settlement 3 0 15 1 30 703 - 0
+event 701 10 6 1 1
+event 702 20 6 1 2
+event 703 30 6 2 3
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=heart weight=100 mood=corrupted
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=enchanted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect place 2 4 4 13 1 0 0 2 12 12 1 0 0 0
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+expect t26 4 2 13 2 0 0 2 12 12 20 702 | 4 3 0 0
+end
+
+# [r4] L-18 (c), a single standing town: t26-second-giver with towns 2 and 3 ruined (year 500). Both rows keep town 1;
+# the second row's event is town 1's founding 701 (year 10).
+grid t26-one-town
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rect region 0 8 15 15 2
+region 2 0 12
+settlement 1 8 8 1 10 701 - 0
+settlement 2 15 0 1 20 702 500 0
+settlement 3 0 15 1 30 703 500 0
+event 701 10 6 1 1
+event 702 20 6 1 2
+event 703 30 6 2 3
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=heart weight=100 mood=corrupted
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=enchanted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect place 2 4 4 13 1 0 0 2 12 12 1 0 0 0
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+expect t26 4 1 13 2 0 0 2 12 12 10 701 | 4 3 0 0
 end
 
 # [r2] A friendly kind with no instance anywhere: the floor stops, friendly_short 1.

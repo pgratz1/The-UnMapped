@@ -1600,6 +1600,7 @@ def candidates(ctx, inst, places, counts, friendly=True):
     out = []
     N, gap = ctx.w.N, ctx.ct["kind_gap_cells"]
     nfriendly = sum(1 for p in places if ctx.kind[p[1]][6] == 3)
+    fregions = {p[7] for p in places if ctx.kind[p[1]][6] == 3}   # [r4] L-18 (a): regions holding a friendly place
     for kid in sorted(inst.best):
         seq, w0, anc, cell = inst.best[kid]
         k = ctx.kind[kid]
@@ -1611,6 +1612,8 @@ def candidates(ctx, inst, places, counts, friendly=True):
         if k[6] == 3 and nfriendly >= ctx.ct["friendly_max"]:   # [r2] 6.1, 6.5a: the friendly cap
             continue
         if k[6] == 3 and (not friendly or counts.get(kid, 0) > 0):   # L-10: friendly kinds once, never in the passes
+            continue
+        if k[6] == 3 and ctx.w.layers["region"][cell] in fregions:   # [r4] L-18 (a): never beside another friendly place
             continue
         x, y = cell % N, cell // N
         if any(p[1] == kid and max(abs(p[8] - x), abs(p[9] - y)) <= gap for p in places):
@@ -1995,14 +1998,12 @@ def t26_rows(d, cap=2):
     for p in d["creature_place"]:
         if tem[p[1]] != 3:
             continue
-        best = None
-        for u in sorted(w.settlements):
-            su = w.settlements[u]
-            if su["ruined"] is not None:
-                continue
-            k = ((su["x"] - p[8]) ** 2 + (su["y"] - p[9]) ** 2, u)
-            if best is None or k < best:
-                best = k
+        # [r4] L-18 (c): the second hook takes the nearest standing town other than the first hook's giver; with no
+        # other standing town it keeps that one
+        first = out[0][0][2] if len(out) == 1 else 0
+        best = t26_nearest(w, p, first) if first else None
+        if best is None:
+            best = t26_nearest(w, p, 0)
         if best is None:
             skipped += 1
             continue
@@ -2016,6 +2017,19 @@ def t26_rows(d, cap=2):
         out.append(((26, 4, n, 13, p[0]) + place + (w.events[ev].year, ev, 0, 0), (p[1], quest[p[1]], p[12], p[5])))
     capped = max(0, len(out) - cap)
     return out[:cap], skipped, capped
+
+
+def t26_nearest(w, p, other):
+    """12a.2 N(p's cell, other): (d2, id) of the nearest standing town that is not `other` (0: any), else None."""
+    best = None
+    for u in sorted(w.settlements):
+        su = w.settlements[u]
+        if u == other or su["ruined"] is not None:
+            continue
+        k = ((su["x"] - p[8]) ** 2 + (su["y"] - p[9]) ** 2, u)
+        if best is None or k < best:
+            best = k
+    return best
 
 
 def creatures_lines(d):
@@ -2077,6 +2091,20 @@ def creature_place_problem(ctx, places, meta_short):
     nf = sum(1 for p in places if tem.get(p[1]) == 3)
     if nf > ctx.ct["friendly_max"] or (nf < ctx.ct["friendly_min"] and meta_short == 0):
         return "creature: %d friendly creatures" % nf
+    return friendly_region_problem(ctx, places)
+
+
+def friendly_region_problem(ctx, places):
+    """15.2 [r4] CP10 (L-18 (d)): no two friendly places share a region (the stored `region`). Run after CP9, before
+    CP7, so the first error names it (reading T-35). The message is the reference's; the spec gives none."""
+    tem = {k[0]: k[6] for k in ctx.kinds}
+    seen = {}
+    for p in places:
+        if tem.get(p[1]) != 3:
+            continue
+        if p[7] in seen:
+            return "creature: friendly places p%d and p%d share region r%d" % (seen[p[7]], p[0], p[7])
+        seen[p[7]] = p[0]
     return None
 
 
@@ -2187,6 +2215,9 @@ def invariants(d):
     nf = sum(1 for p in places if tem[p[1]] == 3)
     if nf > ct["friendly_max"] or (nf < ct["friendly_min"] and m["creatures.friendly_short"] == 0):
         bad.append("inv7: %d friendly places" % nf)
+    cp10 = friendly_region_problem(ctx, places)   # [r4] L-18: the friendly places lie in different regions
+    if cp10:
+        bad.append("inv7: " + cp10)
     for kid in kind:   # L-10: each friendly kind at most once, at any size (supersedes T-31)
         if tem[kid] == 3 and sum(1 for p in places if p[1] == kid) > 1:
             bad.append("inv7: friendly kind k%d placed more than once" % kid)

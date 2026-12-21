@@ -468,14 +468,26 @@ grid corrupt-floor-held land_mood 4 b2fc93d9f9aa6ff9d9614cd2182f872e7cf19d5f70e0
 grid corrupt-floor-held creature_place 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grid hearts land_mood 8 9f20ed82f2af97553bbc479b9726e0dfc596639a0f18cb7055edd7b8f07c7402
 grid hearts creature_place 4 ee5cb72a5bf01f2aaed5357a55e9e419494e5579fdbb8fbe132673c1e4d2200b
-grid friendly-cap land_mood 1 fbbdd72aa180f6d33d4e76bb0f5a3c8bfa770f51480508d255ee65359ac8fa3d
-grid friendly-cap creature_place 2 d0c8812413bf3e96779d7e028c4f1035d68df0d87fe30ea393f331ada47a6117
+grid friendly-cap land_mood 1 9aec7cf8c9869c75d6a2e40466b5bfe941972aedd05fc7aea0ceabf80f481ac1
+grid friendly-cap creature_place 2 e495ede05341ff48c5e4fcba83ea10d0360581c8bbc56120d44746f0642823a1
 grid friendly-best-h land_mood 1 fbbdd72aa180f6d33d4e76bb0f5a3c8bfa770f51480508d255ee65359ac8fa3d
 grid friendly-best-h creature_place 1 da8dc880011763a69d5006a69fcfec4b1804f85f59367f465f2ad3f5a1ce48e7
 grid friendly-best-s land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grid friendly-best-s creature_place 1 e7707f3b6c248ad30514a706f921a1cded035de16fdfd36f599b85769870a1be
 grid friendly-best-wb land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grid friendly-best-wb creature_place 1 5d3c8593838be11d5eb51d84530d94e9c75329f9e86df467d71221e54f1913a7
+grid friendly-region-skip land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid friendly-region-skip creature_place 2 025f358bcd7d2cb446bf1318a9f98948572b2bb4704b72f2b0d20b54b772b769
+grid friendly-one-region land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid friendly-one-region creature_place 1 e7707f3b6c248ad30514a706f921a1cded035de16fdfd36f599b85769870a1be
+grid friendly-floor-region land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid friendly-floor-region creature_place 1 e7707f3b6c248ad30514a706f921a1cded035de16fdfd36f599b85769870a1be
+grid friendly-first-two-regions land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid friendly-first-two-regions creature_place 2 e495ede05341ff48c5e4fcba83ea10d0360581c8bbc56120d44746f0642823a1
+grid t26-second-giver land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid t26-second-giver creature_place 2 e495ede05341ff48c5e4fcba83ea10d0360581c8bbc56120d44746f0642823a1
+grid t26-one-town land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
+grid t26-one-town creature_place 2 e495ede05341ff48c5e4fcba83ea10d0360581c8bbc56120d44746f0642823a1
 grid friendly-short land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grid friendly-short creature_place 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
 grid ferry-runs land_mood 0 e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855
@@ -583,7 +595,7 @@ case creatures-small-1-512 creatures_lines 99 5905b3808bd8dc4b7cb8f268f0ec1b3bdc
 case creatures-small-2-512 land_mood 28 7143ae3d843c1c8c950b335bc6248f897b6c46366f94ef347e513468b2731442
 case creatures-small-2-512 creature_kind_numeric 6 75cf62718988904e44eef4a2736abef74ae0ff7ede9b50175719e214e33ea171
 case creatures-small-2-512 creature_rule 34 68f5d9f8850995d01c87cd578877d62cc4177fc0c9a32a4df99885b11725aca5
-case creatures-small-2-512 creature_place 78 b7a3698fc4abccf4221870737909d186705461776d819ac2ebce1a041e1b03f7
+case creatures-small-2-512 creature_place 78 b4740e467b86a7653df35e5cb0ccd734e5ad88a0acbba1be8f81d8355e8a24c4
 case creatures-small-2-512 report [moods]
 case creatures-small-2-512 report moods = 28
 case creatures-small-2-512 report by_mood = 12/15/1
@@ -612,7 +624,7 @@ case creatures-small-2-512 report dungeons_undead = 0
 case creatures-small-2-512 report mines_empty = 0/0/1/2
 case creatures-small-2-512 report lairs_empty = 2/4/2/6
 case creatures-small-2-512 report hearts = 13/5
-case creatures-small-2-512 report dwellers = 1/8/1/1/5/7
+case creatures-small-2-512 report dwellers = 2/8/1/1/5/7
 case creatures-small-2-512 report friendly = 2/0
 case creatures-small-2-512 report floor = 62/72/1/0
 case creatures-small-2-512 meta creatures.floor_added 62
@@ -627,9 +639,9 @@ case creatures-small-2-512 meta moods.court_unplaced 0
 case creatures-small-2-512 meta moods.curse_unplaced 0
 case creatures-small-2-512 meta moods.foci_short 0
 case creatures-small-2-512 t26 26 4 2 13 1 0 0 3 266 112 400 12 0 0 params 4 1 17 0
-case creatures-small-2-512 t26 26 4 2 13 2 0 0 3 266 113 141 5 0 0 params 5 3 7 0
+case creatures-small-2-512 t26 26 4 14 13 2 0 0 2 342 181 4171 65 0 0 params 5 3 9 0
 case creatures-small-2-512 t26_counts skipped 0 capped 0
-case creatures-small-2-512 creatures_lines 78 71361c44476fc99497d0ed04018b038c850f3618c9a5788cd449945eb3a532fb
+case creatures-small-2-512 creatures_lines 78 208b76835970627a42733f9ea4e5ee3dd65cd422b3b1890cf8f78aeb0beb2b52
 case creatures-small-3-512 land_mood 56 342b49237351455e81d91626ef6e34d14163e445eaf73e6d582537ed677fce80
 case creatures-small-3-512 creature_kind_numeric 6 75cf62718988904e44eef4a2736abef74ae0ff7ede9b50175719e214e33ea171
 case creatures-small-3-512 creature_rule 34 68f5d9f8850995d01c87cd578877d62cc4177fc0c9a32a4df99885b11725aca5
