@@ -1,6 +1,6 @@
 #pragma once
 
-// The one place of the P6-08a tests' names and values (docs/specs/p6-08a-creatures-of-place.md r1) and the switch that
+// The one place of the P6-08a tests' names and values (docs/specs/p6-08a-creatures-of-place.md r2) and the switch that
 // turns the cases needing the 0.57.0 stages on.
 //
 // The P6-08a tests are written from the spec before the implementation (on 0.56.0). Every name the spec adds goes
@@ -36,6 +36,9 @@
 #include "worldgen/version.hpp"
 
 #define UNMAPPED_P608A_API 1
+// [r2] INTEGRATION: define this once the r2 API is in (spec r2 sections 11, 14.3, 17.1); it binds the r2 seams of
+// p6_08a_api_impl.hpp. Undefined, the r2 seams return nothing and the [r2] cases fail (docs/reviews/p6-08a-tests-notes.md, r2).
+// #define UNMAPPED_P608A_R2 1
 
 namespace p608aapi {
 
@@ -47,6 +50,8 @@ inline constexpr I64 SCHEMA_SPEC = 33;                                     // 13
 inline constexpr I64 STREAMS_SPEC = 176;                                   // 12
 inline constexpr const char* REPORT_HEADER_SPEC = "# worldgen report v16";  // 17
 inline constexpr I64 GLYPH_CREATURE = 34, GLYPH_FOCUS = 35;                // 18
+inline constexpr I64 GLYPH_WARY = 36, GLYPH_FRIENDLY = 37;                 // 18 [r2]
+inline constexpr I64 TEMPLATE_T26 = 26, TARGET_CREATURE_PLACE = 13;        // 12a [r2]
 
 #if defined(UNMAPPED_P608A_API)
 inline constexpr bool INTEGRATED = true;
@@ -99,7 +104,8 @@ inline wd::KindContent fixture_creatures() {
     return *k;
 }
 
-// creatures-small (23.4): prizes-small with the fixture's derive.moods, derive.creatures and six creature kinds. Before
+// creatures-small (23.4): prizes-small with the fixture's derive.moods, derive.creatures and six creature kinds (r2: three
+// of them friendly, five with a heart rule) and the quest_hook file of T26. Before
 // integration the data has none of them, so it is prizes-small itself (the stages' exact input).
 inline const wd::ContentSet& creatures_small() {
     static const wd::ContentSet c = []() -> wd::ContentSet {
@@ -119,7 +125,8 @@ inline std::string generated(std::uint64_t seed, std::int64_t size, const wd::Co
                              std::uint32_t threads = 1) {
     return p604aapi::generated(seed, size, content, "p608a-" + tag, threads);
 }
-// generate --until <until> (spec 3: `plans` skips both stages, `moods` skips creatures).
+// generate --until <until> (spec 3 [r2]: the order is ..., plans, moods, creatures, hooks; `plans` skips the three,
+// `moods` skips creatures and hooks, `creatures` skips hooks).
 inline std::string generated_until(std::uint64_t seed, std::int64_t size, const wd::ContentSet& content, const std::string& tag,
                                    const std::string& until) {
     return p511api::generated(seed, size, content, "p608a-" + tag, 1, until);
@@ -137,6 +144,8 @@ inline std::string generated_until(std::uint64_t seed, std::int64_t size, const 
 // engine_covers, engine_core_covers: mood_covers and mood_core_covers (14.1) over hand rows.
 // word_*: the word functions of 14.1 and 14.2.
 // report_block: the world report's [moods] and [creatures] lines of a world file (17).
+// [r2] creatures_lines: the text of `report --creatures` (17.1) as lines; index_kind_quest: the stored quest code by
+// kind key; index_why takes the r2 why text (14.3, with names).
 using Place = std::array<I64, 14>;   // creature_place in DDL order
 inline std::map<std::string, I64> moods_tuning(const wd::ContentSet& content);
 inline std::map<std::string, I64> creatures_tuning(const wd::ContentSet& content);
@@ -165,6 +174,8 @@ inline std::string word_temper(int v);
 inline std::string word_anchor(int v);
 inline std::string word_role(int v);
 inline std::vector<std::string> report_block(const std::string& path);
+inline std::vector<std::string> creatures_lines(const std::string& path);
+inline std::map<std::string, I64> index_kind_quest(const std::string& path);
 
 }  // namespace p608aapi
 
@@ -200,6 +211,8 @@ inline std::string word_temper(int) { return ""; }
 inline std::string word_anchor(int) { return ""; }
 inline std::string word_role(int) { return ""; }
 inline std::vector<std::string> report_block(const std::string&) { return {}; }
+inline std::vector<std::string> creatures_lines(const std::string&) { return {}; }
+inline std::map<std::string, I64> index_kind_quest(const std::string&) { return {}; }
 }  // namespace p608aapi
 #endif
 

@@ -1,16 +1,19 @@
 #pragma once
 
-// P6-08a: the bindings of p6_08a_api.hpp's seams to the engineer's API. Included only when UNMAPPED_P608A_API is
+// P6-08a (r2): the bindings of p6_08a_api.hpp's seams to the engineer's API. Included only when UNMAPPED_P608A_API is
 // defined. Every library name below comes from the spec (sections 11, 14, 15, 17) and is a guess until integration;
 // each is marked GUESS. Adapt this file only.
 
 #include <algorithm>
 #include <filesystem>
 #include <map>
+#include <memory>
 #include <optional>
 #include <span>
 #include <sstream>
 #include <string>
+#include <type_traits>
+#include <utility>
 #include <vector>
 
 #include "worldgen/derive/creatures.hpp"            // bound: CreaturesTuning, creatures_tuning_from(_meta) (11.3)
@@ -40,7 +43,13 @@ inline std::map<std::string, I64> from_moods(const wv::MoodsTuning& t) {
             {"relic_fair_radius", t.relic_fair_radius}, {"focus_cells", t.focus_cells}, {"focus_max", t.focus_max},
             {"focus_gap_cells", t.focus_gap_cells}, {"focus_radius", t.focus_radius}, {"grove_timber_min", t.grove_timber_min},
             {"ring_rise_mm", t.ring_rise_mm}, {"shrine_radius", t.shrine_radius}, {"temple_years", t.temple_years},
-            {"temple_base", t.temple_base}, {"temple_unit", t.temple_unit}, {"temple_max", t.temple_max}, {"bless_radius", t.bless_radius}};
+            {"temple_base", t.temple_base}, {"temple_unit", t.temple_unit}, {"temple_max", t.temple_max}, {"bless_radius", t.bless_radius},
+#if defined(UNMAPPED_P608A_R2)
+            // [r2] 11.2
+            {"dark_temple_years", t.dark_temple_years}, {"profane_radius", t.profane_radius}, {"curse_radius", t.curse_radius},
+            {"court_radius", t.court_radius}, {"corrupt_floor", t.corrupt_floor},
+#endif
+    };
 }
 inline std::map<std::string, I64> from_creatures(const wv::CreaturesTuning& t) {
     return {{"patch_cells", t.patch_cells}, {"town_clear_cells", t.town_clear_cells}, {"kind_gap_cells", t.kind_gap_cells},
@@ -50,7 +59,13 @@ inline std::map<std::string, I64> from_creatures(const wv::CreaturesTuning& t) {
             {"fill_crossing", t.fill_crossing}, {"fill_wild", t.fill_wild}, {"successor_permille", t.successor_permille},
             {"prize_fit_permille", t.prize_fit_permille}, {"new_kind_permille", t.new_kind_permille}, {"river_class_min", t.river_class_min},
             {"lake_cells_min", t.lake_cells_min}, {"bridge_river_class", t.bridge_river_class}, {"floor_places", t.floor_places},
-            {"floor_kinds", t.floor_kinds}, {"floor_gentle", t.floor_gentle}};
+            {"floor_kinds", t.floor_kinds}, {"floor_gentle", t.floor_gentle},
+#if defined(UNMAPPED_P608A_R2)
+            // [r2] 11.3
+            {"fill_heart_corrupted", t.fill_heart_corrupted}, {"fill_heart_enchanted", t.fill_heart_enchanted},
+            {"fill_heart_hallowed", t.fill_heart_hallowed}, {"friendly_min", t.friendly_min}, {"friendly_max", t.friendly_max},
+#endif
+    };
 }
 inline std::map<std::string, I64> moods_tuning(const wd::ContentSet& content) { return from_moods(wv::moods_tuning_from(content)); }          // bound
 inline std::map<std::string, I64> creatures_tuning(const wd::ContentSet& content) { return from_creatures(wv::creatures_tuning_from(content)); }  // bound
@@ -82,11 +97,14 @@ inline std::vector<std::string> data_messages(const std::string& root) {
 }
 
 // --- The indexes, loaded once per file state (as P6-05's adapter) -----------------------------------------------------------
+using History = std::decay_t<decltype(worldgen::history::load_history(std::declval<const worldgen::db::WorldReader&>()).value())>;
 struct Loaded {
     std::string error;
+    std::shared_ptr<History> history;          // [r2] kept for the why text's names (14.3)
     std::optional<wi::LandMoodIndex> moods;
     std::optional<wi::CreatureIndex> creatures;
     std::optional<wi::SiteIndex> sites;
+    std::optional<wi::RoadIndex> roads;
 };
 inline Loaded load_index(const std::string& path) {
     Loaded out;
@@ -96,8 +114,13 @@ inline Loaded load_index(const std::string& path) {
         return out;
     }
     const worldgen::db::WorldReader& r = opened.value();
-    auto h = worldgen::history::load_history(r);
-    REQUIRE(h.ok());
+    auto hl = worldgen::history::load_history(r);
+    REQUIRE(hl.ok());
+    out.history = std::make_shared<History>(std::move(hl.value()));
+    struct {
+        History& v;
+        History& value() { return v; }
+    } h{*out.history};
     auto sites = wi::SiteIndex::load(r, &h.value());           // bound: as the P6-05 adapter
     REQUIRE(sites.ok());
     auto marks = wi::LandMarkIndex::load(r, &h.value(), &sites.value());
@@ -121,6 +144,7 @@ inline Loaded load_index(const std::string& path) {
     out.moods = std::move(moods.value());
     out.creatures = std::move(creatures.value());
     out.sites = std::move(sites.value());
+    out.roads = std::move(roads.value());
     return out;
 }
 inline const Loaded& cached(const std::string& path) {
@@ -207,7 +231,37 @@ inline std::string index_why(const std::string& path, I64 place) {
     REQUIRE(l.creatures.has_value());
     const wi::CreaturePlaceRow* p = l.creatures->place(place);
     REQUIRE(p != nullptr);
-    return wi::creature_why_text(*l.creatures, *l.sites, *l.moods, *p);
+#if defined(UNMAPPED_P608A_R2)
+    // GUESS [r2] 14.3: the why text names regions, settlements, artifacts and roads, so it also reads the road index
+    // and the history.
+    return wi::creature_why_text(*l.creatures, *l.sites, *l.moods, *l.roads, *l.history, *p);
+#else
+    return wi::creature_why_text(*l.creatures, *l.sites, *l.moods, *p);   // r1
+#endif
+}
+inline std::map<std::string, I64> index_kind_quest(const std::string& path) {
+    std::map<std::string, I64> out;
+#if defined(UNMAPPED_P608A_R2)
+    for (const wi::CreatureKindRow& k : creatures_of(path).kinds()) out[k.key] = k.quest;   // GUESS [r2]: CreatureKindRow::quest
+#else
+    (void)path;   // r1 has no quest: the [r2] cases fail until integration
+#endif
+    return out;
+}
+// 17.1 [r2]: `report --creatures` (GUESS: wi::build_creatures_text, as build_report).
+inline std::vector<std::string> creatures_lines(const std::string& path) {
+    std::vector<std::string> out;
+#if defined(UNMAPPED_P608A_R2)
+    auto opened = worldgen::db::WorldReader::open(path);
+    REQUIRE(opened.ok());
+    auto text = wi::build_creatures_text(opened.value());
+    REQUIRE(text.ok());
+    std::istringstream in(text.value());
+    for (std::string l; std::getline(in, l);) out.push_back(l);
+#else
+    (void)path;
+#endif
+    return out;
 }
 inline std::vector<std::string> index_kind_keys(const std::string& path) {
     std::vector<std::string> out;

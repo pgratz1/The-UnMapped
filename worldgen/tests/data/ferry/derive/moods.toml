@@ -29,3 +29,9 @@ temple_base = 4
 temple_unit = 100
 temple_max = 12
 bless_radius = 6
+# [r2] (spec P6-08a 11.2): the dark sources C11 to C14 and the corrupted floor (4.8).
+dark_temple_years = 300
+profane_radius = 5
+curse_radius = 6
+court_radius = 4
+corrupt_floor = 3

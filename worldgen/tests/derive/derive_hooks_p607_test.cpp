@@ -106,7 +106,7 @@ TEST_CASE("P6-07 8.2, 18.3: the fixture tuning holds the ten fields in order, al
 TEST_CASE("P6-07 6.1, 8.1, 18.3: the fixture's 25 template files match the compiled catalogue; caps 2 on T16, T18 and T25") {
     std::set<std::string> files;
     for (const auto& e : fs::directory_iterator(p607_f::fixture_root() + "/quest_hooks")) files.insert(e.path().filename().string());
-    CHECK(files.size() == 25U);
+    CHECK(files.size() == 26U);   // P6-08a 12a.4 [r2]: creature_sought.toml
     for (const p607_f::Template& t : p607_f::catalogue()) {
         CAPTURE(t.key);
         REQUIRE(files.count(std::string(t.key) + ".toml") == 1U);
@@ -199,9 +199,9 @@ TEST_CASE("P6-07 9.1, 9.3: schema 28, the stage last, the eighteen meta keys, a 
     const p607_f::WorldRows w = p607_f::read_world(base_path());
     CHECK(w.meta.at("schema_version") == d(p607_f::SCHEMA));
     REQUIRE_FALSE(w.stages.empty());
-    CHECK(w.stages.back() == "creatures");   // P6-07a: the stage rock follows hooks
+    CHECK(w.stages.back() == "hooks");   // P6-08a 3 [r2]: hooks runs last;   // P6-07a: the stage rock follows hooks
     CHECK(w.stages.at(static_cast<std::size_t>(p607_f::STAGE_INDEX - 1)) == p607_f::STAGE);
-    CHECK(static_cast<I64>(w.stages.size()) == p607_f::STAGE_INDEX + 1);
+    CHECK(static_cast<I64>(w.stages.size()) == p607_f::STAGE_INDEX);   // P6-08a 3 [r2]: hooks is the last of 17
     for (const std::string& k : p607_f::meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
     I64 n = 0;
     for (const auto& [k, v] : w.meta) n += (k.rfind("hooks.", 0) == 0 || k.rfind("chronicles.", 0) == 0) ? 1 : 0;
@@ -326,7 +326,7 @@ TEST_CASE("P6-07 11: HookIndex and ChronicleIndex accessors and the words") {
     }
     CHECK(nk == static_cast<I64>(w.chronicles->size()));
     CHECK(nh == static_cast<I64>(w.hooks->size()));
-    CHECK(nt == p607_f::TEMPLATE_COUNT);
+    CHECK(nt == p607_f::TEMPLATE_MAX);   // P6-08a [r2]
 }
 
 }  // TEST_SUITE

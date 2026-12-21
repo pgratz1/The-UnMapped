@@ -224,7 +224,7 @@ TEST_CASE("cli P3-03 4.3, 14.1 item 12: --until chronology ends meta.stages in c
     const fs::path b =
         sb.generate({"--seed", "42", "--map-size", "512", "--until", "chronology", "--out", u8(sb.file("until.db"))});
     CHECK(read_bytes(a) != read_bytes(b));
-    CHECK(meta_of(a, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,hooks,rock,plans,moods,creatures");  // P6-03 3
+    CHECK(meta_of(a, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology,history,routes,sites,marks,spellbooks,rock,plans,moods,creatures,hooks");  // P6-03 3
     CHECK(meta_of(b, "stages") == "elevation,hydrology,climate,biomes,resources,regions,chronology");
     // --until regions: the five tables exist and are empty; the keys are recorded.
     const fs::path g =

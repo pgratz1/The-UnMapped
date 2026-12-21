@@ -1,10 +1,12 @@
 # creatures-small fixture kind (P6-08a 23.4): wild on rock and height, on coasts and lake shores, water any with mood none.
+# [r2] friendly (quest token): the third friendly kind, so the cap of two bites (23.4).
 [creature.stone_gaze]
 name = "Stone gaze"
 plural = "stone gazes"
 noun = "a stone gaze of the high rock"
 nature = "monster"
-temper = "hostile"
+temper = "friendly"
+quest = "token"
 might = 400
 group_min = 1
 group_max = 1

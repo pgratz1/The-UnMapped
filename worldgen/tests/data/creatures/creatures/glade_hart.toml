@@ -1,10 +1,12 @@
 # creatures-small fixture kind (P6-08a 23.4): wild with moods enchanted and hallowed, foci grove and ring; cap 2.
+# [r2] friendly (quest guide), the enchanted heart rule.
 [creature.glade_hart]
 name = "Glade hart"
 plural = "glade harts"
 noun = "a glade hart of the fae wood"
 nature = "fey"
 temper = "friendly"
+quest = "guide"
 might = 50
 group_min = 1
 group_max = 1
@@ -14,4 +16,5 @@ places = [
   { anchor = "wild", weight = 300, biomes = ["temperate_forest", "wet_woodland"], timber_min = 100, min_cells = 16 },
   { anchor = "wild", weight = 200, mood = "hallowed", min_cells = 1 },
   { anchor = "wild", weight = 150, mood = "enchanted", focus = "ring", min_cells = 1 },
+  { anchor = "heart", weight = 400, mood = "enchanted" },
 ]

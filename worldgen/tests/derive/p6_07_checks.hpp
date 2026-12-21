@@ -42,8 +42,10 @@ inline constexpr I64 STREAMS = 165;           // 17: no draw, no stream
 inline constexpr I64 EMPTY_WORLD_PAGES = 69;  // 9.1
 inline constexpr I64 DDL_STATEMENTS = 54;     // 9.1
 inline constexpr const char* STAGE = "hooks";
-inline constexpr I64 STAGE_INDEX = 13;        // the thirteenth stage, after spellbooks
-inline constexpr int TEMPLATE_COUNT = 25;
+inline constexpr I64 STAGE_INDEX = 17;        // P6-08a 3 [r2]: the last stage, after creatures (P6-07: 13, after spellbooks)
+inline constexpr int TEMPLATE_COUNT = 25;     // the templates of P6-07 (the hand grids write each of them)
+inline constexpr int TEMPLATE_MAX = 26;       // P6-08a 12a [r2]: T26 `creature_sought`, computed from the creature rows
+inline constexpr int TYPE_CREATURE_PLACE = 13;   // P6-08a 12a.2
 inline constexpr int ANNALS = 1, ROLL = 2;
 inline constexpr int KEPT = 1, LEFT = 2, PLUNDERED = 3, CARRIED = 4;
 inline constexpr int TYPE_ROAD = 11, TYPE_CHRONICLE = 12, PTYPE_EVENT = 20, PTYPE_PRIZE = 21, PTYPE_BOOK = 22, PTYPE_COPY = 23;
@@ -89,11 +91,12 @@ inline const std::vector<Template>& catalogue() {
         {23, "book_sought", 1, "recover", 9, {{"copy", 23}, {"book", 22}, {"author", 6}}, 4},
         {24, "restless_dead", 1, "clear", 9, {{"dead", 6}, {"artifact", 10}}, 4},
         {25, "prize_talk", 3, "recover", 9, {{"prize", 21}}, 6},
+        {26, "creature_sought", 1, "find", 13, {{"kind", 0}, {"reason", 0}, {"mood", 0}, {"site", 9}}, 2},   // P6-08a 12a.2 [r2]
     };
     return c;
 }
 inline const Template& tpl(I64 n) {
-    REQUIRE_MESSAGE((n >= 1 && n <= TEMPLATE_COUNT), "template " << n);
+    REQUIRE_MESSAGE((n >= 1 && n <= TEMPLATE_MAX), "template " << n);
     return catalogue()[static_cast<std::size_t>(n - 1)];
 }
 inline const std::vector<std::string>& class_words() {   // 11: hook_class_word(0..3)
@@ -415,6 +418,8 @@ struct WorldRows {
     std::optional<std::vector<KRow>> chronicles;
     std::optional<std::vector<HRow>> hooks;
     std::vector<PRow> params;
+    std::map<I64, std::array<I64, 4>> creature_places;   // P6-08a [r2]: id -> kind, region, x, y
+    std::map<I64, I64> creature_temper;                  // P6-08a [r2]: kind -> temper
     [[nodiscard]] bool has_stage(const std::string& s) const { return std::find(stages.begin(), stages.end(), s) != stages.end(); }
     [[nodiscard]] I64 kind(const std::string& key) const { return kind_of.count(key) != 0U ? kind_of.at(key) : -1; }
 };
@@ -460,6 +465,10 @@ inline WorldRows read_world(const std::string& path) {
     for (const auto& c : dt::rows(r, "spellbook")) {
         w.copies.insert(I(c, 0));
         w.copy_sites.push_back(I(c, 4));
+    }
+    if (dt::has_table(r, "creature_place")) {   // P6-08a 12a.4 [r2]: H4 and H6 of T26 read the rows
+        for (const auto& c : dt::rows(r, "creature_kind")) w.creature_temper[I(c, 0)] = I(c, 6);
+        for (const auto& c : dt::rows(r, "creature_place")) w.creature_places[I(c, 0)] = {I(c, 1), I(c, 7), I(c, 8), I(c, 9)};
     }
     if (dt::has_table(r, "quest_template")) {
         std::vector<TRow> v;
@@ -566,11 +575,11 @@ inline std::vector<std::string> chronicle_block(const WorldRows& w) {
 }
 inline std::vector<std::string> hooks_block(const WorldRows& w) {
     const std::vector<HRow> rows = w.hooks.value_or(std::vector<HRow>{});
-    std::array<I64, 26> by_t{};
+    std::array<I64, TEMPLATE_MAX + 1> by_t{};
     std::array<I64, 4> by_c{};
     std::map<I64, I64> givers;
     for (const HRow& h : rows) {
-        if (h[1] >= 1 && h[1] <= TEMPLATE_COUNT) {
+        if (h[1] >= 1 && h[1] <= TEMPLATE_MAX) {
             ++by_t[static_cast<std::size_t>(h[1])];
             ++by_c[static_cast<std::size_t>(tpl(h[1]).cls)];
         }
@@ -578,7 +587,9 @@ inline std::vector<std::string> hooks_block(const WorldRows& w) {
     }
     I64 present = 0;
     std::string bt;
-    for (std::size_t k = 1; k <= 25; ++k) {
+    // P6-08a 12a.4 [r2]: by_template has a field per stored template row (26 from 0.57.0)
+    const std::size_t nt = w.templates ? w.templates->size() : 25U;
+    for (std::size_t k = 1; k <= nt && k <= static_cast<std::size_t>(TEMPLATE_MAX); ++k) {
         present += by_t[k] != 0 ? 1 : 0;
         bt += (k > 1 ? "/" : "") + d(by_t[k]);
     }
@@ -670,6 +681,7 @@ inline bool resolves(const WorldRows& w, I64 type, I64 v) {
     case TYPE_CHRONICLE:
         if (!w.chronicles) return false;
         return std::any_of(w.chronicles->begin(), w.chronicles->end(), [&](const KRow& k) { return k[0] == v; });
+    case TYPE_CREATURE_PLACE: return w.creature_places.count(v) != 0U;   // P6-08a 12a.4 [r2]
     case PTYPE_EVENT: return w.events.count(v) != 0U;
     case PTYPE_PRIZE: return w.prizes.count(v) != 0U;
     case PTYPE_BOOK: return w.books.count(v) != 0U;
@@ -741,7 +753,7 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
             const HRow& p = hk[k - 1];
             if (std::make_tuple(p[1], p[4], p[5], p[2], p[3]) >= std::make_tuple(h[1], h[4], h[5], h[2], h[3])) bad.push_back("5: h" + d(h[0]) + " out of order");
         }
-        if (h[1] < 1 || h[1] > TEMPLATE_COUNT) {
+        if (h[1] < 1 || h[1] > TEMPLATE_MAX) {
             bad.push_back("H4: h" + d(h[0]) + " template");
             continue;
         }
@@ -770,12 +782,22 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
         } else if (h[6] == 0 && h[7] != 0 && w.settlements.count(h[7]) != 0U && h[1] != 1) {
             const Cell& c = w.settlements.at(h[7]);
             cell = std::array<I64, 3>{c.region, c.x, c.y};
+        } else if (h[6] == 0 && h[1] == 26 && w.creature_places.count(h[5]) != 0U) {   // P6-08a 12a.4 [r2]: the place's cell
+            const auto& p = w.creature_places.at(h[5]);
+            cell = std::array<I64, 3>{p[1], p[2], p[3]};
         } else if (h[6] == 0 && h[7] == 0 && h[1] != 1 && w.regions.count(h[8]) != 0U) {
             cell = std::array<I64, 3>{h[8], w.regions.at(h[8]).first, w.regions.at(h[8]).second};
         }
         if (cell && *cell != std::array<I64, 3>{h[8], h[9], h[10]}) bad.push_back("H4: h" + d(h[0]) + " cell is not its place's");
         // H5
         if (!giver_ok(w, h[2], h[3])) bad.push_back("H5: h" + d(h[0]) + " giver gone at E");
+        // H6 of T26 (P6-08a 12a.4 [r2]): the target is a place of a friendly kind; the giver is a standing town
+        if (h[1] == 26) {
+            const auto p = w.creature_places.find(h[5]);
+            if (p == w.creature_places.end() || w.creature_temper.count(p->second[0]) == 0U || w.creature_temper.at(p->second[0]) != 3)
+                bad.push_back("H6: T26 h" + d(h[0]) + " targets no friendly place");
+            if (h[2] != 4 || h[13] != 0 || h[14] != 0) bad.push_back("12a.2: T26 h" + d(h[0]) + " giver type, fallback or floor");
+        }
         if (h[2] == h[4] && h[3] == h[5]) bad.push_back("5.2: h" + d(h[0]) + " gives to itself");
     }
     // 5: caps
@@ -787,10 +809,14 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
     for (const HRow& h : hk) {
         if (!uniq.insert({h[1], h[4], h[5], h[2], h[3]}).second) bad.push_back("5: h" + d(h[0]) + " repeated");
     }
-    // 3: the floor
-    const I64 n = static_cast<I64>(hk.size());
+    // 3: the floor (P6-08a 12a.1 [r2]: T26 is not counted in n or K)
+    I64 n = 0;
     std::set<I64> present;
-    for (const HRow& h : hk) present.insert(h[1]);
+    for (const HRow& h : hk) {
+        if (h[1] == 26) continue;
+        ++n;
+        present.insert(h[1]);
+    }
     if (t.at("floor") == 1) {
         if (n < t.at("floor_hooks") && mv(w, "hooks.floor_short") == "0") bad.push_back("3: " + d(n) + " hooks and floor_short 0");
         if (static_cast<I64>(present.size()) < t.at("floor_templates") && mv(w, "hooks.variety_short") == "0") bad.push_back("3: few templates and variety_short 0");
@@ -820,7 +846,7 @@ inline std::vector<std::string> stored_problems(const WorldRows& w, const Tuning
         const auto p = points_at(w, h, pb.count(h[0]) != 0U ? pb.at(h[0]) : std::vector<I64>{});
         if (h[1] <= 24) {
             others.insert(p.begin(), p.end());
-        } else if (!t25.insert(h[5]).second) {
+        } else if (h[1] == 25 && !t25.insert(h[5]).second) {   // P6-08a [r2]: T26 rows are neither
             bad.push_back("7: two T25 rows at s" + d(h[5]));
         }
     }

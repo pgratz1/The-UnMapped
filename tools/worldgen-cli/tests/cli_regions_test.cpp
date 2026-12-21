@@ -200,7 +200,7 @@ TEST_CASE("cli P1-06 3, P1-00 X1: the default run at 512 writes ids 1 to 19 and 
     auto rd = worldgen::db::WorldReader::open(u8(w.full));
     REQUIRE(rd.ok());
     CHECK(rd.value().stages() == std::vector<std::string>{"elevation", "hydrology", "climate", "biomes", "resources",
-                                                          "regions", "chronology", "history", "routes", "sites", "marks", "spellbooks", "hooks", "rock", "plans", "moods", "creatures"});  // P3-04 9.5; P6-03 3; P6-08a 3
+                                                          "regions", "chronology", "history", "routes", "sites", "marks", "spellbooks", "rock", "plans", "moods", "creatures", "hooks"});  // P3-04 9.5; P6-03 3; P6-08a 3
     const auto infos = rd.value().layers();
     REQUIRE(infos.ok());
     REQUIRE(infos.value().size() == 20U);

@@ -155,6 +155,47 @@ def use_052():
                              ["hooks." + n for n in COUNT_KEYS]))
 
 
+# P6-08a r2 (docs/specs/p6-08a-creatures-of-place.md 12a): use_057() adds template 26 `creature_sought` (target type
+# 13, a creature place), computed from the world's committed `creature_kind` and `creature_place` rows after the floor
+# of 7.2 and outside its counts. A world without those tables (any input before 0.57.0 r2) gives no T26 row.
+V057 = False
+TYPE_CREATURE_PLACE = 13
+T26 = (26, "creature_sought", R, "find", 13, (("kind", 0), ("reason", 0), ("mood", 0), ("site", 9)), 2)
+
+
+def use_057():
+    global V057, CATALOGUE, TPL, SCHEMA, SCHEMA_REFUSAL, STAGE_INDEX
+    use_052()
+    if V057:
+        return
+    V057 = True
+    SCHEMA, SCHEMA_REFUSAL = 33, "world schema version 27, this build reads 33"
+    STAGE_INDEX = 17   # P6-08a 3 [r2]: ..., spellbooks 12, rock 13, plans 14, moods 15, creatures 16, hooks 17
+    CATALOGUE = CATALOGUE + (T26,)
+    TPL = {c[0]: c for c in CATALOGUE}
+    ZERO_OK.add((26, 4))
+
+
+def t26_candidates(ctx):
+    """12a.2: one candidate per friendly creature place, ascending id; N(place cell, 0) with fallback 0; N = 0 dropped."""
+    w = ctx.w
+    out, skipped = [], 0
+    for pid in sorted(w.cplaces):
+        p = w.cplaces[pid]
+        k = w.ckinds.get(p["kind"])
+        if k is None or k["temper"] != 3:
+            continue
+        n = nearest_town(w, (p["x"], p["y"]), 0)
+        if n == 0:
+            skipped += 1
+            continue
+        place = place_site(w, p["site"]) if p["site"] else dict(site=0, settlement=0, region=p["region"], x=p["x"], y=p["y"])
+        ev = p["event"] if p["event"] else w.settlements[n]["founding_event"]
+        out.append(dict(t=26, gt=4, gid=n, tt=TYPE_CREATURE_PLACE, tid=pid, place=place, event=ev, year=w.year(ev),
+                        params=(p["kind"], k["quest"], p["mood"], p["site"]), rank=(pid,), fallback=0, floor=0))
+    return out, skipped
+
+
 def factions_of(c):
     """P6-07b 6.4: the factions of a candidate: its giver when of type 7, and every parameter of type 7."""
     fs = set()
@@ -276,6 +317,8 @@ def tuning_for(name):
 
 class World:
     def __init__(self):
+        self.ckinds = {}   # P6-08a [r2] creature kind -> temper, quest
+        self.cplaces = {}  # P6-08a [r2] creature place -> kind, site, region, x, y, event, mood
         self.E = 0
         self.stages = []
         self.meta = {}
@@ -388,8 +431,8 @@ def load_world(path):
                    "civilization ORDER BY id"):
             w.civs[r[0]] = dict(zip(("race", "home_region", "capital", "founded_year", "founding_event", "ended",
                                      "ending_event"), r[1:]))
-        for r in q("SELECT id, x, y, region, owner_civ, ruined_year, ruin_event FROM settlement ORDER BY id"):
-            w.settlements[r[0]] = dict(zip(("x", "y", "region", "owner_civ", "ruined", "ruin_event"), r[1:]))
+        for r in q("SELECT id, x, y, region, owner_civ, ruined_year, ruin_event, founding_event FROM settlement ORDER BY id"):
+            w.settlements[r[0]] = dict(zip(("x", "y", "region", "owner_civ", "ruined", "ruin_event", "founding_event"), r[1:]))
         for r in q("SELECT id, role, race, civ, start_event, died, death_event, status FROM figure ORDER BY id"):
             w.figures[r[0]] = dict(zip(("role", "race", "civ", "start_event", "died", "death_event", "status"), r[1:]))
         if "book" in tables:
@@ -444,6 +487,13 @@ def load_world(path):
         if "spellbook" in tables:
             for r in q("SELECT id, book, place, state, site, settlement, from_site, event FROM spellbook ORDER BY id"):
                 w.copies.append(dict(zip(("id", "book", "place", "state", "site", "settlement", "from_site", "event"), r)))
+        if "creature_place" in tables:   # P6-08a 12a [r2]: T26 reads the committed creature rows
+            cols = {r[1] for r in q("PRAGMA table_info(creature_kind)")}
+            if "quest" in cols:
+                for kid, temper, quest in q("SELECT id, temper, quest FROM creature_kind ORDER BY id"):
+                    w.ckinds[kid] = dict(temper=temper, quest=quest)
+            for r in q("SELECT id, kind, site, region, x, y, event, mood FROM creature_place ORDER BY id"):
+                w.cplaces[r[0]] = dict(zip(("kind", "site", "region", "x", "y", "event", "mood"), r[1:]))
     finally:
         conn.close()
     return w
@@ -1569,6 +1619,15 @@ def derive_hooks(w, chron, t, caps):
         rows = floor(ctx, rows)
     for c in rows:
         ctx.res.fallback += c["fallback"]
+    if V057:   # P6-08a 12a.1: T26 after the floor, not in its counts
+        c26, drops = t26_candidates(ctx)
+        ctx.res.skipped += drops
+        cap26 = caps.get(26, 0)
+        ctx.res.capped += max(0, len(c26) - cap26)
+        ctx.res.capped_by[26] = max(0, len(c26) - cap26)
+        ctx.res.cands[26] = c26
+        ctx.rows[26] = c26[:cap26]
+        rows = rows + c26[:cap26]
     rows.sort(key=lambda c: (c["t"], c["tt"], c["tid"], c["gt"], c["gid"]))
     for i, c in enumerate(rows):
         hid = i + 1
@@ -1737,14 +1796,16 @@ def chronicle_block(w, chron, survived):
             "in_dungeons = %d" % sum(1 for k in chron if k[8] in w.dungeons), "survived = %d" % survived]
 
 
-def hooks_block(w, chron, rows, params, meta, ntemplates=25):
+def hooks_block(w, chron, rows, params, meta, ntemplates=None):
+    if ntemplates is None:
+        ntemplates = len(CATALOGUE)
     ps = pointed_sites(w, chron, rows, params)
     pd = set(prize_dungeons(w))
     F = findables(w, chron)
     cls = lambda r: TPL[r[1]][2]   # noqa: E731
     return ["[quest_hooks]", "templates = %d" % ntemplates, "hooks = %d" % len(rows),
             "templates_present = %d" % len({r[1] for r in rows}),
-            "by_template = %s" % "/".join(str(sum(1 for r in rows if r[1] == n)) for n in range(1, 26)),
+            "by_template = %s" % "/".join(str(sum(1 for r in rows if r[1] == n)) for n in range(1, ntemplates + 1)),
             "by_class = %d/%d/%d" % tuple(sum(1 for r in rows if cls(r) == x) for x in (1, 2, 3)),
             "givers = %d/%d/%d/%d" % tuple(sum(1 for r in rows if r[2] == x) for x in (3, 4, 7, 6)),
             "fallback = %s" % meta["hooks.fallback"], "capped = %s" % meta["hooks.capped"],
@@ -1803,6 +1864,8 @@ def resolves(w, ty, v, chron_ids, extra):
         return v in w.roads
     if ty == TYPE_CHRONICLE:
         return v in chron_ids
+    if ty == TYPE_CREATURE_PLACE:   # P6-08a 12a.4 H4
+        return v in w.cplaces
     if ty == PTYPE_EVENT:
         return v in w.events
     if ty == PTYPE_PRIZE:
@@ -1834,6 +1897,9 @@ def holds_at_e(w, t, chron, row, params, rows, pb):
     """H6: the template's condition at E for a stored row (6.2; T18 all of (a) to (g)); H-T10."""
     tn, gt, gid, tt, tid = row[1], row[2], row[3], row[4], row[5]
     P = params
+    if tn == 26:   # P6-08a 12a.4 H6: the target is a place of a friendly kind
+        p = w.cplaces.get(tid)
+        return p is not None and w.ckinds.get(p["kind"], {}).get("temper") == 3
     if tn in (1, 2, 3, 4):
         a = tid
         h = open_holding(w, a) if a in w.artifacts else None
@@ -1949,6 +2015,9 @@ def place_of_row(w, row, params):
     """H4: the cell (region, x, y) the row's place has (H-T11)."""
     if row[6]:
         return site_cell(w, row[6])
+    if row[1] == 26:   # P6-08a 12a.4 H4: the creature place's cell
+        p = w.cplaces.get(row[5])
+        return (p["region"], p["x"], p["y"]) if p else (None, None, None)
     if row[1] == 1:
         h = open_holding(w, row[5]) if row[5] in w.artifacts else None
         if h is not None:
@@ -3039,6 +3108,9 @@ def main(argv):
     if "--052" in argv:   # P6-07b 14.4: the golden at 0.52.0 (the shipped cases under 6.1 to 6.5, the rest as P6-07)
         use_052()
         argv = [a for a in argv if a != "--052"]
+    if "--057" in argv:   # P6-08a 12a: template 26 from the world's creature rows (needs 0.57.0 r2 input worlds)
+        use_057()
+        argv = [a for a in argv if a != "--057"]
     inputs = argv[argv.index("--inputs") + 1] if "--inputs" in argv else INPUTS
     tname = argv[argv.index("--tuning") + 1] if "--tuning" in argv else "shipped"
     if cmd == "golden":

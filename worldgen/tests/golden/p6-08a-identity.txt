@@ -8,6 +8,11 @@
 # --level <level>` without its generator_version line, lines joined by LF>. A 0.57.0 world gives these lines
 # once its `table land_mood`, `table creature_kind`, `table creature_rule` and `table creature_place` lines are
 # left out. Never re-recorded from a later generator.
+# [r2] (spec 13.4, 28 point 9) Re-recorded from the same 0.56.0 worlds without the four hooks table lines
+# (quest_template, quest_template_param, quest_hook, quest_hook_param), which T26 moves; in their place
+# `<case> rows <table> <n> <sha256>` hashes the rows of templates 1 to 25 (23.2 item 7: each row its columns
+# joined by `|`, NULL for null, LF after each; quest_template by id, quest_template_param by (template, seq),
+# quest_hook by id, quest_hook_param by (hook, seq) over the hooks of templates 1 to 25).
 shipped-0-1024 table age 3a5762b264358b02b80ab57069635a56be8f32e5e8b6fb8fb4c9cff813475882
 shipped-0-1024 table artifact d1cc4fe8c9699bd3412b9febe43c6578ba7a077178ce2ce7cb346404bf14a88e
 shipped-0-1024 table artifact_holding da172f328fd811e1bbbe8d4f3ed547a73c5517451f090c3099d5b103168100bd
@@ -43,10 +48,6 @@ shipped-0-1024 table pass c8d9d8b58ee8fee8acf2d64a361a174d1331647af661fa59073127
 shipped-0-1024 table phase 71c5db32950545a1714ce1da3cd1421ecaca8dab79d30673077c3920e66cb10e
 shipped-0-1024 table plan_kit b1a1df55d1fca8efe1f253b7a4b1f5f1c2b75ee6559377f78146a081d521fc0c
 shipped-0-1024 table plan_part de88f002a1c237d902ba482a784e598f234b1d87d132013e61abbeed57baae2f
-shipped-0-1024 table quest_hook 95b4d7fbc3f096850023d45bcbdd2a9b2cc8cd4a5ef12a1252c159fce0f0ecc7
-shipped-0-1024 table quest_hook_param 714fa31109bd4679ab39e0e3ad1a3e69db8b550386364755c23c02cc3127c307
-shipped-0-1024 table quest_template 547c8e5cb3a5d053ef74c98f030765294591f397bed3ec57f4d402693c00182a
-shipped-0-1024 table quest_template_param 2f7f46a3721bb54cc01dfd7afef4879010fb710608c9e886ae8045f5f8e2ff90
 shipped-0-1024 table race 62ae5c6f270a61c0a2a526e9743979e56de54e85365663127a913fc339e1fd43
 shipped-0-1024 table race_biome 9ec6bc90b035e8b082727d2dd855a48c7b683aea77ced25ba0b966d31a945ea4
 shipped-0-1024 table race_relation ab481e0d4489c3db4ae258eb8ee4dd97c1f8e85b3339135d8afb9da0498dd458
@@ -87,6 +88,10 @@ shipped-0-1024 layer region 78f120a595c5ceccdd68f6e43c56da160961ede271bae7337940
 shipped-0-1024 layer rock_district e05884a38c841baba9037cf7843527a0927c5c9338b7f5ade7a2f8967be095b2
 shipped-0-1024 history summary e324a451a068e3b4a724013769c56421e92b33d82922e6150ed21bfbc2858609
 shipped-0-1024 history full cc87c8738b0a7fda2a150767c44621f5c09d44a9dca94e7ab44c71d5a72c9206
+shipped-0-1024 rows quest_template 25 5c1632f81bff1cd85f6f4e6122c1db9c2fa374356ed9ff5c3680eec6d0dc0312
+shipped-0-1024 rows quest_template_param 60 e6a9ba8026365b376b47c5f03c57d34687923d12d99a8cb9ec7fe613c4e6bff8
+shipped-0-1024 rows quest_hook 18 5f052743f1f38fd20399c376032d6582bb8a3ee6fcc1ad14e3825d538a6b117d
+shipped-0-1024 rows quest_hook_param 33 bd4d27c5b676dac77f8a3b521aafbe13855659c96dd31f0273de3639029d5a21
 shipped-1-1024 table age 2549ef22110a337ff8d3101ac82750f92013ee776abc03a7f7b1b99f875b61fb
 shipped-1-1024 table artifact 3f004f49f8825570065a64c8f9453d61b225571335d549945d881bfcf0596d22
 shipped-1-1024 table artifact_holding 312c857521fc5683123a14c3a4c73bd5f1250a4a9365b83ee220acc956861590
@@ -122,10 +127,6 @@ shipped-1-1024 table pass cbbd5f990c53684d7ae650b40fcb5656e02261b53da5f6a7d8c819
 shipped-1-1024 table phase bd33d238c0d14a7ac08b2036fb528b02354ad085fc9311f9be097a1bb9fdeb38
 shipped-1-1024 table plan_kit b1a1df55d1fca8efe1f253b7a4b1f5f1c2b75ee6559377f78146a081d521fc0c
 shipped-1-1024 table plan_part 0d5c8b6372072edcce175281809f6dea0c6fe8f3fc1842aee5ea0c8d31445ae7
-shipped-1-1024 table quest_hook 8ffb694f27e83ca3f719f4d4dde8dfe8e64a8e3662649e94876f41dd78252527
-shipped-1-1024 table quest_hook_param 460c459c8b4105cb3327bd1f6c146a7df00572c78515a95aba5f031441092c28
-shipped-1-1024 table quest_template 547c8e5cb3a5d053ef74c98f030765294591f397bed3ec57f4d402693c00182a
-shipped-1-1024 table quest_template_param 2f7f46a3721bb54cc01dfd7afef4879010fb710608c9e886ae8045f5f8e2ff90
 shipped-1-1024 table race 3a1a6540bc01ed871bdb5711efaa09b07dc51944ed31dede179636d16a1c1575
 shipped-1-1024 table race_biome 9ec6bc90b035e8b082727d2dd855a48c7b683aea77ced25ba0b966d31a945ea4
 shipped-1-1024 table race_relation 0995076c20ce3d34ef793643abebda83ad014918bbef1f20073dcb6c7f0e97e5
@@ -166,6 +167,10 @@ shipped-1-1024 layer region 5d12610cbd17e62c04ac21720b181cd7675b69c8f10c58636f04
 shipped-1-1024 layer rock_district d07d19522e376f208c8c4abcfff9749faecc126f6ecb1d5cbdad316cca81e548
 shipped-1-1024 history summary d7c8b4a2fd2e3b3b4a1212b3aafa8a320055499c9db61e749bdbac212363aa69
 shipped-1-1024 history full 571eff47b431a01e54e4f5aafaace2b50e4a484966a845f48b21f9abba77adee
+shipped-1-1024 rows quest_template 25 5c1632f81bff1cd85f6f4e6122c1db9c2fa374356ed9ff5c3680eec6d0dc0312
+shipped-1-1024 rows quest_template_param 60 e6a9ba8026365b376b47c5f03c57d34687923d12d99a8cb9ec7fe613c4e6bff8
+shipped-1-1024 rows quest_hook 30 fd4a1ae2cb97e0a7906169fdb742eb165e91a83112ea0665857c7190a429261f
+shipped-1-1024 rows quest_hook_param 60 92aa01a23ad21901a170ab390d3a0a9081588b095844bb1851b9380a4ceece6e
 shipped-2-1024 table age f658e29158d4e1da51f3e53138407e78fe0a296805bf30bb90f189952955bbcd
 shipped-2-1024 table artifact 0bd7898577b8640fabfa97eaf7c2fea3bfaffdbf39b99afb6ac54d4eccc753ad
 shipped-2-1024 table artifact_holding 7e1d1f88884d302411359b1e11c4cb307fccfe104ac358f568724960029fd06f
@@ -201,10 +206,6 @@ shipped-2-1024 table pass ca9d187d81402557b20602bdadff389d751c6c7f50b658628a176c
 shipped-2-1024 table phase 674577c5744f307eabd266c660ff07e79f205985f592fab61f97313f61137355
 shipped-2-1024 table plan_kit b1a1df55d1fca8efe1f253b7a4b1f5f1c2b75ee6559377f78146a081d521fc0c
 shipped-2-1024 table plan_part f38ac1b96a3271311a408da76ce7323b3099b18abdafe800604c872d4b4ead32
-shipped-2-1024 table quest_hook fd61004d4cbb98b5cd5b9e98b5986a6cb914931e73386ea4ea9bb9ba1174fddb
-shipped-2-1024 table quest_hook_param 4d4294c1c0be9ac1ca676e0b7a31f3ec85846854dd349d27c3c9deb92c6168bd
-shipped-2-1024 table quest_template 547c8e5cb3a5d053ef74c98f030765294591f397bed3ec57f4d402693c00182a
-shipped-2-1024 table quest_template_param 2f7f46a3721bb54cc01dfd7afef4879010fb710608c9e886ae8045f5f8e2ff90
 shipped-2-1024 table race 066b1f4164459fe559b87882816a809bc361987b262b7789810549bf2ba8e878
 shipped-2-1024 table race_biome 9ec6bc90b035e8b082727d2dd855a48c7b683aea77ced25ba0b966d31a945ea4
 shipped-2-1024 table race_relation 7978ff1b80022fe4fb25ea35629af987a2e1e71ffd95cb4931bac2da48a0c50b
@@ -245,6 +246,10 @@ shipped-2-1024 layer region 4a9b46553d2770b199c0bbc9d81b0a6a08fd94226727972b8062
 shipped-2-1024 layer rock_district 2dc1f72194d9072fa01d97e1d88e3395ce771d9d1dd4bb3b7cd51e5c42aeb955
 shipped-2-1024 history summary acf9f52bd2e783030673c8bee1bbb41db68fe1ae20f492a2b8e1fab399a3b023
 shipped-2-1024 history full 08daaf3a51676face8cfb2d4df9750f474ce2a9cb4fe9188ebf3425dc5615181
+shipped-2-1024 rows quest_template 25 5c1632f81bff1cd85f6f4e6122c1db9c2fa374356ed9ff5c3680eec6d0dc0312
+shipped-2-1024 rows quest_template_param 60 e6a9ba8026365b376b47c5f03c57d34687923d12d99a8cb9ec7fe613c4e6bff8
+shipped-2-1024 rows quest_hook 16 d6056d0a4dfa4170aafbe02b6888fae74c2dd6ba24d4df7ebd7ed3aaea4d0d2d
+shipped-2-1024 rows quest_hook_param 31 9fed4fa4115cf26c4c4665b6cb1612176d91094a2370cbf292f3d108d0e22cd7
 roads-sea-8-512 table age 45d7a5380b54a41ef201807e1bdbd2e160c33371ef2391fd770511b482f2957a
 roads-sea-8-512 table artifact ded8aaba7893b033a4367384e7ac4cd117ee53241dd59bc26a23d10abcfdf966
 roads-sea-8-512 table artifact_holding 612577c3c24b2a3468bef4c8a98ca63d5c5d6c0cc9b70a0830a39a23b7a13976
@@ -280,10 +285,6 @@ roads-sea-8-512 table pass cf8a3802070996f5412a4c29ab96e8754337bc616eeb3cecc5803
 roads-sea-8-512 table phase ae24bda9b94167eb66d493c12fcec358d80b64cd3b885e8bec5902936569da06
 roads-sea-8-512 table plan_kit b1a1df55d1fca8efe1f253b7a4b1f5f1c2b75ee6559377f78146a081d521fc0c
 roads-sea-8-512 table plan_part 78ae6813346895ba7125101e1c01ef3e604813f8b6d6f640747c4bc3da40b770
-roads-sea-8-512 table quest_hook 3613f3858662b1c94f2557402533fa9e7c6c34cce8d38c972f61a77847be4598
-roads-sea-8-512 table quest_hook_param 85fcc7d60513a43a3aedc30f04a22a8885798792bf6de3f73534aba073574544
-roads-sea-8-512 table quest_template 547c8e5cb3a5d053ef74c98f030765294591f397bed3ec57f4d402693c00182a
-roads-sea-8-512 table quest_template_param 2f7f46a3721bb54cc01dfd7afef4879010fb710608c9e886ae8045f5f8e2ff90
 roads-sea-8-512 table race 4196b17975240be81fb1ac44665246d6ba3631246cee28cbbd8fe4eb3e140f10
 roads-sea-8-512 table race_biome 9ec6bc90b035e8b082727d2dd855a48c7b683aea77ced25ba0b966d31a945ea4
 roads-sea-8-512 table race_relation a26234f902cc05381bd316902c0234299f8b7e6bd34ad3018c27141b394920fe
@@ -324,3 +325,7 @@ roads-sea-8-512 layer region b53e780682805ccca6c29405009a67bbe58d00ea59cbfaa0660
 roads-sea-8-512 layer rock_district 3da5f6fc68da1ca4b5e5b3d7bb1243334e1175dc805711f91efc99252f1d4509
 roads-sea-8-512 history summary 3b9789e9601476b370e8c3cc06cab4053fbf211eec8e6e2282bf8c474bbfc849
 roads-sea-8-512 history full 38132997901229e6ae902c631c6f95699b5632f1572d729c1125f839ca07227f
+roads-sea-8-512 rows quest_template 25 5c1632f81bff1cd85f6f4e6122c1db9c2fa374356ed9ff5c3680eec6d0dc0312
+roads-sea-8-512 rows quest_template_param 60 e6a9ba8026365b376b47c5f03c57d34687923d12d99a8cb9ec7fe613c4e6bff8
+roads-sea-8-512 rows quest_hook 21 7f0450323900530305a5749b9b3dbfb910ed314413f84b54f0f23b813a487482
+roads-sea-8-512 rows quest_hook_param 48 3cd6b19ea1e53d61c156ae0a5b2880c7456080d640e961f1dc1e699660109832

@@ -1,0 +1,7 @@
+# P6-08a 12a.2 (generator 0.57.0): quest hook template 26. The rule is code (spec 12a.2); data gives the viewer's
+# title, the runtime's form and the cap.
+[quest_hook.creature_sought]
+number = 26
+title = "A creature to seek"
+form = "find"
+cap = 2

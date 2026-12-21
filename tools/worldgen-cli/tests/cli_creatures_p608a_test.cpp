@@ -1,8 +1,9 @@
-// worldgen-cli and P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r1) 23.1
-// `worldgen-cli-tests-creatures`: `generate --until plans|moods|creatures` (3), report v16's [moods] and [creatures]
-// blocks only when their stage ran (17), `render --markers` with `--no-moods` and `--no-creatures` (18), and in the slow
-// suite the identity of every table, layer and history report but meta and the four new tables on shipped seeds 0 and
-// 1 at 1024 against 0.56.0 (worldgen/tests/golden/p6-08a-identity.txt, 13.4).
+// worldgen-cli and P6-08a creatures of place and land moods (docs/specs/p6-08a-creatures-of-place.md r2) 23.1
+// `worldgen-cli-tests-creatures`: `generate --until plans|moods|creatures|hooks` (3 [r2]: hooks runs last), report v16's
+// [moods] and [creatures] blocks only when their stage ran (17), [r2] `report --creatures` (17.1), `render --markers`
+// with `--no-moods` and `--no-creatures` (18), and in the slow suite the identity of every table, layer and history
+// report but meta, the four new tables and [r2] the four hooks tables (whose rows of templates 1 to 25 are compared) on
+// shipped seeds 0 and 1 at 1024 against 0.56.0 (worldgen/tests/golden/p6-08a-identity.txt, 13.4).
 //
 // Every case needs generator 0.57.0 and the switch UNMAPPED_P608A_API (worldgen/tests/derive/p6_08a_api.hpp); before
 // integration each returns with a MESSAGE.
@@ -80,25 +81,39 @@ std::vector<std::uint8_t> markers_png(const Sandbox& sb, const fs::path& db, con
 
 TEST_SUITE("cli") {
 
-TEST_CASE("cli P6-08a 3, 13.4, 17: --until plans, moods and creatures write the stages' tables, keys and report blocks only") {
+TEST_CASE("cli P6-08a 3 [r2], 13.4, 17: --until plans, moods, creatures and hooks write the stages' tables, keys and report blocks only") {
     P608A_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
-    const fs::path plans = make(sb, "plans", 0, 512, "plans"), moods = make(sb, "moods", 0, 512, "moods"), full = make(sb, "full", 0, 512, "creatures");
+    const fs::path plans = make(sb, "plans", 0, 512, "plans"), moods = make(sb, "moods", 0, 512, "moods"),
+                   creatures = make(sb, "creatures", 0, 512, "creatures"), full = make(sb, "full", 0, 512, "hooks");
     const std::string hp = run_ok(sb, {"hash", "--db", u8(plans), "--detail"}), hm = run_ok(sb, {"hash", "--db", u8(moods), "--detail"}),
-                      hf = run_ok(sb, {"hash", "--db", u8(full), "--detail"});
+                      hc = run_ok(sb, {"hash", "--db", u8(creatures), "--detail"}), hf = run_ok(sb, {"hash", "--db", u8(full), "--detail"});
+    const auto line_of = [](const std::string& text, const char* t) {
+        const std::size_t at = text.find(t);
+        return at == std::string::npos ? std::string() : text.substr(at, text.find('\n', at) - at);
+    };
     for (const char* t : {"table land_mood ", "table creature_kind ", "table creature_rule ", "table creature_place "}) {
         CAPTURE(t);
         const bool is_mood = std::string_view(t) == "table land_mood ";
         // Every world holds every table (the schema is fixed): a stage that has not run leaves its tables empty, so
         // their hash lines equal those of the world before it (integration reading I-2).
-        const auto line_of = [t](const std::string& text) {
-            const std::size_t at = text.find(t);
-            return at == std::string::npos ? std::string() : text.substr(at, text.find('\n', at) - at);
-        };
-        REQUIRE_FALSE(line_of(hp).empty());
-        CHECK((line_of(hm) != line_of(hp)) == is_mood);
-        CHECK(line_of(hf) != line_of(hp));
+        REQUIRE_FALSE(line_of(hp, t).empty());
+        CHECK((line_of(hm, t) != line_of(hp, t)) == is_mood);
+        CHECK(line_of(hc, t) != line_of(hp, t));
+        CHECK(line_of(hf, t) == line_of(hc, t));
     }
+    // [r2] 3: hooks runs after creatures: --until creatures writes no hook, --until hooks writes them
+    for (const char* t : {"table quest_template ", "table quest_hook "}) {
+        CAPTURE(t);
+        CHECK(line_of(hc, t) == line_of(hp, t));
+        CHECK(line_of(hf, t) != line_of(hc, t));
+    }
+    // --until hooks is the full run
+    const fs::path deflt = make(sb, "default", 0, 512);
+    CHECK(run_ok(sb, {"hash", "--db", u8(deflt)}) == run_ok(sb, {"hash", "--db", u8(full)}));
+    const pa::World wc = pa::load_world(u8(creatures)), wf = pa::load_world(u8(full));
+    CHECK(wc.stages.back() == "creatures");
+    CHECK(wf.stages.back() == "hooks");
     const std::string rp = run_ok(sb, {"report", "--db", u8(plans)}), rm = run_ok(sb, {"report", "--db", u8(moods)}),
                       rf = run_ok(sb, {"report", "--db", u8(full)});
     for (const std::string* r : {&rp, &rm, &rf}) CHECK(starts_with(*r, "# worldgen report v16"));
@@ -109,10 +124,37 @@ TEST_CASE("cli P6-08a 3, 13.4, 17: --until plans, moods and creatures write the 
     CHECK(contains(rf, "\n[creatures]\n"));
     // 17: the blocks come after every v15 section, [moods] before [creatures], and say what the tables hold
     CHECK(rf.find("\n[moods]\n") < rf.find("\n[creatures]\n"));
-    const pa::World w = pa::load_world(u8(full));
+    const pa::World& w = wf;
     CHECK(contains(rf, "\nmoods = " + pa::d(static_cast<pa::I64>(w.moods.size())) + "\n"));
     CHECK(contains(rf, "\nplaces = " + pa::d(static_cast<pa::I64>(w.places.size())) + "\n"));
     CHECK(contains(rf, "\nkinds = " + pa::d(static_cast<pa::I64>(w.kinds.size())) + "/" + pa::d(static_cast<pa::I64>(w.rules.size())) + "\n"));
+    // [r2] 17: the new lines
+    for (const char* l : {"\ncurse_unplaced = ", "\ncourt_unplaced = ", "\ncorrupt_floor = ", "\nhearts = ", "\ndwellers = ", "\nfriendly = "}) {
+        CAPTURE(l);
+        CHECK(contains(rf, l));
+    }
+}
+
+TEST_CASE("cli P6-08a 17.1 [r2]: report --creatures prints the header and one `p<id> <x>,<y> <why>` line per place; the header only without creatures") {
+    P608A_CLI_REQUIRE_INTEGRATED();
+    Sandbox sb;
+    const fs::path db = make(sb, "world"), moods = make(sb, "moods", 0, 512, "moods");
+    const pa::World w = pa::load_world(u8(db));
+    const std::vector<std::string> lines = lines_of(run_ok(sb, {"report", "--db", u8(db), "--creatures"}));
+    REQUIRE(lines.size() == w.places.size() + 1U);
+    CHECK(lines[0] == "# worldgen creatures v1");
+    for (std::size_t i = 0; i < w.places.size(); ++i) {
+        const auto& p = w.places[i];
+        CAPTURE(lines[i + 1]);
+        CHECK(starts_with(lines[i + 1], "p" + pa::d(p[0].integer) + " " + pa::d(p[8].integer) + "," + pa::d(p[9].integer) + " "));
+    }
+    CHECK(lines_of(run_ok(sb, {"report", "--db", u8(moods), "--creatures"})) == std::vector<std::string>{"# worldgen creatures v1"});
+    // --out writes the same text; a second write needs --force
+    const fs::path out = sb.file("why.txt");
+    run_ok(sb, {"report", "--db", u8(db), "--creatures", "--out", u8(out)});
+    CHECK(lines_of(read_text(out)) == lines);
+    CHECK(sb.cli({"report", "--db", u8(db), "--creatures", "--out", u8(out)}).exit_code != EXIT_OK);
+    run_ok(sb, {"report", "--db", u8(db), "--creatures", "--out", u8(out), "--force"});
 }
 
 TEST_CASE("cli P6-08a 18: render --markers draws moods and creatures; --no-moods and --no-creatures each remove theirs") {
@@ -139,7 +181,7 @@ TEST_CASE("cli P6-08a 18: render --markers draws moods and creatures; --no-moods
 
 TEST_SUITE("creatures-cli-slow" * doctest::skip()) {
 
-TEST_CASE("cli P6-08a 13.4 (slow): shipped seeds 0 and 1 at 1024 keep every 0.56.0 table but the new ones, every layer and both history reports") {
+TEST_CASE("cli P6-08a 13.4 (slow) [r2]: shipped seeds 0 and 1 at 1024 keep every 0.56.0 table but the new and hooks ones, every layer, both history reports and hooks 1 to 25") {
     P608A_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
     std::vector<std::string> want, got;
@@ -152,7 +194,9 @@ TEST_CASE("cli P6-08a 13.4 (slow): shipped seeds 0 and 1 at 1024 keep every 0.56
         const fs::path db = make(sb, name, seed, 1024);
         for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
             if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table land_mood ") ||
-                starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place "))
+                starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place ") ||
+                starts_with(line, "table quest_template ") || starts_with(line, "table quest_template_param ") || starts_with(line, "table quest_hook ") ||
+                starts_with(line, "table quest_hook_param "))
                 continue;
             got.push_back(name + " " + line);
         }
@@ -173,6 +217,7 @@ TEST_CASE("cli P6-08a 13.4 (slow): shipped seeds 0 and 1 at 1024 keep every 0.56
             }
             got.push_back(name + " history " + level + " " + worldgen::sha256_hex(std::string_view(txt)));
         }
+        for (const std::string& l : pa::hook_row_lines(pa::load_world(u8(db)))) got.push_back(name + " " + l);   // [r2]
     }
     CHECK(got == want);
 }

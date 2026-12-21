@@ -1,4 +1,4 @@
-# P6-08a hand grids (docs/specs/p6-08a-creatures-of-place.md r1, 23.2 items 2, 3 and 6; 23.4). Read by
+# P6-08a hand grids (docs/specs/p6-08a-creatures-of-place.md r1 and r2, 23.2 items 2, 3, 6 and 9; 23.4). Read by
 # worldgen/tests/reference/p6_08a_creatures_reference.py (`grids`, `selfcheck`, `golden`). Every `expect` line was
 # worked out by hand from the spec before the reference ran (the working is in the comments).
 #
@@ -15,10 +15,16 @@
 #   holding ARTIFACT SEQ FROM TO|- STATE X Y EVENT | event ID YEAR KIND REGION SETTLEMENT |
 #   part EVENT SEQ ROLE ETYPE ID | value EVENT KEY V | mark ID KIND REGION X Y RADIUS YEAR EVENT STRENGTH |
 #   faction ID GOD | road ID TRACE ENDED|- ENDING_EVENT X,Y ... | plan SETTLEMENT AX AY CX CY |
-#   mt FIELD V | ct FIELD V | kind KEY NATURE TEMPER GMIN GMAX WORLD_MAX | rule KEY field=value ... (lists with +)
+#   mt FIELD V | ct FIELD V | kind KEY NATURE TEMPER GMIN GMAX WORLD_MAX [QUEST] | rule KEY field=value ... (lists with +)
+#   [r2] cause EVENT CAUSE | kindkey EVENT_KIND KEY | sname SETTLEMENT NAME | rname REGION FROM|- NAME | aname ID NAME |
+#   roadends ROAD FROM TO. A friendly kind without QUEST has quest guide. Unnamed settlements are T<id>, regions R<id>.
 # expect mood ID MOOD SOURCE PARENT REGION X Y RADIUS CORE GROUND FROM TO|- EVENT CAUSE STRENGTH
 # expect place ID KIND ROLE ANCHOR RULE SITE REF REGION X Y COUNT EVENT MOOD FLOOR
 # expect meta KEY V
+# [r2] expect why PID TEXT | expect t26 GT GID TT TID SITE SETTLEMENT REGION X Y YEAR EVENT | KIND REASON MOOD SITE
+#
+# r2: the defaults are the r2 tunings, so corrupt_floor 3 and friendly_min 1 apply to every grid; a grid that names
+# no meta line for them does not check them.
 
 # C1 cores per strength and the max(1, ...) of a small radius; C2 to C5 from their marks (4.1).
 # cores: 30 x 250 div 1000 = 7; 50 x 350 div 1000 = 17; 80 x 450 div 1000 = 36; 3 x 250 div 1000 = 0 -> 1.
@@ -213,7 +219,14 @@ expect mood 2 3 17 0 1 2 8 6 0 0 400 600 94 4 500
 expect mood 3 3 17 0 1 6 8 6 0 0 400 - 96 5 800
 expect mood 4 3 18 0 1 2 13 6 0 0 300 - 101 101 0
 expect mood 5 3 18 0 1 8 13 6 0 0 310 - 102 102 0
+# [r2] site 6 (god 3, evil) span 1000 >= dark_temple_years 300: C11 from 0 + 300, radius rad(4, 100, 12, 1000) =
+# 4 + isqrt(10) = 7, strength 1000; site 7 (evil, span 200) gives none. Site 2 (profane 1): C12, profane_radius 5.
+# K = 2 < corrupt_floor 3 and no mark: short 1.
+expect mood 6 1 22 0 1 10 8 7 0 0 300 - 97 6 1000
+expect mood 7 1 23 0 1 4 2 5 0 0 110 - 92 2 0
 expect meta moods.bless_unplaced 1
+expect meta moods.corrupt_floor_added 0
+expect meta moods.corrupt_floor_short 1
 end
 
 # N4: an ended tower (span 700 - 200 = 500) and an open one (span 1000 - 900 = 100).
@@ -453,4 +466,418 @@ kind hound warped hostile 1 1 0
 rule hound anchor=wild weight=800 mood=blight_core min_cells=1
 expect mood 1 1 1 0 1 8 8 4 1 0 100 - 601 1 3
 expect place 1 1 4 13 1 0 0 1 8 8 1 601 1 0
+end
+
+# ===================================================================================================================
+# r2 grids (T-22 onward in docs/reviews/p6-08a-tests-notes.md)
+# ===================================================================================================================
+
+# [r2] C8 to C14 (4.1, 4.5). Marks: m1 a sack citing the corruption e11 -> C8; m2 a sack citing nothing (no row);
+# m3 a battle citing the bearer e14 -> C9; m4 a battle citing nothing; m5 an overrun -> C10; m6 a raid (no row).
+# Temples (faction 1, god 5 evil): s20 span 500 -> C11 from 800, radius 4 + isqrt(5) = 6; s21 span 200 (none); s22
+# span 300 = dark_temple_years -> from 1000 (holds at E = 1000), radius 4 + isqrt(3) = 5; s23 ended by suppression at
+# 600, span 500 -> from 400 to 600. Shrines: s24 profane 1 (god 6 camp 0) -> C12; s25 profane 0 by evil god 5 -> C12;
+# s26 profane 0, god 6 -> H1 (not C12). Curses (101): e21 by settlement column 1 -> C13 at (2, 6); e22 by the
+# capital of civ 1 at 210 (settlement 2, founded 50 by e2; L-2's capital reads events in id order, so the
+# founding events take the smallest ids) -> C13 at (10, 6); e23 civ 2 has no capital -> unplaced;
+# e24 by god 6 (not evil) -> nothing. Courts (117 with deed): e25 and e26 at civ 1's capital -> two C14 rows at
+# (10, 6), radius 4; e27 civ 2 none and e28 civ 3 whose capital fell at 200 < 270 -> court_unplaced 2; e11 (deed 0)
+# none. Order (4.6): (16, 26) (19, 1) (20, 3) (21, 5) (22, 20) (22, 22) (22, 23) (23, 24) (23, 25) (24, 21) (24, 22)
+# (25, 25) (25, 26). K = 11 rows of mood 1 at E (row 7 ended): no C15.
+grid dark-sources
+god 5 2
+god 6 0
+faction 1 5
+civ 1 2
+civ 2 2
+civ 3 2
+kindkey 6 settlement_founded
+settlement 1 2 6 1 10 1 - 0
+settlement 2 10 6 1 50 2 - 0
+settlement 3 6 10 3 20 3 200 0
+event 1 10 6 1 1
+event 2 50 6 1 2
+part 2 1 founder 3 1
+event 3 20 6 1 3
+part 3 1 founder 3 3
+event 11 100 117 1 0
+event 12 110 25 1 0
+cause 12 11
+mark 1 4 1 3 3 4 110 12 50
+event 13 120 25 1 0
+mark 2 4 1 12 3 3 120 13 20
+event 14 130 118 1 0
+event 15 140 22 1 0
+cause 15 14
+mark 3 1 1 3 12 5 140 15 300
+event 16 150 22 1 0
+mark 4 1 1 12 12 2 150 16 30
+event 17 160 49 1 0
+mark 5 6 1 8 8 6 160 17 900
+event 18 170 48 1 0
+mark 6 6 1 8 2 2 170 18 100
+event 21 200 101 1 1
+part 21 1 actor 2 5
+event 22 210 101 1 0
+part 22 1 actor 2 5
+part 22 2 civilization 3 1
+event 23 220 101 1 0
+part 23 1 actor 2 5
+part 23 2 civilization 3 2
+event 24 230 101 1 1
+part 24 1 actor 2 6
+event 25 240 117 1 0
+part 25 1 civilization 3 1
+value 25 deed 2
+event 26 250 117 1 0
+part 26 1 civilization 3 1
+value 26 deed 1
+event 27 260 117 1 0
+part 27 1 civilization 3 2
+value 27 deed 3
+event 28 270 117 1 0
+part 28 1 civilization 3 3
+value 28 deed 1
+event 40 500 105 1 0
+part 40 1 faction 7 1
+event 44 700 105 1 0
+part 44 1 faction 7 1
+event 45 100 105 1 0
+part 45 1 faction 7 1
+event 47 800 105 1 0
+part 47 1 faction 7 1
+site 20 6 14 8 0 500 40 - 0 0
+site 21 6 12 10 0 800 47 - 0 0
+site 22 6 14 2 0 700 44 - 0 0
+site 23 6 14 13 0 100 45 600 46 8
+event 41 300 104 1 0
+part 41 1 actor 2 6
+value 41 profane 1
+event 42 310 104 1 0
+part 42 1 actor 2 5
+value 42 profane 0
+event 43 320 104 1 0
+part 43 1 actor 2 6
+value 43 profane 0
+site 24 5 5 1 0 300 41 - 0 0
+site 25 5 8 13 0 310 42 - 0 0
+site 26 5 2 14 0 320 43 - 0 0
+expect mood 1 3 16 0 1 2 14 6 0 0 320 - 43 26 0
+expect mood 2 1 19 0 1 3 3 4 0 0 110 - 12 1 50
+expect mood 3 1 20 0 1 3 12 5 0 0 140 - 15 3 300
+expect mood 4 1 21 0 1 8 8 6 0 0 160 - 17 5 900
+expect mood 5 1 22 0 1 14 8 6 0 0 800 - 40 20 500
+expect mood 6 1 22 0 1 14 2 5 0 0 1000 - 44 22 300
+expect mood 7 1 22 0 1 14 13 6 0 0 400 600 45 23 500
+expect mood 8 1 23 0 1 5 1 5 0 0 300 - 41 24 0
+expect mood 9 1 23 0 1 8 13 5 0 0 310 - 42 25 0
+expect mood 10 1 24 0 1 2 6 6 0 0 200 - 21 21 0
+expect mood 11 1 24 0 1 10 6 6 0 0 210 - 22 22 0
+expect mood 12 1 25 0 1 10 6 4 0 0 240 - 25 25 0
+expect mood 13 1 25 0 1 10 6 4 0 0 250 - 26 26 0
+expect meta moods.bless_unplaced 0
+expect meta moods.curse_unplaced 1
+expect meta moods.court_unplaced 2
+expect meta moods.corrupt_floor_added 0
+expect meta moods.corrupt_floor_short 0
+end
+
+# [r2] The corrupted floor's order (4.8), corrupt_floor 5. Before it: C9 (m1) and C10 (m6), K = 2. Pool (m1 is used
+# by C9): m7 sack (0, -9, 7), m4 sack (0, -7, 4), m5 sack (0, -7, 5: the id tie), m3 raid (1, -10, 3), m2 battle
+# (2, -40, 2). Three are taken: m7, m4, m5; the raid and the battle stay. Rows by key: (20, 1) (21, 6) (26, 4) (26, 5)
+# (26, 7); C15 rows have no core.
+grid corrupt-floor-order
+mt corrupt_floor 5
+event 14 100 118 1 0
+event 15 110 22 1 0
+cause 15 14
+mark 1 1 1 2 2 3 110 15 50
+event 16 120 22 1 0
+mark 2 1 1 12 2 2 120 16 40
+event 18 130 48 1 0
+mark 3 6 1 2 12 2 130 18 10
+event 12 140 25 1 0
+mark 4 4 1 6 6 3 140 12 7
+event 13 150 25 1 0
+mark 5 4 1 10 10 3 150 13 7
+event 17 160 49 1 0
+mark 6 6 1 12 12 4 160 17 900
+event 19 170 25 1 0
+mark 7 4 1 6 12 2 170 19 9
+expect mood 1 1 20 0 1 2 2 3 0 0 110 - 15 1 50
+expect mood 2 1 21 0 1 12 12 4 0 0 160 - 17 6 900
+expect mood 3 1 26 0 1 6 6 3 0 0 140 - 12 4 7
+expect mood 4 1 26 0 1 10 10 3 0 0 150 - 13 5 7
+expect mood 5 1 26 0 1 6 12 2 0 0 170 - 19 7 9
+expect meta moods.corrupt_floor_added 3
+expect meta moods.corrupt_floor_short 0
+end
+
+# [r2] An empty pool (4.8 step 4): K = 1 (C9 of m1, which is then not in the pool) -> short 3 - 1 = 2.
+grid corrupt-floor-short
+event 14 100 118 1 0
+event 15 110 22 1 0
+cause 15 14
+mark 1 1 1 2 2 3 110 15 50
+expect mood 1 1 20 0 1 2 2 3 0 0 110 - 15 1 50
+expect meta moods.corrupt_floor_added 0
+expect meta moods.corrupt_floor_short 2
+end
+
+# [r2] K counts rows that hold at E (4.8): two C10 rows and a C11 temple ended by suppression at 700 (span 600, from
+# 400, radius 4 + isqrt(6) = 6), so K = 2 and one C15 is taken from the battle m3.
+grid corrupt-floor-held
+god 5 2
+faction 1 5
+event 40 100 105 1 0
+part 40 1 faction 7 1
+site 10 6 3 3 0 100 40 700 41 8
+event 17 200 49 1 0
+mark 1 6 1 8 8 3 200 17 100
+event 18 210 49 1 0
+mark 2 6 1 12 12 3 210 18 200
+event 16 300 22 1 0
+mark 3 1 1 12 3 2 300 16 25
+expect mood 1 1 21 0 1 8 8 3 0 0 200 - 17 1 100
+expect mood 2 1 21 0 1 12 12 3 0 0 210 - 18 2 200
+expect mood 3 1 22 0 1 3 3 6 0 0 400 700 40 10 600
+expect mood 4 1 26 0 1 12 3 2 0 0 300 - 16 3 25
+expect meta moods.corrupt_floor_added 1
+expect meta moods.corrupt_floor_short 0
+end
+
+# [r2] Pass H (6.3a). Rows: md1 C7 restless (d102, excluded source); md2 H1 sacred shrine s30 at (3, 13); md3 C9 at
+# (12, 13) (outside md2's disc, so bright does not match there); md4 C10 at (3, 3); md5 C10 at (8, 3) on a lake cell (no heart); md6 C10 at (13, 3) beside the standing
+# town 1 at (14, 4), town_clear_cells 2 (not clear); md7 C10 at (3, 8) on d101 whose dungeon is history-grounded
+# (no heart; pass S skips the site too); md8 C10 at (13, 8) on d103, a tomb with no dungeon, which pass S fills first.
+# Hearts: md2, md3, md4, md8 (four instances); md8's cell is taken. Kinds by key: bright 1 (friendly, hallowed heart),
+# dread 2 (sources butcher_field), grim 3 (sources overrun; group 3), haunter 4 (tomb). Each heart has one candidate.
+# Region 1 was renamed Ashmark at 900 (<= E): the why text uses the name at E.
+grid hearts
+ct town_clear_cells 2
+ct kind_gap_cells 0
+ct fill_tomb 1000
+ct fill_heart_corrupted 1000
+ct fill_heart_hallowed 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+rname 1 - Elmwold
+rname 1 900 Ashmark
+god 6 0
+settlement 1 14 4 1 10 29 - 0
+cell water 8 3 2
+dsite 101 13 3 8 0 10 501
+dungeon 101 1 3 1
+dsite 102 13 8 8 0 20 502
+dungeon 102 1 5 0
+dsite 103 13 13 8 0 30 503
+event 330 330 104 1 0
+part 330 1 actor 2 6
+value 330 profane 0
+site 30 5 3 13 0 330 330 - 0 0
+event 14 100 118 1 0
+event 616 600 22 1 0
+cause 616 14
+mark 6 1 1 12 13 2 600 616 40
+event 611 610 49 1 0
+mark 1 6 1 3 3 2 610 611 100
+mark 2 6 1 8 3 2 610 611 100
+mark 3 6 1 13 3 2 610 611 100
+mark 4 6 1 3 8 2 610 611 100
+mark 5 6 1 13 8 2 610 611 100
+kind bright holy friendly 1 1 0 blessing
+rule bright anchor=heart weight=400 mood=hallowed
+kind dread spirit hostile 1 1 0
+rule dread anchor=heart weight=300 mood=corrupted sources=butcher_field
+kind grim warped hostile 3 3 0
+rule grim anchor=heart weight=500 mood=corrupted sources=overrun
+kind haunter undead hostile 1 1 0
+rule haunter anchor=tomb weight=100
+expect mood 1 1 7 0 1 8 8 3 0 0 20 - 502 102 0
+expect mood 2 3 16 0 1 3 13 6 0 0 330 - 330 30 0
+expect mood 3 1 20 0 1 12 13 2 0 0 600 - 616 6 40
+expect mood 4 1 21 0 1 3 3 2 0 0 610 - 611 1 100
+expect mood 5 1 21 0 1 8 3 2 0 0 610 - 611 2 100
+expect mood 6 1 21 0 1 13 3 2 0 0 610 - 611 3 100
+expect mood 7 1 21 0 1 3 8 2 0 0 610 - 611 4 100
+expect mood 8 1 21 0 1 13 8 2 0 0 610 - 611 5 100
+expect place 1 4 3 3 1 103 0 1 13 8 1 503 0 0
+expect place 2 1 6 15 1 0 2 1 3 13 1 330 2 0
+expect place 3 2 6 15 1 0 3 1 12 13 1 616 3 0
+expect place 4 3 6 15 1 0 4 1 3 3 3 611 4 0
+expect meta creatures.friendly_short 0
+expect why 1 A haunter (hostile), at a tomb in Ashmark.
+expect why 2 A bright (friendly), on hallowed ground of the sacred shrine in Ashmark.
+expect why 3 A dread (hostile), on corrupted ground of the butcher's field in Ashmark.
+expect why 4 3 grims (hostile), on corrupted ground of the overrun in Ashmark.
+end
+
+# [r2] The friendly cap (6.1, 6.5a): four friendly kinds, one instance each: fa at the tomb d101 (pass S), fb at the
+# bridge of road 1 at (5, 10) (pass B), fc at the heart md1 (C10 at (10, 4), pass H), fd in the heath patch (pass W,
+# representative (12, 12)). friendly_max 2: the first two made (S, B) keep it; H and W find no candidate. T26: both
+# places get the nearest standing town 1 (d2 173 and 50 against 338 and 125).
+grid friendly-cap
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct fill_tomb 1000
+ct fill_crossing 1000
+ct fill_heart_corrupted 1000
+ct fill_wild 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+settlement 1 0 15 1 10 701 - 0
+settlement 2 15 15 1 10 702 - 0
+sname 1 Kaldmoor
+sname 2 Tor Ezra
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 10 2
+event 301 800 140 1 0
+road 1 1 800 301 4,10 5,10 6,10
+roadends 1 1 2
+event 17 200 49 1 0
+mark 1 6 1 10 4 2 200 17 100
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=corrupted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 0
+expect place 2 2 5 14 1 0 1 1 5 10 1 301 0 0
+expect meta creatures.friendly_short 0
+expect why 1 A fa (friendly), at a tomb in R1.
+expect why 2 A fb (friendly), at the broken bridge on the road from Kaldmoor to Tor Ezra.
+expect t26 4 1 13 1 101 0 1 2 2 50 501 | 1 3 0 101
+expect t26 4 1 13 2 0 0 1 5 10 800 301 | 2 3 0 0
+end
+
+# [r2] The friendly floor (6.6 criterion 0): every fill 0, so the passes place nothing; the floor takes the heart first
+# (pass H before S before W before B), with count group_min and floor 1.
+grid friendly-floor-h
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct fill_tomb 0
+ct fill_crossing 0
+ct fill_heart_corrupted 0
+ct fill_wild 0
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 10 2
+event 301 800 140 1 0
+road 1 1 800 301 4,10 5,10 6,10
+event 17 200 49 1 0
+mark 1 6 1 10 4 2 200 17 100
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fc fey friendly 1 1 0
+rule fc anchor=heart weight=100 mood=corrupted
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 3 6 15 1 0 1 1 10 4 1 17 1 1
+expect meta creatures.floor_added 1
+expect meta creatures.friendly_short 0
+end
+
+# [r2] As friendly-floor-h without fc: S (the tomb) before W and B.
+grid friendly-floor-s
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct fill_tomb 0
+ct fill_crossing 0
+ct fill_wild 0
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+event 501 50 120 1 0
+dsite 101 13 2 2 0 50 501
+cell water 5 10 2
+event 301 800 140 1 0
+road 1 1 800 301 4,10 5,10 6,10
+rect biome 12 12 13 13 9
+kind fa fey friendly 1 1 0
+rule fa anchor=tomb weight=100
+kind fb fey friendly 1 1 0
+rule fb anchor=crossing weight=100
+kind fd fey friendly 1 1 0
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 1 3 3 1 101 0 1 2 2 1 501 0 1
+expect meta creatures.friendly_short 0
+end
+
+# [r2] Only fb (bridge) and fd (wild): W before B. The wild place has mood 0, so event 0, and T26 takes the giver's
+# founding event 701 (year 5).
+grid friendly-floor-wb
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct patch_cells 16
+ct fill_crossing 0
+ct fill_wild 0
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+settlement 1 15 0 1 5 701 - 0
+event 701 5 6 1 1
+cell water 5 10 2
+event 301 800 140 1 0
+road 1 1 800 301 4,10 5,10 6,10
+rect biome 12 12 13 13 9
+kind fb fey friendly 1 1 0 token
+rule fb anchor=crossing weight=100
+kind fd fey friendly 1 1 0 cure
+rule fd anchor=wild weight=100 biomes=heath min_cells=1
+expect place 1 2 4 13 1 0 0 1 12 12 1 0 0 1
+expect meta creatures.friendly_short 0
+expect t26 4 1 13 1 0 0 1 12 12 5 701 | 2 2 0 0
+end
+
+# [r2] A friendly kind with no instance anywhere: the floor stops, friendly_short 1.
+grid friendly-short
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind lonely fey friendly 1 1 0
+rule lonely anchor=sanctum weight=100
+expect meta creatures.floor_added 0
+expect meta creatures.friendly_short 1
+end
+
+# [L-7] Bridge runs on a ferry road (5.1): road 1, trace 4, along row 3: run 0 = (1, 3) a river (class 5) on the land
+# leg, kept; run 1 = (3, 3) river, (4, 3) and (5, 3) sea: holds water 3, left out whole (the crossing with a river run
+# joined to it); run 2 = (8, 3) a river, kept. Runs are numbered before any is left out (keys (2, 1, 0, 0) and
+# (2, 1, 2, 0)). Under r1's reading T-14 the road gave no anchor at all.
+grid ferry-runs
+cell water 1 3 1
+cell river 1 3 5
+cell water 3 3 1
+cell river 3 3 5
+cell water 4 3 3
+cell water 5 3 3
+cell water 8 3 1
+cell river 8 3 5
+ct town_clear_cells 0
+ct kind_gap_cells 0
+ct fill_crossing 1000
+ct floor_places 0
+ct floor_kinds 0
+ct floor_gentle 0
+kind drowned undead hostile 1 1 0
+rule drowned anchor=crossing weight=600
+road 1 4 800 301 0,3 1,3 2,3 3,3 4,3 5,3 6,3 7,3 8,3 9,3
+expect place 1 1 5 14 1 0 1 1 1 3 1 301 0 0
+expect place 2 1 5 14 1 0 1 1 8 3 1 301 0 0
 end

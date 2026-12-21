@@ -1,10 +1,12 @@
 # creatures-small fixture kind (P6-08a 23.4): temple, shrine, sanctum (camp and profane in every value) and tower.
+# [r2] friendly (quest blessing), the hallowed heart rule with a sources filter.
 [creature.fane_ward]
 name = "Fane ward"
 plural = "fane wards"
 noun = "a ward left by a fallen fane"
 nature = "holy"
-temper = "wary"
+temper = "friendly"
+quest = "blessing"
 might = 300
 group_min = 1
 group_max = 1
@@ -15,4 +17,5 @@ places = [
   { anchor = "shrine", weight = 100, profane = "yes" },
   { anchor = "sanctum", weight = 300, camp = "evil" },
   { anchor = "tower", weight = 300 },
+  { anchor = "heart", weight = 300, mood = "hallowed", sources = ["sacred_shrine", "old_temple", "blessing"] },
 ]

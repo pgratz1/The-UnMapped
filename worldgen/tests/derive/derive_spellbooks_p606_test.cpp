@@ -129,7 +129,7 @@ TEST_CASE("P6-06 8.1, 8.3: schema 26, the eight meta keys in key order, a schema
     const p606_f::WorldRows w = p606_f::read_world(base_path());
     CHECK(w.meta.at("schema_version") == d(p606_f::SCHEMA + 7));   // P6-08 schema 30; P6-07 schema 28; P6-06a 2.7: schema 27 (the ferry code)
     CHECK(w.has_stage(p606_f::STAGE));
-    CHECK(w.stages.back() == "creatures");   // P6-07: hooks follows spellbooks   // 3: STAGE_NAMES gains it last
+    CHECK(w.stages.back() == "hooks");   // P6-08a 3 [r2]: hooks runs last;   // P6-07: hooks follows spellbooks   // 3: STAGE_NAMES gains it last
     REQUIRE(w.sb.has_value());
     const p606_f::Tuning t = p606_f::shipped_tuning();
     for (const std::string& k : p606_f::meta_keys()) CHECK_MESSAGE(w.meta.count(k) == 1U, k);
