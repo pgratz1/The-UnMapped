@@ -3103,3 +3103,12 @@ Spec `docs/specs/p6-03-road-network.md` r2 (as built) holds the detail. This ent
 - Q-V3D-16-5: a third quality level `low` only if the desktop misses its bounds after the other parts.
 - Q-V3D-16-6: a changed white-water look at fen and fairy streams is decided later on side-by-side pictures with their cost.
 - For the lead: rows for the questions file, all six decided.
+
+
+### V3D-16 part 0: findings from building the measuring tools in C++ (viewer engineer, 2026-12-20)
+
+- Hiding a class "after it is built" cannot use visibility. Godot's per-node visibility also stops the near tier's own bookkeeping, and Terrain3D rebuilds its instancer when its node is hidden. The tools use a render layer mask of 0 instead (Terrain3D: its own `render_layers`, `cast_shadows` and `instancer_mode` properties). For the design: a cost switch for anything new (towns, creatures) should be a layer bit from the start, not a visibility toggle.
+- Godot gives GPU time per pass only through the rendering device's captured timestamps, matched by name ("opaque", "alpha", "shadow"). The names are not a stable API: a Godot upgrade may break the pass split of `--attribute`, which then reads 0 for a pass and still gives totals.
+- Godot has no frame callback between process and draw other than `frame_pre_draw` and `frame_post_draw` signals, so a span recorded at post-draw (the trace itself) falls outside the main thread's window and is carried to the next frame. Nothing is lost, but a span's frame is off by one.
+- The existing debug-preset walk check (V3D-15, `--walk-check --at-forest` on the 1024 world) takes about 290 s on `linux-gcc-debug` against the step limit of 120 s, so `gdext-terrain-check` fails on that preset before and after V3D-16; T264 (V3D-14, mist across the fen edge) is flaky on the debug preset (one baseline run of two failed). Both predate V3D-16 and are left for the lead.
+- Godot's overdraw view works in the stereo proxy's multiview path (W111): `--debug-draw overdraw --stereo-proxy` draws both eyes.

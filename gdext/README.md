@@ -1284,3 +1284,42 @@ xvfb-run -a -s "-screen 0 1920x1200x24" "$GODOT" --path "$B/game" --resolution 1
 **Physics as built:** each prop is a `RigidBody3D` whose shapes are its `-convcolonly` hull nodes (`ConvexPolygonShape3D` of the hull's vertices), or one hull of LOD 0; mass 400 kg/m3 of LOD 0's box, 0.1 to 80 kg. The centre of mass is set to the centre of LOD 0's box: Godot's automatic centre is the mean of the shapes' origins, here the file's origin, which for a held prop is its grip (a jug stood on its handle and tipped over).
 
 **Check** `gdext-prop-room-check` (`cmake/prop_room_check.cmake`, about 5 s): the room writes three props into its scratch folder itself (`box_a` with three LOD nodes, a hull node and a JSON with `held`; `box_b` with neither; a broken file), runs headless on the stereo proxy (`UNMAPPED_VR_PROXY_TEST=1 --vr --check`, `--fixed-fps 60`) and checks C1 to C11: two props and one failure, levels, labels, the hull node's shape and the fallback hull, masses; at rest after 1 s; a scripted grab and hold that follows the hand; the held prop snapped to the grip pose; the LOD cycle and label; release with the hand's mean velocity; at rest on the table or floor within 3 s; passing between hands; a grab along the ray that keeps its distance; the one-second reset. Then the refusals of a missing and an empty folder (exit 2).
+
+### V3D-16 frame cost, part 0: measuring and attributing (spec V3D-16 r3)
+
+Spec `docs/specs/v3d-16-frame-cost.md` (r3: part 0 as built). Tools only: with none of the options below, the preview's frames, logs and pictures are as before. Code: `src/terrain/frame_cost.*` (plain C++: classes, plans, poses, lines; unit tests U478 to U484 in `tests/frame_cost_test.cpp`), `src/terrain/terrain_preview_cost.cpp` (the engine side), the trace's version 3 in `src/terrain/frame_trace.*`, the tour `gdext/tools/tours/frame-cost-1024.txt` and the script `gdext/tools/frame_cost.sh`.
+
+**`--tour-run <tour file>`** runs a tour by itself on the flat screen (or through `--stereo-proxy`), the poses a function of the frame index at 1/90 s, so two machines draw the same poses. At each place: the jump; a settle until the near tier, cover and node work are done (at most 900 frames; not counted); 2700 frames still at the heading and the pitch of `--tour-pitch <place> <deg>`; 2700 frames of a slow look (yaw +-60 deg over 10 s, pitch +-15 deg over 6 s); then, with `--tour-fly <place> <heading> <m/s> <s>`, a flight at the place's height over the ground. `--tour-step <place> <weather>` sets the weather 20 s into the place's still dwell. `--vsync on|off` (default on), `--fullscreen` as in the walk, `--perf-frames n` caps each dwell (checks). The trace (`--trace`, default `user://tour-run.trace`) marks dwell and still frames; the run ends with
+
+```
+UNMAPPED-FLAT v1: map 1024 quality flat view 3440x1440 refresh 60 vsync on gpu "<adapter>" display real: frames N, seconds S; interval median, p95, p99, max ms; own median, p95, p99 ms; gpu median, p95 ms; main median, p95 ms; render cpu median, p95 ms; own over B n; interval over 1.5B n, over 2B n (excused n)
+```
+
+(counted frames: not the settle, not the 90 frames after a jump; B is the monitor's frame time, 11.1 ms with the stereo proxy), then the trace's summary and one stops line per place. The tour run moves the fly camera; collision cells stream as in the walk, but no walk runs.
+
+**`--hide <list>`** hides classes after they are built: `terrain, water, whitewater, rocks, near, cover, bog, impostors, markers, casters-near, casters-rocks, casters-terrain, shadows, lowfog, sky, precip, motes, sway`. Streaming, node counts and CPU work are unchanged; only the GPU's share moves (nodes are taken off every render layer, `casters-*` lose shadow casting; Terrain3D through its `render_layers`, `cast_shadows` and `instancer_mode`; the sky becomes a colour background with the sky's ambient light kept). Accepted with `--stereo-proxy`, `--gpu-view`, `--attribute`, `--tour-run` and `--vr`; refused with `--check`, `--bench`, `--perf` and `--replay`.
+
+**`--attribute <label>`** settles at the start pose (`--at ...` as usual), warms up 120 frames, then for each class four rounds (each round in reversed order from the last) of: 30 frames wait, 300 measured, hide, 30 wait, 300 measured. Lines `UNMAPPED-ATTRIB v1: <label> class <c>: gpu base, without, saves ms (p10, median of 4 rounds; means); calls, primitives; passes opaque, transparent, shadow ms` and a closing `total` line; in round 0 a census line per class (nodes, instances, casting before and when hidden, and whether every other class is unchanged). About 4 minutes. GPU times need a real display; headless runs give counts only.
+
+**`--debug-draw overdraw`** with `--screenshot` saves Godot's overdraw view and prints `UNMAPPED-OVERDRAW v1: <file>: pixels, mean layers, four or more % (estimate)`.
+
+**Spans and trace v3.** While a trace is written the main thread's frame is split into `near, cover, rocks, collision, precip, mist window, moods, water, trace, other`. Trace records are 116 bytes (version 3): pipelines compiled, nodes made, main-thread collision cells, cells attached, and the two largest spans. Versions 1 and 2 still read. Worst lines gain `; pipelines n, nodes m, main cells k, spans <name> <us>, <name> <us>`; `gdext-trace stops <file>` (also printed at the end of every traced run) gives one line per tour place: still-dwell GPU mean and p95 (1 to 30 s after the jump), own p95, primitives, and the 3 s jump window's interval p95, max and counts. `gdext-trace dump` has the new columns.
+
+**(a) The owner's headset run on the laptop** (the headset-against-proxy comparison, M8): the measured tour in the headset, then the same tour through the stereo proxy on the same machine.
+
+```
+gdext/tools/vr_view.sh ~/.cache/the-unmapped/out/perf/seed42-1024-g<version>.db --tour "$PWD/gdext/tools/tours/frame-cost-1024.txt" --time noon --weather clear
+gdext/tools/frame_cost.sh --stereo
+```
+
+The first is a normal headset session (about 12 minutes; at each stop stand still 30 s at the pitch the label gives, look around slowly 30 s, press the right B; at stop 10 step the weather to storm after 20 s with the left trigger). Paste back the `UNMAPPED-VR` line and every `UNMAPPED-VR-TRACE: stop` line. The second (two runs, the flat tour and the stereo proxy; each draws about 55,000 frames, so about 15 minutes at 60 Hz, longer if the frame rate falls below the refresh) prints the `UNMAPPED-FLAT` lines, the stops lines and the adapter: paste that block back. `frame_cost.sh` generates the world on its first run (`seed42-1024-g<version>.db`); run it before the headset session so that both use the same file.
+
+**(b) The flat run on a desktop** at the monitor's own resolution (full screen; build the tree with `-DUNMAPPED_BUILD_GDEXT=ON -DUNMAPPED_BUILD_TERRAIN3D=ON` first):
+
+```
+gdext/tools/frame_cost.sh --build-dir <build tree> --vsync both
+```
+
+About 30 minutes at 60 Hz (the tour with vsync on, about 15 minutes, then off, shorter when the frame rate is above 60). Do not touch the mouse or keyboard. Paste back the printed block. Agents use `--virtual` only (frame times indicative).
+
+**Checks** (in `gdext-terrain-check`): T301 a three-place `--tour-run` headless (the FLAT line's fields, three stops lines, a version 3 trace read by `gdext-trace summary` and `stops`); T302 and T303 `--attribute check --perf-frames 5` (every class's census 0 when hidden with the others unchanged; with `--hide near,water` the same nodes made and freed before the first step; 18 class lines and the total in order); T308 the stereo proxy test path with `--tour --trace` (version 3, the added fields, two stops lines).
