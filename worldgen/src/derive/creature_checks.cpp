@@ -1,4 +1,4 @@
-// P6-08a 15.2: the reader checks CP0 to CP9 of the tables creature_kind,
+// P6-08a 15.2: the reader checks CP0 to CP10 of the tables creature_kind,
 // creature_rule and creature_place.
 
 #include <algorithm>
@@ -263,6 +263,22 @@ std::optional<std::string> creature_tables_problem(std::span<const db::CreatureK
         if (friendly > w.meta.tuning.friendly_max ||
             (friendly < w.meta.tuning.friendly_min && w.meta.floor.friendly_short == 0)) {
             return P + num(friendly) + " friendly creatures";
+        }
+    }
+    // CP10 [r4] L-18 (d): no two friendly places share a region (after CP9, before CP7).
+    {
+        std::vector<const db::CreaturePlaceTableRow*> seen;  // friendly places, ascending id
+        for (const db::CreaturePlaceTableRow& p : places) {
+            if (kinds[static_cast<std::size_t>(p.kind - 1)].temper != TEMPER_FRIENDLY) {
+                continue;
+            }
+            for (const db::CreaturePlaceTableRow* q : seen) {
+                if (q->region == p.region) {
+                    return P + "friendly places p" + num(q->id) + " and p" + num(p.id) + " share region " +
+                           num(p.region);
+                }
+            }
+            seen.push_back(&p);
         }
     }
     // CP7

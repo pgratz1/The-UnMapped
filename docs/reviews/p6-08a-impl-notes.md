@@ -113,3 +113,25 @@ Misses, reported and not chased (no rule change): CT9's share of worlds with two
 Poorest world: A seed 25 (29 places, 17 kinds, 2 friendly, 70 moods, 4 corrupted); B seed 121 (24 places, 13 kinds, 1 friendly, 26 moods, 3 corrupted at E, the floor not applied).
 
 Test data roots edited (load only): `worldgen/tests/data/{geo,geo-small,ferry,hooks}/quest_hooks/creature_sought.toml` (new); `derive/moods.toml` and `derive/creatures.toml` of `geo`, `geo-small`, `ferry`, `marks`, `rock`, `rock/forced`, `rock/plain`, `routes`, `sites` (shipped copies); `ferry/creatures/` (shipped copy, with the two new kinds); `creatures/derive/moods.toml` (+5 fields, `corrupt_floor` 12), `creatures/derive/creatures.toml` (+5 fields), `creatures/creatures/glade_hart.toml` (`quest = "guide"`; the test writer owns the fixture's kinds).
+
+## r4 (Paul's P-4, lead ruling L-18; generator 0.57.0 and schema 33 unchanged)
+
+The two friendly creatures of a world lie in different regions, and the second T26 hook takes a different giver. Files: `worldgen/src/derive/creatures_anchor.cpp` (`kept`, `in_friendly_region`, `place`), `worldgen/src/derive/hooks.cpp` (`creature_sought`), `worldgen/src/derive/creature_checks.cpp` (CP10), `worldgen/include/worldgen/derive/creatures.hpp` (comment). No new stream, key or draw; integer only.
+
+- E-20. The region test sits in `kept()`, beside the one-place-per-friendly-kind rule, so it covers both the friendly pass (L-18 (a): a candidate whose cell's `region` already holds a friendly place is not eligible, and a kind left with none is passed over) and the floor. The floor's friendly criterion is active only while no friendly place exists, so L-18 (b) "the floor is unchanged" holds; the test only stops a floor pick made for a places, kinds or gentle shortage from putting a friendly kind into a region that already holds one, which CP10 needs.
+- E-21. "The second hook" is the second T26 candidate, in ascending place id, that has a giver (a dropped place with N = 0 does not count; a row past the cap does). Every later candidate is given `nearest_town(cell, first giver)`; when that is 0 (one standing town) it keeps `nearest_town(cell, 0)`. With `friendly_max` 2 only the second is affected. The event fallback (the giver's `founding_event`) follows the new giver.
+- E-22. CP10 runs after CP9 and before CP7 (order CP0 to CP6, CP9, CP10, CP7, CP8), inside the same `creatures_ran` guard as CP9, on the stored `region` column. Message: `creature: friendly places p<a> and p<b> share region <r>` (a the smaller id). CP7 (via `derive_creatures`) and the hooks reader's H6 (via `run_hooks`) recompute and so follow (a) to (c) with no change.
+
+Sweep, seeds 0 to 199 at 1024, `linux-gcc-release`, every world read by `report` without error (`sweep.log` under `~/.cache/the-unmapped/out/p6-08a/r4-impl/`):
+
+| Measure | Value |
+| --- | --- |
+| worlds with one / two friendly places | 0 / 200 (100%, target ≥ 90%) |
+| worlds with two friendly places in one region | 0 |
+| friendly kind share of worlds | firebird 35.0%, spring nymph 51.0%, unicorn 54.0%, white stag 60.0% (band 15% to 70%) |
+| worlds whose two T26 hooks share a giver | 0 |
+| T26 rows differing from friendly places | 0 worlds |
+| `hash --detail` against the merged head, seeds 0 to 4 | seeds 0 to 3 identical; seed 4 moves only `file`, `creature_place`, `quest_hook`, `quest_hook_param` |
+| seed 7: default threads, `--threads 1`, clang | one SHA-256 |
+
+No table derived from creature places other than the hooks tables moved (`meta` unchanged on seeds 0 to 4). Builds of `linux-gcc-release` and `linux-clang-release` clean; lint clean.

@@ -157,6 +157,7 @@ private:
     std::vector<std::uint8_t> taken_;
     std::int64_t scale_ = 1;
     std::int64_t friendly_ = 0;  // [r2] places of friendly kinds made so far
+    std::vector<std::int64_t> friendly_regions_;  // [r4] L-18: regions of the friendly places, in placing order
     std::vector<Instance> instances_;
     std::vector<db::CreaturePlaceTableRow> places_;
 
@@ -597,6 +598,9 @@ private:
         if (k.temper == TEMPER_FRIENDLY && counts_[ki] > 0) {  // L-10: at most one place per friendly kind
             return false;
         }
+        if (k.temper == TEMPER_FRIENDLY && in_friendly_region(r.cell)) {  // [r4] L-18 (a), (b): never one region
+            return false;
+        }
         const std::int64_t n = in_.n;
         const std::int64_t x = static_cast<std::int64_t>(r.cell) % n, y = static_cast<std::int64_t>(r.cell) / n;
         for (const std::size_t c : cells_of_[ki]) {
@@ -606,6 +610,13 @@ private:
             }
         }
         return true;
+    }
+
+    // [r4] L-18 (a): the region of cell c (the `region` a place there would
+    // store) already holds a friendly place.
+    [[nodiscard]] bool in_friendly_region(std::size_t c) const {
+        const std::int64_t g = std::int64_t{in_.region_layer[c]};
+        return std::find(friendly_regions_.begin(), friendly_regions_.end(), g) != friendly_regions_.end();
     }
 
     [[nodiscard]] std::int64_t effective(const Raw& r) const {
@@ -765,7 +776,10 @@ private:
         taken_[r.cell] = 1U;
         const auto ki = static_cast<std::size_t>(r.kind - 1);
         ++counts_[ki];
-        friendly_ += kind(r.kind).temper == TEMPER_FRIENDLY ? 1 : 0;
+        if (kind(r.kind).temper == TEMPER_FRIENDLY) {
+            ++friendly_;
+            friendly_regions_.push_back(p.region);  // [r4] L-18
+        }
         cells_of_[ki].push_back(r.cell);
         inst.placed = true;
     }
