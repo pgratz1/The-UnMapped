@@ -1,23 +1,26 @@
 # P6-08a Creatures of place and land moods
 
-Status: **r1, 2026-12-20, for approval.** Generator **0.57.0**, schema **33**, world report **v16**, history report v23 unchanged, streams **173 to 176** (176 streams), marker glyphs **34** `creature` and **35** `focus`.
+Status: **r2, 2026-12-20, calibration round, for approval.** Generator **0.57.0** (unchanged: the stage is not merged, so r2 moves no released byte), schema **33** (the DDL of 13.1 is amended inside 33: two columns, no new table), world report **v16**, history report v23 unchanged, streams **173 to 176** (176 streams; r2 adds no stream), marker glyphs **34** `creature_hostile`, **35** `focus`, **36** `creature_wary`, **37** `creature_friendly`.
 
-A derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` r3, 3.1 row "P6-08a Creatures of place", 3.2, 5, 6). Baseline: generator **0.56.0** (P6-08c), schema 32, world report v15, history report v23, 148 event kinds, 172 streams, twenty-three `world-hashes.sh` cases. **No history byte changes**, and **no row of any table that exists at 0.56.0 changes** except `meta` (overview 5.2): `dungeon`, `dungeon_prize`, `derived_site`, `land_mark`, `quest_hook` and the plan tables included.
+A derivation stage of phase P6 (`p6-00-derivation-polish-overview.md` r3, 3.1 row "P6-08a Creatures of place", 3.2, 5, 6). Baseline: generator **0.56.0** (P6-08c), schema 32, world report v15, history report v23, 148 event kinds, 172 streams, twenty-three `world-hashes.sh` cases. **No history byte changes.** [r2] **No row of any table that exists at 0.56.0 changes** except `meta`; the four hooks tables (`quest_template`, `quest_template_param`, `quest_hook`, `quest_hook_param`) gain rows of the new template T26 **after** every 0.56.0 row, whose ids and values stay (12a). `dungeon`, `dungeon_prize`, `derived_site`, `land_mark` and the plan tables are untouched.
 
-Read: design 4 ("Peoples, beasts and monsters", "Creatures of place"), 5 ("From history to play"), 7 ("Land marked by history", the land moods), 12 (decided: "Land moods", "Blighted waste"); proposals "More mythical and magical creatures (P6-08a, P6-09a)", "The digest of 2026-12-20 applied …" (Q-D20-4, Q-D20-5), "An enchantment or mood layer in the world file (V3D-14)", "The dead wood …", "V3D-14 fairy motes …", "The faerie veil …"; P6-05 r2 (the model for `land_mood`); P6-04 r4 8; P6-04a r2 6, 7, 12 to 14; P6-07b r4 4.6, 20; P6-07a r3 2, 9, 10; P6-08b r6 11, 21, 31; P6-07 r3 (template list).
+Read: design 4 ("Peoples, beasts and monsters", "Creatures of place"), 5 ("From history to play"), 7 ("Land marked by history", the land moods), 12 (decided: "Land moods", "Blighted waste"); proposals "More mythical and magical creatures (P6-08a, P6-09a)", "The digest of 2026-12-20 applied …" (Q-D20-4, Q-D20-5), "An enchantment or mood layer in the world file (V3D-14)", "The dead wood …", "V3D-14 fairy motes …", "The faerie veil …"; P6-05 r2 (the model for `land_mood`); P6-04 r4 8; P6-04a r2 6, 7, 12 to 14; P6-06a r3 (mark drawing); P6-07b r4 4.6, 20; P6-07a r3 2, 9, 10; P6-08b r6 11, 21, 31; P6-07 r3 (templates, 5, 6, 7, 12, 13). r2 also reads the lead's rulings L-1 to L-9 and Paul's decisions P-1 and P-2 (`~/.cache/the-unmapped/out/p6-08a/lead-rulings.md`), the world critic's review `docs/reviews/p6-08a-creatures-of-place-world-critic.md` (F1 to F8), the baseline census of 200 worlds and the audit `docs/reviews/p6-08a-creatures-of-place-audit.md`.
+
+**Delta marks.** Every rule, row or value that r2 changes or adds carries **[r2]** at its start; text without it is r1 as built (with L-1 to L-9 written in, also marked). The engineer and the test writer work from the [r2] marks; 30 lists them in one place.
 
 ## 0. Contents
 
-Part 1 rules (1 to 8), Part 2 data (9 to 11), Part 3 streams, schema, readers and checks (12 to 16), Part 4 report and drawing (17 to 19), Part 5 targets and tests (20 to 23; 24 unused), Part 6 readings, proposals, questions (25 to 29).
+Part 1 rules (1 to 8), Part 2 data (9 to 11), Part 3 streams, schema, readers and checks (12 to 16), Part 4 report and drawing (17 to 19), Part 5 targets and tests (20 to 23; 24 unused), Part 6 readings, proposals, questions (25 to 29), the r2 delta list (30).
 
 # Part 1. Rules
 
 ## 1. Purpose and scope
 
-Two derived records, written after history and after the settlement plans:
+Two derived records, written after history and after the settlement plans, and [r2] one quest template that reads them:
 
-1. **Land moods** (Paul, 2026-12-20, Q-D20-4, Q-D20-5): a table of mood sources shaped like `land_mark`, with three moods, **corrupted**, **enchanted** and **hallowed** ground, each with a place, a radius or a whole region, a core, years, a strength, its cause and, for enchanted woods, focal places (rings, groves, springs). Blighted waste is the dead **core** of a blight's corrupted mood; the corrupted wood is the ring around it. The 3D track reads this table for place moods and fairy motes in place of its stand-ins (`fairy_standin`, the fixed blight radius, V3D-09's corruption guesses for the sources listed here).
-2. **Creatures of place** (Paul, 2026-12-17): mythical and magical creatures, each tied to the stored thing that explains it, written as places: dungeon tenants, haunts at sites without an interior, wild dwellers on a cell, and dwellers at broken bridges. Each kind is hand-edited TOML (new data kind `creature`, 9) with the conditions of its places. They never act in history. The stage also answers P6-07b's carried item (guards that fit the place and the prize; the undead holding most dens; unnamed den tenants; mines 61% and lairs 54% empty).
+1. **Land moods** (Paul, 2026-12-20, Q-D20-4, Q-D20-5): a table of mood sources shaped like `land_mark`, with three moods, **corrupted**, **enchanted** and **hallowed** ground, each with a place, a radius or a whole region, a core, years, a strength, its cause and, for enchanted woods, focal places (rings, groves, springs). Blighted waste is the dead **core** of a blight's corrupted mood; the corrupted wood is the ring around it. The 3D track reads this table for place moods and fairy motes in place of its stand-ins (`fairy_standin`, the fixed blight radius, V3D-09's corruption guesses for the sources listed here). [r2] **Every world has corrupted ground** (Paul, P-2): more dark sources are read from history (C8 to C14) and a floor of three corrupted rows promotes the worst unmarked dark events (4.8).
+2. **Creatures of place** (Paul, 2026-12-17): mythical and magical creatures, each tied to the stored thing that explains it, written as places: dungeon tenants, haunts at sites without an interior, wild dwellers on a cell, dwellers at broken bridges and [r2] dwellers at the heart of a mood (anchor `heart`, 6.3a). Each kind is hand-edited TOML (new data kind `creature`, 9) with the conditions of its places. They never act in history. The stage also answers P6-07b's carried item (guards that fit the place and the prize; the undead holding most dens; unnamed den tenants; mines 61% and lairs 54% empty). [r2] **Every world has one or two friendly creatures** (Paul, P-1; 6.5a), each with a quest reason to seek it (3).
+3. [r2] **A quest hook to seek a friendly creature**: template T26 `creature_sought` in the `hooks` stage, which therefore moves to run last (12a).
 
 ### 1.1 The decision: a separate table, `dungeon` unchanged
 
@@ -25,17 +28,18 @@ Creatures are stored in a new table `creature_place`; **`dungeon` rows are not c
 
 - `dungeon` is written by `sites` and fully recomputed by its reader (P6-04 D2, P6-04a P4, P6-07b D2); a second writer would need those checks rewritten and would move `dungeon`, the hooks (which read inhabitants: `lair_raid_first`, the floor guard pool) and four identity goldens.
 - The creature rules read moods, and moods read `land_mark`, which runs after `sites` and reads its battlefields. Putting creatures inside `sites` would be a cycle.
-- Creatures have places that are not dungeons (the wild, battlefields, bridges), so a table is needed anyway; one table for all keeps one reader for P6-09, the runtime and the 3D track.
+- Creatures have places that are not dungeons (the wild, battlefields, bridges, mood hearts), so a table is needed anyway; one table for all keeps one reader for P6-09, the runtime and the 3D track.
 - The unnamed tenant stays in the record (what the prize rules placed) and the successor says who holds the place now. History-grounded inhabitants (types 1 to 5: a named monster, a horror awake or sealed, a cult, the restless dead) are never replaced.
 
 ### 1.2 Scope
 
 | In P6-08a | Not here | Where |
 | --- | --- | --- |
-| `land_mood`: sources, cores, foci, years | the falloff inside a radius, particles, light | runtime, 3D track (V3D) |
-| data kind `creature`, 27 shipped kinds; `creature_kind`, `creature_rule`, `creature_place` | named creatures that raid, hoard and die in history | P6-09a (reopens history) |
-| tenants and successors in dungeons; haunts; wild and bridge dwellers | room plans built around the occupant | P6-09 (reads `CreatureIndex`) |
-| floors for the poorest world | quest hooks for creatures | deferred to P6-10 (25 R-12, Q-P6-08a-4) |
+| `land_mood`: sources, cores, foci, years; [r2] dark sources C8 to C14 and the corrupted floor | the falloff inside a radius, particles, light | runtime, 3D track (V3D) |
+| data kind `creature`, [r2] 29 shipped kinds; `creature_kind`, `creature_rule`, `creature_place` | named creatures that raid, hoard and die in history | P6-09a (reopens history) |
+| tenants and successors in dungeons; haunts; wild, bridge and [r2] heart dwellers | room plans built around the occupant | P6-09 (reads `CreatureIndex`) |
+| floors for the poorest world; [r2] one or two friendly creatures | | |
+| [r2] quest template T26 `creature_sought` (12a) | hooks for hostile creatures ("a hydra in the fen") | P6-10 if Paul asks |
 | | changing the `biome` layer to blighted waste | never: the waste is the mood core (R-3) |
 | | live-state corruption (living lairs, evil-held land) | 3D track, as today |
 
@@ -43,26 +47,29 @@ Creatures are stored in a new table `creature_place`; **`dungeon` rows are not c
 
 - N map size; cell (x, y), index i = y × N + x; **cells are 16 m at every map size**; E the history's end year from meta (P6-05 L-K3). `div` floor division of non-negative values; `isqrt` exact (P6-05 2). `rad(base, unit, max, s) = min(max, base + isqrt(s div unit))` (P6-05 4.2). `cheb(a, b) = max(|dx|, |dy|)`.
 - **Layers** read: `region`, `biome`, `water`, `river`, `lake`, `elevation`, `timber`, `rock_district`. **Never `walk_area`.** Heights only through `height_mm` (P1-07); h_m(c) = `height_mm(elevation(c)) div 1000` in true metres (floor toward −∞).
-- **Readers**, on the rows committed in the same run (P6-04 S-R9): the digest reader and `HistoryView` (events, participants, values, settlements, census, `region_control`, sites, monsters, artifacts and holdings, gods, factions, civilizations, races), `SiteIndex` (derived sites, dungeons, prizes), `LandMarkIndex`, `RoadIndex`, `RockIndex`, `PlanIndex`; the `biome` table (keys).
+- **Readers**, on the rows committed in the same run (P6-04 S-R9): the digest reader and `HistoryView` (events, participants, values, [r2] causes, settlements, census, `region_control`, `region_name`, sites, monsters, artifacts and holdings, gods, factions, civilizations, races), `SiteIndex` (derived sites, dungeons, prizes), `LandMarkIndex`, `RoadIndex`, `RockIndex`, `PlanIndex`; the `biome` table (keys).
 - **Woodland**: the biome codes whose key is `temperate_forest` or `wet_woodland` (`MOOD_WOODLAND`).
 - **Rock cell**, **rise**(c): P6-07a 2, with `rock.rock_rise_mm` and `rock.rock_height_mm` from meta.
 - **Evil**: a god of `camp` 2; an artifact whose `god` ≠ 0 is of that god's camp (P6-05 2); camp 0 good, 1 neutral.
 - **Faerie civ**: a `civilization` whose `race` row has key `faerie`.
 - **Standing at E**: a settlement with `ruined_year` NULL. **Clear cell**: cheb ≥ `town_clear_cells` from the cell of every standing settlement and from its plan centre cell (anchor cell + (`cx` div 16, `cy` div 16), floor division; P6-08b 21: a moved plan's centre may lie 240 m from its anchor).
+- [r2] **Capital at year Y** of realm c (L-2, L-8): the settlement the timeline and `MarkerIndex::capital` give for c at Y; it **stood** at Y when `founded_year` ≤ Y and not (`ruined_year` < Y). No owner check.
+- [r2] **Cites**: event x cites kind k when some `event_cause` row (x, y) has y of kind k (kinds found by key through the catalogue).
+- [r2] **Region name at E** of region R: the `name` of the `region_name` row of R with the largest `from_year` ≤ E, else `region.name` (P5-12).
 - **Keyed draws** (P3-02 4.1): `draw(K, w0, a, b, k)` on stream K, keys from ids stored in the world; `weighted(d, w)` P3-02's keyed weighted pick over a list in stated order; `chance(d, f)` = (d mod 1000) < f.
 
 ## 3. Place in the pipeline
 
-- Two pipeline stages appended after `plans`, in this order: **`moods`**, then **`creatures`**. `generate --until plans` skips both; `--until moods` writes moods only; `--until creatures` is the full run. Each runs only when `history`, `routes`, `sites`, `marks`, `rock` and `plans` ran in the same run (check it; P6-05 audit A4's lesson), and `creatures` only after `moods`.
-- **No cycle**: moods never read creatures; creatures read moods as conditions (10.3). A creature makes no mood.
-- Code: `worldgen/src/derive/moods.cpp`, `mood_checks.cpp`, `creatures.cpp`, `creatures_anchor.cpp`, `creature_checks.cpp`; public `worldgen/derive/moods.hpp`, `worldgen/derive/creatures.hpp`, `worldgen/stages/moods.hpp`, `worldgen/stages/creatures.hpp`; readers `worldgen/inspect/land_mood_index.hpp`, `creature_index.hpp`; report `src/inspect/creatures_report.cpp`; drawing `src/inspect/creatures_draw.cpp`. Data: kind `creature` (`src/data/kinds_creatures.cpp`); tuning ids **`moods`** and **`creatures`** of the kind `derive` (`game/data/derive/moods.toml`, `creatures.toml`).
+- Two pipeline stages appended after `plans`, in this order: **`moods`**, then **`creatures`**. [r2] Then **`hooks`**, moved from its place after `spellbooks` to the end (12a). The stage order becomes `… spellbooks, rock, plans, moods, creatures, hooks`. `generate --until plans` skips moods, creatures and hooks; `--until moods` writes moods only; `--until creatures` writes both and no hooks; `--until hooks` is the full run. Each of moods and creatures runs only when `history`, `routes`, `sites`, `marks`, `rock` and `plans` ran in the same run (check it; P6-05 audit A4's lesson), `creatures` only after `moods`, and [r2] `hooks` only after `creatures`.
+- **No cycle**: moods never read creatures; creatures read moods as conditions (10.3). A creature makes no mood. [r2] Hooks read creatures; nothing reads hooks (to be confirmed by the engineer for `rock` and `plans`, 28 item 6).
+- Code: `worldgen/src/derive/moods.cpp`, `mood_checks.cpp`, `creatures.cpp`, `creatures_anchor.cpp`, `creature_checks.cpp`; public `worldgen/derive/moods.hpp`, `worldgen/derive/creatures.hpp`, `worldgen/stages/moods.hpp`, `worldgen/stages/creatures.hpp`; readers `worldgen/inspect/land_mood_index.hpp`, `creature_index.hpp`; report `src/inspect/creatures_report.cpp`; drawing `src/inspect/creatures_draw.cpp`. Data: kind `creature` (`src/data/kinds_creatures.cpp`); tuning ids **`moods`** and **`creatures`** of the kind `derive` (`game/data/derive/moods.toml`, `creatures.toml`). [r2] T26 in `worldgen/src/derive/hooks_templates.cpp` with its data file `game/data/quest_hooks/creature_sought.toml`.
 - Each stage writes only its tables, its `meta.stages` entry and its meta keys, on one thread. No history code changes.
 
 ## 4. Land moods: sources
 
 ### 4.1 Moods, sources and codes
 
-`mood` 1 corrupted, 2 enchanted, 3 hallowed. Every row has one `source` (codes below, which decide the mood and what `cause` names). A **region row** has `radius` 0 and (x, y) the region's seed cell; a **point row** has `radius` ≥ 1. `core` ≥ 0 is a smaller disc at the same centre (only C1 has one). `ground` 0 covers every cell, 1 only woodland cells (region rows of N1). `parent` is 0 except for foci (F1 to F3), whose parent is their N1 row.
+`mood` 1 corrupted, 2 enchanted, 3 hallowed. Every row has one `source` (codes below, which decide the mood and what `cause` names). A **region row** has `radius` 0 and (x, y) the region's seed cell; a **point row** has `radius` ≥ 1. `core` ≥ 0 is a smaller disc at the same centre (only C1 has one). `ground` 0 covers every cell, 1 only woodland cells (region rows of N1). `parent` is 0 except for foci (F1 to F3), whose parent is their N1 row. A point row whose centre has `region` layer 0 is fatal (`moods: source <s> cause <c> lies on open sea`; audit A1, as built).
 
 | Src | Code | Mood | Every … | Centre, radius | `core` | `from_year`; `to_year` | `event` | `cause` | `strength` |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -82,8 +89,18 @@ Creatures are stored in a new table `creature_place`; **`dungeon` rows are not c
 | H1 sacred shrine | 16 | 3 | `site` of kind 5 whose origin `divine_mark` has `profane` 0 and whose god is of camp 0 | its cell, `shrine_radius` | 0 | `origin_year`; NULL | `origin_event` | site id | 0 |
 | H2 old temple | 17 | 3 | `site` of kind 6 with span ≥ `temple_years` whose cult's god is not evil (4.5) | its cell, `rad(temple, span)` | 0 | `origin_year` + `temple_years`; `ended_year` when `ending` is 8 (suppressed), else NULL | `origin_event` | site id | span |
 | H3 blessing | 18 | 3 | event of kind 100 `divine_bless` whose `god` participant is not evil and which has a place (4.5) | the place's cell, `bless_radius` | 0 | its year; NULL | it | event id | 0 |
+| [r2] C8 dark sack | 19 | 1 | `land_mark` of source M4 (a sack) whose event cites kind 117 `artifact_corrupted` (a sack by a corrupted ruler's side, P5-11a) | mark (x, y), radius | 0 | mark year; NULL | mark event | mark id | mark strength |
+| [r2] C9 butcher's field | 20 | 1 | `land_mark` of source M1 (a battle) whose battle cites kind 118 `bearer_corrupted` (a Butcher's battle, P5-11a L-11) | mark (x, y), radius | 0 | mark year; NULL | mark event | mark id | mark strength |
+| [r2] C10 overrun | 21 | 1 | `land_mark` of source M7 (`settlement_overrun`, 49) | mark (x, y), radius | 0 | mark year; NULL | mark event | mark id | mark strength |
+| [r2] C11 dark temple | 22 | 1 | `site` of kind 6 with span ≥ `dark_temple_years` whose cult god is evil (4.5) | its cell, `rad(temple, span)` | 0 | `origin_year` + `dark_temple_years`; `ended_year` when `ending` is 8, else NULL | `origin_event` | site id | span |
+| [r2] C12 profane shrine | 23 | 1 | `site` of kind 5 whose origin `divine_mark` has `profane` 1, or whose god is of camp 2 | its cell, `profane_radius` | 0 | `origin_year`; NULL | `origin_event` | site id | 0 |
+| [r2] C13 curse | 24 | 1 | event of kind 101 `divine_curse` whose `god` participant is evil and which has a place (4.5, the H3 rule) | the place's cell, `curse_radius` | 0 | its year; NULL | it | event id | 0 |
+| [r2] C14 dark court | 25 | 1 | event of kind 117 with value `deed` ≥ 1 (a ruler's corruption and its dark deed, P5-11b) whose first `civilization` participant c had a capital at its year that stood (2) | that capital's cell, `court_radius` | 0 | its year; NULL | it | event id | 0 |
+| [r2] C15 lingering evil | 26 | 1 | the corrupted floor (4.8) | the chosen mark's (x, y), radius | 0 | mark year; NULL | mark event | mark id | mark strength |
 
-`to_year` is the first year the mood no longer holds; a row holds in year Y when `from_year` ≤ Y and (`to_year` NULL or Y < `to_year`). Every source but N2 and H2 is open for ever (moods, like marks, never end; the runtime softens them with age).
+`to_year` is the first year the mood no longer holds; a row holds in year Y when `from_year` ≤ Y and (`to_year` NULL or Y < `to_year`). Every source but N2, H2 and [r2] C11 is open for ever (moods, like marks, never end; the runtime softens them with age).
+
+[r2] A C14 event with no standing capital at its year gives no row and adds 1 to `moods.court_unplaced`. A C8 or C9 mark is used once: the same mark id is the `cause` of at most one row of C8, C9 and C15 together (C8 and C9 cannot both hold, since M4 and M1 are distinct marks).
 
 ### 4.2 N1, the fae wood
 
@@ -103,18 +120,29 @@ For each N1 row, ascending region R. W = R's woodland cells with `water` 0. Cand
 
 n = min(`focus_max`, 1 + |W| div `focus_cells`). For j = 0 … n − 1: the wanted kind is j mod 3 (0 ring, 1 grove, 2 spring); take the first kind in the order wanted, wanted + 1, wanted + 2 (mod 3) whose candidate list, less every cell within cheb `focus_gap_cells` of an earlier focus of R, is not empty; pick `weighted(draw(K_F, 1, R, j, 0), [1, …, 1])` over that list in ascending cell index. When no kind has a candidate, stop and add n − j to `moods.foci_short`.
 
-### 4.5 Gods and places of H2 and H3
+### 4.5 Gods and places of H2, H3, [r2] C11 and C13
 
-- A temple's **cult god**: the `god` of the faction named by the `faction` participant of the temple's `origin_event` (P5-08 6.7, FA-02); none (0) counts as not evil.
-- H3's **place**: the event's `settlement` column when > 0, else its first `settlement` participant by `seq`; else none, and the event is counted in `moods.bless_unplaced` (no row).
+- A temple's **cult god**: the `god` of the faction named by the `faction` participant of the temple's `origin_event` (P5-08 6.7, FA-02); none (0) counts as not evil (so a temple with no cult god is never C11).
+- [L-2, L-8] H3's **place**, and [r2] C13's by the same rule, in this order: (a) the event's `settlement` column when > 0; (b) its first `settlement` participant by `seq`; (c) the capital at the event's year (2) of the realm the event names: its `civilization` participant that is not the actor, the first by `seq` when several, provided that capital stood at that year; (d) else none, and the event is counted in `moods.bless_unplaced` (H3) or [r2] `moods.curse_unplaced` (C13); no row.
 
 ### 4.6 Order and ids
 
-Every row is an intent with the key (`source`, `cause`, k), k the focus index j for F1 to F3, the artifact's dungeon site id for C6 and N5, else 0. Intents are sorted ascending by that key and numbered 1, 2, … (the row order). Since F1 to F3 sort after N1, a focus's `parent` has a smaller id. A duplicate key is fatal (`moods: duplicate source <s> cause <c>`).
+Every row is an intent with the key (`source`, `cause`, k), k the focus index j for F1 to F3, the artifact's dungeon site id for C6 and N5, else 0. Intents are sorted ascending by that key and numbered 1, 2, … (the row order). Since F1 to F3 sort after N1, a focus's `parent` has a smaller id. A duplicate key is fatal (`moods: duplicate source <s> cause <c>`). [r2] Codes 19 to 26 sort after code 18, so the ids of every r1 row are unchanged by r2's sources.
 
 ### 4.7 Cover
 
 One rule for every reader (`mood_covers`): a point row covers (x, y) inside the map when (x − mx)² + (y − my)² ≤ radius²; a region row covers the cells whose `region` layer is its region and, with `ground` 1, whose biome is woodland. A cell is in the **core** of a C1 row when (x − mx)² + (y − my)² ≤ core². Water cells are covered like land (the runtime decides).
+
+### 4.8 [r2] The corrupted floor (P-2; no draw)
+
+After the intents of C1 to C14 are formed (before numbering), let K = the number of them of mood 1 that hold at E. While K < `corrupt_floor`:
+
+1. Pool: every `land_mark` row m of source **M4** (sacked), **M6** (monster raid) or **M1** (battle) whose id is not the `cause` of a C8, C9 or C15 intent already formed.
+2. Rank by the key (class, −`strength`, m.id), class 0 for M4, 1 for M6, 2 for M1. (A massacre at a sack first, then a monster's raid, then a field of the dead; the greater first.)
+3. Take the first; form the C15 intent with key (26, m.id, 0) and the geometry, year, event and strength of m. K += 1.
+4. When the pool is empty, stop: `moods.corrupt_floor_short` = `corrupt_floor` − K (else 0).
+
+`moods.corrupt_floor_added` = the C15 intents formed. C15 promotes a recorded dark event to corrupted ground; it invents no source (R-8 as amended). **Blight cores stay tied to real blights**: only C1 has a core, and C15 never does.
 
 ## 5. Creatures: anchors
 
@@ -136,8 +164,11 @@ An **anchor** is a thing a creature can be tied to. Each rule (10.2) names one a
 | 12 | `relic` | sites with a `dungeon` row holding a kind-1 prize of an evil artifact; `ref` = the smallest such artifact id | by the dungeon's origin | that artifact's prize `source_event` | 0 |
 | 13 | `wild` | patches (6.4) | wild | the stored mood row's `event`, else 0 | 0 |
 | 14 | `crossing` | broken bridges (5.1) | crossing | the road's `ending_event` | 0 |
+| [r2] 15 | `heart` | mood hearts (6.3a) | heart of its mood: `fill_heart_corrupted`, `_enchanted`, `_hallowed` | the mood row's `event` | 0 |
 
 h(s) for a history site s: its `ending_event` when `ended_year` is not NULL, else its settlement's `ruin_event` when that settlement is ruined, else its `origin_event`. Anchors 4, 5, 6, 8, 10 and 12 also require the site's `settlement` (when > 0) to be ruined; for the others the clear-cell rule alone keeps creatures out of living towns (R-10).
+
+A mine or lair dungeon that is a candidate of anchor 5 or 6 is **eligible** ([r2] used by CT5 and the report); a mine dungeon of a standing settlement or within the clear distance of one is not.
 
 **Site god** (for `camp`): temple, the cult god (4.5); shrine, its `divine_mark`'s `god`; sanctum, its origin event's `god` participant (P6-05 4.2); relic, the artifact's god; 0 for the other anchors.
 
@@ -145,7 +176,7 @@ h(s) for a history site s: its `ending_event` when `ended_year` is not NULL, els
 
 ### 5.1 Broken bridges
 
-For each `road` with `ended_year` not NULL, ascending id: walk its chain (`RoadIndex`); a **bridge run** is a maximal run of consecutive chain cells each with `water` 2 or 3, or with `water` 1 and `river` ≥ `bridge_river_class`. The anchor cell of run r (numbered 0, 1, … along the chain) is the run's cell at index ⌊len / 2⌋. Ferry crossings (`trace` 4) are not bridges. `ref` = the road id.
+For each `road` with `ended_year` not NULL, ascending id: walk its chain (`RoadIndex`); a **bridge run** is a maximal run of consecutive chain cells each with `water` 2 or 3, or with `water` 1 and `river` ≥ `bridge_river_class`. The anchor cell of run r (numbered 0, 1, … along the chain) is the run's cell at index ⌊len / 2⌋. `ref` = the road id. [L-7, audit A2] On a ferry road (`trace` 4) a maximal run that holds **any** cell of `water` 2 or 3 is left out whole (it is the ferry crossing, or a river run joined to it with no land cell between); a run with no such cell (a river crossed on a land leg) is a bridge run like any other. Runs are numbered before any is left out.
 
 ### 5.2 Roles and who may take a site
 
@@ -156,6 +187,7 @@ For each `road` with `ended_year` not NULL, ascending id: walk its chain (`RoadI
 | 3 haunt | a site with no `dungeon` row (anchors 1, 2, 3, 8, 9, 11 without one) |
 | 4 wild | anchor 13 |
 | 5 crossing | anchor 14 |
+| [r2] 6 heart | anchor 15 |
 
 A site whose `dungeon` row has `inhabitant_type` 1 to 5 is never a candidate. At most one creature place per site and per cell (the first placed wins).
 
@@ -163,7 +195,7 @@ A site whose `dungeon` row has `inhabitant_type` 1 to 5 is never a candidate. At
 
 ### 6.1 Candidates of an anchor
 
-For an anchor instance A with cell c: the candidate list C(A) holds, for each creature kind k in ascending id, the **best rule** of k that matches A: a rule matches when its `anchor` is A's anchor and every filter holds (10.3) at c, A's site, god, prize classes and strength. Best = the largest **effective weight** w(k, r) = `weight` × (`prize_fit_permille` div 1000 when the rule has a `prize` filter and it matched, else 1) × (`new_kind_permille` div 1000 when no place of k exists yet, else 1), checked arithmetic; ties by smaller rule `seq`. Then remove from C(A): kinds at their cap (6.5); kinds with a place within cheb `kind_gap_cells` of c; for role 2, kinds of nature `undead`. The effective weight is recomputed when C(A) is built (so "no place yet" sees the places made before A).
+For an anchor instance A with cell c: the candidate list C(A) holds, for each creature kind k in ascending id, the **best rule** of k that matches A: a rule matches when its `anchor` is A's anchor and every filter holds (10.3) at c, A's site, god, prize classes, strength and [r2] mood source. Best = the largest **effective weight** [L-3] w(k, r) = ((`weight` × P) div 1000 × Q) div 1000, multiplying before each division in 64-bit checked arithmetic, with P = `prize_fit_permille` when the rule has a `prize` filter and it matched, else 1000, and Q = `new_kind_permille` when no place of k exists yet, else 1000; ties by smaller rule `seq`. Then remove from C(A): kinds at their cap (6.5); kinds with a place within cheb `kind_gap_cells` of c; for role 2, kinds of nature `undead`; [r2] **every kind of `temper` friendly once the places of friendly kinds number `friendly_max`** (6.5a). The effective weight is recomputed when C(A) is built (so "no place yet" sees the places made before A).
 
 ### 6.2 Pass S: sites (streams 174 to 176)
 
@@ -173,6 +205,10 @@ Every site of anchors 1 to 12 that is a candidate (5, 5.2), ascending site id (h
 
 Each bridge run (road ascending, run ascending): as 6.2 with keys (2, road, run, 0), fill `fill_crossing`.
 
+### 6.3a [r2] Pass H: mood hearts
+
+Runs after pass B and before pass W. A **heart** is a `land_mood` row h that is a point row (`radius` ≥ 1), holds at E, and whose source is **not** C6, C7, N2 or N5 (those lie on a dungeon site or a living town, which pass S or the clear rule serve). Its cell c is h's centre (x, y). The heart is an anchor instance when c is clear, `water` at c is 0, and c is not the cell of a site with a `dungeon` row. Hearts are visited ascending h.id. C(A) is built as 6.1 from the rules of anchor `heart`, with the mood source of h for the `sources` filter. Fill f by h's mood: `fill_heart_corrupted`, `fill_heart_enchanted` or `fill_heart_hallowed`. Keys (4, h.id, 0, 0) on streams 174 (K_P), 175 (K_K) and 176 (K_N), as 6.2; skipped when c is taken. The place stores `ref` = h.id, `site` 0, `mood` = h.id (7.1), `event` = h's `event`. No new stream: pass number 4 is a new key space of the existing streams.
+
 ### 6.4 Pass W: the wild
 
 The map is cut into **patches** of `patch_cells` × `patch_cells` cells (the last row and column clipped), index p = py × ⌈N / patch_cells⌉ + px, visited ascending. For each wild rule r of each kind k: Q(r, p) = the clear cells of p meeting r's cell filters (10.3); r qualifies in p when |Q| ≥ r's `min_cells`; its **representative cell** is the cell of Q nearest (squared distance) to (⌊mean x⌋, ⌊mean y⌋) of Q, ties by smaller index. C(p) is built as 6.1 from the qualifying rules, with the gap test at each kind's own representative cell. Fill `fill_wild`; keys (3, p, 0, 0); the place's cell is the chosen rule's representative cell; skipped when that cell is taken.
@@ -181,40 +217,48 @@ The map is cut into **patches** of `patch_cells` × `patch_cells` cells (the las
 
 cap(k) = `world_max` × max(1, N² div 1048576) when `world_max` > 0 (so the same density at 2048 as at 1024), else none.
 
+### 6.5a [r2] Friendly creatures (P-1)
+
+**Friendly** means `temper` 3. The shipped friendly kinds are `unicorn`, `white_stag`, `firebird` and `spring_nymph` (11.1). Every world has **at least `friendly_min` (1) and at most `friendly_max` (2)** places of friendly kinds. `friendly_max` does **not** scale with N (Paul asked for one or two per world at any size); each friendly kind also has `world_max` 1, which scales by 6.5 but is bounded by `friendly_max`.
+
+- **The cap, and which place keeps it.** The cap is applied as candidates are built (6.1): once `friendly_max` friendly places exist, no friendly kind is a candidate anywhere. So the places that keep it are **the first `friendly_max` friendly places made**, in the order of 7.2 (pass S by site id, pass B by road and run, pass H by mood row id, pass W by patch). No place is ever removed.
+- **The floor of one** (no draw): part of 6.6, criterion 0.
+
 ### 6.6 The floor ("no boring worlds", no draw)
 
-After pass W, with P the places made: the world needs |P| ≥ `floor_places`, distinct kinds ≥ `floor_kinds` and places of `temper` other than hostile ≥ `floor_gentle`. While one of the three is short: U = every anchor instance of passes S, B and W (in pass order, then their own order) with no place, and for each its candidate list built as 6.1 at this moment; the floor takes the first (instance, kind) in the order:
+After pass W, with P the places made: the world needs |P| ≥ `floor_places`, distinct kinds ≥ `floor_kinds`, places of `temper` other than hostile ≥ `floor_gentle` and [r2] friendly places ≥ `friendly_min`. While one of the four is short: U = every anchor instance of passes S, B, [r2] H and W (in pass order, then their own order) with no place, and for each its candidate list built as 6.1 at this moment; the floor takes the first (instance, kind) in the order:
 
+0. [r2] while friendly places are short, a friendly kind first, and among friendly candidates the **best-fitting place**: pass H before S before W before B, then larger effective weight, then the instance's own order, then smaller kind id;
 1. while kinds are short, a kind with no place first;
 2. while gentle places are short, a kind whose `temper` is not hostile first;
 3. larger effective weight;
-4. pass S, B, W; then the instance's own order; then smaller kind id.
+4. pass S, B, [r2] H, W; then the instance's own order; then smaller kind id.
 
-It places that kind there with `count` = `group_min`, `floor` 1, no draw, and repeats. When U offers nothing, it stops; `creatures.floor_added` counts the floor's places and `creatures.floor_short_places`, `_kinds`, `_gentle` the shortfalls (0 when met). Every floor place still matches a rule, so it is explained like any other.
+It places that kind there with `count` = `group_min`, `floor` 1, no draw, and repeats. When U offers nothing for a shortage, it stops; `creatures.floor_added` counts the floor's places and `creatures.floor_short_places`, `_kinds`, `_gentle` and [r2] `creatures.friendly_short` the shortfalls (0 when met). Every floor place still matches a rule, so it is explained like any other. The friendly cap of 6.1 holds in the floor too.
 
 ### 6.7 What each place stores (13.1)
 
-`kind`, `role`, `anchor`, `rule` (the matched rule's `seq`), `site` (0 for wild and crossing), `ref` (the road for a crossing, the artifact for a relic anchor, else 0), `region` (the `region` layer at the cell; ≥ 1 by the clear and water rules), (x, y), `count`, `event` (5's column), `mood` (7.1), `floor`.
+`kind`, `role`, `anchor`, `rule` (the matched rule's `seq`), `site` (0 for wild, crossing and [r2] heart), `ref` (the road for a crossing, the artifact for a relic anchor, [r2] the mood row for a heart, else 0), `region` (the `region` layer at the cell; ≥ 1 by the clear and water rules), (x, y), `count`, `event` (5's column), `mood` (7.1), `floor`.
 
 ## 7. Explanation and ordering
 
 ### 7.1 The mood of a place
 
-When the matched rule's `mood` is corrupted, enchanted or hallowed: the smallest id of a `land_mood` row of that mood that holds at E and covers the cell; `blight_core`: the smallest C1 row whose core holds the cell; with a `focus`, the smallest focus row of that source covering the cell. Otherwise 0. For anchor 13 the place's `event` is that row's `event` (0 when `mood` is 0).
+[r2] For a heart place: the heart's row id. Otherwise: when the matched rule's `mood` is corrupted, enchanted or hallowed: the smallest id of a `land_mood` row of that mood that holds at E and covers the cell; `blight_core`: the smallest C1 row whose core holds the cell; with a `focus`, the smallest focus row of that source covering the cell. Otherwise 0. For anchor 13 the place's `event` is that row's `event` (0 when `mood` is 0).
 
 ### 7.2 Row order
 
-Places are numbered in the order they are made (passes S, B, W, then the floor). This is also ascending (pass, instance order) with the floor's rows last.
+Places are numbered in the order they are made (passes S, B, [r2] H, W, then the floor). This is also ascending (pass, instance order) with the floor's rows last.
 
 ## 8. For the runtime, P6-09 and the 3D track
 
 | Who | Reads | How |
 | --- | --- | --- |
-| Runtime: encounters | who lives in a dungeon: the creature tenant or successor, else the dungeon's inhabitant; haunts and wild dwellers by cell; `temper` (a unicorn or a tree warden may be glad news); `count` | `CreatureIndex::occupant_of`, `at_cell`, `kind` |
+| Runtime: encounters | who lives in a dungeon: the creature tenant or successor, else the dungeon's inhabitant; haunts, wild and heart dwellers by cell; `temper` ([r2] the one or two friendly creatures are glad finds; their reason is `creature_kind.quest`); `count` | `CreatureIndex::occupant_of`, `at_cell`, `kind` |
 | Runtime and lore | why it is there: anchor, rule, site, event, mood | `creature_why_text` (14.3) |
 | P6-09 site plans | the occupant of each site, to lay out the place around it | `occupant_of` |
 | 3D track | moods per cell and year, cores (blighted waste: dead ground), foci for motes, the kind of a source for colours and hours | `LandMoodIndex::at_cell`, `mood_covers`, `foci` |
-| Hooks (P6-10) | creature places as hook targets | deferred (25 R-12) |
+| [r2] Runtime: quests | the hook to seek each friendly creature, its giver and reason | `HookIndex`, template T26 (12a) |
 
 The record answers "what lives here, why, and what mood lies on this ground" without replaying history.
 
@@ -228,21 +272,22 @@ Open ids (the TOML key, lower-case ASCII and `_`), **not required** (a data root
 | --- | --- | --- |
 | `name` | string(32, display name grammar) | "Hydra" |
 | `plural` | string(32, the beast plural grammar) | "hydras" |
-| `noun` | string(48, the monster noun grammar) | "a hydra of the deep fen" |
+| `noun` | string(48, the monster noun grammar) | "a hydra of the deep fen"; [r2] must begin with `a `, `an ` or `the ` (14.3 uses it as the subject of a single creature) |
 | `nature` | enum `beast`, `monster`, `undead`, `spirit`, `fey`, `construct`, `warped`, `holy` | codes 1 to 8 |
 | `temper` | enum `hostile`, `wary`, `friendly` | codes 1 to 3; not every creature is an enemy |
 | `might` | int(1, 10000000) | for the runtime; reported |
 | `group_min`, `group_max` | int(1, 64) each | how many dwell together |
 | `world_max` | int(0, 64), optional, default 0 | cap per 1024² cells (6.5); 0 none |
+| [r2] `quest` | enum `none`, `blessing`, `cure`, `guide`, `token`, optional, default `none` | codes 0 to 4: why a quest seeks it (12a.3) |
 | `places` | array(1, 8) of rule records (10.2) | where it dwells |
 
-Data checks (kind check `creature_values`; all failing messages joined by `; `, P6-04 L-S4's form): `group_min <a> is above group_max <b>`; per rule (10.4).
+Data checks (kind check `creature_values`; all failing messages joined by `; `, P6-04 L-S4's form): `group_min <a> is above group_max <b>`; [r2] `noun must begin with a, an or the`; [r2] `quest needs temper friendly`; [r2] `a friendly kind needs a quest`; per rule (10.4).
 
 ## 10. Rules
 
 ### 10.1 Anchor words
 
-`battlefield`, `barrow`, `tomb`, `fortress`, `mine`, `lair`, `den`, `temple`, `shrine`, `sanctum`, `tower`, `relic`, `wild`, `crossing` (codes 1 to 14, 5).
+`battlefield`, `barrow`, `tomb`, `fortress`, `mine`, `lair`, `den`, `temple`, `shrine`, `sanctum`, `tower`, `relic`, `wild`, `crossing`, [r2] `heart` (codes 1 to 15, 5).
 
 ### 10.2 Rule record
 
@@ -262,37 +307,42 @@ Data checks (kind check `creature_values`; all failing messages joined by `; `, 
 | `prize` | array(0, 11) of `arms`, `armour`, `regalia`, `relic`, `staff`, `coin`, `jewels`, `plate`, `ore`, `offerings`, `hoard` | the site's prize classes include one |
 | `strength_min` | int(0, 1000000000), default 0 | the anchor's strength (5) ≥ |
 | `min_cells` | int(1, 16384), default 64 | `wild` only: qualifying cells in the patch (6.4) |
+| [r2] `sources` | array(0, 26) of source keys (below) | `heart` only: the heart's mood source is listed |
 
-The cell filters are `biomes`, `height_*`, `rock`, `timber_min`, `water`, `mood`, `focus`; they apply at the anchor's cell for every anchor.
+[r2] Source keys, codes 1 to 26 of 4.1 in order: `blight`, `horror_land`, `dark_sanctum`, `hold_lost`, `cursed_relic`, `cursed_relic_rest`, `restless_dead`, `fae_wood`, `fae_town`, `fae_refuge`, `tower`, `fair_relic`, `ring`, `grove`, `spring`, `sacred_shrine`, `old_temple`, `blessing`, `dark_sack`, `butcher_field`, `overrun`, `dark_temple`, `profane_shrine`, `curse`, `dark_court`, `lingering_evil`.
+
+The cell filters are `biomes`, `height_*`, `rock`, `timber_min`, `water`, `mood`, `focus`; they apply at the anchor's cell for every anchor ([r2] at the heart's centre for anchor 15).
 
 ### 10.3 Filters as stored (`creature_rule`, 13.3)
 
-`biomes` a mask, bit b for biome code b (codes 1 to 62); `rock` a mask, bit (character code + 1); `water` 0 any … 5 coast; `mood` 0 any, 1 none, 2 corrupted, 3 enchanted, 4 hallowed, 5 blight_core; `focus` 0 any, 1 ring, 2 grove, 3 spring; `camp` 0 any, 1 good, 2 neutral, 3 evil, 4 not_evil; `profane` 0 any, 1 no, 2 yes; `prize` a mask, bit c for class c (5). Defaults resolved (a wild rule stores `water` 1).
+`biomes` a mask, bit b for biome code b (codes 1 to 62); `rock` a mask, bit (character code + 1); `water` 0 any … 5 coast; `mood` 0 any, 1 none, 2 corrupted, 3 enchanted, 4 hallowed, 5 blight_core; `focus` 0 any, 1 ring, 2 grove, 3 spring; `camp` 0 any, 1 good, 2 neutral, 3 evil, 4 not_evil; `profane` 0 any, 1 no, 2 yes; `prize` a mask, bit c for class c (5); [r2] `sources` a mask, bit s for source code s (0 = no condition). Defaults resolved (a wild rule stores `water` 1).
 
 ### 10.4 Rule checks (messages prefixed `places[<i>]: `)
 
-`height_min <a> is above height_max <b>`; `biome <key> is not a biome`; `biome <key> has code <c> above 62`; `focus needs mood enchanted`; `prize needs a dungeon anchor` (anchors 2 to 8, 10, 12; at 2, 3 and 8 it matches only sites with a dungeon row); `camp needs a temple, shrine, sanctum or relic anchor`; `profane needs a shrine anchor`; `strength_min needs a battlefield, barrow or mine anchor`; `min_cells needs the wild anchor`; `two rules of one anchor with the same filters`.
+`height_min <a> is above height_max <b>`; `biome <key> is not a biome`; `biome <key> has code <c> above 62`; `focus needs mood enchanted`; `prize needs a dungeon anchor` (anchors 2 to 8, 10, 12; at 2, 3 and 8 it matches only sites with a dungeon row); `camp needs a temple, shrine, sanctum or relic anchor`; `profane needs a shrine anchor`; `strength_min needs a battlefield, barrow or mine anchor`; `min_cells needs the wild anchor`; [r2] `sources needs the heart anchor`; [r2] `source <key> is not a source`; `two rules of one anchor with the same filters`.
 
-## 11. Shipped roster (27 kinds) and tuning
+## 11. Shipped roster ([r2] 29 kinds) and tuning
 
 ### 11.1 Roster
 
-Places as rules (`;` separates rules; w weight; filters in brackets). Biome groups: **wood** = `temperate_forest`, `wet_woodland`; **fen** = `fen`, `marsh`.
+Places as rules (`;` separates rules; w weight; filters in brackets). Biome groups: **wood** = `temperate_forest`, `wet_woodland`; **fen** = `fen`, `marsh`. [r2] The table is the shipped data after r2; 11.1a lists every change from r1 exactly.
 
-| Key, name | Nature, temper, might, group, cap | Places | Why |
+| Key, name | Nature, temper, might, group, cap, [r2] quest | Places | Why |
 | --- | --- | --- | --- |
-| `barrow_wight` Barrow wight | undead, hostile, 600, 1–3 | barrow w600 [strength_min 400]; tomb w300 | the old dead of great battles and old graves |
-| `ghoul` Ghoul | monster, hostile, 400, 3–8 | battlefield w500 [strength_min 1000]; fortress w300; barrow w200 | corpse-eaters where many fell |
+| `barrow_wight` Barrow wight | undead, hostile, 600, 1–3, [r2] cap 5 | barrow w600 [strength_min 400]; tomb [r2] w150 | the old dead of great battles and old graves |
+| `ghoul` Ghoul | monster, hostile, 400, 3–8, [r2] cap 6 | battlefield w500 [strength_min 1000]; fortress w300; barrow w200 | corpse-eaters where many fell |
 | `carrion_crow` Great carrion crow | beast, wary, 80, 6–20 | battlefield w800 [strength_min 200]; fortress w100 | birds grown too large on the dead |
-| `walking_thorn` Walking thorn | warped, hostile, 900, 1–4 | wild w600 [mood corrupted, biomes wood heath, min_cells 16]; sanctum w200 [camp evil] | trees twisted by evil that walk |
-| `blight_hound` Blight hound | warped, hostile, 500, 3–6 | wild w800 [mood blight_core, min_cells 8]; wild w300 [mood corrupted, min_cells 16]; den w400 [mood corrupted]; lair w200 [mood corrupted] | beasts warped by the blight |
-| `tree_warden` Tree warden | spirit, wary, 3000, 1 | wild w500 [mood enchanted, biomes wood]; wild w200 [biomes wood, timber_min 200, min_cells 400] | old forests, faerie ones above all |
-| `unicorn` Unicorn | fey, friendly, 1500, 1, cap 2 | wild w600 [mood enchanted, focus grove, min_cells 1]; wild w150 [mood hallowed, biomes wood, min_cells 4] | the heart of an enchanted wood |
-| `white_stag` White stag | fey, friendly, 300, 1, cap 1 | wild w400 [mood enchanted, min_cells 16]; wild w100 [biomes wood, timber_min 200, min_cells 256] | the one white stag of the world's oldest wood |
-| `wisp` Wisp | spirit, wary, 50, 2–6 | wild w500 [biomes fen, min_cells 64]; wild w400 [mood enchanted, focus spring, min_cells 1]; crossing w200 [biomes fen] | lights over fen water |
+| `walking_thorn` Walking thorn | warped, hostile, 900, 1–4 | wild w600 [mood corrupted, biomes wood heath, min_cells [r2] 8]; sanctum w200 [camp evil]; [r2] heart w700 [mood corrupted, biomes wood heath] | trees twisted by evil that walk |
+| `blight_hound` Blight hound | warped, hostile, 500, 3–6 | wild w800 [mood blight_core, min_cells 8]; wild w300 [mood corrupted, min_cells 16]; den w400 [mood corrupted]; lair w200 [mood corrupted]; [r2] heart w800 [mood blight_core]; [r2] heart w300 [mood corrupted] | beasts warped by the blight |
+| `tree_warden` Tree warden | spirit, wary, 3000, 1, [r2] cap 6 | [r2] heart w500 [mood enchanted, focus grove]; [r2] heart w400 [mood enchanted, focus ring]; wild w200 [biomes wood, timber_min 200, min_cells 400] | old forests, faerie ones above all |
+| `unicorn` Unicorn | fey, friendly, 1500, 1, cap [r2] 1, [r2] cure | [r2] heart w600 [mood enchanted, focus grove]; [r2] heart w300 [mood hallowed, biomes wood]; [r2] wild w100 [mood enchanted, biomes wood, min_cells 64] | the heart of an enchanted wood |
+| `white_stag` White stag | fey, friendly, 300, 1, cap 1, [r2] guide | wild [r2] w200 [mood enchanted, min_cells 16]; wild w100 [biomes wood, timber_min 200, min_cells 256]; [r2] heart w300 [mood enchanted, focus ring] | the one white stag of the world's oldest wood |
+| [r2] `firebird` Firebird | holy, friendly, 1200, 1, cap 1, blessing | heart w500 [mood hallowed, sources sacred_shrine old_temple]; shrine w300 [camp good, profane no]; wild w100 [mood hallowed, min_cells 4] | a bird of the god's fire on hallowed ground |
+| [r2] `spring_nymph` Spring nymph | fey, friendly, 400, 1, cap 1, token | heart w500 [mood enchanted, focus spring]; wild w100 [water lake_shore, biomes wood, min_cells 8] | the keeper of a hidden spring |
+| `wisp` Wisp | spirit, wary, 50, 2–6 | wild w500 [biomes fen, min_cells 64]; [r2] heart w500 [mood enchanted, focus spring]; crossing w200 [biomes fen] | lights over fen water |
 | `hydra` Hydra | monster, hostile, 4000, 1, cap 2 | wild w300 [biomes fen, min_cells 512]; lair w400 [biomes fen] | great fens |
 | `fen_hag` Fen hag | monster, hostile, 1200, 1–3 | wild w400 [biomes fen wet_woodland, min_cells 128]; sanctum w200 [biomes fen wet_woodland]; fortress w200 [biomes fen] | hags of the fens |
-| `drowned_dead` Drowned dead | undead, hostile, 500, 3–8 | crossing w600; battlefield w400 [biomes fen, strength_min 500] | those lost at a broken bridge or in a fen battle |
+| `drowned_dead` Drowned dead | undead, hostile, 500, 3–8, [r2] cap 4 | crossing w600; battlefield [r2] w200 [biomes fen, strength_min 500] | those lost at a broken bridge or in a fen battle |
 | `griffin` Griffin | beast, wary, 1800, 1–3 | wild w500 [height_min 450, rock buttress bare jointed, min_cells 32]; lair w500 [height_min 350] | eyries on high crags |
 | `roc` Roc | beast, hostile, 5000, 1, cap 2 | wild w400 [height_min 650, min_cells 16]; lair w300 [height_min 550] | the highest peaks |
 | `basilisk` Basilisk | monster, hostile, 2000, 1 | wild w400 [height_min 300, rock scree pavement bare, min_cells 32]; mine w300 [strength_min 2] | stone-skinned, on bare high rock and in deep mines |
@@ -303,13 +353,45 @@ Places as rules (`;` separates rules; w weight; filters in brackets). Biome grou
 | `animated_armour` Animated armour | construct, hostile, 1000, 2–6 | fortress w500 [prize arms armour regalia]; tower w300; tomb w300 [prize arms armour] | arms that keep their watch |
 | `misbegotten` Misbegotten | warped, hostile, 700, 1–4 | tower w400 | a caster's failed experiments |
 | `gargoyle` Gargoyle | construct, hostile, 1200, 2–4 | temple w700; sanctum w300 [camp not_evil]; shrine w200 [profane yes] | stone guardians of fallen temples |
-| `forsaken_warden` Forsaken warden | holy, wary, 2500, 1 | temple w500 [camp not_evil, prize relic offerings]; shrine w400 [camp good, profane no]; wild w100 [mood hallowed, min_cells 4] | a guardian the god left behind |
-| `relic_thrall` Relic thrall | warped, hostile, 800, 2–6 | relic w1000 | creatures slowly changed by an evil relic |
+| `forsaken_warden` Forsaken warden | holy, wary, 2500, 1 | temple w500 [camp not_evil, prize relic offerings]; shrine w400 [camp good, profane no]; [r2] heart w600 [mood hallowed, sources sacred_shrine old_temple] | a guardian the god left behind |
+| `relic_thrall` Relic thrall | warped, hostile, 800, 2–6 | relic w1000; [r2] heart w800 [mood corrupted, sources cursed_relic] | creatures slowly changed by an evil relic |
 | `deep_crawler` Deep crawler | monster, hostile, 900, 2–5 | mine w600 | what moves into an empty mine |
-| `great_bat` Great bat | beast, wary, 60, 8–30 | mine w400; lair w200; wild w100 [rock buttress jointed, min_cells 64] | caves and crags |
-| `shade` Shade | spirit, hostile, 700, 1–3 | sanctum w600 [camp evil]; fortress w200 [mood corrupted]; wild w100 [mood corrupted, min_cells 16] | dark sanctums and corrupted ruins |
+| `great_bat` Great bat | beast, wary, 60, [r2] 4–12 | mine w400; lair w200; wild w100 [rock buttress jointed, min_cells 64] | caves and crags |
+| `shade` Shade | spirit, hostile, 700, 1–3 | sanctum w600 [camp evil]; fortress w200 [mood corrupted]; wild w100 [mood corrupted, min_cells 16]; [r2] heart w600 [mood corrupted, sources dark_sanctum dark_temple profane_shrine curse dark_court]; [r2] heart w300 [mood corrupted] | dark sanctums and corrupted ruins |
 
-Two of 27 are undead; nine are not hostile. Names, plurals and nouns are data and may change without touching a rule (Q-P6-08a-1). The `noun` of each is written by the engineer within the grammar ("a hydra of the deep fen", "the drowned dead of the old crossing", …).
+[r2] Two of 29 are undead (both capped); four are friendly, seven wary. Names, plurals and nouns are data and may change without touching a rule (Q-P6-08a-1). The `noun` of each is written by the engineer within the grammar and [r2] begins with an article.
+
+### 11.1a [r2] Data changes from r1 (the engineer applies exactly; the calibration may then move only the values marked † within the bound given)
+
+| Kind | Field | r1 | r2 | Bound † |
+| --- | --- | --- | --- | --- |
+| `barrow_wight` | `world_max` | 0 | 5 | † 3 to 8 |
+| `barrow_wight` | `places[2]` (tomb) `weight` | 300 | 150 | † 50 to 300 |
+| `drowned_dead` | `world_max` | 0 | 4 | † 3 to 6 |
+| `drowned_dead` | `places[2]` (battlefield) `weight` | 400 | 200 | |
+| `ghoul` | `world_max` | 0 | 6 | † 4 to 10 |
+| `great_bat` | `group_min`, `group_max` | 8, 30 | 4, 12 | |
+| `animated_armour` | `plural` | `animated armours` | `suits of animated armour` | |
+| `tree_warden` | `world_max` | 0 | 6 | † 4 to 10 |
+| `tree_warden` | `places[1]` | wild w500 [mood enchanted, biomes wood] | heart w500 [mood enchanted, focus grove] | |
+| `tree_warden` | `places[2]` | wild w200 [biomes wood, timber_min 200, min_cells 400] | heart w400 [mood enchanted, focus ring] | |
+| `tree_warden` | `places[3]` | — | wild w200 [biomes wood, timber_min 200, min_cells 400] (r1's `places[2]`) | |
+| `unicorn` | `world_max` | 2 | 1 | |
+| `unicorn` | `quest` | — | `cure` | |
+| `unicorn` | `places` | wild w600 [mood enchanted, focus grove, min_cells 1]; wild w150 [mood hallowed, biomes wood, min_cells 4] | heart w600 [mood enchanted, focus grove]; heart w300 [mood hallowed, biomes wood]; wild w100 [mood enchanted, biomes wood, min_cells 64] | † weights 50 to 1000 |
+| `white_stag` | `quest` | — | `guide` | |
+| `white_stag` | `places[1]` `weight` | 400 | 200 | † 50 to 600 |
+| `white_stag` | `places[3]` | — | heart w300 [mood enchanted, focus ring] | † 50 to 1000 |
+| `wisp` | `places[2]` | wild w400 [mood enchanted, focus spring, min_cells 1] | heart w500 [mood enchanted, focus spring] | |
+| `forsaken_warden` | `places[3]` | wild w100 [mood hallowed, min_cells 4] | heart w600 [mood hallowed, sources sacred_shrine old_temple] | † 300 to 1000 |
+| `walking_thorn` | `places[1]` `min_cells` | 16 | 8 | |
+| `walking_thorn` | `places[3]` | — | heart w700 [mood corrupted, biomes wood heath] | † 300 to 1000 |
+| `blight_hound` | `places[5]`, `places[6]` | — | heart w800 [mood blight_core]; heart w300 [mood corrupted] | † second 100 to 600 |
+| `shade` | `places[4]`, `places[5]` | — | heart w600 [mood corrupted, sources dark_sanctum dark_temple profane_shrine curse dark_court]; heart w300 [mood corrupted] | † second 100 to 600 |
+| `relic_thrall` | `places[2]` | — | heart w800 [mood corrupted, sources cursed_relic] | |
+| `firebird` (new file) | all | — | as 11.1; `noun` "a firebird of the hallowed ground", `plural` "firebirds" | † weights 50 to 1000 |
+| `spring_nymph` (new file) | all | — | as 11.1; `noun` "a nymph of the hidden spring", `plural` "spring nymphs" | † weights 50 to 1000 |
+| every kind | `noun` | as shipped | unchanged; each already begins with `a ` | |
 
 ### 11.2 Tuning `derive.moods` (`game/data/derive/moods.toml`; all required, in this order; `MoodsTuning{}` equals the file)
 
@@ -333,10 +415,15 @@ Two of 27 are undead; nine are not hostile. Names, plurals and nouns are data an
 | `ring_rise_mm` | int(0, 100000) | 1500 | F1 |
 | `shrine_radius` | int(1, 64) | 6 | H1 |
 | `temple_years` | int(1, 12000) | 300 | H2 |
-| `temple_base`, `temple_unit`, `temple_max` | as N2's | 4, 100, 12 | H2 radius by span |
+| `temple_base`, `temple_unit`, `temple_max` | as N2's | 4, 100, 12 | H2 and [r2] C11 radius by span |
 | `bless_radius` | int(1, 64) | 6 | H3 |
+| [r2] `dark_temple_years` | int(1, 12000) | 300 | C11 († 100 to 600) |
+| [r2] `profane_radius` | int(1, 64) | 5 | C12 |
+| [r2] `curse_radius` | int(1, 64) | 6 | C13 |
+| [r2] `court_radius` | int(1, 64) | 4 | C14 |
+| [r2] `corrupt_floor` | int(0, 64) | 3 | 4.8 (P-2; not moved by calibration) |
 
-28 fields. Data check `moods_radii`: `fae_town_base <a> is above fae_town_max <b>`, `temple_base …`, and `blight_core_permille_1 <a> is above blight_core_permille_2 <b>`, `_2` above `_3`.
+[L-1, r2] 31 fields. Data check `moods_radii`: `fae_town_base <a> is above fae_town_max <b>`, `temple_base …`, and `blight_core_permille_1 <a> is above blight_core_permille_2 <b>`, `_2` above `_3`. [audit A3, as built] The readers refuse meta that fails `moods_radii` as `meta_value_invalid`.
 
 ### 11.3 Tuning `derive.creatures` (`game/data/derive/creatures.toml`)
 
@@ -345,16 +432,18 @@ Two of 27 are undead; nine are not hostile. Names, plurals and nouns are data an
 | `patch_cells` | int(8, 128) | 32 | 512 m patches |
 | `town_clear_cells` | int(0, 256) | 16 | clear cells (2) |
 | `kind_gap_cells` | int(0, 1024) | 24 | 6.1 |
-| `fill_battlefield`, `fill_barrow`, `fill_tomb`, `fill_fortress`, `fill_mine`, `fill_lair`, `fill_den`, `fill_temple`, `fill_shrine`, `fill_sanctum`, `fill_tower`, `fill_crossing`, `fill_wild` | int(0, 1000) each | 150, 400, 600, 500, 700, 700, 1000, 600, 300, 600, 700, 300, 60 | per mille, 6.2 to 6.4 |
+| `fill_battlefield`, `fill_barrow`, `fill_tomb`, `fill_fortress`, `fill_mine`, `fill_lair`, `fill_den`, `fill_temple`, `fill_shrine`, `fill_sanctum`, `fill_tower`, `fill_crossing`, `fill_wild` | int(0, 1000) each | 150, [r2] 300 (r1 400), 600, 500, [r2] 900 (r1 700), [r2] 850 (r1 700), 1000, 600, 300, 600, 700, 300, 60 | per mille, 6.2 to 6.4; † barrow 200 to 400, mine 700 to 1000, lair 700 to 1000, wild 40 to 100 |
 | `successor_permille` | int(0, 1000) | 600 | role 2 chance |
 | `prize_fit_permille` | int(1000, 10000) | 3000 | 6.1 |
-| `new_kind_permille` | int(1000, 10000) | 2000 | 6.1 |
+| `new_kind_permille` | int(1000, 10000) | 2000 | 6.1 († 1500 to 4000) |
 | `river_class_min` | int(1, 15) | 3 | `water` river |
 | `lake_cells_min` | int(1, 1000000) | 64 | `water` lake, lake_shore |
 | `bridge_river_class` | int(1, 15) | 4 | 5.1 |
 | `floor_places`, `floor_kinds`, `floor_gentle` | int(0, 1000), int(0, 64), int(0, 64) | 12, 6, 1 | 6.6 |
+| [r2] `fill_heart_corrupted`, `fill_heart_enchanted`, `fill_heart_hallowed` | int(0, 1000) each | 700, 450, 700 | 6.3a († each 300 to 1000) |
+| [r2] `friendly_min`, `friendly_max` | int(0, 64) each | 1, 2 | 6.5a (P-1; not moved by calibration) |
 
-27 fields. All shipped values are first proposals; calibration (21) may move the `fill_*`, `successor_permille` and the mood years once.
+[L-1, r2] 30 fields. [r2] Data check `creatures_friendly`: `friendly_min <a> is above friendly_max <b>`. Calibration (21) may move only the † values, within their bounds.
 
 Both ids are required in every data root that has the kind `derive` (the test roots `geo`, `geo-small`, `worldgen/tests/data/routes`, `sites`, `marks`, `prizes`, … gain the shipped files; `worldgen/tests/data/creatures` the fixture of 23.4). Loader messages as P6-04 10.
 
@@ -365,38 +454,77 @@ Both ids are required in every data root that has the kind `derive` (the test ro
 | # | Name | Key (w0, a, b, k) | Section |
 | --- | --- | --- | --- |
 | 173 | `derive.moods.focus` (K_F) | (1, region, j, 0) | 4.4 |
-| 174 | `derive.creatures.fill` (K_P) | (1, site, 0, 0), (2, road, run, 0), (3, patch, 0, 0) | 6.2 to 6.4 |
+| 174 | `derive.creatures.fill` (K_P) | (1, site, 0, 0), (2, road, run, 0), (3, patch, 0, 0), [r2] (4, mood row, 0, 0) | 6.2 to 6.4 |
 | 175 | `derive.creatures.kind` (K_K) | the same keys | 6.2 |
 | 176 | `derive.creatures.count` (K_N) | the same keys | 6.2 |
 
-Appended to the registry (176 streams). Keyed only; no earlier draw moves.
+Appended to the registry (176 streams). Keyed only; no earlier draw moves. [r2] The corrupted floor, the friendly cap and floor and T26 draw nothing.
+
+## 12a. [r2] Quest template T26 `creature_sought` (P-1: "a quest reason to seek them")
+
+### 12a.1 Stage order
+
+`hooks` moves to run last, after `creatures` (3). Its inputs gain `creature_kind` and `creature_place` (committed rows). It reads no table of `rock`, `plans` or `moods`, so **every row of templates 1 to 25, every chronicle and every meta key of 0.56.0 is unchanged**; T26 is computed **after the floor of P6-07 7.2** and is not counted in its n or K, in `hooks.floor_added`, `hooks.floor_short` or `hooks.variety_short`. Rows sort by template first (P6-07 9.2), so T26 rows take the ids after every 0.56.0 row.
+
+### 12a.2 The template (P6-07 6 form)
+
+| # | key | class | form | target | params (seq: key, type) | shipped cap |
+| --- | --- | --- | --- | --- | --- | --- |
+| 26 | `creature_sought` | R (1) | find | creature place **13** | 1 kind 0; 2 reason 0; 3 mood 0; 4 site 9 | 2 |
+
+- **Type 13** `creature place` (`creature_place.id`) is a new stage-only entity type, beside 11 road and 12 chronicle (P6-07 5.1).
+- **Source**: `creature_place` rows p, ascending id, whose kind has `temper` friendly.
+- **Condition at E**: none beyond the row (a place is a fact at E).
+- **Giver**: N(p's cell, 0), the nearest standing town (P6-07 2), with `fallback` 0; N = 0: dropped, `hooks.skipped` +1.
+- **Target** (13, p.id). **Place**: p's site when p.`site` ≠ 0 (P6-07 5.3's site form), else p's (`region`, `x`, `y`) with `site` 0 and `settlement` 0.
+- **Event**: p.`event` when ≠ 0, else the giver's `founding_event` (a wild place on a rule with no mood has `event` 0; the giver's town then remembers the tale). `year` = that event's year.
+- **Params**: kind = p.`kind`; reason = the kind's `quest` code (12a.3); mood = p.`mood`; site = p.`site`.
+- **Rank**: p.id. Cap from data; `hooks.capped` counts rows past it (none while `friendly_max` ≤ cap).
+- **Left to the runtime**: who asks, the trial on the way, what the creature gives.
+
+### 12a.3 Reasons (data field `quest`; Q-P6-08a-6)
+
+| Code | Word | Kind | Reason (one line) |
+| --- | --- | --- | --- |
+| 1 | `blessing` | firebird | a feather from its fire blesses its bearer and wards off the dead for a season |
+| 2 | `cure` | unicorn | the touch of its horn cures a wasting sickness, plague or blight-rot, that no healer can |
+| 3 | `guide` | white stag | who follows it is led to a place long lost (the runtime picks one of the world's lost relics or ruins) |
+| 4 | `token` | spring nymph | a token from her spring is honoured by the faerie folk and opens the veil to its bearer |
+
+### 12a.4 Data, readers and report
+
+- **Data**: `game/data/quest_hooks/creature_sought.toml` (`number` 26, `title` "A creature to seek", `form` "find", `cap` 2). Every data root that holds a copy of `quest_hooks/` (`geo`, `geo-small`, `ferry`, `worldgen/tests/data/hooks`) gains the file (a compiled template without a file is a data error, P6-07 8.1). `floor_templates` stays int(0, 25).
+- **Rows**: `quest_template` gains row 26 and `quest_template_param` its four rows; `quest_hook` gains one row per friendly place (1 or 2), `quest_hook_param` four per row. No other row of the four tables moves.
+- **Reader checks** (P6-07 12, amended): H2 expects templates 1 to **26**; H4 resolves type 13 against `creature_place` and requires the hook's cell to be the place's (site cell when `site` ≠ 0); H6 for T26: the target is a place of a friendly kind; H8 recomputes T26 after the floor. `HookIndex::load` reads `creature_kind` and `creature_place` (rows, not `CreatureIndex`).
+- **World report** `[quest_hooks]` (P6-07 13): `templates` 26; `by_template` gains a 26th field; `hooks`, `templates_present`, `by_class` (ready), `givers` (settlement) and `dungeons_hooked` (when a friendly place is at a dungeon site; firebird at a shrine is not) may move; no other line.
+- **Viewer**: the Hooks tab lists T26 with its data title; a type-13 target links to the place's cell.
 
 ## 13. Schema 33
 
 ### 13.1 DDL (hard rule 7)
 
-Every table of schema 32 unchanged. Four tables, created last, in this order:
+Every table of schema 32 unchanged. Four tables, created last, in this order ([r2] two columns added inside schema 33, marked; the stage is unmerged, so no version bump):
 
 ```sql
 CREATE TABLE land_mood (id INTEGER PRIMARY KEY, mood INTEGER NOT NULL, source INTEGER NOT NULL, parent INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, radius INTEGER NOT NULL, core INTEGER NOT NULL, ground INTEGER NOT NULL, from_year INTEGER NOT NULL, to_year INTEGER, event INTEGER NOT NULL, cause INTEGER NOT NULL, strength INTEGER NOT NULL) STRICT
-CREATE TABLE creature_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, plural TEXT NOT NULL, noun TEXT NOT NULL, nature INTEGER NOT NULL, temper INTEGER NOT NULL, might INTEGER NOT NULL, group_min INTEGER NOT NULL, group_max INTEGER NOT NULL, world_max INTEGER NOT NULL) STRICT
-CREATE TABLE creature_rule (kind INTEGER NOT NULL, seq INTEGER NOT NULL, anchor INTEGER NOT NULL, weight INTEGER NOT NULL, biomes INTEGER NOT NULL, height_min INTEGER NOT NULL, height_max INTEGER NOT NULL, rock INTEGER NOT NULL, timber_min INTEGER NOT NULL, water INTEGER NOT NULL, mood INTEGER NOT NULL, focus INTEGER NOT NULL, camp INTEGER NOT NULL, profane INTEGER NOT NULL, prize INTEGER NOT NULL, strength_min INTEGER NOT NULL, min_cells INTEGER NOT NULL, PRIMARY KEY (kind, seq)) STRICT, WITHOUT ROWID
+CREATE TABLE creature_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, plural TEXT NOT NULL, noun TEXT NOT NULL, nature INTEGER NOT NULL, temper INTEGER NOT NULL, might INTEGER NOT NULL, group_min INTEGER NOT NULL, group_max INTEGER NOT NULL, world_max INTEGER NOT NULL, quest INTEGER NOT NULL) STRICT
+CREATE TABLE creature_rule (kind INTEGER NOT NULL, seq INTEGER NOT NULL, anchor INTEGER NOT NULL, weight INTEGER NOT NULL, biomes INTEGER NOT NULL, height_min INTEGER NOT NULL, height_max INTEGER NOT NULL, rock INTEGER NOT NULL, timber_min INTEGER NOT NULL, water INTEGER NOT NULL, mood INTEGER NOT NULL, focus INTEGER NOT NULL, camp INTEGER NOT NULL, profane INTEGER NOT NULL, prize INTEGER NOT NULL, strength_min INTEGER NOT NULL, min_cells INTEGER NOT NULL, sources INTEGER NOT NULL, PRIMARY KEY (kind, seq)) STRICT, WITHOUT ROWID
 CREATE TABLE creature_place (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, role INTEGER NOT NULL, anchor INTEGER NOT NULL, rule INTEGER NOT NULL, site INTEGER NOT NULL, ref INTEGER NOT NULL, region INTEGER NOT NULL, x INTEGER NOT NULL, y INTEGER NOT NULL, count INTEGER NOT NULL, event INTEGER NOT NULL, mood INTEGER NOT NULL, floor INTEGER NOT NULL) STRICT
 ```
 
-Row order: `land_mood` ascending id (4.6); `creature_kind` ids 1 … n in ascending byte order of `key`; `creature_rule` ascending (`kind`, `seq`), `seq` 1 … the rule's 1-based place in `places`; `creature_place` ascending id (7.2). Empty in a world without the stage that writes them (`land_mood`: `moods`; the other three: `creatures`). The empty world grows by four pages. `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 33; readers refuse 32. `schema.md` gains the DDL, codes and a changelog row (P6-05's missing `land_mark` DDL may be added in the same edit).
+[r2] New columns: `creature_kind.quest` (last), `creature_rule.sources` (last). Row order: `land_mood` ascending id (4.6); `creature_kind` ids 1 … n in ascending byte order of `key`; `creature_rule` ascending (`kind`, `seq`), `seq` 1 … the rule's 1-based place in `places`; `creature_place` ascending id (7.2). Empty in a world without the stage that writes them (`land_mood`: `moods`; the other three: `creatures`). The empty world grows by four pages. `SCHEMA_VERSION`, `PRAGMA user_version`, `meta.schema_version` 33; readers refuse 32. `schema.md` gains the DDL, codes and a changelog row (P6-05's missing `land_mark` DDL may be added in the same edit).
 
 ### 13.2 Codes
 
-`land_mood.mood` 1 to 3; `source` 1 to 18 (4.1); `ground` 0, 1; `radius` 0 to 128; `core` 0 to `radius`. `creature_kind.nature` 1 beast … 8 holy; `temper` 1 hostile, 2 wary, 3 friendly. `creature_place.role` 1 tenant, 2 successor, 3 haunt, 4 wild, 5 crossing; `anchor` 1 to 14; `floor` 0, 1. No code of an existing column changes.
+`land_mood.mood` 1 to 3; `source` 1 to [r2] 26 (4.1); `ground` 0, 1; `radius` 0 to 128; `core` 0 to `radius`. `creature_kind.nature` 1 beast … 8 holy; `temper` 1 hostile, 2 wary, 3 friendly; [r2] `quest` 0 none, 1 blessing, 2 cure, 3 guide, 4 token. `creature_rule.sources` [r2] a mask of bits 1 to 26. `creature_place.role` 1 tenant, 2 successor, 3 haunt, 4 wild, 5 crossing, [r2] 6 heart; `anchor` 1 to [r2] 15; `floor` 0, 1. [r2] `quest_hook.target_type` and `quest_template.target_type` may hold 13 (creature place). No code of an existing column changes otherwise.
 
 ### 13.3 Meta keys
 
-`moods.<field>` for the 28 fields of 11.2, `moods.foci_short`, `moods.bless_unplaced` (30 keys, in every world that ran `moods`); `creatures.<field>` for the 27 fields of 11.3, `creatures.floor_added`, `creatures.floor_short_places`, `creatures.floor_short_kinds`, `creatures.floor_short_gentle` (31 keys, in every world that ran `creatures`). Canonical decimal, in key order; missing or not canonical is `meta_value_invalid`. The reader recomputes from them and the stored rule rows.
+[L-1, r2] `moods.<field>` for the 31 fields of 11.2, `moods.foci_short`, `moods.bless_unplaced`, [r2] `moods.curse_unplaced`, `moods.court_unplaced`, `moods.corrupt_floor_added`, `moods.corrupt_floor_short` (37 keys, in every world that ran `moods`); `creatures.<field>` for the 30 fields of 11.3, `creatures.floor_added`, `creatures.floor_short_places`, `creatures.floor_short_kinds`, `creatures.floor_short_gentle`, [r2] `creatures.friendly_short` (35 keys, in every world that ran `creatures`). Canonical decimal, in key order; missing or not canonical is `meta_value_invalid`. The reader recomputes from them and the stored rule rows. [r2] The hooks meta keys are unchanged (T26's cap is data).
 
 ### 13.4 `hash --detail` lines that move
 
-Against 0.56.0 on the same seed: `file`, `schema`, `table meta`, and the four new `table` lines. **No other line moves** (`dungeon`, `dungeon_prize`, `derived_site`, `site_layout`, `event_site`, `land_mark`, `road`, the plan tables, `quest_hook`, every layer, every history table). Both history reports differ only in `generator_version`.
+Against 0.56.0 on the same seed: `file`, `schema`, `table meta`, the four new `table` lines and [r2] `table quest_template`, `table quest_template_param`, `table quest_hook`, `table quest_hook_param` (T26 rows appended; 12a.1). **No other line moves** (`dungeon`, `dungeon_prize`, `derived_site`, `site_layout`, `event_site`, `land_mark`, `road`, the plan tables, `chronicle`, every layer, every history table). Both history reports differ only in `generator_version`. [r2] A row test (23.2 item 7) compares the 0.56.0 rows of the four hooks tables with templates 1 to 25 against the new world's.
 
 ## 14. Readers
 
@@ -426,7 +554,10 @@ bool mood_core_covers(const LandMoodRow&, std::int32_t x, std::int32_t y);
 std::string_view mood_word(int);          // "corrupted", "enchanted", "hallowed"
 std::string_view mood_source_word(int);   // "blight", "horror's land", "dark sanctum", "hold lost", "cursed relic", "cursed relic at rest",
                                           // "restless dead", "fae wood", "fae town", "fae refuge", "tower", "relic at rest",
-                                          // "ring", "grove", "spring", "sacred shrine", "old temple", "blessing"
+                                          // "ring", "grove", "spring", "sacred shrine", "old temple", "blessing",
+                                          // [r2] "dark sack", "butcher's field", "overrun", "dark temple", "profane shrine",
+                                          // "curse", "dark court", "lingering evil"
+std::string_view mood_source_key(int);    // [r2] the data keys of 10.2
 ```
 
 Sorted vectors and a bounding-box list as `LandMarkIndex`; no unordered container.
@@ -434,9 +565,9 @@ Sorted vectors and a bounding-box list as `LandMarkIndex`; no unordered containe
 ### 14.2 `CreatureIndex` (`worldgen/inspect/creature_index.hpp`)
 
 ```cpp
-struct CreatureKindRow { std::int64_t id; std::string key, name, plural, noun; int nature, temper; std::int64_t might; int group_min, group_max, world_max; };
+struct CreatureKindRow { std::int64_t id; std::string key, name, plural, noun; int nature, temper; std::int64_t might; int group_min, group_max, world_max, quest; };
 struct CreatureRuleRow { std::int64_t kind; int seq, anchor, weight; std::int64_t biomes; int height_min, height_max, rock, timber_min,
-                         water, mood, focus, camp, profane; std::int64_t prize, strength_min; int min_cells; };
+                         water, mood, focus, camp, profane; std::int64_t prize, strength_min; int min_cells; std::int64_t sources; };
 struct CreaturePlaceRow { std::int64_t id, kind; int role, anchor, rule; std::int64_t site, ref, region; std::int32_t x, y;
                           int count; std::int64_t event, mood; int floor; };
 struct Occupant { int type; std::int64_t id; };   // type: 0 none; 1..7 the dungeon's inhabitant_type with its inhabitant; 8 a creature place id
@@ -454,20 +585,46 @@ public:
     std::vector<std::int64_t> at_cell(std::int32_t x, std::int32_t y) const;
     std::vector<std::int64_t> in_region(std::int64_t region) const;
     std::vector<std::int64_t> of_kind(std::int64_t kind) const;
+    std::vector<std::int64_t> friendly() const;      // [r2] places of friendly kinds, ascending id (1 or 2)
     Occupant occupant_of(std::int64_t site) const;   // a tenant or successor place, else the dungeon's inhabitant, else none
 };
 std::string_view creature_nature_word(int);   // "beast", "monster", "undead", "spirit", "fey", "construct", "warped", "holy"
 std::string_view creature_temper_word(int);   // "hostile", "wary", "friendly"
 std::string_view creature_anchor_word(int);   // 10.1
-std::string_view creature_role_word(int);     // "tenant", "successor", "haunt", "wild", "crossing"
-std::string creature_why_text(const CreatureIndex&, const SiteIndex&, const LandMoodIndex&, const CreaturePlaceRow&);
+std::string_view creature_role_word(int);     // "tenant", "successor", "haunt", "wild", "crossing", [r2] "heart"
+std::string_view creature_quest_word(int);    // [r2] "none", "blessing", "cure", "guide", "token"
+std::string creature_why_text(const CreatureIndex&, const SiteIndex&, const LandMoodIndex&, const RoadIndex&,
+                              const history::LoadedHistory&, const CreaturePlaceRow&);   // [r2] names need roads and history
 ```
 
 Places exist at every year shown (they describe the land at E); the viewer shows them at every year from the latest of `event`'s year and the site's `origin_year`.
 
-### 14.3 `creature_why_text`
+### 14.3 [r2] `creature_why_text` (F6)
 
-`<count> <plural, or name when count 1> (<temper word>), <role phrase>[, <mood phrase>][ (floor)]`: role phrase by anchor: battlefield `on the battlefield of e<event>`; barrow, tomb `at the <barrow|tomb> s<site>`; fortress, mine, lair, den, temple, sanctum `in the <fallen fortress|abandoned mine|empty lair|den|fallen temple|sanctum> s<site>`, with `, after <inhabitant word>` for a successor; shrine `at the <sacred|profane> shrine s<site>`; tower `in the abandoned tower s<site>`; relic `drawn to a<ref>`; wild `in the wild: <biome name>[ at <h> m][ on <rock character>]`; crossing `at the broken bridge of road r<ref>`. Mood phrase: `<mood word> ground (<source word>)`, or `the heart of a blight`, or `at a fae <ring|grove|spring>`. Integers only; the text is part of the viewer and report contract.
+One line, ASCII, ending with `.`, no entity tags (`s123`, `e123`, `a123`, `r123` never appear):
+
+`<subject> (<temper word>), <role phrase>[, <mood phrase>][, after <successor phrase>][ (floor)].`
+
+- **Subject** (one capital rule for single and group): count 1: the kind's `noun`; count ≥ 2: `<count> <plural>` (decimal). Then the first character of the line is upper-cased when it is a letter (a digit stays). So `A griffin of the high crags (wary), …` and `3 griffins (wary), …`.
+- **Where** W(s) of a site s: `of <settlement name>` when s's `settlement` > 0, else `in <region name at E>` (2) of the site's region.
+- **Role phrase** by anchor:
+
+| Anchor | Phrase |
+| --- | --- |
+| battlefield | `on the battlefield of <battle year> <W>`, W from the battle event's `settlement` (> 0: `near <settlement name>`) else `in <region name at E>` |
+| barrow | `at a barrow of the battle of <battle year> <W>` (its origin battle, as battlefield) |
+| tomb | `at a tomb <W(s)>` |
+| fortress, mine, lair, den, temple, sanctum, tower | `in the <fallen fortress | abandoned mine | old lair | den | fallen temple | sanctum | abandoned tower> <W(s)>` |
+| shrine | `at the <sacred | profane> shrine <W(s)>` (`profane` value) |
+| relic | `drawn to <artifact name> <W(s)>` |
+| wild | `in the wilds of <region name at E> (<biome name>[, <h> m][, <rock character> rock])`; h when the rule has a height filter, rock when it has a rock filter |
+| crossing | `at the broken bridge on the road from <A> to <B>` (the road's two settlement names); when either is 0: `at a broken bridge in <region name at E>` |
+| heart | focus: `at a fae <ring | grove | spring> in <region name at E>`; C1: `in the heart of a blight in <region name at E>`; else `on <mood word> ground of the <source word> in <region name at E>` |
+
+- **Mood phrase** (not for a heart; when `mood` ≠ 0): `on <mood word> ground (<source word>)`, or `in the heart of a blight`, or `at a fae <ring | grove | spring>`.
+- **Successor phrase**: `the <beast plural>` for type 6, `<the drawn kind's noun>` for type 7 (as r1).
+- Examples: `A unicorn of the enchanted wood (friendly), at a fae grove in Elmwold.`; `3 griffins (wary), in the old lair of Tor Ezra.`; `5 ghouls (hostile), on the battlefield of 4211 near Kaldmoor, on corrupted ground (butcher's field).`
+- Integers only; the text is part of the viewer, report and CLI contract.
 
 ## 15. Reader checks
 
@@ -477,48 +634,51 @@ Places exist at every year shown (they describe the land at E); the viewer shows
 | --- | --- | --- |
 | LD0 | rows only when `moods` ran; then a history and land marks exist | `rows in a world without moods` |
 | LD1 | ids 1, 2, … ascending, no gap | `md<id> is out of place` |
-| LD2 | `mood` 1 to 3 and the mood of `source`; `source` 1 to 18; `radius` 0 to 128; 0 ≤ `core` ≤ `radius`, `core` > 0 only for C1; `ground` 1 only for N1; `region` a region id; (x, y) inside; `to_year` NULL or > `from_year`; `strength` ≥ 0 | `md<id> has a bad value` |
+| LD2 | `mood` 1 to 3 and the mood of `source`; `source` 1 to [r2] 26; `radius` 0 to 128; 0 ≤ `core` ≤ `radius`, `core` > 0 only for C1; `ground` 1 only for N1; `region` a region id; (x, y) inside; `to_year` NULL or > `from_year`; `strength` ≥ 0 | `md<id> has a bad value` |
 | LD3 | `parent` 0 except F1 to F3, whose parent is a smaller id of source N1 with the same `region` | `md<id> has a bad parent` |
 | LD4 | point row: `radius` ≥ 1, `region` the layer at (x, y); region row: `radius` 0 at the region's seed | `md<id> has a bad place` |
-| LD5 | the rows are exactly the intents of 4 with the meta tuning, the stream-173 draws and the order of 4.6 | `<source word> <cause> has <n> moods`; `md<id> has bad values`; `rows out of order at md<id>` |
-| LD6 | `moods.foci_short`, `moods.bless_unplaced` equal the recomputation | `meta: moods.<key> is <v> and does not fit the moods` |
+| LD5 | the rows are exactly the intents of 4 with the meta tuning, the stream-173 draws, [r2] the floor of 4.8 and the order of 4.6 | `<source word> <cause> has <n> moods`; `md<id> has bad values`; `rows out of order at md<id>` |
+| LD6 | `moods.foci_short`, `moods.bless_unplaced`, [r2] `moods.curse_unplaced`, `moods.court_unplaced`, `moods.corrupt_floor_added`, `moods.corrupt_floor_short` equal the recomputation | `meta: moods.<key> is <v> and does not fit the moods` |
+| [r2] LD7 | rows of mood 1 holding at E number at least `corrupt_floor`, or `moods.corrupt_floor_short` > 0 | `fewer than <n> corrupted moods` |
 
 ### 15.2 `creature_tables_problem` (`creature_checks.cpp`), prefix `creature: `
 
 | # | Check | Message |
 | --- | --- | --- |
 | CP0 | rows of the three tables only when `creatures` ran; then `moods` ran | `rows in a world without creatures` |
-| CP1 | `creature_kind` ids 1 … n ascending `key`; values in 9's ranges, `group_min` ≤ `group_max` | `kind k<id> is out of place` / `kind k<id> has a bad value` |
-| CP2 | `creature_rule`: every kind has 1 to 8 rules, `seq` 1 …; values in 10.3's ranges; 10.4's checks hold | `rule k<kind>.<seq> has a bad value` |
-| CP3 | `creature_place` ids contiguous ascending; `kind` exists; `rule` is a rule of that kind whose `anchor` equals `anchor`; `role` 1 to 5; `count` in [`group_min`, `group_max`] (= `group_min` when `floor` 1) | `place p<id> has a bad value` |
-| CP4 | place: (x, y) inside, `region` the layer there; a site anchor names an existing site of the anchor's kind at its cell; a crossing names an ended road whose chain holds the cell; wild and crossing have `site` 0 | `place p<id> has a bad place` |
+| CP1 | `creature_kind` ids 1 … n ascending `key`; values in 9's ranges, `group_min` ≤ `group_max`; [r2] `quest` 0 to 4, ≠ 0 exactly for `temper` 3 | `kind k<id> is out of place` / `kind k<id> has a bad value` |
+| CP2 | `creature_rule`: every kind has 1 to 8 rules, `seq` 1 …; values in 10.3's ranges; 10.4's checks hold ([r2] `sources` only on anchor 15, bits 1 to 26) | `rule k<kind>.<seq> has a bad value` |
+| CP3 | `creature_place` ids contiguous ascending; `kind` exists; `rule` is a rule of that kind whose `anchor` equals `anchor`; `role` 1 to [r2] 6; `count` in [`group_min`, `group_max`] (= `group_min` when `floor` 1) | `place p<id> has a bad value` |
+| CP4 | place: (x, y) inside, `region` the layer there; a site anchor names an existing site of the anchor's kind at its cell; a crossing names an ended road whose chain holds the cell; wild, crossing and [r2] heart have `site` 0; [r2] a heart's `ref` is a point row of 6.3a holding at E whose centre is the place's cell | `place p<id> has a bad place` |
 | CP5 | role: as 5.2 against the stored `dungeon` row; never on `inhabitant_type` 1 to 5; successor not `undead`; one place per site and per cell | `place p<id> has a bad role` |
 | CP6 | `event` and `mood` as 5 and 7.1 | `place p<id> is not explained` |
-| CP7 | the rows are exactly those of 6 (all passes, draws, caps, gaps, floor) with the meta tuning and the stored rules | `places disagree at p<id>` (or `at the end` for a missing row) |
-| CP8 | the four floor keys equal the recomputation | `meta: creatures.<key> is <v> and does not fit the places` |
+| CP7 | the rows are exactly those of 6 (all passes, draws, caps, gaps, [r2] friendly cap, floor) with the meta tuning and the stored rules | `places disagree at p<id>` (or `at the end` for a missing row) |
+| CP8 | the [r2] five floor keys equal the recomputation | `meta: creatures.<key> is <v> and does not fit the places` |
+| [r2] CP9 | friendly places ≤ `friendly_max`, and ≥ `friendly_min` unless `creatures.friendly_short` > 0 (run before CP7 so the first error names it) | `<n> friendly creatures` |
 
-Both readers (the digest reader's derived path and the index `load`) give the same first error; `load` runs `land_mood_tables_problem` then `creature_tables_problem`.
+Both readers (the digest reader's derived path and the index `load`) give the same first error; `load` runs `land_mood_tables_problem` then `creature_tables_problem`. [r2] The order is CP0 to CP6, CP9, CP7, CP8.
 
 ## 16. Determinism notes (for the auditor)
 
 - Integer arithmetic only; squares in `checked_mul`; heights through `height_mm`; no floating point anywhere, drawing included.
-- Draws: streams 173 to 176, keyed by region, site, road, run and patch ids; `weighted` over lists in ascending id or index.
-- Order: sources and anchors in ascending id of their table; patches ascending; the floor's order total (6.6, ending in kind id); sorts are `std::stable_sort` on total orders.
-- Sequential effects (caps, gaps, "no place yet") depend only on the order above, which is fixed.
+- Draws: streams 173 to 176, keyed by region, site, road, run, patch and [r2] mood row ids; `weighted` over lists in ascending id or index.
+- Order: sources and anchors in ascending id of their table; patches ascending; [r2] hearts ascending mood row id; the floor's order total (6.6, ending in kind id); [r2] the corrupted floor's order total (4.8, ending in mark id); sorts are `std::stable_sort` on total orders.
+- Sequential effects (caps, gaps, "no place yet", [r2] the friendly cap) depend only on the order above, which is fixed.
 - Inputs are rows committed in the same run, read through the readers (P6-03 audit D2).
+- [r2] T26 draws nothing and is ordered by place id; moving `hooks` last changes no input it reads for templates 1 to 25.
 - No REAL column; no unordered container, pointer value, clock or thread count in any output. The lint rule `history-sequential-rng` covers `worldgen/src/derive/`.
 
 # Part 4. Report and drawing
 
 ## 17. World report v16
 
-Header `# worldgen report v16`; every v15 line unchanged. Appended after the last v15 section, each only when its stage ran:
+Header `# worldgen report v16`; every v15 line unchanged except [r2] the `[quest_hooks]` lines of 12a.4. Appended after the last v15 section, each only when its stage ran:
 
 ```
 [moods]
 moods = <rows>
 by_mood = <c>/<e>/<h>
-by_source = <1>/.../<18>
+by_source = <1>/.../<26>
 region_moods = <rows with radius 0>
 foci = <F1>/<F2>/<F3>
 blight_cores = <C1 rows>/<cells in some core>
@@ -526,78 +686,111 @@ ended = <rows with to_year>
 covered_land_permille = <c>/<e>/<h>/<any>          (cells with region layer > 0 covered at E, x 1000 div land cells)
 foci_short = <moods.foci_short>
 bless_unplaced = <moods.bless_unplaced>
+curse_unplaced = <moods.curse_unplaced>
+court_unplaced = <moods.court_unplaced>
+corrupt_floor = <moods.corrupt_floor_added>/<moods.corrupt_floor_short>
 [creatures]
 kinds = <creature_kind rows>/<creature_rule rows>
 places = <rows>
-by_role = <1>/<2>/<3>/<4>/<5>
-by_anchor = <1>/.../<14>
+by_role = <1>/<2>/<3>/<4>/<5>/<6>
+by_anchor = <1>/.../<15>
 by_temper = <hostile>/<wary>/<friendly>
 by_nature = <1>/.../<8>
 kinds_placed = <distinct kinds>
 undead_places = <places of nature undead>
 dungeons_occupied = <dungeons with occupant_of != none>/<dungeons>
 dungeons_undead = <occupied dungeons whose occupant is type 5, a type 7 of a monster_kind with wake dead, or an undead creature>
-mines_empty = <mine dungeons with no occupant>/<mine dungeons>
-lairs_empty = <lair dungeons (origin 5) with no occupant>/<lair dungeons>
+mines_empty = <eligible mine dungeons with no occupant>/<eligible mine dungeons>/<all mine dungeons with no occupant>/<all mine dungeons>
+lairs_empty = <eligible lair dungeons with no occupant>/<eligible lair dungeons>/<all lair dungeons (origin 5) with no occupant>/<all lair dungeons>
+hearts = <heart instances (6.3a)>/<heart places>
+dwellers = <F1-F3 rows covering a place>/<F1-F3 rows>/<hallowed clear-centred point rows covering a place>/<hallowed clear-centred point rows>/<corrupted clear-centred point rows covering a place>/<corrupted clear-centred point rows>
+friendly = <friendly places>/<creatures.friendly_short>
 floor = <floor_added>/<short_places>/<short_kinds>/<short_gentle>
 ```
 
-Zero denominators print 0. Part of the cross-platform contract.
+[r2] lines are `by_source` (26 fields), `curse_unplaced`, `court_unplaced`, `corrupt_floor`, `by_role` (6), `by_anchor` (15), `mines_empty` and `lairs_empty` (four fields), `hearts`, `dwellers`, `friendly`. "Clear-centred": a point row holding at E whose centre is a clear cell (2); "covering a place": some creature place's cell is covered by the row (4.7). Zero denominators print 0. Part of the cross-platform contract.
+
+### 17.1 [r2] `report --creatures` (F6: the why lines from the CLI)
+
+`worldgen-cli report --db <world.db> --creatures [--out PATH] [--force]` prints `# worldgen creatures v1`, then one line per creature place, ascending id: `p<id> <x>,<y> <why text>` (the id and cell are a listing key, not part of the why text), LF. A world without the `creatures` stage prints the header only. Failing readers give their first error as `report` does. Part of the CLI contract; not hashed by `world-hashes.sh` (its golden is in 23.5).
 
 ## 18. Drawing (`src/inspect/creatures_draw.cpp`)
 
-- **`draw_land_moods`** (`MarkerOptions::moods`, default true), before `draw_land_marks`. Per cell, the shown mood is the first holding row covering it by priority corrupted, hallowed, enchanted, point rows before region rows, then smallest id. An **edge cell** (some 4-neighbour inside the map not covered by a row of the same mood) is tinted at a = 10 of 16, an interior cell only where (x − y) mod 4 = 0 at a = 6 (a hatch the other way from region marks), by P6-05 14.1's formula; a C1 core cell where x mod 2 = 0 and y mod 2 = 0 is tinted `MOOD_COLOUR_CORE` (60, 50, 40) at a = 10. Colours `MOOD_COLOUR_CORRUPTED` (130, 30, 150), `_ENCHANTED` (40, 170, 150), `_HALLOWED` (230, 200, 90). Open sea (`region` 0) is untouched.
+- [r2] **`draw_land_moods`** (`MarkerOptions::moods`, default true), before `draw_land_marks`. Per cell, the shown mood is the first holding row covering it by priority corrupted, hallowed, enchanted, point rows before region rows, then smallest id. With the P6-06a pattern (stronger fill, edge ring, contrast rule), by P6-05 14.1's blend out = (colour × a + base × (16 − a)) div 16 per channel:
+  - **fill**: every covered cell at a = 4; a hatch cell, (x − y) mod 4 = 0, at a = 8;
+  - **edge ring**: a cell with some cell within cheb 2 inside the map not covered by a row of the same mood, at a = 12;
+  - **contrast**: luma L = (299 R + 587 G + 114 B) div 1000; where |L(base) − L(colour)| < 48, the edge ring uses the colour with each channel div 2 (a dark ring) in place of the colour;
+  - **core**: a C1 core cell where x mod 2 = 0 and y mod 2 = 0 is tinted `MOOD_COLOUR_CORE` (60, 50, 40) at a = 12;
+  - colours `MOOD_COLOUR_CORRUPTED` (130, 30, 150), `_ENCHANTED` (40, 170, 150), `_HALLOWED` (230, 200, 90). Open sea (`region` 0) is untouched. Region rows (N1, C2) draw the same rules over their cells.
 - **Glyph 35 `focus`**: radius 2, the cells with max(|dx|, |dy|) = 2 that are not corners, fill enchanted colour, P6-04 16.1's outline; one per focus row at its cell.
-- **Glyph 34 `creature`** (`MarkerOptions::creatures`, default true): radius 3, the cells with |dx| + |dy| = 3 and the centre; fill by temper: hostile (170, 40, 30), wary (210, 150, 40), friendly (60, 170, 80); outline as P6-04 16.1. A place at a site is drawn at its cell + (+6, +6); wild and crossing at the cell. Ascending id.
+- [r2] **Creature glyphs by temper** (`MarkerOptions::creatures`, default true), each with a 1-cell outline on the 8-neighbours of the shape that are not in it:
+
+| Glyph | Temper | Cells (dx, dy) | Fill | Outline |
+| --- | --- | --- | --- | --- |
+| 34 `creature_hostile` | hostile | a downward triangle: dy = −2: |dx| ≤ 3; dy = −1: |dx| ≤ 2; dy = 0: |dx| ≤ 1; dy = 1: dx = 0 | (240, 110, 20) | (0, 0, 0) |
+| 36 `creature_wary` | wary | a ring: 4 ≤ dx² + dy² ≤ 9 (centre left open) | (150, 190, 230) | (0, 0, 0) |
+| 37 `creature_friendly` | friendly | a star: dx = 0 and |dy| ≤ 3; dy = 0 and |dx| ≤ 3; |dx| = |dy| = 1 | (140, 230, 40) | (255, 255, 255) |
+
+  None of these fills is a colour of the P6-04 16, P6-05 14 or P6-06a markers (the engineer checks against the colour constants and reports a clash). A place at a site is drawn at its cell + (+6, +6); wild, crossing and heart places at the cell. Ascending id, so a friendly glyph drawn later lies above.
 - **Overlay order** (CLI `render --markers` and the viewer): `draw_land_moods`, `draw_land_marks`, `draw_routes`, `draw_site_markers`, creature and focus glyphs, `draw_markers`. CLI options `--no-moods` and `--no-creatures` (default on).
+- [r2] **Goldens that move** with the drawing: `p4-04-markers.txt` and every hash case's `markers.txt` (already moving for r1), the drawing vectors of `p6-08a-creatures.txt`, and the viewer checks MD0 and CR0 (which compare against the library). No other image golden.
 
 ## 19. The 2D viewer
 
 - **Load**: `HistoryState` loads `LandMoodIndex` after `LandMarkIndex` and `CreatureIndex` after `PlanIndex`; a failure shows `land moods: …` or `creatures: …` and leaves the rest loaded.
-- **Markers group**: boxes `Land moods` and `Creatures` (after `Land marks`, on by default); key rows for the three moods, `blighted waste`, `fae focus` and the three tempers.
-- **Hover**: a creature glyph reads `creature_why_text`; a cell's hover adds `; mood: <mood word> (<source word>, <from_year>[ to <to_year>])` per holding row, at most three, then `; and <k> more`, and `; blighted waste` in a core; a dungeon's hover gives the occupant from `occupant_of` (a successor reads `<creature text>, after <beasts plural|drawn noun>`).
-- **Browser**: a site's or an event's detail gains `creatures: <why text>` for each place with that `site` or `event`, a link that centres the map.
-- **Headless checks**: **MD0** (`--expect-moods`): the overlay equals `draw_land_moods` from the check's own index at three years; with the box off no mood pixel remains. **MD1** (`--expect-fae-wood`): an N1 region hatched on its woodland only, and a focus glyph whose hover names ring, grove or spring. **MD2** (`--expect-blight-core`): a core cell's hover says `blighted waste`. **CR0** (`--expect-creatures`): creature glyphs equal the library's; the box removes and restores them; a wild place's hover equals `creature_why_text`. **CR1** (`--expect-successor`): a successor's dungeon hover names the creature and the tenant it followed. **CR2** (`--expect-crossing`). **CR3** (`--expect-gentle`): a friendly or wary creature. **M30**: every `markers-<Y>.png` comparison includes moods and creatures.
-- **Check worlds**: the four at 512 (seeds 90, 272, 161, 39) where they hold the witnesses; scan witnesses `mood_<word>` (three), `fae_wood`, `focus_<ring|grove|spring>`, `blight_core`, `creature_<role word>` (five), `creature_gentle`, `creature_floor`. A witness missing from seeds 0 to 499 at 512 is reported to the lead.
-- **3D track** (told, its own V3D stage): read `LandMoodIndex` for corrupted, enchanted and hallowed ground in place of `fairy_standin`, the fixed blight radius and V3D-09's rows for blights, horror's land, dark sanctums, lost holds and lost relics; draw dead ground in C1 cores; put mote focal peaks at foci; `CreatureIndex` for what it may show. `gdext-terrain-check` stays green (nothing in `gdext/src/terrain/` changes here).
+- **Markers group**: boxes `Land moods` and `Creatures` (after `Land marks`, on by default); key rows for the three moods, `blighted waste`, `fae focus` and [r2] the three temper glyphs.
+- **Hover**: a creature glyph reads `creature_why_text`; a cell's hover adds `; mood: <mood word> (<source word>, <from_year>[ to <to_year>])` per holding row, at most three, then `; and <k> more`, and `; blighted waste` in a core; a dungeon's hover gives the occupant from `occupant_of` (a successor reads `<creature text>, after <beasts plural|drawn noun>`). [r2] A friendly place's hover adds `; sought for: <quest word>`.
+- **Browser**: a site's or an event's detail gains `creatures: <why text>` for each place with that `site` or `event`, a link that centres the map. [r2] The Hooks tab shows T26 rows; a type-13 target centres the map on the place.
+- **Headless checks**: **MD0** (`--expect-moods`): the overlay equals `draw_land_moods` from the check's own index at three years; with the box off no mood pixel remains. **MD1** (`--expect-fae-wood`): an N1 region tinted on its woodland only, and a focus glyph whose hover names ring, grove or spring. **MD2** (`--expect-blight-core`): a core cell's hover says `blighted waste`. **CR0** (`--expect-creatures`): creature glyphs equal the library's; the box removes and restores them; a wild place's hover equals `creature_why_text`. **CR1** (`--expect-successor`): a successor's dungeon hover names the creature and the tenant it followed. **CR2** (`--expect-crossing`). **CR3** [r2] (`--expect-friendly`): one or two friendly glyphs (glyph 37), each hover `sought for: …`, and a T26 row in the Hooks tab that centres on it. [r2] **CR4** (`--expect-heart`): a heart place whose hover names its mood source. [r2] **MD3** (`--expect-dark-source`): a cell whose hover names a source of C8 to C15. **M30**: every `markers-<Y>.png` comparison includes moods and creatures.
+- **Check worlds**: the four at 512 (seeds 90, 272, 161, 39) where they hold the witnesses; scan witnesses `mood_<word>` (three), `fae_wood`, `focus_<ring|grove|spring>`, `blight_core`, `creature_<role word>` ([r2] six), `creature_friendly` [r2] (replaces `creature_gentle`), `creature_floor`, [r2] `dark_source`, `corrupt_floor`, `hook_creature`. A witness missing from seeds 0 to 499 at 512 is reported to the lead.
+- **3D track** (told, its own V3D stage): read `LandMoodIndex` for corrupted, enchanted and hallowed ground in place of `fairy_standin`, the fixed blight radius and V3D-09's rows for blights, horror's land, dark sanctums, lost holds and lost relics; draw dead ground in C1 cores only; put mote focal peaks at foci; `CreatureIndex` for what it may show. `gdext-terrain-check` stays green (nothing in `gdext/src/terrain/` changes here).
 
 # Part 5. Targets and tests
 
 ## 20. Invariants (every seed; property tests and the reference)
 
-1. **Mood coverage** (hard): every M11 to M15 mark has exactly one C1 to C5 row; every blight's row has a core ≥ 1; every region meeting 4.2 an N1; every faerie town meeting 4.3 an N2; no other row.
-2. **No cycle, no change** (hard): every table of 0.56.0 but `meta` byte-identical; both history reports identical but for `generator_version`.
-3. **Explained** (hard): every creature place matches its stored rule at its anchor (CP6); its `event` exists or is 0 only for a wild place with `mood` 0.
-4. **Roles** (hard): 5.2 and CP5; no place on a history-grounded inhabitant; no undead successor.
-5. **Floor** (hard): after the stage, |places| ≥ `floor_places`, kinds ≥ `floor_kinds` and non-hostile ≥ `floor_gentle`, unless a shortfall key is > 0, and a shortfall key is > 0 only when U was empty.
-6. **Caps and gaps**: no kind above cap(k); no two places of one kind within `kind_gap_cells`, the floor included.
-7. **Determinism**: two runs give identical bytes; thread counts of earlier stages change nothing.
+1. **Mood coverage** (hard): every M11 to M15 mark has exactly one C1 to C5 row; every blight's row has a core ≥ 1; every region meeting 4.2 an N1; every faerie town meeting 4.3 an N2; [r2] every M4 mark citing a 117 a C8, every M1 mark citing a 118 a C9, every M7 mark a C10, every evil temple meeting C11 and every shrine meeting C12 a row, every placed C13 and C14 event a row; no other row except C15.
+2. [r2] **Corrupted ground** (hard, P-2): rows of mood 1 holding at E ≥ `corrupt_floor` (3) in every world, unless `moods.corrupt_floor_short` > 0, which happens only when the pool of 4.8 was empty; C15 rows exist only when K was short; no C15 row has a core; a mark is the cause of at most one of C8, C9, C15.
+3. **No cycle, no change** (hard): every table of 0.56.0 but `meta` and [r2] the four hooks tables byte-identical; in those four, every 0.56.0 row identical and the only new rows those of T26 (13.4); both history reports identical but for `generator_version`.
+4. **Explained** (hard): every creature place matches its stored rule at its anchor (CP6); its `event` exists or is 0 only for a wild place with `mood` 0; [r2] a heart place's `mood` and `ref` are its heart row.
+5. **Roles** (hard): 5.2 and CP5; no place on a history-grounded inhabitant; no undead successor.
+6. **Floor** (hard): after the stage, |places| ≥ `floor_places`, kinds ≥ `floor_kinds`, non-hostile ≥ `floor_gentle` and [r2] friendly ≥ `friendly_min`, unless a shortfall key is > 0, and a shortfall key is > 0 only when U offered nothing.
+7. [r2] **Friendly** (hard, P-1): 1 ≤ friendly places ≤ 2 (`friendly_min`, `friendly_max`), the lower bound waived only by `creatures.friendly_short` > 0; each friendly kind at most once at 1024; corrupted rows (2) outnumber friendly places.
+8. [r2] **Friendly hooks** (hard): T26 rows = friendly places less those whose N is 0; each T26 row's reason equals its kind's `quest`.
+9. **Caps and gaps**: no kind above cap(k); no two places of one kind within `kind_gap_cells`, the floor included.
+10. **Determinism**: two runs give identical bytes; thread counts of earlier stages change nothing.
 
 ## 21. Targets (1024 defaults; A seeds 0 to 99, B 100 to 199; X 2048 seeds 0 to 9)
 
-| # | Target | Bound | Kind |
-| --- | --- | --- | --- |
-| CT1 | invariants 1 and 3 to 6 | every world of A, B, X | hard |
-| CT2 | identity, invariant 2; `hash --detail` as 13.4 | A seeds 0 to 9, X seed 0 | hard |
-| CT3 | **poorest world**: at least 12 places of at least 6 kinds with at least 1 not hostile | every world of A and B (floor shortfall 0); the floor applies in at most 10% of worlds (reported; a higher share means the rules are thin) | hard / soft |
-| CT4 | variety | kinds placed per world median ≥ 12; every kind in at least 10 of 200 worlds; no kind above 20% of places pooled | soft |
-| CT5 | empties | mine dungeons with no occupant ≤ 35% pooled (61% at 0.56.0); lair dungeons ≤ 35% (54%); dungeons occupied ≥ 60% | soft |
-| CT6 | undead | `dungeons_undead` ≤ 30% of occupied dungeons pooled (37.9% at 0.52.0); undead places ≤ 15% of places | soft |
-| CT7 | fit | of successors, the share whose rule has a matched `prize` or a height, rock or water filter, reported; no beast of `beast` remains the occupant of a lair at h_m ≥ 450 where a creature rule matched | reported |
-| CT8 | density | places per world median 40 to 150; wild places median 15 to 60; at 2048 about four times (reported) | soft |
-| CT9 | gentle | a not-hostile place without the floor in at least 90% of worlds | soft |
-| MT1 | moods present | corrupted in at least 80% of worlds, enchanted in at least 90%, hallowed in at least 60% (interim; the lead restates after the first measurement, since the sources are history's) | soft |
-| MT2 | extent | `covered_land_permille` any mood median ≤ 200, enchanted ≤ 150 | soft |
-| MT3 | **poorest world** (moods) | the fewest mood rows in a world and its moods, reported; no source is invented to meet a floor (R-8) | reported |
-| CT10 | cost | `generate` seed 0 release: at most 0.56.0 + 0.5 s processor time at 1024, + 2 s at 2048; the four tables at most 32 KB median at 1024 and 128 KB at 2048; `LandMoodIndex::load` and `CreatureIndex::load` each under 50 ms at 1024 | soft |
+[r2] "Base" is the r1 baseline census (200 worlds, 0.57.0 r1).
 
-Reported only: places by kind, role, anchor and temper (median, max); foci by kind; N1 regions per world; H3 places found and unplaced; successors by the tenant type they followed; the poorest world of each set by places, kinds and moods.
+| # | Target | Bound | Kind | Base |
+| --- | --- | --- | --- | --- |
+| CT1 | invariants 1, 2 and 4 to 9 | every world of A, B, X | hard | |
+| CT2 | identity, invariant 3; `hash --detail` as 13.4 | A seeds 0 to 9, X seed 0 | hard | |
+| CT3 | **poorest world**: at least 12 places of at least 6 kinds with at least 1 not hostile and [r2] 1 or 2 friendly | every world of A and B (floor shortfalls 0); the floor applies in at most 10% of worlds ([r2] the friendly floor counted apart in CT9) | hard / soft | 0 shortfalls; floor 0% |
+| CT4 | variety | kinds placed per world median ≥ 12; every kind in at least 10 of 200 worlds; [r2] no kind above **100 per mille** of places pooled | soft | median 17; max 176 (barrow wight) |
+| CT5 | [r2] empties, **eligible** dungeons (5) | eligible mines empty ≤ 350 per mille pooled; eligible lairs empty ≤ 350; dungeons occupied ≥ 600 of all dungeons; the all-mines and all-lairs shares reported. Reason for the restatement: a mine of a standing hold, or within 256 m of a standing town, is worked by living people and is never a candidate (R-10), so it cannot be filled by any rule; the r1 bound counted those. Rule changes: `fill_mine` 900, `fill_lair` 850 | soft | all mines 784, lairs 390, occupied 537 (eligible not measured) |
+| CT6 | undead | [r2] undead places ≤ **150 per mille** of places pooled; `dungeons_undead` ≤ 300 per mille of occupied dungeons | soft | 247; not measured |
+| CT7 | fit | of successors, the share whose rule has a matched `prize` or a height, rock or water filter, reported; no beast of `beast` remains the occupant of a lair at h_m ≥ 450 where a creature rule matched | reported | |
+| CT8 | density | places per world median 40 to [r2] 160; wild places median 15 to 60; [r2] heart places median 5 to 30; at 2048 about four times (reported) | soft | 51.5; wild 21 |
+| CT9 | [r2] **friendly** (P-1) | 1 or 2 friendly places in every world of A, B and X (hard, invariant 7); the friendly floor (criterion 0) in at most 15% of worlds; worlds with two friendly places 25% to 75%; each friendly kind in 30 to 130 of 200 worlds | hard / soft | 1 in 199, 2 in 1 (stag 196 worlds, unicorn 27) |
+| CT10 | cost | `generate` seed 0 release: at most 0.56.0 + 0.5 s processor time at 1024, + 2 s at 2048; the four tables at most 32 KB median at 1024 and 128 KB at 2048; `LandMoodIndex::load` and `CreatureIndex::load` each under 50 ms at 1024 | soft | |
+| CT11 | [r2] **mood dwellers** (F2; report `dwellers`) | fae foci covering a place ≥ 35% pooled; clear-centred hallowed point rows covering a place ≥ 50%; clear-centred corrupted point rows covering a place ≥ 50% | soft | foci 34 of 2,089 (1.6%); hallowed 241 of 1,698 (14%, all rows) |
+| CT12 | [r2] **rare kinds** | unicorn, forsaken warden, walking thorn, blight hound and shade each in ≥ 40 of 200 worlds; relic thrall in ≥ 30 or in every world with a C5 or C6 row with an eligible place (whichever is fewer; reported); firebird and spring nymph as CT9 | soft | 22 to 35 worlds |
+| CT13 | [r2] bat colonies (F7) | great bat `count` ≤ 12 everywhere (by data) | hard | 8 to 30 |
+| MT1 | moods present | [r2] corrupted in **every** world (hard, invariant 2); enchanted in at least 90%, hallowed in at least 60% | hard / soft | corrupted 155 of 200; 200; 199 |
+| MT2 | extent | `covered_land_permille` any mood median ≤ 200, enchanted ≤ 150, [r2] corrupted reported (expected to rise) | soft | |
+| MT3 | **poorest world** (moods) | [r2] at least 3 corrupted rows in every world; the fewest mood rows and their moods reported | hard / reported | 45 worlds with 0 corrupted |
+| MT4 | [r2] **corrupted floor** | `moods.corrupt_floor_added` > 0 in at most **10%** of worlds of A and B (a higher share means the dark sources C8 to C14 are thin); corrupted rows per world median ≥ 6; C8 to C14 each reported (worlds, rows) | soft | median 3 |
 
-**Calibration**: at most one round (a Sonnet agent) on the `fill_*` fields, `successor_permille`, `fae_wood_years` and `temple_years` for CT5, CT8, MT1 and MT2. A move changes only the four new tables and `meta`. Any other miss goes to the lead.
+Reported only: places by kind, role, anchor and temper (median, max); foci by kind; N1 regions per world; H3 and [r2] C13, C14 places found and unplaced; successors by the tenant type they followed; the poorest world of each set by places, kinds, friendly and moods; [r2] enchanted `from_year` median (F8, 5091 at base).
+
+**Calibration**: at most one round (a Sonnet agent) on the values marked † in 11.1a, 11.2 and 11.3, within their bounds, and on `fae_wood_years` († 250 to 400) and `temple_years` († 200 to 400), for CT4, CT5, CT6, CT8, CT9, CT11, CT12, MT1, MT2 and MT4. `corrupt_floor`, `friendly_min`, `friendly_max` and the T26 cap are Paul's and not moved. A move changes only the moods and creatures tables, the T26 rows and `meta`. Any other miss goes to the lead.
 
 ## 22. Hash cases
 
-Twenty-three at 0.56.0. Validation reports which of: an N1 with each focus kind, a C1 core, an H1, an H3, a successor, a crossing, a floor place and a friendly creature the cases hold. If any is missing from every case and one 1024 seed of 0 to 199 holds all that are missing, add **`p6-creatures-1024`** (the twenty-fourth); else none, and the miss is listed in the open items. (Floor worlds are the poorest, so a floor place may have to stay in fixtures only.)
+Twenty-three at 0.56.0. Validation reports which of: an N1 with each focus kind, a C1 core, an H1, an H3, a successor, a crossing, a floor place, [r2] a heart place, a dark source of C8 to C14, a C15 row, two friendly places and a T26 hook the cases hold. If any is missing from every case and one 1024 seed of 0 to 199 holds all that are missing, add **`p6-creatures-1024`** (the twenty-fourth); else none, and the miss is listed in the open items. (Floor worlds are the poorest, so a floor place or a C15 row may have to stay in fixtures only.)
 
 ## 23. Tests
 
@@ -605,51 +798,54 @@ Twenty-three at 0.56.0. Validation reports which of: an N1 with each focus kind,
 
 | Entry | Files |
 | --- | --- |
-| `worldgen-tests-creatures` | `derive_creatures_p608a_test.cpp`: data kind and every check message, the two tunings and `moods_radii`, schema 33 refusal of 32, meta keys, reader LD0 to LD6 and CP0 to CP8 on corrupt copies (exact messages, first error, both readers), report v16, drawing |
-| `worldgen-tests-creatures-unit` | `derive_creatures_p608a_unit_test.cpp`: each mood source C1 to H3 and each anchor 1 to 14 on hand grids; filters at their edges; roles; caps (also at N = 2048); gaps; the floor's order |
+| `worldgen-tests-creatures` | `derive_creatures_p608a_test.cpp`: data kind and every check message, the two tunings and `moods_radii`, [r2] `creatures_friendly`, schema 33 refusal of 32, meta keys, reader LD0 to LD7 and CP0 to CP9 on corrupt copies (exact messages, first error, both readers), report v16, [r2] `report --creatures`, drawing |
+| `worldgen-tests-creatures-unit` | `derive_creatures_p608a_unit_test.cpp`: each mood source C1 to [r2] C15 and each anchor 1 to [r2] 15 on hand grids; filters at their edges; roles; caps (also at N = 2048); gaps; the floor's order; [r2] the friendly cap and floor; the corrupted floor's order |
 | `worldgen-tests-creatures-golden` | `derive_creatures_p608a_golden_test.cpp` |
 | `worldgen-tests-creatures-property-a`, `-b` | `creatures-small` seeds 0 to 9 at 512; shipped seeds 0 to 9 at 512 |
 | `worldgen-tests-slow-creatures` | suite `creatures-slow`: shipped 0 and 1 at 1024, 3 at 2048 |
-| `worldgen-cli-tests-creatures` | `cli_creatures_test.cpp`: `--until plans`, `--until moods`, `--until creatures`; report v16 present and absent; `render --markers` with and without `--no-moods` and `--no-creatures` |
+| `worldgen-cli-tests-creatures` | `cli_creatures_test.cpp`: `--until plans`, `--until moods`, `--until creatures`, [r2] `--until hooks`; report v16 present and absent; [r2] `report --creatures`; `render --markers` with and without `--no-moods` and `--no-creatures` |
+| [r2] `worldgen-tests-hooks` (existing) | gains the T26 cases of 23.2 item 8 in `derive_hooks_p607_test.cpp`'s shard, or a new file `derive_hooks_p608a_test.cpp` in `worldgen-tests-creatures` if the hooks shards are near their limits (the test writer decides and says so) |
 
 Adapter `worldgen/tests/derive/p6_08a_api.hpp` with `_impl.hpp`, checks `p6_08a_checks.hpp`. Keep the property entries small: they join the longest entries on the debug presets.
 
 ### 23.2 Required tests
 
-1. Data: every field bound; each 10.4 message alone and all at once; `creature_values`; the shipped 27 kinds load; a root without `creatures/` loads and gives no places.
-2. Moods: C1 core per strength and the `max(1, …)`; C6 skipped when a C5 has the cell; N1's y* across two control rows and after the faeries leave; N2's t_end by ruin, by census owner and open; H2 suppressed and abandoned; H3 by column, by participant, unplaced; foci kind fallback, gap, shortfall.
-3. Creatures: each anchor's candidate rule and its `event`; h(s) three ways; tower standing empty by a 110; relic anchor with two evil artifacts; prize mask and fit weight; `new_kind_permille`; a site of two anchors; type 1 to 5 skipped; role 2 refuses undead; bridge runs (lake, sea, river class, ferry excluded); patch representative cell ties; cap scaling; floor: kinds first, gentle first, weight, pass order, shortfall.
-4. Reader: each LD and CP check by one corrupted copy (a core on a C2, a focus with a wrong parent, a successor undead, a place on a cult dungeon, two places in one cell, a count above `group_max`, a missing meta key, two rows swapped).
+1. Data: every field bound; each 10.4 message alone and all at once; `creature_values` ([r2] noun article, quest and temper); the shipped [r2] 29 kinds load; a root without `creatures/` loads and gives no places.
+2. Moods: C1 core per strength and the `max(1, …)`; C6 skipped when a C5 has the cell; N1's y* across two control rows and after the faeries leave; N2's t_end by ruin, by census owner and open; H2 suppressed and abandoned; H3 by column, by participant, [L-2] by the blessed realm's capital (standing, ruined before the year, ruined in the year), unplaced; foci kind fallback, gap, shortfall. [r2] C8 with and without a cited 117; C9 with and without a cited 118; C10; C11 below and at `dark_temple_years` and ended by suppression; C12 by `profane` and by an evil god; C13 placed and unplaced; C14 with a standing capital, with none, two corruptions at one capital; C15: K = 0, 1, 2 and 3 before the floor, the class order (sack before raid before battle), strength and id ties, a mark already used by C8 or C9 skipped, an empty pool and its shortfall.
+3. Creatures: each anchor's candidate rule and its `event`; h(s) three ways; tower standing empty by a 110; relic anchor with two evil artifacts; prize mask and fit weight; [L-3] effective weight 2500 → 2.5 times; `new_kind_permille`; a site of two anchors; type 1 to 5 skipped; role 2 refuses undead; bridge runs (lake, sea, river class, [L-7] a river run on a ferry road's land leg kept, a river run joined to the crossing left out); patch representative cell ties; cap scaling; floor: kinds first, gentle first, weight, pass order, shortfall. [r2] Hearts: sources excluded (C6, C7, N2, N5, region rows), a centre not clear, on water, on a dungeon site, taken by pass S; the `sources` filter; the friendly cap (a third friendly candidate refused in each pass, the first two kept by 7.2's order); `friendly_max` not scaled at 2048; the friendly floor's order (H before S before W before B) and its shortfall.
+4. Reader: each LD and CP check by one corrupted copy (a core on a C2, a focus with a wrong parent, a successor undead, a place on a cult dungeon, two places in one cell, a count above `group_max`, a missing meta key, two rows swapped, [r2] a C15 row with K already 3, a third friendly place, a heart whose `ref` is a region row, a quest on a hostile kind).
 5. Report v16 on a fixture world; absent under `--until plans`.
-6. Drawing: hatch, edge and core arithmetic, priority, glyphs 34 and 35, offsets, overlay order.
-7. Property: invariants 1 to 7; identity against `--until plans`.
+6. Drawing: fill, hatch, edge ring and contrast arithmetic, core, priority, glyphs [r2] 34, 35, 36 and 37, offsets, overlay order.
+7. Property: invariants 1 to 10; identity against `--until plans`; [r2] the row identity of the four hooks tables against 0.56.0 for templates 1 to 25.
+8. [r2] T26: one row per friendly place; giver N with `fallback` 0; event fallback to the giver's founding; place by site and by cell; params; H2 with 26 templates, H4 type 13, H6, H8 on corrupt copies; the 0.56.0 hooks rows and meta unchanged; `[quest_hooks]` lines.
+9. [r2] Why text: each anchor's phrase, single and group subjects with the capital rule, a group starting with a digit, a battle with and without a settlement, a road with a missing end, a renamed region, no tag in any line of the property worlds.
 
 ### 23.3 Reference
 
-`worldgen/tests/reference/p6_08a_creatures_reference.py` recomputes, from this text without the C++, every row of the four tables, the meta keys and the two report blocks from a generated world file and a data root. Commands: `golden [--check]`, `vectors`, `identity`, `check-world <db> [--tuning shipped|DIR] [--data DIR]`, `dump <db>`, `census <dir>` (21's measures over a set of worlds), `selfcheck`. `p4_markers_reference.py --version 0.57.0` draws 18; `p3_data_reference.py` knows the kind `creature` and the ids `moods` and `creatures`.
+`worldgen/tests/reference/p6_08a_creatures_reference.py` recomputes, from this text without the C++, every row of the four tables, the meta keys, the two report blocks and [r2] the T26 rows and the `report --creatures` lines from a generated world file and a data root. Commands: `golden [--check]`, `vectors`, `identity`, `check-world <db> [--tuning shipped|DIR] [--data DIR]`, `dump <db>`, `census <dir>` (21's measures over a set of worlds), `selfcheck`. [L-7] Its ferry rule conforms to 5.1. `p4_markers_reference.py --version 0.57.0` draws 18; `p3_data_reference.py` knows the kind `creature` and the ids `moods` and `creatures`; [r2] `p6_07_hooks_reference.py` learns T26 from 12a (or its world cases strip template 26; the test writer says which).
 
 ### 23.4 Fixtures
 
-`creatures-small`: the `prizes-small` world at 512 with `worldgen/tests/data/creatures/` (six kinds whose rules use every anchor and filter at least once; tunings with high fills and `floor_*` raised so the floor runs); hand data `worldgen/tests/data/creatures/grids.txt` for 23.2 items 2, 3 and 6.
+`creatures-small`: the `prizes-small` world at 512 with `worldgen/tests/data/creatures/` (six kinds whose rules use every anchor and filter at least once, [r2] with three friendly kinds so the cap bites and one heart rule per mood; tunings with high fills, `floor_*` raised so the floor runs, and [r2] `corrupt_floor` 12 so C15 runs); hand data `worldgen/tests/data/creatures/grids.txt` for 23.2 items 2, 3 and 6.
 
 ### 23.5 Golden files
 
-- **New** `worldgen/tests/golden/p6-08a-creatures.txt` from the reference: constants, codes, fields, keyed draws, glyphs, grid results, and world cases `creatures-small` 0 to 4 at 512 and shipped 0 and 1 at 1024 (four table hashes, both report blocks, meta lines).
-- **New** identity golden `p6-08a-identity.txt`, recorded from 0.56.0 (shipped 0 and 1 at 1024, `roads-sea` 8 at 512): every `hash --detail` line but those of 13.4, and both history reports without `generator_version`.
-- **Older goldens**: only by L-M1 (version constants, header v16, world-file and whole-report hashes, table lists of fixtures that print the empty new tables, `p3-01-data.txt` for the new data files) and the marker goldens (`p4-04-markers.txt`, every hash case's `markers.txt`), since moods and creatures draw in `render --markers`. No other line may move.
+- **New** `worldgen/tests/golden/p6-08a-creatures.txt` from the reference: constants, codes, fields, keyed draws, glyphs, grid results, and world cases `creatures-small` 0 to 4 at 512 and shipped 0 and 1 at 1024 (four table hashes, both report blocks, meta lines, [r2] the T26 rows and the `report --creatures` hash).
+- **New** identity golden `p6-08a-identity.txt`, recorded from 0.56.0 (shipped 0 and 1 at 1024, `roads-sea` 8 at 512): every `hash --detail` line but those of 13.4 ([r2] so without the four hooks table lines, which the row test of 23.2 item 7 covers), and both history reports without `generator_version`.
+- **Older goldens**: only by L-M1 (version constants, header v16, world-file and whole-report hashes, table lists of fixtures that print the empty new tables, `p3-01-data.txt` for the new data files) and the marker goldens (`p4-04-markers.txt`, every hash case's `markers.txt`), since moods and creatures draw in `render --markers`. [r2] And the hooks goldens `p6-07-hooks.txt` and `p6-07b-floor.txt`: their version lines, their catalogue lines (26 templates, the T26 row and params), and in their world cases the four hooks table hashes and the `[quest_hooks]` lines of 12a.4; no line of a T1 to T25 row moves. [L-9] `p6-02-roads`, `p6-04a-prizes`, `p6-06a-ferries`, `p6-07-hooks` and `p6-07b-floor` had constant lines edited by hand under L-M1. No other line may move.
 
 ### 23.6 Work split
 
 | Part | Agent | Sections |
 | --- | --- | --- |
-| A | generator engineer: data kind, tunings, both stages, schema 33, readers, checks, report | 2 to 17 |
-| B | generator engineer: drawing and CLI | 18 |
+| A | generator engineer: data kind, tunings, both stages, schema 33, readers, checks, report, [r2] the r2 delta (30) | 2 to 17 |
+| B | generator engineer: drawing, CLI, [r2] T26 and the stage move | 12a, 17.1, 18 |
 | C | test writer: tests, reference, fixtures, goldens | 20, 23 |
 | D | viewer engineer: 19 | 19 |
 | E | determinism auditor | 16 |
 | F | Sonnet: one calibration round | 21 |
 | G | validation: A, B, X, hash cases | 20 to 22 |
-| H | world critic: 16 worlds (four at 2048): crops with moods and creatures, hover texts, the poorest worlds | 17 to 19 |
+| H | world critic: 16 worlds (four at 2048): crops with moods and creatures, hover texts, `report --creatures`, the poorest worlds | 17 to 19 |
 
 # Part 6. Readings, proposals, questions
 
@@ -658,55 +854,93 @@ Adapter `worldgen/tests/derive/p6_08a_api.hpp` with `_impl.hpp`, checks `p6_08a_
 - **R-1** Creatures live in `creature_place`; `dungeon` is unchanged; `occupant_of` merges them (1.1).
 - **R-2** A creature takes an empty dungeon (tenant) or follows an unnamed tenant of type 6 or 7 (successor), never a named monster, horror, cult or the restless dead; a successor is never undead (Q-P6-08a-2).
 - **R-3** Blighted waste is stored as the core of a C1 mood, not in the `biome` layer, which is geography and history's; the runtime draws the core as waste and the ring as the corrupted wood (design 7, 12).
-- **R-4** Corrupted moods repeat the corrupted land marks (C1 to C5) so the 3D track reads one table for moods; they add relics at rest (C6) and the restless dead (C7).
+- **R-4** Corrupted moods repeat the corrupted land marks (C1 to C5) so the 3D track reads one table for moods; they add relics at rest (C6), the restless dead (C7) and [r2] the dark events of the record that leave no corrupted mark: a corrupted ruler's sack (C8), a Butcher's battle (C9), an overrun town (C10), an evil god's old temple (C11), a profane or evil shrine (C12), an evil god's curse (C13) and a ruler's corruption at the court (C14).
 - **R-5** Enchanted ground: woods long held by faeries (N1, which outlast the realm), faerie towns while they stand and stay faerie (N2), faerie refuges (N3), casters' towers (N4) and good relics at rest (N5), with rings, groves and springs as foci of the woods. Arcane and fae enchantment share mood 2 and are told apart by `source`.
 - **R-6** Hallowed ground: shrines marked by a good god (H1, camp 0, as design 7 says), temples standing at least 300 years of a god not evil, until suppressed (H2), and places of a blessing by a god not evil (H3). Neutral gods hallow by temples and blessings, not by shrines (Q-P6-08a-5).
-- **R-7** Moods have years: N2 ends when its town falls or passes to another people, H2 when its temple is suppressed; every other source is open, as marks never end.
-- **R-8** Moods are derived only from causes in the record: no mood floor invents a source; the creature floor makes every world rich enough instead.
+- **R-7** Moods have years: N2 ends when its town falls or passes to another people, H2 and [r2] C11 when the temple is suppressed; every other source is open, as marks never end.
+- **R-8** [r2] Moods are derived only from causes in the record. The one mood floor (4.8, P-2) promotes a recorded sack, raid or battle to corrupted ground and invents no place or event; no floor applies to enchanted or hallowed ground.
 - **R-9** Creatures in the wild sit on 512 m patches at the patch's most central qualifying cell, a sparse first density (about one wild place per 6 km² of land at the shipped `fill_wild`) to be judged in play (Q-P6-08a-3, design 12 "Wilderness density").
 - **R-10** No creature dwells within 256 m of a standing town or its plan centre; living towns get no creature of place.
 - **R-11** The creature kind is an optional data kind, so the earlier test data roots and their content hashes stay.
-- **R-12** No quest hook for creatures in this stage: `hooks` runs before `rock`, `plans`, `moods` and `creatures`, and moving it would change stage order and reopen its calibrated caps; P6-10 may add one or two templates (a creature sighted, a gentle creature in danger) once Paul says (Q-P6-08a-4).
+- **R-12** [r2] (replaces r1's deferral) Friendly creatures get a quest hook in this stage (P-1): template T26 in `hooks`, which moves to the end of the pipeline; T26 runs after P6-07's floor and outside its counts, so every calibrated row of templates 1 to 25 stays. Hooks for hostile creatures remain P6-10's, if Paul asks.
 - **R-13** Creatures of place named hydra, griffin, fen hag and lake serpent are unnamed dwellers; P6-09a's named monsters of those kinds act in history and are a separate data kind; P6-09a decides whether the creature rules give way where a named one lairs.
+- [r2] **R-14** "Friendly" is `temper` 3 only; wary kinds (selkies, tree wardens, the forsaken warden) are not friendly and are not capped by P-1.
+- [r2] **R-15** A mood's heart (its centre) is an anchor of its own, so a creature is tied to the mood row that explains it (the unicorn to its grove, the shade to its dark temple); the wild pass keeps its sparse density.
+- [r2] **R-16** The two new friendly kinds (firebird for hallowed ground, spring nymph for fae springs) give four reasons to seek a friendly creature and spread the one or two per world over four kinds.
+- [r2] **R-17** F8 (enchanted woods begin late, median year 5091) is accepted: the year follows faerie awakening and 400 years of holding, both history's; inventing earlier enchantment would break R-8. The calibration may lower `fae_wood_years` to 250 at most.
 
 ## 26. Proposals entries (one entry "P6-08a Creatures of place and land moods", filed by the lead)
 
-1. **Schema 33**: tables `land_mood`, `creature_kind`, `creature_rule`, `creature_place` (13.1); stages `moods` and `creatures` after `plans`; data kind `creature`; streams 173 to 176; world report v16; generator 0.57.0.
-2. **The land mood sources** (R-3 to R-8), answering the open entries "An enchantment or mood layer in the world file (V3D-14)" and "The dead wood" (item 1; the biome atmosphere table, item 2, stays open) and the motes entry (kind by source, foci, years, a fact of the land).
+1. **Schema 33**: tables `land_mood`, `creature_kind` ([r2] with `quest`), `creature_rule` ([r2] with `sources`), `creature_place` (13.1); stages `moods` and `creatures` after `plans`, [r2] then `hooks` moved last; data kind `creature`; streams 173 to 176; world report v16; generator 0.57.0.
+2. **The land mood sources** (R-3 to R-8), answering the open entries "An enchantment or mood layer in the world file (V3D-14)" and "The dead wood" (item 1; the biome atmosphere table, item 2, stays open) and the motes entry (kind by source, foci, years, a fact of the land). [r2] With Paul's P-2: dark sources C8 to C14 and the corrupted floor.
 3. **Creatures beside dungeons, not in them** (R-1, R-2), closing P6-07b's carried guard item.
-4. **The roster** of 27 kinds (11.1) as data.
-5. **Creature hooks deferred** (R-12).
+4. **The roster** of [r2] 29 kinds (11.1) as data.
+5. [r2] **Friendly creatures and their hook** (P-1; R-12, R-14, R-16): one or two per world, template T26, entity type 13, the reasons table once Paul approves it.
 
 ## 27. Questions for Paul
 
-The lead adds rows Q-P6-08a-1 to 5 to `docs/questions-for-paul.md`. The build follows each recommendation meanwhile.
+The lead adds rows to `docs/questions-for-paul.md`. The build follows each recommendation meanwhile.
 
-**Q-P6-08a-1. The roster.** 27 kinds (11.1): on battlefields and barrows barrow wights, ghouls and great carrion crows; in corrupted woods walking thorns and blight hounds (in the blight's dead heart); in old and enchanted woods tree wardens, unicorns (at most two) and one white stag; in fens wisps, hydras, fen hags and the drowned dead (also at broken bridges); on high mountains griffins, rocs and basilisks (also in deep mines); in waters water horses, lake serpents and selkies; in abandoned towers bound elementals, animated armour and the misbegotten; in fallen temples gargoyles and a forsaken warden; at evil relics relic thralls; in empty mines deep crawlers and great bats; in dark sanctums shades. Unicorns and the white stag are friendly; crows, tree wardens, wisps, griffins, selkies, the warden and bats are wary. **Recommendation:** ship as listed; names are data and can change later. **Meanwhile:** as listed.
+**Decided** (2026-12-20, after the world critic's first read):
 
-**Q-P6-08a-2. May a creature of place take over a guarded dungeon?** Where P6-04a or P6-07b left unnamed beasts or creatures of a monster kind (wolves in an eyrie, the dead in a relic's den), a fitting creature takes the place about six times in ten (a griffin in the eyrie, relic thralls round the dark relic, gargoyles over a temple's relic), never an undead one and never over a named monster, a horror, a cult or the restless dead. **Recommendation:** yes. **Meanwhile:** yes (`successor_permille` 600).
+- **P-1 Friendly creatures** (recorded as Q-P6-08a-D1): one or two per world, never fewer than one, never more than two; rare is wanted; there must be a quest reason to seek them. Built as 6.5a and 12a. It answers Q-P6-08a-4 for friendly creatures.
+- **P-2 Corrupted ground** (Q-P6-08a-D2): every world has corrupted ground, and more of it than friendly creatures. Built as C8 to C14 and the floor of three (4.8).
 
-**Q-P6-08a-3. How many in the wild?** At first about one wild creature place per 6 km² of land (some 25 in a 1024 world, about 100 at 2048), beside 30 to 100 in ruins, mines, lairs, towers, temples and battlefields; every world has at least 12 places of at least 6 kinds with one that is not hostile. **Recommendation:** start sparse and judge in playtests. **Meanwhile:** as recommended.
+**Open**:
 
-**Q-P6-08a-4. Quests for creatures.** Should P6-10 add hooks such as "a unicorn seen in the wood" or "a hydra in the fen", or leave creatures to be found? **Recommendation:** a small number of hooks in P6-10, after the critic has read the placements. **Meanwhile:** no hook.
+**Q-P6-08a-1. The roster.** [r2] 29 kinds (11.1): on battlefields and barrows barrow wights (at most five a world), ghouls (at most six) and great carrion crows; in corrupted woods walking thorns and blight hounds (in the blight's dead heart); in old and enchanted woods tree wardens, a unicorn and the white stag; at fae springs wisps and a spring nymph; on hallowed ground a forsaken warden and a firebird; in fens wisps, hydras, fen hags and the drowned dead (also at broken bridges; at most four); on high mountains griffins, rocs and basilisks (also in deep mines); in waters water horses, lake serpents and selkies; in abandoned towers bound elementals, animated armour and the misbegotten; in fallen temples gargoyles and a forsaken warden; at evil relics relic thralls; in empty mines deep crawlers and great bats (colonies of 4 to 12); in dark sanctums and on corrupted ground shades. Unicorn, white stag, firebird and spring nymph are friendly (one or two of them a world); crows, tree wardens, wisps, griffins, selkies, the warden and bats are wary. **Recommendation:** ship as listed; names are data and can change later. **Meanwhile:** as listed.
 
-**Q-P6-08a-5. Hallowed and enchanted ground.** Hallowed: shrines of good gods, temples that stood 300 years of any god not evil (ending when the temple is put down), places a non-evil god blessed. Enchanted: woods held 400 years by faeries (they stay enchanted after the faeries lose them), faerie towns while they stand, faerie refuges, casters' towers and good relics where they rest. Blighted waste is the dead heart of a blight, about a quarter to a half of its corrupted wood across. **Recommendation:** as stated. **Meanwhile:** as stated.
+**Q-P6-08a-2. May a creature of place take over a guarded dungeon?** As r1. **Recommendation:** yes. **Meanwhile:** yes (`successor_permille` 600).
+
+**Q-P6-08a-3. How many in the wild?** As r1, plus [r2] about 5 to 30 dwellers at the hearts of moods. **Recommendation:** start sparse and judge in playtests. **Meanwhile:** as recommended.
+
+**Q-P6-08a-4. Quests for creatures.** [r2] Decided for friendly creatures by P-1 (T26). Hooks for hostile creatures ("a hydra in the fen") stay open for P6-10. **Recommendation:** none until the critic has read the r2 placements. **Meanwhile:** none.
+
+**Q-P6-08a-5. Hallowed and enchanted ground.** As r1. **Recommendation:** as stated. **Meanwhile:** as stated.
+
+**[r2] Q-P6-08a-6. Why seek a friendly creature?** One reason per friendly kind (12a.3): the **firebird** gives a feather that blesses and wards off the dead for a season; the **unicorn**'s horn cures a wasting sickness (plague or blight-rot) no healer can; the **white stag** leads whoever follows it to a place long lost; the **spring nymph** gives a token the faerie folk honour, which opens the veil. Two of the four kinds (firebird, spring nymph) are new in r2, so that the one or two per world are not always the stag and the unicorn. **Recommendation:** approve the four reasons and the two new kinds; the giver is the nearest standing town, and the runtime decides who there asks and why now. **Meanwhile:** as recommended.
 
 ## 28. Points for the lead
 
 1. `dungeon` stays byte-identical (1.1); review the successor rule's interaction with hooks that name a guard in their text (none store the guard; the runtime reads `occupant_of`).
 2. Two stages, not one, so `--until moods` exists for the 3D track's stage; the stage list grows by two.
 3. `creature` is an optional kind (R-11); the derive ids are required as for earlier stages, so the test roots gain two files each.
-4. The floor (6.6) and CT3 follow Paul's "no boring worlds"; MT3 is reported only, by R-8.
-5. Readings that need checking against the code by the engineer and recording if wrong: the temple's cult god through the origin event's `faction` participant (4.5); H3's place (4.5); `mine_depth_at` as P5-07 defines it (5); the plan centre as anchor plus `cx`, `cy` div 16 (2).
+4. The floors (4.8, 6.6) and CT3, CT9 and MT3 follow Paul's "no boring worlds" and P-1, P-2.
+5. Readings that need checking against the code by the engineer and recording if wrong: the temple's cult god through the origin event's `faction` participant (4.5); `mine_depth_at` as P5-07 defines it (5); the plan centre as anchor plus `cx`, `cy` div 16 (2); [r2] that a P5-11a corrupted sack cites the 117 and a Butcher's battle the 118 through `event_cause` (C8, C9), and that a ruler's 117 carries `deed` (C14).
+6. [r2] **Moving `hooks` last** changes `STAGE_NAMES`, `implemented_stages()`, `meta.stages` order and the meaning of `--until rock` and `--until plans` (no hook tables any more). The engineer confirms that `rock`, `plans`, `moods` and `creatures` read no hooks table (if one does, stop and report). Tests that generate `--until rock` or `--until plans` and expect hooks must move to `--until hooks`.
+7. [r2] T26 amends P6-07 (template list 6.1, type 13 in 5.1, reader checks H2, H4, H6, H8, report `by_template`); P6-07's spec gets an as-built note at the next docs pass. Data roots with a `quest_hooks/` copy gain `creature_sought.toml`.
+8. [r2] The DDL of schema 33 gains two columns without a version bump, since 33 is not on `main`; the generator stays 0.57.0. If the lead prefers, it is a 0.57.0 r2 note in the changelog.
+9. [r2] The four hooks table lines leave the identity golden `p6-08a-identity.txt`, which must be re-recorded from 0.56.0 without them; the row test (23.2 item 7) takes their place.
+10. [L-1 to L-9] are written into 4.1, 4.5, 5.1, 6.1, 11.2, 11.3, 13.3, 23.2, 23.3 and 23.5; audit A1, A3 and A4 (fixed in fix round 1) are stated as built in 4.1, 11.2 and the report; A5 (MSVC) stays with validation's CI run; A6 goes to P6-10.
 
 ## 29. Deferred
 
-1. Creature hooks (R-12).
+1. [r2] Hooks for hostile creatures (Q-P6-08a-4, P6-10).
 2. The biome atmosphere table of the dead-wood proposal (item 2).
-3. Moods from divine curses (101), divine marks other than sacred shrines, tyranny (120): no ground named in the design.
+3. [r2] Moods from divine marks other than sacred and profane shrines; curses by gods not evil; the other dark deeds' own events (claims, wars, betrayals, expulsions, exiles), which C14 covers at the court.
 4. A mood or creature field for the runtime's seasons and tides (the death god's tide making the restless dead bolder is the runtime's; design 7).
 5. P6-09a's overlap with same-named creature kinds (R-13).
+6. [L-6] At 2048 enchanted ground is 5 per mille and foci stay 4/2/2 per region: reported, not changed here.
+7. [r2] A larger plate for a group of five or more (F5's second suggestion): the temper glyphs come first; judged by the critic after r2.
+
+## 30. [r2] The delta from r1, in one list
+
+| # | Change | Sections |
+| --- | --- | --- |
+| 1 | Dark sources C8 dark sack, C9 butcher's field, C10 overrun, C11 dark temple, C12 profane shrine, C13 curse, C14 dark court (codes 19 to 25) | 4.1, 4.5, 10.2, 11.2 |
+| 2 | Corrupted floor C15 lingering evil (code 26), `corrupt_floor` 3, two meta counters, LD7 | 4.8, 11.2, 13.3, 15.1, 20.2 |
+| 3 | Anchor 15 `heart`, role 6, pass H with keys (4, row, 0, 0), three heart fills, rule filter `sources`, column `creature_rule.sources` | 5, 5.2, 6.3a, 10, 11.3, 13 |
+| 4 | Friendly cap (`friendly_max` 2, unscaled) and floor (`friendly_min` 1, criterion 0), `friendly_short`, CP9 | 6.1, 6.5a, 6.6, 15.2 |
+| 5 | Field `quest` and column `creature_kind.quest`; two new kinds firebird and spring nymph; data changes of 11.1a | 9, 11.1, 11.1a, 13.1 |
+| 6 | Template T26 `creature_sought`, entity type 13, `hooks` moved last | 3, 12a, 13.4 |
+| 7 | Fill changes `fill_barrow` 300, `fill_mine` 900, `fill_lair` 850 | 11.3 |
+| 8 | Why text formats; `report --creatures` | 14.3, 17.1 |
+| 9 | Mood tints (fill, edge ring, contrast), creature glyphs 34, 36, 37 by temper | 18 |
+| 10 | Report lines: `by_source`, `curse_unplaced`, `court_unplaced`, `corrupt_floor`, `by_role`, `by_anchor`, `mines_empty`, `lairs_empty`, `hearts`, `dwellers`, `friendly`; `[quest_hooks]` | 12a.4, 17 |
+| 11 | Targets CT4, CT5 (restated), CT6, CT8, CT9, CT11 to CT13, MT1, MT3, MT4; invariants 2, 3, 6 to 8 | 20, 21 |
+| 12 | Rulings L-1 to L-9 and audit A1 to A4 written in | 4.1, 4.5, 5.1, 6.1, 11, 13.3, 23 |
 
 ## Revision notes
 
 - r1 (2026-12-20): first text, from design 4, 5, 7 and 12 as of 64d73ade, P6-00 r3, P6-05 r2, P6-04 r4, P6-04a r2, P6-07b r4, P6-07a r3, P6-08b r6, P6-07 r3, proposals of 2026-12-12 to 2026-12-20 and Paul's answers of 2026-12-17 and 2026-12-20.
+- r2 (2026-12-20): the calibration round after the world critic's first read (F1 to F8), the baseline census of 200 worlds and Paul's decisions P-1 (one or two friendly creatures, with a quest reason) and P-2 (corrupted ground in every world). Changes, each marked [r2] and listed in 30: dark mood sources C8 to C14 and a corrupted floor of three rows (C15); mood hearts as an anchor with their own pass and fills, and the rule filter `sources`; the friendly cap of two and floor of one; two new friendly kinds and the `quest` field; quest template T26 with `hooks` moved to the end of the pipeline; the roster's undead and barrow caps, bat colonies and the data table 11.1a; CT5 restated to eligible dungeons; the why text without tags and with names, and `report --creatures`; mood tints with an edge ring and creature glyphs by temper; new targets and invariants with floors for the poorest world; L-1 to L-9 and audit A1 to A4 written in.
