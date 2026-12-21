@@ -175,7 +175,7 @@ if [ "$attribute" -eq 1 ]; then
         grep -a "^UNMAPPED-ATTRIB v1: stop$s total: " "$part" | sed 's/.* total: base \([-0-9.]*\) ms.*/   BASE GPU (p10, median of every base measure) \1 ms/' || true
         grep -a "^UNMAPPED-ATTRIB v1: stop$s class " "$part" \
             | sed 's/^\(.*saves \([-0-9.]*\) ms.*\)$/\2	\1/' | sort -t '	' -k1,1 -g -r | cut -f 2- || true
-        grep -a -e "^UNMAPPED-ATTRIB v1: stop$s total: " -e 'not settled after' -e '^SCRIPT ERROR' -e '^--' -e 'cannot be combined' "$part" || true
+        grep -a -e "^UNMAPPED-ATTRIB v1: stop$s total: " -e "^UNMAPPED-ATTRIB v1: stop$s passes " -e 'not settled after' -e '^SCRIPT ERROR' -e '^--' -e 'cannot be combined' "$part" || true
         if [ "$adapter_shown" -eq 0 ]; then
             grep -a -m 1 -o 'Vulkan [^ ]* - [^-]* - Using Device #[0-9]*: .*' "$part" && adapter_shown=1 || true
         fi

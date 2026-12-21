@@ -129,7 +129,11 @@ void TerrainPreview::cost_sweep(godot::Node* root, terrain::CostRoot kind, bool 
 void TerrainPreview::cost_set_hidden(terrain::CostMask mask) {
     using terrain::CostClass;
     cost_hidden_ = mask;
+    if (godot::OS::get_singleton()->get_environment("UNMAPPED_COST_IMPOSTORS") == "far") {
+        cost_hidden_ &= ~terrain::cost_bit(CostClass::impostors);  // the near sweep keeps the class impostors
+    }
     cost_sweep(near_root_, terrain::CostRoot::near, false);
+    cost_hidden_ = mask;
     cost_sweep(boulders_root_, terrain::CostRoot::boulders, false);
     cost_sweep(cover_root_, terrain::CostRoot::cover, false);
     cost_sweep(inland_water_, terrain::CostRoot::water, false);
@@ -177,9 +181,22 @@ void TerrainPreview::cost_set_hidden(terrain::CostMask mask) {
                 saved.reset();
             }
         };
+        // r5: Terrain3D's mesher copies the render layers when it is set up
+        // and its update() applies only that copy, so a new value reaches
+        // the clipmap's instances only when the mesher is set up again
+        // (the levels' count moved away and back: the same mesh as before).
+        const bool layers_was = cost_terrain_layers_.has_value();
         prop("render_layers", cost_terrain_layers_, cost_hides(CostClass::terrain), 0);
+        if (layers_was != cost_terrain_layers_.has_value()) {
+            const std::int64_t lods = terrain_->get("mesh_lods");
+            terrain_->set("mesh_lods", lods > 1 ? lods - 1 : lods + 1);
+            terrain_->set("mesh_lods", lods);
+        }
         prop("cast_shadows", cost_terrain_cast_, cost_hides(CostClass::casters_terrain), 0);
-        prop("instancer_mode", cost_instancer_mode_, cost_hides(CostClass::impostors), 0);
+        // Engineer's aid (r5): UNMAPPED_COST_IMPOSTORS=near hides only the
+        // near tier's class impostors, =far only Terrain3D's far cards.
+        const godot::String imp_only = godot::OS::get_singleton()->get_environment("UNMAPPED_COST_IMPOSTORS");
+        prop("instancer_mode", cost_instancer_mode_, cost_hides(CostClass::impostors) && imp_only != "near", 0);
     }
     // The sky: the background as a colour, the ambient and reflected light
     // still from the sky (so the lighting is unchanged).
@@ -352,7 +369,8 @@ std::string TerrainPreview::cost_census_text(const CostCensus& c) const {
 
 // --- 5.3 --attribute --------------------------------------------------------------------------
 
-void TerrainPreview::gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow) const {
+void TerrainPreview::gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow,
+                                  std::vector<std::pair<std::string, std::uint64_t>>* stamps) const {
     opaque = transparent = shadow = 0;
     godot::RenderingDevice* rd = godot::RenderingServer::get_singleton()->get_rendering_device();
     if (rd == nullptr) {
@@ -363,6 +381,9 @@ void TerrainPreview::gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transpa
         const std::uint64_t a = rd->get_captured_timestamp_gpu_time(i);
         const std::uint64_t b = rd->get_captured_timestamp_gpu_time(i + 1);
         const std::uint64_t us = b > a ? (b - a) / 1000u : 0u;
+        if (stamps != nullptr) {
+            stamps->emplace_back(to_utf8(rd->get_captured_timestamp_name(i)), us);
+        }
         const godot::String name = rd->get_captured_timestamp_name(i).to_lower();
         if (name.contains("shadow")) {
             shadow += us;
@@ -378,7 +399,7 @@ void TerrainPreview::attrib_start() {
     if (attrib_label_.is_empty() || !scene_.layout) {
         return;
     }
-    attrib_classes_ = terrain::attribute_classes(hide_opt_);
+    attrib_classes_ = terrain::attribute_classes(hide_opt_, attrib_only_);
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
     attrib_plan_ = terrain::attribute_plan(static_cast<int>(attrib_classes_.size()), frames, terrain::ATTRIB_ROUNDS, std::min(frames, terrain::ATTRIB_WAIT));
@@ -471,7 +492,9 @@ void TerrainPreview::attrib_sample() {
         f.gpu_us = ms_to_us(rs->viewport_get_measured_render_time_gpu(get_viewport()->get_viewport_rid()));
         f.calls = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_DRAW_CALLS_IN_FRAME);
         f.primitives = rs->get_rendering_info(godot::RenderingServer::RENDERING_INFO_TOTAL_PRIMITIVES_IN_FRAME);
-        gpu_pass_sums(f.opaque_us, f.transparent_us, f.shadow_us);
+        std::vector<std::pair<std::string, std::uint64_t>> stamps;
+        gpu_pass_sums(f.opaque_us, f.transparent_us, f.shadow_us, st.hidden ? nullptr : &stamps);
+        attrib_passes_.add_frame(stamps);
         attrib_frames_.push_back(f);
     }
     ++attrib_count_;
@@ -519,6 +542,7 @@ void TerrainPreview::attrib_finish() {
         godot::UtilityFunctions::print(to_godot(terrain::attrib_line(to_utf8(attrib_label_), r)));
     }
     godot::UtilityFunctions::print(to_godot(terrain::attrib_close_line(to_utf8(attrib_label_), attrib_results_)));
+    godot::UtilityFunctions::print(to_godot(attrib_passes_.line(to_utf8(attrib_label_))));
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
     godot::UtilityFunctions::print(terrain::ATTRIB_PREFIX, attrib_label_, " nodes made ", static_cast<int64_t>(attrib_nodes_made_), ", freed ",
                                    static_cast<int64_t>(attrib_nodes_freed_), " in the whole run; adapter \"", rs->get_video_adapter_name(), "\"",

@@ -1590,13 +1590,17 @@ private:
     int attrib_phase_ = 0;  // 0 none, 1 settle, 2 run, 3 done
     std::uint64_t attrib_t0_ = 0;
     std::uint64_t attrib_nodes_made_ = 0, attrib_nodes_freed_ = 0;
+    terrain::CostMask attrib_only_ = 0;  // r5: --attribute-only
+    bool attrib_only_given_ = false;
+    terrain::PassTally attrib_passes_;   // r5: every pass Godot names, base frames
     void attrib_start();
     void attrib_process();
     void attrib_drawn();
     void attrib_sample();
     void attrib_finish();
     // The renderer's pass stamps of the last frame, summed by kind (us).
-    void gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow) const;
+    void gpu_pass_sums(std::uint64_t& opaque, std::uint64_t& transparent, std::uint64_t& shadow,
+                       std::vector<std::pair<std::string, std::uint64_t>>* stamps = nullptr) const;
     // 5.4: the main thread's spans of the frame in progress (on with a trace,
     // a tour run or --attribute only).
     terrain::MainSpans spans_;

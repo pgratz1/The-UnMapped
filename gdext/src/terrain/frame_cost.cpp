@@ -255,6 +255,43 @@ std::vector<CostClass> attribute_classes(CostMask kept_hidden) {
     return out;
 }
 
+std::vector<CostClass> attribute_classes(CostMask kept_hidden, CostMask only) {
+    std::vector<CostClass> out;
+    for (const CostClass c : attribute_classes(kept_hidden)) {
+        if (only == 0 || cost_has(only, c)) {
+            out.push_back(c);
+        }
+    }
+    return out;
+}
+
+void PassTally::add_frame(std::span<const std::pair<std::string, std::uint64_t>> stamps) {
+    if (stamps.empty()) {
+        return;
+    }
+    ++frames_;
+    for (const auto& [name, us] : stamps) {
+        auto it = std::find_if(sums_.begin(), sums_.end(), [&name](const auto& p) { return p.first == name; });
+        if (it == sums_.end()) {
+            sums_.emplace_back(name, us);
+        } else {
+            it->second += us;
+        }
+    }
+}
+
+std::string PassTally::line(const std::string& label) const {
+    std::string out = std::string(ATTRIB_PREFIX) + label + " passes (mean of " + std::to_string(frames_) + " base frames, ms):";
+    std::uint64_t sum = 0;
+    for (std::size_t i = 0; i < sums_.size(); ++i) {
+        const std::uint64_t mean = frames_ > 0 ? (sums_[i].second + frames_ / 2) / frames_ : 0;
+        sum += mean;
+        out += (i == 0 ? " " : "; ") + sums_[i].first + " " + ms2(static_cast<std::int64_t>(mean));
+    }
+    out += (sums_.empty() ? " none;" : ";") + std::string(" sum ") + ms2(static_cast<std::int64_t>(sum));
+    return out;
+}
+
 AttribMeasure attrib_measure(std::span<const AttribFrame> frames) {
     AttribMeasure m;
     if (frames.empty()) {

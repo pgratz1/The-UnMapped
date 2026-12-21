@@ -1093,6 +1093,15 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 attrib_label_ = args[++i];
             }
+        } else if (arg == "--attribute-only") {
+            // V3D-16 r5: --attribute measures only these classes.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_hide(to_utf8(text))) {
+                attrib_only_ = terrain::cost_mask_of(*v);
+                attrib_only_given_ = true;
+            } else {
+                refuse("--attribute-only " + text + godot::String(terrain::HIDE_REFUSAL));
+            }
         } else if (arg == "--tour-run") {
             // V3D-16 5.5: the tour's places as a scripted run.
             if (!has_one || args[i + 1].begins_with("--")) {
@@ -1159,6 +1168,10 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             refuse(to_godot(r));
             hide_opt_ = 0;
         }
+    }
+    if (attrib_only_given_ && attrib_label_.is_empty()) {
+        refuse("--attribute-only needs --attribute");
+        attrib_only_ = 0;
     }
     if (tour_run_) {
         if (const std::string r = terrain::tour_run_conflict_refusal(given_options_); !r.empty()) {

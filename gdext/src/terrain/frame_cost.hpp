@@ -108,6 +108,26 @@ struct AttribStep {
 [[nodiscard]] std::vector<AttribStep> attribute_plan(int classes, int frames = ATTRIB_FRAMES, int rounds = ATTRIB_ROUNDS, int wait = ATTRIB_WAIT);
 // The classes --attribute measures: every class of the table but those --hide keeps hidden.
 [[nodiscard]] std::vector<CostClass> attribute_classes(CostMask kept_hidden);
+// r5 (part 1): --attribute-only <list> measures only the listed classes (a
+// mask of 0: every class), less those --hide keeps hidden; same order.
+[[nodiscard]] std::vector<CostClass> attribute_classes(CostMask kept_hidden, CostMask only);
+// "--attribute-only <v>" + HIDE_REFUSAL's list; "--attribute-only needs --attribute".
+
+// r5 (part 1): every render pass Godot names (--gpu-profile's timestamps),
+// summed over the frames of the base measures: the floor split by pass.
+// Each captured stamp's time runs to the next stamp; names in the order they
+// first appear; a name seen twice in a frame is summed.
+class PassTally {
+public:
+    void add_frame(std::span<const std::pair<std::string, std::uint64_t>> stamps);  // (name, us)
+    [[nodiscard]] std::uint64_t frames() const noexcept { return frames_; }
+    // "UNMAPPED-ATTRIB v1: <label> passes (mean of <n> base frames, ms): <name> <ms>; ...; sum <ms>"
+    [[nodiscard]] std::string line(const std::string& label) const;
+
+private:
+    std::vector<std::pair<std::string, std::uint64_t>> sums_;
+    std::uint64_t frames_ = 0;
+};
 
 // The frames of one measure.
 struct AttribFrame {

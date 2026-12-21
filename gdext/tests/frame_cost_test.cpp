@@ -495,3 +495,25 @@ TEST_CASE("U484 main-thread spans: nesting refused, every microsecond in one spa
     CHECK(std::string(span_token(Span::mist)) == "mist-window");
     CHECK(std::string(SPAN_NAMES[static_cast<std::size_t>(Span::mist)]) == "mist window");
 }
+
+TEST_CASE("U487 r5 --attribute-only and the pass tally") {
+    const CostMask only = cost_bit(CostClass::terrain) | cost_bit(CostClass::lowfog) | cost_bit(CostClass::sky);
+    const std::vector<CostClass> c = attribute_classes(0, only);
+    REQUIRE(c.size() == 3);
+    CHECK(c[0] == CostClass::terrain);
+    CHECK(c[1] == CostClass::lowfog);
+    CHECK(c[2] == CostClass::sky);
+    // --hide wins over --attribute-only; a mask of 0 is every class.
+    CHECK(attribute_classes(cost_bit(CostClass::sky), only).size() == 2);
+    CHECK(attribute_classes(0, 0).size() == static_cast<std::size_t>(COST_CLASS_COUNT));
+    PassTally t;
+    CHECK(t.line("x") == "UNMAPPED-ATTRIB v1: x passes (mean of 0 base frames, ms): none; sum 0.00");
+    t.add_frame({});  // a frame without stamps is not counted
+    const std::vector<std::pair<std::string, std::uint64_t>> a = {{"Setup", 100}, {"Opaque", 2000}, {"Setup", 50}};
+    const std::vector<std::pair<std::string, std::uint64_t>> b = {{"Opaque", 3000}, {"Tonemap", 400}};
+    t.add_frame(a);
+    t.add_frame(b);
+    CHECK(t.frames() == 2);
+    // Setup (100 + 50) / 2 = 75; Opaque 2500; Tonemap 200 (first seen in frame 2).
+    CHECK(t.line("stop1") == "UNMAPPED-ATTRIB v1: stop1 passes (mean of 2 base frames, ms): Setup 0.07; Opaque 2.50; Tonemap 0.20; sum 2.77");
+}
