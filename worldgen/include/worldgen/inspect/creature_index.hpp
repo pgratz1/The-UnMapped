@@ -98,6 +98,9 @@ public:
     [[nodiscard]] Occupant occupant_of(std::int64_t site) const;
     // The text facts of a place (null in a from_rows index or for no place).
     [[nodiscard]] const CreaturePlaceText* place_text(std::int64_t id) const noexcept;
+    // 14.2: the year from which a place is shown, the latest of its event's
+    // year and its site's origin_year (0 in a from_rows index or for no place).
+    [[nodiscard]] std::int64_t shown_from(std::int64_t id) const noexcept;
 
     // For tests and the viewer: an index over given rows (sorted by id);
     // dungeons ascending site.
@@ -112,6 +115,7 @@ private:
     std::vector<CreaturePlaceRow> places_;
     std::vector<db::DungeonTableRow> dungeons_;
     std::vector<CreaturePlaceText> texts_;  // per place, in place order (empty in from_rows)
+    std::vector<std::int64_t> from_years_;   // per place, in place order (empty in from_rows)
 };
 
 [[nodiscard]] std::string_view creature_nature_word(int nature) noexcept;

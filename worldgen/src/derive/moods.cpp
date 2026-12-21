@@ -190,6 +190,17 @@ MoodsMeta moods_meta_from(const MetaTextFn& meta) {
         }
         set_moods_field(r.tuning, k, *v);
     }
+    // Audit A3: radii out of order are refused as the data check moods_radii
+    // refuses the tuning; bad_key names the first field of the first pair.
+    if (moods_radii_problem(r.tuning)) {
+        const MoodsTuning& t = r.tuning;
+        const char* const first = t.fae_town_base > t.fae_town_max   ? "fae_town_base"
+                                  : t.temple_base > t.temple_max     ? "temple_base"
+                                  : t.blight_core_permille_1 > t.blight_core_permille_2 ? "blight_core_permille_1"
+                                                                                         : "blight_core_permille_2";
+        r.bad_key = std::string(MOODS_META_PREFIX) + first;
+        return r;
+    }
     const std::string keys[2] = {std::string(MOODS_META_FOCI_SHORT), std::string(MOODS_META_BLESS_UNPLACED)};
     std::int64_t* const into[2] = {&r.foci_short, &r.bless_unplaced};
     for (std::size_t i = 0; i < 2; ++i) {
@@ -305,7 +316,7 @@ private:
                std::int64_t from, std::optional<std::int64_t> to, std::int64_t event, std::int64_t cause,
                std::int64_t strength, std::int64_t k) {
         const std::int64_t region = region_at(x, y);
-        if (region < 0) {
+        if (region < 1) {  // audit A1: off the map or on region 0 (open sea), as reader check LD2
             fail("source " + num(source) + " cause " + num(cause) + " has no place");
         }
         db::LandMoodTableRow r;

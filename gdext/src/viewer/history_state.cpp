@@ -2267,20 +2267,8 @@ std::vector<std::int64_t> HistoryState::foci_shown() const {
 }
 
 std::int64_t HistoryState::creature_from_year(std::int64_t id) const {
-    const worldgen::inspect::CreaturePlaceRow* p = creatures_ ? creatures_->place(id) : nullptr;
-    if (p == nullptr || !loaded()) {
-        return 0;
-    }
-    std::int64_t from = 0;
-    if (const worldgen::history::HistoryView::Event* e = history_->view.event(p->event); e != nullptr) {
-        from = std::max(from, e->row.year);
-    }
-    if (p->site != 0 && sites_) {
-        if (const worldgen::inspect::SiteRow* s = sites_->row(p->site); s != nullptr) {
-            from = std::max(from, s->origin_year);
-        }
-    }
-    return from;
+    // 14.2, through the library's one rule (the check keeps its own read).
+    return creatures_ ? creatures_->shown_from(id) : 0;
 }
 
 std::vector<std::int64_t> HistoryState::creatures_shown() const {

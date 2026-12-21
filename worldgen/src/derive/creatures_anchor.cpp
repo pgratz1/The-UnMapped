@@ -384,7 +384,9 @@ private:
                 const auto c = static_cast<std::size_t>(chain[i + (j - i) / 2]);
                 i = j;
                 if ((road.trace == 4 && open_water) || !usable(c)) {
-                    continue;  // a ferry crossing is no bridge (reading E-9)
+                    // Reading E-6 (lead ruling L-7): on a ferry road a run that holds
+                    // a cell of water 2 or 3 is the crossing and no bridge.
+                    continue;
                 }
                 Instance inst;
                 inst.pass = PASS_B;

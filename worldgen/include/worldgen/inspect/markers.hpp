@@ -490,8 +490,9 @@ class CreatureIndex;
 void draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                      const LandMoodIndex& index, std::int64_t year, const MarkerOptions& options);
 // P6-08a 18: the focus glyphs (options.moods) of the foci holding at year,
-// then the creature glyphs (options.creatures), ascending id. A place with a
-// site at its cell + (6, 6), wild and crossing places at their cell.
+// then the creature glyphs (options.creatures) of the places shown at year
+// (CreatureIndex::shown_from, spec 14.2), ascending id. A place with a site
+// at its cell + (6, 6), wild and crossing places at their cell.
 void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                           const LandMoodIndex& moods, const CreatureIndex& creatures, std::int64_t year,
                           const MarkerOptions& options);

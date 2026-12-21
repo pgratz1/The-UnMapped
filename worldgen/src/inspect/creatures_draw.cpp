@@ -217,6 +217,9 @@ void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std:
     if (options.creatures) {
         const Glyph glyph = marker_glyph(GlyphKey{GLYPH_CREATURE, false, false});
         for (const CreaturePlaceRow& p : creatures.places()) {
+            if (creatures.shown_from(p.id) > year) {
+                continue;  // 14.2: shown from its event's year and its site's origin_year
+            }
             const CreatureKindRow* k = creatures.kind(p.kind);
             const int temper = k != nullptr ? k->temper : 1;
             const Rgb fill = temper == 3 ? CREATURE_FRIENDLY : (temper == 2 ? CREATURE_WARY : CREATURE_HOSTILE);

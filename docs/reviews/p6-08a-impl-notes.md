@@ -55,3 +55,14 @@ All pin something this stage changes by design; no golden file was edited.
 - Seed 3 at 2048: 59 moods, 256 places, 19 kinds, 112 s of processor time, 575 MB, no abort; foci stay 4/2/2 and enchanted ground only 5 per mille (the foci and wood rules do not scale with area).
 - Cost against 0.56.0, seed 0 alone: 26.77 s to 26.88 s processor time, 161 to 162 MB peak; file +24 KB (7,225,344 to 7,249,920 bytes; seeds 1 and 2 the same).
 - `report` reads and checks both stages on every sweep world (exit 0).
+
+## Fix round 1 (audit A1 to A4, viewer points 1, 2 and 5)
+
+- A1: `point` in `moods.cpp` fails on `region < 1` (off the map or on region 0), matching LD2.
+- A2: the comment in `bridge_instances` (`creatures_anchor.cpp`) cites reading E-6 and L-7 and says "a run that holds a cell of water 2 or 3"; no rule change.
+- A3: `moods_meta_from` runs `moods_radii_problem`; out-of-order radii in meta give `meta_value_invalid` naming the first field of the first bad pair (`moods.fae_town_base`, `moods.temple_base`, `moods.blight_core_permille_1` or `_2`).
+- A4: the `[land moods]` cover count in `creatures_report.cpp` clamps a region's box to the map, as `for_cover` does.
+- Viewer point 1: `CreatureIndex::shown_from(id)` (new, computed at load from the event's year and the site's `origin_year`, a history site or a derived site; 0 in a `from_rows` index) and `draw_creature_glyphs` draws only places with `shown_from <= year`, so `render --markers --year Y` and the viewer agree. `HistoryState::creature_from_year` now returns `creatures_->shown_from(id)` (its own copy deleted); the headless check keeps its own independent read (`own_from_year`), so CR0 still compares two computations. The gdext change was not compiled here (no extension build in this tree); `gdext-headless-check` should be run on it.
+- Viewer point 2: `CreatureIndex::load` reloads the land moods only when no `LandMoodIndex` is given (a given one has run `land_mood_tables_problem` in its own load).
+- Viewer point 5: spec 14.3 says `<plural, or name when count 1>` and nothing about case; the kind's name is capitalised in the data (`Barrow wight`), so `1 Forsaken warden` follows the spec. Unchanged.
+- Gate (`linux-gcc-release`): build, lint clean; `ctest -R 'creatures|moods|markers|golden|partition'` 32 of 32 passed; seeds 0 to 4 at 1024: `hash --detail`, `report` and `report --history --level full` byte-identical before and after. `render --markers` of seed 0 differs at years 0 and 3000 (creatures not yet shown) and is identical at the end year 6000; no marker golden moved.

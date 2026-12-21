@@ -7,6 +7,7 @@
 #include <memory>
 #include <new>
 #include <optional>
+#include <span>
 #include <string>
 #include <utility>
 #include <vector>
@@ -50,13 +51,46 @@ std::string_view creature_role_word(int role) noexcept {
     return word_at(derive::creature_role_words(), role);
 }
 
+namespace {
+
+// 14.2: the year from which each place is shown, the latest of its event's
+// year and its site's origin_year (a site of history or a derived site), 0
+// when it has neither; in place order.
+std::vector<std::int64_t> shown_from_years(const std::vector<CreaturePlaceRow>& places,
+                                           const history::LoadedHistory& history,
+                                           const std::vector<db::DerivedSiteRow>& derived) {
+    std::vector<std::int64_t> out;
+    out.reserve(places.size());
+    for (const CreaturePlaceRow& p : places) {
+        std::int64_t from = 0;
+        if (const history::HistoryView::Event* e = history.view.event(p.event); e != nullptr) {
+            from = std::max(from, e->row.year);
+        }
+        if (p.site != 0) {
+            if (const db::SiteRow* s = derive::marks_detail::by_id(std::span<const db::SiteRow>(history.tables.sites), p.site);
+                s != nullptr) {
+                from = std::max(from, s->origin_year);
+            } else if (const db::DerivedSiteRow* d =
+                           derive::marks_detail::by_id(std::span<const db::DerivedSiteRow>(derived), p.site);
+                       d != nullptr) {
+                from = std::max(from, d->origin_year);
+            }
+        }
+        out.push_back(from);
+    }
+    return out;
+}
+
+}  // namespace
+
 db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, const history::LoadedHistory* history,
-                                              const SiteIndex* sites, const LandMoodIndex* /*moods*/,
+                                              const SiteIndex* sites, const LandMoodIndex* moods,
                                               const RoadIndex* /*roads*/, const RockIndex* /*rock*/,
                                               const PlanIndex* /*plans*/) {
     try {
-        // 15.2: land_mood_tables_problem first.
-        {
+        // 15.2: land_mood_tables_problem first. A given LandMoodIndex was
+        // loaded through LandMoodIndex::load, which ran it already.
+        if (moods == nullptr) {
             db::Result<LandMoodIndex> lm = LandMoodIndex::load(world, history, sites, nullptr);
             if (!lm.ok()) {
                 return lm.error();
@@ -127,6 +161,7 @@ db::Result<CreatureIndex> CreatureIndex::load(const db::WorldReader& world, cons
         }
         if (loaded) {
             ix.dungeons_ = dw->dungeons;
+            ix.from_years_ = shown_from_years(ix.places_, *history, dw->derived);
             const derive::marks_detail::MarkFacts facts(dw->marks_input);
             for (const CreaturePlaceRow& p : ix.places_) {
                 CreaturePlaceText t;
@@ -263,6 +298,11 @@ std::vector<std::int64_t> CreatureIndex::of_kind(std::int64_t kind) const {
         }
     }
     return out;
+}
+
+std::int64_t CreatureIndex::shown_from(std::int64_t id) const noexcept {
+    return id >= 1 && static_cast<std::size_t>(id) <= from_years_.size() ? from_years_[static_cast<std::size_t>(id - 1)]
+                                                                        : 0;
 }
 
 const CreaturePlaceText* CreatureIndex::place_text(std::int64_t id) const noexcept {

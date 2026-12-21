@@ -92,10 +92,11 @@ db::Result<std::string> moods_section(const db::WorldReader& world) {
                 if (r == nullptr) {
                     continue;
                 }
-                x0 = r->x_min;
-                x1 = r->x_max;
-                y0 = r->y_min;
-                y1 = r->y_max;
+                // Audit A4: the box clamped to the map, as for_cover does.
+                x0 = std::max<std::int64_t>(0, r->x_min);
+                x1 = std::min<std::int64_t>(n - 1, r->x_max);
+                y0 = std::max<std::int64_t>(0, r->y_min);
+                y1 = std::min<std::int64_t>(n - 1, r->y_max);
             }
             const bool holds = m.from_year <= end && (!m.to_year || end < *m.to_year);
             const auto bit = static_cast<std::uint8_t>(1U << static_cast<unsigned>(m.mood - 1));
