@@ -917,6 +917,32 @@ godot::Dictionary ViewerModel::get_event_detail(int64_t event) const {
             }
         }
         out["marks"] = marked;
+        // P6-08a 19: one line "creatures: <creature_why_text>" for each
+        // creature place whose event is this event or whose site is one of
+        // the event's sites (the "at:" lines above), ascending place id, every
+        // year; the text a link that centres the map on the place's cell.
+        godot::Array creature_rows;
+        if (const worldgen::inspect::CreatureIndex* creatures = history_.creature_index();
+            creatures != nullptr && history_.site_index() != nullptr) {
+            const worldgen::inspect::SiteIndex* sites = history_.site_index();
+            std::vector<std::int64_t> event_sites;
+            for (const worldgen::inspect::EventSiteRow& r : sites->of_event(event)) {
+                event_sites.push_back(r.site);
+            }
+            for (const worldgen::inspect::CreaturePlaceRow& p : creatures->places()) {
+                const bool by_site = p.site != 0 && std::find(event_sites.begin(), event_sites.end(), p.site) !=
+                                                        event_sites.end();
+                if (p.event != event && !by_site) {
+                    continue;
+                }
+                godot::Dictionary row;
+                row["place"] = p.id;
+                row["text"] = to_godot(history_.creature_text(p.id));
+                row["target"] = to_godot("cell" + std::to_string(std::int64_t{p.y} * sites->map_size() + p.x));
+                creature_rows.push_back(row);
+            }
+        }
+        out["creatures"] = creature_rows;
         // P6-06 12: "copies: <n>" in the detail of a book_written.
         if (const worldgen::inspect::SpellbookIndex* copies = history_.spellbook_index();
             copies != nullptr && d.kind_key == "book_written") {

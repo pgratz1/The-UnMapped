@@ -1,7 +1,7 @@
 #pragma once
 
 // The land-mood and creature part of the headless check (spec P6-08a 19,
-// checks MD0 to MD2 and CR0 to CR3; M30 is the land moods and creature
+// checks MD0 to MD2 and CR0 to CR4; M30 is the land moods and creature
 // glyphs in image_with_markers). The check reads the moods and creatures
 // through its own LandMoodIndex and CreatureIndex and draws the expected
 // pixels with the library.
@@ -45,6 +45,10 @@ void set_creature_check_world(const godot::String& path);
 // creature text, which names the tenant it followed.
 // CR2 (--expect-crossing): a crossing place's entry at its cell and hover.
 // CR3 (--expect-gentle): a wary or friendly creature's entry colour and hover.
+// CR4 (required with --expect-creatures): the first creature place with an
+// event in the browser: the event's detail lists "creatures: <why text>" for
+// each place of the event or of one of its sites, ascending id, each linked to
+// the place's cell; the pane shows the line, and a click on it centres the map.
 void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, const CheckExpect& expect);
 
 }  // namespace unmapped

@@ -118,3 +118,26 @@ Rendered by `worldgen-cli render --markers` from the check's worlds (the viewer'
    `creature_why_text`. Library text, for the lead.
 6. The blight core's dark dots are faint on the corrupted wood's purple land-mark disc; for the world critic.
 7. The key rows assume every history world has moods and creatures (true of the four check worlds).
+
+## Browser lines and re-run after fix round 1
+
+Viewer engineer, 2026-12-20, on 0b403e58 (library fix round 1). Nothing under `worldgen/` or `gdext/src/terrain/`
+changed.
+
+- **Browser (spec 19).** `ViewerModel::get_event_detail` gains `creatures`: one row per creature place whose `event`
+  is the event or whose `site` is one of the event's `event_site` sites (the `at:` lines), ascending place id, at
+  every year (as the spellbook copies); text `creature_why_text`, target `cell<y*N+x>` of the place's own cell (not
+  the glyph's +6 offset). The pane prints `creatures: <text>` as a link after the `marked:` lines; a click centres the
+  map (the existing `centre_requested` path).
+- **Reading.** The browser has no site detail (a site is a link target that selects its place), so the spec's "a
+  site's detail" is read as the event detail's sites; a site's creatures already show in its dungeon hover
+  (`; creatures:`).
+- **CR4** (`viewer_check_creatures.cpp`, required with `--expect-creatures`): the first place with an event in the
+  browser; the detail's rows equal the check's own list (text, target, place id), the pane's parsed text holds the
+  first line after `select_event`, and `meta_clicked` on its target leaves the place's cell centre within 1 px of the
+  view's centre. Witnesses: seed 90 e15 `1 Bound elemental (hostile), in the abandoned tower s1`, seed 272 e138, seed
+  161 e376 `10 great bats (wary), in the empty lair s19`, seed 39 e113 `4 deep crawlers (hostile), in the abandoned
+  mine s2`. No check world's event holds more than one place, so ordering of several lines is not exercised.
+- **Re-run.** `gdext-headless-check` on `linux-gcc-release` with GDExt and Terrain3D on, headless, after the fix round
+  (`HistoryState::creature_from_year` calling `CreatureIndex::shown_from` now compiled): passed in 97 s, all eight
+  viewer runs `UNMAPPED-CHECK: PASS`, first round. `gdext-terrain-check` not run.

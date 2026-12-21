@@ -596,6 +596,14 @@ void ViewerScreen::show_browser_detail() {
             browser_detail_->add_text(r["rest"]);
             browser_detail_->newline();
         }
+        // P6-08a 19: the creatures of place of the event, each a link to its cell.
+        const godot::Array creatures = d.get("creatures", godot::Array());
+        for (int64_t i = 0; i < creatures.size(); ++i) {
+            const godot::Dictionary r = creatures[i];
+            browser_detail_->add_text("creatures: ");
+            add_link(r["target"], r["text"]);
+            browser_detail_->newline();
+        }
         // P6-06 12: the copies of the book a book_written wrote.
         if (d.has("copies")) {
             browser_detail_->add_text("copies: " + godot::String::num_int64(d["copies"]));

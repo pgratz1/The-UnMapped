@@ -9809,7 +9809,7 @@ int run_viewer_check(ViewerScreen& screen, const ViewerCheckOptions& options) {
          options.expect_successor || options.expect_crossing || options.expect_gentle ||
          options.expect_history == "loaded") &&
         model->has_history()) {
-        // P6-08a 19: MD0 to MD2, CR0 to CR3.
+        // P6-08a 19: MD0 to MD2, CR0 to CR4.
         check_creatures(screen, options, [&check](bool ok, const godot::String& what) { check.expect(ok, what); });
     }
     if (model->has_history()) {

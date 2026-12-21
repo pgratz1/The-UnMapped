@@ -1,6 +1,7 @@
 #include "viewer/viewer_check_creatures.hpp"
 
 #include <algorithm>
+#include <cmath>
 #include <cstddef>
 #include <cstdint>
 #include <exception>
@@ -13,6 +14,7 @@
 #include <godot_cpp/classes/input_event_mouse_motion.hpp>
 #include <godot_cpp/classes/label.hpp>
 #include <godot_cpp/classes/check_box.hpp>
+#include <godot_cpp/classes/rich_text_label.hpp>
 #include <godot_cpp/variant/char_string.hpp>
 #include <godot_cpp/variant/dictionary.hpp>
 #include <godot_cpp/variant/packed_byte_array.hpp>
@@ -614,6 +616,82 @@ void check_creatures(ViewerScreen& screen, const ViewerCheckOptions& options, co
         expect(ok, godot::String(tag) + " place " + num(place->id) + " (" +
                        to_godot(std::string(wi::creature_temper_word(k->temper))) + "): '" + to_godot(text) + "'" +
                        (ok ? godot::String() : ", expected '" + to_godot(want) + "' at its cell"));
+    }
+
+    // CR4: an event's detail lists "creatures: <why text>" for each place of
+    // the event or of one of its sites, and the link centres the map.
+    {
+        const std::int64_t n = w.sites->map_size();
+        std::int64_t event = 0;
+        for (const wi::CreaturePlaceRow& p : creatures.places()) {
+            if (p.event != 0 && !model->get_event_detail(p.event).is_empty()) {
+                event = p.event;
+                break;
+            }
+        }
+        if (event == 0) {
+            expect(!options.expect_creatures,
+                   godot::String("CR4 no creature place with an event in the browser") +
+                       (options.expect_creatures ? " (--expect-creatures)" : " (note)"));
+        } else {
+            std::vector<std::int64_t> event_sites;
+            for (const wi::EventSiteRow& r : w.sites->of_event(event)) {
+                event_sites.push_back(r.site);
+            }
+            std::vector<std::pair<std::string, std::string>> want;  // text, target
+            std::vector<const wi::CreaturePlaceRow*> places;
+            for (const wi::CreaturePlaceRow& p : creatures.places()) {
+                const bool by_site = p.site != 0 && std::find(event_sites.begin(), event_sites.end(), p.site) !=
+                                                        event_sites.end();
+                if (p.event == event || by_site) {
+                    want.emplace_back(wi::creature_why_text(creatures, *w.sites, moods, p),
+                                      "cell" + std::to_string(std::int64_t{p.y} * n + p.x));
+                    places.push_back(&p);
+                }
+            }
+            std::string wrong;
+            const godot::Dictionary detail = model->get_event_detail(event);
+            const godot::Array rows = detail.get("creatures", godot::Array());
+            if (rows.size() != static_cast<int64_t>(want.size())) {
+                wrong = "the detail has " + std::to_string(rows.size()) + " creature lines, expected " +
+                        std::to_string(want.size());
+            }
+            for (int64_t i = 0; i < rows.size() && wrong.empty(); ++i) {
+                const godot::Dictionary r = rows[i];
+                const auto& [text, target] = want[static_cast<std::size_t>(i)];
+                if (to_utf8(r["text"]) != text || to_utf8(r["target"]) != target ||
+                    int64_t(r["place"]) != places[static_cast<std::size_t>(i)]->id) {
+                    wrong = "line " + std::to_string(i) + " is '" + to_utf8(r["text"]) + "' -> " +
+                            to_utf8(r["target"]) + ", expected '" + text + "' -> " + target;
+                }
+            }
+            // The pane shows the line once the event is selected.
+            if (wrong.empty() && !model->select_event(event)) {
+                wrong = "select_event refused e" + std::to_string(event);
+            }
+            const std::string shown = to_utf8(screen.browser_detail()->get_parsed_text());
+            if (wrong.empty() && shown.find("creatures: " + want.front().first) == std::string::npos) {
+                wrong = "the browser pane lacks 'creatures: " + want.front().first + "'";
+            }
+            // A click on the link centres the map on the place's cell.
+            if (wrong.empty()) {
+                const wi::CreaturePlaceRow& p = *places.front();
+                view->centre_on(godot::Vector2(1.0F, 1.0F), 4.0);
+                screen.browser_detail()->emit_signal("meta_clicked", to_godot(want.front().second));
+                const godot::Vector2 c = view->cell_centre_position(p.x, p.y);
+                const godot::Vector2 mid = view->get_size() * 0.5F;
+                if (std::abs(c.x - mid.x) > 1.0F || std::abs(c.y - mid.y) > 1.0F) {
+                    wrong = "the link leaves the cell's centre at (" + std::to_string(c.x) + ", " +
+                            std::to_string(c.y) + "), view centre (" + std::to_string(mid.x) + ", " +
+                            std::to_string(mid.y) + ")";
+                }
+            }
+            view->fit_to_view();
+            expect(wrong.empty(), "CR4 event e" + num(event) + ": " + num(static_cast<int64_t>(want.size())) +
+                                      " creature lines, first 'creatures: " +
+                                      to_godot(want.empty() ? std::string() : want.front().first) +
+                                      "' centres the map" + (wrong.empty() ? godot::String() : ": " + to_godot(wrong)));
+        }
     }
     model->set_year(start_year);
 }
