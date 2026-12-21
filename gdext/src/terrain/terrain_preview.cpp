@@ -968,6 +968,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--look-v3d13 " + text + godot::String(terrain::LOOK_V3D13_REFUSAL));
             }
+        } else if (arg == "--look-v3d15") {
+            // V3D-16 r5: the part's off switches.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const std::optional<unsigned> v = terrain::parse_look_v3d15(to_utf8(text))) {
+                look15_ |= *v;
+            } else {
+                refuse("--look-v3d15 " + text + godot::String(terrain::LOOK_V3D15_REFUSAL));
+            }
         } else if (arg == "--shadow-filter") {
             // V3D-14 r5: auto (hard in stereo, soft flat), soft or hard.
             const godot::String text = has_one ? args[++i] : godot::String();

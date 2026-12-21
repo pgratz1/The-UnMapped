@@ -88,6 +88,32 @@ struct CostNodeClass {
 [[nodiscard]] bool cost_node_hidden(const CostNodeClass& k, CostMask hidden) noexcept;
 [[nodiscard]] bool cost_node_uncast(const CostNodeClass& k, CostMask hidden) noexcept;
 
+// --- r5 (part 1): --look-v3d15, the off switches of the parts -----------------------------------
+// Each item draws as before its part (spec 6: the before picture one option
+// away; part 1's fix changes no pixel, so the item gives its before cost).
+inline constexpr unsigned LOOK15_WHITEWATER = 1u;  // the stream stones in 512 m tiles
+inline constexpr unsigned LOOK15_ALL = LOOK15_WHITEWATER;
+// "all" or a comma list of whitewater; nullopt for an empty item, an unknown
+// or a repeated name.
+[[nodiscard]] std::optional<unsigned> parse_look_v3d15(const std::string& text);
+inline constexpr const char* LOOK_V3D15_REFUSAL = ": all, or a comma list of whitewater";
+
+// r5 (part 1): the stones along water in tiles of STONE_TILE_M (they were in
+// the 512 m water tiles, whose nodes drew every stone of the tile out to
+// 512 m with each stone beyond the range collapsed by its shader: about a
+// million triangles drawn for nothing at the ridge forest). A node's range
+// end covers the farthest distance at which the rock shader still draws a
+// stone (lod_out scaled by the LOD scale, the per-instance spread and the
+// soft edge) plus `reach`, the farthest instance origin from the node's
+// box centre (Godot measures the range to that centre), plus the margin, so
+// that every stone drawn before is drawn now.
+inline constexpr float STONE_TILE_M = 64.0f;
+inline constexpr float STONE_RANGE_MARGIN_M = 50.0f;
+// range: the level's stone range (m); lod_scale: the LOD scale in force
+// (the shader's lod_out is range / max(0.05, lod_scale), times the global
+// LOD scale); spread and soft: the rock shader's LOD_SPREAD and LOD_SOFT.
+[[nodiscard]] float stone_node_range(float range, float lod_scale, float spread, float soft, float reach) noexcept;
+
 // --- 5.3 --attribute --------------------------------------------------------------------------
 
 inline constexpr int ATTRIB_ROUNDS = 4;

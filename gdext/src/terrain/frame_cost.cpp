@@ -255,6 +255,32 @@ std::vector<CostClass> attribute_classes(CostMask kept_hidden) {
     return out;
 }
 
+std::optional<unsigned> parse_look_v3d15(const std::string& text) {
+    if (text == "all") {
+        return LOOK15_ALL;
+    }
+    unsigned m = 0;
+    std::size_t at = 0;
+    while (true) {
+        const std::size_t comma = text.find(',', at);
+        const std::string item = text.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+        const unsigned bit = item == "whitewater" ? LOOK15_WHITEWATER : 0u;
+        if (bit == 0 || (m & bit) != 0) {
+            return std::nullopt;
+        }
+        m |= bit;
+        if (comma == std::string::npos) {
+            return m;
+        }
+        at = comma + 1;
+    }
+}
+
+float stone_node_range(float range, float lod_scale, float spread, float soft, float reach) noexcept {
+    const float out = range / std::max(0.05f, lod_scale) * lod_scale * (1.0f + 0.5f * spread) * (1.0f + soft);
+    return out + reach + STONE_RANGE_MARGIN_M;
+}
+
 std::vector<CostClass> attribute_classes(CostMask kept_hidden, CostMask only) {
     std::vector<CostClass> out;
     for (const CostClass c : attribute_classes(kept_hidden)) {

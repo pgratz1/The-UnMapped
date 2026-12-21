@@ -1266,6 +1266,7 @@ private:
     float stone_scale_ = 1.0f;
     struct StoneNode {
         godot::MultiMeshInstance3D* node = nullptr;
+        float reach = 0.0f;  // V3D-16 r5: farthest instance origin from the box centre (m)
     };
     std::vector<StoneNode> stone_nodes_;
     std::vector<godot::Ref<godot::ShaderMaterial>> stone_mats_;  // lod_out = the range in force
@@ -1851,6 +1852,7 @@ private:
     void apply_fog();
     // V3D-14 part 1.
     terrain::LookV3d13 look13_;
+    unsigned look15_ = 0;  // V3D-16 r5: --look-v3d15 (terrain::LOOK15_*)
     int time_minutes_ = terrain::TIME_DEFAULT_MINUTES;
     bool stars_opt_ = true;
     bool clouds_opt_ = true;
