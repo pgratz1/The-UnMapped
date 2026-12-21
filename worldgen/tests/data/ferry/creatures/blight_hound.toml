@@ -13,4 +13,6 @@ places = [
     { anchor = "wild", weight = 300, mood = "corrupted", min_cells = 16 },
     { anchor = "den", weight = 400, mood = "corrupted" },
     { anchor = "lair", weight = 200, mood = "corrupted" },
+    { anchor = "heart", weight = 800, mood = "blight_core" },
+    { anchor = "heart", weight = 300, mood = "corrupted" },
 ]

@@ -32,6 +32,8 @@ namespace worldgen::derive {
 // 9, 13.2: creature_kind.nature and temper.
 inline constexpr std::int64_t NATURE_UNDEAD = 3;
 inline constexpr std::int64_t TEMPER_HOSTILE = 1;
+inline constexpr std::int64_t TEMPER_WARY = 2;
+inline constexpr std::int64_t TEMPER_FRIENDLY = 3;  // [r2] 6.5a
 // 10.1: the anchors.
 inline constexpr std::int64_t ANCHOR_BATTLEFIELD = 1;
 inline constexpr std::int64_t ANCHOR_BARROW = 2;
@@ -47,20 +49,23 @@ inline constexpr std::int64_t ANCHOR_TOWER = 11;
 inline constexpr std::int64_t ANCHOR_RELIC = 12;
 inline constexpr std::int64_t ANCHOR_WILD = 13;
 inline constexpr std::int64_t ANCHOR_CROSSING = 14;
-inline constexpr std::int64_t ANCHOR_COUNT = 14;
+inline constexpr std::int64_t ANCHOR_HEART = 15;  // [r2] 6.3a
+inline constexpr std::int64_t ANCHOR_COUNT = 15;
 // 5.2: creature_place.role.
 inline constexpr std::int64_t ROLE_TENANT = 1;
 inline constexpr std::int64_t ROLE_SUCCESSOR = 2;
 inline constexpr std::int64_t ROLE_HAUNT = 3;
 inline constexpr std::int64_t ROLE_WILD = 4;
 inline constexpr std::int64_t ROLE_CROSSING = 5;
+inline constexpr std::int64_t ROLE_HEART = 6;  // [r2]
 
 // The words of the codes (9, 10.1, 10.2); index code - 1 (code for the
 // filter enums, whose 0 is `any`).
 [[nodiscard]] const std::array<std::string_view, 8>& creature_nature_words() noexcept;
 [[nodiscard]] const std::array<std::string_view, 3>& creature_temper_words() noexcept;
-[[nodiscard]] const std::array<std::string_view, 14>& creature_anchor_words() noexcept;
-[[nodiscard]] const std::array<std::string_view, 5>& creature_role_words() noexcept;
+[[nodiscard]] const std::array<std::string_view, 15>& creature_anchor_words() noexcept;
+[[nodiscard]] const std::array<std::string_view, 6>& creature_role_words() noexcept;
+[[nodiscard]] const std::array<std::string_view, 5>& creature_quest_words() noexcept;   // [r2] none .. token (0 .. 4)
 [[nodiscard]] const std::array<std::string_view, 6>& creature_water_words() noexcept;    // any .. coast
 [[nodiscard]] const std::array<std::string_view, 6>& creature_mood_words() noexcept;     // any .. blight_core
 [[nodiscard]] const std::array<std::string_view, 4>& creature_focus_words() noexcept;    // any .. spring
@@ -72,18 +77,19 @@ inline constexpr std::int64_t ROLE_CROSSING = 5;
 // 11.3: tuning derive.creatures; the defaults equal the shipped file.
 struct CreaturesTuning {
     std::int64_t patch_cells = 32, town_clear_cells = 16, kind_gap_cells = 24;
-    std::int64_t fill_battlefield = 150, fill_barrow = 400, fill_tomb = 600, fill_fortress = 500, fill_mine = 700,
-                 fill_lair = 700, fill_den = 1000, fill_temple = 600, fill_shrine = 300, fill_sanctum = 600,
+    std::int64_t fill_battlefield = 150, fill_barrow = 300, fill_tomb = 600, fill_fortress = 500, fill_mine = 900,
+                 fill_lair = 850, fill_den = 1000, fill_temple = 600, fill_shrine = 300, fill_sanctum = 600,
                  fill_tower = 700, fill_crossing = 300, fill_wild = 60;
     std::int64_t successor_permille = 600, prize_fit_permille = 3000, new_kind_permille = 2000;
     std::int64_t river_class_min = 3, lake_cells_min = 64, bridge_river_class = 4;
     std::int64_t floor_places = 12, floor_kinds = 6, floor_gentle = 1;
+    std::int64_t fill_heart_corrupted = 700, fill_heart_enchanted = 450, fill_heart_hallowed = 700;  // [r2] 6.3a
+    std::int64_t friendly_min = 1, friendly_max = 2;                                                 // [r2] 6.5a
     friend bool operator==(const CreaturesTuning&, const CreaturesTuning&) = default;
 };
 
-// 11.3: the fields in the table's order. The table lists 25 fields (its
-// closing line says 27: impl notes, reading E-1).
-inline constexpr std::size_t CREATURES_FIELD_COUNT = 25;
+// 11.3: the fields in the table's order (L-1, r2: 30 fields).
+inline constexpr std::size_t CREATURES_FIELD_COUNT = 30;
 [[nodiscard]] const std::array<DeriveField, CREATURES_FIELD_COUNT>& creatures_fields() noexcept;
 [[nodiscard]] std::int64_t creatures_field(const CreaturesTuning& t, std::size_t k) noexcept;
 void set_creatures_field(CreaturesTuning& t, std::size_t k, std::int64_t v) noexcept;
@@ -93,11 +99,15 @@ inline constexpr std::string_view CREATURES_META_FLOOR_ADDED = "creatures.floor_
 inline constexpr std::string_view CREATURES_META_SHORT_PLACES = "creatures.floor_short_places";
 inline constexpr std::string_view CREATURES_META_SHORT_KINDS = "creatures.floor_short_kinds";
 inline constexpr std::string_view CREATURES_META_SHORT_GENTLE = "creatures.floor_short_gentle";
+inline constexpr std::string_view CREATURES_META_FRIENDLY_SHORT = "creatures.friendly_short";  // [r2]
 
 [[nodiscard]] CreaturesTuning creatures_tuning_from(const data::ContentSet& content);
+// [r2] 11.3: the data check creatures_friendly.
+[[nodiscard]] std::optional<std::string> creatures_friendly_problem(const CreaturesTuning& t);
 
 struct CreatureFloor {
     std::int64_t added = 0, short_places = 0, short_kinds = 0, short_gentle = 0;
+    std::int64_t friendly_short = 0;  // [r2] 6.6
     friend bool operator==(const CreatureFloor&, const CreatureFloor&) = default;
 };
 struct CreaturesMeta {
@@ -189,7 +199,16 @@ struct CreaturesOutput {
 // that names a row that does not exist.
 [[nodiscard]] CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTuning& t);
 
-// 15.2: the reader checks CP0 to CP8, first failure returned (prefix
+// [r2] 5, 17: the eligible mine and lair dungeons (sites, ascending), the
+// heart instances of 6.3a and the clear cells (2), for the report.
+struct CreatureEligibility {
+    std::vector<std::int64_t> mines, lairs;
+    std::int64_t hearts = 0;
+    std::vector<std::uint8_t> clear;  // 1 a clear cell
+};
+[[nodiscard]] CreatureEligibility creature_eligibility(const CreaturesInput& input, const CreaturesTuning& t);
+
+// 15.2: the reader checks CP0 to CP9 (order CP0 to CP6, CP9, CP7, CP8), first failure returned (prefix
 // "creature: ").
 struct CreatureCheckWorld {
     std::int32_t n = 0;

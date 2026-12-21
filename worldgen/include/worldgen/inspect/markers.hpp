@@ -147,15 +147,28 @@ inline constexpr std::uint8_t GLYPH_SITE_GROUP = 32;
 // and |dx| <= 1; the outline rule of P6-04 16.1), filled MARKER_DEN.
 inline constexpr std::uint8_t GLYPH_DEN = 33;
 inline constexpr Rgb MARKER_DEN{139, 90, 43};
-// P6-08a 18: glyph 34, a creature (radius 3: the cells with |dx| + |dy| = 3
-// and the centre), filled by temper; glyph 35, a fae focus (radius 2: the
+// P6-08a 18 [r2]: the creature glyphs by temper, each with a 1-cell outline
+// (GLYPH_INK cells) on the 8-neighbours of the shape that are not in it:
+// glyph 34 hostile, a downward triangle (dy -2: |dx| <= 3; dy -1: |dx| <= 2;
+// dy 0: |dx| <= 1; dy 1: dx 0); glyph 36 wary, a ring (4 <= dx^2 + dy^2 <=
+// 9); glyph 37 friendly, a star (dx 0 and |dy| <= 3; dy 0 and |dx| <= 3;
+// |dx| = |dy| = 1); all of radius 4. Glyph 35, a fae focus (radius 2: the
 // cells with max(|dx|, |dy|) = 2 that are not corners), filled
-// MOOD_COLOUR_ENCHANTED; both with the outline rule of P6-04 16.1.
-inline constexpr std::uint8_t GLYPH_CREATURE = 34;
+// MOOD_COLOUR_ENCHANTED with the outline rule of P6-04 16.1.
+inline constexpr std::uint8_t GLYPH_CREATURE_HOSTILE = 34;
+inline constexpr std::uint8_t GLYPH_CREATURE = GLYPH_CREATURE_HOSTILE;  // r1 name, kept for the viewer
 inline constexpr std::uint8_t GLYPH_FOCUS = 35;
-inline constexpr Rgb CREATURE_HOSTILE{170, 40, 30};
-inline constexpr Rgb CREATURE_WARY{210, 150, 40};
-inline constexpr Rgb CREATURE_FRIENDLY{60, 170, 80};
+inline constexpr std::uint8_t GLYPH_CREATURE_WARY = 36;
+inline constexpr std::uint8_t GLYPH_CREATURE_FRIENDLY = 37;
+inline constexpr Rgb CREATURE_HOSTILE{240, 110, 20};
+inline constexpr Rgb CREATURE_WARY{150, 190, 230};
+inline constexpr Rgb CREATURE_FRIENDLY{140, 230, 40};
+inline constexpr Rgb CREATURE_OUTLINE{0, 0, 0};             // glyphs 34 and 36
+inline constexpr Rgb CREATURE_FRIENDLY_OUTLINE{255, 255, 255};  // glyph 37
+// [r2] The glyph and its fill and outline for a temper (1 hostile, 2 wary, 3 friendly).
+[[nodiscard]] constexpr std::uint8_t creature_glyph_of(int temper) noexcept {
+    return temper == 3 ? GLYPH_CREATURE_FRIENDLY : (temper == 2 ? GLYPH_CREATURE_WARY : GLYPH_CREATURE_HOSTILE);
+}
 inline constexpr Rgb MOOD_COLOUR_CORRUPTED{130, 30, 150};
 inline constexpr Rgb MOOD_COLOUR_ENCHANTED{40, 170, 150};
 inline constexpr Rgb MOOD_COLOUR_HALLOWED{230, 200, 90};
@@ -479,20 +492,24 @@ void draw_land_marks(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
 class LandMoodIndex;
 class CreatureIndex;
 
-// P6-08a 18: the land moods holding at year tinted onto the map (before the
-// land marks). Per cell the shown mood is the first holding row covering it
-// by priority corrupted, hallowed, enchanted, point rows before region rows,
-// then smallest id. An edge cell (a 4-neighbour inside the map not covered by
-// a holding row of the same mood) is tinted at 10 of 16, an interior cell
-// only where (x - y) mod 4 = 0 at 6 of 16; a C1 core cell with x and y even
-// is tinted MOOD_COLOUR_CORE at 10 of 16 (blend (c (16 - a) + t a + 8) div
-// 16). Cells of region 0 are untouched. Nothing when options.moods is false.
+// P6-08a 18 [r2]: the land moods holding at year tinted onto the map (before
+// the land marks). Per cell the shown mood is the first holding row covering
+// it by priority corrupted, hallowed, enchanted, point rows before region
+// rows, then smallest id. Blend out = (colour a + base (16 - a)) div 16 per
+// channel: every covered cell at a = 4, a hatch cell ((x - y) mod 4 = 0) at
+// a = 8; an edge cell (some cell within cheb 2 inside the map not covered by
+// a holding row of the same mood) at a = 12, with the colour halved per
+// channel where the luma (299 R + 587 G + 114 B) div 1000 of the base and
+// the colour differ by less than 48; a C1 core cell with x and y even then
+// MOOD_COLOUR_CORE at a = 12. Cells of region 0 are untouched. Nothing when
+// options.moods is false.
 void draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                      const LandMoodIndex& index, std::int64_t year, const MarkerOptions& options);
 // P6-08a 18: the focus glyphs (options.moods) of the foci holding at year,
 // then the creature glyphs (options.creatures) of the places shown at year
 // (CreatureIndex::shown_from, spec 14.2), ascending id. A place with a site
-// at its cell + (6, 6), wild and crossing places at their cell.
+// at its cell + (6, 6), wild, crossing and heart places at their cell; [r2]
+// the glyph by the kind's temper (creature_glyph_of).
 void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint32_t height, std::uint32_t scale,
                           const LandMoodIndex& moods, const CreatureIndex& creatures, std::int64_t year,
                           const MarkerOptions& options);

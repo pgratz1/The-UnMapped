@@ -40,13 +40,16 @@ inline constexpr std::int64_t CHRONICLE_CARRIED = 4;
 // 5.1: the type codes this stage adds to history's entity codes 1 to 10.
 inline constexpr std::int64_t HOOK_TYPE_ROAD = 11;
 inline constexpr std::int64_t HOOK_TYPE_CHRONICLE = 12;
+inline constexpr std::int64_t HOOK_TYPE_CREATURE = 13;  // [r2] P6-08a 12a.2: creature_place.id
 inline constexpr std::int64_t PARAM_TYPE_EVENT = 20;
 inline constexpr std::int64_t PARAM_TYPE_PRIZE = 21;
 inline constexpr std::int64_t PARAM_TYPE_BOOK = 22;
 inline constexpr std::int64_t PARAM_TYPE_COPY = 23;
 
-// 6.1: the number of compiled templates; the classes (quest_template.class).
-inline constexpr int HOOK_TEMPLATE_COUNT = 25;
+// 6.1: the number of compiled templates ([r2] P6-08a 12a: 26, with T26
+// creature_sought); the classes (quest_template.class).
+inline constexpr int HOOK_TEMPLATE_COUNT = 26;
+inline constexpr int HOOK_TEMPLATE_CREATURE = 26;
 inline constexpr int HOOK_CLASS_READY = 1;
 inline constexpr int HOOK_CLASS_TENSION = 2;
 inline constexpr int HOOK_CLASS_PRIZE = 3;
@@ -64,7 +67,7 @@ struct HookTemplate {
     std::int64_t target_type = 0;
     std::span<const HookParamDef> params;
 };
-// The compiled catalogue, ascending number 1 to 25.
+// The compiled catalogue, ascending number 1 to 26.
 [[nodiscard]] std::span<const HookTemplate> hook_templates() noexcept;
 // The template of that number or key; null none.
 [[nodiscard]] const HookTemplate* hook_template(int number) noexcept;
@@ -78,7 +81,7 @@ struct HookTemplateData {
     std::int64_t cap = 0;
     friend bool operator==(const HookTemplateData&, const HookTemplateData&) = default;
 };
-// The twenty-five templates' data, ascending number; FatalError "hooks:
+// The twenty-six templates' data, ascending number; FatalError "hooks:
 // template <key> has no data" when the content lacks one.
 [[nodiscard]] std::vector<HookTemplateData> hook_template_data_from(const data::ContentSet& content);
 // 8.1: the four form words.
@@ -215,6 +218,9 @@ struct HooksInput {
     std::span<const db::SpellbookTableRow> spellbooks;
     std::span<const std::pair<std::int64_t, std::int64_t>> resting;
     std::span<const HookTemplateData> templates;
+    // [r2] P6-08a 12a.1: the creature kinds and places (ascending id).
+    std::span<const db::CreatureKindTableRow> creature_kinds;
+    std::span<const db::CreaturePlaceTableRow> creature_places;
 };
 // P6-07b 6.7 A3: an O(n) pass refusing a span out of key order (figure,
 // faction, monster, monster_kind, artifact, artifact_holding grouped by

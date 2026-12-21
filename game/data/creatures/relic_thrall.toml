@@ -10,4 +10,5 @@ group_min = 2
 group_max = 6
 places = [
     { anchor = "relic", weight = 1000 },
+    { anchor = "heart", weight = 800, mood = "corrupted", sources = ["cursed_relic"] },
 ]

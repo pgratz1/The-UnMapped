@@ -1,0 +1,17 @@
+# Creature kind (spec P6-08a r2 11.1, 11.1a). Generator 0.57.0.
+[creature.firebird]
+name = "Firebird"
+plural = "firebirds"
+noun = "a firebird of the hallowed ground"
+nature = "holy"
+temper = "friendly"
+might = 1200
+group_min = 1
+group_max = 1
+world_max = 1
+quest = "blessing"
+places = [
+    { anchor = "heart", weight = 1000, mood = "hallowed", sources = ["sacred_shrine", "old_temple"] },
+    { anchor = "shrine", weight = 1000, camp = "good", profane = "no" },
+    { anchor = "wild", weight = 400, mood = "hallowed", min_cells = 4 },
+]

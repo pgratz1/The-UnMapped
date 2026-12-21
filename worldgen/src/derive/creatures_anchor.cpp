@@ -39,7 +39,7 @@ using moods_detail::num;
     throw FatalError("creatures: " + what);
 }
 
-constexpr int PASS_S = 1, PASS_B = 2, PASS_W = 3;
+constexpr int PASS_S = 1, PASS_B = 2, PASS_W = 3, PASS_H = 4;  // the key word w0 of 12 ([r2] H is 4)
 
 struct Raw {
     std::int64_t kind = 0, seq = 0, anchor = 0, weight = 0;  // weight: weight x prize fit
@@ -53,6 +53,7 @@ struct Instance {
     std::int64_t role = 0, site = 0, fill = 0;
     std::vector<Raw> raws;  // ascending kind
     bool placed = false;
+    std::vector<std::int64_t> anchors;  // the anchors of the instance (pass S), for the report
 };
 
 // The fill class of an anchor (5), as the fill field's value.
@@ -105,6 +106,7 @@ public:
     CreaturesOutput run() {
         site_instances();
         bridge_instances();
+        heart_instances();  // [r2] 6.3a: after pass B, before pass W
         wild_instances();
         for (Instance& inst : instances_) {
             pass(inst);
@@ -113,6 +115,33 @@ public:
         out.floor = floor();
         out.places = std::move(places_);
         return out;
+    }
+
+    // [r2] 5 and 17: the eligible mine and lair dungeons, the heart
+    // instances and the clear cells (no draw).
+    CreatureEligibility eligibility() {
+        site_instances();
+        heart_instances();
+        CreatureEligibility e;
+        for (const Instance& inst : instances_) {
+            if (inst.pass == PASS_H) {
+                ++e.hearts;
+                continue;
+            }
+            const db::DungeonTableRow* d = moods_detail::dungeon_of(in_.dungeons, inst.site);
+            if (d == nullptr) {
+                continue;
+            }
+            for (const std::int64_t a : inst.anchors) {
+                if (a == ANCHOR_MINE && d->origin == ORIGIN_MINE) {
+                    e.mines.push_back(inst.site);
+                } else if (a == ANCHOR_LAIR && d->origin == ORIGIN_LAIR) {
+                    e.lairs.push_back(inst.site);
+                }
+            }
+        }
+        e.clear = cells_.clear;
+        return e;
     }
 
 private:
@@ -126,6 +155,7 @@ private:
     std::vector<std::vector<std::size_t>> cells_of_;
     std::vector<std::uint8_t> taken_;
     std::int64_t scale_ = 1;
+    std::int64_t friendly_ = 0;  // [r2] places of friendly kinds made so far
     std::vector<Instance> instances_;
     std::vector<db::CreaturePlaceTableRow> places_;
 
@@ -315,6 +345,9 @@ private:
             inst.a = s.id;
             inst.site = s.id;
             inst.role = d == nullptr ? ROLE_HAUNT : (d->inhabitant_type == 0 ? ROLE_TENANT : ROLE_SUCCESSOR);
+            for (const AnchorFacts& af : anchors) {
+                inst.anchors.push_back(af.anchor);
+            }
             inst.fill = inst.role == ROLE_SUCCESSOR ? t_.successor_permille : fill_of_class(t_, cls0);
             for (std::size_t ki = 0; ki < rules_.size(); ++ki) {
                 if (inst.role == ROLE_SUCCESSOR && in_.kinds[ki].nature == NATURE_UNDEAD) {
@@ -415,6 +448,57 @@ private:
         }
     }
 
+    // --- [r2] pass H: mood hearts (6.3a) ------------------------------------------------------
+
+    void heart_instances() {
+        std::vector<std::size_t> dungeon_cells;  // cells of sites with a dungeon row
+        for (const db::DungeonTableRow& d : in_.dungeons) {
+            const moods_detail::SiteView* s = moods_detail::site_view(sites_, d.site);
+            if (s != nullptr && s->x >= 0 && s->y >= 0 && s->x < in_.n && s->y < in_.n) {
+                dungeon_cells.push_back(cell_of(s->x, s->y));
+            }
+        }
+        std::stable_sort(dungeon_cells.begin(), dungeon_cells.end());
+        for (const db::LandMoodTableRow& h : in_.moods) {  // ascending id
+            if (h.radius < 1 || !land_mood_holds(h, in_.end_year) || h.source == MOOD_SRC_RELIC_REST ||
+                h.source == MOOD_SRC_RESTLESS || h.source == MOOD_SRC_FAE_TOWN || h.source == MOOD_SRC_FAIR_RELIC) {
+                continue;
+            }
+            if (h.x < 0 || h.y < 0 || h.x >= in_.n || h.y >= in_.n) {
+                continue;
+            }
+            const std::size_t c = cell_of(h.x, h.y);
+            if (!usable(c) || in_.water[c] != 0U ||
+                std::binary_search(dungeon_cells.begin(), dungeon_cells.end(), c)) {
+                continue;
+            }
+            Instance inst;
+            inst.pass = PASS_H;
+            inst.a = h.id;
+            inst.role = ROLE_HEART;
+            inst.fill = h.mood == MOOD_CORRUPTED ? t_.fill_heart_corrupted
+                                                 : (h.mood == MOOD_ENCHANTED ? t_.fill_heart_enchanted
+                                                                             : t_.fill_heart_hallowed);
+            const AnchorFacts af{ANCHOR_HEART, 0, 0, h.event, h.id, 0};
+            for (std::size_t ki = 0; ki < rules_.size(); ++ki) {
+                std::optional<Raw> best;
+                for (const db::CreatureRuleTableRow* r : rules_[ki]) {
+                    if (r->anchor != ANCHOR_HEART || (r->sources != 0 && ((r->sources >> h.source) & 1) == 0) ||
+                        !site_matches(*r, af, 0, false, 0) || !cell_matches(cells_, in_, *r, c)) {
+                        continue;
+                    }
+                    if (!best || r->weight > best->weight || (r->weight == best->weight && r->seq < best->seq)) {
+                        best = Raw{r->kind, r->seq, r->anchor, r->weight, c, h.event, h.id};
+                    }
+                }
+                if (best) {
+                    inst.raws.push_back(*best);
+                }
+            }
+            instances_.push_back(std::move(inst));
+        }
+    }
+
     // --- pass W ------------------------------------------------------------------------------
 
     void wild_instances() {
@@ -504,6 +588,9 @@ private:
         const auto ki = static_cast<std::size_t>(r.kind - 1);
         const db::CreatureKindTableRow& k = in_.kinds[ki];
         if (k.world_max > 0 && counts_[ki] >= checked_mul(k.world_max, scale_)) {
+            return false;
+        }
+        if (k.temper == TEMPER_FRIENDLY && friendly_ >= t_.friendly_max) {  // [r2] 6.5a: unscaled
             return false;
         }
         const std::int64_t n = in_.n;
@@ -611,7 +698,7 @@ private:
         p.x = static_cast<std::int64_t>(r.cell) % in_.n;
         p.y = static_cast<std::int64_t>(r.cell) / in_.n;
         p.count = count;
-        p.mood = mood_of(rule, r.cell);
+        p.mood = r.anchor == ANCHOR_HEART ? r.ref : mood_of(rule, r.cell);  // [r2] 7.1: a heart's own row
         if (r.anchor == ANCHOR_WILD) {
             const db::LandMoodTableRow* m = p.mood > 0 ? &in_.moods[static_cast<std::size_t>(p.mood - 1)] : nullptr;
             p.event = m != nullptr ? m->event : 0;
@@ -623,29 +710,51 @@ private:
         taken_[r.cell] = 1U;
         const auto ki = static_cast<std::size_t>(r.kind - 1);
         ++counts_[ki];
+        friendly_ += kind(r.kind).temper == TEMPER_FRIENDLY ? 1 : 0;
         cells_of_[ki].push_back(r.cell);
         inst.placed = true;
     }
 
+    // [r2] criterion 0's pass order among friendly candidates: H, S, W, B.
+    [[nodiscard]] static int friendly_pass_rank(int pass) {
+        switch (pass) {
+            case PASS_H: return 0;
+            case PASS_S: return 1;
+            case PASS_W: return 2;
+            default: return 3;
+        }
+    }
+
+    struct Shortage {
+        bool places = false, kinds = false, gentle = false, friendly = false;
+        [[nodiscard]] bool any() const { return places || kinds || gentle || friendly; }
+    };
+
+    [[nodiscard]] Shortage shortage() const {
+        std::int64_t kinds = 0, gentle = 0;
+        for (const std::int64_t c : counts_) {
+            kinds += c > 0 ? 1 : 0;
+        }
+        for (const db::CreaturePlaceTableRow& p : places_) {
+            gentle += kind(p.kind).temper != TEMPER_HOSTILE ? 1 : 0;
+        }
+        return Shortage{static_cast<std::int64_t>(places_.size()) < t_.floor_places, kinds < t_.floor_kinds,
+                        gentle < t_.floor_gentle, friendly_ < t_.friendly_min};
+    }
+
+    // 6.6: the floor (no draw). A candidate is taken only when it serves a
+    // shortage (impl notes, reading E-13).
     CreatureFloor floor() {
         CreatureFloor f;
+        using Key = std::tuple<int, int, int, int, std::int64_t, std::size_t, std::int64_t>;
         while (true) {
-            const auto placed = static_cast<std::int64_t>(places_.size());
-            std::int64_t kinds = 0, gentle = 0;
-            for (const std::int64_t c : counts_) {
-                kinds += c > 0 ? 1 : 0;
-            }
-            for (const db::CreaturePlaceTableRow& p : places_) {
-                gentle += kind(p.kind).temper != TEMPER_HOSTILE ? 1 : 0;
-            }
-            const bool short_p = placed < t_.floor_places, short_k = kinds < t_.floor_kinds,
-                       short_g = gentle < t_.floor_gentle;
-            if (!short_p && !short_k && !short_g) {
+            const Shortage sh = shortage();
+            if (!sh.any()) {
                 break;
             }
             Instance* best_inst = nullptr;
             const Raw* best_raw = nullptr;
-            std::tuple<int, int, std::int64_t, std::size_t, std::int64_t> best_key{};
+            Key best_key{};
             for (std::size_t i = 0; i < instances_.size(); ++i) {
                 Instance& inst = instances_[i];
                 if (inst.placed) {
@@ -656,9 +765,16 @@ private:
                         continue;
                     }
                     const db::CreatureKindTableRow& k = kind(r.kind);
-                    const std::tuple<int, int, std::int64_t, std::size_t, std::int64_t> key{
-                        short_k && counts_[static_cast<std::size_t>(r.kind - 1)] == 0 ? 0 : 1,
-                        short_g && k.temper != TEMPER_HOSTILE ? 0 : 1, -effective(r), i, r.kind};
+                    const bool is_new = counts_[static_cast<std::size_t>(r.kind - 1)] == 0;
+                    const bool gentle = k.temper != TEMPER_HOSTILE;
+                    const bool friendly = k.temper == TEMPER_FRIENDLY;
+                    if (!sh.places && !(sh.kinds && is_new) && !(sh.gentle && gentle) && !(sh.friendly && friendly)) {
+                        continue;
+                    }
+                    const bool f0 = sh.friendly && friendly;
+                    const Key key{f0 ? 0 : 1, f0 ? friendly_pass_rank(inst.pass) : 0,
+                                  !f0 && sh.kinds && is_new ? 0 : (f0 ? 0 : 1),
+                                  !f0 && sh.gentle && gentle ? 0 : (f0 ? 0 : 1), -effective(r), i, r.kind};
                     if (best_raw == nullptr || key < best_key) {
                         best_key = key;
                         best_inst = &inst;
@@ -682,6 +798,7 @@ private:
         f.short_places = std::max<std::int64_t>(0, t_.floor_places - static_cast<std::int64_t>(places_.size()));
         f.short_kinds = std::max<std::int64_t>(0, t_.floor_kinds - kinds);
         f.short_gentle = std::max<std::int64_t>(0, t_.floor_gentle - gentle);
+        f.friendly_short = std::max<std::int64_t>(0, t_.friendly_min - friendly_);
         return f;
     }
 };
@@ -705,6 +822,13 @@ CreaturesOutput derive_creatures(const CreaturesInput& input, const CreaturesTun
         }
     }
     return Builder(input, t).run();
+}
+
+CreatureEligibility creature_eligibility(const CreaturesInput& input, const CreaturesTuning& t) {
+    if (input.history == nullptr) {
+        fail("input precondition: no history");
+    }
+    return Builder(input, t).eligibility();
 }
 
 }  // namespace worldgen::derive
@@ -806,6 +930,7 @@ void run_creatures(StageContext& context) {
     context.set_meta_integer(derive::CREATURES_META_SHORT_PLACES, out.floor.short_places);
     context.set_meta_integer(derive::CREATURES_META_SHORT_KINDS, out.floor.short_kinds);
     context.set_meta_integer(derive::CREATURES_META_SHORT_GENTLE, out.floor.short_gentle);
+    context.set_meta_integer(derive::CREATURES_META_FRIENDLY_SHORT, out.floor.friendly_short);
 }
 
 }  // namespace worldgen::stages

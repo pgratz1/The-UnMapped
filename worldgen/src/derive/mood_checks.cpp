@@ -1,10 +1,12 @@
-// P6-08a 15.1: the reader checks LD0 to LD6 of table land_mood.
+// P6-08a 15.1: the reader checks LD0 to LD7 of table land_mood.
 
 #include <cstddef>
 #include <cstdint>
 #include <optional>
 #include <span>
 #include <string>
+#include <string_view>
+#include <utility>
 #include <vector>
 
 #include "derive/marks_internal.hpp"
@@ -152,8 +154,24 @@ std::optional<std::string> land_mood_tables_problem(std::span<const db::LandMood
     if (w.meta.foci_short != out.foci_short) {
         return P + "meta: moods.foci_short is " + num(w.meta.foci_short) + " and does not fit the moods";
     }
-    if (w.meta.bless_unplaced != out.bless_unplaced) {
-        return P + "meta: moods.bless_unplaced is " + num(w.meta.bless_unplaced) + " and does not fit the moods";
+    const std::pair<std::string_view, std::pair<std::int64_t, std::int64_t>> counters[5] = {
+        {MOODS_META_BLESS_UNPLACED, {w.meta.bless_unplaced, out.bless_unplaced}},
+        {MOODS_META_CURSE_UNPLACED, {w.meta.curse_unplaced, out.curse_unplaced}},
+        {MOODS_META_COURT_UNPLACED, {w.meta.court_unplaced, out.court_unplaced}},
+        {MOODS_META_FLOOR_ADDED, {w.meta.corrupt_floor_added, out.corrupt_floor_added}},
+        {MOODS_META_FLOOR_SHORT, {w.meta.corrupt_floor_short, out.corrupt_floor_short}}};
+    for (const auto& [key, v] : counters) {
+        if (v.first != v.second) {
+            return P + "meta: " + std::string(key) + " is " + num(v.first) + " and does not fit the moods";
+        }
+    }
+    // LD7 [r2]: at least corrupt_floor corrupted rows hold at E, unless the floor was short.
+    std::int64_t corrupted = 0;
+    for (const db::LandMoodTableRow& r : rows) {
+        corrupted += r.mood == MOOD_CORRUPTED && land_mood_holds(r, input->end_year) ? 1 : 0;
+    }
+    if (corrupted < w.meta.tuning.corrupt_floor && w.meta.corrupt_floor_short == 0) {
+        return P + "fewer than " + num(w.meta.tuning.corrupt_floor) + " corrupted moods";
     }
     return std::nullopt;
 }

@@ -1,7 +1,7 @@
 # Creature kind (spec P6-08a 9, 11.1). Generator 0.57.0.
 [creature.animated_armour]
 name = "Animated armour"
-plural = "animated armours"
+plural = "suits of animated armour"
 noun = "an armour that keeps its watch"
 nature = "construct"
 temper = "hostile"

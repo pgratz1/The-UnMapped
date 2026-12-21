@@ -101,6 +101,9 @@ public:
         std::vector<db::LandMarkTableRow> land_marks;
         std::vector<db::SitePlanRow> site_plans;
         std::vector<db::LandMoodTableRow> land_moods;
+        // [r2] 12a.1: the creature kinds and places hooks (now last) reads.
+        std::vector<db::CreatureKindTableRow> creature_kinds;
+        std::vector<db::CreaturePlaceTableRow> creature_places;
         std::vector<std::string> stages_run;
 
         // Appends every row of `more` (a stage's rows, in writing order).

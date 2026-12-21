@@ -454,13 +454,14 @@ inline constexpr std::string_view DDL_LAND_MOOD =
 inline constexpr std::string_view DDL_CREATURE_KIND =
     "CREATE TABLE creature_kind (id INTEGER PRIMARY KEY, key TEXT NOT NULL UNIQUE, name TEXT NOT NULL, plural TEXT "
     "NOT NULL, noun TEXT NOT NULL, nature INTEGER NOT NULL, temper INTEGER NOT NULL, might INTEGER NOT NULL, "
-    "group_min INTEGER NOT NULL, group_max INTEGER NOT NULL, world_max INTEGER NOT NULL) STRICT";
+    "group_min INTEGER NOT NULL, group_max INTEGER NOT NULL, world_max INTEGER NOT NULL, quest INTEGER NOT NULL) "
+    "STRICT";
 inline constexpr std::string_view DDL_CREATURE_RULE =
     "CREATE TABLE creature_rule (kind INTEGER NOT NULL, seq INTEGER NOT NULL, anchor INTEGER NOT NULL, weight INTEGER "
     "NOT NULL, biomes INTEGER NOT NULL, height_min INTEGER NOT NULL, height_max INTEGER NOT NULL, rock INTEGER NOT "
     "NULL, timber_min INTEGER NOT NULL, water INTEGER NOT NULL, mood INTEGER NOT NULL, focus INTEGER NOT NULL, camp "
     "INTEGER NOT NULL, profane INTEGER NOT NULL, prize INTEGER NOT NULL, strength_min INTEGER NOT NULL, min_cells "
-    "INTEGER NOT NULL, PRIMARY KEY (kind, seq)) STRICT, WITHOUT ROWID";
+    "INTEGER NOT NULL, sources INTEGER NOT NULL, PRIMARY KEY (kind, seq)) STRICT, WITHOUT ROWID";
 inline constexpr std::string_view DDL_CREATURE_PLACE =
     "CREATE TABLE creature_place (id INTEGER PRIMARY KEY, kind INTEGER NOT NULL, role INTEGER NOT NULL, anchor "
     "INTEGER NOT NULL, rule INTEGER NOT NULL, site INTEGER NOT NULL, ref INTEGER NOT NULL, region INTEGER NOT NULL, x "

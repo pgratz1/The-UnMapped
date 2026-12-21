@@ -8,7 +8,9 @@ temper = "wary"
 might = 3000
 group_min = 1
 group_max = 1
+world_max = 4
 places = [
-    { anchor = "wild", weight = 500, mood = "enchanted", biomes = ["temperate_forest", "wet_woodland"] },
+    { anchor = "heart", weight = 500, mood = "enchanted", focus = "grove" },
+    { anchor = "heart", weight = 400, mood = "enchanted", focus = "ring" },
     { anchor = "wild", weight = 200, biomes = ["temperate_forest", "wet_woodland"], timber_min = 200, min_cells = 400 },
 ]

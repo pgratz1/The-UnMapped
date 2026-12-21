@@ -245,6 +245,9 @@ public:
     [[nodiscard]] std::span<const db::LandMarkTableRow> land_marks() const noexcept;
     [[nodiscard]] std::span<const db::SitePlanRow> site_plans() const noexcept;
     [[nodiscard]] std::span<const db::LandMoodTableRow> land_moods() const noexcept;
+    // [r2] P6-08a 12a.1: the creature kinds and places committed in this run.
+    [[nodiscard]] std::span<const db::CreatureKindTableRow> creature_kinds() const noexcept;
+    [[nodiscard]] std::span<const db::CreaturePlaceTableRow> creature_places() const noexcept;
     [[nodiscard]] bool stage_ran(std::string_view name) const noexcept;
 
 private:
@@ -270,7 +273,7 @@ struct StageInfo {
 // and `history` (P3-04 to P3-06).
 inline constexpr std::array<std::string_view, 17> STAGE_NAMES = {
     "elevation", "hydrology", "climate", "biomes", "resources", "regions", "chronology", "history", "routes", "sites",
-    "marks",     "spellbooks", "hooks",   "rock",   "plans",   "moods",   "creatures",
+    "marks",     "spellbooks", "rock",    "plans",  "moods",   "creatures", "hooks",
 };
 
 // The implemented stages, in run order (P1-00 3, 10.1; P3-03 4.3; P3-04

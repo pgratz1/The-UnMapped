@@ -51,6 +51,8 @@ Schema rule_schema() {
     f.push_back(Field::optional("strength_min", Type::integer(0, 1000000000), Value::integer(0)));
     // Absent: 64; the off value 0 marks it, for the check "min_cells needs the wild anchor".
     f.push_back(Field::optional_off("min_cells", Type::integer(1, 16384), Value::integer(0)));
+    // [r2] heart only: the heart's mood source is listed (keys checked by creature_values).
+    f.push_back(Field::optional("sources", Type::array(Type::string(32), 0, 26), Value::array({})));
     return Schema(std::move(f));
 }
 
@@ -75,6 +77,8 @@ Schema creature_schema() {
     f.push_back(Field::required("group_min", Type::integer(1, 64)));
     f.push_back(Field::required("group_max", Type::integer(1, 64)));
     f.push_back(Field::optional("world_max", Type::integer(0, 64), Value::integer(0)));
+    f.push_back(Field::optional("quest", Type::enumeration(words(derive::creature_quest_words())),
+                                Value::string("none")));  // [r2] 9
     f.push_back(Field::required("places", Type::array(Type::record(rule_schema()), 1, 8)));
     std::vector<Check> checks;
     checks.push_back(Check{"creature_values", [](const Record& r) { return derive::creature_values_problem(r); }});
@@ -94,7 +98,15 @@ Schema derive_moods_schema() {
 }
 
 Schema derive_creatures_schema() {
-    return Schema(tuning_fields(derive::creatures_fields()));
+    std::vector<Check> checks;
+    checks.push_back(Check{"creatures_friendly", [](const Record& r) {
+                               derive::CreaturesTuning t;
+                               for (std::size_t k = 0; k < derive::CREATURES_FIELD_COUNT; ++k) {
+                                   derive::set_creatures_field(t, k, r.get_int(derive::creatures_fields()[k].name));
+                               }
+                               return derive::creatures_friendly_problem(t);
+                           }});
+    return Schema(tuning_fields(derive::creatures_fields()), std::move(checks));
 }
 
 }  // namespace worldgen::data

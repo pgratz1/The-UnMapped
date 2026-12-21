@@ -11,5 +11,5 @@ group_max = 1
 places = [
     { anchor = "temple", weight = 500, camp = "not_evil", prize = ["relic", "offerings"] },
     { anchor = "shrine", weight = 400, camp = "good", profane = "no" },
-    { anchor = "wild", weight = 100, mood = "hallowed", min_cells = 4 },
+    { anchor = "heart", weight = 600, mood = "hallowed", sources = ["sacred_shrine", "old_temple"] },
 ]

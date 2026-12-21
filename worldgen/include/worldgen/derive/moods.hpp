@@ -53,10 +53,19 @@ inline constexpr std::int64_t MOOD_SRC_SPRING = 15;        // F3
 inline constexpr std::int64_t MOOD_SRC_SHRINE = 16;        // H1
 inline constexpr std::int64_t MOOD_SRC_TEMPLE = 17;        // H2
 inline constexpr std::int64_t MOOD_SRC_BLESSING = 18;      // H3
-inline constexpr std::int64_t MOOD_SOURCE_COUNT = 18;
+// [r2] the dark sources C8 to C14 and the corrupted floor C15.
+inline constexpr std::int64_t MOOD_SRC_DARK_SACK = 19;       // C8
+inline constexpr std::int64_t MOOD_SRC_BUTCHER = 20;         // C9
+inline constexpr std::int64_t MOOD_SRC_OVERRUN = 21;         // C10
+inline constexpr std::int64_t MOOD_SRC_DARK_TEMPLE = 22;     // C11
+inline constexpr std::int64_t MOOD_SRC_PROFANE_SHRINE = 23;  // C12
+inline constexpr std::int64_t MOOD_SRC_CURSE = 24;           // C13
+inline constexpr std::int64_t MOOD_SRC_DARK_COURT = 25;      // C14
+inline constexpr std::int64_t MOOD_SRC_LINGERING = 26;       // C15
+inline constexpr std::int64_t MOOD_SOURCE_COUNT = 26;
 inline constexpr std::int64_t MOOD_RADIUS_MAX = 128;
 
-// 4.1: the mood of a source (0 outside 1 to 18).
+// 4.1: the mood of a source (0 outside 1 to 26).
 [[nodiscard]] std::int64_t mood_of_source(std::int64_t source) noexcept;
 [[nodiscard]] constexpr bool is_focus_source(std::int64_t source) noexcept {
     return source >= MOOD_SRC_RING && source <= MOOD_SRC_SPRING;
@@ -75,6 +84,9 @@ struct MoodsTuning {
     std::int64_t shrine_radius = 6;
     std::int64_t temple_years = 300, temple_base = 4, temple_unit = 100, temple_max = 12;
     std::int64_t bless_radius = 6;
+    // [r2] C11 to C14 and the corrupted floor (4.8).
+    std::int64_t dark_temple_years = 300, profane_radius = 5, curse_radius = 6, court_radius = 4;
+    std::int64_t corrupt_floor = 3;
     friend bool operator==(const MoodsTuning&, const MoodsTuning&) = default;
 };
 
@@ -84,9 +96,8 @@ struct DeriveField {
     std::int64_t min = 0, max = 0;
 };
 
-// 11.2: the fields in the table's order. The table lists 26 fields (its
-// closing line says 28: impl notes, reading E-1).
-inline constexpr std::size_t MOODS_FIELD_COUNT = 26;
+// 11.2: the fields in the table's order (L-1, r2: 31 fields).
+inline constexpr std::size_t MOODS_FIELD_COUNT = 31;
 [[nodiscard]] const std::array<DeriveField, MOODS_FIELD_COUNT>& moods_fields() noexcept;
 [[nodiscard]] std::int64_t moods_field(const MoodsTuning& t, std::size_t k) noexcept;
 void set_moods_field(MoodsTuning& t, std::size_t k, std::int64_t v) noexcept;
@@ -95,6 +106,10 @@ inline constexpr std::string_view MOODS_META_PREFIX = "moods.";
 [[nodiscard]] std::string moods_meta_key(std::size_t k);
 inline constexpr std::string_view MOODS_META_FOCI_SHORT = "moods.foci_short";
 inline constexpr std::string_view MOODS_META_BLESS_UNPLACED = "moods.bless_unplaced";
+inline constexpr std::string_view MOODS_META_CURSE_UNPLACED = "moods.curse_unplaced";            // [r2]
+inline constexpr std::string_view MOODS_META_COURT_UNPLACED = "moods.court_unplaced";            // [r2]
+inline constexpr std::string_view MOODS_META_FLOOR_ADDED = "moods.corrupt_floor_added";          // [r2]
+inline constexpr std::string_view MOODS_META_FLOOR_SHORT = "moods.corrupt_floor_short";          // [r2]
 
 // The definition derive.moods of the content; FatalError when absent.
 [[nodiscard]] MoodsTuning moods_tuning_from(const data::ContentSet& content);
@@ -103,12 +118,13 @@ inline constexpr std::string_view MOODS_META_BLESS_UNPLACED = "moods.bless_unpla
 
 // The text of a meta key, nullopt when absent.
 using MetaTextFn = std::function<std::optional<std::string>(const std::string&)>;
-// 13.3: the tuning and the two counters echoed in meta; bad_key names the
+// 13.3: the tuning and the six counters echoed in meta; bad_key names the
 // first missing or invalid key (not canonical decimal, outside the field's
 // range).
 struct MoodsMeta {
     MoodsTuning tuning;
     std::int64_t foci_short = 0, bless_unplaced = 0;
+    std::int64_t curse_unplaced = 0, court_unplaced = 0, corrupt_floor_added = 0, corrupt_floor_short = 0;  // [r2]
     std::optional<std::string> bad_key;
 };
 [[nodiscard]] MoodsMeta moods_meta_from(const MetaTextFn& meta);
@@ -150,6 +166,8 @@ struct MoodsOutput {
     std::vector<db::LandMoodTableRow> rows;  // ids 1, 2, ... (4.6)
     std::int64_t foci_short = 0;
     std::int64_t bless_unplaced = 0;
+    std::int64_t curse_unplaced = 0, court_unplaced = 0;            // [r2] 4.1, 4.5
+    std::int64_t corrupt_floor_added = 0, corrupt_floor_short = 0;  // [r2] 4.8
 };
 // 4: every mood row. FatalError "moods: ..." for a duplicate key (4.6) or a
 // cause whose place does not exist.
@@ -164,7 +182,7 @@ struct MoodsOutput {
 // 4.1: the row holds in year Y.
 [[nodiscard]] bool land_mood_holds(const db::LandMoodTableRow& m, std::int64_t year) noexcept;
 
-// 15.1: the reader checks LD0 to LD6, first failure returned (prefix
+// 15.1: the reader checks LD0 to LD7, first failure returned (prefix
 // "land_mood: ").
 struct MoodCheckWorld {
     std::int32_t n = 0;
@@ -184,5 +202,8 @@ struct MoodCheckWorld {
 // 14.1: the words of the codes; "" otherwise.
 [[nodiscard]] std::string_view mood_word_of(std::int64_t mood) noexcept;
 [[nodiscard]] std::string_view mood_source_word_of(std::int64_t source) noexcept;
+// [r2] 10.2: the data key of a source ("blight" .. "lingering_evil"); "" otherwise.
+[[nodiscard]] std::string_view mood_source_key_of(std::int64_t source) noexcept;
+[[nodiscard]] const std::array<std::string_view, 26>& mood_source_keys() noexcept;
 
 }  // namespace worldgen::derive

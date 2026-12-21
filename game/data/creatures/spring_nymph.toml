@@ -1,0 +1,16 @@
+# Creature kind (spec P6-08a r2 11.1, 11.1a). Generator 0.57.0.
+[creature.spring_nymph]
+name = "Spring nymph"
+plural = "spring nymphs"
+noun = "a nymph of the hidden spring"
+nature = "fey"
+temper = "friendly"
+might = 400
+group_min = 1
+group_max = 1
+world_max = 1
+quest = "token"
+places = [
+    { anchor = "heart", weight = 500, mood = "enchanted", focus = "spring" },
+    { anchor = "wild", weight = 100, water = "lake_shore", biomes = ["temperate_forest", "wet_woodland"], min_cells = 8 },
+]

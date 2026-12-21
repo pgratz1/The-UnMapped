@@ -6,8 +6,8 @@ noun = "a great bat of the caves"
 nature = "beast"
 temper = "wary"
 might = 60
-group_min = 8
-group_max = 30
+group_min = 4
+group_max = 12
 places = [
     { anchor = "mine", weight = 400 },
     { anchor = "lair", weight = 200 },

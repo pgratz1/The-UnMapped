@@ -8,6 +8,7 @@
 #include <vector>
 
 #include "derive/marks_internal.hpp"
+#include "inspect/derived_world.hpp"
 #include "worldgen/db/schema.hpp"
 #include "worldgen/derive/creatures.hpp"
 #include "worldgen/derive/moods.hpp"
@@ -15,6 +16,7 @@
 #include "worldgen/inspect/creature_index.hpp"
 #include "worldgen/inspect/land_mood_index.hpp"
 #include "worldgen/inspect/route_index.hpp"
+#include "worldgen/inspect/site_index.hpp"
 
 namespace worldgen::inspect {
 
@@ -62,7 +64,7 @@ db::Result<std::string> moods_section(const db::WorldReader& world) {
         const std::int64_t end = loaded.value().tables.end_year;
         const std::int32_t n = static_cast<std::int32_t>(world.map_size());
         std::array<std::int64_t, 3> by_mood{};
-        std::array<std::int64_t, 18> by_source{};
+        std::array<std::int64_t, 26> by_source{};
         std::array<std::int64_t, 3> foci{};
         std::int64_t region_rows = 0, cores = 0, ended = 0;
         const std::size_t cells = static_cast<std::size_t>(n) * static_cast<std::size_t>(n);
@@ -72,7 +74,7 @@ db::Result<std::string> moods_section(const db::WorldReader& world) {
             if (m.mood >= 1 && m.mood <= 3) {
                 ++by_mood[static_cast<std::size_t>(m.mood - 1)];
             }
-            if (m.source >= 1 && m.source <= 18) {
+            if (m.source >= 1 && m.source <= derive::MOOD_SOURCE_COUNT) {
                 ++by_source[static_cast<std::size_t>(m.source - 1)];
             }
             if (derive::is_focus_source(m.source)) {
@@ -150,6 +152,10 @@ db::Result<std::string> moods_section(const db::WorldReader& world) {
         out += "covered_land_permille = " + slashed(cover_pm) + "\n";
         out += "foci_short = " + num(meta_int(world, std::string(derive::MOODS_META_FOCI_SHORT))) + "\n";
         out += "bless_unplaced = " + num(meta_int(world, std::string(derive::MOODS_META_BLESS_UNPLACED))) + "\n";
+        out += "curse_unplaced = " + num(meta_int(world, std::string(derive::MOODS_META_CURSE_UNPLACED))) + "\n";
+        out += "court_unplaced = " + num(meta_int(world, std::string(derive::MOODS_META_COURT_UNPLACED))) + "\n";
+        out += "corrupt_floor = " + num(meta_int(world, std::string(derive::MOODS_META_FLOOR_ADDED))) + "/" +
+               num(meta_int(world, std::string(derive::MOODS_META_FLOOR_SHORT))) + "\n";
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the moods section"};
@@ -172,18 +178,18 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
         if (!dungeons.ok()) {
             return dungeons.error();
         }
-        std::array<std::int64_t, 5> by_role{};
-        std::array<std::int64_t, 14> by_anchor{};
+        std::array<std::int64_t, 6> by_role{};
+        std::array<std::int64_t, 15> by_anchor{};
         std::array<std::int64_t, 3> by_temper{};
         std::array<std::int64_t, 8> by_nature{};
         std::int64_t undead = 0;
         std::vector<std::int64_t> placed;
         for (const CreaturePlaceRow& p : ix.places()) {
             const CreatureKindRow* k = ix.kind(p.kind);
-            if (p.role >= 1 && p.role <= 5) {
+            if (p.role >= 1 && p.role <= 6) {
                 ++by_role[static_cast<std::size_t>(p.role - 1)];
             }
-            if (p.anchor >= 1 && p.anchor <= 14) {
+            if (p.anchor >= 1 && p.anchor <= derive::ANCHOR_COUNT) {
                 ++by_anchor[static_cast<std::size_t>(p.anchor - 1)];
             }
             if (k != nullptr) {
@@ -195,7 +201,38 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
         }
         std::stable_sort(placed.begin(), placed.end());
         placed.erase(std::unique(placed.begin(), placed.end()), placed.end());
+        // [r2] the eligible mines and lairs, the hearts and the clear cells (5, 6.3a).
+        derive::CreatureEligibility elig;
+        std::vector<db::LandMoodTableRow> mood_rows;
+        std::int64_t friendly_short = 0;
+        if (ix.has_creatures()) {
+            db::Result<std::vector<db::CreatureKindTableRow>> kinds = db::read_creature_kind_rows(world);
+            if (!kinds.ok()) {
+                return kinds.error();
+            }
+            db::Result<std::vector<db::CreatureRuleTableRow>> rules = db::read_creature_rule_rows(world);
+            if (!rules.ok()) {
+                return rules.error();
+            }
+            detail::DerivedWorld dw;
+            if (const std::optional<db::Error> e = detail::load_derived_world(world, loaded.value(), true, dw)) {
+                return *e;
+            }
+            const derive::CreaturesInput input =
+                detail::creatures_input_of(dw, loaded.value(), kinds.value(), rules.value());
+            const derive::CreaturesMeta meta =
+                derive::creatures_meta_from([&world](const std::string& key) { return world.meta(key); });
+            elig = derive::creature_eligibility(input, meta.tuning);
+            mood_rows = dw.moods;
+            friendly_short = meta.floor.friendly_short;
+        }
+        const auto eligible = [](const std::vector<std::int64_t>& v, std::int64_t site) {
+            return std::binary_search(v.begin(), v.end(), site);
+        };
+        std::stable_sort(elig.mines.begin(), elig.mines.end());
+        std::stable_sort(elig.lairs.begin(), elig.lairs.end());
         std::int64_t occupied = 0, occupied_undead = 0, mines = 0, mines_empty = 0, lairs = 0, lairs_empty = 0;
+        std::int64_t e_mines = 0, e_mines_empty = 0, e_lairs = 0, e_lairs_empty = 0;
         const std::vector<db::MonsterKindRow>& mk = loaded.value().tables.monster_kinds;
         for (const db::DungeonTableRow& d : dungeons.value()) {
             const Occupant o = ix.occupant_of(d.site);
@@ -214,9 +251,17 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
             if (d.origin == 2) {
                 ++mines;
                 mines_empty += empty ? 1 : 0;
+                if (eligible(elig.mines, d.site)) {
+                    ++e_mines;
+                    e_mines_empty += empty ? 1 : 0;
+                }
             } else if (d.origin == 5) {
                 ++lairs;
                 lairs_empty += empty ? 1 : 0;
+                if (eligible(elig.lairs, d.site)) {
+                    ++e_lairs;
+                    e_lairs_empty += empty ? 1 : 0;
+                }
             }
         }
         std::string out = "[creatures]\n";
@@ -235,8 +280,48 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
         out += "undead_places = " + num(undead) + "\n";
         out += "dungeons_occupied = " + num(occupied) + "/" + num(static_cast<std::int64_t>(dungeons.value().size())) + "\n";
         out += "dungeons_undead = " + num(occupied_undead) + "\n";
-        out += "mines_empty = " + num(mines_empty) + "/" + num(mines) + "\n";
-        out += "lairs_empty = " + num(lairs_empty) + "/" + num(lairs) + "\n";
+        out += "mines_empty = " + num(e_mines_empty) + "/" + num(e_mines) + "/" + num(mines_empty) + "/" + num(mines) + "\n";
+        out += "lairs_empty = " + num(e_lairs_empty) + "/" + num(e_lairs) + "/" + num(lairs_empty) + "/" + num(lairs) + "\n";
+        // [r2] hearts, dwellers and friendly places.
+        std::int64_t heart_places = 0, friendly = 0;
+        for (const CreaturePlaceRow& p : ix.places()) {
+            heart_places += p.anchor == derive::ANCHOR_HEART ? 1 : 0;
+            const CreatureKindRow* k = ix.kind(p.kind);
+            friendly += k != nullptr && k->temper == derive::TEMPER_FRIENDLY ? 1 : 0;
+        }
+        out += "hearts = " + num(elig.hearts) + "/" + num(heart_places) + "\n";
+        const std::int64_t end = loaded.value().tables.end_year;
+        const auto n = static_cast<std::int64_t>(world.map_size());
+        const auto covers_place = [&ix](const db::LandMoodTableRow& m) {
+            for (const CreaturePlaceRow& p : ix.places()) {
+                const std::int64_t dx = p.x - m.x, dy = p.y - m.y;
+                if (dx * dx + dy * dy <= m.radius * m.radius) {
+                    return true;
+                }
+            }
+            return false;
+        };
+        std::array<std::int64_t, 6> dwell{};
+        for (const db::LandMoodTableRow& m : mood_rows) {
+            if (m.radius < 1) {
+                continue;
+            }
+            if (derive::is_focus_source(m.source)) {
+                ++dwell[1];
+                dwell[0] += covers_place(m) ? 1 : 0;
+                continue;
+            }
+            if (m.mood == derive::MOOD_ENCHANTED || !derive::land_mood_holds(m, end) || m.x < 0 || m.y < 0 ||
+                m.x >= n || m.y >= n || elig.clear.empty() ||
+                elig.clear[static_cast<std::size_t>(m.y * n + m.x)] == 0U) {
+                continue;
+            }
+            const std::size_t at = m.mood == derive::MOOD_HALLOWED ? 2 : 4;
+            ++dwell[at + 1];
+            dwell[at] += covers_place(m) ? 1 : 0;
+        }
+        out += "dwellers = " + slashed(dwell) + "\n";
+        out += "friendly = " + num(friendly) + "/" + num(friendly_short) + "\n";
         out += "floor = " + num(meta_int(world, std::string(derive::CREATURES_META_FLOOR_ADDED))) + "/" +
                num(meta_int(world, std::string(derive::CREATURES_META_SHORT_PLACES))) + "/" +
                num(meta_int(world, std::string(derive::CREATURES_META_SHORT_KINDS))) + "/" +
@@ -244,6 +329,40 @@ db::Result<std::string> creatures_section(const db::WorldReader& world) {
         return out;
     } catch (const std::bad_alloc&) {
         return db::Error{db::ErrorCode::out_of_memory, "out of memory while building the creatures section"};
+    }
+}
+
+}  // namespace worldgen::inspect
+
+namespace worldgen::inspect {
+
+db::Result<std::string> creatures_listing(const db::WorldReader& world) {
+    try {
+        std::string out = "# worldgen creatures v1\n";
+        const std::vector<std::string> stages = world.stages();
+        if (std::find(stages.begin(), stages.end(), "creatures") == stages.end()) {
+            return out;
+        }
+        db::Result<history::LoadedHistory> loaded = history::load_history(world);
+        if (!loaded.ok()) {
+            return loaded.error();
+        }
+        db::Result<CreatureIndex> index =
+            CreatureIndex::load(world, &loaded.value(), nullptr, nullptr, nullptr, nullptr, nullptr);
+        if (!index.ok()) {
+            return index.error();
+        }
+        // The why text reads only the index's resolved phrases; the other
+        // indices are empty stand-ins.
+        const SiteIndex sites = SiteIndex::from_rows({}, {}, {}, 1);
+        const LandMoodIndex moods = LandMoodIndex::from_rows({}, {}, {}, {}, 1);
+        for (const CreaturePlaceRow& p : index.value().places()) {
+            out += "p" + num(p.id) + " " + num(p.x) + "," + num(p.y) + " " +
+                   creature_why_text(index.value(), sites, moods, p) + "\n";
+        }
+        return out;
+    } catch (const std::bad_alloc&) {
+        return db::Error{db::ErrorCode::out_of_memory, "out of memory while listing the creatures"};
     }
 }
 

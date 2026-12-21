@@ -39,19 +39,36 @@ std::uint64_t check_buffer(std::span<std::uint8_t> rgb, std::uint32_t width, std
     return w;
 }
 
+// [r2] 18: out = (colour a + base (16 - a)) div 16.
 std::uint8_t blend(std::uint8_t c, std::uint8_t t, std::uint32_t a) {
-    return static_cast<std::uint8_t>((std::uint32_t{c} * (16U - a) + std::uint32_t{t} * a + 8U) / 16U);
+    return static_cast<std::uint8_t>((std::uint32_t{t} * a + std::uint32_t{c} * (16U - a)) / 16U);
 }
 
+std::int32_t luma(std::uint32_t r, std::uint32_t g, std::uint32_t b) {
+    return static_cast<std::int32_t>((299U * r + 587U * g + 114U * b) / 1000U);
+}
+
+// Tints every pixel of a cell; with contrast, a pixel whose base luma is
+// within 48 of the colour's takes the colour halved per channel.
 void tint_cell(std::span<std::uint8_t> rgb, std::uint64_t w, std::uint32_t scale, std::int64_t x, std::int64_t y,
-               Rgb t, std::uint32_t a) {
+               Rgb t, std::uint32_t a, bool contrast = false) {
+    const Rgb dark{static_cast<std::uint8_t>(t.r / 2U), static_cast<std::uint8_t>(t.g / 2U),
+                   static_cast<std::uint8_t>(t.b / 2U)};
+    const std::int32_t lt = luma(t.r, t.g, t.b);
     for (std::uint64_t py = static_cast<std::uint64_t>(y) * scale; py < (static_cast<std::uint64_t>(y) + 1U) * scale; ++py) {
         for (std::uint64_t px = static_cast<std::uint64_t>(x) * scale; px < (static_cast<std::uint64_t>(x) + 1U) * scale;
              ++px) {
             const std::size_t at = static_cast<std::size_t>((py * w + px) * 3U);
-            rgb[at] = blend(rgb[at], t.r, a);
-            rgb[at + 1U] = blend(rgb[at + 1U], t.g, a);
-            rgb[at + 2U] = blend(rgb[at + 2U], t.b, a);
+            Rgb use = t;
+            if (contrast) {
+                const std::int32_t d = luma(rgb[at], rgb[at + 1U], rgb[at + 2U]) - lt;
+                if ((d < 0 ? -d : d) < 48) {
+                    use = dark;
+                }
+            }
+            rgb[at] = blend(rgb[at], use.r, a);
+            rgb[at + 1U] = blend(rgb[at + 1U], use.g, a);
+            rgb[at + 2U] = blend(rgb[at + 2U], use.b, a);
         }
     }
 }
@@ -143,23 +160,27 @@ void draw_land_moods(std::span<std::uint8_t> rgb, std::uint32_t width, std::uint
             }
             const int mood = rows[static_cast<std::size_t>(best[c])].mood;
             const auto bit = static_cast<std::uint8_t>(1U << static_cast<unsigned>(mood - 1));
-            bool edge = false;
-            const std::int32_t nb[4][2] = {{-1, 0}, {1, 0}, {0, -1}, {0, 1}};
-            for (const auto& d : nb) {
-                const std::int32_t nx = x + d[0], ny = y + d[1];
-                if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
-                    continue;
+            bool edge = false;  // [r2] some cell within cheb 2 inside the map not covered by the mood
+            for (std::int32_t dy = -2; dy <= 2 && !edge; ++dy) {
+                for (std::int32_t dx = -2; dx <= 2 && !edge; ++dx) {
+                    const std::int32_t nx = x + dx, ny = y + dy;
+                    if (nx < 0 || ny < 0 || nx >= n || ny >= n) {
+                        continue;
+                    }
+                    const std::size_t m =
+                        static_cast<std::size_t>(ny) * static_cast<std::size_t>(n) + static_cast<std::size_t>(nx);
+                    edge = (mask[m] & bit) == 0U;
                 }
-                const std::size_t m = static_cast<std::size_t>(ny) * static_cast<std::size_t>(n) + static_cast<std::size_t>(nx);
-                edge = edge || (mask[m] & bit) == 0U;
             }
             if (edge) {
-                tint_cell(rgb, w, scale, x, y, mood_colour(mood), 10U);
+                tint_cell(rgb, w, scale, x, y, mood_colour(mood), 12U, true);
             } else if (((x - y) % 4 + 4) % 4 == 0) {
-                tint_cell(rgb, w, scale, x, y, mood_colour(mood), 6U);
+                tint_cell(rgb, w, scale, x, y, mood_colour(mood), 8U);
+            } else {
+                tint_cell(rgb, w, scale, x, y, mood_colour(mood), 4U);
             }
             if (core[c] != 0U && x % 2 == 0 && y % 2 == 0) {
-                tint_cell(rgb, w, scale, x, y, MOOD_COLOUR_CORE, 10U);
+                tint_cell(rgb, w, scale, x, y, MOOD_COLOUR_CORE, 12U);
             }
         }
     }
@@ -181,7 +202,7 @@ void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std:
             }
         }
     };
-    const auto stamp = [&](const Glyph& g, std::int64_t x, std::int64_t y, Rgb fill) {
+    const auto stamp = [&](const Glyph& g, std::int64_t x, std::int64_t y, Rgb fill, Rgb ink) {
         const std::int32_t r = g.radius;
         const auto side = static_cast<std::size_t>(2 * r + 1);
         for (std::int32_t dy = -r; dy <= r; ++dy) {
@@ -200,7 +221,7 @@ void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std:
                 } else if (cls == GLYPH_FILL) {
                     put(cx, cy, fill);
                 } else if (cls == GLYPH_INK) {
-                    put(cx, cy, MARKER_INK);
+                    put(cx, cy, ink);
                 }
             }
         }
@@ -210,21 +231,24 @@ void draw_creature_glyphs(std::span<std::uint8_t> rgb, std::uint32_t width, std:
         for (const std::int64_t id : moods.foci()) {
             const LandMoodRow* m = moods.row(id);
             if (m != nullptr && m->from_year <= year && (!m->to_year || year < *m->to_year)) {
-                stamp(focus, m->x, m->y, MOOD_COLOUR_ENCHANTED);
+                stamp(focus, m->x, m->y, MOOD_COLOUR_ENCHANTED, MARKER_INK);
             }
         }
     }
     if (options.creatures) {
-        const Glyph glyph = marker_glyph(GlyphKey{GLYPH_CREATURE, false, false});
+        const std::array<Glyph, 3> glyphs = {marker_glyph(GlyphKey{GLYPH_CREATURE_HOSTILE, false, false}),
+                                             marker_glyph(GlyphKey{GLYPH_CREATURE_WARY, false, false}),
+                                             marker_glyph(GlyphKey{GLYPH_CREATURE_FRIENDLY, false, false})};
         for (const CreaturePlaceRow& p : creatures.places()) {
             if (creatures.shown_from(p.id) > year) {
                 continue;  // 14.2: shown from its event's year and its site's origin_year
             }
             const CreatureKindRow* k = creatures.kind(p.kind);
-            const int temper = k != nullptr ? k->temper : 1;
+            const int temper = k != nullptr && k->temper >= 1 && k->temper <= 3 ? k->temper : 1;
             const Rgb fill = temper == 3 ? CREATURE_FRIENDLY : (temper == 2 ? CREATURE_WARY : CREATURE_HOSTILE);
+            const Rgb ink = temper == 3 ? CREATURE_FRIENDLY_OUTLINE : CREATURE_OUTLINE;
             const std::int64_t off = p.site != 0 ? CREATURE_SITE_OFFSET : 0;
-            stamp(glyph, p.x + off, p.y + off, fill);
+            stamp(glyphs[static_cast<std::size_t>(temper - 1)], p.x + off, p.y + off, fill, ink);
         }
     }
 }

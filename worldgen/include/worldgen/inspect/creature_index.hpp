@@ -29,6 +29,7 @@ struct CreatureKindRow {
     int nature = 0, temper = 0;
     std::int64_t might = 0;
     int group_min = 0, group_max = 0, world_max = 0;
+    int quest = 0;  // [r2] 0 none .. 4 token
     friend bool operator==(const CreatureKindRow&, const CreatureKindRow&) = default;
 };
 
@@ -39,6 +40,7 @@ struct CreatureRuleRow {
     int height_min = 0, height_max = 0, rock = 0, timber_min = 0, water = 0, mood = 0, focus = 0, camp = 0, profane = 0;
     std::int64_t prize = 0, strength_min = 0;
     int min_cells = 0;
+    std::int64_t sources = 0;  // [r2] bit s for mood source s
     friend bool operator==(const CreatureRuleRow&, const CreatureRuleRow&) = default;
 };
 
@@ -63,12 +65,14 @@ struct Occupant {
 
 // The facts of a place's text (14.3) read at load: the cell's biome name,
 // h_m and rock character code + 1 (0 none), the tenant a successor followed
-// (a beast plural or a drawn monster noun) and a shrine's profane value.
+// (a beast plural or a drawn monster noun) and a shrine's profane value;
+// [r2] the role phrase and the mood phrase of 14.3, with names resolved.
 struct CreaturePlaceText {
     std::string biome;
     int height_m = 0, rock = 0;
     std::string after;
     int profane = 0;
+    std::string role_phrase, mood_phrase;
     friend bool operator==(const CreaturePlaceText&, const CreaturePlaceText&) = default;
 };
 
@@ -94,6 +98,8 @@ public:
     [[nodiscard]] std::vector<std::int64_t> at_cell(std::int32_t x, std::int32_t y) const;
     [[nodiscard]] std::vector<std::int64_t> in_region(std::int64_t region) const;
     [[nodiscard]] std::vector<std::int64_t> of_kind(std::int64_t kind) const;
+    // [r2] places of friendly kinds, ascending id (1 or 2).
+    [[nodiscard]] std::vector<std::int64_t> friendly() const;
     // A tenant or successor place, else the dungeon's inhabitant, else none.
     [[nodiscard]] Occupant occupant_of(std::int64_t site) const;
     // The text facts of a place (null in a from_rows index or for no place).
@@ -122,12 +128,22 @@ private:
 [[nodiscard]] std::string_view creature_temper_word(int temper) noexcept;
 [[nodiscard]] std::string_view creature_anchor_word(int anchor) noexcept;
 [[nodiscard]] std::string_view creature_role_word(int role) noexcept;
-// 14.3.
+[[nodiscard]] std::string_view creature_quest_word(int quest) noexcept;  // [r2] "none" .. "token" (0 .. 4)
+// 14.3 [r2]. The names are resolved when the index is loaded from a world
+// (CreaturePlaceText); an index built by from_rows gives the phrases without
+// names. The four-argument form is kept for the viewer; the six-argument form
+// of the spec gives the same text.
 [[nodiscard]] std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& sites,
                                             const LandMoodIndex& moods, const CreaturePlaceRow& place);
+[[nodiscard]] std::string creature_why_text(const CreatureIndex& creatures, const SiteIndex& sites,
+                                            const LandMoodIndex& moods, const RoadIndex& roads,
+                                            const history::LoadedHistory& history, const CreaturePlaceRow& place);
 
 // P6-08a 17: the section [creatures] of a world whose meta.stages holds
 // creatures.
 [[nodiscard]] db::Result<std::string> creatures_section(const db::WorldReader& world);
+// [r2] 17.1: the text of `report --creatures` ("# worldgen creatures v1", then
+// one line "p<id> <x>,<y> <why text>" per place).
+[[nodiscard]] db::Result<std::string> creatures_listing(const db::WorldReader& world);
 
 }  // namespace worldgen::inspect

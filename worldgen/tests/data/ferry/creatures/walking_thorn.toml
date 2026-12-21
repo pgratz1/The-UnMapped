@@ -9,6 +9,7 @@ might = 900
 group_min = 1
 group_max = 4
 places = [
-    { anchor = "wild", weight = 600, mood = "corrupted", biomes = ["temperate_forest", "wet_woodland", "heath"], min_cells = 16 },
+    { anchor = "wild", weight = 600, mood = "corrupted", biomes = ["temperate_forest", "wet_woodland", "heath"], min_cells = 8 },
     { anchor = "sanctum", weight = 200, camp = "evil" },
+    { anchor = "heart", weight = 700, mood = "corrupted", biomes = ["temperate_forest", "wet_woodland", "heath"] },
 ]

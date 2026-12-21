@@ -910,6 +910,7 @@ Result<std::vector<CreatureKindTableRow>> read_creature_kind_rows(const WorldRea
         r.group_min = c.integer();
         r.group_max = c.integer();
         r.world_max = c.integer();
+        r.quest = c.integer();
         return r;
     });
 }
@@ -917,10 +918,10 @@ Result<std::vector<CreatureKindTableRow>> read_creature_kind_rows(const WorldRea
 Result<std::vector<CreatureRuleTableRow>> read_creature_rule_rows(const WorldReader& world) {
     return read_rows<CreatureRuleTableRow>(world, CREATURE_RULE_TABLE, [](Columns& c) {
         CreatureRuleTableRow r;
-        std::int64_t* const f[17] = {&r.kind,       &r.seq,        &r.anchor,     &r.weight,     &r.biomes,
+        std::int64_t* const f[18] = {&r.kind,       &r.seq,        &r.anchor,     &r.weight,     &r.biomes,
                                      &r.height_min, &r.height_max, &r.rock,       &r.timber_min, &r.water,
                                      &r.mood,       &r.focus,      &r.camp,       &r.profane,    &r.prize,
-                                     &r.strength_min, &r.min_cells};
+                                     &r.strength_min, &r.min_cells, &r.sources};
         for (std::int64_t* p : f) {
             *p = c.integer();
         }

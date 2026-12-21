@@ -39,6 +39,8 @@ struct InputHolder {
     std::vector<db::SpellbookTableRow> spellbooks;
     std::vector<std::pair<std::int64_t, std::int64_t>> resting;
     std::vector<derive::HookTemplateData> templates;
+    std::vector<db::CreatureKindTableRow> creature_kinds;    // [r2] P6-08a 12a.4
+    std::vector<db::CreaturePlaceTableRow> creature_places;
     derive::SitesHistoryRows hrows;
     derive::HooksInput in;
 };
@@ -60,6 +62,8 @@ std::optional<db::Error> fill(InputHolder& h, const db::WorldReader& world, cons
     if (auto e = take(db::read_dungeon_rows(world), h.dungeons)) return e;
     if (auto e = take(db::read_dungeon_prize_rows(world), h.prizes)) return e;
     if (auto e = take(db::read_spellbook_rows(world), h.spellbooks)) return e;
+    if (auto e = take(db::read_creature_kind_rows(world), h.creature_kinds)) return e;
+    if (auto e = take(db::read_creature_place_rows(world), h.creature_places)) return e;
     std::vector<db::QuestTemplateRow> trows;
     if (auto e = take(db::read_quest_template_rows(world), trows)) return e;
     for (const db::QuestTemplateRow& t : trows) {
@@ -103,6 +107,8 @@ std::optional<db::Error> fill(InputHolder& h, const db::WorldReader& world, cons
     in.spellbooks = h.spellbooks;
     in.resting = h.resting;
     in.templates = h.templates;
+    in.creature_kinds = h.creature_kinds;
+    in.creature_places = h.creature_places;
     return std::nullopt;
 }
 
