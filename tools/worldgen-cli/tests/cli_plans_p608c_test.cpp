@@ -226,12 +226,25 @@ TEST_SUITE("plans-p608c-cli-slow" * doctest::skip()) {
 TEST_CASE("cli P6-08c 25.6 (slow): shipped seeds 0 and 1 at 1024 keep every 0.55.0 table but the plan tables, every layer and both history reports") {
     P608C_CLI_REQUIRE_INTEGRATED();
     Sandbox sb;
-    const std::vector<std::string> want = pc::identity_lines_c();
+    // From 0.57.0 the four hooks tables move (P6-08a 13.4: T26 `creature_sought` appends rows; the row test of P6-08a
+    // 23.2 item 7 and p6-08a-identity.txt cover them), so they leave this comparison; every other line still holds.
+    const bool hooks_move = worldgen::GENERATOR_VERSION != std::string_view("0.56.0");
+    auto hooks_line = [](const std::string& l) {
+        return starts_with(l, "table quest_template ") || starts_with(l, "table quest_template_param ") ||
+               starts_with(l, "table quest_hook ") || starts_with(l, "table quest_hook_param ");
+    };
+    std::vector<std::string> want;
+    for (const std::string& l : pc::identity_lines_c()) {
+        const std::size_t sp = l.find(' ');
+        if (hooks_move && sp != std::string::npos && hooks_line(l.substr(sp + 1))) continue;
+        want.push_back(l);
+    }
     std::vector<std::string> got;
     for (const std::uint64_t seed : {std::uint64_t{0}, std::uint64_t{1}}) {
         const std::string name = "shipped-" + std::to_string(seed) + "-1024";
         const fs::path db = make(sb, name, seed, 1024);
         for (const std::string& line : lines_of(run_ok(sb, {"hash", "--db", u8(db), "--detail"}))) {
+            if (hooks_move && hooks_line(line)) continue;
             if (starts_with(line, "file ") || starts_with(line, "schema ") || starts_with(line, "table meta ") || starts_with(line, "table plan_kit ") ||
                 starts_with(line, "table site_plan ") || starts_with(line, "table plan_part ") || starts_with(line, "table land_mood ") || starts_with(line, "table creature_kind ") || starts_with(line, "table creature_rule ") || starts_with(line, "table creature_place "))
                 continue;

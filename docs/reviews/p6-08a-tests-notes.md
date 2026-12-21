@@ -317,3 +317,6 @@ the engineer's r4 work.
 
 Every case under `UNMAPPED_P608A_R4`, the existing T26 comparisons (`check_world`, the 12a.2 case) wherever a
 second hook moves, CP7 and the golden tables of creatures-small 2, and the T26 hashes of the hooks goldens.
+
+Slow repair (gate r4): of the three cases named, only `cli P6-08c 25.6` ran and failed at 0.57.0 (`cli P6-08 24 invariant 7, PN2` runs only at 0.55.0 and `cli P6-08b 25.3` is retired at 0.56.0). From 0.57.0 it leaves the four hooks lines of 13.4 (`quest_template`, `quest_template_param`, `quest_hook`, `quest_hook_param`) out of both lists, as `p6-08a-identity.txt` does; no hash re-recorded.
+`worldgen-cli-tests-slow-other` passes (43 s on `linux-gcc-release`), as do both partition entries and the three `worldgen-cli-tests-plans*` entries.
