@@ -163,3 +163,35 @@ Auditor: determinism-auditor.
 - I did not run the test suites, a seed sweep, a cross-compiler hash comparison or an MSVC build.
 - I did not audit the viewer (`gdext/`) or the Python references.
 - I did not recheck the r1 advisories A1 to A4.
+
+## r4 delta audit
+
+- **Change:** `git diff 1983b473..2737f53a -- worldgen/src worldgen/include tools/worldgen-cli` (lead ruling L-18, Paul's P-4): `kept()` and `in_friendly_region()` in `worldgen/src/derive/creatures_anchor.cpp`, the T26 later-row giver in `worldgen/src/derive/hooks.cpp` (`creature_sought`), reader check CP10 in `worldgen/src/derive/creature_checks.cpp`, and a comment in `worldgen/include/worldgen/derive/creatures.hpp`. `tools/worldgen-cli` has no change.
+- **Verdict: pass with advisories.** Nothing found can change output between platforms, compilers or thread counts.
+
+### What was checked
+
+- **No new draws, streams or keys.** The diff adds no `history::draw`, `stream_key` or stream id. The region test only filters candidates before the existing draws. It can change which candidate a draw picks, but not what is drawn or how it is keyed.
+- **Iteration order.**
+  - `friendly_regions_` is a `std::vector` that `place()` appends to. It is only searched with `std::find`, which is a membership test, so its order cannot matter.
+  - CP10 walks `places` in table order (ascending id) and keeps a vector of pointers into that span, which does not move while the loop runs.
+  - `nearest_town` walks `standing_`, a vector in ascending id. No unordered container is added.
+- **Generator and reader agree on the region.**
+  - `in_friendly_region(c)` reads `in_.region_layer[c]`, the same expression `place()` stores in `p.region` (line 763), and CP10 compares the stored `region` column. Region 0 is compared like any other value.
+  - The test sits in `kept()`, which every friendly placement path calls for each candidate against the current state: the friendly pass (line 668) and the floor (line 833). Pass S/B/H/W excludes friendly kinds in `candidates()`. So a second friendly place in a region cannot be written, and CP10 cannot fire on a world the generator made. CP7 recomputes the same tables and agrees.
+- **Narrowing.** `std::int64_t{in_.region_layer[c]}` is a brace widening from `uint16_t`, which is legal and gives no C4244. CP10 indexes `kinds[static_cast<std::size_t>(p.kind - 1)]` only after CP1 has range-checked `p.kind` (line 144). The hooks change uses only `std::int64_t`.
+- **T26 ties.**
+  - `nearest_town(at, first_giver)` is the existing function with its `exclude` argument. It uses the integer squared distance and keeps the smaller id on a tie, the same metric and tie rule as the first giver.
+  - When `first_giver` is the only standing town, the function returns 0 and the code falls back to `nearest_town(at, 0)`, which is the first giver again.
+  - A place with no town at all is skipped before `first_giver` is set, as integration reading E-21 says.
+- **Lint.** `python3 -B tools/lint/determinism_lint.py` scanned 324 C++ files and 18 CMake files with 0 findings.
+
+### Advisories
+
+- **R4-A1. `first_giver` is set from the first candidate, not the first written row.** The cap is applied after the giver is chosen. This matters only for a hand-made tuning with T26's cap at 0: every row is then capped, yet later candidates' `holds` events (through `founding_event` when `p.event` is 0) still use the second-giver rule. The result is deterministic either way. The spec's "first row" should say which reading holds.
+- **R4-A2. MSVC acceptance is proven only by CI** on the exact commit (CI scope `stage` with `windows-msvc-release`), as in A5 and D-A2. Nothing in the diff is expected to warn.
+
+### Not covered
+
+- I did not build anything, run any tests or compare hashes.
+- I did not re-audit the rest of the stage, the Python references, the test-side changes (`p6_08a_checks.hpp`) or the viewer.
