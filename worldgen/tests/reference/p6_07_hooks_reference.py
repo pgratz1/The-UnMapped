@@ -185,9 +185,9 @@ def t26_candidates(ctx):
         k = w.ckinds.get(p["kind"])
         if k is None or k["temper"] != 3:
             continue
-        # P6-08a r4 (lead ruling L-18 (c)): the second row takes the nearest standing town other than the first row's
-        # giver; with no other standing town it keeps that one
-        n = nearest_town(w, (p["x"], p["y"]), out[0]["gid"]) if len(out) == 1 else 0
+        # P6-08a r4 (lead ruling L-18 (c)): every row after the first takes the nearest standing town other than the
+        # first row's giver; with no other standing town it keeps that one (engine reading E-21, integration r4)
+        n = nearest_town(w, (p["x"], p["y"]), out[0]["gid"]) if out else 0
         if n == 0:
             n = nearest_town(w, (p["x"], p["y"]), 0)
         if n == 0:

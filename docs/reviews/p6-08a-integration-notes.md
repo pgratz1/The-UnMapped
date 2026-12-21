@@ -205,3 +205,44 @@ Viewer: legend rows for glyphs 36 and 37 (`history_state.cpp`, `viewer_model.cpp
 - **Noted, not of this stage:** `worldgen-tests-hooks`, `-hooks-unit` and `-hooks-property-a` to `-c` run in 0.01 s.
   - Cause: `p6_07_api.hpp` `engine_is_051()` accepts only 0.51.0 and 0.53.0, so the P6-07 cases have returned with a MESSAGE since 0.54.0. This is a coverage gap for the lead.
   - The P6-08a hook cases run in `-creatures`.
+
+## r4
+
+Paul's P-4 and lead ruling L-18 (a) to (e): the two friendly creatures lie in different regions, the second T26 hook takes another giver town, reader check CP10. Generator 0.57.0 and schema 33 are unchanged. Integrated on 2026-12-21.
+
+### r4.1 Merges
+
+- Merged `p6/08a-impl` (d21ec51e) as 9a7caab5 and `p6/08a-tests` (7738d31b) as 7f50b159. Neither merge had a conflict.
+- `UNMAPPED_P608A_R4` is defined by the tests (`p6_08a_api.hpp`).
+
+### r4.2 Differences and how each was decided
+
+| # | Where | Decision |
+| --- | --- | --- |
+| E-20 / T-35 | Region rule in the floor pass | Both sides already agree. The engine's test in `kept()` covers the friendly pass and the floor, and so does the reference's test in `candidates`. |
+| E-20 / T-34 | A refused instance | They agree. The engine keeps one `Raw` per (instance, kind), holding the kind's best anchor, which is chosen before `kept()` runs. A refused instance therefore does not fall back to another of its anchors, just as T-34 reads. No change. |
+| E-21 / T-36 | Which T26 rows avoid the first giver | They differ when `friendly_max` is above 2: the engine applies the rule to every row after the first, the reference only to the second. L-18 (c) does not cover a third row, so the engine's reading stands. I fixed `t26_rows` in `p6_08a_creatures_reference.py`, `t26_candidates` in `p6_07_hooks_reference.py` and `t26_rows` in `p6_08a_checks.hpp` (`!out.empty()`). With the shipped `friendly_max` 2 this changes no output. Both sides agree that a place dropped because it has no town does not count as the first row. |
+| E-22 / T-35 | CP10 message | The engine writes `share region <r>` and the reference wrote `share region r<r>`. The reference and `friendly_region_problems` now use the engine's text. The C++ CP10 case accepts either form, and no golden line holds the message. |
+| order | CP10 | It runs after CP9 and before CP7 on both sides. Region 0 is compared by value on both sides, so it counts as a region. |
+
+### r4.3 Goldens (T-37)
+
+- I regenerated from r4 engine inputs (`linux-gcc-release`) in `~/.cache/the-unmapped/out/p6-08a/integration-r4/`:
+  - `p6_07_hooks_reference.py inputs`, producing 23 worlds in `hooks-in`;
+  - the floor inputs and `w25.db`, under a fake HOME in `fakehome`.
+- I then ran `golden --052 --057` for the hooks and `golden --057` for the floor.
+- `p6-07-hooks.txt`: no line moved.
+- `p6-08a-creatures.txt`: `golden --check` matches.
+- `p6-07b-floor.txt`: no world-case line moved. The only lines that differed were the exceptions recorded at r2 (the stale `constant` lines, and the 57-line hgrid block that does not reproduce), so I restored the committed file.
+- The stand-in inputs of the tests (T-37) therefore gave the same hook hashes as the engine.
+
+### r4.4 Results
+
+| Check | Result |
+| --- | --- |
+| `linux-gcc-release` full default suite | 208 of 210 entries pass. The two that fail are `worldgen-tests-other` and `worldgen-cli-tests-other`, on world-hash pins only (`cli_golden_test`, `cli_p1_generate_test`, `db_determinism_test`, the `stages_pipeline_test` constants); the pins are not the integrator's |
+| `linux-clang-release`, entries matching `creatures\|moods\|hooks\|markers\|golden\|partition` | 36 of 36 pass |
+| Lint and its self-test | clean |
+| `p6_08a_creatures_reference.py check-world --tuning shipped` | 0 problems on seeds 0 to 19 at 1024 and on seed 3 at 2048 |
+| `p6_07_hooks_reference.py check-world --057` | ok on seeds 0 to 4 at 1024 |
+| `world-hashes.sh local linux-gcc-release linux-clang-release` | all 23 cases identical |

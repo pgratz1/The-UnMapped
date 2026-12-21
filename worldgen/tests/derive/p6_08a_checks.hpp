@@ -628,9 +628,9 @@ inline std::vector<T26Row> t26_rows(const World& w) {
         };
         I64 fe = 0, best = 0;
 #if defined(UNMAPPED_P608A_R4)
-        // [r4] L-18 (c): the second row takes the nearest standing town other than the first row's giver; with no other
-        // standing town it keeps that one
-        if (out.size() == 1U) best = nearest(out[0].row[2], fe);
+        // [r4] L-18 (c): every row after the first takes the nearest standing town other than the first row's giver;
+        // with no other standing town it keeps that one (engine reading E-21, integration r4)
+        if (!out.empty()) best = nearest(out[0].row[2], fe);
 #endif
         if (best == 0) best = nearest(0, fe);
         if (best == 0) continue;
@@ -660,7 +660,7 @@ inline std::vector<std::string> friendly_region_problems(const World& w) {
     for (const Cells& p : w.places) {
         if (temper[dt::I(p, 1)] != 3) continue;
         const I64 r = dt::I(p, 7);
-        if (seen.count(r) != 0U) bad.push_back("friendly places p" + d(seen[r]) + " and p" + d(dt::I(p, 0)) + " share region r" + d(r));
+        if (seen.count(r) != 0U) bad.push_back("friendly places p" + d(seen[r]) + " and p" + d(dt::I(p, 0)) + " share region " + d(r));
         else seen[r] = dt::I(p, 0);
     }
     return bad;

@@ -1998,9 +1998,9 @@ def t26_rows(d, cap=2):
     for p in d["creature_place"]:
         if tem[p[1]] != 3:
             continue
-        # [r4] L-18 (c): the second hook takes the nearest standing town other than the first hook's giver; with no
-        # other standing town it keeps that one
-        first = out[0][0][2] if len(out) == 1 else 0
+        # [r4] L-18 (c): every hook after the first takes the nearest standing town other than the first hook's giver;
+        # with no other standing town it keeps that one (engine reading E-21, integration r4)
+        first = out[0][0][2] if out else 0
         best = t26_nearest(w, p, first) if first else None
         if best is None:
             best = t26_nearest(w, p, 0)
@@ -2096,14 +2096,14 @@ def creature_place_problem(ctx, places, meta_short):
 
 def friendly_region_problem(ctx, places):
     """15.2 [r4] CP10 (L-18 (d)): no two friendly places share a region (the stored `region`). Run after CP9, before
-    CP7, so the first error names it (reading T-35). The message is the reference's; the spec gives none."""
+    CP7, so the first error names it (reading T-35). The message is the engine's (E-22); the spec gives none."""
     tem = {k[0]: k[6] for k in ctx.kinds}
     seen = {}
     for p in places:
         if tem.get(p[1]) != 3:
             continue
         if p[7] in seen:
-            return "creature: friendly places p%d and p%d share region r%d" % (seen[p[7]], p[0], p[7])
+            return "creature: friendly places p%d and p%d share region %d" % (seen[p[7]], p[0], p[7])
         seen[p[7]] = p[0]
     return None
 
