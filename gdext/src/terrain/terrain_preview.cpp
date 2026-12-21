@@ -1110,6 +1110,20 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             } else {
                 refuse("--attribute-only " + text + godot::String(terrain::HIDE_REFUSAL));
             }
+        } else if (arg == "--cost-ground" || arg == "--attribute-ground") {
+            // V3D-16 r6 (part 1b): parts of the ground's shading off for the
+            // whole run, or measured one at a time by --attribute.
+            const godot::String text = has_one ? args[++i] : godot::String();
+            if (const auto v = terrain::parse_cost_ground(to_utf8(text))) {
+                if (arg == "--cost-ground") {
+                    cost_ground_ = terrain::ground_mask_of(*v);
+                } else {
+                    attrib_ground_ = *v;
+                    attrib_ground_given_ = true;
+                }
+            } else {
+                refuse(arg + godot::String(" ") + text + godot::String(terrain::COST_GROUND_REFUSAL));
+            }
         } else if (arg == "--tour-run") {
             // V3D-16 5.5: the tour's places as a scripted run.
             if (!has_one || args[i + 1].begins_with("--")) {
@@ -1176,6 +1190,14 @@ void TerrainPreview::parse_options(const godot::PackedStringArray& args) {
             refuse(to_godot(r));
             hide_opt_ = 0;
         }
+    }
+    if (attrib_ground_given_ && attrib_label_.is_empty()) {
+        refuse("--attribute-ground needs --attribute");
+        attrib_ground_.clear();
+    }
+    if (cost_ground_ != 0 && option_given("--check")) {
+        refuse("--cost-ground cannot be combined with --check");
+        cost_ground_ = 0;
     }
     if (attrib_only_given_ && attrib_label_.is_empty()) {
         refuse("--attribute-only needs --attribute");
@@ -1936,6 +1958,11 @@ bool TerrainPreview::make_terrain() {
     node->set("vertex_spacing", scene_.field.layout.spacing);  // V1; V3D-06 3: s
     if (scene_.detail_spacing != 0) {
         node->set("mesh_lods", terrain::detail_mesh_lods(scene_.detail_spacing));  // V3D-06 3.2
+    }
+    if ((cost_ground_ & terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
+        // V3D-16 r6: --cost-ground mesh, half the clipmap's mesh size (measuring only).
+        ground_mesh_size_ = node->get("mesh_size");
+        node->set("mesh_size", std::max<std::int64_t>(8, ground_mesh_size_ / 2));
     }
     node->set("free_editor_textures", false);             // no saved Assets file (5.3)
 

@@ -98,6 +98,64 @@ inline constexpr unsigned LOOK15_ALL = LOOK15_WHITEWATER;
 [[nodiscard]] std::optional<unsigned> parse_look_v3d15(const std::string& text);
 inline constexpr const char* LOOK_V3D15_REFUSAL = ": all, or a comma list of whitewater";
 
+// --- r6 (part 1b): --cost-ground and --attribute-ground, the ground's shading taken apart ---------
+// Measuring only: each part turns one piece of the ground's fragment work off
+// (or, `flat`, the whole of it; `mesh`, half the clipmap's mesh size) by a text
+// substitution in the ground shader's override (Terrain3D's generated shader
+// with the V3D-13 insertions). With no part given the shader is unchanged.
+enum class GroundPart : int {
+    flat = 0,       // the fragment shading replaced by a flat colour (vertex and raster cost left)
+    steep,          // top-down projection only (no side projections of V3D-13 r20)
+    steep_next,     // at most one side direction (no blend into the next one)
+    bilerp,         // one control cell instead of four (no bilinear blend, no smooth normals)
+    second,         // one texture a control cell: its first always, its second never
+    normal_tex,     // no normal-texture reads
+    aniso,          // the texture arrays filtered without anisotropy
+    detile,         // no detiling rotation
+    sharpness,      // the height blend's exp2/log2 replaced by a plain weight
+    colormap,       // no colour map (albedo tint, wetness)
+    colormap_once,  // the colour map's mip read skipped where the bilinear reads replace it
+    rock,           // no rock shading (seams, joints, fissures)
+    seams,          // no bedding seams (rock shading otherwise kept)
+    fissures,       // no fissures (rock shading otherwise kept)
+    relief,         // no ground relief (V3D-13 4.9)
+    crest,          // no crest rounding (V3D-13 r20)
+    mesh            // Terrain3D's mesh_size halved (not a shader part)
+};
+inline constexpr int GROUND_PART_COUNT = 17;
+inline constexpr std::array<const char*, GROUND_PART_COUNT> GROUND_PART_NAMES = {
+    "flat", "steep", "steep-next", "bilerp", "second", "normal-tex", "aniso", "detile", "sharpness",
+    "colormap", "colormap-once", "rock", "seams", "fissures", "relief", "crest", "mesh"};
+using GroundMask = std::uint32_t;
+[[nodiscard]] constexpr GroundMask ground_bit(GroundPart p) noexcept { return GroundMask{1} << static_cast<int>(p); }
+[[nodiscard]] const char* ground_part_name(GroundPart p) noexcept;
+// "all" (every part but flat and mesh, in the table's order, then flat and
+// mesh) or a comma list of the names (the given order); nullopt for an empty
+// item, an unknown or a repeated name.
+[[nodiscard]] std::optional<std::vector<GroundPart>> parse_cost_ground(const std::string& text);
+inline constexpr const char* COST_GROUND_REFUSAL =
+    ": all, or a comma list of flat, steep, steep-next, bilerp, second, normal-tex, aniso, detile, sharpness, colormap, "
+    "colormap-once, rock, seams, fissures, relief, crest, mesh";
+[[nodiscard]] GroundMask ground_mask_of(std::span<const GroundPart> parts) noexcept;
+// A part's substitutions in the shader text: every occurrence of `from` becomes `to`.
+struct GroundSub {
+    std::string_view from;
+    std::string_view to;
+};
+[[nodiscard]] std::span<const GroundSub> ground_part_subs(GroundPart p) noexcept;
+struct GroundPatch {
+    std::string code;
+    std::string missing;  // the parts with an anchor not found, comma separated ("" when every one was)
+    int replaced = 0;     // occurrences replaced
+};
+// The shader with the mask's parts off (mesh has no text and is ignored);
+// flat opens a block that never runs at the head of fragment() and closes it
+// at the shader's last brace, so fragment() must be the last function.
+[[nodiscard]] GroundPatch patch_cost_ground(std::string code, GroundMask mask);
+// --attribute-ground: the wait after a shader change (the pipelines compile
+// in the background while Godot draws with its ubershader).
+inline constexpr int ATTRIB_GROUND_WAIT = 120;
+
 // r5 (part 1): the stones along water in tiles of STONE_TILE_M (they were in
 // the 512 m water tiles, whose nodes drew every stone of the tile out to
 // 512 m with each stone beyond the range collapsed by its shader: about a
@@ -173,6 +231,7 @@ struct AttribMeasure {
 // The rounds of a class: one base and one hidden measure per round.
 struct AttribClassResult {
     CostClass cls = CostClass::terrain;
+    std::string name;  // r6: when not empty, printed instead of the class's name (ground:<part>)
     std::vector<AttribMeasure> base;
     std::vector<AttribMeasure> without;
 };

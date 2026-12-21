@@ -131,6 +131,7 @@
 #include <godot_cpp/classes/image_texture.hpp>
 #include <godot_cpp/classes/node3d.hpp>
 #include <godot_cpp/classes/packed_scene.hpp>
+#include <godot_cpp/classes/shader.hpp>
 #include <godot_cpp/classes/shader_material.hpp>
 #include <godot_cpp/classes/ref.hpp>
 #include <godot_cpp/classes/xr_camera3d.hpp>
@@ -1594,6 +1595,15 @@ private:
     terrain::CostMask attrib_only_ = 0;  // r5: --attribute-only
     bool attrib_only_given_ = false;
     terrain::PassTally attrib_passes_;   // r5: every pass Godot names, base frames
+    // r6 (part 1b): --cost-ground and --attribute-ground, the ground's shading taken apart.
+    terrain::GroundMask cost_ground_ = 0;               // --cost-ground: parts off for the whole run
+    std::vector<terrain::GroundPart> attrib_ground_;    // --attribute-ground: parts measured one at a time
+    bool attrib_ground_given_ = false;
+    godot::Ref<godot::Shader> ground_shader_;           // the ground's override (install_rock_shader)
+    std::string ground_code_;                           // its code before any part is turned off
+    terrain::GroundMask ground_applied_ = 0;            // the parts off in the code now set
+    std::int64_t ground_mesh_size_ = 0;                 // Terrain3D's mesh_size before `mesh`
+    void cost_ground_apply(terrain::GroundMask m);
     void attrib_start();
     void attrib_process();
     void attrib_drawn();

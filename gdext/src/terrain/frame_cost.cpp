@@ -276,6 +276,141 @@ std::optional<unsigned> parse_look_v3d15(const std::string& text) {
     }
 }
 
+// --- r6 (part 1b): --cost-ground -------------------------------------------------------------
+
+namespace {
+
+constexpr std::string_view NRM_READ = "vec4 nrm = textureGrad(_texture_array_normal, vec3(id_uv, float(id)), id_dd.xy, id_dd.zw);";
+constexpr std::string_view COLOR_LOD =
+    "vec4 color_map = region_uv.z > -1.0 ? textureLod(_color_maps, region_uv, region_mip) : COLOR_MAP_DEF;";
+
+constexpr std::array<GroundSub, 1> SUB_FLAT = {{{"void fragment() {",
+                                                 "void fragment() {\n\tALBEDO = vec3(0.18, 0.2, 0.12);\n\tROUGHNESS = 1.0;\n\tif (false) { // UNMAPPED --cost-ground flat (Godot refuses a return in fragment())"}}};
+constexpr std::array<GroundSub, 1> SUB_STEEP = {{{"vec4 unm_p = unm_projections(unm_pn, v_vertex, length(VERTEX));", "vec4 unm_p = vec4(0.0);"}}};
+constexpr std::array<GroundSub, 1> SUB_STEEP_NEXT = {{{"float d = 0.5 * smoothstep(c_lim, UNM_SNAP_COS, c_far);", "float d = 0.0;"}}};
+constexpr std::array<GroundSub, 1> SUB_BILERP = {{{"bool bilerp = region_mip < 4.0 &&", "bool bilerp = false &&"}}};
+// The first texture of every cell drawn, the second never (a cell all of its second texture shows its first).
+constexpr std::array<GroundSub, 2> SUB_SECOND = {
+    {{"if (blend < 1.0", "if (true"}, {"if (blend > 0.0 && texture_id[1] != texture_id[0]", "if (false && texture_id[1] != texture_id[0]"}}};
+constexpr std::array<GroundSub, 1> SUB_NORMAL_TEX = {{{NRM_READ, "vec4 nrm = vec4(0.5, 0.5, 1.0, 0.7);"}}};
+constexpr std::array<GroundSub, 1> SUB_ANISO = {{{"#define FILTER_METHOD filter_linear_mipmap_anisotropic", "#define FILTER_METHOD filter_linear_mipmap"}}};
+constexpr std::array<GroundSub, 1> SUB_DETILE = {
+    {{"vec2 id_detile = fma(random(uv_center), 2.0, -1.0) * _texture_detile_array[id] * TAU;", "vec2 id_detile = vec2(0.0);"}}};
+constexpr std::array<GroundSub, 2> SUB_SHARPNESS = {{{"exp2(sharpness * log2(weight + id_w + alb.a * clamp(world_normal, 0., 1.)))", "(weight + id_w)"},
+                                                     {"exp2(sharpness * log2(weight + id_w + alb.a))", "(weight + id_w)"}}};
+constexpr std::array<GroundSub, 2> SUB_COLORMAP = {
+    {{"ALBEDO = mat.albedo_height.rgb * color_map.rgb;", "ALBEDO = mat.albedo_height.rgb;"}, {"float wetness = fma(color_map.a, -2., 1.);", "float wetness = 0.0;"}}};
+constexpr std::array<GroundSub, 1> SUB_COLORMAP_ONCE = {
+    {{COLOR_LOD, "vec4 color_map = (!bilerp && region_uv.z > -1.0) ? textureLod(_color_maps, region_uv, region_mip) : COLOR_MAP_DEF;"}}};
+constexpr std::array<GroundSub, 1> SUB_ROCK = {{{"unm_rock = clamp(unm_rock, 0.0, 1.0);", "unm_rock = 0.0;"}}};
+constexpr std::array<GroundSub, 1> SUB_SEAMS = {
+    {{"vec2 seam = unm_line(d_seam, w_seam, unm_sig_px) * (keep * brk * f_seam * seam_ang * unm_fis_view);", "vec2 seam = vec2(0.0);"}}};
+constexpr std::array<GroundSub, 1> SUB_FISSURES = {{{"if (fis_w > 0.0 && unm_dist < unm_fis_end) {", "if (false) {"}}};
+constexpr std::array<GroundSub, 1> SUB_RELIEF = {{{"if (ugr_fa + ugr_fb > 0.0) {", "if (false) {"}}};
+constexpr std::array<GroundSub, 1> SUB_CREST = {{{"if (unm_crest_map.z > 0.0) {", "if (false) {"}}};
+
+}  // namespace
+
+const char* ground_part_name(GroundPart p) noexcept {
+    const auto i = static_cast<std::size_t>(p);
+    return i < GROUND_PART_NAMES.size() ? GROUND_PART_NAMES[i] : "?";
+}
+
+std::optional<std::vector<GroundPart>> parse_cost_ground(const std::string& text) {
+    std::vector<GroundPart> out;
+    if (text == "all") {
+        for (int k = 1; k < GROUND_PART_COUNT - 1; ++k) {
+            out.push_back(static_cast<GroundPart>(k));
+        }
+        out.push_back(GroundPart::flat);
+        out.push_back(GroundPart::mesh);
+        return out;
+    }
+    GroundMask m = 0;
+    std::size_t at = 0;
+    while (true) {
+        const std::size_t comma = text.find(',', at);
+        const std::string item = text.substr(at, comma == std::string::npos ? std::string::npos : comma - at);
+        int found = -1;
+        for (int k = 0; k < GROUND_PART_COUNT; ++k) {
+            if (item == GROUND_PART_NAMES[static_cast<std::size_t>(k)]) {
+                found = k;
+            }
+        }
+        if (found < 0 || (m & ground_bit(static_cast<GroundPart>(found))) != 0) {
+            return std::nullopt;
+        }
+        m |= ground_bit(static_cast<GroundPart>(found));
+        out.push_back(static_cast<GroundPart>(found));
+        if (comma == std::string::npos) {
+            return out;
+        }
+        at = comma + 1;
+    }
+}
+
+GroundMask ground_mask_of(std::span<const GroundPart> parts) noexcept {
+    GroundMask m = 0;
+    for (const GroundPart p : parts) {
+        m |= ground_bit(p);
+    }
+    return m;
+}
+
+std::span<const GroundSub> ground_part_subs(GroundPart p) noexcept {
+    switch (p) {
+    case GroundPart::flat: return SUB_FLAT;
+    case GroundPart::steep: return SUB_STEEP;
+    case GroundPart::steep_next: return SUB_STEEP_NEXT;
+    case GroundPart::bilerp: return SUB_BILERP;
+    case GroundPart::second: return SUB_SECOND;
+    case GroundPart::normal_tex: return SUB_NORMAL_TEX;
+    case GroundPart::aniso: return SUB_ANISO;
+    case GroundPart::detile: return SUB_DETILE;
+    case GroundPart::sharpness: return SUB_SHARPNESS;
+    case GroundPart::colormap: return SUB_COLORMAP;
+    case GroundPart::colormap_once: return SUB_COLORMAP_ONCE;
+    case GroundPart::rock: return SUB_ROCK;
+    case GroundPart::seams: return SUB_SEAMS;
+    case GroundPart::fissures: return SUB_FISSURES;
+    case GroundPart::relief: return SUB_RELIEF;
+    case GroundPart::crest: return SUB_CREST;
+    case GroundPart::mesh: return {};
+    }
+    return {};
+}
+
+GroundPatch patch_cost_ground(std::string code, GroundMask mask) {
+    GroundPatch out;
+    for (int k = 0; k < GROUND_PART_COUNT; ++k) {
+        const auto p = static_cast<GroundPart>(k);
+        if ((mask & ground_bit(p)) == 0) {
+            continue;
+        }
+        bool all_found = true;
+        for (const GroundSub& s : ground_part_subs(p)) {
+            int n = 0;
+            for (std::size_t at = code.find(s.from); at != std::string::npos; at = code.find(s.from, at + s.to.size())) {
+                code.replace(at, s.from.size(), s.to);
+                ++n;
+            }
+            out.replaced += n;
+            all_found = all_found && n > 0;
+        }
+        if (p == GroundPart::flat && all_found) {
+            // The block opened in fragment() closes at its end, the shader's last brace.
+            if (const std::size_t last = code.rfind('}'); last != std::string::npos) {
+                code.insert(last, "} // UNMAPPED --cost-ground flat\n");
+            }
+        }
+        if (!all_found) {
+            out.missing += std::string(out.missing.empty() ? "" : ", ") + ground_part_name(p);
+        }
+    }
+    out.code = std::move(code);
+    return out;
+}
+
 float stone_node_range(float range, float lod_scale, float spread, float soft, float reach) noexcept {
     const float out = range / std::max(0.05f, lod_scale) * lod_scale * (1.0f + 0.5f * spread) * (1.0f + soft);
     return out + reach + STONE_RANGE_MARGIN_M;
@@ -396,7 +531,7 @@ std::string mprims(std::uint64_t p) {
 std::string attrib_line(const std::string& label, const AttribClassResult& r) {
     const AttribFigures f = attrib_figures(r);
     std::string s = ATTRIB_PREFIX;
-    s += label + " class " + cost_class_name(r.cls) + ": gpu base " + mu(f.base_us) + ", without " + mu(f.without_us) + ", saves " +
+    s += label + " class " + (r.name.empty() ? std::string(cost_class_name(r.cls)) : r.name) + ": gpu base " + mu(f.base_us) + ", without " + mu(f.without_us) + ", saves " +
          ms2(f.saves_us) + " ms (p10, median of " + std::to_string(std::max(r.base.size(), r.without.size())) + " rounds; means " +
          mu(f.base_mean_us) + ", " + mu(f.without_mean_us) + "); calls " + num(f.calls_base) + " -> " + num(f.calls_without) +
          ", primitives " + mprims(f.prims_base) + " -> " + mprims(f.prims_without) + " M; passes opaque " + mu(f.opaque_base) + " -> " +

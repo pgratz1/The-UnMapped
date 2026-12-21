@@ -383,6 +383,9 @@ void TerrainPreview::install_rock_shader() {
     ground_relief_status_ = terrain::GROUND_RELIEF_OFF_STATUS;
     steep_on_ = false;
     steep_on_crest_ = false;
+    ground_shader_.unref();
+    ground_code_.clear();
+    ground_applied_ = 0;
     const godot::Variant material = terrain_ != nullptr ? terrain_->get("material") : godot::Variant();
     godot::Object* m = material;
     if (m == nullptr) {
@@ -447,6 +450,17 @@ void TerrainPreview::install_rock_shader() {
             }
         }
         code = to_utf8(c);
+    }
+    // V3D-16 r6 (part 1b): --cost-ground turns parts of the ground's shading
+    // off (measuring only; with no part given the code is unchanged).
+    ground_shader_ = shader;
+    ground_code_ = code;
+    if ((cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh)) != 0) {
+        const terrain::GroundPatch gp = terrain::patch_cost_ground(code, cost_ground_);
+        godot::UtilityFunctions::print("TerrainPreview: --cost-ground: ", static_cast<int64_t>(gp.replaced), " substitutions",
+                                       gp.missing.empty() ? godot::String() : to_godot("; not found: " + gp.missing));
+        code = gp.code;
+        ground_applied_ = cost_ground_ & ~terrain::ground_bit(terrain::GroundPart::mesh);
     }
     shader->set_code(to_godot(code));
     // Engineer's aid (V3D-14 4): UNMAPPED_SHADER_DUMP=<file> writes the override's code.

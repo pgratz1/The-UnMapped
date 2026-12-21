@@ -538,3 +538,86 @@ TEST_CASE("U489 r5 the stones' node range") {
     // node ends well short of the 512 m tile's 150 + 362 m.
     CHECK(stone_node_range(150.0f, 1.0f, 0.4f, 0.06f, 0.7072f * STONE_TILE_M + 5.0f) < 150.0f + 0.7072f * 512.0f);
 }
+
+TEST_CASE("U490 r6 --cost-ground and --attribute-ground: the parts") {
+    const auto one = parse_cost_ground("steep");
+    REQUIRE(one);
+    REQUIRE(one->size() == 1);
+    CHECK((*one)[0] == GroundPart::steep);
+    const auto two = parse_cost_ground("mesh,flat");
+    REQUIRE(two);
+    CHECK((*two)[0] == GroundPart::mesh);  // the given order
+    CHECK((*two)[1] == GroundPart::flat);
+    CHECK(ground_mask_of(*two) == (ground_bit(GroundPart::mesh) | ground_bit(GroundPart::flat)));
+    const auto all = parse_cost_ground("all");
+    REQUIRE(all);
+    REQUIRE(all->size() == static_cast<std::size_t>(GROUND_PART_COUNT));
+    CHECK(all->front() == GroundPart::steep);  // flat and mesh last
+    CHECK((*all)[all->size() - 2] == GroundPart::flat);
+    CHECK(all->back() == GroundPart::mesh);
+    CHECK_FALSE(parse_cost_ground(""));
+    CHECK_FALSE(parse_cost_ground("steep,"));
+    CHECK_FALSE(parse_cost_ground("steep,steep"));
+    CHECK_FALSE(parse_cost_ground("snow"));
+    for (int k = 0; k < GROUND_PART_COUNT; ++k) {
+        const auto p = static_cast<GroundPart>(k);
+        const auto v = parse_cost_ground(ground_part_name(p));
+        REQUIRE(v);
+        CHECK((*v)[0] == p);
+        CHECK(std::string(COST_GROUND_REFUSAL).find(ground_part_name(p)) != std::string::npos);
+        CHECK(ground_part_subs(p).empty() == (p == GroundPart::mesh));
+    }
+}
+
+TEST_CASE("U491 r6 --cost-ground: the shader text") {
+    // Every anchor of every part, in one text (the order of the real shader).
+    std::string code = "#define FILTER_METHOD filter_linear_mipmap_anisotropic\n";
+    for (int k = 0; k < GROUND_PART_COUNT; ++k) {
+        for (const GroundSub& s : ground_part_subs(static_cast<GroundPart>(k))) {
+            code += std::string(s.from) + "\n";
+        }
+    }
+    // No part: the text unchanged, nothing replaced or missing.
+    const GroundPatch none = patch_cost_ground(code, 0);
+    CHECK(none.code == code);
+    CHECK(none.replaced == 0);
+    CHECK(none.missing.empty());
+    // mesh has no text.
+    CHECK(patch_cost_ground(code, ground_bit(GroundPart::mesh)).code == code);
+    // One part: its anchors gone, the others kept.
+    const GroundPatch steep = patch_cost_ground(code, ground_bit(GroundPart::steep));
+    CHECK(steep.replaced == 1);
+    CHECK(steep.missing.empty());
+    CHECK(steep.code.find("vec4 unm_p = vec4(0.0);") != std::string::npos);
+    CHECK(steep.code.find("unm_projections(unm_pn") == std::string::npos);
+    CHECK(steep.code.find("bool bilerp = region_mip < 4.0 &&") != std::string::npos);
+    // Every occurrence is replaced (the two texture reads of a control cell).
+    const GroundPatch nrm = patch_cost_ground(code + code, ground_bit(GroundPart::normal_tex));
+    CHECK(nrm.replaced == 2);
+    CHECK(nrm.code.find("_texture_array_normal, vec3(id_uv") == std::string::npos);
+    // The aniso anchor appears twice in the text above (header and table).
+    CHECK(patch_cost_ground(code, ground_bit(GroundPart::aniso)).replaced == 2);
+    // flat keeps the function's head and returns before the rest.
+    const GroundPatch flat = patch_cost_ground(code, ground_bit(GroundPart::flat));
+    CHECK(flat.code.find("void fragment() {\n\tALBEDO = vec3(0.18, 0.2, 0.12);") != std::string::npos);
+    CHECK(flat.code.find("if (false) {") != std::string::npos);
+    const GroundPatch flat_fn = patch_cost_ground("void a() {\n}\nvoid fragment() {\n\tALBEDO = x;\n}\n", ground_bit(GroundPart::flat));
+    CHECK(flat_fn.code ==
+          "void a() {\n}\nvoid fragment() {\n\tALBEDO = vec3(0.18, 0.2, 0.12);\n\tROUGHNESS = 1.0;\n\tif (false) { // UNMAPPED --cost-ground flat (Godot "
+          "refuses a return in fragment())\n\tALBEDO = x;\n} // UNMAPPED --cost-ground flat\n}\n");
+    // Every part at once: every anchor found.
+    GroundMask every = 0;
+    for (int k = 0; k < GROUND_PART_COUNT; ++k) {
+        every |= ground_bit(static_cast<GroundPart>(k));
+    }
+    CHECK(patch_cost_ground(code, every).missing.empty());
+    // A part whose anchor is absent is named, the others still applied.
+    const GroundPatch miss = patch_cost_ground("if (ugr_fa + ugr_fb > 0.0) {", ground_bit(GroundPart::relief) | ground_bit(GroundPart::crest) |
+                                                                                   ground_bit(GroundPart::sharpness));
+    CHECK(miss.code == "if (false) {");
+    CHECK(miss.missing == "sharpness, crest");
+    // The line of a ground part names it.
+    AttribClassResult r;
+    r.name = "ground:steep";
+    CHECK(attrib_line("s6", r).rfind("UNMAPPED-ATTRIB v1: s6 class ground:steep: gpu base ", 0) == 0);
+}

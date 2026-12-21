@@ -399,13 +399,30 @@ void TerrainPreview::attrib_start() {
     if (attrib_label_.is_empty() || !scene_.layout) {
         return;
     }
-    attrib_classes_ = terrain::attribute_classes(hide_opt_, attrib_only_);
+    // r6: with --attribute-ground and no --attribute-only, only the ground's parts are measured.
+    attrib_classes_ = attrib_ground_given_ && !attrib_only_given_ ? std::vector<terrain::CostClass>{}
+                                                                  : terrain::attribute_classes(hide_opt_, attrib_only_);
+    const std::size_t n_classes = attrib_classes_.size();
+    const std::size_t n_slots = n_classes + attrib_ground_.size();
     // --perf-frames n (the checks): n frames a measure and at most n a wait.
     const int frames = perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES;
-    attrib_plan_ = terrain::attribute_plan(static_cast<int>(attrib_classes_.size()), frames, terrain::ATTRIB_ROUNDS, std::min(frames, terrain::ATTRIB_WAIT));
-    attrib_results_.assign(attrib_classes_.size(), terrain::AttribClassResult{});
-    for (std::size_t i = 0; i < attrib_classes_.size(); ++i) {
+    const int wait = std::min(frames, terrain::ATTRIB_WAIT);
+    attrib_plan_ = terrain::attribute_plan(static_cast<int>(n_slots), frames, terrain::ATTRIB_ROUNDS, wait);
+    for (terrain::AttribStep& st : attrib_plan_) {
+        if (!st.measure && static_cast<std::size_t>(st.slot) >= n_classes && wait == terrain::ATTRIB_WAIT) {
+            st.frames = terrain::ATTRIB_GROUND_WAIT;  // r6: a shader change compiles in the background
+        }
+    }
+    attrib_results_.assign(n_slots, terrain::AttribClassResult{});
+    for (std::size_t i = 0; i < n_classes; ++i) {
         attrib_results_[i].cls = attrib_classes_[i];
+    }
+    for (std::size_t i = 0; i < attrib_ground_.size(); ++i) {
+        attrib_results_[n_classes + i].cls = terrain::CostClass::terrain;
+        attrib_results_[n_classes + i].name = std::string("ground:") + terrain::ground_part_name(attrib_ground_[i]);
+    }
+    if (!attrib_ground_.empty() && !ground_shader_.is_valid()) {
+        godot::UtilityFunctions::push_warning("TerrainPreview: --attribute-ground: the ground has no shader override; only mesh is measured");
     }
     godot::RenderingServer* rs = godot::RenderingServer::get_singleton();
     rs->viewport_set_measure_render_time(get_viewport()->get_viewport_rid(), true);
@@ -419,7 +436,7 @@ void TerrainPreview::attrib_start() {
     attrib_count_ = 0;
     attrib_step_ = 0;
     attrib_t0_ = now_usec();
-    godot::UtilityFunctions::print(terrain::ATTRIB_PREFIX, attrib_label_, ": ", static_cast<int64_t>(attrib_classes_.size()), " classes, ",
+    godot::UtilityFunctions::print(terrain::ATTRIB_PREFIX, attrib_label_, ": ", static_cast<int64_t>(attrib_results_.size()), " classes, ",
                                    static_cast<int64_t>(terrain::ATTRIB_ROUNDS), " rounds of ",
                                    static_cast<int64_t>(perf_frames_cap_ > 0 ? perf_frames_cap_ : terrain::ATTRIB_FRAMES), " frames",
                                    headless() ? " (headless: no GPU times, counts only)" : "");
@@ -476,12 +493,15 @@ void TerrainPreview::attrib_sample() {
         return;
     }
     const terrain::AttribStep& st = attrib_plan_[attrib_step_];
-    const terrain::CostClass cls = attrib_classes_[static_cast<std::size_t>(st.slot)];
+    const bool ground_slot = static_cast<std::size_t>(st.slot) >= attrib_classes_.size();
+    const terrain::CostClass cls = ground_slot ? terrain::CostClass::terrain : attrib_classes_[static_cast<std::size_t>(st.slot)];
     if (attrib_count_ == 0) {
-        const terrain::CostMask want = hide_opt_ | (st.hidden ? terrain::cost_bit(cls) : 0u);
+        const terrain::CostMask want = hide_opt_ | (st.hidden && !ground_slot ? terrain::cost_bit(cls) : 0u);
         if (want != cost_hidden_) {
             cost_set_hidden(want);
         }
+        // r6: a ground part's slot turns that part off in its hidden steps.
+        cost_ground_apply(st.hidden && ground_slot ? terrain::ground_bit(attrib_ground_[static_cast<std::size_t>(st.slot) - attrib_classes_.size()]) : 0u);
         attrib_frames_.clear();
     }
     if (st.measure && attrib_count_ > 0) {
@@ -504,7 +524,7 @@ void TerrainPreview::attrib_sample() {
     if (st.measure) {
         terrain::AttribClassResult& r = attrib_results_[static_cast<std::size_t>(st.slot)];
         (st.hidden ? r.without : r.base).push_back(terrain::attrib_measure(attrib_frames_));
-        if (st.round == 0 && st.hidden) {
+        if (st.round == 0 && st.hidden && !ground_slot) {
             // T302: the hidden class drawn by nothing; every other class as at the start.
             const CostCensus hidden = cost_census(cls);
             bool others = true;
@@ -551,6 +571,28 @@ void TerrainPreview::attrib_finish() {
         rs->disconnect("frame_post_draw", callable_mp(this, &TerrainPreview::attrib_drawn));
     }
     get_tree()->quit(0);
+}
+
+// --- r6 (part 1b): the ground's parts --------------------------------------------------------------
+
+void TerrainPreview::cost_ground_apply(terrain::GroundMask m) {
+    m |= cost_ground_;
+    const terrain::GroundMask mesh = terrain::ground_bit(terrain::GroundPart::mesh);
+    const terrain::GroundMask text = m & ~mesh;
+    if (ground_shader_.is_valid() && text != ground_applied_) {
+        ground_shader_->set_code(to_godot(terrain::patch_cost_ground(ground_code_, text).code));
+        ground_applied_ = text;
+    }
+    if (terrain_ != nullptr) {
+        const std::int64_t now = terrain_->get("mesh_size");
+        if (ground_mesh_size_ == 0) {
+            ground_mesh_size_ = now;
+        }
+        const std::int64_t want = (m & mesh) != 0 ? std::max<std::int64_t>(8, ground_mesh_size_ / 2) : ground_mesh_size_;
+        if (want != now) {
+            terrain_->set("mesh_size", want);
+        }
+    }
 }
 
 // --- 5.5 The flat tour run ---------------------------------------------------------------------
