@@ -3,6 +3,8 @@
 #
 #   gdext/tools/frame_cost.sh [--preset linux-gcc-release] [--build-dir DIR] [--world FILE]
 #                             [--stereo] [--virtual] [--vsync on|off|both] [--extra "<viewer options>"]
+#   gdext/tools/frame_cost.sh --attribute [<stops>] [--preset ...] [--build-dir DIR] [--world FILE]
+#                             [--virtual] [--extra "<viewer options>"]
 #
 # Runs --tour-run gdext/tools/tours/frame-cost-1024.txt at noon in clear
 # weather, quality flat, full screen at the monitor's own resolution, with the
@@ -26,6 +28,19 @@
 # the discrete NVIDIA GPU when nvidia-smi exists (as perf_bench.sh does);
 # --virtual wraps each run in xvfb-run (a virtual display, frame times
 # indicative only): agents use only that form.
+#
+# --attribute [<stops>] (spec 5.3, r4) runs the viewer's --attribute instead
+# of the tour run, once per stop (default 2,3,5,6,7,8: one control and the
+# five expensive stops; a comma list of stops of the tour), at the stop's
+# pose and pitch, noon, clear weather, quality vr through the stereo proxy at
+# the headset's eye size (2368 x 2536), vsync off, with Godot's --gpu-profile
+# so that the lines' passes (opaque, transparent, shadow) are timed. For each stop it prints the
+# base GPU time (p10 and mean; the headset's stops figures are means), the
+# classes sorted by milliseconds saved, largest first, and the total line.
+# Each stop draws about 48,000 frames (18 classes, 4 rounds of 660) after a
+# start and settle of about 2 minutes: about 10 minutes a stop at 8 to 11 ms a
+# frame, so the default six stops take about an hour (timeout 40 minutes a
+# stop). Do not touch the mouse or keyboard.
 
 set -eu
 
@@ -36,6 +51,8 @@ stereo=0
 virtual=0
 vsyncs=on
 extra=
+attribute=0
+stops=2,3,5,6,7,8
 while [ $# -gt 0 ]; do
     case "$1" in
         --preset) preset=$2; shift 2 ;;
@@ -45,7 +62,10 @@ while [ $# -gt 0 ]; do
         --virtual) virtual=1; shift ;;
         --vsync) case "$2" in on|off) vsyncs=$2 ;; both) vsyncs="on off" ;; *) echo "frame_cost.sh: --vsync $2: on, off or both" >&2; exit 2 ;; esac; shift 2 ;;
         --extra) extra=$2; shift 2 ;;
-        -h|--help) sed -n '2,26p' "$0"; exit 0 ;;
+        --attribute)
+            attribute=1; shift
+            case "${1:-}" in [0-9]*) stops=$1; shift ;; esac ;;
+        -h|--help) sed -n '2,40p' "$0"; exit 0 ;;
         *) echo "frame_cost.sh: unknown argument $1" >&2; exit 2 ;;
     esac
 done
@@ -99,9 +119,77 @@ have_smi=0
 command -v nvidia-smi >/dev/null 2>&1 && have_smi=1
 
 # The tour's per-place options (5.5): pitches of stops 3 to 9, stop 8's fly, stop 10's storm.
-places="--tour-pitch 3 -33 --tour-pitch 4 -13 --tour-pitch 5 -19 --tour-pitch 6 26 --tour-pitch 9 -7 --tour-fly 8 90 40 12 --tour-step 10 storm"
+pitches="3 -33 4 -13 5 -19 6 26 9 -7"
+places=
+set -- $pitches
+while [ $# -gt 0 ]; do places="$places--tour-pitch $1 $2 "; shift 2; done
+places="$places--tour-fly 8 90 40 12 --tour-step 10 storm"
 display=real
 [ "$virtual" -eq 1 ] && display=virtual
+
+if [ "$attribute" -eq 1 ]; then
+    start=$(date +%s)
+    failed=0
+    adapter_shown=0
+    for s in $(echo "$stops" | tr ',' ' '); do
+        line=$(grep -E "^$s " "$tour" || true)
+        case "$line" in *": --at "*) ;; *) echo "frame_cost.sh: --attribute: no stop $s in $tour" >&2; failed=1; continue ;; esac
+        name=$(echo "$line" | sed 's/: --at .*//; s/^[0-9]* //')
+        pose=$(echo "$line" | sed 's/.*: \(--at .*\)$/\1/')
+        pitch=0
+        set -- $pitches
+        while [ $# -gt 0 ]; do [ "$1" = "$s" ] && pitch=$2; shift 2; done
+        set -- "$godot"
+        if [ "$virtual" -eq 1 ]; then
+            set -- env -u WAYLAND_DISPLAY xvfb-run -a -s "-screen 0 1600x900x24" "$@" --display-driver x11
+        elif [ "$have_smi" -eq 1 ]; then
+            set -- env __NV_PRIME_RENDER_OFFLOAD=1 __GLX_VENDOR_LIBRARY_NAME=nvidia __VK_LAYER_NV_optimus=NVIDIA_only "$@"
+        fi
+        # shellcheck disable=SC2086 # the pose is a list of options
+        # --gpu-profile (an engine option) makes Godot capture the render
+        # passes' timestamps, which fill the lines' "passes" fields.
+        set -- "$@" --gpu-profile --path "$game" res://viewer3d/terrain_preview.tscn -- "$world" \
+            --attribute "stop$s" $pose --pitch "$pitch" --time noon --weather clear \
+            --stereo-proxy 2368x2536 --quality vr
+        # shellcheck disable=SC2086
+        [ -n "$extra" ] && set -- "$@" $extra
+        echo "==== attribute stop $s: $*" >> "$log"
+        t0=$(date +%s)
+        command -v timeout >/dev/null 2>&1 && set -- timeout 2400 "$@"
+        rc=0
+        part=$out/frame-cost-$stamp.part
+        (cd /tmp && exec "$@") > "$part" 2>&1 || rc=$?
+        t1=$(date +%s)
+        cat "$part" >> "$log"
+        echo "==== attribute stop $s: exit $rc, $((t1 - t0)) s" >> "$log"
+        echo
+        echo "== stop $s, $name (pitch $pitch; $((t1 - t0)) s, exit $rc)"
+        grep -a "^UNMAPPED-ATTRIB v1: stop$s class " "$part" | awk '
+            { if (match($0, /means [-0-9.]+,/)) { m[n++] = substr($0, RSTART + 6, RLENGTH - 7) + 0 } }
+            END {
+                if (n == 0) exit
+                for (i = 0; i < n; i++) for (j = i + 1; j < n; j++) if (m[j] < m[i]) { t = m[i]; m[i] = m[j]; m[j] = t }
+                med = (n % 2) ? m[(n - 1) / 2] : (m[n / 2 - 1] + m[n / 2]) / 2
+                printf "   BASE GPU (mean, median over the class lines) %.2f ms\n", med
+            }' || true
+        grep -a "^UNMAPPED-ATTRIB v1: stop$s total: " "$part" | sed 's/.* total: base \([-0-9.]*\) ms.*/   BASE GPU (p10, median of every base measure) \1 ms/' || true
+        grep -a "^UNMAPPED-ATTRIB v1: stop$s class " "$part" \
+            | sed 's/^\(.*saves \([-0-9.]*\) ms.*\)$/\2	\1/' | sort -t '	' -k1,1 -g -r | cut -f 2- || true
+        grep -a -e "^UNMAPPED-ATTRIB v1: stop$s total: " -e 'not settled after' -e '^SCRIPT ERROR' -e '^--' -e 'cannot be combined' "$part" || true
+        if [ "$adapter_shown" -eq 0 ]; then
+            grep -a -m 1 -o 'Vulkan [^ ]* - [^-]* - Using Device #[0-9]*: .*' "$part" && adapter_shown=1 || true
+        fi
+        rm -f "$part"
+        [ "$rc" -eq 0 ] || failed=1
+    done
+    end=$(date +%s)
+    echo
+    echo "Shadows: casters-near, casters-rocks and casters-terrain keep the class drawn and stop it casting (its shadow cost);"
+    echo "near, rocks and terrain hide the class in colour and shadow; shadows turns the sun's shadow off; each line's"
+    echo "'shadow a -> b' is the shadow pass. Plants' colour cost is roughly near less casters-near."
+    echo "frame_cost.sh: $((end - start)) s in all; full log $log"
+    exit "$failed"
+fi
 views=mono
 [ "$stereo" -eq 1 ] && views="mono stereo"
 start=$(date +%s)

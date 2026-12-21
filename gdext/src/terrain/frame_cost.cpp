@@ -540,10 +540,16 @@ std::string tour_run_conflict_refusal(std::span<const std::string> given) { retu
 
 FlatBudget flat_budget(int refresh_hz, bool proxy) {
     FlatBudget b;
-    if (proxy) {
+    if (proxy && (refresh_hz <= 0 || refresh_hz == 90)) {
         b.b_us = 11100;
         b.b15_us = 16700;
         b.b2_us = 22200;
+    } else if (proxy) {
+        // r4: own work against the headset's 11.1 ms; the intervals against
+        // the run's own refresh (at 60 Hz every frame is over 16.7 ms).
+        b.b_us = 11100;
+        b.b15_us = static_cast<std::uint64_t>(std::llround(1.5e6 / refresh_hz));
+        b.b2_us = static_cast<std::uint64_t>(std::llround(2.0e6 / refresh_hz));
     } else {
         const int hz = refresh_hz > 0 ? refresh_hz : 60;
         b.b_us = static_cast<std::uint64_t>(std::llround(1.0e6 / hz));

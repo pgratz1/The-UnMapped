@@ -245,7 +245,9 @@ inline constexpr std::array<const char*, 12> TOUR_RUN_CONFLICTS = {
 
 // B = 1000 / refresh (one decimal truncated in the text); the thresholds of
 // 1.5 B and 2 B from the true period, rounded to one decimal in the text.
-// Under the stereo proxy B is VR's: 11.1, 16.7 and 22.2.
+// Under the stereo proxy B is VR's 11.1; the interval thresholds are VR's
+// 16.7 and 22.2 at 90 Hz or an unknown refresh, else 1.5 and 2 periods of the
+// run's own refresh (r4).
 struct FlatBudget {
     std::uint64_t b_us = 0, b15_us = 0, b2_us = 0;
     std::string b_text, b15_text, b2_text;

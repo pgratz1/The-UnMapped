@@ -224,10 +224,15 @@ TEST_CASE("U480 UNMAPPED-FLAT v1: every field in order, the budget and the excus
     CHECK(b144.b_text == "6.9");
     CHECK(b144.b15_text == "10.4");
     CHECK(b144.b2_text == "13.9");
-    const FlatBudget bp = flat_budget(60, true);
+    const FlatBudget bp = flat_budget(90, true);
     CHECK(bp.b_text == "11.1");
     CHECK(bp.b15_text == "16.7");
     CHECK(bp.b2_text == "22.2");
+    CHECK(flat_budget(0, true).b15_text == "16.7");  // unknown refresh: VR's
+    const FlatBudget bp60 = flat_budget(60, true);    // r4: intervals at the run's own refresh
+    CHECK(bp60.b_text == "11.1");
+    CHECK(bp60.b15_text == "25.0");
+    CHECK(bp60.b2_text == "33.3");
     CHECK(flat_budget(0, false).b_text == "16.6");  // unknown refresh: 60
 
     FlatSummary s;
@@ -262,7 +267,9 @@ TEST_CASE("U480 UNMAPPED-FLAT v1: every field in order, the budget and the excus
     CHECK(proxy.rfind("UNMAPPED-FLAT v1: map 1024 quality vr view 640x360 stereo 2368x2536 refresh 60 vsync off gpu \"NVIDIA GeForce RTX 2080 Ti\" "
                       "display virtual: frames 5",
                       0) == 0);
-    CHECK(proxy.find("; own over 11.1 2; interval over 16.7 4, over 22.2 3 (excused 1)") != std::string::npos);
+    CHECK(proxy.find("; own over 11.1 2; interval over 25.0 3, over 33.3 2 (excused 1)") != std::string::npos);
+    s.refresh_hz = 90;
+    CHECK(flat_summary_line(s).find("; own over 11.1 2; interval over 16.7 4, over 22.2 3 (excused 1)") != std::string::npos);
 }
 
 TEST_CASE("U481 gdext-trace stops: the still window, its mean and p95, and the jump window") {
